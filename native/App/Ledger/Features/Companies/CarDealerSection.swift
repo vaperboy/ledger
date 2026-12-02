@@ -4,60 +4,55 @@ import Countries
 import Businesses
 import Simulation
 
-struct CarStockCard: View {
-    var row: CarDealerRow
+struct CarSheetID: Identifiable, Hashable { var id: Int }
+
+struct CarDealerSummary {
+    struct Entry: Identifiable {
+        var row: CarDealerRow
+        var id: Int { row.id }
+        var photo: String
+        var detail: String
+        var statusText: String
+        var statusState: MBStatusPill.State
+    }
+
     var currency: Currency
+    var entries: [Entry]
+    var used: Int
+    var total: Int
+    var supplier: String
+    var hasBuyer: Bool
+    var offers: [CarDealerOffer]
+    var margin: String
+    var hasContract: Bool
+    var priceStep: Double
 
-    private var statusText: String {
-        switch row.status {
-        case .inStock: return "In showroom"
-        case .onOrder: return "On order"
-        case .reserved: return "Reserved"
-        }
-    }
-
-    private var note: String {
-        switch row.status {
-        case .inStock:
-            let p = row.profit
-            if abs(p) / currency.rate < 0.005 { return "Break-even at this price" }
-            let word: String = p >= 0 ? "Profit " : "Loss "
-            return word + usedCarMoney(p, currency) + " at this price, " + String(format: "%.1f", abs(row.profitPercent)) + " percent"
-        case .onOrder: return "Arrives in \(row.weeks) \(row.weeks == 1 ? "week" : "weeks"). Cost \(currency.tidyShort(row.cost))."
-        case .reserved: return "A customer is waiting for it. Arrives in \(row.weeks) \(row.weeks == 1 ? "week" : "weeks")."
-        }
-    }
-
-    private var noteTint: Color {
-        if row.status != .inStock { return Theme.ivoryFaint }
-        return row.profit >= 0 ? Theme.gain : Theme.loss
-    }
-
-    var body: some View {
-        HStack(alignment: .center, spacing: 12) {
-            UsedCarPhoto(family: row.body, title: row.title)
-            VStack(alignment: .leading, spacing: 4) {
-                Text(row.title).textStyle(.headline).lineLimit(1)
-                Text(statusText + " \u{00B7} " + (row.body.isEmpty ? "car" : row.body)).textStyle(.caption).lineLimit(1)
-                Text(note.tidyText).textStyle(.caption, tint: noteTint)
-                    .fixedSize(horizontal: false, vertical: true).multilineTextAlignment(.leading)
+    static func make(_ e: GameEngine, _ co: Company) -> CarDealerSummary {
+        let cur: Currency = e.currency(for: co)
+        let rows: [CarDealerRow] = e.carDealerRows(companyID: co.id)
+        let sp = e.carDealerSpaces(companyID: co.id)
+        let con = e.carBrandContract(companyID: co.id)
+        let entries: [Entry] = rows.map { (r: CarDealerRow) -> Entry in
+            let word: String
+            let state: MBStatusPill.State
+            switch r.status {
+            case .inStock: word = "In stock"; state = .ok
+            case .reserved: word = "Reserved"; state = .live
+            case .onOrder: word = "On order"; state = .closed
             }
-            Spacer(minLength: 8)
-            VStack(alignment: .trailing, spacing: 1) {
-                Text(currency.tidyShort(row.askingPrice)).textStyle(.headline, numeric: true)
-                Text(row.status == .inStock ? "asking" : "list price").textStyle(.caption, tint: Theme.inkFaint)
-            }
-            if row.status == .inStock { GlyphView(glyph: Glyph.chevron, size: 13, weight: 2, tint: Theme.ivoryDim) }
+            let figure: String = r.status == .inStock
+                ? cur.tidyShort(r.askingPrice) + " \u{00B7} " + (r.profit >= 0 ? "+" : "-") + usedCarMoney(r.profit, cur)
+                : "List " + cur.tidyShort(r.listPrice)
+            return Entry(row: r, photo: UsedCarPhotos.name(family: r.body, title: r.title),
+                         detail: word + " \u{00B7} " + (r.body.isEmpty ? "car" : r.body) + "\n" + figure, statusText: word, statusState: state)
         }
-        .padding(.vertical, Theme.Space.m)
-        .frame(maxWidth: .infinity, minHeight: 60, alignment: .leading)
-        .opacity(row.status == .inStock ? 1 : 0.6)
-        .contentShape(Rectangle())
-        .accessibilityElement(children: .combine)
+        return CarDealerSummary(currency: cur, entries: entries, used: sp.used, total: sp.total,
+                                supplier: e.carDealerSupplier(companyID: co.id), hasBuyer: e.carDealerHasBuyer(companyID: co.id),
+                                offers: e.carDealerOffers(companyID: co.id),
+                                margin: Currency.percent(con?.margin ?? CarBrands.distributorMargin, decimals: 1),
+                                hasContract: con != nil, priceStep: max(1, cur.scaledPrice(50)))
     }
 }
-
-struct CarSheetID: Identifiable, Hashable { var id: Int }
 
 struct CarDealerSection: View {
     @Environment(GameStore.self) var store
@@ -68,155 +63,197 @@ struct CarDealerSection: View {
     @State private var brandScreen = false
 
     var body: some View {
-        let cur: Currency = engine.currency(for: company)
-        let rows: [CarDealerRow] = engine.carDealerRows(companyID: company.id)
-        let sp = engine.carDealerSpaces(companyID: company.id)
-        VStack(alignment: .leading, spacing: Theme.Space.xxl) {
-            PageGroup(title: "Showroom and orders", trailing: {
-                Text("\(sp.used) of \(sp.total) spaces").textStyle(.caption, tint: Theme.inkFaint)
-            }) {
-                if rows.isEmpty {
-                    Text("The showroom is empty.")
-                        .textStyle(.body, tint: Theme.inkSoft).fixedSize(horizontal: false, vertical: true).padding(.vertical, Theme.Space.s)
-                } else {
-                    ForEach(Array(rows.enumerated()), id: \.element.id) { (n: Int, r: CarDealerRow) in
-                        if n > 0 { RowRule(inset: 54) }
-                        if r.status == .inStock {
-                            Button { MBHaptics.play(.tick); carSheet = CarSheetID(id: r.id) } label: { CarStockCard(row: r, currency: cur) }
-                                .buttonStyle(AcctPressStyle())
-                                .accessibilityIdentifier("dealer-car-\(r.id)")
-                        } else {
-                            CarStockCard(row: r, currency: cur)
-                        }
-                    }
-                }
-                Button { MBHaptics.play(.tick); ordering = true } label: { Text("Order cars") }
-                    .buttonStyle(PrimaryButtonStyle(fullWidth: true))
-                    .padding(.top, Theme.Space.m)
-                    .accessibilityIdentifier("dealer-order-cars")
-            }
-            supplierBlock(cur)
+        let s: CarDealerSummary = CarDealerSummary.make(engine, company)
+        VStack(alignment: .leading, spacing: MB.Space.xl) {
+            showroom(s)
+            supplierBlock(s)
         }
-        .mbSheet(item: $carSheet, title: "Car", detent: .fit) { (c: CarSheetID) in CarPriceSheet(companyID: company.id, carID: c.id).environment(store) }
-        .mbSheet(isPresented: $ordering, title: "Order cars", detent: .fit) { CarOrderSheet(companyID: company.id).environment(store) }
+        .mbSheet(item: $carSheet, title: "Car", detent: .fit) { (c: CarSheetID) in
+            if let entry = s.entries.first(where: { $0.id == c.id && $0.row.status == .inStock }) {
+                CarPriceSheet(companyID: company.id, car: entry.row, currency: s.currency, step: s.priceStep).environment(store)
+            } else {
+                Text("This car has been sold.").mbText(.body, color: MB.inkSoft)
+            }
+        }
+        .mbSheet(isPresented: $ordering, title: "Order cars", detent: .half) {
+            CarOrderSheet(companyID: company.id, offers: s.offers, supplier: s.supplier, free: max(0, s.total - s.used), currency: s.currency).environment(store)
+        }
         .mbSheet(isPresented: $brandScreen, title: "Brand contract", detent: .full, bleed: true) { CarBrandScreen(companyID: company.id).environment(store) }
     }
 
-    private func supplierBlock(_ cur: Currency) -> some View {
-        let con = engine.carBrandContract(companyID: company.id)
-        let buyer = engine.carDealerHasBuyer(companyID: company.id)
-        let margin: String = Currency.percent(con?.margin ?? CarBrands.distributorMargin, decimals: 1)
-        return PageGroup("Supplier") {
-            LedgerRow(leading: .glyph(Glyph.suppliers), leadingTint: Theme.inkSoft, title: engine.carDealerSupplier(companyID: company.id),
-                      subtitle: con == nil ? "Distributor" : "Brand contract",
-                      value: margin, valueNote: "dealer margin", identifier: "dealer-brand") { brandScreen = true }
-            RowRule()
-            LedgerRow(leading: .glyph(Glyph.person), leadingTint: buyer ? Theme.inkSoft : Theme.warn, title: buyer ? "A buyer or manager orders" : "You order by hand",
-                      subtitle: buyer ? "" : "Hire a buyer to keep the showroom stocked")
+    private func showroom(_ s: CarDealerSummary) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.m) {
+            HStack {
+                Text("Showroom and orders").mbText(.cardTitle)
+                Spacer(minLength: MB.Space.s)
+                Text("\(s.used) of \(s.total) spaces").mbText(.caption, color: MB.inkFaint)
+            }
+            if s.entries.isEmpty {
+                MBEmptyState(drawing: .nothingYet, title: "The showroom is empty", actionTitle: "Order cars", action: { ordering = true })
+            } else {
+                LazyVGrid(columns: [GridItem(.flexible(), spacing: MB.Space.gutter), GridItem(.flexible())], spacing: MB.Space.gutter) {
+                    ForEach(s.entries) { (entry: Entry) in
+                        card(entry)
+                    }
+                }
+                Button { ordering = true } label: { Text("Order cars").frame(maxWidth: .infinity) }
+                    .buttonStyle(MBPrimaryButtonStyle(size: .regular))
+                    .accessibilityIdentifier("dealer-order-cars")
+            }
+        }
+    }
+
+    private typealias Entry = CarDealerSummary.Entry
+
+    private func card(_ entry: Entry) -> some View {
+        let tappable: Bool = entry.row.status == .inStock
+        let open: (() -> Void)? = tappable ? { carSheet = CarSheetID(id: entry.id) } : nil
+        return MBObjectCard(picture: .file(entry.photo), name: entry.row.title, detail: entry.detail, gauge: nil,
+                            statusText: entry.statusText, statusState: entry.statusState, action: open)
+            .accessibilityIdentifier("dealer-car-\(entry.id)")
+    }
+
+    private func supplierBlock(_ s: CarDealerSummary) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text("Supplier").mbText(.cardTitle).padding(.bottom, MB.Space.s)
+            Button { brandScreen = true } label: {
+                MBRow(title: s.supplier, subtitle: s.hasContract ? "Brand contract" : "Distributor", chevron: true,
+                      leading: { MBIconView(.team, size: 20, color: MB.inkSoft) },
+                      trailing: { Text(s.margin + " margin").mbText(.rowFigure) })
+            }
+            .buttonStyle(MBPressStyle())
+            .accessibilityIdentifier("dealer-brand")
+            MBRow(title: s.hasBuyer ? "A buyer or manager orders" : "You order by hand",
+                  subtitle: s.hasBuyer ? nil : "Hire a buyer to keep the showroom stocked",
+                  leading: { MBIconView(.team, size: 20, color: s.hasBuyer ? MB.inkSoft : MB.caution) })
         }
     }
 }
 
 struct CarPriceSheet: View {
     @Environment(GameStore.self) var store
+    @Environment(\.popupClose) private var popupClose
     var companyID: Int
-    var carID: Int
+    var car: CarDealerRow
+    var currency: Currency
+    var step: Double
     @State private var price = 0.0
+    @State private var text = ""
     @State private var loaded = false
 
+    private var range: ClosedRange<Double> { car.cost...max(car.listPrice * 1.2, car.cost + step) }
+
+    private func local(_ v: Double) -> String { String(Int((v / currency.rate).rounded())) }
+
+    private func parsed(_ t: String) -> Double? {
+        let digits: String = t.filter { $0.isNumber || $0 == "." }
+        return Double(digits).map { $0 * currency.rate }
+    }
+
     var body: some View {
-        if let e = store.engine, let co = e.state.company(companyID), let car = e.carDealerRows(companyID: companyID).first(where: { $0.id == carID && $0.status == .inStock }) {
-            content(e.currency(for: co), car)
-        } else {
-            Text("This car has been sold.").popupText(.body)
+        VStack(alignment: .leading, spacing: MB.Space.l) {
+            Text(car.title).mbText(.cardTitle)
+            VStack(spacing: 0) {
+                MBRow(title: "You paid the supplier") { MBMoney(amount: car.cost, currency: currency, role: .rowFigure, kind: .cost) }
+                MBRow(title: "List price") { MBMoney(amount: car.listPrice, currency: currency, role: .rowFigure, kind: .cost) }
+                MBRow(title: "In the showroom", subtitle: car.weeks > 13 ? "Old stock loses value every week." : nil) {
+                    Text("\(car.weeks) \(car.weeks == 1 ? "week" : "weeks")").mbText(.rowFigure)
+                }
+            }
+            MBSlider(value: $price, range: range, step: step,
+                     marks: [MBSliderMark(value: car.cost, label: "Cost"), MBSliderMark(value: car.listPrice, label: "List")], label: "Asking price")
+            MBField(text: $text, suffix: "per car", isAmount: true)
+            HStack {
+                Text(price - car.cost >= 0 ? "Profit if it sells" : "Loss if it sells").mbText(.caption, color: MB.inkSoft)
+                Spacer(minLength: MB.Space.s)
+                MBRollingFigure(value: price - car.cost, currency: currency, role: .bigFigure, kind: .change)
+            }
+            Button { done() } label: { Text("Done").frame(maxWidth: .infinity) }
+                .buttonStyle(MBPrimaryButtonStyle(size: .regular))
+        }
+        .onAppear {
+            if !loaded {
+                price = min(max(car.askingPrice, range.lowerBound), range.upperBound)
+                text = local(price)
+                loaded = true
+            }
+        }
+        .onChange(of: text) { _, new in
+            if let v = parsed(new), range.contains(v), abs(v - price) >= currency.rate * 0.5 { price = v }
+        }
+        .onChange(of: price) { _, new in
+            if let v = parsed(text), abs(v - new) < currency.rate * 0.5 { return }
+            text = local(new)
         }
     }
 
-    @ViewBuilder private func content(_ cur: Currency, _ car: CarDealerRow) -> some View {
-        let profit: Double = price - car.cost
-        let pct: Double = car.cost > 0 ? profit / car.cost * 100 : 0
-        VStack(alignment: .leading, spacing: 16) {
-            Text(car.title).popupText(.figure)
-            PageGroup("Cost") {
-                VStack(alignment: .leading, spacing: 0) {
-                    FlatRow(label: "You paid the supplier", value: cur.tidyShort(car.cost), rule: false)
-                    FlatRow(label: "List price", value: cur.tidyShort(car.listPrice))
-                    FlatRow(label: "In the showroom", value: "\(car.weeks) \(car.weeks == 1 ? "week" : "weeks")", sub: car.weeks > 13 ? "Old stock loses value every week." : "")
-                }
-            }
-            PageGroup("Asking price") {
-                VStack(alignment: .leading, spacing: 8) {
-                    LedgerSlider(value: $price, in: (car.cost * 0.8)...(car.listPrice * 1.15), step: max(1, (car.listPrice / 400).rounded()),
-                                 valueText: cur.tidyShort(price)) { editing in if !editing { commit() } }
-                    TypedPriceField(price: price, range: (car.cost * 0.8)...(car.listPrice * 1.15), cur: cur, unit: "per car", market: car.listPrice,
-                                    hint: { (v: Double) -> String? in
-                        let d: Double = v - car.cost
-                        return (d >= 0 ? "Profit if it sells at this price: " : "Loss if it sells at this price: ") + usedCarMoney(d, cur)
-                    }, onSet: { (v: Double) in price = v; commit() })
-                    FlatRow(label: profit >= 0 ? "Profit if it sells" : "Loss if it sells", value: usedCarMoney(profit, cur) + "  (" + String(format: "%.1f", abs(pct)) + " percent)",
-                            sub: profit >= 0 ? "Dearer cars sell more slowly." : "Below what the car cost you. Cheaper cars sell sooner.",
-                            tint: profit >= 0 ? Theme.gain : Theme.loss, rule: false)
-                }
-            }
+    private func done() {
+        let target: Double = price
+        let r = store.act { $0.carDealerSetPrice(companyID: companyID, carID: car.id, price: target) }
+        switch r {
+        case .applied?: store.saved("price " + currency.tidyShort(target))
+        case .refused(let why)?: MBHaptics.play(.refuse); store.show(why, tone: "warn")
+        case .unchanged?, nil: break
         }
-        .onAppear { if !loaded { price = car.askingPrice; loaded = true } }
-    }
-
-    private func commit() {
-        _ = store.act { $0.carDealerSetPrice(companyID: companyID, carID: carID, price: price) }
+        popupClose?()
     }
 }
 
 struct CarOrderSheet: View {
     @Environment(GameStore.self) var store
-    @Environment(\.outsidePalette) private var P
     var companyID: Int
+    var offers: [CarDealerOffer]
+    var supplier: String
+    var free: Int
+    var currency: Currency
+    @State private var pending: PendingAction?
 
     var body: some View {
-        if let e = store.engine, let co = e.state.company(companyID) {
-            list(e, e.currency(for: co))
-        }
-    }
-
-    private func list(_ e: GameEngine, _ cur: Currency) -> some View {
-        let offers: [CarDealerOffer] = e.carDealerOffers(companyID: companyID)
-        let free = e.carDealerSpaces(companyID: companyID)
-        return VStack(alignment: .leading, spacing: 12) {
-            Text("\(e.carDealerSupplier(companyID: companyID)). Paid on delivery. \(max(0, free.total - free.used)) free spaces.")
-                .popupText(.subtitle)
+        VStack(alignment: .leading, spacing: MB.Space.m) {
+            Text("\(supplier). Paid on delivery. \(free) free \(free == 1 ? "space" : "spaces").").mbText(.caption, color: MB.inkSoft)
             VStack(spacing: 0) {
-                ForEach(Array(offers.enumerated()), id: \.element.id) { (n: Int, o: CarDealerOffer) in
-                    if n > 0 { Hairline().padding(.leading, 54) }
-                    Button { order(o) } label: { offerRow(o, cur) }
-                        .buttonStyle(AcctPressStyle())
+                ForEach(offers) { (o: CarDealerOffer) in
+                    Button { ask(o) } label: { offerRow(o) }
+                        .buttonStyle(MBPressStyle())
                         .accessibilityIdentifier("dealer-offer-\(o.id)")
                 }
             }
         }
+        .mbConfirm($pending)
     }
 
-    private func offerRow(_ o: CarDealerOffer, _ cur: Currency) -> some View {
-        HStack(alignment: .center, spacing: Theme.Space.m) {
-            UsedCarPhoto(family: o.body, title: o.modelName, size: 42)
-            VStack(alignment: .leading, spacing: Theme.Space.xxs) {
-                Text(o.brandName + " " + o.modelName).popupText(.rowValue).lineLimit(1)
-                Text("\(o.body.capitalized) \u{00B7} \(o.fuel) \u{00B7} in about \(o.leadWeeks) weeks").popupText(.caption).lineLimit(1).minimumScaleFactor(0.85)
-            }
-            Spacer(minLength: Theme.Space.s)
-            VStack(alignment: .trailing, spacing: Theme.Space.xxs) {
-                Text(cur.tidyShort(o.cost)).popupText(.rowValue)
-                Text("list " + cur.tidyShort(o.listPrice)).popupText(.caption)
-            }
-        }
-        .padding(.vertical, Theme.Space.m)
-        .frame(maxWidth: .infinity, minHeight: 60, alignment: .leading)
-        .contentShape(Rectangle())
-        .accessibilityElement(children: .combine)
+    private func offerRow(_ o: CarDealerOffer) -> some View {
+        MBRow(title: o.brandName + " " + o.modelName,
+              subtitle: "\(o.body.capitalized) \u{00B7} \(o.fuel) \u{00B7} in about \(o.leadWeeks) weeks",
+              leading: {
+                  MBArt(.file(UsedCarPhotos.name(family: o.body, title: o.modelName)), contentMode: .fill)
+                      .clipShape(RoundedRectangle(cornerRadius: MB.Radius.slot, style: .continuous))
+              },
+              trailing: {
+                  VStack(alignment: .trailing, spacing: MB.Space.xxs) {
+                      Text(currency.tidyShort(o.cost)).mbText(.rowFigure)
+                      Text("list " + currency.tidyShort(o.listPrice)).mbText(.caption, color: MB.inkFaint)
+                  }
+              })
+    }
+
+    private func ask(_ o: CarDealerOffer) {
+        pending = PendingAction(title: "Order \(o.modelName)?", message: "Paid on delivery; it takes one space in the showroom", button: "Order",
+                                alwaysAsk: true, amount: o.cost, currency: currency, tone: .investment, icon: "cart") { order(o) }
     }
 
     private func order(_ o: CarDealerOffer) {
         let r = store.act { $0.carDealerOrder(companyID: companyID, brandID: o.brandID, modelID: o.modelID) }
-        if case .refused(let why)? = r { MBHaptics.play(.refuse); store.show(why, tone: "warn") }
-        else { store.show("\(o.brandName) \(o.modelName) ordered.", tone: "good") }
+        switch r {
+        case .applied?:
+            MBHaptics.play(.sealThud)
+            MBSound.play(.stamp)
+            store.show("Ordered. It arrives in \(o.leadWeeks) \(o.leadWeeks == 1 ? "week" : "weeks").", tone: "good")
+        case .refused(let why)?:
+            MBHaptics.play(.refuse)
+            store.show(why, tone: "warn")
+        case .unchanged?, nil:
+            break
+        }
     }
 }

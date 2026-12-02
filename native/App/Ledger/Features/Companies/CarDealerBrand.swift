@@ -4,135 +4,176 @@ import Countries
 import Businesses
 import Simulation
 
+struct CarBrandSummary {
+    var currency: Currency
+    var terms: [CarBrandContract.Terms]
+    var active: CarBrandContract.Active?
+
+    static func make(_ e: GameEngine, _ co: Company) -> CarBrandSummary {
+        CarBrandSummary(currency: e.currency(for: co), terms: e.carBrandTerms(companyID: co.id), active: e.carBrandContract(companyID: co.id))
+    }
+}
+
 struct CarStandardRow: View {
     var standard: CarBrandContract.Standard
-    var rule = true
 
     var body: some View {
-        FlatRow(label: standard.title, value: standard.have + " of " + standard.need, sub: standard.ok ? "Met" : "Not met",
-                tint: standard.ok ? Theme.gain : Theme.loss, rule: rule)
+        MBRow(title: standard.title, subtitle: standard.ok ? "Met" : "Not met",
+              leading: { Circle().fill(standard.ok ? MB.gain : MB.inkFaint).frame(width: 10, height: 10) },
+              trailing: { Text(standard.have + " of " + standard.need).mbText(.rowFigure, color: standard.ok ? MB.gain : MB.loss) })
     }
 }
 
 struct CarBrandScreen: View {
     @Environment(GameStore.self) var store
     var companyID: Int
+    @State private var justSigned = false
 
     var body: some View {
-        PopupStack(root: { brandRoot }, destination: { (brandID: String) in CarBrandTermsView(companyID: companyID, brandID: brandID) })
+        if let e = store.engine, let co = e.state.company(companyID) {
+            let summary: CarBrandSummary = CarBrandSummary.make(e, co)
+            PopupStack(root: { brandRoot(summary) }, destination: { (brandID: String) in
+                if let t = summary.terms.first(where: { $0.brand.id == brandID }) {
+                    CarBrandTermsView(companyID: companyID, terms: t, currency: summary.currency, onSigned: { signed() })
+                }
+            })
+        }
     }
 
-    private var brandRoot: some View {
+    private func signed() {
+        justSigned = true
+        Task {
+            try? await Task.sleep(nanoseconds: 1_600_000_000)
+            justSigned = false
+        }
+    }
+
+    private func brandRoot(_ summary: CarBrandSummary) -> some View {
         ScrollView {
-            if let e = store.engine, let co = e.state.company(companyID) {
-                VStack(alignment: .leading, spacing: 18) {
-                    if let a = e.carBrandContract(companyID: companyID) {
-                        CarContractView(companyID: companyID, active: a, currency: e.currency(for: co))
-                    } else {
-                        CarBrandList(companyID: companyID, terms: e.carBrandTerms(companyID: companyID), currency: e.currency(for: co))
-                    }
-                }.padding(16)
+            VStack(alignment: .leading, spacing: MB.Space.l) {
+                if let a = summary.active {
+                    CarContractView(companyID: companyID, active: a, currency: summary.currency, signed: justSigned)
+                } else {
+                    CarBrandList(terms: summary.terms)
+                }
             }
+            .padding(MB.Space.l)
         }
         .ledgerBackground()
     }
 }
 
 struct CarBrandList: View {
-    var companyID: Int
     var terms: [CarBrandContract.Terms]
-    var currency: Currency
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: MB.Space.m) {
             Text("One brand only, at its margin, for the term; leaving early costs a penalty.")
-                .popupText(.subtitle)
+                .mbText(.caption, color: MB.inkSoft)
             ForEach(terms, id: \.brand.id) { (t: CarBrandContract.Terms) in
-                NavigationLink(value: t.brand.id) { card(t) }.buttonStyle(PressableStyle())
+                NavigationLink(value: t.brand.id) { card(t) }.buttonStyle(MBPressStyle())
             }
         }
     }
 
     private func card(_ t: CarBrandContract.Terms) -> some View {
-        HStack(alignment: .center, spacing: 12) {
-            IconCircle(glyph: Glyph.group, size: 42, tint: t.allMet ? Theme.gold : Theme.ivoryMuted)
-            VStack(alignment: .leading, spacing: 4) {
-                Text(t.brand.name).textStyle(.headline).lineLimit(1)
-                HStack(spacing: 5) {
-                    TeamBadge(text: t.brand.segment, tint: Theme.gold)
-                    TeamBadge(text: "\(t.years) years")
-                }
-                Text(t.allMet ? "You meet the standards." : "Not yet: " + t.unmet.map { $0.title.lowercased() }.joined(separator: ", "))
-                    .font(.system(size: 12)).foregroundStyle(t.allMet ? Theme.gain : Theme.ivoryFaint).fixedSize(horizontal: false, vertical: true)
+        let met: Int = t.standards.filter { $0.ok }.count
+        let share: Double = t.standards.isEmpty ? 1 : Double(met) / Double(t.standards.count)
+        return HStack(alignment: .center, spacing: MB.Space.m) {
+            MBCrestWell(art: .file("trade.cardealer"), size: .s44, label: t.brand.name)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(t.brand.name).mbText(.name, color: MB.ink).lineLimit(1)
+                Text(t.brand.segment + " \u{00B7} \(t.years) years").mbText(.caption, color: MB.inkSoft).lineLimit(1)
             }
-            Spacer(minLength: 8)
-            VStack(alignment: .trailing, spacing: 1) {
-                Text(Currency.percent(t.margin + t.bonus, decimals: 1)).textStyle(.headline, numeric: true)
-                Text("dealer margin").textStyle(.caption, tint: Theme.inkFaint)
+            Spacer(minLength: MB.Space.s)
+            VStack(alignment: .trailing, spacing: 2) {
+                Text(Currency.percent(t.margin + t.bonus, decimals: 1)).mbText(.cardFigure)
+                Text("dealer margin").mbText(.micro, color: MB.inkFaint)
             }
-            GlyphView(glyph: Glyph.chevron, size: 13, weight: 2, tint: Theme.ivoryDim)
+            MBRingGauge(value: share, label: "Standards", tone: t.allMet ? .gain : .caution, size: .s28)
         }
-        .padding(.horizontal, Theme.Space.l).padding(.vertical, Theme.Space.m)
+        .mbCard()
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous).fill(Theme.surface))
         .contentShape(Rectangle())
     }
 }
 
 struct CarBrandTermsView: View {
     @Environment(GameStore.self) var store
-    @Environment(\.dismiss) private var systemDismiss
     @Environment(\.popupClose) private var popupClose
-    private func dismiss() { if let close = popupClose { close() } else { systemDismiss() } }
     var companyID: Int
-    var brandID: String
+    var terms: CarBrandContract.Terms
+    var currency: Currency
+    var onSigned: () -> Void
     @State private var pending: PendingAction?
 
     var body: some View {
-        ScrollView {
-            if let e = store.engine, let co = e.state.company(companyID), let t = e.carBrandTerms(companyID: companyID).first(where: { $0.brand.id == brandID }) {
-                content(t, e.currency(for: co))
+        ScrollView { content }
+            .ledgerBackground()
+            .scrollIndicators(.hidden)
+            .appScreen(title: terms.brand.name, subtitle: "Brand contract", tab: .company)
+            .mbConfirm($pending)
+    }
+
+    private var content: some View {
+        let t: CarBrandContract.Terms = terms
+        return VStack(alignment: .leading, spacing: MB.Space.l) {
+            Text(t.brand.blurb).mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+            VStack(alignment: .leading, spacing: 0) {
+                Text("Terms").mbText(.cardTitle).padding(.bottom, MB.Space.xs)
+                MBRow(title: "Term") { Text("\(t.years) years").mbText(.rowFigure) }
+                MBRow(title: "Dealer margin", subtitle: "Taken off the list price on every invoice.") { Text(Currency.percent(t.margin, decimals: 1)).mbText(.rowFigure) }
+                MBRow(title: "Volume bonus", subtitle: "Of the list value you sold, paid after a yearly review if you reach the target.") { Text(Currency.percent(t.bonus, decimals: 1)).mbText(.rowFigure) }
+                MBRow(title: "Yearly target") { Text("\(t.target) cars").mbText(.rowFigure) }
+                MBRow(title: "Leaving early", subtitle: "Less the later you leave.") { Text(currency.tidyShort(t.exitPenalty)).mbText(.rowFigure) }
+            }
+            VStack(alignment: .leading, spacing: 0) {
+                Text("Minimum standards").mbText(.cardTitle).padding(.bottom, MB.Space.xs)
+                ForEach(t.standards) { (s: CarBrandContract.Standard) in CarStandardRow(standard: s) }
+            }
+            VStack(alignment: .leading, spacing: MB.Space.s) {
+                Text("Range").mbText(.cardTitle)
+                WrapRow(spacing: MB.Space.s) {
+                    ForEach(t.brand.models, id: \.name) { m in MBChip(title: m.name, action: {}).allowsHitTesting(false) }
+                }
+            }
+            signButton(t)
+        }
+        .padding(MB.Space.l)
+    }
+
+    @ViewBuilder private func signButton(_ t: CarBrandContract.Terms) -> some View {
+        if t.allMet {
+            MBHoldButton(title: "Hold to sign", doneTitle: "Signed", tone: .gold) { sign(t) }
+        } else {
+            VStack(spacing: MB.Space.xs) {
+                MBHoldButton(title: "Hold to sign", doneTitle: "Signed", tone: .gold) {}
+                    .disabled(true)
+                    .overlay { Color.clear.contentShape(Rectangle()).onTapGesture { refuse() } }
+                Text("Standards not met").mbText(.caption, color: MB.loss)
             }
         }
-        .ledgerBackground()
-        .scrollIndicators(.hidden)
-        .appScreen(title: CarBrands.brand(brandID)?.name ?? "Brand", subtitle: "Brand contract", tab: .company)
-        .mbConfirm($pending)
     }
 
-    @ViewBuilder private func content(_ t: CarBrandContract.Terms, _ cur: Currency) -> some View {
-        VStack(alignment: .leading, spacing: 18) {
-            Text(t.brand.blurb).textStyle(.body, tint: Theme.inkSoft).fixedSize(horizontal: false, vertical: true)
-            PageGroup("Terms") {
-                VStack(alignment: .leading, spacing: 0) {
-                    FlatRow(label: "Term", value: "\(t.years) years", rule: false)
-                    FlatRow(label: "Dealer margin", value: Currency.percent(t.margin, decimals: 1), sub: "Taken off the list price on every invoice.")
-                    FlatRow(label: "Volume bonus", value: Currency.percent(t.bonus, decimals: 1), sub: "Of the list value you sold, paid after a yearly review if you reach the target.")
-                    FlatRow(label: "Yearly target", value: "\(t.target) cars")
-                    FlatRow(label: "Leaving early", value: cur.tidyShort(t.exitPenalty), sub: "Less the later you leave.")
-                }
-            }
-            PageGroup("Minimum standards") {
-                VStack(alignment: .leading, spacing: 0) {
-                    ForEach(Array(t.standards.enumerated()), id: \.element.id) { (item: (offset: Int, element: CarBrandContract.Standard)) in
-                        CarStandardRow(standard: item.element, rule: item.offset > 0)
-                    }
-                }
-            }
-            PageGroup("Range") {
-                Text(t.brand.models.map { $0.name }.joined(separator: ", ")).textStyle(.body, tint: Theme.inkSoft)
-            }
-            Button { ask(t) } label: { Text(t.allMet ? "Sign the contract" : "Standards not met").frame(maxWidth: .infinity) }
-                .buttonStyle(GoldButtonStyle()).disabled(!t.allMet)
-        }.padding(16)
+    private func refuse() {
+        MBHaptics.play(.refuse)
+        MBSound.play(.refuse)
+        store.show("Standards not met", tone: "warn")
     }
 
-    private func ask(_ t: CarBrandContract.Terms) {
-        let message: String = "You sell only \(t.brand.name) for \(t.years) years at a \(Currency.percent(t.margin, decimals: 1)) dealer margin, with a target of \(t.target) cars a year. The distributor is closed to you until the contract ends. Leaving early costs a penalty."
-        pending = PendingAction(title: "Sign with \(t.brand.name)?", message: message, button: "Sign", alwaysAsk: true, tone: .investment, icon: "signature") {
-            let r = store.act { $0.carBrandSign(companyID: companyID, brandID: brandID) }
-            if case .refused(let why)? = r { MBHaptics.play(.refuse); store.show(why, tone: "warn") }
-            else { store.show("Signed with \(t.brand.name).", tone: "good"); dismiss() }
+    private func sign(_ t: CarBrandContract.Terms) {
+        let id: String = terms.brand.id
+        let r = store.act { $0.carBrandSign(companyID: companyID, brandID: id) }
+        switch r {
+        case .applied?:
+            store.show("Signed with \(t.brand.name).", tone: "good")
+            onSigned()
+            popupClose?()
+        case .refused(let why)?:
+            MBHaptics.play(.refuse)
+            store.show(why, tone: "warn")
+        case .unchanged?, nil:
+            break
         }
     }
 }
@@ -142,75 +183,102 @@ struct CarContractView: View {
     var companyID: Int
     var active: CarBrandContract.Active
     var currency: Currency
+    var signed = false
     @State private var pending: PendingAction?
 
     var body: some View {
         let a = active
-        VStack(alignment: .leading, spacing: 18) {
+        VStack(alignment: .leading, spacing: MB.Space.l) {
             if let o = a.offer { renewal(o) }
-            PageGroup("Contract") {
-                VStack(alignment: .leading, spacing: 0) {
-                    FlatRow(label: "Brand", value: a.brand.name, rule: false)
-                    FlatRow(label: "Ends", value: GameCalendar.dateString(week: a.end, dayOffset: 0), sub: "\(a.weeksLeft) weeks left")
-                    FlatRow(label: "Dealer margin", value: Currency.percent(a.margin, decimals: 1))
-                    FlatRow(label: "Volume bonus", value: Currency.percent(a.bonus, decimals: 1))
+            VStack(alignment: .leading, spacing: 0) {
+                HStack {
+                    Text("Contract").mbText(.cardTitle)
+                    Spacer(minLength: MB.Space.s)
+                    if signed { MBSeal(text: "Signed") }
                 }
+                .padding(.bottom, MB.Space.xs)
+                MBRow(title: "Brand") { Text(a.brand.name).mbText(.rowFigure) }
+                MBRow(title: "Ends", subtitle: "\(a.weeksLeft) weeks left") { Text(GameCalendar.dateString(week: a.end, dayOffset: 0)).mbText(.rowFigure) }
+                MBRow(title: "Dealer margin") { Text(Currency.percent(a.margin, decimals: 1)).mbText(.rowFigure) }
+                MBRow(title: "Volume bonus") { Text(Currency.percent(a.bonus, decimals: 1)).mbText(.rowFigure) }
             }
             results(a)
-            PageGroup("Standards") {
-                VStack(alignment: .leading, spacing: 0) {
-                    ForEach(Array(a.standards.enumerated()), id: \.element.id) { (item: (offset: Int, element: CarBrandContract.Standard)) in
-                        CarStandardRow(standard: item.element, rule: item.offset > 0)
-                    }
-                }
+            VStack(alignment: .leading, spacing: 0) {
+                Text("Standards").mbText(.cardTitle).padding(.bottom, MB.Space.xs)
+                ForEach(a.standards) { (s: CarBrandContract.Standard) in CarStandardRow(standard: s) }
             }
-            Button("Leave the contract · penalty \(currency.tidyShort(a.exitPenalty))") { askToLeave(a) }.buttonStyle(TinyButtonStyle(tint: Theme.loss))
+            Button { askToLeave(a) } label: { Text("Leave the contract").frame(maxWidth: .infinity) }
+                .buttonStyle(MBQuietButtonStyle(role: .cancel))
         }
         .mbConfirm($pending)
     }
 
     private func results(_ a: CarBrandContract.Active) -> some View {
-        PageGroup("Results this year") {
-            VStack(alignment: .leading, spacing: 0) {
-                FlatRow(label: "Cars sold", value: "\(a.sold) of \(a.target)", sub: "Year began \(GameCalendar.dateString(week: a.yearStart, dayOffset: 0)). 1.00 pace is on target.", rule: false)
-                FlatRow(label: "Pace", value: String(format: "%.2f", a.pace), tint: a.pace >= 1 ? Theme.gain : (a.pace >= 0.6 ? Theme.ivory : Theme.loss))
-                FlatRow(label: "Warnings", value: "\(a.warnings) of 2", sub: "A second warning ends the contract.", tint: a.warnings > 0 ? Theme.loss : Theme.ivory)
-                if let r = a.last {
-                    FlatRow(label: "Last review", value: String(format: "%.0f", r.ratio * 100) + " percent of target", sub: r.outcome)
-                    if r.bonus > 0 { FlatRow(label: "Bonus paid", value: currency.tidyShort(r.bonus), tint: Theme.gain) }
+        VStack(alignment: .leading, spacing: MB.Space.s) {
+            Text("Results this year").mbText(.cardTitle)
+            HStack(spacing: MB.Space.l) {
+                MBRingGauge(value: a.pace, label: "Pace", tone: a.pace >= 1 ? .gain : (a.pace >= 0.6 ? .brass : .loss), size: .s64,
+                            centreText: String(format: "%.2f", a.pace))
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Pace").mbText(.name)
+                    Text("\(a.sold) of \(a.target) cars this year").mbText(.caption, color: MB.inkSoft)
+                }
+            }
+            ForEach(0..<a.warnings, id: \.self) { (n: Int) in
+                MBRow(title: "Warning \(n + 1) of 2", subtitle: "A second warning ends the contract.",
+                      leading: { Circle().fill(MB.caution).frame(width: 10, height: 10) })
+            }
+            if let r = a.last {
+                MBRow(title: "Last review", subtitle: r.outcome) { Text(String(format: "%.0f", r.ratio * 100) + " percent of target").mbText(.rowFigure) }
+                if r.bonus > 0 {
+                    MBRow(title: "Bonus paid") { MBMoney(amount: r.bonus, currency: currency, role: .rowFigure, kind: .change) }
                 }
             }
         }
     }
 
     private func renewal(_ o: CarBrandContract.Offer) -> some View {
-        PageGroup("Renewal offer") {
-            VStack(alignment: .leading, spacing: 0) {
-                Text("\(active.brand.name) is happy with your results and offers a new term.").textStyle(.body, tint: Theme.inkSoft)
-                    .fixedSize(horizontal: false, vertical: true).padding(.bottom, 6)
-                FlatRow(label: "New term", value: "\(o.years) years", rule: false)
-                FlatRow(label: "Dealer margin", value: Currency.percent(o.margin, decimals: 1))
-                FlatRow(label: "Yearly target", value: "\(o.target) cars")
-                HStack(spacing: 10) {
-                    Button("Not now") { _ = store.act { $0.carBrandDeclineRenewal(companyID: companyID) } }.buttonStyle(GreyOutlineButtonStyle())
-                    Button("Renew") { renew() }.buttonStyle(QuietButtonStyle())
-                }.padding(.top, 10)
+        VStack(alignment: .leading, spacing: 0) {
+            Text("Renewal offer").mbText(.cardTitle).padding(.bottom, MB.Space.xs)
+            Text("\(active.brand.name) is happy with your results and offers a new term.").mbText(.body, color: MB.inkSoft)
+                .fixedSize(horizontal: false, vertical: true).padding(.bottom, MB.Space.s)
+            MBRow(title: "New term") { Text("\(o.years) years").mbText(.rowFigure) }
+            MBRow(title: "Dealer margin") { Text(Currency.percent(o.margin, decimals: 1)).mbText(.rowFigure) }
+            MBRow(title: "Yearly target") { Text("\(o.target) cars").mbText(.rowFigure) }
+            HStack(spacing: MB.Space.m) {
+                Button("Not now") { decline() }.buttonStyle(MBQuietButtonStyle())
+                Button("Renew") { renew() }.buttonStyle(MBPrimaryButtonStyle(size: .regular))
             }
+            .padding(.top, MB.Space.m)
         }
+        .mbCard()
+    }
+
+    private func decline() {
+        let r: Void? = store.act { $0.carBrandDeclineRenewal(companyID: companyID) }
+        if r != nil { store.show("Renewal declined.", tone: "n") }
+        else { MBHaptics.play(.refuse); store.show("The day is turning. Try again in a moment.", tone: "warn") }
     }
 
     private func renew() {
         let r = store.act { $0.carBrandRenew(companyID: companyID) }
-        if case .refused(let why)? = r { MBHaptics.play(.refuse); store.show(why, tone: "warn") }
-        else { store.show("Contract renewed.", tone: "good") }
+        switch r {
+        case .applied?: store.show("Contract renewed.", tone: "good")
+        case .refused(let why)?: MBHaptics.play(.refuse); store.show(why, tone: "warn")
+        case .unchanged?, nil: break
+        }
     }
 
     private func askToLeave(_ a: CarBrandContract.Active) {
-        let message: String = "You pay \(currency.tidyShort(a.exitPenalty)) and the contract with \(a.brand.name) ends now. Cars you already have stay yours. You can order from the distributor again."
-        pending = PendingAction(title: "Leave the brand contract?", message: message, button: "Pay \(currency.tidyShort(a.exitPenalty)) and leave", destructive: true, tone: .danger, icon: "xmark.octagon") {
+        let amount: String = currency.tidyShort(a.exitPenalty)
+        let message: String = "You pay \(amount) and the contract with \(a.brand.name) ends now. Cars you already have stay yours. You can order from the distributor again."
+        pending = PendingAction(title: "Leave the brand contract?", message: message, button: "leave \u{00B7} penalty \(amount)", destructive: true, tone: .danger, icon: "xmark.octagon") {
             let r = store.act { $0.carBrandLeave(companyID: companyID) }
-            if case .refused(let why)? = r { MBHaptics.play(.refuse); store.show(why, tone: "warn") }
-            else { store.show("You left the contract.", tone: "warn") }
+            switch r {
+            case .applied?: store.show("You left the contract.", tone: "n")
+            case .refused(let why)?: MBHaptics.play(.refuse); store.show(why, tone: "warn")
+            case .unchanged?, nil: break
+            }
         }
     }
 }
