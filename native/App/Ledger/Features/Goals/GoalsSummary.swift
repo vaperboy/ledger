@@ -72,6 +72,7 @@ struct GoalsSummary: ScreenSummary {
     var streaks: StreakSummary
     var weekDays: [Double?]
     var pass: PassStripSummary
+    var nextUnlock: LockedFeatureSummary?
 
     @MainActor
     static func make(_ e: GameEngine, pass sp: SeasonPass, today: Int, premium: Bool, login: StreakModel) -> GoalsSummary {
@@ -121,7 +122,8 @@ struct GoalsSummary: ScreenSummary {
                                     nextTitle: next?.title ?? "", nextItemID: next?.id ?? "", note: seasonNote)
         return GoalsSummary(badges: badges, daily: daily, weekly: cards(.week), season: cards(.season),
                             ladder: GoalsFeed.missions(e, claims: claims).map(goal), career: career.open.map(goal), careerDone: career.finished,
-                            rank: rank, level: e.playerLevel, streaks: streaks, weekDays: weekDays, pass: pass)
+                            rank: rank, level: e.playerLevel, streaks: streaks, weekDays: weekDays, pass: pass,
+                            nextUnlock: LevelGates.nextLocked(e.state).map { (f: LevelFeature) -> LockedFeatureSummary in LockedFeatureSummary.make(f, e.state) })
     }
 }
 

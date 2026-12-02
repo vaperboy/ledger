@@ -107,8 +107,7 @@ struct WorldApp: View {
         if let e = store.engine, let w = store.cachedWorldRead {
             if r.isPolitics && !store.levelOpen(.politics) {
                 MBScroll {
-                    MBLockedCard(title: LevelGates.title(.politics), requirement: LevelGates.lockLine(.politics),
-                                 progress: LevelGates.progress(.politics, e.state).fraction, preview: { EmptyView() })
+                    LevelLockCard(feature: .politics)
                 }
                 .mbScreen(title: r.title, subtitle: "Not open yet", accent: r.accent)
             } else {

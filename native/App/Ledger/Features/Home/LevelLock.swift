@@ -7,45 +7,64 @@ extension GameStore {
     func levelOpen(_ f: LevelFeature) -> Bool { engine.map { (e: GameEngine) -> Bool in LevelGates.isOpen(f, e.state) } ?? true }
 }
 
+struct LockedFeatureSummary: ScreenSummary {
+    var title: String
+    var requirement: String
+    var progress: Double
+    var progressText: String
+
+    static func make(_ f: LevelFeature, _ s: GameState) -> LockedFeatureSummary {
+        let p: LevelGates.Progress = LevelGates.progress(f, s)
+        return LockedFeatureSummary(
+            title: LevelGates.title(f),
+            requirement: "Unlocks at level \(LevelGates.level(f)). Lets you \(LevelGates.gives(f)).",
+            progress: p.fraction,
+            progressText: "Level \(PlayerLevel.info(s).level) of \(LevelGates.level(f)) · \(p.xpToGo) XP to go"
+        )
+    }
+
+    static func gate(_ item: UnlockRoadmapItem) -> LockedFeatureSummary {
+        LockedFeatureSummary(
+            title: item.title,
+            requirement: item.condition,
+            progress: item.progress,
+            progressText: "\(Int((item.progress * 100).rounded()))% of the way"
+        )
+    }
+}
+
 struct LevelLockCard: View {
     @Environment(GameStore.self) var store
     var feature: LevelFeature
+    @State private var summary: LockedFeatureSummary?
 
     var body: some View {
-        if let e = store.engine {
-            let p: LevelGates.Progress = LevelGates.progress(feature, e.state)
-            VStack(alignment: .leading, spacing: Theme.Space.s) {
-                HStack(spacing: Theme.Space.s) {
-                    LedgerGlyph(glyph: Glyph.lock, size: Theme.Icon.medium, tint: Theme.gold)
-                    Text(LevelGates.title(feature)).textStyle(.headline)
-                }
-                Text(LevelGates.lockLine(feature)).textStyle(.body, tint: Theme.inkSoft).fixedSize(horizontal: false, vertical: true)
-                ProgressLine(fraction: p.fraction, tint: Theme.gold, height: 4)
-                Text("Lets you " + LevelGates.gives(feature) + ". \(p.xpToGo) XP to go.")
-                    .textStyle(.caption).fixedSize(horizontal: false, vertical: true)
+        Group {
+            if let s = summary {
+                MBLockedCard(title: s.title, requirement: s.requirement, progress: s.progress, progressText: s.progressText)
+            } else {
+                MBSkeletonCard(kind: .half)
             }
-            .padding(Theme.Space.l)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .glassSurface()
-            .accessibilityElement(children: .combine)
-            .accessibilityIdentifier("level-lock-\(feature.rawValue)")
         }
+        .accessibilityIdentifier("level-lock-\(feature.rawValue)")
+        .task(id: store.revision) { refresh() }
+    }
+
+    private func refresh() {
+        guard let s = store.engine?.state else { return }
+        let next: LockedFeatureSummary = LockedFeatureSummary.make(feature, s)
+        if next != summary { summary = next }
     }
 }
 
 struct LevelLockScreen: View {
     var feature: LevelFeature
-    var back: (() -> Void)? = nil
 
     var body: some View {
-        PhonePageScroll(spacing: Theme.Space.l) {
-            if let back {
-                Button { MBHaptics.play(.tick); back() } label: { Text("Back") }
-                    .buttonStyle(TertiaryButtonStyle(size: .compact))
-            }
+        MBScroll {
             LevelLockCard(feature: feature)
         }
-        .appScreen(title: LevelGates.title(feature), subtitle: "Not open yet")
+        .mbScreen(title: LevelGates.title(feature), subtitle: "Not open yet", showsBack: true)
     }
 }
 
@@ -59,50 +78,52 @@ struct LevelGuard<Content: View>: View {
     }
 }
 
-struct LevelLockRow: View {
+struct LockedTabScreen: View {
     @Environment(GameStore.self) var store
-    var feature: LevelFeature
+    let tab: AppTab
+    @State private var summary: LockedFeatureSummary?
 
     var body: some View {
-        if let e = store.engine {
-            let p: LevelGates.Progress = LevelGates.progress(feature, e.state)
-            VStack(alignment: .leading, spacing: Theme.Space.xs) {
-                HStack(spacing: Theme.Space.s) {
-                    LedgerGlyph(glyph: Glyph.lock, size: Theme.Icon.small, tint: Theme.inkFaint)
-                    Text(LevelGates.title(feature)).textStyle(.body, tint: Theme.inkSoft)
-                }
-                Text(LevelGates.lockLine(feature)).textStyle(.caption).fixedSize(horizontal: false, vertical: true)
-                ProgressLine(fraction: p.fraction, tint: Theme.gold, height: 3)
+        MBScroll {
+            if let s = summary {
+                MBLockedCard(title: s.title, requirement: s.requirement, progress: s.progress, progressText: s.progressText)
+                    .accessibilityIdentifier("tab-locked")
+            } else {
+                MBSkeletonCard(kind: .half)
             }
-            .padding(.vertical, Theme.Space.s)
-            .accessibilityElement(children: .combine)
-            .accessibilityIdentifier("level-lock-row-\(feature.rawValue)")
         }
+        .mbScreen(title: tab.title)
+        .task(id: store.revision) { refresh() }
+    }
+
+    private func refresh() {
+        guard let e = store.engine else { return }
+        let s: GameState = e.state
+        let next: LockedFeatureSummary
+        if !LevelGates.isOpen(.ventures, s) {
+            next = LockedFeatureSummary.make(.ventures, s)
+        } else if let item = e.unlockRoadmap().first(where: { (i: UnlockRoadmapItem) -> Bool in i.id == "gate." + Gate.ventures.rawValue }) {
+            next = LockedFeatureSummary.gate(item)
+        } else {
+            next = LockedFeatureSummary(title: tab.title, requirement: store.tabLockReason(tab) ?? "Not open yet", progress: 0, progressText: "")
+        }
+        if next != summary { summary = next }
     }
 }
 
 struct HomeNextUnlock: View {
-    @Environment(GameStore.self) var store
-    var engine: GameEngine
+    var summary: LockedFeatureSummary?
 
     var body: some View {
-        if let f = LevelGates.nextLocked(engine.state) {
-            let p: LevelGates.Progress = LevelGates.progress(f, engine.state)
-            line("Level \(LevelGates.level(f)) unlocks \(LevelGates.title(f))", fraction: p.fraction, detail: "\(p.xpToGo) XP to go")
-        }
-    }
-
-    private func line(_ title: String, fraction: Double, detail: String) -> some View {
-        VStack(alignment: .leading, spacing: Theme.Space.xxs) {
-            HStack(spacing: Theme.Space.s) {
-                LedgerGlyph(glyph: Glyph.lock, size: Theme.Icon.small, tint: Theme.inkFaint)
-                Text(title).textStyle(.caption, tint: Theme.inkSoft).lineLimit(2).minimumScaleFactor(0.8)
-                Spacer(minLength: Theme.Space.xs)
-                if !detail.isEmpty { Text(detail).textStyle(.caption, numeric: true).lineLimit(1).minimumScaleFactor(0.8) }
+        if let summary {
+            HStack(spacing: MB.Space.s) {
+                MBIconView(.lock, size: MB.Icon.s, color: MB.inkFaint)
+                Text("Next: \(summary.title)").mbText(.caption, color: MB.inkSoft)
+                Spacer(minLength: MB.Space.xs)
+                MBRingGauge(value: summary.progress, label: "Progress to \(summary.title)", tone: .brass, size: .s28)
             }
-            ProgressLine(fraction: fraction, tint: Theme.gold, height: 2)
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("home-next-unlock")
         }
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("home-next-unlock")
     }
 }
