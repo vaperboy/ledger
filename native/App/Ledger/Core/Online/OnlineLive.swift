@@ -109,7 +109,11 @@ final class OnlineLive {
         }
     }
 
-    init(dependencies: LiveDependencies = .live) {
+    init() {
+        deps = .live
+    }
+
+    init(dependencies: LiveDependencies) {
         deps = dependencies
     }
 

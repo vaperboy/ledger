@@ -1,6 +1,7 @@
 import Foundation
 import GameCore
 import Simulation
+import Events
 
 struct CompanyPageSummary: ScreenSummary {
     var hero: MBTradeHeroSummary

@@ -2,6 +2,7 @@ import SwiftUI
 import GameCore
 import Businesses
 import Countries
+import Simulation
 
 extension TechProApp {
     private var shelfKey: String {

@@ -1,4 +1,5 @@
 import SwiftUI
+import OnlineLogic
 
 struct MBLinkMark: View {
     @Environment(\.mbMotion) private var motion

@@ -1,4 +1,5 @@
 import SwiftUI
+import Employees
 
 enum MoodScale {
     static func value(_ word: String) -> Double? {

@@ -1,6 +1,7 @@
 import SwiftUI
 import GameCore
 import Simulation
+import Events
 
 struct ProfileSummary: ScreenSummary, @unchecked Sendable {
     var card: PlayerCardData

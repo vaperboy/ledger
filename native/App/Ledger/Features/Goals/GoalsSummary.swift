@@ -1,6 +1,8 @@
 import SwiftUI
 import GameCore
 import Simulation
+import Businesses
+import Countries
 
 struct MissionCardSummary: Equatable, Identifiable {
     var id: String

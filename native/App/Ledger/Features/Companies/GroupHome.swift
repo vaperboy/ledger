@@ -2,6 +2,7 @@ import SwiftUI
 import GameCore
 import Businesses
 import Simulation
+import Countries
 
 enum GroupHomeTab: String, CaseIterable, Hashable {
     case overview = "Overview", projects = "Projects", people = "People", suppliers = "Suppliers"

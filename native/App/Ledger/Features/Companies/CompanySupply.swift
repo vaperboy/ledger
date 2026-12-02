@@ -4,6 +4,7 @@ import Countries
 import Finance
 import Businesses
 import Simulation
+import Events
 
 struct SupplyPageSummary: ScreenSummary {
     struct Group: Equatable, Identifiable {

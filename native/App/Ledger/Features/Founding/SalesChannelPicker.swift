@@ -1,6 +1,7 @@
 import SwiftUI
 import GameCore
 import Simulation
+import Businesses
 
 enum SalesChannelWords {
     static func pitch(_ channel: SalesChannel) -> String {

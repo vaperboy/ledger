@@ -1,4 +1,5 @@
 import SwiftUI
+import Simulation
 
 enum HomeMoney {
     static func signed(_ v: Double, code: String) -> String {
