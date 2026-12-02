@@ -40,24 +40,6 @@ struct MBLinkMark: View {
     }
 }
 
-struct MBStaleStamp: View {
-    let updated: Date?
-
-    var body: some View {
-        Group {
-            if let updated {
-                Text("Updated \(updated, format: .relative(presentation: .named))")
-            } else {
-                Text("Not updated yet")
-            }
-        }
-        .mbText(.caption, color: MB.inkSoft)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, MB.Space.page)
-        .padding(.vertical, 4)
-    }
-}
-
 private struct MBOnlineModifier: ViewModifier {
     let updated: Date?
     let refresh: (() async -> Void)?
