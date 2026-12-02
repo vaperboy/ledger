@@ -466,7 +466,7 @@ struct MarketplaceApp: View {
                 }
                 .accessibilityIdentifier("mk-grid")
             } else {
-                MBEmptyState.nothingYet(title: "Nothing to buy for. Start a company first.")
+                MBEmptyState.nothingYet(title: "Nothing to buy for. Start a company first.", actionTitle: "Start a company", action: { store.push(.newCompany) })
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         } else {

@@ -90,7 +90,12 @@ struct CompetitionReviews: View {
                 Text(note).mbText(.caption, color: MB.inkFaint).frame(maxWidth: .infinity, alignment: .leading)
             }
             ratingCard(s).id(s.chosenID)
-            if s.count > 0 {
+            if s.lines.isEmpty {
+                MBEmptyState(drawing: .emptyReviews, title: "No reviews yet. Customers write once they have bought.", action: nil)
+                    .frame(maxWidth: .infinity)
+                    .mbCard()
+                    .accessibilityIdentifier("empty-reviews")
+            } else {
                 histogramCard(s)
                 Text("What customers say").mbText(.caption, color: MB.inkSoft).frame(maxWidth: .infinity, alignment: .leading)
                 LazyVStack(spacing: MB.Space.gutter) {
@@ -100,11 +105,6 @@ struct CompetitionReviews: View {
                 }
                 .id(s.chosenID)
                 .transition(.opacity)
-            } else {
-                MBEmptyState(drawing: .emptyReviews, title: "No reviews yet. Customers write once they have bought.", action: nil)
-                    .frame(maxWidth: .infinity)
-                    .mbCard()
-                    .accessibilityIdentifier("empty-reviews")
             }
         }
     }
