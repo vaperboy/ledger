@@ -90,14 +90,14 @@ struct CompanyMoney: View {
     var engine: GameEngine
     var company: Company
     @Binding var part: CompanyMoneyPart
-    @State private var heldPart: CompanyMoneyPart = .summary
 
     var body: some View {
         CompanyMoneySummary(engine: engine, company: company, part: $part)
-            .navigationDestination(isPresented: Binding(get: { part != .summary }, set: { if !$0 { part = .summary } })) {
-                MoneyPageDestination(part: part == .summary ? heldPart : part, companyID: company.id)
+            .onChange(of: part) { (_: CompanyMoneyPart, new: CompanyMoneyPart) in
+                guard new != .summary else { return }
+                part = .summary
+                store.push(.companySettings(company.id))
             }
-            .onChange(of: part) { (_: CompanyMoneyPart, new: CompanyMoneyPart) in if new != .summary { heldPart = new } }
     }
 }
 

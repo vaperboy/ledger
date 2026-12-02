@@ -6,13 +6,12 @@ import Simulation
 
 struct CompanyCustomiseButton: View {
     var companyID: Int
-    @State private var open = false
+    @Environment(GameStore.self) private var store
 
     var body: some View {
-        MBRoundButton(icon: .edit, label: "Customise") { MBHaptics.play(.tick); open = true }
+        MBRoundButton(icon: .edit, label: "Customise") { MBHaptics.play(.tick); store.push(.companyCustomise(companyID)) }
             .accessibilityHint("Name, logo and banner")
             .accessibilityIdentifier("company-customise")
-            .navigationDestination(isPresented: $open) { CompanyCustomiseView(companyID: companyID) }
     }
 }
 

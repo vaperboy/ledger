@@ -10,6 +10,9 @@ enum NavRoute: Hashable {
     case companyPart(Int, CompanySection, String)
     /// One page under a company's Manage tab (suppliers, equipment, licences), a level of its own in the stack.
     case ops(Int, String)
+    case companyCustomise(Int)
+    case dealerAddons(Int)
+    case companySettings(Int)
     case hire(Int)
     case app(PhoneApp)
     case entity(String, GroupSection)
@@ -44,6 +47,9 @@ enum NavRoute: Hashable {
         case .company(let id): return "company.\(id)"
         case .companyAt(let id, let s), .companyPart(let id, let s, _): return CompanyDetailView.isLeaf(s) ? "company.\(id).\(s.rawValue)" : "company.\(id)"
         case .ops(let id, let part): return "company.\(id).ops.\(part)"
+        case .companyCustomise(let id): return "company.\(id).customise"
+        case .dealerAddons(let id): return "company.\(id).addons"
+        case .companySettings(let id): return "company.\(id).settings"
         case .newCompany: return "newCompany"
         case .hire(let id): return "hire.\(id)"
         case .market: return "market"
@@ -76,7 +82,9 @@ enum NavRoute: Hashable {
 
     var companyID: Int? {
         switch self {
-        case .company(let id), .companyAt(let id, _), .companyPart(let id, _, _), .abroad(let id): return id
+        case .company(let id), .companyAt(let id, _), .companyPart(let id, _, _), .abroad(let id),
+             .companyCustomise(let id), .dealerAddons(let id), .companySettings(let id):
+            return id
         default: return nil
         }
     }

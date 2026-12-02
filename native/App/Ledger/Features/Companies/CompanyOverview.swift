@@ -424,7 +424,7 @@ struct CompanyOverview: View {
             openPage(p)
         case .money(let m):
             MBHaptics.play(.select)
-            openMoney(m)
+            if m == .settings { store.push(.companySettings(company.id)) } else { openMoney(m) }
         case .message(let id): store.openMessage(id)
         case .setup:
             guard CompanyDetailView.availableSections(company, engine).contains(.setup) else { return }
