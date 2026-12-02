@@ -108,6 +108,7 @@ struct BrandPayer: Equatable, Identifiable {
 struct BrandPayerChips: View {
     let choices: [BrandPayer]
     let selected: Int
+    var fresh: Set<Int> = []
     let onPick: (Int) -> Void
 
     @Environment(GameStore.self) private var store
@@ -175,6 +176,9 @@ struct BrandPayerChips: View {
             }
             .overlay {
                 if isSelected { shape.strokeBorder(accent.color.opacity(0.34), lineWidth: 1) }
+            }
+            .overlay(alignment: .topTrailing) {
+                if fresh.contains(choice.id) { MBNewDot().padding(MB.Space.s) }
             }
             .opacity(short ? 0.4 : 1)
         }
