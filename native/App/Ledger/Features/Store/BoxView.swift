@@ -72,7 +72,7 @@ struct BoxView: View {
                 MBGoldPill(id: "boxScreen", showsPlus: false)
             }
         }
-        .navigationTransition(.zoom(sourceID: travelKey, in: zoomNS))
+        .mbZoomTransition(travelKey, in: zoomNS)
         .task {
             await session.load()
             if xray { await session.loadScans() }

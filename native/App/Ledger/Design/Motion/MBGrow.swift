@@ -275,3 +275,13 @@ extension View {
     func mbTravelSource(id: String, text: String) -> some View { modifier(MBTravelSource(id: id, text: text)) }
     func mbTravelTarget(id: String?, font: Font? = nil) -> some View { modifier(MBTravelTarget(id: id, font: font)) }
 }
+
+extension View {
+    @ViewBuilder func mbZoomTransition(_ sourceID: some Hashable, in ns: Namespace.ID?) -> some View {
+        if let ns {
+            navigationTransition(.zoom(sourceID: sourceID, in: ns))
+        } else {
+            self
+        }
+    }
+}
