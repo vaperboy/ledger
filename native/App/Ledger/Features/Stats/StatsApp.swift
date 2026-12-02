@@ -6,7 +6,6 @@ struct StatsApp: View {
     @Environment(GameStore.self) var store
     @Environment(Entitlements.self) private var ent
     @State private var pushed: ReportKind?
-    @State private var range: NetWorthCardRange = .month
 
     var body: some View {
         Group {
@@ -31,6 +30,8 @@ struct StatsApp: View {
 
     private func content(_ s: StatsSummary) -> some View {
         MBScroll {
+            records(s)
+            weeklyProfit(s)
             MBCardGrid(items: top(s)) { (item: MBGridItem) in topCell(item, s) }
             MBCardGrid(items: s.companies.prefix(14).map { (c: CompanyCardSummary) -> MBGridItem in
                 MBGridItem(id: "company.\(c.id)", span: .half, kind: .half, priority: c.id)
@@ -42,7 +43,6 @@ struct StatsApp: View {
             VStack(spacing: MB.Space.gutter) {
                 StatsInsightsCards(summary: s.insights, isPro: ent.isPro)
                 totals(s)
-                records(s)
                 links(s)
             }
         }
@@ -50,24 +50,14 @@ struct StatsApp: View {
     }
 
     private func top(_ s: StatsSummary) -> [MBGridItem] {
-        var items: [MBGridItem] = [
-            MBGridItem(id: "networth", span: .full, kind: .hero, priority: 0),
-            MBGridItem(id: "networth.chart", span: .full, kind: .fit, priority: 1),
-            MBGridItem(id: "level", span: .half, kind: .half, priority: 2),
-            MBGridItem(id: "days", span: .half, kind: .half, priority: 3),
+        [
+            MBGridItem(id: "level", span: .half, kind: .half, priority: 0),
+            MBGridItem(id: "days", span: .half, kind: .half, priority: 1),
         ]
-        if s.week != nil { items.append(MBGridItem(id: "week", span: .full, kind: .fit, priority: 4)) }
-        return items
     }
 
     @ViewBuilder private func topCell(_ item: MBGridItem, _ s: StatsSummary) -> some View {
-        switch item.id {
-        case "networth": NetWorthBankCard(summary: s.netWorth)
-        case "networth.chart": NetWorthChartCard(summary: s.netWorth, range: $range)
-        case "level": levelCard(s)
-        case "days": daysCard(s)
-        default: weekCard(s)
-        }
+        if item.id == "level" { levelCard(s) } else { daysCard(s) }
     }
 
     private func levelCard(_ s: StatsSummary) -> some View {
@@ -96,28 +86,26 @@ struct StatsApp: View {
         .accessibilityIdentifier("stats-days")
     }
 
-    @ViewBuilder private func weekCard(_ s: StatsSummary) -> some View {
-        if let w = s.week, let cur = store.engine?.homeCurrency {
-            VStack(alignment: .leading, spacing: MB.Space.s) {
-                Text("Last week").mbText(.cardTitle, color: MB.ink)
-                HStack(alignment: .top, spacing: MB.Space.m) {
-                    figure("Sales", MBMoney(amount: w.sales, currency: cur, role: .rowFigure))
-                    figure("Costs", MBMoney(amount: w.costs, currency: cur, role: .rowFigure, kind: .cost))
-                    figure("Profit", MBMoney(amount: w.profit, currency: cur, role: .rowFigure, kind: .change))
+    @ViewBuilder private func weeklyProfit(_ s: StatsSummary) -> some View {
+        if s.weeks.count >= 2, let cur = store.engine?.homeCurrency {
+            VStack(alignment: .leading, spacing: MB.Space.m) {
+                Text("Profit and loss by week").mbText(.cardTitle, color: MB.ink)
+                MBBarSlots(values: s.weeks.map { (w: StatsSummary.Week) -> Double? in w.profit },
+                           labels: s.weeks.map { (w: StatsSummary.Week) -> String in "\(w.id)" },
+                           currentIndex: s.weeks.count - 1,
+                           spoken: "Weekly profit, last \(s.weeks.count) weeks, latest " + cur.display(s.weeks.last?.profit ?? 0))
+                if let last = s.weeks.last {
+                    HStack {
+                        Text("Last week").mbText(.caption, color: MB.inkSoft)
+                        Spacer(minLength: MB.Space.s)
+                        MBMoney(amount: last.profit, currency: cur, role: .rowFigure, kind: .change)
+                    }
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .mbCard()
             .accessibilityIdentifier("stats-week")
         }
-    }
-
-    private func figure<F: View>(_ label: String, _ value: F) -> some View {
-        VStack(alignment: .leading, spacing: MB.Space.xxs) {
-            Text(label).mbText(.caption, color: MB.inkSoft)
-            value
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     @ViewBuilder private func totals(_ s: StatsSummary) -> some View {
@@ -141,8 +129,14 @@ struct StatsApp: View {
                 .accessibilityIdentifier("stats-records")
         } else {
             MBRowStack {
+                if s.records.bestDay > 0 {
+                    MBRow(title: "Best day", trailing: { Text(store.short(s.records.bestDay)).mbText(.rowFigure, color: MB.inkBright) })
+                }
                 if s.records.bestWeek > 0 {
-                    MBRow(title: "Best single week", trailing: { Text(store.short(s.records.bestWeek)).mbText(.rowFigure, color: MB.inkBright) })
+                    MBRow(title: "Best week", trailing: { Text(store.short(s.records.bestWeek)).mbText(.rowFigure, color: MB.inkBright) })
+                }
+                if s.records.biggestSale > 0 {
+                    MBRow(title: "Biggest sale", trailing: { Text(store.short(s.records.biggestSale)).mbText(.rowFigure, color: MB.inkBright) })
                 }
                 if s.records.bestStreak > 1 {
                     MBRow(title: "Longest run of growing weeks", trailing: { Text("\(s.records.bestStreak)").mbText(.rowFigure, color: MB.inkBright) })
