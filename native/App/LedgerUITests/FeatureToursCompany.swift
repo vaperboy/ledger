@@ -1,5 +1,4 @@
 import XCTest
-import Countries
 
 extension FeatureToursTests {
 
@@ -230,7 +229,7 @@ extension FeatureToursTests {
             let old: String = (field.value as? String) ?? ""
             let num: Double = Double(old.filter { "0123456789.".contains($0) }) ?? 0
             guard num > 0 else { closePopup(); return .skip("the field shows no price to start from ('\(old)')") }
-            field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: max(old.count, 8)) + NumberStyle.home.number(num * 1.05, decimals: 2))
+            field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: max(old.count, 8)) + (num * 1.05).formatted(.number.precision(.fractionLength(2)).grouping(.never)))
             pause(0.4)
             if !tapID("item-price-set", wait: 1) { field.typeText("\n") }
             pause(1)
