@@ -54,7 +54,7 @@ enum StorePurchase {
 
     static func ask(offer: GoldOffer, pending: Binding<PendingAction?>, onShort: @escaping (Int) -> Void, run: @escaping () -> Void) {
         guard offer.price > 0 else { return }
-        if !session.isAdmin && session.available < offer.price { onShort(offer.price); return }
+        if !session.adminPowers && session.available < offer.price { onShort(offer.price); return }
         pending.wrappedValue = PendingAction(title: offer.title, message: offer.effect, button: "Buy",
                                              alwaysAsk: true, goldPrice: offer.price, tone: .investment, icon: offer.icon, run: run)
     }

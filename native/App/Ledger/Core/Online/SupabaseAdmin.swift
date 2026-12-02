@@ -57,6 +57,17 @@ extension SupabaseOnlineService {
         return try await rpcData("admin_force_event", ["p_set": v])
     }
 
+    func adminBots() async throws -> AdminBots { try decode(AdminBots.self, try await rpcData("admin_bots")) }
+
+    func adminBotsPause(_ paused: Bool) async throws {
+        _ = try await rpcData("admin_bots_pause", ["p_paused": paused])
+    }
+
+    func adminBotsCount(_ count: Int?) async throws {
+        let v: Any = count.map { (n: Int) -> Any in n } ?? NSNull()
+        _ = try await rpcData("admin_bots_count", ["p_count": v])
+    }
+
     func adminSelf(_ action: String, amount: Int?) async throws -> Data {
         let v: Any = amount.map { (n: Int) -> Any in n } ?? NSNull()
         return try await rpcData("admin_self", ["p_action": action, "p_amount": v])
@@ -136,4 +147,36 @@ struct AdminPlayer: Decodable, Sendable, Identifiable, Hashable {
     var code: String
     var name: String
     var username: String?
+}
+
+struct AdminBots: Decodable, Sendable {
+    var paused: Bool
+    var count: Int?
+    var automatic: Int
+    var active: Int
+    var companies: [AdminBotCompany]
+
+    var target: Int { count ?? automatic }
+}
+
+struct AdminBotCompany: Decodable, Sendable, Identifiable, Hashable {
+    var id: String
+    var name: String
+    var trade: String
+    var city: String
+    var country: String
+    var currency: String
+    var cash: Double
+    var status: String
+    var staff: Int
+    var health: String
+    var actions: [AdminBotAction]
+
+    var healthTitle: String { OnlineCompanyHealth(rawValue: health)?.title ?? health.capitalized }
+}
+
+struct AdminBotAction: Decodable, Sendable, Hashable {
+    var at: Double
+    var kind: String
+    var amount: Double?
 }

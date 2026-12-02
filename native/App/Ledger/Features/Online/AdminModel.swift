@@ -6,6 +6,9 @@ import Simulation
 final class AdminModel {
     private(set) var console: AdminConsole?
     private(set) var audit: [AuditEntry] = []
+    private(set) var rules: [WorldRule] = []
+    private(set) var confirmations: [PendingConfirmation] = []
+    private(set) var bots: AdminBots?
     private(set) var loading = false
     private(set) var busy = false
     private(set) var noOlder = false
@@ -27,8 +30,40 @@ final class AdminModel {
             console = c
             audit = c.audit
             noOlder = c.audit.count < Self.pageSize
+            let world: AdminSnapshot = try await server.adminSnapshot()
+            rules = world.rules
+            confirmations = world.confirmations
+            bots = try await server.adminBots()
         } catch {
             failure = text(error)
+        }
+    }
+
+    @discardableResult
+    func setRule(_ r: WorldRule, to value: Double, reason: String) async -> Bool {
+        await change(r.label + " is now " + r.text(value) + ".") { (s: SupabaseOnlineService) in
+            try await s.adminSetRule(key: r.key, value: value, reason: reason)
+        }
+    }
+
+    @discardableResult
+    func decide(_ c: PendingConfirmation, approve: Bool, reason: String) async -> Bool {
+        await change(approve ? "Confirmed: " + c.summary + "." : "Rejected: " + c.summary + ".") { (s: SupabaseOnlineService) in
+            try await s.adminDecide(id: c.id, approve: approve, reason: reason)
+        }
+    }
+
+    @discardableResult
+    func setBotsPaused(_ paused: Bool) async -> Bool {
+        await change(paused ? "Bots are paused." : "Bots are running.") { (s: SupabaseOnlineService) in
+            try await s.adminBotsPause(paused)
+        }
+    }
+
+    @discardableResult
+    func setBotCount(_ count: Int?) async -> Bool {
+        await change(count.map { (n: Int) -> String in "Bot count is \(n)." } ?? "Bot count is automatic.") { (s: SupabaseOnlineService) in
+            try await s.adminBotsCount(count)
         }
     }
 

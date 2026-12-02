@@ -3,7 +3,7 @@ import Simulation
 
 struct AdminApp: View {
     enum Section: String, CaseIterable, Identifiable {
-        case prices = "Prices", limits = "Limits", gifts = "Gift codes", grant = "Grant", events = "Events", tools = "Test tools", world = "World", log = "Log"
+        case prices = "Prices", limits = "Limits", gifts = "Gift codes", grant = "Grant", events = "Events", tools = "Test tools", rules = "Rules", queue = "Queue", bots = "Bots", log = "Log"
         var id: String { rawValue }
     }
 
@@ -25,6 +25,7 @@ struct AdminApp: View {
                         }
                     }
                 } else {
+                    FreePlayerSwitch()
                     picker
                     if let failure = model.failure { AdminBanner(text: failure, tint: MB.loss) }
                     if let saved = model.saved { AdminBanner(text: saved, tint: MB.gain) }
@@ -67,7 +68,8 @@ struct AdminApp: View {
             title: { (s: Section) -> String in s.rawValue },
             style: .tabs,
             label: "Section",
-            identifier: { (s: Section) -> String in "admin-section-" + s.id })
+            identifier: { (s: Section) -> String in "admin-section-" + s.id },
+            badges: model.confirmations.isEmpty ? [:] : [.queue: model.confirmations.count])
     }
 
     @ViewBuilder private var content: some View {
@@ -78,7 +80,9 @@ struct AdminApp: View {
         case .grant: AdminGrantSection(model: model, pending: $pending)
         case .events: AdminEventsSection(model: model, pending: $pending)
         case .tools: AdminToolsSection(model: model, pending: $pending)
-        case .world: AdminWorldSection()
+        case .rules: AdminRulesSection(model: model, pending: $pending)
+        case .queue: AdminQueueSection(model: model, pending: $pending)
+        case .bots: AdminBotsSection(model: model, pending: $pending)
         case .log: AdminLogSection(model: model)
         }
     }
@@ -210,15 +214,16 @@ struct AdminItemPicker: View {
     }
 }
 
-struct AdminWorldSection: View {
+struct FreePlayerSwitch: View {
+    private let session = StoreSession.shared
+
     var body: some View {
-        VStack(alignment: .leading, spacing: MB.Space.m) {
-            AdminHeading(title: "World", note: "Rules every country plays by, and changes a president proposed that wait for an administrator.")
-            NavigationLink { AdminScreen() } label: {
-                AdminCard { AdminRow(title: "World rules and confirmations", detail: "Printing, taxes, price bands, electricity and funding", value: "\u{203A}") }
+        AdminCard {
+            HStack(spacing: MB.Space.m) {
+                AdminRow(title: "View as free player", detail: session.viewAsFree ? "Pro, unlocks and admin gold are hidden. Nothing is lost." : "Hide Pro, unlocks and admin gold to see what a free player sees.")
+                MBSwitch(isOn: Binding(get: { session.viewAsFree }, set: { (on: Bool) in session.setViewAsFree(on) }), label: "View as free player")
+                    .accessibilityIdentifier("admin-view-free")
             }
-            .buttonStyle(MBPressStyle())
-            .accessibilityIdentifier("admin-open-world")
         }
     }
 }

@@ -20,7 +20,7 @@ private struct AdGoldBubbleBody: View {
     @State private var waitUntil: Date?
 
     private var hidden: Bool {
-        !ads.available || ads.isShowing || session.isAdmin || store.popupOpen || !host.gathered().isEmpty
+        !ads.available || ads.isShowing || session.adminPowers || store.popupOpen || !host.gathered().isEmpty
     }
 
     var body: some View {

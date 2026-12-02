@@ -13,8 +13,9 @@ extension GameStore {
             noteAdmin(admin)
             AdminAccess.isAdmin = admin
         }
-        guard let e = engine, FeatureUnlocks.allOpen(e.state) != admin else { return }
-        _ = act { (x: inout GameEngine) -> Void in x.update { s, _, _ in FeatureUnlocks.setAllOpen(&s, admin) } }
+        let open: Bool = admin && !StoreSession.shared.viewAsFree
+        guard let e = engine, FeatureUnlocks.allOpen(e.state) != open else { return }
+        _ = act { (x: inout GameEngine) -> Void in x.update { s, _, _ in FeatureUnlocks.setAllOpen(&s, open) } }
     }
 
     func syncAdminLevels() {
