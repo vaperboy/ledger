@@ -166,7 +166,7 @@ struct HomeCompanyRow: View, Equatable {
                 }
             }
             .padding(.horizontal, MB.Space.m)
-            .frame(maxWidth: .infinity, minHeight: 68, maxHeight: 68, alignment: .leading)
+            .frame(maxWidth: .infinity, minHeight: 68, alignment: .leading)
             .background(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).fill(MB.cardBottom))
             .clipShape(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous))
             .mbEdgeFlash(flashColor, radius: MB.Radius.card)
