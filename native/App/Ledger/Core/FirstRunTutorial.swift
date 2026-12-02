@@ -1,4 +1,5 @@
 import Foundation
+import GameCore
 import Simulation
 
 extension GameStore {
