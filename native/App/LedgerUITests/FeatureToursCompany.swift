@@ -224,14 +224,13 @@ extension FeatureToursTests {
             guard let f = bringIn({ $0.id == "item-price-field" && $0.type == .textField }, wait: 3) else { return .skip("no typed-price field") }
             let before: String = readout()
             touch(f)
-            let field: XCUIElement = app.textFields["item-price-field"].firstMatch
-            guard field.waitForExistence(timeout: 2) else { closePopup(); return .fail("the field is not editable") }
-            let old: String = (field.value as? String) ?? ""
+            guard let field = find(wait: 2, { $0.id == "item-price-field" && $0.type == .textField }) else { closePopup(); return .fail("the field is not editable") }
+            let old: String = field.value
             let num: Double = Double(old.filter { "0123456789.".contains($0) }) ?? 0
             guard num > 0 else { closePopup(); return .skip("the field shows no price to start from ('\(old)')") }
-            field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: max(old.count, 8)) + (num * 1.05).formatted(.number.precision(.fractionLength(2)).grouping(.never)))
+            app.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: max(old.count, 8)) + (num * 1.05).formatted(.number.precision(.fractionLength(2)).grouping(.never)))
             pause(0.4)
-            if !tapID("item-price-set", wait: 1) { field.typeText("\n") }
+            if !tapID("item-price-set", wait: 1) { app.typeText("\n") }
             pause(1)
             let changed: Bool = readout() != before
             closePopup(); _ = waitPopupGone(3)

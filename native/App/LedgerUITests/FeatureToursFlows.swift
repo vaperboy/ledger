@@ -161,14 +161,12 @@ extension FeatureToursTests {
             toastCleanup()
             guard prepare() else { return .skip("screen not reachable in this game") }
             let before: TourSig = signature()
-            let button: XCUIElement = app.buttons[id]
-            guard button.waitForExistence(timeout: 3) else { return .fail("no \(id) button: " + tabState()) }
-            button.press(forDuration: 1.3)
-            let receipt: XCUIElement = app.otherElements["receipt"]
-            guard receipt.waitForExistence(timeout: 3) else { return .fail("no receipt within 3 s of holding \(id)") }
-            receipt.tap()
+            guard let button = find(wait: 3, { $0.id == id && $0.type == .button }) else { return .fail("no \(id) button: " + tabState()) }
+            hold(button, 1.3)
+            guard let receipt = find(wait: 3, { $0.id == "receipt" }) else { return .fail("no receipt within 3 s of holding \(id)") }
+            tapCenter(receipt)
             pause(0.5)
-            if receipt.exists { return .fail("the receipt did not close") }
+            if has("receipt") { return .fail("the receipt did not close") }
             let after: TourSig = signature()
             if before.back && !after.back { return .fail("closing the receipt popped the screen to a root: \(before.text) -> \(after.text)") }
             return health(name)
@@ -327,7 +325,7 @@ extension FeatureToursTests {
             guard has("new-company-pay", wait: 4) else { return .fail("no review step (new-company-pay): \(signature().text)") }
             var problems: [String] = []
             if case .fail(let m) = primaryInView("new-company-pay") { problems.append(m) }
-            app.buttons["new-company-pay"].press(forDuration: 1.3)
+            if let pay = hit("new-company-pay") { hold(pay, 1.3) }
             guard has("founding-continue", wait: 8) else { return .fail("no founding-continue after paying: \(signature().text)") }
             guard tapID("founding-continue", wait: 2) else { return .fail("founding-continue is not tappable") }
             if find(wait: 3, { $0.id.hasPrefix("company-card-") }) == nil { problems.append("no company card on Home after the founding moment") }

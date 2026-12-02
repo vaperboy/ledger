@@ -76,6 +76,96 @@ struct TourSig {
     func same(_ o: TourSig, strictText: Bool = true) -> Bool { back == o.back && tabs == o.tabs && (!strictText || heads == o.heads) }
 }
 
+final class TreeNode {
+    let id: String
+    let label: String
+    let value: String
+    let frame: CGRect
+    let type: XCUIElement.ElementType
+    let selected: Bool
+    let enabled: Bool
+    var children: [TreeNode] = []
+
+    init(id: String, label: String, value: String, frame: CGRect, type: XCUIElement.ElementType, selected: Bool, enabled: Bool) {
+        self.id = id
+        self.label = label
+        self.value = value
+        self.frame = frame
+        self.type = type
+        self.selected = selected
+        self.enabled = enabled
+    }
+
+    convenience init(_ s: XCUIElementSnapshot) {
+        self.init(id: s.identifier, label: s.label, value: (s.value as? String) ?? "", frame: s.frame, type: s.elementType, selected: s.isSelected, enabled: s.isEnabled)
+        children = s.children.map { (c: XCUIElementSnapshot) -> TreeNode in TreeNode(c) }
+    }
+
+    var count: Int { 1 + children.reduce(0) { (sum: Int, c: TreeNode) -> Int in sum + c.count } }
+
+    func contains(_ kind: XCUIElement.ElementType) -> Bool { type == kind || children.contains { (c: TreeNode) -> Bool in c.contains(kind) } }
+
+    var looksComplete: Bool { count >= 12 && contains(.button) }
+
+    func windowFrames() -> [CGRect] {
+        let own: [CGRect] = type == .window && frame.width >= 200 ? [frame] : []
+        return own + children.flatMap { (c: TreeNode) -> [CGRect] in c.windowFrames() }
+    }
+}
+
+enum HierarchyDump {
+    static let line: NSRegularExpression = try! NSRegularExpression(pattern: "^([ \u{2192}]*)([A-Za-z][A-Za-z() ]*?), 0x[0-9a-fA-F]+(.*)$")
+    static let axSuffix: NSRegularExpression = try! NSRegularExpression(pattern: " <(?:AX|App) element[^>]*>$")
+    static let frame: NSRegularExpression = try! NSRegularExpression(pattern: "\\{\\{(-?[0-9.]+), (-?[0-9.]+)\\}, \\{(-?[0-9.]+), (-?[0-9.]+)\\}\\}")
+    static let identifier: NSRegularExpression = try! NSRegularExpression(pattern: "identifier: '(.*?)'(?=, label: |, value: |, placeholderValue: |, Selected|, Disabled|, Focused|$)")
+    static let label: NSRegularExpression = try! NSRegularExpression(pattern: "label: '(.*?)'(?=, value: |, placeholderValue: |, Selected|, Disabled|, Focused|$)")
+    static let value: NSRegularExpression = try! NSRegularExpression(pattern: ", value: (.*?)(?=, placeholderValue: |, Selected(?:,|$)|, Disabled(?:,|$)|, Focused(?:,|$)|$)")
+    static let selected: NSRegularExpression = try! NSRegularExpression(pattern: ", Selected(?:,|$)")
+    static let disabled: NSRegularExpression = try! NSRegularExpression(pattern: ", Disabled(?:,|$)")
+
+    static let types: [String: XCUIElement.ElementType] = [
+        "Application": .application, "Window": .window, "Other": .other, "Button": .button, "StaticText": .staticText, "Image": .image,
+        "Cell": .cell, "Link": .link, "Switch": .switch, "Toggle": .toggle, "TextField": .textField, "SecureTextField": .secureTextField,
+        "TextView": .textView, "Slider": .slider, "ScrollView": .scrollView, "CollectionView": .collectionView, "Table": .table,
+        "Toolbar": .toolbar, "NavigationBar": .navigationBar, "TabBar": .tabBar, "Alert": .alert, "Sheet": .sheet, "Icon": .icon
+    ]
+
+    static func capture(_ re: NSRegularExpression, _ s: String) -> [String] {
+        let ns: NSString = s as NSString
+        guard let m = re.firstMatch(in: s, options: [], range: NSRange(location: 0, length: ns.length)) else { return [] }
+        return (1..<max(1, m.numberOfRanges)).map { (i: Int) -> String in ns.substring(with: m.range(at: i)) }
+    }
+
+    static func found(_ re: NSRegularExpression, _ s: String) -> Bool {
+        re.firstMatch(in: s, options: [], range: NSRange(location: 0, length: (s as NSString).length)) != nil
+    }
+
+    static func node(_ raw: String) -> (indent: Int, node: TreeNode)? {
+        let head: [String] = capture(line, raw)
+        guard head.count == 3 else { return nil }
+        let kind: String = head[1].split(separator: "(").first.map { (s: Substring) -> String in String(s).trimmingCharacters(in: .whitespaces) } ?? head[1]
+        let rest: String = axSuffix.stringByReplacingMatches(in: head[2], options: [], range: NSRange(location: 0, length: (head[2] as NSString).length), withTemplate: "")
+        let box: [CGFloat] = capture(frame, rest).compactMap { (s: String) -> CGFloat? in Double(s).map { (d: Double) -> CGFloat in CGFloat(d) } }
+        let rect: CGRect = box.count == 4 ? CGRect(x: box[0], y: box[1], width: box[2], height: box[3]) : .zero
+        let built: TreeNode = TreeNode(id: capture(identifier, rest).first ?? "", label: capture(label, rest).first ?? "", value: capture(value, rest).first ?? "",
+                                       frame: rect, type: types[kind] ?? .other, selected: found(selected, rest), enabled: !found(disabled, rest))
+        return (head[0].count, built)
+    }
+
+    static func parse(_ text: String) -> TreeNode? {
+        var stack: [(indent: Int, node: TreeNode)] = []
+        var root: TreeNode?
+        for raw in text.components(separatedBy: "\n") {
+            if raw.hasPrefix("Path to element") || raw.hasPrefix("Query chain") { break }
+            guard let parsed = node(raw) else { continue }
+            while let top = stack.last, top.indent >= parsed.indent { stack.removeLast() }
+            if let parent = stack.last { parent.node.children.append(parsed.node) } else if root == nil { root = parsed.node }
+            stack.append(parsed)
+        }
+        return root
+    }
+}
+
 struct Hit {
     var id: String
     var label: String
@@ -97,6 +187,8 @@ class FeatureTourCase: XCTestCase {
     static let runStart: Date = Date()
     var testDeadline: Date = Date().addingTimeInterval(720)
     var winCache: CGRect = .zero
+    var treeCache: (at: Date, root: TreeNode)?
+    static var treeFromDump = false
     var smallTargets: [String: String] = [:]
     var tappedTargets: Set<String> = []
     var zeroTexts: Set<String> = []
@@ -121,8 +213,7 @@ class FeatureTourCase: XCTestCase {
         let end: Date = Date().addingTimeInterval(420)
         var home = false
         while Date() < end && !home {
-            let later: XCUIElement = app.buttons["alarm-choice-0"].firstMatch
-            if later.exists { ctap(later); pause(1) } else if popupUp() { closePopup() }
+            if let later = hit("alarm-choice-0") { tapCenter(later); pause(1) } else if popupUp() { closePopup() }
             var closes = 0
             while closes < 10 && popupUp(1) { closePopup(); closes += 1 }
             if !popupUp() { _ = goTab("Home") }
@@ -130,7 +221,7 @@ class FeatureTourCase: XCTestCase {
         }
         if !home {
             if popupUp() { popupDiag("launch"); log.record(.skip, "launch: Home summary visible", "a popup still covers Home after closing up to 10") }
-            else { log.record(.fail, "launch: Home summary visible", "no 'Net worth' text 420 s after launch") }
+            else { log.record(.fail, "launch: Home summary visible", "no 'Net worth' text 420 s after launch; \(hits().count) elements read, hierarchy text dump \(Self.treeFromDump)") }
         }
     }
 
@@ -150,18 +241,16 @@ class FeatureTourCase: XCTestCase {
     }
 
     func step(_ name: String, _ body: () -> R) {
+        let tour: String = String(self.name.split(separator: " ").last?.dropLast() ?? "tour")
         if Date() > testDeadline || Date().timeIntervalSince(Self.runStart) > 70 * 60 {
+            attachSettledScreen("\(tour)-\(name)")
             log.record(.skip, name, "time cap reached (12 min per test / 70 min per shard)")
             return
         }
         let t0: Date = Date()
         let r: R = body()
         let took: String = " [\(Int(Date().timeIntervalSince(t0)))s]"
-        let shot: XCTAttachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
-        let tour: String = String(self.name.split(separator: " ").last?.dropLast() ?? "tour")
-        shot.name = "\(tour)-\(name)"
-        shot.lifetime = .keepAlways
-        add(shot)
+        attachSettledScreen("\(tour)-\(name)")
         switch r {
         case .pass(let m): log.record(.pass, name, m + took)
         case .fail(let m): log.record(.fail, name, m + took)
@@ -169,7 +258,26 @@ class FeatureTourCase: XCTestCase {
         }
     }
 
-    func pause(_ s: Double = 0.6) { Thread.sleep(forTimeInterval: s) }
+    func attachSettledScreen(_ title: String) {
+        var shot: XCUIScreenshot = XCUIScreen.main.screenshot()
+        let end: Date = Date().addingTimeInterval(4)
+        while Date() < end {
+            pause(0.5)
+            let next: XCUIScreenshot = XCUIScreen.main.screenshot()
+            let unchanged: Bool = next.pngRepresentation == shot.pngRepresentation
+            shot = next
+            if unchanged { break }
+        }
+        let attachment: XCTAttachment = XCTAttachment(screenshot: shot)
+        attachment.name = title
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
+    func pause(_ s: Double = 0.6) {
+        Thread.sleep(forTimeInterval: s)
+        treeCache = nil
+    }
 
     func homeVisible(_ t: TimeInterval = 8) -> Bool {
         var n = 0
@@ -177,52 +285,70 @@ class FeatureTourCase: XCTestCase {
         return find(wait: t) { $0.id.hasPrefix("home-company-") || $0.label == "Net worth" || $0.label == "NET WORTH" || $0.id == "next-day" } != nil
     }
 
-    func elem(_ id: String) -> XCUIElement { app.descendants(matching: .any)[id].firstMatch }
-    func button(_ id: String) -> XCUIElement { app.buttons[id].firstMatch }
-
-    func win() -> CGRect {
-        if winCache.width < 200 {
-            let a: CGRect = app.frame
-            if a.width >= 200 { winCache = a }
-            else { winCache = app.windows.allElementsBoundByIndex.map { $0.frame }.max { $0.width * $0.height < $1.width * $1.height } ?? .zero }
+    func readTree() -> TreeNode {
+        if let cached = treeCache, Date().timeIntervalSince(cached.at) < 0.3 { return cached.root }
+        var tree: TreeNode?
+        if !Self.treeFromDump, let snapshot = try? app.snapshot() {
+            let candidate: TreeNode = TreeNode(snapshot)
+            if candidate.looksComplete { tree = candidate } else {
+                Self.treeFromDump = true
+                log.note("accessibility snapshot returned \(candidate.count) elements; the hierarchy is read from its text dump from here on")
+            }
         }
-        return winCache.width < 200 ? CGRect(x: 0, y: 0, width: 402, height: 874) : winCache
+        let read: TreeNode = tree ?? HierarchyDump.parse(app.debugDescription) ?? TreeNode(id: "", label: "", value: "", frame: .zero, type: .application, selected: false, enabled: true)
+        treeCache = (Date(), read)
+        return read
     }
 
-    func visible(_ e: XCUIElement) -> Bool {
-        guard e.exists else { return false }
-        let f: CGRect = e.frame
-        if f.isEmpty || f.width < 1 || f.height < 1 || f.isNull || f.isInfinite { return false }
-        let r: CGRect = f.intersection(win())
-        return !r.isNull && r.width >= 1 && r.height >= 1
+    func windowRect(_ tree: TreeNode) -> CGRect {
+        if let largest = tree.windowFrames().max(by: { (a: CGRect, b: CGRect) -> Bool in a.width * a.height < b.width * b.height }) { return largest }
+        let a: CGRect = app.frame
+        return a.width >= 200 ? a : CGRect(x: 0, y: 0, width: 402, height: 874)
+    }
+
+    func win() -> CGRect {
+        if winCache.width < 200 { winCache = windowRect(readTree()) }
+        return winCache
+    }
+
+    func screenPoint(_ x: CGFloat, _ y: CGFloat) -> XCUICoordinate {
+        app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: x, dy: y))
     }
 
     @discardableResult
-    func ctap(_ e: XCUIElement) -> Bool {
-        guard visible(e) else { return false }
-        let c: XCUICoordinate = e.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-        if e.identifier == "confirm-go" { c.press(forDuration: 1.5) } else { c.tap() }
+    func tapCenter(_ h: Hit) -> Bool {
+        let r: CGRect = h.frame.intersection(win())
+        guard !r.isNull, r.width >= 1, r.height >= 1 else { return false }
+        screenPoint(r.midX, r.midY).tap()
+        return true
+    }
+
+    @discardableResult
+    func hold(_ h: Hit, _ seconds: TimeInterval) -> Bool {
+        let r: CGRect = h.frame.intersection(win())
+        guard !r.isNull, r.width >= 1, r.height >= 1 else { return false }
+        screenPoint(r.midX, r.midY).press(forDuration: seconds)
+        pause(0.5)
         return true
     }
 
     func hits() -> [Hit] {
-        guard let snap = try? app.snapshot() else { return [] }
-        let w: CGRect = win()
+        let tree: TreeNode = readTree()
+        let w: CGRect = windowRect(tree)
         var out: [Hit] = []
-        func visit(_ n: XCUIElementSnapshot, _ inH: Bool) {
+        func visit(_ n: TreeNode, _ inH: Bool) {
             let f: CGRect = n.frame
             var h: Bool = inH
-            if n.elementType == .scrollView || n.elementType == .collectionView || n.elementType == .table {
-                if n.children.contains(where: { (c: XCUIElementSnapshot) -> Bool in c.frame.maxX > f.maxX + 2 || c.frame.minX < f.minX - 2 }) { h = true }
+            if n.type == .scrollView || n.type == .collectionView || n.type == .table {
+                if n.children.contains(where: { (c: TreeNode) -> Bool in c.frame.maxX > f.maxX + 2 || c.frame.minX < f.minX - 2 }) { h = true }
             }
-            if n.elementType == .staticText, !n.label.isEmpty, f.isNull || f.width < 1 || f.height < 1 { zeroTexts.insert(String(n.label.prefix(40))) }
+            if n.type == .staticText, !n.label.isEmpty, f.isNull || f.width < 1 || f.height < 1 { zeroTexts.insert(String(n.label.prefix(40))) }
             if !f.isNull, !f.isInfinite, f.width >= 1, f.height >= 1, f.maxX > w.minX + 1, f.minX < w.maxX - 1, f.maxY > w.minY, f.minY < w.maxY {
-                out.append(Hit(id: n.identifier, label: n.label, value: (n.value as? String) ?? "", frame: f, type: n.elementType,
-                               selected: n.isSelected, enabled: n.isEnabled, hScroll: h))
+                out.append(Hit(id: n.id, label: n.label, value: n.value, frame: f, type: n.type, selected: n.selected, enabled: n.enabled, hScroll: h))
             }
             for c in n.children { visit(c, h) }
         }
-        visit(snap, false)
+        visit(tree, false)
         return out
     }
 
@@ -293,7 +419,7 @@ class FeatureTourCase: XCTestCase {
             tappedTargets.insert(key)
             if h.frame.width < 43.5 || h.frame.height < 43.5 { smallTargets[key] = "\(Int(h.frame.width))x\(Int(h.frame.height))" }
         }
-        app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: r.midX, dy: r.midY)).tap()
+        screenPoint(r.midX, r.midY).tap()
         pause(0.7)
         return true
     }
@@ -304,14 +430,6 @@ class FeatureTourCase: XCTestCase {
         guard let now = find(pred) else { return false }
         if noteBefore { lastBefore = signature() }
         return touch(now)
-    }
-
-    @discardableResult
-    func tap(_ e: XCUIElement, wait: TimeInterval = 3) -> Bool {
-        guard e.waitForExistence(timeout: wait) else { return false }
-        let id: String = e.identifier, label: String = e.label
-        if !id.isEmpty { return tapWhere(wait: 1) { $0.id == id } }
-        return tapWhere(wait: 1) { $0.label == label && ($0.type == .button || $0.type == .cell) }
     }
 
     @discardableResult func tapID(_ id: String, wait: TimeInterval = 3) -> Bool { tapWhere(wait: wait) { $0.id == id } }
@@ -338,23 +456,16 @@ class FeatureTourCase: XCTestCase {
         return .pass(h.id.hasSuffix("-blocked") ? "shown, blocked with its reason" : "")
     }
 
-    var popupElement: XCUIElement {
-        app.descendants(matching: .any).matching(NSPredicate(format: "identifier IN %@", Self.popupIDs)).firstMatch
-    }
-
-    func popupUp(_ wait: TimeInterval = 0) -> Bool {
-        let b: XCUIElement = app.buttons.matching(NSPredicate(format: "identifier IN %@", Self.popupIDs)).firstMatch
-        if wait > 0 { return b.waitForExistence(timeout: wait) || popupElement.exists }
-        return b.exists || app.otherElements["popup-backdrop"].exists
-    }
+    func popupUp(_ wait: TimeInterval = 0) -> Bool { find(wait: wait) { Self.popupIDs.contains($0.id) } != nil }
 
     var diagCount = 0
     func popupDiag(_ why: String) {
         guard diagCount < 8 else { return }
         diagCount += 1
+        let hs: [Hit] = hits()
         let found: [String] = Self.popupIDs.compactMap { (id: String) -> String? in
-            let e: XCUIElement = elem(id)
-            return e.exists ? "\(id)@\(Int(e.frame.minX)),\(Int(e.frame.minY)),\(Int(e.frame.width))x\(Int(e.frame.height))" : nil
+            guard let h = hs.first(where: { $0.id == id }) else { return nil }
+            return "\(id)@\(Int(h.frame.minX)),\(Int(h.frame.minY)),\(Int(h.frame.width))x\(Int(h.frame.height))"
         }
         log.note("popup diag (\(why)): " + found.joined(separator: " "))
     }
@@ -362,56 +473,48 @@ class FeatureTourCase: XCTestCase {
     func waitPopupGone(_ t: TimeInterval = 3) -> Bool {
         let end: Date = Date().addingTimeInterval(t)
         while Date() < end {
-            if !popupElement.exists { return true }
+            if !popupUp() { return true }
             pause(0.25)
         }
-        return !popupElement.exists
+        return !popupUp()
     }
 
     func closePopup(prefer: [String] = []) {
         let ids: [String] = prefer + Self.closeIDs
         func tapFirst() -> Bool {
+            let hs: [Hit] = hits()
             for id in ids {
-                let b: XCUIElement = app.buttons[id].firstMatch
-                if visible(b) {
-                    if id == "confirm-go" { b.press(forDuration: 1.5) } else { b.tap() }
-                    return true
-                }
+                guard let h = hs.first(where: { $0.id == id && $0.type == .button }) else { continue }
+                if id == "confirm-go" { hold(h, 1.5) } else { tapCenter(h) }
+                return true
             }
-            for id in prefer where ctap(button(id)) { return true }
-            let q: XCUIElementQuery = app.buttons.matching(NSPredicate(format: "identifier IN %@", ids))
-            return ctap(q.firstMatch)
+            return false
         }
         if tapFirst() { pause(0.6); return }
         for _ in 0..<3 {
             let from: XCUICoordinate = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.75))
             let to: XCUICoordinate = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25))
             from.press(forDuration: 0.1, thenDragTo: to)
+            pause(0.3)
             if tapFirst() { pause(0.6); return }
         }
         let labels: [String] = ["Continue", "OK", "Done", "Close", "Got it", "Not now", "Later", "Cancel", "Dismiss", "Skip", "No thanks", "Keep", "Next"]
+        let hs: [Hit] = hits()
         for l in labels {
-            let b: XCUIElement = app.buttons.matching(NSPredicate(format: "label ==[c] %@", l)).firstMatch
-            if ctap(b) { pause(0.6); return }
+            if let b = hs.first(where: { $0.type == .button && $0.label.caseInsensitiveCompare(l) == .orderedSame }), tapCenter(b) { pause(0.6); return }
         }
-        let names: String = app.buttons.allElementsBoundByIndex.prefix(12).map { "\($0.identifier)|\($0.label)" }.joined(separator: ", ")
+        let names: String = hs.filter { $0.type == .button }.prefix(12).map { "\($0.id)|\($0.label)" }.joined(separator: ", ")
         popupDiag("no close button tappable after scrolling; buttons: " + names)
-        let bd: XCUIElement = elem("popup-backdrop")
-        if bd.exists { bd.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.02)).tap() }
+        if let bd = hs.first(where: { $0.id == "popup-backdrop" }) { screenPoint(bd.frame.midX, bd.frame.minY + bd.frame.height * 0.02).tap() }
         else { app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.03)).tap() }
         pause(0.6)
     }
 
     func tapBack() -> Bool {
-        if let h = find({ ($0.id == "back-button" || $0.id == "group-back" || $0.id == "BackButton") && $0.type == .button }) {
-            if let now = find({ $0.id == h.id && $0.type == .button }) { touch(now); pause(0.3); return true }
-        }
-        let bars: XCUIElementQuery = app.navigationBars
-        for i in 0..<min(bars.count, 3) {
-            let b: XCUIElement = bars.element(boundBy: i).buttons.element(boundBy: 0)
-            if ctap(b) { pause(0.8); return true }
-        }
-        return false
+        guard let h = find({ ($0.id == "back-button" || $0.id == "group-back" || $0.id == "BackButton") && $0.type == .button }) else { return false }
+        touch(h)
+        pause(0.3)
+        return true
     }
 
     func toRoot() {
@@ -508,11 +611,6 @@ class FeatureTourCase: XCTestCase {
         let end: XCUICoordinate = o.withOffset(CGVector(dx: w.minX + w.width * 0.85, dy: w.midY))
         start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .default, thenHoldForDuration: 0)
         pause(1)
-    }
-
-    func walk(_ s: XCUIElementSnapshot, _ f: (XCUIElementSnapshot) -> Bool) {
-        if !f(s) { return }
-        for c in s.children { walk(c, f) }
     }
 
     static let clockText: NSRegularExpression? = try? NSRegularExpression(pattern: "^[0-9]{1,2}[:.][0-9]{2}( ?[AaPp]\\.?[Mm]\\.?)?$")
