@@ -112,7 +112,10 @@ struct MoneyPageDestination: View {
             MBScroll { content(e, co) }
                 .mbScreen(title: part.title, subtitle: co.name)
         } else {
-            MBEmptyState(drawing: .nothingFound, title: "This company no longer exists", actionTitle: "Back", action: { dismiss() })
+            MBEmptyState(drawing: .emptyCompanyGone, title: "This company no longer exists.", actionTitle: "Back", action: { dismiss() })
+                .frame(maxWidth: .infinity, minHeight: 360)
+                .padding(.top, MB.Space.xxl)
+                .accessibilityIdentifier("empty-companyGone")
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .mbScreen(title: part.title)
         }

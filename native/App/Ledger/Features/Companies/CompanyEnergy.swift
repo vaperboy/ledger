@@ -332,11 +332,9 @@ struct CompanySalmon: View {
             }
             .energyCard()
             if cohorts.isEmpty {
-                VStack(spacing: MB.Space.s) {
-                    MBEmptyState(drawing: .nothingYet, title: "No fish in the pens")
-                    Text("A new cohort is stocked when the cash allows. About 18 months to harvest.")
-                        .mbText(.caption, color: MB.inkSoft).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
-                }
+                MBEmptyState(drawing: .emptyPens, title: "No fish in the pens. Stock a pen and the fish grow week by week.")
+                    .mbCard()
+                    .accessibilityIdentifier("empty-pens")
             } else {
                 LazyVGrid(columns: energyColumns, spacing: MB.Space.m) {
                     ForEach(cohorts) { c in

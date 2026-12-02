@@ -186,6 +186,7 @@ struct FranchisingSummary: ScreenSummary {
 }
 
 struct FranchisingScreen: View {
+    @Environment(\.dismiss) private var dismiss
     @Environment(GameStore.self) var store
     @ObservedObject private var deals: PlayerDealsStore = PlayerDealsStore.shared
     var companyID: Int
@@ -196,7 +197,10 @@ struct FranchisingScreen: View {
             if let e = store.engine, let co = e.state.company(companyID) {
                 MBScroll { content(e, co) }
             } else {
-                MBEmptyState(drawing: .nothingYet, title: "This company no longer exists.")
+                MBEmptyState(drawing: .emptyCompanyGone, title: "This company no longer exists.", actionTitle: "Back", action: { dismiss() })
+                    .frame(maxWidth: .infinity, minHeight: 360)
+                    .padding(.top, MB.Space.xxl)
+                    .accessibilityIdentifier("empty-companyGone")
             }
         }
         .mbScreen(title: "Franchising", subtitle: name, showsBack: true)

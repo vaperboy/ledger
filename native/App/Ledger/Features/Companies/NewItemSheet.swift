@@ -18,7 +18,10 @@ struct NewItemSheet: View {
         if let e = store.engine, let co = e.state.company(companyID) {
             content(e, co)
         } else {
-            MBEmptyState(drawing: .nothingFound, title: "This company no longer exists", actionTitle: "Back", action: onClose)
+            MBEmptyState(drawing: .emptyCompanyGone, title: "This company no longer exists.", actionTitle: "Back", action: onClose)
+                .frame(maxWidth: .infinity, minHeight: 360)
+                .padding(.top, MB.Space.xxl)
+                .accessibilityIdentifier("empty-companyGone")
         }
     }
 

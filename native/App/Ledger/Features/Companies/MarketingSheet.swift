@@ -72,6 +72,7 @@ private struct MarketingNote: Identifiable {
 }
 
 struct MarketingSheet: View {
+    @Environment(\.dismiss) private var dismiss
     @Environment(GameStore.self) var store
     let companyID: Int
     @State private var pending: PendingAction?
@@ -87,7 +88,10 @@ struct MarketingSheet: View {
                     Text(n.text).mbText(.body, color: MB.ink).frame(maxWidth: .infinity, alignment: .leading)
                 }
         } else {
-            MBEmptyState(drawing: .nothingFound, title: "This company no longer exists")
+            MBEmptyState(drawing: .emptyCompanyGone, title: "This company no longer exists.", actionTitle: "Back", action: { dismiss() })
+                .frame(maxWidth: .infinity, minHeight: 360)
+                .padding(.top, MB.Space.xxl)
+                .accessibilityIdentifier("empty-companyGone")
         }
     }
 

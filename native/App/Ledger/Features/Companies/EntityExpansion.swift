@@ -86,6 +86,7 @@ private struct GrowthLadder: View {
 }
 
 struct EntityExpansionView: View {
+    @Environment(\.dismiss) private var dismiss
     @Environment(GameStore.self) var store
     let companyID: Int
 
@@ -94,7 +95,10 @@ struct EntityExpansionView: View {
             let sum: ExpansionSummary? = store.summary("expansion.\(companyID)") { (g: GameEngine) -> ExpansionSummary in ExpansionSummary.make(g, co: co) }
             content(e, co, sum)
         } else {
-            Text("This company no longer exists.").mbText(.body, color: MB.inkFaint)
+            MBEmptyState(drawing: .emptyCompanyGone, title: "This company no longer exists.", actionTitle: "Back", action: { dismiss() })
+                .frame(maxWidth: .infinity, minHeight: 360)
+                .padding(.top, MB.Space.xxl)
+                .accessibilityIdentifier("empty-companyGone")
         }
     }
 

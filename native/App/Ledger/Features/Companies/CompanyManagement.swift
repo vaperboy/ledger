@@ -270,6 +270,7 @@ struct ManagerCandidateChecks: View {
 }
 
 struct AssistantSheet: View {
+    @Environment(\.dismiss) private var dismiss
     @Environment(GameStore.self) var store
     var companyID: Int
     @Binding var candidates: [Int]
@@ -282,7 +283,10 @@ struct AssistantSheet: View {
                 let a = co.value("asst")
                 if a["npc"].int != 0, let n = e.state.people[a["npc"].int] { manage(co, a, n, cur) } else { hire(e, co, cur) }
             } else {
-                Text("This company no longer exists.").popupText(.body)
+                MBEmptyState(drawing: .emptyCompanyGone, title: "This company no longer exists.", actionTitle: "Back", action: { dismiss() })
+                    .frame(maxWidth: .infinity, minHeight: 360)
+                    .padding(.top, MB.Space.xxl)
+                    .accessibilityIdentifier("empty-companyGone")
             }
         }
         .mbConfirm($pending)
