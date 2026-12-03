@@ -45,13 +45,14 @@ struct GroupEntityScreen: View {
     @Environment(GameStore.self) var store
     @Environment(\.dismiss) private var dismiss
     var entityID: String
-    @State private var section: GroupSection
+    var target: GroupSection
+    @State private var section: GroupSection = .overview
     @State private var didLeave = false
     @State private var grow = false
 
     init(entityID: String, section: GroupSection) {
         self.entityID = entityID
-        _section = State(initialValue: section)
+        self.target = section
     }
 
     private var entity: GroupEntity? {
@@ -64,6 +65,11 @@ struct GroupEntityScreen: View {
             if let entity {
                 GroupEntityPage(entity: entity, section: $section, grow: $grow)
                     .navigationDestination(isPresented: $grow) { GroupGrowScreen(entity: entity) }
+                    .task {
+                        guard section != target else { return }
+                        try? await Task.sleep(for: .milliseconds(120))
+                        withAnimation(MBMotion.enter) { section = target }
+                    }
             } else {
                 MBGround()
                     .task {

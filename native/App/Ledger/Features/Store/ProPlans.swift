@@ -91,7 +91,7 @@ struct ProPlansView: View {
     private func art(_ p: Plan) -> String { "offer." + p.rawValue }
 
     private func tile(_ p: Plan, wide: Bool) -> some View {
-        StoreCard(size: wide ? .wide : .half, name: title(p), fact: fact(p), scene: .file(art(p)),
+        StoreCard(size: wide ? .wide : .half, name: title(p), fact: fact(p), scene: .file(art(p)), priceOnOwnLine: true,
                   price: owned(p) == nil ? StorePricePill(text: bar(p)) : nil, owned: owned(p) != nil,
                   action: { MBHaptics.play(.tick); pick = p }) {
             EmptyView()

@@ -59,7 +59,7 @@ struct StoreOffersSection: View {
                     StoreAppStoreButton(item: .seasonBundle, title: labeled(.seasonBundle, "Pass"), identifier: "plan-season-bundle", style: .onGold)
                     StoreAppStoreButton(item: .seasonLevels, title: labeled(.seasonLevels, "Pass + \(GoldStore.seasonLevels.tiers) tiers"), identifier: "plan-season-levels", style: .onGold)
                 }
-                Text("The second also unlocks \(GoldStore.seasonLevels.tiers) tiers at once.").mbText(.caption, color: MB.brassInkSoft)
+                Text("The second also unlocks \(GoldStore.seasonLevels.tiers) tiers at once.").mbText(.caption, color: MB.inkSoft)
                 Button { MBHaptics.play(.tick); openPass() } label: { Text("See every reward").frame(maxWidth: .infinity, alignment: .trailing) }
                     .buttonStyle(MBQuietButtonStyle())
                     .accessibilityIdentifier("store-open-pass")
@@ -114,9 +114,9 @@ private struct PassTrack: View {
         GeometryReader { geo in
             let x: CGFloat = geo.size.width * CGFloat(shown)
             ZStack(alignment: .leading) {
-                Capsule().fill(MB.brassInk.opacity(0.15)).frame(height: 6)
-                Capsule().fill(MB.brassInk.opacity(0.8)).frame(width: x, height: 6)
-                Circle().fill(MB.brassInk).frame(width: 12, height: 12).offset(x: max(0, x - 6))
+                Capsule().fill(MB.brass.opacity(0.2)).frame(height: 6)
+                Capsule().fill(MB.brass).frame(width: x, height: 6)
+                Circle().fill(MB.brassHi).frame(width: 12, height: 12).offset(x: max(0, x - 6))
             }
             .frame(maxHeight: .infinity)
         }

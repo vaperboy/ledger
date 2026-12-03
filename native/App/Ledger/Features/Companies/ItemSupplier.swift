@@ -146,6 +146,8 @@ struct SupplierPopup: View {
     var subject: SupplierSubject
     var onClose: () -> Void
     var onOpenOwner: ((SupplierOwnerRef) -> Void)? = nil
+    var startingWith: String? = nil
+    @State private var started: Bool = false
     @State private var rank: SupplierRank = .cheapest
     @State private var message: String?
     @State private var offering: SupplierChoice?
@@ -217,6 +219,10 @@ struct SupplierPopup: View {
         gone = false
         sheet = built
         derive()
+        if !started, let id = startingWith, let c = built.choices.first(where: { (x: SupplierChoice) -> Bool in x.id == "l:" + id }) {
+            started = true
+            if c.blocked == nil { choose(c) }
+        }
     }
 
     private func derive() {

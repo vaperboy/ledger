@@ -120,7 +120,11 @@ struct StartupsView: View {
     var body: some View {
         NavigationStack(path: Binding(get: { store.path(for: .projects) }, set: { store.setPath($0, for: .projects) })) {
             if let e = store.engine {
-                VStack(spacing: 0) {
+                VStack(spacing: MB.Space.s) {
+                    if showsSignIn(e) {
+                        StartupsSignInCard()
+                            .padding(.horizontal, MB.Space.page)
+                    }
                     MBSegmented(selection: $part, items: Part.allCases, title: { (p: Part) -> String in p.rawValue }, style: .tabs, label: "Startups")
                         .padding(.horizontal, MB.Space.page)
                     MBPager(items: Part.allCases, selection: $part) { (p: Part) in
@@ -152,6 +156,11 @@ struct StartupsView: View {
         }
     }
 
+    private func showsSignIn(_ e: GameEngine) -> Bool {
+        guard let s = summary, !online.isSignedIn else { return false }
+        return !(s.isEmpty && !Gates.isOpen(.ventures, e.state, data: e.data))
+    }
+
     @ViewBuilder private func content(_ p: Part, _ e: GameEngine) -> some View {
         if let s = summary {
             if s.isEmpty && !Gates.isOpen(.ventures, e.state, data: e.data) {
@@ -162,26 +171,29 @@ struct StartupsView: View {
                     if online.isSignedIn {
                         StartupsHeader(summary: s, found: { sheet = .found })
                         YourStartupsSection(engine: e, listings: listings, sheet: $sheet)
+                    } else if e.foundedStartups.contains(where: { (f: Startups.Founded) -> Bool in f.live }) {
+                        YourStartupsSection(engine: e, listings: listings, sheet: $sheet)
                     } else {
-                        StartupsSignInCard()
-                        if e.foundedStartups.contains(where: { (f: Startups.Founded) -> Bool in f.live }) {
-                            YourStartupsSection(engine: e, listings: listings, sheet: $sheet)
-                        }
+                        MBEmptyState.nothingYet(title: "Sign in to open a startup.").mbCard()
                     }
                 case .browse:
                     if online.isSignedIn {
                         StartupBrowseSection(sheet: $sheet)
                     } else {
-                        StartupsSignInCard()
+                        MBEmptyState.nothingYet(title: "Sign in to see other players' startups.").mbCard()
                     }
                 case .shares:
                     if online.isSignedIn {
                         StartupSharesSection(engine: e, onBrowse: { part = .browse })
                     } else {
-                        StartupsSignInCard()
+                        MBEmptyState.nothingYet(title: "Sign in to hold shares.").mbCard()
                     }
                 }
             }
+        } else {
+            MBSkeletonCard(kind: .hero)
+            MBSkeletonCard(kind: .strip)
+            MBSkeletonCard(kind: .strip)
         }
     }
 }

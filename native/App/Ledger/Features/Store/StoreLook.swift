@@ -65,7 +65,7 @@ struct StorePricePill: View {
                 MBIconView(.coin, size: 14, color: MB.brassInk)
                 Text(n.formatted()).mbText(.buttonS, color: MB.brassInk).monospacedDigit()
             case .text(let t):
-                Text(t).mbText(.buttonS, color: MB.brassInk).monospacedDigit()
+                Text(t).mbText(.buttonS, color: MB.brassInk).monospacedDigit().minimumScaleFactor(0.8)
             }
         }
         .lineLimit(1)
@@ -94,6 +94,11 @@ struct StoreCard<Picture: View>: View {
         case wide
     }
 
+    enum Scene {
+        case fillTop
+        case fit
+    }
+
     var size: Size = .half
     var name: String
     var fact: String = ""
@@ -103,6 +108,8 @@ struct StoreCard<Picture: View>: View {
     var edge: Color? = nil
     var soldOutBack: String? = nil
     var scene: MBArtKey? = nil
+    var sceneMode: Scene = .fillTop
+    var priceOnOwnLine = false
     var flat = false
     var price: StorePricePill? = nil
     var owned = false
@@ -111,7 +118,7 @@ struct StoreCard<Picture: View>: View {
     @Environment(GameStore.self) private var store
 
     private var pictureHeight: CGFloat { size == .wide ? 96 : 76 }
-    private var height: CGFloat { size == .wide ? 176 : 148 }
+    private var height: CGFloat { (size == .wide ? 176 : 148) + (priceOnOwnLine ? 32 : 0) }
 
     var body: some View {
         let radius: CGFloat = MB.Radius.card
@@ -126,9 +133,11 @@ struct StoreCard<Picture: View>: View {
                     if !fact.isEmpty { Text(fact).mbText(.caption, color: MB.brass).lineLimit(1) }
                     Spacer(minLength: 0)
                     HStack(spacing: MB.Space.s) {
-                        if !counter.isEmpty { Text(counter).mbText(.micro).lineLimit(1).minimumScaleFactor(0.8) }
-                        Spacer(minLength: 0)
-                        if owned { MBStatusPill(text: "Owned", state: .ok) } else if !closed, let price { price }
+                        if priceOnOwnLine { stamp(closed: closed); Spacer(minLength: 0) } else {
+                            if !counter.isEmpty { Text(counter).mbText(.micro).lineLimit(1).minimumScaleFactor(0.8) }
+                            Spacer(minLength: 0)
+                            stamp(closed: closed)
+                        }
                     }
                 }
                 .padding(MB.Space.m)
@@ -145,10 +154,28 @@ struct StoreCard<Picture: View>: View {
         .accessibilityLabel(label(closed: closed))
     }
 
+    @ViewBuilder private func stamp(closed: Bool) -> some View {
+        if owned { MBStatusPill(text: "Owned", state: .ok) } else if !closed, let price { price }
+    }
+
+    @ViewBuilder private func sceneBand(_ art: MBArtKey) -> some View {
+        let shape = UnevenRoundedRectangle(topLeadingRadius: MB.Radius.card, bottomLeadingRadius: 0, bottomTrailingRadius: 0, topTrailingRadius: MB.Radius.card, style: .continuous)
+        Color.clear
+            .frame(maxWidth: .infinity)
+            .frame(height: pictureHeight)
+            .overlay(alignment: .top) {
+                switch sceneMode {
+                case .fillTop: MBArt(art, contentMode: .fill)
+                case .fit: MBArt(art, contentMode: .fit).padding(.vertical, MB.Space.xs)
+                }
+            }
+            .clipShape(shape)
+    }
+
     @ViewBuilder private func pictureArea(closed: Bool) -> some View {
         ZStack(alignment: .top) {
             if let scene {
-                MBPictureBand(art: scene, kind: "", height: pictureHeight)
+                sceneBand(scene)
             } else {
                 Ellipse()
                     .fill(RadialGradient(colors: [MB.brassHi.opacity(0.14), .clear], center: .center, startRadius: 0, endRadius: 60))
@@ -224,8 +251,8 @@ struct StoreOfferCard<Inside: View, Actions: View>: View {
                 }
                 VStack(alignment: .leading, spacing: MB.Space.s) {
                     if let tag { MBStatusPill(text: tag, state: .live) }
-                    Text(title).mbText(.screenTitle, color: MB.brassInk).lineLimit(2)
-                    Text(fact).mbText(.caption, color: MB.brassInkSoft).lineLimit(2)
+                    Text(title).mbText(.screenTitle, color: MB.inkBright).lineLimit(2)
+                    Text(fact).mbText(.caption, color: MB.brass).lineLimit(2)
                     inside()
                     actions()
                 }
@@ -268,11 +295,11 @@ struct StoreInsideRow: View {
                     if let item = i.item {
                         RewardThumb(item: item, size: size, opensPreview: false)
                     } else {
-                        MBSymbolView(i.symbol, size: size * 0.5, weight: .bold).foregroundStyle(MB.brassInk)
+                        MBSymbolView(i.symbol, size: size * 0.5, weight: .bold).foregroundStyle(MB.brass)
                             .frame(width: size, height: size)
-                            .background(RoundedRectangle(cornerRadius: size * 0.22, style: .continuous).fill(MB.brassInk.opacity(0.15)))
+                            .background(RoundedRectangle(cornerRadius: size * 0.22, style: .continuous).fill(MB.brass.opacity(0.15)))
                     }
-                    Text(i.amount).mbText(.smallFigure, color: MB.brassInk).monospacedDigit().lineLimit(1)
+                    Text(i.amount).mbText(.smallFigure, color: MB.inkBright).monospacedDigit().lineLimit(1)
                 }
             }
         }
