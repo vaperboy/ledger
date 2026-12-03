@@ -46,6 +46,9 @@ final class PlaySimulator: XCTestCase {
                 for x in d.drops { say("   drop: \(x)") }
             }
             if r.completedWeek, let lw = co?.value("lastW") { say("   WEEK: customers \(money(lw["D"].double)) revenue \(money(lw["rev"].double)) cost of goods \(money(lw["cogs"].double)) cash change \(money((co?.cash ?? 0) - weekStart)) staff \(co?.staff.count ?? 0)"); weekStart = co?.cash ?? 0 }
+            if r.completedWeek {
+                for m in e.companyMovements(weeks: (e.state.week - 1)...(e.state.week - 1)) where abs(m.amount) >= 1000 { say("   moved: \(money(m.amount)) \(m.kind.rawValue) \(m.label)") }
+            }
             for m in r.newMessages { say("   inbox [\(m.kind)] \(m.from): \(m.title)") }
             e.settleTutorial()
             say("   tutorial: \(e.tutorialStep.map { $0.rawValue } ?? "none") level \(e.playerLevel.level) notices \(e.pendingNotices().map { "\($0)" }.joined(separator: ", "))")
