@@ -34,7 +34,6 @@ struct HomeScreen: View {
         .safeAreaInset(edge: .top, spacing: 0) {
             MBHeader(home: headerInfo, onProfile: { store.openProfile() }, onGold: { store.openStore() })
         }
-        .mbBottomInset(MB.Space.nextDayClearance)
         .background(MBGround(accent: nil))
         .mbSheet(isPresented: $showAll, title: "All companies", detent: .full, bleed: true) {
             AllCompaniesList(companies: summary.companies, canStart: summary.canStartCompany, open: { (id: Int) in

@@ -81,7 +81,6 @@ struct PhoneHome: View {
                 .padding(.top, fit.top)
             }
             .padding(.horizontal, MB.Space.page)
-            .padding(.bottom, MB.Space.tabBarClearance)
             .frame(maxWidth: 560)
             .frame(maxWidth: .infinity)
         }

@@ -49,7 +49,7 @@ struct MBMorningCard: View {
         }
         .padding(.horizontal, MB.Space.page)
         .padding(.top, MB.Space.s)
-        .padding(.bottom, MB.Space.tabBarClearance)
+        .padding(.bottom, MB.Space.l)
         .frame(maxWidth: .infinity)
         .background {
             topShape.fill(LinearGradient(colors: [MB.cardTop, MB.cardBottom], startPoint: .top, endPoint: .bottom))

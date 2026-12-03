@@ -33,7 +33,7 @@ struct LuxuryView: View {
                 }
             }
         }
-        .mbScreen(title: "Private sales", accent: accent) {
+        .mbScreen(title: PhoneApp.luxury.title, accent: accent) {
             if showApp, let e = store.engine {
                 MBCashPill(label: "Cash", amount: max(0, e.state.cash), currencyCode: e.homeCurrencyCode, spokenOwner: "you")
             }

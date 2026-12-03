@@ -49,7 +49,7 @@ struct AdminApp: View {
         .scrollIndicators(.hidden).noSidewaysDrag()
         .scrollDismissesKeyboard(.interactively)
         .refreshable { await model.load() }
-        .mbScreen(title: "Admin", subtitle: "Every change is logged with your name", accent: accent)
+        .mbScreen(title: PhoneApp.admin.title, accent: accent)
         .mbConfirm($pending)
         .task { if StoreSession.shared.isAdmin { await model.load() } }
         .accessibilityIdentifier("admin-app")

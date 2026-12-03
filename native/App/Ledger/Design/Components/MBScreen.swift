@@ -28,6 +28,10 @@ private struct MBTrailKey: EnvironmentKey {
     static let defaultValue: [String] = []
 }
 
+private struct MBBackKey: EnvironmentKey {
+    static let defaultValue: (() -> Void)? = nil
+}
+
 extension EnvironmentValues {
     var mbHeaderHelp: MBHeaderHelp? {
         get { self[MBHeaderHelpKey.self] }
@@ -37,6 +41,11 @@ extension EnvironmentValues {
     var mbTrail: [String] {
         get { self[MBTrailKey.self] }
         set { self[MBTrailKey.self] = newValue }
+    }
+
+    var mbBack: (() -> Void)? {
+        get { self[MBBackKey.self] }
+        set { self[MBBackKey.self] = newValue }
     }
 }
 
@@ -95,6 +104,7 @@ struct MBHeader: View {
     var travelID: String?
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.mbBack) private var back
     @Environment(\.mbHeaderHelp) private var help
 
     init<Trailing: View>(title: String, subtitle: String = "", trail: [String] = [], showsBack: Bool = true, scrolled: Bool = false,
@@ -137,16 +147,14 @@ struct MBHeader: View {
     }
 
     private var backdrop: some View {
-        MB.ground
-            .ignoresSafeArea(edges: .top)
+        Rectangle()
+            .fill(.regularMaterial)
+            .overlay(MB.ground.opacity(0.94))
             .overlay(alignment: .top) {
                 if accent != .brass {
                     LinearGradient(colors: [accent.color.opacity(0.22), .clear], startPoint: .top, endPoint: .bottom)
-                        .frame(height: 140)
-                        .ignoresSafeArea(edges: .top)
                 }
             }
-            .clipped()
             .overlay(alignment: .bottom) {
                 LinearGradient(colors: [MB.ground, MB.ground.opacity(0)], startPoint: .top, endPoint: .bottom)
                     .frame(height: 16)
@@ -154,6 +162,7 @@ struct MBHeader: View {
                     .opacity(scrolled ? 1 : 0)
                     .animation(MBMotion.fade, value: scrolled)
             }
+            .ignoresSafeArea(edges: .top)
             .allowsHitTesting(false)
             .accessibilityHidden(true)
     }
@@ -164,7 +173,7 @@ struct MBHeader: View {
             let caption: String = (trail + [subtitle]).filter { (part: String) -> Bool in !part.isEmpty }.joined(separator: " \u{203A} ")
             HStack(spacing: MB.Space.m) {
                 if showsBack {
-                    MBRoundButton(icon: .back, label: "Back", size: 32) { dismiss() }
+                    MBRoundButton(icon: .back, label: "Back", size: 32) { if let back { back() } else { dismiss() } }
                         .accessibilityIdentifier("back-button")
                 }
                 VStack(alignment: .leading, spacing: 0) {
@@ -285,7 +294,7 @@ private struct MBScreenModifier<Trailing: View, Pinned: View>: ViewModifier {
                 MBEmptyState.error(retry: error)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
-                content
+                content.environment(\.mbBack, nil)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
@@ -313,12 +322,13 @@ private struct MBScreenModifier<Trailing: View, Pinned: View>: ViewModifier {
                     }
             }
         }
-        .mbBottomInset()
         .environment(\.mbTrail, parentTrail + [title])
     }
 }
 
 extension View {
+    func mbBack(_ action: (() -> Void)?) -> some View { environment(\.mbBack, action) }
+
     func mbScreen<Trailing: View, Pinned: View>(title: String, subtitle: String = "", accent: MBAccent = .brass, showsBack: Bool = true,
                                                 travelID: String? = nil, titleVisible: Bool = true,
                                                 loading: Bool = false, error: (() -> Void)? = nil, @ViewBuilder pinned: () -> Pinned,

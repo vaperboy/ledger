@@ -163,9 +163,10 @@ struct MarketplaceApp: View {
 
     var body: some View {
         content
-            .mbScreen(title: "Marketplace", accent: PhoneApp.marketplace.mbAccent, showsBack: route == .grid, pinned: {
+            .mbScreen(title: "Marketplace", accent: PhoneApp.marketplace.mbAccent, pinned: {
                 if route == .grid { PhoneTabBar() }
             }, trailing: { cashPill })
+            .mbBack(route == .grid ? nil : { back() })
             .mbSheet(isPresented: $picking, title: "New listing", detent: .half) {
                 MarketPickItemSheet(model: players, onPick: { (id: String) in
                     picking = false
@@ -283,8 +284,7 @@ struct MarketplaceApp: View {
                                    onBought: {
                                        landing = true
                                        back()
-                                   },
-                                   onBack: { back() })
+                                   })
                 .id(l.id + String(s.companyID))
         } else {
             MBEmptyState.nothingFound(title: "This listing is gone.", actionTitle: "Back", action: { back() })
@@ -346,22 +346,18 @@ struct MarketplaceApp: View {
     }
 
     private func chips(_ titles: [String], selected: String, prefix: String, pick: @escaping (String) -> Void) -> some View {
-        ScrollView(.horizontal) {
-            HStack(spacing: MB.Space.s) {
-                ForEach(titles, id: \.self) { (t: String) in
-                    MBChip(title: t, isSelected: selected == t) {
-                        MBHaptics.play(.select)
-                        pick(t)
-                    }
-                    .accessibilityIdentifier(prefix + t)
+        MBHScroll(bleeds: false) {
+            ForEach(titles, id: \.self) { (t: String) in
+                MBChip(title: t, isSelected: selected == t) {
+                    MBHaptics.play(.select)
+                    pick(t)
                 }
+                .accessibilityIdentifier(prefix + t)
             }
-            .padding(.horizontal, MB.Space.page)
-            .padding(.vertical, MB.Space.xs)
         }
-        .scrollIndicators(.hidden)
         .scrollClipDisabled()
         .fixedSize(horizontal: false, vertical: true)
+        .padding(.vertical, MB.Space.xs)
         .padding(.top, MB.Space.xs)
     }
 

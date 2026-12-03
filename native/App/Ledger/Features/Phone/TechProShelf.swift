@@ -52,35 +52,25 @@ extension TechProApp {
     }
 
     private func shelfChips(_ s: TechProShelfSummary) -> some View {
-        ScrollView(.horizontal) {
-            HStack(spacing: MB.Space.s) {
-                MBChip(title: TechShelf.all.title, isSelected: shelf == .all) { shelf = .all }
-                    .accessibilityIdentifier("tp-shelf-all")
-                MBChip(title: TechShelf.sale.title, isSelected: shelf == .sale) { shelf = .sale }
-                    .accessibilityIdentifier("tp-shelf-sale")
-                ForEach(s.departments, id: \.self) { (c: TechCategory) in
-                    MBChip(title: c.rawValue, icon: c.mbIcon, isSelected: shelf == .dept(c)) { shelf = .dept(c) }
-                        .accessibilityIdentifier("tp-shelf-\(c.rawValue)")
-                }
+        MBHScroll {
+            MBChip(title: TechShelf.all.title, isSelected: shelf == .all) { shelf = .all }
+                .accessibilityIdentifier("tp-shelf-all")
+            MBChip(title: TechShelf.sale.title, isSelected: shelf == .sale) { shelf = .sale }
+                .accessibilityIdentifier("tp-shelf-sale")
+            ForEach(s.departments, id: \.self) { (c: TechCategory) in
+                MBChip(title: c.rawValue, icon: c.mbIcon, isSelected: shelf == .dept(c)) { shelf = .dept(c) }
+                    .accessibilityIdentifier("tp-shelf-\(c.rawValue)")
             }
-            .padding(.horizontal, MB.Space.page)
         }
-        .scrollIndicators(.hidden)
-        .padding(.horizontal, -MB.Space.page)
     }
 
     private var sortChips: some View {
-        ScrollView(.horizontal) {
-            HStack(spacing: MB.Space.s) {
-                ForEach(PriceSort.allCases, id: \.self) { (p: PriceSort) in
-                    MBChip(title: p.rawValue, icon: p == sort ? .sort : nil, isSelected: p == sort) { sort = p }
-                        .accessibilityIdentifier("tp-sort-\(p)")
-                }
+        MBHScroll {
+            ForEach(PriceSort.allCases, id: \.self) { (p: PriceSort) in
+                MBChip(title: p.rawValue, icon: p == sort ? .sort : nil, isSelected: p == sort) { sort = p }
+                    .accessibilityIdentifier("tp-sort-\(p)")
             }
-            .padding(.horizontal, MB.Space.page)
         }
-        .scrollIndicators(.hidden)
-        .padding(.horizontal, -MB.Space.page)
     }
 
     @ViewBuilder var ordersTab: some View {

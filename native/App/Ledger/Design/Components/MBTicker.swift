@@ -34,8 +34,7 @@ struct MBTicker: View {
                     }
                     .clipped()
             } else {
-                ScrollView(.horizontal) { row }
-                    .scrollIndicators(.hidden)
+                MBHScroll(spacing: 0, bleeds: false) { row }
             }
         }
         .frame(height: 32)

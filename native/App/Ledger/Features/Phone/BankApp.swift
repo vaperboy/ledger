@@ -33,7 +33,7 @@ struct BankApp: View {
 
     var body: some View {
         BankAccountScreen(tab: $tab)
-            .mbScreen(title: "Bank", subtitle: "Private banking", accent: PhoneApp.bank.mbAccent, showsBack: true)
+            .mbScreen(title: "Bank", accent: PhoneApp.bank.mbAccent, showsBack: true)
             .onAppear { take() }
             .onChange(of: store.appRequest) { _, _ in take() }
     }

@@ -117,11 +117,8 @@ struct BrandPayerChips: View {
 
     var body: some View {
         if choices.count > 1 {
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: MB.Space.s) {
-                    ForEach(choices) { choice in card(choice) }
-                }
-                .padding(.horizontal, MB.Space.page)
+            MBHScroll(bleeds: false) {
+                ForEach(choices) { choice in card(choice) }
             }
         } else if let only = choices.first, let currency = MBReceiptMoney.currency(only.currencyCode, store) {
             MBRow(title: "Paid by " + only.name) {

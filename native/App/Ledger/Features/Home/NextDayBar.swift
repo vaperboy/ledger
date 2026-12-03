@@ -10,7 +10,6 @@ struct NextDayBar: View, Equatable {
     @State private var glow = false
 
     static let height: CGFloat = 44
-    static let bottomOffset: CGFloat = 76
 
     nonisolated static func == (a: NextDayBar, b: NextDayBar) -> Bool {
         a.summary == b.summary && a.turning == b.turning && a.holding == b.holding && a.dialProgress == b.dialProgress

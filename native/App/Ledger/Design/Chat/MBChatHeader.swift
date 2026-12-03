@@ -5,7 +5,6 @@ struct MBChatHeader: View {
     let status: MBTalkStatus
     let title: String
     var fallbackIcon: MBIcon = .person
-    let onBack: () -> Void
 
     @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -38,14 +37,9 @@ struct MBChatHeader: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
-            MBRoundButton(icon: .back, label: "Back", size: 40, action: onBack)
             HStack(spacing: MB.Space.gutter) {
                 badge
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(party.name).mbText(.screenTitle, color: MB.ink).lineLimit(1)
-                    Text(party.role).mbText(.caption, color: MB.brass).fontWeight(.semibold).lineLimit(1)
-                    if typeSize.isAccessibilitySize { pill }
-                }
+                if typeSize.isAccessibilitySize { pill }
                 Spacer(minLength: MB.Space.s)
                 if !typeSize.isAccessibilitySize { pill }
             }
@@ -60,7 +54,6 @@ struct MBChatHeader: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .overlay(alignment: .bottom) { MBHairline() }
         .accessibilityElement(children: .contain)
-        .accessibilityAddTraits(.isHeader)
     }
 
     @ViewBuilder

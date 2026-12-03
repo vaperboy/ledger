@@ -26,7 +26,7 @@ struct WorldApp: View {
         Group {
             if let e = store.engine { shell(e) } else { Color.clear }
         }
-        .mbScreen(title: "World", subtitle: subtitle, accent: MBAccent.civic)
+        .mbScreen(title: PhoneApp.world.title, accent: MBAccent.civic)
         .animation(MBMotion.fade, value: tab)
         .navigationDestination(item: $room) { (r: WorldRoom) in roomScreen(r) }
         .navigationDestination(item: $route) { (r: MarketRoute) in MarketDestination(route: r) }
@@ -37,14 +37,6 @@ struct WorldApp: View {
         .task { if case .world(let p)? = store.appRequest { room = WorldRoom(p) } }
         .onChange(of: store.appRequest) { _, r in if case .world(let p)? = r { room = WorldRoom(p) } }
         .accessibilityIdentifier("world-app")
-    }
-
-    private var subtitle: String {
-        switch tab {
-        case .government: return "One president, one treasury, every country"
-        case .countries: return "Every country, its cities and where to open a company"
-        case .people: return "Who you know and how you are seen"
-        }
     }
 
     private func shell(_ e: GameEngine) -> some View {

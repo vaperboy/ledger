@@ -1,12 +1,17 @@
 import SwiftUI
 
+struct MBSpotlightStep {
+    var title: String
+    var action: () -> Void
+}
+
 struct MBSpotlight: View {
-    var hole: CGRect?
+    var hole: CGRect
     var advice: String
-    var dismissTitle: String
+    var primary: MBSpotlightStep?
+    var skip: MBSpotlightStep?
     var idle: Bool
     var docked: Bool
-    var onDismiss: () -> Void
 
     @Environment(\.mbMotion) private var motion
     @State private var shown = false
@@ -19,34 +24,33 @@ struct MBSpotlight: View {
 
     var body: some View {
         GeometryReader { (geo: GeometryProxy) in
-            if let hole {
-                let upper: Bool = hole.midY < geo.size.height / 2
-                let lit: CGRect = scaled(hole.insetBy(dx: -grow, dy: -grow))
-                let dockInset: CGFloat = MBTabBar.height + MB.Space.s
-                let atDock: Bool = docked && lit.maxY < geo.size.height - dockInset - bubbleHeight
-                ZStack {
-                    SpotlightHalo(hole: lit, spread: halo, radius: MB.Radius.card)
-                        .fill(MB.scrim.opacity(0.5), style: FillStyle(eoFill: true))
-                        .blur(radius: halo / 2)
-                        .opacity(shown ? 1 : 0)
-                        .animation(MBMotion.timed(.easeOut, 0.2), value: shown)
-                        .allowsHitTesting(false)
-                    RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous)
-                        .strokeBorder(MB.brassHi, lineWidth: 1.5)
-                        .shadow(color: MB.glowAction, radius: 10)
-                        .brightness(breathe ? 0.15 : 0)
-                        .frame(width: lit.width, height: lit.height)
-                        .position(x: lit.midX, y: lit.midY)
-                        .opacity(shown ? 1 : 0)
-                        .allowsHitTesting(false)
-                    bubble
-                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: upper && !atDock ? .top : .bottom)
-                        .padding(upper && !atDock ? .top : .bottom,
-                                 atDock ? dockInset : (upper ? lit.maxY + gap : geo.size.height - lit.minY + gap))
-                        .opacity(shown ? 1 : 0)
-                }
-                .animation(MBMotion.enter, value: hole)
+            let bounds: CGRect = CGRect(origin: .zero, size: geo.size).insetBy(dx: MB.Space.xs, dy: MB.Space.xs)
+            let upper: Bool = hole.midY < geo.size.height / 2
+            let lit: CGRect = scaled(hole.insetBy(dx: -grow, dy: -grow)).intersection(bounds)
+            let dockInset: CGFloat = MBTabBar.height + MB.Space.s
+            let atDock: Bool = docked && lit.maxY < geo.size.height - dockInset - bubbleHeight
+            ZStack {
+                SpotlightHalo(hole: lit, spread: halo, radius: MB.Radius.card)
+                    .fill(MB.scrim.opacity(0.5), style: FillStyle(eoFill: true))
+                    .blur(radius: halo / 2)
+                    .opacity(shown ? 1 : 0)
+                    .animation(MBMotion.timed(.easeOut, 0.2), value: shown)
+                    .allowsHitTesting(false)
+                RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous)
+                    .strokeBorder(MB.brassHi, lineWidth: 1.5)
+                    .shadow(color: MB.glowAction, radius: 10)
+                    .brightness(breathe ? 0.15 : 0)
+                    .frame(width: lit.width, height: lit.height)
+                    .position(x: lit.midX, y: lit.midY)
+                    .opacity(shown ? 1 : 0)
+                    .allowsHitTesting(false)
+                bubble
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: upper && !atDock ? .top : .bottom)
+                    .padding(upper && !atDock ? .top : .bottom,
+                             atDock ? dockInset : (upper ? lit.maxY + gap : geo.size.height - lit.minY + gap))
+                    .opacity(shown ? 1 : 0)
             }
+            .animation(MBMotion.enter, value: hole)
         }
         .onAppear { withAnimation(MBMotion.enter) { shown = true } }
         .onDisappear { shown = false }
@@ -77,9 +81,16 @@ struct MBSpotlight: View {
                 .id(advice)
                 .transition(.opacity)
                 .animation(MBMotion.fade, value: advice)
-            Button(dismissTitle) { MBHaptics.play(.tick); onDismiss() }
-                .buttonStyle(MBQuietButtonStyle())
-                .accessibilityIdentifier("coach-skip")
+            if let skip {
+                Button(skip.title) { MBHaptics.play(.tick); skip.action() }
+                    .buttonStyle(MBQuietButtonStyle())
+                    .accessibilityIdentifier("coach-skip")
+            }
+            if let primary {
+                Button(primary.title) { MBHaptics.play(.tick); primary.action() }
+                    .buttonStyle(MBQuietButtonStyle())
+                    .accessibilityIdentifier("coach-next")
+            }
         }
         .padding(.horizontal, MB.Space.l)
         .padding(.vertical, MB.Space.s)
@@ -91,6 +102,7 @@ struct MBSpotlight: View {
         .padding(.horizontal, MB.Space.page)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(advice)
+        .accessibilityIdentifier("coach-bubble")
     }
 }
 

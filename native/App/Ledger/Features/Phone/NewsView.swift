@@ -22,7 +22,6 @@ struct NewsStorySummary: Equatable, Sendable, Identifiable {
 
 struct NewsFrontSummary: ScreenSummary {
     var paperName: String
-    var dateLine: String
     var weatherLine: String
     var weatherIcon: MBIcon
     var imageWord: String
@@ -63,7 +62,6 @@ struct NewsFrontSummary: ScreenSummary {
         }
         return NewsFrontSummary(
             paperName: e.paperName,
-            dateLine: GameCalendar.dateString(week: e.state.week),
             weatherLine: weatherLine,
             weatherIcon: icon(f.now.kind),
             imageWord: e.publicImageWord,
@@ -174,7 +172,7 @@ struct NewsView: View {
                     }
                 }
             }
-            .mbScreen(title: s.paperName, subtitle: s.dateLine, accent: MBAccent.news, showsBack: true, pinned: { PhoneTabBar() }, trailing: { EmptyView() })
+            .mbScreen(title: "News", accent: MBAccent.news, showsBack: true, pinned: { PhoneTabBar() }, trailing: { EmptyView() })
             .accessibilityIdentifier("news-app")
             .navigationDestination(isPresented: $showPaper) { NewsPaperPage() }
             .onAppear { take() }
@@ -411,7 +409,7 @@ struct NewsPaperPage: View {
                     }
                 }
             }
-            .mbScreen(title: s.paperName, subtitle: "The local business paper", accent: MBAccent.news, showsBack: true)
+            .mbScreen(title: s.paperName, accent: MBAccent.news, showsBack: true)
         }
     }
 }

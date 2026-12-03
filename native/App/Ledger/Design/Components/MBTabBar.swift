@@ -40,6 +40,7 @@ struct MBTabBar: View {
                 .padding(MB.Stroke.hair)
                 .allowsHitTesting(false)
         }
+        .coachAnchor(.tabBar)
         .padding(.horizontal, 16)
         .padding(.bottom, 8)
         .accessibilityElement(children: .contain)

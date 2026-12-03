@@ -87,7 +87,7 @@ struct AtlasApp: View {
 
     var body: some View {
         content
-            .mbScreen(title: "Atlas", subtitle: "Insurance", accent: app.mbAccent) {
+            .mbScreen(title: app.title, accent: app.mbAccent) {
                 if let s = summary, let name = payerName(s) {
                     MBCashPill(label: "Cash", amount: s.cash, currencyCode: s.currencyCode, spokenOwner: name)
                 }
