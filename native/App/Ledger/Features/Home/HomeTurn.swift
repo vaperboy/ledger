@@ -18,7 +18,7 @@ struct NextDayBarSummary: Equatable, Sendable {
         let blocking: Int? = e.blockingMessage?.id
         let title: String = over ? "Game over" : blocking != nil ? "Answer first" : e.state.day == 6 ? "Close the week" : "Next day"
         var warning: String?
-        if SessionHooks.cliffhanger(e.state), let exp = e.ownerDecisions.compactMap({ $0.expiresWeek }).min() {
+        if SessionHooks.cliffhanger(e.state), let exp = e.needsYou.compactMap({ $0.expiresWeek }).min() {
             let weeks: Int = max(0, exp - e.state.week)
             warning = weeks <= 0 ? "A decision expires this week" : "A decision expires in \(weeks) weeks"
         }

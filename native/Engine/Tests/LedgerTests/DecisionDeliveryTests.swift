@@ -79,6 +79,21 @@ final class DecisionDeliveryTests: XCTestCase {
         XCTAssertEqual(e.popupDecisions.first?.id, second)
     }
 
+    func testNeedsYouCountsEveryOpenDecisionExceptTheDesk() throws {
+        var (e, id) = try cafe()
+        var first = 0, second = 0, plan = 0
+        e.update { s, _, _ in
+            first = s.addMessage(kind: "ask", from: "Cafe", title: "One", body: "b", companyID: id, status: "open", options: [.option("Yes")])
+            second = s.addMessage(kind: "ask", from: "Cafe", title: "Two", body: "b", companyID: id, status: "open", options: [.option("Yes")])
+            plan = s.addMessage(kind: "ask", from: "Weekly plan", title: "Plan", body: "b", companyID: id, status: "open", options: [.option("Push sales")], action: WeeklyFocus.action)
+        }
+        UnlocksTests.level(&e, FeatureUnlocks.unlockLevel(.desk))
+        e.deferDecision(messageID: first)
+        XCTAssertEqual(e.needsYou.map { $0.id }.filter { [first, second, plan].contains($0) }, [first, second])
+        XCTAssertTrue(e.popupDecisions.contains { $0.id == second })
+        XCTAssertFalse(e.popupDecisions.contains { $0.id == first })
+    }
+
     func testTheWeeklyPlanLivesOnTheDeskWhileTheDeskIsOpen() throws {
         var (e, id) = try cafe()
         var plan = 0

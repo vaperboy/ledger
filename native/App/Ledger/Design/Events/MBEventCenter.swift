@@ -294,7 +294,7 @@ final class MBEventCenter {
 
     private func promote() {
         guard !isHolding, !coveredByStage, stage == nil else { return }
-        while toasts.count < 2, let i = waiting.firstIndex(where: { $0.level == .toast }) {
+        while toasts.isEmpty, let i = waiting.firstIndex(where: { $0.level == .toast }) {
             let next = waiting.remove(at: i)
             if next.id.hasPrefix(Self.collapsedPrefix) { collapsedCount = 0 }
             toasts.append(next)

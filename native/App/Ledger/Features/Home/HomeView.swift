@@ -12,10 +12,8 @@ struct HomeScreen: View {
     @Environment(\.mbZoomNamespace) private var zoomNS
     @ObservedObject private var streak = StreakModel.shared
     @State private var summary = HomeSummary.placeholder
-    @State private var range: NetWorthCardRange = .month
     @State private var pacer = MBGridPacer()
     private let board = DecisionBoard.shared
-    @State private var seasonReady: Int = 0
     @State private var flashes: [Int: HomeCompanyRow.Flash] = [:]
     @State private var showAll = false
 
@@ -49,8 +47,10 @@ struct HomeScreen: View {
         .task(id: store.events.cards.map(\.id)) { refresh() }
         .onChange(of: store.isDayTurning) { _, turning in if !turning { refresh() } }
         .onChange(of: store.dayTurn.gate) { _, _ in post() }
-        .task {
-            guard !streak.openedToday else { return }
+        .task(id: ready) {
+            guard ready, !streak.openedToday else { return }
+            await MBMotion.sleep(0.8)
+            guard !Task.isCancelled else { return }
             let reward: LoginReward? = await streak.openToday()
             if let reward { store.tell("Daily streak", reward.text, tone: "good") }
         }
@@ -65,6 +65,10 @@ struct HomeScreen: View {
         .modifier(MorningCardHost())
     }
 
+    private var ready: Bool {
+        !summary.header.dateText.isEmpty && LaunchState.shared.phase == .done
+    }
+
     private var headerInfo: MBHomeHeaderInfo {
         let h: HomeHeaderSummary = summary.header
         return MBHomeHeaderInfo(name: h.name, level: h.level, levelProgress: h.levelProgress, date: h.dateText,
@@ -73,9 +77,7 @@ struct HomeScreen: View {
 
     private func refresh() {
         guard !store.isDayTurning, let e = store.engine else { return }
-        let ready: Int = store.seasonRewardsReady()
-        let next: HomeSummary = HomeSummary.make(e, cards: store.events.cards, seasonReady: ready)
-        seasonReady = ready
+        let next: HomeSummary = HomeSummary.make(e, cards: store.events.cards, seasonReady: store.seasonRewardsReady())
         guard next != summary else { return }
         let before: Set<String> = Set(summary.grid.map(\.id))
         let arrived: Bool = next.grid.contains { (i: MBGridItem) -> Bool in
@@ -108,7 +110,6 @@ struct HomeScreen: View {
         }
         withAnimation(MBMotion.roll.delay(0.1)) {
             summary.netWorth = next.netWorth
-            summary.week = next.week
         }
         Task { @MainActor in
             try? await Task.sleep(for: .seconds(0.70))
@@ -127,13 +128,17 @@ struct HomeScreen: View {
     @ViewBuilder private func cell(_ item: MBGridItem) -> some View {
         let id: String = item.id
         if id == "networth" {
-            NetWorthBankCard(summary: summary.netWorth)
-        } else if id == "networth.chart" {
-            NetWorthChartCard(summary: summary.netWorth, range: $range)
-        } else if id == "tiles" {
-            HomeTilesRow(week: summary.week, currencyCode: summary.netWorth.currencyCode, rewardCount: summary.rewards?.count ?? 0,
-                         onlySeason: seasonReady > 0 && seasonReady == summary.rewards?.count, goal: summary.goal,
-                         waiting: summary.decisions.count + summary.moreDecisions)
+            NetWorthHeroCard(summary: summary.netWorth).equatable()
+        } else if id == "companies" {
+            if summary.companies.isEmpty {
+                StartCompanyCard()
+            } else {
+                HomeCompaniesBox(rows: Array(summary.companies.prefix(HomeSummary.maxCompanies)), total: summary.companies.count,
+                                 flashes: flashes, showAll: { showAll = true })
+                    .equatable()
+            }
+        } else if id == "goals" {
+            HomeGoalsTile(summary: summary.goalsTile).equatable()
         } else if id == "decisions.more" {
             StripCard(title: "\(summary.moreDecisions) more \(summary.moreDecisions == 1 ? "decision" : "decisions")", icon: .flag) {
                 store.openApp(.inbox)
@@ -142,19 +147,12 @@ struct HomeScreen: View {
             StripCard(title: "\(summary.moreEvents) more \(summary.moreEvents == 1 ? "update" : "updates")", icon: .chevron) {
                 store.openApp(.inbox)
             }
-        } else if id == "companies.all" {
-            StripCard(title: "All companies (\(summary.companies.count))", icon: .factory) { showAll = true }
-                .accessibilityIdentifier("show-all-companies")
         } else if id == "firstWeek", let firstWeek = summary.firstWeek {
             FirstWeekGoalCard(goal: firstWeek).equatable()
-        } else if id == "start" {
-            StartCompanyCard()
         } else if id.hasPrefix("decision."), let d = summary.decisions.first(where: { "decision.\($0.id)" == id }) {
             HomeDecisionCard(summary: d, board: board, currencyCode: summary.netWorth.currencyCode)
         } else if id.hasPrefix("event."), let ev = summary.events.first(where: { "event.\($0.id)" == id }) {
             MBEventCard(event: ev, onOpen: { if let link = ev.link { store.push(link) } }, onDismiss: { store.events.dismissCard(ev.id) })
-        } else if id.hasPrefix("company."), let c = summary.companies.first(where: { "company.\($0.id)" == id }) {
-            HomeCompanyRow(summary: c, first: summary.companies.first?.id == c.id, flash: flashes[c.id])
         } else {
             Color.clear
         }

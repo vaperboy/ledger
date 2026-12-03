@@ -8,7 +8,7 @@ final class HomeSummaryTests: XCTestCase {
     private func company(_ id: Int, attention: Int = 0, profit: Double = 0) -> CompanyCardSummary {
         CompanyCardSummary(
             id: id, name: "Company \(id)", kindLine: "Bakery · London", picture: .file("premises"), crest: .file("logo"),
-            status: .ok, statusText: "Healthy", weekProfit: profit, weekProfitSpoken: "", currencyCode: "GBP",
+            status: .ok, statusText: "Healthy", weekProfit: profit, weekProfitSpoken: "", currency: MBSample.currency,
             spark: [], attention: attention, isOpen: true, reason: "")
     }
 
@@ -23,8 +23,7 @@ final class HomeSummaryTests: XCTestCase {
         var s = HomeSummary.placeholder
         s.decisions = [decision(9)]
         s.companies = [company(1), company(2)]
-        s.goal = GoalCardSummary(label: "Goal", title: "Open a second shop", ready: false, count: 0, tab: nil, focus: nil)
-        XCTAssertEqual(s.makeGrid().map(\.id), ["networth", "networth.chart", "decision.9", "company.1", "company.2", "tiles"])
+        XCTAssertEqual(s.makeGrid().map(\.id), ["networth", "companies", "decision.9", "goals"])
     }
 
     func testTroubleCompanyMovesUp() throws {
@@ -36,15 +35,27 @@ final class HomeSummaryTests: XCTestCase {
         let troubled: Int = e.state.companies[last].id
         let s = HomeSummary.make(e, cards: [], seasonReady: 0)
         XCTAssertEqual(s.companies.first?.id, troubled)
-        let firstCompany = try XCTUnwrap(s.grid.firstIndex { $0.id.hasPrefix("company.") })
-        XCTAssertEqual(s.grid[firstCompany].id, "company.\(troubled)")
+        XCTAssertEqual(s.grid.filter { $0.id == "companies" }.count, 1)
     }
 
-    func testMoreThanSixCompaniesCollapse() {
+    func testCompaniesShareOneGridItem() {
         var s = HomeSummary.placeholder
         s.companies = (1...10).map { company($0) }
-        let grid = s.makeGrid()
-        XCTAssertEqual(grid.filter { $0.id.hasPrefix("company.") }.count, 5)
-        XCTAssertEqual(grid.last { $0.id == "companies.all" }?.kind, .strip)
+        XCTAssertEqual(HomeSummary.maxCompanies, 6)
+        XCTAssertEqual(s.makeGrid().filter { $0.id == "companies" }.count, 1)
+    }
+
+    func testOnlyOneDecisionReachesHome() {
+        var s = HomeSummary.placeholder
+        s.decisions = [decision(1)]
+        s.moreDecisions = 3
+        XCTAssertEqual(s.makeGrid().map(\.id), ["networth", "companies", "decision.1", "decisions.more", "goals"])
+    }
+
+    func testNetWorthChangeUsesCurrencyStyle() throws {
+        let e = try GameEngine.showcase(wealthy: false)
+        let n = HomeSummary.makeNetWorth(e, liveCount: 1)
+        XCTAssertEqual(n.card.changeMonth, n.series.count >= 2 ? n.change : nil)
+        XCTAssertFalse(n.changeText.contains(n.currencyCode))
     }
 }

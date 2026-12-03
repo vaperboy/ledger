@@ -13,6 +13,7 @@ struct LedgerApp: App {
 
     init() {
         Perf.launchBegan()
+        RatingRequest.beginSession()
         let ent = Entitlements()
         _entitlements = State(initialValue: ent)
         _purchases = State(initialValue: PurchaseManager(entitlements: ent))

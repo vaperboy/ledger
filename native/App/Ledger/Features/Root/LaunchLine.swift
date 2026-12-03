@@ -23,7 +23,6 @@ struct LaunchLine: View {
     @State private var bloom: Double = 0
     @State private var ground: Double = 1
     @State private var markOpacity: Double = 1
-    @State private var holding = false
 
     private let size: CGFloat = 96
 
@@ -40,7 +39,7 @@ struct LaunchLine: View {
                 MB.groundDeep.opacity(ground).ignoresSafeArea()
                 ZStack {
                     mark(MB.brassHi).mbBloom(20).opacity(bloom)
-                    breathing
+                    mark(MB.brassHi)
                 }
                 .opacity(markOpacity)
                 .position(x: proxy.size.width / 2, y: proxy.size.height * MarkPosition.centreY)
@@ -52,18 +51,6 @@ struct LaunchLine: View {
         .accessibilityLabel("Loading your game")
         .accessibilityHidden(!store.isLoadingSave)
         .task { await run() }
-    }
-
-    @ViewBuilder private var breathing: some View {
-        if holding && !motion.lowPower {
-            PhaseAnimator([0.7, 1.0]) { level in
-                mark(MB.brassHi).opacity(level)
-            } animation: { _ in
-                .easeInOut(duration: 1.2).speed(MBMotion.speed)
-            }
-        } else {
-            mark(MB.brassHi)
-        }
     }
 
     private func run() async {
@@ -109,8 +96,7 @@ struct LaunchLine: View {
     private func waitForLoad(_ state: LaunchState) async {
         guard store.isLoadingSave else { return }
         state.phase = .holding
-        holding = true
+        withAnimation(MBMotion.fade) { ground = 0; markOpacity = 0 }
         while store.isLoadingSave { await MBMotion.sleep(0.05) }
-        holding = false
     }
 }

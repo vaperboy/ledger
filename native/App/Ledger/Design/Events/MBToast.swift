@@ -120,7 +120,7 @@ struct MBToastHost: View {
             }
         }
         .padding(.horizontal, MB.Space.page)
-        .padding(.top, 8)
+        .padding(.top, MBHeader.height + MB.Space.s)
         .frame(maxWidth: .infinity)
         .animation(MBMotion.enter, value: center.toasts.map(\.id))
     }

@@ -598,32 +598,30 @@ final class GameStore {
         requestRatingIfDue()
     }
 
-    func dismissDailySheet() {
-        dailySheet = nil
-        ratingWaiting = true
-        requestRatingIfDue()
-    }
-
     @ObservationIgnored private var ratingWaiting = false
 
     private var calmMoment: Bool { !popupOpen && events.stage == nil && rewardReveal == nil && rewardQueue.isEmpty }
 
     @ObservationIgnored private var notificationsWaiting = false
+    var reminderPromptOpen = false
 
     func requestRatingIfDue() {
         if ratingWaiting, calmMoment, let e = engine {
             ratingWaiting = false
             let key = "ratingAskedVersion"
             let version: String = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0"
-            if RatingPrompt.isDue(week: e.state.week, day: e.state.day, gameOver: e.state.isGameOver, version: version,
-                                  lastAskedVersion: UserDefaults.standard.string(forKey: key)), RatingRequest.ask() {
+            if RatingRequest.allowed, RatingPrompt.isDue(week: e.state.week, day: e.state.day, gameOver: e.state.isGameOver, version: version,
+                                                         lastAskedVersion: UserDefaults.standard.string(forKey: key)), RatingRequest.ask() {
                 UserDefaults.standard.set(version, forKey: key)
                 return
             }
         }
         if notificationsWaiting, !ratingWaiting, calmMoment {
             notificationsWaiting = false
-            Reminders.askOnce()
+            if Reminders.needsAsk {
+                Reminders.markAsked()
+                reminderPromptOpen = true
+            }
         }
     }
 
@@ -993,7 +991,7 @@ final class GameStore {
     }
 
     var unreadCount: Int { memo("unread") { $0.state.inbox.filter { !$0.isRead || $0.status == "open" }.count } ?? 0 }
-    var openDecisionCount: Int { memo("openDecisions") { $0.ownerDecisions.count } ?? 0 }
+    var openDecisionCount: Int { memo("openDecisions") { $0.needsYou.count } ?? 0 }
 }
 
 extension Int {

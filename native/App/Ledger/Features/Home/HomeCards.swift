@@ -1,66 +1,71 @@
 import SwiftUI
 import Simulation
 
-enum HomeMoney {
-    static func signed(_ v: Double, code: String) -> String {
-        MBDecisionCard.signed(v, code: code)
-    }
-}
-
-struct NetWorthBankCard: View, Equatable {
+struct NetWorthHeroCard: View, Equatable {
     let summary: NetWorthSummary
     @Environment(GameStore.self) private var store
     @ObservedObject private var season = SeasonModel.shared
 
-    nonisolated static func == (a: NetWorthBankCard, b: NetWorthBankCard) -> Bool { a.summary == b.summary }
+    nonisolated static func == (a: NetWorthHeroCard, b: NetWorthHeroCard) -> Bool { a.summary == b.summary }
 
-    var body: some View {
-        MBBankCard(summary: summary.card, style: .net, skin: MBSkinCatalog.skin(season.pass.equipped[SeasonReward.Kind.bankCard.rawValue]), onTap: { store.openApp(.stats) })
-            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { store.events.heroFrame = $0 }
-            .accessibilityIdentifier("home-networth")
+    private var skin: MBBankCardSkin {
+        MBSkinCatalog.skin(season.pass.equipped[SeasonReward.Kind.bankCard.rawValue])
     }
-}
 
-struct NetWorthChartCard: View, Equatable {
-    let summary: NetWorthSummary
-    @Binding var range: NetWorthCardRange
+    private var gradient: LinearGradient {
+        guard let tint = skin.tint else { return MB.bankGold }
+        return LinearGradient(colors: [tint, tint.opacity(0.55)], startPoint: .topLeading, endPoint: .bottomTrailing)
+    }
 
-    nonisolated static func == (a: NetWorthChartCard, b: NetWorthChartCard) -> Bool { a.summary == b.summary && a.range == b.range }
-
-    private var changeCaption: String {
-        switch range {
-        case .week: return "in 7 days"
-        case .month: return "in 30 days"
-        case .year: return "in a year"
-        }
+    private var direction: MBPill.Direction {
+        summary.change > 0.5 ? .up : summary.change < -0.5 ? .down : .flat
     }
 
     var body: some View {
-        let change: Double = summary.change[range] ?? 0
-        VStack(alignment: .leading, spacing: MB.Space.s) {
-            HStack(alignment: .center, spacing: MB.Space.s) {
-                VStack(alignment: .leading, spacing: MB.Space.xs) {
-                    Text("Net worth over time").mbText(.cardTitle).lineLimit(1)
-                    if (summary.series[range]?.count ?? 0) >= 2 {
-                        HStack(spacing: MB.Space.s) {
-                            MBPill(text: HomeMoney.signed(change, code: summary.currencyCode),
-                                   direction: change > 0.5 ? .up : change < -0.5 ? .down : .flat)
-                            Text(changeCaption).mbText(.caption, color: MB.inkSoft).lineLimit(1)
-                        }
-                    }
-                }
-                Spacer(minLength: MB.Space.s)
-                MBSegmented(selection: $range, items: NetWorthCardRange.allCases, title: { $0.rawValue }, style: .range, label: "Range")
+        VStack(alignment: .leading, spacing: MB.Space.xs) {
+            Button {
+                MBHaptics.play(.tick)
+                store.openApp(.stats)
+            } label: {
+                band
             }
-            MBGlowChart(points: summary.series[range] ?? [], range: range, labels: summary.labels[range] ?? [],
-                        valueLabels: summary.valueLabels[range] ?? [], accessibilityValue: summary.spoken[range] ?? "")
-                .frame(height: 76)
-                .accessibilityValue(summary.spoken[range] ?? "")
+            .buttonStyle(MBPressStyle())
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(summary.card.spoken)
+            .accessibilityHint("Opens your stats")
+            .accessibilityIdentifier("home-networth")
+            MBGlowChart(points: summary.series, range: .month, labels: summary.labels, valueLabels: summary.valueLabels,
+                        accessibilityValue: summary.spoken)
+                .frame(height: MBGlowChart.height)
+                .accessibilityIdentifier("home-networth-chart")
+        }
+        .padding(.horizontal, MB.Space.snug)
+        .padding(.top, MB.Space.snug)
+        .padding(.bottom, MB.Space.xs)
+        .padding(-MB.Space.l)
+        .mbCard()
+        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { store.events.heroFrame = $0 }
+        .accessibilityElement(children: .contain)
+    }
+
+    private var band: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: MB.Space.s) {
+                Text("Net worth").mbText(.micro, color: MB.inkBright.opacity(0.72)).lineLimit(1)
+                Spacer(minLength: MB.Space.s)
+                if summary.series.count >= 2 {
+                    MBPill(text: summary.changeText + " \u{00B7} 30 days", direction: direction)
+                }
+            }
+            MBMoney(amount: summary.total, currency: summary.card.currency, role: .heroFigure)
+                .minimumScaleFactor(0.6)
+                .lineLimit(1)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .mbCard()
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("home-networth-chart")
+        .padding(.horizontal, MB.Space.m)
+        .padding(.vertical, MB.Space.snug)
+        .mbBankSurface(radius: MB.Radius.well, gradient: gradient, picture: skin.art)
+        .contentShape(Rectangle())
     }
 }
 
@@ -72,7 +77,6 @@ struct CompanyCard: View, Equatable {
     nonisolated static func == (a: CompanyCard, b: CompanyCard) -> Bool { a.summary == b.summary }
 
     var body: some View {
-        let code: String = summary.currencyCode
         Button {
             MBHaptics.play(.tick)
             if let onOpen { onOpen() } else { store.push(.company(summary.id)) }
@@ -88,8 +92,9 @@ struct CompanyCard: View, Equatable {
                     Text(summary.name).mbText(.name, color: MB.ink).lineLimit(1)
                     HStack(alignment: .center, spacing: MB.Space.s) {
                         VStack(alignment: .leading, spacing: 0) {
-                            MBRollingFigure(value: summary.weekProfit, format: { (v: Double) -> String in HomeMoney.signed(v, code: code) },
-                                            tint: summary.weekProfit < -0.5 ? MB.loss : nil)
+                            MBRollingFigure(value: summary.weekProfit, format: { (v: Double) -> String in
+                                MBMoneyFormat.parts(v, currency: summary.currency, signed: true, short: true).text
+                            }, tint: summary.weekProfit < -0.5 ? MB.loss : nil)
                                 .mbText(.cardFigure)
                                 .lineLimit(1)
                                 .minimumScaleFactor(0.6)
@@ -137,7 +142,6 @@ struct HomeCompanyRow: View, Equatable {
     }
 
     var body: some View {
-        let code: String = summary.currencyCode
         Button {
             MBHaptics.play(.tick)
             store.push(.company(summary.id))
@@ -154,11 +158,10 @@ struct HomeCompanyRow: View, Equatable {
                     }
                 }
                 Spacer(minLength: MB.Space.xs)
-                MBSparkline(points: summary.spark, tone: summary.weekProfit < 0 ? .loss : .gain)
-                    .frame(width: 44, height: 24)
                 VStack(alignment: .trailing, spacing: MB.Space.xxs) {
-                    MBRollingFigure(value: summary.weekProfit, format: { (v: Double) -> String in HomeMoney.signed(v, code: code) },
-                                    tint: summary.weekProfit < -0.5 ? MB.loss : nil)
+                    MBRollingFigure(value: summary.weekProfit, format: { (v: Double) -> String in
+                        MBMoneyFormat.parts(v, currency: summary.currency, signed: true, short: true).text
+                    }, tint: summary.weekProfit < -0.5 ? MB.loss : nil)
                         .mbText(.rowFigure)
                         .lineLimit(1)
                         .minimumScaleFactor(0.6)
@@ -166,10 +169,9 @@ struct HomeCompanyRow: View, Equatable {
                 }
             }
             .padding(.horizontal, MB.Space.m)
-            .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).fill(MB.cardBottom))
-            .clipShape(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous))
-            .mbEdgeFlash(flashColor, radius: MB.Radius.card)
+            .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
+            .contentShape(Rectangle())
+            .mbEdgeFlash(flashColor, radius: MB.Radius.control)
         }
         .buttonStyle(MBPressStyle())
         .mbGrowSource(.company(summary.id))
@@ -182,77 +184,101 @@ struct HomeCompanyRow: View, Equatable {
     }
 }
 
-struct HomeTilesRow: View, Equatable {
-    let week: WeekCardSummary
-    let currencyCode: String
-    let rewardCount: Int
-    let onlySeason: Bool
-    let goal: GoalCardSummary?
-    let waiting: Int
-    @Environment(GameStore.self) private var store
+struct HomeCompaniesBox: View, Equatable {
+    let rows: [CompanyCardSummary]
+    let total: Int
+    let flashes: [Int: HomeCompanyRow.Flash]
+    let showAll: () -> Void
 
-    nonisolated static func == (a: HomeTilesRow, b: HomeTilesRow) -> Bool {
-        a.week == b.week && a.currencyCode == b.currencyCode && a.rewardCount == b.rewardCount && a.onlySeason == b.onlySeason
-            && a.goal == b.goal && a.waiting == b.waiting
+    nonisolated static func == (a: HomeCompaniesBox, b: HomeCompaniesBox) -> Bool {
+        a.rows == b.rows && a.total == b.total && a.flashes == b.flashes
     }
 
     var body: some View {
-        let code: String = currencyCode
-        HStack(spacing: MB.Space.s) {
-            tile("Week", id: "home-week", spoken: week.spoken, action: { store.openApp(.stats, request: .reports(.week)) }) {
-                MBRollingFigure(value: week.profit, format: { (v: Double) -> String in HomeMoney.signed(v, code: code) },
-                                tint: week.profit < -0.5 ? MB.loss : nil)
-            }
-            tile("Goals", id: "home-goals", spoken: rewardCount > 0 ? "\(rewardCount) rewards ready" : (goal?.title ?? "No goal"), action: openGoals) {
-                if rewardCount > 0 {
-                    Text("\(rewardCount)").foregroundStyle(MB.brass)
-                        .contentTransition(.numericText(value: Double(rewardCount)))
-                } else {
-                    Text(goal.map { (g: GoalCardSummary) -> String in "\(Int((g.fraction * 100).rounded()))%" } ?? "\u{2013}")
+        VStack(spacing: 0) {
+            ForEach(Array(rows.enumerated()), id: \.element.id) { (index: Int, c: CompanyCardSummary) in
+                if index > 0 {
+                    Rectangle().fill(MB.hairFaint).frame(height: MB.Stroke.hair).padding(.horizontal, MB.Space.m)
                 }
+                HomeCompanyRow(summary: c, first: index == 0, flash: flashes[c.id])
             }
-            .coachAnchor(.goalCard, enabled: rewardCount > 0)
-            tile("Waiting", id: "home-waiting", spoken: "\(waiting) waiting", action: { store.openApp(.inbox) }) {
-                Text("\(waiting)").foregroundStyle(waiting > 0 ? MB.brass : MB.ink)
+            if total > rows.count {
+                Rectangle().fill(MB.hairFaint).frame(height: MB.Stroke.hair).padding(.horizontal, MB.Space.m)
+                Button {
+                    MBHaptics.play(.tick)
+                    showAll()
+                } label: {
+                    HStack(spacing: MB.Space.s) {
+                        Text("Show all \(total)").mbText(.name, color: MB.brass)
+                        Spacer(minLength: MB.Space.s)
+                        MBIconView(.chevron, size: MB.Icon.s, color: MB.inkFaint)
+                    }
+                    .padding(.horizontal, MB.Space.m)
+                    .frame(maxWidth: .infinity, minHeight: MB.Space.touch, alignment: .leading)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(MBPressStyle())
+                .accessibilityIdentifier("show-all-companies")
             }
         }
-        .animation(MBMotion.enter, value: rewardCount)
+        .padding(-MB.Space.l)
+        .mbCard()
         .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("home-companies-box")
+    }
+}
+
+struct HomeGoalsTile: View, Equatable {
+    let summary: GoalsTileSummary
+    @Environment(GameStore.self) private var store
+
+    nonisolated static func == (a: HomeGoalsTile, b: HomeGoalsTile) -> Bool { a.summary == b.summary }
+
+    private var progressText: String {
+        [summary.tierText, summary.xpText].filter { (s: String) -> Bool in !s.isEmpty }.joined(separator: " \u{00B7} ")
     }
 
-    private func tile<Figure: View>(_ title: String, id: String, spoken: String, action: @escaping () -> Void,
-                                    @ViewBuilder figure: () -> Figure) -> some View {
+    var body: some View {
         Button {
             MBHaptics.play(.tick)
-            action()
+            open()
         } label: {
-            VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                Text(title).mbText(.micro, color: MB.inkSoft).lineLimit(1)
-                figure()
-                    .mbText(.rowFigure)
-                    .monospacedDigit()
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.5)
+            VStack(alignment: .leading, spacing: MB.Space.xs) {
+                HStack(spacing: MB.Space.s) {
+                    MBIconView(.trophy, size: MB.Icon.m, color: MB.brass)
+                    Text("Goals").mbText(.name, color: MB.ink).lineLimit(1)
+                    if summary.ready > 0 {
+                        Text("\(summary.ready) ready").mbText(.micro, color: MB.brass).lineLimit(1)
+                    }
+                    Spacer(minLength: MB.Space.s)
+                    if !progressText.isEmpty {
+                        Text(progressText).mbText(.caption, color: MB.inkSoft).lineLimit(1)
+                    }
+                    MBIconView(.chevron, size: MB.Icon.s, color: MB.inkFaint)
+                }
+                MBProgressBar(fraction: summary.fraction)
             }
-            .padding(.horizontal, MB.Space.s)
-            .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: MB.Radius.well, style: .continuous).fill(MB.well))
-            .overlay(RoundedRectangle(cornerRadius: MB.Radius.well, style: .continuous).strokeBorder(MB.hairFaint, lineWidth: 1))
+            .padding(.horizontal, MB.Space.m)
+            .padding(.vertical, MB.Space.s)
+            .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
             .contentShape(Rectangle())
         }
         .buttonStyle(MBPressStyle())
+        .padding(-MB.Space.l)
+        .mbCard()
+        .coachAnchor(.goalCard, enabled: summary.ready > 0)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel(spoken)
-        .accessibilityIdentifier(id)
+        .accessibilityLabel(summary.ready > 0 ? "Goals, \(summary.ready) ready, \(progressText)" : "Goals, \(progressText)")
+        .accessibilityIdentifier("home-goals")
     }
 
-    private func openGoals() {
-        if rewardCount > 0 && onlySeason {
+    private func open() {
+        if summary.ready == 0 {
+            store.openGoals()
+        } else if summary.seasonOnly {
             store.openGoals(tab: .season)
-        } else if rewardCount > 0 {
-            store.openClaimableGoals()
         } else {
-            store.openGoals(tab: goal?.tab, focus: goal?.focus)
+            store.openClaimableGoals()
         }
     }
 }
@@ -306,7 +332,7 @@ struct AllCompaniesList: View {
                         MBRow(title: c.name, subtitle: c.kindLine, chevron: true) {
                             MBArt(c.crest, contentMode: .fit)
                         } trailing: {
-                            Text(HomeMoney.signed(c.weekProfit, code: c.currencyCode))
+                            Text(MBMoneyFormat.parts(c.weekProfit, currency: c.currency, signed: true, short: true).text)
                                 .mbText(.rowFigure, color: c.weekProfit < 0 ? MB.loss : MB.ink)
                         }
                     }

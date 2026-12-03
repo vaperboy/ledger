@@ -154,6 +154,11 @@ struct MBAlarmContent: Equatable, Sendable {
         var no: Double
     }
 
+    struct Vote: Equatable, Sendable {
+        var label: String
+        var count: Int
+    }
+
     var glyph: MBIcon
     var costLabel: String = "What it costs"
     var cost: Double? = nil
@@ -162,6 +167,7 @@ struct MBAlarmContent: Equatable, Sendable {
     var ring: Ring? = nil
     var portraits: [MBArtKey] = []
     var tally: Tally? = nil
+    var votes: [Vote] = []
     var seal: String? = nil
     var picture: MBArtKey? = nil
 }

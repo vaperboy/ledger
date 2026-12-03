@@ -52,33 +52,4 @@ enum GoalsFeed {
         }
         return claims.first.map { (c: GoalClaims.Claimable) -> (tab: GoalsTab, focus: String) in (GoalsTab.long, rowID(c)) }
     }
-
-    struct Next: Equatable {
-        var label: String
-        var title: String
-        var ready: Bool
-        var count: Int = 0
-        var tab: GoalsTab? = nil
-        var focus: String? = nil
-        var fraction: Double = 0
-    }
-
-    static func next(_ e: GameEngine, missions: [PlayMissions.Entry], claims: [GoalClaims.Claimable]) -> Next? {
-        let waiting: Int = missions.filter { (m: PlayMissions.Entry) -> Bool in m.ready }.count + claims.count
-        if waiting > 0 {
-            let target = claimTarget(missions: missions, claims: claims)
-            return Next(label: "Rewards ready", title: waiting == 1 ? "1 reward to claim" : "\(waiting) rewards to claim", ready: true, count: waiting,
-                        tab: target?.tab, focus: target?.focus)
-        }
-        if let g = PlayerGoals.currentLadderGoal(e.state) {
-            return Next(label: "Next goal", title: g.title, ready: false, tab: .long, focus: "ladder-" + g.id)
-        }
-        if let m = missions.first(where: { (x: PlayMissions.Entry) -> Bool in !x.done && x.period == .day }) {
-            return Next(label: "Today", title: m.title, ready: false, tab: .daily, focus: m.id, fraction: m.fraction)
-        }
-        if let g = e.careerNextGoals.filter({ (x: Career.Goal) -> Bool in !x.done }).max(by: { (a: Career.Goal, b: Career.Goal) -> Bool in a.progress < b.progress }) {
-            return Next(label: "Next goal", title: g.title, ready: false, tab: .long, focus: "career-" + g.id, fraction: g.progress)
-        }
-        return nil
-    }
 }

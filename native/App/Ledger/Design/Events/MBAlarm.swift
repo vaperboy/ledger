@@ -99,8 +99,9 @@ struct MBAlarmCard: View {
                     Text(name).mbText(.name, color: MB.ink).lineLimit(2)
                 }
             }
-            costRow
-            Text(alarm.paragraph).mbText(.body, color: MB.alarmInk).fixedSize(horizontal: false, vertical: true)
+            if alarm.cost != nil || alarm.ring != nil { costRow }
+            happened
+            if !alarm.votes.isEmpty { votes }
             if !alarm.portraits.isEmpty { portraits }
             if let tally = alarm.tally { tallyBar(tally) }
             choices
@@ -147,11 +148,35 @@ struct MBAlarmCard: View {
         }
     }
 
+    private var happened: some View {
+        VStack(alignment: .leading, spacing: MB.Space.xs) {
+            Text("What happened").mbText(.overline, color: MB.alarmInk)
+            Text(alarm.paragraph).mbText(.body, color: MB.alarmInk).fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+    }
+
+    private var votes: some View {
+        VStack(alignment: .leading, spacing: MB.Space.xs) {
+            Text("Board votes").mbText(.overline, color: MB.alarmInk)
+            ForEach(Array(alarm.votes.enumerated()), id: \.offset) { (_: Int, vote: MBAlarmContent.Vote) in
+                HStack(spacing: MB.Space.s) {
+                    Text(vote.label).mbText(.body, color: MB.alarmInk).lineLimit(2)
+                    Spacer(minLength: MB.Space.s)
+                    Text("\(vote.count)").mbText(.rowFigure, color: MB.ink).monospacedDigit()
+                }
+                .accessibilityElement(children: .combine)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
     private var costRow: some View {
         HStack(alignment: .center, spacing: MB.Space.gutter) {
             VStack(alignment: .leading, spacing: MB.Space.xs) {
-                Text(alarm.costLabel).mbText(.overline, color: MB.alarmInk)
                 if let cost = alarm.cost, let cur = currency {
+                    Text(alarm.costLabel).mbText(.overline, color: MB.alarmInk)
                     HStack(alignment: .firstTextBaseline, spacing: MB.Space.xs) {
                         MBRollingFigure(
                             value: -cost,

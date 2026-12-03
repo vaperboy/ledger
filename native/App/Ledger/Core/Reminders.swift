@@ -17,9 +17,15 @@ enum Reminders {
         }
     }
 
-    static func askOnce() {
-        guard enabled, !UserDefaults.standard.bool(forKey: askedKey) else { return }
+    static var needsAsk: Bool {
+        enabled && !UserDefaults.standard.bool(forKey: askedKey) && !TestHooks.shared.urlsAllowed
+    }
+
+    static func markAsked() {
         UserDefaults.standard.set(true, forKey: askedKey)
+    }
+
+    static func requestPermission() {
         UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { granted, _ in
             if granted { DispatchQueue.main.async { PushAlerts.registerIfAllowed() } }
         }

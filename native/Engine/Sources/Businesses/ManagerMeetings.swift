@@ -23,6 +23,7 @@ extension ManagerModel {
         public var kind: String
         public var closedWeek: Int? = nil
         public var isOpen: Bool { status.isEmpty }
+        public var tally: [Int] { options.indices.map { (i: Int) -> Int in votes.filter { (v: EmergencyVote) -> Bool in v.pick == i }.count } }
         public var minutes: [String] {
             guard let p = picked, options.indices.contains(p) else { return [] }
             return ["Decision: \(options[p])" + (status == "lh" ? " (your right hand decided)" : "")]
@@ -53,6 +54,27 @@ extension ManagerModel {
         "stock": EmergencyKind(title: "Selling out again and again", options: [("Order plenty from now on", "stock"), ("Give stock to the assistant", "asst"), ("Wait and watch", "wait")]),
         "rating": EmergencyKind(title: "Reviews are falling fast", options: [("Train the staff", "course"), ("Raise pay 5%", "raise"), ("Wait and watch", "wait")]),
     ]
+
+    static let emergencyOutcomes: [String: String] = [
+        "price-": "Prices cut one step from tomorrow.",
+        "mkt+": "Marketing raised by half from tomorrow.",
+        "mkt0": "All marketing stopped from tomorrow.",
+        "hire": "A new manager is being sought.",
+        "self": "You run it yourself, 20 hours a week.",
+        "sell": "The company is listed for sale.",
+        "stock": "Ordering plenty from now on.",
+        "asst": "Stock is now the assistant's job.",
+        "course": "Staff training booked.",
+        "raise": "Staff pay raised by 5%.",
+        "wait": "Nothing changed. The company is being watched.",
+    ]
+
+    public static func emergencyOutcome(_ s: GameState, message m: Message, option idx: Int) -> String? {
+        let d = m.value("data")
+        let kind = m.actionID == "emg12" ? (meeting(s, key: d["k"].string, id: d["id"].int)?.kind ?? "") : d["kind"].string
+        guard let E = emergencyKinds[kind], E.options.indices.contains(idx) else { return nil }
+        return emergencyOutcomes[E.options[idx].1]
+    }
 
     @discardableResult
     static func doEmergency(_ s: inout GameState, companyID: Int, code: String, data: GameData) -> String {
@@ -141,9 +163,7 @@ extension ManagerModel {
         var b = board(s, key: key)
         b["mts"] = .array(([.object(m)] + b["mts"].array).prefix(keptMeetings).map { $0 })
         writeBoard(&s, key: key, b)
-        let tally = E.options.indices.map { i in votes.filter { $0["pick"].int == i }.count }
         let body = why + (lhVote != nil && lh != nil ? "\n\(lh!.name) (your right hand): \(E.options[lhVote!["pick"].int].0)." : "")
-            + (votes.isEmpty ? "" : "\nBoard: " + E.options.enumerated().map { "\($0.element.0) \(tally[$0.offset])" }.joined(separator: " · "))
         s.addMessage(kind: "ask", from: "Emergency board meeting", title: "\(E.title) at \(co.name)", body: body, companyID: companyID, tone: "bad", status: "open",
                      options: E.options.map { .option($0.0) }, action: "emg12", data: .object(["k": .string(key), "id": .number(Double(id))]), expiresWeek: s.week + 2)
     }

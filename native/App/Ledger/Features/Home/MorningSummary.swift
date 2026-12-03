@@ -42,14 +42,14 @@ struct MorningSummary: Equatable, Sendable, Identifiable {
         }
         var comingLine: String = "The week closes"
         var comingWhen: String = "In \(6 - e.state.day) days"
-        if SessionHooks.cliffhanger(e.state), let exp = e.ownerDecisions.compactMap({ $0.expiresWeek }).min() {
+        if SessionHooks.cliffhanger(e.state), let exp = e.needsYou.compactMap({ $0.expiresWeek }).min() {
             let weeks: Int = exp - e.state.week
             comingLine = "A decision expires"
             comingWhen = weeks <= 0 ? "This week" : weeks == 1 ? "In 1 week" : "In \(weeks) weeks"
         } else if e.state.day == 5 {
             comingWhen = "Tomorrow"
         }
-        let decisions: Int = e.ownerDecisions.count
+        let decisions: Int = e.needsYou.count
         let needs: Int = decisions + e.payrollAlerts().count
         let needsLine: String = needs == 0 ? "Nothing waits" : decisions == 0 ? "Payroll is late" : decisions == 1 ? "1 decision" : "\(decisions) decisions"
         var raw: [String] = []
