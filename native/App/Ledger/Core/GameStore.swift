@@ -184,6 +184,12 @@ final class GameStore {
     }
 
     private static func makeShowcase() -> GameEngine? {
+        guard var e = buildShowcase() else { return nil }
+        if has("-showcase-unlock-all") { e.update { s, _, _ in FeatureUnlocks.setAllOpen(&s, true) } }
+        return e
+    }
+
+    private static func buildShowcase() -> GameEngine? {
         if !has("-showcase-fresh"), let cache = showcaseCache, cache.hasSave(slot: showcaseKey), let state = try? cache.load(slot: showcaseKey),
            let (data, events, marketing) = try? GameEngine.loadResources() {
             var e = GameEngine(state: state, data: data, events: events, marketing: marketing)
@@ -212,7 +218,7 @@ final class GameStore {
             try? saves.save(e.state, summary: saves.summary(of: e.state, trades: e.data.catalog))
         }
         #endif
-        if isShowcase, let e = Self.makeShowcase() { engine = e }
+        if isShowcase, !Self.has("-showcase-no-game"), let e = Self.makeShowcase() { engine = e }
         else if let saves, saves.hasSave() { isLoadingSave = true }
         writer?.onFailure = { [weak self] (message: String) -> Void in self?.errorIsSave = true; self?.errorText = message }
         ConfirmThreshold.delegated = { [weak self] () -> (limit: Double, rate: Double) in self?.engine?.delegatedSpendLimit() ?? (limit: 0, rate: 0) }

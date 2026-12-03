@@ -14,7 +14,7 @@ final class ScreenShotsTests: FeatureTourCase {
             out.append("-" + key)
             out.append("YES")
         }
-        return out + ["-showcase", "-showcase-rich", "-showcase-board", "-showcase-gold", "-showcase-level", "25", "-ui-calm"]
+        return out + ["-showcase", "-showcase-rich", "-showcase-board", "-showcase-gold"] + SeededGame.flags + ["-ui-calm"]
     }
 
     static func extraArguments(for letter: String) -> [String] {

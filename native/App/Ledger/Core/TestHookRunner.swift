@@ -12,6 +12,7 @@ enum TestEvent: String, CaseIterable {
     case toastGood = "toast.good"
     case toastWarn = "toast.warn"
     case unlock = "unlock"
+    case levelUp = "level.up"
     case reward = "reward"
     case alert = "alert"
     case gameOver = "gameOver"
@@ -30,7 +31,7 @@ enum TestEvent: String, CaseIterable {
 
     var changesGame: Bool {
         switch self {
-        case .day, .week, .alert, .reward, .decision, .month, .year, .morning, .tutorialDone: return true
+        case .day, .week, .levelUp, .alert, .reward, .decision, .month, .year, .morning, .tutorialDone: return true
         default: return false
         }
     }
@@ -58,6 +59,9 @@ enum TestHookRunner {
             store.tell("Cash is low", "Your cash covers four days of costs.", tone: "warn")
         case .unlock:
             store.postSource(.unlock(UnlockPrompt(id: "test.unlock", companyID: 0, featureID: "auctions", title: "Auctions", line: "Sell your artifacts.", target: "")))
+        case .levelUp:
+            guard let level = store.engine?.playerLevel.level else { return false }
+            store.adminSetLevel(level + 1)
         case .reward:
             guard let item = Unlockable(itemID: "outfit.blazer") else { return false }
             store.showRewards("Sent to you", [item])
