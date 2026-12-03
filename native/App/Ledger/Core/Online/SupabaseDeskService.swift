@@ -5,13 +5,14 @@ final class SupabaseDeskService: DeskService, @unchecked Sendable {
 
     init(online: SupabaseOnlineService) { self.online = online }
 
-    func send(_ draft: DeskRequestDraft) async throws {
+    func send(_ draft: DeskRequestDraft) async throws -> String {
         let params: [String: Any] = [
             "p_kind": draft.kind, "p_seller": draft.sellerID, "p_seller_key": draft.sellerKey, "p_buyer_key": draft.buyerKey, "p_product": draft.product,
             "p_quantity": draft.quantity, "p_price": draft.price, "p_units": draft.units, "p_discount": draft.discount, "p_weeks": draft.weeks,
             "p_pay": draft.payWeeks, "p_reliability": draft.reliability, "p_share": draft.share, "p_trade": draft.trade,
         ]
-        _ = try await online.rpcData("send_desk_request", params)
+        let data: Data = try await online.rpcData("send_desk_request", params)
+        return try await online.decode(String.self, data)
     }
 
     func inbox() async throws -> [DeskInboxRow] {

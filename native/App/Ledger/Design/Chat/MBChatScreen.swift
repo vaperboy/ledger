@@ -82,7 +82,17 @@ struct MBChatScreen: View {
         }
     }
 
+    private static func isServerLine(_ id: String) -> Bool {
+        id.count > 1 && id.first == "s" && id.dropFirst().allSatisfy { (c: Character) -> Bool in c.isNumber }
+    }
+
     private func absorb(_ next: MBTalk) {
+        let known: Set<String> = Set(talk.messages.map { (m: MBChatMessage) -> String in m.id })
+        let fresh: [MBChatMessage] = next.messages.filter { (m: MBChatMessage) -> Bool in Self.isServerLine(m.id) && !known.contains(m.id) }
+        if !fresh.isEmpty {
+            talk.messages += fresh
+            play()
+        }
         for m in next.messages {
             guard let i = talk.messages.firstIndex(where: { (x: MBChatMessage) -> Bool in x.id == m.id }) else { continue }
             if talk.messages[i].payTrack != m.payTrack { talk.messages[i].payTrack = m.payTrack }

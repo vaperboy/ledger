@@ -607,17 +607,22 @@ struct SupplierPopup: View {
         sending = true
         message = nil
         Task { @MainActor in
-            let why: String? = await market.sendOffer(store, draft)
+            let outcome: SupplyOfferOutcome = await market.sendOffer(store, draft)
             sending = false
-            if let why {
+            switch outcome {
+            case .refused(let why):
                 MBHaptics.play(.refuse)
                 message = why
-                return
+            case .sent(let thread):
+                MBHaptics.play(.stamp)
+                store.show("Offer sent to \(who).", tone: "good")
+                offering = nil
+                refresh += 1
+                if let thread {
+                    onClose()
+                    store.push(.dealChat(thread, who))
+                }
             }
-            MBHaptics.play(.stamp)
-            store.show("Offer sent to \(who).", tone: "good")
-            offering = nil
-            refresh += 1
         }
     }
 

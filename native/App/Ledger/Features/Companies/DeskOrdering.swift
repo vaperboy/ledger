@@ -97,10 +97,11 @@ struct DeskRequestSheet: View {
         problem = nil
         Task {
             do {
-                try await PlayerDealsStore.shared.sendDeskRequest(request)
+                let deal: String = try await PlayerDealsStore.shared.sendDeskRequest(request)
                 MBHaptics.play(.tick)
                 store.tell("Request sent", "Your request went to \(name).", tone: "good")
                 dismiss()
+                if !deal.isEmpty { store.push(.dealChat(deal, name)) }
             } catch {
                 sending = false
                 problem = error.localizedDescription

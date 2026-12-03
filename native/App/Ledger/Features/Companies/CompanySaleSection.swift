@@ -359,14 +359,19 @@ struct BuyerTalkSummary: ScreenSummary {
 }
 
 extension MBTalkRouter {
-    static func buyerTalk(_ s: BuyerTalkSummary, _ cur: Currency) -> MBTalk {
+    static func buyerTalk(_ s: BuyerTalkSummary, _ cur: Currency, deal: [MBChatMessage]? = nil) -> MBTalk {
         let id = "buyer.\(s.companyID).\(s.offerID)"
         let party = MBTalkParty(name: s.buyer, role: s.isPlayer ? "Player" : "Buyer", face: nil, crest: nil,
                                 icon: s.isPlayer ? nil : EmpireBuyerGlyph.icon(forBuyer: s.buyer))
-        var messages: [MBChatMessage] = [
-            MBChatMessage(id: "\(id).hello", kind: .theirs, sender: party, text: "We would like to buy \(s.name)."),
-            offerCard(id: "\(id).offer", s, price: s.priceMine, cur, party: party),
-        ]
+        var messages: [MBChatMessage]
+        if let deal, deal.contains(where: { (m: MBChatMessage) -> Bool in m.kind == .offer }) {
+            messages = deal
+        } else {
+            messages = [
+                MBChatMessage(id: "\(id).hello", kind: .theirs, sender: party, text: "We would like to buy \(s.name)."),
+                offerCard(id: "\(id).offer", s, price: s.priceMine, cur, party: party),
+            ]
+        }
         messages += consequenceLines(id: id, s, cur)
         for (i, l) in s.lines.enumerated() {
             let kind: MBChatMessage.Kind = l.system ? .system : (l.mine ? .yours : .theirs)
@@ -420,20 +425,39 @@ extension MBTalkRouter {
 struct BuyerTalkSheet: View {
     @Environment(GameStore.self) var store
     @Environment(MBEventCenter.self) private var events
+    @Environment(OnlineSession.self) private var online
     var companyID: Int
     var offerID: Int
     @State private var asked: Set<String> = []
+    @State private var deal: ServerChatThread?
+    @State private var dealChecked = false
 
     var body: some View {
         if let e = store.engine, let co = e.state.company(companyID), let s = BuyerTalkSummary.make(e, companyID: companyID, offerID: offerID) {
             let cur: Currency = e.currency(for: co)
-            MBChatScreen(talk: MBTalkRouter.buyerTalk(s, cur), onAnswer: { (o: MBChatOption) -> MBTalkStep? in answer(o, s, cur) })
+            if s.isPlayer, !dealChecked {
+                MBGround().ignoresSafeArea().task { await openDeal(s) }
+            } else {
+                MBChatScreen(talk: MBTalkRouter.buyerTalk(s, cur, deal: deal?.messages), onAnswer: { (o: MBChatOption) -> MBTalkStep? in answer(o, s, cur) },
+                             live: deal.map { (t: ServerChatThread) -> MBTalk in MBTalkRouter.buyerTalk(s, cur, deal: t.messages) })
+                    .onAppear { deal?.open() }
+                    .onDisappear { deal?.close() }
+            }
         } else {
             ZStack {
                 MBGround().ignoresSafeArea()
                 MBEmptyState.nothingYet(title: "This buyer has left.", action: nil)
             }
         }
+    }
+
+    private func openDeal(_ s: BuyerTalkSummary) async {
+        if let id = serverID(s), !id.isEmpty, let me = online.accountID {
+            let t = ServerChatThread(thread: .deal(id), me: me, other: "", otherName: s.buyer)
+            await t.fetch()
+            deal = t
+        }
+        dealChecked = true
     }
 
     private func line(_ id: String, _ kind: MBChatMessage.Kind, _ s: BuyerTalkSummary, _ text: String) -> MBChatMessage {

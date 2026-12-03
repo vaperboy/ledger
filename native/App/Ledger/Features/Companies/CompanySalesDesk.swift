@@ -27,6 +27,7 @@ struct SalesDeskPageSummary: ScreenSummary {
         var history: String
         var free: Int
         var waiting: Bool
+        var thread: String?
     }
 
     struct Delivery: Equatable, Identifiable {
@@ -93,7 +94,8 @@ struct SalesDeskPageSummary: ScreenSummary {
         }
         let orders: [Order] = d.open.map { (r: DeskRequest) -> Order in
             Order(id: r.id, buyer: r.buyerName, product: names[r.product] ?? r.product, quantity: r.quantity, offered: r.offered, counter: r.counter,
-                  listed: listed[r.product], weeks: r.weeks, history: history(r), free: free[r.product] ?? 0, waiting: r.status == .countered)
+                  listed: listed[r.product], weeks: r.weeks, history: history(r), free: free[r.product] ?? 0, waiting: r.status == .countered,
+                  thread: r.remote ? r.id : nil)
         }
         let deliveries: [Delivery] = d.accepted.sorted { (a: DeskRequest, b: DeskRequest) -> Bool in (a.endWeek ?? Int.max) < (b.endWeek ?? Int.max) }.map { (r: DeskRequest) -> Delivery in
             Delivery(id: r.id, buyer: r.buyerName, product: names[r.product] ?? r.product, quantity: r.quantity, unit: r.unitPrice,
@@ -205,6 +207,11 @@ struct CompanySalesDesk: View {
                     Text(priceNote(o)).mbText(.caption, color: priceTone(o))
                 }
             })
+            if let thread = o.thread {
+                Button("Open chat") { store.push(.dealChat(thread, o.buyer)) }
+                    .buttonStyle(MBQuietButtonStyle(textOnly: true))
+                    .accessibilityIdentifier("desk-chat-\(o.id)")
+            }
             if o.waiting {
                 Text("Waiting for \(o.buyer) to answer your counter.").mbText(.caption, color: MB.inkSoft)
                 Button("Withdraw") { respond(o.id, .decline) }

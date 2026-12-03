@@ -99,8 +99,8 @@ extension SupabaseOnlineService {
 
     func friendsPresence() async throws -> JSONValue { try decode(JSONValue.self, try await rpcData("friends_presence")) }
 
-    func sendChat(thread: String, text: String, key: String) async throws -> JSONValue {
-        try decode(JSONValue.self, try await rpcData("send_chat", ["p_thread": thread, "p_text": text, "p_request": key]))
+    func sendChat(thread: String, kind: String, body: String, data: [String: Any], key: String) async throws -> JSONValue {
+        try decode(JSONValue.self, try await rpcData("send_chat", ["p_thread": thread, "p_kind": kind, "p_body": body, "p_data": data, "p_request": key]))
     }
 
     func chatSince(thread: String, after: Int?) async throws -> JSONValue {
@@ -110,7 +110,7 @@ extension SupabaseOnlineService {
     }
 
     func chatRead(thread: String, upTo: Int) async throws {
-        _ = try await rpcData("chat_read", ["p_thread": thread, "p_up_to": upTo])
+        _ = try await rpcData("chat_read", ["p_thread": thread, "p_upto": upTo])
     }
 
     func chatUnread() async throws -> JSONValue { try decode(JSONValue.self, try await rpcData("chat_unread")) }

@@ -34,6 +34,11 @@ struct SupplyOfferDraft: Equatable {
     var weeks: Int
 }
 
+enum SupplyOfferOutcome: Equatable {
+    case sent(thread: String?)
+    case refused(String)
+}
+
 struct SupplyWantDraft: Equatable {
     var buyerCompanyID: Int
     var lineID: String
@@ -154,17 +159,17 @@ protocol SupplyMarketService: AnyObject {
         return row?.offers.first(where: { (o: SupplyOfferRow) -> Bool in o.isNone })?.weekly ?? row?.weekly ?? 0
     }
 
-    func sendOffer(_ store: GameStore, _ draft: SupplyOfferDraft) async -> String? {
-        guard let e = store.engine, let listing = service.listing(draft.listingID) else { return "That supplier is gone." }
+    func sendOffer(_ store: GameStore, _ draft: SupplyOfferDraft) async -> SupplyOfferOutcome {
+        guard let e = store.engine, let listing = service.listing(draft.listingID) else { return .refused("That supplier is gone.") }
         hydrate(e)
         do {
             let id: String = try await service.sendOffer(draft, today: Self.today(e))
             let r: SettingResult? = store.act { $0.sendSupplyOffer(id: id, companyID: draft.buyerCompanyID, listing: listing, units: draft.units, unitFactor: draft.unitFactor, weeks: draft.weeks) }
-            if case .refused(let why)? = r { return why }
+            if case .refused(let why)? = r { return .refused(why) }
             touch()
-            return nil
+            return .sent(thread: UUID(uuidString: id) != nil ? id : nil)
         } catch {
-            return error.localizedDescription
+            return .refused(error.localizedDescription)
         }
     }
 

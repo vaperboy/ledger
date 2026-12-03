@@ -34,6 +34,7 @@ enum NavRoute: Hashable {
     case contractTalk(Int, Int, ContractTalk.Topic?)
     case reviewTalk(Int, Int)
     case buyerTalk(Int, Int)
+    case dealChat(String, String)
     case bankerTalk(Int)
     case loanTalk(Double?)
     case box(BoxKind)
@@ -78,6 +79,7 @@ enum NavRoute: Hashable {
         case .contractTalk(let c, let p, _): return "contractTalk.\(c).\(p)"
         case .reviewTalk(let c, let p): return "reviewTalk.\(c).\(p)"
         case .buyerTalk(let c, let o): return "buyerTalk.\(c).\(o)"
+        case .dealChat(let id, _): return "dealChat.\(id)"
         case .bankerTalk(let id): return "bankerTalk.\(id)"
         case .loanTalk: return "loanTalk"
         }

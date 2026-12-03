@@ -41,7 +41,7 @@ struct DeskInboxRow: Decodable, Equatable, Sendable {
 }
 
 protocol DeskService: AnyObject, Sendable {
-    func send(_ draft: DeskRequestDraft) async throws
+    func send(_ draft: DeskRequestDraft) async throws -> String
     func inbox() async throws -> [DeskInboxRow]
     func acknowledge(_ ids: [String]) async throws
     func answer(requestID: String, action: String, counter: Double?) async throws
@@ -49,7 +49,7 @@ protocol DeskService: AnyObject, Sendable {
 }
 
 final class MockDeskService: DeskService, @unchecked Sendable {
-    func send(_ draft: DeskRequestDraft) async throws { throw OnlineError.offline }
+    func send(_ draft: DeskRequestDraft) async throws -> String { throw OnlineError.offline }
     func inbox() async throws -> [DeskInboxRow] { [] }
     func acknowledge(_ ids: [String]) async throws {}
     func answer(requestID: String, action: String, counter: Double?) async throws {}

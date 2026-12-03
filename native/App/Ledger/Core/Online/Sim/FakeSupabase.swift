@@ -47,6 +47,23 @@ private actor FakeSupabaseModel {
         return "{\"me\":\"sim-me\",\"now\":\(t),\"names\":{\"sim-me\":\"You\",\"sim-other\":\"Bram Wells\"},\"settled\":[],\"auctions\":[" + lot("11111111-1111-4111-8111-111111111111", "abacus", price, "sim-other") + "," + lot("22222222-2222-4222-8222-222222222222", "seal", 20000, "sim-other") + "]}"
     }
 
+    private func accepts(_ body: [String: Any], _ required: Set<String>, optional: Set<String> = []) -> Bool {
+        let given = Set(body.keys)
+        return required.isSubset(of: given) && given.isSubset(of: required.union(optional))
+    }
+
+    private func json(_ value: Any) -> String {
+        (try? JSONSerialization.data(withJSONObject: value)).flatMap { String(data: $0, encoding: .utf8) } ?? "null"
+    }
+
+    private func leaderboard(_ scope: String) -> String {
+        let rows: [(String, String, Double, Double)] = [("sim-f1", "Ada Moreau", 52000, 1800), ("sim-f2", "Kofi Mensah", 31000, -400), ("sim-f3", "Mara Ito", 18000, 900)]
+        let shown = scope == "global" ? rows : (scope == "country" ? Array(rows.prefix(2)) : Array(rows.prefix(1)))
+        return json(shown.map { (r: (String, String, Double, Double)) -> [String: Any] in
+            ["playerID": r.0, "name": r.1, "week": 12, "netWorth": r.2, "tradingResult": r.3]
+        })
+    }
+
     private func respond(_ name: String, _ body: [String: Any]) -> (String, Int) {
         switch name {
         case "heartbeat": return ("{\"now\":\(clock)}", 200)
@@ -61,7 +78,11 @@ private actor FakeSupabaseModel {
         case "send_friend_request": return ("{\"ok\":true}", 200)
         case "accept_friend_request": accepted = true; return ("{\"ok\":true}", 200)
         case "friend_activity": return ("[]", 200)
-        case "friends_presence": return ("[{\"id\":\"sim-f1\",\"state\":\"online\"},{\"id\":\"sim-f2\",\"state\":\"idle\"}]", 200)
+        case "friends_presence":
+            return ("{\"now\":\(clock),\"friends\":[{\"playerID\":\"sim-f1\",\"lastSeen\":\(clock),\"online\":true},{\"playerID\":\"sim-f2\",\"lastSeen\":\(clock - 900),\"online\":false}]}", 200)
+        case "read_leaderboards":
+            guard accepts(body, ["p_scope"]), let scope = body["p_scope"] as? String, ["global", "city", "country"].contains(scope) else { return ("{\"message\":\"invalid_scope\"}", 400) }
+            return (leaderboard(scope), 200)
         case "auctions_snapshot": return (auctions(), 200)
         case "place_bid", "run_once":
             if closing { return ("{\"message\":\"not_live\"}", 409) }
@@ -77,10 +98,28 @@ private actor FakeSupabaseModel {
             let due = Date().timeIntervalSince(started) >= 4 && liveCalls > 1
             let ev = due ? "[{\"id\":1,\"kind\":\"bid\",\"topic\":\"auctions\",\"at\":\(clock)}]" : "[]"
             return ("{\"events\":\(ev),\"cursor\":\(due ? 1 : 0)}", 200)
-        case "chat_since": return ("{\"messages\":[],\"cursor\":0}", 200)
-        case "send_chat": chat.append(body); return ("{\"ok\":true,\"id\":\"\(UUID().uuidString)\"}", 200)
-        case "chat_read": return ("{\"ok\":true}", 200)
-        case "chat_unread": return ("{\"count\":0}", 200)
+        case "chat_since":
+            guard accepts(body, ["p_thread"], optional: ["p_after", "p_limit"]), let thread = body["p_thread"] as? String else { return ("{\"message\":\"function not found\"}", 404) }
+            let after = (body["p_after"] as? Int) ?? 0
+            let rows = chat.filter { ($0["thread"] as? String) == thread && ($0["id"] as? Int ?? 0) > after }.map { (m: [String: Any]) -> [String: Any] in
+                ["id": m["id"] ?? 0, "sender": "sim-me", "kind": m["kind"] ?? "text", "body": m["body"] ?? "", "data": m["data"] ?? [String: Any](), "at": clock]
+            }
+            return (json(["messages": rows, "theirs": [String: Any]()]), 200)
+        case "send_chat":
+            guard accepts(body, ["p_thread", "p_kind", "p_body", "p_data", "p_request"]), let kind = body["p_kind"] as? String,
+                  ["text", "offer", "figures", "payTrack", "vote"].contains(kind) else { return ("{\"message\":\"function not found\"}", 404) }
+            var row = body
+            row["id"] = chat.count + 1
+            row["thread"] = body["p_thread"]
+            row["kind"] = kind
+            row["body"] = body["p_body"]
+            row["data"] = body["p_data"]
+            chat.append(row)
+            return ("{\"id\":\(chat.count),\"at\":\(clock)}", 200)
+        case "chat_read":
+            guard accepts(body, ["p_thread", "p_upto"]) else { return ("{\"message\":\"function not found\"}", 404) }
+            return ("null", 200)
+        case "chat_unread": return ("[]", 200)
         default: return ("{\"message\":\"unknown_action\"}", 404)
         }
     }

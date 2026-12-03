@@ -49,18 +49,21 @@ final class ServerChatThread: ChatThreadSource {
     let thread: ChatThreadKey
     let me: String
     let other: String
+    let otherName: String
     private(set) var messages: [MBChatMessage] = []
     private(set) var delivered = 0
     private(set) var read = 0
     private(set) var lastServerID = 0
+    private(set) var loaded = false
     @ObservationIgnored private var ticket: LiveTicket?
     @ObservationIgnored private var serverIDs: [String: Int] = [:]
     @ObservationIgnored private var readTask: Task<Void, Never>?
 
-    init(thread: ChatThreadKey, me: String, other: String) {
+    init(thread: ChatThreadKey, me: String, other: String, otherName: String) {
         self.thread = thread
         self.me = me
         self.other = other
+        self.otherName = otherName
     }
 
     private var client: SupabaseOnlineService? { OnlineBackend.shared as? SupabaseOnlineService }
@@ -121,41 +124,56 @@ final class ServerChatThread: ChatThreadSource {
 
     private func deliver(_ local: String, text: String) async {
         let key: String = thread.key
-        let client: SupabaseOnlineService? = client
-        let spec = WriteSpec(op: "send_chat", args: ["p_thread": .string(key), "p_text": .string(text), "p_request": .string(local)],
-                             label: "Message", scope: "chat:\(key):\(local)", overlay: .mark("sending"), needsLiveLink: false,
-                             timeToLive: thread.allowsTyping ? 21_600 : nil, expect: nil,
-                             call: { () async throws -> JSONValue in
-                                 guard let client else { throw OnlineError.offline }
-                                 return try await client.sendChat(thread: key, text: text, key: local)
-                             })
-        let result: WriteResult = await OnlineActions.shared.perform(spec)
-        guard let i = messages.firstIndex(where: { (m: MBChatMessage) -> Bool in m.id == local }) else { return }
-        switch result {
-        case .done(let r):
-            withAnimation(MBMotion.fade) { messages[i].delivery = .sent }
-            if let id = Self.number(r.raw, "id") {
-                serverIDs[local] = id
-                lastServerID = max(lastServerID, id)
-            }
-        case .rolledBack:
-            messages[i].delivery = .failed
-        case .pending:
-            messages[i].delivery = .sending
+        var sentID: Int?
+        var failed = false
+        if let client {
+            do { sentID = Self.number(try await client.sendChat(thread: key, kind: "text", body: text, data: [:], key: local), "id") } catch { failed = true }
+        } else {
+            failed = true
         }
+        guard let i = messages.firstIndex(where: { (m: MBChatMessage) -> Bool in m.id == local }) else { return }
+        if failed {
+            messages[i].delivery = .failed
+            return
+        }
+        withAnimation(MBMotion.fade) { messages[i].delivery = .sent }
+        if let sentID { serverIDs[local] = sentID }
     }
 
     func fetch() async {
+        defer { loaded = true }
         guard let client else { return }
         guard let batch = try? await client.chatSince(thread: thread.key, after: lastServerID == 0 ? nil : lastServerID) else { return }
-        if case .object(let o) = batch {
-            if let d = o["delivered"].flatMap(Self.int) { withAnimation(MBMotion.fade) { delivered = d } }
-            if let r = o["read"].flatMap(Self.int) { withAnimation(MBMotion.fade) { read = r } }
-            append(o["messages"] ?? .null)
-        } else {
-            append(batch)
+        guard case .object(let o) = batch else { return }
+        if case .object(let theirs)? = o["theirs"], case .object(let mark)? = theirs[other.lowercased()] ?? theirs[other] {
+            if let d = mark["delivered"].flatMap(Self.int) { withAnimation(MBMotion.fade) { delivered = d } }
+            if let r = mark["read"].flatMap(Self.int) { withAnimation(MBMotion.fade) { read = r } }
         }
+        append(o["messages"] ?? .null)
         scheduleRead()
+    }
+
+    private func isMine(_ sender: String) -> Bool { sender.lowercased() == me.lowercased() }
+
+    private func offerCard(_ o: [String: JSONValue], mine: Bool) -> MBChatOffer? {
+        guard case .object(let d)? = o["data"], case .number(let amount)? = d["amount"] else { return nil }
+        let line: String = Self.text(d["line"])
+        let currency: String = Self.text(d["currency"])
+        var rows: [MBChatOffer.Detail] = []
+        if case .array(let list)? = d["details"] {
+            for item in list {
+                guard case .object(let r) = item else { continue }
+                rows.append(MBChatOffer.Detail(label: Self.text(r["label"]), value: Self.text(r["value"])))
+            }
+        }
+        let kindLine: String = mine ? "Your " + line.lowercased() : line + " from " + otherName
+        return MBChatOffer(kindLine: kindLine, amount: amount, symbol: currency.isEmpty ? "" : currency + "\u{00A0}", unit: Self.text(d["unit"]), details: rows,
+                           decision: Self.decision(d["decision"]))
+    }
+
+    private static func decision(_ v: JSONValue?) -> MBChatOffer.Decision? {
+        guard case .string(let s)? = v else { return nil }
+        return MBChatOffer.Decision(rawValue: s)
     }
 
     private func append(_ list: JSONValue) {
@@ -163,10 +181,27 @@ final class ServerChatThread: ChatThreadSource {
         for row in rows {
             guard case .object(let o) = row, let id = o["id"].flatMap(Self.int), id > lastServerID else { continue }
             lastServerID = id
-            let from: String = Self.text(o["sender"] ?? o["from"])
-            let body: String = Self.text(o["text"])
-            let system: Bool = Self.text(o["kind"]) == "gift"
-            if from == me {
+            let from: String = Self.text(o["sender"])
+            let body: String = Self.text(o["body"])
+            let kind: String = Self.text(o["kind"])
+            let mine: Bool = isMine(from)
+            if kind == "system" {
+                if case .object(let d)? = o["data"], let decision = Self.decision(d["decision"]),
+                   let card = messages.lastIndex(where: { (m: MBChatMessage) -> Bool in m.kind == .offer }) {
+                    messages[card].offer?.decision = decision
+                } else {
+                    messages.append(MBChatMessage(id: "s\(id)", kind: .system, text: body, delivery: .sent))
+                }
+                continue
+            }
+            if kind == "offer" {
+                guard let card = offerCard(o, mine: mine) else { continue }
+                withAnimation(MBMotion.enter) {
+                    messages.append(MBChatMessage(id: "s\(id)", kind: .offer, offer: card, delivery: .sent))
+                }
+                continue
+            }
+            if mine {
                 if serverIDs.values.contains(id) { continue }
                 if let pending = messages.firstIndex(where: { (m: MBChatMessage) -> Bool in m.kind == .yours && m.delivery != .sent && m.text == body }) {
                     messages[pending].delivery = .sent
@@ -174,10 +209,10 @@ final class ServerChatThread: ChatThreadSource {
                     continue
                 }
                 serverIDs["s\(id)"] = id
-                messages.append(MBChatMessage(id: "s\(id)", kind: system ? .system : .yours, text: body, delivery: .sent))
+                messages.append(MBChatMessage(id: "s\(id)", kind: .yours, text: body, delivery: .sent))
             } else {
                 withAnimation(MBMotion.enter) {
-                    messages.append(MBChatMessage(id: "s\(id)", kind: system ? .system : .theirs, text: body, delivery: .sent))
+                    messages.append(MBChatMessage(id: "s\(id)", kind: .theirs, text: body, delivery: .sent))
                 }
             }
         }
@@ -239,14 +274,10 @@ final class ChatUnreadCounts {
     func refetch() async {
         guard let client = OnlineBackend.shared as? SupabaseOnlineService, let v = try? await client.chatUnread() else { return }
         var out: [String: Int] = [:]
-        switch v {
-        case .array(let rows):
+        if case .array(let rows) = v {
             for row in rows {
-                if case .object(let o) = row, case .string(let t)? = o["thread"], case .number(let n)? = o["unread"] { out[t] = Int(n) }
+                if case .object(let o) = row, case .string(let t)? = o["thread"], case .number(let n)? = o["count"] { out[t] = Int(n) }
             }
-        case .object(let o):
-            for (k, value) in o { if case .number(let n) = value { out[k] = Int(n) } }
-        default: break
         }
         byThread = out
     }
@@ -284,12 +315,11 @@ final class FriendPresenceWatch {
 
     func refetch() async {
         guard let client = OnlineBackend.shared as? SupabaseOnlineService, let v = try? await client.friendsPresence() else { return }
-        guard case .array(let rows) = v else { return }
+        guard case .object(let root) = v, case .array(let rows)? = root["friends"] else { return }
         var out: [String: Double] = [:]
         for row in rows {
-            guard case .object(let o) = row, case .string(let id)? = o["id"] ?? o["player_id"] else { continue }
-            if case .number(let t)? = o["last_seen"] { out[id] = t }
-            else if case .string(let s)? = o["last_seen"], let d = ISO8601DateFormatter().date(from: s) { out[id] = d.timeIntervalSince1970 }
+            guard case .object(let o) = row, case .string(let id)? = o["playerID"], case .number(let t)? = o["lastSeen"] else { continue }
+            out[id] = t
         }
         lastSeen = out
     }

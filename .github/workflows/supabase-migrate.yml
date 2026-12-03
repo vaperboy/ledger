@@ -41,6 +41,7 @@ jobs:
       - run: psql -v ON_ERROR_STOP=1 -q -1 -d t -f supabase/tests/account_delete.sql
       - run: psql -v ON_ERROR_STOP=1 -q -1 -d t -f supabase/tests/store_admin.sql
       - run: psql -v ON_ERROR_STOP=1 -q -1 -d t -f supabase/tests/gift_codes.sql
+      - run: psql -v ON_ERROR_STOP=1 -q -1 -d t -f supabase/tests/board_scopes.sql
       - run: psql -v ON_ERROR_STOP=1 -q -1 -d s -f supabase/tests/supply_players.sql
       - run: psql -v ON_ERROR_STOP=1 -q -1 -d d -f supabase/tests/sales_desk.sql
       - run: psql -v ON_ERROR_STOP=1 -q -1 -d o -f supabase/tests/supply_offers.sql
