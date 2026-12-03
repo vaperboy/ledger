@@ -271,6 +271,11 @@ final class PurchaseManager {
                     tellWrongAccountOnce(transactionID)
                     return
                 }
+                if StoreSession.shared.problem == StoreWireText.testPurchase {
+                    if interactive { notice = Self.failure(StoreWireText.testPurchase) }
+                    await transaction.finish()
+                    return
+                }
                 notice = Self.failure("Your payment went through but the purchase could not be added yet. It is added the next time the app opens.")
                 return
             }

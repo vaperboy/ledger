@@ -42,6 +42,7 @@ private final class ScriptedWrites: OnlineWriteService, @unchecked Sendable {
     func reserveSettlements(device: String) async throws -> [OnlineSettlementRow] { [] }
 
     func saveGame(slot: Int, payload: String, expect: Int?, force: Bool, device: String) async throws -> SaveReceipt { SaveReceipt(rev: 1) }
+    func saveRevision(slot: Int) async throws -> Int { 0 }
 }
 
 @MainActor

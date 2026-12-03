@@ -77,6 +77,7 @@ protocol OnlineWriteService: Sendable {
     func claimDevice(_ device: String, takeover: Bool) async throws -> DeviceClaim
     func reserveSettlements(device: String) async throws -> [OnlineSettlementRow]
     func saveGame(slot: Int, payload: String, expect: Int?, force: Bool, device: String) async throws -> SaveReceipt
+    func saveRevision(slot: Int) async throws -> Int
 }
 
 extension SupabaseOnlineService {
@@ -121,6 +122,10 @@ extension SupabaseOnlineService {
         return try decode(SaveReceipt.self, try await rpcData("save_game", params))
     }
 
+    func saveRevision(slot: Int) async throws -> Int {
+        try decode(Int.self, try await rpcData("save_rev", ["p_slot": slot], read: true))
+    }
+
     func reserveSettlements(device: String) async throws -> [OnlineSettlementRow] {
         try decode([OnlineSettlementRow].self, try await rpcData("reserve_settlements", ["p_device": device]))
     }
@@ -148,6 +153,8 @@ extension MockOnlineService {
         try await saveAccountGame(payload)
         return SaveReceipt(rev: (expect ?? 0) + 1)
     }
+
+    func saveRevision(slot: Int) async throws -> Int { 0 }
 }
 
 extension JSONScalar {

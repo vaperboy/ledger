@@ -46,6 +46,21 @@ extension GameStore {
         finishDayTurn()
     }
 
+    func abandonDayTurn() {
+        gameGeneration += 1
+        guard isAdvancing || isDayTurning || turnPayload != nil else { return }
+        turnTask?.cancel()
+        turnTask = nil
+        turnPayload = nil
+        pendingHome = nil
+        idleWork = []
+        dayResult.skip()
+        events.endHold()
+        dayTurn.set(.idle)
+        isAdvancing = false
+        isDayTurning = false
+    }
+
     func arrive(_ p: DayTurnPayload) {
         turnPayload = p
     }

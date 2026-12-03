@@ -99,6 +99,7 @@ final class GameStore {
     @ObservationIgnored var ambient: MBAmbient?
     @ObservationIgnored var motion: MBMotionContext?
     @ObservationIgnored var turnPayload: DayTurnPayload?
+    @ObservationIgnored var gameGeneration: Int = 0
     @ObservationIgnored var pendingHome: HomeSummary?
     @ObservationIgnored var turnTask: Task<Void, Never>?
     @ObservationIgnored var premiumOpen: Bool = false
@@ -297,6 +298,7 @@ final class GameStore {
 
     func loadCurrent() async {
         guard let saves else { return }
+        abandonDayTurn()
         isLoadingSave = true
         defer { isLoadingSave = false }
         await writer?.flush()
@@ -394,6 +396,7 @@ final class GameStore {
 
     func switchCareer(to slot: String) async {
         guard !isShowcase, let saves, slot != "current", saves.hasSave(slot: slot) else { return }
+        abandonDayTurn()
         isLoadingSave = true
         defer { isLoadingSave = false }
         save()
@@ -419,6 +422,7 @@ final class GameStore {
     @discardableResult
     func parkForNewCareer() async -> Bool {
         guard !isShowcase, let saves, engine != nil else { return false }
+        abandonDayTurn()
         isLoadingSave = true
         defer { isLoadingSave = false }
         save()
@@ -448,6 +452,7 @@ final class GameStore {
 
     @discardableResult
     func newGame(name: String, countryCode: String, story: LifeStory = .loan, cityID: String? = nil, ambition: String? = nil, tradeID: String? = nil, companyName: String? = nil, channel: SalesChannel? = nil) async -> Bool {
+        abandonDayTurn()
         RememberedDetails.clearAll()
         let r: Result<GameEngine, Error> = await Task.detached(priority: .userInitiated) {
             Result { try GameEngine.newGame(countryCode: countryCode, playerName: name, cityID: cityID, story: story, ambition: ambition, tradeID: tradeID, companyName: companyName, tutorial: true, channel: channel) }
@@ -471,6 +476,7 @@ final class GameStore {
 
     func restoreBackup(text: String) async -> String? {
         guard let saves else { return "Saving is not available." }
+        abandonDayTurn()
         isLoadingSave = true
         defer { isLoadingSave = false }
         if engine != nil { save() }
@@ -513,6 +519,7 @@ final class GameStore {
     }
 
     func quitToMenu() async {
+        abandonDayTurn()
         save()
         await writer?.flush()
         resetNavigation(); events.resetAll(); gameOverShown = false; gameOverPreview = false; engine = nil
@@ -535,14 +542,17 @@ final class GameStore {
         let span = Perf.begin(.dayAdvance)
         let today: Int = GameStore.calendarDay()
         dayTask = UIApplication.shared.beginBackgroundTask(withName: "ledger.day") { [weak self] in self?.endDayTask() }
+        let generation: Int = gameGeneration
         Task { @MainActor [weak self] in
             let result: DayResult = await Task.detached(priority: .userInitiated) { DayCompute.run(start, today: today) }.value
             guard let self else { return }
+            defer { self.endDayTask() }
+            guard generation == self.gameGeneration else { return }
             let seasonReady: Int = self.seasonRewardsReady()
             let payload: DayTurnPayload = await Task.detached(priority: .userInitiated) { await DayTurnPayload.make(result, seasonReady: seasonReady) }.value
+            guard generation == self.gameGeneration else { return }
             self.arrive(payload)
             DispatchQueue.main.async { Perf.end(.dayAdvance, span) }
-            self.endDayTask()
         }
     }
 

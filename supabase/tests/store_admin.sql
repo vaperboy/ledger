@@ -203,7 +203,7 @@ begin
   if exists (select 1 from public.profiles where id = d and badges && array['Supporter', 'badge.creator', 'badge.beta']) then raise exception 'the app could set a server badge'; end if;
   if private.is_supporter(c) then raise exception 'c should not be a supporter yet'; end if;
   perform public.grant_purchase(c, 'sup-1', 'com.ledger.gold.pouch',
-    jsonb_build_object('originalTransactionId', 'sup-1', 'transactionId', 'sup-1', 'productId', 'com.ledger.gold.pouch', 'bundleId', 'com.matasdovyda.ledger', 'environment', 'Sandbox'));
+    jsonb_build_object('originalTransactionId', 'sup-1', 'transactionId', 'sup-1', 'productId', 'com.ledger.gold.pouch', 'bundleId', 'com.matasdovyda.ledger', 'environment', 'Production'));
   if not private.is_supporter(c) or not (exists (select 1 from public.profiles where id = c and 'Supporter' = any (badges))) then raise exception 'a buyer got no supporter badge'; end if;
   t := private.ad_terms(c);
   if (t ->> 'gold')::int <> private.store_extra('supporterAdGold') or (t ->> 'cooldown')::int <> private.store_extra('supporterAdCooldown') then

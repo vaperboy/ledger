@@ -25,7 +25,7 @@ end $$;
 
 create function pg_temp.tx(orig text, product text, extra jsonb default '{}'::jsonb) returns jsonb language sql as $$
   select jsonb_build_object('originalTransactionId', orig, 'transactionId', orig, 'productId', product, 'bundleId', 'com.matasdovyda.ledger',
-                            'environment', 'Sandbox') || extra;
+                            'environment', 'Production') || extra;
 $$;
 
 create function pg_temp.gold(u uuid) returns int language sql as $$ select balance from public.gold_wallets where user_id = u $$;

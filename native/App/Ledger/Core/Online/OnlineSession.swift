@@ -112,7 +112,11 @@ final class OnlineSession {
     @ObservationIgnored private var sharedWeek: Int?
     @ObservationIgnored private var reconnectTask: Task<Void, Never>?
     @ObservationIgnored private var lastGameUpload: Date?
-    @ObservationIgnored private var lastSaveRev: Int?
+    private var lastSaveRev: Int? {
+        get { UserDefaults.standard.object(forKey: Self.saveRevKey + (accountID ?? "")) as? Int }
+        set { UserDefaults.standard.set(newValue, forKey: Self.saveRevKey + (accountID ?? "")) }
+    }
+    private static let saveRevKey = "ledger.online.saveRev."
     private static let boards: any LeaderboardService = LeaderboardBackend.make()
     private static let adminKey = "ledger.online.adminAccounts"
     private static let inviteKey = "ledger.online.pendingInvite"
@@ -267,6 +271,7 @@ final class OnlineSession {
                 return
             }
             notice = await store.restoreBackup(text: json) ?? "Signed in. The account's game is on this phone now."
+            lastSaveRev = try? await service.saveRevision(slot: 0)
         } else {
             await uploadGame(from: store.engine, force: true)
             notice = "Signed in to your account."
@@ -330,6 +335,7 @@ final class OnlineSession {
             return
         }
         notice = await store.restoreBackup(text: json) ?? "The newer game is on this phone now."
+        lastSaveRev = try? await service.saveRevision(slot: 0)
     }
 
     @discardableResult
@@ -376,7 +382,6 @@ final class OnlineSession {
         deviceRegistered = false
         sharedWeek = nil
         lastGameUpload = nil
-        lastSaveRev = nil
         leasePaused = false
         leaseIssue = nil
         OnlineActions.shared.signOut()

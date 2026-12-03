@@ -5,6 +5,7 @@ enum StoreWireText {
     static let alreadyClaimed = "This has already been claimed."
     static let noReward = "There is no reward for that."
     static let wrongAccount = "This purchase belongs to another account. Sign in with that account to receive it."
+    static let testPurchase = "Test purchases do not add gold to this account."
 }
 
 struct ServerStoreInfo: Codable, Equatable, Sendable {
