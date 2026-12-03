@@ -310,4 +310,10 @@ final class DayLoopTests: XCTestCase {
         XCTAssertGreaterThan(total, 6)
         XCTAssertGreaterThan(best * 2, total, "managers pick the best move more often than not")
     }
+
+    func testPendingDecisionCountIsOneNumberForEveryScreen() throws {
+        let (e, _) = try world(3)
+        XCTAssertEqual(e.pendingDecisionCount, e.needsYou.count + e.payrollAlerts().count)
+        XCTAssertGreaterThanOrEqual(e.pendingDecisionCount, 1)
+    }
 }

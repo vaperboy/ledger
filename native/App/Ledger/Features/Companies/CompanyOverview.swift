@@ -117,7 +117,7 @@ struct CompanyOverviewSummary: ScreenSummary {
             TileSummary(label: "Margin, 12 months", value: nil, text: margin, kind: nil, sub: ""),
         ]
         if let weeks = h.cashLastsWeeks {
-            tiles.append(TileSummary(label: "Cash lasts", value: nil, text: weeks.weeksText, kind: nil, sub: "at the current pace"))
+            tiles.append(TileSummary(label: "Cash lasts", value: nil, text: CompanyFigures.runwayText(weeks: Double(weeks)), kind: nil, sub: "at the current pace"))
         }
         let tight: Bool = h.label == "Struggling" || h.label == "Tight"
         return CompanyOverviewSummary(

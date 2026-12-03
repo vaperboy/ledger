@@ -4,6 +4,7 @@ import GameCore
 import Simulation
 import Businesses
 import Countries
+import Finance
 
 extension GameStore {
     func openProfile() { openApp(.profile) }
@@ -196,7 +197,7 @@ struct HomeSummary: Equatable, Sendable {
         } else if falling {
             reason = "Falling three days running"
         } else if let weeks = health.cashLastsWeeks {
-            reason = "Cash lasts " + weeks.weeksText
+            reason = "Cash lasts " + CompanyFigures.runwayText(weeks: Double(weeks))
         }
         return CompanyCardSummary(
             id: co.id, name: co.name, kindLine: kindLine(co, e),

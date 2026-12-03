@@ -369,6 +369,12 @@
    }
   },
   "tutor": {
+   "wares": {
+    "o": 0,
+    "n": "Books and course materials",
+    "stock": true,
+    "s": 0.02
+   },
    "power": {
     "o": 0.08,
     "n": "Electricity"
@@ -397,6 +403,12 @@
    }
   },
   "photo": {
+   "wares": {
+    "o": 0,
+    "n": "Prints, frames and albums",
+    "stock": true,
+    "s": 0.05
+   },
    "power": {
     "o": 0.08,
     "n": "Electricity"

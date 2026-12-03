@@ -1,6 +1,7 @@
 import Foundation
 import GameCore
 import Countries
+import Finance
 import Simulation
 
 struct RecapCardSummary: Equatable, Sendable, Identifiable {
@@ -169,7 +170,7 @@ struct RecapSummary: Equatable, Sendable, Identifiable {
         out.append(RecapCardSummary(id: "team", title: "Team", line: change + " · Wages", figure: r.group.pnl.wages, figureKind: .cost, crest: nil, isRecord: false))
         let health: [CompanyHealth] = e.state.liveCompanies.map { e.companyHealth($0) }
         if let weeks = health.compactMap({ (h: CompanyHealth) -> Int? in h.cashLastsWeeks }).min() {
-            out.append(RecapCardSummary(id: "runway", title: "Cash runway", line: weeks.weeksText,
+            out.append(RecapCardSummary(id: "runway", title: "Cash runway", line: CompanyFigures.runwayText(weeks: Double(weeks)),
                                         figure: r.group.cashEnd, figureKind: .amount, crest: nil, isRecord: false))
         }
         if let record = recap?.record {

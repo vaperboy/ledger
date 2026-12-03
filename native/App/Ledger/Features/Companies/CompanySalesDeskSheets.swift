@@ -51,16 +51,17 @@ struct DeskPriceSheet: View {
             VStack(spacing: 0) {
                 MBRow(title: "Market price") { MBMoney(amount: price.reference, currency: currency, role: .rowFigure) }
                 MBRow(title: "Last week") {
-                    if price.madeLastWeek > 0 {
+                    if let unit = price.soldUnitPrice {
                         HStack(spacing: MB.Space.xs) {
-                            Text("\(price.madeLastWeek) sold at").mbText(.rowFigure)
-                            MBMoney(amount: price.soldPrice, currency: currency, role: .rowFigure)
+                            Text("\(price.soldLastWeek) sold at").mbText(.rowFigure)
+                            MBMoney(amount: unit, currency: currency, role: .rowFigure)
                         }
                     } else {
-                        Text("Nothing sold").mbText(.rowFigure)
+                        Text("Nothing sold").mbText(.rowFigure, color: MB.inkSoft)
                     }
                 }
                 MBRow(title: "Makes") { Text("\(price.weeklyOutput) a week").mbText(.rowFigure) }
+                MBRow(title: "Made last week") { Text("\(price.madeLastWeek)").mbText(.rowFigure) }
                 MBRow(title: "Promised") { Text("\(price.committed) a week").mbText(.rowFigure) }
             }
             MBField(text: $text, suffix: "per unit", isAmount: true)

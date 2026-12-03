@@ -11,10 +11,11 @@ struct SalesDeskPageSummary: ScreenSummary {
         var list: Double?
         var reference: Double
         var weeklyOutput: Int
-        var committed: Int
-        var free: Int
         var madeLastWeek: Int
-        var soldPrice: Double
+        var committed: Int
+        var soldLastWeek: Int
+        var soldUnitPrice: Double?
+        var free: Int
     }
 
     struct Order: Equatable, Identifiable {
@@ -91,13 +92,9 @@ struct SalesDeskPageSummary: ScreenSummary {
             if turned > 0 { parts.append("\(turned) turned down") }
             return parts.joined(separator: ", ")
         }
-        let lastUnits: Double = e.state.company(companyID)?.value("lastW")["units"].double ?? 0
-        let lastRevenue: Double = e.state.company(companyID)?.lastWeekRevenue ?? 0
-        let made: Int = Int((lastUnits / Double(max(1, d.products.count))).rounded())
-        let soldPrice: Double = lastUnits > 0 ? lastRevenue / lastUnits : 0
         let prices: [Price] = d.products.map { (p: DeskProduct) -> Price in
-            Price(id: p.id, name: p.name, list: p.listPrice, reference: p.referencePrice, weeklyOutput: p.weeklyOutput, committed: p.committed, free: p.free,
-                  madeLastWeek: made, soldPrice: soldPrice)
+            Price(id: p.id, name: p.name, list: p.listPrice, reference: p.referencePrice, weeklyOutput: p.weeklyOutput, madeLastWeek: p.madeLastWeek, committed: p.committed,
+                  soldLastWeek: p.soldLastWeek, soldUnitPrice: p.soldUnitPrice, free: p.free)
         }
         let orders: [Order] = d.open.map { (r: DeskRequest) -> Order in
             Order(id: r.id, buyer: r.buyerName, product: names[r.product] ?? r.product, quantity: r.quantity, offered: r.offered, counter: r.counter,

@@ -269,4 +269,24 @@ final class SalesDeskTests: XCTestCase {
         XCTAssertTrue(e.answerDecision(messageID: m.id, option: 0).applied)
         XCTAssertEqual(e.deskReplies, [DeskReplyItem(requestID: "srv-2", reply: .take)])
     }
+
+    func testLastWeeksSalesCountOnlyContractsRunningThen() throws {
+        var s = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 3).state
+        s.week = 10
+        var a = request("a", buyer: "x", qty: 10, price: 8, weeks: 4)
+        a.status = .accepted
+        a.endWeek = 12
+        var b = request("b", buyer: "y", qty: 30, price: 12, weeks: 4)
+        b.status = .accepted
+        b.endWeek = 13
+        var c = request("c", buyer: "z", qty: 50, price: 99, weeks: 4)
+        c.status = .accepted
+        c.endWeek = 9
+        let d: JSONValue = .object(["reqs": .array([a, b, c].map { $0.json })])
+        s.rest["desk"] = .object(["1": d])
+        let sold = SalesDesk.soldLastWeek(s, companyID: 1, product: "parts")
+        XCTAssertEqual(sold.units, 40)
+        XCTAssertEqual(sold.unitPrice ?? 0, 11, accuracy: 0.001)
+        XCTAssertEqual(SalesDesk.soldLastWeek(s, companyID: 1, product: "other").unitPrice, nil)
+    }
 }
