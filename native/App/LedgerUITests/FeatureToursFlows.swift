@@ -287,7 +287,7 @@ extension FeatureToursTests {
 
     func testT04_NewCompany() {
         func openNewCompany() -> Bool {
-            guard goTab("Group"), tapID("group-add", wait: 4), tapID("group-add-company", wait: 4) else { return false }
+            guard goTab("Group"), tapID("group-add", wait: 4, search: true), tapID("group-add-company", wait: 4) else { return false }
             return find(wait: 5, { $0.id.hasPrefix("trade-") && $0.type == .button }) != nil
         }
         func toSetup() -> Bool {

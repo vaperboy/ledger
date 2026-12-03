@@ -63,12 +63,13 @@ struct CoachTour {
     var key: String { FirstRunFlags.tourFlag(id) }
 }
 
+@MainActor
 enum CoachPacing {
     static let gap: TimeInterval = 60
     private static var last: Date?
 
     static var allows: Bool {
-        guard let last else { return true }
+        guard let last, !TestHooks.shared.coachUnpaced else { return true }
         return Date().timeIntervalSince(last) >= gap
     }
 

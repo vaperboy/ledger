@@ -115,6 +115,7 @@ struct MBSheet<Content: View>: View {
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .opacity(fixed != nil || measured ? 1 : 0)
         .offset(y: drag)
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("popup-card")
     }
 

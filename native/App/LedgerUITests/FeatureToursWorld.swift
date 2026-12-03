@@ -184,7 +184,7 @@ extension FeatureToursTests {
     }
 
     private func openCompaniesForSale() -> Bool {
-        guard goTab("Group"), tapID("group-add", wait: 3), popupUp(3) else { return false }
+        guard goTab("Group"), tapID("group-add", wait: 3, search: true), popupUp(3) else { return false }
         guard tapID("group-add-buy", wait: 3) else { closePopup(); return false }
         _ = waitPopupGone(3)
         return find(wait: 6, { (h: Hit) -> Bool in h.id.hasPrefix("company-listing-") }) != nil
@@ -253,6 +253,7 @@ extension FeatureToursTests {
             var problems: [String] = []
             for scope in ["global", "city", "country"] {
                 guard tapID("board-scope", wait: 3), tapID("board-scope-\(scope)", wait: 3) else { problems.append("no \(scope) scope"); if popupUp() { closePopup() }; continue }
+                _ = waitPopupGone(3)
                 if seen("board-row-", wait: 5).isEmpty { problems.append("\(scope) lists nobody") }
             }
             return problems.isEmpty ? health("rankings scopes") : .fail(problems.joined(separator: "; "))
@@ -265,6 +266,7 @@ extension FeatureToursTests {
             guard kinds.count >= 2 else { return .fail("the board has \(kinds.count) boards to choose from") }
             for k in kinds {
                 guard tapID("board-kind", wait: 3), tapID(k, wait: 3) else { return .fail("cannot pick \(k)") }
+                _ = waitPopupGone(3)
                 if seen("board-row-", wait: 5).isEmpty { return .fail("\(k) lists nobody") }
             }
             return .pass(kinds.joined(separator: ","))

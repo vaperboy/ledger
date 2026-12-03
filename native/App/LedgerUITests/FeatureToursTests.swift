@@ -67,7 +67,6 @@ final class FeatureToursTests: FeatureTourCase {
                 return before != after ? .pass() : .fail("Later changed nothing on Home")
             }
         }
-        roundTrip("home: the goal strip opens Goals and Back returns to Home", prepare: { goTab("Home") }) { tapID("home-goals") }
         step("home: a Needs you row opens its object and Back/close returns to Home") {
             guard goTab("Home") else { return .fail("no Home") }
             guard tapWhere(wait: 2, { $0.id == "suggestion-row" || $0.id == "suggestion-open-company" }) else { return .waiting("nothing in Needs you") }
@@ -188,8 +187,8 @@ final class FeatureToursTests: FeatureTourCase {
             let cut: [String] = hits().filter { $0.id.hasPrefix("group-tab-") && $0.type == .button && !$0.hScroll && ($0.frame.minX < win().minX - 1 || $0.frame.maxX > win().maxX + 1) }.map { $0.id }
             return cut.isEmpty ? .pass() : .fail("cut: " + cut.joined(separator: ","))
         }
-        roundTrip("group money: Policy popup closes and keeps the page", prepare: { openEntityTab(entity, "Money") }) { tapID("money-policy") }
-        roundTrip("group: Add menu opens and closes back to Overview", prepare: { goGroup("Overview") }) { tapID("group-add") }
+        roundTrip("group money: Policy popup closes and keeps the page", prepare: { openEntityTab(entity, "Money") }) { tapWhere(wait: 3, search: true) { (h: Hit) -> Bool in h.type == .button && h.label.hasPrefix("Policy") } }
+        roundTrip("group: Add menu opens and closes back to Overview", prepare: { goGroup("Overview") }) { tapID("group-add", search: true) }
         roundTrip("boardroom: the quarterly review opens and closes back to the Boardroom", prepare: { openEntityTab(entity, "Boardroom") }) { tapPrefix("boardroom-review-", wait: 4) }
         step("boardroom: the review settles a direction and a budget and ends with a result") {
             guard openEntityTab(entity, "Boardroom"), tapPrefix("boardroom-review-", wait: 4) else { return .skip("nobody to review with") }

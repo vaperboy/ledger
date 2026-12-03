@@ -49,6 +49,7 @@ Launch arguments for tests and the hidden gallery. Launch hooks act only togethe
 | `-mock-admin` | The stand-in online service reports an admin account. |
 | `-ui-calm` | Clears queued celebrations, rewards and alerts so Home opens clear. |
 | `-ui-coach-off` | With `-showcase`, hides every coach bubble and the guided tutorial. |
+| `-ui-coach-unpaced` | With `-showcase`, drops the 60 second gap between first-visit coach bubbles. |
 | `-ui-signed-in` | Signs the stand-in online service in. |
 | `-ui-open <route>` | Opens a screen at launch (routes below). |
 | `-ui-event <name>` | Fires a game moment at launch (events below). |
