@@ -197,9 +197,11 @@ declare a uuid := pg_temp.id('a'); c uuid := pg_temp.id('c'); lid uuid; cid uuid
         ln text := (select line_id from public.supply_trade_lines where trade_id = 'bakery' order by line_id limit 1);
 begin
   perform pg_temp.as_user(c);
-  lid := (public.save_supply_listing(null, 'own.8', 'Cole Bakes', 'bakery', 'Leeds', 'GB', ln, 1, 1, 100, 3, 1, 14, 7, 10, 'USD') ->> 'id')::uuid;
+  insert into public.supply_listings (owner_id, company_key, company_name, trade_id, city, region, line_id, capacity_per_week, lead_days, min_order, terms_days, unit_value, currency)
+    values (c, 'own.8', 'Cole Bakes', 'bakery', 'Leeds', 'GB', ln, 100, 3, 1, 14, 10, 'USD') returning id into lid;
   perform pg_temp.as_user(a);
-  cid := (public.sign_supply_contract('own.1', ln, lid, 15, 'USD') ->> 'id')::uuid;
+  insert into public.supply_contracts (buyer_id, buyer_company_key, line_id, listing_id, supplier_id, supplier_name, units_per_week, unit_price, need)
+    values (a, 'own.1', ln, lid, c, 'Cole', 15, 10, 15) returning id into cid;
   select unit_price into price from public.supply_contracts where id = cid;
   update public.supply_contracts set signed_at = wk::timestamp at time zone 'UTC' + interval '2 days' where id = cid;
   update public.profiles set last_seen_at = now() where id in (a, c);

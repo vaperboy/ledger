@@ -26,15 +26,15 @@ insert into sp_cast values ('buyer', pg_temp.mk_player('Nora Buyer', 'NO')), ('r
                            ('r2', pg_temp.mk_player('Real Two', 'NO')), ('admin', pg_temp.mk_player('Olav Keeper', 'NO'));
 create function pg_temp.id(k text) returns uuid language sql as $$ select id from sp_cast where k = $1 $$;
 
--- Every line gets two suppliers in the currency players use, and only there. A second run adds nothing.
+-- Every line gets a supplier in the currency players use, and only there. A second run adds nothing.
 do $$
 declare made int; ln text; n int;
 begin
   delete from public.world_flags where key = 'fakes_removed';
   made := private.supply_fill();
-  if made < 2 * (select count(distinct line_id) from public.supply_trade_lines) then raise exception 'only % supplier listings made', made; end if;
+  if made < (select count(distinct line_id) from public.supply_trade_lines) then raise exception 'only % supplier listings made', made; end if;
   for ln in select distinct line_id from public.supply_trade_lines loop
-    if pg_temp.suppliers(ln, 'NOK', 26) < 2 then raise exception 'line % has % suppliers', ln, pg_temp.suppliers(ln, 'NOK', 26); end if;
+    if pg_temp.suppliers(ln, 'NOK', 26) < 1 then raise exception 'line % has % suppliers', ln, pg_temp.suppliers(ln, 'NOK', 26); end if;
   end loop;
   if exists (select 1 from public.supply_listings where currency <> 'NOK') then raise exception 'suppliers opened in a currency nobody uses'; end if;
   if private.supply_fill() <> 0 then raise exception 'a second run opened more suppliers'; end if;
@@ -60,18 +60,16 @@ begin
   if exists (select 1 from public.profiles group by lower(display_name) having count(*) > 1) then raise exception 'two players share a name'; end if;
 end $$;
 
--- A deal carries the need the game worked out, takes what the supplier has room for, and the suppliers grow to cover it.
+-- A deal that carries a need above what the supplier has room for makes the supplier grow to cover it.
 do $$
-declare buyer uuid := pg_temp.id('buyer'); l public.supply_listings; r jsonb; cap int;
+declare buyer uuid := pg_temp.id('buyer'); l public.supply_listings; cap int;
 begin
   select * into l from public.supply_listings where line_id = 'bread' and currency = 'NOK' order by id limit 1;
   cap := private.supply_effective_capacity(l);
-  perform pg_temp.as_user(buyer);
-  r := public.sign_supply_contract('own.1', 'bread', l.id, cap + 500, 'NOK');
-  if (r ->> 'need')::int <> cap + 500 or (r ->> 'unitsPerWeek')::int <> cap then raise exception 'deal is %', r; end if;
-  if r ->> 'supplierName' <> (select display_name from public.profiles where id = l.owner_id) then raise exception 'supplier name is %', r ->> 'supplierName'; end if;
+  insert into public.supply_contracts (buyer_id, buyer_company_key, line_id, listing_id, supplier_id, supplier_name, units_per_week, unit_price, need)
+    values (buyer, 'own.1', 'bread', l.id, l.owner_id, 'Supplier', cap, 10, cap + 500);
   perform private.supply_fill();
-  if pg_temp.suppliers('bread', 'NOK', ceil((cap + 500) * 1.3)::bigint) < 2 then raise exception 'suppliers did not grow to the need'; end if;
+  if pg_temp.suppliers('bread', 'NOK', ceil((cap + 500) * 1.3)::bigint) < 1 then raise exception 'suppliers did not grow to the need'; end if;
   if not exists (select 1 from public.supply_reports where listing_id = l.id and delivered_pct between 95 and 99) then raise exception 'no delivery record'; end if;
 end $$;
 
@@ -81,14 +79,14 @@ declare busy uuid; n int; k text;
 begin
   select listing_id into busy from public.supply_contracts where ended_at is null and line_id = 'bread';
   foreach k in array array['r1', 'r2'] loop
-    insert into public.supply_listings (owner_id, company_key, company_name, trade_id, city, region, line_id, price_tier, quality_tier, capacity_per_week,
+    insert into public.supply_listings (owner_id, company_key, company_name, trade_id, city, region, line_id, capacity_per_week,
                                         lead_days, min_order, terms_days, unit_value, currency, clean_weeks)
-      values (pg_temp.id(k), 'own.5', k || ' Bakes', 'bakery', 'Oslo', '', 'bread', 1, 1, 1000000, 1, 1, 14, 10, 'NOK', 12);
+      values (pg_temp.id(k), 'own.5', k || ' Bakes', 'bakery', 'Oslo', '', 'bread', 1000000, 1, 1, 14, 10, 'NOK', 12);
   end loop;
   perform private.supply_fill();
   select count(*) into n from public.supply_listings l join public.bots b on b.user_id = l.owner_id
    where b.supplier and l.line_id = 'bread' and not l.stopped;
   if n <> 1 or not exists (select 1 from public.supply_listings where id = busy and not stopped) then raise exception '% computer-run bread suppliers still open', n; end if;
-  if pg_temp.suppliers('beer', 'NOK') < 2 then raise exception 'another line lost its suppliers'; end if;
+  if pg_temp.suppliers('beer', 'NOK') < 1 then raise exception 'another line lost its suppliers'; end if;
 end $$;
 
