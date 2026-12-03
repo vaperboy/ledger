@@ -14,6 +14,7 @@ struct MBPortrait: View {
     private enum Source {
         case face(MBArtKey?)
         case look(AvatarLook)
+        case manager(MBManagerMood, lively: Bool)
     }
 
     private let source: Source
@@ -51,6 +52,15 @@ struct MBPortrait: View {
         self.state = state
         self.count = count
         self.onNotice = onNotice
+    }
+
+    init(manager mood: MBManagerMood, lively: Bool = true, size: Size, ring: Ring = .none) {
+        self.source = .manager(mood, lively: lively)
+        self.name = MBManager.name
+        self.mood = nil
+        self.size = size
+        self.label = MBManager.name + ", " + mood.word
+        self.ring = ring
     }
 
     private var diameter: CGFloat { size.rawValue }
@@ -154,6 +164,8 @@ struct MBPortrait: View {
             .background(MB.well)
         case .look(let look):
             AvatarHead(look: look, size: faceDiameter)
+        case .manager(let mood, let lively):
+            MBManagerFigure(mood: mood, size: faceDiameter, lively: lively)
         }
     }
 

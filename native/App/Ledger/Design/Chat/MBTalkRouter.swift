@@ -8,19 +8,9 @@ enum MBTalkRouter {
     static func talk(for message: Message, in e: GameEngine) -> MBTalk? {
         let raw: [JSONValue] = message.options
         guard !raw.isEmpty else { return nil }
-        let split: [String] = message.from.split(separator: ",", maxSplits: 1).map { String($0).trimmingCharacters(in: .whitespaces) }
-        let name: String = split.first ?? ""
-        let role: String = split.count > 1 ? split[1] : ""
-        let face: MBArtKey? = message.inboxFace(e).map { MBArtKey.face($0) }
         let look: MBDecisionLook = MBDecisionEvents.decisionLook(message, e) ?? .plain
-        var party = MBTalkParty(name: name, role: role, face: face)
-        switch look.lead {
-        case .portraitWithCrest(let f, _)?: party.face = f ?? face
-        case .crest(let c, _)?: party.face = nil; party.crest = c
-        case .picture(let c)?: party.face = nil; party.crest = c
-        case .glyph(let icon)?: party.face = nil; party.icon = icon
-        default: break
-        }
+        let company: String = message.companyID != 0 ? (e.state.company(message.companyID)?.name ?? "") : ""
+        let party = MBTalkParty(name: MBManager.name, role: company.isEmpty ? MBManager.role : company)
         let id = "decision.\(message.id)"
         let body: String = e.displayText(look.intro ?? message.body, companyID: message.companyID)
         let paragraphs: [String] = body.components(separatedBy: "\n").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
@@ -79,6 +69,7 @@ enum MBTalkRouter {
             let figure = MBChatFigure(label: "Cash", value: answer.cashChange, tone: answer.cashChange > 0 ? .gain : .loss)
             messages.append(MBChatMessage(id: base + ".cash", kind: .figures, figures: [figure], day: day))
         }
-        return MBTalkStep(messages: messages, options: [], status: .resolved)
+        let mood: Double = !answer.good ? 0.1 : answer.cashChange > 0 ? 0.9 : 0.5
+        return MBTalkStep(messages: messages, options: [], status: .resolved, mood: mood)
     }
 }

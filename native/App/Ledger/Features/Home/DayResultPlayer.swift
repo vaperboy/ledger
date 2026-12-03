@@ -9,10 +9,24 @@ struct DayResultBrief {
     var currency: Currency
     var effect: DayEffect?
     var drops: [DayDrop]
+    var mood: MBManagerMood = .happy
 
     static func make(_ r: DayResult) -> DayResultBrief {
-        DayResultBrief(customers: r.daily.sales, cash: r.daily.moneyIn - r.daily.moneyOut,
-                       currency: r.engine.homeCurrency, effect: r.loop?.effects.first, drops: r.loop?.drops ?? [])
+        let net: Double = r.daily.moneyIn - r.daily.moneyOut
+        let nw: [Double] = r.engine.dayHistory.netWorth
+        let diffs: [Double] = nw.count < 2 ? [] : Array(zip(nw.dropFirst(), nw).map { $0 - $1 }.suffix(7))
+        let average: Double = diffs.isEmpty ? 0 : diffs.reduce(0, +) / Double(diffs.count)
+        return DayResultBrief(customers: r.daily.sales, cash: net, currency: r.engine.homeCurrency, effect: r.loop?.effects.first,
+                              drops: r.loop?.drops ?? [],
+                              mood: MBManagerMood.forDay(net: net, average: average, cashLow: r.turnedTight, bestDay: r.daily.bestDayOfWeek))
+    }
+
+    var line: String {
+        switch mood {
+        case .worried: return cash < 0 ? "A rough day." : "Cash is running low."
+        case .celebrating: return "A great day."
+        case .happy: return "A steady day."
+        }
     }
 
     var offerDrop: DayDrop? {
@@ -47,6 +61,8 @@ final class DayResultPlayer {
     private(set) var drop: DayDrop?
     private(set) var climb: BoxRarity?
     private(set) var burst = false
+    private(set) var mood: MBManagerMood = .happy
+    private(set) var line = ""
     @ObservationIgnored private var script: Task<Void, Never>?
     @ObservationIgnored private var brief: DayResultBrief?
 
@@ -67,6 +83,8 @@ final class DayResultPlayer {
     func play(_ b: DayResultBrief, reduced: Bool) async {
         brief = b
         currency = b.currency
+        mood = b.mood
+        line = b.line
         let task = Task { @MainActor [weak self] in await self?.run(b, reduced: reduced) }
         script = task
         await task.value
@@ -104,6 +122,8 @@ final class DayResultPlayer {
         climb = nil
         burst = false
         brief = nil
+        mood = .happy
+        line = ""
     }
 
     private func pause(_ seconds: Double) async -> Bool {
@@ -139,6 +159,7 @@ final class DayResultPlayer {
                 burst = false
                 drop = d
                 stage = .drop
+                if DayResultPlayer.cheers(d) { mood = .celebrating }
             }
             switch d {
             case .box(let kind):
@@ -158,6 +179,15 @@ final class DayResultPlayer {
             }
         }
         close()
+    }
+
+    static func cheers(_ d: DayDrop) -> Bool {
+        switch d {
+        case .box(let kind): return DayDrops.rarity(kind) > .common
+        case .gold(_, let jackpot): return jackpot
+        case .customer: return true
+        case .offer: return false
+        }
     }
 
     private func reveal(_ rarity: BoxRarity, reduced: Bool) async {

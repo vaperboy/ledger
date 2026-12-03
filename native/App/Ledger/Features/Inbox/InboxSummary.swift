@@ -14,6 +14,7 @@ struct InboxRowSummary: Equatable, Sendable, Identifiable {
     var outcome: String
     var consequence: String
     var face: MBArtKey?
+    var manager: MBManagerMood?
     var glyph: MBIcon
     var tone: MBEvent.Tone
     var isOpen: Bool
@@ -83,8 +84,8 @@ struct InboxRowSummary: Equatable, Sendable, Identifiable {
         default: tone = .neutral
         }
         return InboxRowSummary(
-            id: m.id, title: title, sender: m.from, age: age <= 0 ? "This week" : age == 1 ? "1 week ago" : "\(age) weeks ago",
-            body: body, outcome: outcome, consequence: consequence, face: m.inboxFace(e).map { MBArtKey.face($0) }, glyph: category(m),
+            id: m.id, title: title, sender: m.isManagerDecision ? MBManager.name : m.from, age: age <= 0 ? "This week" : age == 1 ? "1 week ago" : "\(age) weeks ago",
+            body: body, outcome: outcome, consequence: consequence, face: m.inboxFace(e).map { MBArtKey.face($0) }, manager: m.isManagerDecision ? m.managerMood : nil, glyph: category(m),
             tone: tone, isOpen: open, isUnread: open || !m.isRead, isPinned: pinned, expiry: fraction, expiryText: expiryText,
             weeksLeft: left, handledBy: m.handledBy, hasReport: e.messageDocument(messageID: m.id) != nil, hasDocument: m.doc != nil,
             isGuided: guided, talkID: question && !isDue ? key : stored?.id, lastLine: lastLine,

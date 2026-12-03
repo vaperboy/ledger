@@ -39,11 +39,30 @@ final class DecisionCardSummaryTests: XCTestCase {
         XCTAssertEqual(try XCTUnwrap(s.expiry), 0.5, accuracy: 0.0001)
     }
 
-    func testSenderSplit() throws {
+    func testManagerBringsEveryDecision() throws {
         let e = try GameEngine.showcase(wealthy: false)
         let s = DecisionCardSummary.make(message(), in: e)
-        XCTAssertEqual(s.sender, "Maria Lopez")
-        XCTAssertEqual(s.role, "shop manager")
+        XCTAssertEqual(s.sender, MBManager.name)
+        XCTAssertEqual(s.role, MBManager.role)
+    }
+
+    func testMoodFollowsTone() {
+        var m = message()
+        XCTAssertEqual(m.managerMood, .happy)
+        m.tone = "bad"
+        XCTAssertEqual(m.managerMood, .worried)
+        m.tone = "good"
+        XCTAssertEqual(m.managerMood, .celebrating)
+        m.isAlert = true
+        XCTAssertEqual(m.managerMood, .worried)
+    }
+
+    func testDayMood() {
+        XCTAssertEqual(MBManagerMood.forDay(net: -5, average: 10, cashLow: false, bestDay: false), .worried)
+        XCTAssertEqual(MBManagerMood.forDay(net: 50, average: 10, cashLow: true, bestDay: true), .worried)
+        XCTAssertEqual(MBManagerMood.forDay(net: 50, average: 10, cashLow: false, bestDay: false), .celebrating)
+        XCTAssertEqual(MBManagerMood.forDay(net: 10, average: 10, cashLow: false, bestDay: true), .celebrating)
+        XCTAssertEqual(MBManagerMood.forDay(net: 10, average: 10, cashLow: false, bestDay: false), .happy)
     }
 
     func testCompanyNamedOnce() throws {
@@ -53,9 +72,8 @@ final class DecisionCardSummaryTests: XCTestCase {
         m.companyID = company.id
         m.title = "Cut prices at the shop from \(company.name)?"
         let s = DecisionCardSummary.make(m, in: e)
-        XCTAssertEqual(s.sender, "Ava Brown")
+        XCTAssertEqual(s.sender, MBManager.name)
         XCTAssertEqual(s.role, company.name)
-        XCTAssertNil(s.companyName)
         XCTAssertFalse(s.question.contains("from \(company.name)"))
     }
 

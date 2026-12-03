@@ -26,8 +26,8 @@ final class MBTalkTests: XCTestCase {
         let talk = try XCTUnwrap(MBTalkRouter.talk(for: question(), in: engine()))
         XCTAssertEqual(talk.options.map { $0.title }, ["No", "Yes"])
         XCTAssertEqual(talk.options.map { $0.role }, [.refusal, .positive])
-        XCTAssertEqual(talk.party.name, "Maria Lopez")
-        XCTAssertEqual(talk.party.role, "Shop manager")
+        XCTAssertEqual(talk.party.name, MBManager.name)
+        XCTAssertTrue(talk.party.isManager)
         XCTAssertEqual(talk.status, .needsAnswer)
     }
 
@@ -39,6 +39,18 @@ final class MBTalkTests: XCTestCase {
         XCTAssertTrue(step.options.isEmpty)
         XCTAssertEqual(step.messages.count, 1)
         XCTAssertEqual(step.messages.first?.kind, .theirs)
+        XCTAssertEqual(step.mood, 0.5)
+    }
+
+    func testManagerReactsToAnswer() throws {
+        let talk = try XCTUnwrap(MBTalkRouter.talk(for: question(), in: engine()))
+        let win = MBTalkRouter.step(for: DecisionAnswer(applied: true, lines: ["Sold."], link: nil, good: true, cashChange: 90), in: talk)
+        let loss = MBTalkRouter.step(for: DecisionAnswer(applied: true, lines: ["Lost."], link: nil, good: false, cashChange: -90), in: talk)
+        var party = talk.party
+        party.mood = win.mood
+        XCTAssertEqual(party.managerMood, .celebrating)
+        party.mood = loss.mood
+        XCTAssertEqual(party.managerMood, .worried)
     }
 
     func testArchiveRoundTrip() throws {

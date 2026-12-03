@@ -1,7 +1,7 @@
 import Foundation
 
 enum MBTalkSamples {
-    private static let maria = MBTalkParty(name: "Maria Lopez", role: "Shop manager")
+    private static let maria = MBTalkParty(name: MBManager.name, role: MBManager.role)
     private static let candidate = MBTalkParty(name: "Daniel Okoye", role: "Candidate, Sales lead")
     private static let boardParty = MBTalkParty(name: "Board of Directors", role: "Board room", icon: .group)
     private static let seller = MBTalkParty(name: "Priya Shah", role: "Marketplace seller")

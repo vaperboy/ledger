@@ -678,6 +678,9 @@ struct RewardRevealCard: View {
         let items: [Unlockable] = reveal.items
         let at: Int = min(max(0, index), max(0, items.count - 1))
         VStack(spacing: MB.Space.m) {
+            MBPortrait(manager: .celebrating, size: .l)
+                .scaleEffect(!isClaim || landed || reduceMotion ? 1 : 0.5)
+                .opacity(!isClaim || landed ? 1 : 0)
             if items.count > 1 {
                 ScrollView(.horizontal) {
                     HStack(spacing: MB.Space.s) {

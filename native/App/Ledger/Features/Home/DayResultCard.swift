@@ -9,7 +9,18 @@ struct DayResultCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.m) {
-            Text("Day \(player.day) of 7").mbText(.overline, color: MB.inkFaint)
+            HStack(spacing: MB.Space.m) {
+                MBPortrait(manager: player.mood, size: .m)
+                VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                    Text("Day \(player.day) of 7").mbText(.overline, color: MB.inkFaint)
+                    if !player.line.isEmpty {
+                        Text(player.line).mbText(.name, color: MB.ink).lineLimit(2)
+                    }
+                }
+                Spacer(minLength: 0)
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("day-manager")
             HStack(alignment: .top, spacing: MB.Space.page) {
                 figure("Customers") {
                     MBRollingFigure(value: Double(player.customers), format: { (v: Double) -> String in String(Int(v.rounded())) })
