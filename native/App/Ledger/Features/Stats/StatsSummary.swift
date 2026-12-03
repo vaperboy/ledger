@@ -58,12 +58,10 @@ struct StatsSummary: Equatable, Sendable, ScreenSummary {
         var isEmpty: Bool { bestDay <= 0 && bestWeek <= 0 && biggestSale <= 0 && bestStreak <= 1 && companiesSold <= 0 }
     }
 
-    var level: Int
-    var rank: String
-    var levelProgress: Double
     var days: Int
     var companies: [CompanyCardSummary]
     var weeks: [Week]
+    var worstWeek: Week?
     var totals: [Total]
     var records: Records
     var reviewOpen: Bool
@@ -72,7 +70,6 @@ struct StatsSummary: Equatable, Sendable, ScreenSummary {
     @MainActor
     static func make(_ e: GameEngine) -> StatsSummary {
         let s: GameState = e.state
-        let info: PlayerLevel.Info = e.playerLevel
         let m: MilestoneProgress = e.milestoneProgress
         let weeks: [Week] = e.reports(.week).suffix(12).map { (r: PeriodReport) -> Week in Week(id: r.id, profit: r.group.pnl.netProfit) }
         let worth: [Double] = e.dayHistory.netWorth
@@ -86,10 +83,9 @@ struct StatsSummary: Equatable, Sendable, ScreenSummary {
         if s.stats.dividendsReceived > 0 { totals.append(Total(label: "Dividends you received", amount: s.stats.dividendsReceived)) }
         let live: [Company] = s.companies.filter { (c: Company) -> Bool in c.status.isLive }
         return StatsSummary(
-            level: info.level, rank: e.careerStatus.rank.title, levelProgress: info.progress,
             days: s.week * 7 + s.day,
             companies: live.map { (c: Company) -> CompanyCardSummary in HomeSummary.makeCompany(c, e, cards: []) },
-            weeks: weeks, totals: totals,
+            weeks: weeks, worstWeek: weeks.min { (a: Week, b: Week) -> Bool in a.profit < b.profit }, totals: totals,
             records: Records(bestDay: bestDay, bestWeek: m.bestWeek, biggestSale: biggestSale, bestStreak: m.bestStreak, companiesSold: s.stats.companiesSold),
             reviewOpen: Gates.reviewOpen(s), insights: InsightsSummary.make(e))
     }

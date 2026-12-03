@@ -218,7 +218,7 @@ struct PositionPage: View {
                 .mbSheet(item: $ticket, detent: .full) { (k: MarketOrderKind) in MarketOrderTicket(kind: k).environment(store) }
             } else {
                 MBEmptyState.nothingFound(title: "Nothing held here any more.")
-                    .mbScreen(title: "Position", subtitle: "Market", accent: PhoneApp.market.mbAccent)
+                    .mbScreen(title: "Position", accent: PhoneApp.market.mbAccent)
             }
         }
     }

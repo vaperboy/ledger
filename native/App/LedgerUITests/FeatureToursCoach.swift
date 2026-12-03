@@ -53,7 +53,7 @@ final class FeatureCoachTours: FeatureTourCase {
             return gridUp(4) ? .pass() : .fail("Back did not show the app grid")
         }
         step("coach: Skip ends an app bubble") {
-            guard openPhoneApp("Market") else { return .fail("cannot open Market: \(lastOpenWhy)") }
+            guard openPhoneApp("Invest") else { return .fail("cannot open Invest: \(lastOpenWhy)") }
             guard bubbleUp(8), let skip = find({ $0.id == "coach-skip" }) else { return .fail("no coach bubble on the Market app") }
             tapCenter(skip)
             guard bubbleGone(3) else { return .fail("Skip left the bubble up") }

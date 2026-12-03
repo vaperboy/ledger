@@ -52,6 +52,9 @@ struct RankingsBoards: View {
     @Environment(GameStore.self) var store
     @Environment(OnlineSession.self) private var online
     @Environment(\.mbMotion) private var motion
+    enum Picking { case board, scope }
+
+    @State private var picking: Picking?
     @State private var kind: LeaderboardKind = .netWorth
     @State private var scope: LeaderboardScope = .global
     @State private var others: [LeaderboardSubmission] = []
@@ -71,21 +74,9 @@ struct RankingsBoards: View {
 
     var body: some View {
         if let e = store.engine {
-            VStack(spacing: 0) {
-                MBSegmented(selection: $kind, items: LeaderboardKind.allCases,
-                            title: { (k: LeaderboardKind) -> String in k == .netWorth ? "Net worth" : "Trading result" },
-                            style: .tabs, label: "Board",
-                            identifier: { (k: LeaderboardKind) -> String in "board-kind-\(k.rawValue)" })
-                    .padding(.horizontal, MB.Space.page).padding(.top, MB.Space.s).padding(.bottom, MB.Space.xs)
-                    .frame(maxWidth: 560).frame(maxWidth: .infinity)
-                MBSegmented(selection: $scope, items: LeaderboardScope.allCases,
-                            title: { (s: LeaderboardScope) -> String in s.title },
-                            style: .range, label: "Scope",
-                            identifier: { (s: LeaderboardScope) -> String in "board-scope-\(s.rawValue)" })
-                    .padding(.horizontal, MB.Space.page).padding(.bottom, MB.Space.xs)
-                    .frame(maxWidth: 560).frame(maxWidth: .infinity)
-                MBPager(items: LeaderboardKind.allCases, selection: $kind) { (_: LeaderboardKind) in content(e) }
-            }
+            content(e)
+            .mbSheet(isPresented: Binding(get: { picking != nil }, set: { if !$0 { picking = nil } }),
+                     title: picking == .scope ? "Show" : "Board", detent: .fit) { pickerSheet }
             .task(id: e.state.week) { await load(e) }
             .onChange(of: kind) { _, _ in Task { await refresh(e) } }
             .onChange(of: scope) { _, _ in
@@ -95,13 +86,57 @@ struct RankingsBoards: View {
         }
     }
 
+    private var selectors: some View {
+        HStack(spacing: MB.Space.s) {
+            Button { picking = .board } label: { selectorLabel(Self.title(kind)) }
+                .buttonStyle(MBPressStyle())
+                .accessibilityIdentifier("board-kind")
+            Button { picking = .scope } label: { selectorLabel(scope.title) }
+                .buttonStyle(MBPressStyle())
+                .accessibilityIdentifier("board-scope")
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    @ViewBuilder private var pickerSheet: some View {
+        VStack(spacing: MB.Space.s) {
+            if picking == .board {
+                ForEach(LeaderboardKind.allCases, id: \.self) { (k: LeaderboardKind) in
+                    MBChoiceRow(title: Self.title(k), selected: kind == k) {
+                        kind = k
+                        picking = nil
+                    }
+                }
+            } else {
+                ForEach(LeaderboardScope.allCases, id: \.self) { (s: LeaderboardScope) in
+                    MBChoiceRow(title: s.title, selected: scope == s) {
+                        scope = s
+                        picking = nil
+                    }
+                }
+            }
+        }
+    }
+
+    private func selectorLabel(_ text: String) -> some View {
+        HStack(spacing: MB.Space.xs) {
+            Text(text).mbText(.name, color: MB.ink).lineLimit(1)
+            MBIconView(.chevronUpChevronDown, size: 12, color: MB.inkSoft)
+        }
+        .padding(.horizontal, MB.Space.m)
+        .frame(minHeight: MB.Space.touch)
+        .background(Capsule().fill(MB.well))
+        .contentShape(Capsule())
+    }
+
+    private static func title(_ k: LeaderboardKind) -> String { k == .netWorth ? "Net worth" : "Trading result" }
+
     private func content(_ e: GameEngine) -> some View {
         MBScroll {
+            selectors
             hero
             if loaded, realCount == 0, online.offline {
                 MBEmptyState.error(title: "You are offline, so other players could not be loaded.", retry: { Task { await load(e) } })
-            } else if loaded, realCount == 0 {
-                MBEmptyState.nothingYet(title: emptyTitle)
             }
             if loaded, let b = board {
                 lists(b)
@@ -117,14 +152,6 @@ struct RankingsBoards: View {
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if loaded, let y = board?.you { yourBar(y) }
-        }
-    }
-
-    private var emptyTitle: String {
-        switch scope {
-        case .global: return "No other players are on the board yet."
-        case .city: return "No other players in your city yet."
-        case .country: return "No other players in your country yet."
         }
     }
 
@@ -160,15 +187,10 @@ struct RankingsBoards: View {
     @ViewBuilder private func lists(_ b: RankBoardSummary) -> some View {
         Group {
             if showBefore, let r = replay {
-                card(title: "Top \(b.top.count)", lines: r.before)
+                card(title: "Top players", lines: r.before)
             } else {
-                card(title: "Top \(b.top.count)", lines: b.top)
-                if !b.around.isEmpty {
-                    card(title: "Around you", lines: b.around)
-                } else if let y = b.you, y.rank <= b.top.count {
-                    Text("You are in the top \(b.top.count).").mbText(.caption, color: MB.inkSoft)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }
+                card(title: "Top players", lines: b.top)
+                if !b.around.isEmpty { card(title: "Around you", lines: b.around) }
             }
         }
         .transition(.opacity)
@@ -192,7 +214,7 @@ struct RankingsBoards: View {
         if l.isYou {
             cell
         } else {
-            NavigationLink { profileCard(l) } label: { cell }
+            NavigationLink { PlayerProfileView(playerID: l.id, knownName: l.name) } label: { cell }
                 .buttonStyle(MBPressStyle())
         }
     }
@@ -259,14 +281,6 @@ struct RankingsBoards: View {
         }
     }
 
-    @ViewBuilder private func profileCard(_ l: RankRowLine) -> some View {
-        if BoardProfiles.isRival(l.id) {
-            PlayerProfileView(playerID: l.id, preset: BoardProfiles.rivalProfile(id: l.id, name: l.name))
-        } else {
-            PlayerProfileView(playerID: l.id, knownName: l.name)
-        }
-    }
-
     private func yourBar(_ y: RankRowLine) -> some View {
         HStack(spacing: MB.Space.m) {
             Text("\(y.rank)").mbText(.rowFigure, color: MB.brassHi)
@@ -283,7 +297,7 @@ struct RankingsBoards: View {
     }
 
     private func line(_ x: LeaderboardEntry, top: Double, cur: Currency, kind: LeaderboardKind, profiles: [String: PlayerProfile]) -> RankRowLine {
-        let privacy: PrivacyLevel = x.isYou ? .everyone : BoardProfiles.privacy(playerID: x.id, name: x.name)
+        let privacy: PrivacyLevel = x.isYou ? .everyone : BoardProfiles.privacy(playerID: x.id)
         let avatar: RankAvatar
         if !x.isYou, let p = profiles[x.id] { avatar = .directory(p) } else { avatar = .name(x.name, isYou: x.isYou) }
         return RankRowLine(id: x.id, rank: x.rank, name: x.name, value: x.value,
@@ -302,7 +316,7 @@ struct RankingsBoards: View {
         }
         let you: RankRowLine? = view.you.map(lines)
         var context: String = ""
-        if let y = you { context = y.valueText + " \u{00B7} \(view.count) players" + scopeSuffix }
+        if let y = you { context = y.valueText + " \u{00B7} " + (view.count == 1 ? "1 player" : "\(view.count) players") + scopeSuffix }
         return RankBoardSummary(heroRank: view.you?.rank, heroContext: context, count: view.count,
                                 top: view.top.map(lines), around: view.around.map(lines), you: you)
     }

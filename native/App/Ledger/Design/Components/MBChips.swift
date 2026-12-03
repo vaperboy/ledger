@@ -248,6 +248,7 @@ struct MBBadge: View {
         let reduce = motion.reduceMotion
         Text(count > 9 ? "9+" : "\(count)")
             .mbSmallText(11, 800, MB.lossInk)
+            .fixedSize()
             .padding(.horizontal, 5)
             .frame(minWidth: 20, minHeight: 15)
             .background(Capsule().fill(MB.loss))

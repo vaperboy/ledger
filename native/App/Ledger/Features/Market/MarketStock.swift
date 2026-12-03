@@ -47,13 +47,13 @@ struct MarketStockPage: View {
                         .padding(.horizontal, MB.Space.page)
                         .padding(.vertical, MB.Space.s)
                 }
-                .mbScreen(title: row.name, subtitle: "Market \u{00B7} Exchange", accent: PhoneApp.market.mbAccent)
+                .mbScreen(title: row.name, subtitle: "Exchange", accent: PhoneApp.market.mbAccent)
                 .mbSheet(item: $ticket, title: { (k: MarketOrderKind) -> String in k.title }, detent: .full) { (k: MarketOrderKind) in
                     MarketOrderTicket(kind: k)
                 }
             } else {
                 MBEmptyState.nothingFound(title: "This share is no longer on the exchange.")
-                    .mbScreen(title: "Share", subtitle: "Market \u{00B7} Exchange", accent: PhoneApp.market.mbAccent)
+                    .mbScreen(title: "Share", subtitle: "Exchange", accent: PhoneApp.market.mbAccent)
             }
         }
     }

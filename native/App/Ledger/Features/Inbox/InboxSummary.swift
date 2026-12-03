@@ -104,9 +104,23 @@ struct InboxCompany: Equatable, Sendable, Identifiable {
     var name: String
 }
 
+enum InboxFilter: String, CaseIterable, Hashable, Sendable {
+    case needsYou = "Needs you"
+    case handled = "Handled"
+    case all = "All"
+
+    func includes(_ m: Message) -> Bool {
+        let needs: Bool = m.status == "open" && m.isOwnerAddressed
+        switch self {
+        case .needsYou: return needs
+        case .handled: return !needs
+        case .all: return true
+        }
+    }
+}
+
 struct InboxSummary: Equatable, Sendable {
     var waiting: Int
-    var waitingNote: String
     var unread: Int
     var pinned: [InboxRowSummary]
     var sections: [InboxRowSection]
@@ -116,35 +130,24 @@ struct InboxSummary: Equatable, Sendable {
     var isEmpty: Bool
 
     @MainActor
-    static func make(_ e: GameEngine, query: String, companyFilter: Int?, limit: Int, pinned: Set<Int>,
-                     showsInInbox: (Message) -> Bool, guide: [Int], talks: MBTalkArchive) -> InboxSummary {
+    static func make(_ e: GameEngine, filter: InboxFilter, query: String, companyFilter: Int?, limit: Int, pinned: Set<Int>,
+                     guide: [Int], talks: MBTalkArchive) -> InboxSummary {
         let q: String = query.trimmingCharacters(in: .whitespaces).lowercased()
         let list: [Message] = e.state.inbox.filter { (m: Message) -> Bool in
-            if !showsInInbox(m) { return false }
+            if !filter.includes(m) { return false }
             if let c = companyFilter, m.companyID != c { return false }
             if q.isEmpty { return true }
             let co: String = m.companyID != 0 ? (e.state.company(m.companyID)?.name ?? "") : ""
             return [m.title, m.body, m.from, co].contains { (s: String) -> Bool in e.displayText(s, companyID: m.companyID).lowercased().contains(q) }
         }
-        let alerts: [PayrollAlert] = q.isEmpty ? e.payrollAlerts().filter { companyFilter == nil || $0.companyID == companyFilter } : []
+        let allAlerts: [PayrollAlert] = e.payrollAlerts()
+        let alerts: [PayrollAlert] = q.isEmpty && filter != .handled ? allAlerts.filter { companyFilter == nil || $0.companyID == companyFilter } : []
         let payroll: [String] = alerts.map { (a: PayrollAlert) -> String in
             let cur: Currency = e.state.company(a.companyID).map { (c: Company) -> Currency in e.currency(for: c) } ?? e.homeCurrency
             return "Payroll \(cur.display(a.amount)) is late. \(a.reason) It is paid on the 15th once the company has the cash."
         }
-        let questions: [Message] = list.filter { (m: Message) -> Bool in m.status == "open" && m.isOwnerAddressed }
-        let waiting: Int = questions.count + alerts.count
+        let waiting: Int = e.ownerDecisions.count + allAlerts.count
         let unread: Int = list.filter { (m: Message) -> Bool in !m.isRead || m.status == "open" }.count
-        var note: String
-        if waiting > 0 {
-            let soonest: Int? = questions.compactMap { (m: Message) -> Int? in m.expiresWeek.map { $0 - e.state.week } }.min()
-            if let left = soonest {
-                note = left <= 0 ? "The first one expires this week." : "The first one expires in \(left) week\(left == 1 ? "" : "s")."
-            } else {
-                note = ""
-            }
-        } else {
-            note = unread > 0 ? "\(unread) unread" : "All read"
-        }
         let layout: [InboxSection] = InboxLayout.sections(list, week: e.state.week, infoFirst: !guide.isEmpty)
         var left: Int = limit
         var hidden = 0
@@ -162,13 +165,13 @@ struct InboxSummary: Equatable, Sendable {
                     hidden += 1
                 }
             }
-            if !rows.isEmpty { sections.append(InboxRowSection(id: s.id, title: s.title, rows: rows)) }
+            if !rows.isEmpty { sections.append(InboxRowSection(id: s.id, title: filter == .all ? s.title : "", rows: rows)) }
         }
         let ids: [Int] = Array(Set(e.state.inbox.map { $0.companyID })).sorted { (e.state.company($0)?.name ?? "") < (e.state.company($1)?.name ?? "") }
         let companies: [InboxCompany] = ids.map { (id: Int) -> InboxCompany in
             InboxCompany(id: id, name: id == 0 ? "Group and personal" : (e.state.company(id)?.name ?? "A former company"))
         }
-        return InboxSummary(waiting: waiting, waitingNote: note, unread: unread, pinned: pinnedRows, sections: sections, payroll: payroll,
+        return InboxSummary(waiting: waiting, unread: unread, pinned: pinnedRows, sections: sections, payroll: payroll,
                             hidden: hidden, companies: companies, isEmpty: list.isEmpty && alerts.isEmpty)
     }
 }

@@ -183,7 +183,10 @@ struct WeatherSection: View {
 
 enum WeatherText {
     static func word(_ kind: String) -> String { WeatherEvents.kindWords[kind] ?? kind.capitalized }
-    static func deg(_ t: Double) -> String { "\(Int(saturating: t.rounded()))°" }
+    static func deg(_ t: Double) -> String {
+        Measurement(value: t.rounded(), unit: UnitTemperature.celsius)
+            .formatted(.measurement(width: .narrow, usage: .asProvided, numberFormatStyle: .number.precision(.fractionLength(0))))
+    }
     static func pct(_ f: Double) -> String { (f >= 1 ? "+" : "−") + "\(Int(saturating: (abs(f - 1) * 100).rounded()))%" }
     static func icon(_ kind: String) -> MBIcon {
         switch kind {
@@ -245,14 +248,10 @@ private struct WeatherNowCard: View {
     let line: WeatherNowLine
 
     var body: some View {
-        let degrees: Int = Int(saturating: line.temperature.rounded())
         VStack(spacing: MB.Space.xs) {
             Text(line.city).mbText(.cardTitle)
             MBIconView(WeatherText.icon(line.kind), size: MB.Icon.l, color: MB.ink)
-            HStack(alignment: .firstTextBaseline, spacing: MB.Space.xxs) {
-                Text("\(degrees)").mbText(.heroFigure).monospacedDigit()
-                Text("°").mbText(.caption)
-            }
+            Text(WeatherText.deg(line.temperature)).mbText(.heroFigure).monospacedDigit()
             Text(line.word).mbText(.name, color: MB.inkSoft)
             Text(line.rainyLine + " · " + line.normalNote).mbText(.caption)
         }

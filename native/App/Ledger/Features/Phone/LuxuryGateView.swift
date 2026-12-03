@@ -20,7 +20,15 @@ struct LuxuryGateView: View {
                     .opacity(phase == .leaving ? 0 : 1)
                 Spacer(minLength: MB.Space.xxl)
             }
-            .frame(maxWidth: .infinity)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background {
+                LuxuryShowroom(onOpen: { (_: String) in })
+                    .overlay { Rectangle().fill(Color.clear).mbGlass(Rectangle(), tint: MB.glassTop, strong: true) }
+                    .opacity(phase == .leaving ? 0 : 0.55)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+                    .clipped()
+            }
         }
     }
 
@@ -30,7 +38,6 @@ struct LuxuryGateView: View {
                 MBStatusPill(text: "Not this time", state: .closed).transition(.mbCard)
             }
             MBAppIcon(app: .luxury, size: 60)
-            Text("Private sales").mbText(.caption)
             Text("By application only").mbText(.momentTitle).multilineTextAlignment(.center)
             Text(message(declined)).mbText(.body, color: MB.inkSoft).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
             action(e)

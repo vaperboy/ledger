@@ -149,7 +149,7 @@ struct LuxuryItemSheet: View {
         let date: String = BrandMoney.dateText(week: s.week, day: s.day)
         let reference: String = "LX-" + s.itemID.uppercased()
         let caption: String = financed ? "Paid now \u{00B7} loan of " + e.homeCurrency.short(s.finance?.loan ?? 0) + " for the rest" : "Paid now"
-        return .paid(MBReceiptSummary(id: reference + date, app: .luxury, brand: "Private sales", lines: lines, total: s.due, totalCaption: caption,
+        return .paid(MBReceiptSummary(id: reference + date, app: .luxury, brand: "Luxury", lines: lines, total: s.due, totalCaption: caption,
                                       currencyCode: e.homeCurrencyCode, dateText: date, reference: reference, targetID: "luxury-tab-vault"))
     }
 }

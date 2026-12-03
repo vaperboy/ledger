@@ -33,7 +33,7 @@ struct LuxuryView: View {
                 }
             }
         }
-        .mbScreen(title: "Private sales", accent: accent) {
+        .mbScreen(title: "Luxury", accent: accent) {
             if showApp, let e = store.engine {
                 MBCashPill(label: "Cash", amount: max(0, e.state.cash), currencyCode: e.homeCurrencyCode, spokenOwner: "you")
             }
@@ -58,7 +58,7 @@ struct LuxuryView: View {
     private func app(_ e: GameEngine) -> some View {
         VStack(spacing: MB.Space.m) {
             MBSegmented(selection: $tab, items: [Tab.showroom, Tab.vault], title: { (t: Tab) -> String in t == .showroom ? "Showroom" : "My vault" },
-                        style: .tabs, label: "Private sales")
+                        style: .tabs, label: "Luxury")
                 .accessibilityIdentifier("luxury-tabs")
                 .mbReceiptTarget("luxury-tab-vault")
                 .padding(.horizontal, MB.Space.page)

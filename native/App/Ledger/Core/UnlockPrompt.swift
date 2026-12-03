@@ -28,7 +28,7 @@ extension GameStore {
         case .auctions: return { self.openApp(.marketplace, tab: .auctions) }
         case .desk: return { self.openApp(.desk) }
         case .exchange: return { self.openApp(.market) }
-        case .government, .politics: return { self.openApp(.world) }
+        case .government, .politics: return AdminAccess.isAdmin ? { self.openApp(.admin) } : nil
         case .ventures: return { self.openVentures() }
         case .marketing:
             guard let id = first else { return nil }

@@ -15,7 +15,7 @@ struct NetWorthBankCard: View, Equatable {
     nonisolated static func == (a: NetWorthBankCard, b: NetWorthBankCard) -> Bool { a.summary == b.summary }
 
     var body: some View {
-        MBBankCard(summary: summary.card, style: .net, skin: MBSkinCatalog.skin(season.pass.equipped[SeasonReward.Kind.bankCard.rawValue]), onTap: { store.openApp(.stats) })
+        MBBankCard(summary: summary.card, style: .net, skin: MBSkinCatalog.skin(season.pass.equipped[SeasonReward.Kind.bankCard.rawValue]), onTap: { store.openApp(.profile, request: .stats) })
             .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { store.events.heroFrame = $0 }
             .accessibilityIdentifier("home-networth")
     }
@@ -199,7 +199,7 @@ struct HomeTilesRow: View, Equatable {
     var body: some View {
         let code: String = currencyCode
         HStack(spacing: MB.Space.s) {
-            tile("Week", id: "home-week", spoken: week.spoken, action: { store.openApp(.stats, request: .reports(.week)) }) {
+            tile("Week", id: "home-week", spoken: week.spoken, action: { store.openApp(.profile, request: .reports(.week)) }) {
                 MBRollingFigure(value: week.profit, format: { (v: Double) -> String in HomeMoney.signed(v, code: code) },
                                 tint: week.profit < -0.5 ? MB.loss : nil)
             }

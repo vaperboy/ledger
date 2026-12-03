@@ -173,7 +173,7 @@ struct ActivityView: View {
                 }
             }
         }
-        .mbScreen(title: "Where the money went", subtitle: "", accent: PhoneApp.stats.mbAccent, showsBack: true)
+        .mbScreen(title: "Where the money went", subtitle: "", accent: PhoneApp.profile.mbAccent, showsBack: true)
         .task(id: query) {
             try? await Task.sleep(nanoseconds: 150_000_000)
             guard !Task.isCancelled else { return }

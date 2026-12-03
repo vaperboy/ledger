@@ -5,9 +5,11 @@ extension ScreenShotsTests {
     func testD_AppsMoneyAndMarket() {
         letter = "D"
         phoneApp("Bank", "app-bank")
+        screen("app-bank-account") { inApp("no bank-pick-personal row") { tapID("bank-pick-personal", wait: 3) } }
         lower("app-bank-lower", on: appOpen, why: "the Bank did not open")
         appPart("app-bank-statements", "bank-tab-Statements", strip: "bank-tab-")
-        phoneApp("Stats", "app-stats")
+        phoneApp("Profile", "app-stats")
+        appPart("app-stats-tab", "profile-tab-Stats", strip: "profile-tab-")
         page("app-stats-reports") { inApp("no stats-reports row") { tapMid("stats-reports") || seekText("Reports") } }
         screen("S4-report-movements") { inApp("no stats-reports row or Transactions row") { tapMid("stats-reports") && tapText("Transactions", wait: 3) } }
         act { _ = tapBack(); pause(0.4) }
@@ -16,7 +18,7 @@ extension ScreenShotsTests {
         page("app-stats-money") { inApp("no stats-money row") { tapMid("stats-money") || seekText("Where the money went") } }
         page("app-stats-annual") { inApp("no stats-annual row: no finished year in this game") { tapMid("stats-annual", drags: 6) } }
         phoneApp("Insurance", "app-insurance")
-        phoneApp("Market", "app-market")
+        phoneApp("Invest", "app-market")
         for part in ["Invest", "Exchange"] {
             appPart("app-market-" + part.lowercased(), "market-tab-" + part, strip: "market-tab-")
         }
@@ -39,11 +41,15 @@ extension ScreenShotsTests {
         phoneApp("Rankings", "app-reviews", tab: "Reviews")
         phoneApp("Rankings", "app-rankings")
         screen("app-rankings-second-board") {
-            inApp("no board-kind-tradingResult segment") {
-                tapWhere(wait: 3) { (h: Hit) -> Bool in h.id == "board-kind-tradingResult" } || tapText("Trading result", wait: 1)
+            inApp("no board-kind selector") {
+                tapID("board-kind", wait: 3) && tapText("Trading result", wait: 2)
             }
         }
-        phoneApp("World", "app-world")
+        screen("app-world") {
+            openFromHome("world:overview")
+            appOpen = has("world-app", wait: 6)
+            return ok(appOpen, "the World panel did not open: it needs an administrator")
+        }
         for part in ["Countries", "People"] {
             screen("app-world-" + part.lowercased()) {
                 inApp("no world-tab-\(part) button") {
@@ -113,7 +119,7 @@ extension ScreenShotsTests {
             _ = openApp("Goals")
             return ok(has("goals-app", wait: 2), "no Goals tile on the Phone grid")
         }
-        for tab in ["Weekly", "Season", "Long-term"] {
+        for tab in ["Week", "Season", "Long"] {
             screen("goals-" + tab.lowercased()) { when(has("goals-app", wait: 1), off: "Goals did not open", "no \(tab) tab") { seekLabelPrefix(tab) } }
         }
         screen("app-season") {

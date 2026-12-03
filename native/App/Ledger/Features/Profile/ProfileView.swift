@@ -5,6 +5,10 @@ import Finance
 import Businesses
 import Simulation
 
+enum ProfileTab: String, CaseIterable, Hashable {
+    case profile = "Profile", stats = "Stats"
+}
+
 struct ProfileView: View {
     @Environment(GameStore.self) var store
     @Environment(OnlineSession.self) private var online
@@ -17,29 +21,17 @@ struct ProfileView: View {
     @State private var privacy: PrivacyLevel = .everyone
     @State private var seal = 1.0
     @State private var choosingPrivacy = false
+    @State private var tab: ProfileTab = .profile
     private let session = StoreSession.shared
     private static let lastSeenKey = "ledger.profile.lastSeenLevel"
 
     var body: some View {
         Group {
             if let e = store.engine {
-                MBScroll {
-                    if let s = summary {
-                        founder(s)
-                        InviteAcceptCard()
-                        MBRowStack {
-                            levelRow(s)
-                            wardrobeRow
-                            cabinetRow(s)
-                            trophiesRow(s)
-                            friendsRow
-                            groupsRow
-                            if online.isSignedIn, online.profile != nil { privacyRow }
-                        }
-                        .frame(maxWidth: .infinity)
-                        .mbCard()
-                        .mbStagger(1)
-                        accountCard
+                MBPager(items: ProfileTab.allCases, selection: $tab) { (t: ProfileTab) in
+                    switch t {
+                    case .profile: profilePage
+                    case .stats: StatsPanel()
                     }
                 }
                 .levelLadderPopup(isPresented: $showLadder, engine: e)
@@ -50,10 +42,46 @@ struct ProfileView: View {
                 .onChange(of: session.state.cabinet.items.count) { _, _ in rebuild(e) }
             }
         }
-        .mbScreen(title: "Profile", accent: PhoneApp.profile.mbAccent) { MBGoldPill(id: "profile") }
+        .mbScreen(title: "Profile", accent: PhoneApp.profile.mbAccent, pinned: {
+            MBSegmented(selection: $tab, items: ProfileTab.allCases, title: { (t: ProfileTab) -> String in t.rawValue },
+                        style: .tabs, label: "Profile sections", identifier: { (t: ProfileTab) -> String in "profile-tab-" + t.rawValue })
+                .padding(.horizontal, MB.Space.page)
+                .padding(.bottom, MB.Space.s)
+        }, trailing: { MBGoldPill(id: "profile") })
         .usernameChange(isPresented: $renaming)
         .task(id: online.isSignedIn) { await syncOnline(); await loadFriends() }
         .onChange(of: online.profile?.privacy) { _, new in if let new { privacy = new } }
+        .task { take(store.appRequest) }
+        .onChange(of: store.appRequest) { _, r in take(r) }
+    }
+
+    private func take(_ r: AppRequest?) {
+        switch r {
+        case .stats?, .reports(_)?: tab = .stats
+        default: break
+        }
+    }
+
+    private var profilePage: some View {
+        MBScroll {
+            if let s = summary {
+                founder(s)
+                InviteAcceptCard()
+                MBRowStack {
+                    levelRow(s)
+                    wardrobeRow
+                    cabinetRow(s)
+                    trophiesRow(s)
+                    friendsRow
+                    groupsRow
+                    if online.isSignedIn, online.profile != nil { privacyRow }
+                }
+                .frame(maxWidth: .infinity)
+                .mbCard()
+                .mbStagger(1)
+                accountCard
+            }
+        }
     }
 
     private func rebuild(_ e: GameEngine) {

@@ -5,8 +5,8 @@ extension ScreenShotsTests {
         letter = "Z4"
         shotNumber = 0
         let shots: [(route: String, key: String)] = [
-            ("app:bank", "empty-loans"),
-            ("app:bank", "empty-statements"),
+            ("bank:personal", "empty-loans"),
+            ("bank:personal", "empty-statements"),
             ("app:desk", "empty-desk"),
             ("app:news", "empty-news"),
             ("app:competition", "empty-reviews"),

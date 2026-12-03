@@ -12,7 +12,7 @@ enum WorldTab: String, CaseIterable, Hashable {
     case government = "Government", countries = "Countries", people = "People"
 }
 
-struct WorldApp: View {
+struct WorldPanel: View {
     @Environment(GameStore.self) var store
     @Environment(OnlineSession.self) private var online
     @Environment(\.mbZoomNamespace) private var zoomNS
@@ -26,7 +26,6 @@ struct WorldApp: View {
         Group {
             if let e = store.engine { shell(e) } else { Color.clear }
         }
-        .mbScreen(title: "World", subtitle: subtitle, accent: MBAccent.civic)
         .animation(MBMotion.fade, value: tab)
         .navigationDestination(item: $room) { (r: WorldRoom) in roomScreen(r) }
         .navigationDestination(item: $route) { (r: MarketRoute) in MarketDestination(route: r) }
@@ -37,14 +36,6 @@ struct WorldApp: View {
         .task { if case .world(let p)? = store.appRequest { room = WorldRoom(p) } }
         .onChange(of: store.appRequest) { _, r in if case .world(let p)? = r { room = WorldRoom(p) } }
         .accessibilityIdentifier("world-app")
-    }
-
-    private var subtitle: String {
-        switch tab {
-        case .government: return "One president, one treasury, every country"
-        case .countries: return "Every country, its cities and where to open a company"
-        case .people: return "Who you know and how you are seen"
-        }
     }
 
     private func shell(_ e: GameEngine) -> some View {
@@ -168,7 +159,7 @@ struct WorldOverviewSummary: ScreenSummary {
             date: CivicWords.date(r.week),
             balance: r.gov.treasury.balance,
             supply: supply.total,
-            inflation: supply.mints.isEmpty ? "None" : CivicWords.pct1((supply.total - supply.base) / supply.base),
+            inflation: NumberStyle.home.percentPoints((e.state.economy.inflationIndex - 1) * 100, decimals: 1, signed: true),
             priceLevel: e.state.economy.inflationIndex,
             donateLine: "A gift to the treasury. It buys nothing.",
             electionLine: electionLine(r, live: live, server: server),
@@ -290,7 +281,7 @@ struct WorldOverview: View {
             MBRollingFigure(value: s.balance, currency: s.currency, role: .heroFigure, kind: .amount, start: .value(seenTreasury))
             HStack(spacing: MB.Space.s) {
                 stat("In circulation") { MBMoney(amount: s.supply, currency: s.currency, role: .cardFigure) }
-                stat("Inflation so far") { Text(s.inflation).mbText(.cardFigure) }
+                stat("Inflation") { Text(s.inflation).mbText(.cardFigure) }
                 stat("Price level") {
                     MBRollingFigure(value: s.priceLevel, format: { (v: Double) -> String in NumberStyle.home.number(v, decimals: 3) }, start: .zero)
                 }
@@ -312,11 +303,9 @@ struct WorldOverview: View {
 
     private func rooms(_ s: WorldOverviewSummary) -> some View {
         let list: [WorldRoom] = [.donate, .election, .president, .record]
-        let items: [MBGridItem] = list.enumerated().map { (i: Int, w: WorldRoom) -> MBGridItem in
-            MBGridItem(id: w.rawValue, span: .half, kind: .half, priority: i)
-        }
-        return MBCardGrid(items: items) { (item: MBGridItem) in
-            if let w = WorldRoom(rawValue: item.id) {
+        return LazyVGrid(columns: [GridItem(.flexible(), spacing: MB.Space.gutter, alignment: .top), GridItem(.flexible(), alignment: .top)],
+                         spacing: MB.Space.gutter) {
+            ForEach(list) { (w: WorldRoom) in
                 CivicRoomTile(room: w, line: line(w, s)) { open(w) }
             }
         }

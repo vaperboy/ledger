@@ -134,9 +134,17 @@ enum TestHookRunner {
             guard let arg, let link = PhoneLink(key: arg) else { return false }
             store.selectTab(.phone)
             store.open(link)
+        case "stats":
+            store.selectTab(.phone)
+            store.openApp(.profile, request: .stats)
+        case "bank":
+            guard let tab = BankTab(rawValue: (extra ?? "account").capitalized) else { return false }
+            store.selectTab(.phone)
+            store.openBank(.personal, tab: tab)
         case "world":
             let section: WorldSection
             switch arg {
+            case "overview": section = .overview
             case "donate": section = .donate
             case "election": section = .election
             case "president": section = .president
@@ -145,7 +153,7 @@ enum TestHookRunner {
             default: return false
             }
             store.selectTab(.phone)
-            store.openApp(.world, request: .world(section))
+            store.openApp(.admin, request: .world(section))
         case "company":
             guard let arg, let id = liveCompanyID(arg, store: store) else { return false }
             store.selectTab(.company)
