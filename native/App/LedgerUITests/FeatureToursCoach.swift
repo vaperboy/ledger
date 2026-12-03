@@ -3,7 +3,7 @@ import XCTest
 final class FeatureCoachTours: FeatureTourCase {
     static let freshFlags: [String] = [
         "-firstRun.tour.hint.newCompany", "-firstRun.tour.hint.ventures", "-firstRun.tour.hint.phone", "-firstRun.tour.hint.store",
-        "-firstRun.tour.hint.bank", "-firstRun.tour.hint.market"
+        "-firstRun.tour.hint.bank", "-firstRun.tour.hint.invest"
     ].flatMap { (flag: String) -> [String] in [flag, "NO"] }
 
     override var launchFlags: [String] { Self.baseFlags + Self.freshFlags }
