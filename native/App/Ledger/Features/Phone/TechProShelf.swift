@@ -52,7 +52,7 @@ extension TechProApp {
     }
 
     private func shelfChips(_ s: TechProShelfSummary) -> some View {
-        MBHScroll {
+        WrapRow(spacing: MB.Space.s) {
             MBChip(title: TechShelf.all.title, isSelected: shelf == .all) { shelf = .all }
                 .accessibilityIdentifier("tp-shelf-all")
             MBChip(title: TechShelf.sale.title, isSelected: shelf == .sale) { shelf = .sale }
@@ -62,15 +62,17 @@ extension TechProApp {
                     .accessibilityIdentifier("tp-shelf-\(c.rawValue)")
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private var sortChips: some View {
-        MBHScroll {
+        WrapRow(spacing: MB.Space.s) {
             ForEach(PriceSort.allCases, id: \.self) { (p: PriceSort) in
                 MBChip(title: p.rawValue, icon: p == sort ? .sort : nil, isSelected: p == sort) { sort = p }
                     .accessibilityIdentifier("tp-sort-\(p)")
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     @ViewBuilder var ordersTab: some View {
@@ -121,12 +123,6 @@ extension TechProApp {
             TechProCheckoutSummary.make(e, companyID: companyID, lines: basket, delivery: delivery)
         }) {
             MBScroll {
-                if s.payers.count > 1 {
-                    VStack(alignment: .leading, spacing: MB.Space.s) {
-                        Text("Paid by").mbText(.caption)
-                        BrandPayerChips(choices: s.payers, selected: companyID) { (id: Int) in select(id) }
-                    }
-                }
                 basketCard(s)
                 if s.needsShipping {
                     deliveryCard(s)

@@ -88,7 +88,7 @@ struct AuctionsApp: View {
             }
         }
         .environment(\.mbAccent, accent)
-        .mbScreen(title: "Marketplace", accent: accent, pinned: { PhoneTabBar() }, trailing: {
+        .mbScreen(title: "Marketplace", accent: accent, pinned: { MarketplaceBar() }, trailing: {
             if let currency {
                 MBCashPill(label: "Cash", amount: Double(session.spendableCash) * rate, currencyCode: currency.country.currencyCode, spokenOwner: "you")
             }

@@ -103,7 +103,7 @@ struct OrderPreview: Equatable {
 
     private func defaultAmount(_ lo: Double, _ hi: Double, _ step: Double) -> Double {
         switch kind {
-        case .buyAsset: return min(max(lo, ((hi / 4) / max(step, 1)).rounded() * max(step, 1)), hi)
+        case .buyAsset: return lo
         case .sellPosition: return 1
         case .exchange, .live: return min(max(lo, 1), min(10, hi))
         case .fundCommit: return 0
@@ -357,6 +357,7 @@ struct MarketOrderTicket: View {
     @State private var model: MarketOrderModel
     @State private var book: LiveBook?
     @State private var bookLoading: Bool = false
+    @State private var amountText: String = ""
     var kind: MarketOrderKind
     var live: ExchangeLiveModel?
 
@@ -588,6 +589,8 @@ struct MarketOrderTicket: View {
                 }
                 if !(model.market && isLive) { limitControls }
                 if case .exchange = kind { exchangeLines(p) }
+            case .buyAsset:
+                amountField(p)
             case .fundCommit:
                 MBTermCapsules(total: 10, done: 0)
                 Text("The fund calls money in steps, charges fees and pays back as it sells. Most return comes late. You can sell your share later at a discount.")
@@ -598,6 +601,34 @@ struct MarketOrderTicket: View {
             default: EmptyView()
             }
         }
+    }
+
+    @ViewBuilder private func amountField(_ p: OrderPreview) -> some View {
+        if let c = cur {
+            MBField(text: $amountText, placeholder: "0", prefix: c.country.currencySymbol, isAmount: true)
+                .accessibilityIdentifier("ticket-amount")
+                .onChange(of: amountText) { _, new in typed(new, c, p.sliderRange) }
+                .onChange(of: model.amount) { _, new in synced(new, c) }
+        }
+    }
+
+    private func amountDigits(_ internalAmount: Double, _ c: Currency) -> String {
+        let local: Double = (internalAmount / c.rate).rounded()
+        return local > 0 ? String(Int(saturating: local)) : ""
+    }
+
+    private func typed(_ text: String, _ c: Currency, _ range: ClosedRange<Double>) {
+        let cleaned: String = text.replacingOccurrences(of: ",", with: ".").filter { (ch: Character) -> Bool in ch.isNumber || ch == "." }
+        let wanted: Double = (Double(cleaned) ?? 0) * c.rate
+        let clamped: Double = min(max(wanted, range.lowerBound), range.upperBound)
+        if abs(model.amount - clamped) > 0.0001 { model.amount = clamped }
+        if clamped < wanted - 0.5 { amountText = amountDigits(clamped, c) }
+    }
+
+    private func synced(_ amount: Double, _ c: Currency) {
+        let cleaned: String = amountText.replacingOccurrences(of: ",", with: ".").filter { (ch: Character) -> Bool in ch.isNumber || ch == "." }
+        let shown: Double = ((Double(cleaned) ?? 0) * c.rate)
+        if abs(shown - amount) > c.rate { amountText = amountDigits(amount, c) }
     }
 
     private var isLive: Bool {

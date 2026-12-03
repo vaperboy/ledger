@@ -262,9 +262,9 @@ struct TechProProduct: View {
     var onAdd: (StoreOrders.Line) -> Void
     var onBack: () -> Void
 
-    @Namespace private var wash
     @State private var ownPick = ""
     @State private var ownQty = 1
+    @Namespace private var wash
 
     var body: some View {
         let s = summary
@@ -280,7 +280,7 @@ struct TechProProduct: View {
     }
 
     @ViewBuilder private func content(_ s: TechProItemSummary) -> some View {
-        BrandHero(source: s.chosen?.photo, photoID: "tp-photo-" + s.equipmentID, namespace: wash, fallbackIcon: s.chosen?.icon ?? .laptop)
+        BrandHero(source: s.chosen?.photo, fallbackIcon: s.chosen?.icon ?? .laptop)
         VStack(alignment: .leading, spacing: MB.Space.xs) {
             Text(s.name).mbText(.screenTitle)
             Text(s.kindLine).mbText(.caption)
@@ -463,7 +463,7 @@ struct TechProProduct: View {
                     .accessibilityIdentifier("tp-add")
             }
             .padding(.horizontal, MB.Space.page)
-            .padding(.vertical, MB.Space.m)
+            .padding(.top, MB.Space.m)
             .background(MB.ground)
         }
     }

@@ -98,20 +98,20 @@ struct MarketInvestPage: View {
     var body: some View {
         if let e = store.engine, let s = store.summary("market.invest", { InvestSummary.make($0) }) {
             let cur: Currency = e.homeCurrency
-            MBScroll {
-                hero(s, cur)
-                if !s.positions.isEmpty { positions(s, cur) }
-                InvestOffersSection(summary: s, ticket: $ticket)
-                PartnerSharesSection(part: .holdings)
-                fundManager(s)
-            }
-            .safeAreaInset(edge: .bottom, spacing: 0) {
+            VStack(spacing: 0) {
+                MBScroll {
+                    hero(s, cur)
+                    if !s.positions.isEmpty { positions(s, cur) }
+                    InvestOffersSection(summary: s, ticket: $ticket)
+                    PartnerSharesSection(part: .holdings)
+                    fundManager(s)
+                }
                 Button("Buy") { ticket = .buyAsset(assetID: nil) }
                     .buttonStyle(MBPrimaryButtonStyle(size: .large))
                     .accessibilityIdentifier("invest-buy")
                     .padding(.horizontal, MB.Space.page)
-                    .padding(.vertical, MB.Space.s)
-                    .background(LinearGradient(colors: [MB.ground.opacity(0), MB.ground], startPoint: .top, endPoint: .bottom))
+                    .padding(.top, MB.Space.s)
+                    .background(MB.ground)
             }
             .mbSheet(item: $ticket, detent: .full) { (k: MarketOrderKind) in MarketOrderTicket(kind: k).environment(store) }
             .task { await PartnerSharesModel.shared.refresh(online) }
@@ -121,7 +121,7 @@ struct MarketInvestPage: View {
     @ViewBuilder private func hero(_ s: InvestSummary, _ cur: Currency) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.m) {
             if s.positions.isEmpty {
-                MBEmptyState(drawing: .emptyPortfolio, title: "You hold no shares or funds yet. Pick one under Overview to invest.")
+                MBEmptyState(drawing: .emptyPortfolio, title: "Tap Buy to invest.")
                     .mbCard()
                     .accessibilityIdentifier("empty-portfolio")
             } else {

@@ -12,7 +12,20 @@ struct AtlasPolicy: Equatable, Identifiable, Sendable {
     let yearly: Double
     let weekly: Double
     let number: String
-    let art: ArtSource?
+    let icon: MBIcon
+
+    static func icon(for product: String) -> MBIcon {
+        switch product {
+        case "prop": return .building
+        case "liab": return .scales
+        case "cyber": return .lock
+        case "bi": return .hourglass
+        case "key": return .person
+        case "prof": return .licence
+        case "stock": return .opsBox
+        default: return .shield
+        }
+    }
 }
 
 struct AtlasSummary: ScreenSummary {
@@ -34,7 +47,7 @@ struct AtlasSummary: ScreenSummary {
         let companies: [Company] = e.state.companies.filter { (c: Company) -> Bool in c.status.isLive }
         let live: [BrandPayer] = companies.map { (c: Company) -> BrandPayer in
             BrandPayer(id: c.id, name: c.name, cash: c.cash, after: c.cash, currencyCode: e.currency(for: c).country.currencyCode,
-                       shortBy: 0, note: e.tradeName(c))
+                       shortBy: 0)
         }
         let co: Company? = e.state.company(companyID)
         let cur: Currency = co.map { e.currency(for: $0) } ?? e.homeCurrency
@@ -44,7 +57,7 @@ struct AtlasSummary: ScreenSummary {
         let policies: [AtlasPolicy] = rows.map { (p: InsurancePolicyRow) -> AtlasPolicy in
             AtlasPolicy(id: p.id, name: p.name, blurb: p.blurb, isOn: p.isOn, yearly: p.weeklyPremium * 52, weekly: p.weeklyPremium,
                         number: e.policyRecord(companyID: companyID, product: p.id)?.number ?? "",
-                        art: ArtLibrary.cellSource(.items, ArtLibrary.itemKey(group: "insurance", familyKey: p.id, seed: p.id) ?? ""))
+                        icon: AtlasPolicy.icon(for: p.id))
         }
         return AtlasSummary(live: live, policies: policies, activeCount: o?.activeCount ?? 0, count: rows.count,
                             yearlyTotal: (o?.weeklyPremiums ?? 0) * 52, insurerName: o?.insurer?.name, deductible: cur.scaledPrice(10000),
@@ -87,7 +100,7 @@ struct AtlasApp: View {
 
     var body: some View {
         content
-            .mbScreen(title: app.title, accent: app.mbAccent) {
+            .mbScreen(title: app.title, accent: app.mbAccent, pinned: { insureMenu }) {
                 if let s = summary, let name = payerName(s) {
                     MBCashPill(label: "Cash", amount: s.cash, currencyCode: s.currencyCode, spokenOwner: name)
                 }
@@ -100,6 +113,14 @@ struct AtlasApp: View {
             .onChange(of: center.current?.id) { _, id in
                 if id == nil, locking { lock() }
             }
+    }
+
+    @ViewBuilder private var insureMenu: some View {
+        if let s = summary, s.live.count > 1 {
+            BrandPayerMenu(prefix: "Insure", choices: s.live, selected: liveID ?? 0, fresh: freshIDs(s)) { (id: Int) in companyID = id }
+                .padding(.horizontal, MB.Space.page)
+                .padding(.vertical, MB.Space.xs)
+        }
     }
 
     private func payerName(_ s: AtlasSummary) -> String? {
@@ -119,11 +140,6 @@ struct AtlasApp: View {
         } else if let s = summary, !s.live.isEmpty {
             MBScroll {
                 VStack(alignment: .leading, spacing: MB.Space.l) {
-                    if s.live.count > 1 {
-                        Text("Insured company").mbText(.overline, color: MB.inkSoft)
-                        BrandPayerChips(choices: s.live, selected: liveID ?? 0, fresh: freshIDs(s)) { (id: Int) in companyID = id }
-                            .padding(.horizontal, -MB.Space.page)
-                    }
                     shieldCard(s)
                     if s.hasOverview {
                         LazyVGrid(columns: [GridItem(.flexible(), spacing: MB.Space.m), GridItem(.flexible(), spacing: MB.Space.m)], spacing: MB.Space.m) {
@@ -203,10 +219,7 @@ struct AtlasApp: View {
     }
 
     private func art(_ p: AtlasPolicy, size: CGFloat) -> some View {
-        ArtImage(source: p.art, size: CGSize(width: size, height: size), shape: .rounded(MB.Radius.slot / size)) {
-            MBIconView(.shield, size: size * 0.5, color: accent)
-                .frame(width: size, height: size)
-        }
+        MBIconTile(icon: p.icon, accent: app.mbAccent, size: size)
     }
 
     private func quoteSheet(_ p: AtlasPolicy) -> some View {
@@ -230,9 +243,11 @@ struct AtlasApp: View {
                 }
                 if let insurer {
                     MBRow(title: "Insurer: \(insurer)", leading: { MBIconView(.check, size: MB.Icon.m, color: MB.gain) })
-                } else {
-                    MBRow(title: "No insurer chosen for \(company)", leading: { MBIconView(.check, size: MB.Icon.m, color: MB.caution) })
                 }
+            }
+            if insurer == nil {
+                MBRow(title: "No insurer chosen for \(company)", leading: { MBIconView(.warning, size: MB.Icon.m, color: MB.caution) })
+                    .accessibilityIdentifier("atlas-no-insurer")
             }
             VStack(alignment: .leading, spacing: 0) {
                 fact("Starts", s?.startText ?? "")
@@ -247,10 +262,9 @@ struct AtlasApp: View {
                 }
                 .buttonStyle(MBQuietButtonStyle())
             }
-            if let s {
+            if let s, insurer != nil {
                 BrandPayBar(total: p.yearly, currencyCode: s.currencyCode, caption: "a year, paid weekly from " + company,
-                            holdTitle: "Hold to buy cover",
-                            blockedReason: insurer == nil ? "Choose an insurer for \(company) first." : nil,
+                            holdTitle: "Hold to buy cover", blockedReason: nil,
                             askBelow: s.askBelow, identifier: "atlas-confirm") { buy(p, s, company) }
             }
         }

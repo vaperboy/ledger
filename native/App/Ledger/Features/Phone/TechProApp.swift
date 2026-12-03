@@ -125,7 +125,7 @@ enum TechProTiles {
 
     static func payers(_ e: GameEngine) -> [BrandPayer] {
         e.state.companies.filter { (c: Company) -> Bool in c.status.isLive }.map { (c: Company) -> BrandPayer in
-            BrandPayer(id: c.id, name: c.name, cash: c.cash, after: c.cash, currencyCode: e.currency(for: c).country.currencyCode, shortBy: 0, note: "")
+            BrandPayer(id: c.id, name: c.name, cash: c.cash, after: c.cash, currencyCode: e.currency(for: c).country.currencyCode, shortBy: 0)
         }
     }
 }
@@ -344,7 +344,7 @@ struct TechProApp: View {
     var body: some View {
         page
             .mbConfirm($pending)
-            .mbScreen(title: "TechPro", accent: PhoneApp.techPro.mbAccent) { trailing }
+            .mbScreen(title: "TechPro", accent: PhoneApp.techPro.mbAccent, pinned: { payerMenu }) { trailing }
             .mbBack(step == .browse ? nil : { back() })
             .swipeBackEnabled(canStep: { step != .browse }, step: { back() })
             .onAppear { start() }
@@ -361,6 +361,14 @@ struct TechProApp: View {
             if let s = store.summary("tp.store.\(companyID)", { (e: GameEngine) -> TechProStoreSummary in TechProStoreSummary.make(e, companyID: companyID) }), !s.companyName.isEmpty {
                 MBCashPill(label: "Cash", amount: s.cash, currencyCode: s.currencyCode, spokenOwner: s.companyName)
             }
+        }
+    }
+
+    @ViewBuilder private var payerMenu: some View {
+        if let s = store.summary("tp.store.\(companyID)", { (e: GameEngine) -> TechProStoreSummary in TechProStoreSummary.make(e, companyID: companyID) }), s.payers.count > 1 {
+            BrandPayerMenu(prefix: step == .checkout ? "Paid by" : "Buying for", choices: s.payers, selected: companyID) { (id: Int) in select(id) }
+                .padding(.horizontal, MB.Space.page)
+                .padding(.vertical, MB.Space.xs)
         }
     }
 
@@ -404,12 +412,6 @@ struct TechProApp: View {
     @ViewBuilder private var storeTab: some View {
         if let s = store.summary("tp.store.\(companyID)", { (e: GameEngine) -> TechProStoreSummary in TechProStoreSummary.make(e, companyID: companyID) }) {
             MBScroll {
-                if s.payers.count > 1 {
-                    VStack(alignment: .leading, spacing: MB.Space.s) {
-                        Text("Shopping for").mbText(.caption)
-                        BrandPayerChips(choices: s.payers, selected: companyID) { (id: Int) in select(id) }
-                    }
-                }
                 hero(s)
                 departmentRow(s)
                 if !s.deals.isEmpty {
@@ -447,7 +449,7 @@ struct TechProApp: View {
                 MBRingGauge(value: Double(s.fitted) / Double(max(1, s.needed)), label: "Kit in place", tone: s.fitted == s.needed ? .gain : .brass, size: .s64)
                 VStack(alignment: .leading, spacing: MB.Space.xs) {
                     Text(s.title).mbText(.screenTitle)
-                    Text("Cash").mbText(.caption)
+                    Text("\(s.fitted) of \(s.needed) in place").mbText(.caption)
                 }
                 Spacer(minLength: 0)
             }
@@ -459,12 +461,13 @@ struct TechProApp: View {
     }
 
     private func departmentRow(_ s: TechProStoreSummary) -> some View {
-        MBHScroll {
+        WrapRow(spacing: MB.Space.s) {
             ForEach(s.departments, id: \.self) { (c: TechCategory) in
                 MBChip(title: c.rawValue, icon: c.mbIcon) { shelf = .dept(c); tab = .products }
                     .accessibilityIdentifier("tp-category-\(c.rawValue)")
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     func tileGrid(_ tiles: [TechTileSummary]) -> some View {
