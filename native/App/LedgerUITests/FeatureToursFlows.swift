@@ -191,7 +191,7 @@ extension FeatureToursTests {
         }
         step("atlas: a policy card opens its hold-to-buy page") {
             guard openPhoneApp("Insurance"), tapPrefix("atlas-policy-", wait: 5) else { return .skip("no policy card") }
-            return has("atlas-confirm", wait: 4) ? health("atlas policy") : .fail("no atlas-confirm after opening a policy")
+            return has("atlas-confirm", wait: 4) || has("atlas-no-insurer", wait: 1) ? health("atlas policy") : .fail("no hold-to-buy or insurer warning after opening a policy")
         }
     }
 

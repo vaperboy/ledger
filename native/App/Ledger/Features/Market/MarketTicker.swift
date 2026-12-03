@@ -61,6 +61,44 @@ struct MarketTickerBand: View, Equatable {
     static func == (l: MarketTickerBand, r: MarketTickerBand) -> Bool { l.summary == r.summary }
 
     var body: some View {
-        MBTicker(items: summary.items, onTap: onTap)
+        ScrollView(.horizontal) {
+            HStack(spacing: MB.Space.xl) {
+                ForEach(summary.items) { (item: MBTickerItem) in
+                    Button {
+                        MBHaptics.play(.tick)
+                        onTap(item.id)
+                    } label: { cell(item) }
+                        .buttonStyle(.plain)
+                }
+            }
+            .padding(.horizontal, MB.Space.page)
+            .frame(minHeight: 32)
+        }
+        .scrollIndicators(.hidden)
+        .frame(height: 32)
+        .frame(maxWidth: .infinity)
+        .background(MB.chromeTop)
+        .overlay(alignment: .top) { Rectangle().fill(MB.hair).frame(height: MB.Stroke.hair) }
+        .overlay(alignment: .bottom) { Rectangle().fill(MB.hair).frame(height: MB.Stroke.hair) }
+        .accessibilityLabel("Market ticker")
+    }
+
+    @ViewBuilder private func cell(_ item: MBTickerItem) -> some View {
+        HStack(spacing: MB.Space.xs) {
+            if let headline = item.headline {
+                Circle().fill(MB.info).frame(width: 6, height: 6)
+                Text(headline).mbText(.micro, color: MB.inkSoft).lineLimit(1)
+            } else {
+                Text(item.label).mbText(.micro, color: MB.inkSoft)
+                MBRollingFigure(value: item.value, currency: item.currency, role: .smallFigure, kind: .amount,
+                                unit: item.unit, decimals: item.decimals)
+                MBPill(text: NumberStyle.home.percent(abs(item.change) < 0.0005 ? 0 : item.change, signed: true), direction: direction(item.change))
+            }
+        }
+        .fixedSize()
+    }
+
+    private func direction(_ change: Double) -> MBPill.Direction {
+        change > 0.0005 ? .up : change < -0.0005 ? .down : .flat
     }
 }

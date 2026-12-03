@@ -262,9 +262,9 @@ struct TechProProduct: View {
     var onAdd: (StoreOrders.Line) -> Void
     var onBack: () -> Void
 
-    @Namespace private var wash
     @State private var ownPick = ""
     @State private var ownQty = 1
+    @Namespace private var wash
 
     var body: some View {
         let s = summary
@@ -280,7 +280,7 @@ struct TechProProduct: View {
     }
 
     @ViewBuilder private func content(_ s: TechProItemSummary) -> some View {
-        BrandHero(source: s.chosen?.photo, photoID: "tp-photo-" + s.equipmentID, namespace: wash, fallbackIcon: s.chosen?.icon ?? .laptop)
+        BrandHero(source: s.chosen?.photo, fallbackIcon: s.chosen?.icon ?? .laptop)
         VStack(alignment: .leading, spacing: MB.Space.xs) {
             Text(s.name).mbText(.screenTitle)
             Text(s.kindLine).mbText(.caption)
@@ -446,10 +446,10 @@ struct TechProProduct: View {
     @ViewBuilder private func bottomBar(_ s: TechProItemSummary) -> some View {
         if s.chosenKey == "co", let l = s.listings.first(where: { (x: TechListing) -> Bool in x.id == ownPick }) ?? s.listings.first {
             BrandPayBar(total: l.price * Double(ownQty), currencyCode: s.currencyCode, caption: "From \(l.sellerName)", holdTitle: "Hold to buy", blockedReason: nil,
-                        askBelow: s.askBelow, identifier: "tp-pay-own") { await payListing(s, l) }
+                        askBelow: s.askBelow, identifier: "tp-pay-own", clearsDock: true) { await payListing(s, l) }
         } else if s.chosenKey == "own", let o = s.softOffers.first(where: { (x: TechSoftOffer) -> Bool in String(x.id) == ownPick }) ?? s.softOffers.first {
             BrandPayBar(total: o.cost, currencyCode: s.currencyCode, caption: "From \(o.producer)", holdTitle: "Hold to buy", blockedReason: nil,
-                        askBelow: s.askBelow, identifier: "tp-pay-own") { await paySoft(s, o) }
+                        askBelow: s.askBelow, identifier: "tp-pay-own", clearsDock: true) { await paySoft(s, o) }
         } else if let p = s.purchase {
             HStack(spacing: MB.Space.m) {
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
@@ -463,7 +463,8 @@ struct TechProProduct: View {
                     .accessibilityIdentifier("tp-add")
             }
             .padding(.horizontal, MB.Space.page)
-            .padding(.vertical, MB.Space.m)
+            .padding(.top, MB.Space.m)
+            .padding(.bottom, MB.Space.tabBarClearance)
             .background(MB.ground)
         }
     }

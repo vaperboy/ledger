@@ -29,7 +29,7 @@ struct HaggleSummary: Equatable {
 
 enum MarketHaggle {
     static func party(_ s: HaggleSummary) -> MBTalkParty {
-        MBTalkParty(name: s.seller, role: "Private seller", face: MarketSeller.art(s.seller), mood: s.patience)
+        MBTalkParty(name: s.seller, role: "Seller", face: MarketSeller.art(s.seller), mood: s.patience)
     }
 
     static func line(_ id: String, _ party: MBTalkParty, _ text: String) -> MBChatMessage {
@@ -79,10 +79,8 @@ struct MarketplaceListingPage: View {
     var companyID: Int
     var today: Int
     var refusedHere: Bool
-    var namespace: Namespace.ID
     var onRefused: (String) -> Void
     var onBought: () -> Void
-    var onBack: () -> Void
 
     @State private var talking = false
     @State private var blocked = false
@@ -106,10 +104,7 @@ struct MarketplaceListingPage: View {
         let agoText: String = ago == 0 ? "today" : (ago == 1 ? "yesterday" : "\(ago) days ago")
         let photo: ArtSource? = MarketPhoto.source(family: listing.family, art: listing.art, seed: listing.id)
         return MBScroll {
-            ZStack(alignment: .topLeading) {
-                BrandHero(source: photo, photoID: "mk-photo-" + listing.id, namespace: namespace, fallbackIcon: .cart)
-                MBRoundButton(icon: .back, label: "Back", size: 32) { onBack() }.padding(MB.Space.m)
-            }
+            BrandHero(source: photo, fallbackIcon: .cart)
             VStack(alignment: .leading, spacing: MB.Space.l) {
                 MBMoney(amount: listing.askingPrice, currency: cur, role: .heroFigure, kind: .cost).mbStagger(0)
                 VStack(alignment: .leading, spacing: MB.Space.xs) {
@@ -122,7 +117,7 @@ struct MarketplaceListingPage: View {
                     MBPortrait(face: MarketSeller.art(listing.sellerName), name: listing.sellerName, mood: nil, size: .m, label: listing.sellerName)
                     VStack(alignment: .leading, spacing: MB.Space.xxs) {
                         Text(listing.sellerName).mbText(.name)
-                        Text("Private seller in \(listing.city)").mbText(.caption)
+                        Text(listing.city).mbText(.caption)
                     }
                     Spacer(minLength: 0)
                 }
@@ -179,6 +174,7 @@ struct MarketplaceListingPage: View {
         .accessibilityIdentifier("mk-message")
         .padding(.horizontal, MB.Space.page)
         .padding(.top, MB.Space.m)
+        .padding(.bottom, MB.Space.tabBarClearance)
         .background(MB.ground)
     }
 }

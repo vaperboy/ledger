@@ -480,10 +480,9 @@ struct PlayerDealChat: View {
 struct PlayerListingPage: View {
     @Environment(GameStore.self) var store
     @Environment(OnlineSession.self) private var online
+    @Environment(\.dismiss) private var dismiss
     @ObservedObject var model: PlayerMarketModel
     var listingID: String
-    var namespace: Namespace.ID
-    var onClose: () -> Void
 
     @State private var talking = false
     @State private var profile: MarketSellerPick? = nil
@@ -496,7 +495,7 @@ struct PlayerListingPage: View {
             if let l = listing {
                 content(l)
             } else {
-                MBEmptyState.nothingFound(title: "This listing is gone.", actionTitle: "Back", action: { onClose() })
+                MBEmptyState.nothingFound(title: "This listing is gone.", actionTitle: "Back", action: { dismiss() })
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
@@ -514,10 +513,7 @@ struct PlayerListingPage: View {
         let amount: Double = store.engine.map { (e: GameEngine) -> Double in e.internalAmount(l.price, currency: l.currency) } ?? l.price
         let photo: ArtSource? = MarketPhoto.source(family: l.family, art: "", seed: l.itemID)
         return MBScroll {
-            ZStack(alignment: .topLeading) {
-                BrandHero(source: photo, photoID: "mk-photo-" + l.id, namespace: namespace, fallbackIcon: .cart)
-                MBRoundButton(icon: .back, label: "Back", size: 32) { onClose() }.padding(MB.Space.m)
-            }
+            BrandHero(source: photo, fallbackIcon: .cart)
             .overlay(alignment: .bottomTrailing) {
                 MBStatusPill(text: ListingFormat.condition(cond), state: .ok, overPicture: true).padding(MB.Space.m)
             }
@@ -648,6 +644,7 @@ struct PlayerListingPage: View {
         }
         .padding(.horizontal, MB.Space.page)
         .padding(.top, MB.Space.m)
+        .padding(.bottom, MB.Space.tabBarClearance)
         .background(MB.ground)
     }
 
@@ -1018,22 +1015,18 @@ struct MarketPickItemSheet: View {
 struct InventoryItemPage: View {
     @Environment(GameStore.self) var store
     @Environment(OnlineSession.self) private var online
+    @Environment(\.dismiss) private var dismiss
     @ObservedObject var model: PlayerMarketModel
     var itemID: String
-    var onClose: () -> Void
 
     @State private var price: Double = 0
     @State private var listing = false
     @State private var pending: PendingAction? = nil
-    @Namespace private var hero
 
     var body: some View {
         if let e = store.engine, let i = e.inventoryItem(itemID) {
             MBScroll {
-                ZStack(alignment: .topLeading) {
-                    BrandHero(source: MarketPhoto.source(family: i.family, art: "", seed: i.id), photoID: "mk-inv-photo-" + i.id, namespace: hero, fallbackIcon: .cart)
-                    MBRoundButton(icon: .back, label: "Back", size: 32) { onClose() }.padding(MB.Space.m)
-                }
+                BrandHero(source: MarketPhoto.source(family: i.family, art: "", seed: i.id), fallbackIcon: .cart)
                 .overlay(alignment: .bottomTrailing) {
                     if i.inRepair { MBStatusPill(text: "At the garage", state: .tight, overPicture: true).padding(MB.Space.m) }
                 }
@@ -1057,7 +1050,7 @@ struct InventoryItemPage: View {
             .safeAreaInset(edge: .bottom, spacing: 0) { actions(e, i) }
             .mbSheet(isPresented: $listing, title: "List for sale", detent: .fit) { listSheet(e, i) }
         } else {
-            MBEmptyState.nothingFound(title: "That item is gone.", actionTitle: "Back", action: { onClose() })
+            MBEmptyState.nothingFound(title: "That item is gone.", actionTitle: "Back", action: { dismiss() })
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
     }
@@ -1111,7 +1104,7 @@ struct InventoryItemPage: View {
                     Button(c.name) {
                         pending = PendingAction(title: "Stock \(i.title) at \(c.name)?", message: "The dealership buys it at what you paid and sells it to customers.", button: "Stock it") {
                             let r: SettingResult? = store.act { (g: inout GameEngine) -> SettingResult in g.stockInventoryItem(itemID: i.id, companyID: c.id) }
-                            if let why = r?.reason { store.show(why, tone: "bad") } else { store.show("\(i.title) is on the lot at \(c.name).", tone: "good"); onClose() }
+                            if let why = r?.reason { store.show(why, tone: "bad") } else { store.show("\(i.title) is on the lot at \(c.name).", tone: "good"); dismiss() }
                         }
                     }
                     .buttonStyle(MBSecondaryButtonStyle(size: .regular))
@@ -1134,7 +1127,7 @@ struct InventoryItemPage: View {
                     Button("Keep it") {
                         pending = PendingAction(title: "Keep \(i.title)?", message: "It goes back into your vault.", button: "Keep it") {
                             let r: SettingResult? = store.act { (g: inout GameEngine) -> SettingResult in g.keepInventoryLuxury(itemID: i.id) }
-                            if let why = r?.reason { store.show(why, tone: "bad") } else { store.show("\(i.title) is back in your vault.", tone: "good"); onClose() }
+                            if let why = r?.reason { store.show(why, tone: "bad") } else { store.show("\(i.title) is back in your vault.", tone: "good"); dismiss() }
                         }
                     }
                     .buttonStyle(MBSecondaryButtonStyle(size: .regular))
@@ -1145,6 +1138,7 @@ struct InventoryItemPage: View {
         }
         .padding(.horizontal, MB.Space.page)
         .padding(.top, MB.Space.m)
+        .padding(.bottom, MB.Space.tabBarClearance)
         .background(MB.ground)
     }
 
@@ -1162,7 +1156,7 @@ struct InventoryItemPage: View {
                         store.show(why, tone: "bad")
                     case .done:
                         store.show("\(i.title) is for sale.", tone: "good")
-                        onClose()
+                        dismiss()
                     case .answered:
                         break
                     }

@@ -27,7 +27,6 @@ struct MarketCard: View {
     static let bandHeight: CGFloat = 104
 
     let tile: MarketTile
-    let namespace: Namespace.ID
 
     @Environment(GameStore.self) private var store
     @Environment(\.mbAccent) private var accent
@@ -45,14 +44,10 @@ struct MarketCard: View {
                 .frame(height: Self.bandHeight)
                 .overlay {
                     GeometryReader { geo in
-                        ArtImage(source: tile.photo, size: geo.size, shape: .rounded(0)) {
-                            MBIconView(.cart, size: 24, color: MB.inkFaint)
-                                .frame(width: geo.size.width, height: geo.size.height)
-                        }
+                        BrandPhoto(source: tile.photo, size: geo.size, icon: .cart, iconSize: 24)
                     }
                 }
                 .clipped()
-                .matchedGeometryEffect(id: "mk-photo-" + tile.id, in: namespace, isSource: true)
                 .overlay { MBPictureBand(art: nil, kind: tile.kindLine, status: status, height: Self.bandHeight) }
             VStack(alignment: .leading, spacing: MB.Space.xs) {
                 if let currency {

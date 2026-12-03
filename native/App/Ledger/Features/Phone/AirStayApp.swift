@@ -82,7 +82,6 @@ struct StayCard: Equatable, Identifiable, Sendable {
     var currency: Currency
     var street: StayStreet
     var photo: ArtSource?
-    var photoID: String
 }
 
 struct StayLine: Equatable, Identifiable, Sendable {
@@ -143,7 +142,7 @@ struct AirStayExploreSummary: ScreenSummary {
         var detail: String = "\(Int(o.listing.squareMetres)) m\u{00B2}"
         if let n = e.officeCapacity(forListing: o.listing, companyID: o.originCompanyID) { detail += n == 1 ? " \u{00B7} 1 desk" : " \u{00B7} \(n) desks" }
         return StayCard(id: o.id, title: o.title, kindLine: "\(o.buildingType) \u{00B7} \(o.cityName)", detailLine: detail, rent: rent, currency: cur,
-                        street: StayStreet(location: o.listing.location), photo: StayPhotos.source(o), photoID: "stay-photo-" + o.id)
+                        street: StayStreet(location: o.listing.location), photo: StayPhotos.source(o))
     }
 }
 
@@ -167,7 +166,6 @@ struct AirStayListingSummary: ScreenSummary {
     var blockedReason: String?
     var askBelow: Double = 0
     var photo: ArtSource?
-    var photoID = ""
     var dateText = ""
 
     static func make(_ e: GameEngine, offerID: String, buy: Bool, payerID: Int, focus: Int) -> AirStayListingSummary {
@@ -192,7 +190,7 @@ struct AirStayListingSummary: ScreenSummary {
             let can: Bool = buy ? c.canBuy : c.canRent
             let pc: Currency = e.state.company(c.companyID).map { (co: Company) -> Currency in e.currency(for: co) } ?? cur
             return BrandPayer(id: c.companyID, name: c.name, cash: c.cash, after: c.cash - up, currencyCode: pc.country.currencyCode,
-                              shortBy: can ? 0 : max(0, up - c.cash), note: can && c.hasPlace ? "its present place is given up" : "")
+                              shortBy: can ? 0 : max(0, up - c.cash))
         }
         let chosen: PlaceMarket.Candidate? = cands.first { (c: PlaceMarket.Candidate) -> Bool in c.companyID == chosenID }
         let upfront: Double = chosen.map { (c: PlaceMarket.Candidate) -> Double in buy ? c.upfrontBuy : c.upfrontRent } ?? lines.reduce(0) { (s: Double, l: StayLine) -> Double in s + l.amount }
@@ -216,7 +214,7 @@ struct AirStayListingSummary: ScreenSummary {
                                      mortgageNote: "Then a 15-year mortgage on the rest", ownSpaceNote: own, about: about, payers: payers,
                                      payerID: chosenID, blockedReason: blocked,
                                      askBelow: ConfirmThreshold.limit(step: ConfirmThreshold.step, currency: cur),
-                                     photo: StayPhotos.source(o), photoID: "stay-photo-" + o.id,
+                                     photo: StayPhotos.source(o),
                                      dateText: BrandMoney.dateText(week: e.state.week, day: 0))
     }
 }
@@ -289,7 +287,7 @@ struct AirStayMoveSummary: ScreenSummary {
         let payers: [BrandPayer] = cands.map { (c: PlaceMarket.Candidate) -> BrandPayer in
             let cur: Currency = e.state.company(c.companyID).map { (co: Company) -> Currency in e.currency(for: co) } ?? e.homeCurrency
             return BrandPayer(id: c.companyID, name: c.name, cash: c.cash, after: c.cash - c.upfrontRent, currencyCode: cur.country.currencyCode,
-                              shortBy: c.canRent ? 0 : max(0, c.upfrontRent - c.cash), note: "deposit moves")
+                              shortBy: c.canRent ? 0 : max(0, c.upfrontRent - c.cash))
         }
         let first: Int = (cands.first { (c: PlaceMarket.Candidate) -> Bool in c.canRent } ?? cands.first)?.companyID ?? 0
         return AirStayMoveSummary(fromID: from, fromName: e.state.company(from)?.name ?? "this company", targets: targets, payers: payers, defaultID: first)
@@ -312,13 +310,11 @@ struct AirStayCashSummary: ScreenSummary {
 
 struct AirStayApp: View {
     @Environment(GameStore.self) var store
-    @Environment(\.mbMotion) private var motion
 
-    private enum Step: Equatable { case explore, listing(String) }
     private enum StayTab: String, CaseIterable, Hashable { case explore = "Explore", rented = "Rented" }
     private struct StayPick: Identifiable, Equatable { let id: Int }
 
-    @State private var step: Step = .explore
+    @State private var opened: String?
     @State private var tab: StayTab = .explore
     @State private var category: PlaceMarket.Category = .offices
     @State private var query = ""
@@ -330,30 +326,29 @@ struct AirStayApp: View {
     @State private var moveTarget = 0
     @State private var afterSheet: (() -> Void)?
     @State private var pending: PendingAction?
-    @State private var linesIn = false
     @State private var landing = false
     @Namespace private var photos
 
     var body: some View {
         content
-            .mbScreen(title: "AirStay", accent: PhoneApp.airStay.mbAccent, showsBack: step == .explore) { cashPill }
+            .mbScreen(title: "AirStay", accent: PhoneApp.airStay.mbAccent) { cashPill }
+            .navigationDestination(item: $opened) { (id: String) in listingScreen(id) }
             .mbConfirm($pending)
             .mbSheet(item: $moving, title: { _ in "Move this rent" }, detent: .fit) { (m: StayPick) in moveSheet(m.id) }
             .mbSheet(item: $acting, detent: .fit, onDismiss: { runAfterSheet() }) { (a: StayPick) in actionsSheet(a.id) }
-            .swipeBackEnabled(canStep: { step != .explore }, step: { back() })
             .onAppear { take() }
             .onChange(of: store.appRequest) { _, _ in take() }
             .onChange(of: MBReceiptCenter.shared.current) { old, new in
                 guard old != nil, new == nil, landing else { return }
                 landing = false
-                withAnimation(MBMotion.zoom) { step = .explore }
+                opened = nil
             }
     }
 
     private func take() {
         guard let id = store.takeAirStayRequest() else { return }
         focusCompany = id
-        step = .explore
+        opened = nil
         var hasPlace = false
         if id != 0, let e = store.engine, let r = e.rentedPlaces().first(where: { (p: PlaceMarket.Rented) -> Bool in p.companyID == id }) { hasPlace = !r.atHome }
         tab = hasPlace ? .rented : .explore
@@ -367,16 +362,8 @@ struct AirStayApp: View {
         MBHaptics.play(.tick)
         buy = false
         payerID = 0
-        linesIn = motion.reduceMotion
-        withAnimation(MBMotion.zoom) { step = .listing(id) }
-        after(0.12) { linesIn = true }
+        opened = id
         after(0.38) { MBHaptics.play(.open) }
-    }
-
-    private func back() {
-        guard step != .explore else { return }
-        withAnimation(MBMotion.zoom) { step = .explore }
-        after(0.42) { MBHaptics.play(.close) }
     }
 
     private func runAfterSheet() {
@@ -387,16 +374,7 @@ struct AirStayApp: View {
 
     @ViewBuilder private var content: some View {
         if store.engine != nil {
-            ZStack {
-                feed
-                    .opacity(step == .explore ? 1 : 0)
-                    .allowsHitTesting(step == .explore)
-                    .accessibilityHidden(step != .explore)
-                    .animation(MBMotion.exit, value: step)
-                if case .listing(let id) = step {
-                    listingPage(id).transition(.opacity)
-                }
-            }
+            feed
         } else {
             skeleton
         }
@@ -521,7 +499,7 @@ struct AirStayApp: View {
 
     private func stayCard(_ c: StayCard) -> some View {
         Button { open(c.id) } label: {
-            BrandPhotoCard(source: c.photo, kindLine: c.kindLine, status: c.street.pill, fallbackIcon: .building, photoID: c.photoID, namespace: photos) {
+            BrandPhotoCard(source: c.photo, kindLine: c.kindLine, status: c.street.pill, fallbackIcon: .building) {
                 VStack(alignment: .leading, spacing: MB.Space.xs) {
                     Text(c.title).mbText(.name).lineLimit(2)
                     Text(c.detailLine).mbText(.caption)
@@ -534,17 +512,35 @@ struct AirStayApp: View {
             }
         }
         .buttonStyle(MBPressStyle())
+        .matchedTransitionSource(id: c.id, in: photos)
         .accessibilityIdentifier("stay-listing-\(c.id)")
     }
 
-    @ViewBuilder private func listingPage(_ id: String) -> some View {
+    private func listingSummary(_ id: String) -> AirStayListingSummary? {
         let b: Bool = buy
         let p: Int = payerID
         let f: Int = focusCompany
-        let s = store.summary("stay.listing.\(id).\(b).\(p).\(f)") { AirStayListingSummary.make($0, offerID: id, buy: b, payerID: p, focus: f) }
-        if let s {
+        return store.summary("stay.listing.\(id).\(b).\(p).\(f)") { AirStayListingSummary.make($0, offerID: id, buy: b, payerID: p, focus: f) }
+    }
+
+    private func listingScreen(_ id: String) -> some View {
+        listingPage(id)
+            .mbScreen(title: "Listing", accent: PhoneApp.airStay.mbAccent, pinned: { listingPayers(id) }) { cashPill }
+            .navigationTransition(.zoom(sourceID: id, in: photos))
+    }
+
+    @ViewBuilder private func listingPayers(_ id: String) -> some View {
+        if let s = listingSummary(id), s.available, s.payers.count > 1 {
+            BrandPayerMenu(prefix: buy ? "Buying for" : "Renting for", choices: s.payers, selected: s.payerID) { (pid: Int) in payerID = pid }
+                .padding(.horizontal, MB.Space.page)
+                .padding(.vertical, MB.Space.xs)
+        }
+    }
+
+    @ViewBuilder private func listingPage(_ id: String) -> some View {
+        if let s = listingSummary(id) {
             if s.available { listingBody(s) } else {
-                MBEmptyState.nothingFound(title: "This place is no longer offered.", actionTitle: "Back to Explore", action: { back() })
+                MBEmptyState.nothingFound(title: "This place is no longer offered.", actionTitle: "Back to Explore", action: { opened = nil })
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         } else {
@@ -554,16 +550,13 @@ struct AirStayApp: View {
 
     private func listingBody(_ s: AirStayListingSummary) -> some View {
         MBScroll {
-            ZStack(alignment: .topLeading) {
-                BrandHero(source: s.photo, photoID: s.photoID, namespace: photos, fallbackIcon: .building)
-                MBRoundButton(icon: .back, label: "Back", size: 32) { back() }.padding(MB.Space.m)
-            }
-            if linesIn { listingLines(s) }
+            BrandHero(source: s.photo, fallbackIcon: .building)
+            listingLines(s)
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             BrandPayBar(total: s.upfront, currencyCode: s.currency.country.currencyCode, caption: buy ? s.mortgageNote : s.rentCaption,
                         holdTitle: buy ? "Hold to buy" : "Hold to rent", blockedReason: s.blockedReason, askBelow: s.askBelow,
-                        identifier: "stay-rent", pay: { place(s) })
+                        identifier: "stay-rent", clearsDock: true, pay: { place(s) })
         }
         .onChange(of: s.payerID, initial: true) { _, new in
             if payerID != new { payerID = new }
@@ -606,10 +599,6 @@ struct AirStayApp: View {
             .padding(.vertical, MB.Space.s)
             .mbCard()
             .mbStagger(4)
-            if !s.payers.isEmpty {
-                BrandPayerChips(choices: s.payers, selected: s.payerID) { (id: Int) in payerID = id }
-                    .mbStagger(5)
-            }
             VStack(alignment: .leading, spacing: MB.Space.s) {
                 Text("About this place").mbText(.name)
                 Text(s.about).mbText(.body).fixedSize(horizontal: false, vertical: true)
@@ -620,7 +609,7 @@ struct AirStayApp: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(MB.Space.l)
             .mbCard()
-            .mbStagger(6)
+            .mbStagger(5)
         }
     }
 
@@ -772,7 +761,7 @@ struct AirStayApp: View {
             let blocked: String? = canRent ? nil : "Choose a company with the cash for the deposit."
             VStack(alignment: .leading, spacing: MB.Space.l) {
                 Text("Who takes over the lease from \(s.fromName)? The deposit and the fit-out go with it.").mbText(.body, color: MB.inkSoft)
-                BrandPayerChips(choices: s.payers, selected: chosen) { (id: Int) in moveTarget = id }
+                BrandPayerMenu(prefix: "Lease to", choices: s.payers, selected: chosen) { (id: Int) in moveTarget = id }
                 Button("Move the lease") { askMove(s, chosen) }
                     .buttonStyle(MBPrimaryButtonStyle(size: .regular))
                     .disabled(!canRent)
