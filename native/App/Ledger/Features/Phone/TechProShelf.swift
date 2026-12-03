@@ -13,30 +13,21 @@ extension TechProApp {
         }
     }
 
-    private var shelfIcon: MBIcon {
-        switch shelf {
-        case .all: return .storefront
-        case .sale: return .tag
-        case .dept(let c): return c.mbIcon
-        }
-    }
-
     @ViewBuilder var productsTab: some View {
         let key: String = "tp.shelf.\(companyID).\(shelfKey).\(sort.rawValue).\(query)"
         if let s = store.summary(key, { (e: GameEngine) -> TechProShelfSummary in
             TechProShelfSummary.make(e, companyID: companyID, shelf: shelf, sort: sort, query: query)
         }) {
             MBScroll {
-                PhoneMasthead(app: .techPro, kicker: "Shelf", title: shelf.title, detail: s.countLine) {
-                    MBIconTile(icon: shelfIcon, accent: PhoneApp.techPro.mbAccent, size: 44)
-                }
                 HStack(spacing: MB.Space.s) {
                     MBIconView(.magnifier, size: MB.Icon.m, color: MB.inkSoft)
                     MBField(text: $query, placeholder: "Search products")
                         .accessibilityIdentifier("tp-search")
+                    MBRoundButton(icon: .sort, label: "Sort: " + sort.rawValue) { sorting = true }
+                        .accessibilityIdentifier("tp-sort")
                 }
                 shelfChips(s)
-                sortChips
+                Text(s.countLine).mbText(.caption).frame(maxWidth: .infinity, alignment: .leading)
                 if s.tiles.isEmpty {
                     MBEmptyState(drawing: .emptySearch, title: "Nothing matches.", actionTitle: "Show everything", action: { shelf = .all; query = "" })
                         .frame(maxWidth: .infinity, minHeight: 280)
@@ -52,7 +43,7 @@ extension TechProApp {
     }
 
     private func shelfChips(_ s: TechProShelfSummary) -> some View {
-        WrapRow(spacing: MB.Space.s) {
+        MBHScroll {
             MBChip(title: TechShelf.all.title, isSelected: shelf == .all) { shelf = .all }
                 .accessibilityIdentifier("tp-shelf-all")
             MBChip(title: TechShelf.sale.title, isSelected: shelf == .sale) { shelf = .sale }
@@ -62,17 +53,19 @@ extension TechProApp {
                     .accessibilityIdentifier("tp-shelf-\(c.rawValue)")
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private var sortChips: some View {
-        WrapRow(spacing: MB.Space.s) {
+    var sortSheet: some View {
+        VStack(spacing: MB.Space.xs) {
             ForEach(PriceSort.allCases, id: \.self) { (p: PriceSort) in
-                MBChip(title: p.rawValue, icon: p == sort ? .sort : nil, isSelected: p == sort) { sort = p }
-                    .accessibilityIdentifier("tp-sort-\(p)")
+                MBChoiceRow(title: p.rawValue, selected: p == sort) {
+                    sort = p
+                    sorting = false
+                }
+                .accessibilityIdentifier("tp-sort-\(p)")
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(MB.Space.page)
     }
 
     @ViewBuilder var ordersTab: some View {

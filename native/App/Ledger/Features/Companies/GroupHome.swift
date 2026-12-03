@@ -237,7 +237,7 @@ struct GroupPeopleSummary: ScreenSummary {
                 let boss: String? = managerID == nil && l.managerTitle != nil ? byName[l.managedBy] : nil
                 var parts: [String] = [l.name, l.managerTitle ?? (l.staff == 0 ? "You run it alone" : "You run it")]
                 if let n = issues[l.id], n > 0 { parts.append("\(n) passed up to you") } else if l.managerTitle != nil, let a = authority(l) { parts.append(a) }
-                lines.append(Line(id: "group-who-\(l.id)", name: l.managerTitle == nil ? e.state.player.name : l.managedBy,
+                lines.append(Line(id: "group-who-\(l.id)", name: l.managerTitle == nil ? ProfileLocal.shared.shown(e.state.player.name) : l.managedBy,
                                   title: parts.joined(separator: " \u{00B7} "), wage: l.staff > 0 ? "\(l.staff) staff" : nil, face: face(managerID) ?? boss,
                                   open: managerID.map { (m: Int) -> Open in .manager(l.id) } ?? .none))
             }

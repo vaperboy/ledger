@@ -135,7 +135,7 @@ struct SidebarShell: View {
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
                     if let e = store.engine {
                         VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                            Text(e.state.player.name).mbText(.name).lineLimit(1)
+                            Text(ProfileLocal.shared.shown(e.state.player.name)).mbText(.name).lineLimit(1)
                             Text("\(e.homeCountry.flag) \(GameCalendar.dateString(week: e.state.week, dayOffset: e.state.day)) · week \(e.state.week + 1)")
                                 .mbText(.caption, color: MB.inkFaint).lineLimit(1)
                         }

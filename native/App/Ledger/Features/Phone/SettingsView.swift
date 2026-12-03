@@ -204,7 +204,7 @@ struct SettingsView: View {
     }
 
     private var playerName: String {
-        local.name.isEmpty ? (store.engine?.state.player.name ?? "") : local.name
+        local.shown(store.engine?.state.player.name ?? "")
     }
 
     private var currentCareer: String {

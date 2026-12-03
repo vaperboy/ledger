@@ -14,7 +14,7 @@ extension PlayerCardData {
         if let card = worn[SeasonPass.profileCardKey], !cabinet.contains(card) { worn[SeasonPass.profileCardKey] = nil }
         for (kind, id) in trial { worn[kind] = id.isEmpty ? nil : id }
         let avatar: AvatarLook = trialLook ?? local.avatar
-        let name: String = local.name.isEmpty ? e.state.player.name : local.name
+        let name: String = local.shown(e.state.player.name)
         let live: Int = e.state.companies.filter { (c: Company) -> Bool in c.status.isLive }.count
         return PlayerCardData(name: name,
                               title: e.careerStatus.rank.title,
@@ -35,7 +35,7 @@ extension PlayerCardData {
         let local: ProfileLocal = ProfileLocal.shared
         let country: Country = e.homeCountry
         let trade: String = e.state.companies.first(where: { (c: Company) -> Bool in c.status.isLive }).flatMap { (c: Company) -> String? in e.data.catalog[c.type]?.name } ?? ""
-        return MBFounderCard.Summary(name: local.name.isEmpty ? e.state.player.name : local.name,
+        return MBFounderCard.Summary(name: local.shown(e.state.player.name),
                                      look: local.avatar,
                                      flag: country.flag,
                                      country: country.name,

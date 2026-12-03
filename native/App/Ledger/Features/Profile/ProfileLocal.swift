@@ -33,6 +33,8 @@ final class ProfileLocal: ObservableObject {
         avatar = saved ?? AvatarLook.generated(for: storedName)
     }
 
+    func shown(_ engineName: String) -> String { name.isEmpty ? engineName : name }
+
     func setAvatar(_ look: AvatarLook) {
         avatar = look
         hasAvatar = true

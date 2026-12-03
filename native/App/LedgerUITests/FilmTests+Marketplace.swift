@@ -27,7 +27,7 @@ extension FilmTests {
         openHaggle()
         app.buttons["mk-discuss"].tap()
         hold(1.5)
-        app.buttons["mk-buy"].press(forDuration: 1.3)
+        app.buttons["mk-offer-buy"].press(forDuration: 1.3)
         hold(5)
     }
 }

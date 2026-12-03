@@ -66,6 +66,7 @@ struct RankingsBoards: View {
     @State private var heroShown: Int?
     @State private var sheenOn = false
     @State private var sheenPhase: CGFloat = -0.4
+    @State private var youVisible = false
     @State private var profiles: [String: PlayerProfile] = [:]
     @Namespace private var rowsNS
 
@@ -153,8 +154,9 @@ struct RankingsBoards: View {
             }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            if loaded, let y = board?.you { yourBar(y) }
+            if loaded, !youVisible, let y = board?.you { yourBar(y).transition(.move(edge: .bottom).combined(with: .opacity)) }
         }
+        .animation(MBMotion.fade, value: youVisible)
     }
 
     private var scopeSuffix: String {
@@ -214,7 +216,7 @@ struct RankingsBoards: View {
         let cell = rowBody(l)
             .matchedGeometryEffect(id: l.id, in: rowsNS, isSource: true)
         if l.isYou {
-            cell
+            cell.onScrollVisibilityChange(threshold: 0.6) { (visible: Bool) in youVisible = visible }
         } else {
             NavigationLink { PlayerProfileView(playerID: l.id, knownName: l.name) } label: { cell }
                 .buttonStyle(MBPressStyle())
@@ -292,7 +294,7 @@ struct RankingsBoards: View {
             Text(y.valueText).mbText(.rowFigure, color: MB.ink)
         }
         .padding(.horizontal, MB.Space.l).padding(.vertical, MB.Space.m)
-        .background(Capsule().fill(MB.chromeTop).mbLift(.chrome))
+        .background { Capsule().fill(MB.ground).overlay(Capsule().fill(MB.chromeTop)).mbLift(.chrome) }
         .padding(.horizontal, MB.Space.page).padding(.bottom, MB.Space.s)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("board-your-row")
@@ -347,6 +349,7 @@ struct RankingsBoards: View {
         let me: LeaderboardSubmission = e.leaderboardSubmission(playerID: online.profile?.id ?? "me")
         let b: RankBoardSummary = summarise(e, me)
         board = b
+        youVisible = false
         sheenOn = false
         if let r = climb(b, week: e.state.week) {
             replay = r

@@ -522,7 +522,8 @@ struct AirStayApp: View {
 
     private func listingScreen(_ id: String) -> some View {
         listingPage(id)
-            .mbScreen(title: "Listing", accent: PhoneApp.airStay.mbAccent, pinned: { listingPayers(id) }) { cashPill }
+            .mbScreen(title: listingSummary(id).map { (s: AirStayListingSummary) -> String in String(s.title.split(separator: ",").first ?? "") } ?? "Listing",
+                      subtitle: "Phone \u{203A} AirStay", accent: PhoneApp.airStay.mbAccent, pinned: { listingPayers(id) }) { cashPill }
             .navigationTransition(.zoom(sourceID: id, in: photos))
     }
 
@@ -549,6 +550,7 @@ struct AirStayApp: View {
         MBScroll {
             BrandHero(source: s.photo, fallbackIcon: .building)
             listingLines(s)
+            Color.clear.frame(height: MB.Space.xl)
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             BrandPayBar(total: s.upfront, currencyCode: s.currency.country.currencyCode, caption: buy ? s.mortgageNote : s.rentCaption,

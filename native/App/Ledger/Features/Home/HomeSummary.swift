@@ -106,7 +106,7 @@ struct HomeSummary: Equatable, Sendable {
     private static func makeHeader(_ e: GameEngine) -> HomeHeaderSummary {
         let info: PlayerLevel.Info = e.playerLevel
         let local = ProfileLocal.shared
-        let name: String = local.name.isEmpty ? e.state.player.name : local.name
+        let name: String = local.shown(e.state.player.name)
         return HomeHeaderSummary(
             name: name, level: info.level, levelProgress: info.progress, dateText: "\(e.homeCountry.flag) \(e.date)",
             avatar: local.hasAvatar ? .avatarHead(lookHash: local.avatar.hashValue) : nil)
@@ -122,7 +122,7 @@ struct HomeSummary: Equatable, Sendable {
         let hasLine: Bool = series.count >= 2
         let changeText: String = MBMoneyFormat.parts(change, currency: currency, signed: true, short: false).text
         let local = ProfileLocal.shared
-        let holder: String = local.name.isEmpty ? e.state.player.name : local.name
+        let holder: String = local.shown(e.state.player.name)
         var spokenCard: String = "Net worth, " + MBMoneyFormat.parts(last, currency: currency, signed: false, short: false).spoken
         if hasLine, change != 0 {
             spokenCard += ", " + MBMoneyFormat.parts(change, currency: currency, signed: true, short: false).spoken + " in 30 days"

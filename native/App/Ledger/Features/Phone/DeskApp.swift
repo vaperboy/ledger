@@ -113,7 +113,7 @@ struct DeskApp: View {
             VStack(spacing: MB.Space.l) {
                 if let s {
                     if !s.isOpen {
-                        MBEmptyState(drawing: .emptyDesk, title: "The Desk opens after a few weeks of trading. One small question a day, never a rush.", action: nil)
+                        MBEmptyState(drawing: .emptyDesk, title: "The Notebook opens after a few weeks of trading. One small question a day, never a rush.", action: nil)
                             .frame(maxWidth: .infinity, minHeight: 360)
                             .padding(.top, MB.Space.xxl)
                             .accessibilityIdentifier("empty-desk")
@@ -127,7 +127,7 @@ struct DeskApp: View {
             }
             .padding(.horizontal, MB.Space.l)
         }
-        .mbScreen(title: "Desk", accent: PhoneApp.desk.mbAccent, showsBack: true)
+        .mbScreen(title: PhoneApp.desk.title, accent: PhoneApp.desk.mbAccent, showsBack: true)
         .task {
             if let e = store.engine, e.deskOpen, e.deskToday(realDay: GameStore.calendarDay()) == nil {
                 store.act { $0.deskOpenToday(realDay: GameStore.calendarDay()) }

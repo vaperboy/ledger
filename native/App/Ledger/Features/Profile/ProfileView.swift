@@ -239,10 +239,9 @@ struct ProfileView: View {
         guard online.isSignedIn else { return }
         await online.refreshProfile()
         if let p = online.profile?.privacy { privacy = p }
-        let name: String = local.name
-        if name.isEmpty, let shown = online.profile?.displayName { local.setName(shown) }
-        else if !name.isEmpty, online.profile?.displayName != name, ProfileRules.problem(with: name) == nil {
-            if await online.claimUsername(name) == .taken { local.nameTaken = true }
+        let name: String = local.shown(store.engine?.state.player.name ?? "")
+        if online.profile?.displayName != name, ProfileRules.problem(with: name) == nil {
+            if await online.claimUsername(name) == .taken, !local.name.isEmpty { local.nameTaken = true }
         }
         await online.shareProgress(from: store.engine)
         LookSync.push(online)

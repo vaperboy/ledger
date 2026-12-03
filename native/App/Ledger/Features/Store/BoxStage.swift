@@ -60,7 +60,7 @@ final class BoxStageModel {
     var results: [BoxResult] = []
     var completed: [ArtifactCollection] = []
     var entries: [HaulEntry] = []
-    var rest: [HaulEntry] = []
+    var grouped: [HaulEntry] = []
     var pieces: [ArtifactItem] = []
     var summary = ""
     var chestGone = false
@@ -115,7 +115,7 @@ final class BoxStageModel {
     var holdLength: Double { nextShort ? LootTiming.holdRepeat : LootTiming.holdFull }
     var chestActive: Bool { !chestGone && (phase == .ready || phase == .holding || phase == .waiting || phase == .burst || phase == .failed) }
     var single: Bool { results.count == 1 }
-    var glow: Color? { climbRarity.map { (r: BoxRarity) -> Color in MBRarity(r).vivid } }
+    var glow: Color? { climbRarity.map { (r: BoxRarity) -> Color in MBRarity(r).vivid } ?? kind.storeRarity?.vivid }
     var burstTone: Color { glow ?? MB.brassHi }
     var bestRarity: BoxRarity { results.map(\.rarity).max() ?? .common }
 
@@ -185,10 +185,7 @@ final class BoxStageModel {
                 ascend()
             }
         case .all:
-            script = Task {
-                guard await wait(0.4) else { return }
-                openNext()
-            }
+            break
         case .scanned(let k):
             Task {
                 if let out = await session.buyScan(k) {
@@ -269,7 +266,7 @@ final class BoxStageModel {
         }.map(\.element)
         let shown: [BoxResult] = Array(order.suffix(10))
         entries = shown.compactMap { (r: BoxResult) -> HaulEntry? in HaulEntry.group([r]).first }
-        rest = HaulEntry.group(Array(order.dropLast(10)))
+        grouped = HaulEntry.group(list)
         pieces = list.compactMap { (r: BoxResult) -> ArtifactItem? in
             if case .artifact(let item) = r.content { return item } else { return nil }
         }
@@ -573,7 +570,7 @@ final class BoxStageModel {
         opened += 1
         results = []
         entries = []
-        rest = []
+        grouped = []
         pieces = []
         pick = nil
         flipped = 0
@@ -676,7 +673,7 @@ struct BoxStage: View {
 
     private var fade: Double { reduceMotion ? 0.15 : 0.25 }
     private var calm: Bool { motion.reduceMotion || motion.lowPower }
-    private var canClose: Bool { !model.running && (model.phase == .ready || model.phase == .details || model.phase == .failed) }
+    private var canClose: Bool { (!model.running || model.opened == 0) && (model.phase == .ready || model.phase == .details || model.phase == .failed) }
 
     var body: some View {
         GeometryReader { (g: GeometryProxy) in
@@ -857,7 +854,7 @@ struct BoxStage: View {
                 ScrollView {
                     VStack(spacing: MB.Space.s) {
                         BoxHaulPanel(entry: model.entries.first { (e: HaulEntry) -> Bool in e.id == model.pick }, summary: model.summary,
-                                     rest: model.rest, pieces: model.pieces, desk: model.desk)
+                                     all: model.grouped, pieces: model.pieces, desk: model.desk)
                         collections
                     }
                     .padding(.horizontal, MB.Space.page)
@@ -873,11 +870,7 @@ struct BoxStage: View {
         let rarity: MBRarity = MBRarity(r.rarity)
         return VStack(spacing: MB.Space.xs) {
             HStack(spacing: MB.Space.xs) {
-                Text(r.rarity.title)
-                    .mbText(.pill, color: rarity.ink)
-                    .padding(.horizontal, MB.Space.s)
-                    .padding(.vertical, MB.Space.xxs)
-                    .background(Capsule().fill(rarity.vivid))
+                RarityPill(rarity: rarity)
                 if !extra(r).isEmpty { Text(extra(r)).mbText(.caption, color: MB.inkSoft) }
             }
             Text(entry.title).mbText(.screenTitle)
@@ -958,6 +951,7 @@ struct BoxStage: View {
                 Button { leave { } } label: { Text("Close") }
                     .buttonStyle(MBQuietButtonStyle())
             } else if model.running {
+                if model.opened == 0, model.phase != .details, showHold { holdButton }
                 if model.queue.remaining > 0, !model.skipping {
                     Button { model.skipToEnd() } label: { Text("Skip to the summary").frame(maxWidth: .infinity) }
                         .buttonStyle(MBSecondaryButtonStyle(size: .large))
@@ -969,10 +963,7 @@ struct BoxStage: View {
                 Button { leave { } } label: { Text("Done") }
                     .buttonStyle(MBQuietButtonStyle())
             } else {
-                if showHold {
-                    MBHoldButton(title: holdTitle, doneTitle: "Opening", tone: .gold, duration: model.holdLength, identifier: "box-hold",
-                                 riseSound: .boxBuild, landSound: nil, onPhase: model.holdPhase, action: model.commit)
-                }
+                if showHold { holdButton }
                 if model.phase == .details, model.footerOn {
                     if model.sequenced, model.queue.remaining == 0 {
                         let stock: Int = session.state.count(model.kind)
@@ -989,7 +980,13 @@ struct BoxStage: View {
         }
     }
 
+    private var holdButton: some View {
+        MBHoldButton(title: holdTitle, doneTitle: "Opening", tone: .gold, duration: model.holdLength, identifier: "box-hold",
+                     riseSound: .boxBuild, landSound: nil, onPhase: model.holdPhase, action: model.commit)
+    }
+
     private var holdTitle: String {
+        if model.auto, model.opened == 0 { return "Hold to open \(model.queue.total) boxes" }
         if model.opened == 0 && model.phase != .details { return "Hold to open" + priceSuffix }
         let stock: Int = session.state.count(model.kind)
         if model.isScan { return "Hold to scan the next box" }

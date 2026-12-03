@@ -140,7 +140,7 @@ struct CompanyManagement: View {
             MBHaptics.play(.tick)
             store.settle(store.act { $0.setWorksHere(companyID: cid, works: !working) }, working ? "You no longer work here." : "You work here again.")
         }
-        out.append(OrgNode(id: "you", row: ManagementRow(name: engine.state.player.name, role: "Owner", scope: "company", line: youLine), level: nil, sheet: nil, isOwner: true,
+        out.append(OrgNode(id: "you", row: ManagementRow(name: ProfileLocal.shared.shown(engine.state.player.name), role: "Owner", scope: "company", line: youLine), level: nil, sheet: nil, isOwner: true,
                            ownerNote: ownerNote, works: canWork ? working : nil, toggleWorks: canWork ? toggle : nil))
         for b in chainAbove.reversed() {
             let title: String = GameEngine.bossTitle(b.kind, trade: nil)

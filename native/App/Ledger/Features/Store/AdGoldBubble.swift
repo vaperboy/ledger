@@ -62,8 +62,7 @@ private struct AdGoldBubbleBody: View {
                     }
                 } else {
                     MBIconView(.play, size: 14, color: MB.brassHi)
-                    Text("+\(gold)").mbText(.buttonS)
-                    MBIconView(.coin, size: 16, color: MB.brassHi)
+                    Text("Watch ad +\(gold)").mbText(.buttonS)
                 }
             }
             .padding(.horizontal, MB.Space.s)

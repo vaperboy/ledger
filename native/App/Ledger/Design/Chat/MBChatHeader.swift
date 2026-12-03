@@ -5,12 +5,13 @@ struct MBChatHeader: View {
     let status: MBTalkStatus
     let title: String
     var fallbackIcon: MBIcon = .person
+    var trade = false
 
     @Environment(\.dynamicTypeSize) private var typeSize
 
     private var statusText: String {
         switch status {
-        case .needsAnswer: return "Needs decision"
+        case .needsAnswer: return trade ? "Your move" : "Needs decision"
         case .waiting: return "Waiting"
         case .resolved: return "Resolved"
         case .closed: return "Closed"

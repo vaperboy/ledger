@@ -7,7 +7,7 @@ struct MBChatAnswerCards: View {
 
     let options: [MBChatOption]
     var limit: Double? = nil
-    var note = "Your decision will change next week's cash."
+    var note: String? = nil
     var loading = false
     let onPick: (MBChatOption) -> Void
 
@@ -28,16 +28,20 @@ struct MBChatAnswerCards: View {
         VStack(alignment: .leading, spacing: MB.Space.gutter) {
             VStack(alignment: .leading, spacing: 2) {
                 Text("Choose your response").mbText(.cardTitle, color: MB.ink)
-                Text(note).mbText(.caption, color: MB.inkSoft)
+                if let note { Text(note).mbText(.caption, color: MB.inkSoft) }
             }
             .accessibilityAddTraits(.isHeader)
-            ScrollView {
-                VStack(spacing: MB.Space.gutter) {
-                    ForEach(options) { (o: MBChatOption) in card(o) }
+            if let held = options.first(where: { (o: MBChatOption) -> Bool in o.id == holding }) {
+                holdCard(held)
+            } else {
+                ScrollView {
+                    VStack(spacing: MB.Space.gutter) {
+                        ForEach(options) { (o: MBChatOption) in card(o) }
+                    }
                 }
+                .scrollBounceBehavior(.basedOnSize)
+                .frame(maxHeight: (cardHeight + MB.Space.gutter) * CGFloat(Self.visibleLimit) - MB.Space.gutter)
             }
-            .scrollBounceBehavior(.basedOnSize)
-            .frame(maxHeight: (cardHeight + MB.Space.gutter) * CGFloat(Self.visibleLimit) - MB.Space.gutter)
         }
         .padding(MB.Space.l)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -47,31 +51,35 @@ struct MBChatAnswerCards: View {
         .accessibilityLabel("Choose your response")
     }
 
-    @ViewBuilder
-    private func card(_ o: MBChatOption) -> some View {
-        let blocked: Bool = o.blockedReason != nil
-        let others: Bool = chosen != nil && chosen != o.id
-        if holding == o.id {
+    private func holdCard(_ o: MBChatOption) -> some View {
+        VStack(spacing: MB.Space.s) {
+            Text(o.title).mbText(.name, color: MB.ink).frame(maxWidth: .infinity, alignment: .leading)
             MBHoldButton(title: "Hold to sign", doneTitle: "Signed", tone: o.role == .refusal ? .danger : .gold, identifier: o.identifier ?? "chat-hold-\(o.id)") {
                 holding = nil
                 pick(o)
             }
-        } else {
-            Button { tap(o) } label: { face(o) }
-                .buttonStyle(AnswerCardStyle())
-                .overlay {
-                    RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous)
-                        .strokeBorder(MB.brass, lineWidth: 1)
-                        .opacity(chosen == o.id ? 1 : 0)
-                        .allowsHitTesting(false)
-                }
-                .opacity(blocked ? 0.4 : others ? 0.3 : 1)
-                .animation(MBMotion.fade, value: chosen)
-                .accessibilityIdentifier(o.identifier ?? "chat-answer-\(options.firstIndex(where: { $0.id == o.id }) ?? 0)")
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel("\(o.title). \(o.blockedReason ?? o.consequence)")
-                .accessibilityAddTraits(.isButton)
+            Button { withAnimation(MBMotion.exit) { holding = nil } } label: { Text("Back") }
+                .buttonStyle(MBQuietButtonStyle())
         }
+    }
+
+    private func card(_ o: MBChatOption) -> some View {
+        let blocked: Bool = o.blockedReason != nil
+        let others: Bool = chosen != nil && chosen != o.id
+        return Button { tap(o) } label: { face(o) }
+            .buttonStyle(AnswerCardStyle())
+            .overlay {
+                RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous)
+                    .strokeBorder(MB.brass, lineWidth: 1)
+                    .opacity(chosen == o.id ? 1 : 0)
+                    .allowsHitTesting(false)
+            }
+            .opacity(blocked ? 0.4 : others ? 0.3 : 1)
+            .animation(MBMotion.fade, value: chosen)
+            .accessibilityIdentifier(o.identifier ?? "chat-answer-\(options.firstIndex(where: { $0.id == o.id }) ?? 0)")
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("\(o.title). \(o.blockedReason ?? o.consequence)")
+            .accessibilityAddTraits(.isButton)
     }
 
     private func face(_ o: MBChatOption) -> some View {
