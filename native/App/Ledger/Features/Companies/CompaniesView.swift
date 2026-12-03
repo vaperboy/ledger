@@ -45,6 +45,7 @@ struct CompaniesView: View {
                             .transition(.opacity)
                     }
                 }
+                .mbDockRoom()
                 .animation(MBMotion.resolved(.fade), value: store.awayReport == nil)
                 .onAppear { if let s = barSummary { barModel.summary = s } }
                 .onChange(of: barSummary) { _, s in

@@ -183,8 +183,8 @@ struct ElectionScreen: View {
                     .transition(.offset(x: -12).combined(with: .opacity))
             }
         }
-        .mbScreen(title: "Election", subtitle: summary?.subtitle ?? (live ? "President of your country" : "President of the world"), accent: accent)
         .safeAreaInset(edge: .bottom, spacing: 0) { if !standing { voteInset } }
+        .mbScreen(title: "Election", subtitle: summary?.subtitle ?? (live ? "President of your country" : "President of the world"), accent: accent)
         .overlay { flight }
         .mbConfirm($withdrawing)
         .task(id: live) { if live { await world.refresh(store: store) } }

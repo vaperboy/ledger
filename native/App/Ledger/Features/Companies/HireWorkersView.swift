@@ -151,8 +151,8 @@ struct HireWorkersView: View {
             roleBlock(s)
             methodBlock()
         }
-        .mbScreen(title: "Hire", subtitle: s.companyName)
         .safeAreaInset(edge: .bottom, spacing: 0) { actionBar(s, cur, pick) }
+        .mbScreen(title: "Hire", subtitle: s.companyName)
         .mbConfirm($pending)
         .navigationDestination(item: $talk) { (w: WorkerRef) in
             HireTalkHost(companyID: companyID, personID: w.id, onHired: onHired).navigationTransition(.zoom(sourceID: w.id, in: cardNS))

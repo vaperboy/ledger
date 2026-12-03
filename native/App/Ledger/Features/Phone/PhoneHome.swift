@@ -91,6 +91,7 @@ struct PhoneHome: View {
             screen(.packed)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .mbDockRoom()
         .background(MBGround())
         .id(store.rootToken(.phone))
         .onAppear {

@@ -4,10 +4,27 @@ private struct MBTabActiveKey: EnvironmentKey {
     static let defaultValue = true
 }
 
+private struct MBDockKey: EnvironmentKey {
+    static let defaultValue: CGFloat = 0
+}
+
 extension EnvironmentValues {
     var mbTabActive: Bool {
         get { self[MBTabActiveKey.self] }
         set { self[MBTabActiveKey.self] = newValue }
+    }
+
+    var mbDock: CGFloat {
+        get { self[MBDockKey.self] }
+        set { self[MBDockKey.self] = newValue }
+    }
+}
+
+struct MBDockRoom: ViewModifier {
+    @Environment(\.mbDock) private var dock
+
+    func body(content: Content) -> some View {
+        content.safeAreaPadding(.bottom, dock)
     }
 }
 
@@ -23,6 +40,8 @@ struct MBTabLiveModifier: ViewModifier {
 
 extension View {
     func mbTabLive() -> some View { modifier(MBTabLiveModifier()) }
+    func mbDockRoom() -> some View { modifier(MBDockRoom()) }
+    func mbUndocked() -> some View { environment(\.mbDock, 0) }
 }
 
 struct MBTabHost<Content: View>: View {

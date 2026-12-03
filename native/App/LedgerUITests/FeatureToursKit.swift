@@ -742,6 +742,7 @@ class FeatureTourCase: XCTestCase {
         var swipes = 0
         var verdict: String? = nil
         var sides: [String] = []
+        let top: [String] = placeKeys(hits())
         while swipes < 7 {
             let hs: [Hit] = hits()
             if popupUp() { break }
@@ -762,15 +763,33 @@ class FeatureTourCase: XCTestCase {
             if key == last {
                 if !hidden.isEmpty { verdict = "\(hidden.count) element(s) end under the tab bar, e.g. '\(hidden[0])'" }
                 else if lowestMax > barTop + 2 { verdict = "'\(String(lowestLabel.prefix(30)))' is cut by \(Int(lowestMax - barTop)) pt at the bottom" }
+                swipes -= 1
                 break
             }
             last = key
             dragPage(-420)
             swipes += 1
         }
-        for _ in 0..<min(4, swipes) { app.swipeDown(velocity: .fast) }
+        var back = 0
+        while back < swipes && !atPlace(top) {
+            dragPage(420)
+            back += 1
+        }
         if !sides.isEmpty { verdict = (verdict.map { $0 + "; " } ?? "") + "cut at the side: " + sides.prefix(3).joined(separator: ", ") }
         return verdict
+    }
+
+    func placeKeys(_ hs: [Hit]) -> [String] {
+        let b = band(hs)
+        return hs.filter { (h: Hit) -> Bool in !h.label.isEmpty && !h.id.hasPrefix("tab-") && h.frame.minY >= b.top && h.frame.maxY <= b.bottom }
+            .map { (h: Hit) -> String in "\(h.id)|\(h.label.prefix(24))|\(Int(h.frame.minY.rounded()))" }
+    }
+
+    func atPlace(_ keys: [String]) -> Bool {
+        guard !keys.isEmpty else { return true }
+        let now: Set<String> = Set(placeKeys(hits()))
+        let kept: Int = keys.filter { now.contains($0) }.count
+        return Double(kept) >= Double(keys.count) * 0.7
     }
 
     func health(_ screen: String, title: Bool = true, clip: Bool = true) -> R {

@@ -298,6 +298,7 @@ private struct MBScreenModifier<Trailing: View, Pinned: View>: ViewModifier {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .mbDockRoom()
         .onPreferenceChange(MBScrolledKey.self) { scrolled = $0 }
         .background(MBGround(accent: accent == .brass ? nil : accent))
         .environment(\.mbAccent, accent)

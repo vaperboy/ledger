@@ -38,7 +38,7 @@ final class FeatureToursTests: FeatureTourCase {
         }
         let shortcuts: [String] = ids(prefix: "home-")
         step("home: shortcuts are on screen") { shortcuts.isEmpty ? .fail("no home-* buttons") : .pass("\(shortcuts.count): \(shortcuts.joined(separator: ","))") }
-        for id in shortcuts {
+        for id in shortcuts where !id.hasSuffix("-later") {
             step("home shortcut \(id): opens something and Back returns") {
                 guard goTab("Home") else { return .fail("cannot get to Home") }
                 let f: CGRect = hit(id)?.frame ?? .zero
@@ -55,6 +55,16 @@ final class FeatureToursTests: FeatureTourCase {
                 _ = goTab("Home")
                 if !homeVisible(4) { return .fail("did not get back to Home from \(after.text)") }
                 return .pass("-> \(after.text)" + (backed ? "" : " (no Back button: left by the tab bar)"))
+            }
+        }
+        for id in shortcuts where id.hasSuffix("-later") {
+            step("home shortcut \(id): sets the decision aside on Home") {
+                guard goTab("Home") else { return .fail("cannot get to Home") }
+                let before: Set<String> = Set(allTexts().map { $0.text })
+                guard tapID(id) else { return .skip("not tappable (off screen)") }
+                pause(0.8)
+                let after: Set<String> = Set(allTexts().map { $0.text })
+                return before != after ? .pass() : .fail("Later changed nothing on Home")
             }
         }
         roundTrip("home: the goal strip opens Goals and Back returns to Home", prepare: { goTab("Home") }) { tapID("home-goals") }

@@ -539,7 +539,7 @@ struct ChainRulesSection: View {
         .padding(MB.Space.l)
         .mbCard()
         .mbConfirm($pending)
-        .fullScreenCover(item: $flow) { (f: JVCallFlow) in JVCallTalkView(flow: f) }
+        .fullScreenCover(item: $flow) { (f: JVCallFlow) in JVCallTalkView(flow: f).mbUndocked() }
     }
 
     private func rule<C: View>(_ title: String, @ViewBuilder _ control: () -> C) -> some View {

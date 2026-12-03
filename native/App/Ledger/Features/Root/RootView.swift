@@ -104,6 +104,7 @@ struct PhoneShell: View {
         MBTabHost { (tab: AppTab) in
             TabContent(tab: tab)
         }
+        .environment(\.mbDock, store.awayReport == nil ? MBTabBar.height : 0)
         .accessibilityAction(.escape) { store.returnToPreviousTab() }
         .overlay(alignment: .bottom) {
             if store.awayReport == nil {
@@ -111,7 +112,7 @@ struct PhoneShell: View {
                     .transition(.opacity)
             }
         }
-        .safeAreaInset(edge: .bottom, spacing: 0) {
+        .overlay(alignment: .bottom) {
             if store.awayReport == nil {
                 MBTabBar(selection: store.tab, badges: [.phone: store.waitingCount, .company: store.events.homeBadge],
                          locked: Set(AppTab.allCases.filter { store.tabLockReason($0) != nil }),
