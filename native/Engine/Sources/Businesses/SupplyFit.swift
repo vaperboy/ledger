@@ -1,18 +1,6 @@
 import Foundation
 import GameCore
 
-public enum Wholesale {
-    public static let id = "wholesale"
-    public static let name = "Wholesale"
-    public static let priceFactor = 1.06
-    public static let reliability = 0.985
-    public static let quality = 0.0
-    public static let rating = 4.7
-    public static let capacityFactor = 4.0
-    public static let load = 0.3
-    public static func isWholesale(_ id: String?) -> Bool { id == Wholesale.id }
-}
-
 public enum SupplyFit: String, Equatable, Sendable {
     case fine, mayFallShort, cannot
 

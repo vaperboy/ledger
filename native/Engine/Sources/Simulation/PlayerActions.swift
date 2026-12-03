@@ -87,7 +87,7 @@ public extension GameEngine {
     }
 
     func knobChangePreview(companyID: Int, knob: String, option: Int) -> KnobPreview? {
-        KnobChange.preview(state, data, marketing: marketing, companyID: companyID, knob: knob, value: option)
+        KnobChange.preview(state, data, companyID: companyID, knob: knob, value: option)
     }
 
     func knobTogglePreview(companyID: Int, knob: String, option: Int, on: Bool) -> KnobPreview? {

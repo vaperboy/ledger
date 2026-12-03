@@ -17,7 +17,6 @@ public enum SupplyCatalogue {
         public var termsDays: Int
         public var critical: Bool
         public var variable: Bool
-        public var tiers: Bool
         public var automatic: Bool
         public var isStock: Bool = false
         public var isCogs: Bool { category == "cogs" }
@@ -29,9 +28,7 @@ public enum SupplyCatalogue {
         ["usedcar", "cardealer", "salmon", "startup", "travel", "insbroker", "finbroker", "wholesale"].contains(bd.id) || !["venue", "retail", "prod", "logi", "svc"].contains(bd.family)
     }
 
-    static func input(_ need: SupplyMap.Need, _ spec: SupplyMap.LineSpec, _ co: Company, _ bd: Trade) -> String? {
-        if need.isStock && Suppliers.hasGoods(bd, co) { return "goods" }
-        if !bd.equipment.isEmpty, need.line == Suppliers.upkeepLine(bd) { return "repair" }
+    static func input(_ need: SupplyMap.Need, _ spec: SupplyMap.LineSpec) -> String? {
         if !spec.automatic, need.salesShare != nil, IntercompanySupply.kind(need.line) != nil { return need.line }
         return nil
     }
@@ -46,8 +43,8 @@ public enum SupplyCatalogue {
                 if n.isStock { guard hasGoods || (bd.costOfSales >= 0.03 && !ownCostModel(bd)) else { continue } }
                 else { guard bd.costOfSales >= 0.03, !ownCostModel(bd) else { continue } }
             }
-            out.append(Line(id: n.line, name: n.label ?? spec.name, kind: spec.name, group: spec.group, category: category, share: share, input: input(n, spec, co, bd),
-                            leadDays: spec.lead, termsDays: spec.terms, critical: spec.critical, variable: spec.variable, tiers: !spec.automatic,
+            out.append(Line(id: n.line, name: n.label ?? spec.name, kind: spec.name, group: spec.group, category: category, share: share, input: input(n, spec),
+                            leadDays: spec.lead, termsDays: spec.terms, critical: spec.critical, variable: spec.variable,
                             automatic: spec.automatic, isStock: n.isStock))
         }
         let others = out.filter { $0.isCogs && !$0.isStock }.reduce(0) { $0 + $1.share }
@@ -61,137 +58,58 @@ public enum SupplyCatalogue {
         public var id: String
         public var name: String
         public var owner: String
-        public var tier: Int
         public var priceFactor: Double
         public var reliability: Double
         public var termsDays: Int
         public var leadDays: Int
         public var relationshipWord: String?
-        public var tradeID: String = ""
-        public var ownerCode: String = ""
-        public var city: String = ""
-        public var logoID: String = ""
-        public var quality: Double = 0
-        public var capacityFactor: Double = 4
-        public var load: Double = 0.3
-        public var staff: Int = 0
-        public var weeksTrading: Int = 0
-        public var isStandard: Bool = false
     }
 
-    static let tierPrice: [Double] = [0.90, 1.0, 1.14]
-    static let tierQuality: [Double] = [-4, 0, 4]
-    static let qualityWords = ["Basic", "Solid", "Top grade"]
-
-    public static func qualityWord(tier: Int) -> String { qualityWords[min(2, max(0, tier))] }
     public static func reliabilityWord(_ r: Double) -> String { r < 0.9 ? "Patchy" : r < 0.96 ? "Steady" : "Dependable" }
 
-    static func wholesaleOffer(line: Line) -> Offer {
-        Offer(id: Wholesale.id, name: Wholesale.name, owner: "", tier: 1, priceFactor: Wholesale.priceFactor, reliability: Wholesale.reliability, termsDays: line.termsDays,
-              leadDays: line.leadDays, relationshipWord: nil, quality: Wholesale.quality, capacityFactor: Wholesale.capacityFactor, load: Wholesale.load, isStandard: true)
+    public static func contractOffer(_ s: GameState, _ co: Company, line: Line) -> Offer? {
+        guard !line.automatic else { return nil }
+        if let k = line.input, IntercompanySupply.link(s, buyer: co.id, kind: k) != nil || AccountSupply.link(s, buyer: co.id, kind: k) != nil { return nil }
+        return PlayerSupply.contract(s, buyer: co.id, line: line.id).map { PlayerSupply.offer($0, line: line) }
     }
 
-    public static func offers(_ s: GameState, _ co: Company, _ bd: Trade, line: Line, data: GameData) -> [Offer] {
-        guard !line.automatic else { return [] }
-        var out: [Offer] = [wholesaleOffer(line: line)]
-        if let c = PlayerSupply.contract(s, buyer: co.id, line: line.id) { out.append(PlayerSupply.offer(c, line: line)) }
-        return out
-    }
-
-    public static func chosenID(_ co: Company, line: String) -> String? {
-        let v = co.value("sc")[line]
-        return v.isNull ? nil : v.string
-    }
-
-    public static func current(_ s: GameState, _ co: Company, _ bd: Trade, line: Line, data: GameData) -> Offer? {
-        let all = offers(s, co, bd, line: line, data: data)
-        if let id = chosenID(co, line: line.id), let o = all.first(where: { $0.id == id }) { return o }
-        return all.first
-    }
-
-    static func folded(_ s: GameState, _ co: Company, _ line: Line) -> Bool {
-        guard line.tiers, !line.automatic, line.input != "goods", line.input != "repair" else { return false }
-        if let k = line.input, IntercompanySupply.link(s, buyer: co.id, kind: k) != nil || AccountSupply.link(s, buyer: co.id, kind: k) != nil { return false }
-        return true
-    }
-
-    @discardableResult
-    public static func choose(_ s: inout GameState, companyID: Int, line id: String, offer: String?, data: GameData) -> Bool {
-        guard let i = s.companyIndex(companyID), let bd = data.catalog[s.companies[i].type],
-              let line = lines(s.companies[i], bd).first(where: { $0.id == id }), line.tiers, !line.automatic else { return false }
-        let all = offers(s, s.companies[i], bd, line: line, data: data)
-        var o = s.companies[i].value("sc").object
-        if let offer, let picked = all.first(where: { $0.id == offer }), !picked.isStandard { o[id] = .string(picked.id) }
-        else if offer == nil || all.contains(where: { $0.id == offer && $0.isStandard }) { o.removeValue(forKey: id) }
-        else { return false }
-        s.companies[i].set("sc", .object(o))
-        return true
-    }
-
-    public static func cogsEffect(_ s: GameState, _ co: Company, _ bd: Trade, data: GameData) -> (m: Double, q: Double) {
-        var m = 1.0, q = 0.0
-        for line in lines(co, bd) where folded(s, co, line) {
-            guard let o = current(s, co, bd, line: line, data: data) else { continue }
-            let w = line.isCogs ? line.share : line.share * 0.5
-            if line.isCogs { m += line.share * (o.priceFactor - 1) }
-            q += w * tierQuality[min(2, max(0, o.tier))]
+    public static func cogsEffect(_ s: GameState, _ co: Company, _ bd: Trade) -> Double {
+        var m = 1.0
+        for line in lines(co, bd) where line.isCogs {
+            guard let o = contractOffer(s, co, line: line) else { continue }
+            m += line.share * (o.priceFactor - 1)
         }
-        return (m, q)
+        return clamp(m, 0.7, 1.6)
     }
 
     static func activity(_ line: Line, util: Double) -> Double {
         line.variable ? min(1.2, max(0.85, 1 + 0.3 * (util / 0.6 - 1))) : 1
     }
 
-    public static func availability(_ s: GameState, _ co: Company, _ bd: Trade, week: Int, data: GameData) -> Double {
+    public static func availability(_ s: GameState, _ co: Company, _ bd: Trade, week: Int) -> Double {
         var f = 1.0
-        for line in lines(co, bd) where line.critical {
-            if PlayerSupply.contract(s, buyer: co.id, line: line.id) != nil {
-                if PlayerSupply.missed(s, buyer: co.id, line: line.id, week: week) { f *= line.share >= 0.5 ? 0.75 : 0.88 }
-                continue
-            }
-            guard let rel = reliability(s, co, bd, line: line, data: data) else { continue }
-            var r = HashedRandom("\(s.seed):short:\(co.id):\(line.id):\(week)")
-            if r.next() < (1 - rel) * (0.6 + Double(line.leadDays) / 10) { f *= line.share >= 0.5 ? 0.75 : 0.88 }
+        for line in lines(co, bd) where line.critical && PlayerSupply.contract(s, buyer: co.id, line: line.id) != nil {
+            if PlayerSupply.missed(s, buyer: co.id, line: line.id, week: week) { f *= line.share >= 0.5 ? 0.75 : 0.88 }
         }
         return f
     }
 
-    public static func missedRecently(_ s: GameState, _ co: Company, _ bd: Trade, line: Line, data: GameData) -> Bool {
-        guard line.critical else { return false }
-        if PlayerSupply.contract(s, buyer: co.id, line: line.id) != nil {
-            return (0..<4).contains { n in PlayerSupply.missed(s, buyer: co.id, line: line.id, week: s.week - n) }
-        }
-        guard let rel = reliability(s, co, bd, line: line, data: data) else { return false }
-        return (0..<4).contains { n in
-            var r = HashedRandom("\(s.seed):short:\(co.id):\(line.id):\(s.week - 1 - n)")
-            return r.next() < (1 - rel) * (0.6 + Double(line.leadDays) / 10)
-        }
+    public static func missedRecently(_ s: GameState, _ co: Company, line: Line) -> Bool {
+        guard line.critical, PlayerSupply.contract(s, buyer: co.id, line: line.id) != nil else { return false }
+        return (0..<4).contains { n in PlayerSupply.missed(s, buyer: co.id, line: line.id, week: s.week - n) }
     }
 
-    static func reliability(_ s: GameState, _ co: Company, _ bd: Trade, line: Line, data: GameData) -> Double? {
-        if let c = PlayerSupply.contract(s, buyer: co.id, line: line.id) { return c.reliability }
-        if line.input == "goods" {
-            guard let v = Suppliers.goodsVendor(s, company: co, data: data), !v.isStandard else { return nil }
-            return v.reliability
-        }
-        guard folded(s, co, line), let o = current(s, co, bd, line: line, data: data), !o.isStandard else { return nil }
-        return o.reliability
-    }
-
-    static func settleOverhead(_ s: inout GameState, _ i: Int, _ bd: Trade, base: Double, util: Double, data: GameData) -> Double {
+    static func settleOverhead(_ s: inout GameState, _ i: Int, _ bd: Trade, base: Double, util: Double) -> Double {
         let co = s.companies[i]
         let all = lines(co, bd)
         var share = 0.0, immediate = 0.0, invoiced = 0.0
         var spend: [String: Double] = [:]
-        var bought: [(vendor: String, amount: Double)] = []
         for line in all where !line.isCogs {
-            let o = folded(s, co, line) ? current(s, co, bd, line: line, data: data) : nil
+            let o = contractOffer(s, co, line: line)
             let part = base * line.share * (o?.priceFactor ?? 1) * activity(line, util: util) * (line.id == "power" ? EnergyMarket.costFactor(s) : 1)
             share += line.share
             spend[line.id] = part
-            guard let o, !o.isStandard else { continue }
-            if !o.id.hasPrefix("P:") { bought.append((o.id, part)) }
+            guard let o else { continue }
             if o.termsDays == 0 { immediate += part } else { invoiced += part }
         }
         let named = all.filter { !$0.isCogs }.reduce(0.0) { $0 + spend[$1.id, default: 0] }
@@ -209,22 +127,15 @@ public enum SupplyCatalogue {
         }
         let cogsWeek = s.companies[i].value("lastW")["cogs"].double
         let cl = all.filter { $0.isCogs }
-        var picked: [String: Offer] = [:]
-        for l in cl where folded(s, co, l) { if let o = current(s, co, bd, line: l, data: data) { picked[l.id] = o } }
-        let weights: [String: Double] = Dictionary(uniqueKeysWithValues: cl.map { l in (l.id, l.share * (picked[l.id]?.priceFactor ?? 1)) })
+        let weights: [String: Double] = Dictionary(uniqueKeysWithValues: cl.map { l in (l.id, l.share * (contractOffer(s, co, line: l)?.priceFactor ?? 1)) })
         let wsum = cl.reduce(0.0) { $0 + (weights[$1.id] ?? 0) }
         if wsum > 0 {
-            for l in cl {
-                spend[l.id] = cogsWeek * (weights[l.id] ?? 0) / wsum
-                if let o = picked[l.id], !o.isStandard, !o.id.hasPrefix("P:") { bought.append((o.id, spend[l.id] ?? 0)) }
-            }
+            for l in cl { spend[l.id] = cogsWeek * (weights[l.id] ?? 0) / wsum }
         }
         let rec = s.companies[i].value("scw")
         var next: [String: JSONValue] = [:]
         for (k, v) in spend { next[k] = .array([.number(v), .number(rec[k].array.first?.double ?? v)]) }
         s.companies[i].set("scw", .object(next))
-        let index = data.countries.resolve(s.companies[i].countryCode, orHome: s.homeCountryCode).costIndex
-        for b in bought where b.amount > 0 { Suppliers.recordPurchase(&s, vendorID: b.vendor, amount: b.amount, priceIndex: index) }
         return total
     }
 

@@ -30,7 +30,7 @@ public struct KnobPreview: Equatable, Sendable {
 public extension KnobChange {
     static let previewHorizon = 8
 
-    static func preview(_ s: GameState, _ data: GameData, marketing: MarketingTables, companyID: Int, knob knobID: String, value: Int) -> KnobPreview? {
+    static func preview(_ s: GameState, _ data: GameData, companyID: Int, knob knobID: String, value: Int) -> KnobPreview? {
         guard let i = s.companyIndex(companyID), let bd = data.catalog[s.companies[i].type], let k = bd.knobs.first(where: { $0.id == knobID }) else { return nil }
         let co = s.companies[i]
         guard co.status == .open || co.status == .setup, !RentalFinance.handles(bd), bd.family != "project", !SpecialFamilies.handles(bd), CompanyWeek.isSupported(bd) else { return nil }
@@ -55,8 +55,8 @@ public extension KnobChange {
 
         var nowW: [Week] = [], afterW: [Week] = []
         for ahead in 0..<previewHorizon {
-            nowW.append(week(s, data, marketing, i, ahead: ahead))
-            afterW.append(week(s, data, marketing, i, ahead: ahead, replacing: proposed.companies[i]))
+            nowW.append(week(s, data, i, ahead: ahead))
+            afterW.append(week(s, data, i, ahead: ahead, replacing: proposed.companies[i]))
         }
         func measure(_ f: (Week) -> Double, spread: Bool) -> KnobPreview.Measure {
             .init(now: range(nowW.map(f), spread: spread), after: range(afterW.map(f), spread: spread))
@@ -76,7 +76,7 @@ public extension KnobChange {
 
     private struct Week { var demand: Double, capacity: Double, price: Double, revenue: Double, margin: Double }
 
-    private static func week(_ s: GameState, _ data: GameData, _ marketing: MarketingTables, _ i: Int, ahead: Int, replacing company: Company? = nil) -> Week {
+    private static func week(_ s: GameState, _ data: GameData, _ i: Int, ahead: Int, replacing company: Company? = nil) -> Week {
         var t = s
         if let company { t.companies[i] = company }
         t.week += ahead
@@ -86,7 +86,7 @@ public extension KnobChange {
         let demand = DemandModel.compute(co, bd, w).customers
         let cap = CapacityModel.compute(co, bd, w).capacity
         let price = Pricing.ticket(co, bd, w)
-        let rate = CompanyWeek.costRate(co, bd, w, state: t, goods: CompanyWeek.goodsEffect(co, bd, marketing, t, data))
+        let rate = CompanyWeek.costRate(co, bd, w, state: t, goods: SupplyCatalogue.cogsEffect(t, co, bd))
         let sold = max(0, min(demand, cap))
         let revenue = sold * price
         return Week(demand: demand, capacity: cap, price: price, revenue: revenue, margin: revenue * (1 - rate) - CompanyCosts.fixedOverhead(co, bd, w))

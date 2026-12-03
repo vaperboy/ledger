@@ -17,24 +17,11 @@ final class SellerRosterTests: XCTestCase {
         XCTAssertEqual(out[2].modes.count, 0)
     }
 
-    func testEveryGoodsTradeHasSellersAndTheFallbackIsWholesale() throws {
+    func testEveryGoodsTradeHasSellers() throws {
         let cat = try TradeCatalog.bundled()
         for id in cat.order {
             guard let stock = SupplyMap.stockLine(id) else { continue }
             XCTAssertFalse(SupplyMap.suppliers(line: stock.line, buyer: id).isEmpty, "\(id) sells goods, so its stock line has a supplying trade")
         }
-        var e = try ChainsTests.engine("NO", seed: 11)
-        let id = ChainsTests.start(&e, "cafe")
-        ChainsTests.season(&e, id)
-        e.update { s, _, _ in
-            guard let i = s.companyIndex(id) else { return }
-            s.companies[i].status = .open
-        }
-        ChainsTests.play(&e, days: 5 * 7)
-        let co = try XCTUnwrap(e.state.company(id))
-        let v = try XCTUnwrap(Suppliers.goodsVendor(e.state, company: co, data: e.data), "goods are never sold without a supplier")
-        XCTAssertTrue(v.isStandard)
-        XCTAssertEqual(v.name, Wholesale.name)
-        XCTAssertTrue(v.owner.isEmpty)
     }
 }

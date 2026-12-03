@@ -38,20 +38,11 @@ final class SourcingContractsTests: XCTestCase {
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty, "\(Ledger.gaps(e.state))")
     }
 
-    func testRepairDiscountAndSupplyFromInsideProtection() throws {
+    func testSupplyFromInsideProtection() throws {
         var e = try ChainsTests.engine()
         let cafe = ChainsTests.start(&e, "cafe")
         let bakery = ChainsTests.start(&e, "bakery")
         ChainsTests.play(&e, days: 10 * 7)
-        let v = try XCTUnwrap(e.supplierCandidates(companyID: cafe, scope: "fix").first)
-        e.update { s, _, _ in s.rest["vr"] = .object([v.id: .object(["r": 95, "w": .number(Double(s.week)), "meet": -99])]) }
-        e.switchSupplier(companyID: cafe, input: "repair", to: .repairVendor(v.id))
-        let co = try XCTUnwrap(e.state.company(cafe))
-        XCTAssertGreaterThan(Suppliers.repairDiscount(e.state, company: co, data: e.data), 0.1)
-        XCTAssertGreaterThan(try XCTUnwrap(e.sourcingSummary(companyID: cafe)).repairDiscount, 0.1)
-        let offers = e.sourcingOffers(companyID: cafe)
-        XCTAssertFalse(offers.isEmpty)
-        XCTAssertEqual(offers.map { $0.costFactor }, offers.map { $0.costFactor }.sorted())
         XCTAssertFalse(e.isSuppliedFromInside(companyID: cafe))
         XCTAssertFalse(Sourcing.shields(e.state, companyID: cafe, eventID: "g_supply"))
         XCTAssertEqual(e.switchSupplier(companyID: cafe, input: "bread", to: .ownCompany(bakery, mode: "mkt")), .ok)

@@ -22,8 +22,7 @@ final class SupplierDealsTests: XCTestCase {
         XCTAssertNotNil(clean.noOwnProvider)
         XCTAssertTrue(clean.noOwnProvider?.contains("cleaning") ?? false, clean.noOwnProvider ?? "")
         XCTAssertEqual(clean.current?.kind, .outside)
-        XCTAssertFalse(["Outside suppliers", "Market", "The market"].contains(clean.current?.name ?? ""), "the usual supplier is a named company")
-        XCTAssertFalse(clean.current?.name.isEmpty ?? true)
+        XCTAssertEqual(clean.current?.name, "No supplier yet")
         XCTAssertEqual(e.switchSupplier(companyID: hotel, input: "clean", to: .ownCompany(99999, mode: "mkt")), .notAllowed)
         XCTAssertNil(e.supplyLink(buyer: hotel, kind: "clean"))
     }
@@ -61,19 +60,16 @@ final class SupplierDealsTests: XCTestCase {
         XCTAssertEqual(e.switchSupplier(companyID: hotel, input: "goods", to: .ownCompany(cleaning, mode: "mkt")), .notAllowed)
     }
 
-    func testGoodsAreBoughtWholesaleUnlessASupplierIsSigned() throws {
+    func testALineWithNoSupplierSaysSoAndOffersNoWholesaleRow() throws {
         var e = try ChainsTests.engine()
         let cafe = ChainsTests.start(&e, "cafe")
         ChainsTests.play(&e, days: 8 * 7)
-        let goods = try XCTUnwrap(e.supplierInputs(companyID: cafe).first { $0.id == "goods" })
-        XCTAssertEqual(goods.options.map { $0.vendorID }, [Wholesale.id])
-        let only = try XCTUnwrap(goods.options.first)
-        XCTAssertEqual(only.name, Wholesale.name)
-        XCTAssertTrue(only.isCurrent)
-        XCTAssertFalse(only.negotiable, "nobody to negotiate with at wholesale")
-        XCTAssertEqual(e.switchSupplier(companyID: cafe, input: "goods", to: .goodsVendor("V-XX-0")), .notAllowed)
-        XCTAssertEqual(e.switchSupplier(companyID: cafe, input: "goods", to: .goodsVendor("S-UK-food-wholesale-1")), .notAllowed)
-        XCTAssertTrue(try XCTUnwrap(e.currentGoodsSupplier(companyID: cafe)).isStandard)
+        let rows = e.supplyLines(companyID: cafe).flatMap { $0.rows }
+        let food = try XCTUnwrap(rows.first { $0.id == "food" })
+        XCTAssertEqual(food.current, "No supplier yet")
+        XCTAssertTrue(try XCTUnwrap(food.now).isNone)
+        XCTAssertFalse(rows.flatMap { $0.offers }.contains { $0.name.lowercased().contains("wholesale") || $0.detail.lowercased().contains("wholesale") })
+        XCTAssertEqual(e.switchSupplier(companyID: cafe, input: "goods", to: .outside), .notAllowed)
     }
 
     func testBusinessCustomerNeedsARelationshipAndRepairChoiceWorks() throws {
@@ -95,11 +91,5 @@ final class SupplierDealsTests: XCTestCase {
         XCTAssertEqual(try XCTUnwrap(e.supplierInputs(companyID: buyer).first { $0.id == "clean" }).current?.kind, .businessCustomer, "a deal already running still shows")
         XCTAssertEqual(e.switchSupplier(companyID: buyer, input: "clean", to: .outside), .ok)
         XCTAssertNil(e.accountSupplyLink(buyer: buyer, kind: "clean"))
-
-        if let repair = e.supplierInputs(companyID: buyer).first(where: { $0.id == "repair" }), let v = repair.options.first(where: { $0.kind == .repairVendor }) {
-            XCTAssertEqual(e.switchSupplier(companyID: buyer, input: "repair", to: v.change), .ok)
-            XCTAssertEqual(e.currentRepairSupplier(companyID: buyer)?.id, v.vendorID)
-            XCTAssertEqual(e.switchSupplier(companyID: buyer, input: "repair", to: .repairVendor("auto")), .ok)
-        }
     }
 }

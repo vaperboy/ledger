@@ -7,9 +7,9 @@ import Finance
 import Simulation
 
 final class PlayerSupplyTests: XCTestCase {
-    private func listing(_ id: String, trade: String = "wholesale", line: String = "food", price: Int = 1, quality: Int = 1, country: String = "UK", companyID: Int? = nil) -> SupplyListing {
+    private func listing(_ id: String, trade: String = "wholesale", line: String = "food", unitFactor: Double = 1, country: String = "UK", companyID: Int? = nil) -> SupplyListing {
         SupplyListing(id: id, ownerID: "owner-\(id)", ownerName: "Name \(id)", profileCode: "P-\(id)", companyName: "Co \(id)", companyID: companyID, tradeID: trade, tradeName: trade.capitalized,
-                      city: "Leeds", region: "North", lineID: line, lineName: "Stock", priceTier: price, qualityTier: quality, capacityPerWeek: 300, leadDays: 2, minOrder: 10, termsDays: 14,
+                      city: "Leeds", region: "North", lineID: line, lineName: "Stock", unitFactor: unitFactor, capacityPerWeek: 300, leadDays: 2, minOrder: 10, termsDays: 14,
                       linkKey: "key-\(id)", record: DeliveryRecord(weeksTrading: 20, ordersTotal: 40, ordersOnTime: 39, unitsPromised: 800, unitsDelivered: 790, cleanWeeks: 12, lifetimeUnits: 790),
                       country: country)
     }
@@ -25,13 +25,18 @@ final class PlayerSupplyTests: XCTestCase {
         return (e, id)
     }
 
-    private func contract(_ id: String, buyer: Int, line: String = "food", listing l: String, units: Int = 20) -> SupplyContract {
-        SupplyContract(id: id, buyerCompanyID: buyer, lineID: line, listingID: l, supplierOwnerID: "owner-\(l)", supplierName: "Name \(l)", unitsPerWeek: units, startDay: 0)
+    private func contract(_ id: String, buyer: Int, line: String = "food", listing l: String, units: Int = 20, factor: Double = 1) -> SupplyContract {
+        SupplyContract(id: id, buyerCompanyID: buyer, lineID: line, listingID: l, supplierOwnerID: "owner-\(l)", supplierName: "Name \(l)", unitsPerWeek: units, startDay: 0, unitFactor: factor)
+    }
+
+    private func costFactor(_ e: GameEngine, _ id: Int) throws -> Double {
+        let co = try XCTUnwrap(e.state.company(id))
+        return SupplyCatalogue.cogsEffect(e.state, co, try XCTUnwrap(e.data.catalog[co.type]))
     }
 
     func testFarCheapSupplierLosesToANearerOne() {
-        let near = listing("near", trade: "workshop", line: "wares", price: 1, country: "DE")
-        let far = listing("far", trade: "workshop", line: "wares", price: 0, country: "AU")
+        let near = listing("near", trade: "workshop", line: "wares", country: "DE")
+        let far = listing("far", trade: "workshop", line: "wares", unitFactor: 0.9, country: "AU")
         let rows = SupplyLanded.compare([far, near], buyerCountry: "UK", marketUnitPrice: 100, units: 20, priceLevel: 1)
         XCTAssertEqual(rows.map { $0.id }, ["near", "far"])
         let f = rows[1]
@@ -100,24 +105,24 @@ final class PlayerSupplyTests: XCTestCase {
 
     func testAContractPricesTheLineAndEndingGoesBack() throws {
         var (e, id) = try engine()
-        let base = try XCTUnwrap(e.goodsCostFactor(companyID: id))
-        XCTAssertTrue(e.signPlayerSupplier(contract: contract("C1", buyer: id, listing: "cheap"), listing: listing("cheap", price: 0), weeklyMarketSpend: 100_000))
-        let cheap = try XCTUnwrap(e.goodsCostFactor(companyID: id))
-        XCTAssertTrue(e.signPlayerSupplier(contract: contract("C2", buyer: id, listing: "dear"), listing: listing("dear", price: 2), weeklyMarketSpend: 100_000))
-        let dear = try XCTUnwrap(e.goodsCostFactor(companyID: id))
+        let base = try costFactor(e, id)
+        XCTAssertTrue(e.signPlayerSupplier(contract: contract("C1", buyer: id, listing: "cheap", factor: 0.9), listing: listing("cheap", unitFactor: 0.9), weeklyMarketSpend: 100_000))
+        let cheap = try costFactor(e, id)
+        XCTAssertTrue(e.signPlayerSupplier(contract: contract("C2", buyer: id, listing: "dear", factor: 1.15), listing: listing("dear", unitFactor: 1.15), weeklyMarketSpend: 100_000))
+        let dear = try costFactor(e, id)
         XCTAssertLessThan(cheap, dear)
         XCTAssertEqual(e.playerSupplyContracts.count, 1, "one contract per line")
         e.endPlayerSupplier(companyID: id, lineID: "food")
-        XCTAssertEqual(try XCTUnwrap(e.goodsCostFactor(companyID: id)), base, accuracy: 1e-9)
+        XCTAssertEqual(try costFactor(e, id), base, accuracy: 1e-9)
         XCTAssertTrue(e.playerSupplyContracts.isEmpty)
     }
 
     func testFreightFromAFarCountryRaisesTheCost() throws {
         var (e, id) = try engine()
         XCTAssertTrue(e.signPlayerSupplier(contract: contract("C1", buyer: id, listing: "home"), listing: listing("home", country: "UK"), weeklyMarketSpend: 100_000))
-        let home = try XCTUnwrap(e.goodsCostFactor(companyID: id))
+        let home = try costFactor(e, id)
         XCTAssertTrue(e.signPlayerSupplier(contract: contract("C2", buyer: id, listing: "far"), listing: listing("far", country: "AU"), weeklyMarketSpend: 100_000))
-        let far = try XCTUnwrap(e.goodsCostFactor(companyID: id))
+        let far = try costFactor(e, id)
         XCTAssertGreaterThan(far, home)
     }
 
@@ -133,12 +138,12 @@ final class PlayerSupplyTests: XCTestCase {
         XCTAssertTrue(e.signPlayerSupplier(contract: contract("C1", buyer: id, listing: "f"), listing: listing("f"), weeklyMarketSpend: 100_000))
         let co = try XCTUnwrap(e.state.company(id))
         let bd = try XCTUnwrap(e.data.catalog[co.type])
-        let base = SupplyCatalogue.availability(e.state, co, bd, week: e.state.week, data: e.data)
+        let base = SupplyCatalogue.availability(e.state, co, bd, week: e.state.week)
         e.reportShortDelivery(listingID: "f")
-        XCTAssertLessThan(SupplyCatalogue.availability(e.state, co, bd, week: e.state.week, data: e.data), base)
+        XCTAssertLessThan(SupplyCatalogue.availability(e.state, co, bd, week: e.state.week), base)
         XCTAssertTrue(e.state.inbox.contains { $0.companyID == id && $0.title == "A delivery arrived short" })
         e.endPlayerSupplier(companyID: id, lineID: "food")
-        XCTAssertEqual(SupplyCatalogue.availability(e.state, co, bd, week: e.state.week, data: e.data), base)
+        XCTAssertEqual(SupplyCatalogue.availability(e.state, co, bd, week: e.state.week), base)
     }
 
     func testAContractEndsWithItsCompany() throws {
@@ -169,7 +174,7 @@ final class PlayerSupplyTests: XCTestCase {
 
     func testEndingAPlayerSupplyCostsTwoWeeksOfTheOrderForEitherSide() throws {
         var (e, id) = try engine()
-        XCTAssertTrue(e.signPlayerSupplier(contract: contract("C1", buyer: id, listing: "f", units: 40), listing: listing("f", price: 1), weeklyMarketSpend: 1_000))
+        XCTAssertTrue(e.signPlayerSupplier(contract: contract("C1", buyer: id, listing: "f", units: 40), listing: listing("f"), weeklyMarketSpend: 1_000))
         let fee = e.playerSupplyCancelFee(companyID: id, lineID: "food")
         XCTAssertGreaterThan(fee, 0)
         let signed = try XCTUnwrap(PlayerSupply.contract(e.state, buyer: id, line: "food"))
@@ -180,7 +185,7 @@ final class PlayerSupplyTests: XCTestCase {
         XCTAssertEqual(before - (try XCTUnwrap(e.state.company(id)).cash), fee, accuracy: 1)
         XCTAssertTrue(e.playerSupplyContracts.isEmpty)
         XCTAssertEqual(e.cancelPlayerSupplier(companyID: id, lineID: "food"), .refused("There is no supplier to end."))
-        XCTAssertTrue(e.signPlayerSupplier(contract: contract("C2", buyer: id, listing: "g", units: 40), listing: listing("g", price: 1), weeklyMarketSpend: 1_000))
+        XCTAssertTrue(e.signPlayerSupplier(contract: contract("C2", buyer: id, listing: "g", units: 40), listing: listing("g"), weeklyMarketSpend: 1_000))
         let cash = try XCTUnwrap(e.state.company(id)).cash
         XCTAssertEqual(e.cancelPlayerSupplier(companyID: id, lineID: "food", bySupplier: true), .applied)
         XCTAssertGreaterThan(try XCTUnwrap(e.state.company(id)).cash, cash)
@@ -198,31 +203,6 @@ final class PlayerSupplyTests: XCTestCase {
         small.capacityPerWeek = 0
         e.savePlayerListings([small], orders: [:])
         XCTAssertEqual(e.playerSupplyListings.first?.capacityPerWeek, 0)
-    }
-
-    func testAnOrderTravelsAndShowsInTransit() throws {
-        var (e, id) = try engine()
-        let basis = try XCTUnwrap(e.stockOrderBasis(companyID: id))
-        XCTAssertGreaterThan(basis.unitCost, 0)
-        let far = listing("far", country: "AU")
-        let result = e.orderFromSupplier(companyID: id, listing: far, units: 50)
-        guard case .ok(_, let ship) = result else { return XCTFail("\(result)") }
-        XCTAssertNotNil(ship)
-        let rows = e.shipmentsOnTheWay(companyID: id)
-        XCTAssertEqual(rows.count, 1)
-        XCTAssertEqual(rows[0].supplier, "Name far")
-        XCTAssertEqual(rows[0].from, "AU")
-        XCTAssertTrue(rows[0].crossesBorder)
-        XCTAssertTrue(Ledger.gaps(e.state).isEmpty, "\(Ledger.gaps(e.state))")
-        XCTAssertEqual(e.orderFromSupplier(companyID: id, listing: listing("s", trade: "webdev", line: "software"), units: 5), .badOrder)
-    }
-
-    func testDeliveryTroubleIsInTheDaysReport() throws {
-        var (e, id) = try engine()
-        e.update { s, _, _ in Shipments.tell(&s, companyID: id, title: "Delivery held at the border", body: "Held for a week.") }
-        let m = try XCTUnwrap(e.state.feedLines.first { $0.text == "Delivery held at the border" })
-        XCTAssertEqual(m.companyID, id)
-        XCTAssertEqual(m.tone, "bad")
     }
 
     func testStockPolicyIsOnTheInsuranceScreenAndToggles() throws {

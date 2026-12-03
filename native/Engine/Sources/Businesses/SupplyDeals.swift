@@ -4,8 +4,6 @@ import Countries
 import Finance
 
 public enum SupplierSwitch: Equatable, Sendable {
-    case goodsVendor(String)
-    case repairVendor(String)
     case outside
     case ownCompany(Int, mode: String)
     case businessCustomer(Int)
@@ -18,12 +16,6 @@ public enum SupplyDeals {
     public static func perform(_ s: inout GameState, _ d: GameData, companyID: Int, input: String, to change: SupplierSwitch) -> SupplierSwitchResult {
         guard let co = s.company(companyID), co.status.isLive else { return .unknown }
         switch change {
-        case .goodsVendor(let id):
-            guard input == "goods", id == "auto" || Suppliers.candidates(s, company: co, scope: "goods", data: d).contains(where: { $0.id == id }) else { return .notAllowed }
-            Suppliers.chooseGoodsVendor(&s, companyID: companyID, vendorID: id); return .ok
-        case .repairVendor(let id):
-            guard input == "repair", id == "auto" || Suppliers.candidates(s, company: co, scope: "fix", data: d).contains(where: { $0.id == id }) else { return .notAllowed }
-            Suppliers.chooseRepairVendor(&s, companyID: companyID, vendorID: id); return .ok
         case .outside:
             guard IntercompanySupply.kind(input) != nil else { return .notAllowed }
             IntercompanySupply.clearSupplier(&s, buyer: companyID, kind: input)
@@ -44,12 +36,6 @@ public enum SupplyDeals {
 
     public static func isCurrent(_ s: GameState, _ co: Company, input: String, _ change: SupplierSwitch) -> Bool {
         switch change {
-        case .goodsVendor(let id):
-            let v = co.value("src")["v"]
-            return id == "auto" ? (v.isNull || v.string == "auto") : v.string == id
-        case .repairVendor(let id):
-            let f = co.value("fixv")
-            return id == "auto" ? (f.isNull || f.string == "auto" || f.string.isEmpty) : f.string == id
         case .outside:
             return IntercompanySupply.link(s, buyer: co.id, kind: input) == nil && AccountSupply.link(s, buyer: co.id, kind: input) == nil
         case .ownCompany(let sid, let mode):
@@ -62,8 +48,6 @@ public enum SupplyDeals {
 
     static func encode(_ c: SupplierSwitch) -> JSONValue {
         switch c {
-        case .goodsVendor(let id): return .object(["t": "gv", "id": .string(id)])
-        case .repairVendor(let id): return .object(["t": "rv", "id": .string(id)])
         case .outside: return .object(["t": "out"])
         case .ownCompany(let id, let mode): return .object(["t": "own", "n": .number(Double(id)), "mode": .string(mode)])
         case .businessCustomer(let id): return .object(["t": "acct", "n": .number(Double(id))])
@@ -71,8 +55,6 @@ public enum SupplyDeals {
     }
     static func decode(_ j: JSONValue) -> SupplierSwitch? {
         switch j["t"].string {
-        case "gv": return .goodsVendor(j["id"].string)
-        case "rv": return .repairVendor(j["id"].string)
         case "out": return .outside
         case "own": return .ownCompany(j["n"].int, mode: j["mode"].string)
         case "acct": return .businessCustomer(j["n"].int)
@@ -87,12 +69,10 @@ public enum SupplyDeals {
         (Chains.chain(s, id: chainID)?["rules"]["sup"].object.keys.sorted()) ?? []
     }
 
-    public static func governedBy(_ s: GameState, _ co: Company, input: String, data: GameData? = nil) -> String? {
+    public static func governedBy(_ s: GameState, _ co: Company, input: String) -> String? {
         let f = co.value("franchise")
-        if f["fran"].bool, let std = franchiseStandard(co, input: input) {
-            var who = ""
-            if case .goodsVendor(let id) = std, let d = data, let v = Suppliers.vendor(s, id: id, data: d) { who = ": \(v.name)" }
-            return "Your franchise agreement with \(f["brandName"].isNull ? "the franchisor" : f["brandName"].string) requires its approved supplier for this" + who + "."
+        if f["fran"].bool, franchiseStandard(co, input: input) != nil {
+            return "Your franchise agreement with \(f["brandName"].isNull ? "the franchisor" : f["brandName"].string) requires its approved supplier for this."
         }
         guard let ch = Chains.chain(s, of: co), !ch["rules"]["sup"][input].isNull else { return nil }
         if f["fran"].bool { return nil }
@@ -122,14 +102,6 @@ public enum SupplyDeals {
 
     static func problem(_ s: GameState, _ d: GameData, store co: Company, input: String, _ change: SupplierSwitch, committed: inout [Int: Double]) -> String? {
         switch change {
-        case .goodsVendor(let id):
-            if input != "goods" { return "Not an input of this store." }
-            if id != "auto", !Suppliers.candidates(s, company: co, scope: "goods", data: d).contains(where: { $0.id == id }) { return "That supplier does not serve this store." }
-            return nil
-        case .repairVendor(let id):
-            if input != "repair" { return "Not an input of this store." }
-            if id != "auto", !Suppliers.candidates(s, company: co, scope: "fix", data: d).contains(where: { $0.id == id }) { return "That supplier does not serve this store." }
-            return nil
         case .outside:
             return IntercompanySupply.kind(input) != nil && IntercompanySupply.kindsFor(co).contains(where: { $0.id == input }) ? nil : "This store does not buy that input."
         case .ownCompany(let sid, _):
@@ -166,7 +138,7 @@ public enum SupplyDeals {
             let same = isCurrent(s, co, input: input, change)
             var reason: String? = nil
             if free { reason = "A franchised unit: its agreement does not cover this, so it decides." }
-            else if let std = franchiseStandard(co, input: input), std != change { reason = governedBy(s, co, input: input, data: d) }
+            else if let std = franchiseStandard(co, input: input), std != change { reason = governedBy(s, co, input: input) }
             else if !same { reason = problem(s, d, store: co, input: input, change, committed: &committed) }
             lines.append(ChainLine(storeID: co.id, storeName: co.name, changes: !same, reason: reason, free: free))
         }
@@ -213,113 +185,5 @@ public enum SupplyDeals {
         }
     }
 
-    public static func inputTitle(_ input: String) -> String {
-        input == "goods" ? "goods" : input == "repair" ? "repairs" : (IntercompanySupply.kind(input)?.name.lowercased() ?? input)
-    }
-
-    static func scope(_ input: String) -> String? { input == "goods" ? "goods" : input == "repair" ? "fix" : nil }
-
-    public static func dealDiscount(_ co: Company, scope: String, vendorID: String, week: Int) -> Double {
-        let d = co.value("sdl")[scope]
-        guard !d.isNull, d["v"].string == vendorID, week - d["w"].int < SupplyTerms.tables.dealWeeks else { return 0 }
-        return d["d"].double
-    }
-    public struct Deal: Equatable, Sendable { public var vendorID: String; public var extraDiscount: Double; public var weeksLeft: Int }
-    public static func deal(_ co: Company, input: String, week: Int) -> Deal? {
-        guard let sc = scope(input) else { return nil }
-        let d = co.value("sdl")[sc]
-        guard !d.isNull, week - d["w"].int < SupplyTerms.tables.dealWeeks else { return nil }
-        return Deal(vendorID: d["v"].string, extraDiscount: d["d"].double, weeksLeft: SupplyTerms.tables.dealWeeks - (week - d["w"].int))
-    }
-    public static func coolUntil(_ co: Company, vendorID: String, week: Int) -> Int? {
-        let u = co.value("sdl")["cool"][vendorID]
-        return u.isNull || u.int <= week ? nil : u.int
-    }
-
-    @discardableResult
-    static func dropDeal(_ s: inout GameState, companyIndex i: Int, vendorID: String) -> Bool {
-        var sdl = s.companies[i].value("sdl")
-        guard !sdl.isNull else { return false }
-        var o = sdl.object
-        var dropped = false
-        for sc in ["goods", "fix"] where o[sc]?["v"].string == vendorID { o.removeValue(forKey: sc); dropped = true }
-        guard dropped else { return false }
-        sdl = .object(o)
-        if o.isEmpty || (o.count == 1 && o["cool"]?.object.isEmpty == true) { s.companies[i].raw.removeValue(forKey: "sdl") } else { s.companies[i].set("sdl", sdl) }
-        return true
-    }
-
-    public enum Talk: Equatable, Sendable {
-        case agreed(extra: Double)
-        case countered(Negotiation.Counter)
-        case refused
-        case walkedAway(until: Int)
-        case cooling(until: Int)
-        case notAllowed
-        case notNeeded(String)
-    }
-
-    static func headroom(relationship r: Double) -> Double {
-        let t = SupplyTerms.tables
-        return t.headroomBase + t.headroomPerRelationship * r
-    }
-
-    static func partyKey(_ vendorID: String, _ input: String) -> Int {
-        Int(HashedRandom.first("talk:\(vendorID):\(input)") * 900) + 1
-    }
-
-    public static func negotiate(_ s: inout GameState, _ d: GameData, companyID: Int, input: String, vendorID: String, ask: Double) -> Talk {
-        guard let sc = scope(input), let i = s.companyIndex(companyID), s.companies[i].status.isLive else { return .notNeeded("Only stock and upkeep suppliers are negotiated.") }
-        let co = s.companies[i]
-        if governedBy(s, co, input: input) != nil { return .notAllowed }
-        guard Suppliers.candidates(s, company: co, scope: sc, data: d).contains(where: { $0.id == vendorID && !$0.isStandard }) else { return .notAllowed }
-        let now = s.week
-        if let until = coolUntil(co, vendorID: vendorID, week: now) { return .cooling(until: until) }
-        let switchTo: SupplierSwitch = input == "goods" ? .goodsVendor(vendorID) : .repairVendor(vendorID)
-        func finish(_ extra: Double) -> Talk {
-            _ = perform(&s, d, companyID: companyID, input: input, to: switchTo)
-            if let k = s.companyIndex(companyID) {
-                var talkless = s.companies[k]
-                Negotiation.State().store(in: &talkless)
-                s.companies[k] = talkless
-                if extra > 0 {
-                    var sdl = s.companies[k].value("sdl"); if sdl.isNull { sdl = .object([:]) }
-                    sdl[sc] = .object(["v": .string(vendorID), "d": .number(extra), "w": .number(Double(now))])
-                    s.companies[k].set("sdl", sdl)
-                } else {
-                    let cur = s.companies[k].value("sdl")[sc]
-                    if !cur.isNull, cur["v"].string != vendorID { _ = dropDeal(&s, companyIndex: k, vendorID: cur["v"].string) }
-                }
-            }
-            return .agreed(extra: extra)
-        }
-        if ask <= 0 { return finish(0) }
-        let rel = Suppliers.relationship(s, vendorID)
-        var temper = Negotiation.temperament(personality: nil, key: vendorID)
-        temper.patience *= 1 + SupplyTerms.tables.patiencePerRelationship * rel
-        let position = Negotiation.position(reservation: headroom(relationship: rel), direction: .lower, temperament: temper, key: "sup:\(vendorID)")
-        var talk = Negotiation.State.resume(co, party: partyKey(vendorID, input), week: now)
-        let reply = Negotiation.respond(offer: ask, position: position, temperament: temper, rank: SupplyTerms.tables.rank, state: &talk, week: now,
-                                        step: SupplyTerms.tables.step, random: &s.random)
-        switch reply.answer {
-        case .accept:
-            return finish(ask)
-        case .counter(let c):
-            talk.store(in: &s.companies[i]); return .countered(c)
-        case .refuse:
-            talk.store(in: &s.companies[i]); return .refused
-        case .walkAway:
-            var c2 = s.companies[i]
-            Negotiation.State().store(in: &c2)
-            var sdl = c2.value("sdl"); if sdl.isNull { sdl = .object([:]) }
-            let until = now + SupplyTerms.tables.coolWeeks
-            sdl["cool"][vendorID] = .number(Double(until))
-            c2.set("sdl", sdl)
-            s.companies[i] = c2
-            Suppliers.dock(&s, vendorID, by: SupplyTerms.tables.walkAwayHit)
-            let name = Suppliers.vendor(s, id: vendorID, scope: sc, data: d)?.name ?? "The supplier"
-            s.note("\(name) lost patience with \(co.name) and ended the talks for now.", tone: "warn", companyID: companyID)
-            return .walkedAway(until: until)
-        }
-    }
+    public static func inputTitle(_ input: String) -> String { IntercompanySupply.kind(input)?.name.lowercased() ?? input }
 }

@@ -22,8 +22,6 @@ public struct SupplyOrderRecord: Identifiable, Equatable, Sendable {
 public enum PlayerSupply {
     public struct Contract: Identifiable, Equatable, Sendable {
         public var base: SupplyContract
-        public var priceTier: Int
-        public var qualityTier: Int
         public var reliability: Double
         public var termsDays: Int
         public var leadDays: Int
@@ -38,7 +36,7 @@ public enum PlayerSupply {
 
     public static func cancelFee(_ c: Contract) -> Double { c.orderValue * cancelFeeWeeks }
 
-    public static func priceFactor(_ c: Contract) -> Double { FriendTies.price(SupplyCatalogue.tierPrice[min(2, max(0, c.priceTier))] * max(1, c.landedFactor), friend: c.friend) }
+    public static func priceFactor(_ c: Contract) -> Double { FriendTies.price(c.base.unitFactor * max(1, c.landedFactor), friend: c.friend) }
 
     public static func reliability(of r: DeliveryRecord) -> Double {
         if SupplyRecordRules.isUnproven(r) { return 0.93 }
@@ -49,15 +47,16 @@ public enum PlayerSupply {
 
     static func contract(_ j: JSONValue) -> Contract {
         Contract(base: SupplyContract(id: j["id"].string, buyerCompanyID: j["b"].int, lineID: j["ln"].string, listingID: j["li"].string, supplierOwnerID: j["ow"].string,
-                                      supplierName: j["nm"].string, unitsPerWeek: j["u"].int, startDay: j["d0"].int),
-                 priceTier: j["pt"].int, qualityTier: j["qt"].int, reliability: j["rel"].isNull ? 0.93 : j["rel"].double, termsDays: j["tm"].int, leadDays: j["ld"].int,
+                                      supplierName: j["nm"].string, unitsPerWeek: j["u"].int, startDay: j["d0"].int, unitFactor: j["uf"].isNull ? 1 : j["uf"].double,
+                                      endDay: j["ed"].isNull ? nil : j["ed"].int),
+                 reliability: j["rel"].isNull ? 0.93 : j["rel"].double, termsDays: j["tm"].int, leadDays: j["ld"].int,
                  country: j["cc"].string, landedFactor: j["lf"].isNull ? 1 : j["lf"].double, friend: j["fr"].bool, orderValue: j["ov"].double)
     }
 
     static func json(_ c: Contract) -> JSONValue {
         .object(["id": .string(c.base.id), "b": .number(Double(c.base.buyerCompanyID)), "ln": .string(c.base.lineID), "li": .string(c.base.listingID), "ow": .string(c.base.supplierOwnerID),
-                 "nm": .string(c.base.supplierName), "u": .number(Double(c.base.unitsPerWeek)), "d0": .number(Double(c.base.startDay)), "pt": .number(Double(c.priceTier)),
-                 "qt": .number(Double(c.qualityTier)), "rel": .number(c.reliability), "tm": .number(Double(c.termsDays)), "ld": .number(Double(c.leadDays)),
+                 "nm": .string(c.base.supplierName), "u": .number(Double(c.base.unitsPerWeek)), "d0": .number(Double(c.base.startDay)), "uf": .number(c.base.unitFactor),
+                 "ed": c.base.endDay.map { .number(Double($0)) } ?? .null, "rel": .number(c.reliability), "tm": .number(Double(c.termsDays)), "ld": .number(Double(c.leadDays)),
                  "cc": .string(c.country), "lf": .number(c.landedFactor), "ov": .number(c.orderValue), "fr": .bool(c.friend)])
     }
 
@@ -67,17 +66,17 @@ public enum PlayerSupply {
         contracts(s).first { $0.base.buyerCompanyID == buyer && $0.base.lineID == line }
     }
 
-    static func isCatalogueLine(_ line: SupplyCatalogue.Line) -> Bool { line.tiers && line.input != "goods" && line.input != "repair" }
-
     @discardableResult
     public static func sign(_ s: inout GameState, contract base: SupplyContract, listing l: SupplyListing, weeklyMarketSpend: Double, data: GameData) -> Bool {
         guard let bi = s.companyIndex(base.buyerCompanyID), s.companies[bi].status.isLive, let bd = data.catalog[s.companies[bi].type],
-              let line = SupplyCatalogue.lines(s.companies[bi], bd).first(where: { $0.id == base.lineID }), base.unitsPerWeek > 0 else { return false }
+              SupplyCatalogue.lines(s.companies[bi], bd).contains(where: { $0.id == base.lineID }), base.unitsPerWeek > 0 else { return false }
         let co = s.companies[bi]
         let level = World(state: s, data: data).country(co).costIndex
         let spend = max(0, weeklyMarketSpend.isFinite ? weeklyMarketSpend : 0)
-        let row = SupplyLanded.compare([l], buyerCountry: co.countryCode, marketUnitPrice: spend / Double(base.unitsPerWeek), units: base.unitsPerWeek, priceLevel: level).first
-        let c = Contract(base: base, priceTier: l.priceTier, qualityTier: l.qualityTier, reliability: reliability(of: l.record), termsDays: l.termsDays, leadDays: l.leadDays,
+        var agreed = l
+        agreed.unitFactor = base.unitFactor
+        let row = SupplyLanded.compare([agreed], buyerCountry: co.countryCode, marketUnitPrice: spend / Double(base.unitsPerWeek), units: base.unitsPerWeek, priceLevel: level).first
+        let c = Contract(base: base, reliability: reliability(of: l.record), termsDays: l.termsDays, leadDays: l.leadDays,
                          country: l.country, landedFactor: max(1, row?.landedFactor ?? 1), friend: l.isFriend, orderValue: (row?.unitPrice ?? 0) * Double(base.unitsPerWeek))
         var rec = record(s)
         var list = rec["c"].array.filter { !($0["b"].int == base.buyerCompanyID && $0["ln"].string == base.lineID) }
@@ -87,7 +86,7 @@ public enum PlayerSupply {
         rw[base.id] = .number(Double(s.week))
         rec["rw"] = .object(rw)
         s.rest["psup"] = rec
-        if isCatalogueLine(line) { setChoice(&s, companyIndex: bi, line: line.id, offer: "P:" + base.id) }
+        SupplyOffers.fillWants(&s, buyer: base.buyerCompanyID, line: base.lineID)
         return true
     }
 
@@ -104,7 +103,6 @@ public enum PlayerSupply {
         rw.removeValue(forKey: c.base.id)
         rec["rw"] = .object(rw)
         s.rest["psup"] = rec
-        if let i = s.companyIndex(buyer), SupplyCatalogue.chosenID(s.companies[i], line: line)?.hasPrefix("P:") == true { setChoice(&s, companyIndex: i, line: line, offer: "market") }
     }
 
     @discardableResult
@@ -123,12 +121,6 @@ public enum PlayerSupply {
                                       : "You ended the supply from \(c.base.supplierName) and paid the fee of two weeks of the order. This line goes back to your usual supplier.",
                      companyID: buyer, tone: bySupplier ? "bad" : "n")
         return nil
-    }
-
-    private static func setChoice(_ s: inout GameState, companyIndex i: Int, line: String, offer: String) {
-        var o = s.companies[i].value("sc").object
-        if offer == "market" { o.removeValue(forKey: line) } else { o[line] = .string(offer) }
-        s.companies[i].set("sc", .object(o))
     }
 
     @discardableResult
@@ -155,7 +147,7 @@ public enum PlayerSupply {
     }
 
     static func offer(_ c: Contract, line: SupplyCatalogue.Line) -> SupplyCatalogue.Offer {
-        SupplyCatalogue.Offer(id: "P:" + c.base.id, name: c.base.supplierName, owner: c.base.supplierName, tier: min(2, max(0, c.qualityTier)), priceFactor: priceFactor(c),
+        SupplyCatalogue.Offer(id: "P:" + c.base.id, name: c.base.supplierName, owner: c.base.supplierName, priceFactor: priceFactor(c),
                               reliability: c.reliability, termsDays: c.termsDays, leadDays: line.leadDays + c.leadDays, relationshipWord: c.friend ? "Friend supplier" : "Player supplier")
     }
 
@@ -237,6 +229,7 @@ public enum PlayerSupply {
 
     public static func weekly(_ s: inout GameState) {
         for c in contracts(s) where s.company(c.base.buyerCompanyID)?.status.isLive != true { end(&s, buyer: c.base.buyerCompanyID, line: c.base.lineID) }
+        for c in contracts(s) where c.base.endDay.map({ $0 <= s.week * 7 }) ?? false { applyFallback(&s, SupplyFallback(contract: c.base, reason: .expired)) }
         for c in contracts(s) {
             var stamps = record(s)
             let seen = stamps["rw"][c.base.id]
@@ -266,6 +259,7 @@ public enum PlayerSupply {
             changed = true
         }
         if changed { rec["l"] = .array(ls); s.rest["psup"] = rec }
+        SupplyOffers.weekly(&s)
     }
 
     public static func isOwnListing(_ s: GameState, _ l: SupplyListing) -> Bool {
@@ -282,7 +276,7 @@ public enum PlayerSupply {
         if let d = r.onTimeTrend { rec["ott"] = .number(d) }
         var o: [String: JSONValue] = ["id": .string(l.id), "ow": .string(l.ownerID), "on": .string(l.ownerName), "pc": .string(l.profileCode), "cn": .string(l.companyName),
                                       "co": .number(Double(l.companyID ?? 0)), "td": .string(l.tradeID), "tn": .string(l.tradeName), "ci": .string(l.city), "rg": .string(l.region),
-                                      "cc": .string(l.country), "ln": .string(l.lineID), "lnm": .string(l.lineName), "pt": .number(Double(l.priceTier)), "qt": .number(Double(l.qualityTier)),
+                                      "cc": .string(l.country), "ln": .string(l.lineID), "lnm": .string(l.lineName), "uf": .number(l.unitFactor),
                                       "cap": .number(Double(l.capacityPerWeek)), "ld": .number(Double(l.leadDays)), "mo": .number(Double(l.minOrder)), "tm": .number(Double(l.termsDays)),
                                       "lk": .string(l.linkKey), "rec": .object(rec), "pa": .bool(l.paused), "st": .bool(l.stopped), "cm": .number(Double(l.committedUnits)), "lg": .string(l.logoID), "bd": .string(l.backdropID)]
         if let e = l.expiresDay { o["ex"] = .number(Double(e)) }
@@ -297,7 +291,7 @@ public enum PlayerSupply {
                                     deliveredTrend: r["dt"].isNull ? nil : r["dt"].double, onTimeTrend: r["ott"].isNull ? nil : r["ott"].double, lifetimeUnits: r["lu"].int)
         var made = SupplyListing(id: j["id"].string, ownerID: j["ow"].string, ownerName: j["on"].string, profileCode: j["pc"].string, companyName: j["cn"].string,
                              companyID: j["co"].int == 0 ? nil : j["co"].int, tradeID: j["td"].string, tradeName: j["tn"].string, city: j["ci"].string, region: j["rg"].string,
-                             lineID: j["ln"].string, lineName: j["lnm"].string, priceTier: j["pt"].int, qualityTier: j["qt"].int, capacityPerWeek: j["cap"].int,
+                             lineID: j["ln"].string, lineName: j["lnm"].string, unitFactor: j["uf"].isNull ? 1 : j["uf"].double, capacityPerWeek: j["cap"].int,
                              leadDays: j["ld"].int, minOrder: j["mo"].int, termsDays: j["tm"].int, linkKey: j["lk"].string, record: record, paused: j["pa"].bool,
                              stopped: j["st"].bool, expiresDay: j["ex"].isNull ? nil : j["ex"].int, committedUnits: j["cm"].int, country: j["cc"].string,
                              stopsDay: j["sd"].isNull ? nil : j["sd"].int)

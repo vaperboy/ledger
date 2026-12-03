@@ -3,7 +3,7 @@ import GameCore
 import Employees
 
 public enum QualityModel {
-    public static func target(_ co: Company, _ bd: Trade, utilisation util: Double, _ w: World, goods: (m: Double, q: Double)) -> Double {
+    public static func target(_ co: Company, _ bd: Trade, utilisation util: Double, _ w: World) -> Double {
         if let q = SpecialFamilies.qualityTarget(co, bd) { return q }
         let tables = w.catalog.tables
         var ss = 0.0, ns = 0.0
@@ -20,7 +20,6 @@ public enum QualityModel {
         if co.managerID != nil { q += 9 * ManagerModel.quality(co, bd, people: w.state.people) }
         if co.ownerHours > 46 && co.managerID == nil { q -= (co.ownerHours - 46) * 0.7 }
         q -= max(0, util - 0.97) * 40 + max(0, util - CompanyWeek.congestionStart) * 5 * (CompanyWeek.congestionFamilyShare[bd.family] ?? 0)
-        q += goods.q
         q += ManagerTargets.qualityCare(co, week: w.week)
         return clamp(q, 5, 99)
     }

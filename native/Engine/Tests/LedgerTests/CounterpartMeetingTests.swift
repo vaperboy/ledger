@@ -18,7 +18,6 @@ final class CounterpartMeetingTests: XCTestCase {
         var (e, id) = try game()
         let vid = "V-UK-0"
         XCTAssertNotNil(Suppliers.vendor(e.state, id: vid, data: e.data))
-        XCTAssertEqual(e.lunchWithSupplier(vendorID: Wholesale.id), .unknown, "wholesale has nobody to meet")
         let cost = e.homeCurrency.scaledPrice(5000)
         let cash0 = e.state.cash
         XCTAssertEqual(e.lunchWithSupplier(vendorID: vid), .ok)

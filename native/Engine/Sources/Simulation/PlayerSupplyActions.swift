@@ -5,12 +5,6 @@ import Finance
 import Businesses
 import Events
 
-public struct StockOrderBasis: Equatable, Sendable {
-    public var unitCost: Double
-    public var held: Double
-    public var target: Double?
-}
-
 public struct OwnSupplyOffer: Equatable, Sendable {
     public static let maxUnits = SalesDesk.maxWeeklyUnits
 
@@ -82,7 +76,7 @@ public extension GameEngine {
               contract.unitsPerWeek <= SupplyGuards.effectiveCapacity(l) - l.committedUnits + ownUnits(contract, l),
               playerSupplyAllowed(companyID: contract.buyerCompanyID, listing: l), let co = state.company(contract.buyerCompanyID), let bd = data.catalog[co.type],
               let line = SupplyCatalogue.lines(co, bd).first(where: { $0.id == contract.lineID }) else { return false }
-        if let k = line.input, k != "goods", k != "repair", IntercompanySupply.kind(k) != nil,
+        if let k = line.input, IntercompanySupply.kind(k) != nil,
            IntercompanySupply.link(state, buyer: co.id, kind: k) != nil || AccountSupply.link(state, buyer: co.id, kind: k) != nil {
             if switchSupplier(companyID: co.id, input: k, to: .outside) != .ok { return false }
         }
@@ -180,32 +174,6 @@ public extension GameEngine {
         }
         update { s, _, _ in PlayerSupply.saveListings(&s, listings: capped, orders: orders) }
     }
-
-    func stockOrderUnits(companyID: Int) -> Int {
-        guard let b = stockOrderBasis(companyID: companyID) else { return 0 }
-        let target: Double = b.target ?? b.held * 1.5
-        return max(1, Int(saturating: (target - b.held).rounded(.up)))
-    }
-
-    func stockOrderBasis(companyID: Int) -> StockOrderBasis? {
-        guard let co = state.company(companyID), co.status == .open, let bd = data.catalog[co.type], bd.hasTrait("stock"), Suppliers.hasGoods(bd, co) else { return nil }
-        let lw = co.value("lastW")
-        guard lw["cogs"].double > 0, lw["units"].double > 0 else { return nil }
-        return StockOrderBasis(unitCost: lw["cogs"].double / lw["units"].double, held: co.inventory, target: StockHandling.policyTarget(co, bd))
-    }
-
-    @discardableResult
-    mutating func orderFromSupplier(companyID: Int, listing l: SupplyListing, units: Int) -> Shipments.OrderResult {
-        guard let co = state.company(companyID), let bd = data.catalog[co.type], l.lineID == SupplyCatalogue.stockLine(co, bd)?.id, units > 0, !l.stopped, !l.paused,
-              l.stopsDay == nil, playerSupplyAllowed(companyID: companyID, listing: l), let basis = stockOrderBasis(companyID: companyID) else { return .badOrder }
-        let cargo: TransportCost.Cargo = SupplyLanded.cargo(lineID: l.lineID, supplierTrade: l.tradeID) ?? .standard
-        let offer = TransportCost.Offer(id: l.id, country: l.country.isEmpty ? co.countryCode : l.country, unitPrice: basis.unitCost * l.priceFactor)
-        var r = Shipments.OrderResult.badOrder
-        update { s, d, _ in r = Shipments.order(&s, companyID: companyID, offer: offer, units: Double(units), cargo: cargo, supplierName: l.ownerName, data: d) }
-        return r
-    }
-
-    func shipmentsOnTheWay(companyID: Int) -> [Shipments.Row] { Shipments.rows(state, companyID: companyID) }
 
     @discardableResult
     mutating func chooseSalesChannel(companyID: Int, channel: SalesChannel) -> ActionResult {

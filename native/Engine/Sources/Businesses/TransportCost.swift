@@ -78,26 +78,4 @@ public enum TransportCost {
         return Quote(distanceKm: km, mode: m, goodsValue: value, transport: transport, customs: customs, crossesBorder: border,
                      transitWeeks: Int((days / 7).rounded()))
     }
-
-    public struct Offer: Equatable, Sendable {
-        public var id: String
-        public var country: String
-        public var unitPrice: Double
-        public init(id: String, country: String, unitPrice: Double) { self.id = id; self.country = country; self.unitPrice = unitPrice }
-    }
-
-    public struct Landed: Equatable, Sendable {
-        public var offer: Offer
-        public var quote: Quote
-        public var units: Double
-        public var landedUnitCost: Double
-    }
-
-    public static func rank(_ offers: [Offer], units: Double, to country: String, cargo: Cargo = .standard, priceLevel: Double = 1) -> [Landed] {
-        let n = max(1, units)
-        return offers.map { o -> Landed in
-            let q = quote(goodsValue: max(0, o.unitPrice) * n, from: o.country, to: country, cargo: cargo, priceLevel: priceLevel)
-            return Landed(offer: o, quote: q, units: n, landedUnitCost: q.landed / n)
-        }.sorted { $0.landedUnitCost != $1.landedUnitCost ? $0.landedUnitCost < $1.landedUnitCost : $0.offer.id < $1.offer.id }
-    }
 }

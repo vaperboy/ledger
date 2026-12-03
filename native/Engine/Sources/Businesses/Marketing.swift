@@ -58,7 +58,6 @@ public struct MarketingReturn: Sendable {
 public struct MarketingTables: Sendable {
     public var channels: [String: MarketingChannel]
     public var insuranceProducts: [String: [JSONValue]]
-    public var goodsClasses: [(cost: Double, quality: Double)]
     public var affinityByFamily: [String: [String: Double]]
     public var affinityByTrade: [String: [String: Double]]
     public var viralByFamily: [String: [String]]
@@ -77,7 +76,6 @@ public struct MarketingTables: Sendable {
         }
         for (k, _) in channels { channels[k]!.id = k }
         insuranceProducts = j["INSP"].object.mapValues { $0.array }
-        goodsClasses = j["GOODS_CLS"].array.map { ($0["c"].double, $0["q"].double) }
         func table(_ v: JSONValue) -> [String: [String: Double]] { v.object.mapValues { $0.object.mapValues { $0.double } } }
         affinityByFamily = table(j["CHAFF_FAM"])
         affinityByTrade = table(j["CHAFF_TYPE"])

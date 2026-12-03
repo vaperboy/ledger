@@ -18,8 +18,6 @@ extension SupplyDeals {
 
     public static func buys(_ d: GameData, _ co: Company, input: String) -> Bool {
         guard let bd = d.catalog[co.type] else { return false }
-        if input == "goods" { return Suppliers.hasGoods(bd, co) }
-        if input == "repair" { return !bd.equipment.isEmpty }
         return IntercompanySupply.kindsFor(co).contains { $0.id == input }
     }
 
@@ -29,8 +27,8 @@ extension SupplyDeals {
         for co in s.liveCompanies where buys(d, co, input: input) && !keepsOwn(s, companyID: co.id, input: input) {
             let same = isCurrent(s, co, input: input, change)
             var reason: String? = nil
-            if let std = franchiseStandard(co, input: input), std != change { reason = governedBy(s, co, input: input, data: d) }
-            else if governedBy(s, co, input: input) != nil, !same { reason = governedBy(s, co, input: input, data: d) }
+            if let std = franchiseStandard(co, input: input), std != change { reason = governedBy(s, co, input: input) }
+            else if governedBy(s, co, input: input) != nil, !same { reason = governedBy(s, co, input: input) }
             else if !same { reason = problem(s, d, store: co, input: input, change, committed: &committed) }
             lines.append(ChainLine(storeID: co.id, storeName: co.name, changes: !same, reason: reason, free: false))
         }

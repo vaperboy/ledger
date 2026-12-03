@@ -119,8 +119,8 @@ final class TutorialTests: XCTestCase {
         let (e0, id, item) = try atSetPrice()
         var e = e0
         if let row = e.supplyLines(companyID: id).flatMap({ $0.rows }).first(where: { $0.canSwitch }),
-           let other = row.offers.first(where: { !$0.isCurrent && $0.blocked == nil }) {
-            _ = e.chooseSupply(companyID: id, change: other.change)
+           let change = row.offers.first(where: { !$0.isCurrent && $0.blocked == nil })?.change {
+            _ = e.chooseSupply(companyID: id, change: change)
         }
         XCTAssertEqual(e.tutorialStep, .setPrice)
     }

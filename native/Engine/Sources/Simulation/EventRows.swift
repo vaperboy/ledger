@@ -133,7 +133,7 @@ public enum EventRows {
         if ["t_poached", "aft_headhunt"].contains(f.ev) || t.hasPrefix("A rival wants to hire ") || t.hasSuffix(" wants to hire your manager") { return .poachAttempt }
         if t.contains(" opens next to ") || t == "A cheap rival enters your market" { return .rivalOpens }
         if (fr == "Market" && t.contains(" cut prices ")) || t == "A rival is cutting its prices" || ["d_price_war", "chainpwreply", "chainpwlong", "chainpwtruce", "aft_pwreply"].contains(f.ev) { return .rivalPriceCut }
-        if (fr == "Market" && t.contains(" bought your supplier ")) || (f.hasOptions && t.contains(" wants to buy ") && fr.contains(", ")) || t.hasPrefix("Final offer for ") || t == "A rival is struggling" || t.hasSuffix(" is selling, cheaply") || t.contains(" now owns a stake in ") { return .rivalGroupMove }
+        if (f.hasOptions && t.contains(" wants to buy ") && fr.contains(", ")) || t.hasPrefix("Final offer for ") || t == "A rival is struggling" || t.hasSuffix(" is selling, cheaply") || t.contains(" now owns a stake in ") { return .rivalGroupMove }
         if fr == "Market" { return .marketEvent }
         if fr == "News" && t == "You are on the rich list" { return .richList }
         if fr == "News" && t.hasPrefix("Top ten in ") { return .richListTopTen }

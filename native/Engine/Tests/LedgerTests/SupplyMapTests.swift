@@ -75,39 +75,21 @@ final class SupplyMapTests: XCTestCase {
         XCTAssertEqual(SupplyFit.cannot.mark, "Cannot supply")
     }
 
-    func testWholesaleIsTheOnlyEngineSupplierAndIsNeverANamedFirm() throws {
-        let opened = try open("cafe")
-        let e = opened.0
-        let co = try XCTUnwrap(e.state.company(opened.1))
-        let all = e.supplierCandidates(companyID: co.id, scope: "goods")
-        XCTAssertEqual(all.map { $0.id }, [Wholesale.id])
-        let w = try XCTUnwrap(all.first)
-        XCTAssertTrue(w.isStandard)
-        XCTAssertEqual(w.name, "Wholesale")
-        XCTAssertTrue(w.owner.isEmpty)
-        XCTAssertEqual(w.reliability, Wholesale.reliability)
-        XCTAssertGreaterThan(Wholesale.priceFactor, 1, "wholesale is dearer than a supplier you sign")
-        XCTAssertNil(Suppliers.vendor(e.state, id: "S-UK-food-wholesale-0", data: e.data), "made-up supplier firms no longer exist")
-    }
-
-    func testALineWithoutASignedSupplierBuysWholesale() throws {
+    func testALineWithoutASignedSupplierSaysNoSupplierYet() throws {
         let opened = try open("cafe")
         let e = opened.0
         let id = opened.1
         let co = try XCTUnwrap(e.state.company(id))
         let bd = try XCTUnwrap(e.data.catalog[co.type])
-        for line in SupplyCatalogue.lines(co, bd) where !line.automatic {
-            let offers = SupplyCatalogue.offers(e.state, co, bd, line: line, data: e.data)
-            XCTAssertEqual(offers.map { $0.id }, [Wholesale.id], line.id)
-            XCTAssertGreaterThan(try XCTUnwrap(offers.first).priceFactor, 1, line.id)
-            XCTAssertTrue(try XCTUnwrap(offers.first).owner.isEmpty, line.id)
-        }
+        for line in SupplyCatalogue.lines(co, bd) where !line.automatic { XCTAssertNil(SupplyCatalogue.contractOffer(e.state, co, line: line), line.id) }
+        XCTAssertNil(Suppliers.vendor(e.state, id: "S-UK-food-wholesale-0", data: e.data), "made-up supplier firms no longer exist")
         for r in e.supplyLines(companyID: id).flatMap({ $0.rows }) {
-            XCTAssertNotNil(r.now, "\(r.id) has a supplier in use")
+            let now = try XCTUnwrap(r.now, "\(r.id) shows where it buys")
+            XCTAssertTrue(now.isNone, r.id)
+            XCTAssertEqual(r.current, "No supplier yet")
             for o in r.offers where !o.isOwn {
-                XCTAssertTrue(o.isWholesale, "\(r.id) \(o.name) is wholesale, not a named firm")
-                XCTAssertEqual(o.name, "Wholesale")
-                XCTAssertEqual(o.priceLevel == "Dearer" || o.priceLevel == "Usual price", true, o.priceLevel)
+                XCTAssertTrue(o.isNone, "\(r.id) \(o.name) is the open market, not a named firm")
+                XCTAssertEqual(o.priceLevel, "Usual price")
             }
         }
     }
@@ -121,12 +103,12 @@ final class SupplyMapTests: XCTestCase {
         let food = try XCTUnwrap(rows.first { $0.id == "food" })
         let own = try XCTUnwrap(food.offers.first { $0.isOwn }, "the player's own wholesaler is offered for the café's stock")
         XCTAssertEqual(own.tradeID, "wholesale")
-        XCTAssertEqual(e.chooseSupply(companyID: cafe, change: own.change), .ok)
+        XCTAssertEqual(e.chooseSupply(companyID: cafe, change: try XCTUnwrap(own.change)), .ok)
         XCTAssertNotNil(e.supplyLink(buyer: cafe, kind: "food"), "it runs on the own-company supply links")
         ChainsTests.play(&e, days: 4 * 7)
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty, "\(Ledger.gaps(e.state))")
         let back = try XCTUnwrap(e.supplyLines(companyID: cafe).flatMap { $0.rows }.first { $0.id == "food" }?.offers.first { !$0.isOwn })
-        XCTAssertEqual(e.chooseSupply(companyID: cafe, change: back.change), .ok)
+        XCTAssertEqual(e.chooseSupply(companyID: cafe, change: try XCTUnwrap(back.change)), .ok)
         XCTAssertNil(e.supplyLink(buyer: cafe, kind: "food"), "picking another supplier ends the own supply")
         _ = wholesaler
     }
@@ -138,7 +120,7 @@ final class SupplyMapTests: XCTestCase {
         XCTAssertEqual(e.supplyLines(companyID: id).flatMap { $0.rows }.first { $0.id == "food" }?.need, need)
         func listing(cap: Int, committed: Int) -> SupplyListing {
             SupplyListing(id: "L\(cap)", ownerID: "o\(cap)", ownerName: "Ann Holt", profileCode: "ABC-DEFG", companyName: "Holt Wholesale", tradeID: "wholesale",
-                          tradeName: "Wholesaler", city: "Oslo", region: "Oslo", lineID: "food", lineName: "Food and drink", priceTier: 1, qualityTier: 1,
+                          tradeName: "Wholesaler", city: "Oslo", region: "Oslo", lineID: "food", lineName: "Food and drink", unitFactor: 1,
                           capacityPerWeek: cap, leadDays: 2, minOrder: 1, termsDays: 14, linkKey: "k\(cap)",
                           record: DeliveryRecord(weeksTrading: 20, ordersTotal: 40, ordersOnTime: 39, unitsPromised: 800, unitsDelivered: 790, cleanWeeks: 12, lifetimeUnits: 790),
                           committedUnits: committed, country: "NO")
@@ -149,40 +131,38 @@ final class SupplyMapTests: XCTestCase {
         XCTAssertEqual(e.playerSupplyFit(companyID: id, listing: listing(cap: need * 10, committed: need * 10), today: today), .cannot)
     }
 
-    func testOldSavesMoveFromVendorsAndMarketToPlayerSuppliers() throws {
+    func testOldSavesDropVendorsTiersAndShipmentsAndKeepPlayerSuppliers() throws {
         var e = try ChainsTests.engine("UK", seed: 9)
         let cafe = ChainsTests.start(&e, "cafe")
         ChainsTests.play(&e, days: 14)
         var s = e.state
         let i = try XCTUnwrap(s.companyIndex(cafe))
-        s.companies[i].set("sc", .object(["laundry": "V-UK-2", "pack": "V-UK-1", "supplies": "P:x"]))
+        s.companies[i].set("sc", .object(["laundry": "V-UK-2", "supplies": "P:x"]))
         s.companies[i].set("src", .object(["v": "V-UK-3", "c": 1]))
         s.companies[i].set("fixv", .string("V-UK-4"))
-        s.companies[i].set("scw", .object(["pack": .array([1, 1])]))
-        var vr: [String: JSONValue] = [:]
-        for n in 0..<8 { vr["V-UK-\(n)"] = .object(["r": 50, "w": .number(Double(s.week)), "meet": -99]) }
-        s.rest["vr"] = .object(vr)
-        s.rest["agree"] = .object(["goods": "V-UK-3"])
-        s.rest["psup"] = .object(["c": .array([.object(["id": "C1", "b": .number(Double(cafe)), "ln": "goods", "li": "L1", "ow": "o", "nm": "Ann", "u": 20, "d0": 0]),
+        s.companies[i].set("sdl", .object(["goods": .object(["v": "V-UK-3", "d": 0.02])]))
+        s.companies[i].set("snx", .object(["V-UK-3": 5]))
+        s.companies[i].set("pterm", .object(["goods": "net30"]))
+        s.companies[i].set("supCutI", .object(["l": 1, "u": 99]))
+        let stockBefore = s.companies[i].inventory
+        s.rest["agree"] = .object(["goods": "V-UK-3", "eq": "V-UK-5"])
+        s.rest["lg"] = .object(["ship": .array([.object(["id": 1, "co": .number(Double(cafe)), "goods": 500, "eta": 99])]), "n": 1, "events": true])
+        s.rest["psup"] = .object(["c": .array([.object(["id": "C1", "b": .number(Double(cafe)), "ln": "goods", "li": "L1", "ow": "o", "nm": "Ann", "u": 20, "d0": 0, "pt": 1, "qt": 2]),
                                                 .object(["id": "C2", "b": .number(Double(cafe)), "ln": "pack", "li": "L2", "ow": "o", "nm": "Bo", "u": 20, "d0": 0])])])
-        s.rest["supmap"] = nil
+        s.rest["supmap"] = .number(2)
         XCTAssertTrue(SupplyMigration.needed(s))
         let (data, events, marketing) = try GameEngine.loadResources()
         let moved = GameEngine(state: s, data: data, events: events, marketing: marketing)
         let co = try XCTUnwrap(moved.state.company(cafe))
-        let sc = co.value("sc").object
-        XCTAssertNil(sc["pack"]); XCTAssertNil(sc["supplies"])
-        for (line, v) in sc {
-            XCTAssertNotNil(SupplyMap.need("cafe", line: line), line)
-            XCTAssertTrue(v.string.hasPrefix("P:"), "\(line) → \(v.string)")
-        }
-        XCTAssertEqual(co.value("src")["v"].string, "auto")
-        XCTAssertEqual(co.value("fixv").string, "auto")
-        XCTAssertFalse((moved.state.rest["agree"] ?? .null)["goods"].string.hasPrefix("V-"), "board agreements no longer name a made-up vendor")
-        XCTAssertTrue(co.value("scw").isNull)
+        for key in ["sc", "src", "fixv", "sdl", "snx", "pterm", "supCutI"] { XCTAssertNil(co.raw[key], key) }
+        XCTAssertEqual(moved.state.rest["agree"]?["goods"].isNull, true)
+        XCTAssertEqual(moved.state.rest["agree"]?["eq"].string, "V-UK-5")
+        XCTAssertNil(moved.state.rest["lg"]?["ship"].array.first)
+        XCTAssertEqual(moved.state.rest["lg"]?["events"].bool, true)
+        XCTAssertEqual(co.inventory, stockBefore + 500, accuracy: 1e-9, "goods on the way are delivered")
         let contracts = PlayerSupply.contracts(moved.state)
         XCTAssertEqual(contracts.map { $0.base.lineID }, ["food"], "the stock contract moves to the stock line, the packaging one ends")
-        XCTAssertNotNil(Suppliers.goodsVendor(moved.state, company: co, data: data))
+        XCTAssertEqual(PlayerSupply.record(moved.state)["c"].array.first?["pt"].isNull, true)
         XCTAssertFalse(SupplyMigration.needed(moved.state))
         var again = moved.state
         XCTAssertEqual(SupplyMigration.run(&again), 0, "runs once")
