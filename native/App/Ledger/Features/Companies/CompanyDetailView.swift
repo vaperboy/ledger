@@ -101,7 +101,7 @@ struct CompanyDetailView: View {
                 .frame(maxWidth: .infinity)
             MBPager(items: tabs, selection: selection) { (t: CompanyTab) in
                 ScrollView {
-                    LazyVStack(spacing: MB.Space.gutter) {
+                    VStack(spacing: MB.Space.gutter) {
                         MBTradeHero(summary: summary.hero)
                         if let world = summary.world { WorldStrip(scene: world, style: .full) }
                         content(t, co, e, summary)
