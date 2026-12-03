@@ -89,37 +89,22 @@ struct GroupEntityMoney: View {
     }
 
     private func profitCard(_ s: EntityMoneySummary) -> some View {
-        let items = [
-            MBGridItem(id: "profit", span: .half, kind: .half, priority: 0),
-            MBGridItem(id: "revenue", span: .half, kind: .half, priority: 1),
-            MBGridItem(id: "month", span: .half, kind: .half, priority: 2)
-        ]
         let cur = engine.homeCurrency
         return VStack(alignment: .leading, spacing: MB.Space.m) {
-            Text("Profit and loss").mbText(.cardTitle, color: MB.ink)
-            MBCardGrid(items: items) { (item: MBGridItem) in
-                switch item.id {
-                case "profit": tile("Profit", s.profit, cur, change: true)
-                case "revenue": tile("Revenue", s.revenue, cur, change: false)
-                default: tile("This month", s.month, cur, change: true)
-                }
+            HStack {
+                Text("Profit and loss").mbText(.cardTitle, color: MB.ink)
+                Spacer(minLength: MB.Space.s)
+                MBInfoButton(title: "Profit and loss", text: "Every cost and every sale goes through your own account. There is no separate company money.")
             }
-            Text("Every cost and every sale goes through your own account. There is no separate company money.")
-                .mbText(.caption, color: MB.inkSoft)
-                .fixedSize(horizontal: false, vertical: true)
+            MBFigureGrid(items: [
+                MBFigureItem(label: "Profit this year", value: cur.short(s.profit, signed: true), tint: s.profit >= 0 ? MB.gain : MB.loss),
+                MBFigureItem(label: "Revenue this year", value: cur.short(s.revenue)),
+                MBFigureItem(label: "Profit this month", value: cur.short(s.month, signed: true), tint: s.month >= 0 ? MB.gain : MB.loss),
+            ], columns: 3)
         }
         .padding(MB.Space.l)
-        .mbCard()
-    }
-
-    private func tile(_ label: String, _ amount: Double, _ cur: Currency, change: Bool) -> some View {
-        VStack(alignment: .leading, spacing: MB.Space.xs) {
-            Text(label).mbText(.caption, color: MB.inkSoft)
-            MBMoney(amount: amount, currency: cur, role: .rowFigure, kind: change ? .change : .amount)
-        }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(MB.Space.m)
-        .mbWell()
+        .mbCard()
     }
 }
 

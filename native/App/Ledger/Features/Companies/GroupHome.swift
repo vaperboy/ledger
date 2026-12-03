@@ -24,6 +24,7 @@ struct GroupHomeSummary: ScreenSummary {
     var trend: [Double]
     var profit: Double
     var staff: Int
+    var companies: Int
 
     @MainActor static func make(_ e: GameEngine, list: [GroupEntity]) -> GroupHomeSummary {
         var waiting: [Waiting] = []
@@ -37,8 +38,8 @@ struct GroupHomeSummary: ScreenSummary {
         let ov: TeamOverview = e.teamOverview()
         let staff: Int = ov.companies.reduce(0) { (a: Int, l: TeamOverview.CompanyLine) -> Int in a + l.staff }
         let profit: Double = list.reduce(0) { (a: Double, g: GroupEntity) -> Double in a + g.profit }
-        return GroupHomeSummary(waiting: waiting, totalWaiting: total, trend: Array(hist.companies.suffix(90)),
-                                profit: profit, staff: staff)
+        return GroupHomeSummary(waiting: waiting, totalWaiting: total, trend: Array(hist.companies.suffix(30)),
+                                profit: profit, staff: staff, companies: list.count)
     }
 }
 
@@ -55,9 +56,8 @@ struct GroupHome: View {
         let waiting: Int = sum?.totalWaiting ?? 0
         let tabs: [GroupHomeTab] = GroupHomeTab.shown(engine)
         VStack(spacing: MB.Space.s) {
-            MBSegmented(selection: $tab, items: tabs, title: { (t: GroupHomeTab) -> String in t.rawValue }, style: .tabs, label: "Group sections",
-                        identifier: { (t: GroupHomeTab) -> String in "group-home-tab-" + t.rawValue },
-                        badges: waiting > 0 ? [GroupHomeTab.overview: waiting] : [:])
+            MBSegmented(selection: $tab, items: tabs, title: { (t: GroupHomeTab) -> String in t == .overview && waiting > 0 ? "\(t.rawValue) \u{00B7} \(waiting)" : t.rawValue }, style: .tabs, label: "Group sections",
+                        identifier: { (t: GroupHomeTab) -> String in "group-home-tab-" + t.rawValue })
                 .padding(.horizontal, MB.Space.page)
                 .padding(.top, MB.Space.s)
             MBPager(items: tabs, selection: $tab) { (t: GroupHomeTab) in
@@ -106,36 +106,37 @@ struct GroupOverviewTab: View {
     private var figures: some View {
         let currency: Currency = engine.homeCurrency
         return VStack(spacing: MB.Space.s) {
-            if summary.trend.count >= 2 {
-                MBSparkline(points: summary.trend, tone: (summary.trend.last ?? 0) >= (summary.trend.first ?? 0) ? .gain : .loss)
-                    .frame(height: 44)
-                    .padding(MB.Space.l)
-                    .frame(maxWidth: .infinity)
-                    .mbCard()
-            }
-            HStack(spacing: MB.Space.s) {
-                tile("Your account") {
-                    MBRollingFigure(value: engine.state.accountBalance, currency: currency, role: .rowFigure)
-                }
-                tile("Profit this month") {
-                    MBMoney(amount: summary.profit, currency: currency, role: .rowFigure, kind: .change)
-                }
-                tile("Staff") {
-                    Text("\(summary.staff)").mbText(.rowFigure, color: MB.inkBright)
-                }
-            }
+            if summary.trend.count >= 2 { valueChart(currency) }
+            MBFigureGrid(items: [
+                MBFigureItem(label: "Your account", value: currency.short(engine.state.accountBalance)),
+                MBFigureItem(label: "Profit this month", value: currency.short(summary.profit, signed: true), tint: summary.profit >= 0 ? MB.gain : MB.loss),
+                MBFigureItem(label: "Companies", value: "\(summary.companies)"),
+                MBFigureItem(label: "Staff", value: "\(summary.staff)"),
+            ], columns: 2)
+            .padding(MB.Space.l)
+            .frame(maxWidth: .infinity)
+            .mbCard()
         }
     }
 
-    private func tile<V: View>(_ label: String, @ViewBuilder _ value: () -> V) -> some View {
-        VStack(alignment: .leading, spacing: MB.Space.xs) {
-            Text(label).mbText(.caption, color: MB.inkSoft).lineLimit(1)
-            value().lineLimit(1).minimumScaleFactor(0.7)
+    private func valueChart(_ currency: Currency) -> some View {
+        let low: Double = summary.trend.min() ?? 0
+        let high: Double = summary.trend.max() ?? 0
+        return VStack(alignment: .leading, spacing: MB.Space.s) {
+            Text("Group value, 30 days").mbText(.cardTitle, color: MB.inkBright)
+            MBSparkline(points: summary.trend, tone: (summary.trend.last ?? 0) >= (summary.trend.first ?? 0) ? .gain : .loss,
+                        spoken: "Low \(currency.short(low)), high \(currency.short(high))")
+                .frame(height: 44)
+            HStack {
+                Text("Low " + currency.short(low)).mbText(.caption, color: MB.inkSoft)
+                Spacer(minLength: MB.Space.s)
+                Text("High " + currency.short(high)).mbText(.caption, color: MB.inkSoft)
+            }
         }
-        .padding(MB.Space.m)
+        .padding(MB.Space.l)
         .frame(maxWidth: .infinity, alignment: .leading)
         .mbCard()
-        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("group-value-chart")
     }
 
     @ViewBuilder private var decisions: some View {
@@ -182,6 +183,7 @@ struct GroupPeopleSummary: ScreenSummary {
         var entity: GroupEntity
         var staff: Int
         var wages: String
+        var crew: String
         var lines: [Line]
         var id: String { entity.id }
     }
@@ -241,10 +243,10 @@ struct GroupPeopleSummary: ScreenSummary {
             for l in companies {
                 let managerID: Int? = e.state.company(l.id)?.managerID
                 let boss: String? = managerID == nil && l.managerTitle != nil ? byName[l.managedBy] : nil
-                var parts: [String] = [l.name, l.managerTitle ?? "You run it"]
+                var parts: [String] = [l.name, l.managerTitle ?? (l.staff == 0 ? "You run it alone" : "You run it")]
                 if let n = issues[l.id], n > 0 { parts.append("\(n) passed up to you") } else if l.managerTitle != nil, let a = authority(l) { parts.append(a) }
                 lines.append(Line(id: "group-who-\(l.id)", name: l.managerTitle == nil ? e.state.player.name : l.managedBy,
-                                  title: parts.joined(separator: " \u{00B7} "), wage: "\(l.staff) staff", face: face(managerID) ?? boss,
+                                  title: parts.joined(separator: " \u{00B7} "), wage: l.staff > 0 ? "\(l.staff) staff" : nil, face: face(managerID) ?? boss,
                                   open: managerID.map { (m: Int) -> Open in .manager(l.id) } ?? .none))
             }
             for s in seats {
@@ -254,7 +256,9 @@ struct GroupPeopleSummary: ScreenSummary {
             let blockStaff: Int = companies.reduce(0) { (a: Int, l: TeamOverview.CompanyLine) -> Int in a + l.staff }
             let blockWages: Double = companies.reduce(0) { (a: Double, l: TeamOverview.CompanyLine) -> Double in a + l.monthlyWages }
                 + execs.reduce(0) { (a: Double, m: TeamOverview.Member) -> Double in a + m.monthlyWage }
-            blocks.append(Block(entity: g, staff: blockStaff, wages: short(blockWages), lines: lines))
+            let alone: Bool = blockStaff == 0 && companies.allSatisfy { (l: TeamOverview.CompanyLine) -> Bool in l.managerTitle == nil } && execs.isEmpty
+            let crew: String = alone ? "You run it alone" : "\(blockStaff) staff"
+            blocks.append(Block(entity: g, staff: blockStaff, wages: short(blockWages), crew: crew, lines: lines))
         }
         return GroupPeopleSummary(staff: staff, managers: managers, wages: short(wages), office: office,
                                   showPosts: ov.groupOffice.established || !e.groupManagingDirector.isNull, blocks: blocks)
@@ -284,17 +288,20 @@ struct GroupPeopleTab: View {
         let sum: GroupPeopleSummary? = store.summary("groupPeople") { (e: GameEngine) -> GroupPeopleSummary in GroupPeopleSummary.make(e, list: list) }
         VStack(spacing: MB.Space.gutter) {
             if let sum {
-                HStack(spacing: MB.Space.s) {
-                    stat("Staff", "\(sum.staff)")
-                    stat("Managers", "\(sum.managers)")
-                    stat("Wages a month", sum.wages)
-                }
+                MBFigureGrid(items: [
+                    MBFigureItem(label: "Staff", value: "\(sum.staff)"),
+                    MBFigureItem(label: "Managers", value: "\(sum.managers)"),
+                    MBFigureItem(label: "Wages / month", value: sum.wages),
+                ], columns: 3)
+                .padding(MB.Space.l)
+                .frame(maxWidth: .infinity)
+                .mbCard()
                 if sum.showPosts { ExecutivePosts(engine: engine, chainID: nil) }
                 if !sum.office.isEmpty {
                     block(title: "Group office", trailing: nil, lines: sum.office, strip: nil)
                 }
                 ForEach(sum.blocks) { (b: GroupPeopleSummary.Block) in
-                    block(title: b.entity.name, trailing: "\(b.staff) staff \u{00B7} \(b.wages) a month", lines: b.lines, strip: b.id)
+                    block(title: b.entity.name, trailing: "\(b.crew) \u{00B7} \(b.wages) / month", lines: b.lines, strip: b.id)
                 }
             }
         }
@@ -315,17 +322,6 @@ struct GroupPeopleTab: View {
         Binding(get: { candidates[key] ?? [] }, set: { candidates[key] = $0 })
     }
 
-    private func stat(_ label: String, _ value: String) -> some View {
-        VStack(alignment: .leading, spacing: MB.Space.xs) {
-            Text(label).mbText(.caption, color: MB.inkSoft).lineLimit(1)
-            Text(value).mbText(.rowFigure, color: MB.inkBright).lineLimit(1).minimumScaleFactor(0.7)
-        }
-        .padding(MB.Space.m)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .mbCard()
-        .accessibilityElement(children: .combine)
-    }
-
     private func block(title: String, trailing: String?, lines: [GroupPeopleSummary.Line], strip: String?) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
             HStack(alignment: .center, spacing: MB.Space.s) {
@@ -334,7 +330,7 @@ struct GroupPeopleTab: View {
                     if let trailing { Text(trailing).mbText(.caption, color: MB.inkSoft).lineLimit(1) }
                 }
                 Spacer(minLength: MB.Space.s)
-                if let strip { staffStrip(strip, lines) }
+                if let strip, lines.count > 1 { staffStrip(strip, lines) }
             }
             MBRowStack {
                 ForEach(lines) { (l: GroupPeopleSummary.Line) in line(l) }

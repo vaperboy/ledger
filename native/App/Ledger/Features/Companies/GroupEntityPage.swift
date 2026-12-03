@@ -51,9 +51,8 @@ struct GroupEntityPage: View {
         }
         VStack(spacing: MB.Space.s) {
             if let e = store.engine, let sum {
-                MBSegmented(selection: $section, items: GroupSection.allCases, title: { (s: GroupSection) -> String in s.rawValue }, style: .tabs,
-                            label: "Company sections", identifier: { (s: GroupSection) -> String in "group-tab-" + s.rawValue },
-                            badges: sum.waiting > 0 ? [GroupSection.board: sum.waiting] : [:])
+                MBSegmented(selection: $section, items: GroupSection.allCases, title: { (s: GroupSection) -> String in s == .board && sum.waiting > 0 ? "\(s.rawValue) \u{00B7} \(sum.waiting)" : s.rawValue }, style: .tabs,
+                            label: "Company sections", identifier: { (s: GroupSection) -> String in "group-tab-" + s.rawValue })
                     .padding(.horizontal, MB.Space.page)
                     .padding(.top, MB.Space.s)
                 MBPager(items: GroupSection.allCases, selection: $section) { (s: GroupSection) in
@@ -123,12 +122,13 @@ struct GroupEntityOverview: View {
 
     @ViewBuilder private func tile(_ id: String) -> some View {
         switch id {
-        case "profit": fact("Profit") { MBMoney(amount: summary.profit, currency: summary.currency, role: .cardFigure, kind: .change) }
-        case "revenue": fact("Revenue") { MBMoney(amount: summary.revenue, currency: summary.currency, role: .cardFigure) }
-        case "staff": fact("Employees") { Text("\(summary.staff)").mbText(.cardFigure, color: MB.inkBright) }
+        case "profit": fact("Profit this month") { MBMoney(amount: summary.profit, currency: summary.currency, role: .cardFigure, kind: .change) }
+        case "revenue": fact("Revenue this month") { MBMoney(amount: summary.revenue, currency: summary.currency, role: .cardFigure) }
+        case "staff": fact("Staff") { Text("\(summary.staff)").mbText(.cardFigure, color: MB.inkBright) }
         case "brand":
             fact("Brand") {
-                MBRingGauge(value: min(max(summary.brand / 100, 0), 1), label: "Brand \(Int(summary.brand.rounded())) of 100", tone: .brass, size: .s44)
+                MBRingGauge(value: min(max(summary.brand / 100, 0), 1), label: "Brand \(Int(summary.brand.rounded())) of 100", tone: .brass, size: .s44,
+                            centre: "\(Int(summary.brand.rounded()))")
                     .mbGaugeSettle(summary.brand)
             }
         case "open": fact(entity.isChain ? "Stores open" : "Open") { MBStatusPill(text: summary.openText, state: summary.isOpen ? .ok : .closed) }

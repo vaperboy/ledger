@@ -231,8 +231,7 @@ struct GroupStructureTab: View {
 
     private func perform(_ n: StructureNode, own: Bool, target: GroupEntity?) {
         switch n.primaryAction {
-        case .decide: go(target, .board, n)
-        case .appointManager: go(target, .overview, n)
+        case .decide, .appointManager: go(target, .overview, n)
         case .fix, .open: go(own ? target : nil, .overview, n)
         }
     }
