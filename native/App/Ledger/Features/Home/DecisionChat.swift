@@ -35,8 +35,7 @@ struct DecisionChatHost: View {
         if let stored = store.talks.talk(id: "decision.\(id)") {
             seen = stored.messages.count
             talk = stored
-        } else if let e = store.engine, let m = e.state.inbox.first(where: { (x: Message) -> Bool in x.id == id }) {
-            let built: MBTalk = MBTalkRouter.talk(for: m, in: e)
+        } else if let e = store.engine, let m = e.state.inbox.first(where: { (x: Message) -> Bool in x.id == id }), let built = MBTalkRouter.talk(for: m, in: e) {
             seen = built.messages.count
             talk = built
         }
