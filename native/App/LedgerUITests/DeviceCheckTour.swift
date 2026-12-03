@@ -6,7 +6,7 @@ final class DeviceCheckTour: LoopTourCase {
         guard reachHome() != nil else { return }
         settle()
         shot("10-home")
-        for day in 1...3 { playDay(day) }
+        for day in 1...3 { playOneDay(day) }
         company()
         customise()
         storePages()
@@ -71,7 +71,7 @@ final class DeviceCheckTour: LoopTourCase {
         _ = press("founding-continue", wait: 20)
     }
 
-    private func playDay(_ day: Int) {
+    private func playOneDay(_ day: Int) {
         settle()
         shot("2\(day)-day-before")
         if element("home-decision-option-0").exists {
