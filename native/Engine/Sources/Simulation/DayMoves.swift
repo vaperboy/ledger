@@ -61,21 +61,18 @@ public enum DayMove: String, CaseIterable, Sendable {
     }
 
     func detail(_ o: DayOutlook, _ cur: Currency) -> String {
-        let idle: DayProjection = DayMoves.project(.none, cost: 0, o)
-        let now: DayProjection = DayMoves.project(mods(o), cost: cost(o), o)
-        let customers: Int = Int(saturating: (now.units - idle.units).rounded())
-        let money: Double = jsRound(now.net - idle.net)
+        let c: Double = cost(o)
+        let f = DayMoves.forecast(mods(o), cost: c, o)
+        let idle = DayMoves.forecast(.none, cost: 0, o)
+        let customers: Int = Int(saturating: (f.units - idle.units).rounded())
+        let money: Double = jsRound(f.net - idle.net)
         var parts: [String] = []
         if customers != 0 { parts.append((customers > 0 ? "+" : "\u{2212}") + "\(abs(customers)) customers") }
-        if abs(money) >= 1 { parts.append(cur.display(money, signed: true)) }
+        if abs(money) >= 1 { parts.append(cur.display(money, signed: true) + " profit") }
         if parts.isEmpty { parts.append("no change") }
-        return "About " + parts.joined(separator: ", ")
+        let costLine: String = c > 0 ? " Costs " + cur.display(c) + "." : ""
+        return "About " + parts.joined(separator: ", ") + "." + costLine
     }
-}
-
-struct DayProjection: Equatable, Sendable {
-    var units: Double
-    var net: Double
 }
 
 public enum DaySituation: String, Sendable {
@@ -119,9 +116,7 @@ public enum DayMoves {
         return out
     }
 
-    static func expected(_ mods: DayMods, cost: Double, _ o: DayOutlook) -> Double { project(mods, cost: cost, o).net }
-
-    static func project(_ mods: DayMods, cost: Double, _ o: DayOutlook) -> DayProjection {
+    static func forecast(_ mods: DayMods, cost: Double, _ o: DayOutlook) -> (units: Double, net: Double) {
         let shelfOn: Bool = o.shelf != nil
         let base: Double = o.arrivals * (shelfOn ? 1 : o.stockFactor)
         var arrivals: Double = base * (1 + mods.arrivals)
@@ -130,8 +125,10 @@ public enum DayMoves {
         var units: Double = max(0, arrivals + o.carried)
         if let room = o.room(factor: mods.roomFactor) { units = min(units, room) }
         if let shelf = o.shelf { units = min(units, shelf + mods.shelfAdd) }
-        return DayProjection(units: units, net: units * (o.price * mods.priceFactor - o.unitCost) - cost)
+        return (units, units * (o.price * mods.priceFactor - o.unitCost) - cost)
     }
+
+    static func expected(_ mods: DayMods, cost: Double, _ o: DayOutlook) -> Double { forecast(mods, cost: cost, o).net }
 
     public static func expectedGross(_ m: DayMove, _ o: DayOutlook) -> Double { expected(m.mods(o), cost: m.cost(o), o) }
 

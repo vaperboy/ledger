@@ -27,9 +27,9 @@ struct InboxRowSummary: Equatable, Sendable, Identifiable {
     var hasReport: Bool
     var hasDocument: Bool
     var isGuided: Bool
-    var talkID: String?
-    var lastLine: String
-    var status: MBTalkStatus
+    var onBehalf: String
+    var isDecision: Bool
+    var pill: String?
     var dueOptions: [String]
 
     private static let bank: [String] = ["loan", "tax", "invoice", "bank", "fine", "payment", "overdraft"]
@@ -48,8 +48,13 @@ struct InboxRowSummary: Equatable, Sendable, Identifiable {
         return .newspaper
     }
 
+    static func speaker(_ from: String) -> String {
+        let name: String = from.split(separator: ",").first.map { String($0).trimmingCharacters(in: .whitespaces) } ?? ""
+        return name == MBManager.name ? "" : name
+    }
+
     @MainActor
-    static func make(_ m: Message, in e: GameEngine, pinned: Bool, guided: Bool, talks: MBTalkArchive) -> InboxRowSummary {
+    static func make(_ m: Message, in e: GameEngine, pinned: Bool, guided: Bool) -> InboxRowSummary {
         let open: Bool = m.status == "open"
         let text: (String) -> String = { (s: String) -> String in e.displayText(s, companyID: m.companyID) }
         let name: String = text(m.title)
@@ -69,13 +74,12 @@ struct InboxRowSummary: Equatable, Sendable, Identifiable {
             left = exp - e.state.week
             expiryText = (left ?? 0) > 0 ? "\(left ?? 0)w left" : "This week"
         }
-        let question: Bool = open && m.isOwnerAddressed && !m.options.isEmpty && m.doc == nil
-        let key = "decision.\(m.id)"
-        let stored: MBTalk? = talks.talk(id: key)
+        let decision: Bool = m.isManagerDecision
         let age: Int = e.state.week - m.week
         let consequence: String = (open || outcome.isEmpty) ? body : outcome
-        let lastLine: String = stored?.messages.last(where: { !$0.text.isEmpty })?.text ?? consequence
         let isDue: Bool = m.actionID == PersonalFinance.dueAction
+        let fromManager: Bool = m.isFromManager
+        let dueOptions: [String] = isDue && open && decision ? m.options.map { (o: JSONValue) -> String in text(o["l"].string) } : []
         let tone: MBEvent.Tone
         switch m.tone {
         case "good": tone = .good
@@ -84,13 +88,13 @@ struct InboxRowSummary: Equatable, Sendable, Identifiable {
         default: tone = .neutral
         }
         return InboxRowSummary(
-            id: m.id, title: title, sender: m.isManagerDecision ? MBManager.name : m.from, age: age <= 0 ? "This week" : age == 1 ? "1 week ago" : "\(age) weeks ago",
-            body: body, outcome: outcome, consequence: consequence, face: m.inboxFace(e).map { MBArtKey.face($0) }, manager: m.isManagerDecision ? m.managerMood : nil, glyph: category(m),
+            id: m.id, title: title, sender: fromManager ? MBManager.name : m.from, age: age <= 0 ? "This week" : age == 1 ? "1 week ago" : "\(age) weeks ago",
+            body: body, outcome: outcome, consequence: consequence, face: m.inboxFace(e).map { MBArtKey.face($0) }, manager: fromManager ? m.managerMood : nil, glyph: category(m),
             tone: tone, isOpen: open, isUnread: open || !m.isRead, isPinned: pinned, expiry: fraction, expiryText: expiryText,
             weeksLeft: left, handledBy: m.handledBy, hasReport: e.messageDocument(messageID: m.id) != nil, hasDocument: m.doc != nil,
-            isGuided: guided, talkID: question && !isDue ? key : stored?.id, lastLine: lastLine,
-            status: question ? .needsAnswer : (stored?.status ?? .resolved),
-            dueOptions: isDue && question ? m.options.map { (o: JSONValue) -> String in text(o["l"].string) } : [])
+            isGuided: guided, onBehalf: fromManager ? Self.speaker(m.from) : "", isDecision: decision,
+            pill: decision && dueOptions.isEmpty ? (open ? "Decide" : "Done") : nil,
+            dueOptions: dueOptions)
     }
 }
 
@@ -132,7 +136,7 @@ struct InboxSummary: Equatable, Sendable {
 
     @MainActor
     static func make(_ e: GameEngine, filter: InboxFilter, query: String, companyFilter: Int?, limit: Int, pinned: Set<Int>,
-                     guide: [Int], talks: MBTalkArchive) -> InboxSummary {
+                     guide: [Int]) -> InboxSummary {
         let q: String = query.trimmingCharacters(in: .whitespaces).lowercased()
         let needs: Set<Int> = Set(e.needsYou.map { $0.id })
         let list: [Message] = e.state.inbox.filter { (m: Message) -> Bool in
@@ -149,7 +153,7 @@ struct InboxSummary: Equatable, Sendable {
             let cur: Currency = e.state.company(a.companyID).map { (c: Company) -> Currency in e.currency(for: c) } ?? e.homeCurrency
             return "Payroll \(cur.display(a.amount)) is late. \(a.reason) It is paid on the 15th once the company has the cash."
         }
-        let waiting: Int = e.decisionsWaiting
+        let waiting: Int = e.pendingDecisionCount
         let unread: Int = list.filter { (m: Message) -> Bool in !m.isRead || m.status == "open" }.count
         let layout: [InboxSection] = InboxLayout.sections(list, week: e.state.week, infoFirst: !guide.isEmpty)
         var left: Int = limit
@@ -160,9 +164,9 @@ struct InboxSummary: Equatable, Sendable {
             var rows: [InboxRowSummary] = []
             for m in s.messages {
                 if pinned.contains(m.id) {
-                    pinnedRows.append(InboxRowSummary.make(m, in: e, pinned: true, guided: false, talks: talks))
+                    pinnedRows.append(InboxRowSummary.make(m, in: e, pinned: true, guided: false))
                 } else if left > 0 {
-                    rows.append(InboxRowSummary.make(m, in: e, pinned: false, guided: guide.contains(m.id), talks: talks))
+                    rows.append(InboxRowSummary.make(m, in: e, pinned: false, guided: guide.contains(m.id)))
                     left -= 1
                 } else {
                     hidden += 1

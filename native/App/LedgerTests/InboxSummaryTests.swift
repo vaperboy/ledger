@@ -20,7 +20,7 @@ final class InboxSummaryTests: XCTestCase {
     }
 
     private func summary(_ e: GameEngine, filter: InboxFilter = .all, pinned: Set<Int> = []) -> InboxSummary {
-        InboxSummary.make(e, filter: filter, query: "", companyFilter: nil, limit: 40, pinned: pinned, guide: [], talks: MBTalkArchive())
+        InboxSummary.make(e, filter: filter, query: "", companyFilter: nil, limit: 40, pinned: pinned, guide: [])
     }
 
     func testDecisionRowComesFromManager() throws {
@@ -30,6 +30,31 @@ final class InboxSummaryTests: XCTestCase {
         let row = try XCTUnwrap(summary(e).sections.flatMap { $0.rows }.first { $0.id == 901 })
         XCTAssertEqual(row.sender, MBManager.name)
         XCTAssertNotNil(row.manager)
+    }
+
+    func testBusinessMessageComesFromManager() throws {
+        var e = try GameEngine.showcase(wealthy: false)
+        let company = try XCTUnwrap(e.state.companies.first)
+        var note = question(id: 904)
+        note.from = "Ava Brown, \(company.name)"
+        note.companyID = company.id
+        note.status = "done"
+        note.raw["opts"] = .array([])
+        let messages: [Message] = [note]
+        e.update { s, _, _ in s.inbox = messages }
+        let row = try XCTUnwrap(summary(e).sections.flatMap { $0.rows }.first { $0.id == 904 })
+        XCTAssertEqual(row.sender, MBManager.name)
+        XCTAssertEqual(row.onBehalf, "Ava Brown")
+        XCTAssertNil(row.pill)
+    }
+
+    func testOpenDecisionShowsShortPill() throws {
+        var e = try GameEngine.showcase(wealthy: false)
+        let messages: [Message] = [question(id: 901)]
+        e.update { s, _, _ in s.inbox = messages }
+        let row = try XCTUnwrap(summary(e).sections.flatMap { $0.rows }.first { $0.id == 901 })
+        XCTAssertEqual(row.pill, "Decide")
+        XCTAssertTrue(row.isDecision)
     }
 
     func testPinnedRowsLeaveTheirSection() throws {
@@ -48,7 +73,7 @@ final class InboxSummaryTests: XCTestCase {
         let messages: [Message] = [question(id: 901)]
         e.update { s, _, _ in s.inbox = messages }
         let s = summary(e)
-        XCTAssertEqual(s.waiting, 1 + e.payrollAlerts().count)
+        XCTAssertEqual(s.waiting, e.pendingDecisionCount)
         XCTAssertEqual(s.payroll.count, e.payrollAlerts().count)
     }
 

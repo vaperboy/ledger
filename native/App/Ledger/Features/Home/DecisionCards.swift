@@ -10,6 +10,7 @@ struct ResolvedLine: Equatable, Sendable {
     var amount: Double?
     var currencyCode: String
     var link: NavRoute?
+    var mood: MBManagerMood
 }
 
 enum DecisionCardState: Equatable {
@@ -26,6 +27,7 @@ struct DecisionOptionSummary: Equatable, Sendable, Identifiable {
 
 extension Message {
     var isManagerDecision: Bool { isOwnerAddressed && !options.isEmpty && doc == nil }
+    var isFromManager: Bool { isManagerDecision || companyID != 0 }
     var managerMood: MBManagerMood { isAlert ? .worried : MBManagerMood.forTone(MBEvent.Tone(store: tone)) }
 }
 
@@ -39,14 +41,13 @@ struct DecisionCardSummary: Equatable, Sendable, Identifiable {
     var options: [DecisionOptionSummary]
     var waiting: Int
     var isStrategic: Bool
-    var talkID: String
     var look: MBDecisionLook
 
     @MainActor
     static func make(_ m: Message, in e: GameEngine) -> DecisionCardSummary {
         let company: String = m.companyID != 0 ? (e.state.company(m.companyID)?.name ?? "") : ""
         let look: MBDecisionLook = MBDecisionEvents.decisionLook(m, e) ?? .plain
-        let options: [DecisionOptionSummary] = MBTalkRouter.options(for: m, in: e, look: look).compactMap { (o: MBChatOption) -> DecisionOptionSummary? in
+        let options: [DecisionOptionSummary] = MBTalkRouter.decisionOptions(for: m, in: e).compactMap { (o: MBChatOption) -> DecisionOptionSummary? in
             guard o.role != .postpone else { return nil }
             return Int(o.id).map { (i: Int) -> DecisionOptionSummary in
                 DecisionOptionSummary(id: i, title: o.title, effect: o.consequence, holds: o.holds)
@@ -56,9 +57,9 @@ struct DecisionCardSummary: Equatable, Sendable, Identifiable {
             id: m.id, sender: MBManager.name, role: company.isEmpty ? MBManager.role : company,
             mood: m.managerMood, companyID: m.companyID,
             question: withoutCompany(e.displayText(look.intro ?? m.title, companyID: m.companyID), company: company),
-            options: options, waiting: e.decisionsWaiting,
+            options: options, waiting: e.pendingDecisionCount,
             isStrategic: m.sev >= 3 && m.kind == "decision",
-            talkID: "decision.\(m.id)", look: look)
+            look: look)
     }
 
     private static func withoutCompany(_ text: String, company: String) -> String {
@@ -93,6 +94,7 @@ struct HomeDecisionCard: View, Equatable {
     let summary: DecisionCardSummary
     let board: DecisionBoard
     let currencyCode: String
+    let onOpen: () -> Void
 
     @Environment(GameStore.self) private var store
 
@@ -107,21 +109,20 @@ struct HomeDecisionCard: View, Equatable {
 
     var body: some View {
         MBDecisionCard(summary: summary, state: state, currencyCode: currencyCode,
-                       onOpen: { store.push(.decisionChat(summary.id)) },
+                       onOpen: onOpen,
                        onAnswer: answer,
                        onOpenInbox: { store.openApp(.inbox) },
                        onOpenLink: { (r: NavRoute) in store.push(r) })
-            .mbGrowSource(.decisionChat(summary.id))
             .transition(.opacity.combined(with: .scale(scale: 0.97)))
     }
 
     private func answer(_ option: DecisionOptionSummary) {
         guard !option.holds else {
-            store.push(.decisionChat(summary.id))
+            onOpen()
             return
         }
         guard let a = DecisionAnswering.applyOnCard(store, messageID: summary.id, option: option.id), a.applied else { return }
         board.resolved[summary.id] = ResolvedLine(good: a.good, text: a.lines.first ?? option.title, amount: a.cashChange != 0 ? a.cashChange : nil,
-                                                  currencyCode: currencyCode, link: a.link?.route)
+                                                  currencyCode: currencyCode, link: a.link?.route, mood: MBManagerMood.forAnswer(good: a.good, cash: a.cashChange))
     }
 }

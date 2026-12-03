@@ -22,35 +22,22 @@ final class MBTalkTests: XCTestCase {
                messages: [MBChatMessage(id: id + ".1", kind: .theirs, text: "Hello")])
     }
 
-    func testDecisionTalkMapsOptions() throws {
-        let talk = try XCTUnwrap(MBTalkRouter.talk(for: question(), in: engine()))
-        XCTAssertEqual(talk.options.map { $0.title }, ["No", "Yes"])
-        XCTAssertEqual(talk.options.map { $0.role }, [.refusal, .positive])
-        XCTAssertEqual(talk.party.name, MBManager.name)
-        XCTAssertTrue(talk.party.isManager)
-        XCTAssertEqual(talk.status, .needsAnswer)
+    func testDecisionOptionsMapRoles() throws {
+        let options = MBTalkRouter.decisionOptions(for: question(), in: try engine())
+        XCTAssertEqual(options.map { $0.title }, ["No", "Yes"])
+        XCTAssertEqual(options.map { $0.role }, [.refusal, .positive])
     }
 
-    func testStepAddsOutcomeAndResolves() throws {
-        let talk = try XCTUnwrap(MBTalkRouter.talk(for: question(), in: engine()))
-        let answer = DecisionAnswer(applied: true, lines: ["It is fixed."], link: nil, good: true, cashChange: 0)
-        let step = MBTalkRouter.step(for: answer, in: talk)
-        XCTAssertEqual(step.status, .resolved)
-        XCTAssertTrue(step.options.isEmpty)
-        XCTAssertEqual(step.messages.count, 1)
-        XCTAssertEqual(step.messages.first?.kind, .theirs)
-        XCTAssertEqual(step.mood, 0.5)
+    func testManagerReactsToAnswer() {
+        XCTAssertEqual(MBManagerMood.forAnswer(good: true, cash: 90), .celebrating)
+        XCTAssertEqual(MBManagerMood.forAnswer(good: true, cash: 0), .happy)
+        XCTAssertEqual(MBManagerMood.forAnswer(good: false, cash: -90), .worried)
+        XCTAssertEqual(MBManagerMood.forAnswer(good: false, cash: 90), .worried)
     }
 
-    func testManagerReactsToAnswer() throws {
-        let talk = try XCTUnwrap(MBTalkRouter.talk(for: question(), in: engine()))
-        let win = MBTalkRouter.step(for: DecisionAnswer(applied: true, lines: ["Sold."], link: nil, good: true, cashChange: 90), in: talk)
-        let loss = MBTalkRouter.step(for: DecisionAnswer(applied: true, lines: ["Lost."], link: nil, good: false, cashChange: -90), in: talk)
-        var party = talk.party
-        party.mood = win.mood
-        XCTAssertEqual(party.managerMood, .celebrating)
-        party.mood = loss.mood
-        XCTAssertEqual(party.managerMood, .worried)
+    func testBadEffectWorriesManager() {
+        XCTAssertEqual(MBManagerMood.forEffect(good: false, day: .celebrating), .worried)
+        XCTAssertEqual(MBManagerMood.forEffect(good: true, day: .celebrating), .celebrating)
     }
 
     func testArchiveRoundTrip() throws {

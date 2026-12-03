@@ -50,7 +50,6 @@ struct CompanyRouteDestination: View {
             case .gallery: GalleryScreen()
             case .saves: SaveSlotsView().mbScreen(title: "Saved careers", subtitle: "Each one is its own career", showsBack: true)
             case .galleryStates: StatesGallery()
-            case .decisionChat(let id): DecisionChatHost(id: id)
             case .abroad(let id): AbroadOptionsView(companyID: id)
             case .hireTalk(let r): HireTalkHost(companyID: r.companyID ?? 0, personID: r.personID, onHired: nil, request: r)
             case .tenderTalk(let bid): TenderChatHost(bid: bid)

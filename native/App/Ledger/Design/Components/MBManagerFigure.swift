@@ -22,6 +22,15 @@ enum MBManagerMood: Equatable, Sendable, CaseIterable {
         return .happy
     }
 
+    static func forAnswer(good: Bool, cash: Double) -> MBManagerMood {
+        if !good { return .worried }
+        return cash > 0 ? .celebrating : .happy
+    }
+
+    static func forEffect(good: Bool, day: MBManagerMood) -> MBManagerMood {
+        good ? day : .worried
+    }
+
     static func forTone(_ tone: MBEvent.Tone) -> MBManagerMood {
         switch tone {
         case .bad, .warn: return .worried

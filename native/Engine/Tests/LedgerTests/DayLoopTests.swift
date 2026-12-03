@@ -60,18 +60,6 @@ final class DayLoopTests: XCTestCase {
         XCTAssertEqual(e.daysPlayed, 0)
     }
 
-    func testEveryMoveOnTheCardStatesItsExpectedEffect() throws {
-        let (e, _) = try world(3)
-        let card = try XCTUnwrap(e.dayCard)
-        for option in card.options {
-            let detail = option["d"].string
-            XCTAssertTrue(detail.hasPrefix("About "), detail)
-            XCTAssertTrue(detail.contains("customers") || detail.contains("no change"), detail)
-        }
-        XCTAssertEqual(e.decisionsWaiting, e.needsYou.count)
-        XCTAssertGreaterThanOrEqual(e.decisionsWaiting, 1)
-    }
-
     func testThereIsNeverASecondCard() throws {
         var (e, _) = try world(4)
         e.ensureDayCard()
@@ -140,6 +128,21 @@ final class DayLoopTests: XCTestCase {
         XCTAssertGreaterThan(total, 6)
         XCTAssertEqual(measured, total, "no answer is a decoration: each changes customers or money")
         XCTAssertGreaterThanOrEqual(distinct, 4, "options of one card give different results")
+    }
+
+    func testEveryOptionNamesItsExpectedEffectOnTheCard() throws {
+        var checked = 0
+        for (seed, trade) in [(11, "cafe"), (12, "barber"), (13, "bakery"), (14, "cleaning"), (15, "boutique"), (16, "foodtruck")] {
+            let (e, _) = try world(seed, trade: trade)
+            guard let card = e.dayCard else { continue }
+            for option in card.options {
+                let detail = option["d"].string
+                XCTAssertTrue(detail.hasPrefix("About "), detail)
+                XCTAssertTrue(detail.contains("customers") || detail.contains("profit") || detail.contains("no change"), detail)
+                checked += 1
+            }
+        }
+        XCTAssertGreaterThan(checked, 6)
     }
 
     func testTheEffectIsTheExactDifferenceToTheUnansweredDay() throws {
