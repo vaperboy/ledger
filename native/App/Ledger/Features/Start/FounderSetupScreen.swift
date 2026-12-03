@@ -128,7 +128,18 @@ struct FounderSetupScreen: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background { MBGround().ignoresSafeArea() }
-        .safeAreaInset(edge: .bottom) { action.padding(.horizontal, MB.Space.page).padding(.vertical, MB.Space.m) }
+        .safeAreaInset(edge: .bottom) {
+            action.padding(.horizontal, MB.Space.page).padding(.vertical, MB.Space.m)
+                .background {
+                    VStack(spacing: 0) {
+                        LinearGradient(colors: [MB.ground.opacity(0), MB.ground], startPoint: .top, endPoint: .bottom).frame(height: MBDockBackdrop.fade)
+                        MB.ground
+                    }
+                    .padding(.top, -MBDockBackdrop.fade)
+                    .ignoresSafeArea(edges: .bottom)
+                    .allowsHitTesting(false)
+                }
+        }
         .keyboardDismissable()
         .task(id: draft.countryCode) { await loadTrades(draft.countryCode) }
         .mbSheet(isPresented: $startFailed, title: "Could not start") {

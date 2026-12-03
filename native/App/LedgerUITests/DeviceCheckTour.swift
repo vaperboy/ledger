@@ -1,0 +1,147 @@
+import XCTest
+
+final class DeviceCheckTour: LoopTourCase {
+    func testBakeryWeek() {
+        found()
+        guard reachHome() != nil else { return }
+        settle()
+        shot("10-home")
+        for day in 1...3 { playDay(day) }
+        company()
+        customise()
+        storePages()
+        phonePages()
+    }
+
+    private func press(_ id: String, wait: TimeInterval = 6) -> Bool {
+        let e: XCUIElement = element(id)
+        guard e.waitForExistence(timeout: wait) else {
+            note("missing \(id)")
+            return false
+        }
+        e.tap()
+        return true
+    }
+
+    private func pause(_ s: TimeInterval) { Thread.sleep(forTimeInterval: s) }
+
+    private func settle() {
+        pause(0.8)
+        clearAttention()
+    }
+
+    private func scrollShot(_ name: String) {
+        shot(name)
+        app.swipeUp(velocity: .slow)
+        pause(0.6)
+        shot(name + "-down")
+        app.swipeDown(velocity: .fast)
+        app.swipeDown(velocity: .fast)
+        pause(0.4)
+    }
+
+    private func found() {
+        _ = press("start-new", wait: 30)
+        _ = press("terms-accept", wait: 3)
+        _ = press("avatar-continue")
+        _ = press("founder-next-name")
+        _ = press("country-NO")
+        _ = press("founder-next-country")
+        shot("01-trades")
+        _ = press("trade-bakery")
+        pause(2)
+        shot("02-trade-chosen")
+        app.swipeUp(velocity: .slow)
+        pause(0.6)
+        shot("03-trade-chosen-down")
+        _ = press("trade-open")
+        pause(0.8)
+        let business: XCUIElement = app.staticTexts["Business customers"].firstMatch
+        if business.waitForExistence(timeout: 4) { business.tap() }
+        shot("04-company")
+        _ = press("setup-next")
+        pause(0.8)
+        shot("05-sign")
+        let sign: XCUIElement = app.buttons["setup-start"]
+        if sign.waitForExistence(timeout: 8) { sign.press(forDuration: 1.6) }
+        for (i, wait) in [1.0, 1.5, 2.0].enumerated() {
+            pause(wait)
+            shot("06-founding-\(i)")
+        }
+        _ = press("founding-continue", wait: 20)
+    }
+
+    private func playDay(_ day: Int) {
+        settle()
+        shot("2\(day)-day-before")
+        if element("home-decision-option-0").exists {
+            element("home-decision-option-0").tap()
+            pause(0.8)
+            shot("2\(day)-day-answered")
+            clearAttention()
+        }
+        guard press("next-day") else { return }
+        var last: TimeInterval = 0
+        for t in [0.3, 1.2, 2.4, 4.0, 6.0] {
+            pause(t - last)
+            last = t
+            shot("2\(day)-day-\(Int(t * 10))")
+        }
+    }
+
+    private func company() {
+        settle()
+        let row: XCUIElement = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'home-company-'")).firstMatch
+        guard row.waitForExistence(timeout: 6) else { return note("no company row") }
+        row.tap()
+        pause(1)
+        for tab in ["overview", "team", "manage", "sales", "stats"] {
+            guard press("company-tab-\(tab)") else { continue }
+            pause(1)
+            clearAttention()
+            scrollShot("3-company-\(tab)")
+        }
+    }
+
+    private func customise() {
+        guard press("company-customise") else { return }
+        pause(1)
+        shot("40-customise")
+        for part in ["name", "logo", "banner"] {
+            if press("company-look-\(part)", wait: 3) {
+                pause(0.6)
+                shot("41-customise-\(part)")
+            }
+        }
+        _ = press("back-button")
+        pause(0.6)
+        _ = press("back-button", wait: 2)
+        pause(0.6)
+    }
+
+    private func storePages() {
+        guard press("tab-Store") else { return }
+        settle()
+        scrollShot("50-store")
+        for part in ["boxes", "gold", "cosmetics", "plans"] {
+            if press("store-part-\(part)", wait: 3) {
+                pause(0.8)
+                scrollShot("51-store-\(part)")
+            }
+        }
+    }
+
+    private func phonePages() {
+        guard press("tab-Phone") else { return }
+        settle()
+        shot("60-phone")
+        if press("phone-app-Insurance", wait: 3) {
+            pause(1)
+            clearAttention()
+            scrollShot("61-insurance")
+        }
+        _ = press("tab-Home")
+        pause(0.8)
+        shot("70-home-end")
+    }
+}

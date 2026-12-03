@@ -218,10 +218,6 @@ struct FoundingMoment: View {
             .padding(.horizontal, MB.Space.m)
             .frame(width: width - 32, height: 58)
             .mbWell()
-            if s.loan > 0 {
-                Text("The bank lends " + moneyText(s.loan, s.currency) + ".")
-                    .mbText(.caption, color: MB.inkSoft)
-            }
         }
     }
 
@@ -233,7 +229,8 @@ struct FoundingMoment: View {
     }
 
     private func styled(_ s: Summary) -> AttributedString {
-        var out = AttributedString(s.companyName + " opens in " + s.cityName + ". " + moneyText(s.cashAfter, s.currency) + " stays in your account.")
+        let lends: String = s.loan > 0 ? "The bank lends " + moneyText(s.loan, s.currency) + ". " : ""
+        var out = AttributedString(s.companyName + " opens in " + s.cityName + ". " + lends + moneyText(s.cashAfter, s.currency) + " stays in your account.")
         out.font = MBFont.font(MBTextRole.body, type).weight(.medium)
         out.foregroundColor = MB.inkSoft
         for run in [s.companyName, s.cityName, moneyText(s.cashAfter, s.currency)] {
