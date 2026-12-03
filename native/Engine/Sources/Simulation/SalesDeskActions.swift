@@ -18,8 +18,7 @@ public struct SalesDeskSummary: Equatable, Sendable {
     public var rules: DeskRules
     public var managerID: Int?
     public var managerName: String?
-    public var storagePerWeek: Double
-    public var unsoldUnits: Int
+    public var freeUnits: Int
     public var staff: [DeskStaffMember]
     public var week: Int
 }
@@ -33,11 +32,10 @@ public extension GameEngine {
         return SalesDeskSummary(companyID: companyID, companyName: co.name, products: products,
                                 open: all.filter { $0.status == .open || $0.status == .countered },
                                 accepted: all.filter { $0.status == .accepted },
-                                closed: all.filter { $0.status == .delivered || $0.status == .declined || $0.status == .lapsed || $0.status == .short },
+                                closed: all.filter { $0.status == .ended || $0.status == .declined || $0.status == .lapsed },
                                 rules: SalesDesk.rules(state, companyID: companyID), managerID: managerID,
                                 managerName: managerID.flatMap { state.people[$0]?.name },
-                                storagePerWeek: products.reduce(0) { $0 + ($1.listPrice == nil ? 0 : $1.storagePerWeek) },
-                                unsoldUnits: products.reduce(0) { $0 + ($1.listPrice == nil ? 0 : $1.stock) },
+                                freeUnits: products.reduce(0) { $0 + ($1.listPrice == nil ? 0 : $1.free) },
                                 staff: state.people.values.filter { $0.employerID == companyID }.sorted { $0.id < $1.id }.map { DeskStaffMember(id: $0.id, name: $0.name, role: $0.role) },
                                 week: state.week)
     }
@@ -70,7 +68,7 @@ public extension GameEngine {
     @discardableResult
     mutating func acceptDeskRequest(companyID: Int, requestID: String) -> ActionResult {
         var why: String?
-        update { s, _, _ in why = SalesDesk.accept(&s, companyID: companyID, requestID: requestID) }
+        update { s, d, _ in why = SalesDesk.accept(&s, companyID: companyID, requestID: requestID, data: d) }
         return why.map { ActionResult.refused($0) } ?? .done
     }
 
@@ -91,7 +89,7 @@ public extension GameEngine {
     @discardableResult
     mutating func answerDeskCounter(companyID: Int, requestID: String, accept: Bool) -> ActionResult {
         var why: String?
-        update { s, _, _ in why = SalesDesk.answerCounter(&s, companyID: companyID, requestID: requestID, accept: accept) }
+        update { s, d, _ in why = SalesDesk.answerCounter(&s, companyID: companyID, requestID: requestID, accept: accept, data: d) }
         return why.map { ActionResult.refused($0) } ?? .done
     }
 
