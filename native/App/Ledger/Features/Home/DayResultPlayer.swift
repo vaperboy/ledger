@@ -85,7 +85,10 @@ final class DayResultPlayer {
         currency = b.currency
         mood = b.mood
         line = b.line
-        let task = Task { @MainActor [weak self] in await self?.run(b, reduced: reduced) }
+        let task: Task<Void, Never> = Task { @MainActor [weak self] in
+            guard let self else { return }
+            await self.run(b, reduced: reduced)
+        }
         script = task
         await task.value
     }
