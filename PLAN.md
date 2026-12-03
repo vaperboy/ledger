@@ -57,3 +57,13 @@ Round 2, rules, then TestFlight:
 6. Bots look and play like players; the board gets City and Country scopes.
 7. Startups: players and bots only; remove the old engine startups and the signed-out fake founders.
 8. Chat: fix sending and reading; every player-to-player deal opens a thread with the offer as a card.
+
+## G. The loop (owner, December 3)
+Cycle: pick today's move, tap Next day, watch customers and cash tick live with the move's effect named, get fixed XP and cash plus a random drop, a new problem or opportunity becomes tomorrow's move.
+1. Turn: one tap is one day, 30 to 60 seconds. One decision card per day; it never lapses before the player answers. A skilled and a random answer end the day differently, and the result names the move ("Price cut: +18 customers").
+2. Feedback: every tap answers within 0.1 s (haptic, press state, count-up). The day result plays about 3 seconds live on Home: customers arriving, cash ticking, the move's effect called out. No toast says "nothing changes".
+3. Variable rewards on top of fixed XP and cash: boxes (better day, rarer box), rare customers (a big client or influencer visit with its own moment), small gold with a rare jackpot, events with a choice (bulk order, cheap lease, press story: take or skip).
+4. Difficulty: one thing per level. Start with one company, Home and Next day. Each level unlocks one element (Bank, Suppliers, Market, Store, each phone app...) with one short hint on first visit.
+5. Comprehension: a stranger knows what to do within seconds of launch: Home shows the move card and Next day, nothing else asks for attention.
+6. Character: one named manager brings every decision, reacts to results and drops with 2 to 3 expressive animations (happy, worried, celebrating) and replaces the nameless senders.
+Build after round 3 merges.
