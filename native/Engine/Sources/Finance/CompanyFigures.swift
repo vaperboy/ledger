@@ -71,8 +71,17 @@ public enum CompanyFigures {
         return payroll + rent + fixedCost * pow(co.size, 0.6) + marketing + co.value("lastW")["cogs"].double * 0.5
     }
 
-    public static func weeksOfCash(cash: Double, weeklyCost: Double) -> Double { weeklyCost > 0 ? max(0, cash) / weeklyCost : 0 }
-    public static func runwayWeeks(cash: Double, weeklyLoss: Double) -> Double? { weeklyLoss > 0 ? max(0, cash) / weeklyLoss : nil }
+    public static let runwayCapWeeks = 260.0
+
+    public static func weeksOfCash(cash: Double, weeklyCost: Double) -> Double { weeklyCost > 0 ? min(runwayCapWeeks, max(0, cash) / weeklyCost) : 0 }
+    public static func runwayWeeks(cash: Double, weeklyLoss: Double) -> Double? { weeklyLoss > 0 ? min(runwayCapWeeks, max(0, cash) / weeklyLoss) : nil }
+
+    public static func runwayText(weeks: Double) -> String {
+        if weeks >= runwayCapWeeks { return "5+ years" }
+        let n = Int(weeks.rounded(.down))
+        if n >= 104 { return "\(n / 52) years" }
+        return n == 1 ? "1 week" : "\(n) weeks"
+    }
 
     public static func overdraftRoom(weeklyCost: Double) -> Double { max(0, weeklyCost * 3) }
 }

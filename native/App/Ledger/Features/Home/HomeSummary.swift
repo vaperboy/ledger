@@ -4,6 +4,7 @@ import GameCore
 import Simulation
 import Businesses
 import Countries
+import Finance
 
 extension GameStore {
     func openProfile() { openApp(.profile) }
@@ -96,8 +97,7 @@ struct HomeSummary: Equatable, Sendable {
                 if abs(a.weekProfit) != abs(b.weekProfit) { return abs(a.weekProfit) > abs(b.weekProfit) }
                 return a.id < b.id
             }
-        let dayDecision: Int? = e.pendingDecision?.id
-        let moreDecisions: Int = DecisionCardSummary.homeDecisions(e).filter { (d: DecisionCardSummary) -> Bool in d.id != dayDecision }.count
+        let moreDecisions: Int = max(0, e.pendingDecisionCount - (e.pendingDecision == nil ? 0 : 1))
         let newest: [MBEvent] = Array(cards.reversed())
         let events: [MBEvent] = Array(newest.prefix(maxEvents))
         var summary = HomeSummary(
@@ -258,7 +258,7 @@ struct HomeSummary: Equatable, Sendable {
         } else if falling {
             reason = "Falling three days running"
         } else if tight, let weeks = health.runwayWeeks {
-            reason = "Cash lasts \(max(0, Int(weeks))) weeks"
+            reason = "Cash lasts " + CompanyFigures.runwayText(weeks: weeks)
         }
         return CompanyCardSummary(
             id: co.id, name: co.name, kindLine: kindLine(co, e),

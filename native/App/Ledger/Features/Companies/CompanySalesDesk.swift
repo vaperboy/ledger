@@ -11,7 +11,10 @@ struct SalesDeskPageSummary: ScreenSummary {
         var list: Double?
         var reference: Double
         var weeklyOutput: Int
+        var madeLastWeek: Int
         var committed: Int
+        var soldLastWeek: Int
+        var soldUnitPrice: Double?
         var free: Int
     }
 
@@ -90,7 +93,8 @@ struct SalesDeskPageSummary: ScreenSummary {
             return parts.joined(separator: ", ")
         }
         let prices: [Price] = d.products.map { (p: DeskProduct) -> Price in
-            Price(id: p.id, name: p.name, list: p.listPrice, reference: p.referencePrice, weeklyOutput: p.weeklyOutput, committed: p.committed, free: p.free)
+            Price(id: p.id, name: p.name, list: p.listPrice, reference: p.referencePrice, weeklyOutput: p.weeklyOutput, madeLastWeek: p.madeLastWeek, committed: p.committed,
+                  soldLastWeek: p.soldLastWeek, soldUnitPrice: p.soldUnitPrice, free: p.free)
         }
         let orders: [Order] = d.open.map { (r: DeskRequest) -> Order in
             Order(id: r.id, buyer: r.buyerName, product: names[r.product] ?? r.product, quantity: r.quantity, offered: r.offered, counter: r.counter,
@@ -293,7 +297,7 @@ struct CompanySalesDesk: View {
             ForEach(Array(s.prices.enumerated()), id: \.element.id) { (n: Int, p: SalesDeskPageSummary.Price) in
                 if n > 0 { MBHairline().padding(.leading, MBRowMetrics.separatorInset) }
                 Button { sheet = .price(p.id) } label: {
-                    MBRow(title: p.name, subtitle: "Makes \(p.weeklyOutput) a week · \(p.free) free", chevron: true, leading: {
+                    MBRow(title: p.name, subtitle: "Made \(p.madeLastWeek) last week · \(p.free) free", chevron: true, leading: {
                         MBIconView(.forSale, size: MB.Icon.m, color: MB.inkSoft)
                     }, trailing: {
                         if let list = p.list {

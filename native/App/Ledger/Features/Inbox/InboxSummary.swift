@@ -149,7 +149,7 @@ struct InboxSummary: Equatable, Sendable {
             let cur: Currency = e.state.company(a.companyID).map { (c: Company) -> Currency in e.currency(for: c) } ?? e.homeCurrency
             return "Payroll \(cur.display(a.amount)) is late. \(a.reason) It is paid on the 15th once the company has the cash."
         }
-        let waiting: Int = e.needsYou.count + allAlerts.count
+        let waiting: Int = e.pendingDecisionCount
         let unread: Int = list.filter { (m: Message) -> Bool in !m.isRead || m.status == "open" }.count
         let layout: [InboxSection] = InboxLayout.sections(list, week: e.state.week, infoFirst: !guide.isEmpty)
         var left: Int = limit

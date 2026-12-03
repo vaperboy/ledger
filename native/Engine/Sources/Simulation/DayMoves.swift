@@ -62,15 +62,16 @@ public enum DayMove: String, CaseIterable, Sendable {
 
     func detail(_ o: DayOutlook, _ cur: Currency) -> String {
         let c: Double = cost(o)
-        let price: String = c > 0 ? " Costs " + cur.display(c) + "." : ""
-        switch self {
-        case .priceCut: return "Prices 5% lower, a few more customers."
-        case .priceRise: return "Prices 4% higher, a few fewer customers."
-        case .flyers: return "Hand out flyers for more customers." + price
-        case .extraStock: return "Stock up before the doors open." + price
-        case .extraShift: return "Open more hours to serve more." + price
-        case .openLate: return "Stay open late to serve many more." + price
-        }
+        let f = DayMoves.forecast(mods(o), cost: c, o)
+        let idle = DayMoves.forecast(.none, cost: 0, o)
+        let customers: Int = Int(saturating: (f.units - idle.units).rounded())
+        let money: Double = jsRound(f.net - idle.net)
+        var parts: [String] = []
+        if customers != 0 { parts.append((customers > 0 ? "+" : "−") + "\(abs(customers)) customers") }
+        if abs(money) >= 1 { parts.append(cur.display(money, signed: true)) }
+        if parts.isEmpty { parts.append("no change") }
+        let costLine: String = c > 0 ? " Costs " + cur.display(c) + "." : ""
+        return "About " + parts.joined(separator: ", ") + "." + costLine
     }
 }
 
@@ -115,7 +116,7 @@ public enum DayMoves {
         return out
     }
 
-    static func expected(_ mods: DayMods, cost: Double, _ o: DayOutlook) -> Double {
+    static func forecast(_ mods: DayMods, cost: Double, _ o: DayOutlook) -> (units: Double, net: Double) {
         let shelfOn: Bool = o.shelf != nil
         let base: Double = o.arrivals * (shelfOn ? 1 : o.stockFactor)
         var arrivals: Double = base * (1 + mods.arrivals)
@@ -124,8 +125,10 @@ public enum DayMoves {
         var units: Double = max(0, arrivals + o.carried)
         if let room = o.room(factor: mods.roomFactor) { units = min(units, room) }
         if let shelf = o.shelf { units = min(units, shelf + mods.shelfAdd) }
-        return units * (o.price * mods.priceFactor - o.unitCost) - cost
+        return (units, units * (o.price * mods.priceFactor - o.unitCost) - cost)
     }
+
+    static func expected(_ mods: DayMods, cost: Double, _ o: DayOutlook) -> Double { forecast(mods, cost: cost, o).net }
 
     public static func expectedGross(_ m: DayMove, _ o: DayOutlook) -> Double { expected(m.mods(o), cost: m.cost(o), o) }
 
@@ -171,21 +174,22 @@ public enum DayMoves {
         let customers: Int = Int(saturating: o.arrivals.rounded())
         var title: String
         var body: String
+        let name: String = co.name
         switch situation {
         case .quiet:
-            title = "Quiet day ahead at \(co.name)"
+            title = h.pick(["Quiet day ahead at \(name)", "Slow start at \(name)", "Few bookings today at \(name)"])
             body = "About \(customers) customers expected, room for \(Int(saturating: (o.room ?? 0).rounded()))."
         case .busy:
-            title = "Busy day ahead at \(co.name)"
+            title = h.pick(["Busy day ahead at \(name)", "Queue forming at \(name)", "Full book today at \(name)"])
             body = "About \(customers) customers expected, room for \(Int(saturating: (o.room ?? 0).rounded()))."
         case .full:
-            title = "No room today at \(co.name)"
+            title = h.pick(["No room today at \(name)", "\(name) is full up"])
             body = "About \(customers) customers expected, nobody can be served."
         case .lowStock:
-            title = "Shelves running low at \(co.name)"
+            title = h.pick(["Shelves running low at \(name)", "Stock is thin at \(name)", "\(name) is short of stock"])
             body = "About \(customers) customers expected, \(Int(saturating: (o.shelf ?? o.arrivals * o.stockFactor).rounded())) units ready."
         case .steady:
-            title = "Steady day ahead at \(co.name)"
+            title = h.pick(["Steady day ahead at \(name)", "Normal trading at \(name)", "Regulars due at \(name)"])
             body = "About \(customers) customers expected."
         }
         if o.daysAhead > 0 { body += " Plays out in \(o.daysAhead + 1) days." }
@@ -231,6 +235,8 @@ public enum DayMoves {
 }
 
 extension HashedRandom {
+    mutating func pick(_ items: [String]) -> String { items[min(items.count - 1, Int(next() * Double(items.count)))] }
+
     mutating func shuffle<T>(_ items: [T]) -> [T] {
         var a: [T] = items
         var i: Int = a.count - 1

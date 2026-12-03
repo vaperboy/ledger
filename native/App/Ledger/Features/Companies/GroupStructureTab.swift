@@ -86,7 +86,7 @@ struct StructureSummary: ScreenSummary {
         let total: Double = c + i + q
         let managers: Int = mgmt.managerCount
         let byYou: Int = mgmt.runByYou.count
-        let waiting: Int = e.boardDecisionsWaiting
+        let waiting: Int = e.pendingDecisionCount
         let line: String = "\(managers) \(managers == 1 ? "manager" : "managers") \u{00B7} you run \(byYou) yourself \u{00B7} \(waiting) \(waiting == 1 ? "decision" : "decisions") waiting"
         return StructureSummary(items: items, children: kids, hasKids: parents, autoExpanded: auto,
                                 control: total > 0 ? c / total : 0, influence: total > 0 ? i / total : 0, passive: total > 0 ? q / total : 0,

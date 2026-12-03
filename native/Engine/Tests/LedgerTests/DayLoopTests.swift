@@ -295,4 +295,17 @@ final class DayLoopTests: XCTestCase {
         XCTAssertGreaterThan(total, 6)
         XCTAssertGreaterThan(best * 2, total, "managers pick the best move more often than not")
     }
+
+    func testEveryOptionNamesItsExpectedCustomers() throws {
+        let (e, _) = try world(3)
+        let card = try XCTUnwrap(e.dayCard)
+        for o in card.options { XCTAssertTrue(o["d"].string.hasPrefix("About "), o["d"].string) }
+        XCTAssertTrue(card.options.contains { $0["d"].string.contains("customers") })
+    }
+
+    func testPendingDecisionCountIsOneNumberForEveryScreen() throws {
+        let (e, _) = try world(3)
+        XCTAssertEqual(e.pendingDecisionCount, e.needsYou.count + e.payrollAlerts().count)
+        XCTAssertGreaterThanOrEqual(e.pendingDecisionCount, 1)
+    }
 }

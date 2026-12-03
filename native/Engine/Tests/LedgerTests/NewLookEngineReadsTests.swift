@@ -116,4 +116,23 @@ final class NewLookEngineReadsTests: XCTestCase {
         }
         XCTAssertNil(e.applicant(personID: -1, companyID: id))
     }
+
+    func testPersonalAccountHoldsNoCompanyMovements() throws {
+        var e = try game()
+        let id = try cafe(&e)
+        for _ in 0..<30 { e.nextDay() }
+        XCTAssertFalse(e.companyMovements(companyID: id).isEmpty)
+        let name = try XCTUnwrap(e.state.company(id)?.name)
+        XCTAssertFalse(e.bankTransactions(.personal, limit: 4000).contains { $0.label.hasPrefix(name + ":") })
+        XCTAssertEqual(e.bankTransactions(.personal, limit: 4000).count, e.state.statement.count)
+    }
+
+    func testRunwayIsCappedAndReadsPlainly() {
+        XCTAssertEqual(CompanyFigures.runwayWeeks(cash: 9_000_000_000, weeklyLoss: 1), CompanyFigures.runwayCapWeeks)
+        XCTAssertEqual(CompanyFigures.weeksOfCash(cash: 9_000_000_000, weeklyCost: 1), CompanyFigures.runwayCapWeeks)
+        XCTAssertEqual(CompanyFigures.runwayText(weeks: CompanyFigures.runwayCapWeeks), "5+ years")
+        XCTAssertEqual(CompanyFigures.runwayText(weeks: 1.4), "1 week")
+        XCTAssertEqual(CompanyFigures.runwayText(weeks: 9.9), "9 weeks")
+        XCTAssertEqual(CompanyFigures.runwayText(weeks: 130), "2 years")
+    }
 }

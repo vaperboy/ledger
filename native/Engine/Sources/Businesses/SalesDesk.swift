@@ -155,7 +155,10 @@ public struct DeskProduct: Identifiable, Equatable, Sendable {
     public var listPrice: Double?
     public var referencePrice: Double
     public var weeklyOutput: Int
+    public var madeLastWeek: Int
     public var committed: Int
+    public var soldLastWeek: Int
+    public var soldUnitPrice: Double?
     public var free: Int { max(0, weeklyOutput - committed) }
 }
 
@@ -179,10 +182,25 @@ public enum SalesDesk {
         SupplyNeed.unitValue(costIndex: w.country(co).costIndex)
     }
 
-    public static func weeklyOutput(_ co: Company, _ bd: Trade, _ w: World) -> Int {
+    public static func weeklyOutput(_ co: Company, _ bd: Trade, _ w: World) -> Int { units(co, bd, w, basis: co.value("lastW")["cap"].double) }
+
+    public static func madeLastWeek(_ co: Company, _ bd: Trade, _ w: World) -> Int { units(co, bd, w, basis: co.value("lastW")["units"].double) }
+
+    static func units(_ co: Company, _ bd: Trade, _ w: World, basis: Double) -> Int {
         let n = max(1, lines(bd).count)
-        let produced = co.value("lastW")["cap"].double * 0.5 * Pricing.ticket(co, bd, w) / Double(n)
+        let produced = basis * 0.5 * Pricing.ticket(co, bd, w) / Double(n)
         return min(maxWeeklyUnits, SupplyNeed.units(weekly: produced, costIndex: w.country(co).costIndex))
+    }
+
+    public static func soldLastWeek(_ s: GameState, companyID: Int, product: String) -> (units: Int, unitPrice: Double?) {
+        let last = s.week - 1
+        let active = requests(s, companyID: companyID).filter { r in
+            guard r.status == .accepted, r.product == product, let end = r.endWeek else { return false }
+            return end - r.weeks <= last && end > last
+        }
+        let units = active.reduce(0) { $0 + $1.quantity }
+        guard units > 0 else { return (0, nil) }
+        return (units, active.reduce(0) { $0 + $1.unitPrice * Double($1.quantity) } / Double(units))
     }
 
     static func desk(_ s: GameState, _ companyID: Int) -> JSONValue { s.rest[key]?[String(companyID)] ?? .object([:]) }
@@ -510,9 +528,11 @@ public enum SalesDesk {
         let w = World(state: s, data: data)
         let ref = referencePrice(co, w)
         let output = weeklyOutput(co, bd, w)
+        let made = madeLastWeek(co, bd, w)
         return lines(bd).map { l in
-            DeskProduct(id: l.id, name: l.name, listPrice: listPrice(s, companyID: companyID, product: l.id), referencePrice: ref, weeklyOutput: output,
-                        committed: committed(s, companyID: companyID, product: l.id))
+            let sold = soldLastWeek(s, companyID: companyID, product: l.id)
+            return DeskProduct(id: l.id, name: l.name, listPrice: listPrice(s, companyID: companyID, product: l.id), referencePrice: ref, weeklyOutput: output,
+                               madeLastWeek: made, committed: committed(s, companyID: companyID, product: l.id), soldLastWeek: sold.units, soldUnitPrice: sold.unitPrice)
         }
     }
 }

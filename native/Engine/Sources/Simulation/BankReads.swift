@@ -178,12 +178,8 @@ public extension GameEngine {
     }
 
     private func accountLines(weeks: ClosedRange<Int>?) -> [BankTransaction] {
-        let mine = state.statement.enumerated().filter { weeks?.contains($0.element.week) ?? true }.map { transaction($0.element, index: $0.offset) }
-        let companies = companyMovements(weeks: weeks).map {
-            BankTransaction(id: $0.id, week: $0.week, day: nil, dateText: GameCalendar.dateString(week: $0.week), amount: $0.amount,
-                            label: "\($0.companyName): \($0.label)", category: $0.kind.rawValue)
-        }
-        return (mine + companies).enumerated().sorted { a, b in a.element.week != b.element.week ? a.element.week > b.element.week : a.offset < b.offset }.map { $0.element }
+        state.statement.enumerated().filter { weeks?.contains($0.element.week) ?? true }.map { transaction($0.element, index: $0.offset) }
+            .enumerated().sorted { a, b in a.element.week != b.element.week ? a.element.week > b.element.week : a.offset < b.offset }.map { $0.element }
     }
 
     private func transaction(_ l: StatementLine, index: Int) -> BankTransaction {

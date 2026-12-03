@@ -101,7 +101,7 @@ extension CoOwnership {
         let held: [JSONValue] = primary?.value("holders").array ?? []
         var members: [Member] = []
         let ordered = list.sorted { (a: Stake, b: Stake) -> Bool in a.shares != b.shares ? a.shares > b.shares : a.since < b.since }
-        for x in ordered {
+        for x in ordered where x.isYou || percent(x, in: list) >= seatFromPercent {
             var pid: Int? = nil
             if !x.isYou, x.id.hasPrefix("h"), let n = Int(x.id.dropFirst()), held.indices.contains(n), !held[n]["npc"].isNull, s.people[held[n]["npc"].int] != nil {
                 pid = held[n]["npc"].int
