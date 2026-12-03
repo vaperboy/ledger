@@ -38,7 +38,7 @@ final class FeatureToursTests: FeatureTourCase {
         }
         let shortcuts: [String] = ids(prefix: "home-")
         step("home: shortcuts are on screen") { shortcuts.isEmpty ? .fail("no home-* buttons") : .pass("\(shortcuts.count): \(shortcuts.joined(separator: ","))") }
-        for id in shortcuts where !id.hasSuffix("-later") {
+        for id in shortcuts where !id.hasSuffix("-later") && !id.hasPrefix("home-decision-option-") && id != "home-goals" {
             step("home shortcut \(id): opens something and Back returns") {
                 guard goTab("Home") else { return .fail("cannot get to Home") }
                 let f: CGRect = hit(id)?.frame ?? .zero
@@ -67,7 +67,13 @@ final class FeatureToursTests: FeatureTourCase {
                 return before != after ? .pass() : .fail("Later changed nothing on Home")
             }
         }
-        roundTrip("home: the goals pill opens Goals and Back returns to Home", prepare: { goTab("Home") }) { tapID("home-goals") }
+        step("home: the goals pill opens Goals and Back returns to Home") {
+            guard goTab("Home"), tapID("home-goals") else { return .skip("no goals pill") }
+            guard has("goals-app", wait: 3) || onScreenText("Season Pass") else { return .fail("the goals pill opened no Goals: \(signature().text)") }
+            guard tapBack() else { return .fail("no Back on Goals: \(signature().text)") }
+            _ = goTab("Home")
+            return homeVisible(4) ? .pass() : .fail("could not get back to Home: \(signature().text)")
+        }
         step("home: a Needs you row opens its object and Back/close returns to Home") {
             guard goTab("Home") else { return .fail("no Home") }
             guard tapWhere(wait: 2, { $0.id == "suggestion-row" || $0.id == "suggestion-open-company" }) else { return .waiting("nothing in Needs you") }

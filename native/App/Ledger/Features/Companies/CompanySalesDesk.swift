@@ -236,6 +236,7 @@ struct CompanySalesDesk: View {
             }
         }
         .padding(.bottom, MB.Space.s)
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("desk-order-\(o.id)")
     }
 

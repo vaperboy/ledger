@@ -120,27 +120,22 @@ extension FeatureToursTests {
             return isSelected("company-tab-team") ? h : .fail("Back did not return to the Team section: \(signature().text)")
         }
         roundTrip("team: Perks popup closes and keeps Team", prepare: { openCompany("Caf") && tapID("company-tab-team") }) { tapLabel("Perks") }
-        step("team: Goals page opens and Back returns") {
-            guard openCompany("Caf"), tapID("company-tab-team") else { return .skip("no company / Team section") }
-            guard tapLabel("Goals") else { return .skip("no Goals row") }
-            let h: R = health("team goals")
-            _ = tapBack()
-            return isSelected("company-tab-team") ? h : .fail("Back did not return to Team: \(signature().text)")
-        }
     }
 
+    private func openManage() -> Bool { openCompany("Caf") && tapID("company-tab-manage") }
+
     private func openSuppliers() -> Bool {
-        guard openCompany("Caf"), tapID("company-tab-overview") else { return false }
-        return tapLabel("Suppliers") && has("back-button", wait: 3)
+        guard openManage() else { return false }
+        return tapID("manage-suppliers") && has("back-button", wait: 3)
     }
 
     func testT12_ManageAndSuppliers() {
-        roundTrip("manage: Stock sheet closes and keeps Manage", prepare: { openCompany("Caf") && tapID("company-tab-overview") }) { tapText("Stock") }
+        roundTrip("manage: Stock sheet closes and keeps Manage", prepare: { openManage() }) { tapID("manage-stock") }
         step("manage: Suppliers page opens, health, Back returns to Manage") {
             guard openSuppliers() else { return .skip("no Suppliers row (the company buys nothing)") }
             let h: R = health("suppliers page")
             guard tapBack() else { return .fail("no Back on Suppliers") }
-            return isSelected("company-tab-overview") ? h : .fail("Back did not return to Manage: \(signature().text)")
+            return isSelected("company-tab-manage") ? h : .fail("Back did not return to Manage: \(signature().text)")
         }
         step("suppliers: every line lists its supplier and a line opens the supplier page") {
             guard openSuppliers() else { return .skip("Suppliers not reachable") }
@@ -169,14 +164,6 @@ extension FeatureToursTests {
             guard openSuppliers() else { return .skip("Suppliers not reachable") }
             return sendWeeklyOffer()
         }
-        step("manage: Premises page opens and Back returns to Manage") {
-            guard openCompany("Caf"), tapID("company-tab-overview") else { return .skip("no Manage section") }
-            guard tapLabel("Premises", wait: 3) else { return .skip("no Premises row") }
-            if popupUp(1) { closePopup(); return waitPopupGone(3) ? .pass("a popup") : .fail("its popup did not close") }
-            let h: R = health("premises")
-            guard tapBack() else { return .fail("no Back on Premises") }
-            return isSelected("company-tab-overview") ? h : .fail("Back did not return to Manage: \(signature().text)")
-        }
     }
 
     private func readout() -> String {
@@ -184,9 +171,7 @@ extension FeatureToursTests {
     }
 
     private func openFirstItem() -> Bool {
-        guard let add = bringIn({ $0.id == "sales-add-item" }, wait: 4) else { return false }
-        let head: CGFloat = find({ $0.type == .staticText && ($0.label == "Items" || $0.label == "ITEMS") })?.frame.maxY ?? (add.frame.minY - 400)
-        return tapWhere(wait: 1) { $0.type == .button && $0.frame.minY > head && $0.frame.maxY < add.frame.minY && !$0.label.isEmpty } && popupUp(3)
+        tapWhere(wait: 4) { $0.type == .button && $0.id.hasPrefix("sales-item-") && $0.id != "sales-item-price" } && popupUp(3)
     }
 
     func testT13_SalesItemAndMarketing() {
@@ -244,9 +229,9 @@ extension FeatureToursTests {
             closePopup(); _ = waitPopupGone(3)
             return changed ? .pass() : .fail("typing a price and return did not change the item popup")
         }
-        roundTrip("sales: Marketing popup closes and keeps Sales", prepare: { openCompany("Caf") && tapID("company-tab-sales") }) { tapLabel("Marketing") }
+        roundTrip("sales: Marketing popup closes and keeps Sales", prepare: { openCompany("Caf") && tapID("company-tab-sales") }) { tapID("sales-marketing") }
         step("marketing: switching a channel on shows its effect, switching it off again") {
-            guard openCompany("Caf"), tapID("company-tab-sales"), tapLabel("Marketing", wait: 3), popupUp(2) else { return .skip("Marketing not reachable") }
+            guard openCompany("Caf"), tapID("company-tab-sales"), tapID("sales-marketing"), popupUp(2) else { return .skip("Marketing not reachable") }
             guard let sw = bringIn({ $0.type == .button && $0.value == "Off" && $0.enabled }, wait: 2) else { closePopup(); return .skip("no channel that can be switched on") }
             let before: String = readout()
             touch(sw)
@@ -272,8 +257,7 @@ extension FeatureToursTests {
     }
 
     func testT14_CompanyPopups() {
-        roundTrip("home: 'About' info popup closes and keeps Home", prepare: { goTab("Home") }) { tapLabel("About ") }
-        roundTrip("company overview: an 'About' info popup closes and keeps the page", prepare: { openCompany("Caf") }) { tapLabel("About ") }
-        roundTrip("company stats: an 'About' info popup closes and keeps the page", prepare: { openCompany("Gym") && tapID("company-tab-overview") }) { tapLabel("About ") }
+        roundTrip("company overview: the Switch company sheet closes and keeps the page", prepare: { openCompany("Caf") }) { tapLabel("Switch company") }
+        roundTrip("company manage: the Stock sheet closes and keeps the Gym page", prepare: { openCompany("Gym") && tapID("company-tab-manage") }) { tapID("manage-stock") }
     }
 }

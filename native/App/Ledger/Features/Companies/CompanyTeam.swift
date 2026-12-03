@@ -20,7 +20,7 @@ struct CompanyTeam: View {
         VStack(spacing: MB.Space.gutter) {
             if let summary, let currency {
                 if summary.headcount == 0 && summary.manager == nil {
-                    MBEmptyState(drawing: .emptyTeam, title: "No staff yet. Hire people to cover the work.", actionTitle: "Hire", action: { hiring = true })
+                    MBEmptyState(drawing: .emptyTeam, title: "No staff yet. Hire people to cover the work.", actionTitle: "Hire", action: { hiring = true }, actionID: "team-hire-workers")
                         .mbCard()
                         .accessibilityIdentifier("empty-team")
                 } else {

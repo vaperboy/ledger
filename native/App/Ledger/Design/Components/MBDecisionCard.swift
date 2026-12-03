@@ -56,6 +56,8 @@ struct MBDecisionCard: View {
                         Text(summary.waiting.countText("decision") + " waiting").mbText(.caption, color: MB.inkSoft)
                         MBIconView(.chevron, size: MB.Icon.s, color: MB.inkFaint)
                     }
+                    .frame(minHeight: MB.Space.touch)
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(MBPressStyle())
                 .accessibilityIdentifier("home-decisions-waiting")

@@ -31,6 +31,7 @@ struct MBEmptyState: View {
     let title: String
     let actionTitle: String?
     let action: (() -> Void)?
+    let actionID: String?
     let kind: Kind
 
     @State private var drawn: CGFloat = 1
@@ -40,11 +41,12 @@ struct MBEmptyState: View {
     @Environment(\.mbMotion) private var motion
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
-    init(drawing: MBIcon, title: String, actionTitle: String? = nil, action: (() -> Void)? = nil, kind: Kind = .normal) {
+    init(drawing: MBIcon, title: String, actionTitle: String? = nil, action: (() -> Void)? = nil, actionID: String? = nil, kind: Kind = .normal) {
         self.drawing = drawing
         self.title = title
         self.actionTitle = actionTitle
         self.action = action
+        self.actionID = actionID
         self.kind = kind
     }
 
@@ -82,6 +84,7 @@ struct MBEmptyState: View {
                     .buttonStyle(MBSecondaryButtonStyle(size: .regular))
                     .opacity(actionShown ? 1 : 0)
                     .offset(y: actionShown || motion.reduceMotion ? 0 : 8)
+                    .accessibilityIdentifier(actionID ?? "")
             }
         }
         .padding(.vertical, MB.Space.xl)

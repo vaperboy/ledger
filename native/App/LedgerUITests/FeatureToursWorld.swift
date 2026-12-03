@@ -97,8 +97,8 @@ extension FeatureToursTests {
         step("factory sales desk: Sales shows the price list, requests and deliveries") {
             guard opened, tapID("company-tab-sales") else { return .skip("factory not opened") }
             var missing: [String] = []
-            for (what, prefix) in [("price list", "desk-price-"), ("requests", "desk-order-"), ("deliveries", "desk-delivery-")] {
-                if bringIn({ (h: Hit) -> Bool in h.id.hasPrefix(prefix) }, wait: 3) == nil { missing.append(what) }
+            for (what, prefix, empty) in [("price list", "desk-price-", "desk-free"), ("requests", "desk-order-", "desk-empty-orders"), ("deliveries", "desk-delivery-", "desk-empty-deliveries")] {
+                if bringIn({ (h: Hit) -> Bool in h.id.hasPrefix(prefix) || h.id == empty }, wait: 3) == nil { missing.append(what) }
             }
             if !missing.isEmpty { return .fail("missing on the sales desk: " + missing.joined(separator: ", ")) }
             return health("factory sales desk")

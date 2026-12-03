@@ -19,7 +19,6 @@ struct MBPager<T: Hashable, Content: View>: View {
             pages(bottom: geo.safeAreaInsets.bottom)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .ignoresSafeArea(edges: .bottom)
     }
 
     private func pages(bottom: CGFloat) -> some View {
