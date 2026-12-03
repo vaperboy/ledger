@@ -15,6 +15,13 @@ struct MBPager<T: Hashable, Content: View>: View {
     }
 
     var body: some View {
+        GeometryReader { (geo: GeometryProxy) in
+            pages(bottom: geo.safeAreaInsets.bottom)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private func pages(bottom: CGFloat) -> some View {
         let cur: Int = items.firstIndex(of: selection) ?? 0
         return ScrollView(.horizontal) {
             LazyHStack(spacing: 0) {
@@ -23,6 +30,7 @@ struct MBPager<T: Hashable, Content: View>: View {
                     Group {
                         if near {
                             content(pair.element)
+                                .safeAreaPadding(.bottom, bottom)
                                 .accessibilityElement(children: .contain)
                                 .accessibilityIdentifier("segment-page-\(pair.offset)")
                         } else {
@@ -52,6 +60,6 @@ struct MBPager<T: Hashable, Content: View>: View {
             MBHaptics.play(.select)
             if position != new { withAnimation(MBMotion.fade) { position = new } }
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .ignoresSafeArea(edges: .bottom)
     }
 }
