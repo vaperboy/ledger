@@ -16,12 +16,14 @@ public struct OwnSupplyOffer: Equatable, Sendable {
     public var currency: String
     public var lineID: String
     public var capacity: Int
+    public var unitValue: Double
     public var logoID: String
     public var backdropID: String
 
-    public init(companyID: Int, companyName: String, tradeID: String, city: String, country: String, currency: String, lineID: String, capacity: Int, logoID: String = "", backdropID: String = "") {
+    public init(companyID: Int, companyName: String, tradeID: String, city: String, country: String, currency: String, lineID: String, capacity: Int, unitValue: Double = 0,
+                logoID: String = "", backdropID: String = "") {
         self.companyID = companyID; self.companyName = companyName; self.tradeID = tradeID; self.city = city; self.country = country
-        self.currency = currency; self.lineID = lineID; self.capacity = capacity; self.logoID = logoID; self.backdropID = backdropID
+        self.currency = currency; self.lineID = lineID; self.capacity = capacity; self.unitValue = unitValue; self.logoID = logoID; self.backdropID = backdropID
     }
 }
 
@@ -36,10 +38,12 @@ public extension GameEngine {
             guard !lines.isEmpty else { continue }
             let country: Country = world.country(co)
             let units: Int = SalesDesk.weeklyOutput(co, bd, world)
+            let rate: Double = max(0.0001, currency(for: co).rate)
             let city: String = data.countries.city(co.cityID, preferring: co.countryCode)?.city.name ?? ""
             for line in lines {
                 out.append(OwnSupplyOffer(companyID: co.id, companyName: co.name, tradeID: bd.id, city: city, country: country.code, currency: country.currencyCode,
-                                          lineID: line.id, capacity: min(OwnSupplyOffer.maxUnits, max(1, units)), logoID: companyLogoID(companyID: co.id), backdropID: companyBackdrop(companyID: co.id)))
+                                          lineID: line.id, capacity: min(OwnSupplyOffer.maxUnits, max(1, units)),
+                                          unitValue: ((SalesDesk.listPrice(state, companyID: co.id, product: line.id) ?? 0) / rate * 100).rounded() / 100, logoID: companyLogoID(companyID: co.id), backdropID: companyBackdrop(companyID: co.id)))
             }
         }
         return out

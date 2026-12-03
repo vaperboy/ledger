@@ -12,6 +12,9 @@ final class MockSupplyMarketService: SupplyMarketService {
     private var knownIDs: Set<String>
     private var processedWeek: Int?
     private var counter = 0
+    private var queued: [(id: String, draft: SupplyOfferDraft, week: Int)] = []
+    private var countered: [String: SupplyOfferDraft] = [:]
+    private var pendingBooked: [SupplyMarketEvent] = []
 
     let buyerLinkKeys: Set<String> = ["me"]
     let ownerID = "me"
@@ -53,10 +56,9 @@ final class MockSupplyMarketService: SupplyMarketService {
             let cap = 40 + Int(roll("cap\(i)") * 360)
             var l = SupplyListing(id: "L\(i)", ownerID: p.ownerID, ownerName: p.ownerName, profileCode: p.profileCode, companyName: p.companyName, tradeID: trade,
                                   tradeName: Self.tradeNames[trade] ?? trade.capitalized, city: p.city, region: p.region, lineID: line.id, lineName: line.name,
-                                  priceTier: Int(roll("pt\(i)") * 3), qualityTier: Int(roll("qt\(i)") * 3), capacityPerWeek: cap, leadDays: 1 + Int(roll("ld\(i)") * 5),
+                                  unitFactor: (0.88 + roll("pf\(i)") * 0.3 * 100).rounded() / 100, capacityPerWeek: cap, leadDays: 1 + Int(roll("ld\(i)") * 5),
                                   minOrder: [5, 10, 20, 25][Int(roll("mo\(i)") * 4)], termsDays: SupplyMarketCatalogue.termOptions[Int(roll("tm\(i)") * 3)],
                                   linkKey: p.linkKey, record: record(i, cap: cap), isFriend: p.isFriend, country: p.country)
-            l.qualityTier = min(2, max(0, l.qualityTier + (l.priceTier == 0 ? -1 : l.priceTier == 2 ? 1 : 0)))
             l.committedUnits = Int(Double(cap) * (0.2 + 0.6 * roll("busy\(i)")))
             all.append(l)
             if i == 4 { failPlan[p.ownerID] = (3, .bankrupt) }
@@ -111,36 +113,9 @@ final class MockSupplyMarketService: SupplyMarketService {
         contracts.first { $0.buyerCompanyID == buyerCompanyID && $0.lineID == lineID }
     }
 
-    func sign(buyerCompanyID: Int, lineID: String, listingID: String, unitsPerWeek: Int, today: Int) -> SupplySignResult {
-        guard let l = listing(listingID) else { return .refused("That offer is gone.") }
-        let a = SupplyGuards.availability(l, buyerLinkKeys: buyerLinkKeys, units: unitsPerWeek, today: today)
-        if let m = a.message { return .refused(m) }
-        let room = SupplyGuards.effectiveCapacity(l) - l.committedUnits
-        guard unitsPerWeek <= room else { return .refused("They can take \(max(0, room)) more units a week for now.") }
-        if let old = contract(buyerCompanyID: buyerCompanyID, lineID: lineID) { release(old) }
-        counter += 1
-        let c = SupplyContract(id: "C\(counter)", buyerCompanyID: buyerCompanyID, lineID: lineID, listingID: listingID, supplierOwnerID: l.ownerID,
-                               supplierName: l.ownerName, unitsPerWeek: unitsPerWeek, startDay: today)
-        contracts.append(c)
-        if let i = all.firstIndex(where: { $0.id == listingID }) { all[i].committedUnits += unitsPerWeek }
-        onChange?()
-        return .signed(c)
-    }
-
     private func release(_ c: SupplyContract) {
         contracts.removeAll { $0.id == c.id }
         if let i = all.firstIndex(where: { $0.id == c.listingID }) { all[i].committedUnits = max(0, all[i].committedUnits - c.unitsPerWeek) }
-    }
-
-    func reserve(listingID: String, units: Int, today: Int) -> String? {
-        guard let i = all.firstIndex(where: { $0.id == listingID }) else { return "That offer is gone." }
-        let l = all[i]
-        if let m = SupplyGuards.availability(l, buyerLinkKeys: buyerLinkKeys, units: units, today: today).message { return m }
-        let room = SupplyGuards.effectiveCapacity(l) - l.committedUnits
-        guard units <= room else { return "They can take \(max(0, room)) more units this week." }
-        all[i].committedUnits += units
-        onChange?()
-        return nil
     }
 
     func endContract(buyerCompanyID: Int, lineID: String) {
@@ -159,12 +134,54 @@ final class MockSupplyMarketService: SupplyMarketService {
         onChange?()
     }
 
-    func randomPick(lineID: String, units: Int, today: Int, seed: String, excluding: Set<String>) -> SupplyListing? {
-        SupplyChoice.draw(SupplyChoice.randomPool(listings(lineID: lineID), units: units, buyerLinkKeys: buyerLinkKeys, today: today), seed: seed, excluding: excluding)
+    func marketPrice(currency: String) -> Double? { 1 }
+
+    func sendOffer(_ draft: SupplyOfferDraft, today: Int) async throws -> String {
+        guard listing(draft.listingID) != nil else { throw OnlineError.notFound }
+        counter += 1
+        let id: String = "O\(counter)"
+        queued.append((id, draft, today / 7))
+        return id
     }
 
-    func wellKnown(lineID: String, units: Int, today: Int) -> [SupplyListing] {
-        SupplyChoice.wellKnown(listings(lineID: lineID), units: units, buyerLinkKeys: buyerLinkKeys, today: today)
+    func answerCounter(offerID: String, accept: Bool) async throws -> Bool {
+        guard let draft = countered.removeValue(forKey: offerID) else { return false }
+        guard accept else { return true }
+        return sign(draft, offerID: offerID, today: processedWeek.map { $0 * 7 } ?? 0) != nil
+    }
+
+    func postWant(_ draft: SupplyWantDraft, currency: String) async throws {}
+
+    func withdrawWant(buyerCompanyID: Int, lineID: String) async throws {}
+
+    private func sign(_ d: SupplyOfferDraft, offerID: String, today: Int) -> SupplyContract? {
+        guard let l = listing(d.listingID), let i = all.firstIndex(where: { $0.id == d.listingID }) else { return nil }
+        if SupplyGuards.availability(l, buyerLinkKeys: buyerLinkKeys, units: d.units, today: today).message != nil { return nil }
+        guard d.units <= SupplyGuards.effectiveCapacity(l) - l.committedUnits else { return nil }
+        if let old = contract(buyerCompanyID: d.buyerCompanyID, lineID: d.lineID) { release(old) }
+        counter += 1
+        let c = SupplyContract(id: "C\(counter)", buyerCompanyID: d.buyerCompanyID, lineID: d.lineID, listingID: d.listingID, supplierOwnerID: l.ownerID, supplierName: l.ownerName,
+                               unitsPerWeek: d.units, startDay: today, unitFactor: d.unitFactor, endDay: today + d.weeks * 7)
+        contracts.append(c)
+        all[i].committedUnits += d.units
+        pendingBooked.append(SupplyMarketEvent.answered(SupplyOfferAnswer(offerID: offerID, kind: .accepted(c))))
+        onChange?()
+        return c
+    }
+
+    private func decide(_ q: (id: String, draft: SupplyOfferDraft, week: Int), today: Int) -> SupplyMarketEvent? {
+        guard let l = listing(q.draft.listingID) else { return .answered(SupplyOfferAnswer(offerID: q.id, kind: .declined)) }
+        let d: SupplyOfferDraft = q.draft
+        let fits: Bool = SupplyGuards.availability(l, buyerLinkKeys: buyerLinkKeys, units: d.units, today: today).message == nil && d.units <= SupplyGuards.effectiveCapacity(l) - l.committedUnits
+        if !fits || d.unitFactor < l.unitFactor * 0.85 { return .answered(SupplyOfferAnswer(offerID: q.id, kind: .declined)) }
+        if d.unitFactor < l.unitFactor * 0.97 {
+            var counterDraft: SupplyOfferDraft = d
+            counterDraft.unitFactor = l.unitFactor
+            countered[q.id] = counterDraft
+            return .answered(SupplyOfferAnswer(offerID: q.id, kind: .countered(SupplyOffers.Counter(unitFactor: l.unitFactor, units: d.units, weeks: d.weeks))))
+        }
+        _ = sign(d, offerID: q.id, today: today)
+        return nil
     }
 
     func openContractsAsSupplier(ownerID: String) -> Int { contracts.filter { $0.supplierOwnerID == ownerID }.count }
@@ -176,8 +193,13 @@ final class MockSupplyMarketService: SupplyMarketService {
             for (k, v) in failPlan { failAt[k] = (week + v.after, v.reason) }
             return []
         }
-        guard week > last else { return [] }
         var events: [SupplyMarketEvent] = []
+        let due = queued.filter { $0.week < week }
+        queued.removeAll { (q: (id: String, draft: SupplyOfferDraft, week: Int)) -> Bool in q.week < week }
+        for q in due { if let ev = decide(q, today: today) { events.append(ev) } }
+        events += pendingBooked
+        pendingBooked = []
+        guard week > last else { return events }
         for w in (last + 1)...min(week, last + 4) { events += step(week: w) }
         processedWeek = week
         onChange?()

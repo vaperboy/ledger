@@ -6,7 +6,7 @@ import Simulation
 
 enum OpsPart: String, CaseIterable, Hashable {
     case premises = "Premises"
-    case supply = "Suppliers", salesDesk = "Sales desk", equipment = "Equipment", insurance = "Insurance and law firm", licences = "Licences"
+    case supply = "Suppliers", equipment = "Equipment", insurance = "Insurance and law firm", licences = "Licences"
 }
 
 enum OpsWords {
@@ -56,12 +56,6 @@ struct ManageSummary: ScreenSummary {
                                   statusText: OpsWords.name(OpsWords.stock, level), statusState: .ok, target: nil, sheet: true, leaf: nil))
         out.append(StationSummary(id: "manage-suppliers", picture: .cell(sheet: "items", cell: "van_box"), icon: .wrench, name: "Suppliers",
                                   detail: "Who supplies what you sell", gauge: nil, statusText: nil, statusState: nil, target: .supply, sheet: false, leaf: nil))
-        if let desk = e.salesDesk(companyID: companyID) {
-            let waiting: Int = desk.open.filter { (r: DeskRequest) -> Bool in r.status == .open }.count
-            out.append(StationSummary(id: "manage-desk", picture: nil, icon: .forSale, name: OpsPart.salesDesk.rawValue,
-                                      detail: desk.accepted.isEmpty ? "Price list and orders" : "\(desk.accepted.count) on the way", gauge: nil,
-                                      statusText: waiting > 0 ? "\(waiting) waiting" : nil, statusState: waiting > 0 ? .tight : nil, target: .salesDesk, sheet: false, leaf: nil))
-        }
         if !licences.isEmpty {
             let held: Int = licences.filter { $0.form.status == "ok" }.count
             let missing: Int = licences.count - held

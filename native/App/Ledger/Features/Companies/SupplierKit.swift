@@ -35,12 +35,12 @@ struct SupplierCompany: Equatable {
     var isOwn: Bool = false
     var backdropID: String = ""
     var companyID: Int? = nil
-    var isWholesale: Bool = false
+    var isNone: Bool = false
     var ownerID: String = ""
     var companyKey: String = ""
     var lineName: String = ""
 
-    var canRequestOrder: Bool { !isOwn && !isWholesale && !ownerID.isEmpty && !companyKey.isEmpty && UUID(uuidString: ownerID) != nil }
+    var canRequestRegularOrders: Bool { !isOwn && !isNone && !ownerID.isEmpty && !companyKey.isEmpty && UUID(uuidString: ownerID) != nil }
 
     var ownerRef: SupplierOwnerRef { SupplierOwnerRef(code: ownerCode, name: owner, company: name, trade: trade, city: city) }
 
@@ -51,7 +51,7 @@ struct SupplierCompany: Equatable {
     static func from(_ o: SupplyOfferRow, engine e: GameEngine?) -> SupplierCompany {
         SupplierCompany(name: o.name, trade: tradeName(e, o.tradeID), city: o.city, logoID: o.logoID, owner: o.isOwn ? "" : o.owner, ownerCode: o.ownerCode,
                         staff: o.staff, reliability: o.trust, priceLevel: o.priceLevel, isOwn: o.isOwn,
-                        backdropID: o.backdropID, companyID: o.companyID, isWholesale: o.isWholesale)
+                        backdropID: o.backdropID, companyID: o.companyID, isNone: o.isNone)
     }
 
     static func from(_ l: SupplyListing, engine e: GameEngine?) -> SupplierCompany {
@@ -65,7 +65,7 @@ struct SupplierCompany: Equatable {
         return SupplierCompany(name: l.companyName.isEmpty ? l.ownerName : l.companyName, trade: l.tradeName.isEmpty ? tradeName(e, l.tradeID) : l.tradeName,
                                city: SupplyMarketWords.place(l), logoID: logo, owner: l.ownerName, ownerCode: l.profileCode,
                                size: cap < 80 ? "Small" : cap < 240 ? "Mid-sized" : "Large", weeksTrading: l.record.weeksTrading,
-                               reliability: l.record.ordersTotal == 0 ? nil : l.record.deliveredShare, priceLevel: SupplyMarketWords.price(l.priceTier),
+                               reliability: l.record.ordersTotal == 0 ? nil : l.record.deliveredShare, priceLevel: SupplyMarketWords.priceLevel(l.priceFactor),
                                isOwn: l.companyID != nil, backdropID: backdrop, companyID: l.companyID, ownerID: l.ownerID, companyKey: l.companyKey, lineName: l.lineName)
     }
 }
@@ -122,14 +122,14 @@ struct SupplierCompanyCard: View {
             header
             if company.isOwn {
                 YoursMark()
-            } else if company.isWholesale {
-                Text("No owner. Bought at the national wholesale price.").mbText(.caption, color: MB.inkSoft)
+            } else if company.isNone {
+                Text("Bought at the open market price.").mbText(.caption, color: MB.inkSoft)
             } else if !company.owner.isEmpty {
                 ownerRow
             }
-            if company.canRequestOrder {
-                SellerPriceList(target: DeskRequestTarget(sellerID: company.ownerID, companyKey: company.companyKey, companyName: company.name,
-                                                          product: company.lineName.isEmpty ? company.trade : company.lineName))
+            if company.canRequestRegularOrders {
+                RegularOrderRequest(target: DeskRequestTarget(sellerID: company.ownerID, companyKey: company.companyKey, companyName: company.name,
+                                                              product: company.lineName.isEmpty ? company.trade : company.lineName))
             }
             VStack(spacing: 0) {
                 if !company.size.isEmpty { SupplierFact(label: "Size", value: company.staff > 0 ? "\(company.size), \(company.staff) staff" : company.size) }

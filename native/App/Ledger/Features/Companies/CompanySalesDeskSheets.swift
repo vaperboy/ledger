@@ -50,8 +50,8 @@ struct DeskPriceSheet: View {
             Text(price.name).mbText(.cardTitle)
             VStack(spacing: 0) {
                 MBRow(title: "Market price") { MBMoney(amount: price.reference, currency: currency, role: .rowFigure) }
-                MBRow(title: "In store", subtitle: price.spoils ? "Spoils if it sits." : nil) { Text("\(price.stock) units").mbText(.rowFigure) }
-                MBRow(title: "Storage") { MBMoney(amount: price.storage, currency: currency, role: .rowFigure, kind: .cost) }
+                MBRow(title: "Makes") { Text("\(price.weeklyOutput) a week").mbText(.rowFigure) }
+                MBRow(title: "Promised") { Text("\(price.committed) a week").mbText(.rowFigure) }
             }
             MBField(text: $text, suffix: "per unit", isAmount: true)
                 .accessibilityIdentifier("desk-price-field")

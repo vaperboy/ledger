@@ -11,39 +11,18 @@ struct DeskRequestTarget: Equatable {
     var product: String
 }
 
-struct SellerPriceList: View {
+struct RegularOrderRequest: View {
     @Environment(GameStore.self) private var store
     var target: DeskRequestTarget
-    @State private var rows: [DeskPriceRow] = []
-    @State private var loaded = false
     @State private var requesting = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: MB.Space.s) {
-            if !rows.isEmpty, let e = store.engine {
-                Text("Price list").mbText(.overline, color: MB.inkSoft).accessibilityAddTraits(.isHeader)
-                VStack(spacing: 0) {
-                    ForEach(Array(rows.enumerated()), id: \.element.id) { (n: Int, r: DeskPriceRow) in
-                        if n > 0 { MBHairline() }
-                        MBRow(title: PlayerDealsStore.productName(r.product), subtitle: "\(r.stock) in stock", trailing: {
-                            MBMoney(amount: r.price * e.settlementRate(r.currency), currency: e.homeCurrency, role: .rowFigure)
-                        })
-                        .accessibilityIdentifier("price-list-\(r.product)")
-                    }
-                }
+        Button("Request regular orders") { requesting = true }
+            .buttonStyle(MBSecondaryButtonStyle(size: .regular))
+            .accessibilityIdentifier("order-request-open")
+            .mbSheet(isPresented: $requesting, detent: .fit) {
+                DeskRequestSheet(target: target).environment(store)
             }
-            Button("Request an order") { requesting = true }
-                .buttonStyle(MBSecondaryButtonStyle(size: .regular))
-                .disabled(!loaded)
-                .accessibilityIdentifier("order-request-open")
-        }
-        .task(id: target.sellerID + target.companyKey) {
-            rows = await PlayerDealsStore.shared.priceLists(sellerID: target.sellerID, companyKey: target.companyKey)
-            loaded = true
-        }
-        .mbSheet(isPresented: $requesting, detent: .fit) {
-            DeskRequestSheet(target: target, prices: rows).environment(store)
-        }
     }
 }
 
@@ -53,12 +32,7 @@ struct DeskRequestSheet: View {
     @Environment(\.popupClose) private var popupClose
     private func dismiss() { if let close = popupClose { close() } else { systemDismiss() } }
     var target: DeskRequestTarget
-    var prices: [DeskPriceRow]
     @State private var buyerID: Int?
-    @State private var productID: String?
-    @State private var quantity = 10.0
-    @State private var pricePercent = 100.0
-    @State private var deliveryWeeks = 1.0
     @State private var units = 10.0
     @State private var discount = 5.0
     @State private var weeks = 8.0
@@ -66,7 +40,6 @@ struct DeskRequestSheet: View {
     @State private var problem: String?
 
     private var buyers: [Company] { store.engine?.state.companies.filter { (c: Company) -> Bool in c.status.isLive } ?? [] }
-    private var chosen: DeskPriceRow? { prices.first { (r: DeskPriceRow) -> Bool in r.product == productID } ?? prices.first }
 
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.m) {
@@ -77,7 +50,10 @@ struct DeskRequestSheet: View {
                 if buyers.count > 1 {
                     MBSegmented(selection: buyerBinding, items: buyers.map { (c: Company) -> Int in c.id }, title: { (id: Int) -> String in name(id) }, style: .tabs, label: "Ordering company")
                 }
-                if let row = chosen { goods(row) } else { volume }
+                line("Product", PlayerDealsStore.productName(target.product))
+                stepper("Per week", value: $units, range: 1...500, unit: " units", label: "Units per week")
+                stepper("Price", value: $discount, range: 0...40, unit: "% off list", label: "Discount on the list price")
+                stepper("For", value: $weeks, range: 1...52, unit: " weeks", label: "Weeks")
                 if let problem { Text(problem).mbText(.caption, color: MB.loss).fixedSize(horizontal: false, vertical: true) }
                 Button("Send request") { send() }
                     .buttonStyle(MBPrimaryButtonStyle(size: .large))
@@ -86,45 +62,12 @@ struct DeskRequestSheet: View {
                     .accessibilityIdentifier("order-request-send")
             }
         }
-        .mbSheetTitle("Request an order")
-        .onAppear {
-            if buyerID == nil { buyerID = buyers.first?.id }
-            if productID == nil { productID = prices.first?.product }
-        }
-    }
-
-    @ViewBuilder private func goods(_ row: DeskPriceRow) -> some View {
-        if prices.count > 1 {
-            MBSegmented(selection: productBinding, items: prices.map { (r: DeskPriceRow) -> String in r.product },
-                        title: { (p: String) -> String in PlayerDealsStore.productName(p) }, style: .tabs, label: "Product")
-        } else {
-            line("Product", PlayerDealsStore.productName(row.product))
-        }
-        if let e = store.engine {
-            HStack {
-                Text("Their price").mbText(.body, color: MB.inkSoft)
-                Spacer(minLength: MB.Space.s)
-                MBMoney(amount: row.price * e.settlementRate(row.currency), currency: e.homeCurrency, role: .rowFigure)
-            }
-        }
-        stepper("Units", value: $quantity, range: 1...Double(max(1, min(row.stock, 10_000))), unit: " units", label: "Units to order")
-        stepper("You offer", value: $pricePercent, range: 50...200, unit: "% of their price", label: "Share of their price")
-        stepper("Delivery", value: $deliveryWeeks, range: 1...8, unit: " weeks", label: "Weeks until delivery")
-    }
-
-    @ViewBuilder private var volume: some View {
-        line("Product", PlayerDealsStore.productName(target.product))
-        stepper("Per week", value: $units, range: 1...500, unit: " units", label: "Units per week")
-        stepper("Price", value: $discount, range: 0...40, unit: "% off list", label: "Discount on the list price")
-        stepper("For", value: $weeks, range: 1...52, unit: " weeks", label: "Weeks")
+        .mbSheetTitle("Request regular orders")
+        .onAppear { if buyerID == nil { buyerID = buyers.first?.id } }
     }
 
     private var buyerBinding: Binding<Int> {
         Binding<Int>(get: { buyerID ?? buyers.first?.id ?? 0 }, set: { (v: Int) in buyerID = v })
-    }
-
-    private var productBinding: Binding<String> {
-        Binding<String>(get: { productID ?? prices.first?.product ?? "" }, set: { (v: String) in productID = v })
     }
 
     private func name(_ id: Int) -> String { buyers.first(where: { (c: Company) -> Bool in c.id == id })?.name ?? "" }
@@ -145,27 +88,10 @@ struct DeskRequestSheet: View {
         }
     }
 
-    private func draft(_ e: GameEngine, _ co: Company) -> DeskRequestDraft {
-        var d = DeskRequestDraft(kind: "volume", sellerID: target.sellerID, sellerKey: target.companyKey, buyerKey: SupabaseSupply.companyKey(co.id))
-        if let row = chosen {
-            let price: Double = (row.price * pricePercent / 100 * 100).rounded() / 100
-            d.kind = "goods"
-            d.product = row.product
-            d.quantity = Int(quantity)
-            d.price = price
-            d.days = Int(deliveryWeeks) * 7
-            d.cash = max(0, (co.cash / max(0.0001, e.settlementRate(row.currency)) * 100).rounded() / 100)
-        } else {
-            d.units = units
-            d.discount = discount / 100
-            d.weeks = Int(weeks)
-        }
-        return d
-    }
-
     private func send() {
-        guard let e = store.engine, let co = e.state.company(buyerID ?? buyers.first?.id ?? 0), !sending else { return }
-        let request: DeskRequestDraft = draft(e, co)
+        guard let co = store.engine?.state.company(buyerID ?? buyers.first?.id ?? 0), !sending else { return }
+        let request = DeskRequestDraft(kind: "volume", sellerID: target.sellerID, sellerKey: target.companyKey, buyerKey: SupabaseSupply.companyKey(co.id),
+                                       units: units, discount: discount / 100, weeks: Int(weeks))
         let name: String = target.companyName
         sending = true
         problem = nil
@@ -173,7 +99,7 @@ struct DeskRequestSheet: View {
             do {
                 try await PlayerDealsStore.shared.sendDeskRequest(request)
                 MBHaptics.play(.tick)
-                store.tell("Order requested", "Your request went to \(name).", tone: "good")
+                store.tell("Request sent", "Your request went to \(name).", tone: "good")
                 dismiss()
             } catch {
                 sending = false

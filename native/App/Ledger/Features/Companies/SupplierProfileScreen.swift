@@ -34,9 +34,7 @@ struct SupplierFacts: Identifiable, Equatable {
     var governed: String? = nil
     var canChange: Bool = true
     var endFee: Double? = nil
-    var negotiateInput: String? = nil
-    var negotiateVendor: String? = nil
-    var coolingUntil: Int? = nil
+    var offerStatus: String? = nil
     var fit: SupplyFit = .fine
     var company: SupplierCompany? = nil
 
@@ -71,13 +69,11 @@ struct SupplierFacts: Identifiable, Equatable {
         if let l = listing { fit = e.playerSupplyFit(companyID: co.id, listing: l, today: SupplyMarketStore.today(e)) }
         var deliver: [Line] = [Line(label: "Delivers", value: r.kind), Line(label: "Price", value: price)]
         if !lead.isEmpty { deliver.append(Line(label: "Lead time", value: lead)) }
-        deliver.append(Line(label: "Quality", value: listing.map { (l: SupplyListing) -> String in SupplyMarketWords.quality(l.qualityTier) } ?? r.quality))
         deliver.append(Line(label: "What you need", value: "\(r.need) units a week"))
         deliver.append(Line(label: "Demand", value: r.scale))
         var terms: [Line] = []
         if let o = option, let rel = o.relationshipWord { terms.append(Line(label: "Relationship", value: rel)) }
         if let d = option?.discount, d > 0.0001 { terms.append(Line(label: "Your discount", value: NumberStyle.home.percent(d, decimals: 1))) }
-        if let x = option?.dealExtra, x > 0.0001 { terms.append(Line(label: "Special deal", value: NumberStyle.home.percent(x, decimals: 1) + " extra off")) }
         if let next = option?.nextLevel { terms.append(Line(label: "Next level", value: next)) }
         if let l = listing {
             terms.append(Line(label: "Payment", value: l.termsDays <= 0 ? "On delivery" : "\(l.termsDays) days after delivery"))
@@ -86,18 +82,16 @@ struct SupplierFacts: Identifiable, Equatable {
         }
         if let fee { terms.append(Line(label: "Ending it", value: "about " + cur.short(fee))) }
         let canChange: Bool = r.governed == nil && (r.canSwitch || !SupplyMarketCatalogue.tradesSupplying(line: id).isEmpty)
-        var negotiateInput: String?
-        var negotiateVendor: String?
-        if let inp = input, inp.governedBy == nil, let o = option, o.negotiable, let v = o.vendorID { negotiateInput = inp.id; negotiateVendor = v }
+        let waiting: [SupplyOffers.Offer] = e.supplyOffers(companyID: co.id).filter { (o: SupplyOffers.Offer) -> Bool in o.lineID == id && o.isOpen }
+        let offerStatus: String? = waiting.isEmpty ? nil : waiting.contains { (o: SupplyOffers.Offer) -> Bool in o.status == .countered } ? "Counter offer waiting" : "Offer sent, waiting for an answer"
         let paying: String = input?.paymentTerms.first(where: { (p: PaymentTermChoice) -> Bool in p.isCurrent })?.name ?? ""
         let termsLine: String = listing.map { (l: SupplyListing) -> String in l.termsDays <= 0 ? "Pay on delivery" : "Pay \(l.termsDays) days after delivery" } ?? (paying.isEmpty ? r.scale : "Payment: " + paying.lowercased())
         let company: SupplierCompany? = listing.map { (l: SupplyListing) -> SupplierCompany in SupplierCompany.from(l, engine: e) } ?? now.map { (o: SupplyOfferRow) -> SupplierCompany in SupplierCompany.from(o, engine: e) }
         return SupplierFacts(subject: .line(id), what: r.title, kind: r.group, supplier: listing?.companyName ?? contract?.supplierName ?? r.current,
                              logoID: company?.logoID ?? "", ownerName: company?.owner ?? "", ownerCode: company?.ownerCode ?? "", chosen: true, price: price,
-                             level: listing.map { (l: SupplyListing) -> String in SupplyMarketWords.price(l.priceTier) } ?? (now?.priceLevel ?? ""), lead: lead, reliability: r.reliability, trust: trust,
+                             level: listing.map { (l: SupplyListing) -> String in SupplyMarketWords.priceLevel(l.priceFactor) } ?? (now?.priceLevel ?? ""), lead: lead, reliability: r.reliability, trust: trust,
                              late: r.note != nil, termsLine: termsLine, deliver: deliver, terms: terms, note: r.governed ?? r.note, governed: r.governed, canChange: canChange,
-                             endFee: fee, negotiateInput: negotiateInput, negotiateVendor: negotiateVendor,
-                             coolingUntil: negotiateVendor == nil ? nil : option?.coolingUntil, fit: fit, company: company)
+                             endFee: fee, offerStatus: offerStatus, fit: fit, company: company)
     }
 }
 
@@ -143,7 +137,9 @@ struct SupplierListRow: View {
     }
 
     @ViewBuilder private var status: some View {
-        if !facts.chosen {
+        if let waiting = facts.offerStatus {
+            MBStatusPill(text: waiting.hasPrefix("Counter") ? "Counter offer" : "Offer sent", state: .live)
+        } else if !facts.chosen {
             MBStatusPill(text: "Pick one", state: .bad)
         } else if facts.late || (facts.trust ?? 1) < 0.88 {
             MBStatusPill(text: "Late", state: .tight)
@@ -165,7 +161,6 @@ struct SupplierProfileScreen: View {
     var subject: SupplierSubject
 
     @State private var choosing: SupplierSubject?
-    @State private var talk: SupplierTalk?
 
     var body: some View {
         if let e = store.engine, let co = e.state.company(companyID), let f = SupplierFacts.make(e, co, subject, market: market) {
@@ -201,6 +196,9 @@ struct SupplierProfileScreen: View {
             }
             facts("What they deliver to you", f.deliver)
             if !f.terms.isEmpty { facts("Terms", f.terms) }
+            if let status = f.offerStatus {
+                Text(status).mbText(.caption, color: MB.ink).frame(maxWidth: .infinity, alignment: .leading)
+            }
             if let note = f.note {
                 Text(note).mbText(.caption, color: MB.caution).fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -211,9 +209,6 @@ struct SupplierProfileScreen: View {
                 choosing = nil
                 store.push(.supplierOwner(ref))
             }).environment(store)
-        }
-        .fullScreenCover(item: $talk) { (t: SupplierTalk) in
-            SupplierNegotiateSheet(companyID: companyID, input: t.input, vendorID: t.vendor, vendorName: f.supplier, crest: EmpireArt.logo(f.logoID), onClose: { talk = nil }).environment(store)
         }
         .task { market.sync(store) }
         .mbScreen(title: f.supplier, subtitle: f.what, showsBack: true)
@@ -236,22 +231,9 @@ struct SupplierProfileScreen: View {
     @ViewBuilder private func actions(_ e: GameEngine, _ co: Company, _ f: SupplierFacts) -> some View {
         VStack(spacing: MB.Space.s) {
             if f.canChange {
-                Button(f.chosen ? "Change supplier" : "Choose a supplier") { choosing = f.subject }
+                Button(f.company?.isNone == false ? "Change supplier" : "Find a supplier") { choosing = f.subject }
                     .buttonStyle(MBPrimaryButtonStyle(size: .regular))
                     .accessibilityIdentifier("supplier-change")
-            }
-            if let input = f.negotiateInput, let vendor = f.negotiateVendor {
-                if let until = f.coolingUntil {
-                    MBStatusPill(text: "Talks closed until week \(until)", state: .closed)
-                    Button("Negotiate") {}
-                        .buttonStyle(MBSecondaryButtonStyle(size: .regular))
-                        .disabled(true)
-                        .accessibilityHint("They will talk again in week \(until).")
-                } else {
-                    Button("Negotiate") { talk = SupplierTalk(input: input, vendor: vendor) }
-                        .buttonStyle(MBSecondaryButtonStyle(size: .regular))
-                        .accessibilityIdentifier("supplier-negotiate")
-                }
             }
             if let fee = f.endFee {
                 Text("Ending it costs about " + e.currency(for: co).short(fee) + ".").mbText(.caption, color: MB.inkSoft)
@@ -277,131 +259,5 @@ struct SupplierProfileScreen: View {
             return
         }
         store.show("\(f.what) supply ended.", tone: "n")
-    }
-}
-
-struct SupplierTalk: Identifiable {
-    var input: String
-    var vendor: String
-    var id: String { input + "|" + vendor }
-}
-
-struct SupplierTalkSummary: Equatable {
-    var vendorID: String
-    var vendorName: String
-    var crest: MBArtKey?
-    var usual: Double
-    var asks: [Double]
-}
-
-extension MBTalkRouter {
-    static func supplierTalk(_ s: SupplierTalkSummary) -> MBTalk {
-        let party = MBTalkParty(name: s.vendorName, role: "Supplier", crest: s.crest, icon: .truck)
-        let id = "supplier.\(s.vendorID)"
-        let intro = MBChatMessage(id: "\(id).0", kind: .theirs, sender: party,
-                                  text: "Ask for an extra discount on top of what you get now. A bold ask can make me end the talks for a while.")
-        let track = MBChatMessage(id: "\(id).1", kind: .payTrack, sender: party,
-                                  payTrack: MBPayTrackModel(theirAsk: s.usual, yourOffer: s.asks.first ?? s.usual, range: 0.5...6,
-                                                            marks: [MBPayTrackModel.Mark(label: "Their usual", value: s.usual)]))
-        var options: [MBChatOption] = s.asks.map { (a: Double) -> MBChatOption in
-            MBChatOption(id: "ask:\(a)", title: "Ask for " + NumberStyle.home.percentPoints(a, decimals: 1), role: .positive)
-        }
-        options.append(MBChatOption(id: "back", title: "Back", role: .neutral))
-        return MBTalk(id: id, kind: .supplier, party: party, title: s.vendorName, status: .needsAnswer, messages: [intro, track], options: options)
-    }
-}
-
-struct SupplierNegotiateSheet: View {
-    @Environment(GameStore.self) var store
-    var companyID: Int
-    var input: String
-    var vendorID: String
-    var vendorName: String
-    var crest: MBArtKey? = nil
-    var onClose: () -> Void
-
-    @State private var asked: Double = 1
-    @State private var counterAsk: Double?
-    @State private var afterClose: (@MainActor (GameStore) -> Void)?
-
-    private var summary: SupplierTalkSummary {
-        SupplierTalkSummary(vendorID: vendorID, vendorName: vendorName, crest: crest, usual: 2.5, asks: [1, 2.5, 4])
-    }
-
-    var body: some View {
-        MBChatScreen(talk: MBTalkRouter.supplierTalk(summary), onAnswer: { (o: MBChatOption) -> MBTalkStep? in answer(o) }, onBack: { finish() })
-            .accessibilityIdentifier("supplier-negotiate-sheet")
-    }
-
-    private func finish() {
-        let pending = afterClose
-        onClose()
-        if let pending { pending(store) }
-    }
-
-    private func line(_ text: String, _ n: Int) -> MBChatMessage {
-        MBChatMessage(id: "supplier.\(vendorID).r\(n).\(UUID().uuidString)", kind: .theirs, sender: MBTalkParty(name: vendorName, role: "Supplier", crest: crest, icon: .truck), text: text)
-    }
-
-    private func system(_ text: String) -> MBChatMessage {
-        MBChatMessage(id: "supplier.\(vendorID).s.\(UUID().uuidString)", kind: .system, text: text)
-    }
-
-    private var backOption: MBChatOption { MBChatOption(id: "back", title: "Back", role: .neutral) }
-
-    private var askOptions: [MBChatOption] {
-        summary.asks.map { (a: Double) -> MBChatOption in MBChatOption(id: "ask:\(a)", title: "Ask for " + NumberStyle.home.percentPoints(a, decimals: 1), role: .positive) } + [backOption]
-    }
-
-    private func answer(_ option: MBChatOption) -> MBTalkStep? {
-        if option.id == "back" {
-            finish()
-            return nil
-        }
-        let share: Double
-        if option.id == "take", let c = counterAsk {
-            share = c
-        } else if option.id.hasPrefix("ask:"), let v = Double(option.id.dropFirst(4)) {
-            share = v
-            asked = v
-        } else {
-            return nil
-        }
-        let id: Int = companyID
-        let inputID: String = input
-        let vendor: String = vendorID
-        let reply: SupplyDeals.Talk? = store.act { (g: inout GameEngine) -> SupplyDeals.Talk in g.negotiateSupplier(companyID: id, input: inputID, vendorID: vendor, ask: share / 100) }
-        switch reply {
-        case .agreed(let extra)?:
-            let text: String = NumberStyle.home.percent(extra) + " extra off"
-            afterClose = { (s: GameStore) in s.saved(text) }
-            return MBTalkStep(messages: [line("Agreed. \(text).", 0), system("Deal agreed")], options: [], status: .resolved)
-        case .countered(let c)?:
-            counterAsk = c.amount * 100
-            var messages: [MBChatMessage] = [
-                line("I will not go that far.", 1),
-                MBChatMessage(id: "supplier.\(vendorID).f.\(UUID().uuidString)", kind: .figures,
-                              figures: [MBChatFigure(label: "You asked " + NumberStyle.home.percentPoints(asked, decimals: 1), value: asked, tone: .neutral),
-                                        MBChatFigure(label: "They give " + NumberStyle.home.percentPoints(c.amount * 100, decimals: 1), value: c.amount * 100, tone: .gain)])
-            ]
-            if c.isFinal { messages.append(system("That is their last word.")) }
-            return MBTalkStep(messages: messages, options: [MBChatOption(id: "take", title: "Take it", role: .positive), backOption], status: .needsAnswer)
-        case .refused?:
-            return MBTalkStep(messages: [line("No. Try a smaller ask.", 2)], options: askOptions, status: .needsAnswer)
-        case .walkedAway(let until)?:
-            MBHaptics.play(.dealLost)
-            MBSound.play(.dealLost)
-            let text: String = "\(vendorName) ended the talks until week \(until)."
-            afterClose = { (s: GameStore) in s.show(text, tone: "bad") }
-            return MBTalkStep(messages: [line("That is too much. We are done talking for now.", 3), system("Talks ended until week \(until)")], options: [], status: .closed)
-        case .cooling(let until)?:
-            return MBTalkStep(messages: [line("We will talk again in week \(until).", 4)], options: [backOption], status: .needsAnswer)
-        case .notAllowed?:
-            return MBTalkStep(messages: [line("This supplier is fixed by a chain rule or an agreement.", 5)], options: [backOption], status: .needsAnswer)
-        case .notNeeded(let why)?:
-            return MBTalkStep(messages: [line(why, 6)], options: [backOption], status: .needsAnswer)
-        case nil:
-            return nil
-        }
     }
 }
