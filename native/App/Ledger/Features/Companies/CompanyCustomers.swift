@@ -65,7 +65,6 @@ struct CompanyCustomers: View {
 }
 
 private struct CustomerRatingCard: View {
-    var performance: PerformanceSummary
     var review: ReviewSummary
     var reputationWord: String
 
