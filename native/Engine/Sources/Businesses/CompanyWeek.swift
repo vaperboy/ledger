@@ -39,6 +39,7 @@ public enum CompanyWeek {
             SalesWays.weekly(&s, i, bd, data: data)
             VolumeContracts.weekly(&s, i, bd, data: data)
             SalesDesk.weekly(&s, i, bd, data: data)
+            CustomerMix.closeWeek(&s, i, bd)
             if bd.family == "project" { ProjectWeek.afterWeek(&s, i, bd, data: data) }
         }
     }
@@ -120,7 +121,9 @@ public enum CompanyWeek {
             return (DemandModel.compute(co, bd, w), CapacityModel.compute(co, bd, w), Pricing.ticket(co, bd, w),
                     goodsEffect(co, bd, marketing, w.state, data))
         }()
-        var D = dm.customers * SupplyCatalogue.availability(s, s.companies[i], bd, week: s.week, data: data)
+        let availability = SupplyCatalogue.availability(s, s.companies[i], bd, week: s.week, data: data)
+        var D = dm.customers * availability
+        let potential = dm.potential * availability
         let cap = cp.capacity
         var price = ticketPrice
         if bd.hasTrait("rateIdx") { price *= s.economy.freight }
@@ -146,7 +149,7 @@ public enum CompanyWeek {
         let managerQ = co.managerID != nil ? ManagerModel.quality(co, bd, people: s.people) : 0.5
         let w = World(state: s, data: data)
         let costRate = costRate(co, bd, w, state: s, goods: goods)
-        let acctOrders = KeyAccounts.orders(co, bd, privateDemand: D, capacity: cap, units: units, price: price, costRate: costRate)
+        let acctOrders = KeyAccounts.orders(co, bd, consumerDemand: D, businessBase: potential, capacity: cap, units: units, price: price, costRate: costRate)
         var walkInRev = rev
         if acctOrders.units > 0 {
             let keep = units > 0 ? acctOrders.walkInUnits / units : 1
@@ -329,19 +332,20 @@ public enum CompanyWeek {
         books.add("rev", rev)
         books.add("cogs", cogs - jsRound(ctx.stockChange))
         if ctx.stockChange != 0 { co.inventory += jsRound(ctx.stockChange) }
-        co.set("lastW", .object(["units": .number(ctx.units), "rev": .number(rev), "cogs": .number(cogs), "D": .number(ctx.D), "cap": .number(ctx.cap), "util": .number(ctx.util),
+        co.set("lastW", .object(["units": .number(ctx.units), "rev": .number(rev), "ab": .number(jsRound(ctx.acct.reduce(0) { $0 + $1.rev })), "cogs": .number(cogs), "D": .number(ctx.D), "cap": .number(ctx.cap), "util": .number(ctx.util),
                                   "bot": ctx.bottleneck.map { .string($0) } ?? .null]))
         if let out = ctx.outage { var lw = co.value("lastW"); lw["out"] = .string(out); co.set("lastW", lw) }
         var hist: [JSONValue] = co.value("wkHist").array
         hist.append(.object(["w": .number(Double(s.week)), "D": .number(ctx.D), "cap": .number(ctx.cap), "u": .number(ctx.units)]))
         co.set("wkHist", .array(Array(hist.suffix(8))))
-        let cashShare = 1 - bd.businessShare
+        let invoiced = CustomerMix.invoicedShare(bd)
+        let cashShare = 1 - invoiced
         let gross = rev
         co.books = books
         s.companies[i] = co
         InvoiceBook.sendDrafts(&co, week: s.week)
         var acctInvoices: [(id: Int, amount: Double, due: Int, late: Int, bad: Bool)] = []
-        var acctCash = 0.0, acctCredit = 0.0
+        var acctInvoiced = 0.0
         if !ctx.acct.isEmpty && rev > 0 {
             let list = co.value("accts").array
             for a in ctx.acct {
@@ -349,20 +353,19 @@ public enum CompanyWeek {
                 let late = SupplyTerms.customerLateness(s, companyID: co.id, accountID: a.id, relationship: relationship)
                 var h = HashedRandom("\(s.seed):cbad:\(s.week):\(co.id):\(a.id)")
                 let odds = 0.012 * (s.economy.demand < 0.97 ? 2 : 1)
-                let cashPart = a.rev * cashShare, creditPart = a.rev * bd.businessShare
-                acctCash += cashPart; acctCredit += creditPart
-                acctInvoices.append((a.id, jsRound(cashPart + creditPart), s.week + bd.paymentTermsWeeks + late, late, h.next() < odds))
+                acctInvoiced += a.rev
+                acctInvoices.append((a.id, jsRound(a.rev), s.week + bd.paymentTermsWeeks + late, late, h.next() < odds))
             }
         }
         var heldCash = 0.0, heldCredit = 0.0
         for (_, net) in ctx.retentionHeld.sorted(by: { $0.key < $1.key }) {
             heldCash += net * cashShare
-            heldCredit += net * bd.businessShare
+            heldCredit += net * invoiced
         }
-        Payments.companyReceives(&s, companyID: co.id, amount: gross * cashShare - ctx.paidDuringWeek - acctCash - heldCash, category: "rev", label: "Sales at the till", bookInPnL: false)
+        Payments.companyReceives(&s, companyID: co.id, amount: gross * cashShare - ctx.paidDuringWeek - acctInvoiced - heldCash, category: "rev", label: "Sales at the till", bookInPnL: false)
         co = s.companies[i]
         for (job, net) in ctx.retentionHeld.sorted(by: { $0.key < $1.key }) where net > 0 {
-            let part = jsRound(net * cashShare + net * bd.businessShare)
+            let part = jsRound(net * cashShare + net * invoiced)
             var recv = co.receivables
             if let k = recv.firstIndex(where: { $0.int("pj") == job && $0.flag("held") }) { recv[k].amount += part }
             else { var r = Receivable(amount: part, dueWeek: s.week + 1000, willDefault: false); r.set("pj", job); r.set("held", true); recv.append(r) }
@@ -384,12 +387,12 @@ public enum CompanyWeek {
                                           lines: [InvoiceBook.Line(description: "Goods and services supplied, week \(s.week + 1)", quantity: 1, net: inv.amount)]))
             var recv = co.receivables; recv.append(r); co.receivables = recv
         }
-        if bd.businessShare > 0 && rev > 0 {
+        if invoiced > 0 && rev > 0 {
             let extra = s.random.chance(0.18) ? s.random.int(1, 4) : 0
             let t = bd.paymentTermsWeeks + extra
             let defaultOdds = 0.012 * (s.economy.demand < 0.97 ? 2 : 1)
             var recv = co.receivables
-            var trade = Receivable(amount: max(0, jsRound(gross * bd.businessShare - acctCredit - heldCredit)), dueWeek: s.week + t, willDefault: s.random.chance(defaultOdds))
+            var trade = Receivable(amount: max(0, jsRound(gross * invoiced - heldCredit)), dueWeek: s.week + t, willDefault: s.random.chance(defaultOdds))
             if trade.amount > 0 {
                 trade.set("iv", InvoiceBook.issue(&co, week: s.week, customer: "Trade customers", gross: trade.amount, tax: 0, dueWeek: trade.dueWeek,
                                                   lines: [InvoiceBook.Line(description: "Sales on account, week \(s.week + 1)", quantity: 1, net: trade.amount)]))

@@ -330,6 +330,7 @@ public enum SupplyMarketBooks {
         guard units > 0, let co = s.company(supplierCompanyID), co.status == .open else { return 0 }
         let revenue = Double(units) * unitPrice
         Payments.companyReceives(&s, companyID: supplierCompanyID, amount: revenue, category: "rev", label: "Sold to other players")
+        CustomerMix.addBusiness(&s, companyID: supplierCompanyID, revenue)
         Payments.companyPays(&s, companyID: supplierCompanyID, amount: Double(units) * unitCost, category: "cogs")
         return revenue
     }

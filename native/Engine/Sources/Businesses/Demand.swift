@@ -6,6 +6,8 @@ import Employees
 public struct DemandResult: Equatable {
     public var customers: Double
     public var parts: [(name: String, value: Double)]
+    public var potential = 0.0
+    var realUnits = 0.0
 
     public func part(_ name: String) -> Double? { parts.first { $0.name == name }?.value }
     public static func == (a: DemandResult, b: DemandResult) -> Bool { a.customers == b.customers && a.parts.map { $0.name } == b.parts.map { $0.name } }
@@ -132,6 +134,10 @@ public enum DemandModel {
         }
         let kept = EquipmentOutage.compute(co, bd, w).kept
         if kept < 1 && r.customers != 0 { r.customers *= kept; r.parts.append(("machines in repair", kept)) }
+        r.potential = r.customers
+        let consumers = CustomerMix.consumerShare(bd)
+        if consumers != 1 { r.customers *= consumers; r.parts.append(("consumers", consumers)) }
+        r.customers += r.realUnits
     }
 
     static func managerDrift(_ co: Company, _ bd: Trade, _ w: World) -> Double {
@@ -165,8 +171,9 @@ public enum DemandModel {
         let referral = way("referral") != nil ? s["ref"].double : 0
         let contracts = s["ct"].array.reduce(0) { $0 + $1["u"].double }
         let oneOffs = s["one"].array.filter { $0["w"].int == w.week }.reduce(0) { $0 + $1["u"].double }
-        r.customers = d0 * f + referral + contracts + oneOffs
-        r.parts.append(("sales33", d0 > 0 ? r.customers / d0 : 1))
+        r.customers = d0 * f + referral
+        r.realUnits = contracts + oneOffs
+        r.parts.append(("sales33", d0 > 0 ? (r.customers + r.realUnits) / d0 : 1))
     }
 
     static func referenceStaffing(_ co: Company, _ bd: Trade, _ w: World) -> Double {

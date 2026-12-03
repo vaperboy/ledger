@@ -6,13 +6,15 @@ import Businesses
 import Simulation
 
 final class CustomersCompetitionTests: XCTestCase {
-    func engineWithCafe(weeks: Int) throws -> (GameEngine, Int) {
+    func engineWithCafe(weeks: Int) throws -> (GameEngine, Int) { try engine(trade: "cafe", weeks: weeks) }
+
+    func engine(trade: String, weeks: Int) throws -> (GameEngine, Int) {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 777)
         var id = 0
         e.update { s, data, ctx in
             Ledger.move(&s, .me, 80_000_000, why: "Test funds")
-            if case .success(let i) = CompanySetup.create(&s, tradeID: "cafe", cityID: s.player.cityID, data: data, context: ctx) { id = i }
-            let est = CompanySetup.estimate(tradeID: "cafe", cityID: s.player.cityID, size: 1, state: s, data: data)
+            if case .success(let i) = CompanySetup.create(&s, tradeID: trade, cityID: s.player.cityID, data: data, context: ctx) { id = i }
+            let est = CompanySetup.estimate(tradeID: trade, cityID: s.player.cityID, size: 1, state: s, data: data)
             Payments.injectCash(&s, companyID: id, amount: (est?.total ?? 1_000_000) * 1.6 + 3_000_000)
             _ = CompanySetup.quickSetup(&s, companyID: id, data: data)
         }
@@ -21,7 +23,7 @@ final class CustomersCompetitionTests: XCTestCase {
     }
 
     func testKeyAccountsBuyAndLeave() throws {
-        var (e, id) = try engineWithCafe(weeks: 8)
+        var (e, id) = try engine(trade: "hardware", weeks: 8)
         e.update { s, _, _ in
             guard let i = s.companyIndex(id) else { return }
             s.companies[i].set("accts", .array([.object(["id": 1, "name": "Acme Catering", "f": 0.2, "rel": 20, "w0": .number(Double(s.week)), "disc": 10])]))
@@ -40,7 +42,7 @@ final class CustomersCompetitionTests: XCTestCase {
     }
 
     func testAKeyAccountRequestIsOfferedAndTakenOn() throws {
-        var (e, id) = try engineWithCafe(weeks: 8)
+        var (e, id) = try engine(trade: "hardware", weeks: 8)
         e.update { s, _, _ in if let i = s.companyIndex(id) { s.companies[i].reputation = 70 } }
         let tradeID = try XCTUnwrap(["cleaning", "hardware", "bakery"].first { e.data.catalog[$0] != nil })
         XCTAssertFalse(e.receiveDeskRequest(companyID: id, request: DeskIncoming(id: "q1", kind: .account, buyerKey: "q1", buyerName: "", share: 0.2, tradeID: tradeID)) != nil)
@@ -57,7 +59,7 @@ final class CustomersCompetitionTests: XCTestCase {
     }
 
     func testDecliningAKeyAccountRequestRecordsTheAnswer() throws {
-        var (e, id) = try engineWithCafe(weeks: 8)
+        var (e, id) = try engine(trade: "hardware", weeks: 8)
         e.update { s, _, _ in if let i = s.companyIndex(id) { s.companies[i].reputation = 70 } }
         let tradeID = try XCTUnwrap(["cleaning", "hardware", "bakery"].first { e.data.catalog[$0] != nil })
         XCTAssertTrue(e.receiveDeskRequest(companyID: id, request: DeskIncoming(id: "q2", kind: .account, buyerKey: "q2", buyerName: "Acme Catering", share: 0.2, tradeID: tradeID)) != nil)
@@ -65,6 +67,13 @@ final class CustomersCompetitionTests: XCTestCase {
         e.answer(messageID: ask.id, option: 1)
         XCTAssertTrue(e.keyAccountInfo(try XCTUnwrap(e.state.company(id))).accounts.isEmpty)
         XCTAssertEqual(e.deskReplies.map { $0.reply }, [.decline])
+    }
+
+    func testAConsumerTradeTakesNoKeyAccounts() throws {
+        var (e, id) = try engineWithCafe(weeks: 8)
+        e.update { s, _, _ in if let i = s.companyIndex(id) { s.companies[i].reputation = 70 } }
+        XCTAssertFalse(e.keyAccountInfo(try XCTUnwrap(e.state.company(id))).allowed)
+        XCTAssertNil(e.receiveDeskRequest(companyID: id, request: DeskIncoming(id: "q9", kind: .account, buyerKey: "q9", buyerName: "Acme Catering", share: 0.2, tradeID: "bakery")))
     }
 
     func testNoKeyAccountComesFromTheEngine() throws {

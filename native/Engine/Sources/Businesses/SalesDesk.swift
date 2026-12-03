@@ -191,7 +191,8 @@ public enum SalesDesk {
 
     public static func weeklyOutput(_ co: Company, _ bd: Trade, _ w: World) -> Int {
         let n = max(1, lines(bd).count)
-        return min(maxWeeklyUnits, SupplyNeed.units(weekly: co.lastWeekRevenue * 0.5 / Double(n), costIndex: w.country(co).costIndex))
+        let sales = CustomerMix.kind(bd) == .businesses ? co.value("lastW")["cap"].double * Pricing.ticket(co, bd, w) : co.lastWeekRevenue
+        return min(maxWeeklyUnits, SupplyNeed.units(weekly: sales * 0.5 / Double(n), costIndex: w.country(co).costIndex))
     }
 
     static func desk(_ s: GameState, _ companyID: Int) -> JSONValue { s.rest[key]?[String(companyID)] ?? .object([:]) }
@@ -552,6 +553,7 @@ public enum SalesDesk {
             Payments.companyPays(&s, companyID: b, amount: total, category: nil, label: "\(r.product) from \(seller.name)")
             if let bi = s.companyIndex(b) { s.companies[bi].inventory += total }
             Payments.companyReceives(&s, companyID: companyID, amount: total, category: "rev", label: "Sale to \(buyer.name)")
+            CustomerMix.addBusiness(&s, companyID: companyID, total)
             Payments.companyPays(&s, companyID: companyID, amount: total * IntercompanySupply.varRatio(seller, data: data), category: "cogs")
         }
         addStock(&s, companyID, r.product, -units)

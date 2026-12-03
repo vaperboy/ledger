@@ -182,7 +182,7 @@ public enum DailyTrade {
         }
         L.queue -= sold
         if let cr = L.cumulativeRoom { L.cumulativeRoom = max(0, cr - sold) }
-        let cash = jsRound(sold * price * (1 + vr) * (1 - bd.businessShare))
+        let cash = jsRound(sold * price * (1 + vr) * (1 - CustomerMix.invoicedShare(bd)))
         L.days[String(d)] = .object(["u": .number(sold), "r": .number(sold * price), "wd": .number(Double(wd))])
         L.units += sold
         L.revenue += sold * price
