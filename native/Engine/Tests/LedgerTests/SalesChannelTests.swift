@@ -6,10 +6,10 @@ import Finance
 @testable import Simulation
 
 final class SalesChannelTests: XCTestCase {
-    private func openBakery(_ e: inout GameEngine, channel: SalesChannel?) throws -> Int {
-        let id = ChainsTests.start(&e, "bakery")
+    private func openBrewery(_ e: inout GameEngine, channel: SalesChannel?) throws -> Int {
+        let id = ChainsTests.start(&e, "brewery")
         for _ in 0..<70 where e.state.company(id)?.status != .open { ChainsTests.play(&e, days: 1) }
-        try XCTSkipUnless(e.state.company(id)?.status == .open, "the bakery did not open")
+        try XCTSkipUnless(e.state.company(id)?.status == .open, "the brewery did not open")
         if let channel { setChannel(&e, id, channel) }
         return id
     }
@@ -28,21 +28,25 @@ final class SalesChannelTests: XCTestCase {
 
     func testAnOldCompanyReadsAsPrivateButNothingIsChosen() throws {
         var e = try ChainsTests.engine()
-        let id = ChainsTests.start(&e, "bakery")
+        let id = ChainsTests.start(&e, "brewery")
         let co = try XCTUnwrap(e.state.company(id))
         XCTAssertEqual(co.channel, .consumers)
         XCTAssertNil(co.chosenChannel)
     }
 
-    func testOnlyTradesThatCanSupplyOfferBusinessCustomers() {
+    func testOnlyTradesThatCanSupplyOfferBusinessCustomers() throws {
         XCTAssertEqual(SalesChannel.options(tradeID: "cafe"), [.consumers])
-        XCTAssertEqual(SalesChannel.options(tradeID: "bakery"), [.consumers, .business])
-        for trade in SupplyMarketCatalogue.supplierTrades { XCTAssertTrue(SalesChannel.canChoose(.business, tradeID: trade), trade) }
+        XCTAssertEqual(SalesChannel.options(tradeID: "bakery"), [.consumers])
+        XCTAssertEqual(SalesChannel.options(tradeID: "factory"), [.consumers, .business])
+        let (data, _, _) = try GameEngine.loadResources()
+        for t in data.catalog.all where SupplyMarketCatalogue.canSupply(tradeID: t.id) {
+            XCTAssertEqual(SalesChannel.canChoose(.business, tradeID: t.id), t.businessShare >= 0.5, t.id)
+        }
     }
 
     func testTheChoiceIsMadeAtStartAndNeverChangedAfterwards() throws {
         var e = try ChainsTests.engine()
-        guard case .success(let out) = e.startCompanyChoosingPremises(tradeID: "bakery", cityID: e.state.player.cityID, size: 1, name: nil, pick: nil, choices: SetupChoices(channel: .business)) else { return XCTFail("start") }
+        guard case .success(let out) = e.startCompanyChoosingPremises(tradeID: "brewery", cityID: e.state.player.cityID, size: 1, name: nil, pick: nil, choices: SetupChoices(channel: .business)) else { return XCTFail("start") }
         XCTAssertEqual(e.state.company(out.companyID)?.chosenChannel, .business)
         guard case .refused = e.chooseSalesChannel(companyID: out.companyID, channel: .consumers) else { return XCTFail("a chosen channel cannot change") }
         guard case .refused = e.chooseSalesChannel(companyID: out.companyID, channel: .business) else { return XCTFail("a chosen channel cannot be chosen again") }
@@ -51,7 +55,7 @@ final class SalesChannelTests: XCTestCase {
 
     func testAStartWithoutAChoiceStaysUnchosenAndCannotChooseLater() throws {
         var e = try ChainsTests.engine()
-        guard case .success(let out) = e.startCompanyChoosingPremises(tradeID: "bakery", cityID: e.state.player.cityID, size: 1, name: nil, pick: nil) else { return XCTFail("start") }
+        guard case .success(let out) = e.startCompanyChoosingPremises(tradeID: "brewery", cityID: e.state.player.cityID, size: 1, name: nil, pick: nil) else { return XCTFail("start") }
         XCTAssertNil(e.state.company(out.companyID)?.chosenChannel)
         e.update { s, _, _ in if let i = s.companyIndex(out.companyID) { s.companies[i].status = .open } }
         guard case .refused = e.chooseSalesChannel(companyID: out.companyID, channel: .business) else { return XCTFail("it is chosen once, at the start") }
@@ -67,7 +71,9 @@ final class SalesChannelTests: XCTestCase {
     }
 
     func testANewGameCarriesTheChoiceOfItsFirstCompany() throws {
-        let e = try GameEngine.newGame(countryCode: "NO", playerName: "T", seed: 7, story: .fresh, tradeID: "bakery", companyName: "C", channel: .business)
+        let (data, _, _) = try GameEngine.loadResources()
+        let oslo = data.countries["NO"]?.cities.first { $0.name == "Oslo" }?.id
+        let e = try GameEngine.newGame(countryCode: "NO", playerName: "T", cityID: oslo, seed: 11, story: .fresh, tradeID: "cleaning", companyName: "C", channel: .business)
         XCTAssertEqual(e.state.companies.first?.chosenChannel, .business)
         let cafe = try GameEngine.newGame(countryCode: "NO", playerName: "T", seed: 7, story: .fresh, tradeID: "cafe", companyName: "C", channel: .business)
         XCTAssertNil(cafe.state.companies.first?.chosenChannel)
@@ -75,8 +81,8 @@ final class SalesChannelTests: XCTestCase {
 
     func testPrivateCustomersMeanMoreDemandAtLowerPricesAndBusinessTheOpposite() throws {
         var e = try ChainsTests.engine()
-        let id = ChainsTests.start(&e, "bakery")
-        let bd = try XCTUnwrap(e.data.catalog["bakery"])
+        let id = ChainsTests.start(&e, "brewery")
+        let bd = try XCTUnwrap(e.data.catalog["brewery"])
         func read(_ channel: SalesChannel?) throws -> (price: Double, demand: Double?) {
             var s = e.state
             if let i = s.companyIndex(id) {
@@ -97,9 +103,9 @@ final class SalesChannelTests: XCTestCase {
 
     func testBusinessDemandIsLumpyFromWeekToWeekAndRepeatable() throws {
         var e = try ChainsTests.engine()
-        let id = ChainsTests.start(&e, "bakery")
+        let id = ChainsTests.start(&e, "brewery")
         setChannel(&e, id, .business)
-        let bd = try XCTUnwrap(e.data.catalog["bakery"])
+        let bd = try XCTUnwrap(e.data.catalog["brewery"])
         func factor(week: Int) throws -> Double {
             var s = e.state
             s.week = week
@@ -115,7 +121,7 @@ final class SalesChannelTests: XCTestCase {
 
     func testBusinessOffersArriveAsADecisionAndAnAcceptedOneRuns() throws {
         var e = try ChainsTests.engine()
-        let id = try openBakery(&e, channel: .business)
+        let id = try openBrewery(&e, channel: .business)
         let offer = try XCTUnwrap(deliverRequest(&e, id), "the request was not taken")
         XCTAssertEqual(offer.options.count, 2)
         XCTAssertTrue(offer.body.contains("units a week"), offer.body)
@@ -133,7 +139,7 @@ final class SalesChannelTests: XCTestCase {
 
     func testADeclinedOfferSignsNothing() throws {
         var e = try ChainsTests.engine()
-        let id = try openBakery(&e, channel: .business)
+        let id = try openBrewery(&e, channel: .business)
         let offer = try XCTUnwrap(deliverRequest(&e, id))
         e.answer(messageID: offer.id, option: 1)
         XCTAssertTrue(VolumeContracts.contracts(try XCTUnwrap(e.state.company(id))).isEmpty)
@@ -143,13 +149,13 @@ final class SalesChannelTests: XCTestCase {
 
     func testPrivateCompaniesNeverGetContractOffers() throws {
         var e = try ChainsTests.engine()
-        let id = try openBakery(&e, channel: .consumers)
+        let id = try openBrewery(&e, channel: .consumers)
         XCTAssertNil(deliverRequest(&e, id))
     }
 
     func testARequestFromAPlayersCompanyIsOfferedAndSignsAsAPlayerBuyer() throws {
         var e = try ChainsTests.engine()
-        let id = try openBakery(&e, channel: .business)
+        let id = try openBrewery(&e, channel: .business)
         let offer = try XCTUnwrap(deliverRequest(&e, id, fromPlayer: true), "the request was not taken")
         XCTAssertTrue(offer.title.contains("Ann Foods"), offer.title)
         XCTAssertTrue(offer.body.contains("player"), offer.body)
@@ -164,7 +170,7 @@ final class SalesChannelTests: XCTestCase {
 
     func testNothingInTheEngineMakesContractOffers() throws {
         var e = try ChainsTests.engine()
-        let id = try openBakery(&e, channel: .business)
+        let id = try openBrewery(&e, channel: .business)
         for _ in 0..<(60 * 7) {
             ChainsTests.play(&e, days: 1)
             XCTAssertTrue(e.openDecisions.filter { $0.actionID == VolumeContracts.action && $0.companyID == id }.isEmpty)
@@ -174,10 +180,10 @@ final class SalesChannelTests: XCTestCase {
     func testShortWeeksWarnTheSupplierAndOnlyBusinessSellersLoseTheirName() throws {
         func shortWeeks(_ channel: SalesChannel) throws -> (warnings: Double, lost: Double) {
             var e = try ChainsTests.engine()
-            let id = try openBakery(&e, channel: channel)
+            let id = try openBrewery(&e, channel: channel)
             let terms = VolumeContracts.Terms(name: "Supply contract", customer: "Big Buyer", units: 10, discount: 0, weeks: 30, paymentWeeks: 0, reliability: 0.9)
             XCTAssertNotNil(e.signContract(companyID: id, terms: terms))
-            let bd = try XCTUnwrap(e.data.catalog["bakery"])
+            let bd = try XCTUnwrap(e.data.catalog["brewery"])
             let before = try XCTUnwrap(e.state.company(id)).reputation
             for _ in 0..<2 {
                 e.update { s, d, _ in
@@ -202,7 +208,7 @@ final class SalesChannelTests: XCTestCase {
     func testAnIdleBusinessCompanyDoesNotBeatAPrivateOneByMuchAndPrivateStaysNearTheOldEconomy() throws {
         func revenue(_ channel: SalesChannel?) throws -> Double {
             var e = try ChainsTests.engine(seed: 23)
-            let id = try openBakery(&e, channel: channel)
+            let id = try openBrewery(&e, channel: channel)
             for _ in 0..<(40 * 7) {
                 ChainsTests.play(&e, days: 1)
             }

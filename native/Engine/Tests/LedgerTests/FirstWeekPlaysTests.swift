@@ -20,7 +20,7 @@ final class FirstWeekPlaysTests: XCTestCase {
     }
 
     func testAFreshCompanySellsInItsFirstTwoWeeks() throws {
-        let cases: [(String, String, String?, SalesChannel?)] = [("bakery", "NO", "Oslo", .consumers), ("bakery", "NO", "Oslo", .business), ("cafe", "UK", nil, nil), ("kiosk", "NO", "Oslo", nil), ("barber", "UK", nil, nil)]
+        let cases: [(String, String, String?, SalesChannel?)] = [("bakery", "NO", "Oslo", .consumers), ("cleaning", "NO", "Oslo", .business), ("cafe", "UK", nil, nil), ("kiosk", "NO", "Oslo", nil), ("barber", "UK", nil, nil)]
         for (trade, country, city, channel) in cases {
             let r = try play(trade, country: country, city: city, channel: channel)
             let label = "\(trade) \(country) \(channel?.rawValue ?? "default")"

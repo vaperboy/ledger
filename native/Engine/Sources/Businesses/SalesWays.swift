@@ -180,8 +180,10 @@ public enum SalesChannel: String, CaseIterable, Equatable, Sendable {
 
     public var title: String { self == .consumers ? "Private customers" : "Business customers" }
 
+    public static let shopfrontTrades: Set<String> = ["bakery", "carclean", "handy", "carrepair", "hardware", "fuelstation"]
+
     public static func canChoose(_ channel: SalesChannel, tradeID: String) -> Bool {
-        channel == .consumers || SupplyMarketCatalogue.canSupply(tradeID: tradeID)
+        channel == .consumers || (SupplyMarketCatalogue.canSupply(tradeID: tradeID) && !shopfrontTrades.contains(tradeID))
     }
 
     public static func options(tradeID: String) -> [SalesChannel] { allCases.filter { canChoose($0, tradeID: tradeID) } }
