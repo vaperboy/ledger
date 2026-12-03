@@ -28,6 +28,19 @@ final class DayResultPlayerTests: XCTestCase {
         XCTAssertFalse(player.isActive)
     }
 
+    func testTheResultPlaysThreeSecondsAndNamesTheMove() async {
+        let player = DayResultPlayer()
+        player.begin(day: 2)
+        let effect = DayEffect(companyID: 1, company: "Corner Shop", move: "Price cut", by: "", customers: 18, money: 12, soldOutAvoided: false,
+                               line: "Price cut: +18 customers, +12")
+        let b = brief([], effect: effect)
+        XCTAssertEqual(b.headline, "Price cut")
+        let started = Date()
+        await player.play(b, reduced: true)
+        XCTAssertGreaterThanOrEqual(Date().timeIntervalSince(started), DayResultTiming.total * 0.95 * TestHooks.shared.slow)
+        XCTAssertFalse(player.isActive)
+    }
+
     func testBoxDropClimbsToItsRarityAndCloses() async {
         let player = DayResultPlayer()
         player.begin(day: 2)

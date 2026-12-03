@@ -23,7 +23,7 @@ struct HomeDock: View {
             if store.dayResult.isActive {
                 DayResultCard(player: store.dayResult, onAnswer: { (take: Bool) in store.settleDayOffer(take: take) })
                     .transition(.opacity.combined(with: .scale(scale: 0.97)))
-            } else if let shown {
+            } else if let shown, !store.isDayTurning {
                 HomeDecisionCard(summary: shown, board: board, currencyCode: store.engine?.homeCurrency.country.currencyCode ?? "")
             }
             NextDayBar(summary: summary, turning: store.isDayTurning, dialProgress: dialProgress)

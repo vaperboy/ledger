@@ -19,9 +19,23 @@ enum MBTalkRouter {
             MBChatMessage(id: "\(id).\(i)", kind: .theirs, sender: party, text: text, day: e.state.day)
         }
         let layout: DecisionLayout = DecisionOrder.layout(message)
+        let options: [MBChatOption] = options(for: message, in: e, look: look)
+        let link: DecisionLink? = DecisionLinks.link(message, option: layout.yes ?? 0, state: e.state)
+        return MBTalk(id: id, kind: .decision, party: party, title: e.displayText(message.title, companyID: message.companyID) + (look.caption.map { "\n" + $0 } ?? ""),
+                      status: .needsAnswer, messages: messages, options: options, allowsFreeText: false,
+                      expiry: message.expiresWeek.flatMap { week in
+                          let d = GameCalendar.date(week: week)
+                          return DateComponents(calendar: .init(identifier: .gregorian), year: d.year, month: d.month + 1, day: d.day).date
+                      }, messageID: message.id, route: link?.route)
+    }
+
+    @MainActor
+    static func options(for message: Message, in e: GameEngine, look: MBDecisionLook) -> [MBChatOption] {
+        let raw: [JSONValue] = message.options
+        let layout: DecisionLayout = DecisionOrder.layout(message)
         let currency = e.homeCurrency
         let limit: Double = ConfirmThreshold.limit(step: ConfirmThreshold.step, currency: currency)
-        let options: [MBChatOption] = layout.order.filter { raw.indices.contains($0) }.map { (i: Int) -> MBChatOption in
+        return layout.order.filter { raw.indices.contains($0) }.map { (i: Int) -> MBChatOption in
             let label: String = raw[i]["l"].string
             let fx: JSONValue = raw[i]["fx"]
             let confirm: DecisionConfirmation = DecisionConfirm.confirmation(for: message, option: i)
@@ -29,6 +43,8 @@ enum MBTalkRouter {
             let consequence: String
             if let own = look.lines[i] {
                 consequence = own
+            } else if message.actionID == DayMoves.action {
+                consequence = raw[i]["d"].string
             } else if let cost = confirm.amount {
                 consequence = "Costs \(currency.display(cost))"
             } else if income > 0 {
@@ -49,13 +65,6 @@ enum MBTalkRouter {
             return MBChatOption(id: "\(i)", title: label, consequence: consequence, role: optionRole, cost: confirm.amount,
                                 holds: ConfirmRule.asks(irreversible: confirm.irreversible, amount: confirm.amount, limit: limit))
         }
-        let link: DecisionLink? = DecisionLinks.link(message, option: layout.yes ?? 0, state: e.state)
-        return MBTalk(id: id, kind: .decision, party: party, title: e.displayText(message.title, companyID: message.companyID) + (look.caption.map { "\n" + $0 } ?? ""),
-                      status: .needsAnswer, messages: messages, options: options, allowsFreeText: false,
-                      expiry: message.expiresWeek.flatMap { week in
-                          let d = GameCalendar.date(week: week)
-                          return DateComponents(calendar: .init(identifier: .gregorian), year: d.year, month: d.month + 1, day: d.day).date
-                      }, messageID: message.id, route: link?.route)
     }
 
     static func step(for answer: DecisionAnswer, in talk: MBTalk) -> MBTalkStep {

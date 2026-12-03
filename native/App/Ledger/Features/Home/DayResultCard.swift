@@ -13,8 +13,8 @@ struct DayResultCard: View {
                 MBPortrait(manager: player.mood, size: .m)
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
                     Text("Day \(player.day) of 7").mbText(.overline, color: MB.inkFaint)
-                    if !player.line.isEmpty {
-                        Text(player.line).mbText(.name, color: MB.ink).lineLimit(2)
+                    if !player.headline.isEmpty {
+                        Text(player.headline).mbText(.name, color: MB.ink).lineLimit(2)
                     }
                 }
                 Spacer(minLength: 0)

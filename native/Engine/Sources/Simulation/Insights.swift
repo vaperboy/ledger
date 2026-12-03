@@ -38,6 +38,7 @@ public struct CompanyHealth: Equatable, Sendable {
     public var weeklyCost = 0.0
     public var weeksOfCash = 0.0
     public var runwayWeeks: Double?
+    public var cashLastsWeeks: Int? { CompanyFigures.runwayWithinYear(runwayWeeks) }
     public var servedLastWeek = 0.0
     public var capacityLastWeek = 0.0
     public var bottleneck: String?

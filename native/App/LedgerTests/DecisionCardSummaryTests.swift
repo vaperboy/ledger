@@ -29,14 +29,23 @@ final class DecisionCardSummaryTests: XCTestCase {
         XCTAssertEqual(talk.options.map { $0.role }, [.refusal, .positive])
     }
 
-    func testExpiryFraction() throws {
+    func testCardCarriesEveryAnswerAndOneWaitingCount() throws {
         var e = try GameEngine.showcase(wealthy: false)
-        e.update { (s: inout GameState, _, _) -> Void in
-            s.week = 11
-            s.day = 0
-        }
-        let s = DecisionCardSummary.make(message(), in: e)
-        XCTAssertEqual(try XCTUnwrap(s.expiry), 0.5, accuracy: 0.0001)
+        let m = message()
+        e.update { (s: inout GameState, _, _) -> Void in s.inbox.append(m) }
+        let s = DecisionCardSummary.make(m, in: e)
+        XCTAssertEqual(Set(s.options.map { $0.title }), ["Yes", "No"])
+        XCTAssertEqual(s.waiting, e.decisionsWaiting)
+        XCTAssertEqual(s.waiting, e.needsYou.count)
+    }
+
+    func testTheDayMoveCardShowsItsMovesWithNumbers() throws {
+        var e = try GameEngine.showcase(wealthy: false)
+        e.ensureDayCard()
+        let card = try XCTUnwrap(e.dayCard)
+        let s = DecisionCardSummary.make(card, in: e)
+        XCTAssertGreaterThanOrEqual(s.options.count, 2)
+        XCTAssertTrue(s.options.allSatisfy { $0.effect.hasPrefix("About ") && !$0.holds })
     }
 
     func testManagerBringsEveryDecision() throws {

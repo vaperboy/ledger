@@ -166,20 +166,13 @@ class LoopTourCase: XCTestCase {
     }
 
     func answerDecision(_ label: String) -> Bool {
-        let reply: XCUIElement = app.buttons["home-decision-reply"]
-        guard reply.waitForExistence(timeout: LoopBudget.comprehension) else {
-            record(false, "\(label): decision card waits on Home", "no Reply button within \(text(LoopBudget.comprehension))")
+        let answer: XCUIElement = app.buttons["home-decision-option-0"]
+        guard answer.waitForExistence(timeout: LoopBudget.comprehension) else {
+            record(false, "\(label): the day's move waits on Home", "no move button within \(text(LoopBudget.comprehension))")
             return false
         }
-        reply.tap()
-        let answer: XCUIElement = app.buttons["chat-answer-0"]
-        guard waitFor("\(label): the answers show", within: LoopBudget.result, { answer.exists }) != nil else { return false }
-        let cardsBefore: Int = buttons(prefix: "chat-answer-").count
-        tapWithFeedback("\(label): answer tap", tap: { answer.tap() }, feedback: { buttons(prefix: "chat-answer-").count != cardsBefore || !answer.isHittable })
-        guard waitFor("\(label): the card takes the answer", within: LoopBudget.result, { buttons(prefix: "chat-answer-").count == 0 }) != nil else { return false }
-        let back: XCUIElement = app.buttons["back-button"]
-        if back.waitForExistence(timeout: LoopBudget.comprehension) { back.tap() }
-        return waitFor("\(label): back on Home with the card answered", within: LoopBudget.comprehension, { element("next-day").exists && !element("home-decision-reply").exists }) != nil
+        tapWithFeedback("\(label): answer tap", tap: { answer.tap() }, feedback: { !answer.isHittable || !answer.exists })
+        return waitFor("\(label): the card takes the answer", within: LoopBudget.result, { element("next-day").exists && !element("home-decision-option-0").exists }) != nil
     }
 
     func resultLooksAlive(_ card: XCUIElement) -> Bool {

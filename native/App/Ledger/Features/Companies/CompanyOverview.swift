@@ -180,13 +180,14 @@ struct CompanyOverviewSummary: ScreenSummary {
         let series = CompanyChartSeries(cash: h.cashSeries, revenue: h.revenueSeries, profit: h.profitSeries, labels: labels)
         let lastMonth: MonthRecord? = co.monthlyHistory.last
         let margin: String = h.marginTTM.map { (m: Double) -> String in NumberStyle.home.percentPoints(m * 100, decimals: 0) } ?? "\u{2013}"
-        let lasts: String = h.weeksOfCash > 0 ? String(format: "%.0f weeks", h.weeksOfCash) : "\u{2013}"
-        let tiles: [TileSummary] = [
+        var tiles: [TileSummary] = [
             TileSummary(label: "Sales last week", value: co.lastWeekRevenue, text: nil, kind: .amount, sub: ""),
             TileSummary(label: "Profit last month", value: lastMonth?.profit, text: lastMonth == nil ? "\u{2013}" : nil, kind: .change, sub: ""),
             TileSummary(label: "Margin, 12 months", value: nil, text: margin, kind: nil, sub: ""),
-            TileSummary(label: "Cash lasts", value: nil, text: lasts, kind: nil, sub: "at current costs"),
         ]
+        if let weeks = h.cashLastsWeeks {
+            tiles.append(TileSummary(label: "Cash lasts", value: nil, text: weeks.weeksText, kind: nil, sub: "at the current pace"))
+        }
         let tight: Bool = h.label == "Struggling" || h.label == "Tight"
         return CompanyOverviewSummary(
             status: co.status, worth: worth, verdict: verdict(co), issues: issues(e, co, h, ops), tiles: tiles, series: series,

@@ -596,11 +596,13 @@ private struct GalleryDecisionHost: View {
 
     private static let summary = DecisionCardSummary(
         id: 1, sender: MBManager.name, role: "Corner Shop", mood: .happy, companyID: 0,
-        question: "The freezer broke down. Repair it for 400 or replace it for 2,100?", expiry: 0.5,
-        expiryText: "Expires in 2 weeks", isStrategic: false, talkID: "decision.1", look: .plain)
+        question: "The freezer broke down. Repair it for 400 or replace it for 2,100?",
+        options: [DecisionOptionSummary(id: 0, title: "Repair it", effect: "Costs 400", holds: false),
+                  DecisionOptionSummary(id: 1, title: "Replace it", effect: "Costs 2,100", holds: false)],
+        waiting: 1, isStrategic: false, talkID: "decision.1", look: .plain)
 
     var body: some View {
-        MBDecisionCard(summary: Self.summary, state: state, currencyCode: "GBP", onOpen: {}, onLater: {}, onOpenLink: { _ in })
+        MBDecisionCard(summary: Self.summary, state: state, currencyCode: "GBP", onOpen: {}, onAnswer: { _ in }, onOpenInbox: {}, onOpenLink: { _ in })
             .padding(MB.Space.l)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(MB.cardBottom)
