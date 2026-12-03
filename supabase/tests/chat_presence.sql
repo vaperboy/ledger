@@ -68,6 +68,7 @@ begin
   perform pg_temp.fails(format('select public.send_chat(%L, ''text'', ''hi'', ''{}'', ''r-chat-0000004'')', t), 'not_your_thread');
   perform pg_temp.fails(format('select public.chat_since(%L, 0)', t), 'not_your_thread');
   delete from public.blocks where blocker_id = a and blocked_id = b;
+  insert into public.friendships (requester_id, addressee_id, status) values (a, b, 'accepted');
 end $$;
 
 do $$
@@ -79,8 +80,9 @@ begin
   dt := 'deal:' || o::text;
   perform pg_temp.as_user(b);
   perform pg_temp.fails(format('select public.send_chat(%L, ''text'', ''hi'', ''{}'', ''r-chat-0000005'')', dt), 'invalid_request');
-  r := public.send_chat(dt, 'offer', '', '{"price":90}'::jsonb, 'r-chat-0000006');
-  if (r ->> 'id') is null then raise exception 'offer card: %', r; end if;
+  perform pg_temp.fails(format('select public.send_chat(%L, ''offer'', '''', ''{"price":90}'', ''r-chat-0000009'')', dt), 'invalid_request');
+  r := public.send_chat(dt, 'figures', '', '{"price":90}'::jsonb, 'r-chat-0000006');
+  if (r ->> 'id') is null then raise exception 'figures card: %', r; end if;
   perform pg_temp.as_user(d);
   perform pg_temp.fails(format('select public.send_chat(%L, ''text'', %L, ''{}'', ''r-chat-0000007'')', t, repeat('x', 201)), 'message_rejected');
   perform pg_temp.fails(format('select public.send_chat(%L, ''text'', ''what a b1tch'', ''{}'', ''r-chat-0000008'')', t), 'message_rejected');
@@ -91,11 +93,11 @@ begin
 end $$;
 
 do $$
-declare b uuid := pg_temp.id('b'); t text := pg_temp.thread(pg_temp.id('a'), pg_temp.id('b')); r jsonb; mid bigint;
+declare e uuid := pg_temp.id('e'); t text := pg_temp.thread(pg_temp.id('d'), pg_temp.id('e')); r jsonb; mid bigint;
 begin
-  perform pg_temp.as_user(b);
+  perform pg_temp.as_user(e);
   r := public.chat_unread();
-  if jsonb_array_length(r) <> 1 or r #>> '{0,thread}' <> t or (r #>> '{0,count}')::int <> 1 then raise exception 'unread: %', r; end if;
+  if jsonb_array_length(r) <> 1 or r #>> '{0,thread}' <> t or (r #>> '{0,count}')::int <> 20 then raise exception 'unread: %', r; end if;
   mid := (r #>> '{0,last}')::bigint;
   perform public.chat_read(t, mid);
   r := public.chat_unread();

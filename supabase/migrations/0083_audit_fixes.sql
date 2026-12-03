@@ -1,0 +1,60 @@
+create or replace function private.pass_tier_ceiling(uid uuid, n int, p_reported int) returns int language plpgsql security definer set search_path = '' as $$
+declare lvl int; reported int := least(7000, greatest(0, coalesce(p_reported, 0))); kept int; xp int; bonus int;
+        days int := greatest(1, (private.utc_today() - private.season_start(n)) + 1); paced int;
+begin
+  if private.is_admin(uid) then return 50; end if;
+  select level into lvl from public.profiles where id = uid;
+  if coalesce(lvl, 1) > 1 then reported := least(reported, private.level_xp_ceiling(lvl)); end if;
+  insert into public.pass_season_xp (user_id, season, xp) values (uid, n, reported)
+    on conflict (user_id, season) do update set xp = greatest(public.pass_season_xp.xp, excluded.xp), updated_at = now();
+  select s.xp into kept from public.pass_season_xp s where s.user_id = uid and s.season = n;
+  bonus := coalesce((select bonus_tiers from public.pass_owners where user_id = uid and season = n), 0);
+  paced := (days * 200 + ceil(days / 7.0)::int * 120 + ceil(days / 30.0)::int * 240) / 180;
+  xp := coalesce(kept, 0) + bonus * 140;
+  return least(50, xp / 140, paced + bonus);
+end $$;
+revoke all on function private.pass_tier_ceiling(uuid, int, int) from public, anon, authenticated;
+
+drop policy if exists saves_own on public.save_blobs;
+create policy saves_read_own on public.save_blobs for select to authenticated using (user_id = (select auth.uid()));
+revoke insert, update, delete, truncate on public.save_blobs from anon, authenticated;
+
+create index if not exists gift_codes_created_by_fk on private.gift_codes (created_by);
+create index if not exists admin_audit_actor_id_fk on public.admin_audit (actor_id);
+create index if not exists admin_code_attempts_user_id_fk on public.admin_code_attempts (user_id);
+create index if not exists admin_codes_redeemed_by_fk on public.admin_codes (redeemed_by);
+create index if not exists artifact_defs_collection_id_fk on public.artifact_defs (collection_id);
+create index if not exists association_applications_applicant_id_fk on public.association_applications (applicant_id);
+create index if not exists association_bans_club_id_fk on public.association_bans (club_id);
+create index if not exists auction_notices_auction_id_fk on public.auction_notices (auction_id);
+create index if not exists auctions_winner_id_fk on public.auctions (winner_id);
+create index if not exists bot_companies_trade_id_fk on public.bot_companies (trade_id);
+create index if not exists chat_reads_user_id_fk on public.chat_reads (user_id);
+create index if not exists convictions_report_id_fk on public.convictions (report_id);
+create index if not exists country_offices_holder_id_fk on public.country_offices (holder_id);
+create index if not exists country_policy_updated_by_fk on public.country_policy (updated_by);
+create index if not exists desk_requests_listing_id_fk on public.desk_requests (listing_id);
+create index if not exists election_candidates_candidate_id_fk on public.election_candidates (candidate_id);
+create index if not exists election_voters_voter_id_fk on public.election_voters (voter_id);
+create index if not exists elections_winner_id_fk on public.elections (winner_id);
+create index if not exists exchange_trades_buyer_id_fk on public.exchange_trades (buyer_id);
+create index if not exists exchange_trades_seller_id_fk on public.exchange_trades (seller_id);
+create index if not exists gold_purchases_pack_id_fk on public.gold_purchases (pack_id);
+create index if not exists gold_purchases_user_id_fk on public.gold_purchases (user_id);
+create index if not exists gov_confirmations_decided_by_fk on public.gov_confirmations (decided_by);
+create index if not exists gov_confirmations_proposer_id_fk on public.gov_confirmations (proposer_id);
+create index if not exists market_listings_buyer_id_fk on public.market_listings (buyer_id);
+create index if not exists push_outbox_user_id_fk on public.push_outbox (user_id);
+create index if not exists reports_reporter_id_fk on public.reports (reporter_id);
+create index if not exists reports_target_id_fk on public.reports (target_id);
+create index if not exists startup_holdings_owner_id_fk on public.startup_holdings (owner_id);
+create index if not exists startup_offers_buyer_id_fk on public.startup_offers (buyer_id);
+create index if not exists supply_listings_trade_id_line_id_fk on public.supply_listings (trade_id, line_id);
+create index if not exists venture_buybacks_buyer_id_fk on public.venture_buybacks (buyer_id);
+create index if not exists venture_buybacks_proposed_by_fk on public.venture_buybacks (proposed_by);
+create index if not exists venture_invites_invitee_id_fk on public.venture_invites (invitee_id);
+create index if not exists venture_items_proposed_by_fk on public.venture_items (proposed_by);
+create index if not exists venture_meeting_shares_member_id_fk on public.venture_meeting_shares (member_id);
+create index if not exists venture_meetings_called_by_fk on public.venture_meetings (called_by);
+create index if not exists venture_votes_member_id_fk on public.venture_votes (member_id);
+create index if not exists world_rules_updated_by_fk on public.world_rules (updated_by);
