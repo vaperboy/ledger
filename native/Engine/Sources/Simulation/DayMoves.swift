@@ -158,9 +158,14 @@ public enum DayMoves {
 
     public static func openCard(_ s: inout GameState, data: GameData) {
         guard s.rest["ldr"] != nil, !s.isGameOver, openCard(s) == nil else { return }
-        let mine = eligible(s, data: data).filter { (e: (company: Company, trade: Trade, outlook: DayOutlook)) -> Bool in ownerRun(s, e.company, data: data) }
-        guard !mine.isEmpty else { return }
+        s.inbox.removeAll { (m: Message) -> Bool in m.actionID == action }
         let today: Int = s.week * 7 + s.day
+        let last: Int? = s.rest[cadenceKey]?.int
+        if let last, today - last < minGap { return }
+        let mine = eligible(s, data: data).filter { (e: (company: Company, trade: Trade, outlook: DayOutlook)) -> Bool in
+            ownerRun(s, e.company, data: data) && (last == nil || worthAsking(e.outlook))
+        }
+        guard !mine.isEmpty else { return }
         let pick = mine[today % mine.count]
         let co: Company = pick.company
         let o: DayOutlook = pick.outlook
@@ -198,6 +203,17 @@ public enum DayMoves {
                                        "moves": .array(moves.map { (m: DayMove) -> JSONValue in .string(m.rawValue) })])
         s.addMessage(kind: "ask", from: co.name, title: title, body: body, companyID: co.id, tone: "n", status: "open", options: options,
                      action: action, data: data, expiresWeek: nil)
+        s.rest[cadenceKey] = .number(Double(today))
+    }
+
+    static let cadenceKey = "dmc"
+    static let minGap = 3
+    static let worthShare = 0.02
+
+    static func worthAsking(_ o: DayOutlook) -> Bool {
+        guard let best = paying(o).first else { return false }
+        let gain: Double = expectedGross(best, o) - expected(.none, cost: 0, o)
+        return gain >= worthShare * max(1, o.expectedRevenue)
     }
 
     public static func answer(_ s: inout GameState, message m: Message, option idx: Int) {

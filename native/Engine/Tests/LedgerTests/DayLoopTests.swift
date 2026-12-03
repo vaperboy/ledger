@@ -75,9 +75,12 @@ final class DayLoopTests: XCTestCase {
         var (e, _) = try world(5)
         let first = try XCTUnwrap(e.dayCard).id
         _ = try playDay(&e)
+        XCTAssertNil(e.dayCard, "the manager waits before speaking again")
+        for _ in 0..<21 where e.dayCard == nil { e.nextDay() }
         let second = try XCTUnwrap(e.dayCard)
         XCTAssertNotEqual(second.id, first)
         XCTAssertEqual(cards(e).count, 1)
+        XCTAssertTrue(e.state.inbox.filter { $0.actionID == DayMoves.action }.count == 1, "answered cards leave the Inbox")
         var empty = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 5)
         empty.ensureDayCard()
         empty.nextDay()
@@ -102,7 +105,7 @@ final class DayLoopTests: XCTestCase {
         XCTAssertGreaterThan(result.cash, 0)
         XCTAssertGreaterThanOrEqual(LevelCurve.xp(e.state) - xpBefore, DayLoop.dayXP)
         XCTAssertTrue(result.effects[0].line.hasPrefix(result.effects[0].move + ":"), result.effects[0].line)
-        XCTAssertNotEqual(card.id, try XCTUnwrap(e.dayCard).id)
+        XCTAssertNotEqual(card.id, e.dayCard?.id)
         XCTAssertTrue(DayLoop.pending(e.state).values.allSatisfy { $0.move == nil })
     }
 

@@ -24,8 +24,7 @@ final class DayDropsTests: XCTestCase {
     }
 
     private func playDay(_ e: inout GameEngine, option: Int = 0) throws -> DayLoopResult {
-        let card = try XCTUnwrap(e.dayCard)
-        e.answerDecision(messageID: card.id, option: min(option, card.options.count - 1))
+        if let card = e.dayCard { e.answerDecision(messageID: card.id, option: min(option, card.options.count - 1)) }
         e.nextDay()
         return try XCTUnwrap(e.dayResult)
     }
@@ -159,19 +158,22 @@ final class DayDropsTests: XCTestCase {
         XCTAssertEqual(x, y)
     }
 
-    func testAnUnansweredDayDropsNothingAndPaysNothing() throws {
+    func testATradingDayPaysWithoutAnAnswer() throws {
         var (e, _) = try world(32)
+        var traded = 0
         for _ in 0..<40 {
             e.nextDay()
             let r = try XCTUnwrap(e.dayResult)
             XCTAssertFalse(r.played)
-            XCTAssertTrue(r.drops.isEmpty)
-            XCTAssertEqual(r.xp, 0)
-            XCTAssertEqual(r.cash, 0)
+            if r.customers > 0 {
+                traded += 1
+                XCTAssertEqual(r.xp, DayLoop.dayXP)
+                XCTAssertGreaterThan(r.cash, 0)
+            }
+            if e.dayOffer != nil { e.answerDayOffer(take: false) }
         }
-        XCTAssertTrue(e.claimDayDrops().isEmpty)
+        XCTAssertGreaterThan(traded, 20)
         XCTAssertEqual(e.daysPlayed, 0)
-        XCTAssertNil(e.dayOffer)
     }
 
     func testAGameWithoutACompanyNeverPlaysADay() throws {
@@ -185,17 +187,16 @@ final class DayDropsTests: XCTestCase {
         XCTAssertNil(e.dayOffer)
     }
 
-    func testAPlayedDayAlwaysPaysTheFixedXPAndCash() throws {
+    func testATradingDayAlwaysPaysTheFixedXPAndCash() throws {
         var (e, _) = try world(34)
-        let results = try playDays(&e, 30)
-        let cash = results[0].cash
+        let results = try playDays(&e, 30).filter { $0.customers > 0 }
+        let cash = try XCTUnwrap(results.first).cash
         XCTAssertGreaterThan(cash, 0)
         for r in results {
-            XCTAssertTrue(r.played)
             XCTAssertEqual(r.xp, DayLoop.dayXP)
             XCTAssertEqual(r.cash, cash)
         }
-        XCTAssertEqual(e.daysPlayed, 30)
+        XCTAssertGreaterThan(results.count, 20)
     }
 
     func testDropsAreAppliedToTheWalletOnClaimOnly() throws {
@@ -227,7 +228,9 @@ final class DayDropsTests: XCTestCase {
         var kinds: Set<String> = []
         for seed in 36..<40 {
             var (e, _) = try world(seed)
-            for r in try playDays(&e, 80) {
+            for _ in 0..<80 {
+                let r = try playDay(&e)
+                if e.dayOffer != nil { e.answerDayOffer(take: false) }
                 for d in r.drops {
                     switch d {
                     case .box: kinds.insert("box")
@@ -306,15 +309,14 @@ final class DayDropsTests: XCTestCase {
         XCTAssertNotEqual(DayLoop.pending(e.state)[id]?.press, true, "the story runs once")
     }
 
-    func testAPressStoryAloneDoesNotCountAsAPlayedDay() throws {
+    func testAPressStoryAloneDoesNotCountAsAPlayedMove() throws {
         var (e, id) = try world(53)
         setOffer(&e, DayOffer(kind: .pressStory, companyID: id, title: "t", detail: "d", revenue: 0, cost: 0, fee: 20, saving: 0))
         e.answerDayOffer(take: true)
         e.nextDay()
         let r = try XCTUnwrap(e.dayResult)
         XCTAssertFalse(r.played)
-        XCTAssertEqual(r.xp, 0)
-        XCTAssertTrue(r.drops.isEmpty)
+        XCTAssertEqual(e.daysPlayed, 0)
     }
 
     func testSkippingAnOfferClearsItAndCostsNothing() throws {

@@ -128,7 +128,7 @@ public enum DayLoop {
         var press: Set<Int> = []
         var trade: [Int: Trade] = [:]
         for co in s.companies where co.status == .open {
-            guard let bd = data.catalog[co.type], let p = pend[co.id], let o = DailyTrade.outlook(s, co, bd, data: data, fromToday: true), o.daysAhead == 0 else { continue }
+            guard let bd = data.catalog[co.type], let p = pend[co.id] ?? (s.rest["ldr"] != nil ? DayMoves.Pending(companyID: co.id, move: nil, by: "", press: false) : nil), let o = DailyTrade.outlook(s, co, bd, data: data, fromToday: true), o.daysAhead == 0 else { continue }
             trade[co.id] = bd
             var move: DayMods = .none
             var options: [DayOptionMods] = []
@@ -195,7 +195,7 @@ public enum DayLoop {
         let played: Bool = applied.values.contains { (a: Applied) -> Bool in a.move != nil }
         let q: Double = qualities.isEmpty ? 0.5 : qualities.reduce(0, +) / Double(qualities.count)
         var result = DayLoopResult(week: s.week, day: s.day, played: played, customers: customers, revenue: revenue, effects: effects, quality: q, xp: 0, cash: 0, drops: [])
-        if played {
+        if played || customers > 0 {
             result.xp = dayXP
             PlayerLevel.award(&s, dayXP)
             let cash: Double = jsRound(context.homeCurrency(s).scaledPrice(dayCash))

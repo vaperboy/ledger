@@ -23,6 +23,7 @@ final class PlaySimulator: XCTestCase {
         say("NEW GAME \(trade) \(country) cash \(money(e.state.cash)) company cash \(money(co0.cash)) loans \(money(e.state.loans.reduce(0) { $0 + $1.balance }))")
         say("tutorial: \(e.tutorialStep.map { $0.rawValue } ?? "none")")
         for item in e.salesItems(companyID: co0.id) { say("  sells \(item.name) at \(money(item.price)) (market \(money(item.marketPrice)))") }
+        var weekStart = co0.cash
         for _ in 0..<days {
             e.ensureDayCard()
             if let card = e.pendingDecision {
@@ -44,7 +45,7 @@ final class PlaySimulator: XCTestCase {
                 for x in d.effects { say("   effect: \(x.line)") }
                 for x in d.drops { say("   drop: \(x)") }
             }
-            if r.completedWeek, let lw = co?.value("lastW") { say("   WEEK: customers \(money(lw["D"].double)) revenue \(money(lw["rev"].double)) profit \(money(lw["np"].double))") }
+            if r.completedWeek, let lw = co?.value("lastW") { say("   WEEK: customers \(money(lw["D"].double)) revenue \(money(lw["rev"].double)) cost of goods \(money(lw["cogs"].double)) cash change \(money((co?.cash ?? 0) - weekStart)) staff \(co?.staff.count ?? 0)"); weekStart = co?.cash ?? 0 }
             for m in r.newMessages { say("   inbox [\(m.kind)] \(m.from): \(m.title)") }
             e.settleTutorial()
             say("   tutorial: \(e.tutorialStep.map { $0.rawValue } ?? "none") level \(e.playerLevel.level) notices \(e.pendingNotices().map { "\($0)" }.joined(separator: ", "))")
