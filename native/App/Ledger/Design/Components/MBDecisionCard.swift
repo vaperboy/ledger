@@ -31,20 +31,13 @@ struct MBDecisionCard: View {
                     .padding(.top, -MB.Space.l)
             }
             HStack(spacing: MB.Space.m) {
-                if let lead = summary.look.lead {
-                    leadView(lead)
-                } else {
-                    MBPortrait(face: summary.face, name: summary.sender, mood: nil, size: .m, label: summary.sender,
-                               ring: summary.expiry.map { MBPortrait.Ring.thinning($0) } ?? .none)
-                }
+                MBPortrait(manager: summary.mood, size: .m, ring: summary.expiry.map { MBPortrait.Ring.thinning($0) } ?? .none)
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
                     Text(summary.sender).mbText(.name, color: MB.ink)
                     if !summary.role.isEmpty { Text(summary.role).mbText(.caption, color: MB.inkSoft) }
                 }
                 Spacer(minLength: MB.Space.s)
-                if let company = summary.companyName {
-                    Text(company).mbText(.caption, color: MB.inkSoft).lineLimit(1)
-                }
+                if let lead = summary.look.lead { leadView(lead) }
             }
             if let caption = summary.look.caption {
                 Text(caption).mbText(.micro, color: MB.inkFaint)
@@ -76,41 +69,27 @@ struct MBDecisionCard: View {
     @ViewBuilder
     private func leadView(_ lead: MBEventLead) -> some View {
         switch lead {
-        case .portraitWithCrest(let face, let crest):
-            MBPoachLead(face: face, crest: crest, name: summary.sender, expiry: summary.expiry, reduceMotion: reduceMotion)
-        default:
-            ZStack(alignment: .bottomTrailing) {
-                leadBody(lead)
-                    .frame(width: 48, height: 48)
-                if let expiry = summary.expiry {
-                    MBRingGauge(value: expiry, label: summary.expiryText, tone: .brass, size: .s28, style: .thinning)
-                        .offset(x: 6, y: 6)
-                }
-            }
-        }
-    }
-
-    @ViewBuilder
-    private func leadBody(_ lead: MBEventLead) -> some View {
-        switch lead {
         case .picture(let art):
             Group {
                 if let art { MBArt(art) } else { Color.clear }
             }
+            .frame(width: 44, height: 44)
             .clipShape(RoundedRectangle(cornerRadius: MB.Radius.slot, style: .continuous))
-        case .crest(let art, _):
-            MBCrestWell(art: art, size: .s44, label: summary.sender)
+        case .crest(let art, _), .portraitWithCrest(_, let art):
+            MBCrestWell(art: art, size: .s44, label: "")
+        case .crestPair(let first, _):
+            MBCrestWell(art: first, size: .s44, label: "")
         case .glyph(let icon):
             MBIconView(icon, size: MB.Icon.l, color: MB.brass)
-                .frame(width: 48, height: 48)
-                .mbWell(radius: 24)
-        default:
-            MBPortrait(face: summary.face, name: summary.sender, mood: nil, size: .m, label: summary.sender, ring: .none)
+                .frame(width: 44, height: 44)
+                .mbWell(radius: 22)
+        case .portrait:
+            EmptyView()
         }
     }
 
     private var headerLabel: String {
-        var parts: [String] = ["Decision from " + summary.sender + (summary.role.isEmpty ? "" : ", " + summary.role)]
+        var parts: [String] = ["Decision from " + summary.sender + ", " + summary.mood.word + (summary.role.isEmpty ? "" : ", " + summary.role)]
         if !summary.expiryText.isEmpty { parts.append(summary.expiryText.lowercased()) }
         return parts.joined(separator: ", ")
     }
@@ -136,56 +115,5 @@ struct MBDecisionCard: View {
 
     static func signed(_ v: Double, code: String) -> String {
         NumberStyle.home.number(v, signed: true) + "\u{00A0}" + (code.isEmpty ? "USD" : code)
-    }
-}
-
-struct MBPoachLead: View {
-    struct Pull {
-        var x: CGFloat = 0
-        var angle: Double = 0
-    }
-
-    let face: MBArtKey?
-    let crest: MBArtKey?
-    let name: String
-    let expiry: Double?
-    let reduceMotion: Bool
-
-    @State private var pulled = false
-
-    var body: some View {
-        ZStack(alignment: .topTrailing) {
-            MBPortrait(face: face, name: name, mood: nil, size: .m, label: name,
-                       ring: expiry.map { MBPortrait.Ring.thinning($0) } ?? .none)
-                .keyframeAnimator(initialValue: Pull(), trigger: pulled) { view, v in
-                    view.rotationEffect(.degrees(reduceMotion ? 0 : v.angle))
-                } keyframes: { _ in
-                    KeyframeTrack(\.angle) {
-                        LinearKeyframe(3, duration: 0.2)
-                        LinearKeyframe(0, duration: 0.2)
-                        LinearKeyframe(3, duration: 0.2)
-                        LinearKeyframe(0, duration: 0.2)
-                    }
-                }
-            Color.clear
-                .frame(width: 24, height: 24)
-                .overlay { MBCrestWell(art: crest, size: .s44, label: "").scaleEffect(24.0 / 40.0) }
-                .keyframeAnimator(initialValue: Pull(), trigger: pulled) { view, v in
-                    view.offset(x: reduceMotion ? 0 : v.x)
-                } keyframes: { _ in
-                    KeyframeTrack(\.x) {
-                        LinearKeyframe(-6, duration: 0.2)
-                        LinearKeyframe(0, duration: 0.2)
-                        LinearKeyframe(-6, duration: 0.2)
-                        LinearKeyframe(0, duration: 0.2)
-                    }
-                }
-                .offset(x: 8)
-        }
-        .frame(width: 48, height: 48)
-        .task {
-            try? await Task.sleep(for: .milliseconds(400))
-            pulled.toggle()
-        }
     }
 }

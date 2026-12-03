@@ -23,6 +23,15 @@ final class InboxSummaryTests: XCTestCase {
         InboxSummary.make(e, filter: filter, query: "", companyFilter: nil, limit: 40, pinned: pinned, guide: [], talks: MBTalkArchive())
     }
 
+    func testDecisionRowComesFromManager() throws {
+        var e = try GameEngine.showcase(wealthy: false)
+        let messages: [Message] = [question(id: 901)]
+        e.update { s, _, _ in s.inbox = messages }
+        let row = try XCTUnwrap(summary(e).sections.flatMap { $0.rows }.first { $0.id == 901 })
+        XCTAssertEqual(row.sender, MBManager.name)
+        XCTAssertNotNil(row.manager)
+    }
+
     func testPinnedRowsLeaveTheirSection() throws {
         var e = try GameEngine.showcase(wealthy: false)
         let messages: [Message] = [question(id: 901), question(id: 902)]

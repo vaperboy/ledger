@@ -39,6 +39,14 @@ struct MBTalkParty: Equatable, Codable {
 
     var initial: String { name.first.map { String($0).uppercased() } ?? "" }
 
+    var isManager: Bool { name == MBManager.name }
+
+    var managerMood: MBManagerMood {
+        guard let mood else { return .happy }
+        if mood < 0.34 { return .worried }
+        return mood >= 0.67 ? .celebrating : .happy
+    }
+
     enum CodingKeys: String, CodingKey { case name, role, face, crest, icon, mood }
 }
 

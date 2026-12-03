@@ -14,7 +14,7 @@ final class HomeSummaryTests: XCTestCase {
 
     private func decision(_ id: Int) -> DecisionCardSummary {
         DecisionCardSummary(
-            id: id, sender: "Maria Lopez", role: "shop manager", face: nil, companyName: nil, companyID: 0,
+            id: id, sender: MBManager.name, role: MBManager.role, mood: .happy, companyID: 0,
             question: "Repair the freezer?", expiry: nil, expiryText: "", isStrategic: false, isQuiet: false,
             talkID: "decision.\(id)", look: .plain)
     }

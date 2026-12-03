@@ -68,7 +68,15 @@ struct MBChatBubble: View {
         .accessibilityLabel("\(message.sender?.name ?? "Them") says: \(message.text)")
     }
 
-    private var badge: some View {
+    @ViewBuilder private var badge: some View {
+        if message.sender?.isManager == true {
+            MBPortrait(manager: message.sender?.managerMood ?? .happy, lively: false, size: .xs)
+        } else {
+            initialBadge
+        }
+    }
+
+    private var initialBadge: some View {
         Text(message.sender?.initial ?? "")
             .mbText(.caption, color: MB.brass).fontWeight(.bold)
             .frame(width: 24, height: 24)

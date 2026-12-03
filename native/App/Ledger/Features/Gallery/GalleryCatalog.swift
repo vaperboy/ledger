@@ -513,6 +513,8 @@ enum GalleryCatalog {
                 decisionCard("gallery-decision-bad", "Decision folded: bad", "The card folds into a red line.",
                              .resolved(ResolvedLine(good: false, text: "The deal fell through.", amount: nil, currencyCode: "GBP", link: nil))),
                 chat("gallery-decision-chat", "Decision chat", "The decision as a chat with the asker.", MBTalkSamples.decision),
+                GalleryEntry(id: "gallery-manager", title: "Manager", note: "The manager happy, worried and celebrating.", changesGame: false,
+                             run: { s, ent in GalleryViewPresenter.present(GalleryManagerHost(), store: s, ent: ent) }),
             ]),
             GallerySection(id: "inbox", title: "Inbox", entries: [screen("app:inbox").withID("gallery-inbox-open")]),
             GallerySection(id: "home", title: "Home", entries: [
@@ -573,11 +575,33 @@ private struct GalleryChatHost: View {
     }
 }
 
+private struct GalleryManagerHost: View {
+    @State private var mood: MBManagerMood = .happy
+
+    private func name(_ m: MBManagerMood) -> String {
+        switch m {
+        case .happy: return "Happy"
+        case .worried: return "Worried"
+        case .celebrating: return "Celebrating"
+        }
+    }
+
+    var body: some View {
+        VStack(spacing: MB.Space.xl) {
+            MBManagerFigure(mood: mood, size: 200)
+            MBSegmented(selection: $mood, items: MBManagerMood.allCases, title: { (m: MBManagerMood) -> String in name(m) }, style: .tabs, label: "Mood")
+        }
+        .padding(MB.Space.l)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(MB.cardBottom)
+    }
+}
+
 private struct GalleryDecisionHost: View {
     let state: DecisionCardState
 
     private static let summary = DecisionCardSummary(
-        id: 1, sender: "Maria Lopez", role: "shop manager", face: nil, companyName: "Corner Shop", companyID: 0,
+        id: 1, sender: MBManager.name, role: "Corner Shop", mood: .happy, companyID: 0,
         question: "The freezer broke down. Repair it for 400 or replace it for 2,100?", expiry: 0.5,
         expiryText: "Expires in 2 weeks", isStrategic: false, isQuiet: false, talkID: "decision.1", look: .plain)
 
@@ -637,10 +661,10 @@ enum GalleryMorningPresenter {
                                      comingLine: "A decision expires", comingWhen: "This week", needsCount: 2, needsLine: "2 decisions",
                                      cashLow: false,
                                      lines: ["Payments of £12,400 from Northgate Offices", "Loans repaid by £500", "Best day of the week so far"],
-                                     isQuiet: false, bestDay: true)
+                                     isQuiet: false, bestDay: true, mood: .celebrating, managerLine: "Best day of the week.")
     static let quiet = MorningSummary(id: 2, dateTitle: "Tuesday, day 4", currencyCode: "GBP", moneyIn: 2_100, moneyOut: 1_800, best: nil, comingLine: "The week closes",
                                       comingWhen: "In 3 days", needsCount: 0, needsLine: "Nothing waits", cashLow: false, lines: [],
-                                      isQuiet: true, bestDay: false)
+                                      isQuiet: true, bestDay: false, mood: .happy, managerLine: "A steady day.")
 
     static func present(_ summary: MorningSummary, store: GameStore, ent: Entitlements) {
         let scenes: [UIWindowScene] = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }

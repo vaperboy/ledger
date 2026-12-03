@@ -24,6 +24,8 @@ struct MorningSummary: Equatable, Sendable, Identifiable {
     var lines: [String]
     var isQuiet: Bool
     var bestDay: Bool
+    var mood: MBManagerMood
+    var managerLine: String
 
     static func make(_ r: DayResult) -> MorningSummary? {
         guard r.digest == nil, !r.outcome.completedWeek, !r.outcome.gameOver else { return nil }
@@ -65,10 +67,17 @@ struct MorningSummary: Equatable, Sendable, Identifiable {
         let diffs: [Double] = nw.count < 2 ? [] : Array(zip(nw.dropFirst(), nw).map { $0 - $1 }.suffix(7))
         let avg: Double = diffs.isEmpty ? 0 : diffs.reduce(0, +) / Double(diffs.count)
         let quiet: Bool = needs == 0 && lines.isEmpty && abs(net - avg) <= 0.1 * abs(avg)
+        let mood: MBManagerMood = MBManagerMood.forDay(net: net, average: avg, cashLow: r.turnedTight, bestDay: r.daily.bestDayOfWeek)
+        let managerLine: String
+        switch mood {
+        case .worried: managerLine = r.turnedTight ? "Cash is running low." : "A rough day."
+        case .celebrating: managerLine = r.daily.bestDayOfWeek ? "Best day of the week." : "A great day."
+        case .happy: managerLine = "A steady day."
+        }
         return MorningSummary(id: e.state.week * 7 + e.state.day, dateTitle: r.daily.dateLabel, currencyCode: cur.country.currencyCode,
                               moneyIn: r.daily.moneyIn, moneyOut: r.daily.moneyOut, best: best, comingLine: comingLine, comingWhen: comingWhen,
                               needsCount: needs, needsLine: needsLine, cashLow: r.turnedTight, lines: lines, isQuiet: quiet,
-                              bestDay: r.daily.bestDayOfWeek)
+                              bestDay: r.daily.bestDayOfWeek, mood: mood, managerLine: managerLine)
     }
 
     var net: Double { moneyIn - moneyOut }

@@ -71,7 +71,9 @@ struct InboxMailRow: View {
     }
 
     @ViewBuilder private var leading: some View {
-        if row.face != nil {
+        if let manager = row.manager {
+            MBPortrait(manager: manager, lively: false, size: .s, ring: row.expiry.map { MBPortrait.Ring.thinning($0) } ?? .none)
+        } else if row.face != nil {
             MBPortrait(face: row.face, name: row.sender, mood: nil, size: .s, label: row.sender, ring: row.expiry.map { MBPortrait.Ring.thinning($0) } ?? .none)
         } else {
             MBIconView(row.glyph, size: 18, color: row.isUnread ? MB.ink : MB.inkFaint)
@@ -127,7 +129,9 @@ struct MessageDetail: View {
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.l) {
             HStack(spacing: MB.Space.m) {
-                if row.face != nil {
+                if let manager = row.manager {
+                    MBPortrait(manager: manager, size: .m)
+                } else if row.face != nil {
                     MBPortrait(face: row.face, name: row.sender, mood: nil, size: .m, label: row.sender, ring: .none)
                 } else {
                     MBIconView(row.glyph, size: 22, color: MB.ink).frame(width: 48, height: 48).mbWell(radius: 24)

@@ -18,12 +18,16 @@ enum DecisionCardState: Equatable {
     case expired(ResolvedLine)
 }
 
+extension Message {
+    var isManagerDecision: Bool { isOwnerAddressed && !options.isEmpty && doc == nil }
+    var managerMood: MBManagerMood { isAlert ? .worried : MBManagerMood.forTone(MBEvent.Tone(store: tone)) }
+}
+
 struct DecisionCardSummary: Equatable, Sendable, Identifiable {
     var id: Int
     var sender: String
     var role: String
-    var face: MBArtKey?
-    var companyName: String?
+    var mood: MBManagerMood
     var companyID: Int
     var question: String
     var expiry: Double?
@@ -35,15 +39,7 @@ struct DecisionCardSummary: Equatable, Sendable, Identifiable {
 
     @MainActor
     static func make(_ m: Message, in e: GameEngine) -> DecisionCardSummary {
-        let parts: [String] = m.from.split(separator: ",", maxSplits: 1).map { String($0).trimmingCharacters(in: .whitespaces) }
-        let sender: String = parts.first ?? ""
         let company: String = m.companyID != 0 ? (e.state.company(m.companyID)?.name ?? "") : ""
-        var subtitle: [String] = []
-        for part in [parts.count > 1 ? parts[1] : "", company] where !part.isEmpty {
-            let repeated: Bool = part.caseInsensitiveCompare(sender) == .orderedSame
-                || subtitle.contains { (s: String) -> Bool in s.localizedCaseInsensitiveContains(part) }
-            if !repeated { subtitle.append(part) }
-        }
         let day: Int = e.state.week * 7 + e.state.day
         var fraction: Double? = nil
         var text = ""
@@ -56,9 +52,8 @@ struct DecisionCardSummary: Equatable, Sendable, Identifiable {
         }
         let look: MBDecisionLook = MBDecisionEvents.decisionLook(m, e) ?? .plain
         return DecisionCardSummary(
-            id: m.id, sender: sender, role: subtitle.joined(separator: " \u{00B7} "),
-            face: m.inboxFace(e).map { MBArtKey.face($0) },
-            companyName: nil, companyID: m.companyID,
+            id: m.id, sender: MBManager.name, role: company.isEmpty ? MBManager.role : company,
+            mood: m.managerMood, companyID: m.companyID,
             question: withoutCompany(e.displayText(look.intro ?? m.title, companyID: m.companyID), company: company),
             expiry: fraction, expiryText: text,
             isStrategic: m.sev >= 3 && m.kind == "decision",

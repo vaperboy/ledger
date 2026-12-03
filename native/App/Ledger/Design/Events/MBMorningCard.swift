@@ -21,11 +21,17 @@ struct MBMorningCard: View {
 
     var body: some View {
         VStack(spacing: MB.Space.m) {
-            Text("In \(currency.display(summary.moneyIn)) \u{00B7} Out \(currency.display(summary.moneyOut))")
-                .mbText(.caption, color: MB.inkSoft)
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
+            HStack(spacing: MB.Space.m) {
+                MBPortrait(manager: summary.mood, size: .m)
+                VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                    Text(summary.managerLine).mbText(.name, color: MB.ink).lineLimit(2)
+                    Text("In \(currency.display(summary.moneyIn)) \u{00B7} Out \(currency.display(summary.moneyOut))")
+                        .mbText(.caption, color: MB.inkSoft)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                }
                 .frame(maxWidth: .infinity, alignment: .leading)
+            }
             VStack(spacing: MB.Space.s) {
                 ForEach(0..<rows.count, id: \.self) { (r: Int) in
                     HStack(spacing: MB.Space.s) {
