@@ -68,7 +68,7 @@ public struct GameEngine: Sendable {
         json["office"] = .object(["tier": "home", "city": .string(cityID ?? country.cities[0].id), "since": 0, "staff": .array([]),
                                   "rep": .object(["freq": 4, "detail": "short", "only": "managed"])])
         json["group"] = .object(["ceo": .null, "regional": .array([]), "big": .number(currency.scaledPrice(5_000_000))])
-        json["deals"] = .array([]); json["startups"] = .array([]); json["fundHold"] = .array([]); json["wealthPaid"] = 0
+        json["deals"] = .array([]); json["fundHold"] = .array([]); json["wealthPaid"] = 0
         json["stats"] = .object(["peak": 0, "bankrupt": 0, "firstWeek": 0, "years": 0, "sold": 0, "dividends": 0, "taxPaid": 0, "wagesPaid": 0])
         json["over"] = .null; json["settings"] = .object(["adv": 1, "confirm": 1]); json["flags"] = .object([:])
         json["dmode"] = 1

@@ -27,18 +27,15 @@ struct StartupsSummary: ScreenSummary {
     @MainActor static func make(_ e: GameEngine, market: StartupMarketStore) -> StartupsSummary {
         let cur: Currency = e.homeCurrency
         let founded: [Startups.Founded] = e.foundedStartups.filter { (f: Startups.Founded) -> Bool in f.live }
-        let stakes: [Startups.Stake] = e.startupStakes.filter { (s: Startups.Stake) -> Bool in s.live }
         let holdings: [(holding: CrowdHolding, startup: CrowdStartup)] = market.service.myHoldings().compactMap { (h: CrowdHolding) -> (holding: CrowdHolding, startup: CrowdStartup)? in
             market.service.startup(h.startupID).map { (s: CrowdStartup) -> (holding: CrowdHolding, startup: CrowdStartup) in (h, s) }
         }
         let own: Double = founded.reduce(0) { (a: Double, f: Startups.Founded) -> Double in a + f.valuation * f.ownership / 100 }
-        let held: Double = stakes.reduce(0) { (a: Double, s: Startups.Stake) -> Double in a + s.value }
         let crowd: Double = holdings.reduce(0) { (a: Double, x: (holding: CrowdHolding, startup: CrowdStartup)) -> Double in
             a + CrowdStartupRules.fairPrice(x.startup, percent: x.holding.percent)
         }
-        let total: Double = own + held + crowd
+        let total: Double = own + crowd
         let invested: Double = founded.reduce(0) { (a: Double, f: Startups.Founded) -> Double in a + f.invested }
-            + stakes.reduce(0) { (a: Double, s: Startups.Stake) -> Double in a + s.invested }
             + holdings.reduce(0) { (a: Double, x: (holding: CrowdHolding, startup: CrowdStartup)) -> Double in a + x.holding.paid }
         let gain: Double = total - invested
         let short: Int = founded.filter { (f: Startups.Founded) -> Bool in f.runwayWeeks < 8 }.count
@@ -46,7 +43,7 @@ struct StartupsSummary: ScreenSummary {
 
         var parts: [String] = []
         if !founded.isEmpty { parts.append(founded.count == 1 ? "1 startup of your own" : "\(founded.count) startups of your own") }
-        let shares: Int = holdings.count + stakes.count
+        let shares: Int = holdings.count
         if shares > 0 { parts.append(shares == 1 ? "shares in 1 startup" : "shares in \(shares) startups") }
 
         var notes: [StartupsNote] = []
@@ -58,7 +55,7 @@ struct StartupsSummary: ScreenSummary {
             let pct: Int = Int(saturating: (gain / invested * 100).rounded())
             changeLine = (gain >= 0 ? "+" : "\u{2212}") + cur.short(abs(gain)) + " (" + (pct >= 0 ? "+" : "\u{2212}") + "\(abs(pct))%) on \(cur.short(invested)) put in"
         }
-        let isEmpty: Bool = founded.isEmpty && stakes.isEmpty && holdings.isEmpty
+        let isEmpty: Bool = founded.isEmpty && holdings.isEmpty
         let lock: UnlockRoadmapItem? = e.unlockRoadmap().first { (i: UnlockRoadmapItem) -> Bool in i.id == "gate.ventures" }
         return StartupsSummary(currency: cur, isEmpty: isEmpty, total: total, invested: invested, gain: gain, shortRunway: short,
                                readyToLaunch: ready, parts: parts.joined(separator: " \u{00B7} "), changeLine: changeLine, notes: notes,
@@ -72,7 +69,7 @@ struct StartupsKey: Hashable {
 }
 
 enum StartupSheet: Identifiable, Equatable {
-    case found, launch(Int), open(Int), invest(String), buy(String), sell(String), sellStake(Int)
+    case found, launch(Int), open(Int), invest(String), buy(String), sell(String)
     var id: String {
         switch self {
         case .found: return "found"
@@ -81,7 +78,6 @@ enum StartupSheet: Identifiable, Equatable {
         case .invest(let s): return "invest-" + s
         case .buy(let s): return "buy-" + s
         case .sell(let s): return "sell-" + s
-        case .sellStake(let n): return "sellstake-\(n)"
         }
     }
 
@@ -106,7 +102,6 @@ struct StartupSheetContent: View {
         case .invest(let id): InvestStartupSheet(startupID: id)
         case .buy(let id): BuySharesSheet(offerID: id)
         case .sell(let id): SellSharesSheet(startupID: id)
-        case .sellStake(let id): SellStakeSheet(stakeID: id)
         }
     }
 }
@@ -164,15 +159,43 @@ struct StartupsView: View {
             } else {
                 switch p {
                 case .yours:
-                    StartupsHeader(summary: s, found: { sheet = .found }).coachAnchor(.venturesHeader)
-                    YourStartupsSection(engine: e, listings: listings, sheet: $sheet)
+                    if online.isSignedIn {
+                        StartupsHeader(summary: s, found: { sheet = .found }).coachAnchor(.venturesHeader)
+                        YourStartupsSection(engine: e, listings: listings, sheet: $sheet)
+                    } else {
+                        StartupsSignInCard()
+                        if e.foundedStartups.contains(where: { (f: Startups.Founded) -> Bool in f.live }) {
+                            YourStartupsSection(engine: e, listings: listings, sheet: $sheet)
+                        }
+                    }
                 case .browse:
-                    StartupBrowseSection(sheet: $sheet).coachTopStrip(.venturesBacking, height: 56)
+                    if online.isSignedIn {
+                        StartupBrowseSection(sheet: $sheet).coachTopStrip(.venturesBacking, height: 56)
+                    } else {
+                        StartupsSignInCard()
+                    }
                 case .shares:
-                    StartupSharesSection(engine: e, sheet: $sheet, onBrowse: { part = .browse })
+                    if online.isSignedIn {
+                        StartupSharesSection(engine: e, onBrowse: { part = .browse })
+                    } else {
+                        StartupsSignInCard()
+                    }
                 }
             }
         }
+    }
+}
+
+struct StartupsSignInCard: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: MB.Space.m) {
+            Text("Sign in to use startups").mbText(.cardTitle)
+            Text("Founders and investors are other players.").mbText(.caption, color: MB.inkSoft)
+            SignInButtons()
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .mbCard()
+        .accessibilityIdentifier("startups-sign-in")
     }
 }
 

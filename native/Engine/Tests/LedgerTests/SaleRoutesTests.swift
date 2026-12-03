@@ -22,10 +22,22 @@ final class SaleRoutesTests: XCTestCase {
         for _ in 0..<weeks { e.update { s, d, c in s.week += 1; CompanySale.weekly(&s, data: d, context: c) } }
     }
 
+    func testAnOpenListingGetsOffersOnlyFromPlayersAndKeepsTheirName() throws {
+        var (e, id) = try shop()
+        XCTAssertEqual(e.startSale(companyID: id, percent: 100, method: .offers), .started)
+        tick(&e, weeks: 3)
+        XCTAssertTrue(try XCTUnwrap(e.saleListing(companyID: id)).offers.isEmpty, "the engine invents no buyer")
+        let worth = CompanySale.estimatedValue(e.state, companyID: id, data: e.data)
+        XCTAssertTrue(e.addPlayerSaleOffer(companyID: id, buyer: CompanySale.PlayerBuyer(name: "Bea", profileCode: "PB"), price: worth))
+        let offer = try XCTUnwrap(e.saleListing(companyID: id)?.offers.first)
+        XCTAssertEqual(offer.buyer, "Bea")
+        XCTAssertFalse(e.state.inbox.contains { $0.body.contains("(player)") || $0.from.contains("(player)") })
+    }
+
     func testAuctionTakesBidsOnlyFromPlayersAboveTheReserveThenHammerSellsAndBooksBalance() throws {
         var (e, id) = try shop()
         let value = CompanySale.estimatedValue(e.state, companyID: id, data: e.data)
-        XCTAssertEqual(e.startSale(companyID: id, percent: 100, method: .auction, reserve: value * 0.3), .started)
+        XCTAssertEqual(e.startSale(companyID: id, percent: 100, method: .bidding, reserve: value * 0.3), .started)
         var l = try XCTUnwrap(e.saleListing(companyID: id))
         XCTAssertEqual(l.route, "auction")
         XCTAssertEqual(l.round, 1)
@@ -50,11 +62,11 @@ final class SaleRoutesTests: XCTestCase {
     func testAuctionWithoutBidsEndsUnsoldAndOnlyWholeCompaniesGoToAuction() throws {
         var (c, idc) = try shop(seed: 23)
         let v = CompanySale.estimatedValue(c.state, companyID: idc, data: c.data)
-        XCTAssertEqual(c.startSale(companyID: idc, percent: 100, method: .auction, reserve: v * 0.3), .started)
+        XCTAssertEqual(c.startSale(companyID: idc, percent: 100, method: .bidding, reserve: v * 0.3), .started)
         tick(&c, weeks: 8)
         XCTAssertNil(c.saleListing(companyID: idc), "the auction ended with no sale")
         XCTAssertEqual(c.state.company(idc)?.status, .open)
-        guard case .refused = c.startSale(companyID: idc, percent: 40, method: .auction) else { return XCTFail("a part cannot go to auction") }
+        guard case .refused = c.startSale(companyID: idc, percent: 40, method: .bidding) else { return XCTFail("a part cannot go to auction") }
     }
 
     func testOneQuoteShowsValueFeeTaxAndWhatYouKeepForEveryMethod() throws {
@@ -77,7 +89,7 @@ final class SaleRoutesTests: XCTestCase {
         let l = try XCTUnwrap(e.saleListing(companyID: id))
         XCTAssertEqual(l.pct, 40)
         XCTAssertEqual(l.route, "private")
-        guard case .refused = e.startSale(companyID: id, percent: 40, method: .auction) else { return XCTFail("one sale at a time") }
+        guard case .refused = e.startSale(companyID: id, percent: 40, method: .bidding) else { return XCTFail("one sale at a time") }
         guard case .refused = e.startSale(companyID: id, percent: 40, method: .ipo) else { return XCTFail("a listed company cannot also go public") }
     }
 

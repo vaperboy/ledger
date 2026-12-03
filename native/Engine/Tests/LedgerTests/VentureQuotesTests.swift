@@ -11,8 +11,6 @@ final class VentureQuotesTests: XCTestCase {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 92)
         e.update { s, _, _ in
             Ledger.move(&s, .me, 900_000_000, why: "Test funds")
-            LegacyStakes.add(&s, name: "Harborly", amount: 1_000_000, postMoney: 5_000_000)
-            LegacyStakes.add(&s, name: "Lumenio", amount: 2_000_000, postMoney: 8_000_000)
         }
         return e
     }
@@ -25,27 +23,6 @@ final class VentureQuotesTests: XCTestCase {
         XCTAssertEqual(e.fundCommitCheck(offerID: offer.id, amount: 1).result, .tooSmall)
         XCTAssertEqual(e.fundCommitCheck(offerID: offer.id, amount: check.netWorth * 2).result, .notRichEnough)
         XCTAssertEqual(e.commitToFund(offerID: offer.id, amount: offer.minimum), check.result)
-    }
-
-    func testStakeSaleQuoteAndAskingPrice() throws {
-        var e = try rich()
-        let ids = e.startupStakes.map { $0.id }
-        let q = e.startupStakeSellQuote(stakeID: ids[0], fraction: 0.5)
-        XCTAssertTrue(q.ok)
-        XCTAssertEqual(q.factor, 0.72, accuracy: 1e-9)
-        let before = Payments.liquid(e.state)
-        XCTAssertEqual(e.sellStartupStake(stakeID: ids[0], fraction: 0.5, askingMultiplier: nil), .sold(q.proceeds))
-        XCTAssertEqual(Payments.liquid(e.state) - before, q.proceeds, accuracy: 0.01)
-        let q1 = e.startupStakeSellQuote(stakeID: ids[1], fraction: 0.5)
-        XCTAssertEqual(e.sellStartupStake(stakeID: ids[1], fraction: 0.5, askingMultiplier: 0.8).proceeds, jsRound(q1.proceeds * 0.8), accuracy: 0.01)
-        let pct = e.startupStakes[1].ownership
-        let hi = e.sellStartupStake(stakeID: ids[1], fraction: 0.5, askingMultiplier: 9)
-        if case .sold = hi { XCTFail("above the buyer's valuation") }
-        XCTAssertEqual(e.startupStakes[1].ownership, pct, accuracy: 1e-9)
-        if case .declined = hi {
-            guard case .declined = e.sellStartupStake(stakeID: ids[1], fraction: 0.5, askingMultiplier: 1.39) else { return XCTFail("talks are closed for the week") }
-        }
-        XCTAssertTrue(Ledger.gaps(e.state).isEmpty, "\(Ledger.gaps(e.state))")
     }
 
     func testFundSecondaryAskCounterAcceptedExactly() throws {
@@ -89,15 +66,5 @@ final class VentureQuotesTests: XCTestCase {
         XCTAssertEqual(before - Payments.liquid(e.state), q.price, accuracy: 0.01)
         XCTAssertEqual(e.buyGroupStake(groupID: "g1", fraction: 0.1, multiplier: 1.1, chance: 0), .failure(.outbid))
         XCTAssertEqual(e.buyGroupStake(groupID: "g1", fraction: 0.95, multiplier: 1.1, chance: 1), .failure(.alreadyHold(0.1)))
-    }
-}
-
-enum LegacyStakes {
-    static func add(_ s: inout GameState, name: String, amount: Double, postMoney: Double) {
-        let pct = amount / postMoney * 100
-        let f: JSONValue = .object(["id": .number(Double(s.makeID())), "name": .string(name), "sec": "SaaS / Software", "q": 0.6, "st": "live", "stage": 0, "pct": .number(pct),
-                                    "in": .number(amount), "val": .number(postMoney), "w0": .number(Double(s.week)), "wNext": .number(Double(s.week + 40)), "seat": .bool(pct >= 20),
-                                    "help": 0, "rounds": .array([])])
-        s.rest["startups"] = .array((s.rest["startups"]?.array ?? []) + [f])
     }
 }

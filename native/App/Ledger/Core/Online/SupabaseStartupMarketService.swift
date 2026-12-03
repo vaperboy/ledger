@@ -8,9 +8,6 @@ final class SupabaseStartupMarketService: StartupMarketService, @unchecked Senda
     var onChange: (() -> Void)?
 
     private let online: SupabaseOnlineService
-    var device: MockStartupMarketService {
-        didSet { device.onChange = { [weak self] in self?.onChange?() } }
-    }
     private let lock = NSLock()
 
     private var isLive = false
@@ -25,44 +22,37 @@ final class SupabaseStartupMarketService: StartupMarketService, @unchecked Senda
     private var events: [StartupMarketEvent] = []
     private var reported: [String: String] = [:]
 
-    init(online: SupabaseOnlineService, device: MockStartupMarketService = MockStartupMarketService()) {
+    init(online: SupabaseOnlineService) {
         self.online = online
-        self.device = device
-        device.onChange = { [weak self] in self?.onChange?() }
     }
 
     var live: Bool { lock.withLock { isLive } }
     var serverAuthoritative: Bool { lock.withLock { signedIn } }
     var accountWeeks: Int? { lock.withLock { isLive ? weeks : nil } }
-    var hasActivity: Bool { live || (!serverAuthoritative && device.hasActivity) }
     var myLinkKeys: Set<String> {
-        lock.withLock { () -> Set<String> in isLive ? (linkKey.isEmpty ? [CrowdStartups.me] : [CrowdStartups.me, linkKey]) : (signedIn ? [CrowdStartups.me] : device.myLinkKeys) }
+        lock.withLock { () -> Set<String> in isLive ? (linkKey.isEmpty ? [CrowdStartups.me] : [CrowdStartups.me, linkKey]) : [CrowdStartups.me] }
     }
 
     func startups() -> [CrowdStartup] {
-        let list: [CrowdStartup]? = lock.withLock { isLive ? rows : nil }
-        return list ?? (serverAuthoritative ? [] : device.startups())
+        lock.withLock { isLive ? rows : [] }
     }
 
     func startup(_ id: String) -> CrowdStartup? {
-        let found: (Bool, CrowdStartup?) = lock.withLock { (isLive, rows.first { (s: CrowdStartup) -> Bool in s.id == id }) }
-        return found.0 ? found.1 : (serverAuthoritative ? nil : device.startup(id))
+        lock.withLock { isLive ? rows.first { (s: CrowdStartup) -> Bool in s.id == id } : nil }
     }
 
     func myHoldings() -> [CrowdHolding] {
-        let list: [CrowdHolding]? = lock.withLock { isLive ? holdings : nil }
-        return list ?? (serverAuthoritative ? [] : device.myHoldings())
+        lock.withLock { isLive ? holdings : [] }
     }
 
     func offers(startupID: String) -> [StartupShareOffer] {
-        let list: [StartupShareOffer]? = lock.withLock { isLive ? (offerRows[startupID] ?? []) : nil }
-        return list ?? (serverAuthoritative ? [] : device.offers(startupID: startupID))
+        lock.withLock { isLive ? (offerRows[startupID] ?? []) : [] }
     }
 
     func offered(startupID: String) -> Double { lock.withLock { onOffer[startupID] ?? 0 } }
 
-    func advance(today: Int, scale: Double, own: [String: CrowdStartups.Progress]) -> [StartupMarketEvent] {
-        guard live else { return serverAuthoritative ? [] : device.advance(today: today, scale: scale, own: own) }
+    func advance() -> [StartupMarketEvent] {
+        guard live else { return [] }
         return lock.withLock { () -> [StartupMarketEvent] in
             let out: [StartupMarketEvent] = events
             events = []

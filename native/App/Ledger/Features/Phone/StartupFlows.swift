@@ -214,13 +214,12 @@ struct SellSharesSheet: View {
         let rate: Double = market.gainsRate(e)
         let basis: Double = h.paid * share
         let gainsTax: Double = max(0, price - basis) * rate
-        let offering: Bool = market.server != nil
         if today < h.lockedUntil() {
             MBEmptyState.nothingYet(title: CrowdStartupRules.SaleRefusal.locked(untilDay: h.lockedUntil()).message)
         } else if fair <= 0 {
             MBEmptyState.nothingYet(title: "These shares are worth nothing now, so they cannot be priced.")
-        } else if market.server == nil && market.deviceBuyer(startupID: st.id) == nil {
-            MBEmptyState.nothingYet(title: "Nobody is buying shares in this startup now.")
+        } else if market.server == nil {
+            MBEmptyState.nothingYet(title: StartupMarketStore.signInWords)
         } else {
             VStack(alignment: .leading, spacing: MB.Space.m) {
                 MBOrderTicket(
@@ -236,8 +235,8 @@ struct SellSharesSheet: View {
                         .init(id: "tax", label: "Tax on your gain", amount: gainsTax, text: nil),
                         .init(id: "receive", label: "You receive", amount: price - gainsTax, text: nil),
                     ],
-                    holdTitle: offering ? "Hold to offer" : "Hold to sell",
-                    doneTitle: offering ? "Offered" : "Sold",
+                    holdTitle: "Hold to offer",
+                    doneTitle: "Offered",
                     tone: .danger,
                     phase: $phase,
                     onHold: {
@@ -253,8 +252,7 @@ struct SellSharesSheet: View {
                 ) {
                     MBSegmented(selection: $share, items: [0.25, 0.5, 1.0], title: { (v: Double) -> String in v == 1.0 ? "All" : "\(Int(saturating: v * 100))%" }, style: .range, label: "How much")
                 }
-                Text(offering ? "Your shares go on offer at this price; you are paid when a buyer takes them. The buyer pays a transfer tax on top. A loss gets no tax back."
-                               : "The buyer pays a transfer tax on top. A sale cannot be undone, and a loss gets no tax back.")
+                Text("Your shares go on offer at this price; you are paid when a buyer takes them. The buyer pays a transfer tax on top. A loss gets no tax back.")
                     .mbText(.caption, color: MB.inkSoft)
                     .fixedSize(horizontal: false, vertical: true)
             }

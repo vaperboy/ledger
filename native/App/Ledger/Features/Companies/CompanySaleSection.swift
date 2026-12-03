@@ -145,7 +145,7 @@ struct SaleBidLadder: View, Equatable {
 
     private var header: some View {
         HStack(alignment: .center, spacing: MB.Space.s) {
-            Text(isAuction ? "Auction" : "Offers").mbText(.cardTitle, color: MB.ink)
+            Text(isAuction ? "Bidding" : "Offers").mbText(.cardTitle, color: MB.ink)
             Spacer(minLength: MB.Space.s)
             if isAuction {
                 MBRingGauge(value: Double(min(3, listing.round)) / 3, label: "Round", tone: .brass, size: .s28, style: .segments(3))
@@ -300,15 +300,14 @@ struct CompanySaleSection: View {
                 } else if s.isListedPublic {
                     PublicCompanyCard(engine: engine, company: company)
                 } else {
-                    Button("Sell or go public") { MBHaptics.play(.tick); sellOpen = true }
+                    Button("Sell company") { MBHaptics.play(.tick); sellOpen = true }
                         .buttonStyle(MBPrimaryButtonStyle(size: .large))
                         .accessibilityIdentifier("sell-open")
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .mbCard()
-            SaleToPlayersCard(companyID: company.id)
-                .mbSheet(isPresented: $sellOpen, detent: .fit) { CompanySellSheet(companyID: company.id).environment(store) }
+            .mbSheet(isPresented: $sellOpen, detent: .fit) { CompanySellSheet(companyID: company.id).environment(store) }
         }
     }
 

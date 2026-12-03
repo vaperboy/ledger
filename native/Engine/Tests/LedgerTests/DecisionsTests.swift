@@ -82,7 +82,7 @@ final class DecisionsTests: XCTestCase {
                 s.companies[i].reputation = 70
                 s.companies[i].monthlyHistory = (0..<12).map { MonthRecord(monthIndex: $0, revenue: 400_000, profit: 90_000, cash: 0) }
             }
-            XCTAssertTrue(CompanySale.startPlayerListing(&s, companyID: id, days: 7))
+            XCTAssertTrue(CompanySale.startListing(&s, companyID: id))
             let worth = CompanySale.estimatedValue(s, companyID: id, data: data)
             XCTAssertTrue(CompanySale.addPlayerOffer(&s, companyID: id, buyer: CompanySale.PlayerBuyer(name: "Bea", profileCode: "PB"), price: worth, context: ctx))
         }

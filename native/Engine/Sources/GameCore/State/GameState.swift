@@ -80,6 +80,7 @@ public struct GameState: Codable, Equatable, Sendable {
         if !pooled { cash += companies.reduce(0) { $0 + $1.cash } }
         if oldSavings > 0 { cash += oldSavings; openingCash += oldSavings }
         dissolveHoldings()
+        retireStartupStakes()
         dropFinanceManagers()
         mirrorCash()
     }

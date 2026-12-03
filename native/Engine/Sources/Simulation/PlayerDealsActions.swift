@@ -58,15 +58,6 @@ public extension GameEngine {
 
     func playerSaleUntil(companyID: Int) -> Int? { PlayerDeals.playerListingUntil(state, companyID: companyID) }
 
-    @discardableResult
-    mutating func startSaleToPlayers(companyID: Int, days: Int) -> Bool {
-        var ok = false
-        update { s, _, _ in ok = CompanySale.startPlayerListing(&s, companyID: companyID, days: days) }
-        return ok
-    }
-
-    mutating func stopSaleToPlayers(companyID: Int) { update { s, _, _ in PlayerDeals.hideFromPlayers(&s, companyID: companyID) } }
-
     func companyListing(companyID: Int, ownerID: String, ownerName: String, profileCode: String, linkKey: String, askPrice: Double) -> PlayerDeals.CompanyListing? {
         PlayerDeals.listing(state, companyID: companyID, ownerID: ownerID, ownerName: ownerName, profileCode: profileCode, linkKey: linkKey, askPrice: askPrice, data: data)
     }

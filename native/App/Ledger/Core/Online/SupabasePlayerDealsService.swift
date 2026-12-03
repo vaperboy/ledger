@@ -7,7 +7,6 @@ final class SupabasePlayerDealsService: PlayerDealsService, @unchecked Sendable 
     var onChange: (() -> Void)?
 
     private let online: SupabaseOnlineService
-    private let device: MockPlayerDealsService
     private let lock = NSLock()
 
     private struct Sent { var listing: PlayerDeals.FranchiseListing; var at: Date }
@@ -15,7 +14,6 @@ final class SupabasePlayerDealsService: PlayerDealsService, @unchecked Sendable 
     private struct PendingAnswer: Codable, Equatable { var key: String; var code: String; var accept: Bool }
 
     private var isLive = false
-    private var attempted = false
     private var save = ""
     private var others: [PlayerDeals.FranchiseListing] = []
     private var linkKey = ""
@@ -43,17 +41,15 @@ final class SupabasePlayerDealsService: PlayerDealsService, @unchecked Sendable 
     private static let answersKey = "deals.answers.v1"
     private static let republish: TimeInterval = 12 * 3600
 
-    init(online: SupabaseOnlineService, device: MockPlayerDealsService = MockPlayerDealsService()) {
+    init(online: SupabaseOnlineService) {
         self.online = online
-        self.device = device
-        device.onChange = { [weak self] in self?.onChange?() }
         if let data = UserDefaults.standard.data(forKey: Self.answersKey), let saved = try? JSONDecoder().decode([PendingAnswer].self, from: data) { answers = saved }
     }
 
     private var live: Bool { lock.withLock { isLive } }
 
     var buyerLinkKeys: Set<String> {
-        lock.withLock { () -> Set<String> in isLive ? (linkKey.isEmpty ? ["me"] : ["me", linkKey]) : device.buyerLinkKeys }
+        lock.withLock { () -> Set<String> in isLive ? (linkKey.isEmpty ? ["me"] : ["me", linkKey]) : ["me"] }
     }
 
     var offersAnsweredLater: Bool { live }
@@ -73,13 +69,11 @@ final class SupabasePlayerDealsService: PlayerDealsService, @unchecked Sendable 
     private func serverKey(_ listingID: String) -> String { lock.withLock { save + "." + listingID } }
 
     func franchiseOffers(today: Int) -> [PlayerDeals.FranchiseListing] {
-        let list: [PlayerDeals.FranchiseListing]? = lock.withLock { isLive ? others : (attempted ? nil : []) }
-        return list ?? device.franchiseOffers(today: today)
+        lock.withLock { isLive ? others : [] }
     }
 
     func companyOffers(today: Int) -> [PlayerDeals.CompanyListing] {
-        let rows: [CompanyRow]? = lock.withLock { isLive ? companyRows : (attempted ? nil : []) }
-        guard let rows else { return device.companyOffers(today: today) }
+        let rows: [CompanyRow] = lock.withLock { isLive ? companyRows : [] }
         return rows.map { (r: CompanyRow) -> PlayerDeals.CompanyListing in
             var l: PlayerDeals.CompanyListing = PlayerDeals.listing(fromSnapshot: r.snapshot, id: r.id, ownerID: r.ownerID, ownerName: r.ownerName, profileCode: r.profileCode,
                                                                    linkKey: r.linkKey, isFriend: r.isFriend, askPrice: r.ask, expiresDay: today + Int(r.daysLeft) - 1, currencyCode: r.currency)
@@ -89,17 +83,8 @@ final class SupabasePlayerDealsService: PlayerDealsService, @unchecked Sendable 
         }
     }
 
-    func makeOffer(listingID: String, price: Double, round: Int, today: Int) -> PlayerDeals.Reply {
-        live ? .refuse : device.makeOffer(listingID: listingID, price: price, round: round, today: today)
-    }
-
-    func soldToPlayer(listingID: String) { if !live { device.soldToPlayer(listingID: listingID) } }
-
     func advance(today: Int) -> [PlayerDealsEvent] {
-        guard live else {
-            let tried: Bool = lock.withLock { attempted }
-            return tried ? device.advance(today: today) : []
-        }
+        guard live else { return [] }
         return lock.withLock { () -> [PlayerDealsEvent] in
             let out: [PlayerDealsEvent] = events
             events = []
@@ -108,7 +93,7 @@ final class SupabasePlayerDealsService: PlayerDealsService, @unchecked Sendable 
     }
 
     func publish(franchise l: PlayerDeals.FranchiseListing) {
-        guard live else { device.publish(franchise: l); return }
+        guard live else { return }
         let key: String = serverKey(l.id)
         let due: Bool = lock.withLock { () -> Bool in
             if let s = sent[key], s.listing == l, Date().timeIntervalSince(s.at) < Self.republish { return false }
@@ -134,7 +119,7 @@ final class SupabasePlayerDealsService: PlayerDealsService, @unchecked Sendable 
     }
 
     func withdrawFranchise(companyID: Int) {
-        guard live else { device.withdrawFranchise(companyID: companyID); return }
+        guard live else { return }
         let key: String = serverKey("F\(companyID)")
         let listed: Bool = lock.withLock { () -> Bool in
             let was: Bool = sent[key] != nil || held.contains(key)
@@ -151,10 +136,10 @@ final class SupabasePlayerDealsService: PlayerDealsService, @unchecked Sendable 
         }
     }
 
-    func publish(company l: PlayerDeals.CompanyListing) { if !live { device.publish(company: l) } }
+    func publish(company l: PlayerDeals.CompanyListing) {}
 
     func publish(company l: PlayerDeals.CompanyListing, currency: String, rate: Double, today: Int) {
-        guard live else { device.publish(company: l); return }
+        guard live else { return }
         let cur: PlayerDeals.CompanyListing = PlayerDeals.scaled(l, by: 1 / max(0.0001, rate))
         let share: Double = min(1, max(0.0001, (cur.share * 10000).rounded() / 10000))
         let value: Double = (PlayerDeals.value(cur) * share * 100).rounded() / 100
@@ -185,7 +170,7 @@ final class SupabasePlayerDealsService: PlayerDealsService, @unchecked Sendable 
     }
 
     func withdrawCompany(companyID: Int) {
-        guard live else { device.withdrawCompany(companyID: companyID); return }
+        guard live else { return }
         let key: String = serverKey("C\(companyID)")
         let listed: Bool = lock.withLock { () -> Bool in
             let was: Bool = sentCompanies[key] != nil || heldCompanies.contains(key)
@@ -373,7 +358,6 @@ final class SupabasePlayerDealsService: PlayerDealsService, @unchecked Sendable 
     }
 
     private func read() async {
-        defer { lock.withLock { attempted = true } }
         guard await online.signedInUserID() != nil else {
             lock.withLock { isLive = false }
             onChange?()

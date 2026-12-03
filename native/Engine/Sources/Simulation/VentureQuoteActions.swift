@@ -6,16 +6,6 @@ import Events
 
 public extension GameEngine {
 
-    func startupStakeSellQuote(stakeID: Int, fraction: Double) -> VentureSale.Quote {
-        Startups.sellQuote(state, stakeID: stakeID, fraction: fraction)
-    }
-    @discardableResult
-    mutating func sellStartupStake(stakeID: Int, fraction: Double, askingMultiplier: Double?) -> VentureSale.Outcome {
-        var r = VentureSale.Outcome.unavailable("You hold no such stake.")
-        update { s, _, _ in r = Startups.sellAsking(&s, stakeID: stakeID, fraction: fraction, askMultiplier: askingMultiplier) }
-        return r
-    }
-
     func fundCommitCheck(offerID: String, amount: Double) -> PrivateEquity.CommitCheck {
         PrivateEquity.commitCheck(state, offerID: offerID, amount: amount, data: data)
     }

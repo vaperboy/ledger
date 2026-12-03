@@ -5,7 +5,7 @@ import Finance
 
 public enum PlayerDeals {
     public static let offerDays: [Int] = [1, 3, 7, 14, 30]
-    public static let auctionDays = 21
+    public static let biddingDays = 21
 
     public static func today(_ s: GameState) -> Int { s.week * 7 + s.day }
 
@@ -292,20 +292,12 @@ public enum PlayerDeals {
 
     @discardableResult
     public static func showToPlayers(_ s: inout GameState, companyID: Int, days: Int) -> Bool {
-        guard offerDays.contains(days) || days == auctionDays else { return false }
+        guard offerDays.contains(days) || days == biddingDays else { return false }
         var list = s.rest["sales"]?.array ?? []
         guard let k = list.firstIndex(where: { $0["co"].int == companyID }) else { return false }
         list[k]["pl"] = .number(Double(today(s) + days))
         s.rest["sales"] = .array(list)
         return true
-    }
-
-    public static func hideFromPlayers(_ s: inout GameState, companyID: Int) {
-        var list = s.rest["sales"]?.array ?? []
-        guard let k = list.firstIndex(where: { $0["co"].int == companyID }), !list[k]["pl"].isNull else { return }
-        list[k]["pl"] = .null
-        list[k]["offers"] = .array(list[k]["offers"].array.filter { $0["k"].string != "player" })
-        s.rest["sales"] = .array(list)
     }
 
     public static func weekly(_ s: inout GameState) {

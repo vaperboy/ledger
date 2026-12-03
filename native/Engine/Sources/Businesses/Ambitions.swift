@@ -71,7 +71,7 @@ public enum Ambitions {
         var listed: Bool { live.contains { PublicExchange.isRegistered(s, companyID: $0.id) } }
         var partSold: Bool { live.contains { c100($0) < 99.9 } }
         var portfolio: Double { let n = Valuation.netWorth(s, trades: data.catalog); return n.investments }
-        var stakes: Double { Double((s.rest["startups"]?.array ?? []).filter { $0["st"].string != "exit" && $0["pct"].double > 0 }.count) }
+        var startups: Double { Double((s.rest["founded"]?.array ?? []).count) }
         var franchAbroad: Bool { live.contains { $0.countryCode != s.homeCountryCode && (!$0.value("franchise").isNull || !$0.value("foreignOf").isNull || !$0.value("branch").isNull) } || s.companies.contains { !$0.value("fr")["masters"].array.isEmpty } }
         lazy var marketShare: (best: Double, no1: Double) = {
             var best = 0.0, no1 = 0.0
@@ -134,8 +134,8 @@ public enum Ambitions {
         case ("champion", 1): return [m("h2a", "A company rated 4.6 or better (200+ reviews)", F.rating(4.6, 200), 1), m("h2b", "A 30% margin with sales over \(ms(10e6))", F.marginBest(K(10e6)) * 100, 30), m("h2c", "A company abroad", b(F.abroad).0, 1), m("h2d", "Profit of \(ms(700000)) per person", F.profitPerPerson, K(700000))]
         case ("champion", _): return [m("h3a", "\(Int(3 * f)) companies rated 4.5 or better", F.rating(4.5, 200), 3 * f), m("h3b", "A 35% margin with sales over \(ms(50e6 * f))", F.marginBest(K(50e6 * f)) * 100, 35), m("h3c", "Profit of \(ms(1.5e6 * f)) per person", F.profitPerPerson, K(1.5e6 * f))]
         case ("financier", 0): return [m("f1a", "Sell a stake in one of your companies", b(F.partSold).0, 1), m("f1b", "Investments worth \(ms(5e6))", F.portfolio, K(5e6)), m("f1c", "Own a power producer or an oil and gas company", b(F.has("power") || F.has("oilgas")).0, 1)]
-        case ("financier", 1): return [m("f2a", "Own an oil and gas company", b(F.has("oilgas")).0, 1), m("f2b", "Stakes in 2 startups", F.stakes, 2), m("f2c", "A company listed on the stock exchange", b(F.listed).0, 1), m("f2d", "Investments worth \(ms(100e6))", F.portfolio, K(100e6))]
-        case ("financier", _): return [m("f3a", "Group sales of \(ms(500e6 * f)) a year", F.rev, K(500e6 * f)), m("f3b", "Net worth of \(ms(2e9 * f))", F.nw, K(2e9 * f)), m("f3c", "Stakes in \(Int(5 * f)) startups", F.stakes, 5 * f)]
+        case ("financier", 1): return [m("f2a", "Own an oil and gas company", b(F.has("oilgas")).0, 1), m("f2b", "Open 2 startups", F.startups, 2), m("f2c", "A company listed on the stock exchange", b(F.listed).0, 1), m("f2d", "Investments worth \(ms(100e6))", F.portfolio, K(100e6))]
+        case ("financier", _): return [m("f3a", "Group sales of \(ms(500e6 * f)) a year", F.rev, K(500e6 * f)), m("f3b", "Net worth of \(ms(2e9 * f))", F.nw, K(2e9 * f)), m("f3c", "Open \(Int(5 * f)) startups", F.startups, 5 * f)]
         case ("global", 0): return [m("g1a", "Companies in two countries", F.countries, 2), m("g1b", "A franchise or branch abroad", b(F.franchAbroad).0, 1), m("g1c", "Group sales of \(ms(20e6)) a year", F.rev, K(20e6))]
         case ("global", 1): return [m("g2a", "Companies in four countries", F.countries, 4), m("g2b", "30% of sales from abroad", F.abroadShare * 100, 30), m("g2c", "Top 10 by sales in your country", F.rank("cc") <= 10 ? 1 : 0, 1)]
         case ("global", _): let n = min(15, 8 + 3 * lg); return [m("g3a", "Companies in \(Int(n)) countries", F.countries, n), m("g3b", f > 1 ? "Top 10 by sales worldwide" : "Top 25 by sales worldwide", F.rank("world") <= (f > 1 ? 10 : 25) ? 1 : 0, 1), m("g3c", "Group sales of \(ms(2e9 * f)) a year", F.rev, K(2e9 * f))]

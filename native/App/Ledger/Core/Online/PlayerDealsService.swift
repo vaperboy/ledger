@@ -6,8 +6,6 @@ import Events
 import Simulation
 
 enum PlayerDealsEvent: Equatable {
-    case applicant(companyID: Int, PlayerDeals.PlayerApplicant)
-    case buyerOffer(companyID: Int, buyer: CompanySale.PlayerBuyer, price: Double)
     case serverApplicant(token: String, companyID: Int, PlayerDeals.PlayerApplicant)
     case franchiseAnswer(token: String, brandID: String, answer: PlayerDeals.FranchiseAnswer)
     case serverOffer(token: String, companyID: Int, buyer: CompanySale.PlayerBuyer, price: Double, currency: String)
@@ -21,8 +19,6 @@ protocol PlayerDealsService: AnyObject {
 
     func franchiseOffers(today: Int) -> [PlayerDeals.FranchiseListing]
     func companyOffers(today: Int) -> [PlayerDeals.CompanyListing]
-    func makeOffer(listingID: String, price: Double, round: Int, today: Int) -> PlayerDeals.Reply
-    func soldToPlayer(listingID: String)
 
     func publish(franchise: PlayerDeals.FranchiseListing)
     func withdrawFranchise(companyID: Int)
@@ -31,7 +27,6 @@ protocol PlayerDealsService: AnyObject {
 
     func advance(today: Int) -> [PlayerDealsEvent]
 
-    var companySalesOpen: Bool { get }
     func useSave(_ id: String)
     func refresh()
     func apply(franchise: PlayerDeals.FranchiseListing, applicant: PlayerDeals.PlayerApplicant) async throws
@@ -48,7 +43,6 @@ protocol PlayerDealsService: AnyObject {
 }
 
 extension PlayerDealsService {
-    var companySalesOpen: Bool { true }
     func useSave(_ id: String) {}
     func refresh() {}
     func apply(franchise: PlayerDeals.FranchiseListing, applicant: PlayerDeals.PlayerApplicant) async throws {}
@@ -63,6 +57,19 @@ extension PlayerDealsService {
     func reverse(offerID: String) async throws {}
 }
 
+final class OfflinePlayerDealsService: PlayerDealsService {
+    var onChange: (() -> Void)?
+    let buyerLinkKeys: Set<String> = ["me"]
+
+    func franchiseOffers(today: Int) -> [PlayerDeals.FranchiseListing] { [] }
+    func companyOffers(today: Int) -> [PlayerDeals.CompanyListing] { [] }
+    func publish(franchise: PlayerDeals.FranchiseListing) {}
+    func withdrawFranchise(companyID: Int) {}
+    func publish(company: PlayerDeals.CompanyListing) {}
+    func withdrawCompany(companyID: Int) {}
+    func advance(today: Int) -> [PlayerDealsEvent] { [] }
+}
+
 @MainActor final class PlayerDealsStore: ObservableObject {
     static let shared = PlayerDealsStore()
 
@@ -73,7 +80,7 @@ extension PlayerDealsService {
 
     nonisolated static func makeService() -> PlayerDealsService {
         if let server = OnlineBackend.shared as? SupabaseOnlineService { return SupabasePlayerDealsService(online: server) }
-        return MockPlayerDealsService()
+        return OfflinePlayerDealsService()
     }
 
     nonisolated static func makeDeskService() -> DeskService {
@@ -122,13 +129,9 @@ extension PlayerDealsService {
         syncDesk(store)
         for ev in service.advance(today: today) {
             switch ev {
-            case .applicant(let id, let a):
-                _ = book(store, e, companyID: id, applicant: a)
             case .serverApplicant(let token, let id, var a):
                 if let co = e.state.company(id) { a.capital = e.currency(for: co).scaledPrice(a.capital) }
                 if book(store, e, companyID: id, applicant: a) { service.taken(token) }
-            case .buyerOffer(let id, let b, let price):
-                _ = store.act { $0.addPlayerSaleOffer(companyID: id, buyer: b, price: price) }
             case .serverOffer(let token, let id, let b, let price, let currency):
                 let game: Double = price * e.settlementRate(currency)
                 if store.act({ $0.addPlayerSaleOffer(companyID: id, buyer: b, price: game) }) == true { service.taken(token) }

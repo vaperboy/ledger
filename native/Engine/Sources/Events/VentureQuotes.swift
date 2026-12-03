@@ -48,60 +48,6 @@ public enum VentureSale {
     }
 }
 
-public extension Startups {
-    static let stakeSellFactor = 0.72
-
-    static func stakeRecord(_ s: GameState, _ id: Int) -> JSONValue? { (s.rest["startups"]?.array ?? []).first { $0["id"].int == id } }
-
-    static func buyerReservation(_ s: GameState, _ f: JSONValue) -> Double {
-        var r = HashedRandom("\(s.seed):su:\(f["id"].int):\(s.week)")
-        let head = clamp(0.02 + (f["q"].double - 0.4) * 0.4 + Double(f["stage"].int) * 0.03 + (s.economy.demand - 1) * 0.5, 0, 0.3)
-        return 1 + head * (0.4 + 0.6 * r.next())
-    }
-
-    static func saleQuote(_ s: GameState, _ f: JSONValue, fraction: Double) -> VentureSale.Quote {
-        guard f["st"].string == "live" else { return .unavailable("That startup is no longer running.") }
-        guard fraction > 0 else { return .unavailable("Choose a share to sell.") }
-        let frac = min(1, fraction)
-        let pct = f["pct"].double, factor = stakeSellFactor
-        let fair = f["val"].double * pct / 100 * frac
-        let v = jsRound(fair * factor)
-        let left = pct * (1 - frac)
-        let cost = f["in"].double * frac
-        return VentureSale.Quote(ok: true, reason: "", fraction: frac, fairValue: fair, factor: factor, proceeds: v, costBasis: cost, taxableGain: v - cost,
-                                 askLowest: jsRound(v * VentureSale.askLowest), askHighest: jsRound(v * VentureSale.askHighest), remainingPercent: left,
-                                 closesStake: left < 0.05, keepsBoardSeat: left >= 20)
-    }
-
-    static func sellQuote(_ s: GameState, stakeID: Int, fraction: Double) -> VentureSale.Quote {
-        guard let f = stakeRecord(s, stakeID) else { return .unavailable("You hold no such stake.") }
-        return saleQuote(s, f, fraction: fraction)
-    }
-
-    @discardableResult
-    static func sellAsking(_ s: inout GameState, stakeID: Int, fraction: Double, askMultiplier: Double?) -> VentureSale.Outcome {
-        guard let f = stakeRecord(s, stakeID) else { return .unavailable("You hold no such stake.") }
-        let q = saleQuote(s, f, fraction: fraction)
-        guard q.ok else { return .unavailable(q.reason) }
-        let outcome = VentureSale.resolve(quoted: q.proceeds, askMultiplier: askMultiplier, reservation: buyerReservation(s, f), coolingDown: f["nHi"].int == s.week)
-        let week = Double(s.week)
-        guard case .sold(let v) = outcome else {
-            if case .declined = outcome { editStake(&s, stakeID) { $0["nHi"] = .number(week) } }
-            return outcome
-        }
-        Payments.playerReceives(&s, v, label: "Sold shares in \(f["name"].string)")
-        s.tax.gains += v - q.costBasis
-        let frac = q.fraction
-        editStake(&s, stakeID) { x in
-            x["pct"] = .number(x["pct"].double * (1 - frac)); x["in"] = .number(x["in"].double * (1 - frac))
-            x["seat"] = .bool(x["pct"].double >= 20)
-            if x["pct"].double < 0.05 { x["st"] = "exit" }
-        }
-        return outcome
-    }
-
-}
-
 public extension PrivateEquity {
     struct CommitCheck: Equatable {
         public var offerID: String

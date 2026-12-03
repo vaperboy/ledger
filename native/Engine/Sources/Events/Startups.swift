@@ -7,7 +7,6 @@ import Businesses
 public enum Startups {
     public static let rounds = ["Pre-seed", "Seed", "Series A", "Series B", "Growth"]
     public static let capitalWords = ["", "Low", "Medium", "High", "Very high", "Huge"]
-    public static let stakeStages = ["Seed (building product)", "Launch (finding the market)", "Growth (scaling)", "Exit-ready"]
     public static let minimumInvestment = 50_000.0
 
     public struct Product: Equatable {
@@ -325,7 +324,7 @@ public enum Startups {
         s.rest["deals_su"] = nil
         s.rest["deals_suW"] = nil
         migrateLegacy(&s, data: data)
-        guard var list = s.rest["founded"]?.array, !list.isEmpty else { weeklyStakes(&s); return }
+        guard var list = s.rest["founded"]?.array, !list.isEmpty else { return }
         for k in list.indices where list[k]["st"].string == "live" {
             var f = list[k]
             guard let co = s.company(f["cid"].int) else { f["st"] = "failed"; list[k] = f; continue }
@@ -372,138 +371,5 @@ public enum Startups {
                 edit(&s, list[k]["id"].int) { f in f["sw16"]["deals"] = .array(f["sw16"]["deals"].array.map { x in var y = x; if y["rid"].int == d["rid"].int { y["chk"] = 0 }; return y }) }
             }
         }
-        weeklyStakes(&s)
-    }
-
-    public struct Stake: Identifiable, Equatable {
-        public var id: Int
-        public var name: String, sector: String
-        public var stage: Int
-        public var live: Bool, failed: Bool
-        public var ownership: Double, invested: Double, value: Double
-        public var boardSeat: Bool
-        public var stageName: String { stakeStages[min(max(0, stage), 3)] }
-    }
-
-    static func survivalChance(quality q: Double, help: Double, stage: Int, demand: Double, bear: Bool) -> Double {
-        clamp(0.35 + q * 0.4 + help * 0.04 + (demand - 1) * 0.3 - Double(stage) * 0.04 + (bear ? -0.08 : 0), 0.1, 0.8)
-    }
-
-    static func stageMultiple(_ roll: Double) -> Double { 1.3 + roll * 0.7 }
-
-    static func exitMultiple(quality q: Double, kind: Double, roll: Double) -> Double {
-        if kind < 0.02 { return 5 + roll * 7 }
-        if kind < 0.02 + q * 0.5 { return 1 + roll * 1.5 }
-        return 0.3 + roll * 0.7
-    }
-
-    public static func stakes(_ s: GameState) -> [Stake] {
-        (s.rest["startups"]?.array ?? []).map { Stake(id: $0["id"].int, name: $0["name"].string, sector: $0["sec"].string, stage: $0["stage"].int, live: $0["st"].string == "live", failed: $0["st"].string == "failed",
-                                                      ownership: $0["pct"].double, invested: $0["in"].double, value: $0["val"].double * $0["pct"].double / 100, boardSeat: $0["seat"].bool) }
-    }
-
-    static func editStake(_ s: inout GameState, _ id: Int, _ body: (inout JSONValue) -> Void) {
-        guard var list = s.rest["startups"]?.array, let k = list.firstIndex(where: { $0["id"].int == id }) else { return }
-        body(&list[k]); s.rest["startups"] = .array(list)
-    }
-
-    @discardableResult
-    public static func help(_ s: inout GameState, stakeID: Int) -> Bool {
-        guard let f = (s.rest["startups"]?.array ?? []).first(where: { $0["id"].int == stakeID }), f["seat"].bool, f["st"].string == "live", f["helpedW"].int != s.week || f["helpedW"].isNull else { return false }
-        let wk = Double(s.week)
-        editStake(&s, stakeID) { $0["help"] = .number(min(2, $0["help"].double + 0.25)); $0["helpedW"] = .number(wk) }
-        return true
-    }
-
-    static func weeklyStakes(_ s: inout GameState) {
-        guard var list = s.rest["startups"]?.array, !list.isEmpty else { return }
-        for k in list.indices {
-            var f = list[k]
-            if f["st"].string != "live" || s.week < f["wNext"].int { continue }
-            let bear = s.rest["mkt"]?["regime"].string == "bear"
-            let pS = survivalChance(quality: f["q"].double, help: f["help"].double, stage: f["stage"].int, demand: s.economy.demand, bear: bear)
-            let name = f["name"].string
-            if !s.random.chance(pS) {
-                if f["stage"].int <= 2 && !f["bridged"].bool && s.random.chance(0.5) {
-                    f["bridged"] = 1
-                    let need = (f["val"].double * 0.15 / 10000).rounded() * 10000
-                    s.addMessage(kind: "ask", from: name, title: "\(name) is running out of money before the next milestone",
-                                 body: "Founders ask for a bridge round of \(Int(need)) at a flat valuation. Without it they shut down.", tone: "n", status: "open",
-                                 options: [.option("Invest \(Int(need)) (\((need / max(1, f["val"].double) * 1000).rounded() / 10)% more)", "Chance of survival 55%."), .option("Pass (and be diluted)", "Others may fund it.")],
-                                 action: "bridge", data: .object(["sid": f["id"], "need": .number(need)]), expiresWeek: s.week + 3)
-                    f["wNext"] = .number(Double(s.week + 4)); f["pending"] = 1
-                    list[k] = f; continue
-                }
-                f["st"] = "failed"; f["val"] = 0
-                s.note("\(name) shut down. Your investment of \(Int(f["in"].double)) is lost.", tone: "bad")
-                s.news("Startup \(name) shuts down.", tone: "n")
-                list[k] = f; continue
-            }
-            f["stage"] = .number(f["stage"].double + 1)
-            let mult = stageMultiple(s.random.next())
-            f["val"] = .number(f["val"].double * mult)
-            if f["stage"].int >= 3 {
-                let kind = s.random.next(), roll = s.random.next()
-                let exitV = f["val"].double * exitMultiple(quality: f["q"].double, kind: kind, roll: roll)
-                let proceeds = exitV * f["pct"].double / 100
-                f["st"] = "exit"; f["val"] = 0
-                Payments.playerReceives(&s, proceeds, label: "Exit: \(name)")
-                s.tax.gains += proceeds - f["in"].double
-                s.note("Exit: \(name) was acquired. Your stake pays \(Int(proceeds)) (\(NumberStyle.home.number(proceeds / max(1, f["in"].double), decimals: 1))x).", tone: "good")
-                s.news("\(name) is acquired in a deal valued at \(Int(exitV)).", tone: "good")
-                list[k] = f; continue
-            }
-            let raise = (f["val"].double * 0.2 / 10000).rounded() * 10000
-            let mine = (raise * f["pct"].double / 100 / 10000).rounded() * 10000
-            s.addMessage(kind: "ask", from: name, title: "\(name) reaches \"\(stakeStages[min(3, f["stage"].int)])\" and raises a round",
-                         body: "New valuation \(Int(f["val"].double)). They raise \(Int(raise)) (20%). Take your pro-rata of \(Int(mine)) to avoid dilution?", tone: "n", status: "open",
-                         options: [.option("Take pro-rata \(Int(mine))", "Keep your share."), .option("Skip (diluted by 20%)", "Your stake shrinks but value rose.")],
-                         action: "round", data: .object(["sid": f["id"], "raise": .number(raise), "myShare": .number(mine)]), expiresWeek: s.week + 3)
-            f["pending"] = 1
-            f["wNext"] = .number(Double(s.week + s.random.int(30, 60)))
-            list[k] = f
-        }
-        for k in list.indices where list[k]["st"].string == "live" && list[k]["pending"].bool && list[k]["wNext"].int - s.week > 20 { list[k]["pending"] = 0 }
-        s.rest["startups"] = .array(list)
-    }
-
-    public static func answer(_ s: inout GameState, message m: Message, option idx: Int) -> Bool {
-        let data = m.value("data"), sid = data["sid"].int
-        guard let f = (s.rest["startups"]?.array ?? []).first(where: { $0["id"].int == sid }) else { return true }
-        if m.actionID == "round" {
-            if idx == 0 {
-                let mine = data["myShare"].double
-                if Payments.liquid(s) < mine { return false }
-                Payments.playerPays(&s, mine, label: "New funding round: \(f["name"].string)")
-                let wk = Double(s.week)
-                editStake(&s, sid) { x in
-                    x["in"] = .number(x["in"].double + mine)
-                    x["rounds"] = .array(x["rounds"].array + [.object(["w": .number(wk), "amt": .number(mine), "pct": x["pct"]])])
-                    x["seat"] = .bool(x["pct"].double >= 20)
-                }
-            } else { editStake(&s, sid) { x in x["pct"] = .number(x["pct"].double * 0.8); x["seat"] = .bool(x["pct"].double >= 20) } }
-            return true
-        }
-        let need = data["need"].double
-        if idx == 0 {
-            if Payments.liquid(s) < need { return false }
-            Payments.playerPays(&s, need, label: "Bridge money for \(f["name"].string)")
-            let lives = s.random.chance(0.55), wk = Double(s.week)
-            editStake(&s, sid) { x in
-                x["in"] = .number(x["in"].double + need); x["pct"] = .number(x["pct"].double + need / max(1, x["val"].double) * 100); x["help"] = .number(x["help"].double + 0.5)
-                if lives { x["wNext"] = .number(wk + 20) } else { x["st"] = "failed"; x["val"] = 0 }
-                x["pending"] = 0
-            }
-            s.note(lives ? "The bridge worked: \(f["name"].string) continues." : "\(f["name"].string) failed anyway. The bridge is lost.", tone: lives ? "good" : "bad")
-        } else {
-            let lives = s.random.chance(0.35), wk = Double(s.week)
-            editStake(&s, sid) { x in
-                x["pct"] = .number(x["pct"].double * 0.9)
-                if lives { x["wNext"] = .number(wk + 20) } else { x["st"] = "failed"; x["val"] = 0 }
-                x["pending"] = 0
-            }
-            if !lives { s.note("\(f["name"].string) shut down.", tone: "bad") }
-        }
-        return true
     }
 }
