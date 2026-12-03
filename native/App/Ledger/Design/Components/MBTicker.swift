@@ -22,14 +22,17 @@ struct MBTicker: View {
     var body: some View {
         Group {
             if ambient.isRunning {
-                HStack(spacing: 0) {
-                    row
-                    row
-                }
-                .fixedSize()
-                .mbTickerLoop(rowWidth: rowWidth)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .clipped()
+                Color.clear
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .overlay(alignment: .leading) {
+                        HStack(spacing: 0) {
+                            row
+                            row
+                        }
+                        .fixedSize()
+                        .mbTickerLoop(rowWidth: rowWidth)
+                    }
+                    .clipped()
             } else {
                 ScrollView(.horizontal) { row }
                     .scrollIndicators(.hidden)

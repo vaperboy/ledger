@@ -24,7 +24,7 @@ final class HomeSummaryTests: XCTestCase {
         s.decisions = [decision(9)]
         s.companies = [company(1), company(2)]
         s.goal = GoalCardSummary(label: "Goal", title: "Open a second shop", ready: false, count: 0, tab: nil, focus: nil)
-        XCTAssertEqual(s.makeGrid().map(\.id), ["networth", "networth.chart", "decision.9", "tiles", "company.1", "company.2"])
+        XCTAssertEqual(s.makeGrid().map(\.id), ["networth", "networth.chart", "decision.9", "company.1", "company.2", "tiles"])
     }
 
     func testTroubleCompanyMovesUp() throws {
@@ -40,11 +40,11 @@ final class HomeSummaryTests: XCTestCase {
         XCTAssertEqual(s.grid[firstCompany].id, "company.\(troubled)")
     }
 
-    func testMoreThanEightCompaniesCollapse() {
+    func testMoreThanSixCompaniesCollapse() {
         var s = HomeSummary.placeholder
         s.companies = (1...10).map { company($0) }
         let grid = s.makeGrid()
-        XCTAssertEqual(grid.filter { $0.id.hasPrefix("company.") }.count, 7)
+        XCTAssertEqual(grid.filter { $0.id.hasPrefix("company.") }.count, 5)
         XCTAssertEqual(grid.last { $0.id == "companies.all" }?.kind, .strip)
     }
 }

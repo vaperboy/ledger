@@ -137,23 +137,25 @@ struct MBHeader: View {
     }
 
     private var backdrop: some View {
-        ZStack(alignment: .top) {
-            MB.ground.ignoresSafeArea(edges: .top)
-            if accent != .brass {
-                LinearGradient(colors: [accent.color.opacity(0.22), .clear], startPoint: .top, endPoint: .bottom)
-                    .frame(height: 140)
-                    .ignoresSafeArea(edges: .top)
+        MB.ground
+            .ignoresSafeArea(edges: .top)
+            .overlay(alignment: .top) {
+                if accent != .brass {
+                    LinearGradient(colors: [accent.color.opacity(0.22), .clear], startPoint: .top, endPoint: .bottom)
+                        .frame(height: 140)
+                        .ignoresSafeArea(edges: .top)
+                }
             }
-        }
-        .overlay(alignment: .bottom) {
-            LinearGradient(colors: [MB.ground, MB.ground.opacity(0)], startPoint: .top, endPoint: .bottom)
-                .frame(height: 16)
-                .offset(y: 16)
-                .opacity(scrolled ? 1 : 0)
-                .animation(MBMotion.fade, value: scrolled)
-        }
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
+            .clipped()
+            .overlay(alignment: .bottom) {
+                LinearGradient(colors: [MB.ground, MB.ground.opacity(0)], startPoint: .top, endPoint: .bottom)
+                    .frame(height: 16)
+                    .offset(y: 16)
+                    .opacity(scrolled ? 1 : 0)
+                    .animation(MBMotion.fade, value: scrolled)
+            }
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
     }
 
     @ViewBuilder private var row: some View {
@@ -239,8 +241,6 @@ struct MBHeader: View {
 struct MBScroll<Content: View>: View {
     private let content: Content
     @State private var scrolled = false
-    @State private var position = ScrollPosition(edge: .top)
-    @State private var opened = false
 
     init(@ViewBuilder content: () -> Content) { self.content = content() }
 
@@ -253,13 +253,7 @@ struct MBScroll<Content: View>: View {
                 .frame(maxWidth: .infinity)
         }
         .scrollIndicators(.hidden)
-        .scrollPosition($position)
         .defaultScrollAnchor(.top)
-        .onAppear {
-            guard !opened else { return }
-            opened = true
-            position.scrollTo(edge: .top)
-        }
         .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > 4 } action: { _, new in
             scrolled = new
         }

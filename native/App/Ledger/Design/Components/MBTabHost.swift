@@ -1,5 +1,30 @@
 import SwiftUI
 
+private struct MBTabActiveKey: EnvironmentKey {
+    static let defaultValue = true
+}
+
+extension EnvironmentValues {
+    var mbTabActive: Bool {
+        get { self[MBTabActiveKey.self] }
+        set { self[MBTabActiveKey.self] = newValue }
+    }
+}
+
+struct MBTabLiveModifier: ViewModifier {
+    @Environment(\.mbTabActive) private var active
+
+    func body(content: Content) -> some View {
+        content
+            .allowsHitTesting(active)
+            .accessibilityHidden(!active)
+    }
+}
+
+extension View {
+    func mbTabLive() -> some View { modifier(MBTabLiveModifier()) }
+}
+
 struct MBTabHost<Content: View>: View {
     @Environment(GameStore.self) var store
     @Environment(\.mbMotion) private var motion
@@ -23,8 +48,8 @@ struct MBTabHost<Content: View>: View {
                     .opacity(active ? 1 : 0)
                     .animation(MBMotion.tabContent, value: active)
                     .scaleEffect(scale(tab))
-                    .allowsHitTesting(active)
-                    .accessibilityHidden(!active)
+                    .environment(\.mbTabActive, active)
+                    .mbTabLive()
                     .transformPreference(CoachAnchorKey.self) { (value: inout [CoachStop: Anchor<CGRect>]) in
                         if !active { value = [:] }
                     }

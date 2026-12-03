@@ -72,7 +72,7 @@ struct StoreApp: View {
         .task { await session.load(); if !purchases.catalogLoaded { await purchases.loadProducts() } }
         .task(id: summaryKey) { refresh() }
         .onChange(of: session.state.cabinet.items.count) { _, _ in refresh() }
-        .mbScreen(title: "Store", accent: MBAccent.store) {
+        .mbScreen(title: "Store", accent: MBAccent.store, showsBack: false) {
             HStack(spacing: MB.Space.s) {
                 AdGoldBubble()
                 MBGoldPill(id: "store", showsPlus: false)

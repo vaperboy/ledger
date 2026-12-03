@@ -10,9 +10,14 @@ final class FeatureToursTests: FeatureTourCase {
         }
         for id in tabs {
             let title: String = String(id.dropFirst(4))
-            step("tab \(title): opens and is selected") {
+            step("tab \(title): opens and is selected, or stays put and says why it is locked") {
+                let before: String = tabs.first { isSelected($0) } ?? ""
                 guard goTab(title) else { return .fail("the tab button is not there") }
-                return isSelected(id) ? .pass() : .fail("tapped but the tab is not marked selected: " + tabState())
+                if isSelected(id) { return .pass() }
+                guard !before.isEmpty, isSelected(before) else { return .fail("tapped but no tab is marked selected: " + tabState()) }
+                return find(wait: 2, { $0.label.contains("is locked") || $0.value.contains("is locked") }) != nil
+                    ? .pass("locked, stays on \(before)")
+                    : .fail("locked tab shows no reason: " + tabState())
             }
             step("tab \(title): health") { health("tab \(title)", title: false) }
         }

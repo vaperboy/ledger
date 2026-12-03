@@ -3,25 +3,31 @@ import SwiftUI
 struct MBSpotlight: View {
     var hole: CGRect?
     var advice: String
-    var actionTitle: String?
+    var dismissTitle: String
     var idle: Bool
-    var onAction: () -> Void = {}
-    var onSkip: () -> Void
+    var docked: Bool
+    var onDismiss: () -> Void
 
     @Environment(\.mbMotion) private var motion
     @State private var shown = false
     @State private var breathe = false
 
     private let grow: CGFloat = 6
+    private let halo: CGFloat = 16
+    private let gap: CGFloat = 10
+    private let bubbleHeight: CGFloat = 72
 
     var body: some View {
         GeometryReader { (geo: GeometryProxy) in
             if let hole {
                 let upper: Bool = hole.midY < geo.size.height / 2
                 let lit: CGRect = scaled(hole.insetBy(dx: -grow, dy: -grow))
+                let dockInset: CGFloat = MBTabBar.height + MB.Space.s
+                let atDock: Bool = docked && lit.maxY < geo.size.height - dockInset - bubbleHeight
                 ZStack {
-                    SpotlightScrim(hole: lit, radius: MB.Radius.card)
-                        .fill(MB.scrim.opacity(0.7), style: FillStyle(eoFill: true))
+                    SpotlightHalo(hole: lit, spread: halo, radius: MB.Radius.card)
+                        .fill(MB.scrim.opacity(0.5), style: FillStyle(eoFill: true))
+                        .blur(radius: halo / 2)
                         .opacity(shown ? 1 : 0)
                         .animation(MBMotion.timed(.easeOut, 0.2), value: shown)
                         .allowsHitTesting(false)
@@ -33,9 +39,10 @@ struct MBSpotlight: View {
                         .position(x: lit.midX, y: lit.midY)
                         .opacity(shown ? 1 : 0)
                         .allowsHitTesting(false)
-                    capsule
-                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: upper ? .top : .bottom)
-                        .padding(upper ? .top : .bottom, upper ? hole.maxY + grow + 12 : geo.size.height - hole.minY + grow + 12)
+                    bubble
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: upper && !atDock ? .top : .bottom)
+                        .padding(upper && !atDock ? .top : .bottom,
+                                 atDock ? dockInset : (upper ? lit.maxY + gap : geo.size.height - lit.minY + gap))
                         .opacity(shown ? 1 : 0)
                 }
                 .animation(MBMotion.enter, value: hole)
@@ -60,38 +67,36 @@ struct MBSpotlight: View {
         withAnimation(MBMotion.breathe(1.6)) { breathe = true }
     }
 
-    private var capsule: some View {
-        HStack(spacing: MB.Space.gutter) {
+    private var bubble: some View {
+        HStack(spacing: MB.Space.m) {
             Text(advice)
                 .mbText(.bodyStrong, color: MB.ink)
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
+                .lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
                 .id(advice)
                 .transition(.opacity)
                 .animation(MBMotion.fade, value: advice)
-            if let actionTitle, !actionTitle.isEmpty {
-                Button(actionTitle) { MBHaptics.play(.tick); onAction() }
-                    .buttonStyle(MBQuietButtonStyle())
-                    .accessibilityIdentifier("coach-next")
-            }
-            Button("Skip") { MBHaptics.play(.tick); onSkip() }
-                .buttonStyle(MBQuietButtonStyle(role: .cancel))
+            Button(dismissTitle) { MBHaptics.play(.tick); onDismiss() }
+                .buttonStyle(MBQuietButtonStyle())
                 .accessibilityIdentifier("coach-skip")
         }
         .padding(.horizontal, MB.Space.l)
         .padding(.vertical, MB.Space.s)
-        .frame(minHeight: 44)
-        .background(Capsule().fill(MB.chromeTop))
-        .overlay(Capsule().strokeBorder(MB.brassEdge, lineWidth: MB.Stroke.hair))
+        .frame(minHeight: MB.Space.touch)
+        .background(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).fill(MB.ground))
+        .background(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).fill(MB.chromeTop))
+        .overlay(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).strokeBorder(MB.brassEdge, lineWidth: MB.Stroke.hair))
         .mbLift(.chrome)
-        .padding(.horizontal, 16)
+        .padding(.horizontal, MB.Space.page)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(advice)
     }
 }
 
-private struct SpotlightScrim: Shape {
+private struct SpotlightHalo: Shape {
     var hole: CGRect
+    var spread: CGFloat
     var radius: CGFloat
 
     var animatableData: CGRect {
@@ -100,7 +105,8 @@ private struct SpotlightScrim: Shape {
     }
 
     func path(in rect: CGRect) -> Path {
-        var p = Path(rect)
+        var p = Path()
+        p.addRoundedRect(in: hole.insetBy(dx: -spread, dy: -spread), cornerSize: CGSize(width: radius + spread, height: radius + spread), style: .continuous)
         p.addRoundedRect(in: hole, cornerSize: CGSize(width: radius, height: radius), style: .continuous)
         return p
     }

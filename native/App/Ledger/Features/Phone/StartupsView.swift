@@ -128,7 +128,7 @@ struct StartupsView: View {
                             .scrollDismissesKeyboard(.interactively)
                     }
                 }
-                .mbScreen(title: "Startups")
+                .mbScreen(title: "Startups", showsBack: false)
                 .mbPageUnder(.projects)
                 .companyRouteDestinations()
                 .mbSheet(item: $sheet, title: { _ in "" }, detent: sheet?.detent ?? .fit) { (s: StartupSheet) in StartupSheetContent(sheet: s).environment(store).environment(online) }
@@ -160,7 +160,7 @@ struct StartupsView: View {
                 switch p {
                 case .yours:
                     if online.isSignedIn {
-                        StartupsHeader(summary: s, found: { sheet = .found }).coachAnchor(.venturesHeader)
+                        StartupsHeader(summary: s, found: { sheet = .found })
                         YourStartupsSection(engine: e, listings: listings, sheet: $sheet)
                     } else {
                         StartupsSignInCard()
@@ -170,7 +170,7 @@ struct StartupsView: View {
                     }
                 case .browse:
                     if online.isSignedIn {
-                        StartupBrowseSection(sheet: $sheet).coachTopStrip(.venturesBacking, height: 56)
+                        StartupBrowseSection(sheet: $sheet)
                     } else {
                         StartupsSignInCard()
                     }
@@ -221,7 +221,6 @@ struct StartupsHeader: View {
             }
             Button("Open a startup", action: found)
                 .buttonStyle(MBPrimaryButtonStyle(size: .regular))
-                .coachAnchor(.venturesFound)
                 .accessibilityIdentifier("startups-found")
                 .padding(.top, MB.Space.xs)
         }

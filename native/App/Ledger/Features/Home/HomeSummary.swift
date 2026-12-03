@@ -85,7 +85,7 @@ struct HomeSummary: Equatable, Sendable {
 
     static let maxDecisions = 2
     static let maxEvents = 3
-    static let maxCompanies = 8
+    static let maxCompanies = 6
 
     static let placeholder = HomeSummary(
         header: HomeHeaderSummary(name: "", level: 1, levelProgress: 0, dateText: "", avatar: nil),
@@ -143,13 +143,13 @@ struct HomeSummary: Equatable, Sendable {
         add("networth.chart", .full, .fit)
         for d in decisions { add("decision.\(d.id)", .full, .fit) }
         if moreDecisions > 0 { add("decisions.more", .full, .strip) }
-        for ev in events { add("event.\(ev.id)", .full, .fit) }
-        if moreEvents > 0 { add("events.more", .full, .strip) }
-        add("tiles", .full, .fit)
         let collapsed: Bool = companies.count > HomeSummary.maxCompanies
         let shown: [CompanyCardSummary] = collapsed ? Array(companies.prefix(HomeSummary.maxCompanies - 1)) : companies
         for c in shown { add("company.\(c.id)", .full, .fit) }
         if collapsed { add("companies.all", .full, .strip) }
+        add("tiles", .full, .fit)
+        for ev in events { add("event.\(ev.id)", .full, .fit) }
+        if moreEvents > 0 { add("events.more", .full, .strip) }
         if firstWeek != nil { add("firstWeek", .full, .strip) }
         if companies.isEmpty { add("start", .full, .fit) }
         return out

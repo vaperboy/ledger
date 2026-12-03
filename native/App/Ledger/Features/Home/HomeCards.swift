@@ -54,7 +54,7 @@ struct NetWorthChartCard: View, Equatable {
             }
             MBGlowChart(points: summary.series[range] ?? [], range: range, labels: summary.labels[range] ?? [],
                         valueLabels: summary.valueLabels[range] ?? [], accessibilityValue: summary.spoken[range] ?? "")
-                .frame(height: 110)
+                .frame(height: 76)
                 .accessibilityValue(summary.spoken[range] ?? "")
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -166,7 +166,7 @@ struct HomeCompanyRow: View, Equatable {
                 }
             }
             .padding(.horizontal, MB.Space.m)
-            .frame(maxWidth: .infinity, minHeight: 68, alignment: .leading)
+            .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
             .background(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).fill(MB.cardBottom))
             .clipShape(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous))
             .mbEdgeFlash(flashColor, radius: MB.Radius.card)

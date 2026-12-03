@@ -71,6 +71,7 @@ struct CompanyRouteDestination: View {
         .mbGrowDestination(route)
         .environment(\.mbTravelKey, route.key)
         .environment(\.mbTrail, route.trail)
+        .mbTabLive()
         .id(route)
     }
 }

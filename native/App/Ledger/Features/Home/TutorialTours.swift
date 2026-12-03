@@ -13,9 +13,8 @@ enum CoachStop: Hashable {
     case nextDay, homeCompany
     case firstPick, firstItemRow, itemPrice, goalCard, inboxGuided
     case tabBar, customTab, tabItem(String)
-    case groupAdd, groupStructure, groupPeople, groupCard
-    case venturesHeader, venturesFound, venturesBacking
-    case phoneGrid, phoneInbox, phoneBank
+    case groupCard
+    case phoneInbox
     case companyTabs, companyPage
     case appHeader
     case supplierRow, deskOrder, rivalRow
@@ -43,7 +42,6 @@ extension View {
 struct CoachMark: Equatable {
     var stop: CoachStop
     var text: String
-    var button: String = ""
     var fallback: CoachStop? = nil
 
     func anchor(in anchors: [CoachStop: Anchor<CGRect>]) -> Anchor<CGRect>? {
@@ -72,6 +70,18 @@ struct CoachTour {
     var delay: Double = 0.6
 
     var key: String { flag ?? FirstRunFlags.tourFlag(id) }
+}
+
+enum CoachPacing {
+    static let gap: TimeInterval = 60
+    private static var last: Date?
+
+    static var allows: Bool {
+        guard let last else { return true }
+        return Date().timeIntervalSince(last) >= gap
+    }
+
+    static func record() { last = Date() }
 }
 
 enum CoachTours {
@@ -120,44 +130,38 @@ enum CoachTours {
 
     static let all: [CoachTour] = [
         CoachTour(id: "group", trigger: .tab(.group), marks: [
-            CoachMark(stop: .groupAdd, text: "Add a company or franchise here.", button: "Next"),
-            CoachMark(stop: .groupPeople, text: "Everyone who works for you.", button: "Next"),
-            CoachMark(stop: .groupCard, text: "Open a card to manage it.", button: "Done"),
+            CoachMark(stop: .tabItem(AppTab.group.rawValue), text: "Every company you own, as one group."),
         ]),
         CoachTour(id: "ventures", trigger: .tab(.projects), marks: [
-            CoachMark(stop: .venturesHeader, text: "What your startups are worth.", button: "Next"),
-            CoachMark(stop: .venturesFound, text: "Open a startup here.", button: "Next"),
-            CoachMark(stop: .venturesBacking, text: "Back other players' startups.", button: "Done"),
+            CoachMark(stop: .tabItem(AppTab.projects.rawValue), text: "Found a startup or back another player's."),
         ]),
         CoachTour(id: "phone", trigger: .tab(.phone), marks: [
-            CoachMark(stop: .phoneGrid, text: "Every app lives here.", button: "Next"),
-            CoachMark(stop: .phoneInbox, text: "Questions waiting for you.", button: "Next"),
-            CoachMark(stop: .phoneBank, text: "Your money, bills and loans.", button: "Done"),
+            CoachMark(stop: .tabItem(AppTab.phone.rawValue), text: "Every app lives here."),
         ]),
         CoachTour(id: "custom", trigger: .tab(.custom), marks: [
-            CoachMark(stop: .customTab, text: "Pass, plans, gold and boxes.", button: "Done", fallback: .tabBar),
+            CoachMark(stop: .customTab, text: "Pass, plans, gold and boxes.", fallback: .tabBar),
         ]),
         CoachTour(id: "company", trigger: .route(.company), marks: [
-            CoachMark(stop: .companyTabs, text: "Overview, Team, Manage, Sales, Stats.", button: "Next"),
-            CoachMark(stop: .companyPage, text: "Start on Overview.", button: "Done"),
+            CoachMark(stop: .companyTabs, text: "Overview, Team, Manage, Sales, Stats."),
+            CoachMark(stop: .companyPage, text: "Start on Overview."),
         ]),
         appTour(.bank),
         appTour(.market),
         appTour(.atlas),
         CoachTour(id: "playerSupplier", trigger: .route(.company), marks: [
-            CoachMark(stop: .supplierRow, text: "Suppliers are other players. Open one to see their price and lead time, then choose.", button: "Done"),
+            CoachMark(stop: .supplierRow, text: "Suppliers are other players. Open one to see their price and lead time, then choose."),
         ]),
         CoachTour(id: "playerBuyer", trigger: .route(.company), marks: [
-            CoachMark(stop: .deskOrder, text: "This request comes from another player's store. Accept, counter or decline.", button: "Done"),
+            CoachMark(stop: .deskOrder, text: "This request comes from another player's store. Accept, counter or decline."),
         ]),
         CoachTour(id: "playerRival", trigger: .route(.app(.market)), marks: [
-            CoachMark(stop: .rivalRow, text: "Rivals are players too. Open one to see how they price and how they are doing.", button: "Done"),
+            CoachMark(stop: .rivalRow, text: "Rivals are players too. Open one to see how they price and how they are doing."),
         ], delay: 1.5),
     ]
 
     private static func appTour(_ app: PhoneApp) -> CoachTour {
         CoachTour(id: "app." + app.rawValue, trigger: .route(.app(app)),
-                  marks: [CoachMark(stop: .appHeader, text: GameEngine.firstSentence(app.helpText ?? ""), button: "Got it")],
+                  marks: [CoachMark(stop: .appHeader, text: GameEngine.firstSentence(app.helpText ?? ""))],
                   flag: FirstRunFlags.appHelp(app.rawValue), delay: 1.2)
     }
 

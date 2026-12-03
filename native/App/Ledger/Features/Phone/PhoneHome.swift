@@ -78,7 +78,6 @@ struct PhoneHome: View {
                     }
                 }
                 .padding(.top, fit.top)
-                .coachAnchor(.phoneGrid)
             }
             .padding(.horizontal, MB.Space.page)
             .padding(.bottom, MB.Space.tabBarClearance)
@@ -139,7 +138,6 @@ struct PhoneHome: View {
         .accessibilityValue(badge > 0 ? "\(badge) new" : (dot ? "Today's question is waiting" : ""))
         .accessibilityHint(reason.map { "Locked. " + $0 } ?? "")
         .accessibilityAddTraits(.isButton)
-        .coachAnchor(.phoneBank, enabled: app == .bank)
         .coachAnchor(.phoneInbox, enabled: app == .inbox)
         .draggable(app.rawValue)
         .dropDestination(for: String.self) { (items: [String], _: CGPoint) -> Bool in

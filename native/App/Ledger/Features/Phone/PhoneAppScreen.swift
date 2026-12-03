@@ -50,7 +50,7 @@ struct PhoneAppContent: View {
         case .goals:
             GoalsApp()
         case .settings:
-            SettingsView().mbScreen(title: app.title, accent: app.mbAccent)
+            SettingsView()
         case .profile:
             ProfileView()
         case .admin:

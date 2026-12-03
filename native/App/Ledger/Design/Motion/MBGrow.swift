@@ -265,6 +265,7 @@ private struct MBPageUnder: ViewModifier {
             .scaleEffect(under ? 1.04 : 1)
             .overlay { Color.black.opacity(under ? 0.3 : 0).ignoresSafeArea().allowsHitTesting(false) }
             .animation(MBMotion.zoom, value: under)
+            .mbTabLive()
     }
 }
 

@@ -98,7 +98,6 @@ struct GroupOverviewTab: View {
             }
             .buttonStyle(MBSecondaryButtonStyle(size: .regular))
             .accessibilityIdentifier("group-add")
-            .coachAnchor(.groupAdd)
             decisions
             PartnerSharesSection(part: .decisions)
         }
@@ -290,7 +289,6 @@ struct GroupPeopleTab: View {
                     stat("Managers", "\(sum.managers)")
                     stat("Wages a month", sum.wages)
                 }
-                .coachAnchor(.groupPeople)
                 if sum.showPosts { ExecutivePosts(engine: engine, chainID: nil) }
                 if !sum.office.isEmpty {
                     block(title: "Group office", trailing: nil, lines: sum.office, strip: nil)
