@@ -653,8 +653,8 @@ class FeatureTourCase: XCTestCase {
 
     func waitingNumber() -> Int? {
         for t in allTexts() {
-            if let r = t.text.range(of: "[0-9]+ waiting for you", options: .regularExpression) {
-                return Int(t.text[r].split(separator: " ")[0])
+            if let r = t.text.range(of: "Needs you [0-9]+", options: .regularExpression) {
+                return Int(t.text[r].split(separator: " ")[2])
             }
         }
         return nil

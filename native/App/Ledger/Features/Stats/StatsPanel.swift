@@ -2,7 +2,7 @@ import SwiftUI
 import GameCore
 import Simulation
 
-struct StatsApp: View {
+struct StatsPanel: View {
     @Environment(GameStore.self) var store
     @Environment(Entitlements.self) private var ent
     @State private var pushed: ReportKind?
@@ -15,7 +15,6 @@ struct StatsApp: View {
                 Color.clear
             }
         }
-        .mbScreen(title: "Stats", accent: PhoneApp.stats.mbAccent)
         .navigationDestination(item: $pushed) { (k: ReportKind) in
             ReportsContent(kind: k).mbScreen(title: "Reports", subtitle: "Week, month and year")
         }
@@ -30,16 +29,10 @@ struct StatsApp: View {
 
     private func content(_ s: StatsSummary) -> some View {
         MBScroll {
+            MBCardGrid(items: top(s)) { (item: MBGridItem) in topCell(item, s) }
             records(s)
             weeklyProfit(s)
-            MBCardGrid(items: top(s)) { (item: MBGridItem) in topCell(item, s) }
-            MBCardGrid(items: s.companies.prefix(14).map { (c: CompanyCardSummary) -> MBGridItem in
-                MBGridItem(id: "company.\(c.id)", span: .half, kind: .half, priority: c.id)
-            }) { (item: MBGridItem) in
-                if let c = s.companies.first(where: { (c: CompanyCardSummary) -> Bool in "company.\(c.id)" == item.id }) {
-                    CompanyCard(summary: c, onOpen: { store.openCompany(c.id, section: .finances) })
-                }
-            }
+            companies(s)
             VStack(spacing: MB.Space.gutter) {
                 StatsInsightsCards(summary: s.insights, isPro: ent.isPro)
                 totals(s)
@@ -49,29 +42,53 @@ struct StatsApp: View {
         .accessibilityIdentifier("stats-overview")
     }
 
+    private func best(_ s: StatsSummary) -> CompanyCardSummary? {
+        guard s.companies.count > 1 else { return nil }
+        return s.companies.max { (a: CompanyCardSummary, b: CompanyCardSummary) -> Bool in a.weekProfit < b.weekProfit }
+    }
+
     private func top(_ s: StatsSummary) -> [MBGridItem] {
-        [
-            MBGridItem(id: "level", span: .half, kind: .half, priority: 0),
-            MBGridItem(id: "days", span: .half, kind: .half, priority: 1),
-        ]
+        var items: [MBGridItem] = []
+        if best(s) != nil { items.append(MBGridItem(id: "best", span: .half, kind: .half, priority: 0)) }
+        if s.worstWeek != nil, s.weeks.count >= 2 { items.append(MBGridItem(id: "worst", span: .half, kind: .half, priority: 1)) }
+        items.append(MBGridItem(id: "days", span: .half, kind: .half, priority: 2))
+        return items
     }
 
     @ViewBuilder private func topCell(_ item: MBGridItem, _ s: StatsSummary) -> some View {
-        if item.id == "level" { levelCard(s) } else { daysCard(s) }
+        switch item.id {
+        case "best": bestCard(s)
+        case "worst": worstCard(s)
+        default: daysCard(s)
+        }
     }
 
-    private func levelCard(_ s: StatsSummary) -> some View {
-        HStack(spacing: MB.Space.m) {
-            MBRingGauge(value: s.levelProgress, label: "Level progress", tone: .brass, size: .s64, centre: "\(s.level)")
-            VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                Text("Level").mbText(.cardTitle, color: MB.ink)
-                Text(s.rank).mbText(.caption, color: MB.inkSoft).lineLimit(2)
+    @ViewBuilder private func bestCard(_ s: StatsSummary) -> some View {
+        if let c = best(s) {
+            VStack(alignment: .leading, spacing: MB.Space.s) {
+                Text("Best company").mbText(.cardTitle, color: MB.ink)
+                Text(c.name).mbText(.name, color: MB.inkBright).lineLimit(1)
+                Text(profitText(c) + " this week").mbText(.caption, color: MB.inkSoft).lineLimit(1)
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+            .mbCard()
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("stats-best")
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-        .mbCard()
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("stats-level")
+    }
+
+    @ViewBuilder private func worstCard(_ s: StatsSummary) -> some View {
+        if let w = s.worstWeek, let cur = store.engine?.homeCurrency {
+            VStack(alignment: .leading, spacing: MB.Space.s) {
+                Text("Worst week").mbText(.cardTitle, color: MB.ink)
+                MBMoney(amount: w.profit, currency: cur, role: .cardFigure, kind: .change)
+                Text("Week \(w.id)").mbText(.caption, color: MB.inkSoft)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+            .mbCard()
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("stats-worst")
+        }
     }
 
     private func daysCard(_ s: StatsSummary) -> some View {
@@ -84,6 +101,24 @@ struct StatsApp: View {
         .mbCard()
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("stats-days")
+    }
+
+    private func profitText(_ c: CompanyCardSummary) -> String {
+        guard let company = store.engine?.state.company(c.id) else { return "" }
+        return (c.weekProfit >= 0 ? "+" : "\u{2212}") + store.short(abs(c.weekProfit), in: company)
+    }
+
+    @ViewBuilder private func companies(_ s: StatsSummary) -> some View {
+        if !s.companies.isEmpty {
+            MBRowStack {
+                ForEach(s.companies.prefix(14)) { (c: CompanyCardSummary) in
+                    StatsCompanyRow(summary: c, profit: profitText(c)) { store.openCompany(c.id, section: .finances) }
+                }
+            }
+            .frame(maxWidth: .infinity)
+            .mbCard()
+            .accessibilityIdentifier("stats-companies")
+        }
     }
 
     @ViewBuilder private func weeklyProfit(_ s: StatsSummary) -> some View {
@@ -177,5 +212,43 @@ struct StatsApp: View {
         }
         .frame(maxWidth: .infinity)
         .mbCard()
+    }
+}
+
+private struct StatsCompanyRow: View {
+    let summary: CompanyCardSummary
+    let profit: String
+    let onOpen: () -> Void
+
+    var body: some View {
+        Button {
+            MBHaptics.play(.tick)
+            onOpen()
+        } label: {
+            HStack(spacing: MB.Space.m) {
+                MBCrestWell(art: summary.crest, size: .s44, label: summary.name)
+                VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                    Text(summary.name).mbText(.name, color: MB.ink).lineLimit(1)
+                    Text(summary.kindLine).mbText(.caption, color: MB.inkSoft).lineLimit(1)
+                }
+                Spacer(minLength: MB.Space.xs)
+                MBSparkline(points: summary.spark, tone: summary.weekProfit < 0 ? .loss : .gain)
+                    .frame(width: 44, height: 24)
+                VStack(alignment: .trailing, spacing: MB.Space.xxs) {
+                    Text(profit).mbText(.rowFigure, color: summary.weekProfit < -0.5 ? MB.loss : MB.ink)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                    Text("this week").mbText(.micro, color: MB.inkSoft)
+                }
+            }
+            .padding(.horizontal, MB.Space.m)
+            .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(MBRowButtonStyle())
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("\(summary.name), \(summary.weekProfitSpoken)")
+        .accessibilityHint("Opens the company finances")
+        .accessibilityIdentifier("stats-company-\(summary.id)")
     }
 }

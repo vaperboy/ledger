@@ -37,7 +37,7 @@ enum MBEconomyEvents {
             e.title = m.title
             e.alarm = MBAlarmContent(glyph: .chartDown)
             e.choices = [
-                MBEventChoice(title: "Open the Market", id: 0, style: .primary, action: .app(.market)),
+                MBEventChoice(title: "Open Invest", id: 0, style: .primary, action: .app(.market)),
                 MBEventChoice(title: "Hold", id: 1, style: .secondary, action: .dismiss),
             ]
             return e
@@ -89,7 +89,7 @@ enum MBEconomyEvents {
             e.painting = "moment.economy"
             e.alarm = MBAlarmContent(glyph: .chartDown)
             e.choices = [
-                MBEventChoice(title: "Open the Market", id: 0, style: .primary, action: .app(.market)),
+                MBEventChoice(title: "Open Invest", id: 0, style: .primary, action: .app(.market)),
                 MBEventChoice(title: "Hold", id: 1, style: .secondary, action: .dismiss),
             ]
             return e

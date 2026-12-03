@@ -46,6 +46,24 @@ final class NewLookEngineReadsTests: XCTestCase {
         XCTAssertEqual(bank.total, bank.rows.reduce(0) { $0 + $1.balance }, accuracy: 0.01)
     }
 
+    func testEachCompanyHasItsOwnBankView() throws {
+        var e = try game()
+        let id = try cafe(&e)
+        let biz = e.loanOffer(kind: "biz", amount: 1, companyID: id).maximum / 2
+        XCTAssertEqual(e.takeLoan(kind: "biz", amount: biz, termMonths: 36, companyID: id), .ok)
+        for _ in 0..<15 { e.nextDay() }
+        let row = try XCTUnwrap(e.bankCompanyAccounts().first { $0.id == .company(id) })
+        XCTAssertEqual(row.kind, .company)
+        XCTAssertEqual(row.loanCount, 1)
+        let detail = try XCTUnwrap(e.bankAccount(.company(id)))
+        XCTAssertEqual(detail.loans.map(\.kind), ["biz"])
+        XCTAssertEqual(detail.balance, e.state.company(id)?.cash)
+        XCTAssertEqual(e.bankTransactions(.company(id)).count, e.companyMovements(companyID: id).count)
+        XCTAssertNil(e.bankAccount(.company(id + 999)))
+        let statement = try XCTUnwrap(e.bankStatement(.company(id), kind: .week))
+        XCTAssertEqual(statement.opening + statement.moneyIn - statement.moneyOut, statement.closing, accuracy: 0.01)
+    }
+
     func testTradePickerPricesTheHomeCityAndSplitsTheCost() throws {
         let e = try game()
         let city = e.state.player.cityID

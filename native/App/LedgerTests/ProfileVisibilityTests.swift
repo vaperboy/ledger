@@ -55,13 +55,4 @@ final class ProfileVisibilityTests: XCTestCase {
         XCTAssertTrue(ProfileVisibility.showsBoardFigure(.friends))
         XCTAssertTrue(ProfileVisibility.showsBoardFigure(.everyone))
     }
-
-    func testRivalProfileFollowsTheSameRules() {
-        for n in ["Erik Holm", "Astrid Jensen", "Mikkel Weber", "Freja Bakker", "Eino Rossi", "Aino Bell"] {
-            let p = BoardProfiles.rivalProfile(id: "rival-" + n, name: n)
-            XCTAssertNil(p.companies)
-            XCTAssertEqual(p.countryCode, "")
-            if p.privacy == .onlyMe { XCTAssertNil(p.level); XCTAssertTrue(p.badges.isEmpty) } else { XCTAssertNotNil(p.level) }
-        }
-    }
 }

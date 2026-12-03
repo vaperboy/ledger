@@ -19,8 +19,8 @@ final class InboxSummaryTests: XCTestCase {
         return m
     }
 
-    private func summary(_ e: GameEngine, pinned: Set<Int> = []) -> InboxSummary {
-        InboxSummary.make(e, query: "", companyFilter: nil, limit: 40, pinned: pinned, showsInInbox: { _ in true }, guide: [], talks: MBTalkArchive())
+    private func summary(_ e: GameEngine, filter: InboxFilter = .all, pinned: Set<Int> = []) -> InboxSummary {
+        InboxSummary.make(e, filter: filter, query: "", companyFilter: nil, limit: 40, pinned: pinned, guide: [], talks: MBTalkArchive())
     }
 
     func testPinnedRowsLeaveTheirSection() throws {
@@ -53,5 +53,16 @@ final class InboxSummaryTests: XCTestCase {
         XCTAssertEqual(rows.count, 2)
         XCTAssertEqual(rows.first { $0.id == 903 }?.glyph, .bank)
         XCTAssertEqual(rows.first { $0.id == 901 }?.glyph, .newspaper)
+    }
+
+    func testFiltersSplitDecisionsFromHandled() throws {
+        var e = try GameEngine.showcase(wealthy: false)
+        var handled = question(id: 902)
+        handled.status = "done"
+        let messages: [Message] = [question(id: 901), handled]
+        e.update { s, _, _ in s.inbox = messages }
+        XCTAssertEqual(summary(e, filter: .needsYou).sections.flatMap { $0.rows }.map { $0.id }, [901])
+        XCTAssertEqual(summary(e, filter: .handled).sections.flatMap { $0.rows }.map { $0.id }, [902])
+        XCTAssertEqual(summary(e, filter: .all).sections.flatMap { $0.rows }.count, 2)
     }
 }

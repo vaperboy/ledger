@@ -35,6 +35,7 @@ enum AppRequest: Equatable {
     case goals(tab: GoalsTab, focus: String?)
     case world(WorldSection)
     case reports(ReportKind)
+    case stats
 }
 
 struct OutcomeCapture {
@@ -899,7 +900,7 @@ final class GameStore {
         }
     }
 
-    func openBank(_ account: BankAccountID, tab: BankTab = .loans, applyLoan: Double? = nil) {
+    func openBank(_ account: BankAccountID, tab: BankTab = .account, applyLoan: Double? = nil) {
         openApp(.bank, request: .bank(BankRequest(account: account, tab: tab, applyLoan: applyLoan)))
     }
 

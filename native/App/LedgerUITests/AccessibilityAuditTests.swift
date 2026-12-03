@@ -3,7 +3,7 @@ import XCTest
 final class AccessibilityAuditTests: XCTestCase {
     var app: XCUIApplication!
 
-    static let routes: [String] = ["home", "group", "startups", "phone", "store", "app:bank", "app:stats", "app:market", "app:inbox", "app:news", "app:desk", "app:competition", "app:rankings", "app:world", "app:airStay", "app:techPro", "app:atlas", "app:luxury", "app:marketplace", "app:auctions", "app:profile", "cabinet", "seasonPass", "company:cafe", "company:cafe:customers", "company:cardealer:salesMarket", "hire:cafe", "entity:0:boardroom", "suppliers", "newCompany", "paywall", "galleryStates"]
+    static let routes: [String] = ["home", "group", "startups", "phone", "store", "app:bank", "stats", "app:market", "app:inbox", "app:news", "app:desk", "app:competition", "app:rankings", "world:overview", "app:airStay", "app:techPro", "app:atlas", "app:luxury", "app:marketplace", "app:auctions", "app:profile", "cabinet", "seasonPass", "company:cafe", "company:cafe:customers", "company:cardealer:salesMarket", "hire:cafe", "entity:0:boardroom", "suppliers", "newCompany", "paywall", "galleryStates"]
 
     override func setUp() {
         continueAfterFailure = true

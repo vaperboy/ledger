@@ -294,14 +294,14 @@ final class FilmTests: XCTestCase {
     }
 
     func testS5_1_MoneyIn() {
-        launch(["-ui-open", "app:bank", "-ui-slow", "4"])
+        launch(["-ui-open", "bank:personal", "-ui-slow", "4"])
         hold(1.5)
         url("event?name=ev.goodAutoEvent")
         hold(6)
     }
 
     func testS5_2_CashRed() {
-        launch(["-ui-open", "app:bank", "-ui-slow", "1"])
+        launch(["-ui-open", "bank:personal", "-ui-slow", "1"])
         hold(1.5)
         url("event?name=ev.cashLow.critical")
         hold(4)
@@ -569,7 +569,7 @@ final class FilmTests: XCTestCase {
     }
 
     func testF8A_05_PayPart() {
-        launch(["-ui-open", "app:bank", "-ui-slow", "4"])
+        launch(["-ui-open", "bank:personal", "-ui-slow", "4"])
         hold(1.5)
         app.buttons["bank-tab-Loans"].tap()
         firstLoanRow().tap()
@@ -581,7 +581,7 @@ final class FilmTests: XCTestCase {
     }
 
     func testF8A_06_LoanApproved() {
-        launch(["-ui-open", "app:bank", "-ui-slow", "4"])
+        launch(["-ui-open", "bank:personal", "-ui-slow", "4"])
         hold(1.5)
         app.buttons["bank-apply-loan"].tap()
         app.buttons["bank-loan-choose"].tap()
@@ -593,14 +593,14 @@ final class FilmTests: XCTestCase {
     }
 
     func testF8A_07_LoanApprovedReduced() {
-        launch(["-ui-open", "app:bank", "-ui-slow", "4", "-ui-reduce-motion", "YES"])
+        launch(["-ui-open", "bank:personal", "-ui-slow", "4", "-ui-reduce-motion", "YES"])
         hold(1.5)
         url("event?name=bank.loanApproved")
         hold(4)
     }
 
     func testF8A_08_StatementEarlier() {
-        launch(["-ui-open", "app:bank", "-ui-slow", "4"])
+        launch(["-ui-open", "bank:personal", "-ui-slow", "4"])
         hold(1.5)
         app.buttons["bank-tab-Statements"].tap()
         hold(1.5)
@@ -609,7 +609,7 @@ final class FilmTests: XCTestCase {
     }
 
     func testF8A_09_ActivityFilter() {
-        launch(["-ui-open", "app:stats", "-ui-slow", "4"])
+        launch(["-ui-open", "stats", "-ui-slow", "4"])
         hold(1.5)
         app.buttons["stats-money"].tap()
         hold(1.5)

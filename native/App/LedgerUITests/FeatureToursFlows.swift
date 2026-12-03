@@ -251,7 +251,7 @@ extension FeatureToursTests {
             return problems.isEmpty ? .pass("") : .fail(problems.prefix(3).joined(separator: "; "))
         }
         step("market invest: Buy -> asset -> amount -> Review -> Confirm -> Done") {
-            guard openPhoneApp("Market"), tapID("market-tab-Invest", wait: 4) else { return .skip("no Market app") }
+            guard openPhoneApp("Invest"), tapID("market-tab-Invest", wait: 4) else { return .skip("no Invest app") }
             guard tapID("invest-buy", wait: 4) else { return .fail("no Buy on Invest: \(signature().text)") }
             guard tapPrefix("trade-asset-fund:", wait: 4) else { return .fail("no fund to buy: \(signature().text)") }
             if tapID("trade-owner-me", wait: 1.5) { pause(0.3) }

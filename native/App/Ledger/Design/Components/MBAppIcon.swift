@@ -4,7 +4,6 @@ extension PhoneApp {
     var mbIcon: MBIcon {
         switch self {
         case .bank: return .bank
-        case .stats: return .stats
         case .atlas: return .shield
         case .market: return .chartUp
         case .luxury: return .diamond
@@ -12,7 +11,6 @@ extension PhoneApp {
         case .airStay: return .bed
         case .techPro: return .laptop
         case .rankings: return .crown
-        case .world: return .globe
         case .inbox: return .inbox
         case .desk: return .calendar
         case .profile: return .person

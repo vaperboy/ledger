@@ -50,10 +50,12 @@ struct GovernmentNewsSection: View {
                 } else {
                     MBEmptyState.nothingYet(title: "No announcements yet.")
                 }
-                Button { store.openApp(.world) } label: {
-                    MBRow(title: "Open the World app", chevron: true)
+                if AdminAccess.isAdmin {
+                    Button { store.openApp(.admin, request: .world(.overview)) } label: {
+                        MBRow(title: "Open World in Admin", chevron: true)
+                    }
+                    .buttonStyle(MBRowButtonStyle())
                 }
-                .buttonStyle(MBRowButtonStyle())
             }
         }
         .accessibilityIdentifier("news-government")

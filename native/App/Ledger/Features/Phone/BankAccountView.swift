@@ -5,14 +5,16 @@ import Finance
 import Simulation
 
 struct BankAccountScreen: View {
+    var account: BankAccountID
     @Environment(GameStore.self) var store
     @Environment(MBEventCenter.self) private var events
     @Binding var tab: BankTab
     @State private var givingOpen = false
 
     var body: some View {
+        let s: BankHomeSummary? = store.summary("bank.home." + account.id, { (e: GameEngine) -> BankHomeSummary in BankHomeSummary.make(e, account: account) })
         Group {
-            if let s = store.summary("bank.home", BankHomeSummary.make) {
+            if let s {
                 if s.isOpen {
                     content(s)
                 } else {
@@ -21,6 +23,12 @@ struct BankAccountScreen: View {
                 }
             }
         }
+        .mbScreen(title: s?.title ?? "Bank", accent: PhoneApp.bank.mbAccent, showsBack: true, pinned: {
+            MBSegmented(selection: $tab, items: BankTab.allCases, title: { (t: BankTab) -> String in t.rawValue },
+                        style: .tabs, label: "Bank", identifier: { (t: BankTab) -> String in "bank-tab-\(t.rawValue)" })
+                .padding(.horizontal, MB.Space.page)
+                .padding(.bottom, MB.Space.s)
+        }, trailing: { EmptyView() })
         .navigationDestination(isPresented: $givingOpen) { GivingView() }
         .onAppear { clearLoanDot() }
         .onChange(of: tab) { _, _ in clearLoanDot() }
@@ -31,19 +39,28 @@ struct BankAccountScreen: View {
     }
 
     private func content(_ s: BankHomeSummary) -> some View {
-        VStack(spacing: 0) {
-            MBSegmented(selection: $tab, items: BankTab.allCases, title: { (t: BankTab) -> String in t.rawValue },
-                        style: .tabs, label: "Bank", identifier: { (t: BankTab) -> String in "bank-tab-\(t.rawValue)" })
-                .padding(.horizontal, MB.Space.page)
-                .padding(.top, MB.Space.xs)
-            MBPager(items: BankTab.allCases, selection: $tab) { (t: BankTab) in
-                MBScroll {
-                    hero(s)
-                    MBCardGrid(items: gridItems(s)) { (item: MBGridItem) in
-                        accountCard(item.id, s)
-                    }
-                    tabContent(t)
+        MBPager(items: BankTab.allCases, selection: $tab) { (t: BankTab) in
+            MBScroll {
+                tabContent(t, s)
+            }
+        }
+    }
+
+    @ViewBuilder private func tabContent(_ page: BankTab, _ s: BankHomeSummary) -> some View {
+        switch page {
+        case .account:
+            hero(s)
+            if s.isPersonal {
+                MBCardGrid(items: gridItems(s)) { (item: MBGridItem) in
+                    accountCard(item.id, s)
                 }
+            }
+        case .loans:
+            BankLoansTab(account: account)
+        case .statements:
+            VStack(spacing: MB.Space.gutter) {
+                BankStatementsTab(account: account)
+                if s.isPersonal { givingRow }
             }
         }
     }
@@ -51,7 +68,7 @@ struct BankAccountScreen: View {
     private func hero(_ s: BankHomeSummary) -> some View {
         VStack(spacing: MB.Space.gutter) {
             statement(s)
-            MBGlowChart(points: s.chart, range: .month, labels: s.chartLabels, valueLabels: s.chartLabels.map { _ in "" })
+            MBGlowChart(points: s.chart, range: .month, labels: s.chartLabels, valueLabels: s.chartValueLabels)
                 .padding(MB.Space.l)
                 .frame(maxWidth: .infinity)
                 .mbCard()
@@ -65,11 +82,13 @@ struct BankAccountScreen: View {
                 Spacer(minLength: MB.Space.s)
                 if s.overdraftUsed > 0 { MBStatusPill(text: "Overdraft", state: .bad) }
             }
-            MBMoney(amount: BankDisplay.shared.heldBalance ?? s.balance, currency: s.currency, role: .heroFigure, kind: .amount)
+            MBMoney(amount: (s.isPersonal ? BankDisplay.shared.heldBalance : nil) ?? s.balance, currency: s.currency, role: .heroFigure, kind: .amount)
                 .accessibilityIdentifier("bank-balance")
             HStack(alignment: .top, spacing: MB.Space.m) {
-                statementFigure("Overdraft room") {
-                    MBMoney(amount: max(0, s.overdraftLimit - s.overdraftUsed), currency: s.currency, role: .rowFigure, kind: .amount)
+                if s.isPersonal {
+                    statementFigure("Overdraft room") {
+                        MBMoney(amount: max(0, s.overdraftLimit - s.overdraftUsed), currency: s.currency, role: .rowFigure, kind: .amount)
+                    }
                 }
                 statementFigure("In this week") {
                     MBMoney(amount: s.weekIn, currency: s.currency, role: .rowFigure, kind: .change)
@@ -141,18 +160,6 @@ struct BankAccountScreen: View {
         .accessibilityIdentifier(identifier)
     }
 
-    @ViewBuilder private func tabContent(_ page: BankTab) -> some View {
-        switch page {
-        case .loans:
-            BankLoansTab()
-        case .statements:
-            VStack(spacing: MB.Space.gutter) {
-                BankStatementsTab()
-                givingRow
-            }
-        }
-    }
-
     private var givingRow: some View {
         Button { givingOpen = true } label: {
             MBRow(title: "Giving back", chevron: true, leading: {
@@ -168,7 +175,7 @@ struct BankAccountScreen: View {
     }
 
     private func clearLoanDot() {
-        guard tab == .loans else { return }
+        guard tab == .loans, account == .personal else { return }
         for mid in store.loanMessageIDs() { store.markItemSeen(.bank, mid) }
     }
 }

@@ -109,11 +109,11 @@ final class FeatureToursTests: FeatureTourCase {
     }
 
     func testT02_PhoneAppsA() {
-        for t in ["Bank", "Inbox", "Stats", "Luxury", "Rankings", "World"] { tourApp(t) }
+        for t in ["Bank", "Inbox", "Profile", "Luxury", "Rankings"] { tourApp(t) }
     }
 
     func testT03_PhoneAppsB() {
-        for t in ["Market", "Goals", "Settings", "AirStay", "TechPro", "Insurance", "Marketplace", "Store"] { tourApp(t) }
+        for t in ["Invest", "Goals", "Settings", "AirStay", "TechPro", "Insurance", "Marketplace", "Store"] { tourApp(t) }
     }
 
     private func groupEntity() -> String {
@@ -256,7 +256,7 @@ final class FeatureToursTests: FeatureTourCase {
             swipeBackFromEdge()
             return homeVisible(4) ? .pass() : .fail("after switching section an edge swipe did not return to Home (\(signature().text))")
         }
-        for name in ["Inbox", "Settings", "Market"] {
+        for name in ["Inbox", "Settings", "Invest"] {
             step("swipe back: Phone app \(name) returns to the grid") {
                 guard openPhoneApp(name), lastOpenWhy != "pick" else { return .skip("no tile on the grid") }
                 swipeBackFromEdge()

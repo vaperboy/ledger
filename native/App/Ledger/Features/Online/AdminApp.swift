@@ -3,11 +3,12 @@ import Simulation
 
 struct AdminApp: View {
     enum Section: String, CaseIterable, Identifiable {
-        case prices = "Prices", limits = "Limits", gifts = "Gift codes", grant = "Grant", events = "Events", tools = "Test tools", rules = "Rules", queue = "Queue", bots = "Bots", log = "Log"
+        case prices = "Prices", limits = "Limits", gifts = "Gift codes", grant = "Grant", events = "Events", tools = "Test tools", rules = "Rules", queue = "Queue", bots = "Bots", world = "World", log = "Log"
         var id: String { rawValue }
     }
 
     @Environment(\.mbMotion) private var motion
+    @Environment(GameStore.self) private var store
     @State private var model = AdminModel()
     @State private var section: Section = .prices
     @State private var pending: PendingAction?
@@ -15,6 +16,36 @@ struct AdminApp: View {
     private let accent: MBAccent = PhoneApp.admin.mbAccent
 
     var body: some View {
+        Group {
+            if StoreSession.shared.isAdmin, section == .world {
+                if store.levelOpen(.government) {
+                    WorldPanel()
+                } else {
+                    MBScroll { LevelLockCard(feature: .government) }
+                }
+            } else {
+                adminScroll
+            }
+        }
+        .mbScreen(title: PhoneApp.admin.title, accent: accent, pinned: {
+            if StoreSession.shared.isAdmin {
+                picker
+                    .padding(.horizontal, MB.Space.page)
+                    .padding(.bottom, MB.Space.s)
+            }
+        }, trailing: { EmptyView() })
+        .mbConfirm($pending)
+        .task { if StoreSession.shared.isAdmin { await model.load() } }
+        .task { take(store.appRequest) }
+        .onChange(of: store.appRequest) { _, r in take(r) }
+        .accessibilityIdentifier("admin-app")
+    }
+
+    private func take(_ r: AppRequest?) {
+        if case .world(_)? = r { section = .world }
+    }
+
+    private var adminScroll: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: MB.Space.l) {
                 if !StoreSession.shared.isAdmin {
@@ -26,7 +57,6 @@ struct AdminApp: View {
                     }
                 } else {
                     FreePlayerSwitch()
-                    picker
                     if let failure = model.failure { AdminBanner(text: failure, tint: MB.loss) }
                     if let saved = model.saved { AdminBanner(text: saved, tint: MB.gain) }
                     if model.console == nil {
@@ -49,10 +79,6 @@ struct AdminApp: View {
         .scrollIndicators(.hidden).noSidewaysDrag()
         .scrollDismissesKeyboard(.interactively)
         .refreshable { await model.load() }
-        .mbScreen(title: PhoneApp.admin.title, accent: accent)
-        .mbConfirm($pending)
-        .task { if StoreSession.shared.isAdmin { await model.load() } }
-        .accessibilityIdentifier("admin-app")
     }
 
     private var picker: some View {
@@ -83,6 +109,7 @@ struct AdminApp: View {
         case .rules: AdminRulesSection(model: model, pending: $pending)
         case .queue: AdminQueueSection(model: model, pending: $pending)
         case .bots: AdminBotsSection(model: model, pending: $pending)
+        case .world: EmptyView()
         case .log: AdminLogSection(model: model)
         }
     }

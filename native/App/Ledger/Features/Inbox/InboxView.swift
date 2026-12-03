@@ -6,6 +6,7 @@ import Finance
 
 private struct InboxKey: Hashable {
     var revision: Int
+    var tab: InboxFilter
     var query: String
     var filter: Int?
     var limit: Int
@@ -14,6 +15,7 @@ private struct InboxKey: Hashable {
 
 struct InboxView: View {
     @Environment(GameStore.self) var store
+    @State private var tab: InboxFilter = .needsYou
     @State private var query = ""
     @State private var companyFilter: Int? = nil
     @State private var limit = InboxView.page
@@ -29,15 +31,15 @@ struct InboxView: View {
     private var pinned: Set<Int> { Set(pinnedText.split(separator: ",").compactMap { Int($0) }) }
 
     private var key: InboxKey {
-        InboxKey(revision: store.revision, query: query, filter: companyFilter, limit: limit, pinnedText: pinnedText)
+        InboxKey(revision: store.revision, tab: tab, query: query, filter: companyFilter, limit: limit, pinnedText: pinnedText)
     }
 
     private func build() async {
         if summary != nil { await MBMotion.sleep(0.15) }
         guard !Task.isCancelled, let e = store.engine else { return }
         let guide: [Int] = store.tutorialActive ? e.tutorialInboxGuide : []
-        summary = InboxSummary.make(e, query: query, companyFilter: companyFilter, limit: limit, pinned: pinned,
-                                    showsInInbox: { (m: Message) -> Bool in store.showsInInbox(m) }, guide: guide, talks: store.talks)
+        summary = InboxSummary.make(e, filter: tab, query: query, companyFilter: companyFilter, limit: limit, pinned: pinned,
+                                    guide: guide, talks: store.talks)
     }
 
     private func allRows(_ s: InboxSummary) -> [InboxRowSummary] { s.pinned + s.sections.flatMap { $0.rows } }
@@ -91,6 +93,7 @@ struct InboxView: View {
         guard let id = store.takeMessageRequest() else { return }
         query = ""
         companyFilter = nil
+        tab = .all
         if let i = store.engine?.state.inbox.firstIndex(where: { $0.id == id }) { limit = max(limit, i + store.openDecisionCount + 20) }
         scrollTarget = id
     }
@@ -111,22 +114,25 @@ struct InboxView: View {
         .onAppear { takeRequest() }
         .onChange(of: store.appRequest) { _, _ in takeRequest() }
         .onChange(of: query) { _, _ in limit = Self.page }
+        .onChange(of: tab) { _, _ in limit = Self.page }
         .onChange(of: store.depth(.phone)) { _, _ in detailID = nil }
         .mbSheet(isPresented: Binding(get: { detailID != nil }, set: { if !$0 { detailID = nil } }), title: "Message", detent: detailDetent) { detailSheet }
         .mbSheet(isPresented: $showOptions, title: "Inbox", detent: .fit) { optionsSheet(s) }
         .mbConfirm($pending)
-        .mbScreen(title: PhoneApp.inbox.title,
-                  accent: PhoneApp.inbox.mbAccent, pinned: { PhoneTabBar() }, trailing: {
+        .mbScreen(title: PhoneApp.inbox.title, accent: PhoneApp.inbox.mbAccent, pinned: {
+            VStack(spacing: MB.Space.s) {
+                PhoneTabBar()
+                filters(s)
+            }
+            .padding(.bottom, MB.Space.s)
+        }, trailing: {
             MBRoundButton(icon: .list, label: "Inbox options") { showOptions = true }
         })
     }
 
     @ViewBuilder private func content(_ s: InboxSummary) -> some View {
-        if !s.isEmpty || isSearching { hero(s) }
-        HStack(spacing: MB.Space.s) {
-            MBIconView(.magnifier, size: 16, color: MB.inkFaint)
-            MBField(text: $query, prefix: "", suffix: "", message: nil)
-        }
+        MBField(text: $query, placeholder: "Search inbox")
+            .accessibilityIdentifier("inbox-search")
         if store.tutorialActive, !(store.engine?.tutorialInboxGuide ?? []).isEmpty {
             Text("New here? Open the messages marked Read next.").mbText(.caption, color: MB.inkSoft)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -141,22 +147,11 @@ struct InboxView: View {
         if s.hidden > 0 { Color.clear.frame(height: 1).onAppear { limit += Self.page } }
     }
 
-    private func hero(_ s: InboxSummary) -> some View {
-        VStack(alignment: .leading, spacing: MB.Space.xs) {
-            if s.waiting > 0 {
-                Text("\(s.waiting)").mbText(.heroFigure, color: MB.ink)
-                Text(s.waiting == 1 ? "decision needs you" : "decisions need you").mbText(.body, color: MB.inkSoft)
-            } else {
-                Text("Nothing needs you").mbText(.cardTitle, color: MB.ink)
-            }
-            if !s.waitingNote.isEmpty { Text(s.waitingNote).mbText(.caption, color: s.waiting > 0 ? MB.caution : MB.inkFaint) }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(MB.Space.l)
-        .mbCard()
-        .mbCardTint(PhoneApp.inbox.mbAccent.color)
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("inbox-hero")
+    private func filters(_ s: InboxSummary?) -> some View {
+        MBSegmented(selection: $tab, items: InboxFilter.allCases,
+                    title: { (f: InboxFilter) -> String in f == .needsYou && (s?.waiting ?? 0) > 0 ? "\(f.rawValue) \(s?.waiting ?? 0)" : f.rawValue },
+                    style: .tabs, label: "Inbox filter", identifier: { (f: InboxFilter) -> String in "inbox-filter-" + f.rawValue })
+            .padding(.horizontal, MB.Space.page)
     }
 
     private func group(id: String, title: String, rows: [InboxRowSummary], last: Int?, guide: Bool) -> some View {
@@ -206,6 +201,16 @@ struct InboxView: View {
         if isSearching {
             MBEmptyState.nothingFound(title: "No message matches \u{201C}\(query)\u{201D}.")
                 .padding(.top, MB.Space.xl)
+        } else if tab == .needsYou {
+            MBEmptyState(drawing: .emptyInbox, title: "Nothing needs you.")
+                .accessibilityIdentifier("empty-inbox")
+                .frame(maxWidth: .infinity, minHeight: 360)
+                .padding(.top, MB.Space.xxl)
+        } else if tab == .handled {
+            MBEmptyState(drawing: .emptyInbox, title: "Nothing handled yet.")
+                .accessibilityIdentifier("empty-inbox")
+                .frame(maxWidth: .infinity, minHeight: 360)
+                .padding(.top, MB.Space.xxl)
         } else {
             MBEmptyState(drawing: .emptyInbox, title: "No messages yet. Staff, customers and the bank write to you here.")
                 .accessibilityIdentifier("empty-inbox")

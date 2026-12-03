@@ -4,7 +4,7 @@ extension GalleryCatalog {
     static var stage8c: GallerySection {
         GallerySection(id: "stage8c", title: "Market and World", entries: [
             screen8c("gallery-8c-market", "Market", "app:market"),
-            screen8c("gallery-8c-world", "World", "app:world"),
+            screen8c("gallery-8c-world", "World", "world:overview"),
             screen8c("gallery-8c-election", "Election", "world:election"),
             screen8c("gallery-8c-president", "President", "world:president"),
             screen8c("gallery-8c-donate", "Donate", "world:donate"),

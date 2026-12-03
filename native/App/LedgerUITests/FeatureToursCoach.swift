@@ -53,8 +53,8 @@ final class FeatureCoachTours: FeatureTourCase {
             return gridUp(4) ? .pass() : .fail("Back did not show the app grid")
         }
         step("coach: Got it ends an app bubble") {
-            guard openPhoneApp("Market") else { return .fail("cannot open Market: \(lastOpenWhy)") }
-            guard bubbleUp(8), let done = find({ $0.id == "coach-next" }) else { return .fail("no coach bubble on the Market app") }
+            guard openPhoneApp("Invest") else { return .fail("cannot open Invest: \(lastOpenWhy)") }
+            guard bubbleUp(8), let done = find({ $0.id == "coach-next" }) else { return .fail("no coach bubble on the Invest app") }
             tapCenter(done)
             guard bubbleGone(3) else { return .fail("Got it left the bubble up") }
             _ = tapBack()

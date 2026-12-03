@@ -31,26 +31,26 @@ extension ScreenShotsTests {
         }
         shotNumber = 2
         screen("bank") {
-            openFromHome("app:bank")
+            openFromHome("bank:personal")
             return ok(has("bank-tab-Loans", wait: 6), "the Bank did not open")
         }
         screen("bank-statements") {
-            openFromHome("app:bank")
+            openFromHome("bank:personal")
             return ok(tapID("bank-tab-Statements"), "no Statements tab")
         }
         screen("bank-loans") {
-            openFromHome("app:bank")
+            openFromHome("bank:personal")
             guard tapID("bank-tab-Loans") else { return "no Loans tab" }
             if find(wait: 1, isLoanRow) == nil && !applyForLoan() { return "no loan and the application did not complete" }
             return ok(has("bank-apply-loan", wait: 3), "the loans list did not show")
         }
         screen("loan-sheet") {
-            openFromHome("app:bank")
+            openFromHome("bank:personal")
             guard tapID("bank-tab-Loans") else { return "no Loans tab" }
             return ok(tapWhere(wait: 3, isLoanRow), "no loan to open")
         }
         screen("loan-apply") {
-            openFromHome("app:bank")
+            openFromHome("bank:personal")
             guard tapID("bank-tab-Loans") else { return "no Loans tab" }
             return ok(tapID("bank-apply-loan"), "no apply button")
         }
@@ -66,7 +66,7 @@ extension ScreenShotsTests {
             return ok(tapID("invest-fund-manager"), "no fund manager card")
         }
         screen("activity") {
-            openFromHome("app:stats")
+            openFromHome("stats")
             return ok(tapID("stats-money"), "no money row")
         }
         screen("desk") {

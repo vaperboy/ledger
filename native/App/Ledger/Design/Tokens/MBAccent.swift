@@ -43,7 +43,6 @@ extension PhoneApp {
     var mbAccent: MBAccent {
         switch self {
         case .bank: return .brass
-        case .stats: return MBAccent(0x8FB3D9, 0x07182C, 0x5F7FA8)
         case .atlas: return MBAccent(0x5E9BEA, 0x05142B, 0x2F5FA8)
         case .market: return MBAccent(0x7AC8E0, 0x052029, 0x3E8BA0)
         case .luxury: return MBAccent(0xE8B9A0, 0x2A140A, 0xB8806A)
@@ -51,7 +50,6 @@ extension PhoneApp {
         case .airStay: return MBAccent(0xF0647A, 0x2B060D, 0xB83A4E)
         case .techPro: return MBAccent(0xC6F04D, 0x1A2400, 0x7FA020)
         case .rankings: return MBAccent(0xF2CF63, 0x2A1F00, 0xB8962E)
-        case .world: return MBAccent(0x86A9DA, 0x07182C, 0x3E5F96)
         case .inbox: return MBAccent(0xE0A878, 0x2A1606, 0xA8743E)
         case .desk, .profile, .goals: return .brass
         case .settings: return MBAccent(0xA8A39A, 0x15130F, 0x6E6A62)

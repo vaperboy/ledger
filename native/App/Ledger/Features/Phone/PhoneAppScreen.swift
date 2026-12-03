@@ -29,8 +29,6 @@ struct PhoneAppContent: View {
         switch app {
         case .bank:
             BankApp()
-        case .stats:
-            StatsApp()
         case .atlas:
             AtlasApp()
         case .market:
@@ -43,8 +41,6 @@ struct PhoneAppContent: View {
             AirStayApp()
         case .techPro:
             TechProApp()
-        case .world:
-            LevelGuard(feature: .government) { WorldApp() }
         case .desk:
             DeskApp()
         case .goals:

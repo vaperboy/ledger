@@ -63,7 +63,7 @@ struct CompanyInMarketPage: View {
                 .navigationDestination(item: $next) { (r: MarketRoute) in MarketDestination(route: r) }
             } else {
                 MBEmptyState(drawing: .home, title: "This company is no longer open")
-                    .mbScreen(title: "Market", accent: PhoneApp.market.mbAccent)
+                    .mbScreen(title: "Invest", accent: PhoneApp.market.mbAccent)
             }
         }
     }

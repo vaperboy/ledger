@@ -497,7 +497,7 @@ enum GalleryCatalog {
             ]),
             GallerySection(id: "reports", title: "Reports", entries: [
                 GalleryEntry(id: "gallery-reports-week", title: "Reports: week", note: "The week overview.", changesGame: false,
-                             run: { s, _ in s.openApp(.stats, request: .reports(.week)) }),
+                             run: { s, _ in s.openApp(.profile, request: .reports(.week)) }),
             ]),
             GallerySection(id: "chat", title: "Chat", entries: [
                 chat("gallery-chat-decision", "Chat: decision", "A decision with three answers.", MBTalkSamples.decision),
@@ -528,7 +528,7 @@ enum GalleryCatalog {
                              }),
             ]),
             GallerySection(id: "stats", title: "Stats", entries: [
-                screen("app:stats").withID("gallery-stats-open"),
+                screen("stats").withID("gallery-stats-open"),
                 GalleryEntry(id: "gallery-review", title: "Quarterly review", note: "Three graded targets appear one after another.", changesGame: false,
                              run: { s, ent in
                                  guard let offer = GalleryReviewSample.offer else { return }

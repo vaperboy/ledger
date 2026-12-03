@@ -22,6 +22,7 @@ struct NewsStorySummary: Equatable, Sendable, Identifiable {
 
 struct NewsFrontSummary: ScreenSummary {
     var paperName: String
+    var dateLine: String
     var weatherLine: String
     var weatherIcon: MBIcon
     var imageWord: String
@@ -40,7 +41,7 @@ struct NewsFrontSummary: ScreenSummary {
         let older: [NewsItem] = news.filter { $0.week != e.state.week }
         var lead: NewsLeadSummary?
         var skipText: String?
-        if let p = e.frontPages.first(where: { (f: Press.FrontPage) -> Bool in !f.headline.hasPrefix("Tip: ") }) {
+        if let p = e.frontPages.sorted(by: { $0.week > $1.week }).first(where: { (f: Press.FrontPage) -> Bool in !f.headline.hasPrefix("Tip: ") }) {
             let side: [String] = p.side.filter { (t: String) -> Bool in !t.hasPrefix("Tip: ") }.map { e.displayText($0) }
             let bad: Bool = news.contains { (n: NewsItem) -> Bool in n.tone == "bad" && (n.text == p.headline || n.text == e.displayText(p.headline)) }
             lead = NewsLeadSummary(headline: e.displayText(p.headline), standfirst: e.displayText(p.deck), brief: side,
@@ -62,6 +63,7 @@ struct NewsFrontSummary: ScreenSummary {
         }
         return NewsFrontSummary(
             paperName: e.paperName,
+            dateLine: GameCalendar.dateString(week: e.state.week),
             weatherLine: weatherLine,
             weatherIcon: icon(f.now.kind),
             imageWord: e.publicImageWord,
@@ -118,7 +120,7 @@ struct NewsPaperSummary: ScreenSummary {
             paperName: e.paperName,
             imageWord: e.publicImageWord,
             words: e.publicImageWords.map { PaperWordSummary(id: $0.axis, axis: $0.axis, word: $0.word) },
-            pages: e.frontPages.map { (p: Press.FrontPage) -> PaperPageSummary in
+            pages: e.frontPages.sorted(by: { $0.week > $1.week }).map { (p: Press.FrontPage) -> PaperPageSummary in
                 PaperPageSummary(id: p.week, dateText: GameCalendar.dateString(week: p.week), headline: e.displayText(p.headline),
                                  deck: e.displayText(p.deck), side: p.side.map { e.displayText($0) })
             })
@@ -153,14 +155,8 @@ struct NewsView: View {
     var body: some View {
         if store.engine != nil, let s = store.summary("news.front", { NewsFrontSummary.make($0) }) {
             let shownSections: [NewsSection] = NewsSection.allCases.filter { (n: NewsSection) -> Bool in n != .weather || s.weatherOpen }
-            VStack(spacing: MB.Space.gutter) {
-                VStack(spacing: MB.Space.gutter) {
-                    weatherStrip(s)
-                    MBSegmented(selection: $section, items: shownSections, title: { (n: NewsSection) -> String in n.shortTitle }, style: .tabs, label: "Section",
-                                identifier: { (n: NewsSection) -> String in "news-section-" + n.shortTitle.lowercased() })
-                }
-                .padding(.horizontal, MB.Space.page)
-                .padding(.top, MB.Space.m)
+            VStack(spacing: MB.Space.s) {
+                sectionChips(shownSections)
                 MBPager(items: shownSections, selection: $section) { (n: NewsSection) in
                     MBScroll {
                         switch n {
@@ -172,7 +168,7 @@ struct NewsView: View {
                     }
                 }
             }
-            .mbScreen(title: "News", accent: MBAccent.news, showsBack: true, pinned: { PhoneTabBar() }, trailing: { EmptyView() })
+            .mbScreen(title: "News", accent: MBAccent.news, pinned: { PhoneTabBar() }, trailing: { EmptyView() })
             .accessibilityIdentifier("news-app")
             .navigationDestination(isPresented: $showPaper) { NewsPaperPage() }
             .onAppear { take() }
@@ -184,11 +180,25 @@ struct NewsView: View {
         if let e = store.engine { GovernmentNewsSection(engine: e) }
     }
 
-    private func weatherStrip(_ s: NewsFrontSummary) -> some View {
-        VStack(spacing: MB.Space.s) {
-            MBHairline()
+    private func sectionChips(_ items: [NewsSection]) -> some View {
+        ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: MB.Space.s) {
-                Text("The local business paper").mbText(.overline, color: MBAccent.news.color)
+                ForEach(items) { (n: NewsSection) in
+                    MBChip(title: n.shortTitle, isSelected: section == n) { section = n }
+                        .accessibilityIdentifier("news-section-" + n.shortTitle.lowercased())
+                }
+            }
+            .padding(.horizontal, MB.Space.page)
+        }
+        .padding(.top, MB.Space.s)
+    }
+
+    private func masthead(_ s: NewsFrontSummary) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.xs) {
+            MBHairline()
+            Text(s.paperName).mbText(.momentTitle)
+            HStack(spacing: MB.Space.s) {
+                Text(s.dateLine).mbText(.caption, color: MB.inkSoft)
                 Spacer(minLength: MB.Space.s)
                 MBIconView(s.weatherIcon, size: MB.Icon.s, color: MB.inkSoft)
                 Text(s.weatherLine).mbText(.caption).lineLimit(1)
@@ -197,10 +207,12 @@ struct NewsView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("news-masthead")
     }
 
     @ViewBuilder private func world(_ s: NewsFrontSummary) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.gutter) {
+            masthead(s)
             if let lead = s.lead {
                 leadCard(lead)
                     .opacity(leadShown ? 1 : 0)

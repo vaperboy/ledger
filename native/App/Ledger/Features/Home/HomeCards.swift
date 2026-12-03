@@ -25,7 +25,7 @@ struct NetWorthHeroCard: View, Equatable {
         VStack(alignment: .leading, spacing: MB.Space.xs) {
             Button {
                 MBHaptics.play(.tick)
-                store.openApp(.stats)
+                store.openApp(.profile, request: .stats)
             } label: {
                 band
             }

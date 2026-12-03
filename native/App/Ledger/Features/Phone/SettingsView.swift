@@ -103,8 +103,8 @@ struct SettingsView: View {
             HStack(spacing: MB.Space.m) {
                 AvatarHead(look: local.avatar, size: 44)
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                    Text(local.name).mbText(.cardTitle, color: MB.ink)
-                    Text("Your look, name, friend code and who can see you").mbText(.caption, color: MB.inkSoft)
+                    Text(playerName).mbText(.cardTitle, color: MB.ink).lineLimit(1)
+                    Text("Look, friend code and privacy").mbText(.caption, color: MB.inkSoft)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: MB.Space.s)
@@ -203,9 +203,13 @@ struct SettingsView: View {
         .accessibilityIdentifier("settings-saves")
     }
 
+    private var playerName: String {
+        local.name.isEmpty ? (store.engine?.state.player.name ?? "") : local.name
+    }
+
     private var currentCareer: String {
         let week: Int = (store.engine?.state.week ?? 0) + 1
-        return "\(local.name) \u{00B7} Week \(week)"
+        return "\(playerName) \u{00B7} Week \(week)"
     }
 
     private var proCard: some View {

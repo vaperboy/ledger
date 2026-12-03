@@ -15,7 +15,7 @@ struct GoalsApp: View {
 }
 
 enum GoalsTab: String, CaseIterable, Hashable {
-    case daily = "Daily", weekly = "Weekly", season = "Season", long = "Long-term"
+    case daily = "Day", weekly = "Week", season = "Season", long = "Long"
 }
 
 struct FoldedClaim: Equatable {
@@ -74,18 +74,12 @@ struct GoalsContent: View {
     }
 
     private func tabs(_ s: GoalsSummary) -> some View {
-        MBSegmented(selection: $tab, items: GoalsTab.allCases, title: { (t: GoalsTab) -> String in t.rawValue }, style: .tabs, label: "Goals")
-            .overlay(alignment: .top) {
-                HStack(spacing: 0) {
-                    ForEach(GoalsTab.allCases, id: \.self) { (t: GoalsTab) in
-                        ZStack(alignment: .topTrailing) {
-                            Color.clear
-                            if let n = s.badges[t], n > 0 { MBBadge(count: n).padding(.trailing, MB.Space.s) }
-                        }
-                    }
-                }
-                .allowsHitTesting(false)
-            }
+        MBSegmented(selection: $tab, items: GoalsTab.allCases,
+                    title: { (t: GoalsTab) -> String in
+                        let ready: Int = s.badges[t] ?? 0
+                        return ready > 0 ? "\(t.rawValue) \(ready)" : t.rawValue
+                    },
+                    style: .tabs, label: "Goals", identifier: { (t: GoalsTab) -> String in "goals-tab-" + t.rawValue })
             .padding(.horizontal, MB.Space.l)
     }
 

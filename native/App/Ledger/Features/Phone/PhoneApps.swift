@@ -4,10 +4,10 @@ import Businesses
 import Simulation
 
 enum PhoneApp: String, CaseIterable, Hashable, Identifiable, Codable {
-    case bank, stats, atlas
+    case bank, atlas
     case market, luxury
     case marketplace, airStay, techPro
-    case rankings, world
+    case rankings
     case inbox, desk
     case profile, goals, settings
     case admin
@@ -18,15 +18,13 @@ enum PhoneApp: String, CaseIterable, Hashable, Identifiable, Codable {
     var title: String {
         switch self {
         case .bank: return "Bank"
-        case .stats: return "Stats"
         case .atlas: return "Insurance"
-        case .market: return "Market"
+        case .market: return "Invest"
         case .luxury: return "Luxury"
         case .marketplace: return "Marketplace"
         case .airStay: return "AirStay"
         case .techPro: return "TechPro"
         case .rankings: return "Rankings"
-        case .world: return "World"
         case .inbox: return "Inbox"
         case .desk: return "Desk"
         case .profile: return "Profile"
@@ -39,7 +37,6 @@ enum PhoneApp: String, CaseIterable, Hashable, Identifiable, Codable {
     var glyph: String {
         switch self {
         case .bank: return MBGlyph.bank
-        case .stats: return MBGlyph.stats
         case .atlas: return MBGlyph.atlas
         case .market: return MBGlyph.market
         case .luxury: return MBGlyph.luxury
@@ -47,7 +44,6 @@ enum PhoneApp: String, CaseIterable, Hashable, Identifiable, Codable {
         case .airStay: return MBGlyph.airStay
         case .techPro: return MBGlyph.techPro
         case .rankings: return MBGlyph.rankPodium
-        case .world: return MBGlyph.civicDome
         case .inbox: return MBGlyph.inbox
         case .desk: return MBGlyph.deskNotebook
         case .profile: return MBGlyph.person
@@ -60,19 +56,19 @@ enum PhoneApp: String, CaseIterable, Hashable, Identifiable, Codable {
 
 enum PhoneSection: String, CaseIterable, Identifiable {
     case money = "Money"
-    case market = "Market"
+    case market = "Invest"
     case shops = "Shops"
-    case field = "Competition and World"
+    case field = "Competition"
     case daily = "Daily"
     case you = "You"
     var id: String { rawValue }
 
     var apps: [PhoneApp] {
         switch self {
-        case .money: return [.bank, .stats, .atlas]
+        case .money: return [.bank, .atlas]
         case .market: return [.market, .luxury]
         case .shops: return [.marketplace, .airStay, .techPro]
-        case .field: return [.rankings, .world]
+        case .field: return [.rankings]
         case .daily: return [.inbox, .desk]
         case .you: return [.profile, .goals, .settings, .admin]
         }
@@ -188,13 +184,12 @@ extension PhoneApp {
         case .techPro: return .techpro
         case .atlas: return .insurance
         case .luxury: return .luxury
-        case .inbox, .stats, .settings, .desk, .profile, .market, .rankings, .bank, .goals, .world, .admin: return nil
+        case .inbox, .settings, .desk, .profile, .market, .rankings, .bank, .goals, .admin: return nil
         }
     }
 
     var levelFeature: LevelFeature? {
         switch self {
-        case .world: return .government
         case .desk: return .desk
         default: return nil
         }

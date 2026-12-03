@@ -4,12 +4,12 @@ import Countries
 import Simulation
 
 enum BankTab: String, CaseIterable, Hashable {
-    case loans = "Loans", statements = "Statements"
+    case account = "Account", loans = "Loans", statements = "Statements"
 }
 
 struct BankRequest: Equatable {
     var account: BankAccountID
-    var tab: BankTab = .loans
+    var tab: BankTab = .account
     var applyLoan: Double? = nil
 }
 
@@ -29,19 +29,72 @@ enum BankGlyph {
 
 struct BankApp: View {
     @Environment(GameStore.self) var store
-    @State private var tab: BankTab = .loans
+    @Environment(\.mbTrail) private var parentTrail
+    @State private var account: BankAccountID?
+    @State private var tab: BankTab = .account
 
     var body: some View {
-        BankAccountScreen(tab: $tab)
-            .mbScreen(title: "Bank", accent: PhoneApp.bank.mbAccent, showsBack: true)
-            .onAppear { take() }
-            .onChange(of: store.appRequest) { _, _ in take() }
+        BankChooser { (id: BankAccountID) in
+            tab = .account
+            account = id
+        }
+        .mbScreen(title: "Bank", accent: PhoneApp.bank.mbAccent, showsBack: true)
+        .navigationDestination(item: $account) { (id: BankAccountID) in
+            BankAccountScreen(account: id, tab: $tab)
+                .environment(\.mbTrail, parentTrail + ["Bank"])
+        }
+        .onAppear { take() }
+        .onChange(of: store.appRequest) { _, _ in take() }
+        .accessibilityIdentifier("bank-app")
     }
 
     private func take() {
         guard let r = store.takeBankRequest() else { return }
         if let amount = r.applyLoan { store.pendingLoanApply = amount }
         tab = r.tab
+        account = r.account
+    }
+}
+
+struct BankChooser: View {
+    @Environment(GameStore.self) var store
+    var open: (BankAccountID) -> Void
+
+    var body: some View {
+        Group {
+            if let s = store.summary("bank.chooser", { (e: GameEngine) -> BankChooserSummary in BankChooserSummary.make(e) }) {
+                MBScroll {
+                    ForEach(s.rows.filter { (r: BankChooserRow) -> Bool in r.isPersonal }) { (r: BankChooserRow) in row(r) }
+                    if s.rows.contains(where: { (r: BankChooserRow) -> Bool in !r.isPersonal }) {
+                        Text("Companies").mbText(.caption, color: MB.inkFaint)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        ForEach(s.rows.filter { (r: BankChooserRow) -> Bool in !r.isPersonal }) { (r: BankChooserRow) in row(r) }
+                    }
+                }
+            } else {
+                Color.clear
+            }
+        }
+        .accessibilityIdentifier("bank-chooser")
+    }
+
+    private func row(_ r: BankChooserRow) -> some View {
+        Button {
+            MBHaptics.play(.tick)
+            open(r.id)
+        } label: {
+            MBRow(title: r.name, subtitle: r.subtitle, chevron: true, leading: {
+                MBIconView(r.isPersonal ? .person : .home, size: 18, color: MB.brass)
+                    .frame(width: 36, height: 36)
+                    .mbWell()
+                    .clipShape(Circle())
+            }, trailing: {
+                MBMoney(amount: r.balance, currency: r.currency, role: .rowFigure, kind: .amount)
+            })
+        }
+        .buttonStyle(MBPressStyle())
+        .mbCard()
+        .accessibilityIdentifier("bank-pick-\(r.id.id)")
     }
 }
 

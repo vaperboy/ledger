@@ -18,7 +18,7 @@ struct MarketApp: View {
 
     var body: some View {
         content
-            .mbScreen(title: "Market", accent: PhoneApp.market.mbAccent, pinned: {
+            .mbScreen(title: "Invest", accent: PhoneApp.market.mbAccent, pinned: {
                 VStack(spacing: MB.Space.s) {
                     MarketTickerBand(summary: ticker, onTap: tickerTap).equatable()
                     MBSegmented(selection: $tab, items: MarketUI.Tab.allCases, title: { (t: MarketUI.Tab) -> String in t.rawValue },
@@ -131,11 +131,11 @@ struct MarketDestination: View {
             case .position(let id): PositionPage(positionID: id)
             case .country(let c): CountryPage(countryCode: c)
             case .fundManager: FundManagerPage()
-            case .prices: ExchangePriceBoard().mbScreen(title: "Prices", subtitle: "Market", accent: PhoneApp.market.mbAccent)
+            case .prices: ExchangePriceBoard().mbScreen(title: "Prices", accent: PhoneApp.market.mbAccent)
             case .stock(let id): MarketStockPage(instrumentID: id)
             case .dataAnalyst:
                 MBScroll { DataAnalystCard() }
-                    .mbScreen(title: "Data analyst", subtitle: "Market", accent: PhoneApp.market.mbAccent)
+                    .mbScreen(title: "Data analyst", accent: PhoneApp.market.mbAccent)
             }
         }
         .id(route)
@@ -148,6 +148,6 @@ private struct FundManagerPage: View {
         MBScroll {
             if let e = store.engine { FundManagerCard(engine: e) }
         }
-        .mbScreen(title: "Fund manager", subtitle: "Market \u{00B7} Invest", accent: PhoneApp.market.mbAccent)
+        .mbScreen(title: "Fund manager", accent: PhoneApp.market.mbAccent)
     }
 }
