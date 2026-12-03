@@ -336,7 +336,8 @@ extension FeatureToursTests {
     func testT24_OtherPopups() {
         step("store: the plans are on the Store tab") {
             guard goTab("Store") else { return .fail("no Store tab") }
-            guard find(wait: 4, { $0.id == "plan-plus" }) != nil else { return .fail("no plan-plus card on the Store tab") }
+            guard tapID("store-part-plans", wait: 3) else { return .fail("no Plans part on the Store tab") }
+            guard find(wait: 4, { $0.id == "plan-plus" }) != nil else { return .fail("no plan-plus card on the Plans part") }
             return health("store plans")
         }
         roundTrip("luxury: item sheet closes and keeps the showroom", prepare: { openPhoneApp("Luxury") }) { tapID("luxury-hero", wait: 2) }

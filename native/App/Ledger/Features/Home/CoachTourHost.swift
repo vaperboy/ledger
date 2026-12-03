@@ -19,7 +19,7 @@ private struct CoachTourGate: View {
     var anchors: [CoachStop: Anchor<CGRect>]
 
     var body: some View {
-        if store.tutorialStep != nil || TutorialTours.anyUnseen {
+        if !TestHooks.shared.coachOff, store.tutorialStep != nil || TutorialTours.anyUnseen {
             CoachTourLayer(host: host, anchors: anchors)
         }
     }

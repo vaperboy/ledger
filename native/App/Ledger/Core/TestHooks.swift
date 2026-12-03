@@ -12,6 +12,7 @@ final class TestHooks {
     let launchEvent: String?
     let eventDelay: Double
     let calm: Bool
+    let coachOff: Bool
     var showGameOver: Bool
     var gallerySection: String?
     var startupsPart: String?
@@ -48,6 +49,7 @@ final class TestHooks {
         launchEvent = value("-ui-event")
         eventDelay = value("-ui-event-delay").flatMap { Double($0) } ?? 2.0
         calm = a.contains("-ui-calm")
+        coachOff = a.contains("-showcase") && a.contains("-ui-coach-off")
         showGameOver = a.contains("-showcase-gameover")
         gallerySection = nil
         startupsPart = nil

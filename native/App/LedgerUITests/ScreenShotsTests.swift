@@ -541,7 +541,7 @@ final class ScreenShotsTests: FeatureTourCase {
         var entity = false
         screen("group-company") {
             guard goGroup("Overview"), tapPrefix("group-entity-", wait: 4) else { return "no company in the Group structure" }
-            entity = has("group-back", wait: 4)
+            entity = has("back-button", wait: 4)
             return ok(entity, "the group company page did not open")
         }
         for part in ["Overview", "Management", "Boardroom", "Money"] {

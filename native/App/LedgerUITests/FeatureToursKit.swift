@@ -200,6 +200,13 @@ class FeatureTourCase: XCTestCase {
     static let closeIDs: [String] = ["popup-close", "confirm-cancel", "report-continue", "moment-continue", "alarm-choice-0", "celebration-next-goal", "alert-continue", "error-ok",
                                      "alarm-choice-0", "alarm-choice-0", "paywall-pass"]
 
+    static let backID: String = "back-button"
+    static let baseFlags: [String] = ["-showcase", "-showcase-rich", "-showcase-board", "-showcase-level", "25", "-ui-calm"]
+
+    var launchFlags: [String] { Self.baseFlags + ["-ui-coach-off"] }
+
+    func isBack(_ h: Hit) -> Bool { h.id == Self.backID && h.type == .button }
+
     override func setUp() {
         super.setUp()
         continueAfterFailure = true
@@ -208,7 +215,7 @@ class FeatureTourCase: XCTestCase {
         smallTargets = [:]
         tappedTargets = []
         app = XCUIApplication()
-        app.launchArguments = ["-showcase", "-showcase-rich", "-showcase-board", "-ui-calm"]
+        app.launchArguments = launchFlags
         app.launch()
         let end: Date = Date().addingTimeInterval(420)
         var home = false
@@ -511,7 +518,7 @@ class FeatureTourCase: XCTestCase {
     }
 
     func tapBack() -> Bool {
-        guard let h = find({ ($0.id == "back-button" || $0.id == "group-back" || $0.id == "BackButton") && $0.type == .button }) else { return false }
+        guard let h = find({ isBack($0) }) else { return false }
         touch(h)
         pause(0.3)
         return true
@@ -622,7 +629,7 @@ class FeatureTourCase: XCTestCase {
         var back = false
         var tabs: [String] = []
         for s in hs {
-            if (s.id == "back-button" || s.id == "group-back" || s.id == "BackButton") && s.type == .button { back = true }
+            if isBack(s) { back = true }
             if (s.id.hasPrefix("tab-") || s.id.hasPrefix("company-tab-") || s.id.hasPrefix("group-tab-")) && s.type == .button && s.selected { tabs.append(s.id) }
             if s.id.hasPrefix("tab-") { continue }
             if (s.type == .staticText || s.type == .other), !s.label.isEmpty, s.frame.minY >= w.minY + 50, s.frame.maxY < w.minY + 190, s.frame.height < 90 {
