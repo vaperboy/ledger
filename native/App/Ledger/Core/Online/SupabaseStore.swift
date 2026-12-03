@@ -182,8 +182,8 @@ extension SupabaseOnlineService {
     func storeXRayBuy(kind: String, request: String) async throws -> Data { try await rpcData("xray_buy", ["p_kind": kind, "p_request": request]) }
     func storeFreeMoney(request: String) async throws -> Data { try await rpcData("claim_free_money", ["p_request": request]) }
     func storeConfirmMoney(_ ids: [String]) async throws -> Data { try await rpcData("confirm_money_claims", ["p_ids": ids]) }
-    func storeClaimPass(season: Int, track: String, tier: Int) async throws -> Data {
-        try await rpcData("claim_pass_tier", ["p_season": season, "p_track": track, "p_tier": tier])
+    func storeClaimPass(season: Int, track: String, tier: Int, seasonXP: Int) async throws -> Data {
+        try await rpcData("claim_pass_tier", ["p_season": season, "p_track": track, "p_tier": tier, "p_season_xp": seasonXP])
     }
     func storeClaimLevel(_ level: Int) async throws -> Data { try await rpcData("claim_level_gold", ["p_level": level]) }
     func storeClaimLogin() async throws -> Data { try await rpcData("claim_login_day") }

@@ -172,28 +172,32 @@ begin
   r := public.claim_free_money('free-a-0004');
 end $$;
 
--- Pass: double claim refused, premium needs the pass, a tier past what the season's days allow is refused.
+-- Pass: double claim refused, premium needs the pass, a tier past the reported season XP is refused, the report is capped by the level record.
 do $$
-declare a uuid := pg_temp.id('a'); c uuid := pg_temp.id('c'); s int := private.current_season(); r jsonb; t int; orig date;
+declare a uuid := pg_temp.id('a'); c uuid := pg_temp.id('c'); s int := private.current_season(); r jsonb; t int;
 begin
   perform pg_temp.as_user(c);
   select tier into t from private.store_pass_rewards where season = private.pass_season_def(s) and track = 'f' order by tier limit 1;
-  r := public.claim_pass_tier(s, 'f', t);
+  r := public.claim_pass_tier(s, 'f', t, 7000);
   if r -> 'reward' ->> 'id' is null then raise exception 'claim returned no reward: %', r - 'state'; end if;
-  perform pg_temp.expect_error(format('select public.claim_pass_tier(%s, %L, %s)', s, 'f', t), 'already_claimed');
-  perform pg_temp.expect_error(format('select public.claim_pass_tier(%s, %L, %s)', s + 1, 'f', t), 'season_over');
+  perform pg_temp.expect_error(format('select public.claim_pass_tier(%s, %L, %s, 7000)', s, 'f', t), 'already_claimed');
+  perform pg_temp.expect_error(format('select public.claim_pass_tier(%s, %L, %s, 7000)', s + 1, 'f', t), 'season_over');
   select tier into t from private.store_pass_rewards where season = private.pass_season_def(s) and track = 'p' order by tier limit 1;
-  perform pg_temp.expect_error(format('select public.claim_pass_tier(%s, %L, %s)', s, 'p', t), 'needs_premium');
+  perform pg_temp.expect_error(format('select public.claim_pass_tier(%s, %L, %s, 7000)', s, 'p', t), 'needs_premium');
 
   r := public.grant_purchase(c, 'bp-1', 'com.ledger.season.bundle', pg_temp.tx('bp-1', 'com.ledger.season.bundle'));
   if not (public.store_state() ->> 'premium')::boolean then raise exception 'battle pass did not open premium'; end if;
-  r := public.claim_pass_tier(s, 'p', t);
+  r := public.claim_pass_tier(s, 'p', t, 7000);
 
-  select starts into orig from private.store_seasons where season = 1;
-  update private.store_seasons set starts = private.utc_today() - (s - 1) * private.store_setting('seasonDays') where season = 1;
+  delete from public.pass_season_xp where user_id = c;
   select max(tier) into t from private.store_pass_rewards where season = private.pass_season_def(s) and track = 'f';
-  perform pg_temp.expect_error(format('select public.claim_pass_tier(%s, %L, %s)', s, 'f', t), 'tier_not_reached');
-  update private.store_seasons set starts = orig where season = 1;
+  perform pg_temp.expect_error(format('select public.claim_pass_tier(%s, %L, %s, 0)', s, 'f', t), 'tier_not_reached');
+  perform pg_temp.expect_error(format('select public.claim_pass_tier(%s, %L, %s, 7001)', s, 'f', t), 'invalid_value');
+  update public.profiles set level = 3 where id = c;
+  perform pg_temp.expect_error(format('select public.claim_pass_tier(%s, %L, %s, 7000)', s, 'f', t), 'tier_not_reached');
+  update public.profiles set level = 100 where id = c;
+  r := public.claim_pass_tier(s, 'f', t, 7000);
+  if (select xp from public.pass_season_xp where user_id = c and season = s) <> 7000 then raise exception 'season xp record not kept'; end if;
 end $$;
 
 -- Server-day limits: the login streak pays once a day; level gold pays once and at most 30 levels a day.

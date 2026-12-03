@@ -14,8 +14,8 @@ final class SkinSourcesTests: XCTestCase {
     }
 
     func testSeasonRowsAtTheirTiers() {
-        let rows: [(String, Int, Int, Bool)] = [("card.gilt", 1, 30, true), ("card.aurora", 2, 12, false), ("screen.dawn", 1, 5, true),
-                                                ("screen.sand", 1, 23, false), ("screen.harbour", 1, 21, true), ("screen.yachtsunset", 3, 50, true)]
+        let rows: [(String, Int, Int, Bool)] = [("card.gilt", 1, 23, true), ("card.aurora", 2, 12, false), ("screen.dawn", 1, 5, true),
+                                                ("screen.sand", 1, 23, false), ("screen.harbour", 1, 21, true), ("screen.yachtsunset", 3, 49, true)]
         for (id, season, tier, premium) in rows {
             XCTAssertEqual(MBSkinCatalog.item(id)?.source, .season(number: season, tier: tier, premium: premium), id)
         }

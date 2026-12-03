@@ -373,7 +373,7 @@ final class CosmeticCatalogTests: XCTestCase {
 
     private var everyBackdrop: [SeasonReward] {
         var seen = Set<String>()
-        return (SeasonRewards.everything + GoldCosmetics.everything.map(\.item)).filter { $0.kind == .backdrop && seen.insert($0.id).inserted }
+        return (SeasonRewards.everything + GoldCosmetics.everything.map(\.item) + GoldCosmetics.retired.map(\.item)).filter { $0.kind == .backdrop && seen.insert($0.id).inserted }
     }
 
     func testEveryBackdropHasExactlyOneUseAndItsLabel() {
