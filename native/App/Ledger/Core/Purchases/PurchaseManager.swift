@@ -85,6 +85,7 @@ final class PurchaseManager {
             }
         }
         Task {
+            await StoreGate.refreshStorefront()
             await loadProducts()
             await drainUnfinished()
             await refreshEntitlements()

@@ -24,6 +24,7 @@ final class TradeGaugeTests: XCTestCase {
             }
             if co.type == "cardealer" { XCTAssertEqual(g.label, "Cars on the lot") }
             if co.type == "resrent" { XCTAssertEqual(g.label, "Let") }
+            if co.type == "bakery" { XCTAssertEqual(g.label, "Sold today") }
         }
     }
 

@@ -20,6 +20,15 @@ extension NavRoute {
         }
     }
 
+    var opensBeforePhone: Bool {
+        switch self {
+        case .app(let app): return PhoneApp.everyday.contains(app)
+        case .appTab(let tab): return PhoneApp.everyday.contains(tab.app)
+        case .cabinet, .customise, .trophies, .saves, .loanTalk, .bankerTalk: return true
+        default: return false
+        }
+    }
+
     var ancestors: [NavRoute] {
         switch self {
         case .cabinet, .customise, .trophies: return [.app(.profile)]

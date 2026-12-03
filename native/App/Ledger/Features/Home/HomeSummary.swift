@@ -167,7 +167,12 @@ struct HomeSummary: Equatable, Sendable {
     static func makeCompany(_ co: Company, _ e: GameEngine, cards: [MBEvent]) -> CompanyCardSummary {
         let health: CompanyHealth = e.companyHealth(co)
         let currency: Currency = e.currency(for: co)
-        let weekProfit: Double = Books.profit(co.books.week)
+        let takings: Double = e.data.catalog[co.type].map { (bd: Trade) -> Double in
+            guard DailyTrade.tradesDaily(co, bd) else { return 0 }
+            let log = co.value("dl")
+            return !log["w"].isNull && log["w"].int == GameCalendar.cycle(companyID: co.id, week: e.state.week, day: e.state.day) ? log["r"].double : 0
+        } ?? 0
+        let weekProfit: Double = Books.profit(co.books.week) + takings
         let history: [Double] = e.dayHistory.perCompany[co.id] ?? []
         let logo: String = e.companyLogoID(companyID: co.id)
         let status: (String, MBStatusPill.State)

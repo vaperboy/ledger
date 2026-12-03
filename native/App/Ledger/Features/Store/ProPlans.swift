@@ -68,7 +68,7 @@ struct ProPlansView: View {
 
     private func owned(_ p: Plan) -> String? {
         switch p {
-        case .plus: return ent.isPlus ? "ACTIVE" : (ent.snapshot.owned.contains(.proYearly) ? "INCLUDED" : nil)
+        case .plus: return ent.isPlus ? "ACTIVE" : nil
         case .pro: return ent.ownsPro ? "OWNED" : nil
         case .founder: return ent.isFounder ? "OWNED" : nil
         }
@@ -104,7 +104,7 @@ struct ProPlansView: View {
     private func line(_ p: Plan) -> String {
         switch p {
         case .plus: return "The Battle Pass premium track every season, a small profile flair, a profile icon, three save slots and no ads."
-        case .pro: return "A big gold bundle, \(StoreText.gold(GoldPrices.proBundleGold)), worth about 10 loot boxes, an exclusive profile icon that cannot be traded, three save slots and no ads."
+        case .pro: return "A big gold bundle, \(StoreText.gold(GoldPrices.proBundleGold)), an exclusive profile icon that cannot be traded, three save slots and no ads."
         case .founder: return "The top tier: \(StoreText.gold(GoldPrices.founderBundleGold)), a Founder flair, an exclusive pack of profile pictures and company logos, and the Season 1 Battle Pass with \(GoldPrices.founderPassTiers) tiers unlocked. Season 1 only, bought once."
         }
     }
@@ -112,7 +112,7 @@ struct ProPlansView: View {
     private func perks(_ p: Plan) -> [String] {
         switch p {
         case .plus: return ["The Battle Pass premium track every season", "A small profile flair and a profile icon", "Three save slots", "No ads"]
-        case .pro: return [StoreText.gold(GoldPrices.proBundleGold) + ", worth about 10 loot boxes", "An exclusive profile icon that cannot be traded", "Three save slots", "No ads"]
+        case .pro: return [StoreText.gold(GoldPrices.proBundleGold), "An exclusive profile icon that cannot be traded", "Three save slots", "No ads"]
         case .founder: return [StoreText.gold(GoldPrices.founderBundleGold), "A Founder flair", "An exclusive pack of profile pictures and company logos", "The Season 1 Battle Pass with \(GoldPrices.founderPassTiers) tiers unlocked", "Season 1 only, bought once"]
         }
     }
@@ -136,8 +136,6 @@ struct ProPlansView: View {
         case .plus:
             if ent.isPlus {
                 plusManage
-            } else if ent.snapshot.owned.contains(.proYearly) {
-                Text("Included with your Pro subscription.").mbText(.caption)
             } else {
                 optionRow("Yearly", plusYearlyNote) {
                     StoreAppStoreButton(item: .plan(.plusYearly), title: plusYearlyButton, identifier: "plan-" + LedgerProduct.plusYearly.rawValue, style: .regular)

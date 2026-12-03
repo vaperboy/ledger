@@ -146,7 +146,7 @@ struct CompanyEquipmentScreen: View {
             if let s = summary {
                 MBScroll {
                     if !s.relevant {
-                        MBEmptyState(drawing: .emptyEquipment, title: "No equipment yet. Machines you buy in TechPro work here.", actionTitle: "Open TechPro", action: { store.openApp(.techPro) })
+                        MBEmptyState(drawing: .emptyEquipment, title: "This trade runs without machines.")
                             .frame(maxWidth: .infinity, minHeight: 360)
                             .padding(.top, MB.Space.xxl)
                             .accessibilityIdentifier("empty-equipment")

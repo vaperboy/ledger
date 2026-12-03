@@ -16,7 +16,7 @@ struct StatsPanel: View {
             }
         }
         .navigationDestination(item: $pushed) { (k: ReportKind) in
-            ReportsContent(kind: k).mbScreen(title: "Reports", subtitle: "Week, month and year")
+            ReportsContent(kind: k)
         }
         .task { open(store.appRequest) }
         .onChange(of: store.appRequest) { _, r in open(r) }
@@ -189,7 +189,7 @@ struct StatsPanel: View {
     private func links(_ s: StatsSummary) -> some View {
         MBRowStack {
             NavigationLink {
-                ReportsContent().mbScreen(title: "Reports", subtitle: "Week, month and year")
+                ReportsContent()
             } label: {
                 MBRow(title: "Reports", subtitle: "Week, month and year", chevron: true)
             }

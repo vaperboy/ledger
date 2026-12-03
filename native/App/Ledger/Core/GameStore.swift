@@ -45,6 +45,13 @@ enum AppRequest: Equatable {
     case world(WorldSection)
     case reports(ReportKind)
     case stats
+
+    var servesCompany: Bool {
+        switch self {
+        case .airStay, .techPro, .bank: return true
+        default: return false
+        }
+    }
 }
 
 struct OutcomeCapture {
@@ -814,13 +821,14 @@ final class GameStore {
         return base + [route]
     }
 
-    func push(_ route: NavRoute) {
+    func push(_ route: NavRoute, here: Bool = false) {
         let now: Date = Date()
         if let last = lastPush, last.route == route, now.timeIntervalSince(last.at) < 0.4 { return }
         lastPush = LastPush(route: route, at: now)
         let resolved: NavRoute = route.canonical
         if route == .market { appRequest = .market(companyID: 0) }
-        let home: AppTab = resolved.homeTab
+        let natural: AppTab = resolved.homeTab
+        let home: AppTab = natural != tab && tabLockReason(natural) != nil && (here || resolved.opensBeforePhone) ? tab : natural
         let crossTab: Bool = home != tab
         if crossTab, let reason = tabLockReason(home) { MBHaptics.play(.refuse); tellTabLocked(home, reason: reason); return }
         let old: [NavRoute] = path(for: home)
@@ -894,13 +902,14 @@ final class GameStore {
     }
 
     func openApp(_ app: PhoneApp, tab: PhoneTab? = nil, request: AppRequest? = nil) {
-        if let e = engine, app.visibility(e) != .open {
+        let forCompany: Bool = request?.servesCompany ?? false
+        if !forCompany, let e = engine, app.visibility(e) != .open {
             MBHaptics.play(.refuse)
             tellLocked(app, reason: app.feature.map { (f: LevelFeature) -> String in LevelGates.lockLine(f) } ?? "Not open yet")
             return
         }
         appRequest = request
-        push(tab.map { (t: PhoneTab) -> NavRoute in NavRoute.appTab(t) } ?? NavRoute.app(app))
+        push(tab.map { (t: PhoneTab) -> NavRoute in NavRoute.appTab(t) } ?? NavRoute.app(app), here: forCompany)
         Task { @MainActor [weak self] in try? await Task.sleep(for: .milliseconds(450)); self?.noteVisit(app.rawValue) }
     }
 

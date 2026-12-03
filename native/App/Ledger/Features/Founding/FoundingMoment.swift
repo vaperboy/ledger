@@ -41,8 +41,6 @@ struct FoundingMoment: View {
     @State private var cardShown = true
     @State private var copyShown = true
     @State private var nameProgress: Double = 1
-    @State private var costShown: Double = 0
-    @State private var cashShown: Double = 0
     @State private var underlineShown = true
     @State private var chromeOut = false
     @State private var stageOut = false
@@ -89,8 +87,6 @@ struct FoundingMoment: View {
             .onGeometryChange(for: CGSize.self) { $0.size } action: { screenSize = $0 }
             .onAppear {
                 titleFocused = true
-                cashShown = s.cashAfter
-                costShown = s.cost
             }
             .task(id: center.phase) { await travel() }
         }
@@ -174,7 +170,7 @@ struct FoundingMoment: View {
             Text("Start-up cost").mbText(.overline, color: MB.brass)
                 .frame(width: width - 40)
                 .offset(y: 112)
-            MBRollingFigure(value: costShown, currency: s.currency, role: .displayFigure, kind: .cost, start: .zero, duration: 0.7)
+            MBRollingFigure(value: s.cost, currency: s.currency, role: .displayFigure, kind: .cost, start: .zero, duration: 0.7)
                 .offset(y: 126)
             underline.offset(y: 190)
             well(s, width: width).offset(y: cardHeight - 58 - 16)
@@ -206,7 +202,7 @@ struct FoundingMoment: View {
             HStack(spacing: 0) {
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
                     Text("Your cash").mbText(.caption, color: MB.inkSoft)
-                    MBRollingFigure(value: cashShown, currency: s.currency, role: .smallFigure, kind: .amount, start: .value(s.cashBefore), duration: 0.7)
+                    MBRollingFigure(value: s.cashAfter, currency: s.currency, role: .smallFigure, kind: .amount, start: .value(s.cashBefore), duration: 0.7)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 VStack(alignment: .trailing, spacing: MB.Space.xxs) {

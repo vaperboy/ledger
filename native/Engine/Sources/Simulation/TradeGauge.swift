@@ -30,7 +30,7 @@ public extension GameEngine {
             else if co.type == UsedCarDealer.tradeID { raw = carLotGauge(companyID: companyID, dealer: false) }
             else { raw = retailGauge(co) }
         case .svc: raw = svcGauge(companyID: companyID, bd, share: share, weekly: weekly)
-        case .prod: raw = prodGauge(companyID: companyID, co, share: share, weekly: weekly)
+        case .prod: raw = co.type != "salmon" && DailyTrade.tradesDaily(co, bd) ? dailyGauge(co, lw: lw, label: "Sold today") : prodGauge(companyID: companyID, co, share: share, weekly: weekly)
         case .logi: raw = logiGauge(companyID: companyID, share: share, weekly: weekly)
         case .project: raw = projectGauge(companyID: companyID, share: share, weekly: weekly)
         case .rent: raw = rentGauge(companyID: companyID)
@@ -72,21 +72,23 @@ private func count(_ x: Double) -> String { "\(Int(x.rounded()))" }
 private extension GameEngine {
     func venueGauge(_ co: Company, _ bd: Trade, lw: JSONValue, share: Double, weekly: Bool) -> Reading {
         let label = bd.id == "hotel" ? "Rooms let" : "Covers served"
-        if DailyTrade.tradesDaily(co, bd) {
-            let t = DailyTrade.soldOn(co, week: state.week, day: state.day)
-            var r = Reading(label: label, hasData: !t.isNull)
-            let u = t["u"].double
-            let dl = co.value("dl")
-            let weekCap = dl["cap"].isNull ? lw["cap"].double : dl["cap"].double
-            let days = dl["wd"].isNull ? 7 : dl["wd"].double
-            let dayCap = weekCap / max(1, days)
-            r.fraction = dayCap > 0 ? min(1, u / dayCap) : 0
-            r.centre = count(u)
-            r.caption = "of \(count(dayCap)) today"
-            return r
-        }
+        if DailyTrade.tradesDaily(co, bd) { return dailyGauge(co, lw: lw, label: label) }
         return Reading(label: bd.id == "gym" ? "Members" : "Covers served", fraction: share, centre: count(lw["units"].double),
                        caption: "of \(count(lw["cap"].double)) last week", hasData: weekly)
+    }
+
+    func dailyGauge(_ co: Company, lw: JSONValue, label: String) -> Reading {
+        let t = DailyTrade.soldOn(co, week: state.week, day: state.day)
+        var r = Reading(label: label, hasData: !t.isNull)
+        let u = t["u"].double
+        let dl = co.value("dl")
+        let weekCap = dl["cap"].isNull ? lw["cap"].double : dl["cap"].double
+        let days = dl["wd"].isNull ? 7 : dl["wd"].double
+        let dayCap = weekCap / max(1, days)
+        r.fraction = dayCap > 0 ? min(1, u / dayCap) : 0
+        r.centre = count(u)
+        r.caption = "of \(count(dayCap)) today"
+        return r
     }
 
     func retailGauge(_ co: Company) -> Reading {

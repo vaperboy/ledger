@@ -173,7 +173,7 @@ struct SettingsView: View {
 
     private var tutorialCard: some View {
         card {
-            head(.info, "Tutorial", "\(Tutorial.stepCount) short steps on your own company.")
+            head(.info, "Tutorial", "A few short steps on your own company.")
             Button("Replay the tutorial") { askReplay() }
                 .buttonStyle(MBSecondaryButtonStyle(size: .small))
                 .accessibilityIdentifier("settings-replay-tutorial")
@@ -181,7 +181,7 @@ struct SettingsView: View {
     }
 
     private func askReplay() {
-        pending = PendingAction(title: "Replay the tutorial?", message: "The \(Tutorial.stepCount) steps start again from the first one. Nothing in your game changes.",
+        pending = PendingAction(title: "Replay the tutorial?", message: "The steps start again from the first one. Nothing in your game changes.",
                                 button: "Replay") {
             store.tutorialReplay()
             store.show("The tutorial starts again.", tone: "good")

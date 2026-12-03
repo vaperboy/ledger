@@ -1,4 +1,5 @@
 import Foundation
+import StoreKit
 import Simulation
 
 struct StoreState: Codable, Equatable, Sendable {
@@ -97,10 +98,20 @@ enum StoreBackend {
 }
 
 enum StoreGate {
+    nonisolated(unsafe) static var storefront: String?
+    private static let alpha2: [String: String] = ["BEL": "BE", "NLD": "NL"]
+
+    static func refreshStorefront() async {
+        guard let code = await Storefront.current?.countryCode else { return }
+        storefront = alpha2[code.uppercased()] ?? code.uppercased()
+    }
+
     static func access(countryCode: String?) -> StoreAccess.Access {
-        let device: StoreAccess.Access = StoreAccess.access(adultConfirmed: true, countryCode: Locale.current.region?.identifier)
-        let profile: StoreAccess.Access = StoreAccess.access(adultConfirmed: true, countryCode: countryCode)
-        return device == .open(paidBoxes: false) ? device : profile
+        let closed: StoreAccess.Access = .open(paidBoxes: false)
+        for code in [storefront, Locale.current.region?.identifier] where StoreAccess.access(adultConfirmed: true, countryCode: code) == closed {
+            return closed
+        }
+        return StoreAccess.access(adultConfirmed: true, countryCode: countryCode)
     }
 
     static var paidBoxesAllowed: Bool { access(countryCode: nil) == .open(paidBoxes: true) }

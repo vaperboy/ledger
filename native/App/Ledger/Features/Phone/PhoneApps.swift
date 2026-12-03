@@ -13,6 +13,8 @@ enum PhoneApp: String, CaseIterable, Hashable, Identifiable, Codable {
     case admin
     var id: String { rawValue }
 
+    static let everyday: Set<PhoneApp> = [.bank, .inbox, .profile, .goals, .settings]
+
     static var launcher: [PhoneApp] { PhoneSection.allCases.flatMap { $0.apps } }
 
     var title: String {
