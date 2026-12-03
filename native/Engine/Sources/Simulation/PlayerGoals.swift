@@ -63,7 +63,7 @@ public enum PlayerGoals {
         switch id {
         case "start", "hire", "weeks": return false
         case "grow": return !live(s).isEmpty
-        case "news": return !live(s).isEmpty && Gates.isOpen(.bank, s, data: data)
+        case "news": return !live(s).isEmpty
         case "stock": return !live(s).isEmpty
         case "quote": return !live(s).isEmpty && Gates.isOpen(.techpro, s, data: data)
         case "cmp": return openComplaints(s) > 0

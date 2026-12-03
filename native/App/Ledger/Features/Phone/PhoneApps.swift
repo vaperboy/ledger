@@ -182,14 +182,12 @@ extension PhoneApp {
         case .techPro: return .techpro
         case .atlas: return .insurance
         case .luxury: return .luxury
-        case .bank: return .bank
         case .market: return .invest
         case .airStay: return .airStay
         case .rankings: return .rankings
         case .desk: return .desk
-        case .profile: return .profile
         case .goals: return .goals
-        case .inbox, .settings, .admin: return nil
+        case .inbox, .settings, .admin, .bank, .profile: return nil
         }
     }
 

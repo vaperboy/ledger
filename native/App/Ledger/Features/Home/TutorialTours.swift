@@ -125,8 +125,6 @@ enum CoachTours {
         (.newCompany, .tab(.group), .tabItem(AppTab.group.rawValue), nil),
         (.ventures, .tab(.projects), .tabItem(AppTab.projects.rawValue), nil),
         (.goals, .app(.goals), .appHeader, nil),
-        (.bank, .app(.bank), .appHeader, nil),
-        (.profile, .app(.profile), .appHeader, nil),
         (.rankings, .app(.rankings), .appHeader, nil),
         (.insurance, .app(.atlas), .appHeader, nil),
         (.auctions, .app(.marketplace), .appHeader, nil),

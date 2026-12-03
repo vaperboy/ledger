@@ -62,7 +62,7 @@ struct HomeScreen: View {
         let h: HomeHeaderSummary = summary.header
         return MBHomeHeaderInfo(name: h.name, level: h.level, levelProgress: h.levelProgress, date: h.dateText,
                                 gold: StoreSession.shared.gold, look: ProfileLocal.shared.avatar,
-                                opensProfile: store.levelOpen(.profile), showsGold: store.levelOpen(.store))
+                                opensProfile: true, showsGold: store.levelOpen(.store))
     }
 
     private func refresh() {

@@ -11,9 +11,8 @@ public enum Gate: String, CaseIterable, Sendable {
 
     public var feature: LevelFeature? {
         switch self {
-        case .hiring, .accounting, .property, .weather, .ownerHours: return nil
+        case .hiring, .accounting, .property, .weather, .ownerHours, .bank: return nil
         case .airstay: return .airStay
-        case .bank: return .bank
         case .suppliers: return .suppliers
         case .marketing: return .marketing
         case .reviews: return .rankings
