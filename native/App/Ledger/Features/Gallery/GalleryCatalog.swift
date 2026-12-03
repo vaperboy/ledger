@@ -626,6 +626,7 @@ private struct GalleryMorningHost: View {
     var body: some View {
         Color.clear
             .modifier(MorningCardHost(summary: summary, dismiss: close))
+            .mbPopupHost()
     }
 }
 

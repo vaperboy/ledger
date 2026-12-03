@@ -20,10 +20,15 @@ struct DayResult: Sendable {
 }
 
 enum DayCompute {
+    private static func lifetimeRevenue(_ e: GameEngine) -> Double {
+        e.state.companies.reduce(0) { (sum: Double, co: Company) -> Double in sum + (co.books.total["rev"] ?? 0) }
+    }
+
     static func run(_ start: GameEngine, today: Int) -> DayResult {
         let span = Perf.begin(.dayCompute)
         defer { Perf.end(.dayCompute, span) }
         var e = start
+        let hadSales: Bool = lifetimeRevenue(start) > 0
         let nwBefore: Double? = e.dayHistory.netWorth.last
         let cashBefore: Double? = e.dayHistory.cash.last
         let debtBefore: Double = e.state.loans.reduce(0) { $0 + $1.balance }
@@ -42,7 +47,7 @@ enum DayCompute {
             daily.cashChange = cashAfter - cashBefore
         }
         var firstSale: DayPayment?
-        if !out.gameOver, let sold = e.largestPaymentToday(companyID: nil) {
+        if !out.gameOver, !hadSales, lifetimeRevenue(e) > 0, let sold = e.largestPaymentToday(companyID: nil) {
             var claimed = false
             e.update { s, _, _ in claimed = FirstSale.claim(&s) }
             if claimed { firstSale = DayPayment(amount: sold.amount, from: sold.from) }

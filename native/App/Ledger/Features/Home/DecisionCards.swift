@@ -36,6 +36,14 @@ struct DecisionCardSummary: Equatable, Sendable, Identifiable {
     @MainActor
     static func make(_ m: Message, in e: GameEngine) -> DecisionCardSummary {
         let parts: [String] = m.from.split(separator: ",", maxSplits: 1).map { String($0).trimmingCharacters(in: .whitespaces) }
+        let sender: String = parts.first ?? ""
+        let company: String = m.companyID != 0 ? (e.state.company(m.companyID)?.name ?? "") : ""
+        var subtitle: [String] = []
+        for part in [parts.count > 1 ? parts[1] : "", company] where !part.isEmpty {
+            let repeated: Bool = part.caseInsensitiveCompare(sender) == .orderedSame
+                || subtitle.contains { (s: String) -> Bool in s.localizedCaseInsensitiveContains(part) }
+            if !repeated { subtitle.append(part) }
+        }
         let day: Int = e.state.week * 7 + e.state.day
         var fraction: Double? = nil
         var text = ""
@@ -48,13 +56,18 @@ struct DecisionCardSummary: Equatable, Sendable, Identifiable {
         }
         let look: MBDecisionLook = MBDecisionEvents.decisionLook(m, e) ?? .plain
         return DecisionCardSummary(
-            id: m.id, sender: parts.first ?? "", role: parts.count > 1 ? parts[1] : "",
+            id: m.id, sender: sender, role: subtitle.joined(separator: " \u{00B7} "),
             face: m.inboxFace(e).map { MBArtKey.face($0) },
-            companyName: m.companyID != 0 ? e.state.company(m.companyID)?.name : nil, companyID: m.companyID,
-            question: e.displayText(look.intro ?? m.title, companyID: m.companyID),
+            companyName: nil, companyID: m.companyID,
+            question: withoutCompany(e.displayText(look.intro ?? m.title, companyID: m.companyID), company: company),
             expiry: fraction, expiryText: text,
             isStrategic: m.sev >= 3 && m.kind == "decision",
             isQuiet: m.flag(DailyBeat.fillerKey), talkID: "decision.\(m.id)", look: look)
+    }
+
+    private static func withoutCompany(_ text: String, company: String) -> String {
+        guard !company.isEmpty else { return text }
+        return text.replacingOccurrences(of: " from \(company)", with: "")
     }
 
     @MainActor

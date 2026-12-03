@@ -46,6 +46,19 @@ final class DecisionCardSummaryTests: XCTestCase {
         XCTAssertEqual(s.role, "shop manager")
     }
 
+    func testCompanyNamedOnce() throws {
+        let e = try GameEngine.showcase(wealthy: false)
+        let company = try XCTUnwrap(e.state.companies.first)
+        var m = message(from: "Ava Brown, \(company.name)")
+        m.companyID = company.id
+        m.title = "Cut prices at the shop from \(company.name)?"
+        let s = DecisionCardSummary.make(m, in: e)
+        XCTAssertEqual(s.sender, "Ava Brown")
+        XCTAssertEqual(s.role, company.name)
+        XCTAssertNil(s.companyName)
+        XCTAssertFalse(s.question.contains("from \(company.name)"))
+    }
+
     func testChatAnswerAppliesOnce() throws {
         var e = try GameEngine.showcase(wealthy: false)
         let m = message()

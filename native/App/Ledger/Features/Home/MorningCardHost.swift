@@ -1,5 +1,4 @@
 import SwiftUI
-import UIKit
 import Observation
 
 @MainActor @Observable
@@ -18,51 +17,18 @@ struct MorningCardHost: ViewModifier {
 
     @Environment(GameStore.self) private var store
     @Environment(\.ledgerReduceMotion) private var reduceMotion
-    @State private var drag: CGFloat = 0
-    @State private var touches: Int = 0
 
     private var current: MorningSummary? { store.events.alarmPending ? nil : (summary ?? store.morning) }
 
     func body(content: Content) -> some View {
-        content
-            .overlay {
-                ZStack(alignment: .bottom) {
-                    if let s = current {
-                        MB.scrim.opacity(0.4 / 0.6)
-                            .ignoresSafeArea()
-                            .contentShape(Rectangle())
-                            .onTapGesture { finish(feedback: true) }
-                            .accessibilityElement()
-                            .accessibilityLabel("Dismiss")
-                            .accessibilityAddTraits(.isButton)
-                            .accessibilityIdentifier("daily-continue")
-                            .transition(.opacity.animation(MBMotion.timed(.easeOut, 0.2)))
-                        MBMorningCard(summary: s, onNeeds: needs)
-                            .offset(y: drag)
-                            .gesture(
-                                DragGesture()
-                                    .onChanged { (v: DragGesture.Value) in
-                                        touches += 1
-                                        drag = max(0, v.translation.height)
-                                    }
-                                    .onEnded { (v: DragGesture.Value) in
-                                        if v.translation.height > 80 || v.velocity.height > 300 {
-                                            finish(feedback: true)
-                                        } else {
-                                            withAnimation(MBMotion.enter) { drag = 0 }
-                                        }
-                                    }
-                            )
-                            .accessibilityIdentifier("daily-report")
-                            .accessibilityAddTraits(.isModal)
-                            .accessibilityAction(.escape) { finish(feedback: false) }
-                            .accessibilityAction(named: "Dismiss") { finish(feedback: false) }
-                            .transition(.mbSheet)
-                            .task(id: s.id) { await land(s) }
-                            .task(id: touches) { await idle() }
-                    }
-                }
-                .animation(MBMotion.enter, value: current?.id)
+        let shown: Binding<MorningSummary?> = Binding(
+            get: { current },
+            set: { (next: MorningSummary?) in if next == nil { finish(feedback: false) } })
+        return content
+            .mbSheet(item: shown, title: { (s: MorningSummary) -> String in s.dateTitle }, detent: .fit) { (s: MorningSummary) in
+                MBMorningCard(summary: s, onNeeds: needs, onContinue: { finish(feedback: true) })
+                    .accessibilityIdentifier("daily-report")
+                    .task(id: s.id) { await land(s) }
             }
     }
 
@@ -77,12 +43,6 @@ struct MorningCardHost: ViewModifier {
         }
     }
 
-    private func idle() async {
-        await MBMotion.sleep(UIAccessibility.isVoiceOverRunning ? 16 : 8)
-        guard !Task.isCancelled else { return }
-        finish(feedback: false)
-    }
-
     private func needs() {
         HomeScrollTarget.shared.first(.decision)
         finish(feedback: false)
@@ -90,10 +50,6 @@ struct MorningCardHost: ViewModifier {
 
     private func finish(feedback: Bool) {
         if feedback { MBHaptics.play(.close) }
-        drag = 0
         if let dismiss { dismiss() } else { store.dismissMorning() }
     }
-}
-
-extension View {
 }

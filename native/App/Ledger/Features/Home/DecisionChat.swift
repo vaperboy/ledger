@@ -21,6 +21,7 @@ struct DecisionChatHost: View {
                 Color.clear
             }
         }
+        .safeAreaPadding(.bottom, MB.Space.tabBarClearance)
         .onAppear(perform: build)
     }
 
@@ -36,7 +37,9 @@ struct DecisionChatHost: View {
             seen = stored.messages.count
             talk = stored
         } else if let e = store.engine, let m = e.state.inbox.first(where: { (x: Message) -> Bool in x.id == id }) {
-            talk = MBTalkRouter.talk(for: m, in: e)
+            let built: MBTalk = MBTalkRouter.talk(for: m, in: e)
+            seen = built.messages.count
+            talk = built
         }
     }
 

@@ -10,11 +10,7 @@ extension GameStore {
 
     func showsInInbox(_ m: Message) -> Bool {
         guard m.status == "open", m.isOwnerAddressed, !m.options.isEmpty, let e = engine else { return true }
-        switch e.decisionChannel(m) {
-        case .inbox: return true
-        case .desk: return false
-        case .home: return tutorialActive
-        }
+        return e.decisionChannel(m) != .desk
     }
 }
 

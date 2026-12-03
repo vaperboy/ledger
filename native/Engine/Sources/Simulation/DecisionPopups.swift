@@ -22,9 +22,13 @@ public enum DecisionPopups {
 }
 
 public extension GameEngine {
-    var popupDecisions: [Message] {
-        state.inbox.filter { (m: Message) -> Bool in DecisionPopups.waiting(m) && DecisionPopups.channel(m, state) == .home }
+    var needsYou: [Message] {
+        state.inbox.filter { (m: Message) -> Bool in DecisionPopups.waiting(m) && DecisionPopups.channel(m, state) != .desk }
             .sorted { (a: Message, b: Message) -> Bool in a.id < b.id }
+    }
+
+    var popupDecisions: [Message] {
+        needsYou.filter { (m: Message) -> Bool in DecisionPopups.channel(m, state) == .home }
     }
 
     var popupAlerts: [Message] {

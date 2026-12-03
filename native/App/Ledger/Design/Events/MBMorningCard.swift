@@ -4,35 +4,36 @@ import Countries
 struct MBMorningCard: View {
     let summary: MorningSummary
     var onNeeds: () -> Void = {}
+    var onContinue: () -> Void = {}
 
     @Environment(GameStore.self) private var store
     @Environment(\.ledgerReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var type
-    @AccessibilityFocusState private var titleFocused: Bool
 
     private enum Tile { case cash, best, coming, needs }
 
     private var currency: Currency { store.engine?.homeCurrency ?? MBSample.currency }
-    private var tiles: [Tile] { summary.isQuiet ? [.cash, .coming] : [.cash, .best, .coming, .needs] }
-
-    private var topShape: UnevenRoundedRectangle {
-        UnevenRoundedRectangle(topLeadingRadius: MB.Radius.stage, bottomLeadingRadius: 0, bottomTrailingRadius: 0, topTrailingRadius: MB.Radius.stage, style: .continuous)
+    private var rows: [[Tile]] {
+        let tiles: [Tile] = summary.isQuiet ? [.cash, .coming] : [.cash, .best, .coming, .needs]
+        let perRow: Int = type >= .accessibility1 ? 1 : 2
+        return stride(from: 0, to: tiles.count, by: perRow).map { (i: Int) -> [Tile] in Array(tiles[i..<min(i + perRow, tiles.count)]) }
     }
 
     var body: some View {
         VStack(spacing: MB.Space.m) {
-            Capsule().fill(MB.hairStrong).frame(width: 36, height: 5)
-            Text(summary.dateTitle)
-                .mbText(.cardTitle, color: MB.ink)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .accessibilityAddTraits(.isHeader)
-                .accessibilityFocused($titleFocused)
-            row
             Text("In \(currency.display(summary.moneyIn)) \u{00B7} Out \(currency.display(summary.moneyOut))")
                 .mbText(.caption, color: MB.inkSoft)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
                 .frame(maxWidth: .infinity, alignment: .leading)
+            VStack(spacing: MB.Space.s) {
+                ForEach(0..<rows.count, id: \.self) { (r: Int) in
+                    HStack(spacing: MB.Space.s) {
+                        ForEach(0..<rows[r].count, id: \.self) { (c: Int) in tile(rows[r][c]) }
+                    }
+                    .fixedSize(horizontal: false, vertical: true)
+                }
+            }
             if !summary.lines.isEmpty && !summary.isQuiet {
                 MBHairline()
                 VStack(alignment: .leading, spacing: MB.Space.s) {
@@ -46,28 +47,9 @@ struct MBMorningCard: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
-        }
-        .padding(.horizontal, MB.Space.page)
-        .padding(.top, MB.Space.s)
-        .padding(.bottom, MB.Space.tabBarClearance)
-        .frame(maxWidth: .infinity)
-        .background {
-            topShape.fill(LinearGradient(colors: [MB.cardTop, MB.cardBottom], startPoint: .top, endPoint: .bottom))
-                .overlay { topShape.strokeBorder(MB.cardEdge, lineWidth: MB.Stroke.hair) }
-                .ignoresSafeArea(edges: .bottom)
-        }
-        .onAppear { titleFocused = true }
-    }
-
-    @ViewBuilder private var row: some View {
-        if type >= .accessibility1 {
-            VStack(spacing: MB.Space.s) {
-                ForEach(0..<tiles.count, id: \.self) { (i: Int) in tile(tiles[i]) }
-            }
-        } else {
-            HStack(spacing: MB.Space.s) {
-                ForEach(0..<tiles.count, id: \.self) { (i: Int) in tile(tiles[i]) }
-            }
+            Button("Continue", action: onContinue)
+                .buttonStyle(MBPrimaryButtonStyle(size: .large))
+                .accessibilityIdentifier("daily-continue")
         }
     }
 
@@ -80,9 +62,8 @@ struct MBMorningCard: View {
             case .needs: needsTile
             }
         }
-        .padding(.horizontal, MB.Space.s)
-        .padding(.vertical, MB.Space.s)
-        .frame(maxWidth: .infinity, minHeight: 84, maxHeight: type >= .accessibility1 ? nil : 84, alignment: .topLeading)
+        .padding(MB.Space.m)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(RoundedRectangle(cornerRadius: MB.Radius.well, style: .continuous).fill(MB.well))
         .overlay(RoundedRectangle(cornerRadius: MB.Radius.well, style: .continuous).strokeBorder(MB.hairFaint, lineWidth: 1))
         .accessibilityElement(children: .combine)
@@ -108,11 +89,11 @@ struct MBMorningCard: View {
             if let b = summary.best {
                 HStack(spacing: MB.Space.xs) {
                     crest(b.crest)
-                    Text(b.name).mbText(.micro, color: MB.ink).lineLimit(2)
+                    Text(b.name).mbText(.name, color: MB.ink).lineLimit(2)
                 }
-                Text("\(b.sales) sales").mbText(.micro, color: MB.inkSoft)
+                Text("\(b.sales) sales").mbText(.caption, color: MB.inkSoft)
             } else {
-                Text("No sales yet").mbText(.micro, color: MB.inkSoft)
+                Text("No sales yet").mbText(.caption, color: MB.inkSoft)
             }
         }
     }
@@ -134,8 +115,8 @@ struct MBMorningCard: View {
     private var comingTile: some View {
         VStack(alignment: .leading, spacing: MB.Space.xs) {
             label("Next")
-            Text(summary.comingLine).mbText(.micro, color: MB.ink).lineLimit(2)
-            Text(summary.comingWhen).mbText(.micro, color: MB.brass)
+            Text(summary.comingLine).mbText(.name, color: MB.ink).lineLimit(2)
+            Text(summary.comingWhen).mbText(.caption, color: MB.brass)
         }
     }
 
@@ -143,7 +124,7 @@ struct MBMorningCard: View {
         VStack(alignment: .leading, spacing: MB.Space.xs) {
             label("Needs you")
             Text("\(summary.needsCount)").mbText(.rowFigure, color: MB.ink).monospacedDigit()
-            Text(summary.cashLow ? "Cash is low" : summary.needsLine).mbText(.micro, color: summary.cashLow ? MB.caution : MB.inkSoft).lineLimit(1)
+            Text(summary.cashLow ? "Cash is low" : summary.needsLine).mbText(.caption, color: summary.cashLow ? MB.caution : MB.inkSoft).lineLimit(2)
         }
         .contentShape(Rectangle())
         .onTapGesture { onNeeds() }

@@ -131,7 +131,7 @@ struct InboxSummary: Equatable, Sendable {
             let cur: Currency = e.state.company(a.companyID).map { (c: Company) -> Currency in e.currency(for: c) } ?? e.homeCurrency
             return "Payroll \(cur.display(a.amount)) is late. \(a.reason) It is paid on the 15th once the company has the cash."
         }
-        let questions: [Message] = list.filter { (m: Message) -> Bool in m.status == "open" && m.isOwnerAddressed }
+        let questions: [Message] = e.needsYou.filter { (m: Message) -> Bool in companyFilter == nil || m.companyID == companyFilter }
         let waiting: Int = questions.count + alerts.count
         let unread: Int = list.filter { (m: Message) -> Bool in !m.isRead || m.status == "open" }.count
         var note: String
