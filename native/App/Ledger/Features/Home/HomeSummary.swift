@@ -63,7 +63,8 @@ struct HomeSummary: Equatable, Sendable {
     var moreDecisions: Int
     var events: [MBEvent]
     var moreEvents: Int
-    var firstWeek: FirstWeekGoal?
+    var goalsOpen: Bool
+    var phoneOpen: Bool
     var bar: NextDayBarSummary
     var grid: [MBGridItem]
     var canStartCompany: Bool
@@ -79,7 +80,7 @@ struct HomeSummary: Equatable, Sendable {
                 numberLine: "", holder: "", holderCaption: "HOLDER", expCaption: "EXP", expText: "", spoken: "Net worth"),
             total: 0, currencyCode: "", series: [], change: 0, changeText: "", labels: [], valueLabels: [], spoken: ""),
         goalsTile: GoalsTileSummary(tierText: "", xpText: "", fraction: 0, ready: 0, seasonOnly: false),
-        companies: [], moreDecisions: 0, events: [], moreEvents: 0, firstWeek: nil,
+        companies: [], moreDecisions: 0, events: [], moreEvents: 0, goalsOpen: false, phoneOpen: false,
         bar: .placeholder,
         grid: [MBGridItem(id: "networth", span: .full, kind: .fit, priority: 100)],
         canStartCompany: false)
@@ -102,7 +103,8 @@ struct HomeSummary: Equatable, Sendable {
         var summary = HomeSummary(
             header: makeHeader(e), netWorth: netWorth, goalsTile: goalsTile, companies: companies,
             moreDecisions: moreDecisions,
-            events: events, moreEvents: max(0, newest.count - events.count), firstWeek: FirstWeekGoal.make(e),
+            events: events, moreEvents: max(0, newest.count - events.count),
+            goalsOpen: e.levelOpen(.goals), phoneOpen: e.levelOpen(.phone),
             bar: NextDayBarSummary.make(e), grid: [], canStartCompany: e.canStartCompany)
         summary.grid = summary.makeGrid()
         return summary
@@ -117,11 +119,10 @@ struct HomeSummary: Equatable, Sendable {
         }
         add("networth", .full, .fit)
         add("companies", .full, .fit)
-        if moreDecisions > 0 { add("decisions.more", .full, .strip) }
+        if moreDecisions > 0 && phoneOpen { add("decisions.more", .full, .strip) }
         for ev in events { add("event.\(ev.id)", .full, .fit) }
-        if moreEvents > 0 { add("events.more", .full, .strip) }
-        if firstWeek != nil { add("firstWeek", .full, .strip) }
-        add("goals", .full, .fit)
+        if moreEvents > 0 && phoneOpen { add("events.more", .full, .strip) }
+        if goalsOpen { add("goals", .full, .fit) }
         return out
     }
 

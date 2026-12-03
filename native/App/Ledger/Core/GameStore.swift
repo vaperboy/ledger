@@ -17,6 +17,15 @@ enum AppTab: String, Hashable, CaseIterable, Identifiable {
     var mbIcon: MBIcon {
         switch self { case .custom: return .store; case .group: return .group; case .company: return .home; case .projects: return .rocket; case .phone: return .phone }
     }
+    var feature: LevelFeature? {
+        switch self {
+        case .company: return nil
+        case .custom: return .store
+        case .group: return .group
+        case .projects: return .ventures
+        case .phone: return .phone
+        }
+    }
     static let launch: AppTab = .company
     static func from(raw: String) -> AppTab { AppTab(rawValue: raw) ?? .launch }
 }
@@ -701,27 +710,29 @@ final class GameStore {
         post(e)
     }
 
-    func tellLocked(_ app: PhoneApp, reason: String) {
-        var text: String = reason
-        if let g = app.gate, let item = engine?.unlockRoadmap().first(where: { (i: UnlockRoadmapItem) -> Bool in i.id == "gate." + g.rawValue }), !item.detail.isEmpty {
-            text += "\n" + item.detail
-        }
-        postSource(.locked(title: app.title + " is locked", text: text))
+    func lockedText(_ feature: LevelFeature?, _ reason: String) -> String {
+        guard let f = feature, let item = engine?.unlockRoadmap().first(where: { (i: UnlockRoadmapItem) -> Bool in i.id == "gate." + f.rawValue }), !item.detail.isEmpty else { return reason }
+        return reason + "\n" + item.detail
     }
 
+    func tellLocked(_ app: PhoneApp, reason: String) {
+        postSource(.locked(title: app.title + " is locked", text: lockedText(app.feature, reason)))
+    }
+
+    func tabVisibility(_ t: AppTab) -> GateVisibility {
+        guard let e = engine, let f = t.feature, !(t == .phone && AdminAccess.isAdmin) else { return .open }
+        return FeatureUnlocks.visibility(f, e.state)
+    }
+
+    var shownTabs: [AppTab] { AppTab.allCases.filter { (t: AppTab) -> Bool in tabVisibility(t) != .hidden } }
+
     func tabLockReason(_ t: AppTab) -> String? {
-        guard t == .projects, let e = engine else { return nil }
-        if !LevelGates.isOpen(.ventures, e.state) { return LevelGates.lockLine(.ventures) }
-        guard !Gates.isOpen(.ventures, e.state, data: e.data) else { return nil }
-        return Gate.ventures.lockText ?? "Not unlocked yet"
+        guard tabVisibility(t) != .open, let f = t.feature else { return nil }
+        return LevelGates.lockLine(f)
     }
 
     func tellTabLocked(_ t: AppTab, reason: String) {
-        var text: String = reason
-        if !reason.hasPrefix("Unlocks at level"), let item = engine?.unlockRoadmap().first(where: { (i: UnlockRoadmapItem) -> Bool in i.id == "gate." + Gate.ventures.rawValue }), !item.detail.isEmpty {
-            text += "\n" + item.detail
-        }
-        postSource(.locked(title: t.title + " is locked", text: text))
+        postSource(.locked(title: t.title + " is locked", text: lockedText(t.feature, reason)))
     }
 
     func announceAnswer(label: String, effects: [String], ok: Bool, messageTitle: String = "", companyID: Int = 0) {
@@ -867,6 +878,11 @@ final class GameStore {
     }
 
     func openApp(_ app: PhoneApp, tab: PhoneTab? = nil, request: AppRequest? = nil) {
+        if let e = engine, app.visibility(e) != .open {
+            MBHaptics.play(.refuse)
+            tellLocked(app, reason: app.feature.map { (f: LevelFeature) -> String in LevelGates.lockLine(f) } ?? "Not open yet")
+            return
+        }
         appRequest = request
         push(tab.map { (t: PhoneTab) -> NavRoute in NavRoute.appTab(t) } ?? NavRoute.app(app))
         Task { @MainActor [weak self] in try? await Task.sleep(for: .milliseconds(450)); self?.noteVisit(app.rawValue) }

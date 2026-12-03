@@ -82,11 +82,11 @@ extension GameStore {
         var prompts: [UnlockPrompt] = []
         for u in e.pendingUnlocks() {
             let name: String = e.state.company(u.companyID)?.name ?? "This company"
-            prompts.append(UnlockPrompt(id: u.id, companyID: u.companyID, featureID: u.id, title: u.title, line: Self.unlockLine(u.id, name), target: u.target))
+            prompts.append(UnlockPrompt(id: u.id, companyID: u.companyID, featureID: u.id, title: u.title, line: Self.unlockLine(u.id, name), hint: "", target: u.target))
             e.markUnlockShown(id: u.id, companyID: u.companyID)
         }
         for n in e.pendingNotices() where !prompts.contains(where: { $0.id == n.id }) {
-            prompts.append(UnlockPrompt(id: n.id, companyID: 0, featureID: n.id, title: n.title, line: n.line, target: hasNoticeTarget(n.target) ? n.target : ""))
+            prompts.append(UnlockPrompt(id: n.id, companyID: 0, featureID: n.id, title: n.title, line: n.line, hint: CoachTours.covers(n.target) ? "" : n.hint, target: hasNoticeTarget(n.target) ? n.target : ""))
             e.markNoticeSeen(id: n.id)
         }
         guard !prompts.isEmpty else { return }

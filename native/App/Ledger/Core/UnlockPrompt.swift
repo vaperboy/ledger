@@ -9,6 +9,7 @@ struct UnlockPrompt: Identifiable, Equatable {
     var featureID: String
     var title: String
     var line: String
+    var hint: String
     var target: String
 }
 
@@ -25,6 +26,16 @@ extension GameStore {
         case .techpro: return { self.openApp(.techPro) }
         case .insurance: return { self.openApp(.atlas) }
         case .luxury: return { self.openApp(.luxury) }
+        case .phone: return { self.selectTab(.phone) }
+        case .store: return { self.openStore() }
+        case .goals: return { self.openApp(.goals) }
+        case .bank: return { self.openApp(.bank) }
+        case .profile: return { self.openProfile() }
+        case .rankings: return { self.openApp(.rankings) }
+        case .invest: return { self.openApp(.market) }
+        case .suppliers:
+            guard let id = first else { return nil }
+            return { self.openCompany(id, section: .operations) }
         case .auctions: return { self.openApp(.marketplace, tab: .auctions) }
         case .desk: return { self.openApp(.desk) }
         case .exchange: return { self.openApp(.market) }
@@ -42,13 +53,9 @@ extension GameStore {
         case .chain, .franchise, .abroad:
             guard let id = first else { return nil }
             return { self.openGroupEntity(companyID: id, section: "expansion") }
-        case .bank: return { self.openApp(.bank) }
-        case .inbox: return { self.openApp(.inbox) }
-        case .goals: return { self.openApp(.goals) }
-        case .profile: return { self.openApp(.profile) }
-        case .rankings: return { self.openApp(.rankings) }
         case .airStay: return { self.openApp(.airStay) }
-        case .suppliers, .group, .store, .invest, .newCompany, .weeklyPlan, .rivals, .jointVentures: return nil
+        case .group: return { self.selectTab(.group) }
+        case .newCompany, .weeklyPlan, .rivals, .jointVentures: return nil
         }
     }
 

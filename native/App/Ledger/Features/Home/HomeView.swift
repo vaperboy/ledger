@@ -39,7 +39,7 @@ struct HomeScreen: View {
         .onChange(of: store.isDayTurning) { _, turning in if !turning { refresh() } }
         .onChange(of: store.dayTurn.gate) { _, _ in post() }
         .task(id: ready) {
-            guard ready, !streak.openedToday else { return }
+            guard ready, store.levelOpen(.goals), !streak.openedToday else { return }
             await MBMotion.sleep(0.8)
             guard !Task.isCancelled else { return }
             let reward: LoginReward? = await streak.openToday()
@@ -62,7 +62,8 @@ struct HomeScreen: View {
     private var headerInfo: MBHomeHeaderInfo {
         let h: HomeHeaderSummary = summary.header
         return MBHomeHeaderInfo(name: h.name, level: h.level, levelProgress: h.levelProgress, date: h.dateText,
-                                gold: StoreSession.shared.gold, look: ProfileLocal.shared.avatar)
+                                gold: StoreSession.shared.gold, look: ProfileLocal.shared.avatar,
+                                opensProfile: store.levelOpen(.profile), showsGold: store.levelOpen(.store))
     }
 
     private func refresh() {
@@ -136,8 +137,6 @@ struct HomeScreen: View {
             StripCard(title: "\(summary.moreEvents) more \(summary.moreEvents == 1 ? "update" : "updates")", icon: .chevron) {
                 store.openApp(.inbox)
             }
-        } else if id == "firstWeek", let firstWeek = summary.firstWeek {
-            FirstWeekGoalCard(goal: firstWeek).equatable()
         } else if id.hasPrefix("event."), let ev = summary.events.first(where: { "event.\($0.id)" == id }) {
             MBEventCard(event: ev, onOpen: { if let link = ev.link { store.push(link) } }, onDismiss: { store.events.dismissCard(ev.id) })
         } else {

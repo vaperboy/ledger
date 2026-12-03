@@ -12,6 +12,8 @@ struct MBHomeHeaderInfo: Equatable {
     var date: String
     var gold: Int
     var look: AvatarLook
+    var opensProfile: Bool
+    var showsGold: Bool
 }
 
 struct MBHeaderHelp: Equatable {
@@ -209,15 +211,16 @@ struct MBHeader: View {
                     }
                 }
                 .buttonStyle(MBPressStyle())
+                .disabled(!info.opensProfile)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("\(info.name), level \(info.level)")
-                .accessibilityHint("Opens your profile")
+                .accessibilityHint(info.opensProfile ? "Opens your profile" : "")
                 Spacer(minLength: MB.Space.s)
                 if OnlineLink.shared.quality == .offline || OnlineLink.shared.quality == .reconnecting {
                     MBLinkMark()
                         .padding(.trailing, 6 - MB.Space.m)
                 }
-                MBGoldPill(id: "home")
+                if info.showsGold { MBGoldPill(id: "home") }
             }
         }
     }

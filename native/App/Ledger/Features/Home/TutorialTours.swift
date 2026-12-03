@@ -1,4 +1,5 @@
 import SwiftUI
+import Businesses
 import Simulation
 
 enum FirstRunFlags {
@@ -15,9 +16,8 @@ enum CoachStop: Hashable {
     case tabBar, customTab, tabItem(String)
     case groupCard
     case phoneInbox
-    case companyTabs, companyPage
+    case companyTabs
     case appHeader
-    case supplierRow, deskOrder, rivalRow
 }
 
 struct CoachAnchorKey: PreferenceKey {
@@ -34,9 +34,6 @@ extension View {
         }
     }
 
-    func coachTopStrip(_ stop: CoachStop, height: CGFloat) -> some View {
-        overlay(alignment: .top) { Color.clear.frame(height: height).allowsHitTesting(false).coachAnchor(stop) }
-    }
 }
 
 struct CoachMark: Equatable {
@@ -53,23 +50,17 @@ struct CoachMark: Equatable {
 
 enum CoachTrigger: Equatable {
     case tab(AppTab)
-    case unlock(String, AppTab)
-    case route(CoachRoute)
-}
-
-enum CoachRoute: Equatable {
-    case company
     case app(PhoneApp)
 }
 
 struct CoachTour {
     var id: String
+    var feature: LevelFeature
     var trigger: CoachTrigger
     var marks: [CoachMark]
-    var flag: String? = nil
     var delay: Double = 0.6
 
-    var key: String { flag ?? FirstRunFlags.tourFlag(id) }
+    var key: String { FirstRunFlags.tourFlag(id) }
 }
 
 enum CoachPacing {
@@ -128,48 +119,31 @@ enum CoachTours {
         }
     }
 
-    static let all: [CoachTour] = [
-        CoachTour(id: "group", trigger: .tab(.group), marks: [
-            CoachMark(stop: .tabItem(AppTab.group.rawValue), text: "Every company you own, as one group."),
-        ]),
-        CoachTour(id: "ventures", trigger: .tab(.projects), marks: [
-            CoachMark(stop: .tabItem(AppTab.projects.rawValue), text: "Found a startup or back another player's."),
-        ]),
-        CoachTour(id: "phone", trigger: .tab(.phone), marks: [
-            CoachMark(stop: .tabItem(AppTab.phone.rawValue), text: "Every app lives here."),
-        ]),
-        CoachTour(id: "custom", trigger: .tab(.custom), marks: [
-            CoachMark(stop: .customTab, text: "Pass, plans, gold and boxes.", fallback: .tabBar),
-        ]),
-        CoachTour(id: "company", trigger: .route(.company), marks: [
-            CoachMark(stop: .companyTabs, text: "Overview, Team, Manage, Sales, Stats."),
-            CoachMark(stop: .companyPage, text: "Start on Overview."),
-        ]),
-        appTour(.bank),
-        appTour(.market),
-        appTour(.atlas),
-        CoachTour(id: "playerSupplier", trigger: .route(.company), marks: [
-            CoachMark(stop: .supplierRow, text: "Suppliers are other players. Open one to see their price and lead time, then choose."),
-        ]),
-        CoachTour(id: "playerBuyer", trigger: .route(.company), marks: [
-            CoachMark(stop: .deskOrder, text: "This request comes from another player's store. Accept, counter or decline."),
-        ]),
-        CoachTour(id: "playerRival", trigger: .route(.app(.market)), marks: [
-            CoachMark(stop: .rivalRow, text: "Rivals are players too. Open one to see how they price and how they are doing."),
-        ], delay: 1.5),
+    private static let destinations: [(feature: LevelFeature, trigger: CoachTrigger, stop: CoachStop, fallback: CoachStop?)] = [
+        (.phone, .tab(.phone), .tabItem(AppTab.phone.rawValue), nil),
+        (.store, .tab(.custom), .customTab, .tabBar),
+        (.newCompany, .tab(.group), .tabItem(AppTab.group.rawValue), nil),
+        (.ventures, .tab(.projects), .tabItem(AppTab.projects.rawValue), nil),
+        (.goals, .app(.goals), .appHeader, nil),
+        (.bank, .app(.bank), .appHeader, nil),
+        (.profile, .app(.profile), .appHeader, nil),
+        (.rankings, .app(.rankings), .appHeader, nil),
+        (.insurance, .app(.atlas), .appHeader, nil),
+        (.auctions, .app(.marketplace), .appHeader, nil),
+        (.marketplace, .app(.marketplace), .appHeader, nil),
+        (.techpro, .app(.techPro), .appHeader, nil),
+        (.market, .app(.market), .appHeader, nil),
+        (.desk, .app(.desk), .appHeader, nil),
+        (.luxury, .app(.luxury), .appHeader, nil),
     ]
 
-    private static func appTour(_ app: PhoneApp) -> CoachTour {
-        CoachTour(id: "app." + app.rawValue, trigger: .route(.app(app)),
-                  marks: [CoachMark(stop: .appHeader, text: GameEngine.firstSentence(app.helpText ?? ""))],
-                  flag: FirstRunFlags.appHelp(app.rawValue), delay: 1.2)
+    static func covers(_ target: String) -> Bool {
+        destinations.contains { (d: (feature: LevelFeature, trigger: CoachTrigger, stop: CoachStop, fallback: CoachStop?)) -> Bool in d.feature.rawValue == target }
     }
 
-    static func coversApp(_ app: PhoneApp) -> Bool {
-        all.contains { (t: CoachTour) -> Bool in
-            if case .route(.app(let a)) = t.trigger { return a == app }
-            return false
-        }
+    static let all: [CoachTour] = destinations.map { (d: (feature: LevelFeature, trigger: CoachTrigger, stop: CoachStop, fallback: CoachStop?)) -> CoachTour in
+        CoachTour(id: "hint." + d.feature.rawValue, feature: d.feature, trigger: d.trigger,
+                  marks: [CoachMark(stop: d.stop, text: FeatureUnlocks.row(d.feature).hint, fallback: d.fallback)], delay: 0.9)
     }
 }
 

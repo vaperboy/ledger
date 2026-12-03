@@ -69,7 +69,6 @@ struct PlayerCompetitorsSection: View {
                             Rectangle().fill(MB.hair).frame(height: 1).padding(.leading, MBRowMetrics.separatorInset)
                         }
                         row(pair.element)
-                            .coachAnchor(.rivalRow, enabled: pair.offset == 0 && m.id == markets.first?.id)
                             .transition(.opacity.combined(with: .offset(y: 6)).animation(MBMotion.enter.delay(Double(max(pair.offset - Self.shown, 0)) * MBMotion.stagger)))
                     }
                 }

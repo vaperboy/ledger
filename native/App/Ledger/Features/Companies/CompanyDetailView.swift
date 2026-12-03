@@ -37,14 +37,6 @@ enum OverviewPage: String, Hashable, Identifiable {
     var id: String { rawValue }
 }
 
-private struct CompanyTopStrip: ViewModifier {
-    var on: Bool
-
-    @ViewBuilder func body(content: Content) -> some View {
-        if on { content.coachTopStrip(.companyPage, height: 150) } else { content }
-    }
-}
-
 struct CompanyDetailView: View {
     @Environment(GameStore.self) var store
     var companyID: Int
@@ -111,7 +103,6 @@ struct CompanyDetailView: View {
                 ScrollView {
                     LazyVStack(spacing: MB.Space.gutter) {
                         MBTradeHero(summary: summary.hero)
-                            .modifier(CompanyTopStrip(on: t == current))
                         if let world = summary.world { WorldStrip(scene: world, style: .full) }
                         content(t, co, e, summary)
                     }

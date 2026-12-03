@@ -146,9 +146,7 @@ enum MBRewardEvents {
     private static func unlock(_ row: EventRow, _ p: UnlockPrompt, _ ctx: MBEventContext) -> MBEvent {
         var e = MBEventKit.base(row, id: "unlock-\(p.id)", ctx)
         e.title = "\(p.title) unlocked"
-        var text = p.line
-        if let purpose = GatePurposes.purpose(p.featureID) { text += " " + purpose }
-        e.text = text
+        e.text = p.hint.isEmpty ? p.line : p.line + " " + p.hint
         e.lead = row == .companyFeatureUnlocked ? .crest(MBEventKit.companyCrest(ctx, p.companyID), greyed: false) : .glyph(.unlock)
         e.companyID = p.companyID
         if !p.target.isEmpty {

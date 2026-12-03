@@ -1,7 +1,10 @@
 import XCTest
 
 final class ScreenShotsTests: FeatureTourCase {
-    static let seenFlags: [String] = ["firstRun.tour.group", "firstRun.tour.ventures", "firstRun.tour.phone", "firstRun.tour.custom", "firstRun.tour.company",
+    static let seenFlags: [String] = ["firstRun.tour.hint.phone", "firstRun.tour.hint.store", "firstRun.tour.hint.newCompany", "firstRun.tour.hint.ventures",
+                                      "firstRun.tour.hint.goals", "firstRun.tour.hint.bank", "firstRun.tour.hint.profile", "firstRun.tour.hint.rankings",
+                                      "firstRun.tour.hint.insurance", "firstRun.tour.hint.auctions", "firstRun.tour.hint.marketplace", "firstRun.tour.hint.techpro",
+                                      "firstRun.tour.hint.market", "firstRun.tour.hint.desk", "firstRun.tour.hint.luxury",
                                       "firstRun.appHelp.bank", "firstRun.appHelp.market", "firstRun.appHelp.atlas", "firstRun.appHelp.inbox",
                                       "firstRun.appHelp.rankings", "firstRun.appHelp.techPro", "firstRun.appHelp.airStay", "firstRun.appHelp.luxury",
                                       "firstRun.appHelp.marketplace"]

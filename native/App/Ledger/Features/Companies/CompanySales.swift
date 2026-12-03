@@ -102,9 +102,15 @@ struct CompanySales: View {
             salesCard(s, cur)
             productsArea(s, cur)
             HStack(alignment: .top, spacing: MB.Space.gutter) {
-                MBObjectCard(picture: nil, icon: .bell, name: "Marketing", detail: s.marketing > 0 ? cur.short(s.marketing) + " a week" : "No campaigns",
-                             gauge: nil, statusText: nil, statusState: nil, action: { sheet = .marketing })
-                    .accessibilityIdentifier("sales-marketing")
+                if let marketingLock = store.featureVisibility(.marketing).lockText {
+                    MBObjectCard(picture: nil, icon: .lock, name: "Marketing", detail: marketingLock,
+                                 gauge: nil, statusText: nil, statusState: nil, action: { store.tell("Marketing", marketingLock) })
+                        .accessibilityIdentifier("sales-marketing")
+                } else if store.levelOpen(.marketing) {
+                    MBObjectCard(picture: nil, icon: .bell, name: "Marketing", detail: s.marketing > 0 ? cur.short(s.marketing) + " a week" : "No campaigns",
+                                 gauge: nil, statusText: nil, statusState: nil, action: { sheet = .marketing })
+                        .accessibilityIdentifier("sales-marketing")
+                }
                 if s.supportsAddons {
                     MBObjectCard(picture: nil, icon: .shield, name: "Warranty, loans and insurance", detail: "",
                                  gauge: nil, statusText: nil, statusState: nil, action: { store.push(.dealerAddons(company.id)) })
