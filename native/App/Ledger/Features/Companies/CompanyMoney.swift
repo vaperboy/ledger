@@ -27,6 +27,7 @@ struct FinancesSummary: ScreenSummary {
     var stats: CompanyOverviewStats?
     var monthRevenue: Double
     var monthProfit: Double
+    var lastWeekRevenue: Double
     var lastMonthProfit: Double?
     var margin: Double?
     var warnings: [Warning]
@@ -70,6 +71,7 @@ struct FinancesSummary: ScreenSummary {
             stats: stats,
             monthRevenue: o.monthRevenue,
             monthProfit: o.monthProfit,
+            lastWeekRevenue: company.lastWeekRevenue,
             lastMonthProfit: company.monthlyHistory.last?.profit,
             margin: o.monthRevenue > 0 ? o.monthProfit / o.monthRevenue : nil,
             warnings: warnings,
@@ -175,7 +177,8 @@ struct CompanyMoneySummary: View {
         return VStack(alignment: .leading, spacing: MB.Space.m) {
             MBHeroFigure(label: "Profit this month", amount: s.monthProfit, currency: cur, delta: s.changeVsLastMonth, deltaCaption: "on last month")
             HStack(alignment: .top, spacing: MB.Space.m) {
-                figure("Revenue", MBMoney(amount: s.monthRevenue, currency: cur, role: .rowFigure))
+                figure("Revenue this month", MBMoney(amount: s.monthRevenue, currency: cur, role: .rowFigure))
+                figure("Sales last week", MBMoney(amount: s.lastWeekRevenue, currency: cur, role: .rowFigure))
                 figure("Margin", Text(marginText).mbText(.rowFigure, color: (s.margin ?? 0) < 0 ? MB.loss : MB.inkBright))
             }
             if s.warnings.isEmpty {

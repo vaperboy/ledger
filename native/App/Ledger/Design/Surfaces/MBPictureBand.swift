@@ -5,6 +5,7 @@ struct MBPictureBand: View {
     let kind: String
     var status: (text: String, state: MBStatusPill.State)? = nil
     let height: CGFloat
+    var captionInset: CGFloat = 14
 
     var body: some View {
         let shape = UnevenRoundedRectangle(topLeadingRadius: MB.Radius.card, bottomLeadingRadius: 0, bottomTrailingRadius: 0, topTrailingRadius: MB.Radius.card, style: .continuous)
@@ -34,7 +35,7 @@ struct MBPictureBand: View {
                     .mbText(.overline, color: MB.inkOnPicture)
                     .shadow(color: Color.black.opacity(0.9), radius: 3)
                     .lineLimit(1)
-                    .padding(.leading, 14)
+                    .padding(.leading, captionInset)
                     .padding(.bottom, 13)
             }
             .overlay(alignment: .topTrailing) {

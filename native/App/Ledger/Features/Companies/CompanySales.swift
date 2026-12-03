@@ -101,21 +101,14 @@ struct CompanySales: View {
         return VStack(alignment: .leading, spacing: MB.Space.gutter) {
             salesCard(s, cur)
             productsArea(s, cur)
-            HStack(alignment: .top, spacing: MB.Space.gutter) {
-                if let marketingLock = store.featureVisibility(.marketing).lockText {
-                    MBObjectCard(picture: nil, icon: .lock, name: "Marketing", detail: marketingLock,
-                                 gauge: nil, statusText: nil, statusState: nil, action: { store.tell("Marketing", marketingLock) })
-                        .accessibilityIdentifier("sales-marketing")
-                } else if store.levelOpen(.marketing) {
-                    MBObjectCard(picture: nil, icon: .bell, name: "Marketing", detail: s.marketing > 0 ? cur.short(s.marketing) + " a week" : "No campaigns",
-                                 gauge: nil, statusText: nil, statusState: nil, action: { sheet = .marketing })
-                        .accessibilityIdentifier("sales-marketing")
-                }
-                if s.supportsAddons {
-                    MBObjectCard(picture: nil, icon: .shield, name: "Warranty, loans and insurance", detail: "",
-                                 gauge: nil, statusText: nil, statusState: nil, action: { store.push(.dealerAddons(company.id)) })
-                        .accessibilityIdentifier("sales-addons")
-                }
+            if let marketingLock = store.featureVisibility(.marketing).lockText {
+                shortcutRow("Marketing", detail: marketingLock, icon: .lock, trailing: "", id: "sales-marketing") { store.tell("Marketing", marketingLock) }
+            } else if store.levelOpen(.marketing) {
+                shortcutRow("Marketing", detail: s.marketing > 0 ? cur.short(s.marketing) + " a week" : "No campaigns", icon: .bell,
+                            trailing: s.marketing > 0 ? "" : "Start one", id: "sales-marketing") { sheet = .marketing }
+            }
+            if s.supportsAddons {
+                shortcutRow("Warranty, loans and insurance", detail: "", icon: .shield, trailing: "", id: "sales-addons") { store.push(.dealerAddons(company.id)) }
             }
         }
         .mbSheet(item: $sheet, title: { _ in sheet?.title ?? "" }, detent: .full) { (p: SalesSheet) in
@@ -134,6 +127,20 @@ struct CompanySales: View {
             }
         }
         .navigationDestination(isPresented: $showHire) { HireWorkersView(companyID: company.id, startRole: "advisor") }
+    }
+
+    private func shortcutRow(_ title: String, detail: String, icon: MBIcon, trailing: String, id: String, action: @escaping () -> Void) -> some View {
+        Button { MBHaptics.play(.tick); action() } label: {
+            MBRow(title: title, subtitle: detail.isEmpty ? nil : detail, chevron: true, leading: {
+                MBIconView(icon, size: MB.Icon.m, color: MB.brass).frame(width: 36, height: 36).mbWell(radius: MB.Radius.slot)
+            }, trailing: {
+                if !trailing.isEmpty { Text(trailing).mbText(.caption, color: MB.brass) }
+            })
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(MBRowButtonStyle())
+        .mbCard()
+        .accessibilityIdentifier(id)
     }
 
     private func salesCard(_ s: SalesSummary, _ cur: Currency) -> some View {

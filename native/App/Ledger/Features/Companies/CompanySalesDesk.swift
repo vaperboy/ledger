@@ -13,6 +13,8 @@ struct SalesDeskPageSummary: ScreenSummary {
         var weeklyOutput: Int
         var committed: Int
         var free: Int
+        var madeLastWeek: Int
+        var soldPrice: Double
     }
 
     struct Order: Equatable, Identifiable {
@@ -89,8 +91,13 @@ struct SalesDeskPageSummary: ScreenSummary {
             if turned > 0 { parts.append("\(turned) turned down") }
             return parts.joined(separator: ", ")
         }
+        let lastUnits: Double = e.state.company(companyID)?.value("lastW")["units"].double ?? 0
+        let lastRevenue: Double = e.state.company(companyID)?.lastWeekRevenue ?? 0
+        let made: Int = Int((lastUnits / Double(max(1, d.products.count))).rounded())
+        let soldPrice: Double = lastUnits > 0 ? lastRevenue / lastUnits : 0
         let prices: [Price] = d.products.map { (p: DeskProduct) -> Price in
-            Price(id: p.id, name: p.name, list: p.listPrice, reference: p.referencePrice, weeklyOutput: p.weeklyOutput, committed: p.committed, free: p.free)
+            Price(id: p.id, name: p.name, list: p.listPrice, reference: p.referencePrice, weeklyOutput: p.weeklyOutput, committed: p.committed, free: p.free,
+                  madeLastWeek: made, soldPrice: soldPrice)
         }
         let orders: [Order] = d.open.map { (r: DeskRequest) -> Order in
             Order(id: r.id, buyer: r.buyerName, product: names[r.product] ?? r.product, quantity: r.quantity, offered: r.offered, counter: r.counter,
@@ -185,9 +192,9 @@ struct CompanySalesDesk: View {
     }
 
     private func ordersSection(_ s: SalesDeskPageSummary, _ cur: Currency) -> some View {
-        section("Offers") {
+        section("Requests") {
             if s.orders.isEmpty {
-                MBEmptyState.nothingYet(title: s.prices.contains { $0.list != nil } ? "No offers waiting." : "List a price to get offers.")
+                MBEmptyState.nothingYet(title: s.prices.contains { $0.list != nil } ? "No requests waiting." : "List a price to get requests.")
                     .accessibilityIdentifier("desk-empty-orders")
             }
             ForEach(Array(s.orders.enumerated()), id: \.element.id) { (n: Int, o: SalesDeskPageSummary.Order) in
@@ -293,7 +300,7 @@ struct CompanySalesDesk: View {
             ForEach(Array(s.prices.enumerated()), id: \.element.id) { (n: Int, p: SalesDeskPageSummary.Price) in
                 if n > 0 { MBHairline().padding(.leading, MBRowMetrics.separatorInset) }
                 Button { sheet = .price(p.id) } label: {
-                    MBRow(title: p.name, subtitle: "Makes \(p.weeklyOutput) a week · \(p.free) free", chevron: true, leading: {
+                    MBRow(title: p.name, subtitle: "Made \(p.madeLastWeek) last week · \(p.free) free", chevron: true, leading: {
                         MBIconView(.forSale, size: MB.Icon.m, color: MB.inkSoft)
                     }, trailing: {
                         if let list = p.list {

@@ -23,8 +23,9 @@ extension FeatureToursTests {
             for p in ["finances", "customers"] {
                 step("company \(label): Stats part \(p)") {
                     guard opened else { return .skip("company not opened") }
-                    _ = tapID("company-tab-overview")
+                    guard tapID("company-tab-stats") else { return .fail("no company-tab-stats button") }
                     guard tapID("stats-part-\(p)") else { return .skip("no \(p) part for this company") }
+                    guard isSelected("company-tab-stats") else { return .fail("the \(p) part left the Stats section") }
                     return health("company \(label) stats \(p)")
                 }
             }
