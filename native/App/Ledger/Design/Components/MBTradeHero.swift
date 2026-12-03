@@ -64,6 +64,8 @@ struct MBTradeHero: View, Equatable {
     @State private var nameReveal: Double = 1000
     @State private var nameAppeared = false
 
+    private let crestInset: CGFloat = MB.Space.l
+
     private var bandHeight: CGFloat { min(0.42 * width, 134) }
 
     private var currency: Currency? {
@@ -130,49 +132,49 @@ struct MBTradeHero: View, Equatable {
 
     private var full: some View {
         VStack(spacing: 0) {
-            MBPictureBand(art: summary.picture, kind: summary.kindLine, status: (summary.statusText, summary.status), height: bandHeight)
+            MBPictureBand(art: summary.picture, kind: summary.kindLine, status: (summary.statusText, summary.status), height: bandHeight,
+                          captionInset: crestInset + 78 + MB.Space.m)
                 .saturation(summary.lightsOff ? 0 : 1)
                 .brightness(summary.lightsOff ? -0.35 : 0)
+                .overlay(alignment: .bottomLeading) {
+                    MBCrestWell(art: summary.crest, size: .s78, label: summary.name)
+                        .opacity(summary.lightsOff ? 0.7 : 1)
+                        .padding(.leading, crestInset)
+                        .padding(.bottom, MB.Space.m)
+                }
             HStack(alignment: .top, spacing: MB.Space.m) {
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
                     Text(summary.name)
                         .mbText(.screenTitle)
                         .lineLimit(1)
+                        .minimumScaleFactor(0.7)
                         .textRenderer(NameRevealRenderer(elapsed: nameReveal, letterDelay: reduceMotion ? 0 : 0.03, window: reduceMotion ? 0.15 : 0.12))
                         .mbTravelTarget(id: "name-" + summary.routeKey)
                     if let currency {
                         MBRollingFigure(value: summary.worth, currency: currency, role: .heroFigure, kind: .amount, feedback: false)
                             .mbTravelTarget(id: "figure-" + summary.routeKey)
                     }
-                    Text("What you could sell it for").mbText(.caption, color: MB.inkSoft).lineLimit(1)
+                    Text("What you could sell it for").mbText(.caption, color: MB.inkSoft).lineLimit(1).minimumScaleFactor(0.8)
                 }
-                .padding(.leading, 78 + MB.Space.s)
                 Spacer(minLength: 0)
                 VStack(spacing: MB.Space.xxs) {
                     MBRingGauge(value: shown, label: summary.gaugeLabel, tone: summary.gaugeTone, size: .s64, centre: summary.gaugeCentre)
-                    Text(summary.gaugeLabel).mbText(.caption, color: MB.ink).lineLimit(1)
-                    Text(summary.gaugeCaption).mbText(.micro, color: MB.inkFaint).lineLimit(1)
+                    Text(summary.gaugeLabel).mbText(.caption, color: MB.ink).lineLimit(1).minimumScaleFactor(0.8)
+                    Text(summary.gaugeCaption).mbText(.micro, color: MB.inkFaint).lineLimit(1).minimumScaleFactor(0.8)
                 }
                 .multilineTextAlignment(.center)
-                .frame(maxWidth: 96)
+                .frame(width: 96)
             }
-            .padding(.horizontal, MB.Space.l)
-            .padding(.top, MB.Space.s)
-            Spacer(minLength: 0)
+            .padding(.horizontal, crestInset)
+            .padding(.vertical, MB.Space.m)
         }
-        .frame(height: 238)
         .mbCard()
         .mbEdgeFlash(flash, radius: MB.Radius.card)
-        .overlay(alignment: .topLeading) {
-            MBCrestWell(art: summary.crest, size: .s78, label: summary.name)
-                .opacity(summary.lightsOff ? 0.7 : 1)
-                .offset(x: MB.Space.l, y: bandHeight - 39)
-        }
         .animation(MBMotion.dim, value: summary.lightsOff)
         .animation(MBMotion.fade, value: summary.statusText)
         .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { width = $0 }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(summary.name), \(summary.kindLine.replacingOccurrences(of: " · ", with: " in ")), \(summary.statusText), worth \(spokenWorth)")
+        .accessibilityLabel("\(summary.name), \(summary.kindLine.replacingOccurrences(of: " \u{00B7} ", with: " in ")), \(summary.statusText), worth \(spokenWorth)")
         .accessibilityValue("\(summary.gaugeLabel), \(summary.gaugeCentre) \(summary.gaugeCaption)")
     }
 
@@ -181,8 +183,12 @@ struct MBTradeHero: View, Equatable {
             MBCrestWell(art: summary.crest, size: .s44, label: summary.name)
                 .opacity(summary.lightsOff ? 0.7 : 1)
             VStack(alignment: .leading, spacing: 0) {
-                Text(summary.name).mbText(.name).lineLimit(1)
-                Text(summary.kindLine).mbText(.caption, color: MB.inkSoft).lineLimit(1)
+                Text(summary.name).mbText(.name).lineLimit(1).minimumScaleFactor(0.75)
+                if let currency {
+                    MBMoney(amount: summary.worth, currency: currency, role: .rowFigure)
+                } else {
+                    Text(summary.kindLine).mbText(.caption, color: MB.inkSoft).lineLimit(1)
+                }
             }
             Spacer(minLength: 0)
             MBStatusPill(text: summary.statusText, state: summary.status)
@@ -193,6 +199,6 @@ struct MBTradeHero: View, Equatable {
         .mbCard(lift: .flat)
         .animation(MBMotion.fade, value: summary.statusText)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(summary.name), \(summary.statusText), \(summary.gaugeLabel) \(summary.gaugeCentre)")
+        .accessibilityLabel("\(summary.name), worth \(spokenWorth), \(summary.statusText), \(summary.gaugeLabel) \(summary.gaugeCentre)")
     }
 }

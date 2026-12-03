@@ -30,7 +30,7 @@ struct ItemsList: View {
                 } else if summary.items.isEmpty {
                     MBEmptyState.nothingYet(title: company.status == .open ? "Nothing is on sale yet. Add what you sell." : "Nothing is on sale yet.")
                 }
-                LazyVStack(spacing: 0) {
+                VStack(spacing: 0) {
                     ForEach(Array(summary.items.enumerated()), id: \.element.id) { (i: Int, it: ItemRowSummary) in
                         if i > 0 { MBHairline().padding(.leading, MBRowMetrics.separatorInset) }
                         row(it).coachAnchor(.firstItemRow, enabled: i == 0)

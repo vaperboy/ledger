@@ -10,7 +10,7 @@ struct StatesGallery: View {
         (n: 3, screen: "Reports", drawing: .emptyReports, title: "The first report arrives at the end of your first full week.", action: nil),
         (n: 4, screen: "Season Pass: collection tab", drawing: .emptySeason, title: "Rewards you claim from the pass stand here.", action: nil),
         (n: 5, screen: "Cabinet", drawing: .emptyCabinet, title: "Pieces from boxes, the Season Pass and auctions stand here.", action: "Open the Store"),
-        (n: 6, screen: "Company: Team", drawing: .emptyTeam, title: "Hire the people the business needs to open and serve customers.", action: "Hire"),
+        (n: 6, screen: "Company: Team", drawing: .emptyTeam, title: "No staff yet. Hire people to cover the work.", action: "Hire"),
         (n: 7, screen: "Company: hiring, applicants", drawing: .emptyApplicants, title: "Your search is out. Replies arrive over the next days.", action: nil),
         (n: 8, screen: "Company: volume contracts", drawing: .emptyContracts, title: "None yet. Offers from business customers arrive in the Inbox.", action: nil),
         (n: 9, screen: "Company: projects", drawing: .emptyProjects, title: "No project yet. Buy land, wait for zoning, build, then sell.", action: "Start a project"),

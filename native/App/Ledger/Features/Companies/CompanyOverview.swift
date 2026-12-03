@@ -6,73 +6,6 @@ import Businesses
 import Events
 import Simulation
 
-struct CompanyHero: View {
-    var label: String
-    var value: String
-    var tint: Color? = nil
-    var change: String = ""
-    var changeTint: Color? = nil
-    var context: String = ""
-    var trend: [Double] = []
-    var live: Double? = nil
-    var liveFormat: ((Double) -> String)? = nil
-    var gain: Double? = nil
-    var compareBefore: Double? = nil
-    var compareAgainst: String = ""
-    var travelID: String? = nil
-    @ScaledMetric(relativeTo: .largeTitle) private var size: CGFloat = 42
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: MB.Space.xs) {
-            Text(label).mbText(.caption, color: MB.inkFaint)
-            HStack(alignment: .center, spacing: MB.Space.m) {
-                figure
-                Spacer(minLength: 0)
-                if trend.count >= 2 {
-                    MBSparkline(points: trend, tone: changeTint == MB.gain ? .gain : (changeTint == MB.loss ? .loss : .neutral)).frame(width: 88, height: 36).accessibilityHidden(true)
-                }
-            }
-            if compareBefore != nil, let live {
-                HStack(spacing: MB.Space.s) {
-                    CompanyChangeNote(now: live, before: compareBefore, against: compareAgainst, format: liveFormat ?? { (v: Double) -> String in String(Int(saturating: v)) })
-                    if !context.isEmpty { Text(context).mbText(.body, color: MB.inkSoft) }
-                }
-            } else if !change.isEmpty || !context.isEmpty { contextLine }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityElement(children: .combine)
-    }
-
-    @ViewBuilder private var figure: some View {
-        if let live, let liveFormat {
-            HStack(spacing: MB.Space.s) {
-                if let gain, abs(gain) >= 0.5 { MBTriangle(up: gain > 0).fill(gain > 0 ? MB.gain : MB.loss).frame(width: size * 0.4, height: size * 0.34).accessibilityHidden(true) }
-                MBRollingFigure(value: live, format: liveFormat, delta: true)
-                    .mbText(.heroFigure)
-                    .mbTravelTarget(id: travelID)
-                    .foregroundStyle(tint ?? MB.ink).lineLimit(2).minimumScaleFactor(0.8)
-            }
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(((gain ?? 0) > 0.5 ? "up " : (gain ?? 0) < -0.5 ? "down " : "") + liveFormat(live))
-        } else {
-            plainFigure
-        }
-    }
-
-    @ViewBuilder private var plainFigure: some View {
-        let t = Text(value).mbText(.heroFigure)
-            .foregroundStyle(tint ?? MB.ink).lineLimit(2).minimumScaleFactor(0.8)
-        t
-    }
-
-    private var contextLine: some View {
-        let sep: String = !change.isEmpty && !context.isEmpty ? "  \u{00B7}  " : ""
-        return (Text(change).foregroundColor(changeTint ?? MB.inkSoft) + Text((sep + context)).foregroundColor(MB.inkSoft))
-            .mbText(.rowFigure, color: MB.inkSoft)
-            .fixedSize(horizontal: false, vertical: true)
-    }
-}
-
 struct PageGroup<Content: View, Trailing: View>: View {
     var title: String
     var spacing: CGFloat = 0
@@ -158,7 +91,6 @@ struct CompanyOverviewSummary: ScreenSummary {
     }
 
     var status: CompanyStatus
-    var worth: Double
     var verdict: String
     var issues: [IssueSummary]
     var tiles: [TileSummary]
@@ -170,11 +102,10 @@ struct CompanyOverviewSummary: ScreenSummary {
 
     static func make(_ e: GameEngine, companyID: Int) -> CompanyOverviewSummary {
         guard let co = e.state.company(companyID) else {
-            return CompanyOverviewSummary(status: .bust, worth: 0, verdict: "", issues: [], tiles: [], series: CompanyChartSeries(), allClearText: "", currencyCode: "")
+            return CompanyOverviewSummary(status: .bust, verdict: "", issues: [], tiles: [], series: CompanyChartSeries(), allClearText: "", currencyCode: "")
         }
         let h: CompanyHealth = e.companyHealth(co)
         let ops: OperationsFigures? = e.operationsFigures(companyID: co.id)
-        let worth: Double = CompanySale.estimatedValue(e.state, companyID: co.id, data: e.data)
         let history: [MonthRecord] = Array(co.monthlyHistory.suffix(24))
         let labels: [String] = history.map { (r: MonthRecord) -> String in monthNames[(((r.monthIndex - 1) % 12) + 12) % 12] }
         let series = CompanyChartSeries(cash: h.cashSeries, revenue: h.revenueSeries, profit: h.profitSeries, labels: labels)
@@ -189,7 +120,7 @@ struct CompanyOverviewSummary: ScreenSummary {
         ]
         let tight: Bool = h.label == "Struggling" || h.label == "Tight"
         return CompanyOverviewSummary(
-            status: co.status, worth: worth, verdict: verdict(co), issues: issues(e, co, h, ops), tiles: tiles, series: series,
+            status: co.status, verdict: verdict(co), issues: issues(e, co, h, ops), tiles: tiles, series: series,
             allClearText: tight ? "Nothing waits for you, but margins are thin." : "Nothing needs you here.",
             currencyCode: e.currency(for: co).country.currencyCode)
     }
@@ -323,10 +254,6 @@ struct CompanyOverview: View {
         let currency: Currency = engine.currency(for: co)
         let trading: Bool = s.status == .open || s.status == .closed
         VStack(alignment: .leading, spacing: MB.Space.gutter) {
-            CompanyHero(label: "Worth", value: store.money(s.worth, in: co),
-                        context: s.verdict, live: s.worth,
-                        liveFormat: { (v: Double) -> String in store.money(v, in: co) },
-                        travelID: "figure-company.\(co.id)")
             MBCardGrid(items: items(s, trading: trading)) { (item: MBGridItem) in
                 cell(item, s, currency: currency)
             }
@@ -413,36 +340,6 @@ struct CompanyOverview: View {
             guard CompanyDetailView.availableSections(company, engine).contains(.setup) else { return }
             MBHaptics.play(.select)
             store.openCompany(company.id, section: .setup)
-        }
-    }
-}
-
-private struct CompanyChangeNote: View {
-    var now: Double
-    var before: Double?
-    var against: String
-    var format: (Double) -> String
-
-    var body: some View {
-        if let before {
-            let d: Double = now - before
-            if abs(d) < 0.5 {
-                Text("level on " + against).mbText(.body, color: MB.inkFaint)
-            } else {
-                let crossed: Bool = (now < 0) != (before < 0) && abs(before) >= 0.5
-                let size: String = crossed ? format(abs(d)) : ReportMath.share(now, before).map { (s: Double) -> String in
-                    let p: Double = abs(s) * 100
-                    return p < 10 ? NumberStyle.home.percentPoints(p, decimals: 1) : NumberStyle.home.percentPoints(p, decimals: 0)
-                } ?? format(abs(d))
-                let words: String = (d > 0 ? "up " : "down ") + size + " on " + against
-                let tint: Color = d > 0 ? MB.gain : MB.loss
-                HStack(spacing: MB.Space.xxs) {
-                    MBTriangle(up: d > 0).fill(tint).frame(width: 8, height: 7)
-                    Text(words).mbText(.rowFigure, color: tint).lineLimit(1).minimumScaleFactor(0.8)
-                }
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(words)
-            }
         }
     }
 }

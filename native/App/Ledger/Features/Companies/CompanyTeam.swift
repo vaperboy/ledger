@@ -20,13 +20,15 @@ struct CompanyTeam: View {
         VStack(spacing: MB.Space.gutter) {
             if let summary, let currency {
                 if summary.headcount == 0 && summary.manager == nil {
-                    MBEmptyState(drawing: .emptyTeam, title: "Hire the people the business needs to open and serve customers.", actionTitle: "Hire", action: { hiring = true })
+                    MBEmptyState(drawing: .emptyTeam, title: "No staff yet. Hire people to cover the work.", actionTitle: "Hire", action: { hiring = true })
                         .mbCard()
                         .accessibilityIdentifier("empty-team")
                 } else {
                     TeamHeadline(summary: summary, currency: currency, onHire: { hiring = true })
                 }
-                TeamWall(summary: summary, onManager: { managerOpen = true })
+                if summary.headcount > 0 || summary.manager != nil {
+                    TeamWall(summary: summary, onManager: { managerOpen = true })
+                }
                 MBRow(title: "Perks", subtitle: "Cars and benefits for every worker", chevron: true, leading: {
                     MBIconView(.gift, size: MB.Icon.m, color: MB.brass).frame(width: 36, height: 36).mbWell(radius: 18)
                 }, trailing: {

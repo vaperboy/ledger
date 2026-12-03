@@ -33,10 +33,9 @@ struct StationSummary: Equatable, Sendable, Identifiable {
 
 struct ManageSummary: ScreenSummary {
     var stations: [StationSummary]
-    var performance: PerformanceSummary
 
     static func make(_ e: GameEngine, companyID: Int) -> ManageSummary {
-        guard let co = e.state.company(companyID) else { return ManageSummary(stations: [], performance: PerformanceSummary.none) }
+        guard let co = e.state.company(companyID) else { return ManageSummary(stations: []) }
         let family: String? = e.tradeInfo(companyID: companyID)?.family
         let sections: [CompanySection] = CompanyDetailView.availableSections(co, e)
         let gauge: TradeGauge? = e.tradeGauge(companyID: companyID)
@@ -51,9 +50,13 @@ struct ManageSummary: ScreenSummary {
         let shelves: MBObjectGauge? = family == "retail" ? gauge.map { (g: TradeGauge) -> MBObjectGauge in
             MBObjectGauge(value: g.fraction, label: "Shelves", tone: g.fraction < 0.25 ? .caution : .brass)
         } : nil
+        let unsupplied: Int = e.supplyLines(companyID: companyID).reduce(0) { (n: Int, g: SupplyGroup) -> Int in
+            n + g.rows.filter { (r: SupplyRow) -> Bool in r.now?.isNone ?? false }.count
+        }
         out.append(StationSummary(id: "manage-stock", picture: .cell(sheet: "items", cell: "warehouse"), icon: .wrench, name: "Stock",
                                   detail: co.inventory > 0 ? cur.short(co.inventory) + " tied up" : "No stock held", gauge: shelves,
-                                  statusText: OpsWords.name(OpsWords.stock, level), statusState: .ok, target: nil, sheet: true, leaf: nil))
+                                  statusText: unsupplied > 0 ? "\(unsupplied) missing" : OpsWords.name(OpsWords.stock, level),
+                                  statusState: unsupplied > 0 ? .bad : .ok, target: nil, sheet: true, leaf: nil))
         switch LevelGates.visibility(.suppliers, e.state) {
         case .open:
             out.append(StationSummary(id: "manage-suppliers", picture: .cell(sheet: "items", cell: "van_box"), icon: .wrench, name: "Suppliers",
@@ -133,7 +136,7 @@ struct ManageSummary: ScreenSummary {
                                       name: CompanySection.club.rawValue, detail: "The football club", gauge: MBObjectGauge(value: fill, label: "Stadium full", tone: .brass),
                                       statusText: nil, statusState: nil, target: nil, sheet: false, leaf: .club))
         }
-        return ManageSummary(stations: out, performance: PerformanceSummary.make(e.operationsFigures(companyID: companyID)))
+        return ManageSummary(stations: out)
     }
 }
 
@@ -158,12 +161,9 @@ struct CompanyOperations: View {
 
     private func grid(_ s: ManageSummary) -> some View {
         let flat: Bool = s.stations.count > 8
-        var items: [MBGridItem] = [MBGridItem(id: "manage-busy", span: .full, kind: .fit, priority: 0)]
-        for (n, st) in s.stations.enumerated() { items.append(MBGridItem(id: st.id, span: .half, kind: .half, priority: n + 1)) }
+        let items: [MBGridItem] = s.stations.enumerated().map { (n: Int, st: StationSummary) -> MBGridItem in MBGridItem(id: st.id, span: .half, kind: .half, priority: n) }
         return MBCardGrid(items: items) { (item: MBGridItem) in
-            if item.id == "manage-busy" {
-                CompanyPerformance(figures: s.performance)
-            } else if let index = s.stations.firstIndex(where: { $0.id == item.id }) {
+            if let index = s.stations.firstIndex(where: { $0.id == item.id }) {
                 let st: StationSummary = s.stations[index]
                 MBObjectCard(picture: st.picture, icon: st.icon, name: st.name, detail: st.detail, gauge: st.gauge,
                              statusText: st.statusText, statusState: st.statusState, lift: flat ? .flat : .card, action: { open(st) })

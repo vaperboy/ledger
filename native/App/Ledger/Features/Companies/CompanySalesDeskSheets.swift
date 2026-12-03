@@ -50,6 +50,16 @@ struct DeskPriceSheet: View {
             Text(price.name).mbText(.cardTitle)
             VStack(spacing: 0) {
                 MBRow(title: "Market price") { MBMoney(amount: price.reference, currency: currency, role: .rowFigure) }
+                MBRow(title: "Last week") {
+                    if price.madeLastWeek > 0 {
+                        HStack(spacing: MB.Space.xs) {
+                            Text("\(price.madeLastWeek) sold at").mbText(.rowFigure)
+                            MBMoney(amount: price.soldPrice, currency: currency, role: .rowFigure)
+                        }
+                    } else {
+                        Text("Nothing sold").mbText(.rowFigure)
+                    }
+                }
                 MBRow(title: "Makes") { Text("\(price.weeklyOutput) a week").mbText(.rowFigure) }
                 MBRow(title: "Promised") { Text("\(price.committed) a week").mbText(.rowFigure) }
             }

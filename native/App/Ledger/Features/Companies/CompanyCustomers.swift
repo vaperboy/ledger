@@ -18,6 +18,7 @@ struct CustomersSummary: ScreenSummary {
         var businesses: [Double]
     }
 
+    var performance: PerformanceSummary
     var review: ReviewSummary
     var reputationWord: String
     var mix: Mix?
@@ -29,6 +30,7 @@ struct CustomersSummary: ScreenSummary {
         let companyID: Int = co.id
         let info = e.keyAccountInfo(co)
         return CustomersSummary(
+            performance: PerformanceSummary.make(e.operationsFigures(companyID: companyID)),
             review: e.reviewSummary(co, limit: 1),
             reputationWord: StandingWords.reputation(co.reputation).lowercased(),
             mix: e.customerMix(co).map { (m: (kind: CustomerMix.Kind, consumerShare: Double, weeks: [CustomerMix.Week])) -> Mix in
@@ -49,6 +51,7 @@ struct CompanyCustomers: View {
         let summary: CustomersSummary? = store.summary("customers.\(company.id)") { CustomersSummary.make($0, company: company) }
         VStack(alignment: .leading, spacing: MB.Space.gutter) {
             if let s = summary {
+                CompanyPerformance(figures: s.performance)
                 CustomerRatingCard(review: s.review, reputationWord: s.reputationWord)
                 if let mix = s.mix {
                     WhoBuysCard(mix: mix)
@@ -62,6 +65,7 @@ struct CompanyCustomers: View {
 }
 
 private struct CustomerRatingCard: View {
+    var performance: PerformanceSummary
     var review: ReviewSummary
     var reputationWord: String
 

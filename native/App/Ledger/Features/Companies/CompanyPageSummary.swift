@@ -12,6 +12,7 @@ struct CompanyPageSummary: ScreenSummary {
     var isSetup: Bool
     var exists: Bool
     var title: String
+    var tradeName: String
     var contextLine: String
 
     static func make(_ e: GameEngine, companyID: Int) -> CompanyPageSummary {
@@ -21,7 +22,7 @@ struct CompanyPageSummary: ScreenSummary {
                 companyID: companyID, routeKey: routeKey, name: "", kindLine: "", picture: .file("premises.none-small.1"),
                 crest: .file("trade.cafe"), status: .closed, statusText: "Closed", lightsOff: true, worth: 0, currencyCode: "",
                 gaugeLabel: "", gaugeFraction: 0, gaugeCentre: "", gaugeCaption: "", gaugeTone: .brass, hasGaugeData: false)
-            return CompanyPageSummary(hero: empty, tabs: [.overview], hasProjects: false, isSetup: false, exists: false, title: "", contextLine: "")
+            return CompanyPageSummary(hero: empty, tabs: [.overview], hasProjects: false, isSetup: false, exists: false, title: "", tradeName: "", contextLine: "")
         }
         let gauge = e.tradeGauge(companyID: companyID)
         let trade = e.tradeInfo(companyID: companyID)
@@ -73,12 +74,13 @@ struct CompanyPageSummary: ScreenSummary {
         if !runner.isEmpty { parts.append(runner) }
         return CompanyPageSummary(
             hero: hero,
-            world: e.worldScene(companyID: companyID),
+            world: e.salesDesk(companyID: companyID) == nil ? e.worldScene(companyID: companyID) : nil,
             tabs: CompanyDetailView.tabs(co, e),
             hasProjects: CompanyDetailView.hasProjects(co, e),
             isSetup: co.status == .setup,
             exists: true,
             title: co.name,
+            tradeName: e.tradeName(co),
             contextLine: parts.joined(separator: " \u{00B7} "))
     }
 }

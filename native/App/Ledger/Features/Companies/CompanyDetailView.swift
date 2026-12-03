@@ -46,7 +46,6 @@ struct CompanyDetailView: View {
     @State private var salesPart: SalesPart = .sales
     @State private var moneyPart: CompanyMoneyPart = .summary
     @State private var appliedPart = false
-    @State private var scrolledAway: Set<CompanyTab> = []
     @State private var peers: GroupPeers?
     @State private var switcherOpen = false
     @Environment(\.dismiss) private var dismiss
@@ -102,8 +101,12 @@ struct CompanyDetailView: View {
             MBPager(items: tabs, selection: selection) { (t: CompanyTab) in
                 ScrollView {
                     VStack(spacing: MB.Space.gutter) {
-                        MBTradeHero(summary: summary.hero)
-                        if let world = summary.world { WorldStrip(scene: world, style: .full) }
+                        if t == .overview {
+                            MBTradeHero(summary: summary.hero)
+                            if let world = summary.world { WorldStrip(scene: world, style: .full) }
+                        } else {
+                            MBTradeHero(summary: summary.hero, style: .strip)
+                        }
                         content(t, co, e, summary)
                     }
                     .padding(.horizontal, MB.Space.page)
@@ -115,13 +118,9 @@ struct CompanyDetailView: View {
                 .scrollIndicators(.hidden)
                 .scrollBounceBehavior(.basedOnSize)
                 .scrollDismissesKeyboard(.interactively)
-                .onScrollGeometryChange(for: Bool.self) { (g: ScrollGeometry) -> Bool in g.contentOffset.y > 170 } action: { (_: Bool, now: Bool) in
-                    if now { scrolledAway.insert(t) } else { scrolledAway.remove(t) }
-                }
-                .onDisappear { scrolledAway.remove(t) }
             }
         }
-        .mbScreen(title: summary.title, subtitle: "", showsBack: true, titleVisible: scrolledAway.contains(current)) {
+        .mbScreen(title: summary.title, subtitle: summary.tradeName, showsBack: true) {
             HStack(spacing: MB.Space.s) {
                 if e.state.companies.count > 1 { switcherButton(e) }
                 CompanyCustomiseButton(companyID: companyID)
