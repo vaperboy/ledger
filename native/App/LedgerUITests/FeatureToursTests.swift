@@ -188,8 +188,8 @@ final class FeatureToursTests: FeatureTourCase {
             let cut: [String] = hits().filter { $0.id.hasPrefix("group-tab-") && $0.type == .button && !$0.hScroll && ($0.frame.minX < win().minX - 1 || $0.frame.maxX > win().maxX + 1) }.map { $0.id }
             return cut.isEmpty ? .pass() : .fail("cut: " + cut.joined(separator: ","))
         }
-        roundTrip("group money: Policy popup closes and keeps the page", prepare: { openEntityTab(entity, "Money") }) { tapID("money-policy") }
-        roundTrip("group: Add menu opens and closes back to Overview", prepare: { goGroup("Overview") }) { tapID("group-add") }
+        roundTrip("group money: Policy popup closes and keeps the page", prepare: { openEntityTab(entity, "Money") }) { tapWhere(wait: 3, search: true) { (h: Hit) -> Bool in h.type == .button && h.label.hasPrefix("Policy") } }
+        roundTrip("group: Add menu opens and closes back to Overview", prepare: { goGroup("Overview") }) { tapID("group-add", search: true) }
         roundTrip("boardroom: the quarterly review opens and closes back to the Boardroom", prepare: { openEntityTab(entity, "Boardroom") }) { tapPrefix("boardroom-review-", wait: 4) }
         step("boardroom: the review settles a direction and a budget and ends with a result") {
             guard openEntityTab(entity, "Boardroom"), tapPrefix("boardroom-review-", wait: 4) else { return .skip("nobody to review with") }

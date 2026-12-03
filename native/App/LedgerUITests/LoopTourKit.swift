@@ -27,6 +27,7 @@ class LoopTourCase: XCTestCase {
 
     var app: XCUIApplication!
     var queryCost: TimeInterval = 0
+    var answeredMove: String = ""
     let log = TourLogStore.shared
     private var lastShot: Data?
 
@@ -130,6 +131,47 @@ class LoopTourCase: XCTestCase {
         return closed
     }
 
+    func unlockTitles() -> [String] {
+        let marked: NSPredicate = NSPredicate(format: "label CONTAINS[c] 'unlocked'")
+        let found: XCUIElementQuery = app.staticTexts.matching(marked)
+        return (0..<found.count).map { (i: Int) -> String in found.element(boundBy: i).label }
+    }
+
+    func identifiers(_ query: XCUIElementQuery) -> [String] {
+        (0..<query.count).map { (i: Int) -> String in query.element(boundBy: i).identifier }
+    }
+
+    func collectUnlocks(quiet: TimeInterval) -> [String] {
+        var titles: [String] = []
+        var deadline: Date = Date().addingTimeInterval(LoopBudget.result)
+        while Date() < deadline {
+            guard let title = unlockTitles().first else {
+                Thread.sleep(forTimeInterval: 0.1)
+                continue
+            }
+            titles.append(title)
+            shot("unlock-\(titles.count)")
+            clearAttention()
+            waitFor("unlock card closes", within: LoopBudget.comprehension, report: false) { unlockTitles().isEmpty }
+            deadline = Date().addingTimeInterval(quiet)
+        }
+        return titles
+    }
+
+    func navigationElements() -> Set<String> {
+        var found: Set<String> = Set(identifiers(buttons(prefix: "tab-")))
+        let phone: XCUIElement = app.buttons["tab-Phone"]
+        guard phone.exists, phone.isHittable else { return found }
+        phone.tap()
+        waitFor("phone apps show", within: LoopBudget.comprehension, report: false) { buttons(prefix: "phone-app-").count > 0 }
+        found.formUnion(identifiers(buttons(prefix: "phone-app-")))
+        clearAttention()
+        let home: XCUIElement = app.buttons["tab-Home"]
+        if home.exists { home.tap() }
+        waitFor("home returns", within: LoopBudget.comprehension, report: false) { element("next-day").exists }
+        return found
+    }
+
     func foundFirstCompany() {
         for id in Self.founderSteps {
             let button: XCUIElement = app.buttons[id]
@@ -171,6 +213,7 @@ class LoopTourCase: XCTestCase {
             record(false, "\(label): the day's move waits on Home", "no move button within \(text(LoopBudget.comprehension))")
             return false
         }
+        answeredMove = answer.label.components(separatedBy: ",")[0].trimmingCharacters(in: .whitespaces)
         tapWithFeedback("\(label): answer tap", tap: { answer.tap() }, feedback: { !answer.isHittable || !answer.exists })
         return waitFor("\(label): the card takes the answer", within: LoopBudget.result, { element("next-day").exists && !element("home-decision-option-0").exists }) != nil
     }
@@ -207,6 +250,7 @@ class LoopTourCase: XCTestCase {
         guard waitFor("\(label): the move's effect is named", within: LoopBudget.result, since: begin, { effectLine.exists }) != nil else { return nil }
         let effect: String = effectLine.label
         record(!effect.isEmpty && !effect.localizedCaseInsensitiveContains("nothing"), "\(label): effect line says something", effect)
+        record(!answeredMove.isEmpty && effect.localizedCaseInsensitiveContains(answeredMove), "\(label): the result names the move", "move '\(answeredMove)', result '\(effect)'")
         let baseHeight: CGFloat = card.frame.height
         var dropAt: TimeInterval?
         let closed: TimeInterval? = waitFor("\(label): result closes", within: LoopBudget.resultGone, since: begin, report: false) {

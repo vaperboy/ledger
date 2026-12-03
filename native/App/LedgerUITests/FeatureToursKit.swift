@@ -195,7 +195,7 @@ class FeatureTourCase: XCTestCase {
     var zeroTexts: Set<String> = []
     static var zeroReported: Set<String> = []
 
-    static let popupIDs: [String] = ["popup-backdrop", "popup-close", "confirm-go", "confirm-cancel", "report-continue", "report-open", "moment-continue",
+    static let popupIDs: [String] = ["popup-card", "popup-close", "confirm-go", "confirm-cancel", "report-continue", "report-open", "moment-continue",
                                      "alarm-choice-0", "celebration-next-goal", "alert-continue", "error-ok", "unlock-go", "alarm-choice-0", "alarm-choice-0",
                                      "paywall-pass"]
     static let closeIDs: [String] = ["popup-close", "confirm-cancel", "report-continue", "moment-continue", "alarm-choice-0", "celebration-next-goal", "alert-continue", "error-ok",
@@ -405,8 +405,22 @@ class FeatureTourCase: XCTestCase {
         pause(0.4)
     }
 
-    func bringIn(_ pred: (Hit) -> Bool, wait: TimeInterval = 3) -> Hit? {
-        guard var h = find(wait: wait, pred) else { return nil }
+    func scrollToFind(_ pred: (Hit) -> Bool) -> Hit? {
+        let gutter: CGFloat = win().minX + 12
+        var drags = 0
+        while drags < 5 {
+            dragPage(-380, x: gutter)
+            drags += 1
+            if let h = find(pred) { return h }
+        }
+        for _ in 0..<drags { dragPage(380, x: gutter) }
+        return nil
+    }
+
+    func bringIn(_ pred: (Hit) -> Bool, wait: TimeInterval = 3, search: Bool = false) -> Hit? {
+        var found: Hit? = find(wait: wait, pred)
+        if found == nil && search { found = scrollToFind(pred) }
+        guard var h = found else { return nil }
         var tries = 0
         while tries < 8 {
             let b = band(hits())
@@ -435,14 +449,14 @@ class FeatureTourCase: XCTestCase {
     }
 
     @discardableResult
-    func tapWhere(wait: TimeInterval = 3, _ pred: (Hit) -> Bool) -> Bool {
-        guard bringIn(pred, wait: wait) != nil else { return false }
+    func tapWhere(wait: TimeInterval = 3, search: Bool = false, _ pred: (Hit) -> Bool) -> Bool {
+        guard bringIn(pred, wait: wait, search: search) != nil else { return false }
         guard let now = find(pred) else { return false }
         if noteBefore { lastBefore = signature() }
         return touch(now)
     }
 
-    @discardableResult func tapID(_ id: String, wait: TimeInterval = 3) -> Bool { tapWhere(wait: wait) { $0.id == id } }
+    @discardableResult func tapID(_ id: String, wait: TimeInterval = 3, search: Bool = false) -> Bool { tapWhere(wait: wait, search: search) { $0.id == id } }
     @discardableResult func tapText(_ text: String, wait: TimeInterval = 3) -> Bool {
         tapWhere(wait: wait) { ($0.type == .button || $0.type == .cell) && $0.label.localizedCaseInsensitiveContains(text) }
     }
@@ -501,6 +515,7 @@ class FeatureTourCase: XCTestCase {
             return false
         }
         if tapFirst() { pause(0.6); return }
+        if let close = hits().first(where: { $0.type == .button && $0.label == "Close" }), tapCenter(close) { pause(0.6); return }
         for _ in 0..<3 {
             let from: XCUICoordinate = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.75))
             let to: XCUICoordinate = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25))

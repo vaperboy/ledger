@@ -43,6 +43,10 @@ extension FeatureToursTests {
         return tapID("team-hire-workers", wait: 4) && has("back-button", wait: 3)
     }
 
+    private func answerCard(_ title: String) -> (Hit) -> Bool {
+        { (h: Hit) -> Bool in h.type == .button && h.id.hasPrefix("chat-answer-") && h.label.hasPrefix(title) }
+    }
+
     private func pickFirstRole() -> Bool {
         guard let head = find(wait: 3, { $0.label.localizedCaseInsensitiveCompare("Which role") == .orderedSame }) else { return false }
         return tapWhere(wait: 1) { $0.type == .button && $0.frame.minY > head.frame.maxY && $0.frame.minY < head.frame.maxY + 160 && !$0.label.isEmpty }
@@ -85,34 +89,25 @@ extension FeatureToursTests {
             let played: Int = advanceDays(4) { openHiring() && has("hire-talk-terms", wait: 2) }
             return (openHiring() && has("hire-talk-terms", wait: 2)) ? .pass("after \(played) day(s)") : .waiting("no applicant after \(played) day(s)")
         }
-        step("hire: terms page -> 'Offer the going rate' in view -> Next -> Back -> walk away") {
+        step("hire: the talk offers the going rate, Change the terms and Walk away, and the terms go there and back") {
             guard openHiring(), tapID("hire-talk-terms", wait: 4) else { return .waiting("no applicant waiting") }
-            guard has("hire-quick-offer", wait: 4) else { return .fail("terms page has no 'Offer the going rate'") }
             var problems: [String] = []
-            if case .fail(let m) = primaryInView("hire-quick-offer") { problems.append(m) }
-            if case .fail(let m) = health("hire terms page", clip: false) { problems.append(m) }
-            guard tapID("hire-next") else { return .fail("terms page has no Next (Change the offer)") }
-            guard has("hire-make-offer", wait: 4) || has("hire-make-offer-blocked") else { return .fail("page 2 has no 'Make the offer'") }
-            if case .fail(let m) = primaryInView("hire-make-offer") { problems.append("page 2: " + m) }
-            guard tapID("hire-back") else { return .fail("page 2 has no Back") }
-            guard has("hire-quick-offer", wait: 4) else { return .fail("Back did not return to page 1 (\(signature().text))") }
-            _ = tapID("hire-walk-away")
+            for title in ["Offer the going rate", "Change the terms", "Walk away"] where bringIn(answerCard(title), wait: 4) == nil { problems.append("no '\(title)' answer") }
+            if case .fail(let m) = health("hire talk", clip: false) { problems.append(m) }
+            guard tapWhere(wait: 3, answerCard("Change the terms")) else { return .fail("the talk has no Change the terms: " + problems.joined(separator: "; ")) }
+            guard tapWhere(wait: 4, answerCard("Back to the offer")) else { return .fail("the terms list has no Back to the offer") }
+            guard bringIn(answerCard("Offer the going rate"), wait: 4) != nil else { return .fail("Back to the offer did not return to the offer (\(signature().text))") }
             return problems.isEmpty ? .pass() : .fail(problems.joined(separator: "; "))
         }
-        roundTrip("hire: Offer the going rate -> confirm, Cancel keeps the terms page", closeWith: ["confirm-cancel"], prepare: { openHiring() && tapID("hire-talk-terms", wait: 4) }) { tapEnabled("hire-quick-offer") }
-        step("hire: Offer the going rate -> confirm -> the result shows and Done returns") {
+        step("hire: Offer the going rate holds to sign and the talk answers") {
             guard openHiring(), tapID("hire-talk-terms", wait: 4) else { return .waiting("no applicant waiting") }
-            guard tapEnabled("hire-quick-offer") else { return .fail("no 'Offer the going rate'") }
-            if popupUp(2) { closePopup(prefer: ["confirm-go"]) }
-            _ = waitPopupGone(3)
+            guard tapWhere(wait: 4, answerCard("Offer the going rate")) else { return .fail("no 'Offer the going rate' answer") }
+            guard let sign = find(wait: 3, { (h: Hit) -> Bool in h.id == "chat-hold-market" && h.type == .button }) else { return .fail("the answer shows no hold button") }
+            hold(sign, 1.8)
             var n = 0
             while n < 2 && popupUp(1) { closePopup(); n += 1 }
             let raw: [String] = rawProblems("hire result")
-            if has("hire-done", wait: 4) {
-                _ = tapID("hire-done")
-                return raw.isEmpty ? .pass("answer page, then Done -> \(signature().text)") : .fail(raw.joined(separator: "; "))
-            }
-            return raw.isEmpty ? .pass("no result page: \(signature().text)") : .fail(raw.joined(separator: "; "))
+            return raw.isEmpty ? .pass(signature().text) : .fail(raw.joined(separator: "; "))
         }
         step("team: a worker profile opens from the roster and Back returns to Team") {
             guard openCompany("Caf"), tapID("company-tab-team") else { return .skip("no company / Team section") }
