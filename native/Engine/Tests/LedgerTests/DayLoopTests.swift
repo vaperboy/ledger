@@ -1,0 +1,298 @@
+import XCTest
+import GameCore
+import Countries
+import Finance
+import Businesses
+@testable import Simulation
+
+final class DayLoopTests: XCTestCase {
+    private func world(_ seed: Int, trade: String = "cafe", manager: Bool = false, companies: Int = 1) throws -> (GameEngine, [Int]) {
+        var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: seed)
+        var ids: [Int] = []
+        e.update { s, data, ctx in
+            Ledger.move(&s, .me, 500_000_000, why: "Test funds")
+            for n in 0..<companies {
+                guard case .success(let id) = CompanySetup.create(&s, tradeID: trade, cityID: s.player.cityID, data: data, context: ctx) else { continue }
+                ids.append(id)
+                Payments.injectCash(&s, companyID: id, amount: 300_000)
+                _ = CompanySetup.quickSetup(&s, companyID: id, data: data, faithfulHiring: false)
+                if let i = s.companyIndex(id) { s.companies[i].status = .open }
+                if manager && n == 0, let co = s.company(id), let bd = data.catalog[co.type] {
+                    for _ in 0..<4 {
+                        let c = ManagerModel.generateCandidate(company: co, type: bd.managerType, state: &s, data: data)
+                        if ManagerModel.hire(&s, personID: c.id, companyID: id, monthlyWage: c.askingMonthlyWage * 1.4, data: data) == .ok { break }
+                    }
+                }
+            }
+        }
+        guard ids.count == companies else { throw XCTSkip("no company") }
+        if manager { guard e.state.company(ids[0])?.managerID != nil else { throw XCTSkip("no manager hired") } }
+        e.ensureDayCard()
+        return (e, ids)
+    }
+
+    private func cards(_ e: GameEngine) -> [Message] {
+        e.state.inbox.filter { $0.status == "open" && $0.actionID == DayMoves.action }
+    }
+
+    @discardableResult
+    private func answerCard(_ e: inout GameEngine, option: Int) throws -> DecisionAnswer {
+        let card = try XCTUnwrap(e.dayCard)
+        return e.answerDecision(messageID: card.id, option: option)
+    }
+
+    private func playDay(_ e: inout GameEngine, option: Int = 0) throws -> DayResult {
+        try answerCard(&e, option: option)
+        e.nextDay()
+        return try XCTUnwrap(e.dayResult)
+    }
+
+    func testTheCardWaitsForTheAnswerAndNeverLapses() throws {
+        var (e, _) = try world(3)
+        let card = try XCTUnwrap(e.dayCard)
+        XCTAssertEqual(card.kind, "ask")
+        XCTAssertEqual(card.actionID, DayMoves.action)
+        XCTAssertNil(card.expiresWeek)
+        XCTAssertGreaterThanOrEqual(card.options.count, 2)
+        XCTAssertLessThanOrEqual(card.options.count, 3)
+        for _ in 0..<30 { e.nextDay() }
+        XCTAssertEqual(cards(e).map { $0.id }, [card.id], "the same single card is still waiting after 30 days")
+        XCTAssertEqual(e.daysPlayed, 0)
+    }
+
+    func testThereIsNeverASecondCard() throws {
+        var (e, _) = try world(4)
+        e.ensureDayCard()
+        e.ensureDayCard()
+        XCTAssertEqual(cards(e).count, 1)
+        for _ in 0..<5 {
+            e.nextDay()
+            XCTAssertLessThanOrEqual(cards(e).count, 1)
+        }
+    }
+
+    func testAnAnswerMakesTheNextCardAndNoCardMeansNoCompany() throws {
+        var (e, _) = try world(5)
+        let first = try XCTUnwrap(e.dayCard).id
+        _ = try playDay(&e)
+        let second = try XCTUnwrap(e.dayCard)
+        XCTAssertNotEqual(second.id, first)
+        XCTAssertEqual(cards(e).count, 1)
+        var empty = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 5)
+        empty.ensureDayCard()
+        empty.nextDay()
+        XCTAssertNil(empty.dayCard)
+    }
+
+    func testAnAnswerQueuesTheMoveAndTheNextDayPlaysIt() throws {
+        var (e, _) = try world(6)
+        let card = try XCTUnwrap(e.dayCard)
+        let answer = try answerCard(&e, option: 0)
+        XCTAssertTrue(answer.applied)
+        XCTAssertEqual(answer.lines.count, 1)
+        XCTAssertEqual(DayLoop.pending(e.state).values.filter { $0.move != nil }.count, 1)
+        XCTAssertTrue(cards(e).isEmpty)
+        let xpBefore = LevelCurve.xp(e.state)
+        e.nextDay()
+        let result = try XCTUnwrap(e.dayResult)
+        XCTAssertTrue(result.played)
+        XCTAssertEqual(e.daysPlayed, 1)
+        XCTAssertEqual(result.effects.count, 1)
+        XCTAssertEqual(result.xp, DayLoop.dayXP)
+        XCTAssertGreaterThan(result.cash, 0)
+        XCTAssertGreaterThanOrEqual(LevelCurve.xp(e.state) - xpBefore, DayLoop.dayXP)
+        XCTAssertTrue(result.effects[0].line.hasPrefix(result.effects[0].move + ":"), result.effects[0].line)
+        XCTAssertNotEqual(card.id, try XCTUnwrap(e.dayCard).id)
+        XCTAssertTrue(DayLoop.pending(e.state).values.allSatisfy { $0.move == nil })
+    }
+
+    func testEveryOptionShowsItsOwnMeasuredEffect() throws {
+        var distinct = 0
+        var measured = 0
+        var total = 0
+        for (seed, trade) in [(11, "cafe"), (12, "barber"), (13, "bakery"), (14, "cleaning"), (15, "boutique"), (16, "foodtruck")] {
+            let (e, _) = try world(seed, trade: trade)
+            guard let card = e.dayCard else { continue }
+            var lines: Set<String> = []
+            for option in card.options.indices {
+                var copy = e
+                let result = try playDay(&copy, option: option)
+                let effect = try XCTUnwrap(result.effects.first)
+                total += 1
+                lines.insert(effect.line)
+                if effect.customers != 0 || abs(effect.money) >= 1 || effect.soldOutAvoided { measured += 1 }
+                XCTAssertFalse(effect.line.isEmpty)
+            }
+            if lines.count == card.options.count { distinct += 1 }
+        }
+        XCTAssertGreaterThan(total, 6)
+        XCTAssertEqual(measured, total, "no answer is a decoration: each changes customers or money")
+        XCTAssertGreaterThanOrEqual(distinct, 4, "options of one card give different results")
+    }
+
+    func testTheEffectIsTheExactDifferenceToTheUnansweredDay() throws {
+        var checked = 0
+        for seed in 20..<32 {
+            let (e, _) = try world(seed)
+            guard let card = e.dayCard else { continue }
+            for option in card.options.indices {
+                var answered = e
+                var idle = e
+                let played = try playDay(&answered, option: option)
+                idle.nextDay()
+                let base = try XCTUnwrap(idle.dayResult)
+                guard played.visit == nil, let effect = played.effects.first else { continue }
+                XCTAssertFalse(base.played)
+                XCTAssertEqual(played.customers - base.customers, effect.customers, "seed \(seed) option \(option)")
+                checked += 1
+            }
+        }
+        XCTAssertGreaterThan(checked, 12)
+    }
+
+    func testTheLineNamesTheNumbers() throws {
+        var lines: [String] = []
+        for seed in 40..<48 {
+            let (e, _) = try world(seed)
+            guard let card = e.dayCard else { continue }
+            for option in card.options.indices {
+                var copy = e
+                lines.append(try XCTUnwrap(try playDay(&copy, option: option).effects.first).line)
+            }
+        }
+        XCTAssertFalse(lines.isEmpty)
+        for l in lines {
+            XCTAssertNotNil(l.range(of: "^[A-Za-z ]+: (no change|no sell-out|[+\u{2212}]\\d+ customers|[+\u{2212}]\\S*\\d)", options: .regularExpression), l)
+        }
+        XCTAssertTrue(lines.contains { $0.contains("customers") })
+    }
+
+    func testTheLineFormatsTheTwoShapesTheDesignNames() throws {
+        let cur = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 1).homeCurrency
+        XCTAssertEqual(DayLoop.line(move: "Price cut", by: "", customers: 18, money: 0, soldOutAvoided: false, currency: cur), "Price cut: +18 customers")
+        let stock = DayLoop.line(move: "Extra stock", by: "", customers: 3, money: 240, soldOutAvoided: true, currency: cur)
+        XCTAssertTrue(stock.hasPrefix("Extra stock: no sell-out, +"), stock)
+        XCTAssertTrue(stock.contains("+\u{00A3}"), stock)
+        let managed = DayLoop.line(move: "Flyers", by: "Sam", customers: -4, money: -12, soldOutAvoided: false, currency: cur)
+        XCTAssertTrue(managed.hasPrefix("Sam ran flyers: \u{2212}4 customers, "), managed)
+        XCTAssertEqual(DayLoop.line(move: "Open late", by: "", customers: 0, money: 0, soldOutAvoided: false, currency: cur), "Open late: no change")
+    }
+
+    func testTheBestMoveByExpectationEarnsMoreThanTheWorstOverManyDays() throws {
+        var topTotal = 0.0
+        var bottomTotal = 0.0
+        var days = 0
+        for seed in 50..<90 {
+            let (e, ids) = try world(seed)
+            guard let card = e.dayCard, let co = e.state.company(ids[0]), let bd = e.data.catalog[co.type],
+                  let o = DailyTrade.outlook(e.state, co, bd, data: e.data, fromToday: false) else { continue }
+            let order = card.value("data")["moves"].array.compactMap { DayMove(rawValue: $0.string) }
+            guard order.count == card.options.count, order.count >= 2 else { continue }
+            let scores = order.map { DayMoves.expectedGross($0, o) }
+            guard let hi = scores.indices.max(by: { scores[$0] < scores[$1] }), let lo = scores.indices.min(by: { scores[$0] < scores[$1] }), hi != lo else { continue }
+            var a = e
+            var b = e
+            topTotal += try XCTUnwrap(try playDay(&a, option: hi).effects.first).money
+            bottomTotal += try XCTUnwrap(try playDay(&b, option: lo).effects.first).money
+            days += 1
+        }
+        XCTAssertGreaterThan(days, 20)
+        XCTAssertGreaterThan(topTotal, bottomTotal, "top \(topTotal) bottom \(bottomTotal)")
+    }
+
+    func testEveryShownMoveIsWorthMakingWhenTwoOrMoreAre() throws {
+        var checked = 0
+        for seed in 50..<80 {
+            let (e, ids) = try world(seed)
+            guard let co = e.state.company(ids[0]), let bd = e.data.catalog[co.type],
+                  let o = DailyTrade.outlook(e.state, co, bd, data: e.data, fromToday: false), DayMoves.paying(o).count >= 2 else { continue }
+            let idle = DayMoves.expected(.none, cost: 0, o)
+            for m in DayMoves.shown(o) { XCTAssertGreaterThan(DayMoves.expectedGross(m, o), idle, "\(m)") }
+            checked += 1
+        }
+        XCTAssertGreaterThan(checked, 10)
+    }
+
+    func testQualityIsHighestWhenTheBestOptionIsChosen() throws {
+        var checked = 0
+        for seed in 80..<92 {
+            let (e, _) = try world(seed)
+            guard let card = e.dayCard, card.options.count >= 2 else { continue }
+            var results: [(money: Double, quality: Double)] = []
+            for option in card.options.indices {
+                var copy = e
+                let r = try playDay(&copy, option: option)
+                XCTAssertTrue((0...1).contains(r.quality))
+                if let fx = r.effects.first { results.append((fx.money, r.quality)) }
+            }
+            guard let best = results.max(by: { $0.money < $1.money }), let worst = results.min(by: { $0.money < $1.money }), best.money > worst.money else { continue }
+            XCTAssertGreaterThan(best.quality, worst.quality, "seed \(seed)")
+            checked += 1
+        }
+        XCTAssertGreaterThan(checked, 6)
+    }
+
+    func testTheQualityFormulaWeighsTheChoiceOverTheCrowd() {
+        XCTAssertEqual(DayLoop.quality(skill: 1, fill: 1), 1, accuracy: 1e-9)
+        XCTAssertEqual(DayLoop.quality(skill: 0, fill: 0), 0, accuracy: 1e-9)
+        XCTAssertEqual(DayLoop.quality(skill: 1, fill: 0), 0.7, accuracy: 1e-9)
+        XCTAssertEqual(DayLoop.quality(skill: 0, fill: 1), 0.3, accuracy: 1e-9)
+        XCTAssertEqual(DayLoop.quality(skill: 4, fill: -2), 0.7, accuracy: 1e-9)
+    }
+
+    func testAnOwnerRunCompanyGetsTheCardAndNoOneAnswersForIt() throws {
+        var (e, _) = try world(7)
+        XCTAssertNotNil(e.dayCard)
+        for _ in 0..<10 { e.nextDay() }
+        XCTAssertEqual(e.daysPlayed, 0)
+        XCTAssertTrue(DayLoop.pending(e.state).isEmpty)
+    }
+
+    func testAManagerAnswersForADelegatedCompanyAndIsNamed() throws {
+        var (e, ids) = try world(8, manager: true)
+        let manager = try XCTUnwrap(e.state.company(ids[0])?.managerID.flatMap { e.state.people[$0]?.name })
+        XCTAssertNil(e.dayCard, "a delegated company needs no card")
+        var named = 0
+        for _ in 0..<40 {
+            e.nextDay()
+            XCTAssertNil(e.dayCard)
+            if let fx = e.dayResult?.effects.first {
+                XCTAssertEqual(fx.by, manager)
+                XCTAssertTrue(fx.line.hasPrefix(manager + " ran "), fx.line)
+                named += 1
+            }
+        }
+        XCTAssertGreaterThanOrEqual(named, 8)
+        XCTAssertEqual(e.daysPlayed, named)
+    }
+
+    func testOnlyTheOwnerRunCompanyGetsACardWhenTheOtherIsDelegated() throws {
+        var (e, ids) = try world(9, manager: true, companies: 2)
+        XCTAssertEqual(try XCTUnwrap(e.dayCard).companyID, ids[1])
+        let result = try playDay(&e)
+        XCTAssertEqual(Set(result.effects.map { $0.companyID }), [ids[1]], "the manager's own move plays from the next day")
+        e.nextDay()
+        let both = try XCTUnwrap(e.dayResult)
+        XCTAssertTrue(both.effects.contains { $0.companyID == ids[0] && !$0.by.isEmpty })
+        for _ in 0..<6 {
+            XCTAssertLessThanOrEqual(cards(e).count, 1)
+            XCTAssertTrue(cards(e).allSatisfy { $0.companyID == ids[1] })
+            e.nextDay()
+        }
+    }
+
+    func testManagerSkillShowsInTheirPicks() throws {
+        var best = 0
+        var total = 0
+        for seed in 100..<200 {
+            var (e, ids) = try world(seed, manager: true)
+            e.nextDay()
+            guard let co = e.state.company(ids[0]), let bd = e.data.catalog[co.type],
+                  let o = DailyTrade.outlook(e.state, co, bd, data: e.data, fromToday: true), let mv = DayLoop.pending(e.state)[ids[0]]?.move else { continue }
+            total += 1
+            if mv == DayMoves.ranked(o).first { best += 1 }
+        }
+        XCTAssertGreaterThan(total, 6)
+        XCTAssertGreaterThan(best * 2, total, "managers pick the best move more often than not")
+    }
+}

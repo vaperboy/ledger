@@ -104,6 +104,7 @@ public struct GameEngine: Sendable {
         engine.openReportBaselines()
         engine.snapshot()
         engine.recordDay()
+        engine.ensureDayCard()
         if let ambition, Ambitions.path(ambition) != nil { engine.chooseAmbition(path: ambition) }
         if let worldRules { engine.state.worldRules = worldRules }
         if let admins { engine.update { s, _, ctx in GovernmentBridge.ensureHome(&s, admins: admins, context: ctx) } }
@@ -156,6 +157,7 @@ public struct GameEngine: Sendable {
             if m.actionID == WeeklyFocus.action { WeeklyFocus.answer(&s, message: m, option: idx, data: d); return true }
             if RivalStories.handlesAnswer(m.actionID) { RivalStories.answer(&s, message: m, option: idx, data: d, context: c); return true }
             if m.actionID == DailyOrders.action { DailyOrders.answer(&s, message: m, option: idx); return true }
+            if m.actionID == DayMoves.action { DayMoves.answer(&s, message: m, option: idx); return true }
             if m.actionID == "fav31" { WorldAround.answerFavour(&s, message: m, option: idx, data: d); return true }
             if m.actionID == "sue16" { Lawsuits.answer(&s, message: m, option: idx, data: d); return true }
             if m.actionID == "cy56r" { Cyber.answerRansom(&s, message: m, option: idx, data: d); return true }
@@ -217,7 +219,8 @@ public struct GameEngine: Sendable {
         syncMissions()
         checkMilestones(weekClosed: completed)
         routeFreshDecisions(state.inbox.filter { !before.contains($0.id) })
-        if Tutorial.isComplete(state) { DailyBeat.ensure(&state, fresh: state.inbox.filter { !before.contains($0.id) }, library: events, data: data, context: context) }
+        DayMoves.assignManagers(&state, data: data)
+        DayMoves.openCard(&state, data: data)
         Tutorial.advance(&state, from: .nextDay)
         Tutorial.sync(&state)
         settleTutorial()
@@ -235,7 +238,7 @@ public struct GameEngine: Sendable {
         Agency.runDay(&state, data: data)
         StoreOrders.runDay(&state, data: data)
         ManagerOpening.runDay(&state, data: data)
-        DailyTrade.runDay(&state, day: day, data: data)
+        DayLoop.play(&state, day: day, data: data, context: context)
         DailyOrders.runDay(&state, data: data)
         MarketTips.runDay(&state, data: data)
         runExchangeDay()

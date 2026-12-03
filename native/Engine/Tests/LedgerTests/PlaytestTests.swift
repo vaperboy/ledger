@@ -80,7 +80,7 @@ final class PlaytestTests: XCTestCase {
         let channels = ["google", "meta", "seo"].filter { e.marketing.channels[$0] != nil }
         _ = e.setPriceLevel(companyID: id, level: price)
         for k in channels { if let ch = e.marketing.channels[k], ch.budgetOptions.count > 1 { _ = e.setCampaign(companyID: id, channel: k, weeklyBudget: ch.budgetOptions[1]) } }
-        var stoppedAds = false, alone = false, managerTried = false, second = false
+        var stoppedAds = false, managerTried = false, second = false
         var bankrupt: Int? = nil, m7: Int? = nil, m10: Int? = nil
         var injected = false
         for day in 0..<364 {
@@ -95,7 +95,6 @@ final class PlaytestTests: XCTestCase {
             answerFirst(&e)
             if bankrupt == nil, isBroke(e) { bankrupt = e.state.week }
             if !stoppedAds, Gates.goalDone(e.state, 5) { stoppedAds = true; for k in channels { _ = e.setCampaign(companyID: id, channel: k, weeklyBudget: 0) } }
-            if !alone, Gates.goalDone(e.state, 3), let st = e.state.company(id)?.staff.first { alone = true; e.dismissStaff(companyID: id, staffID: st.id) }
             if m7 == nil, Gates.goalDone(e.state, 7) { m7 = e.state.week }
             if m7 != nil, !managerTried, !Gates.goalDone(e.state, 8), let c = e.searchManagers(companyID: id)?.first {
                 managerTried = true

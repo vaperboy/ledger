@@ -104,33 +104,84 @@ public enum DailyTrade {
         return l
     }
 
-    public static func runDay(_ s: inout GameState, day d: Int, data: GameData) {
+    struct Setup {
+        var demand: DemandResult
+        var capacity: CapacityResult
+        var price: Double
+        var vat: Double
+        var stockFactor: Double
+        var salesRoles: Set<String>
+        var people: [Int: Person]
+    }
+
+    static func setup(_ s: GameState, _ co: Company, _ bd: Trade, data: GameData) -> Setup {
+        let w = World(state: s, data: data)
+        let dm = DemandModel.compute(co, bd, w)
+        let cp = CapacityModel.compute(co, bd, w)
+        var price = Pricing.ticket(co, bd, w)
+        if bd.hasTrait("rateIdx") { price *= w.economy.freight }
+        return Setup(demand: dm, capacity: cp, price: price, vat: Vat.rate(co, bd, w),
+                     stockFactor: DailyTrade.stockFactor(co, bd, demand: dm.customers, capacity: cp.capacity, w: w),
+                     salesRoles: w.catalog.tables.salesRoles, people: s.people)
+    }
+
+    struct Run {
+        var company: Company
+        var log: Log
+        var result: (sold: Double, cash: Double, writeOff: Double)
+        var random: DeterministicRandom
+        var figures: DayFigures
+    }
+
+    static func simulate(_ co0: Company, _ bd: Trade, _ log0: Log, cycle: Int, day d: Int, setup u: Setup, serve: Double, mods: DayMods,
+                         random r0: DeterministicRandom) -> Run {
+        var co = co0
+        var log = log0
+        var r = r0
+        let result = tradeDay(&co, bd, &log, week: cycle, day: d, demand: u.demand.customers, capacity: u.capacity.capacity, price: u.price, vat: u.vat,
+                              stockFactor: u.stockFactor, salesRoles: u.salesRoles, people: u.people, serveShare: serve, mods: mods, random: &r)
+        let sold: JSONValue = log.days[String(d)] ?? .null
+        let units: Double = sold["u"].double
+        let revenue: Double = sold["r"].double
+        let figures = DayFigures(units: units, revenue: revenue, gross: revenue - units * u.price * bd.costOfSales, lost: max(0, log.lost - log0.lost))
+        return Run(company: co, log: log, result: result, random: r, figures: figures)
+    }
+
+    @discardableResult
+    public static func runDay(_ s: inout GameState, day d: Int, data: GameData, plans: [Int: DayPlan] = [:]) -> TradeDay {
         s.dayMode = true
+        var day = TradeDay()
         for i in s.companies.indices {
             let co0 = s.companies[i]
             guard let bd = data.catalog[co0.type], tradesDaily(co0, bd) else { continue }
             let cycle = GameCalendar.cycle(companyID: co0.id, week: s.week, day: d)
-            var log = (!co0.value("dl")["w"].isNull && co0.value("dl")["w"].int == cycle) ? Log(json: co0.value("dl")) : newLog(for: co0, week: cycle)
+            let log = (!co0.value("dl")["w"].isNull && co0.value("dl")["w"].int == cycle) ? Log(json: co0.value("dl")) : newLog(for: co0, week: cycle)
             if log.days[String(d)] != nil { continue }
-            let (dm, cp, price, vat, stockF, salesRoles, _, people): (DemandResult, CapacityResult, Double, Double, Double, Set<String>, Int, [Int: Person]) = {
-                let w = World(state: s, data: data)
-                let dm = DemandModel.compute(co0, bd, w)
-                let cp = CapacityModel.compute(co0, bd, w)
-                var price = Pricing.ticket(co0, bd, w)
-                if bd.hasTrait("rateIdx") { price *= w.economy.freight }
-                return (dm, cp, price, Vat.rate(co0, bd, w), DailyTrade.stockFactor(co0, bd, demand: dm.customers, capacity: cp.capacity, w: w),
-                        w.catalog.tables.salesRoles, w.week, s.people)
-            }()
-            var co = co0
+            let u = setup(s, co0, bd, data: data)
             let serve = data.balance.firstYear.serveShare(s)
-            let result = tradeDay(&co, bd, &log, week: cycle, day: d, demand: dm.customers, capacity: cp.capacity, price: price, vat: vat,
-                                  stockFactor: stockF, salesRoles: salesRoles, people: people, serveShare: serve, random: &s.random)
-            co.set("dl", log.json)
+            let plan: DayPlan? = trades(bd, week: cycle, day: d) ? plans[co0.id] : nil
+            let mods: DayMods = plan.map { $0.move.adding($0.visit) } ?? .none
+            let run = simulate(co0, bd, log, cycle: cycle, day: d, setup: u, serve: serve, mods: mods, random: s.random)
+            if let plan {
+                let base = simulate(co0, bd, log, cycle: cycle, day: d, setup: u, serve: serve, mods: .none, random: s.random).figures
+                let moved = simulate(co0, bd, log, cycle: cycle, day: d, setup: u, serve: serve, mods: plan.move, random: s.random).figures
+                var options: [String: DayFigures] = [:]
+                for o in plan.options { options[o.id] = simulate(co0, bd, log, cycle: cycle, day: d, setup: u, serve: serve, mods: o.mods, random: s.random).figures }
+                day.reports[co0.id] = TradeDayReport(base: base, withMove: moved, actual: run.figures, options: options)
+            }
+            s.random = run.random
+            day.figures[co0.id] = run.figures
+            var co = run.company
+            co.set("dl", run.log.json)
             s.companies[i] = co
+            let result = run.result
             if result.cash != 0 { Payments.companyReceives(&s, companyID: co.id, amount: result.cash, category: nil, label: nil); MarketEvents.notePayment(&s, companyID: co.id, amount: result.cash, from: "Customers") }
             if result.writeOff > 0 { Payments.companyPays(&s, companyID: co.id, amount: result.writeOff, category: "loss", label: nil) }
         }
+        return day
     }
+
+    public static func trades(_ bd: Trade, week: Int, day: Int) -> Bool { shape(bd)[weekday(week: week, day: day)] > 0 }
 
     public static func soldOn(_ co: Company, week: Int, day: Int) -> JSONValue {
         let cycle = GameCalendar.cycle(companyID: co.id, week: week, day: day)
@@ -149,17 +200,23 @@ public enum DailyTrade {
     }
 
     static func tradeDay(_ co: inout Company, _ bd: Trade, _ L: inout Log, week wk: Int, day d: Int, demand D: Double, capacity cap: Double,
-                         price: Double, vat vr: Double, stockFactor: Double, salesRoles: Set<String>, people: [Int: Person], serveShare: Double = 1,
-                         random r: inout DeterministicRandom) -> (sold: Double, cash: Double, writeOff: Double) {
+                         price basePrice: Double, vat vr: Double, stockFactor: Double, salesRoles: Set<String>, people: [Int: Person], serveShare: Double = 1,
+                         mods: DayMods = .none, random r: inout DeterministicRandom) -> (sold: Double, cash: Double, writeOff: Double) {
         let wd = weekday(week: wk, day: d)
         let sh = shape(bd)
         let s = sh[wd]
         let keep = keepShare(bd, sh)
         let kind = DailyTrade.kind(bd)
-        let writeOff = Shelf.deliver(&co, bd, weekday: wd, demand: D, ticket: price, mgrQuality: ManagerModel.quality(co, bd, people: people), random: &r)
+        let writeOff = Shelf.deliver(&co, bd, weekday: wd, demand: D, ticket: basePrice, mgrQuality: ManagerModel.quality(co, bd, people: people), random: &r)
         let shelfOn = kind == .goods && !co.value("shelf").isNull
+        let price = basePrice * mods.priceFactor
+        if shelfOn && mods.shelfAdd > 0 { co.set("shelf", co.num("shelf") + mods.shelfAdd) }
         let lam = max(0, D * s * max(0, 1 + r.gauss() * 0.1) * (shelfOn ? 1 : stockFactor))
         L.queue = binomial(L.queue, keep, &r) + Double(r.poisson(lam))
+        var extra: Double = D * s * mods.arrivals
+        if mods.arrivals > 0 && s > 0 { extra = max(extra, mods.minArrivals) }
+        if mods.fillStock && !shelfOn { extra += D * s * (1 - stockFactor) }
+        L.queue = max(0, L.queue + extra.rounded())
         L.capacity = max(0, cap)
         var room: Double
         if L.capacity! <= 0 { room = 0 }
@@ -167,13 +224,13 @@ public enum DailyTrade {
         else {
             let wpu = co.lastWages / max(1, L.capacity!)
             let overtimeOK = kind == .service && price * (1 - bd.costOfSales) > 1.5 * wpu
-            let stretch: Double = overtimeOK ? 1.2 : kind == .goods ? 1.1 : 1
+            let stretch: Double = (overtimeOK ? 1.2 : kind == .goods ? 1.1 : 1) * mods.roomFactor
             let workingDays = Double(sh.filter { $0 > 0 }.count)
             L.tradingDays = workingDays == 0 ? 7 : workingDays
             L.cumulativeRoom = (L.cumulativeRoom ?? 0) + (s > 0 ? (L.capacity! * stretch + L.carry) / L.tradingDays : 0)
             room = max(0, (min(L.capacity! * stretch + L.carry - L.units, L.cumulativeRoom!) + 1e-9).rounded(.down))
         }
-        if serveShare < 1 && L.capacity! > 0 { room = min(room, max(0, max(1, (L.capacity! * serveShare + 1e-9).rounded(.down)) - L.units)) }
+        if serveShare < 1 && L.capacity! > 0 { room = min(room, max(0, max(1, (L.capacity! * serveShare * mods.roomFactor + 1e-9).rounded(.down)) - L.units)) }
         var sold = max(0, min(L.queue, room))
         if shelfOn {
             let have = max(0, (co.num("shelf") + 1e-9).rounded(.down))

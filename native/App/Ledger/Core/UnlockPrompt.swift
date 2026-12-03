@@ -42,7 +42,13 @@ extension GameStore {
         case .chain, .franchise, .abroad:
             guard let id = first else { return nil }
             return { self.openGroupEntity(companyID: id, section: "expansion") }
-        case .newCompany, .weeklyPlan, .rivals, .jointVentures: return nil
+        case .bank: return { self.openApp(.bank) }
+        case .inbox: return { self.openApp(.inbox) }
+        case .goals: return { self.openApp(.goals) }
+        case .profile: return { self.openApp(.profile) }
+        case .rankings: return { self.openApp(.rankings) }
+        case .airStay: return { self.openApp(.airStay) }
+        case .suppliers, .group, .store, .invest, .newCompany, .weeklyPlan, .rivals, .jointVentures: return nil
         }
     }
 

@@ -20,6 +20,7 @@ public extension GameEngine {
             if case .success(let id) = result {
                 if quickSetup && Tutorial.isComplete(s) { _ = CompanySetup.quickSetup(&s, companyID: id, data: data) }
                 s.note("You started \(s.company(id)?.name ?? "a company").", tone: "good", companyID: id)
+                DayMoves.openCard(&s, data: data)
             }
         }
         return result
