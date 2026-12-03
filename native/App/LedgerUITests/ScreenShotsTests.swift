@@ -307,12 +307,6 @@ final class ScreenShotsTests: FeatureTourCase {
         return false
     }
 
-    private func companyRows() -> [Hit] {
-        let all: [Hit] = hits()
-        return all.filter { (h: Hit) -> Bool in h.type == .button && h.id.hasPrefix("home-company-") }
-            .sorted { (a: Hit, b: Hit) -> Bool in a.frame.minY < b.frame.minY }
-    }
-
     func when(_ on: Bool, off: String, _ why: String, _ body: () -> Bool) -> String? {
         guard on else { return off }
         return ok(body(), why)
