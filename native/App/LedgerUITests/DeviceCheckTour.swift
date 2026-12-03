@@ -23,6 +23,17 @@ final class DeviceCheckTour: LoopTourCase {
         return true
     }
 
+    private func pressScrolling(_ id: String) -> Bool {
+        for _ in 0..<8 {
+            let e: XCUIElement = element(id)
+            if e.exists && e.isHittable { e.tap(); return true }
+            app.swipeUp(velocity: .slow)
+            pause(0.4)
+        }
+        note("missing \(id)")
+        return false
+    }
+
     private func pause(_ s: TimeInterval) { Thread.sleep(forTimeInterval: s) }
 
     private func settle() {
@@ -45,10 +56,10 @@ final class DeviceCheckTour: LoopTourCase {
         _ = press("terms-accept", wait: 3)
         _ = press("avatar-continue")
         _ = press("founder-next-name")
-        _ = press("country-NO")
+        _ = pressScrolling("country-NO")
         _ = press("founder-next-country")
         shot("01-trades")
-        _ = press("trade-bakery")
+        _ = pressScrolling("trade-bakery")
         pause(2)
         shot("02-trade-chosen")
         app.swipeUp(velocity: .slow)
