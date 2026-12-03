@@ -84,7 +84,7 @@ struct ChainSupplyOverview: View {
                 Button("Set a chain supplier") { pickedInput = nil; picking = true }
                     .buttonStyle(MBSecondaryButtonStyle(size: .regular))
                 if links.isEmpty {
-                    Text("None of your companies supply these stores. Wholesale covers the rest at a higher price.").mbText(.caption, color: MB.inkSoft)
+                    Text("None of your companies supply these stores yet.").mbText(.caption, color: MB.inkSoft)
                 }
                 ForEach(links) { l in
                     Button { MBHaptics.play(.tick); store.push(.companyAt(l.buyerID, .operations)) } label: {

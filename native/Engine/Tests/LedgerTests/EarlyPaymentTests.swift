@@ -45,7 +45,7 @@ final class EarlyPaymentTests: XCTestCase {
     func testSupplierInvoicePaidEarlyIsNotChargedWhenItFallsDue() throws {
         var (e, id) = try game()
         var invoiceID = 0
-        e.update { s, _, _ in invoiceID = SupplyTerms.issue(&s, buyer: id, provider: 0, vendorID: "v", name: "Test Wholesale", kind: "goods", amount: 120_000, weeks: 3) ?? 0 }
+        e.update { s, _, _ in invoiceID = SupplyTerms.issue(&s, buyer: id, provider: 0, name: "Test Wholesale", kind: "goods", amount: 120_000, weeks: 3) ?? 0 }
         XCTAssertNotEqual(invoiceID, 0)
         let o = try XCTUnwrap(obligation(e, id, "inv"))
         let cash0 = e.state.company(id)!.cash

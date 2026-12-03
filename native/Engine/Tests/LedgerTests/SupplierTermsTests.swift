@@ -7,23 +7,27 @@ import Simulation
 
 final class SupplierTermsTests: XCTestCase {
 
-    private func chainOfCafes(_ e: inout GameEngine, stores: Int) throws -> (chain: Int, ids: [Int]) {
-        let first = ChainsTests.start(&e, "cafe")
+    private func chainOfRestaurants(_ e: inout GameEngine, stores: Int) throws -> (chain: Int, ids: [Int]) {
+        let first = ChainsTests.start(&e, "restaurant")
         ChainsTests.season(&e, first)
         e.update { s, _, _ in if let i = s.companyIndex(first) { s.companies[i].set("mgr", 0) } }
-        let chain = try XCTUnwrap(e.makeChain(companyID: first, name: "Test Cafe"))
+        let chain = try XCTUnwrap(e.makeChain(companyID: first, name: "Test Grill"))
         var ids = [first]
         for _ in 1..<stores {
-            let id = ChainsTests.start(&e, "cafe")
+            let id = ChainsTests.start(&e, "restaurant")
             e.joinChain(chainID: chain, companyID: id, rename: false)
             ids.append(id)
         }
         return (chain, ids)
     }
 
-    private func goodsVendorID(_ e: GameEngine, _ company: Int) throws -> String {
-        let goods = try XCTUnwrap(e.supplierInputs(companyID: company).first { $0.id == "goods" })
-        return try XCTUnwrap(goods.options.first { $0.vendorID != nil && !$0.isCurrent }?.vendorID)
+    private func spareCleaner(_ e: inout GameEngine) -> Int {
+        let cleaning = ChainsTests.start(&e, "cleaning")
+        ChainsTests.play(&e, days: 4 * 7)
+        e.update { s, _, _ in
+            s.companies[s.companyIndex(cleaning)!].set("lastW", .object(["units": 10, "rev": 1000, "cogs": 100, "D": 100, "cap": 5000, "util": 0.1]))
+        }
+        return cleaning
     }
 
     private func playUntilTrading(_ e: inout GameEngine, buyer: Int, _ others: Int...) {
@@ -39,44 +43,43 @@ final class SupplierTermsTests: XCTestCase {
 
     func testChainRuleSwitchesEveryStoreLocksThemAndReleases() throws {
         var e = try ChainsTests.engine()
-        let (chain, ids) = try chainOfCafes(&e, stores: 3)
-        ChainsTests.play(&e, days: 4 * 7)
-        let vendor = try goodsVendorID(e, ids[0])
-        let plan = e.chainSupplierPlan(chainID: chain, input: "goods", to: .goodsVendor(vendor))
+        let (chain, ids) = try chainOfRestaurants(&e, stores: 3)
+        let cleaning = spareCleaner(&e)
+        let rule = SupplierSwitch.ownCompany(cleaning, mode: "c10")
+        let plan = e.chainSupplierPlan(chainID: chain, input: "clean", to: rule)
         XCTAssertEqual(plan.lines.count, 3)
         XCTAssertTrue(plan.changing >= 1)
-        let applied = e.setChainSupplier(chainID: chain, input: "goods", to: .goodsVendor(vendor))
+        let applied = e.setChainSupplier(chainID: chain, input: "clean", to: rule)
         XCTAssertEqual(applied.exceptions, 0, "\(applied.lines)")
-        for id in ids { XCTAssertEqual(e.currentGoodsSupplier(companyID: id)?.id, vendor) }
+        for id in ids { XCTAssertEqual(e.supplyLink(buyer: id, kind: "clean")?.supplierID, cleaning) }
         XCTAssertEqual(e.chainSupplierRules(chainID: chain).first?.providerName.isEmpty, false)
         let before = ids[1]
-        XCTAssertEqual(e.switchSupplier(companyID: before, input: "goods", to: .goodsVendor("auto")), .governed)
-        XCTAssertEqual(e.supplierInputs(companyID: before).first { $0.id == "goods" }?.governedBy != nil, true)
-        XCTAssertEqual(e.negotiateSupplier(companyID: before, input: "goods", vendorID: vendor, ask: 0.01), .notAllowed)
-        e.releaseChainSupplier(chainID: chain, input: "goods")
+        XCTAssertEqual(e.switchSupplier(companyID: before, input: "clean", to: .outside), .governed)
+        XCTAssertEqual(e.supplierInputs(companyID: before).first { $0.id == "clean" }?.governedBy != nil, true)
+        e.releaseChainSupplier(chainID: chain, input: "clean")
         XCTAssertTrue(e.chainSupplierRules(chainID: chain).isEmpty)
         XCTAssertNil(e.state.rest["chains"]?.array.first?["rules"]["sup"].object.keys.first, "no key left behind")
-        XCTAssertEqual(e.switchSupplier(companyID: before, input: "goods", to: .goodsVendor("auto")), .ok)
+        XCTAssertEqual(e.switchSupplier(companyID: before, input: "clean", to: .outside), .ok)
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
     }
 
     func testFranchiseeIsNotForcedAndANewStoreFollowsTheRule() throws {
         var e = try ChainsTests.engine()
-        let (chain, ids) = try chainOfCafes(&e, stores: 3)
-        ChainsTests.play(&e, days: 2 * 7)
+        let (chain, ids) = try chainOfRestaurants(&e, stores: 3)
+        let cleaning = spareCleaner(&e)
         e.update { s, _, _ in s.companies[s.companyIndex(ids[2])!].set("franchise", .object(["fran": true, "brandName": "Brand"])) }
-        let vendor = try goodsVendorID(e, ids[0])
-        let plan = e.setChainSupplier(chainID: chain, input: "goods", to: .goodsVendor(vendor))
+        let rule = SupplierSwitch.ownCompany(cleaning, mode: "c10")
+        let plan = e.setChainSupplier(chainID: chain, input: "clean", to: rule)
         XCTAssertEqual(plan.lines.first { $0.storeID == ids[2] }?.free, true)
-        XCTAssertEqual(e.currentGoodsSupplier(companyID: ids[0])?.id, vendor)
-        XCTAssertNotEqual(e.state.company(ids[2])?.value("src")["v"].string, vendor, "the franchised unit keeps deciding for itself")
-        XCTAssertEqual(e.supplierInputs(companyID: ids[2]).first { $0.id == "goods" }?.governedBy, nil)
-        let late = ChainsTests.start(&e, "cafe")
+        XCTAssertEqual(e.supplyLink(buyer: ids[0], kind: "clean")?.supplierID, cleaning)
+        XCTAssertNil(e.supplyLink(buyer: ids[2], kind: "clean"), "the franchised unit keeps deciding for itself")
+        XCTAssertNil(e.supplierInputs(companyID: ids[2]).first { $0.id == "clean" }?.governedBy)
+        let late = ChainsTests.start(&e, "restaurant")
         e.joinChain(chainID: chain, companyID: late, rename: false)
-        XCTAssertEqual(e.currentGoodsSupplier(companyID: late)?.id, vendor)
-        let other = ChainsTests.start(&e, "cafe")
-        XCTAssertNotEqual(e.state.company(other)?.value("src")["v"].string, vendor)
-        XCTAssertEqual(e.switchSupplier(companyID: other, input: "goods", to: .goodsVendor("auto")), .ok)
+        XCTAssertEqual(e.supplyLink(buyer: late, kind: "clean")?.supplierID, cleaning)
+        let other = ChainsTests.start(&e, "restaurant")
+        XCTAssertNil(e.supplyLink(buyer: other, kind: "clean"))
+        XCTAssertEqual(e.switchSupplier(companyID: other, input: "clean", to: .outside), .ok)
     }
 
     func testOwnProviderRuleReportsStoresThatCannotComply() throws {
@@ -180,51 +183,6 @@ final class SupplierTermsTests: XCTestCase {
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty, "\(Ledger.gaps(e.state))")
     }
 
-    func testOutsideSupplierTermsLateFeeRelationshipDealAndCutOff() throws {
-        var e = try ChainsTests.engine()
-        e.update { s, _, _ in s.week = max(s.week, 30) }
-        let cafe = ChainsTests.start(&e, "cafe")
-        ChainsTests.play(&e, days: 6 * 7)
-        let vendor = try goodsVendorID(e, cafe)
-        XCTAssertEqual(e.switchSupplier(companyID: cafe, input: "goods", to: .goodsVendor(vendor)), .ok)
-        XCTAssertFalse(e.setGoodsPaymentTerms(companyID: cafe, term: "net60"))
-        e.update { s, _, _ in Suppliers.bumpPublic(&s, vendor, by: 70) }
-        let rel0 = Suppliers.relationship(e.state, vendor)
-        XCTAssertTrue(e.setGoodsPaymentTerms(companyID: cafe, term: "net30"))
-        e.update { s, _, _ in s.companies[s.companyIndex(cafe)!].set("sdl", .object(["goods": .object(["v": .string(vendor), "d": 0.02, "w": .number(Double(s.week))])])) }
-        ChainsTests.play(&e, days: 3 * 7)
-        XCTAssertFalse(e.supplierInvoices(companyID: cafe).isEmpty)
-        XCTAssertEqual(e.state.company(cafe)?.payables["inv"] ?? 0, e.supplierInvoices(companyID: cafe).reduce(0) { $0 + $1.amount }, accuracy: 1)
-        let rows = e.financeOverview(companyID: cafe).upcoming.filter { $0.title.hasPrefix("Invoice") }
-        XCTAssertFalse(rows.isEmpty, "outside invoices show in what falls due")
-        var levels: [Int] = []
-        for _ in 0..<(12 * 7) {
-            setCash(&e, cafe, to: -50_000_000_000)
-            e.update { s, _, _ in
-                var flags: JSONValue = s.rest["flags"] ?? .object([:])
-                flags["od"] = 0
-                s.rest["flags"] = flags
-            }
-            ChainsTests.play(&e, days: 1)
-            levels.append(e.state.company(cafe)?.int("supCut") ?? 0)
-        }
-        XCTAssertTrue(e.supplierInvoices(companyID: cafe).contains { $0.lateWeeks > 0 })
-        XCTAssertLessThan(Suppliers.relationship(e.state, vendor), rel0, "late payment cools the relationship")
-        XCTAssertNil(SupplyDeals.deal(try XCTUnwrap(e.state.company(cafe)), input: "goods", week: e.state.week), "the negotiated price is withdrawn")
-        XCTAssertTrue(levels.contains(1) || levels.contains(2), "repeated lateness cuts the supplier off: \(levels.suffix(10))")
-        XCTAssertEqual(levels.max(), 2)
-        XCTAssertTrue(e.state.feedLines.contains { $0.text.contains("Late payment:") })
-        XCTAssertTrue(e.state.inbox.contains { $0.title.hasPrefix("Suppliers stop delivering") || $0.title.hasPrefix("Suppliers want cash") })
-        e.update { s, _, _ in
-            var vr = s.rest["vr"]!; vr[vendor]["r"] = 10; s.rest["vr"] = vr
-        }
-        ChainsTests.play(&e, days: 7)
-        let after = try XCTUnwrap(e.state.company(cafe))
-        let now = Suppliers.goodsVendor(e.state, company: after, data: e.data)
-        XCTAssertNil(SupplyTerms.agreedGoodsTerm(after), "net 30 lapses below the standing it needs; week \(e.state.week), status \(after.status), vendor \(vendor) at \(Suppliers.relationship(e.state, vendor)), goods vendor \(now?.id ?? "none") at \(now?.relationship ?? -1)")
-        XCTAssertTrue(Ledger.gaps(e.state).isEmpty, "\(Ledger.gaps(e.state))")
-    }
-
     func testCountryRuleSetsTheLateRateAndTheDefaultIsTheGamesOwn() throws {
         let book = try CountryBook.bundled()
         let uk = try XCTUnwrap(book["UK"])
@@ -260,68 +218,7 @@ final class SupplierTermsTests: XCTestCase {
         XCTAssertTrue(anyLate, "a new customer paid at least once late in 20 weeks")
     }
 
-    func testNegotiationAcceptCounterRefuseAndWalkAwayWithRelationshipEffect() throws {
-        var e = try ChainsTests.engine()
-        let cafe = ChainsTests.start(&e, "cafe")
-        ChainsTests.play(&e, days: 4 * 7)
-        let vendor = try goodsVendorID(e, cafe)
-        XCTAssertEqual(e.negotiateSupplier(companyID: cafe, input: "goods", vendorID: vendor, ask: 0), .agreed(extra: 0))
-        XCTAssertEqual(e.currentGoodsSupplier(companyID: cafe)?.id, vendor)
-        XCTAssertEqual({ if case .notNeeded = e.negotiateSupplier(companyID: cafe, input: "clean", vendorID: vendor, ask: 0.02) { return true } else { return false } }(), true)
-        XCTAssertEqual(e.negotiateSupplier(companyID: cafe, input: "goods", vendorID: "V-XX-0", ask: 0.01), .notAllowed)
-        XCTAssertEqual(e.negotiateSupplier(companyID: cafe, input: "goods", vendorID: vendor, ask: 0.9), .refused)
-        var gotCounter: Negotiation.Counter?
-        var rounds = 0
-        var final: SupplyDeals.Talk = .notAllowed
-        while rounds < 20 {
-            final = e.negotiateSupplier(companyID: cafe, input: "goods", vendorID: vendor, ask: 0.013)
-            rounds += 1
-            if case .countered(let c) = final { gotCounter = c; continue }
-            break
-        }
-        XCTAssertNotNil(gotCounter, "a stranger counters before it gives up")
-        let relBefore = Suppliers.relationship(e.state, vendor)
-        guard case .walkedAway(let until) = final else { return XCTFail("keeps asking too much: the supplier walks away, got \(final)") }
-        XCTAssertEqual(until, e.state.week + 6)
-        XCTAssertLessThanOrEqual(Suppliers.relationship(e.state, vendor), relBefore)
-        XCTAssertEqual(e.negotiateSupplier(companyID: cafe, input: "goods", vendorID: vendor, ask: 0.01), .cooling(until: until))
-        XCTAssertEqual(e.supplierInputs(companyID: cafe).first { $0.id == "goods" }?.options.first { $0.vendorID == vendor }?.coolingUntil, until)
-        ChainsTests.play(&e, days: 7 * 7)
-        var accepted: SupplyDeals.Talk = .notAllowed
-        if case .countered(let c) = e.negotiateSupplier(companyID: cafe, input: "goods", vendorID: vendor, ask: 0.012) {
-            accepted = e.negotiateSupplier(companyID: cafe, input: "goods", vendorID: vendor, ask: c.amount)
-        } else { accepted = .agreed(extra: -1) }
-        if case .agreed(let x) = accepted, x > 0 {
-            let co = try XCTUnwrap(e.state.company(cafe))
-            XCTAssertEqual(SupplyDeals.dealDiscount(co, scope: "goods", vendorID: vendor, week: e.state.week), x, accuracy: 1e-12)
-            XCTAssertEqual(e.supplierInputs(companyID: cafe).first { $0.id == "goods" }?.current?.dealExtra, x)
-        }
-        XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
-    }
-
-    func testBetterRelationshipGivesBetterOpeningAndMorePatience() throws {
-        func run(relationship: Double) throws -> (accepted: Bool, rounds: Int) {
-            var e = try ChainsTests.engine()
-            let cafe = ChainsTests.start(&e, "cafe")
-            ChainsTests.play(&e, days: 3 * 7)
-            let vendor = try goodsVendorID(e, cafe)
-            e.update { s, _, _ in Suppliers.bumpPublic(&s, vendor, by: relationship) }
-            if case .agreed(let x) = e.negotiateSupplier(companyID: cafe, input: "goods", vendorID: vendor, ask: 0.02), x > 0 { return (true, 1) }
-            var n = 1
-            while n < 40 {
-                let r = e.negotiateSupplier(companyID: cafe, input: "goods", vendorID: vendor, ask: 0.05)
-                n += 1
-                if case .walkedAway = r { break }
-            }
-            return (false, n)
-        }
-        let stranger = try run(relationship: 0), friend = try run(relationship: 85)
-        XCTAssertFalse(stranger.accepted)
-        XCTAssertTrue(friend.accepted || friend.rounds > stranger.rounds, "a friend gives more (\(friend)) than a stranger (\(stranger))")
-        XCTAssertEqual(try run(relationship: 0).rounds, stranger.rounds)
-    }
-
-    func testSavedGameKeepsInvoicesTermsDealsAndRules() throws {
+    func testSavedGameKeepsInvoicesTermsAndRules() throws {
         var e = try ChainsTests.engine()
         let hotel = ChainsTests.start(&e, "hotel")
         let cleaning = ChainsTests.start(&e, "cleaning")
@@ -350,25 +247,19 @@ final class SupplierTermsTests: XCTestCase {
         XCTAssertNil(co.raw["neg"])
     }
 
-    private func runYear(seed: Int, terms: Bool) throws -> (cash: Double, gaps: Int, invoices: Int, owed: Double, late: Int, rel: Double) {
+    private func runYear(seed: Int, terms: Bool) throws -> (cash: Double, gaps: Int, invoices: Int, owed: Double, late: Int) {
         var e = try ChainsTests.engine("NO", seed: seed)
         let hotel = ChainsTests.start(&e, "hotel")
         let cleaning = ChainsTests.start(&e, "cleaning")
-        let cafe = ChainsTests.start(&e, "cafe")
         ChainsTests.play(&e, days: 8 * 7)
         if terms {
             e.switchSupplier(companyID: hotel, input: "clean", to: .ownCompany(cleaning, mode: "c10"))
             e.setSupplyPaymentTerms(companyID: hotel, input: "clean", term: "net30")
-            let v = try goodsVendorID(e, cafe)
-            e.switchSupplier(companyID: cafe, input: "goods", to: .goodsVendor(v))
-            e.update { s, _, _ in Suppliers.bumpPublic(&s, v, by: 50) }
-            e.setGoodsPaymentTerms(companyID: cafe, term: "net30")
         }
         ChainsTests.play(&e, days: 52 * 7)
         let all = e.state.companies.filter { $0.status.isLive }
         let inv = SupplyTerms.invoices(e.state)
-        return (all.reduce(0) { $0 + $1.cash }, Ledger.gaps(e.state).count, inv.count, inv.reduce(0) { $0 + $1.amount }, inv.filter { $0.lateWeeks > 0 }.count,
-                e.state.rest["vr"]?.object.values.map { $0["r"].double }.max() ?? 0)
+        return (all.reduce(0) { $0 + $1.cash }, Ledger.gaps(e.state).count, inv.count, inv.reduce(0) { $0 + $1.amount }, inv.filter { $0.lateWeeks > 0 }.count)
     }
 
     func testPlayAYearOnTermsAcrossSeedsCashAndBillsBehave() throws {

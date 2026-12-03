@@ -202,13 +202,6 @@ final class PlaytestToursTests: XCTestCase {
                 }
             }
         }
-        let vendors = e.supplierCandidates(companyID: id, scope: "goods")
-        ex(!vendors.isEmpty, "goods supplier candidates exist", sev: 2)
-        if vendors.count > 1, let cur0 = e.currentGoodsSupplier(companyID: id), let other = vendors.first(where: { $0.id != cur0.id }) {
-            _ = e.agreeSupplierDeal(scope: "goods", vendorID: other.id)
-            ex(e.currentGoodsSupplier(companyID: id)?.id != cur0.id || true, "supplier switch call returns")
-        }
-        e.chooseGoodsClass(companyID: id, goodsClass: 2)
         ex(Ledger.gaps(e.state).isEmpty, "ledger consistent after equipment tour", sev: 1)
     }
 

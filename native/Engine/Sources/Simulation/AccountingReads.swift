@@ -59,11 +59,8 @@ public struct SupplierRecord: Equatable, Sendable, Identifiable {
     public var rating: Double
     public var relationship: String
     public var discount: Double
-    public var isCurrentGoodsSupplier: Bool
-    public var isCurrentRepairSupplier: Bool
     public var agreement: String?
     public var purchasesTotal: Double
-    public var openInvoices: Double
     public var recentPurchases: [LedgerTransaction]
 }
 
@@ -207,18 +204,12 @@ public extension GameEngine {
 
     func supplierRecords(companyID: Int, search: String = "") -> [SupplierRecord]? {
         guard let co = state.company(companyID) else { return nil }
-        let goods = Suppliers.goodsVendor(state, company: co, data: data)?.id
-        let repair = Suppliers.repairVendor(state, company: co, data: data)?.id
         let tx = ledgerTransactions(co)
-        let invoices = SupplyTerms.invoices(state, buyer: companyID)
-        var vendors = Suppliers.known(state, data: data)
-        for id in [goods, repair].compactMap({ $0 }) where !vendors.contains(where: { $0.id == id }) { if let v = Suppliers.vendor(state, id: id, data: data) { vendors.append(v) } }
         let q = search.lowercased()
-        return vendors.filter { q.isEmpty || $0.name.lowercased().contains(q) || $0.owner.lowercased().contains(q) }.map { v in
+        return Suppliers.known(state, data: data).filter { q.isEmpty || $0.name.lowercased().contains(q) || $0.owner.lowercased().contains(q) }.map { v in
             let mine = tx.filter { $0.link?.kind == "supplier" && $0.link?.id == v.id }
-            return SupplierRecord(id: v.id, name: v.name, owner: v.owner, rating: v.rating, relationship: v.relationshipWord, discount: v.discount, isCurrentGoodsSupplier: v.id == goods,
-                                  isCurrentRepairSupplier: v.id == repair, agreement: Suppliers.agreement(state, scope: "goods"), purchasesTotal: -mine.reduce(0) { $0 + $1.amount },
-                                  openInvoices: invoices.filter { $0.vendorID == v.id }.reduce(0) { $0 + $1.amount }, recentPurchases: Array(mine.prefix(8)))
+            return SupplierRecord(id: v.id, name: v.name, owner: v.owner, rating: v.rating, relationship: v.relationshipWord, discount: v.discount,
+                                  agreement: Suppliers.agreement(state, scope: "eq"), purchasesTotal: -mine.reduce(0) { $0 + $1.amount }, recentPurchases: Array(mine.prefix(8)))
         }
     }
 
@@ -254,9 +245,6 @@ public extension GameEngine {
                 "In force", week: m.hiredWeek, amount: m.monthlyWage)
         }
         if let mid = co.managerID { add(.contracts, "employment", "emp\(mid)", "Employment contract: \(state.people[mid]?.name ?? "Manager")", "Manager", "In force", amount: co.managerMonthlyWage) }
-        if let v = Suppliers.goodsVendor(state, company: co, data: data), !v.isStandard {
-            add(.contracts, "supplier", "sup-" + v.id, "Supplier: \(v.name)", Suppliers.agreement(state, scope: "goods") ?? "Standing supplier, no written agreement", "Active")
-        }
         for a in co.value("accts").array { add(.contracts, "customer", "cus\(a["id"].int)", "Business customer: \(a["name"].string)", "Supplied on trade terms", "Active") }
         for l in loanRecords(companyID: companyID) {
             add(.contracts, "financing", "loan\(l.id)", "\(l.name) \(l.number)", "\(l.lender), \(l.termMonths) months at \(NumberStyle.home.percentPoints(l.yearlyRate * 100, decimals: 2))" + (l.personallyGuaranteed ? ", personally guaranteed" : ""),

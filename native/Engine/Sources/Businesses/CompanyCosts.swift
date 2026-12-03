@@ -166,7 +166,9 @@ public enum CompanyCosts {
         if fuel > 0 { Payments.companyPays(&s, companyID: co.id, amount: fuel, category: "oth", label: "Fuel"); Vat.input(&s, companyIndex: i, net: fuel, data: data) }
         if upkeep > 0 {
             let fixDisc = Suppliers.repairDiscount(s, company: co, data: data)
-            SupplyTerms.payRepairs(&s, companyIndex: i, amount: upkeep * (1 - fixDisc), label: nil, data: data)
+            let net = upkeep * (1 - fixDisc)
+            Payments.companyPays(&s, companyID: co.id, amount: net, category: "oth", label: nil)
+            Vat.input(&s, companyIndex: i, net: net, data: data)
         }
     }
 

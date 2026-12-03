@@ -17,8 +17,8 @@ final class SupabaseSupplyTests: XCTestCase {
           "record": {"disputes": 0, "cleanWeeks": 12, "complaints": 0, "onTimeTrend": null, "ordersTotal": 900, "ordersOnTime": 885, "priceChanges": 0, "weeksTrading": 300,
                      "lifetimeUnits": 11400, "unitsPromised": 12000, "deliveredTrend": null, "unitsDelivered": 11400},
           "region": "", "country": "NO", "linkKey": "09696b34346f1bb50b8413fab8860372", "ownerID": "\(owner)", "stopped": false, "tradeID": "mktg",
-          "currency": "NOK", "isFriend": false, "leadDays": 5, "minOrder": 1, "expiresAt": null, "ownerName": "maja_eriksen", "priceTier": 1, "termsDays": 14,
-          "unitPrice": 1000.00, "unitValue": 1000.00, "companyKey": "\(companyKey)", "companyName": "Eriksen Media", "profileCode": "GSB-JA6N", "qualityTier": 1,
+          "currency": "NOK", "isFriend": false, "leadDays": 5, "minOrder": 1, "expiresAt": null, "ownerName": "maja_eriksen", "termsDays": 14,
+          "unitPrice": 1000.00, "unitValue": 1000.00, "companyKey": "\(companyKey)", "companyName": "Eriksen Media", "profileCode": "GSB-JA6N",
           "availability": "\(availability)", "committedUnits": 30, "capacityPerWeek": 78, "effectiveCapacity": 78}],
          "marketPrices": {"NOK": 1000.00}}
         """
@@ -29,7 +29,7 @@ final class SupabaseSupplyTests: XCTestCase {
         XCTAssertEqual(market.listings.count, 1)
         XCTAssertEqual(market.marketPrices?["NOK"], 1000)
         XCTAssertEqual(market.listings[0].currency, "NOK")
-        let l = SupabaseSupply.listing(market.listings[0], me: me, tradeNames: ["mktg": "Marketing agency"])
+        let l = SupabaseSupply.listing(market.listings[0], me: me, tradeNames: ["mktg": "Marketing agency"], market: market.marketPrices ?? [:])
         XCTAssertEqual(l.id, "fd73f49f-3331-448c-888e-cedda465b3c5")
         XCTAssertEqual(l.ownerName, "maja_eriksen")
         XCTAssertEqual(l.profileCode, "GSB-JA6N")
@@ -45,23 +45,32 @@ final class SupabaseSupplyTests: XCTestCase {
         XCTAssertNil(l.companyID)
         XCTAssertNil(l.expiresDay)
         XCTAssertEqual(l.word, .reliable)
+        XCTAssertEqual(l.unitFactor, 1)
         XCTAssertTrue(SupabaseSupply.isServerListing(l.id))
         XCTAssertEqual(SupplyGuards.availability(l, buyerLinkKeys: [SupabaseSupply.ownLinkKey], units: 10, today: 0), .available)
     }
 
+    func testListingPriceIsAShareOfTheMarketPrice() {
+        XCTAssertEqual(SupabaseSupply.factor(price: 900, currency: "NOK", market: ["NOK": 1000]), 0.9)
+        XCTAssertEqual(SupabaseSupply.factor(price: 5000, currency: "NOK", market: ["NOK": 1000]), 2)
+        XCTAssertEqual(SupabaseSupply.factor(price: 10, currency: "NOK", market: ["NOK": 1000]), 0.5)
+        XCTAssertEqual(SupabaseSupply.factor(price: 900, currency: "SEK", market: ["NOK": 1000]), 1)
+        XCTAssertEqual(SupabaseSupply.factor(price: nil, currency: "NOK", market: ["NOK": 1000]), 1)
+    }
+
     func testOwnAndLinkedOffersCannotBeBought() throws {
         let own = try decode(SupplyMarketRow.self, marketJSON(owner: me.uppercased(), companyKey: "own.7"))
-        let mine = SupabaseSupply.listing(own.listings[0], me: me, tradeNames: [:])
+        let mine = SupabaseSupply.listing(own.listings[0], me: me, tradeNames: [:], market: [:])
         XCTAssertEqual(mine.companyID, 7)
         XCTAssertEqual(SupplyGuards.availability(mine, buyerLinkKeys: [SupabaseSupply.ownLinkKey], units: 10, today: 0), .linkedAccount)
 
         let linked = try decode(SupplyMarketRow.self, marketJSON(availability: "linkedAccount"))
-        let other = SupabaseSupply.listing(linked.listings[0], me: me, tradeNames: [:])
+        let other = SupabaseSupply.listing(linked.listings[0], me: me, tradeNames: [:], market: [:])
         XCTAssertNil(other.companyID)
         XCTAssertEqual(SupplyGuards.availability(other, buyerLinkKeys: [SupabaseSupply.ownLinkKey], units: 10, today: 0), .linkedAccount)
 
         let over = try decode(SupplyMarketRow.self, marketJSON(availability: "offerEnded"))
-        let ended = SupabaseSupply.listing(over.listings[0], me: me, tradeNames: [:])
+        let ended = SupabaseSupply.listing(over.listings[0], me: me, tradeNames: [:], market: [:])
         XCTAssertNotEqual(SupplyGuards.availability(ended, buyerLinkKeys: [SupabaseSupply.ownLinkKey], units: 10, today: 0), .available)
 
         XCTAssertEqual(SupabaseSupply.ordered([other, mine]).map { $0.companyID }, [7, nil])

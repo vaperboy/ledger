@@ -43,17 +43,6 @@ final class LogisticsTests: XCTestCase {
         XCTAssertEqual(far.landed, far.goodsValue + far.transport + far.customs)
     }
 
-    func testCheapFarSupplierLosesToLocalAndNearCheapWins() {
-        let far = TransportCost.Offer(id: "far", country: "AU", unitPrice: 92)
-        let local = TransportCost.Offer(id: "local", country: "UK", unitPrice: 100)
-        let near = TransportCost.Offer(id: "near", country: "DE", unitPrice: 90)
-        let ranked = TransportCost.rank([far, local], units: 1000, to: "UK")
-        XCTAssertEqual(ranked.map { $0.offer.id }, ["local", "far"])
-        XCTAssertGreaterThan(ranked[1].landedUnitCost, ranked[0].landedUnitCost)
-        XCTAssertLessThan(far.unitPrice, local.unitPrice)
-        XCTAssertEqual(TransportCost.rank([far, local, near], units: 1000, to: "UK").first?.offer.id, "near")
-    }
-
     func testPlayerDemandIsBounded() {
         XCTAssertEqual(PlayerDemand.factor(playerCount: PlayerDemand.referenceCount), 1, accuracy: 1e-9)
         XCTAssertEqual(PlayerDemand.factor(playerCount: 0), PlayerDemand.lowest, accuracy: 1e-9)
@@ -109,69 +98,6 @@ final class LogisticsTests: XCTestCase {
     }
 
     func loss(_ e: GameEngine, _ id: Int) -> Double { e.state.company(id)?.books.total["loss"] ?? 0 }
-
-    func testNearDomesticOrderArrivesAtOnce() throws {
-        var (e, id) = try engine(weeks: 4)
-        let before = try XCTUnwrap(e.state.company(id)).inventory
-        var result: Shipments.OrderResult = .badOrder
-        e.update { s, data, _ in result = Shipments.order(&s, companyID: id, offer: .init(id: "V-UK-1", country: "UK", unitPrice: 10), units: 1000, data: data) }
-        guard case .ok(let landed, let ship) = result else { return XCTFail("\(result)") }
-        XCTAssertNil(ship)
-        XCTAssertGreaterThan(landed, 10_000)
-        XCTAssertEqual(try XCTUnwrap(e.state.company(id)).inventory, before + 10_000)
-        XCTAssertTrue(Ledger.gaps(e.state).isEmpty, "\(Ledger.gaps(e.state))")
-    }
-
-    func testOrderRefusals() throws {
-        var (e, id) = try engine(weeks: 4)
-        e.update { s, data, _ in
-            XCTAssertEqual(Shipments.order(&s, companyID: 99_999, offer: .init(id: "x", country: "UK", unitPrice: 1), units: 1, data: data), .unknownCompany)
-            XCTAssertEqual(Shipments.order(&s, companyID: id, offer: .init(id: "x", country: "UK", unitPrice: 1), units: 0, data: data), .badOrder)
-            XCTAssertEqual(Shipments.order(&s, companyID: id, offer: .init(id: "x", country: "AU", unitPrice: 1e12), units: 1e6, data: data), .noCash)
-        }
-        XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
-    }
-
-    func runShipments(cargo: TransportCost.Cargo) throws -> (held: Int, lost: Double) {
-        var (e, id) = try engine(weeks: 4)
-        let invBefore = try XCTUnwrap(e.state.company(id)).inventory
-        let lossBefore = loss(e, id)
-        var ordered = 0.0
-        e.update { s, data, _ in
-            for n in 0..<40 {
-                let price = 100 + Double(n)
-                if case .ok = Shipments.order(&s, companyID: id, offer: .init(id: "V-AU-\(n)", country: "AU", unitPrice: price), units: 100, cargo: cargo, data: data) { ordered += price * 100 }
-            }
-        }
-        XCTAssertGreaterThan(ordered, 0)
-        let ships = Shipments.inTransit(e.state, companyID: id)
-        XCTAssertEqual(ships.count, 40)
-        var held = 0
-        e.update { s, data, _ in
-            for _ in 0..<12 {
-                s.week += 1
-                Shipments.weekly(&s, data: data)
-                held += Shipments.inTransit(s).filter { $0["delay"].int > 0 }.count > 0 ? 1 : 0
-            }
-        }
-        XCTAssertTrue(Shipments.inTransit(e.state).isEmpty)
-        XCTAssertGreaterThan(held, 0, "border control held nothing in 40 shipments")
-        let co = try XCTUnwrap(e.state.company(id))
-        let lost = loss(e, id) - lossBefore
-        XCTAssertEqual(co.inventory, invBefore + ordered - lost, accuracy: 0.01)
-        XCTAssertTrue(Ledger.gaps(e.state).isEmpty, "\(Ledger.gaps(e.state))")
-        return (held, lost)
-    }
-
-    func testBorderHoldsAndBooksStayBalanced() throws {
-        let r = try runShipments(cargo: .standard)
-        XCTAssertGreaterThan(r.held, 0)
-    }
-
-    func testPerishableCargoSpoilsWhenHeld() throws {
-        let r = try runShipments(cargo: .perishable)
-        XCTAssertGreaterThan(r.lost, 0)
-    }
 
     func testUninsuredLossIsBookedDirectly() throws {
         var (e, id) = try engine(weeks: 4)

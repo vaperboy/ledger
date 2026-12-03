@@ -5,11 +5,11 @@ import Simulation
 @testable import Businesses
 
 final class SupplyMarketTests: XCTestCase {
-    private func listing(_ id: String, owner: String = "o", tier: Int = 1,
+    private func listing(_ id: String, owner: String = "o", unitFactor: Double = 1,
                          record: DeliveryRecord = DeliveryRecord(weeksTrading: 20, ordersTotal: 60, ordersOnTime: 58, unitsPromised: 1000, unitsDelivered: 990, cleanWeeks: 12, lifetimeUnits: 990),
                          link: String? = nil, cap: Int = 200) -> SupplyListing {
         SupplyListing(id: id, ownerID: owner, ownerName: "Name \(id)", profileCode: "P-\(id)", companyName: "Co \(id)", tradeID: "bakery", tradeName: "Bakery", city: "Leeds", region: "North",
-                      lineID: "bread", lineName: "Bread and pastries", priceTier: tier, qualityTier: 1, capacityPerWeek: cap, leadDays: 2, minOrder: 10, termsDays: 14,
+                      lineID: "bread", lineName: "Bread and pastries", unitFactor: unitFactor, capacityPerWeek: cap, leadDays: 2, minOrder: 10, termsDays: 14,
                       linkKey: link ?? "link-\(id)", record: record)
     }
 
@@ -78,7 +78,7 @@ final class SupplyMarketTests: XCTestCase {
     func testRandomPoolIsFairAndGivesNewcomersAChance() {
         var all: [SupplyListing] = (0..<8).map { listing("v\($0)") }
         let newcomer = listing("new", record: DeliveryRecord(weeksTrading: 1, ordersTotal: 1, cleanWeeks: 1))
-        let pricey = listing("pricey", tier: 2)
+        let pricey = listing("pricey", unitFactor: 1.4)
         let weak = listing("weak", record: DeliveryRecord(weeksTrading: 20, ordersTotal: 60, ordersOnTime: 30, unitsPromised: 1000, unitsDelivered: 600, complaints: 9, disputes: 3))
         let linked = listing("linked", link: "mine")
         all += [newcomer, pricey, weak, linked]

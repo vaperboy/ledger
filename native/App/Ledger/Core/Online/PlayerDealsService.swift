@@ -86,7 +86,6 @@ extension PlayerDealsService {
     private var deskSyncRunning = false
     private var fedDesk: Set<String> = []
     private var toldDesk: Set<String> = []
-    private var deskPricesSent: [String: DeskPricePost] = [:]
 
     init(service: PlayerDealsService = PlayerDealsStore.makeService(), desk: DeskService = PlayerDealsStore.makeDeskService()) {
         self.service = service
@@ -147,55 +146,16 @@ extension PlayerDealsService {
 
     func sendDeskRequest(_ draft: DeskRequestDraft) async throws { try await desk.send(draft) }
 
-    func priceLists(sellerID: String?, companyKey: String?) async -> [DeskPriceRow] {
-        (try? await desk.priceLists(sellerID: sellerID, companyKey: companyKey)) ?? []
-    }
-
     private func syncDesk(_ store: GameStore) {
-        guard !deskSyncRunning, let e = store.engine else { return }
+        guard !deskSyncRunning, store.engine != nil else { return }
         deskSyncRunning = true
         let service: DeskService = desk
-        let prices: [DeskPricePost] = Self.deskPrices(e)
-        let cash: [DeskCashReport] = Self.deskCash(e)
         Task { [weak self, weak store] in
             guard let self else { return }
             defer { self.deskSyncRunning = false }
             guard let store else { return }
-            await self.publishDesk(prices, service)
-            for c in cash { try? await service.reportCash(c) }
             if let rows = try? await service.inbox() { await self.takeDesk(rows, store, service) }
             await self.sendDeskReplies(store, service)
-        }
-    }
-
-    private static func deskPrices(_ e: GameEngine) -> [DeskPricePost] {
-        e.state.companies.filter { (co: Company) -> Bool in co.status.isLive }.flatMap { (co: Company) -> [DeskPricePost] in
-            let cur: Currency = e.currency(for: co)
-            return (e.salesDesk(companyID: co.id)?.products ?? []).compactMap { (p: DeskProduct) -> DeskPricePost? in
-                guard let list = p.listPrice else { return nil }
-                return DeskPricePost(companyKey: SupabaseSupply.companyKey(co.id), product: p.id, currency: cur.country.currencyCode,
-                                     price: (list / cur.rate * 100).rounded() / 100, stock: p.stock)
-            }
-        }
-    }
-
-    private static func deskCash(_ e: GameEngine) -> [DeskCashReport] {
-        e.state.companies.filter { (co: Company) -> Bool in co.status.isLive }.map { (co: Company) -> DeskCashReport in
-            let cur: Currency = e.currency(for: co)
-            return DeskCashReport(companyKey: SupabaseSupply.companyKey(co.id), cash: max(0, (co.cash / cur.rate * 100).rounded() / 100), currency: cur.country.currencyCode)
-        }
-    }
-
-    private func publishDesk(_ prices: [DeskPricePost], _ service: DeskService) async {
-        let changed: [DeskPricePost] = prices.filter { (p: DeskPricePost) -> Bool in deskPricesSent[p.key] != p }
-        let keys: Set<String> = Set(prices.map { (p: DeskPricePost) -> String in p.key })
-        let removed: [DeskPricePost] = deskPricesSent.values.filter { (p: DeskPricePost) -> Bool in !keys.contains(p.key) }
-        guard !changed.isEmpty || !removed.isEmpty else { return }
-        do {
-            try await service.publish(changed, removed: removed)
-            for p in changed { deskPricesSent[p.key] = p }
-            for p in removed { deskPricesSent[p.key] = nil }
-        } catch {
         }
     }
 
@@ -237,33 +197,48 @@ extension PlayerDealsService {
         case "account":
             return DeskIncoming(id: r.id, kind: .account, buyerKey: r.partyKey, buyerName: r.otherName, buyerIsPlayer: !r.fromBot, share: r.share, tradeID: r.trade)
         default:
-            return DeskIncoming(id: r.id, kind: .goods, buyerKey: r.partyKey, buyerName: r.otherName, buyerIsPlayer: !r.fromBot, product: r.product, quantity: r.quantity,
-                                price: (r.price ?? 0) * rate, deliveryWeeks: max(1, (r.days + 6) / 7))
+            return DeskIncoming(id: r.id, kind: .supply, buyerKey: r.partyKey, buyerName: r.otherName, buyerIsPlayer: !r.fromBot, product: r.product, quantity: r.quantity,
+                                price: (r.price ?? 0) * rate, weeks: r.weeks)
         }
     }
 
     private func tellBuyer(_ r: DeskInboxRow, _ store: GameStore, companyID: Int) {
-        let what: String = r.kind == "goods" ? "\(r.quantity) \(Self.productName(r.product))" : "regular orders"
+        if r.kind == "supply" {
+            answerSupply(r, store)
+            return
+        }
+        let what: String = "regular orders"
         switch r.status {
         case "countered":
             let rate: Double = store.engine?.settlementRate(r.currency ?? "") ?? 1
             _ = store.act { (x: inout GameEngine) -> Bool in
                 x.receiveDeskCounter(companyID: companyID, requestID: r.id, seller: r.otherName, product: Self.productName(r.product), quantity: r.quantity, price: (r.counter ?? 0) * rate)
             }
-        case "accepted", "declined", "expired", "delivered", "short":
+        case "accepted", "declined", "expired":
             let key: String = r.id + ":" + r.status
             guard toldDesk.insert(key).inserted else { return }
-            let good: Bool = r.status == "accepted" || r.status == "delivered"
             let line: String
             switch r.status {
-            case "accepted": line = "\(r.otherName) accepted your order for \(what)."
-            case "delivered": line = "\(r.otherName) delivered \(r.delivered) \(Self.productName(r.product))."
-            case "short": line = "\(r.otherName) could not complete your order for \(what)."
-            default: line = "\(r.otherName) turned down your order for \(what)."
+            case "accepted": line = "\(r.otherName) accepted your request for \(what)."
+            default: line = "\(r.otherName) turned down your request for \(what)."
             }
-            store.tell("Order", line, tone: good ? "good" : "n")
+            store.tell("Request", line, tone: r.status == "accepted" ? "good" : "n")
         default:
             break
+        }
+    }
+
+    private func answerSupply(_ r: DeskInboxRow, _ store: GameStore) {
+        let market: SupplyMarketStore = SupplyMarketStore.shared
+        switch r.status {
+        case "countered":
+            guard let price = r.counter, let currency = r.currency, let base = market.service.marketPrice(currency: currency) else { return }
+            let factor: Double = SupabaseSupply.factor(price: price, currency: currency, market: [currency: base])
+            market.record(store, SupplyOfferAnswer(offerID: r.id, kind: .countered(SupplyOffers.Counter(unitFactor: factor, units: r.quantity, weeks: r.weeks))))
+        case "accepted": market.record(store, SupplyOfferAnswer(offerID: r.id, kind: .accepted(nil)))
+        case "declined": market.record(store, SupplyOfferAnswer(offerID: r.id, kind: .declined))
+        case "expired": market.record(store, SupplyOfferAnswer(offerID: r.id, kind: .expired))
+        default: break
         }
     }
 
@@ -280,7 +255,6 @@ extension PlayerDealsService {
                 case .counter(let price): try await service.answer(requestID: item.requestID, action: "counter", counter: Self.serverPrice(e, item.requestID, price))
                 case .take: try await service.answerCounter(requestID: item.requestID, accept: true)
                 case .refuse: try await service.answerCounter(requestID: item.requestID, accept: false)
-                case .deliver(let units): try await service.deliver(requestID: item.requestID, units: units)
                 }
                 done.append(item)
             } catch {

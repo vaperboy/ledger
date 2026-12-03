@@ -80,7 +80,7 @@ final class EventRowsTests: XCTestCase {
         (.rivalOpens, fx("Market", "Nero opens next to Orbit")),
         (.rivalPriceCut, fx("Market", "Northline cut prices by 10%")),
         (.rivalBust, fx("Market", "Northline has gone bankrupt")),
-        (.rivalGroupMove, fx("Market", "Northline bought your supplier Acme")),
+        (.rivalGroupMove, fx("Market", "A rival is struggling")),
         (.outvotedSold, fx("Shareholders of Orbit", "Outvoted: Orbit")),
         (.marketEvent, fx("Market", "Demand is up")),
         (.marketCrashWarning, fx("Your broker", "Markets are shaky")),

@@ -10,7 +10,6 @@ public enum Suppliers {
     static func index(_ r: Double) -> Int { words.firstIndex { r < $0.below } ?? 7 }
     public static func relationshipWord(_ r: Double) -> String { words[index(r)].word }
     public static func relationshipDiscount(_ r: Double) -> Double { discounts[index(r)] }
-    public static let goodsClassNames = ["Basic", "Standard", "Premium"]
 
     public struct Vendor: Equatable, Sendable {
         public var id: String
@@ -21,8 +20,6 @@ public enum Suppliers {
         public var relationship: Double
         public var relationshipWord: String
         public var discount: Double
-        public var reliability: Double = 0.95
-        public var isStandard: Bool = false
     }
 
     static func homeCurrency(_ s: GameState, _ data: GameData) -> Currency {
@@ -35,12 +32,8 @@ public enum Suppliers {
         let r = relationship(s, v.id)
         let rating = jsRound(clamp(3.6 + v.quality * 2.2, 2.6, 4.8) * 10) / 10
         return Vendor(id: v.id, name: v.name, owner: v.owner, quality: v.quality, rating: rating,
-                      relationship: r, relationshipWord: relationshipWord(r), discount: discount(s, scope: scope, vendorID: v.id),
-                      reliability: min(0.995, max(0.8, 0.85 + (rating - 2.6) / 2.2 * 0.14)))
+                      relationship: r, relationshipWord: relationshipWord(r), discount: discount(s, scope: scope, vendorID: v.id))
     }
-
-    static let wholesale = Vendor(id: Wholesale.id, name: Wholesale.name, owner: "", quality: Wholesale.quality, rating: Wholesale.rating, relationship: 0,
-                                  relationshipWord: relationshipWord(0), discount: 0, reliability: Wholesale.reliability, isStandard: true)
 
     public static func onePerCompany<T>(_ items: [T], company: (T) -> Int?, isCurrent: (T) -> Bool, isOpen: (T) -> Bool, cost: (T) -> Double) -> [(pick: T, modes: [T])] {
         var order: [Int] = []
@@ -61,25 +54,11 @@ public enum Suppliers {
         return out + loose.map { (pick: $0, modes: []) }
     }
 
-    public static func scopeLine(_ co: Company, _ bd: Trade, scope: String) -> String? {
-        switch scope {
-        case "goods": return SupplyMap.stockLine(bd.id)?.line
-        case "fix": return upkeepLine(bd)
-        default: return SupplyMap.need(bd.id, line: scope) != nil ? scope : nil
-        }
-    }
-
     public static func upkeepLine(_ bd: Trade) -> String? {
         SupplyMap.needs(bd.id).first { $0.line == "upkeep" || $0.line == "machines" }?.line
     }
 
-    public static func candidates(_ s: GameState, company co: Company, scope: String, data: GameData) -> [Vendor] {
-        guard let bd = data.catalog[co.type], scopeLine(co, bd, scope: scope) != nil else { return [] }
-        return [wholesale]
-    }
-
-    public static func vendor(_ s: GameState, id: String, scope: String = "goods", data: GameData) -> Vendor? {
-        if id == Wholesale.id { return wholesale }
+    public static func vendor(_ s: GameState, id: String, scope: String = "eq", data: GameData) -> Vendor? {
         let p = id.split(separator: "-").map(String.init)
         guard p.count == 3, p[0] == "V", let i = Int(p[2]) else { return nil }
         let pool = EquipmentMarket.vendorPool(seed: s.seed, countryCode: p[1], countries: data.countries, nouns: nouns(data))
@@ -93,20 +72,11 @@ public enum Suppliers {
     public static func relationship(_ s: GameState, _ id: String) -> Double { s.rest["vr"]?[id]["r"].double ?? 0 }
 
     static func bump(_ s: inout GameState, _ id: String, by d: Double) {
-        guard id != Wholesale.id else { return }
         var vr = s.rest["vr"] ?? .object([:])
         var o = vr[id].isNull ? JSONValue.object(["r": 0, "w": .number(Double(s.week)), "meet": -99]) : vr[id]
         let r = o["r"].double
         o["r"] = .number(min(100, r + d * (1 - pow(r / 100, 1.6)) * (s.hasHeadOffice("proc") ? 1.4 : 1)))
         o["w"] = .number(Double(s.week))
-        vr[id] = o
-        s.rest["vr"] = vr
-    }
-
-    static func dock(_ s: inout GameState, _ id: String, by d: Double) {
-        guard id != Wholesale.id, var vr = s.rest["vr"], !vr[id].isNull else { return }
-        var o = vr[id]
-        o["r"] = .number(max(0, o["r"].double - d))
         vr[id] = o
         s.rest["vr"] = vr
     }
@@ -122,7 +92,7 @@ public enum Suppliers {
     public enum MeetResult: Equatable, Sendable { case ok, wait, cash, unknown }
 
     public static func meet(_ s: inout GameState, vendorID id: String, data: GameData) -> MeetResult {
-        guard let v = vendor(s, id: id, data: data), !v.isStandard else { return .unknown }
+        guard let v = vendor(s, id: id, data: data) else { return .unknown }
         var vr = s.rest["vr"] ?? .object([:])
         let o = vr[id].isNull ? JSONValue.object(["r": 0, "w": .number(Double(s.week)), "meet": -99]) : vr[id]
         let cost = homeCurrency(s, data).scaledPrice(5000)
@@ -150,7 +120,7 @@ public enum Suppliers {
     public enum AgreeResult: Equatable, Sendable { case ok, cash, unknown }
 
     public static func agree(_ s: inout GameState, scope: String, vendorID: String?, data: GameData) -> AgreeResult {
-        guard ["goods", "eq", "fix"].contains(scope), vendorID != Wholesale.id else { return .unknown }
+        guard scope == "eq" else { return .unknown }
         let cost = homeCurrency(s, data).scaledPrice(9000)
         if s.cash < cost { return .cash }
         Payments.playerPays(&s, cost, label: "Board meeting and dinner")
@@ -166,72 +136,13 @@ public enum Suppliers {
         return v.isNull ? nil : v.string
     }
 
-    static func buyerSkill(_ s: GameState, _ co: Company, _ bd: Trade) -> Double {
-        s.hasHeadOffice("proc") ? 1 : co.managerID != nil ? ManagerModel.quality(co, bd, people: s.people) : 0.4
-    }
-
     public static func hasGoods(_ bd: Trade, _ co: Company) -> Bool {
         !(bd.costOfSales < 0.03 || ["fin", "energy", "rent", "club", "svc"].contains(bd.family) || co.type.hasPrefix("engcons") || co.type.hasPrefix("event"))
             && SupplyMap.stockLine(bd.id) != nil
     }
 
-    public static func goodsVendor(_ s: GameState, company co: Company, data: GameData) -> Vendor? {
-        guard let bd = data.catalog[co.type], hasGoods(bd, co) else { return nil }
-        let all = candidates(s, company: co, scope: "goods", data: data)
-        let src = co.value("src")
-        if !src["v"].isNull, src["v"].string != "auto", let v = all.first(where: { $0.id == src["v"].string }) { return v }
-        if let a = agreement(s, scope: "goods"), let v = all.first(where: { $0.id == a }) { return v }
-        return all.first { !Sourcing.lapsed(co, vendorID: $0.id, week: s.week) } ?? all.first
-    }
-
-    public static func goodsEffect(_ s: GameState, company co: Company, _ bd: Trade, data: GameData, classes: [(cost: Double, quality: Double)]) -> (m: Double, q: Double, vendor: Vendor?) {
-        guard hasGoods(bd, co) else { return (1, 0, nil) }
-        let cls = co.value("src")["c"].isNull ? 1 : co.value("src")["c"].int
-        let c = classes.indices.contains(cls) ? classes[cls] : classes[1]
-        if let line = SupplyMap.stockLine(bd.id)?.line, let pc = PlayerSupply.contract(s, buyer: co.id, line: line) {
-            let qc = classes.indices.contains(pc.qualityTier) ? classes[pc.qualityTier] : classes[1]
-            return (clamp(qc.cost * PlayerSupply.priceFactor(pc), 0.7, 1.6), qc.quality, nil)
-        }
-        guard let v = goodsVendor(s, company: co, data: data) else { return (c.cost, c.quality, nil) }
-        let deal = SupplyDeals.dealDiscount(co, scope: "goods", vendorID: v.id, week: s.week)
-        let terms = SupplyTerms.goodsTerm(s, co, data: data)?.priceEffect ?? 0
-        let disc = v.discount
-        let premium = v.isStandard ? Wholesale.priceFactor : 1
-        return (clamp(c.cost * (1 + v.quality * 0.3) * (1 - disc - deal) * (1 + terms) * premium, 0.7, 1.4), c.quality + v.quality * 10, v)
-    }
-
-    public static func repairVendor(_ s: GameState, company co: Company, data: GameData) -> Vendor? {
-        let all = candidates(s, company: co, scope: "fix", data: data)
-        let f = co.value("fixv")
-        if !f.isNull, f.string != "auto", !f.string.isEmpty, let v = all.first(where: { $0.id == f.string }) { return v }
-        if let a = agreement(s, scope: "fix"), let v = all.first(where: { $0.id == a }) { return v }
-        return all.first
-    }
     public static func repairDiscount(_ s: GameState, company co: Company, data: GameData) -> Double {
-        if let bd = data.catalog[co.type], let line = upkeepLine(bd), let pc = PlayerSupply.contract(s, buyer: co.id, line: line) {
-            return 1 - SupplyCatalogue.tierPrice[min(2, max(0, pc.priceTier))]
-        }
-        guard let v = repairVendor(s, company: co, data: data) else { return 0 }
-        return v.discount + SupplyDeals.dealDiscount(co, scope: "fix", vendorID: v.id, week: s.week)
-    }
-
-    static func recordGoods(_ s: inout GameState, companyIndex i: Int, cogs: Double, data: GameData) {
-        guard cogs > 0, let v = goodsVendor(s, company: s.companies[i], data: data) else { return }
-        recordPurchase(&s, vendorID: v.id, amount: cogs, priceIndex: data.countries.resolve(s.companies[i].countryCode, orHome: s.homeCountryCode).costIndex)
-    }
-
-    public static func chooseGoodsVendor(_ s: inout GameState, companyID: Int, vendorID: String) {
-        guard let i = s.companyIndex(companyID) else { return }
-        var src = s.companies[i].value("src"); if src.isNull { src = .object(["c": 1]) }
-        src["v"] = .string(vendorID); s.companies[i].set("src", src)
-    }
-    public static func chooseGoodsClass(_ s: inout GameState, companyID: Int, goodsClass: Int) {
-        guard let i = s.companyIndex(companyID) else { return }
-        var src = s.companies[i].value("src"); if src.isNull { src = .object(["v": "auto"]) }
-        src["c"] = .number(Double(min(2, max(0, goodsClass)))); s.companies[i].set("src", src)
-    }
-    public static func chooseRepairVendor(_ s: inout GameState, companyID: Int, vendorID: String) {
-        guard let i = s.companyIndex(companyID) else { return }
-        s.companies[i].set("fixv", vendorID)
+        guard let bd = data.catalog[co.type], let line = upkeepLine(bd), let pc = PlayerSupply.contract(s, buyer: co.id, line: line) else { return 0 }
+        return 1 - PlayerSupply.priceFactor(pc)
     }
 }

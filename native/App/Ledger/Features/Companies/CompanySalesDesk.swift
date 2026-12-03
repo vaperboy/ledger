@@ -10,10 +10,9 @@ struct SalesDeskPageSummary: ScreenSummary {
         var name: String
         var list: Double?
         var reference: Double
-        var stock: Int
         var weeklyOutput: Int
-        var storage: Double
-        var spoils: Bool
+        var committed: Int
+        var free: Int
     }
 
     struct Order: Equatable, Identifiable {
@@ -24,9 +23,9 @@ struct SalesDeskPageSummary: ScreenSummary {
         var offered: Double
         var counter: Double?
         var listed: Double?
-        var deliveryWeeks: Int
+        var weeks: Int
         var history: String
-        var stock: Int
+        var free: Int
         var waiting: Bool
     }
 
@@ -35,17 +34,16 @@ struct SalesDeskPageSummary: ScreenSummary {
         var buyer: String
         var product: String
         var quantity: Int
-        var allocated: Int
         var unit: Double
-        var dueIn: Int
+        var endsIn: Int
         var managed: Bool
     }
 
     struct Shortage: Equatable, Identifiable {
         var id: String
         var name: String
-        var stock: Int
-        var demand: Int
+        var output: Int
+        var promised: Int
     }
 
     struct Decision: Equatable, Identifiable {
@@ -72,47 +70,44 @@ struct SalesDeskPageSummary: ScreenSummary {
     var staff: [DeskStaffMember]
     var rules: DeskRules
     var managerName: String?
-    var storagePerWeek: Double
-    var unsoldUnits: Int
+    var freeUnits: Int
 
     static func build(_ e: GameEngine, companyID: Int) -> SalesDeskPageSummary? {
         guard let d = e.salesDesk(companyID: companyID) else { return nil }
         let names: [String: String] = Dictionary(uniqueKeysWithValues: d.products.map { (p: DeskProduct) -> (String, String) in (p.id, p.name) })
         let listed: [String: Double] = Dictionary(uniqueKeysWithValues: d.products.compactMap { (p: DeskProduct) -> (String, Double)? in p.listPrice.map { (p.id, $0) } })
-        let stock: [String: Int] = Dictionary(uniqueKeysWithValues: d.products.map { (p: DeskProduct) -> (String, Int) in (p.id, p.stock) })
+        let free: [String: Int] = Dictionary(uniqueKeysWithValues: d.products.map { (p: DeskProduct) -> (String, Int) in (p.id, p.free) })
         let everything: [DeskRequest] = d.open + d.accepted + d.closed
         func history(_ r: DeskRequest) -> String {
             let past: [DeskRequest] = d.closed.filter { (x: DeskRequest) -> Bool in x.buyerKey == r.buyerKey && x.id != r.id }
-            let delivered: Int = past.filter { (x: DeskRequest) -> Bool in x.status == .delivered }.count
-            let turned: Int = past.filter { (x: DeskRequest) -> Bool in x.status == .declined || x.status == .short }.count
-            if delivered + turned == 0 { return "New buyer" }
+            let finished: Int = past.filter { (x: DeskRequest) -> Bool in x.status == .ended }.count
+            let turned: Int = past.filter { (x: DeskRequest) -> Bool in x.status == .declined }.count
+            if finished + turned == 0 { return "New buyer" }
             var parts: [String] = []
-            if delivered > 0 { parts.append("\(delivered) delivered") }
+            if finished > 0 { parts.append("\(finished) finished") }
             if turned > 0 { parts.append("\(turned) turned down") }
             return parts.joined(separator: ", ")
         }
         let prices: [Price] = d.products.map { (p: DeskProduct) -> Price in
-            Price(id: p.id, name: p.name, list: p.listPrice, reference: p.referencePrice, stock: p.stock, weeklyOutput: p.weeklyOutput, storage: p.storagePerWeek, spoils: p.spoils)
+            Price(id: p.id, name: p.name, list: p.listPrice, reference: p.referencePrice, weeklyOutput: p.weeklyOutput, committed: p.committed, free: p.free)
         }
         let orders: [Order] = d.open.map { (r: DeskRequest) -> Order in
             Order(id: r.id, buyer: r.buyerName, product: names[r.product] ?? r.product, quantity: r.quantity, offered: r.offered, counter: r.counter,
-                  listed: listed[r.product], deliveryWeeks: r.deliveryWeeks, history: history(r), stock: stock[r.product] ?? 0, waiting: r.status == .countered)
+                  listed: listed[r.product], weeks: r.weeks, history: history(r), free: free[r.product] ?? 0, waiting: r.status == .countered)
         }
-        let deliveries: [Delivery] = d.accepted.sorted { (a: DeskRequest, b: DeskRequest) -> Bool in (a.dueWeek ?? 0) < (b.dueWeek ?? 0) }.map { (r: DeskRequest) -> Delivery in
-            Delivery(id: r.id, buyer: r.buyerName, product: names[r.product] ?? r.product, quantity: r.quantity, allocated: r.allocated, unit: r.unitPrice,
-                     dueIn: max(0, (r.dueWeek ?? d.week) - d.week), managed: r.managerDecision(week: d.week))
+        let deliveries: [Delivery] = d.accepted.sorted { (a: DeskRequest, b: DeskRequest) -> Bool in (a.endWeek ?? Int.max) < (b.endWeek ?? Int.max) }.map { (r: DeskRequest) -> Delivery in
+            Delivery(id: r.id, buyer: r.buyerName, product: names[r.product] ?? r.product, quantity: r.quantity, unit: r.unitPrice,
+                     endsIn: max(0, (r.endWeek ?? d.week) - d.week), managed: r.managerDecision(week: d.week))
         }
-        let demand: [String: Int] = d.accepted.reduce(into: [:]) { (acc: inout [String: Int], r: DeskRequest) in acc[r.product, default: 0] += r.quantity }
         let shortages: [Shortage] = d.products.compactMap { (p: DeskProduct) -> Shortage? in
-            let wanted: Int = demand[p.id] ?? 0
-            return wanted > p.stock ? Shortage(id: p.id, name: p.name, stock: p.stock, demand: wanted) : nil
+            p.committed > p.weeklyOutput ? Shortage(id: p.id, name: p.name, output: p.weeklyOutput, promised: p.committed) : nil
         }
         let decisions: [Decision] = d.managerID == nil ? [] : everything.filter { (r: DeskRequest) -> Bool in r.managerDecision(week: d.week) }.map { (r: DeskRequest) -> Decision in
             let outcome: Decision.Outcome
             switch r.status {
             case .countered: outcome = .countered(r.counter ?? r.offered)
             case .declined: outcome = .declined
-            case .lapsed, .short: outcome = .lapsed
+            case .lapsed, .ended: outcome = .lapsed
             default: outcome = .accepted
             }
             let overridable: Bool = r.status == .countered || (!r.remote && (r.status == .accepted || r.status == .declined))
@@ -123,7 +118,7 @@ struct SalesDeskPageSummary: ScreenSummary {
             + d.rules.priorityBuyers.map { (k: String) -> Buyer in Buyer(id: k, name: everything.first { (r: DeskRequest) -> Bool in r.buyerKey == k }?.buyerName ?? k) })
             .filter { (b: Buyer) -> Bool in seen.insert(b.id).inserted }
         return SalesDeskPageSummary(prices: prices, orders: orders, deliveries: deliveries, shortages: shortages, decisions: decisions, buyers: buyers, staff: d.staff,
-                                    rules: d.rules, managerName: d.managerName, storagePerWeek: d.storagePerWeek, unsoldUnits: d.unsoldUnits)
+                                    rules: d.rules, managerName: d.managerName, freeUnits: d.freeUnits)
     }
 }
 
@@ -154,11 +149,11 @@ struct CompanySalesDesk: View {
         let cur: Currency? = store.engine?.currency(for: company)
         VStack(alignment: .leading, spacing: MB.Space.l) {
             if let summary, let cur {
-                ordersSection(summary, cur)
-                if !summary.shortages.isEmpty { shortageSection(summary) }
-                deliveriesSection(summary, cur)
                 pricesSection(summary, cur)
-                unsoldSection(summary, cur)
+                ordersSection(summary, cur)
+                deliveriesSection(summary, cur)
+                if !summary.shortages.isEmpty { shortageSection(summary) }
+                stockSection(summary)
                 managerSection(summary)
             } else {
                 MBSkeletonCard(kind: .wide)
@@ -188,9 +183,9 @@ struct CompanySalesDesk: View {
     }
 
     private func ordersSection(_ s: SalesDeskPageSummary, _ cur: Currency) -> some View {
-        section("Order requests") {
+        section("Offers") {
             if s.orders.isEmpty {
-                MBEmptyState.nothingYet(title: s.prices.contains { $0.list != nil } ? "No requests this week." : "List a price below to get requests.")
+                MBEmptyState.nothingYet(title: s.prices.contains { $0.list != nil } ? "No offers waiting." : "List a price to get offers.")
                     .accessibilityIdentifier("desk-empty-orders")
             }
             ForEach(Array(s.orders.enumerated()), id: \.element.id) { (n: Int, o: SalesDeskPageSummary.Order) in
@@ -202,7 +197,7 @@ struct CompanySalesDesk: View {
 
     private func orderRow(_ o: SalesDeskPageSummary.Order, _ cur: Currency) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.xs) {
-            MBRow(title: o.buyer, subtitle: "\(o.quantity) \(o.product) in \(o.deliveryWeeks) \(o.deliveryWeeks == 1 ? "week" : "weeks") · \(o.history)", leading: {
+            MBRow(title: o.buyer, subtitle: "\(o.quantity) \(o.product) a week for \(o.weeks) \(o.weeks == 1 ? "week" : "weeks") · \(o.history)", leading: {
                 MBIconView(.team, size: MB.Icon.m, color: MB.inkSoft)
             }, trailing: {
                 VStack(alignment: .trailing, spacing: MB.Space.xxs) {
@@ -245,13 +240,13 @@ struct CompanySalesDesk: View {
     }
 
     private func shortageSection(_ s: SalesDeskPageSummary) -> some View {
-        section("Stock and allocation") {
+        section("Promised against output") {
             ForEach(Array(s.shortages.enumerated()), id: \.element.id) { (n: Int, x: SalesDeskPageSummary.Shortage) in
                 if n > 0 { MBHairline().padding(.leading, MBRowMetrics.separatorInset) }
-                MBRow(title: x.name, subtitle: "Stock \(x.stock) · promised \(x.demand)", leading: {
+                MBRow(title: x.name, subtitle: "Makes \(x.output) a week · promised \(x.promised)", leading: {
                     MBIconView(.warning, size: MB.Icon.m, color: MB.caution)
                 }, trailing: {
-                    MBStatusPill(text: "Short \(x.demand - x.stock)", state: .bad)
+                    MBStatusPill(text: "Short \(x.promised - x.output)", state: .bad)
                 })
                 .accessibilityIdentifier("desk-short-\(x.id)")
             }
@@ -269,16 +264,16 @@ struct CompanySalesDesk: View {
     private func deliveriesSection(_ s: SalesDeskPageSummary, _ cur: Currency) -> some View {
         section("Deliveries") {
             if s.deliveries.isEmpty {
-                MBEmptyState.nothingYet(title: "Nothing is on its way.").accessibilityIdentifier("desk-empty-deliveries")
+                MBEmptyState.nothingYet(title: "No weekly deliveries yet.").accessibilityIdentifier("desk-empty-deliveries")
             }
             ForEach(Array(s.deliveries.enumerated()), id: \.element.id) { (n: Int, x: SalesDeskPageSummary.Delivery) in
                 if n > 0 { MBHairline().padding(.leading, MBRowMetrics.separatorInset) }
-                MBRow(title: x.buyer, subtitle: "\(x.quantity) \(x.product) · \(x.dueIn == 0 ? "due now" : "in \(x.dueIn) \(x.dueIn == 1 ? "week" : "weeks")")", leading: {
+                MBRow(title: x.buyer, subtitle: "\(x.quantity) \(x.product) a week · \(x.endsIn == 0 ? "ends this week" : "ends in \(x.endsIn) \(x.endsIn == 1 ? "week" : "weeks")")", leading: {
                     MBIconView(.truck, size: MB.Icon.m, color: MB.inkSoft)
                 }, trailing: {
                     VStack(alignment: .trailing, spacing: MB.Space.xxs) {
-                        MBMoney(amount: x.unit * Double(x.allocated), currency: cur, role: .rowFigure)
-                        MBStatusPill(text: x.allocated >= x.quantity ? "Covered" : "\(x.allocated) of \(x.quantity)", state: x.allocated >= x.quantity ? .ok : .tight)
+                        MBMoney(amount: x.unit * Double(x.quantity), currency: cur, role: .rowFigure)
+                        Text("a week").mbText(.caption, color: MB.inkSoft)
                     }
                 })
                 .accessibilityIdentifier("desk-delivery-\(x.id)")
@@ -291,7 +286,7 @@ struct CompanySalesDesk: View {
             ForEach(Array(s.prices.enumerated()), id: \.element.id) { (n: Int, p: SalesDeskPageSummary.Price) in
                 if n > 0 { MBHairline().padding(.leading, MBRowMetrics.separatorInset) }
                 Button { sheet = .price(p.id) } label: {
-                    MBRow(title: p.name, subtitle: "Stock \(p.stock) · makes \(p.weeklyOutput) a week", chevron: true, leading: {
+                    MBRow(title: p.name, subtitle: "Makes \(p.weeklyOutput) a week · \(p.free) free", chevron: true, leading: {
                         MBIconView(.forSale, size: MB.Icon.m, color: MB.inkSoft)
                     }, trailing: {
                         if let list = p.list {
@@ -307,21 +302,12 @@ struct CompanySalesDesk: View {
         }
     }
 
-    private func unsoldSection(_ s: SalesDeskPageSummary, _ cur: Currency) -> some View {
-        section("Unsold stock") {
-            if s.unsoldUnits == 0 {
-                MBEmptyState.nothingYet(title: "No unsold stock.").accessibilityIdentifier("desk-empty-unsold")
-            } else {
-                MBRow(title: "\(s.unsoldUnits) units in store", subtitle: s.prices.contains { $0.spoils && $0.list != nil && $0.stock > 0 } ? "Some of it spoils each week." : nil, leading: {
-                    MBIconView(.opsBox, size: MB.Icon.m, color: MB.inkSoft)
-                }, trailing: {
-                    VStack(alignment: .trailing, spacing: MB.Space.xxs) {
-                        MBMoney(amount: s.storagePerWeek, currency: cur, role: .rowFigure, kind: .cost)
-                        Text("a week").mbText(.caption, color: MB.inkSoft)
-                    }
-                })
-                .accessibilityIdentifier("desk-unsold")
-            }
+    private func stockSection(_ s: SalesDeskPageSummary) -> some View {
+        section("Stock") {
+            MBRow(title: "\(s.freeUnits) units a week free", subtitle: "Made by the company and not promised to anyone.", leading: {
+                MBIconView(.opsBox, size: MB.Icon.m, color: MB.inkSoft)
+            })
+            .accessibilityIdentifier("desk-free")
         }
     }
 
@@ -336,7 +322,7 @@ struct CompanySalesDesk: View {
                 MBHairline().padding(.leading, MBRowMetrics.separatorInset)
                 ruleRow("Accepts from", "\(Int((s.rules.minPriceShare * 100).rounded()))% of your price")
                 ruleRow("Priority buyers", s.rules.priorityBuyers.isEmpty ? "None" : s.buyers.filter { s.rules.priorityBuyers.contains($0.id) }.map(\.name).joined(separator: ", "))
-                ruleRow("Most for one buyer", "\(Int((s.rules.maxBuyerShare * 100).rounded()))% of stock")
+                ruleRow("Most for one buyer", "\(Int((s.rules.maxBuyerShare * 100).rounded()))% of output")
                 HStack(spacing: MB.Space.s) {
                     Button("Change rules") { sheet = .rules }
                         .buttonStyle(MBSecondaryButtonStyle(size: .small))

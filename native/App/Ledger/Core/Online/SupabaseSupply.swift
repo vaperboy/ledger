@@ -29,8 +29,6 @@ struct SupplyListingRow: Decodable, Equatable {
     var region: String?
     var country: String?
     var lineID: String
-    var priceTier: Int
-    var qualityTier: Int
     var capacityPerWeek: Int
     var leadDays: Int
     var minOrder: Int
@@ -62,7 +60,13 @@ struct SupplyContractRow: Decodable, Equatable {
     var unitsPerWeek: Int
     var need: Int?
     var unitPrice: Double?
+    var signedAt: Date?
+    var endsAt: Date?
     var endReason: String?
+}
+
+struct DeskAnswerRow: Decodable, Equatable {
+    var status: String
 }
 
 struct SupplyContractsRow: Decodable, Equatable {
@@ -80,7 +84,12 @@ enum SupabaseSupply {
 
     static func same(_ a: String, _ b: String) -> Bool { !a.isEmpty && a.lowercased() == b.lowercased() }
 
-    static func listing(_ r: SupplyListingRow, me: String, tradeNames: [String: String]) -> SupplyListing {
+    static func factor(price: Double?, currency: String, market: [String: Double]) -> Double {
+        guard let price, let base = market[currency], base > 0 else { return 1 }
+        return min(2, max(0.5, (price / base * 100).rounded() / 100))
+    }
+
+    static func listing(_ r: SupplyListingRow, me: String, tradeNames: [String: String], market: [String: Double]) -> SupplyListing {
         let mine: Bool = same(r.ownerID, me)
         let rec = DeliveryRecord(weeksTrading: r.record.weeksTrading, ordersTotal: r.record.ordersTotal, ordersOnTime: r.record.ordersOnTime,
                                  unitsPromised: r.record.unitsPromised, unitsDelivered: r.record.unitsDelivered, complaints: r.record.complaints,
@@ -89,8 +98,8 @@ enum SupabaseSupply {
         var l = SupplyListing(id: r.id, ownerID: r.ownerID, ownerName: r.ownerName, profileCode: r.profileCode, companyName: r.companyName,
                               companyID: mine ? OnlineSettlements.companyID(fromKey: r.companyKey) : nil, tradeID: r.tradeID,
                               tradeName: tradeNames[r.tradeID] ?? r.tradeID.capitalized, city: r.city, region: r.region ?? "", lineID: r.lineID,
-                              lineName: SupplyMarketCatalogue.line(r.lineID)?.name ?? r.lineID.capitalized, priceTier: min(2, max(0, r.priceTier)),
-                              qualityTier: min(2, max(0, r.qualityTier)), capacityPerWeek: max(1, r.capacityPerWeek), leadDays: max(0, r.leadDays),
+                              lineName: SupplyMarketCatalogue.line(r.lineID)?.name ?? r.lineID.capitalized,
+                              unitFactor: factor(price: r.unitPrice, currency: r.currency, market: market), capacityPerWeek: max(1, r.capacityPerWeek), leadDays: max(0, r.leadDays),
                               minOrder: max(1, r.minOrder), termsDays: r.termsDays,
                               linkKey: mine || r.availability == "linkedAccount" ? ownLinkKey : "owner:" + r.ownerID, record: rec, isFriend: r.isFriend,
                               paused: r.paused, stopped: r.stopped, expiresDay: r.availability == "offerEnded" ? -1 : nil,
@@ -116,9 +125,11 @@ enum SupabaseSupply {
     }
 
     static func offerParams(_ o: OwnSupplyOffer) -> [String: Any] {
-        ["companyKey": companyKey(o.companyID), "companyName": String(o.companyName.trimmingCharacters(in: .whitespaces).prefix(40)), "tradeID": o.tradeID,
-         "lineID": o.lineID, "capacity": min(OwnSupplyOffer.maxUnits, max(1, o.capacity)), "currency": o.currency, "city": String(o.city.prefix(60)),
-         "logoID": String(o.logoID.prefix(40)), "backdropID": String(o.backdropID.prefix(40))]
+        var params: [String: Any] = ["companyKey": companyKey(o.companyID), "companyName": String(o.companyName.trimmingCharacters(in: .whitespaces).prefix(40)), "tradeID": o.tradeID,
+                                     "lineID": o.lineID, "capacity": min(OwnSupplyOffer.maxUnits, max(1, o.capacity)), "currency": o.currency, "city": String(o.city.prefix(60)),
+                                     "logoID": String(o.logoID.prefix(40)), "backdropID": String(o.backdropID.prefix(40))]
+        if o.unitValue > 0 { params["unitValue"] = o.unitValue }
+        return params
     }
 
     static func bookedAmount(_ r: OnlineSettlementRow) -> Double {

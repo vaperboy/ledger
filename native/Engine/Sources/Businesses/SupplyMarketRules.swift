@@ -29,8 +29,6 @@ public enum SupplyMarketCatalogue {
 
     public static func canSupply(tradeID: String) -> Bool { !SupplyMap.linesSupplied(by: tradeID).isEmpty }
 
-    public static let priceTiers: [String] = ["Basic", "Standard", "Premium"]
-    public static let qualityTiers: [String] = SupplyCatalogue.qualityWords
     public static let termOptions: [Int] = [0, 14, 30]
 }
 
@@ -122,8 +120,7 @@ public struct SupplyListing: Identifiable, Equatable, Sendable {
     public var country: String
     public var lineID: String
     public var lineName: String
-    public var priceTier: Int
-    public var qualityTier: Int
+    public var unitFactor: Double
     public var capacityPerWeek: Int
     public var leadDays: Int
     public var minOrder: Int
@@ -142,18 +139,18 @@ public struct SupplyListing: Identifiable, Equatable, Sendable {
     public var companyKey: String = ""
 
     public init(id: String, ownerID: String, ownerName: String, profileCode: String, companyName: String, companyID: Int? = nil, tradeID: String, tradeName: String,
-                city: String, region: String, lineID: String, lineName: String, priceTier: Int, qualityTier: Int, capacityPerWeek: Int, leadDays: Int, minOrder: Int,
+                city: String, region: String, lineID: String, lineName: String, unitFactor: Double, capacityPerWeek: Int, leadDays: Int, minOrder: Int,
                 termsDays: Int, linkKey: String, record: DeliveryRecord = DeliveryRecord(), isFriend: Bool = false, isHouse: Bool = false, paused: Bool = false,
                 stopped: Bool = false, expiresDay: Int? = nil, committedUnits: Int = 0, country: String = "", stopsDay: Int? = nil) {
         self.id = id; self.ownerID = ownerID; self.ownerName = ownerName; self.profileCode = profileCode; self.companyName = companyName; self.companyID = companyID
         self.tradeID = tradeID; self.tradeName = tradeName; self.city = city; self.region = region; self.lineID = lineID; self.lineName = lineName
-        self.priceTier = priceTier; self.qualityTier = qualityTier; self.capacityPerWeek = capacityPerWeek; self.leadDays = leadDays; self.minOrder = minOrder
+        self.unitFactor = unitFactor; self.capacityPerWeek = capacityPerWeek; self.leadDays = leadDays; self.minOrder = minOrder
         self.termsDays = termsDays; self.linkKey = linkKey; self.record = record; self.isFriend = isFriend; self.isHouse = isHouse; self.paused = paused
         self.stopped = stopped; self.expiresDay = expiresDay; self.committedUnits = committedUnits; self.country = country; self.stopsDay = stopsDay
     }
 
     public var word: DeliveryWord { SupplyRecordRules.word(record) }
-    public var priceFactor: Double { FriendTies.price(SupplyCatalogue.tierPrice[min(2, max(0, priceTier))], friend: isFriend) }
+    public var priceFactor: Double { FriendTies.price(unitFactor, friend: isFriend) }
 }
 
 public enum SupplyAvailability: Equatable, Sendable {
@@ -260,8 +257,11 @@ public struct SupplyContract: Identifiable, Equatable, Sendable {
     public var supplierName: String
     public var unitsPerWeek: Int
     public var startDay: Int
+    public var unitFactor: Double
+    public var endDay: Int?
 
-    public init(id: String, buyerCompanyID: Int, lineID: String, listingID: String, supplierOwnerID: String, supplierName: String, unitsPerWeek: Int, startDay: Int) {
+    public init(id: String, buyerCompanyID: Int, lineID: String, listingID: String, supplierOwnerID: String, supplierName: String, unitsPerWeek: Int, startDay: Int,
+                unitFactor: Double = 1, endDay: Int? = nil) {
         self.id = id
         self.buyerCompanyID = buyerCompanyID
         self.lineID = lineID
@@ -270,6 +270,8 @@ public struct SupplyContract: Identifiable, Equatable, Sendable {
         self.supplierName = supplierName
         self.unitsPerWeek = unitsPerWeek
         self.startDay = startDay
+        self.unitFactor = unitFactor
+        self.endDay = endDay
     }
 }
 
@@ -281,7 +283,7 @@ public enum SupplyEnd: String, Sendable {
         case .bankrupt: return "went bankrupt"
         case .accountDeleted: return "closed their account"
         case .stopped: return "stopped supplying"
-        case .expired: return "ended their offer"
+        case .expired: return "has reached the end of the contract"
         case .silent: return "has not reported a delivery for weeks"
         }
     }
@@ -290,9 +292,10 @@ public enum SupplyEnd: String, Sendable {
 public struct SupplyFallback: Equatable, Sendable {
     public var contract: SupplyContract
     public var reason: SupplyEnd
-    public let title = "Your supplier stopped supplying"
+    public var title: String { reason == .expired ? "Supply ended" : "Your supplier stopped supplying" }
     public var body: String {
-        "\(contract.supplierName) \(reason.phrase). The contract ended at once and this line goes back to your usual supplier."
+        reason == .expired ? "The contract with \(contract.supplierName) has run its length. This line goes back to your usual supplier."
+                           : "\(contract.supplierName) \(reason.phrase). The contract ended at once and this line goes back to your usual supplier."
     }
 }
 

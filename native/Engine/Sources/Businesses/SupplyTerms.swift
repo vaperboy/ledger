@@ -8,28 +8,15 @@ public enum SupplyTerms {
         public var id: String
         public var name: String
         public var days: Int
-        public var priceEffect: Double
-        public var minRelationship: Double
-        public var isMonthEnd: Bool { days < 0 }
         public var weeks: Int { days <= 0 ? 0 : (days + 6) / 7 }
     }
 
     struct Tables {
-        var vendor: [Term] = []
         var group: [Term] = []
         var defaultMonthly = 0.02
-        var relationshipHit = 4.0
-        var dealLost = true
-        var cutoffAfter = 3, windowWeeks = 26, levelFirst = 1, levelRepeat = 2, cutoffWeeks = 8
-        var billMissHit = 2.0
         var lateChanceBase = 0.3, lateChanceRelationship = 0.25, weakEconomy = 1.6
         var customerLate: ClosedRange<Int> = 1...6
         var repeatNotice = 3
-        var asks: [Double] = [0.01, 0.02, 0.03, 0.05]
-        var headroomBase = 0.01, headroomPerRelationship = 0.0004, patiencePerRelationship = 0.006, step = 0.005
-        var dealWeeks = 52, coolWeeks = 6
-        var walkAwayHit = 3.0
-        var rank = "manager"
         var ownFlagAfter = 4, ownCapacityFactor = 0.8
     }
 
@@ -37,38 +24,20 @@ public enum SupplyTerms {
         var t = Tables()
         guard let url = Bundle.module.url(forResource: "supplier_terms", withExtension: "json", subdirectory: "Resources"),
               let raw = try? Data(contentsOf: url), let j = try? JSONDecoder().decode(JSONValue.self, from: raw) else { return t }
-        func term(_ v: JSONValue) -> Term { Term(id: v["id"].string, name: v["name"].string, days: v["days"].int, priceEffect: v["priceEffect"].double, minRelationship: v["minRelationship"].double) }
-        t.vendor = j["vendorTerms"].array.map(term)
+        func term(_ v: JSONValue) -> Term { Term(id: v["id"].string, name: v["name"].string, days: v["days"].int) }
         t.group = j["groupTerms"].array.map(term)
-        let l = j["late"]
-        t.defaultMonthly = l["defaultMonthlyInterest"].double
-        t.relationshipHit = l["relationshipHit"].double
-        t.dealLost = l["dealLost"].bool
-        t.cutoffAfter = l["cutoffAfter"].int; t.windowWeeks = l["windowWeeks"].int
-        t.levelFirst = l["cutoffLevelFirst"].int; t.levelRepeat = l["cutoffLevelRepeat"].int; t.cutoffWeeks = l["cutoffWeeks"].int
-        t.billMissHit = l["billMissRelationshipHit"].double
+        t.defaultMonthly = j["late"]["defaultMonthlyInterest"].double
         let c = j["customer"]
         t.lateChanceBase = c["lateChanceBase"].double; t.lateChanceRelationship = c["lateChanceRelationship"].double; t.weakEconomy = c["weakEconomyFactor"].double
         let lw = c["lateWeeks"].array.map { $0.int }
         if lw.count == 2 { t.customerLate = lw[0]...max(lw[0], lw[1]) }
         t.repeatNotice = c["repeatNotice"].int
         if !j["ownLate"].isNull { t.ownFlagAfter = j["ownLate"]["flagAfterWeeks"].int; t.ownCapacityFactor = j["ownLate"]["capacityFactor"].double }
-        let n = j["negotiation"]
-        t.headroomBase = n["headroomBase"].double; t.headroomPerRelationship = n["headroomPerRelationship"].double
-        t.patiencePerRelationship = n["patiencePerRelationship"].double; t.step = n["step"].double
-        let a = n["asks"].array.map { $0.double }
-        if !a.isEmpty { t.asks = a }
-        t.dealWeeks = n["dealWeeks"].int; t.coolWeeks = n["coolWeeks"].int; t.walkAwayHit = n["walkAwayRelationshipHit"].double
-        t.rank = n["rank"].string
         return t
     }()
 
-    public static var asks: [Double] { tables.asks }
-    public static var vendorTerms: [Term] { tables.vendor }
     public static var groupTerms: [Term] { tables.group }
-    public static func vendorTerm(_ id: String) -> Term? { tables.vendor.first { $0.id == id } }
     public static func groupTerm(_ id: String) -> Term? { tables.group.first { $0.id == id } }
-    public static func offered(relationship r: Double) -> [Term] { tables.vendor.filter { r >= $0.minRelationship } }
 
     public static func lateAnnualRate(country: Country, policyRate: Double) -> Double {
         let rule = country.pack["commerce"]["latePayment"]
@@ -78,32 +47,6 @@ public enum SupplyTerms {
     }
     public static func lateMonthlyRate(country: Country, policyRate: Double) -> Double { lateAnnualRate(country: country, policyRate: policyRate) / 12 }
 
-    public static func agreedGoodsTerm(_ co: Company) -> String? {
-        let v = co.value("pterm")["goods"]
-        return v.isNull ? nil : v.string
-    }
-
-    public static func goodsTerm(_ s: GameState, _ co: Company, data: GameData) -> Term? {
-        guard let id = agreedGoodsTerm(co), let t = vendorTerm(id), !t.isMonthEnd else { return nil }
-        guard let v = Suppliers.goodsVendor(s, company: co, data: data), !v.isStandard, v.relationship >= t.minRelationship else { return nil }
-        return t
-    }
-
-    @discardableResult
-    public static func setGoodsTerm(_ s: inout GameState, companyID: Int, term id: String?, data: GameData) -> Bool {
-        guard let i = s.companyIndex(companyID), s.companies[i].status.isLive else { return false }
-        var tm = s.companies[i].value("pterm")
-        if id == nil || id == "monthly" {
-            if !tm.isNull { var o = tm.object; o.removeValue(forKey: "goods"); if o.isEmpty { s.companies[i].raw.removeValue(forKey: "pterm") } else { s.companies[i].set("pterm", .object(o)) } }
-            return true
-        }
-        guard let id, let t = vendorTerm(id), let v = Suppliers.goodsVendor(s, company: s.companies[i], data: data), !v.isStandard, v.relationship >= t.minRelationship else { return false }
-        if tm.isNull { tm = .object([:]) }
-        tm["goods"] = .string(id)
-        s.companies[i].set("pterm", tm)
-        return true
-    }
-
     public static func ownLateWeeks(_ s: GameState, buyer: Int, supplier: Int) -> Int {
         raw(s).filter { $0["b"].int == buyer && $0["p"].int == supplier }.map { $0["l"].int }.max() ?? 0
     }
@@ -112,58 +55,10 @@ public enum SupplyTerms {
     }
     public static var ownStrainFactor: Double { tables.ownCapacityFactor }
 
-    public static func agreedRepairTerm(_ co: Company) -> String? {
-        let v = co.value("pterm")["fix"]
-        return v.isNull ? nil : v.string
-    }
-
-    public static func repairTerm(_ s: GameState, _ co: Company, data: GameData) -> Term? {
-        guard let id = agreedRepairTerm(co), let t = vendorTerm(id), !t.isMonthEnd else { return nil }
-        guard let v = Suppliers.repairVendor(s, company: co, data: data), !v.isStandard, v.relationship >= t.minRelationship else { return nil }
-        return t
-    }
-
-    @discardableResult
-    public static func setRepairTerm(_ s: inout GameState, companyID: Int, term id: String?, data: GameData) -> Bool {
-        guard let i = s.companyIndex(companyID), s.companies[i].status.isLive else { return false }
-        var tm = s.companies[i].value("pterm")
-        if id == nil || id == "monthly" {
-            if !tm.isNull { var o = tm.object; o.removeValue(forKey: "fix"); if o.isEmpty { s.companies[i].raw.removeValue(forKey: "pterm") } else { s.companies[i].set("pterm", .object(o)) } }
-            return true
-        }
-        guard let id, let t = vendorTerm(id), let v = Suppliers.repairVendor(s, company: s.companies[i], data: data), !v.isStandard, v.relationship >= t.minRelationship else { return false }
-        if tm.isNull { tm = .object([:]) }
-        tm["fix"] = .string(id)
-        s.companies[i].set("pterm", tm)
-        return true
-    }
-
-    @discardableResult
-    static func payRepairs(_ s: inout GameState, companyIndex i: Int, amount: Double, label: String?, data: GameData) -> Bool {
-        guard amount > 0 else { return true }
-        let co = s.companies[i]
-        guard let t = repairTerm(s, co, data: data) else {
-            Payments.companyPays(&s, companyID: co.id, amount: amount, category: "oth", label: label)
-            Vat.input(&s, companyIndex: i, net: amount, data: data)
-            return true
-        }
-        let price = amount * (1 + t.priceEffect)
-        Vat.input(&s, companyIndex: i, net: price, data: data)
-        if t.days == 0 {
-            Payments.companyPays(&s, companyID: co.id, amount: price, category: "oth", label: label)
-            return true
-        }
-        let v = Suppliers.repairVendor(s, company: co, data: data)
-        Payments.book(&s, companyID: co.id, category: "oth", amount: jsRound(price))
-        issue(&s, buyer: co.id, provider: 0, vendorID: v?.id ?? "", name: v?.name ?? "Repair supplier", kind: "fix", amount: price, weeks: t.weeks)
-        return true
-    }
-
     public struct Invoice: Equatable, Identifiable, Sendable {
         public var id: Int
         public var buyerID: Int
         public var providerID: Int
-        public var vendorID: String
         public var providerName: String
         public var kind: String
         public var amount: Double
@@ -172,7 +67,7 @@ public enum SupplyTerms {
         public var lateWeeks: Int
         public var face: Double
         init(_ j: JSONValue) {
-            id = j["id"].int; buyerID = j["b"].int; providerID = j["p"].int; vendorID = j["v"].string; providerName = j["n"].string; kind = j["k"].string
+            id = j["id"].int; buyerID = j["b"].int; providerID = j["p"].int; providerName = j["n"].string; kind = j["k"].string
             amount = j["a"].double; issuedWeek = j["w0"].int; dueWeek = j["d"].int; lateWeeks = j["l"].int
             face = j["f"].isNull ? j["a"].double : j["f"].double
         }
@@ -187,12 +82,12 @@ public enum SupplyTerms {
     public static func owed(_ s: GameState, buyer: Int) -> Double { invoices(s, buyer: buyer).reduce(0) { $0 + $1.amount } }
 
     @discardableResult
-    static func issue(_ s: inout GameState, buyer: Int, provider: Int, vendorID: String, name: String, kind: String, amount: Double, weeks: Int) -> Int? {
+    static func issue(_ s: inout GameState, buyer: Int, provider: Int, name: String, kind: String, amount: Double, weeks: Int) -> Int? {
         let a = jsRound(amount)
         guard a > 0, let bi = s.companyIndex(buyer) else { return nil }
         let id = s.makeID()
         var list = raw(s)
-        list.append(.object(["id": .number(Double(id)), "b": .number(Double(buyer)), "p": .number(Double(provider)), "v": .string(vendorID), "n": .string(name), "k": .string(kind),
+        list.append(.object(["id": .number(Double(id)), "b": .number(Double(buyer)), "p": .number(Double(provider)), "n": .string(name), "k": .string(kind),
                              "a": .number(a), "f": .number(a), "w0": .number(Double(s.week)), "d": .number(Double(s.week + weeks)), "l": 0]))
         save(&s, list)
         s.companies[bi].addPayable("inv", a)
@@ -206,60 +101,12 @@ public enum SupplyTerms {
         return id
     }
 
-    static func buyGoods(_ s: inout GameState, companyIndex i: Int, amount: Double, term t: Term, data: GameData) {
-        guard amount > 0 else { return }
-        let co = s.companies[i]
-        if t.days == 0 {
-            Payments.companyPays(&s, companyID: co.id, amount: amount, category: nil, label: nil)
-            return
-        }
-        let v = Suppliers.goodsVendor(s, company: co, data: data)
-        issue(&s, buyer: co.id, provider: 0, vendorID: v?.id ?? "", name: v?.name ?? "Supplier", kind: "goods", amount: amount, weeks: t.weeks)
-    }
-
-    static func lateWeeks(_ co: Company) -> [Int] { co.value("lt").array.map { $0.int } }
-
-    public static func invoiceCutLevel(_ co: Company, week: Int) -> Int {
-        let c = co.value("supCutI")
-        return c.isNull || c["u"].int <= week ? 0 : c["l"].int
-    }
-
-    static func refreshCut(_ s: inout GameState, _ i: Int) {
-        let co = s.companies[i]
-        let inv = invoiceCutLevel(co, week: s.week)
-        if co.value("supCutI").isNull == false, inv == 0 { s.companies[i].raw.removeValue(forKey: "supCutI") }
-        let level = max(inv, co.int("supCutB"))
-        if level != co.int("supCut") { s.companies[i].set("supCut", level) }
-    }
-
     static func lateEvent(_ s: inout GameState, _ inv: Invoice, buyerIndex bi: Int, data: GameData) {
-        let t = tables
         let co = s.companies[bi]
-        var detail = ""
-        if !inv.vendorID.isEmpty {
-            Suppliers.dock(&s, inv.vendorID, by: t.relationshipHit)
-            detail = " \(inv.providerName) now trusts \(co.name) less."
-            if t.dealLost, SupplyDeals.dropDeal(&s, companyIndex: bi, vendorID: inv.vendorID) { detail += " The special price you negotiated is withdrawn." }
-        }
-        let hist = (lateWeeks(co).filter { s.week - $0 < t.windowWeeks }) + [s.week]
-        s.companies[bi].set("lt", .array(hist.map { .number(Double($0)) }))
-        let before = invoiceCutLevel(s.companies[bi], week: s.week)
-        if hist.count >= t.cutoffAfter && !inv.vendorID.isEmpty && FirstYear.bundled.supplierCutoffActive(week: s.week) {
-            let level = hist.count > t.cutoffAfter ? t.levelRepeat : t.levelFirst
-            if level > before {
-                s.companies[bi].set("supCutI", .object(["l": .number(Double(level)), "u": .number(Double(s.week + t.cutoffWeeks))]))
-                s.addMessage(from: co.name, title: level == 1 ? "Suppliers want cash at \(co.name)" : "Suppliers stop delivering to \(co.name)",
-                             body: level == 1 ? "After repeated late payments suppliers only deliver stock against cash in the account. Pay what is overdue and keep to the terms to get credit back."
-                                              : "Suppliers refuse new stock after repeated late payments. Sales will suffer until you pay on time.",
-                             companyID: co.id, tone: "bad", sev: level == 1 ? 2 : 3, aud: level == 1 ? "finance" : "owner")
-            }
-        }
-        refreshCut(&s, bi)
-        s.addDeskNotice("finance", company: co, data: data, title: "Late payment: \(inv.providerName)", body: "An invoice to \(inv.providerName) was not paid when due because the account of \(co.name) could not cover it. It now carries late interest." + detail, sev: 2)
+        s.addDeskNotice("finance", company: co, data: data, title: "Late payment: \(inv.providerName)", body: "An invoice to \(inv.providerName) was not paid when due because the account of \(co.name) could not cover it. It now carries late interest.", sev: 2)
     }
 
     static func weekly(_ s: inout GameState, data: GameData, context: FinanceContext) {
-        lapseTerms(&s, data: data)
         var list = raw(s)
         if !list.isEmpty {
             let order = list.indices.sorted { a, b in
@@ -308,23 +155,16 @@ public enum SupplyTerms {
             list = list.indices.filter { !gone.contains($0) }.map { list[$0] }
             save(&s, list)
         }
-        for i in s.companies.indices where s.companies[i].status.isLive && (!s.companies[i].value("supCutI").isNull) {
-            let before = s.companies[i].int("supCut")
-            refreshCut(&s, i)
-            if before > 0, s.companies[i].int("supCut") == 0 {
-                s.addDeskNotice("finance", company: s.companies[i], data: data, title: "Suppliers deliver normally again", body: "\(s.companies[i].name) has kept to its payment terms. Suppliers are back on normal terms.", tone: "good", sev: 1)
-            }
-        }
     }
 
     static func payNow(_ s: inout GameState, _ j: JSONValue, buyerIndex bi: Int) {
         let amount = j["a"].double, bid = j["b"].int, pid = j["p"].int
         let supplierLive = pid != 0 && (s.company(pid)?.status.isLive ?? false)
-        AccountingLedger.note(category: "cogs", label: "Supplier invoice: \(j["n"].string)", ref: j["v"].string.isEmpty ? "" : "supplier:\(j["v"].string)")
+        AccountingLedger.note(category: "cogs", label: "Supplier invoice: \(j["n"].string)", ref: "")
         Ledger.moveRaw(&s, .company(bid), -amount)
         s.companies[bi].addTransaction(week: s.week, amount: -jsRound(amount), label: "Invoice: \(j["n"].string)")
         var paidList = s.companies[bi].value("sinvPaid").array
-        paidList.append(.object(["id": j["id"], "n": j["n"], "v": j["v"], "a": .number(amount), "f": j["f"].isNull ? .number(amount) : j["f"], "w0": j["w0"], "d": j["d"], "pw": .number(Double(s.week))]))
+        paidList.append(.object(["id": j["id"], "n": j["n"], "a": .number(amount), "f": j["f"].isNull ? .number(amount) : j["f"], "w0": j["w0"], "d": j["d"], "pw": .number(Double(s.week))]))
         if paidList.count > 200 { paidList.removeFirst(paidList.count - 200) }
         s.companies[bi].set("sinvPaid", .array(paidList))
         if pid != 0, supplierLive, let si = s.companyIndex(pid) {
@@ -360,37 +200,6 @@ public enum SupplyTerms {
         }
         if j["p"].int != 0, let si = s.companyIndex(j["p"].int) {
             s.companies[si].receivables = s.companies[si].receivables.filter { $0.int("ic") != j["id"].int }
-        }
-    }
-
-    static func lapseTerms(_ s: inout GameState, data: GameData) {
-        for i in s.companies.indices where !s.companies[i].status.isLive && !s.companies[i].value("pterm").isNull { s.companies[i].set("pterm", .null) }
-        for i in s.companies.indices where s.companies[i].status.isLive && !s.companies[i].value("pterm")["fix"].isNull {
-            let co = s.companies[i]
-            guard let id = agreedRepairTerm(co), let t = vendorTerm(id) else { continue }
-            let v = Suppliers.repairVendor(s, company: co, data: data).flatMap { $0.isStandard ? nil : $0 }
-            if v == nil || v!.relationship < t.minRelationship {
-                _ = setRepairTerm(&s, companyID: co.id, term: nil, data: data)
-                s.addDeskNotice("ops", company: co, data: data, title: "\(v?.name ?? "Your repair supplier") ends your \(t.name.lowercased()) terms",
-                                body: "\(co.name) no longer has the standing for \(t.name.lowercased()) with \(v?.name ?? "its repair supplier"). Repairs go back to being paid as the bill comes. Better relations bring the terms back.")
-            }
-        }
-        for i in s.companies.indices where s.companies[i].status.isLive && !s.companies[i].value("pterm").isNull {
-            let co = s.companies[i]
-            guard let id = agreedGoodsTerm(co), let t = vendorTerm(id) else { continue }
-            let v = Suppliers.goodsVendor(s, company: co, data: data).flatMap { $0.isStandard ? nil : $0 }
-            if v == nil || v!.relationship < t.minRelationship {
-                _ = setGoodsTerm(&s, companyID: co.id, term: nil, data: data)
-                s.addDeskNotice("ops", company: co, data: data, title: "\(v?.name ?? "Your supplier") ends your \(t.name.lowercased()) terms",
-                                body: "\(co.name) no longer has the standing for \(t.name.lowercased()) with \(v?.name ?? "its supplier"). Goods go back to the usual monthly bill. Better relations bring the terms back.")
-            }
-        }
-    }
-
-    public static func billsMissed(_ s: inout GameState, companyIndex i: Int, data: GameData) {
-        let co = s.companies[i]
-        for v in [Suppliers.goodsVendor(s, company: co, data: data), Suppliers.repairVendor(s, company: co, data: data)].compactMap({ $0 }) {
-            Suppliers.dock(&s, v.id, by: tables.billMissHit)
         }
     }
 

@@ -42,12 +42,9 @@ struct ChainMapSummary: ScreenSummary {
             infos[id] = StoreInfo(name: s.name, detail: detail, tradeID: sum.tradeID, staff: s.staff, settingUp: s.status == .setup, losing: s.profit < 0)
         }
         var users: [String: [Int]] = [:]
-        var held: Set<String> = []
         for s in sum.stores where s.status != .setup {
-            let late = e.shipmentsOnTheWay(companyID: s.id).filter { $0.delayedWeeks > 0 }.map(\.supplier)
             for provider in Set(e.supplierCurrentProviders(companyID: s.id).map(\.provider)) {
                 users[provider, default: []].append(s.id)
-                if late.contains(provider) { held.insert("sup:\(provider)>loc:\(s.id)") }
             }
         }
         let top = users.sorted { $0.value.count != $1.value.count ? $0.value.count > $1.value.count : $0.key < $1.key }.prefix(8)
@@ -60,7 +57,7 @@ struct ChainMapSummary: ScreenSummary {
             ))
             for id in ids.sorted() {
                 let lid = "\(sid)>loc:\(id)"
-                links.append(MBNetworkMapSummary.Link(id: lid, from: sid, to: "loc:\(id)", flow: .toNode, held: held.contains(lid)))
+                links.append(MBNetworkMapSummary.Link(id: lid, from: sid, to: "loc:\(id)", flow: .toNode, held: false))
                 served[sid, default: []].append("loc:\(id)")
             }
         }

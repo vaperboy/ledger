@@ -114,13 +114,13 @@ public enum CompanyWeek {
             weekEnd(&s, i, bd, ctx, data: data, marketing: marketing)
             return
         }
-        let (dm, cp, ticketPrice, goods): (DemandResult, CapacityResult, Double, (m: Double, q: Double)) = {
+        let (dm, cp, ticketPrice, goods): (DemandResult, CapacityResult, Double, Double) = {
             let w = World(state: s, data: data)
             let co = s.companies[i]
             return (DemandModel.compute(co, bd, w), CapacityModel.compute(co, bd, w), Pricing.ticket(co, bd, w),
-                    goodsEffect(co, bd, marketing, w.state, data))
+                    SupplyCatalogue.cogsEffect(w.state, co, bd))
         }()
-        var D = dm.customers * SupplyCatalogue.availability(s, s.companies[i], bd, week: s.week, data: data)
+        var D = dm.customers * SupplyCatalogue.availability(s, s.companies[i], bd, week: s.week)
         let cap = cp.capacity
         var price = ticketPrice
         if bd.hasTrait("rateIdx") { price *= s.economy.freight }
@@ -176,7 +176,6 @@ public enum CompanyWeek {
         rev = ctx.rev; cogs = ctx.cogs
         co = s.companies[i]
         book(&s, i, bd, ctx, data: data)
-        Suppliers.recordGoods(&s, companyIndex: i, cogs: ctx.cogs, data: data)
         weekEnd(&s, i, bd, ctx, data: data, marketing: marketing)
     }
 
@@ -190,9 +189,9 @@ public enum CompanyWeek {
         return share * payroll * congestionRate * min(1, max(0, util - congestionStart) / (1 - congestionStart))
     }
 
-    static func costRate(_ co: Company, _ bd: Trade, _ w: World, state s: GameState, goods: (m: Double, q: Double)) -> Double {
+    static func costRate(_ co: Company, _ bd: Trade, _ w: World, state s: GameState, goods: Double) -> Double {
         let managerQ = co.managerID != nil ? ManagerModel.quality(co, bd, people: s.people) : 0.5
-        var costRate = (bd.costOfSales + Knobs.effect(co, bd, "c", w, sum: true)) * (co.managerID != nil ? 1.04 - 0.08 * managerQ : 1) * goods.m
+        var costRate = (bd.costOfSales + Knobs.effect(co, bd, "c", w, sum: true)) * (co.managerID != nil ? 1.04 - 0.08 * managerQ : 1) * goods
             * DemandModel.modifier(co, "price") * DemandModel.modifier(co, "cogsup")
         if bd.family == "project" { costRate /= (w.balance.priceLevelByTrade[bd.id] ?? 1).squareRoot() }
         if bd.family != "prod" && bd.family != "project" { costRate *= 0.7 + 0.3 * s.economy.materials }
@@ -213,12 +212,6 @@ public enum CompanyWeek {
         var acct: [(id: Int, rev: Double)] = []
         var bottleneck: String?
         var outage: String?
-    }
-
-    static func goodsEffect(_ co: Company, _ bd: Trade, _ m: MarketingTables, _ s: GameState, _ data: GameData) -> (m: Double, q: Double) {
-        let r = Suppliers.goodsEffect(s, company: co, bd, data: data, classes: m.goodsClasses)
-        let c = SupplyCatalogue.cogsEffect(s, co, bd, data: data)
-        return (r.m * c.m, r.q + c.q)
     }
 
     static func unitsForSpecialModels(_ s: inout GameState, _ i: Int, _ bd: Trade, demand D: Double, capacity cap: Double, units u: Double, data: GameData) -> Double {
@@ -397,13 +390,8 @@ public enum CompanyWeek {
             recv.append(trade)
             co.receivables = recv
         }
-        let goodsTerm = ctx.cogsIsAccounting ? nil : SupplyTerms.goodsTerm(s, co, data: data)
-        var termOwed = 0.0
-        if !ctx.cogsIsAccounting {
-            if goodsTerm != nil { termOwed = cogs } else { co.addPayable("other", cogs) }
-        }
+        if !ctx.cogsIsAccounting { co.addPayable("other", cogs) }
         s.companies[i] = co
-        if let t = goodsTerm, termOwed > 0 { SupplyTerms.buyGoods(&s, companyIndex: i, amount: termOwed, term: t, data: data) }
     }
 
     static func weekEnd(_ s: inout GameState, _ i: Int, _ bd: Trade, _ ctx: WeekContext, data: GameData, marketing: MarketingTables) {
@@ -436,7 +424,7 @@ public enum CompanyWeek {
         CompanyCosts.rent(&s, companyIndex: i, data: data)
         let w = World(state: s, data: data)
         co = s.companies[i]
-        let fixed = SupplyCatalogue.settleOverhead(&s, i, bd, base: CompanyCosts.fixedOverhead(co, bd, w), util: ctx.util, data: data)
+        let fixed = SupplyCatalogue.settleOverhead(&s, i, bd, base: CompanyCosts.fixedOverhead(co, bd, w), util: ctx.util)
         Vat.input(&s, companyIndex: i, net: fixed, data: data)
         adviserFees(&s, i, data: data)
         let w2 = World(state: s, data: data)
@@ -457,7 +445,7 @@ public enum CompanyWeek {
 
         co = s.companies[i]
         let w3 = World(state: s, data: data)
-        let target = min(99, QualityModel.target(co, bd, utilisation: ctx.util == 0 ? 0.5 : ctx.util, w3, goods: goodsEffect(co, bd, marketing, w3.state, data)) + Ambitions.qualityBonus(s, data))
+        let target = min(99, QualityModel.target(co, bd, utilisation: ctx.util == 0 ? 0.5 : ctx.util, w3) + Ambitions.qualityBonus(s, data))
         co.quality += (target - co.quality) * 0.18
         co.reputation = clamp(co.reputation + (co.quality - co.reputation) * 0.025 - ((ctx.D > ctx.cap * 1.25 && ctx.cap > 0) ? 0.08 : 0), 0, 100)
         if co.managerID == nil && co.ownerHours >= 20 { co.ownerSkill = clamp(co.ownerSkill + 0.035 * (1 - co.ownerSkill / 120), 0, 100) }

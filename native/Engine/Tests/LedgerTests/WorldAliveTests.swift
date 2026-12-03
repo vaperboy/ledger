@@ -7,9 +7,9 @@ import Finance
 import Simulation
 
 final class WorldAliveTests: XCTestCase {
-    private func listing(_ id: String, trade: String = "wholesale", line: String = "food", price: Int = 1, friend: Bool = false, companyID: Int? = nil) -> SupplyListing {
+    private func listing(_ id: String, trade: String = "wholesale", line: String = "food", unitFactor: Double = 1, friend: Bool = false, companyID: Int? = nil) -> SupplyListing {
         SupplyListing(id: id, ownerID: "owner-\(id)", ownerName: "Name \(id)", profileCode: "P-\(id)", companyName: "Co \(id)", companyID: companyID, tradeID: trade, tradeName: trade.capitalized,
-                      city: "Leeds", region: "North", lineID: line, lineName: "Stock", priceTier: price, qualityTier: 1, capacityPerWeek: 300, leadDays: 2, minOrder: 10, termsDays: 14,
+                      city: "Leeds", region: "North", lineID: line, lineName: "Stock", unitFactor: unitFactor, capacityPerWeek: 300, leadDays: 2, minOrder: 10, termsDays: 14,
                       linkKey: "key-\(id)", record: DeliveryRecord(weeksTrading: 20, ordersTotal: 40, ordersOnTime: 39, unitsPromised: 800, unitsDelivered: 790, cleanWeeks: 12, lifetimeUnits: 790),
                       isFriend: friend, country: "UK")
     }
@@ -24,6 +24,11 @@ final class WorldAliveTests: XCTestCase {
             s.companies[i].set("lastW", .object(["cogs": .number(4000), "units": .number(100), "cap": .number(200)]))
         }
         return (e, id)
+    }
+
+    private func costFactor(_ e: GameEngine, _ id: Int) throws -> Double {
+        let co = try XCTUnwrap(e.state.company(id))
+        return SupplyCatalogue.cogsEffect(e.state, co, try XCTUnwrap(e.data.catalog[co.type]))
     }
 
     private func contract(_ id: String, buyer: Int, listing l: String) -> SupplyContract {
@@ -59,11 +64,11 @@ final class WorldAliveTests: XCTestCase {
 
     func testASignedFriendContractKeepsTheDiscount() throws {
         var (e, id) = try engine()
-        XCTAssertTrue(e.signPlayerSupplier(contract: contract("C1", buyer: id, listing: "a"), listing: listing("a", price: 1), weeklyMarketSpend: 100_000))
-        let plain = try XCTUnwrap(e.goodsCostFactor(companyID: id))
+        XCTAssertTrue(e.signPlayerSupplier(contract: contract("C1", buyer: id, listing: "a"), listing: listing("a"), weeklyMarketSpend: 100_000))
+        let plain = try costFactor(e, id)
         XCTAssertEqual(PlayerSupply.contracts(e.state).first?.friend, false)
-        XCTAssertTrue(e.signPlayerSupplier(contract: contract("C2", buyer: id, listing: "b"), listing: listing("b", price: 1, friend: true), weeklyMarketSpend: 100_000))
-        let friend = try XCTUnwrap(e.goodsCostFactor(companyID: id))
+        XCTAssertTrue(e.signPlayerSupplier(contract: contract("C2", buyer: id, listing: "b"), listing: listing("b", friend: true), weeklyMarketSpend: 100_000))
+        let friend = try costFactor(e, id)
         XCTAssertLessThan(friend, plain)
         XCTAssertEqual(PlayerSupply.contracts(e.state).first?.friend, true)
         let saved = PlayerSupply.contracts(e.state)

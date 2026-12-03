@@ -210,7 +210,6 @@ public enum Payday {
         s.companies[i] = co
         let wasCut = co.int("supCut")
         if short > context.currency(co.countryCode, s).scaledPrice(1500) {
-            if let d = data { SupplyTerms.billsMissed(&s, companyIndex: i, data: d) }
             cfg.billShortMonths += 1
             if cfg.billShortMonths == 1 {
                 let cur = context.currency(co.countryCode, s)
@@ -221,15 +220,13 @@ public enum Payday {
         } else { cfg.billShortMonths = 0 }
         let cutoffOn = (data?.balance.firstYear ?? FirstYear.bundled).supplierCutoffActive(week: s.week)
         let level = !cutoffOn ? 0 : cfg.billShortMonths >= 3 ? 2 : cfg.billShortMonths >= 2 ? 1 : 0
-        if level > 0 || s.companies[i].raw["supCutB"] != nil { s.companies[i].set("supCutB", level); if level == 0 { s.companies[i].raw.removeValue(forKey: "supCutB") } }
-        let level2 = max(level, SupplyTerms.invoiceCutLevel(s.companies[i], week: s.week))
-        s.companies[i].set("supCut", level2)
-        if level2 > wasCut {
-            let body = level2 == 1 ? "After repeated missed bills suppliers only deliver stock against cash in the account. Pay what is overdue to get credit terms back."
+        s.companies[i].set("supCut", level)
+        if level > wasCut {
+            let body = level == 1 ? "After repeated missed bills suppliers only deliver stock against cash in the account. Pay what is overdue to get credit terms back."
                                    : "Suppliers refuse new stock until the overdue bills are paid. Sales will suffer."
-            if level2 == 1 { s.addDeskNotice("finance", company: co, data: data, title: "Suppliers want cash at \(co.name)", body: body) }
+            if level == 1 { s.addDeskNotice("finance", company: co, data: data, title: "Suppliers want cash at \(co.name)", body: body) }
             else { s.addMessage(from: co.name, title: "Suppliers stop delivering to \(co.name)", body: body, companyID: co.id, tone: "bad", sev: 3) }
-        } else if level2 == 0 && wasCut > 0 {
+        } else if level == 0 && wasCut > 0 {
             s.addDeskNotice("finance", company: co, data: data, title: "Suppliers deliver normally again", body: "The overdue bills at \(co.name) are paid. Suppliers are back on normal terms.", tone: "good", sev: 1)
         }
         s.companies[i].set("pr29", cfg.json)

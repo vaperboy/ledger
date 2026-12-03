@@ -144,17 +144,15 @@ do $$
 declare a uuid := pg_temp.mk_player('Supply Buyer'); c uuid := pg_temp.mk_player('Supply Seller'); lid uuid; cid uuid;
         ln text := (select line_id from public.supply_trade_lines where trade_id = 'bakery' order by line_id limit 1);
 begin
-  insert into public.supply_listings (owner_id, company_key, company_name, trade_id, city, region, line_id, price_tier, quality_tier, capacity_per_week,
+  insert into public.supply_listings (owner_id, company_key, company_name, trade_id, city, region, line_id, capacity_per_week,
                                       lead_days, min_order, terms_days, unit_value, currency)
-    values (c, 'own.80', 'Sec Bakes', 'bakery', 'Leeds', 'GB', ln, 1, 1, 100, 3, 1, 14, 10, 'USD') returning id into lid;
+    values (c, 'own.80', 'Sec Bakes', 'bakery', 'Leeds', 'GB', ln, 100, 3, 1, 14, 10, 'USD') returning id into lid;
   perform pg_temp.as_user(a);
-  cid := (public.sign_supply_contract('own.81', ln, lid, 15, 'USD') ->> 'id')::uuid;
+  insert into public.supply_contracts (buyer_id, buyer_company_key, line_id, listing_id, supplier_id, supplier_name, units_per_week, unit_price, need)
+    values (a, 'own.81', ln, lid, c, 'Supply Seller', 15, 10, 15) returning id into cid;
   perform public.end_supply_contract('own.81', ln);
   if pg_temp.sum_kind(c, 'supply_end_fee') <= 0 or pg_temp.sum_kind(a, 'supply_end_fee') <> -pg_temp.sum_kind(c, 'supply_end_fee') then
     raise exception 'ending a supply deal did not charge the buyer what the supplier got';
-  end if;
-  if to_regprocedure('private.supply_fill()') is not null then
-    perform pg_temp.expect_error(format('select public.sign_supply_contract(''own.82'', %L, %L, 2000000000, ''USD'')', ln, lid), 'invalid_units');
   end if;
 end $$;
 
@@ -164,9 +162,9 @@ declare a uuid := pg_temp.mk_player('Huge Buyer'); c uuid := pg_temp.mk_player('
 begin
   if to_regprocedure('private.supply_fill()') is null then return; end if;
   ln := (select line_id from public.supply_trade_lines where trade_id = 'bakery' order by line_id limit 1);
-  insert into public.supply_listings (owner_id, company_key, company_name, trade_id, city, region, line_id, price_tier, quality_tier, capacity_per_week,
+  insert into public.supply_listings (owner_id, company_key, company_name, trade_id, city, region, line_id, capacity_per_week,
                                       lead_days, min_order, terms_days, unit_value, currency)
-    values (c, 'own.90', 'Huge Bakes', 'bakery', 'Leeds', 'US', ln, 1, 1, 1000000, 3, 1, 14, 10, 'USD') returning id into lid;
+    values (c, 'own.90', 'Huge Bakes', 'bakery', 'Leeds', 'US', ln, 1000000, 3, 1, 14, 10, 'USD') returning id into lid;
   insert into public.supply_contracts (buyer_id, buyer_company_key, line_id, listing_id, supplier_id, supplier_name, units_per_week, unit_price, need)
     values (a, 'own.91', ln, lid, c, 'Huge Seller', 1000000, 10, 1000000);
   update public.profiles set last_seen_at = now() where id in (a, c);
@@ -252,7 +250,7 @@ end $$;
 do $$
 declare f text;
 begin
-  foreach f in array array['public.sign_supply_contract(text,text,uuid,integer,text)', 'public.end_supply_contract(text,text)',
+  foreach f in array array['public.end_supply_contract(text,text)',
                            'public.place_exchange_order(uuid,public.exchange_side,bigint,numeric,text)', 'public.record_player_event(text,text,text,text,integer,text,text,text)',
                            'public.call_venture_emergency(uuid,public.venture_kind,jsonb)', 'public.open_venture_meeting(uuid,jsonb,boolean,boolean)'] loop
     continue when to_regprocedure(f) is null;

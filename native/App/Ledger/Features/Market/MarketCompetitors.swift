@@ -179,7 +179,7 @@ struct RivalCompanyPage: View {
             .padding(.horizontal, MB.Space.m)
             .mbCard()
             if let owner = company.owner?.id, let key = company.companyKey {
-                SellerPriceList(target: DeskRequestTarget(sellerID: owner, companyKey: key, companyName: company.name, product: company.trade))
+                RegularOrderRequest(target: DeskRequestTarget(sellerID: owner, companyKey: key, companyName: company.name, product: company.trade))
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(MB.Space.m)
                     .mbCard()

@@ -133,7 +133,6 @@ testF7CF02_GroupEditor 4 1
 testF7CH01_FranchiseMap 4 1
 testF7CH02_BrandMeeting 5 1
 testF7CI01_Suppliers 3 1
-testF7CI02_StockOrder 5 1
 testF7CJ01_StartupCard 4 4
 testF7CJ02_YoursTab 3 1
 testF7CJ03_FoundSheet 5 1

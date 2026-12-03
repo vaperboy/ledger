@@ -10,7 +10,6 @@ struct SupplierRecordsSummary: ScreenSummary {
         var detail: String
         var value: String
         var note: String
-        var current: Bool
     }
 
     var lines: [Line]
@@ -27,12 +26,8 @@ struct SupplierRecordsSummary: ScreenSummary {
         let lines: [Line] = records.map { (s: SupplierRecord) -> Line in
             var sub: String = s.relationship
             if s.discount > 0.0001 { sub += " \u{00B7} " + NumberStyle.home.percent(s.discount, decimals: 0) + " discount" }
-            if s.isCurrentGoodsSupplier { sub += " \u{00B7} goods" }
-            if s.isCurrentRepairSupplier { sub += " \u{00B7} repairs" }
-            let open: Bool = s.openInvoices > 0.5
-            return Line(id: s.id, name: s.name, detail: sub, value: open ? fmt.short(s.openInvoices) : "",
-                        note: open ? "open bills" : (s.purchasesTotal > 0.5 ? fmt.short(s.purchasesTotal) + " bought" : ""),
-                        current: s.isCurrentGoodsSupplier || s.isCurrentRepairSupplier)
+            return Line(id: s.id, name: s.name, detail: sub, value: s.purchasesTotal > 0.5 ? fmt.short(s.purchasesTotal) : "",
+                        note: s.purchasesTotal > 0.5 ? "bought" : "")
         }
         return SupplierRecordsSummary(lines: lines, total: all.count, matches: records.count)
     }
@@ -68,7 +63,7 @@ struct CompanySupplierRecords: View {
                             NavigationLink {
                                 CompanySupplierRecordPage(companyID: co.id, supplierID: l.id)
                             } label: {
-                                SupplierRow(name: l.name, detail: l.detail, value: l.value, valueNote: l.note, current: l.current, identifier: "supplier-record-row")
+                                SupplierRow(name: l.name, detail: l.detail, value: l.value, valueNote: l.note, identifier: "supplier-record-row")
                             }
                             .buttonStyle(MBPressStyle())
                             .mbStagger(showAll && n >= Self.collapsed ? n - Self.collapsed : 0)
@@ -129,19 +124,13 @@ struct CompanySupplierRecordPage: View {
     }
 
     private func terms(_ s: SupplierRecord, _ fmt: BankFmt) -> some View {
-        var roles: [String] = []
-        if s.isCurrentGoodsSupplier { roles.append("Supplies your goods") }
-        if s.isCurrentRepairSupplier { roles.append("Services your equipment") }
-        let role: String = roles.isEmpty ? "No standing arrangement" : roles.joined(separator: ", ")
         let discount: String = s.discount > 0.0001 ? NumberStyle.home.percent(s.discount, decimals: 1) : "None"
         return VStack(alignment: .leading, spacing: 0) {
             Text("Agreement and terms").mbText(.cardTitle, color: MB.ink).padding(.bottom, MB.Space.s)
-            SupplierFact(label: "Arrangement", value: role)
             SupplierFact(label: "Agreement", value: s.agreement ?? "No written agreement")
             SupplierFact(label: "Discount", value: discount)
             SupplierFact(label: "Rating", value: NumberStyle.home.number(s.rating, decimals: 1))
             SupplierFact(label: "Bought in total", value: fmt.full(s.purchasesTotal))
-            SupplierFact(label: "Open bills", value: fmt.full(s.openInvoices), tint: s.openInvoices > 0.5 ? MB.caution : nil)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .mbCard()
@@ -194,21 +183,19 @@ struct SupplierRow: View {
     var value: String = ""
     var valueTint: Color? = nil
     var valueNote: String = ""
-    var current: Bool = false
     var identifier: String = ""
 
     var body: some View {
         MBRow(title: name, subtitle: detail, leading: {
             ZStack {
-                Circle().fill(MB.well).overlay(Circle().strokeBorder(current ? MB.brass : MB.hair, lineWidth: MB.Stroke.hair))
-                MBIconView(current ? .check : .cart, size: MB.Icon.s, color: current ? MB.brass : MB.inkFaint)
+                Circle().fill(MB.well).overlay(Circle().strokeBorder(MB.hair, lineWidth: MB.Stroke.hair))
+                MBIconView(.cart, size: MB.Icon.s, color: MB.inkFaint)
             }
             .frame(width: 36, height: 36)
         }, trailing: {
             VStack(alignment: .trailing, spacing: MB.Space.xxs) {
-                if !value.isEmpty { Text(value).mbText(.rowFigure, color: valueTint ?? MB.caution) }
+                if !value.isEmpty { Text(value).mbText(.rowFigure, color: valueTint ?? MB.ink) }
                 if !valueNote.isEmpty { Text(valueNote).mbText(.caption, color: MB.inkFaint) }
-                if current { MBStatusPill(text: "In use", state: .live) }
             }
         })
         .mbIdentifier(identifier)

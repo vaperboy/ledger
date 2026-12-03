@@ -178,7 +178,7 @@ public enum IntercompanySupply {
             if let terms = SupplyTerms.groupTerm(l["tm"].string), terms.days > 0, got > 0 {
                 Payments.companyReceives(&s, companyID: b.id, amount: got, category: nil, label: nil)
                 Payments.book(&s, companyID: b.id, category: K.category, amount: -jsRound(got))
-                SupplyTerms.issue(&s, buyer: b.id, provider: sp.id, vendorID: "", name: sp.name, kind: K.id, amount: got * pf, weeks: terms.weeks)
+                SupplyTerms.issue(&s, buyer: b.id, provider: sp.id, name: sp.name, kind: K.id, amount: got * pf, weeks: terms.weeks)
                 Payments.book(&s, companyID: b.id, category: K.category, amount: jsRound(got * pf))
                 Payments.book(&s, companyID: sp.id, category: "rev", amount: jsRound(got * pf))
                 Payments.companyPays(&s, companyID: sp.id, amount: got * vr, category: "cogs", label: nil)

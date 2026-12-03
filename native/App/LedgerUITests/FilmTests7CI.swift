@@ -29,14 +29,4 @@ final class FilmTests7CI: XCTestCase {
         openSuppliers()
         Thread.sleep(forTimeInterval: 3)
     }
-
-    func testF7CI02_StockOrder() {
-        launch()
-        openSuppliers()
-        app.buttons["suppliers-order"].tap()
-        Thread.sleep(forTimeInterval: 1)
-        let first = app.buttons.matching(NSPredicate(format: "label CONTAINS 'units/week'")).firstMatch
-        if first.waitForExistence(timeout: 3) { first.tap() }
-        Thread.sleep(forTimeInterval: 5)
-    }
 }

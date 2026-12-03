@@ -68,12 +68,12 @@ final class BalanceAuditTests: XCTestCase {
 
     private func listing(_ id: String, stopped: Bool = false, paused: Bool = false, stopsDay: Int? = nil, committed: Int = 0) -> SupplyListing {
         SupplyListing(id: id, ownerID: "owner-\(id)", ownerName: "Name \(id)", profileCode: "P-\(id)", companyName: "Co \(id)", companyID: nil, tradeID: "wholesale", tradeName: "Wholesaler",
-                      city: "Leeds", region: "North", lineID: "food", lineName: "Food and drink stock", priceTier: 1, qualityTier: 1, capacityPerWeek: 300, leadDays: 2, minOrder: 10, termsDays: 14,
+                      city: "Leeds", region: "North", lineID: "food", lineName: "Food and drink stock", unitFactor: 1, capacityPerWeek: 300, leadDays: 2, minOrder: 10, termsDays: 14,
                       linkKey: "key-\(id)", record: DeliveryRecord(weeksTrading: 20, ordersTotal: 40, ordersOnTime: 39, unitsPromised: 800, unitsDelivered: 790, cleanWeeks: 12, lifetimeUnits: 790),
                       paused: paused, stopped: stopped, committedUnits: committed, country: "UK", stopsDay: stopsDay)
     }
 
-    func testAListingThatHasStoppedCannotBeSignedOrOrdered() throws {
+    func testAListingThatHasStoppedCannotBeSigned() throws {
         var e = try ChainsTests.engine("UK", seed: 777)
         let id = ChainsTests.start(&e, "grocery")
         e.update { s, _, _ in
@@ -87,7 +87,6 @@ final class BalanceAuditTests: XCTestCase {
         XCTAssertFalse(e.signPlayerSupplier(contract: contract("s"), listing: listing("s", stopped: true), weeklyMarketSpend: 100_000))
         XCTAssertFalse(e.signPlayerSupplier(contract: contract("p"), listing: listing("p", paused: true), weeklyMarketSpend: 100_000))
         XCTAssertFalse(e.signPlayerSupplier(contract: contract("d"), listing: listing("d", stopsDay: 400), weeklyMarketSpend: 100_000))
-        XCTAssertEqual(e.orderFromSupplier(companyID: id, listing: listing("s", stopped: true), units: 20), .badOrder)
         XCTAssertTrue(e.playerSupplyContracts.isEmpty)
         XCTAssertTrue(e.signPlayerSupplier(contract: contract("ok"), listing: listing("ok"), weeklyMarketSpend: 100_000))
     }

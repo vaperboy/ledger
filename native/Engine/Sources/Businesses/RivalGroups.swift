@@ -7,11 +7,11 @@ public enum RivalGroups {
     struct Strategy { var name: String, text: String, margin: Double, growth: Double, leverage: Double, weights: [(String, Double)] }
     static let strategies: [(String, Strategy)] = [
         ("cost", Strategy(name: "Cost leader", text: "Low prices and thin margins. Wins on volume.", margin: 0.055, growth: 0.006, leverage: 0.5,
-                          weights: [("undercut", 6), ("beside", 2), ("buyrival", 1), ("buysup", 2), ("poach", 1), ("abroad", 1), ("campaign", 1)])),
+                          weights: [("undercut", 6), ("beside", 2), ("buyrival", 1), ("poach", 1), ("abroad", 1), ("campaign", 1)])),
         ("premium", Strategy(name: "Premium", text: "Higher prices, better quality, a strong brand.", margin: 0.14, growth: 0.005, leverage: 0.3,
                              weights: [("campaign", 4), ("poach", 1.5), ("beside", 1), ("buyrival", 1), ("abroad", 2), ("raise", 3)])),
         ("acq", Strategy(name: "Acquirer", text: "Grows by buying others, often with borrowed money.", margin: 0.08, growth: 0.004, leverage: 0.9,
-                         weights: [("buyrival", 6), ("buysup", 3), ("abroad", 1), ("poach", 0.5)])),
+                         weights: [("buyrival", 6), ("abroad", 1), ("poach", 0.5)])),
         ("expand", Strategy(name: "Aggressive expander", text: "Opens new sites fast and takes risks.", margin: 0.07, growth: 0.011, leverage: 0.8,
                             weights: [("beside", 6), ("undercut", 2), ("abroad", 3), ("campaign", 2), ("poach", 1)])),
         ("cautious", Strategy(name: "Cautious", text: "Slow and steady, with a strong balance sheet.", margin: 0.11, growth: 0.003, leverage: 0.15,
@@ -227,8 +227,8 @@ public enum RivalGroups {
             var x = h.next() * tot
             var kindName = st.weights[0].0
             for w in st.weights { if x < w.1 { kindName = w.0; break }; x -= w.1 }
-            if ["undercut", "beside", "buysup", "poach"].contains(kindName), sent >= 3 { continue }
-            if move(&s, id, kindName, &h, data: data), ["undercut", "beside", "buysup", "poach"].contains(kindName) { sent += 1 }
+            if ["undercut", "beside", "poach"].contains(kindName), sent >= 3 { continue }
+            if move(&s, id, kindName, &h, data: data), ["undercut", "beside", "poach"].contains(kindName) { sent += 1 }
         }
     }
 
@@ -381,36 +381,8 @@ public enum RivalGroups {
                                    .option("Let them go", "They leave in two weeks. You need a new manager.")],
                          action: "g27poach", data: .object(["co": .number(Double(co.id)), "n": .number(Double(n.id)), "g": .string(id), "offer": .number(offer)]), expiresWeek: week + 2)
             return true
-        case "buysup":
-            let T = targets(s, g, data: data)
-            guard !T.isEmpty, !troubled else { return false }
-            let co = s.companies[T[Int(h.next() * Double(T.count)) % T.count]]
-            guard let v = goodsSupplier(s, co, data: data), s.rest["g27"]?["vown"][v.id].isNull ?? true, cooldown("sup:" + v.id, 80) else { return false }
-            s.rest["g27"]?["vown"][v.id] = .string(id)
-            pay(&g, g["rev"].double * 0.08)
-            logMove(&g, week: week, "Bought the supplier \(v.name)"); save()
-            var hit: [String] = []
-            for j in s.companies.indices where s.companies[j].status == .open {
-                if let w = goodsSupplier(s, s.companies[j], data: data), w.id == v.id {
-                    hit.append(s.companies[j].name)
-                    PriceMoves.addModifier(&s, j, key: "cogsup", multiplier: 1.06, weeks: 520)
-                }
-            }
-            s.addMessage(from: "Market", title: "\(name) bought your supplier \(v.name)",
-                         body: "\(v.name), which supplies \(hit.joined(separator: ", ")), now belongs to \(name), a competitor. Prices to you go up about 6% and deliveries come second to their own shops.",
-                         companyID: co.id, tone: "bad", sev: 1)
-            return true
         default: return false
         }
-    }
-
-    static func goodsSupplier(_ s: GameState, _ co: Company, data: GameData) -> (id: String, name: String)? {
-        Suppliers.goodsVendor(s, company: co, data: data).flatMap { $0.isStandard ? nil : (id: $0.id, name: $0.name) }
-    }
-
-    public static func supplierOwner(_ s: GameState, vendorID: String) -> String? {
-        let o = s.rest["g27"]?["vown"][vendorID] ?? .null
-        return o.isNull ? nil : o.string
     }
 
     public static func answerPoach(_ s: inout GameState, message m: Message, option idx: Int, data: GameData) {

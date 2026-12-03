@@ -14,8 +14,6 @@ struct SupplyPageSummary: ScreenSummary {
     }
 
     var groups: [Group]
-    var ships: [InTransitSection.Ship]
-    var canOrder: Bool
 
     @MainActor static func build(_ e: GameEngine, _ co: Company, market: SupplyMarketStore) -> SupplyPageSummary {
         let lines: [SupplyGroup] = e.supplyLines(companyID: co.id)
@@ -26,11 +24,7 @@ struct SupplyPageSummary: ScreenSummary {
                 SupplierFacts.make(e, co, .line(r.id), market: market, rows: rows, inputs: inputs)
             })
         }
-        let cur: Currency = e.currency(for: co)
-        let ships: [InTransitSection.Ship] = e.shipmentsOnTheWay(companyID: co.id).map { (r: Shipments.Row) -> InTransitSection.Ship in
-            InTransitSection.Ship(row: r, goods: cur.short(r.goods))
-        }
-        return SupplyPageSummary(groups: groups, ships: ships, canOrder: e.stockOrderBasis(companyID: co.id) != nil)
+        return SupplyPageSummary(groups: groups)
     }
 }
 
@@ -39,7 +33,6 @@ struct CompanySupply: View {
     @ObservedObject private var market: SupplyMarketStore = SupplyMarketStore.shared
     var engine: GameEngine
     var company: Company
-    @State private var ordering = false
 
     var body: some View {
         let summary: SupplyPageSummary? = store.summary("supply.\(company.id).\(market.revision)") { (e: GameEngine) -> SupplyPageSummary in
@@ -47,7 +40,6 @@ struct CompanySupply: View {
         }
         let firstID: String? = summary?.groups.first?.facts.first?.id
         VStack(alignment: .leading, spacing: MB.Space.l) {
-            yourSupply()
             if let summary {
                 ForEach(summary.groups) { (g: SupplyPageSummary.Group) in
                     SupplyPageSummary.section(g.name, g.facts) { (f: SupplierFacts) in supplierRow(f, first: f.id == firstID) }
@@ -57,17 +49,7 @@ struct CompanySupply: View {
                         .mbCard()
                         .accessibilityIdentifier("empty-supply")
                 }
-                InTransitSection(rows: summary.ships)
-                if summary.canOrder {
-                    Button("Order stock once") { ordering = true }
-                        .buttonStyle(MBSecondaryButtonStyle(size: .regular))
-                        .frame(maxWidth: .infinity)
-                        .accessibilityIdentifier("suppliers-order")
-                }
             }
-        }
-        .mbSheet(isPresented: $ordering, title: "Order stock", detent: .full) {
-            StockOrderPopup(companyID: company.id, onDone: { ordering = false }).environment(store)
         }
         .task { market.sync(store) }
         .onChange(of: store.engine?.state.week) { _, _ in market.sync(store) }
@@ -76,33 +58,6 @@ struct CompanySupply: View {
     private func supplierRow(_ f: SupplierFacts, first: Bool) -> some View {
         SupplierListRow(facts: f, identifier: "supplier-row-" + f.id) { store.push(.supplier(company.id, f.subject.id)) }
             .coachAnchor(.supplierRow, enabled: first)
-    }
-
-    @ViewBuilder private func yourSupply() -> some View {
-        let lines: [String] = SupplyMarketCatalogue.supplies[company.type] ?? []
-        let mine: [SupplyListing] = lines.flatMap { (line: String) -> [SupplyListing] in
-            market.service.listings(lineID: line).filter { (l: SupplyListing) -> Bool in l.companyID == company.id }
-        }
-        if !mine.isEmpty {
-            VStack(alignment: .leading, spacing: MB.Space.s) {
-                Text("You supply").mbText(.cardTitle, color: MB.ink).accessibilityAddTraits(.isHeader)
-                ForEach(mine) { (l: SupplyListing) in
-                    VStack(alignment: .leading, spacing: 0) {
-                        MBRow(title: l.lineName, subtitle: l.companyName, leading: {
-                            SupplierLogo(logoID: l.logoID, name: l.companyName)
-                        }, trailing: {
-                            MBStatusPill(text: l.paused ? "Paused" : "Open for orders", state: l.paused ? .tight : .ok)
-                        })
-                        SupplierFact(label: "Price", value: SupplyMarketWords.price(l.priceTier))
-                        SupplierFact(label: "Capacity", value: "\(SupplyGuards.effectiveCapacity(l)) units a week")
-                        SupplierFact(label: "Lead time", value: SupplyMarketWords.lead(l.leadDays))
-                    }
-                    .accessibilityElement(children: .combine)
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .mbCard()
-        }
     }
 }
 

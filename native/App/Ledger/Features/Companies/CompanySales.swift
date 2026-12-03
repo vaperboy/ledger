@@ -25,13 +25,14 @@ struct SalesSummary: ScreenSummary {
     var canList: Bool
     var service: Bool
     var needsFirstChoice: Bool
+    var hasDesk: Bool
     var items: [ItemRowSummary]
 
     private static let listingTrades: Set<String> = ["webdev", "gamestudio", "startup", "mktg", "furniture", "factory", "hardware", "electrician", "plumber", "handy"]
 
     static func make(_ e: GameEngine, companyID: Int) -> SalesSummary {
         guard let co = e.state.company(companyID) else {
-            return SalesSummary(week: 0, revenue: [], caption: "", marketing: 0, supportsAddons: false, canList: false, service: false, needsFirstChoice: false, items: [])
+            return SalesSummary(week: 0, revenue: [], caption: "", marketing: 0, supportsAddons: false, canList: false, service: false, needsFirstChoice: false, hasDesk: false, items: [])
         }
         let cur: Currency = e.currency(for: co)
         let sales: [SalesItem] = e.salesItems(companyID: companyID)
@@ -59,7 +60,8 @@ struct SalesSummary: ScreenSummary {
         return SalesSummary(week: co.lastWeekRevenue, revenue: Array(health.revenueSeries.suffix(12)), caption: caption, marketing: spend,
                             supportsAddons: DealerAddons.supports(co), canList: listingTrades.contains(co.type),
                             service: !sales.isEmpty && sales.allSatisfy { (i: SalesItem) -> Bool in i.isService },
-                            needsFirstChoice: sales.isEmpty && co.status == .open && e.needsFirstItemChoice(companyID: companyID), items: rows)
+                            needsFirstChoice: sales.isEmpty && co.status == .open && e.needsFirstItemChoice(companyID: companyID),
+                            hasDesk: e.salesDesk(companyID: companyID) != nil, items: rows)
     }
 }
 
@@ -146,6 +148,8 @@ struct CompanySales: View {
             CompanyInventorySection(companyID: company.id, tradeID: company.type)
         } else if company.type == CarDealer.tradeID {
             CarDealerSection(engine: engine, company: company)
+        } else if s.hasDesk {
+            CompanySalesDesk(company: company)
         } else if s.items.isEmpty && !s.needsFirstChoice {
             MBEmptyState(drawing: .emptyProducts, title: "Nothing on sale yet. Add a product or service to start taking money.",
                          actionTitle: "Add a product", action: { sheet = .newItem(s.service) })

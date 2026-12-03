@@ -84,7 +84,7 @@ enum MBRivalEvents {
             return e
         },
         MBEventSample(row: .rivalGroupMove, name: EventRow.rivalGroupMove.rawValue) {
-            var e = sample(.rivalGroupMove, title: "Thomas Services bought your supplier Acme", text: "Acme now answers to Thomas Services.")
+            var e = sample(.rivalGroupMove, title: "A rival is struggling", text: "Thomas Services is losing money and may sell.")
             e.lead = .crest(MBEventKit.rivalCrest("Thomas Services"), greyed: false)
             return e
         },

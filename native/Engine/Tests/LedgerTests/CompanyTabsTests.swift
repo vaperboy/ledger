@@ -15,8 +15,6 @@ final class CompanyTabsTests: XCTestCase {
         let ins = e.adviserOffers(companyID: id, kind: .insurer)
         XCTAssertEqual(e.chooseAdviser(companyID: id, kind: .insurer, providerID: ins[0]["id"].int), .done)
         XCTAssertEqual(e.toggleInsurancePolicy(companyID: id, product: "prop"), .done)
-        _ = e.supplierCandidates(companyID: id, scope: "goods")
-        e.chooseGoodsClass(companyID: id, goodsClass: 2)
         XCTAssertEqual(e.give(giftID: "food", countryCode: e.state.homeCountryCode, cityID: e.state.player.cityID), .ok)
         XCTAssertTrue(e.chooseAmbition(path: "dynasty"))
         for _ in 0..<(7 * 30) { e.nextDay() }

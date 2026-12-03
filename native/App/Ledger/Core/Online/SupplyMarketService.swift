@@ -25,15 +25,40 @@ enum SupplyMarketPlayersSource {
     nonisolated(unsafe) static var provider: SupplyMarketPlayers?
 }
 
+struct SupplyOfferDraft: Equatable {
+    var buyerCompanyID: Int
+    var lineID: String
+    var listingID: String
+    var units: Int
+    var unitFactor: Double
+    var weeks: Int
+}
+
+struct SupplyWantDraft: Equatable {
+    var buyerCompanyID: Int
+    var lineID: String
+    var units: Int
+    var unitFactor: Double
+    var weeks: Int
+}
+
+struct SupplyOfferAnswer: Equatable {
+    enum Kind: Equatable {
+        case accepted(SupplyContract?)
+        case declined
+        case expired
+        case countered(SupplyOffers.Counter)
+    }
+
+    var offerID: String
+    var kind: Kind
+}
+
 enum SupplyMarketEvent: Equatable {
     case shortDelivery(listingID: String)
     case delivery(listingID: String, promised: Int, delivered: Int, orders: Int, late: Int)
     case supplierEnded(SupplyFallback)
-}
-
-enum SupplySignResult: Equatable {
-    case signed(SupplyContract)
-    case refused(String)
+    case answered(SupplyOfferAnswer)
 }
 
 struct SupplierProfile: Equatable {
@@ -53,16 +78,19 @@ protocol SupplyMarketService: AnyObject {
     func knownSuppliers() -> Set<String>
     func setKnown(ownerID: String, _ known: Bool)
     func contract(buyerCompanyID: Int, lineID: String) -> SupplyContract?
-    func sign(buyerCompanyID: Int, lineID: String, listingID: String, unitsPerWeek: Int, today: Int) -> SupplySignResult
     func endContract(buyerCompanyID: Int, lineID: String)
-    func reserve(listingID: String, units: Int, today: Int) -> String?
     var buyerLinkKeys: Set<String> { get }
-    func randomPick(lineID: String, units: Int, today: Int, seed: String, excluding: Set<String>) -> SupplyListing?
-    func wellKnown(lineID: String, units: Int, today: Int) -> [SupplyListing]
 
     var ownerID: String { get }
     func restore(contracts: [SupplyContract])
     func openContractsAsSupplier(ownerID: String) -> Int
+
+    func marketPrice(currency: String) -> Double?
+    func currency(listingID: String) -> String?
+    func sendOffer(_ draft: SupplyOfferDraft, today: Int) async throws -> String
+    func answerCounter(offerID: String, accept: Bool) async throws -> Bool
+    func postWant(_ draft: SupplyWantDraft, currency: String) async throws
+    func withdrawWant(buyerCompanyID: Int, lineID: String) async throws
 
     func advance(today: Int) -> [SupplyMarketEvent]
     func supplierStopped(ownerID: String, reason: SupplyEnd) -> [SupplyFallback]
@@ -100,6 +128,7 @@ protocol SupplyMarketService: AnyObject {
         if let server = service as? SupabaseSupplyMarketService {
             server.keep(only: Set(e.playerSupplyContracts.map { (c: SupplyContract) -> String in c.id }))
             server.follow(offers: e.ownSupplyOffers, currencies: e.supplyCurrencies)
+            for c in server.newContracts(today: Self.today(e)) { book(store, contract: c) }
         }
         let today: Int = Self.today(e)
         for ev in service.advance(today: today) {
@@ -110,6 +139,8 @@ protocol SupplyMarketService: AnyObject {
                 _ = store.act { $0.reportShortDelivery(listingID: listingID) }
             case .supplierEnded(let f):
                 fallBack(store, f)
+            case .answered(let a):
+                record(store, a)
             }
         }
     }
@@ -118,22 +149,102 @@ protocol SupplyMarketService: AnyObject {
         for f in service.supplierStopped(ownerID: service.ownerID, reason: .accountDeleted) { fallBack(store, f) }
     }
 
-    func sign(_ store: GameStore, companyID: Int, lineID: String, listing: SupplyListing, weeklyMarketSpend: Double) -> SupplySignResult {
-        guard let e = store.engine else { return .refused("There is no game open.") }
+    func marketWeekly(_ e: GameEngine, companyID: Int, lineID: String) -> Double {
+        let row: SupplyRow? = e.supplyLines(companyID: companyID).flatMap { (g: SupplyGroup) -> [SupplyRow] in g.rows }.first { (r: SupplyRow) -> Bool in r.id == lineID }
+        return row?.offers.first(where: { (o: SupplyOfferRow) -> Bool in o.isNone })?.weekly ?? row?.weekly ?? 0
+    }
+
+    func sendOffer(_ store: GameStore, _ draft: SupplyOfferDraft) async -> String? {
+        guard let e = store.engine, let listing = service.listing(draft.listingID) else { return "That supplier is gone." }
         hydrate(e)
-        if e.playerSupplyFit(companyID: companyID, listing: listing, today: Self.today(e)) == .cannot { return .refused("They cannot supply what you need.") }
-        let need: Int = e.playerSupplyNeed(companyID: companyID, lineID: lineID)
-        let room: Int = SupplyGuards.effectiveCapacity(listing) - listing.committedUnits
-        let units: Int = max(listing.minOrder, min(need, max(1, room)))
-        let r = service.sign(buyerCompanyID: companyID, lineID: lineID, listingID: listing.id, unitsPerWeek: units, today: Self.today(e))
-        guard case .signed(let c) = r else { return r }
-        let current: SupplyListing = service.listing(listing.id) ?? listing
-        let booked: Bool = store.act { $0.signPlayerSupplier(contract: c, listing: current, weeklyMarketSpend: weeklyMarketSpend) } ?? false
-        guard booked else {
-            service.endContract(buyerCompanyID: companyID, lineID: lineID)
-            return .refused("This company cannot buy that from them.")
+        do {
+            let id: String = try await service.sendOffer(draft, today: Self.today(e))
+            let r: SettingResult? = store.act { $0.sendSupplyOffer(id: id, companyID: draft.buyerCompanyID, listing: listing, units: draft.units, unitFactor: draft.unitFactor, weeks: draft.weeks) }
+            if case .refused(let why)? = r { return why }
+            touch()
+            return nil
+        } catch {
+            return error.localizedDescription
         }
-        return r
+    }
+
+    func answerCounter(_ store: GameStore, offer: SupplyOffers.Offer, accept: Bool) async -> String? {
+        do {
+            let signed: Bool = try await service.answerCounter(offerID: offer.id, accept: accept)
+            if !accept || !signed {
+                _ = store.act { $0.declineSupplyCounter(id: offer.id) }
+                touch()
+                return accept ? "They can no longer supply that." : nil
+            }
+            _ = store.act { $0.acceptSupplyCounter(id: offer.id) }
+            sync(store)
+            return nil
+        } catch {
+            return error.localizedDescription
+        }
+    }
+
+    func postWant(_ store: GameStore, _ draft: SupplyWantDraft, currency: String) async -> String? {
+        guard store.engine != nil else { return "There is no game open." }
+        let id: String = UUID().uuidString
+        let r: SettingResult? = store.act { $0.postSupplyWant(id: id, companyID: draft.buyerCompanyID, lineID: draft.lineID, units: draft.units, weeks: draft.weeks) }
+        if case .refused(let why)? = r { return why }
+        do {
+            try await service.postWant(draft, currency: currency)
+            touch()
+            return nil
+        } catch {
+            if let w = store.engine?.supplyWants(companyID: draft.buyerCompanyID).first(where: { (x: SupplyOffers.Want) -> Bool in x.id == id }) {
+                _ = store.act { $0.withdrawSupplyWant(id: w.id) }
+            }
+            return error.localizedDescription
+        }
+    }
+
+    func withdrawWant(_ store: GameStore, want: SupplyOffers.Want) async {
+        _ = store.act { $0.withdrawSupplyWant(id: want.id) }
+        try? await service.withdrawWant(buyerCompanyID: want.buyerID, lineID: want.lineID)
+        touch()
+    }
+
+    func record(_ store: GameStore, _ a: SupplyOfferAnswer) {
+        guard let e = store.engine, let offer = SupplyOffers.offers(e.state).first(where: { (o: SupplyOffers.Offer) -> Bool in o.id == a.offerID }) else { return }
+        switch a.kind {
+        case .declined where offer.isOpen:
+            _ = store.act { $0.recordSupplyAnswer(id: offer.id, status: .declined) }
+            store.tell("Offer turned down", "\(offer.supplierName) turned down your offer.", tone: "n")
+        case .expired where offer.isOpen:
+            _ = store.act { $0.recordSupplyAnswer(id: offer.id, status: .expired) }
+        case .countered(let c) where offer.status == .sent:
+            _ = store.act { $0.recordSupplyAnswer(id: offer.id, status: .countered, counter: c) }
+            store.tell("Counter offer", "\(offer.supplierName) answered with a different price.", tone: "n")
+        case .accepted(let contract):
+            if offer.isOpen { _ = store.act { $0.recordSupplyAnswer(id: offer.id, status: .accepted) } }
+            if let contract { book(store, contract: contract) }
+        default:
+            break
+        }
+        touch()
+    }
+
+    private func book(_ store: GameStore, contract c: SupplyContract) {
+        guard let e = store.engine, let listing = service.listing(c.listingID), e.state.company(c.buyerCompanyID) != nil else { return }
+        let spend: Double = marketWeekly(e, companyID: c.buyerCompanyID, lineID: c.lineID)
+        let accepted: SupplyOffers.Offer? = e.supplyOffers(companyID: c.buyerCompanyID).first { (o: SupplyOffers.Offer) -> Bool in
+            o.status == .accepted && o.lineID == c.lineID && o.listingID == c.listingID
+        }
+        let booked: Bool
+        if let accepted {
+            booked = store.act { $0.signAcceptedSupplyOffer(offerID: accepted.id, contractID: c.id, listing: listing, startDay: c.startDay, weeklyMarketSpend: spend) } ?? false
+        } else {
+            booked = store.act { $0.signPlayerSupplier(contract: c, listing: listing, weeklyMarketSpend: spend) } ?? false
+        }
+        guard booked else {
+            service.endContract(buyerCompanyID: c.buyerCompanyID, lineID: c.lineID)
+            return
+        }
+        let who: String = listing.companyName.isEmpty ? listing.ownerName : listing.companyName
+        store.tell("Supplier signed", "\(who) now supplies \(listing.lineName.lowercased()).", tone: "good")
     }
 
     func end(_ store: GameStore, companyID: Int, lineID: String) -> String? {
@@ -146,17 +257,5 @@ protocol SupplyMarketService: AnyObject {
     func fallBack(_ store: GameStore, _ f: SupplyFallback) {
         _ = store.act { $0.applySupplierFallback(f) }
         store.tell(f.title, f.body, tone: "bad")
-    }
-
-    func order(_ store: GameStore, companyID: Int, listing: SupplyListing, units: Int) -> String? {
-        guard let e = store.engine else { return "There is no game open." }
-        if let why = service.reserve(listingID: listing.id, units: units, today: Self.today(e)) { return why }
-        let r: Shipments.OrderResult = store.act { $0.orderFromSupplier(companyID: companyID, listing: listing, units: units) } ?? .badOrder
-        switch r {
-        case .ok: return nil
-        case .noCash: return "The company cannot pay for it now."
-        case .notOpen: return "The company is not open."
-        default: return "This company cannot order that from them."
-        }
     }
 }

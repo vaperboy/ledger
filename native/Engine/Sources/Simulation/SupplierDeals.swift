@@ -4,7 +4,7 @@ import Countries
 import Finance
 import Businesses
 
-public enum SupplierProviderKind: String, Equatable, Sendable { case outside, outsideVendor, ownCompany, businessCustomer, repairVendor, noneFixed }
+public enum SupplierProviderKind: String, Equatable, Sendable { case outside, ownCompany, businessCustomer, noneFixed }
 
 public struct SupplierOption: Identifiable, Equatable, Sendable {
     public var id: String
@@ -20,16 +20,11 @@ public struct SupplierOption: Identifiable, Equatable, Sendable {
     public var relationship: Double?
     public var relationshipWord: String?
     public var nextLevel: String?
-    public var vendorID: String?
-    public var quality: String?
     public var reliability: String
     public var terms: String
     public var delivery: String
     public var risks: [String]
     public var blocked: String?
-    public var negotiable = false
-    public var dealExtra: Double?
-    public var coolingUntil: Int?
 }
 
 public struct PaymentTermChoice: Identifiable, Equatable, Sendable {
@@ -55,42 +50,18 @@ public struct SupplierInput: Identifiable, Equatable, Sendable {
 public extension GameEngine {
 
     func supplierInputs(companyID: Int) -> [SupplierInput] {
-        guard let co = state.company(companyID), co.status.isLive, let bd = data.catalog[co.type] else { return [] }
+        guard let co = state.company(companyID), co.status.isLive else { return [] }
         var out: [SupplierInput] = []
-        if Suppliers.hasGoods(bd, co) { out.append(supplierGoodsInput(co, bd)) }
-        if !bd.equipment.isEmpty { out.append(supplierRepairInput(co)) }
         for k in IntercompanySupply.kindsFor(co) { out.append(supplierKindInput(co, k)) }
         for n in out.indices {
-            out[n].governedBy = SupplyDeals.governedBy(state, co, input: out[n].id, data: data)
+            out[n].governedBy = SupplyDeals.governedBy(state, co, input: out[n].id)
             out[n].paymentTerms = supplierPaymentTerms(co, input: out[n].id)
-            for m in out[n].options.indices where out[n].options[m].kind == .outsideVendor || out[n].options[m].kind == .repairVendor {
-                guard let vid = out[n].options[m].vendorID, vid != Wholesale.id else { continue }
-                out[n].options[m].negotiable = out[n].governedBy == nil
-                out[n].options[m].coolingUntil = SupplyDeals.coolUntil(co, vendorID: vid, week: state.week)
-                if out[n].options[m].isCurrent, let d = SupplyDeals.deal(co, input: out[n].id, week: state.week), d.vendorID == vid { out[n].options[m].dealExtra = d.extraDiscount }
-            }
             out[n].current = out[n].options.first { $0.isCurrent }
         }
         return out
     }
 
     private func supplierPaymentTerms(_ co: Company, input: String) -> [PaymentTermChoice] {
-        func pct(_ x: Double) -> String { NumberStyle.home.percentPoints(abs(x) * 100, decimals: 1) }
-        if input == "goods" || input == "repair" {
-            let repair = input == "repair"
-            guard let v = repair ? Suppliers.repairVendor(state, company: co, data: data) : Suppliers.goodsVendor(state, company: co, data: data), !v.isStandard else { return [] }
-            let agreed = repair ? SupplyTerms.agreedRepairTerm(co) : SupplyTerms.agreedGoodsTerm(co)
-            let active = (repair ? SupplyTerms.repairTerm(state, co, data: data) : SupplyTerms.goodsTerm(state, co, data: data))?.id ?? "monthly"
-            let thing = repair ? "Each repair and upkeep bill" : "Each delivery"
-            return SupplyTerms.vendorTerms.map { t in
-                var detail = t.isMonthEnd ? (repair ? "Repair and upkeep bills are paid as they fall due, as usual." : "Bills are paid on the last day of the month, as usual.")
-                    : t.days == 0 ? "\(thing) is paid on the spot." : "\(thing) is invoiced and paid \(t.days) days later."
-                if t.priceEffect < 0 { detail += " \(pct(t.priceEffect)) off the price for paying at once." }
-                if t.priceEffect > 0 { detail += " \(pct(t.priceEffect)) added to the price for the credit." }
-                let blocked: String? = v.relationship >= t.minRelationship ? nil : "\(v.name) offers this only to \(Suppliers.relationshipWord(t.minRelationship).lowercased()) contacts or closer."
-                return PaymentTermChoice(id: t.id, name: t.name, detail: detail, isCurrent: t.id == active && (agreed != nil || t.isMonthEnd), blocked: blocked)
-            }
-        }
         guard let k = IntercompanySupply.kind(input), let l = IntercompanySupply.link(state, buyer: co.id, kind: k.id) else { return [] }
         let cur = l.termsID ?? "weekly"
         return SupplyTerms.groupTerms.map { t in
@@ -100,78 +71,19 @@ public extension GameEngine {
     }
 
     func supplierCurrentProviders(companyID: Int) -> [(inputID: String, title: String, provider: String)] {
-        guard let co = state.company(companyID), co.status.isLive, let bd = data.catalog[co.type] else { return [] }
+        guard let co = state.company(companyID), co.status.isLive else { return [] }
         var out: [(inputID: String, title: String, provider: String)] = []
-        if Suppliers.hasGoods(bd, co), let v = Suppliers.goodsVendor(state, company: co, data: data) { out.append((inputID: "goods", title: "Goods", provider: v.name)) }
-        if !bd.equipment.isEmpty, let v = Suppliers.repairVendor(state, company: co, data: data) { out.append((inputID: "repair", title: "Repairs and upkeep", provider: v.name)) }
         for k in IntercompanySupply.kindsFor(co) {
             if let l = IntercompanySupply.link(state, buyer: co.id, kind: k.id), let s = state.company(l.supplierID) {
                 out.append((inputID: k.id, title: k.name, provider: s.name))
             } else {
-                out.append((inputID: k.id, title: k.name, provider: Wholesale.name))
+                out.append((inputID: k.id, title: k.name, provider: "No supplier yet"))
             }
         }
         return out
     }
 
-    private func supplierYearlyRevenue(_ co: Company) -> Double {
-        let h = co.monthlyHistory.suffix(3)
-        return h.isEmpty ? co.lastWeekRevenue * 52 : h.reduce(0.0) { $0 + $1.revenue } / Double(h.count) * 12
-    }
-
     private func supplierPct(_ x: Double) -> String { "\(Int(saturating: (x * 100).rounded()))%" }
-
-    private func supplierVendorOption(_ v: Suppliers.Vendor, id: String, kind: SupplierProviderKind, change: SupplierSwitch, current: Bool) -> SupplierOption {
-        let next = Suppliers.nextDiscountTier(v.relationship)
-        let agreed = Suppliers.agreement(state, scope: "goods") == v.id
-        if v.isStandard {
-            return SupplierOption(id: id, kind: kind, name: v.name, subtitle: "National wholesale price", change: change, isCurrent: current, priceFactor: nil,
-                                  yearlyVsMarket: nil, yearlyVsCurrent: nil, discount: 0, relationship: nil, relationshipWord: nil, nextLevel: nil, vendorID: v.id,
-                                  quality: nil, reliability: String(format: "%.1f stars", v.rating), terms: "Wholesale price, no relationship discount", delivery: "With your regular orders", risks: [], blocked: nil)
-        }
-        let terms = v.discount > 0 ? "\(supplierPct(v.discount)) off every order from your relationship" + (agreed ? " (includes the board agreement)" : "") : "List price, no relationship discount yet"
-        return SupplierOption(id: id, kind: kind, name: v.name, subtitle: "\(v.owner) · \(v.relationshipWord)", change: change, isCurrent: current, priceFactor: nil,
-                              yearlyVsMarket: nil, yearlyVsCurrent: nil, discount: v.discount, relationship: v.relationship, relationshipWord: v.relationshipWord,
-                              nextLevel: next.map { "\($0.word) (from \(Int(saturating: $0.from.rounded()))): \(supplierPct($0.discount)) off every order" }, vendorID: v.id,
-                              quality: nil, reliability: String(format: "%.1f stars", v.rating), terms: terms, delivery: "With your regular orders", risks: [], blocked: nil)
-    }
-
-    private func supplierGoodsInput(_ co: Company, _ bd: Trade) -> SupplierInput {
-        let spend = supplierYearlyRevenue(co) * bd.costOfSales
-        let offers = Sourcing.offers(state, company: co, data: data, classes: marketing.goodsClasses)
-        let src = co.value("src")
-        let auto = src["v"].isNull || src["v"].string == "auto"
-        let curCost = offers.first { $0.current }?.costFactor
-        var options: [SupplierOption] = offers.map { o in
-            var x = supplierVendorOption(o.vendor, id: "v:" + o.vendor.id, kind: .outsideVendor, change: .goodsVendor(o.vendor.id), current: o.current)
-            x.priceFactor = o.costFactor
-            x.yearlyVsMarket = spend * (1 - o.costFactor)
-            x.yearlyVsCurrent = curCost.map { spend * ($0 - o.costFactor) }
-            x.quality = String(format: "%@ quality %+.0f points", Suppliers.goodsClassNames[min(2, max(0, o.goodsClass))], o.qualityShift)
-            x.risks = ["Price rises, failures and cut deliveries can hit you."]
-            return x
-        }
-        if let a = Suppliers.agreement(state, scope: "goods"), auto, let i = options.firstIndex(where: { $0.vendorID == a }) {
-            options[i].subtitle += " · board agreement for all companies"
-        }
-        return SupplierInput(id: "goods", title: "Goods", what: "What the business sells or uses up: stock, ingredients, materials", yearlySpend: spend,
-                             current: options.first { $0.isCurrent }, options: options, noOwnProvider: nil)
-    }
-
-    private func supplierRepairInput(_ co: Company) -> SupplierInput {
-        let cands = Suppliers.candidates(state, company: co, scope: "fix", data: data)
-        let cur = Suppliers.repairVendor(state, company: co, data: data)
-        func opt(_ v: Suppliers.Vendor) -> SupplierOption {
-            var x = supplierVendorOption(v, id: "f:" + v.id, kind: .repairVendor, change: .repairVendor(v.id), current: v.id == cur?.id)
-            x.terms = v.discount > 0 ? "\(supplierPct(v.discount)) off repair and upkeep bills" : "Standard bills, no discount yet"
-            x.risks = []
-            return x
-        }
-        var options: [SupplierOption] = cands.map(opt)
-        if let c = cur, !options.contains(where: { $0.vendorID == c.id }) { options.insert(opt(c), at: 0) }
-        return SupplierInput(id: "repair", title: "Repairs and upkeep", what: "Servicing of your equipment: the discount cuts every upkeep and service bill", yearlySpend: nil,
-                             current: options.first { $0.isCurrent }, options: options, noOwnProvider: nil)
-    }
 
     private func supplierKindInput(_ co: Company, _ k: IntercompanySupply.Kind) -> SupplierInput {
         let spend = IntercompanySupply.yearlySpend(co, k)
@@ -182,10 +94,9 @@ public extension GameEngine {
         let dway = k.delivered ? IntercompanySupply.deliveryWay(co.type, data.balance) : nil
         let outsideRel = dway.map { "\(Int(saturating: (($0.options["rel"] ?? 1) * 100).rounded()))% of orders reach the customer" }
         var options: [SupplierOption] = []
-        options.append(SupplierOption(id: "out", kind: .outside, name: Wholesale.name, subtitle: "National wholesale price", change: .outside, isCurrent: link == nil && acctLink == nil,
-                                      priceFactor: Wholesale.priceFactor, yearlyVsMarket: spend * (1 - Wholesale.priceFactor), yearlyVsCurrent: nil, discount: nil, relationship: nil, relationshipWord: nil, nextLevel: nil, vendorID: nil,
-                                      quality: nil, reliability: outsideRel ?? "Dependable",
-                                      terms: k.delivered ? "Wholesale price per delivered order (\(supplierPct(k.buyers[co.type] ?? 0)) of the order value), paid as you deliver" : "Wholesale price, paid as you buy",
+        options.append(SupplierOption(id: "out", kind: .outside, name: "No supplier yet", subtitle: "Open market price", change: .outside, isCurrent: link == nil && acctLink == nil,
+                                      priceFactor: 1, yearlyVsMarket: 0, yearlyVsCurrent: nil, discount: nil, relationship: nil, relationshipWord: nil, nextLevel: nil, reliability: outsideRel ?? "Dependable",
+                                      terms: k.delivered ? "Market price per delivered order (\(supplierPct(k.buyers[co.type] ?? 0)) of the order value), paid as you deliver" : "Market price, paid as you buy",
                                       delivery: k.delivered ? "Orders that are not delivered bring no customers" : (k.local ? "Same city" : "Same country"), risks: outsideRisk, blocked: nil))
         var own: [Company] = IntercompanySupply.suppliers(state, for: co, kind: k)
         if let l = link, !own.contains(where: { (c: Company) -> Bool in c.id == l.supplierID }), let sp = state.company(l.supplierID) { own.append(sp) }
@@ -202,7 +113,7 @@ public extension GameEngine {
                 let delivered: String? = isCur ? link.map { "\(Int(saturating: ($0.lastShare * 100).rounded()))% delivered last week" } : nil
                 options.append(SupplierOption(id: "o:\(sp.id):\(m.id)", kind: .ownCompany, name: sp.name, subtitle: "Yours · \(m.name)", change: .ownCompany(sp.id, mode: m.id), isCurrent: isCur,
                                               priceFactor: pf, yearlyVsMarket: spend * (1 - pf), yearlyVsCurrent: nil, discount: nil, relationship: nil, relationshipWord: nil, nextLevel: nil,
-                                              vendorID: nil, quality: nil, reliability: delivered ?? "Not measured until it delivers",
+                                              reliability: delivered ?? "Not measured until it delivers",
                                               terms: "\(m.name), settled weekly between the two companies' books; never above the usual price",
                                               delivery: k.local ? "Same city" : "Same country", risks: risks, blocked: nil))
             }
@@ -210,8 +121,8 @@ public extension GameEngine {
         if let a = acctLink, let c = AccountSupply.candidates(state, buyer: co.id, kind: k.id, data: data).first(where: { $0.accountID == a.accountID }) {
             options.append(SupplierOption(id: "c:\(c.accountID)", kind: .businessCustomer, name: c.accountName, subtitle: "Business customer of \(c.ownerCompanyName)",
                                           change: .businessCustomer(c.accountID), isCurrent: true, priceFactor: c.priceFactor, yearlyVsMarket: c.yearlySaving, yearlyVsCurrent: nil,
-                                          discount: nil, relationship: c.relationship, relationshipWord: Rivals.relationshipWord(c.relationship), nextLevel: nil, vendorID: nil,
-                                          quality: nil, reliability: "Warms every week you buy", terms: "2% below the usual price, plus your relationship discount",
+                                          discount: nil, relationship: c.relationship, relationshipWord: Rivals.relationshipWord(c.relationship), nextLevel: nil,
+                                          reliability: "Warms every week you buy", terms: "2% below the usual price, plus your relationship discount",
                                           delivery: k.local ? "Same city" : "Same country", risks: [], blocked: nil))
         }
         if let curPf = options.first(where: { $0.isCurrent })?.priceFactor {
@@ -246,27 +157,6 @@ public extension GameEngine {
             r = SupplyDeals.perform(&s, d, companyID: companyID, input: input, to: change)
         }
         return r
-    }
-
-    @discardableResult
-    mutating func negotiateSupplier(companyID: Int, input: String, vendorID: String, ask: Double) -> SupplyDeals.Talk {
-        var r = SupplyDeals.Talk.notAllowed
-        update { s, d, _ in r = SupplyDeals.negotiate(&s, d, companyID: companyID, input: input, vendorID: vendorID, ask: ask) }
-        return r
-    }
-
-    @discardableResult
-    mutating func setGoodsPaymentTerms(companyID: Int, term: String?) -> Bool {
-        var ok = false
-        update { s, d, _ in ok = SupplyTerms.setGoodsTerm(&s, companyID: companyID, term: term, data: d) }
-        return ok
-    }
-
-    @discardableResult
-    mutating func setRepairPaymentTerms(companyID: Int, term: String?) -> Bool {
-        var ok = false
-        update { s, d, _ in ok = SupplyTerms.setRepairTerm(&s, companyID: companyID, term: term, data: d) }
-        return ok
     }
 
     @discardableResult
