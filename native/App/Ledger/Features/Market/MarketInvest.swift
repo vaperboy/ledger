@@ -18,7 +18,6 @@ extension MarketUI.AssetClass {
         case .crypto: return .diamond
         case .fund: return .chartUp
         case .deposit: return .bank
-        case .startup: return .rocket
         case .groupStake, .partnership, .privateEquity: return .group
         case .managed: return .person
         }
@@ -266,11 +265,6 @@ struct PositionPage: View {
         switch p.assetClass {
         case .crypto:
             MBStatusPill(text: "Very volatile", state: .tight).frame(maxWidth: .infinity, alignment: .leading)
-        case .startup:
-            Button { store.selectTab(.projects) } label: {
-                MBRow(title: "Sold under Startups, in Your shares", chevron: true)
-            }
-            .buttonStyle(MBPressStyle())
         case .privateEquity:
             Text("Sells whole, at a discount").mbText(.caption, color: MB.inkSoft).frame(maxWidth: .infinity, alignment: .leading)
         case .fund, .deposit, .groupStake, .partnership, .managed:

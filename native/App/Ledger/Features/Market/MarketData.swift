@@ -22,14 +22,13 @@ enum MarketUI {
     }
 
     enum AssetClass: String, Hashable {
-        case crypto, fund, deposit, startup, privateEquity, groupStake, partnership, managed
+        case crypto, fund, deposit, privateEquity, groupStake, partnership, managed
         init(_ k: MarketAssetKind) {
             switch k {
             case .indexFund, .bondFund, .moneyMarketFund: self = .fund
             case .crypto: self = .crypto
             case .managedFund: self = .managed
             case .fixedDeposit: self = .deposit
-            case .startupStake: self = .startup
             case .privateEquity: self = .privateEquity
             case .groupStake: self = .groupStake
             case .companyStake: self = .partnership
@@ -40,7 +39,6 @@ enum MarketUI {
             case .crypto: return "Crypto"
             case .fund: return "Fund"
             case .deposit: return "Fixed deposit"
-            case .startup: return "Startup stake"
             case .privateEquity: return "Private equity"
             case .groupStake: return "Stake in a group"
             case .partnership: return "Company stake"
@@ -52,7 +50,6 @@ enum MarketUI {
             case .crypto: return MBGlyph.luxury
             case .fund: return MBGlyph.invest
             case .deposit: return MBGlyph.bank
-            case .startup: return MBGlyph.ventures
             case .privateEquity, .groupStake, .partnership: return MBGlyph.group
             case .managed: return MBGlyph.person
             }
