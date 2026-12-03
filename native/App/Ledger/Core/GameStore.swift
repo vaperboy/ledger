@@ -82,11 +82,11 @@ final class GameStore {
 
     var isAdvancing = false
     var isDayTurning = false
-    var morning: MorningSummary?
     var recap: RecapSummary?
     var awayReport: WelcomeBackSummary?
     private(set) var revision: Int = 0
     let dayTurn = MBDayTurn()
+    let dayResult = DayResultPlayer()
     @ObservationIgnored var ambient: MBAmbient?
     @ObservationIgnored var motion: MBMotionContext?
     @ObservationIgnored var turnPayload: DayTurnPayload?
@@ -511,9 +511,11 @@ final class GameStore {
     }
 
     func nextDay() {
-        guard !isAdvancing, blockingMessageID == nil, !isDayTurning, morning == nil, recap == nil, !events.alarmPending, events.stage == nil, let start = engine else { return }
+        guard !isAdvancing, blockingMessageID == nil, !isDayTurning, recap == nil, !events.alarmPending, events.stage == nil, engine != nil else { return }
+        settleOpenOffer()
+        guard let start = engine else { return }
         isAdvancing = true
-        beginDayTurn()
+        beginDayTurn(day: start.state.day + 1)
         seedUpdateMarks()
         let span = Perf.begin(.dayAdvance)
         let today: Int = GameStore.calendarDay()

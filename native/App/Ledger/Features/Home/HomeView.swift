@@ -13,21 +13,12 @@ struct HomeScreen: View {
     @ObservedObject private var streak = StreakModel.shared
     @State private var summary = HomeSummary.placeholder
     @State private var pacer = MBGridPacer()
-    private let board = DecisionBoard.shared
     @State private var flashes: [Int: HomeCompanyRow.Flash] = [:]
     @State private var showAll = false
 
     var body: some View {
-        ScrollViewReader { (proxy: ScrollViewProxy) in
-            MBScroll {
-                MBCardGrid(items: pacer.shown) { (item: MBGridItem) in cell(item).id(item.id) }
-            }
-            .onChange(of: HomeScrollTarget.shared.request) { _, request in
-                guard let request else { return }
-                let target: String? = request == "first.decision" ? summary.decisions.first.map { "decision.\($0.id)" } : request
-                if let target { withAnimation(MBMotion.enter) { proxy.scrollTo(target, anchor: .top) } }
-                HomeScrollTarget.shared.request = nil
-            }
+        MBScroll {
+            MBCardGrid(items: pacer.shown) { (item: MBGridItem) in cell(item) }
         }
         .safeAreaInset(edge: .top, spacing: 0) {
             MBHeader(home: headerInfo, onProfile: { store.openProfile() }, onGold: { store.openStore() })
@@ -62,7 +53,6 @@ struct HomeScreen: View {
         .onChange(of: ent.isPlus) { _, plus in
             store.premiumOpen = SeasonModel.shared.premiumOpen(plus: plus, founder: ent.isFounder)
         }
-        .modifier(MorningCardHost())
     }
 
     private var ready: Bool {
@@ -81,7 +71,7 @@ struct HomeScreen: View {
         guard next != summary else { return }
         let before: Set<String> = Set(summary.grid.map(\.id))
         let arrived: Bool = next.grid.contains { (i: MBGridItem) -> Bool in
-            !before.contains(i.id) && (i.id.hasPrefix("decision.") || i.id.hasPrefix("event."))
+            !before.contains(i.id) && i.id.hasPrefix("event.")
         }
         let first: Bool = summary == .placeholder
         withAnimation(MBMotion.enter) { summary = next }
@@ -113,7 +103,6 @@ struct HomeScreen: View {
         }
         Task { @MainActor in
             try? await Task.sleep(for: .seconds(0.70))
-            board.clearResolved()
             var merged: HomeSummary = next
             let newest: [MBEvent] = Array(store.events.cards.reversed())
             merged.events = Array(newest.prefix(HomeSummary.maxEvents))
@@ -149,8 +138,6 @@ struct HomeScreen: View {
             }
         } else if id == "firstWeek", let firstWeek = summary.firstWeek {
             FirstWeekGoalCard(goal: firstWeek).equatable()
-        } else if id.hasPrefix("decision."), let d = summary.decisions.first(where: { "decision.\($0.id)" == id }) {
-            HomeDecisionCard(summary: d, board: board, currencyCode: summary.netWorth.currencyCode)
         } else if id.hasPrefix("event."), let ev = summary.events.first(where: { "event.\($0.id)" == id }) {
             MBEventCard(event: ev, onOpen: { if let link = ev.link { store.push(link) } }, onDismiss: { store.events.dismissCard(ev.id) })
         } else {

@@ -33,6 +33,15 @@ public struct DayVisit: Equatable, Sendable {
     public var customers: Int
     public var money: Double
     public var line: String
+
+    public init(kind: DayVisitKind, companyID: Int, company: String, customers: Int, money: Double, line: String) {
+        self.kind = kind
+        self.companyID = companyID
+        self.company = company
+        self.customers = customers
+        self.money = money
+        self.line = line
+    }
 }
 
 public struct DayOffer: Equatable, Sendable {
@@ -46,6 +55,17 @@ public struct DayOffer: Equatable, Sendable {
     public var cost: Double
     public var fee: Double
     public var saving: Double
+
+    public init(kind: Kind, companyID: Int, title: String, detail: String, revenue: Double = 0, cost: Double = 0, fee: Double = 0, saving: Double = 0) {
+        self.kind = kind
+        self.companyID = companyID
+        self.title = title
+        self.detail = detail
+        self.revenue = revenue
+        self.cost = cost
+        self.fee = fee
+        self.saving = saving
+    }
 
     public var gain: Double {
         switch kind {
@@ -79,6 +99,15 @@ public enum DayDrops {
 
     static func band(_ quality: Double) -> Int {
         bands.filter { (b: Double) -> Bool in quality >= b }.count
+    }
+
+    public static func rarity(_ kind: BoxKind) -> BoxRarity {
+        switch kind {
+        case .cabinet: return .rare
+        case .grand: return .epic
+        case .elite: return .legendary
+        default: return .common
+        }
     }
 
     public static func clamped(_ quality: Double) -> Double { min(1, max(0, quality)) }

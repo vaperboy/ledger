@@ -92,7 +92,6 @@ public extension GameEngine {
         }
         if m.actionID == DayMoves.action { lines = [DayMoves.queuedLine(m, option: option)] }
         if lines.isEmpty, let outcome = ManagerModel.emergencyOutcome(state, message: m, option: option) { lines = [outcome] }
-        if lines.isEmpty { lines = ["Nothing changes for now."] }
         let good: Bool = worked != false && !added.contains { (l: FeedLine) -> Bool in l.tone == "bad" }
         return DecisionAnswer(applied: true, lines: lines, link: link, good: good, cashChange: state.cash - cashBefore)
     }

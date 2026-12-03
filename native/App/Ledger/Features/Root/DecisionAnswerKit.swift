@@ -21,6 +21,7 @@ extension GameStore {
             postAnswer(message: m, label: label, answer: a, contractsBefore: contractsBefore)
             return
         }
+        guard !a.lines.isEmpty else { return }
         postSource(.notice(title: label, text: a.lines.joined(separator: " "), tone: a.good ? "good" : "bad", link: a.link?.route))
     }
 }

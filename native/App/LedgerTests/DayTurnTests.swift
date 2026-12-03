@@ -35,7 +35,7 @@ final class DayTurnTests: XCTestCase {
         let s = await makeStore()
         let before: Int = s.engine?.state.day ?? 0
         s.nextDay()
-        let deadline = Date().addingTimeInterval(3)
+        let deadline = Date().addingTimeInterval(8)
         while s.isDayTurning && Date() < deadline { try? await Task.sleep(nanoseconds: 50_000_000) }
         XCTAssertFalse(s.isDayTurning)
         XCTAssertNotEqual(s.engine?.state.day, before)

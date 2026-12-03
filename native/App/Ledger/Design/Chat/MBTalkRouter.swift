@@ -71,9 +71,10 @@ enum MBTalkRouter {
     static func step(for answer: DecisionAnswer, in talk: MBTalk) -> MBTalkStep {
         let base: String = "\(talk.id).r\(talk.messages.count)"
         let day: Int = talk.messages.last?.day ?? 0
-        var messages: [MBChatMessage] = [
-            MBChatMessage(id: base, kind: .theirs, sender: talk.party, text: (answer.lines.first ?? ""), day: day)
-        ]
+        var messages: [MBChatMessage] = []
+        if let line = answer.lines.first {
+            messages.append(MBChatMessage(id: base, kind: .theirs, sender: talk.party, text: line, day: day))
+        }
         if answer.cashChange != 0 {
             let figure = MBChatFigure(label: "Cash", value: answer.cashChange, tone: answer.cashChange > 0 ? .gain : .loss)
             messages.append(MBChatMessage(id: base + ".cash", kind: .figures, figures: [figure], day: day))

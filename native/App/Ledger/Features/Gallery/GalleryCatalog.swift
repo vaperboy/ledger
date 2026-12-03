@@ -400,12 +400,6 @@ enum GalleryCatalog {
                 GalleryEntry(id: "gallery-event-\(event.rawValue)", title: eventTitle(event.rawValue), note: event.rawValue, changesGame: event.changesGame,
                              run: { s, _ in _ = TestHookRunner.fire(event, store: s) })
             }),
-            GallerySection(id: "morning", title: "Morning card", entries: [
-                GalleryEntry(id: "gallery-morning-full", title: "Morning card", note: "Four tiles and three lines.", changesGame: false,
-                             run: { s, ent in GalleryMorningPresenter.present(GalleryMorningPresenter.full, store: s, ent: ent) }),
-                GalleryEntry(id: "gallery-morning-quiet", title: "Morning card: quiet day", note: "Two tiles, no lines.", changesGame: false,
-                             run: { s, ent in GalleryMorningPresenter.present(GalleryMorningPresenter.quiet, store: s, ent: ent) }),
-            ]),
             GallerySection(id: "recap", title: "Recap", entries: [
                 GalleryEntry(id: "gallery-recap-replay", title: "Week recap", note: "The last closed week, replayed.", changesGame: false,
                              run: { s, _ in
@@ -614,45 +608,6 @@ enum GalleryChatPresenter {
         let controller = UIHostingController(rootView: root)
         controller.modalPresentationStyle = .fullScreen
         controller.view.backgroundColor = .black
-        host = controller
-        top.present(controller, animated: true)
-    }
-}
-
-private struct GalleryMorningHost: View {
-    let summary: MorningSummary
-    let close: () -> Void
-
-    var body: some View {
-        Color.clear
-            .modifier(MorningCardHost(summary: summary, dismiss: close))
-            .mbPopupHost()
-    }
-}
-
-@MainActor
-enum GalleryMorningPresenter {
-    static let full = MorningSummary(id: 1, dateTitle: "Monday, day 3", currencyCode: "GBP", moneyIn: 6_200, moneyOut: 7_400,
-                                     best: .init(name: "Harbour Cafe", crest: .file("trade.cafe"), sales: 84),
-                                     comingLine: "A decision expires", comingWhen: "This week", needsCount: 2, needsLine: "2 decisions",
-                                     cashLow: false,
-                                     lines: ["Payments of £12,400 from Northgate Offices", "Loans repaid by £500", "Best day of the week so far"],
-                                     isQuiet: false, bestDay: true)
-    static let quiet = MorningSummary(id: 2, dateTitle: "Tuesday, day 4", currencyCode: "GBP", moneyIn: 2_100, moneyOut: 1_800, best: nil, comingLine: "The week closes",
-                                      comingWhen: "In 3 days", needsCount: 0, needsLine: "Nothing waits", cashLow: false, lines: [],
-                                      isQuiet: true, bestDay: false)
-
-    static func present(_ summary: MorningSummary, store: GameStore, ent: Entitlements) {
-        let scenes: [UIWindowScene] = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
-        guard var top: UIViewController = scenes.flatMap({ $0.windows }).first(where: { $0.isKeyWindow })?.rootViewController else { return }
-        while let next = top.presentedViewController { top = next }
-        weak var host: UIViewController?
-        let root = GalleryMorningHost(summary: summary, close: { host?.dismiss(animated: true) })
-            .environment(store)
-            .environment(ent)
-        let controller = UIHostingController(rootView: root)
-        controller.modalPresentationStyle = .overFullScreen
-        controller.view.backgroundColor = .clear
         host = controller
         top.present(controller, animated: true)
     }

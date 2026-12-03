@@ -17,6 +17,8 @@ struct DayResult: Sendable {
     var debtAfter: Double
     var payment: DayPayment?
     var firstSale: DayPayment?
+    var loop: DayLoopResult?
+    var claim: DayClaim
 }
 
 enum DayCompute {
@@ -52,9 +54,11 @@ enum DayCompute {
             e.update { s, _, _ in claimed = FirstSale.claim(&s) }
             if claimed { firstSale = DayPayment(amount: sold.amount, from: sold.from) }
         }
+        let claim: DayClaim = e.claimDayDrops()
         let payment: DayPayment? = out.gameOver || firstSale != nil ? nil : GameStore.bigPayment(e).map { DayPayment(amount: $0.amount, from: $0.from) }
         return DayResult(engine: e, outcome: out, celebrations: celebrations, digest: digest, daily: daily,
                          turnedTight: !tightBefore && e.cashIsTight, nwBefore: nwBefore, cashBefore: cashBefore,
-                         debtBefore: debtBefore, debtAfter: e.state.loans.reduce(0) { $0 + $1.balance }, payment: payment, firstSale: firstSale)
+                         debtBefore: debtBefore, debtAfter: e.state.loans.reduce(0) { $0 + $1.balance }, payment: payment, firstSale: firstSale,
+                         loop: e.dayResult, claim: claim)
     }
 }

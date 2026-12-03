@@ -23,15 +23,15 @@ final class DayDropsTests: XCTestCase {
         return (e, id)
     }
 
-    private func playDay(_ e: inout GameEngine, option: Int = 0) throws -> DayResult {
+    private func playDay(_ e: inout GameEngine, option: Int = 0) throws -> DayLoopResult {
         let card = try XCTUnwrap(e.dayCard)
         e.answerDecision(messageID: card.id, option: min(option, card.options.count - 1))
         e.nextDay()
         return try XCTUnwrap(e.dayResult)
     }
 
-    private func playDays(_ e: inout GameEngine, _ n: Int) throws -> [DayResult] {
-        var out: [DayResult] = []
+    private func playDays(_ e: inout GameEngine, _ n: Int) throws -> [DayLoopResult] {
+        var out: [DayLoopResult] = []
         for _ in 0..<n { out.append(try playDay(&e)) }
         return out
     }

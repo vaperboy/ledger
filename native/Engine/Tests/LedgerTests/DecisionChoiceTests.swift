@@ -128,7 +128,7 @@ final class DecisionChoiceTests: XCTestCase {
         XCTAssertNil(e.state.rest[EventEngine.gambleKey])
         let n = quiet.answerDecision(messageID: m.id, option: 0)
         XCTAssertTrue(n.applied)
-        XCTAssertEqual(n.lines, ["Nothing changes for now."])
+        XCTAssertTrue(n.lines.isEmpty)
         XCTAssertFalse(quiet.answerDecision(messageID: m.id, option: 0).applied, "a decision is answered once")
     }
 

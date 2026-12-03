@@ -19,12 +19,6 @@ struct CompaniesView: View {
                 .modifier(WelcomeBackHost())
                 .id(store.rootToken(.company))
                 .overlay {
-                    MB.scrimNight
-                        .opacity(player.nightOpacity)
-                        .ignoresSafeArea()
-                        .allowsHitTesting(false)
-                }
-                .overlay {
                     if store.dayTurn.canSkip {
                         Color.clear
                             .contentShape(Rectangle())
@@ -38,7 +32,7 @@ struct CompaniesView: View {
                 }
                 .safeAreaInset(edge: .bottom, spacing: 0) {
                     if store.awayReport == nil {
-                        NextDayBar(summary: barModel.summary, turning: store.isDayTurning, holding: store.dayTurn.holding, dialProgress: player.dialProgress)
+                        HomeDock(summary: barModel.summary, dialProgress: player.dialProgress)
                             .padding(.horizontal, MB.Space.page)
                             .padding(.vertical, MB.Space.s)
                             .background(alignment: .bottom) { MBDockBackdrop(height: NextDayBar.height + MB.Space.l, bleeds: false) }

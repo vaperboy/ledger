@@ -41,7 +41,7 @@ final class DayLoopTests: XCTestCase {
         return e.answerDecision(messageID: card.id, option: option)
     }
 
-    private func playDay(_ e: inout GameEngine, option: Int = 0) throws -> DayResult {
+    private func playDay(_ e: inout GameEngine, option: Int = 0) throws -> DayLoopResult {
         try answerCard(&e, option: option)
         e.nextDay()
         return try XCTUnwrap(e.dayResult)

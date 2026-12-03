@@ -13,9 +13,22 @@ public struct DayEffect: Equatable, Sendable {
     public var money: Double
     public var soldOutAvoided: Bool
     public var line: String
+
+    public init(companyID: Int, company: String, move: String, by: String, customers: Int, money: Double, soldOutAvoided: Bool, line: String) {
+        self.companyID = companyID
+        self.company = company
+        self.move = move
+        self.by = by
+        self.customers = customers
+        self.money = money
+        self.soldOutAvoided = soldOutAvoided
+        self.line = line
+    }
+
+    public var good: Bool { soldOutAvoided || money >= 1 || (money > -1 && customers >= 0) }
 }
 
-public struct DayResult: Equatable, Sendable {
+public struct DayLoopResult: Equatable, Sendable {
     public var week: Int
     public var day: Int
     public var played: Bool
@@ -181,7 +194,7 @@ public enum DayLoop {
         let revenue: Double = td.figures.values.reduce(0) { (a: Double, f: DayFigures) -> Double in a + f.revenue }
         let played: Bool = applied.values.contains { (a: Applied) -> Bool in a.move != nil }
         let q: Double = qualities.isEmpty ? 0.5 : qualities.reduce(0, +) / Double(qualities.count)
-        var result = DayResult(week: s.week, day: s.day, played: played, customers: customers, revenue: revenue, effects: effects, quality: q, xp: 0, cash: 0, drops: [])
+        var result = DayLoopResult(week: s.week, day: s.day, played: played, customers: customers, revenue: revenue, effects: effects, quality: q, xp: 0, cash: 0, drops: [])
         if played {
             result.xp = dayXP
             PlayerLevel.award(&s, dayXP)
@@ -222,7 +235,7 @@ public enum DayLoop {
         save(&s, result)
     }
 
-    static func save(_ s: inout GameState, _ r: DayResult) {
+    static func save(_ s: inout GameState, _ r: DayLoopResult) {
         edit(&s) { (v: inout JSONValue) -> Void in
             v["res"] = json(r)
             v["n"] = .number(Double(v["n"].int + (r.played ? 1 : 0)))
@@ -231,10 +244,10 @@ public enum DayLoop {
 
     public static func daysPlayed(_ s: GameState) -> Int { store(s)["n"].int }
 
-    public static func result(_ s: GameState) -> DayResult? {
+    public static func result(_ s: GameState) -> DayLoopResult? {
         let v: JSONValue = store(s)["res"]
         guard !v.isNull else { return nil }
-        return DayResult(week: v["w"].int, day: v["d"].int, played: v["p"].bool, customers: v["c"].int, revenue: v["r"].double,
+        return DayLoopResult(week: v["w"].int, day: v["d"].int, played: v["p"].bool, customers: v["c"].int, revenue: v["r"].double,
                          effects: v["fx"].array.map { (e: JSONValue) -> DayEffect in
                              DayEffect(companyID: e["co"].int, company: e["cn"].string, move: e["m"].string, by: e["by"].string, customers: e["c"].int,
                                        money: e["$"].double, soldOutAvoided: e["so"].bool, line: e["l"].string)
@@ -242,7 +255,7 @@ public enum DayLoop {
                          quality: v["q"].double, xp: v["xp"].int, cash: v["cash"].double, drops: v["dr"].array.compactMap { (d: JSONValue) -> DayDrop? in drop(d) })
     }
 
-    static func json(_ r: DayResult) -> JSONValue {
+    static func json(_ r: DayLoopResult) -> JSONValue {
         .object(["w": .number(Double(r.week)), "d": .number(Double(r.day)), "p": .bool(r.played), "c": .number(Double(r.customers)), "r": .number(r.revenue),
                  "q": .number(r.quality), "xp": .number(Double(r.xp)), "cash": .number(r.cash),
                  "fx": .array(r.effects.map { (e: DayEffect) -> JSONValue in
@@ -375,7 +388,8 @@ public enum DayOffers {
 
 public extension GameEngine {
     var dayCard: Message? { DayMoves.openCard(state) }
-    var dayResult: DayResult? { DayLoop.result(state) }
+    var pendingDecision: Message? { blockingMessage ?? dayCard ?? popupDecisions.first }
+    var dayResult: DayLoopResult? { DayLoop.result(state) }
     var dayOffer: DayOffer? { DayLoop.offer(state) }
     var daysPlayed: Int { DayLoop.daysPlayed(state) }
 

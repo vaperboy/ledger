@@ -427,7 +427,7 @@ private enum GalleryNames {
         case .moneyOut: "Money leaves"
         case .bigPayment: "A gold-edged payment card lands"
         case .cashLow: "The cash figure turns amber; played twice 0.5 s apart when it turns red"
-        case .cardLand: "An event card or decision card enters the grid; the morning card settles"
+        case .cardLand: "An event card enters the grid; the day decision card settles above Next day"
         case .outcomeGood: "A decision resolves well; a goal completes"
         case .outcomeBad: "A decision resolves badly; a decision expires"
         case .personJoin: "A hire's portrait lands in the team"

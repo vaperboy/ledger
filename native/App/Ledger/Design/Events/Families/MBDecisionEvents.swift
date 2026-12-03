@@ -99,7 +99,7 @@ enum MBDecisionEvents {
     static func build(_ row: EventRow, _ src: MBEventSource, _ ctx: MBEventContext) -> MBEvent? {
         switch row {
         case .decisionAnswered:
-            guard case .answer(let m, _, let a, _) = src else { return nil }
+            guard case .answer(let m, _, let a, _) = src, !a.lines.isEmpty else { return nil }
             var e = MBEventKit.base(row, id: "answered-\(m.id)-\(ctx.absoluteDay)", ctx)
             e.level = .toast
             e.text = a.lines.joined(separator: " ")

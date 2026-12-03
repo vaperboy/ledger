@@ -21,7 +21,7 @@ extension FilmTests {
             app.buttons["next-day"].tap()
             let deadline = Date().addingTimeInterval(6)
             while Date() < deadline {
-                if app.otherElements["daily-report"].exists || app.buttons["report-continue"].exists || app.buttons["moment-continue"].exists || app.buttons["alarm-choice-0"].exists { break }
+                if app.otherElements["day-result"].exists || app.buttons["report-continue"].exists || app.buttons["moment-continue"].exists || app.buttons["alarm-choice-0"].exists { break }
                 hold(0.2)
             }
             settleAfterDay()

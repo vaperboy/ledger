@@ -31,15 +31,8 @@ final class HomeBarModel {
     var summary: NextDayBarSummary = .placeholder
 }
 
-enum HomeTurn {
-    @MainActor static var shownDecisions: Set<Int> = []
-
-    @MainActor static func decisionShown(_ id: Int) -> Bool { shownDecisions.contains(id) }
-}
-
 @MainActor @Observable
 final class HomeTurnPlayer {
-    var nightOpacity: Double = 0
     var dialProgress: Double = 0
     @ObservationIgnored private var dialTask: Task<Void, Never>?
 
@@ -47,24 +40,17 @@ final class HomeTurnPlayer {
         switch phase {
         case .idle:
             dialTask?.cancel()
-            nightOpacity = 0
             dialProgress = 0
         case .dusk:
-            withAnimation(MBMotion.reveal) { nightOpacity = reduceMotion ? 0.3 : 1 }
             startDial(reduceMotion: reduceMotion)
-        case .dawn:
-            withAnimation(MBMotion.dim) { nightOpacity = 0 }
-        case .night, .posting:
+        case .posting, .dawn:
             break
         }
     }
 
     func skip() {
         dialTask?.cancel()
-        withAnimation(MBMotion.fade) {
-            nightOpacity = 0
-            dialProgress = 1
-        }
+        withAnimation(MBMotion.fade) { dialProgress = 1 }
     }
 
     private func startDial(reduceMotion: Bool) {
