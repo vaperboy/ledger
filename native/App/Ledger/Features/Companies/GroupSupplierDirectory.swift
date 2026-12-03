@@ -86,10 +86,10 @@ struct GroupSupplierDirectory: View {
             }
             .mbConfirm($pending)
             .mbSheet(item: $offering) { (t: OfferTarget) in
-                SupplierPopup(companyID: t.companyID, subject: .line(t.lineID), startingWith: t.listingID, onClose: { offering = nil }, onOpenOwner: { (ref: SupplierOwnerRef) in
+                SupplierPopup(companyID: t.companyID, subject: .line(t.lineID), onClose: { offering = nil }, onOpenOwner: { (ref: SupplierOwnerRef) in
                     offering = nil
                     store.push(.supplierOwner(ref))
-                }).environment(store)
+                }, startingWith: t.listingID).environment(store)
             }
             .task { market.sync(store) }
         }
