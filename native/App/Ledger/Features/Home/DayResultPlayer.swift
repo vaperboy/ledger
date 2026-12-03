@@ -21,7 +21,8 @@ struct DayResultBrief {
                               mood: MBManagerMood.forDay(net: net, average: average, cashLow: r.turnedTight, bestDay: r.daily.bestDayOfWeek))
     }
 
-    var line: String {
+    var headline: String {
+        if let effect { return effect.move }
         switch mood {
         case .worried: return cash < 0 ? "A rough day." : "Cash is running low."
         case .celebrating: return "A great day."
@@ -35,9 +36,10 @@ struct DayResultBrief {
 }
 
 enum DayResultTiming {
-    static let count: Double = 0.9
+    static let total: Double = 3
+    static let count: Double = 1.2
     static let tick: Double = 0.15
-    static let effect: Double = 0.7
+    static let effect: Double = 0.9
     static let rare: Double = 1.0
     static let gold: Double = 0.8
     static let burst: Double = 0.55
@@ -62,7 +64,7 @@ final class DayResultPlayer {
     private(set) var climb: BoxRarity?
     private(set) var burst = false
     private(set) var mood: MBManagerMood = .happy
-    private(set) var line = ""
+    private(set) var headline = ""
     @ObservationIgnored private var script: Task<Void, Never>?
     @ObservationIgnored private var brief: DayResultBrief?
 
@@ -84,7 +86,7 @@ final class DayResultPlayer {
         brief = b
         currency = b.currency
         mood = b.mood
-        line = b.line
+        headline = b.headline
         let task: Task<Void, Never> = Task { @MainActor [weak self] in
             guard let self else { return }
             await self.run(b, reduced: reduced)
@@ -126,7 +128,7 @@ final class DayResultPlayer {
         burst = false
         brief = nil
         mood = .happy
-        line = ""
+        headline = ""
     }
 
     private func pause(_ seconds: Double) async -> Bool {
@@ -135,6 +137,7 @@ final class DayResultPlayer {
     }
 
     private func run(_ b: DayResultBrief, reduced: Bool) async {
+        let started: Date = Date()
         withAnimation(MBMotion.enter) { stage = .counting }
         customers = b.customers
         cash = b.cash
@@ -181,6 +184,7 @@ final class DayResultPlayer {
                 return
             }
         }
+        guard await pause(DayResultTiming.total - MBMotion.elapsed(Date(), since: started)) else { return }
         close()
     }
 

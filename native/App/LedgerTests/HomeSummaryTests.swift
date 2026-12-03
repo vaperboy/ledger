@@ -15,7 +15,7 @@ final class HomeSummaryTests: XCTestCase {
     func testOrderFollowsDesign() {
         var s = HomeSummary.placeholder
         s.companies = [company(1), company(2)]
-        XCTAssertEqual(s.makeGrid().map(\.id), ["networth", "companies", "goals"])
+        XCTAssertEqual(s.makeGrid().map(\.id), ["networth", "companies"])
     }
 
     func testTroubleCompanyMovesUp() throws {
@@ -33,14 +33,24 @@ final class HomeSummaryTests: XCTestCase {
     func testCompaniesShareOneGridItem() {
         var s = HomeSummary.placeholder
         s.companies = (1...10).map { company($0) }
-        XCTAssertEqual(HomeSummary.maxCompanies, 6)
+        XCTAssertEqual(HomeSummary.maxCompanies, 3)
         XCTAssertEqual(s.makeGrid().filter { $0.id == "companies" }.count, 1)
     }
 
-    func testMoreDecisionsShowAsOneStrip() {
-        var s = HomeSummary.placeholder
-        s.moreDecisions = 3
-        XCTAssertEqual(s.makeGrid().map(\.id), ["networth", "companies", "decisions.more", "goals"])
+    func testHomeHoldsOnlyTheHeroAndTheCompanies() throws {
+        let e = try GameEngine.showcase(wealthy: false)
+        let s = HomeSummary.make(e, cards: [], seasonReady: 0)
+        XCTAssertEqual(s.grid.map(\.id), ["networth", "companies"])
+    }
+
+    func testCompanyRowsCarryTheirLogo() throws {
+        let e = try GameEngine.showcase(wealthy: false)
+        let s = HomeSummary.make(e, cards: [], seasonReady: 0)
+        for c in s.companies {
+            let id = c.id
+            let company = try XCTUnwrap(e.state.company(id))
+            XCTAssertEqual(c.crest, TradeArt.crest(logoID: e.companyLogoID(companyID: id), tradeID: company.type))
+        }
     }
 
     func testNetWorthChangeUsesCurrencyStyle() throws {

@@ -35,7 +35,6 @@ struct HomeScreen: View {
             .environment(store)
         }
         .task(id: store.revision) { refresh() }
-        .task(id: store.events.cards.map(\.id)) { refresh() }
         .onChange(of: store.isDayTurning) { _, turning in if !turning { refresh() } }
         .onChange(of: store.dayTurn.gate) { _, _ in post() }
         .task(id: ready) {
@@ -70,17 +69,8 @@ struct HomeScreen: View {
         guard !store.isDayTurning, let e = store.engine else { return }
         let next: HomeSummary = HomeSummary.make(e, cards: store.events.cards, seasonReady: store.seasonRewardsReady())
         guard next != summary else { return }
-        let before: Set<String> = Set(summary.grid.map(\.id))
-        let arrived: Bool = next.grid.contains { (i: MBGridItem) -> Bool in
-            !before.contains(i.id) && i.id.hasPrefix("event.")
-        }
-        let first: Bool = summary == .placeholder
         withAnimation(MBMotion.enter) { summary = next }
         pacer.propose(next.grid)
-        if arrived && !first {
-            MBHaptics.play(.cardLand)
-            MBSound.play(.toast)
-        }
     }
 
     private func post() {
@@ -104,13 +94,8 @@ struct HomeScreen: View {
         }
         Task { @MainActor in
             try? await Task.sleep(for: .seconds(0.70))
-            var merged: HomeSummary = next
-            let newest: [MBEvent] = Array(store.events.cards.reversed())
-            merged.events = Array(newest.prefix(HomeSummary.maxEvents))
-            merged.moreEvents = max(0, newest.count - merged.events.count)
-            merged.grid = merged.makeGrid()
-            withAnimation(MBMotion.enter) { summary = merged }
-            pacer.propose(merged.grid)
+            withAnimation(MBMotion.enter) { summary = next }
+            pacer.propose(next.grid)
             flashes = [:]
         }
     }
@@ -118,7 +103,7 @@ struct HomeScreen: View {
     @ViewBuilder private func cell(_ item: MBGridItem) -> some View {
         let id: String = item.id
         if id == "networth" {
-            NetWorthHeroCard(summary: summary.netWorth).equatable()
+            NetWorthHeroCard(summary: summary.netWorth, goals: summary.goalsOpen ? summary.goalsTile : nil).equatable()
         } else if id == "companies" {
             if summary.companies.isEmpty {
                 StartCompanyCard()
@@ -127,18 +112,6 @@ struct HomeScreen: View {
                                  flashes: flashes, showAll: { showAll = true })
                     .equatable()
             }
-        } else if id == "goals" {
-            HomeGoalsTile(summary: summary.goalsTile).equatable()
-        } else if id == "decisions.more" {
-            StripCard(title: "\(summary.moreDecisions) more \(summary.moreDecisions == 1 ? "decision" : "decisions")", icon: .flag) {
-                store.openApp(.inbox)
-            }
-        } else if id == "events.more" {
-            StripCard(title: "\(summary.moreEvents) more \(summary.moreEvents == 1 ? "update" : "updates")", icon: .chevron) {
-                store.openApp(.inbox)
-            }
-        } else if id.hasPrefix("event."), let ev = summary.events.first(where: { "event.\($0.id)" == id }) {
-            MBEventCard(event: ev, onOpen: { if let link = ev.link { store.push(link) } }, onDismiss: { store.events.dismissCard(ev.id) })
         } else {
             Color.clear
         }

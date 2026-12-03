@@ -60,6 +60,18 @@ final class DayLoopTests: XCTestCase {
         XCTAssertEqual(e.daysPlayed, 0)
     }
 
+    func testEveryMoveOnTheCardStatesItsExpectedEffect() throws {
+        let (e, _) = try world(3)
+        let card = try XCTUnwrap(e.dayCard)
+        for option in card.options {
+            let detail = option["d"].string
+            XCTAssertTrue(detail.hasPrefix("About "), detail)
+            XCTAssertTrue(detail.contains("customers") || detail.contains("no change"), detail)
+        }
+        XCTAssertEqual(e.decisionsWaiting, e.needsYou.count)
+        XCTAssertGreaterThanOrEqual(e.decisionsWaiting, 1)
+    }
+
     func testThereIsNeverASecondCard() throws {
         var (e, _) = try world(4)
         e.ensureDayCard()

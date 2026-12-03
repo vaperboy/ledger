@@ -1016,7 +1016,7 @@ final class GameStore {
     }
 
     var unreadCount: Int { memo("unread") { $0.state.inbox.filter { !$0.isRead || $0.status == "open" }.count } ?? 0 }
-    var openDecisionCount: Int { memo("openDecisions") { $0.needsYou.count } ?? 0 }
+    var openDecisionCount: Int { memo("openDecisions") { $0.decisionsWaiting } ?? 0 }
 }
 
 extension Int {

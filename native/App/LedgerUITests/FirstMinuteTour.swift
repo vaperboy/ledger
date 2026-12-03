@@ -7,7 +7,7 @@ final class FirstMinuteTour: LoopTourCase {
         foundFirstCompany()
         guard let arrived = reachHome() else { return }
         calibrateQueryCost(on: "next-day")
-        waitFor("home: the move card waits beside Next day", within: LoopBudget.comprehension, since: arrived) { element("home-decision-reply").exists }
+        waitFor("home: the move card waits beside Next day", within: LoopBudget.comprehension, since: arrived) { element("home-decision-option-0").exists }
         let asking: [String] = attention()
         record(asking.isEmpty, "home: nothing else asks for attention", asking.isEmpty ? "clean" : asking.joined(separator: ", "))
         clearAttention()

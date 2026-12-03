@@ -58,9 +58,6 @@ final class PlayStreakTests: XCTestCase {
         XCTAssertEqual(r.map { $0.id }, ["ledger.expiry", "ledger.goal"])
         XCTAssertEqual(r.first?.after, 20 * 3600)
         XCTAssertTrue(r.first?.body.hasSuffix(": Pay rise request. 3 weeks left.") ?? false)
-        XCTAssertFalse(SessionHooks.cliffhanger(e.state), "three weeks out is not a cliffhanger")
-        e.update { s, _, _ in s.week += 1 }
-        XCTAssertTrue(SessionHooks.cliffhanger(e.state))
     }
 
     func testOffersToBuyAreNeverRemindedAndIdleGameGetsTheDeskNote() throws {

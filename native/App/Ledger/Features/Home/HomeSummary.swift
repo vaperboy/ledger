@@ -21,12 +21,9 @@ struct NetWorthSummary: Equatable, Sendable {
     var card: MBBankCardSummary
     var total: Double
     var currencyCode: String
-    var series: [Double]
+    var hasChange: Bool
     var change: Double
     var changeText: String
-    var labels: [String]
-    var valueLabels: [String]
-    var spoken: String
 }
 
 struct CompanyCardSummary: Equatable, Sendable, Identifiable {
@@ -48,9 +45,6 @@ struct CompanyCardSummary: Equatable, Sendable, Identifiable {
 }
 
 struct GoalsTileSummary: Equatable, Sendable {
-    var tierText: String
-    var xpText: String
-    var fraction: Double
     var ready: Int
     var seasonOnly: Bool
 }
@@ -60,17 +54,11 @@ struct HomeSummary: Equatable, Sendable {
     var netWorth: NetWorthSummary
     var goalsTile: GoalsTileSummary
     var companies: [CompanyCardSummary]
-    var moreDecisions: Int
-    var events: [MBEvent]
-    var moreEvents: Int
     var goalsOpen: Bool
-    var phoneOpen: Bool
-    var bar: NextDayBarSummary
     var grid: [MBGridItem]
     var canStartCompany: Bool
 
-    static let maxEvents = 1
-    static let maxCompanies = 6
+    static let maxCompanies = 3
 
     static let placeholder = HomeSummary(
         header: HomeHeaderSummary(name: "", level: 1, levelProgress: 0, dateText: "", avatar: nil),
@@ -78,10 +66,9 @@ struct HomeSummary: Equatable, Sendable {
             card: MBBankCardSummary(
                 label: "Net worth", amount: 0, currency: MBSample.currency, changeMonth: nil, changeWeek: nil,
                 numberLine: "", holder: "", holderCaption: "HOLDER", expCaption: "EXP", expText: "", spoken: "Net worth"),
-            total: 0, currencyCode: "", series: [], change: 0, changeText: "", labels: [], valueLabels: [], spoken: ""),
-        goalsTile: GoalsTileSummary(tierText: "", xpText: "", fraction: 0, ready: 0, seasonOnly: false),
-        companies: [], moreDecisions: 0, events: [], moreEvents: 0, goalsOpen: false, phoneOpen: false,
-        bar: .placeholder,
+            total: 0, currencyCode: "", hasChange: false, change: 0, changeText: ""),
+        goalsTile: GoalsTileSummary(ready: 0, seasonOnly: false),
+        companies: [], goalsOpen: false,
         grid: [MBGridItem(id: "networth", span: .full, kind: .fit, priority: 100)],
         canStartCompany: false)
 
@@ -96,16 +83,9 @@ struct HomeSummary: Equatable, Sendable {
                 if abs(a.weekProfit) != abs(b.weekProfit) { return abs(a.weekProfit) > abs(b.weekProfit) }
                 return a.id < b.id
             }
-        let dayDecision: Int? = e.pendingDecision?.id
-        let moreDecisions: Int = DecisionCardSummary.homeDecisions(e).filter { (d: DecisionCardSummary) -> Bool in d.id != dayDecision }.count
-        let newest: [MBEvent] = Array(cards.reversed())
-        let events: [MBEvent] = Array(newest.prefix(maxEvents))
         var summary = HomeSummary(
             header: makeHeader(e), netWorth: netWorth, goalsTile: goalsTile, companies: companies,
-            moreDecisions: moreDecisions,
-            events: events, moreEvents: max(0, newest.count - events.count),
-            goalsOpen: e.levelOpen(.goals), phoneOpen: e.levelOpen(.phone),
-            bar: NextDayBarSummary.make(e), grid: [], canStartCompany: e.canStartCompany)
+            goalsOpen: e.levelOpen(.goals), grid: [], canStartCompany: e.canStartCompany)
         summary.grid = summary.makeGrid()
         return summary
     }
@@ -119,10 +99,6 @@ struct HomeSummary: Equatable, Sendable {
         }
         add("networth", .full, .fit)
         add("companies", .full, .fit)
-        if moreDecisions > 0 && phoneOpen { add("decisions.more", .full, .strip) }
-        for ev in events { add("event.\(ev.id)", .full, .fit) }
-        if moreEvents > 0 && phoneOpen { add("events.more", .full, .strip) }
-        if goalsOpen { add("goals", .full, .fit) }
         return out
     }
 
@@ -136,21 +112,6 @@ struct HomeSummary: Equatable, Sendable {
             avatar: local.hasAvatar ? .avatarHead(lookHash: local.avatar.hashValue) : nil)
     }
 
-    private static func dropYear(_ s: String) -> String {
-        var words: [Substring] = s.split(separator: " ")
-        if words.count > 1 { words.removeLast() }
-        return words.joined(separator: " ")
-    }
-
-    private static func words(_ v: Double, currency: Currency) -> String {
-        let magnitude: Double = abs(v) / max(currency.rate, 0.000001)
-        let sign: String = v < 0 ? "minus " : ""
-        if magnitude >= 1_000_000_000 { return sign + String(format: "%.2f billion", magnitude / 1_000_000_000) }
-        if magnitude >= 1_000_000 { return sign + String(format: "%.2f million", magnitude / 1_000_000) }
-        if magnitude >= 1_000 { return sign + String(format: "%.1f thousand", magnitude / 1_000) }
-        return sign + String(Int(magnitude.rounded()))
-    }
-
     @MainActor
     static func makeNetWorth(_ e: GameEngine, liveCount: Int) -> NetWorthSummary {
         let currency: Currency = e.homeCurrency
@@ -160,22 +121,6 @@ struct HomeSummary: Equatable, Sendable {
         let change: Double = last - first
         let hasLine: Bool = series.count >= 2
         let changeText: String = MBMoneyFormat.parts(change, currency: currency, signed: true, short: false).text
-        let n: Int = series.count
-        var dates: [String] = []
-        if n > 0 {
-            for i in 0..<4 {
-                let j: Int = Int((Double(i) * Double(n - 1) / 3).rounded())
-                let ago: Int = n - 1 - j
-                dates.append(dropYear(GameCalendar.dateString(week: e.state.week, dayOffset: e.state.day - ago)))
-            }
-        }
-        var spoken: String = "Your chart starts tomorrow"
-        if hasLine {
-            let pct: Double = abs(first) > 1 ? change / abs(first) * 100 : 0
-            let direction: String = last > first ? "up" : "down"
-            let tail: String = last == first ? "unchanged" : String(format: "%@ %.1f percent", direction, abs(pct))
-            spoken = "From \(words(first, currency: currency)) on \(dates.first ?? "") to \(words(last, currency: currency)) today, \(tail)"
-        }
         let local = ProfileLocal.shared
         let holder: String = local.name.isEmpty ? e.state.player.name : local.name
         var spokenCard: String = "Net worth, " + MBMoneyFormat.parts(last, currency: currency, signed: false, short: false).spoken
@@ -187,10 +132,8 @@ struct HomeSummary: Equatable, Sendable {
             numberLine: "\(liveCount) \(liveCount == 1 ? "COMPANY" : "COMPANIES")  \u{2022}\u{2022}\u{2022}\u{2022}  LEVEL \(e.playerLevel.level)",
             holder: holder, holderCaption: "HOLDER", expCaption: "EXP", expText: expiryText(e), spoken: spokenCard)
         return NetWorthSummary(
-            card: card, total: last, currencyCode: currency.country.currencyCode, series: series, change: change,
-            changeText: changeText, labels: dates,
-            valueLabels: n == 0 ? [] : NetWorthAxis.labels(low: series.min() ?? 0, high: series.max() ?? 0, currency: currency),
-            spoken: spoken)
+            card: card, total: last, currencyCode: currency.country.currencyCode, hasChange: hasLine, change: change,
+            changeText: changeText)
     }
 
     @MainActor private static func expiryText(_ e: GameEngine) -> String {
@@ -210,12 +153,7 @@ struct HomeSummary: Equatable, Sendable {
     private static func makeGoalsTile(_ e: GameEngine, seasonReady: Int) -> GoalsTileSummary {
         let claims: [GoalClaims.Claimable] = e.claimableGoals(now: Date()).filter { (c: GoalClaims.Claimable) -> Bool in c.kind != .daily }
         let ready: Int = e.missionsReady.count + claims.count + seasonReady
-        let pass: SeasonPass = SeasonModel.shared.pass
-        let hasSeason: Bool = pass.seasonDef != nil
         return GoalsTileSummary(
-            tierText: !hasSeason ? "" : pass.isComplete ? "All \(SeasonPass.tierCount) tiers reached" : "Tier \(pass.tier) of \(SeasonPass.tierCount)",
-            xpText: hasSeason && !pass.isComplete ? "\(pass.xpIntoTier) / \(SeasonPass.xpPerTier) XP" : "",
-            fraction: hasSeason ? (pass.isComplete ? 1 : pass.tierProgress) : 0,
             ready: ready, seasonOnly: seasonReady > 0 && seasonReady == ready)
     }
 
@@ -249,7 +187,7 @@ struct HomeSummary: Equatable, Sendable {
         let tail: [Double] = Array(history.suffix(4))
         let falling: Bool = tail.count == 4 && tail[0] > tail[1] && tail[1] > tail[2] && tail[2] > tail[3]
         let trouble: Bool = co.cash < 0 || falling
-        let tight: Bool = health.label == "Tight" || (health.runwayWeeks ?? 99) < 8
+        let tight: Bool = health.label == "Tight" || (health.cashLastsWeeks ?? 99) < 8
         let named: Bool = cards.contains { (ev: MBEvent) -> Bool in ev.companyID == co.id }
         let attention: Int = alert ? 100 : trouble ? 60 : tight ? 30 : named ? 10 : 0
         var reason: String = ""
@@ -257,13 +195,13 @@ struct HomeSummary: Equatable, Sendable {
             reason = "Out of cash"
         } else if falling {
             reason = "Falling three days running"
-        } else if tight, let weeks = health.runwayWeeks {
-            reason = "Cash lasts \(max(0, Int(weeks))) weeks"
+        } else if let weeks = health.cashLastsWeeks {
+            reason = "Cash lasts " + weeks.weeksText
         }
         return CompanyCardSummary(
             id: co.id, name: co.name, kindLine: kindLine(co, e),
             picture: .cell(sheet: "premises", cell: ArtLibrary.premisesKey(kind: e.data.catalog[co.type]?.premisesKind, squareMetres: nil, variant: co.id)),
-            crest: .cell(sheet: "logos", cell: logo),
+            crest: TradeArt.crest(logoID: logo, tradeID: co.type),
             status: status.1, statusText: status.0, weekProfit: weekProfit,
             weekProfitSpoken: MBMoneyFormat.parts(weekProfit, currency: currency, signed: true, short: false).spoken + " this week",
             currency: currency, spark: Array(history.suffix(14)), attention: attention,

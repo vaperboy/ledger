@@ -6,7 +6,8 @@ struct MBDecisionCard: View {
     let state: DecisionCardState
     let currencyCode: String
     let onOpen: () -> Void
-    let onLater: () -> Void
+    let onAnswer: (DecisionOptionSummary) -> Void
+    let onOpenInbox: () -> Void
     let onOpenLink: (NavRoute) -> Void
 
     @Environment(\.ledgerReduceMotion) private var reduceMotion
@@ -16,7 +17,7 @@ struct MBDecisionCard: View {
             switch state {
             case .asked:
                 asked
-            case .resolved(let line), .expired(let line):
+            case .resolved(let line):
                 folded(line)
             }
         }
@@ -31,7 +32,7 @@ struct MBDecisionCard: View {
                     .padding(.top, -MB.Space.l)
             }
             HStack(spacing: MB.Space.m) {
-                MBPortrait(manager: summary.mood, size: .m, ring: summary.expiry.map { MBPortrait.Ring.thinning($0) } ?? .none)
+                MBPortrait(manager: summary.mood, size: .m)
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
                     Text(summary.sender).mbText(.name, color: MB.ink)
                     if !summary.role.isEmpty { Text(summary.role).mbText(.caption, color: MB.inkSoft) }
@@ -43,13 +44,21 @@ struct MBDecisionCard: View {
                 Text(caption).mbText(.micro, color: MB.inkFaint)
             }
             Text(summary.question).mbText(.body, color: MB.ink).lineLimit(3).fixedSize(horizontal: false, vertical: true)
-            HStack(spacing: MB.Space.m) {
-                Button("Reply", action: onOpen)
-                    .buttonStyle(MBSecondaryButtonStyle(size: .regular))
-                    .accessibilityIdentifier("home-decision-reply")
-                Button("Later", action: onLater)
-                    .buttonStyle(MBPostponeButtonStyle(size: .regular))
-                    .accessibilityIdentifier("home-decision-later")
+            VStack(spacing: MB.Space.s) {
+                ForEach(summary.options) { (o: DecisionOptionSummary) in optionRow(o) }
+            }
+            if summary.waiting > 1 {
+                Button {
+                    MBHaptics.play(.tick)
+                    onOpenInbox()
+                } label: {
+                    HStack(spacing: MB.Space.xs) {
+                        Text(summary.waiting.countText("decision") + " waiting").mbText(.caption, color: MB.inkSoft)
+                        MBIconView(.chevron, size: MB.Icon.s, color: MB.inkFaint)
+                    }
+                }
+                .buttonStyle(MBPressStyle())
+                .accessibilityIdentifier("home-decisions-waiting")
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -64,6 +73,29 @@ struct MBDecisionCard: View {
         .accessibilityElement(children: .contain)
         .accessibilityLabel(headerLabel)
         .accessibilityAddTraits(.isHeader)
+    }
+
+    private func optionRow(_ o: DecisionOptionSummary) -> some View {
+        Button {
+            MBHaptics.play(.press)
+            onAnswer(o)
+        } label: {
+            HStack(spacing: MB.Space.m) {
+                VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                    Text(o.title).mbText(.name, color: MB.ink).lineLimit(1)
+                    if !o.effect.isEmpty { Text(o.effect).mbText(.caption, color: MB.inkSoft).lineLimit(2) }
+                }
+                Spacer(minLength: MB.Space.s)
+                MBIconView(.chevron, size: MB.Icon.s, color: MB.inkFaint)
+            }
+            .padding(.horizontal, MB.Space.m)
+            .padding(.vertical, MB.Space.s)
+            .frame(maxWidth: .infinity, minHeight: MB.Space.touch, alignment: .leading)
+            .mbWell(radius: MB.Radius.control)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(MBPressStyle())
+        .accessibilityIdentifier("home-decision-option-\(o.id)")
     }
 
     @ViewBuilder
@@ -89,9 +121,7 @@ struct MBDecisionCard: View {
     }
 
     private var headerLabel: String {
-        var parts: [String] = ["Decision from " + summary.sender + ", " + summary.mood.word + (summary.role.isEmpty ? "" : ", " + summary.role)]
-        if !summary.expiryText.isEmpty { parts.append(summary.expiryText.lowercased()) }
-        return parts.joined(separator: ", ")
+        "Decision from " + summary.sender + ", " + summary.mood.word + (summary.role.isEmpty ? "" : ", " + summary.role)
     }
 
     private func folded(_ line: ResolvedLine) -> some View {

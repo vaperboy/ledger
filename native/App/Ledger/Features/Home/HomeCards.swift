@@ -3,10 +3,11 @@ import Simulation
 
 struct NetWorthHeroCard: View, Equatable {
     let summary: NetWorthSummary
+    let goals: GoalsTileSummary?
     @Environment(GameStore.self) private var store
     @ObservedObject private var season = SeasonModel.shared
 
-    nonisolated static func == (a: NetWorthHeroCard, b: NetWorthHeroCard) -> Bool { a.summary == b.summary }
+    nonisolated static func == (a: NetWorthHeroCard, b: NetWorthHeroCard) -> Bool { a.summary == b.summary && a.goals == b.goals }
 
     private var skin: MBBankCardSkin {
         MBSkinCatalog.skin(season.pass.equipped[SeasonReward.Kind.bankCard.rawValue])
@@ -22,26 +23,21 @@ struct NetWorthHeroCard: View, Equatable {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: MB.Space.xs) {
-            Button {
-                MBHaptics.play(.tick)
-                store.openApp(.profile, request: .stats)
-            } label: {
-                band
-            }
-            .buttonStyle(MBPressStyle())
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(summary.card.spoken)
-            .accessibilityHint("Opens your stats")
-            .accessibilityIdentifier("home-networth")
-            MBGlowChart(points: summary.series, range: .month, labels: summary.labels, valueLabels: summary.valueLabels,
-                        accessibilityValue: summary.spoken)
-                .frame(height: MBGlowChart.height)
-                .accessibilityIdentifier("home-networth-chart")
+        Button {
+            MBHaptics.play(.tick)
+            store.openApp(.profile, request: .stats)
+        } label: {
+            band
         }
-        .padding(.horizontal, MB.Space.snug)
-        .padding(.top, MB.Space.snug)
-        .padding(.bottom, MB.Space.xs)
+        .buttonStyle(MBPressStyle())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(summary.card.spoken)
+        .accessibilityHint("Opens your stats")
+        .accessibilityIdentifier("home-networth")
+        .overlay(alignment: .bottomTrailing) {
+            if let goals, goals.ready > 0 { HomeGoalsPill(summary: goals) }
+        }
+        .padding(MB.Space.snug)
         .padding(-MB.Space.l)
         .mbCard()
         .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { store.events.heroFrame = $0 }
@@ -53,7 +49,7 @@ struct NetWorthHeroCard: View, Equatable {
             HStack(spacing: MB.Space.s) {
                 Text("Net worth").mbText(.micro, color: MB.inkBright.opacity(0.72)).lineLimit(1)
                 Spacer(minLength: MB.Space.s)
-                if summary.series.count >= 2 {
+                if summary.hasChange {
                     MBPill(text: summary.changeText + " \u{00B7} 30 days", direction: direction)
                 }
             }
@@ -228,81 +224,37 @@ struct HomeCompaniesBox: View, Equatable {
     }
 }
 
-struct HomeGoalsTile: View, Equatable {
+struct HomeGoalsPill: View {
     let summary: GoalsTileSummary
     @Environment(GameStore.self) private var store
-
-    nonisolated static func == (a: HomeGoalsTile, b: HomeGoalsTile) -> Bool { a.summary == b.summary }
-
-    private var progressText: String {
-        [summary.tierText, summary.xpText].filter { (s: String) -> Bool in !s.isEmpty }.joined(separator: " \u{00B7} ")
-    }
 
     var body: some View {
         Button {
             MBHaptics.play(.tick)
             open()
         } label: {
-            VStack(alignment: .leading, spacing: MB.Space.xs) {
-                HStack(spacing: MB.Space.s) {
-                    MBIconView(.trophy, size: MB.Icon.m, color: MB.brass)
-                    Text("Goals").mbText(.name, color: MB.ink).lineLimit(1)
-                    if summary.ready > 0 {
-                        Text("\(summary.ready) ready").mbText(.micro, color: MB.brass).lineLimit(1)
-                    }
-                    Spacer(minLength: MB.Space.s)
-                    if !progressText.isEmpty {
-                        Text(progressText).mbText(.caption, color: MB.inkSoft).lineLimit(1)
-                    }
-                    MBIconView(.chevron, size: MB.Icon.s, color: MB.inkFaint)
-                }
-                MBProgressBar(fraction: summary.fraction)
+            HStack(spacing: MB.Space.xs) {
+                MBIconView(.trophy, size: MB.Icon.s, color: MB.brass)
+                Text("\(summary.ready) ready").mbText(.micro, color: MB.brass).lineLimit(1)
             }
-            .padding(.horizontal, MB.Space.m)
-            .padding(.vertical, MB.Space.s)
-            .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
+            .padding(.horizontal, MB.Space.s)
+            .frame(minHeight: MB.Space.touch)
+            .background(Capsule().fill(MB.ground.opacity(0.7)).frame(height: 28))
             .contentShape(Rectangle())
         }
         .buttonStyle(MBPressStyle())
-        .padding(-MB.Space.l)
-        .mbCard()
-        .coachAnchor(.goalCard, enabled: summary.ready > 0)
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel(summary.ready > 0 ? "Goals, \(summary.ready) ready, \(progressText)" : "Goals, \(progressText)")
+        .padding(.trailing, MB.Space.m)
+        .coachAnchor(.goalCard)
+        .accessibilityLabel("Goals, \(summary.ready) ready")
         .accessibilityIdentifier("home-goals")
     }
 
     private func open() {
-        if summary.ready == 0 {
-            store.openGoals()
-        } else if summary.seasonOnly {
+        if summary.seasonOnly {
             store.openGoals(tab: .season)
         } else {
             store.openClaimableGoals()
         }
-    }
-}
-
-struct StripCard: View {
-    let title: String
-    let icon: MBIcon
-    let action: () -> Void
-
-    var body: some View {
-        Button {
-            MBHaptics.play(.tick)
-            action()
-        } label: {
-            HStack(spacing: MB.Space.m) {
-                MBIconView(icon, size: 16, color: MB.brass)
-                Text(title).mbText(.name, color: MB.ink).lineLimit(1)
-                Spacer(minLength: MB.Space.s)
-                MBIconView(.chevron, size: 14, color: MB.inkFaint)
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-            .mbCard()
-        }
-        .buttonStyle(MBPressStyle())
     }
 }
 

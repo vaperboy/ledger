@@ -74,5 +74,12 @@ public enum CompanyFigures {
     public static func weeksOfCash(cash: Double, weeklyCost: Double) -> Double { weeklyCost > 0 ? max(0, cash) / weeklyCost : 0 }
     public static func runwayWeeks(cash: Double, weeklyLoss: Double) -> Double? { weeklyLoss > 0 ? max(0, cash) / weeklyLoss : nil }
 
+    public static let runwayHorizonWeeks = 52.0
+
+    public static func runwayWithinYear(_ weeks: Double?) -> Int? {
+        guard let weeks, weeks.isFinite, weeks <= runwayHorizonWeeks else { return nil }
+        return Int(weeks.rounded(.down))
+    }
+
     public static func overdraftRoom(weeklyCost: Double) -> Double { max(0, weeklyCost * 3) }
 }

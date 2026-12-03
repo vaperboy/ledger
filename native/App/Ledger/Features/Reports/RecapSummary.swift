@@ -168,9 +168,10 @@ struct RecapSummary: Equatable, Sendable, Identifiable {
         let change: String = hired == 0 && left == 0 ? "No change" : "\(hired) hired · \(left) left"
         out.append(RecapCardSummary(id: "team", title: "Team", line: change + " · Wages", figure: r.group.pnl.wages, figureKind: .cost, crest: nil, isRecord: false))
         let health: [CompanyHealth] = e.state.liveCompanies.map { e.companyHealth($0) }
-        let tightest: CompanyHealth? = health.filter { $0.runwayWeeks != nil }.min { ($0.runwayWeeks ?? 0) < ($1.runwayWeeks ?? 0) }
-        out.append(RecapCardSummary(id: "runway", title: "Cash runway", line: tightest.map { RunwayText.of($0) } ?? "Self-funding",
-                                    figure: r.group.cashEnd, figureKind: .amount, crest: nil, isRecord: false))
+        if let weeks = health.compactMap({ (h: CompanyHealth) -> Int? in h.cashLastsWeeks }).min() {
+            out.append(RecapCardSummary(id: "runway", title: "Cash runway", line: weeks.weeksText,
+                                        figure: r.group.cashEnd, figureKind: .amount, crest: nil, isRecord: false))
+        }
         if let record = recap?.record {
             out.append(RecapCardSummary(id: "records", title: "Record", line: record, figure: headline, figureKind: .change, crest: nil, isRecord: true))
         }

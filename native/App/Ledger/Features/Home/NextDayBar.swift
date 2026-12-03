@@ -35,19 +35,12 @@ struct NextDayBar: View, Equatable {
         .opacity(summary.gameOver ? 0.4 : 1)
         .coachAnchor(.nextDay)
         .accessibilityLabel(summary.title)
-        .accessibilityValue(summary.subtitle + (summary.warning.map { ". " + $0 } ?? ""))
+        .accessibilityValue(summary.subtitle)
         .accessibilityIdentifier("next-day")
     }
 
-    @ViewBuilder private var caption: some View {
-        if let warning = summary.warning {
-            HStack(spacing: MB.Space.xs) {
-                Circle().fill(MB.caution).frame(width: 6, height: 6)
-                Text(warning).mbText(.caption, color: MB.inkSoft).lineLimit(1)
-            }
-        } else {
-            Text(summary.subtitle).mbText(.caption, color: MB.inkSoft).contentTransition(.numericText()).lineLimit(1)
-        }
+    private var caption: some View {
+        Text(summary.subtitle).mbText(.caption, color: MB.inkSoft).contentTransition(.numericText()).lineLimit(1)
     }
 
     private var dial: some View {

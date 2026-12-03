@@ -67,7 +67,7 @@ final class FeatureToursTests: FeatureTourCase {
                 return before != after ? .pass() : .fail("Later changed nothing on Home")
             }
         }
-        roundTrip("home: the goal strip opens Goals and Back returns to Home", prepare: { goTab("Home") }) { tapID("home-goals") }
+        roundTrip("home: the goals pill opens Goals and Back returns to Home", prepare: { goTab("Home") }) { tapID("home-goals") }
         step("home: a Needs you row opens its object and Back/close returns to Home") {
             guard goTab("Home") else { return .fail("no Home") }
             guard tapWhere(wait: 2, { $0.id == "suggestion-row" || $0.id == "suggestion-open-company" }) else { return .waiting("nothing in Needs you") }

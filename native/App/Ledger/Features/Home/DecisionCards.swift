@@ -15,7 +15,13 @@ struct ResolvedLine: Equatable, Sendable {
 enum DecisionCardState: Equatable {
     case asked
     case resolved(ResolvedLine)
-    case expired(ResolvedLine)
+}
+
+struct DecisionOptionSummary: Equatable, Sendable, Identifiable {
+    var id: Int
+    var title: String
+    var effect: String
+    var holds: Bool
 }
 
 extension Message {
@@ -30,8 +36,8 @@ struct DecisionCardSummary: Equatable, Sendable, Identifiable {
     var mood: MBManagerMood
     var companyID: Int
     var question: String
-    var expiry: Double?
-    var expiryText: String
+    var options: [DecisionOptionSummary]
+    var waiting: Int
     var isStrategic: Bool
     var talkID: String
     var look: MBDecisionLook
@@ -39,22 +45,18 @@ struct DecisionCardSummary: Equatable, Sendable, Identifiable {
     @MainActor
     static func make(_ m: Message, in e: GameEngine) -> DecisionCardSummary {
         let company: String = m.companyID != 0 ? (e.state.company(m.companyID)?.name ?? "") : ""
-        let day: Int = e.state.week * 7 + e.state.day
-        var fraction: Double? = nil
-        var text = ""
-        if let exp = m.expiresWeek {
-            let total = Double(max(1, exp - m.week) * 7)
-            let left = Double(exp * 7 - day)
-            fraction = min(1, max(0, left / total))
-            let weeks = Int((max(0, left) / 7).rounded(.up))
-            text = weeks <= 1 ? "Expires this week" : "Expires in \(weeks) weeks"
-        }
         let look: MBDecisionLook = MBDecisionEvents.decisionLook(m, e) ?? .plain
+        let options: [DecisionOptionSummary] = MBTalkRouter.options(for: m, in: e, look: look).compactMap { (o: MBChatOption) -> DecisionOptionSummary? in
+            guard o.role != .postpone else { return nil }
+            return Int(o.id).map { (i: Int) -> DecisionOptionSummary in
+                DecisionOptionSummary(id: i, title: o.title, effect: o.consequence, holds: o.holds)
+            }
+        }
         return DecisionCardSummary(
             id: m.id, sender: MBManager.name, role: company.isEmpty ? MBManager.role : company,
             mood: m.managerMood, companyID: m.companyID,
             question: withoutCompany(e.displayText(look.intro ?? m.title, companyID: m.companyID), company: company),
-            expiry: fraction, expiryText: text,
+            options: options, waiting: e.decisionsWaiting,
             isStrategic: m.sev >= 3 && m.kind == "decision",
             talkID: "decision.\(m.id)", look: look)
     }
@@ -63,28 +65,12 @@ struct DecisionCardSummary: Equatable, Sendable, Identifiable {
         guard !company.isEmpty else { return text }
         return text.replacingOccurrences(of: " from \(company)", with: "")
     }
-
-    @MainActor
-    static func homeDecisions(_ e: GameEngine) -> [DecisionCardSummary] {
-        e.popupDecisions
-            .filter { (m: Message) -> Bool in MBDecisionEvents.decisionLook(m, e) != nil }
-            .sorted { (a: Message, b: Message) -> Bool in
-                switch (a.expiresWeek, b.expiresWeek) {
-                case (let x?, let y?): return x != y ? x < y : a.id < b.id
-                case (_?, nil): return true
-                case (nil, _?): return false
-                case (nil, nil): return a.id < b.id
-                }
-            }
-            .map { (m: Message) -> DecisionCardSummary in make(m, in: e) }
-    }
 }
 
 @MainActor @Observable
 final class DecisionBoard {
     static let shared = DecisionBoard()
 
-    var states: [Int: DecisionCardState] = [:]
     var resolved: [Int: ResolvedLine] = [:]
 
     func clearResolved() {
@@ -116,20 +102,26 @@ struct HomeDecisionCard: View, Equatable {
 
     private var state: DecisionCardState {
         if let line = board.resolved[summary.id] { return .resolved(line) }
-        return board.states[summary.id] ?? .asked
+        return .asked
     }
 
     var body: some View {
         MBDecisionCard(summary: summary, state: state, currencyCode: currencyCode,
                        onOpen: { store.push(.decisionChat(summary.id)) },
-                       onLater: later,
+                       onAnswer: answer,
+                       onOpenInbox: { store.openApp(.inbox) },
                        onOpenLink: { (r: NavRoute) in store.push(r) })
             .mbGrowSource(.decisionChat(summary.id))
             .transition(.opacity.combined(with: .scale(scale: 0.97)))
     }
 
-    private func later() {
-        guard let m = store.engine?.state.inbox.first(where: { (x: Message) -> Bool in x.id == summary.id }) else { return }
-        withAnimation(MBMotion.exit) { store.laterDecision(m) }
+    private func answer(_ option: DecisionOptionSummary) {
+        guard !option.holds else {
+            store.push(.decisionChat(summary.id))
+            return
+        }
+        guard let a = DecisionAnswering.applyOnCard(store, messageID: summary.id, option: option.id), a.applied else { return }
+        board.resolved[summary.id] = ResolvedLine(good: a.good, text: a.lines.first ?? option.title, amount: a.cashChange != 0 ? a.cashChange : nil,
+                                                  currencyCode: currencyCode, link: a.link?.route)
     }
 }
