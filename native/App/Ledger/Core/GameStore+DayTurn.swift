@@ -4,25 +4,25 @@ import Simulation
 
 struct DayTurnPayload: Sendable {
     var result: DayResult
-    var morning: MorningSummary?
     var recap: RecapSummary?
     var home: HomeSummary?
 
     static func make(_ r: DayResult, seasonReady: Int) async -> DayTurnPayload {
         let home: HomeSummary = await HomeSummary.make(r.engine, cards: [], seasonReady: seasonReady)
-        return DayTurnPayload(result: r, morning: MorningSummary.make(r), recap: r.digest.map { RecapSummary.make(r.engine, digest: $0) }, home: home)
+        return DayTurnPayload(result: r, recap: r.digest.map { RecapSummary.make(r.engine, digest: $0) }, home: home)
     }
 }
 
 extension GameStore {
     var holdsHomeFigures: Bool {
-        isDayTurning || morning != nil || recap != nil || events.stage != nil
+        isDayTurning || recap != nil || events.stage != nil
     }
 
-    func beginDayTurn() {
+    func beginDayTurn(day: Int) {
         isDayTurning = true
         dayTurn.reset()
         dayTurn.set(.dusk)
+        dayResult.begin(day: day)
         events.hold()
         ambient?.dayTurnBegan()
         MBHaptics.play(.dayTurn)
@@ -32,37 +32,16 @@ extension GameStore {
 
     private func playDayTurn() async {
         let reduced: Bool = motion?.reduceMotion == true
-        await MBMotion.sleep(reduced ? 0.15 : 0.35)
-        if turnPayload == nil {
-            dayTurn.set(.night)
-            var waited: Double = 0
-            while turnPayload == nil && !Task.isCancelled {
-                await MBMotion.sleep(0.05)
-                waited += 0.05
-                if waited >= 0.65 { dayTurn.setHolding(true) }
-            }
-        }
-        guard !Task.isCancelled else { return }
-        if reduced {
-            swapInDay()
-            dayTurn.set(.dawn)
-            ambient?.dawn()
-            events.releaseCards()
-            await MBMotion.sleep(0.45)
-            guard !Task.isCancelled else { return }
-            finishDayTurn()
-            return
-        }
-        await MBMotion.sleep(0.05)
-        guard !Task.isCancelled else { return }
+        while turnPayload == nil && !Task.isCancelled { await MBMotion.sleep(0.03) }
+        guard !Task.isCancelled, let payload = turnPayload else { return }
         swapInDay()
         dayTurn.set(.posting)
-        await MBMotion.sleep(0.65)
+        await dayResult.play(DayResultBrief.make(payload.result), reduced: reduced)
         guard !Task.isCancelled else { return }
         dayTurn.set(.dawn)
         ambient?.dawn()
         events.releaseCards()
-        await MBMotion.sleep(0.35)
+        await MBMotion.sleep(reduced ? 0.1 : 0.2)
         guard !Task.isCancelled else { return }
         finishDayTurn()
     }
@@ -74,14 +53,25 @@ extension GameStore {
     private func swapInDay() {
         guard let p = turnPayload else { return }
         applyDay(p.result)
+        grantDrop(p.result.drops.first)
         pendingHome = p.home
         dayTurn.openGate()
+    }
+
+    private func grantDrop(_ drop: DayDrop?) {
+        guard let drop else { return }
+        switch drop.kind {
+        case .gold(let amount): StoreSession.shared.receiveDaily(boxes: 0, gold: amount)
+        case .box: StoreSession.shared.receiveDaily(boxes: 1, gold: 0)
+        case .rareCustomer, .event: break
+        }
     }
 
     func skipDayTurn() {
         guard dayTurn.canSkip else { return }
         dayTurn.markSkipped()
         turnTask?.cancel()
+        dayResult.skip()
         events.releaseCards()
         finishDayTurn()
     }
@@ -103,9 +93,6 @@ extension GameStore {
         var spoken: String = ""
         if let r = turnPayload?.recap {
             recap = r
-            events.setCovered(true)
-        } else if let m = turnPayload?.morning {
-            morning = m
             events.setCovered(true)
         }
         if recap == nil, let e = engine, let co = e.state.companies.first {
@@ -130,10 +117,14 @@ extension GameStore {
         events.setCovered(true)
     }
 
-    func dismissMorning() {
-        morning = nil
-        events.setCovered(false)
-        requestRatingIfDue()
+    func settleDayOffer(id: String, take: Bool) {
+        _ = act { (e: inout GameEngine) -> Bool in e.settleDayEvent(id: id, take: take) }
+        dayResult.close()
+    }
+
+    func settleOpenOffer() {
+        guard let offer = dayResult.offer else { return }
+        settleDayOffer(id: offer.id, take: false)
     }
 
     func seasonRewardsReady() -> Int {

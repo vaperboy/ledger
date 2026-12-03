@@ -91,7 +91,6 @@ public extension GameEngine {
             lines.append(DecisionStory.costLine(spent, homeCurrency))
         }
         if lines.isEmpty, let outcome = ManagerModel.emergencyOutcome(state, message: m, option: option) { lines = [outcome] }
-        if lines.isEmpty { lines = ["Nothing changes for now."] }
         let good: Bool = worked != false && !added.contains { (l: FeedLine) -> Bool in l.tone == "bad" }
         return DecisionAnswer(applied: true, lines: lines, link: link, good: good, cashChange: state.cash - cashBefore)
     }

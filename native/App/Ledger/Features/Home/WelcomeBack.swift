@@ -105,7 +105,7 @@ extension GameStore {
             let left: Double = UserDefaults.standard.double(forKey: GameStore.leftAtKey)
             guard left > 0, Date().timeIntervalSince1970 - left >= GameStore.recapAfterAway else { return }
             guard let e = self.engine, let seen: Int = e.lastSeenDay, self.awayReport == nil, self.reportSheet == nil,
-                  !self.isDayTurning, self.morning == nil, self.events.stage == nil, !self.events.alarmPending else { return }
+                  !self.isDayTurning, self.events.stage == nil, !self.events.alarmPending else { return }
             let since = Date(timeIntervalSince1970: left)
             Task { @MainActor [weak self] in
                 var online: [AwayItem] = []

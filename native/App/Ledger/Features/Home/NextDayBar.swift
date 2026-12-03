@@ -2,20 +2,16 @@ import SwiftUI
 
 struct NextDayBar: View, Equatable {
     @Environment(GameStore.self) private var store
-    @Environment(\.mbMotion) private var motion
     let summary: NextDayBarSummary
     let turning: Bool
-    let holding: Bool
     let dialProgress: Double
-    @State private var glow = false
 
     static let height: CGFloat = 44
 
     nonisolated static func == (a: NextDayBar, b: NextDayBar) -> Bool {
-        a.summary == b.summary && a.turning == b.turning && a.holding == b.holding && a.dialProgress == b.dialProgress
+        a.summary == b.summary && a.turning == b.turning && a.dialProgress == b.dialProgress
     }
 
-    private var title: String { holding ? "Closing the books" : summary.title }
     private var current: Int { max(1, min(7, summary.day)) }
 
     var body: some View {
@@ -23,7 +19,7 @@ struct NextDayBar: View, Equatable {
             HStack(spacing: MB.Space.m) {
                 dial
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(title).mbText(.buttonL, color: MB.brass).lineLimit(1)
+                    Text(summary.title).mbText(.buttonL, color: MB.brass).lineLimit(1)
                     caption
                 }
                 Spacer(minLength: MB.Space.s)
@@ -35,9 +31,6 @@ struct NextDayBar: View, Equatable {
             }
         }
         .buttonStyle(MBPrimaryButtonStyle(size: .large))
-        .brightness(holding && glow ? 0.07 : 0)
-        .animation(holding && !motion.lowPower ? MBMotion.breathe(0.6) : .default, value: glow)
-        .onChange(of: holding) { _, on in glow = on }
         .disabled(turning || summary.gameOver)
         .opacity(summary.gameOver ? 0.4 : 1)
         .coachAnchor(.nextDay)
@@ -80,19 +73,12 @@ struct NextDayBar: View, Equatable {
 
     private func tap() {
         if summary.gameOver { return }
-        if let id = summary.blockingID {
-            if HomeTurn.decisionShown(id) {
-                HomeScrollTarget.shared.request = "decision.\(id)"
-            } else {
-                store.openApp(.inbox, request: .message(id))
-            }
+        if summary.blockingID != nil {
+            MBHaptics.play(.refuse)
+            MBSound.play(.refuse)
             return
         }
         store.nextDay()
-        if !store.isDayTurning {
-            MBHaptics.play(.refuse)
-            MBSound.play(.refuse)
-        }
     }
 }
 

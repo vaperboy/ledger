@@ -55,10 +55,10 @@ final class PopupShotsTests: CompanyBatchTourCase {
 
     func testReportsAndEvents() {
         home()
-        site("daily-report") {
+        site("day-result") {
             guard tapID("next-day") else { return false }
             sleep(2)
-            popup("daily-report-or-after-day")
+            popup("day-result-or-after-day")
             if app.buttons["report-continue"].exists || app.buttons["daily-insight-action"].exists { closeAny() }
             return true
         }

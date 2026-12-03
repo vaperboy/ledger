@@ -12,18 +12,10 @@ final class HomeSummaryTests: XCTestCase {
             spark: [], attention: attention, isOpen: true, reason: "")
     }
 
-    private func decision(_ id: Int) -> DecisionCardSummary {
-        DecisionCardSummary(
-            id: id, sender: "Maria Lopez", role: "shop manager", face: nil, companyName: nil, companyID: 0,
-            question: "Repair the freezer?", expiry: nil, expiryText: "", isStrategic: false, isQuiet: false,
-            talkID: "decision.\(id)", look: .plain)
-    }
-
     func testOrderFollowsDesign() {
         var s = HomeSummary.placeholder
-        s.decisions = [decision(9)]
         s.companies = [company(1), company(2)]
-        XCTAssertEqual(s.makeGrid().map(\.id), ["networth", "companies", "decision.9", "goals"])
+        XCTAssertEqual(s.makeGrid().map(\.id), ["networth", "companies", "goals"])
     }
 
     func testTroubleCompanyMovesUp() throws {
@@ -45,11 +37,10 @@ final class HomeSummaryTests: XCTestCase {
         XCTAssertEqual(s.makeGrid().filter { $0.id == "companies" }.count, 1)
     }
 
-    func testOnlyOneDecisionReachesHome() {
+    func testMoreDecisionsShowAsOneStrip() {
         var s = HomeSummary.placeholder
-        s.decisions = [decision(1)]
         s.moreDecisions = 3
-        XCTAssertEqual(s.makeGrid().map(\.id), ["networth", "companies", "decision.1", "decisions.more", "goals"])
+        XCTAssertEqual(s.makeGrid().map(\.id), ["networth", "companies", "decisions.more", "goals"])
     }
 
     func testNetWorthChangeUsesCurrencyStyle() throws {
