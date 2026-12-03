@@ -132,7 +132,7 @@ jobs:
       - name: Build for the iOS simulator (iPhone)
         working-directory: native/App
         run: |
-          if ! xcodebuild build -project Ledger.xcodeproj -scheme Ledger \
+          if ! xcodebuild build -continue-building-after-errors -project Ledger.xcodeproj -scheme Ledger \
             -destination 'generic/platform=iOS Simulator' \
             CODE_SIGNING_ALLOWED=NO > build.log 2>&1; then
             grep -E "error:" build.log | sort -u | head -80

@@ -260,7 +260,7 @@ private struct WeatherNowCard: View {
         .background { WeatherSky(kind: line.kind).clipShape(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous)) }
         .frame(height: 220)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(line.city), \(degrees) degrees, \(line.word.lowercased()), \(line.rainyLine.lowercased()), \(line.normalNote.lowercased())")
+        .accessibilityLabel("\(line.city), \(Int(saturating: line.temperature.rounded())) degrees, \(line.word.lowercased()), \(line.rainyLine.lowercased()), \(line.normalNote.lowercased())")
     }
 }
 
