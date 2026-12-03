@@ -91,7 +91,6 @@ protocol SupplyMarketService: AnyObject {
     func openContractsAsSupplier(ownerID: String) -> Int
 
     func marketPrice(currency: String) -> Double?
-    func currency(listingID: String) -> String?
     func sendOffer(_ draft: SupplyOfferDraft, today: Int) async throws -> String
     func answerCounter(offerID: String, accept: Bool) async throws -> Bool
     func postWant(_ draft: SupplyWantDraft, currency: String) async throws
