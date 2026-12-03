@@ -251,16 +251,23 @@ struct MBGlowChart: View {
         }
 
         let count = labels.count
-        for (i, s) in labels.enumerated() {
+        var taken: [CGRect] = []
+        if let s = labels.last {
+            let t = context.resolve(Text(s).font(micro).foregroundStyle(MB.brassInk))
+            let width = max(42, t.measure(in: CGSize(width: sz.width, height: 16)).width + 14)
+            let pill = CGRect(x: min(max(last.x - width / 2, 0), sz.width - width), y: f.plot.maxY + 6, width: width, height: 16)
+            ctx.fill(Path(roundedRect: pill, cornerRadius: 8), with: .color(MB.brass))
+            ctx.draw(t, at: CGPoint(x: pill.midX, y: pill.midY), anchor: .center)
+            taken.append(pill.insetBy(dx: -6, dy: 0))
+        }
+        for (i, s) in labels.enumerated().dropLast() {
             let x = f.plot.minX + f.plot.width * CGFloat(i) / CGFloat(max(count - 1, 1))
-            if i == count - 1 {
-                let pill = CGRect(x: last.x - 21, y: f.plot.maxY + 6, width: 42, height: 16)
-                ctx.fill(Path(roundedRect: pill, cornerRadius: 8), with: .color(MB.brass))
-                let t = context.resolve(Text(s).font(micro).foregroundStyle(MB.brassInk))
-                ctx.draw(t, at: CGPoint(x: pill.midX, y: pill.midY), anchor: .center)
-            } else {
-                ctx.draw(label(s, MB.inkFaint), at: CGPoint(x: x, y: f.plot.maxY + 14), anchor: .center)
-            }
+            let t = label(s, MB.inkFaint)
+            let width = t.measure(in: CGSize(width: sz.width, height: 16)).width
+            let box = CGRect(x: min(max(x - width / 2, 0), sz.width - width), y: f.plot.maxY + 6, width: width, height: 16)
+            if taken.contains(where: { $0.intersects(box) }) { continue }
+            taken.append(box.insetBy(dx: -6, dy: 0))
+            ctx.draw(t, at: CGPoint(x: box.midX, y: box.midY), anchor: .center)
         }
     }
 

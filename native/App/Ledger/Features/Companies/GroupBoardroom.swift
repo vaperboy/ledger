@@ -56,6 +56,7 @@ struct BoardReviewSummary: ScreenSummary {
     }
 
     var rows: [ReviewRow]
+    var coOwners: Int
 
     static func make(_ e: GameEngine, companyIDs: [Int]) -> BoardReviewSummary {
         var out: [ReviewRow] = []
@@ -71,7 +72,9 @@ struct BoardReviewSummary: ScreenSummary {
                                      wait: e.ownerTopics(companyID: id, personID: p.id).first?.waitWeeks ?? 0))
             }
         }
-        return BoardReviewSummary(rows: out)
+        let holders: [CoOwnership.Stake] = companyIDs.first.flatMap { (id: Int) -> Company? in e.state.company(id) }
+            .map { (c: Company) -> [CoOwnership.Stake] in CoOwnership.stakes(c, youName: e.state.player.name) } ?? []
+        return BoardReviewSummary(rows: out, coOwners: holders.filter { (x: CoOwnership.Stake) -> Bool in !x.isYou && x.shares > 0 }.count)
     }
 }
 
@@ -86,7 +89,8 @@ struct BoardReviews: View {
             VStack(alignment: .leading, spacing: MB.Space.m) {
                 Text("Quarterly review").mbText(.cardTitle, color: MB.ink)
                 if s.rows.isEmpty {
-                    MBEmptyState(drawing: .emptyBoardroom, title: "Nobody runs it but you. A board forms when you sell shares.")
+                    MBEmptyState(drawing: .emptyBoardroom, title: s.coOwners == 0 ? "Nobody runs it but you. A board forms when you sell shares."
+                                                                                                  : "Nobody runs it but you and your \(s.coOwners == 1 ? "co-owner" : "co-owners"). Hire a manager and they report here.")
                         .mbCard()
                         .accessibilityIdentifier("empty-boardroom")
                 } else {

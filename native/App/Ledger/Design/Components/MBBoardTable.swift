@@ -105,21 +105,23 @@ struct MBBoardTable: View, Equatable {
         var id: String { seat.id }
     }
 
-    private var centreY: CGFloat { 0.25 * width + 60 }
+    private var tableWidth: CGFloat { 0.52 * width }
+    private var tableHeight: CGFloat { 0.26 * width }
+    private var ringX: CGFloat { 0.4 * width }
+    private var ringY: CGFloat { 0.28 * width }
+    private var centreY: CGFloat { ringY + 20 }
 
     private var overflow: Int { max(0, summary.seats.filter { !$0.isYou }.count - 8) }
 
     private var placements: [Placement] {
         let you = summary.seats.first { $0.isYou }
         let rest = Array(summary.seats.filter { !$0.isYou }.prefix(8))
-        let rx = 0.43 * width + 8
-        let ry = 0.25 * width + 8
         var out: [Placement] = []
         func point(_ degrees: Double, _ seat: MBBoardSeat) -> CGPoint {
             let a = degrees * .pi / 180
             let half: CGFloat = seat.isOpen ? 14 : MBBoardTable.portraitSize(seat.percent).rawValue / 2
-            let x = width / 2 + rx * CGFloat(cos(a))
-            return CGPoint(x: min(max(x, half + 2), width - half - 2), y: centreY + ry * CGFloat(sin(a)))
+            let x = width / 2 + ringX * CGFloat(cos(a))
+            return CGPoint(x: min(max(x, half + 2), width - half - 2), y: centreY + ringY * CGFloat(sin(a)))
         }
         if let you { out.append(Placement(seat: you, point: point(90, you))) }
         for (k, seat) in rest.enumerated() {
@@ -142,14 +144,12 @@ struct MBBoardTable: View, Equatable {
         VStack(spacing: MB.Space.m) {
             ZStack {
                 Canvas { ctx, size in
-                    let tw = 0.86 * size.width
-                    let th = 0.5 * size.width
-                    let rect = CGRect(x: (size.width - tw) / 2, y: centreY - th / 2, width: tw, height: th)
-                    let path = Path(roundedRect: rect, cornerRadius: 60)
+                    let rect = CGRect(x: (size.width - tableWidth) / 2, y: centreY - tableHeight / 2, width: tableWidth, height: tableHeight)
+                    let path = Path(roundedRect: rect, cornerRadius: tableHeight / 2)
                     ctx.fill(path, with: .radialGradient(
                         Gradient(colors: [Color(hex: 0x2A2118), Color(hex: 0x14100C)]),
-                        center: CGPoint(x: rect.midX, y: rect.midY), startRadius: 0, endRadius: tw / 2))
-                    ctx.stroke(Path(roundedRect: rect.insetBy(dx: 4, dy: 4), cornerRadius: 56), with: .color(MB.cardGlow), lineWidth: 6)
+                        center: CGPoint(x: rect.midX, y: rect.midY), startRadius: 0, endRadius: tableWidth / 2))
+                    ctx.stroke(Path(roundedRect: rect.insetBy(dx: 4, dy: 4), cornerRadius: tableHeight / 2 - 4), with: .color(MB.cardGlow), lineWidth: 6)
                     ctx.stroke(path, with: .style(MB.brassEdge), lineWidth: 2)
                 }
                 .allowsHitTesting(false)
@@ -162,10 +162,10 @@ struct MBBoardTable: View, Equatable {
                 }
                 if overflow > 0 {
                     MBPortrait(face: nil, mood: nil, size: .xs, label: "\(overflow) more owners", ring: .none, count: overflow)
-                        .position(x: width / 2, y: centreY - (0.25 * width + 8))
+                        .position(x: width / 2, y: centreY - ringY)
                 }
             }
-            .frame(height: 0.5 * width + 140)
+            .frame(height: 2 * ringY + 100)
             if summary.showsTally {
                 MBBoardTallyBar(yesPercent: summary.yesPercent, noPercent: noPercent)
             }

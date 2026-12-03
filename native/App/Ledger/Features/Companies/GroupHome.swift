@@ -90,14 +90,6 @@ struct GroupOverviewTab: View {
                 .id("group-top")
             figures
             GroupBrandLine(engine: engine)
-            Button { MBHaptics.play(.tick); onAdd() } label: {
-                HStack(spacing: MB.Space.s) {
-                    MBIconView(.plus, size: 16, color: MB.brass)
-                    Text("Add to group")
-                }
-            }
-            .buttonStyle(MBSecondaryButtonStyle(size: .regular))
-            .accessibilityIdentifier("group-add")
             decisions
             PartnerSharesSection(part: .decisions)
         }

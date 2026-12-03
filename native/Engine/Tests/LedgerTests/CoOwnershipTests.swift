@@ -90,6 +90,7 @@ final class CoOwnershipTests: XCTestCase {
         XCTAssertEqual(room.members.first { $0.isChair }?.name, "T")
         XCTAssertEqual(room.capacity, 5)
         XCTAssertEqual(room.empty, 5, "nobody sits yet")
+        XCTAssertEqual(room.members.map { $0.name }, ["T"], "a 10% holder has no seat yet")
         XCTAssertEqual(room.invitees.map { $0.name }, ["Ann"], "10% is short of the 20% a seat needs")
     }
 }

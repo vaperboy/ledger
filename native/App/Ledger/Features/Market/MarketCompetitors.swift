@@ -27,27 +27,45 @@ struct PlayerCompetitorsSection: View {
 
     private static let shown = 6
 
+    private var hasRivals: Bool {
+        lists.values.contains { (l: [PlayerCompetitor]) -> Bool in l.contains { (c: PlayerCompetitor) -> Bool in c.sameCity } }
+    }
+
     var body: some View {
         if !markets.isEmpty {
             VStack(alignment: .leading, spacing: MB.Space.s) {
                 HStack {
                     Text("Competing players").mbText(.cardTitle, color: MB.ink)
                     Spacer(minLength: MB.Space.s)
-                    if fromCache { Text("Last seen online").mbText(.caption, color: MB.inkFaint) }
+                    if fromCache, hasRivals { Text("Last seen online").mbText(.caption, color: MB.inkFaint) }
                 }
                 if !loaded {
                     MBSkeletonCard(kind: .strip)
                     MBSkeletonCard(kind: .strip)
-                } else if lists.values.allSatisfy({ (l: [PlayerCompetitor]) -> Bool in !l.contains { (c: PlayerCompetitor) -> Bool in c.sameCity } }) {
-                    let retry: Bool = fromCache || !online.isSignedIn
-                    MBEmptyState.nothingYet(title: emptyTitle, actionTitle: retry ? "Try again" : nil,
-                                 action: retry ? { Task { await load() } } : nil)
-                } else {
+                } else if hasRivals {
                     ForEach(markets) { (m: CompetitorMarket) in market(m) }
+                } else if fromCache || !online.isSignedIn {
+                    offlineBanner
+                } else {
+                    MBEmptyState.nothingYet(title: emptyTitle)
                 }
             }
             .task(id: markets) { await load() }
         }
+    }
+
+    private var offlineBanner: some View {
+        HStack(spacing: MB.Space.m) {
+            Text(emptyTitle).mbText(.caption, color: MB.inkSoft).frame(maxWidth: .infinity, alignment: .leading)
+            if fromCache {
+                Button("Try again") { Task { await load() } }
+                    .buttonStyle(MBQuietButtonStyle())
+            }
+        }
+        .padding(MB.Space.m)
+        .frame(maxWidth: .infinity)
+        .mbCard()
+        .accessibilityIdentifier("competitors-offline")
     }
 
     private var emptyTitle: String {

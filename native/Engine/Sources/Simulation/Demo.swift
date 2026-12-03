@@ -50,7 +50,7 @@ public extension GameEngine {
             s.companies[i].set("holders", .array([.object(["name": "Ann Partner", "pct": 15, "in": 0, "k27": "quiet", "sat": 60, "w0": 0])]))
             s.companies[i].ownership = 85
             let cash = max(1, s.companies[i].cash)
-            s.companies[i].monthlyHistory = (0..<3).map { MonthRecord(monthIndex: $0, revenue: 3_400, profit: -180, cash: cash) }
+            s.companies[i].monthlyHistory = (0..<3).map { MonthRecord(monthIndex: $0, revenue: 3_400, profit: 180, cash: cash) }
         }
     }
 

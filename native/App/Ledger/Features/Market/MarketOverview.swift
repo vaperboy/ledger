@@ -92,6 +92,7 @@ struct MarketOverviewPage: View {
             .padding(MB.Space.m)
             .frame(maxWidth: .infinity, alignment: .leading)
             .mbCard()
+            .accessibilityElement(children: .contain)
             .accessibilityIdentifier("market-overview-hero")
         }
     }

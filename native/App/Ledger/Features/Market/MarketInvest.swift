@@ -136,6 +136,7 @@ struct MarketInvestPage: View {
             }
         }
         .mbCard()
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("invest-vault")
     }
 

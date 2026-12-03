@@ -39,7 +39,7 @@ struct BankStatementSummary: ScreenSummary {
         var lines: [StatementLineSummary] = []
         for t in s.lines.prefix(200) {
             lines.append(StatementLineSummary(id: t.id, label: t.label, dateText: t.dateText, amount: t.amount,
-                                              icon: BankTxGlyphs.icon(t.category), balance: running))
+                                              icon: BankTxGlyphs.icon(t.category, inflow: t.amount >= 0), balance: running))
             running -= t.amount
         }
         if abs(running - s.opening) > 1 {

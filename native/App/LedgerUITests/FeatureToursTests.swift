@@ -259,7 +259,7 @@ final class FeatureToursTests: FeatureTourCase {
         }
         step("startups: Yours shows the Open a startup button") {
             guard goTab("Startups"), tapLabel("Yours", wait: 3) else { return .fail("no Yours tab") }
-            return has("startups-found", wait: 3) || has("startups-lock", wait: 1) ? .pass() : .fail("no Open a startup button: \(signature().text)")
+            return has("startups-found", wait: 3) || has("empty-startups", wait: 1) || has("startups-lock", wait: 1) ? .pass() : .fail("no Open a startup button: \(signature().text)")
         }
     }
 

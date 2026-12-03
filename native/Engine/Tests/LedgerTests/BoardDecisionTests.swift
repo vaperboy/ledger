@@ -33,13 +33,13 @@ final class BoardDecisionTests: XCTestCase {
         XCTAssertEqual(e.boardDecisionsWaiting, 0)
     }
 
-    func testLossesRaiseASaleWithTheAdvisersRecommendation() throws {
+    func testLossesRaiseAClosureWithTheAdvisersRecommendation() throws {
         var (e, ids, keys) = try makeBoards(seed: 32, count: 1)
-        history(&e, ids[0], profit: -6_000)
+        history(&e, ids[0], months: 6, profit: -6_000)
         let list = e.boardDecisionList()
-        XCTAssertEqual(list.map { $0.kind }, ["sell"])
+        XCTAssertEqual(list.map { $0.kind }, ["close"])
         let d = list[0]
-        XCTAssertEqual(d.id, "sell:\(ids[0])")
+        XCTAssertEqual(d.id, "close:\(ids[0])")
         XCTAssertEqual(d.key, keys[0])
         XCTAssertTrue(d.recommends, "a loss of a seventh of sales is deep")
         XCTAssertFalse(d.advisor.isEmpty); XCTAssertFalse(d.reason.isEmpty); XCTAssertFalse(d.effect.isEmpty); XCTAssertFalse(d.risk.isEmpty)
@@ -49,35 +49,31 @@ final class BoardDecisionTests: XCTestCase {
 
     func testAMildLossIsRaisedButNotRecommended() throws {
         var (e, ids, _) = try makeBoards(seed: 32, count: 1)
-        history(&e, ids[0], profit: -500)
-        let d = try XCTUnwrap(e.boardDecisionList().first { $0.kind == "sell" })
+        history(&e, ids[0], months: 6, profit: -500)
+        let d = try XCTUnwrap(e.boardDecisionList().first { $0.kind == "close" })
         XCTAssertFalse(d.recommends)
     }
 
-    func testApprovedSaleListsTheCompanyAndIsNotRaisedAgainAtOnce() throws {
-        var (e, ids, keys) = try makeBoards(seed: 33, count: 1)
-        history(&e, ids[0], profit: -6_000)
-        let r = e.decideBoardItem(id: "sell:\(ids[0])", approve: true)
-        guard case .done(let out) = r else { return XCTFail("\(r)") }
-        XCTAssertTrue(out.contains("listed"))
-        XCTAssertTrue((e.state.rest["sales"]?.array ?? []).contains { $0["co"].int == ids[0] }, "the company is really on the broker's list")
-        XCTAssertTrue(e.boardDecisionList(key: keys[0]).isEmpty)
-        XCTAssertEqual(e.decideBoardItem(id: "sell:\(ids[0])", approve: true), .gone, "an answered item cannot be answered twice")
+    func testLossesNeverRaiseASaleOnTheBoard() throws {
+        var (e, ids, _) = try makeBoards(seed: 33, count: 1)
+        history(&e, ids[0], months: 6, profit: -6_000)
+        XCTAssertFalse(e.boardDecisionList().contains { $0.kind == "sell" })
+        XCTAssertFalse(e.boardDecisionList().contains { $0.id == "sell:\(ids[0])" })
     }
 
     func testDeclinedItemComesBackAfterTheQuietTime() throws {
         var (e, ids, _) = try makeBoards(seed: 34, count: 1)
-        history(&e, ids[0], profit: -6_000)
-        XCTAssertEqual(e.decideBoardItem(id: "sell:\(ids[0])", approve: false), .declined)
-        XCTAssertFalse((e.state.rest["sales"]?.array ?? []).contains { $0["co"].int == ids[0] })
+        history(&e, ids[0], months: 6, profit: -6_000)
+        XCTAssertEqual(e.decideBoardItem(id: "close:\(ids[0])", approve: false), .declined)
+        XCTAssertTrue(try XCTUnwrap(e.state.company(ids[0])).status.isLive)
         XCTAssertTrue(e.boardDecisionList().isEmpty)
         e.update { s, _, _ in s.week += 13 }
-        XCTAssertEqual(e.boardDecisionList().map { $0.kind }, ["sell"], "the numbers still call for it")
+        XCTAssertEqual(e.boardDecisionList().map { $0.kind }, ["close"], "the numbers still call for it")
     }
 
-    func testCoOwnersCanVoteASaleDown() throws {
+    func testCoOwnersCanVoteAClosureDown() throws {
         var (e, ids, _) = try makeBoards(seed: 35, count: 1)
-        history(&e, ids[0], profit: -6_000)
+        history(&e, ids[0], months: 6, profit: -6_000)
         e.update { s, _, _ in
             guard let i = s.companyIndex(ids[0]) else { return }
             s.companies[i].ownership = 40
@@ -86,12 +82,12 @@ final class BoardDecisionTests: XCTestCase {
         var found = false
         for w in 20..<120 {
             e.update { s, _, _ in s.week = w }
-            if !e.boardVote(kind: "sell", companyID: ids[0]).passes { found = true; break }
+            if !e.boardVote(kind: "close", companyID: ids[0]).passes { found = true; break }
         }
         guard found else { throw XCTSkip("the co-owner never dissents in these weeks") }
-        guard case .voteFailed(let pct) = e.decideBoardItem(id: "sell:\(ids[0])", approve: true) else { return XCTFail("the vote should fail") }
+        guard case .voteFailed(let pct) = e.decideBoardItem(id: "close:\(ids[0])", approve: true) else { return XCTFail("the vote should fail") }
         XCTAssertEqual(pct, 40)
-        XCTAssertFalse((e.state.rest["sales"]?.array ?? []).contains { $0["co"].int == ids[0] })
+        XCTAssertTrue(try XCTUnwrap(e.state.company(ids[0])).status.isLive)
     }
 
     func testDividendIsRaisedWhenOwnersWaitAndSetsThePolicy() throws {
@@ -142,8 +138,8 @@ final class BoardDecisionTests: XCTestCase {
 
     func testRecommendedItemsComeFirstAcrossBoards() throws {
         var (e, ids, _) = try makeBoards(seed: 40, count: 2)
-        history(&e, ids[0], profit: -500)
-        history(&e, ids[1], profit: -6_000)
+        history(&e, ids[0], months: 6, profit: -500)
+        history(&e, ids[1], months: 6, profit: -6_000)
         let list = e.boardDecisionList()
         XCTAssertEqual(list.map { $0.companyID }, [ids[1], ids[0]])
     }
@@ -215,8 +211,8 @@ final class BoardDecisionTests: XCTestCase {
     func testBoardsAndDecisionsSurviveASaveAndAreDeterministic() throws {
         func run() throws -> String {
             var (e, ids, keys) = try makeBoards(seed: 41, count: 2)
-            for id in ids { history(&e, id, profit: -6_000) }
-            _ = e.decideBoardItem(id: "sell:\(ids[0])", approve: false)
+            for id in ids { history(&e, id, months: 6, profit: -6_000) }
+            _ = e.decideBoardItem(id: "close:\(ids[0])", approve: false)
             for _ in 0..<(7 * 30) { _ = e.nextDay() }
             let back = try JSONDecoder().decode(GameState.self, from: try JSONEncoder().encode(e.state))
             XCTAssertEqual(ManagerModel.board(back, key: keys[0]), ManagerModel.board(e.state, key: keys[0]))

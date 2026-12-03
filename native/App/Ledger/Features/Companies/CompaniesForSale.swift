@@ -119,6 +119,7 @@ struct CompaniesForSaleView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .mbCard(lift: .flat)
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("company-listing-\(i.id)")
     }
 }
