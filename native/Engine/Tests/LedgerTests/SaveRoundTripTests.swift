@@ -29,7 +29,8 @@ final class SaveRoundTripTests: XCTestCase {
             XCTAssertEqual(out["pool"], JSONValue.bool(true), "\(name) is marked as a one-account save")
             XCTAssertNil(out["sav"], "\(name): no savings pocket is written")
             for c in again["cos"].array { XCTAssertEqual(c["cash"].double, account, accuracy: 0.01, "\(name): a company shows the one account") }
-            out["cash"] = before["cash"]; out["pool"] = before["pool"]; out["sav"] = before["sav"]
+            XCTAssertNil(out["startups"], "\(name): the invented startups are not written back")
+            out["cash"] = before["cash"]; out["pool"] = before["pool"]; out["sav"] = before["sav"]; out["startups"] = before["startups"]
             out["cos"] = .array(zip(again["cos"].array, original["cos"].array).map { (mine: JSONValue, theirs: JSONValue) -> JSONValue in
                 var c = mine.object
                 c["cash"] = theirs["cash"]
