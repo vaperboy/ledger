@@ -79,6 +79,7 @@ final class OfflinePlayerDealsService: PlayerDealsService {
     }
 
     nonisolated static func makeService() -> PlayerDealsService {
+        if TourWorld.enabled { return TourPlayerDealsService() }
         if let server = OnlineBackend.shared as? SupabaseOnlineService { return SupabasePlayerDealsService(online: server) }
         return OfflinePlayerDealsService()
     }

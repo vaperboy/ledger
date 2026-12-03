@@ -35,7 +35,7 @@ extension FeatureToursTests {
     }
 
     func testT20_DayAndReports() {
-        var reward: R = .skip("no reward popup appeared in the days played")
+        var reward: R = .waiting("no reward popup appeared in the days played")
         for day in 1...3 {
             step("home: Next day #\(day): report popups close and Home stays") {
                 guard goTab("Home") else { return .fail("no Home tab") }
@@ -109,17 +109,17 @@ extension FeatureToursTests {
             _ = inboxSegment("Needs you")
             let leaked: Int = allTexts().filter { $0.text.contains("Handled by ") }.count
             if leaked > 0 { return .fail("\(leaked) 'Handled by' row(s) are in Needs you") }
-            return handled.isEmpty ? .skip("no handled message in this game") : .pass("\(handled.count) handled, e.g. \(handled[0].prefix(60))")
+            return handled.isEmpty ? .waiting("no handled message in this game") : .pass("\(handled.count) handled, e.g. \(handled[0].prefix(60))")
         }
         roundTrip("inbox: open a message, closing the detail keeps the Inbox", prepare: { openPhoneApp("Inbox") && inboxSegment("All") }) { tapID("inbox-row", wait: 4) }
         var waiting: Int? = nil
         step("inbox: a decision is waiting (playing up to 4 days for one)") {
             waiting = inboxWithDecision()
-            return waiting.map { .pass("\($0) waiting") } ?? .skip("no decision arrived in 4 days")
+            return waiting.map { .pass("\($0) waiting") } ?? .waiting("no decision arrived in 4 days")
         }
         step("inbox: answer inline in the list -> one toast, the waiting count drops") {
-            guard let before = inboxWithDecision(days: 2) else { return .skip("no decision waiting") }
-            guard let opt = bringIn({ $0.id == "inbox-inline-option" && $0.type == .button }, wait: 3) else { return .skip("no decision with inline options (2-3 options, no document)") }
+            guard let before = inboxWithDecision(days: 2) else { return .waiting("no decision waiting") }
+            guard let opt = bringIn({ $0.id == "inbox-inline-option" && $0.type == .button }, wait: 3) else { return .waiting("no decision with inline options (2-3 options, no document)") }
             touch(opt)
             var problems: [String] = []
             if popupUp(1.5), has("confirm-go") { closePopup(prefer: ["confirm-go"]) }
@@ -131,9 +131,9 @@ extension FeatureToursTests {
             return problems.isEmpty ? .pass("waiting \(before) -> \(after); outcome '\(outcome.prefix(50))'") : .fail(problems.prefix(3).joined(separator: "; "))
         }
         step("inbox: answer in the detail -> the detail closes, the waiting count drops") {
-            guard let before = inboxWithDecision(days: 2) else { return .skip("no decision waiting") }
+            guard let before = inboxWithDecision(days: 2) else { return .waiting("no decision waiting") }
             guard tapID("inbox-row", wait: 4) else { return .skip("no row to open") }
-            guard let opt = bringIn({ $0.id == "inbox-inline-option" && $0.type == .button }, wait: 4) else { toRoot(); return .skip("the first message has no answer buttons") }
+            guard let opt = bringIn({ $0.id == "inbox-inline-option" && $0.type == .button }, wait: 4) else { toRoot(); return .waiting("the first message has no answer buttons") }
             var problems: [String] = rawProblems("inbox detail")
             touch(opt)
             if popupUp(1), has("confirm-go") { problems.append(contentsOf: rawProblems("inbox confirm")); closePopup(prefer: ["confirm-go"]) }
@@ -145,9 +145,9 @@ extension FeatureToursTests {
         }
         step("home: answer a decision from Needs you -> one toast") {
             guard goTab("Home") else { return .fail("no Home") }
-            guard tapWhere(wait: 2, { $0.id == "suggestion-row" }) else { return .skip("no decision row in Needs you") }
-            guard popupUp(2) else { return .skip("the row opened a page, not a decision (\(signature().text))") }
-            guard let opt = find(wait: 2, { $0.id == "inbox-inline-option" && $0.type == .button }) else { closePopup(); return .skip("the popup is not a decision") }
+            guard tapWhere(wait: 2, { $0.id == "suggestion-row" }) else { return .waiting("no decision row in Needs you") }
+            guard popupUp(2) else { return .waiting("the row opened a page, not a decision (\(signature().text))") }
+            guard let opt = find(wait: 2, { $0.id == "inbox-inline-option" && $0.type == .button }) else { closePopup(); return .waiting("the popup is not a decision") }
             touch(opt)
             if popupUp(1), has("confirm-go") { closePopup(prefer: ["confirm-go"]) }
             let outcome: String = find(wait: 3, { $0.id == "event-toast" })?.label ?? ""

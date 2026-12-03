@@ -1,0 +1,158 @@
+import Foundation
+import Businesses
+import Simulation
+
+enum TourWorld {
+    struct Bot {
+        var id: String
+        var name: String
+        var worth: Double
+        var trading: Double
+    }
+
+    static let enabled: Bool = {
+        let a: [String] = ProcessInfo.processInfo.arguments
+        return a.contains("-showcase") && a.contains("-ui-tour-world")
+    }()
+
+    static let bots: [Bot] = [
+        Bot(id: "bot-1", name: "Mara Ito", worth: 91_000_000, trading: 1_450_000),
+        Bot(id: "bot-2", name: "Tomas Reyes", worth: 74_500_000, trading: -380_000),
+        Bot(id: "bot-3", name: "Priya Nair", worth: 52_300_000, trading: 920_000),
+        Bot(id: "bot-4", name: "Jonas Lund", worth: 38_800_000, trading: 210_000),
+        Bot(id: "bot-5", name: "Ines Duarte", worth: 21_400_000, trading: -95_000),
+        Bot(id: "bot-6", name: "Kofi Mensah", worth: 12_900_000, trading: 640_000),
+        Bot(id: "bot-7", name: "Lena Vogt", worth: 7_100_000, trading: 40_000),
+        Bot(id: "bot-8", name: "Owen Hale", worth: 3_600_000, trading: -12_000)
+    ]
+
+    static let boxes: [BoxKind: Int] = [.free: 1, .grand: 1, .elite: 1]
+
+    @MainActor static var boxesSeeded = false
+
+    static func companyListing(today: Int) -> PlayerDeals.CompanyListing {
+        var l = PlayerDeals.CompanyListing(id: "tour-listing-1", ownerID: "bot-3", ownerName: "Priya Nair", profileCode: "PRN-3482", linkKey: "bot-3",
+                                           companyName: "Nair Roastery", tradeID: "cafe", cityID: "", countryCode: "", size: 1, yearlyRevenue: 410_000,
+                                           yearlyProfit: 62_000, staff: 6, reputation: 62, weeksTrading: 80, askPrice: 380_000, expiresDay: today + 30)
+        l.reportedValue = 380_000
+        return l
+    }
+
+    @MainActor static func seed(_ store: GameStore) async {
+        guard enabled else { return }
+        var waited = 0
+        while store.engine == nil && waited < 100 {
+            try? await Task.sleep(for: .milliseconds(200))
+            waited += 1
+        }
+        guard store.engine != nil else { return }
+        openAllCompanies(store)
+        seedSupply(store)
+        seedDesk(store)
+    }
+
+    @MainActor private static func openAllCompanies(_ store: GameStore) {
+        guard let e = store.engine else { return }
+        let waiting: [Int] = e.state.companies.filter { $0.status == .setup }.map { $0.id }
+        for id in waiting {
+            _ = store.act { $0.update { s, _, _ in if let i = s.companyIndex(id) { s.companies[i].status = .open } } }
+        }
+    }
+
+    @MainActor private static func seedSupply(_ store: GameStore) {
+        let market: SupplyMarketStore = SupplyMarketStore.shared
+        market.sync(store)
+        var signed = false
+        for tradeID in ["cafe", "factory"] {
+            guard let e = store.engine, let company = e.state.companies.first(where: { $0.type == tradeID && $0.status == .open }) else { continue }
+            let today: Int = SupplyMarketStore.today(e)
+            var pairs: [(row: SupplyRow, listing: SupplyListing)] = []
+            for row in e.supplyLines(companyID: company.id).flatMap({ (g: SupplyGroup) -> [SupplyRow] in g.rows }) {
+                for l in market.service.listings(lineID: row.id) where e.playerSupplyAllowed(companyID: company.id, listing: l) {
+                    pairs.append((row, l))
+                }
+            }
+            guard let first = pairs.first else { continue }
+            let units: Int = max(first.listing.minOrder, min(first.row.need, SupplyGuards.effectiveCapacity(first.listing) - first.listing.committedUnits))
+            let contract = SupplyContract(id: "C-tour-\(company.id)", buyerCompanyID: company.id, lineID: first.row.id, listingID: first.listing.id,
+                                          supplierOwnerID: first.listing.ownerID, supplierName: first.listing.ownerName, unitsPerWeek: units,
+                                          startDay: today, unitFactor: first.listing.unitFactor, endDay: today + 56)
+            let spend: Double = market.marketWeekly(e, companyID: company.id, lineID: first.row.id)
+            if store.act({ $0.signPlayerSupplier(contract: contract, listing: first.listing, weeklyMarketSpend: spend) }) == true { signed = true }
+        }
+        if signed, let e = store.engine { market.service.restore(contracts: e.playerSupplyContracts) }
+        Task { @MainActor in
+            for tradeID in ["cafe", "factory"] {
+                guard let e = store.engine, let company = e.state.companies.first(where: { $0.type == tradeID && $0.status == .open }) else { continue }
+                let held: Set<String> = Set(e.playerSupplyContracts.filter { $0.buyerCompanyID == company.id }.map { $0.lineID })
+                let rows: [SupplyRow] = e.supplyLines(companyID: company.id).flatMap { (g: SupplyGroup) -> [SupplyRow] in g.rows }
+                var sent = false
+                for row in rows where !sent {
+                    let listings: [SupplyListing] = market.service.listings(lineID: row.id).filter { (l: SupplyListing) -> Bool in
+                        e.playerSupplyAllowed(companyID: company.id, listing: l) && (!held.contains(row.id) || market.service.contract(buyerCompanyID: company.id, lineID: row.id)?.listingID != l.id)
+                    }
+                    guard let l = listings.last else { continue }
+                    let room: Int = max(l.minOrder, SupplyGuards.effectiveCapacity(l) - l.committedUnits)
+                    let draft = SupplyOfferDraft(buyerCompanyID: company.id, lineID: row.id, listingID: l.id, units: max(l.minOrder, min(row.need, room)),
+                                                 unitFactor: l.unitFactor, weeks: 8)
+                    if case .sent = await market.sendOffer(store, draft) { sent = true }
+                }
+            }
+        }
+    }
+
+    @MainActor private static func seedDesk(_ store: GameStore) {
+        guard let e = store.engine, let factory = e.state.companies.first(where: { $0.type == "factory" && $0.status == .open }),
+              let product = e.salesDesk(companyID: factory.id)?.products.first else { return }
+        _ = store.act { $0.setDeskPrice(companyID: factory.id, product: product.id, price: product.referencePrice) }
+        let orders: [(bot: Bot, quantity: Int, factor: Double)] = [(bots[1], 12, 0.97), (bots[4], 30, 0.9), (bots[5], 8, 1.02), (bots[6], 15, 0.95)]
+        var firstID: String?
+        for o in orders {
+            let request = DeskIncoming(id: "tour-order-\(o.bot.id)", kind: .supply, buyerKey: o.bot.id, buyerName: o.bot.name, buyerIsPlayer: true, product: product.id,
+                                       quantity: o.quantity, price: product.referencePrice * o.factor, weeks: 8)
+            let made: String? = store.act { $0.receiveDeskRequest(companyID: factory.id, request: request) } ?? nil
+            if firstID == nil { firstID = made }
+        }
+        if let firstID { _ = store.act { $0.acceptDeskRequest(companyID: factory.id, requestID: firstID) } }
+    }
+}
+
+struct TourLeaderboardService: LeaderboardService {
+    func publish(_ mine: LeaderboardSubmission) async {}
+
+    func submissions(scope: LeaderboardScope) async -> [LeaderboardSubmission] {
+        let count: Int
+        switch scope {
+        case .global: count = TourWorld.bots.count
+        case .country: count = 5
+        case .city: count = 3
+        }
+        return TourWorld.bots.prefix(count).map { (b: TourWorld.Bot) -> LeaderboardSubmission in
+            LeaderboardSubmission(playerID: b.id, name: b.name, week: 0, netWorth: b.worth, tradingResult: b.trading)
+        }
+    }
+}
+
+final class TourPlayerDealsService: PlayerDealsService {
+    var onChange: (() -> Void)?
+    let buyerLinkKeys: Set<String> = ["me"]
+    private var offered: Set<String> = []
+    private var counter = 0
+
+    var offeredListings: Set<String> { offered }
+
+    func franchiseOffers(today: Int) -> [PlayerDeals.FranchiseListing] { [] }
+    func companyOffers(today: Int) -> [PlayerDeals.CompanyListing] { [TourWorld.companyListing(today: today)] }
+    func publish(franchise: PlayerDeals.FranchiseListing) {}
+    func withdrawFranchise(companyID: Int) {}
+    func publish(company: PlayerDeals.CompanyListing) {}
+    func withdrawCompany(companyID: Int) {}
+    func advance(today: Int) -> [PlayerDealsEvent] { [] }
+
+    func sendOffer(listingID: String, price: Double, cash: Double) async throws -> String {
+        counter += 1
+        offered.insert(listingID)
+        onChange?()
+        return "tour-deal-\(counter)"
+    }
+}

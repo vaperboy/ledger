@@ -82,10 +82,10 @@ extension FeatureToursTests {
         step("hire: an applicant arrives within a few days of the ad") {
             if openHiring() && has("hire-talk-terms", wait: 2) { return .pass("already waiting") }
             let played: Int = advanceDays(4) { openHiring() && has("hire-talk-terms", wait: 2) }
-            return (openHiring() && has("hire-talk-terms", wait: 2)) ? .pass("after \(played) day(s)") : .skip("no applicant after \(played) day(s)")
+            return (openHiring() && has("hire-talk-terms", wait: 2)) ? .pass("after \(played) day(s)") : .waiting("no applicant after \(played) day(s)")
         }
         step("hire: terms page -> 'Offer the going rate' in view -> Next -> Back -> walk away") {
-            guard openHiring(), tapID("hire-talk-terms", wait: 4) else { return .skip("no applicant waiting") }
+            guard openHiring(), tapID("hire-talk-terms", wait: 4) else { return .waiting("no applicant waiting") }
             guard has("hire-quick-offer", wait: 4) else { return .fail("terms page has no 'Offer the going rate'") }
             var problems: [String] = []
             if case .fail(let m) = primaryInView("hire-quick-offer") { problems.append(m) }
@@ -100,7 +100,7 @@ extension FeatureToursTests {
         }
         roundTrip("hire: Offer the going rate -> confirm, Cancel keeps the terms page", closeWith: ["confirm-cancel"], prepare: { openHiring() && tapID("hire-talk-terms", wait: 4) }) { tapEnabled("hire-quick-offer") }
         step("hire: Offer the going rate -> confirm -> the result shows and Done returns") {
-            guard openHiring(), tapID("hire-talk-terms", wait: 4) else { return .skip("no applicant waiting") }
+            guard openHiring(), tapID("hire-talk-terms", wait: 4) else { return .waiting("no applicant waiting") }
             guard tapEnabled("hire-quick-offer") else { return .fail("no 'Offer the going rate'") }
             if popupUp(2) { closePopup(prefer: ["confirm-go"]) }
             _ = waitPopupGone(3)
@@ -146,20 +146,32 @@ extension FeatureToursTests {
             guard tapBack() else { return .fail("no Back on Suppliers") }
             return isSelected("company-tab-overview") ? h : .fail("Back did not return to Manage: \(signature().text)")
         }
-        roundTrip("suppliers: tap a supplier -> detail popup closes and keeps Suppliers", prepare: { openSuppliers() }) {
-            tapID("supplier-option", wait: 4)
-        }
-        func openSwitchConfirm() -> Bool {
-            guard tapWhere(wait: 4, { $0.id == "supplier-option" && $0.type == .button && !$0.label.contains("In use") && $0.enabled }) else { return false }
-            guard popupUp(2), tapLabel("Use ", wait: 2) else { if popupUp() { closePopup() }; return false }
-            return has("confirm-go", wait: 4)
-        }
-        roundTrip("suppliers: Use <supplier> -> confirm, Cancel keeps Suppliers", closeWith: ["confirm-cancel"], prepare: { openSuppliers() }) { openSwitchConfirm() }
-        roundTrip("suppliers: Use <supplier> -> confirm, Switch keeps Suppliers", closeWith: ["confirm-go"], strictText: false, prepare: { openSuppliers() }) { openSwitchConfirm() }
-        step("suppliers: after the switch the new supplier is 'In use'") {
+        step("suppliers: every line lists its supplier and a line opens the supplier page") {
             guard openSuppliers() else { return .skip("Suppliers not reachable") }
-            let inUse: Int = hits().filter { $0.id == "supplier-option" && $0.label.contains("In use") }.count
-            return inUse >= 1 ? .pass("\(inUse) in use") : .fail("no supplier row says 'In use'")
+            let rows: [String] = ids(prefix: "supplier-row-", wait: 4)
+            guard let first = rows.first else { return .fail("the Suppliers page lists no supplier-row-*") }
+            guard tapID(first) else { return .fail("cannot tap \(first)") }
+            guard has("supplier-profile", wait: 4) else { return .fail("a line did not open the supplier page: \(signature().text)") }
+            let h: R = health("supplier page")
+            guard tapBack() else { return .fail("no Back on the supplier page") }
+            return has(first, wait: 3) ? h : .fail("Back did not return to Suppliers: \(signature().text)")
+        }
+        step("suppliers: the contract supplier shows Hold to end and the pending offer shows its status") {
+            guard openSuppliers() else { return .skip("Suppliers not reachable") }
+            var contract = false
+            var pending = false
+            for id in ids(prefix: "supplier-row-", wait: 4).prefix(8) {
+                guard tapID(id), has("supplier-profile", wait: 4) else { continue }
+                if has("supplier-end", wait: 1) { contract = true }
+                if allTexts().contains(where: { (t: (text: String, id: String)) -> Bool in t.id.isEmpty && t.text.localizedCaseInsensitiveContains("offer") && !t.text.localizedCaseInsensitiveContains("make an offer") }) { pending = true }
+                _ = tapBack()
+            }
+            if !contract { return .fail("no line has a supplier contract") }
+            return pending ? .pass() : .fail("no line shows a pending offer")
+        }
+        step("suppliers: Find a supplier -> pick one -> Send weekly offer shows Offer sent") {
+            guard openSuppliers() else { return .skip("Suppliers not reachable") }
+            return sendWeeklyOffer()
         }
         step("manage: Premises page opens and Back returns to Manage") {
             guard openCompany("Caf"), tapID("company-tab-overview") else { return .skip("no Manage section") }

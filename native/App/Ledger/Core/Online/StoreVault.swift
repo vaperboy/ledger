@@ -153,6 +153,12 @@ actor GoldVault {
         return BoxOpening(kind: kind, results: out.results, state: state(), completed: completed)
     }
 
+    func setStock(_ stock: [BoxKind: Int]) -> StoreState {
+        boxes = Dictionary(uniqueKeysWithValues: stock.map { (entry: (key: BoxKind, value: Int)) -> (String, Int) in (entry.key.rawValue, entry.value) })
+        save()
+        return state()
+    }
+
     func grantFromSeason(boxes n: Int, gold: Int) -> StoreState {
         if n > 0 { boxes[BoxKind.free.rawValue, default: 0] += n }
         wallet.credit(gold)

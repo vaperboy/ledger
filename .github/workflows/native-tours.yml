@@ -26,15 +26,15 @@ jobs:
           - shard: a
             tests: testT01_TabsAndHome testT02_PhoneAppsA testT06_Startups
           - shard: b
-            tests: testT03_PhoneAppsB testT04_Group testT07_Ownership
+            tests: testT03_PhoneAppsB testT04_Group testT07_Ownership testT16_GroupSuppliers
           - shard: c
-            tests: testT10_CompanySections testT11_TeamHiring testT14_CompanyPopups
+            tests: testT10_CompanySections testT11_TeamHiring testT14_CompanyPopups testT15_FactorySalesDesk
           - shard: d
             tests: testT12_ManageAndSuppliers testT13_SalesItemAndMarketing testT20_DayAndReports testT21_Inbox
           - shard: e
-            tests: testT05_SwipeBack testT22_ShopsAndInsurance testT23_Bank
+            tests: testT05_SwipeBack testT22_ShopsAndInsurance testT23_Bank testT17_CompaniesForSale
           - shard: f
-            tests: testT24_OtherPopups testT04_NewCompany FeatureCoachTours/testT30_CoachBubbles
+            tests: testT24_OtherPopups testT04_NewCompany testT18_StoreBoxes testT19_RankingsBots FeatureCoachTours/testT30_CoachBubbles
     steps:
       - uses: actions/checkout@v4
       - name: Skip this shard when one test is asked
@@ -171,6 +171,17 @@ jobs:
             ${{ runner.temp }}/tours.log
           if-no-files-found: warn
 
+      - name: Fail the shard on a failed or unreachable step
+        if: always() && env.SKIP != '1'
+        run: |
+          F="$RUNNER_TEMP/tour/result.txt"
+          [ -f "$F" ] || { echo "no result file"; exit 1; }
+          BAD=$(grep -E '^\[FAIL\]' "$F" | cut -c1-300)
+          LOST=$(grep -E '^\[SKIP\]' "$F" | grep -v ' :: nothing waiting:' | cut -c1-300)
+          [ -n "$BAD" ] && { echo "FAILED STEPS"; echo "$BAD"; }
+          [ -n "$LOST" ] && { echo "SKIPPED FOR A MISSING ELEMENT"; echo "$LOST"; }
+          [ -z "$BAD$LOST" ]
+
   summary:
     needs: ui-tours
     if: always()
@@ -198,3 +209,11 @@ jobs:
           grep '^\[SKIP\]' all.txt | sed -E 's/^\[SKIP\] /SKIP /' | cut -c1-160
           grep '^\[NOTE\]' all.txt | sed -E 's/^\[NOTE\] /NOTE /' | sort -u | head -60 | cut -c1-300
           echo "=== END TOUR RESULT ==="
+      - name: Fail when any step failed or was skipped for a missing element
+        run: |
+          [ -s all.txt ] || { echo "no steps recorded"; exit 1; }
+          BAD=$(grep -E '^\[FAIL\]' all.txt | cut -c1-300)
+          LOST=$(grep -E '^\[SKIP\]' all.txt | grep -v ' :: nothing waiting:' | cut -c1-300)
+          [ -n "$BAD" ] && { echo "FAILED STEPS"; echo "$BAD"; }
+          [ -n "$LOST" ] && { echo "SKIPPED FOR A MISSING ELEMENT"; echo "$LOST"; }
+          [ -z "$BAD$LOST" ]

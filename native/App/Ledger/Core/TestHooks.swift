@@ -13,6 +13,7 @@ final class TestHooks {
     let eventDelay: Double
     let calm: Bool
     let coachOff: Bool
+    let noPrompts: Bool
     var showGameOver: Bool
     var gallerySection: String?
     var startupsPart: String?
@@ -50,6 +51,7 @@ final class TestHooks {
         eventDelay = value("-ui-event-delay").flatMap { Double($0) } ?? 2.0
         calm = a.contains("-ui-calm")
         coachOff = a.contains("-showcase") && a.contains("-ui-coach-off")
+        noPrompts = a.contains("-showcase") && a.contains("-ui-no-prompts")
         showGameOver = a.contains("-showcase-gameover")
         gallerySection = nil
         startupsPart = nil

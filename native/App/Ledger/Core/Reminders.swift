@@ -18,7 +18,7 @@ enum Reminders {
     }
 
     static func askOnce() {
-        guard enabled, !UserDefaults.standard.bool(forKey: askedKey) else { return }
+        guard enabled, !TestHooks.shared.noPrompts, !UserDefaults.standard.bool(forKey: askedKey) else { return }
         UserDefaults.standard.set(true, forKey: askedKey)
         UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { granted, _ in
             if granted { DispatchQueue.main.async { PushAlerts.registerIfAllowed() } }
