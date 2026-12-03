@@ -6,22 +6,20 @@ import Events
 import Simulation
 
 struct EntityMoneySummary: ScreenSummary {
-    struct LastPayout: Equatable, Sendable {
-        var week: Int
-        var paid: Double
-        var profit: Double
+    struct Owner: Identifiable, Equatable, Sendable {
+        var id: String
+        var name: String
+        var percent: Double
+        var payoutText: String?
     }
 
     struct DividendLine: Identifiable, Equatable, Sendable {
         var id: Int { companyID }
         var companyID: Int
         var name: String
-        var policy: String
         var policyName: String
-        var last: LastPayout?
         var lastText: String
-        var table: MBBoardTableSummary
-        var split: MBDividendSplit?
+        var owners: [Owner]
     }
 
     var profit: Double
@@ -42,18 +40,12 @@ struct EntityMoneySummary: ScreenSummary {
             month += f.monthProfit
             if e.isListed(companyID: c.id) || Shareholders.outside(c) <= 0 { continue }
             let cur = e.currency(for: c)
-            let holders = e.owners(companyID: c.id)
-            var seats = [MBBoardSeat(id: "you", name: "You", title: "You", percent: c.ownership, face: nil, isYou: true, isChair: false, isOpen: false, vote: .none, mood: nil)]
-            for h in holders.sorted(by: { $0.pct > $1.pct }) {
-                seats.append(MBBoardSeat(id: h.name, name: h.name, title: "Co-owner", percent: h.pct, face: nil, isYou: false, isChair: false, isOpen: false, vote: .none, mood: h.mood / 100))
-            }
-            let d = e.lastDividendDecision(companyID: c.id)
-            let last = d.map { LastPayout(week: $0.week, paid: $0.paid, profit: $0.profit) }
-            var split: MBDividendSplit?
-            if let last, last.paid > 0 {
-                var shares: [String: Double] = [:]
-                for seat in seats { shares[seat.id] = last.paid * seat.percent / 100 }
-                split = MBDividendSplit(total: last.paid, currencyCode: cur.country.currencyCode, shares: shares, week: last.week)
+            let last = e.lastDividendDecision(companyID: c.id)
+            let paid: Double = last?.paid ?? 0
+            func payout(_ percent: Double) -> String? { paid > 0 ? cur.short(paid * percent / 100) : nil }
+            var owners = [Owner(id: "you", name: "You", percent: c.ownership, payoutText: payout(c.ownership))]
+            for h in e.owners(companyID: c.id).sorted(by: { $0.pct > $1.pct }) {
+                owners.append(Owner(id: h.name, name: h.name, percent: h.pct, payoutText: payout(h.pct)))
             }
             let policy = e.dividendPolicy(companyID: c.id)
             let lastText: String
@@ -62,7 +54,7 @@ struct EntityMoneySummary: ScreenSummary {
             } else {
                 lastText = "No dividend paid yet"
             }
-            lines.append(DividendLine(companyID: c.id, name: c.name, policy: policy, policyName: Shareholders.policyNames[policy] ?? policy, last: last, lastText: lastText, table: MBBoardTableSummary(seats: seats, yesPercent: 0, showsTally: false, seal: nil, dividend: nil, spoken: "Owners of \(c.name), you hold \(Int(c.ownership.rounded())) percent"), split: split))
+            lines.append(DividendLine(companyID: c.id, name: c.name, policyName: Shareholders.policyNames[policy] ?? policy, lastText: lastText, owners: owners))
         }
         return EntityMoneySummary(profit: profit, revenue: revenue, month: month, dividends: lines)
     }
@@ -111,49 +103,37 @@ struct GroupEntityMoney: View {
 private struct DividendCard: View {
     var line: EntityMoneySummary.DividendLine
     var openPolicy: () -> Void
-    @State private var dividend: MBDividendSplit?
-    @Namespace private var ns
 
-    private var table: MBBoardTableSummary {
-        var t = line.table
-        t.dividend = dividend
-        return t
+    private var parts: [MBShareBar.Part] {
+        line.owners.enumerated().map { (n: Int, o: EntityMoneySummary.Owner) -> MBShareBar.Part in
+            MBShareBar.Part(id: o.id, name: o.name, percent: o.percent, color: MBShareBar.palette[n % MBShareBar.palette.count])
+        }
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.m) {
-            Text("Dividends \u{00B7} \(line.name)").mbText(.cardTitle, color: MB.ink)
-            MBBoardTable(summary: table, namespace: ns)
+            Text("Owners \u{00B7} \(line.name)").mbText(.cardTitle, color: MB.ink)
+            MBShareBar(parts: parts)
+            VStack(spacing: 0) {
+                ForEach(Array(line.owners.enumerated()), id: \.element.id) { (n: Int, o: EntityMoneySummary.Owner) in
+                    if n > 0 { MBHairline() }
+                    MBRow(title: o.name, subtitle: "\(Int(o.percent.rounded()))%", leading: {
+                        Circle().fill(MBShareBar.palette[n % MBShareBar.palette.count]).frame(width: 10, height: 10)
+                    }, trailing: {
+                        if let text = o.payoutText { Text(text).mbText(.rowFigure, color: MB.gain) }
+                    })
+                }
+            }
             Button(action: openPolicy) {
                 MBRow(title: "Policy", chevron: true) {
                     Text(line.policyName).mbText(.rowFigure, color: MB.inkBright)
                 }
             }
             .buttonStyle(.plain)
-            HStack {
-                Text(line.lastText).mbText(.caption, color: MB.inkSoft).lineLimit(2)
-                Spacer(minLength: MB.Space.s)
-                if let split = line.split {
-                    Button("Play again") {
-                        dividend = nil
-                        Task { @MainActor in
-                            try? await Task.sleep(nanoseconds: 16_000_000)
-                            dividend = split
-                        }
-                    }
-                    .buttonStyle(MBQuietButtonStyle())
-                }
-            }
+            Text(line.lastText).mbText(.caption, color: MB.inkSoft).lineLimit(2)
         }
         .padding(MB.Space.l)
         .mbCard()
-        .onAppear {
-            guard let split = line.split else { return }
-            let key = "dividend.\(line.companyID)"
-            guard EmpireSeenStore.lastSeen(key) < split.week else { return }
-            dividend = split
-            EmpireSeenStore.markSeen(key, split.week)
-        }
     }
 }
 

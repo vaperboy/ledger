@@ -93,7 +93,7 @@ extension ManagerModel {
 
     static func meetingKind(_ kind: String) -> String? {
         switch kind {
-        case "sell", "dividend", "open", "ceo": return kind
+        case "dividend", "open", "ceo": return kind
         case "close", "shut": return "close"
         default: return nil
         }
@@ -161,7 +161,6 @@ extension ManagerModel {
         switch d.kind {
         case "dividend": return "Dividend at \(name)"
         case "close": return "Closing \(name)"
-        case "sell": return "Sale of \(name)"
         case "ceo": return "New manager at \(name)"
         default: return d.title
         }
@@ -171,7 +170,6 @@ extension ManagerModel {
         switch kind {
         case "dividend": return "dividend set"
         case "close": return "wound up"
-        case "sell": return "listed for sale"
         case "ceo": return "manager replaced"
         case "open": return "location opening"
         default: return "location closed"
@@ -208,9 +206,6 @@ extension ManagerModel {
 
     static func decisionText(_ kind: String, _ c: Company, manager: String = "") -> (title: String, effect: String, risk: String) {
         switch kind {
-        case "sell":
-            return ("Put \(c.name) up for sale", "\(c.name) is listed with a broker. Offers reach you; nothing is sold until you accept one.",
-                    "If you later accept an offer you stop owning the business.")
         case "close":
             return ("Close \(c.name)", "\(c.name) is wound up: assets sold at a discount, staff let go, loans repaid as far as the money goes. You get what is left.",
                     "It cannot be undone, and notice and redundancy pay come first.")

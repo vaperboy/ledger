@@ -18,7 +18,10 @@ struct GroupView: View {
                                   onPick: { (g: GroupEntity, s: GroupSection) in MBHaptics.play(.tick); store.push(.entity(g.id, s)) })
                     }
                 }
-                .mbScreen(title: "Group", showsBack: false)
+                .mbScreen(title: "Group", showsBack: false, trailing: {
+                    MBRoundButton(icon: .plus, label: "Add to group", size: 32) { MBHaptics.play(.tick); showAddMenu = true }
+                        .accessibilityIdentifier("group-add")
+                })
                 .mbPageUnder(.group)
                 .companyRouteDestinations()
                 .mbSheet(isPresented: $showAddMenu, title: "Add to group", detent: .fit, onDismiss: {

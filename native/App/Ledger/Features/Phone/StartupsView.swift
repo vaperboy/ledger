@@ -14,6 +14,7 @@ struct StartupsNote: Equatable, Sendable {
 struct StartupsSummary: ScreenSummary {
     var currency: Currency
     var isEmpty: Bool
+    var hasLive: Bool
     var total: Double
     var invested: Double
     var gain: Double
@@ -57,7 +58,7 @@ struct StartupsSummary: ScreenSummary {
         }
         let isEmpty: Bool = founded.isEmpty && holdings.isEmpty
         let lock: UnlockRoadmapItem? = e.unlockRoadmap().first { (i: UnlockRoadmapItem) -> Bool in i.id == "gate.ventures" }
-        return StartupsSummary(currency: cur, isEmpty: isEmpty, total: total, invested: invested, gain: gain, shortRunway: short,
+        return StartupsSummary(currency: cur, isEmpty: isEmpty, hasLive: !founded.isEmpty, total: total, invested: invested, gain: gain, shortRunway: short,
                                readyToLaunch: ready, parts: parts.joined(separator: " \u{00B7} "), changeLine: changeLine, notes: notes,
                                lockItem: lock)
     }
@@ -169,7 +170,7 @@ struct StartupsView: View {
                 switch p {
                 case .yours:
                     if online.isSignedIn {
-                        StartupsHeader(summary: s, found: { sheet = .found })
+                        if !s.isEmpty { StartupsHeader(summary: s, found: { sheet = .found }) }
                         YourStartupsSection(engine: e, listings: listings, sheet: $sheet)
                     } else if e.foundedStartups.contains(where: { (f: Startups.Founded) -> Bool in f.live }) {
                         YourStartupsSection(engine: e, listings: listings, sheet: $sheet)
@@ -207,6 +208,7 @@ struct StartupsSignInCard: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .mbCard()
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("startups-sign-in")
     }
 }
@@ -223,7 +225,6 @@ struct StartupsHeader: View {
                              deltaCaption: "on \(s.currency.short(s.invested)) put in")
             } else {
                 Text("Startups and shares").mbText(.overline, color: MB.inkFaint)
-                Text("Nothing yet").mbText(.caption, color: MB.inkFaint)
             }
             if !s.parts.isEmpty {
                 Text(s.parts).mbText(.caption, color: MB.inkFaint).fixedSize(horizontal: false, vertical: true)
@@ -231,10 +232,12 @@ struct StartupsHeader: View {
             ForEach(Array(s.notes.enumerated()), id: \.offset) { item in
                 MBStatusPill(text: item.element.text, state: item.element.bad ? .bad : .live)
             }
-            Button("Open a startup", action: found)
-                .buttonStyle(MBPrimaryButtonStyle(size: .regular))
-                .accessibilityIdentifier("startups-found")
-                .padding(.top, MB.Space.xs)
+            if s.hasLive {
+                Button("Open a startup", action: found)
+                    .buttonStyle(MBPrimaryButtonStyle(size: .regular))
+                    .accessibilityIdentifier("startups-found")
+                    .padding(.top, MB.Space.xs)
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(MB.Space.l)
@@ -251,6 +254,7 @@ struct StartupsLockCard: View {
             Text((item?.detail ?? "").isEmpty ? "A quarter is three closed months that add up to a profit." : (item?.detail ?? "") + ". A quarter is three closed months that add up to a profit.")
                 .mbText(.caption, color: MB.inkFaint).fixedSize(horizontal: false, vertical: true)
         }
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("startups-lock")
     }
 }

@@ -60,6 +60,7 @@ final class NewLookEngineReadsTests: XCTestCase {
         XCTAssertEqual(detail.balance, e.state.company(id)?.cash)
         XCTAssertEqual(e.bankTransactions(.company(id)).count, e.companyMovements(companyID: id).count)
         XCTAssertNil(e.bankAccount(.company(id + 999)))
+        XCTAssertEqual(e.bankTransactions(.personal, limit: 4000).count, e.state.statement.count, "the personal account lists only its own lines")
         let statement = try XCTUnwrap(e.bankStatement(.company(id), kind: .week))
         XCTAssertEqual(statement.opening + statement.moneyIn - statement.moneyOut, statement.closing, accuracy: 0.01)
     }

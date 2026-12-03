@@ -52,6 +52,7 @@ public struct SupplyRow: Identifiable, Equatable, Sendable {
     public var offers: [SupplyOfferRow]
     public var need: Int = 1
     public var input: String? = nil
+    public var isGoods: Bool = false
     public var canSwitch: Bool { offers.contains { !$0.isCurrent && $0.blocked == nil && $0.change != nil } }
     public var now: SupplyOfferRow? { offers.first { $0.isCurrent } }
 }
@@ -169,7 +170,7 @@ public extension GameEngine {
         if SupplyCatalogue.missedRecently(state, co, line: line) { note = "A delivery was missed recently, so fewer customers were served." }
         return SupplyRow(id: line.id, group: line.group, title: line.kind, kind: line.name, scale: Self.supplyScale(line), current: now?.name ?? "",
                          reliability: now?.reliability ?? "Steady", weekly: shownNow ?? weekly, weeklyBefore: before, note: note,
-                         governed: input?.governedBy ?? ownInput?.governedBy, offers: offers, need: need, input: line.input)
+                         governed: input?.governedBy ?? ownInput?.governedBy, offers: offers, need: need, input: line.input, isGoods: line.group == "Stock" && line.isCogs)
     }
 
     private func supplyRowForInput(_ co: Company, _ bd: Trade, _ i: SupplierInput) -> SupplyRow {
@@ -185,7 +186,8 @@ public extension GameEngine {
         let now = offers.first { $0.isCurrent } ?? offers.first
         return SupplyRow(id: i.id, group: spec?.group ?? "Services", title: i.title, kind: SupplyMap.need(bd.id, line: i.id)?.label ?? i.title, scale: i.what, current: now?.name ?? "",
                          reliability: now?.reliability ?? "Steady", weekly: weekly, weeklyBefore: nil,
-                         note: nil, governed: i.governedBy, offers: offers, need: need, input: i.id)
+                         note: nil, governed: i.governedBy, offers: offers, need: need, input: i.id,
+                         isGoods: spec.map { $0.group == "Stock" && $0.category == "cogs" } ?? false)
     }
 
     private static func supplyScale(_ line: SupplyCatalogue.Line) -> String {

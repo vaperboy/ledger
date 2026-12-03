@@ -37,15 +37,19 @@ struct SupplierDirectorySummary: ScreenSummary {
         let lines: [Line] = e.state.liveCompanies.map { (c: Company) -> Line in
             let open: [SupplyOffers.Offer] = e.supplyOffers(companyID: c.id).filter { (o: SupplyOffers.Offer) -> Bool in o.isOpen }
             let needs: [Need] = e.supplyLines(companyID: c.id).flatMap { (g: SupplyGroup) -> [SupplyRow] in g.rows }
-                .filter { (r: SupplyRow) -> Bool in r.governed == nil }
+                .filter { (r: SupplyRow) -> Bool in r.governed == nil && r.isGoods }
                 .map { (r: SupplyRow) -> Need in
                     let listed: [SupplyListing] = market.service.listings(lineID: r.id)
                         .filter { (l: SupplyListing) -> Bool in !l.paused && l.stopsDay == nil && e.playerSupplyAllowed(companyID: c.id, listing: l) }
-                        .sorted { (a: SupplyListing, b: SupplyListing) -> Bool in a.priceFactor < b.priceFactor }
+                        .sorted { (a: SupplyListing, b: SupplyListing) -> Bool in
+                            let aNear: Bool = a.country == c.countryCode
+                            let bNear: Bool = b.country == c.countryCode
+                            return aNear != bNear ? aNear : a.priceFactor < b.priceFactor
+                        }
                     let sent: Set<String> = Set(open.filter { (o: SupplyOffers.Offer) -> Bool in o.lineID == r.id }.map { (o: SupplyOffers.Offer) -> String in o.listingID })
-                    let matches: [Match] = listed.prefix(3).map { (l: SupplyListing) -> Match in
+                    let matches: [Match] = listed.prefix(1).map { (l: SupplyListing) -> Match in
                         let name: String = l.companyName.isEmpty ? l.ownerName : l.companyName
-                        let detail: String = [l.ownerName, SupplyMarketWords.place(l), SupplyMarketWords.priceLevel(l.priceFactor)]
+                        let detail: String = [l.ownerName, SupplyMarketWords.place(l), SupplyMarketWords.priceGap(l.priceFactor)]
                             .filter { (t: String) -> Bool in !t.isEmpty && t != name }.joined(separator: " \u{00B7} ")
                         return Match(id: l.id, name: name, detail: detail, logoID: l.logoID, offered: sent.contains(l.id))
                     }
@@ -145,6 +149,7 @@ struct GroupSupplierDirectory: View {
         .padding(MB.Space.l)
         .frame(maxWidth: .infinity, alignment: .leading)
         .mbCard()
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("group-supply-company-\(c.id)")
     }
 

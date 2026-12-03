@@ -110,7 +110,9 @@ struct YourStartupsSection: View {
             HStack(alignment: .firstTextBaseline) {
                 Text("Your startups").mbText(.cardTitle, color: MB.ink)
                 Spacer()
-                Text("\(r.exits) exit\(r.exits == 1 ? "" : "s") \u{00B7} \(r.fails) failure\(r.fails == 1 ? "" : "s")").mbText(.caption, color: MB.inkFaint)
+                if !all.isEmpty {
+                    Text("\(r.exits) exit\(r.exits == 1 ? "" : "s") \u{00B7} \(r.fails) failure\(r.fails == 1 ? "" : "s")").mbText(.caption, color: MB.inkFaint)
+                }
             }
             if live.isEmpty {
                 MBEmptyState(drawing: .emptyStartups,

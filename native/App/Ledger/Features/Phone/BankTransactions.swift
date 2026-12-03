@@ -23,12 +23,12 @@ enum BankTxGlyphs {
         }
     }
 
-    static func icon(_ id: String) -> MBIcon {
+    static func icon(_ id: String, inflow: Bool) -> MBIcon {
         switch id {
         case "sales": return .coinIn
         case "purchases": return .till
         case "payroll": return .team
-        case "rent": return .home
+        case "rent", "bills": return .home
         case "marketing": return .chartUp
         case "insurance": return .shield
         case "running": return .settings
@@ -37,7 +37,7 @@ enum BankTxGlyphs {
         case "fines": return .gavel
         case "equipment": return .wrench
         case "owner": return .person
-        default: return .coin
+        default: return inflow ? .coinIn : .till
         }
     }
 }
@@ -85,7 +85,7 @@ struct TransactionDetailSummary: ScreenSummary {
         }
         return TransactionDetailSummary(companyName: co.name, currency: currency, found: true, label: t.label,
                                         categoryText: t.category + " \u{00B7} " + t.dateText, amount: t.amount,
-                                        icon: BankTxGlyphs.icon(t.categoryID),
+                                        icon: BankTxGlyphs.icon(t.categoryID, inflow: t.amount >= 0),
                                         fields: d.fields.map { TxField(label: $0.0, value: $0.1) }, account: d.account,
                                         note: t.note ?? "", link: link)
     }

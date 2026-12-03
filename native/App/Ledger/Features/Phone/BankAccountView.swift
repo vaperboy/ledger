@@ -68,7 +68,8 @@ struct BankAccountScreen: View {
     private func hero(_ s: BankHomeSummary) -> some View {
         VStack(spacing: MB.Space.gutter) {
             statement(s)
-            MBGlowChart(points: s.chart, range: .month, labels: s.chartLabels, valueLabels: s.chartValueLabels)
+            MBGlowChart(points: s.chart, range: .month, labels: s.chartLabels, valueLabels: s.chartValueLabels,
+                        emptyText: s.isPersonal ? "Your chart starts tomorrow" : "Your chart starts next month", negativeFill: !s.isPersonal)
                 .padding(MB.Space.l)
                 .frame(maxWidth: .infinity)
                 .mbCard()
@@ -78,11 +79,12 @@ struct BankAccountScreen: View {
     private func statement(_ s: BankHomeSummary) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.m) {
             HStack(alignment: .firstTextBaseline) {
-                Text(s.balance < 0 ? "Overdrawn" : "Balance").mbText(.caption, color: MB.inkSoft)
+                Text(s.heroLabel).mbText(.caption, color: MB.inkSoft)
                 Spacer(minLength: MB.Space.s)
-                if s.overdraftUsed > 0 { MBStatusPill(text: "Overdraft", state: .bad) }
+                if s.isPersonal, s.overdraftUsed > 0 { MBStatusPill(text: "Overdraft", state: .bad) }
             }
-            MBMoney(amount: (s.isPersonal ? BankDisplay.shared.heldBalance : nil) ?? s.balance, currency: s.currency, role: .heroFigure, kind: .amount)
+            MBMoney(amount: (s.isPersonal ? BankDisplay.shared.heldBalance : nil) ?? s.heroAmount, currency: s.currency, role: .heroFigure,
+                    kind: s.heroIsResult ? .change : .amount)
                 .accessibilityIdentifier("bank-balance")
             HStack(alignment: .top, spacing: MB.Space.m) {
                 if s.isPersonal {
@@ -90,11 +92,11 @@ struct BankAccountScreen: View {
                         MBMoney(amount: max(0, s.overdraftLimit - s.overdraftUsed), currency: s.currency, role: .rowFigure, kind: .amount)
                     }
                 }
-                statementFigure("In this week") {
-                    MBMoney(amount: s.weekIn, currency: s.currency, role: .rowFigure, kind: .change)
+                statementFigure("In this \(s.period)") {
+                    MBMoney(amount: s.moneyIn, currency: s.currency, role: .rowFigure, kind: .change)
                 }
-                statementFigure("Out this week") {
-                    MBMoney(amount: s.weekOut, currency: s.currency, role: .rowFigure, kind: .cost)
+                statementFigure("Out this \(s.period)") {
+                    MBMoney(amount: s.moneyOut, currency: s.currency, role: .rowFigure, kind: .cost)
                 }
             }
             if let title = s.nextBillTitle {

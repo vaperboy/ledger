@@ -83,12 +83,6 @@ extension ManagerModel {
                 if !memo[id].isNull && memo[id].int > s.week { return }
                 out.append(BoardDecision(id: id, key: key, kind: kind, companyID: c.id, title: title, effect: effect, cost: cost, risk: risk, advisor: by ?? adviser, recommends: recommends, reason: reason))
             }
-            if loss3, SaleListings.routeProblem(s, companyID: c.id, route: "broker", pct: 100) == nil {
-                let t = decisionText("sell", c)
-                add("sell", t.title, effect: t.effect,
-                    risk: t.risk, recommends: deep3,
-                    reason: deep3 ? "It lost \(cur.short(-p3)) over three months, more than a tenth of what it took in." : "The loss is small against its sales. A change of course may be enough.")
-            }
             if loss6 && !s.isBranch(c) {
                 let t = decisionText("close", c)
                 add("close", t.title, effect: t.effect,
@@ -125,7 +119,6 @@ extension ManagerModel {
 
     static func voteKind(_ kind: String) -> String? {
         switch kind {
-        case "sell": return "sell"
         case "close", "shut": return "close"
         case "dividend": return "dividend"
         case "open": return "open"
@@ -172,10 +165,6 @@ extension ManagerModel {
     static func carryOut(_ s: inout GameState, _ d: BoardDecision, data: GameData, context fc: FinanceContext, attended: Bool = false) -> BoardDecisionResult {
         guard let co = s.company(d.companyID), co.status.isLive, let ci = s.companyIndex(d.companyID) else { return .refused("That company is no longer there.") }
         switch d.kind {
-        case "sell":
-            if let why = SaleListings.routeProblem(s, companyID: co.id, route: "broker", pct: 100) { return .refused(why == "It is already on the market." ? "\(co.name) is already listed for sale." : why) }
-            guard listForSale(&s, companyID: co.id) else { return .refused("\(co.name) cannot be listed for sale now.") }
-            return .done("\(co.name) is listed with a broker. Offers will reach you.")
         case "dividend":
             if co.str("dp27", "none") != "none" { return .refused("\(co.name) already pays a dividend.") }
             s.companies[ci].set("dp27", "low")
