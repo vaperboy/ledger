@@ -8,7 +8,7 @@ extension NavRoute {
         case .company, .newCompany, .companyAt, .companyPart, .ops, .companyCustomise, .dealerAddons, .companySettings,
              .hire, .abroad, .hireTalk, .tenderTalk, .contractTalk, .buyerTalk, .dealChat, .franchising, .supplier, .supplierOwner:
             return .company
-        case .entity, .suppliers, .chain, .reviewTalk, .franchises:
+        case .entity, .suppliers, .chain, .reviewTalk, .franchises, .companiesForSale:
             return .group
         case .startup:
             return .projects

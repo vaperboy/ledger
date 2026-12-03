@@ -90,3 +90,18 @@ begin
   r := public.chat_since('deal:' || q::text, 0);
   if jsonb_array_length(r -> 'messages') <> 2 or (r #>> '{messages,1,sender}') <> b::text or (r #>> '{messages,1,data,decision}') <> 'countered' then raise exception 'counter: %', r; end if;
 end $$;
+
+do $$
+declare a uuid := pg_temp.id('me'); b uuid := pg_temp.id('same_city'); l uuid := gen_random_uuid(); o uuid := gen_random_uuid(); r jsonb;
+begin
+  insert into public.company_listings (id, owner_id, company_key, company_name, trade, currency, value, ask, snapshot, expires_at, share)
+    values (l, b, 'c2', 'Lon Don Two', 'bakery', 'GBP', 1000, 1100, '{}', now() + interval '5 days', 1);
+  insert into public.company_offers (id, listing_id, buyer_id, price) values (o, l, a, 1000);
+  perform pg_temp.as_user(a);
+  perform pg_temp.fails(format('select public.send_chat(%L, %L, %L, %L, %L)', 'deal:' || o::text, 'offer', 'Lon Don Two',
+                               '{"line": "Company bid", "amount": 1}', 'forged-offer-1'), 'invalid_request');
+  r := public.send_chat('deal:' || o::text, 'figures', '', '{}'::jsonb, 'deal-figures-1');
+  if r ->> 'id' is null then raise exception 'figures were refused in a deal thread: %', r; end if;
+  r := public.chat_since('deal:' || o::text, 0);
+  if (select count(*) from jsonb_array_elements(r -> 'messages') x where x ->> 'kind' = 'offer') <> 1 then raise exception 'deal thread offer cards: %', r; end if;
+end $$;

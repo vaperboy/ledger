@@ -2,9 +2,15 @@ import SwiftUI
 import GameCore
 
 enum GroupAddDestination: String, Identifiable, Hashable {
-    case newCompany, franchise
+    case newCompany, franchise, buyCompany
     var id: String { rawValue }
-    var route: NavRoute { self == .newCompany ? .newCompany : .franchises }
+    var route: NavRoute {
+        switch self {
+        case .newCompany: return .newCompany
+        case .franchise: return .franchises
+        case .buyCompany: return .companiesForSale
+        }
+    }
 }
 
 struct GroupAddMenu: View {
@@ -14,6 +20,7 @@ struct GroupAddMenu: View {
         VStack(spacing: MB.Space.s) {
             tile(.newCompany, icon: .plus, title: "New company", line: "Any trade, any city", id: "group-add-company")
             tile(.franchise, icon: .handshake, title: "Take a franchise", line: "Open offers from brands and other players", id: "group-add-franchise")
+            tile(.buyCompany, icon: .signature, title: "Buy a company", line: "Companies and stakes other players sell", id: "group-add-buy")
         }
     }
 
