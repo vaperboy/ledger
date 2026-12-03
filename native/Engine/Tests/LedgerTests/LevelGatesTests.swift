@@ -74,6 +74,45 @@ final class LevelGatesTests: XCTestCase {
         XCTAssertEqual(LevelGates.progress(.abroad, e.state).xpToGo, 0)
     }
 
+    func testTheTableTeachesTheGameInOrder() {
+        let order: [LevelFeature] = FeatureUnlocks.table.map { $0.feature }
+        func before(_ a: LevelFeature, _ b: LevelFeature) { XCTAssertLessThan(LevelGates.level(a), LevelGates.level(b), "\(a) before \(b)") }
+        before(.marketing, .suppliers)
+        before(.suppliers, .management)
+        before(.management, .bank)
+        before(.bank, .inbox)
+        before(.inbox, .research)
+        before(.newCompany, .group)
+        before(.group, .store)
+        before(.store, .marketplace)
+        before(.marketplace, .auctions)
+        before(.ventures, .franchise)
+        before(.exchange, .chain)
+        XCTAssertEqual(Array(order.prefix(3)), [.marketing, .suppliers, .management])
+        XCTAssertEqual(order.last, .luxury)
+        XCTAssertEqual(FeatureUnlocks.startingElements, ["Home", "Next day", "One company"])
+    }
+
+    func testEveryElementTheAppGatesHasARow() {
+        let elements: [LevelFeature] = [.bank, .suppliers, .research, .store, .inbox, .goals, .profile, .rankings, .marketplace, .techpro, .insurance, .desk,
+                                        .invest, .airStay, .group, .ventures, .marketing, .management]
+        for f in elements { XCTAssertTrue(FeatureUnlocks.table.contains { $0.feature == f }, f.rawValue) }
+        XCTAssertEqual(FeatureUnlocks.row(.research).title, "Market")
+        XCTAssertEqual(Gate.bank.feature, .bank)
+        XCTAssertEqual(Gate.suppliers.feature, .suppliers)
+        XCTAssertEqual(Gate.group.feature, .group)
+        XCTAssertEqual(Gate.airstay.feature, .airStay)
+    }
+
+    func testAFreshGameOpensNothingButTheCore() throws {
+        let e = try fresh()
+        XCTAssertTrue(e.pendingNotices().isEmpty)
+        for f in LevelFeature.allCases { XCTAssertFalse(LevelGates.isOpen(f, e.state), f.rawValue) }
+        let rungs: [LevelGates.Rung] = LevelGates.ladder()
+        XCTAssertTrue(rungs[0].unlocks.isEmpty, "level 1 unlocks nothing: Home, Next day and one company are the start")
+        for r in rungs.dropFirst().prefix(FeatureUnlocks.table.count) { XCTAssertEqual(r.unlocks.count, 1, "level \(r.level)") }
+    }
+
     func testChainComesBeforeFranchiseAndAbroad() {
         XCTAssertLessThan(LevelGates.level(.chain), LevelGates.level(.franchise))
         XCTAssertLessThan(LevelGates.level(.franchise), LevelGates.level(.abroad))
@@ -96,9 +135,9 @@ final class LevelGatesTests: XCTestCase {
         var e = try fresh()
         XCTAssertTrue(e.pendingNotices().isEmpty)
         e.update { s, _, _ in PlayerLevel.award(&s, PlayerLevel.threshold(3)) }
-        XCTAssertEqual(e.pendingNotices().map { $0.id }, ["level.marketing", "level.insurance"])
+        XCTAssertEqual(e.pendingNotices().map { $0.id }, ["level.marketing", "level.suppliers"])
         e.markNoticeSeen(id: "level.marketing")
-        XCTAssertEqual(e.pendingNotices().map { $0.id }, ["level.insurance"])
+        XCTAssertEqual(e.pendingNotices().map { $0.id }, ["level.suppliers"])
         var other = try fresh()
         other.update { s, _, _ in PlayerLevel.adopt(&s, profile: ProfileProgress(xp: PlayerLevel.threshold(3), seen: nil)) }
         XCTAssertTrue(other.pendingNotices().isEmpty, "a level earned elsewhere is not announced again in a new game")
@@ -126,7 +165,7 @@ final class LevelGatesTests: XCTestCase {
         var e = try fresh()
         give(&e, xp: PlayerLevel.threshold(4))
         let road = e.unlockRoadmap()
-        XCTAssertEqual(road.first?.id, "gate.newCompany")
+        XCTAssertEqual(road.first?.id, "gate.bank")
         XCTAssertEqual(road.count, FeatureUnlocks.table.filter { $0.level > 4 }.count)
         XCTAssertEqual(road.first?.condition, "Unlocks at level 5")
         XCTAssertEqual(road.first?.detail, "\(PlayerLevel.threshold(5) - PlayerLevel.threshold(4)) XP to go")

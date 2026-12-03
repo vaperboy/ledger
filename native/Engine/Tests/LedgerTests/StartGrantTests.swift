@@ -79,10 +79,10 @@ final class StartGrantTests: XCTestCase {
         XCTAssertNil(late["airline"].flatMap { $0 })
     }
 
-    func testInsuranceAndRivalsOpenEarly() {
-        XCTAssertLessThanOrEqual(LevelGates.level(.insurance), 4)
-        XCTAssertLessThanOrEqual(LevelGates.level(.rivals), 6)
-        XCTAssertGreaterThanOrEqual(LevelGates.level(.rivals), 5)
+    func testInsuranceAndRivalsOpenBeforeTheBigTrades() {
+        XCTAssertLessThan(LevelGates.level(.insurance), LevelGates.level(.exchange))
+        XCTAssertLessThan(LevelGates.level(.rivals), LevelGates.level(.exchange))
+        XCTAssertLessThan(LevelGates.level(.insurance), LevelGates.level(.rivals))
     }
 
     func testTheGrantIsAShortRunwayInsideTheProtectedWeeks() throws {

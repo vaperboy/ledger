@@ -29,7 +29,6 @@ struct DecisionCardSummary: Equatable, Sendable, Identifiable {
     var expiry: Double?
     var expiryText: String
     var isStrategic: Bool
-    var isQuiet: Bool
     var talkID: String
     var look: MBDecisionLook
 
@@ -62,7 +61,7 @@ struct DecisionCardSummary: Equatable, Sendable, Identifiable {
             question: withoutCompany(e.displayText(look.intro ?? m.title, companyID: m.companyID), company: company),
             expiry: fraction, expiryText: text,
             isStrategic: m.sev >= 3 && m.kind == "decision",
-            isQuiet: m.flag(DailyBeat.fillerKey), talkID: "decision.\(m.id)", look: look)
+            talkID: "decision.\(m.id)", look: look)
     }
 
     private static func withoutCompany(_ text: String, company: String) -> String {

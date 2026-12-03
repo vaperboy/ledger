@@ -18,6 +18,19 @@ public enum Shelf {
         return g == 0 ? 7 : g
     }
 
+    static func openingStock(_ co: Company, _ bd: Trade, weekday wd: Int, demand D: Double) -> Double {
+        guard DailyTrade.kind(bd) == .goods, !co.value("shelf").isNull else { return 0 }
+        guard isDeliveryDay(bd, weekday: wd) else { return co.num("shelf") }
+        let sh = DailyTrade.shape(bd)
+        var share = 0.0
+        for i in 0..<daysUntilNextDelivery(bd, weekday: wd) { share += sh[(wd + i) % 7] }
+        let last = co.value("dlast")
+        let weekly: Double = (!last.isNull && last["u"].double != 0) ? last["u"].double + 0.6 * last["lost"].double : D
+        let pol = co.value("stockPol").isNull ? 1 : co.int("stockPol")
+        let cover = [1.0, 1.2, 1.5].indices.contains(pol) ? [1.0, 1.2, 1.5][pol] : 1.2
+        return max(bd.hasTrait("perish") ? 0 : co.num("shelf"), (weekly * share * cover).rounded(.up))
+    }
+
     @discardableResult
     static func deliver(_ co: inout Company, _ bd: Trade, weekday wd: Int, demand D: Double, ticket: Double, mgrQuality: Double,
                         random r: inout DeterministicRandom) -> Double {
