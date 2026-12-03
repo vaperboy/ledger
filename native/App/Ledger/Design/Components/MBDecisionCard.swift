@@ -95,6 +95,7 @@ struct MBDecisionCard: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(MBPressStyle())
+        .accessibilityLabel(o.effect.isEmpty ? o.title : o.title + ", " + o.effect)
         .accessibilityIdentifier("home-decision-option-\(o.id)")
     }
 
