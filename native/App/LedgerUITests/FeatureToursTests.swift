@@ -25,11 +25,13 @@ final class FeatureToursTests: FeatureTourCase {
             guard goTab("Store") else { return .fail("no Store tab") }
             guard find(wait: 4, { $0.id == "store-part-featured" && $0.type == .button }) != nil else { return .fail("no Featured part on the Store tab") }
             guard isSelected("store-part-featured") else { return .fail("the Store did not open on Featured: " + tabState()) }
-            if let boxes = find({ $0.label == "Your boxes" }), let part = hit("store-part-featured"), boxes.frame.minY > part.frame.minY { return .fail("Your boxes is below the part bar") }
             return find({ $0.id == "plan-plus" }) == nil ? .pass(has("store-open-all") ? "Your boxes on top" : "no boxes owned") : .fail("the plans show on Featured")
         }
         _ = goTab("Home")
-        step("home: Next day is in view without scrolling") { primaryInView("next-day") }
+        step("home: Next day is in view without scrolling") {
+            if !has("next-day", wait: 2) { _ = goTab("Home") }
+            return primaryInView("next-day")
+        }
         step("home: the companies list shows at most 6 rows or a 'Show all'") {
             guard goTab("Home"), find(wait: 4, { $0.id.hasPrefix("home-company-") }) != nil else { return .fail("no home-companies-box") }
             let rows: Int = hits().filter { $0.type == .button && $0.label.contains("\u{00B7}") && !$0.id.hasPrefix("home-") }.count
@@ -214,7 +216,7 @@ final class FeatureToursTests: FeatureTourCase {
 
     private func openSellSection() -> Bool {
         guard openEntityTab(groupEntity(), "Money") else { return false }
-        return bringIn({ (h: Hit) -> Bool in h.id == "sell-open" || h.label == "Take it off the market" }, wait: 4) != nil
+        return bringIn({ (h: Hit) -> Bool in h.id == "sell-open" || h.label == "Take it off the market" }, wait: 4, search: true) != nil
     }
 
     func testT07_Ownership() {

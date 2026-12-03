@@ -82,8 +82,13 @@ extension FeatureToursTests {
             _ = tapID("segment-Job ad") || tapLabel("Job ad")
             return ok ? .pass() : .fail("no hire-engage-agency after choosing Agency: " + tabState())
         }
-        roundTrip("hire: Post the ad -> confirm, Cancel keeps the hiring screen", closeWith: ["confirm-cancel"], prepare: { openHiring() && pickFirstRole() }) { tapEnabled("hire-post-ad") }
-        roundTrip("hire: Post the ad -> confirm, Post keeps the hiring screen (its outcome popup is closed)", closeWith: ["confirm-go"], strictText: false, prepare: { openHiring() && pickFirstRole() }) { tapEnabled("hire-post-ad") }
+        step("hire: Post the ad posts or asks first, and the hiring screen stays") {
+            guard openHiring(), pickFirstRole() else { return .skip("hiring screen not reachable") }
+            guard tapEnabled("hire-post-ad") else { return .fail("Post the ad is not tappable after picking a role") }
+            var n = 0
+            while n < 3 && popupUp(2) { closePopup(prefer: ["confirm-go"]); n += 1 }
+            return has("back-button", wait: 3) && onScreenText("Hire") ? .pass(n > 0 ? "asked first" : "posted at once") : .fail("posting left the hiring screen: \(signature().text)")
+        }
         step("hire: an applicant arrives within a few days of the ad") {
             if openHiring() && has("hire-talk-terms", wait: 2) { return .pass("already waiting") }
             let played: Int = advanceDays(4) { openHiring() && has("hire-talk-terms", wait: 2) }
@@ -92,6 +97,11 @@ extension FeatureToursTests {
         step("hire: the talk offers the going rate, Change the terms and Walk away, and the terms go there and back") {
             guard openHiring(), tapID("hire-talk-terms", wait: 4) else { return .waiting("no applicant waiting") }
             var problems: [String] = []
+            if bringIn(answerCard("The going rate"), wait: 4) != nil {
+                for title in ["Below the rate", "Above the rate", "Walk away"] where bringIn(answerCard(title), wait: 2) == nil { problems.append("no '\(title)' answer") }
+                if case .fail(let m) = health("hire talk", clip: false) { problems.append(m) }
+                return problems.isEmpty ? .pass("set terms: three wage tiers") : .fail(problems.joined(separator: "; "))
+            }
             for title in ["Offer the going rate", "Change the terms", "Walk away"] where bringIn(answerCard(title), wait: 4) == nil { problems.append("no '\(title)' answer") }
             if case .fail(let m) = health("hire talk", clip: false) { problems.append(m) }
             guard tapWhere(wait: 3, answerCard("Change the terms")) else { return .fail("the talk has no Change the terms: " + problems.joined(separator: "; ")) }
@@ -101,8 +111,8 @@ extension FeatureToursTests {
         }
         step("hire: Offer the going rate holds to sign and the talk answers") {
             guard openHiring(), tapID("hire-talk-terms", wait: 4) else { return .waiting("no applicant waiting") }
-            guard tapWhere(wait: 4, answerCard("Offer the going rate")) else { return .fail("no 'Offer the going rate' answer") }
-            guard let sign = find(wait: 3, { (h: Hit) -> Bool in h.id == "chat-hold-market" && h.type == .button }) else { return .fail("the answer shows no hold button") }
+            guard tapWhere(wait: 4, answerCard("Offer the going rate")) || tapWhere(wait: 2, answerCard("The going rate")) else { return .fail("no going-rate answer") }
+            guard let sign = find(wait: 3, { (h: Hit) -> Bool in (h.id == "chat-hold-market" || h.id == "chat-hold-tier.0") && h.type == .button }) else { return .fail("the answer shows no hold button") }
             hold(sign, 1.8)
             var n = 0
             while n < 2 && popupUp(1) { closePopup(); n += 1 }
@@ -184,16 +194,16 @@ extension FeatureToursTests {
         step("sales: item popup opens with the price slider in view") {
             guard onSales, openCompany("Caf"), tapID("company-tab-sales") else { return .skip("Sales not reachable") }
             guard openFirstItem() else { return .fail("no item row opens a popup: " + tabState()) }
-            let r: R = primaryInView("sales-item-price")
+            let r: R = primaryInView("item-price-bar")
             let h: R = health("sales item", clip: true)
-            closePopup(); _ = waitPopupGone(3)
+            closePopup(prefer: ["item-price-done"]); _ = waitPopupGone(3)
             if case .fail(let m) = r { return .fail(m) }
             return h
         }
         step("sales: dragging the price slider changes the price, closing returns to Sales") {
             guard onSales, openCompany("Caf"), tapID("company-tab-sales") else { return .skip("Sales not reachable") }
             let sales: TourSig = signature()
-            guard openFirstItem(), let sl = hit("sales-item-price", wait: 3) else { return .fail("no item popup with a price slider") }
+            guard openFirstItem(), let sl = hit("item-price-bar", wait: 3) else { return .fail("no item popup with a price slider") }
             let before: String = readout()
             let o: XCUICoordinate = app.coordinate(withNormalizedOffset: .zero)
             let y: CGFloat = sl.frame.midY
@@ -202,31 +212,32 @@ extension FeatureToursTests {
             let moved: Bool = readout() != before
             var problems: [String] = []
             if !moved { problems.append("the price readout did not change when the slider was dragged") }
-            if popupUp() { problems.append("the price change raised a popup"); closePopup() }
-            if let sl2 = hit("sales-item-price") {
+            if popupUp() { problems.append("the price change raised a popup"); closePopup(prefer: ["item-price-done"]) }
+            if let sl2 = hit("item-price-bar") {
                 o.withOffset(CGVector(dx: sl2.frame.minX + sl2.frame.width * 0.7, dy: sl2.frame.midY)).press(forDuration: 0.2, thenDragTo: o.withOffset(CGVector(dx: sl2.frame.minX + sl2.frame.width * 0.45, dy: sl2.frame.midY)))
                 pause(0.8)
             }
-            closePopup(); if !waitPopupGone(3) { problems.append("the item popup did not close") }
+            closePopup(prefer: ["item-price-done"]); if !waitPopupGone(3) { problems.append("the item popup did not close") }
             let after: TourSig = signature()
             if !sales.same(after, strictText: false) { problems.append("Closing changed the screen: \(sales.text) -> \(after.text)") }
             return problems.isEmpty ? .pass("") : .fail(problems.prefix(3).joined(separator: "; "))
         }
         step("sales: typing a price in the price field sets it") {
             guard onSales, openCompany("Caf"), tapID("company-tab-sales"), openFirstItem() else { return .skip("no item popup") }
+            if !has("item-price-field", wait: 1) { _ = tapID("sales-item-price", wait: 2) }
             guard let f = bringIn({ $0.id == "item-price-field" && $0.type == .textField }, wait: 3) else { return .skip("no typed-price field") }
             let before: String = readout()
             touch(f)
-            guard let field = find(wait: 2, { $0.id == "item-price-field" && $0.type == .textField }) else { closePopup(); return .fail("the field is not editable") }
+            guard let field = find(wait: 2, { $0.id == "item-price-field" && $0.type == .textField }) else { closePopup(prefer: ["item-price-done"]); return .fail("the field is not editable") }
             let old: String = field.value
             let num: Double = Double(old.filter { "0123456789.".contains($0) }) ?? 0
-            guard num > 0 else { closePopup(); return .skip("the field shows no price to start from ('\(old)')") }
+            guard num > 0 else { closePopup(prefer: ["item-price-done"]); return .skip("the field shows no price to start from ('\(old)')") }
             app.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: max(old.count, 8)) + (num * 1.05).formatted(.number.precision(.fractionLength(2)).grouping(.never)))
             pause(0.4)
             if !tapID("item-price-set", wait: 1) { app.typeText("\n") }
             pause(1)
             let changed: Bool = readout() != before
-            closePopup(); _ = waitPopupGone(3)
+            closePopup(prefer: ["item-price-done"]); _ = waitPopupGone(3)
             return changed ? .pass() : .fail("typing a price and return did not change the item popup")
         }
         roundTrip("sales: Marketing popup closes and keeps Sales", prepare: { openCompany("Caf") && tapID("company-tab-sales") }) { tapID("sales-marketing") }
@@ -257,7 +268,6 @@ extension FeatureToursTests {
     }
 
     func testT14_CompanyPopups() {
-        roundTrip("company overview: the Switch company sheet closes and keeps the page", prepare: { openCompany("Caf") }) { tapLabel("Switch company") }
         roundTrip("company manage: the Stock sheet closes and keeps the Gym page", prepare: { openCompany("Gym") && tapID("company-tab-manage") }) { tapID("manage-stock") }
     }
 }

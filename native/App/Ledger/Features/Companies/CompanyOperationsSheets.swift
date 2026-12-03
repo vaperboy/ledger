@@ -28,8 +28,8 @@ struct OpsPageDestination: View {
         case .premises: premisesPage(e, co)
         case .equipment: CompanyEquipmentScreen(companyID: co.id)
         case .insurance: CompanyCoverageScreen(companyID: co.id)
-        case .supply: CompanySupply(engine: e, company: co).mbScreen(title: "Suppliers", subtitle: co.name)
-        case .licences: CompanyLicences(engine: e, company: co).mbScreen(title: "Licences", subtitle: co.name)
+        case .supply: MBScroll(lazy: false) { CompanySupply(engine: e, company: co) }.mbScreen(title: "Suppliers", subtitle: co.name)
+        case .licences: MBScroll(lazy: false) { CompanyLicences(engine: e, company: co) }.mbScreen(title: "Licences", subtitle: co.name)
         }
     }
 

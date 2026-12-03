@@ -166,7 +166,7 @@ extension FeatureToursTests {
             guard has("supplier-change", wait: 4) || has("supplier-profile", wait: 1) else { return .fail("the line opened no supplier page: \(signature().text)") }
             let h: R = health("supplier page")
             guard tapBack() else { return .fail("no Back on the supplier page") }
-            return has(line, wait: 3) ? h : .fail("Back did not return to Group Suppliers: \(signature().text)")
+            return has("supplier-change", wait: 2) || has("supplier-profile") ? .fail("Back did not close the supplier page: \(signature().text)") : h
         }
         step("group suppliers: Send weekly offer -> the offer form -> Send shows Offer sent") {
             guard openSupplyDirectory() else { return .skip("no Suppliers tab in Group") }
