@@ -49,17 +49,17 @@ final class FounderEditionTradeTests: XCTestCase {
         XCTAssertGreaterThan(others.count, 30, "a full season of rewards besides the first outfit")
         for r in others {
             let consumed: Bool = r.kind == .box || r.kind == .gold || r.kind == .xp
-            let outfit: Bool = r.kind == .outfit
+            let outfit: Bool = r.kind == .outfit || r.kind == .bankCard || r.kind == .screenBackground
             XCTAssertEqual(TradeRules.isSellable(reward: r), !consumed && !outfit, "\(r.id) is sellable unless it is an outfit or used up on claiming")
             XCTAssertEqual(r.accountBound, outfit, r.id)
             XCTAssertEqual(TradeRules.isSellable(ArtifactItem(defID: r.id, serial: 1)), !outfit, r.id)
         }
         XCTAssertGreaterThan(others.filter { !$0.accountBound }.count, 20, "most of the pass can be traded")
-        XCTAssertEqual(seasonOne.rewards.filter { $0.accountBound }.map { $0.id }, seasonOne.rewards.filter { $0.kind == .outfit }.map { $0.id }, "only outfits are bound")
+        XCTAssertEqual(seasonOne.rewards.filter { $0.accountBound }.map { $0.id }, seasonOne.rewards.filter { $0.kind == .outfit || $0.kind == .bankCard || $0.kind == .screenBackground }.map { $0.id }, "only the wardrobe is bound")
     }
 
     func testOtherSeasonOneRewardsCanBeListedAtAuction() throws {
-        for r in seasonOne.rewards where r.kind != .box && r.kind != .gold && r.kind != .outfit {
+        for r in seasonOne.rewards where r.kind != .box && r.kind != .gold && r.kind != .outfit && r.kind != .bankCard && r.kind != .screenBackground {
             var cabinet = Cabinet(); cabinet.add(ArtifactItem(defID: r.id, serial: 7))
             var book = AuctionBook(me: me)
             let a: Auction = try book.list("\(r.id)#7", startPrice: 50, reserve: nil, duration: .oneHour, now: t0, cabinet: &cabinet)

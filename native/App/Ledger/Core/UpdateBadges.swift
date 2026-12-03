@@ -71,7 +71,7 @@ enum UpdateFeed {
         return e.marketEvents(limit: 30).filter { (m: MarketEvent) -> Bool in m.id > seen }
     }
 
-    @MainActor static func count(_ e: GameEngine, _ app: PhoneApp, marks: UpdateMarks, messages: [PhoneApp: Int]) -> Int {
+    @MainActor static func count(_ e: GameEngine, _ app: PhoneApp, marks: UpdateMarks, messages: [PhoneApp: Int], seasonReady: Int) -> Int {
         switch app {
         case .inbox:
             let mail: Int = e.state.inbox.filter { (m: Message) -> Bool in
@@ -87,7 +87,7 @@ enum UpdateFeed {
         case .bank, .airStay, .techPro, .atlas:
             return (messages[app] ?? 0)
         case .goals:
-            return e.missionsReady.count + e.claimableGoals(now: Date()).filter { (c: GoalClaims.Claimable) -> Bool in c.kind != .daily }.count
+            return e.missionsReady.count + e.claimableGoals(now: Date()).filter { (c: GoalClaims.Claimable) -> Bool in c.kind != .daily }.count + seasonReady
         default:
             return 0
         }
@@ -96,17 +96,18 @@ enum UpdateFeed {
 
 extension GameStore {
 
-    private func freshBadge(_ app: PhoneApp, messages: [PhoneApp: Int]) -> Int {
+    private func freshBadge(_ app: PhoneApp, messages: [PhoneApp: Int], seasonReady: Int) -> Int {
         guard let e = engine else { return 0 }
-        return max(0, UpdateFeed.count(e, app, marks: seenMarks, messages: messages))
+        return max(0, UpdateFeed.count(e, app, marks: seenMarks, messages: messages, seasonReady: seasonReady))
     }
 
     var phoneBadges: [PhoneApp: Int] {
-        memo("badges") { (e: GameEngine) -> [PhoneApp: Int] in
+        let seasonReady: Int = seasonRewardsReady()
+        return memo("badges.\(seasonReady)") { (e: GameEngine) -> [PhoneApp: Int] in
             var out: [PhoneApp: Int] = [:]
             let messages: [PhoneApp: Int] = UpdateFeed.freshMessageCounts(e, marks: seenMarks)
             for app in PhoneApp.launcher {
-                let n: Int = freshBadge(app, messages: messages)
+                let n: Int = freshBadge(app, messages: messages, seasonReady: seasonReady)
                 if n > 0 { out[app] = n }
             }
             return out

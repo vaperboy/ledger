@@ -539,8 +539,8 @@ final class StoreSession {
     func receiveSeason(_ r: SeasonReward, track: SeasonPass.Track = .free, tier: Int = 0) {
         if let remote {
             guard tier > 0 else { return }
-            let season: Int = SeasonModel.shared.pass.seasonNumber
-            Task { await claimPassOnServer(remote, season: season, track: track, tier: tier) }
+            let pass: SeasonPass = SeasonModel.shared.pass
+            Task { await claimPassOnServer(remote, season: pass.seasonNumber, track: track, tier: tier, seasonXP: pass.reportedXP) }
             return
         }
         if r.kind == .profileCard || r.kind == .companyCard || r.kind == .artifact {
@@ -552,9 +552,9 @@ final class StoreSession {
         Task { state = await store.grantFromSeason(boxes: r.kind == .box ? r.amount : 0, gold: r.kind == .gold ? r.amount : 0) }
     }
 
-    private func claimPassOnServer(_ remote: ServerStore, season: Int, track: SeasonPass.Track, tier: Int) async {
+    private func claimPassOnServer(_ remote: ServerStore, season: Int, track: SeasonPass.Track, tier: Int, seasonXP: Int) async {
         do {
-            let data: Data = try await remote.online.storeClaimPass(season: season, track: track.rawValue, tier: tier)
+            let data: Data = try await remote.online.storeClaimPass(season: season, track: track.rawValue, tier: tier, seasonXP: seasonXP)
             if let snap = try? remote.snapshot(data) { adopt(snap) }
             if let out = try? remote.body(ServerPassClaim.self, data) {
                 grantCollections(out.completed.compactMap { (id: String) -> ArtifactCollection? in ArtifactCatalog.collection(id) })

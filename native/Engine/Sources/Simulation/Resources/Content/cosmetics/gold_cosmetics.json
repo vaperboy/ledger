@@ -294,21 +294,18 @@
   {"id": "card.silver", "kind": "bankCard", "title": "Silver", "detail": "A brushed silver card.", "rarity": "rare", "source": "level", "value": "20", "colors": [], "art": "artifact.card.c.silver"},
   {"id": "card.copper", "kind": "bankCard", "title": "Copper", "detail": "A warm copper card.", "rarity": "rare", "source": "store", "colors": [], "art": "artifact.card.c.copper"},
   {"id": "card.teal", "kind": "bankCard", "title": "Teal", "detail": "A bright teal card from the chests.", "rarity": "rare", "source": "box", "colors": [], "art": "artifact.card.c.teal"},
-  {"id": "card.gilt", "kind": "bankCard", "title": "Gilt", "detail": "A gilt card for the Battle Pass.", "rarity": "epic", "source": "season", "colors": [], "art": "artifact.card.p.gilt"},
-  {"id": "card.aurora", "kind": "bankCard", "title": "Aurora", "detail": "A card lit by the northern sky.", "rarity": "epic", "source": "season", "colors": [], "art": "artifact.card.p.aurora"},
   {"id": "card.alpine", "kind": "bankCard", "title": "Alpine frost", "detail": "A frosted card from the Alpine event chest.", "rarity": "epic", "source": "event", "theme": "alpine", "colors": [], "art": "backdrop.ev.alpine.glaciercave"},
   {"id": "card.glass", "kind": "bankCard", "title": "Glass", "detail": "A clear glass card, rare from the chests.", "rarity": "legendary", "source": "box", "colors": [], "art": "artifact.card.p.glass"},
   {"id": "screen.default", "kind": "screenBackground", "title": "Midnight", "detail": "The plain ground every player starts with.", "rarity": "common", "source": "free", "colors": [], "art": ""},
-  {"id": "screen.dawn", "kind": "screenBackground", "title": "Dawn", "detail": "A rose dawn over the ground.", "rarity": "common", "source": "season", "colors": [], "art": "backdrop.dawn"},
-  {"id": "screen.sand", "kind": "screenBackground", "title": "Sand", "detail": "Warm sand under the figures.", "rarity": "common", "source": "season", "colors": [], "art": "backdrop.sand"},
   {"id": "screen.fog", "kind": "screenBackground", "title": "Fog", "detail": "A soft grey fog behind every screen.", "rarity": "common", "source": "store", "colors": [], "art": "gold.backdrop.fog"},
   {"id": "screen.brickloft", "kind": "screenBackground", "title": "Brick loft", "detail": "Old brick walls behind every screen.", "rarity": "common", "source": "level", "value": "8", "colors": [], "art": "gold.backdrop.brickloft"},
-  {"id": "screen.harbour", "kind": "screenBackground", "title": "Harbour", "detail": "A deep teal harbour behind every screen.", "rarity": "rare", "source": "season", "colors": [], "art": "backdrop.harbour"},
   {"id": "screen.citynight", "kind": "screenBackground", "title": "City night", "detail": "Lit streets behind every screen.", "rarity": "rare", "source": "store", "colors": [], "art": "gold.backdrop.citynight"},
   {"id": "screen.library", "kind": "screenBackground", "title": "Library", "detail": "Shelves of old ledgers behind every screen.", "rarity": "rare", "source": "box", "colors": [], "art": "gold.backdrop.library"},
   {"id": "screen.tradingfloor", "kind": "screenBackground", "title": "Trading floor", "detail": "A busy floor behind every screen.", "rarity": "epic", "source": "level", "value": "40", "colors": [], "art": "gold.backdrop.tradingfloor"},
   {"id": "screen.aurorapeaks", "kind": "screenBackground", "title": "Aurora peaks", "detail": "Peaks under the northern lights, from the Alpine event chest.", "rarity": "epic", "source": "event", "theme": "alpine", "colors": [], "art": "backdrop.ev.alpine.aurorapeaks"},
   {"id": "screen.velvetvault", "kind": "screenBackground", "title": "Velvet vault", "detail": "A velvet vault behind every screen, from the Heist event chest.", "rarity": "epic", "source": "event", "theme": "heist", "colors": [], "art": "backdrop.ev.heist.velvetvault"},
-  {"id": "screen.yachtsunset", "kind": "screenBackground", "title": "Yacht sunset", "detail": "A yacht deck at golden hour behind every screen.", "rarity": "legendary", "source": "season", "colors": [], "art": "backdrop.s3.yachtsunset"}
+  {"id": "backdrop.dawn", "kind": "backdrop", "use": "profile", "title": "Dawn backdrop", "detail": "A soft rose to amber backdrop.", "rarity": "common", "source": "season", "colors": ["5A3F34", "3B2A33"], "art": "backdrop.dawn"},
+  {"id": "backdrop.sand", "kind": "backdrop", "use": "profile", "title": "Sand backdrop", "detail": "A warm sand backdrop.", "rarity": "common", "source": "season", "colors": ["54452F", "3A3126"], "art": "backdrop.sand"},
+  {"id": "backdrop.harbour", "kind": "backdrop", "use": "profile", "title": "Harbour backdrop", "detail": "A deep teal backdrop.", "rarity": "common", "source": "season", "colors": ["2C4A4A", "1C3032"], "art": "backdrop.harbour"}
  ]
 }

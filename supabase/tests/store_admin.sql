@@ -74,7 +74,7 @@ begin
   if (select debt from public.gold_wallets where user_id = a) <> 0 then raise exception 'debt blocked an admin'; end if;
   st := public.store_state();
   if not (st ->> 'premium')::boolean then raise exception 'admin lacks the premium pass'; end if;
-  if private.pass_tier_ceiling(a, private.current_season()) < 30 then raise exception 'admin cannot claim every tier'; end if;
+  if private.pass_tier_ceiling(a, private.current_season(), 0) < 50 then raise exception 'admin cannot claim every tier'; end if;
   if jsonb_array_length(st -> 'cosmetics') < (select count(*) from private.store_cosmetics where source <> 'retired') then
     raise exception 'admin lacks cosmetics';
   end if;

@@ -6,6 +6,7 @@ import Businesses
 struct PhoneHome: View {
     @Environment(GameStore.self) var store
     @Environment(\.ledgerReduceMotion) private var reduceMotion
+    @ObservedObject private var season = SeasonModel.shared
     @State private var order: [PhoneApp] = PhoneLayout.saved()
     @State private var entering: Bool = !PhoneHomeEntrance.played
     @State private var unlocking: Set<PhoneApp> = []

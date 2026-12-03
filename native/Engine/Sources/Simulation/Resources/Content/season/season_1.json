@@ -16,14 +16,12 @@
   {"id": "box.f16", "tier": 16, "premium": false, "kind": "box", "amount": 1},
   {"id": "outfit.s1.dusk", "tier": 17, "premium": true, "kind": "outfit", "title": "Dusk velvet jacket", "detail": "A violet velvet jacket.", "colors": ["4A3F7A", "D6C9F0"], "rarity": "epic", "art": "avatar.body.s1.dusk", "bound": true},
   {"id": "card.p.ember", "tier": 20, "premium": false, "kind": "card", "card": "card.p.ember"},
-  {"id": "backdrop.sand", "tier": 23, "premium": false, "kind": "backdrop", "use": "profile", "title": "Sand backdrop", "detail": "A warm sand backdrop.", "colors": ["54452F", "3A3126"], "art": "backdrop.sand"},
   {"id": "box.f26", "tier": 26, "premium": false, "kind": "box", "amount": 1},
   {"id": "outfit.s1.finisher", "tier": 30, "premium": false, "kind": "outfit", "title": "Season finisher jacket", "detail": "For finishing the whole pass.", "colors": ["2A3A55", "F0CF73"], "rarity": "epic", "art": "avatar.body.s1.finisher", "bound": true},
   {"id": "outfit.s1.moss", "tier": 1, "premium": true, "kind": "outfit", "title": "Moss knit", "detail": "A green knit jumper.", "colors": ["6F8F5A", "E0E6C8"], "rarity": "rare", "art": "avatar.body.s1.moss", "bound": true},
   {"id": "outfit.s1.walnut", "tier": 2, "premium": true, "kind": "outfit", "title": "Walnut waistcoat", "detail": "A dark walnut waistcoat.", "colors": ["7A5A3C", "3B2A1C"], "rarity": "common", "art": "avatar.body.s1.walnut", "bound": true},
   {"id": "advisor.patience", "tier": 3, "premium": true, "kind": "advisorLine", "title": "Advisor: patience pays", "detail": "\"Most good deals are made by the one who can wait a week.\"", "art": "advisor.patience"},
   {"id": "box.p4", "tier": 4, "premium": true, "kind": "box", "amount": 1},
-  {"id": "backdrop.dawn", "tier": 5, "premium": true, "kind": "backdrop", "use": "profile", "title": "Dawn backdrop", "detail": "A soft rose to amber backdrop.", "colors": ["5A3F34", "3B2A33"], "art": "backdrop.dawn"},
   {"id": "outfit.s1.plus", "tier": 6, "premium": true, "kind": "outfit", "title": "Plus season coat", "detail": "A violet coat for the season.", "colors": ["5A4A8A", "E8E0F5"], "rarity": "rare", "art": "avatar.body.s1.plus", "bound": true},
   {"id": "gold.p7", "tier": 7, "premium": true, "kind": "gold", "amount": 4},
   {"id": "card.c.brass", "tier": 8, "premium": true, "kind": "card", "card": "card.c.brass"},
@@ -37,7 +35,6 @@
   {"id": "advisor.horizon", "tier": 18, "premium": true, "kind": "advisorLine", "title": "Advisor: look further", "detail": "\"The number on the screen is this week. Your plan is the next ten years.\"", "art": "advisor.horizon"},
   {"id": "gold.p19", "tier": 19, "premium": true, "kind": "gold", "amount": 8},
   {"id": "slot.extra", "tier": 20, "premium": true, "kind": "saveSlot", "title": "One extra save slot", "detail": "Room for one more saved game."},
-  {"id": "backdrop.harbour", "tier": 21, "premium": true, "kind": "backdrop", "use": "profile", "title": "Harbour backdrop", "detail": "A deep teal backdrop.", "colors": ["2C4A4A", "1C3032"], "art": "backdrop.harbour"},
   {"id": "card.c.silver", "tier": 22, "premium": true, "kind": "card", "card": "card.c.silver"},
   {"id": "backdrop.marble", "tier": 24, "premium": true, "kind": "backdrop", "use": "profile", "title": "Marble backdrop", "detail": "A pale marble backdrop.", "colors": ["E4DFD3", "4A4842"], "rarity": "common", "art": "backdrop.marble"},
   {"id": "box.p25", "tier": 25, "premium": true, "kind": "box", "amount": 2},
@@ -72,9 +69,9 @@
   {"id": "gold.s1.f43", "tier": 43, "premium": false, "kind": "gold", "amount": 12},
   {"id": "backdrop.s1.quietoffice", "tier": 46, "premium": false, "kind": "backdrop", "use": "company", "title": "Quiet office", "detail": "An empty office at dawn.", "colors": ["B6B1A4", "6F7480"], "rarity": "common", "art": "backdrop.s1.quietoffice"},
   {"id": "outfit.s1.laurelcoat", "tier": 50, "premium": false, "kind": "outfit", "title": "Season laurel coat", "detail": "A navy coat with a stitched laurel.", "colors": ["22345A", "E0C46B"], "rarity": "epic", "art": "avatar.body.s1.laurelcoat", "bound": true},
-  {"id": "card.gilt", "kind": "bankCard", "tier": 30, "premium": true, "title": "Gilt", "detail": "A gilt card for the premium track.", "rarity": "epic", "art": "artifact.card.p.gilt"},
-  {"id": "screen.dawn", "kind": "screenBackground", "tier": 5, "premium": true, "title": "Dawn", "detail": "A rose dawn over the ground.", "rarity": "common", "art": "backdrop.dawn"},
-  {"id": "screen.sand", "kind": "screenBackground", "tier": 23, "premium": false, "title": "Sand", "detail": "Warm sand under the figures.", "rarity": "common", "art": "backdrop.sand"},
-  {"id": "screen.harbour", "kind": "screenBackground", "tier": 21, "premium": true, "title": "Harbour", "detail": "A deep teal harbour behind every screen.", "rarity": "rare", "art": "backdrop.harbour"}
+  {"id": "card.gilt", "kind": "bankCard", "tier": 23, "premium": true, "title": "Gilt", "detail": "A gilt card for the premium track.", "rarity": "epic", "art": "artifact.card.p.gilt", "bound": true},
+  {"id": "screen.dawn", "kind": "screenBackground", "tier": 5, "premium": true, "title": "Dawn", "detail": "A rose dawn over the ground.", "rarity": "common", "art": "backdrop.dawn", "bound": true},
+  {"id": "screen.sand", "kind": "screenBackground", "tier": 23, "premium": false, "title": "Sand", "detail": "Warm sand under the figures.", "rarity": "common", "art": "backdrop.sand", "bound": true},
+  {"id": "screen.harbour", "kind": "screenBackground", "tier": 21, "premium": true, "title": "Harbour", "detail": "A deep teal harbour behind every screen.", "rarity": "rare", "art": "backdrop.harbour", "bound": true}
  ]
 }

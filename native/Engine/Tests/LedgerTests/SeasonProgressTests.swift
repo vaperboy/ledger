@@ -23,7 +23,7 @@ final class SeasonProgressTests: XCTestCase {
         var p = SeasonPass(today: start1 + 3)
         XCTAssertEqual(p.observe(PlayerLevel.profile(of: e.state), today: start1 + 3), 500)
         XCTAssertEqual(p.xp, 500)
-        XCTAssertEqual(p.tier, 2)
+        XCTAssertEqual(p.tier, 3)
         award(&e, 40, day: start1 + 3)
         p.observe(PlayerLevel.profile(of: e.state), today: start1 + 3)
         XCTAssertEqual(p.xp, 540)
@@ -160,7 +160,7 @@ final class SeasonProgressTests: XCTestCase {
         XCTAssertEqual(reinstalled.claim(.free, tier: 1, isPlus: false, today: start1 + 9), .alreadyClaimed)
         reinstalled.observe(profile, today: start1 + 9)
         XCTAssertEqual(reinstalled.xp, 900)
-        XCTAssertEqual(reinstalled.tier, 5)
+        XCTAssertEqual(reinstalled.tier, 6)
         var other = try state()
         other.update { s, _, _ in PlayerLevel.adopt(&s, profile: profile) }
         XCTAssertEqual(PlayerLevel.seasonXP(other.state, season: 1), 900, "a new device gets the season's points with the profile")

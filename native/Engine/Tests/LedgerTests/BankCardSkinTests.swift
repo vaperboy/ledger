@@ -23,14 +23,15 @@ final class BankCardSkinTests: XCTestCase {
 
     func testEveryRowHasUniqueIdRarityAndSource() {
         XCTAssertEqual(Set(Self.skinIDs).count, 24)
-        let rows = GoldCosmetics.everything.filter { Self.skinIDs.contains($0.id) }
-        XCTAssertEqual(rows.count, 24)
-        XCTAssertEqual(Set(rows.map(\.id)).count, 24)
-        XCTAssertTrue(rows.allSatisfy { $0.source == .season || $0.source == .free || $0.source == .store || $0.source == .level || $0.source == .box || $0.source == .event })
+        let rows = GoldCosmetics.retired.filter { Self.skinIDs.contains($0.id) }
+        XCTAssertEqual(rows.count, 18)
+        XCTAssertEqual(Set(rows.map(\.id)).count, 18)
+        XCTAssertTrue(rows.allSatisfy { $0.source == .free || $0.source == .store || $0.source == .level || $0.source == .box || $0.source == .event })
+        XCTAssertEqual(Set(SeasonRewards.everything.map(\.id)).intersection(Self.skinIDs).count, 6)
     }
 
     func testCardSkinsNumberTwelveAndBackgroundsTwelve() {
-        let all = Set((GoldCosmetics.everything.map(\.item) + SeasonRewards.everything).map(\.id))
+        let all = Set((GoldCosmetics.retired.map(\.item) + SeasonRewards.everything).map(\.id))
         let cards = Self.skinIDs.filter { $0.hasPrefix("card.") && all.contains($0) }
         let backgrounds = Self.skinIDs.filter { $0.hasPrefix("screen.") && all.contains($0) }
         XCTAssertEqual(cards.count, 12)
@@ -40,7 +41,7 @@ final class BankCardSkinTests: XCTestCase {
     func testSeasonRowsSitAtTheTiersTheTableNames() {
         let gilt = reward("card.gilt")
         XCTAssertEqual(gilt?.season, 1)
-        XCTAssertEqual(gilt?.tier, 30)
+        XCTAssertEqual(gilt?.tier, 23)
         XCTAssertEqual(gilt?.premium, true)
         let aurora = reward("card.aurora")
         XCTAssertEqual(aurora?.season, 2)
@@ -60,7 +61,7 @@ final class BankCardSkinTests: XCTestCase {
         XCTAssertEqual(harbour?.premium, true)
         let yacht = reward("screen.yachtsunset")
         XCTAssertEqual(yacht?.season, 3)
-        XCTAssertEqual(yacht?.tier, 50)
+        XCTAssertEqual(yacht?.tier, 49)
         XCTAssertEqual(yacht?.premium, true)
     }
 }

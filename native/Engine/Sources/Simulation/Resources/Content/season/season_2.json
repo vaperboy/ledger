@@ -10,7 +10,7 @@
   {"id": "xp.s2.f2", "tier": 2, "premium": false, "kind": "xp", "amount": 60, "rarity": "common"},
   {"id": "spring.egg", "tier": 7, "premium": false, "kind": "artifact", "artifact": "spring.egg"},
   {"id": "box.s2.f10", "tier": 10, "premium": false, "kind": "box", "amount": 1},
-  {"id": "advisor.s2.spring", "tier": 13, "premium": false, "kind": "advisorLine", "title": "Advisor: spring clean", "detail": "\"Tidy the books before the season turns, not after.\"", "colors": [], "rarity": "common", "art": "advisor.s2.spring"},
+  {"id": "advisor.s2.spring", "tier": 23, "premium": true, "kind": "advisorLine", "title": "Advisor: spring clean", "detail": "\"Tidy the books before the season turns, not after.\"", "colors": [], "rarity": "common", "art": "advisor.s2.spring"},
   {"id": "box.s2.f16", "tier": 16, "premium": false, "kind": "box", "amount": 1},
   {"id": "spring.blossom", "tier": 18, "premium": true, "kind": "artifact", "artifact": "spring.blossom"},
   {"id": "card.p.blossom", "tier": 20, "premium": false, "kind": "card", "card": "card.p.blossom"},

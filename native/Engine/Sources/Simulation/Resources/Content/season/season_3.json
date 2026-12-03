@@ -64,7 +64,6 @@
   {"id": "gold.s3.p46", "tier": 46, "premium": true, "kind": "gold", "amount": 24},
   {"id": "outfit.s3.whitetux", "tier": 47, "premium": true, "kind": "outfit", "title": "Millionaire's white tux", "detail": "An all-white tux with gold studs.", "colors": ["F6F4EE", "D4AF55"], "rarity": "epic", "art": "avatar.body.s3.whitetux"},
   {"id": "flair.s3.neonpalm", "tier": 48, "premium": true, "kind": "richListFlair", "title": "Neon palm sunset", "detail": "A palm against a neon sunset.", "colors": ["FF5DA2", "29E3FF"], "rarity": "legendary", "art": "flair.s3.neonpalm", "animated": true, "animStyle": "neon", "anim": "flair.flair.s3.neonpalm.anim"},
-  {"id": "xp.s3.p49", "tier": 49, "premium": true, "kind": "xp", "amount": 250, "rarity": "rare"},
   {"id": "outfit.s3.sunsetrobe", "tier": 50, "premium": true, "kind": "outfit", "title": "Sunset yacht robe", "detail": "A robe in pink and orange light that moves like a sunset.", "colors": ["FF7A4D", "FF3D9A"], "rarity": "legendary", "art": "avatar.body.s3.sunsetrobe", "animated": true, "animStyle": "neon", "anim": "avatar.body.s3.sunsetrobe.anim"},
   {"id": "outfit.s3.boattee", "tier": 33, "premium": false, "kind": "outfit", "title": "Striped boat tee", "detail": "A navy and white striped tee.", "colors": ["24406B", "F4F1E8"], "rarity": "common", "art": "avatar.body.s3.boattee"},
   {"id": "box.s3.f36", "tier": 36, "premium": false, "kind": "box", "amount": 1},
@@ -72,6 +71,6 @@
   {"id": "gold.s3.f43", "tier": 43, "premium": false, "kind": "gold", "amount": 12},
   {"id": "backdrop.s3.palmboulevard", "tier": 46, "premium": false, "kind": "backdrop", "use": "company", "title": "Palm boulevard", "detail": "A long road of palms and white villas.", "colors": ["8FBF8A", "F1E7CF"], "rarity": "common", "art": "backdrop.s3.palmboulevard"},
   {"id": "outfit.s3.seasoncoat", "tier": 50, "premium": false, "kind": "outfit", "title": "Riviera season coat", "detail": "A white coat with a gold sun on the lapel.", "colors": ["F2EEE2", "D9A93C"], "rarity": "epic", "art": "avatar.body.s3.seasoncoat"},
-  {"id": "screen.yachtsunset", "kind": "screenBackground", "tier": 50, "premium": true, "title": "Yacht sunset", "detail": "A yacht deck at golden hour behind every screen.", "rarity": "legendary", "art": "backdrop.s3.yachtsunset"}
+  {"id": "screen.yachtsunset", "kind": "screenBackground", "tier": 49, "premium": true, "title": "Yacht sunset", "detail": "A yacht deck at golden hour behind every screen.", "rarity": "legendary", "art": "backdrop.s3.yachtsunset", "animated": true, "animStyle": "neon", "anim": "backdrop.screen.yachtsunset.anim"}
  ]
 }

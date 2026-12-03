@@ -123,7 +123,7 @@ final class GameStore {
         }
     }
     private(set) var dayChip: DayChip?
-    var seenMarks: UpdateMarks = UpdateMarks.load("seen") { didSet { memoBox["badges"] = nil } }
+    var seenMarks: UpdateMarks = UpdateMarks.load("seen") { didSet { memoBox = memoBox.filter { (e: (key: String, value: Any)) -> Bool in !e.key.hasPrefix("badges.") } } }
     @ObservationIgnored var pendingSeen: [String] = []
     @ObservationIgnored var seenFlushScheduled = false
     @ObservationIgnored var visitBaselines: [String: UpdateMarks] = [:]

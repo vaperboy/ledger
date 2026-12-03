@@ -5,7 +5,7 @@ public struct SeasonPass: Codable, Equatable, Sendable {
 
     public static let seasonDays = SeasonCatalog.days(months: SeasonCatalog.monthsPerSeason)
     public static let tierCount = 50
-    public static let xpPerTier = 180
+    public static let xpPerTier = 140
     public static let maxXP = tierCount * xpPerTier
 
     public var season: Int
@@ -106,6 +106,7 @@ public struct SeasonPass: Codable, Equatable, Sendable {
 
     public static func tier(forXP xp: Int) -> Int { min(tierCount, max(0, xp) / xpPerTier) }
     public var xp: Int { min(Self.maxXP, max(0, earned) + max(0, carried) + min(Self.tierCount, max(0, boughtTiers)) * Self.xpPerTier) }
+    public var reportedXP: Int { min(Self.maxXP, max(0, earned) + max(0, carried)) }
     public var highestClaimed: Int { claimed.compactMap { (k: String) -> Int? in Int(k.dropFirst()) }.max() ?? 0 }
     public var tier: Int { max(Self.tier(forXP: xp), highestClaimed) }
     public var isComplete: Bool { tier >= Self.tierCount }

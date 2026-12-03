@@ -196,7 +196,7 @@ final class ContentValidationTests: XCTestCase {
         var sids: Set<String> = []
         let cardIDs: Set<String> = Set(CardCatalog.everything.map { $0.id })
         let artifactIDs: Set<String> = Set(ArtifactCatalog.defs.map { $0.id })
-        let sKinds: Set<String> = ["outfit", "badge", "theme", "namePlate", "backdrop", "saveSlot", "advisorLine", "richListFlair", "tradePlate", "card", "artifact", "xp", "box", "gold"]
+        let sKinds: Set<String> = ["outfit", "badge", "theme", "namePlate", "backdrop", "saveSlot", "advisorLine", "richListFlair", "tradePlate", "card", "artifact", "xp", "box", "gold", "bankCard", "screenBackground"]
         XCTAssertFalse(SeasonCatalog.all.isEmpty)
         for n in SeasonCatalog.all.map({ (d: SeasonDef) -> Int in d.number }) {
         let sfile: String = "Engine/Sources/Simulation/Resources/Content/season/season_\(n).json"
