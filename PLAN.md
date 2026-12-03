@@ -67,3 +67,27 @@ Cycle: pick today's move, tap Next day, watch customers and cash tick live with 
 5. Comprehension: a stranger knows what to do within seconds of launch: Home shows the move card and Next day, nothing else asks for attention.
 6. Character: one named manager brings every decision, reacts to results and drops with 2 to 3 expressive animations (happy, worried, celebrating) and replaces the nameless senders.
 Build after round 3 merges.
+
+## H. Device screenshots (owner, December 3 evening)
+
+Rounds by parallel agents are stopped. Each item is fixed directly, checked by a Linux test or a CI screenshot of that exact screen, and only then ticked.
+
+1. [x] A fresh company sells nothing: demand held at 0 until a hidden first-product picker was used. Gate removed; FirstWeekPlaysTests plays fresh games.
+2. [ ] Home: day result greyed out and stuck ("Day 1 of 7, A steady day, 0, 0 kr") while Next day looks disabled; no decision card; large empty gap.
+3. [ ] Company logo is an empty circle on Home and in the company hero after the first days.
+4. [ ] New game step 4 (What you open): trade cards and the cost summary are drawn on top of each other.
+5. [ ] Opening screen: "The bank lends …" overprints "… opens in Oslo".
+6. [ ] Coach "Tap Sales to find your product" stays while Sales is already open (the sales desk has no product row to point at).
+7. [ ] Company Overview: bakery reads "Line running" (factory wording); empty cash chart; "0 kr What you could sell it for".
+8. [ ] Company Manage: Protection card overlaps Stock and Equipment; Equipment text truncated; empty condition ring.
+9. [ ] Company Stats: "Profit this month −14,000" next to "This year 14,000 kr"; "Best seller: Your company"; tiles with large empty space.
+10. [ ] Team and Sales: last rows (Lay off, Marketing) sit under the tab bar.
+11. [ ] Marketing sheet: oversized rows for each channel, "0 kr a week" header.
+12. [ ] Customise: "As other players see it" preview is empty; banner photo bleeds behind the header; chosen logo not marked.
+13. [ ] Store Featured: only the Pass card, with a large empty bottom; nothing else on the page.
+14. [ ] Store Save slots / Card skins: skins show "£1,203,982 · ALEX · Level 25" in a kr game; "Backgrounds" title shows under the tab bar.
+15. [ ] Purchase sheet says "Battle Pass" and "Connect first" while online.
+16. [ ] Locks contradict: Bank app locked until level 7 while Home shows the bank balance; tapping your own avatar says "Profile is locked".
+17. [ ] Phone home: "Next bill" text wraps into three lines.
+18. [ ] Insurance: tiles uneven heights in the grid; "0 kr a year" header.
+19. [ ] Sales item "Bread 999 kr" with "Made 1 last week": prices and output on the desk look wrong for a bakery.
