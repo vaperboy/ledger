@@ -21,15 +21,25 @@ extension FeatureTourCase {
         return out
     }
 
-    func supplyCompanyRows() -> [String] {
-        seen("group-supply-company-", wait: 5).sorted { (a: String, b: String) -> Bool in (Int(a.dropFirst(21)) ?? 0) < (Int(b.dropFirst(21)) ?? 0) }
+    func openSupplyDirectory() -> Bool {
+        guard goGroup("Suppliers") else { return false }
+        if hit("group-supply-each", wait: 2) != nil, !isSelected("group-supply-each") { _ = tapID("group-supply-each") }
+        return find(wait: 5, { (h: Hit) -> Bool in h.id.hasPrefix("group-supply-") }) != nil
     }
 
-    func openSupplyCompany(last: Bool) -> String? {
-        guard goGroup("Suppliers") else { return nil }
-        let rows: [String] = supplyCompanyRows()
-        guard let id = last ? rows.last : rows.first, tapID(id) else { return nil }
-        return id
+    func supplyCompanyIDs() -> [String] {
+        var out: [String] = []
+        var still = 0
+        var tries = 0
+        while tries < 8 && still < 2 {
+            let now: [String] = seen("group-supply-company-", wait: 1)
+            let fresh: [String] = now.filter { !out.contains($0) }
+            out.append(contentsOf: fresh)
+            still = fresh.isEmpty ? still + 1 : 0
+            dragPage(-360)
+            tries += 1
+        }
+        return out
     }
 
     func pickSupplierOffer() -> Hit? {
@@ -142,27 +152,34 @@ extension FeatureToursTests {
     }
 
     func testT16_GroupSuppliers() {
-        step("group suppliers: every company lists its suppliers") {
-            guard goGroup("Suppliers") else { return .skip("no Suppliers tab in Group") }
-            let rows: [String] = supplyCompanyRows()
-            if rows.count < 3 { return .fail("\(rows.count) companies listed, expected the cafe, the gym and the factory: " + tabState()) }
-            return health("group suppliers", title: false)
+        step("group suppliers: every company has its card") {
+            guard openSupplyDirectory() else { return .skip("no Suppliers tab in Group") }
+            let h: R = health("group suppliers", title: false)
+            let cards: [String] = supplyCompanyIDs()
+            if cards.count < 3 { return .fail("\(cards.count) company cards, expected the cafe, the gym and the factory: " + tabState()) }
+            return h
         }
-        step("group suppliers: a company opens its supplier lines and Back returns") {
-            guard let first = openSupplyCompany(last: false) else { return .skip("no company row in Group Suppliers") }
-            guard !supplierRowIDs().isEmpty else { return .fail("the company's supplier page lists no lines: \(signature().text)") }
-            let h: R = health("company supplier lines")
-            guard tapBack() else { return .fail("no Back on the supplier lines") }
-            return has(first, wait: 3) ? h : .fail("Back did not return to Group Suppliers: \(signature().text)")
+        step("group suppliers: a supply line opens its supplier page and Back returns") {
+            guard openSupplyDirectory() else { return .skip("no Suppliers tab in Group") }
+            guard let line = seen("group-supply-line-", wait: 3).first else { return .fail("no company lists a product to supply") }
+            guard tapID(line) else { return .fail("cannot tap \(line)") }
+            guard has("supplier-change", wait: 4) || has("supplier-profile", wait: 1) else { return .fail("the line opened no supplier page: \(signature().text)") }
+            let h: R = health("supplier page")
+            guard tapBack() else { return .fail("no Back on the supplier page") }
+            return has(line, wait: 3) ? h : .fail("Back did not return to Group Suppliers: \(signature().text)")
         }
-        step("group suppliers: Find a supplier -> pick one -> Send weekly offer shows Offer sent") {
-            guard openSupplyCompany(last: true) != nil else { return .skip("no company row in Group Suppliers") }
-            return sendWeeklyOffer()
-        }
-        step("group suppliers: the factory page lists suppliers and is clean") {
-            guard openSupplyCompany(last: true) != nil else { return .skip("factory row not reachable in Group Suppliers") }
-            guard !supplierRowIDs().isEmpty else { return .fail("the factory buys nothing: no supplier-row-*") }
-            return health("factory suppliers")
+        step("group suppliers: Send weekly offer -> the offer form -> Send shows Offer sent") {
+            guard openSupplyDirectory() else { return .skip("no Suppliers tab in Group") }
+            guard bringIn({ (h: Hit) -> Bool in h.id.hasPrefix("group-supply-offer-") && h.type == .button }, wait: 3) != nil else { return .waiting("no player or bot lists a product the group buys") }
+            guard tapPrefix("group-supply-offer-") else { return .fail("cannot tap Send weekly offer") }
+            guard has("supply-offer-send", wait: 6) else { return .fail("Send weekly offer opened no offer form: \(signature().text)") }
+            let raw: [String] = rawProblems("weekly offer")
+            guard tapEnabled("supply-offer-send", wait: 2) else { return .fail("Send offer is not tappable on the offer form") }
+            let sent: Bool = find(wait: 6, { (h: Hit) -> Bool in h.label.localizedCaseInsensitiveContains("Offer sent") || h.value.localizedCaseInsensitiveContains("Offer sent") }) != nil
+            var n = 0
+            while popupUp(1) && n < 3 { closePopup(prefer: ["item-supplier-done"]); n += 1 }
+            if !sent { return .fail("after Send offer nothing says the offer was sent") }
+            return raw.isEmpty ? .pass() : .fail(raw.joined(separator: "; "))
         }
     }
 
