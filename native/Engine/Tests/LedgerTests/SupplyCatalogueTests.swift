@@ -2,7 +2,7 @@ import XCTest
 import GameCore
 import Countries
 import Finance
-import Businesses
+@testable import Businesses
 import Simulation
 
 final class SupplyCatalogueTests: XCTestCase {
@@ -42,6 +42,28 @@ final class SupplyCatalogueTests: XCTestCase {
         }
         XCTAssertTrue(none.isEmpty, "every trade buys something: \(none)")
         XCTAssertEqual(SupplyCatalogue.groups, ["Stock", "Upkeep", "Transport", "Services"])
+    }
+
+    func testEveryGoodsTradeBuysStockThatSupplierTradesMake() throws {
+        let (e, id) = try open("cafe")
+        let base = try XCTUnwrap(e.state.company(id))
+        let goodsFamilies: Set<String> = ["venue", "retail", "prod", "logi"]
+        let serviceTradesWithConsumables: Set<String> = ["photo", "tutor", "barber", "dental", "physio", "pets", "carclean", "cleaning", "handy", "laundry", "drivsk"]
+        var checked = 0
+        for bd in e.data.catalog.all where bd.costOfSales >= 0.03 && !SupplyCatalogue.ownCostModel(bd) && (goodsFamilies.contains(bd.family) || serviceTradesWithConsumables.contains(bd.id)) {
+            var co = base
+            co.type = bd.id
+            let stock = SupplyCatalogue.lines(co, bd).filter { $0.isCogs && !$0.automatic }
+            XCTAssertFalse(stock.isEmpty, "\(bd.id) sells goods but buys no input")
+            for line in stock {
+                let makers = SupplyMap.suppliers(line: line.id, buyer: bd.id)
+                XCTAssertFalse(makers.isEmpty, "\(bd.id) \(line.id) has no supplying trade")
+                XCTAssertTrue(makers.contains { SupplyMarketCatalogue.canSupply(tradeID: $0) }, "\(bd.id) \(line.id): no trade can list it")
+                XCTAssertNotNil(SupplyMap.need(bd.id, line: line.id)?.salesShare, "\(bd.id) \(line.id) has no share of sales to take over")
+            }
+            checked += 1
+        }
+        XCTAssertGreaterThan(checked, 30)
     }
 
     func testGymBuysStockMachineServicingCleaningAndLaundry() throws {

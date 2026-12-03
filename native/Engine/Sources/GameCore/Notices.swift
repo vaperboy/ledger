@@ -121,16 +121,24 @@ extension GameState {
         }
     }
 
-    public mutating func note(_ text: String, tone: String = "n", companyID: Int = 0) {
+    @discardableResult
+    private mutating func recordReportLine(_ text: String, tone: String, companyID: Int, journalled: Bool) -> Bool {
         var rep = rest["rep"] ?? .object(["ev": .array([]), "w": .number(Double(week))])
         var ev = rep["ev"].array
-        if ev.contains(where: { (x: JSONValue) -> Bool in x["t"].string == text }) { return }
-        journal(JournalEntry(kind: .note, messageID: 0, from: "", title: text, body: "", tone: tone, companyID: companyID, route: .report, week: week))
+        if ev.contains(where: { (x: JSONValue) -> Bool in x["t"].string == text }) { return false }
+        if journalled {
+            journal(JournalEntry(kind: .note, messageID: 0, from: "", title: text, body: "", tone: tone, companyID: companyID, route: .report, week: week))
+        }
         if ev.count < 300 {
             ev.append(.object(["t": .string(text), "tone": .string(tone), "co": .number(Double(companyID))]))
             rep["ev"] = .array(ev)
             rest["rep"] = rep
         }
+        return true
+    }
+
+    public mutating func note(_ text: String, tone: String = "n", companyID: Int = 0) {
+        recordReportLine(text, tone: tone, companyID: companyID, journalled: true)
     }
 
     public mutating func news(_ text: String, tone: String = "n", companyID: Int = 0) {
@@ -176,7 +184,7 @@ extension GameState {
         case .drop:
             return id
         case .report:
-            note(title, tone: tone, companyID: companyID)
+            recordReportLine(title, tone: tone, companyID: companyID, journalled: false)
             feedLine(title, tone: tone, companyID: companyID)
             journal(JournalEntry(kind: .message, messageID: id, from: from, title: title, body: body, tone: tone, companyID: companyID, route: .report, week: week))
             return id

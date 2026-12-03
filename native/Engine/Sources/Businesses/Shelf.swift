@@ -2,9 +2,13 @@ import Foundation
 import GameCore
 
 public enum Shelf {
+    static let perishableFrom = 0.02
+
+    static func isPerishable(_ bd: Trade) -> Bool { (bd.trait("perish") ?? 0) >= perishableFrom }
+
     static func deliveryEvery(_ bd: Trade) -> Double {
         let st = bd.trait("stock") ?? 0
-        return (st == 0 || st <= 2 || bd.hasTrait("perish")) ? 1 : st <= 14 ? 3.5 : 7
+        return (st == 0 || st <= 2 || isPerishable(bd)) ? 1 : st <= 14 ? 3.5 : 7
     }
     static func isDeliveryDay(_ bd: Trade, weekday wd: Int) -> Bool {
         let e = deliveryEvery(bd)
@@ -53,7 +57,7 @@ public enum Shelf {
         let cover = [1.0, 1.2, 1.5].indices.contains(pol) ? [1.0, 1.2, 1.5][pol] : 1.2
         let target = (expect * cover + (byManager ? max(0, expect).squareRoot() * 0.6 * mgrQuality : 0)).rounded(.up)
         var writeOff = 0.0
-        if bd.hasTrait("perish") && !co.value("shelf").isNull {
+        if isPerishable(bd) && !co.value("shelf").isNull {
             let spare = max(0, co.num("shelf") - 0.35 * co.num("lastExp"))
             let unitCost = ticket * (bd.costOfSales == 0 ? 0.3 : bd.costOfSales)
             if spare > 0 && unitCost > 0 { writeOff = spare * unitCost * 0.25 }

@@ -114,7 +114,7 @@ final class EventRowsTests: XCTestCase {
                 f.from = f.from.replacingOccurrences(of: "@", with: first.name)
                 f.title = f.title.replacingOccurrences(of: "@", with: first.name)
             }
-            if row == .appointed { f.title = "Ann takes over " + first.name }
+            if row == .appointed { f.title = "Ann takes over " + first.name; f.companyID = first.id }
             XCTAssertEqual(EventRows.row(f, state: s), row, "\(row.rawValue): \(f.title)")
         }
     }
