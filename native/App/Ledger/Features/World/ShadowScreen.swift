@@ -93,8 +93,8 @@ struct ShadowScreen: View {
             .transition(.opacity.combined(with: .offset(x: 12)))
         }
         .animation(MBMotion.enter, value: step)
-        .mbScreen(title: stepTitle, subtitle: stepSubtitle, accent: MBAccent.shadow, showsBack: false)
         .accessibilityIdentifier("world-shadow")
+        .mbScreen(title: stepTitle, subtitle: stepSubtitle, accent: MBAccent.shadow, showsBack: false)
     }
 
     private var stepTitle: String {

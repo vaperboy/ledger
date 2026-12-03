@@ -38,6 +38,7 @@ struct BankApp: View {
             tab = .account
             account = id
         }
+        .accessibilityIdentifier("bank-app")
         .mbScreen(title: "Bank", accent: PhoneApp.bank.mbAccent, showsBack: true)
         .navigationDestination(item: $account) { (id: BankAccountID) in
             BankAccountScreen(account: id, tab: $tab)
@@ -45,7 +46,6 @@ struct BankApp: View {
         }
         .onAppear { take() }
         .onChange(of: store.appRequest) { _, _ in take() }
-        .accessibilityIdentifier("bank-app")
     }
 
     private func take() {

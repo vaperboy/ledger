@@ -145,10 +145,10 @@ struct PresidentScreen: View {
                 }
             }
         }
+        .accessibilityIdentifier("world-president")
         .mbScreen(title: "President's desk", subtitle: subtitle(live), accent: accent)
         .task(id: live) { if live { await world.refresh(store: store) } }
         .task(id: ElectionKey(revision: store.revision, state: world.state, live: live)) { rebuild(live) }
-        .accessibilityIdentifier("world-president")
     }
 
     private func subtitle(_ live: Bool) -> String {

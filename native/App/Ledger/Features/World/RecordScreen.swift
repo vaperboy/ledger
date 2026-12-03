@@ -115,8 +115,8 @@ struct RecordScreen: View {
                 }
             }
         }
-        .mbScreen(title: "Record", subtitle: "Convictions and the public watchlist", accent: MBAccent.docket, showsBack: false)
         .accessibilityIdentifier("world-record")
+        .mbScreen(title: "Record", subtitle: "Convictions and the public watchlist", accent: MBAccent.docket, showsBack: false)
         .task(id: s.saveID + String(s.cases.count) + String(s.cases.filter(\.quashed).count)) { markSeen(s) }
     }
 

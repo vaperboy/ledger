@@ -168,8 +168,8 @@ struct NewsView: View {
                     }
                 }
             }
-            .mbScreen(title: "News", accent: MBAccent.news, pinned: { PhoneTabBar() }, trailing: { EmptyView() })
             .accessibilityIdentifier("news-app")
+            .mbScreen(title: "News", accent: MBAccent.news, pinned: { PhoneTabBar() }, trailing: { EmptyView() })
             .navigationDestination(isPresented: $showPaper) { NewsPaperPage() }
             .onAppear { take() }
             .onChange(of: store.appRequest) { _, _ in take() }

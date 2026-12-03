@@ -344,12 +344,12 @@ struct TechProApp: View {
     var body: some View {
         page
             .mbConfirm($pending)
+            .accessibilityIdentifier("tp-app")
             .mbScreen(title: "TechPro", accent: PhoneApp.techPro.mbAccent, pinned: { payerMenu }) { trailing }
             .mbBack(step == .browse ? nil : { back() })
             .swipeBackEnabled(canStep: { step != .browse }, step: { back() })
             .onAppear { start() }
             .onChange(of: store.appRequest) { _, _ in take() }
-            .accessibilityIdentifier("tp-app")
     }
 
     @ViewBuilder private var trailing: some View {

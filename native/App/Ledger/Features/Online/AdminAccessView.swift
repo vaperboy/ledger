@@ -13,8 +13,8 @@ struct AdminAccessView: View {
             .frame(maxWidth: 560).frame(maxWidth: .infinity)
         }
         .scrollIndicators(.hidden).noSidewaysDrag()
-        .mbScreen(title: "Administrator access", subtitle: "One-time code", accent: PhoneApp.admin.mbAccent)
         .accessibilityIdentifier("admin-access")
+        .mbScreen(title: "Administrator access", subtitle: "One-time code", accent: PhoneApp.admin.mbAccent)
     }
 
     private var granted: some View {

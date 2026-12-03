@@ -11,8 +11,8 @@ struct CompetitionApp: View {
         Group {
             if store.engine != nil { CompetitionReviews() } else { Color.clear }
         }
-        .mbScreen(title: "Rankings", accent: PhoneApp.rankings.mbAccent, showsBack: true, pinned: { PhoneTabBar() }, trailing: { EmptyView() })
         .accessibilityIdentifier("competition-app")
+        .mbScreen(title: "Rankings", accent: PhoneApp.rankings.mbAccent, showsBack: true, pinned: { PhoneTabBar() }, trailing: { EmptyView() })
     }
 
     static func reviewCompanies(_ e: GameEngine) -> [Company] {

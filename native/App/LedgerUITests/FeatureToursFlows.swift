@@ -219,7 +219,7 @@ extension FeatureToursTests {
                 return has("bank-pick-\(acc)", wait: 3) ? h : .fail("Back did not return to the chooser: \(signature().text)")
             }
         }
-        for t in ["Account", "Bills", "Loans", "Deposits", "Statements"] {
+        for t in ["Account", "Loans", "Statements"] {
             step("bank personal: \(t) tab opens and is clean") {
                 guard openBankAccount("personal") else { return .skip("no personal account") }
                 guard bankTab(t) else { return .fail("no '\(t)' tab: " + tabState()) }
@@ -227,108 +227,96 @@ extension FeatureToursTests {
                 return health("bank \(t)")
             }
         }
-        step("bank company account: tabs Account, Bills, Loans, Statements open") {
+        step("bank company account: tabs Account, Loans, Statements open") {
             guard openPhoneApp("Bank"), tapPrefix("bank-pick-company", wait: 4) else { return .skip("no company account") }
             var missing: [String] = []
-            for t in ["Bills", "Loans", "Statements", "Account"] where !bankTab(t) { missing.append(t) }
+            for t in ["Loans", "Statements", "Account"] where !bankTab(t) { missing.append(t) }
             let h: R = health("bank company account")
             return missing.isEmpty ? h : .fail("missing tabs: " + missing.joined(separator: ","))
         }
-        for tile in ["Transfer", "Deposit", "Withdraw"] {
-            roundTrip("bank: \(tile) popup closes and keeps the account", prepare: { openBankAccount("personal") }) { tapLabel(tile) }
-        }
-        step("bank: Transfer -> Half -> move (confirm if asked, then its outcome OK), popup stays usable") {
-            guard openBankAccount("personal"), tapLabel("Transfer"), popupUp(2) else { return .skip("no Transfer popup") }
-            var problems: [String] = []
-            if case .fail(let m) = primaryInView("bank-move-go") { problems.append(m) }
-            guard tapLabel("Half", wait: 2) else { closePopup(); return .skip("nothing to move (no Half button)") }
-            guard tapEnabled("bank-move-go", wait: 2) else { closePopup(); return .fail("bank-move-go not tappable after Half (blocked?)") }
-            if has("confirm-go", wait: 1.5) { closePopup(prefer: ["confirm-go"]) }
-            problems.append(contentsOf: rawProblems("bank move"))
-            var n = 0
-            while popupUp() && n < 3 { closePopup(); n += 1 }
-            if !has("back-button", wait: 2) { problems.append("not on the account after closing: \(signature().text)") }
-            return problems.isEmpty ? .pass("") : .fail(problems.prefix(3).joined(separator: "; "))
-        }
-        step("market invest: Buy -> asset -> amount -> Review -> Confirm -> Done") {
+        step("market invest: Buy -> asset -> amount -> hold to buy fills the order") {
             guard openPhoneApp("Invest"), tapID("market-tab-Invest", wait: 4) else { return .skip("no Invest app") }
             guard tapID("invest-buy", wait: 4) else { return .fail("no Buy on Invest: \(signature().text)") }
-            guard tapPrefix("trade-asset-fund:", wait: 4) else { return .fail("no fund to buy: \(signature().text)") }
-            if tapID("trade-owner-me", wait: 1.5) { pause(0.3) }
-            guard let field = find(wait: 3, { $0.type == .textField }) else { return .fail("the buy page has no amount field") }
+            guard tapPrefix("trade-asset-", wait: 4) else { return .fail("no asset to buy: \(signature().text)") }
+            guard let field = find(wait: 3, { $0.id == "ticket-amount" || $0.type == .textField }) else { return .fail("the ticket has no amount field") }
             touch(field)
             pause(0.6)
             app.typeText("500")
             if let d = find({ $0.type == .button && $0.label == "Done" }) { touch(d) }
             var problems: [String] = []
-            if case .fail(let m) = primaryInView("trade-review") { problems.append("amount: " + m) }
-            guard tapEnabled("trade-review", wait: 2) else { return .fail("Review not tappable after typing 500 (\(find({ $0.id == "trade-review-blocked" }) != nil ? "blocked" : "missing"))") }
-            if case .fail(let m) = primaryInView("trade-confirm") { problems.append("review: " + m) }
-            problems.append(contentsOf: rawProblems("market trade review"))
-            guard tapEnabled("trade-confirm", wait: 2) else { return .fail("Confirm purchase not tappable") }
-            guard tapID("trade-done", wait: 4) else { return .fail("no Done after confirming: \(signature().text)") }
-            if !has("back-button", wait: 2) { problems.append("Done left no Back: \(signature().text)") }
+            if case .fail(let m) = primaryInView("confirm-go") { problems.append("ticket: " + m) }
+            problems.append(contentsOf: rawProblems("market ticket"))
+            if find(wait: 1, { $0.id == "ticket-refusal" }) != nil { return .fail("the ticket refused 500: \(signature().text)") }
+            guard let go = find(wait: 3, { $0.id == "confirm-go" && $0.type == .button }) else { return .fail("no hold-to-buy button on the ticket") }
+            _ = hold(go, 1.6)
+            guard find(wait: 6, { $0.label.localizedCaseInsensitiveContains("Filled") }) != nil || !popupUp(2) else { return .fail("holding did not fill the order: \(signature().text)") }
+            var n = 0
+            while popupUp(1) && n < 3 { closePopup(); n += 1 }
             return problems.isEmpty ? .pass("now \(signature().text)") : .fail(problems.prefix(3).joined(separator: "; "))
         }
-        step("bank: loan apply -> offer -> amount -> agreement; Take the loan in view") {
+        step("bank: loan chat -> amount -> agreement -> papers -> hold to sign") {
             guard openBankAccount("personal"), bankTab("Loans") else { return .skip("no Loans tab") }
             guard tapID("bank-apply-loan", wait: 3) else { return .skip("no Apply for a loan button") }
             if onScreenText("would not lend") { return .pass("the bank refused this borrower and said so") }
-            guard tapID("bank-loan-choose", wait: 4) else { return .fail("the offer page has no 'Choose an amount'") }
-            _ = tapID("bank-loan-chip-50%")
-            guard tapEnabled("bank-loan-continue") else { return .fail("no Continue on the amount page") }
-            _ = tapID("bank-loan-agree")
-            guard has("bank-loan-confirm", wait: 4) else { return .fail("no 'Take the loan' button on the agreement page") }
-            var problems: [String] = []
-            if case .fail(let m) = primaryInView("bank-loan-confirm") { problems.append(m) }
-            if case .fail(let m) = health("loan agreement", clip: false) { problems.append(m) }
-            guard tapEnabled("bank-loan-confirm") else { return .fail("'Take the loan' is not tappable (agreed?)") }
-            if popupUp(2) { closePopup(prefer: ["confirm-go"]) }
-            guard has("bank-loan-done", wait: 4) else { return .fail("loan taken but no 'Done' page followed (\(signature().text))") }
-            _ = tapID("bank-loan-done")
+            guard tapLabel("Choose an amount", wait: 4) else { return .fail("the offer has no 'Choose an amount' answer") }
+            guard tapLabel("50%", wait: 4) else { return .fail("no 50% answer on the amount step") }
+            guard tapLabel("Continue", wait: 4) else { return .fail("no Continue on the amount step") }
+            guard tapLabel("Use ", wait: 6) else { return .fail("the agreement asks for no name") }
+            var papers = 0
+            while papers < 3 && !onScreenText("Sign the loan") {
+                guard find(wait: 3, { $0.id.hasPrefix("chat-answer-") && $0.type == .button }) != nil else { break }
+                let answers: [Hit] = hits().filter { $0.id.hasPrefix("chat-answer-") && $0.type == .button }
+                    .sorted { (a: Hit, b: Hit) -> Bool in (Int(a.id.dropFirst(12)) ?? 0) < (Int(b.id.dropFirst(12)) ?? 0) }
+                guard let strongest = answers.last else { break }
+                touch(strongest)
+                papers += 1
+                pause(0.5)
+            }
+            var problems: [String] = rawProblems("loan chat")
+            guard tapLabel("Sign the loan", wait: 4) else { return .fail("no 'Sign the loan' after the papers") }
+            guard let sign = find(wait: 3, { $0.id == "chat-hold-sign" }) else { return .fail("Sign the loan shows no hold button") }
+            if case .fail(let m) = primaryInView("chat-hold-sign") { problems.append(m) }
+            _ = hold(sign, 1.6)
+            var n = 0
+            while popupUp(n == 0 ? 4 : 1) && n < 3 { closePopup(); n += 1 }
+            if onScreenText("Turned down") { return .pass("the bank turned the papers down and said so") }
+            guard has("bank-apply-loan", wait: 4) || find(wait: 1, { $0.id.hasPrefix("bank-loan-") }) != nil else { return .fail("signing left the loan chat open: \(signature().text)") }
             return problems.isEmpty ? .pass("ended on \(signature().text)") : .fail(problems.prefix(3).joined(separator: "; "))
         }
     }
 
     func testT04_NewCompany() {
-        func toStep2() -> Bool {
-            guard goTab("Home"), tapLabel("New company", wait: 4) else { return false }
-            return tapWhere(wait: 4) { $0.type == .button && $0.enabled && $0.id.hasPrefix("trade-") }
+        func openNewCompany() -> Bool {
+            guard goTab("Group"), tapID("group-add", wait: 4), tapID("group-add-company", wait: 4) else { return false }
+            return find(wait: 5, { $0.id.hasPrefix("trade-") && $0.type == .button }) != nil
         }
-        step("new company: step 1 opens with the trade table, Back returns Home") {
-            guard goTab("Home"), tapLabel("New company", wait: 4) else { return .fail("no New company button on Home") }
+        func toSetup() -> Bool {
+            guard openNewCompany(), tapWhere(wait: 4, { $0.type == .button && $0.enabled && $0.id.hasPrefix("trade-") }) else { return false }
+            return tapEnabled("new-company-start", wait: 3) && has("new-company-review", wait: 4)
+        }
+        step("new company: Group > Add > New company opens the trade table, Back returns to Group") {
+            guard openNewCompany() else { return .fail("Group > Add > New company shows no trades: " + tabState()) }
             let h: R = health("new company trades")
-            guard tapBack() else { return .fail("no Back on step 1") }
-            return homeVisible(4) ? h : .fail("Back did not return to Home: \(signature().text)")
+            guard tapBack() else { return .fail("no Back on the trade table") }
+            return has("group-add", wait: 4) ? h : .fail("Back did not return to Group: \(signature().text)")
         }
-        step("new company: picking a trade shows step 2 with Review in view") {
-            guard toStep2() else { return .fail("could not pick a trade: " + tabState()) }
-            guard has("new-company-start", wait: 4) || has("new-company-start-blocked") else { return .fail("step 2 has no new-company-start: \(signature().text)") }
-            var problems: [String] = []
-            if case .fail(let m) = primaryInView("new-company-start") { problems.append(m) }
-            if case .fail(let m) = health("new company step 2") { problems.append(m) }
-            return problems.isEmpty ? .pass() : .fail(problems.joined(separator: "; "))
-        }
-        step("new company: Customise opens the detailed set-up with Review in view") {
-            guard toStep2() else { return .skip("step 2 not reachable") }
-            guard tapID("new-company-detail", wait: 3) else { return .skip("no Customise link") }
+        step("new company: a trade and Continue show the set-up with Review in view") {
+            guard toSetup() else { return .fail("could not reach the set-up step: " + tabState()) }
             var problems: [String] = []
             if case .fail(let m) = primaryInView("new-company-review") { problems.append(m) }
-            if case .fail(let m) = health("new company customise") { problems.append(m) }
-            guard tapBack() else { return .fail("no Back on Customise") }
-            if !has("new-company-start", wait: 3) && !has("new-company-start-blocked") { problems.append("Back did not return to step 2") }
+            if case .fail(let m) = health("new company set-up") { problems.append(m) }
             return problems.isEmpty ? .pass() : .fail(problems.joined(separator: "; "))
         }
-        step("new company: Review, hold Pay, the founding moment opens, Continue lands on a Home card") {
-            guard toStep2() else { return .skip("step 2 not reachable") }
-            guard tapEnabled("new-company-review", wait: 3) || tapEnabled("new-company-start", wait: 3) else { return .fail("Review on step 2 is not tappable (blocked?)") }
-            guard has("new-company-pay", wait: 4) else { return .fail("no review step (new-company-pay): \(signature().text)") }
+        step("new company: Review, hold to found, the founding moment, Continue lands on the new company") {
+            guard toSetup() else { return .skip("set-up step not reachable") }
+            guard tapEnabled("new-company-review", wait: 3) else { return .fail("Review on the set-up step is not tappable (blocked?)") }
+            guard has("new-company-pay", wait: 4) else { return .fail("no sign step (new-company-pay): \(signature().text)") }
             var problems: [String] = []
             if case .fail(let m) = primaryInView("new-company-pay") { problems.append(m) }
-            if let pay = hit("new-company-pay") { hold(pay, 1.3) }
-            guard has("founding-continue", wait: 8) else { return .fail("no founding-continue after paying: \(signature().text)") }
+            if let pay = hit("new-company-pay") { hold(pay, 1.6) }
+            guard has("founding-continue", wait: 8) else { return .fail("no founding-continue after founding: \(signature().text)") }
             guard tapID("founding-continue", wait: 2) else { return .fail("founding-continue is not tappable") }
-            if find(wait: 3, { $0.id.hasPrefix("company-card-") }) == nil { problems.append("no company card on Home after the founding moment") }
+            if find(wait: 4, { $0.id.hasPrefix("home-company-") || $0.id == "company-tab-overview" }) == nil { problems.append("the founding moment did not land on a company: \(signature().text)") }
             return problems.isEmpty ? .pass() : .fail(problems.joined(separator: "; "))
         }
     }
@@ -350,10 +338,13 @@ extension FeatureToursTests {
             guard tapBack() else { return .fail("no Back on the paper") }
             return h
         }
-        step("weather: city switcher opens and closes") {
-            guard openPhoneApp("Inbox"), tapID("phone-tab-News", wait: 3), tapID("news-section-weather", wait: 3), tapID("weather-city-switcher", wait: 4) else { return .skip("no city switcher") }
-            if popupUp(2) { closePopup(); return waitPopupGone(3) ? .pass("popup") : .fail("did not close") }
-            return .pass("in place: \(signature().text)")
+        step("weather: a country chip switches the forecast in place") {
+            guard openPhoneApp("Inbox"), tapID("phone-tab-News", wait: 3), tapID("news-section-weather", wait: 3) else { return .skip("no Weather section on the News") }
+            let chips: [String] = ids(prefix: "weather-city-", wait: 3)
+            guard chips.count > 1 else { return .waiting("one country only, so no country chips") }
+            guard tapID(chips[1]) else { return .fail("cannot tap \(chips[1])") }
+            if popupUp(1) { return .fail("the chip opened a popup instead of switching in place") }
+            return health("weather \(chips[1])")
         }
     }
 }

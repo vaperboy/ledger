@@ -59,8 +59,8 @@ struct GalleryScreen: View {
             .padding(.horizontal, MB.Space.page)
             .padding(.vertical, MB.Space.l)
         }
-        .mbScreen(title: "Gallery", subtitle: "Every moment, haptic and sound")
         .accessibilityIdentifier("gallery-screen")
+        .mbScreen(title: "Gallery", subtitle: "Every moment, haptic and sound")
         .background(GalleryPopups())
     }
 

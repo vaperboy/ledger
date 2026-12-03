@@ -211,8 +211,8 @@ struct SupplierProfileScreen: View {
             }).environment(store)
         }
         .task { market.sync(store) }
-        .mbScreen(title: f.supplier, subtitle: f.what, showsBack: true)
         .accessibilityIdentifier("supplier-profile")
+        .mbScreen(title: f.supplier, subtitle: f.what, showsBack: true)
     }
 
     private func facts(_ title: String, _ lines: [SupplierFacts.Line]) -> some View {

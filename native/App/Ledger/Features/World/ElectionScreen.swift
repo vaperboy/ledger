@@ -184,13 +184,13 @@ struct ElectionScreen: View {
             }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) { if !standing { voteInset } }
+        .accessibilityIdentifier("world-election")
         .mbScreen(title: "Election", subtitle: summary?.subtitle ?? (live ? "President of your country" : "President of the world"), accent: accent)
         .overlay { flight }
         .mbConfirm($withdrawing)
         .task(id: live) { if live { await world.refresh(store: store) } }
         .task(id: ElectionKey(revision: store.revision, state: world.state, live: live)) { rebuild(live) }
         .task(id: summary?.electionID) { await reveal() }
-        .accessibilityIdentifier("world-election")
     }
 
     private func rebuild(_ live: Bool) {

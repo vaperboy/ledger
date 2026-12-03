@@ -235,17 +235,19 @@ extension FeatureToursTests {
             guard openBoard() else { return .skip("Rankings board not reachable") }
             var problems: [String] = []
             for scope in ["global", "city", "country"] {
-                guard tapID("board-scope-\(scope)", wait: 3) else { problems.append("no \(scope) scope"); continue }
+                guard tapID("board-scope", wait: 3), tapID("board-scope-\(scope)", wait: 3) else { problems.append("no \(scope) scope"); if popupUp() { closePopup() }; continue }
                 if seen("board-row-", wait: 5).isEmpty { problems.append("\(scope) lists nobody") }
             }
             return problems.isEmpty ? health("rankings scopes") : .fail(problems.joined(separator: "; "))
         }
         step("rankings: Net worth and Trading result both list the bots") {
             guard openBoard() else { return .skip("Rankings board not reachable") }
+            guard tapID("board-kind", wait: 3) else { return .fail("no board selector") }
             let kinds: [String] = ids(prefix: "board-kind-", wait: 3)
+            if popupUp(1) { closePopup(); _ = waitPopupGone(3) }
             guard kinds.count >= 2 else { return .fail("the board has \(kinds.count) boards to choose from") }
             for k in kinds {
-                guard tapID(k, wait: 3) else { return .fail("cannot tap \(k)") }
+                guard tapID("board-kind", wait: 3), tapID(k, wait: 3) else { return .fail("cannot pick \(k)") }
                 if seen("board-row-", wait: 5).isEmpty { return .fail("\(k) lists nobody") }
             }
             return .pass(kinds.joined(separator: ","))

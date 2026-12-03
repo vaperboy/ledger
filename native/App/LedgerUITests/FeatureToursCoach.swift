@@ -45,20 +45,18 @@ final class FeatureCoachTours: FeatureTourCase {
             guard goTab("Group") else { return .fail("no Group tab") }
             return bubbleUp(3) ? .fail("the Group bubble came back") : .pass()
         }
-        step("coach: Phone app bubble ends with Got it and Back still works") {
-            guard openPhoneApp("Bank") else { return .fail("cannot open Bank: \(lastOpenWhy)") }
-            guard bubbleUp(8) else { return .fail("no coach bubble on the Bank app") }
-            guard advance(limit: 2) > 0, bubbleGone(3) else { return .fail("the Bank bubble did not close") }
-            guard tapBack() else { return .fail("no Back button after the bubble") }
-            return gridUp(4) ? .pass() : .fail("Back did not show the app grid")
-        }
-        step("coach: Got it ends an app bubble") {
-            guard openPhoneApp("Invest") else { return .fail("cannot open Invest: \(lastOpenWhy)") }
-            guard bubbleUp(8), let done = find({ $0.id == "coach-next" }) else { return .fail("no coach bubble on the Invest app") }
-            tapCenter(done)
-            guard bubbleGone(3) else { return .fail("Got it left the bubble up") }
-            _ = tapBack()
-            return gridUp(4) ? .pass() : .fail("Back did not show the app grid")
+        for app in ["Bank", "Invest"] {
+            step("app help: \(app) explains itself from the header and Got it closes it") {
+                guard openPhoneApp(app) else { return .fail("cannot open \(app): \(lastOpenWhy)") }
+                guard tapLabel("What this app does", wait: 4) else { return .fail("no help button in the \(app) header") }
+                guard popupUp(3) else { return .fail("the help button opened nothing") }
+                let problems: [String] = rawProblems("\(app) help")
+                closePopup()
+                guard waitPopupGone(3) else { return .fail("Got it left the help up") }
+                guard tapBack() else { return .fail("no Back button after the help") }
+                guard gridUp(4) else { return .fail("Back did not show the app grid") }
+                return problems.isEmpty ? .pass() : .fail(problems.prefix(3).joined(separator: "; "))
+            }
         }
     }
 }

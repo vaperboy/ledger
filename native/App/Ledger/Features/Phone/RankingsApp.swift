@@ -12,8 +12,8 @@ struct RankingsApp: View {
         Group {
             if store.engine != nil { RankingsBoards() } else { Color.clear }
         }
-        .mbScreen(title: "Rankings", accent: PhoneApp.rankings.mbAccent, showsBack: true, pinned: { PhoneTabBar() }, trailing: { EmptyView() })
         .accessibilityIdentifier("rankings-app")
+        .mbScreen(title: "Rankings", accent: PhoneApp.rankings.mbAccent, showsBack: true, pinned: { PhoneTabBar() }, trailing: { EmptyView() })
     }
 }
 
@@ -106,6 +106,7 @@ struct RankingsBoards: View {
                         kind = k
                         picking = nil
                     }
+                    .accessibilityIdentifier("board-kind-\(k.rawValue)")
                 }
             } else {
                 ForEach(LeaderboardScope.allCases, id: \.self) { (s: LeaderboardScope) in
@@ -113,6 +114,7 @@ struct RankingsBoards: View {
                         scope = s
                         picking = nil
                     }
+                    .accessibilityIdentifier("board-scope-\(s.rawValue)")
                 }
             }
         }

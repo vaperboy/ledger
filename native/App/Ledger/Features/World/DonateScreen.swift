@@ -70,8 +70,8 @@ struct DonateScreen: View {
             pledge(s)
             roll(s)
         }
-        .mbScreen(title: "Donate", subtitle: "A gift to the world treasury", accent: MBAccent.pledge, showsBack: false)
         .accessibilityIdentifier("world-donate")
+        .mbScreen(title: "Donate", subtitle: "A gift to the world treasury", accent: MBAccent.pledge, showsBack: false)
     }
 
     private func pledge(_ s: DonateSummary) -> some View {

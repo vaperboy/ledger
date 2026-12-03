@@ -163,8 +163,8 @@ struct EquipmentDetailScreen: View {
         }
         .onChange(of: store.revision, initial: true) { _, _ in refresh() }
         .mbConfirm($pending)
-        .mbScreen(title: "Equipment", subtitle: summary?.companyName ?? "")
         .accessibilityIdentifier("equipment-detail")
+        .mbScreen(title: "Equipment", subtitle: summary?.companyName ?? "")
     }
 
     private func refresh() {
