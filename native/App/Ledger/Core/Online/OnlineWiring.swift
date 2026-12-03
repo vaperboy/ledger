@@ -7,10 +7,9 @@ enum OnlineDirectoryCache {
     nonisolated(unsafe) static var live = false
 
     static func refresh(from service: any OnlineService) async {
-        if let mock = service as? MockOnlineService {
+        if service is MockOnlineService {
             live = false
             players = []
-            await StartupMarketStore.shared.attach(mock)
         } else {
             live = true
             players = ((try? await service.searchPlayers(query: "")) ?? [])

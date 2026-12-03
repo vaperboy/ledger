@@ -111,12 +111,11 @@ final class PlayerDealsTests: XCTestCase {
         XCTAssertTrue(FranchiseBrands.application(e.state, brandID).isNull)
     }
 
-    func testShowingACompanyToPlayersForAChosenTime() throws {
+    func testSellingACompanyShowsItToPlayers() throws {
         var (e, id) = try franchisor()
         XCTAssertNil(e.playerSaleUntil(companyID: id))
-        XCTAssertFalse(e.startSaleToPlayers(companyID: id, days: 5), "only the offered lengths")
-        XCTAssertTrue(e.startSaleToPlayers(companyID: id, days: 7))
-        XCTAssertEqual(e.playerSaleUntil(companyID: id), PlayerDeals.today(e.state) + 7)
+        XCTAssertEqual(e.startSale(companyID: id, percent: 100, method: .offers), .started)
+        XCTAssertEqual(e.playerSaleUntil(companyID: id), PlayerDeals.today(e.state) + (PlayerDeals.offerDays.max() ?? 30))
         let ask = e.companyAskingValue(companyID: id)
         XCTAssertGreaterThanOrEqual(ask, 0)
         let l = e.companyListing(companyID: id, ownerID: "me", ownerName: "Me", profileCode: "P1", linkKey: "me", askPrice: max(1000, ask))
@@ -125,11 +124,10 @@ final class PlayerDealsTests: XCTestCase {
         XCTAssertFalse(e.addPlayerSaleOffer(companyID: id, buyer: CompanySale.PlayerBuyer(name: "Bea", profileCode: "PB"), price: 200_000))
         XCTAssertTrue(e.state.inbox.contains { $0.companyID == id && $0.title.hasPrefix("Offer for") })
         let offers = e.state.rest["sales"]?.array.first { $0["co"].int == id }?["offers"].array ?? []
-        XCTAssertTrue(offers.contains { $0["k"].string == "player" })
-        e.stopSaleToPlayers(companyID: id)
+        XCTAssertEqual(offers.count, 1)
+        XCTAssertEqual(offers.first?["name"].string, "Bea")
+        e.update { s, _, _ in CompanySale.withdraw(&s, companyID: id) }
         XCTAssertNil(e.playerSaleUntil(companyID: id))
-        let left = e.state.rest["sales"]?.array.first { $0["co"].int == id }?["offers"].array ?? []
-        XCTAssertFalse(left.contains { $0["k"].string == "player" })
     }
 
     func testNoOfferWhenTheCompanyIsNotShownToPlayers() throws {

@@ -369,7 +369,7 @@ final class PlaytestReworkTours: XCTestCase {
         tour = "SaleAuction"
         var (e, id) = try fixture(manager: true, accountant: true, weeks: 16)
         let v = CompanySale.estimatedValue(e.state, companyID: id, data: e.data)
-        guard e.startSale(companyID: id, percent: 100, method: .auction, reserve: v * 0.3) == .started else { return find(2, "startAuction refused for an open company") }
+        guard e.startSale(companyID: id, percent: 100, method: .bidding, reserve: v * 0.3) == .started else { return find(2, "startBidding refused for an open company") }
         var l = e.saleListing(companyID: id)!
         ex(l.round == 1 && l.offers.isEmpty, "round 1 has no invented bidders (\(l.offers.count))")
         ex(!e.addPlayerSaleOffer(companyID: id, buyer: CompanySale.PlayerBuyer(name: "Low", profileCode: "P0"), price: v * 0.1), "a bid under the reserve is refused")
@@ -389,15 +389,15 @@ final class PlaytestReworkTours: XCTestCase {
         saves(e, "after auction")
         var (g, gid) = try fixture(manager: true, accountant: true, weeks: 16, seed: 8)
         let gv = CompanySale.estimatedValue(g.state, companyID: gid, data: g.data)
-        _ = g.startSale(companyID: gid, percent: 100, method: .auction, reserve: gv * 0.3)
+        _ = g.startSale(companyID: gid, percent: 100, method: .bidding, reserve: gv * 0.3)
         run(&g, weeks: 12)
         ex(g.saleListing(companyID: gid) == nil, "an unattended auction does not stay listed after 12 weeks")
         var (h, hid) = try fixture(manager: true, accountant: true, weeks: 16, seed: 9)
-        _ = h.startSale(companyID: hid, percent: 100, method: .auction, reserve: gv * 50)
+        _ = h.startSale(companyID: hid, percent: 100, method: .bidding, reserve: gv * 50)
         let hh = h.playtestHash
         ex(h.hammerSale(companyID: hid) == nil && h.playtestHash == hh, "hammer with no bids over the reserve does nothing")
         var (k, kid) = try fixture(manager: true, accountant: true, weeks: 16, seed: 10)
-        ex(k.startSale(companyID: kid, percent: 25, method: .auction, reserve: gv * 0.05) != .started, "a stake does not go to auction")
+        ex(k.startSale(companyID: kid, percent: 25, method: .bidding, reserve: gv * 0.05) != .started, "a stake does not go to auction")
     }
 
     func payrollShort(_ e: inout GameEngine, _ id: Int, fraction: Double) -> [Message] {

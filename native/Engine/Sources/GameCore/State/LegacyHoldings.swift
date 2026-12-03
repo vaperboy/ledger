@@ -21,19 +21,20 @@ extension GameState {
             companies[i].set("holders", .array(lines.filter { !ids.contains($0["hid"].int) }))
         }
         for k in loans.indices where ids.contains(loans[k].companyID) { loans[k].companyID = 0 }
-        if let records = rest["startups"]?.array {
-            rest["startups"] = .array(records.map { r in
-                guard ids.contains(r["hid"].int) else { return r }
-                var o = r.object
-                o.removeValue(forKey: "hid")
-                return .object(o)
-            })
-        }
         companies.removeAll { ids.contains($0.id) }
         if credit > 0 {
             cash += credit
             cashFlow["me", default: 0] += credit
         }
+    }
+
+    mutating func retireStartupStakes() {
+        guard let records = rest["startups"]?.array else { return }
+        rest["startups"] = nil
+        let refund = records.filter { $0["st"].string == "live" }.reduce(0) { $0 + $1["in"].double }
+        guard refund > 0 else { return }
+        cash += refund
+        cashFlow["me", default: 0] += refund
     }
 
     mutating func dropFinanceManagers() {

@@ -14,12 +14,11 @@ public enum Ventures {
     }
 
     public static func handlesAnswer(_ action: String) -> Bool {
-        action == "round" || action == "bridge" || action == Shareholders.action
+        action == Shareholders.action
     }
 
     public static func answer(_ s: inout GameState, message m: Message, option idx: Int, data: GameData, context fc: FinanceContext) -> Bool {
         switch m.actionID {
-        case "round", "bridge": return Startups.answer(&s, message: m, option: idx)
         case Shareholders.action: Shareholders.answer(&s, message: m, option: idx, data: data, context: fc); return true
         default: return true
         }

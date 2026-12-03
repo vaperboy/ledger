@@ -440,7 +440,7 @@ final class JointVentureTests: XCTestCase {
         try join(&e, id, friendA, pct: 20)
         XCTAssertNotNil(SaleListings.routeProblem(e.state, companyID: id, route: "broker", pct: 100))
         guard case .refused = e.startSale(companyID: id, percent: 100, method: .offers) else { return XCTFail("the board decides") }
-        guard case .refused = e.startSale(companyID: id, percent: 100, method: .auction, reserve: 1_000) else { return XCTFail("the board decides") }
+        guard case .refused = e.startSale(companyID: id, percent: 100, method: .bidding, reserve: 1_000) else { return XCTFail("the board decides") }
         XCTAssertEqual(e.state.company(id)!.status, .open)
     }
 

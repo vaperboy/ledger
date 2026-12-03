@@ -527,7 +527,7 @@ final class PlayBot {
             let v = CompanySale.estimatedValue(e.state, companyID: mainID, data: e.data)
             let ok: Bool
             switch saleRoute {
-            case "auction": ok = e.startSale(companyID: mainID, percent: 100, method: .auction, reserve: max(1, v * 0.3)) == .started
+            case "auction": ok = e.startSale(companyID: mainID, percent: 100, method: .bidding, reserve: max(1, v * 0.3)) == .started
             case "stake": ok = e.startSale(companyID: mainID, percent: 25, method: .offers) == .started
             default: ok = e.startSale(companyID: mainID, percent: 100, method: .offers) == .started
             }

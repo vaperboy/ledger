@@ -45,6 +45,22 @@ final class LegacySaveTests: XCTestCase {
         XCTAssertEqual(again.cash, loaded.cash, accuracy: 0.01, "nothing is paid in a second time")
     }
 
+    func testAnOldSaveGetsItsMoneyBackFromTheInventedStartups() throws {
+        let e = try ChainsTests.engine("UK")
+        let own = e.state.cash
+        let loaded = try oldSave(e) { o in
+            o["startups"] = .array([
+                .object(["id": 1, "name": "Harborly", "st": "live", "pct": 12, "in": 40_000, "val": 500_000]),
+                .object(["id": 2, "name": "Lumenio", "st": "failed", "pct": 8, "in": 25_000, "val": 0]),
+                .object(["id": 3, "name": "Novaly", "st": "live", "pct": 5, "in": 10_000, "val": 300_000]),
+            ])
+        }
+        XCTAssertEqual(loaded.cash, own + 50_000, accuracy: 0.01, "only the live stakes are paid back, at what was put in")
+        XCTAssertNil(loaded.rest["startups"])
+        let again = try JSONDecoder().decode(GameState.self, from: JSONEncoder().encode(loaded))
+        XCTAssertEqual(again.cash, loaded.cash, accuracy: 0.01)
+    }
+
     func testAnOldHoldingCompanyDisappearsAndItsStakesComeBackToYou() throws {
         var e = try ChainsTests.engine("UK")
         let id = ChainsTests.start(&e, "cafe")

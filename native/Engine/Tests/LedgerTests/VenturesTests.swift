@@ -26,7 +26,6 @@ final class VenturesTests: XCTestCase {
         guard case .ok(let sid) = e.foundStartup(name: "Testly", sector: "saas", product: "crm", model: "sub", who: "c2", seedMultiple: 1) else { return XCTFail("founding") }
         XCTAssertEqual(e.foundedStartups.count, 1)
         e.changeBuilders(startupID: sid, by: 1)
-        e.update { s, _, _ in LegacyStakes.add(&s, name: "Novaly", amount: 500_000, postMoney: 4_000_000) }
         let offers = e.privateEquityOffers()
         XCTAssertEqual(offers.count, 4)
         XCTAssertEqual(e.commitToFund(offerID: offers[2].id, amount: offers[2].minimum), .ok)

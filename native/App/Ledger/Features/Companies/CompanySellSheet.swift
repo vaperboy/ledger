@@ -24,7 +24,7 @@ struct CompanySellSheet: View {
                 MBEmptyState.nothingYet(title: "This company is no longer yours.", action: nil)
             }
         }
-        .mbSheetTitle("Sell or go public")
+        .mbSheetTitle("Sell company")
         .task(id: "\(Int(saturating: percent.rounded()))-\(method)") {
             try? await Task.sleep(for: .milliseconds(50))
             guard !Task.isCancelled, let e = store.engine else { return }
@@ -35,7 +35,7 @@ struct CompanySellSheet: View {
     private static func title(_ m: CompanySale.Method) -> String {
         switch m {
         case .offers: return "Offers"
-        case .auction: return "Auction"
+        case .bidding: return "Bidding"
         case .ipo: return "Go public"
         }
     }
@@ -43,7 +43,7 @@ struct CompanySellSheet: View {
     private static func blurb(_ m: CompanySale.Method) -> String {
         switch m {
         case .offers: return "Buyers make offers. You answer or wait."
-        case .auction: return "Players and bots bid for three weeks. You set the lowest price."
+        case .bidding: return "Players and bots bid for three weeks. You set the lowest price."
         case .ipo: return "Shares list at a small discount. You keep control."
         }
     }
@@ -61,7 +61,7 @@ struct CompanySellSheet: View {
                 .init(id: "kept", label: "Kept", percent: Double(100 - pct), isYou: true),
                 .init(id: "sold", label: "Sold", percent: Double(pct), isYou: false),
             ])
-            MBSegmented(selection: $method, items: [CompanySale.Method.offers, .auction, .ipo], title: { (m: CompanySale.Method) -> String in Self.title(m) }, style: .tabs, label: "Sale method")
+            MBSegmented(selection: $method, items: [CompanySale.Method.offers, .bidding, .ipo], title: { (m: CompanySale.Method) -> String in Self.title(m) }, style: .tabs, label: "Sale method")
                 .accessibilityIdentifier("sell-method")
             Text(Self.blurb(method)).mbText(.caption, color: MB.inkSoft).lineLimit(2).fixedSize(horizontal: false, vertical: true)
             if let q = quote {
@@ -91,7 +91,7 @@ struct CompanySellSheet: View {
                 Spacer(minLength: MB.Space.s)
                 Text(q.ownershipAfter < 0.5 ? "Nothing: sold" : "\(Int(saturating: q.ownershipAfter.rounded()))%").mbText(.rowFigure).monospacedDigit()
             }
-            if q.method == .auction { line("Lowest accepted", q.reserve, cur) }
+            if q.method == .bidding { line("Lowest accepted", q.reserve, cur) }
         }
     }
 
@@ -102,8 +102,8 @@ struct CompanySellSheet: View {
                 Button("Put on the market") { start(q, co) }
                     .buttonStyle(MBPrimaryButtonStyle(size: .large))
                     .accessibilityIdentifier("sell-go")
-            case .auction:
-                MBHoldButton(title: "Hold to start the auction", doneTitle: "Started", tone: .danger, identifier: "sell-go") { start(q, co) }
+            case .bidding:
+                MBHoldButton(title: "Hold to start bidding", doneTitle: "Started", tone: .danger, identifier: "sell-go") { start(q, co) }
             case .ipo:
                 MBHoldButton(title: "Hold to go public", doneTitle: "Listed", tone: .danger, identifier: "sell-go") { start(q, co) }
             }

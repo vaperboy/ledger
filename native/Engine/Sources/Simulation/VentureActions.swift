@@ -96,10 +96,6 @@ public extension GameEngine {
     @discardableResult
     mutating func pitchProductToRival(startupID: Int, rivalID: Int) -> Bool? { var r: Bool?; update { s, d, _ in r = Startups.pitchToRival(&s, startupID: startupID, rivalID: rivalID, data: d) }; return r }
 
-    var startupStakes: [Startups.Stake] { Startups.stakes(state) }
-    @discardableResult
-    mutating func helpStartupOnBoard(stakeID: Int) -> Bool { var ok = false; update { s, _, _ in ok = Startups.help(&s, stakeID: stakeID) }; return ok }
-
     var privateEquityOffersOnTable: [PrivateEquity.Offer] { PrivateEquity.offersOnTable(state) }
 
     mutating func privateEquityOffers() -> [PrivateEquity.Offer] { var out: [PrivateEquity.Offer] = []; update { s, _, c in out = PrivateEquity.offers(&s, context: c) }; return out }

@@ -71,7 +71,7 @@ final class StartupLifecycleTests: XCTestCase {
         days(&e, 7 * 14)
         XCTAssertTrue(CompanySale.canSell(e.state, companyID: sid))
         let net0 = e.state.cash
-        XCTAssertTrue(e.startSaleToPlayers(companyID: sid, days: 7))
+        XCTAssertEqual(e.startSale(companyID: sid, percent: 100, method: .offers), .started)
         days(&e, 7)
         XCTAssertNil(CompanySale.listing(e.state, companyID: sid)?.offers.first, "no buyer comes from the engine")
         let worth = CompanySale.estimatedValue(e.state, companyID: sid, data: e.data)

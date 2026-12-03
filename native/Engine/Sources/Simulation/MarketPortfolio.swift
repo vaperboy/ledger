@@ -21,7 +21,7 @@ public enum MarketAssetKind: String, Sendable, CaseIterable {
     case indexFund, bondFund, moneyMarketFund, crypto
     case managedFund
     case fixedDeposit
-    case startupStake, privateEquity, groupStake, companyStake
+    case privateEquity, groupStake, companyStake
 
     public var title: String {
         switch self {
@@ -31,13 +31,12 @@ public enum MarketAssetKind: String, Sendable, CaseIterable {
         case .crypto: return "Crypto"
         case .managedFund: return "Fund manager"
         case .fixedDeposit: return "Fixed deposit"
-        case .startupStake: return "Startup stake"
         case .privateEquity: return "Private equity"
         case .groupStake: return "Group stake"
         case .companyStake: return "Company stake"
         }
     }
-    public var isPrivate: Bool { [.startupStake, .privateEquity, .groupStake, .companyStake].contains(self) }
+    public var isPrivate: Bool { [.privateEquity, .groupStake, .companyStake].contains(self) }
 }
 
 public enum MarketRisk: String, Sendable, CaseIterable {
@@ -163,11 +162,6 @@ enum MarketBook {
             out.append(make(s, id: "me:deposit:\(d["id"].int)", owner: me, ownerName: "You", kind: .fixedDeposit, assetID: nil, name: "Fixed deposit",
                             symbol: NumberStyle.home.percent(d["rate"].double, decimals: 2), units: 1, price: d["bal"].double, cost: d["bal"].double, value: d["bal"].double,
                             risk: .low, canSell: false, note: "Locked until it matures in \(left) week\(left == 1 ? "" : "s"); it pays back with interest then."))
-        }
-        for st in Startups.stakes(s) where st.live || st.failed {
-            out.append(make(s, id: "me:startup:\(st.id)", owner: me, ownerName: "You", kind: .startupStake, assetID: nil, name: st.name, symbol: st.stageName,
-                            units: st.ownership, price: st.ownership > 0 ? st.value / st.ownership : 0, cost: st.invested, value: st.value, risk: .veryHigh,
-                            canSell: false, note: st.live ? "Sold under Startups, in Your shares." : "The startup has failed."))
         }
         for f in PrivateEquity.funds(s) where f.live {
             out.append(make(s, id: "me:pe:\(f.id)", owner: me, ownerName: "You", kind: .privateEquity, assetID: nil, name: f.name, symbol: f.style,
