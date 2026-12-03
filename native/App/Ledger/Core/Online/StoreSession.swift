@@ -96,6 +96,10 @@ final class StoreSession {
             if ProcessInfo.processInfo.arguments.contains("-showcase-gold"), state.wallet.balance < 1_000 {
                 state = await store.grantFromSeason(boxes: 0, gold: 2_000)
             }
+            if TourWorld.enabled, !TourWorld.boxesSeeded {
+                TourWorld.boxesSeeded = true
+                state = await vault.setStock(TourWorld.boxes)
+            }
             loaded = true
             return
         }

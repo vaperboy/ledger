@@ -1,0 +1,261 @@
+import XCTest
+
+extension FeatureTourCase {
+
+    func snap(_ title: String) {
+        let attachment: XCTAttachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        attachment.name = title
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
+    func supplierRowIDs() -> [String] { ids(prefix: "supplier-row-", wait: 4) }
+
+    func seen(_ prefix: String, wait: TimeInterval = 3, excluding: [String] = []) -> [String] {
+        _ = find(wait: wait) { (h: Hit) -> Bool in h.id.hasPrefix(prefix) }
+        var out: [String] = []
+        for h in hits().sorted(by: { (a: Hit, b: Hit) -> Bool in a.frame.minY < b.frame.minY }) where h.id.hasPrefix(prefix) && !out.contains(h.id) {
+            if excluding.contains(where: { (x: String) -> Bool in h.id.hasSuffix(x) }) { continue }
+            out.append(h.id)
+        }
+        return out
+    }
+
+    func supplyCompanyRows() -> [String] {
+        seen("group-supply-company-", wait: 5).sorted { (a: String, b: String) -> Bool in (Int(a.dropFirst(21)) ?? 0) < (Int(b.dropFirst(21)) ?? 0) }
+    }
+
+    func openSupplyCompany(last: Bool) -> String? {
+        guard goGroup("Suppliers") else { return nil }
+        let rows: [String] = supplyCompanyRows()
+        guard let id = last ? rows.last : rows.first, tapID(id) else { return nil }
+        return id
+    }
+
+    func pickSupplierOffer() -> Hit? {
+        guard let sheet = hit("item-supplier-chooser", wait: 5) else { return nil }
+        let rows: [Hit] = hits().filter { (h: Hit) -> Bool in
+            h.type == .button && h.id.isEmpty && h.frame.height >= 56 && sheet.frame.intersects(h.frame) && !h.label.contains("In use")
+        }.sorted { (a: Hit, b: Hit) -> Bool in a.frame.minY < b.frame.minY }
+        for row in rows.prefix(6) {
+            touch(row)
+            guard let use = find(wait: 1.5, { (h: Hit) -> Bool in h.id.hasPrefix("supply-use-") && h.type == .button }) else { continue }
+            touch(use)
+            if has("supply-offer-send", wait: 3) { return hit("supply-offer-send") }
+            if popupUp(1) && has("confirm-cancel") { closePopup(prefer: ["confirm-cancel"]) }
+        }
+        return nil
+    }
+
+    func sendWeeklyOffer() -> R {
+        for id in supplierRowIDs().prefix(8) {
+            guard tapID(id), has("supplier-profile", wait: 4) else { continue }
+            guard tapID("supplier-change", wait: 2) else { _ = tapBack(); continue }
+            guard has("item-supplier-chooser", wait: 5) else { return .fail("Find a supplier did not open the chooser: \(signature().text)") }
+            guard pickSupplierOffer() != nil else {
+                _ = tapID("item-supplier-done", wait: 2)
+                _ = tapBack()
+                continue
+            }
+            let raw: [String] = rawProblems("weekly offer")
+            guard tapEnabled("supply-offer-send", wait: 2) else { return .fail("Send offer is not tappable on the offer form") }
+            let sent: Bool = find(wait: 6, { (h: Hit) -> Bool in h.label.localizedCaseInsensitiveContains("Offer sent") || h.value.localizedCaseInsensitiveContains("Offer sent") }) != nil
+            _ = tapID("item-supplier-done", wait: 2)
+            _ = tapBack()
+            if !sent { return .fail("after Send offer nothing says the offer was sent") }
+            return raw.isEmpty ? .pass() : .fail(raw.joined(separator: "; "))
+        }
+        return .fail("no line offers a supplier to make an offer to")
+    }
+}
+
+extension FeatureToursTests {
+
+    private func openFactorySales() -> Bool { openCompany("Fact") && tapID("company-tab-sales") }
+
+    private func orderButton(_ prefix: String) -> (Hit) -> Bool {
+        { (h: Hit) -> Bool in h.type == .button && h.id.hasPrefix(prefix) && !h.id.hasSuffix("field") && !h.id.hasSuffix("send") && !h.id.hasSuffix("save") && !h.id.hasSuffix("remove") }
+    }
+
+    func testT15_FactorySalesDesk() {
+        var opened = false
+        step("factory: opens from Home") {
+            guard openCompany("Fact") else { return .skip("no factory with a sales desk on Home (\(companyRows().count) company rows)") }
+            opened = true
+            return .pass(signature().text)
+        }
+        step("factory sales desk: Sales shows the price list, requests and deliveries") {
+            guard opened, tapID("company-tab-sales") else { return .skip("factory not opened") }
+            var missing: [String] = []
+            for (what, prefix) in [("price list", "desk-price-"), ("requests", "desk-order-"), ("deliveries", "desk-delivery-")] {
+                if bringIn({ (h: Hit) -> Bool in h.id.hasPrefix(prefix) }, wait: 3) == nil { missing.append(what) }
+            }
+            if !missing.isEmpty { return .fail("missing on the sales desk: " + missing.joined(separator: ", ")) }
+            return health("factory sales desk")
+        }
+        roundTrip("factory sales desk: the price sheet opens and closes back to the desk", prepare: { openFactorySales() }) { tapWhere(wait: 3, orderButton("desk-price-")) }
+        step("factory sales desk: Counter sends a price back and the request waits") {
+            guard openFactorySales() else { return .skip("factory Sales not reachable") }
+            let before: Int = seen("desk-counter-", excluding: ["field", "send"]).count
+            guard before > 0 else { return .fail("no open request to counter") }
+            guard tapWhere(wait: 3, orderButton("desk-counter-")) else { return .fail("Counter is not tappable") }
+            guard popupUp(3) else { return .fail("Counter opened no price sheet: \(signature().text)") }
+            let raw: [String] = rawProblems("desk counter")
+            guard tapEnabled("desk-counter-send", wait: 3) else { closePopup(); return .fail("the counter sheet has no Send") }
+            _ = waitPopupGone(4)
+            pause(0.8)
+            let after: Int = seen("desk-counter-", wait: 1, excluding: ["field", "send"]).count
+            if !raw.isEmpty { return .fail(raw.joined(separator: "; ")) }
+            return after < before ? .pass("\(before) -> \(after) open") : .fail("the request still shows Counter after sending a price (\(after))")
+        }
+        step("factory sales desk: Accept moves a request into the deliveries") {
+            guard openFactorySales() else { return .skip("factory Sales not reachable") }
+            let before: Int = seen("desk-delivery-").count
+            guard tapWhere(wait: 3, orderButton("desk-accept-")) else { return .fail("no request to accept") }
+            if popupUp(2) { closePopup(prefer: ["confirm-go"]) }
+            _ = waitPopupGone(3)
+            pause(1)
+            let after: Int = seen("desk-delivery-").count
+            return after > before ? .pass("\(before) -> \(after) deliveries") : .fail("accepting added no delivery (\(before) -> \(after))")
+        }
+        step("factory sales desk: Decline turns a request down") {
+            guard openFactorySales() else { return .skip("factory Sales not reachable") }
+            let before: Int = seen("desk-decline-").count
+            guard tapWhere(wait: 3, orderButton("desk-decline-")) else { return .fail("no request to decline") }
+            if popupUp(2) { closePopup(prefer: ["confirm-go"]) }
+            _ = waitPopupGone(3)
+            pause(1)
+            let after: Int = seen("desk-decline-", wait: 2).count
+            return after < before ? .pass("\(before) -> \(after) open") : .fail("declining left the request open (\(after))")
+        }
+        step("factory stats: the customer split shows consumers and business customers") {
+            guard openCompany("Fact"), tapID("company-tab-stats") else { return .skip("factory Stats not reachable") }
+            guard tapID("stats-part-customers", wait: 3) else { return .fail("no Customers part on the factory Stats") }
+            guard bringIn({ (h: Hit) -> Bool in h.id == "customer-sales" }, wait: 4) != nil else { return .fail("no customer-sales split on the factory Customers part") }
+            return health("factory customers")
+        }
+        step("factory: Back returns to Home") {
+            guard openFactorySales() else { return .skip("factory Sales not reachable") }
+            guard tapBack() else { return .fail("no Back button") }
+            return homeVisible(4) ? .pass() : .fail("Back did not land on Home: \(signature().text)")
+        }
+    }
+
+    func testT16_GroupSuppliers() {
+        step("group suppliers: every company lists its suppliers") {
+            guard goGroup("Suppliers") else { return .skip("no Suppliers tab in Group") }
+            let rows: [String] = supplyCompanyRows()
+            if rows.count < 3 { return .fail("\(rows.count) companies listed, expected the cafe, the gym and the factory: " + tabState()) }
+            return health("group suppliers", title: false)
+        }
+        step("group suppliers: a company opens its supplier lines and Back returns") {
+            guard let first = openSupplyCompany(last: false) else { return .skip("no company row in Group Suppliers") }
+            guard !supplierRowIDs().isEmpty else { return .fail("the company's supplier page lists no lines: \(signature().text)") }
+            let h: R = health("company supplier lines")
+            guard tapBack() else { return .fail("no Back on the supplier lines") }
+            return has(first, wait: 3) ? h : .fail("Back did not return to Group Suppliers: \(signature().text)")
+        }
+        step("group suppliers: Find a supplier -> pick one -> Send weekly offer shows Offer sent") {
+            guard openSupplyCompany(last: true) != nil else { return .skip("no company row in Group Suppliers") }
+            return sendWeeklyOffer()
+        }
+        step("group suppliers: the factory page lists suppliers and is clean") {
+            guard openSupplyCompany(last: true) != nil else { return .skip("factory row not reachable in Group Suppliers") }
+            guard !supplierRowIDs().isEmpty else { return .fail("the factory buys nothing: no supplier-row-*") }
+            return health("factory suppliers")
+        }
+    }
+
+    private func openCompaniesForSale() -> Bool {
+        guard goTab("Group"), tapID("group-add", wait: 3), popupUp(3) else { return false }
+        guard tapID("group-add-buy", wait: 3) else { closePopup(); return false }
+        _ = waitPopupGone(3)
+        return find(wait: 6, { (h: Hit) -> Bool in h.id.hasPrefix("company-listing-") }) != nil
+    }
+
+    private func offerButton() -> (Hit) -> Bool {
+        { (h: Hit) -> Bool in h.type == .button && h.id.hasPrefix("company-offer-") && h.id != "company-offer-send" }
+    }
+
+    func testT17_CompaniesForSale() {
+        step("for sale: Group > Add > Buy a company lists a company a player sells") {
+            guard openCompaniesForSale() else { return .skip("no Companies for sale listing (group-add > group-add-buy)") }
+            return health("companies for sale")
+        }
+        roundTrip("for sale: Make an offer opens the offer sheet and closes back to the list", prepare: { openCompaniesForSale() }) { tapWhere(wait: 3, offerButton()) }
+        step("for sale: Send offer opens the deal chat and Back shows the offer was sent") {
+            guard openCompaniesForSale(), tapWhere(wait: 3, offerButton()), popupUp(3) else { return .skip("no offer sheet") }
+            let raw: [String] = rawProblems("offer sheet")
+            guard tapEnabled("company-offer-send", wait: 3) else { closePopup(); return .fail("Send offer is not tappable (not enough cash?)") }
+            guard find(wait: 8, { (h: Hit) -> Bool in h.id == "deal-chat" }) != nil else { return .fail("the deal chat did not open after sending the offer: \(signature().text)") }
+            let chat: R = health("deal chat", clip: false)
+            guard tapBack() else { return .fail("no Back on the deal chat") }
+            guard find(wait: 4, { (h: Hit) -> Bool in h.label.localizedCaseInsensitiveContains("Your offer is with") }) != nil else { return .fail("the list does not say the offer is with the seller") }
+            if !raw.isEmpty { return .fail(raw.joined(separator: "; ")) }
+            return chat
+        }
+    }
+
+    func testT18_StoreBoxes() {
+        step("store: Your boxes show three unopened boxes with Open all") {
+            guard goTab("Store") else { return .skip("no Store tab") }
+            guard let all = find(wait: 8, { (h: Hit) -> Bool in h.id == "store-open-all" }) else { return .fail("no Open all button: the seeded boxes are not shown") }
+            let count: Int = Int(all.label.filter { "0123456789".contains($0) }) ?? 0
+            return count >= 3 ? .pass(all.label) : .fail("Open all counts \(count) boxes, expected 3 or more (\(all.label))")
+        }
+        step("store: Open all runs the box stage with the rarity reveal and ends on the summary") {
+            guard goTab("Store"), tapID("store-open-all", wait: 8) else { return .skip("no Open all button") }
+            guard let holdButton = find(wait: 10, { (h: Hit) -> Bool in h.id == "box-hold" }) else { return .fail("the box stage shows no hold button: \(signature().text)") }
+            snap("boxes-before-the-reveal")
+            guard hold(holdButton, 3.5) else { return .fail("the hold button cannot be pressed") }
+            var frames = 0
+            while frames < 8 {
+                pause(1.2)
+                snap("boxes-reveal-\(frames)")
+                frames += 1
+            }
+            if let skip = hit("box-skip") { touch(skip) }
+            guard tapWhere(wait: 30, { (h: Hit) -> Bool in h.type == .button && h.label == "Done" }) else { return .fail("the box stage never reached its summary with a Done button: \(signature().text)") }
+            pause(1)
+            let raw: [String] = rawProblems("box summary")
+            if has("store-open-all", wait: 2) { return .fail("boxes are still owned after Open all") }
+            return raw.isEmpty ? .pass("\(frames) reveal frames") : .fail(raw.joined(separator: "; "))
+        }
+    }
+
+    func testT19_RankingsBots() {
+        func openBoard() -> Bool { openPhoneApp("Rankings") && !seen("board-row-", wait: 6).isEmpty }
+        step("rankings: bots appear on the board under player-style names") {
+            guard openBoard() else { return .fail("no other player on the Rankings board: \(signature().text)") }
+            let rows: Int = seen("board-row-", wait: 1).count
+            let named: Bool = onScreenText("Mara Ito")
+            return rows >= 3 && named ? .pass("\(rows) rows") : .fail("\(rows) rows, first bot named: \(named)")
+        }
+        step("rankings: World, City and Country each list rows") {
+            guard openBoard() else { return .skip("Rankings board not reachable") }
+            var problems: [String] = []
+            for scope in ["global", "city", "country"] {
+                guard tapID("board-scope-\(scope)", wait: 3) else { problems.append("no \(scope) scope"); continue }
+                if seen("board-row-", wait: 5).isEmpty { problems.append("\(scope) lists nobody") }
+            }
+            return problems.isEmpty ? health("rankings scopes") : .fail(problems.joined(separator: "; "))
+        }
+        step("rankings: Net worth and Trading result both list the bots") {
+            guard openBoard() else { return .skip("Rankings board not reachable") }
+            let kinds: [String] = ids(prefix: "board-kind-", wait: 3)
+            guard kinds.count >= 2 else { return .fail("the board has \(kinds.count) boards to choose from") }
+            for k in kinds {
+                guard tapID(k, wait: 3) else { return .fail("cannot tap \(k)") }
+                if seen("board-row-", wait: 5).isEmpty { return .fail("\(k) lists nobody") }
+            }
+            return .pass(kinds.joined(separator: ","))
+        }
+        step("rankings: a bot row opens its profile and Back returns to the board") {
+            guard openBoard(), let rowID = seen("board-row-", wait: 3).first, tapID(rowID) else { return .skip("no bot row") }
+            guard find(wait: 4, { (h: Hit) -> Bool in h.id != rowID && h.label.localizedCaseInsensitiveContains("Mara Ito") }) != nil || !has(rowID, wait: 1) else { return .fail("the profile did not open: \(signature().text)") }
+            let h: R = health("bot profile")
+            if !tapBack() { swipeBackFromEdge() }
+            return has(rowID, wait: 4) ? h : .fail("Back did not return to the board: \(signature().text)")
+        }
+    }
+}

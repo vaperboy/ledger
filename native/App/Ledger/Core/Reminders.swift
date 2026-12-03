@@ -18,7 +18,7 @@ enum Reminders {
     }
 
     static var needsAsk: Bool {
-        enabled && !UserDefaults.standard.bool(forKey: askedKey) && !TestHooks.shared.urlsAllowed
+        enabled && !UserDefaults.standard.bool(forKey: askedKey) && !TestHooks.shared.urlsAllowed && !TestHooks.shared.noPrompts
     }
 
     static func markAsked() {

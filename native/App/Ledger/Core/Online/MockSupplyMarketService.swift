@@ -67,7 +67,7 @@ final class MockSupplyMarketService: SupplyMarketService {
     }
 
     private func madeUpPlayers() -> [SupplyMarketPlayer] {
-        (0..<36).map { i in
+        (0..<(TourWorld.enabled ? max(36, SupplyMap.supplyPairs.count) : 36)).map { i in
             let f = Self.first[i % Self.first.count], l = Self.last[(i * 7 + 3) % Self.last.count]
             let place = Self.places[i % Self.places.count]
             let linked = i == 7

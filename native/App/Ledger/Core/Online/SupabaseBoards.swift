@@ -136,6 +136,7 @@ enum NewsFeedBackend {
 
 extension LeaderboardBackend {
     static func online() -> any LeaderboardService {
+        if TourWorld.enabled { return TourLeaderboardService() }
         guard let service = OnlineBackend.shared as? SupabaseOnlineService else { return OfflineLeaderboardService() }
         return SupabaseLeaderboardService(online: service)
     }

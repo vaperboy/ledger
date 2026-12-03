@@ -6,6 +6,7 @@ enum R {
     case pass(String = "")
     case fail(String)
     case skip(String)
+    case waiting(String)
 }
 
 final class TourLogStore {
@@ -201,7 +202,8 @@ class FeatureTourCase: XCTestCase {
                                      "alarm-choice-0", "alarm-choice-0", "paywall-pass"]
 
     static let backID: String = "back-button"
-    static let baseFlags: [String] = ["-showcase", "-showcase-rich", "-showcase-board", "-showcase-level", "25", "-ui-calm"]
+    static let baseFlags: [String] = ["-showcase", "-showcase-rich", "-showcase-board", "-showcase-level", "25", "-showcase-trades", "factory",
+                                      "-ui-calm", "-ui-signed-in", "-ui-tour-world", "-ui-no-prompts"]
 
     var launchFlags: [String] { Self.baseFlags + ["-ui-coach-off"] }
 
@@ -227,7 +229,7 @@ class FeatureTourCase: XCTestCase {
             home = !popupUp() && homeVisible(3)
         }
         if !home {
-            if popupUp() { popupDiag("launch"); log.record(.skip, "launch: Home summary visible", "a popup still covers Home after closing up to 10") }
+            if popupUp() { popupDiag("launch"); log.record(.fail, "launch: Home summary visible", "a popup still covers Home after closing up to 10") }
             else { log.record(.fail, "launch: Home summary visible", "no 'Net worth' text 420 s after launch; \(hits().count) elements read, hierarchy text dump \(Self.treeFromDump)") }
         }
     }
@@ -251,7 +253,7 @@ class FeatureTourCase: XCTestCase {
         let tour: String = String(self.name.split(separator: " ").last?.dropLast() ?? "tour")
         if Date() > testDeadline || Date().timeIntervalSince(Self.runStart) > 70 * 60 {
             attachSettledScreen("\(tour)-\(name)")
-            log.record(.skip, name, "time cap reached (12 min per test / 70 min per shard)")
+            log.record(.fail, name, "not run: time cap reached (12 min per test / 70 min per shard)")
             return
         }
         let t0: Date = Date()
@@ -260,8 +262,9 @@ class FeatureTourCase: XCTestCase {
         attachSettledScreen("\(tour)-\(name)")
         switch r {
         case .pass(let m): log.record(.pass, name, m + took)
-        case .fail(let m): log.record(.fail, name, m + took)
-        case .skip(let m): log.record(.skip, name, m + took)
+        case .fail(let m): log.record(.fail, name, m + took); XCTFail("\(name): \(m)")
+        case .skip(let m): log.record(.fail, name, "not reachable: " + m + took); XCTFail("\(name): not reachable: \(m)")
+        case .waiting(let m): log.record(.skip, name, "nothing waiting: " + m + took)
         }
     }
 
@@ -592,22 +595,47 @@ class FeatureTourCase: XCTestCase {
 
     static var companyMisses = 0
 
+    static let companyRank: [String: Int] = ["Caf": 0, "Gym": 1, "Fact": -1]
+
+    func companyRows() -> [Hit] {
+        var seen: Set<String> = []
+        let rows: [Hit] = hits().filter { (h: Hit) -> Bool in
+            guard h.id.hasPrefix("home-company-"), h.type == .button || h.type == .cell else { return false }
+            return seen.insert(h.id).inserted
+        }
+        return rows.sorted { (a: Hit, b: Hit) -> Bool in
+            (Int(a.id.dropFirst(13)) ?? Int.max) < (Int(b.id.dropFirst(13)) ?? Int.max)
+        }
+    }
+
+    func factoryDeskShows() -> Bool {
+        guard tapID("company-tab-sales", wait: 3) else { return false }
+        return find(wait: 4, { (h: Hit) -> Bool in h.id.hasPrefix("desk-") }) != nil
+    }
+
     @discardableResult
-    func openCompany(_ part: String) -> Bool {
+    func openCompany(_ part: String, probe: (() -> Bool)? = nil) -> Bool {
         if Self.companyMisses >= 3 { return false }
         guard goTab("Home") else { return false }
-        let words: [String] = [part] + (part.hasPrefix("Caf") ? ["Café", "Cafe", "Coffee"] : []) + (part.hasPrefix("Gym") ? ["Fitness"] : [])
-        _ = find(wait: 4) { $0.id.hasPrefix("home-company-") }
-        for w in words {
-            let pred: (Hit) -> Bool = { ($0.type == .button || $0.type == .cell) && $0.label.range(of: w, options: [.caseInsensitive, .diacriticInsensitive]) != nil && !$0.id.hasPrefix("home-") && !$0.id.hasPrefix("tab-") }
-            if tapWhere(wait: 1.5, pred) {
-                if find(wait: 4, { $0.id == "company-tab-overview" }) != nil { return true }
-                _ = tapBack()
-            }
+        _ = find(wait: 6) { $0.id.hasPrefix("home-company-") }
+        let rows: [Hit] = companyRows()
+        var order: [String] = rows.map { (h: Hit) -> String in h.id }
+        if let rank = Self.companyRank[part], !order.isEmpty {
+            let want: String = rank < 0 ? order[order.count - 1] : order[min(rank, order.count - 1)]
+            order = [want] + order.filter { (id: String) -> Bool in id != want }
+        }
+        let check: () -> Bool = { () -> Bool in
+            if let probe { return probe() }
+            return part == "Fact" ? self.factoryDeskShows() : true
+        }
+        for id in order {
+            guard tapWhere(wait: 1.5, { (h: Hit) -> Bool in h.id == id }) else { continue }
+            if find(wait: 5, { (h: Hit) -> Bool in h.id == "company-tab-overview" }) != nil, check() { return true }
+            _ = tapBack()
+            _ = goTab("Home")
         }
         Self.companyMisses += 1
-        let rows: [String] = hits().filter { $0.type == .button && $0.label.contains("\u{00B7}") }.prefix(6).map { String($0.label.prefix(60)) }
-        log.note("no company row \(part): buttons with a dot: \(rows)")
+        log.note("no company row \(part): rows \(order)")
         return false
     }
 

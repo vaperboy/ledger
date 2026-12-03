@@ -60,7 +60,7 @@ final class FeatureToursTests: FeatureTourCase {
         roundTrip("home: the goal strip opens Goals and Back returns to Home", prepare: { goTab("Home") }) { tapID("home-goals") }
         step("home: a Needs you row opens its object and Back/close returns to Home") {
             guard goTab("Home") else { return .fail("no Home") }
-            guard tapWhere(wait: 2, { $0.id == "suggestion-row" || $0.id == "suggestion-open-company" }) else { return .skip("nothing in Needs you") }
+            guard tapWhere(wait: 2, { $0.id == "suggestion-row" || $0.id == "suggestion-open-company" }) else { return .waiting("nothing in Needs you") }
             if popupUp(2) {
                 let raw: [String] = rawProblems("needs you popup")
                 closePopup(); _ = waitPopupGone(3)
@@ -73,7 +73,7 @@ final class FeatureToursTests: FeatureTourCase {
         }
         step("home: 'Inbox' link in Needs you opens the Inbox") {
             guard goTab("Home") else { return .fail("no Home") }
-            guard tapID("home-open-inbox", wait: 2) else { return .skip("no decision waiting, so no Inbox link") }
+            guard tapID("home-open-inbox", wait: 2) else { return .waiting("no decision waiting, so no Inbox link") }
             let ok: Bool = find(wait: 4, { $0.id == "inbox-row" || $0.label == "Inbox" }) != nil
             _ = tapBack()
             return ok ? .pass() : .fail("the Inbox did not open: \(signature().text)")
@@ -116,13 +116,14 @@ final class FeatureToursTests: FeatureTourCase {
         for t in ["Invest", "Goals", "Settings", "AirStay", "TechPro", "Insurance", "Marketplace", "Store"] { tourApp(t) }
     }
 
-    private func groupEntity() -> String {
+    func groupEntity() -> String {
         guard goGroup("Overview") else { return "" }
-        if let h = find(wait: 4, { $0.id.hasPrefix("group-entity-co") && $0.type == .button && $0.label.range(of: "Caf", options: [.caseInsensitive, .diacriticInsensitive]) != nil }) { return h.id }
-        return ids(prefix: "group-entity-co", wait: 1).first ?? ids(prefix: "group-entity-", wait: 1).first ?? ""
+        _ = find(wait: 4) { (h: Hit) -> Bool in h.id.hasPrefix("group-entity-co") && h.type == .button }
+        let companies: [String] = ids(prefix: "group-entity-co", wait: 1).sorted { (a: String, b: String) -> Bool in (Int(a.dropFirst(15)) ?? 0) < (Int(b.dropFirst(15)) ?? 0) }
+        return companies.first ?? ids(prefix: "group-entity-", wait: 1).first ?? ""
     }
 
-    private func tapGroupTab(_ name: String) -> Bool {
+    func tapGroupTab(_ name: String) -> Bool {
         let id: String = "group-tab-\(name)"
         for i in 0..<5 {
             if let h = find(wait: i == 0 ? 2 : 0.5, { $0.id == id && $0.type == .button }), h.frame.minX >= win().minX - 1, h.frame.maxX <= win().maxX + 1 {
@@ -140,7 +141,7 @@ final class FeatureToursTests: FeatureTourCase {
         return false
     }
 
-    private func openEntityTab(_ entity: String, _ name: String) -> Bool {
+    func openEntityTab(_ entity: String, _ name: String) -> Bool {
         guard !entity.isEmpty, goGroup("Overview") else { return false }
         guard tapID(entity, wait: 4) else { return false }
         return tapGroupTab(name)
@@ -165,7 +166,7 @@ final class FeatureToursTests: FeatureTourCase {
             if !has(Self.backID) && find(wait: 3, { $0.id.hasPrefix("group-entity-") }) != nil { return h }
             return .fail("Back did not return to the picker: \(signature().text)")
         }
-        for name in ["Overview", "Management", "Boardroom", "Money"] {
+        for name in ["Overview", "Boardroom", "Money"] {
             step("group entity page: \(name) tab opens, is selected and is clean") {
                 guard openEntityTab(entity, name) else { return .skip("no \(name) tab on the entity page") }
                 if !isSelected("group-tab-\(name)") { return .fail("tapped but not selected") }
@@ -195,37 +196,45 @@ final class FeatureToursTests: FeatureTourCase {
         }
     }
 
+    private func openSellSection() -> Bool {
+        guard openEntityTab(groupEntity(), "Money") else { return false }
+        return bringIn({ (h: Hit) -> Bool in h.id == "sell-open" || h.label == "Take it off the market" }, wait: 4) != nil
+    }
+
     func testT07_Ownership() {
-        let entity: String = groupEntity()
-        for part in ["Owners", "Sell", "Raise", "Offers"] {
-            step("ownership: \(part) page opens and is clean") {
-                guard openEntityTab(entity, "Money"), tapID("group-ownership-\(part)") else { return .skip("no Ownership > \(part) segment") }
-                return health("ownership \(part)", title: false)
-            }
+        step("ownership: Owners and sales sits on the Money tab and is clean") {
+            guard openEntityTab(groupEntity(), "Money") else { return .skip("no Money tab on the entity page") }
+            guard bringIn({ (h: Hit) -> Bool in h.label.localizedCaseInsensitiveContains("Owners and sales") }, wait: 4) != nil else { return .fail("no 'Owners and sales' section on Money") }
+            return health("ownership", title: false)
         }
-        step("ownership: Sell lists the route picker") {
-            guard openEntityTab(entity, "Money"), tapID("group-ownership-Sell") else { return .skip("no Ownership > Sell segment") }
-            let routes: [String] = ids(prefix: "sell-route-")
-            if routes.isEmpty { return .fail("Sell shows no sell-route-* rows (a limited company with a route is expected): " + tabState()) }
-            return .pass("\(routes.count) routes: " + routes.map { String($0.dropFirst(11)) }.joined(separator: ","))
+        step("ownership: Sell company is offered") {
+            guard openSellSection() else { return .skip("no Sell company button on Money") }
+            return has("sell-open", wait: 2) ? .pass() : .fail("the company is already listed: no sell-open")
         }
-        for route in ["auction", "merger", "stake", "private"] {
-            step("ownership: sell route \(route) opens and Cancel/close keeps Sell") {
-                guard openEntityTab(entity, "Money"), tapID("group-ownership-Sell") else { return .skip("no Sell segment") }
-                let before: TourSig = signature()
-                guard tapID("sell-route-\(route)", wait: 2) else { return .skip("no sell-route-\(route)") }
-                if popupUp(2) {
-                    let raw: [String] = rawProblems("sell \(route)")
-                    closePopup(prefer: ["confirm-cancel", "popup-close"])
-                    guard waitPopupGone(3) else { return .fail("the \(route) popup did not close") }
-                    let after: TourSig = signature()
-                    if !before.same(after, strictText: false) { return .fail("closing changed the screen: \(before.text) -> \(after.text)") }
-                    return raw.isEmpty ? .pass("popup") : .fail(raw.joined(separator: "; "))
-                }
-                let after: TourSig = signature()
-                if after.back && !before.back { let h: R = health("sell \(route) page"); _ = tapBack(); return h }
-                return before.same(after) ? .fail("the route did nothing") : .pass("changed in place: \(after.text)")
+        roundTrip("ownership: the Sell company sheet opens and closes back to Money", prepare: { openSellSection() && has("sell-open") }) { tapID("sell-open") }
+        step("ownership: the sheet offers Offers, Bidding and Go public and a start button for each") {
+            guard openSellSection(), tapID("sell-open", wait: 3), popupUp(3) else { return .skip("no Sell company sheet") }
+            var problems: [String] = rawProblems("sell sheet")
+            if !has("sell-percent", wait: 2) { problems.append("no share slider") }
+            for method in ["Offers", "Bidding", "Go public"] {
+                guard tapWhere(wait: 2, { (h: Hit) -> Bool in h.type == .button && h.label.hasPrefix(method) }) else { problems.append("no \(method) method"); continue }
+                if !has("sell-go", wait: 3) { problems.append("\(method) shows no sell-go") }
             }
+            closePopup()
+            _ = waitPopupGone(3)
+            return problems.isEmpty ? .pass() : .fail(problems.prefix(3).joined(separator: "; "))
+        }
+        step("ownership: Put on the market lists the company and Take it off the market clears it") {
+            guard openSellSection(), tapID("sell-open", wait: 3), popupUp(3) else { return .skip("no Sell company sheet") }
+            _ = tapWhere(wait: 2) { (h: Hit) -> Bool in h.type == .button && h.label.hasPrefix("Offers") }
+            guard tapEnabled("sell-go", wait: 3) else { closePopup(); return .fail("sell-go is not tappable (blocked without a reason?)") }
+            _ = waitPopupGone(4)
+            var n = 0
+            while n < 2 && popupUp(1) { closePopup(); n += 1 }
+            guard bringIn({ (h: Hit) -> Bool in h.label == "Take it off the market" }, wait: 5) != nil else { return .fail("after Put on the market there is no Take it off the market: \(signature().text)") }
+            let h: R = health("ownership listed", title: false)
+            guard tapText("Take it off the market", wait: 2) else { return .fail("Take it off the market is not tappable") }
+            return bringIn({ (h: Hit) -> Bool in h.id == "sell-open" }, wait: 5) != nil ? h : .fail("Sell company did not come back after taking it off the market")
         }
     }
 
