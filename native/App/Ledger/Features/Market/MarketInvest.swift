@@ -244,7 +244,7 @@ struct PositionPage: View {
             if p.costKnown { items.append(("Paid per unit", cur.display(p.cost / u))) }
         } else {
             items.append(("Kind", p.assetClass.word))
-            if !p.symbol.isEmpty { items.append((p.assetClass == .startup ? "Stage" : "Detail", p.symbol)) }
+            if !p.symbol.isEmpty { items.append(("Detail", p.symbol)) }
         }
         if p.costKnown { items.append(("You paid", cur.short(p.cost))) }
         items.append(("Held by", p.ownerName))
