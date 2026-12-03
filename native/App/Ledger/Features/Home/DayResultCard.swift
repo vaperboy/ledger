@@ -103,7 +103,8 @@ struct DayResultCard: View {
             Spacer(minLength: 0)
         }
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(kind.title), \(shown.title)")
+        .accessibilityLabel("Box, \(shown.title)")
+        .accessibilityIdentifier("day-drop-box")
     }
 
     private func rareBody(name: String, line: String, amount: Double) -> some View {
@@ -119,6 +120,7 @@ struct DayResultCard: View {
             }
         }
         .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("day-drop-customer")
     }
 
     private func goldBody(_ amount: Int, jackpot: Bool) -> some View {
@@ -130,7 +132,8 @@ struct DayResultCard: View {
             Spacer(minLength: 0)
         }
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(amount) gold")
+        .accessibilityLabel(jackpot ? "Jackpot, \(amount) gold" : "\(amount) gold")
+        .accessibilityIdentifier("day-drop-gold")
     }
 
     private func offerBody(_ offer: DayOffer) -> some View {

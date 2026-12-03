@@ -1,5 +1,9 @@
 import XCTest
 
+enum SeededGame {
+    static let flags: [String] = ["-showcase-level", "30", "-showcase-unlock-all"]
+}
+
 class TourCase: XCTestCase {
     var app: XCUIApplication!
     var extraLaunchArguments: [String] { [] }
@@ -8,7 +12,7 @@ class TourCase: XCTestCase {
     override func setUp() {
         continueAfterFailure = true
         app = XCUIApplication()
-        app.launchArguments = ["-showcase"] + extraLaunchArguments
+        app.launchArguments = ["-showcase"] + SeededGame.flags + extraLaunchArguments
         app.launch()
     }
 

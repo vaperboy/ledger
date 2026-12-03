@@ -202,7 +202,7 @@ class FeatureTourCase: XCTestCase {
                                      "alarm-choice-0", "alarm-choice-0", "paywall-pass"]
 
     static let backID: String = "back-button"
-    static let baseFlags: [String] = ["-showcase", "-showcase-rich", "-showcase-board", "-showcase-level", "25", "-showcase-trades", "factory",
+    static let baseFlags: [String] = ["-showcase", "-showcase-rich", "-showcase-board"] + SeededGame.flags + ["-showcase-trades", "factory",
                                       "-ui-calm", "-ui-signed-in", "-ui-tour-world", "-ui-no-prompts"]
 
     var launchFlags: [String] { Self.baseFlags + ["-ui-coach-off"] }
