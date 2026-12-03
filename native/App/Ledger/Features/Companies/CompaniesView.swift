@@ -36,17 +36,12 @@ struct CompaniesView: View {
                             }
                     }
                 }
-                .overlay(alignment: .bottom) {
-                    if store.awayReport == nil {
-                        MBDockBackdrop(height: MB.Space.nextDayClearance)
-                            .transition(.opacity)
-                    }
-                }
-                .overlay(alignment: .bottom) {
+                .safeAreaInset(edge: .bottom, spacing: 0) {
                     if store.awayReport == nil {
                         NextDayBar(summary: barModel.summary, turning: store.isDayTurning, holding: store.dayTurn.holding, dialProgress: player.dialProgress)
                             .padding(.horizontal, MB.Space.page)
-                            .padding(.bottom, NextDayBar.bottomOffset)
+                            .padding(.vertical, MB.Space.s)
+                            .background(alignment: .bottom) { MBDockBackdrop(height: NextDayBar.height + MB.Space.l, bleeds: false) }
                             .transition(.opacity)
                     }
                 }

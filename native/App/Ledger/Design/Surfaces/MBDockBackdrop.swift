@@ -2,6 +2,7 @@ import SwiftUI
 
 struct MBDockBackdrop: View {
     let height: CGFloat
+    var bleeds = true
     static let fade: CGFloat = 28
 
     var body: some View {
@@ -16,14 +17,8 @@ struct MBDockBackdrop: View {
         }
         .frame(height: height + Self.fade)
         .frame(maxWidth: .infinity)
-        .ignoresSafeArea(edges: .bottom)
+        .ignoresSafeArea(edges: bleeds ? .bottom : [])
         .allowsHitTesting(false)
         .accessibilityHidden(true)
-    }
-}
-
-extension View {
-    func mbBottomInset(_ amount: CGFloat = MB.Space.tabBarClearance) -> some View {
-        contentMargins(.bottom, amount, for: .scrollContent)
     }
 }

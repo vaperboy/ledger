@@ -344,7 +344,8 @@ struct TechProApp: View {
     var body: some View {
         page
             .mbConfirm($pending)
-            .mbScreen(title: "TechPro", accent: PhoneApp.techPro.mbAccent, showsBack: step == .browse) { trailing }
+            .mbScreen(title: "TechPro", accent: PhoneApp.techPro.mbAccent) { trailing }
+            .mbBack(step == .browse ? nil : { back() })
             .swipeBackEnabled(canStep: { step != .browse }, step: { back() })
             .onAppear { start() }
             .onChange(of: store.appRequest) { _, _ in take() }
@@ -353,7 +354,6 @@ struct TechProApp: View {
 
     @ViewBuilder private var trailing: some View {
         HStack(spacing: MB.Space.s) {
-            if step != .browse { MBRoundButton(icon: .back, label: "Back", size: 32) { back() } }
             if !basket.isEmpty && step != .checkout {
                 MBRoundButton(icon: .cart, label: basket.count == 1 ? "Basket, 1 item" : "Basket, \(basket.count) items", size: 32, lit: true) { openCheckout() }
                     .accessibilityIdentifier("tp-checkout")
@@ -459,17 +459,12 @@ struct TechProApp: View {
     }
 
     private func departmentRow(_ s: TechProStoreSummary) -> some View {
-        ScrollView(.horizontal) {
-            HStack(spacing: MB.Space.s) {
-                ForEach(s.departments, id: \.self) { (c: TechCategory) in
-                    MBChip(title: c.rawValue, icon: c.mbIcon) { shelf = .dept(c); tab = .products }
-                        .accessibilityIdentifier("tp-category-\(c.rawValue)")
-                }
+        MBHScroll {
+            ForEach(s.departments, id: \.self) { (c: TechCategory) in
+                MBChip(title: c.rawValue, icon: c.mbIcon) { shelf = .dept(c); tab = .products }
+                    .accessibilityIdentifier("tp-category-\(c.rawValue)")
             }
-            .padding(.horizontal, MB.Space.page)
         }
-        .scrollIndicators(.hidden)
-        .padding(.horizontal, -MB.Space.page)
     }
 
     func tileGrid(_ tiles: [TechTileSummary]) -> some View {

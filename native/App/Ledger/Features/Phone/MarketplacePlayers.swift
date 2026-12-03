@@ -514,13 +514,10 @@ struct PlayerListingPage: View {
         let amount: Double = store.engine.map { (e: GameEngine) -> Double in e.internalAmount(l.price, currency: l.currency) } ?? l.price
         let photo: ArtSource? = MarketPhoto.source(family: l.family, art: "", seed: l.itemID)
         return MBScroll {
-            ZStack(alignment: .topLeading) {
-                BrandHero(source: photo, photoID: "mk-photo-" + l.id, namespace: namespace, fallbackIcon: .cart)
-                MBRoundButton(icon: .back, label: "Back", size: 32) { onClose() }.padding(MB.Space.m)
-            }
-            .overlay(alignment: .bottomTrailing) {
-                MBStatusPill(text: ListingFormat.condition(cond), state: .ok, overPicture: true).padding(MB.Space.m)
-            }
+            BrandHero(source: photo, photoID: "mk-photo-" + l.id, namespace: namespace, fallbackIcon: .cart)
+                .overlay(alignment: .bottomTrailing) {
+                    MBStatusPill(text: ListingFormat.condition(cond), state: .ok, overPicture: true).padding(MB.Space.m)
+                }
             VStack(alignment: .leading, spacing: MB.Space.l) {
                 HStack(spacing: MB.Space.s) {
                     Text(l.title).mbText(.screenTitle).lineLimit(2).fixedSize(horizontal: false, vertical: true)
@@ -1030,13 +1027,10 @@ struct InventoryItemPage: View {
     var body: some View {
         if let e = store.engine, let i = e.inventoryItem(itemID) {
             MBScroll {
-                ZStack(alignment: .topLeading) {
-                    BrandHero(source: MarketPhoto.source(family: i.family, art: "", seed: i.id), photoID: "mk-inv-photo-" + i.id, namespace: hero, fallbackIcon: .cart)
-                    MBRoundButton(icon: .back, label: "Back", size: 32) { onClose() }.padding(MB.Space.m)
-                }
-                .overlay(alignment: .bottomTrailing) {
-                    if i.inRepair { MBStatusPill(text: "At the garage", state: .tight, overPicture: true).padding(MB.Space.m) }
-                }
+                BrandHero(source: MarketPhoto.source(family: i.family, art: "", seed: i.id), photoID: "mk-inv-photo-" + i.id, namespace: hero, fallbackIcon: .cart)
+                    .overlay(alignment: .bottomTrailing) {
+                        if i.inRepair { MBStatusPill(text: "At the garage", state: .tight, overPicture: true).padding(MB.Space.m) }
+                    }
                 VStack(alignment: .leading, spacing: MB.Space.l) {
                     MBMoney(amount: i.value, currency: e.homeCurrency, role: .heroFigure, kind: .amount)
                     Text(i.title).mbText(.screenTitle).fixedSize(horizontal: false, vertical: true)

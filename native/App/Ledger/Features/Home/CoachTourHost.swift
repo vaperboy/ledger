@@ -33,6 +33,7 @@ private struct CoachTourLayer: View {
     @State private var activeID: String?
     @State private var readyKey: String = ""
     @State private var idleKey: String = ""
+    @State private var markIndex: Int = 0
 
     private var blocked: Bool {
         host.hasVisible || store.popupOpen || store.workerPopup != nil || store.isAdvancing || FoundingCenter.shared.isActive
@@ -71,8 +72,12 @@ private struct CoachTourLayer: View {
         return !r.isNull && r.width > 8 && r.height > 8 ? r : nil
     }
 
+    private func shownMarks(_ t: CoachTour, _ geo: GeometryProxy) -> [CoachMark] {
+        t.marks.filter { (m: CoachMark) -> Bool in onScreen(m, geo) != nil }
+    }
+
     private func firstMark(_ t: CoachTour, _ geo: GeometryProxy) -> CoachMark? {
-        t.marks.first { (m: CoachMark) -> Bool in onScreen(m, geo) != nil }
+        shownMarks(t, geo).first
     }
 
     private func eligible(_ t: CoachTour, _ geo: GeometryProxy) -> Bool {
@@ -98,17 +103,23 @@ private struct CoachTourLayer: View {
             let step: TutorialStep? = store.tutorialStep
             let guide: (mark: CoachMark, hole: CGRect)? = step.flatMap { (s: TutorialStep) -> (mark: CoachMark, hole: CGRect)? in guideMark(s, geo) }
             let tour: CoachTour? = step == nil ? pick(geo) : nil
-            let mark: CoachMark? = tour.flatMap { (t: CoachTour) -> CoachMark? in firstMark(t, geo) }
+            let marks: [CoachMark] = tour.map { (t: CoachTour) -> [CoachMark] in shownMarks(t, geo) } ?? []
+            let index: Int = min(markIndex, max(0, marks.count - 1))
+            let mark: CoachMark? = marks.isEmpty ? nil : marks[index]
+            let lastMark: Bool = index >= marks.count - 1
             let guideKey: String = step.flatMap { (s: TutorialStep) -> String? in guide.map { (g: (mark: CoachMark, hole: CGRect)) -> String in "tutorial.\(s.rawValue).\(g.mark.stop)" } } ?? ""
             let key: String = blocked ? "" : (step != nil ? (onSupplierPage ? "" : guideKey) : (tour?.id ?? ""))
             let drawn: Bool = !key.isEmpty && readyKey == key
             ZStack {
                 if drawn, step != nil, let g = guide {
-                    MBSpotlight(hole: g.hole, advice: g.mark.text, dismissTitle: "Skip", idle: idleKey == key, docked: false, onDismiss: skipTutorial)
+                    MBSpotlight(hole: g.hole, advice: g.mark.text, primary: nil, skip: MBSpotlightStep(title: "Skip", action: skipTutorial),
+                                idle: idleKey == key, docked: false)
                         .transition(.opacity)
-                } else if drawn, let t = tour, let mark {
-                    MBSpotlight(hole: onScreen(mark, geo), advice: mark.text, dismissTitle: "Got it", idle: false, docked: true,
-                                onDismiss: { finish(t) })
+                } else if drawn, let t = tour, let mark, let hole = onScreen(mark, geo) {
+                    MBSpotlight(hole: hole, advice: mark.text,
+                                primary: MBSpotlightStep(title: lastMark ? "Got it" : "Next", action: { advance(t, last: lastMark) }),
+                                skip: lastMark ? nil : MBSpotlightStep(title: "Skip", action: { finish(t) }),
+                                idle: false, docked: true)
                         .transition(.opacity)
                 }
             }
@@ -117,6 +128,7 @@ private struct CoachTourLayer: View {
             .onChange(of: tour?.id) { old, id in
                 if let old, old != id { seen.insert(old) }
                 activeID = id
+                markIndex = 0
             }
         }
         .onChange(of: store.tutorialStep) { _, _ in store.noteTutorialRoute() }
@@ -156,9 +168,14 @@ private struct CoachTourLayer: View {
         store.tell("", "Tutorial skipped. Replay it in Settings.", tone: "n")
     }
 
+    private func advance(_ t: CoachTour, last: Bool) {
+        if last { finish(t) } else { withAnimation(MBMotion.enter) { markIndex += 1 } }
+    }
+
     private func finish(_ t: CoachTour) {
         FirstRunFlags.mark(t.key)
         seen.insert(t.id)
         activeID = nil
+        markIndex = 0
     }
 }

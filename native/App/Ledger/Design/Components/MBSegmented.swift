@@ -25,25 +25,20 @@ struct MBSegmented<T: Hashable>: View {
         self.identifier = identifier
     }
 
-    private var scrolls: Bool { items.count > 5 }
-    private var itemHeight: CGFloat { style == .range ? 22 : 34 }
     private var selectedText: Color { accent == .brass ? MB.brass : accent.color }
     private var selectedRing: Color { accent == .brass ? MB.selectedEdge : accent.color.opacity(0.55) }
 
     var body: some View {
-        Group {
-            if scrolls {
-                ScrollView(.horizontal) {
-                    strip.scrollTargetLayout()
-                }
-                .scrollIndicators(.hidden)
-                .scrollPosition(id: $position, anchor: .center)
-                .onAppear { position = selection }
-                .onChange(of: selection) { _, new in
-                    withAnimation(MBMotion.enter) { position = new }
-                }
-            } else {
-                strip
+        ViewThatFits(in: .horizontal) {
+            strip(fills: true)
+            ScrollView(.horizontal) {
+                strip(fills: false).scrollTargetLayout()
+            }
+            .scrollIndicators(.hidden)
+            .scrollPosition(id: $position, anchor: .center)
+            .onAppear { position = selection }
+            .onChange(of: selection) { _, new in
+                withAnimation(MBMotion.enter) { position = new }
             }
         }
         .padding(3)
@@ -53,49 +48,54 @@ struct MBSegmented<T: Hashable>: View {
         .accessibilityLabel(label)
     }
 
-    private var strip: some View {
+    private func strip(fills: Bool) -> some View {
         HStack(spacing: 2) {
             ForEach(items, id: \.self) { (item: T) in
-                segment(item)
+                segment(item, fills: fills)
                     .id(item)
             }
         }
     }
 
-    private func segment(_ item: T) -> some View {
+    private func segment(_ item: T, fills: Bool) -> some View {
         let on = item == selection
+        let count = badges[item] ?? 0
         return Button {
             guard !on else { return }
             MBHaptics.play(.select)
             MBSound.play(.select)
             withAnimation(MBMotion.pill) { selection = item }
         } label: {
-            Text(title(item))
-                .mbText(style == .range ? .micro : .buttonS, color: on ? selectedText : MB.inkFaint)
-                .fontWeight(style == .range ? .bold : nil)
-                .lineLimit(1)
-                .padding(.horizontal, 8)
-                .frame(minWidth: 34, maxWidth: style == .tabs && !scrolls ? .infinity : nil, minHeight: itemHeight)
-                .background {
-                    if on { thumb }
+            HStack(spacing: MB.Space.xs) {
+                Text(title(item))
+                    .mbText(style == .range ? .micro : .buttonS, color: on ? selectedText : MB.inkFaint)
+                    .fontWeight(style == .range ? .bold : nil)
+                    .lineLimit(1)
+                    .fixedSize(horizontal: true, vertical: false)
+                if count > 0 {
+                    MBBadge(count: count)
                 }
-                .contentShape(Rectangle())
-                .overlay(alignment: .topTrailing) {
-                    if let count = badges[item], count > 0 {
-                        MBBadge(count: count).offset(x: 4, y: -6)
-                    }
-                }
+            }
+            .padding(.horizontal, MB.Space.s)
+            .frame(maxWidth: fills ? .infinity : nil, minHeight: MB.Space.touch)
+            .background {
+                if on { thumb(fills: fills) }
+            }
+            .contentShape(Rectangle())
         }
         .buttonStyle(MBSegmentPressStyle())
         .accessibilityLabel(title(item))
+        .accessibilityValue(count > 0 ? "\(count) new" : "")
         .accessibilityIdentifier(identifier?(item) ?? "")
         .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
     }
 
-    @ViewBuilder private var thumb: some View {
+    @ViewBuilder private func thumb(fills: Bool) -> some View {
         let shape = RoundedRectangle(cornerRadius: MB.Radius.thumb, style: .continuous)
         let base = shape.fill(MB.selectedTop).overlay(shape.strokeBorder(selectedRing, lineWidth: MB.Stroke.hair))
-        base.matchedGeometryEffect(id: "thumb", in: ns)
+        base
+            .padding(.vertical, style == .range ? MB.Space.m - MB.Space.xxs : 0)
+            .matchedGeometryEffect(id: fills ? "thumb-fill" : "thumb-scroll", in: ns)
     }
 }
 

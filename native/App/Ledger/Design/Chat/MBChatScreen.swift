@@ -9,7 +9,6 @@ struct MBChatScreen: View {
     var onPayChange: ((String, Double) -> Void)? = nil
 
     @Environment(GameStore.self) private var store
-    @Environment(\.dismiss) private var dismiss
     @Environment(\.mbMotion) private var motion
 
     @State private var talk: MBTalk
@@ -51,25 +50,20 @@ struct MBChatScreen: View {
     }
 
     var body: some View {
-        ZStack {
-            MBGround().ignoresSafeArea()
-            VStack(spacing: 0) {
-                MBChatHeader(party: talk.party, status: shownStatus, title: talk.title, fallbackIcon: talk.kind.icon) {
-                    if let onBack { onBack() } else { dismiss() }
-                }
-                MBChatThread(messages: Array(talk.messages.prefix(shown)), channel: talk.kind.channel, typing: typing,
-                             animatesVote: !instant, onPayChange: { (id: String, v: Double) -> Void in onPayChange?(id, v) }, onTap: { skip = true })
-                if trayUp {
-                    MBChatAnswerCards(options: talk.options, limit: limit, onPick: pick)
-                        .id(talk.messages.count)
-                        .transition(.mbSheet)
-                } else if showsComposer {
-                    MBChatComposer(text: $draft, chips: [], onSend: send)
-                }
+        VStack(spacing: 0) {
+            MBChatHeader(party: talk.party, status: shownStatus, title: talk.title, fallbackIcon: talk.kind.icon)
+            MBChatThread(messages: Array(talk.messages.prefix(shown)), channel: talk.kind.channel, typing: typing,
+                         animatesVote: !instant, onPayChange: { (id: String, v: Double) -> Void in onPayChange?(id, v) }, onTap: { skip = true })
+            if trayUp {
+                MBChatAnswerCards(options: talk.options, limit: limit, onPick: pick)
+                    .id(talk.messages.count)
+                    .transition(.mbSheet)
+            } else if showsComposer {
+                MBChatComposer(text: $draft, chips: [], onSend: send)
             }
         }
-        .toolbar(.hidden, for: .navigationBar)
-        .navigationBarBackButtonHidden(true)
+        .mbScreen(title: talk.party.name, subtitle: talk.party.role)
+        .mbBack(onBack)
         .accessibilityElement(children: .contain)
         .onChange(of: live) { _, next in if let next { absorb(next) } }
         .onAppear {

@@ -2,3 +2,5 @@
 # Each entry has a comment line above it saying why. Stale entries fail the run.
 # The dock backdrop is the kit blur behind the tab bar and Next day bar.
 material | Design/Surfaces/MBDockBackdrop.swift | .fill(.ultraThinMaterial)
+# The screen header blurs content that scrolls under it, up to the top edge.
+material | Design/Components/MBScreen.swift | .fill(.regularMaterial)

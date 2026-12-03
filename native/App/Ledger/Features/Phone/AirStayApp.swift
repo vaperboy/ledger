@@ -336,7 +336,8 @@ struct AirStayApp: View {
 
     var body: some View {
         content
-            .mbScreen(title: "AirStay", accent: PhoneApp.airStay.mbAccent, showsBack: step == .explore) { cashPill }
+            .mbScreen(title: "AirStay", accent: PhoneApp.airStay.mbAccent) { cashPill }
+            .mbBack(step == .explore ? nil : { back() })
             .mbConfirm($pending)
             .mbSheet(item: $moving, title: { _ in "Move this rent" }, detent: .fit) { (m: StayPick) in moveSheet(m.id) }
             .mbSheet(item: $acting, detent: .fit, onDismiss: { runAfterSheet() }) { (a: StayPick) in actionsSheet(a.id) }
@@ -500,23 +501,20 @@ struct AirStayApp: View {
     }
 
     private func chipRow(_ s: AirStayExploreSummary) -> some View {
-        ScrollView(.horizontal) {
-            HStack(spacing: MB.Space.s) {
-                if let name = s.focusName {
-                    MBChip(title: "Places for " + name, icon: .close, isSelected: true) { focusCompany = 0 }
-                }
-                if s.categories.count > 1 {
-                    ForEach(s.categories, id: \.self) { (c: PlaceMarket.Category) in
-                        MBChip(title: chipTitle(c), icon: chipIcon(c), isSelected: s.chosen == c) {
-                            MBHaptics.play(.select)
-                            category = c
-                        }
-                        .accessibilityIdentifier("stay-chip-\(c.rawValue)")
+        MBHScroll {
+            if let name = s.focusName {
+                MBChip(title: "Places for " + name, icon: .close, isSelected: true) { focusCompany = 0 }
+            }
+            if s.categories.count > 1 {
+                ForEach(s.categories, id: \.self) { (c: PlaceMarket.Category) in
+                    MBChip(title: chipTitle(c), icon: chipIcon(c), isSelected: s.chosen == c) {
+                        MBHaptics.play(.select)
+                        category = c
                     }
+                    .accessibilityIdentifier("stay-chip-\(c.rawValue)")
                 }
             }
         }
-        .scrollIndicators(.hidden)
     }
 
     private func stayCard(_ c: StayCard) -> some View {
@@ -554,10 +552,7 @@ struct AirStayApp: View {
 
     private func listingBody(_ s: AirStayListingSummary) -> some View {
         MBScroll {
-            ZStack(alignment: .topLeading) {
-                BrandHero(source: s.photo, photoID: s.photoID, namespace: photos, fallbackIcon: .building)
-                MBRoundButton(icon: .back, label: "Back", size: 32) { back() }.padding(MB.Space.m)
-            }
+            BrandHero(source: s.photo, photoID: s.photoID, namespace: photos, fallbackIcon: .building)
             if linesIn { listingLines(s) }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {

@@ -115,7 +115,7 @@ struct InboxView: View {
         .mbSheet(isPresented: Binding(get: { detailID != nil }, set: { if !$0 { detailID = nil } }), title: "Message", detent: detailDetent) { detailSheet }
         .mbSheet(isPresented: $showOptions, title: "Inbox", detent: .fit) { optionsSheet(s) }
         .mbConfirm($pending)
-        .mbScreen(title: "Inbox", subtitle: (s?.waiting ?? 0) > 0 ? "\(s?.waiting ?? 0) waiting for you" : "Decisions, offers and warnings",
+        .mbScreen(title: PhoneApp.inbox.title,
                   accent: PhoneApp.inbox.mbAccent, pinned: { PhoneTabBar() }, trailing: {
             MBRoundButton(icon: .list, label: "Inbox options") { showOptions = true }
         })

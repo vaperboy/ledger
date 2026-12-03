@@ -8,7 +8,7 @@ final class FeatureCoachTours: FeatureTourCase {
 
     override var launchFlags: [String] { Self.baseFlags + Self.freshFlags }
 
-    private func bubbleUp(_ wait: TimeInterval = 0) -> Bool { find(wait: wait) { $0.id == "coach-skip" } != nil }
+    private func bubbleUp(_ wait: TimeInterval = 0) -> Bool { find(wait: wait) { $0.id == "coach-bubble" } != nil }
 
     private func bubbleGone(_ wait: TimeInterval = 3) -> Bool {
         let end: Date = Date().addingTimeInterval(wait)
@@ -52,11 +52,11 @@ final class FeatureCoachTours: FeatureTourCase {
             guard tapBack() else { return .fail("no Back button after the bubble") }
             return gridUp(4) ? .pass() : .fail("Back did not show the app grid")
         }
-        step("coach: Skip ends an app bubble") {
+        step("coach: Got it ends an app bubble") {
             guard openPhoneApp("Market") else { return .fail("cannot open Market: \(lastOpenWhy)") }
-            guard bubbleUp(8), let skip = find({ $0.id == "coach-skip" }) else { return .fail("no coach bubble on the Market app") }
-            tapCenter(skip)
-            guard bubbleGone(3) else { return .fail("Skip left the bubble up") }
+            guard bubbleUp(8), let done = find({ $0.id == "coach-next" }) else { return .fail("no coach bubble on the Market app") }
+            tapCenter(done)
+            guard bubbleGone(3) else { return .fail("Got it left the bubble up") }
             _ = tapBack()
             return gridUp(4) ? .pass() : .fail("Back did not show the app grid")
         }

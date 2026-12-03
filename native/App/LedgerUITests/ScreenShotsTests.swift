@@ -5,7 +5,7 @@ final class ScreenShotsTests: FeatureTourCase {
                                       "firstRun.appHelp.bank", "firstRun.appHelp.market", "firstRun.appHelp.atlas", "firstRun.appHelp.inbox",
                                       "firstRun.appHelp.rankings", "firstRun.appHelp.techPro", "firstRun.appHelp.airStay", "firstRun.appHelp.luxury",
                                       "firstRun.appHelp.marketplace"]
-    static let coachIDs: [String] = ["coach-skip"]
+    static let coachIDs: [String] = ["coach-skip", "coach-next"]
     static let closeFirst: [String] = ["report-continue", "daily-continue", "review-later", "purchase-notice-dismiss"]
 
     static var showcaseArguments: [String] {

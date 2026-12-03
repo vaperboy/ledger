@@ -106,12 +106,11 @@ struct PhoneShell: View {
                     .transition(.opacity)
             }
         }
-        .overlay(alignment: .bottom) {
+        .safeAreaInset(edge: .bottom, spacing: 0) {
             if store.awayReport == nil {
                 MBTabBar(selection: store.tab, badges: [.phone: store.waitingCount, .company: store.events.homeBadge],
                          locked: Set(AppTab.allCases.filter { store.tabLockReason($0) != nil }),
                          onSelect: { store.selectTab($0) }, onReselect: { store.selectTab($0) })
-                    .coachAnchor(.tabBar)
                     .transition(.opacity)
             }
         }

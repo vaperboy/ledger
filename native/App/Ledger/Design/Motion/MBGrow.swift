@@ -180,8 +180,6 @@ private struct MBGrowDestination: ViewModifier {
     var route: NavRoute
     @State private var sourceKnown: Bool
     @State private var sourceID: String
-    @State private var appeared = false
-    @State private var floodDone = false
 
     init(route: NavRoute, slot: String) {
         self.route = route
@@ -192,34 +190,10 @@ private struct MBGrowDestination: ViewModifier {
 
     private var grows: Bool { sourceKnown && !reduceMotion && ns != nil }
 
-    private var flood: Color? {
-        switch route {
-        case .app(let a): return a.mbAccent.color
-        case .company, .companyAt, .companyPart: return MB.cardBottom
-        default: return nil
-        }
-    }
-
     @ViewBuilder func body(content: Content) -> some View {
         if grows, let ns {
             content
                 .navigationTransition(.zoom(sourceID: sourceID, in: ns))
-                .overlay {
-                    if let flood, !floodDone {
-                        Rectangle()
-                            .fill(flood)
-                            .ignoresSafeArea()
-                            .allowsHitTesting(false)
-                            .keyframeAnimator(initialValue: 1.0, trigger: appeared) { v, o in
-                                v.opacity(o)
-                            } keyframes: { _ in
-                                KeyframeTrack {
-                                    LinearKeyframe(1.0, duration: 0.168)
-                                    LinearKeyframe(0.0, duration: 0.189)
-                                }
-                            }
-                    }
-                }
                 .onAppear { arrive() }
                 .onDisappear {
                     MBHaptics.play(.close)
@@ -235,12 +209,10 @@ private struct MBGrowDestination: ViewModifier {
     }
 
     private func arrive() {
-        appeared = true
         MBTravel.shared.beginWhenReady(key: route.key)
         Task { @MainActor in
             try? await Task.sleep(for: .seconds(0.38))
             MBHaptics.play(.open)
-            floodDone = true
         }
     }
 }

@@ -82,7 +82,6 @@ struct MarketplaceListingPage: View {
     var namespace: Namespace.ID
     var onRefused: (String) -> Void
     var onBought: () -> Void
-    var onBack: () -> Void
 
     @State private var talking = false
     @State private var blocked = false
@@ -106,10 +105,7 @@ struct MarketplaceListingPage: View {
         let agoText: String = ago == 0 ? "today" : (ago == 1 ? "yesterday" : "\(ago) days ago")
         let photo: ArtSource? = MarketPhoto.source(family: listing.family, art: listing.art, seed: listing.id)
         return MBScroll {
-            ZStack(alignment: .topLeading) {
-                BrandHero(source: photo, photoID: "mk-photo-" + listing.id, namespace: namespace, fallbackIcon: .cart)
-                MBRoundButton(icon: .back, label: "Back", size: 32) { onBack() }.padding(MB.Space.m)
-            }
+            BrandHero(source: photo, photoID: "mk-photo-" + listing.id, namespace: namespace, fallbackIcon: .cart)
             VStack(alignment: .leading, spacing: MB.Space.l) {
                 MBMoney(amount: listing.askingPrice, currency: cur, role: .heroFigure, kind: .cost).mbStagger(0)
                 VStack(alignment: .leading, spacing: MB.Space.xs) {
