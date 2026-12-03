@@ -54,7 +54,7 @@ final class MoneyScalingTests: XCTestCase {
 final class MoneyLiteralLintTests: XCTestCase {
     static let allowed: [String: [String: String]] = [
         "Country.swift": ["56000": "ReferenceEconomy: the reference economy's own numbers", "2500": "ReferenceEconomy", "330000": "ReferenceEconomy"],
-        "Currency.swift": ["1000": "rounding steps of nicePrice", "5000": "rounding steps", "10000": "rounding steps", "50000": "rounding steps", "100000": "rounding steps"],
+        "Currency.swift": ["1000": "rounding steps of nicePrice", "5000": "rounding steps", "10000": "rounding steps", "50000": "rounding steps", "100000": "rounding steps", "0142": "unicode escape of a currency sign, not money"],
         "Wages.swift": ["80000": "wage elasticity against the role table's reference wage"],
         "TradeCatalog.swift": ["3400": "calibration of a trade at the reference economy"],
         "TradeTuning.swift": ["250000": "documentation example", "150000000": "documentation example"],
@@ -177,6 +177,9 @@ final class MoneyLiteralLintTests: XCTestCase {
         "Banking.swift#annuity": ["100000": "ratio: instalment per 100 000 borrowed, any currency"],
         "Unlocks.swift": ["300_000": "compared with a trade's opening cost from trades.json, which is at the reference level", "1_500_000": "compared with a trade's opening cost from trades.json, which is at the reference level"],
         "PlayMissions.swift": ["86400": "seconds in a day (clock arithmetic, not money)"],
+        "TradeGauge.swift": ["2013": "en dash escape, not money"],
+        "Backoff.swift": ["1001": "URL error code, not money", "1003": "URL error code, not money", "1004": "URL error code, not money", "1005": "URL error code, not money", "1009": "URL error code, not money"],
+        "WriteQueue.swift": ["3600": "seconds in an hour: queue time to live, not money", "3_600": "seconds in an hour: queue time to live, not money", "86_400": "seconds in a day: queue time to live, not money", "21_600": "seconds in six hours: queue time to live, not money"],
     ]
     static let skipFiles: Set<String> = ["GameCalendar.swift", "LZString.swift", "JSONValue.swift", "HashedRandom.swift", "DeterministicRandom.swift", "FaceCatalog.swift", "FaceTraits.swift"]
     static let scalingMarkers = ["scaledPrice(", "medianMonthlyWage", "roundedStep(", "step:", ".tidy(", "wageLevel", "costIndex", "ReferenceEconomy", "Balance"]
