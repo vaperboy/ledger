@@ -203,7 +203,7 @@ struct CompanySalesDesk: View {
 
     private func orderRow(_ o: SalesDeskPageSummary.Order, _ cur: Currency) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.xs) {
-            MBRow(title: o.buyer, subtitle: "\(o.quantity) \(o.product) a week for \(o.weeks) \(o.weeks == 1 ? "week" : "weeks") · \(o.history)", leading: {
+            MBRow(title: o.buyer, subtitle: "\(DeskCrates.text(o.quantity)) of \(o.product) a week for \(o.weeks) \(o.weeks == 1 ? "week" : "weeks") · \(o.history)", leading: {
                 MBIconView(.team, size: MB.Icon.m, color: MB.inkSoft)
             }, trailing: {
                 VStack(alignment: .trailing, spacing: MB.Space.xxs) {
@@ -280,7 +280,7 @@ struct CompanySalesDesk: View {
             }
             ForEach(Array(s.deliveries.enumerated()), id: \.element.id) { (n: Int, x: SalesDeskPageSummary.Delivery) in
                 if n > 0 { MBHairline().padding(.leading, MBRowMetrics.separatorInset) }
-                MBRow(title: x.buyer, subtitle: "\(x.quantity) \(x.product) a week · \(x.endsIn == 0 ? "ends this week" : "ends in \(x.endsIn) \(x.endsIn == 1 ? "week" : "weeks")")", leading: {
+                MBRow(title: x.buyer, subtitle: "\(DeskCrates.text(x.quantity)) of \(x.product) a week · \(x.endsIn == 0 ? "ends this week" : "ends in \(x.endsIn) \(x.endsIn == 1 ? "week" : "weeks")")", leading: {
                     MBIconView(.truck, size: MB.Icon.m, color: MB.inkSoft)
                 }, trailing: {
                     VStack(alignment: .trailing, spacing: MB.Space.xxs) {
@@ -298,11 +298,14 @@ struct CompanySalesDesk: View {
             ForEach(Array(s.prices.enumerated()), id: \.element.id) { (n: Int, p: SalesDeskPageSummary.Price) in
                 if n > 0 { MBHairline().padding(.leading, MBRowMetrics.separatorInset) }
                 Button { sheet = .price(p.id) } label: {
-                    MBRow(title: p.name, subtitle: "Made \(p.madeLastWeek) last week · \(p.free) free", chevron: true, leading: {
+                    MBRow(title: p.name, subtitle: "\(DeskCrates.text(p.madeLastWeek)) made last week · \(p.free) free", chevron: true, leading: {
                         MBIconView(.forSale, size: MB.Icon.m, color: MB.inkSoft)
                     }, trailing: {
                         if let list = p.list {
-                            MBMoney(amount: list, currency: cur, role: .rowFigure)
+                            VStack(alignment: .trailing, spacing: MB.Space.xxs) {
+                                MBMoney(amount: list, currency: cur, role: .rowFigure)
+                                Text("a crate").mbText(.caption, color: MB.inkSoft)
+                            }
                         } else {
                             Text("Not listed").mbText(.caption, color: MB.inkSoft)
                         }
@@ -316,7 +319,7 @@ struct CompanySalesDesk: View {
 
     private func stockSection(_ s: SalesDeskPageSummary) -> some View {
         section("Stock") {
-            MBRow(title: "\(s.freeUnits) units a week free", subtitle: "Made by the company and not promised to anyone.", leading: {
+            MBRow(title: "\(DeskCrates.text(s.freeUnits)) a week free", subtitle: "Made by the company and not promised to anyone.", leading: {
                 MBIconView(.opsBox, size: MB.Icon.m, color: MB.inkSoft)
             })
             .accessibilityIdentifier("desk-free")
@@ -383,7 +386,7 @@ struct CompanySalesDesk: View {
 
     private func decisionRow(_ x: SalesDeskPageSummary.Decision) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.xs) {
-            MBRow(title: x.buyer, subtitle: "\(x.quantity) \(x.product)", trailing: {
+            MBRow(title: x.buyer, subtitle: "\(DeskCrates.text(x.quantity)) of \(x.product)", trailing: {
                 MBStatusPill(text: outcomeText(x.outcome), state: outcomeState(x.outcome))
             })
             if x.canOverride {
@@ -439,4 +442,8 @@ struct CompanySalesDesk: View {
 
 enum SalesDeskAnswer {
     case accept, decline
+}
+
+enum DeskCrates {
+    static func text(_ n: Int) -> String { n == 1 ? "1 crate" : "\(n) crates" }
 }

@@ -53,18 +53,18 @@ struct DeskPriceSheet: View {
                 MBRow(title: "Last week") {
                     if let unit = price.soldUnitPrice {
                         HStack(spacing: MB.Space.xs) {
-                            Text("\(price.soldLastWeek) sold at").mbText(.rowFigure)
+                            Text("\(DeskCrates.text(price.soldLastWeek)) sold at").mbText(.rowFigure)
                             MBMoney(amount: unit, currency: currency, role: .rowFigure)
                         }
                     } else {
                         Text("Nothing sold").mbText(.rowFigure, color: MB.inkSoft)
                     }
                 }
-                MBRow(title: "Makes") { Text("\(price.weeklyOutput) a week").mbText(.rowFigure) }
-                MBRow(title: "Made last week") { Text("\(price.madeLastWeek)").mbText(.rowFigure) }
-                MBRow(title: "Promised") { Text("\(price.committed) a week").mbText(.rowFigure) }
+                MBRow(title: "Makes") { Text("\(DeskCrates.text(price.weeklyOutput)) a week").mbText(.rowFigure) }
+                MBRow(title: "Made last week") { Text(DeskCrates.text(price.madeLastWeek)).mbText(.rowFigure) }
+                MBRow(title: "Promised") { Text("\(DeskCrates.text(price.committed)) a week").mbText(.rowFigure) }
             }
-            MBField(text: $text, suffix: "per unit", isAmount: true)
+            MBField(text: $text, suffix: "a crate", isAmount: true)
                 .accessibilityIdentifier("desk-price-field")
             Button { save() } label: { Text(price.list == nil ? "List it" : "Save price").frame(maxWidth: .infinity) }
                 .buttonStyle(MBPrimaryButtonStyle(size: .regular))
@@ -106,14 +106,14 @@ struct DeskCounterSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.l) {
-            Text("\(order.buyer) · \(order.quantity) \(order.product)").mbText(.cardTitle)
+            Text("\(order.buyer) · \(DeskCrates.text(order.quantity)) of \(order.product)").mbText(.cardTitle)
             VStack(spacing: 0) {
                 MBRow(title: "They offer") { MBMoney(amount: order.offered, currency: currency, role: .rowFigure) }
                 if let listed = order.listed {
                     MBRow(title: "Your price") { MBMoney(amount: listed, currency: currency, role: .rowFigure) }
                 }
             }
-            MBField(text: $text, suffix: "per unit", isAmount: true)
+            MBField(text: $text, suffix: "a crate", isAmount: true)
                 .accessibilityIdentifier("desk-counter-field")
             Button { send() } label: { Text("Send counter").frame(maxWidth: .infinity) }
                 .buttonStyle(MBPrimaryButtonStyle(size: .regular))
