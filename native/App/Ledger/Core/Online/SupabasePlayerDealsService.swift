@@ -202,11 +202,14 @@ final class SupabasePlayerDealsService: PlayerDealsService, @unchecked Sendable 
         }
     }
 
-    func sendOffer(listingID: String, price: Double, cash: Double) async throws {
-        guard live else { return }
-        _ = try await online.rpcData("make_company_offer", ["p_listing": listingID, "p_price": (price * 100).rounded() / 100, "p_cash": (max(0, cash) * 100).rounded() / 100])
+    private struct Made: Decodable { var id: String }
+
+    func sendOffer(listingID: String, price: Double, cash: Double) async throws -> String {
+        guard live else { return "" }
+        let data: Data = try await online.rpcData("make_company_offer", ["p_listing": listingID, "p_price": (price * 100).rounded() / 100, "p_cash": (max(0, cash) * 100).rounded() / 100])
         lock.withLock { _ = offered.insert(listingID) }
         onChange?()
+        return (try? await online.decode(Made.self, data))?.id ?? ""
     }
 
     private struct Verdict: Decodable { var status: String }

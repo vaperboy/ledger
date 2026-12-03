@@ -41,7 +41,7 @@ protocol PlayerDealsService: AnyObject {
     var offersAnsweredLater: Bool { get }
     var offeredListings: Set<String> { get }
     func publish(company: PlayerDeals.CompanyListing, currency: String, rate: Double, today: Int)
-    func sendOffer(listingID: String, price: Double, cash: Double) async throws
+    func sendOffer(listingID: String, price: Double, cash: Double) async throws -> String
     func answer(offerID: String, accepted: Bool) async throws -> String
     func reportCash(_ cash: Double, rate: Double)
     func reverse(offerID: String) async throws
@@ -57,7 +57,7 @@ extension PlayerDealsService {
     var offersAnsweredLater: Bool { false }
     var offeredListings: Set<String> { [] }
     func publish(company: PlayerDeals.CompanyListing, currency: String, rate: Double, today: Int) { publish(company: company) }
-    func sendOffer(listingID: String, price: Double, cash: Double) async throws {}
+    func sendOffer(listingID: String, price: Double, cash: Double) async throws -> String { "" }
     func answer(offerID: String, accepted: Bool) async throws -> String { "" }
     func reportCash(_ cash: Double, rate: Double) {}
     func reverse(offerID: String) async throws {}
@@ -145,7 +145,7 @@ extension PlayerDealsService {
         }
     }
 
-    func sendDeskRequest(_ draft: DeskRequestDraft) async throws { try await desk.send(draft) }
+    func sendDeskRequest(_ draft: DeskRequestDraft) async throws -> String { try await desk.send(draft) }
 
     func priceLists(sellerID: String?, companyKey: String?) async -> [DeskPriceRow] {
         (try? await desk.priceLists(sellerID: sellerID, companyKey: companyKey)) ?? []
@@ -323,9 +323,9 @@ extension PlayerDealsService {
             .sorted { $0.strength != $1.strength ? $0.strength > $1.strength : $0.id < $1.id }
     }
 
-    func sendOffer(_ e: GameEngine, listing l: PlayerDeals.CompanyListing, price: Double) async throws {
+    func sendOffer(_ e: GameEngine, listing l: PlayerDeals.CompanyListing, price: Double) async throws -> String {
         let rate: Double = max(0.0001, e.settlementRate(l.currencyCode))
-        try await service.sendOffer(listingID: l.id, price: price / rate, cash: e.liquidCash / rate)
+        return try await service.sendOffer(listingID: l.id, price: price / rate, cash: e.liquidCash / rate)
     }
 
     func companyOffers(_ e: GameEngine) -> [PlayerDeals.CompanyListing] {

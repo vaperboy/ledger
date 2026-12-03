@@ -10,7 +10,7 @@ final class NavigationRoutingTests: XCTestCase {
             .companyCustomise(1), .dealerAddons(1), .companySettings(1), .hire(1), .app(.bank), .appTab(.news), .app(.profile),
             .entity("co1", .overview), .suppliers, .supplier(1, "line"), .chain(1), .franchising(1), .startup("s1"),
             .galleryEmpire("e"), .cabinet, .customise, .gallery, .saves, .galleryStates, .decisionChat(1),
-            .abroad(1), .loanTalk(nil), .bankerTalk(1), .box(.cabinet), .trophies, .storeShelf, .franchises
+            .abroad(1), .loanTalk(nil), .bankerTalk(1), .dealChat("d1", "Ada"), .box(.cabinet), .trophies, .storeShelf, .franchises
         ]
     }
 

@@ -237,7 +237,7 @@ struct FriendsScreen: View {
 
     private func openChat(_ p: PlayerProfile, gift: Bool) {
         chatGift = gift
-        if let me = online.accountID { thread = ServerChatThread(thread: .friend(me, p.id), me: me, other: p.id) }
+        if let me = online.accountID { thread = ServerChatThread(thread: .friend(me, p.id), me: me, other: p.id, otherName: p.displayName) }
         chat = p
     }
 

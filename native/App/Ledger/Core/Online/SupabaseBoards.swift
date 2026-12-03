@@ -15,7 +15,9 @@ extension SupabaseOnlineService {
         _ = try await rpcData("publish_leaderboard", ["p_net_worth": netWorth, "p_trading_result": tradingResult, "p_game_week": week])
     }
 
-    func leaderboardRows() async throws -> [LeaderboardRow] { try decode([LeaderboardRow].self, try await rpcData("read_leaderboards")) }
+    func leaderboardRows(scope: LeaderboardScope) async throws -> [LeaderboardRow] {
+        try decode([LeaderboardRow].self, try await rpcData("read_leaderboards", ["p_scope": scope.rawValue]))
+    }
 }
 
 actor SupabaseLeaderboardService: LeaderboardService {
@@ -28,8 +30,8 @@ actor SupabaseLeaderboardService: LeaderboardService {
         try? await online.publishLeaderboard(netWorth: mine.netWorth, tradingResult: mine.tradingResult, week: mine.week)
     }
 
-    func submissions() async -> [LeaderboardSubmission] {
-        guard let rows = try? await online.leaderboardRows() else { return [] }
+    func submissions(scope: LeaderboardScope) async -> [LeaderboardSubmission] {
+        guard let rows = try? await online.leaderboardRows(scope: scope) else { return [] }
         return rows.map { (r: LeaderboardRow) -> LeaderboardSubmission in
             LeaderboardSubmission(playerID: r.playerID, name: r.name, week: r.week, netWorth: r.netWorth, tradingResult: r.tradingResult)
         }

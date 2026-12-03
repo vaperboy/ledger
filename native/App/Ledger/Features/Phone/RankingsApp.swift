@@ -53,6 +53,7 @@ struct RankingsBoards: View {
     @Environment(OnlineSession.self) private var online
     @Environment(\.mbMotion) private var motion
     @State private var kind: LeaderboardKind = .netWorth
+    @State private var scope: LeaderboardScope = .global
     @State private var others: [LeaderboardSubmission] = []
     @State private var loaded = false
     @State private var realCount: Int?
@@ -77,10 +78,20 @@ struct RankingsBoards: View {
                             identifier: { (k: LeaderboardKind) -> String in "board-kind-\(k.rawValue)" })
                     .padding(.horizontal, MB.Space.page).padding(.top, MB.Space.s).padding(.bottom, MB.Space.xs)
                     .frame(maxWidth: 560).frame(maxWidth: .infinity)
+                MBSegmented(selection: $scope, items: LeaderboardScope.allCases,
+                            title: { (s: LeaderboardScope) -> String in s.title },
+                            style: .range, label: "Scope",
+                            identifier: { (s: LeaderboardScope) -> String in "board-scope-\(s.rawValue)" })
+                    .padding(.horizontal, MB.Space.page).padding(.bottom, MB.Space.xs)
+                    .frame(maxWidth: 560).frame(maxWidth: .infinity)
                 MBPager(items: LeaderboardKind.allCases, selection: $kind) { (_: LeaderboardKind) in content(e) }
             }
             .task(id: e.state.week) { await load(e) }
             .onChange(of: kind) { _, _ in Task { await refresh(e) } }
+            .onChange(of: scope) { _, _ in
+                loaded = false
+                Task { await load(e) }
+            }
         }
     }
 
@@ -90,7 +101,7 @@ struct RankingsBoards: View {
             if loaded, realCount == 0, online.offline {
                 MBEmptyState.error(title: "You are offline, so other players could not be loaded.", retry: { Task { await load(e) } })
             } else if loaded, realCount == 0 {
-                MBEmptyState.nothingYet(title: "No other players are on the board yet.")
+                MBEmptyState.nothingYet(title: emptyTitle)
             }
             if loaded, let b = board {
                 lists(b)
@@ -106,6 +117,22 @@ struct RankingsBoards: View {
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if loaded, let y = board?.you { yourBar(y) }
+        }
+    }
+
+    private var emptyTitle: String {
+        switch scope {
+        case .global: return "No other players are on the board yet."
+        case .city: return "No other players in your city yet."
+        case .country: return "No other players in your country yet."
+        }
+    }
+
+    private var scopeSuffix: String {
+        switch scope {
+        case .global: return ""
+        case .city: return " in your city"
+        case .country: return " in your country"
         }
     }
 
@@ -275,13 +302,13 @@ struct RankingsBoards: View {
         }
         let you: RankRowLine? = view.you.map(lines)
         var context: String = ""
-        if let y = you { context = y.valueText + " \u{00B7} \(view.count) players" }
+        if let y = you { context = y.valueText + " \u{00B7} \(view.count) players" + scopeSuffix }
         return RankBoardSummary(heroRank: view.you?.rank, heroContext: context, count: view.count,
                                 top: view.top.map(lines), around: view.around.map(lines), you: you)
     }
 
     private func climb(_ b: RankBoardSummary, week: Int) -> RankReplay? {
-        guard let you = b.you else { return nil }
+        guard scope == .global, let you = b.you else { return nil }
         let d = UserDefaults.standard
         let rankKey = "rankings.lastRank.\(kind.rawValue)"
         let weekKey = "rankings.lastWeek.\(kind.rawValue)"
@@ -350,7 +377,9 @@ struct RankingsBoards: View {
             await Self.service.publish(me)
             UserDefaults.standard.set(e.state.week, forKey: Self.publishedKey)
         }
-        let real: [LeaderboardSubmission] = await Self.service.submissions().filter { (s: LeaderboardSubmission) -> Bool in s.playerID != me.playerID }
+        let wanted: LeaderboardScope = scope
+        let real: [LeaderboardSubmission] = await Self.service.submissions(scope: wanted).filter { (s: LeaderboardSubmission) -> Bool in s.playerID != me.playerID }
+        guard wanted == scope else { return }
         others = real
         realCount = real.count
         profiles = Dictionary(OnlineDirectoryCache.players.map { (p: PlayerProfile) -> (String, PlayerProfile) in (p.id, p) }, uniquingKeysWith: { a, _ in a })

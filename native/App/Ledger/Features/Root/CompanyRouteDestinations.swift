@@ -57,6 +57,7 @@ struct CompanyRouteDestination: View {
             case .contractTalk(let c, let p, let t): ContractDiscussionHost(companyID: c, personID: p, startTopic: t)
             case .reviewTalk(let c, let p): OwnerReviewHost(companyID: c, personID: p)
             case .buyerTalk(let c, let o): BuyerTalkSheet(companyID: c, offerID: o)
+            case .dealChat(let id, let name): DealChatHost(deal: id, otherName: name)
             case .bankerTalk(let id): BankerTalkHost(loanID: id)
             case .loanTalk(let prefill): BankLoanApplyFlow(prefill: prefill)
             case .box(let kind): BoxView(kind: kind)

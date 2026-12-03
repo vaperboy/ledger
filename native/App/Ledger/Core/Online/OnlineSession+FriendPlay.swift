@@ -36,7 +36,7 @@ extension OnlineSession {
 
     private func noteRichPass(store: GameStore) async {
         guard let id = accountID, store.engine != nil else { return }
-        let rows: [LeaderboardSubmission] = await LeaderboardBackend.make().submissions()
+        let rows: [LeaderboardSubmission] = await LeaderboardBackend.make().submissions(scope: .global)
         guard !rows.isEmpty, let mine = store.engine?.leaderboardSubmission(playerID: id) else { return }
         let rivals: [RichRival] = rows.filter { (r: LeaderboardSubmission) -> Bool in r.playerID != id }.map { (r: LeaderboardSubmission) -> RichRival in
             RichRival(id: r.playerID, name: r.name, netWorth: r.netWorth, isReal: true, visible: false)

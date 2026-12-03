@@ -77,7 +77,7 @@ protocol DeskService: AnyObject, Sendable {
     func priceLists(sellerID: String?, companyKey: String?) async throws -> [DeskPriceRow]
     func publish(_ prices: [DeskPricePost], removed: [DeskPricePost]) async throws
     func reportCash(_ report: DeskCashReport) async throws
-    func send(_ draft: DeskRequestDraft) async throws
+    func send(_ draft: DeskRequestDraft) async throws -> String
     func inbox() async throws -> [DeskInboxRow]
     func acknowledge(_ ids: [String]) async throws
     func answer(requestID: String, action: String, counter: Double?) async throws
@@ -89,7 +89,7 @@ final class MockDeskService: DeskService, @unchecked Sendable {
     func priceLists(sellerID: String?, companyKey: String?) async throws -> [DeskPriceRow] { [] }
     func publish(_ prices: [DeskPricePost], removed: [DeskPricePost]) async throws {}
     func reportCash(_ report: DeskCashReport) async throws {}
-    func send(_ draft: DeskRequestDraft) async throws { throw OnlineError.offline }
+    func send(_ draft: DeskRequestDraft) async throws -> String { throw OnlineError.offline }
     func inbox() async throws -> [DeskInboxRow] { [] }
     func acknowledge(_ ids: [String]) async throws {}
     func answer(requestID: String, action: String, counter: Double?) async throws {}
