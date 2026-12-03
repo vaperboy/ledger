@@ -64,11 +64,12 @@ final class DecisionsTests: XCTestCase {
 
     func testAnUnansweredDecisionTakesItsDefault() throws {
         var (e, id) = try engineWithCompany(weeks: 6)
+        let before = e.openDecisions.filter { $0.actionID == StrategicDecisions.action }.count
         e.update { s, data, ctx in
             let i = s.companyIndex(id)!
             _ = StrategicDecisions.fire(&s, StrategicDecisions.byID["s_burnout"]!, companyIndex: i, data: data, context: ctx)
         }
-        XCTAssertEqual(e.openDecisions.filter { $0.actionID == StrategicDecisions.action }.count, 1)
+        XCTAssertEqual(e.openDecisions.filter { $0.actionID == StrategicDecisions.action }.count, before + 1)
         for _ in 0..<(5 * 7) { e.nextDay() }
         XCTAssertTrue(e.openDecisions.filter { $0.actionID == StrategicDecisions.action }.isEmpty)
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty)

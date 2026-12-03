@@ -138,11 +138,12 @@ final class DataDecisionTests: XCTestCase {
     func testAnUnansweredDecisionTakesItsDefaultAndNeverRuinsTheCompany() throws {
         for spec in DataDecisions.specs.prefix(12) {
             var (e, id) = try engineWithCompany(weeks: 6)
+            let before = e.openDecisions.filter { $0.actionID == StrategicDecisions.action }.count
             e.update { s, data, ctx in
                 guard let i = s.companyIndex(id) else { return }
                 _ = StrategicDecisions.fire(&s, DataDecisions.definition(spec), companyIndex: i, data: data, context: ctx)
             }
-            XCTAssertEqual(e.openDecisions.filter { $0.actionID == StrategicDecisions.action }.count, 1, spec.id)
+            XCTAssertEqual(e.openDecisions.filter { $0.actionID == StrategicDecisions.action }.count, before + 1, spec.id)
             for _ in 0..<(8 * 7) { e.nextDay() }
             let done = e.state.inbox.first { $0.actionID == StrategicDecisions.action && $0.value("data")["id"].string == spec.id }
             XCTAssertEqual(done?.status, "done", spec.id)

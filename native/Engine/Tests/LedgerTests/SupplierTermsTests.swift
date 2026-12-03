@@ -239,7 +239,7 @@ final class SupplierTermsTests: XCTestCase {
 
     func testBusinessCustomerWhoPaysLatePutsTheMoneyInReceivables() throws {
         var e = try ChainsTests.engine()
-        let owner = ChainsTests.start(&e, "cafe")
+        let owner = ChainsTests.start(&e, "hardware")
         ChainsTests.play(&e, days: 6 * 7)
         e.update { s, _, _ in
             let o = s.companyIndex(owner)!

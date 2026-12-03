@@ -10,7 +10,7 @@ public enum CustomerMix {
         public var businesses: Double
     }
 
-    static let minimumConsumerShare = 0.4
+    static let minimumConsumerShare = 0.75
     static let businessOnlyShare = 0.9
     static let consumerOnlyShare = 0.05
     static let historyWeeks = 26

@@ -114,7 +114,7 @@ final class IntegrationBalanceTests: XCTestCase {
     func testSupplierEventCarriesTheCostFigure() throws {
         var (e, id) = try engine(weeks: 4)
         e.update { s, data, _ in
-            var mv = s.rest["mev"] ?? .object([:]); mv["seen"]["eco"] = .null; s.rest["mev"] = mv
+            var mv = s.rest["mev"] ?? .object([:]); mv["seen"]["eco"] = .null; mv["seen"]["ecoW"] = .null; s.rest["mev"] = mv
             MarketEvents.weekly(&s, data: data)
             s.week += 1
             s.economy.materials *= 1.10

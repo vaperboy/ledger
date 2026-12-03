@@ -20,7 +20,7 @@ final class CompanyModelDifferentialTests: XCTestCase {
             guard let co = w.state.company(Int(idStr)!), let bd = w.trade(co), !tuned.contains(bd.id) else { continue }
             let r = DemandModel.compute(co, bd, w)
             let tag = "\(e["type"].string)#\(idStr)"
-            var line = "\(tag): D swift \(String(format: "%.3f", r.customers)) vs \(String(format: "%.3f", e["D"].double))"
+            var line = "\(tag): D swift \(String(format: "%.3f", r.potential)) vs \(String(format: "%.3f", e["D"].double))"
             var bad = false
             for (name, v) in e["parts"].object {
                 guard let mine = r.part(name) ?? (name == "base" ? bd.normalDemand : nil) else {
@@ -29,7 +29,7 @@ final class CompanyModelDifferentialTests: XCTestCase {
                 }
                 if abs(mine - v.double) > 1e-6 * max(1, abs(v.double)) { line += " [\(name) \(String(format: "%.4f", mine)) vs \(String(format: "%.4f", v.double))]"; bad = true }
             }
-            if bad || abs(r.customers - e["D"].double) > 1e-6 * max(1, e["D"].double) { report.append(line) }
+            if bad || abs(r.potential - e["D"].double) > 1e-6 * max(1, e["D"].double) { report.append(line) }
         }
         XCTAssertTrue(report.isEmpty, "\n" + report.joined(separator: "\n"))
     }
