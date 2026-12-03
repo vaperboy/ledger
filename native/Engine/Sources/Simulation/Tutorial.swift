@@ -103,7 +103,6 @@ public extension GameEngine {
 
     private var tutorialHasSomethingToPrice: Bool {
         guard let co = state.companies.first(where: { (c: Company) -> Bool in c.status.isLive }) else { return false }
-        if needsFirstItemChoice(companyID: co.id) { return true }
         return salesItems(companyID: co.id).contains { (i: SalesItem) -> Bool in i.priceSetter.isOwner }
     }
 

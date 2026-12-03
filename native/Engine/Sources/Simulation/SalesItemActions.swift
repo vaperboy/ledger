@@ -7,42 +7,13 @@ import Businesses
 public extension GameEngine {
     func salesItems(companyID: Int) -> [SalesItem] {
         guard let co = state.company(companyID) else { return [] }
-        if SalesItems.firstChoicePending(co) { return [] }
         let hidden = SalesItems.hiddenIDs(co)
         let rows = SalesItems.rows(state, companyID: companyID, data: data)
         return hidden.isEmpty ? rows : rows.filter { !hidden.contains($0.id) }
     }
 
-    func needsFirstItemChoice(companyID: Int) -> Bool { state.company(companyID).map(SalesItems.firstChoicePending) ?? false }
-
-    func firstItemChoices(companyID: Int) -> [SalesItem] {
-        guard let co = state.company(companyID), SalesItems.firstChoicePending(co), let i = state.companyIndex(companyID),
-              let bd = data.catalog[co.type] else { return [] }
-        var seeded = state
-        SalesItems.seedStarters(&seeded, i, data: data)
-        let offered = Set(SalesItems.starterIDs(bd, SalesItems.items(seeded.companies[i], bd)))
-        return SalesItems.rows(seeded, companyID: companyID, data: data).filter { offered.contains($0.id) }
-    }
-
     func itemPriceRange(companyID: Int) -> ClosedRange<Double> {
         state.company(companyID).flatMap { data.catalog[$0.type] }.map { SalesItems.range(for: $0) } ?? SalesItems.priceRange
-    }
-
-    @discardableResult
-    mutating func chooseFirstItem(companyID: Int, itemID: String) -> SettingResult {
-        let data = self.data
-        let result = applySetting(refuse: { s in
-            guard let co = s.company(companyID), let bd = data.catalog[co.type] else { return "That company no longer exists." }
-            guard co.status == .open else { return "Only an open company sells things." }
-            guard SalesItems.firstChoicePending(co), let i = s.companyIndex(companyID) else { return "You have already chosen what to sell." }
-            var seeded = s
-            SalesItems.seedStarters(&seeded, i, data: data)
-            return SalesItems.starterIDs(bd, SalesItems.items(seeded.companies[i], bd)).contains(itemID) ? nil : "That choice is not on offer."
-        }, probe: { $0.companySnapshot(companyID) }) { s, d, _ in
-            SalesItems.settlePick(&s, companyID: companyID, keeping: itemID, data: d)
-        }
-        if !result.isRefused { tutorialSaw(.company) }
-        return result
     }
 
     func itemForecast(companyID: Int, itemID: String, price: Double, discountPercent: Double) -> ItemForecast {

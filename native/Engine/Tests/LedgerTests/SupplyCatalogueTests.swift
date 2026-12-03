@@ -96,15 +96,6 @@ final class SupplyCatalogueTests: XCTestCase {
         }
     }
 
-    func testNothingIsAskedBeforeTheFirstItemIsChosen() throws {
-        var (e, id) = try open("cafe")
-        e.update { s, _, _ in if let i = s.companyIndex(id) { SalesItems.markFirstChoicePending(&s, i) } }
-        XCTAssertTrue(e.supplyLines(companyID: id).isEmpty)
-        let pick = try XCTUnwrap(e.firstItemChoices(companyID: id).first)
-        XCTAssertFalse(e.chooseFirstItem(companyID: id, itemID: pick.id).isRefused)
-        XCTAssertFalse(e.supplyLines(companyID: id).isEmpty)
-    }
-
     func testServiceTradesAndVenuesShowLists() throws {
         for trade in ["barber", "dental", "law", "hotel", "plumber", "taxi", "bank", "resrent"] {
             let (e, id) = try open(trade)

@@ -179,25 +179,6 @@ final class SalesItemsTests: XCTestCase {
         XCTAssertEqual(wild.units, top.units, accuracy: 1e-9)
     }
 
-    func testPlayerStartedCompanyChoosesFirstItem() throws {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 7)
-        e.update { s, _, _ in Ledger.move(&s, .me, 90_000_000, why: "Test funds") }
-        guard case .success(let out) = e.startCompanyChoosingPremises(tradeID: "estate", cityID: e.state.player.cityID, size: 1, name: nil, pick: nil) else { throw XCTSkip("could not start") }
-        let id = out.companyID
-        XCTAssertTrue(e.needsFirstItemChoice(companyID: id))
-        XCTAssertTrue(e.salesItems(companyID: id).isEmpty, "nothing is chosen for the player")
-        e.update { s, _, _ in let i = s.companyIndex(id)!; s.companies[i].status = .open }
-        let starters = e.firstItemChoices(companyID: id)
-        XCTAssertGreaterThanOrEqual(starters.count, 2)
-        XCTAssertTrue(e.setItemPrice(companyID: id, itemID: starters[0].id, price: starters[0].marketPrice).isRefused, "no price before the first choice")
-        XCTAssertEqual(e.chooseFirstItem(companyID: id, itemID: starters[1].id), .applied)
-        XCTAssertFalse(e.needsFirstItemChoice(companyID: id))
-        XCTAssertEqual(e.salesItems(companyID: id).map { $0.id }, [starters[1].id])
-        XCTAssertTrue(e.chooseFirstItem(companyID: id, itemID: starters[0].id).isRefused, "the choice is made once")
-        XCTAssertEqual(e.addSalesItem(companyID: id, name: "Own item", isService: true), .applied)
-        XCTAssertEqual(e.salesItems(companyID: id).count, 2)
-    }
-
     func testPriceSetterIsOwnerUnlessSomeoneIsHired() throws {
         let (e, id) = try engine("estate", weeks: 1, opened: true)
         XCTAssertTrue(e.salesItems(companyID: id).allSatisfy { $0.priceSetter.isOwner })
@@ -260,48 +241,4 @@ final class SalesItemsTests: XCTestCase {
         XCTAssertEqual(wild.units, top.units, accuracy: 1e-9)
     }
 
-    func testOnlyTheChosenItemDrivesDemand() throws {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 7)
-        e.update { s, _, _ in Ledger.move(&s, .me, 90_000_000, why: "Test funds") }
-        guard case .success(let out) = e.startCompanyChoosingPremises(tradeID: "bakery", cityID: e.state.player.cityID, size: 1, name: nil, pick: nil) else { throw XCTSkip("could not start") }
-        let id = out.companyID
-        e.update { s, _, _ in let i = s.companyIndex(id)!; s.companies[i].status = .open }
-        func customers() -> Double {
-            let co = e.state.company(id)!
-            return DemandModel.compute(co, e.data.catalog[co.type]!, World(state: e.state, data: e.data)).customers
-        }
-        XCTAssertEqual(customers(), 0, "nothing is on sale before the choice")
-        let starters = e.firstItemChoices(companyID: id)
-        XCTAssertGreaterThanOrEqual(starters.count, 2)
-        let pick = starters[1]
-        XCTAssertEqual(e.chooseFirstItem(companyID: id, itemID: pick.id), .applied)
-        XCTAssertGreaterThan(customers(), 0)
-        for _ in 0..<2 { e.week() }
-        XCTAssertEqual(e.salesItems(companyID: id).map { $0.id }, [pick.id], "starters the module installs later stay out")
-        let co = e.state.company(id)!, bd = e.data.catalog[co.type]!
-        let list = SalesItems.items(co, bd)
-        XCTAssertEqual(list.first { $0.id == pick.id }?.unitShare ?? 0, 1, accuracy: 1e-9)
-        XCTAssertEqual(list.filter { $0.id != pick.id }.reduce(0.0) { $0 + $1.unitShare }, 0, accuracy: 1e-9, "hidden starters have no customers")
-        let rows = SalesItems.rows(e.state, companyID: id, data: e.data)
-        XCTAssertTrue(rows.filter { $0.id != pick.id }.allSatisfy { $0.weeklyUnits == 0 && $0.weeklyRevenue == 0 })
-        let hidden = try XCTUnwrap(rows.first { $0.id != pick.id })
-        XCTAssertTrue(e.setItemPrice(companyID: id, itemID: hidden.id, price: hidden.marketPrice).isRefused)
-        XCTAssertEqual(e.setItemPrice(companyID: id, itemID: pick.id, price: pick.marketPrice * 0.9), .applied)
-        XCTAssertLessThan(SalesItems.demandFactor(e.state.company(id)!), 1.5)
-        XCTAssertGreaterThan(SalesItems.demandFactor(e.state.company(id)!), 1)
-    }
-
-    func testOnboardingCompanyHasTheFirstChoice() throws {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 7, story: .fresh, tradeID: "bakery", companyName: "Test Bakery", chooseFirstItem: true)
-        let id = try XCTUnwrap(e.state.companies.first).id
-        XCTAssertTrue(e.needsFirstItemChoice(companyID: id))
-        XCTAssertTrue(e.salesItems(companyID: id).isEmpty)
-        let co = e.state.company(id)!
-        XCTAssertEqual(DemandModel.compute(co, e.data.catalog[co.type]!, World(state: e.state, data: e.data)).customers, 0)
-        let pick = try XCTUnwrap(e.firstItemChoices(companyID: id).first)
-        XCTAssertEqual(e.chooseFirstItem(companyID: id, itemID: pick.id), .applied)
-        XCTAssertEqual(e.salesItems(companyID: id).map { $0.id }, [pick.id])
-        let plain = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 7, story: .fresh, tradeID: "bakery", companyName: "Test Bakery")
-        XCTAssertFalse(plain.needsFirstItemChoice(companyID: try XCTUnwrap(plain.state.companies.first).id))
-    }
 }

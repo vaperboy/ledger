@@ -14,11 +14,10 @@ public struct SetupChoices: Equatable, Sendable {
     public var optionalEquipment = false
     public var team: CompanySetup.SetupOptions.Team = .minimum
     public var putInto: Double? = nil
-    public var chooseFirstItem = true
     public var channel: SalesChannel? = nil
-    public init(stock: Stock = .full, optionalEquipment: Bool = false, team: CompanySetup.SetupOptions.Team = .minimum, putInto: Double? = nil, chooseFirstItem: Bool = true,
+    public init(stock: Stock = .full, optionalEquipment: Bool = false, team: CompanySetup.SetupOptions.Team = .minimum, putInto: Double? = nil,
                 channel: SalesChannel? = nil) {
-        self.stock = stock; self.optionalEquipment = optionalEquipment; self.team = team; self.putInto = putInto; self.chooseFirstItem = chooseFirstItem
+        self.stock = stock; self.optionalEquipment = optionalEquipment; self.team = team; self.putInto = putInto;
         self.channel = channel
     }
 }
@@ -303,7 +302,6 @@ public extension GameEngine {
                 var f = s.companies[i].value("flags")
                 f["stockShare"] = .number(choices.stock.share)
                 s.companies[i].set("flags", f)
-                if choices.chooseFirstItem { SalesItems.markFirstChoicePending(&s, i) }
             }
             var options = CompanySetup.SetupOptions(team: choices.team, optionalEquipment: choices.optionalEquipment, payrollMonthsReserve: 2, equipmentInPlace: true, teamInPlace: true)
             options.applyDocuments = false; options.autoPremises = false; options.buyProperty = false

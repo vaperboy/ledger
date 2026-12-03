@@ -65,7 +65,7 @@ public struct SupplyGroup: Identifiable, Equatable, Sendable {
 
 public extension GameEngine {
     func supplyLines(companyID: Int) -> [SupplyGroup] {
-        guard let co = state.company(companyID), co.status.isLive, let bd = data.catalog[co.type], !SalesItems.firstChoicePending(co) else { return [] }
+        guard let co = state.company(companyID), co.status.isLive, let bd = data.catalog[co.type]  else { return [] }
         let inputs = supplierInputs(companyID: companyID)
         let sold = salesItems(companyID: companyID)
         let sellsProducts = sold.isEmpty || sold.contains { !$0.isService }

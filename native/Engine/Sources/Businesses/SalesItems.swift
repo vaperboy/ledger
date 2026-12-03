@@ -70,17 +70,6 @@ public enum SalesItems {
 
     static let pickKey = "pick1"
 
-    public static func firstChoicePending(_ co: Company) -> Bool { co.value(pickKey)["p"].bool }
-
-    public static func markFirstChoicePending(_ s: inout GameState, _ i: Int) { s.companies[i].set(pickKey, .object(["p": .bool(true)])) }
-
-    public static func seedStarters(_ s: inout GameState, _ i: Int, data: GameData) {
-        let status = s.companies[i].status
-        s.companies[i].status = .open
-        ItemHooks.weekly(&s, i, data: data)
-        s.companies[i].status = status
-    }
-
     static func localID(_ id: String) -> String {
         guard id.hasPrefix("w"), let sep = id.firstIndex(where: { $0 == "-" || $0 == "_" || $0 == ":" }) else { return id }
         let digits = id[id.index(after: id.startIndex)..<sep]
@@ -88,45 +77,11 @@ public enum SalesItems {
         return String(id[id.index(after: sep)...])
     }
 
-    public static func starterIDs(_ bd: Trade, _ list: [Item]) -> [String] {
-        guard list.count > 3 else { return list.map(\.id) }
-        let named = bd.raw["starters"].array.map(\.string)
-        let byLocal = Dictionary(list.map { (localID($0.id), $0.id) }, uniquingKeysWith: { a, _ in a })
-        let fromData = named.compactMap { byLocal[$0] }
-        if named.count == 3, fromData.count == 3, Set(fromData).count == 3 { return fromData }
-        let byPrice = list.sorted { $0.ratio != $1.ratio ? $0.ratio < $1.ratio : $0.id < $1.id }
-        let third = max(1, byPrice.count / 3)
-        let maxShare = byPrice.map(\.unitShare).max() ?? 0
-        let cheap = byPrice.prefix(third).max { $0.unitShare < $1.unitShare }
-        let top = byPrice.suffix(third)
-        let dear = top.filter { $0.unitShare >= 0.15 * maxShare }.max { $0.ratio < $1.ratio } ?? top.last
-        guard let c = cheap, let d = dear, c.id != d.id else { return byPrice.prefix(3).map(\.id) }
-        let mid = byPrice.filter { $0.id != c.id && $0.id != d.id }.min { abs($0.ratio - 1) < abs($1.ratio - 1) }
-        return [c.id] + (mid.map { [$0.id] } ?? []) + [d.id]
-    }
-
     static func onSaleNames(_ co: Company, _ bd: Trade) -> Set<String> {
         let hidden = hiddenIDs(co)
         return Set(items(co, bd).filter { !hidden.contains($0.id) }.map { $0.name.lowercased() })
     }
 
-    public static func settlePick(_ s: inout GameState, companyID: Int, keeping: String?, data: GameData) {
-        guard let i = s.companyIndex(companyID), firstChoicePending(s.companies[i]) else { return }
-        seedStarters(&s, i, data: data)
-        guard let bd = data.catalog[s.companies[i].type] else { return }
-        let all = stored(s.companies[i], bd)
-        let hide = all.map(\.id).filter { $0 != keeping }
-        let keep: [JSONValue] = keeping.map { [JSONValue.string($0)] } ?? []
-        store(&s, i, all)
-        s.companies[i].set(pickKey, .object(["p": .bool(false), "hide": .array(hide.map { .string($0) }), "only": .bool(true), "keep": .array(keep)]))
-    }
-
-    static func gate(_ ctx: inout CompanyWeek.WeekContext, _ co: Company) {
-        guard firstChoicePending(co) else { return }
-        ctx.units = 0; ctx.rev = 0; ctx.D = 0; ctx.util = 0
-    }
-
-    static func demandGate(_ co: Company) -> Double { firstChoicePending(co) ? 0 : 1 }
 
     static func shaped(_ co: Company, _ list: [Item]) -> [Item] {
         let hidden = hiddenIDs(co)
@@ -139,7 +94,7 @@ public enum SalesItems {
     public static func hiddenIDs(_ co: Company) -> Set<String> {
         let pick = co.value(pickKey)
         var out = Set(pick["hide"].array.map(\.string))
-        guard pick["only"].bool, !pick["p"].bool else { return out }
+        guard pick["only"].bool else { return out }
         let chosen = Set(pick["keep"].array.map(\.string))
         for id in co.value(key).array.map({ $0["id"].string }) where !chosen.contains(id) && !isOwnerItemID(id) { out.insert(id) }
         return out

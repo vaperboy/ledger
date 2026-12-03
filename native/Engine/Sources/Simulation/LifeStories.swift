@@ -44,7 +44,7 @@ public extension GameEngine {
 }
 
 enum LifeStories {
-    static func applyFresh(_ s: inout GameState, data: GameData, context: FinanceContext, tradeID: String, name: String, chooseFirstItem: Bool = false) -> Bool {
+    static func applyFresh(_ s: inout GameState, data: GameData, context: FinanceContext, tradeID: String, name: String) -> Bool {
         guard TradeUnlocks.isStarter(tradeID), let bd = data.catalog[tradeID], SpecialFamilies.isStartable(bd), let country = data.countries[s.homeCountryCode],
               let city = country.city(s.player.cityID) ?? country.cities.first else { return false }
         let size = CompanySetup.recommendedSize(bd, city: city)
@@ -67,7 +67,6 @@ enum LifeStories {
         StartGrant.pay(&s, companyID: id, amount: grant)
         s.rest["start"] = .object(["story": .string(LifeStory.fresh.rawValue), "cash": .number(savings + grant), "own": .number(savings), "grant": .number(grant),
                                    "loan": .number(loan), "weeks": .number(weeks)])
-        if chooseFirstItem { SalesItems.markFirstChoicePending(&s, i) }
         return s.companies[i].status == .open
     }
 

@@ -40,7 +40,7 @@ public struct GameEngine: Sendable {
     public static func loadResources() throws -> (GameData, EventLibrary, MarketingTables) { try bundledResources.get() }
 
     public static func newGame(countryCode: String, playerName: String, cityID: String? = nil, seed: Int? = nil, story: LifeStory = .loan, ambition: String? = nil,
-                               tradeID: String? = nil, companyName: String? = nil, chooseFirstItem: Bool = false, channel: SalesChannel? = nil,
+                               tradeID: String? = nil, companyName: String? = nil, tutorial: Bool = false, channel: SalesChannel? = nil,
                                admins: Set<String>? = nil, worldRules: WorldRules? = nil) throws -> GameEngine {
         let (data, events, marketing) = try loadResources()
         guard let country = data.countries[countryCode] ?? data.countries.countries.first else { throw CocoaError(.fileReadUnknown) }
@@ -89,10 +89,10 @@ public struct GameEngine: Sendable {
             state.note("Welcome to Ledger. You have a start-up loan of \(currency.display(loan)). Open your first business with + on the Company tab.", tone: "good")
         } else if story == .fresh {
             let ctx = FinanceContext(countries: data.countries, trades: data.catalog)
-            guard let tradeID, LifeStories.applyFresh(&state, data: data, context: ctx, tradeID: tradeID, name: companyName ?? "", chooseFirstItem: chooseFirstItem) else { throw CocoaError(.fileReadUnknown) }
+            guard let tradeID, LifeStories.applyFresh(&state, data: data, context: ctx, tradeID: tradeID, name: companyName ?? "") else { throw CocoaError(.fileReadUnknown) }
             if let channel, SalesChannel.canChoose(channel, tradeID: tradeID), let first = state.companies.indices.first { state.companies[first].set("chan", channel.rawValue) }
             state.note("Welcome to Ledger. \(state.companies.first?.name ?? "Your business") is open. Pick what it sells first; the guide shows where to press.", tone: "good")
-            if chooseFirstItem { Tutorial.start(&state) }
+            if tutorial { Tutorial.start(&state) }
         } else {
             let ctx = FinanceContext(countries: data.countries, trades: data.catalog)
             guard LifeStories.applyHeir(&state, data: data, context: ctx) else { throw CocoaError(.fileReadUnknown) }

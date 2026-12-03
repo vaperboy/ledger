@@ -96,7 +96,6 @@ public extension SalesItems {
     static func refusal(_ s: GameState, companyID: Int, itemID: String?, data: GameData) -> String? {
         guard let co = s.company(companyID), let bd = data.catalog[co.type] else { return "That company no longer exists." }
         guard co.status == .open else { return "Only an open company sets item prices." }
-        if firstChoicePending(co), itemID != nil { return "Choose what you sell first." }
         if let id = itemID, hiddenIDs(co).contains(id) { return "That item no longer exists." }
         if let id = itemID, !items(co, bd).contains(where: { $0.id == id }) { return "That item no longer exists." }
         return nil
@@ -134,7 +133,6 @@ public extension SalesItems {
     }
 
     static func add(_ s: inout GameState, companyID: Int, name: String, isService svc: Bool, data: GameData) {
-        settlePick(&s, companyID: companyID, keeping: nil, data: data)
         if let i = s.companyIndex(companyID), let bd = data.catalog[s.companies[i].type] {
             let co = s.companies[i]
             MarketPressure.addLift(&s, i, lift: MarketPressure.addedLift(co, category: svc != isService(bd), rivalCount: Rivals.rivals(s, for: co).count))

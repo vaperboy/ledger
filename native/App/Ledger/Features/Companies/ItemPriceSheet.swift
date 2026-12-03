@@ -18,16 +18,13 @@ struct ItemsList: View {
     var cur: Currency
     var onOpen: (String) -> Void
     var onAdd: () -> Void
-    var onChosen: (String) -> Void = { _ in }
 
     var body: some View {
         let noun: String = summary.service ? "service" : "product"
         return VStack(alignment: .leading, spacing: MB.Space.s) {
             Text(summary.service ? "Services" : "Products").mbText(.overline, color: MB.inkSoft)
             VStack(spacing: 0) {
-                if summary.items.isEmpty && summary.needsFirstChoice {
-                    FirstItemPicker(engine: engine, company: company, noun: noun, onAddOwn: onAdd, onChosen: onChosen)
-                } else if summary.items.isEmpty {
+                if summary.items.isEmpty {
                     MBEmptyState.nothingYet(title: company.status == .open ? "Nothing is on sale yet. Add what you sell." : "Nothing is on sale yet.")
                 }
                 VStack(spacing: 0) {

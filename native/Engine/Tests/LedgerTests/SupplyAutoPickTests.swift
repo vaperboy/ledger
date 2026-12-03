@@ -6,11 +6,8 @@ import Simulation
 
 final class SupplyAutoPickTests: XCTestCase {
     private func opened(_ trade: String, seed: Int = 3) throws -> (GameEngine, Int) {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: seed, story: .fresh, tradeID: trade, chooseFirstItem: true)
+        let e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: seed, story: .fresh, tradeID: trade, tutorial: true)
         let id = try XCTUnwrap(e.state.companies.first?.id)
-        if let choice = e.firstItemChoices(companyID: id).first {
-            XCTAssertFalse(e.chooseFirstItem(companyID: id, itemID: choice.id).isRefused, trade)
-        }
         return (e, id)
     }
 

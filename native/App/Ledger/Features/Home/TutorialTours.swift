@@ -12,7 +12,7 @@ enum FirstRunFlags {
 
 enum CoachStop: Hashable {
     case nextDay, homeCompany
-    case firstPick, firstItemRow, itemPrice, goalCard, inboxGuided
+    case firstItemRow, itemPrice, goalCard, inboxGuided
     case tabBar, customTab, tabItem(String)
     case groupCard
     case phoneInbox
@@ -90,7 +90,6 @@ enum CoachTours {
         case .setPrice:
             return [
                 CoachMark(stop: .itemPrice, text: "Set your price, then save."),
-                CoachMark(stop: .firstPick, text: "Pick what you sell first."),
                 CoachMark(stop: .firstItemRow, text: "Tap your product to price it."),
                 CoachMark(stop: .companyTabs, text: "Tap Sales to find your product."),
                 CoachMark(stop: .homeCompany, text: "Open your company to set a price."),

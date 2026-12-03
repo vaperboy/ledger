@@ -450,7 +450,7 @@ final class GameStore {
     func newGame(name: String, countryCode: String, story: LifeStory = .loan, cityID: String? = nil, ambition: String? = nil, tradeID: String? = nil, companyName: String? = nil, channel: SalesChannel? = nil) async -> Bool {
         RememberedDetails.clearAll()
         let r: Result<GameEngine, Error> = await Task.detached(priority: .userInitiated) {
-            Result { try GameEngine.newGame(countryCode: countryCode, playerName: name, cityID: cityID, story: story, ambition: ambition, tradeID: tradeID, companyName: companyName, chooseFirstItem: true, channel: channel) }
+            Result { try GameEngine.newGame(countryCode: countryCode, playerName: name, cityID: cityID, story: story, ambition: ambition, tradeID: tradeID, companyName: companyName, tutorial: true, channel: channel) }
         }.value
         switch r {
         case .success(var e):

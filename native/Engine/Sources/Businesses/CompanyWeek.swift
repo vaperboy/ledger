@@ -81,8 +81,7 @@ public enum CompanyWeek {
 
     static func openWeek(_ s: inout GameState, _ i: Int, _ bd: Trade, _ data: GameData, _ marketing: MarketingTables) {
         if RentalFinance.handles(bd) {
-            var ctx = RentalFinance.week(&s, i, bd, data: data)
-            SalesItems.gate(&ctx, s.companies[i])
+            let ctx = RentalFinance.week(&s, i, bd, data: data)
             book(&s, i, bd, ctx, data: data)
             weekEnd(&s, i, bd, ctx, data: data, marketing: marketing)
             return
@@ -106,11 +105,10 @@ public enum CompanyWeek {
             return
         }
         if bd.family == "project" || SpecialFamilies.handles(bd) {
-            var ctx = bd.family != "project" ? SpecialFamilies.week(&s, i, bd, data)
+            let ctx = bd.family != "project" ? SpecialFamilies.week(&s, i, bd, data)
                 : ProjectModel.isDeveloper(bd)
                 ? ProjectDeveloper.week(&s, i, bd, data: data, context: FinanceContext(countries: data.countries, trades: data.catalog))
                 : ProjectWeek.closeWeek(&s, i, bd, data: data)
-            if ProjectModel.isDeveloper(bd) || bd.family != "project" { SalesItems.gate(&ctx, s.companies[i]) }
             book(&s, i, bd, ctx, data: data)
             weekEnd(&s, i, bd, ctx, data: data, marketing: marketing)
             return

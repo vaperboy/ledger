@@ -6,7 +6,7 @@ import Simulation
 
 final class TutorialTests: XCTestCase {
     private func fresh(_ trade: String = "cafe", seed: Int = 11) throws -> GameEngine {
-        try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: seed, story: .fresh, tradeID: trade, chooseFirstItem: true)
+        try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: seed, story: .fresh, tradeID: trade, tutorial: true)
     }
 
     private func companyID(_ e: GameEngine) throws -> Int { try XCTUnwrap(e.state.companies.first?.id) }
@@ -16,9 +16,6 @@ final class TutorialTests: XCTestCase {
         let id = try companyID(e)
         e.tutorialSaw(.company)
         XCTAssertEqual(e.tutorialStep, .setPrice)
-        let choice = try XCTUnwrap(e.firstItemChoices(companyID: id).first)
-        XCTAssertFalse(e.chooseFirstItem(companyID: id, itemID: choice.id).isRefused)
-        XCTAssertEqual(e.tutorialStep, .setPrice, "picking the product is not yet setting its price")
         let item = try XCTUnwrap(e.salesItems(companyID: id).first)
         return (e, id, item)
     }
@@ -57,14 +54,6 @@ final class TutorialTests: XCTestCase {
         XCTAssertEqual(e.tutorialStep, .setPrice, "seeing the company again changes nothing")
     }
 
-    func testPickingTheFirstProductCountsAsOpeningTheCompany() throws {
-        var e = try fresh()
-        let id = try companyID(e)
-        let choice = try XCTUnwrap(e.firstItemChoices(companyID: id).first)
-        XCTAssertFalse(e.chooseFirstItem(companyID: id, itemID: choice.id).isRefused)
-        XCTAssertEqual(e.tutorialStep, .setPrice)
-    }
-
     func testSeeingTheInboxEarlyDoesNotSkipTheCompany() throws {
         var e = try fresh()
         e.tutorialSaw(.inbox)
@@ -100,8 +89,6 @@ final class TutorialTests: XCTestCase {
     func testPricingFromAnywhereAlsoCountsTheOpenStep() throws {
         var e = try fresh()
         let id = try companyID(e)
-        let choice = try XCTUnwrap(e.firstItemChoices(companyID: id).first)
-        e.update { s, d, _ in SalesItems.settlePick(&s, companyID: id, keeping: choice.id, data: d) }
         XCTAssertEqual(e.tutorialStep, .openCompany)
         let item = try XCTUnwrap(e.salesItems(companyID: id).first)
         XCTAssertFalse(e.setItemPrice(companyID: id, itemID: item.id, price: item.price).isRefused)
