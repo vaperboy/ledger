@@ -2,6 +2,7 @@ import SwiftUI
 import GameCore
 import Businesses
 import Simulation
+import Countries
 
 struct MarketTickerSummary: ScreenSummary {
     var items: [MBTickerItem]
