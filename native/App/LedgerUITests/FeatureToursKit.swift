@@ -743,9 +743,14 @@ class FeatureTourCase: XCTestCase {
         var verdict: String? = nil
         var sides: [String] = []
         let top: [String] = placeKeys(hits())
+        let gutter: CGFloat = w.minX + 12
+        var travelled: CGFloat = 0
+        var previous: [Hit] = []
         while swipes < 7 {
             let hs: [Hit] = hits()
             if popupUp() { break }
+            if !previous.isEmpty { travelled += scrollShift(previous, hs) }
+            previous = hs
             for c in sideClips(hs) where !sides.contains(c) { sides.append(c) }
             let barTop: CGFloat = hs.filter { $0.id.hasPrefix("tab-") && $0.type == .button }.map { $0.frame.minY }.min() ?? w.maxY
             var lowestMax: CGFloat = 0
@@ -767,16 +772,27 @@ class FeatureTourCase: XCTestCase {
                 break
             }
             last = key
-            dragPage(-420)
+            dragPage(-420, x: gutter)
             swipes += 1
         }
         var back = 0
-        while back < swipes && !atPlace(top) {
-            dragPage(420)
+        while travelled > 16 && back < 9 && !atPlace(top) {
+            let d: CGFloat = min(400, travelled - 6)
+            dragPage(d, x: gutter)
+            travelled -= d
             back += 1
         }
         if !sides.isEmpty { verdict = (verdict.map { $0 + "; " } ?? "") + "cut at the side: " + sides.prefix(3).joined(separator: ", ") }
         return verdict
+    }
+
+    func scrollShift(_ before: [Hit], _ after: [Hit]) -> CGFloat {
+        var old: [String: CGFloat] = [:]
+        for h in before where !h.label.isEmpty && !h.id.hasPrefix("tab-") { old["\(h.id)|\(h.label)"] = h.frame.minY }
+        let deltas: [CGFloat] = after.compactMap { (h: Hit) -> CGFloat? in old["\(h.id)|\(h.label)"].map { $0 - h.frame.minY } }
+            .filter { abs($0) > 0.5 }
+            .sorted()
+        return deltas.isEmpty ? 0 : max(0, deltas[deltas.count / 2])
     }
 
     func placeKeys(_ hs: [Hit]) -> [String] {

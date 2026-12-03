@@ -162,7 +162,7 @@ extension FeatureToursTests {
             guard prepare() else { return .skip("screen not reachable in this game") }
             let before: TourSig = signature()
             guard let button = find(wait: 3, { $0.id == id && $0.type == .button }) else { return .fail("no \(id) button: " + tabState()) }
-            hold(button, 1.3)
+            hold(button, 1.8)
             guard let receipt = find(wait: 3, { $0.id == "receipt" }) else { return .fail("no receipt within 3 s of holding \(id)") }
             tapCenter(receipt)
             pause(0.5)
@@ -247,7 +247,7 @@ extension FeatureToursTests {
             if case .fail(let m) = primaryInView("confirm-go") { problems.append("ticket: " + m) }
             problems.append(contentsOf: rawProblems("market ticket"))
             if find(wait: 1, { $0.id == "ticket-refusal" }) != nil { return .fail("the ticket refused 500: \(signature().text)") }
-            guard let go = find(wait: 3, { $0.id == "confirm-go" && $0.type == .button }) else { return .fail("no hold-to-buy button on the ticket") }
+            guard let go = find(wait: 3, { $0.id == "confirm-go" || ($0.label.hasPrefix("Hold to buy") && $0.frame.height >= 30) }) else { return .fail("no hold-to-buy button on the ticket: " + tabState()) }
             _ = hold(go, 1.6)
             guard find(wait: 6, { $0.label.localizedCaseInsensitiveContains("Filled") }) != nil || !popupUp(2) else { return .fail("holding did not fill the order: \(signature().text)") }
             var n = 0
