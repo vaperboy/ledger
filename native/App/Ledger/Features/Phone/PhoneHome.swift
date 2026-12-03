@@ -128,6 +128,9 @@ struct PhoneHome: View {
                     .mbText(.micro, color: reason != nil ? MB.inkFaint : MB.inkSoft)
                     .lineLimit(1)
                     .mbTravelSource(id: "name-app.\(app.rawValue)", text: app.title)
+                if let reason {
+                    Text(reason).mbText(.micro, color: MB.inkFaint).lineLimit(2).multilineTextAlignment(.center)
+                }
             }
             .frame(maxWidth: .infinity)
         }

@@ -3,6 +3,7 @@ import SwiftUI
 struct MBTabBar: View {
     static let height: CGFloat = 62 + 8
 
+    let tabs: [AppTab]
     let selection: AppTab
     let badges: [AppTab: Int]
     let locked: Set<AppTab>
@@ -12,8 +13,9 @@ struct MBTabBar: View {
     @Namespace private var ns
     @Environment(\.mbMotion) private var motion
 
-    init(selection: AppTab, badges: [AppTab: Int], locked: Set<AppTab>,
+    init(tabs: [AppTab], selection: AppTab, badges: [AppTab: Int], locked: Set<AppTab>,
          onSelect: @escaping (AppTab) -> Void, onReselect: @escaping (AppTab) -> Void) {
+        self.tabs = tabs
         self.selection = selection
         self.badges = badges
         self.locked = locked
@@ -23,7 +25,7 @@ struct MBTabBar: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            ForEach(AppTab.allCases) { (tab: AppTab) in
+            ForEach(tabs) { (tab: AppTab) in
                 item(tab)
             }
         }

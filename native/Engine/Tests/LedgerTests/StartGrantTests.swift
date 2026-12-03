@@ -79,10 +79,13 @@ final class StartGrantTests: XCTestCase {
         XCTAssertNil(late["airline"].flatMap { $0 })
     }
 
-    func testInsuranceAndRivalsOpenEarly() {
-        XCTAssertLessThanOrEqual(LevelGates.level(.insurance), 4)
-        XCTAssertLessThanOrEqual(LevelGates.level(.rivals), 6)
-        XCTAssertGreaterThanOrEqual(LevelGates.level(.rivals), 5)
+    func testInsuranceAndRivalsOpenWithinTheProtectedWeeksOfADailyPlayer() throws {
+        let protectedWeeks = try Balance.bundled().firstYear.bankruptcyWeek
+        let weeklyXP = 7 * PlayerLevel.dailyXP + PlayerLevel.weekXP
+        for f in [LevelFeature.insurance, .rivals] {
+            XCTAssertLessThan(PlayerLevel.threshold(LevelGates.level(f)) / weeklyXP, protectedWeeks, f.rawValue)
+        }
+        XCTAssertLessThan(LevelGates.level(.insurance), LevelGates.level(.rivals))
     }
 
     func testTheGrantIsAShortRunwayInsideTheProtectedWeeks() throws {

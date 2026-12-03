@@ -11,8 +11,11 @@ public enum Gate: String, CaseIterable, Sendable {
 
     public var feature: LevelFeature? {
         switch self {
-        case .hiring, .bank, .accounting, .suppliers, .property, .weather, .airstay, .ownerHours: return nil
-        case .marketing, .reviews: return .marketing
+        case .hiring, .accounting, .property, .weather, .airstay, .ownerHours: return nil
+        case .bank: return .bank
+        case .suppliers: return .suppliers
+        case .marketing: return .marketing
+        case .reviews: return .rankings
         case .newCompany, .group: return .newCompany
         case .management: return .management
         case .insurance, .atlas: return .insurance
@@ -45,10 +48,8 @@ public struct UnlockRoadmapItem: Equatable, Sendable, Identifiable {
 public enum Gates {
     public static let richMultiple = 50.0
     public static let earlyHoursCap = 45.0
-    public static let nearLevels = 2
-    static let openKey = "gateG"
 
-    static let coreTitles: [Gate: String] = [.hiring: "Hiring", .bank: "Bank", .accounting: "Accounting", .suppliers: "Suppliers", .property: "Property",
+    static let coreTitles: [Gate: String] = [.hiring: "Hiring", .accounting: "Accounting", .property: "Property",
                                              .weather: "Weather", .airstay: "AirStay", .ownerHours: "Owner hours", .group: "Group", .atlas: "Atlas", .reviews: "Reviews"]
 
     public static func title(_ g: Gate) -> String {
@@ -91,8 +92,8 @@ public enum Gates {
     }
 
     public static func visibility(_ g: Gate, _ s: GameState, data: GameData) -> GateVisibility {
-        guard let f = g.feature, !FeatureUnlocks.isUnlocked(f, s) else { return .open }
-        return FeatureUnlocks.unlockLevel(f) - LevelCurve.level(s) <= nearLevels ? .locked(FeatureUnlocks.lockLine(f)) : .hidden
+        guard let f = g.feature else { return .open }
+        return FeatureUnlocks.visibility(f, s)
     }
 
     public static func ownerHoursCap(_ s: GameState) -> Double {

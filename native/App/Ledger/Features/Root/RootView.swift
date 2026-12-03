@@ -106,21 +106,23 @@ struct PhoneShell: View {
         }
         .accessibilityAction(.escape) { store.returnToPreviousTab() }
         .overlay(alignment: .bottom) {
-            if store.awayReport == nil {
+            if showsBar {
                 MBDockBackdrop(height: MBTabBar.height)
                     .transition(.opacity)
             }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            if store.awayReport == nil {
-                MBTabBar(selection: store.tab, badges: [.phone: store.waitingCount, .company: store.events.homeBadge],
-                         locked: Set(AppTab.allCases.filter { store.tabLockReason($0) != nil }),
+            if showsBar {
+                MBTabBar(tabs: store.shownTabs, selection: store.tab, badges: [.phone: store.waitingCount, .company: store.events.homeBadge],
+                         locked: Set(store.shownTabs.filter { store.tabLockReason($0) != nil }),
                          onSelect: { store.selectTab($0) }, onReselect: { store.selectTab($0) })
                     .transition(.opacity)
             }
         }
-        .animation(MBMotion.resolved(.fade), value: store.awayReport == nil)
+        .animation(MBMotion.resolved(.fade), value: showsBar)
     }
+
+    private var showsBar: Bool { store.awayReport == nil && store.shownTabs.count > 1 }
 }
 
 struct SidebarShell: View {
@@ -140,7 +142,7 @@ struct SidebarShell: View {
                         .padding(.vertical, MB.Space.s)
                         .accessibilityElement(children: .combine)
                     }
-                    ForEach(AppTab.allCases) { (tab: AppTab) in
+                    ForEach(store.shownTabs) { (tab: AppTab) in
                         sidebarRow(tab)
                     }
                 }

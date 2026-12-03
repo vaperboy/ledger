@@ -38,11 +38,10 @@ struct CompanySupply: View {
         let summary: SupplyPageSummary? = store.summary("supply.\(company.id).\(market.revision)") { (e: GameEngine) -> SupplyPageSummary in
             SupplyPageSummary.build(e, company, market: market)
         }
-        let firstID: String? = summary?.groups.first?.facts.first?.id
         VStack(alignment: .leading, spacing: MB.Space.l) {
             if let summary {
                 ForEach(summary.groups) { (g: SupplyPageSummary.Group) in
-                    SupplyPageSummary.section(g.name, g.facts) { (f: SupplierFacts) in supplierRow(f, first: f.id == firstID) }
+                    SupplyPageSummary.section(g.name, g.facts) { (f: SupplierFacts) in supplierRow(f) }
                 }
                 if summary.groups.isEmpty {
                     MBEmptyState(drawing: .emptySupply, title: "Nothing to supply yet. Add a product or service and its suppliers show here.")
@@ -55,9 +54,8 @@ struct CompanySupply: View {
         .onChange(of: store.engine?.state.week) { _, _ in market.sync(store) }
     }
 
-    private func supplierRow(_ f: SupplierFacts, first: Bool) -> some View {
+    private func supplierRow(_ f: SupplierFacts) -> some View {
         SupplierListRow(facts: f, identifier: "supplier-row-" + f.id) { store.push(.supplier(company.id, f.subject.id)) }
-            .coachAnchor(.supplierRow, enabled: first)
     }
 }
 

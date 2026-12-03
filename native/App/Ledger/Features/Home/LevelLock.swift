@@ -5,6 +5,8 @@ import Simulation
 
 extension GameStore {
     func levelOpen(_ f: LevelFeature) -> Bool { engine.map { (e: GameEngine) -> Bool in LevelGates.isOpen(f, e.state) } ?? true }
+
+    func featureVisibility(_ f: LevelFeature) -> GateVisibility { engine.map { (e: GameEngine) -> GateVisibility in LevelGates.visibility(f, e.state) } ?? .open }
 }
 
 struct LockedFeatureSummary: ScreenSummary {
@@ -20,15 +22,6 @@ struct LockedFeatureSummary: ScreenSummary {
             requirement: "Unlocks at level \(LevelGates.level(f)). Lets you \(LevelGates.gives(f)).",
             progress: p.fraction,
             progressText: "Level \(PlayerLevel.info(s).level) of \(LevelGates.level(f)) · \(p.xpToGo) XP to go"
-        )
-    }
-
-    static func gate(_ item: UnlockRoadmapItem) -> LockedFeatureSummary {
-        LockedFeatureSummary(
-            title: item.title,
-            requirement: item.condition,
-            progress: item.progress,
-            progressText: "\(Int((item.progress * 100).rounded()))% of the way"
         )
     }
 }
@@ -79,35 +72,12 @@ struct LevelGuard<Content: View>: View {
 }
 
 struct LockedTabScreen: View {
-    @Environment(GameStore.self) var store
     let tab: AppTab
-    @State private var summary: LockedFeatureSummary?
 
     var body: some View {
-        MBScroll {
-            if let s = summary {
-                MBLockedCard(title: s.title, requirement: s.requirement, progress: s.progress, progressText: s.progressText)
-                    .accessibilityIdentifier("tab-locked")
-            } else {
-                MBSkeletonCard(kind: .half)
-            }
+        if let feature = tab.feature {
+            LevelLockScreen(feature: feature).accessibilityIdentifier("tab-locked")
         }
-        .mbScreen(title: tab.title)
-        .task(id: store.revision) { refresh() }
-    }
-
-    private func refresh() {
-        guard let e = store.engine else { return }
-        let s: GameState = e.state
-        let next: LockedFeatureSummary
-        if !LevelGates.isOpen(.ventures, s) {
-            next = LockedFeatureSummary.make(.ventures, s)
-        } else if let item = e.unlockRoadmap().first(where: { (i: UnlockRoadmapItem) -> Bool in i.id == "gate." + Gate.ventures.rawValue }) {
-            next = LockedFeatureSummary.gate(item)
-        } else {
-            next = LockedFeatureSummary(title: tab.title, requirement: store.tabLockReason(tab) ?? "Not open yet", progress: 0, progressText: "")
-        }
-        if next != summary { summary = next }
     }
 }
 

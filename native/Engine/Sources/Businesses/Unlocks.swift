@@ -6,6 +6,7 @@ import Finance
 public enum LevelFeature: String, CaseIterable, Sendable {
     case marketing, marketplace, management, newCompany, techpro, insurance, auctions, weeklyPlan, research, rivals, desk
     case exchange, chain, ventures, franchise, jointVentures, government, abroad, politics, luxury
+    case phone, goals, bank, store, suppliers, profile, rankings, market
 }
 
 public enum LevelCurve {
@@ -29,38 +30,52 @@ public enum FeatureUnlocks {
         public var level: Int
         public var title: String
         public var gives: String
+        public var hint: String
     }
 
     public static let table: [Row] = [
-        Row(feature: .marketing, level: 2, title: "Marketing", gives: "advertise to bring in more customers and see what they say about you"),
-        Row(feature: .insurance, level: 3, title: "Insurance", gives: "cover your companies against fire, theft and lawsuits"),
-        Row(feature: .management, level: 4, title: "Managers", gives: "hire a manager to run a company day to day"),
-        Row(feature: .newCompany, level: 5, title: "More companies", gives: "start a second company and see them all as one group"),
-        Row(feature: .rivals, level: 6, title: "Rivals", gives: "watch the competition in your market and answer their moves"),
-        Row(feature: .techpro, level: 7, title: "TechPro", gives: "buy software, equipment and vehicles that make a company work better"),
-        Row(feature: .auctions, level: 8, title: "Auctions", gives: "sell your artifacts or bid on other players' pieces"),
-        Row(feature: .weeklyPlan, level: 9, title: "Weekly plan", gives: "pick one thing each company focuses on this week"),
-        Row(feature: .research, level: 10, title: "Market research", gives: "study a market before you spend on it"),
-        Row(feature: .marketplace, level: 11, title: "Marketplace", gives: "buy used items from private sellers and haggle"),
-        Row(feature: .desk, level: 12, title: "Desk", gives: "answer one small question a day that shapes a company's story"),
-        Row(feature: .exchange, level: 13, title: "Stock exchange", gives: "list a company, sell shares in it and open big trades such as hotels, store chains and factories"),
-        Row(feature: .chain, level: 14, title: "Start a chain", gives: "turn a company into a chain of stores under one name"),
-        Row(feature: .ventures, level: 15, title: "Startups", gives: "open startups other players can back, and back theirs"),
-        Row(feature: .franchise, level: 16, title: "Franchise this company", gives: "let other owners open units under your name"),
-        Row(feature: .jointVentures, level: 17, title: "Joint ventures", gives: "start a company together with a friend"),
-        Row(feature: .government, level: 18, title: "Government", gives: "see the treasury, tax rates and the president"),
-        Row(feature: .abroad, level: 19, title: "Expand abroad", gives: "open a subsidiary in another country and open the largest trades such as airlines and oil and gas"),
-        Row(feature: .politics, level: 20, title: "Politics", gives: "donate, stand in elections and shape the law"),
-        Row(feature: .luxury, level: 21, title: "Luxury", gives: "spend your wealth on cars, art, yachts and homes"),
+        Row(feature: .marketing, level: 2, title: "Marketing", gives: "advertise to bring in more customers and see what they say about you", hint: "Open a company's Marketing and run a small ad."),
+        Row(feature: .store, level: 3, title: "Store", gives: "open boxes and spend gold on plans and looks", hint: "Open your boxes here."),
+        Row(feature: .management, level: 4, title: "Managers", gives: "hire a manager to run a company day to day", hint: "Open a company's Manage page to hire one."),
+        Row(feature: .phone, level: 5, title: "Phone", gives: "keep your inbox, news and apps in one place", hint: "Every app lives here. Open the Inbox first."),
+        Row(feature: .goals, level: 6, title: "Goals", gives: "see your missions, streaks and season rewards", hint: "Finish a mission here and claim its reward."),
+        Row(feature: .bank, level: 7, title: "Bank", gives: "borrow money, save and check your credit", hint: "Borrow here when cash runs short."),
+        Row(feature: .auctions, level: 8, title: "Auctions", gives: "sell your artifacts or bid on other players' pieces", hint: "List a piece or bid on one."),
+        Row(feature: .suppliers, level: 9, title: "Suppliers", gives: "choose who supplies your companies", hint: "Open a company's Supply page and compare offers."),
+        Row(feature: .insurance, level: 10, title: "Insurance", gives: "cover your companies against fire, theft and lawsuits", hint: "Pick the cover a company needs."),
+        Row(feature: .rivals, level: 11, title: "Rivals", gives: "watch the competition in your market and answer their moves", hint: "Open a rival to see how they price."),
+        Row(feature: .newCompany, level: 12, title: "More companies", gives: "start a second company and see them all as one group", hint: "Start a company, then find them all in Group."),
+        Row(feature: .profile, level: 13, title: "Profile", gives: "change your name and look and see your awards", hint: "Tap your picture to change how you look."),
+        Row(feature: .rankings, level: 14, title: "Rankings", gives: "see how your companies rank and what customers say", hint: "Climb the board to bring in customers."),
+        Row(feature: .research, level: 15, title: "Market research", gives: "study a market before you spend on it", hint: "Research a market before you open in it."),
+        Row(feature: .techpro, level: 16, title: "TechPro", gives: "buy software, equipment and vehicles that make a company work better", hint: "Pick one tool that lifts a company."),
+        Row(feature: .marketplace, level: 17, title: "Marketplace", gives: "buy used items from private sellers and haggle", hint: "Find a bargain and haggle."),
+        Row(feature: .market, level: 18, title: "Invest", gives: "buy shares and watch the markets", hint: "Buy one share to watch it move."),
+        Row(feature: .weeklyPlan, level: 19, title: "Weekly plan", gives: "pick one thing each company focuses on this week", hint: "Pick this week's focus for a company."),
+        Row(feature: .desk, level: 20, title: "Desk", gives: "answer one small question a day that shapes a company's story", hint: "Answer today's question."),
+        Row(feature: .exchange, level: 21, title: "Stock exchange", gives: "list a company, sell shares in it and open big trades such as hotels, store chains and factories", hint: "List a company to sell shares."),
+        Row(feature: .chain, level: 22, title: "Start a chain", gives: "turn a company into a chain of stores under one name", hint: "Pick a company to grow into a chain."),
+        Row(feature: .ventures, level: 23, title: "Startups", gives: "open startups other players can back, and back theirs", hint: "Open a startup or back one."),
+        Row(feature: .franchise, level: 24, title: "Franchise this company", gives: "let other owners open units under your name", hint: "Set the fee and open for owners."),
+        Row(feature: .jointVentures, level: 25, title: "Joint ventures", gives: "start a company together with a friend", hint: "Pick a friend to start one with."),
+        Row(feature: .government, level: 26, title: "Government", gives: "see the treasury, tax rates and the president", hint: "Check the tax rates before you expand."),
+        Row(feature: .abroad, level: 27, title: "Expand abroad", gives: "open a subsidiary in another country and open the largest trades such as airlines and oil and gas", hint: "Pick a country for your first subsidiary."),
+        Row(feature: .politics, level: 28, title: "Politics", gives: "donate, stand in elections and shape the law", hint: "Back a party or stand for office."),
+        Row(feature: .luxury, level: 29, title: "Luxury", gives: "spend your wealth on cars, art, yachts and homes", hint: "Treat yourself to a first piece."),
     ]
 
     public static func row(_ f: LevelFeature) -> Row {
-        table.first { (r: Row) -> Bool in r.feature == f } ?? Row(feature: f, level: LevelCurve.maxLevel, title: f.rawValue, gives: "")
+        table.first { (r: Row) -> Bool in r.feature == f } ?? Row(feature: f, level: LevelCurve.maxLevel, title: f.rawValue, gives: "", hint: "")
     }
 
     public static func unlockLevel(_ f: LevelFeature) -> Int { row(f).level }
 
     public static func lockLine(_ f: LevelFeature) -> String { "Unlocks at level \(unlockLevel(f))" }
+
+    public static func visibility(_ f: LevelFeature, _ s: GameState) -> GateVisibility {
+        if isUnlocked(f, s) { return .open }
+        return nextUnlock(s)?.feature == f ? .locked(lockLine(f)) : .hidden
+    }
 
     public static func isUnlocked(_ f: LevelFeature, _ s: GameState) -> Bool {
         guard s.rest["ldr"] != nil, s.rest[allOpenKey] == nil else { return true }
@@ -88,8 +103,6 @@ public enum FeatureUnlocks {
     static func openedBefore(_ f: LevelFeature, _ s: GameState) -> Bool {
         let seen: [JSONValue] = s.rest["lvl"]?["seen"].array ?? []
         if seen.contains(where: { (v: JSONValue) -> Bool in v.string == "level." + f.rawValue }) { return true }
-        let gates: JSONValue = s.rest[Gates.openKey] ?? .null
-        if Gate.allCases.contains(where: { (g: Gate) -> Bool in g.feature == f && !gates[g.rawValue].isNull }) { return true }
         let opened: JSONValue = s.rest[Unlocks.globalKey] ?? .null
         return Unlocks.defs.contains { (d: Unlocks.Def) -> Bool in d.feature == f && !opened[d.id].isNull }
     }

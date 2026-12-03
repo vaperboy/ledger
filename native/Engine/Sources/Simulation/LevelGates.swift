@@ -12,8 +12,7 @@ public enum LevelGates {
     public static func isOpen(_ f: LevelFeature, _ s: GameState) -> Bool { FeatureUnlocks.isUnlocked(f, s) }
 
     public static func visibility(_ f: LevelFeature, _ s: GameState) -> GateVisibility {
-        if isOpen(f, s) { return .open }
-        return level(f) - PlayerLevel.info(s).level <= Gates.nearLevels ? .locked(lockLine(f)) : .hidden
+        FeatureUnlocks.visibility(f, s)
     }
 
     public struct Progress: Equatable, Sendable {
@@ -81,6 +80,7 @@ public enum UnlockNotices {
         public var id: String
         public var title: String
         public var line: String
+        public var hint: String
         public var target: String
     }
 
@@ -90,7 +90,7 @@ public enum UnlockNotices {
         let level: Int = PlayerLevel.info(s).level
         return FeatureUnlocks.table.filter { (r: FeatureUnlocks.Row) -> Bool in r.level <= level && !seen.contains(LevelGates.noticeID(r.feature)) }
             .map { (r: FeatureUnlocks.Row) -> Item in
-                Item(id: LevelGates.noticeID(r.feature), title: r.title, line: "Level \(r.level) lets you " + r.gives + ".", target: r.feature.rawValue)
+                Item(id: LevelGates.noticeID(r.feature), title: r.title, line: "Level \(r.level) lets you " + r.gives + ".", hint: r.hint, target: r.feature.rawValue)
             }
     }
 

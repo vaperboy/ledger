@@ -39,30 +39,14 @@ private struct CoachTourLayer: View {
         host.hasVisible || store.popupOpen || store.workerPopup != nil || store.isAdvancing || FoundingCenter.shared.isActive
     }
 
-    private var onSupplierPage: Bool {
-        guard let r = store.path(for: store.tab).last else { return false }
-        switch r {
-        case .supplier, .supplierOwner: return true
-        default: return false
-        }
-    }
-
     private func atRoot(_ t: AppTab) -> Bool { store.tab == t && store.path(for: t).isEmpty }
-
-    private var companyOnTop: Bool { store.path(for: store.tab).last?.companyID != nil }
 
     private func triggerHolds(_ t: CoachTour) -> Bool {
         switch t.trigger {
         case .tab(let tab):
             return atRoot(tab)
-        case .unlock(let id, let tab):
-            guard atRoot(tab), let e = store.engine else { return false }
-            return Unlocks.unlockedFeatures(e.state).contains(id)
-        case .route(let r):
-            switch r {
-            case .company: return companyOnTop
-            case .app(let a): return store.showsApp(a)
-            }
+        case .app(let app):
+            return store.showsApp(app)
         }
     }
 
@@ -81,7 +65,7 @@ private struct CoachTourLayer: View {
     }
 
     private func eligible(_ t: CoachTour, _ geo: GeometryProxy) -> Bool {
-        if (seen.contains(t.id) && t.id != activeID) || !triggerHolds(t) { return false }
+        if (seen.contains(t.id) && t.id != activeID) || !store.levelOpen(t.feature) || !triggerHolds(t) { return false }
         return firstMark(t, geo) != nil
     }
 
@@ -108,7 +92,7 @@ private struct CoachTourLayer: View {
             let mark: CoachMark? = marks.isEmpty ? nil : marks[index]
             let lastMark: Bool = index >= marks.count - 1
             let guideKey: String = step.flatMap { (s: TutorialStep) -> String? in guide.map { (g: (mark: CoachMark, hole: CGRect)) -> String in "tutorial.\(s.rawValue).\(g.mark.stop)" } } ?? ""
-            let key: String = blocked ? "" : (step != nil ? (onSupplierPage ? "" : guideKey) : (tour?.id ?? ""))
+            let key: String = blocked ? "" : (step != nil ? guideKey : (tour?.id ?? ""))
             let drawn: Bool = !key.isEmpty && readyKey == key
             ZStack {
                 if drawn, step != nil, let g = guide {

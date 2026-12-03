@@ -54,8 +54,16 @@ struct ManageSummary: ScreenSummary {
         out.append(StationSummary(id: "manage-stock", picture: .cell(sheet: "items", cell: "warehouse"), icon: .wrench, name: "Stock",
                                   detail: co.inventory > 0 ? cur.short(co.inventory) + " tied up" : "No stock held", gauge: shelves,
                                   statusText: OpsWords.name(OpsWords.stock, level), statusState: .ok, target: nil, sheet: true, leaf: nil))
-        out.append(StationSummary(id: "manage-suppliers", picture: .cell(sheet: "items", cell: "van_box"), icon: .wrench, name: "Suppliers",
-                                  detail: "Who supplies what you sell", gauge: nil, statusText: nil, statusState: nil, target: .supply, sheet: false, leaf: nil))
+        switch LevelGates.visibility(.suppliers, e.state) {
+        case .open:
+            out.append(StationSummary(id: "manage-suppliers", picture: .cell(sheet: "items", cell: "van_box"), icon: .wrench, name: "Suppliers",
+                                      detail: "Who supplies what you sell", gauge: nil, statusText: nil, statusState: nil, target: .supply, sheet: false, leaf: nil))
+        case .locked(let line):
+            out.append(StationSummary(id: "manage-suppliers", picture: nil, icon: .lock, name: "Suppliers",
+                                      detail: line, gauge: nil, statusText: nil, statusState: nil, target: nil, sheet: false, leaf: nil))
+        case .hidden:
+            break
+        }
         if !licences.isEmpty {
             let held: Int = licences.filter { $0.form.status == "ok" }.count
             let missing: Int = licences.count - held
@@ -95,8 +103,16 @@ struct ManageSummary: ScreenSummary {
                                       statusText: status.0, statusState: status.1, target: .equipment, sheet: false, leaf: nil))
         }
         if co.status.isLive {
-            out.append(StationSummary(id: "manage-protection", picture: .cell(sheet: "items", cell: "security_shield"), icon: .wrench, name: "Protection",
-                                      detail: "Insurance, law firm, cyber", gauge: nil, statusText: nil, statusState: nil, target: .insurance, sheet: false, leaf: nil))
+            switch LevelGates.visibility(.insurance, e.state) {
+            case .open:
+                out.append(StationSummary(id: "manage-protection", picture: .cell(sheet: "items", cell: "security_shield"), icon: .wrench, name: "Protection",
+                                          detail: "Insurance, law firm, cyber", gauge: nil, statusText: nil, statusState: nil, target: .insurance, sheet: false, leaf: nil))
+            case .locked(let line):
+                out.append(StationSummary(id: "manage-protection", picture: nil, icon: .lock, name: "Protection",
+                                          detail: line, gauge: nil, statusText: nil, statusState: nil, target: nil, sheet: false, leaf: nil))
+            case .hidden:
+                break
+            }
         }
         if sections.contains(.energy) {
             out.append(StationSummary(id: "manage-plant", picture: TradeArt.hero(tradeID: co.type, premisesKind: nil, squareMetres: 0, companyID: companyID), icon: .factory,

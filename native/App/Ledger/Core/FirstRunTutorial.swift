@@ -1,5 +1,6 @@
 import Foundation
 import GameCore
+import Businesses
 import Simulation
 
 extension GameStore {
@@ -18,9 +19,13 @@ extension GameStore {
         case .openCompany:
             guard top?.companyID != nil else { return }
             act { (e: inout GameEngine) in e.tutorialSaw(.company) }
-        case .openInbox:
-            guard showsApp(.inbox) else { return }
+        case .openInbox, .readInbox:
+            guard levelOpen(.phone) else { tutorialFinish(quiet: true); return }
+            guard step == .openInbox, showsApp(.inbox) else { return }
             act { (e: inout GameEngine) in e.tutorialSaw(.inbox) }
+        case .claimGoal:
+            if !levelOpen(.goals) { tutorialFinish(quiet: true) }
+            return
         default:
             return
         }

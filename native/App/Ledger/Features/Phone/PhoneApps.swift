@@ -108,17 +108,16 @@ enum PhoneTab: String, CaseIterable, Hashable, Identifiable {
         }
     }
 
-    func visibility(_ e: GameEngine) -> GateVisibility {
+    var feature: LevelFeature? {
         switch self {
-        case .buy: return Gates.visibility(.marketplace, e.state, data: e.data)
-        case .auctions: return LevelGates.visibility(.auctions, e.state)
-        case .reviews: return Gates.visibility(.reviews, e.state, data: e.data)
-        case .board, .news:
-            if let rule = PhoneUnlocks.rule(self), !rule.isOpen(e.state) { return .locked(rule.line) }
-            return .open
-        case .inbox: return .open
+        case .buy: return .marketplace
+        case .auctions: return .auctions
+        case .board, .reviews: return .rankings
+        case .inbox, .news: return nil
         }
     }
+
+    func visibility(_ e: GameEngine) -> GateVisibility { feature.map { (f: LevelFeature) -> GateVisibility in FeatureUnlocks.visibility(f, e.state) } ?? .open }
 
     static func requested(by request: AppRequest) -> PhoneTab? {
         switch request {
@@ -177,69 +176,30 @@ extension GateVisibility {
 }
 
 extension PhoneApp {
-    var gate: Gate? {
+    var feature: LevelFeature? {
         switch self {
         case .marketplace: return .marketplace
-        case .airStay: return .airstay
         case .techPro: return .techpro
         case .atlas: return .insurance
         case .luxury: return .luxury
-        case .inbox, .settings, .desk, .profile, .market, .rankings, .bank, .goals, .admin: return nil
-        }
-    }
-
-    var levelFeature: LevelFeature? {
-        switch self {
+        case .bank: return .bank
+        case .market: return .market
+        case .rankings: return .rankings
         case .desk: return .desk
-        default: return nil
+        case .profile: return .profile
+        case .goals: return .goals
+        case .inbox, .settings, .admin, .airStay: return nil
         }
     }
 
     func visibility(_ e: GameEngine) -> GateVisibility {
         if self == .admin { return AdminAccess.isAdmin ? .open : .hidden }
         if !tabs.isEmpty { return tabs.map { (t: PhoneTab) -> GateVisibility in t.visibility(e) }.reduce(GateVisibility.hidden) { (a: GateVisibility, b: GateVisibility) -> GateVisibility in a.or(b) } }
-        if let rule = PhoneUnlocks.rule(self), !rule.isOpen(e.state) { return .locked(rule.line) }
-        if let f = levelFeature { return LevelGates.visibility(f, e.state) }
-        guard let gate else { return .open }
-        return Gates.visibility(gate, e.state, data: e.data)
-    }
-}
-
-enum PhoneUnlocks {
-    struct Rule {
-        var level: Int
-        var companies: Int
-
-        var line: String { "Unlocks at level \(level)" }
-
-        func isOpen(_ s: GameState) -> Bool {
-            guard Gates.ladderOn(s), !FeatureUnlocks.allOpen(s) else { return true }
-            return LevelCurve.level(s) >= level || Gates.companiesOwned(s) >= companies
-        }
+        return feature.map { (f: LevelFeature) -> GateVisibility in FeatureUnlocks.visibility(f, e.state) } ?? .open
     }
 
-    static let table: [PhoneApp: Rule] = [
-        .profile: Rule(level: 2, companies: 2),
-        .market: Rule(level: 4, companies: 2),
-    ]
-
-    static let tabTable: [PhoneTab: Rule] = [
-        .news: Rule(level: 3, companies: 2),
-        .board: Rule(level: 6, companies: 3),
-    ]
-
-    static func rule(_ app: PhoneApp) -> Rule? { table[app] }
-    static func rule(_ tab: PhoneTab) -> Rule? { tabTable[tab] }
-}
-
-extension PhoneApp {
     func launcherState(_ e: GameEngine, waiting: Bool) -> GateVisibility {
-        let v: GateVisibility = visibility(e)
-        if self == .admin { return v }
-        if waiting { return .open }
-        guard v == .hidden else { return v }
-        if let f = levelFeature { return .locked(LevelGates.lockLine(f)) }
-        if let line = gate?.lockText { return .locked(line) }
-        return .open
+        if self == .admin { return visibility(e) }
+        return waiting ? .open : visibility(e)
     }
 }

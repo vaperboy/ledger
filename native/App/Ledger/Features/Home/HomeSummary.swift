@@ -64,7 +64,8 @@ struct HomeSummary: Equatable, Sendable {
     var moreDecisions: Int
     var events: [MBEvent]
     var moreEvents: Int
-    var firstWeek: FirstWeekGoal?
+    var goalsOpen: Bool
+    var phoneOpen: Bool
     var bar: NextDayBarSummary
     var grid: [MBGridItem]
     var canStartCompany: Bool
@@ -81,7 +82,7 @@ struct HomeSummary: Equatable, Sendable {
                 numberLine: "", holder: "", holderCaption: "HOLDER", expCaption: "EXP", expText: "", spoken: "Net worth"),
             total: 0, currencyCode: "", series: [], change: 0, changeText: "", labels: [], valueLabels: [], spoken: ""),
         goalsTile: GoalsTileSummary(tierText: "", xpText: "", fraction: 0, ready: 0, seasonOnly: false),
-        companies: [], decisions: [], moreDecisions: 0, events: [], moreEvents: 0, firstWeek: nil,
+        companies: [], decisions: [], moreDecisions: 0, events: [], moreEvents: 0, goalsOpen: false, phoneOpen: false,
         bar: .placeholder,
         grid: [MBGridItem(id: "networth", span: .full, kind: .fit, priority: 100)],
         canStartCompany: false)
@@ -97,14 +98,18 @@ struct HomeSummary: Equatable, Sendable {
                 if abs(a.weekProfit) != abs(b.weekProfit) { return abs(a.weekProfit) > abs(b.weekProfit) }
                 return a.id < b.id
             }
-        let allDecisions: [DecisionCardSummary] = DecisionCardSummary.homeDecisions(e)
+        var allDecisions: [DecisionCardSummary] = DecisionCardSummary.homeDecisions(e)
+        if let blocking = e.blockingMessage?.id, let i = allDecisions.firstIndex(where: { (d: DecisionCardSummary) -> Bool in d.id == blocking }), i > 0 {
+            allDecisions.insert(allDecisions.remove(at: i), at: 0)
+        }
         let decisions: [DecisionCardSummary] = Array(allDecisions.prefix(maxDecisions))
         let newest: [MBEvent] = Array(cards.reversed())
         let events: [MBEvent] = Array(newest.prefix(maxEvents))
         var summary = HomeSummary(
             header: makeHeader(e), netWorth: netWorth, goalsTile: goalsTile, companies: companies,
             decisions: decisions, moreDecisions: max(0, allDecisions.count - decisions.count),
-            events: events, moreEvents: max(0, newest.count - events.count), firstWeek: FirstWeekGoal.make(e),
+            events: events, moreEvents: max(0, newest.count - events.count),
+            goalsOpen: e.levelOpen(.goals), phoneOpen: e.levelOpen(.phone),
             bar: NextDayBarSummary.make(e), grid: [], canStartCompany: e.canStartCompany)
         summary.grid = summary.makeGrid()
         return summary
@@ -120,11 +125,10 @@ struct HomeSummary: Equatable, Sendable {
         add("networth", .full, .fit)
         add("companies", .full, .fit)
         for d in decisions { add("decision.\(d.id)", .full, .fit) }
-        if moreDecisions > 0 { add("decisions.more", .full, .strip) }
+        if moreDecisions > 0 && phoneOpen { add("decisions.more", .full, .strip) }
         for ev in events { add("event.\(ev.id)", .full, .fit) }
-        if moreEvents > 0 { add("events.more", .full, .strip) }
-        if firstWeek != nil { add("firstWeek", .full, .strip) }
-        add("goals", .full, .fit)
+        if moreEvents > 0 && phoneOpen { add("events.more", .full, .strip) }
+        if goalsOpen { add("goals", .full, .fit) }
         return out
     }
 
