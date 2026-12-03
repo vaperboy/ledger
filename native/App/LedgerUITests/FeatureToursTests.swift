@@ -18,7 +18,10 @@ final class FeatureToursTests: FeatureTourCase {
         }
         step("store: the first tab opens on the plans") {
             guard goTab("Store") else { return .fail("no Store tab") }
-            return find(wait: 4, { $0.id == "plan-plus" }) != nil ? .pass() : .fail("no plan-plus card on the Store tab")
+            guard find(wait: 4, { $0.id == "store-part-featured" && $0.type == .button }) != nil else { return .fail("no Featured part on the Store tab") }
+            guard isSelected("store-part-featured") else { return .fail("the Store did not open on Featured: " + tabState()) }
+            if let boxes = find({ $0.label == "Your boxes" }), let part = hit("store-part-featured"), boxes.frame.minY > part.frame.minY { return .fail("Your boxes is below the part bar") }
+            return find({ $0.id == "plan-plus" }) == nil ? .pass(has("store-open-all") ? "Your boxes on top" : "no boxes owned") : .fail("the plans show on Featured")
         }
         _ = goTab("Home")
         step("home: Next day is in view without scrolling") { primaryInView("next-day") }
@@ -151,10 +154,10 @@ final class FeatureToursTests: FeatureTourCase {
         let entity: String = groupEntity()
         step("group entity page: opens, Back returns to the picker") {
             guard !entity.isEmpty, tapID(entity, wait: 3) else { return .skip("no entity in the Group picker") }
-            guard has("group-back", wait: 3) else { return .fail("the entity page has no group-back") }
+            guard has(Self.backID, wait: 3) else { return .fail("the entity page has no Back button") }
             let h: R = health("group entity overview", title: false)
             guard tapBack() else { return .fail("Back not tappable") }
-            if !has("group-back") && find(wait: 3, { $0.id.hasPrefix("group-entity-") }) != nil { return h }
+            if !has(Self.backID) && find(wait: 3, { $0.id.hasPrefix("group-entity-") }) != nil { return h }
             return .fail("Back did not return to the picker: \(signature().text)")
         }
         for name in ["Overview", "Management", "Boardroom", "Money"] {
