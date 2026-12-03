@@ -117,20 +117,22 @@ struct AtlasApp: View {
             }
             .padding(.horizontal, MB.Space.page)
         } else if let s = summary, !s.live.isEmpty {
-            VStack(alignment: .leading, spacing: MB.Space.l) {
-                if s.live.count > 1 {
-                    Text("Insured company").mbText(.overline, color: MB.inkSoft).padding(.horizontal, MB.Space.page)
-                    BrandPayerChips(choices: s.live, selected: liveID ?? 0, fresh: freshIDs(s)) { (id: Int) in companyID = id }
-                }
-                shieldCard(s).padding(.horizontal, MB.Space.page)
-                if s.hasOverview {
-                    LazyVGrid(columns: [GridItem(.flexible(), spacing: MB.Space.m), GridItem(.flexible(), spacing: MB.Space.m)], spacing: MB.Space.m) {
-                        ForEach(s.policies) { (p: AtlasPolicy) in policyCard(p) }
+            MBScroll {
+                VStack(alignment: .leading, spacing: MB.Space.l) {
+                    if s.live.count > 1 {
+                        Text("Insured company").mbText(.overline, color: MB.inkSoft)
+                        BrandPayerChips(choices: s.live, selected: liveID ?? 0, fresh: freshIDs(s)) { (id: Int) in companyID = id }
+                            .padding(.horizontal, -MB.Space.page)
                     }
-                    .padding(.horizontal, MB.Space.page)
+                    shieldCard(s)
+                    if s.hasOverview {
+                        LazyVGrid(columns: [GridItem(.flexible(), spacing: MB.Space.m), GridItem(.flexible(), spacing: MB.Space.m)], spacing: MB.Space.m) {
+                            ForEach(s.policies) { (p: AtlasPolicy) in policyCard(p) }
+                        }
+                    }
                 }
+                .accessibilityIdentifier("atlas-home")
             }
-            .accessibilityIdentifier("atlas-home")
         } else {
             MBEmptyState(drawing: .emptyPolicies, title: "Start a company to insure it.", actionTitle: "Start a company", action: { store.push(.newCompany) })
                 .frame(maxWidth: .infinity, minHeight: 360)
