@@ -39,6 +39,15 @@ final class MarketplaceTests: XCTestCase {
         XCTAssertTrue(la.filter { $0.family.hasPrefix("car") || $0.family.hasPrefix("van") }.count > 8)
     }
 
+    func testShopsAreNotOfferedHeavyVehicles() throws {
+        let (e, id) = try game(trade: "cafe")
+        let heavy: Set<String> = ["truck", "bus", "plant", "ship", "plane"]
+        let classes = Set(Marketplace.pool(e.state, companyID: id, data: e.data).compactMap { (x: Marketplace.Entry) -> String? in
+            x.h.vehicle ? e.data.catalog.tables.raw["VEH_CLASS"][x.h.modelID].string : nil
+        })
+        XCTAssertTrue(classes.isDisjoint(with: heavy), "heavy vehicles offered to a cafe: \(classes)")
+    }
+
     func testBargainAndLemonRates() throws {
         var (e, id) = try game(open: false)
         var n = 0, bargains = 0, lemons = 0, noTalk = 0

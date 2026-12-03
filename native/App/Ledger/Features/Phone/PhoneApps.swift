@@ -26,7 +26,7 @@ enum PhoneApp: String, CaseIterable, Hashable, Identifiable, Codable {
         case .techPro: return "TechPro"
         case .rankings: return "Rankings"
         case .inbox: return "Inbox"
-        case .desk: return "Desk"
+        case .desk: return "Notebook"
         case .profile: return "Profile"
         case .goals: return "Goals"
         case .settings: return "Settings"

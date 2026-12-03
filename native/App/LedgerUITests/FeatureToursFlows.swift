@@ -181,7 +181,7 @@ extension FeatureToursTests {
             return tapID("tp-add", wait: 4)
         }
         holdReceipt("marketplace: Buy holds to the receipt, the receipt closes and keeps the listing",
-                    prepare: { openPhoneApp("Marketplace") && tapPrefix("mk-listing-", wait: 5) && tapID("mk-message", wait: 3) }, hold: "mk-buy")
+                    prepare: { openPhoneApp("Marketplace") && tapPrefix("mk-listing-", wait: 5) }, hold: "mk-buy")
         holdReceipt("airstay: Rent holds to the receipt, the receipt closes and keeps the listing",
                     prepare: { openPhoneApp("AirStay") && tapPrefix("stay-listing-", wait: 5) }, hold: "stay-rent")
         holdReceipt("techpro: checkout holds to the receipt, the receipt closes and keeps the store",

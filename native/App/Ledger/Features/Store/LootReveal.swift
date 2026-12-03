@@ -288,14 +288,6 @@ struct LootCardFront: View {
     @State private var sheen: Bool = false
 
     private var rarity: MBRarity { MBRarity(entry.rarity) }
-    private var glow: CGFloat {
-        switch rarity {
-        case .common: return 0
-        case .rare: return 6
-        case .epic: return 10
-        case .legendary: return 14
-        }
-    }
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: width * 0.14, style: .continuous)
@@ -321,7 +313,7 @@ struct LootCardFront: View {
                 }
             }
             .clipShape(shape)
-            .mbGlow(rarity.vivid.opacity(lit && glow > 0 ? 0.5 : 0), radius: glow * 1.5)
+            .mbGlow(rarity.vivid.opacity(lit ? rarity.glowOpacity * 1.5 : 0), radius: rarity.glowRadius)
             .animation(MBMotion.timed(.easeOut, 0.25), value: lit)
             .onChange(of: lit) { _, now in
                 guard now, rarity == .legendary else { return }
@@ -372,5 +364,17 @@ struct LootFlipCard: View {
         fired = true
         lit = true
         onFace?()
+    }
+}
+
+struct RarityPill: View {
+    var rarity: MBRarity
+
+    var body: some View {
+        Text(rarity.title)
+            .mbText(.pill, color: rarity.ink)
+            .padding(.horizontal, MB.Space.s)
+            .padding(.vertical, MB.Space.xxs)
+            .background(Capsule().fill(rarity.vivid))
     }
 }

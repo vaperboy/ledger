@@ -41,18 +41,19 @@ struct NewsFrontSummary: ScreenSummary {
         let older: [NewsItem] = news.filter { $0.week != e.state.week }
         var lead: NewsLeadSummary?
         var skipText: String?
-        if let p = e.frontPages.sorted(by: { $0.week > $1.week }).first(where: { (f: Press.FrontPage) -> Bool in !f.headline.hasPrefix("Tip: ") }) {
+        let plain: (NewsItem) -> Bool = { (n: NewsItem) -> Bool in !n.text.hasPrefix("Tip: ") }
+        let current: NewsItem? = thisWeek.first(where: plain)
+        let page: Press.FrontPage? = e.frontPages.sorted(by: { $0.week > $1.week }).first(where: { (f: Press.FrontPage) -> Bool in !f.headline.hasPrefix("Tip: ") })
+        if let p = page, p.week >= e.state.week || current == nil {
             let side: [String] = p.side.filter { (t: String) -> Bool in !t.hasPrefix("Tip: ") }.map { e.displayText($0) }
             let bad: Bool = news.contains { (n: NewsItem) -> Bool in n.tone == "bad" && (n.text == p.headline || n.text == e.displayText(p.headline)) }
             lead = NewsLeadSummary(headline: e.displayText(p.headline), standfirst: e.displayText(p.deck), brief: side,
-                                   dateline: "Front page · " + GameCalendar.dateString(week: p.week), isBad: bad)
+                                   dateline: "Front page · " + GameCalendar.dateString(week: p.week, dayOffset: p.week == e.state.week ? e.state.day : 0), isBad: bad)
             skipText = e.displayText(p.headline)
-        } else {
-            let plain: (NewsItem) -> Bool = { (n: NewsItem) -> Bool in !n.text.hasPrefix("Tip: ") }
-            if let n = thisWeek.first(where: plain) ?? older.first(where: plain) ?? thisWeek.first ?? older.first {
-                lead = NewsLeadSummary(headline: n.text, standfirst: "", brief: [], dateline: "Top story · " + GameCalendar.dateString(week: n.week), isBad: n.tone == "bad")
-                skipText = n.text
-            }
+        } else if let n = current ?? older.first(where: plain) ?? thisWeek.first ?? older.first {
+            lead = NewsLeadSummary(headline: n.text, standfirst: "", brief: [],
+                                   dateline: "Top story · " + GameCalendar.dateString(week: n.week, dayOffset: n.week == e.state.week ? e.state.day : 0), isBad: n.tone == "bad")
+            skipText = n.text
         }
         var week: [NewsStorySummary] = []
         var earlier: [NewsStorySummary] = []
@@ -63,7 +64,7 @@ struct NewsFrontSummary: ScreenSummary {
         }
         return NewsFrontSummary(
             paperName: e.paperName,
-            dateLine: GameCalendar.dateString(week: e.state.week),
+            dateLine: GameCalendar.dateString(week: e.state.week, dayOffset: e.state.day),
             weatherLine: weatherLine,
             weatherIcon: icon(f.now.kind),
             imageWord: e.publicImageWord,
@@ -218,6 +219,7 @@ struct NewsView: View {
                     .opacity(leadShown ? 1 : 0)
                     .offset(y: leadShown || motion.reduceMotion ? 0 : 24)
                     .scaleEffect(leadShown || motion.reduceMotion ? 1 : 0.96)
+                paperLink(s)
                 if !s.week.isEmpty { weekGrid(s.week) }
                 if !s.earlier.isEmpty { earlierCard(s.earlier) }
                 footer(s)
@@ -226,6 +228,7 @@ struct NewsView: View {
                     .frame(maxWidth: .infinity, minHeight: 360)
                     .padding(.top, MB.Space.xxl)
                     .accessibilityIdentifier("empty-news")
+                paperLink(s)
                 footer(s)
             }
         }
@@ -326,20 +329,21 @@ struct NewsView: View {
         .animation(MBMotion.fade, value: earlierShown)
     }
 
-    private func footer(_ s: NewsFrontSummary) -> some View {
-        VStack(alignment: .leading, spacing: MB.Space.s) {
-            Button { showPaper = true } label: {
-                MBRow(title: "How the paper sees you", chevron: true) {
-                    Text(s.imageWord).mbText(.name, color: MBAccent.news.color)
-                }
+    private func paperLink(_ s: NewsFrontSummary) -> some View {
+        Button { showPaper = true } label: {
+            MBRow(title: "How the paper sees you", chevron: true) {
+                Text(s.imageWord).mbText(.name, color: MBAccent.news.color)
             }
-            .buttonStyle(MBPressStyle())
-            .accessibilityIdentifier("news-paper-link")
-            .mbCard(lift: .flat)
-            Text("Source: the newsroom. Weather, banks, markets and the economy, and what happens to your companies.")
-                .mbText(.caption)
-                .fixedSize(horizontal: false, vertical: true)
         }
+        .buttonStyle(MBPressStyle())
+        .accessibilityIdentifier("news-paper-link")
+        .mbCard(lift: .flat)
+    }
+
+    private func footer(_ s: NewsFrontSummary) -> some View {
+        Text("Source: the newsroom. Weather, banks, markets and the economy, and what happens to your companies.")
+            .mbText(.caption)
+            .fixedSize(horizontal: false, vertical: true)
     }
 
     private func take() {

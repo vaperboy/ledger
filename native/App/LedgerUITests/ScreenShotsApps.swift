@@ -67,7 +67,7 @@ extension ScreenShotsTests {
         for part in ["players", "government", "weather"] {
             appPart("app-news-" + part, "news-section-" + part, strip: "news-section-")
         }
-        phoneApp("Desk", "app-desk")
+        phoneApp("Notebook", "app-desk")
         phoneApp("Settings", "app-settings")
         lower("app-settings-lower", on: appOpen, why: "Settings did not open")
         page("app-settings-save-slots") { inApp("no Save slots row") { seekText("Save slots") } }

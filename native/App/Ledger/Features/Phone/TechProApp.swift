@@ -340,10 +340,12 @@ struct TechProApp: View {
     @State var basket: [StoreOrders.Line] = []
     @State var delivery: StoreOrders.Delivery = .standard
     @State var pending: PendingAction?
+    @State var sorting = false
 
     var body: some View {
         page
             .mbConfirm($pending)
+            .mbSheet(isPresented: $sorting, title: "Sort", detent: .fit) { sortSheet }
             .accessibilityIdentifier("tp-app")
             .mbScreen(title: "TechPro", accent: PhoneApp.techPro.mbAccent, pinned: { payerMenu }) { trailing }
             .mbBack(step == .browse ? nil : { back() })

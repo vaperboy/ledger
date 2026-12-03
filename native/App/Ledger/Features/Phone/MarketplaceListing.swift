@@ -52,8 +52,8 @@ enum MarketHaggle {
         } else {
             out.append(MBChatOption(id: "mk-dont-buy", title: "Don't buy", role: .refusal, identifier: "mk-dont-buy"))
         }
-        out.append(MBChatOption(id: "mk-buy", title: "Buy for " + priceText, role: .positive, cost: price, holds: true,
-                                blockedReason: closedDoor ? "Not selling to you." : nil, identifier: "mk-buy"))
+        out.append(MBChatOption(id: "mk-offer-buy", title: "Buy for " + priceText, role: .positive, cost: price, holds: true,
+                                blockedReason: closedDoor ? "Not selling to you." : nil, identifier: "mk-offer-buy"))
         return out
     }
 }
@@ -72,6 +72,19 @@ extension MBTalkRouter {
     }
 }
 
+enum MarketPurchase {
+    @MainActor static func buy(_ store: GameStore, listing: MarketListing, cur: Currency, companyID: Int, price: Double) -> SettingResult {
+        let r: SettingResult = store.marketBuy(listingID: listing.id, companyID: companyID, price: price)
+        guard r.reason == nil else { return r }
+        let dateText: String = store.engine.map { (e: GameEngine) -> String in BrandMoney.dateText(week: e.state.week, day: 0) } ?? ""
+        MBReceiptCenter.shared.show(MBReceiptSummary(id: "mk." + listing.id, app: .marketplace, brand: "Marketplace",
+                                                     lines: [MBReceiptLine(id: listing.id, name: listing.title, amount: price)], total: price,
+                                                     totalCaption: "Paid to " + listing.sellerName, currencyCode: cur.country.currencyCode,
+                                                     dateText: dateText, reference: "MK-" + listing.id, targetID: "mk-tab-sell"))
+        return r
+    }
+}
+
 struct MarketplaceListingPage: View {
     @Environment(GameStore.self) var store
     var listing: MarketListing
@@ -84,6 +97,7 @@ struct MarketplaceListingPage: View {
 
     @State private var talking = false
     @State private var blocked = false
+    @State private var agreed: Double?
 
     private var yardLot: UsedCarLot? {
         guard let e = store.engine, let co = e.state.company(companyID), co.type == UsedCarDealer.tradeID else { return nil }
@@ -140,7 +154,8 @@ struct MarketplaceListingPage: View {
         }
         .accessibilityIdentifier("mk-listing")
         .safeAreaInset(edge: .bottom, spacing: 0) { messageBar }
-        .onAppear { blocked = store.marketRefused(listingID: listing.id, companyID: companyID) }
+        .onAppear { refresh() }
+        .onChange(of: talking) { _, _ in refresh() }
         .navigationDestination(isPresented: $talking) {
             MarketplaceDealView(listing: listing, cur: cur, companyID: companyID, onRefused: { (id: String) in
                 blocked = true
@@ -153,15 +168,48 @@ struct MarketplaceListingPage: View {
         }
     }
 
+    private var price: Double { agreed ?? listing.askingPrice }
+
+    private func refresh() {
+        let n: MarketNegotiation? = store.marketBegin(listingID: listing.id, companyID: companyID)
+        blocked = n.map { (x: MarketNegotiation) -> Bool in x.mood == .refusing && !x.canDiscuss } ?? true
+        agreed = n?.price
+    }
+
+    private func buy() {
+        let r: SettingResult = MarketPurchase.buy(store, listing: listing, cur: cur, companyID: companyID, price: price)
+        if let why = r.reason {
+            MBHaptics.play(.refuse)
+            store.show(why, tone: "warn")
+            return
+        }
+        onBought()
+    }
+
     private var messageBar: some View {
         let why: String? = reason
-        return Button("Message seller") {
-            MBHaptics.play(.tick)
-            talking = true
+        return VStack(spacing: MB.Space.s) {
+            MBHoldButton(title: "Hold to buy \u{00B7} " + cur.short(price), doneTitle: "Bought", identifier: "mk-buy", action: buy)
+                .disabled(why != nil)
+                .guarded(why, store: store)
+            Button("Make an offer") {
+                MBHaptics.play(.tick)
+                talking = true
+            }
+            .buttonStyle(MBSecondaryButtonStyle(size: .large))
+            .disabled(why != nil)
+            .guarded(why, store: store)
+            .accessibilityIdentifier("mk-message")
         }
-        .buttonStyle(MBPrimaryButtonStyle(size: .large))
-        .disabled(why != nil)
-        .overlay {
+        .padding(.horizontal, MB.Space.page)
+        .padding(.top, MB.Space.m)
+        .background(MB.ground)
+    }
+}
+
+private extension View {
+    func guarded(_ why: String?, store: GameStore) -> some View {
+        overlay {
             if let why {
                 Color.clear
                     .contentShape(Rectangle())
@@ -171,10 +219,6 @@ struct MarketplaceListingPage: View {
                     }
             }
         }
-        .accessibilityIdentifier("mk-message")
-        .padding(.horizontal, MB.Space.page)
-        .padding(.top, MB.Space.m)
-        .background(MB.ground)
     }
 }
 
@@ -231,7 +275,7 @@ struct MarketplaceDealView: View {
     private func answer(_ o: MBChatOption) -> MBTalkStep? {
         switch o.id {
         case "mk-discuss": return discuss()
-        case "mk-buy": return buy()
+        case "mk-offer-buy": return buy()
         case "mk-dont-buy":
             onClose()
             return nil
@@ -268,7 +312,7 @@ struct MarketplaceDealView: View {
 
     private func buy() -> MBTalkStep? {
         let at: Double = price
-        let r: SettingResult = store.marketBuy(listingID: listing.id, companyID: companyID, price: at)
+        let r: SettingResult = MarketPurchase.buy(store, listing: listing, cur: cur, companyID: companyID, price: at)
         if let why = r.reason {
             MBHaptics.play(.refuse)
             let canDiscuss: Bool = neg?.canDiscuss ?? false
@@ -276,11 +320,6 @@ struct MarketplaceDealView: View {
                               options: MarketHaggle.options(priceText: cur.short(at), price: at, canDiscuss: canDiscuss, closedDoor: false),
                               status: .needsAnswer)
         }
-        let dateText: String = store.engine.map { (e: GameEngine) -> String in BrandMoney.dateText(week: e.state.week, day: 0) } ?? ""
-        MBReceiptCenter.shared.show(MBReceiptSummary(id: "mk." + listing.id, app: .marketplace, brand: "Marketplace",
-                                                     lines: [MBReceiptLine(id: listing.id, name: listing.title, amount: at)], total: at,
-                                                     totalCaption: "Paid to " + listing.sellerName, currencyCode: cur.country.currencyCode,
-                                                     dateText: dateText, reference: "MK-" + listing.id, targetID: "mk-tab-sell"))
         onBought()
         return MBTalkStep(messages: [MarketHaggle.system(nextID("sys"), "Bought " + listing.title)], options: [], status: .resolved)
     }

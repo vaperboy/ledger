@@ -32,6 +32,7 @@ struct LuxuryItemSummary: ScreenSummary {
     let finance: Finance?
     let due: Double
     let owned: Bool
+    let member: Bool
     let cash: Double
     let cashText: String
     let askBelow: Double
@@ -53,7 +54,7 @@ struct LuxuryItemSummary: ScreenSummary {
         return LuxuryItemSummary(
             itemID: it.id, name: it.name, category: LuxuryFacts.categoryName(it), photo: ArtLibrary.luxurySource(itemID: it.id), specs: specs,
             price: it.price, upkeep: it.monthlyUpkeep, growth: it.growth, percent: LuxuryFacts.percent(it.growth), finance: fin, due: due,
-            owned: e.luxuryPieces.contains { $0.item.id == it.id }, cash: cash, cashText: e.homeCurrency.short(cash),
+            owned: e.luxuryPieces.contains { $0.item.id == it.id }, member: e.luxuryGate == .accepted, cash: cash, cashText: e.homeCurrency.short(cash),
             askBelow: ConfirmThreshold.limit(step: ConfirmThreshold.step, currency: e.homeCurrency),
             refusal: financed ? q?.refusal : nil, week: e.state.week, day: e.state.day)
     }
@@ -99,7 +100,7 @@ struct LuxuryItemSheet: View {
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 BrandPayBar(total: s.due, currencyCode: e.homeCurrencyCode, caption: "Due at closing",
                             holdTitle: s.owned ? "Hold to buy another" : "Hold to buy",
-                            blockedReason: s.cash < s.due ? "Your cash is \(s.cashText)." : s.refusal,
+                            blockedReason: !s.member ? "Apply for access to buy." : (s.cash < s.due ? "Your cash is \(s.cashText)." : s.refusal),
                             askBelow: s.askBelow, identifier: "luxury-confirm", pay: { buy(s, e) })
             }
             .accessibilityIdentifier("luxury-item-sheet")

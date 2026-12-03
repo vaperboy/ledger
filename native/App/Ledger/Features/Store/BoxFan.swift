@@ -33,7 +33,7 @@ struct BoxFan: View {
     }
 
     @ViewBuilder private func card(_ i: Int, _ e: HaulEntry, width: CGFloat) -> some View {
-        let theta: Double = (Double(i) - 4.5) * 6
+        let theta: Double = (Double(i) - Double(entries.count - 1) / 2) * 6
         let rad: Double = theta * Double.pi / 180
         let best: Bool = i == entries.count - 1
         let lifted: Bool = best && bestLifted
@@ -90,7 +90,7 @@ struct BoxFan: View {
 struct BoxHaulPanel: View {
     var entry: HaulEntry?
     var summary: String
-    var rest: [HaulEntry]
+    var all: [HaulEntry]
     var pieces: [ArtifactItem]
     var desk: PieceDesk
     private let session = StoreSession.shared
@@ -99,13 +99,13 @@ struct BoxHaulPanel: View {
         VStack(spacing: MB.Space.s) {
             if let entry { panel(entry) }
             Text(summary).mbText(.caption, color: MB.inkSoft).multilineTextAlignment(.center)
-            if !rest.isEmpty {
+            if !all.isEmpty {
                 VStack(spacing: 0) {
-                    ForEach(rest) { (e: HaulEntry) in
-                        MBRow(title: e.count > 1 ? "\(e.count)x " + e.title : e.title, subtitle: e.line) {
+                    ForEach(all) { (e: HaulEntry) in
+                        MBRow(title: e.count > 1 ? "\(e.count)x " + e.title : e.title, subtitle: e.kind == .gold ? "+" + e.goldTotal.formatted() : e.detail) {
                             RewardThumb(item: e.unlockable, size: 34, opensPreview: false)
                         } trailing: {
-                            EmptyView()
+                            RarityPill(rarity: MBRarity(e.rarity))
                         }
                     }
                 }
@@ -121,7 +121,7 @@ struct BoxHaulPanel: View {
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
                     Text(e.title).mbText(.name).lineLimit(1).minimumScaleFactor(0.8)
                     Text(e.unlockable.kindLine).mbText(.caption, color: MB.inkSoft).lineLimit(1)
-                    Text(note(e)).mbText(.caption, color: MBRarity(e.rarity).color).lineLimit(2).fixedSize(horizontal: false, vertical: true)
+                    Text(note(e)).mbText(.caption, color: MBRarity(e.rarity).vivid).lineLimit(2).fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 0)
             }

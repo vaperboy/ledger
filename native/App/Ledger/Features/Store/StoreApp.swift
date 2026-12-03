@@ -58,13 +58,10 @@ struct StoreApp: View {
     }
 
     var body: some View {
-        VStack(spacing: MB.Space.s) {
-            if !summary.stock.isEmpty { stockRow }
-            MBSegmented(selection: $part, items: StorePart.allCases, title: { (p: StorePart) -> String in p.rawValue }, style: .tabs, label: "Store",
-                        identifier: { (p: StorePart) -> String in "store-part-" + p.rawValue.lowercased() })
-                .padding(.horizontal, MB.Space.page)
-            MBPager(items: StorePart.allCases, selection: $part) { (p: StorePart) in
-                MBScroll { page(p) }
+        MBPager(items: StorePart.allCases, selection: $part) { (p: StorePart) in
+            MBScroll(lazy: false) {
+                if !summary.stock.isEmpty { stockRow }
+                page(p)
             }
         }
         .onChange(of: focus.target) { _, _ in takeFocus() }
@@ -72,7 +69,7 @@ struct StoreApp: View {
         .task { await session.load(); if !purchases.catalogLoaded { await purchases.loadProducts() } }
         .task(id: summaryKey) { refresh() }
         .onChange(of: session.state.cabinet.items.count) { _, _ in refresh() }
-        .mbScreen(title: "Store", accent: MBAccent.store, showsBack: false) {
+        .mbScreen(title: "Store", accent: MBAccent.store, showsBack: false, pinned: { segments }) {
             HStack(spacing: MB.Space.s) {
                 AdGoldBubble()
                 MBGoldPill(id: "store", showsPlus: false)
@@ -98,19 +95,23 @@ struct StoreApp: View {
         .offerCodeRedemption(isPresented: $showAppleCode) { _ in Task { await purchases.codeRedeemed() } }
     }
 
+    private var segments: some View {
+        MBSegmented(selection: $part, items: StorePart.allCases, title: { (p: StorePart) -> String in p.rawValue }, style: .tabs, label: "Store",
+                    identifier: { (p: StorePart) -> String in "store-part-" + p.rawValue.lowercased() })
+            .padding(.horizontal, MB.Space.page)
+            .padding(.bottom, MB.Space.xs)
+    }
+
     private var stockRow: some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
             StoreSectionHeader(title: "Your boxes", actionTitle: openAllTitle, action: openAll)
-                .padding(.horizontal, MB.Space.page)
-            ScrollView(.horizontal) {
-                LazyHStack(spacing: MB.Space.gutter) {
-                    ForEach(summary.stock, id: \.self) { (kind: BoxKind) in
-                        stockCard(kind).frame(width: 156)
-                    }
+            MBHScroll(spacing: MB.Space.gutter) {
+                ForEach(summary.stock, id: \.self) { (kind: BoxKind) in
+                    stockCard(kind)
+                        .containerRelativeFrame(.horizontal) { (w: CGFloat, _: Axis) -> CGFloat in (w - MB.Space.page - MB.Space.gutter * 2) / 2.5 }
                 }
-                .padding(.horizontal, MB.Space.page)
             }
-            .scrollIndicators(.hidden)
+            .fixedSize(horizontal: false, vertical: true)
         }
     }
 

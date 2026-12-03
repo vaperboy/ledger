@@ -59,7 +59,10 @@ public enum Marketplace {
         for e in bd.allEquipment where EquipmentMarket.canBuyUsed(e, tradeID: bd.id, tables: tables) {
             let wt = own.contains(e.id) ? 3.0 : 0.8
             if let models = e.vehicleModels {
-                for m in models where tables.vehicles[m] != nil { out.append(Family(key: m, e: e, model: m, weight: wt * 0.7)) }
+                let light: Set<String> = ["car", "van", "bike", "scooter"]
+                for m in models where tables.vehicles[m] != nil && (own.contains(e.id) || light.contains(tables.raw["VEH_CLASS"][m].string)) {
+                    out.append(Family(key: m, e: e, model: m, weight: wt * 0.7))
+                }
             } else {
                 out.append(Family(key: e.id, e: e, model: nil, weight: wt))
             }

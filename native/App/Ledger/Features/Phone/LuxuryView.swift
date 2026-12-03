@@ -11,30 +11,16 @@ struct LuxuryView: View {
     @State private var tab: Tab = .showroom
     @State private var itemSheet: LuxuryID? = nil
     @State private var inspected: LuxuryPieceID? = nil
-    @State private var gateSeen = false
-    @State private var passed = false
     @State private var bought = false
 
     private var accent: MBAccent { PhoneApp.luxury.mbAccent }
 
-    private var showApp: Bool {
-        guard let e = store.engine, e.luxuryGate == .accepted else { return false }
-        return passed || !gateSeen
-    }
-
     var body: some View {
-        ZStack {
-            if let e = store.engine {
-                if showApp {
-                    app(e).transition(.mbCard)
-                } else {
-                    LuxuryGateView(onOpened: { withAnimation(MBMotion.enter) { passed = true } })
-                        .onAppear { gateSeen = true }
-                }
-            }
+        Group {
+            if let e = store.engine { app(e) }
         }
         .mbScreen(title: PhoneApp.luxury.title, accent: accent) {
-            if showApp, let e = store.engine {
+            if let e = store.engine {
                 MBCashPill(label: "Cash", amount: max(0, e.state.cash), currencyCode: e.homeCurrencyCode, spokenOwner: "you")
             }
         }
@@ -57,6 +43,7 @@ struct LuxuryView: View {
 
     private func app(_ e: GameEngine) -> some View {
         VStack(spacing: MB.Space.m) {
+            LuxuryGateBanner()
             MBSegmented(selection: $tab, items: [Tab.showroom, Tab.vault], title: { (t: Tab) -> String in t == .showroom ? "Showroom" : "My vault" },
                         style: .tabs, label: "Luxury")
                 .accessibilityIdentifier("luxury-tabs")

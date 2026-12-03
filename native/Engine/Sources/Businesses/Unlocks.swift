@@ -52,7 +52,7 @@ public enum FeatureUnlocks {
         Row(feature: .marketplace, level: 18, title: "Marketplace", gives: "buy used items from private sellers and haggle", hint: "Find a bargain and haggle."),
         Row(feature: .invest, level: 19, title: "Invest", gives: "buy shares and watch the markets", hint: "Buy one share to watch it move."),
         Row(feature: .weeklyPlan, level: 20, title: "Weekly plan", gives: "pick one thing each company focuses on this week", hint: "Pick this week's focus for a company."),
-        Row(feature: .desk, level: 21, title: "Desk", gives: "answer one small question a day that shapes a company's story", hint: "Answer today's question."),
+        Row(feature: .desk, level: 21, title: "Notebook", gives: "answer one small question a day that shapes a company's story", hint: "Answer today's question."),
         Row(feature: .exchange, level: 22, title: "Stock exchange", gives: "list a company, sell shares in it and open big trades such as hotels, store chains and factories", hint: "List a company to sell shares."),
         Row(feature: .chain, level: 23, title: "Start a chain", gives: "turn a company into a chain of stores under one name", hint: "Pick a company to grow into a chain."),
         Row(feature: .ventures, level: 24, title: "Startups", gives: "open startups other players can back, and back theirs", hint: "Open a startup or back one."),
@@ -162,7 +162,7 @@ public enum Unlocks {
         Def(id: "board", title: "Board", hidden: true, silent: false, target: "board", feature: .management),
         Def(id: "research", title: "Market research", hidden: false, silent: true, target: "research", feature: .research),
         Def(id: "marketplace", title: "Marketplace", hidden: false, silent: true, target: "marketplace", feature: .marketplace),
-        Def(id: "desk", title: "Desk", hidden: true, silent: true, target: "desk", feature: .desk),
+        Def(id: "desk", title: "Notebook", hidden: true, silent: true, target: "desk", feature: .desk),
         Def(id: "focus", title: "Weekly plan", hidden: true, silent: true, target: "focus", feature: .weeklyPlan),
         Def(id: "rivals", title: "Rivals", hidden: true, silent: true, target: "rivals", feature: .rivals),
     ]

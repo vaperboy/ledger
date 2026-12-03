@@ -252,13 +252,17 @@ struct MBHeader: View {
 
 struct MBScroll<Content: View>: View {
     private let content: Content
+    private let lazy: Bool
     @State private var scrolled = false
 
-    init(@ViewBuilder content: () -> Content) { self.content = content() }
+    init(lazy: Bool = true, @ViewBuilder content: () -> Content) {
+        self.lazy = lazy
+        self.content = content()
+    }
 
     var body: some View {
         ScrollView {
-            LazyVStack(spacing: MB.Space.gutter) { content }
+            stack
                 .padding(.horizontal, MB.Space.page)
                 .padding(.top, MB.Space.m)
                 .frame(maxWidth: 560)
@@ -270,6 +274,14 @@ struct MBScroll<Content: View>: View {
             scrolled = new
         }
         .preference(key: MBScrolledKey.self, value: scrolled)
+    }
+
+    @ViewBuilder private var stack: some View {
+        if lazy {
+            LazyVStack(spacing: MB.Space.gutter) { content }
+        } else {
+            VStack(spacing: MB.Space.gutter) { content }
+        }
     }
 }
 

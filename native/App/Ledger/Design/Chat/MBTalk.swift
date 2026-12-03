@@ -12,6 +12,13 @@ enum MBTalkKind: String, Codable, CaseIterable {
         }
     }
 
+    var isTrade: Bool {
+        switch self {
+        case .haggle, .deal, .buyer, .supplier, .franchise, .friend: return true
+        default: return false
+        }
+    }
+
     var icon: MBIcon {
         switch self {
         case .decision, .advisor: return .question

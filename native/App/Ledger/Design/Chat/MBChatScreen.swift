@@ -51,11 +51,11 @@ struct MBChatScreen: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            MBChatHeader(party: talk.party, status: shownStatus, title: talk.title, fallbackIcon: talk.kind.icon)
+            MBChatHeader(party: talk.party, status: shownStatus, title: talk.title, fallbackIcon: talk.kind.icon, trade: talk.kind.isTrade)
             MBChatThread(messages: Array(talk.messages.prefix(shown)), channel: talk.kind.channel, typing: typing,
                          animatesVote: !instant, onPayChange: { (id: String, v: Double) -> Void in onPayChange?(id, v) }, onTap: { skip = true })
             if trayUp {
-                MBChatAnswerCards(options: talk.options, limit: limit, onPick: pick)
+                MBChatAnswerCards(options: talk.options, limit: limit, note: talk.kind.isTrade ? nil : "Your decision will change next week's cash.", onPick: pick)
                     .id(talk.messages.count)
                     .transition(.mbSheet)
             } else if showsComposer {
