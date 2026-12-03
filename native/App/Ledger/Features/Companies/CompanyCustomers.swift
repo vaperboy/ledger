@@ -11,9 +11,16 @@ struct CustomersSummary: ScreenSummary {
         var id: Int { account.id }
     }
 
+    struct Mix: Equatable {
+        var kind: CustomerMix.Kind
+        var consumerShare: Double
+        var consumers: [Double]
+        var businesses: [Double]
+    }
+
     var review: ReviewSummary
     var reputationWord: String
-    var businessShare: Double?
+    var mix: Mix?
     var accountsAllowed: Bool
     var accountLimit: Int
     var accounts: [Account]
@@ -24,7 +31,9 @@ struct CustomersSummary: ScreenSummary {
         return CustomersSummary(
             review: e.reviewSummary(co, limit: 1),
             reputationWord: StandingWords.reputation(co.reputation).lowercased(),
-            businessShare: e.tradeInfo(companyID: companyID).map { min(1, max(0, $0.businessShare)) },
+            mix: e.customerMix(co).map { (m: (kind: CustomerMix.Kind, consumerShare: Double, weeks: [CustomerMix.Week])) -> Mix in
+                Mix(kind: m.kind, consumerShare: m.consumerShare, consumers: m.weeks.suffix(12).map { $0.consumers }, businesses: m.weeks.suffix(12).map { $0.businesses })
+            },
             accountsAllowed: info.allowed,
             accountLimit: info.limit,
             accounts: info.accounts.map { Account(account: $0, profile: e.keyAccountProfile($0)) })
@@ -41,7 +50,10 @@ struct CompanyCustomers: View {
         VStack(alignment: .leading, spacing: MB.Space.gutter) {
             if let s = summary {
                 CustomerRatingCard(review: s.review, reputationWord: s.reputationWord)
-                if let share = s.businessShare { WhoBuysCard(share: share) }
+                if let mix = s.mix {
+                    WhoBuysCard(mix: mix)
+                    CustomerSalesCard(mix: mix, currency: engine.currency(for: company))
+                }
                 if s.accountsAllowed || !s.accounts.isEmpty { KeyAccountsSection(engine: engine, company: company, summary: s) }
             }
             CompanyContracts(engine: engine, company: company)
@@ -165,18 +177,66 @@ private struct RatioBar: View {
 }
 
 private struct WhoBuysCard: View {
-    var share: Double
+    var mix: CustomersSummary.Mix
+
+    private var headline: String {
+        switch mix.kind {
+        case .consumers: return "Consumers only"
+        case .businesses: return "Businesses only"
+        case .mixed: return "Consumers and businesses"
+        }
+    }
+
+    private var detail: String {
+        switch mix.kind {
+        case .consumers: return "Simulated shoppers buy from you"
+        case .businesses: return "Only real companies buy from you"
+        case .mixed: return NumberStyle.home.percent(mix.consumerShare, decimals: 0) + " consumers, " + NumberStyle.home.percent(1 - mix.consumerShare, decimals: 0) + " businesses"
+        }
+    }
 
     var body: some View {
         HStack(spacing: MB.Space.l) {
-            MBRingGauge(value: share, label: "Business", tone: .brass, size: .s44, centre: NumberStyle.home.percentPoints(share * 100, decimals: 0))
+            MBRingGauge(value: 1 - mix.consumerShare, label: "Business", tone: .brass, size: .s44, centre: NumberStyle.home.percentPoints((1 - mix.consumerShare) * 100, decimals: 0))
             VStack(alignment: .leading, spacing: MB.Space.xxs) {
                 Text("Who buys").mbText(.cardTitle, color: MB.ink)
-                Text(NumberStyle.home.percent(1 - share, decimals: 0) + " private customers").mbText(.caption, color: MB.inkSoft)
+                Text(headline).mbText(.rowFigure, color: MB.ink)
+                Text(detail).mbText(.caption, color: MB.inkSoft)
             }
             Spacer(minLength: 0)
         }
         .mbCard()
+        .accessibilityElement(children: .combine)
+    }
+}
+
+private struct CustomerSalesCard: View {
+    var mix: CustomersSummary.Mix
+    var currency: Currency
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: MB.Space.m) {
+            Text("Sales by customer").mbText(.cardTitle, color: MB.ink)
+            if mix.kind != .businesses { lane("Consumers", "Simulated shoppers", mix.consumers) }
+            if mix.kind != .consumers { lane("Businesses", "Real companies", mix.businesses) }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .mbCard()
+        .accessibilityIdentifier("customer-sales")
+    }
+
+    private func lane(_ title: String, _ caption: String, _ weeks: [Double]) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.xs) {
+            HStack(alignment: .firstTextBaseline) {
+                VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                    Text(title).mbText(.rowFigure, color: MB.ink)
+                    Text(caption).mbText(.caption, color: MB.inkSoft)
+                }
+                Spacer()
+                Text(weeks.last.map { currency.short($0) + " last week" } ?? "No sales yet").mbText(.caption, color: MB.inkSoft)
+            }
+            if weeks.count >= 2 { MBSparkline(points: weeks, spoken: title + " sales by week").frame(height: 40) }
+        }
         .accessibilityElement(children: .combine)
     }
 }
@@ -194,7 +254,7 @@ private struct KeyAccountsSection: View {
                 Text("\(summary.accounts.count) of \(summary.accountLimit)").mbText(.caption, color: MB.inkSoft)
             }
             if summary.accounts.isEmpty {
-                MBEmptyState(drawing: .emptyCustomers, title: "No business customers yet. Accounts open as your reputation grows.")
+                MBEmptyState(drawing: .emptyCustomers, title: "No business accounts yet. Companies that want to buy from you send a request.")
                     .mbCard()
                     .accessibilityIdentifier("empty-customers")
             }

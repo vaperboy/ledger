@@ -25,12 +25,12 @@ final class ManagerSeasonalTests: XCTestCase {
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty, "\(Ledger.gaps(e.state))")
     }
 
-    func testFactoriesAndFurnitureWorkshopsTenderForVolume() {
-        for trade in ["factory", "furniture"] {
-            let offers = ProjectTenders.catalog[trade] ?? []
-            XCTAssertFalse(offers.isEmpty, trade)
-            XCTAssertTrue(offers.allSatisfy { $0.volume }, trade)
-        }
-        XCTAssertNil(ProjectTenders.catalog["farm"], "the original's farm has no way to sell a contract into")
+    func testFurnitureWorkshopsTenderForVolumeAndNoTradeTendersToAnInventedBuyer() {
+        let offers = ProjectTenders.catalog["furniture"] ?? []
+        XCTAssertFalse(offers.isEmpty)
+        XCTAssertTrue(offers.allSatisfy { $0.volume })
+        XCTAssertNil(ProjectTenders.catalog["factory"])
+        XCTAssertNil(ProjectTenders.catalog["farm"])
+        XCTAssertTrue(ProjectTenders.catalog.values.joined().filter { $0.volume }.allSatisfy { $0.buyer != "priv" })
     }
 }

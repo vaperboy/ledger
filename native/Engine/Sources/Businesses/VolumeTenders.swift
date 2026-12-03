@@ -7,7 +7,7 @@ public enum VolumeTenders {
     static let offers: [String: [ProjectTenders.Offer]] = [
         "cleaning": [vol("Cleaning of schools and offices", "muni", true), vol("Cleaning of the hospital wards", "health", true)],
         "webdev": [vol("A booking system for the municipality", "muni", false), vol("Maintenance of a state agency’s website", "state", false)],
-        "mktg": [vol("The health trust’s recruitment campaign", "health", false), vol("A national brand’s campaign pitch", "priv", false)],
+        "mktg": [vol("The health trust’s recruitment campaign", "health", false)],
         "acctfirm": [vol("Accounting for the municipal companies", "muni", true)],
         "law": [vol("Legal framework agreement for the county", "county", false)],
         "staffing": [vol("Temporary nurses for the health trust", "health", false), vol("Temporary staff for the municipality", "muni", true)],
@@ -19,18 +19,15 @@ public enum VolumeTenders {
         "cafe": [vol("Canteen for the town hall", "muni", true)],
         "foodtruck": [vol("Lunch for the university campus", "uni", true)],
         "hotel": [vol("Rooms for travelling state staff", "state", true), vol("Conference rooms for the county", "county", true)],
-        "bakery": [vol("Bread for schools and nursing homes", "muni", true), vol("A supermarket chain’s own bread", "priv", false)],
-        "salmon": [vol("A supermarket chain’s fresh salmon", "priv", false)],
+        "bakery": [vol("Bread for schools and nursing homes", "muni", true)],
         "taxi": [vol("Patient transport for the health trust", "health", true), vol("School transport", "muni", true)],
         "courier": [vol("Lab samples and internal mail", "health", true)],
-        "trucking": [vol("Gravel and road salt transport", "road", false), vol("A manufacturer’s freight", "priv", false)],
-        "shipping": [vol("An exporter’s cargo", "priv", false)],
+        "trucking": [vol("Gravel and road salt transport", "road", false)],
         "airline": [vol("A subsidised regional route", "state", false)],
         "carrepair": [vol("Service of the municipal vehicles", "muni", true)],
         "wh3pl": [vol("Storage and distribution for the health trust", "health", false)],
         "skires": [vol("Ski days for the schools", "muni", true)],
         "indoorski": [vol("Training slots for the ski federation", "state", true)],
-        "factory": [vol("A large order for an industrial buyer", "priv", false)],
         "furniture": [vol("Furniture for a new school", "muni", true)],
     ]
 
@@ -38,7 +35,7 @@ public enum VolumeTenders {
         ProjectTenders.Offer(title: title, buyer: buyer, local: local, volume: true)
     }
 
-    static func paymentWeeks(_ t: ProjectTenders.Tender) -> Int { t.isPublicBuyer ? 4 : 6 }
+    static let paymentWeeks = 4
 
     static func capacity(_ co: Company, _ bd: Trade) -> Double {
         let cap = co.value("lastW")["cap"].double
@@ -66,7 +63,7 @@ public enum VolumeTenders {
 
     static func startContract(_ s: inout GameState, _ t: ProjectTenders.Tender, _ co: Company, priceFactor pf: Double, higherQuality: Bool) {
         let terms = VolumeContracts.Terms(name: t.title, customer: t.buyer, units: t.unitsPerWeek, discount: 1 - pf, weeks: 1 + t.years * 52,
-                                          paymentWeeks: paymentWeeks(t), reliability: t.isPublicBuyer ? 1 : 0.85, isPublic: t.isPublicBuyer,
+                                          paymentWeeks: paymentWeeks, reliability: 1, isPublic: true,
                                           tenderID: t.id, extensions: t.extensions, higherQuality: higherQuality)
         guard VolumeContracts.sign(&s, companyID: co.id, terms: terms) != nil else { return }
         s.note("Won \(t.title.lowercased()): \(jsRound(t.unitsPerWeek * 10) / 10) a week for \(t.years) years.", tone: "good", companyID: co.id)
@@ -80,7 +77,7 @@ public enum VolumeTenders {
         t.set("kind", "vol")
         size(&t, &s, co, bd, w, home: home)
         let u = c["u"].double
-        t.set("title", c["n"].string); t.set("buyer", c["who"].string); t.set("bk", c["pub"].bool ? "muni" : "priv"); t.set("inc", companyID)
+        t.set("title", c["n"].string); t.set("buyer", c["who"].string); t.set("bk", "muni"); t.set("inc", companyID)
         t.set("u", u); t.set("val", jsRound(u * Pricing.ticket(co, bd, w) * 52 * 2))
         var st = ProjectTenders.load(s)
         st.list.append(t)

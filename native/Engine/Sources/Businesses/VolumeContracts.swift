@@ -185,7 +185,7 @@ public enum VolumeContracts {
         let w = World(state: s, data: data)
         let tk = Pricing.ticket(co, bd, w)
         let vr = w.country(co).usesSalesTax ? 0 : Vat.rate(co, bd, w)
-        let bs = bd.businessShare, cs = 1 - bs
+        let bs = CustomerMix.invoicedShare(bd), cs = 1 - bs
         let slump = s.economy.demand < 0.97
         var remaining = units
         for c in list {
@@ -194,6 +194,7 @@ public enum VolumeContracts {
             if u <= 0 { continue }
             let listValue = u * tk
             let x = jsRound(listValue * c["d"].double)
+            CustomerMix.addBusiness(&s, companyID: co.id, listValue - x)
             let pay = c["pay"].int
             if x != 0 { Payments.book(&s, companyID: co.id, category: "rev", amount: -x) }
             if x != 0, bs > 0 {

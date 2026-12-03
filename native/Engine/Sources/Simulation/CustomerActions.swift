@@ -169,6 +169,11 @@ public extension GameEngine {
         return out
     }
 
+    func customerMix(_ co: Company) -> (kind: CustomerMix.Kind, consumerShare: Double, weeks: [CustomerMix.Week])? {
+        guard let bd = data.catalog[co.type] else { return nil }
+        return (CustomerMix.kind(bd), CustomerMix.consumerShare(bd), CustomerMix.weeks(co))
+    }
+
     func keyAccountInfo(_ co: Company) -> (allowed: Bool, limit: Int, accounts: [KeyAccounts.Account]) {
         guard let bd = data.catalog[co.type] else { return (false, 0, []) }
         return (KeyAccounts.allowed(co, bd), KeyAccounts.maximum(co), KeyAccounts.accounts(co))

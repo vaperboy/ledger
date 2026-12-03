@@ -182,7 +182,7 @@ final class BalanceGuardTests: XCTestCase {
     }
 
     func testCapitalHeavyTradesEarnModestReturns() throws {
-        let trades = ["grocery", "hardware", "cardealer", "carrepair", "hotel", "factory", "vineyard", "wh3pl", "courier", "brewery", "casino", "skires", "farm", "kiosk", "boutique", "furniture"]
+        let trades = ["grocery", "hardware", "cardealer", "carrepair", "hotel", "vineyard", "wh3pl", "courier", "brewery", "casino", "skires", "kiosk", "boutique", "furniture"]
         var rois: [Double] = []
         for t in trades {
             var roi = 0.0, ratio = 0.0

@@ -42,14 +42,12 @@ public enum Threat {
         for i in s.companies.indices where s.companies[i].status == .open && s.companies[i].type != "club" {
             let co = s.companies[i]
             guard s.week - co.int("rbid") >= bidCooldownWeeks else { continue }
-            let hasAccounts = !co.value("accts").array.isEmpty
-            guard hasAccounts || co.staff.count >= 3, let place = marketRank(s, co, data: data) else { continue }
+            guard co.staff.count >= 3, let place = marketRank(s, co, data: data) else { continue }
             var h = HashedRandom("\(s.seed):rbid:\(s.week):\(co.id)")
             guard h.next() < bidChance(rank: place.rank, wealth: rich) else { continue }
             s.companies[i].set("rbid", .number(Double(s.week)))
             let rival = Rivals.rivals(s, for: co).max { $0.size < $1.size }?.name ?? "A rival"
-            if hasAccounts && (co.staff.count < 3 || h.next() < 0.6) { KeyAccounts.rivalApproach(&s, i, rival: rival, &h) }
-            else { staffApproach(&s, i, rival: rival, &h) }
+            staffApproach(&s, i, rival: rival, &h)
         }
     }
 
