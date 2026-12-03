@@ -20,7 +20,7 @@ struct NextDayBarSummary: Equatable, Sendable {
         var warning: String?
         if SessionHooks.cliffhanger(e.state), let exp = e.needsYou.compactMap({ $0.expiresWeek }).min() {
             let weeks: Int = max(0, exp - e.state.week)
-            warning = weeks <= 0 ? "A decision expires this week" : "A decision expires in \(weeks) weeks"
+            warning = weeks <= 0 ? "A decision expires this week" : "A decision expires in \(weeks.weeksText)"
         }
         return NextDayBarSummary(day: day, title: title, subtitle: "Day \(day) of 7", warning: warning, blockingID: blocking, gameOver: over)
     }

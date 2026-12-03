@@ -62,15 +62,14 @@ public enum DayMove: String, CaseIterable, Sendable {
 
     func detail(_ o: DayOutlook, _ cur: Currency) -> String {
         let c: Double = cost(o)
-        let price: String = c > 0 ? " Costs " + cur.display(c) + "." : ""
-        switch self {
-        case .priceCut: return "Prices 5% lower, a few more customers."
-        case .priceRise: return "Prices 4% higher, a few fewer customers."
-        case .flyers: return "Hand out flyers for more customers." + price
-        case .extraStock: return "Stock up before the doors open." + price
-        case .extraShift: return "Open more hours to serve more." + price
-        case .openLate: return "Stay open late to serve many more." + price
-        }
+        let idle: DayMods = .none
+        let customers: Int = Int(saturating: (DayMoves.expectedUnits(mods(o), o) - DayMoves.expectedUnits(idle, o)).rounded())
+        let money: Double = jsRound(DayMoves.expectedGross(self, o) - DayMoves.expected(idle, cost: 0, o))
+        var parts: [String] = []
+        if customers != 0 { parts.append((customers > 0 ? "+" : "\u{2212}") + "\(abs(customers)) customers") }
+        if abs(money) >= 1 { parts.append(cur.display(money, signed: true) + " profit") }
+        let effect: String = parts.isEmpty ? "No change expected" : "About " + parts.joined(separator: ", ")
+        return effect + "." + (c > 0 ? " Costs " + cur.display(c) + "." : "")
     }
 }
 
@@ -115,7 +114,7 @@ public enum DayMoves {
         return out
     }
 
-    static func expected(_ mods: DayMods, cost: Double, _ o: DayOutlook) -> Double {
+    static func expectedUnits(_ mods: DayMods, _ o: DayOutlook) -> Double {
         let shelfOn: Bool = o.shelf != nil
         let base: Double = o.arrivals * (shelfOn ? 1 : o.stockFactor)
         var arrivals: Double = base * (1 + mods.arrivals)
@@ -124,7 +123,11 @@ public enum DayMoves {
         var units: Double = max(0, arrivals + o.carried)
         if let room = o.room(factor: mods.roomFactor) { units = min(units, room) }
         if let shelf = o.shelf { units = min(units, shelf + mods.shelfAdd) }
-        return units * (o.price * mods.priceFactor - o.unitCost) - cost
+        return units
+    }
+
+    static func expected(_ mods: DayMods, cost: Double, _ o: DayOutlook) -> Double {
+        expectedUnits(mods, o) * (o.price * mods.priceFactor - o.unitCost) - cost
     }
 
     public static func expectedGross(_ m: DayMove, _ o: DayOutlook) -> Double { expected(m.mods(o), cost: m.cost(o), o) }

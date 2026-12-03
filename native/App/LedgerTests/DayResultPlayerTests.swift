@@ -64,4 +64,16 @@ final class DayResultPlayerTests: XCTestCase {
         await task.value
         XCTAssertFalse(player.isActive)
     }
+
+    func testBadEffectTurnsTheManagerWorried() async {
+        let player = DayResultPlayer()
+        player.begin(day: 2)
+        let effect = DayEffect(companyID: 1, company: "Corner Shop", move: "Price rise", by: "", customers: -6, money: -14, soldOutAvoided: false,
+                               line: "Price rise: \u{2212}6 customers")
+        let task = Task { @MainActor in await player.play(brief([.offer(offer)], effect: effect), reduced: false) }
+        try? await Task.sleep(nanoseconds: 100_000_000)
+        player.skip()
+        await task.value
+        XCTAssertEqual(player.mood, .worried)
+    }
 }

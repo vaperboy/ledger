@@ -100,6 +100,7 @@ final class DayResultPlayer {
         customers = b.customers
         cash = b.cash
         effect = b.effect
+        if let e = b.effect { mood = MBManagerMood.forEffect(good: e.good, day: b.mood) }
         if let d = b.offerDrop {
             climb = nil
             burst = false
@@ -151,6 +152,7 @@ final class DayResultPlayer {
             withAnimation(MBMotion.reward) {
                 effect = e
                 stage = .effect
+                mood = MBManagerMood.forEffect(good: e.good, day: mood)
             }
             MBHaptics.play(e.good ? .outcomeGood : .outcomeBad)
             MBSound.play(e.good ? .outcomeGood : .outcomeBad)

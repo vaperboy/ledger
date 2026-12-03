@@ -96,8 +96,7 @@ struct HomeSummary: Equatable, Sendable {
                 if abs(a.weekProfit) != abs(b.weekProfit) { return abs(a.weekProfit) > abs(b.weekProfit) }
                 return a.id < b.id
             }
-        let dayDecision: Int? = e.pendingDecision?.id
-        let moreDecisions: Int = DecisionCardSummary.homeDecisions(e).filter { (d: DecisionCardSummary) -> Bool in d.id != dayDecision }.count
+        let moreDecisions: Int = max(0, e.pendingDecisions - (e.pendingDecision == nil ? 0 : 1))
         let newest: [MBEvent] = Array(cards.reversed())
         let events: [MBEvent] = Array(newest.prefix(maxEvents))
         var summary = HomeSummary(

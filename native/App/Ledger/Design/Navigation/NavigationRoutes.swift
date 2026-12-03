@@ -27,7 +27,6 @@ enum NavRoute: Hashable {
     case gallery
     case saves
     case galleryStates
-    case decisionChat(Int)
     case abroad(Int)
     case hireTalk(HireRequest)
     case tenderTalk(TenderBid)
@@ -74,7 +73,6 @@ enum NavRoute: Hashable {
         case .storeShelf: return "storeShelf"
         case .franchises: return "franchises"
         case .companiesForSale: return "companiesForSale"
-        case .decisionChat(let id): return "decisionChat.\(id)"
         case .abroad(let id): return "abroad.\(id)"
         case .hireTalk(let r): return "hireTalk.\(r.personID)"
         case .tenderTalk(let bid): return "tenderTalk.\(bid.id)"

@@ -22,6 +22,7 @@ struct InboxView: View {
     @State private var summary: InboxSummary?
     @State private var pending: PendingAction?
     @State private var detailID: Int?
+    @State private var opened: InboxRowSummary?
     @State private var scrollTarget: Int?
     @State private var showOptions = false
     @AppStorage("inboxPinned") private var pinnedText = ""
@@ -38,20 +39,18 @@ struct InboxView: View {
         if summary != nil { await MBMotion.sleep(0.15) }
         guard !Task.isCancelled, let e = store.engine else { return }
         let guide: [Int] = store.tutorialActive ? e.tutorialInboxGuide : []
-        summary = InboxSummary.make(e, filter: tab, query: query, companyFilter: companyFilter, limit: limit, pinned: pinned,
-                                    guide: guide, talks: store.talks)
+        summary = InboxSummary.make(e, filter: tab, query: query, companyFilter: companyFilter, limit: limit, pinned: pinned, guide: guide)
     }
 
     private func allRows(_ s: InboxSummary) -> [InboxRowSummary] { s.pinned + s.sections.flatMap { $0.rows } }
 
-    private func row(_ id: Int) -> InboxRowSummary? { summary.flatMap { (s: InboxSummary) -> InboxRowSummary? in allRows(s).first { $0.id == id } } }
+    private func row(_ id: Int) -> InboxRowSummary? {
+        summary.flatMap { (s: InboxSummary) -> InboxRowSummary? in allRows(s).first { $0.id == id } } ?? opened.flatMap { (r: InboxRowSummary) -> InboxRowSummary? in r.id == id ? r : nil }
+    }
 
-    private func open(_ r: InboxRowSummary) {
-        if r.hasDocument || r.talkID == nil {
-            detailID = r.id
-        } else {
-            store.push(.decisionChat(r.id))
-        }
+    private func show(_ r: InboxRowSummary) {
+        opened = r
+        detailID = r.id
     }
 
     private func ask(_ r: InboxRowSummary, _ index: Int) {
@@ -94,7 +93,7 @@ struct InboxView: View {
         query = ""
         companyFilter = nil
         tab = .all
-        if let i = store.engine?.state.inbox.firstIndex(where: { $0.id == id }) { limit = max(limit, i + store.openDecisionCount + 20) }
+        if let i = store.engine?.state.inbox.firstIndex(where: { $0.id == id }) { limit = max(limit, i + store.pendingDecisions + 20) }
         scrollTarget = id
     }
 
@@ -162,7 +161,7 @@ struct InboxView: View {
             VStack(spacing: 0) {
                 ForEach(Array(rows.enumerated()), id: \.element.id) { (i: Int, r: InboxRowSummary) in
                     if i > 0 { MBHairline() }
-                    InboxMailRow(row: r, onOpen: { open(r) }, onDetail: { detailID = r.id },
+                    InboxMailRow(row: r, onOpen: { show(r) },
                                  onAnswer: r.dueOptions.isEmpty ? nil : { (index: Int) in ask(r, index) })
                         .coachAnchor(.inboxGuided, enabled: guide && r.isGuided && r.id == firstGuided)
                         .id(r.id)
@@ -220,8 +219,8 @@ struct InboxView: View {
     }
 
     private var detailDetent: MBSheetDetent {
-        guard let id = detailID, let r = row(id) else { return .half }
-        return r.hasDocument ? .full : .half
+        guard let id = detailID, let r = row(id) else { return .fit }
+        return r.hasDocument ? .full : .fit
     }
 
     @ViewBuilder private var detailSheet: some View {
@@ -229,7 +228,11 @@ struct InboxView: View {
             InboxDocumentView(doc: d, close: { detailID = nil })
                 .onAppear { store.markRead(m.id) }
         } else if let id = detailID, let r = row(id) {
-            MessageDetail(row: r, onPin: { togglePin(r.id) })
+            if r.isDecision && r.dueOptions.isEmpty {
+                DecisionSheet(id: r.id, close: { detailID = nil })
+            } else {
+                MessageDetail(row: r, onPin: { togglePin(r.id) })
+            }
         } else {
             Color.clear.onAppear { detailID = nil }
         }

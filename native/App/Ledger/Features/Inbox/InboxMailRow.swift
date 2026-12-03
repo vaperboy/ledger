@@ -22,16 +22,20 @@ extension Message {
 struct InboxMailRow: View {
     let row: InboxRowSummary
     let onOpen: () -> Void
-    var onDetail: () -> Void = {}
     var onAnswer: ((Int) -> Void)? = nil
 
     private var urgent: Bool { (row.weeksLeft ?? 2) <= 1 }
+
+    private var subtitle: String {
+        row.handledBy.isEmpty ? row.consequence : "Handled by " + row.handledBy
+    }
+
+    private var pillText: String? { row.pill ?? (row.hasReport ? "Report" : row.isGuided ? "Read next" : nil) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
             Button { MBHaptics.play(.tick); onOpen() } label: { content }
                 .buttonStyle(MBRowButtonStyle())
-                .simultaneousGesture(LongPressGesture(minimumDuration: 0.5).onEnded { _ in onDetail() })
                 .accessibilityIdentifier("inbox-row")
             if let onAnswer, !row.dueOptions.isEmpty {
                 VStack(spacing: MB.Space.s) {
@@ -48,14 +52,11 @@ struct InboxMailRow: View {
     }
 
     private var content: some View {
-        HStack(alignment: .top, spacing: MB.Space.m) {
+        HStack(alignment: .center, spacing: MB.Space.m) {
             leading.frame(width: MBRowMetrics.slot, height: MBRowMetrics.slot)
             VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                Text(row.title).mbText(.name, color: row.isUnread ? MB.ink : MB.inkSoft).lineLimit(2)
-                Text(row.consequence).mbText(.caption, color: MB.inkSoft).lineLimit(2)
-                if row.isGuided { Text("Read next").mbText(.caption, color: MB.brass).lineLimit(1) }
-                if !row.handledBy.isEmpty { Text("Handled by " + row.handledBy).mbText(.caption, color: MB.brass).lineLimit(1) }
-                if row.hasReport { Text("Read the report").mbText(.caption, color: MB.brass).lineLimit(1) }
+                Text(row.title).mbText(.name, color: row.isUnread ? MB.ink : MB.inkSoft).minimumScaleFactor(1).lineLimit(1)
+                Text(subtitle).mbText(.body, color: MB.inkSoft).minimumScaleFactor(1).lineLimit(1)
             }
             Spacer(minLength: MB.Space.s)
             trailing
@@ -85,15 +86,16 @@ struct InboxMailRow: View {
     private var trailing: some View {
         VStack(alignment: .trailing, spacing: MB.Space.xs) {
             if row.isOpen, !row.expiryText.isEmpty {
-                Text(row.expiryText).mbText(.micro, color: urgent ? MB.loss : MB.caution).lineLimit(1).fixedSize()
+                Text(row.expiryText).mbText(.caption, color: urgent ? MB.loss : MB.caution).minimumScaleFactor(1).lineLimit(1).fixedSize()
             } else if row.isUnread {
                 MBNewDot()
             }
             if row.isPinned { MBIconView(.pin, size: 12, color: MB.inkFaint) }
-            if row.talkID != nil {
-                MBStatusPill(text: row.status == .needsAnswer ? "Needs decision" : "Resolved", state: row.status == .needsAnswer ? .tight : .closed)
+            if let pillText {
+                MBStatusPill(text: pillText, state: row.isOpen ? .tight : .closed)
             }
         }
+        .layoutPriority(1)
     }
 }
 
@@ -138,7 +140,7 @@ struct MessageDetail: View {
                 }
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
                     Text(row.sender).mbText(.name, color: MB.ink).lineLimit(1)
-                    Text(row.age).mbText(.caption, color: MB.inkFaint)
+                    Text(row.onBehalf.isEmpty ? row.age : row.age + " \u{00B7} from " + row.onBehalf).mbText(.caption, color: MB.inkFaint)
                 }
                 Spacer(minLength: 0)
                 MBRoundButton(icon: row.isPinned ? .unpin : .pin, label: row.isPinned ? "Unpin" : "Pin", action: onPin)

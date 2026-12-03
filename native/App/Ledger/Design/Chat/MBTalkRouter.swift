@@ -5,19 +5,9 @@ import Simulation
 
 enum MBTalkRouter {
     @MainActor
-    static func talk(for message: Message, in e: GameEngine) -> MBTalk? {
+    static func decisionOptions(for message: Message, in e: GameEngine) -> [MBChatOption] {
         let raw: [JSONValue] = message.options
-        guard !raw.isEmpty else { return nil }
         let look: MBDecisionLook = MBDecisionEvents.decisionLook(message, e) ?? .plain
-        let company: String = message.companyID != 0 ? (e.state.company(message.companyID)?.name ?? "") : ""
-        let party = MBTalkParty(name: MBManager.name, role: company.isEmpty ? MBManager.role : company)
-        let id = "decision.\(message.id)"
-        let body: String = e.displayText(look.intro ?? message.body, companyID: message.companyID)
-        let paragraphs: [String] = body.components(separatedBy: "\n").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
-        let lines: [String] = paragraphs.count > 3 ? Array(paragraphs.prefix(2)) + [paragraphs.dropFirst(2).joined(separator: " ")] : paragraphs
-        let messages: [MBChatMessage] = lines.enumerated().map { (i: Int, text: String) -> MBChatMessage in
-            MBChatMessage(id: "\(id).\(i)", kind: .theirs, sender: party, text: text, day: e.state.day)
-        }
         let layout: DecisionLayout = DecisionOrder.layout(message)
         let currency = e.homeCurrency
         let limit: Double = ConfirmThreshold.limit(step: ConfirmThreshold.step, currency: currency)
@@ -33,8 +23,10 @@ enum MBTalkRouter {
                 consequence = "Costs \(currency.display(cost))"
             } else if income > 0 {
                 consequence = "Brings \(currency.display(income))"
+            } else if let line = EffectPreview.lines(fx, currency: currency).first {
+                consequence = line
             } else {
-                consequence = EffectPreview.lines(fx, currency: currency).first ?? ""
+                consequence = e.displayText(raw[i]["d"].string, companyID: message.companyID)
             }
             let optionRole: MBChatOption.Role
             if label.trimmingCharacters(in: .whitespaces).lowercased() == "later" {
@@ -49,27 +41,6 @@ enum MBTalkRouter {
             return MBChatOption(id: "\(i)", title: label, consequence: consequence, role: optionRole, cost: confirm.amount,
                                 holds: ConfirmRule.asks(irreversible: confirm.irreversible, amount: confirm.amount, limit: limit))
         }
-        let link: DecisionLink? = DecisionLinks.link(message, option: layout.yes ?? 0, state: e.state)
-        return MBTalk(id: id, kind: .decision, party: party, title: e.displayText(message.title, companyID: message.companyID) + (look.caption.map { "\n" + $0 } ?? ""),
-                      status: .needsAnswer, messages: messages, options: options, allowsFreeText: false,
-                      expiry: message.expiresWeek.flatMap { week in
-                          let d = GameCalendar.date(week: week)
-                          return DateComponents(calendar: .init(identifier: .gregorian), year: d.year, month: d.month + 1, day: d.day).date
-                      }, messageID: message.id, route: link?.route)
-    }
-
-    static func step(for answer: DecisionAnswer, in talk: MBTalk) -> MBTalkStep {
-        let base: String = "\(talk.id).r\(talk.messages.count)"
-        let day: Int = talk.messages.last?.day ?? 0
-        var messages: [MBChatMessage] = []
-        if let line = answer.lines.first {
-            messages.append(MBChatMessage(id: base, kind: .theirs, sender: talk.party, text: line, day: day))
-        }
-        if answer.cashChange != 0 {
-            let figure = MBChatFigure(label: "Cash", value: answer.cashChange, tone: answer.cashChange > 0 ? .gain : .loss)
-            messages.append(MBChatMessage(id: base + ".cash", kind: .figures, figures: [figure], day: day))
-        }
-        let mood: Double = !answer.good ? 0.1 : answer.cashChange > 0 ? 0.9 : 0.5
-        return MBTalkStep(messages: messages, options: [], status: .resolved, mood: mood)
+        return options
     }
 }

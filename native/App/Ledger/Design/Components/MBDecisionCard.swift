@@ -96,7 +96,7 @@ struct MBDecisionCard: View {
 
     private func folded(_ line: ResolvedLine) -> some View {
         HStack(spacing: MB.Space.m) {
-            Circle().fill(line.good ? MB.gain : MB.loss).frame(width: 6, height: 6)
+            MBPortrait(manager: line.mood, size: .s)
             Text(line.text).mbText(.caption, color: MB.ink).lineLimit(2)
             Spacer(minLength: MB.Space.s)
             if let amount = line.amount {

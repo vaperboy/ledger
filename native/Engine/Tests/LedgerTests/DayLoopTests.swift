@@ -130,6 +130,21 @@ final class DayLoopTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(distinct, 4, "options of one card give different results")
     }
 
+    func testEveryOptionNamesItsExpectedEffectOnTheCard() throws {
+        var checked = 0
+        for (seed, trade) in [(11, "cafe"), (12, "barber"), (13, "bakery"), (14, "cleaning"), (15, "boutique"), (16, "foodtruck")] {
+            let (e, _) = try world(seed, trade: trade)
+            guard let card = e.dayCard else { continue }
+            for option in card.options {
+                let detail = option["d"].string
+                XCTAssertTrue(detail.hasPrefix("About ") || detail.hasPrefix("No change expected"), detail)
+                XCTAssertTrue(detail.contains("customers") || detail.contains("profit") || detail.hasPrefix("No change"), detail)
+                checked += 1
+            }
+        }
+        XCTAssertGreaterThan(checked, 6)
+    }
+
     func testTheEffectIsTheExactDifferenceToTheUnansweredDay() throws {
         var checked = 0
         for seed in 20..<32 {

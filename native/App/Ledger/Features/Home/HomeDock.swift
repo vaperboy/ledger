@@ -9,6 +9,7 @@ struct HomeDock: View {
     @Environment(\.ledgerReduceMotion) private var reduceMotion
     @State private var shown: DecisionCardSummary?
     @State private var seeded = false
+    @State private var sheetID: Int?
     private let board = DecisionBoard.shared
 
     private var live: DecisionCardSummary? {
@@ -24,11 +25,15 @@ struct HomeDock: View {
                 DayResultCard(player: store.dayResult, onAnswer: { (take: Bool) in store.settleDayOffer(take: take) })
                     .transition(.opacity.combined(with: .scale(scale: 0.97)))
             } else if let shown {
-                HomeDecisionCard(summary: shown, board: board, currencyCode: store.engine?.homeCurrency.country.currencyCode ?? "")
+                HomeDecisionCard(summary: shown, board: board, currencyCode: store.engine?.homeCurrency.country.currencyCode ?? "",
+                                 onOpen: { sheetID = shown.id })
             }
             NextDayBar(summary: summary, turning: store.isDayTurning, dialProgress: dialProgress)
         }
         .animation(MBMotion.resolved(.enter), value: store.dayResult.isActive)
+        .mbSheet(isPresented: Binding(get: { sheetID != nil }, set: { if !$0 { sheetID = nil } }), detent: .fit) {
+            if let id = sheetID { DecisionSheet(id: id, close: { sheetID = nil }) }
+        }
         .task(id: liveID) { await settle() }
         .onChange(of: store.isDayTurning) { _, turning in
             if !turning { Task { await settle() } }

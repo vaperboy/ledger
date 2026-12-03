@@ -161,7 +161,7 @@ struct MBStatusPill: View {
     var body: some View {
         HStack(spacing: 6) {
             Circle().fill(dot).frame(width: 6, height: 6)
-            Text(text).mbSmallText(11, 700, dot)
+            Text(text).mbSmallText(11, 700, dot).lineLimit(1).fixedSize(horizontal: true, vertical: false)
         }
         .padding(.horizontal, 9)
         .padding(.vertical, 3)

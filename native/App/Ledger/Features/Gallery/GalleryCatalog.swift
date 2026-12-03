@@ -503,9 +503,9 @@ enum GalleryCatalog {
             GallerySection(id: "decisions", title: "Decisions", entries: [
                 decisionCard("gallery-decision-card", "Decision card", "A question waiting for a reply.", .asked),
                 decisionCard("gallery-decision-good", "Decision folded: good", "The card folds into a green line.",
-                             .resolved(ResolvedLine(good: true, text: "Two regulars start on Saturday.", amount: -120, currencyCode: "GBP", link: nil))),
+                             .resolved(ResolvedLine(good: true, text: "Two regulars start on Saturday.", amount: -120, currencyCode: "GBP", link: nil, mood: .celebrating))),
                 decisionCard("gallery-decision-bad", "Decision folded: bad", "The card folds into a red line.",
-                             .resolved(ResolvedLine(good: false, text: "The deal fell through.", amount: nil, currencyCode: "GBP", link: nil))),
+                             .resolved(ResolvedLine(good: false, text: "The deal fell through.", amount: nil, currencyCode: "GBP", link: nil, mood: .worried))),
                 chat("gallery-decision-chat", "Decision chat", "The decision as a chat with the asker.", MBTalkSamples.decision),
                 GalleryEntry(id: "gallery-manager", title: "Manager", note: "The manager happy, worried and celebrating.", changesGame: false,
                              run: { s, ent in GalleryViewPresenter.present(GalleryManagerHost(), store: s, ent: ent) }),
@@ -597,7 +597,7 @@ private struct GalleryDecisionHost: View {
     private static let summary = DecisionCardSummary(
         id: 1, sender: MBManager.name, role: "Corner Shop", mood: .happy, companyID: 0,
         question: "The freezer broke down. Repair it for 400 or replace it for 2,100?", expiry: 0.5,
-        expiryText: "Expires in 2 weeks", isStrategic: false, talkID: "decision.1", look: .plain)
+        expiryText: "Expires in 2 weeks", isStrategic: false, look: .plain)
 
     var body: some View {
         MBDecisionCard(summary: Self.summary, state: state, currencyCode: "GBP", onOpen: {}, onLater: {}, onOpenLink: { _ in })

@@ -27,6 +27,8 @@ public extension GameEngine {
             .sorted { (a: Message, b: Message) -> Bool in a.id < b.id }
     }
 
+    var pendingDecisions: Int { needsYou.count }
+
     var popupDecisions: [Message] {
         needsYou.filter { (m: Message) -> Bool in DecisionPopups.channel(m, state) == .home }
     }

@@ -10,6 +10,7 @@ struct ResolvedLine: Equatable, Sendable {
     var amount: Double?
     var currencyCode: String
     var link: NavRoute?
+    var mood: MBManagerMood
 }
 
 enum DecisionCardState: Equatable {
@@ -20,6 +21,7 @@ enum DecisionCardState: Equatable {
 
 extension Message {
     var isManagerDecision: Bool { isOwnerAddressed && !options.isEmpty && doc == nil }
+    var isFromManager: Bool { isManagerDecision || companyID != 0 }
     var managerMood: MBManagerMood { isAlert ? .worried : MBManagerMood.forTone(MBEvent.Tone(store: tone)) }
 }
 
@@ -33,7 +35,6 @@ struct DecisionCardSummary: Equatable, Sendable, Identifiable {
     var expiry: Double?
     var expiryText: String
     var isStrategic: Bool
-    var talkID: String
     var look: MBDecisionLook
 
     @MainActor
@@ -47,7 +48,7 @@ struct DecisionCardSummary: Equatable, Sendable, Identifiable {
             let left = Double(exp * 7 - day)
             fraction = min(1, max(0, left / total))
             let weeks = Int((max(0, left) / 7).rounded(.up))
-            text = weeks <= 1 ? "Expires this week" : "Expires in \(weeks) weeks"
+            text = weeks <= 1 ? "Expires this week" : "Expires in \(weeks.weeksText)"
         }
         let look: MBDecisionLook = MBDecisionEvents.decisionLook(m, e) ?? .plain
         return DecisionCardSummary(
@@ -56,27 +57,12 @@ struct DecisionCardSummary: Equatable, Sendable, Identifiable {
             question: withoutCompany(e.displayText(look.intro ?? m.title, companyID: m.companyID), company: company),
             expiry: fraction, expiryText: text,
             isStrategic: m.sev >= 3 && m.kind == "decision",
-            talkID: "decision.\(m.id)", look: look)
+            look: look)
     }
 
     private static func withoutCompany(_ text: String, company: String) -> String {
         guard !company.isEmpty else { return text }
         return text.replacingOccurrences(of: " from \(company)", with: "")
-    }
-
-    @MainActor
-    static func homeDecisions(_ e: GameEngine) -> [DecisionCardSummary] {
-        e.popupDecisions
-            .filter { (m: Message) -> Bool in MBDecisionEvents.decisionLook(m, e) != nil }
-            .sorted { (a: Message, b: Message) -> Bool in
-                switch (a.expiresWeek, b.expiresWeek) {
-                case (let x?, let y?): return x != y ? x < y : a.id < b.id
-                case (_?, nil): return true
-                case (nil, _?): return false
-                case (nil, nil): return a.id < b.id
-                }
-            }
-            .map { (m: Message) -> DecisionCardSummary in make(m, in: e) }
     }
 }
 
@@ -107,6 +93,7 @@ struct HomeDecisionCard: View, Equatable {
     let summary: DecisionCardSummary
     let board: DecisionBoard
     let currencyCode: String
+    let onOpen: () -> Void
 
     @Environment(GameStore.self) private var store
 
@@ -121,10 +108,9 @@ struct HomeDecisionCard: View, Equatable {
 
     var body: some View {
         MBDecisionCard(summary: summary, state: state, currencyCode: currencyCode,
-                       onOpen: { store.push(.decisionChat(summary.id)) },
+                       onOpen: onOpen,
                        onLater: later,
                        onOpenLink: { (r: NavRoute) in store.push(r) })
-            .mbGrowSource(.decisionChat(summary.id))
             .transition(.opacity.combined(with: .scale(scale: 0.97)))
     }
 
