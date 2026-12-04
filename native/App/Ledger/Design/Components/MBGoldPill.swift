@@ -62,6 +62,7 @@ struct MBGoldPill: View {
             }
         }
         .lineLimit(1)
+        .fixedSize(horizontal: true, vertical: false)
         .overlay(alignment: .topTrailing) {
             if let delta {
                 MBDeltaLabel(amount: Double(delta.amount), text: deltaText(delta.amount))
