@@ -152,7 +152,7 @@ final class ModelRulesTests: XCTestCase {
                     XCTAssertLessThanOrEqual(r.dueWeek, e.state.week + CompanyWeek.defectWeeks)
                 }
             }
-            for job in released.keys where !paidOut.contains(job) && !co.receivables.contains(where: { $0.int("pj") == job }) { paidOut.insert(job) }
+            for job in released.keys where held[job] != nil && !paidOut.contains(job) && !co.receivables.contains(where: { $0.int("pj") == job }) { paidOut.insert(job) }
             if !paidOut.isEmpty { break }
         }
         XCTAssertFalse(held.isEmpty, "retention was withheld on a real job")

@@ -241,6 +241,7 @@ final class DeterminismSavesDatesTests: XCTestCase {
             fixedStaff = st[k].id
             st[k].set("ft", fixedEnd); st[k].set("ftl", fixedEnd)
             s.companies[i].staff = st
+            var flags = s.companies[i].value("flags"); flags["noquit"] = .bool(true); s.companies[i].set("flags", flags)
         }
         XCTAssertNotEqual(fixedStaff, 0, "\(country): the barber has somebody to put on a fixed term")
 

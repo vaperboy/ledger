@@ -96,7 +96,7 @@ public extension GameEngine {
         lines.append(FinanceLine(id: "accounting", label: "Filings and bookkeeping", amount: CompanyCosts.filings(co, w) * perMonth))
         lines.append(FinanceLine(id: "wages", label: "Wages", amount: plan.estimate.firstPayroll))
         lines = lines.filter { $0.amount > 0 }
-        let staff = bd.standardStaff.enumerated().reduce(0.0) { $0 + ($1.offset == 0 && bd.ownerFTE >= 1 ? max(0, $1.element.count - 1) : $1.element.count) }
+        let staff = bd.standardStaff.enumerated().reduce(0.0) { $0 + ($1.offset == 0 && bd.ownerFillsFirstPost ? max(0, $1.element.count - 1) : $1.element.count) }
         return MonthlyFixedCostEstimate(lines: lines, total: lines.reduce(0) { $0 + $1.amount }, staffCount: Int(saturating: staff.rounded()))
     }
 
@@ -111,6 +111,6 @@ public extension GameEngine {
     }
 
     private static func employees(_ bd: Trade, size: Double) -> Int {
-        CompanySetup.standardStaff(bd, size: size).enumerated().reduce(0) { $0 + ($1.offset == 0 && bd.ownerFTE >= 1 ? max(0, $1.element.count - 1) : $1.element.count) }
+        CompanySetup.standardStaff(bd, size: size).enumerated().reduce(0) { $0 + ($1.offset == 0 && bd.ownerFillsFirstPost ? max(0, $1.element.count - 1) : $1.element.count) }
     }
 }

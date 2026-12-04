@@ -158,7 +158,7 @@ public enum DayMoves {
         let shelfOn: Bool = o.shelf != nil
         let base: Double = o.arrivals * (shelfOn ? 1 : o.stockFactor)
         var arrivals: Double = base * (1 + mods.arrivals)
-        if mods.arrivals > 0 { arrivals = max(arrivals, base + mods.minArrivals) }
+        if mods.arrivals > 0 && o.arrivals > 0 { arrivals = max(arrivals, base + mods.minArrivals) }
         if mods.fillStock && !shelfOn { arrivals += o.arrivals * (1 - o.stockFactor) }
         var units: Double = max(0, arrivals + o.carried)
         if let room = o.room(factor: mods.roomFactor) { units = min(units, room) }

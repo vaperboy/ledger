@@ -213,7 +213,7 @@ public enum DailyTrade {
         let lam = max(0, D * s * max(0, 1 + r.gauss() * 0.1) * (shelfOn ? 1 : stockFactor))
         L.queue = binomial(L.queue, keep, &r) + Double(r.poisson(lam))
         var extra: Double = D * s * mods.arrivals
-        if mods.arrivals > 0 && s > 0 { extra = max(extra, mods.minArrivals) }
+        if mods.arrivals > 0 && s > 0 && D > 0 { extra = max(extra, mods.minArrivals) }
         if mods.fillStock && !shelfOn { extra += D * s * (1 - stockFactor) }
         L.queue = max(0, L.queue + extra.rounded())
         L.capacity = max(0, cap)

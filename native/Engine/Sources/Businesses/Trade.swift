@@ -54,6 +54,7 @@ public struct Trade: TradeFacts, Equatable, Identifiable {
     public var premisesM2: Double
     public var standardStaff: [(role: String, count: Double)]
     public var ownerFTE: Double
+    public var ownerFillsFirstPost: Bool { ownerFTE >= 0.75 }
     public var equipment: [EquipmentSpec]
     public var foreignItems: [EquipmentSpec] = []
     public var allEquipment: [EquipmentSpec] { foreignItems.isEmpty ? equipment : equipment + foreignItems }

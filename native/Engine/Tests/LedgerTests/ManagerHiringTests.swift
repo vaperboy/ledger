@@ -158,7 +158,7 @@ final class ManagerHiringTests: XCTestCase {
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
     }
 
-    private func cramped(_ seed: Int, trade: String = "cafe") throws -> (GameEngine, Int) {
+    private func cramped(_ seed: Int, trade: String = "restaurant") throws -> (GameEngine, Int) {
         var (e, id) = try managed(seed, trade: trade)
         e.update { s, _, _ in
             guard let i = s.companyIndex(id) else { return }
@@ -283,7 +283,7 @@ final class ManagerHiringTests: XCTestCase {
     }
 
     func testManagerWarningForSmallCompany() throws {
-        var (e, id) = try managed(31, trade: "barber", manager: false)
+        var (e, id) = try managed(31, trade: "cleaning", manager: false)
         func setSmall(_ profit: Double) {
             e.update { s, _, _ in
                 guard let i = s.companyIndex(id) else { return }
