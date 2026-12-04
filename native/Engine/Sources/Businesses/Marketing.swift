@@ -280,10 +280,10 @@ public enum Marketing {
         var a = co, b = co
         a.awareness = without; b.awareness = with
         let ratio = DemandModel.awarenessFactor(b) / max(0.01, DemandModel.awarenessFactor(a))
-        let lw = co.value("lastW")
-        let units = lw["units"].double, rev = lw["rev"].double, cap = lw["cap"].double, wanted = max(units, lw["D"].double)
+        let lw = co.lastWeek
+        let units = lw.units, rev = lw.revenue, cap = lw.capacity, wanted = max(units, lw.demand)
         let perUnit = units > 0 ? rev / units : 0
-        let margin = rev > 0 ? clamp(1 - lw["cogs"].double / rev, 0.05, 1) : 0.5
+        let margin = rev > 0 ? clamp(1 - lw.cogs / rev, 0.05, 1) : 0.5
         let have = cap > 0 ? min(wanted, cap) : units
         let more = cap > 0 ? min(wanted * ratio, cap) : units * ratio
         let extra = max(0, more - have) * perUnit * margin * tables.ret.lifetimeFactor

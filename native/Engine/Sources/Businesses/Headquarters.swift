@@ -271,7 +271,7 @@ public enum Headquarters {
         guard has(s, "strat") else { return }
         var out: [String] = []
         for co in s.companies where co.status == .open {
-            let u: Double? = co.value("lastW")["util"].isNull ? nil : co.value("lastW")["util"].double
+            let u: Double? = co.lastWeek.reportedUtilization
             let wc = max(1, ManagerModel.weekCost(s, co, data: data))
             let h = co.monthlyHistory.suffix(3)
             let rev = h.reduce(0) { $0 + $1.revenue }, pr = h.reduce(0) { $0 + $1.profit }

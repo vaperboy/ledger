@@ -102,7 +102,7 @@ public enum RentalUnits {
         let tables = w.catalog.tables
         let avg = veh.reduce(0.0) { $0 + $1["cost"].double } / Double(veh.count)
         let country = w.country(co), cur = w.currency(co)
-        let util = co.value("lastW")["util"].double
+        let util = co.lastWeek.utilization
         let mc = upkeepRate
         return veh.map { v in
             let model = v["model"].string

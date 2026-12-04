@@ -466,10 +466,10 @@ public enum Franchising {
         f["brand"] = .number(clamp(f["brand"].double + Double(units.count) * 0.05 + (s.companies[i].quality - 60) * 0.0015 + (qAvg - 55) * 0.002 * min(1, Double(units.count) / 3) - f["brand"].double * 0.003, 0, 100))
         let mw = masterWeek(&s, i, &f, bd, data: data)
         f["income"] = .number(roy + renew + mw)
-        let lw = s.companies[i].value("lastW")
-        let r = lw["rev"].double
+        let lw = s.companies[i].lastWeek
+        let r = lw.revenue
         if r > 0 && s.companies[i].status == .open {
-            let e = lw["cogs"].double + fc.weeklyCost(s.companies[i], s) - lw["cogs"].double * 0.5
+            let e = lw.cogs + fc.weeklyCost(s.companies[i], s) - lw.cogs * 0.5
             let m = clamp((r - e) / r, -1, 1)
             f["cmE"] = .number(f["cmE"].isNull ? m : f["cmE"].double + (m - f["cmE"].double) * 0.06)
         }
@@ -493,8 +493,8 @@ public enum Franchising {
         f["brand"] = .number(clamp(f["brand"].double + (co.quality - 55) * 0.004, 10, 90))
         if !f["brandId"].isNull { s.companies[i].awareness = max(s.companies[i].awareness, 15 + f["brand"].double * 0.45) }
         let minQ = brandMinimumQuality(f)
-        let lw = s.companies[i].value("lastW")
-        if co.status == .open && lw["units"].double > 0 && Double(s.week) - f["w0"].double >= 26 {
+        let lw = s.companies[i].lastWeek
+        if co.status == .open && lw.units > 0 && Double(s.week) - f["w0"].double >= 26 {
             f["lowQ"] = .number(co.quality < minQ ? f["lowQ"].double + 1 : max(0, f["lowQ"].double - 1))
         }
         if f["lowQ"].double == 8 {
@@ -630,7 +630,7 @@ public enum Franchising {
             }
             guard co.status == .open || co.status == .closed else { continue }
             if co.value("fr")["on"].bool { franchisorWeek(&s, i, data: data, context: fc) }
-            if co.value("franchise")["fran"].bool, !s.companies[i].value("lastW").isNull { franchiseeWeek(&s, i, rev: s.companies[i].lastWeekRevenue, context: fc) }
+            if co.value("franchise")["fran"].bool, s.companies[i].hasLastWeek { franchiseeWeek(&s, i, rev: s.companies[i].lastWeekRevenue, context: fc) }
         }
         for k in s.inbox.indices {
             let m = s.inbox[k]

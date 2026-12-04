@@ -66,7 +66,7 @@ extension ManagerModel {
         let cur = World(state: s, data: data).currency(co)
         let expF = clamp(1 - n.num("exp") / 8, 0, 1)
         if s.random.chance(0.0025 + 0.011 * expF) {
-            let r = co.value("lastW")["rev"].isNull ? 3000 : max(1, co.value("lastW")["rev"].double)
+            let r = co.lastWeek.reportedRevenue.map { max(1, $0) } ?? 3000
             if s.random.chance(2.0 / 3) {
                 let c = jsRound(r * s.random.range(0.02, 0.07))
                 Payments.companyPays(&s, companyID: co.id, amount: c, category: "loss", label: "Manager mistake")
@@ -152,7 +152,7 @@ extension ManagerModel {
         last[key] = .number(Double(s.week)); fl["propLast"] = last; fl["mgrCool"] = 3; s.companies[ci].set("flags", fl)
         let cur = World(state: s, data: data).currency(co)
         let bd = data.catalog[co.type]
-        let utilText = "\(Int(max(0, min(1.5, co.value("lastW")["util"].double)) * 100))"
+        let utilText = "\(Int(max(0, min(1.5, co.lastWeek.utilization)) * 100))"
         let mayDecide = dutyAllows(n, dp.kind)
         let affordable = co.cash > dp.cost * 0.5 + weekCost(s, co, data: data) * 6
         let amount = dp.cost / ManagerVoice.budgetUse(n)
@@ -248,7 +248,7 @@ extension ManagerModel {
             say = "Give me a couple of weeks to see how the last change works out."
         } else {
             s.companies[ci].set("askW", s.week)
-            let util = co.value("lastW")["util"].double
+            let util = co.lastWeek.utilization
             let cur = World(state: s, data: data).currency(co)
             switch key {
             case "price_up":

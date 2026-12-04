@@ -22,9 +22,9 @@ public enum ManagerHiring {
     static func heads(_ co: Company, role: String) -> [StaffMember] { co.staff.filter { $0.role == role && $0.value("seas").isNull } }
 
     public static func demandLimited(_ co: Company) -> Bool {
-        let lw = co.value("lastW")
-        guard !lw.isNull else { return false }
-        return lw["util"].double >= demandUtilisation || (lw["cap"].double > 0 && lw["D"].double > lw["cap"].double * 0.85)
+        let lw = co.lastWeek
+        guard co.hasLastWeek else { return false }
+        return lw.utilization >= demandUtilisation || (lw.capacity > 0 && lw.demand > lw.capacity * 0.85)
     }
 
     public static func verdict(_ s: GameState, companyID: Int, role: String, target: Int, data: GameData) -> Verdict {

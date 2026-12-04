@@ -43,7 +43,7 @@ public enum StaffRoutine {
         var overtimePay = 0.0, lifted = 0
         var behaviour: [(id: Int, update: StaffBehaviour.Update)] = []
         var changedPeople: [Int: Person] = [:]
-        let utilisationLast: Double? = co.value("lastW")["util"].isNull ? nil : co.value("lastW")["util"].double
+        let utilisationLast: Double? = co.lastWeek.reportedUtilization
         for idx in staff.indices {
             var m = staff[idx]
             guard let n = people[m.id] else { continue }

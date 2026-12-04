@@ -6,6 +6,7 @@ import Finance
 import Businesses
 import Investments
 import Events
+import SaveSystem
 
 public struct GameEngine: Sendable {
     public private(set) var state: GameState { didSet { stateStamp = ReadMemo.nextStamp() } }
@@ -71,7 +72,8 @@ public struct GameEngine: Sendable {
         json["deals"] = .array([]); json["fundHold"] = .array([]); json["wealthPaid"] = 0
         json["stats"] = .object(["peak": 0, "bankrupt": 0, "firstWeek": 0, "years": 0, "sold": 0, "dividends": 0, "taxPaid": 0, "wagesPaid": 0])
         json["over"] = .null; json["settings"] = .object(["adv": 1, "confirm": 1]); json["flags"] = .object([:])
-        json["dmode"] = 1
+        json[StateKey.dayMode] = 1
+        json[StateKey.saveVersion] = .number(Double(NativeSaveFormat.currentVersion))
         var state = try JSONDecoder().decode(GameState.self, from: JSONEncoder().encode(JSONValue.object(json)))
         if story == .loan {
             var l = Loan(raw: [:])
@@ -273,7 +275,7 @@ public struct GameEngine: Sendable {
         state.transient.stagedPlayerLines = []
         state.transient.simulatingWeek = true
         return SliceMark(meBefore: state.cash, coBefore: coBefore, txBefore: txBefore, inboxBefore: Set(state.inbox.map { $0.id }),
-                         newsBefore: (state.rest["news"]?.array ?? []).count)
+                         newsBefore: (state.rest[StateKey.news]?.array ?? []).count)
     }
 
     mutating func endSlice(_ mark: SliceMark) {
@@ -282,11 +284,11 @@ public struct GameEngine: Sendable {
         state.transient.simulatingWeek = false
         if state.isGameOver {
             for r in rows { Ledger.addStatementLine(&state, amount: r.amount, label: r.label, companyID: r.companyID) }
-            state.rest["pend"] = .null
+            state.rest[StateKey.pendingMoney] = .null
             return
         }
         let now = HeldMoney.today(state)
-        var pend = state.rest["pend"] ?? .null
+        var pend = state.rest[StateKey.pendingMoney] ?? .null
         if pend.isNull { pend = .object(["v": 2, "rows": .array([]), "co": .array([]), "msgs": .array([]), "news": .array([])]) }
         let meDelta = state.cash - mark.meBefore
         var staged = rows.map { (amount: $0.amount, label: $0.label, companyID: $0.companyID) }
@@ -324,20 +326,20 @@ public struct GameEngine: Sendable {
             msgs.append(.object(["m": .object(m.raw), "d": .number(Double(now) + (immediate ? 0 : lag))]))
         }
         var newsList = pend["news"].array
-        let allNews = state.rest["news"]?.array ?? []
+        let allNews = state.rest[StateKey.news]?.array ?? []
         let addedNews = Array(allNews.prefix(max(0, allNews.count - mark.newsBefore)))
-        state.rest["news"] = .array(Array(allNews.dropFirst(max(0, allNews.count - mark.newsBefore))))
+        state.rest[StateKey.news] = .array(Array(allNews.dropFirst(max(0, allNews.count - mark.newsBefore))))
         for n in addedNews { newsList.append(.object(["n": n, "d": .number(Double(now) + (r.next() * 7).rounded(.down))])) }
         pend["rows"] = .array(rowList)
         pend["co"] = .array(coList)
         pend["msgs"] = .array(msgs)
         pend["news"] = .array(newsList)
-        state.rest["pend"] = pend
+        state.rest[StateKey.pendingMoney] = pend
     }
 
     mutating func releaseDay(_ day: Int) {
         HeldMoney.normalise(&state)
-        guard var P = state.rest["pend"], !P.isNull else { return }
+        guard var P = state.rest[StateKey.pendingMoney], !P.isNull else { return }
         let now = state.week * 7 + day
         func part(_ total: Double, _ offset: Int) -> Double { jsRound(total * Double(offset + 1) / 7) - jsRound(total * Double(offset) / 7) }
         var keepRows: [JSONValue] = []
@@ -360,19 +362,19 @@ public struct GameEngine: Sendable {
         var dueMsgs: [JSONValue] = [], keepMsgs: [JSONValue] = []
         for x in P["msgs"].array { if x["d"].int <= now { dueMsgs.append(x) } else { keepMsgs.append(x) } }
         for x in dueMsgs.reversed() { state.inbox.insert(Message(raw: x["m"].object), at: 0) }
-        var news = state.rest["news"]?.array ?? []
+        var news = state.rest[StateKey.news]?.array ?? []
         var keepNews: [JSONValue] = []
         for x in P["news"].array.reversed() { if x["d"].int <= now { news.insert(x["n"], at: 0) } else { keepNews.insert(x, at: 0) } }
-        state.rest["news"] = .array(news)
+        state.rest[StateKey.news] = .array(news)
         P["rows"] = .array(keepRows)
         P["co"] = .array(keepCo)
         P["msgs"] = .array(keepMsgs)
         P["news"] = .array(keepNews)
-        state.rest["pend"] = P
+        state.rest[StateKey.pendingMoney] = P
     }
 
     mutating func openWeekReport() {
-        state.rest["rep"] = .object(["ev": .array([]), "w": .number(Double(state.week)), "from": .number(Double(state.week)),
+        state.rest[StateKey.weekReport] = .object(["ev": .array([]), "w": .number(Double(state.week)), "from": .number(Double(state.week)),
                                      "nw0": .number(netWorth.total), "cash0": .number(state.cash)])
     }
 
@@ -385,7 +387,7 @@ public struct GameEngine: Sendable {
             }
             if state.companies[i].status == .open || state.companies[i].status == .closed {
                 var trf = state.companies[i].value("trf").array
-                trf.append(.number(jsRound(((state.companies[i].value("lastW")["D"].double != 0 ? state.companies[i].value("lastW")["D"].double : state.companies[i].lastWeekUnits)) * 10) / 10))
+                trf.append(.number(jsRound(((state.companies[i].lastWeek.demand != 0 ? state.companies[i].lastWeek.demand : state.companies[i].lastWeekUnits)) * 10) / 10))
                 if trf.count > 52 { trf.removeFirst() }
                 state.companies[i].set("trf", .array(trf))
             }

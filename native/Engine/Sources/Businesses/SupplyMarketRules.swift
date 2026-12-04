@@ -315,13 +315,13 @@ public enum SupplyMarketBooks {
     public static func capacity(_ co: Company, bd: Trade) -> (maxUnits: Int, why: String?) {
         guard co.status == .open else { return (0, "The company is not open yet.") }
         guard !SupplyMarketCatalogue.supplyableLines(tradeID: bd.id).isEmpty else { return (0, "This trade has nothing to supply to other players.") }
-        let cap = co.value("lastW")["cap"].double
+        let cap = co.lastWeek.capacity
         guard cap >= 10 else { return (0, "It has no spare capacity yet. Run a full week first.") }
         return (Int(cap * 0.5), nil)
     }
 
     public static func unitValue(_ co: Company) -> Double {
-        let cap = co.value("lastW")["cap"].double
+        let cap = co.lastWeek.capacity
         guard cap > 0 else { return 0 }
         return max(1, co.lastWeekRevenue / cap * 0.6)
     }
@@ -354,7 +354,7 @@ public enum SupplyMarketBooks {
             var n = units
             var cost = unitCost
             if buyerCompanyID == nil, let i = s.companyIndex(sid) {
-                let cap = s.companies[i].value("lastW")["cap"].double
+                let cap = s.companies[i].lastWeek.capacity
                 if cap > 0 { n = min(n, Int(cap * 0.5)) }
                 if s.companies[i].inventory > 0 { n = min(n, Int(s.companies[i].inventory)) }
                 guard n > 0 else { return nil }

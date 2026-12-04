@@ -68,7 +68,7 @@ extension EventEngine {
         s.companies[i] = co
         if !fx["dem"].isNull {
             var dm = fx["dem"][0].double
-            if fx["needCap"].bool && co.value("lastW")["util"].double > 0.9 { dm = 1 + (dm - 1) * 0.35 }
+            if fx["needCap"].bool && co.lastWeek.utilization > 0.9 { dm = 1 + (dm - 1) * 0.35 }
             addModifier(&s, i, key: "dem", multiplier: dm, weeks: fx["dem"][1].double)
         }
         if !fx["cap"].isNull { addModifier(&s, i, key: "cap", multiplier: fx["cap"][0].double, weeks: fx["cap"][1].double) }

@@ -95,7 +95,7 @@ public enum StrategicDecisions {
         var L: [Def] = []
 
         L.append(Def(id: "s_bigcust", cls: "strat", stages: ["start", "grow"], w: 3, def: 2,
-                     cond: { s, co, data in (data.catalog[co.type]?.businessShare ?? 0) > 0.15 && co.value("lastW")["util"].double < 0.85 },
+                     cond: { s, co, data in (data.catalog[co.type]?.businessShare ?? 0) > 0.15 && co.lastWeek.utilization < 0.85 },
                      make: { s, i, data, fc in
                          let k = fc.country(of: s.companies[i], s)
                          let wk = EventEngine.context(for: s.companies[i], data: data, country: k).wk
@@ -192,9 +192,9 @@ public enum StrategicDecisions {
                         Opt(label: "Wait", detail: "Free, but they may never pay.") { s, x in let bad = s.random.chance(0.25); chaseInvoice(&s, x, due: 6, bad: bad, keepBad: true) }]))
 
         L.append(Def(id: "g_overcap", cls: "strat", stages: ["grow", "est"], w: 3, def: 3,
-                     cond: { _, co, _ in let w = co.value("lastW"); return w["cap"].double > 0 && w["D"].double > w["cap"].double * 1.12 },
+                     cond: { _, co, _ in let w = co.lastWeek; return w.capacity > 0 && w.demand > w.capacity * 1.12 },
                      title: { co, _, _ in "More orders than \(co.name) can handle" },
-                     body: { co, _, _ in let w = co.value("lastW"); return "Demand runs about \(Int(((w["D"].double / max(1, w["cap"].double)) - 1) * 100))% above what you can deliver. Growing costs money before the extra sales are certain." },
+                     body: { co, _, _ in let w = co.lastWeek; return "Demand runs about \(Int(((w.demand / max(1, w.capacity)) - 1) * 100))% above what you can deliver. Growing costs money before the extra sales are certain." },
                      opts: [
                         Opt(label: "Add an evening shift", detail: "Overtime pay for two months, more output now.") { s, x in cap(&s, x, 1.15, 8); pay(&s, x, x.payroll(s) * 0.25 * 2, "wages", "Overtime") },
                         Opt(label: "Hire more people", detail: "Go to Find workers. Permanent cost, permanent capacity.") { _, _ in },

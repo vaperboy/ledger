@@ -323,9 +323,8 @@ public enum CompanyWeek {
         books.add("rev", rev)
         books.add("cogs", cogs - jsRound(ctx.stockChange))
         if ctx.stockChange != 0 { co.inventory += jsRound(ctx.stockChange) }
-        co.set("lastW", .object(["units": .number(ctx.units), "rev": .number(rev), "ab": .number(jsRound(ctx.acct.reduce(0) { $0 + $1.rev })), "cogs": .number(cogs), "D": .number(ctx.D), "cap": .number(ctx.cap), "util": .number(ctx.util),
-                                  "bot": ctx.bottleneck.map { .string($0) } ?? .null]))
-        if let out = ctx.outage { var lw = co.value("lastW"); lw["out"] = .string(out); co.set("lastW", lw) }
+        co.lastWeek = WeekResult(units: ctx.units, revenue: rev, accountRevenue: jsRound(ctx.acct.reduce(0) { $0 + $1.rev }), cogs: cogs, demand: ctx.D, capacity: ctx.cap, utilization: ctx.util, bottleneck: ctx.bottleneck)
+        if let out = ctx.outage { co.lastWeek.outage = out }
         var hist: [JSONValue] = co.value("wkHist").array
         hist.append(.object(["w": .number(Double(s.week)), "D": .number(ctx.D), "cap": .number(ctx.cap), "u": .number(ctx.units)]))
         co.set("wkHist", .array(Array(hist.suffix(8))))

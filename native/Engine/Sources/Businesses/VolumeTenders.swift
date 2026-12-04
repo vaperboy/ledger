@@ -38,7 +38,7 @@ public enum VolumeTenders {
     static let paymentWeeks = 4
 
     static func capacity(_ co: Company, _ bd: Trade) -> Double {
-        let cap = co.value("lastW")["cap"].double
+        let cap = co.lastWeek.capacity
         return max(0.5, cap > 0 ? cap : (bd.normalDemand == 0 ? 1 : bd.normalDemand))
     }
 
@@ -52,8 +52,8 @@ public enum VolumeTenders {
 
     static func noRoom(_ t: ProjectTenders.Tender, _ c: Company) -> Bool {
         guard t.isVolume else { return false }
-        let room = 1 - c.value("lastW")["util"].double
-        let cap = max(0.5, c.value("lastW")["cap"].double > 0 ? c.value("lastW")["cap"].double : 1)
+        let room = 1 - c.lastWeek.utilization
+        let cap = max(0.5, c.lastWeek.capacity > 0 ? c.lastWeek.capacity : 1)
         return t.unitsPerWeek > cap * room
     }
 
@@ -90,7 +90,7 @@ public enum VolumeTenders {
         let list = co.value("sw33")["ct"].array
         if list.isEmpty { return 1 }
         let u = list.filter { !$0["tnd"].isNull && $0["q"].bool }.reduce(0) { $0 + $1["u"].double }
-        let all = max(u, co.value("lastW")["units"].double)
+        let all = max(u, co.lastWeek.units)
         return u > 0 && all > 0 ? 1 + 0.03 * u / all : 1
     }
 }

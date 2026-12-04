@@ -29,8 +29,8 @@ extension ManagerModel {
     }
 
     static func merit(_ s: GameState, _ co: Company, _ dp: Proposal) -> Int {
-        let w = co.value("lastW")
-        let over = w["cap"].double > 0 ? w["D"].double / w["cap"].double : 0, u = w["util"].double
+        let w = co.lastWeek
+        let over = w.capacity > 0 ? w.demand / w.capacity : 0, u = w.utilization
         let h = co.monthlyHistory.suffix(3)
         let prof = h.isEmpty ? 0 : h.reduce(0) { $0 + $1.profit } / 3
         switch dp.kind {
@@ -104,9 +104,9 @@ extension ManagerModel {
 
     static func priceRequestsWeekly(_ s: inout GameState, data: GameData) {
         for i in s.companies.indices where s.companies[i].status == .open {
-            let lw = s.companies[i].value("lastW")
+            let lw = s.companies[i].lastWeek
             var wh = s.companies[i].value("wh56").array
-            wh.append(.object(["u": .number(lw["util"].double), "d": .number(lw["cap"].double > 0 ? min(9, lw["D"].double / lw["cap"].double) : 9)]))
+            wh.append(.object(["u": .number(lw.utilization), "d": .number(lw.capacity > 0 ? min(9, lw.demand / lw.capacity) : 9)]))
             s.companies[i].set("wh56", .array(Array(wh.suffix(12))))
             let co = s.companies[i]
             guard let mid = co.managerID, let m = s.people[mid], let ch = Chains.chain(s, of: co) else { continue }
@@ -186,7 +186,7 @@ extension ManagerModel {
             let regs = regionals(s)
             let cm = regs.first { $0["scope"].string == "chain:\(id)" }
             let prof = L.allSatisfy { $0.monthlyHistory.suffix(3).count == 3 && $0.monthlyHistory.suffix(3).reduce(0) { $0 + $1.profit } > 0 }
-            let full = L.map { ($0, $0.value("lastW")["cap"].double > 0 ? $0.value("lastW")["D"].double / $0.value("lastW")["cap"].double : 0) }.sorted { $0.1 > $1.1 }
+            let full = L.map { ($0, $0.lastWeek.capacity > 0 ? $0.lastWeek.demand / $0.lastWeek.capacity : 0) }.sorted { $0.1 > $1.1 }
             var chm = Chains.chain(s, id: id)!
             var org = chm["org56"]; if org.isNull { org = .object([:]) }
             let spareTotal = spareCash(s, any, data: data)

@@ -127,7 +127,7 @@ public extension GameEngine {
     func physicalSupplyCapacity(companyID: Int) -> Int? {
         guard let co = state.company(companyID), co.status == .open, let bd = data.catalog[co.type] else { return nil }
         let capacity = CapacityModel.compute(co, bd, World(state: state, data: data)).capacity
-        let own = co.value("lastW")["units"].double
+        let own = co.lastWeek.units
         return max(0, Int(saturating: (capacity - own).rounded(.down)))
     }
 

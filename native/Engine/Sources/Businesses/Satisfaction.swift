@@ -19,7 +19,7 @@ public enum Satisfaction {
         guard s.companies[i].status == .open, !Pricing.noWorkFamilies.contains(bd.family) else { return }
         var list = s.companies[i].value("compl").array
         let q = s.companies[i].quality
-        let util = s.companies[i].value("lastW")["util"].double
+        let util = s.companies[i].lastWeek.utilization
         if s.random.chance(clamp(0.035 + (62 - q) * 0.004 + (util > 0.97 ? 0.03 : 0), 0.008, 0.22)) {
             let sev = (q < 45 && s.random.chance(0.4)) ? 3 : (s.random.chance(0.35) ? 2 : 1)
             let country = data.countries[s.companies[i].countryCode] ?? data.countries.countries[0]
@@ -67,7 +67,7 @@ public enum Satisfaction {
         let cur = w.currency(co)
         let amt = refundAmount(ticket: Pricing.ticket(co, bd, w), severity: sev, cur)
         let h = co.monthlyHistory.suffix(4)
-        let weekly = h.isEmpty ? co.value("lastW")["rev"].double : h.reduce(0) { $0 + $1.revenue } / Double(h.count) / 4.33
+        let weekly = h.isEmpty ? co.lastWeek.revenue : h.reduce(0) { $0 + $1.revenue } / Double(h.count) / 4.33
         if amt > max(cur.scaledPrice(500), weekly * 0.15) {
             return sev >= 3 && amt < weekly * 0.4 && s.random.chance(0.5)
         }
@@ -137,8 +137,7 @@ public enum Satisfaction {
         let h = co.num("hype")
         if h < 0.5 { co.set("hype", 0); s.companies[i] = co; return }
         var dv = clamp((co.quality - 45) / 40, 0, 1) * 0.6 + clamp((co.reputation - 45) / 40, 0, 1) * 0.4
-        let util = co.value("lastW")["util"]
-        if !util.isNull, util.double > 0.97, h > 15 { dv *= 0.65 }
+        if let util = co.lastWeek.reportedUtilization, util > 0.97, h > 15 { dv *= 0.65 }
         if dv >= 0.45 {
             co.awareness = min(100, co.awareness + h * 0.1 * dv)
             co.reputation = min(100, co.reputation + h * 0.012 * dv)

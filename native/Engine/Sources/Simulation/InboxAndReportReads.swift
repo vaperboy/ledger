@@ -145,14 +145,14 @@ public extension GameEngine {
         var out: [String] = []
         if m.actionID == VolumeContracts.action {
             let d = m.value("data")
-            let lw = co.value("lastW")
-            let cap = lw["cap"].double
+            let lw = co.lastWeek
+            let cap = lw.capacity
             let units = d["u"].double
             func pct(_ v: Double) -> String { "\(Int(saturating: (v * 100).rounded()))%" }
             if cap > 0 && units > 0 {
                 let committed = VolumeContracts.committedUnits(co)
                 out.append("Takes about \(pct(units / cap)) of \(co.name)'s weekly capacity" + (committed > 0 ? ", on top of the \(pct(committed / cap)) contracts already take." : "."))
-                let util = lw["util"].double
+                let util = lw.utilization
                 if util > 0 { out.append("Last week \(co.name) ran at \(pct(util)) of capacity" + (util + units / cap > 1 ? ": it may not have room, and missed deliveries bring warnings and penalties." : ".")) }
             } else {
                 out.append("\(co.name) has no full week of figures yet, so how much room this needs is not known.")

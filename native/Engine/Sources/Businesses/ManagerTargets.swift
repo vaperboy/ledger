@@ -47,7 +47,7 @@ public enum ManagerTargets {
     static func utilNow(_ co: Company) -> Double {
         let h = co.value("wh22").array.suffix(4).filter { !$0["u"].isNull }
         if !h.isEmpty { return h.reduce(0) { $0 + $1["u"].double } / Double(h.count) }
-        return co.value("lastW")["util"].double
+        return co.lastWeek.utilization
     }
     static func third(_ co: Company) -> String { hasRating(co) ? "rating" : utilNow(co) > 0.05 ? "util" : "aware" }
     static func now3(_ co: Company, _ k: String) -> Double { k == "rating" ? Reviews.rating(co) : k == "util" ? utilNow(co) : co.awareness }

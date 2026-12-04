@@ -96,10 +96,10 @@ public enum KeyAccounts {
     static func weekly(_ s: inout GameState, _ i: Int, _ bd: Trade, data: GameData) {
         let co = s.companies[i]
         guard allowed(co, bd) else { return }
-        let last = co.value("lastW")
-        guard last["D"].double > 0 else { return }
+        let last = co.lastWeek
+        guard last.demand > 0 else { return }
         var h = HashedRandom("\(s.seed):acct:\(s.week):\(co.id)")
-        let fr = last["units"].double / last["D"].double
+        let fr = last.units / last.demand
         var list = co.value("accts").array
         let proc = s.hasHeadOffice("proc")
         var left: [String] = []

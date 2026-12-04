@@ -46,7 +46,7 @@ public enum TransportItems {
         var p = PoolCosts()
         let mc = RentalUnits.upkeepRate
         let tables = w.catalog.tables, country = w.country(co), cur = w.currency(co)
-        let util = co.value("lastW")["util"].double
+        let util = co.lastWeek.utilization
         for id in spec.pools {
             guard let e = bd.allEquipment.first(where: { $0.id == id }) else { continue }
             let life = max(1, e.lifeYears)

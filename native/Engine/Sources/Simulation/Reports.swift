@@ -119,9 +119,9 @@ public enum Reports {
     static func weekFacts(_ s: GameState) -> Accumulator {
         var a = Accumulator()
         for co in s.companies where co.status == .open {
-            let lw = co.value("lastW")
-            guard !lw.isNull else { continue }
-            a.trade.append(.init(id: co.id, units: lw["units"].double.finiteOrZero, util: lw["util"].double.finiteOrZero, weeks: 1))
+            let lw = co.lastWeek
+            guard co.hasLastWeek else { continue }
+            a.trade.append(.init(id: co.id, units: lw.units.finiteOrZero, util: lw.utilization.finiteOrZero, weeks: 1))
         }
         var seen = Set<String>()
         func add(_ text: String, _ tone: String, _ co: Int) {

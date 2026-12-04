@@ -331,7 +331,7 @@ public enum FinanceModel {
         switch id {
         case "f_storm":
             if fm["pol"].double == 0 { return true }
-            let prem = fm["premW"].double != 0 ? fm["premW"].double : (co.value("lastW")["rev"].double != 0 ? co.value("lastW")["rev"].double : w.currency(co).scaledPrice(50000))
+            let prem = fm["premW"].double != 0 ? fm["premW"].double : (co.lastWeek.revenue != 0 ? co.lastWeek.revenue : w.currency(co).scaledPrice(50000))
             let amt = jsRound(prem * s.random.range(2, 7) * Knobs.effect(co, bd, "r", w))
             Payments.companyPays(&s, companyID: co.id, amount: amt, category: "loss", label: "Storm claims")
             var f = s.companies[i].value("fm"); f["claims"] = .number(f["claims"].double + amt); s.companies[i].set("fm", f)

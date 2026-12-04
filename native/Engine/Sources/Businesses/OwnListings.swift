@@ -17,9 +17,9 @@ public enum OwnListings {
     }
 
     static func spareSlots(_ s: GameState, seller sp: Company, _ sbd: Trade, _ w: World) -> Double {
-        let lw = sp.value("lastW")
-        let cap = lw["cap"].isNull ? CapacityModel.compute(sp, sbd, w).capacity : lw["cap"].double
-        let used = lw["units"].double
+        let lw = sp.lastWeek
+        let cap = (lw.reportedCapacity ?? CapacityModel.compute(sp, sbd, w).capacity)
+        let used = lw.units
         let sup = sp.value("ownSup")
         let already = (!sup.isNull && sup["w"].int == s.week) ? sup["n"].double : 0
         return max(0, cap - used - already)

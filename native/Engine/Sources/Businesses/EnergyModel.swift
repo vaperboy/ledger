@@ -338,10 +338,10 @@ public enum EnergyModel {
         public var outputMWh: Double, averagePrice: Double, source: String
     }
     public static func plant(_ co: Company) -> PlantSummary {
-        let fm = co.value("fm"), lw = co.value("lastW")
-        let units = lw["units"].double
+        let fm = co.value("fm"), lw = co.lastWeek
+        let units = lw.units
         return PlantSummary(megawatts: fm["mw"].double, building: fm["inb"].double, weeksToReady: fm["readyIn"].isNull ? nil : fm["readyIn"].int,
-                            outputMWh: units, averagePrice: units > 0 ? lw["rev"].double / units : 0, source: source(of: co).name)
+                            outputMWh: units, averagePrice: units > 0 ? lw.revenue / units : 0, source: source(of: co).name)
     }
 
     public struct FieldInfo: Identifiable, Equatable {

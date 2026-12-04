@@ -279,7 +279,7 @@ public enum RivalGroups {
                          companyID: co.id, tone: "bad", sev: 1)
             return true
         case "beside":
-            let ts = targets(s, g, data: data).filter { s.companies[$0].value("lastW")["util"].double > 0.7 || Reviews.rating(s.companies[$0]) >= 3.8 }
+            let ts = targets(s, g, data: data).filter { s.companies[$0].lastWeek.utilization > 0.7 || Reviews.rating(s.companies[$0]) >= 3.8 }
             guard !ts.isEmpty, !troubled, g["cash"].double >= g["rev"].double * 0.02 else { return false }
             let i = ts[Int(h.next() * Double(ts.count)) % ts.count]
             let co = s.companies[i], k = Rivals.key(co)

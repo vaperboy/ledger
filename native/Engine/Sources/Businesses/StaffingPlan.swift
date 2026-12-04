@@ -84,7 +84,7 @@ public enum StaffingPlan {
     }
 
     static func seasonalRow(_ s: GameState, _ co: Company, _ bd: Trade, _ h: Hirer?, data: GameData) -> Row? {
-        let cap = co.value("lastW")["cap"].double
+        let cap = co.lastWeek.capacity
         let plan = ManagerModel.seasonalPlan(s, companyID: co.id, capacity: cap, data: data)
         let now = StaffTalks.month1(s.week), ahead = StaffTalks.month1(s.week + 3)
         let crew = co.staff.filter { m in m.value("seas").array.contains { $0.int == ahead || $0.int == now } }
@@ -193,8 +193,8 @@ public enum StaffingPlan {
     private static func trimOne(_ s: inout GameState, _ ci: Int, _ rows: [Row], _ boss: Hirer, data: GameData) -> Bool {
         let co = s.companies[ci]
         guard co.managerID != nil, !boss.isBoss, boss.level >= 1 else { return false }
-        let lw = co.value("lastW")
-        let idle = !lw.isNull && lw["cap"].double > 0 && lw["util"].double < idleUtilisation
+        let lw = co.lastWeek
+        let idle = co.hasLastWeek && lw.capacity > 0 && lw.utilization < idleUtilisation
         let before = co.value("stfPlan")[idleKey].int
         let weeks = idle ? before + 1 : 0
         if weeks != before { write(&s, ci) { d in d[idleKey] = weeks > 0 ? JSONValue.number(Double(weeks)) : nil } }
@@ -240,7 +240,7 @@ public enum StaffingPlan {
 
     private static func seasonalStep(_ s: inout GameState, _ ci: Int, _ boss: Hirer, data: GameData) {
         let co = s.companies[ci]
-        let cap = co.value("lastW")["cap"].double
+        let cap = co.lastWeek.capacity
         guard let plan = ManagerModel.seasonalPlan(s, companyID: co.id, capacity: cap, data: data) else { return }
         let stamp = Double(GameCalendar.year(week: s.week + 3) * 12 + StaffTalks.month1(s.week + 3))
         var fl = co.value("flags")

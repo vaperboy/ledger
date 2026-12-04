@@ -157,7 +157,7 @@ public extension GameEngine {
         let cur = co.value("mkt")[channel]
         let left = cur.isNull || cur["lock"].isNull ? 0 : max(0, Int(cur["lock"].double) - state.week)
         let w = (weeks ?? 0) > 0 ? weeks : nil
-        let util = co.value("lastW")["util"].double
+        let util = co.lastWeek.utilization
         return CampaignPlan(lockedWeeks: cur.isNull ? c.minimumWeeks : left, weeks: w, totalCost: w.map { weeklyBudget * Double($0) },
                             nearCapacity: util > 0.9, runByChain: Marketing.runByChain(co, channel: channel, state: state),
                             blocked: FranchiseStandards.campaignRefusal(co, channel: channel))

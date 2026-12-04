@@ -118,8 +118,8 @@ public enum IndustrialItems {
     }
 
     static func weeklyCustomers(_ co: Company, _ bd: Trade, _ w: World) -> Double {
-        let lw = co.value("lastW")
-        return lw["units"].isNull ? DemandModel.compute(co, bd, w).customers : lw["units"].double
+        let lw = co.lastWeek
+        return (lw.reportedUnits ?? DemandModel.compute(co, bd, w).customers)
     }
 
     static let kilosToTonnes = 0.001

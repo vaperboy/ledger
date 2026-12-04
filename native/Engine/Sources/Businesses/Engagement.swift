@@ -19,7 +19,7 @@ public enum Engagement {
         s.companies[i].set("mods", .array(mods))
     }
 
-    static func lastWeekRevenue(_ co: Company) -> Double { max(0, co.value("lastW")["rev"].double) }
+    static func lastWeekRevenue(_ co: Company) -> Double { max(0, co.lastWeek.revenue) }
 
     static func spend(_ s: GameState, _ co: Company, share: Double, data: GameData) -> Double {
         let floor = World(state: s, data: data).currency(co).scaledPrice(minimumSpend)

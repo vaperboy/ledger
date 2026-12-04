@@ -68,7 +68,7 @@ public enum CompanyFigures {
         let prem = co.value("prem")
         let rent = (!prem.isNull && !prem["owned"].bool && prem["m2"].double > 0) ? prem["rent"].double * prem["m2"].double / 52 : 0
         let marketing = co.value("mkt").object.sorted(by: { $0.key < $1.key }).reduce(0) { $0 + $1.value["b"].double }
-        return payroll + rent + fixedCost * pow(co.size, 0.6) + marketing + co.value("lastW")["cogs"].double * 0.5
+        return payroll + rent + fixedCost * pow(co.size, 0.6) + marketing + co.lastWeek.cogs * 0.5
     }
 
     public static let runwayCapWeeks = 260.0

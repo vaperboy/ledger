@@ -94,9 +94,9 @@ extension ManagerModel {
         let co = s.companies[ci]
         let w = World(state: s, data: data)
         let q = quality(co, bd, people: s.people)
-        let lw = co.value("lastW")
-        let units = lw["units"].double, rev = lw["rev"].double, util = lw["util"].double
-        let D = lw["D"].double, cap = lw["cap"].double
+        let lw = co.lastWeek
+        let units = lw.units, rev = lw.revenue, util = lw.utilization
+        let D = lw.demand, cap = lw.capacity
         let tk = units > 0 ? rev / units : bd.ticket
         let cur = w.currency(co)
         var out: [ManagerProposal] = []

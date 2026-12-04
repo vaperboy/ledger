@@ -115,8 +115,8 @@ public enum SupplyDeals {
             let ticket = Pricing.ticket(sp, bd, World(state: s, data: d))
             guard ticket > 0 else { return nil }
             let need = IntercompanySupply.weeklySpend(co, k) / ticket
-            let lw = sp.value("lastW")
-            let free = max(0, lw["cap"].double - lw["units"].double) - (committed[sid] ?? 0)
+            let lw = sp.lastWeek
+            let free = max(0, lw.capacity - lw.units) - (committed[sid] ?? 0)
             let already = IntercompanySupply.link(s, buyer: co.id, kind: input)?.supplierID == sid
             if !already && need > free + 1e-9 { return "\(sp.name) has no spare capacity for it (needs about \(Int(saturating: need.rounded())) sales a week, \(Int(saturating: free.rounded())) free)." }
             if !already { committed[sid, default: 0] += need }

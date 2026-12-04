@@ -430,7 +430,7 @@ extension ManagerModel {
         }
         for (id, amt) in share.sorted(by: { $0.0 < $1.0 }) where amt > 0 { Payments.companyPays(&s, companyID: id, amount: amt, category: "wages", label: "Chain and group management") }
     }
-    static func rev(_ c: Company) -> Double { max(1, c.value("lastW")["rev"].double) }
+    static func rev(_ c: Company) -> Double { max(1, c.lastWeek.revenue) }
 }
 
 extension JSONValue {

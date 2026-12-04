@@ -121,8 +121,8 @@ public enum AppointmentServices {
     }
 
     static func weeklyCustomers(_ co: Company, _ bd: Trade, _ w: World) -> Double {
-        let lw = co.value("lastW")
-        return lw["units"].isNull ? DemandModel.compute(co, bd, w).customers : lw["units"].double
+        let lw = co.lastWeek
+        return (lw.reportedUnits ?? DemandModel.compute(co, bd, w).customers)
     }
 
     static let stockCoverWeeks = 3.0

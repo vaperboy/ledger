@@ -74,8 +74,13 @@ public struct Company: JSONRecord, Identifiable {
     public var taxDue: Bool { get { flag("taxDue") } set { set("taxDue", newValue) } }
     public var taxDueWeek: Int { get { int("taxDueW") } set { set("taxDueW", newValue) } }
     public var taxPrevYear: Double { get { num("taxPrev") } set { set("taxPrev", newValue) } }
-    public var lastWeekUnits: Double { get { value("lastW")["units"].double } }
-    public var lastWeekRevenue: Double { get { value("lastW")["rev"].double } }
+    public var lastWeek: WeekResult {
+        get { WeekResult(raw: value(CompanyKey.lastWeek).object) }
+        set { raw[CompanyKey.lastWeek] = .object(newValue.raw) }
+    }
+    public var hasLastWeek: Bool { !value(CompanyKey.lastWeek).isNull }
+    public var lastWeekUnits: Double { lastWeek.units }
+    public var lastWeekRevenue: Double { lastWeek.revenue }
     public var lastWages: Double { get { num("lastWages") } set { set("lastWages", newValue) } }
 
     public var payables: [String: Double] {
@@ -117,6 +122,28 @@ public struct Company: JSONRecord, Identifiable {
     }
 
     public var isOpenOrClosed: Bool { status == .open || status == .closed }
+}
+
+public struct WeekResult: JSONRecord {
+    public var raw: [String: JSONValue]
+    public init(raw: [String: JSONValue]) { self.raw = raw }
+    public init(units: Double, revenue: Double, accountRevenue: Double, cogs: Double, demand: Double, capacity: Double, utilization: Double, bottleneck: String?) {
+        self.raw = ["units": .number(units), "rev": .number(revenue), "ab": .number(accountRevenue), "cogs": .number(cogs), "D": .number(demand),
+                    "cap": .number(capacity), "util": .number(utilization), "bot": bottleneck.map { .string($0) } ?? .null]
+    }
+    public var units: Double { value("units").double }
+    public var revenue: Double { value("rev").double }
+    public var accountRevenue: Double { value("ab").double }
+    public var cogs: Double { value("cogs").double }
+    public var demand: Double { value("D").double }
+    public var capacity: Double { value("cap").double }
+    public var utilization: Double { value("util").double }
+    public var reportedUnits: Double? { value("units").isNull ? nil : units }
+    public var reportedRevenue: Double? { value("rev").isNull ? nil : revenue }
+    public var reportedCapacity: Double? { value("cap").isNull ? nil : capacity }
+    public var reportedUtilization: Double? { value("util").isNull ? nil : utilization }
+    public var bottleneck: String { value("bot").string }
+    public var outage: String { get { value("out").string } set { set("out", newValue) } }
 }
 
 public struct Receivable: JSONRecord {

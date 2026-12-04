@@ -49,8 +49,8 @@ public enum Reviews {
     }
 
     static func weekly(_ s: inout GameState, _ i: Int, _ bd: Trade, data: GameData? = nil) {
-        guard s.companies[i].status == .open, bd.family != "project", s.companies[i].value("lastW")["units"].double > 0 else { return }
-        let u = s.companies[i].value("lastW")["units"].double
+        guard s.companies[i].status == .open, bd.family != "project", s.companies[i].lastWeek.units > 0 else { return }
+        let u = s.companies[i].lastWeek.units
         let acc = s.companies[i].num("rvF") + min(u * rate(bd), 30 + 3 * u.squareRoot())
         let n = Int(saturating: acc.rounded(.down))
         s.companies[i].set("rvF", acc - Double(max(0, n)))

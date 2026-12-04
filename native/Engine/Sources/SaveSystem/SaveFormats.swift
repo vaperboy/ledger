@@ -4,7 +4,8 @@ import Businesses
 
 public enum NativeSaveFormat {
     public static let formatName = "ledger-native"
-    public static let currentVersion = 2
+    public static let baseVersion = 2
+    public static var currentVersion: Int { baseVersion + SaveMigrations.steps.count }
 }
 
 public struct SaveSummary: Codable, Equatable, Sendable {
@@ -26,10 +27,27 @@ public enum SaveError: Error, Equatable {
 }
 
 public extension NativeSaveFormat {
-    static func check(_ envelope: [String: JSONValue]) throws {
-        let v = envelope["version"]?.int ?? 0
-        if v > currentVersion { throw SaveError.newerThanThisApp(v) }
-        if v < currentVersion { throw SaveError.unreadable("saved by an older version of the game") }
+    @discardableResult
+    static func check(_ envelope: [String: JSONValue]) throws -> Int {
+        try checked(envelope["version"].map { $0.int } ?? baseVersion)
+    }
+
+    @discardableResult
+    static func checked(_ version: Int) throws -> Int {
+        if version > currentVersion { throw SaveError.newerThanThisApp(version) }
+        if version < baseVersion { throw SaveError.unreadable("saved by an older version of the game") }
+        return version
+    }
+
+    static func stateVersion(_ state: [String: JSONValue]) -> Int {
+        state[StateKey.saveVersion].map { $0.int } ?? baseVersion
+    }
+
+    static func upgrade(_ state: [String: JSONValue], from version: Int) -> [String: JSONValue] {
+        var s = state
+        for (i, step) in SaveMigrations.steps.enumerated() where baseVersion + i >= version { s = step.apply(s) }
+        s[StateKey.saveVersion] = .number(Double(currentVersion))
+        return s
     }
 }
 
@@ -63,8 +81,9 @@ public enum LegacyImporter {
         if (root["v"]?.int ?? 3) > GameState.legacyVersion { throw SaveError.newerThanThisApp(root["v"]?.int ?? 0) }
         upgrade(&root)
         LegacyIds.migrate(&root)
-        root["dmode"] = 1
-        let patched = try JSONEncoder().encode(JSONValue.object(root))
+        root[StateKey.dayMode] = 1
+        let version = try NativeSaveFormat.checked(NativeSaveFormat.stateVersion(root))
+        let patched = try JSONEncoder().encode(JSONValue.object(NativeSaveFormat.upgrade(root, from: version)))
         do {
             var state = try JSONDecoder().decode(GameState.self, from: patched)
             Budget.migrate(&state)

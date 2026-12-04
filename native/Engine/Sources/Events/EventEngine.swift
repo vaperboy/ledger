@@ -17,7 +17,7 @@ public enum EventEngine {
         let costIndex = country.costIndex
         let h = co.monthlyHistory.suffix(3)
         let wk: Double = !h.isEmpty ? max(h.reduce(0) { $0 + $1.revenue } / (Double(h.count) * 4.35), 1000 * costIndex)
-                                    : (co.value("lastW").isNull ? 3000 * costIndex : max(co.lastWeekRevenue, 1000 * costIndex))
+                                    : (!co.hasLastWeek ? 3000 * costIndex : max(co.lastWeekRevenue, 1000 * costIndex))
         let pay = Payroll.weeklyCost(co, country: country)
         let eqv = co.num("eqv") != 0 ? co.num("eqv") : (CompanyFigures.equipmentBookValue(co) != 0 ? CompanyFigures.equipmentBookValue(co) : 50000 * costIndex)
         let v: [String: Double] = ["wk": wk, "pay": pay, "eqv": eqv, "co.eqc": co.num("eqc", 1), "co.q": co.quality, "co.mgrQ": co.num("mgrQ"),
@@ -28,7 +28,7 @@ public enum EventEngine {
     static func situation(_ co: Company, wk: Double) -> [String: Double] {
         let mood: Double = co.value("mood").isNull ? 60 : co.num("mood")
         let cashWeeks: Double = clamp(co.cash / max(1, wk), -20, 52)
-        let util: Double = co.value("lastW")["util"].isNull ? 0.7 : clamp(co.value("lastW")["util"].double, 0, 1.5)
+        let util: Double = co.lastWeek.reportedUtilization.map { clamp($0, 0, 1.5) } ?? 0.7
         return ["co.mood": mood, "co.cashWk": cashWeeks, "co.util": util, "co.staffN": Double(co.staff.count)]
     }
 

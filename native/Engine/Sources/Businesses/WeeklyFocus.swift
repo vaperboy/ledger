@@ -73,7 +73,7 @@ public enum WeeklyFocus {
         for co in s.companies where co.status == .open {
             var l = revs["\(co.id)"].array
             let rev = Engagement.lastWeekRevenue(co)
-            l.append(.object(["r": .number(rev), "g": .number(rev - max(0, co.value("lastW")["cogs"].double))]))
+            l.append(.object(["r": .number(rev), "g": .number(rev - max(0, co.lastWeek.cogs))]))
             if l.count > 8 { l.removeFirst(l.count - 8) }
             revs["\(co.id)"] = .array(l)
         }
@@ -143,7 +143,7 @@ public enum WeeklyFocus {
         let cid = cur["co"].int, pick = cur["pick"].string
         guard let co = s.company(cid), let o = option(pick) else { return }
         let rev = Engagement.lastWeekRevenue(co)
-        let gross = rev - max(0, co.value("lastW")["cogs"].double)
+        let gross = rev - max(0, co.lastWeek.cogs)
         let r = Result(week: s.week, companyID: cid, pick: pick, revenue: rev, usualRevenue: cur["bRev"].double, gross: gross, usualGross: cur["bG"].double)
         var f = s.rest["wfoc"] ?? .object([:])
         var h = f["hist"].array

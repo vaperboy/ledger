@@ -78,7 +78,7 @@ public enum VolumeContracts {
     public static func committedUnits(_ co: Company) -> Double { store(co)["ct"].array.reduce(0) { $0 + $1["u"].double } }
 
     public static func capacityShare(_ co: Company) -> Double {
-        let cap = co.value("lastW")["cap"].double
+        let cap = co.lastWeek.capacity
         return cap > 0 ? committedUnits(co) / cap : 0
     }
 
@@ -179,7 +179,7 @@ public enum VolumeContracts {
 
     static func settle(_ s: inout GameState, _ i: Int, _ bd: Trade, data: GameData) {
         let co = s.companies[i]
-        let units = co.value("lastW")["units"].double
+        let units = co.lastWeek.units
         let list = store(co)["ct"].array
         guard units > 0, !list.isEmpty else { return }
         let w = World(state: s, data: data)
@@ -230,8 +230,8 @@ public enum VolumeContracts {
         var sw = store(co)
         let list = sw["ct"].array
         guard !list.isEmpty else { return }
-        let lw = co.value("lastW")
-        let served = lw["D"].double > 0 ? min(1, lw["units"].double / lw["D"].double) : 1
+        let lw = co.lastWeek
+        let served = lw.demand > 0 ? min(1, lw.units / lw.demand) : 1
         let tk = Pricing.ticket(co, bd, World(state: s, data: data))
         let slump = s.economy.demand < 0.97
         var keep: [JSONValue] = []

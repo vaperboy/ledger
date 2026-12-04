@@ -49,7 +49,7 @@ public enum CustomerMix {
         let total = max(0, co.books.week["rev"] ?? 0)
         var m = co.value(key)
         if m.isNull { m = .object([:]) }
-        let real = co.value("lastW")["ab"].double + m["b"].double
+        let real = co.lastWeek.accountRevenue + m["b"].double
         let business = bd.family == "project" || kind(bd) == .businesses ? total : min(total, real)
         var history = m["h"].array
         history.append(.object(["w": .number(Double(s.week)), "c": .number(total - business), "b": .number(business)]))

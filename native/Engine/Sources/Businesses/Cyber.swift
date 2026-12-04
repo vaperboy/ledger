@@ -57,7 +57,7 @@ public enum Cyber {
         s.companies[i].set("cy56", c)
     }
 
-    static func weeklyRevenue(_ co: Company, _ cur: Currency) -> Double { max(cur.scaledPrice(10000), co.value("lastW")["rev"].double) }
+    static func weeklyRevenue(_ co: Company, _ cur: Currency) -> Double { max(cur.scaledPrice(10000), co.lastWeek.revenue) }
 
     static func fraud(_ s: inout GameState, _ i: Int, _ h: inout HashedRandom, cur: Currency, data: GameData) {
         let co = s.companies[i]
@@ -207,7 +207,7 @@ public enum Cyber {
         let o0 = yearOdds(co, week: week, trade: bd) / odds[min(3, max(0, co.value("cy56")["lvl"].int))]
         let hd = heads(co)
         var lvl = hd >= 40 || o0 >= 0.3 ? 3 : hd >= 8 || o0 >= 0.12 ? 2 : 1
-        let revM = co.value("lastW")["rev"].double * 4.33
+        let revM = co.lastWeek.revenue * 4.33
         while lvl > 1 && monthly(co, level: lvl, backups: true, cur: cur) > revM * 0.03 { lvl -= 1 }
         return lvl
     }

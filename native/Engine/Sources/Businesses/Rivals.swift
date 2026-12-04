@@ -269,7 +269,7 @@ public enum Rivals {
         let newYear = week / 52 != (week - 1) / 52
         let sharp = FairRules.rivalSharpness
         let infl = s.economy.inflation
-        let util = co0.value("lastW")["util"].isNull ? 0.7 : co0.value("lastW")["util"].double
+        let util = (co0.lastWeek.reportedUtilization ?? 0.7)
         let myP = Pricing.priceIndex(co0, w) / max(0.01, co0.num("ig", 1))
         var notes: [(String, String)] = []
         if !m["pil16"].isNull, m["pi"].double < m["pil16"].double - 0.02 {
@@ -332,7 +332,7 @@ public enum Rivals {
             riv[j] = r
         }
         var hm = HashedRandom("\(s.seed):next:\(week):\(k)")
-        let busy = cos.contains { $0.value("lastW")["util"].double > 0.85 || Reviews.rating($0) > 4 }
+        let busy = cos.contains { $0.lastWeek.utilization > 0.85 || Reviews.rating($0) > 4 }
         if hm.next() < 0.0025 * (m["aggr"].isNull ? 1 : m["aggr"].double) * sharp, busy, let bigK = riv.indices.max(by: { riv[$0]["size"].double < riv[$1]["size"].double }) {
             let tgt = cos[Int(hm.next() * Double(cos.count)) % cos.count]
             riv[bigK]["size"] = .number(jsRound(riv[bigK]["size"].double * 1.12 * 100) / 100)
@@ -474,7 +474,7 @@ public enum Rivals {
         guard let bd = w.trade(co) else { return nil }
         let rs = rivals(s, for: co)
         let run = holdOut(r, seed: s.seed)
-        let weekRev = co.value("lastW")["rev"].double
+        let weekRev = co.lastWeek.revenue
         let lossW = Double(jsRound((weekRev > 0 ? weekRev : Pricing.ticket(co, bd, w) * 10) * 0.3))
         let myRun = lossW > 0 ? Int(saturating: (max(0, co.cash) / lossW).rounded(.down)) : 99
         let others = rs.filter { $0.id != r.id }
@@ -516,7 +516,7 @@ public enum Rivals {
         if co.status != .open { var f = co.value("flags"); f["pw"] = .null; s.companies[i].set("flags", f); return }
         s.companies[i].priceLevel = -3
         var f = co.value("flags")
-        f["pw"]["loss"] = .number(pw["loss"].double + Double(jsRound(co.value("lastW")["rev"].double * 0.3)))
+        f["pw"]["loss"] = .number(pw["loss"].double + Double(jsRound(co.lastWeek.revenue * 0.3)))
         s.companies[i].set("flags", f)
         guard s.week >= pw["end"].int else { return }
         let k = key(co)

@@ -120,7 +120,7 @@ public enum OwnerMeetings {
         f.p3 = last3.reduce(0) { $0 + $1.profit }; f.r3 = last3.reduce(0) { $0 + $1.revenue }
         f.avgProfit = last3.isEmpty ? 0 : f.p3 / Double(last3.count)
         if h.count >= 6 { f.prevP3 = h.dropLast(3).suffix(3).reduce(0) { $0 + $1.profit } }
-        f.util = co.value("lastW")["util"].double
+        f.util = co.lastWeek.utilization
         f.cash = co.cash
         f.debt = s.loans.filter { $0.companyID == co.id }.reduce(0) { $0 + $1.balance }
         f.mood = ManagerModel.mood(co)

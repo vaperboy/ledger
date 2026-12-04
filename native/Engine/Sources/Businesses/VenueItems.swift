@@ -119,7 +119,7 @@ public enum VenueItems {
         let items = SalesItems.items(co, bd)
         let k = costScale(items, spec, bd)
         let season = season(w, bd)
-        let capTotal = co.value("lastW")["cap"].double
+        let capTotal = co.lastWeek.capacity
         let present = Set(items.map { $0.id })
         let fleetSum = spec.items.reduce(0.0) { acc, d in acc + (d.fleet > 0 && present.contains(prefix + d.id) ? d.fleet : 0) }
         struct Line { var d: Def; var row: SalesItem; var sold: Double; var rev: Double; var price: Double; var market: Double; var cap: Double; var vc: Double }

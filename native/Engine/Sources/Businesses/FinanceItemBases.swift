@@ -128,13 +128,13 @@ extension FinanceItems {
     }
 
     static func powerBases(_ s: GameState, _ co: Company, _ bd: Trade, _ w: World, mt: Double) -> [Base] {
-        let sp = spec["power"], lw = co.value("lastW")
-        let out = lw["units"].double
+        let sp = spec["power"], lw = co.lastWeek
+        let out = lw.units
         let hedge = EnergyModel.hedgeShare[knobIndex(co, "hedge", def: 0, max: 2)]
         let idx = s.economy.inflationIndex
         let dem = DemandModel.modifier(co, "dem")
         let spot = 650 * s.economy.power * idx * dem, fixed = 650 * idx * 0.95 * dem
-        let running = out > 0 ? lw["cogs"].double / out : 0
+        let running = out > 0 ? lw.cogs / out : 0
         var depWeekly = 0.0
         for e in bd.allEquipment {
             let n = CapacityModel.equipmentCount(co, e)

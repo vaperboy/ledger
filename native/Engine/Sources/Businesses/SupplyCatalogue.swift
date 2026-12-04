@@ -125,7 +125,7 @@ public enum SupplyCatalogue {
             var f30 = c.value("f30"); f30["oth"] = .number(f30["oth"].double + a); c.set("f30", f30)
             s.companies[i] = c
         }
-        let cogsWeek = s.companies[i].value("lastW")["cogs"].double
+        let cogsWeek = s.companies[i].lastWeek.cogs
         let cl = all.filter { $0.isCogs }
         let weights: [String: Double] = Dictionary(uniqueKeysWithValues: cl.map { l in (l.id, l.share * (contractOffer(s, co, line: l)?.priceFactor ?? 1)) })
         let wsum = cl.reduce(0.0) { $0 + (weights[$1.id] ?? 0) }

@@ -1,6 +1,7 @@
 import Foundation
 import GameCore
 import Businesses
+import SaveSystem
 
 public enum SaveTrim {
     public static let doneMessagesKept = 300
@@ -9,6 +10,7 @@ public enum SaveTrim {
 
     public static func weekly(_ s: inout GameState) {
         trimInbox(&s)
+        SaveGrowth.cap(&s)
         if s.week % peopleSweepEvery == 0 { prunePeople(&s) }
     }
 

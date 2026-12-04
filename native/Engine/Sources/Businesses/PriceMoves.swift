@@ -137,8 +137,8 @@ public enum PriceMoves {
         let u0 = min(D0, cap), u1 = min(D1, cap), u2 = min(D2, cap)
         var m0: Double? = nil, m1: Double? = nil
         if let h = co0.monthlyHistory.last, h.revenue > 0, u0 > 0 {
-            let lw = co0.value("lastW")
-            let v = lw["rev"].double > 0 ? clamp(lw["cogs"].double / lw["rev"].double, 0, 0.95) : bd.costOfSales
+            let lw = co0.lastWeek
+            let v = lw.revenue > 0 ? clamp(lw.cogs / lw.revenue, 0, 0.95) : bd.costOfSales
             let ur = (cp > 0 ? u1 : u2) / u0, pr = e1 / max(0.0001, e0)
             let rev1 = h.revenue * ur * pr, varC = h.revenue * v, fix = h.revenue - h.profit - varC
             m0 = h.profit / h.revenue

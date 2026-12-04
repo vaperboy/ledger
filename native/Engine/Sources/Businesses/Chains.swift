@@ -445,8 +445,8 @@ public enum Chains {
                     s.companies[i].set("mkt", mkt)
                     s.companies[i].set("mk12", .array(ks.map { .string($0) }))
                 }
-                let lw = s.companies[i].value("lastW")
-                if n >= 2 && lw["cogs"].double > 0 { rebate(&s, co.id, lw["cogs"].double * min(0.05, 0.01 * Double(n - 1))) }
+                let lw = s.companies[i].lastWeek
+                if n >= 2 && lw.cogs > 0 { rebate(&s, co.id, lw.cogs * min(0.05, 0.01 * Double(n - 1))) }
                 let acc = s.companies[i].books.week["acc"] ?? 0
                 if n >= 2 && acc > 0 {
                     let x = (acc * 0.15).rounded()
@@ -481,19 +481,19 @@ public enum Chains {
         for i in s.companies.indices {
             let co = s.companies[i]
             guard co.status == .open, co.type != "club" else { continue }
-            let lw = co.value("lastW")
-            if co.type == "cardealer", lw["rev"].double > 0, let pl = s.companies.first(where: { $0.type == "factory" && $0.status == .open && $0.id != co.id && $0.countryCode == co.countryCode && $0.value("knob")["line"].int >= 1 }) {
-                let rev = lw["rev"].double
-                let discount = min(rev * 0.06, lw["cogs"].double * 0.12).rounded()
+            let lw = co.lastWeek
+            if co.type == "cardealer", lw.revenue > 0, let pl = s.companies.first(where: { $0.type == "factory" && $0.status == .open && $0.id != co.id && $0.countryCode == co.countryCode && $0.value("knob")["line"].int >= 1 }) {
+                let rev = lw.revenue
+                let discount = min(rev * 0.06, lw.cogs * 0.12).rounded()
                 rebate(&s, co.id, discount)
                 if discount > 0 { Payments.companyReceives(&s, companyID: pl.id, amount: discount, category: "rev", label: "Wholesale to \(co.name)") }
                 let cap = clamp(36 + 17 * log2(Double(max(1, Competition.chainOutlets(co, World(state: s, data: data))))), 36, 100)
                 s.companies[i].awareness = max(s.companies[i].awareness, min(cap, pl.awareness * 0.5))
             }
             let r = reach(s, s.companies[i], data: data)
-            let lw2 = s.companies[i].value("lastW")
-            if r.rebate > 0 && lw2["rev"].double > 0 && lw2["cogs"].double > 0 {
-                rebate(&s, co.id, min(lw2["rev"].double * r.rebate, lw2["cogs"].double * 0.15))
+            let lw2 = s.companies[i].lastWeek
+            if r.rebate > 0 && lw2.revenue > 0 && lw2.cogs > 0 {
+                rebate(&s, co.id, min(lw2.revenue * r.rebate, lw2.cogs * 0.15))
             }
         }
     }

@@ -205,9 +205,9 @@ extension ManagerModel {
     static func boardsWeekly(_ s: inout GameState, data: GameData) {
         for i in s.companies.indices {
             let co0 = s.companies[i]
-            guard co0.status == .open, !co0.value("lastW").isNull else { continue }
+            guard co0.status == .open, co0.hasLastWeek else { continue }
             var rw = co0.value("rw12").array.map { $0.double }
-            rw.append(jsRound(co0.value("lastW")["rev"].double)); rw = Array(rw.suffix(10))
+            rw.append(jsRound(co0.lastWeek.revenue)); rw = Array(rw.suffix(10))
             s.companies[i].set("rw12", .array(rw.map { .number($0) }))
             let wkD = co0.cash - (co0.value("cashPrev").isNull ? co0.cash : co0.num("cashPrev"))
             s.companies[i].set("wkD", wkD); s.companies[i].set("cashPrev", co0.cash)
@@ -317,7 +317,7 @@ extension ManagerModel {
                 let b = rest.isEmpty ? 0 : rest.reduce(0, +) / Double(rest.count)
                 if b > 0 { l.append("Sales over the last four weeks are \(a >= b ? "up" : "down") \(Int(saturating: jsRound(abs(a / b - 1) * 100)))% on the four before.") }
             }
-            if let u = co.value("lastW")["util"].isNull ? nil : co.value("lastW")["util"].double {
+            if let u = co.lastWeek.reportedUtilization {
                 l.append(u > 0.95 ? "We are at the limit of what we can deliver and turn people away." : u < 0.5 ? "We use less than half our capacity." : "We use about \(Int(saturating: jsRound(u * 100)))% of our capacity.")
             }
             if let bd = data.catalog[co.type] {

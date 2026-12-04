@@ -186,7 +186,7 @@ public enum MarketMap {
     public static func weekly(_ s: inout GameState, data: GameData) {
         for i in s.companies.indices where s.companies[i].status == .open {
             var L = s.companies[i].value("rv26").array
-            L.append(.number(jsRound(s.companies[i].value("lastW")["rev"].double)))
+            L.append(.number(jsRound(s.companies[i].lastWeek.revenue)))
             if L.count > 13 { L.removeFirst(L.count - 13) }
             s.companies[i].set("rv26", .array(L))
         }
@@ -335,8 +335,7 @@ public enum MarketMap {
                 let a = h.suffix(4).reduce(0, +) / 4, bs = Array(h.suffix(8).prefix(4)), b = bs.reduce(0, +) / Double(max(1, bs.count))
                 if b > 0 { ln.append("Sales over the last four weeks are \(a >= b ? "up" : "down") \(Int(saturating: jsRound(abs(a / b - 1) * 100)))% on the four before.") }
             }
-            let u = co.value("lastW")["util"]
-            if !u.isNull { ln.append(u.double > 0.95 ? "We are at the limit of what we can deliver and turn people away." : u.double < 0.5 ? "We use less than half our capacity." : "We use about \(Int(saturating: jsRound(u.double * 100)))% of our capacity.") }
+            if let u = co.lastWeek.reportedUtilization { ln.append(u > 0.95 ? "We are at the limit of what we can deliver and turn people away." : u < 0.5 ? "We use less than half our capacity." : "We use about \(Int(saturating: jsRound(u * 100)))% of our capacity.") }
             if let m = market(of: co, s, data: data) {
                 let t = truth(s, m, data: data), kk = knowledge(s, m)
                 ln.append("Our share of the market is \(text(estimate(t.share, key: "my" + m.id, kk, seed: s.seed, week: s.week))).")

@@ -15,6 +15,7 @@ enum Golden {
     static func state(_ name: String) throws -> GameState {
         var root = try load(name).object
         LegacyIds.migrate(&root)
+        root = NativeSaveFormat.upgrade(root, from: NativeSaveFormat.stateVersion(root))
         var state = try JSONDecoder().decode(GameState.self, from: JSONEncoder().encode(JSONValue.object(root)))
         Budget.migrate(&state)
         return state

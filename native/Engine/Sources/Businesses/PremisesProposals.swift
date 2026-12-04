@@ -37,14 +37,14 @@ public enum PremisesProposals {
 
     public static func unmetDemand(_ s: GameState, companyID: Int, data: GameData) -> Double? {
         guard let co = s.company(companyID), co.status == .open, let bd = data.catalog[co.type] else { return nil }
-        let lw = co.value("lastW")
-        guard !lw.isNull, lw["cap"].double > 0, lw["D"].double > lw["cap"].double * (1 + minUnmetShare) else { return nil }
+        let lw = co.lastWeek
+        guard co.hasLastWeek, lw.capacity > 0, lw.demand > lw.capacity * (1 + minUnmetShare) else { return nil }
         let w = World(state: s, data: data)
         let spaceLimits = CapacityModel.compute(co, bd, w).bottleneck?.kind == .space
         let info = Workplaces.info(co, data: data)
         let placesFull = info.capacity != nil && (info.free ?? 1) <= 0
         guard spaceLimits || placesFull else { return nil }
-        return lw["D"].double - lw["cap"].double
+        return lw.demand - lw.capacity
     }
 
     static func monthlyRent(_ co: Company) -> Double {
@@ -56,10 +56,10 @@ public enum PremisesProposals {
         guard let unmet = unmetDemand(s, companyID: companyID, data: data), let co = s.company(companyID), let bd = data.catalog[co.type], !co.value("prem")["owned"].bool else { return nil }
         let w = World(state: s, data: data)
         let cur = w.currency(co)
-        let lw = co.value("lastW")
-        let units = lw["units"].double, cap = lw["cap"].double
+        let lw = co.lastWeek
+        let units = lw.units, cap = lw.capacity
         guard units > 0 else { return nil }
-        let margin = max(0, (lw["rev"].double - lw["cogs"].double) / units) * marginKept
+        let margin = max(0, (lw.revenue - lw.cogs) / units) * marginKept
         let fromM2 = co.value("prem")["m2"].double
         let info = Workplaces.info(co, data: data)
         let kind = PremisesExtras.isHomeTrade(bd) ? PremisesExtras.placeKind(bd) : (co.value("prem")["kind"].isNull ? (bd.premisesKind ?? "none") : co.value("prem")["kind"].string)
@@ -171,7 +171,7 @@ public enum PremisesProposals {
         guard let k = s.companyIndex(companyID) else { return false }
         var fl = s.companies[k].value("flags")
         fl["premStreak"] = 0
-        fl["premMove"] = .object(["w": .number(Double(s.week)), "from": .number(fromM2), "to": .number(l.squareMetres), "unmet": .number(co.value("lastW")["D"].double - co.value("lastW")["cap"].double)])
+        fl["premMove"] = .object(["w": .number(Double(s.week)), "from": .number(fromM2), "to": .number(l.squareMetres), "unmet": .number(co.lastWeek.demand - co.lastWeek.capacity)])
         s.companies[k].set("flags", fl)
         s.note("\(co.name) moved to \(l.name) (\(Int(l.squareMetres)) m2, \(l.landlord)); the lease starts now.", tone: "good", companyID: companyID)
         return true

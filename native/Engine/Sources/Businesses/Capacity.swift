@@ -80,8 +80,8 @@ public enum CapacityModel {
         let h = co.value("wh22").array.suffix(3).filter { !$0["d"].isNull }
         var pressure: Double
         if h.isEmpty {
-            let lw = co.value("lastW")
-            pressure = lw["cap"].double > 0 ? max(0, min(1, ((lw["D"].double) / lw["cap"].double - 0.95) / 0.3)) : 0
+            let lw = co.lastWeek
+            pressure = lw.capacity > 0 ? max(0, min(1, ((lw.demand) / lw.capacity - 0.95) / 0.3)) : 0
         } else {
             let d = h.reduce(0) { $0 + min(3, $1["d"].double) } / Double(h.count)
             pressure = max(0, min(1, (d - 0.95) / 0.3))
