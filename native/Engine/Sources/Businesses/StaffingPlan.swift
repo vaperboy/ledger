@@ -53,7 +53,7 @@ public enum StaffingPlan {
         var out: [String: Int] = [:]
         for (idx, st) in CompanySetup.standardStaff(bd, size: co.size).enumerated() where isStaffRole(st.role, data: data) {
             var n = st.count
-            if idx == 0 && bd.ownerFTE >= 1 && co.managerID == nil && co.ownerHours >= 20 { n = max(0, n - 1) }
+            if idx == 0 && bd.ownerFillsFirstPost && co.managerID == nil && co.ownerHours >= 20 { n = max(0, n - 1) }
             out[st.role] = max(out[st.role] ?? 0, n)
         }
         for (role, want) in co.value("mgrBase")["roles"].object where isStaffRole(role, data: data) { out[role] = max(out[role] ?? 0, want.int) }

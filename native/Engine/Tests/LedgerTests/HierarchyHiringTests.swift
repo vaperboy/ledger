@@ -8,9 +8,9 @@ import Simulation
 final class HierarchyHiringTests: XCTestCase {
     private func chain(_ count: Int) throws -> (e: GameEngine, chain: Int, stores: [Int]) {
         var e = try ChainsTests.engine("NO")
-        let first = ChainsTests.start(&e, "cafe")
+        let first = ChainsTests.start(&e, "restaurant")
         ChainsTests.season(&e, first)
-        let id = try XCTUnwrap(e.makeChain(companyID: first, name: "Test Cafe"))
+        let id = try XCTUnwrap(e.makeChain(companyID: first, name: "Test Kitchen"))
         var stores = [first]
         for _ in 1..<count { if case .success(let s) = e.openLocation(chainID: id, cityID: e.state.player.cityID) { stores.append(s) } }
         guard stores.count == count else { throw SetupFailure("chain stores could not be opened") }

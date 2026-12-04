@@ -75,11 +75,10 @@ public extension SalesItems {
         let dmNow = demandMultiplier(priceRatio: it.effectiveMultiplier, shape: sh), dmNew = demandMultiplier(priceRatio: mult, shape: sh)
         let atMarket = baseUnits(co, bd, w)
         let gNew = gNow - it.unitShare * dmNow + it.unitShare * dmNew
-        var scale = 1.0
         let cap = co.lastWeek.capacity
-        if cap > 0, atMarket * gNew > cap { scale = cap / (atMarket * gNew) }
-        let unitsNew = atMarket * it.unitShare * dmNew * scale
-        let unitsNow = atMarket * it.unitShare * dmNow
+        func servedShare(_ g: Double) -> Double { cap > 0 && atMarket * g > cap ? cap / (atMarket * g) : 1 }
+        let unitsNew = atMarket * it.unitShare * dmNew * servedShare(gNew)
+        let unitsNow = atMarket * it.unitShare * dmNow * servedShare(gNow)
         let cost = market * (co.type == UsedCarDealer.tradeID ? (UsedCarDealer.costRatio(co) ?? bd.costOfSales) : bd.costOfSales)
         let revNew = unitsNew * market * mult, revNow = unitsNow * market * it.effectiveMultiplier
         return ItemForecast(units: unitsNew, revenue: revNew, profitChange: (revNew - unitsNew * cost) - (revNow - unitsNow * cost), demandChange: dmNew - 1,

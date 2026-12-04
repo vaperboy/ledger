@@ -384,7 +384,7 @@ public enum CompanySetup {
         }
         r.stock = bd.id == CarDealer.tradeID ? CarDealer.stockBudget(co, bd, tmp, data) : OpeningChecklist.initialStockCost(co, bd, w)
         for (i, st) in bd.standardStaff.enumerated() {
-            let n = (i == 0 && bd.ownerFTE >= 1) ? max(0, st.count - 1) : st.count
+            let n = (i == 0 && bd.ownerFillsFirstPost) ? max(0, st.count - 1) : st.count
             let base = data.catalog.tables.roles[st.role]?.baseMonthlyWage ?? 40000
             let cost = n * Wages.market(baseMonthlyWage: base, country: country, city: city, economy: s.economy, rates: w.rates) * country.employerCostFactor
             r.firstPayroll += cost
@@ -521,7 +521,7 @@ public enum CompanySetup {
         for (idx, st) in standardStaff(bd, size: s.companies[i].size).enumerated() {
             let have = s.companies[i].staff.filter { $0.role == st.role }.count
             var n = st.count - have
-            if idx == 0 && bd.ownerFTE >= 1 && s.companies[i].managerID == nil && s.companies[i].ownerHours >= 20 { n = max(0, n - 1) }
+            if idx == 0 && bd.ownerFillsFirstPost && s.companies[i].managerID == nil && s.companies[i].ownerHours >= 20 { n = max(0, n - 1) }
             let roleName = data.catalog.tables.roles[st.role]?.name ?? st.role
             let wage = Hiring.marketWage(role: st.role, company: s.companies[i], state: s, data: data) * factor
             if options.team == .minimum && idx > 0 {

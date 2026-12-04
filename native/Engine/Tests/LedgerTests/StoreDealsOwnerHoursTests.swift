@@ -168,13 +168,14 @@ final class StoreDealsOwnerHoursTests: XCTestCase {
         var e = try game()
         let id = try cafe(&e)
         e.update { s, d, _ in
-            guard let i = s.companyIndex(id) else { return }
+            guard let i = s.companyIndex(id), let bd = d.catalog["cafe"] else { return }
             s.companies[i].status = .open
-            s.companies[i].staff = (0..<12).map { (k: Int) -> StaffMember in StaffMember(raw: ["id": .number(Double(9000 + k)), "role": "waiter", "wage": .number(30000), "w0": .number(0)]) }
+            let roles = bd.standardStaff.flatMap { Array(repeating: $0.role, count: Int($0.count) * 4) }
+            s.companies[i].staff = roles.enumerated().map { (k, role) in StaffMember(raw: ["id": .number(Double(9000 + k)), "role": .string(role), "wage": .number(30000), "w0": .number(0)]) }
             OwnerHours.adjustWeek(&s, data: d)
         }
         let covered = try XCTUnwrap(e.state.company(id))
-        try XCTSkipUnless(OwnerHours.crewRuns(covered), "this trade is not covered by waiters alone")
+        XCTAssertTrue(OwnerHours.crewRuns(covered))
         XCTAssertEqual(covered.ownerHours, 0)
         XCTAssertFalse(OwnerHours.works(covered))
         e.update { s, d, _ in
