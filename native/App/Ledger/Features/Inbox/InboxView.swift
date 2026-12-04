@@ -119,17 +119,14 @@ struct InboxView: View {
         .mbSheet(isPresented: $showOptions, title: "Inbox", detent: .fit) { optionsSheet(s) }
         .mbConfirm($pending)
         .mbScreen(title: PhoneApp.inbox.title, accent: PhoneApp.inbox.mbAccent, pinned: {
-            VStack(spacing: MB.Space.s) {
-                PhoneTabBar()
-                filters(s)
-            }
-            .padding(.bottom, MB.Space.s)
+            PhoneTabBar().padding(.bottom, MB.Space.s)
         }, trailing: {
             MBRoundButton(icon: .list, label: "Inbox options") { showOptions = true }
         })
     }
 
     @ViewBuilder private func content(_ s: InboxSummary) -> some View {
+        filters(s)
         MBField(text: $query, placeholder: "Search inbox")
             .accessibilityIdentifier("inbox-search")
         if store.tutorialActive, !(store.engine?.tutorialInboxGuide ?? []).isEmpty {
@@ -150,7 +147,6 @@ struct InboxView: View {
         MBSegmented(selection: $tab, items: InboxFilter.allCases,
                     title: { (f: InboxFilter) -> String in f == .needsYou && (s?.waiting ?? 0) > 0 ? "\(f.rawValue) \(s?.waiting ?? 0)" : f.rawValue },
                     style: .tabs, label: "Inbox filter", identifier: { (f: InboxFilter) -> String in "inbox-filter-" + f.rawValue })
-            .padding(.horizontal, MB.Space.page)
     }
 
     private func group(id: String, title: String, rows: [InboxRowSummary], last: Int?, guide: Bool) -> some View {

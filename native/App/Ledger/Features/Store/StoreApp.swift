@@ -132,6 +132,9 @@ struct StoreApp: View {
                       price: StorePricePill(text: "See packs"), action: { part = .gold }) { EmptyView() }
                 .accessibilityIdentifier("store-first-visit")
         }
+        EventBoxesSection(boxes: summary.eventBoxes, ends: summary.eventEnds, open: { (kind: BoxKind) in store.push(.box(kind)) })
+        StoreShelfSection(picks: summary.shelf, owned: summary.shelfOwned, ask: askShelf)
+        StoreBundlesSection(bundles: summary.bundles, ask: ask)
     }
 
     @ViewBuilder private var boxes: some View {
@@ -157,8 +160,9 @@ struct StoreApp: View {
         Text(StoreText.goldRule).mbText(.caption).fixedSize(horizontal: false, vertical: true)
     }
 
-    private var cosmetics: some View {
+    @ViewBuilder private var cosmetics: some View {
         StoreShelfSection(picks: summary.shelf, owned: summary.shelfOwned, ask: askShelf)
+        SkinShelfSection(pending: $pending, onShort: { (price: Int) in shortNeed = price; shortOfGold = true })
     }
 
     @ViewBuilder private var plans: some View {

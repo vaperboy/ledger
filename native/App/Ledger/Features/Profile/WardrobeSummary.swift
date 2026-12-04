@@ -65,7 +65,7 @@ private enum WardrobeHow {
         case .rank: return Entry(how: "Reach rank " + g.value, source: .other)
         case .goal: return Entry(how: "Career goal", source: .other)
         case .mission: return Entry(how: "Sometimes found with a mission reward", source: .other)
-        case .season: return Entry(how: "Battle Pass reward", source: .pass)
+        case .season: return Entry(how: "Season Pass reward", source: .pass)
         case .event: return Entry(how: EventBoxes.home(of: g.id).map { (s: EventSet) -> String in "Event box: " + s.title } ?? "Event boxes", source: .boxes)
         }
     }

@@ -29,6 +29,6 @@ final class MBSkinCatalogTests: XCTestCase {
     func testSeasonUnlockLineNamesTierAndPremium() {
         let item = MBSkinItem(id: "screen.dawn", kind: .screenBackground, title: "Dawn", rarity: .common,
                               source: .season(number: 1, tier: 5, premium: true), art: nil, theme: nil)
-        XCTAssertEqual(MBSkinCatalog.unlockLine(item, level: 1, ownsPass: false), "Battle Pass season 1, tier 5 (premium)")
+        XCTAssertEqual(MBSkinCatalog.unlockLine(item, level: 1, ownsPass: false), "Season Pass season 1, tier 5 (premium)")
     }
 }

@@ -434,9 +434,7 @@ struct MarketplaceApp: View {
             Text(countLine(count)).mbText(.cardTitle)
             if let lot { MBStatusPill(text: lot.text, state: lot.tight ? .tight : .ok).accessibilityIdentifier("mk-lot-line") }
             Spacer(minLength: MB.Space.s)
-            MBSegmented(selection: $source, items: MarketSource.allCases, title: { (m: MarketSource) -> String in m.rawValue }, style: .range,
-                        label: "Listing source", identifier: { (m: MarketSource) -> String in "mk-source-" + m.rawValue })
-                .frame(maxWidth: 200)
+            Text(source.rawValue).mbText(.caption, color: MB.inkSoft)
         }
     }
 
@@ -454,7 +452,10 @@ struct MarketplaceApp: View {
 
     private var filterSheet: some View {
         VStack(alignment: .leading, spacing: MB.Space.xs) {
-            Text("Kind").mbText(.overline, color: MB.inkSoft)
+            Text("Listings from").mbText(.overline, color: MB.inkSoft)
+            MBSegmented(selection: $source, items: MarketSource.allCases, title: { (m: MarketSource) -> String in m.rawValue }, style: .range,
+                        label: "Listing source", identifier: { (m: MarketSource) -> String in "mk-source-" + m.rawValue })
+            Text("Kind").mbText(.overline, color: MB.inkSoft).padding(.top, MB.Space.s)
             if source == .nearby {
                 ForEach(Filter.allCases, id: \.self) { (f: Filter) in
                     MBChoiceRow(title: f.rawValue, selected: f == filter) { filter = f }

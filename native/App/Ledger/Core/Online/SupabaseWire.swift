@@ -135,7 +135,7 @@ enum SupabaseWire {
         case "featured_offer": return .rejected("The featured offer always keeps a limit.")
         case "empty_gift": return .rejected("Add gold, an item or a box.")
         case "invalid_expiry": return .rejected("The last day cannot be in the past.")
-        case "invalid_gift_item", "duplicate_gift_item": return .rejected("That item cannot be given: only items sold or won in boxes, never Battle Pass rewards.")
+        case "invalid_gift_item", "duplicate_gift_item": return .rejected("That item cannot be given: only items sold or won in boxes, never Season Pass rewards.")
         case "invalid_gift_box": return .rejected("That box cannot be given.")
         case "invalid_gift_gold", "invalid_gift_uses": return .rejected("Check the gold and the number of accounts.")
         case "unknown_player": return .rejected("That player no longer exists.")

@@ -88,7 +88,7 @@ struct PhoneHome: View {
             screen(.roomy)
             screen(.snug)
             screen(.tight)
-            screen(.packed)
+            ScrollView { screen(.packed) }.scrollIndicators(.hidden)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .mbDockRoom()
