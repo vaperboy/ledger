@@ -125,15 +125,20 @@ extension FeatureToursTests {
             let raw: [String] = rawProblems("hire result")
             return raw.isEmpty ? .pass(signature().text) : .fail(raw.joined(separator: "; "))
         }
-        step("team: a worker profile opens from the roster and Back returns to Team") {
+        step("team: a worker profile opens from the roster and closing it returns to Team") {
             guard openCompany("Caf"), tapID("company-tab-team") else { return .skip("no company / Team section") }
-            guard let group = bringIn({ $0.type == .button && ($0.label.contains(" people") || $0.label.contains(" person")) && !$0.label.hasPrefix("Staff") }, wait: 4) else { return .skip("no role group in the roster") }
-            touch(group)
-            guard tapWhere(wait: 2, { $0.type == .button && $0.frame.minY >= group.frame.maxY - 2 && $0.frame.minY < group.frame.maxY + 90 && !$0.label.contains(" people") }) else { return .fail("the role group did not list anyone") }
-            guard has("back-button", wait: 3) else { return .fail("the profile did not open as a page: \(signature().text)") }
+            if let group = bringIn({ $0.type == .button && $0.id.hasPrefix("team-group-") }, wait: 4, search: true) {
+                touch(group)
+                guard tapWhere(wait: 2, { $0.type == .button && $0.id.hasPrefix("team-worker-") && $0.frame.minY >= group.frame.maxY - 2 }) else { return .fail("the role group did not list anyone") }
+            } else {
+                guard let worker = bringIn({ $0.type == .button && $0.id.hasPrefix("team-worker-") }, wait: 4, search: true) else { return .fail("the roster shows no role group and no worker: \(signature().text)") }
+                touch(worker)
+            }
+            guard popupUp(3) else { return .fail("the worker profile did not open: \(signature().text)") }
             let h: R = health("worker profile")
-            guard tapBack() else { return .fail("no Back on the profile") }
-            return isSelected("company-tab-team") ? h : .fail("Back did not return to the Team section: \(signature().text)")
+            closePopup()
+            guard waitPopupGone(3) else { return .fail("the worker profile did not close with its button") }
+            return isSelected("company-tab-team") ? h : .fail("closing the profile did not return to the Team section: \(signature().text)")
         }
         roundTrip("team: Perks popup closes and keeps Team", prepare: { openCompany("Caf") && tapID("company-tab-team") }) { tapLabel("Perks") }
     }
