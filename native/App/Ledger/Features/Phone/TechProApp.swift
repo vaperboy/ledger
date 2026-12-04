@@ -346,6 +346,7 @@ struct TechProApp: View {
         page
             .mbConfirm($pending)
             .mbSheet(isPresented: $sorting, title: "Sort", detent: .fit) { sortSheet }
+            .accessibilityElement(children: .contain)
             .accessibilityIdentifier("tp-app")
             .mbScreen(title: "TechPro", accent: PhoneApp.techPro.mbAccent, pinned: { payerMenu }) { trailing }
             .mbBack(step == .browse ? nil : { back() })

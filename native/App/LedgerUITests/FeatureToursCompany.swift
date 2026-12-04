@@ -102,6 +102,7 @@ extension FeatureToursTests {
         }
         step("hire: the talk offers the going rate, Change the terms and Walk away, and the terms go there and back") {
             guard openHiring(), tapID("hire-talk-terms", wait: 4) else { return .waiting("no applicant waiting") }
+            guard find(wait: 12, { $0.id.hasPrefix("chat-answer-") }) != nil else { return .fail("the talk showed no answers: \(signature().text)") }
             var problems: [String] = []
             if bringIn(answerCard("The going rate"), wait: 4) != nil {
                 for title in ["Below the rate", "Above the rate", "Walk away"] where bringIn(answerCard(title), wait: 2) == nil { problems.append("no '\(title)' answer") }

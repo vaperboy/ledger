@@ -134,6 +134,7 @@ struct WeatherSection: View {
                 companies(s)
             }
         }
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("weather-app")
     }
 

@@ -169,6 +169,7 @@ struct NewsView: View {
                     }
                 }
             }
+            .accessibilityElement(children: .contain)
             .accessibilityIdentifier("news-app")
             .mbScreen(title: "News", accent: MBAccent.news, pinned: { PhoneTabBar() }, trailing: { EmptyView() })
             .navigationDestination(isPresented: $showPaper) { NewsPaperPage() }

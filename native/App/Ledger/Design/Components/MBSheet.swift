@@ -122,6 +122,10 @@ struct MBSheet<Content: View>: View {
 
     private var header: some View {
         ZStack(alignment: .top) {
+            Color.clear
+                .contentShape(Rectangle())
+                .gesture(dismissDrag, including: locked ? GestureMask.none : GestureMask.all)
+                .accessibilityHidden(true)
             Capsule().fill(MB.hairStrong).frame(width: 36, height: 5).padding(.top, 8).allowsHitTesting(false)
             HStack {
                 Spacer(minLength: 0)
@@ -138,13 +142,12 @@ struct MBSheet<Content: View>: View {
                     .padding(.horizontal, 72)
                     .frame(height: Self.headerHeight - 12)
                     .padding(.top, 12)
+                    .allowsHitTesting(false)
                     .accessibilityAddTraits(.isHeader)
                     .accessibilityFocused($titleFocused)
             }
         }
         .frame(height: Self.headerHeight)
-        .contentShape(Rectangle())
-        .gesture(dismissDrag, including: locked ? GestureMask.subviews : GestureMask.all)
         .accessibilityElement(children: .contain)
     }
 

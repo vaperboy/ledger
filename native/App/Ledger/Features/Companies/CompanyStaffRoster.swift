@@ -104,6 +104,16 @@ struct TeamWallSummary: ScreenSummary {
     }
 }
 
+private extension View {
+    func rosterButton(label: String, value: String, id: String) -> some View {
+        accessibilityElement(children: .ignore)
+            .accessibilityLabel(label)
+            .accessibilityValue(value)
+            .accessibilityAddTraits(.isButton)
+            .accessibilityIdentifier(id)
+    }
+}
+
 private extension Array {
     func chunked(_ size: Int) -> [[Element]] {
         guard size > 0 else { return [self] }
@@ -186,7 +196,7 @@ struct TeamWall: View {
                         })
                     }
                     .buttonStyle(MBPressStyle())
-                    .accessibilityIdentifier("team-worker-\(f.id)")
+                    .rosterButton(label: "\(f.name), \(f.roleName.lowercased())", value: currency.display(f.monthlyWage), id: "team-worker-\(f.id)")
                 }
             }
         }
@@ -204,7 +214,7 @@ struct TeamWall: View {
                 .frame(maxWidth: .infinity)
             }
             .buttonStyle(MBPressStyle())
-            .accessibilityIdentifier("team-manager")
+            .rosterButton(label: "\(m.name), manager", value: currency.display(m.monthlyWage), id: "team-manager")
         }
         if !wall.toCheck.isEmpty {
             Text("To check \u{00B7} \(wall.toCheck.count)").mbText(.caption, color: MB.caution)
@@ -245,8 +255,7 @@ struct TeamWall: View {
             .frame(maxWidth: .infinity)
         }
         .buttonStyle(MBPressStyle())
-        .accessibilityValue(currency.display(f.monthlyWage))
-        .accessibilityIdentifier("team-worker-\(f.id)")
+        .rosterButton(label: "\(f.name), \(f.roleName.lowercased())", value: f.issue ?? currency.display(f.monthlyWage), id: "team-worker-\(f.id)")
     }
 
     private func groupRows(_ wall: TeamWallSummary, _ currency: Currency) -> some View {
@@ -263,7 +272,7 @@ struct TeamWall: View {
                             }
                             .buttonStyle(MBPressStyle())
                             .mbStagger(n)
-                            .accessibilityIdentifier("team-worker-\(f.id)")
+                            .rosterButton(label: "\(f.name), \(f.roleName.lowercased())", value: currency.display(f.monthlyWage), id: "team-worker-\(f.id)")
                         }
                     }
                     .padding(MB.Space.s)
@@ -291,7 +300,7 @@ struct TeamWall: View {
             .frame(maxWidth: .infinity)
         }
         .buttonStyle(MBPressStyle())
-        .accessibilityIdentifier("team-group-\(g.id)")
+        .rosterButton(label: "\(g.name), \(g.members.count) people", value: currency.display(g.monthlyWage), id: "team-group-\(g.id)")
     }
 
     private func open(_ f: TeamWallSummary.Face) {
