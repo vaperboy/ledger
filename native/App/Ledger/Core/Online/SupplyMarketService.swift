@@ -114,7 +114,8 @@ protocol SupplyMarketService: AnyObject {
         return MockSupplyMarketService()
     }
 
-    init(service: SupplyMarketService = SupplyMarketStore.makeService()) {
+    init(service: SupplyMarketService? = nil) {
+        let service = service ?? SupplyMarketStore.makeService()
         self.service = service
         service.onChange = { [weak self] in self?.touch() }
     }
