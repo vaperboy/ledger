@@ -44,7 +44,7 @@ final class AccessibilityAuditTests: XCTestCase {
     func line(_ issue: XCUIAccessibilityAuditIssue) -> String {
         let element = issue.element
         let frame = element.map { NSCoder.string(for: $0.frame) } ?? ""
-        return "\(issue.auditType.rawValue)\t\(issue.compactDescription)\t\(element?.label ?? "")\t\(element?.identifier ?? "")\t\(frame)\t\(element?.elementType.rawValue ?? -1)"
+        return "\(issue.auditType.rawValue)\t\(issue.compactDescription)\t\(element?.label ?? "")\t\(element?.identifier ?? "")\t\(frame)\t\(element.map { String($0.elementType.rawValue) } ?? "")"
     }
 
     func audit(_ types: XCUIAccessibilityAuditType) {
