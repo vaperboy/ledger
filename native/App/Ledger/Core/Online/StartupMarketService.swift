@@ -70,7 +70,8 @@ final class StartupMarketStore: ObservableObject {
         return OfflineStartupMarketService()
     }
 
-    init(service: StartupMarketService = StartupMarketStore.makeService()) {
+    init(service: StartupMarketService? = nil) {
+        let service = service ?? StartupMarketStore.makeService()
         self.service = service
         service.onChange = { [weak self] in self?.touch() }
     }
