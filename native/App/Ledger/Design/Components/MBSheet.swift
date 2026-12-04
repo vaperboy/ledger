@@ -72,6 +72,7 @@ struct MBSheet<Content: View>: View {
         .onPreferenceChange(MBSheetTitleKey.self) { contentTitle = $0 }
         .onPreferenceChange(MBSheetLockKey.self) { locked = $0 }
         .accessibilityElement(children: .contain)
+        .accessibilityLabel(shownTitle)
         .accessibilityAddTraits(.isModal)
         .accessibilityAction(.escape) { if !locked { onClose() } }
         .onAppear { titleFocused = true }
