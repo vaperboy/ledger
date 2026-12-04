@@ -1,10 +1,9 @@
 import SwiftUI
 
 struct MBChatTyping: View {
-    @Environment(\.mbMotion) private var motion
     @State private var lit = false
 
-    private var pulses: Bool { motion.decorates }
+    private var pulses: Bool { MBAmbient.shared.loops }
 
     var body: some View {
         HStack {

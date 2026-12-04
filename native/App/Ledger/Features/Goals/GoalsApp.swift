@@ -283,7 +283,7 @@ struct MissionCard: View {
     }
 
     private func startBreathing() {
-        guard summary.ready, !motion.reduceMotion else { breathing = false; return }
+        guard summary.ready, MBAmbient.shared.loops else { breathing = false; return }
         withAnimation(MBMotion.breathe(1.4)) { breathing = true }
     }
 

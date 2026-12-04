@@ -108,6 +108,7 @@ struct MBManagerFigure: View {
     var lively: Bool = true
 
     @Environment(\.ledgerReduceMotion) private var reduceMotion
+    @Environment(\.mbAmbient) private var ambient
 
     @State private var blinking = false
     @State private var breathing = false
@@ -115,6 +116,7 @@ struct MBManagerFigure: View {
     @State private var pulse = MBManagerPulse()
 
     private var animated: Bool { lively && !reduceMotion }
+    private var looping: Bool { animated && ambient.isRunning }
     private var poseAnimation: Animation { reduceMotion ? MBMotion.fade : MBManagerMotion.pose }
 
     var body: some View {
@@ -150,18 +152,18 @@ struct MBManagerFigure: View {
             .onChange(of: mood) { _, _ in
                 if animated { pulse = MBManagerPulse(count: pulse.count + 1, strong: true) }
             }
-            .task(id: animated) { await idle() }
+            .task(id: looping) { await idle() }
             .accessibilityHidden(true)
     }
 
     private func art(_ motion: MBManagerFrame) -> some View {
         let look: MBManagerLook = mood.look
         return ZStack {
-            MBManagerSparkles(visible: mood == .celebrating, animated: animated)
+            MBManagerSparkles(visible: mood == .celebrating, animated: looping)
             MBManagerBody()
             MBManagerHead(look: look, blinking: blinking, motion: motion, breathing: breathing, swaying: swaying)
             MBManagerArms(look: look, motion: motion)
-            if mood == .worried { MBManagerSweat(animated: animated) }
+            if mood == .worried { MBManagerSweat(animated: looping) }
         }
         .frame(width: 100, height: 100)
         .scaleEffect(x: 1 + CGFloat(motion.squash), y: 1 - CGFloat(motion.squash), anchor: .bottom)
@@ -169,7 +171,7 @@ struct MBManagerFigure: View {
     }
 
     private func idle() async {
-        guard animated else {
+        guard looping else {
             withAnimation(MBMotion.fade) {
                 breathing = false
                 swaying = false

@@ -124,7 +124,7 @@ struct MBPortrait: View {
     }
 
     private func startNotice() {
-        guard onNotice else {
+        guard onNotice, MBAmbient.shared.loops else {
             noticeDim = false
             return
         }

@@ -4,7 +4,6 @@ import UIKit
 struct MBRays: View {
     var turning: Bool = true
 
-    @Environment(\.mbMotion) private var motion
 
     init(turning: Bool = true) { self.turning = turning }
 
@@ -36,7 +35,7 @@ struct MBRays: View {
     }()
 
     var body: some View {
-        let still = motion.reduceMotion || motion.lowPower
+        let still = !MBAmbient.shared.loops
         TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !turning || still)) { timeline in
             let t = still ? 0 : timeline.date.timeIntervalSinceReferenceDate
             Self.picture

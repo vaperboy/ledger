@@ -134,7 +134,7 @@ struct BoxView: View {
             .frame(width: height, height: 2)
             .mbGlow(MB.glowHot, radius: 6)
             .offset(y: scanSweep ? height / 2 : -height / 2)
-            .onAppear { withAnimation(MBMotion.breathe(0.8)) { scanSweep = true } }
+            .onAppear { if MBAmbient.shared.loops { withAnimation(MBMotion.breathe(0.8)) { scanSweep = true } } }
             .onDisappear { scanSweep = false }
     }
 

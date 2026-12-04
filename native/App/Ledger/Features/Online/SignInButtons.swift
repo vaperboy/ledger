@@ -73,7 +73,6 @@ struct SignInButtons: View {
 }
 
 private struct SignInPlaceholder: View {
-    @Environment(\.mbMotion) private var motion
     @State private var lit = false
 
     var body: some View {
@@ -83,7 +82,7 @@ private struct SignInPlaceholder: View {
             .frame(maxWidth: .infinity, minHeight: 44, maxHeight: 44)
             .opacity(lit ? 1.0 : 0.6)
             .onAppear {
-                guard !motion.reduceMotion else { return }
+                guard MBAmbient.shared.loops else { return }
                 withAnimation(MBMotion.breathe(1.4)) { lit = true }
             }
             .accessibilityHidden(true)

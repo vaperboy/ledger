@@ -133,7 +133,6 @@ struct FranchiseStepsList: View {
     var steps: [FranchiseBrands.Step]
     @State private var filled = 0
     @State private var pulse = false
-    @Environment(\.mbMotion) private var motion
 
     private var doneCount: Int { steps.filter { $0.state == .done }.count }
 
@@ -155,7 +154,7 @@ struct FranchiseStepsList: View {
         .accessibilityIdentifier("franchise-steps")
         .onAppear {
             filled = doneCount
-            if !motion.reduceMotion { withAnimation(MBMotion.fade.repeatForever(autoreverses: true)) { pulse = true } }
+            if MBAmbient.shared.loops { withAnimation(MBMotion.fade.repeatForever(autoreverses: true)) { pulse = true } }
         }
         .onChange(of: doneCount) { _, now in
             withAnimation(MBMotion.gauge) { filled = now }

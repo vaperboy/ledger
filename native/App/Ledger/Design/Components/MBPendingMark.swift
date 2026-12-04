@@ -3,10 +3,9 @@ import SwiftUI
 private struct MBPendingModifier: ViewModifier {
     let pending: Bool
     let label: String
-    @Environment(\.mbMotion) private var motion
     @State private var lit = false
 
-    private var calm: Bool { motion.reduceMotion || motion.lowPower }
+    private var calm: Bool { !MBAmbient.shared.loops }
 
     func body(content: Content) -> some View {
         content

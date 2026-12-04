@@ -6,7 +6,6 @@ struct MBGoldDust: View {
     let layer: Layer
     var running: Bool = true
 
-    @Environment(\.mbMotion) private var motion
 
     init(layer: Layer, running: Bool = true) {
         self.layer = layer
@@ -38,7 +37,7 @@ struct MBGoldDust: View {
     private static let front = Model(seed: 22)
 
     var body: some View {
-        let still = motion.reduceMotion || motion.lowPower
+        let still = !MBAmbient.shared.loops
         TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !running || still)) { timeline in
             let t = still ? 0 : timeline.date.timeIntervalSinceReferenceDate
             Canvas { context, size in

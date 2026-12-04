@@ -93,6 +93,7 @@ struct LuxuryShowroom: View {
 
 struct LuxuryPage: View {
     @Environment(\.mbMotion) private var motion
+    @Environment(\.mbAmbient) private var ambient
     var page: LuxuryShowroomSummary.Page
     var first: Bool
     var lit: Bool
@@ -101,7 +102,7 @@ struct LuxuryPage: View {
     var onOpen: () -> Void
     @State private var sheen: CGFloat = -0.4
 
-    private struct SheenKey: Equatable { let lit: Bool; let settles: Int }
+    private struct SheenKey: Equatable { let lit: Bool; let settles: Int; let running: Bool }
 
     var body: some View {
         Button(action: { MBHaptics.play(.tick); onOpen() }) {
@@ -120,7 +121,7 @@ struct LuxuryPage: View {
         .buttonStyle(MBPressStyle())
         .accessibilityIdentifier(first ? "luxury-hero" : "luxury-piece-" + page.id)
         .accessibilityLabel(page.name + (page.owned ? ", in your vault" : ""))
-        .task(id: SheenKey(lit: lit, settles: settles)) { await runSheen() }
+        .task(id: SheenKey(lit: lit, settles: settles, running: ambient.isRunning)) { await runSheen() }
     }
 
     private var picture: some View {
@@ -155,7 +156,7 @@ struct LuxuryPage: View {
 
     private func runSheen() async {
         sheen = -0.4
-        guard lit, !motion.reduceMotion else { return }
+        guard lit, ambient.isRunning else { return }
         while !Task.isCancelled {
             withAnimation(MBMotion.timed(.linear, 1.2 / MBMotion.speed)) { sheen = 1.4 }
             await MBMotion.sleep(1.2)

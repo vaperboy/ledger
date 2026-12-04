@@ -309,13 +309,14 @@ extension LookKit {
 
 struct CardMotion: View {
     var def: CardDef
+    @Environment(\.mbAmbient) private var ambient
     @State private var visible: Bool = true
 
     private func tone(_ i: Int) -> Color { MB.swatch(def.colors[min(i, def.colors.count - 1)]) }
 
     var body: some View {
         GeometryReader { (geo: GeometryProxy) in
-            TimelineView(.animation(minimumInterval: 1.0 / 20.0, paused: !visible)) { (ctx: TimelineViewDefaultContext) in
+            TimelineView(.animation(minimumInterval: 1.0 / 20.0, paused: !visible || !ambient.isRunning)) { (ctx: TimelineViewDefaultContext) in
                 layer(ctx.date.timeIntervalSinceReferenceDate, geo.size)
                     .frame(width: geo.size.width, height: geo.size.height)
             }

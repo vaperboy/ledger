@@ -35,7 +35,6 @@ struct ExpansionSummary: ScreenSummary {
 
 private struct GrowthLadder: View {
     var summary: ExpansionSummary
-    @Environment(\.mbMotion) private var motion
     @State private var pulse = false
 
     private let names: [String] = ["One company", "Chain", "Franchisor", "Abroad"]
@@ -57,7 +56,7 @@ private struct GrowthLadder: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Growth: " + names[summary.current])
         .onAppear {
-            guard !motion.reduceMotion else { return }
+            guard MBAmbient.shared.loops else { return }
             withAnimation(MBMotion.fade.repeatForever(autoreverses: true)) { pulse = true }
         }
     }

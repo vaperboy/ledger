@@ -11,8 +11,10 @@ final class MBAmbient {
     var sceneActive: Bool = true
     var phase: MBDayPhase = .day
 
+    var loops: Bool { MBMotionContext.shared.decorates && !TestHooks.shared.calm }
+
     var isRunning: Bool {
-        MBMotionContext.shared.decorates && sceneActive && !covered && !dayTurning && !scrolling
+        loops && sceneActive && !covered && !dayTurning && !scrolling
     }
 
     @ObservationIgnored private var clock: Task<Void, Never>?

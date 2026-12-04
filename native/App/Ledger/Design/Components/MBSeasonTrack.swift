@@ -14,7 +14,6 @@ struct MBSeasonTrack: View {
     let nodeFrames: SeasonNodeFrames
     @Binding var focus: Int?
 
-    @Environment(\.ledgerReduceMotion) private var reduceMotion
     @State private var pulse = false
     @State private var position: Int?
 
@@ -45,7 +44,7 @@ struct MBSeasonTrack: View {
         .frame(height: Self.height)
         .onAppear {
             position = min(summary.tierCount, max(1, focus ?? summary.tier))
-            guard !reduceMotion else { return }
+            guard MBAmbient.shared.loops else { return }
             withAnimation(MBMotion.breathe(1.0)) { pulse = true }
         }
         .onChange(of: focus) { _, target in

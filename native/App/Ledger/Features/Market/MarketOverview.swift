@@ -273,7 +273,7 @@ struct MarketSignalCard: View {
         .accessibilityIdentifier("market-signal-\(signal.id)")
         .onAppear {
             withAnimation(MBMotion.enter) { tagShown = true }
-            if signal.tone == .threat && motion.decorates {
+            if signal.tone == .threat && MBAmbient.shared.loops {
                 withAnimation(MBMotion.breathe(4.2)) { breathe = true }
             }
         }

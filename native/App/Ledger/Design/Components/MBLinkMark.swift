@@ -20,7 +20,7 @@ struct MBLinkMark: View {
                 pill("Reconnecting", .live, "Connection: reconnecting")
                     .opacity(motion.decorates ? (pulse ? 0.55 : 1) : 1)
                     .onAppear {
-                        guard motion.decorates else { return }
+                        guard MBAmbient.shared.loops else { return }
                         withAnimation(MBMotion.breathe(0.9)) { pulse = true }
                     }
                     .onDisappear { pulse = false }

@@ -53,7 +53,6 @@ extension EnvironmentValues {
 
 private struct MBHeaderHelpButton: View {
     let help: MBHeaderHelp
-    @Environment(\.ledgerReduceMotion) private var reduceMotion
     @State private var open = false
     @State private var seen: Bool
     @State private var dim = false
@@ -76,7 +75,7 @@ private struct MBHeaderHelpButton: View {
                     .opacity(dim ? 0.4 : 1)
                     .allowsHitTesting(false)
                     .onAppear {
-                        guard !reduceMotion else { return }
+                        guard MBAmbient.shared.loops else { return }
                         withAnimation(MBMotion.breathe(1.6)) { dim = true }
                     }
             }

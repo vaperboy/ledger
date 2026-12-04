@@ -64,7 +64,7 @@ struct MBSpotlight: View {
     }
 
     private func restartBreathing() {
-        guard idle, motion.decorates else {
+        guard idle, MBAmbient.shared.loops else {
             withAnimation(MBMotion.fade) { breathe = false }
             return
         }
