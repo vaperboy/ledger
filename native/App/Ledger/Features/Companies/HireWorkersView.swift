@@ -113,6 +113,7 @@ struct HireWorkersView: View {
         if let e = store.engine, let co = e.state.company(companyID),
            let s = store.summary("hire.\(companyID)", { (g: GameEngine) -> HireScreenSummary in HireScreenSummary.make(g, companyID: companyID) }), s.available {
             screen(s, e.currency(for: co))
+                .onAppear { store.tutorialSaw(.hiring) }
         } else {
             MBEmptyState.nothingFound(title: "This company is not available.").mbScreen(title: "Hire")
         }

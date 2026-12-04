@@ -236,15 +236,23 @@ class LoopTourCase: XCTestCase {
         return card.frame.height > baseHeight + 24
     }
 
+    func customersFigure(_ card: XCUIElement) -> String? {
+        let figure: XCUIElement = card.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Customers'")).firstMatch
+        return figure.exists ? figure.label : nil
+    }
+
     func playDay(_ number: Int) -> LoopDay? {
         let label: String = "day \(number)"
         guard answerDecision(label) else { return nil }
         let nextDay: XCUIElement = app.buttons["next-day"]
         guard waitFor("\(label): Next day is ready", within: LoopBudget.comprehension, { nextDay.exists && nextDay.isEnabled }) != nil else { return nil }
         let card: XCUIElement = element("day-result")
+        let today: XCUIElement = element("day-today")
+        let before: String? = today.exists ? customersFigure(today) : nil
         let begin: Date = Date()
         tapWithFeedback("\(label): Next day tap", tap: { nextDay.tap() }, feedback: { !nextDay.isEnabled || card.exists })
         guard let shown = waitFor("\(label): live result", within: LoopBudget.result, since: begin, { card.exists }) else { return nil }
+        let first: String = customersFigure(card) ?? ""
         record(resultLooksAlive(card), "\(label): customers and cash tick live", "the result card changes between frames")
         let effectLine: XCUIElement = element("day-effect")
         guard waitFor("\(label): the move's effect is named", within: LoopBudget.result, since: begin, { effectLine.exists }) != nil else { return nil }
@@ -262,6 +270,10 @@ class LoopTourCase: XCTestCase {
             record(false, "\(label): result closes", "still up after \(text(LoopBudget.resultGone))")
             return nil
         }
+        let after: String = customersFigure(today) ?? ""
+        record(today.exists && after.contains(where: { $0.isNumber }), "\(label): the day's result stays on Home", today.exists ? after : "no day-today card")
+        let flashed: Bool = first.hasPrefix("0") && !(before?.hasPrefix("0") ?? false) && !after.hasPrefix("0")
+        record(!flashed, "\(label): the result never flashes zero figures", "before '\(before ?? "none")', first '\(first)', after '\(after)'")
         let played: TimeInterval = closed - shown
         record(played >= LoopBudget.resultShortest && played <= LoopBudget.resultLongest, "\(label): result plays about 3 seconds", text(played))
         if let dropAt { record(dropAt <= LoopBudget.drop, "\(label): drop reveal", "\(text(dropAt)) after the tap") } else { note("\(label): no drop") }

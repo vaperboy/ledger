@@ -22,6 +22,7 @@ struct CompanyTeam: View {
                 if summary.headcount == 0 && summary.manager == nil {
                     MBEmptyState(drawing: .emptyTeam, title: "No staff yet. Hire people to cover the work.", actionTitle: "Hire", action: { hiring = true }, actionID: "team-hire-workers")
                         .mbCard()
+                        .coachAnchor(.teamHire)
                         .accessibilityIdentifier("empty-team")
                 } else {
                     TeamHeadline(summary: summary, currency: currency, onHire: { hiring = true })
@@ -94,6 +95,7 @@ private struct TeamHeadline: View {
             Button("Hire", action: onHire)
                 .buttonStyle(MBPrimaryButtonStyle(size: .regular))
                 .disabled(summary.hireBlock != nil)
+                .coachAnchor(.teamHire, enabled: summary.hireBlock == nil)
                 .accessibilityIdentifier("team-hire-workers")
             if let block = summary.hireBlock {
                 Text(block).mbText(.caption, color: MB.caution)

@@ -28,6 +28,19 @@ final class TradeGaugeTests: XCTestCase {
         }
     }
 
+    func testProductionWordingFollowsTheTrade() throws {
+        let trades: [String] = ["brewery", "furniture", "factory", "farm", "vineyard"]
+        let e = try GameEngine.showcase(days: 30, extraTrades: trades)
+        var labels: [String: String] = [:]
+        for co in e.state.liveCompanies where trades.contains(co.type) {
+            let g = try XCTUnwrap(e.tradeGauge(companyID: co.id), co.type)
+            labels[co.type] = g.label
+            if co.type != "factory" { XCTAssertNotEqual(g.label, "Line running", co.type) }
+        }
+        XCTAssertFalse(labels.isEmpty)
+        if let factory = labels["factory"], factory != "Sold today" { XCTAssertEqual(factory, "Line running") }
+    }
+
     func testClosedCompanyStatus() throws {
         var e = try GameEngine.showcase(days: 30)
         let cafe = try XCTUnwrap(e.state.liveCompanies.first { $0.type == "cafe" })

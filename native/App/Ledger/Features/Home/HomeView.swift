@@ -9,16 +9,14 @@ struct HomeScreen: View {
     @Environment(Entitlements.self) private var ent
     @Environment(\.mbAmbient) private var ambient
     @Environment(\.mbMotion) private var motion
-    @Environment(\.mbZoomNamespace) private var zoomNS
     @ObservedObject private var streak = StreakModel.shared
     @State private var summary = HomeSummary.placeholder
-    @State private var pacer = MBGridPacer()
     @State private var flashes: [Int: HomeCompanyRow.Flash] = [:]
     @State private var showAll = false
 
     var body: some View {
         MBScroll {
-            MBCardGrid(items: pacer.shown) { (item: MBGridItem) in cell(item) }
+            MBCardGrid(items: summary.items(hasResult: store.dayResult.hasResult)) { (item: MBGridItem) in cell(item) }
         }
         .safeAreaInset(edge: .top, spacing: 0) {
             MBHeader(home: headerInfo, onProfile: { store.openProfile() }, onGold: { store.openStore() })
@@ -67,10 +65,10 @@ struct HomeScreen: View {
 
     private func refresh() {
         guard !store.isDayTurning, let e = store.engine else { return }
+        store.dayResult.settle(on: e)
         let next: HomeSummary = HomeSummary.make(e, cards: store.events.cards, seasonReady: store.seasonRewardsReady())
         guard next != summary else { return }
         withAnimation(MBMotion.enter) { summary = next }
-        pacer.propose(next.grid)
     }
 
     private func post() {
@@ -95,16 +93,15 @@ struct HomeScreen: View {
         Task { @MainActor in
             try? await Task.sleep(for: .seconds(0.70))
             withAnimation(MBMotion.enter) { summary = next }
-            pacer.propose(next.grid)
             flashes = [:]
         }
     }
 
     @ViewBuilder private func cell(_ item: MBGridItem) -> some View {
-        let id: String = item.id
-        if id == "networth" {
-            NetWorthHeroCard(summary: summary.netWorth, goals: summary.goalsOpen ? summary.goalsTile : nil).equatable()
-        } else if id == "companies" {
+        switch item.id {
+        case "networth":
+            NetWorthBankCard(summary: summary.netWorth, goals: summary.goalsOpen ? summary.goalsTile : nil).equatable()
+        case "companies":
             if summary.companies.isEmpty {
                 StartCompanyCard()
             } else {
@@ -112,7 +109,11 @@ struct HomeScreen: View {
                                  flashes: flashes, showAll: { showAll = true })
                     .equatable()
             }
-        } else {
+        case "today":
+            DayResultCard(player: store.dayResult, onAnswer: { (take: Bool) in store.settleDayOffer(take: take) })
+        case "decision":
+            HomeDecisionSlot()
+        default:
             Color.clear
         }
     }

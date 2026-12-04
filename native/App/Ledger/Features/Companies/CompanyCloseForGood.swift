@@ -18,22 +18,25 @@ struct CloseAsk: Identifiable {
     var alone: Bool
 }
 
-struct CompanyCloseButton: View {
+struct CompanyCloseForGood: View {
     @Environment(GameStore.self) var store
     var engine: GameEngine
     var company: Company
     @State private var ask: CloseAsk?
 
     var body: some View {
-        Group {
-            if company.status.isLive && !engine.isBranch(companyID: company.id) {
-                Button { open() } label: {
-                    Text("Close company").mbText(.button, color: MB.loss).frame(maxWidth: .infinity)
-                }
-                .buttonStyle(MBSecondaryButtonStyle(size: .regular))
+        VStack(alignment: .leading, spacing: MB.Space.s) {
+            Text("Close down for good").mbText(.cardTitle, color: MB.ink)
+            Text("Its things are sold, its debts are paid and the rest comes to you. This cannot be undone.")
+                .mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+            Button("Close \(company.name) for good") { open() }
+                .buttonStyle(MBQuietButtonStyle())
                 .accessibilityIdentifier("company-close")
-            }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .mbCard()
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("settings-wind-up")
         .mbSheet(item: $ask, title: { _ in "" }, detent: .fit) { (a: CloseAsk) in
             CompanyCloseSheet(ask: a, commit: { commit(a) }, finish: { (ok: Bool) in finish(a, ok) }, cancel: { ask = nil })
         }

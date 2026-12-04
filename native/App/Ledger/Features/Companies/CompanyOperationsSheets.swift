@@ -13,6 +13,7 @@ struct OpsPageDestination: View {
     var body: some View {
         if let e = store.engine, let co = e.state.company(companyID) {
             page(e, co)
+                .onAppear { if part == .equipment { store.tutorialSaw(.equipment) } }
         } else {
             MBEmptyState(drawing: .emptyCompanyGone, title: "This company no longer exists.", actionTitle: "Back", action: { dismiss() })
                 .frame(maxWidth: .infinity, minHeight: 360)
@@ -58,6 +59,7 @@ struct StockSheet: View {
     var body: some View {
         if let e = store.engine, let co = e.state.company(companyID) {
             content(e, co)
+                .onAppear { store.tutorialSaw(.stock) }
         } else {
             MBEmptyState(drawing: .emptyCompanyGone, title: "This company no longer exists.", actionTitle: "Back", action: { dismiss() })
                 .frame(maxWidth: .infinity, minHeight: 360)

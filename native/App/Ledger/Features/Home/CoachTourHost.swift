@@ -96,7 +96,9 @@ private struct CoachTourLayer: View {
             let drawn: Bool = !key.isEmpty && readyKey == key
             ZStack {
                 if drawn, step != nil, let g = guide {
-                    MBSpotlight(hole: g.hole, advice: g.mark.text, primary: nil, skip: MBSpotlightStep(title: "Skip", action: skipTutorial),
+                    MBSpotlight(hole: g.hole, advice: g.mark.text,
+                                primary: step == .readResult ? MBSpotlightStep(title: "Got it", action: { store.tutorialSaw(.result) }) : nil,
+                                skip: MBSpotlightStep(title: "Skip", action: skipTutorial),
                                 idle: idleKey == key, docked: false)
                         .transition(.opacity)
                 } else if drawn, let t = tour, let mark, let hole = onScreen(mark, geo) {
@@ -115,11 +117,9 @@ private struct CoachTourLayer: View {
                 markIndex = 0
             }
         }
-        .onChange(of: store.tutorialStep) { _, _ in store.noteTutorialRoute() }
         .onAppear {
             let live: Bool = store.engine?.state.companies.contains(where: { (c: Company) -> Bool in c.status.isLive }) ?? false
             if store.tutorialActive && !live { store.tutorialFinish() }
-            store.noteTutorialRoute()
         }
     }
 
