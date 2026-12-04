@@ -32,7 +32,7 @@ struct MBTabBar: View {
         }
         .padding(5)
         .frame(height: 62)
-        .background(Capsule().fill(MB.chromeTop).mbGlass(Capsule()))
+        .background(Capsule().fill(MB.cardTop))
         .overlay {
             Capsule().strokeBorder(MB.cardEdge, lineWidth: MB.Stroke.hair).allowsHitTesting(false)
         }

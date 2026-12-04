@@ -32,8 +32,10 @@ struct MBAlarmStage: View {
             guard !Task.isCancelled else { return }
             shownID = e.id
         }
-        .accessibilityAddTraits(.isModal)
+        .accessibilityAddTraits(shown ? .isModal : [])
     }
+
+    private var shown: Bool { event.map { $0.id == shownID } ?? false }
 
     private func ground(_ e: MBEvent) -> some View {
         ZStack {
