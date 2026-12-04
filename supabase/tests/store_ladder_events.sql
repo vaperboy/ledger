@@ -105,7 +105,16 @@ do $$
 declare d int; p uuid := pg_temp.id('p'); r jsonb; got text; i int; ev text; k text; n int;
 begin
   if (select count(*) from private.store_event_sets) < 12 then raise exception 'fewer than 12 event sets'; end if;
-  if (select count(distinct item_id) from private.store_event_items) <> 216 then raise exception 'not 216 event items'; end if;
+  if (select count(distinct i.item_id) from private.store_event_items i join private.store_cosmetics c on c.id = i.item_id
+       where c.kind not in ('bankCard', 'screenBackground')) <> 216 then raise exception 'not 216 event items'; end if;
+  if (select array_agg(distinct i.item_id order by i.item_id) from private.store_event_items i join private.store_cosmetics c on c.id = i.item_id
+       where c.kind in ('bankCard', 'screenBackground')) is distinct from array['card.alpine', 'screen.aurorapeaks', 'screen.velvetvault'] then
+    raise exception 'the event skins are not the alpine card and the alpine and heist screens';
+  end if;
+  if exists (select 1 from private.store_event_items i join private.store_cosmetics c on c.id = i.item_id join private.store_event_boxes b on b.id = i.box_id
+              where c.kind in ('bankCard', 'screenBackground') and b.tier = 'basic') then
+    raise exception 'a basic event box holds a skin';
+  end if;
   if exists (select 1 from private.store_event_sets s
               where (select array_agg(b.tier order by b.kind) from private.store_event_boxes b where b.set_id = s.id) is distinct from array['basic', 'elite', 'premium']) then
     raise exception 'a set without its three tiers';
@@ -121,17 +130,17 @@ begin
   end if;
   -- Elite holds all 12 epics and 6 legendaries; Premium fewer of each; Basic a few epics and no legendary; each tier holds the one below.
   if exists (select 1 from private.store_event_boxes b where b.tier = 'elite'
-              and ((select count(*) from private.store_event_items i where i.box_id = b.id and i.rarity = 'epic') <> 12
+              and ((select count(*) from private.store_event_items i join private.store_cosmetics c on c.id = i.item_id where i.box_id = b.id and i.rarity = 'epic' and c.kind not in ('bankCard', 'screenBackground')) <> 12
                 or (select count(*) from private.store_event_items i where i.box_id = b.id and i.rarity = 'legendary') <> 6)) then
     raise exception 'an elite event box lacks an item of its event';
   end if;
   if exists (select 1 from private.store_event_boxes b where b.tier = 'premium'
-              and ((select count(*) from private.store_event_items i where i.box_id = b.id and i.rarity = 'epic') not between 5 and 11
+              and ((select count(*) from private.store_event_items i join private.store_cosmetics c on c.id = i.item_id where i.box_id = b.id and i.rarity = 'epic' and c.kind not in ('bankCard', 'screenBackground')) not between 5 and 11
                 or (select count(*) from private.store_event_items i where i.box_id = b.id and i.rarity = 'legendary') not between 1 and 5)) then
     raise exception 'a premium event box has the wrong loot';
   end if;
   if exists (select 1 from private.store_event_boxes b where b.tier = 'basic'
-              and ((select count(*) from private.store_event_items i where i.box_id = b.id and i.rarity = 'epic') not between 2 and 6
+              and ((select count(*) from private.store_event_items i join private.store_cosmetics c on c.id = i.item_id where i.box_id = b.id and i.rarity = 'epic' and c.kind not in ('bankCard', 'screenBackground')) not between 2 and 6
                 or exists (select 1 from private.store_event_items i where i.box_id = b.id and i.rarity <> 'epic'))) then
     raise exception 'a basic event box has the wrong loot';
   end if;

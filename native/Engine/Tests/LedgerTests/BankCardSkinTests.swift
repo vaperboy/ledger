@@ -23,15 +23,17 @@ final class BankCardSkinTests: XCTestCase {
 
     func testEveryRowHasUniqueIdRarityAndSource() {
         XCTAssertEqual(Set(Self.skinIDs).count, 24)
-        let rows = GoldCosmetics.retired.filter { Self.skinIDs.contains($0.id) }
+        let rows = GoldCosmetics.everything.filter { Self.skinIDs.contains($0.id) }
         XCTAssertEqual(rows.count, 18)
         XCTAssertEqual(Set(rows.map(\.id)).count, 18)
         XCTAssertTrue(rows.allSatisfy { $0.source == .free || $0.source == .store || $0.source == .level || $0.source == .box || $0.source == .event })
         XCTAssertEqual(Set(SeasonRewards.everything.map(\.id)).intersection(Self.skinIDs).count, 6)
+        XCTAssertTrue(GoldCosmetics.retired.allSatisfy { !Self.skinIDs.contains($0.id) })
+        XCTAssertEqual(Set(EventBoxes.cosmetics.map(\.id)).intersection(Self.skinIDs), ["card.alpine", "screen.aurorapeaks", "screen.velvetvault"])
     }
 
     func testCardSkinsNumberTwelveAndBackgroundsTwelve() {
-        let all = Set((GoldCosmetics.retired.map(\.item) + SeasonRewards.everything).map(\.id))
+        let all = Set((GoldCosmetics.everything.map(\.item) + SeasonRewards.everything).map(\.id))
         let cards = Self.skinIDs.filter { $0.hasPrefix("card.") && all.contains($0) }
         let backgrounds = Self.skinIDs.filter { $0.hasPrefix("screen.") && all.contains($0) }
         XCTAssertEqual(cards.count, 12)

@@ -177,7 +177,8 @@ final class GoldBoxesTests: XCTestCase {
         func items(_ b: EventBox, _ r: BoxRarity) -> Set<String> { Set(EventBoxes.cosmetics.filter { b.items.contains($0.id) && $0.rarity == r }.map(\.id)) }
         for s in EventBoxes.sets {
             XCTAssertEqual(s.boxes.map(\.tier), [.basic, .premium, .elite], s.id)
-            XCTAssertEqual(s.items.count, 18, s.id)
+            let skins: Int = EventBoxes.cosmetics.filter { s.items.contains($0.id) && ($0.item.kind == .bankCard || $0.item.kind == .screenBackground) }.count
+            XCTAssertEqual(s.items.count, 18 + skins, s.id)
             for id in s.items { XCTAssertTrue(all.insert(id).inserted, "\(id) is in two events") }
             guard s.boxes.count == 3 else { continue }
             let basic: EventBox = s.boxes[0], premium: EventBox = s.boxes[1], elite: EventBox = s.boxes[2]
@@ -186,16 +187,16 @@ final class GoldBoxesTests: XCTestCase {
                 XCTAssertTrue(Set(b.items).isSubset(of: Set(s.items)), "\(b.id) drops an item of another event")
             }
             XCTAssertEqual(Set(elite.items), Set(s.items), "\(s.id): the Elite box drops everything")
-            XCTAssertEqual(items(elite, .epic).count, 12, s.id)
+            XCTAssertEqual(items(elite, .epic).count, 12 + skins, s.id)
             XCTAssertEqual(items(elite, .legendary).count, 6, s.id)
             XCTAssertTrue(items(basic, .legendary).isEmpty, "\(s.id): no legendary in the Basic box")
             XCTAssertTrue((2...6).contains(items(basic, .epic).count), s.id)
             XCTAssertTrue(Set(basic.items).isSubset(of: Set(premium.items)), s.id)
             XCTAssertGreaterThan(items(premium, .epic).count, items(basic, .epic).count, s.id)
-            XCTAssertLessThan(items(premium, .epic).count, 12, s.id)
+            XCTAssertLessThan(items(premium, .epic).count, 12 + skins, s.id)
             XCTAssertTrue((1...5).contains(items(premium, .legendary).count), s.id)
         }
-        XCTAssertEqual(all.count, 216)
+        XCTAssertEqual(all.count, 219)
         XCTAssertEqual(Set(EventBoxes.cosmetics.map(\.id)), all)
         XCTAssertTrue(EventBoxes.cosmetics.allSatisfy { $0.rarity >= .epic && $0.source == .event })
         XCTAssertFalse(BoxOdds.rows(.eventBasic).contains { $0.rarity == .legendary })

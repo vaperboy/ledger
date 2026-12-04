@@ -46,7 +46,7 @@ enum MBSkinCatalog {
     private static let everything: [MBSkinItem] = {
         var seen = Set<String>()
         var out: [MBSkinItem] = []
-        for r in GoldCosmetics.everything.map(\.item) + GoldCosmetics.retired.map(\.item) + SeasonRewards.everything {
+        for r in GoldCosmetics.everything.map(\.item) + SeasonRewards.everything {
             guard let kind = skinKind(r.kind), seen.insert(r.id).inserted else { continue }
             let source = source(of: r)
             var theme: String? = nil

@@ -105,6 +105,8 @@ struct PhoneShell: View {
             TabContent(tab: tab)
         }
         .environment(\.mbDock, showsBar ? MBTabBar.height : 0)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(store.tab.title)
         .accessibilityAction(.escape) { store.returnToPreviousTab() }
         .overlay(alignment: .bottom) {
             if showsBar {

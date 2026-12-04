@@ -7,6 +7,8 @@
   {"id": "archive", "name": "Archive"},
   {"id": "founder", "name": "Founder"},
   {"id": "spring", "name": "Spring Market"},
-  {"id": "riviera", "name": "Riviera Summer"}
+  {"id": "riviera", "name": "Riviera Summer"},
+  {"id": "alpine", "name": "Alpine Lodge"},
+  {"id": "heist", "name": "Heist"}
  ]
 }

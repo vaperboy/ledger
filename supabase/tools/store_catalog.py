@@ -117,7 +117,7 @@ def main():
         for e in s["items"]:
             rarity[e["id"]] = e["rarity"]
             if e["id"] not in seen:
-                cosmetic_rows.append((e["id"], e["kind"], e["rarity"], "event", None, "classic", False, use(e)))
+                cosmetic_rows.append((e["id"], e["kind"], e["rarity"], "event", None, e.get("theme", "classic"), False, use(e)))
                 seen.add(e["id"])
         for b in s["boxes"]:
             event_boxes.append((b["id"], s["id"], b["tier"], "event" + b["tier"].capitalize()))

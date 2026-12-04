@@ -55,15 +55,17 @@ final class LevelRewardsTests: XCTestCase {
         XCTAssertTrue(LevelRewards.all.filter { $0.level <= 15 && $0.outfit != nil }.count >= 4, "a few cheap outfits come early")
         let top: GoldCosmetic? = LevelRewards.reward(at: 100)?.outfit.flatMap { GoldCosmetics.cosmetic($0) }
         XCTAssertEqual(top?.rarity, .legendary)
-        XCTAssertEqual(LevelRewards.outfits(upTo: 5).count, LevelRewards.all.filter { $0.level <= 5 && $0.outfit != nil }.count)
+        XCTAssertEqual(LevelRewards.outfits(upTo: 5).count, LevelRewards.all.filter { $0.level <= 5 && $0.outfit != nil }.count + LevelRewards.skins(upTo: 5).count)
     }
 
     func testEveryLevelOutfitIsBoundAndNotTradable() {
+        let skins: Set<String> = Set(LevelRewards.skins(upTo: Int.max))
         for c in GoldCosmetics.everything where c.source == .level {
-            XCTAssertTrue(LevelRewards.isLevelOutfit(c.id), "\(c.id) must be handed out by a level reward")
+            XCTAssertTrue(LevelRewards.isLevelOutfit(c.id) || skins.contains(c.id), "\(c.id) must be handed out by a level reward")
         }
         XCTAssertFalse(LevelRewards.outfitIDs.isEmpty)
-        for id in LevelRewards.outfitIDs {
+        XCTAssertEqual(skins, ["card.charcoal", "card.navy", "card.silver", "screen.brickloft", "screen.tradingfloor"])
+        for id in LevelRewards.outfitIDs.union(skins) {
             XCTAssertTrue(TradeRules.isAccountBound(id), id)
             XCTAssertFalse(TradeRules.isSellable(ArtifactItem(defID: id, serial: 1)), id)
         }

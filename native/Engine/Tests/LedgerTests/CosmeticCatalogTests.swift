@@ -34,7 +34,8 @@ final class CosmeticCatalogTests: XCTestCase {
             XCTAssertFalse(e.title.isEmpty, e.id)
             XCTAssertFalse(e.detail.isEmpty, e.id)
             XCTAssertFalse(e.drop.isEmpty, e.id)
-            if e.kind != .saveSlot && e.kind != .advisorLine { XCTAssertFalse(e.art.isEmpty, "\(e.id) needs an art slot id") }
+            let plainSkin: Bool = (e.kind == .bankCard || e.kind == .screenBackground) && e.drop == "Free"
+            if e.kind != .saveSlot && e.kind != .advisorLine && !plainSkin { XCTAssertFalse(e.art.isEmpty, "\(e.id) needs an art slot id") }
         }
     }
 
