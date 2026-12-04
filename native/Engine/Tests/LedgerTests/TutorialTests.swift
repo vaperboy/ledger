@@ -179,11 +179,8 @@ final class TutorialTests: XCTestCase {
 
     func testReadingTheInboxEndsTheGuideWhenNoRewardIsReady() throws {
         var e = try at(.readInbox)
-        e.update { s, _, _ in
-            s.rest["ldr"] = .object(["done": .object([:])])
-            PlayerGoals.setDailyGoalsOff(&s, true)
-        }
-        if !e.claimableGoals().isEmpty { throw XCTSkip("a career goal is ready on day one") }
+        e.update { s, _, _ in s.rest["ldr"] = .object(["done": .object([:])]) }
+        XCTAssertTrue(e.claimableGoals.isEmpty)
         e.tutorialAdvance(from: .readInbox)
         XCTAssertTrue(e.tutorialComplete, "the guide must not wait days for a goal")
     }
@@ -191,23 +188,20 @@ final class TutorialTests: XCTestCase {
     func testAReadyRewardKeepsTheClaimStepUntilItIsClaimed() throws {
         var e = try at(.readInbox)
         e.update { s, _, _ in s.rest["ldr"] = .object(["done": .object(["M1": .object(["w": .number(Double(s.week)), "u": .number(1)])])]) }
-        XCTAssertTrue(e.claimableGoals().contains { $0.kind == .ladder && $0.goalID == "M1" })
+        XCTAssertTrue(e.claimableGoals.contains { $0.goalID == "M1" })
         e.tutorialAdvance(from: .readInbox)
         XCTAssertEqual(e.tutorialStep, .claimGoal)
         e.nextDay()
         XCTAssertEqual(e.tutorialStep, .claimGoal, "a ready reward stays to be claimed")
-        if case .notReady = e.claimGoal(kind: .ladder, id: "M1") { XCTFail("M1 should be claimable") }
+        if case .notReady = e.claimGoal(id: "M1") { XCTFail("M1 should be claimable") }
         XCTAssertTrue(e.tutorialComplete)
     }
 
     func testAClaimStepWithNothingReadyEndsOnTheNextDay() throws {
         var e = try at(.claimGoal)
-        e.update { s, _, _ in
-            s.rest["ldr"] = .object(["done": .object([:])])
-            PlayerGoals.setDailyGoalsOff(&s, true)
-        }
+        e.update { s, _, _ in s.rest["ldr"] = .object(["done": .object([:])]) }
         e.nextDay()
-        if e.claimableGoals().isEmpty { XCTAssertTrue(e.tutorialComplete) } else { XCTAssertEqual(e.tutorialStep, .claimGoal) }
+        if e.claimableGoals.isEmpty { XCTAssertTrue(e.tutorialComplete) } else { XCTAssertEqual(e.tutorialStep, .claimGoal) }
     }
 
     func testTheWholeWalkEndsTheGuide() throws {
@@ -222,8 +216,8 @@ final class TutorialTests: XCTestCase {
             let unread = try XCTUnwrap(e.tutorialInboxGuide.first)
             e.markMessageRead(unread)
         }
-        if e.tutorialStep == .claimGoal, let goal = e.claimableGoals().first {
-            _ = e.claimGoal(kind: goal.kind, id: goal.goalID)
+        if e.tutorialStep == .claimGoal, let goal = e.claimableGoals.first {
+            _ = e.claimGoal(id: goal.goalID)
         }
         XCTAssertTrue(e.tutorialComplete)
     }

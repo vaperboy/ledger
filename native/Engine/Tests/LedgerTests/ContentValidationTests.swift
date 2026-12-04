@@ -184,7 +184,7 @@ final class ContentValidationTests: XCTestCase {
             checkRarity(c, "rarity", file, label, &p)
             checkHex(c["colors"].array, file, label, &p)
             if !kinds.contains(c["kind"].string) { p.append("\(file): \(label) has kind \"\(c["kind"].string)\"; use outfit, face, hair, skin, namePlate, backdrop, tradePlate, richListFlair or saveSlot") }
-            if !["store", "box", "collection", "plan", "free", "level", "rank", "goal", "mission"].contains(c["source"].string) { p.append("\(file): \(label) has source \"\(c["source"].string)\"; use store, box, collection, plan, free, level, rank, goal or mission") }
+            if !["store", "box", "collection", "plan", "free", "level", "rank", "mission"].contains(c["source"].string) { p.append("\(file): \(label) has source \"\(c["source"].string)\"; use store, box, collection, plan, free, level, rank or mission") }
             if c["art"].string.isEmpty && c["kind"].string != "saveSlot" { p.append("\(file): \(label) needs an art slot name") }
             if c["source"].string == "collection" && !colRewards.contains(c["id"].string) { p.append("\(file): \(label) is a collection reward but no collection in artifacts.json names it") }
             if c["source"].string == "store" && GoldPrices.item(c["id"].string) == nil && GoldCosmetics.storePrice(ContentFile.rarity(c["rarity"].string)) == nil { p.append("\(file): \(label) is a legendary store item and needs a price in pricing/prices.json") }
@@ -353,7 +353,7 @@ final class ContentValidationTests: XCTestCase {
             case "free", "gold", "pro", "plus", "proOwner", "founder":
                 break
             case "rank":
-                if !(1..<Career.ranks.count).contains(value.int) { p.append("\(file): \(label) needs a rank value from 1 to \(Career.ranks.count - 1)") }
+                if !(1..<PlayerRanks.all.count).contains(value.int) { p.append("\(file): \(label) needs a rank value from 1 to \(PlayerRanks.all.count - 1)") }
             case "level":
                 if value.int < 1 { p.append("\(file): \(label) needs a level value of 1 or more") }
             case "badge":

@@ -28,7 +28,6 @@ extension GameStore {
         case .luxury: return { self.openApp(.luxury) }
         case .phone: return { self.selectTab(.phone) }
         case .store: return { self.openStore() }
-        case .goals: return { self.openApp(.goals) }
         case .rankings: return { self.openApp(.rankings) }
         case .invest: return { self.openApp(.market) }
         case .suppliers:

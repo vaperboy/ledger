@@ -87,7 +87,7 @@ enum UpdateFeed {
         case .bank, .airStay, .techPro, .atlas:
             return (messages[app] ?? 0)
         case .goals:
-            return e.missionsReady.count + e.claimableGoals(now: Date()).filter { (c: GoalClaims.Claimable) -> Bool in c.kind != .daily }.count + seasonReady
+            return e.missionsReady.count + e.claimableGoals.count + seasonReady
         default:
             return 0
         }

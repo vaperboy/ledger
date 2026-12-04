@@ -28,23 +28,10 @@ final class MilestonesTests: XCTestCase {
         XCTAssertGreaterThan(e.milestoneProgress.next, r.last!.amount)
     }
 
-    func testStreakResetsOnALossWeekAndKeepsBest() throws {
-        var e = try game()
-        week(&e)
-        give(&e, 10_000_000); week(&e)
-        e.update { s, _, _ in var m = s.rest["miles"]!; m["s"] = .number(3); m["bs"] = .number(3); s.rest["miles"] = m }
-        let loss = e.homeCurrency.scaledPrice(5_000_000)
-        e.update { s, _, _ in Ledger.move(&s, .me, -loss, why: "Loss") }
-        week(&e)
-        XCTAssertEqual(e.milestoneProgress.profitStreak, 0)
-        XCTAssertEqual(e.milestoneProgress.bestStreak, 3)
-    }
-
-    func testStreakCountsGainWeeks() throws {
+    func testAGainWeekSetsTheBestWeek() throws {
         var e = try game()
         week(&e)
         for _ in 0..<2 { give(&e, 1_000_000); week(&e) }
-        XCTAssertEqual(e.milestoneProgress.profitStreak, 2)
         XCTAssertGreaterThan(e.milestoneProgress.bestWeek, 0)
     }
 

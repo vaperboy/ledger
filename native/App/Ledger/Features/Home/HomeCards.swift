@@ -3,7 +3,7 @@ import Simulation
 
 struct NetWorthHeroCard: View, Equatable {
     let summary: NetWorthSummary
-    let goals: GoalsTileSummary?
+    let goals: GoalsTileSummary
     @Environment(GameStore.self) private var store
     @ObservedObject private var season = SeasonModel.shared
 
@@ -35,7 +35,7 @@ struct NetWorthHeroCard: View, Equatable {
         .accessibilityHint("Opens your stats")
         .accessibilityIdentifier("home-networth")
         .overlay(alignment: .bottomTrailing) {
-            if let goals, goals.ready > 0 { HomeGoalsPill(summary: goals) }
+            HomeGoalsPill(summary: goals)
         }
         .padding(MB.Space.snug)
         .padding(-MB.Space.l)
@@ -235,7 +235,7 @@ struct HomeGoalsPill: View {
         } label: {
             HStack(spacing: MB.Space.xs) {
                 MBIconView(.trophy, size: MB.Icon.s, color: MB.brass)
-                Text("\(summary.ready) ready").mbText(.micro, color: MB.brass).lineLimit(1)
+                Text(summary.ready > 0 ? "\(summary.ready) ready" : "Goals").mbText(.micro, color: MB.brass).lineLimit(1)
             }
             .padding(.horizontal, MB.Space.s)
             .frame(minHeight: MB.Space.touch)
@@ -245,7 +245,7 @@ struct HomeGoalsPill: View {
         .buttonStyle(MBPressStyle())
         .padding(.trailing, MB.Space.m)
         .coachAnchor(.goalCard)
-        .accessibilityLabel("Goals, \(summary.ready) ready")
+        .accessibilityLabel(summary.ready > 0 ? "Goals, \(summary.ready) ready" : "Goals")
         .accessibilityIdentifier("home-goals")
     }
 

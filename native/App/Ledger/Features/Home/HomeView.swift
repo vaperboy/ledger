@@ -38,7 +38,7 @@ struct HomeScreen: View {
         .onChange(of: store.isDayTurning) { _, turning in if !turning { refresh() } }
         .onChange(of: store.dayTurn.gate) { _, _ in post() }
         .task(id: ready) {
-            guard ready, store.levelOpen(.goals), !streak.openedToday else { return }
+            guard ready, !streak.openedToday else { return }
             await MBMotion.sleep(0.8)
             guard !Task.isCancelled else { return }
             let reward: LoginReward? = await streak.openToday()
@@ -103,7 +103,7 @@ struct HomeScreen: View {
     @ViewBuilder private func cell(_ item: MBGridItem) -> some View {
         let id: String = item.id
         if id == "networth" {
-            NetWorthHeroCard(summary: summary.netWorth, goals: summary.goalsOpen ? summary.goalsTile : nil).equatable()
+            NetWorthHeroCard(summary: summary.netWorth, goals: summary.goalsTile).equatable()
         } else if id == "companies" {
             if summary.companies.isEmpty {
                 StartCompanyCard()

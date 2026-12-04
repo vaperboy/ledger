@@ -55,7 +55,6 @@ struct HomeSummary: Equatable, Sendable {
     var netWorth: NetWorthSummary
     var goalsTile: GoalsTileSummary
     var companies: [CompanyCardSummary]
-    var goalsOpen: Bool
     var grid: [MBGridItem]
     var canStartCompany: Bool
 
@@ -69,7 +68,7 @@ struct HomeSummary: Equatable, Sendable {
                 numberLine: "", holder: "", holderCaption: "HOLDER", expCaption: "EXP", expText: "", spoken: "Net worth"),
             total: 0, currencyCode: "", hasChange: false, change: 0, changeText: ""),
         goalsTile: GoalsTileSummary(ready: 0, seasonOnly: false),
-        companies: [], goalsOpen: false,
+        companies: [],
         grid: [MBGridItem(id: "networth", span: .full, kind: .fit, priority: 100)],
         canStartCompany: false)
 
@@ -86,7 +85,7 @@ struct HomeSummary: Equatable, Sendable {
             }
         var summary = HomeSummary(
             header: makeHeader(e), netWorth: netWorth, goalsTile: goalsTile, companies: companies,
-            goalsOpen: e.levelOpen(.goals), grid: [], canStartCompany: e.canStartCompany)
+            grid: [], canStartCompany: e.canStartCompany)
         summary.grid = summary.makeGrid()
         return summary
     }
@@ -152,8 +151,7 @@ struct HomeSummary: Equatable, Sendable {
 
     @MainActor
     private static func makeGoalsTile(_ e: GameEngine, seasonReady: Int) -> GoalsTileSummary {
-        let claims: [GoalClaims.Claimable] = e.claimableGoals(now: Date()).filter { (c: GoalClaims.Claimable) -> Bool in c.kind != .daily }
-        let ready: Int = e.missionsReady.count + claims.count + seasonReady
+        let ready: Int = e.missionsReady.count + e.claimableGoals.count + seasonReady
         return GoalsTileSummary(
             ready: ready, seasonOnly: seasonReady > 0 && seasonReady == ready)
     }

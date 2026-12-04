@@ -197,7 +197,7 @@ public enum DayLoop {
         var result = DayLoopResult(week: s.week, day: s.day, played: played, customers: customers, revenue: revenue, effects: effects, quality: q, xp: 0, cash: 0, drops: [])
         if played || customers > 0 {
             result.xp = dayXP
-            PlayerLevel.award(&s, dayXP)
+            PlayerLevel.award(&s, dayXP, play: true)
             let cash: Double = jsRound(context.homeCurrency(s).scaledPrice(dayCash))
             if cash > 0 { Payments.playerReceives(&s, cash, label: "Daily bonus") }
             result.cash = cash
@@ -205,6 +205,7 @@ public enum DayLoop {
             var drops = HashedRandom("\(s.seed):ddrop:\(s.week):\(s.day)")
             var kind: DayDropKind = DayDrops.rollKind(quality: q, &drops)
             if kind == .offer && offer(s) != nil { kind = .nothing }
+            if (kind == .gold || kind == .box) && !DayDrops.rewardsPaid(s) { kind = .nothing }
             switch kind {
             case .nothing: break
             case .box:
@@ -401,6 +402,10 @@ public extension GameEngine {
             if take { line = DayOffers.take(&s, data: d) } else { DayOffers.skip(&s) }
         }
         return line
+    }
+
+    mutating func setDropRewardsPaid(_ paid: Bool) {
+        update { (s: inout GameState, _: GameData, _: FinanceContext) -> Void in DayDrops.setRewardsPaid(&s, paid) }
     }
 
     mutating func claimDayDrops() -> DayClaim {

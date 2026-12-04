@@ -52,7 +52,7 @@ final class ProgressionAuditTests: XCTestCase {
         while PlayerLevel.info(s).level < 5 && sessions < 30 {
             sessions += 1
             if sessions <= 10 { PlayerLevel.award(&s, PlayerLevel.ladderXP) }
-            PlayerLevel.award(&s, PlayerLevel.dailyXP)
+            PlayerLevel.award(&s, DayLoop.dayXP)
             PlayerLevel.award(&s, PlayerLevel.weekXP)
             if firstLevelTwo == nil && PlayerLevel.info(s).level >= 2 { firstLevelTwo = sessions }
         }
@@ -60,12 +60,12 @@ final class ProgressionAuditTests: XCTestCase {
         XCTAssertLessThanOrEqual(sessions, 6)
     }
 
-    func testAPlayerWhoOnlyOpensTheDailyGoalStillGetsThereWithinAMonth() throws {
+    func testAPlayerWhoOnlyPlaysOneDayADayStillGetsThereWithinAMonth() throws {
         var s = try fresh().state
         var days = 0
         while PlayerLevel.info(s).level < 5 && days < 400 {
             days += 1
-            PlayerLevel.award(&s, PlayerLevel.dailyXP)
+            PlayerLevel.award(&s, DayLoop.dayXP)
             if days % 7 == 0 { PlayerLevel.award(&s, PlayerLevel.weekXP) }
         }
         XCTAssertLessThanOrEqual(days, 30)
@@ -74,15 +74,8 @@ final class ProgressionAuditTests: XCTestCase {
     func testTheEarlyFeaturesAreWithinReachOfADailyPlayerInAFewMonths() {
         for f in LevelFeature.allCases where LevelGates.level(f) <= 8 {
             let need: Int = PlayerLevel.threshold(LevelGates.level(f))
-            let days: Int = Int((Double(need) / Double(PlayerLevel.dailyXP + PlayerLevel.weekXP / 7)).rounded(.up))
+            let days: Int = Int((Double(need) / Double(DayLoop.dayXP + PlayMissions.Period.day.easyCount * PlayMissions.rewardXP(.day, .easy) + PlayerLevel.weekXP / 7)).rounded(.up))
             XCTAssertLessThanOrEqual(days, 60, f.rawValue)
         }
-    }
-
-    func testTheStreakDoesNotRevealWhatTheNextMilestoneGives() throws {
-        let e = try fresh()
-        let info = PlayerGoals.streakInfo(e.state)
-        XCTAssertNotNil(info.nextMilestone)
-        XCTAssertEqual(info.nextPerk, "")
     }
 }

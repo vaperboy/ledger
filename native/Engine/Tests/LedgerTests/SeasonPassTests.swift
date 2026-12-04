@@ -128,7 +128,7 @@ final class SeasonPassTests: XCTestCase {
         p.earned = 4 * SeasonPass.xpPerTier
         let late = start2 - 3
         let waiting = p.endingNote(today: late, isPlus: false)
-        XCTAssertTrue(waiting?.contains("waiting") == true && waiting?.contains("lost") == true, waiting ?? "")
+        XCTAssertTrue(waiting?.contains("waiting") == true && waiting?.contains("added to your account") == true, waiting ?? "")
         _ = p.claimAll(isPlus: false, today: late)
         let close = p.endingNote(today: late, isPlus: false)
         XCTAssertTrue(close?.contains("tier 4") == true && close?.contains("XP away") == true, close ?? "")
@@ -138,15 +138,25 @@ final class SeasonPassTests: XCTestCase {
         XCTAssertNil(p.endingNote(today: late, isPlus: true), "a finished pass has nothing to warn about")
     }
 
-    func testRolloverRemembersWhatWasLeftUnclaimed() {
+    func testTheSeasonEndGrantsEveryEarnedRewardThatWasNotClaimed() {
         var p = SeasonPass(today: day)
         p.earned = 5 * SeasonPass.xpPerTier
-        XCTAssertEqual(p.unclaimedFree, 2, "tiers 1 and 3 hold free rewards")
-        XCTAssertNil(p.missedNote)
+        guard case .claimed = p.claim(.free, tier: 1, isPlus: false, today: day) else { return XCTFail("tier 1 claims") }
+        let earned: [String] = p.earnedUnclaimed
+        XCTAssertFalse(earned.contains("f1"))
+        XCTAssertTrue(earned.contains("f3"))
+        XCTAssertTrue(earned.allSatisfy { (k: String) -> Bool in (Int(k.dropFirst()) ?? 99) <= 5 })
         XCTAssertTrue(p.rollover(today: start2))
-        XCTAssertEqual(p.missedFree, 2)
-        XCTAssertTrue(p.missedNote?.contains("2 free rewards") == true)
-        XCTAssertEqual(p.unclaimedFree, 0)
+        XCTAssertEqual(p.settlement, SeasonSettlement(season: 1, keys: earned))
+        var premium = p
+        let free: [SeasonPass.SettledReward] = p.takeSettlement(premium: false, today: start2)
+        XCTAssertEqual(free.map { $0.track.rawValue + String($0.tier) }, earned.filter { $0.hasPrefix("f") })
+        XCTAssertTrue(free.allSatisfy { p.owned.contains($0.reward.id) })
+        XCTAssertNil(p.settlement)
+        XCTAssertTrue(p.takeSettlement(premium: false, today: start2).isEmpty, "granted once")
+        XCTAssertTrue(SeasonPass.settledNote(free)?.contains("now in your account") == true)
+        XCTAssertNil(SeasonPass.settledNote([]))
+        XCTAssertEqual(premium.takeSettlement(premium: true, today: start2).count, earned.count)
     }
 
     func testCodableRoundTrip() throws {

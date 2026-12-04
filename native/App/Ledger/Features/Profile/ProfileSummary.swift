@@ -41,7 +41,7 @@ struct ProfileSummary: ScreenSummary, @unchecked Sendable {
                               backdrop: FounderBackdrop(worn: card.worn),
                               strip: Array(strip.prefix(6)),
                               level: info,
-                              rank: e.careerStatus.rank.title,
+                              rank: e.playerRank.title,
                               xpLine: xp,
                               trophyCount: got.count,
                               trophyTotal: Trophies.entries(e.state).count,

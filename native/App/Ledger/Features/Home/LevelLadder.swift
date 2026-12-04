@@ -17,8 +17,8 @@ struct LevelLadderView: View {
                     LazyVStack(spacing: MB.Space.s) {
                         ForEach(1...PlayerLevel.maxLevel, id: \.self) { (level: Int) in row(level, info).id(level) }
                     }
-                    MBInfoLine("Top level is \(PlayerLevel.maxLevel). XP comes from the ladder, daily goal and weekly play.", title: "Levels and XP",
-                             full: "XP comes from \(PlayerLevel.ladderXP) for each ladder step, \(PlayerLevel.dailyXP) for the daily goal and \(PlayerLevel.weekXP) for every week you play. Level outfits belong to your account and cannot be traded.")
+                    MBInfoLine("Top level is \(PlayerLevel.maxLevel). XP comes from play, goals and the first steps.", title: "Levels and XP",
+                             full: "You earn \(DayLoop.dayXP) XP for each day you play, \(PlayerLevel.weekXP) for each new game week, \(PlayMissions.rewardXP(.day, .easy)) to \(PlayMissions.rewardXP(.day, .hard)) for a daily goal, \(PlayMissions.rewardXP(.week, .easy)) to \(PlayMissions.rewardXP(.week, .hard)) for a weekly goal and \(PlayerLevel.ladderXP) for each first step. All of it counts toward your level. The season pass counts goal XP in full and play XP up to \(PlayerLevel.passPlayXPPerDay) a day. Level outfits belong to your account and cannot be traded.")
                 }
                 .padding(.bottom, MB.Space.l)
             }
@@ -99,11 +99,15 @@ struct LevelLadderView: View {
         let unlocks: [LevelGates.Entry] = LevelGates.unlocks(atLevel: level)
         let reward: LevelRewards.Reward? = LevelRewards.reward(at: level)
         let outfit: GoldCosmetic? = reward?.outfit.flatMap { (id: String) -> GoldCosmetic? in GoldCosmetics.cosmetic(id) }
-        let notable: Bool = !unlocks.isEmpty || outfit != nil
+        let rank: PlayerRanks.Rank? = PlayerRanks.reached(atLevel: level)
+        let notable: Bool = !unlocks.isEmpty || outfit != nil || rank != nil
         return HStack(alignment: .top, spacing: MB.Space.m) {
             Text("\(level)").mbText(.rowFigure, color: reached ? MB.ink : MB.inkSoft)
                 .frame(width: 34, alignment: .leading)
             VStack(alignment: .leading, spacing: MB.Space.xs) {
+                if let rank {
+                    Text("Rank: " + rank.title).mbText(.bodyStrong, color: reached ? MB.brass : MB.inkSoft)
+                }
                 ForEach(unlocks) { (u: LevelGates.Entry) in
                     HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
                         MBGlyphView(glyph: reached ? MBGlyph.check : MBGlyph.lock, size: 12, tint: reached ? MB.gain : MB.inkFaint)

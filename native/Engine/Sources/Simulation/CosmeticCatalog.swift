@@ -22,8 +22,7 @@ public enum CosmeticCatalog {
         case .plan: return "Ledger plan"
         case .free: return "Free"
         case .level: return "Level \(c.value)"
-        case .rank: return "Rank \(c.value): " + (Int(c.value).flatMap { (n: Int) -> String? in n < Career.ranks.count ? Career.ranks[n].title : nil } ?? "")
-        case .goal: return Career.defs.first { $0.id == c.value }.map { "Career goal: " + $0.title } ?? "A career goal"
+        case .rank: return "Rank \(c.value): " + (Int(c.value).flatMap { (n: Int) -> String? in n < PlayerRanks.all.count ? PlayerRanks.all[n].title : nil } ?? "")
         case .mission: return "Sometimes found with a mission reward"
         case .season: return "Battle Pass reward"
         case .event:
@@ -51,9 +50,8 @@ public enum CosmeticCatalog {
         for c in GoldCosmetics.everything {
             switch c.source {
             case .free: out.insert(c.id)
-            case .level: if level >= (Int(c.value) ?? Int.max) { out.insert(c.id) }
+            case .level: if level >= (Int(c.value) ?? Int.max) || goalRewards.contains(c.id) { out.insert(c.id) }
             case .rank: if bestRank >= (Int(c.value) ?? Int.max) { out.insert(c.id) }
-            case .goal: if goalRewards.contains(c.id) { out.insert(c.id) }
             default: break
             }
         }

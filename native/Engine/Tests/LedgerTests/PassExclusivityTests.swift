@@ -84,15 +84,15 @@ final class PassExclusivityTests: XCTestCase {
         XCTAssertEqual(p.seasonNumber, 1)
         p.earned = 10 * SeasonPass.xpPerTier
         XCTAssertGreaterThan(p.claimableCount(isPlus: false), 0)
-        let open: Int = p.unclaimedFree
-        XCTAssertGreaterThan(open, 0)
+        let open: [String] = p.earnedUnclaimed
+        XCTAssertFalse(open.isEmpty)
         var q = p
         XCTAssertTrue(q.rollover(today: start3))
         XCTAssertEqual(q.seasonNumber, 3, "the season follows the calendar, with no action from the player")
         XCTAssertEqual(q.seasonDef?.number, 3)
         XCTAssertEqual(q.xp, 0)
         XCTAssertTrue(q.claimed.isEmpty)
-        XCTAssertEqual(q.missedFree, open, "the leftover free rewards of the closed pass are counted and told to the player")
+        XCTAssertEqual(q.settlement, SeasonSettlement(season: 1, keys: open), "the earned rewards of the closed pass wait to be added to the account")
         XCTAssertEqual(q.startDay, start3)
         XCTAssertEqual(q.reward(.free, tier: 1, today: start3)?.id, "outfit.s3.deckpolo")
         q.earned = SeasonPass.xpPerTier

@@ -59,6 +59,7 @@ public final class SaveStore: @unchecked Sendable {
         let stateData = try JSONEncoder().encode(env["state"] ?? .null)
         var state = try JSONDecoder().decode(GameState.self, from: stateData)
         Budget.migrate(&state)
+        ProgressionMigration.migrateRetiredProgression(&state)
         let summary = try? JSONDecoder().decode(SaveSummary.self, from: JSONEncoder().encode(env["summary"] ?? .null))
         return (state, summary)
     }

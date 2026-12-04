@@ -15,7 +15,7 @@ struct GoalsApp: View {
 }
 
 enum GoalsTab: String, CaseIterable, Hashable {
-    case daily = "Day", weekly = "Week", season = "Season", long = "Long"
+    case daily = "Day", weekly = "Week", season = "Season", ladder = "Ladder"
 }
 
 struct FoldedClaim: Equatable {
@@ -87,16 +87,15 @@ struct GoalsContent: View {
         VStack(alignment: .leading, spacing: MB.Space.l) {
             switch t {
             case .daily:
-                MissionSection(title: "Today's missions", rows: s.daily, period: "today", flash: flash, folded: folded, settle: settle)
-                StreaksCard(streaks: s.streaks)
+                MissionSection(title: "Today's goals", rows: s.daily, period: "today", flash: flash, folded: folded, settle: settle)
+                StreakCard(streak: s.streak)
             case .weekly:
                 WeekPlanner(days: s.weekDays, current: store.engine?.state.day ?? 0)
-                MissionSection(title: "This week's missions", rows: s.weekly, period: "this week", flash: flash, folded: folded, settle: settle)
+                MissionSection(title: "This week's goals", rows: s.weekly, period: "this week", flash: flash, folded: folded, settle: settle)
             case .season:
                 SeasonTrackSection()
-                MissionSection(title: "This month's missions", rows: s.season, period: "this month", flash: flash, folded: folded, settle: settle)
-            case .long:
-                LongTermPage(summary: s, flash: flash, folded: folded, settle: settle)
+            case .ladder:
+                LadderPage(summary: s, flash: flash, folded: folded, settle: settle)
             }
         }
     }
@@ -215,7 +214,7 @@ struct MissionSection: View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
             Text(title).mbText(.overline, color: MB.inkFaint)
             if rows.isEmpty {
-                Text("New missions appear once your first company is open.").mbText(.body, color: MB.inkSoft).mbCard()
+                Text("New goals appear once your first company is open.").mbText(.body, color: MB.inkSoft).mbCard()
             }
             ForEach(shown) { (m: MissionCardSummary) in
                 MissionCard(summary: m, folded: folded[m.id], flash: flash == m.id, settle: settle)
@@ -228,12 +227,11 @@ struct MissionSection: View {
     }
 }
 
-func paidLine(_ c: RewardClaim, cash: String) -> String {
+func paidLine(_ c: RewardClaim) -> String {
     var parts: [String] = ["Paid"]
     if c.xp > 0 { parts.append("+\(c.xp) XP") }
-    if !cash.isEmpty { parts.append(cash) }
     if c.gold > 0 { parts.append("+\(c.gold) gold") }
-    if c.xp == 0, c.gold == 0, cash.isEmpty { parts.append(c.title) }
+    if c.xp == 0, c.gold == 0 { parts.append(c.title) }
     return parts.joined(separator: " · ")
 }
 
@@ -264,7 +262,6 @@ struct MissionCard: View {
                 Text(summary.title).mbText(.name).fixedSize(horizontal: false, vertical: true)
                 HStack(spacing: MB.Space.m) {
                     RewardChip(item: .xp(summary.xp), text: "+\(summary.xp) XP", size: 26)
-                    RewardChip(item: .cash(summary.cashText), text: summary.cashText, size: 26)
                     if summary.gold > 0 { RewardChip(item: .gold(summary.gold), text: "+\(summary.gold)", size: 26) }
                 }
                 .onGeometryChange(for: CGRect.self) { (p: GeometryProxy) -> CGRect in p.frame(in: .global) } action: { (r: CGRect) in chips = r }
@@ -296,7 +293,7 @@ struct MissionCard: View {
     }
 
     private func foldedLine(_ c: RewardClaim) -> some View {
-        Text(paidLine(c, cash: c.cash > 0 ? summary.cashText : ""))
+        Text(paidLine(c))
             .mbText(.caption, color: MB.gain)
             .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
             .mbCard()
@@ -362,10 +359,7 @@ struct GoalCard: View {
     }
 
     @ViewBuilder private var ring: some View {
-        if let p = line.progress {
-            MBRingGauge(value: line.done ? 1 : p, label: "Progress", tone: line.done ? .gain : .brass, size: .s44,
-                        centre: "\(Int(saturating: ((line.done ? 1 : p) * 100).rounded()))%")
-        } else if line.done {
+        if line.done {
             MBRingGauge(value: 1, label: "Done", tone: .gain, size: .s44, centre: "100%")
         } else {
             Circle().strokeBorder(line.current ? MB.brass : MB.hair, lineWidth: MB.Stroke.gauge).frame(width: 44, height: 44).accessibilityHidden(true)
@@ -373,25 +367,23 @@ struct GoalCard: View {
     }
 
     @ViewBuilder private var rewards: some View {
-        let item: Unlockable? = line.reward.isEmpty ? nil : Unlockable.goalReward(line.reward)
-        if item != nil || !line.cashText.isEmpty {
+        if !line.reward.isEmpty {
             HStack(spacing: MB.Space.s) {
-                if let item { RewardThumb(item: item, size: 28, opensPreview: false, dimmed: line.done && line.claim == nil) }
-                if !line.reward.isEmpty { Text(line.reward).mbText(.caption, color: MB.brass).lineLimit(2) }
-                if !line.cashText.isEmpty { Text(line.cashText).mbText(.caption, color: MB.brass).monospacedDigit() }
+                RewardThumb(item: Unlockable.goalReward(line.reward), size: 28, opensPreview: false, dimmed: line.done && line.claim == nil)
+                Text(line.reward).mbText(.caption, color: MB.brass).lineLimit(2)
             }
             .onGeometryChange(for: CGRect.self) { (p: GeometryProxy) -> CGRect in p.frame(in: .global) } action: { (r: CGRect) in chips = r }
         }
     }
 
     private func claim(_ c: GoalClaims.Claimable) {
-        guard let r = store.claimGoal(c.kind, id: c.goalID) else { return }
+        guard let r = store.claimGoal(id: c.goalID) else { return }
         settle(line.id, FoldedClaim(claim: r, line: line), [r.id: chips])
     }
 
     private func foldedLine(_ c: RewardClaim) -> some View {
         HStack(spacing: MB.Space.s) {
-            Text(paidLine(c, cash: line.cashText)).mbText(.caption, color: MB.gain).lineLimit(2)
+            Text(paidLine(c)).mbText(.caption, color: MB.gain).lineLimit(2)
             Spacer(minLength: MB.Space.s)
             if let item = c.item {
                 Button("Use now") { store.showReward(item) }
@@ -441,31 +433,22 @@ struct TallyCard: View {
     }
 }
 
-struct StreaksCard: View {
-    let streaks: StreakSummary
+struct StreakCard: View {
+    let streak: StreakSummary
 
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
-            Text("Streaks").mbText(.overline, color: MB.inkFaint)
-            VStack(spacing: 0) {
-                row(.flame, "Mission streak", streaks.missionNote, streaks.mission, risk: streaks.atRisk)
-                row(.calendar, "Login streak", streaks.loginNote, streaks.login, risk: false)
-                row(.play, "Play streak", "Days in a row you played.", streaks.play, risk: false)
-            }
+            Text("Streak").mbText(.overline, color: MB.inkFaint)
+            MBRow(title: "Days in a row", subtitle: streak.note, leading: {
+                ZStack {
+                    RoundedRectangle(cornerRadius: MB.Radius.thumb, style: .continuous).fill(MB.well)
+                    MBIconView(.flame, size: 18, color: streak.days > 0 ? MB.caution : MB.inkFaint)
+                }
+            }, trailing: {
+                Text(streak.days == 1 ? "1 day" : "\(streak.days) days").mbText(.rowFigure).monospacedDigit()
+            })
             .mbCard()
         }
-    }
-
-    private func row(_ icon: MBIcon, _ title: String, _ subtitle: String, _ count: Int, risk: Bool) -> some View {
-        MBRow(title: title, subtitle: subtitle, leading: {
-            ZStack {
-                RoundedRectangle(cornerRadius: MB.Radius.thumb, style: .continuous).fill(MB.well)
-                MBIconView(icon, size: 18, color: count > 0 ? MB.caution : MB.inkFaint)
-            }
-        }, trailing: {
-            if risk { MBStatusPill(text: "At risk today", state: .tight) }
-            else { Text(count == 1 ? "1 day" : "\(count) days").mbText(.rowFigure).monospacedDigit() }
-        })
     }
 }
 
@@ -483,10 +466,9 @@ struct WeekPlanner: View {
     }
 }
 
-struct LongTermPage: View {
+struct LadderPage: View {
     @Environment(GameStore.self) var store
-    @State private var showLadder = false
-    @State private var careerOpen = false
+    @State private var showLevels = false
     let summary: GoalsSummary
     let flash: String?
     let folded: [String: FoldedClaim]
@@ -495,34 +477,14 @@ struct LongTermPage: View {
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.l) {
             level
+            rank
             if !summary.ladder.isEmpty {
-                section("First steps", lines: summary.ladder)
-            }
-            VStack(alignment: .leading, spacing: MB.Space.s) {
-                Text("Career").mbText(.overline, color: MB.inkFaint)
-                rank
-                ForEach(merged(summary.career)) { (l: GoalLineSummary) in
-                    GoalCard(line: l, folded: folded[l.id], flash: flash == l.id, settle: settle)
+                VStack(alignment: .leading, spacing: MB.Space.s) {
+                    Text("First steps").mbText(.overline, color: MB.inkFaint)
+                    ForEach(summary.ladder) { (l: GoalLineSummary) in
+                        GoalCard(line: l, folded: folded[l.id], flash: flash == l.id, settle: settle)
+                    }
                 }
-                if !summary.careerDone.isEmpty { careerTally }
-            }
-            .animation(MBMotion.enter, value: summary.career.map { (l: GoalLineSummary) -> String in l.id })
-        }
-    }
-
-    private func merged(_ lines: [GoalLineSummary]) -> [GoalLineSummary] {
-        var out: [GoalLineSummary] = lines
-        for (_, f) in folded {
-            if let l = f.line, !out.contains(where: { (x: GoalLineSummary) -> Bool in x.id == l.id }), l.id.hasPrefix("career-") { out.append(l) }
-        }
-        return out
-    }
-
-    private func section(_ title: String, lines: [GoalLineSummary]) -> some View {
-        VStack(alignment: .leading, spacing: MB.Space.s) {
-            Text(title).mbText(.overline, color: MB.inkFaint)
-            ForEach(lines) { (l: GoalLineSummary) in
-                GoalCard(line: l, folded: folded[l.id], flash: flash == l.id, settle: settle)
             }
         }
     }
@@ -531,7 +493,7 @@ struct LongTermPage: View {
         let info: PlayerLevel.Info = summary.level
         return VStack(alignment: .leading, spacing: MB.Space.s) {
             Text("Your level").mbText(.overline, color: MB.inkFaint)
-            Button { showLadder = true } label: {
+            Button { showLevels = true } label: {
                 HStack(spacing: MB.Space.m) {
                     MBRingGauge(value: info.progress, label: "Level progress", tone: .brass, size: .s64, centre: "\(info.level)")
                     VStack(alignment: .leading, spacing: MB.Space.xs) {
@@ -549,42 +511,18 @@ struct LongTermPage: View {
             .accessibilityHint("Shows every level and what it unlocks")
             .accessibilityIdentifier("goals-level")
         }
-        .modifier(LadderHost(show: $showLadder))
+        .modifier(LadderHost(show: $showLevels))
     }
 
     private var rank: some View {
-        HStack(spacing: MB.Space.m) {
-            MBRingGauge(value: summary.rank.progress, label: "Rank progress", tone: summary.rank.atTop ? .gain : .brass, size: .s64, centre: summary.rank.percentText)
-            VStack(alignment: .leading, spacing: MB.Space.xs) {
-                Text(summary.rank.title).mbText(.cardTitle)
-                Text(summary.rank.nextLine).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
+        VStack(alignment: .leading, spacing: MB.Space.xs) {
+            Text(summary.rank.title).mbText(.cardTitle)
+            Text(summary.rank.nextLine).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .mbCard()
         .accessibilityElement(children: .combine)
-    }
-
-    private var careerTally: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Button { withAnimation(MBMotion.enter) { careerOpen.toggle() } } label: {
-                HStack {
-                    Text(summary.careerDone.count == 1 ? "1 career goal finished" : "\(summary.careerDone.count) career goals finished").mbText(.caption, color: MB.inkSoft)
-                    Spacer(minLength: MB.Space.s)
-                    MBIconView(.chevron, size: 14, color: MB.inkFaint).rotationEffect(.degrees(careerOpen ? 90 : 0))
-                }
-                .frame(minHeight: 64 - 2 * MB.Space.l)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(MBPressStyle())
-            if careerOpen {
-                ForEach(summary.careerDone, id: \.self) { (t: String) in
-                    MBRow(title: t, leading: { MBIconView(.check, size: 16, color: MB.gain) }, trailing: { EmptyView() })
-                }
-                .transition(.opacity)
-            }
-        }
-        .mbCard()
+        .accessibilityIdentifier("goals-rank")
     }
 }
 

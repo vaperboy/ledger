@@ -119,7 +119,7 @@ extension ScreenShotsTests {
             _ = openApp("Goals")
             return ok(has("goals-app", wait: 2), "no Goals tile on the Phone grid")
         }
-        for tab in ["Week", "Season", "Long"] {
+        for tab in ["Week", "Season", "Ladder"] {
             screen("goals-" + tab.lowercased()) { when(has("goals-app", wait: 1), off: "Goals did not open", "no \(tab) tab") { seekLabelPrefix(tab) } }
         }
         screen("app-season") {

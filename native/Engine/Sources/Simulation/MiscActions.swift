@@ -237,19 +237,6 @@ public extension GameEngine {
         return r
     }
 
-    static func dayString(_ date: Date) -> String {
-        let c = Calendar(identifier: .gregorian).dateComponents([.year, .month, .day], from: date)
-        return "\(c.year ?? 0)-\(c.month ?? 0)-\(c.day ?? 0)"
-    }
-
-    mutating func dailyGoal(now: Date = Date()) -> PlayerGoals.DailyGoal? {
-        var r: PlayerGoals.DailyGoal?
-        let cur = homeCurrency
-        update { s, d, _ in r = PlayerGoals.dailyGoal(&s, today: Self.dayString(now), yesterday: Self.dayString(now.addingTimeInterval(-86400)), data: d, currency: cur) }
-        return r
-    }
-    var dailyGoalsOff: Bool { PlayerGoals.dailyGoalsOff(state) }
-    mutating func setDailyGoalsOff(_ off: Bool) { update { s, _, _ in PlayerGoals.setDailyGoalsOff(&s, off) } }
     var pendingCelebrations: [Celebration] { Celebrations.pending(state) }
     func pendingAwards() -> [AwardInfo] {
         Celebrations.pending(state).map { AwardInfo(id: String($0.id), title: $0.title, detail: $0.detail, tier: $0.tier, artKey: $0.art) }

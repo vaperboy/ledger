@@ -363,8 +363,6 @@ final class PlaytestToursTests: XCTestCase {
                 ex(got >= 0, "sellLuxury returns an amount")
             }
         }
-        let dg = e.dailyGoal()
-        _ = dg
         ex(Ledger.gaps(e.state).isEmpty, "ledger consistent after luxury tour", sev: 1)
     }
 

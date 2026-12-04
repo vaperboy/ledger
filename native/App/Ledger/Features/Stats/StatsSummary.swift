@@ -53,9 +53,8 @@ struct StatsSummary: Equatable, Sendable, ScreenSummary {
         var bestDay: Double
         var bestWeek: Double
         var biggestSale: Double
-        var bestStreak: Int
         var companiesSold: Int
-        var isEmpty: Bool { bestDay <= 0 && bestWeek <= 0 && biggestSale <= 0 && bestStreak <= 1 && companiesSold <= 0 }
+        var isEmpty: Bool { bestDay <= 0 && bestWeek <= 0 && biggestSale <= 0 && companiesSold <= 0 }
     }
 
     var days: Int
@@ -86,7 +85,7 @@ struct StatsSummary: Equatable, Sendable, ScreenSummary {
             days: s.week * 7 + s.day,
             companies: live.map { (c: Company) -> CompanyCardSummary in HomeSummary.makeCompany(c, e, cards: []) },
             weeks: weeks, worstWeek: weeks.min { (a: Week, b: Week) -> Bool in a.profit < b.profit }, totals: totals,
-            records: Records(bestDay: bestDay, bestWeek: m.bestWeek, biggestSale: biggestSale, bestStreak: m.bestStreak, companiesSold: s.stats.companiesSold),
+            records: Records(bestDay: bestDay, bestWeek: m.bestWeek, biggestSale: biggestSale, companiesSold: s.stats.companiesSold),
             reviewOpen: Gates.reviewOpen(s), insights: InsightsSummary.make(e))
     }
 }

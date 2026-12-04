@@ -118,13 +118,12 @@ final class GameStore {
     }
 
     func openClaimableGoals() {
-        guard let t = GoalsFeed.claimTarget(missions: missionsReady, claims: openGoalClaims) else { openGoals(); return }
+        guard let t = GoalsFeed.claimTarget(missions: missionsReady, claims: openGoalClaims) else {
+            let climbing: Bool = engine.map { (e: GameEngine) -> Bool in PlayerGoals.currentLadderGoal(e.state) != nil } ?? false
+            openGoals(tab: climbing ? .ladder : nil)
+            return
+        }
         openGoals(tab: t.tab, focus: t.focus)
-    }
-    var playStreakShown: Int {
-        guard let e = engine else { return 0 }
-        let n: Int = PlayStreak.current(e.state, today: GameStore.calendarDay())
-        return n >= PlayStreak.showFrom ? n : 0
     }
     nonisolated static func calendarDay() -> Int { TrustedClock.today() }
     func scheduleReminders() {
@@ -547,11 +546,11 @@ final class GameStore {
         beginDayTurn(day: start.state.day + 1)
         seedUpdateMarks()
         let span = Perf.begin(.dayAdvance)
-        let today: Int = GameStore.calendarDay()
+        let paysDrops: Bool = !StoreSession.shared.isServerBacked
         dayTask = UIApplication.shared.beginBackgroundTask(withName: "ledger.day") { [weak self] in self?.endDayTask() }
         let generation: Int = gameGeneration
         Task { @MainActor [weak self] in
-            let result: DayResult = await Task.detached(priority: .userInitiated) { DayCompute.run(start, today: today) }.value
+            let result: DayResult = await Task.detached(priority: .userInitiated) { DayCompute.run(start, paysDrops: paysDrops) }.value
             guard let self else { return }
             defer { self.endDayTask() }
             guard generation == self.gameGeneration else { return }
@@ -683,9 +682,6 @@ final class GameStore {
         commit(e)
         return r
     }
-
-
-    var claimableGoals: [GoalClaims.Claimable] { engine?.claimableGoals(now: Date()) ?? [] }
 
     func answer(_ message: Message, option: Int) {
         act { $0.answer(messageID: message.id, option: option) }
@@ -910,7 +906,6 @@ final class GameStore {
         }
         appRequest = request
         push(tab.map { (t: PhoneTab) -> NavRoute in NavRoute.appTab(t) } ?? NavRoute.app(app), here: forCompany)
-        Task { @MainActor [weak self] in try? await Task.sleep(for: .milliseconds(450)); self?.noteVisit(app.rawValue) }
     }
 
     func open(_ link: PhoneLink) { openApp(link.app, tab: link.tab) }
@@ -922,7 +917,6 @@ final class GameStore {
             rootTokens[.custom] = rootToken(.custom) + 1
         }
         if tab != .custom { switchTab(.custom) }
-        noteVisit("store")
     }
 
     func openStoreGold() {
@@ -935,12 +929,6 @@ final class GameStore {
         if tab != .projects { selectTab(.projects, resetRoot: false) }
         clearStack(.projects)
         appRequest = .ventures
-    }
-
-    func noteVisit(_ key: String) {
-        whenIdle { [weak self] in
-            if let self, var e = self.engine, e.noteVisit(app: key) { self.engine = e }
-        }
     }
 
     func openBank(_ account: BankAccountID, tab: BankTab = .account, applyLoan: Double? = nil) {

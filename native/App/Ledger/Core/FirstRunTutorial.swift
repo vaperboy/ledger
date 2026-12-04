@@ -23,9 +23,6 @@ extension GameStore {
             guard levelOpen(.phone) else { tutorialFinish(quiet: true); return }
             guard step == .openInbox, showsApp(.inbox) else { return }
             act { (e: inout GameEngine) in e.tutorialSaw(.inbox) }
-        case .claimGoal:
-            if !levelOpen(.goals) { tutorialFinish(quiet: true) }
-            return
         default:
             return
         }

@@ -39,15 +39,8 @@ final class ConnectivityLinksTests: XCTestCase {
         XCTAssertTrue(old.inbox.allSatisfy { $0.raw["ap"] == nil }, "an old save is written back without the new key")
     }
 
-    func testEveryCareerGoalAndDailyGoalHasAKnownLink() throws {
-        let e = try game()
-        let known: Set<String> = ["sales", "hire", "inbox", "marketing", "money", "company", "management", "customers", "achievements", "newCompany"]
-        let goals: [Career.Goal] = e.careerGoals
-        XCTAssertFalse(goals.isEmpty)
-        for g in goals { XCTAssertTrue(known.contains(g.link), "\(g.id) links to \(g.link)") }
-        for id in ["start", "weeks", "hire", "cmp", "grow"] {
-            let d = PlayerGoals.DailyGoal(id: id, title: "", progress: "", done: false, streak: 0)
-            XCTAssertTrue(known.contains(d.link), "daily goal \(id) links to \(d.link)")
-        }
+    func testEveryLadderGoalHasAKnownLink() throws {
+        let known: Set<String> = ["", "sales", "hire", "inbox", "marketing", "money", "company", "management", "customers", "achievements", "newCompany"]
+        for g in PlayerGoals.ladderList { XCTAssertTrue(known.contains(g.link), "\(g.id) links to \(g.link)") }
     }
 }

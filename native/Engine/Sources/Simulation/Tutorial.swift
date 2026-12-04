@@ -80,24 +80,24 @@ public extension GameEngine {
     var tutorialPosition: Int? { Tutorial.position(state) }
     var tutorialComplete: Bool { Tutorial.isComplete(state) }
 
-    mutating func tutorialAdvance(from step: TutorialStep, now: Date = Date()) {
+    mutating func tutorialAdvance(from step: TutorialStep) {
         update { s, _, _ in Tutorial.advance(&s, from: step) }
-        settleTutorial(now: now)
+        settleTutorial()
     }
 
-    mutating func tutorialSaw(_ place: TutorialPlace, now: Date = Date()) {
+    mutating func tutorialSaw(_ place: TutorialPlace) {
         switch place {
-        case .company: tutorialAdvance(from: .openCompany, now: now)
-        case .inbox: tutorialAdvance(from: .openInbox, now: now)
+        case .company: tutorialAdvance(from: .openCompany)
+        case .inbox: tutorialAdvance(from: .openInbox)
         }
     }
 
-    mutating func settleTutorial(now: Date = Date()) {
+    mutating func settleTutorial() {
         if tutorialStep == .setPrice, !tutorialHasSomethingToPrice {
             update { s, _, _ in Tutorial.advance(&s, from: .setPrice) }
         }
         update { s, _, _ in Tutorial.sync(&s) }
-        guard tutorialStep == .claimGoal, claimableGoals(now: now).isEmpty else { return }
+        guard tutorialStep == .claimGoal, claimableGoals.isEmpty else { return }
         update { s, _, _ in Tutorial.finish(&s) }
     }
 
@@ -106,14 +106,14 @@ public extension GameEngine {
         return salesItems(companyID: co.id).contains { (i: SalesItem) -> Bool in i.priceSetter.isOwner }
     }
 
-    mutating func markMessageRead(_ id: Int, now: Date = Date()) {
+    mutating func markMessageRead(_ id: Int) {
         var read = false
         update { s, _, _ in
             guard let i = s.inbox.firstIndex(where: { (m: Message) -> Bool in m.id == id }) else { return }
             if !s.inbox[i].isRead { s.inbox[i].isRead = true }
             read = true
         }
-        if read { tutorialAdvance(from: .readInbox, now: now) }
+        if read { tutorialAdvance(from: .readInbox) }
     }
 
     mutating func tutorialRestart() {

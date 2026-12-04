@@ -102,14 +102,6 @@ enum PhoneTab: String, CaseIterable, Hashable, Identifiable {
         }
     }
 
-    var visitKey: String? {
-        switch self {
-        case .news: return "news"
-        case .reviews: return "competition"
-        default: return nil
-        }
-    }
-
     var feature: LevelFeature? {
         switch self {
         case .buy: return .marketplace
@@ -188,8 +180,7 @@ extension PhoneApp {
         case .airStay: return .airStay
         case .rankings: return .rankings
         case .desk: return .desk
-        case .goals: return .goals
-        case .inbox, .settings, .admin, .bank, .profile: return nil
+        case .goals, .inbox, .settings, .admin, .bank, .profile: return nil
         }
     }
 

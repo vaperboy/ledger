@@ -224,6 +224,30 @@ final class DayDropsTests: XCTestCase {
         XCTAssertTrue(again.isEmpty)
     }
 
+    func testAnOnlineGameRollsNoGoldOrBoxesBecauseTheServerCannotPayThem() throws {
+        func drops(paid: Bool) throws -> (gold: Int, boxes: Int, claim: DayClaim) {
+            var (e, _) = try world(35)
+            e.setDropRewardsPaid(paid)
+            var gold = 0, boxes = 0
+            for r in try playDays(&e, 60) {
+                for d in r.drops {
+                    switch d {
+                    case .box: boxes += 1
+                    case .gold(let n, _): gold += n
+                    default: break
+                    }
+                }
+            }
+            return (gold, boxes, e.claimDayDrops())
+        }
+        let offline = try drops(paid: true)
+        XCTAssertGreaterThan(offline.gold + offline.boxes, 0)
+        let online = try drops(paid: false)
+        XCTAssertEqual(online.gold, 0)
+        XCTAssertEqual(online.boxes, 0)
+        XCTAssertTrue(online.claim.isEmpty)
+    }
+
     func testTheDropTableMixesWhatTheDesignNamesOverManyDays() throws {
         var kinds: Set<String> = []
         for seed in 36..<40 {

@@ -35,7 +35,7 @@ final class MissionsReworkTests: XCTestCase {
     func testSetupStepsEarnAtMostOneAwardInTheFirstFourteenDays() throws {
         var (e, _) = try setupGame(ladder: false)
         days(&e, 14)
-        let setupAwards = e.pendingAwards().filter { !$0.title.contains("Net worth") && !$0.title.contains("million") && $0.artKey != "goal.career" && !$0.title.hasPrefix("New rank") }
+        let setupAwards = e.pendingAwards().filter { !$0.title.contains("Net worth") && !$0.title.contains("million") && !$0.title.hasPrefix("New rank") && !$0.title.hasPrefix("Level ") }
         XCTAssertLessThanOrEqual(setupAwards.count, 1, "\(setupAwards.map { $0.title })")
         let trophies = Trophies.entries(e.state).filter { $0.reachedWeek != nil }.map { $0.id }
         XCTAssertFalse(trophies.contains("cust") || trophies.contains("emp") || trophies.contains("mgr") || trophies.contains("branch"), "\(trophies)")
@@ -45,7 +45,7 @@ final class MissionsReworkTests: XCTestCase {
         var (e, _) = try setupGame(ladder: false)
         days(&e, 7)
         XCTAssertTrue(PlayerGoals.stepDone("co", e.state))
-        XCTAssertFalse(e.pendingCelebrations.contains { $0.kind == "goal" && $0.art != "goal.career" }, "no popup for a setup step (career cash goals are results and may fire on the test funding)")
+        XCTAssertFalse(e.pendingCelebrations.contains { $0.kind == "goal" }, "no popup for a setup step")
     }
 
     func testResultAwardsFireWhenTheirConditionIsMet() throws {
@@ -99,14 +99,5 @@ final class MissionsReworkTests: XCTestCase {
         XCTAssertTrue(got(e, "cust"))
         let old = try XCTUnwrap(e.pendingAwards().first)
         XCTAssertEqual(old.title, "Old"); XCTAssertEqual(old.artKey, "goal"); XCTAssertEqual(old.tier, 1)
-    }
-
-    func testDailyGoalsNoLongerOfferSetupGoals() throws {
-        var (e, _) = try setupGame()
-        for d in 0..<40 {
-            let day = Date(timeIntervalSince1970: 1_800_000_000 + Double(d) * 86400)
-            let g = try XCTUnwrap(e.dailyGoal(now: day))
-            XCTAssertFalse(["start", "hire"].contains(g.id))
-        }
     }
 }

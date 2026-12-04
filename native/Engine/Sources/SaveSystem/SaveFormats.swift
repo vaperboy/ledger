@@ -68,6 +68,7 @@ public enum LegacyImporter {
         do {
             var state = try JSONDecoder().decode(GameState.self, from: patched)
             Budget.migrate(&state)
+            ProgressionMigration.migrateRetiredProgression(&state)
             return state
         } catch { throw SaveError.unreadable("\(error)") }
     }
