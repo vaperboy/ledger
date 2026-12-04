@@ -18,7 +18,7 @@ final class DayDropsTests: XCTestCase {
             _ = CompanySetup.quickSetup(&s, companyID: id, data: data, faithfulHiring: false)
             if let i = s.companyIndex(id) { s.companies[i].status = .open }
         }
-        guard id != 0 else { throw XCTSkip("no company") }
+        guard id != 0 else { throw SetupFailure("no company") }
         e.ensureDayCard()
         return (e, id)
     }

@@ -55,7 +55,7 @@ final class TransportItemsTests: XCTestCase {
     func testEveryTradeSellsServicesWithEconomics() throws {
         for t in Self.all {
             var r = try Self.start(t)
-            guard r.id != 0 else { throw XCTSkip("could not start \(t)") }
+            guard r.id != 0 else { throw SetupFailure("could not start \(t)") }
             for _ in 0..<6 { Self.week(&r, withItems: true) }
             let co = r.e.state.company(r.id)!, bd = r.e.data.catalog[t]!
             XCTAssertEqual(co.status, .open, t)
@@ -85,7 +85,7 @@ final class TransportItemsTests: XCTestCase {
     func testFleetTradesCarryTheFleetsOwnCosts() throws {
         for t in ["taxi", "trucking", "airline", "shipping"] {
             var r = try Self.start(t)
-            guard r.id != 0 else { throw XCTSkip("could not start \(t)") }
+            guard r.id != 0 else { throw SetupFailure("could not start \(t)") }
             for _ in 0..<3 { Self.week(&r, withItems: true) }
             let eco = TransportItems.allEconomics(r.e.state, companyID: r.id, data: r.e.data)
             XCTAssertFalse(eco.isEmpty, t)
@@ -120,7 +120,7 @@ final class TransportItemsTests: XCTestCase {
     func testTwoYearProbePerTrade() throws {
         for t in Self.all {
             var base = try Self.start(t), withItems = try Self.start(t)
-            guard base.id != 0 else { throw XCTSkip("could not start \(t)") }
+            guard base.id != 0 else { throw SetupFailure("could not start \(t)") }
             for _ in 0..<104 { Self.week(&base, withItems: false); Self.week(&withItems, withItems: true) }
             func profit(_ r: Run) -> (Double, Double, Double) {
                 let h = r.e.state.company(r.id)!.monthlyHistory

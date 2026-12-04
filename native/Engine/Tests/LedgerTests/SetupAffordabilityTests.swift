@@ -63,7 +63,7 @@ final class SetupAffordabilityTests: XCTestCase {
 
     func testChecklistItemsStateTheirCost() throws {
         var e = try game(seed: 8)
-        guard case .success(let id) = e.startCompany(tradeID: "cleaning", cityID: e.state.player.cityID, quickSetup: false) else { throw XCTSkip("start") }
+        guard case .success(let id) = e.startCompany(tradeID: "cleaning", cityID: e.state.player.cityID, quickSetup: false) else { throw SetupFailure("start") }
         let items = e.openingChecklist(companyID: id)
         let eq = items.filter { $0.id.hasPrefix("eq:") && !$0.isDone }
         XCTAssertFalse(eq.isEmpty)

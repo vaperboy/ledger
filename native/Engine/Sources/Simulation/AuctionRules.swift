@@ -181,10 +181,6 @@ extension AuctionRules {
 }
 
 extension AuctionBook {
-    public func previewBid(_ auctionID: String, amount: Int, bidder: String, cash: Int, now: Double) -> AuctionRules.BidPreview? {
-        guard let a = auction(auctionID) else { return nil }
-        return AuctionRules.preview(a, amount: amount, bidder: bidder, cash: cash, held: held, now: now, linked: a.seller != bidder && linked(a.seller, bidder))
-    }
 }
 
 public struct AuctionSettlement: Equatable, Sendable {

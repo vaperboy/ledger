@@ -209,13 +209,6 @@ public enum StaffPromises {
         return p
     }
 
-    static func rebase(_ s: inout GameState, companyID: Int, personID: Int) {
-        guard let n = s.people[personID] else { return }
-        let b = baseline(s, companyID: companyID, personID: personID)
-        let list = records(n).map { ($0.0.isOpen ? ($0.0, b) : $0) }
-        store(list, &s, personID: personID)
-    }
-
     static func isKeptForGroup(_ p: Promise, _ b: Baseline, _ s: GameState, _ n: Person) -> Bool {
         switch p.kind {
         case .salaryReview: return b.unitWage > 0 && (GroupPeople.wage(s, personID: p.personID) ?? 0) / max(0.05, GroupPeople.percent(s, personID: p.personID) / 100) >= b.unitWage * 1.02

@@ -119,12 +119,6 @@ public enum FinanceItems {
         computed(s, companyID: companyID, data: data).map { $0.econ }
     }
 
-    public static func atPrice(_ e: Econ, price p: Double) -> (profitPerUnit: Double, margin: Double, weeklyProfit: Double, badYearProfitPerUnit: Double) {
-        let per = p - e.costPerUnit
-        let bad = per - max(0, e.stress - e.risk)
-        return (per, p > 0 ? per / p : 0, per * e.volume, bad)
-    }
-
     public static func sync(_ s: inout GameState, companyID: Int, data: GameData) {
         guard let i = s.companyIndex(companyID), s.companies[i].status == .open, let bd = data.catalog[s.companies[i].type], allTrades.contains(bd.id) else { return }
         let wk = Books.expenses(s.companies[i].books.week)

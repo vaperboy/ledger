@@ -8,10 +8,6 @@ extension SupplyDeals {
         decode((s.rest["supAll"] ?? .null)[input]["c"])
     }
 
-    public static func groupRuleInputs(_ s: GameState) -> [String] {
-        (s.rest["supAll"] ?? .null).object.keys.sorted()
-    }
-
     public static func keepsOwn(_ s: GameState, companyID: Int, input: String) -> Bool {
         (s.rest["supAll"] ?? .null)[input]["own"].array.contains { $0.int == companyID }
     }

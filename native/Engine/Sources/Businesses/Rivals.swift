@@ -256,111 +256,6 @@ public enum Rivals {
         Threat.weekly(&s, data: data)
     }
 
-    static func behave(_ s: inout GameState, key k: String, idx: [Int], bd: Trade, data: GameData) {
-        guard var mk = s.rest["mk"], !mk[k].isNull else { return }
-        var m = mk[k]
-        var riv = m["riv"].array
-        guard !riv.isEmpty else { return }
-        let week = s.week
-        let cos = idx.map { s.companies[$0] }
-        let co0 = cos[0]
-        let w = World(state: s, data: data)
-        let cityName = data.countries.city(co0.cityID, preferring: co0.countryCode)?.city.name ?? "town"
-        let newYear = week / 52 != (week - 1) / 52
-        let sharp = FairRules.rivalSharpness
-        let infl = s.economy.inflation
-        let util = co0.value("lastW")["util"].isNull ? 0.7 : co0.value("lastW")["util"].double
-        let myP = Pricing.priceIndex(co0, w) / max(0.01, co0.num("ig", 1))
-        var notes: [(String, String)] = []
-        if !m["pil16"].isNull, m["pi"].double < m["pil16"].double - 0.02 {
-            for j in riv.indices { riv[j]["pm16"] = .number(clamp(riv[j]["pm16"].double * m["pi"].double / m["pil16"].double, 0.7, 1.6)) }
-        }
-        for j in riv.indices {
-            var r = riv[j]
-            var h = HashedRandom("\(s.seed):rw:\(week):\(r["id"].int)")
-            let name = r["name"].string
-            if r["pm16"].isNull { r["pm16"] = .number(initialPrice(seed: s.seed, id: r["id"].int)) }
-            if r["ig16"].isNull { r["ig16"] = 1 }
-            if newYear {
-                let holds = HashedRandom.first("\(s.seed):hold\(week / 52):\(r["id"].int)") < 0.15
-                r["hold16"] = .bool(holds)
-                if holds { notes.append(("\(name) is holding last year's prices in \(cityName).", "n")) }
-            }
-            if r["hold16"].bool { r["ig16"] = .number(r["ig16"].double * (1 + infl / 52)) }
-            if Double(week) >= r["nx16"].double {
-                r["nx16"] = .number(Double(week + 8 + Int(h.next() * 15)))
-                let dir = (-0.4 + h.next()) + (util > 0.9 ? 0.4 : 0) - (myP < effectivePrice(r, week: week) - 0.08 ? 0.5 : 0) - (r["size"].double < 0.7 ? 0.2 : 0)
-                let step = (abs(dir) < 0.2 ? 0 : (dir > 0 ? 1.0 : -1.0)) * (0.02 + h.next() * 0.04)
-                if step != 0 {
-                    r["pm16"] = .number(clamp(jsRound(r["pm16"].double * (1 + step) * 1000) / 1000, 0.7, 1.6))
-                    if abs(step) >= 0.04 { notes.append(("\(name) \(step > 0 ? "raised" : "cut") its prices about \(Int(saturating: jsRound(abs(step) * 100)))%.", step > 0 ? "n" : "bad")) }
-                }
-            }
-            if running(r["camp16"], week) == false { r["camp16"] = .null }
-            let dm = PriceMoves.maxDiscount(co0.type)
-            if dm > 0, r["camp16"].isNull, h.next() < (0.012 + (util < 0.6 ? 0.01 : 0)) * sharp {
-                let pct = min(dm, [10, 15, 20, 25][Int(h.next() * 4) % 4])
-                let end = week + 1 + Int(h.next() * 3)
-                r["camp16"] = .object(["pct": .number(Double(pct)), "end": .number(Double(end))])
-                notes.append(("\(name) runs \(pct)% off for \(end - week) week\(end - week > 1 ? "s" : "").", "bad"))
-                if Double(week) >= r["lw27"].double + 6 {
-                r["lw27"] = .number(Double(week))
-                var worst = 0.0
-                let sizeF = clamp(r["size"].double, 0.5, 1.5)
-                for ci in idx {
-                    let c = s.companies[ci]
-                    let gap = max(0, min(0.5, Pricing.priceIndex(c, w) / max(0.01, c.num("ig", 1)) / max(0.05, effectivePrice(r, week: week)) - 1))
-                    let amount = (0.02 + 0.1 * gap) * sizeF
-                    worst = max(worst, amount)
-                    MarketPressure.add(&s, ci, kind: .launch, amount: amount, weeks: 6, rivalID: r["id"].int)
-                }
-                MarketEvents.log(&s, .competitorLaunch, title: "\(name) launches \(pct)% off", detail: "A new offer from a \(bd.name.lowercased()) rival in \(cityName).", companyID: co0.id, amount: Double(pct), tone: "bad",
-                                 consequence: "Demand about \(max(1, Int(saturating: (worst * 100).rounded())))% lower, fading over 6 weeks.")
-                }
-            }
-            if !r["mkt16"].isNull, Double(week) >= r["mkt16"].double { r["mkt16"] = .null; r["size"] = .number(jsRound(r["size"].double * 1.01 * 100) / 100) }
-            if r["mkt16"].isNull, h.next() < 0.01 {
-                r["mkt16"] = .number(Double(week + 4 + Int(h.next() * 7)))
-                notes.append(("\(name) started a big marketing campaign.", "n"))
-            }
-            if !r["listed"].bool, !r["sold16"].bool, r["size"].double > 1.1, h.next() < 0.0015 {
-                r["sold16"] = true
-                r["size"] = .number(jsRound(r["size"].double * 1.15 * 100) / 100)
-                s.news("\(name) sells a stake to investors and plans to grow.")
-                notes.append(("\(name) raised money by selling shares. Expect them to expand.", "n"))
-            }
-            riv[j] = r
-        }
-        var hm = HashedRandom("\(s.seed):next:\(week):\(k)")
-        let busy = cos.contains { $0.value("lastW")["util"].double > 0.85 || Reviews.rating($0) > 4 }
-        if hm.next() < 0.0025 * (m["aggr"].isNull ? 1 : m["aggr"].double) * sharp, busy, let bigK = riv.indices.max(by: { riv[$0]["size"].double < riv[$1]["size"].double }) {
-            let tgt = cos[Int(hm.next() * Double(cos.count)) % cos.count]
-            riv[bigK]["size"] = .number(jsRound(riv[bigK]["size"].double * 1.12 * 100) / 100)
-            m["n"] = .number(m["n"].double + 1)
-            if let ti = s.companyIndex(tgt.id) { PriceMoves.addModifier(&s, ti, key: "dem", multiplier: 0.92, weeks: 26) }
-            let bn = riv[bigK]["name"].string
-            MarketEvents.log(&s, .competitorLaunch, title: "\(bn) opens a new store", detail: "Next to \(tgt.name) in \(cityName).", companyID: tgt.id, tone: "bad", consequence: "Demand 8% lower at \(tgt.name) for 26 weeks.")
-            s.addMessage(from: "Market", title: "\(bn) opens next to \(tgt.name)",
-                         body: "\(bn) has opened a new site a few doors from \(tgt.name) in \(cityName). Expect fewer walk-ins for a while. You can answer with prices, marketing or a discount under Price moves.",
-                         companyID: tgt.id, tone: "bad", sev: 1)
-        }
-        priceReaction(&s, idx: idx, riv: &riv, market: m, bd: bd, cityName: cityName, world: w)
-        let wts = riv.map { $0["size"].double * ($0["mkt16"].isNull ? 1 : 1.1) }
-        let tot = wts.reduce(0, +)
-        if tot > 0 {
-            let pi = zip(riv, wts).reduce(0) { $0 + effectivePrice($1.0, week: week) * $1.1 } / tot
-            m["pi"] = .number(clamp(m["pi"].double + (pi - m["pi"].double) * 0.5, 0.7, 1.4))
-            m["pil16"] = m["pi"]
-        }
-        let push = riv.contains { !$0["mkt16"].isNull }
-        m["str16"] = .number(push ? 0.15 : 0)
-        m["riv"] = .array(riv)
-        mk[k] = m
-        s.rest["mk"] = mk
-        for n in notes { s.note(n.0, tone: n.1, companyID: co0.id) }
-        rivalCalls(&s, cos: idx, market: m, riv: riv, bd: bd, data: data)
-    }
-
     static func rivalCalls(_ s: inout GameState, cos idx: [Int], market m: JSONValue, riv: [JSONValue], bd: Trade, data: GameData) {
         guard !riv.isEmpty else { return }
         let w = World(state: s, data: data)
@@ -402,21 +297,6 @@ public enum Rivals {
         }
         let id = s.addMessage(kind: "decision", from: rname, title: title, body: body, companyID: co.id, tone: "n", status: "open", options: opts, expiresWeek: s.week + 2)
         if let k = s.inbox.firstIndex(where: { $0.id == id }) { s.inbox[k].set("ev", "rival_call"); s.inbox[k].set("cat", "none") }
-    }
-
-    static func collusionWeek(_ s: inout GameState, data: GameData) {
-        for i in s.companies.indices where s.companies[i].status == .open || s.companies[i].status == .closed {
-            guard data.balance.firstYear.competitionAuthorityActive(s), s.companies[i].value("flags")["coll"].double != 0, s.random.chance(0.02) else { continue }
-            let co = s.companies[i]
-            let cur = World(state: s, data: data).currency(co)
-            let fine = jsRound(max(cur.scaledPrice(50000), (MarketMap.annualRevenue(co) + co.lastWeekRevenue * 20) * 0.08))
-            var f = co.value("flags"); f["coll"] = 0; s.companies[i].set("flags", f)
-            Payments.companyPays(&s, companyID: co.id, amount: fine, category: "fine", label: "Competition fine")
-            if let j = s.companyIndex(co.id) { s.companies[j].reputation = clamp(s.companies[j].reputation - 6, 0, 100) }
-            s.addMessage(from: "Competition authority", title: "Price collusion uncovered at \(co.name)",
-                         body: "The authority fined \(co.name) \(cur.display(fine)). Reputation took a hit.", companyID: co.id, tone: "bad")
-            s.news("Competition authority fines a local company for price fixing.", tone: "bad")
-        }
     }
 
     static func remember(_ s: inout GameState, key k: String, idx: [Int], data: GameData) {
@@ -509,51 +389,6 @@ public enum Rivals {
         s.companies[i].set("flags", f)
     }
 
-    static func priceWarWeek(_ s: inout GameState, _ i: Int, data: GameData) {
-        let co = s.companies[i]
-        let pw = co.value("flags")["pw"]
-        guard !pw.isNull else { return }
-        if co.status != .open { var f = co.value("flags"); f["pw"] = .null; s.companies[i].set("flags", f); return }
-        s.companies[i].priceLevel = -3
-        var f = co.value("flags")
-        f["pw"]["loss"] = .number(pw["loss"].double + Double(jsRound(co.value("lastW")["rev"].double * 0.3)))
-        s.companies[i].set("flags", f)
-        guard s.week >= pw["end"].int else { return }
-        let k = key(co)
-        let r = rivals(s, key: k).first { $0.id == pw["rid"].int }
-        endPriceWar(&s, companyID: co.id)
-        var h = HashedRandom("\(s.seed):pw:\(s.week):\(co.id)")
-        if let r = r, h.next() < pw["odds"].double {
-            removeRival(&s, key: k, id: r.id)
-            let to = pw["to"].isNull ? 0.6 : pw["to"].double
-            if let j = s.companyIndex(co.id) {
-                s.companies[j].awareness = min(100, s.companies[j].awareness + 6 + 10 * to)
-                if let bd = data.catalog[s.companies[j].type] { s.companies[j].size = min(bd.maxSize, s.companies[j].size + r.size * to * 0.25) }
-            }
-            if var mk = s.rest["mk"], !mk[k].isNull {
-                var riv = mk[k]["riv"].array
-                let oth = riv.reduce(0) { $0 + $1["size"].double }
-                if oth > 0 { for j in riv.indices { riv[j]["size"] = .number(jsRound((riv[j]["size"].double + r.size * (1 - to) * riv[j]["size"].double / oth) * 100) / 100) } }
-                mk[k]["riv"] = .array(riv); s.rest["mk"] = mk
-                if to < 0.5, let top = riv.max(by: { $0["size"].double < $1["size"].double }) {
-                    s.note("Most of \(r.name)'s customers went to \(top["name"].string), not to you.", tone: "bad", companyID: co.id)
-                }
-            }
-            s.note("\(r.name) could not survive the price war and closed. Its customers are up for grabs.", tone: "good", companyID: co.id)
-            s.news("\(r.name) closes after a price war.")
-        } else {
-            s.note("\(r?.name ?? "The rival") survived the price war.", tone: "bad", companyID: co.id)
-        }
-        if pw["share"].double >= 0.35, data.balance.firstYear.competitionAuthorityActive(s), h.next() < 0.3 {
-            let cur = World(state: s, data: data).currency(co)
-            let fine = Double(jsRound(max(cur.scaledPrice(50000), (co.books.year["rev"] ?? 0) * 0.05)))
-            Payments.companyPays(&s, companyID: co.id, amount: fine, category: "fine", label: "Competition fine")
-            if let j = s.companyIndex(co.id) { s.companies[j].reputation = clamp(s.companies[j].reputation - 5, 0, 100) }
-            s.addMessage(from: "Competition authority", title: "Abuse of a dominant position at \(co.name)",
-                         body: "The competition authority fined \(co.name) \(cur.display(fine)) for pricing to push out a rival.", companyID: co.id, tone: "bad")
-        }
-    }
-
     static func removeRival(_ s: inout GameState, key k: String, id: Int) {
         guard var mk = s.rest["mk"], !mk[k].isNull else { return }
         mk[k]["riv"] = .array(mk[k]["riv"].array.filter { $0["id"].int != id })
@@ -562,55 +397,6 @@ public enum Rivals {
         let delay = 26 + Int(HashedRandom.first("\(s.seed):vac:\(k):\(mk[k]["gone"].int)") * 40)
         mk[k]["vac"] = .number(Double(s.week + delay))
         s.rest["mk"] = mk
-    }
-
-    static func fortuneYear(_ s: inout GameState, data: GameData) {
-        guard var mk = s.rest["mk"] else { return }
-        let w = World(state: s, data: data)
-        let year = s.week / 52
-        var closing: [(key: String, id: Int)] = []
-        var expanding: [(key: String, id: Int)] = []
-        for k in mk.object.keys.sorted() {
-            var m = mk[k]
-            var riv = m["riv"].array
-            guard !riv.isEmpty else { continue }
-            let mine = s.companies.filter { $0.status == .open && key($0) == k }
-            for j in riv.indices {
-                var r = riv[j]
-                let st = strategyOf(r)
-                let price = effectivePrice(r, week: s.week)
-                var d = (s.economy.demand - 1) * 4 - (s.economy.policyRate - 0.04) * (st == "expander" ? 5 : 2) + (price - 0.95) * 1.5
-                switch st {
-                case "cheap": d -= 0.05
-                case "premium": d += (s.economy.demand - 1) * 2 + 0.05
-                case "quality": d += 0.04
-                default: d -= 0.12
-                }
-                for co in mine {
-                    if Pricing.priceIndex(co, w) / max(0.01, co.num("ig", 1)) < price - 0.08 { d -= 0.2 }
-                    if Reviews.rating(co) > 4.2 { d -= 0.1 }
-                    if co.awareness > 60 { d -= 0.05 }
-                }
-                if !(r["g27"].isNull || r["g27"].string.isEmpty || r["g27"].string == "0") { d += 0.15 }
-                d += (HashedRandom.first("\(s.seed):fort\(year):\(r["id"].int)") - 0.5) * 0.6
-                let f0 = fortuneOf(r)
-                let f = clamp(f0 + (1 - f0) * 0.15 + d, -1.5, 4)
-                r["fort"] = .number(jsRound(f * 100) / 100)
-                let g = clamp((f - 1) * 0.03, -0.06, 0.05) + (st == "expander" && f > 1 ? 0.03 : 0)
-                r["size"] = .number(clamp(jsRound(r["size"].double * (1 + g) * 100) / 100, 0.3, 2.2))
-                if st == "expander", f > 1.4, r["size"].double >= 0.9, HashedRandom.first("\(s.seed):expand\(year):\(r["id"].int)") < 0.35 {
-                    expanding.append((k, r["id"].int))
-                    m["hire"] = .object(["until": .number(Double(s.week + 52)), "f": 1.03])
-                }
-                if f < -0.5 { closing.append((k, r["id"].int)) }
-                riv[j] = r
-            }
-            m["riv"] = .array(riv)
-            mk[k] = m
-        }
-        s.rest["mk"] = mk
-        for x in expanding { expand(&s, key: x.key, id: x.id, data: data) }
-        for x in closing { bankrupt(&s, key: x.key, id: x.id, data: data) }
     }
 
     static func bankrupt(_ s: inout GameState, key k: String, id: Int, data: GameData) {

@@ -260,10 +260,6 @@ public extension GameEngine {
         }
     }
 
-    func marketCityProfile(cityID: String, countryCode: String) -> CityMarket.Profile? {
-        CityMarket.profile(cityID: cityID, countryCode: countryCode, state: state, data: data)
-    }
-
     var richListStanding: RichList.Standing { RichList.standing(state, data: data, context: context) }
     var awardYears: [Awards.Year] { Awards.years(state) }
 }

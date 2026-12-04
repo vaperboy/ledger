@@ -27,7 +27,8 @@ final class HomeSummaryTests: XCTestCase {
     func testTroubleCompanyMovesUp() throws {
         var e = try GameEngine.showcase(wealthy: false)
         let live: [Int] = e.state.companies.indices.filter { e.state.companies[$0].status.isLive }
-        try XCTSkipIf(live.count < 2)
+        XCTAssertGreaterThanOrEqual(live.count, 2)
+        guard live.count >= 2 else { return }
         let last: Int = try XCTUnwrap(live.last)
         e.update { (s: inout GameState, _, _) -> Void in s.companies[last].raw["cash"] = .number(-500) }
         let troubled: Int = e.state.companies[last].id

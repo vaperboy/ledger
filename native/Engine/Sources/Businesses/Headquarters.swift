@@ -64,7 +64,6 @@ public enum Headquarters {
         f += Luxury.fameBonus(s) + 4 * Double(Abroad.foreignCountries(s).count)
         return clamp(f, 0, 100)
     }
-    public static func fameLabel(_ f: Double) -> String { f >= 80 ? "World famous" : f >= 60 ? "Nationally famous" : f >= 40 ? "Well known in business" : f >= 20 ? "Known locally" : "Unknown" }
     public static func fameSalary(_ f: Double) -> Double { 0.75 + f / 55 }
 
     static func inflation(_ s: GameState, _ data: GameData) -> Double { World(state: s, data: data).inflationIndex }

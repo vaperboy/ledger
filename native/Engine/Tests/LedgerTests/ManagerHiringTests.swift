@@ -22,8 +22,8 @@ final class ManagerHiringTests: XCTestCase {
                 }
             }
         }
-        guard id != 0, e.state.company(id)?.staff.isEmpty == false else { throw XCTSkip("no company") }
-        if manager { guard e.state.company(id)?.managerID != nil else { throw XCTSkip("no manager hired") } }
+        guard id != 0, e.state.company(id)?.staff.isEmpty == false else { throw SetupFailure("no company") }
+        if manager { guard e.state.company(id)?.managerID != nil else { throw SetupFailure("no manager hired") } }
         return (e, id)
     }
 
@@ -75,7 +75,7 @@ final class ManagerHiringTests: XCTestCase {
     }
 
     func testNoOverfillOfAnOfficeAndNoHireWhenTheTeamIsComplete() throws {
-        guard let office = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 2).data.catalog.all.first(where: { $0.premisesKind == "office" && $0.family == "svc" && !$0.standardStaff.isEmpty }) else { throw XCTSkip("no office trade") }
+        guard let office = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 2).data.catalog.all.first(where: { $0.premisesKind == "office" && $0.family == "svc" && !$0.standardStaff.isEmpty }) else { throw SetupFailure("no office trade") }
         var (e, id) = try managed(2, trade: office.id)
         let role = e.state.company(id)!.staff[0].role
         XCTAssertFalse(e.managerMayHire(companyID: id, role: role, target: target(e, id, role)).allowed)
@@ -102,7 +102,7 @@ final class ManagerHiringTests: XCTestCase {
         let first = e.state.company(id)!.staff[0]
         let role = first.role, want = target(e, id, role)
         let have = e.state.company(id)!.staff.filter { $0.role == role }.count
-        guard have == want else { throw XCTSkip("team incomplete") }
+        guard have == want else { throw SetupFailure("team incomplete") }
         setLoad(&e, id, util: 0.4)
         XCTAssertFalse(e.managerMayHire(companyID: id, role: role, target: want).allowed)
         XCTAssertEqual(e.staffingPlan(companyID: id).first { $0.role == role }?.vacancies, 0)
@@ -143,7 +143,7 @@ final class ManagerHiringTests: XCTestCase {
     func testTheOwnersTargetIsFilledAndCanBeReset() throws {
         var (e, id) = try managed(7)
         let role = e.state.company(id)!.staff[0].role
-        if e.workplaces(companyID: id)?.free == 0 { throw XCTSkip("no free place") }
+        if e.workplaces(companyID: id)?.free == 0 { throw SetupFailure("no free place") }
         let have = e.staffingPlan(companyID: id).first { $0.role == role }?.filled ?? 0
         XCTAssertTrue(e.setHeadcountTarget(companyID: id, role: role, target: have + 1))
         var row = try XCTUnwrap(e.staffingPlan(companyID: id).first { $0.role == role })
@@ -239,7 +239,7 @@ final class ManagerHiringTests: XCTestCase {
         let p1 = try XCTUnwrap(e.growthPath(companyID: id, employeeID: who))
         XCTAssertGreaterThan(p1.readiness, p0.readiness)
         let wage0 = e.state.company(id)!.staff.first { $0.id == who }!.monthlyWage
-        guard p1.isReady else { throw XCTSkip("not ready: \(p1.missing)") }
+        guard p1.isReady else { throw SetupFailure("not ready: \(p1.missing)") }
         guard case .promoted = e.promote(companyID: id, employeeID: who) else { return XCTFail("a ready employee is promoted") }
         let co = e.state.company(id)!
         let m = co.staff.first { $0.id == who }

@@ -13,7 +13,7 @@ final class PhoneAppsTests: XCTestCase {
     }
 
     private func cafe(_ e: inout GameEngine, funds: Double = 60_000_000) throws -> Int {
-        guard case .success(let id) = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID) else { throw XCTSkip("no cafe") }
+        guard case .success(let id) = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID) else { throw SetupFailure("no cafe") }
         return id
     }
 
@@ -61,7 +61,7 @@ final class PhoneAppsTests: XCTestCase {
         XCTAssertGreaterThan(exp.shipping, std.shipping)
         XCTAssertNil(e.storeQuote(companyID: id, lines: [line], delivery: .own), "no delivery company of your own yet")
         XCTAssertNil(e.storeShipping().ownCompanyID)
-        guard case .success(let carrier) = e.startCompany(tradeID: "courier", cityID: e.state.player.cityID) else { throw XCTSkip("no courier") }
+        guard case .success(let carrier) = e.startCompany(tradeID: "courier", cityID: e.state.player.cityID) else { throw SetupFailure("no courier") }
         e.update { s, _, _ in if let i = s.companyIndex(carrier) { s.companies[i].status = .open } }
         let own = try XCTUnwrap(e.storeQuote(companyID: id, lines: [line], delivery: .own))
         XCTAssertGreaterThan(own.shipping, 0, "your own company charges a delivery fee")

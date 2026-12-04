@@ -9,7 +9,7 @@ final class SalesChannelTests: XCTestCase {
     private func openBrewery(_ e: inout GameEngine, channel: SalesChannel?) throws -> Int {
         let id = ChainsTests.start(&e, "brewery")
         for _ in 0..<70 where e.state.company(id)?.status != .open { ChainsTests.play(&e, days: 1) }
-        try XCTSkipUnless(e.state.company(id)?.status == .open, "the brewery did not open")
+        guard e.state.company(id)?.status == .open else { throw SetupFailure("the brewery did not open") }
         if let channel { setChannel(&e, id, channel) }
         return id
     }

@@ -15,11 +15,6 @@ public extension GameEngine {
         return jsRound((cur.scaledPrice(2500) + cur.scaledPrice(15000) * co.size) / 500) * 500
     }
 
-    func rebrandCost(companyID: Int) -> Double {
-        guard let co = state.company(companyID) else { return 0 }
-        return jsRound(context.currency(co.countryCode, state).scaledPrice(40000) * co.size / 1000) * 1000
-    }
-
     func renameCooldownLeft(companyID: Int) -> Int {
         guard let co = state.company(companyID), let last = co.value("nameLog").array.last else { return 0 }
         return max(0, last["w"].int + Self.renameCooldownWeeks - state.week)
