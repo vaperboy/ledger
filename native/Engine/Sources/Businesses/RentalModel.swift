@@ -298,10 +298,10 @@ public enum RentalModel {
         }
         let outsourced = cover < 0.8 && need > 0 ? rent * 0.07 : 0
         co.properties = props
-        var fm = co.value("fm")
+        var fm = co.value(CompanyKey.tradeModel)
         fm["assets"] = 0
         fm["cover"] = .number(cover)
-        co.set("fm", fm)
+        co.set(CompanyKey.tradeModel, fm)
         s.companies[i] = co
         let util = units > 0 ? occU / units : 0
         return CompanyWeek.WeekContext(units: occU, rev: rent, cogs: upkeep + ptax + outsourced, D: units, cap: units, util: util, price: bd.ticket, paidDuringWeek: 0)
@@ -319,9 +319,9 @@ public enum RentalModel {
             if tenant == "evict" {
                 let cost = Currency(country: data.countries.resolve(s.companies[i].countryCode, orHome: s.homeCountryCode), rates: ExchangeRates(drift: s.exchangeRates.values)).scaledPrice(12000)
                 Payments.companyPays(&s, companyID: id, amount: cost, category: "oth", label: "Eviction costs")
-                var mods = s.companies[i].value("mods").array
+                var mods = s.companies[i].value(CompanyKey.modifiers).array
                 mods.append(.object(["k": "dem", "m": 0.97, "w": 6]))
-                s.companies[i].set("mods", .array(mods))
+                s.companies[i].set(CompanyKey.modifiers, .array(mods))
             } else {
                 let cur = Currency(country: data.countries.resolve(s.companies[i].countryCode, orHome: s.homeCountryCode), rates: ExchangeRates(drift: s.exchangeRates.values))
                 Payments.book(&s, companyID: id, category: "loss", amount: tenant == "plan" ? cur.scaledPrice(4000) : cur.scaledPrice(9000))

@@ -274,7 +274,7 @@ public enum GovernmentBridge {
         var body = "An audit of \(name) found \(a.route.title.lowercased()). It must hand back and pay \(cur.display(paid))."
         if a.suspends, s.companies[i].status == .open {
             s.companies[i].status = .closed
-            s.companies[i].set("closeW", RouteRules.suspensionWeeks); s.companies[i].set("closeTot", RouteRules.suspensionWeeks); s.companies[i].set("idle", 0)
+            s.companies[i].set(CompanyKey.closedWeeksLeft, RouteRules.suspensionWeeks); s.companies[i].set("closeTot", RouteRules.suspensionWeeks); s.companies[i].set(CompanyKey.idle, 0)
             body += " It is shut for \(RouteRules.suspensionWeeks) weeks."
         }
         if a.closes {

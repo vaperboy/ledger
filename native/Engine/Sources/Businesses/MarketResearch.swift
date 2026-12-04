@@ -154,7 +154,7 @@ public enum MarketResearch {
 
     static func benchmark(_ s: GameState, _ co: Company, _ bd: Trade, _ w: World) -> [String] {
         let mine = Pricing.priceIndex(co, w) / max(0.01, co.num("ig", 1))
-        let mkt = s.rest["mk"]?[Rivals.key(co)]["pi"] ?? .null
+        let mkt = s.rest[StateKey.cityMarkets]?[Rivals.key(co)]["pi"] ?? .null
         let market = mkt.isNull ? 1 : mkt.double
         var out = ["Your prices are \(pct(mine / max(0.01, market) - 1)) against the market average."]
         let rivals = Rivals.rivals(s, for: co)

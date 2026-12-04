@@ -12,7 +12,7 @@ public enum PlayerDeals {
     public static func daysText(_ days: Int) -> String { days == 1 ? "1 day" : "\(days) days" }
 
     public static func applicationsOpen(_ co: Company) -> Bool {
-        let f = co.value("fr")
+        let f = co.value(CompanyKey.franchisor)
         return f["on"].bool && !f["closed"].bool
     }
 
@@ -22,20 +22,20 @@ public enum PlayerDeals {
 
     @discardableResult
     public static func setFranchiseApplications(_ s: inout GameState, companyID: Int, open: Bool) -> Bool {
-        guard let i = s.companyIndex(companyID), s.companies[i].status.isLive, s.companies[i].value("fr")["on"].bool else { return false }
-        var f = s.companies[i].value("fr")
+        guard let i = s.companyIndex(companyID), s.companies[i].status.isLive, s.companies[i].value(CompanyKey.franchisor)["on"].bool else { return false }
+        var f = s.companies[i].value(CompanyKey.franchisor)
         if open { f["closed"] = .null } else { f["closed"] = .bool(true) }
-        s.companies[i].set("fr", f)
+        s.companies[i].set(CompanyKey.franchisor, f)
         return true
     }
 
     @discardableResult
     public static func setFranchiseTerms(_ s: inout GameState, companyID: Int, royalty: Double, support: Int) -> Bool {
-        guard let i = s.companyIndex(companyID), s.companies[i].status.isLive, s.companies[i].value("fr")["on"].bool else { return false }
-        var f = s.companies[i].value("fr")
+        guard let i = s.companyIndex(companyID), s.companies[i].status.isLive, s.companies[i].value(CompanyKey.franchisor)["on"].bool else { return false }
+        var f = s.companies[i].value(CompanyKey.franchisor)
         f["roy"] = .number(min(0.10, max(0.04, royalty)))
         f["supp"] = .number(Double(min(1, max(0, support))))
-        s.companies[i].set("fr", f)
+        s.companies[i].set(CompanyKey.franchisor, f)
         return true
     }
 
@@ -55,7 +55,7 @@ public enum PlayerDeals {
     @discardableResult
     public static func addPlayerApplicant(_ s: inout GameState, companyID: Int, applicant a: PlayerApplicant) -> Bool {
         guard isOpenToPlayers(s, companyID: companyID), let i = s.companyIndex(companyID), a.capital > 0, !a.name.isEmpty, !a.profileCode.isEmpty else { return false }
-        var f = s.companies[i].value("fr")
+        var f = s.companies[i].value(CompanyKey.franchisor)
         guard f["on"].bool, f["units"].array.count + f["app"].array.count < 14 else { return false }
         var apps = f["app"].array
         if apps.contains(where: { $0["pc"].string == a.profileCode }) || f["units"].array.contains(where: { $0["pc"].string == a.profileCode }) { return false }
@@ -64,7 +64,7 @@ public enum PlayerDeals {
                              "exp": .number(Double(max(0, a.experience))), "pers": .string(pers), "age": .number(Double(a.age)), "w": .number(Double(s.week)),
                              "pat": .number(Franchising.patience[pers] ?? 3), "pl": .bool(true), "pc": .string(a.profileCode)]))
         f["app"] = .array(apps)
-        s.companies[i].set("fr", f)
+        s.companies[i].set(CompanyKey.franchisor, f)
         s.addMessage(kind: "info", from: a.name, title: "A player wants a unit of \(s.companies[i].name)", body: "\(a.name) (\(a.profileCode)) applied to your franchise. Talk terms before the offer ends.",
                      companyID: companyID, tone: "good")
         return true
@@ -74,25 +74,25 @@ public enum PlayerDeals {
 
     @discardableResult
     public static func answerApplication(_ s: inout GameState, brandID: String, answer: FranchiseAnswer) -> Bool {
-        guard FranchiseBrands.application(s, brandID)["st"].string == "pending", s.rest["pfb"]?[brandID]["srv"].bool == true else { return false }
-        let name: String = s.rest["pfb"]?[brandID]["name"].string ?? "The brand"
+        guard FranchiseBrands.application(s, brandID)["st"].string == "pending", s.rest[StateKey.ownFranchiseBrands]?[brandID]["srv"].bool == true else { return false }
+        let name: String = s.rest[StateKey.ownFranchiseBrands]?[brandID]["name"].string ?? "The brand"
         switch answer {
         case .accepted:
-            s.rest["fbApps", default: .object([:])][brandID]["st"] = "invited"
-            s.rest["fbApps", default: .object([:])][brandID]["exp"] = .number(Double(s.week + 8))
+            s.rest[StateKey.franchiseApplications, default: .object([:])][brandID]["st"] = "invited"
+            s.rest[StateKey.franchiseApplications, default: .object([:])][brandID]["exp"] = .number(Double(s.week + 8))
             s.addMessage(kind: "info", from: name, title: "\(name) wants to talk",
                          body: "The owner accepted your application and invites you to discuss terms. The invitation stands for eight weeks.", tone: "good")
         case .declined:
-            s.rest["fbApps", default: .object([:])][brandID]["st"] = "refused"
+            s.rest[StateKey.franchiseApplications, default: .object([:])][brandID]["st"] = "refused"
             var lock = s.rest["fbLock"] ?? .object([:])
             lock[brandID] = .number(Double(s.week + 26))
             s.rest["fbLock"] = lock
             s.addMessage(kind: "info", from: name, title: "\(name) declines your application",
                          body: "The owner is not taking you on right now. Build a record and try again later.", tone: "bad")
         case .expired:
-            var apps = s.rest["fbApps"]?.object ?? [:]
+            var apps = s.rest[StateKey.franchiseApplications]?.object ?? [:]
             apps[brandID] = nil
-            s.rest["fbApps"] = .object(apps)
+            s.rest[StateKey.franchiseApplications] = .object(apps)
             s.addMessage(kind: "info", from: name, title: "\(name) did not answer", body: "Your application lapsed without an answer. You can apply again.", tone: "n")
         }
         return true
@@ -131,7 +131,7 @@ public enum PlayerDeals {
 
     public static func franchiseListing(_ s: GameState, companyID: Int, ownerID: String, ownerName: String, profileCode: String, linkKey: String, data: GameData) -> FranchiseListing? {
         guard let co = s.company(companyID), co.status.isLive else { return nil }
-        let f = co.value("fr")
+        let f = co.value(CompanyKey.franchisor)
         guard f["on"].bool else { return nil }
         let cur = World(state: s, data: data).currency(co)
         let ref = max(0.0001, cur.scaledPrice(100_000) / 100_000)
@@ -262,7 +262,7 @@ public enum PlayerDeals {
             s.companies[i].reputation = max(s.companies[i].reputation, min(80, 40 + l.reputation * 0.4))
             s.companies[i].awareness = max(s.companies[i].awareness, 30 + l.size * 15)
             PriceMoves.addModifier(&s, i, key: "dem", multiplier: 1 - Rivals.loyaltyDip, weeks: Double(Rivals.loyaltyDipWeeks))
-            var flags = s.companies[i].value("flags"); flags["acq"] = .number(Double(s.week)); flags["integ"] = .number(Double(s.week)); s.companies[i].set("flags", flags)
+            var flags = s.companies[i].value(CompanyKey.flags); flags["acq"] = .number(Double(s.week)); flags["integ"] = .number(Double(s.week)); s.companies[i].set(CompanyKey.flags, flags)
             _ = OpeningChecklist.open(&s, companyIndex: i, data: data)
         }
         s.note("You bought \(l.companyName) from \(l.ownerName). Its customers now belong to you.", tone: "good", companyID: id)
@@ -281,33 +281,33 @@ public enum PlayerDeals {
     }
 
     static func listedShare(_ s: GameState, _ co: Company) -> Double {
-        guard let raw = (s.rest["sales"]?.array ?? []).first(where: { $0["co"].int == co.id }), !raw["pct"].isNull, raw["pct"].int < 100 else { return 1 }
+        guard let raw = (s.rest[StateKey.saleListings]?.array ?? []).first(where: { $0["co"].int == co.id }), !raw["pct"].isNull, raw["pct"].int < 100 else { return 1 }
         return Double(raw["pct"].int) / 100 * co.ownership / 100
     }
 
     public static func playerListingUntil(_ s: GameState, companyID: Int) -> Int? {
-        guard let raw = (s.rest["sales"]?.array ?? []).first(where: { $0["co"].int == companyID }), !raw["pl"].isNull else { return nil }
+        guard let raw = (s.rest[StateKey.saleListings]?.array ?? []).first(where: { $0["co"].int == companyID }), !raw["pl"].isNull else { return nil }
         return raw["pl"].int
     }
 
     @discardableResult
     public static func showToPlayers(_ s: inout GameState, companyID: Int, days: Int) -> Bool {
         guard offerDays.contains(days) || days == biddingDays else { return false }
-        var list = s.rest["sales"]?.array ?? []
+        var list = s.rest[StateKey.saleListings]?.array ?? []
         guard let k = list.firstIndex(where: { $0["co"].int == companyID }) else { return false }
         list[k]["pl"] = .number(Double(today(s) + days))
-        s.rest["sales"] = .array(list)
+        s.rest[StateKey.saleListings] = .array(list)
         return true
     }
 
     public static func weekly(_ s: inout GameState) {
         let now = today(s)
-        var list = s.rest["sales"]?.array ?? []
+        var list = s.rest[StateKey.saleListings]?.array ?? []
         var changed = false
         for k in list.indices where !list[k]["pl"].isNull && list[k]["pl"].int < now {
             list[k]["pl"] = .null
             changed = true
         }
-        if changed { s.rest["sales"] = .array(list) }
+        if changed { s.rest[StateKey.saleListings] = .array(list) }
     }
 }

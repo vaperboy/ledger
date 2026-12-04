@@ -122,7 +122,7 @@ public enum Failure {
 
     static func forcedSale(_ s: inout GameState, companyIndex i: Int, data: GameData, context: FinanceContext) {
         let br = s.chainStores(of: s.companies[i])
-        if br.count >= 2, let chainID = Optional(s.companies[i].value("chain").int) {
+        if br.count >= 2, let chainID = Optional(s.companies[i].value(CompanyKey.chain).int) {
             for c in br { HeldMoney.settle(&s, companyID: c.id) }
             let parts = br.map { c in (c, s.company(c.id).map { jsRound(Valuation.companyValue($0, state: s, trades: data.catalog) * $0.ownership / 100 * 0.6) } ?? 0) }
             let v = parts.reduce(0) { $0 + $1.1 }
@@ -159,7 +159,7 @@ public enum Failure {
         TaxSettlement.collectIfRefused(&s, context: context)
         TaxSettlement.refresh(&s, data: data, context: context)
         CreditorPressure.weekly(&s, data: data)
-        var od = s.rest["flags"]?["od"].int ?? 0
+        var od = s.rest[StateKey.flags]?["od"].int ?? 0
         let phase = data.balance.firstYear.bankruptcyActive(week: s.week)
         let choosingTaxPayment = s.inbox.contains { $0.status == "open" && $0.actionID == PersonalFinance.dueAction }
         if s.cash < -s.overdraftLimit && choosingTaxPayment {
@@ -186,9 +186,9 @@ public enum Failure {
                 }
             }
         } else { od = 0 }
-        var flags = s.rest["flags"] ?? .object([:])
+        var flags = s.rest[StateKey.flags] ?? .object([:])
         flags["od"] = .number(Double(od))
-        s.rest["flags"] = flags
+        s.rest[StateKey.flags] = flags
         let nw = Valuation.netWorth(s, trades: data.catalog).total
         let live = s.companies.filter { $0.status.isLive }
         guard phase else { return }

@@ -165,10 +165,10 @@ public enum FinanceItems {
         if mw > 0 { let f = max(0.05, 1 - keptWeight) / mw; for k in managed.indices { managed[k].ratio *= f } }
         kept.append(contentsOf: managed)
         SalesItems.store(&s, i, kept)
-        var rec = s.companies[i].value("itemsv2").isNull ? [:] : s.companies[i].value("itemsv2").object
+        var rec = s.companies[i].value(CompanyKey.items).isNull ? [:] : s.companies[i].value(CompanyKey.items).object
         let live = Set(kept.map { $0.id })
         for id in rec.keys where !live.contains(id) { rec.removeValue(forKey: id) }
-        s.companies[i].set("itemsv2", .object(rec))
+        s.companies[i].set(CompanyKey.items, .object(rec))
         for b in list {
             var r = ItemModels.record(s.companies[i], itemID: b.id) ?? ItemModels.Record(id: b.id, model: b.model)
             r.model = b.model

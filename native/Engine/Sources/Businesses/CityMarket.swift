@@ -155,7 +155,7 @@ public enum CityMarket {
             let share: Double
             if let c = cls { share = country.shareAbove(tables.base * c.need, in: city) } else { share = 1 }
             let key = bd.id + "|" + city.id
-            let mk = state?.rest["mk"]?[key]
+            let mk = state?.rest[StateKey.cityMarkets]?[key]
             let rivals = (mk == nil || mk!.isNull) ? expectedRivals(trade: bd, country: country, city: city, tables: tables) : mk!["n"].double
             trades.append(TradeDemand(tradeID: bd.id, name: bd.name, tier: tier, affordableShare: share,
                                       demandFactor: clamp(pow(affordRatio(trade: bd.id, priceMultiplier: 1, country: country, city: city, tables: tables), cls?.lean ?? 0),

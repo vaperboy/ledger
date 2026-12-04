@@ -70,7 +70,7 @@ public enum SupplyDeals {
     }
 
     public static func governedBy(_ s: GameState, _ co: Company, input: String) -> String? {
-        let f = co.value("franchise")
+        let f = co.value(CompanyKey.franchisee)
         if f["fran"].bool, franchiseStandard(co, input: input) != nil {
             return "Your franchise agreement with \(f["brandName"].isNull ? "the franchisor" : f["brandName"].string) requires its approved supplier for this."
         }
@@ -80,7 +80,7 @@ public enum SupplyDeals {
     }
 
     public static func franchiseStandard(_ co: Company, input: String) -> SupplierSwitch? {
-        let f = co.value("franchise")
+        let f = co.value(CompanyKey.franchisee)
         guard f["fran"].bool, !f["supStd"][input].isNull else { return nil }
         return decode(f["supStd"][input])
     }
@@ -133,7 +133,7 @@ public enum SupplyDeals {
         var committed: [Int: Double] = [:]
         var lines: [ChainLine] = []
         for co in Chains.stores(s, ch) {
-            let f = co.value("franchise")
+            let f = co.value(CompanyKey.franchisee)
             let free = f["fran"].bool && f["supStd"][input].isNull
             let same = isCurrent(s, co, input: input, change)
             var reason: String? = nil

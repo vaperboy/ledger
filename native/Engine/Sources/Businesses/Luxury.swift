@@ -63,7 +63,7 @@ public enum Luxury {
         public var isEstate: Bool { item.category == "estates" }
     }
 
-    static func record(_ s: GameState) -> [JSONValue] { s.rest["lux"]?.array ?? [] }
+    static func record(_ s: GameState) -> [JSONValue] { s.rest[StateKey.luxury]?.array ?? [] }
 
     public static func pieces(_ s: GameState) -> [Piece] {
         record(s).compactMap { x in
@@ -78,7 +78,7 @@ public enum Luxury {
 
     public enum Result: Equatable, Sendable { case ok, notEnoughCash, unknownItem, notPossible }
 
-    static func save(_ s: inout GameState, _ list: [JSONValue]) { s.rest["lux"] = .array(list) }
+    static func save(_ s: inout GameState, _ list: [JSONValue]) { s.rest[StateKey.luxury] = .array(list) }
 
     @discardableResult
     public static func buy(_ s: inout GameState, itemID: String, price: Double? = nil) -> Result {
@@ -299,7 +299,7 @@ public enum Luxury {
         Payments.playerPays(&s, cost, label: "Retreat on the island")
         s.rest["ret56"] = .number(Double(s.week))
         for i in s.companies.indices where s.companies[i].managerID != nil && s.companies[i].status == .open {
-            s.companies[i].set("mood", .number(min(100, (s.companies[i].value("mood").isNull ? 60 : s.companies[i].value("mood").double) + 3)))
+            s.companies[i].set(CompanyKey.mood, .number(min(100, (s.companies[i].value(CompanyKey.mood).isNull ? 60 : s.companies[i].value(CompanyKey.mood).double) + 3)))
         }
         s.addMessage(kind: "info", from: "The island", title: "A retreat on the island", body: "Your managers came. Three days of talk, sailing and long dinners. People remember who invites them to a place like this.", tone: "good")
         return .ok

@@ -7,7 +7,7 @@ import Finance
 enum ManagerHeads {
     static func head(_ s: GameState, _ co: Company, _ key: String) -> Person? { ManagerModel.person(s, ManagerModel.team(co)["heads"][key]) }
 
-    static func has(_ co: Company, _ key: String) -> Bool { co.value("tm")[key].double > 0 }
+    static func has(_ co: Company, _ key: String) -> Bool { co.value(CompanyKey.teamHeads)[key].double > 0 }
 
     static func actor(_ s: GameState, _ co: Company, _ key: String, manager n: Person) -> (person: Person, tag: String) {
         guard let h = head(s, co, key) else { return (n, "") }
@@ -29,7 +29,7 @@ enum ManagerHeads {
 
     static func operations(_ s: inout GameState, _ ci: Int, _ bd: Trade, head h: Person, quality q: Double, utilisation util: Double, demand D: Double, capacity cap: Double, data: GameData) {
         let co = s.companies[ci]
-        guard s.week % 3 == 0, cap > 0, util > 0.9, D > cap * 1.12, co.value("flags")["mgrCool"].double <= 0,
+        guard s.week % 3 == 0, cap > 0, util > 0.9, D > cap * 1.12, co.value(CompanyKey.flags)["mgrCool"].double <= 0,
               let p = ManagerModel.bottleneckProposal(s, co, bd, data: data) else { return }
         ManagerModel.propose(&s, ci, p, h, q, data: data)
     }

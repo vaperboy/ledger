@@ -40,7 +40,7 @@ public enum OwnerHours {
     public static func adjustWeek(_ s: inout GameState, data: GameData) {
         if s.rest["ownHrsFixed"]?.bool == true { return }
         var used = 0.0
-        let startups = (s.rest["founded"]?.array ?? []).filter { $0["st"].string == "live" }
+        let startups = (s.rest[StateKey.foundedStartups]?.array ?? []).filter { $0["st"].string == "live" }
         used += startups.reduce(0) { $0 + $1["sw"]["selfH"].double + $1["sw16"]["selfH"].double }
         for i in s.companies.indices {
             let co = s.companies[i]

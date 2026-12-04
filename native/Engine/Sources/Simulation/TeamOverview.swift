@@ -105,7 +105,7 @@ public extension GameEngine {
         var vacancies: [TeamOverview.Vacancy] = []
         var cards: [Headquarters.Scorecard] = []
         var members: [TeamOverview.Member] = []
-        let chains = s.rest["chains"]?.array ?? []
+        let chains = s.rest[StateKey.chains]?.array ?? []
 
         for co in s.companies where co.status.isLive {
             let trade = data.catalog[co.type]
@@ -114,14 +114,14 @@ public extension GameEngine {
             let runner = first?.name ?? TeamOverview.you
             let delegated = first != nil
             let wages = co.staff.reduce(0) { $0 + $1.monthlyWage } + (co.managerID != nil ? co.managerMonthlyWage : 0)
-            let chainID = co.value("chain").isNull ? nil : co.value("chain").int
+            let chainID = co.value(CompanyKey.chain).isNull ? nil : co.value(CompanyKey.chain).int
             var mine: [TeamOverview.Issue] = []
             func add(_ kind: TeamOverview.Issue.Kind, _ title: String, _ detail: String, _ sev: Int, by: String, msg: Int? = nil) {
                 mine.append(.init(id: "\(kind.rawValue)-\(co.id)-\(msg ?? 0)", kind: kind, companyID: co.id, chainID: chainID, messageID: msg,
                                   title: title, detail: detail, severity: sev, handledBy: by))
             }
 
-            if !co.value("pr29")["late"].isNull { add(.payroll, "Wages are late at \(co.name)", "Staff have not been paid in full. Unpaid wages lead to claims and fines.", 3, by: TeamOverview.you) }
+            if !co.value(CompanyKey.payroll)["late"].isNull { add(.payroll, "Wages are late at \(co.name)", "Staff have not been paid in full. Unpaid wages lead to claims and fines.", 3, by: TeamOverview.you) }
             else if wages > 0 && co.cash < wages && co.status == .open { add(.cash, "\(co.name) has less cash than a month of wages", "Next payday may not be covered. Move money in or cut costs.", 2, by: TeamOverview.you) }
 
             let someoneRunsIt = (co.ownerHours > 0 || OwnerHours.crewRuns(co))
@@ -130,10 +130,10 @@ public extension GameEngine {
             }
             if co.managerID != nil {
                 let above = bosses.dropFirst().first?.name ?? TeamOverview.you
-                if !co.value("mgrNotice").isNull {
+                if !co.value(CompanyKey.managerNotice).isNull {
                     add(.managerLeaving, "The manager of \(co.name) is leaving", "Hire a successor before the notice ends so they can hand over.", 3, by: above)
                 } else {
-                    let started = co.value("mgrW0").isNull ? s.week : co.int("mgrW0")
+                    let started = co.value(CompanyKey.managerStartWeek).isNull ? s.week : co.int(CompanyKey.managerStartWeek)
                     if s.week - started >= 13, let tr = trade, ManagerModel.quality(co, tr, people: s.people) < 0.35 {
                         add(.managerWeak, "The manager of \(co.name) is struggling", "Results are weak after three months. Coach, replace or limit their authority.", 2, by: above)
                     }
@@ -169,7 +169,7 @@ public extension GameEngine {
                                chainName: chainName,
                                score: card?.score,
                                managerQuality: co.managerID == nil ? nil : trade.map { ManagerModel.quality(co, $0, people: s.people) },
-                               managerLeaving: co.managerID != nil && !co.value("mgrNotice").isNull))
+                               managerLeaving: co.managerID != nil && !co.value(CompanyKey.managerNotice).isNull))
             issues += mine
 
             if co.status == .open && trade?.family != "club" {
@@ -181,7 +181,7 @@ public extension GameEngine {
                     v.post = "mgr"
                     if let a = HierarchyHiring.appointer(s, post: .storeManager(companyID: co.id), data: data) { v.hirerName = a.name; v.hirerTitle = a.title; v.hirerAuthority = a.level }
                     vacancies.append(v)
-                } else if co.managerID != nil && !co.value("mgrNotice").isNull {
+                } else if co.managerID != nil && !co.value(CompanyKey.managerNotice).isNull {
                     var v = TeamOverview.Vacancy(id: "mgr-\(co.id)", title: title, scope: "store", place: co.name,
                                                  detail: "The manager is working their notice; a successor hired now can hand over.", companyID: co.id, chainID: chainID, needed: true, employer: co.name)
                     v.post = "mgr"
@@ -252,7 +252,7 @@ public extension GameEngine {
 
         let established = Headquarters.established(s)
         let groupEmployer = Headquarters.employerName(s, data)
-        let md = s.rest["org56"]?["md"] ?? .null
+        let md = s.rest[StateKey.groupOrganisation]?["md"] ?? .null
         if !md.isNull, let p = s.people[md["npc"].int] {
             members.append(.init(id: "md", name: p.name, role: "Group managing director", scope: "group", employer: groupEmployer, monthlyWage: md["wage"].double, companyID: nil, chainID: nil, personID: p.id))
         } else if established && s.companies.filter({ $0.status.isLive }).count >= 2 {
@@ -261,7 +261,7 @@ public extension GameEngine {
             v.post = "md"
             vacancies.append(v)
         }
-        if let c = s.rest["group"]?["ceo"], !c.isNull, let p = s.people[c["npc"].int] {
+        if let c = s.rest[StateKey.groupLeadership]?["ceo"], !c.isNull, let p = s.people[c["npc"].int] {
             members.append(.init(id: "gceo", name: p.name, role: "Group CEO", scope: "group", employer: groupEmployer, monthlyWage: c["wage"].double, companyID: nil, chainID: nil, personID: p.id))
         }
         for r in regs where r["payCo"].isNull {

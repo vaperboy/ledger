@@ -21,7 +21,7 @@ public extension GameEngine {
 
     func documentState(companyID: Int, document: String) -> (status: String, weeksLeft: Int) {
         guard let co = state.company(companyID) else { return ("", 0) }
-        let d = co.value("docs")[document]
+        let d = co.value(CompanyKey.documents)[document]
         return (d["st"].string, max(0, d["done"].int - state.week))
     }
     func documentFee(companyID: Int, document: String) -> Double {
@@ -120,7 +120,7 @@ public extension GameEngine {
     }
 
     func masterFranchiseCountries(companyID: Int) -> [Country] {
-        guard let co = state.company(companyID), co.value("fr")["on"].bool else { return [] }
+        guard let co = state.company(companyID), co.value(CompanyKey.franchisor)["on"].bool else { return [] }
         return data.countries.countries.filter { $0.code != co.countryCode && CompanySetup.banReason(co.type, country: $0) == nil }
     }
 
@@ -202,7 +202,7 @@ public extension GameEngine {
             if s.companies[i].cash >= t.fee {
                 Payments.companyPays(&s, companyID: id, amount: t.fee, category: "oth", label: "Franchise entry fee: \(b.name)")
                 FranchiseBrands.applyToCompany(&s, companyIndex: i, brand: b, terms: t, data: d)
-                var m = s.rest["fbApps"]?.object ?? [:]; m[brandID] = nil; s.rest["fbApps"] = .object(m)
+                var m = s.rest[StateKey.franchiseApplications]?.object ?? [:]; m[brandID] = nil; s.rest[StateKey.franchiseApplications] = .object(m)
             } else {
                 s.note("Not enough funding for the franchise fee, so \(s.companies[i].name) starts independent.", tone: "bad", companyID: id)
             }

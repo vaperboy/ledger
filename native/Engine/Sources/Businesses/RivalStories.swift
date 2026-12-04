@@ -31,7 +31,7 @@ public enum RivalStories {
     }
 
     public static func timeline(_ s: GameState, companyID: Int? = nil, rivalID: Int? = nil, limit: Int = 12) -> [Move] {
-        (s.rest["rvs"]?["tl"].array ?? []).filter {
+        (s.rest[StateKey.rivalStories]?["tl"].array ?? []).filter {
             (companyID == nil || $0["co"].int == companyID) && (rivalID == nil || $0["rid"].int == rivalID)
         }.prefix(limit).map { Move(week: $0["w"].int, rivalID: $0["rid"].int, text: $0["rn"].string + " " + $0["t"].string, effect: $0["e"].int) }
     }
@@ -106,8 +106,8 @@ public enum RivalStories {
             let country = data.countries[co.countryCode] ?? data.countries.countries[0]
             let others = country.cities.filter { $0.id != co.cityID }
             let town = others.isEmpty ? "a nearby town" : others[Int(h.next() * Double(others.count)) % others.count].name
-            let n = (s.rest["rvs"]?["br"]["\(r.id)"].int ?? 0) + 1
-            var st = s.rest["rvs"] ?? .object([:]); st["br"]["\(r.id)"] = .number(Double(n)); s.rest["rvs"] = st
+            let n = (s.rest[StateKey.rivalStories]?["br"]["\(r.id)"].int ?? 0) + 1
+            var st = s.rest[StateKey.rivalStories] ?? .object([:]); st["br"]["\(r.id)"] = .number(Double(n)); s.rest[StateKey.rivalStories] = st
             text = n == 1 ? "opened a second branch in \(town)." : "opened another site in \(town)."; effect = -1
             Rivals.mutate(&s, key: k, id: r.id) { $0["size"] = .number(min(1.9, jsRound(($0["size"].double + 0.08) * 100) / 100)); $0["fort"] = .number(Rivals.fortuneOf($0) - 0.05) }
         case .cut:
@@ -132,24 +132,24 @@ public enum RivalStories {
             text = "landed a steady contract and is back on its feet."; effect = -1
             Rivals.mutate(&s, key: k, id: r.id) { $0["fort"] = .number(Rivals.fortuneOf($0) + 0.25) }
         }
-        var st = s.rest["rvs"] ?? .object([:])
+        var st = s.rest[StateKey.rivalStories] ?? .object([:])
         var tl = st["tl"].array
         tl.insert(.object(["w": .number(Double(week)), "rid": .number(Double(r.id)), "rn": .string(r.name), "co": .number(Double(co.id)), "t": .string(text), "e": .number(Double(effect))]), at: 0)
         if tl.count > timelineKept { tl.removeLast(tl.count - timelineKept) }
         st["tl"] = .array(tl)
-        s.rest["rvs"] = st
+        s.rest[StateKey.rivalStories] = st
         if kind == .cut { offerWar(&s, co: co, rival: r, data: data) }
     }
 
     static func decisionReady(_ s: GameState) -> Bool {
-        let last = s.rest["rvs"]?["last"].int ?? -99
+        let last = s.rest[StateKey.rivalStories]?["last"].int ?? -99
         return s.week - last >= decisionGap && !s.inbox.contains { $0.status == "open" && handlesAnswer($0.actionID) }
     }
 
     static func markDecision(_ s: inout GameState) {
-        var st = s.rest["rvs"] ?? .object([:])
+        var st = s.rest[StateKey.rivalStories] ?? .object([:])
         st["last"] = .number(Double(s.week))
-        s.rest["rvs"] = st
+        s.rest[StateKey.rivalStories] = st
     }
 
     static func offerWar(_ s: inout GameState, co: Company, rival r: Rivals.Rival, data: GameData) {

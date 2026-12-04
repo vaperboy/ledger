@@ -168,9 +168,9 @@ public extension GameEngine {
             if rival < 0.8 { out.append(Insight(id: "rivals", symbol: "person.2", text: "Competitors are taking about \(Int(saturating: jsRound((1 - rival) * 100)))% of the customers you would otherwise have. Their prices and number matter here.", tone: .warn)) }
             _ = bd
         }
-        let open = co.value("compl").array.filter { $0["st"].string == "open" }.count
+        let open = co.value(CompanyKey.complaints).array.filter { $0["st"].string == "open" }.count
         if open > 0 { out.append(Insight(id: "compl", symbol: "text.bubble", text: "\(open) customer complaint\(open == 1 ? "" : "s") waiting. Unanswered ones turn into bad reviews.", tone: .bad)) }
-        if co.value("flags")["mktPausedWeek"].double >= Double(state.week - 4), co.value("flags")["mktPausedWeek"].double > 0 {
+        if co.value(CompanyKey.flags)["mktPausedWeek"].double >= Double(state.week - 4), co.value(CompanyKey.flags)["mktPausedWeek"].double > 0 {
             out.append(Insight(id: "mkt", symbol: "pause.circle", text: "Campaigns are paused because paying for them would break your cash reserve.", tone: .warn))
         }
         if hist.count >= 6 {
@@ -240,7 +240,7 @@ public extension GameEngine {
             f.profitPerWeek = last.profit / 4.33
             if hist.count >= 2 { f.profitChangePerWeek = (last.profit - hist[hist.count - 2].profit) / 4.33 }
         }
-        f.weeks = co.value("wkHist").array.map { (j: JSONValue) -> OperationsFigures.Week in
+        f.weeks = co.value(CompanyKey.weekHistory).array.map { (j: JSONValue) -> OperationsFigures.Week in
             let served: Double = j["u"].isNull ? min(j["D"].double, j["cap"].double) : j["u"].double
             return OperationsFigures.Week(week: j["w"].int, demand: j["D"].double, capacity: j["cap"].double, served: served)
         }

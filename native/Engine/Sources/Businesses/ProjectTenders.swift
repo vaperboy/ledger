@@ -92,7 +92,7 @@ public enum ProjectTenders {
 
     public static func qualification(_ t: Tender, _ co: Company, week: Int) -> Qualification {
         let years = Double(week - co.foundedWeek) / 52
-        let r = co.int("rvN") >= 5 ? Pricing.rating(co) : 0
+        let r = co.int(CompanyKey.reviewCount) >= 5 ? Pricing.rating(co) : 0
         if t.minimumYears > 0 && years < t.minimumYears { return Qualification(ok: false, reason: "Needs a year in business") }
         if t.minimumRating > 0 && r < t.minimumRating { return Qualification(ok: false, reason: String(format: "Needs %.1f stars", t.minimumRating)) }
         return Qualification(ok: true, reason: nil)
@@ -100,7 +100,7 @@ public enum ProjectTenders {
 
     public static func qualityScore(_ co: Company, higher q: Bool, history: [String: JSONValue]) -> Double {
         let h = history[String(co.id)] ?? .object([:])
-        let r = co.int("rvN") >= 5 ? (Pricing.rating(co) - 2.5) / 2.5 : 0.35
+        let r = co.int(CompanyKey.reviewCount) >= 5 ? (Pricing.rating(co) - 2.5) / 2.5 : 0.35
         return clamp(0.15 + r * 0.4 + (co.reputation - 50) / 200 + min(0.15, h["ok"].double * 0.05) - h["bad"].double * 0.12 + (q ? 0.12 : 0), 0.05, 1)
     }
 
@@ -248,7 +248,7 @@ public enum ProjectTenders {
         if t.isVolume { VolumeTenders.startContract(&s, t, co, priceFactor: pf, higherQuality: higherQuality); return }
         guard let i = s.companyIndex(co.id), let bd = data.catalog[co.type] else { return }
         let tw = bd.traits
-        var fm = s.companies[i].value("fm")
+        var fm = s.companies[i].value(CompanyKey.tradeModel)
         var jobs = fm["jobs"].array
         let wks = max(2, jsRound((tw["wks"] ?? 6) * (1.2 + s.random.next() * 0.6)))
         let cf = max(0.05, (((tw["mat"] ?? 0.5) + (tw["sub"] ?? 0)) * (1 + s.random.gauss() * (tw["over"] ?? 0.1))) / pf)
@@ -256,6 +256,6 @@ public enum ProjectTenders {
                                        "delay": 0, "w0": .number(Double(s.week)), "due": .number(Double(s.week) + wks), "client": .string(t.buyer), "pub": .number(t.isPublicBuyer ? 1 : 0)]
         jobs.append(.object(job))
         fm["jobs"] = .array(jobs)
-        s.companies[i].set("fm", fm)
+        s.companies[i].set(CompanyKey.tradeModel, fm)
     }
 }

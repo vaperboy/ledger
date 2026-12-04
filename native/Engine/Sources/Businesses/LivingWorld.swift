@@ -90,7 +90,7 @@ public enum LivingWorld {
             }
         }
         var delivery: Int?
-        if !closed, DailyTrade.kind(bd) == .goods, !co.value("shelf").isNull, Shelf.isDeliveryDay(bd, weekday: wd) {
+        if !closed, DailyTrade.kind(bd) == .goods, !co.value(CompanyKey.shelf).isNull, Shelf.isDeliveryDay(bd, weekday: wd) {
             let r = HashedRandom.first("\(s.seed):dlv:\(co.id):\(s.week):\(s.day)")
             delivery = p.from == 0 ? 5 : max(0, p.from - 1 - Int(r * 2))
         }

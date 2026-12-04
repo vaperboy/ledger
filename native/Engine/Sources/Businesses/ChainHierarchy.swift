@@ -95,7 +95,7 @@ extension ManagerModel {
         let H = co.value("wh56").array.suffix(4)
         guard H.count == 4 else { return nil }
         let d = H.reduce(0) { $0 + $1["d"].double } / 4, u = H.reduce(0) { $0 + $1["u"].double } / 4
-        let off = co.value("off")["price"].double
+        let off = co.value(CompanyKey.storeRules)["price"].double
         if d > 1.25 && u >= 0.95 && off < 2 { return (off + 1, "up", "far more customers than we can serve (about \(Int(saturating: jsRound(d * 100)))% of what we can do), and the store is full") }
         if d < 0.6 && u < 0.55 && off > -2 { return (off - 1, "down", "the store is only about \(Int(saturating: jsRound(u * 100)))% busy") }
         if off != 0 && d >= 0.8 && d <= 1.1 { return (0, "back", "customers and capacity are back in balance") }
@@ -169,14 +169,14 @@ extension ManagerModel {
 
     static func organisationWeekly(_ s: inout GameState, data: GameData, context fc: FinanceContext) {
         guard s.week % 4 == 1 else { return }
-        for co in s.companies where co.status == .open && co.value("asst")["npc"].int != 0 && s.people[co.value("asst")["npc"].int] != nil && co.quality < 60 && Double(s.week) - (co.value("org56c").isNull ? -99 : co.num("org56c")) >= 26 {
+        for co in s.companies where co.status == .open && co.value(CompanyKey.assistant)["npc"].int != 0 && s.people[co.value(CompanyKey.assistant)["npc"].int] != nil && co.quality < 60 && Double(s.week) - (co.value("org56c").isNull ? -99 : co.num("org56c")) >= 26 {
             let cur = World(state: s, data: data).currency(co)
             let cost = cur.roundedStep(cur.scaledPrice(450) * Double(max(1, co.staff.count)), about: 100)
             if co.cash < cost * 3 { continue }
             if let i = s.companyIndex(co.id) { s.companies[i].set("org56c", s.week) }
             if co.managerID != nil, withinBudget(co, amount: cost, s, data: data) {
                 runOrganisation(&s, .object(["a": "course", "co": .number(Double(co.id)), "cost": .number(cost)]), data: data, context: fc)
-                s.note("\(s.people[co.value("asst")["npc"].int]?.name ?? "The assistant") (assistant) booked a course for the team at \(co.name), approved by \(s.people[co.managerID!]?.name ?? "the manager"): service had slipped.", tone: "n", companyID: co.id)
+                s.note("\(s.people[co.value(CompanyKey.assistant)["npc"].int]?.name ?? "The assistant") (assistant) booked a course for the team at \(co.name), approved by \(s.people[co.managerID!]?.name ?? "the manager"): service had slipped.", tone: "n", companyID: co.id)
             }
         }
         for ch in Chains.list(s) {

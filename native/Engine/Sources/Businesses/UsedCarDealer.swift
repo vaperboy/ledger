@@ -52,7 +52,7 @@ public enum UsedCarDealer {
 
     public static func stockItems(_ co: Company, week: Int) -> [UsedCarStockItem] {
         let m = markup(co)
-        return co.value("stk").array.map { c in
+        return co.value(CompanyKey.vehicleStock).array.map { c in
             let job = c["job"], fixed = c["fx"].bool
             let status = !job.isNull ? "repair" : !c["done"].bool ? "new" : (!fixed && c["rq"].double > 0 && !c["skip"].bool) ? "quoted" : "ready"
             let age = max(0, week - c["wk"].int)

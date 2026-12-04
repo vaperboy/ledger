@@ -35,7 +35,7 @@ public enum MarketEvents {
 
     @discardableResult
     public static func log(_ s: inout GameState, _ kind: MarketEvent.Kind, title: String, detail: String, companyID: Int? = nil, amount: Double? = nil, tone: String = "n", employeeID: Int? = nil, consequence: String = "") -> Bool {
-        var m = s.rest["mev"] ?? .object([:])
+        var m = s.rest[StateKey.marketEvents] ?? .object([:])
         let existing = m["log"].array
         let today = dayKey(s)
         let thisWeek = existing.filter { $0["d"].int / 7 == s.week }
@@ -54,12 +54,12 @@ public enum MarketEvents {
         if list.count > cap { list.removeFirst(list.count - cap) }
         m["log"] = .array(list)
         m["next"] = .number(Double(id))
-        s.rest["mev"] = m
+        s.rest[StateKey.marketEvents] = m
         return true
     }
 
     public static func events(_ s: GameState, limit: Int) -> [MarketEvent] {
-        let list = s.rest["mev"]?["log"].array ?? []
+        let list = s.rest[StateKey.marketEvents]?["log"].array ?? []
         return list.suffix(max(0, limit)).reversed().compactMap { e in
             guard let k = MarketEvent.Kind(rawValue: e["k"].string) else { return nil }
             return MarketEvent(id: e["i"].int, day: e["d"].int, kind: k, title: e["t"].string, detail: e["x"].string,
@@ -77,7 +77,7 @@ public enum MarketEvents {
 
     public static func notePayment(_ s: inout GameState, companyID: Int, amount: Double, from: String) {
         guard amount > 0 else { return }
-        var m = s.rest["mev"] ?? .object([:])
+        var m = s.rest[StateKey.marketEvents] ?? .object([:])
         var pay = m["pay"]
         let today = dayKey(s)
         if pay["d"].isNull || pay["d"].int != today { pay = .object(["d": .number(Double(today)), "m": .object([:])]) }
@@ -87,11 +87,11 @@ public enum MarketEvents {
         byCo[key] = .object(["a": .number(amount), "f": .string(from)])
         pay["m"] = byCo
         m["pay"] = pay
-        s.rest["mev"] = m
+        s.rest[StateKey.marketEvents] = m
     }
 
     public static func largestPayment(_ s: GameState, companyID: Int?) -> (amount: Double, from: String, companyID: Int)? {
-        guard let pay = s.rest["mev"]?["pay"], !pay["d"].isNull, pay["d"].int == dayKey(s) else { return nil }
+        guard let pay = s.rest[StateKey.marketEvents]?["pay"], !pay["d"].isNull, pay["d"].int == dayKey(s) else { return nil }
         var best: (amount: Double, from: String, companyID: Int)?
         for key in pay["m"].object.keys.sorted() {
             guard let cid = Int(key), companyID == nil || companyID == cid else { continue }
@@ -102,8 +102,8 @@ public enum MarketEvents {
     }
 
     static func record(_ s: inout GameState) {
-        guard let mk = s.rest["mk"], !mk.object.isEmpty else { return }
-        var m = s.rest["mev"] ?? .object([:])
+        guard let mk = s.rest[StateKey.cityMarkets], !mk.object.isEmpty else { return }
+        var m = s.rest[StateKey.marketEvents] ?? .object([:])
         var pi = m["pi"]
         for key in mk.object.keys.sorted() where !mk[key]["pi"].isNull {
             var L = pi[key].array
@@ -112,15 +112,15 @@ public enum MarketEvents {
             pi[key] = .array(L)
         }
         m["pi"] = pi
-        s.rest["mev"] = m
+        s.rest[StateKey.marketEvents] = m
     }
 
     public static func trend(_ s: GameState, companyID: Int) -> MarketTrend {
         guard let co = s.company(companyID) else { return MarketTrend(priceIndexChangeThisMonth: 0, points: []) }
         let key = Rivals.key(co)
-        let samples = (s.rest["mev"]?["pi"][key].array ?? []).map { (day: $0[0].int, v: $0[1].double) }
+        let samples = (s.rest[StateKey.marketEvents]?["pi"][key].array ?? []).map { (day: $0[0].int, v: $0[1].double) }
         let current: Double = {
-            let v = s.rest["mk"]?[key]["pi"] ?? .null
+            let v = s.rest[StateKey.cityMarkets]?[key]["pi"] ?? .null
             return v.isNull ? 1 : v.double
         }()
         let now = dayKey(s)
@@ -142,7 +142,7 @@ public enum MarketEvents {
     static let thanksWeeks = 13
 
     public static func acknowledgeRecognition(_ s: inout GameState, eventID: Int) -> String? {
-        var m = s.rest["mev"] ?? .object([:])
+        var m = s.rest[StateKey.marketEvents] ?? .object([:])
         var list = m["log"].array
         guard let k = list.firstIndex(where: { $0["i"].int == eventID }), list[k]["k"].string == MarketEvent.Kind.recognition.rawValue, !list[k]["w"].isNull else { return "That is not a recognition event." }
         if list[k]["ack"].bool { return "You have already thanked them." }
@@ -154,7 +154,7 @@ public enum MarketEvents {
         s.companies[ci].staff = st
         list[k]["ack"] = .bool(true)
         m["log"] = .array(list)
-        s.rest["mev"] = m
+        s.rest[StateKey.marketEvents] = m
         s.note("You thanked \(s.people[pid]?.name ?? "a team member") at \(s.companies[ci].name).", tone: "good", companyID: s.companies[ci].id)
         return nil
     }
@@ -163,14 +163,14 @@ public enum MarketEvents {
         record(&s)
         MarketPressure.prune(&s)
         guard s.companies.contains(where: { $0.status.isLive }) else { return }
-        var seen = s.rest["mev"]?["seen"] ?? .object([:])
+        var seen = s.rest[StateKey.marketEvents]?["seen"] ?? .object([:])
         sweepEconomy(&s, &seen, data: data)
         sweepCountries(&s, &seen, data: data)
         sweepAnniversaries(&s)
         sweepRivals(&s, &seen, data: data)
-        var m = s.rest["mev"] ?? .object([:])
+        var m = s.rest[StateKey.marketEvents] ?? .object([:])
         m["seen"] = seen
-        s.rest["mev"] = m
+        s.rest[StateKey.marketEvents] = m
     }
 
     static func costChange(_ s: GameState, key: String, from old: Double, to new: Double, data: GameData) -> (company: Company, weekly: Double)? {
@@ -237,7 +237,7 @@ public enum MarketEvents {
     static func sweepRivals(_ s: inout GameState, _ seen: inout JSONValue, data: GameData) {
         var listedNow: [JSONValue] = []
         let hadSale = !seen["sale"].isNull
-        for key in (s.rest["mk"]?.object.keys.sorted() ?? []) {
+        for key in (s.rest[StateKey.cityMarkets]?.object.keys.sorted() ?? []) {
             guard let co = s.companies.first(where: { $0.status.isLive && Rivals.key($0) == key }) else { continue }
             for r in Rivals.rivals(s, key: key) where r.forSale {
                 listedNow.append(.number(Double(r.id)))

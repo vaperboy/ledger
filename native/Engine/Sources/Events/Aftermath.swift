@@ -75,9 +75,9 @@ public enum Aftermath {
     static func extras(_ s: inout GameState, _ i: Int, fx: JSONValue, data: GameData) {
         let co = s.companies[i]
         if fx["premUp"].double != 0 {
-            var f = s.companies[i].value("flags")
+            var f = s.companies[i].value(CompanyKey.flags)
             f["premUp"] = fx["premUp"]; f["premUntil"] = .number(Double(s.week) + fx["premWeeks"].double)
-            s.companies[i].set("flags", f)
+            s.companies[i].set(CompanyKey.flags, f)
             s.note("\(co.name): insurance premiums +\(Int(saturating: (fx["premUp"].double * 100).rounded()))% for \(fx["premWeeks"].int) weeks.", tone: "bad", companyID: co.id)
         }
         if !fx["next"].isNull {
@@ -86,12 +86,12 @@ public enum Aftermath {
         }
         if fx["cyberTarget"].bool { queue(&s, i, "breachclaim", delay: 4, why: "Customers hit by the leak may claim damages.") }
         if fx["cyberLvl"].double != 0 || fx["cyberTrain"].bool || fx["cyberTarget"].bool {
-            var c = s.companies[i].value("cy56")
+            var c = s.companies[i].value(CompanyKey.cyber)
             var said: [String] = []
             if fx["cyberLvl"].double != 0 && c["lvl"].int < fx["cyberLvl"].int { c["lvl"] = fx["cyberLvl"]; said.append("security raised to managed") }
             if fx["cyberTrain"].bool { c["tr"] = .number(Double(s.week)); said.append("staff trained") }
             if fx["cyberTarget"].bool { c["target"] = .number(Double(s.week + 26)); said.append("left open: attackers see an easy target for 26 weeks") }
-            s.companies[i].set("cy56", c)
+            s.companies[i].set(CompanyKey.cyber, c)
             s.note("\(co.name): \(said.joined(separator: ", ")).", tone: fx["cyberTarget"].bool ? "bad" : "good", companyID: co.id)
         }
     }

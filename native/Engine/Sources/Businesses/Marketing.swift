@@ -111,13 +111,13 @@ public enum Marketing {
 
     public static func decay(_ co: Company) -> Double {
         let core = clamp(0.955 - max(0, 55 - co.reputation) * 0.0015 - max(0, 55 - co.quality) * 0.001 + clamp((co.reputation - 60) * 0.0004, 0, 0.012), 0.9, 0.968)
-        let spend = co.value("mkt").object.sorted(by: { $0.key < $1.key }).reduce(0) { $0 + $1.value["b"].double }
+        let spend = co.value(CompanyKey.marketing).object.sorted(by: { $0.key < $1.key }).reduce(0) { $0 + $1.value["b"].double }
         return spend > 0 ? core : core * 0.96
     }
 
     public static func organicAwareness(_ co: Company, _ bd: Trade, _ w: World) -> Double {
         if bd.normalDemand == 0 || ["fin", "energy", "club", "rent"].contains(bd.family) { return 0 }
-        let prem = co.value("prem")
+        let prem = co.value(CompanyKey.premises)
         let kind = prem["kind"].string
         let foot = !prem.isNull && Competition.isFootTraffic(kind)
         let destinations: [String: Double] = ["skires": 38, "indoorski": 30, "fun": 24, "airline": 30, "hotel": 24, "shipping": 24, "vineyard": 22]
@@ -169,7 +169,7 @@ public enum Marketing {
     public static func weekly(_ s: inout GameState, companyIndex i: Int, _ bd: Trade, data: GameData, tables: MarketingTables) {
         var co = s.companies[i]
         let w = World(state: s, data: data)
-        var mkt = co.value("mkt")
+        var mkt = co.value(CompanyKey.marketing)
         var mktEnd = co.value("mktEnd")
         for (k, endWeek) in mktEnd.object.sorted(by: { $0.key < $1.key }) {
             if mkt[k].isNull { mktEnd = removing(mktEnd, k); continue }
@@ -178,17 +178,17 @@ public enum Marketing {
                 s.note("\(co.name): the \(tables.channels[k]?.name ?? "marketing") campaign has run its length and stopped.", tone: "n", companyID: co.id)
             }
         }
-        co.set("mkt", mkt); co.set("mktEnd", mktEnd)
+        co.set(CompanyKey.marketing, mkt); co.set("mktEnd", mktEnd)
         var gain = 0.0, spend = 0.0
         var primeTimeActive = false
-        let planned = co.value("mkt").object.sorted(by: { $0.key < $1.key }).reduce(0) { $0 + $1.value["b"].double }
+        let planned = co.value(CompanyKey.marketing).object.sorted(by: { $0.key < $1.key }).reduce(0) { $0 + $1.value["b"].double }
         let reserve = Delegation.cashReserveWeeks * FinanceContext(countries: data.countries, trades: data.catalog).weeklyCost(co, s)
         let paused = planned > 0 && co.cash - planned < reserve
-        if paused { var f = co.value("flags"); f["mktPausedWeek"] = .number(Double(s.week)); co.set("flags", f) }
+        if paused { var f = co.value(CompanyKey.flags); f["mktPausedWeek"] = .number(Double(s.week)); co.set(CompanyKey.flags, f) }
         if paused && s.week % 4 == 0 {
             s.note("\(co.name): campaigns are paused this week, the company does not have the cash to pay for them and keep its reserve.", tone: "warn", companyID: co.id)
         }
-        for (k, m) in co.value("mkt").object.sorted(by: { $0.key < $1.key }) {
+        for (k, m) in co.value(CompanyKey.marketing).object.sorted(by: { $0.key < $1.key }) {
             guard !paused, let c = tables.channels[k] else { continue }
             var eff = strength(co, bd, w, channel: c, budget: m["b"].double, since: m["since"].double, tables: tables)
             if c.isHighVariance {
@@ -207,10 +207,10 @@ public enum Marketing {
             if let a = agency { Payments.companyReceives(&s, companyID: a.id, amount: spend * 0.85, category: "rev", label: "Marketing for \(co.name)") }
             co = s.companies[i]
         }
-        let wom = co.num("wom")
-        if wom > 0.4 { gain += wom * 0.2; co.set("wom", wom * 0.88) } else { co.set("wom", 0) }
+        let wom = co.num(CompanyKey.wordOfMouth)
+        if wom > 0.4 { gain += wom * 0.2; co.set(CompanyKey.wordOfMouth, wom * 0.88) } else { co.set(CompanyKey.wordOfMouth, 0) }
         if s.hasHeadOffice("mkt") { gain *= 1.1 }
-        if co.value("tm")["mkt"].double > 0 { gain *= 1 + 0.14 * co.value("tm")["mkt"].double }
+        if co.value(CompanyKey.teamHeads)["mkt"].double > 0 { gain *= 1 + 0.14 * co.value(CompanyKey.teamHeads)["mkt"].double }
         gain *= RoleEffects.awarenessFactor(co)
         if co.flag("brdMkt") { gain *= 1.05 }
         gain *= tables.ret.gain
@@ -259,7 +259,7 @@ public enum Marketing {
     public static func estimate(_ co: Company, channel: String, weeklyBudget: Double, state s: GameState, data: GameData, tables: MarketingTables) -> Estimate? {
         guard let c = tables.channels[channel], let bd = data.catalog[co.type] else { return nil }
         let w = World(state: s, data: data)
-        let mkt = co.value("mkt")
+        let mkt = co.value(CompanyKey.marketing)
         func expected(_ ch: MarketingChannel) -> Double { ch.isPrimeTime ? 0.872 : ch.isHighVariance ? 0.886 : 1 }
         var others = 0.0
         for (k, m) in mkt.object.sorted(by: { $0.key < $1.key }) where k != channel {
@@ -320,7 +320,7 @@ public enum Marketing {
         let hooks = tables.viralByTrade[co.type] ?? tables.viralByFamily[bd.family] ?? ["tiktok", "meta"]
         var fit = 0.0
         for k in hooks {
-            if let m = co.value("mkt")[k] as JSONValue?, !m.isNull, let c = tables.channels[k] {
+            if let m = co.value(CompanyKey.marketing)[k] as JSONValue?, !m.isNull, let c = tables.channels[k] {
                 fit += min(1, m["b"].double / (c.scale(in: w.currency(co)) * 0.7)) * (c.isHighVariance ? 1.4 : 1)
             }
         }
@@ -330,11 +330,11 @@ public enum Marketing {
         if co.quality >= 70 && co.reputation >= 65 { p += 0.0004 }
         if !s.random.chance(p) { return }
         let size = s.random.range(28, 60)
-        co.set("hype", min(100, co.num("hype") + size))
-        co.set("wom", co.num("wom") + size * 0.3)
+        co.set(CompanyKey.hype, min(100, co.num(CompanyKey.hype) + size))
+        co.set(CompanyKey.wordOfMouth, co.num(CompanyKey.wordOfMouth) + size * 0.3)
         s.companies[i] = co
         for j in s.companies.indices where s.companies[j].id != co.id && s.companies[j].type == co.type && s.companies[j].status == .open {
-            if s.random.chance(0.5) { s.companies[j].set("hype", min(100, s.companies[j].num("hype") + size * 0.25)) }
+            if s.random.chance(0.5) { s.companies[j].set(CompanyKey.hype, min(100, s.companies[j].num(CompanyKey.hype) + size * 0.25)) }
         }
         s.addMessage(from: "Market", title: "\(co.name) is suddenly everywhere", body: "A post about \(co.name) is spreading fast. The buzz brings people in. Whether it lasts depends on how you deliver.", companyID: co.id, tone: "good")
     }

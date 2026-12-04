@@ -15,17 +15,17 @@ public enum PriceMoves {
     public static func discountOptions(_ type: String) -> [Int] { [10, 15, 20, 25, 30, 40].filter { $0 <= maxDiscount(type) } }
 
     static func addModifier(_ s: inout GameState, _ i: Int, key: String, multiplier m: Double, weeks: Double) {
-        var mods = s.companies[i].value("mods").array
+        var mods = s.companies[i].value(CompanyKey.modifiers).array
         mods.append(.object(["k": .string(key), "m": .number(m), "w": .number(jsRound(weeks))]))
-        s.companies[i].set("mods", .array(mods))
+        s.companies[i].set(CompanyKey.modifiers, .array(mods))
     }
 
     public static func weekly(_ s: inout GameState, data: GameData) {
         for i in s.companies.indices where s.companies[i].status == .open {
             let co = s.companies[i]
             let base = data.balance.priceMultiplier(level: co.priceLevel)
-            let pref = co.value("pref16").isNull ? base : co.num("pref16")
-            s.companies[i].set("pref16", jsRound((pref + (base - pref) * 0.18) * 10000) / 10000)
+            let pref = co.value(CompanyKey.referencePrice).isNull ? base : co.num(CompanyKey.referencePrice)
+            s.companies[i].set(CompanyKey.referencePrice, jsRound((pref + (base - pref) * 0.18) * 10000) / 10000)
             SalesItems.weeklyTick(&s, i)
             ItemModels.weeklyTick(&s, i, data: data)
             ItemHooks.weekly(&s, i, data: data)
@@ -34,7 +34,7 @@ public enum PriceMoves {
             hist.append(.array([.number(Double(s.week)), .number(jsRound(base * 1000) / 1000)]))
             if hist.count > 10 { hist.removeFirst(hist.count - 10) }
             s.companies[i].set("ph16", .array(hist))
-            let c = co.value("camp16")
+            let c = co.value(CompanyKey.campaign)
             guard !c.isNull else { continue }
             if Double(s.week) < c["end"].double {
                 var cw = co.value("cw16").array
@@ -43,7 +43,7 @@ public enum PriceMoves {
                 s.companies[i].set("cw16", .array(cw))
                 var h = HashedRandom("\(s.seed):fake:\(s.week):\(co.id)")
                 if c["fake"].double > 0, !c["caught"].bool, h.next() < 0.2 {
-                    var camp = c; camp["caught"] = true; s.companies[i].set("camp16", camp)
+                    var camp = c; camp["caught"] = true; s.companies[i].set(CompanyKey.campaign, camp)
                     let cur = World(state: s, data: data).currency(co)
                     let fine = (cur.scaledPrice(40000) * clamp(co.size, 0.5, 3) / 1000).rounded() * 1000
                     Payments.companyPays(&s, companyID: co.id, amount: fine, category: "fine", label: "Consumer authority: misleading discount")
@@ -57,7 +57,7 @@ public enum PriceMoves {
                     addModifier(&s, i, key: "dem", multiplier: 1 - c["pct"].double / 100 * 0.35, weeks: 1)
                 }
                 s.note("The \(c["pct"].int)% discount at \(co.name) has ended.", tone: "n", companyID: co.id)
-                s.companies[i].set("camp16", .null)
+                s.companies[i].set(CompanyKey.campaign, .null)
             }
         }
     }
@@ -81,13 +81,13 @@ public enum PriceMoves {
         guard let i = s.companyIndex(companyID), s.companies[i].status == .open || s.companies[i].status == .closed else { return nil }
         let b = data.balance
         let old = b.priceMultiplier(level: s.companies[i].priceLevel)
-        if s.companies[i].value("pref16").isNull { s.companies[i].set("pref16", old) }
+        if s.companies[i].value(CompanyKey.referencePrice).isNull { s.companies[i].set(CompanyKey.referencePrice, old) }
         if s.companies[i].value("ph16").isNull { s.companies[i].set("ph16", .array([.array([.number(Double(s.week)), .number(jsRound(old * 1000) / 1000)])])) }
         let bounds = b.priceBounds(tradeID: s.companies[i].type)
         let nb = clamp(old * (1 + d), bounds.low, bounds.high)
         s.companies[i].priceLevel = clamp(b.priceLevel(multiplier: nb), -3, 3)
         s.companies[i].set("chose", 1)
-        var f = s.companies[i].value("flags"); f["priceAt"] = .number(Double(s.week)); s.companies[i].set("flags", f)
+        var f = s.companies[i].value(CompanyKey.flags); f["priceAt"] = .number(Double(s.week)); s.companies[i].set(CompanyKey.flags, f)
         return nb / old - 1
     }
 
@@ -96,13 +96,13 @@ public enum PriceMoves {
         guard maxDiscount(s.companies[i].type) >= percent, percent > 0 else { return "This trade does not discount that deep." }
         guard Pricing.discount(s.companies[i], s.week) == 0 else { return "A discount is already running." }
         let rose = raisedWeeksAgo(s.companies[i], week: s.week, balance: data.balance)
-        s.companies[i].set("camp16", .object(["pct": .number(Double(percent)), "end": .number(Double(s.week + weeks)), "w0": .number(Double(s.week)), "fake": .number(Double(rose))]))
+        s.companies[i].set(CompanyKey.campaign, .object(["pct": .number(Double(percent)), "end": .number(Double(s.week + weeks)), "w0": .number(Double(s.week)), "fake": .number(Double(rose))]))
         return nil
     }
 
     public static func endCampaign(_ s: inout GameState, companyID: Int) {
         guard let i = s.companyIndex(companyID) else { return }
-        s.companies[i].set("camp16", .null)
+        s.companies[i].set(CompanyKey.campaign, .null)
     }
 
     public static func managerStep(_ s: inout GameState, _ ci: Int, up: Bool, balance b: Balance) {
@@ -122,7 +122,7 @@ public enum PriceMoves {
         guard let co0 = s.company(companyID), let bd = data.catalog[co0.type], bd.normalDemand > 0 else { return nil }
         let w = World(state: s, data: data), b = data.balance
         var co = co0
-        if co.value("pref16").isNull { co.set("pref16", b.priceMultiplier(level: co.priceLevel)) }
+        if co.value(CompanyKey.referencePrice).isNull { co.set(CompanyKey.referencePrice, b.priceMultiplier(level: co.priceLevel)) }
         let isGoods = ["retail", "prod"].contains(bd.family)
         let cap = isGoods ? Double.infinity : CapacityModel.compute(co, bd, w).capacity * (bd.family == "svc" ? 1.1 : 1)
         let e0 = Pricing.priceIndex(co, w), D0 = DemandModel.compute(co, bd, w).customers
@@ -130,9 +130,9 @@ public enum PriceMoves {
         let bounds = b.priceBounds(tradeID: co.type)
         let nb = clamp(old * (1 + d), bounds.low, bounds.high)
         co.priceLevel = clamp(b.priceLevel(multiplier: nb), -3, 3)
-        if cp > 0 { co.set("camp16", .object(["pct": .number(Double(cp)), "end": .number(Double(s.week + 9)), "w0": .number(Double(s.week))])) }
+        if cp > 0 { co.set(CompanyKey.campaign, .object(["pct": .number(Double(cp)), "end": .number(Double(s.week + 9)), "w0": .number(Double(s.week))])) }
         let e1 = Pricing.priceIndex(co, w), D1 = DemandModel.compute(co, bd, w).customers
-        if cp == 0 { co.set("pref16", nb) }
+        if cp == 0 { co.set(CompanyKey.referencePrice, nb) }
         let D2 = DemandModel.compute(co, bd, w).customers
         let u0 = min(D0, cap), u1 = min(D1, cap), u2 = min(D2, cap)
         var m0: Double? = nil, m1: Double? = nil

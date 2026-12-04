@@ -17,7 +17,7 @@ public enum Satisfaction {
 
     static func complaintsWeek(_ s: inout GameState, _ i: Int, _ bd: Trade, data: GameData) {
         guard s.companies[i].status == .open, !Pricing.noWorkFamilies.contains(bd.family) else { return }
-        var list = s.companies[i].value("compl").array
+        var list = s.companies[i].value(CompanyKey.complaints).array
         let q = s.companies[i].quality
         let util = s.companies[i].lastWeek.utilization
         if s.random.chance(clamp(0.035 + (62 - q) * 0.004 + (util > 0.97 ? 0.03 : 0), 0.008, 0.22)) {
@@ -27,7 +27,7 @@ public enum Satisfaction {
             let text = s.random.pick(complaintTexts[bd.family] ?? complaintTexts["svc"]!)
             list.insert(.object(["id": .number(Double(s.makeID())), "w": .number(Double(s.week)), "who": .string(who), "t": .string(text), "sev": .number(Double(sev)), "st": "open"]), at: 0)
         }
-        s.companies[i].set("compl", .array(list))
+        s.companies[i].set(CompanyKey.complaints, .array(list))
         let mgrID = s.companies[i].managerID
         for k in 0..<list.count {
             guard list[k]["st"].string == "open" else { continue }
@@ -37,25 +37,25 @@ public enum Satisfaction {
                 let refund = managerRefunds(&s, i, bd, severity: c["sev"].int, data: data)
                 let good = s.random.chance(0.55 + sk * 0.4)
                 resolve(&s, i, bd, complaintAt: k, refund ? .refund : .sorry, good: good, data: data)
-                var l = s.companies[i].value("compl").array; l[k]["by"] = "mgr"; s.companies[i].set("compl", .array(l))
+                var l = s.companies[i].value(CompanyKey.complaints).array; l[k]["by"] = "mgr"; s.companies[i].set(CompanyKey.complaints, .array(l))
             } else if let sk = ManagerModel.assistantSkill(s.companies[i], duty: "comp", people: s.people) {
                 let refund = managerRefunds(&s, i, bd, severity: c["sev"].int, data: data)
                 resolve(&s, i, bd, complaintAt: k, refund ? .refund : .sorry, good: s.random.chance(0.55 + sk * 0.4), data: data)
-                var l = s.companies[i].value("compl").array; l[k]["by"] = "asst"; s.companies[i].set("compl", .array(l))
+                var l = s.companies[i].value(CompanyKey.complaints).array; l[k]["by"] = "asst"; s.companies[i].set(CompanyKey.complaints, .array(l))
             } else if Delegation.staffAnswerComplaints(s, s.companies[i]) && c["sev"].int <= 2 {
                 let refund = managerRefunds(&s, i, bd, severity: c["sev"].int, data: data)
                 resolve(&s, i, bd, complaintAt: k, refund ? .refund : .sorry, good: s.random.chance(0.75), data: data)
-                var l = s.companies[i].value("compl").array; l[k]["by"] = "staff"; s.companies[i].set("compl", .array(l))
+                var l = s.companies[i].value(CompanyKey.complaints).array; l[k]["by"] = "staff"; s.companies[i].set(CompanyKey.complaints, .array(l))
             } else if s.week - c["w"].int >= 2 {
                 resolve(&s, i, bd, complaintAt: k, .ignore, good: nil, data: data)
                 s.note("A complaint at \(s.companies[i].name) went unanswered. The customer left a bad review.", tone: "bad", companyID: s.companies[i].id)
             }
         }
-        var l = s.companies[i].value("compl").array
-        if l.count > 30 { l.removeLast(l.count - 30); s.companies[i].set("compl", .array(l)) }
+        var l = s.companies[i].value(CompanyKey.complaints).array
+        if l.count > 30 { l.removeLast(l.count - 30); s.companies[i].set(CompanyKey.complaints, .array(l)) }
     }
 
-    public static func openComplaints(_ co: Company) -> [JSONValue] { co.value("compl").array.filter { $0["st"].string == "open" } }
+    public static func openComplaints(_ co: Company) -> [JSONValue] { co.value(CompanyKey.complaints).array.filter { $0["st"].string == "open" } }
 
     static func refundAmount(ticket tk: Double, severity: Int, _ cur: Currency) -> Double {
         Double(severity) * min(tk * 1.5, cur.scaledPrice(1500) + tk * 0.06)
@@ -76,7 +76,7 @@ public enum Satisfaction {
 
     @discardableResult
     static func resolve(_ s: inout GameState, _ i: Int, _ bd: Trade, complaintAt k: Int, _ answer: Answer, good: Bool?, data: GameData) -> Bool? {
-        var list = s.companies[i].value("compl").array
+        var list = s.companies[i].value(CompanyKey.complaints).array
         guard list.indices.contains(k) else { return nil }
         let sev = list[k]["sev"].int
         list[k]["st"] = .string(answer.rawValue)
@@ -101,7 +101,7 @@ public enum Satisfaction {
             s.companies[i].reputation = clamp(s.companies[i].reputation - 0.9 * Double(sev), 0, 100)
             if sev >= 3 { s.companies[i].awareness = clamp(s.companies[i].awareness - 1, 0, 100) }
         }
-        s.companies[i].set("compl", .array(list))
+        s.companies[i].set(CompanyKey.complaints, .array(list))
         return outcome
     }
 
@@ -112,7 +112,7 @@ public enum Satisfaction {
         let served = ref > 0 ? min(1, co.lastWeekUnits / ref) : 0
         let qf = clamp((co.quality - 40) / 35, 0, 1.4)
         var g = 0.45 * served * qf
-        let prem = co.value("prem")
+        let prem = co.value(CompanyKey.premises)
         if !prem.isNull, prem["m2"].double != 0, Competition.isFootTraffic(prem["kind"].string) { g += 0.35 * (prem["loc"].isNull ? 1 : prem["loc"].double) }
         s.companies[i].awareness = clamp(co.awareness + g, 0, 100)
     }
@@ -134,8 +134,8 @@ public enum Satisfaction {
 
     static func buzzWeek(_ s: inout GameState, _ i: Int) {
         var co = s.companies[i]
-        let h = co.num("hype")
-        if h < 0.5 { co.set("hype", 0); s.companies[i] = co; return }
+        let h = co.num(CompanyKey.hype)
+        if h < 0.5 { co.set(CompanyKey.hype, 0); s.companies[i] = co; return }
         var dv = clamp((co.quality - 45) / 40, 0, 1) * 0.6 + clamp((co.reputation - 45) / 40, 0, 1) * 0.4
         if let util = co.lastWeek.reportedUtilization, util > 0.97, h > 15 { dv *= 0.65 }
         if dv >= 0.45 {
@@ -143,12 +143,12 @@ public enum Satisfaction {
             co.reputation = min(100, co.reputation + h * 0.012 * dv)
         } else {
             co.reputation = max(0, co.reputation - h * 0.012 * (0.45 - dv))
-            if h > 25, !co.value("flags")["hypeBad"].bool || co.value("flags")["hypeBad"].double == 0, s.random.chance(0.4) {
-                var f = co.value("flags"); f["hypeBad"] = .number(Double(s.week)); co.set("flags", f)
+            if h > 25, !co.value(CompanyKey.flags)["hypeBad"].bool || co.value(CompanyKey.flags)["hypeBad"].double == 0, s.random.chance(0.4) {
+                var f = co.value(CompanyKey.flags); f["hypeBad"] = .number(Double(s.week)); co.set(CompanyKey.flags, f)
                 s.note("Crowds came to \(co.name) after the buzz, and left disappointed.", tone: "bad", companyID: co.id)
             }
         }
-        co.set("hype", h * 0.86 < 1 ? 0 : h * 0.86)
+        co.set(CompanyKey.hype, h * 0.86 < 1 ? 0 : h * 0.86)
         s.companies[i] = co
     }
 
@@ -163,12 +163,12 @@ public enum Satisfaction {
         let co = s.companies[i]
         if !Pricing.noWorkFamilies.contains(bd.family), bd.id != StartupModel.tradeID, co.status == .open, co.managerID == nil, !(co.ownerHours > 0), !co.staff.contains(where: { $0.noticeWeeks <= 0 }) {
             s.companies[i].status = .closed
-            s.companies[i].set("closeW", 9999); s.companies[i].set("closeTot", 9999); s.companies[i].set("idle", 1)
+            s.companies[i].set(CompanyKey.closedWeeksLeft, 9999); s.companies[i].set("closeTot", 9999); s.companies[i].set(CompanyKey.idle, 1)
             s.note("\(co.name) is closed: nobody works there. Rent, software and other running costs continue.", tone: "bad", companyID: co.id)
-        } else if co.status == .closed, co.flag("idle"), co.managerID != nil || co.ownerHours > 0 || !co.staff.isEmpty {
+        } else if co.status == .closed, co.flag(CompanyKey.idle), co.managerID != nil || co.ownerHours > 0 || !co.staff.isEmpty {
             s.companies[i].status = .open
-            s.companies[i].set("idle", 0)
-            s.companies[i].set("closeW", 0)
+            s.companies[i].set(CompanyKey.idle, 0)
+            s.companies[i].set(CompanyKey.closedWeeksLeft, 0)
         }
     }
 }

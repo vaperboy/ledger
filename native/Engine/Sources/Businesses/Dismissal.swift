@@ -60,7 +60,7 @@ public enum Dismissal {
         guard let ci = s.companyIndex(companyID), let k = s.companies[ci].staff.firstIndex(where: { $0.id == staffID }) else { return nil }
         let m = s.companies[ci].staff[k]
         let why = reason ?? reasonForDismissing(m)
-        if why == .resignation && s.companies[ci].value("flags")["noquit"].bool { return nil }
+        if why == .resignation && s.companies[ci].value(CompanyKey.flags)["noquit"].bool { return nil }
         guard let q = quote(s, companyID: companyID, staffID: staffID, reason: why, noticeServed: noticeServed, data: data) else { return nil }
         let claims = why == .unjustified && q.canClaimUnfairDismissal && s.random.chance(!m.value("flag").isNull ? 0.35 : 0.55)
         let name = s.people[staffID]?.name ?? "A team member"
@@ -92,7 +92,7 @@ public enum Dismissal {
     @discardableResult
     public static func dismissManager(_ s: inout GameState, companyID: Int, reason: Reason = .redundancy, noticeServed: Bool = false, data: GameData) -> Quote? {
         guard let ci = s.companyIndex(companyID), let mid = s.companies[ci].managerID else { return nil }
-        let hired = s.companies[ci].value("mgrW0").isNull ? Double(s.week - 52) : s.companies[ci].num("mgrW0")
+        let hired = s.companies[ci].value(CompanyKey.managerStartWeek).isNull ? Double(s.week - 52) : s.companies[ci].num(CompanyKey.managerStartWeek)
         let q = quote(World(state: s, data: data), s.companies[ci], monthlyWage: s.companies[ci].managerMonthlyWage, tenureWeeks: Double(s.week) - hired, reason: reason,
                       onNotice: noticeServed)
         if var n = s.people[mid] { n.employerID = 0; s.people[mid] = n }

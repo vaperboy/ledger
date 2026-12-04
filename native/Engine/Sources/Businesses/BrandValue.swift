@@ -44,7 +44,7 @@ public enum BrandValues {
                 for m in fr["masters"].array where Double(s.week) >= m["ready"].double { n += m["n"].int }
             }
         }
-        let brandID = co.value("franchise")["brandId"]
+        let brandID = co.value(CompanyKey.franchisee)["brandId"]
         if !brandID.isNull { n += 4 }
         return max(1, n)
     }

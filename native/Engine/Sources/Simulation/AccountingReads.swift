@@ -222,11 +222,11 @@ public extension GameEngine {
         let legal = co.value("legal")
         add(.company, "legalForm", "legal", country.companyForms["limited"] ?? "Limited company",
             co.name, "In force", week: legal["since"].isNull ? co.foundedWeek : legal["since"].int)
-        let holders = co.value("holders").array.filter { $0["pct"].double > 0 }
+        let holders = co.value(CompanyKey.shareholders).array.filter { $0["pct"].double > 0 }
         add(.company, "ownership", "own", "Ownership", "You hold \(Int(saturating: co.ownership.rounded()))%" + (holders.isEmpty ? "" : "; others: " + holders.map { "\($0["name"].string) \(Int(saturating: $0["pct"].double.rounded()))%" }.joined(separator: ", ")), "Current")
         if co.shareCapital > 0 { add(.company, "ownership", "capital", "Share capital", legal["shares"]["count"].isNull ? "" : "\(Int(legal["shares"]["count"].double)) shares", "Paid in", amount: co.shareCapital) }
         let w = World(state: state, data: data)
-        for (id, d) in co.value("docs").object.sorted(by: { $0.key < $1.key }) where !["chain", "fran", "trademark", "ops_manual"].contains(id) {
+        for (id, d) in co.value(CompanyKey.documents).object.sorted(by: { $0.key < $1.key }) where !["chain", "fran", "trademark", "ops_manual"].contains(id) {
             guard let def = Documents.definition(id, country: country, tables: data.catalog.tables) else { continue }
             let st = d["st"].string
             let isTax = id == "tax"
@@ -245,7 +245,7 @@ public extension GameEngine {
                 "In force", week: m.hiredWeek, amount: m.monthlyWage)
         }
         if let mid = co.managerID { add(.contracts, "employment", "emp\(mid)", "Employment contract: \(state.people[mid]?.name ?? "Manager")", "Manager", "In force", amount: co.managerMonthlyWage) }
-        for a in co.value("accts").array { add(.contracts, "customer", "cus\(a["id"].int)", "Business customer: \(a["name"].string)", "Supplied on trade terms", "Active") }
+        for a in co.value(CompanyKey.keyAccounts).array { add(.contracts, "customer", "cus\(a["id"].int)", "Business customer: \(a["name"].string)", "Supplied on trade terms", "Active") }
         for l in loanRecords(companyID: companyID) {
             add(.contracts, "financing", "loan\(l.id)", "\(l.name) \(l.number)", "\(l.lender), \(l.termMonths) months at \(NumberStyle.home.percentPoints(l.yearlyRate * 100, decimals: 2))" + (l.personallyGuaranteed ? ", personally guaranteed" : ""),
                 "Balance outstanding", week: l.startWeek, amount: l.balance)
@@ -253,8 +253,8 @@ public extension GameEngine {
         for r in Receipts.rows(co) {
             add(.contracts, "receipt", "rcpt-" + r.number, r.title, r.detail + " \u{00B7} " + r.number, "Paid", week: r.week, amount: r.amount)
         }
-        if !co.value("chain").isNull { add(.contracts, "chain", "chain", "Chain membership", "Store of a chain", "Active") }
-        if co.value("fr")["on"].bool { add(.contracts, "chain", "franchise", "Franchise", "Franchise agreements held by this company", "Active") }
+        if !co.value(CompanyKey.chain).isNull { add(.contracts, "chain", "chain", "Chain membership", "Store of a chain", "Active") }
+        if co.value(CompanyKey.franchisor)["on"].bool { add(.contracts, "chain", "franchise", "Franchise", "Franchise agreements held by this company", "Active") }
         if let cover = coverageOverview(companyID: companyID) {
             let cur = currency(for: co)
             for p in cover.policies where p.isOn {
@@ -264,7 +264,7 @@ public extension GameEngine {
             }
         }
         for id in ["trademark", "ops_manual", "chain", "fran"] {
-            let d = co.value("docs")[id]
+            let d = co.value(CompanyKey.documents)[id]
             guard !d.isNull, let def = Documents.definition(id, country: country, tables: data.catalog.tables) else { continue }
             let st = d["st"].string
             let status: String = st == "ok" ? "Approved" : (st == "applied" ? "Under review" : (st.isEmpty ? "Not applied" : st.capitalized))
@@ -272,7 +272,7 @@ public extension GameEngine {
             if st == "applied" { detail += " \u{00B7} decision due " + GameCalendar.dateString(week: d["done"].int) }
             add(.applications, "chain", "app-" + id, ["trademark": "Trademark registration", "ops_manual": "Operations manual", "chain": "Chain registration"][id] ?? "Franchise disclosure document", detail, status, week: d["w0"].isNull ? nil : d["w0"].int)
         }
-        if let apps = state.rest["fbApps"]?.object, !apps.isEmpty {
+        if let apps = state.rest[StateKey.franchiseApplications]?.object, !apps.isEmpty {
             let world = World(state: state, data: data)
             for key in apps.keys.sorted() {
                 guard let a = apps[key] else { continue }

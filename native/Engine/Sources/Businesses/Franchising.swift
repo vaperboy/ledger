@@ -40,15 +40,15 @@ public enum Franchising {
         guard let i = s.companyIndex(companyID) else { return .notFound }
         let co = s.companies[i]
         guard FranchiseBrands.isFranchisable(co.type) else { return .notFranchisable }
-        if co.value("fr")["on"].bool { return .already }
+        if co.value(CompanyKey.franchisor)["on"].bool { return .already }
         Chains.grantPapers(&s, i, ["trademark", "ops_manual", "fran"])
-        s.companies[i].set("fr", .object(["on": 1, "fee": .number(fee), "roy": .number(royalty), "supp": .number(Double(support)), "share": 0.45, "brand": 15, "mkt": 0.02,
+        s.companies[i].set(CompanyKey.franchisor, .object(["on": 1, "fee": .number(fee), "roy": .number(royalty), "supp": .number(Double(support)), "share": 0.45, "brand": 15, "mkt": 0.02,
                                           "units": .array([]), "app": .array([]), "w0": .number(Double(s.week))]))
         return .ok
     }
 
     static func applicantsWeek(_ s: inout GameState, _ i: Int, data: GameData) {
-        var f = s.companies[i].value("fr")
+        var f = s.companies[i].value(CompanyKey.franchisor)
         guard f["on"].bool, f["units"].array.count + f["app"].array.count < 14 else { return }
         let hs = StaffPerks.hosted(s, "fr")
         guard s.week % (hs > 0 ? 3 : 6) == 0, s.random.chance(0.55 + f["brand"].double / 200 + 0.2 * hs) else { return }
@@ -67,7 +67,7 @@ public enum Franchising {
         apps.append(.object(["id": .number(Double(id)), "name": .string(name), "city": .string(city.id), "capital": .number(cap), "skill": .number(skill), "exp": .number(exp),
                              "pers": .string(pers), "age": .number(Double(age)), "w": .number(Double(s.week)), "pat": .number(patience[pers] ?? 3)]))
         f["app"] = .array(apps)
-        s.companies[i].set("fr", f)
+        s.companies[i].set(CompanyKey.franchisor, f)
     }
 
     static let patience: [String: Double] = ["eager": 4, "careful": 3, "tough": 2]
@@ -77,7 +77,7 @@ public enum Franchising {
 
     public static func accept(_ s: inout GameState, companyID: Int, applicantID: Int, data: GameData) -> AcceptResult {
         guard let i = s.companyIndex(companyID), let bd = data.catalog[s.companies[i].type] else { return .gone }
-        var f = s.companies[i].value("fr")
+        var f = s.companies[i].value(CompanyKey.franchisor)
         guard f["on"].bool, let k = f["app"].array.firstIndex(where: { $0["id"].int == applicantID }) else { return .gone }
         let a = f["app"].array[k]
         let co = s.companies[i]
@@ -110,7 +110,7 @@ public enum Franchising {
         var units = f["units"].array; units.append(.object(u)); f["units"] = .array(units)
         var apps = f["app"].array; apps.remove(at: k); f["app"] = .array(apps)
         f["brand"] = .number(min(100, f["brand"].double + 1))
-        s.companies[i].set("fr", f)
+        s.companies[i].set(CompanyKey.franchisor, f)
         return .ok
     }
 
@@ -156,10 +156,10 @@ public enum Franchising {
         public var personalityText: String { ["eager": "Keen to get going", "careful": "Careful with money", "tough": "A hard bargainer"][personality] ?? "" }
     }
 
-    public static func applicants(_ co: Company) -> [Applicant] { co.value("fr")["app"].array.map { Applicant($0) } }
+    public static func applicants(_ co: Company) -> [Applicant] { co.value(CompanyKey.franchisor)["app"].array.map { Applicant($0) } }
 
     static func conceptMargin(_ co: Company, _ bd: Trade) -> Double {
-        let f = co.value("fr")
+        let f = co.value(CompanyKey.franchisor)
         var own = f["cmE"].isNull ? nil : f["cmE"].double
         if own == nil {
             let H = co.monthlyHistory.suffix(6)
@@ -181,7 +181,7 @@ public enum Franchising {
 
     public static func talkSums(_ s: GameState, company co: Company, applicant a: Applicant, terms t: TalkTerms, data: GameData) -> TalkSums {
         guard let bd = data.catalog[co.type] else { return TalkSums() }
-        let f = co.value("fr")
+        let f = co.value(CompanyKey.franchisor)
         let city = data.countries.city(a.cityID, preferring: co.countryCode)?.city
         let setup = unitSetupCost(co, bd, data: data)
         let brand = f["brand"].double
@@ -207,7 +207,7 @@ public enum Franchising {
     public static func talkAnswer(_ s: GameState, company co: Company, applicant a: Applicant, terms t: TalkTerms, data: GameData, context fc: FinanceContext) -> TalkAnswer {
         guard let bd = data.catalog[co.type] else { return TalkAnswer(ok: false, text: "", hint: nil) }
         let sm = talkSums(s, company: co, applicant: a, terms: t, data: data)
-        let f = co.value("fr")
+        let f = co.value(CompanyKey.franchisor)
         let cur = fc.currency(co.countryCode, s)
         if a.capital < sm.need {
             let more = (sm.need - a.capital) / max(1, sm.setup) + t.loan + t.grant
@@ -248,21 +248,21 @@ public enum Franchising {
             if co.cash < sm.youPutIn {
                 return OfferResult(answer: ans, signed: false, walkedAway: false, note: "\(co.name) does not have the cash for its part (\(money(s, fc, co, sm.youPutIn))).")
             }
-            var f = s.companies[i].value("fr")
+            var f = s.companies[i].value(CompanyKey.franchisor)
             var apps = f["app"].array
             guard let k = apps.firstIndex(where: { $0["id"].int == applicantID }) else { return nil }
             apps[k]["terms"] = .object(["feeF": .number(t.feeFactor), "roy": .number(t.royalty), "grant": .number(t.grant), "loan": .number(t.loan),
                                         "share": .number(t.grant > 0 ? t.profitShare : 0), "term": .number(Double(t.years)), "rate": .number(sm.rate)])
             f["app"] = .array(apps)
-            s.companies[i].set("fr", f)
+            s.companies[i].set(CompanyKey.franchisor, f)
             let r = accept(&s, companyID: companyID, applicantID: applicantID, data: data)
             if r == .ok { return OfferResult(answer: ans, signed: true, walkedAway: false, note: "Contract signed. \(a.name) opens a unit.") }
-            var f2 = s.companies[i].value("fr")
+            var f2 = s.companies[i].value(CompanyKey.franchisor)
             var apps2 = f2["app"].array
-            if let k2 = apps2.firstIndex(where: { $0["id"].int == applicantID }) { apps2[k2]["terms"] = .null; f2["app"] = .array(apps2); s.companies[i].set("fr", f2) }
+            if let k2 = apps2.firstIndex(where: { $0["id"].int == applicantID }) { apps2[k2]["terms"] = .null; f2["app"] = .array(apps2); s.companies[i].set(CompanyKey.franchisor, f2) }
             return OfferResult(answer: ans, signed: false, walkedAway: false, note: r == .cash ? "Not enough cash in \(co.name)." : "It could not be signed.")
         }
-        var f = s.companies[i].value("fr")
+        var f = s.companies[i].value(CompanyKey.franchisor)
         var apps = f["app"].array
         guard let k = apps.firstIndex(where: { $0["id"].int == applicantID }) else { return nil }
         let left = (apps[k]["pat"].isNull ? Double(a.patience) : apps[k]["pat"].double) - 1
@@ -270,7 +270,7 @@ public enum Franchising {
         var gone = false
         if left <= 0 { apps.remove(at: k); gone = true }
         f["app"] = .array(apps)
-        s.companies[i].set("fr", f)
+        s.companies[i].set(CompanyKey.franchisor, f)
         return OfferResult(answer: ans, signed: false, walkedAway: gone, note: gone ? "\(a.name) has found another opportunity." : nil)
     }
 
@@ -310,10 +310,10 @@ public enum Franchising {
 
     public static func terminate(_ s: inout GameState, companyID: Int, unitID: Int, context fc: FinanceContext) -> Bool {
         guard let i = s.companyIndex(companyID) else { return false }
-        var f = s.companies[i].value("fr")
+        var f = s.companies[i].value(CompanyKey.franchisor)
         guard f["units"].array.contains(where: { $0["id"].int == unitID }) else { return false }
         endUnit(&s, i, &f, unitID: unitID, how: "term", context: fc)
-        s.companies[i].set("fr", f)
+        s.companies[i].set(CompanyKey.franchisor, f)
         return true
     }
 
@@ -325,7 +325,7 @@ public enum Franchising {
     public static func sellMaster(_ s: inout GameState, companyID: Int, country code: String, data: GameData) -> MasterResult {
         guard let i = s.companyIndex(companyID) else { return .bad }
         let co = s.companies[i]
-        var f = co.value("fr")
+        var f = co.value(CompanyKey.franchisor)
         guard f["on"].bool else { return .noFranchise }
         guard let C = data.countries[code], code != co.countryCode else { return .bad }
         var masters = f["masters"].array
@@ -340,7 +340,7 @@ public enum Franchising {
         receive(&s, co.id, fee, "rev", "Master franchise fee: \(C.name)")
         masters.append(.object(["c": .string(code), "w0": .number(Double(s.week)), "ready": .number(Double(s.week) + (6 * C.bureaucracy * 1.3).rounded(.up)), "n": 0, "cap": .number(masterCap(C)), "rev": 0]))
         f["masters"] = .array(masters)
-        s.companies[i].set("fr", f)
+        s.companies[i].set(CompanyKey.franchisor, f)
         return .ok
     }
 
@@ -369,7 +369,7 @@ public enum Franchising {
 
     static func askAboutUnit(_ s: inout GameState, _ i: Int, unit u: JSONValue, kind: String, context fc: FinanceContext, data: GameData) {
         let co = s.companies[i]
-        let f = co.value("fr")
+        let f = co.value(CompanyKey.franchisor)
         let due = u["rev"].double * (u["roy"].isNull ? f["roy"].double : u["roy"].double)
         _ = due
         let city = data.countries.city(u["city"].string, preferring: co.countryCode)?.city.name ?? ""
@@ -385,7 +385,7 @@ public enum Franchising {
     static func franchisorWeek(_ s: inout GameState, _ i: Int, data: GameData, context fc: FinanceContext) {
         guard let bd = data.catalog[s.companies[i].type] else { return }
         applicantsWeek(&s, i, data: data)
-        var f = s.companies[i].value("fr")
+        var f = s.companies[i].value(CompanyKey.franchisor)
         let co = s.companies[i]
         let cm = conceptMargin(co, bd)
         var roy = 0.0, sup = 0.0, renew = 0.0, back = 0.0, intr = 0.0
@@ -473,17 +473,17 @@ public enum Franchising {
             let m = clamp((r - e) / r, -1, 1)
             f["cmE"] = .number(f["cmE"].isNull ? m : f["cmE"].double + (m - f["cmE"].double) * 0.06)
         }
-        s.companies[i].set("fr", f)
+        s.companies[i].set(CompanyKey.franchisor, f)
     }
 
     public static func brandMinimumQuality(_ f: JSONValue) -> Double { (min(f["std"].isNull ? 60 : f["std"].double, 72) - 27).rounded() }
 
     static func franchiseeWeek(_ s: inout GameState, _ i: Int, rev: Double, context fc: FinanceContext) {
-        var f = s.companies[i].value("franchise")
+        var f = s.companies[i].value(CompanyKey.franchisee)
         guard f["fran"].bool else { return }
         let co = s.companies[i]
         if f["term"].double > 0 && !f["w0"].isNull && f["end"].isNull { f["end"] = .number(f["w0"].double + f["term"].double * 52) }
-        let spent = co.value("mkt").object.sorted(by: { $0.key < $1.key }).reduce(0) { $0 + $1.value["b"].double }
+        let spent = co.value(CompanyKey.marketing).object.sorted(by: { $0.key < $1.key }).reduce(0) { $0 + $1.value["b"].double }
         let topUp = max(0, rev * FranchiseStandards.requiredShare(co) - spent)
         let due = rev * (f["roy"].double + f["mkt"].double) + topUp
         let can = max(0, min(due + f["owed"].double, co.cash))
@@ -501,18 +501,18 @@ public enum Franchising {
             s.note("The franchisor warns \(co.name): quality is well below the brand standard. Fix it within two months or the contract can be terminated.", tone: "bad", companyID: co.id)
             s.companies[i].reputation -= 2
         }
-        s.companies[i].set("franchise", f)
+        s.companies[i].set(CompanyKey.franchisee, f)
         if f["lowQ"].double >= 17 && f["asked"].double == 0 { askAsFranchisee(&s, i, kind: "qual", context: fc) }
         else if f["lateW"].double >= 8 && f["owed"].double > due * 6 && f["asked"].double == 0 { askAsFranchisee(&s, i, kind: "owed", context: fc) }
         else if !f["end"].isNull && Double(s.week) >= f["end"].double && f["asked"].double == 0 { askAsFranchisee(&s, i, kind: "end", context: fc) }
     }
 
     static func askAsFranchisee(_ s: inout GameState, _ i: Int, kind: String, context fc: FinanceContext) {
-        var f = s.companies[i].value("franchise")
+        var f = s.companies[i].value(CompanyKey.franchisee)
         let co = s.companies[i]
         let bn = f["brandName"].isNull ? "The franchisor" : f["brandName"].string
         f["asked"] = .number(Double(s.week))
-        s.companies[i].set("franchise", f)
+        s.companies[i].set(CompanyKey.franchisee, f)
         let renewFee = (f["fee"].double * 0.3).rounded()
         let years = f["term"].isNull ? 10 : f["term"].int
         var title = "", body = ""
@@ -538,21 +538,21 @@ public enum Franchising {
     static func refitCost(_ s: GameState, _ co: Company, _ fc: FinanceContext) -> Double { fc.currency(co.countryCode, s).scaledPrice(30000) * max(1, co.size) }
 
     static func leaveBrand(_ s: inout GameState, _ i: Int, why: String, context fc: FinanceContext) {
-        let f = s.companies[i].value("franchise")
+        let f = s.companies[i].value(CompanyKey.franchisee)
         guard !f.isNull else { return }
         let co = s.companies[i]
         if f["owed"].double > 0.5 { s.companies[i].addPayable("other", f["owed"].double) }
         pay(&s, co.id, fc.currency(co.countryCode, s).scaledPrice(8000) * max(1, co.size), "oth", "New signs and rebranding")
         s.companies[i].awareness = max(5, s.companies[i].awareness * 0.55)
-        s.companies[i].set("franchise", .null)
-        var docs = s.companies[i].value("docs"); docs["fran_op"] = .null
-        s.companies[i].set("docs", .object(docs.object.filter { !$0.value.isNull }))
+        s.companies[i].set(CompanyKey.franchisee, .null)
+        var docs = s.companies[i].value(CompanyKey.documents); docs["fran_op"] = .null
+        s.companies[i].set(CompanyKey.documents, .object(docs.object.filter { !$0.value.isNull }))
         s.note("\(co.name)\(why == "term" ? " lost its franchise contract." : " is now independent.")\(f["owed"].double > 0.5 ? " \(money(s, fc, s.companies[i], f["owed"].double)) in unpaid royalties is still owed." : "")",
                tone: why == "term" ? "bad" : "n", companyID: co.id)
     }
 
     public static func buyout(_ co: Company, week: Int) -> Double {
-        let f = co.value("franchise")
+        let f = co.value(CompanyKey.franchisee)
         guard !f.isNull, !f["end"].isNull else { return 0 }
         let yrs = max(0, (f["end"].double - Double(week)) / 52)
         let weeks = Double(max(1, min(GameCalendar.weeksIntoYear(week: week), week - (co.openedWeek ?? 0))))
@@ -562,10 +562,10 @@ public enum Franchising {
     }
 
     public static func leaveFranchise(_ s: inout GameState, companyID: Int, context fc: FinanceContext) -> Bool {
-        guard let i = s.companyIndex(companyID), !s.companies[i].value("franchise").isNull else { return false }
+        guard let i = s.companyIndex(companyID), !s.companies[i].value(CompanyKey.franchisee).isNull else { return false }
         let fee = buyout(s.companies[i], week: s.week)
         if fee > 0 { pay(&s, companyID, fee, "oth", "Franchise contract buyout") }
-        var f = s.companies[i].value("franchise"); f["owed"] = 0; s.companies[i].set("franchise", f)
+        var f = s.companies[i].value(CompanyKey.franchisee); f["owed"] = 0; s.companies[i].set(CompanyKey.franchisee, f)
         leaveBrand(&s, i, why: "exit", context: fc)
         return true
     }
@@ -576,7 +576,7 @@ public enum Franchising {
         guard let i = s.companyIndex(m.companyID) else { return }
         let d = m.value("data")
         if m.actionID == "fr24" {
-            var f = s.companies[i].value("fr")
+            var f = s.companies[i].value(CompanyKey.franchisor)
             guard let k = f["units"].array.firstIndex(where: { $0["id"].int == d["u"].int }) else { return }
             if idx == 1 { endUnit(&s, i, &f, unitID: d["u"].int, how: "term", context: fc) }
             else {
@@ -584,20 +584,20 @@ public enum Franchising {
                 if d["kind"].string == "qual" { arr[k]["qwarn"] = .number(Double(s.week)) } else { arr[k]["grace"] = .number(Double(s.week + 12)) }
                 f["units"] = .array(arr)
             }
-            s.companies[i].set("fr", f)
+            s.companies[i].set(CompanyKey.franchisor, f)
             return
         }
-        var f = s.companies[i].value("franchise")
+        var f = s.companies[i].value(CompanyKey.franchisee)
         guard !f.isNull else { return }
         f["asked"] = 0
-        s.companies[i].set("franchise", f)
+        s.companies[i].set(CompanyKey.franchisee, f)
         switch d["kind"].string {
         case "owed":
             if idx == 0 {
                 let x = min(f["owed"].double, max(0, s.companies[i].cash))
                 pay(&s, m.companyID, x, "oth", "Royalty arrears")
                 f["owed"] = .number(f["owed"].double - x); f["lateW"] = 0
-                s.companies[i].set("franchise", f)
+                s.companies[i].set(CompanyKey.franchisee, f)
                 if f["owed"].double > 0.5 { leaveBrand(&s, i, why: "term", context: fc) }
             } else { leaveBrand(&s, i, why: "term", context: fc) }
         case "qual":
@@ -605,13 +605,13 @@ public enum Franchising {
                 pay(&s, m.companyID, refitCost(s, s.companies[i], fc), "oth", "Refit and training (franchise standard)")
                 s.companies[i].quality = min(100, s.companies[i].quality + 15)
                 f["lowQ"] = 0
-                s.companies[i].set("franchise", f)
+                s.companies[i].set(CompanyKey.franchisee, f)
             } else { leaveBrand(&s, i, why: "term", context: fc) }
         default:
             if idx == 0 {
                 pay(&s, m.companyID, (f["fee"].double * 0.3).rounded(), "oth", "Franchise renewal fee")
                 f["end"] = .number(Double(s.week) + (f["term"].isNull ? 10 : f["term"].double) * 52)
-                s.companies[i].set("franchise", f)
+                s.companies[i].set(CompanyKey.franchisee, f)
             } else { leaveBrand(&s, i, why: "end", context: fc) }
         }
     }
@@ -621,16 +621,16 @@ public enum Franchising {
         PlayerDeals.weekly(&s)
         for i in s.companies.indices {
             let co = s.companies[i]
-            if co.status == .bust && co.value("fr")["on"].bool {
-                let n = co.value("fr")["units"].array.count
-                var f = co.value("fr"); f["units"] = .array([]); f["on"] = 0; f["masters"] = .array([]); f["app"] = .array([])
-                s.companies[i].set("fr", f)
+            if co.status == .bust && co.value(CompanyKey.franchisor)["on"].bool {
+                let n = co.value(CompanyKey.franchisor)["units"].array.count
+                var f = co.value(CompanyKey.franchisor); f["units"] = .array([]); f["on"] = 0; f["masters"] = .array([]); f["app"] = .array([])
+                s.companies[i].set(CompanyKey.franchisor, f)
                 if n > 0 { s.note("\(n) franchise units of \(co.name) rebrand and go their own way.") }
                 continue
             }
             guard co.status == .open || co.status == .closed else { continue }
-            if co.value("fr")["on"].bool { franchisorWeek(&s, i, data: data, context: fc) }
-            if co.value("franchise")["fran"].bool, s.companies[i].hasLastWeek { franchiseeWeek(&s, i, rev: s.companies[i].lastWeekRevenue, context: fc) }
+            if co.value(CompanyKey.franchisor)["on"].bool { franchisorWeek(&s, i, data: data, context: fc) }
+            if co.value(CompanyKey.franchisee)["fran"].bool, s.companies[i].hasLastWeek { franchiseeWeek(&s, i, rev: s.companies[i].lastWeekRevenue, context: fc) }
         }
         for k in s.inbox.indices {
             let m = s.inbox[k]

@@ -37,10 +37,10 @@ public struct DepositInfo: Identifiable, Equatable, Sendable {
 
 public extension GameEngine {
     func quotes(_ kind: Brokerage.Kind) -> [Quote] {
-        let inv = state.rest["inv"] ?? .null
+        let inv = state.rest[StateKey.investments] ?? .null
         switch kind {
         case .crypto:
-            let book = state.rest["crypto"]?.object ?? [:]
+            let book = state.rest[StateKey.crypto]?.object ?? [:]
             let held = inv["crypto"]
             return book.keys.sorted().map { sym in
                 let q = book[sym]!
@@ -62,12 +62,12 @@ public extension GameEngine {
     }
 
     var news: [NewsItem] {
-        let all: [NewsItem] = (state.rest["news"]?.array ?? []).enumerated().map { NewsItem(id: $0.offset, week: $0.element["w"].int, text: localized($0.element["t"].string), tone: $0.element["tone"].string, companyID: $0.element["co"].int) }
+        let all: [NewsItem] = (state.rest[StateKey.news]?.array ?? []).enumerated().map { NewsItem(id: $0.offset, week: $0.element["w"].int, text: localized($0.element["t"].string), tone: $0.element["tone"].string, companyID: $0.element["co"].int) }
         return NewsText.latestPerSubject(all, week: { (n: NewsItem) -> Int in n.week }, text: { (n: NewsItem) -> String in n.text })
     }
 
     var deposits: [DepositInfo] {
-        (state.rest["inv"]?["deposits"].array ?? []).enumerated().map {
+        (state.rest[StateKey.investments]?["deposits"].array ?? []).enumerated().map {
             DepositInfo(id: $0.offset, balance: $0.element["bal"].double, rate: $0.element["rate"].double, weeksLeft: max(0, $0.element["wEnd"].int - state.week))
         }
     }

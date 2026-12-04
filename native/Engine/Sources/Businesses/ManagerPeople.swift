@@ -103,7 +103,7 @@ extension ManagerModel {
             s.addMessage(kind: "info", from: "Your management", title: "No search at \(s.companies[ci].name)", body: "There is not enough cash to pay the executive search.", companyID: companyID, tone: "bad", status: "done")
             return nil
         }
-        s.companies[ci].set("succ", .array(list.map { .number(Double($0.id)) })); s.companies[ci].set("succW", s.week)
+        s.companies[ci].set(CompanyKey.successors, .array(list.map { .number(Double($0.id)) })); s.companies[ci].set("succW", s.week)
         let cur = World(state: s, data: data).currency(s.companies[ci])
         let lines = list.map { "\($0.name), \($0.age), asks \(cur.display($0.askingMonthlyWage)) a month" }.joined(separator: "; ")
         s.addMessage(kind: "info", from: "Your management", title: "Candidates to run \(s.companies[ci].name)",
@@ -112,7 +112,7 @@ extension ManagerModel {
     }
     public static func successorCandidates(_ s: GameState, companyID: Int) -> [Person] {
         guard let co = s.company(companyID), s.week - co.int("succW") <= 26 else { return [] }
-        return co.value("succ").array.compactMap { s.people[$0.int] }.filter { $0.employerID == 0 }
+        return co.value(CompanyKey.successors).array.compactMap { s.people[$0.int] }.filter { $0.employerID == 0 }
     }
 
     @discardableResult
@@ -156,18 +156,18 @@ extension ManagerModel {
         let rev = hist.isEmpty ? 0 : hist.reduce(0) { $0 + $1.revenue } / Double(hist.count)
         let prof = hist.isEmpty ? 0 : hist.reduce(0) { $0 + $1.profit } / Double(hist.count)
         co.set("mgrBase", .object(["roles": .object(roles), "rev": .number(rev), "prof": .number(prof), "w": .number(Double(s.week))]))
-        co.set("mgrNotice", .null)
+        co.set(CompanyKey.managerNotice, .null)
         co.managerID = n.id
         co.managerMonthlyWage = wage
-        co.set("mgrW0", s.week)
+        co.set(CompanyKey.managerStartWeek, s.week)
         co.ownerHours = 0
-        co.set("mood", 60)
-        var fl = co.value("flags"); fl["fraud"] = 0; co.set("flags", fl)
+        co.set(CompanyKey.mood, 60)
+        var fl = co.value(CompanyKey.flags); fl["fraud"] = 0; co.set(CompanyKey.flags, fl)
         let cur = World(state: s, data: data).currency(co)
-        let chosen = Budget.isChosen(co.value("auth"))
-        let b: Budget = chosen ? Budget.of(co.value("auth")) : max(Budget.of(co.value("auth")), .normal)
-        co.set("auth", Budget.authRecord(b, spend: b.spendLimit(cur, monthlyRevenue: rev), chosen: chosen))
-        if co.status == .closed, co.flag("idle") { co.status = .open; co.set("idle", 0); co.set("closeW", 0) }
+        let chosen = Budget.isChosen(co.value(CompanyKey.authority))
+        let b: Budget = chosen ? Budget.of(co.value(CompanyKey.authority)) : max(Budget.of(co.value(CompanyKey.authority)), .normal)
+        co.set(CompanyKey.authority, Budget.authRecord(b, spend: b.spendLimit(cur, monthlyRevenue: rev), chosen: chosen))
+        if co.status == .closed, co.flag(CompanyKey.idle) { co.status = .open; co.set(CompanyKey.idle, 0); co.set(CompanyKey.closedWeeksLeft, 0) }
         s.companies[ci] = co
         var p = n; p.employerID = co.id; s.people[n.id] = p
     }
@@ -207,7 +207,7 @@ extension ManagerModel {
     static func stepDown(_ s: inout GameState, _ ci: Int) {
         s.companies[ci].managerID = nil
         s.companies[ci].managerMonthlyWage = 0
-        s.companies[ci].set("mgrNotice", .null)
+        s.companies[ci].set(CompanyKey.managerNotice, .null)
         s.companies[ci].managerProfitBonus = 0
         s.companies[ci].raw[OwnerHours.crewKey] = nil
         s.companies[ci].ownerHours = 40
@@ -217,10 +217,10 @@ extension ManagerModel {
         guard let ci = s.companyIndex(companyID), s.companies[ci].managerID != nil, percent > 0 else { return }
         let cur = World(state: s, data: data).currency(s.companies[ci])
         s.companies[ci].managerMonthlyWage = cur.roundedStep(s.companies[ci].managerMonthlyWage * (1 + percent), about: 100)
-        s.companies[ci].set("mood", min(100, mood(s.companies[ci]) + 8 * min(1, percent / 0.08)))
+        s.companies[ci].set(CompanyKey.mood, min(100, mood(s.companies[ci]) + 8 * min(1, percent / 0.08)))
     }
 
-    static func mood(_ co: Company) -> Double { co.value("mood").isNull ? 60 : co.num("mood") }
+    static func mood(_ co: Company) -> Double { co.value(CompanyKey.mood).isNull ? 60 : co.num(CompanyKey.mood) }
 
     public static func moveFactor(from a: Company, to b: Company, data: GameData) -> Double {
         if a.type == b.type { return 1 }
@@ -237,7 +237,7 @@ extension ManagerModel {
         stepDown(&s, ai)
         appoint(&s, companyIndex: bi, person: n, wage: wage, data: data)
         s.companies[bi].managerProfitBonus = bonus
-        s.companies[bi].set("mood", md)
+        s.companies[bi].set(CompanyKey.mood, md)
         s.note("\(n.name) now manages \(s.companies[bi].name).", tone: "n", companyID: b)
         GrowthPaths.installSuccessor(&s, companyID: a, data: data)
         return true
@@ -245,10 +245,10 @@ extension ManagerModel {
 
     public static func resign(_ s: inout GameState, companyIndex ci: Int, why: String, to rival: String = "") {
         let co = s.companies[ci]
-        guard let mid = co.managerID, let n = s.people[mid], co.value("mgrNotice").isNull else { return }
+        guard let mid = co.managerID, let n = s.people[mid], co.value(CompanyKey.managerNotice).isNull else { return }
         let wk = 13 + Int(HashedRandom.first("notice:\(n.id):\(s.week)") * 14)
-        s.companies[ci].set("mgrNotice", .object(["w": .number(Double(s.week + wk)), "npc": .number(Double(mid)), "why": .string(why), "to": .string(rival)]))
-        s.companies[ci].set("mood", max(0, mood(co) - 5))
+        s.companies[ci].set(CompanyKey.managerNotice, .object(["w": .number(Double(s.week + wk)), "npc": .number(Double(mid)), "why": .string(why), "to": .string(rival)]))
+        s.companies[ci].set(CompanyKey.mood, max(0, mood(co) - 5))
         let said = ManagerVoice.say(&s, companyIndex: ci, manager: n, bd: nil, situation: .resign, vars: ["why": why.isEmpty ? "" : why.prefix(1).uppercased() + why.dropFirst() + "."])
         s.addMessage(kind: "info", from: n.name, title: "\(n.name) has resigned from \(co.name)",
                      body: "\(said) I will work my notice and leave on \(GameCalendar.dateString(week: s.week + wk, dayOffset: 0))\(rival.isEmpty ? "" : ", when I start at \(rival)"). That gives you about \(Int(saturating: jsRound(Double(wk) / 4.33))) months to find someone. Hire my successor before then and I will hand over and go.",
@@ -258,20 +258,20 @@ extension ManagerModel {
     }
 
     static func noticeWeek(_ s: inout GameState, companyIndex ci: Int, data: GameData) {
-        let t = s.companies[ci].value("mgrNotice")
+        let t = s.companies[ci].value(CompanyKey.managerNotice)
         if t.isNull { return }
-        guard s.companies[ci].managerID == t["npc"].int else { s.companies[ci].set("mgrNotice", .null); return }
+        guard s.companies[ci].managerID == t["npc"].int else { s.companies[ci].set(CompanyKey.managerNotice, .null); return }
         guard Double(s.week) >= t["w"].double else { return }
         let n = s.people[t["npc"].int]
         Dismissal.dismissManager(&s, companyID: s.companies[ci].id, reason: .resignation, noticeServed: true, data: data)
-        s.companies[ci].set("mood", 60)
+        s.companies[ci].set(CompanyKey.mood, 60)
         let to = t["to"].string
         s.note("\(n?.name ?? "Your manager") has left \(s.companies[ci].name)\(to.isEmpty ? "" : " for \(to)"). You run it yourself until you hire a new manager.", tone: "bad", companyID: s.companies[ci].id)
     }
 
     static func rivalOffer(_ s: inout GameState, companyIndex ci: Int, data: GameData) {
         let co = s.companies[ci]
-        guard let mid = co.managerID, let n = s.people[mid], co.value("mgrNotice").isNull, s.week - co.int("mgrW0") > 26 else { return }
+        guard let mid = co.managerID, let n = s.people[mid], co.value(CompanyKey.managerNotice).isNull, s.week - co.int(CompanyKey.managerStartWeek) > 26 else { return }
         let open = s.inbox.contains { $0.companyID == co.id && $0.status == "open" && $0.actionID == "mgrpoach" }
         let underpaid = co.managerMonthlyWage < managerGoingRate(company: co, state: s, data: data) * 0.9
         guard !open, s.random.chance(0.0015 + (mood(co) < 45 ? 0.003 : 0) + (overall(n) > 70 ? 0.0015 : 0) + (underpaid ? 0.004 : 0)) else { return }
@@ -326,50 +326,50 @@ extension ManagerModel {
         guard var n = s.people[personID] else { return .refused }
         n.employerID = companyID
         s.people[personID] = n
-        s.companies[ci].set("asst", .object(["npc": .number(Double(personID)), "wage": .number(w), "duties": .array([]), "w0": .number(Double(s.week))]))
+        s.companies[ci].set(CompanyKey.assistant, .object(["npc": .number(Double(personID)), "wage": .number(w), "duties": .array([]), "w0": .number(Double(s.week))]))
         return .ok
     }
 
     public static func toggleAssistantDuty(_ s: inout GameState, companyID: Int, duty: String) -> Bool {
-        guard let ci = s.companyIndex(companyID), s.companies[ci].value("asst")["npc"].int != 0 else { return false }
-        var a = s.companies[ci].value("asst")
+        guard let ci = s.companyIndex(companyID), s.companies[ci].value(CompanyKey.assistant)["npc"].int != 0 else { return false }
+        var a = s.companies[ci].value(CompanyKey.assistant)
         var d = a["duties"].array
         if let i = d.firstIndex(where: { $0.string == duty }) { d.remove(at: i) }
         else if d.count >= 2 { return false }
         else { d.append(.string(duty)) }
         a["duties"] = .array(d)
-        s.companies[ci].set("asst", a)
+        s.companies[ci].set(CompanyKey.assistant, a)
         return true
     }
 
     public static func fireAssistant(_ s: inout GameState, companyID: Int, data: GameData) {
         guard let ci = s.companyIndex(companyID) else { return }
-        let a = s.companies[ci].value("asst")
+        let a = s.companies[ci].value(CompanyKey.assistant)
         guard a["npc"].int != 0 else { return }
         let social = World(state: s, data: data).country(s.companies[ci]).employerOnCost(monthlyWage: a["wage"].double)
         Dismissal.book(&s, payer: .company(companyID), notice: Dismissal.monthOfPay(wage: a["wage"].double, employerSocial: social))
         if var n = s.people[a["npc"].int] { n.employerID = 0; s.people[n.id] = n }
-        s.companies[ci].set("asst", .null)
+        s.companies[ci].set(CompanyKey.assistant, .null)
     }
 
     public static func assistantSkill(_ co: Company, duty: String, people: [Int: Person]) -> Double? {
-        let a = co.value("asst")
+        let a = co.value(CompanyKey.assistant)
         guard a["npc"].int != 0, a["duties"].array.contains(where: { $0.string == duty }), let n = people[a["npc"].int] else { return nil }
         return (n.skill.isZero ? 55 : n.skill) / 100
     }
 
     static func assistantWeek(_ s: inout GameState, companyIndex ci: Int, data: GameData) {
         let co = s.companies[ci]
-        let a = co.value("asst")
+        let a = co.value(CompanyKey.assistant)
         guard a["npc"].int != 0 else { return }
-        guard let n = s.people[a["npc"].int] else { s.companies[ci].set("asst", .null); return }
+        guard let n = s.people[a["npc"].int] else { s.companies[ci].set(CompanyKey.assistant, .null); return }
         let social = World(state: s, data: data).country(co).employerOnCost(monthlyWage: a["wage"].double)
         Payments.companyPays(&s, companyID: co.id, amount: a["wage"].double * 12 / 52 * (1 + social), category: "wages")
         guard co.status == .open else { return }
         let sk = (n.skill.isZero ? 55 : n.skill) / 100
         let duties = a["duties"].array.map { $0.string }
         if duties.contains("equip") {
-            var eq = s.companies[ci].value("eq")
+            var eq = s.companies[ci].value(CompanyKey.equipment)
             for (id, r) in eq.object.sorted(by: { $0.key < $1.key }) where id != "fit" && r["sub"].isNull && !r["soft"].bool && !r["cond"].isNull {
                 let cost = r["cost"].double
                 if r["cond"].double < 0.55 + sk * 0.1 && s.companies[ci].cash > cost * 0.1 {
@@ -377,7 +377,7 @@ extension ManagerModel {
                     eq[id]["cond"] = .number(min(1, r["cond"].double + 0.3))
                 }
             }
-            s.companies[ci].set("eq", eq)
+            s.companies[ci].set(CompanyKey.equipment, eq)
         }
     }
 

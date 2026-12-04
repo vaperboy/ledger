@@ -166,8 +166,8 @@ extension ManagerModel {
         guard let co = s.company(d.companyID), co.status.isLive, let ci = s.companyIndex(d.companyID) else { return .refused("That company is no longer there.") }
         switch d.kind {
         case "dividend":
-            if co.str("dp27", "none") != "none" { return .refused("\(co.name) already pays a dividend.") }
-            s.companies[ci].set("dp27", "low")
+            if co.str(CompanyKey.dividendPolicy, "none") != "none" { return .refused("\(co.name) already pays a dividend.") }
+            s.companies[ci].set(CompanyKey.dividendPolicy, "low")
             return .done("\(co.name) will pay 25% of profit each quarter.")
         case "ceo":
             guard co.managerID != nil else { return .refused("\(co.name) has no manager to dismiss.") }

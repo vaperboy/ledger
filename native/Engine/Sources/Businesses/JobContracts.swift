@@ -315,7 +315,7 @@ public enum JobContracts {
     static func backlogWeeks(_ co: Company, _ bd: Trade, _ cap: CapacityResult, utilisation: Double) -> Double {
         if ProjectModel.sellsHours(bd) {
             let hw = ProjectModel.hoursPerWeek(bd, capacity: cap.capacity)
-            let open = ProjectModel.jobs(co.value("fm")).filter { $0.inHours }.reduce(0.0) { $0 + $1.remainingHours }
+            let open = ProjectModel.jobs(co.value(CompanyKey.tradeModel)).filter { $0.inHours }.reduce(0.0) { $0 + $1.remainingHours }
             return hw > 0 ? open / hw : 0
         }
         return utilisation > 1 ? (utilisation - 1) * 4 : 0

@@ -103,8 +103,8 @@ enum DataDecisions {
         if spec.minBusinessShare > 0 && bd.businessShare <= spec.minBusinessShare { return false }
         if co.staff.count < spec.minStaff { return false }
         if let m = spec.managerRule, m != (co.managerID != nil) { return false }
-        if spec.needsPremises && !(co.value("prem")["m2"].double > 0) { return false }
-        if spec.needsEquipment && co.value("eq").object.isEmpty && co.value("veh").array.isEmpty { return false }
+        if spec.needsPremises && !(co.value(CompanyKey.premises)["m2"].double > 0) { return false }
+        if spec.needsEquipment && co.value(CompanyKey.equipment).object.isEmpty && co.value(CompanyKey.vehicles).array.isEmpty { return false }
         if spec.minAgeWeeks > 0 && s.week - (co.openedWeek ?? co.foundedWeek) < spec.minAgeWeeks { return false }
         if !spec.months.isEmpty && !spec.months.contains(GameCalendar.month(week: s.week) + 1) { return false }
         if spec.minWeeklyRevenue > 0 {
@@ -223,7 +223,7 @@ extension StrategicDecisions {
     }
 
     static func companyBusy(_ s: GameState, _ co: Company) -> Bool {
-        let last = (s.rest["e27"] ?? .null)["lastCo"][String(co.id)]
+        let last = (s.rest[StateKey.decisionTimers] ?? .null)["lastCo"][String(co.id)]
         if !last.isNull && s.week - last.int < DataDecisions.companyGapWeeks { return true }
         return s.inbox.contains { $0.status == "open" && $0.actionID == action && $0.value("data")["co"].int == co.id }
     }

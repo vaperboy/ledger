@@ -36,7 +36,7 @@ public enum OpeningChecklist {
     }
 
     public static func openingStockShare(_ co: Company) -> Double {
-        let v = co.value("flags")["stockShare"]
+        let v = co.value(CompanyKey.flags)["stockShare"]
         return v.isNull ? 1 : clamp(v.double, 0, 1)
     }
     public static func openingStockCost(_ co: Company, _ bd: Trade, _ w: World) -> Double {
@@ -49,7 +49,7 @@ public enum OpeningChecklist {
         let country = w.country(co)
         for d in Documents.needed(co, bd, w) {
             guard let dd = Documents.definition(d, country: country, tables: w.catalog.tables) else { continue }
-            let st = co.value("docs")[d]
+            let st = co.value(CompanyKey.documents)[d]
             let ok = st["st"].string == "ok"
             let fee = Documents.cost(d, company: co, bd, w)
             out.append(Item(id: "doc:\(d)", title: dd.name, isDone: ok,
@@ -57,7 +57,7 @@ public enum OpeningChecklist {
         }
         if !["rent", "fin", "energy"].contains(bd.family) {
             if let kind = bd.premisesKind, kind != "none", kind != "home" {
-                let m2 = co.value("prem")["m2"].double
+                let m2 = co.value(CompanyKey.premises)["m2"].double
                 let cheapest = m2 > 0 ? nil : cheapestPremisesCost(co, bd, w)
                 out.append(Item(id: "prem", title: "Premises", isDone: m2 > 0, detail: m2 > 0 ? "\(Int(m2)) m²" : (cheapest.map { "From \(w.currency(co).display($0)) up front" } ?? "Not chosen"), cost: cheapest ?? 0))
             }
@@ -88,7 +88,7 @@ public enum OpeningChecklist {
         let w = World(state: s, data: data)
         if items(co, bd, w).contains(where: { !$0.isDone }) { return .missing }
         if bd.family == "venue" && bd.hasTrait("sub") {
-            var fm = co.value("fm"); fm["memb"] = .number(bd.normalDemand * 0.18 * (w.city(co)?.demand ?? 1)); s.companies[i].set("fm", fm)
+            var fm = co.value(CompanyKey.tradeModel); fm["memb"] = .number(bd.normalDemand * 0.18 * (w.city(co)?.demand ?? 1)); s.companies[i].set(CompanyKey.tradeModel, fm)
         }
         let stock = openingStockCost(co, bd, w)
         if stock > 0 {

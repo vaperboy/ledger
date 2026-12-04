@@ -181,7 +181,7 @@ public extension GameEngine {
             for r in rivals {
                 let rev = Rivals.yearlyRevenue(bd, r, w, co)
                 let g = RivalGroups.group(state, id: r.groupID)
-                let w0 = state.rest["mk"]?[key]["riv"].array.first { $0["id"].int == r.id }?["w0"]
+                let w0 = state.rest[StateKey.cityMarkets]?[key]["riv"].array.first { $0["id"].int == r.id }?["w0"]
                 out.append(MarketRivalRow(id: r.id, name: r.name, owner: r.owner, marketKey: key, companyID: co.id, tradeID: co.type, tradeName: bd.name,
                                           cityID: co.cityID, cityName: cityName(co), countryCode: co.countryCode, size: r.size,
                                           sizeWord: r.size >= 1.15 ? "Large" : r.size >= 0.7 ? "Medium" : "Small",

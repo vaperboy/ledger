@@ -137,8 +137,8 @@ public enum MonthEnd {
             }
         }
         if co.managerID != nil {
-            let mood = co.value("mood").isNull ? 60 : co.num("mood")
-            co.set("mood", clamp(mood + (profit > 0 ? 1.5 : -2) + (60 - mood) * 0.05, 0, 100))
+            let mood = co.value(CompanyKey.mood).isNull ? 60 : co.num(CompanyKey.mood)
+            co.set(CompanyKey.mood, clamp(mood + (profit > 0 ? 1.5 : -2) + (60 - mood) * 0.05, 0, 100))
         }
         var b = co.books; b.month = [:]; co.books = b
         s.companies[i] = co
@@ -165,7 +165,7 @@ public enum MonthEnd {
         let closingYear = GameCalendar.year(week: s.week)
         for i in s.companies.indices where s.companies[i].status.isLive {
             var co = s.companies[i]
-            var flags = co.value("flags"); flags["fraud"] = 0; co.set("flags", flags)
+            var flags = co.value(CompanyKey.flags); flags["fraud"] = 0; co.set(CompanyKey.flags, flags)
             do {
                 let country = world.country(co)
                 rollLossLots(&co, country: country, closingYear: closingYear)

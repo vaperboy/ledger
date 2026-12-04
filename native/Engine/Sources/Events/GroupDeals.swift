@@ -6,8 +6,8 @@ import Businesses
 
 public enum GroupDeals {
     static func writeGroup(_ s: inout GameState, _ id: String, _ g: JSONValue) {
-        guard s.rest["g27"] != nil else { return }
-        s.rest["g27"]!["g"][id] = g
+        guard s.rest[StateKey.rivalGroups] != nil else { return }
+        s.rest[StateKey.rivalGroups]!["g"][id] = g
     }
     static func logMove(_ g: inout JSONValue, week: Int, _ text: String, country: String) {
         var mv = g["mv"].array

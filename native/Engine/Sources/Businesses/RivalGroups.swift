@@ -57,7 +57,7 @@ public enum RivalGroups {
     }
 
     static func ensureCountry(_ s: inout GameState, _ cc: String, data: GameData) {
-        var root = s.rest["g27"] ?? .object(["g": .object([:]), "cc": .object([:]), "cool": .object([:]), "sent": 0, "sentM": 0])
+        var root = s.rest[StateKey.rivalGroups] ?? .object(["g": .object([:]), "cc": .object([:]), "cool": .object([:]), "sent": 0, "sentM": 0])
         if !root["cc"][cc].isNull { return }
         guard let c = data.countries[cc] else { return }
         let types = data.catalog.order.filter { id in
@@ -102,7 +102,7 @@ public enum RivalGroups {
             ids.append(.string("g\(cc)\(i)"))
         }
         root["cc"][cc] = .array(ids)
-        s.rest["g27"] = root
+        s.rest[StateKey.rivalGroups] = root
     }
 
     static let stop: Set<String> = ["AS", "ASA", "AB", "ApS", "Oy", "GmbH", "AG", "KG", "Ltd", "PLC", "LLC", "Inc", "Corp", "Co", "SA", "SL", "SAS", "SARL", "BV", "NV", "UAB", "og", "och", "und", "and", "&"]
@@ -116,7 +116,7 @@ public enum RivalGroups {
     }
 
     static func assign(_ s: inout GameState, key k: String, type: String, countryCode cc: String, data: GameData) {
-        guard let riv = s.rest["mk"]?[k]["riv"].array, riv.contains(where: { $0["g27"].isNull }) else { return }
+        guard let riv = s.rest[StateKey.cityMarkets]?[k]["riv"].array, riv.contains(where: { $0["g27"].isNull }) else { return }
         ensureCountry(&s, cc, data: data)
         let cand = all(s).filter { !$0["gone"].bool && $0["cs"].array.contains { $0.string == cc } && $0["types"].array.contains { $0.string == type } }
             .sorted { $0["id"].string < $1["id"].string }
@@ -144,8 +144,8 @@ public enum RivalGroups {
     }
 
     static func weekly(_ s: inout GameState, data: GameData) {
-        guard s.rest["g27"] != nil || s.companies.contains(where: { $0.status == .open }) else { return }
-        if let mk = s.rest["mk"] {
+        guard s.rest[StateKey.rivalGroups] != nil || s.companies.contains(where: { $0.status == .open }) else { return }
+        if let mk = s.rest[StateKey.cityMarkets] {
             for k in mk.object.keys.sorted() {
                 for r in mk[k]["riv"].array where !r["uc27"].isNull && Double(s.week) >= r["uc27"]["end"].double {
                     let from = r["uc27"]["from"].double
@@ -172,7 +172,7 @@ public enum RivalGroups {
         var out: [(companyIndex: Int, key: String, rivalID: Int)] = []
         for (i, co) in s.companies.enumerated() where co.status == .open {
             let k = Rivals.key(co)
-            for r in s.rest["mk"]?[k]["riv"].array ?? [] where r["g27"].string == groupID && !out.contains(where: { $0.rivalID == r["id"].int }) { out.append((i, k, r["id"].int)) }
+            for r in s.rest[StateKey.cityMarkets]?[k]["riv"].array ?? [] where r["g27"].string == groupID && !out.contains(where: { $0.rivalID == r["id"].int }) { out.append((i, k, r["id"].int)) }
         }
         return out
     }
@@ -181,7 +181,7 @@ public enum RivalGroups {
         CompanyRanking.snapshot(&s, data: data)
         let mine = myCountries(s)
         for cc in mine { ensureCountry(&s, cc, data: data) }
-        guard var root = s.rest["g27"] else { return }
+        guard var root = s.rest[StateKey.rivalGroups] else { return }
         let ids = root["g"].object.keys.sorted()
         let mi = s.week / 4
         for id in ids where !root["g"][id]["gone"].bool {
@@ -203,22 +203,22 @@ public enum RivalGroups {
             let lev = g["debt"].double / max(1, g["rev"].double)
             if g["dist"].double == 0, lev > 1.15, profit(g, s) < 0 {
                 g["dist"] = .number(Double(s.week)); logMove(&g, week: s.week, "Money troubles: selling assets")
-                root["g"][id] = g; s.rest["g27"] = root
+                root["g"][id] = g; s.rest[StateKey.rivalGroups] = root
                 onDistress(&s, groupID: id)
-                root = s.rest["g27"]!; g = root["g"][id]
+                root = s.rest[StateKey.rivalGroups]!; g = root["g"][id]
             } else if g["dist"].double != 0, lev < 0.8, profit(g, s) > 0 {
                 g["dist"] = 0; s.note("\(g["name"].string) has recovered from its money troubles.")
             } else if g["dist"].double != 0, s.week - g["dist"].int > 52, lev > 1.4 {
-                root["g"][id] = g; s.rest["g27"] = root
+                root["g"][id] = g; s.rest[StateKey.rivalGroups] = root
                 onCollapse(&s, groupID: id)
-                root = s.rest["g27"]!; continue
+                root = s.rest[StateKey.rivalGroups]!; continue
             }
             root["g"][id] = g
         }
-        s.rest["g27"] = root
+        s.rest[StateKey.rivalGroups] = root
         var sent = 0
         for id in ids {
-            guard let g = s.rest["g27"]?["g"][id], !g["gone"].bool, g["cs"].array.contains(where: { mine.contains($0.string) }) else { continue }
+            guard let g = s.rest[StateKey.rivalGroups]?["g"][id], !g["gone"].bool, g["cs"].array.contains(where: { mine.contains($0.string) }) else { continue }
             var h = HashedRandom("\(s.seed):gmv:\(id):\(mi)")
             let st = strategy(g["strat"].string)
             let p = 0.2 * (g["strat"].string == "cautious" ? 0.5 : (g["strat"].string == "expand" || g["strat"].string == "acq") ? 1.25 : 1) * (g["dist"].double != 0 ? 0.4 : 1)
@@ -243,20 +243,20 @@ public enum RivalGroups {
     }
 
     static func move(_ s: inout GameState, _ id: String, _ kind: String, _ h: inout HashedRandom, data: GameData) -> Bool {
-        guard var g = s.rest["g27"]?["g"][id] else { return false }
+        guard var g = s.rest[StateKey.rivalGroups]?["g"][id] else { return false }
         let troubled = g["dist"].double != 0
         let week = s.week
         func cooldown(_ k: String, _ w: Int) -> Bool {
-            let cur = s.rest["g27"]?["cool"][k].double ?? 0
+            let cur = s.rest[StateKey.rivalGroups]?["cool"][k].double ?? 0
             if cur != 0, Double(week) < cur { return false }
-            s.rest["g27"]?["cool"][k] = .number(Double(week + w)); return true
+            s.rest[StateKey.rivalGroups]?["cool"][k] = .number(Double(week + w)); return true
         }
-        func save() { s.rest["g27"]?["g"][id] = g }
+        func save() { s.rest[StateKey.rivalGroups]?["g"][id] = g }
         let name = g["name"].string
         switch kind {
         case "undercut":
             let ms = members(s, groupID: id).filter { m in
-                let r = s.rest["mk"]?[m.key]["riv"].array.first { $0["id"].int == m.rivalID }
+                let r = s.rest[StateKey.cityMarkets]?[m.key]["riv"].array.first { $0["id"].int == m.rivalID }
                 return (r?["uc27"].isNull ?? false) && MarketMap.noticed(s, s.companies[m.companyIndex], data.catalog[s.companies[m.companyIndex].type]!, World(state: s, data: data))
             }
             guard !ms.isEmpty, !troubled else { return false }
@@ -265,7 +265,7 @@ public enum RivalGroups {
             guard cooldown("uc:" + m.key, 20) else { return false }
             let pct = g["strat"].string == "cost" ? 15 + Int(h.next() * 11) : 10 + Int(h.next() * 9)
             let wk = min(holdWeeks(g), 8 + Int(h.next() * 9))
-            guard let r = s.rest["mk"]?[m.key]["riv"].array.first(where: { $0["id"].int == m.rivalID }) else { return false }
+            guard let r = s.rest[StateKey.cityMarkets]?[m.key]["riv"].array.first(where: { $0["id"].int == m.rivalID }) else { return false }
             let from = r["pm16"].isNull ? 1 : r["pm16"].double
             Rivals.mutate(&s, key: m.key, id: m.rivalID) { rr in
                 rr["uc27"] = .object(["end": .number(Double(week + wk)), "pct": .number(Double(pct)), "from": .number(from), "co": .number(Double(co.id)), "w": .number(Double(week))])
@@ -283,15 +283,15 @@ public enum RivalGroups {
             guard !ts.isEmpty, !troubled, g["cash"].double >= g["rev"].double * 0.02 else { return false }
             let i = ts[Int(h.next() * Double(ts.count)) % ts.count]
             let co = s.companies[i], k = Rivals.key(co)
-            guard cooldown("bs:" + k, 40), var mk = s.rest["mk"], !mk[k].isNull else { return false }
+            guard cooldown("bs:" + k, 40), var mk = s.rest[StateKey.cityMarkets], !mk[k].isNull else { return false }
             let city = data.countries.city(co.cityID, preferring: co.countryCode)?.city.name ?? "town"
             let rid = Rivals.nextID(&s)
             let r: JSONValue = .object(["id": .number(Double(rid)), "name": .string(g["brand"].string + " " + city), "owner": g["owner"], "size": .number(jsRound((0.75 + h.next() * 0.35) * 100) / 100),
                                         "rel": 35, "listed": false, "ign": 0, "lock": 0, "meet": -99, "g27": .string(id), "pm16": .number(Rivals.initialPrice(seed: s.seed, id: rid)), "ig16": 1,
                                         "nx16": .number(Double(week + 6))])
-            mk = s.rest["mk"]!
+            mk = s.rest[StateKey.cityMarkets]!
             mk[k]["riv"] = .array(mk[k]["riv"].array + [r]); mk[k]["n"] = .number(mk[k]["n"].double + 1)
-            s.rest["mk"] = mk
+            s.rest[StateKey.cityMarkets] = mk
             PriceMoves.addModifier(&s, i, key: "dem", multiplier: 0.93, weeks: 26)
             if let bd0 = data.catalog[co.type], let c0 = data.countries[co.countryCode] { pay(&g, tradeRevenue(bd0, c0) * 0.25) }
             g["br"] = .number(g["br"].double + 1)
@@ -301,7 +301,7 @@ public enum RivalGroups {
             return true
         case "buyrival":
             var opts: [(Int, String, JSONValue)] = []
-            for i in targets(s, g, data: data) { let k = Rivals.key(s.companies[i]); for r in s.rest["mk"]?[k]["riv"].array ?? [] where r["g27"].string == "0" && r["uc27"].isNull { opts.append((i, k, r)) } }
+            for i in targets(s, g, data: data) { let k = Rivals.key(s.companies[i]); for r in s.rest[StateKey.cityMarkets]?[k]["riv"].array ?? [] where r["g27"].string == "0" && r["uc27"].isNull { opts.append((i, k, r)) } }
             guard !opts.isEmpty, !troubled else { return false }
             let x = opts[Int(h.next() * Double(opts.count)) % opts.count]
             let co = s.companies[x.0]
@@ -322,11 +322,11 @@ public enum RivalGroups {
             s.news("\(name) buys \(rv.name).")
             return true
         case "campaign":
-            let ms = members(s, groupID: id).filter { m in s.rest["mk"]?[m.key]["riv"].array.first { $0["id"].int == m.rivalID }?["mkt16"].isNull ?? false }
+            let ms = members(s, groupID: id).filter { m in s.rest[StateKey.cityMarkets]?[m.key]["riv"].array.first { $0["id"].int == m.rivalID }?["mkt16"].isNull ?? false }
             guard !ms.isEmpty else { return false }
             let m = ms[Int(h.next() * Double(ms.count)) % ms.count]
             Rivals.mutate(&s, key: m.key, id: m.rivalID) { $0["mkt16"] = .number(Double(week + 4 + Int(h.next() * 7))) }
-            let rn = s.rest["mk"]?[m.key]["riv"].array.first { $0["id"].int == m.rivalID }?["name"].string ?? "A rival"
+            let rn = s.rest[StateKey.cityMarkets]?[m.key]["riv"].array.first { $0["id"].int == m.rivalID }?["name"].string ?? "A rival"
             logMove(&g, week: week, "Marketing push for \(rn)"); save()
             s.note("\(name) started a big marketing push for \(rn).", companyID: s.companies[m.companyIndex].id)
             return true
@@ -394,7 +394,7 @@ public enum RivalGroups {
         case 0:
             s.companies[ci].managerMonthlyWage = d["offer"].double
             n.set("ret27", Double(s.week + 78)); s.people[mid] = n
-            s.companies[ci].set("mood", min(100, ManagerModel.mood(co) + 6))
+            s.companies[ci].set(CompanyKey.mood, min(100, ManagerModel.mood(co) + 6))
             s.note("\(n.name) stays at \(co.name) on the new pay.", tone: "good", companyID: co.id)
         case 1:
             Payments.companyPays(&s, companyID: co.id, amount: co.managerMonthlyWage * 3, category: "wages", label: "Retention bonus for \(n.name)")
@@ -408,43 +408,43 @@ public enum RivalGroups {
 
     public static func poachGo(_ s: inout GameState, _ ci: Int, groupID gid: String) {
         let co = s.companies[ci]
-        let g = s.rest["g27"]?["g"][gid] ?? .null
+        let g = s.rest[StateKey.rivalGroups]?["g"][gid] ?? .null
         let who = co.managerID.flatMap { s.people[$0]?.name } ?? "The manager"
         ManagerModel.resign(&s, companyIndex: ci, why: "I have accepted the offer", to: g.isNull ? "a competitor" : g["name"].string)
         guard !g.isNull else { return }
-        s.rest["g27"]?["g"][gid]["mg"] = .number(g["mg"].double + 1)
-        s.rest["g27"]?["g"][gid]["m"] = .number(min(0.3, g["m"].double + 0.004))
-        var gg = s.rest["g27"]?["g"][gid] ?? g
+        s.rest[StateKey.rivalGroups]?["g"][gid]["mg"] = .number(g["mg"].double + 1)
+        s.rest[StateKey.rivalGroups]?["g"][gid]["m"] = .number(min(0.3, g["m"].double + 0.004))
+        var gg = s.rest[StateKey.rivalGroups]?["g"][gid] ?? g
         logMove(&gg, week: s.week, "Hired \(who) from \(co.name)")
-        s.rest["g27"]?["g"][gid] = gg
+        s.rest[StateKey.rivalGroups]?["g"][gid] = gg
     }
 
     public static func completeSale(_ s: inout GameState, groupID gid: String, company co: Company, price: Double, data: GameData) {
-        guard var g = s.rest["g27"]?["g"][gid], !g.isNull else { return }
+        guard var g = s.rest[StateKey.rivalGroups]?["g"][gid], !g.isNull else { return }
         let k = Rivals.key(co)
-        if var mk = s.rest["mk"], !mk[k].isNull, localFamilies.contains(data.catalog[co.type]?.family ?? "") {
+        if var mk = s.rest[StateKey.cityMarkets], !mk[k].isNull, localFamilies.contains(data.catalog[co.type]?.family ?? "") {
             let rid = Rivals.nextID(&s)
-            mk = s.rest["mk"]!
+            mk = s.rest[StateKey.cityMarkets]!
             let r: JSONValue = .object(["id": .number(Double(rid)), "name": .string(co.name), "owner": g["owner"], "size": .number(jsRound(clamp(co.size, 0.5, 2) * 100) / 100),
                                         "rel": 50, "listed": false, "ign": 0, "lock": 0, "meet": -99, "g27": .string(gid), "pm16": .number(Rivals.initialPrice(seed: s.seed, id: rid)), "ig16": 1,
                                         "nx16": .number(Double(s.week + 6))])
             mk[k]["riv"] = .array(mk[k]["riv"].array + [r]); mk[k]["n"] = .number(mk[k]["n"].double + 1)
-            s.rest["mk"] = mk
+            s.rest[StateKey.cityMarkets] = mk
         }
         pay(&g, price)
         g["br"] = .number(g["br"].double + 1)
         logMove(&g, week: s.week, "Bought \(co.name) from you")
-        s.rest["g27"]?["g"][gid] = g
+        s.rest[StateKey.rivalGroups]?["g"][gid] = g
         s.news("\(g["name"].string) buys \(co.name).")
     }
 
     static func onDistress(_ s: inout GameState, groupID id: String) {
         let ms = members(s, groupID: id)
         for m in ms { let wk = s.week; Rivals.mutate(&s, key: m.key, id: m.rivalID) { $0["listed"] = true; $0["dist27"] = .number(Double(wk)) } }
-        guard let g = s.rest["g27"]?["g"][id] else { return }
+        guard let g = s.rest[StateKey.rivalGroups]?["g"][id] else { return }
         s.news("\(g["name"].string) is in financial trouble and looks for buyers for parts of the business.", tone: "bad")
         if let first = ms.first {
-            let names = ms.compactMap { m in s.rest["mk"]?[m.key]["riv"].array.first { $0["id"].int == m.rivalID }?["name"].string }.joined(separator: ", ")
+            let names = ms.compactMap { m in s.rest[StateKey.cityMarkets]?[m.key]["riv"].array.first { $0["id"].int == m.rivalID }?["name"].string }.joined(separator: ", ")
             s.addMessage(from: "Business broker", title: "\(g["name"].string) is selling, cheaply",
                          body: "\(g["name"].string) is losing money and carries heavy debt. It will sell \(names) in your markets well below their usual price. If you want to expand, now is the time.",
                          companyID: s.companies[first.companyIndex].id, tone: "good")
@@ -453,13 +453,13 @@ public enum RivalGroups {
 
     static func onCollapse(_ s: inout GameState, groupID id: String) {
         let ms = members(s, groupID: id)
-        s.rest["g27"]?["g"][id]["gone"] = .number(Double(s.week))
+        s.rest[StateKey.rivalGroups]?["g"][id]["gone"] = .number(Double(s.week))
         for m in ms {
             Rivals.removeRival(&s, key: m.key, id: m.rivalID)
             s.companies[m.companyIndex].awareness = min(100, s.companies[m.companyIndex].awareness + 6)
             PriceMoves.addModifier(&s, m.companyIndex, key: "dem", multiplier: 1.08, weeks: 26)
         }
-        let name = s.rest["g27"]?["g"][id]["name"].string ?? "A group"
+        let name = s.rest[StateKey.rivalGroups]?["g"][id]["name"].string ?? "A group"
         s.news("\(name) goes bankrupt.", tone: "bad")
         if let f = ms.first { s.addMessage(from: "Market", title: "\(name) has gone bankrupt", body: "Its sites close. Some of their customers will come to you.", companyID: s.companies[f.companyIndex].id, tone: "good", sev: 1) }
     }

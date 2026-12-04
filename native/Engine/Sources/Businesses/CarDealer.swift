@@ -40,7 +40,7 @@ public enum CarDealer {
     static let looks = 3
 
     public static func spaces(_ co: Company, _ bd: Trade) -> Int {
-        let m2 = co.value("prem")["m2"].double
+        let m2 = co.value(CompanyKey.premises)["m2"].double
         let base = m2 > 0 ? m2 : bd.premisesM2 * co.size
         return max(1, Int(base / m2PerSpace))
     }
@@ -59,8 +59,8 @@ public enum CarDealer {
         return jsRound(Double(cars) * listTicket(co, bd, s, data) * (1 - CarBrands.distributorMargin))
     }
 
-    public static func carsInShowroom(_ co: Company) -> Int { co.value("cd")["cars"].array.count }
-    public static func carsOnOrder(_ co: Company) -> Int { co.value("cd")["orders"].array.count }
+    public static func carsInShowroom(_ co: Company) -> Int { co.value(CompanyKey.carDealer)["cars"].array.count }
+    public static func carsOnOrder(_ co: Company) -> Int { co.value(CompanyKey.carDealer)["orders"].array.count }
     public static func spacesFree(_ co: Company, _ bd: Trade) -> Int { max(0, spaces(co, bd) - carsInShowroom(co) - carsOnOrder(co)) }
 
     public static func hasBuyer(_ co: Company) -> Bool {
@@ -102,7 +102,7 @@ public enum CarDealer {
     static func brandStrength(_ id: String) -> Double { CarBrands.brand(id)?.strength ?? 60 }
 
     public static func rows(_ co: Company, week: Int) -> [CarDealerRow] {
-        let cd = co.value("cd")
+        let cd = co.value(CompanyKey.carDealer)
         let cars = cd["cars"].array.map { c -> CarDealerRow in
             CarDealerRow(id: c["id"].int, status: .inStock, brand: c["b"].string, title: c["name"].string, body: bodyOf(c), listPrice: c["list"].double, cost: c["cost"].double,
                          askingPrice: c["ask"].isNull ? c["list"].double : c["ask"].double, weeks: max(0, week - c["wk"].int))
@@ -132,22 +132,22 @@ public enum CarDealer {
         var r = HashedRandom("cdlead:\(s.seed):\(s.companies[i].id):\(id)")
         let lead = CarBrands.leadWeeks(brandContract: CarBrandContract.isActive(s.companies[i]))
         let weeks = lead.0 + Int(r.next() * Double(lead.1 - lead.0 + 1))
-        var cd = s.companies[i].value("cd")
+        var cd = s.companies[i].value(CompanyKey.carDealer)
         var orders = cd["orders"].array
         orders.append(.object(["id": .number(Double(id)), "b": .string(offer.brandID), "m": .string(offer.modelID), "name": .string(offer.brandName + " " + offer.modelName),
                                "list": .number(offer.listPrice), "cost": .number(offer.cost), "due": .number(Double(s.week + min(lead.1, weeks)))]))
         cd["orders"] = .array(orders)
-        s.companies[i].set("cd", cd)
+        s.companies[i].set(CompanyKey.carDealer, cd)
     }
 
     public static func setAsk(_ s: inout GameState, companyID: Int, carID: Int, price: Double) -> Bool {
         guard let i = s.companyIndex(companyID), s.companies[i].type == tradeID, price.isFinite, price > 0 else { return false }
-        var cd = s.companies[i].value("cd")
+        var cd = s.companies[i].value(CompanyKey.carDealer)
         var cars = cd["cars"].array
         guard let k = cars.firstIndex(where: { $0["id"].int == carID }) else { return false }
         cars[k]["ask"] = .number(price)
         cd["cars"] = .array(cars)
-        s.companies[i].set("cd", cd)
+        s.companies[i].set(CompanyKey.carDealer, cd)
         return true
     }
 
@@ -164,7 +164,7 @@ public enum CarDealer {
         if co.status == .open, hasBuyer(s.companies[i]) { autoOrder(&s, i, bd, data, demand: D, random: &rnd) }
         deliver(&s, i)
         co = s.companies[i]
-        var dd = co.value("cd")
+        var dd = co.value(CompanyKey.carDealer)
         var list = dd["cars"].array
         var shoppers = Int(D)
         if rnd.next() < D - Double(Int(D)) { shoppers += 1 }
@@ -210,7 +210,7 @@ public enum CarDealer {
         co.inventory = max(0, co.inventory - cogs)
         dd["cars"] = .array(list)
         dd["orders"] = .array(orders)
-        co.set("cd", dd)
+        co.set(CompanyKey.carDealer, dd)
         let hold = co.inventory * holding
         var books = co.books
         books.add("cogs", hold)
@@ -226,7 +226,7 @@ public enum CarDealer {
 
     static func deliver(_ s: inout GameState, _ i: Int) {
         let id = s.companies[i].id
-        var cd = s.companies[i].value("cd")
+        var cd = s.companies[i].value(CompanyKey.carDealer)
         var orders = cd["orders"].array
         var cars = cd["cars"].array
         var k = 0
@@ -244,7 +244,7 @@ public enum CarDealer {
         }
         cd["orders"] = .array(orders)
         cd["cars"] = .array(cars)
-        s.companies[i].set("cd", cd)
+        s.companies[i].set(CompanyKey.carDealer, cd)
     }
 
     static func autoOrder(_ s: inout GameState, _ i: Int, _ bd: Trade, _ data: GameData, demand D: Double, random rnd: inout HashedRandom) {

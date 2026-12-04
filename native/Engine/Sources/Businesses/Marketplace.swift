@@ -94,7 +94,7 @@ public enum Marketplace {
         let totalW = fams.reduce(0) { $0 + $1.weight }
         let sellers = EquipmentMarket.book["sellers"].array.map { $0.string }
         let cities = (data.countries[co.countryCode]?.cities.map { $0.name }) ?? []
-        let state = s.rest["mkt"] ?? .null
+        let state = s.rest[StateKey.marketRegime] ?? .null
         let brands = EquipmentMarket.brandCount(co, state: s)
         var out: [Entry] = []
         for c in (s.week - cohortWeeks + 1)...s.week {
@@ -178,7 +178,7 @@ public enum Marketplace {
         h.fair * 0.3 * max(0, h.wear - 0.15) * (mechanic ? 0.75 : 1)
     }
 
-    static func state(_ s: GameState) -> JSONValue { s.rest["mkt"] ?? .object([:]) }
+    static func state(_ s: GameState) -> JSONValue { s.rest[StateKey.marketRegime] ?? .object([:]) }
     static func negKey(_ companyID: Int, _ id: String) -> String { "\(companyID):\(id)" }
 
     static func read(_ s: GameState, _ k: String) -> MarketNegotiation? {
@@ -194,7 +194,7 @@ public enum Marketplace {
         neg[k] = .object(["id": .string(n.listingID), "price": .number(n.price), "left": .number(Double(n.patienceLeft)), "no": .bool(noTalk),
                           "mood": .number(n.mood == .open ? 0 : n.mood == .reluctant ? 1 : 2), "msg": .string(n.lastMessage), "w": .number(Double(s.week))])
         m["neg"] = neg
-        s.rest["mkt"] = m
+        s.rest[StateKey.marketRegime] = m
     }
 
     static let openWords = ["The seller is open to a sensible offer.", "The seller says the price can move a little.", "The seller is in no hurry, but is listening."]
@@ -233,7 +233,7 @@ public enum Marketplace {
             var list = ref[listingID].array
             if !list.contains(where: { $0.int == companyID }) { list.append(.number(Double(companyID))) }
             ref[listingID] = .array(list); m["ref"] = ref
-            s.rest["mkt"] = m
+            s.rest[StateKey.marketRegime] = m
             n.lastMessage = word(goneWords, "gone:\(listingID)")
             n.mood = .refusing
             write(&s, k, n, noTalk: noTalk)
@@ -294,7 +294,7 @@ public enum Marketplace {
         var rev = m["rev"]; if rev.isNull { rev = .object([:]) }
         rev[negKey(companyID, listingID)] = .string(text)
         m["rev"] = rev
-        s.rest["mkt"] = m
+        s.rest[StateKey.marketRegime] = m
         if !quiet { s.addMessage(kind: "info", from: h.seller, title: "About the \(e.l.title) you bought", body: text, companyID: companyID, tone: h.kind == 2 ? "bad" : "n") }
         return .ok
     }
@@ -315,7 +315,7 @@ public enum Marketplace {
     }
 
     public static func weekly(_ s: inout GameState) {
-        guard var m = s.rest["mkt"], !m.isNull else { return }
+        guard var m = s.rest[StateKey.marketRegime], !m.isNull else { return }
         let cutoff = s.week - cohortWeeks - 2
         func weekOf(_ id: String) -> Int { Int(id.split(separator: "_").dropFirst().first ?? "") ?? Int.max }
         for key in ["sold", "ref"] where !m[key].isNull {
@@ -324,6 +324,6 @@ public enum Marketplace {
         if !m["neg"].isNull {
             for k in m["neg"].object.keys where m["neg"][k]["w"].int < cutoff { m["neg"].removeKey(k) }
         }
-        s.rest["mkt"] = m
+        s.rest[StateKey.marketRegime] = m
     }
 }

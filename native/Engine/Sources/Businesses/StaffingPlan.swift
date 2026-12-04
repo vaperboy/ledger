@@ -37,7 +37,7 @@ public enum StaffingPlan {
     static func hirer(_ s: GameState, _ co: Company, data: GameData) -> Hirer? {
         if let mid = co.managerID {
             let n = s.people[mid]
-            let auth = co.value("auth")
+            let auth = co.value(CompanyKey.authority)
             let mayHire = n.map { ManagerModel.dutyAllows($0, "hire") } ?? true
             return Hirer(name: n?.name ?? "The manager", level: mayHire ? auth["lvl"].double : 0, buy: auth["buy"].double * (n.map { ManagerVoice.budgetUse($0) } ?? 0.75), isBoss: false)
         }
@@ -45,7 +45,7 @@ public enum StaffingPlan {
         return nil
     }
 
-    static func ownerTargets(_ co: Company) -> [String: JSONValue] { co.value("stfPlan")["t"].object }
+    static func ownerTargets(_ co: Company) -> [String: JSONValue] { co.value(CompanyKey.staffingPlan)["t"].object }
 
     static func isStaffRole(_ role: String, data: GameData) -> Bool { data.catalog.tables.roles[role] != nil && Appointments.classify(role) != .assistant }
 
@@ -69,7 +69,7 @@ public enum StaffingPlan {
 
     static func permanentRows(_ s: GameState, _ co: Company, _ bd: Trade, _ h: Hirer?, data: GameData) -> [Row] {
         let tgt = targets(s, co, bd, h, data: data)
-        let p = co.value("stfPlan")
+        let p = co.value(CompanyKey.staffingPlan)
         return tgt.keys.sorted().compactMap { role in
             let all = ManagerHiring.heads(co, role: role)
             let leaving = all.filter { ManagerHiring.departure(s, $0) != nil }.count
@@ -89,7 +89,7 @@ public enum StaffingPlan {
         let now = StaffTalks.month1(s.week), ahead = StaffTalks.month1(s.week + 3)
         let crew = co.staff.filter { m in m.value("seas").array.contains { $0.int == ahead || $0.int == now } }
         guard plan != nil || !crew.isEmpty, let role = plan?.role ?? crew.first?.role else { return nil }
-        let set = co.value("stfPlan")["t"][seasonalKey]
+        let set = co.value(CompanyKey.staffingPlan)["t"][seasonalKey]
         let target = plan.map { p in set.isNull ? ((h?.mayGrow(monthly: p.monthlyCost) ?? false) ? p.count : 0) : set.int } ?? crew.count
         return Row(role: role, roleName: data.catalog.tables.roles[role]?.name ?? role, target: target, filled: crew.count, leaving: 0, weeksOpen: 0,
                    ownerSet: !set.isNull, seasonal: true, hirerName: h?.name ?? "")
@@ -113,9 +113,9 @@ public enum StaffingPlan {
     }
 
     static func write(_ s: inout GameState, _ ci: Int, _ change: (inout [String: JSONValue]) -> Void) {
-        var d = s.companies[ci].value("stfPlan").object
+        var d = s.companies[ci].value(CompanyKey.staffingPlan).object
         change(&d)
-        s.companies[ci].set("stfPlan", d.isEmpty ? JSONValue.null : JSONValue.object(d))
+        s.companies[ci].set(CompanyKey.staffingPlan, d.isEmpty ? JSONValue.null : JSONValue.object(d))
     }
 
     @discardableResult
@@ -151,7 +151,7 @@ public enum StaffingPlan {
     }
 
     static func searchDone(_ s: GameState, _ co: Company, role: String) -> Bool {
-        let p = co.value("stfPlan")
+        let p = co.value(CompanyKey.staffingPlan)
         if !p["h"].isNull, p["h"].int == s.week { return false }
         let opened = p["o"][role]
         return !opened.isNull && s.week - opened.int >= searchWeeks(for: co)
@@ -195,7 +195,7 @@ public enum StaffingPlan {
         guard co.managerID != nil, !boss.isBoss, boss.level >= 1 else { return false }
         let lw = co.lastWeek
         let idle = co.hasLastWeek && lw.capacity > 0 && lw.utilization < idleUtilisation
-        let before = co.value("stfPlan")[idleKey].int
+        let before = co.value(CompanyKey.staffingPlan)[idleKey].int
         let weeks = idle ? before + 1 : 0
         if weeks != before { write(&s, ci) { d in d[idleKey] = weeks > 0 ? JSONValue.number(Double(weeks)) : nil } }
         guard weeks >= idleWeeksBeforeTrim, let row = rows.filter({ $0.filled > $0.target }).max(by: { ($0.filled - $0.target, $1.role) < ($1.filled - $1.target, $0.role) }) else { return false }
@@ -211,7 +211,7 @@ public enum StaffingPlan {
     }
 
     static func track(_ s: inout GameState, _ ci: Int, _ rows: [Row]) {
-        let before = s.companies[ci].value("stfPlan")["o"].object
+        let before = s.companies[ci].value(CompanyKey.staffingPlan)["o"].object
         var open: [String: JSONValue] = [:]
         for r in rows where r.vacancies > 0 { open[r.role] = before[r.role] ?? .number(Double(s.week)) }
         guard open != before else { return }
@@ -224,7 +224,7 @@ public enum StaffingPlan {
         guard let row = waiting.first(where: { ManagerHiring.verdict(s, companyID: co.id, role: $0.role, target: $0.target, data: data).allowed }) else { return false }
         let wage = ManagerModel.marketWage(s, co, role: row.role, data: data)
         guard co.cash > context.weeklyCost(co, s) * 4 + wage * 2 else {
-            let p = co.value("stfPlan")
+            let p = co.value(CompanyKey.staffingPlan)
             if p["w"].isNull || s.week - p["w"].int > 8 {
                 let week = Double(s.week)
                 write(&s, ci) { $0["w"] = .number(week) }
@@ -243,12 +243,12 @@ public enum StaffingPlan {
         let cap = co.lastWeek.capacity
         guard let plan = ManagerModel.seasonalPlan(s, companyID: co.id, capacity: cap, data: data) else { return }
         let stamp = Double(GameCalendar.year(week: s.week + 3) * 12 + StaffTalks.month1(s.week + 3))
-        var fl = co.value("flags")
+        var fl = co.value(CompanyKey.flags)
         guard fl["seasAt"].isNull || fl["seasAt"].double != stamp else { return }
-        let set = co.value("stfPlan")["t"][seasonalKey]
+        let set = co.value(CompanyKey.staffingPlan)["t"][seasonalKey]
         let count = set.isNull ? plan.count : set.int
         let monthly = plan.monthlyCost / Double(max(1, plan.count)) * Double(count)
-        func done() { fl["seasAt"] = .number(stamp); s.companies[ci].set("flags", fl) }
+        func done() { fl["seasAt"] = .number(stamp); s.companies[ci].set(CompanyKey.flags, fl) }
         if count <= 0 { done(); return }
         if ManagerModel.hireShort(s, co, cost: monthly / Double(count) * Double(plan.months.count), data: data) > 0 { return }
         done()

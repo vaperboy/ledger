@@ -48,24 +48,24 @@ public enum PremisesProposals {
     }
 
     static func monthlyRent(_ co: Company) -> Double {
-        let p = co.value("prem")
+        let p = co.value(CompanyKey.premises)
         return p["owned"].bool ? 0 : p["rent"].double * p["m2"].double / 12
     }
 
     public static func plan(_ s: GameState, companyID: Int, data: GameData) -> Plan? {
-        guard let unmet = unmetDemand(s, companyID: companyID, data: data), let co = s.company(companyID), let bd = data.catalog[co.type], !co.value("prem")["owned"].bool else { return nil }
+        guard let unmet = unmetDemand(s, companyID: companyID, data: data), let co = s.company(companyID), let bd = data.catalog[co.type], !co.value(CompanyKey.premises)["owned"].bool else { return nil }
         let w = World(state: s, data: data)
         let cur = w.currency(co)
         let lw = co.lastWeek
         let units = lw.units, cap = lw.capacity
         guard units > 0 else { return nil }
         let margin = max(0, (lw.revenue - lw.cogs) / units) * marginKept
-        let fromM2 = co.value("prem")["m2"].double
+        let fromM2 = co.value(CompanyKey.premises)["m2"].double
         let info = Workplaces.info(co, data: data)
-        let kind = PremisesExtras.isHomeTrade(bd) ? PremisesExtras.placeKind(bd) : (co.value("prem")["kind"].isNull ? (bd.premisesKind ?? "none") : co.value("prem")["kind"].string)
+        let kind = PremisesExtras.isHomeTrade(bd) ? PremisesExtras.placeKind(bd) : (co.value(CompanyKey.premises)["kind"].isNull ? (bd.premisesKind ?? "none") : co.value(CompanyKey.premises)["kind"].string)
         let base = CapacityModel.compute(co, bd, w).capacity
         let rentBefore = monthlyRent(co)
-        let refund = co.value("prem")["dep"].double > 0 ? co.value("prem")["dep"].double : 0
+        let refund = co.value(CompanyKey.premises)["dep"].double > 0 ? co.value(CompanyKey.premises)["dep"].double : 0
         var best: Plan?
         for l in CompanySetup.listings(for: co, bd, w) where l.squareMetres > fromM2 * 1.15 {
             guard let t = CompanySetup.premisesTerms(co, l, data: data, world: w) else { continue }
@@ -95,17 +95,17 @@ public enum PremisesProposals {
 
     static func managerWeek(_ s: inout GameState, _ ci: Int, _ n: Person, data: GameData) {
         let co = s.companies[ci]
-        var fl = co.value("flags")
+        var fl = co.value(CompanyKey.flags)
         let limited = unmetDemand(s, companyID: co.id, data: data) != nil
         fl["premStreak"] = .number(limited ? fl["premStreak"].double + 1 : 0)
-        s.companies[ci].set("flags", fl)
+        s.companies[ci].set(CompanyKey.flags, fl)
         guard limited, fl["premStreak"].double >= Double(streakWeeks), ManagerModel.dutyKept(co, "prem"), ManagerModel.dutyAllows(n, "space") else { return }
         if s.inbox.contains(where: { $0.companyID == co.id && $0.status == "open" && $0.actionID == "prop" && $0.value("data")["t"].string == kind }) { return }
         if !fl["premAsk"].isNull, Double(s.week) - fl["premAsk"].double < Double(askCooldownWeeks) { return }
         if !fl["premNo"].isNull, Double(s.week) - fl["premNo"].double < Double(declineCooldownWeeks) { return }
         guard let p = plan(s, companyID: co.id, data: data) else { return }
         fl["premAsk"] = .number(Double(s.week))
-        s.companies[ci].set("flags", fl)
+        s.companies[ci].set(CompanyKey.flags, fl)
         let cur = World(state: s, data: data).currency(co)
         let places = (p.fromPlaces != nil && p.toPlaces != nil) ? " It seats \(p.toPlaces!) people instead of \(p.fromPlaces!)." : ""
         let rent = p.rentChangeMonthly >= 0 ? "rent up \(cur.display(p.rentChangeMonthly)) a month" : "rent down \(cur.display(-p.rentChangeMonthly)) a month"
@@ -128,12 +128,12 @@ public enum PremisesProposals {
 
     public static func decline(_ s: inout GameState, companyID: Int) {
         guard let ci = s.companyIndex(companyID) else { return }
-        var fl = s.companies[ci].value("flags"); fl["premNo"] = .number(Double(s.week)); s.companies[ci].set("flags", fl)
+        var fl = s.companies[ci].value(CompanyKey.flags); fl["premNo"] = .number(Double(s.week)); s.companies[ci].set(CompanyKey.flags, fl)
     }
 
     public static func cooldownWeeks(_ s: GameState, companyID: Int) -> Int {
         guard let co = s.company(companyID) else { return 0 }
-        let fl = co.value("flags")
+        let fl = co.value(CompanyKey.flags)
         let a = fl["premAsk"].isNull ? 0 : max(0, askCooldownWeeks - (s.week - fl["premAsk"].int))
         let d = fl["premNo"].isNull ? 0 : max(0, declineCooldownWeeks - (s.week - fl["premNo"].int))
         return max(a, d)
@@ -158,21 +158,21 @@ public enum PremisesProposals {
         let co = s.companies[ci]
         guard let t = CompanySetup.premisesTerms(co, l, data: data, world: w) else { return false }
         let cur = w.currency(co)
-        let moving = cur.scaledPrice(1500) + cur.scaledPrice(12) * co.value("prem")["m2"].double
-        let refund = co.value("prem")["dep"].double > 0 && !co.value("prem")["owned"].bool ? co.value("prem")["dep"].double : 0
+        let moving = cur.scaledPrice(1500) + cur.scaledPrice(12) * co.value(CompanyKey.premises)["m2"].double
+        let refund = co.value(CompanyKey.premises)["dep"].double > 0 && !co.value(CompanyKey.premises)["owned"].bool ? co.value(CompanyKey.premises)["dep"].double : 0
         let need = max(0, t.deposit + t.fitOut + moving - refund)
         if Payments.liquid(s) < need {
             s.note("\(co.name) could not move: \(cur.display(need)) is needed and you do not have it.", tone: "bad", companyID: companyID)
             return false
         }
-        let fromM2 = co.value("prem")["m2"].double
+        let fromM2 = co.value(CompanyKey.premises)["m2"].double
         guard CompanySetup.setPremises(&s, companyID: companyID, listing: l, data: data) == .ok else { return false }
         Payments.companyPays(&s, companyID: companyID, amount: moving, category: "oth", label: "Moving to \(l.name)")
         guard let k = s.companyIndex(companyID) else { return false }
-        var fl = s.companies[k].value("flags")
+        var fl = s.companies[k].value(CompanyKey.flags)
         fl["premStreak"] = 0
         fl["premMove"] = .object(["w": .number(Double(s.week)), "from": .number(fromM2), "to": .number(l.squareMetres), "unmet": .number(co.lastWeek.demand - co.lastWeek.capacity)])
-        s.companies[k].set("flags", fl)
+        s.companies[k].set(CompanyKey.flags, fl)
         s.note("\(co.name) moved to \(l.name) (\(Int(l.squareMetres)) m2, \(l.landlord)); the lease starts now.", tone: "good", companyID: companyID)
         return true
     }

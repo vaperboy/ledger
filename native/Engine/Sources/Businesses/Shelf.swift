@@ -23,23 +23,23 @@ public enum Shelf {
     }
 
     static func openingStock(_ co: Company, _ bd: Trade, weekday wd: Int, demand D: Double) -> Double {
-        guard DailyTrade.kind(bd) == .goods, !co.value("shelf").isNull else { return 0 }
-        guard isDeliveryDay(bd, weekday: wd) else { return co.num("shelf") }
+        guard DailyTrade.kind(bd) == .goods, !co.value(CompanyKey.shelf).isNull else { return 0 }
+        guard isDeliveryDay(bd, weekday: wd) else { return co.num(CompanyKey.shelf) }
         let sh = DailyTrade.shape(bd)
         var share = 0.0
         for i in 0..<daysUntilNextDelivery(bd, weekday: wd) { share += sh[(wd + i) % 7] }
         let last = co.value("dlast")
         let weekly: Double = (!last.isNull && last["u"].double != 0) ? last["u"].double + 0.6 * last["lost"].double : D
-        let pol = co.value("stockPol").isNull ? 1 : co.int("stockPol")
+        let pol = co.value(CompanyKey.stockPolicy).isNull ? 1 : co.int(CompanyKey.stockPolicy)
         let cover = [1.0, 1.2, 1.5].indices.contains(pol) ? [1.0, 1.2, 1.5][pol] : 1.2
-        return max(bd.hasTrait("perish") ? 0 : co.num("shelf"), (weekly * share * cover).rounded(.up))
+        return max(bd.hasTrait("perish") ? 0 : co.num(CompanyKey.shelf), (weekly * share * cover).rounded(.up))
     }
 
     @discardableResult
     static func deliver(_ co: inout Company, _ bd: Trade, weekday wd: Int, demand D: Double, ticket: Double, mgrQuality: Double,
                         random r: inout DeterministicRandom) -> Double {
         guard DailyTrade.kind(bd) == .goods else { return 0 }
-        if !co.value("shelf").isNull && !isDeliveryDay(bd, weekday: wd) { return 0 }
+        if !co.value(CompanyKey.shelf).isNull && !isDeliveryDay(bd, weekday: wd) { return 0 }
         let gap = daysUntilNextDelivery(bd, weekday: wd)
         let sh = DailyTrade.shape(bd)
         var share = 0.0
@@ -53,17 +53,17 @@ public enum Shelf {
             weekly = D * max(0.5, 1 + r.gauss() * (1 - mgrQuality) * 0.25)
         }
         let expect = weekly * share
-        let pol = co.value("stockPol").isNull ? 1 : co.int("stockPol")
+        let pol = co.value(CompanyKey.stockPolicy).isNull ? 1 : co.int(CompanyKey.stockPolicy)
         let cover = [1.0, 1.2, 1.5].indices.contains(pol) ? [1.0, 1.2, 1.5][pol] : 1.2
         let target = (expect * cover + (byManager ? max(0, expect).squareRoot() * 0.6 * mgrQuality : 0)).rounded(.up)
         var writeOff = 0.0
-        if isPerishable(bd) && !co.value("shelf").isNull {
-            let spare = max(0, co.num("shelf") - 0.35 * co.num("lastExp"))
+        if isPerishable(bd) && !co.value(CompanyKey.shelf).isNull {
+            let spare = max(0, co.num(CompanyKey.shelf) - 0.35 * co.num("lastExp"))
             let unitCost = ticket * (bd.costOfSales == 0 ? 0.3 : bd.costOfSales)
             if spare > 0 && unitCost > 0 { writeOff = spare * unitCost * 0.25 }
-            co.set("shelf", 0)
+            co.set(CompanyKey.shelf, 0)
         }
-        co.set("shelf", max(co.num("shelf"), target))
+        co.set(CompanyKey.shelf, max(co.num(CompanyKey.shelf), target))
         co.set("lastExp", expect)
         return writeOff
     }

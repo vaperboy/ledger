@@ -168,7 +168,7 @@ public enum EquipmentMarket {
     }
 
     public static func brandCount(_ co: Company, state s: GameState) -> Int {
-        let n = s.rest["mk"]?[co.type + "|" + co.cityID]["n"].double ?? 0
+        let n = s.rest[StateKey.cityMarkets]?[co.type + "|" + co.cityID]["n"].double ?? 0
         return 3 + (n >= 6 ? 1 : 0) + (n >= 12 ? 1 : 0)
     }
 
@@ -321,14 +321,14 @@ public enum EquipmentMarket {
         let p = plans(e, company: c.co, c.w, factor: o.priceFactor)[plan]
         if !prepaid && c.co.cash < p.monthlyFee { return .notEnoughCash }
         if !prepaid { Payments.companyPays(&s, companyID: companyID, amount: p.monthlyFee, category: "oth", label: "Subscription: \(o.brand) \(p.name)") }
-        var eq = s.companies[i].value("eq")
+        var eq = s.companies[i].value(CompanyKey.equipment)
         let old = eq[e.id]
         let had = !old.isNull && old["sub"].isNull
         eq[e.id] = .object(["n": 1, "cond": 1, "bv": had ? old["bv"] : 0, "cost": had ? old["cost"] : 0, "used": 0, "age": 0, "life": .number(e.lifeYears),
                             "sub": .object(["tier": .number(Double(plan)), "fee": .number(p.monthlyFee), "nm": .string(o.name), "w0": .number(Double(s.week)), "c": .number(Double(o.index))]),
                             "perf": .number(p.performance), "rel": 1, "mods": .array([.object(["nm": .string(o.name), "n": 1, "rt": .number(o.rating)])])])
-        s.companies[i].set("eq", eq)
-        var units = s.companies[i].value("units"); units = EquipmentUnits.removing(units, e.id); s.companies[i].set("units", units)
+        s.companies[i].set(CompanyKey.equipment, eq)
+        var units = s.companies[i].value(CompanyKey.equipmentUnits); units = EquipmentUnits.removing(units, e.id); s.companies[i].set(CompanyKey.equipmentUnits, units)
         if old.isNull { SpecialFamilies.afterBuy(&s, companyIndex: i, c.bd, equipmentID: e.id, quantity: 1) }
         return .ok
     }
@@ -336,10 +336,10 @@ public enum EquipmentMarket {
     @discardableResult
     public static func cancelSubscription(_ s: inout GameState, companyID: Int, equipmentID: String) -> Bool {
         guard let i = s.companyIndex(companyID) else { return false }
-        var eq = s.companies[i].value("eq")
+        var eq = s.companies[i].value(CompanyKey.equipment)
         guard !eq[equipmentID]["sub"].isNull else { return false }
         eq = .object(eq.object.filter { $0.key != equipmentID })
-        s.companies[i].set("eq", eq)
+        s.companies[i].set(CompanyKey.equipment, eq)
         return true
     }
 
@@ -448,12 +448,12 @@ public enum EquipmentMarket {
 
     static func linkLoan(_ s: inout GameState, companyIndex i: Int, equipmentID: String, loanID: Int) {
         guard loanID != 0 else { return }
-        var eq = s.companies[i].value("eq")
+        var eq = s.companies[i].value(CompanyKey.equipment)
         guard !eq[equipmentID].isNull else { return }
         var ids = eq[equipmentID]["fl"].array
         ids.append(.number(Double(loanID)))
         eq[equipmentID]["fl"] = .array(ids)
-        s.companies[i].set("eq", eq)
+        s.companies[i].set(CompanyKey.equipment, eq)
     }
 
     @discardableResult
@@ -492,22 +492,22 @@ public enum EquipmentMarket {
         if !prepaid, pay == .finance && !financeApproved(s, companyID: companyID, price: total, data: data) { pay = .cash }
         let brand = Brand(name: offer.name, cls: offer.cls, reliability: offer.reliability, performance: offer.performance, rating: offer.rating)
         if pay == .lease {
-            var lease = s.companies[i].value("lease")
+            var lease = s.companies[i].value(CompanyKey.leasedEquipment)
             lease[e.id] = .number(lease[e.id].double + Double(q))
-            s.companies[i].set("lease", lease)
-            var eqL = s.companies[i].value("eqL")
+            s.companies[i].set(CompanyKey.leasedEquipment, lease)
+            var eqL = s.companies[i].value(CompanyKey.equipmentFinance)
             eqL[e.id] = .number(eqL[e.id].double + leaseMonthly(price: total))
-            s.companies[i].set("eqL", eqL)
+            s.companies[i].set(CompanyKey.equipmentFinance, eqL)
             return .ok
         }
-        if one, case let eq = s.companies[i].value("eq"), !eq[e.id].isNull, eq[e.id]["sub"].isNull {
+        if one, case let eq = s.companies[i].value(CompanyKey.equipment), !eq[e.id].isNull, eq[e.id]["sub"].isNull {
             if !prepaid && c.co.cash < total { return .notEnoughCash }
             if !prepaid { Payments.companyPays(&s, companyID: companyID, amount: total, category: nil, label: "New version: \(offer.name)") }
-            var rec = s.companies[i].value("eq")
+            var rec = s.companies[i].value(CompanyKey.equipment)
             rec[e.id]["ver"] = .number(Double(s.week)); rec[e.id]["perf"] = .number(offer.performance)
             rec[e.id]["cost"] = .number(rec[e.id]["cost"].double + total); rec[e.id]["bv"] = .number(rec[e.id]["bv"].double + total)
             rec[e.id]["mods"] = .array([.object(["nm": .string(offer.name), "n": 1, "rt": .number(offer.rating)])])
-            s.companies[i].set("eq", rec)
+            s.companies[i].set(CompanyKey.equipment, rec)
             return .ok
         }
         var loanID = 0
@@ -523,12 +523,12 @@ public enum EquipmentMarket {
         CompanySetup.addEquipment(&s, companyIndex: i, e, tradeID: c.bd.id, quantity: Double(q), totalPrice: total, brand: brand, used: nil, data: data)
         linkLoan(&s, companyIndex: i, equipmentID: e.id, loanID: loanID)
         if one {
-            var eq = s.companies[i].value("eq")
+            var eq = s.companies[i].value(CompanyKey.equipment)
             eq[e.id]["soft"] = .string(k == "svc" ? "svc" : (mode == .upfront ? "upfront" : "once"))
             eq[e.id]["ver"] = .number(Double(s.week))
             eq[e.id]["upd"] = .number(mode == .upfront ? jsRound(unit * 0.18) : 0)
             eq[e.id]["cond"] = 1
-            s.companies[i].set("eq", eq)
+            s.companies[i].set(CompanyKey.equipment, eq)
         }
         return .ok
     }
@@ -565,12 +565,12 @@ public enum EquipmentMarket {
             if !prepaid && s.companies[i].cash < L.price { return .notEnoughCash }
             if !prepaid { Payments.companyPays(&s, companyID: id, amount: L.price, category: nil, label: "Used \(L.name) (\(L.year))") }
         }
-        var list = s.companies[i].value("veh").array
+        var list = s.companies[i].value(CompanyKey.vehicles).array
         list.append(.object(["id": .number(Double(s.makeID())), "eq": .string(e.id), "model": .string(L.modelID), "cost": .number(L.price), "bv": .number(L.price), "cond": .number(L.trueCondition),
                              "km": .number(Double(L.kilometres)), "mode": .string(loan != 0 ? "fin" : "own"), "loan": .number(Double(loan)), "name": .string("\(L.name) \(L.year)"),
                              "rel": .number(L.reliability), "rating": .number(L.rating), "yr": .number(Double(L.year)), "src": "used", "vis": .number(L.visibleCondition),
                              "c0": .number(L.trueCondition), "warr": 0, "down": 0, "kr": .bool(L.knownToLast)]))
-        s.companies[i].set("veh", .array(list))
+        s.companies[i].set(CompanyKey.vehicles, .array(list))
         markTaken(&s, i, L)
         return .ok
     }
@@ -591,8 +591,8 @@ public enum EquipmentMarket {
     public static func sellUnit(_ s: inout GameState, companyID: Int, equipmentID: String, unitID: Int) -> Double {
         guard let i = s.companyIndex(companyID) else { return 0 }
         EquipmentUnits.ensureUnits(&s, companyIndex: i, equipmentID: equipmentID)
-        var eq = s.companies[i].value("eq")
-        var list = s.companies[i].value("units")[equipmentID].array
+        var eq = s.companies[i].value(CompanyKey.equipment)
+        var list = s.companies[i].value(CompanyKey.equipmentUnits)[equipmentID].array
         guard !eq[equipmentID].isNull, let at = list.firstIndex(where: { $0["u"].int == unitID }) else { return 0 }
         let r = eq[equipmentID]
         let n = max(1, r["n"].double)
@@ -604,10 +604,10 @@ public enum EquipmentMarket {
         eq[equipmentID]["n"] = .number(r["n"].double - 1)
         eq[equipmentID]["bv"] = .number(r["bv"].double - bvU)
         eq[equipmentID]["cost"] = .number(r["cost"].double - cU)
-        var units = s.companies[i].value("units")
+        var units = s.companies[i].value(CompanyKey.equipmentUnits)
         if r["n"].double - 1 <= 0 { eq = .object(eq.object.filter { $0.key != equipmentID }); units = EquipmentUnits.removing(units, equipmentID) }
         else { units[equipmentID] = .array(list) }
-        s.companies[i].set("eq", eq); s.companies[i].set("units", units)
+        s.companies[i].set(CompanyKey.equipment, eq); s.companies[i].set(CompanyKey.equipmentUnits, units)
         if r["n"].double - 1 > 0 { EquipmentUnits.syncCondition(&s, companyIndex: i, equipmentID: equipmentID) }
         if bvU > val { Payments.book(&s, companyID: companyID, category: "loss", amount: bvU - val) }
         if val > 0 { Payments.companyReceives(&s, companyID: companyID, amount: val, category: nil, label: "Sold used \(equipmentID)") }
@@ -625,14 +625,14 @@ public enum EquipmentMarket {
     @discardableResult
     public static func sellAll(_ s: inout GameState, companyID: Int, equipmentID: String) -> Double {
         guard let i = s.companyIndex(companyID) else { return 0 }
-        var eq = s.companies[i].value("eq")
+        var eq = s.companies[i].value(CompanyKey.equipment)
         guard !eq[equipmentID].isNull, equipmentID != "fit" else { return 0 }
         let bookValue = eq[equipmentID]["bv"].double
         let v = jsRound(bookValue * 0.7)
         let financed = linkedLoanIDs(eq[equipmentID])
         eq = .object(eq.object.filter { $0.key != equipmentID })
-        s.companies[i].set("eq", eq)
-        s.companies[i].set("units", EquipmentUnits.removing(s.companies[i].value("units"), equipmentID))
+        s.companies[i].set(CompanyKey.equipment, eq)
+        s.companies[i].set(CompanyKey.equipmentUnits, EquipmentUnits.removing(s.companies[i].value(CompanyKey.equipmentUnits), equipmentID))
         if bookValue > v { Payments.book(&s, companyID: companyID, category: "loss", amount: bookValue - v) }
         Payments.companyReceives(&s, companyID: companyID, amount: v, category: nil, label: "Sold equipment")
         repayLinkedLoans(&s, companyID: companyID, loanIDs: financed, share: 1)
@@ -642,10 +642,10 @@ public enum EquipmentMarket {
     @discardableResult
     public static func sellVehicle(_ s: inout GameState, companyID: Int, vehicleID: Int) -> Double {
         guard let i = s.companyIndex(companyID) else { return 0 }
-        var list = s.companies[i].value("veh").array
+        var list = s.companies[i].value(CompanyKey.vehicles).array
         guard let at = list.firstIndex(where: { $0["id"].int == vehicleID }) else { return 0 }
         let v = list.remove(at: at)
-        s.companies[i].set("veh", .array(list))
+        s.companies[i].set(CompanyKey.vehicles, .array(list))
         let val = v["mode"].string == "lease" ? 0 : jsRound(v["bv"].double * 0.78)
         if v["bv"].double > val { Payments.book(&s, companyID: companyID, category: "loss", amount: v["bv"].double - val) }
         if val > 0 { Payments.companyReceives(&s, companyID: companyID, amount: val, category: nil, label: "Sold \(v["name"].string)") }
@@ -658,16 +658,16 @@ public enum EquipmentMarket {
 
     @discardableResult
     public static func endLease(_ s: inout GameState, companyID: Int, equipmentID: String) -> Bool {
-        guard let i = s.companyIndex(companyID), !s.companies[i].value("lease")[equipmentID].isNull || !s.companies[i].value("eqL")[equipmentID].isNull else { return false }
-        var lease = s.companies[i].value("lease"), eqL = s.companies[i].value("eqL")
+        guard let i = s.companyIndex(companyID), !s.companies[i].value(CompanyKey.leasedEquipment)[equipmentID].isNull || !s.companies[i].value(CompanyKey.equipmentFinance)[equipmentID].isNull else { return false }
+        var lease = s.companies[i].value(CompanyKey.leasedEquipment), eqL = s.companies[i].value(CompanyKey.equipmentFinance)
         lease = .object(lease.object.filter { $0.key != equipmentID }); eqL = .object(eqL.object.filter { $0.key != equipmentID })
-        s.companies[i].set("lease", lease); s.companies[i].set("eqL", eqL)
+        s.companies[i].set(CompanyKey.leasedEquipment, lease); s.companies[i].set(CompanyKey.equipmentFinance, eqL)
         return true
     }
 
     public static func endAllLeases(_ s: inout GameState, companyIndex i: Int) {
-        s.companies[i].set("lease", .object([:])); s.companies[i].set("eqL", .object([:]))
-        s.companies[i].set("veh", .array(s.companies[i].value("veh").array.filter { $0["mode"].string != "lease" }))
+        s.companies[i].set(CompanyKey.leasedEquipment, .object([:])); s.companies[i].set(CompanyKey.equipmentFinance, .object([:]))
+        s.companies[i].set(CompanyKey.vehicles, .array(s.companies[i].value(CompanyKey.vehicles).array.filter { $0["mode"].string != "lease" }))
     }
 
     public struct Need: Identifiable, Equatable, Sendable {
@@ -725,9 +725,9 @@ public enum EquipmentMarket {
                 else { lowest = price(e, company: co, c.w); plain = lowest }
             }
             if !best.isOn { plain = lowest }
-            let have = e.vehicleModels != nil ? Double(co.value("veh").array.filter { $0["eq"].string == e.id }.count) : co.value("eq")[e.id]["n"].double
+            let have = e.vehicleModels != nil ? Double(co.value(CompanyKey.vehicles).array.filter { $0["eq"].string == e.id }.count) : co.value(CompanyKey.equipment)[e.id]["n"].double
             let years = EquipmentUnits.warrantyYears(kind: k, vehicleModel: e.vehicleModels?.first, class: 1, price: lowest, tables: c.tables, currency: c.w.currency(co))
-            return Need(equipmentID: e.id, name: e.name, kind: k, have: have, leased: co.value("lease")[e.id].double,
+            return Need(equipmentID: e.id, name: e.name, kind: k, have: have, leased: co.value(CompanyKey.leasedEquipment)[e.id].double,
                         need: PersonalEquipment.rule(c.bd, e, tables: c.tables) != nil ? PersonalEquipment.needed(co, c.bd, e, tables: c.tables) : (std[e.id] ?? (e.isRequired ? 1 : 0)), required: e.isRequired, isVehicle: e.vehicleModels != nil, isSoftware: soft, subscription: sub,
                         fromPrice: lowest, canUsed: canBuyUsed(e, tradeID: c.bd.id, tables: c.tables),
                         canLease: canLease(e, tradeID: c.bd.id, unitPrice: lowest, company: co, c.w, tables: c.tables), lifeYears: e.lifeYears, warrantyYears: years,
@@ -738,8 +738,8 @@ public enum EquipmentMarket {
 
     public static func health(_ co: Company) -> Double? {
         var vals: [Double] = []
-        for (_, list) in co.value("units").object.sorted(by: { $0.key < $1.key }) { for u in list.array { vals.append(seen(u)) } }
-        for v in co.value("veh").array { vals.append(seen(v)) }
+        for (_, list) in co.value(CompanyKey.equipmentUnits).object.sorted(by: { $0.key < $1.key }) { for u in list.array { vals.append(seen(u)) } }
+        for v in co.value(CompanyKey.vehicles).array { vals.append(seen(v)) }
         return vals.isEmpty ? nil : vals.reduce(0, +) / Double(vals.count)
     }
 }

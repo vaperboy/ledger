@@ -54,7 +54,7 @@ extension PlayerGoals {
         case "A1": return Chains.all(s).contains { Chains.stores(s, $0).count >= 2 }
         case "A2":
             return s.companies.contains { co in
-                guard co.status.isLive, co.value("fr")["on"].bool, !co.value("fr")["units"].array.isEmpty else { return false }
+                guard co.status.isLive, co.value(CompanyKey.franchisor)["on"].bool, !co.value(CompanyKey.franchisor)["units"].array.isEmpty else { return false }
                 let q = co.monthlyHistory.suffix(3)
                 return q.count == 3 && q.reduce(0.0) { $0 + $1.profit } > 0
             }

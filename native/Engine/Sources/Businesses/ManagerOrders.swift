@@ -70,7 +70,7 @@ public extension ManagerModel {
         let raise = b.payLimit(cur, monthlyRevenue: revenue)
         out.append(Order(key: .pay, title: "Pay and bonus", value: "\(cur.display(co.managerMonthlyWage)) a month\(bonus)",
                          detail: b == .tight ? "Every raise comes to you." : b == .free ? "\(firstName(n.name)) settles pay on their own." : "Raises up to \(cur.short(raise)) a month are settled without asking."))
-        let weeks = max(0, s.week - (co.value("mgrW0").isNull ? 0 : co.int("mgrW0")))
+        let weeks = max(0, s.week - (co.value(CompanyKey.managerStartWeek).isNull ? 0 : co.int(CompanyKey.managerStartWeek)))
         out.append(Order(key: .replace, title: "Replace", value: "\(n.name), \(weeks >= 52 ? "\(weeks / 52) yr" : "\(weeks) wk") in the post",
                          detail: "Let them go with three months of pay and search for a successor."))
         return out

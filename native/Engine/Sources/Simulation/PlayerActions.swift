@@ -57,7 +57,7 @@ public extension GameEngine {
         }
     }
 
-    mutating func setStockPolicy(companyID: Int, level: Int) { update { s, _, _ in if let i = s.companyIndex(companyID) { s.companies[i].set("stockPol", min(2, max(0, level))) } } }
+    mutating func setStockPolicy(companyID: Int, level: Int) { update { s, _, _ in if let i = s.companyIndex(companyID) { s.companies[i].set(CompanyKey.stockPolicy, min(2, max(0, level))) } } }
 
     @discardableResult
     mutating func toggleKnobOption(companyID: Int, knob: String, option: Int, on: Bool) -> ActionResult {
@@ -117,7 +117,7 @@ public extension GameEngine {
             if let only = c.onlyInCountry, only != s.companies[i].countryCode { result = .refused("not available in this country"); return }
             if weeklyBudget > 0, let why = FranchiseStandards.campaignRefusal(s.companies[i], channel: channel) { result = .refused(why); return }
             if Marketing.runByChain(s.companies[i], channel: channel, state: s) { result = .refused("the chain runs this marketing"); return }
-            var mkt = s.companies[i].value("mkt")
+            var mkt = s.companies[i].value(CompanyKey.marketing)
             var mktEnd = s.companies[i].value("mktEnd")
             let cur = mkt[channel]
             if let w = weeks, w > 0, weeklyBudget > 0 {
@@ -138,7 +138,7 @@ public extension GameEngine {
             if weeklyBudget > 0, let w = weeks {
                 if w > 0 { mktEnd[channel] = .number(Double(s.week + w)) } else { mktEnd = Marketing.removing(mktEnd, channel) }
             }
-            s.companies[i].set("mkt", mkt)
+            s.companies[i].set(CompanyKey.marketing, mkt)
             s.companies[i].set("mktEnd", mktEnd)
         }
         return result
@@ -154,7 +154,7 @@ public extension GameEngine {
 
     func campaignPlan(companyID: Int, channel: String, weeklyBudget: Double, weeks: Int?) -> CampaignPlan? {
         guard let co = state.company(companyID), let c = marketing.channels[channel] else { return nil }
-        let cur = co.value("mkt")[channel]
+        let cur = co.value(CompanyKey.marketing)[channel]
         let left = cur.isNull || cur["lock"].isNull ? 0 : max(0, Int(cur["lock"].double) - state.week)
         let w = (weeks ?? 0) > 0 ? weeks : nil
         let util = co.lastWeek.utilization

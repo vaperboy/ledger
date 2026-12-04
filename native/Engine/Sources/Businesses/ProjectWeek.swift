@@ -13,13 +13,13 @@ public enum ProjectWeek {
     public static func runDay(_ s: inout GameState, day d: Int, data: GameData) {
         for i in s.companies.indices {
             guard s.companies[i].status == .open, let bd = data.catalog[s.companies[i].type], ProjectModel.sellsHours(bd) else { continue }
-            let fm0 = s.companies[i].value("fm")
+            let fm0 = s.companies[i].value(CompanyKey.tradeModel)
             let cycle = GameCalendar.cycle(companyID: s.companies[i].id, week: s.week, day: d)
             var log = (!fm0["d41"].isNull && fm0["d41"]["w"].int == cycle) ? ProjectModel.DayLog(json: fm0["d41"]) : ProjectModel.DayLog(week: cycle)
             workDay(&s, i, bd, &log, week: s.week, day: d, data: data)
-            var fm = s.companies[i].value("fm")
+            var fm = s.companies[i].value(CompanyKey.tradeModel)
             fm["d41"] = log.json
-            s.companies[i].set("fm", fm)
+            s.companies[i].set(CompanyKey.tradeModel, fm)
         }
     }
 
@@ -47,7 +47,7 @@ public enum ProjectWeek {
         L.hoursPerWeekSum += Hw / 7
         L.hoursAvailableToday += Hw * workShare
 
-        var fm = co0.value("fm")
+        var fm = co0.value(CompanyKey.tradeModel)
         var jobs = ProjectModel.jobs(fm)
         var won = fm["won"].double, doneCount = fm["done"].double
         for k in jobs.indices { ProjectModel.normalise(&jobs[k], bd, hourValue: hvl, week: s.week, random: &s.random) }
@@ -57,7 +57,7 @@ public enum ProjectWeek {
             let mi = GameCalendar.monthIndex(week: wk)
             if eventState["m"].int != mi { eventState["m"] = .number(Double(mi)); eventState["bm"] = 0; eventState["dm"] = 0 }
         }
-        let focus = co0.value("knob")["seg"].int
+        let focus = co0.value(CompanyKey.knobs)["seg"].int
         let cur = currency
 
         func backlogHours() -> Double { jobs.reduce(0) { $0 + ($1.inHours ? $1.remainingHours : 0) } }
@@ -237,17 +237,17 @@ public enum ProjectWeek {
         fm["backlogWk"] = .number(Hw > 0 ? jsRound(backH) / Hw : 99)
         fm["hw41"] = .number(Hw); fm["avgH41"] = .number(avgH); fm["hvl41"] = .number(hvl)
         if isEvent { fm["ev30"] = eventState }
-        s.companies[i].set("fm", fm)
+        s.companies[i].set(CompanyKey.tradeModel, fm)
         L.days.insert(d)
     }
 
     static func closeWeek(_ s: inout GameState, _ i: Int, _ bd: Trade, data: GameData) -> CompanyWeek.WeekContext {
         let wk = s.week - 1
         let cycle = GameCalendar.cycle(companyID: s.companies[i].id, week: s.week, day: s.day) - 1
-        let fm0 = s.companies[i].value("fm")
+        let fm0 = s.companies[i].value(CompanyKey.tradeModel)
         var L = (!fm0["d41"].isNull && fm0["d41"]["w"].int == cycle) ? ProjectModel.DayLog(json: fm0["d41"]) : ProjectModel.DayLog(week: cycle)
         if s.week > 0 { for d in 0..<7 where !L.days.contains(d) { workDay(&s, i, bd, &L, week: wk, day: d, data: data) } }
-        var fm = s.companies[i].value("fm")
+        var fm = s.companies[i].value(CompanyKey.tradeModel)
         let spec = ProjectModel.specs[bd.id]!
         let avgH = fm["avgH41"].double != 0 ? fm["avgH41"].double : ProjectModel.averageHours(spec, ProjectModel.mix(s.companies[i], bd))
         let hvl = fm["hvl41"].double
@@ -262,14 +262,14 @@ public enum ProjectWeek {
         lost.append(.number(L.lost))
         fm["lost41"] = .array(Array(lost.suffix(4)))
         fm["d41"] = .null
-        s.companies[i].set("fm", fm)
+        s.companies[i].set(CompanyKey.tradeModel, fm)
         return ctx
     }
 
     static func afterWeek(_ s: inout GameState, _ i: Int, _ bd: Trade, data: GameData) {
         guard s.companies[i].status == .open else { return }
         var co = s.companies[i]
-        let fm = co.value("fm")
+        let fm = co.value(CompanyKey.tradeModel)
         let x = ProjectModel.sellsHours(bd) ? fm["wk41"]["used"].double / 30 : (bd.normalCapacity > 0 ? co.lastWeekUnits / (bd.normalCapacity * 0.6) : 0)
         var cu = co.value("cu41").array.map { $0.double }
         cu.append(min(4, x))
@@ -277,7 +277,7 @@ public enum ProjectWeek {
         co.set("cu41", .array(cu.map { .number($0) }))
         let ratio = cu.reduce(0, +) / 26
         var qf = clamp(0.75 + (co.quality - 45) / 80, 0.6, 1.2)
-        if co.int("rvN") >= 5 { let a = ProjectModel.averageRating(co); qf *= a >= 4.2 ? 1.1 : a >= 3 ? 1 : 0.9 }
+        if co.int(CompanyKey.reviewCount) >= 5 { let a = ProjectModel.averageRating(co); qf *= a >= 4.2 ? 1.1 : a >= 3 ? 1 : 0.9 }
         let w = World(state: s, data: data)
         qf *= clamp(1 + (1 - w.balance.priceMultiplier(level: co.priceLevel)) * 0.8, 0.75, 1.3)
         let floor = min(32, 28 * min(1.2, ratio).squareRoot() * qf)

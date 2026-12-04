@@ -43,7 +43,7 @@ public enum PlayerSupply {
         return min(0.995, max(0.8, 0.5 * r.deliveredShare + 0.5 * r.onTimeShare))
     }
 
-    static func record(_ s: GameState) -> JSONValue { s.rest["psup"] ?? .object([:]) }
+    static func record(_ s: GameState) -> JSONValue { s.rest[StateKey.playerSupply] ?? .object([:]) }
 
     static func contract(_ j: JSONValue) -> Contract {
         Contract(base: SupplyContract(id: j["id"].string, buyerCompanyID: j["b"].int, lineID: j["ln"].string, listingID: j["li"].string, supplierOwnerID: j["ow"].string,
@@ -85,13 +85,13 @@ public enum PlayerSupply {
         var rw = rec["rw"].object
         rw[base.id] = .number(Double(s.week))
         rec["rw"] = .object(rw)
-        s.rest["psup"] = rec
+        s.rest[StateKey.playerSupply] = rec
         SupplyOffers.fillWants(&s, buyer: base.buyerCompanyID, line: base.lineID)
         return true
     }
 
     public static func end(_ s: inout GameState, buyer: Int, line: String) {
-        guard var rec = s.rest["psup"], let c = contract(s, buyer: buyer, line: line) else { return }
+        guard var rec = s.rest[StateKey.playerSupply], let c = contract(s, buyer: buyer, line: line) else { return }
         rec["c"] = .array(rec["c"].array.filter { !($0["b"].int == buyer && $0["ln"].string == line) })
         var miss = rec["miss"].object
         miss.removeValue(forKey: c.base.id)
@@ -102,7 +102,7 @@ public enum PlayerSupply {
         var rw = rec["rw"].object
         rw.removeValue(forKey: c.base.id)
         rec["rw"] = .object(rw)
-        s.rest["psup"] = rec
+        s.rest[StateKey.playerSupply] = rec
     }
 
     @discardableResult
@@ -136,7 +136,7 @@ public enum PlayerSupply {
                          companyID: c.base.buyerCompanyID, tone: "bad")
         }
         rec["miss"] = .object(miss)
-        s.rest["psup"] = rec
+        s.rest[StateKey.playerSupply] = rec
         return hit
     }
 
@@ -194,7 +194,7 @@ public enum PlayerSupply {
         rec["dr"] = .object(dr)
         rec["rw"] = .object(rw)
         rec["c"] = .array(list)
-        s.rest["psup"] = rec
+        s.rest[StateKey.playerSupply] = rec
         if short { recordMiss(&s, listingID: listingID) }
         return hit
     }
@@ -237,7 +237,7 @@ public enum PlayerSupply {
                 var rw = stamps["rw"].object
                 rw[c.base.id] = .number(Double(s.week))
                 stamps["rw"] = .object(rw)
-                s.rest["psup"] = stamps
+                s.rest[StateKey.playerSupply] = stamps
                 continue
             }
             let quiet = s.week - seen.int
@@ -258,7 +258,7 @@ public enum PlayerSupply {
             ls[k]["st"] = .bool(true)
             changed = true
         }
-        if changed { rec["l"] = .array(ls); s.rest["psup"] = rec }
+        if changed { rec["l"] = .array(ls); s.rest[StateKey.playerSupply] = rec }
         SupplyOffers.weekly(&s)
     }
 
@@ -325,6 +325,6 @@ public enum PlayerSupply {
             if !list.isEmpty { o[l.id] = .array(Array(list)) }
         }
         rec["o"] = .object(o)
-        s.rest["psup"] = rec
+        s.rest[StateKey.playerSupply] = rec
     }
 }

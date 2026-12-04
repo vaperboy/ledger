@@ -58,7 +58,7 @@ enum ManagerStore {
         let ch = bd.audience > 0.5 ? "google" : "meta"
         guard FranchiseStandards.campaignRefusal(co, channel: ch) == nil, !Marketing.runByChain(co, channel: ch, state: s) else { return }
         let cur = World(state: s, data: data).currency(co)
-        var mkt = co.value("mkt")
+        var mkt = co.value(CompanyKey.marketing)
         let others = mkt.object.filter { $0.key != ch }.sorted(by: { $0.key < $1.key }).reduce(0.0) { $0 + $1.value["b"].double }
         let room = weeklyCeiling(co) - others
         let now = mkt[ch]["b"].double
@@ -74,13 +74,13 @@ enum ManagerStore {
                 mkt = Marketing.removing(mkt, ch)
                 ManagerVoice.record(&s, companyIndex: ci, "Stopped the \(name) ads to stay under \(share)% of revenue\(tag).")
             }
-            s.companies[ci].set("mkt", mkt)
+            s.companies[ci].set(CompanyKey.marketing, mkt)
             return
         }
         let top = ManagerModel.direction(of: co) == .grow ? Double.infinity : cur.scaledPrice(steadyAdBudget)
         guard co.awareness < awarenessGoal(co), util < 0.95, co.cash > ManagerModel.weekCost(s, co, data: data) * 6, let next = steps.first(where: { $0 > now }), next <= room, next <= top else { return }
         if mkt[ch].isNull { mkt[ch] = .object(["b": .number(next), "since": .number(Double(s.week)), "lock": .number(Double(s.week + 4))]) } else { mkt[ch]["b"] = .number(next) }
-        s.companies[ci].set("mkt", mkt)
+        s.companies[ci].set(CompanyKey.marketing, mkt)
         ManagerVoice.record(&s, companyIndex: ci, "\(now > 0 ? "Raised" : "Started") \(name) ads\(now > 0 ? " to" : " at") \(cur.display(next)) a week because only \(Int(co.awareness))% of people know us and the ceiling is \(share)% of revenue\(tag).")
     }
 }

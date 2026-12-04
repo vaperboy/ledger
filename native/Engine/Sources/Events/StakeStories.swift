@@ -54,7 +54,7 @@ public enum StakeStories {
 }
 
 extension StrategicDecisions {
-    static func moodOf(_ s: GameState, _ i: Int) -> Double { s.companies[i].value("mood").isNull ? 60 : s.companies[i].num("mood") }
+    static func moodOf(_ s: GameState, _ i: Int) -> Double { s.companies[i].value(CompanyKey.mood).isNull ? 60 : s.companies[i].num(CompanyKey.mood) }
     static func utilOf(_ s: GameState, _ i: Int) -> Double { s.companies[i].lastWeek.reportedUtilization ?? 0.7 }
 
     static func stakeDecisions() -> [Def] {

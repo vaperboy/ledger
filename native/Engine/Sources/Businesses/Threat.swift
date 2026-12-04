@@ -11,7 +11,7 @@ public enum Threat {
     }
 
     public static func wealth(_ s: GameState) -> Double {
-        let big = s.rest["group"]?["big"].double ?? 0
+        let big = s.rest[StateKey.groupLeadership]?["big"].double ?? 0
         guard big > 0, let nw = s.netWorthHistory.last, nw > big else { return 0 }
         return clamp(log2(nw / big) / 3, 0, 1)
     }
@@ -53,7 +53,7 @@ public enum Threat {
 
     static func staffApproach(_ s: inout GameState, _ i: Int, rival: String, _ h: inout HashedRandom) {
         let co = s.companies[i]
-        guard !co.value("flags")["noquit"].bool, let best = co.staff.max(by: { (s.people[$0.id]?.skill ?? 0) < (s.people[$1.id]?.skill ?? 0) }) else { return }
+        guard !co.value(CompanyKey.flags)["noquit"].bool, let best = co.staff.max(by: { (s.people[$0.id]?.skill ?? 0) < (s.people[$1.id]?.skill ?? 0) }) else { return }
         let who = s.people[best.id]?.name ?? "Your best employee"
         let stay = 0.5 + (co.managerID != nil ? 0.15 : 0) + clamp(co.reputation - 50, 0, 50) / 250
         if h.next() < stay {
@@ -69,7 +69,7 @@ public enum Threat {
         let scale = FairRules.threatScale
         for i in s.companies.indices where s.companies[i].status == .open {
             let co = s.companies[i]
-            let waiting = co.value("compl").array.filter { $0["st"].string == "open" && s.week - $0["w"].int >= 2 }.count
+            let waiting = co.value(CompanyKey.complaints).array.filter { $0["st"].string == "open" && s.week - $0["w"].int >= 2 }.count
             let load = Double(waiting) * 0.25 + (co.wageShortfall > 0 ? 1 : 0)
             let debt = co.num("rdebt") * 0.8 + load
             s.companies[i].set("rdebt", .number(debt))

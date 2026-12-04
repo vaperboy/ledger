@@ -209,7 +209,7 @@ public enum FranchiseBrands {
 
     public static func importPlayerBrand(_ s: inout GameState, listing l: PlayerDeals.FranchiseListing) {
         let b = PlayerDeals.brand(from: l)
-        s.rest["pfb", default: .object([:])][b.id] = .object([
+        s.rest[StateKey.ownFranchiseBrands, default: .object([:])][b.id] = .object([
             "trade": .string(b.tradeID), "name": .string(b.name), "origin": .string(b.origin), "units": .number(Double(b.units)), "str": .number(b.strength), "roy": .number(b.royalty),
             "mkt": .number(b.marketingFund), "supp": .number(Double(b.support)), "term": .number(Double(b.termYears)), "std": .number(b.standard), "flex": .number(b.flex),
             "fee": .number(b.baseFee), "contact": .string(b.contact), "until": .number(Double(PlayerDeals.today(s) + 28)), "srv": .bool(l.fromServer),
@@ -217,18 +217,18 @@ public enum FranchiseBrands {
     }
 
     static func playerBrand(_ s: GameState, id: String) -> Brand? {
-        guard let j = s.rest["pfb"]?[id], !j.isNull else { return nil }
+        guard let j = s.rest[StateKey.ownFranchiseBrands]?[id], !j.isNull else { return nil }
         return Brand(id: id, tradeID: j["trade"].string, name: j["name"].string, origin: j["origin"].string, tier: 1, tierName: "Run by a player", units: j["units"].int, strength: j["str"].double,
                      openness: "open", royalty: j["roy"].double, marketingFund: j["mkt"].double, support: j["supp"].int, termYears: j["term"].int, failPercent: 12, standard: j["std"].double,
                      flex: j["flex"].double, baseFee: j["fee"].double, contact: j["contact"].string, fitMultiplier: 1)
     }
 
     public static func playerBrands(_ s: GameState) -> [Brand] {
-        (s.rest["pfb"]?.object.keys.sorted() ?? []).compactMap { playerBrand(s, id: $0) }
+        (s.rest[StateKey.ownFranchiseBrands]?.object.keys.sorted() ?? []).compactMap { playerBrand(s, id: $0) }
     }
 
     static func playerBrandEnds(_ s: GameState, id: String) -> Int? {
-        guard id.hasPrefix("P:"), let u = s.rest["pfb"]?[id]["until"], !u.isNull else { return nil }
+        guard id.hasPrefix("P:"), let u = s.rest[StateKey.ownFranchiseBrands]?[id]["until"], !u.isNull else { return nil }
         return u.int
     }
 
@@ -395,14 +395,14 @@ public enum FranchiseBrands {
             var lock = s.rest["fbLock"] ?? .object([:])
             lock[b.id] = .number(Double(s.week + 12))
             s.rest["fbLock"] = lock
-            if !application(s, b.id).isNull { s.rest["fbApps", default: .object([:])][b.id]["st"] = "refused" }
+            if !application(s, b.id).isNull { s.rest[StateKey.franchiseApplications, default: .object([:])][b.id]["st"] = "refused" }
             return Negotiation(kind: .refuse, message: "\(who) says: \"We keep going in circles. Come back in a few months, when you have more to show.\"", counter: nil, terms: nil)
         }
         let line = slack < -50 ? "That is far more than a new partner gets. Start smaller and we can talk." : "That is more than I can offer right now. Ask for a little less, or give something back."
         return Negotiation(kind: .push, message: "\(who) says: \"\(line)\"", counter: nil, terms: nil)
     }
 
-    public static func application(_ s: GameState, _ brandID: String) -> JSONValue { s.rest["fbApps"]?[brandID] ?? .null }
+    public static func application(_ s: GameState, _ brandID: String) -> JSONValue { s.rest[StateKey.franchiseApplications]?[brandID] ?? .null }
 
     public enum ApplyResult: Equatable, Sendable { case ok, closed(String), already }
 
@@ -413,16 +413,16 @@ public enum FranchiseBrands {
         let a = application(s, b.id)
         if ["pending", "invited", "agreed"].contains(a["st"].string) { return .already }
         let delay = Int(clamp((Double(b.tier) * 0.7 + s.random.range(0, 1.2)).rounded(), 1, 3))
-        s.rest["fbApps", default: .object([:])][b.id] = .object(["st": "pending", "w0": .number(Double(s.week)), "due": .number(Double(s.week + delay)),
+        s.rest[StateKey.franchiseApplications, default: .object([:])][b.id] = .object(["st": "pending", "w0": .number(Double(s.week)), "due": .number(Double(s.week + delay)),
                                                                   "country": .string(country), "city": .string(city)])
         return .ok
     }
 
     public static func sign(_ s: inout GameState, brand b: Brand, terms: Terms) {
         guard !application(s, b.id).isNull else { return }
-        s.rest["fbApps", default: .object([:])][b.id]["st"] = "agreed"
-        s.rest["fbApps", default: .object([:])][b.id]["terms"] = terms.json
-        s.rest["fbApps", default: .object([:])][b.id]["exp"] = .number(Double(s.week + 16))
+        s.rest[StateKey.franchiseApplications, default: .object([:])][b.id]["st"] = "agreed"
+        s.rest[StateKey.franchiseApplications, default: .object([:])][b.id]["terms"] = terms.json
+        s.rest[StateKey.franchiseApplications, default: .object([:])][b.id]["exp"] = .number(Double(s.week + 16))
     }
 
     public static func agreedTerms(_ s: GameState, _ brandID: String) -> Terms? {
@@ -432,36 +432,36 @@ public enum FranchiseBrands {
     }
 
     static func weekly(_ s: inout GameState, data: GameData) {
-        if let pfb = s.rest["pfb"]?.object, !pfb.isEmpty {
+        if let pfb = s.rest[StateKey.ownFranchiseBrands]?.object, !pfb.isEmpty {
             let keep = pfb.filter { (id, j) in
                 j["until"].int >= s.week * 7 + s.day || !application(s, id).isNull || s.companies.contains { $0.status.isLive && $0.value("franchise")["brandId"].string == id }
             }
-            if keep.count != pfb.count { s.rest["pfb"] = .object(keep) }
+            if keep.count != pfb.count { s.rest[StateKey.ownFranchiseBrands] = .object(keep) }
         }
-        guard let apps = s.rest["fbApps"]?.object, !apps.isEmpty else { return }
+        guard let apps = s.rest[StateKey.franchiseApplications]?.object, !apps.isEmpty else { return }
         let w = World(state: s, data: data)
         for id in apps.keys.sorted() {
             let a = apps[id]!
             guard let b = brand(id, w) else { continue }
             let st = a["st"].string
             if st == "pending" && s.week >= a["due"].int {
-                if s.rest["pfb"]?[id]["srv"].bool == true { continue }
+                if s.rest[StateKey.ownFranchiseBrands]?[id]["srv"].bool == true { continue }
                 let p = power(b, nil, s, w, country: a["country"].string.isEmpty ? s.homeCountryCode : a["country"].string)
                 if p < b.flex - 28 && s.random.chance(0.55) {
-                    s.rest["fbApps", default: .object([:])][id]["st"] = "refused"
+                    s.rest[StateKey.franchiseApplications, default: .object([:])][id]["st"] = "refused"
                     var lock = s.rest["fbLock"] ?? .object([:]); lock[id] = .number(Double(s.week + 26)); s.rest["fbLock"] = lock
                     s.addMessage(kind: "info", from: b.name, title: "\(b.name) declines your application",
                                  body: "They are not looking for a partner with your background right now. Build a record and try again later.", tone: "bad")
                 } else {
-                    s.rest["fbApps", default: .object([:])][id]["st"] = "invited"
-                    s.rest["fbApps", default: .object([:])][id]["exp"] = .number(Double(s.week + 8))
+                    s.rest[StateKey.franchiseApplications, default: .object([:])][id]["st"] = "invited"
+                    s.rest[StateKey.franchiseApplications, default: .object([:])][id]["exp"] = .number(Double(s.week + 8))
                     s.addMessage(kind: "info", from: b.name, title: "\(b.name) wants to talk",
                                  body: "\(String(b.who.dropLast())) invites you to discuss terms. The invitation stands for eight weeks.", tone: "good")
                 }
             } else if (st == "invited" || st == "agreed") && s.week > a["exp"].int {
-                var m = s.rest["fbApps"]?.object ?? [:]
+                var m = s.rest[StateKey.franchiseApplications]?.object ?? [:]
                 m[id] = nil
-                s.rest["fbApps"] = .object(m)
+                s.rest[StateKey.franchiseApplications] = .object(m)
             }
         }
     }
@@ -489,35 +489,35 @@ public enum FranchiseBrands {
 
     public static func applyToCompany(_ s: inout GameState, companyIndex i: Int, brand b: Brand, terms t: Terms, data: GameData) {
         let id = s.companies[i].id
-        s.companies[i].set("franchise", .object([
+        s.companies[i].set(CompanyKey.franchisee, .object([
             "fran": 1, "brandId": .string(b.id), "brandName": .string(b.name), "fee": .number(t.fee), "roy": .number(t.royalty), "mkt": .number(t.marketing),
             "brand": .number(b.strength), "std": .number(b.standard), "cover": .number(Double(t.cover)), "bld": .number(Double(t.building)),
             "term": .number(Double(b.termYears)), "w0": .number(Double(s.week)),
         ]))
         if let bd = data.catalog[s.companies[i].type] {
             let std = FranchiseStandards.knobStandards(brand: b, trade: bd)
-            var f = s.companies[i].value("franchise")
+            var f = s.companies[i].value(CompanyKey.franchisee)
             if !std.isEmpty {
                 f["knobStd"] = .object(std.mapValues { .number(Double($0)) })
-                var knobs = s.companies[i].value("knob")
+                var knobs = s.companies[i].value(CompanyKey.knobs)
                 for (k, v) in std { knobs[k] = .number(Double(v)) }
-                s.companies[i].set("knob", knobs)
+                s.companies[i].set(CompanyKey.knobs, knobs)
             }
             if let lm = FranchiseStandards.localMarketing(brand: b) { f["localMkt"] = lm }
-            s.companies[i].set("franchise", f)
+            s.companies[i].set(CompanyKey.franchisee, f)
         }
         if let p = t.premises { s.companies[i].set("landlord", .object(["co": .number(Double(p.companyID)), "pid": .number(Double(p.propertyID))])) }
         s.companies[i].reputation = max(s.companies[i].reputation, 38 + Double(b.tier) * 6)
         s.companies[i].awareness = max(s.companies[i].awareness, 25 + b.strength * 0.55)
-        var docs = s.companies[i].value("docs")
+        var docs = s.companies[i].value(CompanyKey.documents)
         docs["fran_op"] = .object(["st": "ok", "done": .number(Double(s.week)), "ok": .number(Double(s.week))])
-        s.companies[i].set("docs", docs)
+        s.companies[i].set(CompanyKey.documents, docs)
         let g = setupGrant(s, companyIndex: i, terms: t, data: data)
         if g > 0 {
             Ledger.moveRaw(&s, .company(id), g)
             s.companies[i].injectedCapital += g
             s.companies[i].addTransaction(week: s.week, amount: g, label: "Franchisor setup support: \(b.name)")
-            var f = s.companies[i].value("flags"); f["fbGrant"] = .number(g); s.companies[i].set("flags", f)
+            var f = s.companies[i].value(CompanyKey.flags); f["fbGrant"] = .number(g); s.companies[i].set(CompanyKey.flags, f)
         }
     }
 }

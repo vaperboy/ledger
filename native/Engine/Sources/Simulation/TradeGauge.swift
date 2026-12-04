@@ -92,7 +92,7 @@ private extension GameEngine {
     }
 
     func retailGauge(_ co: Company) -> Reading {
-        let shelf = co.value("shelf")
+        let shelf = co.value(CompanyKey.shelf)
         let want = co.value("lastExp").double
         let f = want > 0 ? min(1, shelf.double / want) : 0
         return Reading(label: "Shelves full", fraction: f, centre: percent(f), caption: "until the next delivery", hasData: !shelf.isNull)

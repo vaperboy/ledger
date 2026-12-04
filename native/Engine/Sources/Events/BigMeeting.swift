@@ -26,12 +26,12 @@ public enum BigMeeting {
     }
 
     public static func offer(_ s: GameState) -> Offer? {
-        guard let o = s.rest["bigOff"], !o.isNull else { return nil }
+        guard let o = s.rest[StateKey.bigOffer], !o.isNull else { return nil }
         return Offer(id: o["id"].int, target: o["tgt"].string, seller: o["seller"].string, sellerCompany: o["sellerCo"].string, pct: o["pct"].int, price: o["price"].double,
                      yield: o["yld"].double, expiresWeek: o["exp"].int, countered: o["ctr"].bool)
     }
     public static func stakes(_ s: GameState) -> [Stake] {
-        (s.rest["stakes"]?.array ?? []).map { Stake(id: $0["id"].int, name: $0["name"].string, pct: $0["pct"].double, value: $0["val"].double, yield: $0["yld"].double) }
+        (s.rest[StateKey.minorityStakes]?.array ?? []).map { Stake(id: $0["id"].int, name: $0["name"].string, pct: $0["pct"].double, value: $0["val"].double, yield: $0["yld"].double) }
     }
     public static func financing(_ s: GameState, price: Double, context fc: FinanceContext) -> (own: Double, borrow: Double) {
         if LoanChecks.lendingBlocked(s) { return (price, 0) }
@@ -57,30 +57,30 @@ public enum BigMeeting {
             Payments.playerReceives(&s, f.borrow, label: "Acquisition loan")
         }
         Payments.playerPays(&s, o.price, label: "Bought \(o.pct)% of \(o.target)")
-        s.rest["stakes"] = .array((s.rest["stakes"]?.array ?? []) + [.object(["id": .number(Double(s.makeID())), "name": .string(o.target), "pct": .number(Double(o.pct)), "val": .number(o.price), "cost": .number(o.price), "yld": .number(o.yield), "w0": .number(Double(s.week))])])
-        s.rest["bigOff"] = .null
+        s.rest[StateKey.minorityStakes] = .array((s.rest[StateKey.minorityStakes]?.array ?? []) + [.object(["id": .number(Double(s.makeID())), "name": .string(o.target), "pct": .number(Double(o.pct)), "val": .number(o.price), "cost": .number(o.price), "yld": .number(o.yield), "w0": .number(Double(s.week))])])
+        s.rest[StateKey.bigOffer] = .null
         s.note("You bought \(o.pct)% of \(o.target).", tone: "good")
         return .ok
     }
 
     @discardableResult
     public static func counter(_ s: inout GameState) -> Bool? {
-        guard var o = s.rest["bigOff"], !o.isNull, !o["ctr"].bool else { return nil }
+        guard var o = s.rest[StateKey.bigOffer], !o.isNull, !o["ctr"].bool else { return nil }
         o["ctr"] = 1
         if s.random.chance(0.45) {
             o["price"] = .number((o["price"].double * 0.9 / 1e5).rounded() * 1e5)
-            s.rest["bigOff"] = o
+            s.rest[StateKey.bigOffer] = o
             return true
         }
-        s.rest["bigOff"] = .null
+        s.rest[StateKey.bigOffer] = .null
         s.note("\(o["seller"].string) walked away from the deal.", tone: "n")
         return false
     }
-    public static func walkAway(_ s: inout GameState) { s.rest["bigOff"] = .null }
+    public static func walkAway(_ s: inout GameState) { s.rest[StateKey.bigOffer] = .null }
 
     public static func weekly(_ s: inout GameState, data: GameData, context fc: FinanceContext) {
-        if let o = s.rest["bigOff"], !o.isNull, s.week >= o["exp"].int { s.rest["bigOff"] = .null }
-        if (s.rest["bigOff"] ?? .null).isNull, s.week % 13 == 7 {
+        if let o = s.rest[StateKey.bigOffer], !o.isNull, s.week >= o["exp"].int { s.rest[StateKey.bigOffer] = .null }
+        if (s.rest[StateKey.bigOffer] ?? .null).isNull, s.week % 13 == 7 {
             let nw = Valuation.netWorth(s, trades: data.catalog).total
             if nw >= fc.homeCurrency(s).scaledPrice(40e6), s.random.chance(0.35) {
                 let c = data.countries.resolve(s.homeCountryCode, orHome: s.homeCountryCode)
@@ -90,17 +90,17 @@ public enum BigMeeting {
                                             "seller": .string(Funding.personName(&s, countryCode: c.code, data: data)), "sellerCo": .string(Funding.fundName(&s, countryCode: c.code, data: data)),
                                             "pct": .number(Double(pct)), "price": .number((nw * s.random.range(0.5, 1.1) / 1e5).rounded() * 1e5), "yld": .number(s.random.range(0.06, 0.1)),
                                             "w": .number(Double(s.week)), "exp": .number(Double(s.week + 3)), "ctr": 0])
-                s.rest["bigOff"] = o
+                s.rest[StateKey.bigOffer] = o
                 s.addMessage(from: o["seller"].string, title: "Big meeting: \(pct)% of \(o["tgt"].string)", body: "An offer is on the table for 3 weeks.", tone: "good")
             }
         }
-        guard var list = s.rest["stakes"]?.array, !list.isEmpty else { return }
+        guard var list = s.rest[StateKey.minorityStakes]?.array, !list.isEmpty else { return }
         for k in list.indices {
             list[k]["val"] = .number(max(0, list[k]["val"].double * (1 + 0.003 + s.random.gauss() * 0.015)))
             if GameCalendar.isMonthEnd(week: s.week) {
                 Payments.playerReceives(&s, jsRound(list[k]["val"].double * list[k]["yld"].double / 12), label: "Profit share: \(list[k]["name"].string)")
             }
         }
-        s.rest["stakes"] = .array(list)
+        s.rest[StateKey.minorityStakes] = .array(list)
     }
 }

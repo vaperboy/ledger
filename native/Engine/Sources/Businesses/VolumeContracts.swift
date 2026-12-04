@@ -56,7 +56,7 @@ public enum VolumeContracts {
     }
 
     static func store(_ co: Company) -> JSONValue {
-        let v = co.value("sw33")
+        let v = co.value(CompanyKey.salesWays)
         return v.isNull ? .object(["on": .object([:]), "ct": .array([]), "one": .array([]), "ref": 0, "mem": 0, "peak": .object([:]), "last": -99, "log": .array([])]) : v
     }
 
@@ -115,7 +115,7 @@ public enum VolumeContracts {
         sw["ct"] = .array(list)
         let verb = manager.map { $0 + " signed" } ?? "Signed"
         addLog(&sw, week: s.week, "\(verb) \(t.name.lowercased()) with \(t.customer).")
-        s.companies[i].set("sw33", sw)
+        s.companies[i].set(CompanyKey.salesWays, sw)
         return id
     }
 
@@ -131,7 +131,7 @@ public enum VolumeContracts {
         list.remove(at: k)
         sw["ct"] = .array(list)
         addLog(&sw, week: s.week, "Ended \(c["n"].string.lowercased()) with \(c["who"].string) early.")
-        s.companies[i].set("sw33", sw)
+        s.companies[i].set(CompanyKey.salesWays, sw)
         Payments.companyPays(&s, companyID: companyID, amount: fine, category: "fine", label: "Early end of contract: \(c["n"].string)")
         s.companies[i].reputation = max(0, s.companies[i].reputation - 2)
         return true
@@ -155,7 +155,7 @@ public enum VolumeContracts {
                  "pay": .number(Double(t.paymentWeeks)), "cr": .number(t.reliability), "pl": .bool(t.buyerIsPlayer)])
     }
 
-    static func ratingFactor(_ co: Company) -> Double { clamp((co.int("rvN") >= 5 ? Pricing.rating(co) : 3.8) - 3, 0, 1.5) / 1.5 }
+    static func ratingFactor(_ co: Company) -> Double { clamp((co.int(CompanyKey.reviewCount) >= 5 ? Pricing.rating(co) : 3.8) - 3, 0, 1.5) / 1.5 }
 
     static func recordDelivery(_ s: inout GameState, companyID: Int, ok: Bool) {
         var st = ProjectTenders.load(s)
@@ -287,7 +287,7 @@ public enum VolumeContracts {
             if !gone { keep.append(c) }
         }
         sw["ct"] = .array(keep)
-        co.set("sw33", sw)
+        co.set(CompanyKey.salesWays, sw)
         s.companies[i] = co
         if badTender { recordDelivery(&s, companyID: co.id, ok: false) }
     }
@@ -323,6 +323,6 @@ public enum VolumeContracts {
         }
         sw["ct"] = .array(keep)
         sw["one"] = .array(sw["one"].array.filter { $0["w"].int >= s.week })
-        s.companies[i].set("sw33", sw)
+        s.companies[i].set(CompanyKey.salesWays, sw)
     }
 }

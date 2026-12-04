@@ -5,12 +5,12 @@ import Finance
 
 extension FinanceItems {
     static func knobIndex(_ co: Company, _ id: String, def: Int, max top: Int) -> Int {
-        let v = co.value("knob")[id]
+        let v = co.value(CompanyKey.knobs)[id]
         return v.isNull ? def : min(top, Swift.max(0, v.int))
     }
 
     static func insuranceBases(_ s: GameState, _ co: Company, _ bd: Trade, _ w: World, mt: Double) -> [Base] {
-        let fm = co.value("fm"), tables = w.catalog.tables, sp = spec["insco"]
+        let fm = co.value(CompanyKey.tradeModel), tables = w.catalog.tables, sp = spec["insco"]
         let prods = FinanceModel.products(tables)
         let pol = fm["pol"].double, premW = fm["premW"].double
         let lr0 = fm["lossR"].double > 0 ? fm["lossR"].double : (bd.trait("lossR") ?? 0.66)
@@ -32,7 +32,7 @@ extension FinanceItems {
         let lossNorm = premSum > 0 ? prods.indices.reduce(0.0) { $0 + prem[$1] * prods[$1].lossFactor } / premSum : 1
         let invInc = min(max(0, co.cash), premW * 52 * 2.5) * max(0, s.economy.policyRate - 0.008) / 52
         let creditShare = premW > 0 ? invInc / premW : 0
-        let catW = co.value("flags")["catW"].double > 0
+        let catW = co.value(CompanyKey.flags)["catW"].double > 0
         return prods.indices.map { n in
             let p = prods[n]
             var b = Base(id: p.id, name: sp["names"][p.id].isNull ? p.name : sp["names"][p.id].string, kind: "Insurance cover", unitWord: "policy", priceUnit: "a year")
@@ -52,11 +52,11 @@ extension FinanceItems {
     }
 
     static func bankBases(_ s: GameState, _ co: Company, _ bd: Trade, _ w: World, mt: Double) -> [Base] {
-        let fm = co.value("fm"), sp = spec["bank"], cur = w.currency(co)
+        let fm = co.value(CompanyKey.tradeModel), sp = spec["bank"], cur = w.currency(co)
         let book = fm["book"].double, dep = fm["dep"].double
         let policy = s.economy.policyRate
         let nim = bd.trait("nim") ?? 0.031, capReq = bd.trait("capitalReq") ?? 0.16
-        let wholesale = co.value("knob")["liq"].int == 1
+        let wholesale = co.value(CompanyKey.knobs)["liq"].int == 1
         let loanM = (nim + 0.012) * Knobs.effect(co, bd, "t", w)
         let segKey = ["mort", "mix", "sme"][knobIndex(co, "seg", def: 1, max: 2)]
         let mix = sp["mix"][segKey].array.map { $0.double }
@@ -103,7 +103,7 @@ extension FinanceItems {
     }
 
     static func fundBases(_ s: GameState, _ co: Company, _ bd: Trade, _ w: World, mt: Double) -> [Base] {
-        let fm = co.value("fm"), sp = spec["fund"], cur = w.currency(co)
+        let fm = co.value(CompanyKey.tradeModel), sp = spec["fund"], cur = w.currency(co)
         let aum = fm["aum"].double
         let mgmt = bd.trait("mgmt") ?? 0.015
         let knobT = Knobs.effect(co, bd, "t", w)
@@ -139,13 +139,13 @@ extension FinanceItems {
         for e in bd.allEquipment {
             let n = CapacityModel.equipmentCount(co, e)
             guard n > 0 else { continue }
-            let rec = co.value("eq")[e.id]
+            let rec = co.value(CompanyKey.equipment)[e.id]
             let cost = rec["cost"].isNull ? e.cost * n : rec["cost"].double
             depWeekly += cost / max(1, e.lifeYears) / 52
         }
         let dep = out > 0 ? depWeekly / out : 0
         let src = EnergyModel.source(of: co)
-        let mw = co.value("fm")["mw"].double
+        let mw = co.value(CompanyKey.tradeModel)["mw"].double
         return sp["tariffs"].array.map { t in
             let isSpot = t["kind"].string == "spot"
             let frac = isSpot ? 1 - hedge : hedge * t["part"].double
@@ -166,8 +166,8 @@ extension FinanceItems {
     }
 
     static func oilBases(_ s: GameState, _ co: Company, _ bd: Trade, _ w: World, mt: Double) -> [Base] {
-        let sp = spec["oilgas"], fm = co.value("fm")
-        let contracts = co.value("knob")["sell"].int == 1
+        let sp = spec["oilgas"], fm = co.value(CompanyKey.tradeModel)
+        let contracts = co.value(CompanyKey.knobs)["sell"].int == 1
         let term = contracts ? sp["termShare"].double : 0
         let dem = DemandModel.modifier(co, "dem")
         let price = EnergyModel.oilPrice(contracts: contracts, economyOil: s.economy.oil, inflationIndex: s.economy.inflationIndex) * dem

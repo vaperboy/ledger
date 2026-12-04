@@ -114,7 +114,7 @@ extension ManagerModel {
         if let lh = Headquarters.rightHand(s), let n = s.people[lh.personID] { L.append(Voter(id: "p\(n.id)", personID: n.id, name: n.name, title: "Your right hand", type: "lh", votes: false, percent: 0)) }
         for x in seats(s, key: key) { if let n = s.people[x.id] { L.append(Voter(id: "p\(n.id)", personID: n.id, name: n.name, title: x.title, type: x.role, votes: x.role == "director", percent: 0)) } }
         let cos = boardCompanies(s, key: key)
-        if let gc = s.rest["group"]?["ceo"], let n = person(s, gc) { L.append(Voter(id: "p\(n.id)", personID: n.id, name: n.name, title: "CEO", type: "ceo", votes: false, percent: 0)) }
+        if let gc = s.rest[StateKey.groupLeadership]?["ceo"], let n = person(s, gc) { L.append(Voter(id: "p\(n.id)", personID: n.id, name: n.name, title: "CEO", type: "ceo", votes: false, percent: 0)) }
         else if let c = cos.first(where: { $0.managerID != nil && s.people[$0.managerID!] != nil }), let n = s.people[c.managerID!] { L.append(Voter(id: "p\(n.id)", personID: n.id, name: n.name, title: "CEO", type: "ceo", votes: false, percent: 0)) }
         var seen = Set<Int>()
         for c in cos { if let r = regionals(s).first(where: { $0["id"].int == c.value("region").int && !c.value("region").isNull }), let n = person(s, r), seen.insert(n.id).inserted {
@@ -244,7 +244,7 @@ extension ManagerModel {
         let yesPct = owners.filter { $0.yes }.reduce(0) { $0 + $1.percent }
         let big = owners.first { $0.percent >= 51 }
         let ballots: [CoOwnership.Stake] = owners.enumerated().map { (n: Int, l: VoteLine) -> CoOwnership.Stake in
-            let held = co.value("holders").array.first { $0["name"].string == l.name }
+            let held = co.value(CompanyKey.shareholders).array.first { $0["name"].string == l.name }
             let since: Int = l.isYou || held == nil || held!["w0"].isNull ? co.foundedWeek : held!["w0"].int
             return CoOwnership.Stake(id: "\(n)", name: l.name, shares: l.percent, since: since, isYou: l.isYou)
         }
@@ -268,14 +268,14 @@ extension ManagerModel {
         if !co.value("ceoBlk").isNull, co.int("ceoBlk") > s.week { return .blocked(weeks: co.int("ceoBlk") - s.week) }
         let vote = boardVote(s, kind: "ceo", companyID: companyID, advisory: true)
         func moveHolders(_ names: Set<String>, _ delta: Double) {
-            var list = s.companies[ci].value("holders").array
+            var list = s.companies[ci].value(CompanyKey.shareholders).array
             for k in list.indices where names.contains(list[k]["name"].string) { list[k]["sat"] = .number(clamp((list[k]["sat"].isNull ? 60 : list[k]["sat"].double) + delta, 0, 100)) }
-            s.companies[ci].set("holders", .array(list))
+            s.companies[ci].set(CompanyKey.shareholders, .array(list))
         }
         let yes = Set(vote.owners.filter { !$0.isYou && $0.yes }.map { $0.name }), no = Set(vote.owners.filter { !$0.isYou && !$0.yes }.map { $0.name })
         if vote.active && !vote.passes && !(shareholdersMet && !vote.directorsDecide) {
             s.companies[ci].set("ceoBlk", s.week + 8)
-            s.companies[ci].set("mood", max(0, mood(s.companies[ci]) - 8))
+            s.companies[ci].set(CompanyKey.mood, max(0, mood(s.companies[ci]) - 8))
             moveHolders(no, 3)
             s.note("\(vote.directorsDecide ? "The board" : "The co-owners") of \(co.name) voted against replacing the CEO. The CEO knows you tried.", tone: "n", companyID: companyID)
             return .voteFailed(percentYes: vote.directorsDecide ? DirectorsDecision(decide: true, yes: vote.directorsYes, total: vote.directorsTotal, lines: []).percentYes : Int(saturating: jsRound(vote.percentYes)))
@@ -289,9 +289,9 @@ extension ManagerModel {
     }
     public static func recordPushedThrough(_ s: inout GameState, companyID: Int) {
         guard let i = s.companyIndex(companyID) else { return }
-        var H = s.companies[i].value("holders").array
+        var H = s.companies[i].value(CompanyKey.shareholders).array
         for k in H.indices { H[k]["mood"] = .number(max(0, (H[k]["mood"].isNull ? 60 : H[k]["mood"].double) - 8)) }
-        s.companies[i].set("holders", .array(H))
+        s.companies[i].set(CompanyKey.shareholders, .array(H))
         s.note("Pushed through against the others at \(s.companies[i].name). They are not happy.", tone: "bad", companyID: companyID)
     }
 }

@@ -23,7 +23,7 @@ public enum SalesWays {
         guard let co = s.company(companyID) else { return [] }
         let w = World(state: s, data: data)
         let cur = w.currency(co)
-        let sw = co.value("sw33")
+        let sw = co.value(CompanyKey.salesWays)
         return ways(co, w).filter { $0.kind != "contract" && $0.kind != "offer" }.map { (way: Balance.SalesWay) -> Row in
             let on = sw["on"][way.kind].bool
             var detail = ""
@@ -78,7 +78,7 @@ public enum SalesWays {
         onMap[kind] = on ? 1 : 0
         sw["on"] = .object(onMap)
         VolumeContracts.addLog(&sw, week: s.week, "\(on ? "Started" : "Stopped"): \(way.name.lowercased()).")
-        s.companies[i].set("sw33", sw)
+        s.companies[i].set(CompanyKey.salesWays, sw)
         return .changed
     }
 
@@ -157,7 +157,7 @@ public enum SalesWays {
                 changed = true
             }
         }
-        if changed || !co.value("sw33").isNull { s.companies[i].set("sw33", sw) }
+        if changed || !co.value(CompanyKey.salesWays).isNull { s.companies[i].set(CompanyKey.salesWays, sw) }
     }
 
     static func monthName(_ m: Int) -> String {

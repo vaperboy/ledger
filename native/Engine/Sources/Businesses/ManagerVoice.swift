@@ -219,7 +219,7 @@ public enum ManagerVoice {
 
     public static func pick(_ s: inout GameState, companyIndex ci: Int, situation: String, seed: Int, variants v: [String]) -> String {
         guard !v.isEmpty else { return "" }
-        var fl = s.companies[ci].value("flags")
+        var fl = s.companies[ci].value(CompanyKey.flags)
         var vo = fl["voice"]
         let last = vo[situation].array.map { $0.int }
         var i = Int(HashedRandom.first("voice:\(seed):\(situation):\(s.week)") * Double(v.count)) % v.count
@@ -227,7 +227,7 @@ public enum ManagerVoice {
         while last.contains(i) && guardN < v.count { i = (i + 1) % v.count; guardN += 1 }
         vo[situation] = .array(([i] + last).prefix(2).map { .number(Double($0)) })
         fl["voice"] = vo
-        s.companies[ci].set("flags", fl)
+        s.companies[ci].set(CompanyKey.flags, fl)
         return v[i]
     }
 
@@ -304,7 +304,7 @@ public enum ManagerVoice {
         let going = ManagerModel.managerGoingRate(company: co, state: s, data: data)
         let ratio = going > 0 ? co.managerMonthlyWage / going : 1
         rows.append(("Pay against the market", ratio < 0.85 ? "underpaid" : ratio < 1.1 ? "fair" : "generous"))
-        let mood = co.value("mood").isNull ? 60 : co.num("mood")
+        let mood = co.value(CompanyKey.mood).isNull ? 60 : co.num(CompanyKey.mood)
         rows.append(("Morale", mood < 30 ? "ready to leave" : mood < 50 ? "restless" : mood < 75 ? "content" : "keen"))
         let q = co.value("mgrQ").isNull ? 0.5 : co.num("mgrQ")
         rows.append(("Results", word(q * 100)))

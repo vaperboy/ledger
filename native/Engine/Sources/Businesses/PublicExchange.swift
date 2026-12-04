@@ -67,7 +67,7 @@ public enum PublicExchange {
     public static func fair(_ s: GameState, _ id: String) -> Double? {
         let p: Double
         switch id {
-        case worldBank: p = s.rest["stocks"]?["BANK"]["p"].double ?? 0
+        case worldBank: p = s.rest[StateKey.stocks]?["BANK"]["p"].double ?? 0
         case worldIndex: p = s.rest["idx"]?.double ?? 0
         default:
             guard id.hasPrefix(commodityPrefix) else { return nil }
@@ -257,7 +257,7 @@ public enum PublicExchange {
             }
         }
         if s.week % 13 == 0, s.day == 3, let inst = book.instruments[worldBank], let pos = book.positions[worldBank], pos.shares > 0, pos.since < now {
-            let dy = s.rest["stocks"]?["BANK"]["dy"].double ?? 0
+            let dy = s.rest[StateKey.stocks]?["BANK"]["dy"].double ?? 0
             let d = jsRound(Double(pos.shares) * inst.close * dy / 4)
             if d > 0 {
                 Ledger.move(&s, .me, d, why: "Dividend: \(inst.name)")
@@ -311,7 +311,7 @@ public enum PublicExchange {
 
     static func crowd(_ s: GameState, _ inst: ExchangeInstrument, outside: Int, bounds: (low: Double, high: Double), today now: Int) -> [ExchangeOrder] {
         let moods: [String: Double] = ["bull": 0.01, "recovery": 0.005, "correction": -0.01, "bear": -0.02, "crash": -0.05]
-        let mood = moods[s.rest["mkt"]?["regime"].string ?? "bull"] ?? 0
+        let mood = moods[s.rest[StateKey.marketRegime]?["regime"].string ?? "bull"] ?? 0
         var r = HashedRandom("\(s.seed):xch:\(inst.id):crowd:\(now)")
         let ref = inst.close > 0 ? inst.close : inst.nav
         var out: [ExchangeOrder] = []

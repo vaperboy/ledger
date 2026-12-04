@@ -78,7 +78,7 @@ public enum Rivals {
     public static func vacant(_ m: JSONValue, week: Int) -> Bool { false }
 
     public static func hiringPressure(_ s: GameState, _ co: Company) -> Double {
-        guard let h = s.rest["mk"]?[key(co)]["hire"], !h.isNull, Double(s.week) < h["until"].double else { return 1 }
+        guard let h = s.rest[StateKey.cityMarkets]?[key(co)]["hire"], !h.isNull, Double(s.week) < h["until"].double else { return 1 }
         return clamp(h["f"].double, 1, 1.08)
     }
 
@@ -124,12 +124,12 @@ public enum Rivals {
 
     @discardableResult
     static func ensure(_ s: inout GameState, key: String, trade bd: Trade, countryCode: String, data: GameData) -> [String] {
-        guard var mk = s.rest["mk"], !mk[key].isNull else { return [] }
+        guard var mk = s.rest[StateKey.cityMarkets], !mk[key].isNull else { return [] }
         var m = mk[key]
         var riv = m["riv"].array
         let want = min(5, max(1, m["n"].int))
         guard riv.count < want || riv.count > want + 1 else {
-            if !m["vac"].isNull { m["vac"] = .null; mk[key] = m; s.rest["mk"] = mk }
+            if !m["vac"].isNull { m["vac"] = .null; mk[key] = m; s.rest[StateKey.cityMarkets] = mk }
             return []
         }
         if riv.count < want, Double(s.week) < m["vac"].double { return [] }
@@ -178,13 +178,13 @@ public enum Rivals {
         if riv.count >= want { m["vac"] = .null }
         m["riv"] = .array(riv)
         mk[key] = m
-        s.rest["mk"] = mk
+        s.rest[StateKey.cityMarkets] = mk
         return added
     }
 
     public static func marketKey(ofRival id: Int, in s: GameState) -> String? {
         guard id != 0 else { return nil }
-        for (key, m) in (s.rest["mk"] ?? .null).object where m["riv"].array.contains(where: { $0["id"].int == id }) { return key }
+        for (key, m) in (s.rest[StateKey.cityMarkets] ?? .null).object where m["riv"].array.contains(where: { $0["id"].int == id }) { return key }
         return nil
     }
 
@@ -202,14 +202,14 @@ public enum Rivals {
     }
 
     static func mutate(_ s: inout GameState, key: String, id: Int, _ body: (inout JSONValue) -> Void) {
-        guard var mk = s.rest["mk"], !mk[key].isNull else { return }
+        guard var mk = s.rest[StateKey.cityMarkets], !mk[key].isNull else { return }
         var m = mk[key]
         var riv = m["riv"].array
         guard let k = riv.firstIndex(where: { $0["id"].int == id }) else { return }
         body(&riv[k])
         m["riv"] = .array(riv)
         mk[key] = m
-        s.rest["mk"] = mk
+        s.rest[StateKey.cityMarkets] = mk
     }
 
     static let temperaments = [("Proud", "takes things personally"), ("Calm", "thinks before acting"), ("Hot-headed", "hits back fast"),
@@ -257,7 +257,7 @@ public enum Rivals {
     }
 
     static func behave(_ s: inout GameState, key k: String, idx: [Int], bd: Trade, data: GameData) {
-        guard var mk = s.rest["mk"], !mk[k].isNull else { return }
+        guard var mk = s.rest[StateKey.cityMarkets], !mk[k].isNull else { return }
         var m = mk[k]
         var riv = m["riv"].array
         guard !riv.isEmpty else { return }
@@ -356,7 +356,7 @@ public enum Rivals {
         m["str16"] = .number(push ? 0.15 : 0)
         m["riv"] = .array(riv)
         mk[k] = m
-        s.rest["mk"] = mk
+        s.rest[StateKey.cityMarkets] = mk
         for n in notes { s.note(n.0, tone: n.1, companyID: co0.id) }
         rivalCalls(&s, cos: idx, market: m, riv: riv, bd: bd, data: data)
     }
@@ -373,16 +373,16 @@ public enum Rivals {
             let chat = !match && h.next() < 0.01 * aggr / Double(max(1, idx.count))
             guard match || chat else { continue }
             let cut = PriceMoves.recentCut(co, week: s.week, balance: data.balance)
-            if match && cut < 0.06 && co.value("flags")["pw"].isNull { continue }
+            if match && cut < 0.06 && co.value(CompanyKey.flags)["pw"].isNull { continue }
             call(&s, i, kind: match ? "match" : "chat", cut: cut, rival: riv[Int(h.next() * Double(riv.count)) % riv.count], bd: bd)
         }
     }
 
     static func call(_ s: inout GameState, _ i: Int, kind: String, cut: Double, rival r: JSONValue, bd: Trade) {
         let co = s.companies[i]
-        var flags = co.value("flags")
+        var flags = co.value(CompanyKey.flags)
         if !flags["lastCall"].isNull, s.week - flags["lastCall"].int < 6 { return }
-        flags["lastCall"] = .number(Double(s.week)); s.companies[i].set("flags", flags)
+        flags["lastCall"] = .number(Double(s.week)); s.companies[i].set(CompanyKey.flags, flags)
         let rname = "\(r["owner"].string.isEmpty ? "A rival" : r["owner"].string) (owner, rival \(bd.name.lowercased()))"
         let title: String, body: String, opts: [JSONValue]
         if kind == "match" {
@@ -406,11 +406,11 @@ public enum Rivals {
 
     static func collusionWeek(_ s: inout GameState, data: GameData) {
         for i in s.companies.indices where s.companies[i].status == .open || s.companies[i].status == .closed {
-            guard data.balance.firstYear.competitionAuthorityActive(s), s.companies[i].value("flags")["coll"].double != 0, s.random.chance(0.02) else { continue }
+            guard data.balance.firstYear.competitionAuthorityActive(s), s.companies[i].value(CompanyKey.flags)["coll"].double != 0, s.random.chance(0.02) else { continue }
             let co = s.companies[i]
             let cur = World(state: s, data: data).currency(co)
             let fine = jsRound(max(cur.scaledPrice(50000), (MarketMap.annualRevenue(co) + co.lastWeekRevenue * 20) * 0.08))
-            var f = co.value("flags"); f["coll"] = 0; s.companies[i].set("flags", f)
+            var f = co.value(CompanyKey.flags); f["coll"] = 0; s.companies[i].set(CompanyKey.flags, f)
             Payments.companyPays(&s, companyID: co.id, amount: fine, category: "fine", label: "Competition fine")
             if let j = s.companyIndex(co.id) { s.companies[j].reputation = clamp(s.companies[j].reputation - 6, 0, 100) }
             s.addMessage(from: "Competition authority", title: "Price collusion uncovered at \(co.name)",
@@ -420,7 +420,7 @@ public enum Rivals {
     }
 
     static func remember(_ s: inout GameState, key k: String, idx: [Int], data: GameData) {
-        guard let riv = s.rest["mk"]?[k]["riv"].array, !riv.isEmpty else { return }
+        guard let riv = s.rest[StateKey.cityMarkets]?[k]["riv"].array, !riv.isEmpty else { return }
         let w = World(state: s, data: data)
         for r in riv {
             let id = r["id"].int
@@ -433,14 +433,14 @@ public enum Rivals {
             for i in idx {
                 let co = s.companies[i]
                 let cityName = data.countries.city(co.cityID, preferring: co.countryCode)?.city.name ?? "town"
-                let known = !(s.rest["mk"]?[k]["riv"].array.first { $0["id"].int == id }?["n31"].isNull ?? true)
+                let known = !(s.rest[StateKey.cityMarkets]?[k]["riv"].array.first { $0["id"].int == id }?["n31"].isNull ?? true)
                 if !known, let bd = w.trade(co), MarketMap.noticed(s, co, bd, w) {
                     let wk = s.week; mutate(&s, key: k, id: id) { remember(&$0, week: wk, text: "\(co.name) is taking customers from them in \(cityName).", change: -2) }
                 }
-                if known, co.priceLevel <= -1, co.value("flags")["pw"].isNull, s.week % 13 == 0 {
+                if known, co.priceLevel <= -1, co.value(CompanyKey.flags)["pw"].isNull, s.week % 13 == 0 {
                     let wk = s.week; mutate(&s, key: k, id: id) { remember(&$0, week: wk, text: "You kept \(co.name)'s prices below theirs for a month.", change: -1) }
                 }
-                if known, co.int("rvN") >= 30, Reviews.rating(co) >= 4.5, !(s.rest["mk"]?[k]["riv"].array.first { $0["id"].int == id }?["rv31"].bool ?? true) {
+                if known, co.int(CompanyKey.reviewCount) >= 30, Reviews.rating(co) >= 4.5, !(s.rest[StateKey.cityMarkets]?[k]["riv"].array.first { $0["id"].int == id }?["rv31"].bool ?? true) {
                     let wk = s.week; mutate(&s, key: k, id: id) { rr in rr["rv31"] = true; remember(&rr, week: wk, text: "\(co.name) beat them on reviews: \(NumberStyle.home.number(Reviews.rating(co), decimals: 1)) stars.", change: -2) }
                 }
             }
@@ -448,7 +448,7 @@ public enum Rivals {
     }
 
     static func monthly(_ s: inout GameState) {
-        guard var mk = s.rest["mk"] else { return }
+        guard var mk = s.rest[StateKey.cityMarkets] else { return }
         for key in mk.object.keys.sorted() {
             var m = mk[key]
             var riv = m["riv"].array
@@ -461,7 +461,7 @@ public enum Rivals {
             m["riv"] = .array(riv)
             mk[key] = m
         }
-        s.rest["mk"] = mk
+        s.rest[StateKey.cityMarkets] = mk
     }
 
     public struct WarEstimate {
@@ -489,35 +489,35 @@ public enum Rivals {
     @discardableResult
     public static func startPriceWar(_ s: inout GameState, companyID: Int, rivalID: Int, weeks: Int, data: GameData) -> String? {
         guard let i = s.companyIndex(companyID), s.companies[i].status == .open else { return "Only an open company can start a price war." }
-        guard s.companies[i].value("flags")["pw"].isNull else { return "A price war is already running." }
+        guard s.companies[i].value(CompanyKey.flags)["pw"].isNull else { return "A price war is already running." }
         let co = s.companies[i]
         guard let r = rivals(s, for: co).first(where: { $0.id == rivalID }), let est = warEstimate(s, co, rival: r, weeks: weeks, data: data) else { return "That rival is gone." }
-        var f = co.value("flags")
+        var f = co.value(CompanyKey.flags)
         f["pw"] = .object(["rid": .number(Double(rivalID)), "end": .number(Double(s.week + weeks)), "prev": .number(co.priceLevel), "odds": .number(est.odds),
                            "share": .number(est.yourShare), "loss": 0, "to": .number(est.toYou)])
-        s.companies[i].set("flags", f)
+        s.companies[i].set(CompanyKey.flags, f)
         s.companies[i].priceLevel = -3
         let wk = s.week; mutate(&s, key: key(co), id: rivalID) { remember(&$0, week: wk, text: "You started a price war with \(co.name).", change: -8) }
         return nil
     }
 
     public static func endPriceWar(_ s: inout GameState, companyID: Int) {
-        guard let i = s.companyIndex(companyID), !s.companies[i].value("flags")["pw"].isNull else { return }
-        var f = s.companies[i].value("flags")
+        guard let i = s.companyIndex(companyID), !s.companies[i].value(CompanyKey.flags)["pw"].isNull else { return }
+        var f = s.companies[i].value(CompanyKey.flags)
         s.companies[i].priceLevel = f["pw"]["prev"].double
         f["pw"] = .null
-        s.companies[i].set("flags", f)
+        s.companies[i].set(CompanyKey.flags, f)
     }
 
     static func priceWarWeek(_ s: inout GameState, _ i: Int, data: GameData) {
         let co = s.companies[i]
-        let pw = co.value("flags")["pw"]
+        let pw = co.value(CompanyKey.flags)["pw"]
         guard !pw.isNull else { return }
-        if co.status != .open { var f = co.value("flags"); f["pw"] = .null; s.companies[i].set("flags", f); return }
+        if co.status != .open { var f = co.value(CompanyKey.flags); f["pw"] = .null; s.companies[i].set(CompanyKey.flags, f); return }
         s.companies[i].priceLevel = -3
-        var f = co.value("flags")
+        var f = co.value(CompanyKey.flags)
         f["pw"]["loss"] = .number(pw["loss"].double + Double(jsRound(co.lastWeek.revenue * 0.3)))
-        s.companies[i].set("flags", f)
+        s.companies[i].set(CompanyKey.flags, f)
         guard s.week >= pw["end"].int else { return }
         let k = key(co)
         let r = rivals(s, key: k).first { $0.id == pw["rid"].int }
@@ -530,11 +530,11 @@ public enum Rivals {
                 s.companies[j].awareness = min(100, s.companies[j].awareness + 6 + 10 * to)
                 if let bd = data.catalog[s.companies[j].type] { s.companies[j].size = min(bd.maxSize, s.companies[j].size + r.size * to * 0.25) }
             }
-            if var mk = s.rest["mk"], !mk[k].isNull {
+            if var mk = s.rest[StateKey.cityMarkets], !mk[k].isNull {
                 var riv = mk[k]["riv"].array
                 let oth = riv.reduce(0) { $0 + $1["size"].double }
                 if oth > 0 { for j in riv.indices { riv[j]["size"] = .number(jsRound((riv[j]["size"].double + r.size * (1 - to) * riv[j]["size"].double / oth) * 100) / 100) } }
-                mk[k]["riv"] = .array(riv); s.rest["mk"] = mk
+                mk[k]["riv"] = .array(riv); s.rest[StateKey.cityMarkets] = mk
                 if to < 0.5, let top = riv.max(by: { $0["size"].double < $1["size"].double }) {
                     s.note("Most of \(r.name)'s customers went to \(top["name"].string), not to you.", tone: "bad", companyID: co.id)
                 }
@@ -555,17 +555,17 @@ public enum Rivals {
     }
 
     static func removeRival(_ s: inout GameState, key k: String, id: Int) {
-        guard var mk = s.rest["mk"], !mk[k].isNull else { return }
+        guard var mk = s.rest[StateKey.cityMarkets], !mk[k].isNull else { return }
         mk[k]["riv"] = .array(mk[k]["riv"].array.filter { $0["id"].int != id })
         mk[k]["n"] = .number(max(1, mk[k]["n"].double - 1))
         mk[k]["gone"] = .number(mk[k]["gone"].double + 1)
         let delay = 26 + Int(HashedRandom.first("\(s.seed):vac:\(k):\(mk[k]["gone"].int)") * 40)
         mk[k]["vac"] = .number(Double(s.week + delay))
-        s.rest["mk"] = mk
+        s.rest[StateKey.cityMarkets] = mk
     }
 
     static func fortuneYear(_ s: inout GameState, data: GameData) {
-        guard var mk = s.rest["mk"] else { return }
+        guard var mk = s.rest[StateKey.cityMarkets] else { return }
         let w = World(state: s, data: data)
         let year = s.week / 52
         var closing: [(key: String, id: Int)] = []
@@ -608,7 +608,7 @@ public enum Rivals {
             m["riv"] = .array(riv)
             mk[k] = m
         }
-        s.rest["mk"] = mk
+        s.rest[StateKey.cityMarkets] = mk
         for x in expanding { expand(&s, key: x.key, id: x.id, data: data) }
         for x in closing { bankrupt(&s, key: x.key, id: x.id, data: data) }
     }
@@ -616,9 +616,9 @@ public enum Rivals {
     static func bankrupt(_ s: inout GameState, key k: String, id: Int, data: GameData) {
         guard let r = rivals(s, key: k).first(where: { $0.id == id }) else { return }
         removeRival(&s, key: k, id: id)
-        if let gid = r.groupID, var g = s.rest["g27"]?["g"][gid], !g.isNull {
+        if let gid = r.groupID, var g = s.rest[StateKey.rivalGroups]?["g"][gid], !g.isNull {
             g["br"] = .number(Double(max(1, g["br"].int - 1)))
-            s.rest["g27"]?["g"][gid] = g
+            s.rest[StateKey.rivalGroups]?["g"][gid] = g
         }
         let kind = traits(r.strategy).name.lowercased()
         let ours = s.companies.filter { $0.status == .open && key($0) == k }
@@ -632,15 +632,15 @@ public enum Rivals {
     }
 
     static func expand(_ s: inout GameState, key k: String, id: Int, data: GameData) {
-        guard let from = s.rest["mk"]?[k]["riv"].array.first(where: { $0["id"].int == id }), let bar = k.firstIndex(of: "|") else { return }
+        guard let from = s.rest[StateKey.cityMarkets]?[k]["riv"].array.first(where: { $0["id"].int == id }), let bar = k.firstIndex(of: "|") else { return }
         let type = String(k[..<bar]), home = String(k[k.index(after: bar)...])
         guard let hc = data.countries.city(home), let hi = hc.country.cities.firstIndex(where: { $0.id == home }) else { return }
-        let targets = (s.rest["mk"]?.object.keys.sorted() ?? []).filter { tk in
+        let targets = (s.rest[StateKey.cityMarkets]?.object.keys.sorted() ?? []).filter { tk in
             guard tk.hasPrefix(type + "|"), tk != k else { return false }
             let cid = String(tk.dropFirst(type.count + 1))
             guard let ci = hc.country.cities.firstIndex(where: { $0.id == cid }), abs(ci - hi) <= 3 else { return false }
-            let rs = s.rest["mk"]?[tk]["riv"].array ?? []
-            return !rs.isEmpty && !rs.contains { $0["name"].string == from["name"].string } && (s.rest["mk"]?[tk]["n"].double ?? 0) < 8
+            let rs = s.rest[StateKey.cityMarkets]?[tk]["riv"].array ?? []
+            return !rs.isEmpty && !rs.contains { $0["name"].string == from["name"].string } && (s.rest[StateKey.cityMarkets]?[tk]["n"].double ?? 0) < 8
         }
         guard !targets.isEmpty else { return }
         let tk = targets[Int(HashedRandom.first("\(s.seed):exp:\(s.week):\(id)") * Double(targets.count)) % targets.count]
@@ -652,14 +652,14 @@ public enum Rivals {
         for f in ["mem31", "n31", "camp16", "mkt16", "rv31", "g27", "sold16"] { copy[f] = .null }
         copy["listed"] = false; copy["ign"] = 0; copy["lock"] = 0; copy["meet"] = -99
         copy["nx16"] = .number(Double(s.week + 8))
-        let tkRivals: [JSONValue] = (s.rest["mk"]?[tk]["riv"].array ?? []) + [copy]
-        let tkCount: Double = (s.rest["mk"]?[tk]["n"].double ?? 1) + 1
-        s.rest["mk"]?[tk]["riv"] = .array(tkRivals)
-        s.rest["mk"]?[tk]["n"] = .number(tkCount)
-        s.rest["mk"]?[tk]["hire"] = .object(["until": .number(Double(s.week + 52)), "f": 1.05])
-        var home2 = s.rest["mk"]?[k]["riv"].array ?? []
+        let tkRivals: [JSONValue] = (s.rest[StateKey.cityMarkets]?[tk]["riv"].array ?? []) + [copy]
+        let tkCount: Double = (s.rest[StateKey.cityMarkets]?[tk]["n"].double ?? 1) + 1
+        s.rest[StateKey.cityMarkets]?[tk]["riv"] = .array(tkRivals)
+        s.rest[StateKey.cityMarkets]?[tk]["n"] = .number(tkCount)
+        s.rest[StateKey.cityMarkets]?[tk]["hire"] = .object(["until": .number(Double(s.week + 52)), "f": 1.05])
+        var home2 = s.rest[StateKey.cityMarkets]?[k]["riv"].array ?? []
         for j in home2.indices where home2[j]["id"].int == id { home2[j]["size"] = .number(jsRound(home2[j]["size"].double * 0.93 * 100) / 100) }
-        s.rest["mk"]?[k]["riv"] = .array(home2)
+        s.rest[StateKey.cityMarkets]?[k]["riv"] = .array(home2)
         for co in s.companies where co.status == .open && key(co) == tk {
             let cn = data.countries.city(co.cityID, preferring: co.countryCode)?.city.name ?? "town"
             s.addMessage(from: "Market", title: "\(from["name"].string) expands into \(cn)",
@@ -672,7 +672,7 @@ public enum Rivals {
 
     public static func meet(_ s: inout GameState, companyID: Int, rivalID: Int, data: GameData) -> MeetResult {
         guard let co = s.company(companyID), let r = rivals(s, for: co).first(where: { $0.id == rivalID }) else { return .missing }
-        let raw = s.rest["mk"]?[key(co)]["riv"].array.first { $0["id"].int == rivalID }?["meet"].double ?? -99
+        let raw = s.rest[StateKey.cityMarkets]?[key(co)]["riv"].array.first { $0["id"].int == rivalID }?["meet"].double ?? -99
         let cost = World(state: s, data: data).currency(co).scaledPrice(4000)
         let res = CounterpartMeeting.meet(&s, lastWeek: raw, cost: cost, label: "Lunch and a meeting with \(r.owner)", companyID: companyID) { t in
             var h = HashedRandom("\(t.seed):lunch:\(t.week):\(rivalID)")
@@ -696,7 +696,7 @@ public enum Rivals {
         let k = key(co)
         guard let r = rivals(s, key: k).first(where: { $0.id == rivalID }) else { return nil }
         let w = World(state: s, data: data)
-        let raw = s.rest["mk"]?[k]["riv"].array.first { $0["id"].int == rivalID } ?? .null
+        let raw = s.rest[StateKey.cityMarkets]?[k]["riv"].array.first { $0["id"].int == rivalID } ?? .null
         let hostedBy = StaffPerks.rivalFactor(s, rivalID: rivalID)
         var mult = mult0 * Luxury.offerBonus(s) * hostedBy, listed = r.forSale
         var scale = hostedBy

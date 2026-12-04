@@ -97,7 +97,7 @@ public extension GameEngine {
         let liquid = Payments.liquid(state), cash = state.cash
         let group = RivalGroups.group(state, id: r.groupID)
         let troubled = r.groupID != nil ? (group?.inTrouble ?? false)
-            : (state.rest["mk"]?[Rivals.key(co)]["riv"].array.first { $0["id"].int == rivalID }?["dist27"].double ?? 0) != 0
+            : (state.rest[StateKey.cityMarkets]?[Rivals.key(co)]["riv"].array.first { $0["id"].int == rivalID }?["dist27"].double ?? 0) != 0
         var choices: [AcquisitionPlan.Choice] = []
         func add(_ k: AcquisitionPlan.Kind, need: Double, extra: Double, have: Double, loan: Double = 0, monthly: Double = 0, rate: Double = 0) {
             choices.append(.init(kind: k, cashNeeded: need, extraCost: extra, loan: loan, loanMonthly: monthly, loanRate: rate, affordable: have >= need))
@@ -108,7 +108,7 @@ public extension GameEngine {
         let merge = RivalAbsorb.extraCost(.merge, price: price), shut = RivalAbsorb.extraCost(.shut, price: price)
         add(.merge, need: price + merge, extra: merge, have: cash)
         add(.shut, need: price + shut, extra: shut, have: cash)
-        if co.value("fr")["on"].bool {
+        if co.value(CompanyKey.franchisor)["on"].bool {
             add(.franchiseOldOwner, need: price, extra: 0, have: cash)
             add(.franchiseNewOwner, need: (price * 0.55 / 1000).rounded() * 1000, extra: 0, have: cash)
         }

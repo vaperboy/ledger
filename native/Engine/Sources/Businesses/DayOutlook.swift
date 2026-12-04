@@ -56,7 +56,7 @@ public extension DailyTrade {
             let cycle: Int = GameCalendar.cycle(companyID: co.id, week: week, day: day)
             let wd: Int = weekday(week: cycle, day: day)
             guard sh[wd] > 0 else { continue }
-            let shelfOn: Bool = goods && !co.value("shelf").isNull
+            let shelfOn: Bool = goods && !co.value(CompanyKey.shelf).isNull
             let dl: JSONValue = co.value("dl")
             let log: Log = (!dl["w"].isNull && dl["w"].int == cycle) ? Log(json: dl) : newLog(for: co, week: cycle)
             return DayOutlook(daysAhead: ahead, arrivals: u.demand.customers * sh[wd], carried: log.queue * keepShare(bd, sh),

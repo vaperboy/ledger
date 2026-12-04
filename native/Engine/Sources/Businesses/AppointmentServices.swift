@@ -255,7 +255,7 @@ public enum AppointmentServices {
 
     static func ownedCount(_ co: Company, _ equipmentID: String) -> Double {
         guard !equipmentID.isEmpty else { return 0 }
-        return co.value("eq")[equipmentID]["n"].double + co.value("lease")[equipmentID].double
+        return co.value(CompanyKey.equipment)[equipmentID]["n"].double + co.value(CompanyKey.leasedEquipment)[equipmentID].double
     }
 
     public static func facts(_ s: GameState, companyID: Int, itemID: String, data: GameData, trades: Set<String> = ItemTradeGroups.appointments) -> Facts? {

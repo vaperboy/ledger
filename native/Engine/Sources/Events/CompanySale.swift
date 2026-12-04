@@ -42,7 +42,7 @@ public enum CompanySale {
     }
 
     public static func listing(_ s: GameState, companyID: Int) -> Listing? {
-        guard let raw = (s.rest["sales"]?.array ?? []).first(where: { $0["co"].int == companyID }) else { return nil }
+        guard let raw = (s.rest[StateKey.saleListings]?.array ?? []).first(where: { $0["co"].int == companyID }) else { return nil }
         return Listing(companyID: companyID, since: raw["w0"].int,
                        offers: raw["offers"].array.map {
                            Offer(id: $0["id"].int, buyer: $0["name"].string, price: $0["price"].double, note: $0["note"].string,
@@ -60,7 +60,7 @@ public enum CompanySale {
 
     public static func canSell(_ s: GameState, companyID: Int) -> Bool { SaleListings.canSell(s, companyID: companyID) }
 
-    static func write(_ s: inout GameState, _ list: [JSONValue]) { s.rest["sales"] = .array(list) }
+    static func write(_ s: inout GameState, _ list: [JSONValue]) { s.rest[StateKey.saleListings] = .array(list) }
 
     @discardableResult
     public static func startListing(_ s: inout GameState, companyID: Int, pct: Int = 100) -> Bool {
@@ -68,11 +68,11 @@ public enum CompanySale {
     }
 
     public static func withdraw(_ s: inout GameState, companyID: Int) {
-        write(&s, (s.rest["sales"]?.array ?? []).filter { $0["co"].int != companyID })
+        write(&s, (s.rest[StateKey.saleListings]?.array ?? []).filter { $0["co"].int != companyID })
     }
 
     static func update(_ s: inout GameState, companyID: Int, _ body: (inout JSONValue) -> Void) {
-        var list = s.rest["sales"]?.array ?? []
+        var list = s.rest[StateKey.saleListings]?.array ?? []
         if let k = list.firstIndex(where: { $0["co"].int == companyID }) { body(&list[k]); write(&s, list) }
     }
 
@@ -183,7 +183,7 @@ public enum CompanySale {
         var left = o.patience
         if ask <= o.price { reply = "That is what we offered. Shall we sign?" }
         else {
-            let stored = s.rest["sales"]?.array.first(where: { $0["co"].int == companyID })?["offers"].array.first(where: { $0["id"].int == offerID })?["neg"] ?? .null
+            let stored = s.rest[StateKey.saleListings]?.array.first(where: { $0["co"].int == companyID })?["offers"].array.first(where: { $0["id"].int == offerID })?["neg"] ?? .null
             if !stored.isNull { talk = Negotiation.State(json: stored) }
             let position = Negotiation.Position(opening: o.price, reservation: mx, direction: .lower)
             let reply0 = Negotiation.respond(offer: ask, position: position, temperament: t, rank: "deal", state: &talk, week: s.week, step: 1000, random: &s.random)
@@ -230,7 +230,7 @@ public enum CompanySale {
     }
 
     public static func weekly(_ s: inout GameState, data: GameData, context fc: FinanceContext) {
-        for raw in s.rest["sales"]?.array ?? [] {
+        for raw in s.rest[StateKey.saleListings]?.array ?? [] {
             let id = raw["co"].int
             guard let i = s.companyIndex(id), s.companies[i].status.isLive else { withdraw(&s, companyID: id); continue }
             let route = raw["m"].string
@@ -253,7 +253,7 @@ public enum CompanySale {
         guard SaleListings.start(&s, companyID: companyID, route: "auction", pct: 100, extra: ["res": .number(reserve), "rnd": 0]),
               PlayerDeals.showToPlayers(&s, companyID: companyID, days: PlayerDeals.biddingDays) else { return false }
         s.note("\(s.companies[i].name) is open for bids. Players and company bots can bid for three weeks.", tone: "n", companyID: companyID)
-        biddingWeek(&s, companyIndex: i, raw: (s.rest["sales"]?.array ?? []).first(where: { $0["co"].int == companyID }) ?? .null, data: data, context: fc)
+        biddingWeek(&s, companyIndex: i, raw: (s.rest[StateKey.saleListings]?.array ?? []).first(where: { $0["co"].int == companyID }) ?? .null, data: data, context: fc)
         return true
     }
 
@@ -269,8 +269,8 @@ public enum CompanySale {
         update(&s, companyID: id) { l in l["rnd"] = .number(Double(r)); l["offers"] = .array(left) }
         if r == 1 && !raw["heard"].bool {
             update(&s, companyID: id) { $0["heard"] = .number(1) }
-            let m = co.value("mood").isNull ? 60 : co.num("mood")
-            s.companies[i].set("mood", clamp(m - 8, 0, 100))
+            let m = co.value(CompanyKey.mood).isNull ? 60 : co.num(CompanyKey.mood)
+            s.companies[i].set(CompanyKey.mood, clamp(m - 8, 0, 100))
         }
     }
 

@@ -29,7 +29,7 @@ public enum Valuation {
     public static func companyValue(_ co: Company, state s: GameState, trades: any TradeCatalogProviding) -> Double {
         if !co.status.isLive { return 0 }
         guard let bd = trades.facts(for: co.type) else { return 0 }
-        let fm = co.value("fm")
+        let fm = co.value(CompanyKey.tradeModel)
         if bd.family == "club", !fm.isNull, !fm["val"].isNull, fm["val"].double != 0 {
             let owed = s.loans.filter { $0.companyID == co.id }.reduce(0) { $0 + $1.balance }
             return jsRound(jsRound(fm["val"].double) - owed + fm["book"].double * 0.8)
@@ -43,7 +43,7 @@ public enum Valuation {
     public static func valueBeforeLoans(_ co: Company, state s: GameState, trades: any TradeCatalogProviding) -> Double {
         if !co.status.isLive { return 0 }
         guard let bd = trades.facts(for: co.type) else { return 0 }
-        let fm = co.value("fm")
+        let fm = co.value(CompanyKey.tradeModel)
         if bd.family == "club", !fm.isNull, !fm["val"].isNull, fm["val"].double != 0 {
             return max(0, jsRound(jsRound(fm["val"].double) + fm["book"].double * 0.8))
         }
@@ -76,28 +76,28 @@ public enum Valuation {
 
     public static let youngCompanyWeeks = 8
 
-    public static func startGrant(_ s: GameState) -> Double { s.rest["start"]?["grant"].double ?? 0 }
+    public static func startGrant(_ s: GameState) -> Double { s.rest[StateKey.startingStory]?["grant"].double ?? 0 }
 
     public static func netWorth(_ s: GameState, trades: any TradeCatalogProviding, forGoals: Bool = false) -> NetWorth {
         var crypto = 0.0, funds = 0.0
-        let cryptoPrices = s.rest["crypto"]?.object ?? [:]
-        let inv = s.rest["inv"] ?? .null
+        let cryptoPrices = s.rest[StateKey.crypto]?.object ?? [:]
+        let inv = s.rest[StateKey.investments] ?? .null
         for (sym, h) in inv["crypto"].object.sorted(by: { $0.key < $1.key }) { crypto += h["q"].double * (cryptoPrices[sym]?["p"].double ?? 0) }
         for d in inv["deposits"].array { funds += d["bal"].double }
         let fundPx = s.rest["fundPx"]?.object ?? [:]
         for (k, h) in inv["funds"].object.sorted(by: { $0.key < $1.key }) { funds += h["q"].double * (fundPx[k]?.double ?? 100) }
-        if let fm = s.rest["fm"], !fm.isNull { funds += fm["bal"].double }
-        funds += (s.rest["pe56"]?["mine"].array ?? []).filter { $0["st"].string == "live" }.reduce(0) { $0 + $1["nav"].double }
+        if let fm = s.rest[StateKey.financeManager], !fm.isNull { funds += fm["bal"].double }
+        funds += (s.rest[StateKey.privateEquity]?["mine"].array ?? []).filter { $0["st"].string == "live" }.reduce(0) { $0 + $1["nav"].double }
 
         var companies = 0.0
-        companies += (s.rest["stakes"]?.array ?? []).reduce(0) { $0 + $1["val"].double }
+        companies += (s.rest[StateKey.minorityStakes]?.array ?? []).reduce(0) { $0 + $1["val"].double }
         companies += GroupStakes.stakesValue(s)
         for co in s.companies where co.status.isLive {
             var v = valueBeforeLoans(co, state: s, trades: trades) + HeldMoney.remaining(s, companyID: co.id)
             if forGoals, s.week - co.foundedWeek < youngCompanyWeeks, co.ownerNetFlow > 0 { v = min(v, co.ownerNetFlow) }
             companies += v * co.ownership / 100
         }
-        let lux = (s.rest["lux"]?.array ?? []).filter { $0["co"].isNull || $0["co"].double == 0 }.reduce(0) { $0 + $1["val"].double }
+        let lux = (s.rest[StateKey.luxury]?.array ?? []).filter { $0["co"].isNull || $0["co"].double == 0 }.reduce(0) { $0 + $1["val"].double }
         let debt = s.loans.reduce(0) { $0 + $1.balance }
         let given: Double = forGoals ? startGrant(s) : 0
         return NetWorth(personal: s.accountBalance - given, crypto: crypto, funds: funds, companies: companies,

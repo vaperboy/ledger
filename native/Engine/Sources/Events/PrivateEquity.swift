@@ -50,23 +50,23 @@ public enum PrivateEquity {
         }
     }
     public static func refresh(_ s: inout GameState, context fc: FinanceContext) {
-        var pe = s.rest["pe56"] ?? .object(["offers": .array([]), "y": .null, "mine": .array([])])
+        var pe = s.rest[StateKey.privateEquity] ?? .object(["offers": .array([]), "y": .null, "mine": .array([])])
         let y = GameCalendar.year(week: s.week)
         if pe["y"].isNull || pe["y"].int != y {
             pe["y"] = .number(Double(y))
             pe["offers"] = .array(makeOffers(s, year: y, minimumScale: fc.homeCurrency(s)))
-            s.rest["pe56"] = pe
+            s.rest[StateKey.privateEquity] = pe
         }
     }
     public static func offers(_ s: inout GameState, context fc: FinanceContext) -> [Offer] {
         refresh(&s, context: fc)
-        return (s.rest["pe56"]?["offers"].array ?? []).map { Offer(id: $0["id"].string, style: $0["k"].string, name: $0["n"].string, seenQuality: $0["seen"].double, minimum: $0["min"].double) }
+        return (s.rest[StateKey.privateEquity]?["offers"].array ?? []).map { Offer(id: $0["id"].string, style: $0["k"].string, name: $0["n"].string, seenQuality: $0["seen"].double, minimum: $0["min"].double) }
     }
     public static func offersOnTable(_ s: GameState) -> [Offer] {
-        (s.rest["pe56"]?["offers"].array ?? []).map { Offer(id: $0["id"].string, style: $0["k"].string, name: $0["n"].string, seenQuality: $0["seen"].double, minimum: $0["min"].double) }
+        (s.rest[StateKey.privateEquity]?["offers"].array ?? []).map { Offer(id: $0["id"].string, style: $0["k"].string, name: $0["n"].string, seenQuality: $0["seen"].double, minimum: $0["min"].double) }
     }
     public static func funds(_ s: GameState) -> [Fund] {
-        (s.rest["pe56"]?["mine"].array ?? []).map {
+        (s.rest[StateKey.privateEquity]?["mine"].array ?? []).map {
             Fund(id: $0["id"].int, style: $0["k"].string, name: $0["n"].string, startWeek: $0["w0"].int, committed: $0["com"].double, called: $0["called"].double, nav: $0["nav"].double,
                  distributed: $0["dist"].double, paidIn: $0["paid"].double, fees: $0["fee"].double, live: $0["st"].string == "live", sold: $0["st"].string == "sold")
         }
@@ -76,11 +76,11 @@ public enum PrivateEquity {
         clamp(0.35 - yearsIn(f, s) * 0.025 - (f["q"].double - 0.5) * 0.1 + (s.economy.demand < 0.97 ? 0.08 : 0), 0.08, 0.45)
     }
     public static func secondaryPrice(_ s: GameState, fundID: Int) -> Double {
-        guard let f = (s.rest["pe56"]?["mine"].array ?? []).first(where: { $0["id"].int == fundID }) else { return 0 }
+        guard let f = (s.rest[StateKey.privateEquity]?["mine"].array ?? []).first(where: { $0["id"].int == fundID }) else { return 0 }
         return jsRound(f["nav"].double * (1 - discount(f, s)))
     }
     public static func secondaryDiscount(_ s: GameState, fundID: Int) -> Double {
-        (s.rest["pe56"]?["mine"].array ?? []).first(where: { $0["id"].int == fundID }).map { discount($0, s) } ?? 0
+        (s.rest[StateKey.privateEquity]?["mine"].array ?? []).first(where: { $0["id"].int == fundID }).map { discount($0, s) } ?? 0
     }
 
     public enum CommitResult: Equatable { case ok, tooSmall, notRichEnough, gone }
@@ -88,7 +88,7 @@ public enum PrivateEquity {
     @discardableResult
     public static func commit(_ s: inout GameState, offerID: String, amount: Double, data: GameData, context fc: FinanceContext) -> CommitResult {
         refresh(&s, context: fc)
-        var pe = s.rest["pe56"]!
+        var pe = s.rest[StateKey.privateEquity]!
         guard let n = pe["offers"].array.firstIndex(where: { $0["id"].string == offerID }) else { return .gone }
         let o = pe["offers"].array[n]
         let check = commitCheck(s, offerID: offerID, amount: amount, data: data)
@@ -99,7 +99,7 @@ public enum PrivateEquity {
                              "called": 0, "nav": 0, "dist": 0, "paid": 0, "fee": 0, "st": "live"]))
         pe["mine"] = .array(mine)
         var offs = pe["offers"].array; offs.remove(at: n); pe["offers"] = .array(offs)
-        s.rest["pe56"] = pe
+        s.rest[StateKey.privateEquity] = pe
         return .ok
     }
 
@@ -110,7 +110,7 @@ public enum PrivateEquity {
 
     public static func weekly(_ s: inout GameState, context fc: FinanceContext) {
         refresh(&s, context: fc)
-        guard var pe = s.rest["pe56"], var mine = Optional(pe["mine"].array), !mine.isEmpty else { return }
+        guard var pe = s.rest[StateKey.privateEquity], var mine = Optional(pe["mine"].array), !mine.isEmpty else { return }
         for k in mine.indices where mine[k]["st"].string == "live" {
             var f = mine[k]
             guard let st = styles[f["k"].string] else { continue }
@@ -157,6 +157,6 @@ public enum PrivateEquity {
             mine[k] = f
         }
         pe["mine"] = .array(mine)
-        s.rest["pe56"] = pe
+        s.rest[StateKey.privateEquity] = pe
     }
 }

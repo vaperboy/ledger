@@ -6,8 +6,8 @@ import Employees
 public enum CompanyFigures {
     public static func equipmentBookValue(_ co: Company) -> Double {
         var t = 0.0
-        for (_, e) in co.value("eq").object.sorted(by: { $0.key < $1.key }) { t += e["bv"].double }
-        for v in co.value("veh").array { t += v["bv"].double }
+        for (_, e) in co.value(CompanyKey.equipment).object.sorted(by: { $0.key < $1.key }) { t += e["bv"].double }
+        for v in co.value(CompanyKey.vehicles).array { t += v["bv"].double }
         return t
     }
 
@@ -16,9 +16,9 @@ public enum CompanyFigures {
     }
 
     public static func assets(_ co: Company) -> Double {
-        let prem = co.value("prem")
+        let prem = co.value(CompanyKey.premises)
         let owned = prem["owned"].bool ? prem["val"].double : 0
-        let fm = co.value("fm")
+        let fm = co.value(CompanyKey.tradeModel)
         return co.receivables.reduce(0) { $0 + $1.amount }
             + co.inventory
             + prem["dep"].double
@@ -30,7 +30,7 @@ public enum CompanyFigures {
     }
 
     public static func fixedAssets(_ co: Company) -> Double {
-        let prem = co.value("prem")
+        let prem = co.value(CompanyKey.premises)
         return equipmentBookValue(co) + (prem["owned"].bool ? prem["val"].double : 0) + propertyValue(co) + co.inventory + co.num("luxBV")
     }
 
@@ -41,7 +41,7 @@ public enum CompanyFigures {
 
     public static func billsOwed(_ co: Company) -> Double {
         let p = co.payables
-        let fm = co.value("fm")
+        let fm = co.value(CompanyKey.tradeModel)
         var total: Double = p["wages"] ?? 0
         total += p["other"] ?? 0
         total += p["inv"] ?? 0
@@ -65,9 +65,9 @@ public enum CompanyFigures {
 
     public static func weeklyCostEstimate(_ co: Company, fixedCost: Double, country: Country) -> Double {
         let payroll = Payroll.weeklyCost(co, country: country)
-        let prem = co.value("prem")
+        let prem = co.value(CompanyKey.premises)
         let rent = (!prem.isNull && !prem["owned"].bool && prem["m2"].double > 0) ? prem["rent"].double * prem["m2"].double / 52 : 0
-        let marketing = co.value("mkt").object.sorted(by: { $0.key < $1.key }).reduce(0) { $0 + $1.value["b"].double }
+        let marketing = co.value(CompanyKey.marketing).object.sorted(by: { $0.key < $1.key }).reduce(0) { $0 + $1.value["b"].double }
         return payroll + rent + fixedCost * pow(co.size, 0.6) + marketing + co.lastWeek.cogs * 0.5
     }
 

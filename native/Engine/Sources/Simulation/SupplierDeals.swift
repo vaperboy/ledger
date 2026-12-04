@@ -136,7 +136,7 @@ public extension GameEngine {
         }
         var what = "A service or input this trade buys; one of your own companies can provide it"
         if k.delivered {
-            let on = co.value("sw33")["on"]["platform"].bool
+            let on = co.value(CompanyKey.salesWays)["on"]["platform"].bool
             what = "Couriers that take delivery orders to customers. The delivery add-on only brings customers for the orders that get delivered, and you pay for each delivery. "
                 + (on ? "The add-on is on." : "The add-on is off, so nothing is delivered and nothing is paid.")
         }

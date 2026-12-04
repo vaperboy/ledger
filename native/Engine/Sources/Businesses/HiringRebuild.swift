@@ -35,14 +35,14 @@ public enum Workplaces {
     }
 
     static func kind(_ co: Company, _ bd: Trade?) -> String {
-        let k = co.value("prem")["kind"]
+        let k = co.value(CompanyKey.premises)["kind"]
         if let bd, PremisesExtras.isHomeTrade(bd) { return PremisesExtras.isAtHome(co, bd) ? "home" : PremisesExtras.placeKind(bd) }
         if !k.isNull { return k.string }
         return bd?.premisesKind ?? "none"
     }
 
     static func area(_ co: Company, _ bd: Trade?) -> Double {
-        let m2 = co.value("prem")["m2"].double
+        let m2 = co.value(CompanyKey.premises)["m2"].double
         if m2 > 0 { return m2 }
         guard let bd else { return 0 }
         return max(10, jsRound(bd.premisesM2 * co.size))
@@ -68,12 +68,12 @@ public enum Workplaces {
     }
 
     public static func roomListing(_ s: GameState, companyID: Int, data: GameData) -> CompanySetup.Listing? {
-        guard let co = s.company(companyID), let bd = data.catalog[co.type], !co.value("prem")["owned"].bool else { return nil }
+        guard let co = s.company(companyID), let bd = data.catalog[co.type], !co.value(CompanyKey.premises)["owned"].bool else { return nil }
         let after = PremisesExtras.isHomeTrade(bd) ? PremisesExtras.placeKind(bd) : kind(co, bd)
         let need = PremisesExtras.onSiteHeads(co) + 1
         let fits = CompanySetup.listings(for: co, bd, World(state: s, data: data)).filter { l in
             guard let n = places(kind: after, squareMetres: l.squareMetres) else { return true }
-            return n >= need && l.squareMetres > co.value("prem")["m2"].double
+            return n >= need && l.squareMetres > co.value(CompanyKey.premises)["m2"].double
         }
         return fits.min { $0.squareMetres * $0.rentFactor < $1.squareMetres * $1.rentFactor }
     }

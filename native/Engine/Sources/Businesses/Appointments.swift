@@ -43,7 +43,7 @@ public enum Appointments {
     @discardableResult
     public static func propose(_ s: inout GameState, companyID: Int, personID: Int, monthlyWage w: Double, data: GameData) -> Bool {
         guard let ci = s.companyIndex(companyID), let mid = s.companies[ci].managerID, let mgr = s.people[mid], let p = s.people[personID], p.employerID == 0,
-              s.companies[ci].value("asst")["npc"].int == 0,
+              s.companies[ci].value(CompanyKey.assistant)["npc"].int == 0,
               !s.inbox.contains(where: { $0.companyID == companyID && $0.status == "open" && $0.actionID == kind }) else { return false }
         let auth = authority(s, companyID: companyID, role: "assistant manager", data: data)
         guard let above = auth.needsConfirmationFrom else { return false }
@@ -60,12 +60,12 @@ public enum Appointments {
 
     public static func answer(_ s: inout GameState, message m: Message, option idx: Int) {
         let d = m.value("data")
-        guard idx == 0, let ci = s.companyIndex(d["co"].int), s.companies[ci].status == .open, s.companies[ci].value("asst")["npc"].int == 0,
+        guard idx == 0, let ci = s.companyIndex(d["co"].int), s.companies[ci].status == .open, s.companies[ci].value(CompanyKey.assistant)["npc"].int == 0,
               var n = s.people[d["npc"].int], n.employerID == 0 else { return }
         n.employerID = s.companies[ci].id
         n.set("asst", true)
         s.people[n.id] = n
-        s.companies[ci].set("asst", .object(["npc": .number(Double(n.id)), "wage": .number(d["wage"].double), "duties": .array([]), "w0": .number(Double(s.week))]))
+        s.companies[ci].set(CompanyKey.assistant, .object(["npc": .number(Double(n.id)), "wage": .number(d["wage"].double), "duties": .array([]), "w0": .number(Double(s.week))]))
         s.note("\(n.name) is now assistant manager of \(s.companies[ci].name).", tone: "good", companyID: s.companies[ci].id)
     }
 }

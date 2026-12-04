@@ -85,13 +85,13 @@ public extension GameEngine {
 
     var liquidCash: Double { Payments.liquid(state) }
 
-    var failedCompanyPurchases: [String] { (state.rest["online"] ?? .null)["failedBuys"].array.map { (v: JSONValue) -> String in v.string }.filter { !$0.isEmpty } }
+    var failedCompanyPurchases: [String] { (state.rest[StateKey.onlineSettlements] ?? .null)["failedBuys"].array.map { (v: JSONValue) -> String in v.string }.filter { !$0.isEmpty } }
 
     mutating func clearFailedCompanyPurchase(_ offerID: String) {
         update { s, _, _ in
-            var online: JSONValue = s.rest["online"] ?? .null
+            var online: JSONValue = s.rest[StateKey.onlineSettlements] ?? .null
             online["failedBuys"] = .array(online["failedBuys"].array.filter { $0.string != offerID })
-            s.rest["online"] = online
+            s.rest[StateKey.onlineSettlements] = online
         }
     }
 

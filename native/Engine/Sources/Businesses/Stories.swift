@@ -23,8 +23,8 @@ public enum Stories {
 
     static func roll(_ s: GameState, _ tag: String) -> Double { var h = HashedRandom("\(s.seed):st28:\(tag):\(s.week)"); return h.next() }
 
-    static func mood(_ co: Company) -> Double { co.value("mood").isNull ? 60 : co.num("mood") }
-    static func bumpMood(_ s: inout GameState, _ ci: Int, _ d: Double) { s.companies[ci].set("mood", clamp(mood(s.companies[ci]) + d, 0, 100)) }
+    static func mood(_ co: Company) -> Double { co.value(CompanyKey.mood).isNull ? 60 : co.num(CompanyKey.mood) }
+    static func bumpMood(_ s: inout GameState, _ ci: Int, _ d: Double) { s.companies[ci].set(CompanyKey.mood, clamp(mood(s.companies[ci]) + d, 0, 100)) }
     static func first(_ name: String) -> String { name.split(separator: " ").first.map(String.init) ?? name }
     static func roleName(_ s: GameState, _ data: GameData, _ role: String) -> String { (data.catalog.tables.roles[role]?.name ?? "worker").lowercased() }
 
@@ -126,8 +126,8 @@ public enum Stories {
             if let k2 = s.companies[ci].staff.firstIndex(where: { $0.id == id }) { s.companies[ci].staff[k2] = m }
         }
         let co = s.companies[ci]
-        if let mid = co.managerID, let mn = s.people[mid], !co.value("mgrW0").isNull {
-            let y = (s.week - co.int("mgrW0")) / 52
+        if let mid = co.managerID, let mn = s.people[mid], !co.value(CompanyKey.managerStartWeek).isNull {
+            let y = (s.week - co.int(CompanyKey.managerStartWeek)) / 52
             if [5, 10, 15, 20].contains(y) && co.int("ma28") < y {
                 s.companies[ci].set("ma28", y)
                 s.addMessage(kind: "info", from: co.name, title: "\(mn.name): \(y) years running \(co.name)",
@@ -197,7 +197,7 @@ public enum Stories {
         public var year: Int, rows: [Row], yourRank: Int?, of: Int
     }
     public static func topFifty(_ s: GameState) -> TopFifty? {
-        guard let t = s.rest["pr28"]?["top"], !t.isNull else { return nil }
+        guard let t = s.rest[StateKey.press]?["top"], !t.isNull else { return nil }
         return TopFifty(year: t["y"].int, rows: t["list"].array.map { TopFifty.Row(name: $0["n"].string, revenue: $0["r"].double, isYou: $0["me"].double != 0, groupID: $0["g"].isNull || $0["g"].string.isEmpty ? nil : $0["g"].string, trades: $0["t"].string) },
                         yourRank: t["rk"].isNull ? nil : t["rk"].int, of: t["of"].int)
     }
@@ -212,7 +212,7 @@ public enum Stories {
         }
         var p = Press.state(s)
         p["top"] = .object(["y": .number(Double(year)), "list": .array(rows), "rk": .number(Double(me.rank)), "of": .number(Double(b.total))])
-        s.rest["pr28"] = p
+        s.rest[StateKey.press] = p
         let on = me.rank <= 50, paper = Press.paperName(s, data: data)
         s.addMessage(kind: "info", from: paper, title: "The Top 50 of \(year)" + (on ? ": you are No. \(me.rank)" : " is out"),
                      body: on ? "You made the list of the 50 biggest companies in \(data.countries[s.homeCountryCode]?.name ?? "your country")." : "You are not on the list yet. You are No. \(me.rank) by sales.",

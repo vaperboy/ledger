@@ -16,8 +16,8 @@ extension ManagerModel {
             if let vm = e.vehicleModels?.first, let v = data.catalog.tables.vehicles[vm] { return Proposal(kind: "veh", cost: EquipmentMarket.vehiclePrice(v, factor: 1, w) * 0.5, id: key) }
             return Proposal(kind: "eq", cost: EquipmentMarket.price(e, company: co, w), id: key)
         case .space:
-            guard dutyKept(co, "prem"), let kind = co.value("prem")["kind"].isNull ? nil : co.value("prem")["kind"].string, let P = data.catalog.tables.premises[kind], let city = w.city(co) else { return nil }
-            return Proposal(kind: "space", cost: P.rentPerM2Year * city.rent * co.value("prem")["m2"].double * 0.25 / 12 * w.inflationIndex)
+            guard dutyKept(co, "prem"), let kind = co.value(CompanyKey.premises)["kind"].isNull ? nil : co.value(CompanyKey.premises)["kind"].string, let P = data.catalog.tables.premises[kind], let city = w.city(co) else { return nil }
+            return Proposal(kind: "space", cost: P.rentPerM2Year * city.rent * co.value(CompanyKey.premises)["m2"].double * 0.25 / 12 * w.inflationIndex)
         case .gate: return nil
         }
     }
@@ -55,15 +55,15 @@ extension ManagerModel {
             guard let o = EquipmentMarket.offers(s, companyID: co.id, equipmentID: dp.id, data: data).min(by: { $0.priceFactor < $1.priceFactor }) else { return }
             let r = EquipmentMarket.buyNew(&s, companyID: co.id, equipmentID: dp.id, offer: o, quantity: 1, payment: .cash, data: data)
             if r == .ok { s.note("\(n.name) bought equipment for \(co.name).", tone: "n", companyID: co.id) }
-            else if r == .notEnoughCash, s.week - co.value("flags")["cashAsk"].int > 8 || co.value("flags")["cashAsk"].isNull {
-                var f = s.companies[ci].value("flags"); f["cashAsk"] = .number(Double(s.week)); s.companies[ci].set("flags", f)
+            else if r == .notEnoughCash, s.week - co.value(CompanyKey.flags)["cashAsk"].int > 8 || co.value(CompanyKey.flags)["cashAsk"].isNull {
+                var f = s.companies[ci].value(CompanyKey.flags); f["cashAsk"] = .number(Double(s.week)); s.companies[ci].set(CompanyKey.flags, f)
                 s.addMessage(kind: "info", from: n.name, title: "Could not buy equipment", body: "I could not buy the equipment for \(co.name): not enough cash. Put money in or tell me to wait.", companyID: co.id, tone: "bad", status: "done")
             }
         case "veh":
             guard let o = EquipmentMarket.vehicleOffers(s, companyID: co.id, equipmentID: dp.id, data: data).min(by: { $0.priceFactor < $1.priceFactor }) else { return }
             if EquipmentMarket.buyNewVehicle(&s, companyID: co.id, equipmentID: dp.id, offer: o, payment: .finance, data: data) == .ok { s.note("\(n.name) financed a vehicle for \(co.name).", tone: "n", companyID: co.id) }
         case "space":
-            var prem = co.value("prem")
+            var prem = co.value(CompanyKey.premises)
             guard let kind = prem["kind"].isNull ? nil : prem["kind"].string, let P = data.catalog.tables.premises[kind], let city = w.city(co) else { return }
             let add = jsRound(prem["m2"].double * 0.25)
             prem["m2"] = .number(prem["m2"].double + add)
@@ -72,7 +72,7 @@ extension ManagerModel {
                 Payments.companyPays(&s, companyID: co.id, amount: dv, category: nil, label: "Extension of the premises")
                 prem["val"] = .number(prem["val"].double + dv)
             } else { Payments.companyPays(&s, companyID: co.id, amount: dp.cost * 0.5, category: "oth", label: "Fit-out of the extra space") }
-            if let k = s.companyIndex(co.id) { s.companies[k].set("prem", prem) }
+            if let k = s.companyIndex(co.id) { s.companies[k].set(CompanyKey.premises, prem) }
             s.note("\(n.name) expanded the premises of \(co.name) by \(Int(add)) m2.", tone: "n", companyID: co.id)
         default: break
         }
@@ -107,7 +107,7 @@ extension ManagerModel {
         if util < 0.6 && L > -3 && units > 0 { out.append(ManagerProposal(kind: "price_down", title: "Lower prices one step", why: "We have free capacity. A lower price fills it.", role: "", id: "", addedCost: 0, addedRevenue: rev * (pmAt(L - 1) / pmAt(L) * 1.22 - 1), once: 0)) }
         if co.awareness < 70, FranchiseStandards.campaignRefusal(co, channel: bd.audience > 0.5 ? "google" : "meta") == nil {
             let ch = bd.audience > 0.5 ? "google" : "meta"
-            let cur0 = co.value("mkt")[ch]["b"].double
+            let cur0 = co.value(CompanyKey.marketing)[ch]["b"].double
             let steps: [Double] = marketingSteps(ch, cur)
             if let nx = steps.first(where: { $0 > cur0 }) {
                 out.append(ManagerProposal(kind: "mkt_more", title: "Spend more on \(ch == "google" ? "Google" : "Meta")", why: "We are not known enough locally. More people need to hear about us.", role: "", id: "",
@@ -136,10 +136,10 @@ extension ManagerModel {
     public static func meetForProposals(_ s: inout GameState, companyID: Int, data: GameData) -> Int? {
         guard let ci = s.companyIndex(companyID), let mid = s.companies[ci].managerID, let n = s.people[mid] else { return nil }
         let co0 = s.companies[ci]
-        if !co0.value("meetW").isNull && Double(s.week) - co0.num("meetW") < 3 { return nil }
+        if !co0.value(CompanyKey.lastMeetingWeek).isNull && Double(s.week) - co0.num(CompanyKey.lastMeetingWeek) < 3 { return nil }
         let props = managerProposals(&s, companyID: companyID, data: data)
-        s.companies[ci].set("meetW", s.week)
-        s.companies[ci].set("mood", min(100, mood(co0) + 3))
+        s.companies[ci].set(CompanyKey.lastMeetingWeek, s.week)
+        s.companies[ci].set(CompanyKey.mood, min(100, mood(co0) + 3))
         let cur = World(state: s, data: data).currency(co0)
         if props.isEmpty {
             s.addMessage(kind: "info", from: n.name, title: "Meeting: \(co0.name)", body: "Things run well. I do not see anything worth changing right now.", companyID: companyID, tone: "n", status: "done")
@@ -177,7 +177,7 @@ extension ManagerModel {
     static let homeTrades: Set<String> = ["plumber", "electrician", "construction", "mktg", "webdev", "acctfirm", "law", "cleaning", "estate", "engcons", "event", "drivsk", "staffing"]
     static func managerRentsPlace(_ s: inout GameState, companyIndex ci: Int, data: GameData) {
         let co = s.companies[ci]
-        guard co.status == .open, let mid = co.managerID, let n = s.people[mid], homeTrades.contains(co.type), !(co.value("prem")["m2"].double > 0), !co.staff.isEmpty else { return }
+        guard co.status == .open, let mid = co.managerID, let n = s.people[mid], homeTrades.contains(co.type), !(co.value(CompanyKey.premises)["m2"].double > 0), !co.staff.isEmpty else { return }
         let w = World(state: s, data: data)
         guard let city = w.city(co), let P = data.catalog.tables.premises["office"] else { return }
         let m2 = 25.0
@@ -185,7 +185,7 @@ extension ManagerModel {
         let deposit = rent * m2 / 12 * 3
         guard co.cash >= deposit else { return }
         Payments.companyPays(&s, companyID: co.id, amount: deposit, category: nil, label: "Lease deposit (3 months)")
-        s.companies[ci].set("prem", .object(["kind": "office", "m2": .number(m2), "rent": .number(rent), "owned": false, "val": 0, "loan": 0, "dep": .number(deposit), "loc": 1, "lname": "Small office", "landlord": "Local landlord"]))
+        s.companies[ci].set(CompanyKey.premises, .object(["kind": "office", "m2": .number(m2), "rent": .number(rent), "owned": false, "val": 0, "loan": 0, "dep": .number(deposit), "loc": 1, "lname": "Small office", "landlord": "Local landlord"]))
         s.note("\(n.name) rented a small office of \(Int(m2)) m² for \(co.name): staff need somewhere to work.", tone: "n", companyID: co.id)
     }
 }

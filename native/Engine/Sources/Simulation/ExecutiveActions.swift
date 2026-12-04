@@ -44,7 +44,7 @@ public extension GameEngine {
         applySetting(probe: { .object($0.rest) }) { s, _, _ in ManagerModel.setGroupLimit(&s, amount: amount) }
     }
     var regionalManagers: [JSONValue] { ManagerModel.regionals(state) }
-    var groupManagingDirector: JSONValue { state.rest["org56"]?["md"] ?? .null }
+    var groupManagingDirector: JSONValue { state.rest[StateKey.groupOrganisation]?["md"] ?? .null }
     var groupOfficeEstablished: Bool { Headquarters.established(state) }
     var groupOfficeEmployer: String { Headquarters.employerName(state, data) }
     var groupOfficeMonthlyCost: Double { Headquarters.monthlyCost(state, data) }
@@ -127,7 +127,7 @@ public extension GameEngine {
     var officeTier: Headquarters.Tier? { Headquarters.tier(state, data) }
     var officeRoles: [Headquarters.Role] { Headquarters.roles(data) }
     var officeStaff: [JSONValue] { Headquarters.staff(state) }
-    func officeRent(tier: Headquarters.Tier) -> Double { Headquarters.rent(state, tier: tier, cityID: state.rest["office"]?["city"].string ?? state.player.cityID, data: data) }
+    func officeRent(tier: Headquarters.Tier) -> Double { Headquarters.rent(state, tier: tier, cityID: state.rest[StateKey.headOffice]?["city"].string ?? state.player.cityID, data: data) }
     func officeRoom(role: String) -> Headquarters.RoomResult { Headquarters.room(state, role: role, data: data) }
     func officeRoleResult(role: String) -> String { Headquarters.result(state, role: role, data: data) }
     var deskUse: Int { Headquarters.desksUsed(state) }

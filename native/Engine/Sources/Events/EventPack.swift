@@ -174,8 +174,8 @@ public enum EventPack {
         let trading = co.lastWeekUnits > 0.5 && age >= 8
         let hasInvoices = !co.receivables.isEmpty
         let hasLoan = s.loans.contains { $0.companyID == co.id && $0.balance > 0 }
-        let hasPremises = co.value("prem")["m2"].double > 0
-        let cooling = co.value("flags")["evCool"].double > 0
+        let hasPremises = co.value(CompanyKey.premises)["m2"].double > 0
+        let cooling = co.value(CompanyKey.flags)["evCool"].double > 0
         for e in events {
             if age < e.minimumAgeWeeks || !appliesTo(e, trade: bd, country: co.countryCode) { continue }
             if !e.weather.isEmpty && !e.weather.contains(kind) { continue }
@@ -222,7 +222,7 @@ public enum EventPack {
         guard let name = EventEngine.insuranceNames[e.event.category] else { return "" }
         let risky = hasLoss(e.event.automaticEffects) || e.event.options.contains { hasLoss($0.effects) }
         if !risky { return "" }
-        if co.value("ins")[e.event.category].bool {
+        if co.value(CompanyKey.insurance)[e.event.category].bool {
             return "Your \(name) insurance covers most of a loss, after an excess of \(currency.display(currency.scaledPrice(10000)))."
         }
         return "You have no \(name) insurance, so a loss comes out of your account."

@@ -13,7 +13,7 @@ public enum ManagerModel {
         let fitTable: [String: Double] = ["gen": 0.8, "ops": 0.75, "host": 0.6, "site": 0.6, "sales": 0.7, "tech": 0.6, "fin": 0.6, "ind": 0.55,
                                           "fleet": 0.55, "prop": 0.55, "fund": 0.45, "energy": 0.5, "pro": 0.55, "retail": 0.65, "game": 0.4, "clin": 0.5]
         let fit: Double = type == bd.managerType ? 1 : type == "gen" ? 0.85 : (fitTable[type] ?? 0.6) * 0.9
-        let mood = co.value("mood").isNull ? 60 : co.num("mood")
+        let mood = co.value(CompanyKey.mood).isNull ? 60 : co.num(CompanyKey.mood)
         var v = clamp(q * fit * (0.88 + 0.24 * mood / 100), 0.05, 1)
         let coach = co.num("mdCoach")
         if coach > 0 { v = min(1, v + coach) }

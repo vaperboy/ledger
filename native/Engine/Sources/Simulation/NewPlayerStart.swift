@@ -49,13 +49,13 @@ public extension GameEngine {
 
     static func startingCash(countryCode: String, tradeID: String) -> Double? {
         guard let e = try? GameEngine.newGame(countryCode: countryCode, playerName: "Preview", seed: 1, story: .fresh, tradeID: tradeID) else { return nil }
-        return e.state.rest["start"]?["cash"].double
+        return e.state.rest[StateKey.startingStory]?["cash"].double
     }
 
     static func startingTerms(countryCode: String, tradeID: String) -> (cash: Double, loan: Double, cost: Double)? {
         guard let e = try? GameEngine.newGame(countryCode: countryCode, playerName: "Preview", seed: 1, story: .fresh, tradeID: tradeID),
-              let start = e.state.rest["start"]?["cash"].double else { return nil }
-        let loan: Double = e.state.rest["start"]?["loan"].double ?? 0
+              let start = e.state.rest[StateKey.startingStory]?["cash"].double else { return nil }
+        let loan: Double = e.state.rest[StateKey.startingStory]?["loan"].double ?? 0
         let left: Double = e.state.cash
         return (left, loan, max(0, start + loan - left))
     }

@@ -319,11 +319,11 @@ public extension GameEngine {
         let rs = Rivals.rivals(state, for: co)
         let avg = rs.isEmpty ? nil : rs.reduce(0) { $0 + Rivals.price(co, $1, w) } / Double(rs.count)
         let last = co.monthlyHistory.last { $0.revenue > 0 }
-        let pw = co.value("flags")["pw"]
+        let pw = co.value(CompanyKey.flags)["pw"]
         return PriceMovesInfo(yourTicket: Pricing.ticket(co, bd, w), rivalsAverage: avg, margin: last.map { $0.profit / max(1, $0.revenue) },
                               againstMarket: data.balance.priceMultiplier(level: co.priceLevel) - 1,
-                              discountPercent: Pricing.discount(co, state.week) > 0 ? co.value("camp16")["pct"].int : nil,
-                              discountWeeksLeft: max(0, co.value("camp16")["end"].int - state.week), discountOptions: PriceMoves.discountOptions(co.type),
+                              discountPercent: Pricing.discount(co, state.week) > 0 ? co.value(CompanyKey.campaign)["pct"].int : nil,
+                              discountWeeksLeft: max(0, co.value(CompanyKey.campaign)["end"].int - state.week), discountOptions: PriceMoves.discountOptions(co.type),
                               raisedWeeksAgo: PriceMoves.raisedWeeksAgo(co, week: state.week, balance: data.balance),
                               war: pw.isNull ? nil : (pw["rid"].int, max(0, pw["end"].int - state.week), pw["loss"].double),
                               recentCut: PriceMoves.recentCut(co, week: state.week, balance: data.balance))
@@ -379,7 +379,7 @@ public extension GameEngine {
         let st = Cyber.status(co)
         return CyberInfo(status: st, yearOdds: Cyber.yearOdds(co, week: state.week, trade: data.catalog[co.type]),
                          levelCosts: Cyber.levels.indices.map { Cyber.monthly(co, level: $0, backups: false, cur: cur) },
-                         backupsCost: Cyber.monthly(co, level: 0, backups: true, cur: cur), trainingCost: Cyber.trainingCost(co, cur: cur), insured: co.value("ins")["cyber"].bool,
+                         backupsCost: Cyber.monthly(co, level: 0, backups: true, cur: cur), trainingCost: Cyber.trainingCost(co, cur: cur), insured: co.value(CompanyKey.insurance)["cyber"].bool,
                          monthlyNow: Cyber.monthly(co, level: st.level, backups: st.backups, cur: cur), heads: Cyber.heads(co))
     }
     @discardableResult
@@ -477,7 +477,7 @@ public extension GameEngine {
     @discardableResult
     mutating func setSoftwareCoders(companyID: Int, coders: Int) -> SettingResult {
         applySetting(refuse: { s in
-            guard let co = s.company(companyID), !co.value("swp").isNull else { return "This company has no software product." }
+            guard let co = s.company(companyID), !co.value(CompanyKey.softwareProducts).isNull else { return "This company has no software product." }
             if coders > 10 { return "Ten coders is the most." }
             if coders < 0 { return "There are no coders left to let go." }
             return nil

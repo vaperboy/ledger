@@ -80,29 +80,29 @@ public enum Budget: Int, CaseIterable, Comparable, Sendable {
         }
         ManagerModel.retireLegacyProposals(&s)
         for i in s.companies.indices {
-            var a = s.companies[i].value("auth")
+            var a = s.companies[i].value(CompanyKey.authority)
             if !a.isNull, a["bud"].isNull {
                 let b = of(a)
                 a = authRecord(b, spend: b == .normal ? a["buy"].double : b == .free ? unlimited : 0, chosen: isChosen(a))
-                s.companies[i].set("auth", a)
+                s.companies[i].set(CompanyKey.authority, a)
             }
-            var t = s.companies[i].value("team")
+            var t = s.companies[i].value(CompanyKey.team)
             if !t.isNull {
                 if !t["ceo"].isNull { t["ceo"] = fix(t["ceo"]) }
                 var h = t["heads"]
                 for (k, v) in h.object { h[k] = fix(v) }
                 if !h.isNull { t["heads"] = h }
-                s.companies[i].set("team", t)
+                s.companies[i].set(CompanyKey.team, t)
             }
         }
-        if var g = s.rest["group"] {
+        if var g = s.rest[StateKey.groupLeadership] {
             g["regional"] = .array(g["regional"].array.map(fix))
             if !g["ceo"].isNull { g["ceo"] = fix(g["ceo"]) }
-            s.rest["group"] = g
+            s.rest[StateKey.groupLeadership] = g
         }
-        if var o = s.rest["org56"], !o["md"].isNull { o["md"] = fix(o["md"]); s.rest["org56"] = o }
-        if let chains = s.rest["chains"] {
-            s.rest["chains"] = .array(chains.array.map { (chain: JSONValue) -> JSONValue in
+        if var o = s.rest[StateKey.groupOrganisation], !o["md"].isNull { o["md"] = fix(o["md"]); s.rest[StateKey.groupOrganisation] = o }
+        if let chains = s.rest[StateKey.chains] {
+            s.rest[StateKey.chains] = .array(chains.array.map { (chain: JSONValue) -> JSONValue in
                 var c = chain
                 if !c["ceo56"].isNull { c["ceo56"] = fix(c["ceo56"]) }
                 return c
@@ -117,7 +117,7 @@ public extension ManagerModel {
         return h.isEmpty ? 0 : h.reduce(0) { $0 + $1.revenue } / Double(h.count)
     }
 
-    static func budget(of co: Company) -> Budget { Budget.of(co.value("auth")) }
+    static func budget(of co: Company) -> Budget { Budget.of(co.value(CompanyKey.authority)) }
 
     static func spendLimit(of co: Company, _ s: GameState, data: GameData) -> Double {
         budget(of: co).spendLimit(World(state: s, data: data).currency(co), monthlyRevenue: recentMonthlyRevenue(co))
@@ -132,7 +132,7 @@ public extension ManagerModel {
         guard let ci = s.companyIndex(companyID) else { return }
         let co = s.companies[ci]
         let spend = budget.spendLimit(World(state: s, data: data).currency(co), monthlyRevenue: recentMonthlyRevenue(co))
-        s.companies[ci].set("auth", Budget.authRecord(budget, spend: spend, chosen: true))
+        s.companies[ci].set(CompanyKey.authority, Budget.authRecord(budget, spend: spend, chosen: true))
     }
 
     static func setTeamBudget(_ s: inout GameState, companyID: Int, budget: Budget) {
@@ -140,16 +140,16 @@ public extension ManagerModel {
         var t = team(s.companies[ci])
         guard !t["ceo"].isNull else { return }
         Budget.write(budget, into: &t["ceo"])
-        s.companies[ci].set("team", t)
+        s.companies[ci].set(CompanyKey.team, t)
     }
 
     static func setExecutiveBudget(_ s: inout GameState, level: ExecLevel, chainID: Int? = nil, regionalID: Int? = nil, budget: Budget) {
         switch level {
         case .md:
-            var m = s.rest["org56"]?["md"] ?? .null
+            var m = s.rest[StateKey.groupOrganisation]?["md"] ?? .null
             guard !m.isNull else { return }
             Budget.write(budget, into: &m)
-            s.rest["org56"] = (s.rest["org56"] ?? .object([:])).with("md", m)
+            s.rest[StateKey.groupOrganisation] = (s.rest[StateKey.groupOrganisation] ?? .object([:])).with("md", m)
         case .ceo56:
             guard let id = chainID, var ch = Chains.chain(s, id: id), !ch["ceo56"].isNull else { return }
             var c = ch["ceo56"]; Budget.write(budget, into: &c); ch["ceo56"] = c; Chains.save(&s, ch)

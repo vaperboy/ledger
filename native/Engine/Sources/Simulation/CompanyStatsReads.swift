@@ -56,7 +56,7 @@ public extension GameEngine {
         let weekly = context.weeklyCost(co, state)
         let loans = state.loans.filter { $0.companyID == companyID }
         let legal = co.value("legal")
-        let holders = co.value("holders").array.compactMap { h -> String? in
+        let holders = co.value(CompanyKey.shareholders).array.compactMap { h -> String? in
             let pct = h["pct"].double
             return pct > 0 ? "\(h["name"].string.isEmpty ? "Shareholder" : h["name"].string) \(Int(saturating: pct.rounded()))%" : nil
         }

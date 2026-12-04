@@ -150,7 +150,7 @@ public extension GameEngine {
     func projectBoard(companyID: Int) -> ProjectBoard? {
         guard let co = state.company(companyID), let bd = data.catalog[co.type], bd.family == "project" else { return nil }
         var b = ProjectBoard()
-        let fm = co.value("fm")
+        let fm = co.value(CompanyKey.tradeModel)
         b.hasManager = co.managerID != nil
         b.managerBids = ProjectTenders.managerBids(state, companyID: companyID)
         if ProjectModel.isDeveloper(bd) {

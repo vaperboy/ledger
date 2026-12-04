@@ -36,7 +36,7 @@ public enum Wealth {
             listedMarket += Double(CapTable.table(co).you) * inst.close * (1 - blockDiscount)
             listedNames.append(co.name)
         }
-        let minority = (s.rest["stakes"]?.array ?? []).reduce(0) { $0 + $1["val"].double } + GroupStakes.stakesValue(s)
+        let minority = (s.rest[StateKey.minorityStakes]?.array ?? []).reduce(0) { $0 + $1["val"].double } + GroupStakes.stakesValue(s)
         let privatePaper = max(0, nw.companies - minority - listedPaper)
         let privateCounted = privatePaper * (1 - privateDiscount)
         let minorityCounted = minority * (1 - minorityDiscount)

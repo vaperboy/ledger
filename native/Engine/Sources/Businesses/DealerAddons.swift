@@ -153,7 +153,7 @@ public enum DealerAddons {
     public static func supports(_ co: Company) -> Bool { tradeIDs.contains(co.type) }
 
     public static func settings(_ co: Company) -> DealerAddonSettings {
-        let d = co.value("dap"), on = d["on"], c = d["cfg"]
+        let d = co.value(CompanyKey.dealerAddons), on = d["on"], c = d["cfg"]
         var r = DealerAddonSettings()
         r.warrantyOn = on["wty"].bool; r.loanOn = on["loan"].bool; r.insuranceOn = on["ins"].bool
         r.includedMonths = c["inc"].isNull ? (co.type == "cardealer" ? 12 : Int(n(.warranty, "defaultIncludedMonths"))) : c["inc"].int
@@ -165,13 +165,13 @@ public enum DealerAddons {
     }
 
     static func put(_ s: inout GameState, _ i: Int, _ path: [String], _ v: JSONValue) {
-        var d = s.companies[i].value("dap")
+        var d = s.companies[i].value(CompanyKey.dealerAddons)
         if path.count == 1 { d[path[0]] = v } else {
             var sub = d[path[0]]
             sub[path[1]] = v
             d[path[0]] = sub
         }
-        s.companies[i].set("dap", d)
+        s.companies[i].set(CompanyKey.dealerAddons, d)
     }
 
     @discardableResult
@@ -214,7 +214,7 @@ public enum DealerAddons {
     }
 
     static func phase(_ co: Company, _ a: DealerAddon, week: Int) -> DealerSetupPhase {
-        let r = co.value("dap")["set"][a.rawValue]
+        let r = co.value(CompanyKey.dealerAddons)["set"][a.rawValue]
         switch r["ph"].string {
         case "ok": return .approved
         case "no": return .rejected(reason: r["why"].string)
@@ -326,7 +326,7 @@ public enum DealerAddons {
 
     public static func reserve(_ co: Company) -> Double { co.payables[reserveKey] ?? 0 }
     public static func totals(_ co: Company) -> DealerAddonTotals {
-        let t = co.value("dap")["st"]
+        let t = co.value(CompanyKey.dealerAddons)["st"]
         var r = DealerAddonTotals()
         r.warrantiesSold = t["wn"].int; r.extendedSold = t["xn"].int; r.warrantyRevenue = t["wr"].double; r.claimsPaid = t["cp"].double; r.claimCount = t["cn"].int
         r.reserveReleased = t["rl"].double; r.financedSales = t["fn"].int; r.financedAmount = t["fa"].double; r.financeCommission = t["fc"].double
@@ -334,10 +334,10 @@ public enum DealerAddons {
         return r
     }
     public static func warranties(_ co: Company) -> [DealerWarrantyRecord] {
-        co.value("dap")["wty"].array.map { DealerWarrantyRecord(id: $0["id"].int, car: $0["car"].string, soldWeek: $0["wk"].int, untilWeek: $0["until"].int, months: $0["m"].int, extraPrice: $0["xp"].double, reserveLeft: $0["left"].double) }
+        co.value(CompanyKey.dealerAddons)["wty"].array.map { DealerWarrantyRecord(id: $0["id"].int, car: $0["car"].string, soldWeek: $0["wk"].int, untilWeek: $0["until"].int, months: $0["m"].int, extraPrice: $0["xp"].double, reserveLeft: $0["left"].double) }
     }
     public static func policies(_ co: Company) -> [DealerPolicyRecord] {
-        co.value("dap")["pol"].array.map { DealerPolicyRecord(id: $0["id"].int, number: $0["no"].string, car: $0["car"].string, week: $0["wk"].int, untilWeek: $0["until"].int, premium: $0["prem"].double, commission: $0["com"].double, yearlySaving: $0["sav"].double) }
+        co.value(CompanyKey.dealerAddons)["pol"].array.map { DealerPolicyRecord(id: $0["id"].int, number: $0["no"].string, car: $0["car"].string, week: $0["wk"].int, untilWeek: $0["until"].int, premium: $0["prem"].double, commission: $0["com"].double, yearlySaving: $0["sav"].double) }
     }
 
     @discardableResult
@@ -367,7 +367,7 @@ public enum DealerAddons {
                     res.financedAmount = l.financed; res.financeCommission = jsRound(l.commission)
                     res.lines.append("Financed \(cur.display(l.financed)) through the bank; commission \(cur.display(jsRound(l.commission)))")
                     bump(&s, i, "fn", 1); bump(&s, i, "fa", l.financed); bump(&s, i, "fc", jsRound(l.commission))
-                    var f = s.companies[i].value("dap")["fin"].array
+                    var f = s.companies[i].value(CompanyKey.dealerAddons)["fin"].array
                     f.append(.object(["id": .number(nextID(&s, i)), "wk": .number(Double(s.week)), "car": .string(name), "amt": .number(l.financed), "apr": .number(l.apr), "com": .number(jsRound(l.commission))]))
                     put(&s, i, ["fin"], .array(f))
                 } else {
@@ -398,7 +398,7 @@ public enum DealerAddons {
                     s.companies[i].addPayable(reserveKey, reserve)
                 }
                 let until = s.week + Int(saturating: (Double(months) * 52 / 12).rounded(.up))
-                var list = s.companies[i].value("dap")["wty"].array
+                var list = s.companies[i].value(CompanyKey.dealerAddons)["wty"].array
                 list.append(.object(["id": .number(nextID(&s, i)), "car": .string(name), "wk": .number(Double(s.week)), "until": .number(Double(until)), "m": .number(Double(months)),
                                      "xp": .number(extra ? w.extraPrice : 0), "lam": .number(claimRate(sale.car)), "px": .number(sale.price), "left": .number(reserve)]))
                 put(&s, i, ["wty"], .array(list))
@@ -415,7 +415,7 @@ public enum DealerAddons {
                 var r = HashedRandom("\(s.seed):dapol:\(companyID):\(id)")
                 let digits: String = (0..<5).map { _ in String(Int(saturating: (r.next() * 10).rounded(.down))) }.joined()
                 let no = "DI-" + String(GameCalendar.year(week: s.week)) + "-" + digits
-                var list = s.companies[i].value("dap")["pol"].array
+                var list = s.companies[i].value(CompanyKey.dealerAddons)["pol"].array
                 list.append(.object(["id": .number(id), "no": .string(no), "car": .string(name), "wk": .number(Double(s.week)),
                                      "until": .number(Double(s.week) + n(.insurance, "policyYearWeeks")), "prem": .number(q.bundled), "com": .number(q.commission),
                                      "sav": .number(q.independent - q.bundled)]))
@@ -429,17 +429,17 @@ public enum DealerAddons {
     }
 
     static func nextID(_ s: inout GameState, _ i: Int) -> Double {
-        let id = s.companies[i].value("dap")["n"].double + 1
+        let id = s.companies[i].value(CompanyKey.dealerAddons)["n"].double + 1
         put(&s, i, ["n"], .number(id))
         return id
     }
 
     static func bump(_ s: inout GameState, _ i: Int, _ key: String, _ by: Double) {
-        put(&s, i, ["st", key], .number(s.companies[i].value("dap")["st"][key].double + by))
+        put(&s, i, ["st", key], .number(s.companies[i].value(CompanyKey.dealerAddons)["st"][key].double + by))
     }
 
     public static func weekly(_ s: inout GameState, companyIndex i: Int, data: GameData) {
-        guard s.companies.indices.contains(i), supports(s.companies[i]), s.companies[i].status.isLive, !s.companies[i].value("dap").isNull else { return }
+        guard s.companies.indices.contains(i), supports(s.companies[i]), s.companies[i].status.isLive, !s.companies[i].value(CompanyKey.dealerAddons).isNull else { return }
         reviews(&s, i, data: data)
         claims(&s, i, data: data)
     }
@@ -447,7 +447,7 @@ public enum DealerAddons {
     static func reviews(_ s: inout GameState, _ i: Int, data: GameData) {
         for a in DealerAddon.allCases {
             let co = s.companies[i]
-            let r = co.value("dap")["set"][a.rawValue]
+            let r = co.value(CompanyKey.dealerAddons)["set"][a.rawValue]
             guard r["ph"].string == "review", r["ready"].int <= s.week else { continue }
             let bad = conditions(co, a, week: s.week).first { !$0.met }
             if let bad = bad {
@@ -463,7 +463,7 @@ public enum DealerAddons {
 
     static func claims(_ s: inout GameState, _ i: Int, data: GameData) {
         let id = s.companies[i].id
-        var list = s.companies[i].value("dap")["wty"].array
+        var list = s.companies[i].value(CompanyKey.dealerAddons)["wty"].array
         guard !list.isEmpty else { return }
         var keep: [JSONValue] = []
         for var w in list {

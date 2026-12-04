@@ -87,7 +87,7 @@ public enum VolumeTenders {
     }
 
     static func qualityUplift(_ co: Company) -> Double {
-        let list = co.value("sw33")["ct"].array
+        let list = co.value(CompanyKey.salesWays)["ct"].array
         if list.isEmpty { return 1 }
         let u = list.filter { !$0["tnd"].isNull && $0["q"].bool }.reduce(0) { $0 + $1["u"].double }
         let all = max(u, co.lastWeek.units)

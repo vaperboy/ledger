@@ -43,7 +43,7 @@ public enum ManagerTargets {
         return m
     }
 
-    static func hasRating(_ co: Company) -> Bool { co.int("rvN") >= 10 }
+    static func hasRating(_ co: Company) -> Bool { co.int(CompanyKey.reviewCount) >= 10 }
     static func utilNow(_ co: Company) -> Double {
         let h = co.value("wh22").array.suffix(4).filter { !$0["u"].isNull }
         if !h.isEmpty { return h.reduce(0) { $0 + $1["u"].double } / Double(h.count) }
@@ -196,7 +196,7 @@ public enum ManagerTargets {
         let A: [String: Double] = ["rev": h.revenue, "profit": h.profit, k3: now3(co, k3)]
         let hit: [String: Bool] = ["rev": h.revenue >= T["rev"].double, "profit": h.profit >= T["profit"].double, k3: now3(co, k3) >= T[k3].double - 1e-9]
         let n = hit.values.filter { $0 }.count
-        if co.managerID != nil { s.companies[ci].set("mood", clamp(ManagerModel.mood(co) + [-4, -1, 2, 4][n], 0, 100)) }
+        if co.managerID != nil { s.companies[ci].set(CompanyKey.mood, clamp(ManagerModel.mood(co) + [-4, -1, 2, 4][n], 0, 100)) }
         let r: JSONValue = .object(["mi": m["mi"], "n": .number(Double(n)), "of": .number(3), "hit": .object(hit.mapValues { .bool($0) }), "A": .object(A.mapValues { .number($0) }),
                                     "T": T, "k3": .string(k3), "by": m["by"]])
         var log = t["log"].array; log.append(r)
@@ -218,7 +218,7 @@ public enum ManagerTargets {
                          action: "tg58bad", data: cd, expiresWeek: s.week + 4)
             return "\(se.name) asks you about \(mg.name)"
         }
-        s.companies[ci].set("mood", clamp(ManagerModel.mood(co) - 2, 0, 100))
+        s.companies[ci].set(CompanyKey.mood, clamp(ManagerModel.mood(co) - 2, 0, 100))
         return se.isOwner ? "" : "\(se.name) had a talk with \(mg.name)"
     }
 
@@ -227,7 +227,7 @@ public enum ManagerTargets {
         guard !y.isNull, y["yr"].int == GameCalendar.year(week: s.week), let a = yearToDate(co, week: s.week) else { return nil }
         var t = record(co)
         let okR = a.rev >= y["rev"].double, okP = a.profit >= y["profit"].double
-        if co.managerID != nil { s.companies[ci].set("mood", clamp(ManagerModel.mood(co) + (okR && okP ? 8 : !okR && !okP ? -4 : 1), 0, 100)) }
+        if co.managerID != nil { s.companies[ci].set(CompanyKey.mood, clamp(ManagerModel.mood(co) + (okR && okP ? 8 : !okR && !okP ? -4 : 1), 0, 100)) }
         var years = t["years"].array
         years.append(.object(["yr": y["yr"], "rev": .number(a.rev), "profit": .number(a.profit), "B": .object(["rev": y["rev"], "profit": y["profit"]]), "okR": .bool(okR), "okP": .bool(okP)]))
         if years.count > 6 { years.removeFirst(years.count - 6) }
@@ -304,7 +304,7 @@ public enum ManagerTargets {
         case "tg58bad":
             guard let ci = s.companyIndex(d["co"].int), s.companies[ci].managerID != nil else { return }
             var t = record(s.companies[ci])
-            if idx == 0 { t["bad"] = .number(0); s.companies[ci].set("mood", clamp(ManagerModel.mood(s.companies[ci]) - 3, 0, 100)) }
+            if idx == 0 { t["bad"] = .number(0); s.companies[ci].set(CompanyKey.mood, clamp(ManagerModel.mood(s.companies[ci]) - 3, 0, 100)) }
             else { _ = ManagerModel.findSuccessor(&s, companyID: s.companies[ci].id, data: data) }
             put(&s, ci, t)
         case successorAction:

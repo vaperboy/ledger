@@ -52,8 +52,8 @@ public enum EquipmentOutage {
     }
 
     static func unitsDown(_ co: Company, _ e: EquipmentSpec) -> Int {
-        if e.vehicleModels != nil { return co.value("veh").array.filter { $0["eq"].string == e.id && $0["down"].double > 0 }.count }
-        return co.value("units")[e.id].array.filter { $0["down"].double > 0 }.count
+        if e.vehicleModels != nil { return co.value(CompanyKey.vehicles).array.filter { $0["eq"].string == e.id && $0["down"].double > 0 }.count }
+        return co.value(CompanyKey.equipmentUnits)[e.id].array.filter { $0["down"].double > 0 }.count
     }
 
     public static func compute(_ co: Company, _ bd: Trade, _ w: World) -> Result {

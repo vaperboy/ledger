@@ -31,7 +31,7 @@ public enum Giving {
     public enum Result: Equatable, Sendable { case ok, notEnoughCash, unknown, alreadyDone }
 
     static func key(_ cc: String, _ city: String) -> String { cc + "|" + city }
-    static func state(_ s: GameState) -> JSONValue { s.rest["give28"] ?? .object(["marks": .array([]), "rep": .object([:]), "yearly": .array([]), "found": .null]) }
+    static func state(_ s: GameState) -> JSONValue { s.rest[StateKey.giving] ?? .object(["marks": .array([]), "rep": .object([:]), "yearly": .array([]), "found": .null]) }
     static func surname(_ s: GameState) -> String { s.player.name.split(separator: " ").last.map(String.init) ?? "You" }
     static func cost(_ g: Gift, _ s: GameState, _ data: GameData) -> Double {
         let cur = Currency(country: data.countries.resolve(s.homeCountryCode, orHome: s.homeCountryCode), rates: ExchangeRates(drift: s.exchangeRates.values))
@@ -77,11 +77,11 @@ public enum Giving {
         }
         var st = state(s)
         var rep = st["rep"]; rep[k] = .number(min(100, rep[k].double + g.standing)); st["rep"] = rep
-        s.rest["give28"] = st
+        s.rest[StateKey.giving] = st
         Press.moveImage(&s, g.imageKey, by: g.imageGain)
         Ambitions.addLegacy(&s, points: g.legacy, text: markText(g.id, city: nm, s), path: "give")
         let live = s.companies.indices.filter { s.companies[$0].status == .open }
-        if g.id == "schol" { for i in live { s.companies[i].set("mood", min(100, (s.companies[i].value("mood").isNull ? 60 : s.companies[i].num("mood")) + 3)) } }
+        if g.id == "schol" { for i in live { s.companies[i].set(CompanyKey.mood, min(100, (s.companies[i].value(CompanyKey.mood).isNull ? 60 : s.companies[i].num(CompanyKey.mood)) + 3)) } }
         if g.id == "fest" { for i in live where s.companies[i].cityID == city && ["venue", "retail"].contains(data.catalog[s.companies[i].type]?.family ?? "") { s.companies[i].awareness = min(100, s.companies[i].awareness + 4) } }
         if g.id == "club" { for i in live where s.companies[i].cityID == city { s.companies[i].awareness = min(100, s.companies[i].awareness + 3) } }
         st = state(s)
@@ -93,7 +93,7 @@ public enum Giving {
         if g.yearly && !fromFoundation && !yearly.contains(where: { $0["k"].string == g.id && $0["key"].string == k }) {
             yearly.append(.object(["k": .string(g.id), "key": .string(k), "cc": .string(cc), "city": .string(city), "next": .number(Double(s.week + 52))]))
         }
-        st["marks"] = .array(marks); st["yearly"] = .array(yearly); s.rest["give28"] = st
+        st["marks"] = .array(marks); st["yearly"] = .array(yearly); s.rest[StateKey.giving] = st
         Press.add(&s, priority: g.yearly ? 3 : 4.5, head: g.yearly ? "\(s.player.name) backs \(markText(g.id, city: nm, s).lowercased())" : "\(markText(g.id, city: nm, s)) opens",
                   deck: g.yearly ? "" : "A gift from \(s.player.name) to \(nm).")
         return .ok
@@ -106,7 +106,7 @@ public enum Giving {
         if s.cash < amount { return .notEnoughCash }
         let sur = surname(s)
         Payments.playerPays(&s, amount, label: "Endowment: the \(sur) Foundation")
-        var st = state(s); st["found"] = .object(["cap": .number(amount), "w": .number(Double(s.week)), "next": .number(Double(s.week + 4)), "given": 0]); s.rest["give28"] = st
+        var st = state(s); st["found"] = .object(["cap": .number(amount), "w": .number(Double(s.week)), "next": .number(Double(s.week + 4)), "given": 0]); s.rest[StateKey.giving] = st
         let cur = Currency(country: data.countries.resolve(s.homeCountryCode, orHome: s.homeCountryCode), rates: ExchangeRates(drift: s.exchangeRates.values))
         Ambitions.addLegacy(&s, points: jsRound(min(500, amount / cur.scaledPrice(1e6) * 3)), text: "Started the \(sur) Foundation", path: "give")
         Press.moveImage(&s, "care", by: 6); Press.moveImage(&s, "trust", by: 4)
@@ -120,7 +120,7 @@ public enum Giving {
     }
 
     public static func weekly(_ s: inout GameState, data: GameData) {
-        guard s.rest["give28"] != nil else { return }
+        guard s.rest[StateKey.giving] != nil else { return }
         var st = state(s)
         var rep = st["rep"], marks = st["marks"].array
         var keep: [JSONValue] = []
@@ -140,7 +140,7 @@ public enum Giving {
         st["yearly"] = .array(keep); st["marks"] = .array(marks)
         if s.week % 13 == 0 { for (k, v) in rep.object { rep[k] = .number(max(0, v.double * 0.975)) } }
         st["rep"] = rep
-        s.rest["give28"] = st
+        s.rest[StateKey.giving] = st
         if !st["found"].isNull, Double(s.week) >= st["found"]["next"].double {
             var f = st["found"]
             let grant = f["cap"].double * 0.04
@@ -150,7 +150,7 @@ public enum Giving {
             st = state(s); rep = st["rep"]
             for p in cs { rep[p.key] = .number(min(100, rep[p.key].double + min(10, grant / mil * 1.5 / Double(cs.count)))) }
             st["rep"] = .object(rep.object)
-            f["given"] = .number(f["given"].double + grant); f["next"] = .number(Double(s.week + 52)); st["found"] = f; s.rest["give28"] = st
+            f["given"] = .number(f["given"].double + grant); f["next"] = .number(Double(s.week + 52)); st["found"] = f; s.rest[StateKey.giving] = st
             let sur = surname(s)
             Ambitions.addLegacy(&s, points: jsRound(min(200, grant / mil * 4)), text: "The \(sur) Foundation gave \(cur.display(grant))", path: "give")
             Press.moveImage(&s, "care", by: 2)

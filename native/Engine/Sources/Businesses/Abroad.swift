@@ -17,7 +17,7 @@ public enum Abroad {
     public static func hasDesk(_ s: GameState, country: String) -> Bool { s.hasHeadOffice("cd_" + country) }
 
     public static func options(_ s: GameState, companyID: Int, data: GameData) -> [Option] {
-        guard let co = s.company(companyID), co.status == .open, !co.value("franchise")["fran"].bool else { return [] }
+        guard let co = s.company(companyID), co.status == .open, !co.value(CompanyKey.franchisee)["fran"].bool else { return [] }
         var out: [Option] = []
         for c in data.countries.countries where c.code != co.countryCode && CompanySetup.banReason(co.type, country: c) == nil {
             let est = CompanySetup.estimate(tradeID: co.type, cityID: c.cities.first?.id ?? "", size: 1, countryCode: c.code, state: s, data: data)
@@ -52,7 +52,7 @@ public enum Abroad {
             s.companies[n].set("foreignOf", companyID)
             s.companies[n].reputation = max(s.companies[n].reputation, jsRound(co.reputation * 0.55))
             s.companies[n].awareness = max(s.companies[n].awareness, jsRound(co.awareness * 0.4))
-            s.companies[n].set("wom", max(s.companies[n].num("wom"), jsRound(co.awareness * 0.2)))
+            s.companies[n].set(CompanyKey.wordOfMouth, max(s.companies[n].num(CompanyKey.wordOfMouth), jsRound(co.awareness * 0.2)))
             s.note("\(s.companies[n].name) is registered in \(C.name). Complete the foreign registration and local permits before opening.", companyID: id)
             return .success(id)
         }

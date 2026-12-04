@@ -156,9 +156,9 @@ public enum IntercompanySupply {
                 if b.status == .open {
                     s.addMessage(kind: "info", from: b.name, title: "Supplier gone: \(K.name.lowercased()) for \(b.name)",
                                  body: "Your supplier no longer exists, so \(b.name) buys \(K.name.lowercased()) outside again, at short notice and higher prices for a few weeks.", companyID: b.id, tone: "bad")
-                    var mods = s.companies[bi].value("mods").array
+                    var mods = s.companies[bi].value(CompanyKey.modifiers).array
                     mods.append(.object(["k": "cogsup", "m": 1.03, "w": 4]))
-                    s.companies[bi].set("mods", .array(mods))
+                    s.companies[bi].set(CompanyKey.modifiers, .array(mods))
                 }
                 continue
             }

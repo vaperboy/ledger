@@ -39,12 +39,12 @@ public enum ProjectDeveloper {
         public var totalCost: Double { land + build }
     }
 
-    public static func projects(_ co: Company) -> [Project] { co.value("fm")["proj"].array.map { Project(raw: $0.object) } }
+    public static func projects(_ co: Company) -> [Project] { co.value(CompanyKey.tradeModel)["proj"].array.map { Project(raw: $0.object) } }
     static func setProjects(_ s: inout GameState, _ i: Int, _ list: [Project]) {
-        var fm = s.companies[i].value("fm")
+        var fm = s.companies[i].value(CompanyKey.tradeModel)
         fm["proj"] = .array(list.map { .object($0.raw) })
         fm["assets"] = .number(list.reduce(0) { $0 + $1.workInProgress })
-        s.companies[i].set("fm", fm)
+        s.companies[i].set(CompanyKey.tradeModel, fm)
     }
 
     public static func quote(_ co: Company, _ bd: Trade, size sz: Double, financed: Bool, world w: World, homeCurrency: Currency) -> Quote {
@@ -87,7 +87,7 @@ public enum ProjectDeveloper {
             Payments.companyPays(&s, companyID: companyID, amount: q.fee, category: "oth", label: "Zoning work")
         }
         var list = projects(s.companies[i])
-        let n = s.companies[i].value("fm")["pn"].int + 1
+        let n = s.companies[i].value(CompanyKey.tradeModel)["pn"].int + 1
         var p = Project(raw: [:])
         p.set("id", s.makeID())
         p.name = "Project \(n) (\(q.units) units)"
@@ -96,7 +96,7 @@ public enum ProjectDeveloper {
         p.sold = 0; p.revenue = 0; p.unitPrice = q.unitPrice; p.priceMultiplier = 1; p.spent = 0; p.workInProgress = q.land; p.overrun = 0
         p.loanID = loanID; p.delay = 0
         list.append(p)
-        var fm = s.companies[i].value("fm"); fm["pn"] = .number(Double(n)); s.companies[i].set("fm", fm)
+        var fm = s.companies[i].value(CompanyKey.tradeModel); fm["pn"] = .number(Double(n)); s.companies[i].set(CompanyKey.tradeModel, fm)
         setProjects(&s, i, list)
         return .started(p.id)
     }
@@ -104,11 +104,11 @@ public enum ProjectDeveloper {
     static func autoStart(_ s: inout GameState, _ i: Int, _ bd: Trade, data: GameData, context: FinanceContext) {
         let co = s.companies[i]
         guard let mgr = co.managerID, s.people[mgr] != nil, co.status == .open else { return }
-        let fm = co.value("fm")
+        let fm = co.value(CompanyKey.tradeModel)
         let last = fm["autoW"].isNull ? -99 : fm["autoW"].int
         let active = projects(co).filter { $0.isActive }.count
         guard s.week - last >= 10, active < 2, s.random.chance(0.35) else { return }
-        let leveraged = co.value("knob")["fin"].int == 0
+        let leveraged = co.value(CompanyKey.knobs)["fin"].int == 0
         let w = World(state: s, data: data)
         let home = context.homeCurrency(s)
         for sz in [1.0, 0.5, 0.4] {
@@ -129,7 +129,7 @@ public enum ProjectDeveloper {
         }
     }
     static func setAuto(_ s: inout GameState, _ i: Int) {
-        var fm = s.companies[i].value("fm"); fm["autoW"] = .number(Double(s.week)); s.companies[i].set("fm", fm)
+        var fm = s.companies[i].value(CompanyKey.tradeModel); fm["autoW"] = .number(Double(s.week)); s.companies[i].set(CompanyKey.tradeModel, fm)
     }
 
     public static func setPriceMultiplier(_ s: inout GameState, companyID: Int, projectID: Int, multiplier: Double) {
@@ -217,14 +217,14 @@ public enum ProjectDeveloper {
             cogs += list[k].workInProgress
             list[k].workInProgress = 0
         }
-        var fm = s.companies[i].value("fm")
+        var fm = s.companies[i].value(CompanyKey.tradeModel)
         var finished = fm["finished"].array
         for p in list where p.stage == "done" {
             finished.insert(.object(["name": .string(p.name), "units": .number(Double(p.units)), "rev": .number(p.revenue), "cost": .number(p.land + p.build + p.overrun), "w": .number(Double(s.week))]), at: 0)
         }
         fm["finished"] = .array(Array(finished.prefix(12)))
         fm["doneCount"] = .number(fm["doneCount"].double + Double(list.filter { $0.stage == "done" }.count))
-        s.companies[i].set("fm", fm)
+        s.companies[i].set(CompanyKey.tradeModel, fm)
         list = list.filter { $0.stage != "done" }
         setProjects(&s, i, list)
         var ctx = CompanyWeek.WeekContext(units: sold, rev: rev, cogs: cogs, D: 0, cap: 0, util: list.isEmpty ? 0 : 0.7, price: bd.traits["land"] != nil ? w.currency(s.companies[i]).scaledPrice(4_800_000) : 0, paidDuringWeek: 0)

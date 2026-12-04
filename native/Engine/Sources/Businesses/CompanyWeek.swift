@@ -16,7 +16,7 @@ public enum CompanyWeek {
 
         var books = co.books; books.week = [:]
         s.companies[i].books = books
-        s.companies[i].set("mods", .array(co.value("mods").array.compactMap {
+        s.companies[i].set(CompanyKey.modifiers, .array(co.value(CompanyKey.modifiers).array.compactMap {
             var m = $0; m["w"] = .number($0["w"].double - 1); return m["w"].double > 0 ? m : nil
         }))
         Documents.weekly(&s, companyIndex: i, data: data)
@@ -65,14 +65,14 @@ public enum CompanyWeek {
         Payments.companyPays(&s, companyID: s.companies[i].id, amount: fixed, category: "oth")
         CompanyCosts.leaseInstalments(&s, companyIndex: i, data: data)
         if !s.companies[i].value("subPause").bool {
-            for (_, rec) in s.companies[i].value("eq").object.sorted(by: { $0.key < $1.key }) where !rec["sub"].isNull {
+            for (_, rec) in s.companies[i].value(CompanyKey.equipment).object.sorted(by: { $0.key < $1.key }) where !rec["sub"].isNull {
                 Payments.companyPays(&s, companyID: s.companies[i].id, amount: rec["sub"]["fee"].double * 12 / 52, category: "oth", label: "Software plan")
             }
         }
-        let total = s.companies[i].num("closeTot", s.companies[i].num("closeW"))
-        let left = s.companies[i].num("closeW")
+        let total = s.companies[i].num("closeTot", s.companies[i].num(CompanyKey.closedWeeksLeft))
+        let left = s.companies[i].num(CompanyKey.closedWeeksLeft)
         CompanyCosts.wages(&s, companyIndex: i, bd, data: data, factor: (total - left) < 2 ? 1 : 0.4)
-        s.companies[i].set("closeW", left - 1)
+        s.companies[i].set(CompanyKey.closedWeeksLeft, left - 1)
         if left - 1 <= 0 {
             s.companies[i].status = .open
             s.note("\(s.companies[i].name) reopens.", tone: "good", companyID: s.companies[i].id)
@@ -158,13 +158,13 @@ public enum CompanyWeek {
         }
         var cogs = (acctOrders.units > 0 ? walkInRev + acctOrders.units * price : rev) * costRate
         if acctOrders.units > 0 { cogs *= 1 - 0.05 * acctOrders.units / max(1, units) }
-        if let loc = co.value("prem")["loc"].isNull ? nil : co.value("prem")["loc"].double, loc < 1, !Competition.isFootTraffic(co.value("prem")["kind"].string) {
+        if let loc = co.value(CompanyKey.premises)["loc"].isNull ? nil : co.value(CompanyKey.premises)["loc"].double, loc < 1, !Competition.isFootTraffic(co.value(CompanyKey.premises)["kind"].string) {
             cogs += rev * (1 - loc) * 0.6
         }
         if let perish = bd.trait("perish") { cogs += rev * perish * (1 + max(0, 0.85 - util) * 2.2) * (co.managerID != nil ? 1.2 - 0.5 * managerQ : 1) }
         cogs += congestionCost(co, bd, util: ctx0Util)
         if let shrink = bd.trait("shrink") {
-            cogs += rev * shrink * (co.value("flags")["secure"].bool ? 0.5 : 1) * RoleEffects.shrinkFactor(co) * (1 + co.value("flags")["shrinkUp"].double)
+            cogs += rev * shrink * (co.value(CompanyKey.flags)["secure"].bool ? 0.5 : 1) * RoleEffects.shrinkFactor(co) * (1 + co.value(CompanyKey.flags)["shrinkUp"].double)
         }
         if let ota = bd.trait("ota") { cogs += rev * ota * Knobs.effect(co, bd, "ota", w) }
         if bd.hasTrait("excise") { cogs += units * 8.5 * w.country(co).costIndex * w.inflationIndex }
@@ -218,23 +218,23 @@ public enum CompanyWeek {
     static func unitsForSpecialModels(_ s: inout GameState, _ i: Int, _ bd: Trade, demand D: Double, capacity cap: Double, units u: Double, data: GameData) -> Double {
         var co = s.companies[i]
         if bd.family == "venue" && bd.hasTrait("sub") {
-            var fm = co.value("fm")
+            var fm = co.value(CompanyKey.tradeModel)
             let churn0 = (bd.trait("churn") ?? 0)
             if !(cap > 0) {
                 let M0 = fm["memb"].isNull ? 0 : fm["memb"].double
-                let flagChurn = co.value("flags")["churnUp"].isNull ? 1 : co.value("flags")["churnUp"].double
+                let flagChurn = co.value(CompanyKey.flags)["churnUp"].isNull ? 1 : co.value(CompanyKey.flags)["churnUp"].double
                 fm["memb"] = .number(max(0, M0 * (1 - churn0 * (1.5 - co.quality / 100) * flagChurn * 2)))
-                co.set("fm", fm); s.companies[i] = co
+                co.set(CompanyKey.tradeModel, fm); s.companies[i] = co
                 return 0
             }
             let t = min(D, cap)
             var M = fm["memb"].isNull ? t * 0.2 : fm["memb"].double
-            let flagChurn = co.value("flags")["churnUp"].isNull ? 1 : co.value("flags")["churnUp"].double
+            let flagChurn = co.value(CompanyKey.flags)["churnUp"].isNull ? 1 : co.value(CompanyKey.flags)["churnUp"].double
             let churn = churn0 * (1.5 - co.quality / 100) * flagChurn
             M += (t - M) * 0.065 - M * churn
             M = max(0, min(M, cap))
             fm["memb"] = .number(M)
-            co.set("fm", fm); s.companies[i] = co
+            co.set(CompanyKey.tradeModel, fm); s.companies[i] = co
             return M
         }
         if bd.hasTrait("stock") && (bd.family == "retail" || bd.family == "prod") {
@@ -265,8 +265,8 @@ public enum CompanyWeek {
                 let risk = Knobs.effect(co, bd, "risk", w)
                 let sd = variance * (risk == 0 ? 1 : risk) / max(0.2, ctx.units / 100).squareRoot()
                 let f = clamp(1 + s.random.gauss() * sd, 0.05, 3)
-                var fm = co.value("fm"); fm["vol"] = .number(risk == 0 ? 1 : risk); fm["lastHold"] = .number(f)
-                co.set("fm", fm)
+                var fm = co.value(CompanyKey.tradeModel); fm["vol"] = .number(risk == 0 ? 1 : risk); fm["lastHold"] = .number(f)
+                co.set(CompanyKey.tradeModel, fm)
                 s.companies[i] = co
                 ctx.rev *= f
             }
@@ -277,7 +277,7 @@ public enum CompanyWeek {
     static func stockHandle(_ s: inout GameState, _ i: Int, _ bd: Trade, _ ctx: inout WeekContext, data: GameData) {
         guard let stockWeeks = bd.trait("stock"), stockWeeks != 0 else { return }
         var co = s.companies[i]
-        let pol = min(2, max(0, co.int("stockPol", 1)))
+        let pol = min(2, max(0, co.int(CompanyKey.stockPolicy, 1)))
         let mult = [0.75, 1, 1.4][pol]
         let target = ctx.cogs * stockWeeks / 7 * mult
         let d = target - co.inventory
@@ -325,9 +325,9 @@ public enum CompanyWeek {
         if ctx.stockChange != 0 { co.inventory += jsRound(ctx.stockChange) }
         co.lastWeek = WeekResult(units: ctx.units, revenue: rev, accountRevenue: jsRound(ctx.acct.reduce(0) { $0 + $1.rev }), cogs: cogs, demand: ctx.D, capacity: ctx.cap, utilization: ctx.util, bottleneck: ctx.bottleneck)
         if let out = ctx.outage { co.lastWeek.outage = out }
-        var hist: [JSONValue] = co.value("wkHist").array
+        var hist: [JSONValue] = co.value(CompanyKey.weekHistory).array
         hist.append(.object(["w": .number(Double(s.week)), "D": .number(ctx.D), "cap": .number(ctx.cap), "u": .number(ctx.units)]))
-        co.set("wkHist", .array(Array(hist.suffix(8))))
+        co.set(CompanyKey.weekHistory, .array(Array(hist.suffix(8))))
         let invoiced = CustomerMix.invoicedShare(bd)
         let cashShare = 1 - invoiced
         let gross = rev
@@ -337,7 +337,7 @@ public enum CompanyWeek {
         var acctInvoices: [(id: Int, amount: Double, due: Int, late: Int, bad: Bool)] = []
         var acctInvoiced = 0.0
         if !ctx.acct.isEmpty && rev > 0 {
-            let list = co.value("accts").array
+            let list = co.value(CompanyKey.keyAccounts).array
             for a in ctx.acct {
                 let relationship = list.first { $0["id"].int == a.id }?["rel"].double ?? 0
                 let late = SupplyTerms.customerLateness(s, companyID: co.id, accountID: a.id, relationship: relationship)
@@ -372,7 +372,7 @@ public enum CompanyWeek {
         for inv in acctInvoices where inv.amount > 0 {
             var r = Receivable(amount: inv.amount, dueWeek: inv.due, willDefault: inv.bad)
             r.set("ac", inv.id); r.set("ld", inv.late)
-            let who = co.value("accts").array.first { $0["id"].int == inv.id }?["name"].string ?? ""
+            let who = co.value(CompanyKey.keyAccounts).array.first { $0["id"].int == inv.id }?["name"].string ?? ""
             r.set("iv", InvoiceBook.issue(&co, week: s.week, customer: who.isEmpty ? "Business customer" : who, gross: inv.amount, tax: 0, dueWeek: inv.due,
                                           lines: [InvoiceBook.Line(description: "Goods and services supplied, week \(s.week + 1)", quantity: 1, net: inv.amount)]))
             var recv = co.receivables; recv.append(r); co.receivables = recv

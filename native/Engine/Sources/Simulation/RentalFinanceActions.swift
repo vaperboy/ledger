@@ -73,7 +73,7 @@ public extension GameEngine {
         let units = rows.reduce(0) { $0 + $1.units }
         let occ = units > 0 ? rows.reduce(0) { $0 + $1.units * (1 - $1.vacancy) } / units : 0
         return PropertyPortfolio(rows: rows, unitWord: kind == "res" ? "flats" : kind == "com" ? "m2" : "spaces",
-                                 weeklyRent: co.lastWeekRevenue, occupancy: occ, staffCover: co.value("fm")["cover"].isNull ? 1 : co.value("fm")["cover"].double)
+                                 weeklyRent: co.lastWeekRevenue, occupancy: occ, staffCover: co.value(CompanyKey.tradeModel)["cover"].isNull ? 1 : co.value(CompanyKey.tradeModel)["cover"].double)
     }
 
     func propertyListings(companyID: Int) -> [PropertyListing] {
@@ -97,7 +97,7 @@ public extension GameEngine {
         let w = World(state: state, data: data)
         return FinanceModel.products(tables).map { p in
             let on = FinanceModel.isOffered(co, p.id)
-            let doc = co.value("docs")[p.documentID]
+            let doc = co.value(CompanyKey.documents)[p.documentID]
             let status: String
             if !on { status = "Not offered" }
             else if doc["st"].string == "ok" { status = "Live" }

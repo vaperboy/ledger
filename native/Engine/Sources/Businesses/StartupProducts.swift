@@ -107,7 +107,7 @@ public enum StartupProducts {
 
     public static func effectNow(_ co: Company, _ s: GameState, trade: Trade) -> Effect {
         var out = Effect(text: "")
-        guard let list = s.rest["founded"]?.array, !list.isEmpty else { return out }
+        guard let list = s.rest[StateKey.foundedStartups]?.array, !list.isEmpty else { return out }
         for f in list {
             let w = f["sw16"]
             guard !w.isNull, f["st"].string == "live", ["beta", "live"].contains(w["phase"].string), w["use"].array.contains(where: { $0.int == co.id }) else { continue }

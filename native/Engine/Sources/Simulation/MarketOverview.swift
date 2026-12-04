@@ -173,7 +173,7 @@ public extension GameEngine {
                     if state.companies.contains(where: { $0.status.isLive && $0.type == t && $0.cityID == city.id && $0.countryCode == code }) { continue }
                     let demand = CityMarket.demandIndex(trade: t, country: country, city: city, tables: tables)
                     guard demand >= CityMarket.demandHighFrom else { continue }
-                    let mk = state.rest["mk"]?[t + "|" + city.id]
+                    let mk = state.rest[StateKey.cityMarkets]?[t + "|" + city.id]
                     let rivals = Int(saturating: jsRound(mk == nil || mk!.isNull ? CityMarket.expectedRivals(trade: bd, country: country, city: city, tables: tables) : mk!["n"].double))
                     let score = demand / Double(max(1, rivals))
                     if best == nil || score > best!.score { best = (score, bd, country, city, demand, rivals) }
@@ -212,7 +212,7 @@ public extension GameEngine {
                 out.append(MarketThreat(id: "new:\(r.id)", kind: .newEntrant, title: "\(r.name) opened near \(p.name)", detail: "\(r.strategy) rival, new in \(r.cityName).",
                                         companyID: p.companyID, rivalID: r.id, severity: clamp(0.3 + r.share, 0, 1)))
             }
-            let dis = state.rest["mk"]?[p.marketKey]["dis"] ?? .null
+            let dis = state.rest[StateKey.cityMarkets]?[p.marketKey]["dis"] ?? .null
             if !dis.isNull {
                 out.append(MarketThreat(id: "cheap:\(p.marketKey)", kind: .cheapEntrant, title: "\(dis["name"].string) sells far below normal prices",
                                         detail: "In \(p.cityName): it \(dis["why"].string).", companyID: p.companyID, rivalID: nil, severity: clamp(0.4 + dis["depth"].double, 0, 1)))
@@ -250,7 +250,7 @@ public extension GameEngine {
             if let bd {
                 demand = CityMarket.demandIndex(trade: bd.id, country: c, city: city, tables: tables)
                 level = CityMarket.demandLevel(trade: bd.id, country: c, city: city, tables: tables)
-                let mk = state.rest["mk"]?[bd.id + "|" + city.id]
+                let mk = state.rest[StateKey.cityMarkets]?[bd.id + "|" + city.id]
                 rivals = Int(saturating: jsRound(mk == nil || mk!.isNull ? CityMarket.expectedRivals(trade: bd, country: c, city: city, tables: tables) : mk!["n"].double))
             }
             return MarketCity(id: city.id, name: city.name, countryCode: c.code, population: city.population, demand: city.demand,

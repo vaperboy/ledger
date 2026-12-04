@@ -41,16 +41,16 @@ extension ManagerModel {
         return clamp((v.isNull ? 55 : v.double) / 100, 0.15, 1)
     }
     static func updateGroup(_ s: inout GameState, _ f: (inout JSONValue) -> Void) {
-        var g = s.rest["group"] ?? .object(["ceo": .null, "regional": .array([]), "big": 0])
+        var g = s.rest[StateKey.groupLeadership] ?? .object(["ceo": .null, "regional": .array([]), "big": 0])
         f(&g)
-        s.rest["group"] = g
+        s.rest[StateKey.groupLeadership] = g
     }
-    public static func regionals(_ s: GameState) -> [JSONValue] { (s.rest["group"]?["regional"].array ?? []).filter { s.people[$0["npc"].int] != nil } }
+    public static func regionals(_ s: GameState) -> [JSONValue] { (s.rest[StateKey.groupLeadership]?["regional"].array ?? []).filter { s.people[$0["npc"].int] != nil } }
     static func headCount(_ co: Company) -> Int { co.staff.count + (co.managerID != nil ? 1 : 0) }
     static func branchesOf(_ s: GameState, _ co: Company) -> [Company] {
         s.companies.filter { $0.status.isLive && $0.value("branch")["of"].int == co.id && !$0.value("branch").isNull }
     }
-    static func team(_ co: Company) -> JSONValue { co.value("team").isNull ? .object(["ceo": .null, "heads": .object([:])]) : co.value("team") }
+    static func team(_ co: Company) -> JSONValue { co.value(CompanyKey.team).isNull ? .object(["ceo": .null, "heads": .object([:])]) : co.value(CompanyKey.team) }
 
     public static func titleFor(_ co: Company?, kind: String, data: GameData, state s: GameState) -> String {
         let code = co?.countryCode ?? s.homeCountryCode
@@ -96,23 +96,23 @@ extension ManagerModel {
         }
         var tm: [String: JSONValue] = [:]
         for r in teamRoles { let v = headSkill(s, co, r.key); if v > 0 { tm[r.key] = .number(v) } }
-        s.companies[ci].set("tm", .object(tm))
+        s.companies[ci].set(CompanyKey.teamHeads, .object(tm))
         let md = companyMD(s, co)
         s.companies[ci].set("mdCoach", md.map { 0.06 * skill01($0, "people") } ?? 0)
         let hr = headSkill(s, co, "hr")
         if hr > 0 {
-            if co.managerID != nil { s.companies[ci].set("mood", clamp(mood(co) + (72 - mood(co)) * 0.03 * hr, 0, 100)) }
+            if co.managerID != nil { s.companies[ci].set(CompanyKey.mood, clamp(mood(co) + (72 - mood(co)) * 0.03 * hr, 0, 100)) }
             var staff = s.companies[ci].staff
             for k in staff.indices where staff[k].tiredness > 0 { staff[k].tiredness = max(0, staff[k].tiredness - 2 * hr) }
             s.companies[ci].staff = staff
         }
-        if md != nil && co.managerID != nil { s.companies[ci].set("mood", clamp(mood(s.companies[ci]) + 0.15 * skill01(md, "people"), 0, 100)) }
+        if md != nil && co.managerID != nil { s.companies[ci].set(CompanyKey.mood, clamp(mood(s.companies[ci]) + 0.15 * skill01(md, "people"), 0, 100)) }
         var lift = 1.0
         let boss = decisionChain(s, s.companies[ci], data: data).filter { $0.kind != "mgr" }
-        if let rg = s.companies[ci].value("region").isNull ? nil : regionals(s).first(where: { $0["id"].int == s.companies[ci].value("region").int }) {
+        if let rg = s.companies[ci].value(CompanyKey.region).isNull ? nil : regionals(s).first(where: { $0["id"].int == s.companies[ci].value(CompanyKey.region).int }) {
             lift *= 1 + 0.1 * (leadership(person(s, rg)) - 0.5)
         }
-        if let gm = person(s, s.rest["group"]?["ceo"] ?? .null) { lift *= 1 + 0.06 * (leadership(gm) - 0.5) }
+        if let gm = person(s, s.rest[StateKey.groupLeadership]?["ceo"] ?? .null) { lift *= 1 + 0.06 * (leadership(gm) - 0.5) }
         s.companies[ci].set("mgrLift", lift)
         s.companies[ci].set("drift56", attentionDrift(s.companies[ci], week: s.week))
         s.companies[ci].set("boss56", !boss.isEmpty)
@@ -139,7 +139,7 @@ extension ManagerModel {
         if let mid = co.managerID, let n = s.people[mid] {
             out.append(Boss(kind: "mgr", personID: n.id, level: budget(of: co).rawValue, buy: spendLimit(of: co, s, data: data), regionalID: nil, name: n.name))
         }
-        let regs = s.rest["group"]?["regional"].array ?? []
+        let regs = s.rest[StateKey.groupLeadership]?["regional"].array ?? []
         if let ch = Chains.chain(s, of: co) {
             let id = ch["id"].int
             if let area = regs.first(where: { $0["scope"].string == "chain:\(id):\(co.cityID)" }) { add("region", area, rg: area["id"].int) }
@@ -148,10 +148,10 @@ extension ManagerModel {
         } else {
             let t = team(co)
             if person(s, t["ceo"]) != nil { add("mdir", t["ceo"]) }
-            if !co.value("region").isNull, let rg = regs.first(where: { $0["id"].int == co.value("region").int }) { add("region", rg, rg: rg["id"].int) }
+            if !co.value(CompanyKey.region).isNull, let rg = regs.first(where: { $0["id"].int == co.value(CompanyKey.region).int }) { add("region", rg, rg: rg["id"].int) }
         }
-        let gm = s.rest["org56"]?["md"] ?? .null
-        if person(s, gm) != nil { add("md", gm) } else { add("md", s.rest["group"]?["ceo"] ?? .null) }
+        let gm = s.rest[StateKey.groupOrganisation]?["md"] ?? .null
+        if person(s, gm) != nil { add("md", gm) } else { add("md", s.rest[StateKey.groupLeadership]?["ceo"] ?? .null) }
         return out
     }
 
@@ -253,13 +253,13 @@ extension ManagerModel {
             let rg: JSONValue = .object(["id": .number(Double(id)), "npc": .number(Double(personID)), "scope": .string("co:\(co.id)"), "wage": .number(hq), "bud": .number(Double(Budget.normal.rawValue)),
                                          "payCo": .number(Double(co.id)), "w0": .number(Double(s.week))])
             updateGroup(&s) { g in var l = g["regional"].array; l.append(rg); g["regional"] = .array(l) }
-            for c in [co] + branchesOf(s, co) { if let k = s.companyIndex(c.id) { s.companies[k].set("region", id) } }
+            for c in [co] + branchesOf(s, co) { if let k = s.companyIndex(c.id) { s.companies[k].set(CompanyKey.region, id) } }
         } else {
             var h = t["heads"]
             h[key] = .object(["npc": .number(Double(personID)), "wage": .number(hq), "w0": .number(Double(s.week))])
             t["heads"] = h
         }
-        s.companies[ci].set("team", t)
+        s.companies[ci].set(CompanyKey.team, t)
         s.note("\(n.name) starts as \(slotTitle(s, co, key, data: data).lowercased()) at \(co.name).", tone: "good", companyID: co.id)
         return .ok
     }
@@ -286,9 +286,9 @@ extension ManagerModel {
         else if key == "reg" {
             let rid = rec["id"].int
             updateGroup(&s) { g in g["regional"] = .array(g["regional"].array.filter { $0["id"].int != rid }) }
-            for k in s.companies.indices where s.companies[k].value("region").int == rid && !s.companies[k].value("region").isNull { s.companies[k].set("region", .null) }
+            for k in s.companies.indices where s.companies[k].value(CompanyKey.region).int == rid && !s.companies[k].value(CompanyKey.region).isNull { s.companies[k].set(CompanyKey.region, .null) }
         } else { var h = t["heads"]; h[key] = .null; t["heads"] = h }
-        if let k = s.companyIndex(companyID) { s.companies[k].set("team", t) }
+        if let k = s.companyIndex(companyID) { s.companies[k].set(CompanyKey.team, t) }
         return true
     }
 
@@ -345,7 +345,7 @@ extension ManagerModel {
         switch level {
         case .md:
             n.employerID = -2
-            s.rest["org56"] = (s.rest["org56"] ?? .object([:])).with("md", rec)
+            s.rest[StateKey.groupOrganisation] = (s.rest[StateKey.groupOrganisation] ?? .object([:])).with("md", rec)
         case .ceo56:
             guard let chainID = chainID, var ch = Chains.chain(s, id: chainID) else { return .refused }
             n.employerID = -2
@@ -372,7 +372,7 @@ extension ManagerModel {
         let regs = regionals(s)
         for c in Chains.stores(s, ch) {
             let r = regs.first { $0["scope"].string == "chain:\(chainID):\(c.cityID)" } ?? regs.first { $0["scope"].string == "chain:\(chainID)" }
-            if let k = s.companyIndex(c.id) { s.companies[k].set("region", r?["id"] ?? .null) }
+            if let k = s.companyIndex(c.id) { s.companies[k].set(CompanyKey.region, r?["id"] ?? .null) }
         }
     }
 
@@ -380,7 +380,7 @@ extension ManagerModel {
     public static func releaseExecutive(_ s: inout GameState, level: ExecLevel, chainID: Int? = nil, regionalID: Int? = nil, data: GameData) -> Bool {
         var rec: JSONValue = .null
         switch level {
-        case .md: rec = s.rest["org56"]?["md"] ?? .null
+        case .md: rec = s.rest[StateKey.groupOrganisation]?["md"] ?? .null
         case .ceo56: rec = chainID.flatMap { Chains.chain(s, id: $0) }?["ceo56"] ?? .null
         default: rec = regionals(s).first { $0["id"].int == regionalID } ?? .null
         }
@@ -388,14 +388,14 @@ extension ManagerModel {
         Dismissal.book(&s, payer: .player, severance: Dismissal.monthOfPay(wage: rec["wage"].double, employerSocial: 0.14), labels: .post(level.title))
         var p = n; p.employerID = 0; s.people[n.id] = p
         switch level {
-        case .md: s.rest["org56"] = (s.rest["org56"] ?? .object([:])).with("md", .null)
+        case .md: s.rest[StateKey.groupOrganisation] = (s.rest[StateKey.groupOrganisation] ?? .object([:])).with("md", .null)
         case .ceo56: if let id = chainID, var ch = Chains.chain(s, id: id) { ch["ceo56"] = .null; Chains.save(&s, ch) }
         default:
             let rid = regionalID ?? 0
             let scope = rec["scope"].string
             updateGroup(&s) { g in g["regional"] = .array(g["regional"].array.filter { $0["id"].int != rid }) }
             if let id = chainID ?? Int(scope.split(separator: ":").dropFirst().first ?? "") { assignRegions(&s, chainID: id) }
-            for k in s.companies.indices where s.companies[k].value("region").int == rid && !s.companies[k].value("region").isNull { s.companies[k].set("region", .null) }
+            for k in s.companies.indices where s.companies[k].value(CompanyKey.region).int == rid && !s.companies[k].value(CompanyKey.region).isNull { s.companies[k].set(CompanyKey.region, .null) }
         }
         removeSeat(&s, personID: n.id)
         return true
@@ -411,9 +411,9 @@ extension ManagerModel {
     static func groupMonthly(_ s: inout GameState, data: GameData) {
         var g = 0.0
         for r in regionals(s) where r["payCo"].isNull && r["payCo"].int == 0 { g += r["wage"].double }
-        if let c = s.rest["group"]?["ceo"], person(s, c) != nil { g += c["wage"].double }
+        if let c = s.rest[StateKey.groupLeadership]?["ceo"], person(s, c) != nil { g += c["wage"].double }
         if g > 0 { Headquarters.payHeadOffice(&s, g * 1.14, label: "Group management salaries") }
-        let md = s.rest["org56"]?["md"] ?? .null
+        let md = s.rest[StateKey.groupOrganisation]?["md"] ?? .null
         var share: [(Int, Double)] = []
         for ch in Chains.list(s) {
             let L = Chains.stores(s, ch).filter { $0.status == .open }

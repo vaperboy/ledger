@@ -31,7 +31,7 @@ extension CompanySale {
     public static func addPlayerOffer(_ s: inout GameState, companyID: Int, buyer: PlayerBuyer, price: Double, context fc: FinanceContext) -> Bool {
         guard price.isFinite, price > 0, !buyer.name.isEmpty, let until = PlayerDeals.playerListingUntil(s, companyID: companyID), until >= PlayerDeals.today(s),
               let i = s.companyIndex(companyID), s.companies[i].status.isLive else { return false }
-        var list = s.rest["sales"]?.array ?? []
+        var list = s.rest[StateKey.saleListings]?.array ?? []
         guard let k = list.firstIndex(where: { $0["co"].int == companyID }) else { return false }
         var offers = list[k]["offers"].array.filter { s.week < $0["exp"].int }
         guard price >= list[k]["res"].double, offers.count < 6, !offers.contains(where: { $0["pcode"].string == buyer.profileCode }) else { return false }

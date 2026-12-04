@@ -26,7 +26,7 @@ public enum SpecialFamilies {
 
     static func checklist(_ co: Company, _ bd: Trade, _ w: World) -> [OpeningChecklist.Item] {
         if bd.hasTrait("power") {
-            let n = co.value("eq")["turb"]["n"].double
+            let n = co.value(CompanyKey.equipment)["turb"]["n"].double
             return [OpeningChecklist.Item(id: "mw", title: "Order at least 1 MW of generation capacity (Equipment)", isDone: n >= 1, detail: "")]
         }
         if bd.id == "salmon" {
@@ -45,7 +45,7 @@ public enum SpecialFamilies {
     }
 
     static func qualityTarget(_ co: Company, _ bd: Trade) -> Double? {
-        bd.family == "club" ? clamp(co.value("fm")["s"].isNull ? 50 : co.value("fm")["s"].double, 5, 99) : nil
+        bd.family == "club" ? clamp(co.value(CompanyKey.tradeModel)["s"].isNull ? 50 : co.value(CompanyKey.tradeModel)["s"].double, 5, 99) : nil
     }
 
     static func extraStartupBuffer(_ bd: Trade, size: Double, country: Country) -> Double {
@@ -64,16 +64,16 @@ public enum SpecialFamilies {
         co.name = name
         co.cityID = cityID; co.size = size; co.status = .setup
         co.foundedWeek = s.week; co.openedWeek = nil; co.ownership = 100
-        co.set("holders", .array([])); co.set("docs", .object([:])); co.set("eq", .object([:])); co.set("veh", .array([])); co.set("lease", .object([:]))
+        co.set(CompanyKey.shareholders, .array([])); co.set(CompanyKey.documents, .object([:])); co.set(CompanyKey.equipment, .object([:])); co.set(CompanyKey.vehicles, .array([])); co.set(CompanyKey.leasedEquipment, .object([:]))
         co.set("staff", .array([])); co.set("mgrWage", 0); co.set("mgrBonus", 0)
-        co.set("auth", Budget.initialAuth)
-        co.set("region", 0); co.set("mkt", .object([:])); co.awareness = 25
-        co.set("knob", .object([:]))
+        co.set(CompanyKey.authority, Budget.initialAuth)
+        co.set(CompanyKey.region, 0); co.set(CompanyKey.marketing, .object([:])); co.awareness = 25
+        co.set(CompanyKey.knobs, .object([:]))
         co.priceLevel = 0; co.ownerHours = 0; co.reputation = 45; co.quality = 45; co.ownerSkill = 40
-        co.set("stockPol", 1); co.set("bid", 1); co.set("prem", .null); co.set("recv", .array([]))
+        co.set(CompanyKey.stockPolicy, 1); co.set("bid", 1); co.set(CompanyKey.premises, .null); co.set("recv", .array([]))
         co.set("pay", .object(["wages": 0, "other": 0, "tax": 0, "rent": 0])); co.inventory = 0
-        co.books = Books(); co.set("hist", .array([])); co.set("mods", .array([])); co.set("tx", .array([]))
-        co.set("ins", .object([:])); co.set("flags", .object([:])); co.set("fm", .object([:]))
+        co.books = Books(); co.set("hist", .array([])); co.set(CompanyKey.modifiers, .array([])); co.set(CompanyKey.transactions, .array([]))
+        co.set(CompanyKey.insurance, .object([:])); co.set(CompanyKey.flags, .object([:])); co.set(CompanyKey.tradeModel, .object([:]))
         co.set("lossCarry", 0); co.set("capital", 0); co.set("inj", 0)
         co.set("unitsW", 0); co.set("mgrQ", 0); co.set("eqc", 1); co.set("books", 0.5); co.set("group", 0)
         _ = bd

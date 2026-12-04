@@ -31,7 +31,7 @@ public extension GameEngine {
         switch route.post {
         case .manager:
             guard let id = route.companyID else { return nil }
-            if let co = state.company(id), !co.value("mgrNotice").isNull { return findSuccessor(companyID: id) }
+            if let co = state.company(id), !co.value(CompanyKey.managerNotice).isNull { return findSuccessor(companyID: id) }
             return searchManagers(companyID: id)
         case .team(let key): return route.companyID.flatMap { searchTeam(companyID: $0, key: key) }
         case .executive(let level): return searchExecutive(level)

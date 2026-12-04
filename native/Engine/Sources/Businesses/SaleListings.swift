@@ -7,7 +7,7 @@ public enum SaleListings {
         return (co.status == .open || co.status == .closed) && s.companies.filter { $0.status.isLive }.count > 0
     }
     public static let branchNote = "A branch has no shares of its own: sell it as a going concern or close it from the chain."
-    public static func isListed(_ s: GameState, companyID: Int) -> Bool { (s.rest["sales"]?.array ?? []).contains { $0["co"].int == companyID } }
+    public static func isListed(_ s: GameState, companyID: Int) -> Bool { (s.rest[StateKey.saleListings]?.array ?? []).contains { $0["co"].int == companyID } }
 
     public static func boardBlock(_ s: GameState, companyID: Int) -> String? {
         guard let co = s.company(companyID) else { return nil }
@@ -17,7 +17,7 @@ public enum SaleListings {
         return "\(co.name) has partners. It is sold only when a board meeting votes for it."
     }
     public static func isBoardListing(_ s: GameState, companyID: Int) -> Bool {
-        (s.rest["sales"]?.array ?? []).contains { $0["co"].int == companyID && $0["jv"].int == 1 }
+        (s.rest[StateKey.saleListings]?.array ?? []).contains { $0["co"].int == companyID && $0["jv"].int == 1 }
     }
 
     public static func routeProblem(_ s: GameState, companyID: Int, route: String, pct: Int, board: Bool = false) -> String? {
@@ -36,7 +36,7 @@ public enum SaleListings {
         guard routeProblem(s, companyID: companyID, route: route, pct: pct, board: extra["jv"] != nil) == nil else { return false }
         var rec: [String: JSONValue] = ["co": .number(Double(companyID)), "m": .string(route), "w0": .number(Double(s.week)), "pct": .number(Double(pct)), "offers": .array([])]
         for (k, v) in extra { rec[k] = v }
-        s.rest["sales"] = .array((s.rest["sales"]?.array ?? []) + [.object(rec)])
+        s.rest[StateKey.saleListings] = .array((s.rest[StateKey.saleListings]?.array ?? []) + [.object(rec)])
         return true
     }
 }

@@ -23,7 +23,7 @@ public enum MarketTips {
         var list: [Tip] = []
         let world = World(state: s, data: data)
         for co in s.companies where co.status == .open {
-            let supplier: Double = co.value("mods").array.filter { $0["k"].string == "cogsup" }.reduce(1.0) { $0 * $1["m"].double }
+            let supplier: Double = co.value(CompanyKey.modifiers).array.filter { $0["k"].string == "cogsup" }.reduce(1.0) { $0 * $1["m"].double }
             if supplier >= 1 + supplierStep {
                 list.append(Tip(id: "sup.up.\(co.id)", weight: supplier - 1,
                                 text: "Supplier prices for \(co.name) are up about \(percent(supplier - 1))% for now. Check your selling prices before the margin thins."))

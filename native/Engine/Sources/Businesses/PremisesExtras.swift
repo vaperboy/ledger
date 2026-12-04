@@ -19,7 +19,7 @@ public enum PremisesExtras {
         }
         return o
     }
-    public static func isAtHome(_ co: Company, _ bd: Trade) -> Bool { isHomeTrade(bd) && !(co.value("prem")["m2"].double > 0) }
+    public static func isAtHome(_ co: Company, _ bd: Trade) -> Bool { isHomeTrade(bd) && !(co.value(CompanyKey.premises)["m2"].double > 0) }
     public static func hasOutgrownHome(_ co: Company, _ bd: Trade) -> Bool { isAtHome(co, bd) && onSiteHeads(co) >= 4 }
 
     static func listings(_ co: Company, _ bd: Trade, _ w: World) -> [CompanySetup.Listing] {
@@ -42,7 +42,7 @@ public enum PremisesExtras {
         for i in s.companies.indices where s.companies[i].status == .open {
             guard let bd = data.catalog[s.companies[i].type], hasOutgrownHome(s.companies[i], bd) else { continue }
             let k = onSiteHeads(s.companies[i]) >= 6 ? 2.0 : 1.0
-            s.companies[i].set("mood", max(25, (s.companies[i].value("mood").isNull ? 60 : s.companies[i].num("mood")) - k))
+            s.companies[i].set(CompanyKey.mood, max(25, (s.companies[i].value(CompanyKey.mood).isNull ? 60 : s.companies[i].num(CompanyKey.mood)) - k))
             s.companies[i].quality = max(35, s.companies[i].quality - 0.3 * k)
         }
     }
@@ -61,15 +61,15 @@ public enum PremisesExtras {
 
     static func leaseNote(_ s: inout GameState, tenantIndex i: Int) {
         let lo = s.companies[i].value("landlord")
-        guard !lo.isNull, !s.companies[i].value("prem")["leased"].bool, s.companies[i].value("prem")["m2"].double > 0,
+        guard !lo.isNull, !s.companies[i].value(CompanyKey.premises)["leased"].bool, s.companies[i].value(CompanyKey.premises)["m2"].double > 0,
               let li = s.companyIndex(lo["co"].int), let k = s.companies[li].properties.firstIndex(where: { $0.id == lo["pid"].int }) else { return }
-        let m2 = s.companies[i].value("prem")["m2"].double
+        let m2 = s.companies[i].value(CompanyKey.premises)["m2"].double
         var props = s.companies[li].properties
         props[k].leasedUnits += m2
         var l = Lease(raw: [:]); l.companyID = s.companies[i].id; l.squareMetres = m2; l.name = s.companies[i].name
         props[k].leases.append(l)
         s.companies[li].properties = props
-        var prem = s.companies[i].value("prem"); prem["leased"] = 1; s.companies[i].set("prem", prem)
+        var prem = s.companies[i].value(CompanyKey.premises); prem["leased"] = 1; s.companies[i].set(CompanyKey.premises, prem)
     }
 
     static func rentToLandlord(_ s: inout GameState, tenantIndex i: Int, rent r: Double) {

@@ -44,7 +44,7 @@ public enum FranchiseStandards {
     }
 
     public static func campaignRefusal(_ co: Company, channel: String) -> String? {
-        let f = co.value("franchise")
+        let f = co.value(CompanyKey.franchisee)
         guard f["fran"].bool, !f["localMkt"]["ch"].isNull else { return nil }
         let allowed = f["localMkt"]["ch"].array.map { $0.string }
         guard !allowed.contains(channel) else { return nil }
@@ -53,7 +53,7 @@ public enum FranchiseStandards {
     }
 
     public static func requiredShare(_ co: Company) -> Double {
-        let f = co.value("franchise")
+        let f = co.value(CompanyKey.franchisee)
         return f["fran"].bool ? f["localMkt"]["req"].double : 0
     }
 }

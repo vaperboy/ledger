@@ -14,11 +14,11 @@ extension GameState {
         }
         for i in companies.indices where !ids.contains(companies[i].id) {
             if ids.contains(companies[i].int("hold")) { companies[i].raw.removeValue(forKey: "hold") }
-            let lines = companies[i].value("holders").array
+            let lines = companies[i].value(CompanyKey.shareholders).array
             let moved = lines.filter { ids.contains($0["hid"].int) }
             guard !moved.isEmpty else { continue }
             companies[i].ownership = min(100, companies[i].ownership + moved.reduce(0) { $0 + $1["pct"].double })
-            companies[i].set("holders", .array(lines.filter { !ids.contains($0["hid"].int) }))
+            companies[i].set(CompanyKey.shareholders, .array(lines.filter { !ids.contains($0["hid"].int) }))
         }
         for k in loans.indices where ids.contains(loans[k].companyID) { loans[k].companyID = 0 }
         companies.removeAll { ids.contains($0.id) }
@@ -38,13 +38,13 @@ extension GameState {
     }
 
     mutating func dropFinanceManagers() {
-        guard var o = rest["office"], o["staff"].array.contains(where: { $0["role"].string == "fin" }) else { return }
+        guard var o = rest[StateKey.headOffice], o["staff"].array.contains(where: { $0["role"].string == "fin" }) else { return }
         for x in o["staff"].array where x["role"].string == "fin" {
             let id = x["id"].int
             if var n = people[id] { n.employerID = 0; people[id] = n }
         }
         o["staff"] = .array(o["staff"].array.filter { $0["role"].string != "fin" })
-        rest["office"] = o
+        rest[StateKey.headOffice] = o
     }
 
     private static func legacyFundPrice(_ prices: JSONValue, _ symbol: String) -> Double {

@@ -162,7 +162,7 @@ public extension GameEngine {
         let w = World(state: s, data: data)
         for co in cos {
             guard let bd = data.catalog[co.type] else { continue }
-            let held = co.value("docs")
+            let held = co.value(CompanyKey.documents)
             for id in Documents.needed(co, bd, w) {
                 guard let def = Documents.definition(id, country: w.country(co), tables: data.catalog.tables) else { continue }
                 let fee = Documents.cost(id, company: co, bd, w), renewal = Documents.renewalCost(id, company: co, w)

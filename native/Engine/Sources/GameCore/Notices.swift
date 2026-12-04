@@ -123,7 +123,7 @@ extension GameState {
 
     @discardableResult
     private mutating func recordReportLine(_ text: String, tone: String, companyID: Int, journalled: Bool) -> Bool {
-        var rep = rest["rep"] ?? .object(["ev": .array([]), "w": .number(Double(week))])
+        var rep = rest[StateKey.weekReport] ?? .object(["ev": .array([]), "w": .number(Double(week))])
         var ev = rep["ev"].array
         if ev.contains(where: { (x: JSONValue) -> Bool in x["t"].string == text }) { return false }
         if journalled {
@@ -132,7 +132,7 @@ extension GameState {
         if ev.count < 300 {
             ev.append(.object(["t": .string(text), "tone": .string(tone), "co": .number(Double(companyID))]))
             rep["ev"] = .array(ev)
-            rest["rep"] = rep
+            rest[StateKey.weekReport] = rep
         }
         return true
     }
@@ -142,7 +142,7 @@ extension GameState {
     }
 
     public mutating func news(_ text: String, tone: String = "n", companyID: Int = 0) {
-        var list = rest["news"]?.array ?? []
+        var list = rest[StateKey.news]?.array ?? []
         let subject: String = NewsText.subject(text)
         let now: Int = week
         list.removeAll { (x: JSONValue) -> Bool in x["w"].int == now && NewsText.subject(x["t"].string) == subject }
@@ -150,7 +150,7 @@ extension GameState {
         if companyID != 0 { item["co"] = .number(Double(companyID)) }
         list.insert(.object(item), at: 0)
         if list.count > 60 { list.removeLast(list.count - 60) }
-        rest["news"] = .array(list)
+        rest[StateKey.news] = .array(list)
     }
 
     static let feedKey = "feedD"
@@ -230,6 +230,6 @@ extension GameState {
     }
 
     public func hasHeadOffice(_ role: String) -> Bool {
-        (rest["office"]?["staff"].array ?? []).contains { $0["role"].string == role }
+        (rest[StateKey.headOffice]?["staff"].array ?? []).contains { $0["role"].string == role }
     }
 }
