@@ -72,38 +72,34 @@ struct LuxuryItemSheet: View {
         if let e = store.engine, let item = Luxury.item(itemID), let s = store.summary("luxury.item." + itemID + (settlement == .financed ? ".fin" : ".cash"), { (e: GameEngine) -> LuxuryItemSummary in
             LuxuryItemSummary.make(e, item: item, financed: settlement == .financed)
         }) {
-            ScrollView {
-                VStack(alignment: .leading, spacing: MB.Space.l) {
-                    LuxuryPicture(source: s.photo)
-                        .aspectRatio(1 / 0.62, contentMode: .fit)
-                        .clipShape(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous))
-                    VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                        Text(s.category).mbText(.caption, color: MB.inkSoft)
-                        Text(s.name).mbText(.screenTitle).accessibilityAddTraits(.isHeader)
-                    }
-                    MBRowStack {
-                        ForEach(s.specs) { (spec: LuxuryItemSummary.Spec) in
-                            MBRow(title: spec.label) { Text(spec.value).mbText(.body).multilineTextAlignment(.trailing) }
-                        }
-                    }
-                    MBRowStack {
-                        MBRow(title: "Acquisition price") { MBMoney(amount: s.price, currency: e.homeCurrency, role: .rowFigure) }
-                        MBRow(title: "Monthly upkeep") { MBMoney(amount: s.upkeep, currency: e.homeCurrency, role: .rowFigure, kind: .cost).foregroundStyle(MB.loss) }
-                        MBRow(title: "Value change a year") { MBPill(text: s.percent, direction: s.growth >= 0 ? .up : .down) }
-                    }
-                    settlementBlock(s, e)
+            VStack(alignment: .leading, spacing: MB.Space.l) {
+                LuxuryPicture(source: s.photo)
+                    .aspectRatio(1 / 0.62, contentMode: .fit)
+                    .clipShape(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous))
+                VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                    Text(s.category).mbText(.caption, color: MB.inkSoft)
+                    Text(s.name).mbText(.screenTitle).accessibilityAddTraits(.isHeader)
                 }
-                .padding(.horizontal, MB.Space.page)
-                .padding(.bottom, MB.Space.l)
+                MBRowStack {
+                    ForEach(s.specs) { (spec: LuxuryItemSummary.Spec) in
+                        MBRow(title: spec.label) { Text(spec.value).mbText(.body).multilineTextAlignment(.trailing) }
+                    }
+                }
+                MBRowStack {
+                    MBRow(title: "Acquisition price") { MBMoney(amount: s.price, currency: e.homeCurrency, role: .rowFigure) }
+                    MBRow(title: "Monthly upkeep") { MBMoney(amount: s.upkeep, currency: e.homeCurrency, role: .rowFigure, kind: .cost).foregroundStyle(MB.loss) }
+                    MBRow(title: "Value change a year") { MBPill(text: s.percent, direction: s.growth >= 0 ? .up : .down) }
+                }
+                settlementBlock(s, e)
             }
-            .scrollIndicators(.hidden)
-            .safeAreaInset(edge: .bottom, spacing: 0) {
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("luxury-item-sheet")
+            .mbSheetFooter {
                 BrandPayBar(total: s.due, currencyCode: e.homeCurrencyCode, caption: "Due at closing",
                             holdTitle: s.owned ? "Hold to buy another" : "Hold to buy",
                             blockedReason: !s.member ? "Apply for access to buy." : (s.cash < s.due ? "Your cash is \(s.cashText)." : s.refusal),
                             askBelow: s.askBelow, identifier: "luxury-confirm", pay: { buy(s, e) })
             }
-            .accessibilityIdentifier("luxury-item-sheet")
         }
     }
 

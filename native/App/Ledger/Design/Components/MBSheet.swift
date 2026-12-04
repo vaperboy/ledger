@@ -144,6 +144,7 @@ struct MBSheet<Content: View>: View {
         .frame(height: Self.headerHeight)
         .contentShape(Rectangle())
         .gesture(dismissDrag, including: locked ? GestureMask.subviews : GestureMask.all)
+        .accessibilityElement(children: .contain)
     }
 
     private func scroller(bodyMax: CGFloat, fixed: Bool) -> some View {

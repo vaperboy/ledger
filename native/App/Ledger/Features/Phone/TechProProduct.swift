@@ -276,6 +276,7 @@ struct TechProProduct: View {
                 MBEmptyState.nothingFound(title: "This product is not sold to this company.", actionTitle: "Back to the store", action: onBack)
             }
         }
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("tp-item")
     }
 

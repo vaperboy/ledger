@@ -76,10 +76,10 @@ struct MBChatAnswerCards: View {
             }
             .opacity(blocked ? 0.4 : others ? 0.3 : 1)
             .animation(MBMotion.fade, value: chosen)
-            .accessibilityIdentifier(o.identifier ?? "chat-answer-\(options.firstIndex(where: { $0.id == o.id }) ?? 0)")
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("\(o.title). \(o.blockedReason ?? o.consequence)")
             .accessibilityAddTraits(.isButton)
+            .accessibilityIdentifier(o.identifier ?? "chat-answer-\(options.firstIndex(where: { $0.id == o.id }) ?? 0)")
     }
 
     private func face(_ o: MBChatOption) -> some View {

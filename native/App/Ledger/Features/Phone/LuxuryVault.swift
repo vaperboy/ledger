@@ -210,29 +210,24 @@ struct LuxuryInspectSheet: View {
 
     var body: some View {
         if let e = store.engine, let s = summary(e) {
-            ScrollView {
-                VStack(alignment: .leading, spacing: MB.Space.m) {
-                    photo(s)
-                    VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                        Text(s.category).mbText(.caption, color: MB.inkSoft)
-                        Text(s.name).mbText(.screenTitle).accessibilityAddTraits(.isHeader)
-                    }
-                    Text(s.useLine).mbText(.caption, color: MB.inkSoft)
-                    MBRowStack {
-                        ForEach(s.facts) { (f: LuxuryInspectSummary.Fact) in
-                            MBRow(title: f.label) { Text(f.value).mbText(.body).multilineTextAlignment(.trailing) }
-                        }
-                    }
-                    if s.showUse { useBlock(s) }
-                    if s.isCastle { castleBlock(s) }
-                    LendPieceSection(engine: e, piece: s.piece)
-                    actions(s, e)
+            VStack(alignment: .leading, spacing: MB.Space.m) {
+                photo(s)
+                VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                    Text(s.category).mbText(.caption, color: MB.inkSoft)
+                    Text(s.name).mbText(.screenTitle).accessibilityAddTraits(.isHeader)
                 }
-                .padding(.horizontal, MB.Space.page)
-                .padding(.bottom, MB.Space.l)
+                Text(s.useLine).mbText(.caption, color: MB.inkSoft)
+                MBRowStack {
+                    ForEach(s.facts) { (f: LuxuryInspectSummary.Fact) in
+                        MBRow(title: f.label) { Text(f.value).mbText(.body).multilineTextAlignment(.trailing) }
+                    }
+                }
+                if s.showUse { useBlock(s) }
+                if s.isCastle { castleBlock(s) }
+                LendPieceSection(engine: e, piece: s.piece)
+                actions(s, e)
             }
-            .scrollIndicators(.hidden)
-            .safeAreaInset(edge: .bottom, spacing: 0) { footer(s) }
+            .mbSheetFooter { footer(s) }
             .mbConfirm($pending)
             .onChange(of: useChoice) { _, v in
                 guard let v, v != s.piece.use else { return }
@@ -244,6 +239,7 @@ struct LuxuryInspectSheet: View {
                 _ = store.act { $0.setCastleOpen(pieceID: s.piece.id, open: v) }
                 store.saved(v ? "the castle is open for events." : "the castle is private.")
             }
+            .accessibilityElement(children: .contain)
             .accessibilityIdentifier("luxury-inspect-sheet")
         }
     }
@@ -321,16 +317,11 @@ struct LuxuryInspectSheet: View {
     }
 
     @ViewBuilder private func footer(_ s: LuxuryInspectSummary) -> some View {
-        VStack(spacing: MB.Space.s) {
-            if let quote = s.sellQuote {
-                MBHoldButton(title: "Hold to sell for " + store.short(quote), doneTitle: "Sold", tone: .danger, identifier: "luxury-sell", action: { sell(s) })
-            } else {
-                Text("Not for sale now.").mbText(.caption, color: MB.inkFaint)
-            }
+        if let quote = s.sellQuote {
+            MBHoldButton(title: "Hold to sell for " + store.short(quote), doneTitle: "Sold", tone: .danger, identifier: "luxury-sell", action: { sell(s) })
+        } else {
+            Text("Not for sale now.").mbText(.caption, color: MB.inkFaint)
         }
-        .padding(.horizontal, MB.Space.page).padding(.top, MB.Space.m).padding(.bottom, MB.Space.m)
-        .frame(maxWidth: .infinity)
-        .background(LinearGradient(colors: [MB.ground.opacity(0), MB.ground], startPoint: .top, endPoint: UnitPoint(x: 0.5, y: 0.3)))
     }
 
     private func sell(_ s: LuxuryInspectSummary) {

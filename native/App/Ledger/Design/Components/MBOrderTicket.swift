@@ -161,6 +161,7 @@ struct MBOrderTicket<Extra: View>: View {
     }
 
     private func land() {
+        KeyboardDismiss.hide()
         phase = .working
         Task { @MainActor in
             let result: Phase = await onHold()
