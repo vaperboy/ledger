@@ -54,7 +54,7 @@ struct ApplicantCard: View {
                 MBPortrait(face: a.face.map { MBArtKey.face($0) }, name: a.name, mood: nil, size: .m, label: a.name, ring: .none)
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
                     HStack(spacing: MB.Space.s) {
-                        Text(a.name).mbText(.name).lineLimit(1)
+                        Text(a.name).mbText(.name)
                         if !a.trialLines.isEmpty { MBStatusPill(text: "Trial seen", state: .ok) }
                     }
                     Text("\(a.age) \u{00B7} \(a.roleName) \u{00B7} \(experienceWords)").mbText(.caption, color: MB.inkSoft).lineLimit(2)
@@ -62,7 +62,7 @@ struct ApplicantCard: View {
                 Spacer(minLength: MB.Space.s)
                 VStack(alignment: .trailing, spacing: MB.Space.xxs) {
                     MBMoney(amount: a.ask, currency: currency, role: .cardFigure, kind: .cost)
-                    Text(rateWord).mbText(.caption, color: MB.inkFaint).lineLimit(1)
+                    Text(rateWord).mbText(.caption, color: MB.inkFaint)
                 }
             }
             HStack(spacing: MB.Space.m) {

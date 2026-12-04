@@ -128,7 +128,7 @@ struct BankLoansTab: View {
                 HStack(spacing: MB.Space.l) {
                     MBRingGauge(value: c.repaid, label: "Repaid", tone: c.missed > 0 ? .loss : .brass, size: .s64)
                     VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                        Text(c.name).mbText(.name).lineLimit(1)
+                        Text(c.name).mbText(.name)
                         Text(c.line).mbText(.caption).lineLimit(2)
                         if !c.interestLine.isEmpty { Text(c.interestLine).mbText(.caption).lineLimit(2) }
                     }

@@ -84,7 +84,7 @@ struct MBDecisionCard: View {
         } label: {
             HStack(spacing: MB.Space.m) {
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                    Text(o.title).mbText(.name, color: MB.ink).lineLimit(1)
+                    Text(o.title).mbText(.name, color: MB.ink)
                     if !o.effect.isEmpty { Text(o.effect).mbText(.caption, color: MB.inkSoft).lineLimit(2) }
                 }
                 Spacer(minLength: MB.Space.s)

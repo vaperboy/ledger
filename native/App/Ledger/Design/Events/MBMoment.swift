@@ -484,7 +484,7 @@ private struct MBMomentScene: View {
             let cardTop = max(150, 160 + (h - 190 - 160 - MBMomentCard.height) / 2)
             ZStack(alignment: .top) {
                 backdrop(w: w, h: h, cardMid: cardTop + MBMomentCard.height / 2)
-                MBTag(text: current.tag.isEmpty ? content.tag : current.tag)
+                MBStatusPill(text: current.tag.isEmpty ? content.tag : current.tag, state: .mark)
                     .padding(.top, 65)
                     .offset(y: phase >= MBMomentRise.headline ? 0 : -10)
                     .opacity(phase >= MBMomentRise.headline ? 1 : 0)

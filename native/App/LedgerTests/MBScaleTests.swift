@@ -7,13 +7,14 @@ final class MBScaleTests: XCTestCase {
     func testSizes() {
         XCTAssertEqual(MBTextRole.displayFigure.size, 40)
         XCTAssertEqual(MBTextRole.heroFigure.size, 30)
-        XCTAssertEqual(MBTextRole.cardFigure.size, 18)
+        XCTAssertEqual(MBTextRole.cardFigure.size, 20)
         XCTAssertEqual(MBTextRole.screenTitle.size, 17)
-        XCTAssertEqual(MBTextRole.cardTitle.size, 15)
-        XCTAssertEqual(MBTextRole.body.size, 13)
-        XCTAssertEqual(MBTextRole.caption.size, 12)
-        XCTAssertEqual(MBTextRole.micro.size, 11)
-        for role in MBTextRole.allCases { XCTAssertGreaterThanOrEqual(role.size, 11, "\(role)") }
+        XCTAssertEqual(MBTextRole.cardTitle.size, 17)
+        XCTAssertEqual(MBTextRole.body.size, 16)
+        XCTAssertEqual(MBTextRole.caption.size, 13)
+        XCTAssertEqual(MBTextRole.micro.size, 12)
+        for role in MBTextRole.allCases { XCTAssertGreaterThanOrEqual(role.size, 12, "\(role)") }
+        for role in MBTextRole.allCases { XCTAssertGreaterThanOrEqual(role.lineHeight, role.size, "\(role)") }
     }
 
     func testMetrics() {

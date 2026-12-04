@@ -154,7 +154,7 @@ struct SupplierCompanyCard: View {
             SupplierLogo(logoID: company.logoID, name: company.name)
             VStack(alignment: .leading, spacing: MB.Space.xxs) {
                 Text(company.name).mbText(.cardTitle, color: MB.ink).lineLimit(2)
-                if !company.tradeLine.isEmpty { Text(company.tradeLine).mbText(.caption, color: MB.inkSoft).lineLimit(1) }
+                if !company.tradeLine.isEmpty { Text(company.tradeLine).mbText(.caption, color: MB.inkSoft) }
             }
             Spacer(minLength: 0)
         }

@@ -57,7 +57,7 @@ struct ProfileView: View {
 
     private func take(_ r: AppRequest?) {
         switch r {
-        case .stats?, .reports(_)?: tab = .stats
+        case .stats?: tab = .stats
         default: break
         }
     }
@@ -123,7 +123,7 @@ struct ProfileView: View {
                 MBRingGauge(value: s.level.progress, label: "Level progress", tone: .brass, size: .s28, centre: nil)
                     .scaleEffect(seal)
             } trailing: {
-                Text(s.xpLine).mbText(.caption, color: MB.brass).lineLimit(1).minimumScaleFactor(0.8)
+                Text(s.xpLine).mbText(.caption, color: MB.brass)
             }
         }
         .buttonStyle(MBRowButtonStyle())

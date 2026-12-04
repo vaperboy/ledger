@@ -232,7 +232,7 @@ struct RankingsBoards: View {
             avatar(l.avatar, 36)
             VStack(alignment: .leading, spacing: MB.Space.xs) {
                 HStack(alignment: .firstTextBaseline) {
-                    Text(l.isYou ? "You" : l.name).mbText(.name, color: l.isYou ? MB.brassHi : MB.ink).lineLimit(1)
+                    Text(l.isYou ? "You" : l.name).mbText(.name, color: l.isYou ? MB.brassHi : MB.ink)
                     Spacer(minLength: MB.Space.s)
                     if l.showsFigure {
                         Text(l.valueText).mbText(.rowFigure, color: kind == .tradingResult ? MB.change(l.value) : MB.ink)

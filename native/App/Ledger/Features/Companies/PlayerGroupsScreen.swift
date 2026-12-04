@@ -180,7 +180,6 @@ struct PlayerGroupEditor: View {
             GroupCrestWell(tradeID: tradeID, size: .s78, label: name.isEmpty ? "Group crest" : name)
             Text(name.isEmpty ? "Your group" : name)
                 .mbText(.cardTitle, color: name.isEmpty ? MB.inkFaint : MB.ink)
-                .lineLimit(1)
                 .id(name)
                 .transition(.opacity)
                 .animation(MBMotion.fade, value: name)

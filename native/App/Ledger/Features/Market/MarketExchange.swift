@@ -262,7 +262,7 @@ struct MarketExchangePage: View {
     private func fillCard(_ f: MarketCloseMemory.SeenOrder) -> some View {
         HStack(spacing: MB.Space.s) {
             MBStatusPill(text: f.side == "buy" ? "Buy" : "Sell", state: f.side == "buy" ? .ok : .bad)
-            Text(f.name).mbText(.name, color: MB.ink).lineLimit(1)
+            Text(f.name).mbText(.name, color: MB.ink)
             Spacer(minLength: MB.Space.s)
             Text(f.shares.formatted()).mbText(.rowFigure, color: MB.inkBright)
             MBSeal(text: "Filled")
@@ -429,7 +429,7 @@ struct ExchangeShareCard: View {
                     .frame(width: 3, height: 34)
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
                     HStack(spacing: MB.Space.xs) {
-                        Text(row.name).mbText(.name, color: MB.ink).lineLimit(1)
+                        Text(row.name).mbText(.name, color: MB.ink)
                         if row.kind == "own" { MBStatusPill(text: "Yours", state: .live) }
                     }
                     status
@@ -488,7 +488,7 @@ struct ExchangeOrderCard: View {
             HStack(alignment: .center, spacing: MB.Space.s) {
                 Capsule().fill(buy ? MB.gain : MB.loss).frame(width: 3, height: 34)
                 MBStatusPill(text: buy ? "Buy" : "Sell", state: buy ? .ok : .bad)
-                Text(name).mbText(.name, color: MB.ink).lineLimit(1)
+                Text(name).mbText(.name, color: MB.ink)
                 Spacer(minLength: MB.Space.s)
                 Text("\(order.shares.formatted()) at " + MBMoneyFormat.price(order.limit, cur).text).mbText(.rowFigure, color: MB.inkBright).lineLimit(1)
             }
@@ -521,12 +521,12 @@ struct ExchangePositionCard: View {
         } label: {
             VStack(alignment: .leading, spacing: MB.Space.s) {
                 HStack(alignment: .firstTextBaseline) {
-                    Text(line.name).mbText(.name, color: MB.ink).lineLimit(1)
+                    Text(line.name).mbText(.name, color: MB.ink)
                     Spacer(minLength: MB.Space.s)
                     MBMoney(amount: line.value, currency: currency, role: .rowFigure)
                 }
                 HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
-                    Text("\(line.shares.formatted()) shares \u{00B7} paid " + currency.short(line.cost)).mbText(.caption, color: MB.inkSoft).lineLimit(1)
+                    Text("\(line.shares.formatted()) shares \u{00B7} paid " + currency.short(line.cost)).mbText(.caption, color: MB.inkSoft)
                     Spacer(minLength: MB.Space.s)
                     MBMoney(amount: line.result, currency: currency, role: .caption, kind: .change)
                     if let share { Text("(" + MarketFormat.percent(share) + ")").mbText(.caption, color: MB.change(line.result)) }

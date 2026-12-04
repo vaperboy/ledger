@@ -138,7 +138,7 @@ struct BrandPayerMenu: View {
     private func pill(_ payer: BrandPayer, chevron: Bool) -> some View {
         HStack(spacing: MB.Space.s) {
             Text(prefix + ":").mbText(.caption, color: MB.inkSoft)
-            Text(payer.name).mbText(.name).lineLimit(1)
+            Text(payer.name).mbText(.name)
             if chevron {
                 MBIconView(.chevron, size: MB.Icon.s, color: accent.color)
                     .rotationEffect(.degrees(90))

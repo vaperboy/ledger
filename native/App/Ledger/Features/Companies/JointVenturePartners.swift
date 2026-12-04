@@ -354,7 +354,6 @@ struct JVInviteSheet: View {
             VStack(spacing: MB.Space.s) {
                 Text(summaryLine)
                     .mbText(.bodyStrong, color: picked == nil ? MB.inkSoft : MB.ink)
-                    .lineLimit(1)
                     .frame(maxWidth: .infinity)
                 Button("Send offer") { if let f = picked { send(f) } }
                     .buttonStyle(MBPrimaryButtonStyle(size: .large))

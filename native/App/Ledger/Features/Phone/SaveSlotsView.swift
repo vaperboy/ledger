@@ -104,9 +104,9 @@ struct SaveSlotsView: View {
                 if renaming == r.id {
                     renameEditor(r)
                 } else {
-                    Text(title(r)).mbText(.name, color: MB.ink).lineLimit(1)
+                    Text(title(r)).mbText(.name, color: MB.ink)
                     if let s = r.summary {
-                        Text(line(s)).mbText(.caption, color: MB.inkSoft).lineLimit(1)
+                        Text(line(s)).mbText(.caption, color: MB.inkSoft)
                     }
                 }
             }

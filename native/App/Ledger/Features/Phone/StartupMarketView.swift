@@ -194,7 +194,7 @@ private struct StartupMarketCard: View {
         HStack(alignment: .top, spacing: MB.Space.m) {
             MBCrestWell(art: .file("trade." + row.tradeKey), size: .s44, label: row.name)
             VStack(alignment: .leading, spacing: MB.Space.xs) {
-                Text(row.name).mbText(.name).lineLimit(1)
+                Text(row.name).mbText(.name)
                 Text(row.subtitle).mbText(.caption, color: MB.inkSoft).lineLimit(2)
                 HStack(spacing: MB.Space.s) {
                     MBStatusPill(text: row.health, state: row.healthState)

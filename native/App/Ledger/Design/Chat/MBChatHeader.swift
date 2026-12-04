@@ -77,7 +77,7 @@ struct MBChatHeader: View {
     private var pill: some View {
         HStack(spacing: 6) {
             Circle().fill(statusColour).frame(width: 6, height: 6)
-            Text(statusText).mbSmallText(11, 700, statusColour)
+            Text(statusText).mbSmallText(12, 700, statusColour)
         }
         .padding(.horizontal, 9)
         .padding(.vertical, 3)

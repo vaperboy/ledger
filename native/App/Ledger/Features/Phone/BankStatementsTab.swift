@@ -67,7 +67,7 @@ struct BankCostsSummary: ScreenSummary {
 }
 
 struct BankStatementsTab: View {
-    var account: BankAccountID
+    @Binding var account: BankAccountID
     @Environment(GameStore.self) var store
     @State private var kind: ReportKind = .week
     @State private var back = 0
@@ -76,6 +76,9 @@ struct BankStatementsTab: View {
 
     var body: some View {
         VStack(spacing: MB.Space.gutter) {
+            if let c = store.summary("bank.chooser", { (e: GameEngine) -> BankChooserSummary in BankChooserSummary.make(e) }), c.rows.count > 1 {
+                accounts(c)
+            }
             MBSegmented(selection: $kind, items: ReportKind.allCases, title: { $0.title }, style: .tabs, label: "Statement period")
                 .onChange(of: kind) { _, _ in back = 0 }
             if let s = store.summary("bank.statement.\(account.id).\(kind.rawValue).\(back)", { BankStatementSummary.make($0, account: account, kind: kind, back: back) }) {
@@ -85,6 +88,21 @@ struct BankStatementsTab: View {
                 costs(c)
             }
         }
+    }
+
+    private func accounts(_ c: BankChooserSummary) -> some View {
+        MBHScroll {
+            ForEach(c.rows) { (r: BankChooserRow) in
+                MBChip(title: r.name, isSelected: r.id == account) {
+                    guard r.id != account else { return }
+                    back = 0
+                    withAnimation(MBMotion.enter) { account = r.id }
+                }
+                .accessibilityIdentifier("bank-statement-account-\(r.id.id)")
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Account")
     }
 
     @ViewBuilder private func statement(_ s: BankStatementSummary) -> some View {
@@ -98,7 +116,7 @@ struct BankStatementsTab: View {
             .frame(maxWidth: .infinity)
             .mbCard()
         } else {
-            MBEmptyState.nothingYet(
+            MBEmptyState(drawing: .emptyReports,
                          title: "No \(kind.rawValue) has closed yet. The first statement appears at the end of the first \(kind.rawValue).",
                          action: nil)
                 .padding(MB.Space.l)
@@ -202,7 +220,7 @@ struct BankStatementsTab: View {
                         ForEach(slices) { slice in
                             HStack(spacing: MB.Space.snug) {
                                 Circle().fill(slice.color).frame(width: 6, height: 6)
-                                Text(slice.label).mbText(.caption).lineLimit(1)
+                                Text(slice.label).mbText(.caption)
                                 Spacer(minLength: 4)
                                 Text("\(Int(total > 0 ? (slice.value / total * 100).rounded() : 0))%")
                                     .mbText(.micro).monospacedDigit()

@@ -162,7 +162,7 @@ private struct ChainTile: View {
         VStack(alignment: .leading, spacing: MB.Space.xxs) {
             Text(label).mbText(.caption, color: MB.inkSoft)
             Text(value).mbText(.cardFigure, color: MB.ink).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
-            if !sub.isEmpty { Text(sub).mbText(.micro, color: MB.inkFaint).lineLimit(1) }
+            if !sub.isEmpty { Text(sub).mbText(.micro, color: MB.inkFaint) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(MB.Space.m)
@@ -181,7 +181,7 @@ struct ChainFigures: View {
             VStack(alignment: .leading, spacing: MB.Space.s) {
                 Text("Profit a month").mbText(.cardTitle, color: MB.ink)
                 MBRollingFigure(value: summary.profit, currency: currency, role: .heroFigure, kind: .change)
-                Text("on revenue of \(currency.short(summary.revenue)) a month").mbText(.caption, color: MB.inkSoft).lineLimit(1)
+                Text("on revenue of \(currency.short(summary.revenue)) a month").mbText(.caption, color: MB.inkSoft)
             }
             .accessibilityElement(children: .combine)
             LazyVGrid(columns: [GridItem(.flexible(), spacing: MB.Space.s), GridItem(.flexible(), spacing: MB.Space.s)], spacing: MB.Space.s) {

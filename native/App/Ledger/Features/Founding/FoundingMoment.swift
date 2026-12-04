@@ -61,7 +61,7 @@ struct FoundingMoment: View {
                 ZStack(alignment: .top) {
                     backdrop(s, w: w, h: h, cardMid: cardTop + cardHeight / 2)
                         .opacity(stageOut ? 0 : 1)
-                    MBTag(text: "Founded · " + s.dateText)
+                    MBStatusPill(text: "Founded · " + s.dateText, state: .mark)
                         .padding(.top, tagTop)
                         .opacity(tagShown && !chromeOut ? 1 : 0)
                     title(w: w)
@@ -206,8 +206,8 @@ struct FoundingMoment: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 VStack(alignment: .trailing, spacing: MB.Space.xxs) {
-                    Text(s.cityName).mbText(.caption, color: MB.inkSoft).lineLimit(1)
-                    Text(s.opensLine).mbText(.caption, color: MB.inkSoft).lineLimit(1)
+                    Text(s.cityName).mbText(.caption, color: MB.inkSoft)
+                    Text(s.opensLine).mbText(.caption, color: MB.inkSoft)
                 }
                 .frame(maxWidth: .infinity, alignment: .trailing)
             }

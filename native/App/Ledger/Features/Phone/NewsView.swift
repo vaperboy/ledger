@@ -202,7 +202,7 @@ struct NewsView: View {
                 Text(s.dateLine).mbText(.caption, color: MB.inkSoft)
                 Spacer(minLength: MB.Space.s)
                 MBIconView(s.weatherIcon, size: MB.Icon.s, color: MB.inkSoft)
-                Text(s.weatherLine).mbText(.caption).lineLimit(1)
+                Text(s.weatherLine).mbText(.caption)
             }
             MBHairline()
         }

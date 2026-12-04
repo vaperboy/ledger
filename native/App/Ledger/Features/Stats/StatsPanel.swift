@@ -5,7 +5,6 @@ import Simulation
 struct StatsPanel: View {
     @Environment(GameStore.self) var store
     @Environment(Entitlements.self) private var ent
-    @State private var pushed: ReportKind?
 
     var body: some View {
         Group {
@@ -15,16 +14,7 @@ struct StatsPanel: View {
                 Color.clear
             }
         }
-        .navigationDestination(item: $pushed) { (k: ReportKind) in
-            ReportsContent(kind: k)
-        }
-        .task { open(store.appRequest) }
-        .onChange(of: store.appRequest) { _, r in open(r) }
         .accessibilityIdentifier("stats-app")
-    }
-
-    private func open(_ r: AppRequest?) {
-        if case .reports(let k)? = r { pushed = k }
     }
 
     private func content(_ s: StatsSummary) -> some View {
@@ -36,7 +26,7 @@ struct StatsPanel: View {
             VStack(spacing: MB.Space.gutter) {
                 StatsInsightsCards(summary: s.insights, isPro: ent.isPro)
                 totals(s)
-                links(s)
+                statementsLink
             }
         }
         .accessibilityIdentifier("stats-overview")
@@ -67,8 +57,8 @@ struct StatsPanel: View {
         if let c = best(s) {
             VStack(alignment: .leading, spacing: MB.Space.s) {
                 Text("Best company").mbText(.cardTitle, color: MB.ink)
-                Text(c.name).mbText(.name, color: MB.inkBright).lineLimit(1)
-                Text(profitText(c) + " this week").mbText(.caption, color: MB.inkSoft).lineLimit(1)
+                Text(c.name).mbText(.name, color: MB.inkBright)
+                Text(profitText(c) + " this week").mbText(.caption, color: MB.inkSoft)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
             .mbCard()
@@ -183,32 +173,17 @@ struct StatsPanel: View {
         }
     }
 
-    private func links(_ s: StatsSummary) -> some View {
-        MBRowStack {
-            NavigationLink {
-                ReportsContent()
-            } label: {
-                MBRow(title: "Reports", subtitle: "Week, month and year", chevron: true)
-            }
-            .buttonStyle(MBRowButtonStyle())
-            .accessibilityIdentifier("stats-reports")
-            NavigationLink {
-                ActivityView()
-            } label: {
-                MBRow(title: "Where the money went", chevron: true)
-            }
-            .buttonStyle(MBRowButtonStyle())
-            .accessibilityIdentifier("stats-money")
-            NavigationLink {
-                AnnualReportsScreen()
-            } label: {
-                MBRow(title: "Annual reports", chevron: true)
-            }
-            .buttonStyle(MBRowButtonStyle())
-            .accessibilityIdentifier("stats-annual")
+    private var statementsLink: some View {
+        Button {
+            MBHaptics.play(.tick)
+            store.openBank(.personal, tab: .statements)
+        } label: {
+            MBRow(title: "Bank statements", subtitle: "Every payment in and out, by company, week, month and year", chevron: true)
         }
+        .buttonStyle(MBRowButtonStyle())
         .frame(maxWidth: .infinity)
         .mbCard()
+        .accessibilityIdentifier("stats-statements")
     }
 }
 
@@ -225,8 +200,8 @@ private struct StatsCompanyRow: View {
             HStack(spacing: MB.Space.m) {
                 MBCrestWell(art: summary.crest, size: .s44, label: summary.name)
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                    Text(summary.name).mbText(.name, color: MB.ink).lineLimit(1)
-                    Text(summary.kindLine).mbText(.caption, color: MB.inkSoft).lineLimit(1)
+                    Text(summary.name).mbText(.name, color: MB.ink)
+                    Text(summary.kindLine).mbText(.caption, color: MB.inkSoft)
                 }
                 Spacer(minLength: MB.Space.xs)
                 MBSparkline(points: summary.spark, tone: summary.weekProfit < 0 ? .loss : .gain)

@@ -66,7 +66,7 @@ struct CompanyOverviewSummary: ScreenSummary {
         case ops(OpsPart)
         case tab(CompanyTab)
         case page(OverviewPage)
-        case stats
+        case finances
         case settings
         case message(Int)
         case setup
@@ -147,9 +147,9 @@ struct CompanyOverviewSummary: ScreenSummary {
         let setupLeft = co.status == .setup ? e.openingChecklist(companyID: co.id).filter { !$0.isDone }.count : 0
         let behind = e.state.loans.contains { $0.companyID == co.id && $0.int("miss") > 0 } || co.int("supCut") > 0 || co.int("loanCall") != 0
         if co.cash < 0 && co.status == .open {
-            out.append(IssueSummary(id: "cash", icon: .warning, tone: .loss, title: "Out of cash", sub: "Bills and wages are at risk: put money in or cut costs", action: "Open finances", target: .stats))
+            out.append(IssueSummary(id: "cash", icon: .warning, tone: .loss, title: "Out of cash", sub: "Bills and wages are at risk: put money in or cut costs", action: "Open finances", target: .finances))
         }
-        if behind { out.append(IssueSummary(id: "behind", icon: .warning, tone: .loss, title: "Behind on payments", sub: "Loans or suppliers", action: "Open finances", target: .stats)) }
+        if behind { out.append(IssueSummary(id: "behind", icon: .warning, tone: .loss, title: "Behind on payments", sub: "Loans or suppliers", action: "Open finances", target: .finances)) }
         if runner.nobody { out.append(IssueSummary(id: "nobody", icon: .person, tone: .loss, title: runner.title, sub: runner.why, action: "Open Team", target: .tab(.team))) }
         for m in asks.prefix(3) {
             out.append(IssueSummary(id: "ask\(m.id)", icon: .inbox, tone: .caution, title: m.title, sub: m.from.isEmpty ? "Waiting for your answer" : "From \(m.from)", action: "Decide", target: .message(m.id)))
@@ -237,7 +237,7 @@ struct CompanyOverview: View {
     var openPage: (OverviewPage) -> Void = { _ in }
     var openTab: (CompanyTab) -> Void = { _ in }
     var openOps: (OpsPart) -> Void = { _ in }
-    var openStats: () -> Void = {}
+    var openFinances: () -> Void = {}
 
     var body: some View {
         let co = company
@@ -322,9 +322,9 @@ struct CompanyOverview: View {
             guard CompanyDetailView.availableSections(company, engine).contains(.operations) else { return }
             MBHaptics.play(.select)
             openPage(p)
-        case .stats:
+        case .finances:
             MBHaptics.play(.select)
-            openStats()
+            openFinances()
         case .settings:
             MBHaptics.play(.select)
             store.push(.companySettings(company.id))

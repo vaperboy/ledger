@@ -95,9 +95,9 @@ struct ProjectTimelineDetail: View {
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: MB.Space.s), GridItem(.flexible(), spacing: MB.Space.s)], spacing: MB.Space.s) {
                     ForEach(s.figures) { (f: TimelineFigure) in
                         VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                            Text(f.label).mbText(.caption).lineLimit(1)
-                            Text(f.value).mbText(.name, color: f.soon ? MB.caution : MB.ink).lineLimit(1).minimumScaleFactor(0.8)
-                            if !f.sub.isEmpty { Text(f.sub).mbText(.caption).lineLimit(1) }
+                            Text(f.label).mbText(.caption)
+                            Text(f.value).mbText(.name, color: f.soon ? MB.caution : MB.ink)
+                            if !f.sub.isEmpty { Text(f.sub).mbText(.caption) }
                         }
                         .padding(MB.Space.m)
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -134,12 +134,12 @@ struct ProjectTimelineDetail: View {
                 .mbCard()
             } else {
                 VStack(spacing: MB.Space.s) {
-                    MBEmptyState.nothingFound(title: "This project is finished or has been decided.", action: nil)
-                    Text("Finished work is counted in the company's Projects section.").mbText(.caption)
+                    MBEmptyState.nothingFound(title: "This job or development is finished or has been decided.", action: nil)
+                    Text("Finished work is counted under the company's Sales, in Jobs or Developments.").mbText(.caption)
                 }
             }
         }
-        .mbScreen(title: found?.title ?? "Project", subtitle: found?.subtitle ?? "")
+        .mbScreen(title: found?.title ?? "Work", subtitle: found?.subtitle ?? "")
     }
 }
 

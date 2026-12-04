@@ -168,7 +168,7 @@ struct GoalsPassStrip: View {
                         RewardThumb(item: item, size: 30, opensPreview: false)
                             .id(pass.nextItemID)
                             .transition(.opacity.combined(with: .scale(scale: 0.8)))
-                        Text("Next: \(pass.nextTitle) at tier \(pass.nextTier)").mbText(.caption, color: MB.inkSoft).lineLimit(1)
+                        Text("Next: \(pass.nextTitle) at tier \(pass.nextTier)").mbText(.caption, color: MB.inkSoft)
                     }
                 }
             }

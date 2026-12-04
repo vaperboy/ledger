@@ -146,8 +146,6 @@ struct MBTradeHero: View, Equatable {
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
                     Text(summary.name)
                         .mbText(.screenTitle)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.7)
                         .textRenderer(NameRevealRenderer(elapsed: nameReveal, letterDelay: reduceMotion ? 0 : 0.03, window: reduceMotion ? 0.15 : 0.12))
                         .mbTravelTarget(id: "name-" + summary.routeKey)
                     if let currency {
@@ -183,11 +181,11 @@ struct MBTradeHero: View, Equatable {
             MBCrestWell(art: summary.crest, size: .s44, label: summary.name)
                 .opacity(summary.lightsOff ? 0.7 : 1)
             VStack(alignment: .leading, spacing: 0) {
-                Text(summary.name).mbText(.name).lineLimit(1).minimumScaleFactor(0.75)
+                Text(summary.name).mbText(.name)
                 if let currency {
                     MBMoney(amount: summary.worth, currency: currency, role: .rowFigure)
                 } else {
-                    Text(summary.kindLine).mbText(.caption, color: MB.inkSoft).lineLimit(1)
+                    Text(summary.kindLine).mbText(.caption, color: MB.inkSoft)
                 }
             }
             Spacer(minLength: 0)

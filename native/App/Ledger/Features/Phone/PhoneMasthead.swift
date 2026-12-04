@@ -20,8 +20,7 @@ struct PhoneMasthead<Figure: View>: View {
         }
         .padding(MB.Space.l)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .mbCard()
-        .mbCardTint(accent.color)
+        .mbCard(tint: accent.color)
         .overlay(alignment: .leading) {
             Capsule().fill(accent.color).frame(width: 3).padding(.vertical, MB.Space.m)
         }

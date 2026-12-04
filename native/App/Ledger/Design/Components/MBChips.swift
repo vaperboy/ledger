@@ -20,32 +20,6 @@ extension View {
     }
 }
 
-private struct MBChipPressStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .scaleEffect(configuration.isPressed ? 0.97 : 1)
-            .animation(configuration.isPressed ? MBMotion.pressDown : MBMotion.release, value: configuration.isPressed)
-            .frame(minHeight: MB.Space.touch)
-            .contentShape(Rectangle())
-            .modifier(MBChipFeedback(pressed: configuration.isPressed))
-    }
-}
-
-private struct MBChipFeedback: ViewModifier {
-    let pressed: Bool
-    @Environment(\.isEnabled) private var isEnabled
-
-    func body(content: Content) -> some View {
-        content
-            .opacity(isEnabled ? 1 : 0.45)
-            .onChange(of: pressed) { old, new in
-                guard old, !new, isEnabled else { return }
-                MBHaptics.play(.tick)
-                MBSound.play(.tap)
-            }
-    }
-}
-
 struct MBChip: View {
     let title: String
     var icon: MBIcon? = nil
@@ -77,7 +51,7 @@ struct MBChip: View {
                 }
             }
         }
-        .buttonStyle(MBChipPressStyle())
+        .buttonStyle(MBTouchPressStyle())
         .accessibilityLabel(title)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
@@ -108,8 +82,10 @@ struct MBPill: View {
     let text: String
     var direction: Direction = .flat
     var spoken: String? = nil
+    var tint: (fill: Color, ink: Color)? = nil
 
     private var fill: Color {
+        if let tint { return tint.fill }
         switch direction {
         case .up: return MB.gain
         case .down: return MB.loss
@@ -118,6 +94,7 @@ struct MBPill: View {
     }
 
     private var ink: Color {
+        if let tint { return tint.ink }
         switch direction {
         case .up: return MB.gainInk
         case .down: return MB.lossInk
@@ -130,7 +107,7 @@ struct MBPill: View {
             if direction != .flat {
                 MBTriangle(up: direction == .up).fill(ink).frame(width: 7, height: 6)
             }
-            Text(text).mbSmallText(11, 800, ink)
+            Text(text).mbSmallText(12, 800, ink)
         }
         .padding(.horizontal, 8)
         .padding(.vertical, 2)
@@ -142,7 +119,7 @@ struct MBPill: View {
 }
 
 struct MBStatusPill: View {
-    enum State { case ok, tight, bad, closed, live }
+    enum State { case ok, tight, bad, closed, live, mark }
 
     let text: String
     var state: State = .ok
@@ -155,45 +132,38 @@ struct MBStatusPill: View {
         case .bad: return MB.loss
         case .closed: return MB.inkFaint
         case .live: return MB.brassHi
+        case .mark: return MB.brass
         }
     }
 
     var body: some View {
         HStack(spacing: 6) {
             Circle().fill(dot).frame(width: 6, height: 6)
-            Text(text).mbSmallText(11, 700, dot).lineLimit(1).fixedSize(horizontal: true, vertical: false)
+            label
         }
-        .padding(.horizontal, 9)
-        .padding(.vertical, 3)
-        .frame(minHeight: 22)
+        .padding(.horizontal, state == .mark ? 10 : 9)
+        .padding(.vertical, state == .mark ? 4 : 3)
+        .frame(minHeight: state == .mark ? 26 : 22)
         .background {
-            if overPicture {
+            if state == .mark {
+                Capsule().fill(MB.brassWash)
+            } else if overPicture {
                 Capsule().fill(Color.clear).mbGlass(Capsule())
             } else {
                 Capsule().fill(MB.well)
             }
         }
-        .overlay(Capsule().strokeBorder(MB.hairStrong, lineWidth: MB.Stroke.hair))
+        .overlay(Capsule().strokeBorder(state == .mark ? MB.brassWashEdge : MB.hairStrong, lineWidth: MB.Stroke.hair))
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Status: \(text)")
+        .accessibilityLabel(state == .mark ? text : "Status: \(text)")
     }
-}
 
-struct MBTag: View {
-    let text: String
-
-    var body: some View {
-        HStack(spacing: 6) {
-            Circle().fill(MB.brass).frame(width: 6, height: 6)
+    @ViewBuilder private var label: some View {
+        if state == .mark {
             Text(text).mbText(.overline, color: MB.brass).lineLimit(1)
+        } else {
+            Text(text).mbSmallText(12, 700, dot).lineLimit(1).fixedSize(horizontal: true, vertical: false)
         }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 4)
-        .frame(minHeight: 26)
-        .background(Capsule().fill(MB.brassWash))
-        .overlay(Capsule().strokeBorder(MB.brassWashEdge, lineWidth: MB.Stroke.hair))
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(text)
     }
 }
 
@@ -247,7 +217,7 @@ struct MBBadge: View {
     var body: some View {
         let reduce = motion.reduceMotion
         Text(count > 9 ? "9+" : "\(count)")
-            .mbSmallText(11, 800, MB.lossInk)
+            .mbSmallText(12, 800, MB.lossInk)
             .fixedSize()
             .padding(.horizontal, 5)
             .frame(minWidth: 20, minHeight: 15)

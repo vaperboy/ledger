@@ -106,7 +106,7 @@ struct CompanySales: View {
                             trailing: s.marketing > 0 ? "" : "Start one", id: "sales-marketing") { sheet = .marketing }
             }
             if s.supportsAddons {
-                shortcutRow("Warranty, loans and insurance", detail: "", icon: .shield, trailing: "", id: "sales-addons") { store.push(.dealerAddons(company.id)) }
+                shortcutRow("Sale add-ons", detail: "", icon: .shield, trailing: "", id: "sales-addons") { store.push(.dealerAddons(company.id)) }
             }
         }
         .mbSheet(item: $sheet, title: { _ in sheet?.title ?? "" }, detent: .full) { (p: SalesSheet) in

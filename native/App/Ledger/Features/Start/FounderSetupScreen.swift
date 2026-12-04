@@ -278,8 +278,8 @@ struct FounderSetupScreen: View {
         return Button { chooseCountry(c) } label: {
             VStack(alignment: .leading, spacing: MB.Space.xs) {
                 Text(c.flag).mbText(.momentTitle)
-                Text(c.name).mbText(.name).lineLimit(1)
-                Text(c.code == Self.deviceRegion ? "Your region" : "Prices in \(c.currencyCode)").mbText(.caption, color: MB.inkSoft).lineLimit(1)
+                Text(c.name).mbText(.name)
+                Text(c.code == Self.deviceRegion ? "Your region" : "Prices in \(c.currencyCode)").mbText(.caption, color: MB.inkSoft)
             }
             .frame(maxWidth: .infinity, minHeight: 96, alignment: .leading)
             .mbCard()
@@ -334,7 +334,7 @@ struct FounderSetupScreen: View {
         return Button { chooseTrade(t) } label: {
             VStack(spacing: MB.Space.xs) {
                 MBCrestWell(art: .file("trade.\(t.id)"), size: .s78, label: t.name)
-                Text(t.name).mbText(.name).lineLimit(1)
+                Text(t.name).mbText(.name)
                 Text(t.line).mbText(.caption, color: MB.inkSoft).lineLimit(2).multilineTextAlignment(.center)
                 if let cost = t.startUpCost, let currency {
                     MBRollingFigure(value: cost, currency: currency, role: .rowFigure, kind: .cost)
@@ -417,7 +417,7 @@ struct FounderSetupScreen: View {
         VStack(alignment: .leading, spacing: MB.Space.m) {
             VStack(alignment: .leading, spacing: 0) {
                 Text("What happens next").mbText(.cardTitle).padding(.bottom, MB.Space.s)
-                MBRow(title: "Your first company") { Text(finalName).mbText(.body, color: MB.inkSoft).lineLimit(1) }
+                MBRow(title: "Your first company") { Text(finalName).mbText(.body, color: MB.inkSoft) }
                 if let currency {
                     MBRow(title: "Start-up cost") { MBMoney(amount: draft.termsCost ?? 0, currency: currency) }
                     if let loan = draft.termsLoan, loan > 0 {

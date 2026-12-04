@@ -49,7 +49,7 @@ struct OpenPostRow: View {
     private var header: some View {
         HStack(alignment: .center, spacing: MB.Space.s) {
             VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                Text(vacancy.title).mbText(.name).lineLimit(1)
+                Text(vacancy.title).mbText(.name)
                 Text(vacancy.detail).mbText(.caption).fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: MB.Space.s)

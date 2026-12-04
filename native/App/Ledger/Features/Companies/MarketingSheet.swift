@@ -109,9 +109,11 @@ struct MarketingSheet: View {
 
     private func header(_ s: MarketingSummary) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.xxs) {
-            HStack(alignment: .firstTextBaseline, spacing: MB.Space.xs) {
-                MBRollingFigure(value: s.total, currency: s.currency, role: .bigFigure, kind: .cost)
-                Text("a week").mbText(.caption, color: MB.inkSoft)
+            if s.total > 0.5 {
+                HStack(alignment: .firstTextBaseline, spacing: MB.Space.xs) {
+                    MBRollingFigure(value: s.total, currency: s.currency, role: .bigFigure, kind: .cost)
+                    Text("a week").mbText(.caption, color: MB.inkSoft)
+                }
             }
             Text(s.active == 0 ? "No campaigns running" : "\(s.active.countText("channel")) running").mbText(.caption, color: MB.inkSoft)
         }

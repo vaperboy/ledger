@@ -558,7 +558,7 @@ struct AuctionLadder: View, Equatable {
         let shape = RoundedRectangle(cornerRadius: MB.Radius.well, style: .continuous)
         return HStack(spacing: MB.Space.m) {
             PlayerAvatar(name: r.name, isYou: r.isMe, size: 28)
-            Text(r.name).mbText(r.isTop ? .bodyStrong : .body).lineLimit(1)
+            Text(r.name).mbText(r.isTop ? .bodyStrong : .body)
             if r.isTop { MBStatusPill(text: "Leading", state: .live) }
             Spacer(minLength: MB.Space.s)
             if let currency { MBMoney(amount: r.amount, currency: currency, role: .rowFigure, kind: .amount) }

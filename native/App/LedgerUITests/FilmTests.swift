@@ -613,12 +613,12 @@ final class FilmTests: XCTestCase {
         hold(3)
     }
 
-    func testF8A_09_ActivityFilter() {
+    func testF8A_09_StatementsFilter() {
         launch(["-ui-open", "stats", "-ui-slow", "4"])
         hold(1.5)
-        app.buttons["stats-money"].tap()
+        app.buttons["stats-statements"].tap()
         hold(1.5)
-        app.buttons["activity-kind-Wages"].tap()
+        app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'bank-statement-account-company'")).firstMatch.tap()
         hold(3)
     }
 

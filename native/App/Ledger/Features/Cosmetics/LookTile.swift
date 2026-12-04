@@ -19,7 +19,7 @@ struct LookTile<Art: View>: View {
                     .overlay(alignment: .bottomTrailing) {
                         if locked { MBIconView(.lock, size: 14, color: MB.inkSoft).padding(MB.Space.xs) }
                     }
-                Text(title).mbText(.caption, color: locked ? MB.inkFaint : MB.inkSoft).lineLimit(1).minimumScaleFactor(0.8)
+                Text(title).mbText(.caption, color: locked ? MB.inkFaint : MB.inkSoft).lineLimit(2)
                 Text(worn ? wornText : note).mbText(.caption, color: worn ? MB.gain : MB.inkFaint).lineLimit(3).multilineTextAlignment(.center)
             }
             .frame(maxWidth: .infinity, minHeight: 104, alignment: .top)

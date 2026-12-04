@@ -60,7 +60,7 @@ private struct GalleryDecreeHost: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.m) {
-            MBTag(text: "Decree")
+            MBStatusPill(text: "Decree", state: .mark)
             Text("New tax rates").mbText(.cardTitle)
             Text("Transfer tax 2.0% \u{2192} 3.0%").mbText(.body)
             Text("Gains tax 1.5% unchanged").mbText(.body, color: MB.inkSoft)

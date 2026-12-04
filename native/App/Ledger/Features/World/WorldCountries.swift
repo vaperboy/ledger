@@ -270,7 +270,7 @@ struct CountryPage: View {
             ForEach(s.figures) { (f: CountryPageSummary.Figure) in
                 VStack(spacing: MB.Space.xs) {
                     Text(f.value).mbText(.rowFigure, color: MB.inkBright).lineLimit(1).minimumScaleFactor(0.7)
-                    Text(f.label).mbText(.caption, color: MB.inkSoft).lineLimit(1).minimumScaleFactor(0.8)
+                    Text(f.label).mbText(.caption, color: MB.inkSoft)
                 }
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, MB.Space.m)

@@ -79,7 +79,7 @@ struct TransactionDetailSummary: ScreenSummary {
         let t: LedgerTransaction = d.transaction
         var link: TxLinkSummary? = nil
         if let l = t.link {
-            let subtitle: String = l.kind == "loan" ? "Loan" : (l.kind == "supplier" ? "Supplier record, under the company's Stats" : (l.kind == "payroll" ? "Payroll" : "Linked record"))
+            let subtitle: String = l.kind == "loan" ? "Loan" : (l.kind == "supplier" ? "Supplier record, under the company's Finances" : (l.kind == "payroll" ? "Payroll" : "Linked record"))
             let icon: MBIcon = l.kind == "loan" ? .bank : (l.kind == "supplier" ? .till : (l.kind == "payroll" ? .team : .document))
             link = TxLinkSummary(title: l.title, subtitle: subtitle, icon: icon)
         }

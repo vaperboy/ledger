@@ -165,7 +165,7 @@ struct AtlasApp: View {
         let full = s.count > 0 && shownActive == s.count
         return HStack(spacing: MB.Space.l) {
             ZStack {
-                MBRingGauge(value: Double(shownActive) / Double(max(1, s.count)), label: "Cover", tone: full ? .gain : .brass, size: .s96,
+                MBRingGauge(value: Double(shownActive) / Double(max(1, s.count)), label: "Insured", tone: full ? .gain : .brass, size: .s96,
                             style: .segments(max(1, s.count)))
                 MBIconView(.shield, size: MB.Icon.l, color: accent)
                 if seal {
@@ -186,7 +186,7 @@ struct AtlasApp: View {
                         Text("Uninsured losses come out of your account").mbText(.caption, color: MB.caution)
                     }
                 } else {
-                    Text("Cover opens with your first week").mbText(.body)
+                    Text("Insurance opens with your first week").mbText(.body)
                 }
             }
             Spacer(minLength: 0)

@@ -42,7 +42,7 @@ struct TradeChoiceCard: View, Equatable {
                     .padding(.horizontal, -MB.Space.l)
                     .padding(.top, -MB.Space.l)
                 VStack(alignment: .leading, spacing: MB.Space.xs) {
-                    Text(choice.name).mbText(.name, color: MB.ink).lineLimit(1)
+                    Text(choice.name).mbText(.name, color: MB.ink)
                     MBRollingFigure(value: choice.cost ?? 0, currency: currency, role: .rowFigure, kind: .cost)
                     caption
                 }
@@ -72,7 +72,7 @@ struct TradeChoiceCard: View, Equatable {
             Text("Payback \(p)").mbText(.caption, color: MB.inkSoft).lineLimit(2)
                 .transition(.opacity)
         } else {
-            Text("Working out payback").mbText(.caption, color: MB.inkFaint).lineLimit(1)
+            Text("Working out payback").mbText(.caption, color: MB.inkFaint)
         }
     }
 }

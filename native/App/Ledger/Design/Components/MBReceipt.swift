@@ -162,7 +162,7 @@ struct MBReceipt: View {
         VStack(spacing: 0) {
             HStack(spacing: MB.Space.m) {
                 MBIconTile(icon: summary.icon, accent: summary.accent, size: 44)
-                Text(summary.brand).mbText(.name).lineLimit(1)
+                Text(summary.brand).mbText(.name)
                 Spacer(minLength: 0)
             }
             MBSeal(text: "Paid", feel: nil, cue: nil)

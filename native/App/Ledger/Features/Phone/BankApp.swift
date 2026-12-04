@@ -42,6 +42,7 @@ struct BankApp: View {
         .mbScreen(title: "Bank", accent: PhoneApp.bank.mbAccent, showsBack: true)
         .navigationDestination(item: $account) { (id: BankAccountID) in
             BankAccountScreen(account: id, tab: $tab)
+                .id(id)
                 .environment(\.mbTrail, parentTrail + ["Bank"])
         }
         .onAppear { take() }

@@ -470,8 +470,8 @@ private struct FoundingPreview: View {
                 .padding(.top, -MB.Space.l)
             HStack(alignment: .top, spacing: MB.Space.s) {
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                    Text(shownName).mbText(.name, color: trade == nil && draft.name.isEmpty ? MB.inkFaint : MB.ink).lineLimit(1)
-                    Text((trade?.name ?? "No trade yet") + " · " + (summary?.cityName ?? "")).mbText(.caption, color: MB.inkSoft).lineLimit(1)
+                    Text(shownName).mbText(.name, color: trade == nil && draft.name.isEmpty ? MB.inkFaint : MB.ink)
+                    Text((trade?.name ?? "No trade yet") + " · " + (summary?.cityName ?? "")).mbText(.caption, color: MB.inkSoft)
                 }
                 .padding(.leading, MB.Space.touch + MB.Space.s)
                 Spacer(minLength: MB.Space.s)

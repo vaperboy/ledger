@@ -64,8 +64,8 @@ struct StartupSharesSection: View {
             HStack(spacing: MB.Space.m) {
                 MBCrestWell(art: .file("trade." + h.tradeKey), size: .s44, label: h.name)
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                    Text(h.name).mbText(.name).lineLimit(1)
-                    Text(h.detail).mbText(.caption, color: MB.inkSoft).lineLimit(1)
+                    Text(h.name).mbText(.name)
+                    Text(h.detail).mbText(.caption, color: MB.inkSoft)
                 }
                 Spacer(minLength: 0)
                 VStack(alignment: .trailing, spacing: MB.Space.xs) {

@@ -12,7 +12,7 @@ struct MBRecapCard: View {
 
     var body: some View {
         let content = VStack(alignment: .leading, spacing: MB.Space.xs) {
-            Text(summary.title).mbText(.caption, color: MB.inkSoft).lineLimit(1)
+            Text(summary.title).mbText(.caption, color: MB.inkSoft)
             if let figure = summary.figure {
                 MBMoney(amount: figure, currency: currency, role: .cardFigure, kind: summary.figureKind)
             }
@@ -116,7 +116,7 @@ struct MBRecapStage: View {
     private var head: some View {
         VStack(alignment: .leading, spacing: MB.Space.m) {
             VStack(alignment: .leading, spacing: MB.Space.s) {
-                MBTag(text: summary.range)
+                MBStatusPill(text: summary.range, state: .mark)
                 Text(summary.title).mbText(.momentTitle, color: MB.ink)
                     .accessibilityAddTraits(.isHeader)
                     .accessibilityFocused($titleFocused)

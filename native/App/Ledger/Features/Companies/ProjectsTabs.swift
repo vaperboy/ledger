@@ -137,7 +137,7 @@ struct ActiveVentureCard: View {
                     .mbWell(radius: 18)
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
                     Text(v.title).mbText(.name).lineLimit(2).multilineTextAlignment(.leading)
-                    Text(v.kindWord + " · " + v.line).mbText(.caption).lineLimit(1)
+                    Text(v.kindWord + " · " + v.line).mbText(.caption)
                 }
                 Spacer(minLength: MB.Space.s)
                 MBStatusPill(text: v.status, state: v.state)
@@ -153,8 +153,8 @@ struct ActiveVentureCard: View {
             HStack(alignment: .top, spacing: MB.Space.s) {
                 ForEach(v.figures, id: \.label) { (f: ActiveVenture.Figure) in
                     VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                        Text(f.label).mbText(.caption).lineLimit(1).minimumScaleFactor(0.8)
-                        Text(f.value).mbText(.name).lineLimit(1).minimumScaleFactor(0.8)
+                        Text(f.label).mbText(.caption)
+                        Text(f.value).mbText(.name)
                     }
                     .padding(MB.Space.s)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -183,7 +183,7 @@ struct ProjectsActiveSection: View {
             if active.isEmpty {
                 MBEmptyState(drawing: .emptyProjects,
                              title: hasCompanies
-                                 ? "Nothing is running. Project companies take jobs as requests come in, and win more through tenders under Bids."
+                                 ? "Nothing is running. Companies that take jobs get them as requests come in, and win more through tenders under Bids."
                                  : "No company yet. Open a company first. Its jobs, builds and developments show here with progress and time left.",
                              action: nil)
             }
@@ -215,7 +215,7 @@ struct ProjectsBidsTab: View {
                 MBEmptyState(drawing: .emptyProjects,
                              title: hasCompanies
                                  ? "No open tender for you. New tenders are posted through the weeks. More staff and equipment let you qualify for more."
-                                 : "No project companies yet. Builders and agencies bid on tenders from here.",
+                                 : "No company takes jobs yet. Builders and agencies bid on tenders from here.",
                              action: nil)
             }
             ForEach(bids.open) { (b: TenderBid) in tenderEntry(b) }
@@ -303,7 +303,7 @@ struct GroupProjectsTab: View {
         } ?? []
         let active: [ActiveVenture] = store.summary("group.projectActive") { (e: GameEngine) -> ActiveSummary in ActiveSummary(items: ProjectBoardRows.active(e)) }?.items ?? []
         VStack(alignment: .leading, spacing: MB.Space.l) {
-            MBSegmented(selection: $part, items: Part.allCases, title: { (p: Part) -> String in p.rawValue }, style: .tabs, label: "Projects")
+            MBSegmented(selection: $part, items: Part.allCases, title: { (p: Part) -> String in p.rawValue }, style: .tabs, label: "Work")
             Group {
                 switch part {
                 case .active:

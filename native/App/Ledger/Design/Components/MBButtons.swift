@@ -310,30 +310,42 @@ struct MBRoundButton: View {
             }
             .frame(width: size, height: size)
         }
-        .buttonStyle(MBRoundStyle())
+        .buttonStyle(MBTouchPressStyle(scale: 0.94))
         .accessibilityLabel(label)
     }
 }
 
-private struct MBRoundStyle: ButtonStyle {
+struct MBScalePressStyle: ButtonStyle {
+    var scale: CGFloat = 0.97
+
     func makeBody(configuration: Configuration) -> some View {
-        let pressed = configuration.isPressed
         configuration.label
-            .scaleEffect(pressed ? 0.94 : 1)
-            .animation(pressed ? MBMotion.pressDown : MBMotion.release, value: pressed)
-            .frame(minWidth: MB.Space.touch, minHeight: MB.Space.touch)
-            .contentShape(Rectangle())
-            .modifier(MBRoundFeedback(pressed: pressed))
+            .scaleEffect(configuration.isPressed ? scale : 1)
+            .animation(configuration.isPressed ? MBMotion.pressDown : MBMotion.release, value: configuration.isPressed)
     }
 }
 
-private struct MBRoundFeedback: ViewModifier {
+struct MBTouchPressStyle: ButtonStyle {
+    var scale: CGFloat = 0.97
+
+    func makeBody(configuration: Configuration) -> some View {
+        let pressed = configuration.isPressed
+        configuration.label
+            .scaleEffect(pressed ? scale : 1)
+            .animation(pressed ? MBMotion.pressDown : MBMotion.release, value: pressed)
+            .frame(minWidth: MB.Space.touch, minHeight: MB.Space.touch)
+            .contentShape(Rectangle())
+            .modifier(MBTouchFeedback(pressed: pressed))
+    }
+}
+
+private struct MBTouchFeedback: ViewModifier {
     let pressed: Bool
     @Environment(\.isEnabled) private var isEnabled
 
     func body(content: Content) -> some View {
         content
-            .opacity(isEnabled ? 1 : 0.3)
+            .opacity(isEnabled ? 1 : 0.4)
             .onChange(of: pressed) { old, new in
                 guard old, !new, isEnabled else { return }
                 MBHaptics.play(.tick)

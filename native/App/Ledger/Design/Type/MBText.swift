@@ -23,6 +23,6 @@ private struct MBTextModifier: ViewModifier {
             .lineSpacing(spacing)
             .textCase(role == .overline ? .uppercase : nil)
             .foregroundStyle(color ?? role.defaultColor)
-            .minimumScaleFactor(0.7)
+            .minimumScaleFactor(role.isFigure ? 0.7 : 1)
     }
 }

@@ -49,7 +49,7 @@ struct ChainHeadOffice: View {
                 HStack(spacing: MB.Space.m) {
                     MBCrestWell(art: EmpireArt.trade(summary.tradeID), size: .s44, label: h.title)
                     VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                        Text("Head office · \(head.cityName.isEmpty ? head.name : head.cityName)").mbText(.cardTitle, color: MB.ink).lineLimit(1)
+                        Text("Head office · \(head.cityName.isEmpty ? head.name : head.cityName)").mbText(.cardTitle, color: MB.ink)
                         Text(ChainWords.ownerText(engine, companyID: head.id)).mbText(.caption, color: MB.inkSoft)
                             .accessibilityIdentifier("chain-owner-line")
                     }
@@ -124,10 +124,10 @@ struct ChainLocationCard: View {
                 MBCrestWell(art: EmpireArt.trade(tradeID), size: .s44, label: place)
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
                     HStack(spacing: MB.Space.s) {
-                        Text(place).mbText(.name, color: MB.ink).lineLimit(1)
+                        Text(place).mbText(.name, color: MB.ink)
                         if isHead { MBStatusPill(text: "Head office", state: .live) }
                     }
-                    Text(detail).mbText(.caption, color: MB.inkSoft).lineLimit(1)
+                    Text(detail).mbText(.caption, color: MB.inkSoft)
                 }
                 Spacer(minLength: MB.Space.s)
                 if let health { MBStatusPill(text: health.title, state: ChainHealthState.of(health)) }
@@ -179,7 +179,7 @@ struct ChainLocationCard: View {
         if let name = runnerName {
             HStack(spacing: MB.Space.s) {
                 MBPortrait(face: runnerFace.map { MBArtKey.face($0) }, name: name, mood: nil, size: .xs, label: name, ring: .none)
-                Text(name).mbText(.caption, color: MB.ink).lineLimit(1)
+                Text(name).mbText(.caption, color: MB.ink)
             }
             .accessibilityElement(children: .combine)
         } else {

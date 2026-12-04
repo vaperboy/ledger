@@ -82,8 +82,8 @@ struct CarBrandList: View {
         return HStack(alignment: .center, spacing: MB.Space.m) {
             MBCrestWell(art: .file("trade.cardealer"), size: .s44, label: t.brand.name)
             VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                Text(t.brand.name).mbText(.name, color: MB.ink).lineLimit(1)
-                Text(t.brand.segment + " \u{00B7} \(t.years) years").mbText(.caption, color: MB.inkSoft).lineLimit(1)
+                Text(t.brand.name).mbText(.name, color: MB.ink)
+                Text(t.brand.segment + " \u{00B7} \(t.years) years").mbText(.caption, color: MB.inkSoft)
             }
             Spacer(minLength: MB.Space.s)
             VStack(alignment: .trailing, spacing: MB.Space.xxs) {

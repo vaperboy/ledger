@@ -20,7 +20,7 @@ struct MBChatFiguresCard: View {
         HStack(alignment: .top, spacing: MB.Space.gutter) {
             ForEach(figures) { (f: MBChatFigure) in
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(f.label).mbText(.caption, color: MB.inkSoft).lineLimit(1)
+                    Text(f.label).mbText(.caption, color: MB.inkSoft)
                     MBRollingFigure(value: f.value, format: { (v: Double) -> String in text(f, v) }, tint: tint(f.tone))
                         .mbText(.cardFigure, color: tint(f.tone))
                 }

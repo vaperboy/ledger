@@ -51,7 +51,7 @@ struct SeasonTrackSection: View {
             HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
                 Text("Tier \(s.tier)").mbText(.bigFigure).contentTransition(.numericText())
                 Text("of \(s.tierCount)").mbText(.caption, color: MB.inkSoft)
-                Text("Season \(s.season) \u{00B7} " + (s.daysLeft == 1 ? "1 day left" : "\(s.daysLeft) days left")).mbText(.caption, color: MB.inkSoft).lineLimit(1)
+                Text("Season \(s.season) \u{00B7} " + (s.daysLeft == 1 ? "1 day left" : "\(s.daysLeft) days left")).mbText(.caption, color: MB.inkSoft)
                 Spacer(minLength: MB.Space.s)
                 if s.ready > 0 {
                     Button("Claim all (\(s.ready))") { claimAll() }

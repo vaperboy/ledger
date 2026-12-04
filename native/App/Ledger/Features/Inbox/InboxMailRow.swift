@@ -55,8 +55,8 @@ struct InboxMailRow: View {
         HStack(alignment: .center, spacing: MB.Space.m) {
             leading.frame(width: MBRowMetrics.slot, height: MBRowMetrics.slot)
             VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                Text(row.title).mbText(.name, color: row.isUnread ? MB.ink : MB.inkSoft).minimumScaleFactor(1).lineLimit(1)
-                Text(subtitle).mbText(.body, color: MB.inkSoft).minimumScaleFactor(1).lineLimit(1)
+                Text(row.title).mbText(.name, color: row.isUnread ? MB.ink : MB.inkSoft)
+                Text(subtitle).mbText(.body, color: MB.inkSoft).lineLimit(2)
             }
             Spacer(minLength: MB.Space.s)
             trailing
@@ -82,7 +82,7 @@ struct InboxMailRow: View {
     private var trailing: some View {
         VStack(alignment: .trailing, spacing: MB.Space.xs) {
             if row.isOpen, !row.expiryText.isEmpty {
-                Text(row.expiryText).mbText(.caption, color: urgent ? MB.loss : MB.caution).minimumScaleFactor(1).lineLimit(1).fixedSize()
+                Text(row.expiryText).mbText(.caption, color: urgent ? MB.loss : MB.caution).fixedSize()
             } else if row.isUnread {
                 MBNewDot()
             }
@@ -135,7 +135,7 @@ struct MessageDetail: View {
                     MBIconView(row.glyph, size: 22, color: MB.ink).frame(width: 48, height: 48).mbWell(radius: 24)
                 }
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                    Text(row.sender).mbText(.name, color: MB.ink).lineLimit(1)
+                    Text(row.sender).mbText(.name, color: MB.ink)
                     Text(row.onBehalf.isEmpty ? row.age : row.age + " \u{00B7} from " + row.onBehalf).mbText(.caption, color: MB.inkFaint)
                 }
                 Spacer(minLength: 0)

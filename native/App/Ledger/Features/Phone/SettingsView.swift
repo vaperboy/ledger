@@ -103,7 +103,7 @@ struct SettingsView: View {
             HStack(spacing: MB.Space.m) {
                 AvatarHead(look: local.avatar, size: 44)
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                    Text(playerName).mbText(.cardTitle, color: MB.ink).lineLimit(1)
+                    Text(playerName).mbText(.cardTitle, color: MB.ink)
                     Text("Look, friend code and privacy").mbText(.caption, color: MB.inkSoft)
                         .fixedSize(horizontal: false, vertical: true)
                 }

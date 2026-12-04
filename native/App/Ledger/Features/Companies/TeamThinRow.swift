@@ -25,14 +25,14 @@ struct ThinPersonRow: View {
                 MBThumbnail(kind: .person, key: roleKey ?? title, size: Self.portrait, initials: name, face: face)
             }
             VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                Text((name ?? title)).mbText(.name, color: name == nil ? MB.inkSoft : MB.ink).lineLimit(1)
+                Text((name ?? title)).mbText(.name, color: name == nil ? MB.inkSoft : MB.ink)
                 if name != nil || !note.isEmpty { subline.lineLimit(2) }
             }
             Spacer(minLength: MB.Space.s)
             if let wage {
                 Text(wage).mbText(.rowFigure, color: MB.ink).lineLimit(1).minimumScaleFactor(0.8)
             }
-            if let cue { Text(cue).mbText(.body, color: MB.brass).lineLimit(1) }
+            if let cue { Text(cue).mbText(.body, color: MB.brass) }
             if chevron { MBIconView(.chevron, size: MB.Icon.s, color: MB.inkFaint) }
         }
         .padding(.vertical, MB.Space.m)

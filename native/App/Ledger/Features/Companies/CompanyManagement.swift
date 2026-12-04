@@ -328,8 +328,7 @@ struct AssistantSheet: View {
                 Spacer(minLength: 0)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .mbCard()
-            .mbCardTint(on ? MB.brass : nil)
+            .mbCard(tint: on ? MB.brass : nil)
             .contentShape(Rectangle())
         }
         .buttonStyle(MBPressStyle())
@@ -356,15 +355,14 @@ struct AssistantSheet: View {
             .buttonStyle(MBNegativeButtonStyle())
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .mbCard()
-        .mbCardTint(MB.loss)
+        .mbCard(tint: MB.loss)
     }
 
     @ViewBuilder private func hire(_ e: GameEngine, _ co: Company, _ cur: Currency) -> some View {
         let fee = cur.scaledPrice(2500)
         VStack(alignment: .leading, spacing: MB.Space.xs) {
             Text("Hire an assistant manager").mbText(.body, color: MB.ink)
-            MBTag(text: co.name + " · store")
+            MBStatusPill(text: co.name + " · store", state: .mark)
         }
         Text("Works alongside the team and takes up to two jobs off \(co.managerID == nil ? "your" : "the manager's") plate: complaints and equipment. Paid more than a worker, less than a manager. They advise; you decide.")
             .mbText(.caption, color: MB.inkSoft)

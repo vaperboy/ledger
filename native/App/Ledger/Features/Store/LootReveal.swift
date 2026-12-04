@@ -366,15 +366,3 @@ struct LootFlipCard: View {
         onFace?()
     }
 }
-
-struct RarityPill: View {
-    var rarity: MBRarity
-
-    var body: some View {
-        Text(rarity.title)
-            .mbText(.pill, color: rarity.ink)
-            .padding(.horizontal, MB.Space.s)
-            .padding(.vertical, MB.Space.xxs)
-            .background(Capsule().fill(rarity.vivid))
-    }
-}

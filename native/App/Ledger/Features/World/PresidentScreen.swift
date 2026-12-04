@@ -53,7 +53,7 @@ struct DecreeCard: View {
         ZStack {
             MB.scrim.opacity(risen ? 2.0 / 3.0 : 0).ignoresSafeArea().onTapGesture { onLeave() }
             VStack(alignment: .leading, spacing: MB.Space.m) {
-                MBTag(text: "Decree \u{00B7} " + info.date)
+                MBStatusPill(text: "Decree \u{00B7} " + info.date, state: .mark)
                 Text("New tax rates").mbText(.cardTitle)
                 line("Transfer tax", info.transferOld, info.transferNew)
                 line("Gains tax", info.gainsOld, info.gainsNew)

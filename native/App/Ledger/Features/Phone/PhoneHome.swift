@@ -135,7 +135,7 @@ struct PhoneHome: View {
             }
             .frame(maxWidth: .infinity)
         }
-        .buttonStyle(MBAppIconButtonStyle())
+        .buttonStyle(MBScalePressStyle(scale: 0.94))
         .accessibilityIdentifier("phone-app-\(app.title)")
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(app.title)

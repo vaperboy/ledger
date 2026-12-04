@@ -19,7 +19,7 @@ struct AvatarPickTile<Art: View>: View {
                     .overlay(alignment: .bottomTrailing) {
                         if locked { MBIconView(.lock, size: 14, color: MB.inkSoft).padding(MB.Space.xs) }
                     }
-                Text(title).mbText(.caption, color: locked ? MB.inkFaint : MB.inkSoft).lineLimit(1).minimumScaleFactor(0.8)
+                Text(title).mbText(.caption, color: locked ? MB.inkFaint : MB.inkSoft).lineLimit(2)
                 if !note.isEmpty { Text(note).mbText(.caption, color: MB.inkFaint).lineLimit(2).minimumScaleFactor(0.7) }
             }
             .frame(maxWidth: .infinity, minHeight: 88, alignment: .top)

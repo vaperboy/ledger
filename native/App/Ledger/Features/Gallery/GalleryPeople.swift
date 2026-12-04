@@ -12,7 +12,7 @@ extension GalleryCatalog {
             open("gallery-people-contracts", "Volume contracts", "company:cleaning:customers", showcase),
             open("gallery-people-jobs", "Jobs and tenders", "company:construction:projects", showcase),
             open("gallery-people-developments", "Developments", "company:realdev:projects", showcase),
-            open("gallery-people-group-projects", "Group projects", "group", "The group page."),
+            open("gallery-people-group-projects", "Group work", "group", "The group page."),
             GalleryEntry(id: "gallery-people-licences", title: "Licences", note: "The licences page of a cafe.", changesGame: false, run: { s, _ in
                 guard let id = s.engine?.state.companies.first(where: { $0.type == "cafe" })?.id else { return }
                 s.selectTab(.company)

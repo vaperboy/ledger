@@ -141,8 +141,7 @@ struct CompetitionReviews: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(MB.Space.l)
-        .mbCard()
-        .mbCardTint(accent.color)
+        .mbCard(tint: accent.color)
         .accessibilityElement(children: .combine)
     }
 
@@ -163,7 +162,7 @@ struct CompetitionReviews: View {
                 Text(line.text).mbText(.cardTitle).fixedSize(horizontal: false, vertical: true)
                 HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
                     MBStarRow(rating: Double(line.stars), size: 14, animated: false)
-                    Text(line.whoText).mbText(.caption, color: MB.inkSoft).lineLimit(1)
+                    Text(line.whoText).mbText(.caption, color: MB.inkSoft)
                     Spacer(minLength: 0)
                     if line.isNew { MBNewDot() }
                     Text(line.whenText).mbText(.caption, color: MB.inkFaint)

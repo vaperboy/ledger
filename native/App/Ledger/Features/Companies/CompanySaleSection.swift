@@ -187,7 +187,7 @@ struct SaleBidLadder: View, Equatable {
         return Button { onRung(r) } label: {
             HStack(spacing: MB.Space.m) {
                 well(r)
-                Text(r.buyer).mbText(.name, color: MB.ink).lineLimit(1)
+                Text(r.buyer).mbText(.name, color: MB.ink)
                 Spacer(minLength: MB.Space.s)
                 if isTop { MBStatusPill(text: "Top bid", state: .live).transition(.opacity) }
                 MBRollingFigure(value: shown, currency: currency, role: .rowFigure, feedback: false)

@@ -29,7 +29,6 @@ struct CompanySectionScreen: View {
 
     private func title(_ co: Company) -> String {
         switch section {
-        case .book: return "Book of business"
         case .energy: return co.type == "power" ? "The plant" : "The fields"
         case .salmon: return "The farm"
         case .club: return "The club"
@@ -41,7 +40,6 @@ struct CompanySectionScreen: View {
         switch section {
         case .setup:
             CompanySetupScreen(engine: e, company: co)
-        case .book: CompanyFinanceBook(engine: e, company: co)
         case .energy: CompanyEnergy(engine: e, company: co)
         case .salmon: CompanySalmon(engine: e, company: co)
         case .club: CompanyClub(engine: e, company: co)
@@ -49,69 +47,6 @@ struct CompanySectionScreen: View {
         default:
             MBEmptyState.nothingFound(title: "Nothing here", actionTitle: "Back") { dismiss() }
         }
-    }
-}
-
-struct CompanyMorePages: View {
-    @Environment(GameStore.self) var store
-    var engine: GameEngine
-    var company: Company
-    var pages: [CompanySection]
-    var ruled = false
-
-    var body: some View {
-        let available: [CompanySection] = CompanyDetailView.availableSections(company, engine)
-        let list: [CompanySection] = pages.filter { available.contains($0) }
-        if !list.isEmpty {
-            if ruled {
-                rows(list)
-            } else {
-                VStack(alignment: .leading, spacing: 0) {
-                    Text("More for this business").mbText(.cardTitle, color: MB.ink)
-                    rows(list)
-                }
-            }
-        }
-    }
-
-    @ViewBuilder private func rows(_ list: [CompanySection]) -> some View {
-        ForEach(Array(list.enumerated()), id: \.element) { (n: Int, s: CompanySection) in
-            if ruled || n > 0 { Rectangle().fill(MB.hair).frame(height: MB.Stroke.hair) }
-            Button { store.openCompany(company.id, section: s) } label: {
-                MBRow(title: s.rawValue, chevron: true) { mark(s) }
-            }
-            .buttonStyle(MBRowButtonStyle())
-            .accessibilityIdentifier("company-page-\(s)")
-        }
-    }
-
-    @ViewBuilder private func mark(_ s: CompanySection) -> some View {
-        switch s {
-        case .energy: thumbnail(heroKey)
-        case .salmon: thumbnail(.cell(sheet: "items", cell: "fishing_gear"))
-        case .book: well(.bank)
-        case .club: well(.flag)
-        default: well(.group)
-        }
-    }
-
-    private var heroKey: MBArtKey {
-        let prem = company.value("prem")
-        let m2: Double = prem["m2"].double > 0 ? prem["m2"].double : (engine.tradeInfo(companyID: company.id)?.premisesM2 ?? 0)
-        let kind: String? = prem["kind"].isNull ? engine.tradeInfo(companyID: company.id)?.premisesKind : prem["kind"].string
-        return TradeArt.hero(tradeID: company.type, premisesKind: kind, squareMetres: m2, companyID: company.id)
-    }
-
-    private func thumbnail(_ key: MBArtKey) -> some View {
-        MBArt(key)
-            .frame(width: 36, height: 36)
-            .clipShape(RoundedRectangle(cornerRadius: MB.Radius.well, style: .continuous))
-    }
-
-    private func well(_ icon: MBIcon) -> some View {
-        MBIconView(icon, size: MB.Icon.l, color: MB.brass)
-            .frame(width: 36, height: 36)
-            .background(RoundedRectangle(cornerRadius: MB.Radius.well, style: .continuous).fill(MB.well))
     }
 }
 

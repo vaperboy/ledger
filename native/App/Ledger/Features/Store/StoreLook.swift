@@ -26,7 +26,7 @@ struct StoreSectionHeader: View {
 
     var body: some View {
         HStack(spacing: MB.Space.s) {
-            Text(title).mbText(.cardTitle).lineLimit(1).accessibilityAddTraits(.isHeader)
+            Text(title).mbText(.cardTitle).accessibilityAddTraits(.isHeader)
             Spacer(minLength: 0)
             if let actionTitle, let action {
                 Button(action: action) { Text(actionTitle) }

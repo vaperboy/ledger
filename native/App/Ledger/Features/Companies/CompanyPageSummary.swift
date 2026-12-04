@@ -9,6 +9,8 @@ struct CompanyPageSummary: ScreenSummary {
     var world: WorldScene? = nil
     var tabs: [CompanyTab]
     var hasProjects: Bool
+    var workTitle: String
+    var hasBook: Bool
     var isSetup: Bool
     var exists: Bool
     var title: String
@@ -22,7 +24,7 @@ struct CompanyPageSummary: ScreenSummary {
                 companyID: companyID, routeKey: routeKey, name: "", kindLine: "", picture: .file("premises.none-small.1"),
                 crest: .file("trade.cafe"), status: .closed, statusText: "Closed", lightsOff: true, worth: 0, currencyCode: "",
                 gaugeLabel: "", gaugeFraction: 0, gaugeCentre: "", gaugeCaption: "", gaugeTone: .brass, hasGaugeData: false)
-            return CompanyPageSummary(hero: empty, tabs: [.overview], hasProjects: false, isSetup: false, exists: false, title: "", tradeName: "", contextLine: "")
+            return CompanyPageSummary(hero: empty, tabs: [.overview], hasProjects: false, workTitle: "", hasBook: false, isSetup: false, exists: false, title: "", tradeName: "", contextLine: "")
         }
         let gauge = e.tradeGauge(companyID: companyID)
         let trade = e.tradeInfo(companyID: companyID)
@@ -77,6 +79,8 @@ struct CompanyPageSummary: ScreenSummary {
             world: e.salesDesk(companyID: companyID) == nil ? e.worldScene(companyID: companyID) : nil,
             tabs: CompanyDetailView.tabs(co, e),
             hasProjects: CompanyDetailView.hasProjects(co, e),
+            workTitle: CompanyDetailView.workTitle(co, e),
+            hasBook: CompanyDetailView.hasBook(co, e),
             isSetup: co.status == .setup,
             exists: true,
             title: co.name,

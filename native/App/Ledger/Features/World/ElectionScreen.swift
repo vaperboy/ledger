@@ -140,7 +140,7 @@ struct BallotSlip: View {
                 BallotMark().stroke(MBAccent.ballot.color, style: StrokeStyle(lineWidth: 2.4, lineCap: .round)).padding(MB.Space.xxs)
             }
             .frame(width: 30, height: 30)
-            Text(name).mbText(.name).lineLimit(1)
+            Text(name).mbText(.name)
             Spacer(minLength: 0)
         }
         .padding(.horizontal, MB.Space.l)
@@ -230,7 +230,7 @@ struct ElectionScreen: View {
     private func head(_ s: ElectionSummary) -> some View {
         let names: [String] = ["Nominate", "Vote", "Count", "Result"]
         return VStack(alignment: .leading, spacing: MB.Space.m) {
-            MBTag(text: "Official ballot")
+            MBStatusPill(text: "Official ballot", state: .mark)
             Text("Election of the president").mbText(.cardTitle)
             HStack(alignment: .top, spacing: 0) {
                 ForEach(0..<4, id: \.self) { (i: Int) in
@@ -312,7 +312,7 @@ struct ElectionScreen: View {
         case .counted, .decided:
             VStack(alignment: .leading, spacing: MB.Space.s) {
                 if let name = s.winnerName {
-                    MBTag(text: s.confirmed ? "Elected" : "Leads the count")
+                    MBStatusPill(text: s.confirmed ? "Elected" : "Leads the count", state: .mark)
                     Text(name).mbText(.screenTitle)
                     Text(s.confirmed ? "The term runs \(Government.termWeeks) weeks." : "The votes are counted. The winner takes office now.")
                         .mbText(.body, color: MB.inkSoft)
@@ -604,7 +604,7 @@ struct StandForm: View {
         let fee: Double = summary.fee ?? 0
         return VStack(alignment: .leading, spacing: MB.Space.gutter) {
             VStack(alignment: .leading, spacing: MB.Space.m) {
-                MBTag(text: "Nomination paper")
+                MBStatusPill(text: "Nomination paper", state: .mark)
                 Text(summary.candidates.first { $0.isMe }?.name ?? "You").mbText(.screenTitle)
                 if !manifesto.isEmpty { Text(manifesto).mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true) }
                 ForEach(chosen.indices, id: \.self) { (i: Int) in

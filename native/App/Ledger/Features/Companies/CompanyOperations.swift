@@ -6,7 +6,7 @@ import Simulation
 
 enum OpsPart: String, CaseIterable, Hashable {
     case premises = "Premises"
-    case supply = "Suppliers", equipment = "Equipment", insurance = "Insurance and law firm", licences = "Licences"
+    case supply = "Suppliers", equipment = "Equipment", insurance = "Insurance and lawyers", licences = "Licences"
 }
 
 enum OpsWords {
@@ -110,7 +110,7 @@ struct ManageSummary: ScreenSummary {
             switch LevelGates.visibility(.insurance, e.state) {
             case .open:
                 out.append(StationSummary(id: "manage-protection", picture: .cell(sheet: "items", cell: "security_shield"), icon: .wrench, name: "Protection",
-                                          detail: "Insurance, law firm, cyber", gauge: nil, statusText: nil, statusState: nil, target: .insurance, sheet: false, leaf: nil))
+                                          detail: "Insurance, lawyers, cyber", gauge: nil, statusText: nil, statusState: nil, target: .insurance, sheet: false, leaf: nil))
             case .locked(let line):
                 out.append(StationSummary(id: "manage-protection", picture: nil, icon: .lock, name: "Protection",
                                           detail: line, gauge: nil, statusText: nil, statusState: nil, target: nil, sheet: false, leaf: nil, lock: .insurance))

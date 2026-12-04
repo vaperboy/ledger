@@ -164,7 +164,7 @@ struct CompanyOfferSheet: View {
         HStack {
             Text(label).mbText(.body, color: MB.inkSoft)
             Spacer(minLength: MB.Space.s)
-            Text(value).mbText(.bodyStrong).monospacedDigit().lineLimit(1)
+            Text(value).mbText(.bodyStrong).monospacedDigit()
         }
     }
 

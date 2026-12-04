@@ -10,13 +10,8 @@ extension ScreenShotsTests {
         appPart("app-bank-statements", "bank-tab-Statements", strip: "bank-tab-")
         phoneApp("Profile", "app-stats")
         appPart("app-stats-tab", "profile-tab-Records", strip: "profile-tab-")
-        page("app-stats-reports") { inApp("no stats-reports row") { tapMid("stats-reports") || seekText("Reports") } }
-        screen("S4-report-movements") { inApp("no stats-reports row or Transactions row") { tapMid("stats-reports") && tapText("Transactions", wait: 3) } }
-        act { _ = tapBack(); pause(0.4) }
-        screen("S4-report-bills") { inApp("no Bills and payroll row") { tapText("Bills and payroll", wait: 3) } }
-        act { _ = tapBack(); pause(0.4); _ = tapBack(); pause(0.4) }
-        page("app-stats-money") { inApp("no stats-money row") { tapMid("stats-money") || seekText("Where the money went") } }
-        page("app-stats-annual") { inApp("no stats-annual row: no finished year in this game") { tapMid("stats-annual", drags: 6) } }
+        page("app-stats-statements") { inApp("no stats-statements row") { tapMid("stats-statements") || seekText("Bank statements") } }
+        screen("app-statements-company") { inApp("no company account on the statements") { tapPrefix("bank-statement-account-company", wait: 3) } }
         phoneApp("Insurance", "app-insurance")
         phoneApp("Invest", "app-market")
         for part in ["Invest", "Exchange"] {

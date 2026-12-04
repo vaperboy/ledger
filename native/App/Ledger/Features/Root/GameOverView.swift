@@ -116,7 +116,7 @@ struct GameOverView: View {
             }
             MBScroll {
                 VStack(alignment: .leading, spacing: MB.Space.s) {
-                    MBTag(text: "Career ended · " + GameCalendar.dateString(week: endWeek))
+                    MBStatusPill(text: "Career ended · " + GameCalendar.dateString(week: endWeek), state: .mark)
                     Text("The ledger is closed").mbText(.momentTitle, color: MB.ink)
                     MBRollingFigure(value: endWorth, currency: engine.homeCurrency, role: .displayFigure, tint: endWorth < 0 ? MB.loss : nil,
                                     start: arrivedFromStage ? .value(endWorth) : .zero, duration: 1.4, feedback: false)
@@ -164,7 +164,7 @@ struct GameOverView: View {
 
     private func figureCell(_ label: String, _ value: String, tint: Color = MB.inkBright) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.xxs) {
-            Text(label).mbText(.caption, color: MB.inkSoft).lineLimit(1)
+            Text(label).mbText(.caption, color: MB.inkSoft)
             Text(value).mbText(.cardFigure, color: tint).lineLimit(1).minimumScaleFactor(0.7)
         }
         .frame(maxWidth: .infinity, alignment: .leading)

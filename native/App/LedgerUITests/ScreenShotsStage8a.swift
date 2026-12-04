@@ -65,9 +65,9 @@ extension ScreenShotsTests {
             openFromHome("market:invest")
             return ok(tapID("invest-fund-manager"), "no fund manager card")
         }
-        screen("activity") {
-            openFromHome("stats")
-            return ok(tapID("stats-money"), "no money row")
+        screen("statements-company") {
+            openFromHome("bank:personal:statements")
+            return ok(tapPrefix("bank-statement-account-company", wait: 3), "no company account on the statements")
         }
         screen("desk") {
             openFromHome("app:desk")

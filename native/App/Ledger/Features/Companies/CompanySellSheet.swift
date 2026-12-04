@@ -53,7 +53,7 @@ struct CompanySellSheet: View {
         let pct: Int = Int(saturating: percent.rounded())
         let shown = Binding<Double>(get: { percent }, set: { (v: Double) in percent = (v / 5).rounded() * 5 })
         return VStack(alignment: .leading, spacing: MB.Space.m) {
-            Text("\(co.name) \u{00B7} you own \(Int(saturating: co.ownership.rounded()))%").mbText(.caption, color: MB.inkSoft).lineLimit(1)
+            Text("\(co.name) \u{00B7} you own \(Int(saturating: co.ownership.rounded()))%").mbText(.caption, color: MB.inkSoft)
             Text(pct >= 100 ? "All of your part" : "\(pct)% of your part").mbText(.cardTitle)
             MBSlider(value: shown, range: 10...100, step: 5, marks: [], label: "Share of your part to sell")
                 .accessibilityIdentifier("sell-percent")

@@ -14,7 +14,7 @@ struct NetWorthBankCard: View, Equatable {
             MBBankCard(summary: summary.card, style: .net, skin: MBSkinCatalog.skin(season.pass.equipped[SeasonReward.Kind.bankCard.rawValue]),
                        onTap: { store.openApp(.profile, request: .stats) })
                 .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { store.events.heroFrame = $0 }
-                .accessibilityHint("Opens your stats")
+                .accessibilityHint("Opens your records")
                 .accessibilityIdentifier("home-networth")
             HomeGoalsPill(summary: goals)
         }
@@ -43,7 +43,7 @@ struct CompanyCard: View, Equatable {
                         if let world = summary.world { WorldStrip(scene: world, style: .compact) }
                     }
                 VStack(alignment: .leading, spacing: MB.Space.xs) {
-                    Text(summary.name).mbText(.name, color: MB.ink).lineLimit(1)
+                    Text(summary.name).mbText(.name, color: MB.ink)
                     HStack(alignment: .center, spacing: MB.Space.s) {
                         VStack(alignment: .leading, spacing: 0) {
                             MBRollingFigure(value: summary.weekProfit, format: { (v: Double) -> String in
@@ -104,11 +104,11 @@ struct HomeCompanyRow: View, Equatable {
                 MBCrestWell(art: summary.crest, size: .s44, label: summary.name)
                     .mbBreathe(enabled: summary.isOpen)
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                    Text(summary.name).mbText(.name, color: MB.ink).lineLimit(1)
+                    Text(summary.name).mbText(.name, color: MB.ink)
                     if summary.reason.isEmpty {
-                        Text(summary.kindLine).mbText(.caption, color: MB.inkSoft).lineLimit(1)
+                        Text(summary.kindLine).mbText(.caption, color: MB.inkSoft)
                     } else {
-                        Text(summary.reason).mbText(.caption, color: summary.status == .bad ? MB.loss : MB.caution).lineLimit(1)
+                        Text(summary.reason).mbText(.caption, color: summary.status == .bad ? MB.loss : MB.caution)
                     }
                 }
                 Spacer(minLength: MB.Space.xs)

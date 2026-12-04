@@ -262,6 +262,6 @@ struct DealerAddonsPage: View {
                 Text("This company has no sale add-ons.").mbText(.body, color: MB.inkSoft).frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
-        .mbScreen(title: "Warranty, loans and insurance", subtitle: co?.name ?? "")
+        .mbScreen(title: "Sale add-ons", subtitle: co?.name ?? "")
     }
 }

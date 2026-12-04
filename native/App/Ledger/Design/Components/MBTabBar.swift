@@ -78,7 +78,7 @@ struct MBTabBar: View {
             }
             .contentShape(Capsule())
         }
-        .buttonStyle(MBTabPressStyle())
+        .buttonStyle(MBScalePressStyle())
         .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame in
             if tab == .custom { MBRewardFlight.shared.storeTabFrame = frame }
         }
@@ -110,13 +110,5 @@ struct MBTabBar: View {
             MBSound.play(.select)
             withAnimation(MBMotion.pill) { onSelect(tab) }
         }
-    }
-}
-
-private struct MBTabPressStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .scaleEffect(configuration.isPressed ? 0.97 : 1)
-            .animation(configuration.isPressed ? MBMotion.pressDown : MBMotion.release, value: configuration.isPressed)
     }
 }

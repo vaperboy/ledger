@@ -105,7 +105,7 @@ struct BoxHaulPanel: View {
                         MBRow(title: e.count > 1 ? "\(e.count)x " + e.title : e.title, subtitle: e.kind == .gold ? "+" + e.goldTotal.formatted() : e.detail) {
                             RewardThumb(item: e.unlockable, size: 34, opensPreview: false)
                         } trailing: {
-                            RarityPill(rarity: MBRarity(e.rarity))
+                            MBPill(text: MBRarity(e.rarity).title, tint: (fill: MBRarity(e.rarity).vivid, ink: MBRarity(e.rarity).ink))
                         }
                     }
                 }

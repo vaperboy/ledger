@@ -287,7 +287,7 @@ struct WorldOverview: View {
 
     private func stat<V: View>(_ label: String, @ViewBuilder _ value: () -> V) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.xxs) {
-            Text(label).mbText(.micro, color: MB.inkFaint).lineLimit(1).minimumScaleFactor(0.8)
+            Text(label).mbText(.micro, color: MB.inkFaint)
             value()
         }
         .frame(maxWidth: .infinity, alignment: .leading)

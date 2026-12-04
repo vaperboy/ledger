@@ -5,11 +5,16 @@ import Finance
 import Simulation
 
 struct BankAccountScreen: View {
-    var account: BankAccountID
+    @State private var account: BankAccountID
     @Environment(GameStore.self) var store
     @Environment(MBEventCenter.self) private var events
     @Binding var tab: BankTab
     @State private var givingOpen = false
+
+    init(account: BankAccountID, tab: Binding<BankTab>) {
+        _account = State(initialValue: account)
+        _tab = tab
+    }
 
     var body: some View {
         let s: BankHomeSummary? = store.summary("bank.home." + account.id, { (e: GameEngine) -> BankHomeSummary in BankHomeSummary.make(e, account: account) })
@@ -59,7 +64,7 @@ struct BankAccountScreen: View {
             BankLoansTab(account: account)
         case .statements:
             VStack(spacing: MB.Space.gutter) {
-                BankStatementsTab(account: account)
+                BankStatementsTab(account: $account)
                 if s.isPersonal { givingRow }
             }
         }
@@ -111,7 +116,7 @@ struct BankAccountScreen: View {
 
     private func statementFigure<V: View>(_ label: String, @ViewBuilder _ value: () -> V) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.xxs) {
-            Text(label).mbText(.caption, color: MB.inkSoft).lineLimit(1)
+            Text(label).mbText(.caption, color: MB.inkSoft)
             value().lineLimit(1).minimumScaleFactor(0.7)
         }
         .frame(maxWidth: .infinity, alignment: .leading)

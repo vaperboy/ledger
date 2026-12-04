@@ -64,8 +64,8 @@ struct PlayerRow<Trailing: View>: View {
                 }
             }
             VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                Text(player.displayName).mbText(.name).lineLimit(1)
-                Text(player.subline(now: now)).mbText(.caption).lineLimit(1)
+                Text(player.displayName).mbText(.name)
+                Text(player.subline(now: now)).mbText(.caption)
                     .contentTransition(.opacity)
             }
             Spacer(minLength: MB.Space.s)

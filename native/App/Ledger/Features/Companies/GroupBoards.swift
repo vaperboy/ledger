@@ -130,7 +130,7 @@ struct BoardDecisions: View {
         let cur: Currency = co.map { engine.currency(for: $0) } ?? engine.homeCurrency
         return VStack(alignment: .leading, spacing: MB.Space.m) {
             Text(d.title).mbText(.cardTitle, color: MB.ink).fixedSize(horizontal: false, vertical: true)
-            if !d.advisor.isEmpty { Text(d.advisor).mbText(.caption, color: MB.inkFaint).lineLimit(1) }
+            if !d.advisor.isEmpty { Text(d.advisor).mbText(.caption, color: MB.inkFaint) }
             VStack(alignment: .leading, spacing: MB.Space.xxs) {
                 detailLine("If it passes", d.effect)
                 HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {

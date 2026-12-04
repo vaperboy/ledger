@@ -160,7 +160,7 @@ struct FranchisingSummary: ScreenSummary {
         let cities: [City] = grouped.map { (k: String, v: [Unit]) -> City in
             let sorted: [Unit] = v.sorted { $0.revenue > $1.revenue }
             let total: Double = sorted.reduce(0) { $0 + $1.revenue }
-            return City(id: k, units: sorted, revenue: total, caption: "\(sorted.count) \(sorted.count == 1 ? "unit" : "units") · \(cur.short(total)) a week")
+            return City(id: k, units: sorted, revenue: total, caption: "\(sorted.count) \(sorted.count == 1 ? "unit" : "units")" + (total > 0.5 ? " · \(cur.short(total)) a week" : ""))
         }.sorted { $0.revenue > $1.revenue }
         let standard: Franchising.TalkTerms = e.standardTalkTerms(companyID: companyID)
         let people: [Person] = e.franchiseApplicants(companyID: companyID).map { (a: Franchising.Applicant) -> Person in
@@ -175,7 +175,7 @@ struct FranchisingSummary: ScreenSummary {
             let c = e.data.countries[m["c"].string]
             let waiting: Bool = e.state.week < m["ready"].int
             return Master(id: m["c"].string, title: "\(c?.flag ?? "") \(c?.name ?? m["c"].string)",
-                          subtitle: waiting ? "Registering" : "\(m["n"].int) units · \(cur.short(m["rev"].double)) a week",
+                          subtitle: waiting ? "Registering" : "\(m["n"].int) units" + (m["rev"].double > 0.5 ? " · \(cur.short(m["rev"].double)) a week" : ""),
                           waitingWeeks: waiting ? m["ready"].int - e.state.week : nil)
         }
         let free = e.masterFranchiseCountries(companyID: companyID).filter { (c: Country) -> Bool in !rawMasters.contains { $0["c"].string == c.code } }
@@ -443,9 +443,13 @@ struct FranchisingBody: View {
             }
             Spacer(minLength: MB.Space.s)
             VStack(alignment: .trailing, spacing: MB.Space.xxs) {
-                HStack(spacing: MB.Space.xs) {
-                    MBMoney(amount: u.revenue, currency: cur, role: .rowFigure)
-                    Text("a week").mbText(.caption, color: MB.inkSoft)
+                if u.revenue > 0.5 {
+                    HStack(spacing: MB.Space.xs) {
+                        MBMoney(amount: u.revenue, currency: cur, role: .rowFigure)
+                        Text("a week").mbText(.caption, color: MB.inkSoft)
+                    }
+                } else {
+                    Text("No sales yet").mbText(.caption, color: MB.inkSoft)
                 }
                 MBMoney(amount: u.profit, currency: cur, role: .smallFigure, kind: .change)
             }

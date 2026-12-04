@@ -87,7 +87,7 @@ struct TeamWallSummary: ScreenSummary {
         }
         var wages = ""
         if let t = metrics, t.workers > 0 {
-            wages = "Wages \(cur.short(t.grossMonthlyWages)) plus taxes and cover \u{00B7} \(Int(saturating: t.totalHoursPerWeek.rounded())) h a week"
+            wages = "Wages \(cur.short(t.grossMonthlyWages)) plus employer tax and insurance \u{00B7} \(Int(saturating: t.totalHoursPerWeek.rounded())) h a week"
         }
         var places = ""
         if let w = e.workplaces(companyID: companyID), let cap = w.capacity, let free = w.free {

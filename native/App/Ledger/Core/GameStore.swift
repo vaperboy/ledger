@@ -43,7 +43,6 @@ enum AppRequest: Equatable {
     case auctionListing(String)
     case goals(tab: GoalsTab, focus: String?)
     case world(WorldSection)
-    case reports(ReportKind)
     case stats
 
     var servesCompany: Bool {

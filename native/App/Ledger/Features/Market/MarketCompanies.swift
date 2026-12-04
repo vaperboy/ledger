@@ -126,7 +126,7 @@ struct CompanyInMarketPage: View {
             VStack(alignment: .trailing, spacing: MB.Space.xs) {
                 Text(r.shareText).mbText(.rowFigure, color: MB.ink)
                 if !r.priceText.isEmpty { Text(r.priceText).mbText(.caption, color: MB.inkSoft) }
-                if r.forSale { MBTag(text: "For sale") }
+                if r.forSale { MBStatusPill(text: "For sale", state: .mark) }
             }
         })
     }
@@ -194,7 +194,7 @@ struct ShareTugBar: View {
             HStack {
                 Text("You").mbText(.micro, color: MB.inkSoft)
                 Spacer(minLength: MB.Space.s)
-                Text(rivalName).mbText(.micro, color: MB.inkSoft).lineLimit(1)
+                Text(rivalName).mbText(.micro, color: MB.inkSoft)
             }
         }
         .accessibilityElement(children: .combine)

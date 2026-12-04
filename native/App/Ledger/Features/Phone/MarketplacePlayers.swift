@@ -571,7 +571,7 @@ struct PlayerListingPage: View {
         let card = HStack(spacing: MB.Space.m) {
             PlayerAvatar(colour: l.avatarColour ?? AvatarCatalog.colour(for: l.sellerName), size: 40, seed: ArtLibrary.initials(l.sellerName))
             VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                Text(l.sellerName).mbText(.name).lineLimit(1)
+                Text(l.sellerName).mbText(.name)
                 if l.sellerOnline {
                     MBStatusPill(text: "Online", state: .live)
                 } else {
@@ -743,7 +743,7 @@ struct MarketDealsView: View {
         return VStack(alignment: .leading, spacing: MB.Space.s) {
             HStack(spacing: MB.Space.s) {
                 PlayerAvatar(colour: AvatarCatalog.colour(for: d.otherName), size: 28, seed: ArtLibrary.initials(d.otherName))
-                Text(d.otherName).mbText(.name).lineLimit(1)
+                Text(d.otherName).mbText(.name)
                 if d.otherOnline { MBStatusPill(text: "Online", state: .live) } else { MBStatusPill(text: "Offline", state: .closed) }
                 Spacer(minLength: 0)
             }

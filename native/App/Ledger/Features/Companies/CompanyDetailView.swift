@@ -6,10 +6,10 @@ import Businesses
 import Simulation
 
 enum CompanySection: String, CaseIterable, Hashable {
-    case overview = "Overview", projects = "Projects", staff = "Team", finances = "Stats", operations = "Manage"
+    case overview = "Overview", projects = "Work", staff = "Team", finances = "Finances", operations = "Manage"
     case salesMarket = "Sales"
     case marketing = "Marketing", customers = "Customers", market = "Market", setup = "Setup"
-    case properties = "Properties", book = "Book"
+    case properties = "Properties"
     case energy = "Plant", salmon = "Fish", club = "Club"
     case chain = "Chain"
 }
@@ -19,21 +19,17 @@ extension CompanySection {
         guard let s = CompanySection.allCases.first(where: { "\($0)" == key }) else { return nil }
         self = s
     }
-
-    var shortTitle: String { rawValue }
 }
 
 enum CompanyTab: String, CaseIterable, Hashable {
-    case overview = "Overview", team = "Team", manage = "Manage", sales = "Sales", stats = "Stats"
+    case overview = "Overview", team = "Team", manage = "Manage", sales = "Sales", finances = "Finances"
     var id: String { rawValue.lowercased() }
 }
 
-enum StatsPart: String, CaseIterable, Hashable { case finances = "Finances", customers = "Customers" }
-
-enum SalesPart: String, CaseIterable, Hashable { case sales = "Sales", projects = "Projects" }
+enum SalesPart: String, CaseIterable, Hashable { case sales, work, customers }
 
 enum OverviewPage: String, Hashable, Identifiable {
-    case sales = "Sales", run = "Run the place", stats = "Money and stats", customers = "Customers", projects = "Projects"
+    case sales = "Sales", run = "Run the place", finances = "Finances", customers = "Customers", work = "Work"
     var id: String { rawValue }
 }
 
@@ -42,7 +38,6 @@ struct CompanyDetailView: View {
     var companyID: Int
     var part: String? = nil
     @State private var segment: CompanyTab
-    @State private var statsPart: StatsPart = .finances
     @State private var salesPart: SalesPart = .sales
     @State private var appliedPart = false
     @State private var peers: GroupPeers?
@@ -210,10 +205,7 @@ struct CompanyDetailView: View {
                                 openPage: { (p: OverviewPage) in openPage(p, co, e) },
                                 openTab: { (t: CompanyTab) in withAnimation(MBMotion.enter) { segment = t } },
                                 openOps: { (p: OpsPart) in openOps(p) },
-                                openStats: {
-                                    statsPart = .finances
-                                    withAnimation(MBMotion.enter) { segment = .stats }
-                                })
+                                openFinances: { withAnimation(MBMotion.enter) { segment = .finances } })
                 if JointVenturePartnersCard.applies(co, e) {
                     if store.levelOpen(.jointVentures) { JointVenturePartnersCard(engine: e, company: co) } else { LevelLockCard(feature: .jointVentures) }
                 }
@@ -228,16 +220,9 @@ struct CompanyDetailView: View {
                 }
             case .sales:
                 salesContent(co, e, summary)
-            case .stats:
-                MBSegmented(selection: $statsPart, items: StatsPart.allCases, title: { (p: StatsPart) -> String in p.rawValue }, style: .tabs,
-                            label: "Stats sections", identifier: { (p: StatsPart) -> String in "stats-part-\(p.rawValue.lowercased())" })
-                switch statsPart {
-                case .finances:
-                    CompanyMoneySummary(engine: e, company: co)
-                    CompanyMorePages(engine: e, company: co, pages: [.book])
-                case .customers:
-                    CompanyCustomers(engine: e, company: co)
-                }
+            case .finances:
+                CompanyMoneySummary(engine: e, company: co)
+                if summary.hasBook { CompanyFinanceBook(engine: e, company: co) }
             }
         }
     }
@@ -246,9 +231,9 @@ struct CompanyDetailView: View {
         switch p {
         case .sales: salesPart = .sales; show(.sales)
         case .run: show(.manage)
-        case .stats: statsPart = .finances; show(.stats)
-        case .customers: statsPart = .customers; show(.stats)
-        case .projects: salesPart = .projects; show(.sales)
+        case .finances: show(.finances)
+        case .customers: salesPart = .customers; show(.sales)
+        case .work: salesPart = .work; show(.sales)
         }
     }
 
@@ -258,16 +243,22 @@ struct CompanyDetailView: View {
     }
 
     @ViewBuilder private func salesContent(_ co: Company, _ e: GameEngine, _ summary: CompanyPageSummary) -> some View {
-        if summary.hasProjects {
-            MBSegmented(selection: $salesPart, items: SalesPart.allCases, title: { (p: SalesPart) -> String in p.rawValue }, style: .tabs,
-                        label: "Sales sections", identifier: { (p: SalesPart) -> String in "sales-part-" + p.rawValue.lowercased() })
-            if salesPart == .projects {
-                CompanyProjectsPage(engine: e, company: co)
-            } else {
-                CompanySales(engine: e, company: co)
-            }
-        } else {
-            CompanySales(engine: e, company: co)
+        let parts: [SalesPart] = SalesPart.allCases.filter { (p: SalesPart) -> Bool in p != .work || summary.hasProjects }
+        let current: SalesPart = parts.contains(salesPart) ? salesPart : .sales
+        MBSegmented(selection: $salesPart, items: parts, title: { (p: SalesPart) -> String in title(p, summary) }, style: .tabs,
+                    label: "Sales sections", identifier: { (p: SalesPart) -> String in "sales-part-" + p.rawValue })
+        switch current {
+        case .sales: CompanySales(engine: e, company: co)
+        case .work: CompanyProjectsPage(engine: e, company: co)
+        case .customers: CompanyCustomers(engine: e, company: co)
+        }
+    }
+
+    private func title(_ part: SalesPart, _ summary: CompanyPageSummary) -> String {
+        switch part {
+        case .sales: return "Sales"
+        case .work: return summary.workTitle
+        case .customers: return "Customers"
         }
     }
 
@@ -282,10 +273,8 @@ struct CompanyDetailView: View {
         guard let part else { return }
         if let t = CompanyTab(rawValue: part), tabs.contains(t) { segment = t; return }
         if let p = OverviewPage(rawValue: part) {
-            if p == .customers { statsPart = .customers } else if p == .projects { salesPart = .projects }
-            return
+            if p == .customers { salesPart = .customers } else if p == .work { salesPart = .work }
         }
-        if let sp = StatsPart(rawValue: part) { statsPart = sp }
     }
 
     static func tabs(_ co: Company, _ e: GameEngine) -> [CompanyTab] {
@@ -294,13 +283,13 @@ struct CompanyDetailView: View {
         if a.contains(.staff) { out.append(.team) }
         if a.contains(.operations) || a.contains(.club) { out.append(.manage) }
         if a.contains(.operations) { out.append(.sales) }
-        out.append(.stats)
+        out.append(.finances)
         return out
     }
 
     static func isLeaf(_ s: CompanySection) -> Bool {
         switch s {
-        case .market, .setup, .book, .energy, .salmon, .club, .chain: return true
+        case .market, .setup, .energy, .salmon, .club, .chain: return true
         default: return false
         }
     }
@@ -312,8 +301,8 @@ struct CompanyDetailView: View {
         case .staff: return a.contains(.staff) ? .team : .overview
         case .operations, .properties: return (a.contains(.operations) || a.contains(.club)) ? .manage : .overview
         case .club: return a.contains(.operations) ? nil : (a.contains(.club) ? .manage : .overview)
-        case .salesMarket, .projects, .marketing: return a.contains(.operations) ? .sales : .overview
-        case .finances, .customers: return .stats
+        case .salesMarket, .projects, .marketing, .customers: return a.contains(.operations) ? .sales : .overview
+        case .finances: return .finances
         default: return nil
         }
     }
@@ -321,10 +310,10 @@ struct CompanyDetailView: View {
     static func landing(_ section: CompanySection) -> String? {
         switch section {
         case .customers: return OverviewPage.customers.rawValue
-        case .finances: return OverviewPage.stats.rawValue
+        case .finances: return OverviewPage.finances.rawValue
         case .operations: return OverviewPage.run.rawValue
         case .marketing: return OverviewPage.sales.rawValue
-        case .projects: return OverviewPage.projects.rawValue
+        case .projects: return OverviewPage.work.rawValue
         default: return nil
         }
     }
@@ -333,9 +322,17 @@ struct CompanyDetailView: View {
         availableSections(co, e).contains(.projects)
     }
 
+    static func hasBook(_ co: Company, _ e: GameEngine) -> Bool {
+        e.tradeInfo(companyID: co.id)?.family == "fin"
+    }
+
+    static func workTitle(_ co: Company, _ e: GameEngine) -> String {
+        e.projectBoard(companyID: co.id)?.isDeveloper == true ? "Developments" : "Jobs"
+    }
+
     static func availableSections(_ co: Company, _ e: GameEngine) -> [CompanySection] {
         let family = e.tradeInfo(companyID: co.id)?.family
-        var own: [CompanySection] = family == "rent" ? [.properties] : family == "fin" ? [.book] : family == "project" ? [.projects] : []
+        var own: [CompanySection] = family == "rent" ? [.properties] : family == "project" ? [.projects] : []
         switch co.type {
         case "power", "oilgas": own = [.energy]
         case "salmon": own = [.salmon]
@@ -344,7 +341,7 @@ struct CompanyDetailView: View {
         }
         if co.status == .setup { return own + [.setup, .overview, .finances] }
         if co.type == "club" { return [.overview] + own + [.finances] }
-        let extra: Set<CompanySection> = [.projects, .properties, .book, .energy, .salmon, .club, .chain, .salesMarket]
+        let extra: Set<CompanySection> = [.projects, .properties, .energy, .salmon, .club, .chain, .salesMarket]
         var list = CompanySection.allCases.filter { $0 != .setup && !extra.contains($0) }
         if !own.isEmpty { list.insert(contentsOf: own, at: 1) }
         return list

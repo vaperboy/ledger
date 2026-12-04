@@ -76,7 +76,7 @@ struct DeskRequestSheet: View {
         HStack {
             Text(label).mbText(.body, color: MB.inkSoft)
             Spacer(minLength: MB.Space.s)
-            Text(detail).mbText(.bodyStrong).lineLimit(1)
+            Text(detail).mbText(.bodyStrong)
         }
     }
 

@@ -5,7 +5,7 @@ import Simulation
 import Countries
 
 enum GroupHomeTab: String, CaseIterable, Hashable {
-    case overview = "Overview", projects = "Projects", people = "People", suppliers = "Suppliers"
+    case overview = "Overview", projects = "Work", people = "People", suppliers = "Suppliers"
 
     @MainActor static func shown(_ e: GameEngine) -> [GroupHomeTab] {
         allCases.filter { (t: GroupHomeTab) -> Bool in t != .projects || GroupProjectsTab.applies(e) }
@@ -318,8 +318,8 @@ struct GroupPeopleTab: View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
             HStack(alignment: .center, spacing: MB.Space.s) {
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                    Text(title).mbText(.cardTitle, color: MB.inkBright).lineLimit(1)
-                    if let trailing { Text(trailing).mbText(.caption, color: MB.inkSoft).lineLimit(1) }
+                    Text(title).mbText(.cardTitle, color: MB.inkBright)
+                    if let trailing { Text(trailing).mbText(.caption, color: MB.inkSoft) }
                 }
                 Spacer(minLength: MB.Space.s)
                 if let strip, lines.count > 1 { staffStrip(strip, lines) }

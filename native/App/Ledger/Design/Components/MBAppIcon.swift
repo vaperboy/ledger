@@ -72,11 +72,3 @@ struct MBAppIcon: View {
         .accessibilityAddTraits(.isButton)
     }
 }
-
-struct MBAppIconButtonStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .scaleEffect(configuration.isPressed ? 0.94 : 1)
-            .animation(configuration.isPressed ? MBMotion.pressDown : MBMotion.release, value: configuration.isPressed)
-    }
-}

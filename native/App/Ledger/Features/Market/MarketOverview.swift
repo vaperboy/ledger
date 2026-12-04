@@ -262,7 +262,7 @@ struct MarketSignalCard: View {
             }
             .overlay(alignment: .topTrailing) {
                 if forSale && tagShown {
-                    MBTag(text: "For sale").padding(MB.Space.s).transition(.opacity.combined(with: .scale(scale: 0.9)))
+                    MBStatusPill(text: "For sale", state: .mark).padding(MB.Space.s).transition(.opacity.combined(with: .scale(scale: 0.9)))
                 }
             }
             .contentShape(Rectangle())

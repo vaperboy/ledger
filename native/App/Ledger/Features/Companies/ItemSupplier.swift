@@ -539,9 +539,9 @@ struct SupplierPopup: View {
         return low...max(low, high)
     }
 
-    private func weeklyCost(_ s: SupplierSheet) -> String {
+    private func weeklyCost(_ s: SupplierSheet) -> String? {
         let base: Double = s.marketWeekly * (pricePercent / 100) * units / Double(max(1, s.need))
-        return s.currency.short(base)
+        return base > 0.5 ? s.currency.short(base) : nil
     }
 
     private func offerView(_ c: SupplierChoice, _ s: SupplierSheet) -> some View {
@@ -560,7 +560,7 @@ struct SupplierPopup: View {
             stepper("Price", value: $pricePercent, range: priceRange(listing), unit: "% of market", label: "Price as a share of the market price")
             stepper("Units", value: $units, range: floor...ceiling, unit: " a week", label: "Units a week")
             stepper("For", value: $weeks, range: 1...52, unit: " weeks", label: "Weeks the contract runs")
-            MBRow(title: "About", trailing: { Text(weeklyCost(s) + " a week").mbText(.rowFigure, color: MB.ink) })
+            if let cost = weeklyCost(s) { MBRow(title: "About", trailing: { Text(cost + " a week").mbText(.rowFigure, color: MB.ink) }) }
             if c.fit == .mayFallShort { Text("They are close to full. Some weeks they may deliver less than you need.").mbText(.caption, color: MB.caution) }
             Text("They answer in a few days. Nothing is signed until they accept.").mbText(.caption, color: MB.inkSoft)
             if let message { Text(message).mbText(.caption, color: MB.loss) }
@@ -587,7 +587,7 @@ struct SupplierPopup: View {
             stepper("Price", value: $pricePercent, range: 50...200, unit: "% of market", label: "Price as a share of the market price")
             stepper("Units", value: $units, range: 1...Double(SalesDesk.maxWeeklyUnits), unit: " a week", label: "Units a week")
             stepper("For", value: $weeks, range: 1...52, unit: " weeks", label: "Weeks the contract runs")
-            MBRow(title: "About", trailing: { Text(weeklyCost(s) + " a week").mbText(.rowFigure, color: MB.ink) })
+            if let cost = weeklyCost(s) { MBRow(title: "About", trailing: { Text(cost + " a week").mbText(.rowFigure, color: MB.ink) }) }
             if let message { Text(message).mbText(.caption, color: MB.loss) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

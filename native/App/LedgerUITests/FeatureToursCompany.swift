@@ -2,7 +2,7 @@ import XCTest
 
 extension FeatureToursTests {
 
-    private var sections: [String] { ["overview", "team", "manage", "sales", "stats"] }
+    private var sections: [String] { ["overview", "team", "manage", "sales", "finances"] }
 
     func testT10_CompanySections() {
         for (part, label) in [("Caf", "Cafe"), ("Gym", "Gym")] {
@@ -20,14 +20,20 @@ extension FeatureToursTests {
                 }
                 step("company \(label): section \(sec) health") { opened ? health("company \(label) \(sec)") : .skip("company not opened") }
             }
-            for p in ["finances", "customers"] {
-                step("company \(label): Stats part \(p)") {
+            for p in ["sales", "customers"] {
+                step("company \(label): Sales part \(p)") {
                     guard opened else { return .skip("company not opened") }
-                    guard tapID("company-tab-stats") else { return .fail("no company-tab-stats button") }
-                    guard tapID("stats-part-\(p)") else { return .skip("no \(p) part for this company") }
-                    guard isSelected("company-tab-stats") else { return .fail("the \(p) part left the Stats section") }
-                    return health("company \(label) stats \(p)")
+                    guard tapID("company-tab-sales") else { return .fail("no company-tab-sales button") }
+                    guard tapID("sales-part-\(p)") else { return .fail("no sales-part-\(p) segment") }
+                    guard isSelected("company-tab-sales") else { return .fail("the \(p) part left the Sales section") }
+                    return health("company \(label) sales \(p)")
                 }
+            }
+            step("company \(label): Finances links to the bank statements") {
+                guard opened else { return .skip("company not opened") }
+                guard tapID("company-tab-finances") else { return .fail("no company-tab-finances button") }
+                guard bringIn({ (h: Hit) -> Bool in h.id == "finances-statements" }, wait: 4) != nil else { return .fail("no finances-statements row on Finances") }
+                return .pass()
             }
             step("company \(label): one Back returns to Home from any section") {
                 guard opened else { return .skip("company not opened") }
@@ -145,9 +151,9 @@ extension FeatureToursTests {
             guard tapBack() else { return .fail("no Back on Settings") }
             return isSelected("company-tab-team") ? h : .fail("Back did not return to Team: \(signature().text)")
         }
-        step("company: Stats no longer hides the settings") {
-            guard openCompany("Caf"), tapID("company-tab-stats") else { return .skip("no company / Stats section") }
-            return has("finances-settings", wait: 2) ? .fail("a settings strip is still inside Stats") : .pass()
+        step("company: Finances no longer hides the settings") {
+            guard openCompany("Caf"), tapID("company-tab-finances") else { return .skip("no company / Finances section") }
+            return has("finances-settings", wait: 2) ? .fail("a settings strip is still inside Finances") : .pass()
         }
         step("manage: no close button on Manage") {
             guard openManage() else { return .skip("no company / Manage section") }

@@ -70,8 +70,8 @@ struct PersonCard: View {
         HStack(alignment: .center, spacing: MB.Space.m) {
             portrait
             VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                Text((name ?? "Vacant")).mbText(.name, color: name == nil ? MB.inkSoft : MB.ink).lineLimit(1)
-                Text((role + " \u{00B7} " + scope)).mbText(.caption, color: MB.inkSoft).lineLimit(1)
+                Text((name ?? "Vacant")).mbText(.name, color: name == nil ? MB.inkSoft : MB.ink)
+                Text((role + " \u{00B7} " + scope)).mbText(.caption, color: MB.inkSoft)
                 if !note.isEmpty {
                     Text(note).mbText(.caption, color: noteTint)
                         .fixedSize(horizontal: false, vertical: true).multilineTextAlignment(.leading)

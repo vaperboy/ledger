@@ -489,9 +489,9 @@ enum GalleryCatalog {
                                                        text: "An invoice was paid in full.", amount: 12400, isLarge: true))
                              }),
             ]),
-            GallerySection(id: "reports", title: "Reports", entries: [
-                GalleryEntry(id: "gallery-reports-week", title: "Reports: week", note: "The week overview.", changesGame: false,
-                             run: { s, _ in s.openApp(.profile, request: .reports(.week)) }),
+            GallerySection(id: "statements", title: "Statements", entries: [
+                GalleryEntry(id: "gallery-statements-week", title: "Bank statements", note: "Every payment in and out.", changesGame: false,
+                             run: { s, _ in s.openBank(.personal, tab: .statements) }),
             ]),
             GallerySection(id: "chat", title: "Chat", entries: [
                 chat("gallery-chat-decision", "Chat: decision", "A decision with three answers.", MBTalkSamples.decision),
@@ -523,7 +523,7 @@ enum GalleryCatalog {
                                  }
                              }),
             ]),
-            GallerySection(id: "stats", title: "Stats", entries: [
+            GallerySection(id: "stats", title: "Records", entries: [
                 screen("stats").withID("gallery-stats-open"),
                 GalleryEntry(id: "gallery-review", title: "Quarterly review", note: "Three graded targets appear one after another.", changesGame: false,
                              run: { s, ent in

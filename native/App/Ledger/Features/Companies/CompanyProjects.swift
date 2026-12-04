@@ -29,7 +29,7 @@ struct CompanyProjects: View {
                 JobList(engine: engine, company: company, board: board, bids: summary?.tenders ?? [])
             }
         } else {
-            MBEmptyState(drawing: .emptyProjects, title: "This business does not take projects.", action: nil)
+            MBEmptyState(drawing: .emptyProjects, title: "This business takes no jobs or developments.", action: nil)
         }
     }
 }
@@ -89,7 +89,7 @@ private struct JobList: View {
 
     private func tile<C: View>(_ label: String, @ViewBuilder _ content: () -> C) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.xxs) {
-            Text(label).mbText(.caption).lineLimit(1)
+            Text(label).mbText(.caption)
             content()
         }
         .padding(MB.Space.s)
@@ -107,8 +107,8 @@ private struct JobList: View {
         let currency: Currency = engine.currency(for: company)
         return HStack(alignment: .center, spacing: MB.Space.m) {
             VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                Text(j.title).mbText(.name).lineLimit(1)
-                Text(subtitle(j)).mbText(.caption).lineLimit(1)
+                Text(j.title).mbText(.name)
+                Text(subtitle(j)).mbText(.caption)
                 if j.held { MBStatusPill(text: "Held up", state: .tight) }
             }
             Spacer(minLength: MB.Space.s)
@@ -193,11 +193,11 @@ private struct DevelopmentList: View {
             HStack(alignment: .firstTextBaseline) {
                 Text("Developments").mbText(.cardTitle)
                 Spacer(minLength: MB.Space.s)
-                Button("Start a project") { showStart = true }.buttonStyle(MBSecondaryButtonStyle(size: .small))
+                Button("Start a development") { showStart = true }.buttonStyle(MBSecondaryButtonStyle(size: .small))
             }
             if active.isEmpty {
-                MBEmptyState(drawing: .emptyProjects, title: "No project yet. Buy land, wait for zoning, build, then sell.",
-                             actionTitle: "Start a project", action: { showStart = true })
+                MBEmptyState(drawing: .emptyProjects, title: "No development yet. Buy land, wait for zoning, build, then sell.",
+                             actionTitle: "Start a development", action: { showStart = true })
                 .mbCard()
                 .accessibilityIdentifier("empty-projects")
             }
@@ -236,7 +236,7 @@ private struct DevelopmentList: View {
 
     private func figureTile<C: View>(_ label: String, @ViewBuilder _ content: () -> C) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.xxs) {
-            Text(label).mbText(.caption).lineLimit(1)
+            Text(label).mbText(.caption)
             content()
         }
         .padding(MB.Space.s)
@@ -248,10 +248,10 @@ private struct DevelopmentList: View {
         let size = sizes[sizeIndex].factor
         let fin = financed
         switch store.act({ $0.startDevelopment(companyID: company.id, size: size, financed: fin) }) {
-        case .started?: store.show("Project started. Zoning takes about six months.", tone: "good"); showStart = false
+        case .started?: store.show("Development started. Zoning takes about six months.", tone: "good"); showStart = false
         case .notEnoughCash?: MBHaptics.play(.refuse); store.show("Not enough cash in the company.", tone: "warn")
-        case .loanRefused?: MBHaptics.play(.refuse); store.show("The bank will not lend that much. Try a smaller project or fund it with equity.", tone: "warn")
-        default: MBHaptics.play(.refuse); store.show("The company must be open to start a project.", tone: "warn")
+        case .loanRefused?: MBHaptics.play(.refuse); store.show("The bank will not lend that much. Try a smaller development or fund it with equity.", tone: "warn")
+        default: MBHaptics.play(.refuse); store.show("The company must be open to start a development.", tone: "warn")
         }
     }
 
@@ -307,7 +307,7 @@ private struct DevelopmentList: View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
             HStack(alignment: .center, spacing: MB.Space.m) {
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                    Text(p.name).mbText(.name).lineLimit(1)
+                    Text(p.name).mbText(.name)
                     Text(stageText(p)).mbText(.caption, color: p.delayWeeks > 0 ? MB.caution : MB.inkSoft)
                 }
                 Spacer(minLength: MB.Space.s)

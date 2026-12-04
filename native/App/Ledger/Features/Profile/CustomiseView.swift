@@ -179,7 +179,7 @@ struct CustomiseView: View {
                     .overlay(alignment: .top) {
                         if item.worn { MBStatusPill(text: "Wearing", state: .ok, overPicture: true).offset(y: -11) }
                     }
-                Text(item.title).mbText(.caption, color: locked ? MB.inkFaint : MB.inkSoft).lineLimit(1).frame(width: 96)
+                Text(item.title).mbText(.caption, color: locked ? MB.inkFaint : MB.inkSoft).lineLimit(2).frame(width: 96)
             }
             .scaleEffect(motion.reduceMotion ? 1 : (isCentred ? 1.06 : 0.94))
             .animation(MBMotion.enter, value: isCentred)

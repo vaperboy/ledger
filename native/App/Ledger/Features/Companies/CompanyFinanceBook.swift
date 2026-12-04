@@ -33,8 +33,8 @@ struct CompanyFinanceBook: View {
         HStack(alignment: .top, spacing: MB.Space.m) {
             Capsule().fill(MB.caution).frame(width: 3)
             MBIconView(.gavel, size: MB.Icon.l, color: MB.caution)
-            Text(b.kind == .insurer ? "The regulator restricts the company: solvency is too low, so new business is cut in half. Put capital into the company under Stats."
-                                    : "The regulator warns about the capital ratio. Put equity into the company under Stats, or lend less.")
+            Text(b.kind == .insurer ? "The regulator restricts the company: solvency is too low, so new business is cut in half. Put capital into the company under Finances."
+                                    : "The regulator warns about the capital ratio. Put equity into the company under Finances, or lend less.")
                 .mbText(.body, color: MB.ink).fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -66,7 +66,7 @@ struct CompanyFinanceBook: View {
                         MBSwitch(isOn: Binding(get: { p.isOffered }, set: { _ in confirmToggle(p, cur) }), label: "Offered")
                     }
                 }
-                MBInfoLine("Each product needs approval, and each seller must be verified.", title: "How insurance works",
+                MBInfoLine("Each product needs approval, and each seller must be verified.", title: "How an insurer works",
                      full: "Each product needs the regulator's approval, and each salesperson must be verified before selling it. Big storms can hit many policies at once. Premiums minus claims is your profit. Your other companies can buy insurance here.")
             }
             .frame(maxWidth: .infinity, alignment: .leading)

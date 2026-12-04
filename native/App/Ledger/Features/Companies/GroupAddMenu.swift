@@ -32,7 +32,7 @@ struct GroupAddMenu: View {
                     .mbWell(radius: 22)
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
                     Text(title).mbText(.name, color: MB.ink)
-                    Text(line).mbText(.caption, color: MB.inkSoft).lineLimit(1)
+                    Text(line).mbText(.caption, color: MB.inkSoft)
                 }
                 Spacer(minLength: MB.Space.s)
             }

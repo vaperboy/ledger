@@ -81,7 +81,7 @@ struct DecisionSheet: View {
             MBPortrait(manager: outcome?.mood ?? s.mood, size: .m)
             VStack(alignment: .leading, spacing: MB.Space.xxs) {
                 Text(MBManager.name).mbText(.name, color: MB.ink)
-                Text(s.role).mbText(.caption, color: MB.inkSoft).lineLimit(1)
+                Text(s.role).mbText(.caption, color: MB.inkSoft)
             }
             Spacer(minLength: 0)
         }

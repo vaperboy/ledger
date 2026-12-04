@@ -80,7 +80,7 @@ struct GovernmentNewsSection: View {
     private func leadStory(_ n: GovNewsSummary.Line, order: Int) -> some View {
         staggered(
             VStack(alignment: .leading, spacing: MB.Space.m) {
-                MBTag(text: n.toneWord + " \u{00B7} " + n.date)
+                MBStatusPill(text: n.toneWord + " \u{00B7} " + n.date, state: .mark)
                 Text(n.text).mbText(.momentTitle, color: MB.ink).fixedSize(horizontal: false, vertical: true)
             }
             .frame(maxWidth: .infinity, alignment: .leading)

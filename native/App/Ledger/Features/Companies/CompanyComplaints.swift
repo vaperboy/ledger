@@ -174,9 +174,9 @@ struct ChainStaffShortages: View {
             if let from = g.spareAt {
                 MBHairline()
                 HStack(spacing: MB.Space.s) {
-                    Text(storeName(from)).mbText(.caption).lineLimit(1)
+                    Text(storeName(from)).mbText(.caption)
                     MBIconView(.chevron, size: 11, color: MB.inkFaint)
-                    Text(storeName(g.storeID)).mbText(.caption).lineLimit(1)
+                    Text(storeName(g.storeID)).mbText(.caption)
                     Spacer(minLength: 8)
                     Button("Move one") { move(from: from, to: g.storeID, role: g.role) }.buttonStyle(MBSecondaryButtonStyle())
                 }

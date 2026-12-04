@@ -122,6 +122,7 @@ struct CompanyMoneySummary: View {
         if s.recordCount > 0 { out.append(MBGridItem(id: "records", span: .half, kind: .half, priority: 4)) }
         if s.stats != nil { out.append(MBGridItem(id: "legal", span: .full, kind: .fit, priority: 6)) }
         out.append(MBGridItem(id: "labour", span: .full, kind: .fit, priority: 7))
+        out.append(MBGridItem(id: "statements", span: .full, kind: .fit, priority: 8))
         return out
     }
 
@@ -133,6 +134,7 @@ struct CompanyMoneySummary: View {
         case "owed": owed(s, cur)
         case "records": records(s)
         case "legal": CompanyLegalCard(summary: s, currency: cur, company: company)
+        case "statements": statements
         default: CompanyLabourCard(engine: engine, company: company)
         }
     }
@@ -157,6 +159,19 @@ struct CompanyMoneySummary: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .mbCard()
         .accessibilityIdentifier("finances-headline")
+    }
+
+    private var statements: some View {
+        Button {
+            MBHaptics.play(.tick)
+            store.openBank(.company(company.id), tab: .statements)
+        } label: {
+            MBRow(title: "Bank statements", subtitle: "Every payment in and out of \(company.name)", chevron: true)
+        }
+        .buttonStyle(MBRowButtonStyle())
+        .frame(maxWidth: .infinity)
+        .mbCard()
+        .accessibilityIdentifier("finances-statements")
     }
 
     private func figure<V: View>(_ label: String, _ value: V) -> some View {

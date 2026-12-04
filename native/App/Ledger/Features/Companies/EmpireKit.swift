@@ -88,7 +88,7 @@ struct OwnershipBar: View, Equatable {
                 ForEach(Array(segments.prefix(4))) { (s: Segment) in
                     HStack(spacing: MB.Space.s) {
                         Circle().fill(colours[s.id] ?? MB.inkSoft).frame(width: 6, height: 6)
-                        Text(s.isYou ? "You" : s.label).mbText(.caption, color: MB.inkSoft).lineLimit(1)
+                        Text(s.isYou ? "You" : s.label).mbText(.caption, color: MB.inkSoft)
                         Text("\(Int(s.percent.rounded()))%").mbText(.smallFigure, color: MB.ink)
                     }
                 }

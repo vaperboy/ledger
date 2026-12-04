@@ -118,9 +118,9 @@ struct LiveListingCard: View {
                         if listing.mine {
                             MBStatusPill(text: "Yours", state: .live)
                         } else {
-                            Text(listing.ownerName).mbText(.micro, color: MB.inkSoft).lineLimit(1)
+                            Text(listing.ownerName).mbText(.micro, color: MB.inkSoft)
                         }
-                        Text(listing.name).mbText(.name, color: MB.ink).lineLimit(1)
+                        Text(listing.name).mbText(.name, color: MB.ink)
                     }
                     Spacer(minLength: MB.Space.s)
                     MarketPriceFigure(value: listing.price * currency.rate, currency: currency, role: .rowFigure)
@@ -131,7 +131,7 @@ struct LiveListingCard: View {
                         MBSparkline(points: history, tone: marketTone(listing.change >= 0)).frame(width: 64, height: 28)
                     }
                     Text("Cap " + currency.short(listing.marketCap * currency.rate) + " \u{00B7} Vol " + listing.volume.formatted())
-                        .mbText(.caption, color: MB.inkSoft).lineLimit(1)
+                        .mbText(.caption, color: MB.inkSoft)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -239,7 +239,7 @@ struct ExchangeLivePage: View {
                 let buy: Bool = o.side == "buy"
                 HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
                     MBStatusPill(text: buy ? "Buy" : "Sell", state: buy ? .ok : .bad)
-                    Text(o.name).mbText(.name, color: MB.ink).lineLimit(1)
+                    Text(o.name).mbText(.name, color: MB.ink)
                     Spacer(minLength: MB.Space.s)
                     Text("Sending").mbText(.caption, color: MB.inkSoft)
                     Text("\(o.remaining.formatted()) at " + ExchangeLive.price(o.price, cur)).mbText(.rowFigure, color: MB.inkBright).lineLimit(1)
@@ -256,7 +256,7 @@ struct ExchangeLivePage: View {
                 VStack(alignment: .leading, spacing: MB.Space.s) {
                     HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
                         MBStatusPill(text: buy ? "Buy" : "Sell", state: buy ? .ok : .bad)
-                        Text(o.name).mbText(.name, color: MB.ink).lineLimit(1)
+                        Text(o.name).mbText(.name, color: MB.ink)
                         Spacer(minLength: MB.Space.s)
                         Text("\(o.remaining.formatted()) at " + ExchangeLive.price(o.price, cur)).mbText(.rowFigure, color: MB.inkBright).lineLimit(1)
                     }
@@ -282,12 +282,12 @@ struct ExchangeLivePage: View {
                 let result: Double = h.value - h.cost
                 VStack(alignment: .leading, spacing: MB.Space.s) {
                     HStack(alignment: .firstTextBaseline) {
-                        Text(h.name).mbText(.name, color: MB.ink).lineLimit(1)
+                        Text(h.name).mbText(.name, color: MB.ink)
                         Spacer(minLength: MB.Space.s)
                         MBRollingFigure(value: h.value * cur.rate, currency: cur, role: .rowFigure)
                     }
                     HStack(alignment: .firstTextBaseline) {
-                        Text("\(h.shares.formatted()) shares \u{00B7} paid " + cur.short(h.cost * cur.rate)).mbText(.caption, color: MB.inkSoft).lineLimit(1)
+                        Text("\(h.shares.formatted()) shares \u{00B7} paid " + cur.short(h.cost * cur.rate)).mbText(.caption, color: MB.inkSoft)
                         Spacer(minLength: MB.Space.s)
                         MBMoney(amount: result * cur.rate, currency: cur, role: .caption, kind: .change)
                     }

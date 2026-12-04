@@ -83,7 +83,7 @@ struct MBSegmented<T: Hashable>: View {
             }
             .contentShape(Rectangle())
         }
-        .buttonStyle(MBSegmentPressStyle())
+        .buttonStyle(MBScalePressStyle())
         .accessibilityLabel(title(item))
         .accessibilityValue(count > 0 ? "\(count) new" : "")
         .accessibilityIdentifier(identifier?(item) ?? "")
@@ -96,13 +96,5 @@ struct MBSegmented<T: Hashable>: View {
         base
             .padding(.vertical, style == .range ? MB.Space.m - MB.Space.xxs : 0)
             .matchedGeometryEffect(id: fills ? "thumb-fill" : "thumb-scroll", in: ns)
-    }
-}
-
-private struct MBSegmentPressStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .scaleEffect(configuration.isPressed ? 0.97 : 1)
-            .animation(configuration.isPressed ? MBMotion.pressDown : MBMotion.release, value: configuration.isPressed)
     }
 }

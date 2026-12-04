@@ -161,9 +161,9 @@ struct StartView: View {
         if let s = summary {
             let trend = s.trend ?? []
             VStack(alignment: .leading, spacing: MB.Space.xs) {
-                Text(s.playerName).mbText(.name, color: MB.ink).lineLimit(1)
+                Text(s.playerName).mbText(.name, color: MB.ink)
                 if let company = s.companyName {
-                    Text(company).mbText(.caption, color: MB.inkSoft).lineLimit(1)
+                    Text(company).mbText(.caption, color: MB.inkSoft)
                 }
                 HStack {
                     if let currency {

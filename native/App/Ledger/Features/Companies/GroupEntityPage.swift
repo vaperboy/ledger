@@ -138,7 +138,7 @@ struct GroupEntityOverview: View {
 
     private func fact<V: View>(_ label: String, @ViewBuilder _ value: () -> V) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
-            Text(label).mbText(.caption, color: MB.inkSoft).lineLimit(1)
+            Text(label).mbText(.caption, color: MB.inkSoft)
             value().lineLimit(1).minimumScaleFactor(0.7)
         }
         .padding(MB.Space.m)

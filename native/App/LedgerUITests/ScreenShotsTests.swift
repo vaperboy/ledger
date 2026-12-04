@@ -480,7 +480,7 @@ final class ScreenShotsTests: FeatureTourCase {
         companyTab("fresh-company-team", "team")
         companyTab("fresh-company-manage", "manage")
         companyTab("fresh-company-sales", "sales")
-        companyTab("fresh-company-stats", "stats")
+        companyTab("fresh-company-finances", "finances")
         screen("fresh-tab-startups") { ok(openTab("Startups"), "no Startups tab") }
         act { clearPopups() }
         screen("fresh-tab-group") { ok(goTab("Group"), "no Group tab") }
@@ -576,9 +576,11 @@ final class ScreenShotsTests: FeatureTourCase {
         lower("company-sales-lower", on: companyOpen, why: "the company page did not open")
         popup("company-sales-item") { inCompany("no sales-item row") { seekPrefix("sales-item-") } }
         popup("company-marketing") { inCompany("no Marketing row") { seekLabelPrefix("Marketing") } }
-        companyTab("company-stats", "stats")
-        lower("company-stats-lower", on: companyOpen, why: "the company page did not open")
-        screen("company-stats-customers") { inCompany("no stats-part-customers segment") { seekID("stats-part-customers") } }
+        companyTab("company-finances", "finances")
+        lower("company-finances-lower", on: companyOpen, why: "the company page did not open")
+        screen("company-sales-customers") {
+            inCompany("no sales-part-customers segment") { tapInStrip("company-tab-sales", stripPrefix: "company-tab-") && seekID("sales-part-customers") }
+        }
         popup("company-invite") {
             inCompany("no jv-invite button on the overview of this company") {
                 tapInStrip("company-tab-overview", stripPrefix: "company-tab-") && seekID("jv-invite")

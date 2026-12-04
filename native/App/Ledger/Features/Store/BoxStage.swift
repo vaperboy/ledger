@@ -870,7 +870,7 @@ struct BoxStage: View {
         let rarity: MBRarity = MBRarity(r.rarity)
         return VStack(spacing: MB.Space.xs) {
             HStack(spacing: MB.Space.xs) {
-                RarityPill(rarity: rarity)
+                MBPill(text: rarity.title, tint: (fill: rarity.vivid, ink: rarity.ink))
                 if !extra(r).isEmpty { Text(extra(r)).mbText(.caption, color: MB.inkSoft) }
             }
             Text(entry.title).mbText(.screenTitle)

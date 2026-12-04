@@ -138,9 +138,9 @@ extension FeatureToursTests {
             let after: Int = seen("desk-decline-", wait: 2).count
             return after < before ? .pass("\(before) -> \(after) open") : .fail("declining left the request open (\(after))")
         }
-        step("factory stats: the customer split shows consumers and business customers") {
-            guard openCompany("Fact"), tapID("company-tab-stats") else { return .skip("factory Stats not reachable") }
-            guard tapID("stats-part-customers", wait: 3) else { return .fail("no Customers part on the factory Stats") }
+        step("factory customers: the customer split shows consumers and business customers") {
+            guard openCompany("Fact"), tapID("company-tab-sales") else { return .skip("factory Sales not reachable") }
+            guard tapID("sales-part-customers", wait: 3) else { return .fail("no Customers part on the factory Sales") }
             guard bringIn({ (h: Hit) -> Bool in h.id == "customer-sales" }, wait: 4) != nil else { return .fail("no customer-sales split on the factory Customers part") }
             return health("factory customers")
         }
