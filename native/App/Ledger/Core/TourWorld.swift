@@ -47,6 +47,7 @@ enum TourWorld {
         }
         guard store.engine != nil else { return }
         openAllCompanies(store)
+        seedStaff(store)
         seedSupply(store)
         seedDesk(store)
         seedCover(store)
@@ -56,6 +57,18 @@ enum TourWorld {
         guard let e = store.engine, let company = e.state.companies.first(where: { $0.status.isLive }),
               let cover = e.coverageOverview(companyID: company.id), cover.activeCount == 0, let policy = cover.policies.first else { return }
         _ = store.act { $0.buyInsurance(companyID: company.id, product: policy.id, receiptCompanyID: company.id) }
+    }
+
+    @MainActor private static func seedStaff(_ store: GameStore) {
+        guard let e = store.engine, let cafe = e.state.companies.first(where: { $0.type == "cafe" && $0.status == .open }), cafe.staff.isEmpty else { return }
+        var personID: Int = 0
+        _ = store.act { $0.update { s, d, _ in
+            let p = Hiring.generateCandidate(role: "barista", company: s.company(cafe.id), tier: "mid", state: &s, data: d)
+            s.people[p.id] = p
+            personID = p.id
+        } }
+        guard let ask = store.engine?.state.people[personID]?.askingMonthlyWage else { return }
+        _ = store.act { $0.hire(personID: personID, companyID: cafe.id, monthlyWage: ask) }
     }
 
     @MainActor private static func openAllCompanies(_ store: GameStore) {

@@ -249,7 +249,7 @@ final class FeatureToursTests: FeatureTourCase {
             _ = waitPopupGone(4)
             var n = 0
             while n < 2 && popupUp(1) { closePopup(); n += 1 }
-            guard bringIn({ (h: Hit) -> Bool in h.label == "Take it off the market" }, wait: 5) != nil else { return .fail("after Put on the market there is no Take it off the market: \(signature().text)") }
+            guard bringIn({ (h: Hit) -> Bool in h.label == "Take it off the market" }, wait: 5, search: true) != nil else { return .fail("after Put on the market there is no Take it off the market: \(signature().text)") }
             let h: R = health("ownership listed", title: false)
             guard tapText("Take it off the market", wait: 2) else { return .fail("Take it off the market is not tappable") }
             return bringIn({ (h: Hit) -> Bool in h.id == "sell-open" }, wait: 5) != nil ? h : .fail("Sell company did not come back after taking it off the market")

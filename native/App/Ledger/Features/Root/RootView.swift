@@ -28,6 +28,7 @@ struct RootView: View {
                 }
             }
             .environment(\.mbArrival, LaunchState.shared.arrivalPending)
+            .accessibilityHidden(FoundingCenter.shared.isActive)
             if LaunchState.shared.phase != .done || store.isLoadingSave { LaunchLine().transition(.opacity) }
             if FoundingCenter.shared.isActive { FoundingMoment().transition(.identity).zIndex(10) }
         }

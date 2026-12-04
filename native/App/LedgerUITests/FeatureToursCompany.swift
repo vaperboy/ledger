@@ -32,7 +32,7 @@ extension FeatureToursTests {
             step("company \(label): Finances links to the bank statements") {
                 guard opened else { return .skip("company not opened") }
                 guard tapID("company-tab-finances") else { return .fail("no company-tab-finances button") }
-                guard bringIn({ (h: Hit) -> Bool in h.id == "finances-statements" }, wait: 4) != nil else { return .fail("no finances-statements row on Finances") }
+                guard bringIn({ (h: Hit) -> Bool in h.id == "finances-statements" }, wait: 4, search: true) != nil else { return .fail("no finances-statements row on Finances") }
                 return .pass()
             }
             step("company \(label): one Back returns to Home from any section") {
@@ -128,6 +128,8 @@ extension FeatureToursTests {
         }
         step("team: a worker profile opens from the roster and closing it returns to Team") {
             guard openCompany("Caf"), tapID("company-tab-team") else { return .skip("no company / Team section") }
+            pause(1.2)
+            treeDiag("team section before the roster search")
             if let group = bringIn({ $0.type == .button && $0.id.hasPrefix("team-group-") }, wait: 4, search: true) {
                 touch(group)
                 guard tapWhere(wait: 2, { $0.type == .button && $0.id.hasPrefix("team-worker-") && $0.frame.minY >= group.frame.maxY - 2 }) else { return .fail("the role group did not list anyone") }

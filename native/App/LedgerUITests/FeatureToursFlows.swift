@@ -255,6 +255,8 @@ extension FeatureToursTests {
             if find(wait: 1, { $0.id == "ticket-refusal" }) != nil { return .fail("the ticket refused 500: \(signature().text)") }
             guard let go = find(wait: 3, { $0.id == "confirm-go" || ($0.label.hasPrefix("Hold to buy") && $0.frame.height >= 30) }) else { return .fail("no hold-to-buy button on the ticket: " + tabState()) }
             _ = hold(go, 1.6)
+            pause(0.8)
+            treeDiag("market invest right after the hold")
             guard find(wait: 6, { $0.label.localizedCaseInsensitiveContains("Filled") }) != nil || !popupUp(2) else { return .fail("holding did not fill the order: \(signature().text)") }
             var n = 0
             while popupUp(1) && n < 3 { closePopup(); n += 1 }

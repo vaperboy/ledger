@@ -262,8 +262,8 @@ class FeatureTourCase: XCTestCase {
         attachSettledScreen("\(tour)-\(name)")
         switch r {
         case .pass(let m): log.record(.pass, name, m + took)
-        case .fail(let m): log.record(.fail, name, m + took); XCTFail("\(name): \(m)")
-        case .skip(let m): log.record(.fail, name, "not reachable: " + m + took); XCTFail("\(name): not reachable: \(m)")
+        case .fail(let m): log.record(.fail, name, m + took); treeDiag(name); XCTFail("\(name): \(m)")
+        case .skip(let m): log.record(.fail, name, "not reachable: " + m + took); treeDiag(name); XCTFail("\(name): not reachable: \(m)")
         case .waiting(let m): log.record(.skip, name, "nothing waiting: " + m + took)
         }
     }
@@ -498,6 +498,42 @@ class FeatureTourCase: XCTestCase {
     func popupUp(_ wait: TimeInterval = 0) -> Bool { find(wait: wait) { Self.popupIDs.contains($0.id) } != nil }
 
     var diagCount = 0
+    func treeDiag(_ why: String) {
+        let tree: TreeNode = readTree()
+        let w: CGRect = windowRect(tree)
+        var lines: [String] = ["tree diag (\(why)): window \(rectText(w)), \(tree.count) nodes"]
+        func extent(_ n: TreeNode) -> CGRect {
+            n.children.reduce(CGRect.null) { (r: CGRect, c: TreeNode) -> CGRect in
+                let own: CGRect = c.frame.width >= 1 && c.frame.height >= 1 ? c.frame : .null
+                return r.union(own).union(extent(c))
+            }
+        }
+        func scrolls(_ n: TreeNode) {
+            if n.type == .scrollView || n.type == .collectionView || n.type == .table {
+                let e: CGRect = extent(n)
+                lines.append("scroll '\(n.id)' frame \(rectText(n.frame)) content \(e.isNull ? "none" : rectText(e)) over-bottom \(e.isNull ? 0 : Int(e.maxY - n.frame.maxY))")
+            }
+            for c in n.children { scrolls(c) }
+        }
+        scrolls(tree)
+        let hs: [Hit] = hits()
+        let barTop: CGFloat = hs.filter { $0.id.hasPrefix("tab-") && $0.type == .button }.map { $0.frame.minY }.min() ?? w.maxY
+        lines.append("tab bar top \(Int(barTop))")
+        let content: [Hit] = hs.filter { !$0.id.hasPrefix("tab-") && !$0.label.isEmpty }.sorted { $0.frame.maxY > $1.frame.maxY }
+        for h in content.prefix(6) { lines.append("low: \(HierarchyDump.types.first { $0.value == h.type }?.key ?? String(h.type.rawValue)) '\(h.id)' '\(String(h.label.prefix(40)))' \(rectText(h.frame))") }
+        let ids: [String] = hs.filter { !$0.id.isEmpty && !$0.id.hasPrefix("tab-") }.map { "\($0.id)@\(Int($0.frame.minY))" }
+        lines.append("ids: " + ids.prefix(60).joined(separator: " "))
+        let texts: [String] = hs.filter { $0.type == .staticText && !$0.label.isEmpty }.map { "'\(String($0.label.prefix(50)))'@\(Int($0.frame.minY))" }
+        lines.append("texts: " + texts.prefix(60).joined(separator: " "))
+        for l in lines { log.note(l) }
+        let dump: XCTAttachment = XCTAttachment(string: app.debugDescription)
+        dump.name = "tree-" + String(why.prefix(60))
+        dump.lifetime = .keepAlways
+        add(dump)
+    }
+
+    func rectText(_ r: CGRect) -> String { "\(Int(r.minX)),\(Int(r.minY)) \(Int(r.width))x\(Int(r.height))" }
+
     func popupDiag(_ why: String) {
         guard diagCount < 8 else { return }
         diagCount += 1
@@ -796,7 +832,10 @@ class FeatureTourCase: XCTestCase {
             }
             let key: String = "\(lowestLabel)@\(Int(lowestMax))#\(hidden.count)"
             if key == last {
-                if !hidden.isEmpty { verdict = "\(hidden.count) element(s) end under the tab bar, e.g. '\(hidden[0])'" }
+                if !hidden.isEmpty {
+                    verdict = "\(hidden.count) element(s) end under the tab bar, e.g. '\(hidden[0])'"
+                    treeDiag("under the tab bar after \(swipes) drag(s), travelled \(Int(travelled)) pt")
+                }
                 else if lowestMax > barTop + 2 { verdict = "'\(String(lowestLabel.prefix(30)))' is cut by \(Int(lowestMax - barTop)) pt at the bottom" }
                 swipes -= 1
                 break
