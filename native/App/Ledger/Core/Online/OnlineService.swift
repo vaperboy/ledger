@@ -136,6 +136,7 @@ enum OnlineError: Error, Equatable, LocalizedError, Sendable {
     case notSignedIn, notFound, blocked, alreadyFriends, requestPending, cannotTargetYourself, nameRejected(String), offline, timedOut, busy
     case adultRequired
     case notAdmin
+    case linkAccount
     case cancelled
     case rejected(String)
     case identityTaken(SignInProvider)
@@ -153,6 +154,7 @@ enum OnlineError: Error, Equatable, LocalizedError, Sendable {
         case .busy: return "The server is busy. Try again in a moment."
         case .adultRequired: return "A profile needs the 18+ confirmation."
         case .notAdmin: return "This account is not an administrator."
+        case .linkAccount: return "Guest accounts cannot collect gold or send gifts. Link Sign in with Apple or Google in Profile to unlock them."
         case .cancelled: return nil
         case .rejected(let why): return why
         case .identityTaken(let p): return "That \(p.title) account already has a Ledger account."

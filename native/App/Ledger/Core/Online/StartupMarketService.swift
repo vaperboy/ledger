@@ -65,7 +65,12 @@ final class StartupMarketStore: ObservableObject {
         didSet { service.onChange = { [weak self] in self?.touch() }; touch() }
     }
 
-    init(service: StartupMarketService = OfflineStartupMarketService()) {
+    static func makeService() -> StartupMarketService {
+        if let server = OnlineBackend.shared as? SupabaseOnlineService { return SupabaseStartupMarketService(online: server) }
+        return OfflineStartupMarketService()
+    }
+
+    init(service: StartupMarketService = StartupMarketStore.makeService()) {
         self.service = service
         service.onChange = { [weak self] in self?.touch() }
     }

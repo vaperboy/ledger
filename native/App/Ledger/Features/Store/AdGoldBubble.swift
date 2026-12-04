@@ -14,13 +14,14 @@ private struct AdGoldBubbleBody: View {
     @ObservedObject var host: MBPopupHost
     @Environment(GameStore.self) private var store
     @Environment(AdCoordinator.self) private var ads
+    @Environment(OnlineSession.self) private var online
     private let session = StoreSession.shared
     @State private var busy = false
     @State private var paid: Int?
     @State private var waitUntil: Date?
 
     private var hidden: Bool {
-        !ads.available || ads.isShowing || session.adminPowers || store.popupOpen || !host.gathered().isEmpty
+        !ads.available || ads.isShowing || session.adminPowers || store.popupOpen || !host.gathered().isEmpty || (session.isServerBacked && !online.isLinked)
     }
 
     var body: some View {
@@ -93,8 +94,9 @@ private struct AdGoldBubbleBody: View {
     private func watch() {
         busy = true
         Task {
-            guard await ads.watchForGold() else { busy = false; return }
-            let out: StoreSession.AdGold = await session.claimAdGold()
+            let proof: AdVerification? = await session.adVerification()
+            guard await ads.watchForGold(verification: proof) else { busy = false; return }
+            let out: StoreSession.AdGold = await session.claimAdGold(claim: proof?.claim)
             busy = false
             switch out {
             case .paid(let n):
@@ -103,7 +105,7 @@ private struct AdGoldBubbleBody: View {
                 paid = nil
             case .wait(let s):
                 waitUntil = Date().addingTimeInterval(TimeInterval(s))
-            case .doneToday, .failed:
+            case .doneToday, .checking, .failed:
                 break
             }
         }
