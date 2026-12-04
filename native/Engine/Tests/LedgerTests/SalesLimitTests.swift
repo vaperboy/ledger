@@ -31,18 +31,15 @@ final class SalesLimitTests: XCTestCase {
     func testAThirdUsedCapacityIsNotCalledTheLimit() throws {
         var (e, id) = try freshCafe()
         XCTAssertEqual(e.state.company(id)?.status, .open)
-        XCTAssertTrue(e.data.balance.firstYear.untended(e.state))
-        let held: Double = (100 * e.data.balance.firstYear.serveShare(e.state)).rounded(.down)
+        let held: Double = 24
         setLastWeek(&e, id, units: held, demand: 150, capacity: 100)
         let f = try XCTUnwrap(e.operationsFigures(companyID: id))
         XCTAssertEqual(f.capacityUse ?? 0, held / 100, accuracy: 1e-9)
         XCTAssertEqual(f.limit.kind, .held)
-        XCTAssertEqual(f.limit.name, "Prices not set")
+        XCTAssertNotEqual(f.limit.name, "Prices not set")
         XCTAssertFalse(f.limit.text.contains("Capacity"))
         let co = try XCTUnwrap(e.state.company(id))
-        XCTAssertEqual(e.companyHealth(co).limitedBy, "Prices not set")
-        let slack = e.insights(for: co, limit: 20).first { $0.id == "slack" }
-        XCTAssertEqual(slack?.text.contains("Held back"), true)
+        XCTAssertEqual(e.companyHealth(co).limitedBy, f.limit.name)
         XCTAssertFalse(e.insights(for: co, limit: 20).contains { $0.id == "cap" })
     }
 
@@ -80,15 +77,12 @@ final class SalesLimitTests: XCTestCase {
         XCTAssertEqual(f.capacityUse ?? -1, last.capacityUse, accuracy: 1e-9)
     }
 
-    func testSettingAnItemPriceEndsTheUntendedStart() throws {
+    func testSettingAnItemPriceCountsAsChoosingHowToSell() throws {
         var (e, id) = try freshCafe()
-        XCTAssertTrue(e.data.balance.firstYear.untended(e.state))
         XCTAssertFalse(PlayerGoals.stepDone("sell", e.state))
         let item = try XCTUnwrap(e.salesItems(companyID: id).first)
         XCTAssertEqual(e.setItemPrice(companyID: id, itemID: item.id, price: item.marketPrice * 1.05), .applied)
         XCTAssertTrue(PlayerGoals.stepDone("sell", e.state))
-        for _ in 0..<10 { e.nextDay() }
-        XCTAssertFalse(e.data.balance.firstYear.untended(e.state), "a price set on the sales screen counts as choosing how to sell")
     }
 
     func testAPriceSetBeforeCountsForTheGoal() throws {

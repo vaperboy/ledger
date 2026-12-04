@@ -5,7 +5,6 @@ public struct Balance: Sendable {
     public var demandDesignFactor: Double
     public var economySensitivity: [String: Double]
     public var defaultDemandLevel: Double
-    public var fitSpread: Double
     public var demandLevelByTrade: [String: Double]
     public var priceLevelByTrade: [String: Double]
     public var customerFacingRoles: Set<String>
@@ -61,7 +60,6 @@ public struct Balance: Sendable {
         demandDesignFactor = d["DK"].double
         economySensitivity = d["SENS"].object.mapValues { $0.double }
         defaultDemandLevel = d["K"].double
-        fitSpread = d["fitSpread"].double
         demandLevelByTrade = d["demandLevelByTrade"].object.mapValues { $0.double }
         priceLevelByTrade = d["priceLevelByTrade"].object.mapValues { $0.double }
         customerFacingRoles = Set(d["customerFacingRoles"].array.map { $0.string })

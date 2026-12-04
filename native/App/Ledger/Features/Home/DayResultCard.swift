@@ -30,9 +30,9 @@ struct DayResultCard: View {
                         pending
                     }
                 }
-                figure("Cash") {
+                figure("Profit") {
                     if player.hasFigures, let currency = player.currency {
-                        MBRollingFigure(value: player.cash, currency: currency, role: .bigFigure, kind: .change)
+                        MBRollingFigure(value: player.profit, currency: currency, role: .bigFigure, kind: .change)
                     } else {
                         pending
                     }

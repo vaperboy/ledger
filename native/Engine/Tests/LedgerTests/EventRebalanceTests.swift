@@ -8,7 +8,7 @@ import Businesses
 @testable import Simulation
 
 final class EventRebalanceTests: XCTestCase {
-    static let information: Set<String> = ["g_review", "g_award", "v_critic", "v_bigwin", "c_market", "d_market", "pr_subsidy", "rival_call", "probe", "g_heat"]
+    static let information: Set<String> = ["g_review", "g_award", "v_critic", "v_bigwin", "c_market", "d_market", "rival_call", "probe"]
 
     func testRampWeightsByWeek() throws {
         let b = try Balance.bundled()
@@ -119,8 +119,7 @@ final class EventRebalanceTests: XCTestCase {
     func testEveryNonInformationEventHasOptions() throws {
         let lib = try EventLibrary.bundled()
         for e in lib.events.values {
-            let info = Self.information.contains(e.id) || (e.automatic && e.tone == "good")
-            if info {
+            if Self.information.contains(e.id) {
                 XCTAssertTrue(e.options.isEmpty, "\(e.id): information events carry no options")
             } else {
                 XCTAssertFalse(e.options.isEmpty, "\(e.id): needs options")

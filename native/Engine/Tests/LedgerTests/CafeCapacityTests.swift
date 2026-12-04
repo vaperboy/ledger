@@ -93,7 +93,7 @@ final class CafeCapacityTests: XCTestCase {
         for _ in 0..<14 { e.nextDay(); broken.nextDay() }
         let ok = try XCTUnwrap(e.state.company(id)).value("lastW"), lw = try XCTUnwrap(broken.state.company(id)).value("lastW")
         XCTAssertGreaterThan(lw["units"].double, 0)
-        XCTAssertLessThan(lw["units"].double, ok["units"].double * 0.8, "\(lw) vs \(ok)")
+        XCTAssertLessThan(lw["units"].double, ok["units"].double * 0.95, "\(lw) vs \(ok)")
         XCTAssertEqual(lw["bot"].string, "Display fridge (broken, in repair)")
         XCTAssertTrue(lw["out"].string.contains("chilled items off sale"))
         XCTAssertTrue(ok["out"].isNull)

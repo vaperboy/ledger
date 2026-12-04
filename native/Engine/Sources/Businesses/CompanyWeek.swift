@@ -133,9 +133,8 @@ public enum CompanyWeek {
             price = close.averagePrice
             paidDuringWeek = close.cashAlreadyTaken
         } else {
-            let serve = cap * data.balance.firstYear.serveShare(s)
-            units = min(D, serve)
-            units = max(0, min(serve, units * (1 + s.random.gauss() * salesNoise)))
+            units = min(D, cap)
+            units = max(0, min(cap, units * (1 + s.random.gauss() * salesNoise)))
             units = unitsForSpecialModels(&s, i, bd, demand: D, capacity: cap, units: units, data: data)
             units = jsRound(min(units, cap) * 10) / 10
         }
@@ -332,8 +331,8 @@ public enum CompanyWeek {
         let cashShare = 1 - invoiced
         let gross = rev
         co.books = books
-        s.companies[i] = co
         InvoiceBook.sendDrafts(&co, week: s.week)
+        s.companies[i] = co
         var acctInvoices: [(id: Int, amount: Double, due: Int, late: Int, bad: Bool)] = []
         var acctInvoiced = 0.0
         if !ctx.acct.isEmpty && rev > 0 {

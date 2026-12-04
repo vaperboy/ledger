@@ -17,8 +17,6 @@ public struct FirstYear: Sendable, Equatable {
     public var startSavings = 100_000.0
     public var startKeepShare = 0.5
     public var startGrantCapShare = 0.3
-    public var untendedDemand = 1.0
-    public var untendedServe = 1.0
 
     public init() {}
 
@@ -37,8 +35,6 @@ public struct FirstYear: Sendable, Equatable {
         if !j["startSavings"].isNull { startSavings = j["startSavings"].double }
         if !j["startKeepShare"].isNull { startKeepShare = j["startKeepShare"].double }
         if !j["startGrantCapShare"].isNull { startGrantCapShare = j["startGrantCapShare"].double }
-        if !j["untendedDemand"].isNull { untendedDemand = j["untendedDemand"].double }
-        if !j["untendedServe"].isNull { untendedServe = j["untendedServe"].double }
     }
 
     public static let bundled: FirstYear = (try? Balance.bundled().firstYear) ?? FirstYear()
@@ -47,11 +43,13 @@ public struct FirstYear: Sendable, Equatable {
         guard week >= 0, week < 52, !demandMult.isEmpty else { return 1 }
         return demandMult[min(demandMult.count - 1, week / 13)]
     }
-    public func untended(_ s: GameState) -> Bool { (untendedDemand < 1 || untendedServe < 1) && Gates.ladderOn(s) && !Gates.goalDone(s, 2) && !Gates.goalDone(s, 5) }
-    public func serveShare(_ s: GameState) -> Double { untended(s) ? min(1, max(0, untendedServe)) : 1 }
     public func noOverdraftActive(_ s: GameState) -> Bool { Gates.ladderOn(s) && s.week < noOverdraftWeeks }
     public func supplierCutoffActive(week: Int) -> Bool { supplierCutoffEnabled || week >= supplierCutoffWeek }
     public func bankruptcyActive(week: Int) -> Bool { bankruptcyEnabled || week >= bankruptcyWeek }
+    public func heldStrikes(_ strikes: Int, week: Int, cap: Int) -> Int { bankruptcyActive(week: week) ? strikes : min(strikes, cap) }
+    public static let heldBillMonths = 2
+    public static let heldUnpaidMonths = 3
+    public static let heldOverdraftWeeks = 2
     public func competitionAuthorityActive(_ s: GameState) -> Bool {
         competitionAuthorityEnabled || s.week >= competitionAuthorityWeek
     }

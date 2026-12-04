@@ -108,6 +108,7 @@ final class MoneyLiteralLintTests: XCTestCase {
         "BankReads.swift": ["4000": "how many bank lines to read (a count, not money)"],
         "FriendPlay.swift": ["10_000": "rounding of a growth ratio to four decimals, not an amount"],
         "DecisionAnswers.swift#unicode": ["2212": "unicode escape of the minus sign"],
+        "DayMoves.swift#unicode": ["2212": "unicode escape of the minus sign"],
         "Rivals.swift": ["1000": "rounding step of a displayed price (to the nearest thousand), not an amount / rival id counter / hash", "9_000_000": "rounding step of a displayed price (to the nearest thousand), not an amount / rival id counter / hash", "1_000_000_000": "rounding step of a displayed price (to the nearest thousand), not an amount / rival id counter / hash"],
         "PriceMoves.swift": ["10000": "rounding of a price factor to 3 or 4 decimals", "1000": "rounding of a price factor to 3 or 4 decimals"],
         "Ambitions.swift": ["1500": "milestone targets at the reference level, scaled by K()/ms()", "300000": "milestone targets at the reference level, scaled by K()/ms()", "700000": "milestone targets at the reference level, scaled by K()/ms()"],

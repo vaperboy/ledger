@@ -9,33 +9,27 @@ import Businesses
 final class StarterBalanceTests: XCTestCase {
     struct Row {
         var trade: String
-        var own = 0.0, grant = 0.0, loan = 0.0, kit = 0.0
-        var staff = 0
+        var seed: Int
+        var own = 0.0, grant = 0.0
         var nw: [Int: Double] = [:]
+        var bust = false
         var trophyWeeks: [Int] = []
     }
 
     static let checkWeeks = [0, 5, 12, 26]
+    static let seeds = [1, 2, 3]
 
-    static func play(_ code: String, _ trade: String) throws -> Row {
-        var e = try GameEngine.newGame(countryCode: code, playerName: "T", seed: 7, story: .fresh, tradeID: trade, companyName: "Test Co")
-        var r = Row(trade: trade)
+    static func play(_ code: String, _ trade: String, seed: Int) throws -> Row {
+        var e = try GameEngine.newGame(countryCode: code, playerName: "T", seed: seed, story: .fresh, tradeID: trade, companyName: "Test Co")
+        var r = Row(trade: trade, seed: seed)
         let start = e.state.rest["start"] ?? .null
-        r.own = start["own"].double; r.grant = start["grant"].double; r.loan = start["loan"].double
-        if let co = e.state.companies.first { r.kit = CompanyFigures.equipmentBookValue(co); r.staff = co.staff.count }
+        r.own = start["own"].double; r.grant = start["grant"].double
         r.nw[0] = e.netWorth.total
         for w in 1...(checkWeeks.last ?? 0) {
-            for _ in 0..<7 {
-                _ = e.nextDay()
-            }
+            for _ in 0..<7 { _ = e.nextDay() }
             if checkWeeks.contains(w) { r.nw[w] = e.netWorth.total }
-            if [1, 2, 5, 12, 26].contains(w), let co = e.state.companies.first {
-                let lw = co.value("lastW")
-                let wages: Int = Int(co.staff.reduce(0) { $0 + $1.monthlyWage })
-                let parts: String = lw.object.keys.sorted().map { "\($0)=\(lw[$0].double.rounded())" }.joined(separator: " ")
-                print("STARTTRACE \(code) \(trade) w\(w) \(co.status.rawValue) staff=\(co.staff.map { $0.role }) wages/mo=\(wages) cash=\(Int(co.cash)) rev=\(Int(co.lastWeekRevenue)) units=\(Int(co.lastWeekUnits)) size=\(co.size) chose=\(co.num("chose")) goals=\(Gates.goalsDone(e.state)) lw: \(parts)")
-            }
         }
+        r.bust = e.state.isGameOver || e.state.companies.contains { $0.status == .bust }
         r.trophyWeeks = Trophies.entries(e.state).compactMap { $0.reachedWeek }
         return r
     }
@@ -46,35 +40,41 @@ final class StarterBalanceTests: XCTestCase {
         return s.count % 2 == 1 ? s[s.count / 2] : (s[s.count / 2 - 1] + s[s.count / 2]) / 2
     }
 
-    func testEveryStarterStartsOnAboutTheSameFooting() throws {
+    func testEveryStarterStartsOnAboutTheSameFootingAcrossSeeds() throws {
         for code in ["NO", "LT"] {
             var rows: [Row] = []
             for trade in TradeUnlocks.starterIDs {
-                do { rows.append(try Self.play(code, trade)) } catch { XCTFail("\(code) \(trade) did not start: \(error)") }
+                for seed in Self.seeds {
+                    do { rows.append(try Self.play(code, trade, seed: seed)) } catch { XCTFail("\(code) \(trade) seed \(seed) did not start: \(error)") }
+                }
             }
-            let plain = try GameEngine.newGame(countryCode: code, playerName: "T", seed: 7)
+            let plain = try GameEngine.newGame(countryCode: code, playerName: "T", seed: Self.seeds[0])
             let cur = plain.homeCurrency
             let cap = plain.data.balance.firstYear.startGrantCapShare
             func k(_ v: Double) -> String { String(Int((v / cur.rate).rounded())) }
-            var table = ["STARTERS \(code) trade own grant loan kit staff nw0 nw5 nw12 nw26"]
-            for r in rows {
-                table.append([r.trade, k(r.own), k(r.grant), k(r.loan), k(r.kit), String(r.staff)].joined(separator: " ") + " "
-                             + Self.checkWeeks.map { k(r.nw[$0] ?? 0) }.joined(separator: " "))
-            }
+            let trades = TradeUnlocks.starterIDs
+            func tradeMedian(_ trade: String, _ w: Int) -> Double { Self.median(rows.filter { $0.trade == trade }.compactMap { $0.nw[w] }) }
+            var table = ["STARTERS \(code) median over seeds \(Self.seeds): trade nw0 nw5 nw12 nw26"]
+            for t in trades { table.append(([t] + Self.checkWeeks.map { k(tradeMedian(t, $0)) }).joined(separator: " ")) }
             print(table.joined(separator: "\n"))
-            XCTAssertEqual(Set(rows.map { $0.own }).count, 1, "\(code): every starter brings the same savings")
+            for seed in Self.seeds {
+                XCTAssertEqual(Set(rows.filter { $0.seed == seed }.map { $0.own }).count, 1, "\(code) seed \(seed): every starter brings the same savings")
+            }
             for w in [0, 5] {
-                let mid = Self.median(rows.compactMap { $0.nw[w] })
+                let mid = Self.median(trades.map { tradeMedian($0, w) })
                 XCTAssertGreaterThan(mid, 0, "\(code) week \(w)")
-                for r in rows {
-                    let v = r.nw[w] ?? 0
-                    XCTAssertEqual(v, mid, accuracy: abs(mid) * 0.3, "\(code) \(r.trade): net worth \(k(v)) at week \(w) against a median of \(k(mid))")
+                for t in trades {
+                    let v = tradeMedian(t, w)
+                    XCTAssertEqual(v, mid, accuracy: abs(mid) * 0.3, "\(code) \(t): median net worth \(k(v)) at week \(w) against \(k(mid)) for all starters")
                 }
             }
+            for t in trades {
+                XCTAssertLessThan(tradeMedian(t, 26), tradeMedian(t, 0) * 3, "\(code) \(t): half a year on defaults does not triple the start")
+            }
             for r in rows {
-                XCTAssertLessThanOrEqual(r.grant, r.own * cap + 100, "\(code) \(r.trade): the grant stays a small share of the savings")
-                XCTAssertTrue(r.trophyWeeks.allSatisfy { $0 >= Trophies.quietWeeks }, "\(code) \(r.trade): a trophy in the first weeks \(r.trophyWeeks)")
-                XCTAssertLessThan(r.nw[26] ?? 0, (r.nw[0] ?? 0) * 3, "\(code) \(r.trade): half a year on defaults does not triple the start")
+                XCTAssertLessThanOrEqual(r.grant, r.own * cap + 100, "\(code) \(r.trade) seed \(r.seed): the grant stays a small share of the savings")
+                XCTAssertTrue(r.trophyWeeks.allSatisfy { $0 >= Trophies.quietWeeks }, "\(code) \(r.trade) seed \(r.seed): a trophy in the first weeks \(r.trophyWeeks)")
+                XCTAssertFalse(r.bust, "\(code) \(r.trade) seed \(r.seed): bankrupt inside the first half year")
             }
         }
     }

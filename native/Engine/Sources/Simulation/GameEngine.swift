@@ -208,11 +208,14 @@ public struct GameEngine: Sendable {
             state.day = 0
             completed = true
         }
+        let accrual: DayAccrualMark = DayAccrual.mark(state)
         runDaySlices()
+        var gross: [Int: Double] = [:]
         if !state.isGameOver {
-            tradeAndPay(day: state.day)
+            gross = tradeAndPay(day: state.day)
             releaseDay(state.day)
         }
+        DayLoop.settle(&state, profit: DayAccrual.close(&state, mark: accrual, dailyGross: gross, data: data))
         recordDay()
         sweepLadder()
         sweepLevel()
@@ -231,18 +234,19 @@ public struct GameEngine: Sendable {
         update { s, _, ctx in PlayerGoals.ladderSweep(&s, currency: ctx.homeCurrency(s)) }
     }
 
-    mutating func tradeAndPay(day: Int) {
+    mutating func tradeAndPay(day: Int) -> [Int: Double] {
         Engagement.runDay(&state, data: data)
         JobAds.runDay(&state, data: data)
         Agency.runDay(&state, data: data)
         StoreOrders.runDay(&state, data: data)
         ManagerOpening.runDay(&state, data: data)
-        DayLoop.play(&state, day: day, data: data, context: context)
+        let gross: [Int: Double] = DayLoop.play(&state, day: day, data: data, context: context)
         DailyOrders.runDay(&state, data: data)
         MarketTips.runDay(&state, data: data)
         runExchangeDay()
         ProjectWeek.runDay(&state, day: day, data: data)
         Payday.onDay(&state, data: data, context: context)
+        return gross
     }
 
     mutating func runDaySlices() {
@@ -378,7 +382,9 @@ public struct GameEngine: Sendable {
     mutating func runCompanyModels(day: Int) {
         for i in state.companies.indices {
             guard state.companies[i].status.isLive, GameCalendar.slot(ofCompany: state.companies[i].id) == day else { continue }
+            let booked: [String: Double] = state.companies[i].books.total
             CompanyWeek.run(&state, companyIndex: i, data: data, marketing: marketing)
+            DayAccrual.noteWeek(&state, companyIndex: i, before: booked)
             if state.companies[i].status == .open, let bd = data.catalog[state.companies[i].type], CompanyWeek.isSupported(bd) {
                 EventEngine.spawn(&state, companyIndex: i, library: events, data: data, context: context)
             }

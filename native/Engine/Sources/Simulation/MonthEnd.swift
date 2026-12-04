@@ -116,9 +116,10 @@ public enum MonthEnd {
         let unpaidTax = settleTax(&s, companyIndex: i, context: context)
         co = s.companies[i]
         if unpaidTax > w.currency(co).scaledPrice(1500) {
-            co.unpaidMonths += 1
+            let firstUnpaid = co.unpaidMonths == 0
+            co.unpaidMonths = data.balance.firstYear.heldStrikes(co.unpaidMonths + 1, week: s.week, cap: FirstYear.heldUnpaidMonths)
             s.companies[i] = co
-            if co.unpaidMonths == 1 {
+            if firstUnpaid {
                 s.addDeskNotice("finance", company: co, data: data, title: "Could not pay all bills at \(co.name)",
                                 body: "Missing \(w.currency(co).display(unpaidTax)) this month. Put money in or cut costs.")
             }

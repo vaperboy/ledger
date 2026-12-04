@@ -1,0 +1,97 @@
+import Foundation
+import GameCore
+import Businesses
+
+public struct DayAccrualMark: Sendable {
+    var profit: [Int: Double] = [:]
+    var interest: [Int: Double] = [:]
+    var unbooked: [Int: Double] = [:]
+}
+
+public enum DayAccrual {
+    static let key = CompanyKey.dayAccrual
+    static let daysPerMonth = 30.0
+
+    struct Store {
+        var week = 0.0
+        var interest = 0.0
+        var fixed = 0.0
+        var gross = 0.0
+        var dailyInterest = 0.0
+        var lastInterestDay: Int?
+        var slotInterest = 0.0
+
+        init(_ v: JSONValue) {
+            week = v["w"].double
+            interest = v["i"].double
+            fixed = v["f"].double
+            gross = v["g"].double
+            dailyInterest = v["ir"].double
+            lastInterestDay = v["il"].isNull ? nil : v["il"].int
+            slotInterest = v["si"].double
+        }
+
+        var json: JSONValue {
+            var o: [String: JSONValue] = ["w": .number(week), "i": .number(interest), "f": .number(fixed), "g": .number(gross),
+                                          "ir": .number(dailyInterest), "si": .number(slotInterest)]
+            if let d = lastInterestDay { o["il"] = .number(Double(d)) }
+            return .object(o)
+        }
+
+        var unbooked: Double { week - interest }
+    }
+
+    static func store(_ co: Company) -> Store { Store(co.value(key)) }
+
+    public static func unbooked(_ co: Company) -> Double { store(co).unbooked }
+
+    static func profit(_ co: Company) -> Double { Books.profit(co.books.total) }
+
+    public static func mark(_ s: GameState) -> DayAccrualMark {
+        var m = DayAccrualMark()
+        for co in s.companies where co.status.isLive {
+            m.profit[co.id] = profit(co)
+            m.interest[co.id] = co.books.total["int"] ?? 0
+            m.unbooked[co.id] = unbooked(co)
+        }
+        return m
+    }
+
+    static func noteWeek(_ s: inout GameState, companyIndex i: Int, before: [String: Double]) {
+        let after: [String: Double] = s.companies[i].books.total
+        func delta(_ k: String) -> Double { (after[k] ?? 0) - (before[k] ?? 0) }
+        let cogs: Double = delta("cogs")
+        var st = store(s.companies[i])
+        st.fixed = Books.expenses(after) - Books.expenses(before) - cogs - delta("int")
+        st.gross = delta("rev") - cogs
+        st.slotInterest = delta("int")
+        st.week = 0
+        s.companies[i].set(key, st.json)
+    }
+
+    static func close(_ s: inout GameState, mark: DayAccrualMark, dailyGross: [Int: Double], data: GameData) -> Double {
+        let today: Int = s.week * 7 + s.day
+        var total = 0.0
+        for i in s.companies.indices where s.companies[i].status.isLive {
+            let co = s.companies[i]
+            guard let p0 = mark.profit[co.id], let u0 = mark.unbooked[co.id] else { continue }
+            var st = store(co)
+            let slotToday: Bool = GameCalendar.slot(ofCompany: co.id) == s.day
+            let interestBooked: Double = (co.books.total["int"] ?? 0) - (mark.interest[co.id] ?? 0) - (slotToday ? st.slotInterest : 0)
+            if interestBooked > 0.5 {
+                if let last = st.lastInterestDay, today > last { st.dailyInterest = interestBooked / Double(today - last) }
+                else if st.lastInterestDay == nil { st.dailyInterest = interestBooked / daysPerMonth }
+                st.lastInterestDay = today
+                st.interest = 0
+            }
+            if slotToday { st.slotInterest = 0 }
+            let daily: Bool = data.catalog[co.type].map { (bd: Trade) -> Bool in DailyTrade.tradesDaily(co, bd) } ?? false
+            let gross: Double = daily ? (dailyGross[co.id] ?? 0) : st.gross / 7
+            st.week += gross - st.fixed / 7
+            st.interest += st.dailyInterest
+            s.companies[i].set(key, st.json)
+            total += profit(s.companies[i]) - p0 + st.unbooked - u0
+        }
+        return jsRound(total)
+    }
+}

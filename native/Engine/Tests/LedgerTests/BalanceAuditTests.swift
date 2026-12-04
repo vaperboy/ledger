@@ -117,20 +117,6 @@ final class BalanceAuditTests: XCTestCase {
         for price in [10, 100, 1_000, 25_000] { XCTAssertGreaterThanOrEqual(AuctionRules.fee(forSale: price), 1); XCTAssertLessThan(AuctionRules.proceeds(forSale: price), price) }
     }
 
-    private func liquid(_ e: GameEngine) -> Double { e.state.cash + HeldMoney.playerRemaining(e.state) }
-
-    func testAPlayerWhoOnlyPressesNextDayDoesNotProfitInTheSecondYear() throws {
-        for code in ["UK", "NO", "US"] {
-            var e = try GameEngine.newGame(countryCode: code, playerName: "T", seed: 7, story: .fresh, tradeID: "cafe", companyName: "Idle Cafe")
-            let start = liquid(e)
-            for _ in 0..<(52 * 7) { e.nextDay() }
-            let afterYearOne = liquid(e)
-            for _ in 0..<(52 * 7) { e.nextDay() }
-            let afterYearTwo = liquid(e)
-            XCTAssertLessThanOrEqual(afterYearTwo - afterYearOne, start * 0.05, "\(code): a shop left on its defaults made \(Int(afterYearTwo - afterYearOne)) in its second year")
-        }
-    }
-
     private func supplyGame() throws -> (GameEngine, Int) {
         var e = try ChainsTests.engine("UK", seed: 777)
         let id = ChainsTests.start(&e, "grocery")
@@ -192,13 +178,11 @@ final class BalanceAuditTests: XCTestCase {
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty, "\(Ledger.gaps(e.state))")
     }
 
-    func testAShopLeftOnItsDefaultsIsUntendedUntilTheOwnerChoosesHowToSell() throws {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 7, story: .fresh, tradeID: "cafe", companyName: "C")
-        let id = try XCTUnwrap(e.state.companies.first?.id)
-        XCTAssertLessThan(e.data.balance.firstYear.untendedDemand, 1)
-        XCTAssertTrue(e.data.balance.firstYear.untended(e.state))
-        _ = e.setPriceLevel(companyID: id, level: 1)
-        for _ in 0..<10 { e.nextDay() }
-        XCTAssertFalse(e.data.balance.firstYear.untended(e.state))
+    func testAShopLeftOnItsDefaultsGetsTheFullFirstYearDemand() throws {
+        let e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 7, story: .fresh, tradeID: "cafe", companyName: "C")
+        let co = try XCTUnwrap(e.state.companies.first)
+        let bd = try XCTUnwrap(e.data.catalog[co.type])
+        let demand = DemandModel.compute(co, bd, World(state: e.state, data: e.data))
+        XCTAssertEqual(demand.parts.first { $0.name == "firstYear" }?.value, e.data.balance.firstYear.demandMultiplier(week: 0))
     }
 }

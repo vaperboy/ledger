@@ -2,7 +2,20 @@
  "trades": {
   "bakery": {
    "rm": 1.05,
-   "capD": 8316.08
+   "capD": 3500,
+   "prem": [
+    "kitchen",
+    100
+   ],
+   "eq": {
+    "oven": {
+     "cost": 110000
+    },
+    "mix": {
+     "cost": 60000
+    }
+   },
+   "cogs": 0.4
   },
   "cafe": {
    "capD": 2304.0
@@ -91,6 +104,36 @@
   },
   "club": {
    "ticket": 400
+  },
+  "boutique": {
+   "cogs": 0.67
+  },
+  "foodtruck": {
+   "cogs": 0.59
+  },
+  "kiosk": {
+   "cogs": 0.82
+  },
+  "webdev": {
+   "cogs": 0.2
+  },
+  "handy": {
+   "fixed": 350,
+   "ticket": 3600
+  },
+  "photo": {
+   "fixed": 400,
+   "ticket": 7300
+  },
+  "carclean": {
+   "fixed": 600,
+   "ticket": 950
+  },
+  "cleaning": {
+   "ticket": 500
+  },
+  "barber": {
+   "ticket": 480
   }
  },
  "demandLevel": {
@@ -118,7 +161,14 @@
   "courier": 3.8,
   "travel": 3.0,
   "insbroker": 3.4,
-  "finbroker": 2.3
+  "finbroker": 2.3,
+  "cafe": 1.8,
+  "barber": 3.0,
+  "cleaning": 3.4,
+  "carclean": 3.5,
+  "foodtruck": 1.25,
+  "webdev": 1.1,
+  "bakery": 1.0
  },
  "priceRetuned": [
   "bakery",

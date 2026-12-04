@@ -7,15 +7,15 @@ struct DayResultBrief {
     var key: String
     var day: Int
     var customers: Int
-    var cash: Double
+    var profit: Double
     var currency: Currency
     var effect: DayEffect?
     var drops: [DayDrop]
     var mood: MBManagerMood = .happy
 
     static func make(_ r: DayResult) -> DayResultBrief {
-        let net: Double = r.daily.moneyIn - r.daily.moneyOut
-        return DayResultBrief(key: key(r.engine), day: shownDay(r.engine), customers: r.daily.sales, cash: net, currency: r.engine.homeCurrency,
+        let net: Double = r.loop?.profit ?? (r.daily.moneyIn - r.daily.moneyOut)
+        return DayResultBrief(key: key(r.engine), day: shownDay(r.engine), customers: r.daily.sales, profit: net, currency: r.engine.homeCurrency,
                               effect: r.loop?.effects.first, drops: r.loop?.drops ?? [],
                               mood: MBManagerMood.forDay(net: net, average: averageDay(r.engine), cashLow: r.turnedTight, bestDay: r.daily.bestDayOfWeek))
     }
@@ -23,8 +23,8 @@ struct DayResultBrief {
     static func today(_ e: GameEngine) -> DayResultBrief? {
         guard e.state.week > 0 || e.state.day > 0 else { return nil }
         let cashHistory: [Double] = e.dayHistory.cash
-        let net: Double = cashHistory.count < 2 ? 0 : cashHistory[cashHistory.count - 1] - cashHistory[cashHistory.count - 2]
-        return DayResultBrief(key: key(e), day: shownDay(e), customers: e.dailyDigest(fresh: []).sales, cash: net, currency: e.homeCurrency,
+        let net: Double = e.dayResult?.profit ?? (cashHistory.count < 2 ? 0 : cashHistory[cashHistory.count - 1] - cashHistory[cashHistory.count - 2])
+        return DayResultBrief(key: key(e), day: shownDay(e), customers: e.dailyDigest(fresh: []).sales, profit: net, currency: e.homeCurrency,
                               effect: e.dayResult?.effects.first, drops: [],
                               mood: MBManagerMood.forDay(net: net, average: averageDay(e), cashLow: false, bestDay: false))
     }
@@ -42,7 +42,7 @@ struct DayResultBrief {
     var headline: String {
         if let effect { return effect.move }
         switch mood {
-        case .worried: return cash < 0 ? "A rough day." : "Cash is running low."
+        case .worried: return profit < 0 ? "A rough day." : "Cash is running low."
         case .celebrating: return "A great day."
         case .happy: return "A steady day."
         }
@@ -75,7 +75,7 @@ final class DayResultPlayer {
     private(set) var stage: Stage = .idle
     private(set) var day = 0
     private(set) var customers = 0
-    private(set) var cash: Double = 0
+    private(set) var profit: Double = 0
     private(set) var currency: Currency?
     private(set) var hasFigures = false
     private(set) var effect: DayEffect?
@@ -128,7 +128,7 @@ final class DayResultPlayer {
             headline = b.headline
         }
         customers = b.customers
-        cash = b.cash
+        profit = b.profit
         let started: Date = Date()
         let task: Task<Void, Never> = Task { @MainActor [weak self] in
             guard let self else { return }
@@ -172,7 +172,7 @@ final class DayResultPlayer {
         key = b.key
         day = b.day
         customers = b.customers
-        cash = b.cash
+        profit = b.profit
         currency = b.currency
         hasFigures = true
         effect = b.effect
