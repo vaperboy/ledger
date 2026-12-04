@@ -24,8 +24,6 @@ public extension GameEngine {
         return out
     }
 
-    func rivalMoves(companyID: Int, limit: Int = 12) -> [RivalStories.Move] { RivalStories.timeline(state, companyID: companyID, limit: limit) }
-
     var weeklyPlanOpen: Bool { Unlocks.isOpen(state, "focus") }
     var weeklyPlan: WeeklyFocus.Summary { WeeklyFocus.summary(state) }
     var weeklyPlanResults: [WeeklyFocus.Result] { WeeklyFocus.results(state) }

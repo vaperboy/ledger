@@ -71,7 +71,6 @@ public enum PrivateEquity {
                  distributed: $0["dist"].double, paidIn: $0["paid"].double, fees: $0["fee"].double, live: $0["st"].string == "live", sold: $0["st"].string == "sold")
         }
     }
-    public static func yearOfFund(_ f: Fund, _ s: GameState) -> Int { Int(Double(s.week - f.startWeek) / 52) + 1 }
     static func discount(_ f: JSONValue, _ s: GameState) -> Double {
         clamp(0.35 - yearsIn(f, s) * 0.025 - (f["q"].double - 0.5) * 0.1 + (s.economy.demand < 0.97 ? 0.08 : 0), 0.08, 0.45)
     }

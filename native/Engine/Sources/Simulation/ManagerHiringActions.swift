@@ -12,15 +12,6 @@ public extension GameEngine {
 
     func premisesPlan(companyID: Int) -> PremisesProposals.Plan? { PremisesProposals.plan(state, companyID: companyID, data: data) }
 
-    @discardableResult
-    mutating func acceptPremisesMove(companyID: Int) -> Bool {
-        var ok = false
-        update { s, data, _ in ok = PremisesProposals.accept(&s, companyID: companyID, data: data) }
-        return ok
-    }
-
-    mutating func declinePremisesMove(companyID: Int) { update { s, _, _ in PremisesProposals.decline(&s, companyID: companyID) } }
-
     func growthPath(companyID: Int, employeeID: Int) -> GrowthPath? { GrowthPaths.growthPath(state, companyID: companyID, employeeID: employeeID, data: data) }
 
     @discardableResult

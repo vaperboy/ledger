@@ -3,9 +3,7 @@ import GameCore
 import Businesses
 
 public enum TutorialStep: String, CaseIterable, Sendable {
-    case openCompany, setPrice, nextDay, openInbox, readInbox, claimGoal
-
-    var opensAScreen: Bool { self == .openCompany || self == .openInbox }
+    case setPrice, buyStock, hire, equipment, nextDay, readResult
 
     var following: TutorialStep? {
         let all: [TutorialStep] = TutorialStep.allCases
@@ -14,13 +12,25 @@ public enum TutorialStep: String, CaseIterable, Sendable {
     }
 
     init?(saved raw: String) {
-        if raw == "pickSupplier" { self = .setPrice; return }
-        self.init(rawValue: raw)
+        switch raw {
+        case "openCompany", "pickSupplier": self = .setPrice
+        case "openInbox", "readInbox", "claimGoal": self = .readResult
+        default: self.init(rawValue: raw)
+        }
     }
 }
 
 public enum TutorialPlace: Sendable {
-    case company, inbox
+    case stock, hiring, equipment, result
+
+    var step: TutorialStep {
+        switch self {
+        case .stock: return .buyStock
+        case .hiring: return .hire
+        case .equipment: return .equipment
+        case .result: return .readResult
+        }
+    }
 }
 
 public enum Tutorial {
@@ -34,16 +44,12 @@ public enum Tutorial {
     public static func isComplete(_ s: GameState) -> Bool { step(s) == nil }
 
     public static func start(_ s: inout GameState) {
-        s.rest[key] = .object(["step": .string(TutorialStep.openCompany.rawValue)])
+        s.rest[key] = .object(["step": .string(TutorialStep.allCases[0].rawValue)])
     }
 
     public static func advance(_ s: inout GameState, from done: TutorialStep) {
-        guard let now = step(s) else { return }
-        let all: [TutorialStep] = TutorialStep.allCases
-        guard let i = all.firstIndex(of: now), let j = all.firstIndex(of: done), i <= j else { return }
-        if i < j && !all[i..<j].allSatisfy({ (t: TutorialStep) -> Bool in t.opensAScreen }) { return }
+        guard step(s) == done else { return }
         if let next = done.following { s.rest[key] = .object(["step": .string(next.rawValue)]) } else { finish(&s) }
-        skipEmptySteps(&s)
     }
 
     public static func finish(_ s: inout GameState) {
@@ -60,18 +66,7 @@ public enum Tutorial {
 
     public static func sync(_ s: inout GameState) {
         guard step(s) != nil else { return }
-        if !s.companies.contains(where: { (c: Company) -> Bool in c.status.isLive }) { finish(&s); return }
-        skipEmptySteps(&s)
-    }
-
-    static func skipEmptySteps(_ s: inout GameState) {
-        if step(s) == .readInbox, inboxGuide(s).isEmpty { advance(&s, from: .readInbox) }
-    }
-
-    public static func inboxGuide(_ s: GameState) -> [Int] {
-        let info: [Message] = s.inbox.filter { (m: Message) -> Bool in !(m.status == "open" && m.isOwnerAddressed) && !m.isRead }
-        let sorted: [Message] = info.sorted { (a: Message, b: Message) -> Bool in a.week != b.week ? a.week > b.week : a.id > b.id }
-        return sorted.prefix(3).map { (m: Message) -> Int in m.id }
+        if !s.companies.contains(where: { (c: Company) -> Bool in c.status.isLive }) { finish(&s) }
     }
 }
 
@@ -86,34 +81,39 @@ public extension GameEngine {
     }
 
     mutating func tutorialSaw(_ place: TutorialPlace) {
-        switch place {
-        case .company: tutorialAdvance(from: .openCompany)
-        case .inbox: tutorialAdvance(from: .openInbox)
-        }
+        tutorialAdvance(from: place.step)
     }
 
     mutating func settleTutorial() {
-        if tutorialStep == .setPrice, !tutorialHasSomethingToPrice {
-            update { s, _, _ in Tutorial.advance(&s, from: .setPrice) }
-        }
         update { s, _, _ in Tutorial.sync(&s) }
-        guard tutorialStep == .claimGoal, claimableGoals.isEmpty else { return }
-        update { s, _, _ in Tutorial.finish(&s) }
+        for _ in 0..<Tutorial.stepCount {
+            guard let step = tutorialStep, tutorialCannotBeDone(step) else { return }
+            update { s, _, _ in Tutorial.advance(&s, from: step) }
+        }
     }
 
-    private var tutorialHasSomethingToPrice: Bool {
-        guard let co = state.companies.first(where: { (c: Company) -> Bool in c.status.isLive }) else { return false }
-        return salesItems(companyID: co.id).contains { (i: SalesItem) -> Bool in i.priceSetter.isOwner }
+    func tutorialCannotBeDone(_ step: TutorialStep) -> Bool {
+        guard let co = tutorialCompany else { return true }
+        switch step {
+        case .setPrice:
+            return !salesItems(companyID: co.id).contains { (i: SalesItem) -> Bool in i.priceSetter.isOwner }
+        case .hire:
+            return hireBlock(companyID: co.id) != nil
+        case .equipment:
+            let r = equipmentRelevance(companyID: co.id)
+            return !(r.machines || r.vehicles || r.software)
+        case .buyStock, .nextDay, .readResult:
+            return false
+        }
     }
+
+    var tutorialCompany: Company? { state.companies.first(where: { (c: Company) -> Bool in c.status.isLive }) }
 
     mutating func markMessageRead(_ id: Int) {
-        var read = false
         update { s, _, _ in
-            guard let i = s.inbox.firstIndex(where: { (m: Message) -> Bool in m.id == id }) else { return }
-            if !s.inbox[i].isRead { s.inbox[i].isRead = true }
-            read = true
+            guard let i = s.inbox.firstIndex(where: { (m: Message) -> Bool in m.id == id }), !s.inbox[i].isRead else { return }
+            s.inbox[i].isRead = true
         }
-        if read { tutorialAdvance(from: .readInbox) }
     }
 
     mutating func tutorialRestart() {
@@ -122,6 +122,4 @@ public extension GameEngine {
     }
 
     mutating func tutorialFinish() { update { s, _, _ in Tutorial.finish(&s) } }
-
-    var tutorialInboxGuide: [Int] { Tutorial.inboxGuide(state) }
 }

@@ -18,11 +18,7 @@ struct AdminApp: View {
     var body: some View {
         Group {
             if StoreSession.shared.isAdmin, section == .world {
-                if store.levelOpen(.government) {
-                    WorldPanel()
-                } else {
-                    MBScroll { LevelLockCard(feature: .government) }
-                }
+                WorldPanel()
             } else {
                 adminScroll
             }

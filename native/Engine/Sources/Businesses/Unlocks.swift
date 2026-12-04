@@ -5,7 +5,7 @@ import Finance
 
 public enum LevelFeature: String, CaseIterable, Sendable {
     case marketing, store, management, phone, auctions, suppliers, insurance, rivals, newCompany, group, rankings, research
-    case techpro, marketplace, invest, weeklyPlan, desk, exchange, chain, ventures, franchise, jointVentures, airStay, government, abroad, politics, luxury
+    case techpro, marketplace, invest, weeklyPlan, desk, exchange, chain, ventures, franchise, jointVentures, airStay, abroad, luxury
 }
 
 public enum LevelCurve {
@@ -56,10 +56,8 @@ public enum FeatureUnlocks {
         Row(feature: .franchise, level: 22, title: "Franchise this company", gives: "let other owners open units under your name", hint: "Set the fee and open for owners."),
         Row(feature: .jointVentures, level: 23, title: "Joint ventures", gives: "start a company together with a friend", hint: "Pick a friend to start one with."),
         Row(feature: .airStay, level: 24, title: "AirStay", gives: "rent out rooms and homes to guests", hint: "List a room and set its price."),
-        Row(feature: .government, level: 25, title: "Government", gives: "see the treasury, tax rates and the president", hint: "Check the tax rates before you expand."),
-        Row(feature: .abroad, level: 26, title: "Expand abroad", gives: "open a subsidiary in another country and open the largest trades such as airlines and oil and gas", hint: "Pick a country for your first subsidiary."),
-        Row(feature: .politics, level: 27, title: "Politics", gives: "donate, stand in elections and shape the law", hint: "Back a party or stand for office."),
-        Row(feature: .luxury, level: 28, title: "Luxury", gives: "spend your wealth on cars, art, yachts and homes", hint: "Treat yourself to a first piece."),
+        Row(feature: .abroad, level: 25, title: "Expand abroad", gives: "open a subsidiary in another country and open the largest trades such as airlines and oil and gas", hint: "Pick a country for your first subsidiary."),
+        Row(feature: .luxury, level: 26, title: "Luxury", gives: "spend your wealth on cars, art, yachts and homes", hint: "Treat yourself to a first piece."),
     ]
 
     public static let startingElements: [String] = ["Home", "Next day", "One company"]

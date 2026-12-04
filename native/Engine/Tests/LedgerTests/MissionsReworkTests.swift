@@ -89,6 +89,14 @@ final class MissionsReworkTests: XCTestCase {
         XCTAssertEqual(info.artKey, "trophy.money"); XCTAssertEqual(info.tier, 2); XCTAssertEqual(info.title, "T")
     }
 
+    func testANewGameFormatsItsOpeningNewsInItsOwnCountryStyleWhateverGameCameBefore() throws {
+        let fresh = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 1)
+        _ = try GameEngine.newGame(countryCode: "NO", playerName: "T", seed: 1)
+        let afterNorway = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 1)
+        XCTAssertEqual(afterNorway.state.rest["news"]?.array.first?["t"].string, fresh.state.rest["news"]?.array.first?["t"].string)
+        XCTAssertFalse(afterNorway.state.rest["news"]?.array.first?["t"].string.contains("\u{00A0}%") ?? true)
+    }
+
     func testEarnedAwardsAndOldQueueEntriesStayAsTheyWere() throws {
         var (e, _) = try setupGame()
         e.update { s, _, _ in

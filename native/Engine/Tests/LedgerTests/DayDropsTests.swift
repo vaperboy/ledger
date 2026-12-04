@@ -18,7 +18,7 @@ final class DayDropsTests: XCTestCase {
             _ = CompanySetup.quickSetup(&s, companyID: id, data: data, faithfulHiring: false)
             if let i = s.companyIndex(id) { s.companies[i].status = .open }
         }
-        guard id != 0 else { throw XCTSkip("no company") }
+        guard id != 0 else { throw SetupFailure("no company") }
         e.ensureDayCard()
         return (e, id)
     }
@@ -168,7 +168,6 @@ final class DayDropsTests: XCTestCase {
             if r.customers > 0 {
                 traded += 1
                 XCTAssertEqual(r.xp, DayLoop.dayXP)
-                XCTAssertGreaterThan(r.cash, 0)
             }
             if e.dayOffer != nil { e.answerDayOffer(take: false) }
         }
@@ -187,15 +186,15 @@ final class DayDropsTests: XCTestCase {
         XCTAssertNil(e.dayOffer)
     }
 
-    func testATradingDayAlwaysPaysTheFixedXPAndCash() throws {
+    func testATradingDayPaysTheFixedXPAndNoBonusCash() throws {
         var (e, _) = try world(34)
-        let results = try playDays(&e, 30).filter { $0.customers > 0 }
-        let cash = try XCTUnwrap(results.first).cash
-        XCTAssertGreaterThan(cash, 0)
-        for r in results {
-            XCTAssertEqual(r.xp, DayLoop.dayXP)
-            XCTAssertEqual(r.cash, cash)
+        var results: [DayLoopResult] = []
+        for _ in 0..<30 {
+            let r: DayLoopResult = try playDay(&e)
+            if r.customers > 0 { results.append(r) }
+            XCTAssertFalse(e.state.statement.contains { $0.label == "Daily bonus" })
         }
+        for r in results { XCTAssertEqual(r.xp, DayLoop.dayXP) }
         XCTAssertGreaterThan(results.count, 20)
     }
 

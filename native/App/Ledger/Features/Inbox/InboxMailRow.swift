@@ -30,7 +30,7 @@ struct InboxMailRow: View {
         row.handledBy.isEmpty ? row.consequence : "Handled by " + row.handledBy
     }
 
-    private var pillText: String? { row.pill ?? (row.hasReport ? "Report" : row.isGuided ? "Read next" : nil) }
+    private var pillText: String? { row.pill ?? (row.hasReport ? "Report" : nil) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
@@ -62,11 +62,7 @@ struct InboxMailRow: View {
             trailing
         }
         .padding(.vertical, MB.Space.m)
-        .padding(.leading, row.isGuided ? MB.Space.s : 0)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .overlay(alignment: .leading) {
-            if row.isGuided { Capsule().fill(MB.brass.opacity(0.7)).frame(width: 3).accessibilityHidden(true) }
-        }
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
     }

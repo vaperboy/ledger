@@ -7,25 +7,9 @@ extension GameStore {
     var tutorialStep: TutorialStep? { engine?.tutorialStep }
     var tutorialActive: Bool { tutorialStep != nil }
 
-    func routeChanged() {
+    func tutorialSaw(_ place: TutorialPlace) {
         guard tutorialActive else { return }
-        Task { @MainActor [weak self] in self?.noteTutorialRoute() }
-    }
-
-    func noteTutorialRoute() {
-        guard let step = tutorialStep else { return }
-        let top: NavRoute? = path(for: tab).last
-        switch step {
-        case .openCompany:
-            guard top?.companyID != nil else { return }
-            act { (e: inout GameEngine) in e.tutorialSaw(.company) }
-        case .openInbox, .readInbox:
-            guard levelOpen(.phone) else { tutorialFinish(quiet: true); return }
-            guard step == .openInbox, showsApp(.inbox) else { return }
-            act { (e: inout GameEngine) in e.tutorialSaw(.inbox) }
-        default:
-            return
-        }
+        act { (e: inout GameEngine) in e.tutorialSaw(place) }
         noteTutorialDone()
     }
 

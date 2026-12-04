@@ -10,7 +10,7 @@ final class BillsAndLoansTests: XCTestCase {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: seed)
         e.update { s, _, _ in Ledger.move(&s, .me, 500_000_000, why: "Test funds") }
         guard case .success(let id) = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID) else {
-            XCTFail("cafe could not be started"); throw XCTSkip("no cafe")
+            XCTFail("cafe could not be started"); throw SetupFailure("no cafe")
         }
         return (e, id)
     }
@@ -89,7 +89,7 @@ final class BillsAndLoansTests: XCTestCase {
     func testLandlordIsPaidWhenTenantPaysNotWeekly() throws {
         var (e, tenant) = try cafe(seed: 31)
         guard case .success(let landlord) = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID) else {
-            throw XCTSkip("no second company")
+            throw SetupFailure("no second company")
         }
         e.update { s, data, ctx in
             let ti = s.companyIndex(tenant)!, li = s.companyIndex(landlord)!
@@ -117,7 +117,7 @@ final class BillsAndLoansTests: XCTestCase {
     func testLandlordGetsNothingWhileTenantCannotPay() throws {
         var (e, tenant) = try cafe(seed: 32)
         guard case .success(let landlord) = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID) else {
-            throw XCTSkip("no second company")
+            throw SetupFailure("no second company")
         }
         e.update { s, _, ctx in
             let ti = s.companyIndex(tenant)!, li = s.companyIndex(landlord)!

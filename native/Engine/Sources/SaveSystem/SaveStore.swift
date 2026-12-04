@@ -161,7 +161,4 @@ private struct SaveHead: Decodable {
 }
 
 extension JSONValue {
-    static func fromEncodable<T: Encodable>(_ v: T) throws -> JSONValue {
-        try JSONDecoder().decode(JSONValue.self, from: JSONEncoder().encode(v))
-    }
 }

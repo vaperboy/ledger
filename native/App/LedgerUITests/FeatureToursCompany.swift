@@ -134,6 +134,54 @@ extension FeatureToursTests {
 
     private func openManage() -> Bool { openCompany("Caf") && tapID("company-tab-manage") }
 
+    func testT13_SettingsCloseAndLocks() {
+        step("company: Settings opens from the header and Back keeps the section") {
+            guard openCompany("Caf"), tapID("company-tab-team") else { return .skip("no company / Team section") }
+            guard tapID("company-settings", wait: 3) else { return .fail("no company-settings button in the header") }
+            guard find(wait: 4, { ["settings-close", "settings-closed", "settings-wind-up", "settings-branch"].contains($0.id) }) != nil else {
+                return .fail("the settings page did not open: \(signature().text)")
+            }
+            let h: R = health("company settings")
+            guard tapBack() else { return .fail("no Back on Settings") }
+            return isSelected("company-tab-team") ? h : .fail("Back did not return to Team: \(signature().text)")
+        }
+        step("company: Stats no longer hides the settings") {
+            guard openCompany("Caf"), tapID("company-tab-stats") else { return .skip("no company / Stats section") }
+            return has("finances-settings", wait: 2) ? .fail("a settings strip is still inside Stats") : .pass()
+        }
+        step("manage: no close button on Manage") {
+            guard openManage() else { return .skip("no company / Manage section") }
+            return has("company-close", wait: 2) ? .fail("Close company is still at the foot of Manage") : .pass()
+        }
+        step("settings: Close down for good asks for a hold and Cancel keeps the company") {
+            guard openCompany("Caf"), tapID("company-settings", wait: 3) else { return .skip("no company settings") }
+            guard bringIn({ $0.id == "company-close" }, wait: 4) != nil, tapID("company-close") else { return .fail("no Close down for good in Settings: \(signature().text)") }
+            guard has("company-close-hold", wait: 3) else { return .fail("closing did not ask for a hold") }
+            guard tapID("confirm-cancel", wait: 2) else { return .fail("no Cancel on the close sheet") }
+            return has("company-close-hold", wait: 1) ? .fail("the close sheet stayed up after Cancel") : .pass()
+        }
+        step("manage: a locked card says what unlocks it") {
+            guard openManage() else { return .skip("no company / Manage section") }
+            guard let locked = find(wait: 3, { ["manage-suppliers", "manage-protection"].contains($0.id) && $0.label.contains("Unlocks at level") }) else {
+                return .skip("no locked card in this game")
+            }
+            _ = touch(locked)
+            let told: Bool = find(wait: 3, { $0.label.contains("is locked") || $0.value.contains("is locked") }) != nil
+            toastCleanup()
+            return told ? .pass() : .fail("tapping a locked card said nothing")
+        }
+        step("manage: cards do not overlap") {
+            guard openManage() else { return .skip("no company / Manage section") }
+            let cards: [Hit] = hits().filter { $0.id.hasPrefix("manage-") && $0.type == .button }
+            for (i, a) in cards.enumerated() {
+                for b in cards.dropFirst(i + 1) where a.frame.insetBy(dx: 1, dy: 1).intersects(b.frame.insetBy(dx: 1, dy: 1)) {
+                    return .fail("\(a.id) overlaps \(b.id)")
+                }
+            }
+            return cards.count >= 2 ? .pass("\(cards.count) cards") : .skip("fewer than two cards")
+        }
+    }
+
     private func openSuppliers() -> Bool {
         guard openManage() else { return false }
         return tapID("manage-suppliers") && has("back-button", wait: 3)

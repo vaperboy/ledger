@@ -47,11 +47,11 @@ final class AdCoordinator {
         await t.value
     }
 
-    private func rewardedFinished() async -> Bool {
+    private func rewardedFinished(verification: AdVerification? = nil) async -> Bool {
         isShowing = true
         defer { isShowing = false }
         await ensureReady()
-        let earned: Bool = await provider.showRewarded()
+        let earned: Bool = await provider.showRewarded(verification: verification)
         if !earned { ledger.noteDeclined(now: Date()); store() }
         return earned
     }
@@ -110,9 +110,9 @@ final class AdCoordinator {
     }
 
     @discardableResult
-    func watchForGold() async -> Bool {
+    func watchForGold(verification: AdVerification?) async -> Bool {
         guard available, !isShowing else { return false }
-        return await rewardedFinished()
+        return await rewardedFinished(verification: verification)
     }
 
     var freeMoneyLeft: Int { AdPolicy.freeMoneyLeft(now: TrustedClock.now(), ledger) }

@@ -20,11 +20,6 @@ struct HomeHeaderSummary: Equatable, Sendable {
 
 struct NetWorthSummary: Equatable, Sendable {
     var card: MBBankCardSummary
-    var total: Double
-    var currencyCode: String
-    var hasChange: Bool
-    var change: Double
-    var changeText: String
 }
 
 struct CompanyCardSummary: Equatable, Sendable, Identifiable {
@@ -55,22 +50,27 @@ struct HomeSummary: Equatable, Sendable {
     var netWorth: NetWorthSummary
     var goalsTile: GoalsTileSummary
     var companies: [CompanyCardSummary]
-    var grid: [MBGridItem]
     var canStartCompany: Bool
 
     static let maxCompanies = 3
+
+    func items(hasResult: Bool) -> [MBGridItem] {
+        var out: [MBGridItem] = [MBGridItem(id: "networth", span: .full, kind: .fit, priority: 100)]
+        guard !header.dateText.isEmpty else { return out }
+        out.append(MBGridItem(id: "companies", span: .full, kind: .fit, priority: 99))
+        if hasResult { out.append(MBGridItem(id: "today", span: .full, kind: .fit, priority: 98)) }
+        out.append(MBGridItem(id: "decision", span: .full, kind: .fit, priority: 97))
+        return out
+    }
 
     static let placeholder = HomeSummary(
         header: HomeHeaderSummary(name: "", level: 1, levelProgress: 0, dateText: "", avatar: nil),
         netWorth: NetWorthSummary(
             card: MBBankCardSummary(
                 label: "Net worth", amount: 0, currency: MBSample.currency, changeMonth: nil, changeWeek: nil,
-                numberLine: "", holder: "", holderCaption: "HOLDER", expCaption: "EXP", expText: "", spoken: "Net worth"),
-            total: 0, currencyCode: "", hasChange: false, change: 0, changeText: ""),
+                numberLine: "", holder: "", holderCaption: "HOLDER", expCaption: "EXP", expText: "", spoken: "Net worth")),
         goalsTile: GoalsTileSummary(ready: 0, seasonOnly: false),
-        companies: [],
-        grid: [MBGridItem(id: "networth", span: .full, kind: .fit, priority: 100)],
-        canStartCompany: false)
+        companies: [], canStartCompany: false)
 
     @MainActor
     static func make(_ e: GameEngine, cards: [MBEvent], seasonReady: Int) -> HomeSummary {
@@ -83,23 +83,9 @@ struct HomeSummary: Equatable, Sendable {
                 if abs(a.weekProfit) != abs(b.weekProfit) { return abs(a.weekProfit) > abs(b.weekProfit) }
                 return a.id < b.id
             }
-        var summary = HomeSummary(
+        return HomeSummary(
             header: makeHeader(e), netWorth: netWorth, goalsTile: goalsTile, companies: companies,
-            grid: [], canStartCompany: e.canStartCompany)
-        summary.grid = summary.makeGrid()
-        return summary
-    }
-
-    func makeGrid() -> [MBGridItem] {
-        var out: [MBGridItem] = []
-        var priority: Int = 100
-        func add(_ id: String, _ span: MBGridItem.Span, _ kind: MBGridItem.Kind) {
-            out.append(MBGridItem(id: id, span: span, kind: kind, priority: priority))
-            priority -= 1
-        }
-        add("networth", .full, .fit)
-        add("companies", .full, .fit)
-        return out
+            canStartCompany: e.canStartCompany)
     }
 
     @MainActor
@@ -120,7 +106,6 @@ struct HomeSummary: Equatable, Sendable {
         let last: Double = series.last ?? e.netWorth.total
         let change: Double = last - first
         let hasLine: Bool = series.count >= 2
-        let changeText: String = MBMoneyFormat.parts(change, currency: currency, signed: true, short: false).text
         let local = ProfileLocal.shared
         let holder: String = local.shown(e.state.player.name)
         var spokenCard: String = "Net worth, " + MBMoneyFormat.parts(last, currency: currency, signed: false, short: false).spoken
@@ -131,9 +116,7 @@ struct HomeSummary: Equatable, Sendable {
             label: "Net worth", amount: last, currency: currency, changeMonth: hasLine ? change : nil, changeWeek: nil,
             numberLine: "\(liveCount) \(liveCount == 1 ? "COMPANY" : "COMPANIES")  \u{2022}\u{2022}\u{2022}\u{2022}  LEVEL \(e.playerLevel.level)",
             holder: holder, holderCaption: "HOLDER", expCaption: "EXP", expText: expiryText(e), spoken: spokenCard)
-        return NetWorthSummary(
-            card: card, total: last, currencyCode: currency.country.currencyCode, hasChange: hasLine, change: change,
-            changeText: changeText)
+        return NetWorthSummary(card: card)
     }
 
     @MainActor private static func expiryText(_ e: GameEngine) -> String {

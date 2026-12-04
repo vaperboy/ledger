@@ -29,6 +29,7 @@ struct StationSummary: Equatable, Sendable, Identifiable {
     var target: OpsPart?
     var sheet: Bool
     var leaf: CompanySection?
+    var lock: LevelFeature? = nil
 }
 
 struct ManageSummary: ScreenSummary {
@@ -63,7 +64,7 @@ struct ManageSummary: ScreenSummary {
                                       detail: "Who supplies what you sell", gauge: nil, statusText: nil, statusState: nil, target: .supply, sheet: false, leaf: nil))
         case .locked(let line):
             out.append(StationSummary(id: "manage-suppliers", picture: nil, icon: .lock, name: "Suppliers",
-                                      detail: line, gauge: nil, statusText: nil, statusState: nil, target: nil, sheet: false, leaf: nil))
+                                      detail: line, gauge: nil, statusText: nil, statusState: nil, target: nil, sheet: false, leaf: nil, lock: .suppliers))
         case .hidden:
             break
         }
@@ -112,7 +113,7 @@ struct ManageSummary: ScreenSummary {
                                           detail: "Insurance, law firm, cyber", gauge: nil, statusText: nil, statusState: nil, target: .insurance, sheet: false, leaf: nil))
             case .locked(let line):
                 out.append(StationSummary(id: "manage-protection", picture: nil, icon: .lock, name: "Protection",
-                                          detail: line, gauge: nil, statusText: nil, statusState: nil, target: nil, sheet: false, leaf: nil))
+                                          detail: line, gauge: nil, statusText: nil, statusState: nil, target: nil, sheet: false, leaf: nil, lock: .insurance))
             case .hidden:
                 break
             }
@@ -146,35 +147,53 @@ struct CompanyOperations: View {
     var company: Company
     @Binding var part: OpsPart
     @State private var stockOpen = false
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         let id: Int = company.id
         let summary: ManageSummary? = store.summary("manage.\(id)") { (e: GameEngine) -> ManageSummary in ManageSummary.make(e, companyID: id) }
-        VStack(alignment: .leading, spacing: MB.Space.xxl) {
-            if let summary {
-                grid(summary)
-            }
-            CompanyOtherSections(engine: engine, company: company)
+        Group {
+            if let summary { grid(summary) }
         }
         .mbSheet(isPresented: $stockOpen, title: "Stock", detent: .fit) { StockSheet(companyID: id) }
     }
 
-    private func grid(_ s: ManageSummary) -> some View {
+    @ViewBuilder private func grid(_ s: ManageSummary) -> some View {
         let flat: Bool = s.stations.count > 8
-        let items: [MBGridItem] = s.stations.enumerated().map { (n: Int, st: StationSummary) -> MBGridItem in MBGridItem(id: st.id, span: .half, kind: .half, priority: n) }
-        return MBCardGrid(items: items) { (item: MBGridItem) in
-            if let index = s.stations.firstIndex(where: { $0.id == item.id }) {
-                let st: StationSummary = s.stations[index]
-                MBObjectCard(picture: st.picture, icon: st.icon, name: st.name, detail: st.detail, gauge: st.gauge,
-                             statusText: st.statusText, statusState: st.statusState, lift: flat ? .flat : .card, action: { open(st) })
-                    .mbStagger(index)
-                    .accessibilityIdentifier(st.id)
+        if typeSize >= .accessibility1 {
+            VStack(spacing: MB.Space.gutter) {
+                ForEach(Array(s.stations.enumerated()), id: \.element.id) { (n: Int, st: StationSummary) in card(st, index: n, flat: flat) }
+            }
+        } else {
+            Grid(horizontalSpacing: MB.Space.gutter, verticalSpacing: MB.Space.gutter) {
+                ForEach(Array(stride(from: 0, to: s.stations.count, by: 2)), id: \.self) { (n: Int) in
+                    GridRow {
+                        card(s.stations[n], index: n, flat: flat)
+                        if n + 1 < s.stations.count {
+                            card(s.stations[n + 1], index: n + 1, flat: flat)
+                        } else {
+                            Color.clear.gridCellUnsizedAxes([.horizontal, .vertical])
+                        }
+                    }
+                }
             }
         }
     }
 
+    private func card(_ st: StationSummary, index: Int, flat: Bool) -> some View {
+        MBObjectCard(picture: st.picture, icon: st.icon, name: st.name, detail: st.detail, gauge: st.gauge,
+                     statusText: st.statusText, statusState: st.statusState, lift: flat ? .flat : .card, action: { open(st) })
+            .mbStagger(index)
+            .accessibilityIdentifier(st.id)
+            .coachAnchor(Self.anchors[st.id] ?? .manageStock, enabled: Self.anchors[st.id] != nil)
+    }
+
+    private static let anchors: [String: CoachStop] = ["manage-stock": .manageStock, "manage-equipment": .manageEquipment]
+
     private func open(_ st: StationSummary) {
-        if st.sheet {
+        if let lock = st.lock {
+            store.tellFeatureLocked(lock)
+        } else if st.sheet {
             stockOpen = true
         } else if let target = st.target {
             part = target

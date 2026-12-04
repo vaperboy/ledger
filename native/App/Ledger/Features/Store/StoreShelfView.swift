@@ -21,7 +21,6 @@ struct StoreShelfView: View {
             }
             .frame(maxWidth: .infinity)
             .mbCard()
-            SkinShelfSection(pending: $pending, onShort: { (price: Int) in shortNeed = price; shortOfGold = true })
             Button { MBHaptics.play(.tick); store.push(.saves) } label: {
                 Text("Open your saved careers").frame(maxWidth: .infinity)
             }

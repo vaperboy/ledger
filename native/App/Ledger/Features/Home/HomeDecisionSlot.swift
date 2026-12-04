@@ -1,10 +1,7 @@
 import SwiftUI
 import Simulation
 
-struct HomeDock: View {
-    let summary: NextDayBarSummary
-    let dialProgress: Double
-
+struct HomeDecisionSlot: View {
     @Environment(GameStore.self) private var store
     @Environment(\.ledgerReduceMotion) private var reduceMotion
     @State private var shown: DecisionCardSummary?
@@ -20,17 +17,12 @@ struct HomeDock: View {
     private var liveID: Int? { store.engine?.pendingDecision?.id }
 
     var body: some View {
-        VStack(spacing: MB.Space.s) {
-            if store.dayResult.isActive {
-                DayResultCard(player: store.dayResult, onAnswer: { (take: Bool) in store.settleDayOffer(take: take) })
-                    .transition(.opacity.combined(with: .scale(scale: 0.97)))
-            } else if let shown, !store.isDayTurning {
+        VStack(spacing: 0) {
+            if let shown, !store.isDayTurning {
                 HomeDecisionCard(summary: shown, board: board, currencyCode: store.engine?.homeCurrency.country.currencyCode ?? "",
                                  onOpen: { sheetID = shown.id })
             }
-            NextDayBar(summary: summary, turning: store.isDayTurning, dialProgress: dialProgress)
         }
-        .animation(MBMotion.resolved(.enter), value: store.dayResult.isActive)
         .mbSheet(isPresented: Binding(get: { sheetID != nil }, set: { if !$0 { sheetID = nil } }), detent: .fit) {
             if let id = sheetID { DecisionSheet(id: id, close: { sheetID = nil }) }
         }

@@ -18,7 +18,7 @@
       "familyShareable" : true,
       "internalID" : "6740000002",
       "localizations" : [
-        { "description" : "The top edition, Season 1 only: the biggest gold reward, a Founder flair, a pack of profile pictures and company logos, and the Season 1 Battle Pass with tiers already unlocked.", "displayName" : "Founder's Edition", "locale" : "en_US" }
+        { "description" : "The top edition, Season 1 only: the biggest gold reward, a Founder flair, a pack of profile pictures and company logos, and the Season 1 pass with tiers already unlocked.", "displayName" : "Founder's Edition", "locale" : "en_US" }
       ],
       "productID" : "com.ledger.founder",
       "referenceName" : "Founder's Edition",
@@ -84,10 +84,10 @@
       "familyShareable" : false,
       "internalID" : "6740000010",
       "localizations" : [
-        { "description" : "The premium Battle Pass track for the current season, with a little gold and a Cabinet box.", "displayName" : "Battle Pass", "locale" : "en_US" }
+        { "description" : "The premium Season Pass track for the current season, with a little gold and a Cabinet box.", "displayName" : "Season Pass", "locale" : "en_US" }
       ],
       "productID" : "com.ledger.season.bundle",
-      "referenceName" : "Battle Pass",
+      "referenceName" : "Season Pass",
       "type" : "Consumable"
     },
     {
@@ -95,10 +95,10 @@
       "familyShareable" : false,
       "internalID" : "6740000011",
       "localizations" : [
-        { "description" : "The premium Battle Pass track for the current season, starting with 10 tiers already unlocked.", "displayName" : "Battle Pass Plus Levels", "locale" : "en_US" }
+        { "description" : "The premium Season Pass track for the current season, starting with 10 tiers already unlocked.", "displayName" : "Season Pass Plus Levels", "locale" : "en_US" }
       ],
       "productID" : "com.ledger.season.levels",
-      "referenceName" : "Battle Pass Plus Levels",
+      "referenceName" : "Season Pass Plus Levels",
       "type" : "Consumable"
     }
   ],
@@ -147,7 +147,7 @@
           "internalID" : "6740000003",
           "introductoryOffer" : { "internalID" : "6740000013", "paymentMode" : "free", "subscriptionPeriod" : "P1W" },
           "localizations" : [
-            { "description" : "No ads and the premium Battle Pass track every season, plus a Plus flair and a profile icon.", "displayName" : "Ledger Plus, monthly", "locale" : "en_US" }
+            { "description" : "No ads and the premium Season Pass track every season, plus a Plus flair and a profile icon.", "displayName" : "Ledger Plus, monthly", "locale" : "en_US" }
           ],
           "productID" : "com.ledger.plus.monthly",
           "recurringSubscriptionPeriod" : "P1M",
@@ -165,7 +165,7 @@
           "internalID" : "6740000004",
           "introductoryOffer" : { "internalID" : "6740000014", "paymentMode" : "free", "subscriptionPeriod" : "P1W" },
           "localizations" : [
-            { "description" : "No ads and the premium Battle Pass track every season, plus a Plus flair and a profile icon.", "displayName" : "Ledger Plus, yearly", "locale" : "en_US" }
+            { "description" : "No ads and the premium Season Pass track every season, plus a Plus flair and a profile icon.", "displayName" : "Ledger Plus, yearly", "locale" : "en_US" }
           ],
           "productID" : "com.ledger.plus.yearly",
           "recurringSubscriptionPeriod" : "P1Y",

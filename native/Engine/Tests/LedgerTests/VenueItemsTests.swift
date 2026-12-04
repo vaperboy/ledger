@@ -60,7 +60,7 @@ final class VenueItemsTests: XCTestCase {
     func testEveryTradeSellsRealItemsWithEconomics() throws {
         for t in Self.all {
             var r = try Self.start(t)
-            guard r.id != 0, r.e.state.company(r.id)?.status == .open else { throw XCTSkip("could not start \(t)") }
+            guard r.id != 0, r.e.state.company(r.id)?.status == .open else { throw SetupFailure("could not start \(t)") }
             for _ in 0..<8 { Self.week(&r, withItems: true) }
             let co = r.e.state.company(r.id)!, bd = r.e.data.catalog[t]!
             XCTAssertFalse(co.value("w9u").isNull, t)
@@ -86,7 +86,7 @@ final class VenueItemsTests: XCTestCase {
 
     func testCasinoGamesCarryTheHouseEdge() throws {
         var r = try Self.start("casino")
-        guard r.id != 0 else { throw XCTSkip("could not start casino") }
+        guard r.id != 0 else { throw SetupFailure("could not start casino") }
         for _ in 0..<4 { Self.week(&r, withItems: true) }
         let eco = VenueItems.allEconomics(r.e.state, companyID: r.id, data: r.e.data)
         let slots = eco.first { $0.itemID == "w9:slots" }!, bj = eco.first { $0.itemID == "w9:bj" }!
@@ -97,7 +97,7 @@ final class VenueItemsTests: XCTestCase {
 
     func testCostOfSalesFactorIsOneAtDefaultAndFollowsThePrice() throws {
         var r = try Self.start("nightclub")
-        guard r.id != 0 else { throw XCTSkip("could not start nightclub") }
+        guard r.id != 0 else { throw SetupFailure("could not start nightclub") }
         for _ in 0..<4 { Self.week(&r, withItems: true) }
         XCTAssertEqual(VenueItems.cogsFactor(r.e.state, companyID: r.id, data: r.e.data), 1)
         let market = SalesItems.rows(r.e.state, companyID: r.id, data: r.e.data).first { $0.id == "w9:bar" }!.marketPrice
@@ -109,7 +109,7 @@ final class VenueItemsTests: XCTestCase {
 
     func testClubTicketPriceMovesTheTicketLevelAndItsItemsAreAttributed() throws {
         var r = try Self.start("club")
-        guard r.id != 0 else { throw XCTSkip("could not start club") }
+        guard r.id != 0 else { throw SetupFailure("could not start club") }
         for _ in 0..<30 { Self.week(&r, withItems: true) }
         let co = r.e.state.company(r.id)!
         XCTAssertEqual(VenueItems.clubTixShift(co), 0)
@@ -124,7 +124,7 @@ final class VenueItemsTests: XCTestCase {
 
     func testOldSavesAndOtherTradesAreUntouched() throws {
         var r = try Self.start("gym")
-        guard r.id != 0 else { throw XCTSkip("could not start gym") }
+        guard r.id != 0 else { throw SetupFailure("could not start gym") }
         for _ in 0..<3 { Self.week(&r, withItems: false) }
         let co = r.e.state.company(r.id)!
         let stateBefore = r.e.state
@@ -138,7 +138,7 @@ final class VenueItemsTests: XCTestCase {
 
     func testSecondSyncChangesNothingAndKeepsOwnerPrices() throws {
         var r = try Self.start("skires")
-        guard r.id != 0 else { throw XCTSkip("could not start skires") }
+        guard r.id != 0 else { throw SetupFailure("could not start skires") }
         for _ in 0..<3 { Self.week(&r, withItems: true) }
         let market = SalesItems.rows(r.e.state, companyID: r.id, data: r.e.data).first { $0.id == "w9:day" }!.marketPrice
         r.e.update { s, d, _ in SalesItems.setPrice(&s, companyID: r.id, itemID: "w9:day", price: market * 1.2, data: d) }
@@ -152,7 +152,7 @@ final class VenueItemsTests: XCTestCase {
     func testTwoYearProbePerTrade() throws {
         for t in Self.all {
             var base = try Self.start(t), withItems = try Self.start(t)
-            guard base.id != 0, withItems.id != 0 else { throw XCTSkip("could not start \(t)") }
+            guard base.id != 0, withItems.id != 0 else { throw SetupFailure("could not start \(t)") }
             for _ in 0..<104 { Self.week(&base, withItems: false); Self.week(&withItems, withItems: true) }
             func profit(_ r: Run) -> (Double, Double, Double) {
                 let h = r.e.state.company(r.id)!.monthlyHistory

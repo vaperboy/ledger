@@ -19,7 +19,7 @@ final class BrokersTests: XCTestCase {
             _ = Payments.injectCash(&s, companyID: id, amount: 6_000_000)
             _ = CompanySetup.quickSetup(&s, companyID: id, data: data)
         }
-        if id == 0 { throw XCTSkip("no company") }
+        if id == 0 { throw SetupFailure("no company") }
         return (e, id)
     }
 
@@ -94,7 +94,7 @@ final class BrokersTests: XCTestCase {
             _ = Payments.injectCash(&s, companyID: a, amount: 5_000_000)
             s.companies[s.companyIndex(a)!].status = .open
         }
-        guard airline != 0 else { throw XCTSkip("no airline") }
+        guard airline != 0 else { throw SetupFailure("no airline") }
         e.update { s, data, _ in
             let i = s.companyIndex(id)!, ai = s.companyIndex(airline)!
             XCTAssertEqual(Brokers.ownSupplier(s, buyer: s.companies[i], trade: "airline"), airline)

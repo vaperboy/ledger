@@ -25,8 +25,13 @@ final class FilmTests: XCTestCase {
         if open.waitForExistence(timeout: 2) { open.tap() }
     }
 
+    func expect(_ element: XCUIElement, _ timeout: Double = 8) {
+        XCTAssertTrue(element.waitForExistence(timeout: timeout), "not on screen: \(element)")
+    }
+
     func hold(_ seconds: Double) {
         Thread.sleep(forTimeInterval: seconds)
+        XCTAssertEqual(app.state, .runningForeground, "the app left the foreground or crashed")
     }
 
     func testF00_Warm() {

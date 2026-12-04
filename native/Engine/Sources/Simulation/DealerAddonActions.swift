@@ -21,7 +21,6 @@ public extension GameEngine {
 
     func dealerAddonTotals(companyID: Int) -> DealerAddonTotals? { state.company(companyID).map { DealerAddons.totals($0) } }
     func dealerWarrantyReserve(companyID: Int) -> Double { state.company(companyID).map { DealerAddons.reserve($0) } ?? 0 }
-    func dealerPolicies(companyID: Int) -> [DealerPolicyRecord] { state.company(companyID).map { DealerAddons.policies($0) } ?? [] }
 
     @discardableResult
     mutating func startDealerAddonSetup(companyID: Int, addon: DealerAddon) -> SettingResult {

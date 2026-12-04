@@ -52,12 +52,6 @@ enum OnlineWiring {
     @MainActor static func install(events: MBEventCenter) {
         OnlineLink.shared.attach(events)
         SupplyMarketPlayersSource.provider = OnlinePlayersAdapter()
-        if let server = OnlineBackend.shared as? SupabaseOnlineService, !(SupplyMarketStore.shared.service is SupabaseSupplyMarketService) {
-            SupplyMarketStore.shared.service = SupabaseSupplyMarketService(online: server)
-        }
-        if let server = OnlineBackend.shared as? SupabaseOnlineService, !(StartupMarketStore.shared.service is SupabaseStartupMarketService) {
-            StartupMarketStore.shared.service = SupabaseStartupMarketService(online: server)
-        }
         JointVentureCoordinator.shared.attach(OnlineBackend.shared)
     }
 }

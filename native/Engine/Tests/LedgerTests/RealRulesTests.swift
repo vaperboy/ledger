@@ -23,8 +23,8 @@ final class RealRulesTests: XCTestCase {
                 }
             }
         }
-        guard id != 0 else { throw XCTSkip("no company") }
-        if manager { guard e.state.company(id)?.managerID != nil else { throw XCTSkip("no manager hired") } }
+        guard id != 0 else { throw SetupFailure("no company") }
+        if manager { guard e.state.company(id)?.managerID != nil else { throw SetupFailure("no manager hired") } }
         return (e, id)
     }
 

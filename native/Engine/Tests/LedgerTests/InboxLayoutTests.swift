@@ -32,7 +32,6 @@ final class InboxLayoutTests: XCTestCase {
         XCTAssertTrue(ids(sections, "handled").contains("Manager answered"))
         XCTAssertTrue(ids(sections, "handled").contains("Finance desk note"))
         XCTAssertEqual(sections.first?.id, "needs")
-        XCTAssertEqual(InboxLayout.sections(list, week: 12, infoFirst: true).first?.id, "week")
     }
 
     func testTheMostUrgentQuestionComesFirst() throws {

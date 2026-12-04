@@ -694,25 +694,39 @@ final class StoreSession {
         }
     }
 
-    enum AdGold: Equatable { case paid(Int), wait(Int), doneToday, failed }
+    enum AdGold: Equatable { case paid(Int), wait(Int), doneToday, checking, failed }
 
     private static let adClaimKey = "ledger.store.adClaim"
+    private static let adCheckTries = 4
 
-    func claimAdGold() async -> AdGold {
-        let claim: String = UserDefaults.standard.string(forKey: Self.adClaimKey) ?? UUID().uuidString
+    func adVerification() async -> AdVerification? {
+        guard let remote, let user = await remote.online.signedInUserID() else { return nil }
+        return AdVerification(userID: user.lowercased(), claim: UUID().uuidString)
+    }
+
+    func claimAdGold(claim watched: String? = nil) async -> AdGold {
+        let claim: String = watched ?? UserDefaults.standard.string(forKey: Self.adClaimKey) ?? UUID().uuidString
         UserDefaults.standard.set(claim, forKey: Self.adClaimKey)
         guard let remote else {
             UserDefaults.standard.removeObject(forKey: Self.adClaimKey)
             state = await store.grantFromSeason(boxes: 0, gold: 1)
             return .paid(1)
         }
-        guard let data = await run({ try await remote.online.storeClaimAd(claim: claim) }),
-              let out = try? remote.body(ServerGoldClaim.self, data) else { return .failed }
-        UserDefaults.standard.removeObject(forKey: Self.adClaimKey)
-        if let snap = try? remote.snapshot(data) { adopt(snap) }
-        if out.ok { return .paid(out.gold ?? 0) }
-        if out.reason == "cooldown" { return .wait(max(1, out.wait ?? 60)) }
-        return .doneToday
+        let tries: Int = watched == nil ? 1 : Self.adCheckTries
+        for attempt in 1...tries {
+            guard let data = await run({ try await remote.online.storeClaimAd(claim: claim) }),
+                  let out = try? remote.body(ServerGoldClaim.self, data) else { return .failed }
+            if let snap = try? remote.snapshot(data) { adopt(snap) }
+            if out.reason == "unverified" {
+                if attempt < tries { try? await Task.sleep(nanoseconds: 3_000_000_000) }
+                continue
+            }
+            UserDefaults.standard.removeObject(forKey: Self.adClaimKey)
+            if out.ok { return .paid(out.gold ?? 0) }
+            if out.reason == "cooldown" { return .wait(max(1, out.wait ?? 60)) }
+            return .doneToday
+        }
+        return .checking
     }
 
     private static let missionKey = "ledger.store.missionGold"
@@ -748,6 +762,8 @@ final class StoreSession {
                     SeasonModel.shared.grantOwned(found)
                     lootHandler?(found)
                 }
+            } catch OnlineError.linkAccount {
+                return
             } catch OnlineError.rejected(_) {
             } catch {
                 return

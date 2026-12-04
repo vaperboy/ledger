@@ -46,7 +46,6 @@ public extension GameEngine {
         var r: GoalClaims.Result = .notReady
         update { s, _, ctx in
             r = GoalClaims.claim(&s, id: id, currency: ctx.homeCurrency(s))
-            if case .claimed = r { Tutorial.advance(&s, from: .claimGoal) }
         }
         return r
     }

@@ -55,6 +55,7 @@ jobs:
       - run: supabase db push --yes
       - run: supabase functions deploy invite --no-verify-jwt
       - run: supabase functions deploy send-push --no-verify-jwt
+      - run: supabase functions deploy admob-ssv --no-verify-jwt
       - run: supabase functions deploy store-purchase --no-verify-jwt
       - run: supabase functions deploy store-notify --no-verify-jwt
       - run: supabase functions deploy apple-revoke
@@ -73,3 +74,5 @@ jobs:
       - run: supabase functions deploy apple-revoke --project-ref ktcjbitrwuieuxthrqhu --no-verify-jwt
       - run: supabase functions deploy store-purchase --project-ref ktcjbitrwuieuxthrqhu --no-verify-jwt
       - run: supabase functions deploy store-notify --project-ref ktcjbitrwuieuxthrqhu --no-verify-jwt
+      - run: supabase functions deploy send-push --project-ref ktcjbitrwuieuxthrqhu --no-verify-jwt
+      - run: supabase functions deploy admob-ssv --project-ref ktcjbitrwuieuxthrqhu --no-verify-jwt

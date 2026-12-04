@@ -16,7 +16,7 @@ final class CompanyCountryRulesTests: XCTestCase {
             let city = data.countries[other]!.cities[0].id
             if case .success(let id) = CompanySetup.create(&s, tradeID: "cafe", cityID: city, size: 1, name: "Abroad Cafe", countryCode: other, data: data, context: ctx) { made = id }
         }
-        if made == 0 { throw XCTSkip("no foreign cafe") }
+        if made == 0 { throw SetupFailure("no foreign cafe") }
         return (e, made, other)
     }
 

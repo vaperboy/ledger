@@ -20,7 +20,7 @@ final class InboxSummaryTests: XCTestCase {
     }
 
     private func summary(_ e: GameEngine, filter: InboxFilter = .all, pinned: Set<Int> = []) -> InboxSummary {
-        InboxSummary.make(e, filter: filter, query: "", companyFilter: nil, limit: 40, pinned: pinned, guide: [])
+        InboxSummary.make(e, filter: filter, query: "", companyFilter: nil, limit: 40, pinned: pinned)
     }
 
     func testDecisionRowComesFromManager() throws {

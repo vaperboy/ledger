@@ -8,7 +8,7 @@ final class EquipmentReadsTests: XCTestCase {
     private func start(_ tradeID: String) throws -> (GameEngine, Int) {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 7)
         e.update { s, _, _ in Ledger.move(&s, .me, 60_000_000, why: "Test funds") }
-        guard case .success(let id) = e.startCompany(tradeID: tradeID, cityID: e.state.player.cityID) else { throw XCTSkip("could not start") }
+        guard case .success(let id) = e.startCompany(tradeID: tradeID, cityID: e.state.player.cityID) else { throw SetupFailure("could not start") }
         return (e, id)
     }
 
@@ -22,7 +22,7 @@ final class EquipmentReadsTests: XCTestCase {
 
     func testVehicleTradeShowsVehicles() throws {
         let cat = try TradeCatalog.bundled()
-        guard let t = cat.all.first(where: { $0.family == "logi" && $0.equipment.contains { $0.vehicleModels != nil } }) else { throw XCTSkip("no logistics trade with vehicles") }
+        guard let t = cat.all.first(where: { $0.family == "logi" && $0.equipment.contains { $0.vehicleModels != nil } }) else { throw SetupFailure("no logistics trade with vehicles") }
         let (e, id) = try start(t.id)
         XCTAssertTrue(e.equipmentRelevance(companyID: id).vehicles, "\(t.id) runs vehicles")
     }

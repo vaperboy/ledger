@@ -10,7 +10,6 @@ struct CompanySectionScreen: View {
     @Environment(\.dismiss) private var dismiss
     var companyID: Int
     var section: CompanySection
-    @State private var moneyPart: CompanyMoneyPart = .summary
 
     var body: some View {
         if let e = store.engine, let co = e.state.company(companyID) {

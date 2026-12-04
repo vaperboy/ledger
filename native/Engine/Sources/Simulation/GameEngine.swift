@@ -44,6 +44,7 @@ public struct GameEngine: Sendable {
                                admins: Set<String>? = nil, worldRules: WorldRules? = nil) throws -> GameEngine {
         let (data, events, marketing) = try loadResources()
         guard let country = data.countries[countryCode] ?? data.countries.countries.first else { throw CocoaError(.fileReadUnknown) }
+        NumberStyle.home = NumberStyle(home: country)
         let seed = seed ?? Int(Date().timeIntervalSince1970) % 2147483647
         let fxRates = ExchangeRates()
         let currency = Currency(country: country, rates: fxRates)
@@ -91,7 +92,7 @@ public struct GameEngine: Sendable {
             let ctx = FinanceContext(countries: data.countries, trades: data.catalog)
             guard let tradeID, LifeStories.applyFresh(&state, data: data, context: ctx, tradeID: tradeID, name: companyName ?? "") else { throw CocoaError(.fileReadUnknown) }
             if let channel, SalesChannel.canChoose(channel, tradeID: tradeID), let first = state.companies.indices.first { state.companies[first].set("chan", channel.rawValue) }
-            state.note("Welcome to Ledger. \(state.companies.first?.name ?? "Your business") is open. Pick what it sells first; the guide shows where to press.", tone: "good")
+            state.note("Welcome to Ledger. \(state.companies.first?.name ?? "Your business") is open. The guide shows your first steps.", tone: "good")
             if tutorial { Tutorial.start(&state) }
         } else {
             let ctx = FinanceContext(countries: data.countries, trades: data.catalog)
@@ -102,6 +103,7 @@ public struct GameEngine: Sendable {
         state.news("\(bank): policy rate unchanged at \(NumberStyle.home.percent(state.economy.policyRate, decimals: 2)). New year, new opportunities.")
         var engine = GameEngine(state: state, data: data, events: events, marketing: marketing)
         engine.openReportBaselines()
+        engine.settleTutorial()
         engine.snapshot()
         engine.recordDay()
         engine.ensureDayCard()
@@ -218,7 +220,6 @@ public struct GameEngine: Sendable {
         DayMoves.assignManagers(&state, data: data)
         DayMoves.openCard(&state, data: data)
         Tutorial.advance(&state, from: .nextDay)
-        Tutorial.sync(&state)
         settleTutorial()
         let fresh = state.inbox.filter { !before.contains($0.id) }
         return DayOutcome(newMessages: fresh, completedWeek: completed, gameOver: state.isGameOver)

@@ -28,7 +28,7 @@ struct LootBoxInfoContent: View {
         "Refunds for gold purchases follow Apple's refund policy and the consumer law where you live.",
         "The event boxes change every two weeks. Their epic and legendary items come only from that box, never from other boxes, the shelf or the pass.",
         "A bundle's boxes are opened one by one right after buying it; any you leave wait in your stock.",
-        "Today's shelf changes every day. Battle Pass items are never sold there; the pass is the only way to get them.",
+        "Today's shelf changes every day. Season Pass items are never sold there; the pass is the only way to get them.",
         "Spend only what you are comfortable with.",
     ]
 

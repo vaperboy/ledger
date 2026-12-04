@@ -208,10 +208,6 @@ public enum SupplyGuards {
         case afterNotice(endsDay: Int)
     }
 
-    public static func stopPlan(openContracts: Int, companyGone: Bool, today: Int) -> StopPlan {
-        companyGone || openContracts == 0 ? .now : .afterNotice(endsDay: today + stopNoticeWeeks * 7)
-    }
-
     public static func accountDeletion(openContracts: Int) -> (allowed: Bool, reason: String?) {
         openContracts > 0 ? (false, "You supply \(openContracts) \(openContracts == 1 ? "buyer" : "buyers") under open contracts. Serve them out or hand them over first.") : (true, nil)
     }

@@ -101,10 +101,6 @@ public enum Ambitions {
 
     public static func abroadShare(_ s: GameState, _ data: GameData) -> Double { Facts(s, data).abroadShare }
 
-    static func mshort(_ v: Double, _ s: GameState, _ data: GameData) -> String {
-        Currency(country: data.countries.resolve(s.homeCountryCode, orHome: s.homeCountryCode), rates: ExchangeRates(drift: s.exchangeRates.values)).display(v)
-    }
-
     public static func milestones(_ s: GameState, _ data: GameData, path k: String, tier t: Int) -> [Milestone] {
         let F = Facts(s, data)
         let cur = Currency(country: data.countries.resolve(s.homeCountryCode, orHome: s.homeCountryCode), rates: ExchangeRates(drift: s.exchangeRates.values))

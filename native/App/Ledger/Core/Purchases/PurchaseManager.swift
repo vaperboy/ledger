@@ -116,7 +116,7 @@ final class PurchaseManager {
             return
         }
         if PurchaseCatalog.isConsumable(item), StoreSession.shared.isServerBacked, !StoreSession.shared.canSpend {
-            notice = PurchaseNotice(kind: .info, title: "Connect first", lines: ["Gold and the Battle Pass are kept on your account. Connect to the internet, then try again."])
+            notice = PurchaseNotice(kind: .info, title: "Connect first", lines: ["Gold and the Season Pass are kept on your account. Connect to the internet, then try again."])
             Task { await StoreSession.shared.load() }
             return
         }

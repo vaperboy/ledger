@@ -37,7 +37,6 @@ public struct DayLoopResult: Equatable, Sendable {
     public var effects: [DayEffect]
     public var quality: Double
     public var xp: Int
-    public var cash: Double
     public var drops: [DayDrop]
 
     public var offer: DayOffer? {
@@ -60,7 +59,6 @@ public struct DayClaim: Equatable, Sendable {
 
 public enum DayLoop {
     public static let dayXP = 20
-    public static let dayCash = 30.0
     static let key = "dloop"
 
     struct Applied {
@@ -194,13 +192,10 @@ public enum DayLoop {
         let revenue: Double = td.figures.values.reduce(0) { (a: Double, f: DayFigures) -> Double in a + f.revenue }
         let played: Bool = applied.values.contains { (a: Applied) -> Bool in a.move != nil }
         let q: Double = qualities.isEmpty ? 0.5 : qualities.reduce(0, +) / Double(qualities.count)
-        var result = DayLoopResult(week: s.week, day: s.day, played: played, customers: customers, revenue: revenue, effects: effects, quality: q, xp: 0, cash: 0, drops: [])
+        var result = DayLoopResult(week: s.week, day: s.day, played: played, customers: customers, revenue: revenue, effects: effects, quality: q, xp: 0, drops: [])
         if played || customers > 0 {
             result.xp = dayXP
             PlayerLevel.award(&s, dayXP, play: true)
-            let cash: Double = jsRound(context.homeCurrency(s).scaledPrice(dayCash))
-            if cash > 0 { Payments.playerReceives(&s, cash, label: "Daily bonus") }
-            result.cash = cash
             if let v = customerDrop { result.drops.append(.customer(v)) }
             var drops = HashedRandom("\(s.seed):ddrop:\(s.week):\(s.day)")
             var kind: DayDropKind = DayDrops.rollKind(quality: q, &drops)
@@ -253,12 +248,12 @@ public enum DayLoop {
                              DayEffect(companyID: e["co"].int, company: e["cn"].string, move: e["m"].string, by: e["by"].string, customers: e["c"].int,
                                        money: e["$"].double, soldOutAvoided: e["so"].bool, line: e["l"].string)
                          },
-                         quality: v["q"].double, xp: v["xp"].int, cash: v["cash"].double, drops: v["dr"].array.compactMap { (d: JSONValue) -> DayDrop? in drop(d) })
+                         quality: v["q"].double, xp: v["xp"].int, drops: v["dr"].array.compactMap { (d: JSONValue) -> DayDrop? in drop(d) })
     }
 
     static func json(_ r: DayLoopResult) -> JSONValue {
         .object(["w": .number(Double(r.week)), "d": .number(Double(r.day)), "p": .bool(r.played), "c": .number(Double(r.customers)), "r": .number(r.revenue),
-                 "q": .number(r.quality), "xp": .number(Double(r.xp)), "cash": .number(r.cash),
+                 "q": .number(r.quality), "xp": .number(Double(r.xp)),
                  "fx": .array(r.effects.map { (e: DayEffect) -> JSONValue in
                      .object(["co": .number(Double(e.companyID)), "cn": .string(e.company), "m": .string(e.move), "by": .string(e.by), "c": .number(Double(e.customers)),
                               "$": .number(e.money), "so": .bool(e.soldOutAvoided), "l": .string(e.line)])

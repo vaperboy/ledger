@@ -67,6 +67,7 @@ final class SupabaseWireTests: XCTestCase {
         XCTAssertEqual(map(503, ""), .busy)
         XCTAssertEqual(map(400, #"{"code":"P0001","message":"adult_required"}"#), .adultRequired)
         XCTAssertEqual(map(400, #"{"code":"P0001","message":"not_admin"}"#), .notAdmin)
+        XCTAssertEqual(map(400, #"{"code":"P0001","message":"link_account"}"#), .linkAccount)
         XCTAssertEqual(map(400, #"{"code":"P0001","message":"outside_hard_limits"}"#), .rejected("That value is outside the fixed limits of this rule."))
     }
 

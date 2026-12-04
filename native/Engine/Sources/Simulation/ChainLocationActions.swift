@@ -15,16 +15,6 @@ public extension GameEngine {
         return r
     }
 
-    @discardableResult
-    mutating func proposeLocation(chainID: Int, cityID: String, size: Double = 1, why: String = "") -> Int? {
-        var r: Int?
-        update { s, d, _ in
-            let by = ChainLocations.leadLabel(s, chainID: chainID) ?? "You"
-            r = ChainLocations.proposeOpen(&s, chainID: chainID, cityID: cityID, size: size, by: by, why: why, data: d)
-        }
-        return r
-    }
-
     func locationProposals(chainID: Int) -> [ChainLocations.LocationProposal] { ChainLocations.proposals(state, chainID: chainID) }
 
     func chainHeadOffice(chainID: Int) -> ChainIdentity.HeadOffice? { ChainIdentity.headOffice(state, chainID: chainID, data: data) }
