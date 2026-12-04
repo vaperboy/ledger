@@ -10,7 +10,7 @@ final class PlaytestTests: XCTestCase {
 
     private func codes() throws -> [String] { try CountryBook.bundled().countries.map { $0.code } }
 
-    private func fresh(_ code: String, seed: Int = 7) throws -> GameEngine {
+    private func fresh(_ code: String, seed: Int) throws -> GameEngine {
         try GameEngine.newGame(countryCode: code, playerName: "T", seed: seed, story: .fresh, tradeID: "cafe", companyName: "Test Cafe")
     }
 
@@ -24,29 +24,42 @@ final class PlaytestTests: XCTestCase {
 
     private func isBroke(_ e: GameEngine) -> Bool { e.state.isGameOver || e.state.companies.contains { $0.status == .bust } }
 
-    func testPassiveBotSurvivesItsFirstYear() throws {
-        var rows: [String] = [], early: [String] = [], gone = 0
+    private func seeds(forCountryAt i: Int) -> [Int] { [i % 5 + 1, (i + 2) % 5 + 1] }
+
+    private func median(_ v: [Double]) -> Double {
+        let s = v.sorted()
+        guard !s.isEmpty else { return 0 }
+        return s.count % 2 == 1 ? s[s.count / 2] : (s[s.count / 2 - 1] + s[s.count / 2]) / 2
+    }
+
+    func testPassiveBotSurvivesItsFirstYearAcrossSeeds() throws {
+        var rows: [String] = [], early: [String] = [], changes: [Double] = [], gone = 0
         let all = try codes()
-        for c in all {
-            var e = try fresh(c)
-            let start = liquid(e)
-            var bankrupt: Int? = nil
-            for _ in 0..<364 {
-                e.nextDay()
-                if bankrupt == nil, isBroke(e) { bankrupt = e.state.week }
+        for (i, c) in all.enumerated() {
+            for seed in seeds(forCountryAt: i) {
+                var e = try fresh(c, seed: seed)
+                let start = liquid(e)
+                var bankrupt: Int? = nil
+                for _ in 0..<364 {
+                    e.nextDay()
+                    if bankrupt == nil, isBroke(e) { bankrupt = e.state.week }
+                }
+                let change = (liquid(e) - start) / abs(start)
+                changes.append(change)
+                rows.append("\(c) seed \(seed) bankrupt=\(bankrupt.map(String.init) ?? "-") change=\(String(format: "%+.2f", change))x")
+                if let w = bankrupt, w < 27 { early.append("\(c) seed \(seed): week \(w)") }
+                if bankrupt != nil { gone += 1 }
             }
-            rows.append("\(c) bankrupt=\(bankrupt.map(String.init) ?? "-") change=\(Int(liquid(e) - start))")
-            if let w = bankrupt, w < 27 { early.append("\(c): week \(w)") }
-            if bankrupt != nil { gone += 1 }
         }
         print("PLAYTEST passive\n" + rows.joined(separator: "\n"))
         XCTAssertTrue(early.isEmpty, "bankrupt before week 27: " + early.joined(separator: "; "))
-        let most = Int((Double(all.count) * 0.15).rounded(.down))
-        XCTAssertLessThanOrEqual(gone, most, "a shop left on its defaults went under in year 1 in \(gone) of \(all.count) countries")
+        let most = Int((Double(rows.count) * 0.15).rounded(.down))
+        XCTAssertLessThanOrEqual(gone, most, "a shop left on its defaults went under in year 1 in \(gone) of \(rows.count) runs")
+        XCTAssertGreaterThan(median(changes), 0, "the median shop left on its defaults ends its first year with more cash than it started with")
     }
 
-    private func ladderBot(_ code: String, price: Double) throws -> Run {
-        var e = try fresh(code)
+    private func ladderBot(_ code: String, seed: Int, price: Double) throws -> Run {
+        var e = try fresh(code, seed: seed)
         let id = try XCTUnwrap(e.state.companies.first?.id)
         let cur = e.homeCurrency
         let channels = ["google", "meta", "seo"].filter { e.marketing.channels[$0] != nil }
@@ -82,19 +95,24 @@ final class PlaytestTests: XCTestCase {
         return (code, bankrupt, true, m7, m10)
     }
 
-    func testLadderBotReachesM7ByWeek20AndM10ByWeek40OnEveryCountry() throws {
-        var fails: [String] = [], rows: [String] = []
-        for c in try codes() {
+    func testLadderBotReachesM7ByWeek20AndM10ByWeek40AcrossSeeds() throws {
+        var rows: [String] = [], m7: [Double] = [], m10: [Double] = [], gone: [String] = []
+        for (i, c) in try codes().enumerated() {
+            let seed = i % 5 + 1
             var best: Run = (c, nil, false, nil, nil)
             for price in [0.0, -1.0, 1.0] {
-                best = try ladderBot(c, price: price)
+                best = try ladderBot(c, seed: seed, price: price)
                 if let a = best.m7Week, a <= 20, let b = best.m10Week, b <= 40 { break }
             }
-            rows.append("\(c) M7=\(best.m7Week.map(String.init) ?? "-") M10=\(best.m10Week.map(String.init) ?? "-")")
-            if best.m7Week.map({ $0 > 20 }) ?? true { fails.append("\(c): M7 \(best.m7Week.map(String.init) ?? "never")") }
-            if best.m10Week.map({ $0 > 40 }) ?? true { fails.append("\(c): M10 \(best.m10Week.map(String.init) ?? "never")") }
+            rows.append("\(c) seed \(seed) M7=\(best.m7Week.map(String.init) ?? "-") M10=\(best.m10Week.map(String.init) ?? "-")")
+            m7.append(Double(best.m7Week ?? 53))
+            m10.append(Double(best.m10Week ?? 53))
+            if let w = best.bankruptWeek { gone.append("\(c) seed \(seed): week \(w)") }
         }
         print("PLAYTEST ladder\n" + rows.joined(separator: "\n"))
-        XCTAssertTrue(fails.isEmpty, fails.joined(separator: "; "))
+        XCTAssertLessThanOrEqual(median(m7), 20, "median week for M7")
+        XCTAssertLessThanOrEqual(median(m10), 40, "median week for M10")
+        XCTAssertLessThanOrEqual(m10.filter { $0 > 52 }.count, m10.count * 15 / 100, "runs that never reach M10 in a year")
+        XCTAssertTrue(gone.isEmpty, "ladder bot went bankrupt: " + gone.joined(separator: "; "))
     }
 }

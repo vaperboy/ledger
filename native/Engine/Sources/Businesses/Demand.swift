@@ -92,7 +92,7 @@ public enum DemandModel {
             let pe = Pricing.elasticityDrift(co, bd, w)
             let inflationHold = pow(co.num("ig", 1), (bd.elasticity == 0 ? 1 : bd.elasticity) * 0.7)
             let projectScale = (bd.family == "project" && !bd.hasTrait("dev")) ? 1 / Pricing.jobScale(co) : 1
-            r.customers *= scale * conceptFit(co, w) * pe * inflationHold * projectScale
+            r.customers *= scale * pe * inflationHold * projectScale
             if let i = r.parts.firstIndex(where: { $0.name == "price" }) { r.parts[i].value *= pe * inflationHold }
         }
         if bd.normalDemand != 0 && !["fin", "energy", "club"].contains(bd.family) {
@@ -184,14 +184,6 @@ public enum DemandModel {
         let have = Double(co.staff.filter { face.contains($0.role) }.count)
             + (co.managerID != nil ? 0.5 : min(1, co.ownerHours / 40) * ownF)
         return 0.5 * co.size + 0.5 * clamp(have / max(1, heads), 0.2, 2.5)
-    }
-
-    public static func conceptFit(_ co: Company, _ w: World) -> Double {
-        if !co.value("fit").isNull { return co.num("fit") }
-        var r = HashedRandom("\(w.state.seed):fit:\(co.id)")
-        let u = max(1e-6, r.next()), v = r.next()
-        let g = (-2 * log(u)).squareRoot() * cos(2 * Double.pi * v)
-        return jsRound(clamp(exp(g * w.balance.fitSpread), 0.5, 1.7) * 1000) / 1000
     }
 
     static func affordability(_ co: Company, _ bd: Trade, _ w: World) -> Double {

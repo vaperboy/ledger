@@ -173,7 +173,7 @@ public enum Failure {
                 s.addMessage(from: "Bank", title: "Final warning: forced sale in 3 weeks",
                              body: "Your account is still below the overdraft limit. Bring it back up or the bank forces a sale.", tone: "bad")
             }
-            if !phase { od = min(od, 4) }
+            od = data.balance.firstYear.heldStrikes(od, week: s.week, cap: FirstYear.heldOverdraftWeeks)
             if od >= 8 && phase {
                 liquidate(&s, -s.overdraftLimit * 0.5)
                 if s.cash < -s.overdraftLimit && !Valuation.canCoverDebts(s, trades: data.catalog) {

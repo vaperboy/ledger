@@ -48,6 +48,16 @@ final class RoleTuningTests: XCTestCase {
         return n == 0 ? nil : Measure(value: v / n, wage: w / n, revenue: r / n)
     }
 
+    func testAGuardPaysForHimselfInABigShopAcrossSeeds() throws {
+        let nets: [Double] = (1...6).compactMap { seed in
+            measure(role: "guard", trade: "grocery", size: 2.0, seeds: [seed]).map { $0.wage > 0 ? ($0.value - $0.wage) / $0.wage : 0 }
+        }.sorted()
+        XCTAssertEqual(nets.count, 6)
+        let median = (nets[2] + nets[3]) / 2
+        print("ROLE guard grocery size 2.0 per seed: " + nets.map { String(format: "%.0f%%", $0 * 100) }.joined(separator: " "))
+        XCTAssertGreaterThan(median, -0.1, "a guard pays for himself in a big shop")
+    }
+
     func testRolesPayForThemselvesModestly() throws {
         let full = ProcessInfo.processInfo.environment["ROLE_TUNING"] == "full"
         let seeds = full ? [1, 2, 3, 4, 5, 6] : [1, 2]
@@ -59,7 +69,6 @@ final class RoleTuningTests: XCTestCase {
                 for size in (full ? [0.5, 1.0, 2.0] : [0.5, 2.0]) {
                     guard let m = measure(role: role, trade: trade, size: size, seeds: seeds) else { continue }
                     let net = m.wage > 0 ? (m.value - m.wage) / m.wage : 0
-                    if role == "guard" && trade == "grocery" && size == 2.0 { XCTAssertGreaterThan(net, -0.1, "a guard pays for himself in a big shop") }
                     print("ROLE \(role) \(trade) size \(size): value \(Int(m.value)) wage \(Int(m.wage)) revenue \(Int(m.revenue)) net \(String(format: "%.0f", net * 100))%")
                 }
             }

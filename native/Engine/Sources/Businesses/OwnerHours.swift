@@ -51,7 +51,8 @@ public enum OwnerHours {
                 continue
             }
             if co.flag("ownOut") { continue }
-            guard co.status == .open, let bd = data.catalog[co.type] else { used += co.ownerHours; continue }
+            let shutForLackOfHands = co.status == .closed && co.flag(CompanyKey.idle)
+            guard co.status == .open || shutForLackOfHands, let bd = data.catalog[co.type] else { used += co.ownerHours; continue }
             let w = World(state: s, data: data)
             if staffCovers(co, bd, w) {
                 s.companies[i].ownerHours = 0

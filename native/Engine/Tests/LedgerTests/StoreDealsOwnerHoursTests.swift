@@ -188,6 +188,29 @@ final class StoreDealsOwnerHoursTests: XCTestCase {
         XCTAssertNil(alone.raw["crew"])
     }
 
+    func testAShopShutWhenTheLastHandLeftReopensWithTheOwner() throws {
+        var e = try game()
+        let id = try cafe(&e)
+        e.update { s, d, _ in
+            guard let i = s.companyIndex(id), let bd = d.catalog["cafe"] else { return }
+            s.companies[i].status = .open
+            s.companies[i].staff = []
+            s.companies[i].ownerHours = 0
+            s.companies[i].set("crew", true)
+            Satisfaction.closeIfNobodyWorks(&s, i, bd)
+        }
+        let shut = try XCTUnwrap(e.state.company(id))
+        XCTAssertEqual(shut.status, .closed)
+        e.update { s, d, _ in
+            guard let i = s.companyIndex(id), let bd = d.catalog["cafe"] else { return }
+            OwnerHours.adjustWeek(&s, data: d)
+            Satisfaction.closeIfNobodyWorks(&s, i, bd)
+        }
+        let back = try XCTUnwrap(e.state.company(id))
+        XCTAssertEqual(back.status, .open)
+        XCTAssertGreaterThanOrEqual(back.ownerHours, OwnerHours.floor)
+    }
+
     func testBurnoutStartsFromSixtyFiveHours() throws {
         var e = try game()
         let id = try cafe(&e)

@@ -15,7 +15,7 @@
      "cost": 60000
     }
    },
-   "cogs": 0.5
+   "cogs": 0.4
   },
   "cafe": {
    "capD": 2304.0
@@ -163,12 +163,12 @@
   "insbroker": 3.4,
   "finbroker": 2.3,
   "cafe": 1.8,
-  "barber": 2.6,
-  "cleaning": 2.9,
+  "barber": 3.0,
+  "cleaning": 3.4,
   "carclean": 3.5,
   "foodtruck": 1.25,
   "webdev": 1.1,
-  "bakery": 0.9
+  "bakery": 1.0
  },
  "priceRetuned": [
   "bakery",

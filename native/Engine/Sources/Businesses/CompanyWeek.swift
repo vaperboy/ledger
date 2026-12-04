@@ -331,8 +331,8 @@ public enum CompanyWeek {
         let cashShare = 1 - invoiced
         let gross = rev
         co.books = books
-        s.companies[i] = co
         InvoiceBook.sendDrafts(&co, week: s.week)
+        s.companies[i] = co
         var acctInvoices: [(id: Int, amount: Double, due: Int, late: Int, bad: Bool)] = []
         var acctInvoiced = 0.0
         if !ctx.acct.isEmpty && rev > 0 {
