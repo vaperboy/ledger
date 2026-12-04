@@ -70,7 +70,7 @@ public enum CompanySetup {
         let rec = max(10, jsRound(bd.premisesM2 * co.size))
         let tiers = w.catalog.tables.raw["PL_TIERS"].array
         let tiersB = w.catalog.tables.raw["PL_TIERS_B"].array
-        let foot = Competition.isFootTraffic(co.value("prem")["kind"].isNull ? kind : co.value("prem")["kind"].string)
+        let foot = Competition.isFootTraffic(co.value(CompanyKey.premises)["kind"].isNull ? kind : co.value(CompanyKey.premises)["kind"].string)
         return tiers.enumerated().map { (i, t) in
             let m2 = max(10, jsRound(rec * t[1].double * (0.92 + r.next() * 0.16) / 5) * 5)
             let rentF = t[2].double * (0.94 + r.next() * 0.12)
@@ -110,15 +110,15 @@ public enum CompanySetup {
               case let kind = (PremisesExtras.isHomeTrade(bd) && lst != nil) ? PremisesExtras.placeKind(bd) : kind0,
               data.catalog.tables.premises[kind] != nil else { return .bad }
         if kind == "home" || kind == "none" {
-            s.companies[i].set("prem", .object(["kind": .string(kind), "m2": 0, "rent": 0, "owned": false, "val": 0, "loan": 0]))
+            s.companies[i].set(CompanyKey.premises, .object(["kind": .string(kind), "m2": 0, "rent": 0, "owned": false, "val": 0, "loan": 0]))
             return .ok
         }
         let w = World(state: s, data: data)
         guard let lst = lst, let t0 = premisesTerms(s.companies[i], lst, data: data, world: w) else { return .bad }
-        let old = s.companies[i].value("prem")
+        let old = s.companies[i].value(CompanyKey.premises)
         let refund = old["dep"].double > 0 && !old["owned"].bool ? old["dep"].double : 0
         let co = s.companies[i]
-        let franchiseBuilding = !buy && co.value("franchise")["bld"].bool
+        let franchiseBuilding = !buy && co.value(CompanyKey.franchisee)["bld"].bool
         var t = t0
         if franchiseBuilding { t.rentPerM2Year *= 0.85; t.monthlyRent *= 0.85; t.deposit = 0 }
         if co.cash + refund < (buy ? t.downPayment : t.deposit) + t.fitOut { return .notEnoughCash }
@@ -130,21 +130,21 @@ public enum CompanySetup {
             let loanID = EquipmentMarket.openLoan(&s, companyID: companyID, name: "Commercial mortgage", amount: t.purchasePrice - t.downPayment, months: 180,
                                                   extraMargin: max(0.012, Banking.creditMargin(s.credit) * 0.45) + 0.004 - Banking.creditMargin(s.credit))
             if let li = s.loans.firstIndex(where: { $0.id == loanID }) { s.loans[li].isGuaranteed = false }
-            s.companies[i].set("prem", .object(["kind": .string(kind), "m2": .number(m2), "rent": 0, "owned": true, "val": .number(t.purchasePrice), "loan": .number(Double(loanID)), "cost": .number(t.purchasePrice),
+            s.companies[i].set(CompanyKey.premises, .object(["kind": .string(kind), "m2": .number(m2), "rent": 0, "owned": true, "val": .number(t.purchasePrice), "loan": .number(Double(loanID)), "cost": .number(t.purchasePrice),
                                                 "loc": .number(lst.location), "lname": .string(lst.name), "landlord": .string(lst.landlord)]))
         } else {
             if t.deposit > 0 { Payments.companyPays(&s, companyID: companyID, amount: t.deposit, category: nil, label: "Lease deposit (3 months)") }
-            s.companies[i].set("prem", .object(["kind": .string(kind), "m2": .number(m2), "rent": .number(t.rentPerM2Year), "owned": false, "val": 0, "loan": 0, "dep": .number(t.deposit),
+            s.companies[i].set(CompanyKey.premises, .object(["kind": .string(kind), "m2": .number(m2), "rent": .number(t.rentPerM2Year), "owned": false, "val": 0, "loan": 0, "dep": .number(t.deposit),
                                                 "loc": .number(lst.location), "lname": .string(lst.name), "landlord": .string(lst.landlord)]))
-            var docs = s.companies[i].value("docs")
+            var docs = s.companies[i].value(CompanyKey.documents)
             docs["lease_agreement"] = .object(["st": "ok", "done": .number(Double(s.week)), "ok": .number(Double(s.week))])
-            s.companies[i].set("docs", docs)
+            s.companies[i].set(CompanyKey.documents, docs)
         }
         if t.fitOut > 0 {
             Payments.companyPays(&s, companyID: companyID, amount: t.fitOut, category: nil, label: "Fit-out of premises")
-            var eq = s.companies[i].value("eq")
+            var eq = s.companies[i].value(CompanyKey.equipment)
             eq["fit"] = .object(["n": 1, "cond": 1, "bv": .number(t.fitOut), "cost": .number(t.fitOut), "used": 0, "age": 0, "life": 10])
-            s.companies[i].set("eq", eq)
+            s.companies[i].set(CompanyKey.equipment, eq)
         }
         return .ok
     }
@@ -197,7 +197,7 @@ public enum CompanySetup {
 
     static func addEquipment(_ s: inout GameState, companyIndex i: Int, _ e: EquipmentSpec, tradeID: String, quantity q: Double, totalPrice price: Double,
                              brand: EquipmentMarket.Brand?, used: EquipmentMarket.UsedOffer?, data: GameData) {
-        var eq = s.companies[i].value("eq")
+        var eq = s.companies[i].value(CompanyKey.equipment)
         var rec = eq[e.id].isNull ? JSONValue.object(["n": 0, "cond": 1, "bv": 0, "cost": 0, "used": 0, "age": 0]) : eq[e.id]
         let before = rec["n"].double
         let total = before + q
@@ -216,7 +216,7 @@ public enum CompanySetup {
             rec["mods"] = .array(mods)
         }
         eq[e.id] = rec
-        s.companies[i].set("eq", eq)
+        s.companies[i].set(CompanyKey.equipment, eq)
         EquipmentUnits.recordPurchase(&s, companyIndex: i, e, tradeID: tradeID, quantity: Int(q), unitPrice: price / max(1, q), brand: brand, used: used, data: data)
         if let bd = data.catalog[tradeID] { SpecialFamilies.afterBuy(&s, companyIndex: i, bd, equipmentID: e.id, quantity: q) }
     }
@@ -249,9 +249,9 @@ public enum CompanySetup {
                                       "warr": .number(Double(s.week) + (mode == "lease" ? 156 : warranty * 52))])
         if let b = brand { rec["rating"] = .number(b.rating) }
         if mode == "lease" { rec["lease"] = .number(lease) }
-        var list = s.companies[i].value("veh").array
+        var list = s.companies[i].value(CompanyKey.vehicles).array
         list.append(rec)
-        s.companies[i].set("veh", .array(list))
+        s.companies[i].set(CompanyKey.vehicles, .array(list))
         return true
     }
 
@@ -273,18 +273,18 @@ public enum CompanySetup {
         co.name = name ?? generateName(country: country, family: bd.family, &s.random)
         co.cityID = city.id; co.size = chosenSize; co.status = .setup
         co.foundedWeek = s.week; co.openedWeek = nil; co.ownership = 100
-        co.set("holders", .array([])); co.set("docs", .object([:])); co.set("eq", .object([:])); co.set("veh", .array([])); co.set("lease", .object([:]))
+        co.set(CompanyKey.shareholders, .array([])); co.set(CompanyKey.documents, .object([:])); co.set(CompanyKey.equipment, .object([:])); co.set(CompanyKey.vehicles, .array([])); co.set(CompanyKey.leasedEquipment, .object([:]))
         co.set("staff", .array([])); co.set("mgrWage", 0); co.set("mgrBonus", 0)
-        co.set("auth", Budget.initialAuth)
-        co.set("region", 0); co.set("mkt", .object([:])); co.awareness = 25
+        co.set(CompanyKey.authority, Budget.initialAuth)
+        co.set(CompanyKey.region, 0); co.set(CompanyKey.marketing, .object([:])); co.awareness = 25
         var knob: [String: JSONValue] = [:]
         for k in bd.knobs { knob[k.id] = .number(Double(k.defaultIndex)) }
-        co.set("knob", .object(knob))
+        co.set(CompanyKey.knobs, .object(knob))
         co.priceLevel = 0; co.ownerHours = 40; co.reputation = 45; co.quality = 45; co.ownerSkill = 40
-        co.set("stockPol", 1); co.set("bid", 1); co.set("prem", .null); co.set("recv", .array([]))
+        co.set(CompanyKey.stockPolicy, 1); co.set("bid", 1); co.set(CompanyKey.premises, .null); co.set("recv", .array([]))
         co.set("pay", .object(["wages": 0, "other": 0, "tax": 0, "rent": 0])); co.inventory = 0
-        co.books = Books(); co.set("hist", .array([])); co.set("mods", .array([])); co.set("tx", .array([]))
-        co.set("ins", .object([:])); co.set("flags", .object([:])); co.set("fm", .object([:]))
+        co.books = Books(); co.set("hist", .array([])); co.set(CompanyKey.modifiers, .array([])); co.set(CompanyKey.transactions, .array([]))
+        co.set(CompanyKey.insurance, .object([:])); co.set(CompanyKey.flags, .object([:])); co.set(CompanyKey.tradeModel, .object([:]))
         co.set("lossCarry", 0); co.set("capital", 0); co.set("inj", 0)
         co.set("unitsW", 0); co.set("mgrQ", 0); co.set("eqc", 1); co.set("books", 0.5); co.set("group", 0)
         if let role = bd.standardStaff.first?.role, let base = data.catalog.tables.roles[role]?.baseMonthlyWage, bd.ownerFTE > 0 {
@@ -309,7 +309,7 @@ public enum CompanySetup {
 
     public static func giveUpPremises(_ s: inout GameState, companyID: Int, data: GameData) -> Bool {
         guard let i = s.companyIndex(companyID), let bd = data.catalog[s.companies[i].type], bd.premisesKind == "home" else { return false }
-        let prem = s.companies[i].value("prem")
+        let prem = s.companies[i].value(CompanyKey.premises)
         guard !prem.isNull, prem["m2"].double > 0 else { return false }
         if prem["owned"].bool {
             let loanID = prem["loan"].int
@@ -321,7 +321,7 @@ public enum CompanySetup {
         } else if prem["dep"].double > 0 {
             Payments.companyReceives(&s, companyID: companyID, amount: prem["dep"].double, category: nil, label: "Lease deposit returned")
         }
-        s.companies[i].set("prem", .object(["kind": "home", "m2": 0, "rent": 0, "owned": false, "val": 0, "loan": 0]))
+        s.companies[i].set(CompanyKey.premises, .object(["kind": "home", "m2": 0, "rent": 0, "owned": false, "val": 0, "loan": 0]))
         return true
     }
 
@@ -446,12 +446,12 @@ public enum CompanySetup {
         var rep = SetupReport()
         let w = World(state: s, data: data)
         for d in Documents.needed(s.companies[i], bd, w) where options.applyDocuments {
-            let st = s.companies[i].value("docs")[d]["st"].string
+            let st = s.companies[i].value(CompanyKey.documents)[d]["st"].string
             if st == "ok" || st == "applied" { continue }
             let r = Documents.apply(d, companyID: companyID, state: &s, data: data)
             if r != .ok && r != .alreadyHeld { rep.log.append("document \(d): \(r)") }
         }
-        if options.autoPremises, let kind = bd.premisesKind, kind != "none", kind != "home", s.companies[i].value("prem").isNull {
+        if options.autoPremises, let kind = bd.premisesKind, kind != "none", kind != "home", s.companies[i].value(CompanyKey.premises).isNull {
             let ls = listings(for: s.companies[i], bd, World(state: s, data: data))
             if ls.count > 2 {
                 let r = setPremises(&s, companyID: companyID, listing: ls[2], data: data)
@@ -509,7 +509,7 @@ public enum CompanySetup {
 
     private static func carries(_ co: Company, extraMonthly extra: Double, months: Double, loans: [Loan]) -> Bool {
         let payroll = co.staff.reduce(0.0) { $0 + $1.monthlyWage * $1.partTimeShare }
-        let rent = co.value("prem")["rent"].double
+        let rent = co.value(CompanyKey.premises)["rent"].double
         let instalments = loans.filter { $0.companyID == co.id }.reduce(0.0) { $0 + $1.monthlyPayment }
         return co.cash >= (payroll * 1.12 + extra + rent) * months + rent + instalments
     }

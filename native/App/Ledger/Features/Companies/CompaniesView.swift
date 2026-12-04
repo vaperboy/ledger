@@ -32,7 +32,7 @@ struct CompaniesView: View {
                 }
                 .safeAreaInset(edge: .bottom, spacing: 0) {
                     if store.awayReport == nil {
-                        HomeDock(summary: barModel.summary, dialProgress: player.dialProgress)
+                        NextDayBar(summary: barModel.summary, turning: store.isDayTurning, dialProgress: player.dialProgress)
                             .padding(.horizontal, MB.Space.page)
                             .padding(.vertical, MB.Space.s)
                             .background(alignment: .bottom) { MBDockBackdrop(height: NextDayBar.height + MB.Space.l, bleeds: false) }

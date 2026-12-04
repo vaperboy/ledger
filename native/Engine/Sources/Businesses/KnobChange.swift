@@ -43,7 +43,7 @@ public enum KnobChange {
         if let ch = Chains.chain(s, of: co), !ch["rules"]["knob"][id].isNull {
             return "\(ch["name"].string) sets this for all its stores."
         }
-        let f = co.value("franchise")
+        let f = co.value(CompanyKey.franchisee)
         if f["fran"].bool, !f["knobStd"][id].isNull {
             return "Your franchise agreement with \(f["brandName"].isNull ? "the franchisor" : f["brandName"].string) fixes this: the brand dictates how its units sell."
         }
@@ -51,7 +51,7 @@ public enum KnobChange {
     }
 
     public static func currentValue(_ co: Company, _ k: Knob) -> Int {
-        co.value("knob")[k.id].isNull ? k.defaultIndex : co.value("knob")[k.id].int
+        co.value(CompanyKey.knobs)[k.id].isNull ? k.defaultIndex : co.value(CompanyKey.knobs)[k.id].int
     }
 
     public static func monthlyRunningCost(_ s: GameState, _ data: GameData, option: KnobOption) -> Double {
@@ -96,7 +96,7 @@ public enum KnobChange {
         if isOpen {
             for o in gained {
                 for id in o.requiredDocs where !q.documents.contains(where: { $0.id == id }) {
-                    let st = co.value("docs")[id]["st"].string
+                    let st = co.value(CompanyKey.documents)[id]["st"].string
                     guard st.isEmpty || st == "lapsed", !Documents.isSkipped(id, country: w.country(co)),
                           let dd = Documents.definition(id, country: w.country(co), tables: data.catalog.tables) else { continue }
                     q.documents.append(.init(id: id, name: dd.name, fee: Documents.cost(id, company: co, bd, w), weeks: Documents.waitWeeks(id, definition: dd, company: co, w)))
@@ -139,9 +139,9 @@ public enum KnobChange {
             let r = Documents.apply(d.id, companyID: companyID, state: &t, data: data)
             if r != .ok && r != .alreadyHeld { return .refused(r == .notEnoughCash ? "Not enough cash for the licence." : "A licence for this could not be applied for.") }
         }
-        var knobs = t.companies[i].value("knob")
+        var knobs = t.companies[i].value(CompanyKey.knobs)
         knobs[knobID] = .number(Double(value))
-        t.companies[i].set("knob", knobs)
+        t.companies[i].set(CompanyKey.knobs, knobs)
         t.companies[i].set("chose", 1)
         if q.transitionWeeks > 0 {
             PriceMoves.addModifier(&t, i, key: "cap", multiplier: capacityDuringChangeover, weeks: Double(q.transitionWeeks + 1))

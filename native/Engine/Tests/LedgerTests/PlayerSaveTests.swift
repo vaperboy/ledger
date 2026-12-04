@@ -13,7 +13,6 @@ final class PlayerSaveTests: XCTestCase {
             _ = e.structureTree()
             _ = e.taxEstimate()
             _ = e.playingPanel()
-            _ = e.streakInfo()
             _ = e.sinceYouLeft(lastSeenDay: lastSeen)
             _ = e.unlockRoadmap()
             _ = e.dailyDigest(fresh: [])

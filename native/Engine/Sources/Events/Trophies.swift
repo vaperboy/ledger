@@ -105,10 +105,10 @@ public enum Trophies {
         L += ladder("aw", "legacy", [("1", "An award", 1), ("5", "Five awards", 5), ("20", "Twenty awards", 20)],
                     test: { f, v in Double(Awards.wonCount(f.s)) >= v }, text: { _, v in "You have won \(Int(v)) business \(v == 1 ? "award" : "awards")." })
         one("listed", "Listed on the stock exchange", "trades") { f in f.live.contains { PublicExchange.isListed(f.s, companyID: $0.id) } ? "Anyone can now buy shares in your company." : nil }
-        one("su1", "Founder", "legacy") { f in (f.s.rest["founded"]?.array.count ?? 0) >= 1 ? "You founded a startup." : nil }
+        one("su1", "Founder", "legacy") { f in (f.s.rest[StateKey.foundedStartups]?.array.count ?? 0) >= 1 ? "You founded a startup." : nil }
         one("sux", "An exit", "legacy") { f in Funding.record(f.s).exits >= 1 ? "You sold a startup you founded." : nil }
-        one("pe1", "Private equity", "legacy") { f in (f.s.rest["pe56"]?["mine"].array.count ?? 0) >= 1 ? "You committed money to a private equity fund." : nil }
-        one("pe2", "Twice your money", "legacy") { f in (f.s.rest["pe56"]?["mine"].array ?? []).contains { $0["paid"].double > 0 && $0["dist"].double >= $0["paid"].double * 2 } ? "A fund paid you back twice what you put in." : nil }
+        one("pe1", "Private equity", "legacy") { f in (f.s.rest[StateKey.privateEquity]?["mine"].array.count ?? 0) >= 1 ? "You committed money to a private equity fund." : nil }
+        one("pe2", "Twice your money", "legacy") { f in (f.s.rest[StateKey.privateEquity]?["mine"].array ?? []).contains { $0["paid"].double > 0 && $0["dist"].double >= $0["paid"].double * 2 } ? "A fund paid you back twice what you put in." : nil }
         one("boty", "Business of the year", "legacy") { f in Awards.wonCount(f.s, kind: "boty") >= 1 ? "One of your companies was named business of the year." : nil }
         L += TrophiesMore.list
         return L
@@ -136,10 +136,10 @@ public enum Trophies {
 
     @discardableResult
     public static func check(_ s: inout GameState, data: GameData, context fc: FinanceContext) -> [String] {
-        if s.rest["start"] != nil, s.week < quietWeeks { return [] }
+        if s.rest[StateKey.startingStory] != nil, s.week < quietWeeks { return [] }
         var rec = record(s)
-        let fresh: Bool = s.rest["start"]?["story"].string == "fresh"
-        let first = s.rest["ach28i"] == nil && (s.week > 8 || (s.rest["start"] != nil && !fresh))
+        let fresh: Bool = s.rest[StateKey.startingStory]?["story"].string == "fresh"
+        let first = s.rest["ach28i"] == nil && (s.week > 8 || (s.rest[StateKey.startingStory] != nil && !fresh))
         if s.rest["ach28i"] == nil { s.rest["ach28i"] = .number(1) }
         if !s.loans.isEmpty && s.rest["ach28d"] == nil { s.rest["ach28d"] = .number(1) }
         let nw: NetWorth = Valuation.netWorth(s, trades: data.catalog, forGoals: true)

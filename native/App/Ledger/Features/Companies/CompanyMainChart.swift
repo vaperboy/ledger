@@ -5,6 +5,8 @@ struct CompanyChartSeries: Equatable {
     var revenue: [Double] = []
     var profit: [Double] = []
     var labels: [String] = []
+
+    var hasHistory: Bool { [cash, revenue, profit].contains { (points: [Double]) -> Bool in points.count >= 2 } }
 }
 
 struct CompanyMainChart: View {

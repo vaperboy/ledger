@@ -6,7 +6,7 @@ import Businesses
 import Simulation
 
 enum ProfileTab: String, CaseIterable, Hashable {
-    case profile = "Profile", stats = "Stats"
+    case profile = "Profile", stats = "Records"
 }
 
 struct ProfileView: View {

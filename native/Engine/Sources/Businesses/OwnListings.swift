@@ -17,9 +17,9 @@ public enum OwnListings {
     }
 
     static func spareSlots(_ s: GameState, seller sp: Company, _ sbd: Trade, _ w: World) -> Double {
-        let lw = sp.value("lastW")
-        let cap = lw["cap"].isNull ? CapacityModel.compute(sp, sbd, w).capacity : lw["cap"].double
-        let used = lw["units"].double
+        let lw = sp.lastWeek
+        let cap = (lw.reportedCapacity ?? CapacityModel.compute(sp, sbd, w).capacity)
+        let used = lw.units
         let sup = sp.value("ownSup")
         let already = (!sup.isNull && sup["w"].int == s.week) ? sup["n"].double : 0
         return max(0, cap - used - already)
@@ -78,10 +78,10 @@ public enum OwnListings {
         s.companies[si].set("ownSup", .object(["w": .number(Double(s.week)), "n": .number(before + Double(q) * slotsPerUnit(price: listing.price, seller: sp, sbd, w))]))
         if !one && q < quantity { s.note("\(sp.name) could only supply \(q) of the \(quantity) \(listing.itemName) asked for; the rest was not ordered.", tone: "n", companyID: buyer) }
         if one {
-            var eq = s.companies[bi].value("eq")
+            var eq = s.companies[bi].value(CompanyKey.equipment)
             eq[e.id]["soft"] = .string(k == "svc" ? "svc" : "once")
             eq[e.id]["ver"] = .number(Double(s.week)); eq[e.id]["upd"] = .number(0); eq[e.id]["cond"] = 1
-            s.companies[bi].set("eq", eq)
+            s.companies[bi].set(CompanyKey.equipment, eq)
         }
         return nil
     }

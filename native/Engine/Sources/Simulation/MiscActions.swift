@@ -15,11 +15,6 @@ public extension GameEngine {
         return jsRound((cur.scaledPrice(2500) + cur.scaledPrice(15000) * co.size) / 500) * 500
     }
 
-    func rebrandCost(companyID: Int) -> Double {
-        guard let co = state.company(companyID) else { return 0 }
-        return jsRound(context.currency(co.countryCode, state).scaledPrice(40000) * co.size / 1000) * 1000
-    }
-
     func renameCooldownLeft(companyID: Int) -> Int {
         guard let co = state.company(companyID), let last = co.value("nameLog").array.last else { return 0 }
         return max(0, last["w"].int + Self.renameCooldownWeeks - state.week)
@@ -63,15 +58,15 @@ public extension GameEngine {
             var log = ch["nameLog"].array ?? []
             log.append(.object(["w": .number(Double(s.week)), "from": .string(old)]))
             ch["nameLog"] = .array(log)
-            var all = s.rest["chains"]?.array ?? []
+            var all = s.rest[StateKey.chains]?.array ?? []
             if let k = all.firstIndex(where: { $0["id"].int == chainID }) { all[k] = ch }
-            s.rest["chains"] = .array(all)
+            s.rest[StateKey.chains] = .array(all)
             for c in stores {
                 guard let i = s.companyIndex(c.id) else { continue }
                 _ = Payments.companyPays(&s, companyID: c.id, amount: cost(c), category: "oth", label: "Rebranding to \(n)")
                 s.companies[i].name = Chains.storeName(s, chain: ch, c, data: d)
                 s.companies[i].awareness = jsRound(s.companies[i].awareness * 0.75 * 10) / 10
-                s.companies[i].set("hype", min(100, s.companies[i].num("hype") + 12))
+                s.companies[i].set(CompanyKey.hype, min(100, s.companies[i].num(CompanyKey.hype) + 12))
                 s.companies[i].reputation = jsRound((s.companies[i].reputation + (55 - s.companies[i].reputation) * 0.35) * 10) / 10
             }
             s.note("\(old) is now \(n). All \(stores.count) stores carry the new name.", tone: "good")
@@ -86,16 +81,16 @@ public extension GameEngine {
             guard let i = s.companyIndex(companyID) else { return }
             guard s.companies[i].status == .open else { r = .notOpen; return }
             if let why = PublicRules.restriction(s, companyID: companyID, change: .close) { r = .restricted(why); return }
-            let prem = s.companies[i].value("prem")
+            let prem = s.companies[i].value(CompanyKey.premises)
             if giveUpRent, prem["m2"].double > 0, !prem["owned"].bool {
                 _ = Payments.companyPays(&s, companyID: companyID, amount: prem["rent"].double * prem["m2"].double / 12 * 3, category: "rent", label: "Notice period")
                 if prem["dep"].double > 0 { Payments.companyReceives(&s, companyID: companyID, amount: prem["dep"].double, category: nil, label: "Lease deposit returned") }
-                s.companies[i].set("prem", .null)
+                s.companies[i].set(CompanyKey.premises, .null)
             }
             s.companies[i].status = .closed
-            s.companies[i].set("closeW", max(1, weeks)); s.companies[i].set("closeTot", max(1, weeks))
+            s.companies[i].set(CompanyKey.closedWeeksLeft, max(1, weeks)); s.companies[i].set("closeTot", max(1, weeks))
             s.companies[i].set("subPause", pauseSubscriptions)
-            s.companies[i].set("idle", 0)
+            s.companies[i].set(CompanyKey.idle, 0)
             r = .ok
         }
         return r
@@ -107,7 +102,7 @@ public extension GameEngine {
             guard let i = s.companyIndex(companyID) else { return }
             guard s.companies[i].status == .closed else { r = .notOpen; return }
             s.companies[i].status = .open
-            s.companies[i].set("closeW", 0); s.companies[i].set("subPause", false); s.companies[i].set("idle", 0)
+            s.companies[i].set(CompanyKey.closedWeeksLeft, 0); s.companies[i].set("subPause", false); s.companies[i].set(CompanyKey.idle, 0)
             r = .ok
         }
         return r
@@ -237,19 +232,6 @@ public extension GameEngine {
         return r
     }
 
-    static func dayString(_ date: Date) -> String {
-        let c = Calendar(identifier: .gregorian).dateComponents([.year, .month, .day], from: date)
-        return "\(c.year ?? 0)-\(c.month ?? 0)-\(c.day ?? 0)"
-    }
-
-    mutating func dailyGoal(now: Date = Date()) -> PlayerGoals.DailyGoal? {
-        var r: PlayerGoals.DailyGoal?
-        let cur = homeCurrency
-        update { s, d, _ in r = PlayerGoals.dailyGoal(&s, today: Self.dayString(now), yesterday: Self.dayString(now.addingTimeInterval(-86400)), data: d, currency: cur) }
-        return r
-    }
-    var dailyGoalsOff: Bool { PlayerGoals.dailyGoalsOff(state) }
-    mutating func setDailyGoalsOff(_ off: Bool) { update { s, _, _ in PlayerGoals.setDailyGoalsOff(&s, off) } }
     var pendingCelebrations: [Celebration] { Celebrations.pending(state) }
     func pendingAwards() -> [AwardInfo] {
         Celebrations.pending(state).map { AwardInfo(id: String($0.id), title: $0.title, detail: $0.detail, tier: $0.tier, artKey: $0.art) }
@@ -263,10 +245,10 @@ public extension GameEngine {
     private mutating func setFlag(_ companyID: Int, _ key: String, _ on: Bool) {
         update { s, _, _ in
             guard let i = s.companyIndex(companyID) else { return }
-            var f = s.companies[i].value("flags")
+            var f = s.companies[i].value(CompanyKey.flags)
             if f.isNull { f = .object([:]) }
             f[key] = .number(on ? 1 : 0)
-            s.companies[i].set("flags", f)
+            s.companies[i].set(CompanyKey.flags, f)
         }
     }
 }

@@ -32,13 +32,13 @@ enum PlayerCompanyDeals {
         }
         if item.kind == "company_refund" {
             let offer: String = item.meta["offerID"].string
-            var online: JSONValue = s.rest["online"] ?? .null
+            var online: JSONValue = s.rest[StateKey.onlineSettlements] ?? .null
             let held: Int = online["bought"][offer].int
             if held > 0, s.company(held)?.status.isLive == true {
                 _ = CompanySale.completeServerSale(&s, companyID: held, price: 0, buyer: "the seller", data: data, context: fc)
             }
             online["bought"] = .object(online["bought"].object.filter { $0.key != offer })
-            s.rest["online"] = online
+            s.rest[StateKey.onlineSettlements] = online
             return false
         }
         guard item.meta["snapshot"] != .null, item.kind == "company_purchase" || item.kind == "company_sale_reversed" else { return false }
@@ -58,17 +58,17 @@ enum PlayerCompanyDeals {
                                                                 isFriend: false, askPrice: price, expiresDay: 0, currencyCode: item.currency)
         let made: PlayerDeals.BuyResult = PlayerDeals.bookPurchase(&s, listing: l, paid: price, data: data, context: fc)
         guard case .ok(let newID) = made else {
-            var online: JSONValue = s.rest["online"] ?? .null
+            var online: JSONValue = s.rest[StateKey.onlineSettlements] ?? .null
             online["failedBuys"] = .array(online["failedBuys"].array + [.string(item.meta["offerID"].string)])
-            s.rest["online"] = online
+            s.rest[StateKey.onlineSettlements] = online
             s.note("\(l.companyName) could not be handed over to you, so the purchase is being undone.", tone: "warn")
             return true
         }
-        var online: JSONValue = s.rest["online"] ?? .null
+        var online: JSONValue = s.rest[StateKey.onlineSettlements] ?? .null
         var bought: [String: JSONValue] = online["bought"].object
         bought[item.meta["offerID"].string] = .number(Double(newID))
         online["bought"] = .object(bought)
-        s.rest["online"] = online
+        s.rest[StateKey.onlineSettlements] = online
         if tax > 0 { Payments.playerPays(&s, tax, label: "Transfer tax on \(l.companyName)") }
         return true
     }

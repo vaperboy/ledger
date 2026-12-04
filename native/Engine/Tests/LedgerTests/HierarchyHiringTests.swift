@@ -13,7 +13,7 @@ final class HierarchyHiringTests: XCTestCase {
         let id = try XCTUnwrap(e.makeChain(companyID: first, name: "Test Cafe"))
         var stores = [first]
         for _ in 1..<count { if case .success(let s) = e.openLocation(chainID: id, cityID: e.state.player.cityID) { stores.append(s) } }
-        guard stores.count == count else { throw XCTSkip("chain stores could not be opened") }
+        guard stores.count == count else { throw SetupFailure("chain stores could not be opened") }
         e.update { s, _, _ in
             for sid in stores {
                 guard let i = s.companyIndex(sid) else { continue }

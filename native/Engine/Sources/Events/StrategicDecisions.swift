@@ -58,8 +58,8 @@ public enum StrategicDecisions {
         if a > 0 { _ = Payments.companyPays(&s, companyID: s.companies[x.i].id, amount: a, category: category, label: label) }
     }
     static func mood(_ s: inout GameState, _ i: Int, _ d: Double) {
-        let m = s.companies[i].value("mood").isNull ? 60 : s.companies[i].num("mood")
-        s.companies[i].set("mood", clamp(m + d, 0, 100))
+        let m = s.companies[i].value(CompanyKey.mood).isNull ? 60 : s.companies[i].num(CompanyKey.mood)
+        s.companies[i].set(CompanyKey.mood, clamp(m + d, 0, 100))
     }
     static func raiseAll(_ s: inout GameState, _ i: Int, _ f: Double) {
         var st = s.companies[i].staff
@@ -67,7 +67,7 @@ public enum StrategicDecisions {
         s.companies[i].staff = st
     }
     static func removeStaff(_ s: inout GameState, _ i: Int, id: Int) {
-        guard !s.companies[i].value("flags")["noquit"].bool else { return }
+        guard !s.companies[i].value(CompanyKey.flags)["noquit"].bool else { return }
         s.companies[i].staff = s.companies[i].staff.filter { $0.id != id }
         if var p = s.people[id] { p.employerID = 0; s.people[id] = p }
     }
@@ -95,7 +95,7 @@ public enum StrategicDecisions {
         var L: [Def] = []
 
         L.append(Def(id: "s_bigcust", cls: "strat", stages: ["start", "grow"], w: 3, def: 2,
-                     cond: { s, co, data in (data.catalog[co.type]?.businessShare ?? 0) > 0.15 && co.value("lastW")["util"].double < 0.85 },
+                     cond: { s, co, data in (data.catalog[co.type]?.businessShare ?? 0) > 0.15 && co.lastWeek.utilization < 0.85 },
                      make: { s, i, data, fc in
                          let k = fc.country(of: s.companies[i], s)
                          let wk = EventEngine.context(for: s.companies[i], data: data, country: k).wk
@@ -111,13 +111,13 @@ public enum StrategicDecisions {
                             else { s.note("They signed with someone else.", tone: "bad", companyID: s.companies[x.i].id) } },
                         Opt(label: "Decline, stay with smaller customers", detail: "No risk of depending on one buyer.") { _, _ in }]))
         L.append(Def(id: "s_breakdown", cls: "strat", stages: ["start", "grow", "est"], w: 3, def: 2,
-                     cond: { _, co, _ in !co.value("eq").object.isEmpty },
+                     cond: { _, co, _ in !co.value(CompanyKey.equipment).object.isEmpty },
                      make: { s, i, data, fc in
                          let k = fc.country(of: s.companies[i], s)
                          let wk = EventEngine.context(for: s.companies[i], data: data, country: k).wk
                          let item = EventEngine.pickEquipmentName(&s, companyIndex: i, data: data)
                          if EquipmentWarranty.repairIfCovered(&s, companyIndex: i, itemName: item, data: data) {
-                             var st = s.rest["e27"] ?? .object([:]); var last = st["last"].object; last["s_breakdown"] = num(Double(s.week)); st["last"] = .object(last); s.rest["e27"] = st
+                             var st = s.rest[StateKey.decisionTimers] ?? .object([:]); var last = st["last"].object; last["s_breakdown"] = num(Double(s.week)); st["last"] = .object(last); s.rest[StateKey.decisionTimers] = st
                              return nil
                          }
                          return .object(["c": num(jsRound(max(fc.currency(s.companies[i].countryCode, s).scaledPrice(8000), wk * 0.15))), "eq": .string(item)]) },
@@ -165,19 +165,19 @@ public enum StrategicDecisions {
                             cost(&s, x, 1.12, 26); dem(&s, x, 0.95, 26); s.companies[x.i].priceLevel = clamp(s.companies[x.i].priceLevel + 0.5, -3, 3) },
                         Opt(label: "Accept the lower margin", detail: "") { s, x in cost(&s, x, 1.12, 26) }]))
         L.append(Def(id: "s_campaign", cls: "strat", stages: ["start", "grow"], w: 2, def: 1,
-                     cond: { _, co, _ in co.value("mkt").object.values.contains { $0["b"].double > 0 } },
+                     cond: { _, co, _ in co.value(CompanyKey.marketing).object.values.contains { $0["b"].double > 0 } },
                      title: { co, _, _ in "A campaign is working for \(co.name)" },
                      body: { _, _, _ in "Early numbers look good: new customers are coming in at a reasonable cost. Whether it pays depends on how long they stay." },
                      opts: [
                         Opt(label: "Double the budget", detail: "More customers now, but returns usually fall as you spend more.") { s, x in
-                            var m = s.companies[x.i].value("mkt")
+                            var m = s.companies[x.i].value(CompanyKey.marketing)
                             for (k, v) in m.object where v["b"].double > 0 { m[k]["b"] = num(jsRound(v["b"].double * 2)) }
-                            s.companies[x.i].set("mkt", m) },
+                            s.companies[x.i].set(CompanyKey.marketing, m) },
                         Opt(label: "Keep it as it is", detail: "") { _, _ in },
                         Opt(label: "Stop while it is ahead", detail: "Saves the money. The effect fades over a few months.") { s, x in
-                            var m = s.companies[x.i].value("mkt")
+                            var m = s.companies[x.i].value(CompanyKey.marketing)
                             for (k, v) in m.object where v["b"].double > 0 { m[k]["b"] = num(0) }
-                            s.companies[x.i].set("mkt", m) }]))
+                            s.companies[x.i].set(CompanyKey.marketing, m) }]))
         L.append(Def(id: "s_latepay", cls: "strat", stages: ["start", "grow"], w: 2, def: 2,
                      cond: { _, co, data in (data.catalog[co.type]?.businessShare ?? 0) > 0.25 && !co.receivables.isEmpty },
                      make: { s, i, _, _ in
@@ -192,9 +192,9 @@ public enum StrategicDecisions {
                         Opt(label: "Wait", detail: "Free, but they may never pay.") { s, x in let bad = s.random.chance(0.25); chaseInvoice(&s, x, due: 6, bad: bad, keepBad: true) }]))
 
         L.append(Def(id: "g_overcap", cls: "strat", stages: ["grow", "est"], w: 3, def: 3,
-                     cond: { _, co, _ in let w = co.value("lastW"); return w["cap"].double > 0 && w["D"].double > w["cap"].double * 1.12 },
+                     cond: { _, co, _ in let w = co.lastWeek; return w.capacity > 0 && w.demand > w.capacity * 1.12 },
                      title: { co, _, _ in "More orders than \(co.name) can handle" },
-                     body: { co, _, _ in let w = co.value("lastW"); return "Demand runs about \(Int(((w["D"].double / max(1, w["cap"].double)) - 1) * 100))% above what you can deliver. Growing costs money before the extra sales are certain." },
+                     body: { co, _, _ in let w = co.lastWeek; return "Demand runs about \(Int(((w.demand / max(1, w.capacity)) - 1) * 100))% above what you can deliver. Growing costs money before the extra sales are certain." },
                      opts: [
                         Opt(label: "Add an evening shift", detail: "Overtime pay for two months, more output now.") { s, x in cap(&s, x, 1.15, 8); pay(&s, x, x.payroll(s) * 0.25 * 2, "wages", "Overtime") },
                         Opt(label: "Hire more people", detail: "Go to Find workers. Permanent cost, permanent capacity.") { _, _ in },
@@ -515,7 +515,7 @@ public enum StrategicDecisions {
                opts: [Opt(label: "Accept for the volume", detail: "") { s, x in cost(&s, x, 1.05, 52) },
                       Opt(label: "Negotiate service levels", detail: "") { s, x in if s.random.chance(0.5) { cost(&s, x, 1.02, 52) } else { dem(&s, x, 0.9, 26) } },
                       Opt(label: "Diversify to smaller customers", detail: "") { s, x in dem(&s, x, 0.88, 26); pay(&s, x, x.wk(s) * 0.4, "mkt", "Finding new customers") }])
-        choice("UK_rent", def: 2, cond: { _, co, data in data.catalog[co.type]?.premisesKind != nil && !co.value("prem")["owned"].bool }, title: { co, _, _ in "The landlord of \(co.name) wants 20% more rent" },
+        choice("UK_rent", def: 2, cond: { _, co, data in data.catalog[co.type]?.premisesKind != nil && !co.value(CompanyKey.premises)["owned"].bool }, title: { co, _, _ in "The landlord of \(co.name) wants 20% more rent" },
                body: { _, _, _ in "The lease is up for renewal." },
                opts: [Opt(label: "Negotiate", detail: "You may get 8%.") { s, x in cost(&s, x, s.random.chance(0.6) ? 1.02 : 1.05, 260) },
                       Opt(label: "Move somewhere cheaper", detail: "A month of disruption, and some regulars lose track of you.") { s, x in cap(&s, x, 0.75, 3); dem(&s, x, 0.95, 26) },
@@ -567,11 +567,11 @@ public enum StrategicDecisions {
     }
 
     static func later(_ s: inout GameState, _ weeks: Int, _ id: String, _ i: Int, _ d: JSONValue) {
-        var st = s.rest["e27"] ?? .object([:])
+        var st = s.rest[StateKey.decisionTimers] ?? .object([:])
         var q = st["q"].array
         q.append(.object(["w": num(Double(s.week + weeks)), "id": .string(id), "co": num(Double(s.companies[i].id)), "d": d]))
         st["q"] = .array(q)
-        s.rest["e27"] = st
+        s.rest[StateKey.decisionTimers] = st
     }
 
     static func followUp(_ s: inout GameState, id: String, companyID: Int, d: JSONValue, data: GameData, context fc: FinanceContext) {
@@ -614,10 +614,10 @@ public enum StrategicDecisions {
     static func lastFired(_ st: JSONValue, _ id: String) -> Int { st["last"][id].isNull ? -999 : st["last"][id].int }
 
     public static func weekly(_ s: inout GameState, data: GameData, context fc: FinanceContext) {
-        var st = s.rest["e27"] ?? .object([:])
+        var st = s.rest[StateKey.decisionTimers] ?? .object([:])
         let due = st["q"].array.filter { s.week >= $0["w"].int }
         st["q"] = .array(st["q"].array.filter { s.week < $0["w"].int })
-        s.rest["e27"] = st
+        s.rest[StateKey.decisionTimers] = st
         for f in due { followUp(&s, id: f["id"].string, companyID: f["co"].int, d: f["d"], data: data, context: fc) }
         StakeStories.weekly(&s, data: data, context: fc)
         Misconduct.weekly(&s, data: data, context: fc)
@@ -628,9 +628,9 @@ public enum StrategicDecisions {
     static func monthly(_ s: inout GameState, data: GameData, context fc: FinanceContext) {
         let cos = liveCompanies(s, data)
         if cos.isEmpty { return }
-        func st() -> JSONValue { s.rest["e27"] ?? .object([:]) }
+        func st() -> JSONValue { s.rest[StateKey.decisionTimers] ?? .object([:]) }
         func get(_ k: String) -> Int { st()[k].isNull ? -99 : st()[k].int }
-        func set(_ k: String, _ v: Int) { var o = st(); o[k] = num(Double(v)); s.rest["e27"] = o }
+        func set(_ k: String, _ v: Int) { var o = st(); o[k] = num(Double(v)); s.rest[StateKey.decisionTimers] = o }
         let nw = max(1, Valuation.netWorth(s, trades: data.catalog).total)
         let lev = Banking.totalDebt(s) / nw
         let tycoon = cos.count >= 5
@@ -668,7 +668,7 @@ public enum StrategicDecisions {
         let co = s.companies[i]
         if companyBusy(s, co) { return false }
         let stg = stage(s, co, data, fc)
-        let st = s.rest["e27"] ?? .object([:])
+        let st = s.rest[StateKey.decisionTimers] ?? .object([:])
         let ok = list.filter { d in
             (d.stages.isEmpty || d.stages.contains(stg)) && (d.cc == nil || d.cc == co.countryCode) && s.week - lastFired(st, d.id) > 52 && d.cond(s, co, data)
         }
@@ -685,10 +685,10 @@ public enum StrategicDecisions {
         if let g = given { d = g } else if let make = def.make { guard let made = make(&s, i, data, fc) else { return false }; d = made }
         let cur = fc.currency(s.companies[i].countryCode, s)
         let x = X(i: i, d: d, data: data, fc: fc, cur: cur)
-        var st = s.rest["e27"] ?? .object([:])
+        var st = s.rest[StateKey.decisionTimers] ?? .object([:])
         var last = st["last"].object; last[def.id] = num(Double(s.week)); st["last"] = .object(last)
         var lastCo = st["lastCo"].object; lastCo[String(s.companies[i].id)] = num(Double(s.week)); st["lastCo"] = .object(lastCo)
-        s.rest["e27"] = st
+        s.rest[StateKey.decisionTimers] = st
         def.pre?(&s, x)
         if def.silent { return true }
         let co = s.companies[i]

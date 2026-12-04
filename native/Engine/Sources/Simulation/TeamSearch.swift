@@ -28,7 +28,7 @@ public extension GameEngine {
         var all: [TeamSearchResult] = []
         for co in state.companies where co.status.isLive {
             if let mid = co.managerID, let p = state.people[mid] {
-                let leaving = !co.value("mgrNotice").isNull
+                let leaving = !co.value(CompanyKey.managerNotice).isNull
                 all.append(.init(id: "m\(co.id)", name: p.name, role: tradeInfo(companyID: co.id).map { ManagerModel.title($0) } ?? "Manager", scope: "store", employer: co.name, companyID: co.id, chainID: nil,
                                  monthlyWage: co.managerMonthlyWage, isManagement: true, note: leaving ? "working notice" : "steady", needsAttention: leaving, personID: mid))
             }

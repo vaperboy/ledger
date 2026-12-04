@@ -9,7 +9,7 @@ public enum WeatherEvents {
     static func cap(_ t: String) -> String { t.prefix(1).uppercased() + t.dropFirst() }
     public static let kindWords = ["sun": "Sunny", "mixed": "Mixed", "rain": "Rainy", "snow": "Snow", "heat": "Heatwave", "cold": "Cold snap", "storm": "Storm"]
 
-    static func state(_ s: GameState) -> JSONValue { s.rest["wx56"] ?? .object(["ev": .array([]), "prep": .object([:]), "sent": .object([:])]) }
+    static func state(_ s: GameState) -> JSONValue { s.rest[StateKey.weatherEvents] ?? .object(["ev": .array([]), "prep": .object([:]), "sent": .object([:])]) }
 
     public struct Forecast: Equatable, Sendable { public var week: Int; public var temperatureLow: Double; public var temperatureHigh: Double; public var kind: String; public var uncertain: Bool }
 
@@ -68,7 +68,7 @@ public enum WeatherEvents {
     }
 
     static func physical(_ co: Company, _ data: GameData) -> Bool {
-        co.value("prem")["m2"].double > 0 && !["fin", "club"].contains(data.catalog[co.type]?.family ?? "")
+        co.value(CompanyKey.premises)["m2"].double > 0 && !["fin", "club"].contains(data.catalog[co.type]?.family ?? "")
     }
 
     public static func weekly(_ s: inout GameState, data: GameData) {
@@ -87,17 +87,17 @@ public enum WeatherEvents {
                     let amt = roundTo(cur.scaledPrice(8000 + s.random.range(0, 1) * 52000) * pow(max(0.5, co.size), 0.7), step: 500)
                     loss(&s, companyID: co.id, amount: amt, data: data)
                     hit += 1
-                    s.note("\(cap(stormName(cc))) damaged \(co.name): about \(cur.display(amt))\(co.value("ins")["prop"].bool ? ", mostly paid by the insurance" : " (not insured)").", tone: "bad", companyID: co.id)
+                    s.note("\(cap(stormName(cc))) damaged \(co.name): about \(cur.display(amt))\(co.value(CompanyKey.insurance)["prop"].bool ? ", mostly paid by the insurance" : " (not insured)").", tone: "bad", companyID: co.id)
                 }
                 if hit == 0 && prep && !L.isEmpty { s.note("The storm passed. Your places were secured and nothing was damaged.", tone: "good") }
-                var st = state(s); var p = st["prep"]; p[key] = .null; st["prep"] = p; s.rest["wx56"] = st
+                var st = state(s); var p = st["prep"]; p[key] = .null; st["prep"] = p; s.rest[StateKey.weatherEvents] = st
             }
             let nx = Weather.draw(country: cc, week: s.week + 1, seed: s.seed, tables: t)
             let nkey = "\(cc):\(s.week + 1)"
             if state(s)["sent"][nkey].bool { continue }
             let countryName = data.countries[cc]?.name ?? cc
             if nx.kind == "storm" && L.contains(where: { physical($0, data) }) {
-                var st = state(s); var sent = st["sent"]; sent[nkey] = true; st["sent"] = sent; s.rest["wx56"] = st
+                var st = state(s); var sent = st["sent"]; sent[nkey] = true; st["sent"] = sent; s.rest[StateKey.weatherEvents] = st
                 let P = L.filter { physical($0, data) }
                 let cost = roundTo(P.reduce(0) { $0 + cur.scaledPrice(3500) * pow(max(0.5, $1.size), 0.7) }, step: 500)
                 s.addMessage(kind: "ask", from: "Weather service", title: "\(cap(stormName(cc))) is coming to \(countryName) next week",
@@ -112,7 +112,7 @@ public enum WeatherEvents {
                     return abs(e.demand - 1) >= 0.08 || e.capacity < 0.95
                 }
                 guard !aff.isEmpty else { continue }
-                var st = state(s); var sent = st["sent"]; sent[nkey] = true; st["sent"] = sent; s.rest["wx56"] = st
+                var st = state(s); var sent = st["sent"]; sent[nkey] = true; st["sent"] = sent; s.rest[StateKey.weatherEvents] = st
                 let lines = aff.prefix(4).map { co -> String in
                     let e = Weather.effect(for: co, trade: data.catalog[co.type]!, week: s.week + 1, seed: s.seed, tables: t)
                     var txt = ""
@@ -138,7 +138,7 @@ public enum WeatherEvents {
                 var ev = st["ev"].array
                 ev.append(.object(["cc": .string(cc), "city": k.4 ? .string(co.cityID) : .null, "f": .number(k.1), "w0": .number(Double(s.week + 1)), "end": .number(Double(s.week + 1 + k.2)), "t": .string(text)]))
                 ev = ev.filter { $0["end"].int > s.week - 52 }
-                st["ev"] = .array(ev); s.rest["wx56"] = st
+                st["ev"] = .array(ev); s.rest[StateKey.weatherEvents] = st
                 let who = T.filter { !k.4 || $0.cityID == co.cityID }.prefix(4).map { c -> String in
                     "\(c.name) (\(Int(saturating: jsRound(DemandModel.touristShare(c, data.catalog[c.type]!, World(state: s, data: data)) * 100)))% of its customers are visitors)" }
                 s.addMessage(kind: "info", from: "Tourism board", title: cap(text),
@@ -147,12 +147,12 @@ public enum WeatherEvents {
         }
         var st = state(s); var sent = st["sent"]
         for (k, _) in sent.object { if let w = Int(k.split(separator: ":").last ?? ""), w < s.week - 2 { sent[k] = .null } }
-        st["sent"] = sent; if s.rest["wx56"] != nil || !st["ev"].array.isEmpty { s.rest["wx56"] = st }
+        st["sent"] = sent; if s.rest[StateKey.weatherEvents] != nil || !st["ev"].array.isEmpty { s.rest[StateKey.weatherEvents] = st }
     }
 
     static func loss(_ s: inout GameState, companyID: Int, amount amt: Double, data: GameData) {
         guard let i = s.companyIndex(companyID) else { return }
-        if s.companies[i].value("ins")["prop"].bool {
+        if s.companies[i].value(CompanyKey.insurance)["prop"].bool {
             let cur = World(state: s, data: data).currency(s.companies[i])
             let paid0 = amt - min(amt, cur.scaledPrice(10000))
             let paid = Advisers.claimPaid(&s, i, paid: paid0)
@@ -168,6 +168,6 @@ public enum WeatherEvents {
         guard !P.isEmpty else { return }
         let each = d["cost"].double / Double(P.count)
         for co in P { Payments.companyPays(&s, companyID: co.id, amount: each, category: "oth", label: "Securing for the storm") }
-        var st = state(s); var p = st["prep"]; p[d["k"].string] = true; st["prep"] = p; s.rest["wx56"] = st
+        var st = state(s); var p = st["prep"]; p[d["k"].string] = true; st["prep"] = p; s.rest[StateKey.weatherEvents] = st
     }
 }

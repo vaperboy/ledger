@@ -234,7 +234,7 @@ final class InboxReportsGoalsTests: XCTestCase {
         XCTAssertEqual(list.count, 1)
         XCTAssertEqual(e.state.credit, credit, "the reward waits for the claim")
         XCTAssertEqual(e.state.cash, cash, accuracy: 0.001, "no cash is handed out before the claim")
-        guard case .claimed = e.claimGoal(kind: .ladder, id: "M7") else { return XCTFail("M7 should be claimable") }
+        guard case .claimed = e.claimGoal(id: "M7") else { return XCTFail("M7 should be claimable") }
         XCTAssertGreaterThan(e.state.credit, credit)
     }
 
@@ -247,38 +247,6 @@ final class InboxReportsGoalsTests: XCTestCase {
         XCTAssertNotNil(c)
         XCTAssertEqual(c?.reward, "+10 legacy points")
         XCTAssertEqual(e.legacyScore, 10)
-    }
-
-    func testDailyMissionIsOptionalAndOffMeansNoGoalNoPopup() throws {
-        var (e, _) = try cafeGame(weeks: 0)
-        XCTAssertFalse(e.dailyGoalsOff)
-        XCTAssertNotNil(e.dailyGoal())
-        e.setDailyGoalsOff(true)
-        XCTAssertTrue(e.dailyGoalsOff)
-        XCTAssertNil(e.dailyGoal())
-        e.setDailyGoalsOff(false)
-        XCTAssertNotNil(e.dailyGoal())
-        let fresh = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 8)
-        XCTAssertNil(fresh.state.rest["dy59"], "no key is written until the goal is used or the setting changes")
-    }
-
-    func testDoneDailyGoalGrowsTheStreakOnceAndPaysNothing() throws {
-        var (e, id) = try cafeGame(weeks: 4)
-        XCTAssertEqual(e.state.company(id)?.status, .open)
-        let day = Date(timeIntervalSince1970: 1_800_000_000)
-        e.update { s, _, _ in
-            s.rest["dy59"] = .object(["streak": 0, "last": "", "d": .string(GameEngine.dayString(day)), "got": 0, "k": "grow",
-                                      "b": .object(["week": 0, "staff": 0, "cmp": 0, "nw": 1])])
-        }
-        let cash = e.state.cash
-        let first = try XCTUnwrap(e.dailyGoal(now: day))
-        XCTAssertTrue(first.done)
-        XCTAssertEqual(first.streak, 1)
-        XCTAssertEqual(try XCTUnwrap(e.dailyGoal(now: day)).streak, 1, "counted once per day")
-        XCTAssertEqual(e.state.cash, cash, accuracy: 0.001)
-        let next = day.addingTimeInterval(86400)
-        XCTAssertEqual(try XCTUnwrap(e.dailyGoal(now: next)).streak, 1, "a new day starts from yesterday's streak until it is done")
-        XCTAssertFalse(e.pendingCelebrations.contains { $0.kind == "mission" })
     }
 
     func testHomeShortcutsAreStoredPerGameAndWrittenOnlyWhenSet() throws {

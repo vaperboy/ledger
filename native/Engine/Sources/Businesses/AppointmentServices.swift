@@ -121,8 +121,8 @@ public enum AppointmentServices {
     }
 
     static func weeklyCustomers(_ co: Company, _ bd: Trade, _ w: World) -> Double {
-        let lw = co.value("lastW")
-        return lw["units"].isNull ? DemandModel.compute(co, bd, w).customers : lw["units"].double
+        let lw = co.lastWeek
+        return (lw.reportedUnits ?? DemandModel.compute(co, bd, w).customers)
     }
 
     static let stockCoverWeeks = 3.0
@@ -255,7 +255,7 @@ public enum AppointmentServices {
 
     static func ownedCount(_ co: Company, _ equipmentID: String) -> Double {
         guard !equipmentID.isEmpty else { return 0 }
-        return co.value("eq")[equipmentID]["n"].double + co.value("lease")[equipmentID].double
+        return co.value(CompanyKey.equipment)[equipmentID]["n"].double + co.value(CompanyKey.leasedEquipment)[equipmentID].double
     }
 
     public static func facts(_ s: GameState, companyID: Int, itemID: String, data: GameData, trades: Set<String> = ItemTradeGroups.appointments) -> Facts? {

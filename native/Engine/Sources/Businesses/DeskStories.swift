@@ -59,7 +59,7 @@ public enum DeskStories {
 
     static func dayNumber(_ s: GameState) -> Int { GameCalendar.startDay + s.week * 7 + s.day }
 
-    static func notebook(_ s: GameState) -> JSONValue { s.rest["desk"]?["nb"] ?? .object([:]) }
+    static func notebook(_ s: GameState) -> JSONValue { s.rest[StateKey.newsDesk]?["nb"] ?? .object([:]) }
 
     static func pickToday(_ s: GameState, realDay: Int, data: GameData) -> (Item, Int)? {
         let cos = liveCompanies(s)
@@ -93,12 +93,12 @@ public enum DeskStories {
 
     public static func waiting(_ s: GameState, realDay: Int) -> Bool {
         guard isOpen(s) else { return false }
-        if let c = s.rest["desk"]?["cur"], !c.isNull, c["day"].int == realDay { return c["pick"].int < 0 }
+        if let c = s.rest[StateKey.newsDesk]?["cur"], !c.isNull, c["day"].int == realDay { return c["pick"].int < 0 }
         return !liveCompanies(s).isEmpty
     }
 
     public static func today(_ s: GameState, realDay: Int) -> Today? {
-        guard isOpen(s), let c = s.rest["desk"]?["cur"], !c.isNull, c["day"].int == realDay, let it = item(c["id"].string) else { return nil }
+        guard isOpen(s), let c = s.rest[StateKey.newsDesk]?["cur"], !c.isNull, c["day"].int == realDay, let it = item(c["id"].string) else { return nil }
         let name = s.company(c["co"].int)?.name ?? "your company"
         return Today(item: it, companyID: c["co"].int, companyName: name, picked: c["pick"].int >= 0 ? c["pick"].int : nil, text: fill(it.text, name))
     }
@@ -110,9 +110,9 @@ public enum DeskStories {
         guard isOpen(s) else { return nil }
         if today(s, realDay: realDay) == nil {
             guard let (it, cid) = pickToday(s, realDay: realDay, data: data) else { return nil }
-            var d = s.rest["desk"] ?? .object([:])
+            var d = s.rest[StateKey.newsDesk] ?? .object([:])
             d["cur"] = .object(["day": .number(Double(realDay)), "id": .string(it.id), "co": .number(Double(cid)), "pick": -1])
-            s.rest["desk"] = d
+            s.rest[StateKey.newsDesk] = d
         }
         return today(s, realDay: realDay)
     }
@@ -126,25 +126,25 @@ public enum DeskStories {
     public static func choose(_ s: inout GameState, option idx: Int, realDay: Int, data: GameData) -> Choice? {
         guard let t = today(s, realDay: realDay), t.picked == nil, t.item.options.indices.contains(idx) else { return nil }
         let o = t.item.options[idx]
-        var d = s.rest["desk"] ?? .object([:])
+        var d = s.rest[StateKey.newsDesk] ?? .object([:])
         var cur = d["cur"]; cur["pick"] = .number(Double(idx)); d["cur"] = cur
         var pend = d["pend"].array
         pend.append(.object(["id": .string(t.item.id), "co": .number(Double(t.companyID)), "pick": .number(Double(idx)),
                              "due": .number(Double(dayNumber(s) + o.days)), "rd": .number(Double(realDay))]))
         d["pend"] = .array(pend)
         d["n"] = .number(Double(d["n"].int + 1))
-        s.rest["desk"] = d
+        s.rest[StateKey.newsDesk] = d
         return Choice(chosen: o.label, told: o.days == 1 ? "Done. You will hear how it went tomorrow morning." : "Done. You will hear how it went in \(o.days) days.", days: o.days)
     }
 
     public static func runDay(_ s: inout GameState, data: GameData) {
-        guard var d = s.rest["desk"], !d["pend"].array.isEmpty else { return }
+        guard var d = s.rest[StateKey.newsDesk], !d["pend"].array.isEmpty else { return }
         let today = dayNumber(s)
         let all = d["pend"].array
         let due = all.filter { $0["due"].int <= today }
         guard !due.isEmpty else { return }
         d["pend"] = .array(all.filter { $0["due"].int > today })
-        s.rest["desk"] = d
+        s.rest[StateKey.newsDesk] = d
         for p in due { resolve(&s, p, data: data) }
     }
 
@@ -159,12 +159,12 @@ public enum DeskStories {
         let result = fill(worked || o.resultBad.isEmpty ? o.result : o.resultBad, name)
         if let ci = s.companyIndex(cid), s.companies[ci].status == .open { apply(&s, ci, fx, data: data) }
         let ok = worked ? 1 : -1
-        var dk = s.rest["desk"] ?? .object([:])
+        var dk = s.rest[StateKey.newsDesk] ?? .object([:])
         var nb = dk["nb"]
         nb[it.id] = .object(["pick": .number(Double(p["pick"].int)), "co": .number(Double(cid)), "rd": .number(Double(p["rd"].int)), "gw": .number(Double(s.week)),
                              "res": .string(result), "ok": .number(Double(ok))])
         dk["nb"] = nb
-        s.rest["desk"] = dk
+        s.rest[StateKey.newsDesk] = dk
         s.addMessage(from: "Desk", title: "\(it.title): how it turned out", body: result, companyID: cid, tone: o.chance == nil ? "n" : (worked ? "good" : "bad"))
         checkChapter(&s, it.chapter)
     }
@@ -184,8 +184,8 @@ public enum DeskStories {
         if fx["rep"].double != 0 { s.companies[ci].reputation = clamp(co.reputation + clamp(fx["rep"].double, pointRange.lowerBound, pointRange.upperBound), 0, 100) }
         if fx["aware"].double != 0 { s.companies[ci].awareness = clamp(co.awareness + clamp(fx["aware"].double, pointRange.lowerBound, pointRange.upperBound), 0, 100) }
         if fx["mood"].double != 0 {
-            let mood = co.value("mood").isNull ? 60 : co.num("mood")
-            s.companies[ci].set("mood", clamp(mood + clamp(fx["mood"].double, moodRange.lowerBound, moodRange.upperBound), 0, 100))
+            let mood = co.value(CompanyKey.mood).isNull ? 60 : co.num(CompanyKey.mood)
+            s.companies[ci].set(CompanyKey.mood, clamp(mood + clamp(fx["mood"].double, moodRange.lowerBound, moodRange.upperBound), 0, 100))
         }
         if fx["pay"].double > 0 {
             _ = Payments.companyPays(&s, companyID: co.id, amount: Engagement.spend(s, co, share: min(maxPay, fx["pay"].double), data: data), category: "oth", label: "Desk")
@@ -214,10 +214,10 @@ public enum DeskStories {
         guard let ch = book.chapters.first(where: { $0.id == chapterID }) else { return }
         let nb = notebook(s)
         let n = book.items.filter { $0.chapter == chapterID && !nb[$0.id].isNull }.count
-        guard n >= ch.need, (s.rest["desk"]?["rw"][chapterID] ?? .null).isNull else { return }
-        var d = s.rest["desk"] ?? .object([:])
+        guard n >= ch.need, (s.rest[StateKey.newsDesk]?["rw"][chapterID] ?? .null).isNull else { return }
+        var d = s.rest[StateKey.newsDesk] ?? .object([:])
         d["rw"][chapterID] = .number(Double(s.week))
-        s.rest["desk"] = d
+        s.rest[StateKey.newsDesk] = d
         s.addMessage(from: "Desk", title: "Notebook: \(ch.name) is complete", body: "\(ch.fact) You have earned a notebook cover (\(ch.rewardTitle)).", tone: "good")
     }
 
@@ -230,19 +230,19 @@ public enum DeskStories {
                 return Story(id: it.id, title: it.title, kind: it.kind, chosen: it.options.indices.contains(pick) ? it.options[pick].label : "", result: r["res"].string,
                              week: r["gw"].int, companyName: s.company(r["co"].int)?.name ?? "", luck: r["ok"].int == -1 ? -1 : (it.options.indices.contains(pick) && it.options[pick].chance != nil ? 1 : 0))
             }.sorted { $0.week > $1.week }
-            let rw = s.rest["desk"]?["rw"][ch.id] ?? .null
+            let rw = s.rest[StateKey.newsDesk]?["rw"][ch.id] ?? .null
             return ChapterPage(id: ch.id, chapter: ch, stories: stories, week: rw.isNull ? nil : rw.int)
         }
     }
 
     public static func covers(_ s: GameState) -> [String] {
-        let rw = s.rest["desk"]?["rw"].object ?? [:]
+        let rw = s.rest[StateKey.newsDesk]?["rw"].object ?? [:]
         return rw.sorted { $0.value.int != $1.value.int ? $0.value.int < $1.value.int : $0.key < $1.key }.compactMap { (e: (key: String, value: JSONValue)) -> String? in book.chapters.first { $0.id == e.key }?.cover }
     }
 
-    public static func daysPlayed(_ s: GameState) -> Int { s.rest["desk"]?["n"].int ?? 0 }
+    public static func daysPlayed(_ s: GameState) -> Int { s.rest[StateKey.newsDesk]?["n"].int ?? 0 }
 
     public static func playingOut(_ s: GameState) -> [String] {
-        (s.rest["desk"]?["pend"].array ?? []).compactMap { item($0["id"].string)?.title }
+        (s.rest[StateKey.newsDesk]?["pend"].array ?? []).compactMap { item($0["id"].string)?.title }
     }
 }

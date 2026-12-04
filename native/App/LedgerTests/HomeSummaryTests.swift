@@ -12,35 +12,36 @@ final class HomeSummaryTests: XCTestCase {
             spark: [], attention: attention, isOpen: true, reason: "")
     }
 
-    func testOrderFollowsDesign() {
-        var s = HomeSummary.placeholder
-        s.companies = [company(1), company(2)]
-        XCTAssertEqual(s.makeGrid().map(\.id), ["networth", "companies"])
+    func testOneColumnLikeBuildNine() throws {
+        let e = try GameEngine.showcase(wealthy: false)
+        let s = HomeSummary.make(e, cards: [], seasonReady: 0)
+        XCTAssertEqual(s.items(hasResult: false).map(\.id), ["networth", "companies", "decision"])
+        XCTAssertEqual(s.items(hasResult: true).map(\.id), ["networth", "companies", "today", "decision"])
+        XCTAssertTrue(s.items(hasResult: true).allSatisfy { $0.span == .full && $0.kind == .fit })
+    }
+
+    func testNothingButWorthBeforeTheFirstRefresh() {
+        XCTAssertEqual(HomeSummary.placeholder.items(hasResult: true).map(\.id), ["networth"])
     }
 
     func testTroubleCompanyMovesUp() throws {
         var e = try GameEngine.showcase(wealthy: false)
         let live: [Int] = e.state.companies.indices.filter { e.state.companies[$0].status.isLive }
-        try XCTSkipIf(live.count < 2)
+        XCTAssertGreaterThanOrEqual(live.count, 2)
+        guard live.count >= 2 else { return }
         let last: Int = try XCTUnwrap(live.last)
         e.update { (s: inout GameState, _, _) -> Void in s.companies[last].raw["cash"] = .number(-500) }
         let troubled: Int = e.state.companies[last].id
         let s = HomeSummary.make(e, cards: [], seasonReady: 0)
         XCTAssertEqual(s.companies.first?.id, troubled)
-        XCTAssertEqual(s.grid.filter { $0.id == "companies" }.count, 1)
+        XCTAssertEqual(s.items(hasResult: false).filter { $0.id == "companies" }.count, 1)
     }
 
-    func testCompaniesShareOneGridItem() {
-        var s = HomeSummary.placeholder
+    func testCompaniesShareOneGridItem() throws {
+        var s = HomeSummary.make(try GameEngine.showcase(wealthy: false), cards: [], seasonReady: 0)
         s.companies = (1...10).map { company($0) }
         XCTAssertEqual(HomeSummary.maxCompanies, 3)
-        XCTAssertEqual(s.makeGrid().filter { $0.id == "companies" }.count, 1)
-    }
-
-    func testHomeHoldsOnlyTheHeroAndTheCompanies() throws {
-        let e = try GameEngine.showcase(wealthy: false)
-        let s = HomeSummary.make(e, cards: [], seasonReady: 0)
-        XCTAssertEqual(s.grid.map(\.id), ["networth", "companies"])
+        XCTAssertEqual(s.items(hasResult: true).filter { $0.id == "companies" }.count, 1)
     }
 
     func testCompanyRowsCarryTheirLogo() throws {
@@ -56,7 +57,8 @@ final class HomeSummaryTests: XCTestCase {
     func testNetWorthChangeUsesCurrencyStyle() throws {
         let e = try GameEngine.showcase(wealthy: false)
         let n = HomeSummary.makeNetWorth(e, liveCount: 1)
-        XCTAssertEqual(n.card.changeMonth, n.hasChange ? n.change : nil)
-        XCTAssertFalse(n.changeText.contains(n.currencyCode))
+        let series: [Double] = e.netWorthSeries(days: 30)
+        XCTAssertEqual(n.card.changeMonth, series.count >= 2 ? (series.last ?? 0) - (series.first ?? 0) : nil)
+        XCTAssertFalse(n.card.spoken.contains(e.homeCurrency.country.currencyCode))
     }
 }

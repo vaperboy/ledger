@@ -8,11 +8,11 @@ public enum GroupStakes {
         return max(0, profit(g, s) * mult + g["cash"].double - g["debt"].double * 0.5)
     }
     public static func group(_ s: GameState, id: String) -> JSONValue? {
-        guard let g = s.rest["g27"]?["g"][id], !g.isNull else { return nil }
+        guard let g = s.rest[StateKey.rivalGroups]?["g"][id], !g.isNull else { return nil }
         return g
     }
     public static func groups(_ s: GameState, country cc: String) -> [JSONValue] {
-        (s.rest["g27"]?["g"].object ?? [:]).sorted { $0.key < $1.key }.map { $0.value }.filter { !$0["gone"].bool && $0["cs"].array.contains { $0.string == cc } }
+        (s.rest[StateKey.rivalGroups]?["g"].object ?? [:]).sorted { $0.key < $1.key }.map { $0.value }.filter { !$0["gone"].bool && $0["cs"].array.contains { $0.string == cc } }
     }
     public static func stakesValue(_ s: GameState) -> Double {
         (s.rest["st27"]?.array ?? []).reduce(0) { t, st in

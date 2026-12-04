@@ -10,12 +10,12 @@ public enum Payments {
         guard let i = s.companyIndex(companyID) else { return false }
         var amt = amount
         if category == "fine" {
-            if let q = s.companies[i].value("law")["q"].isNull ? nil : s.companies[i].value("law")["q"].double { amt *= 1.1 - 0.45 * q }
+            if let q = s.companies[i].value(CompanyKey.lawyer)["q"].isNull ? nil : s.companies[i].value(CompanyKey.lawyer)["q"].double { amt *= 1.1 - 0.45 * q }
             if s.hasHeadOffice("law") { amt *= 0.85 }
             if s.companies[i].flag("brdLaw") { amt *= 0.9 }
-            if amt > 0, s.rest["net31"]?["fineCut"].double ?? 0 != 0 { amt *= 0.5; s.rest["net31"]?["fineCut"] = 0 }
+            if amt > 0, s.rest[StateKey.contacts]?["fineCut"].double ?? 0 != 0 { amt *= 0.5; s.rest[StateKey.contacts]?["fineCut"] = 0 }
         }
-        if category == "fine" || category == "acc", s.companies[i].value("tm")["fin"].double > 0 { amt *= 1 - 0.15 * s.companies[i].value("tm")["fin"].double }
+        if category == "fine" || category == "acc", s.companies[i].value(CompanyKey.teamHeads)["fin"].double > 0 { amt *= 1 - 0.15 * s.companies[i].value(CompanyKey.teamHeads)["fin"].double }
         if s.transient.simulatingWeek && s.dayMode && label == nil, let cat = category, monthlyCategories.contains(cat), s.companies[i].status.isLive {
             let a = jsRound(amt)
             if a <= 0 { return true }

@@ -71,11 +71,17 @@ final class AdMobProvider: NSObject, AdProvider, FullScreenContentDelegate {
         return true
     }
 
-    func showRewarded() async -> Bool {
+    func showRewarded(verification: AdVerification?) async -> Bool {
         guard isAvailable, finish == nil else { return false }
         if rewarded == nil { await load() }
         guard finish == nil, let ad = rewarded, let vc = top else { return false }
         rewarded = nil
+        if let verification {
+            let options = ServerSideVerificationOptions()
+            options.userIdentifier = verification.userID
+            options.customRewardText = verification.claim
+            ad.serverSideVerificationOptions = options
+        }
         var earned = false
         await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
             finish = { done.resume() }

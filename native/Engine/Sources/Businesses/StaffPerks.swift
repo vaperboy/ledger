@@ -186,8 +186,8 @@ public enum StaffPerks {
             }
             let lift = on.filter { coversManager(co, $0) }.reduce(0) { $0 + $1.managerMood }
             if co.managerID != nil && lift > 0 {
-                let mood = co.value("mood").isNull ? 60 : co.num("mood")
-                s.companies[i].set("mood", clamp(mood + lift * max(0, 1 - mood / 85), 0, 100))
+                let mood = co.value(CompanyKey.mood).isNull ? 60 : co.num(CompanyKey.mood)
+                s.companies[i].set(CompanyKey.mood, clamp(mood + lift * max(0, 1 - mood / 85), 0, 100))
             }
             if isOn(co, "trips") && (s.week + co.id) % 52 == 30 && headcount(co) >= 2 {
                 s.note("The team at \(co.name) is away on its yearly trip.", tone: "good", companyID: co.id)
@@ -238,7 +238,7 @@ public enum StaffPerks {
     }
     public static func guests(_ s: GameState) -> [GuestOption] {
         var out: [GuestOption] = []
-        let selling = !(s.rest["sales"]?.array ?? []).isEmpty || s.companies.contains { $0.status == .open }
+        let selling = !(s.rest[StateKey.saleListings]?.array ?? []).isEmpty || s.companies.contains { $0.status == .open }
         if selling {
             out.append(GuestOption(guest: .investors, title: "Investors", detail: "Buyers for what you sell come sooner and pay a little more", hostedLately: hosted(s, "inv") > 0))
         }
@@ -355,8 +355,8 @@ public enum StaffPerks {
         list[at]["val"] = .number(jsRound(list[at]["val"].double * (it.category == "cars" ? 0.98 : 0.995)))
         Luxury.save(&s, list)
         if staffID == nil {
-            let mood = s.companies[ci].value("mood").isNull ? 60 : s.companies[ci].num("mood")
-            s.companies[ci].set("mood", clamp(mood + L.mood * f, 0, 100))
+            let mood = s.companies[ci].value(CompanyKey.mood).isNull ? 60 : s.companies[ci].num(CompanyKey.mood)
+            s.companies[ci].set(CompanyKey.mood, clamp(mood + L.mood * f, 0, 100))
             n.set("ret27", Double(max(Int(n.num("ret27")), s.week + L.loyal)))
         } else if let k = s.companies[ci].staff.firstIndex(where: { $0.id == pid }) {
             var m = s.companies[ci].staff[k]

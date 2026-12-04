@@ -56,8 +56,8 @@ struct MBObjectCard: View, Equatable {
             }
             HStack(alignment: .bottom, spacing: MB.Space.s) {
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                    Text(name).mbText(.name).lineLimit(1)
-                    Text(detail).mbText(.caption, color: MB.inkSoft).lineLimit(1)
+                    Text(name).mbText(.name).lineLimit(2).fixedSize(horizontal: false, vertical: true)
+                    Text(detail).mbText(.caption, color: MB.inkSoft).lineLimit(3).fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 0)
                 if let gauge {
@@ -69,9 +69,9 @@ struct MBObjectCard: View, Equatable {
             }
             .padding(.horizontal, MB.Space.m)
             .padding(.top, MB.Space.s)
-            Spacer(minLength: 0)
+            .padding(.bottom, MB.Space.m)
         }
-        .frame(height: 140)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .mbCard(lift: lift)
         .overlay(alignment: .topTrailing) {
             if let statusText, let statusState {

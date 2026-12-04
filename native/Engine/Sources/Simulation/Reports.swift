@@ -68,7 +68,7 @@ public enum Reports {
     }
 
     static func stored(_ s: GameState, _ kind: ReportKind) -> [PeriodReport] {
-        (s.rest["reports"]?[kind.storeKey] ?? .null).array.compactMap { read($0, as: PeriodReport.self) }
+        (s.rest[StateKey.reports]?[kind.storeKey] ?? .null).array.compactMap { read($0, as: PeriodReport.self) }
     }
     static func base(_ s: GameState, _ kind: ReportKind) -> Snapshot? { read(s.rest["rptBase"]?[kind.storeKey], as: Snapshot.self) }
 
@@ -79,17 +79,17 @@ public enum Reports {
     }
 
     static func setReports(_ s: inout GameState, _ kind: ReportKind, _ list: [PeriodReport]) {
-        var o = s.rest["reports"]?.object ?? [:]
+        var o = s.rest[StateKey.reports]?.object ?? [:]
         for k in ReportKind.allCases where o[k.storeKey] == nil { o[k.storeKey] = .array([]) }
         o[kind.storeKey] = .array(list.suffix(kind.keep).map { write($0) })
-        s.rest["reports"] = .object(o)
+        s.rest[StateKey.reports] = .object(o)
     }
 
     public static func openBaselines(_ s: inout GameState, data: GameData) {
         var snap = capture(s, data: data)
         snap.week = s.week - 1
         for k in ReportKind.allCases { setBase(&s, k, snap) }
-        if s.rest["reports"] == nil { setReports(&s, .week, []) }
+        if s.rest[StateKey.reports] == nil { setReports(&s, .week, []) }
     }
 
     public static func closePeriods(_ s: inout GameState, data: GameData, context: FinanceContext) {
@@ -119,9 +119,9 @@ public enum Reports {
     static func weekFacts(_ s: GameState) -> Accumulator {
         var a = Accumulator()
         for co in s.companies where co.status == .open {
-            let lw = co.value("lastW")
-            guard !lw.isNull else { continue }
-            a.trade.append(.init(id: co.id, units: lw["units"].double.finiteOrZero, util: lw["util"].double.finiteOrZero, weeks: 1))
+            let lw = co.lastWeek
+            guard co.hasLastWeek else { continue }
+            a.trade.append(.init(id: co.id, units: lw.units.finiteOrZero, util: lw.utilization.finiteOrZero, weeks: 1))
         }
         var seen = Set<String>()
         func add(_ text: String, _ tone: String, _ co: Int) {
@@ -129,8 +129,8 @@ public enum Reports {
             guard !text.isEmpty, !routine, tone == "good" || tone == "bad", seen.insert(text).inserted else { return }
             a.events.append(ReportEvent(text: text, tone: tone, companyID: co, week: s.week))
         }
-        for n in (s.rest["rep"]?["ev"].array ?? []) { add(n["t"].string, n["tone"].string, n["co"].int) }
-        for m in (s.rest["pend"]?["msgs"].array ?? []) {
+        for n in (s.rest[StateKey.weekReport]?["ev"].array ?? []) { add(n["t"].string, n["tone"].string, n["co"].int) }
+        for m in (s.rest[StateKey.pendingMoney]?["msgs"].array ?? []) {
             let msg = m["m"]
             add(msg["title"].string, msg["tone"].string, msg["co"].int)
         }

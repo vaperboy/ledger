@@ -69,7 +69,7 @@ public extension GameEngine {
                                    price: Brokerage.price(state, .fund, sym), weekChange: c.0, monthChange: c.1, history: h, risk: MarketBook.fundRisk(sym),
                                    closed: false, costNote: fundNote))
         }
-        let book = state.rest["crypto"]?.object ?? [:]
+        let book = state.rest[StateKey.crypto]?.object ?? [:]
         for sym in Markets.cryptoSymbols {
             guard let q = book[sym] else { continue }
             let h = q["h"].array.map { $0.double }
@@ -99,7 +99,7 @@ public extension GameEngine {
             switch kindKey {
             case "fund", "crypto":
                 let kind: Brokerage.Kind = kindKey == "fund" ? .fund : .crypto
-                let known = kind == .fund ? Markets.fundSymbols.contains(sym) : state.rest["crypto"]?[sym].isNull == false
+                let known = kind == .fund ? Markets.fundSymbols.contains(sym) : state.rest[StateKey.crypto]?[sym].isNull == false
                 let t = buyQuote(kind, symbol: sym, amount: amt)
                 q.price = Brokerage.price(state, kind, sym)
                 q.tradePrice = kind == .crypto ? q.price * 1.008 : q.price

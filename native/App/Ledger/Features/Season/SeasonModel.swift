@@ -10,6 +10,8 @@ final class SeasonModel: ObservableObject {
 
     @Published private(set) var pass: SeasonPass
     @Published private(set) var premiumSeason: Int?
+    @Published private(set) var settledNote: String?
+    var plus: Bool? { didSet { if plus != oldValue { refreshSeason() } } }
 
     private init() {
         let today: Int = SeasonCatalog.today()
@@ -62,7 +64,7 @@ final class SeasonModel: ObservableObject {
     func observe(_ state: GameState) {
         var p: SeasonPass = pass
         p.observe(ProfileStore.current, today: today)
-        if p != pass { pass = p; persist() }
+        commit(p)
     }
 
     var owedXP: Int { waiting.isEmpty ? pass.owedXP : 0 }
@@ -83,7 +85,7 @@ final class SeasonModel: ObservableObject {
     func refreshSeason() {
         var p: SeasonPass = pass
         p.observe(ProfileStore.current, today: today)
-        if p != pass { pass = p; persist() }
+        commit(p)
     }
 
     func claim(_ track: SeasonPass.Track, tier: Int, isPlus: Bool) -> SeasonPass.ClaimResult {
@@ -109,6 +111,16 @@ final class SeasonModel: ObservableObject {
     }
 
     private var waiting: Set<String> = []
+
+    private func commit(_ next: SeasonPass) {
+        var p: SeasonPass = next
+        if let ended = p.settlement, let plus {
+            let rewards: [SeasonPass.SettledReward] = p.takeSettlement(premium: plus || premiumSeason == ended.season - 1, today: today)
+            if !StoreSession.shared.isServerBacked { rewards.forEach { (r: SeasonPass.SettledReward) in StoreSession.shared.receiveSeason(r.reward) } }
+            settledNote = SeasonPass.settledNote(rewards) ?? settledNote
+        }
+        if p != pass { pass = p; persist() }
+    }
 
     private static func claimKey(_ track: SeasonPass.Track, _ tier: Int) -> String { track.rawValue + String(tier) }
 
@@ -145,7 +157,7 @@ final class SeasonModel: ObservableObject {
             }
         }
         p.owned.formUnion(info.cosmetics.filter { (id: String) -> Bool in SeasonRewards.item(id) != nil })
-        if p != pass { pass = p; persist() }
+        commit(p)
     }
 
     func grantOwned(_ id: String) {

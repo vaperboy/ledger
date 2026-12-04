@@ -52,9 +52,9 @@ public enum RentalUnits {
 
     static func weeklyOverhead(_ co: Company, _ bd: Trade, _ w: World, pools: [String]) -> Double {
         var total = co.lastWages + CompanyCosts.fixedOverhead(co, bd, w)
-        let prem = co.value("prem")
+        let prem = co.value(CompanyKey.premises)
         if !prem.isNull, !prem["owned"].bool, prem["m2"].double > 0 { total += prem["rent"].double * prem["m2"].double / 52 }
-        let eq = co.value("eq")
+        let eq = co.value(CompanyKey.equipment)
         for (id, r) in eq.object.sorted(by: { $0.key < $1.key }) where !pools.contains(id) && r["n"].double > 0 {
             if let spec = bd.allEquipment.first(where: { $0.id == id }) { total += r["cost"].double / max(1, spec.lifeYears) / 52 }
         }
@@ -97,12 +97,12 @@ public enum RentalUnits {
     }
 
     static func vehicleBases(_ s: GameState, _ co: Company, _ bd: Trade, _ spec: Spec, _ w: World) -> [UnitBase] {
-        let veh = co.value("veh").array
+        let veh = co.value(CompanyKey.vehicles).array
         guard !veh.isEmpty else { return [] }
         let tables = w.catalog.tables
         let avg = veh.reduce(0.0) { $0 + $1["cost"].double } / Double(veh.count)
         let country = w.country(co), cur = w.currency(co)
-        let util = co.value("lastW")["util"].double
+        let util = co.lastWeek.utilization
         let mc = upkeepRate
         return veh.map { v in
             let model = v["model"].string
@@ -138,7 +138,7 @@ public enum RentalUnits {
         for id in spec.pools {
             guard let e = bd.allEquipment.first(where: { $0.id == id }) else { continue }
             let count = max(1, CapacityModel.equipmentCount(co, e))
-            let rec = co.value("eq")[id]
+            let rec = co.value(CompanyKey.equipment)[id]
             let total = rec["cost"].isNull ? e.cost * count : rec["cost"].double
             depPerUnit += total / count / max(1, e.lifeYears) / 52
             upkeepPerUnit += total / count * mc / 52
@@ -298,10 +298,10 @@ public enum RentalUnits {
         }
         kept.append(contentsOf: managed)
         SalesItems.store(&s, i, kept)
-        var rec = s.companies[i].value("itemsv2").isNull ? [:] : s.companies[i].value("itemsv2").object
+        var rec = s.companies[i].value(CompanyKey.items).isNull ? [:] : s.companies[i].value(CompanyKey.items).object
         let live = Set(kept.map { $0.id })
         for id in rec.keys where isManaged(id) && !live.contains(id) { rec.removeValue(forKey: id) }
-        s.companies[i].set("itemsv2", .object(rec))
+        s.companies[i].set(CompanyKey.items, .object(rec))
         for it in managed where it.id.hasPrefix(extraPrefix) {
             guard let k = Int(it.id.dropFirst(extraPrefix.count)), k < spec.extras.count else { continue }
             var r = ItemModels.record(s.companies[i], itemID: it.id) ?? ItemModels.Record(id: it.id, model: .svc)

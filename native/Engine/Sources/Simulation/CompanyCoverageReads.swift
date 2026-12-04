@@ -67,8 +67,8 @@ public extension GameEngine {
             let j = Advisers.current(co, kind)
             return j.isNull ? nil : adviserOption(j, kind: kind, current: j)
         }
-        let on = co.value("ins")
-        let repriced = co.value("flags")["premUntil"].double > Double(state.week) ? 1 + co.value("flags")["premUp"].double : 1
+        let on = co.value(CompanyKey.insurance)
+        let repriced = co.value(CompanyKey.flags)["premUntil"].double > Double(state.week) ? 1 + co.value(CompanyKey.flags)["premUp"].double : 1
         var policies = marketing.insuranceProducts.sorted { $0.key < $1.key }.compactMap { (k, p) -> InsurancePolicyRow? in
             guard p.count > 3 else { return nil }
             return InsurancePolicyRow(id: k, name: p[0].string, blurb: p[2].string, isOn: on[k].bool,

@@ -25,7 +25,7 @@ extension Rivals {
         let startup = startupMoney(s, co, rival: r, data: data)
         if Payments.liquid(s) < price + startup + cur.scaledPrice(200000) { return .notEnoughCash }
         let group = RivalGroups.group(s, id: r.groupID)
-        let troubled = r.groupID != nil ? (group?.inTrouble ?? false) : (s.rest["mk"]?[k]["riv"].array.first { $0["id"].int == rivalID }?["dist27"].double ?? 0) != 0
+        let troubled = r.groupID != nil ? (group?.inTrouble ?? false) : (s.rest[StateKey.cityMarkets]?[k]["riv"].array.first { $0["id"].int == rivalID }?["dist27"].double ?? 0) != 0
         guard case .success(let id) = CompanySetup.create(&s, tradeID: co.type, cityID: co.cityID, size: size, name: r.name, countryCode: co.countryCode, data: data, context: context) else {
             return .failed("The new company could not be set up.")
         }
@@ -37,25 +37,25 @@ extension Rivals {
         let integration = jsRound(price * integrationShare)
         if retention + integration > 0 { _ = Payments.companyPays(&s, companyID: id, amount: retention + integration, category: "oth", label: "Integration of \(r.name): retention bonuses and merging systems") }
         if let i = s.companyIndex(id) {
-            var f0 = s.companies[i].value("flags"); f0["integ"] = .number(Double(s.week)); f0["integCost"] = .number(retention + integration)
-            f0["integPeople"] = .number(Double(transfer.people)); f0["integKit"] = .number(Double(movedEquipment)); s.companies[i].set("flags", f0)
+            var f0 = s.companies[i].value(CompanyKey.flags); f0["integ"] = .number(Double(s.week)); f0["integCost"] = .number(retention + integration)
+            f0["integPeople"] = .number(Double(transfer.people)); f0["integKit"] = .number(Double(movedEquipment)); s.companies[i].set(CompanyKey.flags, f0)
             PriceMoves.addModifier(&s, i, key: "dem", multiplier: 1 - loyaltyDip, weeks: Double(loyaltyDipWeeks))
         }
         if let i = s.companyIndex(id) {
             s.companies[i].reputation = max(s.companies[i].reputation, 50 + r.size * 6)
             s.companies[i].awareness = max(s.companies[i].awareness, 36 + r.size * 22)
-            s.companies[i].set("wom", s.companies[i].num("wom") + 10 - 6)
-            var f = s.companies[i].value("flags"); f["acq"] = .number(Double(s.week)); s.companies[i].set("flags", f)
+            s.companies[i].set(CompanyKey.wordOfMouth, s.companies[i].num(CompanyKey.wordOfMouth) + 10 - 6)
+            var f = s.companies[i].value(CompanyKey.flags); f["acq"] = .number(Double(s.week)); s.companies[i].set(CompanyKey.flags, f)
             _ = OpeningChecklist.open(&s, companyIndex: i, data: data)
         }
         removeRival(&s, key: k, id: rivalID)
-        if let gid = r.groupID, s.rest["g27"]?["g"][gid] != nil {
-            var g = s.rest["g27"]!["g"][gid]
+        if let gid = r.groupID, s.rest[StateKey.rivalGroups]?["g"][gid] != nil {
+            var g = s.rest[StateKey.rivalGroups]!["g"][gid]
             g["cash"] = .number(g["cash"].double + price)
             g["br"] = .number(Double(max(1, g["br"].int - 1)))
             if g["dist"].double != 0 { g["debt"] = .number(max(0, g["debt"].double - price * 0.8)) }
             RivalGroups.logMove(&g, week: s.week, "Sold \(r.name) to you")
-            s.rest["g27"]!["g"][gid] = g
+            s.rest[StateKey.rivalGroups]!["g"][gid] = g
         }
         var h = HashedRandom("\(s.seed):hidden:\(s.week):\(rivalID)")
         if troubled, h.next() < 0.35, let i = s.companyIndex(id) {

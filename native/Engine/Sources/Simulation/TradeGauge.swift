@@ -18,10 +18,10 @@ public extension GameEngine {
     func tradeGauge(companyID: Int) -> TradeGauge? {
         guard let co = state.company(companyID), let bd = data.catalog[co.type] else { return nil }
         let family = tradeFamily(co.type)
-        let lw = co.value("lastW")
-        let cap = lw["cap"].double
-        let weekly = !lw.isNull && cap > 0
-        let share = cap > 0 ? min(1, lw["units"].double / cap) : 0
+        let lw = co.lastWeek
+        let cap = lw.capacity
+        let weekly = co.hasLastWeek && cap > 0
+        let share = cap > 0 ? min(1, lw.units / cap) : 0
         let raw: Reading
         switch family {
         case .venue: raw = venueGauge(co, bd, lw: lw, share: share, weekly: weekly)
@@ -70,19 +70,19 @@ private func percent(_ f: Double) -> String { "\(Int((min(1, max(0, f.isFinite ?
 private func count(_ x: Double) -> String { "\(Int(x.rounded()))" }
 
 private extension GameEngine {
-    func venueGauge(_ co: Company, _ bd: Trade, lw: JSONValue, share: Double, weekly: Bool) -> Reading {
+    func venueGauge(_ co: Company, _ bd: Trade, lw: WeekResult, share: Double, weekly: Bool) -> Reading {
         let label = bd.id == "hotel" ? "Rooms let" : "Covers served"
         if DailyTrade.tradesDaily(co, bd) { return dailyGauge(co, lw: lw, label: label) }
-        return Reading(label: bd.id == "gym" ? "Members" : "Covers served", fraction: share, centre: count(lw["units"].double),
-                       caption: "of \(count(lw["cap"].double)) last week", hasData: weekly)
+        return Reading(label: bd.id == "gym" ? "Members" : "Covers served", fraction: share, centre: count(lw.units),
+                       caption: "of \(count(lw.capacity)) last week", hasData: weekly)
     }
 
-    func dailyGauge(_ co: Company, lw: JSONValue, label: String) -> Reading {
+    func dailyGauge(_ co: Company, lw: WeekResult, label: String) -> Reading {
         let t = DailyTrade.soldOn(co, week: state.week, day: state.day)
         var r = Reading(label: label, hasData: !t.isNull)
         let u = t["u"].double
         let dl = co.value("dl")
-        let weekCap = dl["cap"].isNull ? lw["cap"].double : dl["cap"].double
+        let weekCap = dl["cap"].isNull ? lw.capacity : dl["cap"].double
         let days = dl["wd"].isNull ? 7 : dl["wd"].double
         let dayCap = weekCap / max(1, days)
         r.fraction = dayCap > 0 ? min(1, u / dayCap) : 0
@@ -92,7 +92,7 @@ private extension GameEngine {
     }
 
     func retailGauge(_ co: Company) -> Reading {
-        let shelf = co.value("shelf")
+        let shelf = co.value(CompanyKey.shelf)
         let want = co.value("lastExp").double
         let f = want > 0 ? min(1, shelf.double / want) : 0
         return Reading(label: "Shelves full", fraction: f, centre: percent(f), caption: "until the next delivery", hasData: !shelf.isNull)
@@ -134,7 +134,18 @@ private extension GameEngine {
             let f = fish > 0 ? c.reduce(0) { $0 + $1.fish * $1.readyShare } / fish : 0
             return Reading(label: "Ready to harvest", fraction: f, centre: percent(f), caption: "of the fish", hasData: !c.isEmpty)
         }
-        return Reading(label: "Line running", fraction: share, centre: percent(share), caption: "of capacity last week", hasData: weekly)
+        return Reading(label: productionLabel(co.type), fraction: share, centre: percent(share), caption: "of capacity last week", hasData: weekly)
+    }
+
+    func productionLabel(_ tradeID: String) -> String {
+        switch tradeID {
+        case "factory": return "Line running"
+        case "brewery": return "Brewhouse busy"
+        case "furniture": return "Workshop busy"
+        case "farm": return "Land worked"
+        case "vineyard": return "Winery busy"
+        default: return "Capacity used"
+        }
     }
 
     func logiGauge(companyID: Int, share: Double, weekly: Bool) -> Reading {

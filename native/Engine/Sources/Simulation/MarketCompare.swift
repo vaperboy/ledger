@@ -181,7 +181,7 @@ public extension GameEngine {
             for r in rivals {
                 let rev = Rivals.yearlyRevenue(bd, r, w, co)
                 let g = RivalGroups.group(state, id: r.groupID)
-                let w0 = state.rest["mk"]?[key]["riv"].array.first { $0["id"].int == r.id }?["w0"]
+                let w0 = state.rest[StateKey.cityMarkets]?[key]["riv"].array.first { $0["id"].int == r.id }?["w0"]
                 out.append(MarketRivalRow(id: r.id, name: r.name, owner: r.owner, marketKey: key, companyID: co.id, tradeID: co.type, tradeName: bd.name,
                                           cityID: co.cityID, cityName: cityName(co), countryCode: co.countryCode, size: r.size,
                                           sizeWord: r.size >= 1.15 ? "Large" : r.size >= 0.7 ? "Medium" : "Small",
@@ -206,30 +206,10 @@ public extension GameEngine {
         return w0.int > opened + 1 && week - w0.int <= 8
     }
 
-    func marketRivalGroups() -> [MarketGroupRow] {
-        let stakes = GroupDeals.stakes(state)
-        return rivalGroupsAround().map { g in
-            let raw = GroupStakes.group(state, id: g.id) ?? .null
-            return MarketGroupRow(id: g.id, name: g.name, owner: g.owner, strategyName: g.strategyName, branches: g.branches, revenue: g.revenue, profit: g.profit,
-                                  valuation: GroupStakes.value(of: raw, state), yourStake: stakes.filter { $0.groupID == g.id }.reduce(0) { $0 + $1.ownership },
-                                  countries: g.countries, trades: g.trades, inTrouble: g.inTrouble, rivalIDs: rivalsOfGroup(g.id).map { $0.rival.id })
-        }
-    }
-
     var watchedRivalIDs: [Int] { (state.rest["mwatch"]?.array ?? []).map { $0.int } }
-    func isWatched(rivalID: Int) -> Bool { watchedRivalIDs.contains(rivalID) }
     var watchlist: [MarketRivalRow] {
         let rows = marketRivals()
         return watchedRivalIDs.compactMap { id in rows.first { $0.id == id } }
     }
 
-    @discardableResult
-    mutating func toggleWatch(rivalID: Int) -> Bool {
-        let present = Set(marketRivals().map { $0.id })
-        var ids = watchedRivalIDs.filter { present.contains($0) }
-        let now: Bool
-        if let i = ids.firstIndex(of: rivalID) { ids.remove(at: i); now = false } else if present.contains(rivalID) { ids.append(rivalID); now = true } else { now = false }
-        update { s, _, _ in s.rest["mwatch"] = .array(ids.map { .number(Double($0)) }) }
-        return now
-    }
 }

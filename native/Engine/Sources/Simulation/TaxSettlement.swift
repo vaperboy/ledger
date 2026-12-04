@@ -120,7 +120,7 @@ public enum TaxSettlement {
         var out: [Holding] = []
         let kinds: [(Brokerage.Kind, String)] = [(.fund, "funds"), (.crypto, "crypto")]
         for (kind, key) in kinds {
-            for sym in (s.rest["inv"]?[key].object.keys.sorted() ?? []) {
+            for sym in (s.rest[StateKey.investments]?[key].object.keys.sorted() ?? []) {
                 let v = Brokerage.positionValue(s, kind, sym)
                 if v > 0 { out.append(Holding(kind: kind, symbol: sym, value: v)) }
             }

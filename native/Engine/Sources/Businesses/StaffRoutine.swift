@@ -43,7 +43,7 @@ public enum StaffRoutine {
         var overtimePay = 0.0, lifted = 0
         var behaviour: [(id: Int, update: StaffBehaviour.Update)] = []
         var changedPeople: [Int: Person] = [:]
-        let utilisationLast: Double? = co.value("lastW")["util"].isNull ? nil : co.value("lastW")["util"].double
+        let utilisationLast: Double? = co.lastWeek.reportedUtilization
         for idx in staff.indices {
             var m = staff[idx]
             guard let n = people[m.id] else { continue }
@@ -55,7 +55,7 @@ public enum StaffRoutine {
                 continue
             }
             var person = n
-            let extra = StaffExtras.week(&m, person: &person, week: s.week, random: &s.random, companyUtilisation: utilisationLast, canLeave: !co.value("flags")["noquit"].bool)
+            let extra = StaffExtras.week(&m, person: &person, week: s.week, random: &s.random, companyUtilisation: utilisationLast, canLeave: !co.value(CompanyKey.flags)["noquit"].bool)
             if person.raw != n.raw { changedPeople[m.id] = person }
             extras.append(extra)
             if extra.left { goneIDs.append(m.id); var p2 = person; p2.employerID = 0; changedPeople[m.id] = p2; staff[idx] = m; continue }
@@ -87,7 +87,7 @@ public enum StaffRoutine {
             if let u = StaffBehaviour.update(&m, person: n, gap: gap, week: s.week) { behaviour.append((m.id, u)) }
             if !StaffBehaviour.isSilent(m), let talk = StaffTalks.nextTalk(m, n, company: co, gap: gap, perkShare: perkShare, tenure: tenure, week: s.week, salesRoles: tables.salesRoles) { events.append(talk) }
             probe?(gap, odds, m.tiredness, StaffWeek.fit(staff: m, tradeID: co.type), tenure)
-            if s.random.chance(quitChance(odds: odds, company: co, member: m)) && !co.value("flags")["noquit"].bool { events.append(.quit(staffID: m.id)) }
+            if s.random.chance(quitChance(odds: odds, company: co, member: m)) && !co.value(CompanyKey.flags)["noquit"].bool { events.append(.quit(staffID: m.id)) }
             if let trait = n.trait, m.raw["flag"] == nil || m.raw["flag"]!.isNull,
                s.random.chance((s.hasHeadOffice("hr") ? 0.012 : 0.02) * (hasLead ? 0.6 : 1)) {
                 m.set("flag", trait)
@@ -116,7 +116,7 @@ public enum StaffRoutine {
     }
 
     static func quitChance(odds: Double, company co: Company, member m: StaffMember) -> Double {
-        odds * StaffPerks.quitFactor(co, m) * (1 - 0.13 * co.value("tm")["hr"].double)
+        odds * StaffPerks.quitFactor(co, m) * (1 - 0.13 * co.value(CompanyKey.teamHeads)["hr"].double)
     }
 
     static func applyExtras(_ s: inout GameState, companyIndex i: Int, _ list: [StaffExtras.Outcome], currency cur: Currency) {
@@ -157,8 +157,8 @@ public enum StaffRoutine {
                           "sick": "has high sick leave", "theft": "is suspected of stealing"]
             s.note("PROBLEM at \(co.name): \(name(id)) \(labels[trait] ?? "is a concern"). See the team list.", tone: "bad", companyID: co.id)
             if trait == "theft" {
-                var flags = co.value("flags"); flags["shrinkUp"] = .number(flags["shrinkUp"].double + 0.4 * RoleEffects.theftGrowthFactor(co))
-                co.set("flags", flags); s.companies[i] = co
+                var flags = co.value(CompanyKey.flags); flags["shrinkUp"] = .number(flags["shrinkUp"].double + 0.4 * RoleEffects.theftGrowthFactor(co))
+                co.set(CompanyKey.flags, flags); s.companies[i] = co
             }
         case .payAsk(let id):
             guard StaffTalks.askedThisWeek(s, companyID: co.id) < StaffTalks.maxAsksPerWeek else { return }

@@ -8,13 +8,13 @@ public enum StockInsurance {
     public static let product = "stock"
     static let yearlyRate = 0.012
 
-    public static func isInsured(_ co: Company) -> Bool { co.value("ins")[product].bool }
+    public static func isInsured(_ co: Company) -> Bool { co.value(CompanyKey.insurance)[product].bool }
 
-    public static func eventsOn(_ s: GameState) -> Bool { s.rest["lg"]?["events"].bool ?? false }
+    public static func eventsOn(_ s: GameState) -> Bool { s.rest[StateKey.leagues]?["events"].bool ?? false }
     public static func setEventsOn(_ s: inout GameState, _ on: Bool) {
-        var lg = s.rest["lg"] ?? .object([:])
+        var lg = s.rest[StateKey.leagues] ?? .object([:])
         lg["events"] = .bool(on)
-        s.rest["lg"] = lg
+        s.rest[StateKey.leagues] = lg
     }
 
     public static func excess(_ cur: Currency) -> Double { cur.scaledPrice(10000) }

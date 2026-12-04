@@ -17,7 +17,6 @@ public struct BrandValue: Equatable, Sendable {
 public enum BrandValues {
     public static func salePremium(_ score: Double) -> Double { 1 + 0.10 * clamp(score, 0, 100) / 100 }
     public static func feeFactor(_ score: Double) -> Double { 1 + 0.15 * clamp(score, 0, 100) / 100 }
-    public static func requirementEase(_ score: Double) -> Double { (6 * clamp(score, 0, 100) / 100).rounded() }
     public static func openingAwareness(flagshipAwareness: Double, score: Double) -> Double {
         clamp(max(10, flagshipAwareness * 0.4 + score * 0.15), 10, 45)
     }
@@ -44,7 +43,7 @@ public enum BrandValues {
                 for m in fr["masters"].array where Double(s.week) >= m["ready"].double { n += m["n"].int }
             }
         }
-        let brandID = co.value("franchise")["brandId"]
+        let brandID = co.value(CompanyKey.franchisee)["brandId"]
         if !brandID.isNull { n += 4 }
         return max(1, n)
     }

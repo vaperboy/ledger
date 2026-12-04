@@ -8,7 +8,7 @@ import Simulation
 final class PricingDividendsDelegationTests: XCTestCase {
     private func open(_ e: inout GameEngine, _ trade: String) throws -> Int {
         e.update { s, _, _ in Ledger.move(&s, .me, 200_000_000, why: "Test funds") }
-        guard case .success(let id) = e.startCompany(tradeID: trade, cityID: e.state.player.cityID) else { throw XCTSkip("no company") }
+        guard case .success(let id) = e.startCompany(tradeID: trade, cityID: e.state.player.cityID) else { throw SetupFailure("no company") }
         e.update { s, _, _ in if let i = s.companyIndex(id) { s.companies[i].status = .open } }
         return id
     }
@@ -32,7 +32,7 @@ final class PricingDividendsDelegationTests: XCTestCase {
         XCTAssertFalse(bd.foreignItems.isEmpty, "the catalogue carries the other trades' items")
         let mine = Set(bd.equipment.map { $0.id })
         let needs = e.equipmentNeeds(companyID: id)
-        guard let foreign = needs.first(where: { !mine.contains($0.equipmentID) && !$0.isVehicle && !$0.isSoftware && $0.canUsed == false || (!mine.contains($0.equipmentID) && !$0.isVehicle && !$0.isSoftware) }) else { throw XCTSkip("no plain foreign item") }
+        guard let foreign = needs.first(where: { !mine.contains($0.equipmentID) && !$0.isVehicle && !$0.isSoftware && $0.canUsed == false || (!mine.contains($0.equipmentID) && !$0.isVehicle && !$0.isSoftware) }) else { throw SetupFailure("no plain foreign item") }
         let offer = try XCTUnwrap(e.equipmentOffers(companyID: id, equipmentID: foreign.equipmentID).first)
         XCTAssertEqual(e.buyEquipmentItem(companyID: id, equipmentID: foreign.equipmentID, offer: offer, quantity: 1, payment: .cash), .ok)
         XCTAssertTrue(e.ownedEquipment(companyID: id).contains { $0.equipmentID == foreign.equipmentID }, "it shows in My items")
@@ -101,7 +101,7 @@ final class PricingDividendsDelegationTests: XCTestCase {
     func testStartingACompanyFillsInNoDocumentsAndBuysNothing() throws {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 28)
         e.update { s, _, _ in Ledger.move(&s, .me, 300_000_000, why: "Test funds") }
-        guard case .success(let out) = e.startCompanyChoosingPremises(tradeID: "cafe", cityID: e.state.player.cityID, size: 1, name: nil, pick: nil) else { throw XCTSkip("no start") }
+        guard case .success(let out) = e.startCompanyChoosingPremises(tradeID: "cafe", cityID: e.state.player.cityID, size: 1, name: nil, pick: nil) else { throw SetupFailure("no start") }
         let co = try XCTUnwrap(e.state.company(out.companyID))
         let docs = co.value("docs").object
         XCTAssertTrue(docs.isEmpty, "no document is applied for the player: \(docs.keys.sorted())")

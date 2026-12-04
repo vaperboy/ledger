@@ -51,7 +51,7 @@ public extension SalesItems {
         let g = max(1e-9, demandFactor(co, bd, w)), sh = shape(co, bd, w)
         let setter = priceSetter(s, co)
         let top = ceiling(for: bd)
-        let units = co.value("lastW")["units"].isNull ? 0 : co.value("lastW")["units"].double
+        let units = (co.lastWeek.reportedUnits ?? 0)
         return list.map { it in
             let dm = demandMultiplier(priceRatio: it.effectiveMultiplier, shape: sh)
             let u = units * it.unitShare * dm / g
@@ -76,7 +76,7 @@ public extension SalesItems {
         let atMarket = baseUnits(co, bd, w)
         let gNew = gNow - it.unitShare * dmNow + it.unitShare * dmNew
         var scale = 1.0
-        let cap = co.value("lastW")["cap"].double
+        let cap = co.lastWeek.capacity
         if cap > 0, atMarket * gNew > cap { scale = cap / (atMarket * gNew) }
         let unitsNew = atMarket * it.unitShare * dmNew * scale
         let unitsNow = atMarket * it.unitShare * dmNow

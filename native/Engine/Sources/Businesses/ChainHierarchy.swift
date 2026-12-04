@@ -29,8 +29,8 @@ extension ManagerModel {
     }
 
     static func merit(_ s: GameState, _ co: Company, _ dp: Proposal) -> Int {
-        let w = co.value("lastW")
-        let over = w["cap"].double > 0 ? w["D"].double / w["cap"].double : 0, u = w["util"].double
+        let w = co.lastWeek
+        let over = w.capacity > 0 ? w.demand / w.capacity : 0, u = w.utilization
         let h = co.monthlyHistory.suffix(3)
         let prof = h.isEmpty ? 0 : h.reduce(0) { $0 + $1.profit } / 3
         switch dp.kind {
@@ -95,7 +95,7 @@ extension ManagerModel {
         let H = co.value("wh56").array.suffix(4)
         guard H.count == 4 else { return nil }
         let d = H.reduce(0) { $0 + $1["d"].double } / 4, u = H.reduce(0) { $0 + $1["u"].double } / 4
-        let off = co.value("off")["price"].double
+        let off = co.value(CompanyKey.storeRules)["price"].double
         if d > 1.25 && u >= 0.95 && off < 2 { return (off + 1, "up", "far more customers than we can serve (about \(Int(saturating: jsRound(d * 100)))% of what we can do), and the store is full") }
         if d < 0.6 && u < 0.55 && off > -2 { return (off - 1, "down", "the store is only about \(Int(saturating: jsRound(u * 100)))% busy") }
         if off != 0 && d >= 0.8 && d <= 1.1 { return (0, "back", "customers and capacity are back in balance") }
@@ -104,9 +104,9 @@ extension ManagerModel {
 
     static func priceRequestsWeekly(_ s: inout GameState, data: GameData) {
         for i in s.companies.indices where s.companies[i].status == .open {
-            let lw = s.companies[i].value("lastW")
+            let lw = s.companies[i].lastWeek
             var wh = s.companies[i].value("wh56").array
-            wh.append(.object(["u": .number(lw["util"].double), "d": .number(lw["cap"].double > 0 ? min(9, lw["D"].double / lw["cap"].double) : 9)]))
+            wh.append(.object(["u": .number(lw.utilization), "d": .number(lw.capacity > 0 ? min(9, lw.demand / lw.capacity) : 9)]))
             s.companies[i].set("wh56", .array(Array(wh.suffix(12))))
             let co = s.companies[i]
             guard let mid = co.managerID, let m = s.people[mid], let ch = Chains.chain(s, of: co) else { continue }
@@ -169,14 +169,14 @@ extension ManagerModel {
 
     static func organisationWeekly(_ s: inout GameState, data: GameData, context fc: FinanceContext) {
         guard s.week % 4 == 1 else { return }
-        for co in s.companies where co.status == .open && co.value("asst")["npc"].int != 0 && s.people[co.value("asst")["npc"].int] != nil && co.quality < 60 && Double(s.week) - (co.value("org56c").isNull ? -99 : co.num("org56c")) >= 26 {
+        for co in s.companies where co.status == .open && co.value(CompanyKey.assistant)["npc"].int != 0 && s.people[co.value(CompanyKey.assistant)["npc"].int] != nil && co.quality < 60 && Double(s.week) - (co.value("org56c").isNull ? -99 : co.num("org56c")) >= 26 {
             let cur = World(state: s, data: data).currency(co)
             let cost = cur.roundedStep(cur.scaledPrice(450) * Double(max(1, co.staff.count)), about: 100)
             if co.cash < cost * 3 { continue }
             if let i = s.companyIndex(co.id) { s.companies[i].set("org56c", s.week) }
             if co.managerID != nil, withinBudget(co, amount: cost, s, data: data) {
                 runOrganisation(&s, .object(["a": "course", "co": .number(Double(co.id)), "cost": .number(cost)]), data: data, context: fc)
-                s.note("\(s.people[co.value("asst")["npc"].int]?.name ?? "The assistant") (assistant) booked a course for the team at \(co.name), approved by \(s.people[co.managerID!]?.name ?? "the manager"): service had slipped.", tone: "n", companyID: co.id)
+                s.note("\(s.people[co.value(CompanyKey.assistant)["npc"].int]?.name ?? "The assistant") (assistant) booked a course for the team at \(co.name), approved by \(s.people[co.managerID!]?.name ?? "the manager"): service had slipped.", tone: "n", companyID: co.id)
             }
         }
         for ch in Chains.list(s) {
@@ -186,7 +186,7 @@ extension ManagerModel {
             let regs = regionals(s)
             let cm = regs.first { $0["scope"].string == "chain:\(id)" }
             let prof = L.allSatisfy { $0.monthlyHistory.suffix(3).count == 3 && $0.monthlyHistory.suffix(3).reduce(0) { $0 + $1.profit } > 0 }
-            let full = L.map { ($0, $0.value("lastW")["cap"].double > 0 ? $0.value("lastW")["D"].double / $0.value("lastW")["cap"].double : 0) }.sorted { $0.1 > $1.1 }
+            let full = L.map { ($0, $0.lastWeek.capacity > 0 ? $0.lastWeek.demand / $0.lastWeek.capacity : 0) }.sorted { $0.1 > $1.1 }
             var chm = Chains.chain(s, id: id)!
             var org = chm["org56"]; if org.isNull { org = .object([:]) }
             let spareTotal = spareCash(s, any, data: data)

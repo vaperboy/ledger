@@ -26,9 +26,6 @@ struct PhoneTabHost: View {
             .environment(selection)
             .onAppear { take() }
             .onChange(of: store.appRequest) { _, _ in take() }
-            .onChange(of: selection.tab, initial: true) { _, tab in
-                if let key = tab.visitKey { store.noteVisit(key) }
-            }
     }
 
     @ViewBuilder private func page(_ tab: PhoneTab) -> some View {

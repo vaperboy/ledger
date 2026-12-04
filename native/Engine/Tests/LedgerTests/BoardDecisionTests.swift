@@ -10,7 +10,7 @@ final class BoardDecisionTests: XCTestCase {
         e.update { s, _, _ in Ledger.move(&s, .me, 300_000_000, why: "Test funds") }
         var ids: [Int] = [], keys: [String] = []
         for _ in 0..<count {
-            guard case .success(let id) = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID) else { throw XCTSkip("could not start a company") }
+            guard case .success(let id) = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID) else { throw SetupFailure("could not start a company") }
             ids.append(id)
             e.update { s, _, _ in
                 if let i = s.companyIndex(id) { s.companies[i].status = .open; s.companies[i].set("holders", .array([.object(["name": "Ann Partner", "pct": 15, "in": 0, "k27": "quiet", "sat": 60, "w0": 0])])) }
@@ -149,7 +149,7 @@ final class BoardDecisionTests: XCTestCase {
         let a = ChainsTests.start(&e, "cafe")
         ChainsTests.season(&e, a)
         let id = try XCTUnwrap(e.makeChain(companyID: a, name: "Khan Shop"))
-        guard case .success(let b) = e.openLocation(chainID: id, cityID: e.state.player.cityID) else { throw XCTSkip("location not opened") }
+        guard case .success(let b) = e.openLocation(chainID: id, cityID: e.state.player.cityID) else { throw SetupFailure("location not opened") }
         _ = e.openCompany(companyID: b)
         let key = "ch:\(id)"
         var first: Int?, again: Int?
@@ -175,7 +175,7 @@ final class BoardDecisionTests: XCTestCase {
         let a = ChainsTests.start(&e, "cafe")
         ChainsTests.season(&e, a)
         let id = try XCTUnwrap(e.makeChain(companyID: a, name: "Khan Shop"))
-        guard case .success(let b) = e.openLocation(chainID: id, cityID: e.state.player.cityID) else { throw XCTSkip("location not opened") }
+        guard case .success(let b) = e.openLocation(chainID: id, cityID: e.state.player.cityID) else { throw SetupFailure("location not opened") }
         _ = e.openCompany(companyID: b)
         var pid: Int?
         e.update { s, d, _ in pid = ChainLocations.proposeClosure(&s, storeID: b, by: "Ann Lee, Chain manager", why: "Losses.", data: d) }
@@ -195,7 +195,7 @@ final class BoardDecisionTests: XCTestCase {
         ChainsTests.season(&e, a)
         let id = try XCTUnwrap(e.makeChain(companyID: a, name: "Khan Shop"))
         let n0 = Chains.stores(e.state, try XCTUnwrap(Chains.chain(e.state, id: id))).count
-        guard case .success = e.openLocation(chainID: id, cityID: e.state.player.cityID) else { throw XCTSkip("location not opened") }
+        guard case .success = e.openLocation(chainID: id, cityID: e.state.player.cityID) else { throw SetupFailure("location not opened") }
         XCTAssertEqual(Chains.stores(e.state, try XCTUnwrap(Chains.chain(e.state, id: id))).count, n0 + 1)
         var pid: Int?
         e.update { s, d, _ in pid = ChainLocations.proposeOpen(&s, chainID: id, cityID: s.player.cityID, by: "Ann Lee, CEO", why: "Every store makes money.", data: d) }

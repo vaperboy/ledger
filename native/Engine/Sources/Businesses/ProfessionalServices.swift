@@ -60,7 +60,6 @@ public enum ProfessionalServices {
         return out
     }()
 
-    public static func serviceNames(_ trade: String) -> [String] { specs[trade]?.items.map { $0.name } ?? [] }
     public static func startNames(_ trade: String) -> [String] { specs[trade]?.items.filter { $0.start }.map { $0.name } ?? [] }
 
     static func spec(_ ts: TradeSpec, item: SalesItems.Item) -> Spec? {
@@ -88,9 +87,9 @@ public enum ProfessionalServices {
     }
 
     static func utilisation(_ co: Company) -> Double? {
-        let lw = co.value("lastW")
-        guard !lw.isNull, lw["cap"].double > 0 else { return nil }
-        return lw["util"].double
+        let lw = co.lastWeek
+        guard co.hasLastWeek, lw.capacity > 0 else { return nil }
+        return lw.utilization
     }
 
     static func costs(_ co: Company, _ bd: Trade, _ ts: TradeSpec, _ sp: Spec, market: Double, ticket: Double, data: GameData) -> (cost: Double, prep: Double) {
@@ -172,7 +171,7 @@ public enum ProfessionalServices {
         let hours = goods ? 0 : f.units * hpb
         let jobs = goods ? f.units : (sp.hours > 0 ? hours / sp.hours : 0)
         let util = utilisation(co)
-        let cap = co.value("lastW")["cap"].double * hpb
+        let cap = co.lastWeek.capacity * hpb
         let low = row.marketPrice * SalesItems.range(for: bd).lowerBound / perHour, high = row.marketPrice * SalesItems.range(for: bd).upperBound / perHour
         let rate = p / perHour
         return Economics(name: sp.name, text: sp.text, unit: sp.unit, model: sp.model, isGoods: goods, hoursPerJob: sp.hours, hoursPerBlock: hpb,
@@ -247,7 +246,7 @@ public enum ProfessionalServices {
         let w = World(state: s, data: data)
         let ticket = SalesItems.marketTicket(co, bd, w)
         let rows = SalesItems.rows(s, companyID: id, data: data)
-        let cap = co.value("lastW")["cap"].double * ts.hoursPerBlock
+        let cap = co.lastWeek.capacity * ts.hoursPerBlock
         let week = s.week
         for it in SalesItems.items(co, bd) {
             guard let sp = spec(ts, item: it), let row = rows.first(where: { $0.id == it.id }) else { continue }

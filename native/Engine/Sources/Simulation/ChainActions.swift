@@ -21,12 +21,8 @@ public extension GameEngine {
 
     func documentState(companyID: Int, document: String) -> (status: String, weeksLeft: Int) {
         guard let co = state.company(companyID) else { return ("", 0) }
-        let d = co.value("docs")[document]
+        let d = co.value(CompanyKey.documents)[document]
         return (d["st"].string, max(0, d["done"].int - state.week))
-    }
-    func documentFee(companyID: Int, document: String) -> Double {
-        guard let co = state.company(companyID), let bd = data.catalog[co.type] else { return 0 }
-        return Documents.cost(document, company: co, bd, World(state: state, data: data))
     }
 
     @discardableResult
@@ -120,15 +116,8 @@ public extension GameEngine {
     }
 
     func masterFranchiseCountries(companyID: Int) -> [Country] {
-        guard let co = state.company(companyID), co.value("fr")["on"].bool else { return [] }
+        guard let co = state.company(companyID), co.value(CompanyKey.franchisor)["on"].bool else { return [] }
         return data.countries.countries.filter { $0.code != co.countryCode && CompanySetup.banReason(co.type, country: $0) == nil }
-    }
-
-    @discardableResult
-    mutating func sellMasterFranchise(companyID: Int, country: String) -> Franchising.MasterResult {
-        var r = Franchising.MasterResult.bad
-        update { s, d, _ in r = Franchising.sellMaster(&s, companyID: companyID, country: country, data: d) }
-        return r
     }
 
     var franchiseCountry: String { state.homeCountryCode }
@@ -142,7 +131,6 @@ public extension GameEngine {
     func franchiseEntryFee(_ b: FranchiseBrands.Brand, country: String? = nil) -> Double {
         FranchiseBrands.fee(b, country: data.countries.resolve(country ?? state.homeCountryCode, orHome: state.homeCountryCode))
     }
-    func franchiseUnitStats(_ b: FranchiseBrands.Brand) -> (revenue: Double, margin: Double) { FranchiseBrands.unitStats(b, World(state: state, data: data)) }
     func franchiseStatus(_ b: FranchiseBrands.Brand) -> FranchiseBrands.Status { FranchiseBrands.status(b, state, World(state: state, data: data)) }
 
     @discardableResult
@@ -202,7 +190,7 @@ public extension GameEngine {
             if s.companies[i].cash >= t.fee {
                 Payments.companyPays(&s, companyID: id, amount: t.fee, category: "oth", label: "Franchise entry fee: \(b.name)")
                 FranchiseBrands.applyToCompany(&s, companyIndex: i, brand: b, terms: t, data: d)
-                var m = s.rest["fbApps"]?.object ?? [:]; m[brandID] = nil; s.rest["fbApps"] = .object(m)
+                var m = s.rest[StateKey.franchiseApplications]?.object ?? [:]; m[brandID] = nil; s.rest[StateKey.franchiseApplications] = .object(m)
             } else {
                 s.note("Not enough funding for the franchise fee, so \(s.companies[i].name) starts independent.", tone: "bad", companyID: id)
             }
@@ -232,10 +220,6 @@ public extension GameEngine {
     func possibleSuppliers(buyer: Int, kind: String) -> [Company] {
         guard let co = state.company(buyer), let k = IntercompanySupply.kind(kind) else { return [] }
         return IntercompanySupply.suppliers(state, for: co, kind: k)
-    }
-    func yearlySupplySpend(buyer: Int, kind: String) -> Double {
-        guard let co = state.company(buyer), let k = IntercompanySupply.kind(kind) else { return 0 }
-        return IntercompanySupply.yearlySpend(co, k)
     }
     func supplyPriceFactor(supplier: Int, mode: String) -> Double {
         state.company(supplier).map { IntercompanySupply.priceFactor(mode: mode, supplier: $0, data: data, perkCut: Ambitions.supplyCostCut(state, data)) } ?? 1

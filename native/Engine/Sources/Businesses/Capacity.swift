@@ -27,7 +27,7 @@ public enum CapacityModel {
 
     public static func ownerHoursCommitted(_ s: GameState, except: Int? = nil) -> Double {
         let companies = s.companies.filter { $0.id != except && $0.status.isLive && $0.managerID == nil }
-        let startups = (s.rest["founded"]?.array ?? []).filter { $0["st"].string == "live" }
+        let startups = (s.rest[StateKey.foundedStartups]?.array ?? []).filter { $0["st"].string == "live" }
         let dev = startups.reduce(0) { $0 + $1["sw"]["selfH"].double + $1["sw16"]["selfH"].double }
         return companies.reduce(0) { $0 + $1.ownerHours } + dev
     }
@@ -50,9 +50,9 @@ public enum CapacityModel {
     }
 
     static func equipmentCount(_ co: Company, _ e: EquipmentSpec) -> Double {
-        if e.vehicleModels != nil { return Double(co.value("veh").array.filter { $0["eq"].string == e.id }.count) }
-        let own = co.value("eq")[e.id]["n"].double
-        let leased = co.value("lease")[e.id].double
+        if e.vehicleModels != nil { return Double(co.value(CompanyKey.vehicles).array.filter { $0["eq"].string == e.id }.count) }
+        let own = co.value(CompanyKey.equipment)[e.id]["n"].double
+        let leased = co.value(CompanyKey.leasedEquipment)[e.id].double
         return own + leased
     }
 
@@ -62,10 +62,10 @@ public enum CapacityModel {
 
     static func equipmentCondition(_ co: Company, _ e: EquipmentSpec) -> Double {
         if e.vehicleModels != nil {
-            let vs = co.value("veh").array.filter { $0["eq"].string == e.id }
+            let vs = co.value(CompanyKey.vehicles).array.filter { $0["eq"].string == e.id }
             return vs.isEmpty ? 1 : vs.reduce(0) { $0 + $1["cond"].double } / Double(vs.count)
         }
-        let rec = co.value("eq")[e.id]
+        let rec = co.value(CompanyKey.equipment)[e.id]
         if rec.isNull { return 1 }
         return min(1.15, rec["cond"].double * pow(rec["perf"].isNull ? 1 : rec["perf"].double, 1.5))
     }
@@ -80,8 +80,8 @@ public enum CapacityModel {
         let h = co.value("wh22").array.suffix(3).filter { !$0["d"].isNull }
         var pressure: Double
         if h.isEmpty {
-            let lw = co.value("lastW")
-            pressure = lw["cap"].double > 0 ? max(0, min(1, ((lw["D"].double) / lw["cap"].double - 0.95) / 0.3)) : 0
+            let lw = co.lastWeek
+            pressure = lw.capacity > 0 ? max(0, min(1, ((lw.demand) / lw.capacity - 0.95) / 0.3)) : 0
         } else {
             let d = h.reduce(0) { $0 + min(3, $1["d"].double) } / Double(h.count)
             pressure = max(0, min(1, (d - 0.95) / 0.3))
@@ -139,8 +139,8 @@ public enum CapacityModel {
                                           need: need, capacity: n * cp * (0.7 + 0.3 * equipmentCondition(co, e)), capacityPerUnit: cp))
             }
         }
-        if let kind = bd.premisesKind, bd.premisesM2 > 0, tables.premises[kind] != nil, co.value("prem")["m2"].double > 0 {
-            let m2 = co.value("prem")["m2"].double
+        if let kind = bd.premisesKind, bd.premisesM2 > 0, tables.premises[kind] != nil, co.value(CompanyKey.premises)["m2"].double > 0 {
+            let m2 = co.value(CompanyKey.premises)["m2"].double
             parts.append(CapacityPart(key: "prem", label: "Space (\(Int(m2)) m2)", kind: .space, have: m2,
                                       need: jsRound(bd.premisesM2 * co.size), capacity: capD * m2 / bd.premisesM2, capacityPerUnit: 0))
         }
@@ -223,13 +223,13 @@ public enum CapacityModel {
             }
         }
         smallTeamCoversSupportJobs(&r, co, bd)
-        if r.capacity != 0, !w.state.rest["founded"].isNullOrEmpty {
+        if r.capacity != 0, !w.state.rest[StateKey.foundedStartups].isNullOrEmpty {
             let k = StartupProducts.effectNow(co, w.state, trade: bd).k
             if k != 0 { r.capacity *= 1 + k }
         }
-        let opsHead = co.value("tm")["ops"].double
+        let opsHead = co.value(CompanyKey.teamHeads)["ops"].double
         if opsHead > 0 && r.capacity.isFinite && r.capacity != 0 { r.capacity *= 1 + 0.09 * opsHead }
-        if mobileTrades.contains(co.type) && bd.premisesKind == "home" && co.value("prem")["m2"].double > 0 { r.capacity *= 1.08 }
+        if mobileTrades.contains(co.type) && bd.premisesKind == "home" && co.value(CompanyKey.premises)["m2"].double > 0 { r.capacity *= 1.08 }
         let c = Weather.effect(for: co, trade: bd, week: w.week, seed: w.state.seed, tables: w.balance.weather).capacity
         if r.capacity != 0 && c != 1 { r.capacity *= c }
     }

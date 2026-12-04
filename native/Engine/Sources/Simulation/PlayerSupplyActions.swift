@@ -127,7 +127,7 @@ public extension GameEngine {
     func physicalSupplyCapacity(companyID: Int) -> Int? {
         guard let co = state.company(companyID), co.status == .open, let bd = data.catalog[co.type] else { return nil }
         let capacity = CapacityModel.compute(co, bd, World(state: state, data: data)).capacity
-        let own = co.value("lastW")["units"].double
+        let own = co.lastWeek.units
         return max(0, Int(saturating: (capacity - own).rounded(.down)))
     }
 
@@ -137,30 +137,12 @@ public extension GameEngine {
         }
     }
 
-    func playerSupplyBlock(companyID: Int, listing l: SupplyListing) -> String? {
-        if PlayerSupply.isOwnListing(state, l) { return "Not available: it is one of your own companies" }
-        return playerSupplyAllowed(companyID: companyID, listing: l) ? nil : "Not available: this company cannot use it"
-    }
-
     mutating func reportSupplyDelivery(listingID: String, promised: Int, delivered: Int, orders: Int = 1, late: Int = 0) {
         update { s, _, _ in _ = PlayerSupply.recordDelivery(&s, listingID: listingID, promised: promised, delivered: delivered, orders: orders, late: late) }
     }
 
-    func playerSupplyDeliveryRecord(companyID: Int, lineID: String) -> DeliveryRecord? { PlayerSupply.deliveryRecord(state, buyer: companyID, line: lineID) }
-
     mutating func applySupplierFallback(_ f: SupplyFallback) {
         update { s, _, _ in PlayerSupply.applyFallback(&s, f) }
-    }
-
-    @discardableResult
-    mutating func endSupplierContracts(listingID: String? = nil, ownerID: String? = nil, reason: SupplyEnd) -> [SupplyFallback] {
-        var out: [SupplyFallback] = []
-        update { s, _, _ in out = PlayerSupply.supplierEnded(&s, listingID: listingID, ownerID: ownerID, reason: reason) }
-        return out
-    }
-
-    mutating func announceSupplierStop(listingID: String, endsDay: Int) {
-        update { s, _, _ in PlayerSupply.noticeOfStop(&s, listingID: listingID, endsDay: endsDay) }
     }
 
     var playerSupplyContracts: [SupplyContract] { PlayerSupply.contracts(state).map { $0.base } }

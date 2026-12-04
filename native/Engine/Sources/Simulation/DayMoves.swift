@@ -204,7 +204,7 @@ public enum DayMoves {
     }
 
     public static func openCard(_ s: inout GameState, data: GameData) {
-        guard s.rest["ldr"] != nil, !s.isGameOver, openCard(s) == nil else { return }
+        guard Gates.ladderOn(s), !s.isGameOver, openCard(s) == nil else { return }
         s.inbox.removeAll { (m: Message) -> Bool in m.actionID == action }
         let today: Int = s.week * 7 + s.day
         let last: Int? = s.rest[cadenceKey]?.int
@@ -252,7 +252,7 @@ public enum DayMoves {
         s.rest[cadenceKey] = .number(Double(today))
     }
 
-    static let cadenceKey = "dmc"
+    static let cadenceKey = StateKey.dayMoveCadence
     static let minGap = 3
 
     static func worthAsking(_ o: DayOutlook) -> Bool { shown(o).count >= 2 }
@@ -273,7 +273,7 @@ public enum DayMoves {
     }
 
     public static func assignManagers(_ s: inout GameState, data: GameData) {
-        guard s.rest["ldr"] != nil, !s.isGameOver else { return }
+        guard Gates.ladderOn(s), !s.isGameOver else { return }
         for e in eligible(s, data: data) where !ownerRun(s, e.company, data: data) {
             let co: Company = e.company
             var h = HashedRandom("\(s.seed):dmgr:\(s.week):\(s.day):\(co.id)")

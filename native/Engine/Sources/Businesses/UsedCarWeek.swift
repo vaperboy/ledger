@@ -17,7 +17,7 @@ extension UsedCarDealer {
         var rnd = HashedRandom("ucar:\(s.seed):\(week):\(id)")
         if co.status == .open { autoBuy(&s, i, bd, demand: D, data: data) }
         co = s.companies[i]
-        var list = co.value("stk").array
+        var list = co.value(CompanyKey.vehicleStock).array
         var units = 0.0, rev = 0.0, cogs = 0.0, gross = 0.0
         var told: [(title: String, body: String)] = []
         let cur = w.currency(co)
@@ -120,7 +120,7 @@ extension UsedCarDealer {
             hold += h
         }
         co.inventory = max(0, co.inventory - cogs)
-        co.set("stk", .array(list))
+        co.set(CompanyKey.vehicleStock, .array(list))
         var books = co.books
         books.add("cogs", hold)
         co.books = books

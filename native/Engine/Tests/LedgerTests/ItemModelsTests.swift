@@ -14,7 +14,7 @@ final class ItemModelsTests: XCTestCase {
     func engine(_ trade: String = ItemModelsTests.trade, weeks: Int = 8) throws -> (GameEngine, Int) {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 7)
         e.update { s, _, _ in Ledger.move(&s, .me, 60_000_000, why: "Test funds") }
-        guard case .success(let id) = e.startCompany(tradeID: trade, cityID: e.state.player.cityID) else { throw XCTSkip("could not start") }
+        guard case .success(let id) = e.startCompany(tradeID: trade, cityID: e.state.player.cityID) else { throw SetupFailure("could not start") }
         for _ in 0..<weeks { e.week() }
         XCTAssertEqual(e.state.company(id)?.status, .open, "the throwaway trade must be open for these tests")
         return (e, id)
@@ -150,7 +150,7 @@ final class ItemModelsTests: XCTestCase {
 
     func testALogoIsUsedByOneCompanyAtATimeAndMovesWhenChosenElsewhere() throws {
         var (e, a) = try engine()
-        guard case .success(let b) = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID) else { throw XCTSkip("could not start a second company") }
+        guard case .success(let b) = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID) else { throw SetupFailure("could not start a second company") }
         let free = try XCTUnwrap(e.logoChoices().first { $0.logo.source == .free })
         XCTAssertEqual(e.setCompanyLogo(companyID: a, logoID: free.id), .applied)
         XCTAssertNil(e.companyUsingLogo(free.id, besides: a))

@@ -4,6 +4,8 @@ import Countries
 import Simulation
 
 struct DayResultBrief {
+    var key: String
+    var day: Int
     var customers: Int
     var profit: Double
     var currency: Currency
@@ -13,12 +15,28 @@ struct DayResultBrief {
 
     static func make(_ r: DayResult) -> DayResultBrief {
         let net: Double = r.loop?.profit ?? (r.daily.moneyIn - r.daily.moneyOut)
-        let nw: [Double] = r.engine.dayHistory.netWorth
+        return DayResultBrief(key: key(r.engine), day: shownDay(r.engine), customers: r.daily.sales, profit: net, currency: r.engine.homeCurrency,
+                              effect: r.loop?.effects.first, drops: r.loop?.drops ?? [],
+                              mood: MBManagerMood.forDay(net: net, average: averageDay(r.engine), cashLow: r.turnedTight, bestDay: r.daily.bestDayOfWeek))
+    }
+
+    static func today(_ e: GameEngine) -> DayResultBrief? {
+        guard e.state.week > 0 || e.state.day > 0 else { return nil }
+        let cashHistory: [Double] = e.dayHistory.cash
+        let net: Double = e.dayResult?.profit ?? (cashHistory.count < 2 ? 0 : cashHistory[cashHistory.count - 1] - cashHistory[cashHistory.count - 2])
+        return DayResultBrief(key: key(e), day: shownDay(e), customers: e.dailyDigest(fresh: []).sales, profit: net, currency: e.homeCurrency,
+                              effect: e.dayResult?.effects.first, drops: [],
+                              mood: MBManagerMood.forDay(net: net, average: averageDay(e), cashLow: false, bestDay: false))
+    }
+
+    static func key(_ e: GameEngine) -> String { GameStore.saveID(e.state) + ".\(e.state.week).\(e.state.day)" }
+
+    private static func shownDay(_ e: GameEngine) -> Int { e.state.day == 0 ? 7 : e.state.day }
+
+    private static func averageDay(_ e: GameEngine) -> Double {
+        let nw: [Double] = e.dayHistory.netWorth
         let diffs: [Double] = nw.count < 2 ? [] : Array(zip(nw.dropFirst(), nw).map { $0 - $1 }.suffix(7))
-        let average: Double = diffs.isEmpty ? 0 : diffs.reduce(0, +) / Double(diffs.count)
-        return DayResultBrief(customers: r.daily.sales, profit: net, currency: r.engine.homeCurrency, effect: r.loop?.effects.first,
-                              drops: r.loop?.drops ?? [],
-                              mood: MBManagerMood.forDay(net: net, average: average, cashLow: r.turnedTight, bestDay: r.daily.bestDayOfWeek))
+        return diffs.isEmpty ? 0 : diffs.reduce(0, +) / Double(diffs.count)
     }
 
     var headline: String {
@@ -59,6 +77,7 @@ final class DayResultPlayer {
     private(set) var customers = 0
     private(set) var profit: Double = 0
     private(set) var currency: Currency?
+    private(set) var hasFigures = false
     private(set) var effect: DayEffect?
     private(set) var drop: DayDrop?
     private(set) var climb: BoxRarity?
@@ -67,26 +86,37 @@ final class DayResultPlayer {
     private(set) var headline = ""
     @ObservationIgnored private var script: Task<Void, Never>?
     @ObservationIgnored private var brief: DayResultBrief?
+    @ObservationIgnored private var key = ""
 
     var isActive: Bool { stage != .idle }
+    var hasResult: Bool { hasFigures || isActive }
+    var showsEffect: Bool { stage == .idle || stage >= .effect }
 
     var offer: DayOffer? {
         guard stage == .drop, case .offer(let o)? = drop else { return nil }
         return o
     }
 
-    func begin(day: Int) {
+    func settle(on e: GameEngine) {
+        guard stage == .idle, key != DayResultBrief.key(e) else { return }
+        guard let b = DayResultBrief.today(e) else {
+            key = DayResultBrief.key(e)
+            hasFigures = false
+            effect = nil
+            headline = ""
+            return
+        }
+        show(b)
+    }
+
+    func begin() {
         script?.cancel()
-        reset()
-        self.day = day
+        clearDrop()
         stage = .waiting
     }
 
     func play(_ b: DayResultBrief, reduced: Bool) async {
         brief = b
-        currency = b.currency
-        mood = b.mood
-        headline = b.headline
         let task: Task<Void, Never> = Task { @MainActor [weak self] in
             guard let self else { return }
             await self.run(b, reduced: reduced)
@@ -96,12 +126,14 @@ final class DayResultPlayer {
     }
 
     func skip() {
-        guard stage != .idle, let b = brief else { return }
+        guard stage != .idle else { return }
         script?.cancel()
         script = nil
-        customers = b.customers
-        profit = b.profit
-        effect = b.effect
+        guard let b = brief else {
+            close()
+            return
+        }
+        show(b)
         if let e = b.effect { mood = MBManagerMood.forEffect(good: e.good, day: b.mood) }
         if let d = b.offerDrop {
             climb = nil
@@ -116,20 +148,29 @@ final class DayResultPlayer {
     func close() {
         script?.cancel()
         script = nil
-        withAnimation(MBMotion.exit) { reset() }
+        withAnimation(MBMotion.exit) {
+            stage = .idle
+            clearDrop()
+        }
+        brief = nil
     }
 
-    private func reset() {
-        stage = .idle
-        customers = 0
-        profit = 0
-        effect = nil
+    private func show(_ b: DayResultBrief) {
+        key = b.key
+        day = b.day
+        customers = b.customers
+        profit = b.profit
+        currency = b.currency
+        hasFigures = true
+        effect = b.effect
+        mood = b.mood
+        headline = b.headline
+    }
+
+    private func clearDrop() {
         drop = nil
         climb = nil
         burst = false
-        brief = nil
-        mood = .happy
-        headline = ""
     }
 
     private func pause(_ seconds: Double) async -> Bool {
@@ -139,7 +180,16 @@ final class DayResultPlayer {
 
     private func run(_ b: DayResultBrief, reduced: Bool) async {
         let started: Date = Date()
-        withAnimation(MBMotion.enter) { stage = .counting }
+        withAnimation(MBMotion.enter) {
+            stage = .counting
+            key = b.key
+            day = b.day
+            currency = b.currency
+            hasFigures = true
+            effect = nil
+            mood = b.mood
+            headline = b.headline
+        }
         customers = b.customers
         profit = b.profit
         if reduced {

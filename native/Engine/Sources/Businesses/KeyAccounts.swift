@@ -43,7 +43,7 @@ public enum KeyAccounts {
 
     public static func accounts(_ co: Company) -> [Account] {
         let owing = co.receivables
-        return co.value("accts").array.map { a -> Account in
+        return co.value(CompanyKey.keyAccounts).array.map { a -> Account in
             Account(id: a["id"].int, name: a["name"].string, share: a["f"].double, relationship: a["rel"].double, sinceWeek: a["w0"].int,
                     discount: a["disc"].int, lastMeeting: a["meet"].isNull ? nil : a["meet"].int, lastUnits: a["lastU"].double,
                     totalUnits: a["tu"].double, totalPaid: a["tr"].double,
@@ -61,7 +61,7 @@ public enum KeyAccounts {
     struct Orders { var demand = 0.0, units = 0.0, revenue = 0.0, walkInUnits = 0.0, perAccount: [(id: Int, units: Double, pm: Double)] = [] }
 
     static func orders(_ co: Company, _ bd: Trade, consumerDemand dp: Double, businessBase base: Double, capacity cap: Double, units: Double, price: Double, costRate cr: Double) -> Orders {
-        let list = co.value("accts").array
+        let list = co.value(CompanyKey.keyAccounts).array
         guard !list.isEmpty, allowed(co, bd) else { return Orders() }
         var o = Orders()
         o.demand = list.reduce(0) { $0 + volume($1, base: base) }
@@ -83,24 +83,24 @@ public enum KeyAccounts {
 
     static func record(_ s: inout GameState, _ i: Int, _ o: Orders, price: Double) {
         guard !o.perAccount.isEmpty else { return }
-        var list = s.companies[i].value("accts").array
+        var list = s.companies[i].value(CompanyKey.keyAccounts).array
         for p in o.perAccount {
             guard let k = list.firstIndex(where: { $0["id"].int == p.id }) else { continue }
             list[k]["lastU"] = .number(p.units); list[k]["lastPm"] = .number(p.pm)
             list[k]["tu"] = .number(list[k]["tu"].double + p.units)
             list[k]["tr"] = .number(list[k]["tr"].double + p.units * price * p.pm)
         }
-        s.companies[i].set("accts", .array(list))
+        s.companies[i].set(CompanyKey.keyAccounts, .array(list))
     }
 
     static func weekly(_ s: inout GameState, _ i: Int, _ bd: Trade, data: GameData) {
         let co = s.companies[i]
         guard allowed(co, bd) else { return }
-        let last = co.value("lastW")
-        guard last["D"].double > 0 else { return }
+        let last = co.lastWeek
+        guard last.demand > 0 else { return }
         var h = HashedRandom("\(s.seed):acct:\(s.week):\(co.id)")
-        let fr = last["units"].double / last["D"].double
-        var list = co.value("accts").array
+        let fr = last.units / last.demand
+        var list = co.value(CompanyKey.keyAccounts).array
         let proc = s.hasHeadOffice("proc")
         var left: [String] = []
         list = list.compactMap { a0 in
@@ -117,14 +117,14 @@ public enum KeyAccounts {
             }
             return a
         }
-        s.companies[i].set("accts", .array(list))
+        s.companies[i].set(CompanyKey.keyAccounts, .array(list))
         for n in left { s.note("\(n) took its business elsewhere from \(co.name).", tone: "bad", companyID: co.id) }
     }
 
     static func receive(_ s: inout GameState, companyID: Int, request r: DeskIncoming, data: GameData) -> Bool {
         guard let i = s.companyIndex(companyID), let bd = data.catalog[s.companies[i].type] else { return false }
         let co = s.companies[i]
-        guard allowed(co, bd), co.chosenChannel == nil, r.share > 0, r.share <= 0.3, !r.buyerName.isEmpty, data.catalog[r.tradeID] != nil, co.value("accts").array.count < maximum(co) else { return false }
+        guard allowed(co, bd), co.chosenChannel == nil, r.share > 0, r.share <= 0.3, !r.buyerName.isEmpty, data.catalog[r.tradeID] != nil, co.value(CompanyKey.keyAccounts).array.count < maximum(co) else { return false }
         let waiting = s.inbox.filter { $0.status == "open" && $0.companyID == co.id && $0.actionID == "acct" }.count
         guard waiting < 2 else { return false }
         let id = s.makeID()
@@ -133,7 +133,7 @@ public enum KeyAccounts {
         MarketEvents.log(&s, .majorContract, title: "\(r.buyerName) wants to buy in bulk", detail: "A larger business customer for \(co.name), about \(Int(saturating: (r.share * 100).rounded()))% on top of the normal trade.", companyID: co.id, tone: "good",
                          consequence: co.managerID.flatMap { s.people[$0]?.name }.map { "\($0) signed it." } ?? "The offer is in your inbox: accept or decline it there.")
         if let mid = co.managerID, let mgr = s.people[mid] {
-            var list = co.value("accts").array; list.append(acct); s.companies[i].set("accts", .array(list))
+            var list = co.value(CompanyKey.keyAccounts).array; list.append(acct); s.companies[i].set(CompanyKey.keyAccounts, .array(list))
             s.note("\(mgr.name) signed \(r.buyerName) as a business customer for \(co.name).", tone: "good", companyID: co.id)
             SalesDesk.noteAnswer(&s, requestID: r.id ?? "", accepted: true)
             return true
@@ -148,9 +148,9 @@ public enum KeyAccounts {
     public static func answer(_ s: inout GameState, message m: Message, option: Int) {
         let requestID = m.value("data")["a"]["rq"].string
         guard option == 0, let i = s.companyIndex(m.companyID) else { SalesDesk.noteAnswer(&s, requestID: requestID, accepted: false); return }
-        var list = s.companies[i].value("accts").array
+        var list = s.companies[i].value(CompanyKey.keyAccounts).array
         let room = list.count < maximum(s.companies[i]) + 1
-        if room { list.append(m.value("data")["a"]); s.companies[i].set("accts", .array(list)) }
+        if room { list.append(m.value("data")["a"]); s.companies[i].set(CompanyKey.keyAccounts, .array(list)) }
         SalesDesk.noteAnswer(&s, requestID: requestID, accepted: room)
     }
 
@@ -158,7 +158,7 @@ public enum KeyAccounts {
 
     public static func meet(_ s: inout GameState, companyID: Int, accountID: Int, data: GameData) -> MeetResult {
         guard let i = s.companyIndex(companyID) else { return .missing }
-        var list = s.companies[i].value("accts").array
+        var list = s.companies[i].value(CompanyKey.keyAccounts).array
         guard let k = list.firstIndex(where: { $0["id"].int == accountID }) else { return .missing }
         let co = s.companies[i]
         let cost = World(state: s, data: data).currency(co).scaledPrice(6000)
@@ -168,21 +168,21 @@ public enum KeyAccounts {
             let rel = list[k]["rel"].double
             list[k]["meet"] = .number(Double(t.week))
             list[k]["rel"] = .number(min(100, rel + (4 + (h.next() * 4).rounded(.down)) * (1 - pow(rel / 100, 1.6))))
-            t.companies[i].set("accts", .array(list))
+            t.companies[i].set(CompanyKey.keyAccounts, .array(list))
         }
         return res == .ok ? .ok : res == .wait ? .wait : .cash
     }
 
     @discardableResult
     public static func drop(_ s: inout GameState, companyID: Int, accountID: Int) -> Bool {
-        guard let i = s.companyIndex(companyID), s.companies[i].value("accts").array.contains(where: { $0["id"].int == accountID }) else { return false }
-        s.companies[i].set("accts", .array(s.companies[i].value("accts").array.filter { $0["id"].int != accountID }))
+        guard let i = s.companyIndex(companyID), s.companies[i].value(CompanyKey.keyAccounts).array.contains(where: { $0["id"].int == accountID }) else { return false }
+        s.companies[i].set(CompanyKey.keyAccounts, .array(s.companies[i].value(CompanyKey.keyAccounts).array.filter { $0["id"].int != accountID }))
         return true
     }
 
     public static func setDiscount(_ s: inout GameState, companyID: Int, accountID: Int, percent: Int) {
         guard let i = s.companyIndex(companyID) else { return }
-        var list = s.companies[i].value("accts").array
-        if let k = list.firstIndex(where: { $0["id"].int == accountID }) { list[k]["disc"] = .number(Double(percent)); s.companies[i].set("accts", .array(list)) }
+        var list = s.companies[i].value(CompanyKey.keyAccounts).array
+        if let k = list.firstIndex(where: { $0["id"].int == accountID }) { list[k]["disc"] = .number(Double(percent)); s.companies[i].set(CompanyKey.keyAccounts, .array(list)) }
     }
 }

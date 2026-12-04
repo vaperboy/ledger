@@ -105,7 +105,7 @@ extension ManagerModel {
         guard let kind = meetingKind(d.kind), let co = s.company(d.companyID) else { return [] }
         let vote = boardVote(s, kind: kind, companyID: d.companyID, advisory: true)
         guard !vote.directorsDecide, vote.owners.contains(where: { !$0.isYou }) else { return [] }
-        let held = co.value("holders").array
+        let held = co.value(CompanyKey.shareholders).array
         return vote.owners.map { (l: VoteLine) -> Attendee in
             let match: JSONValue? = held.first(where: { $0["name"].string == l.name })
             let sat: JSONValue = match.map { $0["sat"] } ?? .null

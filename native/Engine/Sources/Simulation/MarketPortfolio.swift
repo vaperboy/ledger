@@ -110,7 +110,7 @@ enum MarketBook {
     static func history(_ s: GameState, kind: Brokerage.Kind, _ sym: String) -> [Double] {
         switch kind {
         case .fund: return Markets.fundHistory(s, sym)
-        case .crypto: return (s.rest["crypto"]?[sym]["h"].array ?? []).map { $0.double }
+        case .crypto: return (s.rest[StateKey.crypto]?[sym]["h"].array ?? []).map { $0.double }
         }
     }
 
@@ -137,21 +137,21 @@ enum MarketBook {
 
     static func personalPositions(_ s: GameState) -> [PortfolioPosition] {
         var out: [PortfolioPosition] = []
-        let inv = s.rest["inv"] ?? .null
+        let inv = s.rest[StateKey.investments] ?? .null
         let me = PortfolioOwner.player
         func add(_ kind: Brokerage.Kind, _ key: String, _ assetKind: (String) -> MarketAssetKind, _ name: (String) -> String, _ risk: (String) -> MarketRisk) {
             for (sym, pos) in inv[key].object.sorted(by: { $0.key < $1.key }) where pos["q"].double > 1e-9 {
                 let px = Brokerage.price(s, kind, sym)
                 let q = pos["q"].double
                 let h = history(s, kind: kind, sym)
-                let dead = kind == .crypto && s.rest["crypto"]?[sym]["dead"].bool == true
+                let dead = kind == .crypto && s.rest[StateKey.crypto]?[sym]["dead"].bool == true
                 out.append(make(s, id: "me:\(kind.rawValue):\(sym)", owner: me, ownerName: "You", kind: assetKind(sym), assetID: "\(kind.rawValue):\(sym)",
                                 name: name(sym), symbol: sym, units: q, price: px, cost: pos["cost"].double, value: q * px,
                                 week: weekMove(s, history: h, units: q, lastBuy: lastBuy(pos)), history: h, risk: risk(sym), delisted: dead))
             }
         }
         add(.fund, "funds", fundKind, { fundNames[$0] ?? $0 }, fundRisk)
-        add(.crypto, "crypto", { _ in .crypto }, { s.rest["crypto"]?[$0]["n"].string ?? $0 }, { cryptoRisk(s.rest["crypto"]?[$0] ?? .null) })
+        add(.crypto, "crypto", { _ in .crypto }, { s.rest[StateKey.crypto]?[$0]["n"].string ?? $0 }, { cryptoRisk(s.rest[StateKey.crypto]?[$0] ?? .null) })
         if let a = FinanceManager.account(s), a.balance > 0 || a.cost > 0 {
             out.append(make(s, id: "me:managed:fm", owner: me, ownerName: "You", kind: .managedFund, assetID: "managed:fm", name: "Managed by \(a.name)", symbol: a.mandate.title,
                             units: 1, price: a.balance, cost: a.cost, value: a.balance,
@@ -173,7 +173,7 @@ enum MarketBook {
                             units: g.ownership * 100, price: g.ownership > 0 ? g.value / (g.ownership * 100) : 0, cost: g.cost, value: g.value, risk: .medium,
                             canSell: false, note: "A stake in a group is held for its share of the group's value; there is no buyer for it."))
         }
-        for (n, raw) in (s.rest["stakes"]?.array ?? []).enumerated() {
+        for (n, raw) in (s.rest[StateKey.minorityStakes]?.array ?? []).enumerated() {
             let v = raw["val"].double
             out.append(make(s, id: "me:big:\(raw["id"].isNull ? n : raw["id"].int)", owner: me, ownerName: "You", kind: .companyStake, assetID: nil, name: raw["name"].string,
                             symbol: "\(raw["pct"].int)%", units: raw["pct"].double, price: raw["pct"].double > 0 ? v / raw["pct"].double : 0,
@@ -209,7 +209,7 @@ enum MarketBook {
     }
 
     static func backfillCostBases(_ s: inout GameState) {
-        if var inv = s.rest["inv"], !inv.isNull {
+        if var inv = s.rest[StateKey.investments], !inv.isNull {
             var changed = false
             for (key, kind) in [("funds", Brokerage.Kind.fund), ("crypto", .crypto)] {
                 var bag = inv[key]
@@ -221,11 +221,11 @@ enum MarketBook {
                 }
                 inv[key] = bag
             }
-            if changed { s.rest["inv"] = inv }
+            if changed { s.rest[StateKey.investments] = inv }
         }
-        if var stakes = s.rest["stakes"]?.array, stakes.contains(where: { $0["cost"].isNull }) {
+        if var stakes = s.rest[StateKey.minorityStakes]?.array, stakes.contains(where: { $0["cost"].isNull }) {
             for i in stakes.indices where stakes[i]["cost"].isNull { stakes[i]["cost"] = stakes[i]["val"] }
-            s.rest["stakes"] = .array(stakes)
+            s.rest[StateKey.minorityStakes] = .array(stakes)
         }
     }
 }

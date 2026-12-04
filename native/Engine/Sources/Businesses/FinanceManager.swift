@@ -38,7 +38,7 @@ public enum FinanceManager {
     }
 
     public static func account(_ s: GameState) -> Account? {
-        guard let f = s.rest["fm"], !f.isNull, let m = Mandate(rawValue: f["mandate"].string) else { return nil }
+        guard let f = s.rest[StateKey.financeManager], !f.isNull, let m = Mandate(rawValue: f["mandate"].string) else { return nil }
         return Account(personID: f["npc"].int, name: s.people[f["npc"].int]?.name ?? "Your fund manager", mandate: m,
                        fee: f["fee"].double, balance: f["bal"].double, cost: f["cost"].double)
     }
@@ -82,7 +82,7 @@ public enum FinanceManager {
         if amt < 1 { return .tooSmall }
         if Payments.liquid(s) < amt { return .notEnoughCash }
         Ledger.move(&s, .me, -amt, why: "To \(n.name), your fund manager")
-        s.rest["fm"] = .object(["npc": .number(Double(personID)), "mandate": .string(mandate.rawValue), "fee": .number(n.num("fee")),
+        s.rest[StateKey.financeManager] = .object(["npc": .number(Double(personID)), "mandate": .string(mandate.rawValue), "fee": .number(n.num("fee")),
                                 "bal": .number(amt), "cost": .number(amt), "skill": .number(n.skill), "ret": .number(0), "feesPaid": .number(0)])
         var p = n
         p.employerID = -3
@@ -94,24 +94,24 @@ public enum FinanceManager {
     @discardableResult
     public static func add(_ s: inout GameState, amount: Double) -> Bool {
         let amt = jsRound(amount)
-        guard var f = s.rest["fm"], !f.isNull, amt > 0, s.cash >= amt else { return false }
+        guard var f = s.rest[StateKey.financeManager], !f.isNull, amt > 0, s.cash >= amt else { return false }
         Ledger.move(&s, .me, -amt, why: "To your fund manager")
         f["bal"] = .number(f["bal"].double + amt)
         f["cost"] = .number(f["cost"].double + amt)
-        s.rest["fm"] = f
+        s.rest[StateKey.financeManager] = f
         return true
     }
 
     @discardableResult
     public static func withdraw(_ s: inout GameState, amount: Double) -> Bool {
-        guard var f = s.rest["fm"], !f.isNull, f["bal"].double > 0, amount > 0 else { return false }
+        guard var f = s.rest[StateKey.financeManager], !f.isNull, f["bal"].double > 0, amount > 0 else { return false }
         let bal = f["bal"].double
         let amt = min(jsRound(amount), bal)
         let frac = amt / bal
         let costPart = f["cost"].double * frac
         f["bal"] = .number(bal - amt)
         f["cost"] = .number(f["cost"].double * (1 - frac))
-        s.rest["fm"] = f
+        s.rest[StateKey.financeManager] = f
         Ledger.move(&s, .me, amt, why: "From your fund manager")
         s.tax.gains += amt - costPart
         return true
@@ -120,7 +120,7 @@ public enum FinanceManager {
     @discardableResult
     public static func fire(_ s: inout GameState) -> Bool {
         guard let a = account(s) else { return false }
-        s.rest["fm"] = .null
+        s.rest[StateKey.financeManager] = .null
         s.rest["fmPool"] = .null
         if a.balance > 0 { Ledger.move(&s, .me, a.balance, why: "Fund manager let go: money back") }
         s.tax.gains += a.balance - a.cost
@@ -130,17 +130,17 @@ public enum FinanceManager {
     }
 
     public static func cashIn(_ s: inout GameState, need: Double) {
-        guard s.cash < need, var f = s.rest["fm"], !f.isNull, f["bal"].double > 0 else { return }
+        guard s.cash < need, var f = s.rest[StateKey.financeManager], !f.isNull, f["bal"].double > 0 else { return }
         let bal = f["bal"].double
         s.tax.gains += bal - f["cost"].double
         f["bal"] = .number(0)
         f["cost"] = .number(0)
-        s.rest["fm"] = f
+        s.rest[StateKey.financeManager] = f
         Ledger.move(&s, .me, bal, why: "Fund manager account cashed in to cover debts")
     }
 
     static func weeklyManaged(_ s: inout GameState) {
-        guard var f = s.rest["fm"], !f.isNull, let m = Mandate(rawValue: f["mandate"].string) else { return }
+        guard var f = s.rest[StateKey.financeManager], !f.isNull, let m = Mandate(rawValue: f["mandate"].string) else { return }
         let p = m.parameters
         let alpha = (f["skill"].double - 55) / 100 * 0.0035
         let noise = s.random.gauss() * p.noise * 0.4
@@ -151,7 +151,7 @@ public enum FinanceManager {
         f["ret"] = .number(f["ret"].double * 0.97 + r)
         let warn = f["bal"].double < f["cost"].double * 0.3 && !f["warned"].bool
         if warn { f["warned"] = .number(1) }
-        s.rest["fm"] = f
+        s.rest[StateKey.financeManager] = f
         if warn {
             let name = s.people[f["npc"].int]?.name ?? "Your fund manager"
             s.addMessage(from: "Finance manager", title: "Heavy losses in managed portfolio", body: "Your finance manager \(name) has lost over 70%.", tone: "bad")

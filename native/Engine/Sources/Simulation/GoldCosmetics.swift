@@ -2,7 +2,7 @@ import Foundation
 import GameCore
 
 public struct GoldCosmetic: Equatable, Sendable, Identifiable {
-    public enum Source: String, Sendable { case box, store, collection, plan, free, level, rank, goal, mission, event, season }
+    public enum Source: String, Sendable { case box, store, collection, plan, free, level, rank, mission, event, season }
     public var item: SeasonReward
     public var rarity: BoxRarity
     public var source: Source

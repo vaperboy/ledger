@@ -42,7 +42,7 @@ public enum SoftwareProducts {
     }
 
     static func read(_ co: Company) -> Product? {
-        let sw = co.value("swp")
+        let sw = co.value(CompanyKey.softwareProducts)
         guard !sw.isNull else { return nil }
         return Product(id: co.id, name: sw["name"].string, type: sw["type"].string, model: sw["model"].string, price: sw["price"].double,
                        phase: Phase(rawValue: sw["phase"].string) ?? .build, progress: sw["prog"].double, coders: sw["devs"].int, selfHours: sw["selfH"].double,
@@ -82,42 +82,42 @@ public enum SoftwareProducts {
 
     @discardableResult
     public static func start(_ s: inout GameState, companyID: Int, type: String, model: String, name: String? = nil, coders: Int = 1, data: GameData) -> Bool {
-        guard let i = s.companyIndex(companyID), canBuild(s.companies[i]), s.companies[i].value("swp").isNull,
+        guard let i = s.companyIndex(companyID), canBuild(s.companies[i]), s.companies[i].value(CompanyKey.softwareProducts).isNull,
               types.contains(where: { $0.id == type }), models.contains(where: { $0.id == model }) else { return false }
         let cur = World(state: s, data: data).currency(s.companies[i])
         let typeName = types.first { $0.id == type }!.name
-        s.companies[i].set("swp", .object(["name": .string(name ?? "\(s.companies[i].name) \(typeName)"), "type": .string(type), "model": .string(model),
+        s.companies[i].set(CompanyKey.softwareProducts, .object(["name": .string(name ?? "\(s.companies[i].name) \(typeName)"), "type": .string(type), "model": .string(model),
                                            "price": .number(listPrice(model, scale: cur.scaledPrice)), "phase": "build", "prog": 0, "devs": .number(Double(min(10, max(0, coders)))),
                                            "selfH": 0, "cust": 0, "revW": 0, "int": 50, "tr": 0]))
         return true
     }
 
     public static func setCoders(_ s: inout GameState, companyID: Int, coders: Int) {
-        guard let i = s.companyIndex(companyID), !s.companies[i].value("swp").isNull else { return }
-        var sw = s.companies[i].value("swp"); sw["devs"] = .number(Double(min(10, max(0, coders)))); s.companies[i].set("swp", sw)
+        guard let i = s.companyIndex(companyID), !s.companies[i].value(CompanyKey.softwareProducts).isNull else { return }
+        var sw = s.companies[i].value(CompanyKey.softwareProducts); sw["devs"] = .number(Double(min(10, max(0, coders)))); s.companies[i].set(CompanyKey.softwareProducts, sw)
     }
 
     public static func setSelfCoding(_ s: inout GameState, companyID: Int, on: Bool) {
-        guard let i = s.companyIndex(companyID), !s.companies[i].value("swp").isNull else { return }
-        var sw = s.companies[i].value("swp"); sw["selfH"] = .number(on ? 20 : 0); s.companies[i].set("swp", sw)
+        guard let i = s.companyIndex(companyID), !s.companies[i].value(CompanyKey.softwareProducts).isNull else { return }
+        var sw = s.companies[i].value(CompanyKey.softwareProducts); sw["selfH"] = .number(on ? 20 : 0); s.companies[i].set(CompanyKey.softwareProducts, sw)
     }
 
     public static func setModel(_ s: inout GameState, companyID: Int, model: String, data: GameData) {
-        guard let i = s.companyIndex(companyID), !s.companies[i].value("swp").isNull, models.contains(where: { $0.id == model }) else { return }
+        guard let i = s.companyIndex(companyID), !s.companies[i].value(CompanyKey.softwareProducts).isNull, models.contains(where: { $0.id == model }) else { return }
         let cur = World(state: s, data: data).currency(s.companies[i])
-        var sw = s.companies[i].value("swp"); sw["model"] = .string(model); sw["price"] = .number(listPrice(model, scale: cur.scaledPrice)); s.companies[i].set("swp", sw)
+        var sw = s.companies[i].value(CompanyKey.softwareProducts); sw["model"] = .string(model); sw["price"] = .number(listPrice(model, scale: cur.scaledPrice)); s.companies[i].set(CompanyKey.softwareProducts, sw)
     }
 
     public static func setInternalPercent(_ s: inout GameState, companyID: Int, percent: Int) {
-        guard let i = s.companyIndex(companyID), !s.companies[i].value("swp").isNull else { return }
-        var sw = s.companies[i].value("swp"); sw["int"] = .number(Double(min(100, max(0, percent)))); s.companies[i].set("swp", sw)
+        guard let i = s.companyIndex(companyID), !s.companies[i].value(CompanyKey.softwareProducts).isNull else { return }
+        var sw = s.companies[i].value(CompanyKey.softwareProducts); sw["int"] = .number(Double(min(100, max(0, percent)))); s.companies[i].set(CompanyKey.softwareProducts, sw)
     }
 
     public static func weekly(_ s: inout GameState, data: GameData) {
-        for i in s.companies.indices where s.companies[i].status == .open && !s.companies[i].value("swp").isNull {
+        for i in s.companies.indices where s.companies[i].status == .open && !s.companies[i].value(CompanyKey.softwareProducts).isNull {
             let co = s.companies[i]
             let cur = World(state: s, data: data).currency(co)
-            var sw = co.value("swp")
+            var sw = co.value(CompanyKey.softwareProducts)
             let burn = sw["devs"].double * cur.scaledPrice(65000) * 12 / 52
             if burn > 0 { Payments.companyPays(&s, companyID: co.id, amount: burn, category: "wages", label: "Software team") }
             var tr = sw["tr"].double
@@ -125,7 +125,7 @@ public enum SoftwareProducts {
             let out = step(&sw, name: sw["name"].string, quality: clamp(co.reputation / 100, 0, 1), trust: &tr, burn: max(burn, cur.scaledPrice(2000)), random: &r, scale: cur.scaledPrice)
             sw["tr"] = .number(tr)
             guard let j = s.companyIndex(co.id) else { continue }
-            s.companies[j].set("swp", sw)
+            s.companies[j].set(CompanyKey.softwareProducts, sw)
             if out.revenue > 0 { Payments.companyReceives(&s, companyID: co.id, amount: jsRound(out.revenue), category: "rev", label: "Software sales") }
             for n in out.notes { if n.news { s.news(n.text, tone: "good", companyID: co.id) } else { s.note(n.text, tone: "good", companyID: co.id) } }
         }
@@ -157,7 +157,7 @@ public enum SoftwareProducts {
         guard let i = s.companyIndex(companyID), let p = product(s, companyID: producerID), p.usable, let bd = data.catalog[s.companies[i].type],
               let e = bd.equipment.first(where: { $0.id == equipmentID }) else { return .notPossible }
         let cost = jsRound(p.price * 4 * Double(p.internalPercent) / 100)
-        var eq = s.companies[i].value("eq")
+        var eq = s.companies[i].value(CompanyKey.equipment)
         let had = !eq[equipmentID].isNull
         let mods: JSONValue = .array([.object(["nm": .string(p.name), "n": 1, "rt": 4])])
         if p.model == "once" {
@@ -173,7 +173,7 @@ public enum SoftwareProducts {
                                        "sub": .object(["tier": 1, "fee": .number(cost), "nm": .string(p.name), "w0": .number(Double(s.week)), "c": -1]),
                                        "perf": 1, "rel": 1, "ownF": .number(Double(producerID)), "mods": mods])
         }
-        s.companies[i].set("eq", eq)
+        s.companies[i].set(CompanyKey.equipment, eq)
         if !had { SpecialFamilies.afterBuy(&s, companyIndex: i, bd, equipmentID: equipmentID, quantity: 1) }
         s.note("\(s.companies[i].name) now uses \(p.name).", tone: "good", companyID: companyID)
         return .ok

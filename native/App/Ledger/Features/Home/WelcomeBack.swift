@@ -46,7 +46,7 @@ struct WelcomeBackSummary: Equatable, Sendable {
             ? .none
             : .money(total, currencyCode: e.homeCurrency.country.currencyCode, caption: "Arrived while you were away")
         return WelcomeBackSummary(
-            rank: e.careerStatus.rank.title,
+            rank: e.playerRank.title,
             away: away,
             headline: headline,
             waiting: waitingLine(items),

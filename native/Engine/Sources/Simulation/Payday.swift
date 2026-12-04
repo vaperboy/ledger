@@ -70,7 +70,7 @@ public enum Payday {
     }
 
     public static func config(_ co: Company, today: Int) -> PayrollConfig {
-        let j = co.value("pr29")
+        let j = co.value(CompanyKey.payroll)
         if !j.isNull { return PayrollConfig(json: j) }
         let c = civil(today)
         let pd = payDate(year: c.year, month: c.month - 1)
@@ -114,7 +114,7 @@ public enum Payday {
         } else {
             cfg.lateSince = nil; cfg.lateWhy = ""
         }
-        co.set("pr29", cfg.json)
+        co.set(CompanyKey.payroll, cfg.json)
         s.companies[i] = co
         return PayrollResult(paid: jsRound(p), short: jsRound(short))
     }
@@ -162,12 +162,12 @@ public enum Payday {
         let stillOwed = co.payables["wages"] ?? 0
         if cfg.lateOwed < 1 || stillOwed < 1 {
             cfg.lateSince = nil; cfg.lateWhy = ""; cfg.lateOwed = 0; co.wageShortfall = 0
-            co.set("pr29", cfg.json)
+            co.set(CompanyKey.payroll, cfg.json)
             s.companies[i] = co
             s.note("Back pay sent at \(co.name). Everyone is paid in full.", tone: "good", companyID: co.id)
             co = s.companies[i]
         }
-        co.set("pr29", cfg.json)
+        co.set(CompanyKey.payroll, cfg.json)
         s.companies[i] = co
     }
 
@@ -196,7 +196,7 @@ public enum Payday {
                 AccountingLedger.note(category: k == "rent" ? "rent" : "cogs", label: k == "rent" ? "Rent" : "Supplier and monthly bills")
                 Ledger.moveRaw(&s, .company(co.id), -p)
                 co = s.companies[i]
-                let used = !co.value("f30").object.isEmpty
+                let used = !co.value(CompanyKey.supplierFloat).object.isEmpty
                 co.addTransaction(week: s.week, amount: -jsRound(p), label: k == "rent" ? "Rent" : (used ? "Monthly bills: suppliers, insurance, leasing, fees" : "Suppliers and costs"))
                 if k == "rent" { s.companies[i] = co; PremisesExtras.payLandlord(&s, tenantIndex: i, paid: p); co = s.companies[i] }
             }
@@ -206,9 +206,9 @@ public enum Payday {
             short += due - p
             paid += p
         }
-        if (co.payables["other"] ?? 0) < 1 { co.set("f30", .object([:])) }
+        if (co.payables["other"] ?? 0) < 1 { co.set(CompanyKey.supplierFloat, .object([:])) }
         s.companies[i] = co
-        let wasCut = co.int("supCut")
+        let wasCut = co.int(CompanyKey.supplierCutoff)
         if short > context.currency(co.countryCode, s).scaledPrice(1500) {
             cfg.billShortMonths += 1
             if cfg.billShortMonths == 1 {
@@ -220,7 +220,7 @@ public enum Payday {
         } else { cfg.billShortMonths = 0 }
         let cutoffOn = (data?.balance.firstYear ?? FirstYear.bundled).supplierCutoffActive(week: s.week)
         let level = !cutoffOn ? 0 : cfg.billShortMonths >= 3 ? 2 : cfg.billShortMonths >= 2 ? 1 : 0
-        s.companies[i].set("supCut", level)
+        s.companies[i].set(CompanyKey.supplierCutoff, level)
         if level > wasCut {
             let body = level == 1 ? "After repeated missed bills suppliers only deliver stock against cash in the account. Pay what is overdue to get credit terms back."
                                    : "Suppliers refuse new stock until the overdue bills are paid. Sales will suffer."
@@ -229,7 +229,7 @@ public enum Payday {
         } else if level == 0 && wasCut > 0 {
             s.addDeskNotice("finance", company: co, data: data, title: "Suppliers deliver normally again", body: "The overdue bills at \(co.name) are paid. Suppliers are back on normal terms.", tone: "good", sev: 1)
         }
-        s.companies[i].set("pr29", cfg.json)
+        s.companies[i].set(CompanyKey.payroll, cfg.json)
         return (jsRound(paid), jsRound(short))
     }
 
@@ -246,15 +246,15 @@ public enum Payday {
             AccountingLedger.note(category: k == "rent" ? "rent" : "cogs", label: k == "rent" ? "Rent" : "Supplier and monthly bills")
             Ledger.moveRaw(&s, .company(co.id), -due)
             co = s.companies[i]
-            let used = !co.value("f30").object.isEmpty
+            let used = !co.value(CompanyKey.supplierFloat).object.isEmpty
             co.addTransaction(week: s.week, amount: -jsRound(due), label: k == "rent" ? "Rent" : (used ? "Monthly bills: suppliers, insurance, leasing, fees" : "Suppliers and costs"))
             if k == "rent" { s.companies[i] = co; PremisesExtras.payLandlord(&s, tenantIndex: i, paid: due); co = s.companies[i] }
             cfg.arrears[k] = nil
             co.payables[k] = 0
             paid += due
         }
-        co.set("f30", .object([:]))
-        co.set("pr29", cfg.json)
+        co.set(CompanyKey.supplierFloat, .object([:]))
+        co.set(CompanyKey.payroll, cfg.json)
         s.companies[i] = co
         return jsRound(paid)
     }
@@ -275,11 +275,11 @@ public enum Payday {
         let n = t - d0
         if n <= cfg.lateDays { return }
         cfg.lateDays = n
-        let mood = co.value("mood").isNull ? 60 : co.num("mood")
-        co.set("mood", clamp(mood - 1.5, 0, 100))
+        let mood = co.value(CompanyKey.mood).isNull ? 60 : co.num(CompanyKey.mood)
+        co.set(CompanyKey.mood, clamp(mood - 1.5, 0, 100))
         if n == 3 { s.note("Staff at \(co.name) are three days without full pay.", tone: "bad", companyID: co.id) }
         if n >= 3 {
-            for m in co.staff where !co.value("flags")["noquit"].bool && s.random.chance(0.04) {
+            for m in co.staff where !co.value(CompanyKey.flags)["noquit"].bool && s.random.chance(0.04) {
                 s.note("\(s.people[m.id]?.name ?? "A worker") quit \(co.name) over late wages.", tone: "bad", companyID: co.id)
                 if var p = s.people[m.id] { p.employerID = 0; s.people[m.id] = p }
                 co.staff = co.staff.filter { $0.id != m.id }
@@ -289,7 +289,7 @@ public enum Payday {
             co.reputation = clamp(co.reputation - 2, 0, 100)
             s.note("Word is out that \(co.name) pays late. Good people will think twice before joining.", tone: "bad", companyID: co.id)
         }
-        co.set("pr29", cfg.json)
+        co.set(CompanyKey.payroll, cfg.json)
         s.companies[i] = co
         if n == 14 {
             let cur = context.currency(co.countryCode, s)
@@ -302,7 +302,7 @@ public enum Payday {
 
     static func waitsForCash(_ s: inout GameState, _ i: Int, due: Double, today t: Int, data: GameData) -> Bool {
         guard due > 0, data.balance.firstYear.noOverdraftActive(s), due > s.companies[i].cash else { return false }
-        s.rest["tight"] = .number(Double(t))
+        s.rest[StateKey.tightCash] = .number(Double(t))
         return true
     }
 
@@ -314,7 +314,7 @@ public enum Payday {
         let c = civil(t)
         let mi = monthNumber(t)
         var paidToday: [(String, Double)] = []
-        s.rest.removeValue(forKey: "tight")
+        s.rest.removeValue(forKey: StateKey.tightCash)
         for i in s.companies.indices where s.companies[i].status.isLive { LegalDebts.settle(&s, companyIndex: i) }
         for i in s.companies.indices where s.companies[i].status.isLive {
             var cfg = config(s.companies[i], today: t)
@@ -323,7 +323,7 @@ public enum Payday {
                !waitsForCash(&s, i, due: payrollDue(s, i), today: t, data: data) {
                 if !hasPayroll(s.companies[i]) {
                     cfg.paidMonth = mi
-                    s.companies[i].set("pr29", cfg.json)
+                    s.companies[i].set(CompanyKey.payroll, cfg.json)
                 } else {
                     let r = runPayroll(&s, i, today: t, data: data, context: context)
                     paidToday.append((s.companies[i].name, r.paid))
@@ -337,13 +337,13 @@ public enum Payday {
             let billsWait: Bool = (cfg.billsMonth < mi - 1 || (cfg.billsMonth < mi && t >= bd2)) && waitsForCash(&s, i, due: billsOwed, today: t, data: data)
             if !billsWait && cfg.billsMonth < mi - 1 {
                 cfg.billsMonth = mi - 1
-                s.companies[i].set("pr29", cfg.json)
+                s.companies[i].set(CompanyKey.payroll, cfg.json)
                 payBills(&s, i, today: t, context: context, data: data)
             }
             cfg = config(s.companies[i], today: t)
             if !billsWait && cfg.billsMonth < mi && t >= bd2 {
                 cfg.billsMonth = mi
-                s.companies[i].set("pr29", cfg.json)
+                s.companies[i].set(CompanyKey.payroll, cfg.json)
                 payBills(&s, i, today: t, context: context, data: data)
             }
         }

@@ -28,8 +28,8 @@ public struct ProfileProgress: Codable, Equatable, Sendable {
 
 public enum PlayerLevel {
     public static let ladderXP = 60
-    public static let dailyXP = 25
     public static let weekXP = 15
+    public static let passPlayXPPerDay = 25
     public static let maxLevel = LevelCurve.maxLevel
 
     public struct Info: Equatable, Sendable {
@@ -54,23 +54,37 @@ public enum PlayerLevel {
     }
 
     @discardableResult
-    public static func award(_ s: inout GameState, _ points: Int, today: Int = SeasonCatalog.today()) -> Int {
+    public static func award(_ s: inout GameState, _ points: Int, today: Int = SeasonCatalog.today(), play: Bool = false) -> Int {
         guard points > 0 else { return 0 }
         let before: Int = info(s).level
         var v = s.rest["lvl"] ?? .object([:])
         v["xp"] = .number(Double(max(0, v["xp"].int) + points))
-        if let season = SeasonCatalog.number(onDay: today) {
+        let counted: Int = play ? passShare(&v, points, today: today) : points
+        if counted > 0, let season = SeasonCatalog.number(onDay: today) {
             var earned: [String: JSONValue] = v["sx"].object
             let key: String = String(season)
-            earned[key] = .number(Double(max(0, earned[key]?.int ?? 0) + points))
+            earned[key] = .number(Double(max(0, earned[key]?.int ?? 0) + counted))
             v["sx"] = .object(earned)
         }
         s.rest["lvl"] = v
         let after: Int = info(s).level
         if after > before {
+            let rank: PlayerRanks.Rank? = ((before + 1)...after).compactMap { (l: Int) -> PlayerRanks.Rank? in PlayerRanks.reached(atLevel: l) }.last
             Celebrations.add(&s, kind: "milestone", title: "Level \(after)", detail: "You gained a level", reward: "", art: "milestone.rank", tier: 1)
+            if let rank {
+                let next: String = PlayerRanks.next(afterLevel: after).map { (r: PlayerRanks.Rank) -> String in "Next: \(r.title) at level \(r.level)" } ?? "The top rank"
+                Celebrations.add(&s, kind: "milestone", title: "New rank: \(rank.title)", detail: next, reward: "Title: \(rank.title)", art: "milestone.rank", tier: 2)
+            }
         }
         return points
+    }
+
+    static func passShare(_ v: inout JSONValue, _ points: Int, today: Int) -> Int {
+        let used: Int = v["pd"].int == today ? max(0, v["pp"].int) : 0
+        let counted: Int = min(points, max(0, passPlayXPPerDay - used))
+        v["pd"] = .number(Double(today))
+        v["pp"] = .number(Double(used + counted))
+        return counted
     }
 
     static func seasonXPs(_ s: GameState) -> [String: Int]? {
@@ -107,7 +121,7 @@ public enum PlayerLevel {
         if seen == s.week { return }
         v["wk"] = .number(Double(s.week))
         s.rest["lvl"] = v
-        if let seen, s.week > seen { award(&s, weekXP) }
+        if let seen, s.week > seen { award(&s, weekXP, play: true) }
     }
 }
 

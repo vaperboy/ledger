@@ -13,17 +13,17 @@ extension ManagerModel {
         guard let mid = co.managerID, let n = s.people[mid] else { return }
         let q = quality(co, bd, people: s.people)
         s.companies[ci].set("mgrQ", q)
-        var fl = co.value("flags")
+        var fl = co.value(CompanyKey.flags)
         fl["mgrCool"] = .number(max(0, fl["mgrCool"].double - 1))
-        s.companies[ci].set("flags", fl)
+        s.companies[ci].set(CompanyKey.flags, fl)
         let ethic = n.value("stats")["ethic"].double
         if ethic < 45 && s.random.chance(0.004 * (1 - ethic / 100)) {
             let steal = jsRound(rev * s.random.range(0.01, 0.04))
             Payments.companyPays(&s, companyID: co.id, amount: steal, category: "loss", label: "Unexplained expense")
-            var f2 = s.companies[ci].value("flags"); f2["fraud"] = .number(f2["fraud"].double + steal); s.companies[ci].set("flags", f2)
+            var f2 = s.companies[ci].value(CompanyKey.flags); f2["fraud"] = .number(f2["fraud"].double + steal); s.companies[ci].set(CompanyKey.flags, f2)
             if s.random.chance(0.35) { s.note("An audit flags unexplained expenses at \(co.name). Check your manager.", tone: "bad", companyID: co.id) }
         }
-        let started = co.value("mgrW0").isNull ? 0 : co.int("mgrW0")
+        let started = co.value(CompanyKey.managerStartWeek).isNull ? 0 : co.int(CompanyKey.managerStartWeek)
         let cur = World(state: s, data: data).currency(co)
         if (s.week - started) % 52 == 51 && s.random.chance(0.7) {
             let pct = q > 0.7 ? 0.08 : q < 0.4 ? 0.04 : 0.06
@@ -37,7 +37,7 @@ extension ManagerModel {
                          options: [.option("Grant the raise", "+\(cur.display(ask))/month"), .option("Delay \(ContractTalk.delayWeeks) weeks", "If you do not answer, they feel turned down."), .option("Decline", "They may leave")],
                          action: "mgrraise", data: .object(["ask": .number(ask), "npc": .number(Double(mid))]), expiresWeek: s.week + 3)
         }
-        if s.companies[ci].value("mgrNotice").isNull && mood(s.companies[ci]) < 25 && s.random.chance(0.02) {
+        if s.companies[ci].value(CompanyKey.managerNotice).isNull && mood(s.companies[ci]) < 25 && s.random.chance(0.02) {
             resign(&s, companyIndex: ci, why: "I have not felt valued here for a long time")
         }
         rivalOffer(&s, companyIndex: ci, data: data)
@@ -46,7 +46,7 @@ extension ManagerModel {
         ManagerStore.week(&s, ci, manager: n, quality: q, bd, utilisation: util, data: data)
         ManagerHeads.week(&s, ci, bd, manager: n, quality: q, utilisation: util, demand: D, capacity: cap, data: data)
         ManagerVoice.digestWeek(&s, companyIndex: ci, manager: n, bd: bd, utilisation: util)
-        guard s.week % 3 == 0, s.companies[ci].value("flags")["mgrCool"].double <= 0 else { return }
+        guard s.week % 3 == 0, s.companies[ci].value(CompanyKey.flags)["mgrCool"].double <= 0 else { return }
         if let dp = decideProposal(s, ci, bd, data: data, quality: q, utilisation: util, demand: D, capacity: cap) { propose(&s, ci, dp, n, q, data: data) }
     }
 
@@ -66,7 +66,7 @@ extension ManagerModel {
         let cur = World(state: s, data: data).currency(co)
         let expF = clamp(1 - n.num("exp") / 8, 0, 1)
         if s.random.chance(0.0025 + 0.011 * expF) {
-            let r = co.value("lastW")["rev"].isNull ? 3000 : max(1, co.value("lastW")["rev"].double)
+            let r = co.lastWeek.reportedRevenue.map { max(1, $0) } ?? 3000
             if s.random.chance(2.0 / 3) {
                 let c = jsRound(r * s.random.range(0.02, 0.07))
                 Payments.companyPays(&s, companyID: co.id, amount: c, category: "loss", label: "Manager mistake")
@@ -145,14 +145,14 @@ extension ManagerModel {
     static func propose(_ s: inout GameState, _ ci: Int, _ dp: Proposal, _ n: Person, _ q: Double, data: GameData) {
         let co = s.companies[ci]
         let key = dp.kind + dp.role
-        var fl = co.value("flags")
+        var fl = co.value(CompanyKey.flags)
         var last = fl["propLast"]
         if s.inbox.contains(where: { $0.companyID == co.id && $0.status == "open" && $0.actionID == "prop" && $0.value("data")["t"].string == dp.kind }) { return }
         guard Double(s.week) - (last[key].isNull ? -99 : last[key].double) >= 20 else { return }
-        last[key] = .number(Double(s.week)); fl["propLast"] = last; fl["mgrCool"] = 3; s.companies[ci].set("flags", fl)
+        last[key] = .number(Double(s.week)); fl["propLast"] = last; fl["mgrCool"] = 3; s.companies[ci].set(CompanyKey.flags, fl)
         let cur = World(state: s, data: data).currency(co)
         let bd = data.catalog[co.type]
-        let utilText = "\(Int(max(0, min(1.5, co.value("lastW")["util"].double)) * 100))"
+        let utilText = "\(Int(max(0, min(1.5, co.lastWeek.utilization)) * 100))"
         let mayDecide = dutyAllows(n, dp.kind)
         let affordable = co.cash > dp.cost * 0.5 + weekCost(s, co, data: data) * 6
         let amount = dp.cost / ManagerVoice.budgetUse(n)
@@ -191,10 +191,10 @@ extension ManagerModel {
             if let w = weakest { Dismissal.dismiss(&s, companyID: co.id, staffID: w.id, reason: .redundancy, data: data); s.note("\(n.name) reduced staffing at \(co.name).", tone: "n", companyID: co.id); ManagerVoice.record(&s, companyIndex: ci, "Let one person go because the load was under half.") }
         case "ad":
             let ch = (data.catalog[co.type]?.audience ?? 0) > 0.5 ? "google" : "meta"
-            var mkt = co.value("mkt")
+            var mkt = co.value(CompanyKey.marketing)
             if mkt[ch].isNull, FranchiseStandards.campaignRefusal(co, channel: ch) == nil {
                 mkt[ch] = .object(["b": .number(World(state: s, data: data).currency(co).scaledPrice(1500)), "since": .number(Double(s.week)), "lock": .number(Double(s.week + 4))])
-                s.companies[ci].set("mkt", mkt)
+                s.companies[ci].set(CompanyKey.marketing, mkt)
                 s.note("\(n.name) started ads for \(co.name).", tone: "n", companyID: co.id)
             }
         default:
@@ -211,7 +211,7 @@ extension ManagerModel {
         case "mgrraise":
             if idx == 0 {
                 s.companies[ci].managerMonthlyWage = co.managerMonthlyWage + d["ask"].double
-                s.companies[ci].set("mood", min(100, mood(co) + 8))
+                s.companies[ci].set(CompanyKey.mood, min(100, mood(co) + 8))
                 if let mid = co.managerID { ContractTalk.close(&s, personID: mid) }
             } else if idx == 1 {
                 if let mid = co.managerID, var talk = ContractTalk.openTalk(s, personID: mid) { talk.delayUntil = s.week + ContractTalk.delayWeeks; ContractTalk.store(talk, &s, personID: mid) }
@@ -222,7 +222,7 @@ extension ManagerModel {
         case "mgrpoach":
             if idx == 0 {
                 s.companies[ci].managerMonthlyWage = co.managerMonthlyWage + d["up"].double
-                s.companies[ci].set("mood", min(100, mood(co) + 6))
+                s.companies[ci].set(CompanyKey.mood, min(100, mood(co) + 6))
             } else { resign(&s, companyIndex: ci, why: "a rival made me an offer", to: "a rival group") }
         default:
             let kind = d["t"].string
@@ -235,7 +235,7 @@ extension ManagerModel {
     }
 
     static func declineManagerRaise(_ s: inout GameState, companyIndex ci: Int) {
-        s.companies[ci].set("mood", max(0, mood(s.companies[ci]) - 10))
+        s.companies[ci].set(CompanyKey.mood, max(0, mood(s.companies[ci]) - 10))
         if s.random.chance(0.55) { resign(&s, companyIndex: ci, why: "without the raise I have to look elsewhere") }
     }
 
@@ -248,7 +248,7 @@ extension ManagerModel {
             say = "Give me a couple of weeks to see how the last change works out."
         } else {
             s.companies[ci].set("askW", s.week)
-            let util = co.value("lastW")["util"].double
+            let util = co.lastWeek.utilization
             let cur = World(state: s, data: data).currency(co)
             switch key {
             case "price_up":
@@ -262,24 +262,24 @@ extension ManagerModel {
                 else { exec(&s, ci, Proposal(kind: "cut"), n, q, data: data); say = "I let one person go. Expect a little less capacity." }
             case "mkt_more":
                 let ch = bd.audience > 0.5 ? "google" : "meta"
-                var mkt = co.value("mkt")
+                var mkt = co.value(CompanyKey.marketing)
                 let opts = marketing.channels[ch]?.budgets(in: cur) ?? []
                 if let why = FranchiseStandards.campaignRefusal(co, channel: ch) { say = "We cannot: \(why)." }
                 else if let next = opts.first(where: { $0 > mkt[ch]["b"].double }) {
                     if mkt[ch].isNull { mkt[ch] = .object(["b": .number(next), "since": .number(Double(s.week)), "lock": .number(Double(s.week + (marketing.channels[ch]?.minimumWeeks ?? 4)))]) }
                     else { mkt[ch]["b"] = .number(next) }
-                    s.companies[ci].set("mkt", mkt)
+                    s.companies[ci].set(CompanyKey.marketing, mkt)
                     say = "I raised the \(marketing.channels[ch]?.name ?? ch) budget to \(cur.display(next)) a week."
                 } else { say = "We are already spending the most that channel makes sense for." }
             case "mkt_less":
-                var mkt = co.value("mkt")
+                var mkt = co.value(CompanyKey.marketing)
                 if let ch = mkt.object.keys.sorted().first(where: { mkt[$0]["b"].double > 0 }) {
                     let lock = mkt[ch]["lock"].isNull ? 0 : mkt[ch]["lock"].double
                     if Double(s.week) < lock { say = "Some of it is locked in for now." }
                     else {
                         let lower = (marketing.channels[ch]?.budgets(in: cur) ?? []).reversed().first(where: { $0 < mkt[ch]["b"].double }) ?? 0
                         if lower > 0 { mkt[ch]["b"] = .number(lower) } else { mkt = Marketing.removing(mkt, ch) }
-                        s.companies[ci].set("mkt", mkt)
+                        s.companies[ci].set(CompanyKey.marketing, mkt)
                         say = "I cut \(marketing.channels[ch]?.name ?? ch) to " + (lower > 0 ? "\(cur.display(lower)) a week." : "nothing.")
                     }
                 } else { say = "We are not spending anything on marketing." }

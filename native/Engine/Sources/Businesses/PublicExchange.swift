@@ -67,7 +67,7 @@ public enum PublicExchange {
     public static func fair(_ s: GameState, _ id: String) -> Double? {
         let p: Double
         switch id {
-        case worldBank: p = s.rest["stocks"]?["BANK"]["p"].double ?? 0
+        case worldBank: p = s.rest[StateKey.stocks]?["BANK"]["p"].double ?? 0
         case worldIndex: p = s.rest["idx"]?.double ?? 0
         default:
             guard id.hasPrefix(commodityPrefix) else { return nil }
@@ -103,17 +103,6 @@ public enum PublicExchange {
 
     public static func isRegistered(_ s: GameState, companyID: Int) -> Bool { ExchangeBook(s).instruments[id(of: companyID)] != nil }
     public static func isListed(_ s: GameState, companyID: Int) -> Bool { ExchangeBook(s).instruments[id(of: companyID)].map { !$0.halted } ?? false }
-
-    public static func mirror(_ s: inout GameState, listingID: String, name: String, shares: Int, nav: Double, close: Double, held: Int, cost: Double) {
-        var book = ExchangeBook(s)
-        let id = "ext:\(listingID)"
-        var inst = book.instruments[id] ?? ExchangeInstrument(id: id, name: name, kind: "ext", shares: shares, nav: nav, close: close, previousClose: close, closeDay: -1, listedDay: 0,
-                                                              companyID: 0, volume: 0, dividendDay: -1, dividendPerShare: 0, halted: false, history: [])
-        inst.previousClose = inst.close; inst.name = name; inst.shares = shares; inst.nav = nav; inst.close = close
-        book.instruments[id] = inst
-        if held > 0 { book.positions[id] = ExchangePosition(instrument: id, shares: held, cost: cost, since: book.positions[id]?.since ?? today(s)) } else { book.positions[id] = nil }
-        book.write(to: &s)
-    }
 
     public static func placeOrder(_ s: inout GameState, instrument id: String, side: ExchangeSide, shares: Int, limit: Double, currency: Currency?) -> OrderResult {
         var book = ExchangeBook(s)
@@ -257,7 +246,7 @@ public enum PublicExchange {
             }
         }
         if s.week % 13 == 0, s.day == 3, let inst = book.instruments[worldBank], let pos = book.positions[worldBank], pos.shares > 0, pos.since < now {
-            let dy = s.rest["stocks"]?["BANK"]["dy"].double ?? 0
+            let dy = s.rest[StateKey.stocks]?["BANK"]["dy"].double ?? 0
             let d = jsRound(Double(pos.shares) * inst.close * dy / 4)
             if d > 0 {
                 Ledger.move(&s, .me, d, why: "Dividend: \(inst.name)")
@@ -311,7 +300,7 @@ public enum PublicExchange {
 
     static func crowd(_ s: GameState, _ inst: ExchangeInstrument, outside: Int, bounds: (low: Double, high: Double), today now: Int) -> [ExchangeOrder] {
         let moods: [String: Double] = ["bull": 0.01, "recovery": 0.005, "correction": -0.01, "bear": -0.02, "crash": -0.05]
-        let mood = moods[s.rest["mkt"]?["regime"].string ?? "bull"] ?? 0
+        let mood = moods[s.rest[StateKey.marketRegime]?["regime"].string ?? "bull"] ?? 0
         var r = HashedRandom("\(s.seed):xch:\(inst.id):crowd:\(now)")
         let ref = inst.close > 0 ? inst.close : inst.nav
         var out: [ExchangeOrder] = []

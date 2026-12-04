@@ -11,30 +11,30 @@ public enum GroupPeople {
     }
 
     static func locate(_ s: GameState, _ id: Int) -> Loc? {
-        if let o = s.rest["office"], let k = o["staff"].array.firstIndex(where: { $0["id"].int == id }) {
-            return Loc(read: { $0.rest["office"]?["staff"][k] ?? .null },
-                       write: { s, f in var o = s.rest["office"] ?? .null; var l = o["staff"].array; f(&l[k]); o["staff"] = .array(l); s.rest["office"] = o })
+        if let o = s.rest[StateKey.headOffice], let k = o["staff"].array.firstIndex(where: { $0["id"].int == id }) {
+            return Loc(read: { $0.rest[StateKey.headOffice]?["staff"][k] ?? .null },
+                       write: { s, f in var o = s.rest[StateKey.headOffice] ?? .null; var l = o["staff"].array; f(&l[k]); o["staff"] = .array(l); s.rest[StateKey.headOffice] = o })
         }
-        if s.rest["org56"]?["md"]["npc"].int == id {
-            return Loc(read: { $0.rest["org56"]?["md"] ?? .null }, write: { s, f in var o = s.rest["org56"] ?? .null; f(&o["md"]); s.rest["org56"] = o })
+        if s.rest[StateKey.groupOrganisation]?["md"]["npc"].int == id {
+            return Loc(read: { $0.rest[StateKey.groupOrganisation]?["md"] ?? .null }, write: { s, f in var o = s.rest[StateKey.groupOrganisation] ?? .null; f(&o["md"]); s.rest[StateKey.groupOrganisation] = o })
         }
-        let chains = s.rest["chains"]?.array ?? []
+        let chains = s.rest[StateKey.chains]?.array ?? []
         if let k = chains.firstIndex(where: { $0["ceo56"]["npc"].int == id }) {
-            return Loc(read: { $0.rest["chains"]?[k]["ceo56"] ?? .null },
-                       write: { s, f in var l = s.rest["chains"]?.array ?? []; f(&l[k]["ceo56"]); s.rest["chains"] = .array(l) })
+            return Loc(read: { $0.rest[StateKey.chains]?[k]["ceo56"] ?? .null },
+                       write: { s, f in var l = s.rest[StateKey.chains]?.array ?? []; f(&l[k]["ceo56"]); s.rest[StateKey.chains] = .array(l) })
         }
-        let regional = s.rest["group"]?["regional"].array ?? []
+        let regional = s.rest[StateKey.groupLeadership]?["regional"].array ?? []
         if let k = regional.firstIndex(where: { $0["npc"].int == id }) {
-            return Loc(read: { $0.rest["group"]?["regional"][k] ?? .null },
-                       write: { s, f in var g = s.rest["group"] ?? .null; var l = g["regional"].array; f(&l[k]); g["regional"] = .array(l); s.rest["group"] = g })
+            return Loc(read: { $0.rest[StateKey.groupLeadership]?["regional"][k] ?? .null },
+                       write: { s, f in var g = s.rest[StateKey.groupLeadership] ?? .null; var l = g["regional"].array; f(&l[k]); g["regional"] = .array(l); s.rest[StateKey.groupLeadership] = g })
         }
         for (ci, co) in s.companies.enumerated() {
-            let team = co.value("team")
+            let team = co.value(CompanyKey.team)
             if team["ceo"]["npc"].int == id {
-                return Loc(read: { $0.companies[ci].value("team")["ceo"] }, write: { s, f in var t = s.companies[ci].value("team"); f(&t["ceo"]); s.companies[ci].set("team", t) })
+                return Loc(read: { $0.companies[ci].value(CompanyKey.team)["ceo"] }, write: { s, f in var t = s.companies[ci].value(CompanyKey.team); f(&t["ceo"]); s.companies[ci].set(CompanyKey.team, t) })
             }
             if let key = team["heads"].object.first(where: { $0.value["npc"].int == id })?.key {
-                return Loc(read: { $0.companies[ci].value("team")["heads"][key] }, write: { s, f in var t = s.companies[ci].value("team"); var h = t["heads"]; f(&h[key]); t["heads"] = h; s.companies[ci].set("team", t) })
+                return Loc(read: { $0.companies[ci].value(CompanyKey.team)["heads"][key] }, write: { s, f in var t = s.companies[ci].value(CompanyKey.team); var h = t["heads"]; f(&h[key]); t["heads"] = h; s.companies[ci].set(CompanyKey.team, t) })
             }
         }
         return nil

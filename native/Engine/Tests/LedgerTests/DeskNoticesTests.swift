@@ -16,7 +16,7 @@ final class DeskNoticesTests: XCTestCase {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 7)
         e.update { s, _, _ in Ledger.move(&s, .me, 500_000_000, why: "Test funds") }
         guard case .success(let a) = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID),
-              case .success(let b) = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID) else { throw XCTSkip("no cafes") }
+              case .success(let b) = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID) else { throw SetupFailure("no cafes") }
         return (e, a, b)
     }
 

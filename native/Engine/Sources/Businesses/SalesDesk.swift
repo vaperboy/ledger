@@ -182,9 +182,9 @@ public enum SalesDesk {
         SupplyNeed.unitValue(costIndex: w.country(co).costIndex)
     }
 
-    public static func weeklyOutput(_ co: Company, _ bd: Trade, _ w: World) -> Int { units(co, bd, w, basis: co.value("lastW")["cap"].double) }
+    public static func weeklyOutput(_ co: Company, _ bd: Trade, _ w: World) -> Int { units(co, bd, w, basis: co.lastWeek.capacity) }
 
-    public static func madeLastWeek(_ co: Company, _ bd: Trade, _ w: World) -> Int { units(co, bd, w, basis: co.value("lastW")["units"].double) }
+    public static func madeLastWeek(_ co: Company, _ bd: Trade, _ w: World) -> Int { units(co, bd, w, basis: co.lastWeek.units) }
 
     static func units(_ co: Company, _ bd: Trade, _ w: World, basis: Double) -> Int {
         let n = max(1, lines(bd).count)

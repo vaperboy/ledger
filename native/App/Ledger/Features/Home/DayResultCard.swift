@@ -12,7 +12,7 @@ struct DayResultCard: View {
             HStack(spacing: MB.Space.m) {
                 MBPortrait(manager: player.mood, size: .m)
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                    Text("Day \(player.day) of 7").mbText(.overline, color: MB.inkFaint)
+                    Text(player.day > 0 ? "Day \(player.day) of 7" : "Today").mbText(.overline, color: MB.inkFaint)
                     if !player.headline.isEmpty {
                         Text(player.headline).mbText(.name, color: MB.ink).lineLimit(2)
                     }
@@ -23,18 +23,24 @@ struct DayResultCard: View {
             .accessibilityIdentifier("day-manager")
             HStack(alignment: .top, spacing: MB.Space.page) {
                 figure("Customers") {
-                    MBRollingFigure(value: Double(player.customers), format: { (v: Double) -> String in String(Int(v.rounded())) })
-                        .mbText(.bigFigure, color: MB.inkBright)
+                    if player.hasFigures {
+                        MBRollingFigure(value: Double(player.customers), format: { (v: Double) -> String in String(Int(v.rounded())) })
+                            .mbText(.bigFigure, color: MB.inkBright)
+                    } else {
+                        pending
+                    }
                 }
                 figure("Profit") {
-                    if let currency = player.currency {
+                    if player.hasFigures, let currency = player.currency {
                         MBRollingFigure(value: player.profit, currency: currency, role: .bigFigure, kind: .change)
                     } else {
-                        Text("\u{2013}").mbText(.bigFigure, color: MB.inkFaint)
+                        pending
                     }
                 }
             }
-            if let effect = player.effect, player.stage >= .effect {
+            .opacity(player.stage == .waiting ? 0.5 : 1)
+            .animation(MBMotion.fade, value: player.stage == .waiting)
+            if let effect = player.effect, player.showsEffect {
                 effectLine(effect)
                     .transition(reduceMotion ? .opacity : .scale(scale: 0.96).combined(with: .opacity))
             }
@@ -48,8 +54,13 @@ struct DayResultCard: View {
         .mbCard()
         .contentShape(Rectangle())
         .onTapGesture { player.skip() }
+        .coachAnchor(.dayResult)
         .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("day-result")
+        .accessibilityIdentifier(player.isActive ? "day-result" : "day-today")
+    }
+
+    private var pending: some View {
+        Text("\u{2013}").mbText(.bigFigure, color: MB.inkFaint)
     }
 
     private func figure<Content: View>(_ label: String, @ViewBuilder _ content: () -> Content) -> some View {

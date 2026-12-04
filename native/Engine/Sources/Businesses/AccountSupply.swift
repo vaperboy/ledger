@@ -89,7 +89,7 @@ public enum AccountSupply {
             kept.append(l)
             guard b.status == .open else { continue }
             let ci = at.company, ai = at.index
-            var accts = s.companies[ci].value("accts").array
+            var accts = s.companies[ci].value(CompanyKey.keyAccounts).array
             let rel = accts[ai]["rel"].double
             let pf = priceFactor(relationship: rel, discountPercent: accts[ai]["disc"].int)
             let sv = IntercompanySupply.weeklySpend(b, K) * (1 - pf)
@@ -100,7 +100,7 @@ public enum AccountSupply {
             l["save"] = .number(l["save"].double + sv)
             kept[kept.count - 1] = l
             accts[ai]["rel"] = .number(min(100, rel + 0.3 * (1 - pow(rel / 100, 1.6))))
-            s.companies[ci].set("accts", .array(accts))
+            s.companies[ci].set(CompanyKey.keyAccounts, .array(accts))
         }
         s.rest["l39"] = .array(kept)
     }

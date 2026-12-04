@@ -11,7 +11,7 @@ public enum AftermathQueue {
         guard let i = s.companyIndex(companyID) else { return false }
         var q = s.rest["aft"]?.array ?? []
         if q.contains(where: { $0["co"].int == companyID && $0["k"].string == kind }) { return false }
-        if s.companies[i].value("flags")[cooldownKey(kind)].double > Double(s.week) { return false }
+        if s.companies[i].value(CompanyKey.flags)[cooldownKey(kind)].double > Double(s.week) { return false }
         q.append(.object(["id": .number(Double(s.makeID())), "co": .number(Double(companyID)), "w": .number(Double(s.week + max(1, delay))), "k": .string(kind)]))
         s.rest["aft"] = .array(q)
         return true
@@ -29,9 +29,9 @@ public enum AftermathQueue {
             if s.week < x["w"].int { keep.append(x); continue }
             let it = Item(id: x["id"].int, companyID: x["co"].int, week: x["w"].int, kind: x["k"].string)
             if let i = s.companyIndex(it.companyID), s.companies[i].status.isLive {
-                var flags = s.companies[i].value("flags")
+                var flags = s.companies[i].value(CompanyKey.flags)
                 flags[cooldownKey(it.kind)] = .number(Double(s.week + cooldownWeeks))
-                s.companies[i].set("flags", flags)
+                s.companies[i].set(CompanyKey.flags, flags)
                 due.append(it)
             }
         }

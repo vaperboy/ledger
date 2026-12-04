@@ -58,7 +58,7 @@ public enum SalmonModel {
 
     static func context(_ s: inout GameState, _ i: Int, _ bd: Trade, _ data: GameData) -> CompanyWeek.WeekContext {
         var co = s.companies[i]
-        var fm = co.value("fm")
+        var fm = co.value(CompanyKey.tradeModel)
         var cohorts = fm["coh"].array.map { Cohort($0) }
         let w = World(state: s, data: data)
         let feedChange = Knobs.effect(co, bd, "c", w, sum: true)
@@ -66,8 +66,8 @@ public enum SalmonModel {
         let ill = Knobs.effect(co, bd, "r", w)
         let tonnes = bd.trait("tonnes") ?? 3500, grow = bd.trait("grow") ?? 78
         let month = GameCalendar.month(week: s.week)
-        let autoStock = co.value("flags")["autoStock"].isNull || co.value("flags")["autoStock"].double != 0
-        let harvestOn = co.value("flags")["harvest"].isNull || co.value("flags")["harvest"].double != 0
+        let autoStock = co.value(CompanyKey.flags)["autoStock"].isNull || co.value(CompanyKey.flags)["autoStock"].double != 0
+        let harvestOn = co.value(CompanyKey.flags)["harvest"].isNull || co.value(CompanyKey.flags)["harvest"].double != 0
         if autoStock, cohorts.count < 2, cohorts.isEmpty || (cohorts.last?.age ?? 0) > 38 {
             let n = smoltCount(tonnes: tonnes, densityCapacityEffect: Knobs.effect(co, bd, "k", w))
             let cost = smoltCost(count: n, inflationIndex: s.economy.inflationIndex)
@@ -92,7 +92,7 @@ public enum SalmonModel {
         fm["coh"] = .array(kept.map { $0.json })
         fm["bio"] = .number(biomass)
         fm["price"] = .number(spot)
-        co.set("fm", fm)
+        co.set(CompanyKey.tradeModel, fm)
         s.companies[i] = co
         var ctx = CompanyWeek.WeekContext(units: units, rev: rev, cogs: cogs, D: 0, cap: 0, util: 0.7, price: spot * 1000, paidDuringWeek: 0)
         ctx.stockChange = cogs - r.harvestCost
@@ -101,9 +101,9 @@ public enum SalmonModel {
 
     public static func applyIllness(_ s: inout GameState, companyIndex i: Int, amount: Double) {
         guard amount != 0 else { return }
-        var fm = s.companies[i].value("fm")
+        var fm = s.companies[i].value(CompanyKey.tradeModel)
         fm["coh"] = .array(fm["coh"].array.map { var c = $0; c["illx"] = .number(c["illx"].double + amount); return c })
-        s.companies[i].set("fm", fm)
+        s.companies[i].set(CompanyKey.tradeModel, fm)
     }
 
     public static func firstStockingCash(_ bd: Trade) -> Double { (bd.trait("tonnes") ?? 3500) / 4.6 * 1000 * 14.5 }
@@ -120,6 +120,6 @@ public enum SalmonModel {
         public var readyShare: Double
     }
     public static func cohorts(_ co: Company) -> [FishCohort] {
-        co.value("fm")["coh"].array.enumerated().map { FishCohort(id: $0.offset, age: $0.element["age"].int, fish: $0.element["n"].double, kilosEach: $0.element["kg"].double, readyShare: min(1, $0.element["kg"].double / 5.1)) }
+        co.value(CompanyKey.tradeModel)["coh"].array.enumerated().map { FishCohort(id: $0.offset, age: $0.element["age"].int, fish: $0.element["n"].double, kilosEach: $0.element["kg"].double, readyShare: min(1, $0.element["kg"].double / 5.1)) }
     }
 }

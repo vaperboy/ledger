@@ -33,7 +33,7 @@ enum TrophiesMore {
         one("mgr10", "A manager for ten years", "people") { f in
             f.live.first { $0.managerID != nil && !$0.value("mgrW0").isNull && f.s.week - $0.int("mgrW0") >= 520 }
                 .map { c in "\(f.s.people[c.managerID!]?.name ?? "Your manager") has run \(c.name) for ten years." } }
-        one("hq5", "A real main office", "people") { f in (f.s.rest["office"]?["staff"].array.count ?? 0) >= 5 ? "Five people work at your main office." : nil }
+        one("hq5", "A real main office", "people") { f in (f.s.rest[StateKey.headOffice]?["staff"].array.count ?? 0) >= 5 ? "Five people work at your main office." : nil }
         one("abr50", "More abroad than at home", "world") { f in Ambitions.abroadShare(f.s, f.data) >= 0.5 ? "Half your sales now come from abroad." : nil }
         one("lx1", "Something beautiful", "legacy") { f in owned(f.s) { _ in true } ? "Your first piece from Aurum." : nil }
         one("lxj", "Wheels up", "legacy") { f in owned(f.s) { $0.item.category == "jets" } ? "You have your own jet." : nil }

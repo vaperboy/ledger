@@ -40,7 +40,7 @@ public extension GameEngine {
                             companyName: own?.name, companyValue: value)
     }
 
-    var lifeStory: LifeStory { LifeStory(rawValue: state.rest["start"]?["story"].string ?? "") ?? .loan }
+    var lifeStory: LifeStory { LifeStory(rawValue: state.rest[StateKey.startingStory]?["story"].string ?? "") ?? .loan }
 }
 
 enum LifeStories {
@@ -65,7 +65,7 @@ enum LifeStories {
         let weekly: Double = context.weeklyCost(s.companies[i], s) + monthly * 12 / 52
         let grant: Double = StartGrant.roundUp(min(savings * fy.startGrantCapShare, max(0, weekly * weeks)))
         StartGrant.pay(&s, companyID: id, amount: grant)
-        s.rest["start"] = .object(["story": .string(LifeStory.fresh.rawValue), "cash": .number(savings + grant), "own": .number(savings), "grant": .number(grant),
+        s.rest[StateKey.startingStory] = .object(["story": .string(LifeStory.fresh.rawValue), "cash": .number(savings + grant), "own": .number(savings), "grant": .number(grant),
                                    "loan": .number(loan), "weeks": .number(weeks)])
         return s.companies[i].status == .open
     }
@@ -75,14 +75,14 @@ enum LifeStories {
         let options = CompanySetup.SetupOptions(team: .minimum, optionalEquipment: false, payrollMonthsReserve: 2)
         _ = CompanySetup.quickSetupReport(&s, companyID: id, data: data, options: options)
         guard let i = s.companyIndex(id), let bd = data.catalog[s.companies[i].type] else { return nil }
-        var docs = s.companies[i].value("docs")
+        var docs = s.companies[i].value(CompanyKey.documents)
         for d in Documents.needed(s.companies[i], bd, World(state: s, data: data)) {
             var entry = docs[d]
             entry["st"] = .string("ok")
             for k in ["done", "ok", "w0"] where entry[k].isNull { entry[k] = .number(Double(s.week)) }
             docs[d] = entry
         }
-        s.companies[i].set("docs", docs)
+        s.companies[i].set(CompanyKey.documents, docs)
         s.companies[i].raw["ownOut"] = nil
         s.companies[i].ownerHours = 40
         _ = OpeningChecklist.open(&s, companyIndex: i, data: data)
@@ -104,11 +104,11 @@ enum LifeStories {
         _ = CompanySetup.quickSetupReport(&s, companyID: id, data: data, options: CompanySetup.SetupOptions(optionalEquipment: true))
         guard let i = s.companyIndex(id) else { return false }
         let w = World(state: s, data: data)
-        var docs = s.companies[i].value("docs")
+        var docs = s.companies[i].value(CompanyKey.documents)
         for d in Documents.needed(s.companies[i], bd, w) {
             docs[d] = .object(["st": "ok", "done": .number(Double(s.week)), "ok": .number(Double(s.week)), "w0": .number(Double(s.week))])
         }
-        s.companies[i].set("docs", docs)
+        s.companies[i].set(CompanyKey.documents, docs)
         _ = OpeningChecklist.open(&s, companyIndex: i, data: data)
         s.companies[i].awareness = max(s.companies[i].awareness, 45)
         s.companies[i].reputation = max(s.companies[i].reputation, 60)
@@ -116,7 +116,7 @@ enum LifeStories {
         s.companies[i].set("inherited", 1)
         let left = s.cash - savings
         if left > 0 { Payments.playerPays(&s, left, label: "Inheritance tax and lawyer") }
-        s.rest["start"] = .object(["story": .string(LifeStory.heir.rawValue)])
+        s.rest[StateKey.startingStory] = .object(["story": .string(LifeStory.heir.rawValue)])
         return s.companies[i].status == .open
     }
 }
@@ -140,7 +140,7 @@ public enum OpeningLoan {
         return l.monthlyPayment
     }
 
-    public static func amount(_ s: GameState) -> Double { s.rest["start"]?["loan"].double ?? 0 }
+    public static func amount(_ s: GameState) -> Double { s.rest[StateKey.startingStory]?["loan"].double ?? 0 }
 }
 
 public enum StartGrant {
@@ -154,5 +154,5 @@ public enum StartGrant {
         s.companies[i].addTransaction(week: s.week, amount: jsRound(amount), label: label)
     }
 
-    public static func amount(_ s: GameState) -> Double { s.rest["start"]?["grant"].double ?? 0 }
+    public static func amount(_ s: GameState) -> Double { s.rest[StateKey.startingStory]?["grant"].double ?? 0 }
 }

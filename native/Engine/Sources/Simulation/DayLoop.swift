@@ -38,7 +38,6 @@ public struct DayLoopResult: Equatable, Sendable {
     public var effects: [DayEffect]
     public var quality: Double
     public var xp: Int
-    public var cash: Double
     public var drops: [DayDrop]
 
     public var offer: DayOffer? {
@@ -61,8 +60,7 @@ public struct DayClaim: Equatable, Sendable {
 
 public enum DayLoop {
     public static let dayXP = 20
-    public static let dayCash = 30.0
-    static let key = "dloop"
+    static let key = StateKey.dayLoop
 
     struct Applied {
         var move: DayMove?
@@ -129,7 +127,7 @@ public enum DayLoop {
         var press: Set<Int> = []
         var trade: [Int: Trade] = [:]
         for co in s.companies where co.status == .open {
-            guard let bd = data.catalog[co.type], let p = pend[co.id] ?? (s.rest["ldr"] != nil ? DayMoves.Pending(companyID: co.id, move: nil, by: "", press: false) : nil), let o = DailyTrade.outlook(s, co, bd, data: data, fromToday: true), o.daysAhead == 0 else { continue }
+            guard let bd = data.catalog[co.type], let p = pend[co.id] ?? (Gates.ladderOn(s) ? DayMoves.Pending(companyID: co.id, move: nil, by: "", press: false) : nil), let o = DailyTrade.outlook(s, co, bd, data: data, fromToday: true), o.daysAhead == 0 else { continue }
             trade[co.id] = bd
             var move: DayMods = .none
             var options: [DayOptionMods] = []
@@ -198,17 +196,15 @@ public enum DayLoop {
         let revenue: Double = td.figures.values.reduce(0) { (a: Double, f: DayFigures) -> Double in a + f.revenue }
         let played: Bool = applied.values.contains { (a: Applied) -> Bool in a.move != nil }
         let q: Double = qualities.isEmpty ? 0.5 : qualities.reduce(0, +) / Double(qualities.count)
-        var result = DayLoopResult(week: s.week, day: s.day, played: played, customers: customers, revenue: revenue, profit: 0, effects: effects, quality: q, xp: 0, cash: 0, drops: [])
+        var result = DayLoopResult(week: s.week, day: s.day, played: played, customers: customers, revenue: revenue, profit: 0, effects: effects, quality: q, xp: 0, drops: [])
         if played || customers > 0 {
             result.xp = dayXP
-            PlayerLevel.award(&s, dayXP)
-            let cash: Double = jsRound(context.homeCurrency(s).scaledPrice(dayCash))
-            if cash > 0 { Payments.playerReceives(&s, cash, label: "Daily bonus") }
-            result.cash = cash
+            PlayerLevel.award(&s, dayXP, play: true)
             if let v = customerDrop { result.drops.append(.customer(v)) }
             var drops = HashedRandom("\(s.seed):ddrop:\(s.week):\(s.day)")
             var kind: DayDropKind = DayDrops.rollKind(quality: q, &drops)
             if kind == .offer && offer(s) != nil { kind = .nothing }
+            if (kind == .gold || kind == .box) && !DayDrops.rewardsPaid(s) { kind = .nothing }
             switch kind {
             case .nothing: break
             case .box:
@@ -266,12 +262,12 @@ public enum DayLoop {
                              DayEffect(companyID: e["co"].int, company: e["cn"].string, move: e["m"].string, by: e["by"].string, customers: e["c"].int,
                                        money: e["$"].double, soldOutAvoided: e["so"].bool, line: e["l"].string)
                          },
-                         quality: v["q"].double, xp: v["xp"].int, cash: v["cash"].double, drops: v["dr"].array.compactMap { (d: JSONValue) -> DayDrop? in drop(d) })
+                         quality: v["q"].double, xp: v["xp"].int, drops: v["dr"].array.compactMap { (d: JSONValue) -> DayDrop? in drop(d) })
     }
 
     static func json(_ r: DayLoopResult) -> JSONValue {
         .object(["w": .number(Double(r.week)), "d": .number(Double(r.day)), "p": .bool(r.played), "c": .number(Double(r.customers)), "r": .number(r.revenue), "pf": .number(r.profit),
-                 "q": .number(r.quality), "xp": .number(Double(r.xp)), "cash": .number(r.cash),
+                 "q": .number(r.quality), "xp": .number(Double(r.xp)),
                  "fx": .array(r.effects.map { (e: DayEffect) -> JSONValue in
                      .object(["co": .number(Double(e.companyID)), "cn": .string(e.company), "m": .string(e.move), "by": .string(e.by), "c": .number(Double(e.customers)),
                               "$": .number(e.money), "so": .bool(e.soldOutAvoided), "l": .string(e.line)])
@@ -330,7 +326,7 @@ public enum DayOffers {
     }
 
     static func rented(_ co: Company) -> Bool {
-        let prem: JSONValue = co.value("prem")
+        let prem: JSONValue = co.value(CompanyKey.premises)
         return !prem.isNull && !prem["owned"].bool && prem["m2"].double > 0 && prem["rent"].double > 0
     }
 
@@ -355,7 +351,7 @@ public enum DayOffers {
             return DayOffer(kind: kind, companyID: id, title: "Press story at \(co.name)", detail: "A reporter wants a story. Pay \(cur.display(fee)) for more customers on the next trading day.",
                             revenue: 0, cost: 0, fee: fee, saving: 0)
         case .cheapLease:
-            let prem: JSONValue = co.value("prem")
+            let prem: JSONValue = co.value(CompanyKey.premises)
             let weekly: Double = prem["rent"].double * prem["m2"].double / 52
             let fee: Double = max(1, jsRound(weekly))
             let saving: Double = jsRound(weekly * leaseCut * Double(leaseWeeks))
@@ -380,11 +376,11 @@ public enum DayOffers {
         case .cheapLease:
             Payments.companyPays(&s, companyID: co.id, amount: o.fee, category: "rent", label: "Lease change fee")
             if let i = s.companyIndex(co.id) {
-                var flags: JSONValue = s.companies[i].value("flags")
+                var flags: JSONValue = s.companies[i].value(CompanyKey.flags)
                 let held: JSONValue = flags["rent27"]
                 if held.isNull || held["until"].int <= s.week || held["m"].double > 1 - leaseCut {
                     flags["rent27"] = .object(["m": .number(1 - leaseCut), "until": .number(Double(s.week + leaseWeeks))])
-                    s.companies[i].set("flags", flags)
+                    s.companies[i].set(CompanyKey.flags, flags)
                 }
             }
             return "Lease signed: rent \(Int(leaseCut * 100))% lower for \(leaseWeeks) weeks"
@@ -415,6 +411,10 @@ public extension GameEngine {
             if take { line = DayOffers.take(&s, data: d) } else { DayOffers.skip(&s) }
         }
         return line
+    }
+
+    mutating func setDropRewardsPaid(_ paid: Bool) {
+        update { (s: inout GameState, _: GameData, _: FinanceContext) -> Void in DayDrops.setRewardsPaid(&s, paid) }
     }
 
     mutating func claimDayDrops() -> DayClaim {

@@ -48,7 +48,6 @@ extension ManagerModel {
             FollowUp(id: $0["id"].int, text: $0["text"].string, companyID: $0["co"].int, assignee: $0["who"].string, week: $0["w"].int, due: $0["due"].int, status: $0["st"].string, note: $0["note"].string)
         }
     }
-    public static func openFollowUps(_ s: GameState, key: String) -> [FollowUp] { followUps(s, key: key).filter { $0.status.isEmpty } }
 
     static func advisor(_ s: GameState, _ co: Company) -> String {
         if let mid = co.managerID, let n = s.people[mid] { return "\(n.name), Manager" }
@@ -166,8 +165,8 @@ extension ManagerModel {
         guard let co = s.company(d.companyID), co.status.isLive, let ci = s.companyIndex(d.companyID) else { return .refused("That company is no longer there.") }
         switch d.kind {
         case "dividend":
-            if co.str("dp27", "none") != "none" { return .refused("\(co.name) already pays a dividend.") }
-            s.companies[ci].set("dp27", "low")
+            if co.str(CompanyKey.dividendPolicy, "none") != "none" { return .refused("\(co.name) already pays a dividend.") }
+            s.companies[ci].set(CompanyKey.dividendPolicy, "low")
             return .done("\(co.name) will pay 25% of profit each quarter.")
         case "ceo":
             guard co.managerID != nil else { return .refused("\(co.name) has no manager to dismiss.") }

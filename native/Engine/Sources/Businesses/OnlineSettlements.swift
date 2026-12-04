@@ -30,14 +30,14 @@ public enum OnlineSettlements {
     }
 
     public static func isBooked(_ s: GameState, id: String) -> Bool {
-        (s.rest["online"] ?? .null)["booked"].array.contains { (v: JSONValue) -> Bool in v.string == id }
+        (s.rest[StateKey.onlineSettlements] ?? .null)["booked"].array.contains { (v: JSONValue) -> Bool in v.string == id }
     }
 
     public typealias Handler = (inout GameState, OnlineSettlement, Double) -> Bool
 
     @discardableResult
     public static func book(_ s: inout GameState, _ items: [OnlineSettlement], data: GameData, handler: Handler? = nil) -> [String] {
-        var booked: [JSONValue] = (s.rest["online"] ?? .null)["booked"].array
+        var booked: [JSONValue] = (s.rest[StateKey.onlineSettlements] ?? .null)["booked"].array
         var seen: Set<String> = Set(booked.map { (v: JSONValue) -> String in v.string })
         var done: [String] = []
         for item in items {
@@ -49,9 +49,9 @@ public enum OnlineSettlements {
             done.append(item.id)
         }
         if booked.count > memory { booked.removeFirst(booked.count - memory) }
-        var online: JSONValue = s.rest["online"] ?? .null
+        var online: JSONValue = s.rest[StateKey.onlineSettlements] ?? .null
         online["booked"] = .array(booked)
-        s.rest["online"] = online
+        s.rest[StateKey.onlineSettlements] = online
         return done
     }
 

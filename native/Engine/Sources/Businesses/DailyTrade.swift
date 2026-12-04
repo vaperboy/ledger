@@ -93,7 +93,7 @@ public enum DailyTrade {
     }
 
     static func newLog(for co: Company, week: Int) -> Log {
-        let o = co.value("dl")
+        let o = co.value(CompanyKey.dayLog)
         var l = Log(week: week)
         l.queue = o["q"].double
         if !o["cap"].isNull {
@@ -155,7 +155,7 @@ public enum DailyTrade {
             let co0 = s.companies[i]
             guard let bd = data.catalog[co0.type], tradesDaily(co0, bd) else { continue }
             let cycle = GameCalendar.cycle(companyID: co0.id, week: s.week, day: d)
-            let log = (!co0.value("dl")["w"].isNull && co0.value("dl")["w"].int == cycle) ? Log(json: co0.value("dl")) : newLog(for: co0, week: cycle)
+            let log = (!co0.value(CompanyKey.dayLog)["w"].isNull && co0.value(CompanyKey.dayLog)["w"].int == cycle) ? Log(json: co0.value(CompanyKey.dayLog)) : newLog(for: co0, week: cycle)
             if log.days[String(d)] != nil { continue }
             let u = setup(s, co0, bd, data: data)
             let plan: DayPlan? = trades(bd, week: cycle, day: d) ? plans[co0.id] : nil
@@ -171,7 +171,7 @@ public enum DailyTrade {
             s.random = run.random
             day.figures[co0.id] = run.figures
             var co = run.company
-            co.set("dl", run.log.json)
+            co.set(CompanyKey.dayLog, run.log.json)
             s.companies[i] = co
             let result = run.result
             if result.cash != 0 { Payments.companyReceives(&s, companyID: co.id, amount: result.cash, category: nil, label: nil); MarketEvents.notePayment(&s, companyID: co.id, amount: result.cash, from: "Customers") }
@@ -184,7 +184,7 @@ public enum DailyTrade {
 
     public static func soldOn(_ co: Company, week: Int, day: Int) -> JSONValue {
         let cycle = GameCalendar.cycle(companyID: co.id, week: week, day: day)
-        for key in ["dl", "dlast"] {
+        for key in [CompanyKey.dayLog, CompanyKey.lastDayLog] {
             let log = co.value(key)
             if !log["w"].isNull, log["w"].int == cycle { return log["days"][String(day)] }
         }
@@ -207,9 +207,9 @@ public enum DailyTrade {
         let keep = keepShare(bd, sh)
         let kind = DailyTrade.kind(bd)
         let writeOff = Shelf.deliver(&co, bd, weekday: wd, demand: D, ticket: basePrice, mgrQuality: ManagerModel.quality(co, bd, people: people), random: &r)
-        let shelfOn = kind == .goods && !co.value("shelf").isNull
+        let shelfOn = kind == .goods && !co.value(CompanyKey.shelf).isNull
         let price = basePrice * mods.priceFactor
-        if shelfOn && mods.shelfAdd > 0 { co.set("shelf", co.num("shelf") + mods.shelfAdd) }
+        if shelfOn && mods.shelfAdd > 0 { co.set(CompanyKey.shelf, co.num(CompanyKey.shelf) + mods.shelfAdd) }
         let lam = max(0, D * s * max(0, 1 + r.gauss() * 0.1) * (shelfOn ? 1 : stockFactor))
         L.queue = binomial(L.queue, keep, &r) + Double(r.poisson(lam))
         var extra: Double = D * s * mods.arrivals
@@ -231,9 +231,9 @@ public enum DailyTrade {
         }
         var sold = max(0, min(L.queue, room))
         if shelfOn {
-            let have = max(0, (co.num("shelf") + 1e-9).rounded(.down))
+            let have = max(0, (co.num(CompanyKey.shelf) + 1e-9).rounded(.down))
             if sold > have { L.lost += sold - have; L.soldOutDays += 1; sold = have }
-            co.set("shelf", max(0, co.num("shelf") - sold))
+            co.set(CompanyKey.shelf, max(0, co.num(CompanyKey.shelf) - sold))
         }
         L.queue -= sold
         if let cr = L.cumulativeRoom { L.cumulativeRoom = max(0, cr - sold) }
@@ -286,11 +286,11 @@ public enum DailyTrade {
                 m.set("ws", ws)
                 staff[idx] = m
             } else {
-                var ows = co.value("ows")
+                var ows = co.value(CompanyKey.ownerWeekSales)
                 if ows.isNull || ows["w"].int != wk { ows = .object(["w": .number(Double(wk)), "u": 0, "r": 0]) }
                 ows["u"] = .number(ows["u"].double + got[j])
                 ows["r"] = .number(ows["r"].double + got[j] * price)
-                co.set("ows", ows)
+                co.set(CompanyKey.ownerWeekSales, ows)
             }
         }
         co.staff = staff
@@ -307,7 +307,7 @@ public enum DailyTrade {
         let wk = s.week - 1
         let cycle = GameCalendar.cycle(companyID: co.id, week: s.week, day: s.day) - 1
         var L: Log
-        if !co.value("dl")["w"].isNull && co.value("dl")["w"].int == cycle { L = Log(json: co.value("dl")) }
+        if !co.value(CompanyKey.dayLog)["w"].isNull && co.value(CompanyKey.dayLog)["w"].int == cycle { L = Log(json: co.value(CompanyKey.dayLog)) }
         else {
             L = newLog(for: co, week: cycle)
             if !s.dayMode {
@@ -340,8 +340,8 @@ public enum DailyTrade {
                 co.staff = staff
             }
         }
-        co.set("dlast", .object(["w": .number(Double(cycle)), "days": .object(L.days), "u": .number(L.units), "ot": .number(overtime), "lost": .number(L.lost), "so": .number(L.soldOutDays)]))
-        co.set("dl", .object(["w": -1, "days": .object([:]), "u": .number(L.units), "r": 0, "paid": 0, "q": .number(L.queue), "ca": .number(L.carry), "cap": .number(L.capacity ?? cap)]))
+        co.set(CompanyKey.lastDayLog, .object(["w": .number(Double(cycle)), "days": .object(L.days), "u": .number(L.units), "ot": .number(overtime), "lost": .number(L.lost), "so": .number(L.soldOutDays)]))
+        co.set(CompanyKey.dayLog, .object(["w": -1, "days": .object([:]), "u": .number(L.units), "r": 0, "paid": 0, "q": .number(L.queue), "ca": .number(L.carry), "cap": .number(L.capacity ?? cap)]))
         let salesRoles = data.catalog.tables.salesRoles
         var staff = co.staff
         for k in staff.indices where PayPlans.sells(staff[k], salesRoles: salesRoles) {
@@ -351,7 +351,7 @@ public enum DailyTrade {
             staff[k].raw["ws"] = .null
         }
         co.staff = staff
-        co.raw["ows"] = .null
+        co.raw[CompanyKey.ownerWeekSales] = .null
         s.companies[i] = co
         if overtimePay > 0 { Payments.companyPays(&s, companyID: co.id, amount: overtimePay, category: "wages") }
         return WeekClose(units: units, averagePrice: avgPrice, cashAlreadyTaken: paid)

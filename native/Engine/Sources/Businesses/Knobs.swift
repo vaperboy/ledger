@@ -3,7 +3,7 @@ import GameCore
 
 public enum Knobs {
     public static func activeOptions(_ co: Company, _ knob: Knob) -> [KnobOption] {
-        let selected = co.value("knob")[knob.id].int
+        let selected = co.value(CompanyKey.knobs)[knob.id].int
         if knob.isMulti {
             return knob.options.enumerated().filter { selected & (1 << $0.offset) != 0 }.map { $0.element }
         }
@@ -16,7 +16,7 @@ public enum Knobs {
     }
 
     public static func documentOK(_ co: Company, _ id: String) -> Bool {
-        co.value("docs")[id]["st"].string == "ok"
+        co.value(CompanyKey.documents)[id]["st"].string == "ok"
     }
 
     public static func effect(_ co: Company, _ bd: Trade, _ key: String, _ w: World, sum: Bool = false) -> Double {

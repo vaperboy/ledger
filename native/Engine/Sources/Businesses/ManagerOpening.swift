@@ -58,9 +58,9 @@ public enum ManagerOpening {
             var q = missing
             while q >= 1, !(ManagerModel.withinBudget(co, amount: unit * q, s, data: data) && co.cash >= unit * q + weekCost * 3) { q -= 1 }
             if q < 1 {
-                var fl = s.companies[ci].value("flags")
+                var fl = s.companies[ci].value(CompanyKey.flags)
                 if fl["opnAsk_\(e.id)"].isNull {
-                    fl["opnAsk_\(e.id)"] = 1; s.companies[ci].set("flags", fl)
+                    fl["opnAsk_\(e.id)"] = 1; s.companies[ci].set(CompanyKey.flags, fl)
                     ManagerVoice.record(&s, companyIndex: ci, "Would buy \(e.name) for the customers expected, but one is above my budget. Your call.")
                 }
                 continue

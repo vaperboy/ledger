@@ -23,13 +23,13 @@ public enum RivalAbsorb {
     static func rivalOf(_ s: GameState, _ co: Company, _ rivalID: Int) -> Rivals.Rival? { Rivals.rivals(s, for: co).first { $0.id == rivalID } }
 
     static func paySellingGroup(_ s: inout GameState, rival r: Rivals.Rival, price: Double) {
-        guard let gid = r.groupID, s.rest["g27"]?["g"][gid] != nil else { return }
-        var g = s.rest["g27"]!["g"][gid]
+        guard let gid = r.groupID, s.rest[StateKey.rivalGroups]?["g"][gid] != nil else { return }
+        var g = s.rest[StateKey.rivalGroups]!["g"][gid]
         g["cash"] = .number(g["cash"].double + price)
         g["br"] = .number(Double(max(1, g["br"].int - 1)))
         if g["dist"].double != 0 { g["debt"] = .number(max(0, g["debt"].double - price * 0.8)) }
         RivalGroups.logMove(&g, week: s.week, "Sold \(r.name) to you")
-        s.rest["g27"]!["g"][gid] = g
+        s.rest[StateKey.rivalGroups]!["g"][gid] = g
     }
 
     public static func absorb(_ s: inout GameState, companyID: Int, rivalID: Int, price: Double, how: How, data: GameData, context fc: FinanceContext) -> Outcome {
@@ -63,7 +63,7 @@ public enum RivalAbsorb {
         let sz = r.size
         if !closing {
             s.companies[ci].awareness = min(100, s.companies[ci].awareness + 6 + sz * 8)
-            s.companies[ci].set("wom", s.companies[ci].num("wom") + 6)
+            s.companies[ci].set(CompanyKey.wordOfMouth, s.companies[ci].num(CompanyKey.wordOfMouth) + 6)
             s.companies[ci].reputation = min(100, s.companies[ci].reputation + 1)
             let roles = (data.catalog[co.type]?.standardStaff ?? []).map { $0.role }.filter { data.catalog.tables.roles[$0] != nil }
             let owner = s.companies[ci]
@@ -97,7 +97,7 @@ public enum RivalAbsorb {
     }
 
     private static func franchiseOffice(_ s: inout GameState, co: Company, rival r: Rivals.Rival, price: Double, oldOwner old: Bool, data: GameData) -> Outcome {
-        let f0 = co.value("fr")
+        let f0 = co.value(CompanyKey.franchisor)
         guard f0["on"].bool, let ci = s.companyIndex(co.id), let country = data.countries[co.countryCode] else { return .failed("Franchise offices need your franchise system first.") }
         let back = old ? 0 : Rivals.roundTo(price * s.random.range(0.45, 0.6), 1000)
         guard s.cash >= price - back else { return .notEnoughCash }
@@ -111,10 +111,10 @@ public enum RivalAbsorb {
         let unit: JSONValue = .object(["id": .number(Double(s.makeID())), "name": .string(nm), "city": .string(co.cityID), "w0": .number(Double(s.week - 40)), "skill": .number(skill),
                                        "rev": 0, "prof": 0, "neg": 0, "setup": 0, "end": .number(Double(s.week) + term * 52), "owed": 0, "late": 0, "term": .number(term),
                                        "q": .number(clamp(skill + Double(s.random.int(-10, 10)), 20, 95)), "loc": .number(s.random.gauss() * 0.045), "from": .string(r.name)])
-        var f = s.companies[ci].value("fr")
+        var f = s.companies[ci].value(CompanyKey.franchisor)
         var units = f["units"].array; units.append(unit); f["units"] = .array(units)
         f["brand"] = .number(min(100, f["brand"].double + 2))
-        s.companies[ci].set("fr", f)
+        s.companies[ci].set(CompanyKey.franchisor, f)
         Payments.companyReceives(&s, companyID: co.id, amount: (f["fee"].double * (old ? 0.5 : 1)).rounded(), category: "rev", label: "Franchise fee: \(nm)")
         s.companies[ci].awareness = min(100, s.companies[ci].awareness + 3)
         let text = "\(r.name) now runs as a \(co.name) franchise office, led by \(nm)."
@@ -126,7 +126,7 @@ public enum RivalAbsorb {
 
     public static func openBranchNextToRival(_ s: inout GameState, companyID: Int, rivalID: Int, data: GameData, context fc: FinanceContext) -> BranchResult {
         guard let co = s.company(companyID), co.status == .open, rivalOf(s, co, rivalID) != nil else { return .failed("That rival is gone.") }
-        guard co.value("docs")["fran"]["st"].string == "ok" else { return .needsFranchisePapers }
+        guard co.value(CompanyKey.documents)["fran"]["st"].string == "ok" else { return .needsFranchisePapers }
         let place = ChainLocations.brand(s, co, data: data)
         switch CompanySetup.create(&s, tradeID: co.type, cityID: co.cityID, name: LocationNames.locationName(s, brand: place, countryCode: co.countryCode, cityID: co.cityID, cityName: ChainLocations.cityName(co, data: data), data: data), countryCode: co.countryCode, data: data, context: fc) {
         case .failure(.notEnoughCash): return .notEnoughCash
@@ -136,7 +136,7 @@ public enum RivalAbsorb {
             s.companies[i].set("branch", .object(["of": .number(Double(companyID)), "r": .number(Double(rivalID))]))
             s.companies[i].awareness = max(s.companies[i].awareness, co.awareness * 0.6)
             s.companies[i].reputation = max(s.companies[i].reputation, co.reputation * 0.9)
-            var docs = s.companies[i].value("docs"); docs["fran"] = co.value("docs")["fran"]; s.companies[i].set("docs", docs)
+            var docs = s.companies[i].value(CompanyKey.documents); docs["fran"] = co.value(CompanyKey.documents)["fran"]; s.companies[i].set(CompanyKey.documents, docs)
             return .ok(companyID: id)
         }
     }
@@ -146,7 +146,7 @@ public enum RivalAbsorb {
     public enum CounterResult: Equatable, Sendable { case done(String), alreadyLowest, notEnoughCash, newCompany(Int), failed(String) }
 
     public static func priceCut(_ s: GameState, companyID: Int, rivalID: Int) -> (pct: Int, end: Int, answered: String?)? {
-        guard let co = s.company(companyID), let raw = s.rest["mk"]?[Rivals.key(co)]["riv"].array.first(where: { $0["id"].int == rivalID }), !raw["uc27"].isNull else { return nil }
+        guard let co = s.company(companyID), let raw = s.rest[StateKey.cityMarkets]?[Rivals.key(co)]["riv"].array.first(where: { $0["id"].int == rivalID }), !raw["uc27"].isNull else { return nil }
         let u = raw["uc27"]
         return (u["pct"].int, u["end"].int, u["resp"].isNull ? nil : u["resp"].string)
     }
@@ -156,15 +156,15 @@ public enum RivalAbsorb {
         let co = s.companies[ci], key = Rivals.key(co), left = max(1, cut.end - s.week)
         let wanted = 1 - Double(cut.pct) / 300
         func soften(_ s: inout GameState, to f: (Double) -> Double) {
-            var mods = s.companies[ci].value("mods").array
+            var mods = s.companies[ci].value(CompanyKey.modifiers).array
             if let m = mods.firstIndex(where: { $0["k"].string == "dem" && abs($0["m"].double - wanted) < 1e-9 }) { mods[m]["m"] = .number(f(mods[m]["m"].double)) }
-            s.companies[ci].set("mods", .array(mods))
+            s.companies[ci].set(CompanyKey.modifiers, .array(mods))
         }
         func answered(_ s: inout GameState, _ text: String) { Rivals.mutate(&s, key: key, id: rivalID) { $0["uc27"]["resp"] = .string(text) } }
         switch k {
         case .match:
             guard co.priceLevel > -3 else { return .alreadyLowest }
-            var f = co.value("flags"); f["match27"] = .object(["prev": .number(co.priceLevel), "end": .number(Double(cut.end))]); s.companies[ci].set("flags", f)
+            var f = co.value(CompanyKey.flags); f["match27"] = .object(["prev": .number(co.priceLevel), "end": .number(Double(cut.end))]); s.companies[ci].set(CompanyKey.flags, f)
             s.companies[ci].priceLevel = co.priceLevel - 1
             soften(&s) { _ in 1 }
             answered(&s, "matched their price")
@@ -186,7 +186,7 @@ public enum RivalAbsorb {
             case .success(let id):
                 if let i = s.companyIndex(id) {
                     s.companies[i].priceLevel = -2
-                    var f = s.companies[i].value("flags"); f["brand27"] = .number(Double(companyID)); s.companies[i].set("flags", f)
+                    var f = s.companies[i].value(CompanyKey.flags); f["brand27"] = .number(Double(companyID)); s.companies[i].set(CompanyKey.flags, f)
                 }
                 answered(&s, "started a cheap second brand")
                 return .newCompany(id)
@@ -196,10 +196,10 @@ public enum RivalAbsorb {
 
     static func weekly(_ s: inout GameState) {
         for i in s.companies.indices where s.companies[i].status.isLive {
-            let flags = s.companies[i].value("flags")
+            let flags = s.companies[i].value(CompanyKey.flags)
             if !flags["match27"].isNull, Double(s.week) >= flags["match27"]["end"].double {
                 s.companies[i].priceLevel = flags["match27"]["prev"].double
-                var f = flags; f["match27"] = .null; s.companies[i].set("flags", f)
+                var f = flags; f["match27"] = .null; s.companies[i].set(CompanyKey.flags, f)
                 s.note("\(s.companies[i].name) is back at its normal prices.", companyID: s.companies[i].id)
             }
             let br = s.companies[i].value("branch")

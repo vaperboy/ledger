@@ -28,30 +28,30 @@ public enum SupplyMigration {
             for key in retiredCompanyKeys where s.companies[i].raw[key] != nil {
                 s.companies[i].raw.removeValue(forKey: key); changed += 1
             }
-            var items = s.companies[i].value("itemsv2").object
+            var items = s.companies[i].value(CompanyKey.items).object
             var itemsChanged = false
             for (k, r) in items where !r["v"].isNull {
                 var o = r.object
                 o.removeValue(forKey: "v")
                 items[k] = .object(o); itemsChanged = true
             }
-            if itemsChanged { s.companies[i].set("itemsv2", .object(items)); changed += 1 }
-            var fr = s.companies[i].value("franchise")
+            if itemsChanged { s.companies[i].set(CompanyKey.items, .object(items)); changed += 1 }
+            var fr = s.companies[i].value(CompanyKey.franchisee)
             if fr["fran"].bool, !fr["supStd"].isNull {
                 var std = fr["supStd"].object
                 for scope in retiredScopes { std.removeValue(forKey: scope) }
                 fr["supStd"] = .object(std)
-                s.companies[i].set("franchise", fr)
+                s.companies[i].set(CompanyKey.franchisee, fr)
             }
         }
-        if var lg = s.rest["lg"], !lg["ship"].isNull {
+        if var lg = s.rest[StateKey.leagues], !lg["ship"].isNull {
             for sh in lg["ship"].array {
                 if let i = s.companyIndex(sh["co"].int), s.companies[i].status.isLive { s.companies[i].inventory += max(0, sh["goods"].double) }
             }
             var o = lg.object
             o.removeValue(forKey: "ship"); o.removeValue(forKey: "n")
             lg = .object(o)
-            s.rest["lg"] = lg
+            s.rest[StateKey.leagues] = lg
             changed += 1
         }
         if var a = s.rest["agree"] {
@@ -60,8 +60,8 @@ public enum SupplyMigration {
             a = .object(o)
             s.rest["agree"] = a
         }
-        if let chains = s.rest["chains"]?.array {
-            s.rest["chains"] = .array(chains.map { (ch: JSONValue) -> JSONValue in
+        if let chains = s.rest[StateKey.chains]?.array {
+            s.rest[StateKey.chains] = .array(chains.map { (ch: JSONValue) -> JSONValue in
                 var c = ch
                 if !c["rules"]["sup"].isNull {
                     var sup = c["rules"]["sup"].object
@@ -71,7 +71,7 @@ public enum SupplyMigration {
                 return c
             })
         }
-        if var rec = s.rest["psup"] {
+        if var rec = s.rest[StateKey.playerSupply] {
             rec["c"] = .array(rec["c"].array.compactMap { (c: JSONValue) -> JSONValue? in
                 guard let co = s.company(c["b"].int), let line = newLine(c["ln"].string, trade: co.type) else { return nil }
                 var x = c.object
@@ -88,7 +88,7 @@ public enum SupplyMigration {
                 }
                 return .object(x)
             })
-            s.rest["psup"] = rec
+            s.rest[StateKey.playerSupply] = rec
         }
         s.rest[flag] = .number(Double(version))
         return changed

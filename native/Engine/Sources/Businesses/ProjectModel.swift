@@ -60,7 +60,7 @@ public enum ProjectModel {
     static func mix(_ co: Company, _ bd: Trade) -> [Double] {
         let t = specs[bd.id]!
         let m0 = t.mix[segment(co, bd)] ?? t.mix["mix"] ?? t.mix[t.mixOrder[1]]!
-        let hw = co.value("fm")["hw41"].double
+        let hw = co.value(CompanyKey.tradeModel)["hw41"].double
         if !(hw > 0) { return m0 }
         let m = m0.enumerated().map { (i, p) -> Double in
             let a = (t.classes[i].0 + t.classes[i].1) / 2
@@ -206,7 +206,7 @@ public enum ProjectModel {
 
     public static func applyEffect(_ s: inout GameState, _ i: Int, _ fx: JSONValue, bd: Trade) {
         let id = s.companies[i].id
-        let fm = s.companies[i].value("fm")
+        let fm = s.companies[i].value(CompanyKey.tradeModel)
         if isDeveloper(bd) {
             var list = ProjectDeveloper.projects(s.companies[i])
             guard let k = list.firstIndex(where: { $0.stage == "build" }) else { return }
@@ -230,8 +230,8 @@ public enum ProjectModel {
             let k = s.random.pick(idx)
             all[k].delay += fx["delay"].double
         }
-        var f2 = s.companies[i].value("fm")
+        var f2 = s.companies[i].value(CompanyKey.tradeModel)
         f2["jobs"] = jsonJobs(all)
-        s.companies[i].set("fm", f2)
+        s.companies[i].set(CompanyKey.tradeModel, f2)
     }
 }

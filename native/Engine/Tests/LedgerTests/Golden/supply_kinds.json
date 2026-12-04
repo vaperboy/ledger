@@ -59,6 +59,8 @@
   "buyers": {
    "boutique": 0.312,
    "hardware": 0.42,
+   "photo": 0.05,
+   "tutor": 0.02,
    "vineyard": 0.18,
    "webshop": 0.282,
    "wh3pl": 0.06

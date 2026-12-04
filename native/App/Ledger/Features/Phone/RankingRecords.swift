@@ -20,7 +20,7 @@ struct RankingRecordsSummary: ScreenSummary {
     static func make(_ e: GameEngine) -> RankingRecordsSummary {
         let list: [(name: String, text: String, week: Int)] = Array(e.retirementHall.suffix(3).reversed())
         return RankingRecordsSummary(
-            rankTitle: e.careerStatus.rank.title,
+            rankTitle: e.playerRank.title,
             inHall: e.inHallOfFame,
             retired: list.enumerated().map { (i: Int, p: (name: String, text: String, week: Int)) -> Retired in
                 Retired(id: i, name: p.name, dateText: GameCalendar.dateString(week: p.week))

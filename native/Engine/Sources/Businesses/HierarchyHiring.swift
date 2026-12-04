@@ -74,30 +74,30 @@ public enum HierarchyHiring {
         }
     }
 
-    static func nextTry(_ s: GameState, _ key: String) -> Int { s.rest["hier"]?[key].int ?? 0 }
+    static func nextTry(_ s: GameState, _ key: String) -> Int { s.rest[StateKey.hierarchyHiring]?[key].int ?? 0 }
     static func openSince(_ s: inout GameState, _ post: Post, open: Bool) -> Int {
         let k = "o:" + post.key
-        let now = s.rest["hier"]?[k]
+        let now = s.rest[StateKey.hierarchyHiring]?[k]
         guard open else {
-            if let n = now, !n.isNull { var h = s.rest["hier"] ?? .object([:]); h[k] = .null; s.rest["hier"] = h }
+            if let n = now, !n.isNull { var h = s.rest[StateKey.hierarchyHiring] ?? .object([:]); h[k] = .null; s.rest[StateKey.hierarchyHiring] = h }
             return s.week
         }
         if let n = now, !n.isNull { return n.int }
-        var h = s.rest["hier"] ?? .object([:])
+        var h = s.rest[StateKey.hierarchyHiring] ?? .object([:])
         h[k] = .number(Double(s.week))
-        s.rest["hier"] = h
+        s.rest[StateKey.hierarchyHiring] = h
         return s.week
     }
 
     public static func weeksOpen(_ s: GameState, _ post: Post) -> Int {
-        guard let n = s.rest["hier"]?["o:" + post.key], !n.isNull else { return 0 }
+        guard let n = s.rest[StateKey.hierarchyHiring]?["o:" + post.key], !n.isNull else { return 0 }
         return max(0, s.week - n.int)
     }
 
     static func setNext(_ s: inout GameState, _ key: String, _ week: Int) {
-        var h = s.rest["hier"] ?? .object([:])
+        var h = s.rest[StateKey.hierarchyHiring] ?? .object([:])
         h[key] = .number(Double(week))
-        s.rest["hier"] = h
+        s.rest[StateKey.hierarchyHiring] = h
     }
 
     public static func weekly(_ s: inout GameState, data: GameData) {

@@ -59,13 +59,13 @@ public enum Startups {
         let rev = w["revW"].double
         return rev <= 0 ? 1 : w["cust"].double < 100 ? 2 : w["cust"].double < 500 ? 3 : 4
     }
-    public static func founded(_ s: GameState) -> [Founded] { (s.rest["founded"]?.array ?? []).map { read($0, s) } }
+    public static func founded(_ s: GameState) -> [Founded] { (s.rest[StateKey.foundedStartups]?.array ?? []).map { read($0, s) } }
     public static func founded(_ s: GameState, id: Int) -> Founded? { founded(s).first { $0.id == id } }
 
-    static func index(_ s: GameState, _ id: Int) -> Int? { (s.rest["founded"]?.array ?? []).firstIndex { $0["id"].int == id } }
+    static func index(_ s: GameState, _ id: Int) -> Int? { (s.rest[StateKey.foundedStartups]?.array ?? []).firstIndex { $0["id"].int == id } }
     static func edit(_ s: inout GameState, _ id: Int, _ body: (inout JSONValue) -> Void) {
-        guard var list = s.rest["founded"]?.array, let k = list.firstIndex(where: { $0["id"].int == id }) else { return }
-        body(&list[k]); s.rest["founded"] = .array(list)
+        guard var list = s.rest[StateKey.foundedStartups]?.array, let k = list.firstIndex(where: { $0["id"].int == id }) else { return }
+        body(&list[k]); s.rest[StateKey.foundedStartups] = .array(list)
     }
 
     public static func freeHours(_ s: GameState) -> Double { min(20, max(0, 80 - CapacityModel.ownerHoursCommitted(s))) }
@@ -153,7 +153,7 @@ public enum Startups {
                              "phase": "build", "cust": 0, "revW": 0, "int": 0, "use": .array([]), "deals": .array([]), "price": .number(price),
                              "list": .number(price)]),
         ])
-        s.rest["founded"] = .array((s.rest["founded"]?.array ?? []) + [f])
+        s.rest[StateKey.foundedStartups] = .array((s.rest[StateKey.foundedStartups]?.array ?? []) + [f])
         s.note("\(nm) is founded as a company of yours.", tone: "good", companyID: id)
         return .ok(id)
     }
@@ -162,7 +162,7 @@ public enum Startups {
 
     @discardableResult
     public static func launch(_ s: inout GameState, startupID: Int, price: Double) -> LaunchResult {
-        guard let k = index(s, startupID), let f = s.rest["founded"]?.array[k], f["sw16"]["phase"].string == "ready" else { return .notReady }
+        guard let k = index(s, startupID), let f = s.rest[StateKey.foundedStartups]?.array[k], f["sw16"]["phase"].string == "ready" else { return .notReady }
         guard price > 0 else { return .badPrice }
         edit(&s, startupID) { $0["sw16"]["phase"] = "live"; $0["sw16"]["price"] = .number(price) }
         s.note("\(f["name"].string) is launched.", tone: "good", companyID: startupID)
@@ -172,13 +172,13 @@ public enum Startups {
 
     @discardableResult
     public static func setPrice(_ s: inout GameState, startupID: Int, price: Double) -> Bool {
-        guard price > 0, let k = index(s, startupID), let f = s.rest["founded"]?.array[k], ["live", "ready"].contains(f["sw16"]["phase"].string) else { return false }
+        guard price > 0, let k = index(s, startupID), let f = s.rest[StateKey.foundedStartups]?.array[k], ["live", "ready"].contains(f["sw16"]["phase"].string) else { return false }
         edit(&s, startupID) { $0["sw16"]["price"] = .number(price) }
         return true
     }
 
     public static func launchPreview(_ s: GameState, startupID: Int, price: Double, data: GameData, context fc: FinanceContext) -> StartupModel.Funnel? {
-        guard let f = (s.rest["founded"]?.array ?? []).first(where: { $0["id"].int == startupID }), let co = s.company(startupID),
+        guard let f = (s.rest[StateKey.foundedStartups]?.array ?? []).first(where: { $0["id"].int == startupID }), let co = s.company(startupID),
               let d = StartupProducts.sector(f["sw16"]["cat"].string) else { return nil }
         let cur = fc.currency(co.countryCode, s)
         let q = StartupModel.quality(s, co, base: f["q0"].double)
@@ -217,7 +217,7 @@ public enum Startups {
     }
     @discardableResult
     public static func toggleOwnerHours(_ s: inout GameState, startupID: Int) -> Bool {
-        guard let k = index(s, startupID), let f = s.rest["founded"]?.array[k], !f["sw16"].isNull else { return false }
+        guard let k = index(s, startupID), let f = s.rest[StateKey.foundedStartups]?.array[k], !f["sw16"].isNull else { return false }
         if f["sw16"]["selfH"].double > 0 { edit(&s, startupID) { $0["sw16"]["selfH"] = 0 }; return true }
         let left = freeHours(s)
         guard left >= 5, StartupProducts.sector(f["sw16"]["cat"].string)?.canBuildYourself == true else { return false }
@@ -226,7 +226,7 @@ public enum Startups {
     }
     @discardableResult
     public static func toggleUse(_ s: inout GameState, startupID: Int, companyID: Int) -> Bool {
-        guard let k = index(s, startupID), let f = s.rest["founded"]?.array[k], !f["sw16"].isNull, f["sw16"]["phase"].string != "build" else { return false }
+        guard let k = index(s, startupID), let f = s.rest[StateKey.foundedStartups]?.array[k], !f["sw16"].isNull, f["sw16"]["phase"].string != "build" else { return false }
         edit(&s, startupID) { f in
             var u = f["sw16"]["use"].array
             if let n = u.firstIndex(where: { $0.int == companyID }) { u.remove(at: n) } else { u.append(.number(Double(companyID))) }
@@ -249,13 +249,13 @@ public enum Startups {
     }
     static func trust(_ rel: Double) -> Double { clamp((rel - 45) / 45, 0, 1) }
     public static func rivalTargets(_ s: GameState, startupID: Int, data: GameData) -> [RivalTarget] {
-        guard let raw = (s.rest["founded"]?.array ?? []).first(where: { $0["id"].int == startupID }), raw["st"].string == "live", let p = product(raw["sw16"]), p.ready else { return [] }
+        guard let raw = (s.rest[StateKey.foundedStartups]?.array ?? []).first(where: { $0["id"].int == startupID }), raw["st"].string == "live", let p = product(raw["sw16"]), p.ready else { return [] }
         var seen = Set<Int>(), out: [RivalTarget] = []
         for c in s.companies where c.status == .open {
             guard let bd = data.catalog[c.type], bd.family != "club" else { continue }
             if p.sector != "saas", StartupProducts.effect(sector: p.sector, product: p.product, trade: bd) == nil { continue }
             let key = c.type + "|" + c.cityID
-            for r in s.rest["mk"]?[key]["riv"].array ?? [] where !seen.contains(r["id"].int) {
+            for r in s.rest[StateKey.cityMarkets]?[key]["riv"].array ?? [] where !seen.contains(r["id"].int) {
                 seen.insert(r["id"].int)
                 let wait = r["p17"][String(startupID)].isNull ? 0 : max(0, 8 - (s.week - r["p17"][String(startupID)].int))
                 let rel = r["rel"].double, t = trust(rel)
@@ -269,10 +269,10 @@ public enum Startups {
     @discardableResult
     public static func pitchToRival(_ s: inout GameState, startupID: Int, rivalID: Int, data: GameData) -> Bool? {
         guard let t = rivalTargets(s, startupID: startupID, data: data).first(where: { $0.id == rivalID }), t.waitWeeks == 0, !t.alreadyCustomer,
-              var mk = s.rest["mk"], var riv = mk[t.marketKey]["riv"].array.first(where: { $0["id"].int == rivalID }),
+              var mk = s.rest[StateKey.cityMarkets], var riv = mk[t.marketKey]["riv"].array.first(where: { $0["id"].int == rivalID }),
               let n = mk[t.marketKey]["riv"].array.firstIndex(where: { $0["id"].int == rivalID }), let k = index(s, startupID) else { return nil }
         var p17 = riv["p17"]; p17[String(startupID)] = .number(Double(s.week)); riv["p17"] = p17
-        let f = s.rest["founded"]!.array[k]
+        let f = s.rest[StateKey.foundedStartups]!.array[k]
         let tr = trust(riv["rel"].double)
         let ok = s.random.chance(t.odds)
         if ok {
@@ -289,12 +289,12 @@ public enum Startups {
         } else if tr < 0.3, s.random.chance(0.3) { riv["rel"] = .number(max(0, riv["rel"].double - 2)) }
         var arr = mk[t.marketKey]["riv"].array; arr[n] = riv
         mk[t.marketKey]["riv"] = .array(arr)
-        s.rest["mk"] = mk
+        s.rest[StateKey.cityMarkets] = mk
         return ok
     }
 
     static func migrateLegacy(_ s: inout GameState, data: GameData) {
-        guard var list = s.rest["founded"]?.array else { return }
+        guard var list = s.rest[StateKey.foundedStartups]?.array else { return }
         var changed = false
         for k in list.indices where list[k]["cid"].isNull && list[k]["st"].string == "live" {
             var f = list[k]
@@ -317,14 +317,14 @@ public enum Startups {
             list[k] = f
             changed = true
         }
-        if changed { s.rest["founded"] = .array(list) }
+        if changed { s.rest[StateKey.foundedStartups] = .array(list) }
     }
 
     public static func weekly(_ s: inout GameState, data: GameData, context fc: FinanceContext) {
         s.rest["deals_su"] = nil
         s.rest["deals_suW"] = nil
         migrateLegacy(&s, data: data)
-        guard var list = s.rest["founded"]?.array, !list.isEmpty else { return }
+        guard var list = s.rest[StateKey.foundedStartups]?.array, !list.isEmpty else { return }
         for k in list.indices where list[k]["st"].string == "live" {
             var f = list[k]
             guard let co = s.company(f["cid"].int) else { f["st"] = "failed"; list[k] = f; continue }
@@ -357,14 +357,14 @@ public enum Startups {
             } else if (runway ?? 99) >= 10 { f["warn"] = 0 }
             list[k] = f
         }
-        s.rest["founded"] = .array(list)
+        s.rest[StateKey.foundedStartups] = .array(list)
         for k in list.indices where list[k]["st"].string == "live" && !list[k]["sw16"].isNull {
             for d in list[k]["sw16"]["deals"].array where d["chk"].int != 0 && s.week >= d["chk"].int {
-                guard var mk = s.rest["mk"], let key = Optional(d["mk"].string), !mk[key].isNull, var arr = Optional(mk[key]["riv"].array),
+                guard var mk = s.rest[StateKey.cityMarkets], let key = Optional(d["mk"].string), !mk[key].isNull, var arr = Optional(mk[key]["riv"].array),
                       let n = arr.firstIndex(where: { $0["id"].int == d["rid"].int }) else { continue }
                 if s.random.chance(0.6) {
                     arr[n]["rel"] = .number(max(0, arr[n]["rel"].double - 12))
-                    mk[key]["riv"] = .array(arr); s.rest["mk"] = mk
+                    mk[key]["riv"] = .array(arr); s.rest[StateKey.cityMarkets] = mk
                     edit(&s, list[k]["id"].int) { $0["sw16"]["cust"] = .number(max(0, $0["sw16"]["cust"].double - d["n"].double)) }
                     s.note("\(arr[n]["name"].string) dropped \(list[k]["name"].string): it did not work well for them. They are less friendly now.", tone: "bad")
                 }

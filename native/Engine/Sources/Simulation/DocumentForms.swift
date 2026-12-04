@@ -26,7 +26,7 @@ public extension GameEngine {
         guard let co = state.company(companyID), let bd = data.catalog[co.type] else { return nil }
         let w = World(state: state, data: data)
         guard let dd = Documents.definition(documentID, country: w.country(co), tables: data.catalog.tables) else { return nil }
-        let d = co.value("docs")[documentID]
+        let d = co.value(CompanyKey.documents)[documentID]
         return DocumentForm(id: documentID, name: dd.name, issuer: dd.issuer, note: dd.note, fee: Documents.cost(documentID, company: co, bd, w),
                             weeks: Documents.waitWeeks(documentID, definition: dd, company: co, w), status: d["st"].string, answerWeek: d["done"].isNull ? nil : d["done"].int)
     }

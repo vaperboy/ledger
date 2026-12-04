@@ -8,9 +8,9 @@ extension EventEngine {
     public static let gambleKey = "evGmb"
 
     static func addModifier(_ s: inout GameState, _ i: Int, key: String, multiplier m: Double, weeks: Double) {
-        var mods = s.companies[i].value("mods").array
+        var mods = s.companies[i].value(CompanyKey.modifiers).array
         mods.append(.object(["k": .string(key), "m": .number(m), "w": .number(jsRound(weeks))]))
-        s.companies[i].set("mods", .array(mods))
+        s.companies[i].set(CompanyKey.modifiers, .array(mods))
     }
 
     static func apply(_ s: inout GameState, companyIndex i: Int, _ fx: JSONValue, ctx: Context, event e: GameEvent, data: GameData, context fc: FinanceContext) {
@@ -33,7 +33,7 @@ extension EventEngine {
         if fx["loss"].double != 0 {
             let amt = abs(fx["loss"].double)
             let cat = e.category
-            let covered = cat != "none" && s.companies[i].value("ins")[cat].bool
+            let covered = cat != "none" && s.companies[i].value(CompanyKey.insurance)[cat].bool
             if covered {
                 let deductible = currency.scaledPrice(10000)
                 let net = min(amt, deductible)
@@ -50,11 +50,11 @@ extension EventEngine {
             Payments.companyPays(&s, companyID: id, amount: amt, category: "loss", label: "Loss: incident")
         }
         if fx["coord"].bool {
-            var flags = s.companies[i].value("flags"); flags["coll"] = 1; s.companies[i].set("flags", flags)
+            var flags = s.companies[i].value(CompanyKey.flags); flags["coll"] = 1; s.companies[i].set(CompanyKey.flags, flags)
             s.companies[i].priceLevel = clamp(s.companies[i].priceLevel + 1, -3, 3)
             let key = s.companies[i].type + "|" + s.companies[i].cityID
-            if var mm = s.rest["mk"]?[key], !mm.isNull {
-                mm["pi"] = .number(min(1.4, mm["pi"].double + 0.04)); var mk = s.rest["mk"]!; mk[key] = mm; s.rest["mk"] = mk
+            if var mm = s.rest[StateKey.cityMarkets]?[key], !mm.isNull {
+                mm["pi"] = .number(min(1.4, mm["pi"].double + 0.04)); var mk = s.rest[StateKey.cityMarkets]!; mk[key] = mm; s.rest[StateKey.cityMarkets] = mk
             }
         }
         if fx["warn"].bool { addModifier(&s, i, key: "dem", multiplier: 0.93, weeks: 6) }
@@ -68,7 +68,7 @@ extension EventEngine {
         s.companies[i] = co
         if !fx["dem"].isNull {
             var dm = fx["dem"][0].double
-            if fx["needCap"].bool && co.value("lastW")["util"].double > 0.9 { dm = 1 + (dm - 1) * 0.35 }
+            if fx["needCap"].bool && co.lastWeek.utilization > 0.9 { dm = 1 + (dm - 1) * 0.35 }
             addModifier(&s, i, key: "dem", multiplier: dm, weeks: fx["dem"][1].double)
         }
         if !fx["cap"].isNull { addModifier(&s, i, key: "cap", multiplier: fx["cap"][0].double, weeks: fx["cap"][1].double) }
@@ -77,7 +77,7 @@ extension EventEngine {
         if fx["pr"].double != 0 { s.companies[i].priceLevel = clamp(s.companies[i].priceLevel + fx["pr"].double, -3, 3) }
         if fx["fixeq"].double != 0 { repairWorstEquipment(&s, i, level: fx["fixeq"].double) }
         if fx["brk"].bool { breakEquipment(&s, i) }
-        if fx["quit"].bool && !s.companies[i].staff.isEmpty && !s.companies[i].value("flags")["noquit"].bool {
+        if fx["quit"].bool && !s.companies[i].staff.isEmpty && !s.companies[i].value(CompanyKey.flags)["noquit"].bool {
             let sorted = s.companies[i].staff.sorted { $0.monthlyWage > $1.monthlyWage }
             let leaver = sorted[s.random.int(0, sorted.count - 1)]
             s.note("\(s.people[leaver.id]?.name ?? "A team member") left \(s.companies[i].name).", tone: "bad", companyID: id)
@@ -88,13 +88,13 @@ extension EventEngine {
         if fx["bonus"].double != 0 { Payments.companyPays(&s, companyID: id, amount: fx["bonus"].double, category: "wages", label: "Bonus") }
         if fx["close"].double != 0 && s.companies[i].status == .open {
             let weeks = fx["close"].double
-            if s.companies[i].value("ins")["bi"].bool {
+            if s.companies[i].value(CompanyKey.insurance)["bi"].bool {
                 let pay = ctx.wk * 0.6 * weeks
                 Payments.companyReceives(&s, companyID: id, amount: pay, category: nil, label: "Business-interruption cover")
                 Payments.book(&s, companyID: id, category: "rev", amount: pay)
             }
             s.companies[i].status = .closed
-            s.companies[i].set("closeW", weeks)
+            s.companies[i].set(CompanyKey.closedWeeksLeft, weeks)
             s.companies[i].set("closeTot", weeks)
         }
         if fx["stock"].double != 0 {
@@ -119,21 +119,21 @@ extension EventEngine {
             }
         }
         if !fx["doc"].isNull {
-            var docs = s.companies[i].value("docs")
-            if !docs[fx["doc"].string].isNull { docs[fx["doc"].string]["st"] = "lapsed"; s.companies[i].set("docs", docs) }
+            var docs = s.companies[i].value(CompanyKey.documents)
+            if !docs[fx["doc"].string].isNull { docs[fx["doc"].string]["st"] = "lapsed"; s.companies[i].set(CompanyKey.documents, docs) }
         }
-        var flags = s.companies[i].value("flags")
+        var flags = s.companies[i].value(CompanyKey.flags)
         if fx["secure"].bool { flags["secure"] = 1 }
         if fx["riskUp"].bool { flags["riskUp"] = 1 }
         if fx["riskDown"].bool { flags["riskDown"] = 1 }
         if fx["licRisk"].bool { flags["licRisk"] = .number(flags["licRisk"].double + 1) }
-        s.companies[i].set("flags", flags)
+        s.companies[i].set(CompanyKey.flags, flags)
         if fx["owner"].double != 0 {
             if fx["owner"].double > 0 { Payments.playerReceives(&s, fx["owner"].double, label: "Event") } else { Payments.playerPays(&s, -fx["owner"].double, label: "Event") }
         }
         if !fx["news"].isNull { s.news("\(s.companies[i].name): \(fx["news"].string)", companyID: s.companies[i].id) }
-        if fx["memb"].double != 0, !s.companies[i].value("fm")["memb"].isNull {
-            var fm = s.companies[i].value("fm"); fm["memb"] = .number(fm["memb"].double * fx["memb"].double); s.companies[i].set("fm", fm)
+        if fx["memb"].double != 0, !s.companies[i].value(CompanyKey.tradeModel)["memb"].isNull {
+            var fm = s.companies[i].value(CompanyKey.tradeModel); fm["memb"] = .number(fm["memb"].double * fx["memb"].double); s.companies[i].set(CompanyKey.tradeModel, fm)
         }
         if !fx["vacAdd"].isNull || !fx["vac"].isNull || !fx["tenant"].isNull { RentalModel.applyEffects(&s, i, fx: fx, data: data) }
         if !fx["aum"].isNull { FinanceModel.applyEffects(&s, i, fx: fx) }
@@ -149,26 +149,26 @@ extension EventEngine {
     static func repairWorstEquipment(_ s: inout GameState, _ i: Int, level: Double) {
         var worst: (kind: String, key: String, index: Int)? = nil
         var worstCondition = 2.0
-        let eq = s.companies[i].value("eq")
+        let eq = s.companies[i].value(CompanyKey.equipment)
         for (id, r) in eq.object.sorted(by: { $0.key < $1.key }) where id != "fit" && r["cond"].double < worstCondition { worstCondition = r["cond"].double; worst = ("eq", id, 0) }
-        for (n, v) in s.companies[i].value("veh").array.enumerated() where v["cond"].double < worstCondition { worstCondition = v["cond"].double; worst = ("veh", "", n) }
+        for (n, v) in s.companies[i].value(CompanyKey.vehicles).array.enumerated() where v["cond"].double < worstCondition { worstCondition = v["cond"].double; worst = ("veh", "", n) }
         guard let w = worst else { return }
         let newCondition = level >= 2 ? 1.0 : max(worstCondition, 0.75)
         if w.kind == "eq" {
-            var e = s.companies[i].value("eq"); e[w.key]["cond"] = .number(newCondition); s.companies[i].set("eq", e)
+            var e = s.companies[i].value(CompanyKey.equipment); e[w.key]["cond"] = .number(newCondition); s.companies[i].set(CompanyKey.equipment, e)
         } else {
-            var v = s.companies[i].value("veh").array; v[w.index]["cond"] = .number(newCondition); s.companies[i].set("veh", .array(v))
+            var v = s.companies[i].value(CompanyKey.vehicles).array; v[w.index]["cond"] = .number(newCondition); s.companies[i].set(CompanyKey.vehicles, .array(v))
         }
     }
 
     static func breakEquipment(_ s: inout GameState, _ i: Int) {
         var keys: [(String, String, Int)] = []
-        for (id, _) in s.companies[i].value("eq").object.sorted(by: { $0.key < $1.key }) where id != "fit" { keys.append(("eq", id, 0)) }
-        for n in s.companies[i].value("veh").array.indices { keys.append(("veh", "", n)) }
+        for (id, _) in s.companies[i].value(CompanyKey.equipment).object.sorted(by: { $0.key < $1.key }) where id != "fit" { keys.append(("eq", id, 0)) }
+        for n in s.companies[i].value(CompanyKey.vehicles).array.indices { keys.append(("veh", "", n)) }
         guard !keys.isEmpty else { return }
         let pick = s.random.pick(keys)
-        if pick.0 == "eq" { var e = s.companies[i].value("eq"); e[pick.1]["cond"] = .number(e[pick.1]["cond"].double * 0.5); s.companies[i].set("eq", e) }
-        else { var v = s.companies[i].value("veh").array; v[pick.2]["cond"] = .number(v[pick.2]["cond"].double * 0.5); s.companies[i].set("veh", .array(v)) }
+        if pick.0 == "eq" { var e = s.companies[i].value(CompanyKey.equipment); e[pick.1]["cond"] = .number(e[pick.1]["cond"].double * 0.5); s.companies[i].set(CompanyKey.equipment, e) }
+        else { var v = s.companies[i].value(CompanyKey.vehicles).array; v[pick.2]["cond"] = .number(v[pick.2]["cond"].double * 0.5); s.companies[i].set(CompanyKey.vehicles, .array(v)) }
     }
 
     static func giveRaise(_ s: inout GameState, _ i: Int, fx: JSONValue, country: Country, currency: Currency) {
@@ -183,7 +183,7 @@ extension EventEngine {
         if s.companies[i].managerID != nil && raise > 0.09 && fx["stay"].isNull {
             s.companies[i].managerMonthlyWage = currency.roundedStep(s.companies[i].managerMonthlyWage * (1 + raise), about: 100)
         }
-        if !fx["stay"].isNull && !staff.isEmpty && !s.random.chance(fx["stay"].double) && !s.companies[i].value("flags")["noquit"].bool {
+        if !fx["stay"].isNull && !staff.isEmpty && !s.random.chance(fx["stay"].double) && !s.companies[i].value(CompanyKey.flags)["noquit"].bool {
             let leaver = staff[targets[0]]
             s.companies[i].staff = s.companies[i].staff.filter { $0.id != leaver.id }
             if var p = s.people[leaver.id] { p.employerID = 0; s.people[leaver.id] = p }

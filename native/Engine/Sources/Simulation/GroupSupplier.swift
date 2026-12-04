@@ -62,12 +62,12 @@ public extension GameEngine {
 
     @discardableResult
     mutating func releaseGroupSupplier(input: String) -> SettingResult {
-        applySetting(probe: { $0.rest["supAll"] ?? .null }) { s, _, _ in SupplyDeals.releaseGroupRule(&s, input: input) }
+        applySetting(probe: { $0.rest[StateKey.groupSupply] ?? .null }) { s, _, _ in SupplyDeals.releaseGroupRule(&s, input: input) }
     }
 
     @discardableResult
     mutating func setSupplierKeepsOwn(companyID: Int, input: String, own: Bool) -> SettingResult {
         applySetting(refuse: { SupplyDeals.groupRule($0, input: input) == nil ? "No shared supplier is set for this." : nil },
-                     probe: { $0.rest["supAll"] ?? .null }) { s, d, _ in SupplyDeals.setKeepsOwn(&s, d, companyID: companyID, input: input, own: own) }
+                     probe: { $0.rest[StateKey.groupSupply] ?? .null }) { s, d, _ in SupplyDeals.setKeepsOwn(&s, d, companyID: companyID, input: input, own: own) }
     }
 }

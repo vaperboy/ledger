@@ -29,14 +29,13 @@ struct SeasonSummary: ScreenSummary {
     let premium: Bool
     let ready: Int
     let ending: String?
-    let missed: String?
+    let settled: String?
     let nodes: [TierNode]
     let collection: [SeasonReward]
 
-    static func make(pass: SeasonPass, premium: Bool, today: Int) -> SeasonSummary {
+    static func make(pass: SeasonPass, premium: Bool, today: Int, settled: String?) -> SeasonSummary {
         let left: Int = pass.daysLeft(today: today)
         let ending: String? = pass.endingNote(today: today, isPlus: premium)
-        let missed: String? = ending == nil && left > SeasonPass.seasonDays - 7 ? pass.missedNote : nil
         let nodes: [TierNode] = (1...SeasonPass.tierCount).map { (t: Int) -> TierNode in
             TierNode(id: t, free: node(pass, .free, t, premium), premium: node(pass, .premium, t, premium))
         }
@@ -52,7 +51,7 @@ struct SeasonSummary: ScreenSummary {
             premium: premium,
             ready: pass.claimableCount(isPlus: premium),
             ending: ending,
-            missed: missed,
+            settled: ending == nil ? settled : nil,
             nodes: nodes,
             collection: SeasonRewards.all.filter { pass.owned.contains($0.id) && !hidden.contains($0.kind) }
         )

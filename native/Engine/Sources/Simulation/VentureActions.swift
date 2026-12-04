@@ -58,7 +58,7 @@ public extension GameEngine {
     @discardableResult
     mutating func changeBuilders(startupID: Int, by delta: Int) -> SettingResult {
         applySetting(refuse: { s in
-            guard let f = (s.rest["founded"]?.array ?? []).first(where: { $0["id"].int == startupID }), !f["sw16"].isNull else { return "This startup has no product to build." }
+            guard let f = (s.rest[StateKey.foundedStartups]?.array ?? []).first(where: { $0["id"].int == startupID }), !f["sw16"].isNull else { return "This startup has no product to build." }
             let n = (s.company(startupID).map { StartupModel.developers($0) } ?? f["sw16"]["devs"].int) + delta
             if n > 10 { return "Ten builders is the most." }
             if n < 0 { return "No builders left to let go." }
@@ -92,9 +92,6 @@ public extension GameEngine {
     @discardableResult
     mutating func toggleProductUse(startupID: Int, companyID: Int) -> Bool { var ok = false; update { s, _, _ in ok = Startups.toggleUse(&s, startupID: startupID, companyID: companyID) }; return ok }
     mutating func setProductInternalPrice(startupID: Int, percent: Double) { update { s, _, _ in Startups.setInternalPrice(&s, startupID: startupID, percent: percent) } }
-    func rivalTargetsForProduct(startupID: Int) -> [Startups.RivalTarget] { Startups.rivalTargets(state, startupID: startupID, data: data) }
-    @discardableResult
-    mutating func pitchProductToRival(startupID: Int, rivalID: Int) -> Bool? { var r: Bool?; update { s, d, _ in r = Startups.pitchToRival(&s, startupID: startupID, rivalID: rivalID, data: d) }; return r }
 
     var privateEquityOffersOnTable: [PrivateEquity.Offer] { PrivateEquity.offersOnTable(state) }
 
@@ -121,7 +118,7 @@ public extension GameEngine {
     mutating func counterBigMeetingOffer() -> Bool? { var r: Bool?; update { s, _, _ in r = BigMeeting.counter(&s) }; return r }
     @discardableResult
     mutating func walkAwayFromBigMeeting() -> SettingResult {
-        applySetting(probe: { $0.rest["bigOff"] ?? .null }) { s, _, _ in BigMeeting.walkAway(&s) }
+        applySetting(probe: { $0.rest[StateKey.bigOffer] ?? .null }) { s, _, _ in BigMeeting.walkAway(&s) }
     }
     var groupStakes: [GroupDeals.Stake] { GroupDeals.stakes(state) }
 }

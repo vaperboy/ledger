@@ -88,7 +88,7 @@ struct PhoneHome: View {
             screen(.roomy)
             screen(.snug)
             screen(.tight)
-            screen(.packed)
+            ScrollView { screen(.packed) }.scrollIndicators(.hidden)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .mbDockRoom()
@@ -142,7 +142,6 @@ struct PhoneHome: View {
         .accessibilityValue(badge > 0 ? "\(badge) new" : (dot ? "Today's question is waiting" : ""))
         .accessibilityHint(reason.map { "Locked. " + $0 } ?? "")
         .accessibilityAddTraits(.isButton)
-        .coachAnchor(.phoneInbox, enabled: app == .inbox)
         .draggable(app.rawValue)
         .dropDestination(for: String.self) { (items: [String], _: CGPoint) -> Bool in
             guard let raw = items.first, let moved = PhoneApp(rawValue: raw), moved != app else { return false }

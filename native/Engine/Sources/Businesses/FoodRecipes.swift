@@ -223,11 +223,11 @@ public enum FoodRecipes {
     }
 
     static func dropRecords(_ s: inout GameState, _ i: Int, except keep: Set<String>) {
-        let raw = s.companies[i].value("itemsv2")
+        let raw = s.companies[i].value(CompanyKey.items)
         guard !raw.isNull else { return }
         var o: [String: JSONValue] = [:]
         for (k, v) in raw.object where keep.contains(k) { o[k] = v }
-        s.companies[i].set("itemsv2", .object(o))
+        s.companies[i].set(CompanyKey.items, .object(o))
     }
 
     public static func weeklyTick(_ s: inout GameState, data: GameData, trades set: Set<String> = ItemTradeGroups.food) {

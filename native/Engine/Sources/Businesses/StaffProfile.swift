@@ -96,8 +96,8 @@ public enum StaffProfile {
         else if StaffPromises.promises(s, personID: staffID).contains(where: { $0.status == .fulfilled && s.week - ($0.resolvedWeek ?? 0) < 52 }) { good.append("what was promised to them was kept") }
         if StaffBehaviour.isDisengaged(m) { bad.append("has lost interest in the work") }
         if !m.value("flag").isNull { bad.append("there is a problem to sort out") }
-        if !co.value("mood").isNull {
-            if co.num("mood") < 40 { bad.append("the mood in the team is low") } else if co.num("mood") >= 75 { good.append("the team gets on well") }
+        if !co.value(CompanyKey.mood).isNull {
+            if co.num(CompanyKey.mood) < 40 { bad.append("the mood in the team is low") } else if co.num(CompanyKey.mood) >= 75 { good.append("the team gets on well") }
         }
         let word = m.noticeWeeks > 0 ? "Leaving" : (bad.count >= 2 || (!bad.isEmpty && good.isEmpty && gap > 0.1)) ? "Unhappy" : (!good.isEmpty && bad.isEmpty) ? "Happy" : !bad.isEmpty ? "Mixed" : "Content"
         return Mood(word: word, good: good, bad: bad)
@@ -192,7 +192,7 @@ public enum StaffProfile {
         let ranked = s.companies[i].staff.sorted { StaffModel.skill($0, person: s.people[$0.id], salesRoles: t.salesRoles) < StaffModel.skill($1, person: s.people[$1.id], salesRoles: t.salesRoles) }
         let gone = ranked.prefix(max(0, n)).map { $0.id }
         for id in gone { Dismissal.dismiss(&s, companyID: companyID, staffID: id, reason: .redundancy, data: data) }
-        s.companies[i].set("mood", max(0, (s.companies[i].value("mood").isNull ? 60 : s.companies[i].num("mood")) - 6))
+        s.companies[i].set(CompanyKey.mood, max(0, (s.companies[i].value(CompanyKey.mood).isNull ? 60 : s.companies[i].num(CompanyKey.mood)) - 6))
         s.note("\(s.companies[i].name) laid off \(gone.count) \(gone.count == 1 ? "person" : "people").", companyID: companyID)
         return gone
     }
@@ -213,7 +213,7 @@ public enum StaffProfile {
         guard let i = s.companyIndex(companyID), let k = s.companies[i].staff.firstIndex(where: { $0.id == staffID }), let n = s.people[staffID] else { return .unknown }
         let salesRoles = data.catalog.tables.salesRoles, role = s.companies[i].staff[k].role
         guard PayPlans.eligible(role: role, trade: s.companies[i].type, salesRoles: salesRoles), ["fix", "mix", "com"].contains(mode) else { return .notSales }
-        if mode == "com" && n.num("sec") > 0.65 && s.random.chance(0.6) && !s.companies[i].value("flags")["noquit"].bool {
+        if mode == "com" && n.num("sec") > 0.65 && s.random.chance(0.6) && !s.companies[i].value(CompanyKey.flags)["noquit"].bool {
             s.note("\(n.name) will not work on commission only and resigns.", tone: "bad", companyID: companyID)
             Dismissal.dismiss(&s, companyID: companyID, staffID: staffID, reason: .resignation, data: data)
             return .resigned

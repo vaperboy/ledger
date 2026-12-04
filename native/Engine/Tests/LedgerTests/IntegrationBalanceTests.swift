@@ -14,7 +14,7 @@ final class IntegrationBalanceTests: XCTestCase {
     func engine(_ trade: String = "bakery", weeks: Int = 3, seed: Int = 7) throws -> (GameEngine, Int) {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: seed)
         e.update { s, _, _ in Ledger.move(&s, .me, 200_000_000, why: "Test funds") }
-        guard case .success(let id) = e.startCompany(tradeID: trade, cityID: e.state.player.cityID, quickSetup: false) else { throw XCTSkip("could not start") }
+        guard case .success(let id) = e.startCompany(tradeID: trade, cityID: e.state.player.cityID, quickSetup: false) else { throw SetupFailure("could not start") }
         e.update { s, d, _ in _ = CompanySetup.quickSetupReport(&s, companyID: id, data: d, options: CompanySetup.SetupOptions(optionalEquipment: true)) }
         for _ in 0..<weeks { e.week() }
         var extra = 0
@@ -41,7 +41,7 @@ final class IntegrationBalanceTests: XCTestCase {
             guard let i = s.companyIndex(id), !s.companies[i].staff.isEmpty else { return }
             s.companies[i].staff[0].set("duty", NewItemOptions.advisorRole)
         }
-        guard e.hasMarketAdvisor(companyID: id) else { throw XCTSkip("no staff to give the duty") }
+        guard e.hasMarketAdvisor(companyID: id) else { throw SetupFailure("no staff to give the duty") }
     }
 
     func testEightWeekRunAfterAddingAnItemMatchesTheEstimate() throws {
@@ -187,7 +187,7 @@ final class IntegrationBalanceTests: XCTestCase {
             guard let chainID = Chains.make(&s, companyID: id, name: "Test Chain") else { return }
             if case .success(let n) = Chains.openStore(&s, chainID: chainID, cityID: s.company(id)!.cityID, size: 1, data: d, context: ctx) { newID = n }
         }
-        guard let n = newID else { throw XCTSkip("could not open a store") }
+        guard let n = newID else { throw SetupFailure("could not open a store") }
         XCTAssertGreaterThan(e.state.company(n)!.awareness, 10, "a brand-new name starts at 10; a known brand's store starts higher")
         XCTAssertLessThanOrEqual(e.state.company(n)!.awareness, 45)
     }
@@ -235,7 +235,7 @@ final class IntegrationBalanceTests: XCTestCase {
         e.update { s, _, _ in Ledger.move(&s, .me, 90_000_000, why: "Test funds") }
         let city = e.state.player.cityID
         guard case .success(let seller) = e.startCompany(tradeID: "webdev", cityID: city),
-              case .success(let buyer) = e.startCompany(tradeID: "cons", cityID: city) else { throw XCTSkip("could not start") }
+              case .success(let buyer) = e.startCompany(tradeID: "cons", cityID: city) else { throw SetupFailure("could not start") }
         for _ in 0..<14 { _ = e.nextDay() }
         let item = e.salesItems(companyID: seller)[0]
         XCTAssertEqual(e.setItemListedForGroup(companyID: seller, itemID: item.id, listed: true), .applied)

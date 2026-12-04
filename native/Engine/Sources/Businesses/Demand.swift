@@ -25,13 +25,13 @@ public enum DemandModel {
         apply("season", season(bd, w, for: co))
         apply("marketing", awarenessFactor(co))
         apply("chain", Competition.chainReachFactor(co, w))
-        apply("buzz", 1 + co.num("hype") * 0.006)
+        apply("buzz", 1 + co.num(CompanyKey.hype) * 0.006)
         apply("reputation", 0.6 + 0.8 * co.reputation / 100)
         let fame = LocalFame.demandFactor(w.state, city: co.cityID)
         if fame != 1 { apply("local name", fame) }
         let pe = Pricing.demandEffect(co, bd, w)
         D *= pe
-        let prem = co.value("prem")
+        let prem = co.value(CompanyKey.premises)
         if !prem.isNull, prem["loc"].double != 0, Competition.isFootTraffic(prem["kind"].string) { D *= prem["loc"].double }
         parts.append(("price", pe))
         apply("choices", Knobs.effect(co, bd, "d", w))
@@ -52,7 +52,7 @@ public enum DemandModel {
         if players != 1 { apply("players", players) }
         let fy = w.balance.firstYear.demandMultiplier(week: FirstYear.companyAge(co, week: w.state.week))
         if fy != 1 { apply("firstYear", fy) }
-        if co.value("franchise")["fran"].bool { D *= 1 + co.value("franchise")["brand"].double * 0.002 }
+        if co.value(CompanyKey.franchisee)["fran"].bool { D *= 1 + co.value(CompanyKey.franchisee)["brand"].double * 0.002 }
 
         var r = DemandResult(customers: max(0, D), parts: parts)
         applySteps(&r, co, bd, w)
@@ -68,7 +68,7 @@ public enum DemandModel {
     }
 
     static func modifier(_ co: Company, _ key: String) -> Double {
-        co.value("mods").array.filter { $0["k"].string == key }.reduce(1) { $0 * $1["m"].double } * (key == "cogsup" ? VolumeTenders.qualityUplift(co) : 1)
+        co.value(CompanyKey.modifiers).array.filter { $0["k"].string == key }.reduce(1) { $0 * $1["m"].double } * (key == "cogsup" ? VolumeTenders.qualityUplift(co) : 1)
     }
 
     static func season(_ bd: Trade, _ w: World, for co: Company? = nil) -> Double {
@@ -118,17 +118,17 @@ public enum DemandModel {
         if tf != 1 { r.parts.append(("tourists", jsRound(tf * 100) / 100)) }
         let drift = managerDrift(co, bd, w)
         if drift != 0 && r.customers != 0 { r.customers *= 1 - drift * 0.5 }
-        let salesHead = co.value("tm")["sales"].double
+        let salesHead = co.value(CompanyKey.teamHeads)["sales"].double
         if salesHead > 0 && r.customers != 0 { r.customers *= 1 + (0.035 + 0.055 * bd.businessShare) * salesHead }
         let chase = ManagerTargets.demandFactor(co, week: w.week)
         if chase != 1 && r.customers != 0 { r.customers *= chase }
         let homeKind = bd.premisesKind == "home"
-        if homeKind && (co.value("prem")["m2"].double > 0) && bd.businessShare >= 0.4 && r.customers != 0 { r.customers *= 1.06 }
-        if r.customers != 0, !w.state.rest["founded"].isNullOrEmpty {
+        if homeKind && (co.value(CompanyKey.premises)["m2"].double > 0) && bd.businessShare >= 0.4 && r.customers != 0 { r.customers *= 1.06 }
+        if r.customers != 0, !w.state.rest[StateKey.foundedStartups].isNullOrEmpty {
             let x = StartupProducts.effectNow(co, w.state, trade: bd)
             if x.d != 0 { r.customers *= 1 + x.d; r.parts.append(("own product", 1 + x.d)) }
         }
-        if homeKind && !(co.value("prem")["m2"].double > 0) && r.customers != 0 {
+        if homeKind && !(co.value(CompanyKey.premises)["m2"].double > 0) && r.customers != 0 {
             r.customers *= max(0.72, min(0.95, 0.72 + co.awareness * 0.005))
         }
         let kept = EquipmentOutage.compute(co, bd, w).kept
@@ -141,8 +141,8 @@ public enum DemandModel {
 
     static func managerDrift(_ co: Company, _ bd: Trade, _ w: World) -> Double {
         guard co.managerID != nil, w.state.people[co.managerID!] != nil, co.status == .open, bd.family != "club" else { return 0 }
-        let lastMeeting = co.value("meetW").isNull ? -1e9 : co.num("meetW")
-        let started = co.value("mgrW0").isNull ? Double(co.openedWeek ?? 0) : co.num("mgrW0")
+        let lastMeeting = co.value(CompanyKey.lastMeetingWeek).isNull ? -1e9 : co.num(CompanyKey.lastMeetingWeek)
+        let started = co.value(CompanyKey.managerStartWeek).isNull ? Double(co.openedWeek ?? 0) : co.num(CompanyKey.managerStartWeek)
         let since = Double(w.week) - max(lastMeeting, started)
         let weeks = since - 8
         if weeks <= 0 { return 0 }
@@ -152,7 +152,7 @@ public enum DemandModel {
     static func applyWaysToSell(_ r: inout DemandResult, _ co: Company, _ bd: Trade, _ w: World) {
         let ways = w.balance.salesWays[co.type] ?? []
         guard !ways.isEmpty || SalesChannel.takesContracts(co), co.status == .open, r.customers >= 0 else { return }
-        let s = co.value("sw33")
+        let s = co.value(CompanyKey.salesWays)
         let on = s["on"]
         let d0 = r.customers
         var f = 1.0
@@ -218,7 +218,7 @@ public enum DemandModel {
     static func touristSeason(_ co: Company, _ w: World) -> Double {
         let table = w.balance.tourismSeasonByCountry[co.countryCode] ?? Array(repeating: 1, count: 12)
         var f = table[GameCalendar.month(week: w.week)]
-        for e in w.state.rest["wx56"]?["ev"].array ?? [] {
+        for e in w.state.rest[StateKey.weatherEvents]?["ev"].array ?? [] {
             let wk = Double(w.week)
             if e["cc"].string == co.countryCode && wk >= e["w0"].double && wk < e["end"].double && (e["city"].isNull || e["city"].string == co.cityID) { f *= e["f"].double }
         }

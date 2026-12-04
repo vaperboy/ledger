@@ -17,7 +17,7 @@ public enum EventEngine {
         let costIndex = country.costIndex
         let h = co.monthlyHistory.suffix(3)
         let wk: Double = !h.isEmpty ? max(h.reduce(0) { $0 + $1.revenue } / (Double(h.count) * 4.35), 1000 * costIndex)
-                                    : (co.value("lastW").isNull ? 3000 * costIndex : max(co.lastWeekRevenue, 1000 * costIndex))
+                                    : (!co.hasLastWeek ? 3000 * costIndex : max(co.lastWeekRevenue, 1000 * costIndex))
         let pay = Payroll.weeklyCost(co, country: country)
         let eqv = co.num("eqv") != 0 ? co.num("eqv") : (CompanyFigures.equipmentBookValue(co) != 0 ? CompanyFigures.equipmentBookValue(co) : 50000 * costIndex)
         let v: [String: Double] = ["wk": wk, "pay": pay, "eqv": eqv, "co.eqc": co.num("eqc", 1), "co.q": co.quality, "co.mgrQ": co.num("mgrQ"),
@@ -26,9 +26,9 @@ public enum EventEngine {
     }
 
     static func situation(_ co: Company, wk: Double) -> [String: Double] {
-        let mood: Double = co.value("mood").isNull ? 60 : co.num("mood")
+        let mood: Double = co.value(CompanyKey.mood).isNull ? 60 : co.num(CompanyKey.mood)
         let cashWeeks: Double = clamp(co.cash / max(1, wk), -20, 52)
-        let util: Double = co.value("lastW")["util"].isNull ? 0.7 : clamp(co.value("lastW")["util"].double, 0, 1.5)
+        let util: Double = co.lastWeek.reportedUtilization.map { clamp($0, 0, 1.5) } ?? 0.7
         return ["co.mood": mood, "co.cashWk": cashWeeks, "co.util": util, "co.staffN": Double(co.staff.count)]
     }
 
@@ -55,7 +55,7 @@ public enum EventEngine {
 
     public static func spawn(_ s: inout GameState, companyIndex i: Int, library: EventLibrary, data: GameData, context fc: FinanceContext) {
         guard let bd = data.catalog[s.companies[i].type] else { return }
-        var cooldown = s.companies[i].value("flags")["evCool"].double
+        var cooldown = s.companies[i].value(CompanyKey.flags)["evCool"].double
         if cooldown > 0 {
             cooldown -= 1
             setFlag(&s, i, "evCool", cooldown)
@@ -82,7 +82,7 @@ public enum EventEngine {
                 }
                 continue
             }
-            if !e.options.isEmpty && s.companies[i].value("flags")["evCool"].double > 0 { continue }
+            if !e.options.isEmpty && s.companies[i].value(CompanyKey.flags)["evCool"].double > 0 { continue }
             if !e.options.isEmpty && !decisionRoom(s) { continue }
             if e.tone == "bad" && !takeBadSlot(&s, companyID: co.id, eventID: id) { continue }
             if !e.options.isEmpty { setFlag(&s, i, "evCool", cooldownWeeks(s, companyID: co.id, event: e)) }
@@ -136,9 +136,9 @@ public enum EventEngine {
     }
 
     static func setFlag(_ s: inout GameState, _ i: Int, _ key: String, _ v: Double) {
-        var flags = s.companies[i].value("flags")
+        var flags = s.companies[i].value(CompanyKey.flags)
         flags[key] = .number(v)
-        s.companies[i].set("flags", flags)
+        s.companies[i].set(CompanyKey.flags, flags)
     }
 
     static func mentionsStaff(_ e: GameEvent) -> Bool {
@@ -153,7 +153,7 @@ public enum EventEngine {
     static let packTrades: Set<String> = ["cons", "tutor", "carclean", "photo", "handy", "cleaning", "webdev", "mktg", "law", "acctfirm", "staffing", "barber"]
     static func soloAllowed(_ id: String, _ co: Company) -> Bool {
         if soloCustomerEvents.contains(id) { return true }
-        if soloMarketingEvents.contains(id) { return co.value("mkt").object.values.contains { $0["b"].double > 0 } }
+        if soloMarketingEvents.contains(id) { return co.value(CompanyKey.marketing).object.values.contains { $0["b"].double > 0 } }
         if let trade = id.split(separator: "_").first, id.contains("_"), packTrades.contains(String(trade)) { return true }
         return false
     }
@@ -161,8 +161,8 @@ public enum EventEngine {
     static func pickEquipmentName(_ s: inout GameState, companyIndex i: Int, data: GameData) -> String {
         let co = s.companies[i]
         guard let bd = data.catalog[co.type] else { return "A key machine" }
-        let vehicles = co.value("veh").array.map { $0["eq"].string }
-        let names = bd.equipment.filter { $0.vehicleModels != nil ? vehicles.contains($0.id) : !co.value("eq")[$0.id].isNull }.map { $0.name }
+        let vehicles = co.value(CompanyKey.vehicles).array.map { $0["eq"].string }
+        let names = bd.equipment.filter { $0.vehicleModels != nil ? vehicles.contains($0.id) : !co.value(CompanyKey.equipment)[$0.id].isNull }.map { $0.name }
         return names.isEmpty ? "A key machine" : s.random.pick(names)
     }
 
@@ -198,7 +198,7 @@ public enum EventEngine {
             s.note(title, tone: e.tone, companyID: co.id)
             return
         }
-        if e.lawyerHelps && co.value("law")["own"].bool { title += " Your law firm handles it, costs drop." }
+        if e.lawyerHelps && co.value(CompanyKey.lawyer)["own"].bool { title += " Your law firm handles it, costs drop." }
         let options = e.options.map { JSONValue.option($0.label, $0.detail, effects: resolve($0.effects, ctx, currency: cur).object) }
         let decision = decider(co, options: options, state: s, data: data)
         if decision == .manager {
@@ -252,7 +252,7 @@ public enum EventEngine {
             return fx["loss"].double != 0 || (e.category == "bi" && fx["close"].double != 0) || risks(fx["gamble"]["ok"]) || risks(fx["gamble"]["bad"])
         }
         guard e.options.contains(where: { (o: GameEvent.Option) -> Bool in risks(o.effects) }) else { return "" }
-        if co.value("ins")[e.category].bool {
+        if co.value(CompanyKey.insurance)[e.category].bool {
             return "Your \(name) insurance covers most of a loss, after an excess of \(currency.display(currency.scaledPrice(10000)))."
         }
         return "You have no \(name) insurance, so a loss comes out of your account. Cover is switched on in Atlas Insurance."
@@ -268,7 +268,7 @@ public enum EventEngine {
     }
 
     static func lastNote(_ s: GameState) -> (count: Int, text: String, tone: String) {
-        let lines: [JSONValue] = s.rest["rep"]?["ev"].array ?? []
+        let lines: [JSONValue] = s.rest[StateKey.weekReport]?["ev"].array ?? []
         return (lines.count, lines.last?["t"].string ?? "", lines.last?["tone"].string ?? "n")
     }
 
@@ -284,7 +284,7 @@ public enum EventEngine {
     static func decider(_ co: Company, options: [JSONValue], state s: GameState, data: GameData) -> Decider {
         guard co.managerID != nil, s.people[co.managerID!] != nil else { return .owner }
         let cost = options.map { max(abs($0["fx"]["cash"].double), abs($0["fx"]["loss"].double), $0["fx"]["fine"].double) }.max() ?? 0
-        let big = s.rest["group"]?["big"].double ?? 5_000_000
+        let big = s.rest[StateKey.groupLeadership]?["big"].double ?? 5_000_000
         if cost > big { return .owner }
         return ManagerModel.withinBudget(co, amount: cost, s, data: data) ? .manager : .owner
     }

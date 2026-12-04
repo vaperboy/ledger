@@ -40,18 +40,18 @@ public extension KnobChange {
 
         var proposed = s
         var waiting: [String] = []
-        var knobs = proposed.companies[i].value("knob"); knobs[knobID] = .number(Double(value)); proposed.companies[i].set("knob", knobs)
+        var knobs = proposed.companies[i].value(CompanyKey.knobs); knobs[knobID] = .number(Double(value)); proposed.companies[i].set(CompanyKey.knobs, knobs)
         let gained: [KnobOption] = k.isMulti
             ? k.options.enumerated().filter { (value & ~old) & (1 << $0.offset) != 0 }.map { $0.element }
             : (value != old ? [k.options[value]] : [])
-        var docs = proposed.companies[i].value("docs")
+        var docs = proposed.companies[i].value(CompanyKey.documents)
         for o in gained {
             for id in o.requiredDocs where !Knobs.documentOK(co, id) {
                 docs[id] = .object(["st": .string("ok")])
                 if !waiting.contains(o.name) { waiting.append(o.name) }
             }
         }
-        proposed.companies[i].set("docs", docs)
+        proposed.companies[i].set(CompanyKey.documents, docs)
 
         var nowW: [Week] = [], afterW: [Week] = []
         for ahead in 0..<previewHorizon {

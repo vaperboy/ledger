@@ -5,15 +5,11 @@ import Finance
 
 extension SupplyDeals {
     public static func groupRule(_ s: GameState, input: String) -> SupplierSwitch? {
-        decode((s.rest["supAll"] ?? .null)[input]["c"])
-    }
-
-    public static func groupRuleInputs(_ s: GameState) -> [String] {
-        (s.rest["supAll"] ?? .null).object.keys.sorted()
+        decode((s.rest[StateKey.groupSupply] ?? .null)[input]["c"])
     }
 
     public static func keepsOwn(_ s: GameState, companyID: Int, input: String) -> Bool {
-        (s.rest["supAll"] ?? .null)[input]["own"].array.contains { $0.int == companyID }
+        (s.rest[StateKey.groupSupply] ?? .null)[input]["own"].array.contains { $0.int == companyID }
     }
 
     public static func buys(_ d: GameData, _ co: Company, input: String) -> Bool {
@@ -38,9 +34,9 @@ extension SupplyDeals {
     @discardableResult
     public static func setGroupRule(_ s: inout GameState, _ d: GameData, input: String, _ change: SupplierSwitch) -> ChainPlan {
         let plan0 = groupPlan(s, d, input: input, change)
-        var all = s.rest["supAll"] ?? .object([:])
-        all[input] = .object(["c": encode(change), "own": (s.rest["supAll"] ?? .null)[input]["own"]])
-        s.rest["supAll"] = all
+        var all = s.rest[StateKey.groupSupply] ?? .object([:])
+        all[input] = .object(["c": encode(change), "own": (s.rest[StateKey.groupSupply] ?? .null)[input]["own"]])
+        s.rest[StateKey.groupSupply] = all
         var lines = plan0.lines
         for n in lines.indices where lines[n].changes && lines[n].reason == nil {
             let r = perform(&s, d, companyID: lines[n].storeID, input: input, to: change)
@@ -53,20 +49,20 @@ extension SupplyDeals {
     }
 
     public static func releaseGroupRule(_ s: inout GameState, input: String) {
-        var all = s.rest["supAll"] ?? .object([:])
+        var all = s.rest[StateKey.groupSupply] ?? .object([:])
         var o = all.object
         o.removeValue(forKey: input)
         all = .object(o)
-        s.rest["supAll"] = o.isEmpty ? nil : all
+        s.rest[StateKey.groupSupply] = o.isEmpty ? nil : all
     }
 
     public static func setKeepsOwn(_ s: inout GameState, _ d: GameData, companyID: Int, input: String, own: Bool) {
         guard let change = groupRule(s, input: input) else { return }
-        var ids: [JSONValue] = (s.rest["supAll"] ?? .null)[input]["own"].array.filter { $0.int != companyID }
+        var ids: [JSONValue] = (s.rest[StateKey.groupSupply] ?? .null)[input]["own"].array.filter { $0.int != companyID }
         if own { ids.append(.number(Double(companyID))) }
-        var all = s.rest["supAll"] ?? .object([:])
+        var all = s.rest[StateKey.groupSupply] ?? .object([:])
         all[input] = .object(["c": encode(change), "own": .array(ids)])
-        s.rest["supAll"] = all
+        s.rest[StateKey.groupSupply] = all
         guard !own, let co = s.company(companyID), co.status.isLive, !isCurrent(s, co, input: input, change), governedBy(s, co, input: input) == nil else { return }
         var committed: [Int: Double] = [:]
         if problem(s, d, store: co, input: input, change, committed: &committed) == nil { _ = perform(&s, d, companyID: companyID, input: input, to: change) }

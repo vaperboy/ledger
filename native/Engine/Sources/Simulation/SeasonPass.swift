@@ -1,6 +1,16 @@
 import Foundation
 import GameCore
 
+public struct SeasonSettlement: Codable, Equatable, Sendable {
+    public var season: Int
+    public var keys: [String]
+
+    public init(season: Int, keys: [String]) {
+        self.season = season
+        self.keys = keys
+    }
+}
+
 public struct SeasonPass: Codable, Equatable, Sendable {
 
     public static let seasonDays = SeasonCatalog.days(months: SeasonCatalog.monthsPerSeason)
@@ -16,7 +26,7 @@ public struct SeasonPass: Codable, Equatable, Sendable {
     public var claimed: Set<String>
     public var owned: Set<String>
     public var equipped: [String: String]
-    public var missedFree: Int?
+    public var settlement: SeasonSettlement?
     public var activeSave: String?
     public var otherLooks: [String: [String: String]]?
     public var refunded: Set<String>?
@@ -28,7 +38,7 @@ public struct SeasonPass: Codable, Equatable, Sendable {
     }
 
     enum CodingKeys: String, CodingKey {
-        case season, earned, carried, boughtTiers, owedXP, claimed, owned, equipped, missedFree, activeSave, otherLooks, refunded
+        case season, earned, carried, boughtTiers, owedXP, claimed, owned, equipped, settlement, activeSave, otherLooks, refunded
     }
 
     private struct Legacy: Decodable { var xp: Int? }
@@ -44,7 +54,7 @@ public struct SeasonPass: Codable, Equatable, Sendable {
         claimed = try c.decodeIfPresent(Set<String>.self, forKey: .claimed) ?? []
         owned = try c.decodeIfPresent(Set<String>.self, forKey: .owned) ?? []
         equipped = try c.decodeIfPresent([String: String].self, forKey: .equipped) ?? [:]
-        missedFree = try c.decodeIfPresent(Int.self, forKey: .missedFree)
+        settlement = try c.decodeIfPresent(SeasonSettlement.self, forKey: .settlement)
         activeSave = try c.decodeIfPresent(String.self, forKey: .activeSave)
         otherLooks = try c.decodeIfPresent([String: [String: String]].self, forKey: .otherLooks)
         refunded = try c.decodeIfPresent(Set<String>.self, forKey: .refunded)
@@ -65,7 +75,7 @@ public struct SeasonPass: Codable, Equatable, Sendable {
     public mutating func rollover(today: Int) -> Bool {
         let idx: Int = Self.seasonIndex(today: today)
         guard idx > season else { return false }
-        missedFree = unclaimedFree
+        settlement = SeasonSettlement(season: seasonNumber, keys: earnedUnclaimed)
         restart(at: idx)
         return true
     }
@@ -74,7 +84,7 @@ public struct SeasonPass: Codable, Equatable, Sendable {
     public mutating func follow(serverSeason number: Int) -> Bool {
         let idx: Int = max(0, number - 1)
         guard idx != season else { return false }
-        missedFree = idx > season ? unclaimedFree : nil
+        settlement = idx > season ? SeasonSettlement(season: seasonNumber, keys: earnedUnclaimed) : nil
         restart(at: idx)
         return true
     }
@@ -83,8 +93,28 @@ public struct SeasonPass: Codable, Equatable, Sendable {
         season = idx; earned = 0; carried = 0; boughtTiers = 0; claimed = []
     }
 
-    public var unclaimedFree: Int {
-        (1...Self.tierCount).filter { reward(.free, tier: $0) != nil && $0 <= tier && !isClaimed(.free, tier: $0) }.count
+    public var earnedUnclaimed: [String] {
+        guard tier > 0 else { return [] }
+        return (1...tier).flatMap { (t: Int) -> [String] in
+            [Track.free, .premium].filter { (k: Track) -> Bool in reward(k, tier: t) != nil && !isClaimed(k, tier: t) }.map { (k: Track) -> String in Self.key(k, t) }
+        }
+    }
+
+    public struct SettledReward: Equatable, Sendable {
+        public var reward: SeasonReward
+        public var track: Track
+        public var tier: Int
+    }
+
+    public mutating func takeSettlement(premium: Bool, today: Int = SeasonCatalog.today()) -> [SettledReward] {
+        guard let s = settlement else { return [] }
+        settlement = nil
+        return s.keys.compactMap { (key: String) -> SettledReward? in
+            guard let track = Track(rawValue: String(key.prefix(1))), let t = Int(key.dropFirst()), track == .free || premium,
+                  let r = SeasonRewards.reward(track, tier: t, season: s.season, today: today) else { return nil }
+            owned.insert(r.id)
+            return SettledReward(reward: r, track: track, tier: t)
+        }
     }
 
     public func endingNote(today: Int, isPlus: Bool) -> String? {
@@ -92,16 +122,17 @@ public struct SeasonPass: Codable, Equatable, Sendable {
         guard left <= 7 else { return nil }
         let open: Int = claimableCount(isPlus: isPlus)
         let when: String = left <= 1 ? "tomorrow" : "in \(left) days"
-        if open > 0 { return "\(open) \(open == 1 ? "reward is" : "rewards are") waiting. The season ends \(when), and what you have not claimed is lost." }
+        if open > 0 { return "\(open) \(open == 1 ? "reward is" : "rewards are") waiting. The season ends \(when); anything you have earned but not claimed is added to your account then." }
         if isComplete { return nil }
         return "The season ends \(when). You are at tier \(tier) of \(Self.tierCount); the next tier is \(xpToNextTier) XP away."
     }
 
     public var xpToNextTier: Int { isComplete ? 0 : Self.xpPerTier - xpIntoTier }
 
-    public var missedNote: String? {
-        guard let n = missedFree, n > 0 else { return nil }
-        return "Last season ended with \(n) free \(n == 1 ? "reward" : "rewards") unclaimed. Claim before the season ends to keep them."
+    public static func settledNote(_ rewards: [SettledReward]) -> String? {
+        guard !rewards.isEmpty else { return nil }
+        let n: Int = rewards.count
+        return "Last season ended with \(n) earned \(n == 1 ? "reward" : "rewards") unclaimed. \(n == 1 ? "It is" : "They are") now in your account."
     }
 
     public static func tier(forXP xp: Int) -> Int { min(tierCount, max(0, xp) / xpPerTier) }

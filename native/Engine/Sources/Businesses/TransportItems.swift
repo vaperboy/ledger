@@ -46,12 +46,12 @@ public enum TransportItems {
         var p = PoolCosts()
         let mc = RentalUnits.upkeepRate
         let tables = w.catalog.tables, country = w.country(co), cur = w.currency(co)
-        let util = co.value("lastW")["util"].double
+        let util = co.lastWeek.utilization
         for id in spec.pools {
             guard let e = bd.allEquipment.first(where: { $0.id == id }) else { continue }
             let life = max(1, e.lifeYears)
             if e.vehicleModels != nil {
-                for v in co.value("veh").array where v["eq"].string == id {
+                for v in co.value(CompanyKey.vehicles).array where v["eq"].string == id {
                     let cost = v["cost"].double
                     switch v["mode"].string {
                     case "lease": p.lease += v["lease"].double
@@ -69,7 +69,7 @@ public enum TransportItems {
                 }
             } else {
                 let count = max(1, CapacityModel.equipmentCount(co, e))
-                let rec = co.value("eq")[id]
+                let rec = co.value(CompanyKey.equipment)[id]
                 let total = rec["cost"].isNull ? e.cost * count : rec["cost"].double
                 p.depreciation += total / life / 52
                 p.upkeep += total * mc / 52
@@ -207,10 +207,10 @@ public enum TransportItems {
         if mw > 0 { let f = max(0.05, 1 - keptWeight) / mw; for k in managed.indices { managed[k].ratio *= f } }
         kept.append(contentsOf: managed)
         SalesItems.store(&s, i, kept)
-        var rec = s.companies[i].value("itemsv2").isNull ? [:] : s.companies[i].value("itemsv2").object
+        var rec = s.companies[i].value(CompanyKey.items).isNull ? [:] : s.companies[i].value(CompanyKey.items).object
         let live = Set(kept.map { $0.id })
         for id in rec.keys where isManaged(id) && !live.contains(id) { rec.removeValue(forKey: id) }
-        s.companies[i].set("itemsv2", .object(rec))
+        s.companies[i].set(CompanyKey.items, .object(rec))
         let mt = SalesItems.marketTicket(s.companies[i], bd, w)
         for it in managed where it.id.hasPrefix(extraPrefix) {
             guard let k = Int(it.id.dropFirst(extraPrefix.count)), k < spec.extras.count else { continue }

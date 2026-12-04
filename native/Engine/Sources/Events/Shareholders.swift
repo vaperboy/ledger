@@ -43,39 +43,34 @@ public enum Shareholders {
     }
     public static func holders(_ s: GameState, companyID: Int) -> [Holder] {
         guard let co = s.company(companyID) else { return [] }
-        return co.value("holders").array.filter { $0["pct"].double > 0 }.map { var h = $0; let p = profile(&h, seed: s.seed, week: s.week); return Holder(name: h["name"].string, pct: h["pct"].double, profile: p, mood: h["sat"].double) }
+        return co.value(CompanyKey.shareholders).array.filter { $0["pct"].double > 0 }.map { var h = $0; let p = profile(&h, seed: s.seed, week: s.week); return Holder(name: h["name"].string, pct: h["pct"].double, profile: p, mood: h["sat"].double) }
     }
-    public static func averageMood(_ s: GameState, companyID: Int) -> Double {
-        let hs = holders(s, companyID: companyID)
-        if hs.isEmpty { return 60 }
-        return hs.reduce(0) { $0 + $1.mood * $1.pct } / max(0.01, hs.reduce(0) { $0 + $1.pct })
-    }
-    public static func policy(_ co: Company) -> String { co.str("dp27", "none") }
+    public static func policy(_ co: Company) -> String { co.str(CompanyKey.dividendPolicy, "none") }
     public static func blockedUntil(_ co: Company) -> Int? { co.value("block27").isNull ? nil : co.int("block27") }
     public static func isBlocked(_ s: GameState, companyID: Int) -> Bool { (s.company(companyID).flatMap { blockedUntil($0) } ?? 0) > s.week }
     public static func buyBackPrice(_ s: GameState, companyID: Int, holder name: String, data: GameData) -> Double? {
         guard let co = s.company(companyID), let h = holders(s, companyID: companyID).first(where: { $0.name == name }) else { return nil }
-        if co.value("holders").array.contains(where: { $0["name"].string == name && $0["jv"].bool }) { return nil }
+        if co.value(CompanyKey.shareholders).array.contains(where: { $0["name"].string == name && $0["jv"].bool }) { return nil }
         let v0 = max(0, Valuation.companyValue(co, state: s, trades: data.catalog))
         return (v0 * h.pct / 100 * (h.mood < 40 ? 1.0 : 1.12) / 1000).rounded() * 1000
     }
 
     public static func setPolicy(_ s: inout GameState, companyID: Int, policy p: String) {
         guard let i = s.companyIndex(companyID), policies.contains(p) else { return }
-        s.companies[i].set("dp27", p)
-        for c in s.chainStores(of: s.companies[i]) { if let k = s.companyIndex(c.id) { s.companies[k].set("dp27", p) } }
+        s.companies[i].set(CompanyKey.dividendPolicy, p)
+        for c in s.chainStores(of: s.companies[i]) { if let k = s.companyIndex(c.id) { s.companies[k].set(CompanyKey.dividendPolicy, p) } }
     }
 
     @discardableResult
     public static func buyBack(_ s: inout GameState, companyID: Int, holder name: String, data: GameData) -> Bool {
         guard let i = s.companyIndex(companyID), let price = buyBackPrice(s, companyID: companyID, holder: name, data: data), Payments.liquid(s) >= price else { return false }
-        let list = s.companies[i].value("holders").array
+        let list = s.companies[i].value(CompanyKey.shareholders).array
         guard let k = list.firstIndex(where: { $0["name"].string == name }) else { return false }
         let h = list[k]
         Payments.playerPays(&s, price, label: "Bought \(name)'s stake in \(s.companies[i].name)", companyID: companyID)
         CapTable.buyFromHolder(&s, i, holder: name)
         if h["pct"].double >= 20 {
-            var f = s.companies[i].value("flags"); f["boardSeat"] = .number(max(0, (f["boardSeat"].isNull ? 1 : f["boardSeat"].double) - 1)); s.companies[i].set("flags", f)
+            var f = s.companies[i].value(CompanyKey.flags); f["boardSeat"] = .number(max(0, (f["boardSeat"].isNull ? 1 : f["boardSeat"].double) - 1)); s.companies[i].set(CompanyKey.flags, f)
         }
         s.note("You now own \(Int(saturating: s.companies[i].ownership.rounded()))% of \(s.companies[i].name).", tone: "good", companyID: companyID)
         return true
@@ -89,9 +84,9 @@ public enum Shareholders {
         return b > 0 ? a / b - 1 : nil
     }
     static func bump(_ s: inout GameState, _ i: Int, _ v: Double) {
-        var list = s.companies[i].value("holders").array
+        var list = s.companies[i].value(CompanyKey.shareholders).array
         for k in list.indices { _ = profile(&list[k], seed: s.seed, week: s.week); list[k]["sat"] = .number(clamp(list[k]["sat"].double + v, 0, 100)) }
-        s.companies[i].set("holders", .array(list))
+        s.companies[i].set(CompanyKey.shareholders, .array(list))
     }
 
     static func quarter(_ s: inout GameState, _ i: Int, data: GameData, context fc: FinanceContext) {
@@ -117,7 +112,7 @@ public enum Shareholders {
             }
         }
         s.companies[i].set("dq27", .object(["w": .number(Double(s.week)), "paid": .number(paid), "pr": .number(pr)]))
-        var list = s.companies[i].value("holders").array
+        var list = s.companies[i].value(CompanyKey.shareholders).array
         let idx = list.indices.filter { list[$0]["pct"].double > 0 }
         if idx.isEmpty { return }
         let g = yearOnYear(s.companies[i])
@@ -134,17 +129,17 @@ public enum Shareholders {
             if kind == "exit" { let yrs = Double(s.week - list[k]["w0"].int) / 52; d += yrs > 3 ? -5 : (g ?? 0) > 0.08 ? 3 : 0 }
             if kind == "quiet" { d *= 0.5 }
             if below > 0 { d -= 6 * Double(below) }
-            if s.companies[i].managerID != nil, s.companies[i].value("mood").double < 35, !s.companies[i].value("mood").isNull { d -= 2 }
+            if s.companies[i].managerID != nil, s.companies[i].value(CompanyKey.mood).double < 35, !s.companies[i].value(CompanyKey.mood).isNull { d -= 2 }
             list[k]["sat"] = .number(clamp(jsRound(list[k]["sat"].double + d), 0, 100))
         }
-        s.companies[i].set("holders", .array(list))
+        s.companies[i].set(CompanyKey.shareholders, .array(list))
         maybeDemand(&s, i, data: data, context: fc)
     }
 
     static func maybeDemand(_ s: inout GameState, _ i: Int, data: GameData, context fc: FinanceContext) {
         let co = s.companies[i]
         if s.week < co.int("dm27") { return }
-        var list = co.value("holders").array.filter { $0["pct"].double > 0 }
+        var list = co.value(CompanyKey.shareholders).array.filter { $0["pct"].double > 0 }
         guard let ix = list.indices.filter({ list[$0]["sat"].double < 38 }).max(by: { list[$0]["pct"].double < list[$1]["pct"].double }) else { return }
         var unhappy = list[ix]
         s.companies[i].set("dm27", s.week + 26)
@@ -201,7 +196,7 @@ public enum Shareholders {
             if idx == 0 || idx == 1 {
                 let amt = idx == 0 ? d["amt"].double : (d["amt"].double / 2000).rounded() * 1000
                 let r = Payments.payDividend(&s, companyID: id, amount: amt)
-                if r == .ok { if idx == 0 { s.companies[i].set("dp27", "mid") }; bump(&s, i, idx == 0 ? 18 : 8) }
+                if r == .ok { if idx == 0 { s.companies[i].set(CompanyKey.dividendPolicy, "mid") }; bump(&s, i, idx == 0 ? 18 : 8) }
                 else { s.note("\(co.name) could not pay: not enough cash.", tone: "bad", companyID: id); bump(&s, i, -4) }
                 return
             }
@@ -248,7 +243,7 @@ public enum Shareholders {
             completeHolderSale(&s, i, d, data: data)
         case "exit":
             let hn = d["hn"].string
-            let list = co.value("holders").array
+            let list = co.value(CompanyKey.shareholders).array
             if idx == 0, let k = list.firstIndex(where: { $0["name"].string == hn }) {
                 let h = list[k], amt = d["amt"].double
                 if Payments.liquid(s) < amt { s.note("You do not have \(fc.currency(co.countryCode, s).display(amt)) to buy the stake.", tone: "bad", companyID: id); refused(&s, i, d, data: data, context: fc); return }
@@ -269,7 +264,7 @@ public enum Shareholders {
         if pw.kind == .control {
             s.note("The other owners of \(co.name) outvoted you.", tone: "bad", companyID: co.id)
             switch d["kind"].string {
-            case "div": _ = Payments.payDividend(&s, companyID: co.id, amount: d["amt"].double); s.companies[i].set("dp27", "mid")
+            case "div": _ = Payments.payDividend(&s, companyID: co.id, amount: d["amt"].double); s.companies[i].set(CompanyKey.dividendPolicy, "mid")
             case "growth":
                 _ = Payments.companyPays(&s, companyID: co.id, amount: d["amt"].double, category: "mkt", label: "Marketing push forced by the owners")
                 s.companies[i].awareness = min(100, s.companies[i].awareness + 8)
@@ -284,7 +279,7 @@ public enum Shareholders {
             s.note("The other owners of \(co.name) will block share sales, a sale of the company and mergers for half a year.", tone: "bad", companyID: co.id)
             return
         }
-        let list = s.companies[i].value("holders").array
+        let list = s.companies[i].value(CompanyKey.shareholders).array
         guard let k = list.indices.filter({ list[$0]["sat"].double < 40 }).max(by: { list[$0]["pct"].double < list[$1]["pct"].double }), s.random.chance(0.5) else { return }
         let old = list[k]["name"].string
         var buyer = "", gid = JSONValue.null, gname = ""
@@ -313,10 +308,10 @@ public enum Shareholders {
         if !d["g"].isNull { extra = ["g27": d["g"], "k27": "exit", "sat": 45] }
         let moved = CapTable.holderSells(&s, i, holder: old, shares: nil, to: buyer, extra: extra)
         guard moved > 0 else { return }
-        if var list = Optional(s.companies[i].value("holders").array), let k = list.firstIndex(where: { $0["name"].string == buyer }) {
+        if var list = Optional(s.companies[i].value(CompanyKey.shareholders).array), let k = list.firstIndex(where: { $0["name"].string == buyer }) {
             list[k]["w0"] = .number(Double(s.week))
             _ = profile(&list[k], seed: s.seed, week: s.week)
-            s.companies[i].set("holders", .array(list))
+            s.companies[i].set(CompanyKey.shareholders, .array(list))
         }
         if d["gn"].string.isEmpty { s.note("\(old) sold its stake in \(co.name) to \(buyer).", tone: "n", companyID: co.id) }
         else { s.addMessage(from: "Shareholders of \(co.name)", title: "\(buyer) now owns a stake in \(co.name)", body: "\(old) sold its stake to \(buyer), a competitor. They will want a say, and may try to buy the rest.", companyID: co.id, tone: "bad") }

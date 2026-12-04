@@ -84,20 +84,20 @@ extension ManagerModel {
         let cur = World(state: s, data: data).currency(co)
         switch code {
         case "price-":
-            if chain != nil { Chains.setStoreRule(&s, companyID: companyID, rule: .priceSteps(max(-1, co.value("off")["price"].double - 1))) } else { s.companies[i].priceLevel = max(-3, co.priceLevel - 1) }
+            if chain != nil { Chains.setStoreRule(&s, companyID: companyID, rule: .priceSteps(max(-1, co.value(CompanyKey.storeRules)["price"].double - 1))) } else { s.companies[i].priceLevel = max(-3, co.priceLevel - 1) }
         case "mkt+":
-            var m = co.value("mkt")
+            var m = co.value(CompanyKey.marketing)
             for (k, v) in m.object { m[k]["b"] = .number(jsRound(v["b"].double * 1.5)) }
-            s.companies[i].set("mkt", m)
-        case "mkt0": s.companies[i].set("mkt", .object([:]))
+            s.companies[i].set(CompanyKey.marketing, m)
+        case "mkt0": s.companies[i].set(CompanyKey.marketing, .object([:]))
         case "hire": return "hire"
         case "self": s.companies[i].ownerHours = max(co.ownerHours, 20)
         case "sell": listForSale(&s, companyID: companyID)
         case "stock":
-            if chain != nil { Chains.setStoreRule(&s, companyID: companyID, rule: .ordering(2)) } else { s.companies[i].set("stockPol", 2) }
+            if chain != nil { Chains.setStoreRule(&s, companyID: companyID, rule: .ordering(2)) } else { s.companies[i].set(CompanyKey.stockPolicy, 2) }
         case "asst":
-            var a = co.value("asst")
-            if a["npc"].int != 0 { var d = a["duties"].array.map { $0.string }; if !d.contains("equip") { d = Array(d.suffix(1)) + ["equip"] }; a["duties"] = .array(d.map { .string($0) }); s.companies[i].set("asst", a) }
+            var a = co.value(CompanyKey.assistant)
+            if a["npc"].int != 0 { var d = a["duties"].array.map { $0.string }; if !d.contains("equip") { d = Array(d.suffix(1)) + ["equip"] }; a["duties"] = .array(d.map { .string($0) }); s.companies[i].set(CompanyKey.assistant, a) }
         case "course":
             Payments.companyPays(&s, companyID: companyID, amount: cur.scaledPrice(4000) * Double(max(1, co.staff.count)), category: "oth", label: "Staff training")
             s.companies[i].quality = min(100, s.companies[i].quality + 4)
@@ -118,7 +118,7 @@ extension ManagerModel {
         case "cash": best = s.cash > abs(co.num("wkD")) * 8 ? 1 : 0
         case "mgr": best = co.staff.count >= 3 ? 0 : 1
         case "loss": best = hist.suffix(6).filter { $0.profit < 0 }.count >= 5 ? 0 : 1
-        case "stock": best = co.value("asst")["npc"].int != 0 ? 1 : 0
+        case "stock": best = co.value(CompanyKey.assistant)["npc"].int != 0 ? 1 : 0
         case "rating": best = co.staff.contains { $0.noticeWeeks > 0 } ? 1 : 0
         default: break
         }
@@ -205,9 +205,9 @@ extension ManagerModel {
     static func boardsWeekly(_ s: inout GameState, data: GameData) {
         for i in s.companies.indices {
             let co0 = s.companies[i]
-            guard co0.status == .open, !co0.value("lastW").isNull else { continue }
+            guard co0.status == .open, co0.hasLastWeek else { continue }
             var rw = co0.value("rw12").array.map { $0.double }
-            rw.append(jsRound(co0.value("lastW")["rev"].double)); rw = Array(rw.suffix(10))
+            rw.append(jsRound(co0.lastWeek.revenue)); rw = Array(rw.suffix(10))
             s.companies[i].set("rw12", .array(rw.map { .number($0) }))
             let wkD = co0.cash - (co0.value("cashPrev").isNull ? co0.cash : co0.num("cashPrev"))
             s.companies[i].set("wkD", wkD); s.companies[i].set("cashPrev", co0.cash)
@@ -240,7 +240,7 @@ extension ManagerModel {
             let r = Pricing.rating(co)
             let rth = Array((co.value("rth12").array.map { $0.double } + [r]).suffix(5))
             s.companies[i].set("rth12", .array(rth.map { .number($0) }))
-            if rth.count >= 5 && rth[0] - r >= 0.4 && co.int("rvN") >= 20 {
+            if rth.count >= 5 && rth[0] - r >= 0.4 && co.int(CompanyKey.reviewCount) >= 20 {
                 emergency(&s, companyID: co.id, kind: "rating", why: "The rating fell from \(NumberStyle.home.number(rth[0], decimals: 1)) to \(NumberStyle.home.number(r, decimals: 1)) in a month.", data: data)
             }
         }
@@ -281,7 +281,7 @@ extension ManagerModel {
         for key in boardKeys(s) where boardActive(s, key: key) {
             for x in holders(s, key: key) where x.h["pct"].double >= 20 && x.h["dir15"].isNull {
                 guard seats(s, key: key).filter({ $0.role == "director" }).count < 4, let ci = s.companyIndex(x.co.id) else { continue }
-                var H = s.companies[ci].value("holders").array
+                var H = s.companies[ci].value(CompanyKey.shareholders).array
                 guard let hi = H.firstIndex(where: { $0["name"].string == x.h["name"].string }) else { continue }
                 var npcID = H[hi]["npc"].isNull ? 0 : H[hi]["npc"].int
                 if npcID == 0 || s.people[npcID] == nil {
@@ -290,7 +290,7 @@ extension ManagerModel {
                     H[hi]["npc"] = .number(Double(npcID))
                 }
                 H[hi]["dir15"] = 1
-                s.companies[ci].set("holders", .array(H))
+                s.companies[ci].set(CompanyKey.shareholders, .array(H))
                 var n = s.people[npcID]!
                 let wasHired = n.employerID != 0
                 if !wasHired { n.employerID = -4; s.people[npcID] = n }
@@ -317,7 +317,7 @@ extension ManagerModel {
                 let b = rest.isEmpty ? 0 : rest.reduce(0, +) / Double(rest.count)
                 if b > 0 { l.append("Sales over the last four weeks are \(a >= b ? "up" : "down") \(Int(saturating: jsRound(abs(a / b - 1) * 100)))% on the four before.") }
             }
-            if let u = co.value("lastW")["util"].isNull ? nil : co.value("lastW")["util"].double {
+            if let u = co.lastWeek.reportedUtilization {
                 l.append(u > 0.95 ? "We are at the limit of what we can deliver and turn people away." : u < 0.5 ? "We use less than half our capacity." : "We use about \(Int(saturating: jsRound(u * 100)))% of our capacity.")
             }
             if let bd = data.catalog[co.type] {
@@ -340,14 +340,14 @@ extension ManagerModel {
 
     public static func attentionDrift(_ co: Company, week: Int) -> Double {
         guard co.managerID != nil, co.status == .open else { return 0 }
-        let lastMeeting = co.value("meetW").isNull ? -1e9 : co.num("meetW")
-        let started = co.value("mgrW0").isNull ? Double(co.openedWeek ?? 0) : co.num("mgrW0")
+        let lastMeeting = co.value(CompanyKey.lastMeetingWeek).isNull ? -1e9 : co.num(CompanyKey.lastMeetingWeek)
+        let started = co.value(CompanyKey.managerStartWeek).isNull ? Double(co.openedWeek ?? 0) : co.num(CompanyKey.managerStartWeek)
         let w = Double(week) - max(lastMeeting, started) - 8
         return w <= 0 ? 0 : min(0.12, w * 0.005 * (co.flag("boss56") ? 0.5 : 1))
     }
     public static func weeksSinceMeeting(_ co: Company, week: Int) -> Int {
-        let lastMeeting = co.value("meetW").isNull ? -1e9 : co.num("meetW")
-        let started = co.value("mgrW0").isNull ? Double(co.openedWeek ?? 0) : co.num("mgrW0")
+        let lastMeeting = co.value(CompanyKey.lastMeetingWeek).isNull ? -1e9 : co.num(CompanyKey.lastMeetingWeek)
+        let started = co.value(CompanyKey.managerStartWeek).isNull ? Double(co.openedWeek ?? 0) : co.num(CompanyKey.managerStartWeek)
         return week - Int(max(lastMeeting, started))
     }
     public static func managersDueMeeting(_ s: GameState) -> [Company] { s.companies.filter { attentionDrift($0, week: s.week) > 0 || ($0.managerID != nil && $0.status == .open && weeksSinceMeeting($0, week: s.week) >= 8) } }

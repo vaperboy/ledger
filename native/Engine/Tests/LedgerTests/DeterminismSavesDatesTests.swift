@@ -186,13 +186,6 @@ final class DeterminismSavesDatesTests: XCTestCase {
         }
     }
 
-    func testOnlyTheCurrentEnvelopeVersionIsRead() throws {
-        let ok: [String: JSONValue] = ["version": .number(Double(NativeSaveFormat.currentVersion))]
-        XCTAssertNoThrow(try NativeSaveFormat.check(ok))
-        XCTAssertThrowsError(try NativeSaveFormat.check(["version": .number(Double(NativeSaveFormat.currentVersion + 1))])) { XCTAssertEqual($0 as? SaveError, .newerThanThisApp(NativeSaveFormat.currentVersion + 1)) }
-        XCTAssertThrowsError(try NativeSaveFormat.check(["version": 1]))
-    }
-
     struct Ev { var kind: String; var co: Int; var week: Int; var day: Int; var month = 0; var note = "" }
 
     static func isoDay(week: Int, day: Int) -> Int { GameCalendar.startDay + week * 7 + day }

@@ -26,8 +26,7 @@ final class PlayMissionsTests: XCTestCase {
         let (e, _) = try game()
         XCTAssertGreaterThanOrEqual(PlayMissions.poolSize(.day), 150)
         XCTAssertGreaterThanOrEqual(PlayMissions.poolSize(.week), 60)
-        XCTAssertGreaterThanOrEqual(PlayMissions.poolSize(.season), 40)
-        let metrics: Set<String> = ["advance", "decision", "event", "answered", "weeks", "rev", "profit", "mkt", "hire", "mgr", "cos", "loans", "recv", "cmp", "nw"]
+        let metrics: Set<String> = ["rev", "profit", "mkt", "hire", "mgr", "cos", "loans", "recv", "cmp", "nw"]
         for p in PlayMissions.Period.allCases {
             var ids: Set<String> = []
             for d in PlayMissions.pool(p) {
@@ -62,7 +61,8 @@ final class PlayMissionsTests: XCTestCase {
                 XCTAssertEqual(set.filter { $0.tier == .easy }.count, p.easyCount, "\(p)")
                 XCTAssertEqual(set.filter { $0.tier == .hard }.count, p.hardCount, "\(p)")
                 XCTAssertEqual(Set(set.map { $0.id }).count, set.count)
-                if p == .day { XCTAssertEqual(set.count, 5); XCTAssertEqual(set.last?.tier, .hard) }
+                XCTAssertEqual(set.count, 3)
+                XCTAssertEqual(set.last?.tier, .hard)
             }
         }
     }
@@ -103,55 +103,43 @@ final class PlayMissionsTests: XCTestCase {
     func testNothingIsDrawnWithoutAnOpenCompany() throws {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 5)
         e.update { s, d, c in PlayMissions.sync(&s, data: d, currency: c.homeCurrency(s), today: day0) }
-        XCTAssertTrue(PlayMissions.entries(e.state, .day, today: day0, currency: e.homeCurrency).isEmpty)
+        XCTAssertTrue(PlayMissions.entries(e.state, .day, today: day0).isEmpty)
     }
 
-    func testRewardsGrowWithDifficulty() throws {
-        let (e, _) = try game()
-        let cur: Currency = e.homeCurrency
-        let easy: Int = 8, hard: Int = 120
-        XCTAssertLessThan(PlayMissions.rewardXP(minutes: easy), PlayMissions.rewardXP(minutes: hard))
-        XCTAssertLessThan(PlayMissions.rewardCash(minutes: easy, cur), PlayMissions.rewardCash(minutes: hard, cur))
-        XCTAssertLessThan(PlayMissions.rewardGold(minutes: easy), PlayMissions.rewardGold(minutes: hard))
-        XCTAssertLessThanOrEqual(PlayMissions.rewardGold(minutes: hard), 10, "gold stays small")
+    func testRewardsAreXPAndALittleGoldAndGrowWithDifficultyAndPeriod() {
         for p in PlayMissions.Period.allCases {
-            let pool: [PlayMissions.Def] = PlayMissions.pool(p)
-            let easyMax: Int = pool.filter { $0.tier == .easy }.map { $0.minutes }.max() ?? 0
-            let hardMin: Int = pool.filter { $0.tier == .hard }.map { $0.minutes }.min() ?? 0
-            XCTAssertLessThan(easyMax, hardMin, "\(p)")
+            XCTAssertLessThan(PlayMissions.rewardXP(p, .easy), PlayMissions.rewardXP(p, .hard))
+            XCTAssertLessThanOrEqual(PlayMissions.rewardGold(p, .easy), PlayMissions.rewardGold(p, .hard))
+            XCTAssertLessThanOrEqual(PlayMissions.rewardGold(p, .hard), 4, "gold stays small")
         }
+        XCTAssertLessThan(PlayMissions.rewardXP(.day, .hard), PlayMissions.rewardXP(.week, .easy))
     }
 
-    func testDailySetTakesAboutHalfAnHourAndTheHardOneAboutTwoHours() throws {
-        for d in PlayMissions.pool(.day) {
-            if d.tier == .easy { XCTAssertTrue((4...12).contains(d.minutes), "\(d.id) \(d.minutes)") } else { XCTAssertTrue((90...145).contains(d.minutes), "\(d.id) \(d.minutes)") }
+    func testNoGoalCountsClicksDaysOrAnswers() {
+        let counters: Set<String> = ["advance", "weeks", "decision", "event", "answered"]
+        for p in PlayMissions.Period.allCases {
+            XCTAssertTrue(PlayMissions.pool(p).allSatisfy { !counters.contains($0.metric) })
         }
     }
 
     func testPlayingMovesProgressAndASetStaysFixedForTheDay() throws {
         var (e, _) = try game()
         let today: Int = SeasonCatalog.today()
-        let cur: Currency = e.homeCurrency
         e.update { s, d, c in PlayMissions.sync(&s, data: d, currency: c.homeCurrency(s), today: today, key: "p1") }
-        let first: [String] = PlayMissions.entries(e.state, .day, today: today, currency: cur).map { $0.missionID }
-        XCTAssertEqual(first.count, 5)
+        let first: [String] = PlayMissions.entries(e.state, .day, today: today).map { $0.missionID }
+        XCTAssertEqual(first.count, 3)
         e.update { s, d, c in PlayMissions.sync(&s, data: d, currency: c.homeCurrency(s), today: today) }
-        XCTAssertEqual(PlayMissions.entries(e.state, .day, today: today, currency: cur).map { $0.missionID }, first)
+        XCTAssertEqual(PlayMissions.entries(e.state, .day, today: today).map { $0.missionID }, first)
         for _ in 0..<14 { e.nextDay(); for m in e.openDecisions where m.actionID.hasPrefix("pay29") { e.answer(messageID: m.id, option: 0) } }
-        let after: [PlayMissions.Entry] = PlayMissions.entries(e.state, .day, today: today, currency: cur)
-        XCTAssertEqual(after.map { $0.missionID }, first)
-        XCTAssertTrue(after.contains { $0.progress > 0 }, "two weeks of play must move something")
-        XCTAssertGreaterThanOrEqual(PlayMissions.reading("advance|all", e.state, e.data), 14)
-        XCTAssertGreaterThanOrEqual(PlayMissions.reading("weeks|all", e.state, e.data), 2)
+        XCTAssertEqual(PlayMissions.entries(e.state, .day, today: today).map { $0.missionID }, first)
         XCTAssertGreaterThan(PlayMissions.reading("rev|trade:cafe", e.state, e.data), 0)
         XCTAssertEqual(PlayMissions.reading("rev|trade:barber", e.state, e.data), 0)
     }
 
     func testClaimPaysOnceAndOnlyWhenFinished() throws {
         var (e, _) = try game()
-        let cur: Currency = e.homeCurrency
         e.update { s, d, c in PlayMissions.sync(&s, data: d, currency: c.homeCurrency(s), today: day0, key: "p2") }
-        let entry: PlayMissions.Entry = try XCTUnwrap(PlayMissions.entries(e.state, .day, today: day0, currency: cur).first)
+        let entry: PlayMissions.Entry = try XCTUnwrap(PlayMissions.entries(e.state, .day, today: day0).first)
         XCTAssertEqual(e.claimMission(.day, id: entry.missionID), .notReady)
         e.update { s, _, _ in
             var root: JSONValue = s.rest[PlayMissions.storeKey] ?? .null
@@ -162,21 +150,19 @@ final class PlayMissionsTests: XCTestCase {
             root["d"] = set
             s.rest[PlayMissions.storeKey] = root
         }
-        XCTAssertEqual(PlayMissions.ready(e.state, today: day0, currency: cur).count, 1)
+        XCTAssertEqual(PlayMissions.ready(e.state, today: day0).count, 1)
         let cash0: Double = e.state.cash
         let xp0: Int = e.playerLevel.xp
-        guard case .claimed(_, let xp, let cash, let gold) = e.claimMission(.day, id: entry.missionID) else { return XCTFail("not claimed") }
-        XCTAssertEqual(xp, entry.xp); XCTAssertEqual(cash, entry.cash); XCTAssertEqual(gold, entry.gold)
+        guard case .claimed(_, let xp, let gold) = e.claimMission(.day, id: entry.missionID) else { return XCTFail("not claimed") }
+        XCTAssertEqual(xp, entry.xp); XCTAssertEqual(gold, entry.gold)
         XCTAssertEqual(e.playerLevel.xp, xp0 + xp)
-        XCTAssertEqual(e.state.cash, cash0 + cash, accuracy: 1)
+        XCTAssertEqual(e.state.cash, cash0, accuracy: 0.001, "goals never pay game cash")
         XCTAssertEqual(e.claimMission(.day, id: entry.missionID), .notReady)
-        XCTAssertEqual(e.state.cash, cash0 + cash, accuracy: 1)
-        XCTAssertTrue(PlayMissions.ready(e.state, today: day0, currency: cur).isEmpty)
+        XCTAssertTrue(PlayMissions.ready(e.state, today: day0).isEmpty)
     }
 
     func testFinishedUnclaimedMissionsCarryToTheNextDay() throws {
         var (e, _) = try game()
-        let cur: Currency = e.homeCurrency
         e.update { s, d, c in PlayMissions.sync(&s, data: d, currency: c.homeCurrency(s), today: day0, key: "p3") }
         e.update { s, _, _ in
             var root: JSONValue = s.rest[PlayMissions.storeKey] ?? .null
@@ -188,30 +174,12 @@ final class PlayMissionsTests: XCTestCase {
             root["d"] = set
             s.rest[PlayMissions.storeKey] = root
         }
-        let drawn: [PlayMissions.Entry] = PlayMissions.entries(e.state, .day, today: day0, currency: cur)
+        let drawn: [PlayMissions.Entry] = PlayMissions.entries(e.state, .day, today: day0)
         guard drawn.count > 1 else { return XCTFail("no daily missions drawn") }
         let id: String = drawn[1].missionID
         e.update { s, d, c in PlayMissions.sync(&s, data: d, currency: c.homeCurrency(s), today: day0 + 1, key: "p3") }
-        let next: [PlayMissions.Entry] = PlayMissions.entries(e.state, .day, today: day0 + 1, currency: cur)
+        let next: [PlayMissions.Entry] = PlayMissions.entries(e.state, .day, today: day0 + 1)
         XCTAssertTrue(next.contains { $0.missionID == id && $0.carried && $0.ready })
         guard case .claimed = e.claimMission(.day, id: id) else { return XCTFail("carried mission not claimable") }
-    }
-
-    func testTwoFinishedDailyMissionsKeepTheDayStreak() throws {
-        var (e, _) = try game()
-        e.update { s, d, c in PlayMissions.sync(&s, data: d, currency: c.homeCurrency(s), today: day0, key: "p4") }
-        XCTAssertEqual(PlayerGoals.streakInfo(e.state).count, 0)
-        e.update { s, d, c in
-            var root: JSONValue = s.rest[PlayMissions.storeKey] ?? .null
-            var set: JSONValue = root["d"]
-            var list: [JSONValue] = set["l"].array
-            for i in list.indices.prefix(2) { list[i]["x"] = list[i]["n"] }
-            set["l"] = .array(list)
-            root["d"] = set
-            s.rest[PlayMissions.storeKey] = root
-            PlayMissions.sync(&s, data: d, currency: c.homeCurrency(s), today: day0, key: "p4")
-            PlayMissions.sync(&s, data: d, currency: c.homeCurrency(s), today: day0, key: "p4")
-        }
-        XCTAssertEqual(PlayerGoals.streakInfo(e.state).count, 1)
     }
 }

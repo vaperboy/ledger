@@ -24,9 +24,9 @@ public enum Markets {
 
     public static func refreshNames(_ s: inout GameState, country: Country) {
         let names = country.pack["flavour"]["stocks"]
-        guard !names.isNull, var stocks = s.rest["stocks"]?.object else { return }
+        guard !names.isNull, var stocks = s.rest[StateKey.stocks]?.object else { return }
         for (sym, v) in stocks where !names[sym].isNull { var x = v; x["n"] = names[sym]; stocks[sym] = x }
-        s.rest["stocks"] = .object(stocks)
+        s.rest[StateKey.stocks] = .object(stocks)
     }
 
     public static func initialize(_ s: inout GameState, country: Country) {
@@ -44,14 +44,14 @@ public enum Markets {
             crypto[d.sym] = .object(["sym": .string(d.sym), "n": .string(d.name), "p": .number(p), "vol": .number(d.vol), "beta": .number(d.beta),
                                      "h": .array(Array(repeating: .number(p), count: 52)), "dead": 0])
         }
-        s.rest["stocks"] = .object(stocks)
-        s.rest["crypto"] = .object(crypto)
-        s.rest["mkt"] = .object(["regime": "bull", "left": 40, "m": 0])
+        s.rest[StateKey.stocks] = .object(stocks)
+        s.rest[StateKey.crypto] = .object(crypto)
+        s.rest[StateKey.marketRegime] = .object(["regime": "bull", "left": 40, "m": 0])
         s.rest["idxRet"] = 0
         s.rest["idx"] = 100
         s.economy.set("salmon", 1.0)
         s.rest["fundPx"] = .object(["idx": 100, "bond": 100, "mm": 100])
-        s.rest["inv"] = .object(["crypto": .object([:]), "funds": .object([:]), "deposits": .array([])])
+        s.rest[StateKey.investments] = .object(["crypto": .object([:]), "funds": .object([:]), "deposits": .array([])])
     }
 
     static let transitions: [String: [String]] = [
@@ -90,7 +90,7 @@ public enum Markets {
     }
 
     public static func weekly(_ s: inout GameState) {
-        var M = s.rest["mkt"] ?? .object(["regime": "bull", "left": 40, "m": 0])
+        var M = s.rest[StateKey.marketRegime] ?? .object(["regime": "bull", "left": 40, "m": 0])
         M["left"] = .number(M["left"].double - 1)
         let lead = warningLead(s)
         if M["left"].int == lead { warn(&s, next: nextRegime(s, M), weeks: lead) }
@@ -110,9 +110,9 @@ public enum Markets {
         let vol = vols[regime] ?? 0.012
         let m = drift + s.random.gauss() * vol + (s.economy.demand - 1) * 0.01
         M["m"] = .number(m)
-        s.rest["mkt"] = M
+        s.rest[StateKey.marketRegime] = M
         var total = 0.0, n = 0.0
-        var stocks = s.rest["stocks"] ?? .object([:])
+        var stocks = s.rest[StateKey.stocks] ?? .object([:])
         for k in stockSymbols {
             var st = stocks[k]
             if st.isNull { continue }
@@ -130,11 +130,11 @@ public enum Markets {
             stocks[k] = st
             total += r; n += 1
         }
-        s.rest["stocks"] = stocks
+        s.rest[StateKey.stocks] = stocks
         let idxRet = n > 0 ? total / n : 0
         s.rest["idxRet"] = .number(idxRet)
         s.rest["idx"] = .number((s.rest["idx"]?.double ?? 100) * (1 + idxRet))
-        var crypto = s.rest["crypto"] ?? .object([:])
+        var crypto = s.rest[StateKey.crypto] ?? .object([:])
         for k in cryptoSymbols {
             var c = crypto[k]
             if c.isNull || c["dead"].bool { continue }
@@ -152,7 +152,7 @@ public enum Markets {
             c["h"] = .array(h)
             crypto[k] = c
         }
-        s.rest["crypto"] = crypto
+        s.rest[StateKey.crypto] = crypto
     }
 
     public static func fundsWeekly(_ s: inout GameState) {

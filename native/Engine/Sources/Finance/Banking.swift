@@ -38,7 +38,7 @@ public enum Banking {
 
     public static func rate(of loan: Loan, state: GameState, modifiers: LendingModifiers = .init(), countryShift: Double = 0) -> Double {
         var core = max(0.005, state.economy.policyRate + countryShift + loan.margin)
-        if let cut = state.rest["net31"]?["loanCut"], !cut.isNull, Double(state.week) < cut["until"].double { core = max(0.005, core - cut["cut"].double) }
+        if let cut = state.rest[StateKey.contacts]?["loanCut"], !cut.isNull, Double(state.week) < cut["until"].double { core = max(0.005, core - cut["cut"].double) }
         return core + modifiers.rateAdjustment(loan, state)
     }
 
@@ -121,14 +121,14 @@ public enum Banking {
 
     public static let bankruptcyLoanBanWeeks = 104
     public static func loanBanUntil(_ s: GameState) -> Int? {
-        guard let w = s.rest["flags"]?["bustW"], !w.isNull else { return nil }
+        guard let w = s.rest[StateKey.flags]?["bustW"], !w.isNull else { return nil }
         let until = w.int + bankruptcyLoanBanWeeks
         return s.week < until ? until : nil
     }
     public static func recordBankruptcy(_ s: inout GameState) {
-        var f = s.rest["flags"] ?? .object([:])
+        var f = s.rest[StateKey.flags] ?? .object([:])
         f["bustW"] = .number(Double(s.week))
-        s.rest["flags"] = f
+        s.rest[StateKey.flags] = f
     }
 
     public static func take(kind: String, amount: Double, termMonths: Int, company co: Company?, guaranteed: Bool = false,
@@ -322,7 +322,7 @@ public enum Banking {
                          companyID: id, tone: "bad", sev: 3)
         } else if miss == 3 {
             s.companies[ci].set("loanFrozen", true)
-            s.companies[ci].set("loanCall", s.week + callGraceWeeks)
+            s.companies[ci].set(CompanyKey.loanCallWeek, s.week + callGraceWeeks)
             s.addMessage(from: "Bank", title: "Bank calls the loan at \(name)",
                          body: "Three missed instalments. The bank demands \(cur.display(s.loans[li].balance)) on \(s.loans[li].name). Put money in and pay the next instalment within \(callGraceWeeks) weeks, or \(name) is wound up.",
                          companyID: id, tone: "bad", sev: 4)
@@ -336,10 +336,10 @@ public enum Banking {
     }
 
     static func refreshCovenant(_ s: inout GameState, companyID: Int) {
-        guard companyID != 0, let ci = s.companyIndex(companyID), s.companies[ci].flag("loanFrozen") || s.companies[ci].int("loanCall") != 0 else { return }
+        guard companyID != 0, let ci = s.companyIndex(companyID), s.companies[ci].flag("loanFrozen") || s.companies[ci].int(CompanyKey.loanCallWeek) != 0 else { return }
         if s.loans.contains(where: { $0.companyID == companyID && $0.int("miss") > 0 }) { return }
         s.companies[ci].set("loanFrozen", false)
-        s.companies[ci].set("loanCall", 0)
+        s.companies[ci].set(CompanyKey.loanCallWeek, 0)
         s.addMessage(from: "Bank", title: "Loan back on track at \(s.companies[ci].name)",
                      body: "The instalments are paid. The bank lifts the credit restriction on \(s.companies[ci].name).", companyID: companyID, tone: "good", sev: 1)
     }

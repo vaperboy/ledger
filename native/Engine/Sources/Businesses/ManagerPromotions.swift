@@ -123,7 +123,7 @@ extension ManagerModel {
             var msg = applyPromotion(&s, c, post: post, wage: w, terms: terms, data: data)
             if grudging, let ci = s.companyIndex(companyID) {
                 msg += " \(first) takes it, but feels underpaid for the job."
-                if c.isManager { s.companies[ci].set("mood", max(0, mood(s.companies[ci]) - 5)) }
+                if c.isManager { s.companies[ci].set(CompanyKey.mood, max(0, mood(s.companies[ci]) - 5)) }
                 else if let k = s.companies[ci].staff.firstIndex(where: { $0.id == personID }) { var st = s.companies[ci].staff; st[k].happyUntilWeek = 0; s.companies[ci].staff = st }
             }
             return .accepted(msg)
@@ -183,7 +183,7 @@ extension ManagerModel {
             leaveJob(&s, c)
             appoint(&s, companyIndex: ti, person: n, wage: w, data: data)
             setBudget(&s, companyID: post.companyID, budget: u.budget, data: data)
-            s.companies[ti].set("mood", max(mood(s.companies[ti]), 62))
+            s.companies[ti].set(CompanyKey.mood, max(mood(s.companies[ti]), 62))
             s.note("\(first) now manages \(s.companies[ti].name) on \(cur.display(w)) a month.", tone: "good", companyID: post.companyID)
             return "\(first) now manages \(s.companies[ti].name)." + (shares ? giveShares(&s, companyID: post.companyID, personID: n.id, percent: u.sharesPercent) : "")
         }
@@ -207,10 +207,10 @@ extension ManagerModel {
             let role = String(post.id.dropFirst(3))
             if Headquarters.room(s, role: role, data: data) == .ok {
                 var nn = s.people[n.id]!; nn.employerID = -3; s.people[n.id] = nn
-                var o = s.rest["office"] ?? .null
+                var o = s.rest[StateKey.headOffice] ?? .null
                 var l = o["staff"].array
                 l.append(.object(["id": .number(Double(n.id)), "role": .string(role), "name": .string(n.name), "wage": .number(w), "w0": .number(Double(s.week))]))
-                o["staff"] = .array(l); s.rest["office"] = o
+                o["staff"] = .array(l); s.rest[StateKey.headOffice] = o
                 ok = true
             }
         }
@@ -230,8 +230,8 @@ extension ManagerModel {
         guard let ci = s.companyIndex(c.co.id) else { return }
         if c.isManager {
             s.companies[ci].managerID = nil; s.companies[ci].managerMonthlyWage = 0; s.companies[ci].managerProfitBonus = 0
-            let a = s.companies[ci].value("auth")
-            s.companies[ci].set("auth", Budget.authRecord(.tight, spend: 0, chosen: Budget.isChosen(a)))
+            let a = s.companies[ci].value(CompanyKey.authority)
+            s.companies[ci].set(CompanyKey.authority, Budget.authRecord(.tight, spend: 0, chosen: Budget.isChosen(a)))
             s.companies[ci].ownerHours = 40
         } else { s.companies[ci].staff = s.companies[ci].staff.filter { $0.id != c.n.id } }
         if var n = s.people[c.n.id] { n.employerID = 0; s.people[n.id] = n }
@@ -251,7 +251,7 @@ extension ManagerModel {
         var sections: [(String, [(String, String)])] = []
         var score = 0.0
         if c.isManager {
-            let h = co.monthlyHistory, mi = GameCalendar.monthIndex(week: co.int("mgrW0"))
+            let h = co.monthlyHistory, mi = GameCalendar.monthIndex(week: co.int(CompanyKey.managerStartWeek))
             let bef = Array(h.filter { $0.monthIndex < mi }.suffix(3)), aft = Array(h.filter { $0.monthIndex >= mi }.suffix(3))
             func av(_ L: [MonthRecord], _ f: (MonthRecord) -> Double) -> Double? { L.isEmpty ? nil : L.reduce(0) { $0 + f($1) } / Double(L.count) }
             let rb = av(bef) { $0.revenue }, ra = av(aft) { $0.revenue }, pb = av(bef) { $0.profit }, pa = av(aft) { $0.profit }
@@ -284,7 +284,7 @@ extension ManagerModel {
         if let rg = regionals(s).first(where: { $0["npc"].int == n.id }) {
             return s.companies.filter { $0.status.isLive && ((!$0.value("region").isNull && $0.value("region").int == rg["id"].int) || rg["scope"].string == "all" || data.catalog[$0.type]?.category == rg["scope"].string) }
         }
-        if s.rest["group"]?["ceo"]["npc"].int == n.id { return s.companies.filter { $0.status.isLive } }
+        if s.rest[StateKey.groupLeadership]?["ceo"]["npc"].int == n.id { return s.companies.filter { $0.status.isLive } }
         return []
     }
 
@@ -302,7 +302,7 @@ extension ManagerModel {
 
     static func executivesWeekly(_ s: inout GameState, data: GameData) {
         var ex: [Int] = []
-        if let g = s.rest["group"]?["ceo"], !g.isNull { ex.append(g["npc"].int) }
+        if let g = s.rest[StateKey.groupLeadership]?["ceo"], !g.isNull { ex.append(g["npc"].int) }
         for r in regionals(s) { ex.append(r["npc"].int) }
         for id in ex {
             guard let n = s.people[id], !n.value("k11").isNull else { continue }
@@ -310,10 +310,10 @@ extension ManagerModel {
             for c in L {
                 guard let i = s.companyIndex(c.id) else { continue }
                 s.companies[i].quality = clamp(c.quality + 0.4 * q, 0, 100)
-                if c.managerID != nil { s.companies[i].set("mood", min(85, max(mood(c), mood(c) + 0.5 * q))) }
+                if c.managerID != nil { s.companies[i].set(CompanyKey.mood, min(85, max(mood(c), mood(c) + 0.5 * q))) }
             }
             if let need = L.first(where: { $0.managerID == nil && $0.staff.count >= 2 && !(Double(s.week) - $0.value("flags")["f11"].double < 8 && !$0.value("flags")["f11"].isNull) }), let bd = data.catalog[need.type] {
-                var f = need.value("flags"); f["f11"] = .number(Double(s.week)); if let i = s.companyIndex(need.id) { s.companies[i].set("flags", f) }
+                var f = need.value("flags"); f["f11"] = .number(Double(s.week)); if let i = s.companyIndex(need.id) { s.companies[i].set(CompanyKey.flags, f) }
                 offerManagerCandidate(&s, need: need, bd: bd, from: n, data: data)
             }
             guard GameCalendar.isMonthEnd(week: s.week) else { continue }

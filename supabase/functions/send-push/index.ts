@@ -58,17 +58,23 @@ Deno.serve(async (req: Request) => {
   if (req.headers.get("Authorization") !== `Bearer ${env("SUPABASE_SERVICE_ROLE_KEY")}`) return new Response("Forbidden", { status: 403 });
   if (!env("APNS_KEY_P8") || !env("APNS_KEY_ID") || !env("APNS_TEAM_ID") || !env("APNS_BUNDLE_ID")) return new Response("APNs secrets missing", { status: 500 });
 
-  const pending: Row[] = await (await rest("push_outbox?sent_at=is.null&order=id.asc&limit=100")).json();
+  const claimed = await rest("rpc/claim_push_batch", { method: "POST", body: JSON.stringify({ p_limit: 100 }) });
+  if (!claimed.ok) return new Response("Queue unavailable", { status: 502 });
+  const pending: Row[] = await claimed.json();
   let sent = 0;
+  const done: number[] = [];
   for (const row of pending) {
     const devices: Device[] = await (await rest(`device_tokens?user_id=eq.${row.user_id}&select=token,environment,categories`)).json();
+    let delivered = devices.every((d) => !d.categories.includes(row.category));
     for (const d of devices) {
       if (!d.categories.includes(row.category)) continue;
       const status = await push(d, row);
-      if (status === 200) sent++;
-      if (status === 410) await rest(`device_tokens?token=eq.${d.token}`, { method: "DELETE" });
+      if (status === 200) { sent++; delivered = true; }
+      if (status === 410) { await rest(`device_tokens?token=eq.${d.token}`, { method: "DELETE" }); delivered = true; }
+      if (status === 400) delivered = true;
     }
-    await rest(`push_outbox?id=eq.${row.id}`, { method: "PATCH", body: JSON.stringify({ sent_at: new Date().toISOString() }) });
+    if (delivered) done.push(row.id);
   }
-  return Response.json({ rows: pending.length, sent });
+  if (done.length > 0) await rest("rpc/finish_push", { method: "POST", body: JSON.stringify({ p_ids: done }) });
+  return Response.json({ rows: pending.length, sent, finished: done.length });
 });

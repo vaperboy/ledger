@@ -12,7 +12,7 @@ extension Aftermath {
                 queue(&s, i, "suppnotice", delay: 1, why: "A supplier has noticed the late payments.")
             }
             let level = Double(co.priceLevel)
-            let seen = co.value("flags")["plSeen"]
+            let seen = co.value(CompanyKey.flags)["plSeen"]
             if seen.isNull || abs(seen.double - level) > 0.01 {
                 EventEngine.setFlag(&s, i, "plSeen", level)
                 if !seen.isNull, level < seen.double - 0.5, co.lastWeekUnits > 0.5, jitter(s, co.id, "pw", 3) == 0 {

@@ -114,7 +114,7 @@ final class JointVentureTests: XCTestCase {
     private func makeCompany(seed: Int) throws -> (engine: GameEngine, id: Int) {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: seed)
         e.update { s, _, _ in Ledger.move(&s, .me, 300_000_000, why: "Test funds") }
-        guard case .success(let id) = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID) else { throw XCTSkip("could not start a company") }
+        guard case .success(let id) = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID) else { throw SetupFailure("could not start a company") }
         e.update { s, _, _ in if let i = s.companyIndex(id) { s.companies[i].status = .open } }
         return (e, id)
     }
@@ -126,7 +126,7 @@ final class JointVentureTests: XCTestCase {
         case .sent(let inv):
             XCTAssertNil(e.jvRespond(companyID: id, inviteID: inv, accept: true))
             return inv
-        default: XCTFail("invite not sent"); throw XCTSkip("no invite")
+        default: XCTFail("invite not sent"); throw SetupFailure("no invite")
         }
     }
 
@@ -139,7 +139,7 @@ final class JointVentureTests: XCTestCase {
         try join(&e, id, friendA, pct: 49)
         let price = e.jvFairPrice(companyID: id, pct: 10)
         guard case .needsVote = e.jvInvite(companyID: id, playerID: friendB.id, name: friendB.name, linkKey: friendB.key, pct: 10, price: price, myLinkKeys: ["me-1"], now: t0) else {
-            XCTFail("a second partner goes to a vote"); throw XCTSkip("no vote")
+            XCTFail("a second partner goes to a vote"); throw SetupFailure("no vote")
         }
         let inv = try XCTUnwrap(e.jointVenture(companyID: id)?.invites.first { $0.playerID == friendB.id && $0.status == "sent" }, "with 51% the owner carries the vote at once")
         XCTAssertNil(e.jvRespond(companyID: id, inviteID: inv.id, accept: true))
@@ -338,7 +338,7 @@ final class JointVentureTests: XCTestCase {
 
     func testGroupRulesNeedTheBoardWhenAStoreHasCoOwners() throws {
         var (e, id) = try threeOwners(seed: 63)
-        guard let chain = e.makeChain(companyID: id, name: "Test Cafe") else { throw XCTSkip("chain not made") }
+        guard let chain = e.makeChain(companyID: id, name: "Test Cafe") else { throw SetupFailure("chain not made") }
         XCTAssertNotNil(e.jvBoardCompany(chainID: chain))
         let before = e.chainRules(chainID: chain)["price"].double
         guard case .refused = e.setChainRule(chainID: chain, rule: .price(before + 1)) else { return XCTFail("nobody changes a group rule alone") }
@@ -353,7 +353,7 @@ final class JointVentureTests: XCTestCase {
 
     func testASoleOwnersGroupRuleAppliesDirectly() throws {
         var (e, id) = try makeCompany(seed: 64)
-        guard let chain = e.makeChain(companyID: id, name: "Test Cafe") else { throw XCTSkip("chain not made") }
+        guard let chain = e.makeChain(companyID: id, name: "Test Cafe") else { throw SetupFailure("chain not made") }
         XCTAssertNil(e.jvBoardCompany(chainID: chain))
         XCTAssertEqual(e.setChainRule(chainID: chain, rule: .stockPolicy(2)), .applied)
         let change = JointVenture.Change.setting(JointVenture.Setting(chainID: chain, rule: "stock", number: 0, label: "Chain ordering rule: lean"))

@@ -10,7 +10,7 @@ final class ChainStandardsTests: XCTestCase {
         let a = ChainsTests.start(&e, "cafe")
         ChainsTests.season(&e, a)
         let id = try XCTUnwrap(e.makeChain(companyID: a, name: "Khan Shop"))
-        guard case .success(let b) = e.openLocation(chainID: id, cityID: e.state.player.cityID) else { throw XCTSkip("location not opened") }
+        guard case .success(let b) = e.openLocation(chainID: id, cityID: e.state.player.cityID) else { throw SetupFailure("location not opened") }
         return (e, id, a, b)
     }
 

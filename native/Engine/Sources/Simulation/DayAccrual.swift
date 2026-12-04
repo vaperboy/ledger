@@ -9,7 +9,7 @@ public struct DayAccrualMark: Sendable {
 }
 
 public enum DayAccrual {
-    static let key = "acu"
+    static let key = CompanyKey.dayAccrual
     static let daysPerMonth = 30.0
 
     struct Store {

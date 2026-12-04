@@ -62,7 +62,7 @@ public extension PrivateEquity {
     static let netWorthMultiple = 1.5
 
     static func commitCheck(_ s: GameState, offerID: String, amount: Double, data: GameData) -> CommitCheck {
-        guard let o = (s.rest["pe56"]?["offers"].array ?? []).first(where: { $0["id"].string == offerID }) else {
+        guard let o = (s.rest[StateKey.privateEquity]?["offers"].array ?? []).first(where: { $0["id"].string == offerID }) else {
             return CommitCheck(offerID: offerID, name: "", amount: 0, minimum: 0, netWorth: 0, requiredNetWorth: 0, largestCommitment: 0, result: .gone)
         }
         let amt = jsRound(amount)
@@ -79,7 +79,7 @@ public extension PrivateEquity {
     }
 
     static func sellQuote(_ s: GameState, fundID: Int) -> VentureSale.Quote {
-        guard let f = (s.rest["pe56"]?["mine"].array ?? []).first(where: { $0["id"].int == fundID && $0["st"].string == "live" }) else { return .unavailable("That fund stake is not for sale.") }
+        guard let f = (s.rest[StateKey.privateEquity]?["mine"].array ?? []).first(where: { $0["id"].int == fundID && $0["st"].string == "live" }) else { return .unavailable("That fund stake is not for sale.") }
         let get = jsRound(f["nav"].double * (1 - discount(f, s)))
         let gain = max(0, f["dist"].double + get - f["paid"].double) - f["taxed"].double
         return VentureSale.Quote(ok: true, reason: "", fraction: 1, fairValue: f["nav"].double, factor: 1 - discount(f, s), proceeds: get, costBasis: f["paid"].double, taxableGain: max(0, gain),
@@ -88,19 +88,19 @@ public extension PrivateEquity {
 
     @discardableResult
     static func sellStakeAsking(_ s: inout GameState, fundID: Int, askMultiplier: Double?) -> VentureSale.Outcome? {
-        guard var pe = s.rest["pe56"], var mine = Optional(pe["mine"].array), let k = mine.firstIndex(where: { $0["id"].int == fundID && $0["st"].string == "live" }) else { return nil }
+        guard var pe = s.rest[StateKey.privateEquity], var mine = Optional(pe["mine"].array), let k = mine.firstIndex(where: { $0["id"].int == fundID && $0["st"].string == "live" }) else { return nil }
         var f = mine[k]
         let q = sellQuote(s, fundID: fundID)
         let outcome = VentureSale.resolve(quoted: q.proceeds, askMultiplier: askMultiplier, reservation: buyerReservation(s, f), coolingDown: f["nHi"].int == s.week)
         guard case .sold(let get) = outcome else {
-            if case .declined = outcome { f["nHi"] = .number(Double(s.week)); mine[k] = f; pe["mine"] = .array(mine); s.rest["pe56"] = pe }
+            if case .declined = outcome { f["nHi"] = .number(Double(s.week)); mine[k] = f; pe["mine"] = .array(mine); s.rest[StateKey.privateEquity] = pe }
             return outcome
         }
         Payments.playerReceives(&s, get, label: "Sold on the secondary market: \(f["n"].string)")
         let gain = max(0, f["dist"].double + get - f["paid"].double) - f["taxed"].double
         if gain > 0 { s.tax.gains += gain }
         f["dist"] = .number(f["dist"].double + get); f["nav"] = 0; f["st"] = "sold"
-        mine[k] = f; pe["mine"] = .array(mine); s.rest["pe56"] = pe
+        mine[k] = f; pe["mine"] = .array(mine); s.rest[StateKey.privateEquity] = pe
         return outcome
     }
 }

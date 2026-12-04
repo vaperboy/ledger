@@ -26,7 +26,6 @@ struct InboxRowSummary: Equatable, Sendable, Identifiable {
     var handledBy: String
     var hasReport: Bool
     var hasDocument: Bool
-    var isGuided: Bool
     var onBehalf: String
     var isDecision: Bool
     var pill: String?
@@ -54,7 +53,7 @@ struct InboxRowSummary: Equatable, Sendable, Identifiable {
     }
 
     @MainActor
-    static func make(_ m: Message, in e: GameEngine, pinned: Bool, guided: Bool) -> InboxRowSummary {
+    static func make(_ m: Message, in e: GameEngine, pinned: Bool) -> InboxRowSummary {
         let open: Bool = m.status == "open"
         let text: (String) -> String = { (s: String) -> String in e.displayText(s, companyID: m.companyID) }
         let name: String = text(m.title)
@@ -92,7 +91,7 @@ struct InboxRowSummary: Equatable, Sendable, Identifiable {
             body: body, outcome: outcome, consequence: consequence, face: m.inboxFace(e).map { MBArtKey.face($0) }, manager: fromManager ? m.managerMood : nil, glyph: category(m),
             tone: tone, isOpen: open, isUnread: open || !m.isRead, isPinned: pinned, expiry: fraction, expiryText: expiryText,
             weeksLeft: left, handledBy: m.handledBy, hasReport: e.messageDocument(messageID: m.id) != nil, hasDocument: m.doc != nil,
-            isGuided: guided, onBehalf: fromManager ? Self.speaker(m.from) : "", isDecision: decision,
+            onBehalf: fromManager ? Self.speaker(m.from) : "", isDecision: decision,
             pill: decision && dueOptions.isEmpty ? (open ? "Decide" : "Done") : nil,
             dueOptions: dueOptions)
     }
@@ -135,8 +134,7 @@ struct InboxSummary: Equatable, Sendable {
     var isEmpty: Bool
 
     @MainActor
-    static func make(_ e: GameEngine, filter: InboxFilter, query: String, companyFilter: Int?, limit: Int, pinned: Set<Int>,
-                     guide: [Int]) -> InboxSummary {
+    static func make(_ e: GameEngine, filter: InboxFilter, query: String, companyFilter: Int?, limit: Int, pinned: Set<Int>) -> InboxSummary {
         let q: String = query.trimmingCharacters(in: .whitespaces).lowercased()
         let needs: Set<Int> = Set(e.needsYou.map { $0.id })
         let list: [Message] = e.state.inbox.filter { (m: Message) -> Bool in
@@ -155,7 +153,7 @@ struct InboxSummary: Equatable, Sendable {
         }
         let waiting: Int = e.pendingDecisionCount
         let unread: Int = list.filter { (m: Message) -> Bool in !m.isRead || m.status == "open" }.count
-        let layout: [InboxSection] = InboxLayout.sections(list, week: e.state.week, infoFirst: !guide.isEmpty)
+        let layout: [InboxSection] = InboxLayout.sections(list, week: e.state.week)
         var left: Int = limit
         var hidden = 0
         var pinnedRows: [InboxRowSummary] = []
@@ -164,9 +162,9 @@ struct InboxSummary: Equatable, Sendable {
             var rows: [InboxRowSummary] = []
             for m in s.messages {
                 if pinned.contains(m.id) {
-                    pinnedRows.append(InboxRowSummary.make(m, in: e, pinned: true, guided: false))
+                    pinnedRows.append(InboxRowSummary.make(m, in: e, pinned: true))
                 } else if left > 0 {
-                    rows.append(InboxRowSummary.make(m, in: e, pinned: false, guided: guide.contains(m.id)))
+                    rows.append(InboxRowSummary.make(m, in: e, pinned: false))
                     left -= 1
                 } else {
                     hidden += 1

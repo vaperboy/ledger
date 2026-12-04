@@ -57,7 +57,7 @@ public enum Ledger {
 
     public static func gaps(_ s: GameState) -> [(holder: String, difference: Double)] {
         var out: [(String, Double)] = []
-        for id in (s.rest["pend"]?["co"].array ?? []).map({ $0[0].int }).sorted() {
+        for id in (s.rest[StateKey.pendingMoney]?["co"].array ?? []).map({ $0[0].int }).sorted() {
             let left = HeldMoney.remaining(s, companyID: id)
             let live = s.company(id)?.status.isLive ?? false
             if !live && abs(left) > 1 { out.append(("held week money of \(s.company(id)?.name ?? "company \(id)")", left)) }

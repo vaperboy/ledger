@@ -24,7 +24,7 @@ final class RoleTuningTests: XCTestCase {
                 s.companies[i].set("mkt", mkt)
             }
         }
-        guard id != 0, e.state.company(id)?.staff.isEmpty == false else { throw XCTSkip("no company") }
+        guard id != 0, e.state.company(id)?.staff.isEmpty == false else { throw SetupFailure("no company") }
         return (e, id)
     }
 

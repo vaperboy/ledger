@@ -23,14 +23,14 @@ public enum Cyber {
     }
 
     public static func status(_ co: Company) -> Status {
-        let c = co.value("cy56")
+        let c = co.value(CompanyKey.cyber)
         return Status(level: c["lvl"].int, backups: c["bk"].bool, trainedUntil: c["tr"].isNull ? nil : c["tr"].int + 52, blocked: c["blocked"].int,
                       log: c["log"].array.map { ($0["w"].int, $0["t"].string) }, managerPicks: managerPicks(co))
     }
 
     public static func heads(_ co: Company) -> Int { co.staff.filter { !$0.isOffSeason }.count + (co.managerID != nil ? 1 : 0) }
     static func sizeFactor(_ co: Company) -> Double { pow(max(1, Double(heads(co)) / 6), 0.6) }
-    static func trained(_ co: Company, week: Int) -> Bool { let t = co.value("cy56")["tr"]; return !t.isNull && week - t.int < 52 }
+    static func trained(_ co: Company, week: Int) -> Bool { let t = co.value(CompanyKey.cyber)["tr"]; return !t.isNull && week - t.int < 52 }
     static func exposure(_ co: Company, _ bd: Trade?) -> Double { exposureByTrade[co.type] ?? exposureByFamily[bd?.family ?? ""] ?? 1 }
 
     public static func monthly(_ co: Company, level: Int, backups: Bool, cur: Currency) -> Double {
@@ -40,7 +40,7 @@ public enum Cyber {
     public static func trainingCost(_ co: Company, cur: Currency) -> Double { (cur.scaledPrice(450) * Double(max(1, heads(co))) / 100).rounded() * 100 }
 
     public static func yearOdds(_ co: Company, week: Int, trade bd: Trade?) -> Double {
-        let c = co.value("cy56")
+        let c = co.value(CompanyKey.cyber)
         let size = clamp((Double(heads(co)) + 1) / 5, 0.6, 4).squareRoot()
         var p = 0.08 * exposure(co, bd) * size * odds[min(3, max(0, c["lvl"].int))]
         if trained(co, week: week) { p *= 0.75 }
@@ -49,22 +49,22 @@ public enum Cyber {
     }
 
     static func log(_ s: inout GameState, _ i: Int, _ text: String) {
-        var c = s.companies[i].value("cy56")
+        var c = s.companies[i].value(CompanyKey.cyber)
         var l = c["log"].array
         l.insert(.object(["w": .number(Double(s.week)), "t": .string(text)]), at: 0)
         if l.count > 10 { l.removeLast(l.count - 10) }
         c["log"] = .array(l)
-        s.companies[i].set("cy56", c)
+        s.companies[i].set(CompanyKey.cyber, c)
     }
 
-    static func weeklyRevenue(_ co: Company, _ cur: Currency) -> Double { max(cur.scaledPrice(10000), co.value("lastW")["rev"].double) }
+    static func weeklyRevenue(_ co: Company, _ cur: Currency) -> Double { max(cur.scaledPrice(10000), co.lastWeek.revenue) }
 
     static func fraud(_ s: inout GameState, _ i: Int, _ h: inout HashedRandom, cur: Currency, data: GameData) {
         let co = s.companies[i]
         let amt = (clamp(weeklyRevenue(co, cur) * (0.4 + 1.4 * h.next()), cur.scaledPrice(15000), cur.scaledPrice(600000)) / 1000).rounded() * 1000
-        let catchP = clamp(0.25 + (trained(co, week: s.week) ? 0.5 : 0) + 0.1 * Double(co.value("cy56")["lvl"].int), 0, 0.95)
+        let catchP = clamp(0.25 + (trained(co, week: s.week) ? 0.5 : 0) + 0.1 * Double(co.value(CompanyKey.cyber)["lvl"].int), 0, 0.95)
         if h.next() < catchP {
-            var c = co.value("cy56"); c["blocked"] = .number(c["blocked"].double + 1); s.companies[i].set("cy56", c)
+            var c = co.value(CompanyKey.cyber); c["blocked"] = .number(c["blocked"].double + 1); s.companies[i].set(CompanyKey.cyber, c)
             log(&s, i, "Fake invoice for \(cur.display(amt)) spotted")
             s.note("Someone at \(co.name) spotted a fake invoice for \(cur.display(amt)) that looked like it came from a supplier. Nothing was paid.", tone: "good", companyID: co.id)
             return
@@ -74,14 +74,14 @@ public enum Cyber {
         log(&s, i, "Paid a fake invoice: \(cur.display(amt))")
         s.addMessage(from: co.name, title: "\(co.name) paid a fake invoice",
                      body: "An email that looked like it came from a supplier asked us to pay \(cur.display(amt)) to a new bank account. It was a fraud and the money is gone."
-                         + (co.value("ins")["cyber"].bool ? " The cyber insurance covers most of it." : " There is no cyber insurance to cover it.")
+                         + (co.value(CompanyKey.insurance)["cyber"].bool ? " The cyber insurance covers most of it." : " There is no cyber insurance to cover it.")
                          + (trained(co, week: s.week) ? "" : " Staff training teaches people to check a new bank account by phone."),
                      companyID: co.id, tone: "bad")
     }
 
     static func ransom(_ s: inout GameState, _ i: Int, _ h: inout HashedRandom, cur: Currency) {
         let co = s.companies[i]
-        let c = co.value("cy56")
+        let c = co.value(CompanyKey.cyber)
         let demand = (clamp(weeklyRevenue(co, cur) * (1 + 2 * h.next()), cur.scaledPrice(40000), cur.scaledPrice(5e6)) / 1000).rounded() * 1000
         let team = (cur.scaledPrice(60000) * sizeFactor(co) / 1000).rounded() * 1000
         PriceMoves.addModifier(&s, i, key: "cap", multiplier: 0.3, weeks: 1)
@@ -90,7 +90,7 @@ public enum Cyber {
         let bk = c["bk"].bool
         s.addMessage(kind: "ask", from: co.managerID.flatMap { s.people[$0]?.name } ?? co.name, title: "Ransomware has locked the systems at \(co.name)",
                      body: "Nothing works: bookings, tills, files and email are encrypted. The attackers want \(cur.display(demand)) to unlock them. "
-                         + (bk ? "We have offline backups, so we can rebuild without them." : "We have no offline backups.") + (co.value("ins")["cyber"].bool ? " The cyber insurance covers most of the costs." : ""),
+                         + (bk ? "We have offline backups, so we can rebuild without them." : "We have no offline backups.") + (co.value(CompanyKey.insurance)["cyber"].bool ? " The cyber insurance covers most of the costs." : ""),
                      companyID: co.id, tone: "bad", status: "open",
                      options: [.option("Pay the ransom · \(cur.display(demand))", "Usually works, not always. Those who pay get attacked again more often."),
                                .option(bk ? "Restore from the backups" : "Rebuild without backups", bk ? "About a week at reduced capacity." : "Weeks of trouble, and some data is lost for good."),
@@ -113,8 +113,8 @@ public enum Cyber {
 
     static func down(_ s: inout GameState, _ i: Int) {
         let co = s.companies[i]
-        if co.value("cy56")["lvl"].int >= 2 {
-            var c = co.value("cy56"); c["blocked"] = .number(c["blocked"].double + 1); s.companies[i].set("cy56", c)
+        if co.value(CompanyKey.cyber)["lvl"].int >= 2 {
+            var c = co.value(CompanyKey.cyber); c["blocked"] = .number(c["blocked"].double + 1); s.companies[i].set(CompanyKey.cyber, c)
             log(&s, i, "Attack on the website stopped")
             return
         }
@@ -138,12 +138,12 @@ public enum Cyber {
     public static func answerRansom(_ s: inout GameState, message m: Message, option: Int, data: GameData) {
         guard let i = s.companyIndex(m.companyID) else { return }
         let co = s.companies[i], d = m.value("data"), id = co.id
-        let bk = co.value("cy56")["bk"].bool
+        let bk = co.value(CompanyKey.cyber)["bk"].bool
         let cur = World(state: s, data: data).currency(co)
         var h = HashedRandom("\(s.seed):ransom:\(m.id)")
         if option == 0 {
             Incidents.loss(&s, companyID: id, amount: d["demand"].double, category: "cyber", label: "Ransom paid", data: data)
-            var c = s.companies[i].value("cy56"); c["target"] = .number(Double(s.week + 52)); s.companies[i].set("cy56", c)
+            var c = s.companies[i].value(CompanyKey.cyber); c["target"] = .number(Double(s.week + 52)); s.companies[i].set(CompanyKey.cyber, c)
             if h.next() < 0.2 {
                 PriceMoves.addModifier(&s, i, key: "cap", multiplier: 0.45, weeks: 2)
                 s.note("The key the attackers sent only unlocked part of the systems at \(co.name). It takes weeks to rebuild the rest.", tone: "bad", companyID: id)
@@ -178,36 +178,36 @@ public enum Cyber {
                 s.note("\(s.companies[j].name) told its customers and the authority about the leak. A fine of \(cur.display(fine)); most customers stay.", companyID: m.companyID)
             }
         } else {
-            var c = s.companies[i].value("cy56"); c["hide"] = .object(["w": .number(Double(s.week)), "fine": .number(fine)]); s.companies[i].set("cy56", c)
+            var c = s.companies[i].value(CompanyKey.cyber); c["hide"] = .object(["w": .number(Double(s.week)), "fine": .number(fine)]); s.companies[i].set(CompanyKey.cyber, c)
         }
     }
 
     public static func setLevel(_ s: inout GameState, companyID: Int, level: Int) {
         guard let i = s.companyIndex(companyID) else { return }
-        var c = s.companies[i].value("cy56"); c["lvl"] = .number(Double(min(3, max(0, level))))
+        var c = s.companies[i].value(CompanyKey.cyber); c["lvl"] = .number(Double(min(3, max(0, level))))
         if s.companies[i].managerID != nil { c["own"] = 1 }
-        s.companies[i].set("cy56", c)
+        s.companies[i].set(CompanyKey.cyber, c)
     }
 
     public static func toggleBackups(_ s: inout GameState, companyID: Int) {
         guard let i = s.companyIndex(companyID) else { return }
-        var c = s.companies[i].value("cy56"); c["bk"] = .bool(!c["bk"].bool)
+        var c = s.companies[i].value(CompanyKey.cyber); c["bk"] = .bool(!c["bk"].bool)
         if s.companies[i].managerID != nil { c["own"] = 1 }
-        s.companies[i].set("cy56", c)
+        s.companies[i].set(CompanyKey.cyber, c)
     }
 
-    public static func managerPicks(_ co: Company) -> Bool { co.managerID != nil && !co.value("cy56")["own"].bool }
+    public static func managerPicks(_ co: Company) -> Bool { co.managerID != nil && !co.value(CompanyKey.cyber)["own"].bool }
 
     public static func leaveToManager(_ s: inout GameState, companyID: Int) {
         guard let i = s.companyIndex(companyID) else { return }
-        var c = s.companies[i].value("cy56"); c["own"] = 0; s.companies[i].set("cy56", c)
+        var c = s.companies[i].value(CompanyKey.cyber); c["own"] = 0; s.companies[i].set(CompanyKey.cyber, c)
     }
 
     public static func levelNeeded(_ co: Company, week: Int, trade bd: Trade?, cur: Currency) -> Int {
-        let o0 = yearOdds(co, week: week, trade: bd) / odds[min(3, max(0, co.value("cy56")["lvl"].int))]
+        let o0 = yearOdds(co, week: week, trade: bd) / odds[min(3, max(0, co.value(CompanyKey.cyber)["lvl"].int))]
         let hd = heads(co)
         var lvl = hd >= 40 || o0 >= 0.3 ? 3 : hd >= 8 || o0 >= 0.12 ? 2 : 1
-        let revM = co.value("lastW")["rev"].double * 4.33
+        let revM = co.lastWeek.revenue * 4.33
         while lvl > 1 && monthly(co, level: lvl, backups: true, cur: cur) > revM * 0.03 { lvl -= 1 }
         return lvl
     }
@@ -216,17 +216,17 @@ public enum Cyber {
         let co = s.companies[i]
         guard co.managerID != nil, let mgr = s.people[co.managerID!] else { return }
         let cur = World(state: s, data: data).currency(co)
-        var c = co.value("cy56"), notes: [String] = []
+        var c = co.value(CompanyKey.cyber), notes: [String] = []
         if !c["own"].bool {
             let lvl = levelNeeded(co, week: s.week, trade: bd, cur: cur)
             if lvl != c["lvl"].int { notes.append("\(lvl > c["lvl"].int ? "raised" : "lowered") IT security to \(levels[lvl].name.lowercased())"); c["lvl"] = .number(Double(lvl)) }
             if lvl >= 1 && !c["bk"].bool { c["bk"] = true; notes.append("turned on offline backups") }
         }
-        s.companies[i].set("cy56", c)
+        s.companies[i].set(CompanyKey.cyber, c)
         let tc = trainingCost(co, cur: cur)
         if !trained(co, week: s.week), heads(co) >= 3, co.cash > tc * 3 + co.lastWeekRevenue * 0.5 * 4 {
             Payments.companyPays(&s, companyID: co.id, amount: tc, category: "oth", label: "Security training")
-            if let j = s.companyIndex(co.id) { var cc = s.companies[j].value("cy56"); cc["tr"] = .number(Double(s.week)); s.companies[j].set("cy56", cc) }
+            if let j = s.companyIndex(co.id) { var cc = s.companies[j].value(CompanyKey.cyber); cc["tr"] = .number(Double(s.week)); s.companies[j].set(CompanyKey.cyber, cc) }
             notes.append("booked security training for the team")
         }
         if !notes.isEmpty { s.note("\(mgr.name) \(notes.joined(separator: ", ")) at \(co.name).", tone: "n", companyID: co.id) }
@@ -239,7 +239,7 @@ public enum Cyber {
         let cost = trainingCost(co, cur: World(state: s, data: data).currency(co))
         if co.cash < cost { return "Not enough cash in \(co.name)." }
         Payments.companyPays(&s, companyID: co.id, amount: cost, category: "oth", label: "Security training")
-        if let j = s.companyIndex(companyID) { var c = s.companies[j].value("cy56"); c["tr"] = .number(Double(s.week)); s.companies[j].set("cy56", c) }
+        if let j = s.companyIndex(companyID) { var c = s.companies[j].value(CompanyKey.cyber); c["tr"] = .number(Double(s.week)); s.companies[j].set(CompanyKey.cyber, c) }
         return nil
     }
 
@@ -248,7 +248,7 @@ public enum Cyber {
             guard let bd = data.catalog[s.companies[i].type] else { continue }
             let co = s.companies[i]
             let cur = World(state: s, data: data).currency(co)
-            let c = co.value("cy56")
+            let c = co.value(CompanyKey.cyber)
             let mo = monthly(co, level: c["lvl"].int, backups: c["bk"].bool, cur: cur)
             if mo > 0 { Payments.companyPays(&s, companyID: co.id, amount: mo * 12 / 52, category: "oth", label: "IT security") }
             if GameCalendar.isMonthEnd(week: s.week) { managerKeeps(&s, i, trade: bd, data: data) }
@@ -260,15 +260,15 @@ public enum Cyber {
             }
             guard let i2 = s.companyIndex(co.id) else { continue }
             var h = HashedRandom("\(s.seed):cyw:\(s.week):\(co.id)")
-            let hide = s.companies[i2].value("cy56")["hide"]
+            let hide = s.companies[i2].value(CompanyKey.cyber)["hide"]
             if !hide.isNull, s.week - hide["w"].int < 26, h.next() < 0.45 / 26 {
                 let fine = hide["fine"].double * 4
-                var cc = s.companies[i2].value("cy56"); cc["hide"] = .null; s.companies[i2].set("cy56", cc)
+                var cc = s.companies[i2].value(CompanyKey.cyber); cc["hide"] = .null; s.companies[i2].set(CompanyKey.cyber, cc)
                 Payments.companyPays(&s, companyID: co.id, amount: fine, category: "fine", label: "Data protection fine")
                 if let j = s.companyIndex(co.id) { s.companies[j].reputation = clamp(s.companies[j].reputation - 6, 0, 100); PriceMoves.addModifier(&s, j, key: "dem", multiplier: 0.85, weeks: 12) }
                 s.addMessage(from: "News", title: "\(co.name) hid a data leak", body: "Journalists found out that \(co.name) kept a leak of customer data quiet. The authority fines it \(cur.display(fine)), and many customers go elsewhere.", companyID: co.id, tone: "bad")
             } else if !hide.isNull, s.week - hide["w"].int >= 26 {
-                var cc = s.companies[i2].value("cy56"); cc["hide"] = .null; s.companies[i2].set("cy56", cc)
+                var cc = s.companies[i2].value(CompanyKey.cyber); cc["hide"] = .null; s.companies[i2].set(CompanyKey.cyber, cc)
             }
             if s.week - (co.openedWeek ?? co.foundedWeek) < 8 { continue }
             guard h.next() < yearOdds(s.companies[i2], week: s.week, trade: bd) / 52 else { continue }

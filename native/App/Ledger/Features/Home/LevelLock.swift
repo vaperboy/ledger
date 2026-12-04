@@ -7,6 +7,11 @@ extension GameStore {
     func levelOpen(_ f: LevelFeature) -> Bool { engine.map { (e: GameEngine) -> Bool in LevelGates.isOpen(f, e.state) } ?? true }
 
     func featureVisibility(_ f: LevelFeature) -> GateVisibility { engine.map { (e: GameEngine) -> GateVisibility in LevelGates.visibility(f, e.state) } ?? .open }
+
+    func tellFeatureLocked(_ f: LevelFeature) {
+        MBHaptics.play(.refuse)
+        postSource(.locked(title: LevelGates.title(f) + " is locked", text: lockedText(f, LevelGates.lockLine(f))))
+    }
 }
 
 struct LockedFeatureSummary: ScreenSummary {

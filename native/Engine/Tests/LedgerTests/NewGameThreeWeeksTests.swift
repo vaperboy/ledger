@@ -19,7 +19,6 @@ final class NewGameThreeWeeksTests: XCTestCase {
             _ = e.managerOrders(companyID: id)
             _ = e.staffingPlan(companyID: id)
             _ = e.playingPanel()
-            _ = e.streakInfo()
             _ = e.sinceYouLeft(lastSeenDay: lastSeen)
             _ = e.companyWeekCompare(companyID: id)
             _ = e.unlockRoadmap()

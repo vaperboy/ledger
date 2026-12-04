@@ -24,15 +24,14 @@ public enum EnergyMarket {
 
     static func weeklyUse(_ co: Company, _ bd: Trade, _ w: World) -> Double {
         guard co.status == .open, let line = SupplyCatalogue.lines(co, bd).first(where: { $0.id == "power" }) else { return 0 }
-        let lastUtil = co.value("lastW")["util"]
-        let util = lastUtil.isNull ? 0.6 : lastUtil.double
+        let util = co.lastWeek.reportedUtilization ?? 0.6
         let spend = CompanyCosts.fixedOverhead(co, bd, w) / max(0.01, w.inflationIndex) * line.share * SupplyCatalogue.activity(line, util: util)
         return max(0, spend / basePrice)
     }
 
     static func plantCapacity(_ co: Company, _ bd: Trade) -> Double {
         guard co.status == .open, bd.hasTrait("power") else { return 0 }
-        return max(0, co.value("lastW")["cap"].double)
+        return max(0, co.lastWeek.capacity)
     }
 
     public struct Totals: Equatable, Sendable {

@@ -156,9 +156,9 @@ public enum IntercompanySupply {
                 if b.status == .open {
                     s.addMessage(kind: "info", from: b.name, title: "Supplier gone: \(K.name.lowercased()) for \(b.name)",
                                  body: "Your supplier no longer exists, so \(b.name) buys \(K.name.lowercased()) outside again, at short notice and higher prices for a few weeks.", companyID: b.id, tone: "bad")
-                    var mods = s.companies[bi].value("mods").array
+                    var mods = s.companies[bi].value(CompanyKey.modifiers).array
                     mods.append(.object(["k": "cogsup", "m": 1.03, "w": 4]))
-                    s.companies[bi].set("mods", .array(mods))
+                    s.companies[bi].set(CompanyKey.modifiers, .array(mods))
                 }
                 continue
             }
@@ -170,7 +170,7 @@ public enum IntercompanySupply {
             let ticket = tickets[sp.id] ?? 0
             let u = K.noCapacity ? 0 : (ticket > 0 ? x / ticket : 0)
             let strain = SupplyTerms.ownSupplierStrained(s, buyer: b.id, supplier: sp.id) ? SupplyTerms.ownStrainFactor : 1
-            let capB = sp.status == .open ? (sp.value("lastW")["cap"].double + sp.num("int27u")) * strain : 0
+            let capB = sp.status == .open ? (sp.lastWeek.capacity + sp.num("int27u")) * strain : 0
             let f = K.noCapacity ? (sp.status == .open ? strain : 0) : (u > 0 ? clamp(capB / u, 0, 1) : 1)
             let pf = priceFactor(mode: l["mode"].string, supplier: sp, data: data, perkCut: titanCut), vr = varRatio(sp, data: data)
             let got = x * f

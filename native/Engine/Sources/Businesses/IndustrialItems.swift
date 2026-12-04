@@ -118,15 +118,15 @@ public enum IndustrialItems {
     }
 
     static func weeklyCustomers(_ co: Company, _ bd: Trade, _ w: World) -> Double {
-        let lw = co.value("lastW")
-        return lw["units"].isNull ? DemandModel.compute(co, bd, w).customers : lw["units"].double
+        let lw = co.lastWeek
+        return (lw.reportedUnits ?? DemandModel.compute(co, bd, w).customers)
     }
 
     static let kilosToTonnes = 0.001
 
     public static func harvestTonnesPerWeek(_ co: Company, _ bd: Trade) -> Double {
         let grow = max(1, bd.trait("grow") ?? 78)
-        return co.value("fm")["coh"].array.reduce(0.0) { $0 + $1["n"].double * 5.1 * 0.88 * kilosToTonnes } / grow
+        return co.value(CompanyKey.tradeModel)["coh"].array.reduce(0.0) { $0 + $1["n"].double * 5.1 * 0.88 * kilosToTonnes } / grow
     }
 
     static func rate(_ co: Company, _ bd: Trade, spec sp: Spec, q: Double, qTotal: Double, row: SalesItem) -> Double {
@@ -242,7 +242,7 @@ public enum IndustrialItems {
     }
 
     public static func startupLive(_ s: GameState, companyID: Int) -> StartupLive? {
-        guard let k = StartupModel.recordIndex(s, companyID: companyID), let list = s.rest["founded"]?.array, list.indices.contains(k) else { return nil }
+        guard let k = StartupModel.recordIndex(s, companyID: companyID), let list = s.rest[StateKey.foundedStartups]?.array, list.indices.contains(k) else { return nil }
         let f = list[k], w = f["sw16"]
         guard !w.isNull else { return nil }
         let q = f["q"].isNull ? 0.45 : f["q"].double
@@ -371,8 +371,8 @@ public enum IndustrialItems {
                      subscribers: subs, periodWeeks: sp.period, churnPerPeriod: sp.churn, leavingPerPeriod: subs * sp.churn, mrr: mrr, lifetimeValue: ltv, isContract: sp.contract,
                      hours: sp.hours, bid: bid, bidLabour: bidLabour, marginAtBid: marginAtBid, overrunRisk: sp.overrun, marginIfOverrun: marginOver, retention: sp.retention,
                      milestones: sp.milestones, devHours: sp.devHours, devCost: devCost, halfLifeWeeks: sp.halfLife, remainingProfit: remaining,
-                     paybackWeeks: devCost > 0 && profitWeek > 0 ? devCost / profitWeek : nil, cycleWeeks: grow, tonnesInWater: co.value("fm")["bio"].double, fishInWater: fishN,
+                     paybackWeeks: devCost > 0 && profitWeek > 0 ? devCost / profitWeek : nil, cycleWeeks: grow, tonnesInWater: co.value(CompanyKey.tradeModel)["bio"].double, fishInWater: fishN,
                      averageKilos: fishN > 0 ? cohorts.reduce(0.0) { $0 + $1.fish * $1.kilosEach } / fishN : 0, weeksToHarvest: oldest.map { max(0, grow - $0) },
-                     mortalityPerWeek: mort, yieldRatio: sp.yieldRatio, spotPerKilo: co.value("fm")["price"].double)
+                     mortalityPerWeek: mort, yieldRatio: sp.yieldRatio, spotPerKilo: co.value(CompanyKey.tradeModel)["price"].double)
     }
 }

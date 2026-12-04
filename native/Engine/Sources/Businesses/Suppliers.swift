@@ -66,19 +66,19 @@ public enum Suppliers {
     }
 
     public static func known(_ s: GameState, data: GameData) -> [Vendor] {
-        (s.rest["vr"]?.object.keys.sorted() ?? []).compactMap { vendor(s, id: $0, data: data) }.sorted { $0.relationship > $1.relationship }
+        (s.rest[StateKey.vendorRelations]?.object.keys.sorted() ?? []).compactMap { vendor(s, id: $0, data: data) }.sorted { $0.relationship > $1.relationship }
     }
 
-    public static func relationship(_ s: GameState, _ id: String) -> Double { s.rest["vr"]?[id]["r"].double ?? 0 }
+    public static func relationship(_ s: GameState, _ id: String) -> Double { s.rest[StateKey.vendorRelations]?[id]["r"].double ?? 0 }
 
     static func bump(_ s: inout GameState, _ id: String, by d: Double) {
-        var vr = s.rest["vr"] ?? .object([:])
+        var vr = s.rest[StateKey.vendorRelations] ?? .object([:])
         var o = vr[id].isNull ? JSONValue.object(["r": 0, "w": .number(Double(s.week)), "meet": -99]) : vr[id]
         let r = o["r"].double
         o["r"] = .number(min(100, r + d * (1 - pow(r / 100, 1.6)) * (s.hasHeadOffice("proc") ? 1.4 : 1)))
         o["w"] = .number(Double(s.week))
         vr[id] = o
-        s.rest["vr"] = vr
+        s.rest[StateKey.vendorRelations] = vr
     }
 
     public static func bumpPublic(_ s: inout GameState, _ id: String, by d: Double) { bump(&s, id, by: d) }
@@ -93,23 +93,23 @@ public enum Suppliers {
 
     public static func meet(_ s: inout GameState, vendorID id: String, data: GameData) -> MeetResult {
         guard let v = vendor(s, id: id, data: data) else { return .unknown }
-        var vr = s.rest["vr"] ?? .object([:])
+        var vr = s.rest[StateKey.vendorRelations] ?? .object([:])
         let o = vr[id].isNull ? JSONValue.object(["r": 0, "w": .number(Double(s.week)), "meet": -99]) : vr[id]
         let cost = homeCurrency(s, data).scaledPrice(5000)
         let r = CounterpartMeeting.meet(&s, lastWeek: o["meet"].double, cost: cost, label: "Lunch with \(v.owner) of \(v.name)") { t in
             var o2 = o; o2["meet"] = .number(Double(t.week))
-            vr[id] = o2; t.rest["vr"] = vr
+            vr[id] = o2; t.rest[StateKey.vendorRelations] = vr
             bump(&t, id, by: Double(t.random.int(5, 9)))
         }
         return r == .ok ? .ok : r == .wait ? .wait : .cash
     }
 
     public static func monthly(_ s: inout GameState) {
-        guard var vr = s.rest["vr"], !vr.isNull else { return }
+        guard var vr = s.rest[StateKey.vendorRelations], !vr.isNull else { return }
         for (id, o) in vr.object {
             if Double(s.week) - o["w"].double > 10 { var n = o; n["r"] = .number(max(0, o["r"].double - 0.8)); vr[id] = n }
         }
-        s.rest["vr"] = vr
+        s.rest[StateKey.vendorRelations] = vr
     }
 
     public static func discount(_ s: GameState, scope: String, vendorID id: String?) -> Double {

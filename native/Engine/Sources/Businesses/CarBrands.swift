@@ -112,8 +112,8 @@ public enum CarBrandContract {
         public var bonus: Double
     }
 
-    public static func isActive(_ co: Company) -> Bool { !co.value("cd")["con"].isNull }
-    public static func brandID(_ co: Company) -> String? { isActive(co) ? co.value("cd")["con"]["b"].string : nil }
+    public static func isActive(_ co: Company) -> Bool { !co.value(CompanyKey.carDealer)["con"].isNull }
+    public static func brandID(_ co: Company) -> String? { isActive(co) ? co.value(CompanyKey.carDealer)["con"]["b"].string : nil }
 
     public static func target(_ b: CarBrand, size: Double) -> Int { max(1, Int(saturating: (b.target * max(0.4, size)).rounded())) }
 
@@ -142,7 +142,7 @@ public enum CarBrandContract {
     }
 
     public static func active(_ co: Company, _ s: GameState, _ data: GameData) -> Active? {
-        let c = co.value("cd")["con"]
+        let c = co.value(CompanyKey.carDealer)["con"]
         guard !c.isNull, let b = CarBrands.brand(c["b"].string), let bd = data.catalog[CarDealer.tradeID] else { return nil }
         let left = max(0, c["end"].int - s.week)
         let target = max(1, c["target"].int)
@@ -165,12 +165,12 @@ public enum CarBrandContract {
         guard let t = terms(brandID: brandID, s.companies[i], s, data) else { return "That brand does not sell in this country." }
         if !t.allMet { return "\(t.brand.name) requires: " + t.unmet.map { "\($0.title.lowercased()) \($0.need) (you have \($0.have))" }.joined(separator: "; ") + "." }
         var co = s.companies[i]
-        var cd = co.value("cd")
+        var cd = co.value(CompanyKey.carDealer)
         cd["con"] = .object(["b": .string(t.brand.id), "start": .number(Double(s.week)), "end": .number(Double(s.week + t.years * 52)),
                              "margin": .number(t.margin), "bonus": .number(t.bonus), "target": .number(Double(t.target)),
                              "minSpaces": .number(Double(t.brand.minSpaces)), "minSales": .number(Double(t.brand.minSales)), "minSat": .number(t.brand.minSatisfaction),
                              "yr": .number(Double(s.week)), "sold": 0, "soldList": 0, "warn": 0])
-        co.set("cd", cd)
+        co.set(CompanyKey.carDealer, cd)
         s.companies[i] = co
         s.note("\(co.name) signed a \(t.years)-year dealer contract with \(t.brand.name).", tone: "good", companyID: co.id)
         return nil
@@ -191,24 +191,24 @@ public enum CarBrandContract {
 
     public static func renew(_ s: inout GameState, companyID: Int, data: GameData) -> String? {
         guard let i = s.companyIndex(companyID), let a = active(s.companies[i], s, data), let o = a.offer else { return "There is no renewal offer." }
-        var cd = s.companies[i].value("cd")
+        var cd = s.companies[i].value(CompanyKey.carDealer)
         var c = cd["con"]
         c["end"] = .number(Double(max(a.end, s.week) + o.years * 52))
         c["margin"] = .number(o.margin); c["bonus"] = .number(o.bonus); c["target"] = .number(Double(o.target))
         c["yr"] = .number(Double(s.week)); c["sold"] = 0; c["soldList"] = 0; c["warn"] = 0
         c = without(c, "offer"); c = without(c, "asked"); c = without(c, "declined")
         cd["con"] = c
-        s.companies[i].set("cd", cd)
+        s.companies[i].set(CompanyKey.carDealer, cd)
         s.note("\(s.companies[i].name) renewed with \(a.brand.name) for \(o.years) years.", tone: "good", companyID: companyID)
         return nil
     }
 
     public static func declineRenewal(_ s: inout GameState, companyID: Int) {
-        guard let i = s.companyIndex(companyID), !s.companies[i].value("cd")["con"]["offer"].isNull else { return }
-        var cd = s.companies[i].value("cd")
+        guard let i = s.companyIndex(companyID), !s.companies[i].value(CompanyKey.carDealer)["con"]["offer"].isNull else { return }
+        var cd = s.companies[i].value(CompanyKey.carDealer)
         cd["con"] = without(cd["con"], "offer")
         cd["con"]["declined"] = .bool(true)
-        s.companies[i].set("cd", cd)
+        s.companies[i].set(CompanyKey.carDealer, cd)
     }
 
     static func without(_ v: JSONValue, _ key: String) -> JSONValue {
@@ -218,9 +218,9 @@ public enum CarBrandContract {
     }
 
     static func end(_ s: inout GameState, _ i: Int, note text: String, tone: String) {
-        var cd = s.companies[i].value("cd")
+        var cd = s.companies[i].value(CompanyKey.carDealer)
         cd = without(cd, "con")
-        s.companies[i].set("cd", cd)
+        s.companies[i].set(CompanyKey.carDealer, cd)
         s.note(text, tone: tone, companyID: s.companies[i].id)
     }
 
@@ -228,7 +228,7 @@ public enum CarBrandContract {
         guard let a = active(s.companies[i], s, data) else { return }
         let id = s.companies[i].id
         let name = s.companies[i].name
-        var cd = s.companies[i].value("cd")
+        var cd = s.companies[i].value(CompanyKey.carDealer)
         var c = cd["con"]
         if s.week - c["yr"].int >= 52 {
             let ratio = Double(c["sold"].int) / Double(max(1, a.target))
@@ -255,12 +255,12 @@ public enum CarBrandContract {
             c["last"] = .object(["w": .number(Double(s.week)), "ratio": .number(ratio), "sat": .number(sat), "outcome": .string(outcome), "bonus": .number(bonus)])
             c["yr"] = .number(Double(s.week)); c["sold"] = 0; c["soldList"] = 0
             cd["con"] = c
-            s.companies[i].set("cd", cd)
+            s.companies[i].set(CompanyKey.carDealer, cd)
             s.note("\(a.brand.name) review of \(name): \(outcome)", tone: drop ? "bad" : (bonus > 0 ? "good" : "warn"), companyID: id)
             if drop { end(&s, i, note: "\(a.brand.name) dropped \(name) as a dealer.", tone: "bad"); return }
         }
         guard let a2 = active(s.companies[i], s, data) else { return }
-        cd = s.companies[i].value("cd")
+        cd = s.companies[i].value(CompanyKey.carDealer)
         c = cd["con"]
         if a2.weeksLeft <= 8 && a2.weeksLeft > 0 && c["offer"].isNull && !c["declined"].bool && !c["asked"].bool {
             c["asked"] = .bool(true)
@@ -275,16 +275,16 @@ public enum CarBrandContract {
                 s.note("\(a2.brand.name) is not happy with \(name) and will not renew the contract.", tone: "warn", companyID: id)
             }
             cd["con"] = c
-            s.companies[i].set("cd", cd)
+            s.companies[i].set(CompanyKey.carDealer, cd)
         }
         if s.week >= a2.end { end(&s, i, note: "The \(a2.brand.name) dealer contract of \(name) has ended.", tone: "warn") }
     }
 
     static func recordSale(_ co: inout Company, brand: String, list: Double) {
-        guard co.value("cd")["con"]["b"].string == brand else { return }
-        var cd = co.value("cd")
+        guard co.value(CompanyKey.carDealer)["con"]["b"].string == brand else { return }
+        var cd = co.value(CompanyKey.carDealer)
         cd["con"]["sold"] = .number(Double(cd["con"]["sold"].int + 1))
         cd["con"]["soldList"] = .number(cd["con"]["soldList"].double + list)
-        co.set("cd", cd)
+        co.set(CompanyKey.carDealer, cd)
     }
 }

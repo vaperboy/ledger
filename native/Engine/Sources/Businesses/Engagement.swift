@@ -14,12 +14,12 @@ public enum Engagement {
     }
 
     static func addModifier(_ s: inout GameState, _ i: Int, key: String, multiplier m: Double, weeks: Int) {
-        var mods = s.companies[i].value("mods").array
+        var mods = s.companies[i].value(CompanyKey.modifiers).array
         mods.append(.object(["k": .string(key), "m": .number(m), "w": .number(Double(weeks))]))
-        s.companies[i].set("mods", .array(mods))
+        s.companies[i].set(CompanyKey.modifiers, .array(mods))
     }
 
-    static func lastWeekRevenue(_ co: Company) -> Double { max(0, co.value("lastW")["rev"].double) }
+    static func lastWeekRevenue(_ co: Company) -> Double { max(0, co.lastWeek.revenue) }
 
     static func spend(_ s: GameState, _ co: Company, share: Double, data: GameData) -> Double {
         let floor = World(state: s, data: data).currency(co).scaledPrice(minimumSpend)

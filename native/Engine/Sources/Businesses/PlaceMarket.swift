@@ -111,7 +111,7 @@ public enum PlaceMarket {
                   let t = CompanySetup.premisesTerms(co, offer.listing, data: data, world: w) else { continue }
             let rentUp = t.deposit + t.fitOut
             let buyUp = t.downPayment + t.fitOut
-            let prem = co.value("prem")
+            let prem = co.value(CompanyKey.premises)
             let refund = prem["dep"].double > 0 && !prem["owned"].bool ? prem["dep"].double : 0
             out.append(Candidate(companyID: co.id, name: co.name, cash: co.cash, monthlyRent: t.monthlyRent, upfrontRent: rentUp, upfrontBuy: buyUp,
                                  canRent: co.cash + refund >= rentUp, canBuy: offer.canBuy && co.cash + refund >= buyUp, hasPlace: prem["m2"].double > 0))
@@ -123,7 +123,7 @@ public enum PlaceMarket {
         var out: [Rented] = []
         for co in eligible(s, data: data) {
             guard let bd = data.catalog[co.type], let kind = placeKind(co, bd) else { continue }
-            let prem = co.value("prem")
+            let prem = co.value(CompanyKey.premises)
             let m2 = prem["m2"].double
             let cityName = data.countries.city(co.cityID, preferring: co.countryCode)?.city.name ?? co.cityID
             let home = PremisesExtras.isAtHome(co, bd)
@@ -149,7 +149,7 @@ public enum PlaceMarket {
         var out: [Candidate] = []
         for co in eligible(s, data: data) where co.id != companyID && co.cityID == from.cityID {
             guard let bd = data.catalog[co.type], placeKind(co, bd) == kind else { continue }
-            let own = co.value("prem")
+            let own = co.value(CompanyKey.premises)
             if own["owned"].bool { continue }
             let back = own["m2"].double > 0 && own["dep"].double > 0 ? own["dep"].double : 0
             out.append(Candidate(companyID: co.id, name: co.name, cash: co.cash, monthlyRent: rent, upfrontRent: deposit, upfrontBuy: 0,
@@ -181,11 +181,11 @@ public enum PlaceMarket {
         let what = buy ? "Purchase" : "Lease"
         Receipts.add(&s, receiptCompanyID: receiptCompanyID, number: ref, kind: "lease", title: what + ": " + (offer.title.isEmpty ? offer.listing.name : offer.title),
                      detail: payer + " \u{00B7} " + String(Int(offer.listing.squareMetres)) + " m² \u{00B7} " + offer.listing.landlord + " \u{00B7} " + offer.cityName, amount: now, payer: payer)
-        var prem = s.companies[i].value("prem")
+        var prem = s.companies[i].value(CompanyKey.premises)
         prem["ref"] = .string(ref)
         prem["rc"] = .number(Double(receiptCompanyID))
         if !offer.title.isEmpty { prem["ltitle"] = .string(offer.title); prem["lslot"] = .number(Double(offer.photoSlot)) }
-        s.companies[i].set("prem", prem)
+        s.companies[i].set(CompanyKey.premises, prem)
         return RentOutcome(result: .ok, reference: ref)
     }
 
@@ -195,10 +195,10 @@ public enum PlaceMarket {
         guard from != to, let fi = s.companyIndex(from), let ti = s.companyIndex(to),
               let fbd = data.catalog[s.companies[fi].type], let tbd = data.catalog[s.companies[ti].type],
               let fk = placeKind(s.companies[fi], fbd), let tk = placeKind(s.companies[ti], tbd), s.companies[ti].status.isLive else { return .notPossible }
-        let prem = s.companies[fi].value("prem")
+        let prem = s.companies[fi].value(CompanyKey.premises)
         guard prem["m2"].double > 0, !prem["owned"].bool else { return .notRented }
         guard fk == tk, s.companies[fi].cityID == s.companies[ti].cityID, s.companies[fi].value("landlord").isNull else { return .notPossible }
-        let toPrem = s.companies[ti].value("prem")
+        let toPrem = s.companies[ti].value(CompanyKey.premises)
         if toPrem["owned"].bool { return .notPossible }
         let deposit = prem["dep"].double
         let refundTo = toPrem["m2"].double > 0 && toPrem["dep"].double > 0 ? toPrem["dep"].double : 0
@@ -210,17 +210,17 @@ public enum PlaceMarket {
         }
         var moved = prem
         moved["kind"] = .string(tk)
-        s.companies[ti].set("prem", moved)
-        var fromEq = s.companies[fi].value("eq")
+        s.companies[ti].set(CompanyKey.premises, moved)
+        var fromEq = s.companies[fi].value(CompanyKey.equipment)
         if !fromEq["fit"].isNull {
-            var toEq = s.companies[ti].value("eq")
+            var toEq = s.companies[ti].value(CompanyKey.equipment)
             toEq["fit"] = fromEq["fit"]
-            s.companies[ti].set("eq", toEq)
+            s.companies[ti].set(CompanyKey.equipment, toEq)
             fromEq = .object(fromEq.object.filter { $0.key != "fit" })
-            s.companies[fi].set("eq", fromEq)
+            s.companies[fi].set(CompanyKey.equipment, fromEq)
         }
         let leftKind = fbd.premisesKind ?? "none"
-        s.companies[fi].set("prem", .object(["kind": .string(leftKind), "m2": 0, "rent": 0, "owned": false, "val": 0, "loan": 0]))
+        s.companies[fi].set(CompanyKey.premises, .object(["kind": .string(leftKind), "m2": 0, "rent": 0, "owned": false, "val": 0, "loan": 0]))
         s.note("\(s.companies[ti].name) took over the lease of \(!prem["ltitle"].string.isEmpty ? prem["ltitle"].string : (prem["lname"].string.isEmpty ? "the place" : prem["lname"].string)) from \(s.companies[fi].name).", tone: "n", companyID: to)
         return .ok
     }

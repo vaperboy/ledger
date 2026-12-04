@@ -63,11 +63,11 @@ public extension GameEngine {
         }
         let fx: JSONValue = m.options[option]["fx"]
         let ids: Set<Int> = Set(state.inbox.map { (x: Message) -> Int in x.id })
-        let notes: Int = (state.rest["rep"]?["ev"].array ?? []).count
+        let notes: Int = (state.rest[StateKey.weekReport]?["ev"].array ?? []).count
         let feed: [FeedLine] = state.feedLines
         let cashBefore: Double = state.cash
         let weekly: Double = m.companyID != 0 ? (state.company(m.companyID)?.lastWeekRevenue ?? 0) : 0
-        let queued: Int = (state.rest["e27"]?["q"].array ?? []).count
+        let queued: Int = (state.rest[StateKey.decisionTimers]?["q"].array ?? []).count
         update { (s: inout GameState, _: GameData, _: FinanceContext) -> Void in s.rest[EventEngine.gambleKey] = nil }
         let link: DecisionLink? = DecisionLinks.link(m, option: option, state: state)
         guard answer(messageID: messageID, option: option) else { return DecisionAnswer(applied: false, lines: [], link: nil) }
@@ -76,14 +76,14 @@ public extension GameEngine {
         var cur: Currency = homeCurrency
         if let c = state.company(m.companyID) { cur = currency(for: c) }
         var lines: [String] = Self.effectLines(fx, worked: worked, currency: cur)
-        let newNotes: [JSONValue] = Array((state.rest["rep"]?["ev"].array ?? []).dropFirst(notes))
+        let newNotes: [JSONValue] = Array((state.rest[StateKey.weekReport]?["ev"].array ?? []).dropFirst(notes))
         lines += newNotes.map { (n: JSONValue) -> String in n["t"].string }
         let added: [FeedLine] = Self.feedAdded(feed, state.feedLines)
         lines += added.map { (l: FeedLine) -> String in l.text }
         lines += state.inbox.filter { (x: Message) -> Bool in !ids.contains(x.id) }.map { (x: Message) -> String in x.title }
         var seen: Set<String> = []
         lines = lines.filter { (l: String) -> Bool in !l.isEmpty && DecisionStory.isPlain(l) && seen.insert(l).inserted }
-        let sequel: Bool = (state.rest["e27"]?["q"].array ?? []).count > queued
+        let sequel: Bool = (state.rest[StateKey.decisionTimers]?["q"].array ?? []).count > queued
         lines = Array(lines.prefix(DecisionStory.maxLines - (sequel ? 1 : 0)))
         if sequel { lines.append("More follows in the coming weeks.") }
         let spent: Double = cashBefore - state.cash

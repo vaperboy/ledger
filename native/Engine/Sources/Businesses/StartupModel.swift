@@ -6,10 +6,8 @@ import Finance
 public enum StartupModel {
     public static let tradeID = "startup"
 
-    public static func isStartup(_ co: Company) -> Bool { co.type == tradeID }
-
     static func recordIndex(_ s: GameState, companyID: Int) -> Int? {
-        (s.rest["founded"]?.array ?? []).firstIndex { $0["cid"].int == companyID }
+        (s.rest[StateKey.foundedStartups]?.array ?? []).firstIndex { $0["cid"].int == companyID }
     }
 
     public static func developerOutput(_ s: GameState, _ co: Company) -> Double {
@@ -55,7 +53,7 @@ public enum StartupModel {
     static func context(_ s: inout GameState, _ i: Int, _ bd: Trade, _ data: GameData) -> CompanyWeek.WeekContext {
         let empty = CompanyWeek.WeekContext(units: 0, rev: 0, cogs: 0, D: 0, cap: 0, util: 0, price: 1, paidDuringWeek: 0)
         let co = s.companies[i]
-        guard let k = recordIndex(s, companyID: co.id), var list = s.rest["founded"]?.array else { return empty }
+        guard let k = recordIndex(s, companyID: co.id), var list = s.rest[StateKey.foundedStartups]?.array else { return empty }
         var f = list[k]
         var w = f["sw16"]
         guard !w.isNull, let d = StartupProducts.sector(w["cat"].string) else { return empty }
@@ -109,13 +107,13 @@ public enum StartupModel {
         f["sw16"] = w
         f["tr"] = .number(clamp(f["tr"].double + (q - 0.3) * 0.012 + (phase == "live" ? 0.004 : 0), 0, 1))
         list[k] = f
-        s.rest["founded"] = .array(list)
+        s.rest[StateKey.foundedStartups] = .array(list)
         let util = cap > 0 ? min(2, cust / cap) : 0
         return CompanyWeek.WeekContext(units: nc, rev: rev, cogs: cogs, D: nc, cap: cap, util: util, price: price, paidDuringWeek: 0)
     }
 
     public static func value(_ co: Company, state s: GameState, net: Double) -> Double {
-        guard let k = recordIndex(s, companyID: co.id), let f = s.rest["founded"]?.array[k] else { return max(0, net) }
+        guard let k = recordIndex(s, companyID: co.id), let f = s.rest[StateKey.foundedStartups]?.array[k] else { return max(0, net) }
         let w = f["sw16"]
         let invested = max(co.injectedCapital, 1)
         if w["phase"].string == "live" {

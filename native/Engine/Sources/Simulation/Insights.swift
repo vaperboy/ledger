@@ -64,10 +64,10 @@ public extension GameEngine {
             let a = hist.suffix(3).reduce(0) { $0 + $1.revenue }, b = hist.suffix(6).prefix(3).reduce(0) { $0 + $1.revenue }
             if b > homeCurrency.scaledPrice(1000) { h.revenueGrowth = a / b - 1 }
         }
-        let lw = co.value("lastW")
-        if !lw.isNull {
-            h.capacityUse = lw["cap"].double > 0 ? lw["units"].double / lw["cap"].double : 0
-            h.demandCoverage = lw["cap"].double > 0 ? lw["D"].double / lw["cap"].double : 0
+        let lw = co.lastWeek
+        if co.hasLastWeek {
+            h.capacityUse = lw.capacity > 0 ? lw.units / lw.capacity : 0
+            h.demandCoverage = lw.capacity > 0 ? lw.demand / lw.capacity : 0
         }
         h.rating = Pricing.rating(co)
         h.weeklyCost = weeklyCost(co)
@@ -75,7 +75,7 @@ public extension GameEngine {
         let recent = hist.suffix(3)
         let monthlyProfit = recent.isEmpty ? 0 : recent.reduce(0) { $0 + $1.profit } / Double(recent.count)
         h.runwayWeeks = CompanyFigures.runwayWeeks(cash: co.cash, weeklyLoss: -monthlyProfit * 12 / 52)
-        if !lw.isNull { h.servedLastWeek = lw["units"].double; h.capacityLastWeek = lw["cap"].double }
+        if co.hasLastWeek { h.servedLastWeek = lw.units; h.capacityLastWeek = lw.capacity }
         if co.status == .open, let bd = data.catalog[co.type], !SpecialFamilies.handles(bd) {
             h.bottleneck = weakestLink(co, bd)
             h.limitedBy = salesLimit(co).name
@@ -92,18 +92,18 @@ public extension GameEngine {
     private func weeklyCost(_ co: Company) -> Double { context.weeklyCost(co, state) }
 
     private func weakestLink(_ co: Company, _ bd: Trade) -> String? {
-        let lw = co.value("lastW")
-        let then: String = lw["bot"].string
-        if lw["cap"].double == 0 || !lw["out"].string.isEmpty, !then.isEmpty { return then }
+        let lw = co.lastWeek
+        let then: String = lw.bottleneck
+        if lw.capacity == 0 || !lw.outage.isEmpty, !then.isEmpty { return then }
         return CapacityModel.compute(co, bd, World(state: state, data: data)).bottleneck?.label
     }
 
     func salesLimit(_ co: Company) -> SalesLimit {
-        let lw = co.value("lastW")
+        let lw = co.lastWeek
         let waiting = SalesLimit(kind: .unknown, name: nil, text: "Shows after the first trading week")
-        guard co.status == .open, !lw.isNull, let bd = data.catalog[co.type] else { return waiting }
+        guard co.status == .open, co.hasLastWeek, let bd = data.catalog[co.type] else { return waiting }
         let ownModel: Bool = SpecialFamilies.handles(bd)
-        switch SalesLimit.reading(units: lw["units"].double, demand: lw["D"].double, capacity: lw["cap"].double) {
+        switch SalesLimit.reading(units: lw.units, demand: lw.demand, capacity: lw.capacity) {
         case .unknown:
             return waiting
         case .stopped:
@@ -131,7 +131,7 @@ public extension GameEngine {
     func insights(for co: Company, limit: Int = 4) -> [Insight] {
         var out: [Insight] = []
         let cur = currency(for: co)
-        let lw = co.value("lastW")
+        let lw = co.lastWeek
         let w = World(state: state, data: data)
         if co.status == .setup {
             let missing = openingChecklist(companyID: co.id).filter { !$0.isDone }
@@ -139,9 +139,9 @@ public extension GameEngine {
         }
         let special = data.catalog[co.type].map { SpecialFamilies.handles($0) } ?? false
         if special { out += specialInsights(for: co) }
-        if co.status == .open, !lw.isNull, !special {
-            let cap = lw["cap"].double, D = lw["D"].double, util = lw["util"].double
-            if !lw["out"].string.isEmpty { out.append(Insight(id: "repair", symbol: "wrench.and.screwdriver", text: lw["out"].string, tone: .warn)) }
+        if co.status == .open, co.hasLastWeek, !special {
+            let cap = lw.capacity, D = lw.demand, util = lw.utilization
+            if !lw.outage.isEmpty { out.append(Insight(id: "repair", symbol: "wrench.and.screwdriver", text: lw.outage, tone: .warn)) }
             if cap > 0, D > cap * 1.12, util > 0.93 { out.append(Insight(id: "cap", symbol: "gauge.with.dots.needle.100percent", text: "Capacity is limiting sales: about \(Int(saturating: jsRound(D - cap))) customers a week are turned away. More staff or equipment would add revenue.", tone: .warn)) }
             else if cap > 0, util < 0.5 {
                 let limit = salesLimit(co)
@@ -166,9 +166,9 @@ public extension GameEngine {
             if rival < 0.8 { out.append(Insight(id: "rivals", symbol: "person.2", text: "Competitors are taking about \(Int(saturating: jsRound((1 - rival) * 100)))% of the customers you would otherwise have. Their prices and number matter here.", tone: .warn)) }
             _ = bd
         }
-        let open = co.value("compl").array.filter { $0["st"].string == "open" }.count
+        let open = co.value(CompanyKey.complaints).array.filter { $0["st"].string == "open" }.count
         if open > 0 { out.append(Insight(id: "compl", symbol: "text.bubble", text: "\(open) customer complaint\(open == 1 ? "" : "s") waiting. Unanswered ones turn into bad reviews.", tone: .bad)) }
-        if co.value("flags")["mktPausedWeek"].double >= Double(state.week - 4), co.value("flags")["mktPausedWeek"].double > 0 {
+        if co.value(CompanyKey.flags)["mktPausedWeek"].double >= Double(state.week - 4), co.value(CompanyKey.flags)["mktPausedWeek"].double > 0 {
             out.append(Insight(id: "mkt", symbol: "pause.circle", text: "Campaigns are paused because paying for them would break your cash reserve.", tone: .warn))
         }
         if hist.count >= 6 {
@@ -230,15 +230,15 @@ public struct OperationsFigures: Equatable, Sendable {
 public extension GameEngine {
     func operationsFigures(companyID: Int) -> OperationsFigures? {
         guard let co = state.company(companyID) else { return nil }
-        let lw = co.value("lastW")
+        let lw = co.lastWeek
         let hist = co.monthlyHistory
         var f = OperationsFigures(capacityUse: nil, limit: salesLimit(co), profitPerWeek: nil, profitChangePerWeek: nil, weeks: [])
-        if !lw.isNull, lw["cap"].double > 0 { f.capacityUse = lw["units"].double / lw["cap"].double }
+        if co.hasLastWeek, lw.capacity > 0 { f.capacityUse = lw.units / lw.capacity }
         if let last = hist.last {
             f.profitPerWeek = last.profit / 4.33
             if hist.count >= 2 { f.profitChangePerWeek = (last.profit - hist[hist.count - 2].profit) / 4.33 }
         }
-        f.weeks = co.value("wkHist").array.map { (j: JSONValue) -> OperationsFigures.Week in
+        f.weeks = co.value(CompanyKey.weekHistory).array.map { (j: JSONValue) -> OperationsFigures.Week in
             let served: Double = j["u"].isNull ? min(j["D"].double, j["cap"].double) : j["u"].double
             return OperationsFigures.Week(week: j["w"].int, demand: j["D"].double, capacity: j["cap"].double, served: served)
         }

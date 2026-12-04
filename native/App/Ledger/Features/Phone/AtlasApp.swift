@@ -264,7 +264,7 @@ struct AtlasApp: View {
             }
             if let s, insurer != nil {
                 BrandPayBar(total: p.yearly, currencyCode: s.currencyCode, caption: "a year, paid weekly from " + company,
-                            holdTitle: "Hold to buy cover", blockedReason: nil,
+                            holdTitle: "Hold to buy policy", blockedReason: nil,
                             askBelow: s.askBelow, identifier: "atlas-confirm") { buy(p, s, company) }
             }
         }
@@ -297,13 +297,13 @@ struct AtlasApp: View {
     }
 
     private func buy(_ p: AtlasPolicy, _ s: AtlasSummary, _ company: String) -> BrandPayResult {
-        guard let id = liveID else { return .refused("That cover could not be bought.") }
+        guard let id = liveID else { return .refused("That policy could not be bought.") }
         let product = p.id
         locking = true
         let outcome: InsuranceOutcome? = store.act { $0.buyInsurance(companyID: id, product: product, receiptCompanyID: id) }
         guard let outcome else {
             locking = false
-            return .refused("That cover could not be bought.")
+            return .refused("That policy could not be bought.")
         }
         switch outcome.result {
         case .done:
@@ -317,7 +317,7 @@ struct AtlasApp: View {
             return .refused("Choose an insurer for \(company) first.")
         default:
             locking = false
-            return .refused("That cover could not be bought.")
+            return .refused("That policy could not be bought.")
         }
     }
 

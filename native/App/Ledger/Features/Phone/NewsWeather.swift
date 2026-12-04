@@ -134,7 +134,6 @@ struct WeatherSection: View {
                 companies(s)
             }
         }
-        .onAppear { store.noteVisit("weather") }
         .accessibilityIdentifier("weather-app")
     }
 

@@ -9,7 +9,7 @@ extension ScreenShotsTests {
         lower("app-bank-lower", on: appOpen, why: "the Bank did not open")
         appPart("app-bank-statements", "bank-tab-Statements", strip: "bank-tab-")
         phoneApp("Profile", "app-stats")
-        appPart("app-stats-tab", "profile-tab-Stats", strip: "profile-tab-")
+        appPart("app-stats-tab", "profile-tab-Records", strip: "profile-tab-")
         page("app-stats-reports") { inApp("no stats-reports row") { tapMid("stats-reports") || seekText("Reports") } }
         screen("S4-report-movements") { inApp("no stats-reports row or Transactions row") { tapMid("stats-reports") && tapText("Transactions", wait: 3) } }
         act { _ = tapBack(); pause(0.4) }
@@ -119,12 +119,12 @@ extension ScreenShotsTests {
             _ = openApp("Goals")
             return ok(has("goals-app", wait: 2), "no Goals tile on the Phone grid")
         }
-        for tab in ["Week", "Season", "Long"] {
+        for tab in ["Week", "Season", "Ladder"] {
             screen("goals-" + tab.lowercased()) { when(has("goals-app", wait: 1), off: "Goals did not open", "no \(tab) tab") { seekLabelPrefix(tab) } }
         }
         screen("app-season") {
-            season = has("goals-app", wait: 1) && (tapID("goals-pass", wait: 1) || tapLabel("Battle pass", wait: 2))
-            return ok(season, "no battle pass strip on the Goals screen")
+            season = has("goals-app", wait: 1) && (tapID("goals-pass", wait: 1) || tapLabel("Season pass", wait: 2))
+            return ok(season, "no season pass strip on the Goals screen")
         }
         for part in ["Collection"] {
             screen("season-" + part.lowercased()) { when(season, off: "the Season pass did not open", "no \(part) tab") { seekLabel(part) } }

@@ -28,13 +28,13 @@ public enum CapTable {
 
     static func read(_ co: Company) -> Table {
         let total = max(1, co.value("cap")["total"].int)
-        let hs = co.value("holders").array.map { Line(name: $0["name"].string, shares: $0["sh"].int, pct: $0["pct"].double, paid: $0["in"].double) }
+        let hs = co.value(CompanyKey.shareholders).array.map { Line(name: $0["name"].string, shares: $0["sh"].int, pct: $0["pct"].double, paid: $0["in"].double) }
         return Table(total: total, you: co.value("cap")["me"].int, holders: hs)
     }
 
     @discardableResult
     public static func normalise(_ co: inout Company) -> Bool {
-        var list = co.value("holders").array
+        var list = co.value(CompanyKey.shareholders).array
         let cap = co.value("cap")
         let total0 = cap["total"].int
         var consistent = total0 > 0
@@ -83,7 +83,7 @@ public enum CapTable {
         var hs = list
         let t = Double(max(1, total))
         for n in hs.indices { hs[n]["pct"] = .number(Double(hs[n]["sh"].int) / t * 100) }
-        co.set("holders", .array(hs))
+        co.set(CompanyKey.shareholders, .array(hs))
         co.set("cap", .object(["total": .number(Double(total)), "me": .number(Double(me))]))
         co.ownership = Double(me) / t * 100
     }
@@ -99,7 +99,7 @@ public enum CapTable {
         guard n > 0, !s.isBranch(s.companies[i]) else { return 0 }
         normalise(&s, i)
         let t = read(s.companies[i])
-        var list = s.companies[i].value("holders").array
+        var list = s.companies[i].value(CompanyKey.shareholders).array
         if let k = list.firstIndex(where: { $0["name"].string == name && $0["pct"].double > 0 }) {
             list[k]["sh"] = .number(Double(list[k]["sh"].int + n)); list[k]["in"] = .number(list[k]["in"].double + paid)
         } else {
@@ -118,7 +118,7 @@ public enum CapTable {
         let t = read(s.companies[i])
         let k = min(max(0, n), max(0, t.you - 1))
         guard k > 0 else { return 0 }
-        var list = s.companies[i].value("holders").array
+        var list = s.companies[i].value(CompanyKey.shareholders).array
         if let at = list.firstIndex(where: { $0["name"].string == name && $0["pct"].double > 0 }) {
             list[at]["sh"] = .number(Double(list[at]["sh"].int + k)); list[at]["in"] = .number(list[at]["in"].double + paid)
         } else {
@@ -134,7 +134,7 @@ public enum CapTable {
     public static func holderSells(_ s: inout GameState, _ i: Int, holder name: String, shares n: Int?, to buyer: String, extra: [String: JSONValue] = [:]) -> Int {
         normalise(&s, i)
         let t = read(s.companies[i])
-        var list = s.companies[i].value("holders").array
+        var list = s.companies[i].value(CompanyKey.shareholders).array
         guard let k = list.firstIndex(where: { $0["name"].string == name && $0["sh"].int > 0 }) else { return 0 }
         let sold = min(list[k]["sh"].int, n ?? list[k]["sh"].int)
         guard sold > 0 else { return 0 }
@@ -159,30 +159,12 @@ public enum CapTable {
     public static func buyFromHolder(_ s: inout GameState, _ i: Int, holder name: String) -> Int {
         normalise(&s, i)
         let t = read(s.companies[i])
-        var list = s.companies[i].value("holders").array
+        var list = s.companies[i].value(CompanyKey.shareholders).array
         guard let k = list.firstIndex(where: { $0["name"].string == name }) else { return 0 }
         let sh = list[k]["sh"].int
         list.remove(at: k)
         sync(&s.companies[i], total: t.total, me: t.you + sh, holders: list)
         return sh
-    }
-
-    @discardableResult
-    public static func buyBackPercent(_ s: inout GameState, _ i: Int, percent: Double) -> Int {
-        normalise(&s, i)
-        let t = read(s.companies[i])
-        var list = s.companies[i].value("holders").array
-        let outside = list.reduce(0) { $0 + $1["sh"].int }
-        let want = min(outside, Int(saturating: (Double(t.total) * percent / 100).rounded()))
-        guard want > 0, outside > 0 else { return 0 }
-        var moved = 0
-        for k in list.indices {
-            let take = min(list[k]["sh"].int, Int(saturating: (Double(list[k]["sh"].int) * Double(want) / Double(outside)).rounded()))
-            list[k]["sh"] = .number(Double(list[k]["sh"].int - take)); moved += take
-        }
-        list.removeAll { $0["sh"].int <= 0 }
-        sync(&s.companies[i], total: t.total, me: t.you + moved, holders: list)
-        return moved
     }
 
     @discardableResult
@@ -235,22 +217,6 @@ public enum CapTable {
                          sharesInIssueBefore: t.total, sharesInIssueAfter: after, sharesIssued: n, sharesSold: 0,
                          yourSharesBefore: t.you, yourSharesAfter: t.you, yourPctBefore: t.youPct, yourPctAfter: Double(t.you) / Double(max(1, after)) * 100,
                          buyerPctAfter: buyerPct, dilutionPercent: buyerPct, amount: amount, companyProceeds: amount, personalProceeds: 0, conditions: conditions, holdersAfter: hs)
-    }
-
-    public static func holderSaleTerms(_ co: Company, holder: String, shares: Int, pricePerShare price: Double, buyer: String) -> DealTerms {
-        let t = table(co)
-        let n = min(max(0, shares), t.holders.first { $0.name == holder }?.shares ?? 0)
-        var hs = t.holders
-        if let k = hs.firstIndex(where: { $0.name == holder }) {
-            hs[k].shares -= n; hs[k].pct = Double(hs[k].shares) / Double(t.total) * 100
-        }
-        let buyerPct = Double(n) / Double(t.total) * 100
-        hs.append(Line(name: buyer, shares: n, pct: buyerPct, paid: Double(n) * price))
-        return DealTerms(kind: .holderSale, buyer: buyer, valuationBefore: price * Double(t.total), valuationAfter: price * Double(t.total), pricePerShare: price,
-                         sharesInIssueBefore: t.total, sharesInIssueAfter: t.total, sharesIssued: 0, sharesSold: n,
-                         yourSharesBefore: t.you, yourSharesAfter: t.you, yourPctBefore: t.youPct, yourPctAfter: t.youPct,
-                         buyerPctAfter: buyerPct, dilutionPercent: 0, amount: Double(n) * price, companyProceeds: 0, personalProceeds: 0,
-                         conditions: ["The company and you receive nothing; only the name on those shares changes."], holdersAfter: hs.filter { $0.shares > 0 })
     }
 
     public static func exitTerms(_ co: Company, price: Double, buyer: String) -> DealTerms {

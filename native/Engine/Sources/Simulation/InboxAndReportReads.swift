@@ -44,7 +44,7 @@ public enum InboxLayout {
         !m.isOwnerAddressed || !m.handledBy.isEmpty || !m.value("mgrName").isNull
     }
 
-    public static func sections(_ list: [Message], week: Int, infoFirst: Bool = false) -> [InboxSection] {
+    public static func sections(_ list: [Message], week: Int) -> [InboxSection] {
         var needs: [Message] = []
         var handled: [Message] = []
         var recent: [Message] = []
@@ -64,11 +64,8 @@ public enum InboxLayout {
         handled.sort(by: newest)
         recent.sort(by: newest)
         earlier.sort(by: newest)
-        let parts: [InboxSection] = infoFirst
-            ? [InboxSection(id: "week", title: "This week", messages: recent), InboxSection(id: "needs", title: "Needs you", messages: needs),
-               InboxSection(id: "earlier", title: "Earlier", messages: earlier), InboxSection(id: "handled", title: "Handled for you", messages: handled)]
-            : [InboxSection(id: "needs", title: "Needs you", messages: needs), InboxSection(id: "week", title: "This week", messages: recent),
-               InboxSection(id: "earlier", title: "Earlier", messages: earlier), InboxSection(id: "handled", title: "Handled for you", messages: handled)]
+        let parts: [InboxSection] = [InboxSection(id: "needs", title: "Needs you", messages: needs), InboxSection(id: "week", title: "This week", messages: recent),
+                                     InboxSection(id: "earlier", title: "Earlier", messages: earlier), InboxSection(id: "handled", title: "Handled for you", messages: handled)]
         return parts.filter { (p: InboxSection) -> Bool in !p.messages.isEmpty }
     }
 
@@ -138,28 +135,6 @@ public extension GameEngine {
         if pick < 0 || !m.options.indices.contains(pick) { return auto ? "Lapsed without an answer" : nil }
         let label = localized(m.options[pick]["l"].string, companyID: m.companyID)
         return (auto ? "Taken when time ran out: " : "You chose: ") + label
-    }
-
-    func messageFacts(_ m: Message) -> [String] {
-        guard m.status == "open", let co = state.company(m.companyID) else { return [] }
-        var out: [String] = []
-        if m.actionID == VolumeContracts.action {
-            let d = m.value("data")
-            let lw = co.value("lastW")
-            let cap = lw["cap"].double
-            let units = d["u"].double
-            func pct(_ v: Double) -> String { "\(Int(saturating: (v * 100).rounded()))%" }
-            if cap > 0 && units > 0 {
-                let committed = VolumeContracts.committedUnits(co)
-                out.append("Takes about \(pct(units / cap)) of \(co.name)'s weekly capacity" + (committed > 0 ? ", on top of the \(pct(committed / cap)) contracts already take." : "."))
-                let util = lw["util"].double
-                if util > 0 { out.append("Last week \(co.name) ran at \(pct(util)) of capacity" + (util + units / cap > 1 ? ": it may not have room, and missed deliveries bring warnings and penalties." : ".")) }
-            } else {
-                out.append("\(co.name) has no full week of figures yet, so how much room this needs is not known.")
-            }
-            if m.options.count > 1 { out.append("Declining changes nothing at \(co.name).") }
-        }
-        return out
     }
 
     func yachtDinnerQuote() -> (cost: Double, waitWeeks: Int)? {

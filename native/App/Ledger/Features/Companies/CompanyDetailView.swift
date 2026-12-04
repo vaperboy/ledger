@@ -44,7 +44,6 @@ struct CompanyDetailView: View {
     @State private var segment: CompanyTab
     @State private var statsPart: StatsPart = .finances
     @State private var salesPart: SalesPart = .sales
-    @State private var moneyPart: CompanyMoneyPart = .summary
     @State private var appliedPart = false
     @State private var peers: GroupPeers?
     @State private var switcherOpen = false
@@ -124,6 +123,7 @@ struct CompanyDetailView: View {
             HStack(spacing: MB.Space.s) {
                 if e.state.companies.count > 1 { switcherButton(e) }
                 CompanyCustomiseButton(companyID: companyID)
+                settingsButton
             }
         }
         .mbSheet(isPresented: $switcherOpen, title: "Your companies", detent: .fit) {
@@ -138,6 +138,14 @@ struct CompanyDetailView: View {
             .coachAnchor(.companyTabs)
             .padding(.vertical, MB.Space.s)
             .frame(maxWidth: .infinity)
+    }
+
+    private var settingsButton: some View {
+        MBRoundButton(icon: .settings, label: "Company settings") {
+            MBHaptics.play(.tick)
+            store.push(.companySettings(companyID))
+        }
+        .accessibilityIdentifier("company-settings")
     }
 
     private func switcherButton(_ e: GameEngine) -> some View {
@@ -202,8 +210,7 @@ struct CompanyDetailView: View {
                                 openPage: { (p: OverviewPage) in openPage(p, co, e) },
                                 openTab: { (t: CompanyTab) in withAnimation(MBMotion.enter) { segment = t } },
                                 openOps: { (p: OpsPart) in openOps(p) },
-                                openMoney: { (m: CompanyMoneyPart) in
-                                    moneyPart = m
+                                openStats: {
                                     statsPart = .finances
                                     withAnimation(MBMotion.enter) { segment = .stats }
                                 })
@@ -219,7 +226,6 @@ struct CompanyDetailView: View {
                 } else {
                     CompanyClub(engine: e, company: co)
                 }
-                CompanyCloseButton(engine: e, company: co)
             case .sales:
                 salesContent(co, e, summary)
             case .stats:
@@ -227,7 +233,7 @@ struct CompanyDetailView: View {
                             label: "Stats sections", identifier: { (p: StatsPart) -> String in "stats-part-\(p.rawValue.lowercased())" })
                 switch statsPart {
                 case .finances:
-                    CompanyMoney(engine: e, company: co, part: $moneyPart)
+                    CompanyMoneySummary(engine: e, company: co)
                     CompanyMorePages(engine: e, company: co, pages: [.book])
                 case .customers:
                     CompanyCustomers(engine: e, company: co)
@@ -266,7 +272,7 @@ struct CompanyDetailView: View {
     }
 
     private func openSalesForGuide(_ tabs: [CompanyTab]) {
-        guard part == nil, tabs.contains(.sales), store.tutorialStep == .openCompany || store.tutorialStep == .setPrice else { return }
+        guard part == nil, tabs.contains(.sales), store.tutorialStep == .setPrice else { return }
         segment = .sales
     }
 
@@ -279,7 +285,6 @@ struct CompanyDetailView: View {
             if p == .customers { statsPart = .customers } else if p == .projects { salesPart = .projects }
             return
         }
-        if let m = CompanyMoneyPart(rawValue: part) { moneyPart = m }
         if let sp = StatsPart(rawValue: part) { statsPart = sp }
     }
 

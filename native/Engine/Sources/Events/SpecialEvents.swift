@@ -49,7 +49,7 @@ enum SpecialEvents {
             }
             let missing = !Knobs.documentOK(co, "workplace_safety") && bd.documents.contains("workplace_safety")
             let mq = co.managerID != nil ? ManagerModel.quality(co, bd, people: s.people) : 0.55
-            let p = 0.18 + (1 - mq) * 0.25 + (1 - co.quality / 100) * 0.2 + (missing ? 0.5 : 0) + (co.value("flags")["shrinkUp"].bool ? 0.05 : 0) - RoleEffects.inspectionRelief(co)
+            let p = 0.18 + (1 - mq) * 0.25 + (1 - co.quality / 100) * 0.2 + (missing ? 0.5 : 0) + (co.value(CompanyKey.flags)["shrinkUp"].bool ? 0.05 : 0) - RoleEffects.inspectionRelief(co)
             if s.random.chance(p) {
                 let f = jsRound(max(cur.scaledPrice(8000), c.wk * 0.2))
                 Payments.companyPays(&s, companyID: co.id, amount: f, category: "fine", label: "Inspection fine")
@@ -76,7 +76,7 @@ enum SpecialEvents {
             guard let bd = data.catalog[co.type] else { return true }
             let w = World(state: s, data: data)
             let hi = Knobs.effect(co, bd, "risk", w)
-            let m = s.random.range(0.25, 1.4) * (hi == 0 ? 1 : hi) * (co.value("fm")["vol"].isNull ? 1 : co.value("fm")["vol"].double)
+            let m = s.random.range(0.25, 1.4) * (hi == 0 ? 1 : hi) * (co.value(CompanyKey.tradeModel)["vol"].isNull ? 1 : co.value(CompanyKey.tradeModel)["vol"].double)
             let amt = jsRound(c.wk * m)
             Payments.companyPays(&s, companyID: co.id, amount: amt, category: "loss", label: "Big payout")
             s.note("A lucky player wins big at \(co.name): \(cur.display(amt)) paid out.", tone: "bad", companyID: co.id)

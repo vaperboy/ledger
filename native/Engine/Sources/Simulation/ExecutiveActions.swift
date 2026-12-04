@@ -44,7 +44,7 @@ public extension GameEngine {
         applySetting(probe: { .object($0.rest) }) { s, _, _ in ManagerModel.setGroupLimit(&s, amount: amount) }
     }
     var regionalManagers: [JSONValue] { ManagerModel.regionals(state) }
-    var groupManagingDirector: JSONValue { state.rest["org56"]?["md"] ?? .null }
+    var groupManagingDirector: JSONValue { state.rest[StateKey.groupOrganisation]?["md"] ?? .null }
     var groupOfficeEstablished: Bool { Headquarters.established(state) }
     var groupOfficeEmployer: String { Headquarters.employerName(state, data) }
     var groupOfficeMonthlyCost: Double { Headquarters.monthlyCost(state, data) }
@@ -127,9 +127,7 @@ public extension GameEngine {
     var officeTier: Headquarters.Tier? { Headquarters.tier(state, data) }
     var officeRoles: [Headquarters.Role] { Headquarters.roles(data) }
     var officeStaff: [JSONValue] { Headquarters.staff(state) }
-    func officeRent(tier: Headquarters.Tier) -> Double { Headquarters.rent(state, tier: tier, cityID: state.rest["office"]?["city"].string ?? state.player.cityID, data: data) }
-    func officeRoom(role: String) -> Headquarters.RoomResult { Headquarters.room(state, role: role, data: data) }
-    func officeRoleResult(role: String) -> String { Headquarters.result(state, role: role, data: data) }
+    func officeRent(tier: Headquarters.Tier) -> Double { Headquarters.rent(state, tier: tier, cityID: state.rest[StateKey.headOffice]?["city"].string ?? state.player.cityID, data: data) }
     var deskUse: Int { Headquarters.desksUsed(state) }
     var fame: Double { Headquarters.fame(state, data) }
     mutating func rentOffice(tier: String, cityID: String? = nil) -> Headquarters.RentResult {
@@ -141,10 +139,6 @@ public extension GameEngine {
     mutating func hireOffice(role: String, personID: Int, monthlyWage: Double) -> Headquarters.HireResult {
         var r = Headquarters.HireResult.refuse; update { s, d, _ in r = Headquarters.hire(&s, role: role, personID: personID, monthlyWage: monthlyWage, data: d) }; return r
     }
-    @discardableResult
-    mutating func fireOffice(personID: Int) -> Bool { var ok = false; update { s, _, _ in ok = Headquarters.fire(&s, personID: personID) }; return ok }
-    @discardableResult
-    mutating func setPerformanceAnalystAuto(_ on: Bool) { update { s, _, _ in Headquarters.setPerformanceAuto(&s, on) } }
     func managerScorecard(companyID: Int) -> Headquarters.Scorecard? { Headquarters.review(state, companyID: companyID) }
     @discardableResult
     mutating func runManagerScorecards() -> [Headquarters.Scorecard] { var r: [Headquarters.Scorecard] = []; update { s, d, _ in r = Headquarters.managerScorecards(&s, data: d) }; return r }
@@ -160,7 +154,6 @@ public extension GameEngine {
 
 
     func courses(companyID: Int) -> [Academy.Course] { state.company(companyID).map { Academy.courses(forTrade: $0.type) } ?? [] }
-    func courseCost(_ c: Academy.Course, companyID: Int) -> Double { state.company(companyID).map { Academy.cost(c, company: $0, data: data, state: state) } ?? 0 }
     mutating func sendOnCourse(companyID: Int, staffID: Int, courseID: String) -> Academy.Outcome {
         var r = Academy.Outcome.unavailable; update { s, d, _ in r = Academy.send(&s, companyID: companyID, staffID: staffID, course: courseID, data: d) }; return r
     }

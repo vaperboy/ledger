@@ -135,7 +135,7 @@ enum SupabaseWire {
         case "featured_offer": return .rejected("The featured offer always keeps a limit.")
         case "empty_gift": return .rejected("Add gold, an item or a box.")
         case "invalid_expiry": return .rejected("The last day cannot be in the past.")
-        case "invalid_gift_item", "duplicate_gift_item": return .rejected("That item cannot be given: only items sold or won in boxes, never Battle Pass rewards.")
+        case "invalid_gift_item", "duplicate_gift_item": return .rejected("That item cannot be given: only items sold or won in boxes, never Season Pass rewards.")
         case "invalid_gift_box": return .rejected("That box cannot be given.")
         case "invalid_gift_gold", "invalid_gift_uses": return .rejected("Check the gold and the number of accounts.")
         case "unknown_player": return .rejected("That player no longer exists.")
@@ -167,7 +167,7 @@ enum SupabaseWire {
         case "has_bids": return .rejected("Someone has bid, so the listing cannot be taken back.")
         case "already_listed": return .rejected("This is already on offer.")
         case "gift_limit": return .rejected("You have already sent a gift today.")
-        case "link_account": return .rejected("Sign in with Apple or Google to send gifts.")
+        case "link_account": return .linkAccount
         case "invalid_gift": return .rejected("That piece cannot be sent.")
         case "not_yours": return .rejected("That is not yours.")
         case "linked_account", "linked_parties", "linked_to_founder": return .rejected("Deals between accounts of the same person are not allowed.")

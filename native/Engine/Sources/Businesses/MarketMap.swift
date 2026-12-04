@@ -69,7 +69,7 @@ public enum MarketMap {
     }
 
     static func size(_ co: Company) -> Double {
-        let fm = co.value("fm")
+        let fm = co.value(CompanyKey.tradeModel)
         return co.type == "bank" ? fm["dep"].double : co.type == "fund" ? fm["aum"].double : annualRevenue(co)
     }
 
@@ -105,7 +105,7 @@ public enum MarketMap {
         let theirs = Rivals.rivals(s, for: co).reduce(0) { $0 + Rivals.yearlyRevenue(bd, $1, w, co) }
         let sh = mine > 0 ? mine / (mine + theirs) : 0
         let age = s.week - (co.openedWeek ?? co.foundedWeek)
-        return (age >= 26 && sh >= 0.12) || sh >= 0.22 || !co.value("flags")["pw"].isNull
+        return (age >= 26 && sh >= 0.12) || sh >= 0.22 || !co.value(CompanyKey.flags)["pw"].isNull
     }
 
     public struct Knowledge: Equatable {
@@ -129,7 +129,7 @@ public enum MarketMap {
     }
 
     public static func dataAnalyst(_ s: GameState) -> Knowledge? {
-        guard let st = (s.rest["office"]?["staff"].array ?? []).first(where: { $0["role"].string == "ana" }) else { return nil }
+        guard let st = (s.rest[StateKey.headOffice]?["staff"].array ?? []).first(where: { $0["role"].string == "ana" }) else { return nil }
         let p = s.people[st["id"].int]
         return Knowledge(level: .dataAnalyst, skill: clamp((p?.value("skill").double ?? 55) / 100 + (p?.value("exp").double ?? 0) * 0.01, 0.2, 0.98), name: p?.name ?? "Your data analyst", id: String(st["id"].int))
     }
@@ -186,7 +186,7 @@ public enum MarketMap {
     public static func weekly(_ s: inout GameState, data: GameData) {
         for i in s.companies.indices where s.companies[i].status == .open {
             var L = s.companies[i].value("rv26").array
-            L.append(.number(jsRound(s.companies[i].value("lastW")["rev"].double)))
+            L.append(.number(jsRound(s.companies[i].lastWeek.revenue)))
             if L.count > 13 { L.removeFirst(L.count - 13) }
             s.companies[i].set("rv26", .array(L))
         }
@@ -285,29 +285,29 @@ public enum MarketMap {
         guard var n = s.people[personID] else { return .refused }
         n.employerID = -3
         s.people[personID] = n
-        var office = s.rest["office"] ?? .object(["tier": "home", "since": .number(Double(s.week)), "staff": .array([])])
+        var office = s.rest[StateKey.headOffice] ?? .object(["tier": "home", "since": .number(Double(s.week)), "staff": .array([])])
         var staff = office["staff"].array
         staff.append(.object(["id": .number(Double(personID)), "role": .string(dataAnalystRole), "name": .string(n.name), "wage": .number(wage),
                               "w0": .number(Double(s.week)), "by": "mm"]))
         office["staff"] = .array(staff)
-        s.rest["office"] = office
+        s.rest[StateKey.headOffice] = office
         return .ok
     }
 
     @discardableResult
     public static func fireDataAnalyst(_ s: inout GameState) -> Bool {
-        guard var office = s.rest["office"], office["staff"].array.contains(where: { $0["role"].string == dataAnalystRole }) else { return false }
+        guard var office = s.rest[StateKey.headOffice], office["staff"].array.contains(where: { $0["role"].string == dataAnalystRole }) else { return false }
         for st in office["staff"].array where st["role"].string == dataAnalystRole {
             if var p = s.people[st["id"].int] { p.employerID = 0; s.people[p.id] = p }
         }
         office["staff"] = .array(office["staff"].array.filter { $0["role"].string != dataAnalystRole })
-        s.rest["office"] = office
+        s.rest[StateKey.headOffice] = office
         return true
     }
 
     static func payAnalysts(_ s: inout GameState, data: GameData) {
         let home = data.countries.resolve(s.homeCountryCode, orHome: s.homeCountryCode)
-        for st in s.rest["office"]?["staff"].array ?? [] where st["by"].string == "mm" {
+        for st in s.rest[StateKey.headOffice]?["staff"].array ?? [] where st["by"].string == "mm" {
             Payments.playerPays(&s, jsRound(st["wage"].double * home.employerCostFactor), label: "Head office: data analyst")
         }
     }
@@ -335,8 +335,7 @@ public enum MarketMap {
                 let a = h.suffix(4).reduce(0, +) / 4, bs = Array(h.suffix(8).prefix(4)), b = bs.reduce(0, +) / Double(max(1, bs.count))
                 if b > 0 { ln.append("Sales over the last four weeks are \(a >= b ? "up" : "down") \(Int(saturating: jsRound(abs(a / b - 1) * 100)))% on the four before.") }
             }
-            let u = co.value("lastW")["util"]
-            if !u.isNull { ln.append(u.double > 0.95 ? "We are at the limit of what we can deliver and turn people away." : u.double < 0.5 ? "We use less than half our capacity." : "We use about \(Int(saturating: jsRound(u.double * 100)))% of our capacity.") }
+            if let u = co.lastWeek.reportedUtilization { ln.append(u > 0.95 ? "We are at the limit of what we can deliver and turn people away." : u < 0.5 ? "We use less than half our capacity." : "We use about \(Int(saturating: jsRound(u * 100)))% of our capacity.") }
             if let m = market(of: co, s, data: data) {
                 let t = truth(s, m, data: data), kk = knowledge(s, m)
                 ln.append("Our share of the market is \(text(estimate(t.share, key: "my" + m.id, kk, seed: s.seed, week: s.week))).")
@@ -359,7 +358,7 @@ public enum MarketMap {
 
     public static func weight(_ s: GameState, data: GameData) -> Weight {
         let live = s.companies.filter { $0.status == .open || $0.status == .closed }
-        let jobs = live.reduce(0) { $0 + $1.staff.count + ($1.managerID != nil ? 1 : 0) + ($1.value("asst")["npc"].int != 0 ? 1 : 0) } + (s.rest["office"]?["staff"].array.count ?? 0)
+        let jobs = live.reduce(0) { $0 + $1.staff.count + ($1.managerID != nil ? 1 : 0) + ($1.value("asst")["npc"].int != 0 ? 1 : 0) } + (s.rest[StateKey.headOffice]?["staff"].array.count ?? 0)
         let debt = s.loans.reduce(0) { $0 + $1.balance }
         let c = data.countries.resolve(s.homeCountryCode, orHome: s.homeCountryCode)
         let nat = max(1, c.populationMillions * 1e6 * 160_000 * pow(c.marketStrength, 2) * c.priceLevel)

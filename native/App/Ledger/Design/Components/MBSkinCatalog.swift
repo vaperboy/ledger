@@ -18,7 +18,7 @@ enum MBSkinSource: Equatable, Sendable {
         case .free: return "Yours from the start"
         case .level(let n): return "Reach level \(n)"
         case .season(let number, let tier, let premium):
-            return "Battle Pass season \(number), tier \(tier)" + (premium ? " (premium)" : "")
+            return "Season Pass season \(number), tier \(tier)" + (premium ? " (premium)" : "")
         case .store(let gold): return "\(gold) gold in the Store"
         case .chest: return "Drops from chests"
         case .eventChest(let theme): return "Drops from the \(theme.capitalized) event chest"
@@ -102,7 +102,7 @@ enum MBSkinCatalog {
         case .store: return .store(gold: c.price ?? 0)
         case .box: return .chest(MBRarity(c.rarity))
         case .event: return .eventChest(theme: r.theme)
-        case .season, .collection, .plan, .rank, .goal, .mission: return .free
+        case .season, .collection, .plan, .rank, .mission: return .free
         }
     }
 }

@@ -13,7 +13,7 @@ final class SalesItemsTests: XCTestCase {
     func engine(_ trade: String = "bakery", weeks: Int = 3, opened: Bool = false) throws -> (GameEngine, Int) {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 7)
         e.update { s, _, _ in Ledger.move(&s, .me, 60_000_000, why: "Test funds") }
-        guard case .success(let id) = e.startCompany(tradeID: trade, cityID: e.state.player.cityID) else { throw XCTSkip("could not start") }
+        guard case .success(let id) = e.startCompany(tradeID: trade, cityID: e.state.player.cityID) else { throw SetupFailure("could not start") }
         for _ in 0..<weeks { e.week() }
         if opened {
             var extra = 0
@@ -125,7 +125,7 @@ final class SalesItemsTests: XCTestCase {
         e.update { s, _, _ in Ledger.move(&s, .me, 90_000_000, why: "Test funds") }
         let city = e.state.player.cityID
         guard case .success(let seller) = e.startCompany(tradeID: "webdev", cityID: city),
-              case .success(let buyer) = e.startCompany(tradeID: "cons", cityID: city) else { throw XCTSkip("could not start") }
+              case .success(let buyer) = e.startCompany(tradeID: "cons", cityID: city) else { throw SetupFailure("could not start") }
         for _ in 0..<2 { e.week() }
         XCTAssertTrue(e.ownCompanyListings(forBuyer: buyer).isEmpty, "nothing is listed yet")
         let item = e.salesItems(companyID: seller)[0]
@@ -151,7 +151,7 @@ final class SalesItemsTests: XCTestCase {
         e.update { s, _, _ in Ledger.move(&s, .me, 90_000_000, why: "Test funds") }
         let city = e.state.player.cityID
         guard case .success(let seller) = e.startCompany(tradeID: "webdev", cityID: city),
-              case .success(let buyer) = e.startCompany(tradeID: "cons", cityID: city) else { throw XCTSkip("could not start") }
+              case .success(let buyer) = e.startCompany(tradeID: "cons", cityID: city) else { throw SetupFailure("could not start") }
         for _ in 0..<2 { e.week() }
         let item = e.salesItems(companyID: seller)[0]
         XCTAssertEqual(e.setItemListedForGroup(companyID: seller, itemID: item.id, listed: true), .applied)

@@ -264,9 +264,9 @@ public enum SalesItems {
     public static func marketTicket(_ co: Company, _ bd: Trade, _ w: World) -> Double { Pricing.ticket(co, bd, w, withItems: false) }
 
     static func baseUnits(_ co: Company, _ bd: Trade, _ w: World) -> Double {
-        let lw = co.value("lastW")
+        let lw = co.lastWeek
         let g = demandFactor(co)
-        let units = lw["units"].isNull ? DemandModel.compute(co, bd, w).customers : lw["units"].double
+        let units = (lw.reportedUnits ?? DemandModel.compute(co, bd, w).customers)
         return g > 0 ? units / g : units
     }
 

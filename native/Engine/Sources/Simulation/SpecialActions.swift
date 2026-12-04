@@ -45,9 +45,9 @@ public extension GameEngine {
     mutating func setSalmonAutomation(companyID: Int, stocking: Bool, harvesting: Bool) {
         update { s, _, _ in
             guard let i = s.companyIndex(companyID) else { return }
-            var f = s.companies[i].value("flags")
+            var f = s.companies[i].value(CompanyKey.flags)
             f["autoStock"] = stocking ? 1 : 0; f["harvest"] = harvesting ? 1 : 0
-            s.companies[i].set("flags", f)
+            s.companies[i].set(CompanyKey.flags, f)
         }
     }
 
@@ -106,7 +106,7 @@ public extension GameEngine {
         var ok = false
         update { s, d, _ in
             guard let i = s.companyIndex(companyID) else { return }
-            let fm = s.companies[i].value("fm")
+            let fm = s.companies[i].value(CompanyKey.tradeModel)
             ok = kind == "coach" ? !fm["coach"].isNull : !fm["asst"].isNull
             if kind == "coach" { FootballModel.sackManager(&s, companyIndex: i, reason: "your decision", data: d) } else { FootballModel.dismissAssistant(&s, companyID: companyID) }
         }
@@ -129,7 +129,7 @@ public extension GameEngine {
             let p = EnergyModel.plant(co)
             if p.building > 0 { out.append(Insight(id: "build", symbol: "hammer", text: "\(Int(p.building)) MW under construction\(p.weeksToReady.map { ", the first ready in \($0) weeks" } ?? "").", tone: .neutral)) }
             if p.megawatts == 0 && p.building == 0 { out.append(Insight(id: "nomw", symbol: "bolt.slash", text: "No generating capacity yet. Order turbines under Assets.", tone: .warn)) }
-            if co.value("knob")["hedge"].int == 0, p.megawatts > 0 { out.append(Insight(id: "spot", symbol: "chart.line.uptrend.xyaxis", text: "All output is sold at the spot price, so income follows the power market.", tone: .neutral)) }
+            if co.value(CompanyKey.knobs)["hedge"].int == 0, p.megawatts > 0 { out.append(Insight(id: "spot", symbol: "chart.line.uptrend.xyaxis", text: "All output is sold at the spot price, so income follows the power market.", tone: .neutral)) }
         case "oilgas":
             let f = EnergyModel.fields(co)
             let dev = f.filter { $0.state == "dev" }, prod = f.filter { $0.state == "prod" }

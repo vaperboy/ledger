@@ -36,7 +36,7 @@ public struct World {
     public var inflationIndex: Double { economy.inflationIndex }
 
     public func market(for co: Company) -> JSONValue? {
-        let m = state.rest["mk"]?[co.type + "|" + co.cityID]
+        let m = state.rest[StateKey.cityMarkets]?[co.type + "|" + co.cityID]
         return (m == nil || m!.isNull) ? nil : m
     }
 

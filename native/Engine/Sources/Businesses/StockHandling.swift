@@ -5,14 +5,14 @@ import Finance
 public enum StockHandling {
     public static func unitsAvailable(_ co: Company, _ bd: Trade, demand D: Double, capacity cap: Double, units u0: Double, w: World) -> Double {
         guard let stockWeeks = bd.trait("stock"), stockWeeks != 0 else { return u0 }
-        let pol = co.int("stockPol", 1)
+        let pol = co.int(CompanyKey.stockPolicy, 1)
         let hi = D > cap * 0.9 ? 1.0 : 0.4
         let q = ManagerModel.quality(co, bd, people: w.state.people)
         let so = [0.05, 0.012, 0.002][min(2, max(0, pol))] * hi * (co.managerID != nil ? 1.2 - q * 0.8 : 1)
         var u = u0 * (1 - so * 0.5)
-        let lw = co.value("lastW")
-        if lw["cogs"].double > 0 && lw["units"].double > 0 {
-            let needNow = lw["cogs"].double * (stockWeeks / 7) * 0.5 * (u / lw["units"].double)
+        let lw = co.lastWeek
+        if lw.cogs > 0 && lw.units > 0 {
+            let needNow = lw.cogs * (stockWeeks / 7) * 0.5 * (u / lw.units)
             if needNow > 0 && co.inventory < needNow {
                 let f = clamp(co.inventory / needNow, 0.25, 1)
                 u *= f
@@ -25,9 +25,9 @@ public enum StockHandling {
 
     public static func policyTarget(_ co: Company, _ bd: Trade) -> Double? {
         guard let stockWeeks = bd.trait("stock"), stockWeeks != 0 else { return nil }
-        let cogs = co.value("lastW")["cogs"].double
+        let cogs = co.lastWeek.cogs
         guard cogs > 0 else { return nil }
-        return cogs * stockWeeks / 7 * policyCover[min(2, max(0, co.int("stockPol", 1)))]
+        return cogs * stockWeeks / 7 * policyCover[min(2, max(0, co.int(CompanyKey.stockPolicy, 1)))]
     }
 
     static func managerOrder(_ s: inout GameState, _ ci: Int, _ bd: Trade, manager n: Person, data: GameData) -> Double? {

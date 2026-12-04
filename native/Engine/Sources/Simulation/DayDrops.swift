@@ -89,6 +89,11 @@ public enum DayDrops {
     public static let jackpotGold = 120
     public static let smallGold: ClosedRange<Int> = 2...8
     public static let bands: [Double] = [0.34, 0.67, 0.9]
+    static let heldKey = "ddropHeld"
+
+    public static func rewardsPaid(_ s: GameState) -> Bool { s.rest[heldKey] == nil }
+
+    public static func setRewardsPaid(_ s: inout GameState, _ paid: Bool) { s.rest[heldKey] = paid ? nil : .bool(true) }
 
     static let boxRows: [[(kind: BoxKind, weight: Double)]] = [
         [(.free, 90), (.cabinet, 10)],

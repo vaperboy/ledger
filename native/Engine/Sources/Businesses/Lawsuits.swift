@@ -6,7 +6,7 @@ import Finance
 enum Incidents {
     static func loss(_ s: inout GameState, companyID: Int, amount amt: Double, category cat: String, label: String, data: GameData, wagesFirst: Bool = false) {
         guard let i = s.companyIndex(companyID), amt > 0 else { return }
-        if cat != "none", s.companies[i].value("ins")[cat].bool {
+        if cat != "none", s.companies[i].value(CompanyKey.insurance)[cat].bool {
             let cur = World(state: s, data: data).currency(s.companies[i])
             var paid = amt - min(amt, cur.scaledPrice(10000))
             if paid > 0 {
@@ -80,7 +80,7 @@ public enum Lawsuits {
         let wk = max(cur.scaledPrice(3000), wk0)
         let claim = (max(cur.scaledPrice(25000), wk * 0.9 * why.2) / 1000).rounded() * 1000
         let big = claim >= cur.scaledPrice(150000) || why.2 >= 1.5
-        let law = s.hasHeadOffice("law") || co.value("law")["own"].bool
+        let law = s.hasHeadOffice("law") || co.value(CompanyKey.lawyer)["own"].bool
         let p = clamp(why.1 + (co.quality - 60) / 200 + (law ? 0.08 : 0), 0.15, 0.85)
         let fee = (max(big ? cur.scaledPrice(25000) : cur.scaledPrice(8000), claim * (big ? 0.18 : 0.12)) * (law ? 0.6 : 1) / 1000).rounded() * 1000
         let settle = (claim * s.random.range(0.35, 0.55) / 1000).rounded() * 1000

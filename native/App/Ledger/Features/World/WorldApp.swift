@@ -75,19 +75,12 @@ struct WorldPanel: View {
     @ViewBuilder private func roomBody(_ r: WorldRoom) -> some View {
         let back: () -> Void = { room = nil }
         if let e = store.engine, let w = store.cachedWorldRead {
-            if r.isPolitics && !store.levelOpen(.politics) {
-                MBScroll {
-                    LevelLockCard(feature: .politics)
-                }
-                .mbScreen(title: r.title, subtitle: "Not open yet", accent: r.accent)
-            } else {
-                switch r {
-                case .donate: DonateScreen(e: e, r: w, back: back)
-                case .election: ElectionScreen(back: back)
-                case .president: PresidentScreen(back: back)
-                case .record: RecordScreen(e: e, r: w, back: back)
-                case .shadow: ShadowScreen(e: e, back: back)
-                }
+            switch r {
+            case .donate: DonateScreen(e: e, r: w, back: back)
+            case .election: ElectionScreen(back: back)
+            case .president: PresidentScreen(back: back)
+            case .record: RecordScreen(e: e, r: w, back: back)
+            case .shadow: ShadowScreen(e: e, back: back)
             }
         } else {
             Color.clear

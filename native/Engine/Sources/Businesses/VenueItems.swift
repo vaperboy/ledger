@@ -85,9 +85,9 @@ public enum VenueItems {
 
     static func fallbackOverhead(_ co: Company, _ bd: Trade, _ w: World) -> Double {
         var total = co.lastWages + CompanyCosts.fixedOverhead(co, bd, w)
-        let prem = co.value("prem")
+        let prem = co.value(CompanyKey.premises)
         if !prem.isNull, !prem["owned"].bool, prem["m2"].double > 0 { total += prem["rent"].double * prem["m2"].double / 52 }
-        for (id, r) in co.value("eq").object.sorted(by: { $0.key < $1.key }) where r["n"].double > 0 {
+        for (id, r) in co.value(CompanyKey.equipment).object.sorted(by: { $0.key < $1.key }) where r["n"].double > 0 {
             if let spec = bd.allEquipment.first(where: { $0.id == id }) { total += r["cost"].double / max(1, spec.lifeYears) / 52 }
         }
         return total
@@ -107,7 +107,7 @@ public enum VenueItems {
 
     static func luck(_ co: Company, _ bd: Trade) -> Double {
         guard bd.trait("variance") != nil else { return 1 }
-        let f = co.value("fm")["lastHold"]
+        let f = co.value(CompanyKey.tradeModel)["lastHold"]
         return f.isNull ? 1 : f.double
     }
 
@@ -119,7 +119,7 @@ public enum VenueItems {
         let items = SalesItems.items(co, bd)
         let k = costScale(items, spec, bd)
         let season = season(w, bd)
-        let capTotal = co.value("lastW")["cap"].double
+        let capTotal = co.lastWeek.capacity
         let present = Set(items.map { $0.id })
         let fleetSum = spec.items.reduce(0.0) { acc, d in acc + (d.fleet > 0 && present.contains(prefix + d.id) ? d.fleet : 0) }
         struct Line { var d: Def; var row: SalesItem; var sold: Double; var rev: Double; var price: Double; var market: Double; var cap: Double; var vc: Double }
@@ -170,7 +170,7 @@ public enum VenueItems {
         let w = World(state: s, data: data)
         let rows = SalesItems.rows(s, companyID: co.id, data: data)
         let items = SalesItems.items(co, bd)
-        let wk = co.value("fm")["wk"]
+        let wk = co.value(CompanyKey.tradeModel)["wk"]
         let M = Double(FootballModel.readLeague(s, co.countryCode)?.matchWeeks ?? 38)
         let homeShare = (M / 2) / 52
         let lastHome = co.value(key)["mdh"].double
@@ -198,7 +198,7 @@ public enum VenueItems {
             let id = prefix + d.id
             let row = rows.first { $0.id == id }
             let rev = revs[n]
-            let deals = Double(co.value("fm")["sp"].object.filter { $0.value["until"].double > Double(s.week) }.count)
+            let deals = Double(co.value(CompanyKey.tradeModel)["sp"].object.filter { $0.value["until"].double > Double(s.week) }.count)
             let price = d.id == "spons" ? (deals > 0 ? rev / deals : 0) : (row?.price ?? 0) * (1 - (row?.discountPercent ?? 0) / 100)
             let market = d.id == "spons" ? price : (row?.marketPrice ?? 0)
             let units = d.id == "spons" ? deals : (price > 0 ? rev / price : 0)
@@ -273,10 +273,10 @@ public enum VenueItems {
         if mw > 0 { let f = max(0.05, 1 - keptWeight) / mw; for k in managed.indices { managed[k].ratio *= f } }
         kept.append(contentsOf: managed)
         SalesItems.store(&s, i, kept)
-        var rec = s.companies[i].value("itemsv2").isNull ? [:] : s.companies[i].value("itemsv2").object
+        var rec = s.companies[i].value(CompanyKey.items).isNull ? [:] : s.companies[i].value(CompanyKey.items).object
         let live = Set(kept.map { $0.id })
         for id in rec.keys where isManaged(id) && !live.contains(id) { rec.removeValue(forKey: id) }
-        s.companies[i].set("itemsv2", .object(rec))
+        s.companies[i].set(CompanyKey.items, .object(rec))
         for d in spec.items {
             let id = prefix + d.id
             var r = ItemModels.record(s.companies[i], itemID: id) ?? ItemModels.Record(id: id, model: d.model)
@@ -285,7 +285,7 @@ public enum VenueItems {
         }
         let wk = Books.expenses(s.companies[i].books.week), prev = s.companies[i].value(key)["exp"].double
         var o: [String: JSONValue] = ["w": .number(Double(s.week)), "exp": .number(wk > 0 ? (prev > 0 ? 0.9 * prev + 0.1 * wk : wk) : prev)]
-        let md = s.companies[i].value("fm")["wk"]["match"].double
+        let md = s.companies[i].value(CompanyKey.tradeModel)["wk"]["match"].double
         o["mdh"] = .number(md > 0 ? md : s.companies[i].value(key)["mdh"].double)
         s.companies[i].set(key, .object(o))
         refresh(&s, i, companyID: companyID, spec: spec, data: data)

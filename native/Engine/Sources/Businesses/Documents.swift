@@ -42,7 +42,7 @@ public enum Documents {
         let abroad = co.countryCode != w.state.homeCountryCode
         var c = dd.cost * country.bureaucracy * country.costIndex * (abroad ? 1.8 : 1)
         if let q = bd.documentQuantities[id] {
-            c *= q.string == "veh" ? max(1, Double(co.value("veh").array.count)) : q.double
+            c *= q.string == "veh" ? max(1, Double(co.value(CompanyKey.vehicles).array.count)) : q.double
         }
         let local = country.pack["documents"]["fees"][id]
         if !local.isNull && bd.documentQuantities[id] == nil {
@@ -70,23 +70,23 @@ public enum Documents {
         let co = s.companies[i]
         let w = World(state: s, data: data)
         guard let bd = w.trade(co), let dd = definition(id, country: w.country(co), tables: data.catalog.tables) else { return .alreadyHeld }
-        let existing = co.value("docs")[id]["st"].string
+        let existing = co.value(CompanyKey.documents)[id]["st"].string
         if !existing.isEmpty && existing != "lapsed" && existing != "rejected" { return .alreadyHeld }
         let fee = cost(id, company: co, bd, w)
         if fee > 0 && co.cash < fee { return .notEnoughCash }
         if fee > 0 { Payments.companyPays(&s, companyID: companyID, amount: fee, category: "oth", label: "Application: \(dd.name)") }
-        var docs = s.companies[i].value("docs")
+        var docs = s.companies[i].value(CompanyKey.documents)
         docs[id] = .object(["st": "ok", "ok": .number(Double(s.week)), "w0": .number(Double(s.week))])
-        s.companies[i].set("docs", docs)
+        s.companies[i].set(CompanyKey.documents, docs)
         return .ok
     }
 
     public static func applySigned(_ id: String, companyID: Int, state s: inout GameState, data: GameData) -> ApplyResult {
         let r = apply(id, companyID: companyID, state: &s, data: data)
         if r == .ok, let i = s.companyIndex(companyID) {
-            var docs = s.companies[i].value("docs")
+            var docs = s.companies[i].value(CompanyKey.documents)
             docs[id]["signed"] = .bool(true)
-            s.companies[i].set("docs", docs)
+            s.companies[i].set(CompanyKey.documents, docs)
         }
         return r
     }
@@ -94,7 +94,7 @@ public enum Documents {
     public static func weekly(_ s: inout GameState, companyIndex i: Int, data: GameData) {
         let co = s.companies[i]
         let w = World(state: s, data: data)
-        var docs = co.value("docs")
+        var docs = co.value(CompanyKey.documents)
         var notes: [(String, String)] = []
         var payments: [(Double, String)] = []
         for (id, d) in docs.object.sorted(by: { $0.key < $1.key }) {
@@ -120,7 +120,7 @@ public enum Documents {
                 }
             }
         }
-        s.companies[i].set("docs", docs)
+        s.companies[i].set(CompanyKey.documents, docs)
         for (fee, label) in payments { Payments.companyPays(&s, companyID: co.id, amount: fee, category: "oth", label: label) }
         for (t, tone) in notes { s.note(t, tone: tone, companyID: co.id) }
     }

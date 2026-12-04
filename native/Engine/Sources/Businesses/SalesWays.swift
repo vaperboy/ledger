@@ -23,7 +23,7 @@ public enum SalesWays {
         guard let co = s.company(companyID) else { return [] }
         let w = World(state: s, data: data)
         let cur = w.currency(co)
-        let sw = co.value("sw33")
+        let sw = co.value(CompanyKey.salesWays)
         return ways(co, w).filter { $0.kind != "contract" && $0.kind != "offer" }.map { (way: Balance.SalesWay) -> Row in
             let on = sw["on"][way.kind].bool
             var detail = ""
@@ -78,7 +78,7 @@ public enum SalesWays {
         onMap[kind] = on ? 1 : 0
         sw["on"] = .object(onMap)
         VolumeContracts.addLog(&sw, week: s.week, "\(on ? "Started" : "Stopped"): \(way.name.lowercased()).")
-        s.companies[i].set("sw33", sw)
+        s.companies[i].set(CompanyKey.salesWays, sw)
         return .changed
     }
 
@@ -91,8 +91,8 @@ public enum SalesWays {
         func way(_ k: String) -> Balance.SalesWay? { list.first { $0.kind == k } }
         var sw = VolumeContracts.store(co)
         let on = sw["on"]
-        let lw = co.value("lastW")
-        let rev = lw["rev"].double, units = lw["units"].double
+        let lw = co.lastWeek
+        let rev = lw.revenue, units = lw.units
         let tk = Pricing.ticket(co, bd, w)
         let rating = VolumeContracts.ratingFactor(co)
         var changed = false
@@ -150,14 +150,14 @@ public enum SalesWays {
             if pk.peakMonths.contains(ahead), !pk.peakMonths.contains(now), !(sw["peakY"].int == year && sw["peakM"].int == ahead) {
                 sw["peakY"] = .number(Double(year)); sw["peakM"] = .number(Double(ahead))
                 let boost = Int(saturating: jsRound((pk.options["b"] ?? 0.3) * 100))
-                let room = lw["util"].double > 0.8 ? " You are already near your limit, so plan for extra hands (seasonal workers are hired under Find workers)." : " You have the room to serve it."
+                let room = lw.utilization > 0.8 ? " You are already near your limit, so plan for extra hands (seasonal workers are hired under Find workers)." : " You have the room to serve it."
                 s.addMessage(from: co.name, title: "\(monthName(ahead)): \(pk.name.lowercased()) is coming",
                              body: "Customers come in waves in \(pk.peakMonths.map { monthName($0) }.joined(separator: " and ")): about \(boost)% more than usual.\(room)",
                              companyID: id, tone: "n")
                 changed = true
             }
         }
-        if changed || !co.value("sw33").isNull { s.companies[i].set("sw33", sw) }
+        if changed || !co.value(CompanyKey.salesWays).isNull { s.companies[i].set(CompanyKey.salesWays, sw) }
     }
 
     static func monthName(_ m: Int) -> String {
@@ -236,8 +236,8 @@ extension SalesChannel {
         guard let i = s.companyIndex(companyID), let bd = data.catalog[s.companies[i].type] else { return false }
         let co = s.companies[i]
         guard co.status == .open, takesContracts(co), r.units >= 1, r.weeks >= 1 else { return false }
-        let lw = co.value("lastW")
-        let cap = lw["cap"].double
+        let lw = co.lastWeek
+        let cap = lw.capacity
         guard cap >= 1 else { return false }
         let waiting = s.inbox.filter { $0.status == "open" && $0.companyID == co.id && $0.actionID == VolumeContracts.action }.count
         let room = cap * contractShareOfCapacity - VolumeContracts.committedUnits(co)
@@ -250,7 +250,7 @@ extension SalesChannel {
         let price = tk * (1 - r.discount)
         let worth = price * units * Double(r.weeks)
         if let manager = co.managerID.flatMap({ s.people[$0]?.name }) {
-            let takes = lw["util"].double < 0.9 && r.reliability >= 0.6
+            let takes = lw.utilization < 0.9 && r.reliability >= 0.6
             MarketEvents.noteContractOffer(&s, company: co, customer: r.buyerName, worth: worth,
                                            outcome: takes ? "\(manager) signed it." : "\(manager) declined it: the terms or the room were not right.")
             if takes { VolumeContracts.sign(&s, companyID: co.id, terms: terms, signedBy: manager) }

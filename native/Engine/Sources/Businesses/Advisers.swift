@@ -50,9 +50,9 @@ public enum Advisers {
         guard let a = pool(&s, companyID: companyID, kind: kind, data: data).first(where: { $0["id"].int == providerID }) else { return .unknown }
         switch kind {
         case .law:
-            s.companies[i].set("law", .object(["id": a["id"], "name": a["name"], "fee": a["fee"], "q": a["q"], "rating": a["rating"], "w0": .number(Double(s.week))]))
+            s.companies[i].set(CompanyKey.lawyer, .object(["id": a["id"], "name": a["name"], "fee": a["fee"], "q": a["q"], "rating": a["rating"], "w0": .number(Double(s.week))]))
         case .insurer:
-            s.companies[i].set("insr", .object(["id": a["id"], "name": a["name"], "premM": a["premM"], "payM": a["payM"], "rating": a["rating"]]))
+            s.companies[i].set(CompanyKey.insurer, .object(["id": a["id"], "name": a["name"], "premM": a["premM"], "payM": a["payM"], "rating": a["rating"]]))
         }
         return .done
     }
@@ -64,9 +64,9 @@ public enum Advisers {
         let w0 = JSONValue.number(Double(s.week)), own = JSONValue.number(Double(oc.id))
         switch kind {
         case .law:
-            s.companies[i].set("law", .object(["id": p["id"], "name": p["name"], "fee": p["fee"], "q": p["q"], "rating": p["rating"], "own": own, "w0": w0]))
+            s.companies[i].set(CompanyKey.lawyer, .object(["id": p["id"], "name": p["name"], "fee": p["fee"], "q": p["q"], "rating": p["rating"], "own": own, "w0": w0]))
         case .insurer:
-            s.companies[i].set("insr", .object(["id": p["id"], "name": p["name"], "premM": p["premM"], "payM": p["payM"], "rating": p["rating"], "own": own]))
+            s.companies[i].set(CompanyKey.insurer, .object(["id": p["id"], "name": p["name"], "premM": p["premM"], "payM": p["payM"], "rating": p["rating"], "own": own]))
         }
         return .done
     }
@@ -74,13 +74,13 @@ public enum Advisers {
     @discardableResult
     public static func togglePolicy(_ s: inout GameState, companyID: Int, product: String) -> Result {
         guard let i = s.companyIndex(companyID) else { return .unknown }
-        var ins = s.companies[i].value("ins")
-        if !ins[product].bool && s.companies[i].value("insr").isNull {
-            s.companies[i].set("insr", .object(["id": .string("atlas"), "name": .string("Atlas Insurance"), "premM": .number(1.0), "payM": .number(0.95), "rating": .number(4.3)]))
+        var ins = s.companies[i].value(CompanyKey.insurance)
+        if !ins[product].bool && s.companies[i].value(CompanyKey.insurer).isNull {
+            s.companies[i].set(CompanyKey.insurer, .object(["id": .string("atlas"), "name": .string("Atlas Insurance"), "premM": .number(1.0), "payM": .number(0.95), "rating": .number(4.3)]))
         }
         let turningOn = !ins[product].bool
         ins[product] = ins[product].bool ? 0 : 1
-        s.companies[i].set("ins", ins)
+        s.companies[i].set(CompanyKey.insurance, ins)
         recordPolicyNumber(&s, companyIndex: i, product: product, on: turningOn)
         if s.companies[i].managerID != nil {
             var own = s.companies[i].value("insOwn"); own[product] = 1; s.companies[i].set("insOwn", own)
@@ -104,27 +104,27 @@ public enum Advisers {
 
     public static func policyRecord(_ co: Company, product: String) -> (number: String, week: Int, day: Int)? {
         let r = co.value("polNo")[product]
-        guard !r.isNull, co.value("ins")[product].bool else { return nil }
+        guard !r.isNull, co.value(CompanyKey.insurance)[product].bool else { return nil }
         return (r["no"].string, r["w"].int, r["d"].int)
     }
 
-    public static func premiumFactor(_ co: Company) -> Double { co.value("insr").isNull ? 1 : co.value("insr")["premM"].double }
-    public static func payoutReliability(_ co: Company) -> Double { co.value("insr").isNull ? 0.93 : co.value("insr")["payM"].double }
+    public static func premiumFactor(_ co: Company) -> Double { co.value(CompanyKey.insurer).isNull ? 1 : co.value(CompanyKey.insurer)["premM"].double }
+    public static func payoutReliability(_ co: Company) -> Double { co.value(CompanyKey.insurer).isNull ? 0.93 : co.value(CompanyKey.insurer)["payM"].double }
 
     static func weekly(_ s: inout GameState, _ i: Int) {
         let co = s.companies[i]
-        if !co.value("law").isNull {
-            let f = co.value("law")["fee"].double * 12 / 52 * (s.hasHeadOffice("law") ? 0.85 : 1)
+        if !co.value(CompanyKey.lawyer).isNull {
+            let f = co.value(CompanyKey.lawyer)["fee"].double * 12 / 52 * (s.hasHeadOffice("law") ? 0.85 : 1)
             Payments.companyPays(&s, companyID: co.id, amount: f, category: "oth")
-            if let o = ownerFirm(s, co.value("law")), f > 0 { Payments.companyReceives(&s, companyID: o, amount: f, category: "rev", label: "Legal fees from \(co.name)") }
+            if let o = ownerFirm(s, co.value(CompanyKey.lawyer)), f > 0 { Payments.companyReceives(&s, companyID: o, amount: f, category: "rev", label: "Legal fees from \(co.name)") }
         }
     }
 
     static func premiumsPaid(_ s: inout GameState, _ i: Int, total t: Double) {
-        guard t > 0, let o = ownerFirm(s, s.companies[i].value("insr")) else { return }
+        guard t > 0, let o = ownerFirm(s, s.companies[i].value(CompanyKey.insurer)) else { return }
         Payments.companyReceives(&s, companyID: o, amount: t * 0.85, category: "rev", label: "Premium from \(s.companies[i].name)")
         if let oi = s.companyIndex(o) {
-            var fm = s.companies[oi].value("fm"); fm["prem"] = .number(fm["prem"].double + t * 0.85); s.companies[oi].set("fm", fm)
+            var fm = s.companies[oi].value(CompanyKey.tradeModel); fm["prem"] = .number(fm["prem"].double + t * 0.85); s.companies[oi].set(CompanyKey.tradeModel, fm)
         }
     }
 
@@ -134,9 +134,9 @@ public enum Advisers {
             paid = jsRound(paid * s.random.range(0.3, 0.7))
             s.note("Your insurer paid only part of the claim at \(s.companies[i].name).", tone: "bad", companyID: s.companies[i].id)
         }
-        if paid > 0, let o = ownerFirm(s, s.companies[i].value("insr")), let oi = s.companyIndex(o) {
+        if paid > 0, let o = ownerFirm(s, s.companies[i].value(CompanyKey.insurer)), let oi = s.companyIndex(o) {
             Payments.companyPays(&s, companyID: o, amount: paid, category: "oth", label: "Claim paid for \(s.companies[i].name)")
-            var fm = s.companies[oi].value("fm"); fm["claims"] = .number(fm["claims"].double + paid); s.companies[oi].set("fm", fm)
+            var fm = s.companies[oi].value(CompanyKey.tradeModel); fm["claims"] = .number(fm["claims"].double + paid); s.companies[oi].set(CompanyKey.tradeModel, fm)
         }
         return paid
     }

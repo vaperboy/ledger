@@ -178,26 +178,6 @@ public extension GameEngine {
         return StartCostTiers(lowTop: costs[(costs.count - 1) / 3], midTop: costs[(costs.count - 1) * 2 / 3])
     }
 
-    func startInterests(cityID: String? = nil) -> [String] {
-        var seen: [String] = []
-        for r in startableRows(cityID: cityID) where !seen.contains(r.sector) { seen.append(r.sector) }
-        return seen
-    }
-
-    func startCandidates(budget: StartBudget?, time: StartTime?, interest: String?, cityID: String? = nil, limit: Int = 5) -> [TradePickerRow] {
-        let rows = startableRows(cityID: cityID).filter { $0.isFunded }
-        let tiers = startCostTiers(cityID: cityID)
-        func score(_ r: TradePickerRow) -> Int {
-            var n = 0
-            if let budget, let c = r.startUpCost, tiers.budget(for: c) == budget { n += 1 }
-            if let time, let bd = data.catalog[r.tradeID], bd.isHandsOff == (time == .handsOff) { n += 1 }
-            if let interest, r.sector == interest { n += 1 }
-            return n
-        }
-        let scored = rows.map { ($0, score($0)) }
-        return Array(scored.sorted { $0.1 != $1.1 ? $0.1 > $1.1 : ($0.0.startUpCost ?? 0) < ($1.0.startUpCost ?? 0) }.prefix(limit).map { $0.0 })
-    }
-
     func startFacts(tradeID: String, cityID: String? = nil) -> StartFacts? {
         let city = cityID ?? state.player.cityID
         guard let bd = data.catalog[tradeID], SpecialFamilies.isStartable(bd) else { return nil }
@@ -222,8 +202,4 @@ public extension GameEngine {
         StartSimulationJob(state: state, data: data, events: events, marketing: marketing, tradeID: facts.tradeID, cityID: facts.cityID, size: facts.size, invest: facts.invest)
     }
 
-    func startEstimate(tradeID: String, cityID: String? = nil) -> StartEstimate? {
-        guard let facts = startFacts(tradeID: tradeID, cityID: cityID) else { return nil }
-        return StartEstimate(facts: facts, runs: startJob(facts).run())
-    }
 }

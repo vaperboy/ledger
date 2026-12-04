@@ -37,11 +37,11 @@ public enum WorldAround {
     static func liveCompanies(_ s: GameState) -> [Company] { s.companies.filter { $0.status.isLive } }
 
     public static func image(_ s: GameState, data: GameData) -> Image {
-        let pr = s.rest["pr28"]?["img"] ?? .null
+        let pr = s.rest[StateKey.press]?["img"] ?? .null
         let trust = pr["trust"].isNull ? 50 : pr["trust"].double, bold = pr["bold"].isNull ? 50 : pr["bold"].double, care = pr["care"].isNull ? 50 : pr["care"].double
         let live = liveCompanies(s), cos = live.filter { $0.status == .open }
         func avg(_ a: [Double], _ d: Double) -> Double { a.isEmpty ? d : a.reduce(0, +) / Double(a.count) }
-        let give = Double(s.rest["pr28"]?["give"].array.count ?? 0)
+        let give = Double(s.rest[StateKey.press]?["give"].array.count ?? 0)
         let fines = min(5.0, Double(live.filter { ($0.books.year["fine"] ?? 0) > 0 }.count))
         let late = 0.0
         let known = knownRivals(s)
@@ -107,7 +107,7 @@ public enum WorldAround {
 
     public static func relationshipWord(_ r: Double) -> String { r >= 78 ? "Trusted" : r >= 64 ? "Close" : r >= 50 ? "Friendly" : r >= 36 ? "Acquaintance" : r >= 22 ? "Cool" : "Strained" }
 
-    static func net(_ s: GameState) -> JSONValue { s.rest["net31"] ?? .object(["g": .object([:]), "f": .array([]), "ask": -99, "n": 0]) }
+    static func net(_ s: GameState) -> JSONValue { s.rest[StateKey.contacts] ?? .object(["g": .object([:]), "f": .array([]), "ask": -99, "n": 0]) }
 
     static func generated(_ s: inout GameState, data: GameData, key: String, role: Role, org: String) -> JSONValue {
         var N = net(s)
@@ -121,7 +121,7 @@ public enum WorldAround {
         }
         c["org"] = .string(org)
         N["g"][key] = c
-        s.rest["net31"] = N
+        s.rest[StateKey.contacts] = N
         return c
     }
 
@@ -132,7 +132,7 @@ public enum WorldAround {
         for co in live {
             if let mid = co.managerID, let p = s.people[mid] {
                 out.append(Contact(id: "mgr:\(co.id)", name: p.name, role: .executives, organisation: "Manager, \(co.name)",
-                                   relationship: clamp((co.value("mood").isNull ? 60 : co.num("mood")) + 4, 0, 100), companyID: co.id))
+                                   relationship: clamp((co.value(CompanyKey.mood).isNull ? 60 : co.num(CompanyKey.mood)) + 4, 0, 100), companyID: co.id))
             }
         }
         if !live.isEmpty {
@@ -155,12 +155,12 @@ public enum WorldAround {
     static func bump(_ s: inout GameState, _ c: Contact, _ d: Double) {
         if c.id.hasPrefix("g:") {
             let key = String(c.id.dropFirst(2))
-            guard var N = s.rest["net31"], !N["g"][key].isNull else { return }
-            N["g"][key]["adj"] = .number(clamp(N["g"][key]["adj"].double + d, -60, 60)); s.rest["net31"] = N
+            guard var N = s.rest[StateKey.contacts], !N["g"][key].isNull else { return }
+            N["g"][key]["adj"] = .number(clamp(N["g"][key]["adj"].double + d, -60, 60)); s.rest[StateKey.contacts] = N
         } else if let k = c.rivalKey, let id = c.rivalID {
             Rivals.mutate(&s, key: k, id: id) { $0["rel"] = .number(clamp($0["rel"].double + d, 0, 100)) }
         } else if let cid = c.companyID, let i = s.companyIndex(cid) {
-            s.companies[i].set("mood", clamp((s.companies[i].value("mood").isNull ? 60 : s.companies[i].num("mood")) + d, 0, 100))
+            s.companies[i].set(CompanyKey.mood, clamp((s.companies[i].value(CompanyKey.mood).isNull ? 60 : s.companies[i].num(CompanyKey.mood)) + d, 0, 100))
         }
     }
 
@@ -180,7 +180,7 @@ public enum WorldAround {
     }
 
     public static func favours(_ s: GameState) -> [Favour] {
-        (s.rest["net31"]?["f"].array ?? []).map {
+        (s.rest[StateKey.contacts]?["f"].array ?? []).map {
             Favour(id: $0["id"].int, kind: FavourKind(rawValue: $0["k"].string) ?? .owed, contactID: $0["who"].string, name: $0["name"].string, role: $0["role"].string, text: $0["t"].string,
                    week: $0["w"].int, due: $0["due"].isNull ? nil : $0["due"].int, status: FavourStatus(rawValue: $0["st"].string) ?? .open, cost: $0["cost"].double)
         }
@@ -205,14 +205,14 @@ public enum WorldAround {
         list.insert(.object(rec), at: 0)
         if list.count > 40 { list.removeLast(list.count - 40) }
         N["f"] = .array(list)
-        s.rest["net31"] = N
+        s.rest[StateKey.contacts] = N
     }
 
     static func setFavour(_ s: inout GameState, id: Int, _ body: (inout JSONValue) -> Void) {
-        guard var N = s.rest["net31"] else { return }
+        guard var N = s.rest[StateKey.contacts] else { return }
         var list = N["f"].array
         guard let k = list.firstIndex(where: { $0["id"].int == id }) else { return }
-        body(&list[k]); N["f"] = .array(list); s.rest["net31"] = N
+        body(&list[k]); N["f"] = .array(list); s.rest[StateKey.contacts] = N
     }
 
     static func giveWhat(_ s: inout GameState, _ c: Contact, data: GameData) -> String {
@@ -224,13 +224,13 @@ public enum WorldAround {
         case .bankers:
             var N = net(s)
             let until = max(N["loanCut"]["until"].double, Double(s.week)) + 26
-            N["loanCut"] = .object(["until": .number(until), "cut": 0.005]); s.rest["net31"] = N
+            N["loanCut"] = .object(["until": .number(until), "cut": 0.005]); s.rest[StateKey.contacts] = N
             return "Your loans cost half a percentage point less for six months (until \(GameCalendar.dateString(week: Int(until), dayOffset: 0)))."
         case .politicians:
             for i in s.companies.indices where s.companies[i].status.isLive { s.companies[i].reputation = min(100, s.companies[i].reputation + 1) }
             return "Good words about you at the council."
         case .lawyers:
-            var N = net(s); N["fineCut"] = 1; s.rest["net31"] = N
+            var N = net(s); N["fineCut"] = 1; s.rest[StateKey.contacts] = N
             return "Your next fine will be halved."
         case .investors:
             if let b = best, let i = s.companyIndex(b.id) { s.companies[i].awareness = min(100, s.companies[i].awareness + 4) }
@@ -268,7 +268,7 @@ public enum WorldAround {
                 if let c = people().first(where: { $0.id == f.contactID }) { bump(&s, c, -12) }
                 s.note("You did not keep your promise to \(f.name): \(f.text).", tone: "bad")
             }
-            if f.kind == .owe, let due = f.due, s.week >= due, !(s.rest["net31"]?["f"].array.first { $0["id"].int == f.id }?["asked"].bool ?? false) {
+            if f.kind == .owe, let due = f.due, s.week >= due, !(s.rest[StateKey.contacts]?["f"].array.first { $0["id"].int == f.id }?["asked"].bool ?? false) {
                 setFavour(&s, id: f.id) { $0["asked"] = true }
                 let text = f.text.prefix(1).uppercased() + f.text.dropFirst()
                 s.addMessage(kind: "ask", from: f.name, title: "\(f.name) asks you to return the favour", body: "You owe me one. \(text)?", tone: "n", status: "open",
@@ -288,7 +288,7 @@ public enum WorldAround {
         let fc = FinanceContext(countries: data.countries, trades: data.catalog)
         let cur = fc.homeCurrency(s)
         let cost = a.cost > 0 ? cur.scaledPrice(a.cost) : 0
-        var n2 = net(s); n2["ask"] = .number(Double(s.week)); n2["la"][c.id] = .number(Double(s.week)); s.rest["net31"] = n2
+        var n2 = net(s); n2["ask"] = .number(Double(s.week)); n2["la"][c.id] = .number(Double(s.week)); s.rest[StateKey.contacts] = n2
         s.addMessage(kind: "ask", from: c.name, title: "\(c.name) \(a.text)",
                      body: "\(c.organisation). " + (cost > 0 ? "It would cost about \(cur.display(cost)). " : "") + "Help now and they owe you one.", tone: "n", status: "open",
                      options: [.option("Help now" + (cost > 0 ? " · \(cur.display(cost))" : "")), .option("Promise to help later"), .option("Say no")],
@@ -336,7 +336,7 @@ public enum WorldAround {
         if f.cost > 0 && s.cash < f.cost { return .refused("Not enough cash.") }
         if f.cost > 0 { Payments.playerPays(&s, f.cost, label: "Kept a promise to \(f.name)") }
         setFavour(&s, id: favourID) { $0["st"] = "done" }
-        let give = s.rest["net31"]?["f"].array.first { $0["id"].int == favourID }?["give"].string ?? "help when you need it"
+        let give = s.rest[StateKey.contacts]?["f"].array.first { $0["id"].int == favourID }?["give"].string ?? "help when you need it"
         var what = ""
         if let c = contacts(&s, data: data).first(where: { $0.id == f.contactID }) { bump(&s, c, 6); what = payBack(&s, c, give: give.isEmpty ? "help when you need it" : give, data: data) }
         return .ok("Promise kept. " + (what.isEmpty ? "\(f.name) owes you one." : what))
@@ -344,7 +344,7 @@ public enum WorldAround {
 
     public static func callIn(_ s: inout GameState, favourID: Int, data: GameData) -> ActionResult {
         guard let f = favours(s).first(where: { $0.id == favourID }), f.status == .open, f.kind == .owed else { return .refused("Nothing to call in.") }
-        let tried = s.rest["net31"]?["f"].array.first { $0["id"].int == favourID }?["tried"] ?? .null
+        let tried = s.rest[StateKey.contacts]?["f"].array.first { $0["id"].int == favourID }?["tried"] ?? .null
         if !tried.isNull, s.week - tried.int < 4 { return .refused("You asked recently. Give it a few weeks.") }
         guard let c = contacts(&s, data: data).first(where: { $0.id == f.contactID }) else { setFavour(&s, id: favourID) { $0["st"] = "gone" }; return .refused("They are no longer around.") }
         let I = image(s, data: data)

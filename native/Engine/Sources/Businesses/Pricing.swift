@@ -10,7 +10,7 @@ public enum Pricing {
     }
 
     public static func discount(_ co: Company, _ week: Int) -> Double {
-        let c = co.value("camp16")
+        let c = co.value(CompanyKey.campaign)
         if c.isNull { return 0 }
         return Double(week) < c["end"].double ? c["pct"].double / 100 : 0
     }
@@ -89,7 +89,7 @@ public enum Pricing {
             let luxuryExponent = lvl <= 1 ? 0 : (lvl - 1) * 1.5
             d = pow(pe, -ela * 0.7) * pow(0.45 + 0.55 * brandPull(co), luxuryExponent)
         }
-        let ref = co.value("pref16").isNull ? base : co.num("pref16")
+        let ref = co.value(CompanyKey.referencePrice).isNull ? base : co.num(CompanyKey.referencePrice)
         let x = eff / ref - 1
         if x > 0.03 {
             let mpi = w.market(for: co)?["pi"].double ?? 1
@@ -103,7 +103,7 @@ public enum Pricing {
     }
 
     static func discountFatigue(_ co: Company, _ week: Int) -> Double {
-        let start = co.value("camp16").isNull ? Double(week) : co.value("camp16")["w0"].double
+        let start = co.value(CompanyKey.campaign).isNull ? Double(week) : co.value(CompanyKey.campaign)["w0"].double
         let recent = co.value("cw16").array.filter { Double(week) - $0.double < 13 && $0.double < start }.count
         return clamp(1 - Double(recent) / 13 * 1.4, 0.25, 1)
     }

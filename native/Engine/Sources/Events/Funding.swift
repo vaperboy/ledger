@@ -28,16 +28,9 @@ public enum Funding {
         return s.random.pick(l) + " " + (suffix ?? s.random.pick(["Capital", "Partners", "Equity", "Investments", "Ventures"]))
     }
 
-    static func addHolder(_ s: inout GameState, _ i: Int, name: String, pct: Double, paid: Double, extra: [String: JSONValue] = [:]) {
-        var list = s.companies[i].value("holders").array
-        var h: [String: JSONValue] = ["name": .string(name), "pct": .number(pct), "in": .number(paid), "sat": 60, "w0": .number(Double(s.week))]
-        for (k, v) in extra { h[k] = v }
-        list.append(.object(h))
-        s.companies[i].set("holders", .array(list))
-    }
     static func addBoardSeats(_ s: inout GameState, _ i: Int, _ n: Int) {
-        var f = s.companies[i].value("flags")
+        var f = s.companies[i].value(CompanyKey.flags)
         f["boardSeat"] = .number(f["boardSeat"].double + Double(n))
-        s.companies[i].set("flags", f)
+        s.companies[i].set(CompanyKey.flags, f)
     }
 }

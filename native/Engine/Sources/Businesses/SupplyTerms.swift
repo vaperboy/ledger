@@ -216,7 +216,7 @@ public enum SupplyTerms {
         guard !paid.isEmpty else { return }
         let rate = lateAnnualRate(country: country, policyRate: s.economy.policyRate) / 52
         for p in paid {
-            var list = s.companies[i].value("accts").array
+            var list = s.companies[i].value(CompanyKey.keyAccounts).array
             guard let k = list.firstIndex(where: { $0["id"].int == p.account }) else { continue }
             if p.late > 0 {
                 list[k]["lc"] = .number(list[k]["lc"].double + 1)
@@ -232,7 +232,7 @@ public enum SupplyTerms {
             } else if list[k]["lc"].double > 0 {
                 list[k]["lc"] = .number(0)
             }
-            s.companies[i].set("accts", .array(list))
+            s.companies[i].set(CompanyKey.keyAccounts, .array(list))
         }
     }
 }

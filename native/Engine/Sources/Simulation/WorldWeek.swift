@@ -48,7 +48,7 @@ public enum WorldWeek {
         for (i, c) in s.companies.enumerated() where c.status == .open && c.type != "club" {
             groups[c.type + "|" + c.cityID, default: []].append(i)
         }
-        var mk = s.rest["mk"] ?? .object([:])
+        var mk = s.rest[StateKey.cityMarkets] ?? .object([:])
         for key in groups.keys.sorted() {
             guard let idxs = groups[key], let first = idxs.first else { continue }
             let co0 = s.companies[first]
@@ -96,7 +96,7 @@ public enum WorldWeek {
             }
             mk[key] = m
         }
-        s.rest["mk"] = mk
+        s.rest[StateKey.cityMarkets] = mk
         MarketPrices.weekly(&s, data: data)
     }
 

@@ -52,7 +52,7 @@ public enum Ambitions {
         func ebit(_ c: Company) -> Double { CompanyFigures.yearlyProfitEstimate(c, currentWeek: s.week) }
         var rev: Double { live.reduce(0) { $0 + ann($1) * c100($1) / 100 } }
         func c100(_ c: Company) -> Double { c.ownership == 0 ? 100 : c.ownership }
-        var jobs: Double { live.reduce(0) { $0 + Double($1.staff.count + ($1.managerID != nil ? 1 : 0)) } + Double((s.rest["office"]?["staff"].array ?? []).count) }
+        var jobs: Double { live.reduce(0) { $0 + Double($1.staff.count + ($1.managerID != nil ? 1 : 0)) } + Double((s.rest[StateKey.headOffice]?["staff"].array ?? []).count) }
         var nw: Double { Valuation.netWorth(s, trades: data.catalog).total }
         var links: Double { Double(IntercompanySupply.links(s).count) }
         var fams: Double { Double(Set(live.compactMap { data.catalog[$0.type]?.family }).count) }
@@ -71,7 +71,7 @@ public enum Ambitions {
         var listed: Bool { live.contains { PublicExchange.isRegistered(s, companyID: $0.id) } }
         var partSold: Bool { live.contains { c100($0) < 99.9 } }
         var portfolio: Double { let n = Valuation.netWorth(s, trades: data.catalog); return n.investments }
-        var startups: Double { Double((s.rest["founded"]?.array ?? []).count) }
+        var startups: Double { Double((s.rest[StateKey.foundedStartups]?.array ?? []).count) }
         var franchAbroad: Bool { live.contains { $0.countryCode != s.homeCountryCode && (!$0.value("franchise").isNull || !$0.value("foreignOf").isNull || !$0.value("branch").isNull) } || s.companies.contains { !$0.value("fr")["masters"].array.isEmpty } }
         lazy var marketShare: (best: Double, no1: Double) = {
             var best = 0.0, no1 = 0.0
@@ -100,10 +100,6 @@ public enum Ambitions {
     }
 
     public static func abroadShare(_ s: GameState, _ data: GameData) -> Double { Facts(s, data).abroadShare }
-
-    static func mshort(_ v: Double, _ s: GameState, _ data: GameData) -> String {
-        Currency(country: data.countries.resolve(s.homeCountryCode, orHome: s.homeCountryCode), rates: ExchangeRates(drift: s.exchangeRates.values)).display(v)
-    }
 
     public static func milestones(_ s: GameState, _ data: GameData, path k: String, tier t: Int) -> [Milestone] {
         let F = Facts(s, data)

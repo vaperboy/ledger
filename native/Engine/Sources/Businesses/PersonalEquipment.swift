@@ -59,7 +59,7 @@ public enum PersonalEquipment {
 
     static func fleetEfficiency(_ co: Company, _ e: EquipmentSpec, tables: TradeTables) -> Double {
         let veh = tables.raw["VEH"]
-        let vs = co.value("veh").array.filter { $0["eq"].string == e.id && !veh[$0["model"].string].isNull }
+        let vs = co.value(CompanyKey.vehicles).array.filter { $0["eq"].string == e.id && !veh[$0["model"].string].isNull }
         guard !vs.isEmpty, let std = e.vehicleModels?.first, !veh[std].isNull else { return 1 }
         let mean = vs.reduce(0) { $0 + veh[$1["model"].string][5].double } / Double(vs.count)
         return clamp(mean / veh[std][5].double, 0.75, 1.5)
@@ -108,7 +108,7 @@ public enum PersonalEquipment {
         }
         if bd.id == "courier" || bd.id == "trucking" {
             let veh = data.catalog.tables.raw["VEH"]
-            for v in co.value("veh").array {
+            for v in co.value(CompanyKey.vehicles).array {
                 guard let e = bd.equipment.first(where: { $0.id == v["eq"].string }), let std = e.vehicleModels?.first,
                       !veh[v["model"].string].isNull, !veh[std].isNull else { continue }
                 let x = veh[v["model"].string][4].double / max(0.05, veh[std][4].double) - 1
@@ -119,13 +119,13 @@ public enum PersonalEquipment {
 
     public static func taxiClass(_ co: Company) -> Double {
         let cls: [String: Double] = ["car_s": 0, "car_ev": 0, "taxi_ev": 0, "taxi_cmf": 1, "taxi_xl": 1, "taxi_prm": 2, "car_lux": 2]
-        let vs = co.value("veh").array.filter { $0["eq"].string == "car" }
+        let vs = co.value(CompanyKey.vehicles).array.filter { $0["eq"].string == "car" }
         return vs.isEmpty ? 0 : vs.reduce(0) { $0 + (cls[$1["model"].string] ?? 0) } / Double(vs.count)
     }
 
     static func demandFactor(_ co: Company, _ bd: Trade, _ w: World) -> Double {
         var f = 1.0
-        let veh = co.value("veh").array
+        let veh = co.value(CompanyKey.vehicles).array
         if bd.id == "taxi" && !veh.isEmpty {
             let cls = taxiClass(co), pm = Pricing.priceIndex(co, w), a = 0.12 * cls
             f = 1 + 0.07 * cls

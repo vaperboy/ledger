@@ -299,9 +299,9 @@ public extension GameEngine {
                 out.premises = CompanySetup.setPremises(&s, companyID: id, listing: l, buy: pick.buy, data: d)
             }
             if let i = s.companyIndex(id) {
-                var f = s.companies[i].value("flags")
+                var f = s.companies[i].value(CompanyKey.flags)
                 f["stockShare"] = .number(choices.stock.share)
-                s.companies[i].set("flags", f)
+                s.companies[i].set(CompanyKey.flags, f)
             }
             var options = CompanySetup.SetupOptions(team: choices.team, optionalEquipment: choices.optionalEquipment, payrollMonthsReserve: 2, equipmentInPlace: true, teamInPlace: true)
             options.applyDocuments = false; options.autoPremises = false; options.buyProperty = false

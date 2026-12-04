@@ -59,7 +59,7 @@ public enum MarketPrices {
     }
 
     static func outlets(_ co: Company) -> Double {
-        let fr = co.value("fr")
+        let fr = co.value(CompanyKey.franchisor)
         let units = fr["on"].bool ? Double(fr["units"].array.count) : 0
         return clamp(co.size, 0.3, 1.5) * (1 + units)
     }
@@ -81,7 +81,7 @@ public enum MarketPrices {
         var outletsCount = 0
         for co in s.companies where co.status == .open && co.type == trade.id && co.countryCode == code {
             perCity[co.cityID, default: 0] += outlets(co)
-            outletsCount += 1 + (co.value("fr")["on"].bool ? co.value("fr")["units"].array.count : 0)
+            outletsCount += 1 + (co.value(CompanyKey.franchisor)["on"].bool ? co.value(CompanyKey.franchisor)["units"].array.count : 0)
         }
         for (cid, o) in perCity { excess += max(0, o - 1) * (seatSize[cid] ?? 0) }
         let o = s.rest[outsideKey]?[code] ?? .null

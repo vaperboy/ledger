@@ -27,8 +27,11 @@ public final class SaveStore: @unchecked Sendable {
     }
 
     public func save(_ state: GameState, slot: String = "current", summary: SaveSummary) throws {
+        var written = state
+        SaveGrowth.cap(&written)
+        written.rest[StateKey.saveVersion] = .number(Double(NativeSaveFormat.currentVersion))
         let envelope = SaveEnvelope(format: NativeSaveFormat.formatName, version: NativeSaveFormat.currentVersion,
-                                    savedAt: ISO8601DateFormatter().string(from: summary.savedAt), summary: summary, state: state)
+                                    savedAt: ISO8601DateFormatter().string(from: summary.savedAt), summary: summary, state: written)
         let data = try JSONEncoder().encode(envelope)
         let target = url(slot: slot)
         let temp = directory.appendingPathComponent(".\(slot).writing")
@@ -55,8 +58,9 @@ public final class SaveStore: @unchecked Sendable {
 
     static func read(data: Data) throws -> (GameState, SaveSummary?) {
         guard let env = (try? JSONDecoder().decode(JSONValue.self, from: data))?.object, env["format"]?.string == NativeSaveFormat.formatName else { throw SaveError.notAGameSave }
-        try NativeSaveFormat.check(env)
-        let stateData = try JSONEncoder().encode(env["state"] ?? .null)
+        let version = try NativeSaveFormat.check(env)
+        guard case .object(let raw)? = env["state"] else { throw SaveError.notAGameSave }
+        let stateData = try JSONEncoder().encode(JSONValue.object(NativeSaveFormat.upgrade(raw, from: version)))
         var state = try JSONDecoder().decode(GameState.self, from: stateData)
         Budget.migrate(&state)
         let summary = try? JSONDecoder().decode(SaveSummary.self, from: JSONEncoder().encode(env["summary"] ?? .null))
@@ -80,7 +84,7 @@ public final class SaveStore: @unchecked Sendable {
 
     static func summary(at file: URL) -> SaveSummary? {
         guard let data = try? Data(contentsOf: file), let head = try? JSONDecoder().decode(SaveHead.self, from: data),
-              head.format == NativeSaveFormat.formatName, head.version == NativeSaveFormat.currentVersion else { return nil }
+              head.format == NativeSaveFormat.formatName, (try? NativeSaveFormat.checked(head.version ?? NativeSaveFormat.baseVersion)) != nil else { return nil }
         return head.summary
     }
 
@@ -160,7 +164,4 @@ private struct SaveHead: Decodable {
 }
 
 extension JSONValue {
-    static func fromEncodable<T: Encodable>(_ v: T) throws -> JSONValue {
-        try JSONDecoder().decode(JSONValue.self, from: JSONEncoder().encode(v))
-    }
 }

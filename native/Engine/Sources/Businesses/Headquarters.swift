@@ -31,7 +31,7 @@ public enum Headquarters {
     }
     public static func role(_ id: String, _ data: GameData) -> Role? { roles(data).first { $0.id == id } }
 
-    static func office(_ s: GameState) -> JSONValue { s.rest["office"] ?? .null }
+    static func office(_ s: GameState) -> JSONValue { s.rest[StateKey.headOffice] ?? .null }
     public static func staff(_ s: GameState) -> [JSONValue] { office(s)["staff"].array }
     public static func tier(_ s: GameState, _ data: GameData) -> Tier? { tiers(data).first { $0.id == office(s)["tier"].string } }
     public static func has(_ s: GameState, _ role: String) -> Bool { s.hasHeadOffice(role) }
@@ -40,7 +40,7 @@ public enum Headquarters {
         let o = office(s)
         if o.isNull { return false }
         if !o["set"].isNull || o["tier"].string != "home" || !o["staff"].array.isEmpty { return true }
-        let md = s.rest["org56"]?["md"] ?? .null
+        let md = s.rest[StateKey.groupOrganisation]?["md"] ?? .null
         return !md.isNull && s.people[md["npc"].int] != nil
     }
 
@@ -64,7 +64,6 @@ public enum Headquarters {
         f += Luxury.fameBonus(s) + 4 * Double(Abroad.foreignCountries(s).count)
         return clamp(f, 0, 100)
     }
-    public static func fameLabel(_ f: Double) -> String { f >= 80 ? "World famous" : f >= 60 ? "Nationally famous" : f >= 40 ? "Well known in business" : f >= 20 ? "Known locally" : "Unknown" }
     public static func fameSalary(_ f: Double) -> Double { 0.75 + f / 55 }
 
     static func inflation(_ s: GameState, _ data: GameData) -> Double { World(state: s, data: data).inflationIndex }
@@ -78,7 +77,7 @@ public enum Headquarters {
     }
 
     public static func desksUsed(_ s: GameState) -> Int {
-        staff(s).count + ManagerModel.regionals(s).filter { $0["payCo"].isNull }.count + ((s.rest["group"]?["ceo"].isNull ?? true) ? 0 : 1)
+        staff(s).count + ManagerModel.regionals(s).filter { $0["payCo"].isNull }.count + ((s.rest[StateKey.groupLeadership]?["ceo"].isNull ?? true) ? 0 : 1)
     }
 
     public enum RentResult: Equatable, Sendable { case ok, bad, desks, notEnoughCash }
@@ -93,13 +92,13 @@ public enum Headquarters {
             if Payments.liquid(s) < cost { return .notEnoughCash }
             Payments.playerPays(&s, cost, label: "Office move: first month deposit")
         }
-        s.rest["office"] = .object(["tier": .string(id), "city": .string(city), "since": .number(Double(s.week)), "staff": old["staff"].isNull ? .array([]) : old["staff"],
+        s.rest[StateKey.headOffice] = .object(["tier": .string(id), "city": .string(city), "since": .number(Double(s.week)), "staff": old["staff"].isNull ? .array([]) : old["staff"],
                                     "perfAuto": old["perfAuto"], "set": .number(Double(s.week))])
         return .ok
     }
     static func desksUsedOutsideStaff(_ s: GameState) -> Int { desksUsed(s) - staff(s).count }
 
-    public static func setPerformanceAuto(_ s: inout GameState, _ on: Bool) { var o = office(s); o["perfAuto"] = .bool(on); s.rest["office"] = o }
+    public static func setPerformanceAuto(_ s: inout GameState, _ on: Bool) { var o = office(s); o["perfAuto"] = .bool(on); s.rest[StateKey.headOffice] = o }
 
     public static func unlocked(_ s: GameState, _ role: String, _ data: GameData) -> Bool {
         let live = s.liveCompanies
@@ -196,17 +195,17 @@ public enum Headquarters {
         var l = o["staff"].array
         l.append(.object(["id": .number(Double(personID)), "role": .string(role), "name": .string(n.name), "wage": .number(wage), "w0": .number(Double(s.week))]))
         o["staff"] = .array(l)
-        s.rest["office"] = o
+        s.rest[StateKey.headOffice] = o
         s.note("\(n.name) joins your main office as \(self.role(role, data)?.title.lowercased() ?? role).", tone: "good")
         return .ok
     }
 
     @discardableResult
     public static func fire(_ s: inout GameState, personID: Int) -> Bool {
-        guard var o = s.rest["office"], o["staff"].array.contains(where: { $0["id"].int == personID }) else { return false }
+        guard var o = s.rest[StateKey.headOffice], o["staff"].array.contains(where: { $0["id"].int == personID }) else { return false }
         if var n = s.people[personID] { n.employerID = 0; s.people[personID] = n }
         o["staff"] = .array(o["staff"].array.filter { $0["id"].int != personID })
-        s.rest["office"] = o
+        s.rest[StateKey.headOffice] = o
         ManagerModel.removeSeat(&s, personID: personID)
         return true
     }
@@ -245,12 +244,12 @@ public enum Headquarters {
         let h = Array(co.monthlyHistory.suffix(3))
         let rev = h.reduce(0) { $0 + $1.revenue }, pr = h.reduce(0) { $0 + $1.profit }
         let margin = rev > 0 ? pr / rev : 0
-        let mist = n.num("mist"), fraud = co.value("flags")["fraud"].double
+        let mist = n.num("mist"), fraud = co.value(CompanyKey.flags)["fraud"].double
         let tl = co.value("tg58")["log"].array.suffix(3)
         let tg: Double? = tl.isEmpty ? nil : tl.reduce(0.0) { $0 + $1["n"].double / max(1, $1["of"].double) } / Double(tl.count)
         let score = jsRound(clamp(50 + clamp(margin * 100, -25, 25) * 0.9 + (co.reputation - 50) * 0.3 + (co.quality - 50) * 0.2 - mist * 4 - (fraud > 0 ? 25 : 0) + (tg.map { ($0 - 0.5) * 20 } ?? 0), 0, 100))
         return Scorecard(id: co.id, companyName: co.name, managerName: n.name, score: Int(score), margin: margin, reputation: Int(saturating: jsRound(co.reputation)), quality: Int(saturating: jsRound(co.quality)),
-                         fraud: fraud, weeks: s.week - co.int("mgrW0"))
+                         fraud: fraud, weeks: s.week - co.int(CompanyKey.managerStartWeek))
     }
     @discardableResult
     public static func managerScorecards(_ s: inout GameState, data: GameData) -> [Scorecard] {
@@ -271,7 +270,7 @@ public enum Headquarters {
         guard has(s, "strat") else { return }
         var out: [String] = []
         for co in s.companies where co.status == .open {
-            let u: Double? = co.value("lastW")["util"].isNull ? nil : co.value("lastW")["util"].double
+            let u: Double? = co.lastWeek.reportedUtilization
             let wc = max(1, ManagerModel.weekCost(s, co, data: data))
             let h = co.monthlyHistory.suffix(3)
             let rev = h.reduce(0) { $0 + $1.revenue }, pr = h.reduce(0) { $0 + $1.profit }

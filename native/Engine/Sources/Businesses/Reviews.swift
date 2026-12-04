@@ -49,8 +49,8 @@ public enum Reviews {
     }
 
     static func weekly(_ s: inout GameState, _ i: Int, _ bd: Trade, data: GameData? = nil) {
-        guard s.companies[i].status == .open, bd.family != "project", s.companies[i].value("lastW")["units"].double > 0 else { return }
-        let u = s.companies[i].value("lastW")["units"].double
+        guard s.companies[i].status == .open, bd.family != "project", s.companies[i].lastWeek.units > 0 else { return }
+        let u = s.companies[i].lastWeek.units
         let acc = s.companies[i].num("rvF") + min(u * rate(bd), 30 + 3 * u.squareRoot())
         let n = Int(saturating: acc.rounded(.down))
         s.companies[i].set("rvF", acc - Double(max(0, n)))
@@ -59,7 +59,7 @@ public enum Reviews {
 
     public static func add(_ s: inout GameState, _ i: Int, bias: Double, data: GameData? = nil) {
         let co = s.companies[i]
-        let n = co.int("rvN") + 1
+        let n = co.int(CompanyKey.reviewCount) + 1
         let mu = clamp(Pricing.rating(co) + bias, 1.2, 4.95)
         var h = HashedRandom("\(s.seed):rv:\(co.id):\(n)")
         let st = pickStar(&h, mu: mu)
@@ -82,12 +82,12 @@ public enum Reviews {
         let gz = (h.next() + h.next() + h.next() - 1.5) * 2
         var age = st >= 4 ? sweet + gz * 9 : st <= 2 ? sweet + (h.next() < 0.5 ? -1 : 1) * (10 + h.next() * 10) + gz * 6 : sweet + gz * 14
         age = jsRound(max(18, min(78, age)))
-        let sum0 = co.value("rvS").isNull ? Pricing.rating(co) * Double(co.int("rvN")) : co.num("rvS")
+        let sum0 = co.value("rvS").isNull ? Pricing.rating(co) * Double(co.int(CompanyKey.reviewCount)) : co.num("rvS")
         var list = co.value("rv41").array
         list.append(.object(["c": .number(Double(n)), "w": .number(Double(s.week)), "st": .number(Double(st)), "tx": .string(tx), "a": .number(age),
                              "f": .bool(h.next() < 0.5), "k": .number(Double(Int(h.next() * 1_000_000))), "o": .string(origin)]))
         if list.count > 200 { list.removeFirst(list.count - 200) }
-        s.companies[i].set("rvN", n)
+        s.companies[i].set(CompanyKey.reviewCount, n)
         s.companies[i].set("rvS", sum0 + Double(st))
         s.companies[i].set("rv41", .array(list))
         if st >= 5 && n % 3 == 0 { s.note("A 5-star review for \(co.name).", tone: "good", companyID: co.id) }
@@ -108,10 +108,10 @@ public enum Reviews {
         return 5
     }
 
-    public static func count(_ co: Company) -> Int { co.int("rvN") }
+    public static func count(_ co: Company) -> Int { co.int(CompanyKey.reviewCount) }
 
     public static func rating(_ co: Company) -> Double {
-        let n = co.int("rvN")
+        let n = co.int(CompanyKey.reviewCount)
         return n > 0 && !co.value("rvS").isNull ? jsRound(co.num("rvS") / Double(n) * 10) / 10 : Pricing.rating(co)
     }
 

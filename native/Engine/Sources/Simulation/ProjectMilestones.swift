@@ -48,7 +48,7 @@ public extension GameEngine {
                 for p in board.developments { out.append(developmentTimeline(co, p, spent: rawBy[p.id]?.spent ?? 0, overrun: rawBy[p.id]?.overrun ?? 0, buildWeeks: wks, now: now)) }
                 continue
             }
-            let raw = co.value("fm")["jobs"].array.map { ProjectModel.Job(raw: $0.object) }
+            let raw = co.value(CompanyKey.tradeModel)["jobs"].array.map { ProjectModel.Job(raw: $0.object) }
             let all = board.jobs + board.queuedJobs
             for row in all {
                 guard let j = raw.first(where: { $0.id == row.id }) else { continue }

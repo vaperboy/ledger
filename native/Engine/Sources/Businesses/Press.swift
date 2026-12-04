@@ -14,7 +14,7 @@ public enum Press {
     }
 
     static func state(_ s: GameState) -> JSONValue {
-        s.rest["pr28"] ?? .object(["img": .object(["trust": 50, "bold": 50, "care": 50]), "iss": .array([]), "cand": .array([]), "top": .null, "lastInt": -99, "quote": .null])
+        s.rest[StateKey.press] ?? .object(["img": .object(["trust": 50, "bold": 50, "care": 50]), "iss": .array([]), "cand": .array([]), "top": .null, "lastInt": -99, "quote": .null])
     }
 
     public struct Image: Equatable, Sendable { public var trust: Double, bold: Double, care: Double }
@@ -28,7 +28,7 @@ public enum Press {
     }
     public static func moveImage(_ s: inout GameState, _ key: String, by d: Double) {
         var p = state(s); var img = p["img"]
-        img[key] = .number(clamp(img[key].double + d, 0, 100)); p["img"] = img; s.rest["pr28"] = p
+        img[key] = .number(clamp(img[key].double + d, 0, 100)); p["img"] = img; s.rest[StateKey.press] = p
     }
 
     public static func add(_ s: inout GameState, priority: Double, head: String, deck: String = "") {
@@ -36,7 +36,7 @@ public enum Press {
         var c = p["cand"].array
         c.append(.object(["pri": .number(priority), "head": .string(head), "deck": .string(deck), "w": .number(Double(s.week))]))
         if c.count > 30 { c.removeFirst(c.count - 30) }
-        p["cand"] = .array(c); s.rest["pr28"] = p
+        p["cand"] = .array(c); s.rest[StateKey.press] = p
     }
 
     public struct FrontPage: Equatable, Sendable { public var week: Int; public var headline: String; public var deck: String; public var side: [String] }
@@ -54,9 +54,9 @@ public enum Press {
         var p = state(s)
         if !p["quote"].isNull {
             let q = p["quote"].string
-            s.rest["pr28"] = p; add(&s, priority: 4.5, head: "\(sur): \"\(q)\"", deck: "An interview with \(s.player.name)."); p = state(s); p["quote"] = .null
+            s.rest[StateKey.press] = p; add(&s, priority: 4.5, head: "\(sur): \"\(q)\"", deck: "An interview with \(s.player.name)."); p = state(s); p["quote"] = .null
         }
-        for n in (s.rest["news"]?.array ?? []).prefix(6) where n["w"].int == s.week && !n["t"].string.hasPrefix("Tip: ") { s.rest["pr28"] = p; add(&s, priority: 1, head: n["t"].string); p = state(s) }
+        for n in (s.rest[StateKey.news]?.array ?? []).prefix(6) where n["w"].int == s.week && !n["t"].string.hasPrefix("Tip: ") { s.rest[StateKey.press] = p; add(&s, priority: 1, head: n["t"].string); p = state(s) }
         var printed: Set<String> = []
         let cands = p["cand"].array.filter { s.week - $0["w"].int <= 1 }.sorted { $0["pri"].double > $1["pri"].double }
             .filter { (c: JSONValue) -> Bool in printed.insert(NewsText.subject(c["head"].string)).inserted }
@@ -67,7 +67,7 @@ public enum Press {
             if iss.count > 12 { iss.removeLast(iss.count - 12) }
             p["iss"] = .array(iss)
         }
-        s.rest["pr28"] = p
+        s.rest[StateKey.press] = p
     }
 
     static let questions: [(cond: (GameState) -> Bool, q: String, answers: [(label: String, key: String, quote: String)])] = [
@@ -81,7 +81,7 @@ public enum Press {
     static func maybeInterview(_ s: inout GameState, data: GameData) {
         let p = state(s)
         guard s.week - p["lastInt"].int >= 13, s.companies.contains(where: { $0.status == .open }), s.week >= 16, s.random.chance(0.3) else { return }
-        var pp = p; pp["lastInt"] = .number(Double(s.week)); s.rest["pr28"] = pp
+        var pp = p; pp["lastInt"] = .number(Double(s.week)); s.rest[StateKey.press] = pp
         var qi = questions.count - 1
         for (i, q) in questions.enumerated() where q.cond(s) && s.random.chance(0.7) { qi = i; break }
         let q = questions[qi]
@@ -99,12 +99,12 @@ public enum Press {
         let a = q.answers[idx]
         moveImage(&s, a.key, by: 7)
         for k in ["trust", "bold", "care"] where k != a.key { moveImage(&s, k, by: -1) }
-        var p = state(s); p["quote"] = .string(a.quote); s.rest["pr28"] = p
+        var p = state(s); p["quote"] = .string(a.quote); s.rest[StateKey.press] = p
         let live = s.companies.indices.filter { s.companies[$0].status == .open }
         if a.key == "bold" { for i in live { s.companies[i].awareness = min(100, s.companies[i].awareness + 2) } }
         if a.key == "care" {
             for i in live {
-                if s.companies[i].managerID != nil || !s.companies[i].staff.isEmpty { s.companies[i].set("mood", min(100, (s.companies[i].value("mood").isNull ? 60 : s.companies[i].num("mood")) + 2)) }
+                if s.companies[i].managerID != nil || !s.companies[i].staff.isEmpty { s.companies[i].set(CompanyKey.mood, min(100, (s.companies[i].value(CompanyKey.mood).isNull ? 60 : s.companies[i].num(CompanyKey.mood)) + 2)) }
             }
         }
         if a.key == "trust" { s.credit = min(100, s.credit + 1) }

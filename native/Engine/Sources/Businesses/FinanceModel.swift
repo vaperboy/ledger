@@ -61,7 +61,7 @@ public enum FinanceModel {
         return t
     }
 
-    public static func isOffered(_ co: Company, _ k: String) -> Bool { co.value("fm")["prods"][k].bool }
+    public static func isOffered(_ co: Company, _ k: String) -> Bool { co.value(CompanyKey.tradeModel)["prods"][k].bool }
 
     static func weekly(_ s: inout GameState, _ i: Int, _ bd: Trade, data: GameData) -> CompanyWeek.WeekContext {
         if bd.hasTrait("bank") { bankLiquidity(&s, i, data: data) }
@@ -72,7 +72,7 @@ public enum FinanceModel {
 
     static func insurance(_ s: inout GameState, _ i: Int, _ bd: Trade, data: GameData) -> CompanyWeek.WeekContext {
         var co = s.companies[i]
-        var fm = co.value("fm")
+        var fm = co.value(CompanyKey.tradeModel)
         let w = World(state: s, data: data)
         let people = s.people
         let tables = w.catalog.tables
@@ -99,7 +99,7 @@ public enum FinanceModel {
         pol += (target - pol) * 0.025
         pol = clamp(pol, 0, cap)
         let prem = pol * price / 52
-        let catW = co.value("flags")["catW"].double
+        let catW = co.value(CompanyKey.flags)["catW"].double
         let claimsStaff = fte(co, "claims", w, people)
         let noise = 1 + s.random.gauss() * 0.14 / sqrt(max(1, pol / 1000))
         let lr = lossBase * lmx * Knobs.effect(co, bd, "r", w) * (1.12 - 0.3 * clamp(uw, 0, 1.2))
@@ -114,15 +114,15 @@ public enum FinanceModel {
         fm["sol"] = .number(sol)
         fm["assets"] = 0
         fm["cover"] = .number(cover)
-        co.set("fm", fm)
-        var flags = co.value("flags")
+        co.set(CompanyKey.tradeModel, fm)
+        var flags = co.value(CompanyKey.flags)
         if sol < 0.8 && !flags["reg"].bool {
             flags["reg"] = 1
             s.note("{auth:fin} restricts \(co.name): solvency too low. Add capital.", tone: "bad", companyID: co.id)
         }
         if sol > 1.0 { flags["reg"] = 0 }
         if catW > 0 { flags["catW"] = .number(catW - 1) }
-        co.set("flags", flags)
+        co.set(CompanyKey.flags, flags)
         s.companies[i] = co
         return CompanyWeek.WeekContext(units: pol, rev: prem + invInc, cogs: claims, D: target, cap: cap, util: cap != 0 ? pol / cap : 0, price: price, paidDuringWeek: 0)
     }
@@ -130,7 +130,7 @@ public enum FinanceModel {
     static func bank(_ s: inout GameState, _ i: Int, _ bd: Trade, data: GameData) -> CompanyWeek.WeekContext {
         let id = s.companies[i].id
         var co = s.companies[i]
-        var fm = co.value("fm")
+        var fm = co.value(CompanyKey.tradeModel)
         let w = World(state: s, data: data)
         let people = s.people
         let capital = bd.trait("capital") ?? w.currency(co).scaledPrice(400_000_000), capReq = bd.trait("capitalReq") ?? 0.16, nim = bd.trait("nim") ?? 0.031
@@ -139,7 +139,7 @@ public enum FinanceModel {
         let gb = fm["gb"].double
         let cover = staffCover(co, bd, w, people: people)
         let equity = co.cash + book + gb - dep
-        let wholesale = co.value("knob")["liq"].int == 1
+        let wholesale = co.value(CompanyKey.knobs)["liq"].int == 1
         let depT = capital * 5 * co.size * DemandModel.awarenessFactor(co) * (0.6 + 0.8 * co.reputation / 100) * (wholesale ? 0.7 : 1)
             * Competition.rivalFactor(co, w) * DemandModel.modifier(co, "dem")
         let depNeed = max(0, equity) / capReq * 0.85 / 0.9 + max(0, equity) * 0.3
@@ -157,7 +157,7 @@ public enum FinanceModel {
         let loss = book * baseLoss / 52 * (1 + s.random.gauss() * 0.3)
         book = max(0, book - loss)
         fm["dep"] = .number(dep); fm["book"] = .number(book); fm["gb"] = .number(gb)
-        co.set("fm", fm)
+        co.set(CompanyKey.tradeModel, fm)
         s.companies[i] = co
         Ledger.moveRaw(&s, .company(id), -max(0, add))
         let cashInt = min(max(0, s.companies[i].cash), dep * 0.35) * max(0, policy - 0.004) / 52
@@ -172,14 +172,14 @@ public enum FinanceModel {
         fm["assets"] = .number(book + gb)
         fm["liab"] = .number(dep)
         fm["cover"] = .number(cover)
-        co.set("fm", fm)
-        var flags = co.value("flags")
+        co.set(CompanyKey.tradeModel, fm)
+        var flags = co.value(CompanyKey.flags)
         if cr < capReq * 0.5 && !flags["reg"].bool {
             flags["reg"] = 1
             s.note("{auth:fin} warns \(co.name): capital ratio \(NumberStyle.home.percent(cr, decimals: 1)). Add capital or shrink.", tone: "bad", companyID: id)
         }
         if cr > capReq * 0.7 { flags["reg"] = 0 }
-        co.set("flags", flags)
+        co.set(CompanyKey.flags, flags)
         s.companies[i] = co
         let util = depT != 0 ? dep / depT : 0
         return CompanyWeek.WeekContext(units: book / 1e6, rev: rIn + cashInt, cogs: dr, D: depT, cap: depT, util: util, price: 0, paidDuringWeek: 0)
@@ -188,7 +188,7 @@ public enum FinanceModel {
     static func fund(_ s: inout GameState, _ i: Int, _ bd: Trade, data: GameData) -> CompanyWeek.WeekContext {
         let id = s.companies[i].id
         var co = s.companies[i]
-        var fm = co.value("fm")
+        var fm = co.value(CompanyKey.tradeModel)
         let w = World(state: s, data: data)
         let people = s.people
         let mgmt = bd.trait("mgmt") ?? 0.015, perf = bd.trait("perf") ?? 0.2
@@ -198,7 +198,7 @@ public enum FinanceModel {
         let an = fte(co, "analyst", w, people) / max(0.5, 2 * co.size)
         let mgrQ = co.managerID != nil ? ManagerModel.quality(co, bd, people: people) : 0
         let aq = clamp(0.4 + 0.6 * min(1, an), 0.3, 1.2) * (co.managerID != nil ? 0.8 + 0.4 * mgrQ : 0.85 + co.ownerSkill / 400)
-        let strat = min(2, max(0, co.value("knob")["strat"].int))
+        let strat = min(2, max(0, co.value(CompanyKey.knobs)["strat"].int))
         let mret = s.rest["idxRet"]?.double ?? 0
         let beta = [0.9, 1.0, 0.7][strat]
         let alpha = [0.0005, 0.0018, 0.0022][strat] * (aq - 0.6) * 4 + (strat == 2 ? s.random.gauss() * 0.01 : s.random.gauss() * 0.003)
@@ -222,7 +222,7 @@ public enum FinanceModel {
                 fm["hwm"] = .number(max(hwm, nav * 0.99))
             }
         }
-        co.set("fm", fm)
+        co.set(CompanyKey.tradeModel, fm)
         s.companies[i] = co
         if performanceFee > 0 {
             Payments.companyReceives(&s, companyID: id, amount: performanceFee, category: "rev", label: "Performance fee")
@@ -234,7 +234,7 @@ public enum FinanceModel {
     static func bankLiquidity(_ s: inout GameState, _ i: Int, data: GameData) {
         let co = s.companies[i]
         guard co.status == .open || co.status == .closed else { return }
-        let fm = co.value("fm")
+        let fm = co.value(CompanyKey.tradeModel)
         guard !fm.isNull, !fm.object.isEmpty else { return }
         let dep = fm["dep"].double, book = fm["book"].double
         let eq = fm["equity"].isNull ? co.cash + book - dep : fm["equity"].double
@@ -254,9 +254,9 @@ public enum FinanceModel {
                 l.monthlyPayment = Loans.annuity(principal: amt, yearlyRate: s.economy.policyRate + 0.01, months: 12)
                 s.loans.append(l)
                 Payments.companyReceives(&s, companyID: co.id, amount: amt, category: nil, label: "Loan drawn")
-                let last = co.value("flags")["cb24"]
+                let last = co.value(CompanyKey.flags)["cb24"]
                 if last.isNull || Double(s.week) - last.double > 26 {
-                    var flags = s.companies[i].value("flags"); flags["cb24"] = .number(Double(s.week)); s.companies[i].set("flags", flags)
+                    var flags = s.companies[i].value(CompanyKey.flags); flags["cb24"] = .number(Double(s.week)); s.companies[i].set(CompanyKey.flags, flags)
                     s.note("\(co.name) borrows {m:\(Int(amt))} from the central bank to meet withdrawals. It is repaid as deposits return.", tone: "bad", companyID: co.id)
                 }
             }
@@ -279,22 +279,22 @@ public enum FinanceModel {
     @discardableResult
     public static func setProduct(_ s: inout GameState, companyID: Int, product k: String, on: Bool, data: GameData) -> ProductResult {
         guard let i = s.companyIndex(companyID), let p = products(data.catalog.tables).first(where: { $0.id == k }) else { return .unknown }
-        var fm = s.companies[i].value("fm")
+        var fm = s.companies[i].value(CompanyKey.tradeModel)
         var prods = fm["prods"].object
         if on {
             prods[k] = 1
             fm["prods"] = .object(prods)
-            s.companies[i].set("fm", fm)
+            s.companies[i].set(CompanyKey.tradeModel, fm)
             let r = Documents.apply(p.documentID, companyID: companyID, state: &s, data: data)
             if r == .notEnoughCash {
-                var f2 = s.companies[i].value("fm"); var pr = f2["prods"].object; pr[k] = nil; f2["prods"] = .object(pr); s.companies[i].set("fm", f2)
+                var f2 = s.companies[i].value(CompanyKey.tradeModel); var pr = f2["prods"].object; pr[k] = nil; f2["prods"] = .object(pr); s.companies[i].set(CompanyKey.tradeModel, f2)
                 return .notEnoughCash
             }
             return .ok
         }
         prods[k] = nil
         fm["prods"] = .object(prods)
-        s.companies[i].set("fm", fm)
+        s.companies[i].set(CompanyKey.tradeModel, fm)
         return .ok
     }
 
@@ -326,30 +326,30 @@ public enum FinanceModel {
     public static func specialEvent(_ id: String, _ s: inout GameState, _ i: Int, data: GameData) -> Bool {
         guard let bd = data.catalog[s.companies[i].type] else { return false }
         let co = s.companies[i]
-        let fm = co.value("fm")
+        let fm = co.value(CompanyKey.tradeModel)
         let w = World(state: s, data: data)
         switch id {
         case "f_storm":
             if fm["pol"].double == 0 { return true }
-            let prem = fm["premW"].double != 0 ? fm["premW"].double : (co.value("lastW")["rev"].double != 0 ? co.value("lastW")["rev"].double : w.currency(co).scaledPrice(50000))
+            let prem = fm["premW"].double != 0 ? fm["premW"].double : (co.lastWeek.revenue != 0 ? co.lastWeek.revenue : w.currency(co).scaledPrice(50000))
             let amt = jsRound(prem * s.random.range(2, 7) * Knobs.effect(co, bd, "r", w))
             Payments.companyPays(&s, companyID: co.id, amount: amt, category: "loss", label: "Storm claims")
-            var f = s.companies[i].value("fm"); f["claims"] = .number(f["claims"].double + amt); s.companies[i].set("fm", f)
+            var f = s.companies[i].value(CompanyKey.tradeModel); f["claims"] = .number(f["claims"].double + amt); s.companies[i].set(CompanyKey.tradeModel, f)
             s.news("A winter storm triggers insurance claims across the region.", tone: "bad")
             s.note("Storm claims hit \(co.name): {m:\(Int(amt))}.", tone: "bad", companyID: co.id)
         case "f_run":
             if fm["dep"].double == 0 { return true }
             let mgrQ = co.managerID != nil ? ManagerModel.quality(co, bd, people: s.people) : 0
-            let out = fm["dep"].double * s.random.range(0.04, 0.16) * (bd.hasTrait("bank") && co.value("knob")["liq"].int == 1 ? 1.5 : 1) * (1.1 - mgrQ * 0.2)
+            let out = fm["dep"].double * s.random.range(0.04, 0.16) * (bd.hasTrait("bank") && co.value(CompanyKey.knobs)["liq"].int == 1 ? 1.5 : 1) * (1.1 - mgrQ * 0.2)
             var f = fm; f["dep"] = .number(fm["dep"].double - out); f["depPrev"] = .number(fm["depPrev"].double - out)
-            s.companies[i].set("fm", f)
+            s.companies[i].set(CompanyKey.tradeModel, f)
             Ledger.moveRaw(&s, .company(co.id), -out)
             s.note("Rumours trigger withdrawals at \(co.name): {m:\(Int(out))} of deposits leave.", tone: "bad", companyID: co.id)
         case "f_default":
             if fm["book"].double == 0 { return true }
             let loss = fm["book"].double * s.random.range(0.0015, 0.006) * Knobs.effect(co, bd, "r", w) * (1 + max(0, 1 - s.economy.demand) * 4)
             var f = fm; f["book"] = .number(fm["book"].double - loss)
-            s.companies[i].set("fm", f)
+            s.companies[i].set(CompanyKey.tradeModel, f)
             Payments.book(&s, companyID: co.id, category: "loss", amount: loss)
             s.note("Loan losses at \(co.name): {m:\(Int(loss))} written off.", tone: "bad", companyID: co.id)
         default: return false
@@ -359,10 +359,10 @@ public enum FinanceModel {
 
     public static func applyEffects(_ s: inout GameState, _ i: Int, fx: JSONValue) {
         let f = fx["aum"].double
-        var fm = s.companies[i].value("fm")
+        var fm = s.companies[i].value(CompanyKey.tradeModel)
         if f != 0 && fm["aum"].double != 0 {
             fm["aum"] = .number(fm["aum"].double * f)
-            s.companies[i].set("fm", fm)
+            s.companies[i].set(CompanyKey.tradeModel, fm)
         }
     }
 
@@ -371,7 +371,7 @@ public enum FinanceModel {
         for i in s.companies.indices {
             let co = s.companies[i]
             guard co.status == .open, let bd = data.catalog[co.type], bd.family == "fin", bd.hasTrait("bank") || bd.hasTrait("ins") else { continue }
-            let fm = co.value("fm")
+            let fm = co.value(CompanyKey.tradeModel)
             if fm.isNull || fm.object.isEmpty { continue }
             let broke: Bool
             if bd.hasTrait("bank") { broke = fm["equity"].double < 0 && fm["cr"].double < 0 }
@@ -386,8 +386,8 @@ public enum FinanceModel {
 
     public static func book(_ co: Company, _ bd: Trade, state s: GameState) -> FinanceBook? {
         guard bd.family == "fin" else { return nil }
-        let fm = co.value("fm")
-        let under = co.value("flags")["reg"].bool
+        let fm = co.value(CompanyKey.tradeModel)
+        let under = co.value(CompanyKey.flags)["reg"].bool
         if bd.hasTrait("ins") {
             var b = FinanceBook(kind: .insurer)
             b.policies = fm["pol"].double; b.weeklyPremium = fm["premW"].double; b.lossRatio = fm["lossR"].double
