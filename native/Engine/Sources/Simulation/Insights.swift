@@ -121,8 +121,6 @@ public extension GameEngine {
     }
 
     private func heldBack(_ co: Company, _ bd: Trade) -> (name: String, text: String) {
-        let start = data.balance.firstYear, lw = co.value("lastW")
-        if start.untended(state), lw["units"].double <= lw["cap"].double * start.serveShare(state) + 1 { return ("Prices not set", "Held back until you set a price") }
         let soldOut = Int(saturating: co.value("dlast")["so"].double)
         if soldOut > 0 { return ("Stock", "Sold out on \(soldOut) day\(soldOut == 1 ? "" : "s") last week: the shelves ran empty") }
         if bd.hasTrait("sub") { return ("Members", "Members join over time: the place is still filling up") }

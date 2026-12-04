@@ -26,9 +26,9 @@ struct DayResultCard: View {
                     MBRollingFigure(value: Double(player.customers), format: { (v: Double) -> String in String(Int(v.rounded())) })
                         .mbText(.bigFigure, color: MB.inkBright)
                 }
-                figure("Cash") {
+                figure("Profit") {
                     if let currency = player.currency {
-                        MBRollingFigure(value: player.cash, currency: currency, role: .bigFigure, kind: .change)
+                        MBRollingFigure(value: player.profit, currency: currency, role: .bigFigure, kind: .change)
                     } else {
                         Text("\u{2013}").mbText(.bigFigure, color: MB.inkFaint)
                     }

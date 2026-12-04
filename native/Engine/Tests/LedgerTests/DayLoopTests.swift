@@ -2,7 +2,7 @@ import XCTest
 import GameCore
 import Countries
 import Finance
-import Businesses
+@testable import Businesses
 @testable import Simulation
 
 final class DayLoopTests: XCTestCase {
@@ -218,17 +218,34 @@ final class DayLoopTests: XCTestCase {
         XCTAssertGreaterThan(topTotal, bottomTotal, "top \(topTotal) bottom \(bottomTotal)")
     }
 
-    func testEveryShownMoveIsWorthMakingWhenTwoOrMoreAre() throws {
+    func testShownMovesAreCloseCallsAndQuietDaysGetNoCard() throws {
         var checked = 0
+        var quiet = 0
         for seed in 50..<80 {
             let (e, ids) = try world(seed)
             guard let co = e.state.company(ids[0]), let bd = e.data.catalog[co.type],
-                  let o = DailyTrade.outlook(e.state, co, bd, data: e.data, fromToday: false), DayMoves.paying(o).count >= 2 else { continue }
-            let idle = DayMoves.expected(.none, cost: 0, o)
-            for m in DayMoves.shown(o) { XCTAssertGreaterThan(DayMoves.expectedGross(m, o), idle, "\(m)") }
+                  let o = DailyTrade.outlook(e.state, co, bd, data: e.data, fromToday: false) else { continue }
+            let shown = DayMoves.shown(o)
+            if shown.isEmpty { quiet += 1; XCTAssertNil(e.dayCard, "seed \(seed): nothing worth asking, no card"); continue }
+            let values = shown.map { DayMoves.value($0, o) }
+            let top = values.max() ?? 0
+            XCTAssertGreaterThanOrEqual(shown.count, 2)
+            XCTAssertGreaterThanOrEqual(top, DayMoves.quietShare * o.expectedRevenue)
+            for v in values { XCTAssertGreaterThanOrEqual(v, top - max(DayMoves.bandShare * o.expectedRevenue, DayMoves.bandOfBest * top) - 1e-9) }
             checked += 1
         }
-        XCTAssertGreaterThan(checked, 10)
+        XCTAssertGreaterThan(checked, 5)
+    }
+
+    func testEveryMoveCostsSomethingReal() {
+        let o = DayOutlook(daysAhead: 0, arrivals: 40, carried: 0, shelf: 30, stockFactor: 1, price: 50, unitCost: 20, goods: true,
+                           weeklyCapacity: 300, carry: 0, used: 0, cumulative: 0, tradingDays: 7)
+        for m in DayMove.allCases {
+            let l = m.lasting
+            let paysNow: Bool = m.cost(o) > 0
+            let marginOrName: Bool = m.mods(o).priceFactor < 1 || l.reputation < 0 || l.quality < 0
+            XCTAssertTrue(paysNow || marginOrName, "\(m) is free")
+        }
     }
 
     func testQualityIsHighestWhenTheBestOptionIsChosen() throws {

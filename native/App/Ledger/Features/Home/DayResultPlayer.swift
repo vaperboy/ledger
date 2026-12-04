@@ -5,18 +5,18 @@ import Simulation
 
 struct DayResultBrief {
     var customers: Int
-    var cash: Double
+    var profit: Double
     var currency: Currency
     var effect: DayEffect?
     var drops: [DayDrop]
     var mood: MBManagerMood = .happy
 
     static func make(_ r: DayResult) -> DayResultBrief {
-        let net: Double = r.daily.moneyIn - r.daily.moneyOut
+        let net: Double = r.loop?.profit ?? (r.daily.moneyIn - r.daily.moneyOut)
         let nw: [Double] = r.engine.dayHistory.netWorth
         let diffs: [Double] = nw.count < 2 ? [] : Array(zip(nw.dropFirst(), nw).map { $0 - $1 }.suffix(7))
         let average: Double = diffs.isEmpty ? 0 : diffs.reduce(0, +) / Double(diffs.count)
-        return DayResultBrief(customers: r.daily.sales, cash: net, currency: r.engine.homeCurrency, effect: r.loop?.effects.first,
+        return DayResultBrief(customers: r.daily.sales, profit: net, currency: r.engine.homeCurrency, effect: r.loop?.effects.first,
                               drops: r.loop?.drops ?? [],
                               mood: MBManagerMood.forDay(net: net, average: average, cashLow: r.turnedTight, bestDay: r.daily.bestDayOfWeek))
     }
@@ -24,7 +24,7 @@ struct DayResultBrief {
     var headline: String {
         if let effect { return effect.move }
         switch mood {
-        case .worried: return cash < 0 ? "A rough day." : "Cash is running low."
+        case .worried: return profit < 0 ? "A rough day." : "Cash is running low."
         case .celebrating: return "A great day."
         case .happy: return "A steady day."
         }
@@ -57,7 +57,7 @@ final class DayResultPlayer {
     private(set) var stage: Stage = .idle
     private(set) var day = 0
     private(set) var customers = 0
-    private(set) var cash: Double = 0
+    private(set) var profit: Double = 0
     private(set) var currency: Currency?
     private(set) var effect: DayEffect?
     private(set) var drop: DayDrop?
@@ -100,7 +100,7 @@ final class DayResultPlayer {
         script?.cancel()
         script = nil
         customers = b.customers
-        cash = b.cash
+        profit = b.profit
         effect = b.effect
         if let e = b.effect { mood = MBManagerMood.forEffect(good: e.good, day: b.mood) }
         if let d = b.offerDrop {
@@ -122,7 +122,7 @@ final class DayResultPlayer {
     private func reset() {
         stage = .idle
         customers = 0
-        cash = 0
+        profit = 0
         effect = nil
         drop = nil
         climb = nil
@@ -141,7 +141,7 @@ final class DayResultPlayer {
         let started: Date = Date()
         withAnimation(MBMotion.enter) { stage = .counting }
         customers = b.customers
-        cash = b.cash
+        profit = b.profit
         if reduced {
             guard await pause(DayResultTiming.reduced) else { return }
         } else {

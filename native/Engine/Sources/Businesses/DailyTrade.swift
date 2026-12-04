@@ -133,13 +133,13 @@ public enum DailyTrade {
         var figures: DayFigures
     }
 
-    static func simulate(_ co0: Company, _ bd: Trade, _ log0: Log, cycle: Int, day d: Int, setup u: Setup, serve: Double, mods: DayMods,
+    static func simulate(_ co0: Company, _ bd: Trade, _ log0: Log, cycle: Int, day d: Int, setup u: Setup, mods: DayMods,
                          random r0: DeterministicRandom) -> Run {
         var co = co0
         var log = log0
         var r = r0
         let result = tradeDay(&co, bd, &log, week: cycle, day: d, demand: u.demand.customers, capacity: u.capacity.capacity, price: u.price, vat: u.vat,
-                              stockFactor: u.stockFactor, salesRoles: u.salesRoles, people: u.people, serveShare: serve, mods: mods, random: &r)
+                              stockFactor: u.stockFactor, salesRoles: u.salesRoles, people: u.people, mods: mods, random: &r)
         let sold: JSONValue = log.days[String(d)] ?? .null
         let units: Double = sold["u"].double
         let revenue: Double = sold["r"].double
@@ -158,15 +158,14 @@ public enum DailyTrade {
             let log = (!co0.value("dl")["w"].isNull && co0.value("dl")["w"].int == cycle) ? Log(json: co0.value("dl")) : newLog(for: co0, week: cycle)
             if log.days[String(d)] != nil { continue }
             let u = setup(s, co0, bd, data: data)
-            let serve = data.balance.firstYear.serveShare(s)
             let plan: DayPlan? = trades(bd, week: cycle, day: d) ? plans[co0.id] : nil
             let mods: DayMods = plan.map { $0.move.adding($0.visit) } ?? .none
-            let run = simulate(co0, bd, log, cycle: cycle, day: d, setup: u, serve: serve, mods: mods, random: s.random)
+            let run = simulate(co0, bd, log, cycle: cycle, day: d, setup: u, mods: mods, random: s.random)
             if let plan {
-                let base = simulate(co0, bd, log, cycle: cycle, day: d, setup: u, serve: serve, mods: .none, random: s.random).figures
-                let moved = simulate(co0, bd, log, cycle: cycle, day: d, setup: u, serve: serve, mods: plan.move, random: s.random).figures
+                let base = simulate(co0, bd, log, cycle: cycle, day: d, setup: u, mods: .none, random: s.random).figures
+                let moved = simulate(co0, bd, log, cycle: cycle, day: d, setup: u, mods: plan.move, random: s.random).figures
                 var options: [String: DayFigures] = [:]
-                for o in plan.options { options[o.id] = simulate(co0, bd, log, cycle: cycle, day: d, setup: u, serve: serve, mods: o.mods, random: s.random).figures }
+                for o in plan.options { options[o.id] = simulate(co0, bd, log, cycle: cycle, day: d, setup: u, mods: o.mods, random: s.random).figures }
                 day.reports[co0.id] = TradeDayReport(base: base, withMove: moved, actual: run.figures, options: options)
             }
             s.random = run.random
@@ -200,7 +199,7 @@ public enum DailyTrade {
     }
 
     static func tradeDay(_ co: inout Company, _ bd: Trade, _ L: inout Log, week wk: Int, day d: Int, demand D: Double, capacity cap: Double,
-                         price basePrice: Double, vat vr: Double, stockFactor: Double, salesRoles: Set<String>, people: [Int: Person], serveShare: Double = 1,
+                         price basePrice: Double, vat vr: Double, stockFactor: Double, salesRoles: Set<String>, people: [Int: Person],
                          mods: DayMods = .none, random r: inout DeterministicRandom) -> (sold: Double, cash: Double, writeOff: Double) {
         let wd = weekday(week: wk, day: d)
         let sh = shape(bd)
@@ -230,7 +229,6 @@ public enum DailyTrade {
             L.cumulativeRoom = (L.cumulativeRoom ?? 0) + (s > 0 ? (L.capacity! * stretch + L.carry) / L.tradingDays : 0)
             room = max(0, (min(L.capacity! * stretch + L.carry - L.units, L.cumulativeRoom!) + 1e-9).rounded(.down))
         }
-        if serveShare < 1 && L.capacity! > 0 { room = min(room, max(0, max(1, (L.capacity! * serveShare * mods.roomFactor + 1e-9).rounded(.down)) - L.units)) }
         var sold = max(0, min(L.queue, room))
         if shelfOn {
             let have = max(0, (co.num("shelf") + 1e-9).rounded(.down))
@@ -318,10 +316,9 @@ public enum DailyTrade {
                 let vat = Vat.rate(co, bd, w)
                 let salesRoles = w.catalog.tables.salesRoles
                 let people = s.people
-                let serve = data.balance.firstYear.serveShare(s)
                 for d in 0..<7 {
                     let r = tradeDay(&co, bd, &L, week: wk, day: d, demand: D, capacity: cap, price: price, vat: vat, stockFactor: sf,
-                                     salesRoles: salesRoles, people: people, serveShare: serve, random: &s.random)
+                                     salesRoles: salesRoles, people: people, random: &s.random)
                     if r.cash != 0 { s.companies[i] = co; Payments.companyReceives(&s, companyID: co.id, amount: r.cash, category: nil, label: nil); MarketEvents.notePayment(&s, companyID: co.id, amount: r.cash, from: "Customers"); co = s.companies[i] }
                 }
             }

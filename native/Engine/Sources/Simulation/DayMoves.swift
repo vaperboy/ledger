@@ -40,6 +40,44 @@ public enum DayMove: String, CaseIterable, Sendable {
 
     func shelfUnits(_ o: DayOutlook) -> Double { (o.arrivals * 0.6).rounded(.up) + 2 }
 
+    var lasting: (awareness: Double, reputation: Double, quality: Double) {
+        switch self {
+        case .priceCut: return (0.04, 0, 0)
+        case .priceRise: return (0, -0.04, 0)
+        case .flyers: return (0.04, 0, 0)
+        case .extraStock: return (0, 0, 0)
+        case .extraShift: return (0, 0.02, 0.04)
+        case .openLate: return (0.02, 0, -0.06)
+        }
+    }
+
+    static let awarenessWorth = 1.2
+    static let reputationWorth = 1.0
+    static let qualityWorth = 0.5
+
+    func lastingValue(_ o: DayOutlook) -> Double {
+        let l = lasting
+        return (l.awareness * Self.awarenessWorth + l.reputation * Self.reputationWorth + l.quality * Self.qualityWorth) * o.expectedRevenue
+    }
+
+    func leave(_ co: inout Company) {
+        let l = lasting
+        co.awareness = clamp(co.awareness + l.awareness, 0, 100)
+        co.reputation = clamp(co.reputation + l.reputation, 0, 100)
+        co.quality = clamp(co.quality + l.quality, 0, 100)
+    }
+
+    var lastingLine: String {
+        switch self {
+        case .priceCut: return " Some new faces come back."
+        case .priceRise: return " Regulars notice the price."
+        case .flyers: return " More people learn your name."
+        case .extraStock: return " Unsold stock is written off."
+        case .extraShift: return " Better service is remembered."
+        case .openLate: return " Tired staff, a bit more buzz."
+        }
+    }
+
     func cost(_ o: DayOutlook) -> Double {
         let raw: Double
         switch self {
@@ -71,7 +109,7 @@ public enum DayMove: String, CaseIterable, Sendable {
         if abs(money) >= 1 { parts.append(cur.display(money, signed: true) + " profit") }
         if parts.isEmpty { parts.append("no change") }
         let costLine: String = c > 0 ? " Costs " + cur.display(c) + "." : ""
-        return "About " + parts.joined(separator: ", ") + "." + costLine
+        return "About " + parts.joined(separator: ", ") + " today." + costLine + lastingLine
     }
 }
 
@@ -132,24 +170,33 @@ public enum DayMoves {
 
     public static func expectedGross(_ m: DayMove, _ o: DayOutlook) -> Double { expected(m.mods(o), cost: m.cost(o), o) }
 
+    public static func value(_ m: DayMove, _ o: DayOutlook) -> Double {
+        expectedGross(m, o) - expected(.none, cost: 0, o) + m.lastingValue(o)
+    }
+
     public static func ranked(_ o: DayOutlook) -> [DayMove] {
-        let idle: Double = expected(.none, cost: 0, o)
-        return DayMove.allCases.filter { (m: DayMove) -> Bool in m.offered(o) && abs(expectedGross(m, o) - idle) > 1e-6 }.sorted { (a: DayMove, b: DayMove) -> Bool in
-            let x: Double = expectedGross(a, o), y: Double = expectedGross(b, o)
+        DayMove.allCases.filter { (m: DayMove) -> Bool in m.offered(o) && abs(value(m, o)) > 1e-6 }.sorted { (a: DayMove, b: DayMove) -> Bool in
+            let x: Double = value(a, o), y: Double = value(b, o)
             return x != y ? x > y : a.rawValue < b.rawValue
         }
     }
 
     public static func paying(_ o: DayOutlook) -> [DayMove] {
-        let idle: Double = expected(.none, cost: 0, o)
-        return ranked(o).filter { (m: DayMove) -> Bool in expectedGross(m, o) > idle + 1e-6 }
+        ranked(o).filter { (m: DayMove) -> Bool in value(m, o) > 1e-6 }
     }
 
+    static let quietShare = 0.025
+    static let bandShare = 0.02
+    static let bandOfBest = 0.5
+
     public static func shown(_ o: DayOutlook) -> [DayMove] {
-        let good: [DayMove] = paying(o)
-        let pool: [DayMove] = good.count >= 2 ? good : Array(ranked(o).prefix(2))
-        guard pool.count > 3 else { return pool }
-        return [pool[0], pool[pool.count / 2], pool[pool.count - 1]]
+        let all: [DayMove] = ranked(o)
+        guard let best = all.first else { return [] }
+        let top: Double = value(best, o)
+        guard top >= quietShare * max(1, o.expectedRevenue) else { return [] }
+        let floor: Double = top - max(bandShare * max(1, o.expectedRevenue), bandOfBest * top)
+        let close: [DayMove] = all.filter { (m: DayMove) -> Bool in value(m, o) >= floor }
+        return close.count >= 2 ? Array(close.prefix(3)) : []
     }
 
     public static func openCard(_ s: GameState) -> Message? {
@@ -163,7 +210,7 @@ public enum DayMoves {
         let last: Int? = s.rest[cadenceKey]?.int
         if let last, today - last < minGap { return }
         let mine = eligible(s, data: data).filter { (e: (company: Company, trade: Trade, outlook: DayOutlook)) -> Bool in
-            ownerRun(s, e.company, data: data) && (last == nil || worthAsking(e.outlook))
+            ownerRun(s, e.company, data: data) && worthAsking(e.outlook)
         }
         guard !mine.isEmpty else { return }
         let pick = mine[today % mine.count]
@@ -173,7 +220,6 @@ public enum DayMoves {
         var h = HashedRandom("\(s.seed):dmove:\(s.week):\(s.day)")
         let cur: Currency = World(state: s, data: data).currency(co)
         var moves: [DayMove] = shown(o).filter { (m: DayMove) -> Bool in m.cost(o) <= max(0, co.cash) }
-        if moves.count < 2 { moves = Array(ranked(o).filter { (m: DayMove) -> Bool in m.cost(o) == 0 }.prefix(3)) }
         guard moves.count >= 2 else { return }
         moves = h.shuffle(moves)
         let customers: Int = Int(saturating: o.arrivals.rounded())
@@ -208,13 +254,8 @@ public enum DayMoves {
 
     static let cadenceKey = "dmc"
     static let minGap = 3
-    static let worthShare = 0.02
 
-    static func worthAsking(_ o: DayOutlook) -> Bool {
-        guard let best = paying(o).first else { return false }
-        let gain: Double = expectedGross(best, o) - expected(.none, cost: 0, o)
-        return gain >= worthShare * max(1, o.expectedRevenue)
-    }
+    static func worthAsking(_ o: DayOutlook) -> Bool { shown(o).count >= 2 }
 
     public static func answer(_ s: inout GameState, message m: Message, option idx: Int) {
         let d: JSONValue = m.value("data")

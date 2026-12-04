@@ -34,6 +34,7 @@ public struct DayLoopResult: Equatable, Sendable {
     public var played: Bool
     public var customers: Int
     public var revenue: Double
+    public var profit: Double
     public var effects: [DayEffect]
     public var quality: Double
     public var xp: Int
@@ -121,7 +122,7 @@ public enum DayLoop {
         return head + ": " + parts.joined(separator: ", ")
     }
 
-    static func play(_ s: inout GameState, day d: Int, data: GameData, context: FinanceContext) {
+    static func play(_ s: inout GameState, day d: Int, data: GameData, context: FinanceContext) -> [Int: Double] {
         let pend: [Int: DayMoves.Pending] = pending(s)
         var plans: [Int: DayPlan] = [:]
         var applied: [Int: Applied] = [:]
@@ -160,7 +161,10 @@ public enum DayLoop {
             if let m = a.move { Payments.companyPays(&s, companyID: id, amount: a.cost, category: m.costCategory, label: m.title) }
         }
         let td: TradeDay = DailyTrade.runDay(&s, day: d, data: data, plans: plans)
-        for id in applied.keys { clearPending(&s, companyID: id) }
+        for (id, a) in applied {
+            clearPending(&s, companyID: id)
+            if let m = a.move, let i = s.companyIndex(id) { m.leave(&s.companies[i]) }
+        }
         var effects: [DayEffect] = []
         var qualities: [Double] = []
         var customerDrop: DayVisit?
@@ -194,7 +198,7 @@ public enum DayLoop {
         let revenue: Double = td.figures.values.reduce(0) { (a: Double, f: DayFigures) -> Double in a + f.revenue }
         let played: Bool = applied.values.contains { (a: Applied) -> Bool in a.move != nil }
         let q: Double = qualities.isEmpty ? 0.5 : qualities.reduce(0, +) / Double(qualities.count)
-        var result = DayLoopResult(week: s.week, day: s.day, played: played, customers: customers, revenue: revenue, effects: effects, quality: q, xp: 0, cash: 0, drops: [])
+        var result = DayLoopResult(week: s.week, day: s.day, played: played, customers: customers, revenue: revenue, profit: 0, effects: effects, quality: q, xp: 0, cash: 0, drops: [])
         if played || customers > 0 {
             result.xp = dayXP
             PlayerLevel.award(&s, dayXP)
@@ -233,6 +237,16 @@ public enum DayLoop {
             }
         }
         save(&s, result)
+        return td.figures.mapValues { (f: DayFigures) -> Double in f.gross }
+    }
+
+    static func settle(_ s: inout GameState, profit: Double) {
+        edit(&s) { (v: inout JSONValue) -> Void in
+            guard !v["res"].isNull else { return }
+            var r: JSONValue = v["res"]
+            r["pf"] = .number(profit)
+            v["res"] = r
+        }
     }
 
     static func save(_ s: inout GameState, _ r: DayLoopResult) {
@@ -247,7 +261,7 @@ public enum DayLoop {
     public static func result(_ s: GameState) -> DayLoopResult? {
         let v: JSONValue = store(s)["res"]
         guard !v.isNull else { return nil }
-        return DayLoopResult(week: v["w"].int, day: v["d"].int, played: v["p"].bool, customers: v["c"].int, revenue: v["r"].double,
+        return DayLoopResult(week: v["w"].int, day: v["d"].int, played: v["p"].bool, customers: v["c"].int, revenue: v["r"].double, profit: v["pf"].double,
                          effects: v["fx"].array.map { (e: JSONValue) -> DayEffect in
                              DayEffect(companyID: e["co"].int, company: e["cn"].string, move: e["m"].string, by: e["by"].string, customers: e["c"].int,
                                        money: e["$"].double, soldOutAvoided: e["so"].bool, line: e["l"].string)
@@ -256,7 +270,7 @@ public enum DayLoop {
     }
 
     static func json(_ r: DayLoopResult) -> JSONValue {
-        .object(["w": .number(Double(r.week)), "d": .number(Double(r.day)), "p": .bool(r.played), "c": .number(Double(r.customers)), "r": .number(r.revenue),
+        .object(["w": .number(Double(r.week)), "d": .number(Double(r.day)), "p": .bool(r.played), "c": .number(Double(r.customers)), "r": .number(r.revenue), "pf": .number(r.profit),
                  "q": .number(r.quality), "xp": .number(Double(r.xp)), "cash": .number(r.cash),
                  "fx": .array(r.effects.map { (e: DayEffect) -> JSONValue in
                      .object(["co": .number(Double(e.companyID)), "cn": .string(e.company), "m": .string(e.move), "by": .string(e.by), "c": .number(Double(e.customers)),

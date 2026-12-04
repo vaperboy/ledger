@@ -6,6 +6,8 @@ import GameCore
 
 final class EconomyReport: XCTestCase {
     private var env: [String: String] { ProcessInfo.processInfo.environment }
+    private var horizon: Int { Int(env["LEDGER_HORIZON"] ?? "") ?? 28 }
+    private var futures: Int { Int(env["LEDGER_FUTURES"] ?? "") ?? 2 }
 
     private struct Run {
         var trade: String
@@ -21,20 +23,58 @@ final class EconomyReport: XCTestCase {
         var debt: Double
     }
 
-    private func play(trade: String, country: String, seed: Int, weeks: Int, strategy: String) throws -> Run? {
+    private struct CardProbe {
+        var kind: String
+        var day: Int
+        var outcomes: [[Double]]
+        var none: [Double]
+    }
+
+    private func ahead(_ start: GameEngine, option: Int?, card: Int, future: Int) -> Double {
+        var e = start
+        if let option { e.answerDecision(messageID: card, option: option) } else { e.deferDecision(messageID: card) }
+        e.update { s, _, _ in s.random = DeterministicRandom(seed: s.seed &* 7919 &+ future &* 104_729 &+ s.week * 7 + s.day) }
+        for _ in 0..<horizon {
+            e.ensureDayCard()
+            if let c = e.pendingDecision, !c.options.isEmpty { e.deferDecision(messageID: c.id) }
+            if e.dayOffer != nil { e.answerDayOffer(take: false) }
+            let r = e.nextDay()
+            if r.gameOver || e.state.isGameOver { break }
+        }
+        return e.netWorth.total
+    }
+
+    private func probe(_ e: GameEngine, _ c: Message) -> CardProbe {
+        var outcomes: [[Double]] = []
+        for o in c.options.indices { outcomes.append((0..<futures).map { ahead(e, option: o, card: c.id, future: $0) }) }
+        let none: [Double] = (0..<futures).map { ahead(e, option: nil, card: c.id, future: $0) }
+        let kind: String = c.actionID.isEmpty ? c.str("ev") : c.actionID
+        return CardProbe(kind: kind.isEmpty ? "untyped" : kind, day: e.state.week * 7 + e.state.day, outcomes: outcomes, none: none)
+    }
+
+    private func play(trade: String, country: String, seed: Int, weeks: Int, strategy: String, probes: inout [CardProbe]) throws -> Run? {
         guard var e = try? GameEngine.newGame(countryCode: country, playerName: "Sim", seed: seed, story: .fresh, tradeID: trade, companyName: "Sim", tutorial: false) else { return nil }
         var worth: [Double] = []
         let start = e.dayHistory.netWorth.last ?? 0
         var revenue = 0.0, cards = 0
         var bankrupt: Int?
+        var seen: Set<Int> = []
         for day in 0..<(weeks * 7) {
             e.ensureDayCard()
-            if let c = e.pendingDecision, !c.options.isEmpty {
+            if let c = e.pendingDecision, !c.options.isEmpty, !seen.contains(c.id) {
+                seen.insert(c.id)
                 cards += 1
                 switch strategy {
                 case "first": e.answerDecision(messageID: c.id, option: 0)
                 case "random": e.answerDecision(messageID: c.id, option: (seed + day) % c.options.count)
-                default: break
+                case "best", "probe":
+                    let p = probe(e, c)
+                    if strategy == "probe" { probes.append(p) }
+                    let means: [Double] = p.outcomes.map { $0.reduce(0, +) / Double(max(1, $0.count)) }
+                    let none: Double = p.none.reduce(0, +) / Double(max(1, p.none.count))
+                    if let best = means.indices.max(by: { means[$0] < means[$1] }), means[best] > none { e.answerDecision(messageID: c.id, option: best) }
+                    else { e.deferDecision(messageID: c.id) }
+                default: e.deferDecision(messageID: c.id)
                 }
             }
             if e.dayOffer != nil { e.answerDayOffer(take: false) }
@@ -50,24 +90,32 @@ final class EconomyReport: XCTestCase {
     func testReport() throws {
         try XCTSkipUnless(env["LEDGER_ECON"] != nil, "set LEDGER_ECON=1")
         let countries = (env["LEDGER_COUNTRIES"] ?? "UK,NO,US").split(separator: ",").map(String.init)
+        let only: Set<String> = Set((env["LEDGER_TRADES"] ?? "").split(separator: ",").map(String.init))
         let seeds = Int(env["LEDGER_SEEDS"] ?? "") ?? 3
         let weeks = Int(env["LEDGER_WEEKS"] ?? "") ?? 26
         let strategies = (env["LEDGER_STRATS"] ?? "none,first").split(separator: ",").map(String.init)
         var lines: [String] = ["country,trade,seed,strategy,startWorth,w4,w13,w26,end,revenue,bankruptWeek,cards,level,debt"]
+        var cardLines: [String] = ["country,trade,seed,day,kind,options,none,outcomes"]
         for c in countries {
-            let trades = GameEngine.startableTrades(countryCode: c).map { $0.id }
+            let trades = GameEngine.startableTrades(countryCode: c).map { $0.id }.filter { only.isEmpty || only.contains($0) }
             for t in trades {
                 for seed in 1...seeds {
                     for st in strategies {
-                        guard let r = try play(trade: t, country: c, seed: seed, weeks: weeks, strategy: st) else { lines.append("\(c),\(t),\(seed),\(st),START_FAILED"); continue }
+                        var probes: [CardProbe] = []
+                        guard let r = try play(trade: t, country: c, seed: seed, weeks: weeks, strategy: st, probes: &probes) else { lines.append("\(c),\(t),\(seed),\(st),START_FAILED"); continue }
                         func at(_ i: Int) -> String { r.worth.count > i ? String(Int(r.worth[i])) : "" }
                         lines.append("\(c),\(t),\(seed),\(st),\(Int(r.startWorth)),\(at(3)),\(at(12)),\(at(25)),\(Int(r.worth.last ?? 0)),\(Int(r.revenue)),\(r.bankruptWeek.map(String.init) ?? ""),\(r.cards),\(r.level),\(Int(r.debt))")
+                        for p in probes {
+                            let outs: String = p.outcomes.map { $0.map { String(Int($0)) }.joined(separator: "/") }.joined(separator: " ")
+                            cardLines.append("\(c),\(t),\(seed),\(p.day),\(p.kind),\(p.outcomes.count),\(p.none.map { String(Int($0)) }.joined(separator: "/")),\(outs)")
+                        }
                     }
                 }
             }
         }
         let path = env["LEDGER_OUT"] ?? "/tmp/ledger-econ.csv"
         try lines.joined(separator: "\n").write(toFile: path, atomically: true, encoding: .utf8)
+        if cardLines.count > 1 { try cardLines.joined(separator: "\n").write(toFile: path + ".cards.csv", atomically: true, encoding: .utf8) }
         print("ECON written \(lines.count - 1) runs to \(path)")
     }
 }

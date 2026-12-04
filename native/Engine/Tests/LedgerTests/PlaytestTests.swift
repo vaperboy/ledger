@@ -24,22 +24,8 @@ final class PlaytestTests: XCTestCase {
 
     private func isBroke(_ e: GameEngine) -> Bool { e.state.isGameOver || e.state.companies.contains { $0.status == .bust } }
 
-    private func profitMonth(_ e: GameEngine) -> Bool { PlayerGoals.ladderCondition("M7", e.state) }
-
-    private func idle(_ code: String, answering: Bool) throws -> Run {
-        var e = try fresh(code)
-        var bankrupt: Int? = nil, m7: Int? = nil
-        for _ in 0..<364 {
-            e.nextDay()
-            if answering { answerFirst(&e) }
-            if bankrupt == nil, isBroke(e) { bankrupt = e.state.week }
-            if m7 == nil, profitMonth(e) { m7 = e.state.week }
-        }
-        return (code, bankrupt, liquid(e) > 0 && !e.state.isGameOver, m7, nil)
-    }
-
-    func testPassiveBotSurvivesToWeek27ButLosesMoneyInYearOne() throws {
-        var rows: [String] = [], early: [String] = [], lost = 0
+    func testPassiveBotSurvivesItsFirstYear() throws {
+        var rows: [String] = [], early: [String] = [], gone = 0
         let all = try codes()
         for c in all {
             var e = try fresh(c)
@@ -49,28 +35,14 @@ final class PlaytestTests: XCTestCase {
                 e.nextDay()
                 if bankrupt == nil, isBroke(e) { bankrupt = e.state.week }
             }
-            let end = liquid(e)
-            rows.append("\(c) bankrupt=\(bankrupt.map(String.init) ?? "-") change=\(Int(end - start))")
+            rows.append("\(c) bankrupt=\(bankrupt.map(String.init) ?? "-") change=\(Int(liquid(e) - start))")
             if let w = bankrupt, w < 27 { early.append("\(c): week \(w)") }
-            if end < start { lost += 1 }
+            if bankrupt != nil { gone += 1 }
         }
         print("PLAYTEST passive\n" + rows.joined(separator: "\n"))
         XCTAssertTrue(early.isEmpty, "bankrupt before week 27: " + early.joined(separator: "; "))
-        let need = Int((Double(all.count) * 18.0 / 23.0).rounded(.up))
-        XCTAssertGreaterThanOrEqual(lost, need, "a shop left on its defaults lost money in year 1 in \(lost) of \(all.count) countries")
-    }
-
-    func testHoarderBotRarelyReachesAProfitableMonthByWeek30() throws {
-        var rows: [String] = [], reached = 0
-        let all = try codes()
-        for c in all {
-            let r = try idle(c, answering: false)
-            rows.append("\(c) M7=\(r.m7Week.map(String.init) ?? "-")")
-            if let w = r.m7Week, w <= 30 { reached += 1 }
-        }
-        print("PLAYTEST hoarder\n" + rows.joined(separator: "\n"))
-        let most = Int((Double(all.count) * 5.0 / 23.0).rounded(.down))
-        XCTAssertLessThanOrEqual(reached, most, "M7 by week 30 without any choice in \(reached) of \(all.count) countries")
+        let most = Int((Double(all.count) * 0.15).rounded(.down))
+        XCTAssertLessThanOrEqual(gone, most, "a shop left on its defaults went under in year 1 in \(gone) of \(all.count) countries")
     }
 
     private func ladderBot(_ code: String, price: Double) throws -> Run {

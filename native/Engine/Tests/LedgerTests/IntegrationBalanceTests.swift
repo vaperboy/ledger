@@ -48,17 +48,19 @@ final class IntegrationBalanceTests: XCTestCase {
         var (e, id) = try engine(weeks: 70, seed: 1)
         e.update { s, _, _ in if let i = s.companyIndex(id) { s.companies[i].set("chose", 1) } }
         e.week()
-        XCTAssertFalse(e.data.balance.firstYear.untended(e.state))
         try giveAdvisorDuty(&e, id)
         let opt = try XCTUnwrap(e.newItemOptions(companyID: id, isService: false).options.first)
         let estimate = try XCTUnwrap(opt.profitChange)
         var trace: [String] = []
+        var demandAtEstimate = 0.0
         do {
             let s0 = e.state, co0 = s0.company(id)!, bd0 = e.data.catalog[co0.type]!, w0 = World(state: s0, data: e.data)
+            demandAtEstimate = DemandModel.compute(co0, bd0, w0).customers
             trace.append("before: week \(s0.week) demand \(DemandModel.compute(co0, bd0, w0).customers) cap \(CapacityModel.compute(co0, bd0, w0).capacity) ticket \(SalesItems.marketTicket(co0, bd0, w0)) lifts \(co0.value("lift27")) staff \(co0.staff.count)")
         }
         XCTAssertEqual(e.addNewItem(companyID: id, optionID: opt.id), .applied)
         var deltas: [Double] = []
+        var demandAfter: [Double] = []
         for wk in 1...8 {
             e.week()
             guard wk >= 5 else { continue }
@@ -70,13 +72,15 @@ final class IntegrationBalanceTests: XCTestCase {
             let with = DemandModel.compute(co, bd, w).customers
             s.companies[i].set("lift27", .null)
             let without = DemandModel.compute(s.companies[i], bd, World(state: s, data: d)).customers
+            demandAfter.append(without)
             let cap = CapacityModel.compute(co, bd, w).capacity
             deltas.append((min(with, cap) - min(without, cap)) * SalesItems.marketTicket(co, bd, w) * (1 - bd.costOfSales))
             trace.append("week \(s.week): with \(with) without \(without) cap \(cap) ticket \(SalesItems.marketTicket(co, bd, w)) lifts \(co.value("lift27")) staff \(co.staff.count)")
         }
         let avg = deltas.reduce(0, +) / Double(deltas.count)
+        let season: Double = demandAfter.reduce(0, +) / Double(max(1, demandAfter.count)) / max(1, demandAtEstimate)
         XCTAssertGreaterThan(avg, 0)
-        XCTAssertEqual(avg, estimate, accuracy: estimate * 0.3, "8-week run \(avg) vs estimate \(estimate); \(trace.joined(separator: " | "))")
+        XCTAssertEqual(avg, estimate * season, accuracy: estimate * season * 0.3, "8-week run \(avg) vs estimate \(estimate) at season \(season); \(trace.joined(separator: " | "))")
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
     }
 

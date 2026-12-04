@@ -199,8 +199,13 @@ final class EventPackTests: XCTestCase {
                 s.companies[i].monthlyHistory = []
                 s.companies[i].set("ins", .object(["prop": .bool(insured)]))
                 before = s.companies[i].cash
+            }
+            let top: Int = e.state.inbox.map { $0.id }.max() ?? 0
+            e.update { s, data, ctx in
+                guard let i = s.companyIndex(id) else { return }
                 EventPack.fire(&s, companyIndex: i, ev, data: data, context: ctx)
             }
+            if let m = e.state.inbox.first(where: { $0.id > top && $0.status == "open" }) { e.answer(messageID: m.id, option: 0) }
             return before - (e.state.company(id)?.cash ?? 0)
         }
         XCTAssertLessThan(drop(insured: true), drop(insured: false))
