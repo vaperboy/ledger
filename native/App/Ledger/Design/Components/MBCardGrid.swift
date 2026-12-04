@@ -18,49 +18,48 @@ private struct MBGridItemKey: LayoutValueKey {
 struct MBGridLayout: Layout {
     var oneColumn: Bool = false
 
-    static func frames(for items: [MBGridItem], width: CGFloat, oneColumn: Bool, fitHeights: [CGFloat] = []) -> [CGRect] {
+    static func frames(for items: [MBGridItem], width: CGFloat, oneColumn: Bool, measure: (Int, CGFloat) -> CGFloat = { _, _ in 0 }) -> [CGRect] {
         let gutter = MB.Space.gutter
         let column = (width - gutter) / 2
         var frames: [CGRect] = []
         var y: CGFloat = 0
         var index = 0
 
-        func fit(_ i: Int) -> CGFloat { i < fitHeights.count ? fitHeights[i] : 0 }
+        func full(_ i: Int, floor: CGFloat) {
+            let height = max(floor, measure(i, width))
+            frames.append(CGRect(x: 0, y: y, width: width, height: height))
+            y += height + gutter
+        }
 
         while index < items.count {
-            let item = items[index]
             if oneColumn {
-                frames.append(CGRect(x: 0, y: y, width: width, height: fit(index)))
-                y += fit(index) + gutter
+                full(index, floor: 0)
                 index += 1
                 continue
             }
-            switch item.kind {
+            switch items[index].kind {
             case .half:
                 if index + 1 < items.count, items[index + 1].kind == .half {
-                    frames.append(CGRect(x: 0, y: y, width: column, height: 124))
-                    frames.append(CGRect(x: column + gutter, y: y, width: column, height: 124))
+                    let height = max(124, measure(index, column), measure(index + 1, column))
+                    frames.append(CGRect(x: 0, y: y, width: column, height: height))
+                    frames.append(CGRect(x: column + gutter, y: y, width: column, height: height))
+                    y += height + gutter
                     index += 2
                 } else {
-                    frames.append(CGRect(x: 0, y: y, width: width, height: 124))
+                    full(index, floor: 124)
                     index += 1
                 }
-                y += 124 + gutter
             case .hero:
-                frames.append(CGRect(x: 0, y: y, width: width, height: 189))
-                y += 189 + gutter
+                full(index, floor: 189)
                 index += 1
             case .wide:
-                frames.append(CGRect(x: 0, y: y, width: width, height: 148))
-                y += 148 + gutter
+                full(index, floor: 148)
                 index += 1
             case .strip:
-                frames.append(CGRect(x: 0, y: y, width: width, height: 56))
-                y += 56 + gutter
+                full(index, floor: 56)
                 index += 1
             case .fit:
-                frames.append(CGRect(x: 0, y: y, width: width, height: fit(index)))
-                y += fit(index) + gutter
+                full(index, floor: 0)
                 index += 1
             }
         }
@@ -69,12 +68,9 @@ struct MBGridLayout: Layout {
 
     private func resolved(_ subviews: Subviews, width: CGFloat) -> [CGRect] {
         let items = subviews.map { $0[MBGridItemKey.self] ?? MBGridItem(id: "", span: .full, kind: .fit, priority: 0) }
-        let fits = zip(items, subviews).map { item, view -> CGFloat in
-            (oneColumn || item.kind == .fit)
-                ? view.sizeThatFits(ProposedViewSize(width: width, height: nil)).height
-                : 0
+        return Self.frames(for: items, width: width, oneColumn: oneColumn) { (i: Int, w: CGFloat) -> CGFloat in
+            subviews[i].sizeThatFits(ProposedViewSize(width: w, height: nil)).height
         }
-        return Self.frames(for: items, width: width, oneColumn: oneColumn, fitHeights: fits)
     }
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {

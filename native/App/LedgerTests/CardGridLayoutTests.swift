@@ -23,9 +23,19 @@ final class CardGridLayoutTests: XCTestCase {
 
     func testOneColumnAtAccessibilitySizes() {
         let items = [item("a", .half), item("b", .half), item("c", .wide)]
-        let frames = MBGridLayout.frames(for: items, width: 360, oneColumn: true, fitHeights: [50, 60, 70])
+        let heights: [CGFloat] = [50, 60, 70]
+        let frames = MBGridLayout.frames(for: items, width: 360, oneColumn: true) { (i: Int, _: CGFloat) -> CGFloat in heights[i] }
         XCTAssertTrue(frames.allSatisfy { $0.minX == 0 && $0.width == 360 })
         XCTAssertEqual(frames.map(\.height), [50, 60, 70])
         XCTAssertLessThan(frames[0].minY, frames[1].minY)
+    }
+
+    func testTallContentGrowsItsRowInsteadOfOverflowing() {
+        let items = [item("a", .half), item("b", .half), item("c", .wide)]
+        let frames = MBGridLayout.frames(for: items, width: 360, oneColumn: false) { (i: Int, _: CGFloat) -> CGFloat in i == 1 ? 200 : 20 }
+        XCTAssertEqual(frames[0].height, 200)
+        XCTAssertEqual(frames[1].height, 200)
+        XCTAssertEqual(frames[2].height, 148)
+        XCTAssertGreaterThanOrEqual(frames[2].minY, frames[1].maxY)
     }
 }
