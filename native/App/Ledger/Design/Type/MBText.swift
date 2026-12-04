@@ -23,6 +23,19 @@ private struct MBTextModifier: ViewModifier {
             .lineSpacing(spacing)
             .textCase(role == .overline ? .uppercase : nil)
             .foregroundStyle(color ?? role.defaultColor)
-            .minimumScaleFactor(role.isFigure ? 0.7 : 1)
+            .modifier(MBTextFit(shrinks: role.isFigure, accessibilitySize: type.isAccessibilitySize))
+    }
+}
+
+private struct MBTextFit: ViewModifier {
+    let shrinks: Bool
+    let accessibilitySize: Bool
+
+    func body(content: Content) -> some View {
+        if accessibilitySize {
+            content.minimumScaleFactor(1).lineLimit(nil)
+        } else {
+            content.minimumScaleFactor(shrinks ? 0.7 : 1)
+        }
     }
 }

@@ -44,7 +44,7 @@ final class AccessibilityAuditTests: XCTestCase {
     func line(_ issue: XCUIAccessibilityAuditIssue) -> String {
         let element = issue.element
         let frame = element.map { NSCoder.string(for: $0.frame) } ?? ""
-        return "\(issue.auditType.rawValue)\t\(issue.compactDescription)\t\(element?.label ?? "")\t\(element?.identifier ?? "")\t\(frame)"
+        return "\(issue.auditType.rawValue)\t\(issue.compactDescription)\t\(element?.label ?? "")\t\(element?.identifier ?? "")\t\(frame)\t\(element?.elementType.rawValue ?? -1)"
     }
 
     func audit(_ types: XCUIAccessibilityAuditType) {
@@ -72,7 +72,7 @@ final class AccessibilityAuditTests: XCTestCase {
             attachment.name = "ax-\(route).txt"
             attachment.lifetime = .keepAlways
             add(attachment)
-            XCTAssertEqual(failing, 0, route + " | " + lines.prefix(6).joined(separator: " | ").replacingOccurrences(of: "\n", with: " "))
+            XCTAssertEqual(failing, 0, route + " | " + lines.joined(separator: " | ").replacingOccurrences(of: "\n", with: " "))
         }
     }
 

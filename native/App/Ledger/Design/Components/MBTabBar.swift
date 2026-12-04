@@ -12,6 +12,7 @@ struct MBTabBar: View {
 
     @Namespace private var ns
     @Environment(\.mbMotion) private var motion
+    @Environment(\.dynamicTypeSize) private var type
 
     init(tabs: [AppTab], selection: AppTab, badges: [AppTab: Int], locked: Set<AppTab>,
          onSelect: @escaping (AppTab) -> Void, onReselect: @escaping (AppTab) -> Void) {
@@ -53,7 +54,7 @@ struct MBTabBar: View {
         let on = tab == selection
         let isLocked = locked.contains(tab)
         let count = isLocked ? 0 : (badges[tab] ?? 0)
-        let tint: Color = isLocked ? MB.inkSoft : (on ? MB.brassHi : MB.ink.opacity(0.82))
+        let tint: Color = isLocked ? MB.inkSoft : (on ? MB.brassHi : MB.ink)
         Button {
             tap(tab, selected: on, isLocked: isLocked)
         } label: {
@@ -63,15 +64,19 @@ struct MBTabBar: View {
                     .symbolEffect(.bounce, value: motion.reduceMotion || tab != .custom ? 0 : MBRewardFlight.shared.storeLandings)
                     .frame(width: 22, height: 22)
                     .overlay(alignment: .top) {
-                        if count > 0 {
+                        if count > 0 && type.isAccessibilitySize {
+                            Circle().fill(MB.loss).frame(width: 10, height: 10).offset(x: 12, y: -2)
+                        } else if count > 0 {
                             MBBadge(count: count).offset(x: 14, y: -2)
                         }
                     }
-                Text(tab.title)
-                    .mbText(.micro, color: tint)
-                    .fontWeight(on ? .bold : nil)
-                    .lineLimit(1)
-                    .dynamicTypeSize(...DynamicTypeSize.xLarge)
+                if !type.isAccessibilitySize {
+                    Text(tab.title)
+                        .mbText(.micro, color: tint)
+                        .fontWeight(on ? .bold : nil)
+                        .lineLimit(1)
+                        .dynamicTypeSize(...DynamicTypeSize.xLarge)
+                }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background {
