@@ -262,8 +262,6 @@ enum MBEventCatalog {
             return MBEventSpec(level: .moment, family: .reward, drawn: .moment, feel: .momentRise, sound: .momentRise, painting: "moment.trophy", sizedMoney: false, layout: .trophy, seal: "Won", glyph: nil)
         case .netWorthThreshold:
             return MBEventSpec(level: .moment, family: .reward, drawn: .moment, feel: .momentRise, sound: .momentRise, painting: "moment.million", sizedMoney: false, layout: .threshold, seal: nil, glyph: nil)
-        case .profitStreak:
-            return MBEventSpec(level: .card, family: .reward, drawn: .eventCard, feel: .rewardRise, sound: .reward, painting: "moment.record", sizedMoney: false, layout: nil, seal: nil, glyph: nil)
         case .levelUp:
             return MBEventSpec(level: .moment, family: .reward, drawn: .moment, feel: .momentRise, sound: .momentRise, painting: nil, sizedMoney: false, layout: .rank, seal: nil, glyph: nil)
         case .featureUnlocked:
@@ -272,8 +270,6 @@ enum MBEventCatalog {
             return MBEventSpec(level: .card, family: .reward, drawn: .eventCard, feel: .rewardRise, sound: .reward, painting: nil, sizedMoney: false, layout: nil, seal: nil, glyph: .unlock)
         case .newRank:
             return MBEventSpec(level: .moment, family: .reward, drawn: .moment, feel: .momentRise, sound: .momentRise, painting: "moment.rank", sizedMoney: false, layout: .rank, seal: nil, glyph: nil)
-        case .careerGoal:
-            return MBEventSpec(level: .toast, family: .reward, drawn: .toast, feel: .stamp, sound: .outcomeGood, painting: nil, sizedMoney: false, layout: nil, seal: nil, glyph: nil)
         case .ladderGoal:
             return MBEventSpec(level: .toast, family: .reward, drawn: .toast, feel: .stamp, sound: .outcomeGood, painting: nil, sizedMoney: false, layout: nil, seal: nil, glyph: nil)
         case .ambition:

@@ -2,6 +2,7 @@ import XCTest
 import GameCore
 import Businesses
 import Countries
+@testable import SaveSystem
 @testable import Simulation
 
 final class CosmeticCatalogTests: XCTestCase {
@@ -65,7 +66,6 @@ final class CosmeticCatalogTests: XCTestCase {
         for c in GoldCosmetics.everything { XCTAssertTrue(c.item.kind != .badge && c.item.kind != .theme, "\(c.id) is a \(c.item.kind)") }
         for r in SeasonRewards.everything { XCTAssertTrue(r.kind != .badge && r.kind != .theme, "\(r.id) is a \(r.kind)") }
         for e in CosmeticCatalog.entries(today: start2) { XCTAssertTrue(e.kind != .badge && e.kind != .theme, e.id) }
-        for r in Career.defs where !r.cosmetic.isEmpty { XCTAssertTrue(r.cosmetic.hasPrefix("outfit."), "\(r.id) hands out \(r.cosmetic)") }
         for rarity in BoxRarity.allCases {
             XCTAssertTrue(GoldCosmetics.boxPool(rarity, owned: [], today: start2).allSatisfy { $0.item.kind != .badge && $0.item.kind != .theme })
         }
@@ -73,10 +73,11 @@ final class CosmeticCatalogTests: XCTestCase {
 
     func testEveryRewardOutfitResolvesAndWearsAnArtSlot() {
         for id in LevelRewards.outfitIDs { XCTAssertEqual(GoldCosmetics.cosmetic(id)?.item.kind, .outfit, id) }
-        for r in Career.defs where r.cosmetic.hasPrefix("outfit.") {
-            let c: GoldCosmetic? = GoldCosmetics.cosmetic(r.cosmetic)
-            XCTAssertEqual(c?.source, .goal, r.id)
-            XCTAssertEqual(c?.value, r.id, r.id)
+        for id in ProgressionMigration.careerOutfits.values {
+            let c: GoldCosmetic? = GoldCosmetics.cosmetic(id)
+            XCTAssertEqual(c?.source, .level, id)
+            XCTAssertGreaterThanOrEqual(Int(c?.value ?? "") ?? 0, 30, id)
+            XCTAssertTrue(LevelRewards.outfitIDs.contains(id), id)
         }
         for c in GoldCosmetics.everything where c.item.kind == .outfit { XCTAssertTrue(c.art.hasPrefix("avatar.body."), c.id) }
     }
@@ -125,7 +126,7 @@ final class CosmeticCatalogTests: XCTestCase {
     func testLegendariesAndEarnedItemsAreNeverSoldForGold() {
         for c in GoldCosmetics.everything {
             if c.rarity == .legendary { XCTAssertNotEqual(c.source, .store, "\(c.id) is box-only") }
-            if [.level, .rank, .goal, .plan, .free, .mission, .event].contains(c.source) {
+            if [.level, .rank, .plan, .free, .mission, .event].contains(c.source) {
                 XCTAssertNil(c.price, c.id)
                 XCTAssertFalse(GoldCosmetics.boxPool(c.rarity, owned: []).contains { $0.id == c.id }, "\(c.id) is earned, not dropped")
             }

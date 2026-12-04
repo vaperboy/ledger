@@ -26,7 +26,7 @@ enum DayCompute {
         e.state.companies.reduce(0) { (sum: Double, co: Company) -> Double in sum + (co.books.total["rev"] ?? 0) }
     }
 
-    static func run(_ start: GameEngine, today: Int) -> DayResult {
+    static func run(_ start: GameEngine, paysDrops: Bool) -> DayResult {
         let span = Perf.begin(.dayCompute)
         defer { Perf.end(.dayCompute, span) }
         var e = start
@@ -36,8 +36,8 @@ enum DayCompute {
         let debtBefore: Double = e.state.loans.reduce(0) { $0 + $1.balance }
         let cashByEntityBefore: [Int: Double] = e.cashByEntity()
         let tightBefore: Bool = e.cashIsTight
+        e.setDropRewardsPaid(paysDrops)
         let out = e.nextDay()
-        e.update { s, _, _ in PlayStreak.record(&s, today: today) }
         let celebrations: [Celebration] = e.takeCelebrations()
         let digest: ReportDigest? = e.pendingReportDigest()
         var daily: DailyDigest = e.dailyDigest(fresh: out.newMessages)

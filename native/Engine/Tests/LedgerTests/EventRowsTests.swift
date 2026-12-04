@@ -120,7 +120,7 @@ final class EventRowsTests: XCTestCase {
     }
 
     func testEveryEngineRowHasAFixture() {
-        let celebrationRows: Set<EventRow> = [.trophy, .netWorthThreshold, .profitStreak, .levelUp, .newRank, .careerGoal, .ladderGoal, .ambition]
+        let celebrationRows: Set<EventRow> = [.trophy, .netWorthThreshold, .levelUp, .newRank, .ladderGoal, .ambition]
         let wanted = Set(EventRow.allCases.filter { !$0.isAppSourced && $0 != .otherNews && $0 != .silent && $0 != .contractOffer && !celebrationRows.contains($0) })
         XCTAssertEqual(wanted, Set(Self.fixtures.map { $0.0 }))
         XCTAssertEqual(Self.fixtures.count, Set(Self.fixtures.map { $0.0 }).count)
@@ -156,8 +156,6 @@ final class EventRowsTests: XCTestCase {
         func c(_ kind: String, _ title: String, _ art: String) -> Celebration { Celebration(id: 1, kind: kind, title: title, detail: "", reward: "", week: 1, art: art) }
         XCTAssertEqual(EventRows.row(celebration: c("milestone", "Level 3", "milestone.rank")), .levelUp)
         XCTAssertEqual(EventRows.row(celebration: c("milestone", "Net worth passed 1,000", "milestone.networth")), .netWorthThreshold)
-        XCTAssertEqual(EventRows.row(celebration: c("milestone", "5 profitable weeks in a row", "milestone.streak")), .profitStreak)
-        XCTAssertEqual(EventRows.row(celebration: c("goal", "Open a shop", "goal.career")), .careerGoal)
         XCTAssertEqual(EventRows.row(celebration: c("milestone", "New rank: Merchant", "milestone.rank")), .newRank)
         XCTAssertEqual(EventRows.row(celebration: c("goal", "First profit", "goal.first_profit")), .ladderGoal)
         XCTAssertEqual(EventRows.row(celebration: c("trophy", "Early bird", "trophy.work")), .trophy)

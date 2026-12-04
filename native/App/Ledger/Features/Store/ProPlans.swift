@@ -103,17 +103,17 @@ struct ProPlansView: View {
 
     private func line(_ p: Plan) -> String {
         switch p {
-        case .plus: return "The Battle Pass premium track every season, a small profile flair, a profile icon, three save slots and no ads."
+        case .plus: return "The Season Pass premium track every season, a small profile flair, a profile icon, three save slots and no ads."
         case .pro: return "A big gold bundle, \(StoreText.gold(GoldPrices.proBundleGold)), an exclusive profile icon that cannot be traded, three save slots and no ads."
-        case .founder: return "The top tier: \(StoreText.gold(GoldPrices.founderBundleGold)), a Founder flair, an exclusive pack of profile pictures and company logos, and the Season 1 Battle Pass with \(GoldPrices.founderPassTiers) tiers unlocked. Season 1 only, bought once."
+        case .founder: return "The top tier: \(StoreText.gold(GoldPrices.founderBundleGold)), a Founder flair, an exclusive pack of profile pictures and company logos, and the Season 1 pass with \(GoldPrices.founderPassTiers) tiers unlocked. Season 1 only, bought once."
         }
     }
 
     private func perks(_ p: Plan) -> [String] {
         switch p {
-        case .plus: return ["The Battle Pass premium track every season", "A small profile flair and a profile icon", "Three save slots", "No ads"]
+        case .plus: return ["The Season Pass premium track every season", "A small profile flair and a profile icon", "Three save slots", "No ads"]
         case .pro: return [StoreText.gold(GoldPrices.proBundleGold), "An exclusive profile icon that cannot be traded", "Three save slots", "No ads"]
-        case .founder: return [StoreText.gold(GoldPrices.founderBundleGold), "A Founder flair", "An exclusive pack of profile pictures and company logos", "The Season 1 Battle Pass with \(GoldPrices.founderPassTiers) tiers unlocked", "Season 1 only, bought once"]
+        case .founder: return [StoreText.gold(GoldPrices.founderBundleGold), "A Founder flair", "An exclusive pack of profile pictures and company logos", "The Season 1 pass with \(GoldPrices.founderPassTiers) tiers unlocked", "Season 1 only, bought once"]
         }
     }
 

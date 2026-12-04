@@ -27,6 +27,7 @@ final class HireScreenFilmTests: XCTestCase {
 
     private func hold(_ seconds: Double) {
         Thread.sleep(forTimeInterval: seconds)
+        XCTAssertEqual(app.state, .runningForeground, "the app left the foreground or crashed")
     }
 
     func testP12_HireAgency() {

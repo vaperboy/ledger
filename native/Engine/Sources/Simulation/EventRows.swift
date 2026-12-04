@@ -12,7 +12,7 @@ public enum EventRow: String, CaseIterable, Sendable {
     case lawsuit, courtWon, courtLost, suedByParty, investigation, scandal, rulesFavour, competitionAuthority, antitrust, licenceReview, dirtyTrick, tradeAssociation
     case rivalOpens, rivalPriceCut, rivalBust, rivalGroupMove, outvotedSold, marketEvent, marketCrashWarning
     case stormComing, stormDamage, weatherForecast, bigWeatherWarning, countryEvent, inflation, macroShock
-    case trophy, netWorthThreshold, profitStreak, levelUp, featureUnlocked, companyFeatureUnlocked, newRank, careerGoal, ladderGoal, ambition, richList, richListTopTen, businessAwards, top50, firstYear, weeklyRecord, annualReport, startupFounded
+    case trophy, netWorthThreshold, levelUp, featureUnlocked, companyFeatureUnlocked, newRank, ladderGoal, ambition, richList, richListTopTen, businessAwards, top50, firstYear, weeklyRecord, annualReport, startupFounded
     case emergencyBoard, meetingItem, meetingResult, shareholderQuestion
     case cashLow, firstSale, firstCompanyFounded, laterCompanyFounded, hireSigned, loanApproved, luxuryAcquired, purchasePaid, orderFilled, seasonClaimed, boxOpened, actionRefused, saveError
     case playerNotice, returnRecap, lockedNotice, otherNews, silent, alsoToday, moreUpdates
@@ -182,10 +182,8 @@ public enum EventRows {
     public static func row(celebration c: Celebration) -> EventRow {
         if c.kind == "trophy" { return .trophy }
         if c.art == "milestone.networth" { return .netWorthThreshold }
-        if c.art == "milestone.streak" { return .profitStreak }
         if c.title.hasPrefix("Level ") { return .levelUp }
         if c.title.hasPrefix("New rank: ") { return .newRank }
-        if c.kind == "goal" && c.art == "goal.career" { return .careerGoal }
         if c.kind == "goal" { return .ladderGoal }
         return .ambition
     }

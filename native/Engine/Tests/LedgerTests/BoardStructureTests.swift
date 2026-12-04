@@ -8,7 +8,7 @@ import Employees
 
 final class BoardStructureTests: XCTestCase {
     private func startCafe(_ e: inout GameEngine) throws -> Int {
-        guard case .success(let id) = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID) else { throw XCTSkip("start") }
+        guard case .success(let id) = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID) else { throw SetupFailure("start") }
         e.update { s, d, _ in
             _ = CompanySetup.quickSetup(&s, companyID: id, data: d)
             if let i = s.companyIndex(id) { s.companies[i].status = .open }

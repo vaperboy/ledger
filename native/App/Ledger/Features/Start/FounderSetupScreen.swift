@@ -338,8 +338,6 @@ struct FounderSetupScreen: View {
                 Text(t.line).mbText(.caption, color: MB.inkSoft).lineLimit(2).multilineTextAlignment(.center)
                 if let cost = t.startUpCost, let currency {
                     MBRollingFigure(value: cost, currency: currency, role: .rowFigure, kind: .cost)
-                } else {
-                    Text("n/a").mbText(.caption, color: MB.inkFaint)
                 }
             }
             .frame(maxWidth: .infinity, minHeight: 204, alignment: .top)

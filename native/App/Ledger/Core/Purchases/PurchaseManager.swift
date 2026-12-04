@@ -116,7 +116,7 @@ final class PurchaseManager {
             return
         }
         if PurchaseCatalog.isConsumable(item), StoreSession.shared.isServerBacked, !StoreSession.shared.canSpend {
-            notice = PurchaseNotice(kind: .info, title: "Connect first", lines: ["Gold and the Battle Pass are kept on your account. Connect to the internet, then try again."])
+            notice = PurchaseNotice(kind: .info, title: "Connect first", lines: ["Gold and the Season Pass are kept on your account. Connect to the internet, then try again."])
             Task { await StoreSession.shared.load() }
             return
         }
@@ -189,6 +189,7 @@ final class PurchaseManager {
         }
         let fresh = EntitlementSnapshot(owned: owned, plusExpires: plusEnd, plusGraceUntil: await graceEnd())
         entitlements.apply(fresh, storeAnswered: storeAnswered)
+        SeasonModel.shared.plus = entitlements.isPlus
         await grantPerks(owned, receipts: receipts)
     }
 

@@ -61,10 +61,8 @@ final class OtherActionsTests: XCTestCase {
         XCTAssertEqual(e.state.people[p]?.value("trial").double, 1)
     }
 
-    func testDailyGoalAndAmbition() throws {
+    func testAmbition() throws {
         var (e, _) = try cafe()
-        let g = e.dailyGoal(now: Date(timeIntervalSince1970: 1_800_000_000))
-        XCTAssertNotNil(g)
         XCTAssertTrue(e.chooseAmbition(path: "dynasty"))
         XCTAssertEqual(e.currentAmbition, "dynasty")
         XCTAssertFalse(e.ambitionMilestones(path: "dynasty").isEmpty)

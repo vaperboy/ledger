@@ -179,9 +179,6 @@ public enum Hiring {
         return (basis, factor)
     }
 
-    static func skillCurve(_ skill: Double, lie: Bool = false, experience: Double = 6) -> Double { askSpread(skill: skill, experience: experience, lie: lie) }
-    static func askCurve(tier: String, skill: Double) -> Double { askSpread(skill: skill, experience: (tiers[tier]!.exp.0 + tiers[tier]!.exp.1) / 2) }
-
     public static let goneElsewhere = -9
 
     public static func position(for n: Person, factor f: Double = 1) -> Negotiation.Position {

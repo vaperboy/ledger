@@ -4,7 +4,7 @@ import Countries
 import Businesses
 import Simulation
 
-struct CompanyOtherSections: View {
+struct CompanyComplaints: View {
     @Environment(GameStore.self) var store
     var engine: GameEngine
     var company: Company

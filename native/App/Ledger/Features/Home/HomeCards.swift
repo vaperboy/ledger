@@ -1,67 +1,25 @@
 import SwiftUI
 import Simulation
 
-struct NetWorthHeroCard: View, Equatable {
+struct NetWorthBankCard: View, Equatable {
     let summary: NetWorthSummary
-    let goals: GoalsTileSummary?
+    let goals: GoalsTileSummary
     @Environment(GameStore.self) private var store
     @ObservedObject private var season = SeasonModel.shared
 
-    nonisolated static func == (a: NetWorthHeroCard, b: NetWorthHeroCard) -> Bool { a.summary == b.summary && a.goals == b.goals }
-
-    private var skin: MBBankCardSkin {
-        MBSkinCatalog.skin(season.pass.equipped[SeasonReward.Kind.bankCard.rawValue])
-    }
-
-    private var gradient: LinearGradient {
-        guard let tint = skin.tint else { return MB.bankGold }
-        return LinearGradient(colors: [tint, tint.opacity(0.55)], startPoint: .topLeading, endPoint: .bottomTrailing)
-    }
-
-    private var direction: MBPill.Direction {
-        summary.change > 0.5 ? .up : summary.change < -0.5 ? .down : .flat
-    }
+    nonisolated static func == (a: NetWorthBankCard, b: NetWorthBankCard) -> Bool { a.summary == b.summary && a.goals == b.goals }
 
     var body: some View {
-        Button {
-            MBHaptics.play(.tick)
-            store.openApp(.profile, request: .stats)
-        } label: {
-            band
+        VStack(alignment: .trailing, spacing: MB.Space.xs) {
+            MBBankCard(summary: summary.card, style: .net, skin: MBSkinCatalog.skin(season.pass.equipped[SeasonReward.Kind.bankCard.rawValue]),
+                       onTap: { store.openApp(.profile, request: .stats) })
+                .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { store.events.heroFrame = $0 }
+                .accessibilityHint("Opens your stats")
+                .accessibilityIdentifier("home-networth")
+            HomeGoalsPill(summary: goals)
         }
-        .buttonStyle(MBPressStyle())
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(summary.card.spoken)
-        .accessibilityHint("Opens your stats")
-        .accessibilityIdentifier("home-networth")
-        .overlay(alignment: .bottomTrailing) {
-            if let goals, goals.ready > 0 { HomeGoalsPill(summary: goals) }
-        }
-        .padding(MB.Space.snug)
-        .padding(-MB.Space.l)
-        .mbCard()
-        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { store.events.heroFrame = $0 }
+        .frame(maxWidth: .infinity)
         .accessibilityElement(children: .contain)
-    }
-
-    private var band: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: MB.Space.s) {
-                Text("Net worth").mbText(.micro, color: MB.inkBright.opacity(0.72)).lineLimit(1)
-                Spacer(minLength: MB.Space.s)
-                if summary.hasChange {
-                    MBPill(text: summary.changeText + " \u{00B7} 30 days", direction: direction)
-                }
-            }
-            MBMoney(amount: summary.total, currency: summary.card.currency, role: .heroFigure)
-                .minimumScaleFactor(0.6)
-                .lineLimit(1)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, MB.Space.m)
-        .padding(.vertical, MB.Space.snug)
-        .mbBankSurface(radius: MB.Radius.well, gradient: gradient, picture: skin.art)
-        .contentShape(Rectangle())
     }
 }
 
@@ -235,7 +193,7 @@ struct HomeGoalsPill: View {
         } label: {
             HStack(spacing: MB.Space.xs) {
                 MBIconView(.trophy, size: MB.Icon.s, color: MB.brass)
-                Text("\(summary.ready) ready").mbText(.micro, color: MB.brass).lineLimit(1)
+                Text(summary.ready > 0 ? "\(summary.ready) ready" : "Goals").mbText(.micro, color: MB.brass).lineLimit(1)
             }
             .padding(.horizontal, MB.Space.s)
             .frame(minHeight: MB.Space.touch)
@@ -243,9 +201,7 @@ struct HomeGoalsPill: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(MBPressStyle())
-        .padding(.trailing, MB.Space.m)
-        .coachAnchor(.goalCard)
-        .accessibilityLabel("Goals, \(summary.ready) ready")
+        .accessibilityLabel(summary.ready > 0 ? "Goals, \(summary.ready) ready" : "Goals")
         .accessibilityIdentifier("home-goals")
     }
 

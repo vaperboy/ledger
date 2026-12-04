@@ -12,7 +12,9 @@ extension FilmTests {
         hold(1.5)
         app.buttons["hire-talk-terms"].firstMatch.tap()
         hold(3)
+        expect(app.buttons["chat-answer-0"])
         app.buttons["chat-answer-0"].tap()
+        expect(app.buttons["chat-answer-0"])
         app.buttons["chat-answer-0"].press(forDuration: 1.4)
         hold(3)
     }

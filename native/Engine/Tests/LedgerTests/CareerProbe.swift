@@ -26,7 +26,7 @@ final class CareerProbe: XCTestCase {
             if e.state.isGameOver { broke = true; break }
             if d % 364 == 0 { out.append(cur.short(Valuation.netWorth(e.state, trades: e.data.catalog).total - nw0)) }
         }
-        return out.joined(separator: " / ") + (broke ? " BROKE wk \(e.state.week)" : "") + " n=\(Gates.companiesOwned(e.state)) rank=\(e.careerStatus.rank.title) goals=\(Career.goalsDone(e.state))"
+        return out.joined(separator: " / ") + (broke ? " BROKE wk \(e.state.week)" : "") + " n=\(Gates.companiesOwned(e.state)) rank=\(e.playerRank.title)"
     }
 
     func testPolicies() throws {

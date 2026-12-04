@@ -21,6 +21,7 @@ final class FilmTests7CE: XCTestCase {
 
     func hold(_ seconds: Double) {
         Thread.sleep(forTimeInterval: seconds)
+        XCTAssertEqual(app.state, .runningForeground, "the app left the foreground or crashed")
     }
 
     func first(_ prefix: String) -> XCUIElement {

@@ -17,7 +17,7 @@ extension PlayerCardData {
         let name: String = local.shown(e.state.player.name)
         let live: Int = e.state.companies.filter { (c: Company) -> Bool in c.status.isLive }.count
         return PlayerCardData(name: name,
-                              title: e.careerStatus.rank.title,
+                              title: e.playerRank.title,
                               levelText: "Level \(e.playerLevel.level)",
                               avatar: avatar,
                               worn: worn,

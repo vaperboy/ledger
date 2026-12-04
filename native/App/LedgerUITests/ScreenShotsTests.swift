@@ -422,23 +422,34 @@ final class ScreenShotsTests: FeatureTourCase {
             companyOpen = openCompanyRow(0)
             return ok(companyOpen, "the first company did not open from Home")
         }
-        screen("tutorial-first-product") {
-            if has("coach-skip", wait: 1.5) { _ = tapID("coach-skip", wait: 0.5); pause(0.5) }
-            return inCompany("no first-product picker on Sales") {
-                tapInStrip("company-tab-sales", stripPrefix: "company-tab-") && has("first-item-confirm", wait: 5)
-            }
-        }
         screen("tutorial-price") {
-            guard companyOpen else { return "the company page did not open" }
-            let row: (Hit) -> Bool = { (h: Hit) -> Bool in h.type == .button && h.id.hasPrefix("first-item-") && h.id != "first-item-confirm" }
-            guard tapWhere(wait: 2, row) else { return "no product row to pick" }
-            guard seekEnabled("first-item-confirm") else { return "no enabled Start with this product button" }
-            return ok(has("item-price-done", wait: 6), "the price sheet did not open after the first product")
+            inCompany("no product row on Sales") {
+                tapInStrip("company-tab-sales", stripPrefix: "company-tab-") && tapPrefix("sales-item-", wait: 4) && has("item-price-done", wait: 5)
+            }
         }
         act {
             _ = pressButton("item-price-done", wait: 1)
             pause(0.8)
+        }
+        screen("tutorial-stock") {
+            inCompany("no Stock card on Manage") { tapInStrip("company-tab-manage", stripPrefix: "company-tab-") && has("manage-stock", wait: 4) }
+        }
+        act {
+            _ = tapID("manage-stock")
+            pause(0.8)
             clearPopups()
+        }
+        screen("tutorial-hire") {
+            inCompany("no Hire button on Team") { tapInStrip("company-tab-team", stripPrefix: "company-tab-") && has("team-hire-workers", wait: 4) }
+        }
+        act {
+            if tapID("team-hire-workers") { pause(1); _ = tapBack() }
+        }
+        screen("tutorial-equipment") {
+            inCompany("no Equipment card on Manage") { tapInStrip("company-tab-manage", stripPrefix: "company-tab-") && has("manage-equipment", wait: 4) }
+        }
+        act {
+            if tapID("manage-equipment") { pause(1); _ = tapBack() }
         }
         screen("tutorial-next-day") {
             guard goTab("Home") else { return "no Home tab" }
@@ -446,31 +457,17 @@ final class ScreenShotsTests: FeatureTourCase {
         }
         screen("first-day-report", settle: 2.5) {
             guard tapID("next-day") else { return "no next-day button" }
-            return ok(popupUp(20), "no report popup after the first day")
+            return ok(popupUp(20) || has("day-today", wait: 20), "neither a report nor the day's result after the first day")
         }
         act { clearPopups(8) }
-        screen("home-after-first-day") {
+        screen("tutorial-result", settle: 1.5) {
             guard goTab("Home") else { return "no Home tab" }
-            return ok(homeVisible(6), "Home did not show after the first day")
-        }
-        screen("tutorial-phone", settle: 1.5) {
-            clearPopups()
-            guard goTab("Phone") else { return "no Phone tab" }
-            let coach: Bool = find(wait: 6, { (h: Hit) -> Bool in Self.coachIDs.contains(h.id) || h.id.hasPrefix("phone-app-") }) != nil
-            if !coach { remark("tutorial-phone", "on screen: " + hits().filter { (h: Hit) -> Bool in h.type == .button }.prefix(30).map { (h: Hit) -> String in h.id + "|" + h.label.prefix(18) }.joined(separator: ", ")) }
-            return ok(coach, "neither the Phone grid nor its tour showed")
-        }
-        screen("tutorial-inbox") {
-            skipCoach()
-            clearPopups()
-            guard openPhoneApp("Inbox") else { return "could not open the Inbox from the Phone grid (\(lastOpenWhy))" }
-            pause(1)
-            return ok(!gridUp(), "the Inbox did not open")
+            return ok(has("day-today", wait: 6) && has("coach-next", wait: 6), "the day's result and its Got it did not show")
         }
         act {
             keepCoach = false
+            _ = tapID("coach-next", wait: 1)
             clearPopups()
-            skipCoach()
         }
         screen("fresh-home") {
             guard goTab("Home") else { return "no Home tab" }

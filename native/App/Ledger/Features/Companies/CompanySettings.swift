@@ -19,8 +19,8 @@ struct CompanySettings: View {
         let cur = engine.currency(for: company)
         VStack(alignment: .leading, spacing: MB.Space.gutter) {
             closing(cur)
-            windUp(cur)
             documents(cur)
+            windUp(cur)
         }
         .mbConfirm($pending)
     }
@@ -111,6 +111,8 @@ struct CompanySettings: View {
     @ViewBuilder private func windUp(_ cur: Currency) -> some View {
         if company.status.isLive && engine.isBranch(companyID: company.id) {
             branchExit(cur)
+        } else if company.status.isLive {
+            CompanyCloseForGood(engine: engine, company: company)
         }
     }
 

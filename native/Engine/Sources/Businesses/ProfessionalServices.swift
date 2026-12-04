@@ -60,7 +60,6 @@ public enum ProfessionalServices {
         return out
     }()
 
-    public static func serviceNames(_ trade: String) -> [String] { specs[trade]?.items.map { $0.name } ?? [] }
     public static func startNames(_ trade: String) -> [String] { specs[trade]?.items.filter { $0.start }.map { $0.name } ?? [] }
 
     static func spec(_ ts: TradeSpec, item: SalesItems.Item) -> Spec? {

@@ -354,7 +354,7 @@ struct FoundCompanyScreen: View {
                 card {
                     MBRow(title: "Left after") { money(plan.accountsAfter, .rowFigure, .amount) }
                     MBRow(title: "Your reserve") { money(plan.personalReserve, .rowFigure, .amount) }
-                    MBRow(title: "Monthly") { Text(s.monthly.map { "about " + short($0.total) } ?? "n/a").mbText(.rowFigure, color: MB.ink) }
+                    if let monthly = s.monthly { MBRow(title: "Monthly") { Text("about " + short(monthly.total)).mbText(.rowFigure, color: MB.ink) } }
                     MBRow(title: "Premises") { Text(premisesText(plan)).mbText(.body, color: MB.ink) }
                     MBRow(title: "How you sell") { Text((draft.choices.channel ?? .consumers).title).mbText(.body, color: MB.ink) }
                 }

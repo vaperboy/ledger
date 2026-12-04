@@ -129,19 +129,6 @@ public struct Government: Codable, Equatable, Sendable {
         return m
     }
 
-    public mutating func addAdmin(by admin: String, account: String, week: Int) throws {
-        try requireAdmin(admin)
-        admins.insert(account)
-        log(admin, "admin_add", account, week: week)
-    }
-
-    public mutating func removeAdmin(by admin: String, account: String, week: Int) throws {
-        try requireAdmin(admin)
-        guard admins.count > 1, admins.contains(account) else { throw GovError.wrongState }
-        admins.remove(account)
-        log(admin, "admin_remove", account, week: week)
-    }
-
     @discardableResult
     public mutating func donate(account: String, name: String, amount: Double, week: Int) throws -> GovDonation {
         let a = govRound(amount)

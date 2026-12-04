@@ -53,7 +53,7 @@ struct CustomiseView: View {
         .mbConfirm($pending)
         .task {
             await session.load()
-            if let e = store.engine { avatars.note(rank: e.careerStatus.rank.index, badges: e.careerCosmetics, level: e.playerLevel.level) }
+            if let e = store.engine { avatars.note(rank: e.playerRank.index, badges: e.goalOutfits, level: e.playerLevel.level) }
         }
         .task(id: buildKey) {
             summary = WardrobeSummary.make(local: local, season: season, avatars: avatars, cabinet: session.state.cabinet, look: shownLook)

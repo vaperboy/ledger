@@ -47,11 +47,6 @@ public extension GameEngine {
         return start + " " + word
     }
 
-    static func startingCash(countryCode: String, tradeID: String) -> Double? {
-        guard let e = try? GameEngine.newGame(countryCode: countryCode, playerName: "Preview", seed: 1, story: .fresh, tradeID: tradeID) else { return nil }
-        return e.state.rest[StateKey.startingStory]?["cash"].double
-    }
-
     static func startingTerms(countryCode: String, tradeID: String) -> (cash: Double, loan: Double, cost: Double)? {
         guard let e = try? GameEngine.newGame(countryCode: countryCode, playerName: "Preview", seed: 1, story: .fresh, tradeID: tradeID),
               let start = e.state.rest[StateKey.startingStory]?["cash"].double else { return nil }

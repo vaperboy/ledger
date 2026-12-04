@@ -30,7 +30,7 @@ final class PlaytestReworkTours: XCTestCase {
         cur = e.homeCurrency
         e.update { s, _, _ in Ledger.move(&s, .me, cur.scaledPrice(60_000_000), why: "Test capital") }
         guard case .success(let id) = e.startCompany(tradeID: trade, cityID: e.state.player.cityID, quickSetup: true) else {
-            throw XCTSkip("cannot start \(trade)")
+            throw SetupFailure("cannot start \(trade)")
         }
         for _ in 0..<(40 * 7) {
             if e.state.company(id)?.status == .open { break }

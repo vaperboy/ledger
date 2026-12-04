@@ -11,7 +11,7 @@ final class PlayerInventoryTests: XCTestCase {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: seed)
         e.update { s, _, _ in Ledger.move(&s, .me, 900_000_000, why: "Test funds"); s.rest["ldr"] = nil }
         guard let trade else { return (e, 0) }
-        guard case .success(let id) = e.startCompany(tradeID: trade, cityID: e.state.player.cityID) else { throw XCTSkip("no company") }
+        guard case .success(let id) = e.startCompany(tradeID: trade, cityID: e.state.player.cityID) else { throw SetupFailure("no company") }
         _ = e.quickSetup(companyID: id)
         _ = e.openCompany(companyID: id)
         e.update { s, _, _ in if let i = s.companyIndex(id) { s.companies[i].status = .open } }
@@ -171,7 +171,7 @@ final class PlayerInventoryTests: XCTestCase {
     func testStockingTheDealershipMovesTheCarAtCostAndKeepsItsCondition() throws {
         var (e, dealer) = try game(trade: "usedcar")
         let lot = try XCTUnwrap(e.usedCarLot(companyID: dealer))
-        guard lot.free > 0 else { throw XCTSkip("no lot space") }
+        guard lot.free > 0 else { throw SetupFailure("no lot space") }
         e.update { s, _, _ in PlayerInventory.add(&s, self.item("d1", cond: 0.7, seen: 0.7, paid: 1_000_000)); PlayerInventory.add(&s, self.item("d2", kind: "boat")) }
         XCTAssertNotNil(e.inventoryStockProblem(itemID: "d2", companyID: dealer), "a dealer sells cars and vans")
         let cash0 = e.state.cash, co0 = flow(e, dealer), me0 = e.state.cashFlow["me"] ?? 0
@@ -190,7 +190,7 @@ final class PlayerInventoryTests: XCTestCase {
 
     func testDealerRepairRaisesTheWearAndFairValueOfAStockedCar() throws {
         var (e, dealer) = try game(trade: "usedcar")
-        guard (e.usedCarLot(companyID: dealer)?.free ?? 0) > 0 else { throw XCTSkip("no lot space") }
+        guard (e.usedCarLot(companyID: dealer)?.free ?? 0) > 0 else { throw SetupFailure("no lot space") }
         e.update { s, _, _ in PlayerInventory.add(&s, self.item("d3", cond: 0.4, seen: 0.4, paid: 500_000)) }
         XCTAssertEqual(e.stockInventoryItem(itemID: "d3", companyID: dealer), .applied)
         var wearBefore = 0.0, fairBefore = 0.0, wearAfter = 0.0, fairAfter = 0.0

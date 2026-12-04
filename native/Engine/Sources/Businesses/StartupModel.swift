@@ -6,8 +6,6 @@ import Finance
 public enum StartupModel {
     public static let tradeID = "startup"
 
-    public static func isStartup(_ co: Company) -> Bool { co.type == tradeID }
-
     static func recordIndex(_ s: GameState, companyID: Int) -> Int? {
         (s.rest[StateKey.foundedStartups]?.array ?? []).firstIndex { $0["cid"].int == companyID }
     }

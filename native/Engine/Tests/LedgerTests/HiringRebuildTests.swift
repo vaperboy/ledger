@@ -9,7 +9,7 @@ final class HiringRebuildTests: XCTestCase {
     private func company(_ seed: Int, trade: String) throws -> (GameEngine, Int) {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: seed)
         e.update { s, _, _ in Ledger.move(&s, .me, 200_000_000, why: "Test funds") }
-        guard case .success(let id) = e.startCompany(tradeID: trade, cityID: e.state.player.cityID) else { throw XCTSkip("start") }
+        guard case .success(let id) = e.startCompany(tradeID: trade, cityID: e.state.player.cityID) else { throw SetupFailure("start") }
         return (e, id)
     }
 
@@ -24,11 +24,11 @@ final class HiringRebuildTests: XCTestCase {
             let p = candidate(&e, id, role: role)
             if e.hire(personID: p.id, companyID: id, monthlyWage: p.askingMonthlyWage * 1.6) == .ok { return p.id }
         }
-        throw XCTSkip("could not hire")
+        throw SetupFailure("could not hire")
     }
 
     private func nextTradeWithOffice(_ e: GameEngine) throws -> String {
-        guard let t = e.data.catalog.all.first(where: { $0.premisesKind == "office" && $0.family == "svc" }) else { throw XCTSkip("no office trade") }
+        guard let t = e.data.catalog.all.first(where: { $0.premisesKind == "office" && $0.family == "svc" }) else { throw SetupFailure("no office trade") }
         return t.id
     }
 
@@ -244,7 +244,7 @@ final class HiringRebuildTests: XCTestCase {
         for a in e.applicants(companyID: id) where hired == 0 {
             if e.hire(personID: a.personID, companyID: id, monthlyWage: e.state.people[a.personID]!.askingMonthlyWage * 1.8) == .ok { hired = a.personID }
         }
-        guard hired != 0 else { throw XCTSkip("no agency hire") }
+        guard hired != 0 else { throw SetupFailure("no agency hire") }
         let m = e.state.company(id)!.staff.first { $0.id == hired }!
         XCTAssertEqual(m.num("agPct"), Agency.salaryShare)
         XCTAssertEqual(Agency.salaryShare, 0.08)
@@ -259,7 +259,7 @@ final class HiringRebuildTests: XCTestCase {
 
     func testSecurityGuardLowersTheftLossesAndDutyIsSet() throws {
         let probe = try company(7, trade: "cafe").0
-        guard let shrinkTrade = probe.data.catalog.all.first(where: { $0.trait("shrink") != nil && ["retail", "venue"].contains($0.family) && $0.premisesKind != "office" }) else { throw XCTSkip("no shrink trade") }
+        guard let shrinkTrade = probe.data.catalog.all.first(where: { $0.trait("shrink") != nil && ["retail", "venue"].contains($0.family) && $0.premisesKind != "office" }) else { throw SetupFailure("no shrink trade") }
         var (e, id) = try company(7, trade: shrinkTrade.id)
         e.update { s, _, _ in if let i = s.companyIndex(id) { s.companies[i].status = .open } }
         let pid = try hireOne(&e, id, role: shrinkTrade.standardStaff.first?.role ?? "cashier")

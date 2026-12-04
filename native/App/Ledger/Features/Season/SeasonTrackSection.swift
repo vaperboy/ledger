@@ -17,7 +17,7 @@ struct SeasonTrackSection: View {
     @State private var nodeFrames = SeasonNodeFrames()
 
     private var premium: Bool { model.premiumOpen(plus: ent.isPlus, founder: ent.isFounder) }
-    private var buildKey: Int { model.pass.xp &+ model.pass.claimed.count &+ model.pass.season &+ (premium ? 1 : 0) }
+    private var buildKey: Int { model.pass.xp &+ model.pass.claimed.count &+ model.pass.season &+ (premium ? 1 : 0) &+ (model.settledNote == nil ? 0 : 2) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.l) {
@@ -37,7 +37,7 @@ struct SeasonTrackSection: View {
         .task(id: buildKey) {
             model.refreshSeason()
             let first: Bool = summary == nil
-            let s: SeasonSummary = SeasonSummary.make(pass: model.pass, premium: premium, today: model.today)
+            let s: SeasonSummary = SeasonSummary.make(pass: model.pass, premium: premium, today: model.today, settled: model.settledNote)
             withAnimation(MBMotion.enter) { summary = s }
             if first {
                 let waiting: Int? = s.nodes.first { $0.free?.state == .ready || $0.premium?.state == .ready }?.id
@@ -64,7 +64,7 @@ struct SeasonTrackSection: View {
                 .contentTransition(.numericText())
                 .animation(MBMotion.roll, value: s.xpIntoTier)
             if let ending = s.ending { MBStatusPill(text: ending, state: .tight) }
-            else if let missed = s.missed { MBStatusPill(text: missed, state: .tight) }
+            else if let settled = s.settled { MBStatusPill(text: settled, state: .live) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(MB.Space.l)

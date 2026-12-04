@@ -26,7 +26,7 @@ final class ManagerOpeningTests: XCTestCase {
                 ManagerModel.setBudget(&s, companyID: id, budget: budget, data: data)
             }
         }
-        guard e.state.company(id)?.managerID != nil else { throw XCTSkip("no manager hired") }
+        guard e.state.company(id)?.managerID != nil else { throw SetupFailure("no manager hired") }
         return (e, id)
     }
 
@@ -81,7 +81,7 @@ extension ManagerOpeningTests {
             if case .success(let i) = CompanySetup.create(&s, tradeID: "staffing", cityID: s.player.cityID, data: data, context: ctx) { id = i }
             Payments.injectCash(&s, companyID: id, amount: 300_000_000)
         }
-        guard id != 0 else { throw XCTSkip("could not start the company") }
+        guard id != 0 else { throw SetupFailure("could not start the company") }
         var outright = e
         let cash0 = try XCTUnwrap(e.state.company(id)).cash
         e.update { s, data, _ in _ = CompanySetup.buyEquipment(&s, companyID: id, equipmentID: "rcar", quantity: 1, data: data, forceFinancing: true) }

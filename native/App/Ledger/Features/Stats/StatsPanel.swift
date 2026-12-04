@@ -173,9 +173,6 @@ struct StatsPanel: View {
                 if s.records.biggestSale > 0 {
                     MBRow(title: "Biggest sale", trailing: { Text(store.short(s.records.biggestSale)).mbText(.rowFigure, color: MB.inkBright) })
                 }
-                if s.records.bestStreak > 1 {
-                    MBRow(title: "Longest run of growing weeks", trailing: { Text("\(s.records.bestStreak)").mbText(.rowFigure, color: MB.inkBright) })
-                }
                 if s.records.companiesSold > 0 {
                     MBRow(title: "Companies sold", trailing: { Text("\(s.records.companiesSold)").mbText(.rowFigure, color: MB.inkBright) })
                 }

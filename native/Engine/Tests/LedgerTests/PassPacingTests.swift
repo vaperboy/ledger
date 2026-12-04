@@ -1,63 +1,117 @@
 import XCTest
 import GameCore
+import Finance
+import Businesses
 @testable import Simulation
 
 final class PassPacingTests: XCTestCase {
     private var start: Int { SeasonCatalog.firstSeasonStart ?? 0 }
 
-    private var easyDailyMissionXP: Int {
-        let easy: [PlayMissions.Def] = PlayMissions.pool(.day).filter { (d: PlayMissions.Def) -> Bool in d.tier == .easy }
-        let mean: Double = Double(easy.reduce(0) { (n: Int, d: PlayMissions.Def) -> Int in n + PlayMissions.rewardXP(minutes: d.minutes) }) / Double(max(1, easy.count))
-        return Int(mean.rounded()) * PlayMissions.Period.day.easyCount
-    }
-
-    private var hardDailyMissionXP: Int {
-        let hard: [PlayMissions.Def] = PlayMissions.pool(.day).filter { (d: PlayMissions.Def) -> Bool in d.tier == .hard }
-        let mean: Double = Double(hard.reduce(0) { (n: Int, d: PlayMissions.Def) -> Int in n + PlayMissions.rewardXP(minutes: d.minutes) }) / Double(max(1, hard.count))
-        return Int(mean.rounded()) * PlayMissions.Period.day.hardCount
-    }
-
     private struct Habit {
         var playDays: [Int]
-        var dailyGoal: Bool
-        var easyMissions: Bool
-        var hardMission: Bool = false
+        var gameDaysPerVisit: Int
+        var easyDaily: Int
+        var hardDaily: Bool = false
+        var easyWeekly: Int
+        var hardWeekly: Bool = false
     }
 
-    private func finishDay(_ habit: Habit) throws -> Int? {
+    private struct Run {
+        var days: Int?
+        var ceilingHeld: Bool
+        var weeks: Double? { days.map { (d: Int) -> Double in Double(d) / 7 } }
+    }
+
+    private static func serverTierCeiling(day: Int) -> Int {
+        let days: Int = day + 1
+        return (days * 200 + Int((Double(days) / 7).rounded(.up)) * 120 + Int((Double(days) / 30).rounded(.up)) * 240) / 180
+    }
+
+    private func simulate(_ h: Habit) throws -> Run {
         var e = try GameEngine.newGame(countryCode: "NO", playerName: "T", seed: 3)
         var pass = SeasonPass(today: start)
-        let perVisit: Int = (habit.dailyGoal ? PlayerLevel.dailyXP : 0) + (habit.easyMissions ? easyDailyMissionXP : 0) + (habit.hardMission ? hardDailyMissionXP : 0)
+        var gameDay: Int = 0
+        var held: Bool = true
         for d in 0..<SeasonPass.seasonDays {
             let day: Int = start + d
-            if habit.playDays.contains(d % 7) {
-                e.update { s, _, _ in PlayerLevel.award(&s, perVisit, today: day) }
-                if d % 7 == habit.playDays[0] { e.update { s, _, _ in PlayerLevel.award(&s, PlayerLevel.weekXP, today: day) } }
+            if h.playDays.contains(d % 7) {
+                e.update { s, _, _ in
+                    for _ in 0..<h.gameDaysPerVisit {
+                        PlayerLevel.award(&s, DayLoop.dayXP, today: day, play: true)
+                        gameDay += 1
+                        if gameDay % 7 == 0 { PlayerLevel.award(&s, PlayerLevel.weekXP, today: day, play: true) }
+                    }
+                    PlayerLevel.award(&s, h.easyDaily * PlayMissions.rewardXP(.day, .easy), today: day)
+                    if h.hardDaily { PlayerLevel.award(&s, PlayMissions.rewardXP(.day, .hard), today: day) }
+                    if d % 7 == h.playDays.last {
+                        PlayerLevel.award(&s, h.easyWeekly * PlayMissions.rewardXP(.week, .easy), today: day)
+                        if h.hardWeekly { PlayerLevel.award(&s, PlayMissions.rewardXP(.week, .hard), today: day) }
+                    }
+                }
             }
             pass.observe(PlayerLevel.profile(of: e.state), today: day)
-            if pass.isComplete { return d + 1 }
+            if pass.tier > Self.serverTierCeiling(day: d) { held = false }
+            if pass.isComplete { return Run(days: d + 1, ceilingHeld: held) }
         }
-        return nil
+        return Run(days: nil, ceilingHeld: held)
     }
 
-    func testAPlayerWhoPlaysAFewDaysAWeekReachesTheLastTierByTheEndOfTheSeason() throws {
-        let days: Int = try XCTUnwrap(finishDay(Habit(playDays: [0, 2, 4], dailyGoal: true, easyMissions: true)))
-        XCTAssertLessThanOrEqual(days, SeasonPass.seasonDays)
-        XCTAssertGreaterThanOrEqual(days, SeasonPass.seasonDays * 3 / 4, "a few days a week should use most of the season")
+    private let typical = Habit(playDays: [0, 1, 2, 3, 4], gameDaysPerVisit: 2, easyDaily: 2, easyWeekly: 2)
+
+    func testATypicalPlayerFinishesTheLastTierInSixteenToTwentyTwoWeeks() throws {
+        let run: Run = try simulate(typical)
+        let weeks: Double = try XCTUnwrap(run.weeks)
+        print("pass weeks-to-finish typical=\(String(format: "%.1f", weeks))")
+        XCTAssertGreaterThanOrEqual(weeks, 16)
+        XCTAssertLessThanOrEqual(weeks, 22)
+        XCTAssertTrue(run.ceilingHeld)
     }
 
-    func testADailyPlayerFinishesPremiumWellBeforeTheSeasonEnds() throws {
-        let days: Int = try XCTUnwrap(finishDay(Habit(playDays: Array(0...6), dailyGoal: true, easyMissions: true)))
-        XCTAssertGreaterThanOrEqual(days, 50)
-        XCTAssertLessThanOrEqual(days, SeasonPass.seasonDays / 2)
+    func testPlayingMoreGameDaysInOneSittingDoesNotSpeedThePass() throws {
+        var binge: Habit = typical
+        binge.gameDaysPerVisit = 12
+        XCTAssertEqual(try simulate(binge).days, try simulate(typical).days)
     }
 
-    func testAPlayerWhoOnlyTakesTheDailyGoalDoesNotFinish() throws {
-        XCTAssertNil(try finishDay(Habit(playDays: [0, 2, 4], dailyGoal: true, easyMissions: false)))
+    func testAPlayerWhoDoesEverythingEveryDayStillTakesTwoMonthsAndStaysUnderTheServerCeiling() throws {
+        let run: Run = try simulate(Habit(playDays: Array(0...6), gameDaysPerVisit: 4, easyDaily: 2, hardDaily: true, easyWeekly: 2, hardWeekly: true))
+        let weeks: Double = try XCTUnwrap(run.weeks)
+        print("pass weeks-to-finish maximal=\(String(format: "%.1f", weeks))")
+        XCTAssertGreaterThanOrEqual(weeks, 8)
+        XCTAssertTrue(run.ceilingHeld)
     }
 
-    func testNobodyFinishesInTheFirstThreeWeeks() throws {
-        let days: Int = try XCTUnwrap(finishDay(Habit(playDays: Array(0...6), dailyGoal: true, easyMissions: true, hardMission: true)))
-        XCTAssertGreaterThanOrEqual(days, 21)
+    func testAPlayerWhoOnlyPlaysWithoutGoalsDoesNotFinish() throws {
+        XCTAssertNil(try simulate(Habit(playDays: [0, 2, 4], gameDaysPerVisit: 3, easyDaily: 0, easyWeekly: 0)).days)
+    }
+
+    func testTheDayLoopCountsLevelXPInFullButPassXPOnlyUpToTheDailyCap() throws {
+        var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 34)
+        var id = 0
+        e.update { s, data, ctx in
+            Ledger.move(&s, .me, 500_000_000, why: "Test funds")
+            if case .success(let i) = CompanySetup.create(&s, tradeID: "cafe", cityID: s.player.cityID, data: data, context: ctx) { id = i }
+            Payments.injectCash(&s, companyID: id, amount: 300_000)
+            _ = CompanySetup.quickSetup(&s, companyID: id, data: data, faithfulHiring: false)
+            if let i = s.companyIndex(id) { s.companies[i].status = .open }
+        }
+        guard id != 0 else { throw XCTSkip("no company") }
+        let today: Int = SeasonCatalog.today()
+        guard let season = SeasonCatalog.number(onDay: today) else { throw XCTSkip("no season is running on this date") }
+        e.ensureDayCard()
+        let level0: Int = e.playerLevel.xp
+        let pass0: Int = PlayerLevel.seasonXP(e.state, season: season)
+        let week0: Int = e.state.week
+        var played: Int = 0
+        for _ in 0..<10 {
+            if let card = e.dayCard { e.answerDecision(messageID: card.id, option: 0) }
+            e.nextDay()
+            played += e.dayResult?.xp ?? 0
+        }
+        XCTAssertGreaterThanOrEqual(played, DayLoop.dayXP * 5)
+        let playXP: Int = played + (e.state.week - week0) * PlayerLevel.weekXP
+        let goalXP: Int = e.playerLevel.xp - level0 - playXP
+        XCTAssertGreaterThanOrEqual(goalXP, 0)
+        XCTAssertEqual(PlayerLevel.seasonXP(e.state, season: season) - pass0 - goalXP, PlayerLevel.passPlayXPPerDay)
     }
 }

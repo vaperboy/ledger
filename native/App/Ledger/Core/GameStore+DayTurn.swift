@@ -18,11 +18,11 @@ extension GameStore {
         isDayTurning || recap != nil || events.stage != nil
     }
 
-    func beginDayTurn(day: Int) {
+    func beginDayTurn() {
         isDayTurning = true
         dayTurn.reset()
         dayTurn.set(.dusk)
-        dayResult.begin(day: day)
+        dayResult.begin()
         events.hold()
         ambient?.dayTurnBegan()
         MBHaptics.play(.dayTurn)

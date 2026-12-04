@@ -36,11 +36,6 @@ public enum CompanySale {
     public static let biddingFee = 0.03
     public static let youngWeeks = 52
 
-    static func saleWorth(_ s: GameState, _ co: Company, data: GameData, factor: Double) -> Double {
-        let value = max(0, Valuation.companyValue(co, state: s, trades: data.catalog))
-        return value * (s.week - co.foundedWeek < youngWeeks ? min(1, factor) : factor)
-    }
-
     public static func listing(_ s: GameState, companyID: Int) -> Listing? {
         guard let raw = (s.rest[StateKey.saleListings]?.array ?? []).first(where: { $0["co"].int == companyID }) else { return nil }
         return Listing(companyID: companyID, since: raw["w0"].int,

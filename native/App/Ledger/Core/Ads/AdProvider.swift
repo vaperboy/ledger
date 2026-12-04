@@ -2,13 +2,18 @@ import Foundation
 import SwiftUI
 import UIKit
 
+struct AdVerification: Equatable, Sendable {
+    var userID: String
+    var claim: String
+}
+
 @MainActor
 protocol AdProvider: AnyObject {
     var isAvailable: Bool { get }
     func gatherConsent() async -> Bool
     func start(nonPersonalised: Bool) async
     func showInterstitial() async -> Bool
-    func showRewarded() async -> Bool
+    func showRewarded(verification: AdVerification?) async -> Bool
 }
 
 @MainActor
@@ -33,7 +38,7 @@ final class PlaceholderAdProvider: AdProvider {
     func gatherConsent() async -> Bool { false }
     func start(nonPersonalised: Bool) async {}
     func showInterstitial() async -> Bool { false }
-    func showRewarded() async -> Bool {
+    func showRewarded(verification: AdVerification?) async -> Bool {
         #if DEBUG
         return await TestAdScreen.present()
         #else

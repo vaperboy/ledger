@@ -20,7 +20,7 @@ final class TeamOverviewStructureTests: XCTestCase {
             guard let i = s.companyIndex(id), let first = s.companies[i].staff.first else { return }
             s.companies[i].staff = Array(repeating: first, count: n); done = true
         }
-        if !done { throw XCTSkip("trade starts with no staff") }
+        if !done { throw SetupFailure("trade starts with no staff") }
     }
 
     private func groupScoped(_ o: TeamOverview) -> (members: [TeamOverview.Member], vacancies: [TeamOverview.Vacancy]) {
@@ -91,7 +91,7 @@ final class TeamOverviewStructureTests: XCTestCase {
         var stores = [first]
         for _ in 0..<2 { if case .success(let id) = e.openLocation(chainID: chain, cityID: e.state.player.cityID) { stores.append(id) } }
         for id in stores { open(&e, id) }
-        guard stores.count >= 2 else { throw XCTSkip("chain stores could not be opened") }
+        guard stores.count >= 2 else { throw SetupFailure("chain stores could not be opened") }
         var o = e.teamOverview()
         let v = try XCTUnwrap(o.vacancies.first { $0.id == "chainmgr-\(chain)" })
         XCTAssertEqual(v.employer, "Test Cafe"); XCTAssertEqual(v.scope, "chain")

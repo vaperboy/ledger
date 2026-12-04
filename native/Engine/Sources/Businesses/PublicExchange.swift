@@ -104,17 +104,6 @@ public enum PublicExchange {
     public static func isRegistered(_ s: GameState, companyID: Int) -> Bool { ExchangeBook(s).instruments[id(of: companyID)] != nil }
     public static func isListed(_ s: GameState, companyID: Int) -> Bool { ExchangeBook(s).instruments[id(of: companyID)].map { !$0.halted } ?? false }
 
-    public static func mirror(_ s: inout GameState, listingID: String, name: String, shares: Int, nav: Double, close: Double, held: Int, cost: Double) {
-        var book = ExchangeBook(s)
-        let id = "ext:\(listingID)"
-        var inst = book.instruments[id] ?? ExchangeInstrument(id: id, name: name, kind: "ext", shares: shares, nav: nav, close: close, previousClose: close, closeDay: -1, listedDay: 0,
-                                                              companyID: 0, volume: 0, dividendDay: -1, dividendPerShare: 0, halted: false, history: [])
-        inst.previousClose = inst.close; inst.name = name; inst.shares = shares; inst.nav = nav; inst.close = close
-        book.instruments[id] = inst
-        if held > 0 { book.positions[id] = ExchangePosition(instrument: id, shares: held, cost: cost, since: book.positions[id]?.since ?? today(s)) } else { book.positions[id] = nil }
-        book.write(to: &s)
-    }
-
     public static func placeOrder(_ s: inout GameState, instrument id: String, side: ExchangeSide, shares: Int, limit: Double, currency: Currency?) -> OrderResult {
         var book = ExchangeBook(s)
         ensureServerStocks(s, &book)

@@ -10,11 +10,10 @@ enum MBRewardEvents {
         switch (row, src) {
         case (.trophy, .celebration(let c)): return trophy(c, ctx)
         case (.netWorthThreshold, .celebration(let c)): return threshold(c, ctx)
-        case (.profitStreak, .celebration(let c)): return streak(c, ctx)
         case (.levelUp, .celebration(let c)): return levelUp(c, ctx)
         case (.newRank, .celebration(let c)): return newRank(c, ctx)
         case (.featureUnlocked, .unlock(let p)), (.companyFeatureUnlocked, .unlock(let p)): return unlock(row, p, ctx)
-        case (.careerGoal, .celebration(let c)), (.ladderGoal, .celebration(let c)): return goal(row, c, ctx)
+        case (.ladderGoal, .celebration(let c)): return goal(row, c, ctx)
         case (.ambition, .celebration(let c)): return ambition(c, ctx)
         case (.richList, .message(let m)): return richList(row, m, ctx, seal: nil, headline: "On the rich list", feel: .figureLand, sound: .figureLand)
         case (.richListTopTen, .message(let m)): return richList(row, m, ctx, seal: "Top ten", headline: "Top ten", feel: .sealThud, sound: .stamp)
@@ -89,15 +88,6 @@ enum MBRewardEvents {
         m.landFeel = .figureLand
         m.landSounds = [.figureLand]
         e.moment = m
-        return e
-    }
-
-    private static func streak(_ c: Celebration, _ ctx: MBEventContext) -> MBEvent {
-        var e = MBEventKit.base(.profitStreak, id: "cele-\(c.id)", ctx)
-        e.goldEdge = true
-        e.title = c.title
-        e.text = c.detail
-        e.pill = MBEventPill(text: "\(leadingNumber(c.title) ?? 0) weeks", up: true)
         return e
     }
 
@@ -340,10 +330,6 @@ enum MBRewardEvents {
             m.wellRight = "£5,000,000"
             $0.moment = m
         },
-        sample(.profitStreak, title: "8 profitable weeks in a row", text: "Your net worth has risen every week for 8 weeks") {
-            $0.goldEdge = true
-            $0.pill = MBEventPill(text: "8 weeks", up: true)
-        },
         sample(.levelUp, title: "Level 12", text: "Your career moves up a level.") {
             var m = momentContent("Level", "Level 12", copy: "Your career moves up a level.", feel: .rewardRise, sound: .reward)
             m.centerText = "12"
@@ -366,9 +352,6 @@ enum MBRewardEvents {
             m.wellLeft = "Next"
             m.wellRight = "Director"
             $0.moment = m
-        },
-        sample(.careerGoal, title: "", text: "Hire five people · Goal complete") {
-            $0.tone = .good
         },
         sample(.ladderGoal, title: "", text: "Reach level 10 · Goal complete") {
             $0.tone = .good

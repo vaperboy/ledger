@@ -173,7 +173,7 @@ struct SettingsView: View {
 
     private var tutorialCard: some View {
         card {
-            head(.info, "Tutorial", "A few short steps on your own company.")
+            head(.info, "Tutorial", "\(Tutorial.stepCount) short steps on your own company: price, stock, hiring, equipment and your first day.")
             Button("Replay the tutorial") { askReplay() }
                 .buttonStyle(MBSecondaryButtonStyle(size: .small))
                 .accessibilityIdentifier("settings-replay-tutorial")

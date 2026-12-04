@@ -4,6 +4,8 @@ import Simulation
 import Businesses
 @testable import Ledger
 
+struct ReportNeverClosed: Error { let kind: ReportKind }
+
 @MainActor
 final class RecapSummaryTests: XCTestCase {
     private func closing(_ kind: ReportKind, once ready: (GameState) -> Bool = { _ in true }) throws -> (GameEngine, ReportDigest) {
@@ -14,7 +16,7 @@ final class RecapSummaryTests: XCTestCase {
             if p.kind == kind, ready(e.state) { return (e, e.reportDigest(p)) }
             e.dismissReportPrompt(p)
         }
-        throw XCTSkip("no \(kind.rawValue) report closed")
+        throw ReportNeverClosed(kind: kind)
     }
 
     func testWeekHasFourToSixCards() throws {

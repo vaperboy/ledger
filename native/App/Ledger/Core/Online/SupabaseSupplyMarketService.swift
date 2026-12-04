@@ -8,8 +8,9 @@ final class SupabaseSupplyMarketService: SupplyMarketService, @unchecked Sendabl
     var onChange: (() -> Void)?
 
     private let online: SupabaseOnlineService
-    private let device: MockSupplyMarketService
     private let lock = NSLock()
+    private static let knownKey = "supplyMarket.known"
+    private var knownIDs: Set<String> = Set(UserDefaults.standard.stringArray(forKey: SupabaseSupplyMarketService.knownKey) ?? [])
 
     private var live = false
     private var signedIn = false
@@ -40,42 +41,43 @@ final class SupabaseSupplyMarketService: SupplyMarketService, @unchecked Sendabl
         return c.trades.mapValues { (t: Trade) -> String in t.name }
     }()
 
-    init(online: SupabaseOnlineService, device: MockSupplyMarketService = MockSupplyMarketService()) {
+    init(online: SupabaseOnlineService) {
         self.online = online
-        self.device = device
-        device.onChange = { [weak self] in self?.onChange?() }
     }
 
     var ownerID: String {
-        let mine: String? = lock.withLock { () -> String? in live && !me.isEmpty ? me : nil }
-        return mine ?? (serverAuthoritative ? "" : device.ownerID)
+        lock.withLock { () -> String in live ? me : "" }
     }
 
     func listings(lineID: String) -> [SupplyListing] {
         let found: [SupplyListing]? = lock.withLock { () -> [SupplyListing]? in
             live ? rows.filter { (l: SupplyListing) -> Bool in l.lineID == lineID && !l.stopped } : nil
         }
-        guard let list = found else { return serverAuthoritative ? [] : device.listings(lineID: lineID) }
+        guard let list = found else { return [] }
         return SupabaseSupply.ordered(list)
     }
 
     func listing(_ id: String) -> SupplyListing? {
-        let found: SupplyListing? = lock.withLock { () -> SupplyListing? in rows.first { (l: SupplyListing) -> Bool in l.id == id } }
-        return found ?? (serverAuthoritative ? nil : device.listing(id))
+        lock.withLock { () -> SupplyListing? in rows.first { (l: SupplyListing) -> Bool in l.id == id } }
     }
 
     func profile(ownerID: String) -> SupplierProfile? {
-        let found: SupplierProfile? = lock.withLock { () -> SupplierProfile? in
+        lock.withLock { () -> SupplierProfile? in
             guard live, let first = rows.first(where: { (l: SupplyListing) -> Bool in l.ownerID == ownerID }) else { return nil }
             let theirs: [SupplyListing] = rows.filter { (l: SupplyListing) -> Bool in l.ownerID == ownerID && !l.stopped }
             return SupplierProfile(ownerID: ownerID, ownerName: first.ownerName, profileCode: first.profileCode, isFriend: first.isFriend, listings: theirs)
         }
-        return found ?? (serverAuthoritative ? nil : device.profile(ownerID: ownerID))
     }
 
-    func knownSuppliers() -> Set<String> { device.knownSuppliers() }
+    func knownSuppliers() -> Set<String> { lock.withLock { knownIDs } }
 
-    func setKnown(ownerID: String, _ known: Bool) { device.setKnown(ownerID: ownerID, known) }
+    func setKnown(ownerID: String, _ known: Bool) {
+        let saved: [String] = lock.withLock { () -> [String] in
+            if known { knownIDs.insert(ownerID) } else { knownIDs.remove(ownerID) }
+            return Array(knownIDs)
+        }
+        UserDefaults.standard.set(saved, forKey: Self.knownKey)
+    }
 
     func contract(buyerCompanyID: Int, lineID: String) -> SupplyContract? {
         lock.withLock { () -> SupplyContract? in
@@ -84,16 +86,15 @@ final class SupabaseSupplyMarketService: SupplyMarketService, @unchecked Sendabl
     }
 
     func openContractsAsSupplier(ownerID: String) -> Int {
-        let mine: Int? = lock.withLock { () -> Int? in live && SupabaseSupply.same(ownerID, me) ? buyersOfMine : nil }
-        return mine ?? (serverAuthoritative ? 0 : device.openContractsAsSupplier(ownerID: ownerID))
+        lock.withLock { () -> Int in live && SupabaseSupply.same(ownerID, me) ? buyersOfMine : 0 }
     }
 
 
     func marketPrice(currency: String) -> Double? { lock.withLock { marketPrices[currency] } }
 
     func sendOffer(_ draft: SupplyOfferDraft, today: Int) async throws -> String {
-        guard let l = listing(draft.listingID) else { throw OnlineError.notFound }
-        guard SupabaseSupply.isServerListing(l.id) else { return try await device.sendOffer(draft, today: today) }
+        guard serverAuthoritative else { throw OnlineError.notSignedIn }
+        guard let l = listing(draft.listingID), SupabaseSupply.isServerListing(l.id) else { throw OnlineError.notFound }
         let currency: String? = lock.withLock { currencyOf[l.id] }
         guard let currency, let base = marketPrice(currency: currency) else { throw OnlineError.busy }
         let params: [String: Any] = [
@@ -106,7 +107,7 @@ final class SupabaseSupplyMarketService: SupplyMarketService, @unchecked Sendabl
     }
 
     func answerCounter(offerID: String, accept: Bool) async throws -> Bool {
-        guard SupabaseSupply.isServerListing(offerID) else { return try await device.answerCounter(offerID: offerID, accept: accept) }
+        guard SupabaseSupply.isServerListing(offerID) else { throw OnlineError.notFound }
         let data: Data = try await online.rpcData("accept_desk_counter", ["p_request": offerID, "p_accept": accept])
         kick(now: true)
         let status: String = (try? await online.decode(DeskAnswerRow.self, data))?.status ?? ""
@@ -160,11 +161,7 @@ final class SupabaseSupplyMarketService: SupplyMarketService, @unchecked Sendabl
     func endContract(buyerCompanyID: Int, lineID: String) {
         guard let gone = contract(buyerCompanyID: buyerCompanyID, lineID: lineID) else { return }
         lock.withLock { release(buyerCompanyID: buyerCompanyID, lineID: lineID) }
-        if SupabaseSupply.isServerListing(gone.listingID) {
-            kick(now: true)
-        } else {
-            device.endContract(buyerCompanyID: buyerCompanyID, lineID: lineID)
-        }
+        if SupabaseSupply.isServerListing(gone.listingID) { kick(now: true) }
         onChange?()
     }
 
@@ -176,30 +173,25 @@ final class SupabaseSupplyMarketService: SupplyMarketService, @unchecked Sendabl
             return out
         }
         guard !gone.isEmpty else { return }
-        for c in gone where !SupabaseSupply.isServerListing(c.listingID) { device.endContract(buyerCompanyID: c.buyerCompanyID, lineID: c.lineID) }
         onChange?()
         kick(now: true)
     }
 
     func restore(contracts saved: [SupplyContract]) {
         lock.withLock {
-            contracts = saved
+            contracts = saved.filter { (c: SupplyContract) -> Bool in SupabaseSupply.isServerListing(c.listingID) }
             restored = true
             processedWeek = nil
-            ended = []
+            ended = saved.filter { (c: SupplyContract) -> Bool in !SupabaseSupply.isServerListing(c.listingID) }
+                .compactMap { (c: SupplyContract) -> SupplyFallback? in SupabaseSupply.fallback(c, reason: .stopped) }
         }
-        device.restore(contracts: saved.filter { (c: SupplyContract) -> Bool in !SupabaseSupply.isServerListing(c.listingID) })
         onChange?()
         kick(now: true)
     }
 
     func advance(today: Int) -> [SupplyMarketEvent] {
-        let fromDevice: [SupplyMarketEvent] = device.advance(today: today)
         let week: Int = today / 7
-        let fromServer: [SupplyMarketEvent] = lock.withLock { () -> [SupplyMarketEvent] in
-            for ev in fromDevice {
-                if case .supplierEnded(let f) = ev { contracts.removeAll { (c: SupplyContract) -> Bool in c.id == f.contract.id } }
-            }
+        return lock.withLock { () -> [SupplyMarketEvent] in
             var out: [SupplyMarketEvent] = ended.map { (f: SupplyFallback) -> SupplyMarketEvent in SupplyMarketEvent.supplierEnded(f) }
             ended = []
             guard let last = processedWeek else { processedWeek = week; return out }
@@ -215,19 +207,16 @@ final class SupabaseSupplyMarketService: SupplyMarketService, @unchecked Sendabl
             processedWeek = week
             return out
         }
-        return fromDevice + fromServer
     }
 
     func supplierStopped(ownerID: String, reason: SupplyEnd) -> [SupplyFallback] {
-        let (mine, fromServer): (Bool, [SupplyFallback]) = lock.withLock { () -> (Bool, [SupplyFallback]) in
+        let fallbacks: [SupplyFallback] = lock.withLock { () -> [SupplyFallback] in
             let r = SupplyContracts.end(contracts, supplierOwnerID: ownerID, reason: reason)
             contracts = r.kept
-            return (SupabaseSupply.same(ownerID, me), r.fallbacks)
+            return r.fallbacks
         }
-        let fromDevice: [SupplyFallback] = device.supplierStopped(ownerID: mine ? device.ownerID : ownerID, reason: reason)
-        let known: Set<String> = Set(fromServer.map { (f: SupplyFallback) -> String in f.contract.id })
         onChange?()
-        return fromServer + fromDevice.filter { (f: SupplyFallback) -> Bool in !known.contains(f.contract.id) }
+        return fallbacks
     }
 
     func follow(offers: [OwnSupplyOffer], currencies: [String]) {

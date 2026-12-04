@@ -171,7 +171,7 @@ final class SeasonTwoAndAccountTests: XCTestCase {
             XCTAssertFalse(TradeRules.isSellable(ArtifactItem(defID: c.id, serial: 1)), c.id)
         }
         for c in GoldCosmetics.everything where [.box, .collection, .free].contains(c.source) { XCTAssertEqual(c.item.accountBound, false, c.id) }
-        for c in GoldCosmetics.everything where [.plan, .level, .rank, .goal].contains(c.source) { XCTAssertTrue(c.item.accountBound, c.id); XCTAssertNil(c.price, c.id) }
+        for c in GoldCosmetics.everything where [.plan, .level, .rank].contains(c.source) { XCTAssertTrue(c.item.accountBound, c.id); XCTAssertNil(c.price, c.id) }
     }
 
     private func ownedPass() -> SeasonPass {

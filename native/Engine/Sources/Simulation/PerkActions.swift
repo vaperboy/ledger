@@ -24,11 +24,6 @@ public extension GameEngine {
         return r
     }
 
-    func staffPerkGroups(perk: String) -> [StaffPerks.RoleGroup] { StaffPerks.perk(perk).map { StaffPerks.eligibleGroups($0) } ?? [] }
-    func staffPerkCovers(companyID: Int, perk: String, group: String) -> Bool {
-        guard let co = state.company(companyID), let p = StaffPerks.perk(perk) else { return false }
-        return StaffPerks.covers(co, p, group: group)
-    }
     func staffPerkPeople(companyID: Int, group: String) -> Int { state.company(companyID).map { StaffPerks.people($0, group: group) } ?? 0 }
     func staffPerkMonthlyCost(companyID: Int, perk: String, group: String) -> Double {
         guard let co = state.company(companyID), let p = StaffPerks.perk(perk) else { return 0 }
@@ -70,6 +65,5 @@ public extension GameEngine {
     }
 
     var topFifty: Stories.TopFifty? { Stories.topFifty(state) }
-    func staffStory(companyID: Int, staffID: Int) -> [(week: Int, text: String)] { Stories.story(state, companyID: companyID, staffID: staffID) }
     var retirementHall: [(name: String, text: String, week: Int)] { Stories.hall(state) }
 }

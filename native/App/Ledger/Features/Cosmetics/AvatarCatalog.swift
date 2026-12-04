@@ -29,7 +29,7 @@ struct AvatarDef: Identifiable, Equatable {
         switch unlock {
         case .free: return "Free"
         case .gold: return "Bought with gold"
-        case .rank(let i): return "Reach the rank " + (i < Career.ranks.count ? Career.ranks[i].title : "of a tycoon")
+        case .rank(let i): return "Reach the rank " + (i < PlayerRanks.all.count ? PlayerRanks.all[i].title : "of a legend")
         case .pro: return "Ledger Pro"
         case .plus: return "Ledger Plus"
         case .proOwner: return "Ledger Pro"

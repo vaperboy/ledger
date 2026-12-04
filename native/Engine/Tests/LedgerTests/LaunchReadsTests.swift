@@ -37,8 +37,7 @@ final class LaunchReadsTests: XCTestCase {
         _ = e.delegationLines()
         _ = e.financeOverview()
         _ = e.sinceYouLeft(lastSeenDay: e.lastSeenDay ?? 0)
-        _ = e.careerStatus; _ = e.careerNextGoals; _ = e.careerCosmetics
-        _ = e.dailyGoal()
+        _ = e.playerRank; _ = e.goalOutfits; _ = e.claimableGoals
         _ = e.takeCelebrations()
         _ = e.pendingUnlocks()
         _ = e.teamOverview()

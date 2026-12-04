@@ -6,15 +6,9 @@ import Businesses
 
 public extension GameEngine {
     var knownSuppliers: [Suppliers.Vendor] { Suppliers.known(state, data: data) }
-    func boardAgreement(scope: String) -> String? { Suppliers.agreement(state, scope: scope) }
     @discardableResult mutating func lunchWithSupplier(vendorID: String) -> Suppliers.MeetResult {
         var r = Suppliers.MeetResult.unknown
         update { s, d, _ in r = Suppliers.meet(&s, vendorID: vendorID, data: d) }
-        return r
-    }
-    @discardableResult mutating func agreeSupplierDeal(scope: String, vendorID: String?) -> Suppliers.AgreeResult {
-        var r = Suppliers.AgreeResult.unknown
-        update { s, d, _ in r = Suppliers.agree(&s, scope: scope, vendorID: vendorID, data: d) }
         return r
     }
 }

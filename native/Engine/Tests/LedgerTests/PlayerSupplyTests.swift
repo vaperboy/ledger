@@ -96,7 +96,6 @@ final class PlayerSupplyTests: XCTestCase {
         var (e, id) = try engine()
         e.update { s, _, _ in
             Tutorial.start(&s)
-            Tutorial.advance(&s, from: .openCompany)
         }
         XCTAssertEqual(e.tutorialStep, .setPrice)
         XCTAssertTrue(e.signPlayerSupplier(contract: contract("C1", buyer: id, listing: "f"), listing: listing("f"), weeklyMarketSpend: 100_000))

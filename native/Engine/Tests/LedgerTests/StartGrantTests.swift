@@ -81,7 +81,7 @@ final class StartGrantTests: XCTestCase {
 
     func testInsuranceAndRivalsOpenWithinTheProtectedWeeksOfADailyPlayer() throws {
         let protectedWeeks = try Balance.bundled().firstYear.bankruptcyWeek
-        let weeklyXP = 7 * PlayerLevel.dailyXP + PlayerLevel.weekXP
+        let weeklyXP = 7 * DayLoop.dayXP + PlayerLevel.weekXP
         for f in [LevelFeature.insurance, .rivals] {
             XCTAssertLessThan(PlayerLevel.threshold(LevelGates.level(f)) / weeklyXP, protectedWeeks, f.rawValue)
         }

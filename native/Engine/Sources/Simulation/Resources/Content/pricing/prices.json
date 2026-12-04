@@ -34,7 +34,7 @@
    {"id": "gold.hoard", "name": "Hoard", "usdCents": 4999, "gold": 700}
   ],
   "seasonBundle": {
-   "name": "Battle Pass",
+   "name": "Season Pass",
    "usdCents": 999,
    "gold": 10,
    "boxes": [
@@ -43,7 +43,7 @@
    "includesPlus": true
   },
   "seasonLevels": {
-   "name": "Battle Pass Plus Levels",
+   "name": "Season Pass Plus Levels",
    "usdCents": 1999,
    "gold": 10,
    "boxes": [

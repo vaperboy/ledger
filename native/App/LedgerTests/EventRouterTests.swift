@@ -36,7 +36,7 @@ final class EventRouterTests: XCTestCase {
         for row in EventRow.allCases { _ = MBEventCatalog.spec(row) }
         let expected: [(EventRow, MBEventLevel)] = [
             (.companySold, .moment), (.strike, .alarm), (.rivalOpens, .card), (.marketEvent, .toast), (.courtLost, .alarm),
-            (.courtWon, .card), (.trophy, .moment), (.profitStreak, .card), (.careerGoal, .toast), (.stormDamage, .alarm)
+            (.courtWon, .card), (.trophy, .moment), (.ladderGoal, .toast), (.stormDamage, .alarm)
         ]
         for (row, level) in expected {
             XCTAssertEqual(MBEventCatalog.spec(row).level, level, "\(row)")
@@ -94,7 +94,7 @@ final class EventRouterTests: XCTestCase {
         _ = e.takeJournal()
         var total = 0
         for _ in 0..<7 {
-            let r = DayCompute.run(e, today: 1)
+            let r = DayCompute.run(e, paysDrops: true)
             e = r.engine
             let journal = e.takeJournal()
             let ctx = MBEventContext(engine: e, phase: .day, netWorthBefore: 0)

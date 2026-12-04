@@ -163,8 +163,6 @@ enum WorldRoom: String, Hashable, CaseIterable, Identifiable {
 
     var zoomID: String { "world." + rawValue }
 
-    var isPolitics: Bool { self == .donate || self == .election || self == .shadow }
-
     init?(_ s: WorldSection) {
         switch s {
         case .overview: return nil

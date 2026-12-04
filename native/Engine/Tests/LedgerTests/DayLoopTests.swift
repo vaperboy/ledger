@@ -25,8 +25,8 @@ final class DayLoopTests: XCTestCase {
                 }
             }
         }
-        guard ids.count == companies else { throw XCTSkip("no company") }
-        if manager { guard e.state.company(ids[0])?.managerID != nil else { throw XCTSkip("no manager hired") } }
+        guard ids.count == companies else { throw SetupFailure("no company") }
+        if manager { guard e.state.company(ids[0])?.managerID != nil else { throw SetupFailure("no manager hired") } }
         e.ensureDayCard()
         return (e, ids)
     }
@@ -102,7 +102,6 @@ final class DayLoopTests: XCTestCase {
         XCTAssertEqual(e.daysPlayed, 1)
         XCTAssertEqual(result.effects.count, 1)
         XCTAssertEqual(result.xp, DayLoop.dayXP)
-        XCTAssertGreaterThan(result.cash, 0)
         XCTAssertGreaterThanOrEqual(LevelCurve.xp(e.state) - xpBefore, DayLoop.dayXP)
         XCTAssertTrue(result.effects[0].line.hasPrefix(result.effects[0].move + ":"), result.effects[0].line)
         XCTAssertNotEqual(card.id, e.dayCard?.id)

@@ -6,14 +6,14 @@ import Businesses
 
 public enum PlayMissions {
     public enum Period: String, CaseIterable, Sendable {
-        case day, week, season
+        case day, week
 
-        public var days: Int { self == .day ? 1 : (self == .week ? 7 : 30) }
-        public var easyCount: Int { self == .day ? 4 : (self == .week ? 3 : 2) }
+        public var days: Int { self == .day ? 1 : 7 }
+        public var easyCount: Int { 2 }
         public var hardCount: Int { 1 }
-        var storeKey: String { self == .day ? "d" : (self == .week ? "w" : "s") }
-        var poolKey: String { self == .day ? "daily" : (self == .week ? "weekly" : "season") }
-        public var label: String { self == .day ? "Today" : (self == .week ? "This week" : "This month") }
+        var storeKey: String { self == .day ? "d" : "w" }
+        var poolKey: String { self == .day ? "daily" : "weekly" }
+        public var label: String { self == .day ? "Today" : "This week" }
         static let carryLimit = 12
     }
 
@@ -26,7 +26,6 @@ public enum PlayMissions {
         var scope: String
         var target: Double
         var days: Double
-        var minutes: Int
         var title: String
         var trades: [String]
         var families: [String]
@@ -40,7 +39,7 @@ public enum PlayMissions {
         guard let tier = Tier(rawValue: e["tier"].string), !e["id"].string.isEmpty else { return nil }
         func list(_ k: String) -> [String] { e["needs"][k].array.map { (v: JSONValue) -> String in v.string } }
         return Def(id: e["id"].string, tier: tier, metric: e["metric"].string, scope: e["scope"].string.isEmpty ? "all" : e["scope"].string,
-                   target: e["target"].double, days: e["days"].double, minutes: max(1, e["minutes"].int), title: e["title"].string,
+                   target: e["target"].double, days: e["days"].double, title: e["title"].string,
                    trades: list("trade"), families: list("family"), features: list("feature"), states: list("state"))
     }
 
@@ -53,9 +52,23 @@ public enum PlayMissions {
     static func pool(_ p: Period) -> [Def] { pools[p] ?? [] }
     public static func poolSize(_ p: Period) -> Int { pool(p).count }
 
-    public static func rewardXP(minutes: Int) -> Int { 10 + Int((Double(minutes) * 1.2).rounded()) }
-    public static func rewardGold(minutes: Int) -> Int { max(1, minutes / 30) }
-    public static func rewardCash(minutes: Int, _ cur: Currency) -> Double { jsRound(cur.scaledPrice(150 + Double(minutes) * 25)) }
+    public static func rewardXP(_ p: Period, _ tier: Tier) -> Int {
+        switch (p, tier) {
+        case (.day, .easy): return 12
+        case (.day, .hard): return 30
+        case (.week, .easy): return 40
+        case (.week, .hard): return 100
+        }
+    }
+
+    public static func rewardGold(_ p: Period, _ tier: Tier) -> Int {
+        switch (p, tier) {
+        case (.day, .easy): return 1
+        case (.day, .hard): return 2
+        case (.week, .easy): return 2
+        case (.week, .hard): return 4
+        }
+    }
 
     static let downMetrics: Set<String> = ["loans", "recv", "cmp"]
 
@@ -103,8 +116,6 @@ public enum PlayMissions {
         let metric: String = parts.first ?? ""
         let scope: String = parts.count > 1 ? parts[1] : "all"
         switch metric {
-        case "advance", "decision", "event", "answered": return Double(MissionCounters.counters(s)[metric] ?? 0)
-        case "weeks": return Double(s.week)
         case "rev": return scoped(s, data, scope).reduce(0) { (n: Double, c: Company) -> Double in n + (c.books.total["rev"] ?? 0) }
         case "profit": return scoped(s, data, scope).reduce(0) { (n: Double, c: Company) -> Double in n + Books.profit(c.books.total) }
         case "mkt": return scoped(s, data, scope).reduce(0) { (n: Double, c: Company) -> Double in n + (c.books.total["mkt"] ?? 0) }
@@ -207,14 +218,14 @@ public enum PlayMissions {
         }
         if title.contains("{amt}") { title = title.replacingOccurrences(of: "{amt}", with: cur.display(target)) }
         return .object(["id": .string(d.id), "t": .string(d.tier.rawValue), "rk": .string(rk), "n": .number(target), "x": .number(0),
-                        "b": .number(reading(rk, s, data)), "ti": .string(title), "mn": .number(Double(d.minutes)), "c": .number(0)])
+                        "b": .number(reading(rk, s, data)), "ti": .string(title), "c": .number(0)])
     }
 
     public static let storeKey = "msn"
 
     static func isDone(_ e: JSONValue) -> Bool { e["n"].double > 0 && e["x"].double >= e["n"].double }
 
-    public static func sync(_ s: inout GameState, data: GameData, currency cur: Currency, today: Int, key: String? = nil, now: Date = Date()) {
+    public static func sync(_ s: inout GameState, data: GameData, currency cur: Currency, today: Int, key: String? = nil) {
         guard Tutorial.isComplete(s), !openCompanies(s).isEmpty else { return }
         var root: JSONValue = s.rest[storeKey] ?? .object([:])
         let who: String = key ?? (root["pk"].string.isEmpty ? String(s.seed) : root["pk"].string)
@@ -240,28 +251,7 @@ public enum PlayMissions {
             set["l"] = .array(list)
             root[p.storeKey] = set
         }
-        if root[Period.day.storeKey]["l"].array.filter({ (e: JSONValue) -> Bool in isDone(e) }).count >= streakNeeds { countStreak(&s, now: now) }
         if s.rest[storeKey] != root { s.rest[storeKey] = root }
-    }
-
-    public static let streakNeeds = 2
-
-    static func countStreak(_ s: inout GameState, now: Date) {
-        let today: String = GameEngine.dayString(now)
-        let yesterday: String = GameEngine.dayString(now.addingTimeInterval(-86400))
-        var d: JSONValue = s.rest["dy59"] ?? .object(["streak": 0, "last": ""])
-        if d["last"].string == today { return }
-        let live = PlayerGoals.streakNow(d, today: today, yesterday: yesterday)
-        var streak: Int = live.count
-        if live.protected {
-            d["prot"] = .number(Double(max(0, d["prot"].int - 1)))
-            s.note("Your streak protection kept the \(streak)-day streak alive.", tone: "good")
-        }
-        streak += 1
-        d["streak"] = .number(Double(streak)); d["last"] = .string(today); d["d"] = .string(today); d["got"] = 1; d["cl"] = .string(today)
-        if streak > d["best"].int { d["best"] = .number(Double(streak)) }
-        PlayerGoals.grantStreakPerks(&s, &d, streak: streak)
-        s.rest["dy59"] = d
     }
 
     public struct Entry: Equatable, Sendable, Identifiable {
@@ -269,13 +259,11 @@ public enum PlayMissions {
         public var missionID: String
         public var tier: Tier
         public var title: String
-        public var minutes: Int
         public var progress: Double
         public var target: Double
         public var claimed: Bool
         public var carried: Bool
         public var xp: Int
-        public var cash: Double
         public var gold: Int
         public var id: String { period.rawValue + ":" + missionID }
         public var done: Bool { target > 0 && progress >= target }
@@ -283,70 +271,68 @@ public enum PlayMissions {
         public var fraction: Double { target > 0 ? min(1, max(0, progress / target)) : 0 }
     }
 
-    static func view(_ e: JSONValue, _ p: Period, carried: Bool, _ cur: Currency) -> Entry {
-        let mins: Int = max(1, e["mn"].int)
-        return Entry(period: p, missionID: e["id"].string, tier: Tier(rawValue: e["t"].string) ?? .easy, title: e["ti"].string, minutes: mins,
+    static func view(_ e: JSONValue, _ p: Period, carried: Bool) -> Entry {
+        let tier: Tier = Tier(rawValue: e["t"].string) ?? .easy
+        return Entry(period: p, missionID: e["id"].string, tier: tier, title: e["ti"].string,
                      progress: e["x"].double, target: e["n"].double, claimed: e["c"].int != 0, carried: carried,
-                     xp: rewardXP(minutes: mins), cash: rewardCash(minutes: mins, cur), gold: rewardGold(minutes: mins))
+                     xp: rewardXP(p, tier), gold: rewardGold(p, tier))
     }
 
-    public static func entries(_ s: GameState, _ p: Period, today: Int, currency cur: Currency) -> [Entry] {
+    public static func entries(_ s: GameState, _ p: Period, today: Int) -> [Entry] {
         let set: JSONValue = (s.rest[storeKey] ?? .null)[p.storeKey]
         guard !set.isNull else { return [] }
-        let carried: [Entry] = set["k"].array.filter { (e: JSONValue) -> Bool in e["c"].int == 0 }.map { (e: JSONValue) -> Entry in view(e, p, carried: true, cur) }
+        let carried: [Entry] = set["k"].array.filter { (e: JSONValue) -> Bool in e["c"].int == 0 }.map { (e: JSONValue) -> Entry in view(e, p, carried: true) }
         guard set["i"].int == today / p.days else { return carried }
-        return carried + set["l"].array.map { (e: JSONValue) -> Entry in view(e, p, carried: false, cur) }
+        return carried + set["l"].array.map { (e: JSONValue) -> Entry in view(e, p, carried: false) }
     }
 
-    public static func ready(_ s: GameState, today: Int, currency cur: Currency) -> [Entry] {
-        Period.allCases.flatMap { (p: Period) -> [Entry] in entries(s, p, today: today, currency: cur).filter { (e: Entry) -> Bool in e.ready } }
+    public static func ready(_ s: GameState, today: Int) -> [Entry] {
+        Period.allCases.flatMap { (p: Period) -> [Entry] in entries(s, p, today: today).filter { (e: Entry) -> Bool in e.ready } }
     }
 
     public enum Result: Equatable, Sendable {
-        case claimed(title: String, xp: Int, cash: Double, gold: Int)
+        case claimed(title: String, xp: Int, gold: Int)
         case notReady
     }
 
     @discardableResult
-    public static func claim(_ s: inout GameState, period p: Period, id: String, currency cur: Currency) -> Result {
+    public static func claim(_ s: inout GameState, period p: Period, id: String) -> Result {
         var root: JSONValue = s.rest[storeKey] ?? .null
         var set: JSONValue = root[p.storeKey]
         for field in ["l", "k"] {
             var list: [JSONValue] = set[field].array
             guard let i = list.firstIndex(where: { (e: JSONValue) -> Bool in e["id"].string == id }) else { continue }
             guard isDone(list[i]), list[i]["c"].int == 0 else { return .notReady }
-            let mins: Int = max(1, list[i]["mn"].int)
+            let tier: Tier = Tier(rawValue: list[i]["t"].string) ?? .easy
             let title: String = list[i]["ti"].string
             list[i]["c"] = .number(1)
             set[field] = .array(list)
             root[p.storeKey] = set
             s.rest[storeKey] = root
-            let xp: Int = rewardXP(minutes: mins)
+            let xp: Int = rewardXP(p, tier)
             PlayerLevel.award(&s, xp)
-            let cash: Double = rewardCash(minutes: mins, cur)
-            if cash > 0 { Ledger.move(&s, .me, cash, why: "Mission reward: " + title) }
-            return .claimed(title: title, xp: xp, cash: cash, gold: rewardGold(minutes: mins))
+            return .claimed(title: title, xp: xp, gold: rewardGold(p, tier))
         }
         return .notReady
     }
 }
 
 public extension GameEngine {
-    mutating func syncMissions(key: String? = nil, now: Date = Date()) {
+    mutating func syncMissions(key: String? = nil) {
         let day: Int = TrustedClock.today()
-        update { s, d, ctx in PlayMissions.sync(&s, data: d, currency: ctx.homeCurrency(s), today: day, key: key, now: now) }
+        update { s, d, ctx in PlayMissions.sync(&s, data: d, currency: ctx.homeCurrency(s), today: day, key: key) }
     }
 
     func missionEntries(_ p: PlayMissions.Period) -> [PlayMissions.Entry] {
-        PlayMissions.entries(state, p, today: TrustedClock.today(), currency: homeCurrency)
+        PlayMissions.entries(state, p, today: TrustedClock.today())
     }
 
-    var missionsReady: [PlayMissions.Entry] { PlayMissions.ready(state, today: TrustedClock.today(), currency: homeCurrency) }
+    var missionsReady: [PlayMissions.Entry] { PlayMissions.ready(state, today: TrustedClock.today()) }
 
     @discardableResult
     mutating func claimMission(_ p: PlayMissions.Period, id: String) -> PlayMissions.Result {
         var r: PlayMissions.Result = .notReady
-        update { s, _, ctx in r = PlayMissions.claim(&s, period: p, id: id, currency: ctx.homeCurrency(s)) }
+        update { s, _, _ in r = PlayMissions.claim(&s, period: p, id: id) }
         return r
     }
 }

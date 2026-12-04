@@ -117,12 +117,6 @@ final class BalanceAuditTests: XCTestCase {
         for price in [10, 100, 1_000, 25_000] { XCTAssertGreaterThanOrEqual(AuctionRules.fee(forSale: price), 1); XCTAssertLessThan(AuctionRules.proceeds(forSale: price), price) }
     }
 
-    func testLadderAndDailyGoalCashStaySmall() {
-        let ladder = GoalClaims.ladderCash.values.reduce(0, +)
-        XCTAssertLessThanOrEqual(ladder, 12_000)
-        XCTAssertLessThan(GoalClaims.dailyCash * 365, 100_000, "a daily goal every day of a year stays small")
-    }
-
     private func liquid(_ e: GameEngine) -> Double { e.state.cash + HeldMoney.playerRemaining(e.state) }
 
     func testAPlayerWhoOnlyPressesNextDayDoesNotProfitInTheSecondYear() throws {
@@ -187,15 +181,6 @@ final class BalanceAuditTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(sold / 100 * plan.cost, plan.investorTarget * 0.6, "investors get at least 60% of what they pay in value at launch")
         XCTAssertLessThanOrEqual(CrowdStartupRules.stageMultiples.last ?? 0, 1.6)
         XCTAssertGreaterThanOrEqual(CrowdStartupRules.stageMultiples.first ?? 0, 1.0)
-    }
-
-    func testStructuralCareerGoalsPaySmallCashAndLevelUp() {
-        for id in GoalClaims.structuralCareerIDs {
-            XCTAssertNotNil(Career.defs.first { $0.id == id }, id)
-            XCTAssertLessThanOrEqual(GoalClaims.careerCash(id: id, .long), 500)
-        }
-        XCTAssertLessThanOrEqual(GoalClaims.careerCash(.long), 10_000)
-        XCTAssertLessThanOrEqual(GoalClaims.ladderCash.values.reduce(0, +), 6_000)
     }
 
     func testASaleToAnOutsideBuyerKeepsAThinMarginAndNeverBeatsCapacity() throws {

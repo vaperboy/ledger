@@ -6,12 +6,6 @@ import Businesses
 import Events
 import Simulation
 
-enum CompanyMoneyPart: String, CaseIterable, Hashable {
-    case summary = "Summary", settings = "Settings"
-    static let tabs: [CompanyMoneyPart] = [.summary, .settings]
-    var title: String { self == .settings ? "Company settings" : rawValue }
-}
-
 enum CompanyStatsPeriod: String, CaseIterable, Hashable {
     case month = "This month", year = "This year"
     var kind: ReportPeriodKind { self == .month ? .month : .year }
@@ -37,7 +31,6 @@ struct FinancesSummary: ScreenSummary {
     var payables: Double
     var dueWithin30Days: Double
     var recordCount: Int
-    var closed: Bool
     var ownsAll: Bool
 
     var changeVsLastMonth: Double? { lastMonthProfit.map { monthProfit - $0 } }
@@ -81,52 +74,27 @@ struct FinancesSummary: ScreenSummary {
             payables: company.payables.values.reduce(0, +),
             dueWithin30Days: o.dueWithin30Days,
             recordCount: engine.supplierRecords(companyID: company.id)?.count ?? 0,
-            closed: company.status == .closed,
             ownsAll: company.ownership >= 99.5 && SaleListings.canSell(engine.state, companyID: company.id)
         )
     }
 }
 
-struct CompanyMoney: View {
-    @Environment(GameStore.self) var store
-    var engine: GameEngine
-    var company: Company
-    @Binding var part: CompanyMoneyPart
-
-    var body: some View {
-        CompanyMoneySummary(engine: engine, company: company, part: $part)
-            .onChange(of: part) { (_: CompanyMoneyPart, new: CompanyMoneyPart) in
-                guard new != .summary else { return }
-                part = .summary
-                store.push(.companySettings(company.id))
-            }
-    }
-}
-
-struct MoneyPageDestination: View {
+struct CompanySettingsScreen: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(GameStore.self) var store
-    var part: CompanyMoneyPart
     var companyID: Int
 
     var body: some View {
         if let e = store.engine, let co = e.state.company(companyID) {
-            MBScroll { content(e, co) }
-                .mbScreen(title: part.title, subtitle: co.name)
+            MBScroll { CompanySettings(engine: e, company: co) }
+                .mbScreen(title: "Company settings", subtitle: co.name)
         } else {
             MBEmptyState(drawing: .emptyCompanyGone, title: "This company no longer exists.", actionTitle: "Back", action: { dismiss() })
                 .frame(maxWidth: .infinity, minHeight: 360)
                 .padding(.top, MB.Space.xxl)
                 .accessibilityIdentifier("empty-companyGone")
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .mbScreen(title: part.title)
-        }
-    }
-
-    @ViewBuilder private func content(_ e: GameEngine, _ co: Company) -> some View {
-        switch part {
-        case .summary: EmptyView()
-        case .settings: CompanySettings(engine: e, company: co)
+                .mbScreen(title: "Company settings")
         }
     }
 }
@@ -135,7 +103,6 @@ struct CompanyMoneySummary: View {
     @Environment(GameStore.self) var store
     var engine: GameEngine
     var company: Company
-    @Binding var part: CompanyMoneyPart
     @State private var period: CompanyStatsPeriod = .year
 
     var body: some View {
@@ -153,7 +120,6 @@ struct CompanyMoneySummary: View {
         out.append(MBGridItem(id: "costs", span: .full, kind: .fit, priority: 2))
         out.append(MBGridItem(id: "owed", span: .half, kind: .half, priority: 3))
         if s.recordCount > 0 { out.append(MBGridItem(id: "records", span: .half, kind: .half, priority: 4)) }
-        out.append(MBGridItem(id: "settings", span: .full, kind: .strip, priority: 5))
         if s.stats != nil { out.append(MBGridItem(id: "legal", span: .full, kind: .fit, priority: 6)) }
         out.append(MBGridItem(id: "labour", span: .full, kind: .fit, priority: 7))
         return out
@@ -166,7 +132,6 @@ struct CompanyMoneySummary: View {
         case "costs": CompanyCostsCard(summary: s, currency: cur, period: $period)
         case "owed": owed(s, cur)
         case "records": records(s)
-        case "settings": settings(s)
         case "legal": CompanyLegalCard(summary: s, currency: cur, company: company)
         default: CompanyLabourCard(engine: engine, company: company)
         }
@@ -254,20 +219,5 @@ struct CompanyMoneySummary: View {
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("finances-records")
-    }
-
-    private func settings(_ s: FinancesSummary) -> some View {
-        Button { part = .settings } label: {
-            HStack(spacing: MB.Space.m) {
-                Text("Company settings").mbText(.name, color: MB.ink)
-                Spacer(minLength: MB.Space.s)
-                if s.closed { Text("Closed for now").mbText(.caption, color: MB.caution) }
-                MBIconView(.chevron, size: 14, color: MB.inkFaint)
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .mbCard()
-        }
-        .buttonStyle(.plain)
-        .accessibilityIdentifier("finances-settings")
     }
 }

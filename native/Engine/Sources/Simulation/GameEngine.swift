@@ -45,6 +45,7 @@ public struct GameEngine: Sendable {
                                admins: Set<String>? = nil, worldRules: WorldRules? = nil) throws -> GameEngine {
         let (data, events, marketing) = try loadResources()
         guard let country = data.countries[countryCode] ?? data.countries.countries.first else { throw CocoaError(.fileReadUnknown) }
+        NumberStyle.home = NumberStyle(home: country)
         let seed = seed ?? Int(Date().timeIntervalSince1970) % 2147483647
         let fxRates = ExchangeRates()
         let currency = Currency(country: country, rates: fxRates)
@@ -93,7 +94,7 @@ public struct GameEngine: Sendable {
             let ctx = FinanceContext(countries: data.countries, trades: data.catalog)
             guard let tradeID, LifeStories.applyFresh(&state, data: data, context: ctx, tradeID: tradeID, name: companyName ?? "") else { throw CocoaError(.fileReadUnknown) }
             if let channel, SalesChannel.canChoose(channel, tradeID: tradeID), let first = state.companies.indices.first { state.companies[first].set("chan", channel.rawValue) }
-            state.note("Welcome to Ledger. \(state.companies.first?.name ?? "Your business") is open. Pick what it sells first; the guide shows where to press.", tone: "good")
+            state.note("Welcome to Ledger. \(state.companies.first?.name ?? "Your business") is open. The guide shows your first steps.", tone: "good")
             if tutorial { Tutorial.start(&state) }
         } else {
             let ctx = FinanceContext(countries: data.countries, trades: data.catalog)
@@ -104,6 +105,7 @@ public struct GameEngine: Sendable {
         state.news("\(bank): policy rate unchanged at \(NumberStyle.home.percent(state.economy.policyRate, decimals: 2)). New year, new opportunities.")
         var engine = GameEngine(state: state, data: data, events: events, marketing: marketing)
         engine.openReportBaselines()
+        engine.settleTutorial()
         engine.snapshot()
         engine.recordDay()
         engine.ensureDayCard()
@@ -133,7 +135,6 @@ public struct GameEngine: Sendable {
     @discardableResult
     public mutating func answer(messageID: Int, option: Int) -> Bool {
         let d = data, c = context, mk = marketing
-        let isDecision: Bool = (state.inbox.first(where: { (m: Message) -> Bool in m.id == messageID })?.actionID ?? "") == StrategicDecisions.action
         let ok = EventEngine.answer(&state, messageID: messageID, option: option, data: d, context: c) { s, m, idx in
             if m.actionID == StrategicDecisions.action { StrategicDecisions.answer(&s, message: m, option: idx, data: d, context: c); return true }
             if ManagerModel.handlesAnswer(m.actionID) { ManagerModel.answerGroup(&s, message: m, option: idx, data: d, context: c, marketing: mk); return true }
@@ -173,7 +174,6 @@ public struct GameEngine: Sendable {
         }
         if ok {
             ReportCounters.add(&state, ReportCounters.Key.answered, 1)
-            MissionCounters.noteAnswer(&state, decision: isDecision)
         }
         return ok
     }
@@ -196,7 +196,6 @@ public struct GameEngine: Sendable {
     public mutating func nextDay() -> DayOutcome {
         let before = Set(state.inbox.map { $0.id })
         state.dayMode = true
-        MissionCounters.note(&state, "advance")
         var completed = false
         if state.isGameOver { return DayOutcome(newMessages: [], completedWeek: false, gameOver: true) }
         if state.day < 6 {
@@ -216,7 +215,6 @@ public struct GameEngine: Sendable {
         }
         recordDay()
         sweepLadder()
-        sweepCareer()
         sweepLevel()
         syncMissions()
         checkMilestones(weekClosed: completed)
@@ -224,7 +222,6 @@ public struct GameEngine: Sendable {
         DayMoves.assignManagers(&state, data: data)
         DayMoves.openCard(&state, data: data)
         Tutorial.advance(&state, from: .nextDay)
-        Tutorial.sync(&state)
         settleTutorial()
         let fresh = state.inbox.filter { !before.contains($0.id) }
         return DayOutcome(newMessages: fresh, completedWeek: completed, gameOver: state.isGameOver)

@@ -79,14 +79,6 @@ public extension GameEngine {
 
     var seedLine: String { "Seed \(state.seed). Start a new game with this number to play the same world." }
 
-    func streakInfo(now: Date = Date()) -> PlayerGoals.StreakInfo { PlayerGoals.streakInfo(state, now: now) }
-
-    mutating func noteVisit(app: String, now: Date = Date()) -> Bool {
-        var changed = false
-        update { s, _, _ in changed = PlayerGoals.noteVisit(&s, app: app, today: PlayerGoals.dayKey(now)) }
-        return changed
-    }
-
     var gameDayNumber: Int { state.week * 7 + state.day }
 
     mutating func markSeen() {

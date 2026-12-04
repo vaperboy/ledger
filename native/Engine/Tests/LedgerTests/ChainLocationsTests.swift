@@ -15,7 +15,7 @@ final class ChainLocationsTests: XCTestCase {
         for _ in 1..<count {
             if case .success(let s) = e.openLocation(chainID: id, cityID: e.state.player.cityID) { stores.append(s) }
         }
-        guard stores.count == count else { throw XCTSkip("locations could not be opened") }
+        guard stores.count == count else { throw SetupFailure("locations could not be opened") }
         return (e, id, stores)
     }
 
@@ -49,7 +49,7 @@ final class ChainLocationsTests: XCTestCase {
             e.update { s, d, c in
                 if case .success = CompanySetup.create(&s, tradeID: "cafe", cityID: "oslo", name: n, countryCode: "NO", data: d, context: c) {} else { created = false }
             }
-            guard created else { throw XCTSkip("companies could not be created") }
+            guard created else { throw SetupFailure("companies could not be created") }
         }
         XCTAssertEqual(seen.first, "Khan Shop Oslo")
         XCTAssertEqual(seen[1], "Khan Shop Grünerløkka")

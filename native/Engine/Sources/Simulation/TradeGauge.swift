@@ -134,7 +134,18 @@ private extension GameEngine {
             let f = fish > 0 ? c.reduce(0) { $0 + $1.fish * $1.readyShare } / fish : 0
             return Reading(label: "Ready to harvest", fraction: f, centre: percent(f), caption: "of the fish", hasData: !c.isEmpty)
         }
-        return Reading(label: "Line running", fraction: share, centre: percent(share), caption: "of capacity last week", hasData: weekly)
+        return Reading(label: productionLabel(co.type), fraction: share, centre: percent(share), caption: "of capacity last week", hasData: weekly)
+    }
+
+    func productionLabel(_ tradeID: String) -> String {
+        switch tradeID {
+        case "factory": return "Line running"
+        case "brewery": return "Brewhouse busy"
+        case "furniture": return "Workshop busy"
+        case "farm": return "Land worked"
+        case "vineyard": return "Winery busy"
+        default: return "Capacity used"
+        }
     }
 
     func logiGauge(companyID: Int, share: Double, weekly: Bool) -> Reading {

@@ -13,7 +13,7 @@ final class NewItemOptionsTests: XCTestCase {
     func engine(_ trade: String = "bakery", weeks: Int = 3) throws -> (GameEngine, Int) {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 7)
         e.update { s, _, _ in Ledger.move(&s, .me, 200_000_000, why: "Test funds") }
-        guard case .success(let id) = e.startCompany(tradeID: trade, cityID: e.state.player.cityID) else { throw XCTSkip("could not start") }
+        guard case .success(let id) = e.startCompany(tradeID: trade, cityID: e.state.player.cityID) else { throw SetupFailure("could not start") }
         for _ in 0..<weeks { e.week() }
         var extra = 0
         while e.state.company(id)?.status != .open, extra < 40 { e.week(); extra += 1 }
@@ -25,7 +25,7 @@ final class NewItemOptionsTests: XCTestCase {
             guard let i = s.companyIndex(id), !s.companies[i].staff.isEmpty else { return }
             s.companies[i].staff[0].set("duty", NewItemOptions.advisorRole)
         }
-        guard e.hasMarketAdvisor(companyID: id) else { throw XCTSkip("no staff to give the duty") }
+        guard e.hasMarketAdvisor(companyID: id) else { throw SetupFailure("no staff to give the duty") }
     }
 
     func testOptionsAreCompanySpecificAndStable() throws {

@@ -81,10 +81,6 @@ public enum Gates {
         return n
     }
 
-    public static func netWorthLimit(_ s: GameState, data: GameData) -> Double {
-        data.countries.resolve(s.homeCountryCode, orHome: s.homeCountryCode).medianMonthlyWage * richMultiple
-    }
-
     public static func reviewOpen(_ s: GameState) -> Bool { s.week >= 52 }
 
     public static func isOpen(_ g: Gate, _ s: GameState, data: GameData) -> Bool {

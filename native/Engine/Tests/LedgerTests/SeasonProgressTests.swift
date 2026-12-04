@@ -127,14 +127,14 @@ final class SeasonProgressTests: XCTestCase {
         var p = SeasonPass(today: start2 - 1)
         p.observe(PlayerLevel.profile(of: e.state), today: start2 - 1)
         _ = p.claimAll(isPlus: false, today: start2 - 1)
-        let open: Int = p.unclaimedFree
+        let open: [String] = p.earnedUnclaimed
         XCTAssertEqual(p.seasonNumber, 1)
         award(&e, 100, day: start2)
         p.observe(PlayerLevel.profile(of: e.state), today: start2)
         XCTAssertEqual(p.seasonNumber, 2)
         XCTAssertEqual(p.xp, 100, "XP earned after midnight belongs to the new season")
         XCTAssertTrue(p.claimed.isEmpty)
-        XCTAssertEqual(p.missedFree, open)
+        XCTAssertEqual(p.settlement, SeasonSettlement(season: 1, keys: open))
     }
 
     func testTheSeasonChangesWhileOfflineAcrossSeveralSeasons() throws {
@@ -204,7 +204,7 @@ final class SeasonProgressTests: XCTestCase {
         XCTAssertTrue(p.follow(serverSeason: 1))
         XCTAssertEqual(p.seasonNumber, 1)
         XCTAssertFalse(p.follow(serverSeason: 1))
-        XCTAssertNil(p.missedFree, "going back does not invent a missed note")
+        XCTAssertNil(p.settlement, "going back does not grant anything")
     }
 
     func testExpiredSeasonRewardsCannotBeClaimed() {
@@ -260,17 +260,5 @@ final class SeasonProgressTests: XCTestCase {
             TrustedClock.sync(serverTime: lastSecond + 1, uptime: 0)
             XCTAssertEqual(SeasonPass.seasonIndex(today: TrustedClock.utcDay(uptime: 0)), 1, id)
         }
-    }
-
-    func testTheEngineCountsAnsweredDecisionsAndDays() throws {
-        var e = try GameEngine.newGame(countryCode: "NO", playerName: "T", seed: 3)
-        let before: Int = MissionCounters.counters(e.state)["advance"] ?? 0
-        _ = e.nextDay()
-        XCTAssertEqual(MissionCounters.counters(e.state)["advance"], before + 1)
-        e.update { s, _, _ in MissionCounters.noteAnswer(&s, decision: true); MissionCounters.noteAnswer(&s, decision: false) }
-        let c: [String: Int] = MissionCounters.counters(e.state)
-        XCTAssertEqual(c["decision"], 1)
-        XCTAssertEqual(c["event"], 1)
-        XCTAssertEqual(c["answered"], 2)
     }
 }

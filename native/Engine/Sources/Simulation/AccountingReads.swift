@@ -190,18 +190,6 @@ public extension GameEngine {
         return true
     }
 
-    @discardableResult
-    mutating func sendDraftInvoice(companyID: Int, number: String) -> Bool {
-        var ok = false
-        update { s, _, _ in
-            guard let i = s.companyIndex(companyID) else { return }
-            var c = s.companies[i]
-            ok = InvoiceBook.send(&c, number: number, week: s.week)
-            if ok { s.companies[i] = c }
-        }
-        return ok
-    }
-
     func supplierRecords(companyID: Int, search: String = "") -> [SupplierRecord]? {
         guard let co = state.company(companyID) else { return nil }
         let tx = ledgerTransactions(co)

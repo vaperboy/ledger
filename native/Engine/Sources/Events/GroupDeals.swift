@@ -5,10 +5,6 @@ import Finance
 import Businesses
 
 public enum GroupDeals {
-    static func writeGroup(_ s: inout GameState, _ id: String, _ g: JSONValue) {
-        guard s.rest[StateKey.rivalGroups] != nil else { return }
-        s.rest[StateKey.rivalGroups]!["g"][id] = g
-    }
     static func logMove(_ g: inout JSONValue, week: Int, _ text: String, country: String) {
         var mv = g["mv"].array
         mv.insert(.object(["w": .number(Double(week)), "t": .string(text), "cc": .string(country)]), at: 0)
@@ -18,15 +14,6 @@ public enum GroupDeals {
     static func pay(_ g: inout JSONValue, _ amount: Double) {
         g["cash"] = .number(g["cash"].double - jsRound(amount))
         if g["cash"].double < 0 { g["debt"] = .number(g["debt"].double - g["cash"].double); g["cash"] = 0 }
-    }
-
-    @discardableResult
-    public static func sellToGroup(_ s: inout GameState, companyIndex i: Int, groupID: String, price: Double, data: GameData, context fc: FinanceContext) -> Bool {
-        guard GroupStakes.group(s, id: groupID) != nil, s.companies[i].status.isLive else { return false }
-        let co = s.companies[i]
-        guard let g = GroupStakes.group(s, id: groupID), CompanySale.complete(&s, companyIndex: i, buyer: g["name"].string, price: price, data: data, context: fc) != nil else { return false }
-        RivalGroups.completeSale(&s, groupID: groupID, company: co, price: price, data: data)
-        return true
     }
 
     public struct Stake: Identifiable, Equatable {

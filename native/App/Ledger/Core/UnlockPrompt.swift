@@ -28,7 +28,6 @@ extension GameStore {
         case .luxury: return { self.openApp(.luxury) }
         case .phone: return { self.selectTab(.phone) }
         case .store: return { self.openStore() }
-        case .goals: return { self.openApp(.goals) }
         case .rankings: return { self.openApp(.rankings) }
         case .invest: return { self.openApp(.market) }
         case .suppliers:
@@ -37,7 +36,6 @@ extension GameStore {
         case .auctions: return { self.openApp(.marketplace, tab: .auctions) }
         case .desk: return { self.openApp(.desk) }
         case .exchange: return { self.openApp(.market) }
-        case .government, .politics: return AdminAccess.isAdmin ? { self.openApp(.admin) } : nil
         case .ventures: return { self.openVentures() }
         case .marketing:
             guard let id = first else { return nil }

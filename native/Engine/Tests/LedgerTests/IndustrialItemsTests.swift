@@ -24,7 +24,7 @@ final class IndustrialItemsTests: XCTestCase {
             Payments.injectCash(&s, companyID: id, amount: (est?.total ?? 1_000_000) * 1.3)
             _ = CompanySetup.quickSetup(&s, companyID: id, data: data)
         }
-        guard id != 0 else { throw XCTSkip("could not start \(trade)") }
+        guard id != 0 else { throw SetupFailure("could not start \(trade)") }
         for _ in 0..<weeks { e.w4week() }
         return (e, id)
     }

@@ -7,19 +7,6 @@ public extension GameEngine {
 
     func accountSupplyCandidates(buyer: Int, kind: String) -> [AccountSupply.Candidate] { AccountSupply.candidates(state, buyer: buyer, kind: kind, data: data) }
     func accountSupplyLink(buyer: Int, kind: String) -> AccountSupply.Link? { AccountSupply.link(state, buyer: buyer, kind: kind) }
-    func accountSupplyLinks() -> [AccountSupply.Link] { AccountSupply.links(state) }
-
-    func absorbRivalExtraCost(how: RivalAbsorb.How, price: Double) -> Double { RivalAbsorb.extraCost(how, price: price) }
-
-    @discardableResult
-    mutating func absorbRival(companyID: Int, rivalID: Int, price: Double, how: RivalAbsorb.How) -> RivalAbsorb.Outcome {
-        var r = RivalAbsorb.Outcome.failed("Nothing happened.")
-        update { s, d, c in
-            r = RivalAbsorb.absorb(&s, companyID: companyID, rivalID: rivalID, price: price, how: how, data: d, context: c)
-            if case .ok = r { Ambitions.countEvent(&s, "buy") }
-        }
-        return r
-    }
 
     @discardableResult
     mutating func openBranchNextToRival(companyID: Int, rivalID: Int) -> RivalAbsorb.BranchResult {
