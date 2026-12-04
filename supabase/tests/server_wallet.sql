@@ -213,6 +213,7 @@ begin
   r := public.claim_login_day();
   if (r ->> 'count')::int <> 2 then raise exception 'streak did not grow: %', r - 'state'; end if;
 
+  insert into public.leaderboard_entries (user_id, net_worth, trading_result, game_week) values (c, 1000000, 0, 1000);
   r := public.claim_level_gold(80);
   if (r ->> 'paidTo')::int <> 30 then raise exception 'level gold went past 30 levels a day: %', r - 'state'; end if;
   g := (select sum(gold) from private.store_level_rewards where level <= 30);
