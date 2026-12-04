@@ -15,8 +15,9 @@ struct MBCashPill: View {
                 MBRollingFigure(value: amount, currency: currency, role: .smallFigure, kind: .amount, feedback: false)
             }
         }
+        .fixedSize(horizontal: true, vertical: false)
         .padding(.horizontal, MB.Space.m)
-        .frame(height: 36)
+        .frame(minHeight: 36)
         .mbGlass(Capsule())
         .overlay(Capsule().strokeBorder(MB.brassEdge, lineWidth: 1))
         .accessibilityElement(children: .ignore)

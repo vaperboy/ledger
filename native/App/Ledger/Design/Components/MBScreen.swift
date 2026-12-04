@@ -181,11 +181,11 @@ struct MBHeader: View {
                 VStack(alignment: .leading, spacing: 0) {
                     Text(title)
                         .mbText(.screenTitle)
-                        .lineLimit(1)
+                        .lineLimit(2)
                         .mbTravelTarget(id: travelID)
                         .accessibilityAddTraits(.isHeader)
                     if !caption.isEmpty {
-                        Text(caption).mbText(.caption, color: MB.inkSoft).lineLimit(1)
+                        Text(caption).mbText(.caption, color: MB.inkSoft).lineLimit(2)
                     }
                 }
                 .opacity(titleVisible ? 1 : 0)
@@ -201,12 +201,17 @@ struct MBHeader: View {
                         avatar(info)
                         VStack(alignment: .leading, spacing: 1) {
                             Text(info.name).mbText(.screenTitle).lineLimit(1)
-                            HStack(spacing: 6) {
-                                Text("Level \(info.level)").mbText(.caption, color: MB.brass).fontWeight(.semibold)
-                                Circle().fill(MB.inkFaint).frame(width: 3, height: 3)
-                                Text(info.date).mbText(.caption, color: MB.inkSoft)
+                            ViewThatFits(in: .horizontal) {
+                                HStack(spacing: 6) {
+                                    levelText(info)
+                                    Circle().fill(MB.inkFaint).frame(width: 3, height: 3)
+                                    dateText(info)
+                                }
+                                VStack(alignment: .leading, spacing: 1) {
+                                    levelText(info)
+                                    dateText(info)
+                                }
                             }
-                            .lineLimit(1)
                         }
                     }
                 }
@@ -223,6 +228,14 @@ struct MBHeader: View {
                 if info.showsGold { MBGoldPill(id: "home") }
             }
         }
+    }
+
+    private func levelText(_ info: MBHomeHeaderInfo) -> some View {
+        Text("Level \(info.level)").mbText(.caption, color: MB.brass).fontWeight(.semibold).lineLimit(1)
+    }
+
+    private func dateText(_ info: MBHomeHeaderInfo) -> some View {
+        Text(info.date).mbText(.caption, color: MB.inkSoft).lineLimit(1)
     }
 
     private func avatar(_ info: MBHomeHeaderInfo) -> some View {

@@ -172,6 +172,8 @@ struct RecapSummary: Equatable, Sendable, Identifiable {
         if let weeks = health.compactMap({ (h: CompanyHealth) -> Int? in h.cashLastsWeeks }).min() {
             out.append(RecapCardSummary(id: "runway", title: "Cash runway", line: CompanyFigures.runwayText(weeks: Double(weeks)),
                                         figure: r.group.cashEnd, figureKind: .amount, crest: nil, isRecord: false))
+        } else {
+            out.append(RecapCardSummary(id: "cash", title: "Cash", line: "In the bank", figure: r.group.cashEnd, figureKind: .amount, crest: nil, isRecord: false))
         }
         if let record = recap?.record {
             out.append(RecapCardSummary(id: "records", title: "Record", line: record, figure: headline, figureKind: .change, crest: nil, isRecord: true))

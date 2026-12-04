@@ -5,6 +5,8 @@ final class AccessibilityAuditTests: XCTestCase {
 
     static let routes: [String] = ["home", "group", "startups", "phone", "store", "app:bank", "stats", "app:market", "app:inbox", "app:news", "app:desk", "app:competition", "app:rankings", "world:overview", "app:airStay", "app:techPro", "app:atlas", "app:luxury", "app:marketplace", "app:auctions", "app:profile", "cabinet", "seasonPass", "company:cafe", "company:cafe:customers", "company:cardealer:salesMarket", "hire:cafe", "entity:0:boardroom", "suppliers", "newCompany", "paywall", "galleryStates"]
 
+    static let auditTimedOut: Int = -56
+
     override func setUp() {
         continueAfterFailure = true
     }
@@ -50,15 +52,21 @@ final class AccessibilityAuditTests: XCTestCase {
             open(route)
             var lines: [String] = []
             var failing: Int = 0
-            do {
-                try app.performAccessibilityAudit(for: types) { issue in
-                    lines.append(self.line(issue))
-                    if !self.ignorable(issue) { failing += 1 }
-                    return true
+            for attempt in 1...2 {
+                lines = []
+                failing = 0
+                do {
+                    try app.performAccessibilityAudit(for: types) { issue in
+                        lines.append(self.line(issue))
+                        if !self.ignorable(issue) { failing += 1 }
+                        return true
+                    }
+                    break
+                } catch {
+                    lines.append(String(describing: error))
+                    failing += 1
+                    if (error as NSError).code != Self.auditTimedOut || attempt == 2 { break }
                 }
-            } catch {
-                lines.append(String(describing: error))
-                failing += 1
             }
             let attachment = XCTAttachment(string: lines.joined(separator: "\n"))
             attachment.name = "ax-\(route).txt"

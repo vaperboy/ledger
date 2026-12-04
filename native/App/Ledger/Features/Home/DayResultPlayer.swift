@@ -117,9 +117,22 @@ final class DayResultPlayer {
 
     func play(_ b: DayResultBrief, reduced: Bool) async {
         brief = b
+        withAnimation(MBMotion.enter) {
+            stage = .counting
+            key = b.key
+            day = b.day
+            currency = b.currency
+            hasFigures = true
+            effect = nil
+            mood = b.mood
+            headline = b.headline
+        }
+        customers = b.customers
+        cash = b.cash
+        let started: Date = Date()
         let task: Task<Void, Never> = Task { @MainActor [weak self] in
             guard let self else { return }
-            await self.run(b, reduced: reduced)
+            await self.run(b, reduced: reduced, started: started)
         }
         script = task
         await task.value
@@ -178,20 +191,8 @@ final class DayResultPlayer {
         return !Task.isCancelled
     }
 
-    private func run(_ b: DayResultBrief, reduced: Bool) async {
-        let started: Date = Date()
-        withAnimation(MBMotion.enter) {
-            stage = .counting
-            key = b.key
-            day = b.day
-            currency = b.currency
-            hasFigures = true
-            effect = nil
-            mood = b.mood
-            headline = b.headline
-        }
-        customers = b.customers
-        cash = b.cash
+    private func run(_ b: DayResultBrief, reduced: Bool, started: Date) async {
+        guard !Task.isCancelled else { return }
         if reduced {
             guard await pause(DayResultTiming.reduced) else { return }
         } else {

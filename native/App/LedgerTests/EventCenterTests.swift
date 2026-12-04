@@ -6,12 +6,14 @@ import Simulation
 final class EventCenterTests: XCTestCase {
     private func toast(_ text: String) -> MBEvent { .toast(text, tone: .neutral) }
 
-    func testAtMostTwoToastsVisible() {
+    func testOneToastVisibleAtATime() {
         let c = MBEventCenter()
         c.post(toast("one"))
         c.post(toast("two"))
         c.post(toast("three"))
-        XCTAssertEqual(c.toasts.count, 2)
+        XCTAssertEqual(c.toasts.map(\.text), ["one"])
+        c.dismissToast(c.toasts[0].id)
+        XCTAssertEqual(c.toasts.map(\.text), ["two"])
     }
 
     func testSameTextWithinThreeSecondsIsOne() {
@@ -24,7 +26,7 @@ final class EventCenterTests: XCTestCase {
     func testMoreThanFourWaitingCollapse() {
         let c = MBEventCenter()
         for i in 1...7 { c.post(toast("line \(i)")) }
-        XCTAssertEqual(c.toasts.count, 2)
+        XCTAssertEqual(c.toasts.count, 1)
         c.dismissToast(c.toasts[0].id)
         XCTAssertEqual(c.toasts.last?.text, "5 more updates")
     }

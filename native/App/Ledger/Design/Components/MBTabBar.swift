@@ -53,7 +53,7 @@ struct MBTabBar: View {
         let on = tab == selection
         let isLocked = locked.contains(tab)
         let count = isLocked ? 0 : (badges[tab] ?? 0)
-        let tint: Color = isLocked ? MB.inkFaint : (on ? MB.brassHi : MB.ink.opacity(0.66))
+        let tint: Color = isLocked ? MB.inkSoft : (on ? MB.brassHi : MB.ink.opacity(0.82))
         Button {
             tap(tab, selected: on, isLocked: isLocked)
         } label: {
@@ -69,8 +69,9 @@ struct MBTabBar: View {
                     }
                 Text(tab.title)
                     .mbText(.micro, color: tint)
-                    .fontWeight(on ? .bold : .regular)
+                    .fontWeight(on ? .bold : nil)
                     .lineLimit(1)
+                    .dynamicTypeSize(...DynamicTypeSize.xLarge)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background {
@@ -83,6 +84,10 @@ struct MBTabBar: View {
             if tab == .custom { MBRewardFlight.shared.storeTabFrame = frame }
         }
         .coachAnchor(tab == .custom ? CoachStop.customTab : CoachStop.tabItem(tab.rawValue))
+        .accessibilityShowsLargeContentViewer {
+            MBIconView(isLocked ? .lock : tab.mbIcon, size: 22, color: tint)
+            Text(tab.title)
+        }
         .accessibilityLabel(tab.title)
         .accessibilityValue(count > 0 ? "\(count) new" : "")
         .accessibilityHint(isLocked ? "Locked." : "")
