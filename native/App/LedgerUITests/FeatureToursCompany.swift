@@ -128,13 +128,14 @@ extension FeatureToursTests {
         }
         step("team: a worker profile opens from the roster and closing it returns to Team") {
             guard openCompany("Caf"), tapID("company-tab-team") else { return .skip("no company / Team section") }
-            pause(1.2)
-            treeDiag("team section before the roster search")
-            if let group = bringIn({ $0.type == .button && $0.id.hasPrefix("team-group-") }, wait: 4, search: true) {
+            let groupTile: (Hit) -> Bool = { $0.type == .button && $0.id.hasPrefix("team-group-") }
+            let workerTile: (Hit) -> Bool = { $0.type == .button && $0.id.hasPrefix("team-worker-") }
+            let shownGroup: Hit? = find(wait: 4) { groupTile($0) || workerTile($0) }.flatMap { groupTile($0) ? $0 : nil }
+            if let group = shownGroup ?? (find(workerTile) == nil ? bringIn(groupTile, wait: 1, search: true) : nil) {
                 touch(group)
-                guard tapWhere(wait: 2, { $0.type == .button && $0.id.hasPrefix("team-worker-") && $0.frame.minY >= group.frame.maxY - 2 }) else { return .fail("the role group did not list anyone") }
+                guard tapWhere(wait: 2, { workerTile($0) && $0.frame.minY >= group.frame.maxY - 2 }) else { return .fail("the role group did not list anyone") }
             } else {
-                guard let worker = bringIn({ $0.type == .button && $0.id.hasPrefix("team-worker-") }, wait: 4, search: true) else { return .fail("the roster shows no role group and no worker: \(signature().text)") }
+                guard let worker = bringIn(workerTile, wait: 1, search: true) else { return .fail("the roster shows no role group and no worker: \(signature().text)") }
                 touch(worker)
             }
             guard popupUp(3) else { return .fail("the worker profile did not open: \(signature().text)") }
@@ -305,7 +306,7 @@ extension FeatureToursTests {
         roundTrip("sales: Marketing popup closes and keeps Sales", prepare: { openCompany("Caf") && tapID("company-tab-sales") }) { tapID("sales-marketing", search: true) }
         step("marketing: switching a channel on shows its effect, switching it off again") {
             guard openCompany("Caf"), tapID("company-tab-sales"), tapID("sales-marketing", search: true), popupUp(2) else { return .skip("Marketing not reachable") }
-            guard let sw = bringIn({ $0.type == .button && $0.value == "Off" && $0.enabled }, wait: 2) else { closePopup(); return .skip("no channel that can be switched on") }
+            guard let sw = bringIn({ $0.type == .button && $0.value == "Off" && $0.enabled }, wait: 2, search: true) else { closePopup(); return .skip("no channel that can be switched on") }
             let before: String = readout()
             touch(sw)
             pause(1)

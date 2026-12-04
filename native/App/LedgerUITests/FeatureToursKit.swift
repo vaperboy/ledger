@@ -423,12 +423,25 @@ class FeatureTourCase: XCTestCase {
     func scrollToFind(_ pred: (Hit) -> Bool) -> Hit? {
         let gutter: CGFloat = win().minX + 12
         var drags = 0
-        while drags < 5 {
+        var travelled: CGFloat = 0
+        var previous: [Hit] = hits()
+        while drags < 12 {
             dragPage(-380, x: gutter)
             drags += 1
             if let h = find(pred) { return h }
+            let now: [Hit] = hits()
+            let moved: CGFloat = scrollShift(previous, now)
+            previous = now
+            if moved < 8 { break }
+            travelled += moved
         }
-        for _ in 0..<drags { dragPage(380, x: gutter) }
+        var back = 0
+        while travelled > 16 && back < 12 {
+            let d: CGFloat = min(380, travelled - 6)
+            dragPage(d, x: gutter)
+            travelled -= d
+            back += 1
+        }
         return nil
     }
 
@@ -830,7 +843,7 @@ class FeatureTourCase: XCTestCase {
                 if r.minY >= barTop - 1 { hidden.append(String(h.label.prefix(30))); continue }
                 if r.maxY > lowestMax { lowestMax = r.maxY; lowestLabel = h.label }
             }
-            let key: String = "\(lowestLabel)@\(Int(lowestMax))#\(hidden.count)"
+            let key: String = "\(lowestLabel)@\(Int(lowestMax))#\(hidden.joined(separator: "|"))"
             if key == last {
                 if !hidden.isEmpty {
                     verdict = "\(hidden.count) element(s) end under the tab bar, e.g. '\(hidden[0])'"

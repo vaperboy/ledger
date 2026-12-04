@@ -255,8 +255,6 @@ extension FeatureToursTests {
             if find(wait: 1, { $0.id == "ticket-refusal" }) != nil { return .fail("the ticket refused 500: \(signature().text)") }
             guard let go = find(wait: 3, { $0.id == "confirm-go" || ($0.label.hasPrefix("Hold to buy") && $0.frame.height >= 30) }) else { return .fail("no hold-to-buy button on the ticket: " + tabState()) }
             _ = hold(go, 1.6)
-            pause(0.8)
-            treeDiag("market invest right after the hold")
             guard find(wait: 6, { $0.label.localizedCaseInsensitiveContains("Filled") }) != nil || !popupUp(2) else { return .fail("holding did not fill the order: \(signature().text)") }
             var n = 0
             while popupUp(1) && n < 3 { closePopup(); n += 1 }
@@ -338,8 +336,15 @@ extension FeatureToursTests {
             return health("store plans")
         }
         roundTrip("luxury: item sheet closes and keeps the showroom", prepare: { openPhoneApp("Luxury") }) { tapID("luxury-hero", wait: 2) }
-        roundTrip("market: open a listing -> deal popup closes and keeps the listing", prepare: { openPhoneApp("Marketplace") && tapPrefix("mk-listing-", wait: 5) }) {
-            tapID("mk-message", wait: 3) && tapID("mk-discuss", wait: 3)
+        step("market: Discuss price on a listing answers in its chat and keeps the listing") {
+            guard openPhoneApp("Marketplace"), tapPrefix("mk-listing-", wait: 5) else { return .skip("no listing in the Marketplace") }
+            guard tapID("mk-message", wait: 3) else { return .fail("the listing has no Message button: \(signature().text)") }
+            let before: Set<String> = Set(hits().filter { $0.type == .staticText }.map { $0.label })
+            guard tapID("mk-discuss", wait: 6) else { return .skip("the seller offers no Discuss price") }
+            let answered: Bool = find(wait: 8, { (h: Hit) -> Bool in h.type == .staticText && !h.label.isEmpty && !before.contains(h.label) }) != nil
+            if popupUp(1) { return .fail("Discuss price opened a popup instead of answering in the chat") }
+            guard answered else { return .fail("the seller did not answer Discuss price: \(signature().text)") }
+            return has(Self.backID, wait: 2) ? health("marketplace haggle", clip: false) : .fail("Discuss price left the listing: \(signature().text)")
         }
         step("news: the business paper link opens and Back returns") {
             guard openPhoneApp("Inbox"), tapID("phone-tab-News", wait: 3), tapID("news-paper-link", wait: 4) else { return .skip("no paper link") }

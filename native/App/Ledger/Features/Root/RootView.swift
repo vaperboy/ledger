@@ -28,9 +28,8 @@ struct RootView: View {
                 }
             }
             .environment(\.mbArrival, LaunchState.shared.arrivalPending)
-            .accessibilityHidden(FoundingCenter.shared.isActive)
             if LaunchState.shared.phase != .done || store.isLoadingSave { LaunchLine().transition(.opacity) }
-            if FoundingCenter.shared.isActive { FoundingMoment().transition(.identity).zIndex(10) }
+            if FoundingCenter.shared.isActive { FoundingMoment().accessibilityAddTraits(.isModal).transition(.identity).zIndex(10) }
         }
         .animation(MBMotion.resolved(.fade, motion), value: store.isLoadingSave)
         .onAppear { TestHookRunner.online = online }

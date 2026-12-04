@@ -15,7 +15,7 @@ struct HomeScreen: View {
     @State private var showAll = false
 
     var body: some View {
-        MBScroll {
+        MBScroll(lazy: false) {
             MBCardGrid(items: summary.items(hasResult: store.dayResult.hasResult)) { (item: MBGridItem) in cell(item) }
         }
         .safeAreaInset(edge: .top, spacing: 0) {
