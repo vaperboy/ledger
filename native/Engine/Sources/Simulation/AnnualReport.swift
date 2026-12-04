@@ -59,7 +59,7 @@ public enum AnnualReports {
         list.append(report)
         s.rest[key] = .array(list.suffix(kept).map { Reports.write($0) })
         s.addMessage(from: "Annual report", title: "Your annual report for \(year) is ready",
-                     body: "The group's year in one page, with a letter in your name. Open Stats, then Annual reports.", tone: "good", sev: 1)
+                     body: "The group's year in one page, with a letter in your name, is in your year-end recap.", tone: "good", sev: 1)
     }
 
     static func make(_ yr: PeriodReport, year: Int, author: String, hist: [QuarterRecord], cur: Currency) -> AnnualReport {
