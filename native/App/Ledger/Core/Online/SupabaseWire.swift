@@ -167,7 +167,7 @@ enum SupabaseWire {
         case "has_bids": return .rejected("Someone has bid, so the listing cannot be taken back.")
         case "already_listed": return .rejected("This is already on offer.")
         case "gift_limit": return .rejected("You have already sent a gift today.")
-        case "link_account": return .rejected("Sign in with Apple or Google to send gifts.")
+        case "link_account": return .linkAccount
         case "invalid_gift": return .rejected("That piece cannot be sent.")
         case "not_yours": return .rejected("That is not yours.")
         case "linked_account", "linked_parties", "linked_to_founder": return .rejected("Deals between accounts of the same person are not allowed.")

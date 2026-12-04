@@ -109,7 +109,12 @@ protocol SupplyMarketService: AnyObject {
     }
     private var hydratedFor: Int?
 
-    init(service: SupplyMarketService = MockSupplyMarketService()) {
+    static func makeService() -> SupplyMarketService {
+        if let server = OnlineBackend.shared as? SupabaseOnlineService { return SupabaseSupplyMarketService(online: server) }
+        return MockSupplyMarketService()
+    }
+
+    init(service: SupplyMarketService = SupplyMarketStore.makeService()) {
         self.service = service
         service.onChange = { [weak self] in self?.touch() }
     }
