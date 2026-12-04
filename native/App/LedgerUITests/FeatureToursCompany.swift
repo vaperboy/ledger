@@ -266,7 +266,7 @@ extension FeatureToursTests {
             let moved: Bool = readout() != before
             var problems: [String] = []
             if !moved { problems.append("the price readout did not change when the slider was dragged") }
-            if popupUp() { problems.append("the price change raised a popup"); closePopup(prefer: ["item-price-done"]) }
+            if hits().filter({ (h: Hit) -> Bool in h.id == "popup-card" }).count > 1 || (popupUp() && !has("item-price-bar")) { problems.append("the price change raised a popup"); closePopup(prefer: ["item-price-done"]) }
             if let sl2 = hit("item-price-bar") {
                 o.withOffset(CGVector(dx: sl2.frame.minX + sl2.frame.width * 0.7, dy: sl2.frame.midY)).press(forDuration: 0.2, thenDragTo: o.withOffset(CGVector(dx: sl2.frame.minX + sl2.frame.width * 0.45, dy: sl2.frame.midY)))
                 pause(0.8)
@@ -294,9 +294,9 @@ extension FeatureToursTests {
             closePopup(prefer: ["item-price-done"]); _ = waitPopupGone(3)
             return changed ? .pass() : .fail("typing a price and return did not change the item popup")
         }
-        roundTrip("sales: Marketing popup closes and keeps Sales", prepare: { openCompany("Caf") && tapID("company-tab-sales") }) { tapID("sales-marketing") }
+        roundTrip("sales: Marketing popup closes and keeps Sales", prepare: { openCompany("Caf") && tapID("company-tab-sales") }) { tapID("sales-marketing", search: true) }
         step("marketing: switching a channel on shows its effect, switching it off again") {
-            guard openCompany("Caf"), tapID("company-tab-sales"), tapID("sales-marketing"), popupUp(2) else { return .skip("Marketing not reachable") }
+            guard openCompany("Caf"), tapID("company-tab-sales"), tapID("sales-marketing", search: true), popupUp(2) else { return .skip("Marketing not reachable") }
             guard let sw = bringIn({ $0.type == .button && $0.value == "Off" && $0.enabled }, wait: 2) else { closePopup(); return .skip("no channel that can be switched on") }
             let before: String = readout()
             touch(sw)
@@ -313,7 +313,7 @@ extension FeatureToursTests {
         step("sales: Add item opens and closes back to Sales") {
             guard openCompany("Caf"), tapID("company-tab-sales") else { return .skip("no company / Sales section") }
             let before: TourSig = signature()
-            guard tapID("sales-add-item") else { return .skip("no Add item button") }
+            guard tapID("sales-add-item", search: true) else { return .skip("no Add item button") }
             if popupUp(2) { let raw = rawProblems("add item"); closePopup(); _ = waitPopupGone(3); return before.same(signature(), strictText: false) ? (raw.isEmpty ? .pass("popup") : .fail(raw.joined(separator: "; "))) : .fail("closing changed the screen: \(signature().text)") }
             let h: R = health("sales add item")
             _ = tapBack()

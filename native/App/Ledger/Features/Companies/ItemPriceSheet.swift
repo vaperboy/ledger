@@ -174,6 +174,8 @@ struct ItemPriceSheet: View {
                 } else {
                     Button { MBHaptics.play(.tick); typed = PriceInput.text(draft, currency: cur); typing = true } label: {
                         MBRollingFigure(value: draft, currency: cur, role: .bigFigure, kind: .amount, feedback: false)
+                            .frame(minWidth: MB.Space.touch, minHeight: MB.Space.touch, alignment: .leading)
+                            .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     .accessibilityHint("Type a price")

@@ -364,8 +364,21 @@ class FeatureTourCase: XCTestCase {
 
     func band(_ hs: [Hit]) -> (top: CGFloat, bottom: CGFloat) {
         let w: CGRect = win()
+        if let card = hs.first(where: { $0.id == "popup-card" }) {
+            return (w.minY + 52, min(card.frame.maxY, w.maxY - 24) - 2)
+        }
         let bar: CGFloat = hs.filter { $0.id.hasPrefix("tab-") && $0.type == .button }.map { $0.frame.minY }.min() ?? (w.maxY - 24)
         return (w.minY + 52, min(bar, w.maxY - 24) - 2)
+    }
+
+    func scrollRoom(_ hs: [Hit]) -> (top: CGFloat, bottom: CGFloat)? {
+        let w: CGRect = win()
+        let b = band(hs)
+        let areas: [CGRect] = hs.filter { (h: Hit) -> Bool in [.scrollView, .collectionView, .table].contains(h.type) }
+            .map { (h: Hit) -> CGRect in h.frame.intersection(CGRect(x: w.minX, y: b.top, width: w.width, height: b.bottom - b.top)) }
+            .filter { (r: CGRect) -> Bool in !r.isNull && r.width >= w.width / 2 && r.height >= 160 }
+        guard let top = areas.map(\.minY).max(), let bottom = areas.map(\.maxY).min(), bottom - top >= 100 else { return nil }
+        return (top, bottom)
     }
 
     func find(wait: TimeInterval = 0, _ pred: (Hit) -> Bool) -> Hit? {
@@ -397,7 +410,9 @@ class FeatureTourCase: XCTestCase {
 
     func dragPage(_ dy: CGFloat, x: CGFloat? = nil) {
         let w: CGRect = win()
-        let from: CGFloat = dy < 0 ? w.minY + w.height * 0.68 : w.minY + w.height * 0.32
+        let room = scrollRoom(hits())
+        let low: CGFloat = w.minY + w.height * 0.68, high: CGFloat = w.minY + w.height * 0.32
+        let from: CGFloat = dy < 0 ? min(low, (room?.bottom ?? low + 30) - 30) : max(high, (room?.top ?? high - 30) + 30)
         let o: XCUICoordinate = app.coordinate(withNormalizedOffset: .zero)
         let start: XCUICoordinate = o.withOffset(CGVector(dx: x ?? w.midX, dy: from))
         let stop: XCUICoordinate = o.withOffset(CGVector(dx: x ?? w.midX, dy: from + dy))

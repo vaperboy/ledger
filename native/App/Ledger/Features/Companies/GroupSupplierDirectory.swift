@@ -34,13 +34,16 @@ struct SupplierDirectorySummary: ScreenSummary {
 
     @MainActor static func make(_ e: GameEngine, market: SupplyMarketStore) -> SupplierDirectorySummary {
         let hasRules: Bool = e.groupSupplierInputs().contains { e.groupSupplierRule(input: $0.id) != nil }
+        let today: Int = SupplyMarketStore.today(e)
         let lines: [Line] = e.state.liveCompanies.map { (c: Company) -> Line in
             let open: [SupplyOffers.Offer] = e.supplyOffers(companyID: c.id).filter { (o: SupplyOffers.Offer) -> Bool in o.isOpen }
             let needs: [Need] = e.supplyLines(companyID: c.id).flatMap { (g: SupplyGroup) -> [SupplyRow] in g.rows }
                 .filter { (r: SupplyRow) -> Bool in r.governed == nil && r.isGoods }
                 .map { (r: SupplyRow) -> Need in
                     let listed: [SupplyListing] = market.service.listings(lineID: r.id)
-                        .filter { (l: SupplyListing) -> Bool in !l.paused && l.stopsDay == nil && e.playerSupplyAllowed(companyID: c.id, listing: l) }
+                        .filter { (l: SupplyListing) -> Bool in
+                            !l.paused && l.stopsDay == nil && e.playerSupplyAllowed(companyID: c.id, listing: l) && e.playerSupplyFit(companyID: c.id, listing: l, today: today) != .cannot
+                        }
                         .sorted { (a: SupplyListing, b: SupplyListing) -> Bool in
                             let aNear: Bool = a.country == c.countryCode
                             let bNear: Bool = b.country == c.countryCode

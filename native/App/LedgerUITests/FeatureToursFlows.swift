@@ -54,18 +54,24 @@ extension FeatureToursTests {
             guard goTab("Home") else { return .fail("no Home tab") }
             let before: TourSig = signature()
             guard tapID("next-day", wait: 5) else { return .skip("no next-day button") }
+            var seen: [String] = []
+            var problems: [String] = []
             for _ in 0..<6 {
-                _ = drainPopups(firstWait: 4, limit: 3)
+                let day = drainPopups(firstWait: 4, limit: 3)
+                seen += day.seen
+                problems += day.problems
+                if let r = day.reward { reward = r }
                 guard tapID("next-day", wait: 4) else { break }
             }
-            let d = drainPopups(firstWait: 75, limit: 10)
+            let d = drainPopups(firstWait: seen.contains("report-continue") ? 8 : 75, limit: 10)
+            seen += d.seen
+            problems += d.problems
             if let r = d.reward { reward = r }
-            if d.seen.isEmpty { return .fail("no report or popup within 75 s of Play week (\(signature().text))") }
+            if seen.isEmpty { return .fail("no report or popup within 75 s of Play week (\(signature().text))") }
             _ = homeVisible(3)
             let after: TourSig = signature()
-            var problems: [String] = d.problems
             if !before.same(after, strictText: false) { problems.append("screen changed: \(before.text) -> \(after.text)") }
-            return problems.isEmpty ? .pass("popups: " + d.seen.joined(separator: ",")) : .fail(problems.prefix(3).joined(separator: "; "))
+            return problems.isEmpty ? .pass("popups: " + seen.joined(separator: ",")) : .fail(problems.prefix(3).joined(separator: "; "))
         }
         step("reward: Claim closes the popup and keeps the screen") { reward }
         step("home: health after the days played") { health("Home after days", title: false) }
@@ -291,6 +297,7 @@ extension FeatureToursTests {
             return find(wait: 5, { $0.id.hasPrefix("trade-") && $0.type == .button }) != nil
         }
         func toSetup() -> Bool {
+            if has("new-company-review", wait: 1) { return true }
             guard openNewCompany(), tapWhere(wait: 4, { $0.type == .button && $0.enabled && $0.id.hasPrefix("trade-") }) else { return false }
             return tapEnabled("new-company-start", wait: 3) && has("new-company-review", wait: 4)
         }

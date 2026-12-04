@@ -59,7 +59,7 @@ final class MockSupplyMarketService: SupplyMarketService {
                                   unitFactor: (0.88 + roll("pf\(i)") * 0.3 * 100).rounded() / 100, capacityPerWeek: cap, leadDays: 1 + Int(roll("ld\(i)") * 5),
                                   minOrder: [5, 10, 20, 25][Int(roll("mo\(i)") * 4)], termsDays: SupplyMarketCatalogue.termOptions[Int(roll("tm\(i)") * 3)],
                                   linkKey: p.linkKey, record: record(i, cap: cap), isFriend: p.isFriend, country: p.country)
-            l.committedUnits = Int(Double(cap) * (0.2 + 0.6 * roll("busy\(i)")))
+            l.committedUnits = Int(Double(SupplyGuards.effectiveCapacity(l)) * (0.2 + 0.6 * roll("busy\(i)")))
             all.append(l)
             if i == 4 { failPlan[p.ownerID] = (3, .bankrupt) }
             if i == 11 { failPlan[p.ownerID] = (6, .accountDeleted) }

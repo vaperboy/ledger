@@ -21,6 +21,17 @@ extension FeatureTourCase {
         return out
     }
 
+    func listed(_ prefix: String, wait: TimeInterval = 2, excluding: [String] = []) -> [String] {
+        _ = find(wait: wait) { (h: Hit) -> Bool in h.id.hasPrefix(prefix) }
+        var out: [String] = []
+        func visit(_ n: TreeNode) {
+            if n.id.hasPrefix(prefix), !out.contains(n.id), !excluding.contains(where: { (x: String) -> Bool in n.id.hasSuffix(x) }) { out.append(n.id) }
+            for c in n.children { visit(c) }
+        }
+        visit(readTree())
+        return out
+    }
+
     func openSupplyDirectory() -> Bool {
         guard goGroup("Suppliers") else { return false }
         if hit("group-supply-each", wait: 2) != nil, !isSelected("group-supply-each") { _ = tapID("group-supply-each") }
@@ -98,7 +109,7 @@ extension FeatureToursTests {
             guard opened, tapID("company-tab-sales") else { return .skip("factory not opened") }
             var missing: [String] = []
             for (what, prefix, empty) in [("price list", "desk-price-", "desk-free"), ("requests", "desk-order-", "desk-empty-orders"), ("deliveries", "desk-delivery-", "desk-empty-deliveries")] {
-                if bringIn({ (h: Hit) -> Bool in h.id.hasPrefix(prefix) || h.id == empty }, wait: 3) == nil { missing.append(what) }
+                if bringIn({ (h: Hit) -> Bool in h.id.hasPrefix(prefix) || h.id == empty }, wait: 3, search: true) == nil { missing.append(what) }
             }
             if !missing.isEmpty { return .fail("missing on the sales desk: " + missing.joined(separator: ", ")) }
             return health("factory sales desk")
@@ -106,42 +117,42 @@ extension FeatureToursTests {
         roundTrip("factory sales desk: the price sheet opens and closes back to the desk", prepare: { openFactorySales() }) { tapWhere(wait: 3, orderButton("desk-price-")) }
         step("factory sales desk: Counter sends a price back and the request waits") {
             guard openFactorySales() else { return .skip("factory Sales not reachable") }
-            let before: Int = seen("desk-counter-", excluding: ["field", "send"]).count
+            let before: Int = listed("desk-counter-", excluding: ["field", "send"]).count
             guard before > 0 else { return .fail("no open request to counter") }
-            guard tapWhere(wait: 3, orderButton("desk-counter-")) else { return .fail("Counter is not tappable") }
+            guard tapWhere(wait: 3, search: true, orderButton("desk-counter-")) else { return .fail("Counter is not tappable") }
             guard popupUp(3) else { return .fail("Counter opened no price sheet: \(signature().text)") }
             let raw: [String] = rawProblems("desk counter")
             guard tapEnabled("desk-counter-send", wait: 3) else { closePopup(); return .fail("the counter sheet has no Send") }
             _ = waitPopupGone(4)
             pause(0.8)
-            let after: Int = seen("desk-counter-", wait: 1, excluding: ["field", "send"]).count
+            let after: Int = listed("desk-counter-", wait: 1, excluding: ["field", "send"]).count
             if !raw.isEmpty { return .fail(raw.joined(separator: "; ")) }
             return after < before ? .pass("\(before) -> \(after) open") : .fail("the request still shows Counter after sending a price (\(after))")
         }
         step("factory sales desk: Accept moves a request into the deliveries") {
             guard openFactorySales() else { return .skip("factory Sales not reachable") }
-            let before: Int = seen("desk-delivery-").count
-            guard tapWhere(wait: 3, orderButton("desk-accept-")) else { return .fail("no request to accept") }
+            let before: Int = listed("desk-delivery-").count
+            guard tapWhere(wait: 3, search: true, orderButton("desk-accept-")) else { return .fail("no request to accept") }
             if popupUp(2) { closePopup(prefer: ["confirm-go"]) }
             _ = waitPopupGone(3)
             pause(1)
-            let after: Int = seen("desk-delivery-").count
+            let after: Int = listed("desk-delivery-").count
             return after > before ? .pass("\(before) -> \(after) deliveries") : .fail("accepting added no delivery (\(before) -> \(after))")
         }
         step("factory sales desk: Decline turns a request down") {
             guard openFactorySales() else { return .skip("factory Sales not reachable") }
-            let before: Int = seen("desk-decline-").count
-            guard tapWhere(wait: 3, orderButton("desk-decline-")) else { return .fail("no request to decline") }
+            let before: Int = listed("desk-decline-").count
+            guard tapWhere(wait: 3, search: true, orderButton("desk-decline-")) else { return .fail("no request to decline") }
             if popupUp(2) { closePopup(prefer: ["confirm-go"]) }
             _ = waitPopupGone(3)
             pause(1)
-            let after: Int = seen("desk-decline-", wait: 2).count
+            let after: Int = listed("desk-decline-", wait: 2).count
             return after < before ? .pass("\(before) -> \(after) open") : .fail("declining left the request open (\(after))")
         }
         step("factory customers: the customer split shows consumers and business customers") {
             guard openCompany("Fact"), tapID("company-tab-sales") else { return .skip("factory Sales not reachable") }
             guard tapID("sales-part-customers", wait: 3) else { return .fail("no Customers part on the factory Sales") }
-            guard bringIn({ (h: Hit) -> Bool in h.id == "customer-sales" }, wait: 4) != nil else { return .fail("no customer-sales split on the factory Customers part") }
+            guard bringIn({ (h: Hit) -> Bool in h.id == "customer-sales" }, wait: 4, search: true) != nil else { return .fail("no customer-sales split on the factory Customers part") }
             return health("factory customers")
         }
         step("factory: Back returns to Home") {

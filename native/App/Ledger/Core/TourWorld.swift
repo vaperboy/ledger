@@ -49,6 +49,13 @@ enum TourWorld {
         openAllCompanies(store)
         seedSupply(store)
         seedDesk(store)
+        seedCover(store)
+    }
+
+    @MainActor private static func seedCover(_ store: GameStore) {
+        guard let e = store.engine, let company = e.state.companies.first(where: { $0.status.isLive }),
+              let cover = e.coverageOverview(companyID: company.id), cover.activeCount == 0, let policy = cover.policies.first else { return }
+        _ = store.act { $0.buyInsurance(companyID: company.id, product: policy.id, receiptCompanyID: company.id) }
     }
 
     @MainActor private static func openAllCompanies(_ store: GameStore) {
@@ -68,7 +75,8 @@ enum TourWorld {
             let today: Int = SupplyMarketStore.today(e)
             var pairs: [(row: SupplyRow, listing: SupplyListing)] = []
             for row in e.supplyLines(companyID: company.id).flatMap({ (g: SupplyGroup) -> [SupplyRow] in g.rows }) {
-                for l in market.service.listings(lineID: row.id) where e.playerSupplyAllowed(companyID: company.id, listing: l) {
+                for l in market.service.listings(lineID: row.id)
+                where e.playerSupplyAllowed(companyID: company.id, listing: l) && e.playerSupplyFit(companyID: company.id, listing: l, today: today) != .cannot {
                     pairs.append((row, l))
                 }
             }
@@ -89,7 +97,8 @@ enum TourWorld {
                 var sent = false
                 for row in rows where !sent {
                     let listings: [SupplyListing] = market.service.listings(lineID: row.id).filter { (l: SupplyListing) -> Bool in
-                        e.playerSupplyAllowed(companyID: company.id, listing: l) && (!held.contains(row.id) || market.service.contract(buyerCompanyID: company.id, lineID: row.id)?.listingID != l.id)
+                        e.playerSupplyAllowed(companyID: company.id, listing: l) && e.playerSupplyFit(companyID: company.id, listing: l, today: SupplyMarketStore.today(e)) != .cannot
+                            && (!held.contains(row.id) || market.service.contract(buyerCompanyID: company.id, lineID: row.id)?.listingID != l.id)
                     }
                     guard let l = listings.last else { continue }
                     let room: Int = max(l.minOrder, SupplyGuards.effectiveCapacity(l) - l.committedUnits)

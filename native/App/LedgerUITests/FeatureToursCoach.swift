@@ -6,7 +6,7 @@ final class FeatureCoachTours: FeatureTourCase {
         "-firstRun.tour.hint.bank", "-firstRun.tour.hint.invest"
     ].flatMap { (flag: String) -> [String] in [flag, "NO"] }
 
-    override var launchFlags: [String] { Self.baseFlags + Self.freshFlags }
+    override var launchFlags: [String] { Self.baseFlags + Self.freshFlags + ["-ui-coach-unpaced"] }
 
     private func bubbleUp(_ wait: TimeInterval = 0) -> Bool { find(wait: wait) { $0.id == "coach-bubble" } != nil }
 
