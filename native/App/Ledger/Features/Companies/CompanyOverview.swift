@@ -66,7 +66,8 @@ struct CompanyOverviewSummary: ScreenSummary {
         case ops(OpsPart)
         case tab(CompanyTab)
         case page(OverviewPage)
-        case money(CompanyMoneyPart)
+        case stats
+        case settings
         case message(Int)
         case setup
     }
@@ -83,9 +84,7 @@ struct CompanyOverviewSummary: ScreenSummary {
 
     struct TileSummary: Equatable, Sendable, Identifiable {
         var label: String
-        var value: Double?
-        var text: String?
-        var kind: MBMoney.Kind?
+        var text: String
         var sub: String
         var id: String { label }
     }
@@ -96,34 +95,26 @@ struct CompanyOverviewSummary: ScreenSummary {
     var tiles: [TileSummary]
     var series: CompanyChartSeries
     var allClearText: String
-    var currencyCode: String
 
     static let monthNames: [String] = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 
     static func make(_ e: GameEngine, companyID: Int) -> CompanyOverviewSummary {
         guard let co = e.state.company(companyID) else {
-            return CompanyOverviewSummary(status: .bust, verdict: "", issues: [], tiles: [], series: CompanyChartSeries(), allClearText: "", currencyCode: "")
+            return CompanyOverviewSummary(status: .bust, verdict: "", issues: [], tiles: [], series: CompanyChartSeries(), allClearText: "")
         }
         let h: CompanyHealth = e.companyHealth(co)
         let ops: OperationsFigures? = e.operationsFigures(companyID: co.id)
         let history: [MonthRecord] = Array(co.monthlyHistory.suffix(24))
         let labels: [String] = history.map { (r: MonthRecord) -> String in monthNames[(((r.monthIndex - 1) % 12) + 12) % 12] }
         let series = CompanyChartSeries(cash: h.cashSeries, revenue: h.revenueSeries, profit: h.profitSeries, labels: labels)
-        let lastMonth: MonthRecord? = co.monthlyHistory.last
-        let margin: String = h.marginTTM.map { (m: Double) -> String in NumberStyle.home.percentPoints(m * 100, decimals: 0) } ?? "\u{2013}"
-        var tiles: [TileSummary] = [
-            TileSummary(label: "Sales last week", value: co.lastWeekRevenue, text: nil, kind: .amount, sub: ""),
-            TileSummary(label: "Profit last month", value: lastMonth?.profit, text: lastMonth == nil ? "\u{2013}" : nil, kind: .change, sub: ""),
-            TileSummary(label: "Margin, 12 months", value: nil, text: margin, kind: nil, sub: ""),
-        ]
+        var tiles: [TileSummary] = []
         if let weeks = h.cashLastsWeeks {
-            tiles.append(TileSummary(label: "Cash lasts", value: nil, text: CompanyFigures.runwayText(weeks: Double(weeks)), kind: nil, sub: "at the current pace"))
+            tiles.append(TileSummary(label: "Cash lasts", text: CompanyFigures.runwayText(weeks: Double(weeks)), sub: "at the current pace"))
         }
         let tight: Bool = h.label == "Struggling" || h.label == "Tight"
         return CompanyOverviewSummary(
             status: co.status, verdict: verdict(co), issues: issues(e, co, h, ops), tiles: tiles, series: series,
-            allClearText: tight ? "Nothing waits for you, but margins are thin." : "Nothing needs you here.",
-            currencyCode: e.currency(for: co).country.currencyCode)
+            allClearText: tight ? "Nothing waits for you, but margins are thin." : "Nothing needs you here.")
     }
 
     private static func verdict(_ co: Company) -> String {
@@ -156,15 +147,15 @@ struct CompanyOverviewSummary: ScreenSummary {
         let setupLeft = co.status == .setup ? e.openingChecklist(companyID: co.id).filter { !$0.isDone }.count : 0
         let behind = e.state.loans.contains { $0.companyID == co.id && $0.int("miss") > 0 } || co.int("supCut") > 0 || co.int("loanCall") != 0
         if co.cash < 0 && co.status == .open {
-            out.append(IssueSummary(id: "cash", icon: .warning, tone: .loss, title: "Out of cash", sub: "Bills and wages are at risk: put money in or cut costs", action: "Open finances", target: .money(.summary)))
+            out.append(IssueSummary(id: "cash", icon: .warning, tone: .loss, title: "Out of cash", sub: "Bills and wages are at risk: put money in or cut costs", action: "Open finances", target: .stats))
         }
-        if behind { out.append(IssueSummary(id: "behind", icon: .warning, tone: .loss, title: "Behind on payments", sub: "Loans or suppliers", action: "Open finances", target: .money(.summary))) }
+        if behind { out.append(IssueSummary(id: "behind", icon: .warning, tone: .loss, title: "Behind on payments", sub: "Loans or suppliers", action: "Open finances", target: .stats)) }
         if runner.nobody { out.append(IssueSummary(id: "nobody", icon: .person, tone: .loss, title: runner.title, sub: runner.why, action: "Open Team", target: .tab(.team))) }
         for m in asks.prefix(3) {
             out.append(IssueSummary(id: "ask\(m.id)", icon: .inbox, tone: .caution, title: m.title, sub: m.from.isEmpty ? "Waiting for your answer" : "From \(m.from)", action: "Decide", target: .message(m.id)))
         }
         if setupLeft > 0 { out.append(IssueSummary(id: "setup", icon: .document, tone: .caution, title: "\(setupLeft.countText("thing")) left before opening", sub: "Documents, premises, equipment, stock", action: "Open setup", target: .setup)) }
-        if co.status == .closed { out.append(IssueSummary(id: "closed", icon: .settings, tone: .caution, title: "Closed", sub: "Reopen it or close down for good", action: "Open settings", target: .money(.settings))) }
+        if co.status == .closed { out.append(IssueSummary(id: "closed", icon: .settings, tone: .caution, title: "Closed", sub: "Reopen it or close down for good", action: "Open settings", target: .settings)) }
         if !matters.isEmpty {
             let one: Bool = matters.count == 1
             out.append(IssueSummary(id: "matters", icon: .person, tone: .caution, title: one ? matters[0].title : "\(matters.count) staff matters need you", sub: one ? matters[0].detail : "Tired staff or your manager", action: "Open Team", target: .tab(.team)))
@@ -246,17 +237,16 @@ struct CompanyOverview: View {
     var openPage: (OverviewPage) -> Void = { _ in }
     var openTab: (CompanyTab) -> Void = { _ in }
     var openOps: (OpsPart) -> Void = { _ in }
-    var openMoney: (CompanyMoneyPart) -> Void = { _ in }
+    var openStats: () -> Void = {}
 
     var body: some View {
         let co = company
         let s: CompanyOverviewSummary = store.summary("coOverview\(co.id)") { CompanyOverviewSummary.make($0, companyID: co.id) }
             ?? CompanyOverviewSummary.make(engine, companyID: co.id)
-        let currency: Currency = engine.currency(for: co)
         let trading: Bool = s.status == .open || s.status == .closed
         VStack(alignment: .leading, spacing: MB.Space.gutter) {
             MBCardGrid(items: items(s, trading: trading)) { (item: MBGridItem) in
-                cell(item, s, currency: currency)
+                cell(item, s)
             }
         }
         .onChange(of: s.issues.first?.id) { (old: String?, new: String?) in
@@ -276,15 +266,16 @@ struct CompanyOverview: View {
             out.append(MBGridItem(id: "clear", span: .full, kind: .strip, priority: 0))
         }
         if trading {
-            out.append(MBGridItem(id: "chart", span: .full, kind: .fit, priority: 1))
+            if s.series.hasHistory { out.append(MBGridItem(id: "chart", span: .full, kind: .fit, priority: 1)) }
             for n in s.tiles.indices {
-                out.append(MBGridItem(id: "tile\(n)", span: .half, kind: .half, priority: 2 + n))
+                out.append(MBGridItem(id: "tile\(n)", span: .full, kind: .fit, priority: 2 + n))
             }
         }
+        if s.status == .open { out.append(MBGridItem(id: "complaints", span: .full, kind: .fit, priority: 10)) }
         return out
     }
 
-    @ViewBuilder private func cell(_ item: MBGridItem, _ s: CompanyOverviewSummary, currency: Currency) -> some View {
+    @ViewBuilder private func cell(_ item: MBGridItem, _ s: CompanyOverviewSummary) -> some View {
         if item.id == "fix" {
             CompanyFixFirst(issues: s.issues, run: run)
         } else if item.id == "clear" {
@@ -303,19 +294,17 @@ struct CompanyOverview: View {
             .mbCard()
         } else if item.id == "chart" {
             CompanyMainChart(series: s.series, format: { (v: Double) -> String in store.money(v, in: company) })
+        } else if item.id == "complaints" {
+            CompanyComplaints(engine: engine, company: company)
         } else if item.id.hasPrefix("tile"), let n = Int(item.id.dropFirst(4)), n < s.tiles.count {
-            tile(s.tiles[n], currency: currency)
+            tile(s.tiles[n])
         }
     }
 
-    private func tile(_ t: CompanyOverviewSummary.TileSummary, currency: Currency) -> some View {
+    private func tile(_ t: CompanyOverviewSummary.TileSummary) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.xs) {
             Text(t.label).mbText(.caption, color: MB.inkSoft).lineLimit(2)
-            if let v = t.value, let kind = t.kind {
-                MBRollingFigure(value: v, currency: currency, role: .cardFigure, kind: kind, feedback: false)
-            } else {
-                Text(t.text ?? "").mbText(.cardFigure, color: MB.inkBright).monospacedDigit()
-            }
+            Text(t.text).mbText(.cardFigure, color: MB.inkBright).monospacedDigit()
             if !t.sub.isEmpty { Text(t.sub).mbText(.micro, color: MB.inkFaint) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -333,9 +322,12 @@ struct CompanyOverview: View {
             guard CompanyDetailView.availableSections(company, engine).contains(.operations) else { return }
             MBHaptics.play(.select)
             openPage(p)
-        case .money(let m):
+        case .stats:
             MBHaptics.play(.select)
-            if m == .settings { store.push(.companySettings(company.id)) } else { openMoney(m) }
+            openStats()
+        case .settings:
+            MBHaptics.play(.select)
+            store.push(.companySettings(company.id))
         case .message(let id): store.openMessage(id)
         case .setup:
             guard CompanyDetailView.availableSections(company, engine).contains(.setup) else { return }

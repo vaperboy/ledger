@@ -38,8 +38,7 @@ struct InboxView: View {
     private func build() async {
         if summary != nil { await MBMotion.sleep(0.15) }
         guard !Task.isCancelled, let e = store.engine else { return }
-        let guide: [Int] = store.tutorialActive ? e.tutorialInboxGuide : []
-        summary = InboxSummary.make(e, filter: tab, query: query, companyFilter: companyFilter, limit: limit, pinned: pinned, guide: guide)
+        summary = InboxSummary.make(e, filter: tab, query: query, companyFilter: companyFilter, limit: limit, pinned: pinned)
     }
 
     private func allRows(_ s: InboxSummary) -> [InboxRowSummary] { s.pinned + s.sections.flatMap { $0.rows } }
@@ -129,16 +128,12 @@ struct InboxView: View {
         filters(s)
         MBField(text: $query, placeholder: "Search inbox")
             .accessibilityIdentifier("inbox-search")
-        if store.tutorialActive, !(store.engine?.tutorialInboxGuide ?? []).isEmpty {
-            Text("New here? Open the messages marked Read next.").mbText(.caption, color: MB.inkSoft)
-                .frame(maxWidth: .infinity, alignment: .leading)
-        }
         if let f = companyFilter { filterLine(s, f) }
         if s.isEmpty { empty }
         ForEach(Array(s.payroll.enumerated()), id: \.offset) { (p: (offset: Int, element: String)) in payrollCard(p.element) }
-        if !s.pinned.isEmpty { group(id: "pinned", title: "Pinned", rows: s.pinned, last: nil, guide: false) }
+        if !s.pinned.isEmpty { group(id: "pinned", title: "Pinned", rows: s.pinned, last: nil) }
         ForEach(s.sections) { (sec: InboxRowSection) in
-            group(id: sec.id, title: sec.title, rows: sec.rows, last: sec.id == s.sections.last?.id ? sec.rows.last?.id : nil, guide: true)
+            group(id: sec.id, title: sec.title, rows: sec.rows, last: sec.id == s.sections.last?.id ? sec.rows.last?.id : nil)
         }
         if s.hidden > 0 { Color.clear.frame(height: 1).onAppear { limit += Self.page } }
     }
@@ -149,7 +144,7 @@ struct InboxView: View {
                     style: .tabs, label: "Inbox filter", identifier: { (f: InboxFilter) -> String in "inbox-filter-" + f.rawValue })
     }
 
-    private func group(id: String, title: String, rows: [InboxRowSummary], last: Int?, guide: Bool) -> some View {
+    private func group(id: String, title: String, rows: [InboxRowSummary], last: Int?) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
             if !title.isEmpty {
                 Text(title).mbText(.caption, color: MB.inkFaint).padding(.top, MB.Space.s)
@@ -159,17 +154,12 @@ struct InboxView: View {
                     if i > 0 { MBHairline() }
                     InboxMailRow(row: r, onOpen: { show(r) },
                                  onAnswer: r.dueOptions.isEmpty ? nil : { (index: Int) in ask(r, index) })
-                        .coachAnchor(.inboxGuided, enabled: guide && r.isGuided && r.id == firstGuided)
                         .id(r.id)
                 }
             }
             .mbCard(lift: .flat)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    private var firstGuided: Int? {
-        summary.flatMap { (s: InboxSummary) -> Int? in allRows(s).first { $0.isGuided }?.id }
     }
 
     private func payrollCard(_ text: String) -> some View {

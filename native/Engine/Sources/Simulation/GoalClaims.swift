@@ -113,7 +113,6 @@ public extension GameEngine {
         let today: String = Self.dayString(now)
         update { s, d, ctx in
             r = GoalClaims.claim(&s, kind: kind, id: id, data: d, currency: ctx.homeCurrency(s), today: today)
-            if case .claimed = r { Tutorial.advance(&s, from: .claimGoal) }
         }
         return r
     }

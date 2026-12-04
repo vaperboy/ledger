@@ -154,7 +154,7 @@ final class GameStore {
 
     var gameOverShown = false
     var gameOverPreview = false
-    var tab: AppTab = AppTab.launch { didSet { if tab != oldValue { routeChanged() } } }
+    var tab: AppTab = AppTab.launch
     private(set) var previousTab: AppTab?
     func returnToPreviousTab() {
         guard let p = previousTab, p != tab else { return }
@@ -162,7 +162,7 @@ final class GameStore {
     }
     private struct LastPush { var route: NavRoute; var at: Date }
     @ObservationIgnored private var lastPush: LastPush?
-    private(set) var stacks: [AppTab: [NavRoute]] = [:] { didSet { routeChanged() } }
+    private(set) var stacks: [AppTab: [NavRoute]] = [:]
     private(set) var rootTokens: [AppTab: Int] = [:]
     private(set) var appRequest: AppRequest?
     private(set) var loadProblem: String?
@@ -544,7 +544,7 @@ final class GameStore {
         settleOpenOffer()
         guard let start = engine else { return }
         isAdvancing = true
-        beginDayTurn(day: start.state.day + 1)
+        beginDayTurn()
         seedUpdateMarks()
         let span = Perf.begin(.dayAdvance)
         let today: Int = GameStore.calendarDay()
@@ -693,10 +693,9 @@ final class GameStore {
 
     func markRead(_ id: Int) {
         whenIdle { [weak self] in
-            guard let self, var e = self.engine, e.state.inbox.contains(where: { $0.id == id && !$0.isRead }) || e.tutorialStep != nil else { return }
+            guard let self, var e = self.engine, e.state.inbox.contains(where: { $0.id == id && !$0.isRead }) else { return }
             e.markMessageRead(id)
             self.engine = e
-            self.noteTutorialDone()
         }
     }
 

@@ -1,0 +1,85 @@
+import XCTest
+
+final class TutorialTour: LoopTourCase {
+    static let patience: TimeInterval = 8
+    static let interruptions: [String] = ["moment-continue", "alarm-choice-0", "alert-continue", "report-continue"]
+
+    private func bubble() -> String {
+        let b: XCUIElement = element("coach-bubble")
+        return b.exists ? b.label : ""
+    }
+
+    private func first(prefix: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@", prefix)).firstMatch
+    }
+
+    @discardableResult
+    private func guide(_ step: String, says words: String) -> Bool {
+        let shown: Bool = waitFor("\(step): the guide asks for it", within: Self.patience, report: false) {
+            for id in Self.interruptions where app.buttons[id].exists && app.buttons[id].isHittable { app.buttons[id].tap() }
+            return bubble().localizedCaseInsensitiveContains(words)
+        } != nil
+        record(shown, "\(step): the guide says '\(words)'", shown ? bubble() : "bubble reads '\(bubble())'")
+        shot("tutorial-" + step)
+        return shown
+    }
+
+    private func press(_ target: XCUIElement, _ name: String) -> Bool {
+        guard target.waitForExistence(timeout: Self.patience) else {
+            record(false, "\(name) is on screen", "not found within \(text(Self.patience))")
+            return false
+        }
+        target.tap()
+        return true
+    }
+
+    private func press(_ id: String) -> Bool { press(element(id), id) }
+
+    private func back() -> Bool {
+        let button: XCUIElement = app.buttons["back-button"]
+        return press(button, "back-button")
+    }
+
+    private func playTheDay() -> Bool {
+        if element("home-decision-option-0").exists, !answerDecision("tutorial day") { return false }
+        let nextDay: XCUIElement = app.buttons["next-day"]
+        guard waitFor("next day: the button is ready", within: Self.patience, { nextDay.exists && nextDay.isEnabled }) != nil else { return false }
+        nextDay.tap()
+        let card: XCUIElement = element("day-result")
+        waitFor("next day: the result shows", within: LoopBudget.result) { card.exists }
+        return waitFor("next day: the result closes", within: LoopBudget.resultGone) {
+            if element("day-event-skip").exists { app.buttons["day-event-skip"].tap() }
+            return !card.exists
+        } != nil
+    }
+
+    func testEveryStepShowsAndCompletesAtLevelOne() {
+        foundFirstCompany()
+        guard reachHome() != nil else { return }
+
+        guard guide("open", says: "open your company"), press(first(prefix: "home-company-"), "home company row") else { return }
+        guard guide("price-row", says: "tap your product"), press(first(prefix: "sales-item-"), "first product row") else { return }
+        guard guide("price", says: "set your price"), press("item-price-done") else { return }
+
+        guard guide("stock-tab", says: "tap manage"), press("company-tab-manage") else { return }
+        guard guide("stock", says: "tap stock"), press("manage-stock") else { return }
+        guard press("popup-close") else { return }
+
+        guard guide("hire-tab", says: "tap team"), press("company-tab-team") else { return }
+        guard guide("hire", says: "tap hire"), press("team-hire-workers") else { return }
+        guard back() else { return }
+
+        guard guide("equipment-tab", says: "tap manage"), press("company-tab-manage") else { return }
+        guard guide("equipment", says: "tap equipment"), press("manage-equipment") else { return }
+        guard back() else { return }
+
+        guard guide("home", says: "go home"), press(app.buttons["tab-Home"], "Home tab") else { return }
+        guard guide("next-day", says: "next day"), playTheDay() else { return }
+
+        guard guide("result", says: "your day"), press("coach-next") else { return }
+        let finished: Bool = waitFor("done: the guide leaves", within: Self.patience) { !element("coach-bubble").exists && !element("coach-skip").exists } != nil
+        record(finished, "done: all six steps were shown and completed at level 1", finished ? "no bubble left" : "bubble reads '\(bubble())'")
+        let today: XCUIElement = element("day-today")
+        record(today.exists, "done: the day's result stays on Home", today.exists ? (customersFigure(today) ?? "") : "no day-today card")
+    }
+}

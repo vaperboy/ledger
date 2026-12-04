@@ -11,11 +11,11 @@ enum FirstRunFlags {
 }
 
 enum CoachStop: Hashable {
-    case nextDay, homeCompany
-    case firstItemRow, itemPrice, goalCard, inboxGuided
+    case nextDay, homeCompany, dayResult
+    case firstItemRow, itemPrice
+    case manageStock, manageEquipment, teamHire
     case tabBar, customTab, tabItem(String)
     case groupCard
-    case phoneInbox
     case companyTabs
     case appHeader
 }
@@ -79,14 +79,7 @@ enum CoachPacing {
 enum CoachTours {
     static func tutorial(_ step: TutorialStep) -> [CoachMark] {
         let home: CoachStop = .tabItem(AppTab.company.rawValue)
-        let phone: CoachStop = .tabItem(AppTab.phone.rawValue)
         switch step {
-        case .openCompany:
-            return [
-                CoachMark(stop: .homeCompany, text: "Open your company."),
-                CoachMark(stop: .groupCard, text: "Open your company."),
-                CoachMark(stop: home, text: "Go Home to find your company."),
-            ]
         case .setPrice:
             return [
                 CoachMark(stop: .itemPrice, text: "Set your price, then save."),
@@ -95,26 +88,36 @@ enum CoachTours {
                 CoachMark(stop: .homeCompany, text: "Open your company to set a price."),
                 CoachMark(stop: home, text: "Go Home, then open your company."),
             ]
+        case .buyStock:
+            return [
+                CoachMark(stop: .manageStock, text: "Tap Stock to choose how much to buy."),
+                CoachMark(stop: .companyTabs, text: "Tap Manage to find your stock."),
+                CoachMark(stop: .homeCompany, text: "Open your company to buy stock."),
+                CoachMark(stop: home, text: "Go Home, then open your company."),
+            ]
+        case .hire:
+            return [
+                CoachMark(stop: .teamHire, text: "Tap Hire to see who wants to work for you."),
+                CoachMark(stop: .companyTabs, text: "Tap Team to hire staff."),
+                CoachMark(stop: .homeCompany, text: "Open your company to hire staff."),
+                CoachMark(stop: home, text: "Go Home, then open your company."),
+            ]
+        case .equipment:
+            return [
+                CoachMark(stop: .manageEquipment, text: "Tap Equipment to check your machines."),
+                CoachMark(stop: .companyTabs, text: "Tap Manage to find your equipment."),
+                CoachMark(stop: .homeCompany, text: "Open your company to check its equipment."),
+                CoachMark(stop: home, text: "Go Home, then open your company."),
+            ]
         case .nextDay:
             return [
                 CoachMark(stop: .nextDay, text: "Play the day: tap Next day."),
                 CoachMark(stop: home, text: "Go Home to play the day."),
             ]
-        case .openInbox:
+        case .readResult:
             return [
-                CoachMark(stop: .phoneInbox, text: "Open the Inbox."),
-                CoachMark(stop: phone, text: "Your Inbox is on the Phone."),
-            ]
-        case .readInbox:
-            return [
-                CoachMark(stop: .inboxGuided, text: "Read a message."),
-                CoachMark(stop: .phoneInbox, text: "Open the Inbox to read it."),
-                CoachMark(stop: phone, text: "Your Inbox is on the Phone."),
-            ]
-        case .claimGoal:
-            return [
-                CoachMark(stop: .goalCard, text: "Claim your reward."),
-                CoachMark(stop: home, text: "Go Home: a reward is ready."),
+                CoachMark(stop: .dayResult, text: "Your day: customers served and cash made."),
+                CoachMark(stop: home, text: "Go Home to see how your day went."),
             ]
         }
     }

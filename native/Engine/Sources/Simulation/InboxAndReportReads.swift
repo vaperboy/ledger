@@ -44,7 +44,7 @@ public enum InboxLayout {
         !m.isOwnerAddressed || !m.handledBy.isEmpty || !m.value("mgrName").isNull
     }
 
-    public static func sections(_ list: [Message], week: Int, infoFirst: Bool = false) -> [InboxSection] {
+    public static func sections(_ list: [Message], week: Int) -> [InboxSection] {
         var needs: [Message] = []
         var handled: [Message] = []
         var recent: [Message] = []
@@ -64,11 +64,8 @@ public enum InboxLayout {
         handled.sort(by: newest)
         recent.sort(by: newest)
         earlier.sort(by: newest)
-        let parts: [InboxSection] = infoFirst
-            ? [InboxSection(id: "week", title: "This week", messages: recent), InboxSection(id: "needs", title: "Needs you", messages: needs),
-               InboxSection(id: "earlier", title: "Earlier", messages: earlier), InboxSection(id: "handled", title: "Handled for you", messages: handled)]
-            : [InboxSection(id: "needs", title: "Needs you", messages: needs), InboxSection(id: "week", title: "This week", messages: recent),
-               InboxSection(id: "earlier", title: "Earlier", messages: earlier), InboxSection(id: "handled", title: "Handled for you", messages: handled)]
+        let parts: [InboxSection] = [InboxSection(id: "needs", title: "Needs you", messages: needs), InboxSection(id: "week", title: "This week", messages: recent),
+                                     InboxSection(id: "earlier", title: "Earlier", messages: earlier), InboxSection(id: "handled", title: "Handled for you", messages: handled)]
         return parts.filter { (p: InboxSection) -> Bool in !p.messages.isEmpty }
     }
 
