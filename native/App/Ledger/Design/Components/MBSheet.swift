@@ -113,7 +113,6 @@ struct MBSheet<Content: View>: View {
                 .ignoresSafeArea(edges: .bottom)
         }
         .clipShape(topShape)
-        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .opacity(fixed != nil || measured ? 1 : 0)
         .offset(y: drag)
         .accessibilityElement(children: .contain)

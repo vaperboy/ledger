@@ -104,14 +104,6 @@ enum MBTextRole: CaseIterable {
         }
     }
 
-    var maxDynamicType: DynamicTypeSize {
-        switch self {
-        case .displayFigure, .heroFigure, .momentTitle, .buttonL: return .accessibility1
-        case .bigFigure, .cardFigure, .screenTitle, .micro, .overline, .pill, .buttonS: return .accessibility3
-        default: return .accessibility5
-        }
-    }
-
     var isFigure: Bool {
         switch self {
         case .displayFigure, .heroFigure, .bigFigure, .cardFigure, .rowFigure, .smallFigure: return true

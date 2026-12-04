@@ -8,8 +8,7 @@ enum MBFont {
     @MainActor private static var cache: [String: UIFont] = [:]
 
     static func scaledSize(_ role: MBTextRole, _ type: DynamicTypeSize) -> CGFloat {
-        let capped = min(type, role.maxDynamicType)
-        let traits = UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(capped))
+        let traits = UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(type))
         return UIFontMetrics(forTextStyle: role.uiTextStyle).scaledValue(for: role.size, compatibleWith: traits)
     }
 
@@ -41,8 +40,7 @@ enum MBFont {
                                   relativeTo style: UIFont.TextStyle, type: DynamicTypeSize) -> Font {
         let key = "\(size)|\(weight)|\(figure)|\(style.rawValue)|\(type)"
         if let hit = cache[key] { return Font(hit) }
-        let capped = min(type, .accessibility3)
-        let traits = UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(capped))
+        let traits = UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(type))
         let scaled = UIFontMetrics(forTextStyle: style).scaledValue(for: size, compatibleWith: traits)
         let f = make(size: scaled, weight: size < 24 ? max(weight, 400) : weight, figure: figure)
         cache[key] = f

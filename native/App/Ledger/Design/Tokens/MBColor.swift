@@ -67,8 +67,8 @@ enum MB {
 
     static let ink = Color(hex: 0xF3F0E9)
     static let inkBright = Color(hex: 0xF8F5EE)
-    static let inkSoft = Color(hex: 0xF3F0E9, opacity: 0.62)
-    static let inkFaint = Color(hex: 0xF3F0E9, opacity: 0.50)
+    static let inkSoft = Color(hex: 0xA8A6A0)
+    static let inkFaint = Color(hex: 0x908E89)
     static let inkOnPicture = Color(hex: 0xF8F0E0, opacity: 0.86)
 
     static let brass = Color(hex: 0xD6B889)
