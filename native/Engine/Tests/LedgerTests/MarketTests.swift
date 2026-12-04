@@ -9,7 +9,7 @@ final class MarketTests: XCTestCase {
     private func cafe(_ e: inout GameEngine) throws -> Int {
         e.update { s, _, _ in Ledger.move(&s, .me, 60_000_000, why: "Test funds") }
         let res = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID)
-        guard case .success(let id) = res else { throw XCTSkip("could not start: \(res)") }
+        guard case .success(let id) = res else { throw SetupFailure("could not start: \(res)") }
         return id
     }
 
@@ -62,7 +62,7 @@ final class MarketTests: XCTestCase {
     func testSubscriptionLeaseAndVehicleOfferWork() throws {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 9)
         e.update { s, _, _ in Ledger.move(&s, .me, 80_000_000, why: "Test funds") }
-        guard case .success(let id) = e.startCompany(tradeID: "taxi", cityID: e.state.player.cityID) else { throw XCTSkip("no taxi") }
+        guard case .success(let id) = e.startCompany(tradeID: "taxi", cityID: e.state.player.cityID) else { throw SetupFailure("no taxi") }
         let needs = e.equipmentNeeds(companyID: id)
         let car = try XCTUnwrap(needs.first { $0.isVehicle })
         let makes = e.vehicleOffers(companyID: id, equipmentID: car.equipmentID)
@@ -106,7 +106,7 @@ final class MarketTests: XCTestCase {
         let id = try cafe(&e)
         e.update { s, _, _ in Ledger.moveRaw(&s, .company(id), 20_000_000) ; Ledger.moveRaw(&s, .me, -20_000_000) }
         e.update { s, _, _ in s.companies[s.companyIndex(id)!].status = .open }
-        guard let c = e.luxuryCompanies(itemID: "c15").first(where: { $0.id == id }) else { throw XCTSkip("company not eligible") }
+        guard let c = e.luxuryCompanies(itemID: "c15").first(where: { $0.id == id }) else { throw SetupFailure("company not eligible") }
         XCTAssertEqual(e.buyLuxury(itemID: "c15", throughCompany: c.id), .ok)
         XCTAssertEqual(e.luxuryValue, 0, "a company's car is not personal")
         XCTAssertEqual(e.state.company(id)?.num("luxBV") ?? 0, 1_300_000, accuracy: 1)

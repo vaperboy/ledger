@@ -89,29 +89,4 @@ public extension GameEngine {
         return LoanPayoff(monthsLeft: months, interestLeft: max(0, p * n - b), yearlyRate: rate)
     }
 
-    func acquisitionPlan(companyID: Int, rivalID: Int, price: Double) -> AcquisitionPlan? {
-        guard let co = state.company(companyID), let r = Rivals.rivals(state, for: co).first(where: { $0.id == rivalID }) else { return nil }
-        let cur = currency(for: co)
-        let startup = Rivals.startupMoney(state, co, rival: r, data: data)
-        let reserve = cur.scaledPrice(200000)
-        let liquid = Payments.liquid(state), cash = state.cash
-        let group = RivalGroups.group(state, id: r.groupID)
-        let troubled = r.groupID != nil ? (group?.inTrouble ?? false)
-            : (state.rest["mk"]?[Rivals.key(co)]["riv"].array.first { $0["id"].int == rivalID }?["dist27"].double ?? 0) != 0
-        var choices: [AcquisitionPlan.Choice] = []
-        func add(_ k: AcquisitionPlan.Kind, need: Double, extra: Double, have: Double, loan: Double = 0, monthly: Double = 0, rate: Double = 0) {
-            choices.append(.init(kind: k, cashNeeded: need, extraCost: extra, loan: loan, loanMonthly: monthly, loanRate: rate, affordable: have >= need))
-        }
-        let ownNeed = price + startup + reserve
-        add(.own, need: ownNeed, extra: startup, have: liquid)
-        add(.branch, need: ownNeed, extra: startup, have: liquid)
-        let merge = RivalAbsorb.extraCost(.merge, price: price), shut = RivalAbsorb.extraCost(.shut, price: price)
-        add(.merge, need: price + merge, extra: merge, have: cash)
-        add(.shut, need: price + shut, extra: shut, have: cash)
-        if co.value("fr")["on"].bool {
-            add(.franchiseOldOwner, need: price, extra: 0, have: cash)
-            add(.franchiseNewOwner, need: (price * 0.55 / 1000).rounded() * 1000, extra: 0, have: cash)
-        }
-        return AcquisitionPlan(price: price, startupMoney: startup, reserve: reserve, liquid: liquid, cash: cash, hiddenBillRisk: troubled, choices: choices)
-    }
 }

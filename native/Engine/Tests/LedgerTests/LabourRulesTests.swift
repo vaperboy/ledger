@@ -10,7 +10,7 @@ final class LabourRulesTests: XCTestCase {
     private func cafe(_ code: String, seed: Int = 5) throws -> (GameEngine, Int) {
         var e = try GameEngine.newGame(countryCode: code, playerName: "Tester", seed: seed)
         e.update { s, _, _ in Ledger.move(&s, .me, 60_000_000, why: "Test funds") }
-        guard case .success(let id) = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID) else { throw XCTSkip("no company") }
+        guard case .success(let id) = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID) else { throw SetupFailure("no company") }
         return (e, id)
     }
 
@@ -97,7 +97,7 @@ final class LabourRulesTests: XCTestCase {
         var (e, id) = try cafe("UK", seed: 7)
         var pid = 0
         e.update { s, d, _ in let co = s.company(id); pid = Hiring.generateCandidate(role: "barista", company: co, tier: "mid", state: &s, data: d).id }
-        guard e.hire(personID: pid, companyID: id, monthlyWage: e.state.people[pid]!.askingMonthlyWage * 1.5) == .ok else { throw XCTSkip("refused") }
+        guard e.hire(personID: pid, companyID: id, monthlyWage: e.state.people[pid]!.askingMonthlyWage * 1.5) == .ok else { throw SetupFailure("refused") }
         e.update { s, _, _ in
             let i = s.companyIndex(id)!
             var st = s.companies[i].staff
@@ -116,7 +116,7 @@ final class LabourRulesTests: XCTestCase {
         var (e, id) = try cafe("UK", seed: 9)
         var pid = 0
         e.update { s, d, _ in let co = s.company(id); pid = Hiring.generateCandidate(role: "barista", company: co, tier: "mid", state: &s, data: d).id }
-        guard e.hire(personID: pid, companyID: id, monthlyWage: e.state.people[pid]!.askingMonthlyWage * 1.5) == .ok else { throw XCTSkip("refused") }
+        guard e.hire(personID: pid, companyID: id, monthlyWage: e.state.people[pid]!.askingMonthlyWage * 1.5) == .ok else { throw SetupFailure("refused") }
         let w = World(state: e.state, data: e.data)
         let co = try XCTUnwrap(e.state.company(id))
         let m = try XCTUnwrap(co.staff.first { $0.id == pid })

@@ -10,7 +10,7 @@ final class UsedCarDealerTests: XCTestCase {
     private func game(seed: Int = 7, trade: String = "usedcar", cash: Double = 400_000_000, open: Bool = true) throws -> (GameEngine, Int) {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: seed)
         e.update { s, _, _ in Ledger.move(&s, .me, 900_000_000, why: "Test funds"); s.rest["ldr"] = nil }
-        guard case .success(let id) = e.startCompany(tradeID: trade, cityID: e.state.player.cityID) else { throw XCTSkip("no company") }
+        guard case .success(let id) = e.startCompany(tradeID: trade, cityID: e.state.player.cityID) else { throw SetupFailure("no company") }
         _ = e.quickSetup(companyID: id)
         if open {
             _ = e.openCompany(companyID: id)
@@ -132,7 +132,7 @@ final class UsedCarDealerTests: XCTestCase {
 
     func testOwnMechanicCompanyDoesTheRepairAsASupplier() throws {
         var (e, id) = try game()
-        guard case .success(let rid) = e.startCompany(tradeID: "carrepair", cityID: e.state.player.cityID) else { throw XCTSkip("no mechanic") }
+        guard case .success(let rid) = e.startCompany(tradeID: "carrepair", cityID: e.state.player.cityID) else { throw SetupFailure("no mechanic") }
         _ = e.quickSetup(companyID: rid)
         _ = e.openCompany(companyID: rid)
         e.update { s, _, _ in if let i = s.companyIndex(rid) { s.companies[i].status = .open } }
@@ -309,7 +309,7 @@ final class UsedCarDealerTests: XCTestCase {
         e.update { s, _, _ in if let i = s.companyIndex(id) { var f = s.companies[i].value("flags"); f["noquit"] = .bool(true); s.companies[i].set("flags", f) } }
         e.update { s, d, _ in _ = StaffProfile.setPayModel(&s, companyID: id, staffID: person.id, mode: "com", data: d) }
         let st = try XCTUnwrap(e.state.company(id)!.staff.first { $0.id == person.id })
-        guard st.commissionMode == "com" else { throw XCTSkip("the salesperson refused commission only") }
+        guard st.commissionMode == "com" else { throw SetupFailure("the salesperson refused commission only") }
         XCTAssertEqual(st.monthlyWage, 0)
         buy(&e, id, try XCTUnwrap(cars(e, id).first))
         let carID = stock(e, id)[0]["id"].int

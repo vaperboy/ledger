@@ -9,8 +9,6 @@ public enum PlayerDeals {
 
     public static func today(_ s: GameState) -> Int { s.week * 7 + s.day }
 
-    public static func daysText(_ days: Int) -> String { days == 1 ? "1 day" : "\(days) days" }
-
     public static func applicationsOpen(_ co: Company) -> Bool {
         let f = co.value("fr")
         return f["on"].bool && !f["closed"].bool

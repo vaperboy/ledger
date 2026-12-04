@@ -10,7 +10,7 @@ final class ReconciliationTests: XCTestCase {
     private func firm(_ code: String = "UK", trade: String = "cafe", seed: Int = 31, days: Int = 14) throws -> (GameEngine, Int) {
         var e = try GameEngine.newGame(countryCode: code, playerName: "Tester", seed: seed)
         e.update { s, _, _ in Ledger.move(&s, .me, 400_000_000, why: "Test funds") }
-        guard case .success(let id) = e.startCompany(tradeID: trade, cityID: e.state.player.cityID) else { throw XCTSkip("no company") }
+        guard case .success(let id) = e.startCompany(tradeID: trade, cityID: e.state.player.cityID) else { throw SetupFailure("no company") }
         _ = e.quickSetup(companyID: id)
         _ = e.openCompany(companyID: id)
         for _ in 0..<days { _ = e.nextDay() }
@@ -132,7 +132,7 @@ final class ReconciliationTests: XCTestCase {
     func testFranchiseApplyAndSignKeepTheBooksBalanced() throws {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 43)
         e.update { s, _, _ in Ledger.move(&s, .me, 500_000_000, why: "Test funds") }
-        guard let b = e.franchiseBrands().first else { throw XCTSkip("no brand") }
+        guard let b = e.franchiseBrands().first else { throw SetupFailure("no brand") }
         _ = e.applyToFranchiseBrand(b.id)
         balanced(e, "franchise application")
         if let terms = e.franchiseAgreedTerms(b.id) { e.signFranchiseTerms(b.id, terms: terms) }

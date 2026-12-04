@@ -16,6 +16,7 @@ final class PopupShotsTests: CompanyBatchTourCase {
         a.name = "MISSING " + site
         a.lifetime = .keepAlways
         add(a)
+        XCTFail("popup site not reached: " + site)
     }
 
     func site(_ name: String, _ body: () -> Bool) {

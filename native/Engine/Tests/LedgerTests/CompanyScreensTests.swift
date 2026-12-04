@@ -78,7 +78,7 @@ final class CompanyScreensTests: XCTestCase {
         var e = try game()
         var ids: [Int] = []
         for _ in 0..<2 {
-            guard case .success(let id) = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID) else { throw XCTSkip("no company") }
+            guard case .success(let id) = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID) else { throw SetupFailure("no company") }
             ids.append(id)
         }
         var days = 0

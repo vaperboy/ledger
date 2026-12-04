@@ -25,8 +25,8 @@ final class DayLoopTests: XCTestCase {
                 }
             }
         }
-        guard ids.count == companies else { throw XCTSkip("no company") }
-        if manager { guard e.state.company(ids[0])?.managerID != nil else { throw XCTSkip("no manager hired") } }
+        guard ids.count == companies else { throw SetupFailure("no company") }
+        if manager { guard e.state.company(ids[0])?.managerID != nil else { throw SetupFailure("no manager hired") } }
         e.ensureDayCard()
         return (e, ids)
     }

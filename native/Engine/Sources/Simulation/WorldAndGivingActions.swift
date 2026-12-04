@@ -26,7 +26,6 @@ public extension GameEngine {
     var currentAmbition: String? { Ambitions.currentPath(state) }
     var legacyScore: Double { Ambitions.legacyScore(state) }
     func ambitionMilestones(path: String) -> [Ambitions.Milestone] { Ambitions.milestones(state, data, path: path, tier: Ambitions.tier(state, path)) }
-    func ambitionPerk(path: String) -> String { Ambitions.perkText(path, level: max(0, Ambitions.perk(state, data, path))) }
     var legacyHistory: [(week: Int, text: String, pathName: String, points: Double)] { Ambitions.history(state) }
     var ambitionChangeIsFree: Bool { Ambitions.changeIsFree(state) }
     var cashIsTight: Bool { state.rest["tight"] != nil }

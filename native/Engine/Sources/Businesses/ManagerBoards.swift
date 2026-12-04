@@ -77,7 +77,6 @@ extension ManagerModel {
                         kind: x["kind"].string.isEmpty ? "adv" : x["kind"].string)
         }
     }
-    public static func boardHas(_ s: GameState, _ co: Company, role: String) -> Bool { seats(s, key: boardKey(s, co)).contains { $0.role == role } }
 
     @discardableResult
     static func addSeat(_ s: inout GameState, boardKey key: String, seat: [String: JSONValue]) -> Bool {

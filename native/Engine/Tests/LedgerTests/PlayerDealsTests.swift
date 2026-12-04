@@ -94,7 +94,7 @@ final class PlayerDealsTests: XCTestCase {
         var listing = try XCTUnwrap(e.franchiseListing(companyID: id, ownerID: "owner-x", ownerName: "Xavi", profileCode: "PX", linkKey: "key-x"))
         listing.fromServer = true
         let brandID = try XCTUnwrap(e.importPlayerFranchise(listing))
-        guard e.applyToFranchiseBrand(brandID) == .ok else { throw XCTSkip("this game cannot apply to the brand yet") }
+        guard e.applyToFranchiseBrand(brandID) == .ok else { throw SetupFailure("this game cannot apply to the brand yet") }
         XCTAssertEqual(FranchiseBrands.application(e.state, brandID)["st"].string, "pending")
         XCTAssertTrue(e.answerPlayerFranchiseApplication(brandID: brandID, answer: .accepted))
         XCTAssertEqual(FranchiseBrands.application(e.state, brandID)["st"].string, "invited")
@@ -106,7 +106,7 @@ final class PlayerDealsTests: XCTestCase {
         var listing = try XCTUnwrap(e.franchiseListing(companyID: id, ownerID: "owner-x", ownerName: "Xavi", profileCode: "PX", linkKey: "key-x"))
         listing.fromServer = true
         let brandID = try XCTUnwrap(e.importPlayerFranchise(listing))
-        guard e.applyToFranchiseBrand(brandID) == .ok else { throw XCTSkip("this game cannot apply to the brand yet") }
+        guard e.applyToFranchiseBrand(brandID) == .ok else { throw SetupFailure("this game cannot apply to the brand yet") }
         XCTAssertTrue(e.answerPlayerFranchiseApplication(brandID: brandID, answer: .expired))
         XCTAssertTrue(FranchiseBrands.application(e.state, brandID).isNull)
     }

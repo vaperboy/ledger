@@ -45,11 +45,6 @@ public enum Shareholders {
         guard let co = s.company(companyID) else { return [] }
         return co.value("holders").array.filter { $0["pct"].double > 0 }.map { var h = $0; let p = profile(&h, seed: s.seed, week: s.week); return Holder(name: h["name"].string, pct: h["pct"].double, profile: p, mood: h["sat"].double) }
     }
-    public static func averageMood(_ s: GameState, companyID: Int) -> Double {
-        let hs = holders(s, companyID: companyID)
-        if hs.isEmpty { return 60 }
-        return hs.reduce(0) { $0 + $1.mood * $1.pct } / max(0.01, hs.reduce(0) { $0 + $1.pct })
-    }
     public static func policy(_ co: Company) -> String { co.str("dp27", "none") }
     public static func blockedUntil(_ co: Company) -> Int? { co.value("block27").isNull ? nil : co.int("block27") }
     public static func isBlocked(_ s: GameState, companyID: Int) -> Bool { (s.company(companyID).flatMap { blockedUntil($0) } ?? 0) > s.week }

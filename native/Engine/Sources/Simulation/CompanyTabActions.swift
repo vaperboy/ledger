@@ -11,7 +11,6 @@ public extension GameEngine {
         var s = state
         return Advisers.pool(&s, companyID: companyID, kind: kind, data: data)
     }
-    func ownAdviserFirms(companyID: Int, kind: Advisers.Kind) -> [Company] { Advisers.ownFirms(state, for: companyID, kind: kind) }
 
     @discardableResult
     mutating func chooseAdviser(companyID: Int, kind: Advisers.Kind, providerID: Int) -> Advisers.Result {

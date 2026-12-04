@@ -9,7 +9,7 @@ final class AccountingReadsTests: XCTestCase {
     private func firm(trade: String = "cafe", days: Int = 90, seed: Int = 31) throws -> (GameEngine, Int) {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: seed)
         e.update { s, _, _ in Ledger.move(&s, .me, 600_000_000, why: "Test funds") }
-        guard case .success(let id) = e.startCompany(tradeID: trade, cityID: e.state.player.cityID) else { XCTFail("start"); throw XCTSkip("none") }
+        guard case .success(let id) = e.startCompany(tradeID: trade, cityID: e.state.player.cityID) else { XCTFail("start"); throw SetupFailure("none") }
         _ = e.quickSetup(companyID: id)
         _ = e.openCompany(companyID: id)
         _ = e.takeLoan(kind: "biz", amount: 3_000_000, termMonths: 36, companyID: id)

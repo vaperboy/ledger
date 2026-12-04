@@ -10,7 +10,7 @@ final class FinancialEngineFixesTests: XCTestCase {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: seed)
         e.update { s, _, _ in Ledger.move(&s, .me, 500_000_000, why: "Test funds") }
         guard case .success(let id) = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID) else {
-            XCTFail("cafe could not be started"); throw XCTSkip("no cafe")
+            XCTFail("cafe could not be started"); throw SetupFailure("no cafe")
         }
         return (e, id)
     }

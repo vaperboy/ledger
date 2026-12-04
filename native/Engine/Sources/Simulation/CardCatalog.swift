@@ -133,10 +133,6 @@ public extension GameEngine {
         return problem
     }
 
-    mutating func clearCompanyCard(companyID: Int) {
-        update { s, _, _ in CompanyCards.clear(&s, companyID: companyID) }
-    }
-
     func companyCard(_ companyID: Int, cabinet: Cabinet) -> CardDef? { CompanyCards.card(for: companyID, in: state, cabinet: cabinet) }
     func companyCardAssignments() -> [Int: String] { CompanyCards.assignments(state) }
 }
