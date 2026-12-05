@@ -121,9 +121,21 @@ struct MBSheet<Content: View>: View {
     private var header: some View {
         ZStack(alignment: .top) {
             Color.clear
+                .overlay(alignment: .top) {
+                    if !shownTitle.isEmpty {
+                        Text(shownTitle)
+                            .mbText(.cardTitle)
+                            .multilineTextAlignment(.center)
+                            .lineLimit(2)
+                            .padding(.horizontal, 72)
+                            .frame(height: Self.headerHeight - 12)
+                            .padding(.top, 12)
+                            .accessibilityAddTraits(.isHeader)
+                            .accessibilityFocused($titleFocused)
+                    }
+                }
                 .contentShape(Rectangle())
                 .gesture(dismissDrag, including: locked ? GestureMask.none : GestureMask.all)
-                .accessibilityHidden(true)
             Capsule().fill(MB.hairStrong).frame(width: 36, height: 5).padding(.top, 8).allowsHitTesting(false)
             HStack {
                 Spacer(minLength: 0)
@@ -132,18 +144,6 @@ struct MBSheet<Content: View>: View {
             }
             .padding(.horizontal, MB.Space.page)
             .padding(.top, 12)
-            if !shownTitle.isEmpty {
-                Text(shownTitle)
-                    .mbText(.cardTitle)
-                    .multilineTextAlignment(.center)
-                    .lineLimit(2)
-                    .padding(.horizontal, 72)
-                    .frame(height: Self.headerHeight - 12)
-                    .padding(.top, 12)
-                    .allowsHitTesting(false)
-                    .accessibilityAddTraits(.isHeader)
-                    .accessibilityFocused($titleFocused)
-            }
         }
         .frame(height: Self.headerHeight)
         .accessibilityElement(children: .contain)
