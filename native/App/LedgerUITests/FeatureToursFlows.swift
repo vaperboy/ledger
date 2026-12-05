@@ -248,7 +248,7 @@ extension FeatureToursTests {
             touch(field)
             pause(0.6)
             app.typeText("500")
-            guard tapID("field-done", wait: 2) else { return .fail("the amount field offers no Done to close the keyboard: \(signature().text)") }
+            guard tapWhere(wait: 2, { (h: Hit) -> Bool in h.type == .button && (h.label == "Done" || h.id == "field-done") && abs(h.frame.midY - field.frame.midY) < 40 }) else { return .fail("the amount field offers no Done to close the keyboard: \(signature().text)") }
             guard keyboardGone(3) else { return .fail("Done on the amount field left the keyboard up") }
             var problems: [String] = []
             if case .fail(let m) = primaryInView("confirm-go") { problems.append("ticket: " + m) }
@@ -266,8 +266,8 @@ extension FeatureToursTests {
             guard tapID("bank-apply-loan", wait: 3) else { return .skip("no Apply for a loan button") }
             if onScreenText("would not lend") { return .pass("the bank refused this borrower and said so") }
             guard tapLabel("Choose an amount", wait: 4) else { return .fail("the offer has no 'Choose an amount' answer") }
-            guard tapLabel("50%", wait: 4) else { return .fail("no 50% answer on the amount step") }
-            guard tapLabel("Continue", wait: 4) else { return .fail("no Continue on the amount step") }
+            guard let half = answerInPane({ (h: Hit) -> Bool in h.type == .button && h.label.hasPrefix("50%") }, wait: 4), touch(half) else { return .fail("no 50% answer on the amount step") }
+            guard let next = answerInPane({ (h: Hit) -> Bool in h.type == .button && h.label.hasPrefix("Continue") }, wait: 4), touch(next) else { return .fail("no Continue on the amount step") }
             guard tapLabel("Use ", wait: 6) else { return .fail("the agreement asks for no name") }
             var papers = 0
             while papers < 3 && !onScreenText("Sign the loan") {
