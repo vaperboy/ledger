@@ -248,7 +248,8 @@ extension FeatureToursTests {
             touch(field)
             pause(0.6)
             app.typeText("500")
-            if let d = find({ $0.type == .button && $0.label == "Done" }) { touch(d) }
+            guard tapID("field-done", wait: 2) else { return .fail("the amount field offers no Done to close the keyboard: \(signature().text)") }
+            guard keyboardGone(3) else { return .fail("Done on the amount field left the keyboard up") }
             var problems: [String] = []
             if case .fail(let m) = primaryInView("confirm-go") { problems.append("ticket: " + m) }
             problems.append(contentsOf: rawProblems("market ticket"))

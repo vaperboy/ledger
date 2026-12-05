@@ -522,6 +522,15 @@ class FeatureTourCase: XCTestCase {
         return .pass(h.id.hasSuffix("-blocked") ? "shown, blocked with its reason" : "")
     }
 
+    func keyboardGone(_ wait: TimeInterval) -> Bool {
+        let end: Date = Date().addingTimeInterval(wait)
+        repeat {
+            if app.keyboards.count == 0 { return true }
+            pause(0.2)
+        } while Date() < end
+        return app.keyboards.count == 0
+    }
+
     func popupUp(_ wait: TimeInterval = 0) -> Bool { find(wait: wait) { Self.popupIDs.contains($0.id) } != nil }
 
     var diagCount = 0
