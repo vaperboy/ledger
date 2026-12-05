@@ -111,7 +111,6 @@ private struct MBButtonFeel: ViewModifier {
                         .accessibilityHidden(true)
                 }
             }
-            .opacity(isEnabled ? 1 : 0.3)
     }
 }
 
@@ -167,10 +166,11 @@ private struct OutlineBody: View {
     var outlined = true
     var breathes = false
     @Environment(\.mbButtonLoading) private var loading
+    @Environment(\.isEnabled) private var isEnabled
 
     var body: some View {
         let pressed = configuration.isPressed
-        let color = textColor ?? kind.text
+        let color = isEnabled ? (textColor ?? kind.text) : MB.inkFaint
         ZStack {
             configuration.label
                 .mbText(size.role, color: color)
@@ -183,14 +183,14 @@ private struct OutlineBody: View {
         .background {
             Capsule()
                 .fill(Color.clear)
-                .mbGlass(Capsule(), tint: pressed ? kind.pressedTint : kind.tint)
+                .mbGlass(Capsule(), tint: isEnabled ? (pressed ? kind.pressedTint : kind.tint) : nil)
                 .animation(MBMotion.timed(.easeOut, 0.09), value: pressed)
         }
         .overlay {
             if outlined {
                 Capsule()
-                    .strokeBorder(kind.outline, lineWidth: kind.outlineWidth)
-                    .mbBreathe(opacity: 0.85...1.0, enabled: breathes && !pressed)
+                    .strokeBorder(isEnabled ? kind.outline : MB.hairStrong, lineWidth: kind.outlineWidth)
+                    .mbBreathe(opacity: 0.85...1.0, enabled: breathes && !pressed && isEnabled)
                     .allowsHitTesting(false)
             }
         }
@@ -257,10 +257,11 @@ private struct QuietLabel: View {
     let label: ButtonStyleConfiguration.Label
     let color: Color
     @Environment(\.mbButtonLoading) private var loading
+    @Environment(\.isEnabled) private var isEnabled
 
     var body: some View {
         ZStack {
-            label.mbText(.button, color: color).lineLimit(1).opacity(loading ? 0 : 1)
+            label.mbText(.button, color: isEnabled ? color : MB.inkFaint).lineLimit(1).opacity(loading ? 0 : 1)
             if loading { MBLoadingDots(color: color) }
         }
         .padding(.horizontal, 12)

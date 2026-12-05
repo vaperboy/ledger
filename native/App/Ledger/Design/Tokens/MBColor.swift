@@ -99,7 +99,7 @@ enum MB {
     static let bankGold2 = Color(hex: 0x6E5222)
     static let bankGold3 = Color(hex: 0x3E2D10)
     static let bankGold = LinearGradient(colors: [bankGold1, bankGold2, bankGold3], startPoint: .topLeading, endPoint: .bottomTrailing)
-    static let bankSpecular = Color(hex: 0xFFF1CC, opacity: 0.38)
+    static let bankSpecular = Color(hex: 0xFFF1CC, opacity: 0.10)
     static let selectedTop = Color(hex: 0xFFFFFF, opacity: 0.09)
     static let selectedBottom = Color(hex: 0xFFFFFF, opacity: 0.09)
     static let selectedEdge = Color(hex: 0xD6B889, opacity: 0.55)

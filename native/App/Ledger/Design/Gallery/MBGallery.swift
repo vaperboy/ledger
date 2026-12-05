@@ -66,7 +66,7 @@ private enum GalleryTokens {
         token("MB.brassInk", 0x1A1308), token("MB.brassWash", 0xD6B889, 0.07), token("MB.brassWashEdge", 0xD6B889, 0.30),
         token("MB.selectedEdge", 0xD6B889, 0.55), token("MB.buttonTint", 0xD6B889, 0.10), token("MB.buttonTintSoft", 0xD6B889, 0.06),
         token("MB.bankGold1", 0x8A6A2B), token("MB.bankGold2", 0x6E5222), token("MB.bankGold3", 0x3E2D10),
-        token("MB.bankSpecular", 0xFFF1CC, 0.38), token("MB.sheen", 0xFFFFFF, 0.30),
+        token("MB.bankSpecular", 0xFFF1CC, 0.10), token("MB.sheen", 0xFFFFFF, 0.30),
     ]
 
     static let meaning: [GalleryToken] = [

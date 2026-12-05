@@ -72,7 +72,7 @@ struct MBCardSheen: View {
                     .init(color: MB.bankSpecular.opacity(0.24 / 0.38), location: 0.46),
                     .init(color: .clear, location: 0.49)
                 ], startPoint: UnitPoint(x: 0.15, y: 0), endPoint: UnitPoint(x: 0.85, y: 1))
-                RadialGradient(colors: [MB.brassSpark.opacity(0.14), .clear], center: .topLeading, startRadius: 0, endRadius: geo.size.width * 0.6)
+                RadialGradient(colors: [MB.brassSpark.opacity(0.04), .clear], center: .topLeading, startRadius: 0, endRadius: geo.size.width * 0.6)
             }
             .blendMode(.plusLighter)
             .clipShape(shape)
