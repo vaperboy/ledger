@@ -1,527 +1,9 @@
 create schema if not exists supabase_migrations;
 create table if not exists supabase_migrations.schema_migrations (version text not null primary key, statements text[], name text);
-do $run0086$
+do $run0081$
 begin
-  if not exists (select 1 from supabase_migrations.schema_migrations where version = '0086') then
-    execute $mig0086$
-create or replace function private.is_linked(uid uuid) returns boolean language sql stable security definer set search_path = '' as $$
-  select exists (select 1 from auth.users u where u.id = uid and not coalesce(u.is_anonymous, false));
-$$;
-
-create or replace function private.require_linked(uid uuid) returns void language plpgsql stable security definer set search_path = '' as $$
-begin
-  if not private.is_linked(uid) then raise exception 'link_account' using errcode = 'P0001'; end if;
-end $$;
-
-insert into private.store_flags (key, enabled) values ('ad_verification', false) on conflict (key) do nothing;
-
-create table private.ad_views (
-  transaction_id text primary key check (char_length(transaction_id) between 1 and 128),
-  user_id uuid not null references public.profiles (id) on delete cascade,
-  claim_id text not null check (char_length(claim_id) between 8 and 64),
-  ad_unit text not null default '' check (char_length(ad_unit) <= 128),
-  verified_at timestamptz not null default now()
-);
-create index ad_views_claim on private.ad_views (user_id, claim_id);
-
-create or replace function public.record_ad_view(p_transaction text, p_user uuid, p_claim text, p_ad_unit text) returns jsonb
-language plpgsql security definer set search_path = '' as $$
-declare got int;
-begin
-  if p_transaction is null or char_length(p_transaction) not between 1 and 128 or p_claim is null or char_length(p_claim) not between 8 and 64
-     or char_length(coalesce(p_ad_unit, '')) > 128 then
-    raise exception 'invalid_request' using errcode = 'P0001';
-  end if;
-  if p_user is null or not exists (select 1 from public.profiles where id = p_user and deleted_at is null) then raise exception 'not_found' using errcode = 'P0001'; end if;
-  insert into private.ad_views (transaction_id, user_id, claim_id, ad_unit) values (p_transaction, p_user, p_claim, coalesce(p_ad_unit, ''))
-    on conflict (transaction_id) do nothing;
-  get diagnostics got = row_count;
-  return jsonb_build_object('recorded', got > 0);
-end $$;
-
-create or replace function public.admin_set_ad_verification(p_on boolean) returns void
-language plpgsql security definer set search_path = '' as $$
-declare me uuid := private.require_admin();
-begin
-  if p_on is null then raise exception 'invalid_value' using errcode = 'P0001'; end if;
-  update private.store_flags set enabled = p_on where key = 'ad_verification';
-end $$;
-
-create or replace function public.claim_ad_gold(p_claim text) returns jsonb
-language plpgsql security definer set search_path = '' as $$
-declare uid uuid := private.require_player(); prev public.ad_claims; t jsonb; v_today int := private.era_day(); v_gold int; sup boolean;
-begin
-  perform private.require_free(uid, 'gold');
-  perform private.require_linked(uid);
-  if p_claim is null or char_length(p_claim) not between 8 and 64 then raise exception 'invalid_request' using errcode = 'P0001'; end if;
-  perform pg_advisory_xact_lock(hashtext('store:' || uid::text));
-  perform private.wallet(uid);
-  select * into prev from public.ad_claims where user_id = uid and claim_id = p_claim;
-  if found then return jsonb_build_object('ok', true, 'gold', prev.gold, 'repeat', true, 'state', private.store_state_for(uid)); end if;
-  if coalesce((select f.enabled from private.store_flags f where f.key = 'ad_verification'), false)
-     and not exists (select 1 from private.ad_views v where v.user_id = uid and v.claim_id = p_claim) then
-    return jsonb_build_object('ok', false, 'reason', 'unverified', 'state', private.store_state_for(uid));
-  end if;
-  t := private.ad_terms(uid);
-  if (t ->> 'used')::int >= (t ->> 'perDay')::int then
-    return jsonb_build_object('ok', false, 'reason', 'daily_limit', 'state', private.store_state_for(uid));
-  end if;
-  if t ->> 'nextAt' is not null then
-    return jsonb_build_object('ok', false, 'reason', 'cooldown', 'wait', ceil((t ->> 'nextAt')::numeric - extract(epoch from now()))::int,
-                              'state', private.store_state_for(uid));
-  end if;
-  sup := private.is_supporter(uid);
-  v_gold := (t ->> 'gold')::int;
-  insert into public.ad_claims (user_id, claim_id, day, gold) values (uid, p_claim, v_today, v_gold);
-  update public.gold_wallets set ads_watched = ads_watched + 1 where user_id = uid;
-  perform private.store_credit(uid, v_gold, 'ad', p_claim);
-  if not sup and private.is_supporter(uid) then perform private.refresh_supporter(uid); end if;
-  return jsonb_build_object('ok', true, 'gold', v_gold, 'state', private.store_state_for(uid));
-end $$;
-
-create or replace function private.level_pace(uid uuid) returns int language sql stable security definer set search_path = '' as $$
-  select case when private.is_admin(uid) then 1000 else coalesce((
-    select max(l) from (
-      select greatest(1, ceil(extract(epoch from now() - p.created_at) / 86400))::int as days, coalesce(e.game_week, 0) as wk
-        from public.profiles p left join public.leaderboard_entries e on e.user_id = p.id where p.id = uid) x
-      cross join generate_series(1, 100) l
-     where 25 * l * (l - 1) <= 3000 + 100 * x.days + 20 * x.wk), 1) end;
-$$;
-
-create or replace function public.claim_level_gold(p_level int) returns jsonb
-language plpgsql security definer set search_path = '' as $$
-declare uid uuid := private.require_player(); w public.gold_wallets; v_today int := private.era_day(); base int; target int; gold int := 0;
-        c record; s int; cards jsonb := '[]'::jsonb; done text[] := '{}'; pace int;
-begin
-  if p_level is null or p_level < 1 or p_level > 1000 then raise exception 'invalid_value' using errcode = 'P0001'; end if;
-  perform pg_advisory_xact_lock(hashtext('store:' || uid::text));
-  w := private.wallet(uid);
-  pace := private.level_pace(uid);
-  base := case when w.level_day = v_today then w.level_day_base else w.level_gold_paid end;
-  target := least(p_level, base + 30, pace);
-  if target > w.level_gold_paid then
-    gold := coalesce((select sum(r.gold) from private.store_level_rewards r where r.level > w.level_gold_paid and r.level <= target), 0);
-    update public.gold_wallets set level_gold_paid = target, level_day = v_today, level_day_base = base where user_id = uid;
-    perform private.store_credit(uid, gold, 'level', target::text);
-  end if;
-  for c in
-    select lc.card_id, coalesce(i.rarity, 'common') as rarity from private.store_level_cards lc
-      left join private.store_items i on i.id = lc.card_id
-     where lc.level <= greatest(target, w.level_gold_paid)
-       and not exists (select 1 from public.level_card_grants g where g.user_id = uid and g.card_id = lc.card_id)
-     order by lc.level
-  loop
-    insert into public.level_card_grants (user_id, card_id) values (uid, c.card_id);
-    s := private.pick_serial(uid, c.card_id, c.rarity);
-    done := done || private.cabinet_add(uid, c.card_id, s, 'found', 'level');
-    cards := cards || jsonb_build_array(jsonb_build_object('defID', c.card_id, 'serial', s));
-  end loop;
-  return jsonb_build_object('gold', gold, 'paidTo', greatest(target, w.level_gold_paid), 'paced', p_level > pace, 'cards', cards, 'completed', to_jsonb(done),
-                            'state', private.store_state_for(uid));
-end $$;
-
-create or replace function private.cash_ceiling(uid uuid, p_currency text) returns numeric language sql stable security definer set search_path = '' as $$
-  select case when p.is_bot then 1000000000000::numeric
-              else greatest(private.board_const('start_nok'),
-                            3 * greatest(coalesce(e.net_worth, 0), 0) * private.market_fx(private.country_currency(p.country_code)))
-                   / private.market_fx(p_currency) end
-    from public.profiles p left join public.leaderboard_entries e on e.user_id = p.id
-   where p.id = uid;
-$$;
-
-create or replace function private.auction_cash_check(uid uuid, aid uuid, amount bigint, cash bigint) returns void
-language plpgsql volatile security definer set search_path = '' as $$
-declare c record; usable numeric;
-begin
-  perform pg_advisory_xact_lock(hashtextextended('auction_hold:' || uid::text, 0));
-  select * into c from private.auction_committed(uid, aid);
-  if c.n >= 10 then raise exception 'auction_limit' using errcode = 'P0001'; end if;
-  usable := least(cash, coalesce(private.cash_ceiling(uid, 'NOK'), 0));
-  if cash is null or cash < 0 or amount + c.total > usable then raise exception 'auction_cash' using errcode = 'P0001'; end if;
-end $$;
-
-create or replace function private.bound_offer_cash() returns trigger language plpgsql security definer set search_path = '' as $$
-begin
-  new.buyer_cash := least(new.buyer_cash,
-    round(coalesce(private.cash_ceiling(new.buyer_id, (select l.currency from public.company_listings l where l.id = new.listing_id)), 0), 2));
-  return new;
-end $$;
-create trigger company_offers_cash_bound before insert or update of buyer_cash on public.company_offers
-  for each row execute function private.bound_offer_cash();
-
-create or replace function public.place_live_order(p_listing uuid, p_side public.exchange_side, p_shares bigint, p_price numeric, p_currency text, p_cash numeric)
-returns jsonb language plpgsql security definer set search_path = '' as $$
-declare uid uuid := private.require_player(); l public.exchange_listings; cb numeric[]; ib text; nav numeric; px numeric; cc text; open_now boolean; market boolean := p_price is null;
-        oid uuid; filled bigint := 0; left_over bigint; need numeric; reserved numeric; is_queued boolean; ccb text;
-begin
-  perform private.require_free(uid, 'trade');
-  select * into l from public.exchange_listings where id = p_listing and delisted_at is null for update;
-  if not found or private.is_blocked_between(uid, l.owner_id) then raise exception 'not_found' using errcode = 'P0001'; end if;
-  if p_currency <> l.currency then raise exception 'currency_mismatch' using errcode = 'P0001'; end if;
-  if p_shares is null or p_shares <= 0 or (not market and p_price <= 0) then raise exception 'invalid_order' using errcode = 'P0001'; end if;
-  if now() - (select created_at from public.profiles where id = uid) < private.weeks(4) then raise exception 'new_account' using errcode = 'P0001'; end if;
-  cc := private.exchange_cc(l.id);
-  open_now := private.exchange_is_open(cc);
-  if market and not open_now then raise exception 'market_closed' using errcode = 'P0001'; end if;
-  nav := private.exchange_nav(l);
-  cb := private.exchange_close_bounds(l);
-  px := case when market then (case when p_side = 'buy' then cb[2] else cb[1] end) else round(p_price, 4) end;
-  if px < nav * private.rule_num('band.exchange_low') or px > nav * private.rule_num('band.exchange_high') then raise exception 'outside_band' using errcode = 'P0001'; end if;
-  if px < cb[1] or px > cb[2] then raise exception 'outside_day_limit' using errcode = 'P0001'; end if;
-  if p_side = 'buy' and uid <> l.owner_id and p_shares > private.exchange_buyable(l, uid) then raise exception 'holder_cap' using errcode = 'P0001'; end if;
-  if p_side = 'sell' and uid = l.owner_id then
-    ib := private.exchange_insider_block(l);
-    if ib is not null then raise exception using message = ib, errcode = 'P0001'; end if;
-  end if;
-  if p_side = 'sell' and p_shares > private.exchange_sellable(l, uid) then raise exception 'too_many' using errcode = 'P0001'; end if;
-  if (select count(*) from public.exchange_orders where trader_id = uid and status = 'open') >= private.exchange_const('open_orders')::int then raise exception 'too_many_orders' using errcode = 'P0001'; end if;
-  if p_side = 'buy' then
-    select country_code into ccb from public.profiles where id = uid;
-    need := round(p_shares * px * (1 + private.transfer_tax_rate(ccb)), 2);
-    select coalesce(sum(o.remaining * o.price), 0) into reserved from public.exchange_orders o where o.trader_id = uid and o.status = 'open' and o.side = 'buy';
-    if p_cash is null or need + reserved > least(p_cash, private.cash_ceiling(uid, l.currency)) then raise exception 'exchange_cash' using errcode = 'P0001'; end if;
-  end if;
-  is_queued := not open_now;
-  insert into public.exchange_orders (listing_id, trader_id, side, shares, remaining, price, queued) values (l.id, uid, p_side, p_shares, p_shares, px, is_queued) returning id into oid;
-  if not is_queued then
-    filled := private.exchange_match(oid);
-    if market then update public.exchange_orders set status = 'cancelled' where id = oid and status = 'open'; end if;
-  end if;
-  select remaining into left_over from public.exchange_orders where id = oid;
-  return jsonb_build_object('orderID', oid, 'filled', filled, 'remaining', case when market then 0 else left_over end, 'queued', is_queued,
-                            'opensAt', case when is_queued then private.exchange_next_open(cc) else null end);
-end $$;
-
-create table private.store_regions (
-  user_id uuid primary key references public.profiles (id) on delete cascade,
-  storefront text not null check (char_length(storefront) between 2 and 8),
-  seen_at timestamptz not null default now()
-);
-
-create or replace function private.paid_boxes_barred(uid uuid) returns boolean language sql stable security definer set search_path = '' as $$
-  select coalesce((select p.country_code in ('BE', 'NL') from public.profiles p where p.id = uid), false)
-      or exists (select 1 from private.store_regions r where r.user_id = uid and upper(r.storefront) in ('BEL', 'NLD', 'BE', 'NL'));
-$$;
-
-create or replace function private.box_gold(p_kind text) returns int language sql stable security definer set search_path = '' as $$
-  select coalesce((select k.price from private.store_box_kinds k where k.kind = p_kind), 0);
-$$;
-
-CREATE OR REPLACE FUNCTION public.grant_purchase(p_user uuid, p_original_transaction_id text, p_product_id text, p_tx jsonb)
- RETURNS jsonb
- LANGUAGE plpgsql
- SECURITY DEFINER
- SET search_path TO ''
-AS $function$
-declare pr private.store_gold_products; w public.gold_wallets; owner uuid; total int := 0; v_season int := private.current_season();
-        v_perk text; tiers int := 0; got int; token text; storefront text; v_box_kind text; v_box_count int := 0;
-begin
-  perform private.check_transaction(p_original_transaction_id, p_product_id, p_tx);
-  if p_user is null or not exists (select 1 from public.profiles where id = p_user and deleted_at is null) then raise exception 'not_found' using errcode = 'P0001'; end if;
-  token := nullif(lower(coalesce(p_tx ->> 'appAccountToken', '')), '');
-  if token is not null and token <> p_user::text then raise exception 'wrong_account' using errcode = 'P0001'; end if;
-  if nullif(p_tx ->> 'revocationDate', '') is not null then
-    return private.revoke_transaction(p_original_transaction_id) || jsonb_build_object('granted', false, 'state', private.store_state_for(p_user));
-  end if;
-  if coalesce(p_tx ->> 'environment', '') <> 'Production' and not private.sandbox_allowed(p_user) then
-    raise exception 'sandbox_purchase' using errcode = 'P0001';
-  end if;
-  select * into pr from private.store_gold_products where product_id = p_product_id;
-  if not found then raise exception 'unknown_product' using errcode = 'P0001'; end if;
-  storefront := upper(nullif(left(coalesce(p_tx ->> 'storefront', ''), 8), ''));
-  if storefront is not null and char_length(storefront) >= 2 then
-    insert into private.store_regions (user_id, storefront) values (p_user, storefront)
-      on conflict (user_id) do update set storefront = excluded.storefront, seen_at = now();
-  end if;
-  perform pg_advisory_xact_lock(hashtext('store:' || p_user::text));
-
-  if pr.kind = 'plan' then
-    insert into public.store_plans (original_transaction_id, user_id, product_id, expires_at)
-      values (p_original_transaction_id, p_user, p_product_id, to_timestamp(nullif(p_tx ->> 'expiresDate', '')::numeric / 1000))
-      on conflict (original_transaction_id, user_id) do update
-        set expires_at = greatest(public.store_plans.expires_at, excluded.expires_at), product_id = excluded.product_id, updated_at = now();
-    if (select count(*) from public.store_plans where original_transaction_id = p_original_transaction_id) > 3 then
-      raise exception 'too_many_accounts' using errcode = 'P0001';
-    end if;
-    return jsonb_build_object('granted', true, 'kind', 'plan', 'gold', 0, 'state', private.store_state_for(p_user));
-  end if;
-
-  select user_id into owner from public.store_transactions where original_transaction_id = p_original_transaction_id;
-  if owner is not null then
-    return jsonb_build_object('granted', false, 'reason', case when owner = p_user then 'already' else 'other_account' end, 'gold', 0,
-                              'state', private.store_state_for(p_user));
-  end if;
-  w := private.wallet(p_user);
-  if pr.kind = 'gold' then
-    total := pr.gold + case when w.first_purchase_done then 0 else pr.gold / 2 end;
-    update public.gold_wallets set first_purchase_done = true where user_id = p_user;
-  elsif pr.kind = 'pass' then
-    total := pr.gold;
-    if pr.box_kind is not null and pr.box_count > 0 then
-      if private.paid_boxes_barred(p_user) then
-        total := total + pr.box_count * private.box_gold(pr.box_kind);
-      else
-        v_box_kind := pr.box_kind;
-        v_box_count := pr.box_count;
-        perform private.add_boxes(p_user, pr.box_kind, pr.box_count);
-      end if;
-    end if;
-    tiers := case when p_product_id = 'com.ledger.season.levels' then private.store_setting('levelsTiers') else 0 end;
-    insert into public.pass_owners (user_id, season, source, bonus_tiers) values (p_user, v_season, p_product_id, tiers)
-      on conflict (user_id, season) do update set bonus_tiers = greatest(public.pass_owners.bonus_tiers, excluded.bonus_tiers);
-  elsif pr.kind = 'perk' then
-    v_perk := case when p_product_id = 'com.ledger.founder' then 'founder' else 'pro' end;
-    if not exists (select 1 from public.store_perks k where k.user_id = p_user and k.perk = v_perk) then
-      total := pr.gold;
-      insert into public.store_perks (user_id, perk, original_transaction_id, gold) values (p_user, v_perk, p_original_transaction_id, total);
-    end if;
-    if v_perk = 'founder' and v_season = 1 then
-      insert into public.pass_owners (user_id, season, source, bonus_tiers) values (p_user, 1, 'founder', private.store_setting('founderPassTiers'))
-        on conflict do nothing;
-      get diagnostics got = row_count;
-      if got > 0 then tiers := private.store_setting('founderPassTiers'); end if;
-    end if;
-  end if;
-  insert into public.store_transactions (original_transaction_id, user_id, product_id, transaction_id, environment, gold, box_kind, box_count, season)
-    values (p_original_transaction_id, p_user, p_product_id, left(coalesce(p_tx ->> 'transactionId', p_original_transaction_id), 64),
-            left(coalesce(p_tx ->> 'environment', ''), 20), total, v_box_kind, v_box_count, v_season);
-  perform private.store_credit(p_user, total, 'purchase', p_original_transaction_id);
-  return jsonb_build_object('granted', true, 'kind', pr.kind, 'gold', total, 'boxKind', v_box_kind, 'boxes', v_box_count,
-                            'passTiers', tiers, 'season', v_season, 'state', private.store_state_for(p_user));
-end $function$;
-
-create or replace function public.claim_pass_tier(p_season int, p_track text, p_tier int, p_season_xp int) returns jsonb
-language plpgsql security definer set search_path = '' as $$
-declare uid uuid := private.require_player(); v_season int := private.current_season(); rw private.store_pass_rewards; got int;
-        done text[] := '{}'; item jsonb; s int; rar text; v_kind text; v_amount int;
-begin
-  perform private.require_free(uid, 'gold');
-  if p_season is distinct from v_season then raise exception 'season_over' using errcode = 'P0001'; end if;
-  if p_track is null or p_track not in ('f', 'p') or p_tier is null or p_tier < 1 or p_tier > 50
-     or p_season_xp is null or p_season_xp < 0 or p_season_xp > 7000 then
-    raise exception 'invalid_value' using errcode = 'P0001';
-  end if;
-  perform pg_advisory_xact_lock(hashtext('store:' || uid::text));
-  select * into rw from private.store_pass_rewards where season = private.pass_season_def(v_season) and track = p_track and tier = p_tier;
-  if not found then raise exception 'no_reward' using errcode = 'P0001'; end if;
-  if p_track = 'p' and not private.has_premium(uid, v_season) then raise exception 'needs_premium' using errcode = 'P0001'; end if;
-  if p_tier > private.pass_tier_ceiling(uid, v_season, p_season_xp) then raise exception 'tier_not_reached' using errcode = 'P0001'; end if;
-  insert into public.pass_claims (user_id, season, track, tier, reward_id) values (uid, v_season, p_track, p_tier, rw.reward_id) on conflict do nothing;
-  get diagnostics got = row_count;
-  if got = 0 then raise exception 'already_claimed' using errcode = 'P0001'; end if;
-  v_kind := rw.kind;
-  v_amount := rw.amount;
-  if v_kind = 'box' and p_track = 'p' and private.paid_boxes_barred(uid) then
-    v_kind := 'gold';
-    v_amount := rw.amount * private.box_gold('cabinet');
-  end if;
-  if v_kind = 'gold' then
-    perform private.store_credit(uid, v_amount, 'pass', v_season || p_track || p_tier);
-  elsif v_kind = 'box' then
-    perform private.add_boxes(uid, 'free', v_amount);
-  elsif v_kind in ('profileCard', 'companyCard', 'artifact') then
-    select rarity into rar from private.store_items where id = rw.reward_id;
-    s := private.pick_serial(uid, rw.reward_id, coalesce(rar, 'common'));
-    done := private.cabinet_add(uid, rw.reward_id, s, 'found', 'pass');
-    item := jsonb_build_object('defID', rw.reward_id, 'serial', s);
-  elsif v_kind <> 'xp' then
-    insert into public.cosmetic_grants (user_id, cosmetic_id, source) values (uid, rw.reward_id, 'pass') on conflict do nothing;
-  end if;
-  return jsonb_build_object('reward', jsonb_build_object('id', rw.reward_id, 'kind', v_kind, 'amount', v_amount, 'item', item),
-                            'completed', to_jsonb(done), 'state', private.store_state_for(uid));
-end $$;
-
-create or replace function public.claim_login_day() returns jsonb
-language plpgsql security definer set search_path = '' as $$
-declare uid uuid := private.require_player(); w public.gold_wallets; v_today int := private.era_day(); n int; gold int; box int;
-begin
-  perform private.require_linked(uid);
-  perform pg_advisory_xact_lock(hashtext('store:' || uid::text));
-  perform private.settle_pass_seasons(uid);
-  w := private.wallet(uid);
-  if w.streak_day >= v_today then
-    return jsonb_build_object('opened', false, 'count', w.streak_count, 'best', w.streak_best, 'gold', 0, 'boxes', 0, 'state', private.store_state_for(uid));
-  end if;
-  n := case when w.streak_day = 0 then 1 when v_today - w.streak_day <= 7 then w.streak_count + 1 else greatest(1, w.streak_count / 2) + 1 end;
-  gold := least(3, 1 + n / 10);
-  box := case when n % 7 = 0 then 1 else 0 end;
-  update public.gold_wallets set streak_count = n, streak_best = greatest(streak_best, n), streak_day = v_today where user_id = uid;
-  perform private.store_credit(uid, gold, 'login', v_today::text);
-  if box > 0 then perform private.add_boxes(uid, 'free', box); end if;
-  return jsonb_build_object('opened', true, 'count', n, 'best', greatest(w.streak_best, n), 'gold', gold, 'boxes', box, 'state', private.store_state_for(uid));
-end $$;
-
-create or replace function public.claim_race_gold(p_week int) returns jsonb
-language plpgsql security definer set search_path = '' as $$
-declare uid uuid := private.require_player(); wk int := private.friend_week(); mine numeric; my_name text; racers int; place int; gold int; got int;
-begin
-  perform private.require_linked(uid);
-  if p_week is null or p_week >= wk or p_week < wk - 4 then raise exception 'invalid_value' using errcode = 'P0001'; end if;
-  perform pg_advisory_xact_lock(hashtext('store:' || uid::text));
-  select growth into mine from public.friend_race_scores where user_id = uid and week = p_week;
-  if mine is null then raise exception 'no_reward' using errcode = 'P0001'; end if;
-  my_name := private.display_name(uid);
-  with field as (
-    select s.user_id, s.growth, private.display_name(s.user_id) as nm from public.friend_race_scores s
-     where s.week = p_week and (s.user_id = uid or (s.user_id in (select private.friend_ids(uid)) and private.is_linked(s.user_id))))
-  select count(*), 1 + count(*) filter (where user_id <> uid and (growth > mine or (growth = mine and nm < my_name)))
-    into racers, place from field;
-  gold := case when place < racers then (array[3, 2, 1])[place] else null end;
-  if gold is null then raise exception 'no_reward' using errcode = 'P0001'; end if;
-  insert into public.race_gold_claims (user_id, week, gold) values (uid, p_week, gold) on conflict do nothing;
-  get diagnostics got = row_count;
-  if got = 0 then raise exception 'already_claimed' using errcode = 'P0001'; end if;
-  perform private.store_credit(uid, gold, 'race', p_week::text);
-  return jsonb_build_object('gold', gold, 'place', place, 'state', private.store_state_for(uid));
-end $$;
-
-create or replace function public.claim_mission_gold(mission_id text, period_key text, gold int) returns jsonb
-language plpgsql security definer set search_path = '' as $$
-declare uid uuid := private.require_player(); v_today int := private.era_day(); v_week int := private.era_day() / 7; prev public.mission_gold;
-        day_used int; week_used int; pay int; v_drop text;
-begin
-  perform private.require_free(uid, 'gold');
-  perform private.require_linked(uid);
-  if mission_id is null or char_length(mission_id) not between 1 and 80 or period_key is null or char_length(period_key) not between 1 and 40
-     or gold is null or gold < 0 then
-    raise exception 'invalid_request' using errcode = 'P0001';
-  end if;
-  perform pg_advisory_xact_lock(hashtext('store:' || uid::text));
-  select * into prev from public.mission_gold m where m.user_id = uid and m.period_key = claim_mission_gold.period_key and m.mission_id = claim_mission_gold.mission_id;
-  if found then return jsonb_build_object('ok', true, 'gold', prev.gold, 'repeat', true, 'state', private.store_state_for(uid)); end if;
-  day_used := coalesce((select sum(m.gold) from public.mission_gold m where m.user_id = uid and m.day = v_today), 0);
-  week_used := coalesce((select sum(m.gold) from public.mission_gold m where m.user_id = uid and m.week = v_week), 0);
-  pay := greatest(0, least(gold, private.store_extra('missionGold'), private.store_extra('missionGoldPerDay') - day_used,
-                           private.store_extra('missionGoldPerWeek') - week_used));
-  insert into public.mission_gold (user_id, period_key, mission_id, day, week, gold)
-    values (uid, claim_mission_gold.period_key, claim_mission_gold.mission_id, v_today, v_week, pay);
-  perform private.store_credit(uid, pay, 'mission', left(claim_mission_gold.period_key || ':' || claim_mission_gold.mission_id, 80));
-  if not exists (select 1 from public.mission_drops d where d.user_id = uid and d.day = v_today) and random() < 0.25 then
-    select c.id into v_drop from private.store_cosmetics c
-     where c.source = 'mission' and not exists (select 1 from public.cosmetic_grants g where g.user_id = uid and g.cosmetic_id = c.id)
-     order by random() limit 1;
-    if v_drop is not null then
-      insert into public.cosmetic_grants (user_id, cosmetic_id, source) values (uid, v_drop, 'mission') on conflict do nothing;
-      insert into public.mission_drops (user_id, cosmetic_id, day) values (uid, v_drop, v_today) on conflict do nothing;
-    end if;
-  end if;
-  return jsonb_build_object('ok', true, 'gold', pay, 'cosmetic', v_drop, 'state', private.store_state_for(uid));
-end $$;
-
-alter table public.push_outbox add column if not exists claimed_at timestamptz;
-alter table public.push_outbox add column if not exists attempts int not null default 0;
-
-create or replace function public.claim_push_batch(p_limit int default 100) returns jsonb
-language plpgsql security definer set search_path = '' as $$
-declare n int := least(greatest(coalesce(p_limit, 100), 1), 500); out jsonb;
-begin
-  with picked as (
-    select o.id from public.push_outbox o
-     where o.sent_at is null and o.attempts < 3 and o.created_at > now() - interval '1 day'
-       and (o.claimed_at is null or o.claimed_at < now() - interval '5 minutes')
-     order by o.id limit n for update skip locked),
-  marked as (
-    update public.push_outbox o set claimed_at = now(), attempts = o.attempts + 1
-      from picked where o.id = picked.id
-    returning o.id, o.user_id, o.category, o.title, o.body)
-  select coalesce(jsonb_agg(jsonb_build_object('id', m.id, 'user_id', m.user_id, 'category', m.category, 'title', m.title, 'body', m.body) order by m.id), '[]'::jsonb)
-    into out from marked m;
-  return out;
-end $$;
-
-create or replace function public.finish_push(p_ids bigint[]) returns int
-language plpgsql security definer set search_path = '' as $$
-declare got int;
-begin
-  update public.push_outbox set sent_at = now() where id = any (coalesce(p_ids, '{}')) and sent_at is null;
-  get diagnostics got = row_count;
-  return got;
-end $$;
-
-create or replace function private.prune_push() returns int language plpgsql security definer set search_path = '' as $$
-declare got int;
-begin
-  delete from public.push_outbox o
-   where o.sent_at < now() - interval '7 days'
-      or (o.sent_at is null and (o.created_at < now() - interval '1 day' or (o.attempts >= 3 and o.claimed_at < now() - interval '5 minutes')));
-  get diagnostics got = row_count;
-  return got;
-end $$;
-
-create or replace function private.push_endpoint() returns table (url text, token text) language plpgsql stable security definer set search_path = '' as $$
-begin
-  if to_regclass('vault.decrypted_secrets') is null then return; end if;
-  return query execute
-    'select (select s.decrypted_secret from vault.decrypted_secrets s where s.name = ''ledger_push_url''),
-            (select s.decrypted_secret from vault.decrypted_secrets s where s.name = ''ledger_service_key'')';
-end $$;
-
-create or replace function private.run_push_job() returns text language plpgsql security definer set search_path = '' as $$
-declare e record;
-begin
-  perform private.prune_push();
-  if not exists (select 1 from public.push_outbox o
-                  where o.sent_at is null and o.attempts < 3 and (o.claimed_at is null or o.claimed_at < now() - interval '5 minutes')) then
-    return 'idle';
-  end if;
-  if to_regprocedure('net.http_post(text, jsonb, jsonb, jsonb, integer)') is null then return 'no_http'; end if;
-  select * into e from private.push_endpoint();
-  if e.url is null or e.token is null then return 'not_configured'; end if;
-  execute 'select net.http_post(url := $1, body := ''{}''::jsonb, headers := $2)'
-    using e.url, jsonb_build_object('Authorization', 'Bearer ' || e.token, 'Content-Type', 'application/json');
-  return 'called';
-exception when others then
-  raise warning 'push job failed: %', sqlerrm;
-  return 'failed';
-end $$;
-
-create or replace function private.job_runs_push() returns trigger language plpgsql security definer set search_path = '' as $$
-begin
-  perform private.run_push_job();
-  return new;
-end $$;
-create trigger job_runs_push after update of last_run on public.job_runs
-  for each row when (new.name = 'push' and new.last_run is distinct from old.last_run) execute function private.job_runs_push();
-insert into public.job_runs (name, every) values ('push', interval '1 minute') on conflict (name) do nothing;
-
-revoke all on function private.is_linked(uuid), private.require_linked(uuid), private.level_pace(uuid), private.cash_ceiling(uuid, text),
-  private.bound_offer_cash(), private.paid_boxes_barred(uuid), private.box_gold(text), private.prune_push(), private.push_endpoint(),
-  private.run_push_job(), private.job_runs_push() from public, anon, authenticated;
-revoke all on function public.record_ad_view(text, uuid, text, text), public.admin_set_ad_verification(boolean),
-  public.claim_push_batch(int), public.finish_push(bigint[]) from public, anon, authenticated;
-grant execute on function public.record_ad_view(text, uuid, text, text), public.claim_push_batch(int), public.finish_push(bigint[]) to service_role;
-grant execute on function public.admin_set_ad_verification(boolean) to authenticated;
-
-$mig0086$;
-    insert into supabase_migrations.schema_migrations (version, name) values ('0086', 'online_trust');
-    raise notice 'applied 0086';
-  else
-    raise notice 'already applied 0086';
-  end if;
-end $run0086$;
-
-do $run0087$
-begin
-  if not exists (select 1 from supabase_migrations.schema_migrations where version = '0087') then
-    execute $mig0087$
-create or replace function private.store_extra(k text) returns int language sql immutable as $$
-  select ('{"shelfSize": 6, "adsPerDay": 10, "adGold": 1, "supporterAdGold": 1, "adCooldown": 300, "supporterAdCooldown": 180,
-            "supporterAds": 50, "betaGold": 500, "adminFloor": 1000000, "codeTriesPerHour": 10,
-            "missionGold": 4, "missionGoldPerDay": 12, "missionGoldPerWeek": 40}'::jsonb ->> k)::int;
-$$;
-
-$mig0087$;
-    insert into supabase_migrations.schema_migrations (version, name) values ('0087', 'supporter_ads');
-    raise notice 'applied 0087';
-  else
-    raise notice 'already applied 0087';
-  end if;
-end $run0087$;
-
-do $run0088$
-begin
-  if not exists (select 1 from supabase_migrations.schema_migrations where version = '0088') then
-    execute $mig0088$
+  if not exists (select 1 from supabase_migrations.schema_migrations where version = '0081') then
+    execute $mig0081$
 -- store catalog begin (generated by supabase/tools/store_catalog.py; do not edit by hand)
 truncate private.store_box_kinds, private.store_box_rows, private.store_box_bundles, private.store_items, private.store_collections,
   private.store_cosmetics, private.store_seasons, private.store_pass_rewards, private.store_level_rewards, private.store_level_cards, private.store_retired,
@@ -746,17 +228,17 @@ insert into private.store_cosmetics (id, kind, rarity, source, price, theme, bou
   ('outfit.rank.magnate', 'outfit', 'epic', 'rank', null, 'classic', true, null),
   ('outfit.rank.mogul', 'outfit', 'epic', 'rank', null, 'classic', true, null),
   ('outfit.rank.tycoon', 'outfit', 'legendary', 'rank', null, 'classic', true, null),
-  ('outfit.goal.regulars', 'outfit', 'common', 'level', null, 'classic', true, null),
-  ('outfit.goal.coinvest', 'outfit', 'common', 'level', null, 'classic', true, null),
-  ('outfit.goal.laurelcoat', 'outfit', 'rare', 'level', null, 'classic', true, null),
-  ('outfit.goal.trophyblazer', 'outfit', 'rare', 'level', null, 'classic', true, null),
-  ('outfit.goal.bannercardigan', 'outfit', 'rare', 'level', null, 'classic', true, null),
-  ('outfit.goal.diamondjacket', 'outfit', 'epic', 'level', null, 'classic', true, null),
-  ('outfit.goal.crowncollar', 'outfit', 'epic', 'level', null, 'classic', true, null),
-  ('outfit.goal.skylinesuit', 'outfit', 'epic', 'level', null, 'classic', true, null),
-  ('outfit.goal.bellsleeve', 'outfit', 'common', 'level', null, 'classic', true, null),
-  ('outfit.goal.sealedlapel', 'outfit', 'rare', 'level', null, 'classic', true, null),
-  ('outfit.goal.crestblazer', 'outfit', 'epic', 'level', null, 'classic', true, null),
+  ('outfit.goal.regulars', 'outfit', 'common', 'goal', null, 'classic', true, null),
+  ('outfit.goal.coinvest', 'outfit', 'common', 'goal', null, 'classic', true, null),
+  ('outfit.goal.laurelcoat', 'outfit', 'rare', 'goal', null, 'classic', true, null),
+  ('outfit.goal.trophyblazer', 'outfit', 'rare', 'goal', null, 'classic', true, null),
+  ('outfit.goal.bannercardigan', 'outfit', 'rare', 'goal', null, 'classic', true, null),
+  ('outfit.goal.diamondjacket', 'outfit', 'epic', 'goal', null, 'classic', true, null),
+  ('outfit.goal.crowncollar', 'outfit', 'epic', 'goal', null, 'classic', true, null),
+  ('outfit.goal.skylinesuit', 'outfit', 'epic', 'goal', null, 'classic', true, null),
+  ('outfit.goal.bellsleeve', 'outfit', 'common', 'goal', null, 'classic', true, null),
+  ('outfit.goal.sealedlapel', 'outfit', 'rare', 'goal', null, 'classic', true, null),
+  ('outfit.goal.crestblazer', 'outfit', 'epic', 'goal', null, 'classic', true, null),
   ('outfit.charcoal', 'outfit', 'common', 'store', 20, 'classic', true, null),
   ('outfit.greyflannel', 'outfit', 'common', 'store', 20, 'classic', true, null),
   ('outfit.linensuit', 'outfit', 'common', 'store', 20, 'classic', true, null),
@@ -935,21 +417,6 @@ insert into private.store_cosmetics (id, kind, rarity, source, price, theme, bou
   ('gold.flair.lightning', 'richListFlair', 'epic', 'store', 260, 'classic', true, null),
   ('gold.flair.neonhalo', 'richListFlair', 'legendary', 'box', null, 'classic', false, null),
   ('gold.flair.smokering', 'richListFlair', 'legendary', 'box', null, 'classic', false, null),
-  ('card.gold', 'bankCard', 'common', 'free', null, 'classic', false, null),
-  ('card.charcoal', 'bankCard', 'common', 'level', null, 'classic', true, null),
-  ('card.navy', 'bankCard', 'common', 'level', null, 'classic', true, null),
-  ('card.forest', 'bankCard', 'common', 'store', 15, 'classic', true, null),
-  ('card.burgundy', 'bankCard', 'common', 'store', 15, 'classic', true, null),
-  ('card.silver', 'bankCard', 'rare', 'level', null, 'classic', true, null),
-  ('card.copper', 'bankCard', 'rare', 'store', 35, 'classic', true, null),
-  ('card.teal', 'bankCard', 'rare', 'box', null, 'classic', false, null),
-  ('card.glass', 'bankCard', 'legendary', 'box', null, 'classic', false, null),
-  ('screen.default', 'screenBackground', 'common', 'free', null, 'classic', false, null),
-  ('screen.fog', 'screenBackground', 'common', 'store', 15, 'classic', true, null),
-  ('screen.brickloft', 'screenBackground', 'common', 'level', null, 'classic', true, null),
-  ('screen.citynight', 'screenBackground', 'rare', 'store', 35, 'classic', true, null),
-  ('screen.library', 'screenBackground', 'rare', 'box', null, 'classic', false, null),
-  ('screen.tradingfloor', 'screenBackground', 'epic', 'level', null, 'classic', true, null),
   ('face.0', 'face', 'common', 'retired', null, 'classic', true, null),
   ('face.1', 'face', 'common', 'retired', null, 'classic', true, null),
   ('face.2', 'face', 'common', 'retired', null, 'classic', true, null),
@@ -1009,6 +476,24 @@ insert into private.store_cosmetics (id, kind, rarity, source, price, theme, bou
   ('badge.s2.plus', 'badge', 'rare', 'retired', null, 'spring', true, null),
   ('theme.lilac', 'theme', 'rare', 'retired', null, 'spring', true, null),
   ('badge.s2.crown', 'badge', 'legendary', 'retired', null, 'spring', true, null),
+  ('card.gold', 'bankCard', 'common', 'retired', null, 'classic', true, null),
+  ('card.charcoal', 'bankCard', 'common', 'retired', null, 'classic', true, null),
+  ('card.navy', 'bankCard', 'common', 'retired', null, 'classic', true, null),
+  ('card.forest', 'bankCard', 'common', 'retired', null, 'classic', true, null),
+  ('card.burgundy', 'bankCard', 'common', 'retired', null, 'classic', true, null),
+  ('card.silver', 'bankCard', 'rare', 'retired', null, 'classic', true, null),
+  ('card.copper', 'bankCard', 'rare', 'retired', null, 'classic', true, null),
+  ('card.teal', 'bankCard', 'rare', 'retired', null, 'classic', true, null),
+  ('card.alpine', 'bankCard', 'epic', 'retired', null, 'alpine', true, null),
+  ('card.glass', 'bankCard', 'legendary', 'retired', null, 'classic', true, null),
+  ('screen.default', 'screenBackground', 'common', 'retired', null, 'classic', true, null),
+  ('screen.fog', 'screenBackground', 'common', 'retired', null, 'classic', true, null),
+  ('screen.brickloft', 'screenBackground', 'common', 'retired', null, 'classic', true, null),
+  ('screen.citynight', 'screenBackground', 'rare', 'retired', null, 'classic', true, null),
+  ('screen.library', 'screenBackground', 'rare', 'retired', null, 'classic', true, null),
+  ('screen.tradingfloor', 'screenBackground', 'epic', 'retired', null, 'classic', true, null),
+  ('screen.aurorapeaks', 'screenBackground', 'epic', 'retired', null, 'alpine', true, null),
+  ('screen.velvetvault', 'screenBackground', 'epic', 'retired', null, 'heist', true, null),
   ('backdrop.dawn', 'backdrop', 'common', 'retired', null, 'classic', true, 'profile'),
   ('backdrop.sand', 'backdrop', 'common', 'retired', null, 'classic', true, 'profile'),
   ('backdrop.harbour', 'backdrop', 'common', 'retired', null, 'classic', true, 'profile'),
@@ -1066,7 +551,6 @@ insert into private.store_cosmetics (id, kind, rarity, source, price, theme, bou
   ('backdrop.ev.heist.casinofloor', 'backdrop', 'epic', 'event', null, 'classic', false, 'company'),
   ('outfit.ev.heist.dealerswaistcoat', 'outfit', 'epic', 'event', null, 'classic', false, null),
   ('backdrop.ev.heist.highrollerlounge', 'backdrop', 'legendary', 'event', null, 'classic', false, 'company'),
-  ('screen.velvetvault', 'screenBackground', 'epic', 'event', null, 'heist', false, null),
   ('outfit.ev.winter.snowflakeknit', 'outfit', 'epic', 'event', null, 'classic', false, null),
   ('backdrop.ev.winter.snowglobevillage', 'backdrop', 'epic', 'event', null, 'classic', false, 'profile'),
   ('outfit.ev.winter.frostcrowncape', 'outfit', 'legendary', 'event', null, 'classic', false, null),
@@ -1121,8 +605,6 @@ insert into private.store_cosmetics (id, kind, rarity, source, price, theme, bou
   ('backdrop.ev.alpine.glaciercave', 'backdrop', 'epic', 'event', null, 'classic', false, 'profile'),
   ('outfit.ev.alpine.mountainguideshell', 'outfit', 'epic', 'event', null, 'classic', false, null),
   ('backdrop.ev.alpine.aurorapeaks', 'backdrop', 'legendary', 'event', null, 'classic', false, 'profile'),
-  ('card.alpine', 'bankCard', 'epic', 'event', null, 'alpine', false, null),
-  ('screen.aurorapeaks', 'screenBackground', 'epic', 'event', null, 'alpine', false, null),
   ('outfit.ev.lunar.lanternsilkjacket', 'outfit', 'epic', 'event', null, 'classic', false, null),
   ('backdrop.ev.lunar.lanternstreet', 'backdrop', 'epic', 'event', null, 'classic', false, 'company'),
   ('outfit.ev.lunar.dragondancerobe', 'outfit', 'legendary', 'event', null, 'classic', false, null),
@@ -1512,7 +994,6 @@ insert into private.store_event_items (box_id, item_id, rarity) values
   ('ev.heist.premium', 'outfit.ev.heist.mastermindcoat', 'legendary'),
   ('ev.heist.premium', 'backdrop.ev.heist.velvetvault', 'legendary'),
   ('ev.heist.premium', 'outfit.ev.heist.diamondheisttux', 'legendary'),
-  ('ev.heist.premium', 'screen.velvetvault', 'epic'),
   ('ev.heist.elite', 'outfit.ev.heist.getawayjacket', 'epic'),
   ('ev.heist.elite', 'backdrop.ev.heist.tunnelescape', 'epic'),
   ('ev.heist.elite', 'outfit.ev.heist.safecrackersvest', 'epic'),
@@ -1531,7 +1012,6 @@ insert into private.store_event_items (box_id, item_id, rarity) values
   ('ev.heist.elite', 'flair.ev.heist.masterkey', 'legendary'),
   ('ev.heist.elite', 'outfit.ev.heist.vaultkingssuit', 'legendary'),
   ('ev.heist.elite', 'backdrop.ev.heist.highrollerlounge', 'legendary'),
-  ('ev.heist.elite', 'screen.velvetvault', 'epic'),
   ('ev.winter.basic', 'outfit.ev.winter.snowflakeknit', 'epic'),
   ('ev.winter.basic', 'outfit.ev.winter.icebluetailcoat', 'epic'),
   ('ev.winter.basic', 'backdrop.ev.winter.gingerbreadstreet', 'epic'),
@@ -1613,8 +1093,6 @@ insert into private.store_event_items (box_id, item_id, rarity) values
   ('ev.alpine.premium', 'outfit.ev.alpine.championsskijacket', 'legendary'),
   ('ev.alpine.premium', 'backdrop.ev.alpine.chaletterrace', 'legendary'),
   ('ev.alpine.premium', 'outfit.ev.alpine.mountaineersparka', 'legendary'),
-  ('ev.alpine.premium', 'card.alpine', 'epic'),
-  ('ev.alpine.premium', 'screen.aurorapeaks', 'epic'),
   ('ev.alpine.elite', 'outfit.ev.alpine.retroskisuit', 'epic'),
   ('ev.alpine.elite', 'backdrop.ev.alpine.powderslope', 'epic'),
   ('ev.alpine.elite', 'outfit.ev.alpine.chaletknit', 'epic'),
@@ -1633,8 +1111,6 @@ insert into private.store_event_items (box_id, item_id, rarity) values
   ('ev.alpine.elite', 'flair.ev.alpine.gondolastar', 'legendary'),
   ('ev.alpine.elite', 'outfit.ev.alpine.alpinespacoat', 'legendary'),
   ('ev.alpine.elite', 'backdrop.ev.alpine.aurorapeaks', 'legendary'),
-  ('ev.alpine.elite', 'card.alpine', 'epic'),
-  ('ev.alpine.elite', 'screen.aurorapeaks', 'epic'),
   ('ev.lunar.basic', 'outfit.ev.lunar.lanternsilkjacket', 'epic'),
   ('ev.lunar.basic', 'outfit.ev.lunar.jadebuttontunic', 'epic'),
   ('ev.lunar.basic', 'backdrop.ev.lunar.luckyredcourtyard', 'epic'),
@@ -2208,10 +1684,485 @@ create or replace function private.store_setting(k text) returns int language sq
 $$;
 -- store catalog end
 
-$mig0088$;
-    insert into supabase_migrations.schema_migrations (version, name) values ('0088', 'skin_catalogue');
-    raise notice 'applied 0088';
+$mig0081$;
+    insert into supabase_migrations.schema_migrations (version, name) values ('0081', 'pass_rewards');
+    raise notice 'applied 0081';
   else
-    raise notice 'already applied 0088';
+    raise notice 'already applied 0081';
   end if;
-end $run0088$;
+end $run0081$;
+
+do $run0082$
+begin
+  if not exists (select 1 from supabase_migrations.schema_migrations where version = '0082') then
+    execute $mig0082$
+create or replace function public.send_chat(p_thread text, p_kind text, p_body text, p_data jsonb, p_request text) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare uid uuid := private.require_player(); m public.chat_messages; b text := btrim(coalesce(p_body, '')); mem uuid[]; u uuid;
+begin
+  if p_request is null or char_length(p_request) not between 8 and 64 then raise exception 'invalid_request' using errcode = 'P0001'; end if;
+  select * into m from public.chat_messages where sender_id = uid and request_id = p_request;
+  if found then return jsonb_build_object('id', m.id, 'at', extract(epoch from m.created_at), 'replayed', true); end if;
+  mem := private.chat_members(p_thread);
+  if not (uid = any (mem)) then raise exception 'not_your_thread' using errcode = 'P0001'; end if;
+  if p_kind not in ('text', 'offer', 'figures', 'payTrack', 'vote') then raise exception 'invalid_request' using errcode = 'P0001'; end if;
+  if p_kind = 'text' and split_part(p_thread, ':', 1) <> 'friend' then raise exception 'invalid_request' using errcode = 'P0001'; end if;
+  if p_kind = 'offer' and split_part(p_thread, ':', 1) = 'deal' then raise exception 'invalid_request' using errcode = 'P0001'; end if;
+  if p_kind = 'text' and (char_length(b) not between 1 and 200 or private.message_problem(b) is not null) then raise exception 'message_rejected' using errcode = 'P0001'; end if;
+  if (select count(*) from public.chat_messages where sender_id = uid and created_at > now() - interval '1 minute') >= 20 then raise exception 'rate_limited' using errcode = 'P0001'; end if;
+  insert into public.chat_messages (thread, sender_id, kind, body, data, request_id) values (p_thread, uid, p_kind, b, coalesce(p_data, '{}'::jsonb), p_request) returning * into m;
+  foreach u in array mem loop
+    if u <> uid then perform private.pulse('u:' || u::text, 'chat', p_thread); end if;
+  end loop;
+  return jsonb_build_object('id', m.id, 'at', extract(epoch from m.created_at));
+end $$;
+
+$mig0082$;
+    insert into supabase_migrations.schema_migrations (version, name) values ('0082', 'deal_cards');
+    raise notice 'applied 0082';
+  else
+    raise notice 'already applied 0082';
+  end if;
+end $run0082$;
+
+do $run0083$
+begin
+  if not exists (select 1 from supabase_migrations.schema_migrations where version = '0083') then
+    execute $mig0083$
+create or replace function private.pass_tier_ceiling(uid uuid, n int, p_reported int) returns int language plpgsql security definer set search_path = '' as $$
+declare lvl int; reported int := least(7000, greatest(0, coalesce(p_reported, 0))); kept int; xp int; bonus int;
+        days int := greatest(1, (private.utc_today() - private.season_start(n)) + 1); paced int;
+begin
+  if private.is_admin(uid) then return 50; end if;
+  select level into lvl from public.profiles where id = uid;
+  if coalesce(lvl, 1) > 1 then reported := least(reported, private.level_xp_ceiling(lvl)); end if;
+  insert into public.pass_season_xp (user_id, season, xp) values (uid, n, reported)
+    on conflict (user_id, season) do update set xp = greatest(public.pass_season_xp.xp, excluded.xp), updated_at = now();
+  select s.xp into kept from public.pass_season_xp s where s.user_id = uid and s.season = n;
+  bonus := coalesce((select bonus_tiers from public.pass_owners where user_id = uid and season = n), 0);
+  paced := (days * 200 + ceil(days / 7.0)::int * 120 + ceil(days / 30.0)::int * 240) / 180;
+  xp := coalesce(kept, 0) + bonus * 140;
+  return least(50, xp / 140, paced + bonus);
+end $$;
+revoke all on function private.pass_tier_ceiling(uuid, int, int) from public, anon, authenticated;
+
+drop policy if exists saves_own on public.save_blobs;
+create policy saves_read_own on public.save_blobs for select to authenticated using (user_id = (select auth.uid()));
+revoke insert, update, delete, truncate on public.save_blobs from anon, authenticated;
+
+create index if not exists gift_codes_created_by_fk on private.gift_codes (created_by);
+create index if not exists admin_audit_actor_id_fk on public.admin_audit (actor_id);
+create index if not exists admin_code_attempts_user_id_fk on public.admin_code_attempts (user_id);
+create index if not exists admin_codes_redeemed_by_fk on public.admin_codes (redeemed_by);
+create index if not exists artifact_defs_collection_id_fk on public.artifact_defs (collection_id);
+create index if not exists association_applications_applicant_id_fk on public.association_applications (applicant_id);
+create index if not exists association_bans_club_id_fk on public.association_bans (club_id);
+create index if not exists auction_notices_auction_id_fk on public.auction_notices (auction_id);
+create index if not exists auctions_winner_id_fk on public.auctions (winner_id);
+create index if not exists bot_companies_trade_id_fk on public.bot_companies (trade_id);
+create index if not exists chat_reads_user_id_fk on public.chat_reads (user_id);
+create index if not exists convictions_report_id_fk on public.convictions (report_id);
+create index if not exists country_offices_holder_id_fk on public.country_offices (holder_id);
+create index if not exists country_policy_updated_by_fk on public.country_policy (updated_by);
+create index if not exists desk_requests_listing_id_fk on public.desk_requests (listing_id);
+create index if not exists election_candidates_candidate_id_fk on public.election_candidates (candidate_id);
+create index if not exists election_voters_voter_id_fk on public.election_voters (voter_id);
+create index if not exists elections_winner_id_fk on public.elections (winner_id);
+create index if not exists exchange_trades_buyer_id_fk on public.exchange_trades (buyer_id);
+create index if not exists exchange_trades_seller_id_fk on public.exchange_trades (seller_id);
+create index if not exists gold_purchases_pack_id_fk on public.gold_purchases (pack_id);
+create index if not exists gold_purchases_user_id_fk on public.gold_purchases (user_id);
+create index if not exists gov_confirmations_decided_by_fk on public.gov_confirmations (decided_by);
+create index if not exists gov_confirmations_proposer_id_fk on public.gov_confirmations (proposer_id);
+create index if not exists market_listings_buyer_id_fk on public.market_listings (buyer_id);
+create index if not exists push_outbox_user_id_fk on public.push_outbox (user_id);
+create index if not exists reports_reporter_id_fk on public.reports (reporter_id);
+create index if not exists reports_target_id_fk on public.reports (target_id);
+create index if not exists startup_holdings_owner_id_fk on public.startup_holdings (owner_id);
+create index if not exists startup_offers_buyer_id_fk on public.startup_offers (buyer_id);
+create index if not exists supply_listings_trade_id_line_id_fk on public.supply_listings (trade_id, line_id);
+create index if not exists venture_buybacks_buyer_id_fk on public.venture_buybacks (buyer_id);
+create index if not exists venture_buybacks_proposed_by_fk on public.venture_buybacks (proposed_by);
+create index if not exists venture_invites_invitee_id_fk on public.venture_invites (invitee_id);
+create index if not exists venture_items_proposed_by_fk on public.venture_items (proposed_by);
+create index if not exists venture_meeting_shares_member_id_fk on public.venture_meeting_shares (member_id);
+create index if not exists venture_meetings_called_by_fk on public.venture_meetings (called_by);
+create index if not exists venture_votes_member_id_fk on public.venture_votes (member_id);
+create index if not exists world_rules_updated_by_fk on public.world_rules (updated_by);
+
+$mig0083$;
+    insert into supabase_migrations.schema_migrations (version, name) values ('0083', 'audit_fixes');
+    raise notice 'applied 0083';
+  else
+    raise notice 'already applied 0083';
+  end if;
+end $run0083$;
+
+do $run0084$
+begin
+  if not exists (select 1 from supabase_migrations.schema_migrations where version = '0084') then
+    execute $mig0084$
+create table private.store_testers (
+  user_id uuid primary key references public.profiles (id) on delete cascade,
+  added_at timestamptz not null default now()
+);
+create table private.store_flags (
+  key text primary key,
+  enabled boolean not null default false
+);
+insert into private.store_flags (key, enabled) values ('sandbox_open', false);
+
+create or replace function private.sandbox_allowed(uid uuid) returns boolean language sql stable security definer set search_path = '' as $$
+  select private.is_admin(uid)
+      or exists (select 1 from private.store_testers t where t.user_id = uid)
+      or coalesce((select f.enabled from private.store_flags f where f.key = 'sandbox_open'), false);
+$$;
+
+create or replace function public.admin_set_store_tester(p_user uuid, p_on boolean) returns void
+language plpgsql security definer set search_path = '' as $$
+declare me uuid := private.require_admin();
+begin
+  if p_user is null or p_on is null or not exists (select 1 from public.profiles where id = p_user) then raise exception 'invalid_value' using errcode = 'P0001'; end if;
+  if p_on then insert into private.store_testers (user_id) values (p_user) on conflict do nothing;
+  else delete from private.store_testers where user_id = p_user; end if;
+end $$;
+
+create or replace function public.admin_set_sandbox_open(p_on boolean) returns void
+language plpgsql security definer set search_path = '' as $$
+declare me uuid := private.require_admin();
+begin
+  if p_on is null then raise exception 'invalid_value' using errcode = 'P0001'; end if;
+  update private.store_flags set enabled = p_on where key = 'sandbox_open';
+end $$;
+revoke all on function private.sandbox_allowed(uuid), public.admin_set_store_tester(uuid, boolean), public.admin_set_sandbox_open(boolean) from public, anon, authenticated;
+grant execute on function public.admin_set_store_tester(uuid, boolean), public.admin_set_sandbox_open(boolean) to authenticated;
+
+CREATE OR REPLACE FUNCTION public.grant_purchase(p_user uuid, p_original_transaction_id text, p_product_id text, p_tx jsonb)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare pr private.store_gold_products; w public.gold_wallets; owner uuid; total int := 0; v_season int := private.current_season();
+        v_perk text; tiers int := 0; got int; token text;
+begin
+  perform private.check_transaction(p_original_transaction_id, p_product_id, p_tx);
+  if p_user is null or not exists (select 1 from public.profiles where id = p_user and deleted_at is null) then raise exception 'not_found' using errcode = 'P0001'; end if;
+  token := nullif(lower(coalesce(p_tx ->> 'appAccountToken', '')), '');
+  if token is not null and token <> p_user::text then raise exception 'wrong_account' using errcode = 'P0001'; end if;
+  if nullif(p_tx ->> 'revocationDate', '') is not null then
+    return private.revoke_transaction(p_original_transaction_id) || jsonb_build_object('granted', false, 'state', private.store_state_for(p_user));
+  end if;
+  if coalesce(p_tx ->> 'environment', '') <> 'Production' and not private.sandbox_allowed(p_user) then
+    raise exception 'sandbox_purchase' using errcode = 'P0001';
+  end if;
+  select * into pr from private.store_gold_products where product_id = p_product_id;
+  if not found then raise exception 'unknown_product' using errcode = 'P0001'; end if;
+  perform pg_advisory_xact_lock(hashtext('store:' || p_user::text));
+
+  if pr.kind = 'plan' then
+    insert into public.store_plans (original_transaction_id, user_id, product_id, expires_at)
+      values (p_original_transaction_id, p_user, p_product_id, to_timestamp(nullif(p_tx ->> 'expiresDate', '')::numeric / 1000))
+      on conflict (original_transaction_id, user_id) do update
+        set expires_at = greatest(public.store_plans.expires_at, excluded.expires_at), product_id = excluded.product_id, updated_at = now();
+    if (select count(*) from public.store_plans where original_transaction_id = p_original_transaction_id) > 3 then
+      raise exception 'too_many_accounts' using errcode = 'P0001';
+    end if;
+    return jsonb_build_object('granted', true, 'kind', 'plan', 'gold', 0, 'state', private.store_state_for(p_user));
+  end if;
+
+  select user_id into owner from public.store_transactions where original_transaction_id = p_original_transaction_id;
+  if owner is not null then
+    return jsonb_build_object('granted', false, 'reason', case when owner = p_user then 'already' else 'other_account' end, 'gold', 0,
+                              'state', private.store_state_for(p_user));
+  end if;
+  w := private.wallet(p_user);
+  if pr.kind = 'gold' then
+    total := pr.gold + case when w.first_purchase_done then 0 else pr.gold / 2 end;
+    update public.gold_wallets set first_purchase_done = true where user_id = p_user;
+  elsif pr.kind = 'pass' then
+    total := pr.gold;
+    if pr.box_kind is not null and pr.box_count > 0 then perform private.add_boxes(p_user, pr.box_kind, pr.box_count); end if;
+    tiers := case when p_product_id = 'com.ledger.season.levels' then private.store_setting('levelsTiers') else 0 end;
+    insert into public.pass_owners (user_id, season, source, bonus_tiers) values (p_user, v_season, p_product_id, tiers)
+      on conflict (user_id, season) do update set bonus_tiers = greatest(public.pass_owners.bonus_tiers, excluded.bonus_tiers);
+  elsif pr.kind = 'perk' then
+    v_perk := case when p_product_id = 'com.ledger.founder' then 'founder' else 'pro' end;
+    if not exists (select 1 from public.store_perks k where k.user_id = p_user and k.perk = v_perk) then
+      total := pr.gold;
+      insert into public.store_perks (user_id, perk, original_transaction_id, gold) values (p_user, v_perk, p_original_transaction_id, total);
+    end if;
+    if v_perk = 'founder' and v_season = 1 then
+      insert into public.pass_owners (user_id, season, source, bonus_tiers) values (p_user, 1, 'founder', private.store_setting('founderPassTiers'))
+        on conflict do nothing;
+      get diagnostics got = row_count;
+      if got > 0 then tiers := private.store_setting('founderPassTiers'); end if;
+    end if;
+  end if;
+  insert into public.store_transactions (original_transaction_id, user_id, product_id, transaction_id, environment, gold, box_kind, box_count, season)
+    values (p_original_transaction_id, p_user, p_product_id, left(coalesce(p_tx ->> 'transactionId', p_original_transaction_id), 64),
+            left(coalesce(p_tx ->> 'environment', ''), 20), total, pr.box_kind, pr.box_count, v_season);
+  perform private.store_credit(p_user, total, 'purchase', p_original_transaction_id);
+  return jsonb_build_object('granted', true, 'kind', pr.kind, 'gold', total, 'boxKind', pr.box_kind, 'boxes', pr.box_count,
+                            'passTiers', tiers, 'season', v_season, 'state', private.store_state_for(p_user));
+end $function$;
+
+CREATE OR REPLACE FUNCTION private.board_const(k text)
+ RETURNS numeric
+ LANGUAGE sql
+ IMMUTABLE
+AS $function$
+  select case k when 'weeks_per_day' then 40 when 'week_slack' then 10 when 'start_nok' then 5000000 when 'curve' then 1.04
+                when 'max_nok' then 200000000000 when 'step' then 1.08 when 'step_nok' then 2000000 when 'review_nok' then 10000000000 end::numeric;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.read_leaderboards(p_scope text DEFAULT 'global'::text, p_limit integer DEFAULT 300)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare uid uuid := private.require_player(); n int := least(greatest(coalesce(p_limit, 300), 10), 500); my_country text; my_cities text[]; my_fx numeric;
+begin
+  if p_scope not in ('global', 'city', 'country') then raise exception 'invalid_scope' using errcode = 'P0001'; end if;
+  select country_code into my_country from public.profiles where id = uid;
+  my_fx := private.market_fx(private.country_currency(my_country));
+  select coalesce(array_agg(distinct lower(c.city)), '{}') into my_cities from public.companies_public c where c.owner_id = uid and c.city <> '';
+  return coalesce((
+    with visible as (
+      select e.user_id, p.display_name, e.game_week,
+             round(e.net_worth * private.market_fx(private.country_currency(p.country_code)) / my_fx, 2) as net_worth,
+             round(e.trading_result * private.market_fx(private.country_currency(p.country_code)) / my_fx, 2) as trading_result
+        from public.leaderboard_entries e join public.profiles p on p.id = e.user_id
+       where p.deleted_at is null and p.adult_confirmed and p.privacy = 'public' and e.user_id <> uid
+         and (not p.is_bot or exists (select 1 from public.bots b where b.user_id = p.id and b.active))
+         and not private.is_blocked_between(uid, e.user_id)
+         and e.net_worth * private.market_fx(private.country_currency(p.country_code)) <= private.board_const('review_nok')
+         and (p_scope = 'global'
+              or (p_scope = 'country' and p.country_code = my_country)
+              or (p_scope = 'city' and exists (select 1 from public.companies_public c where c.owner_id = e.user_id and lower(c.city) = any (my_cities))))),
+    a as (select * from visible order by net_worth desc, display_name limit n),
+    b as (select * from visible order by trading_result desc, display_name limit n)
+    select jsonb_agg(jsonb_build_object('playerID', x.user_id, 'name', x.display_name, 'week', x.game_week,
+                                        'netWorth', x.net_worth, 'tradingResult', x.trading_result))
+      from (select * from a union select * from b) x), '[]'::jsonb);
+end $function$;
+
+create table private.save_history (
+  user_id uuid not null references public.profiles (id) on delete cascade,
+  slot int not null,
+  rev bigint not null,
+  payload text not null,
+  saved_at timestamptz not null,
+  primary key (user_id, slot, rev)
+);
+
+CREATE OR REPLACE FUNCTION public.save_game(p_slot integer, p_payload text, p_expect bigint DEFAULT NULL::bigint, p_force boolean DEFAULT false, p_device text DEFAULT NULL::text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare uid uuid := private.require_player(); cur public.save_blobs;
+begin
+  if p_slot is null or p_slot not between 0 and 9 or p_payload is null or char_length(p_payload) > 8000000 then raise exception 'invalid_request' using errcode = 'P0001'; end if;
+  perform private.require_lease(uid, p_device);
+  select * into cur from public.save_blobs where user_id = uid and slot = p_slot for update;
+  if not found then
+    insert into public.save_blobs (user_id, slot, payload, version, updated_at, rev) values (uid, p_slot, p_payload, 1, now(), 1);
+    return jsonb_build_object('rev', 1);
+  end if;
+  if not p_force and coalesce(p_expect, 0) <> cur.rev then raise exception 'save_conflict' using errcode = 'P0001'; end if;
+  insert into private.save_history (user_id, slot, rev, payload, saved_at) values (uid, p_slot, cur.rev, cur.payload, cur.updated_at)
+    on conflict do nothing;
+  delete from private.save_history h where h.user_id = uid and h.slot = p_slot
+     and h.rev not in (select x.rev from private.save_history x where x.user_id = uid and x.slot = p_slot order by x.rev desc limit 3);
+  update public.save_blobs set payload = p_payload, updated_at = now(), rev = cur.rev + 1 where user_id = uid and slot = p_slot;
+  return jsonb_build_object('rev', cur.rev + 1);
+end $function$;
+
+create or replace function public.save_backups(p_slot int) returns jsonb
+language sql security definer set search_path = '' as $$
+  select coalesce(jsonb_agg(jsonb_build_object('rev', h.rev, 'savedAt', h.saved_at, 'bytes', octet_length(h.payload)) order by h.rev desc), '[]'::jsonb)
+    from private.save_history h where h.user_id = private.require_player() and h.slot = p_slot;
+$$;
+
+create or replace function public.restore_save_backup(p_slot int, p_rev bigint, p_device text default null) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare uid uuid := private.require_player(); h private.save_history;
+begin
+  perform private.require_lease(uid, p_device);
+  select * into h from private.save_history where user_id = uid and slot = p_slot and rev = p_rev;
+  if not found then raise exception 'not_found' using errcode = 'P0001'; end if;
+  return jsonb_build_object('rev', h.rev, 'savedAt', h.saved_at, 'payload', h.payload);
+end $$;
+revoke all on function public.save_backups(int), public.restore_save_backup(int, bigint, text) from public, anon;
+grant execute on function public.save_backups(int), public.restore_save_backup(int, bigint, text) to authenticated;
+
+CREATE OR REPLACE FUNCTION public.send_friend_gift(p_to uuid, p_def_id text, p_serial integer)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare uid uuid := private.require_player(); gid uuid; got int;
+begin
+  if p_to is null or p_to = uid then raise exception 'cannot_target_self' using errcode = 'P0001'; end if;
+  if p_def_id is null or char_length(p_def_id) not between 1 and 80 or p_serial is null or p_serial < 1 then raise exception 'invalid_gift' using errcode = 'P0001'; end if;
+  if coalesce((select u.is_anonymous from auth.users u where u.id = uid), false) then raise exception 'link_account' using errcode = 'P0001'; end if;
+  if not exists (select 1 from private.friend_ids(uid) f where f = p_to) then raise exception 'not_found' using errcode = 'P0001'; end if;
+  perform pg_advisory_xact_lock(hashtext('store:' || uid::text));
+  delete from public.store_cabinet k
+   where k.user_id = uid and k.def_id = p_def_id and k.serial = p_serial and k.origin <> 'bought' and k.source <> 'import_late'
+     and not coalesce((select i.bound from private.store_items i where i.id = p_def_id), true);
+  get diagnostics got = row_count;
+  if got = 0 then raise exception 'not_yours' using errcode = 'P0001'; end if;
+  begin
+    insert into public.friend_gifts (sender_id, recipient_id, sender_name, def_id, serial)
+      values (uid, p_to, private.display_name(uid), p_def_id, p_serial) returning id into gid;
+  exception when unique_violation then
+    raise exception 'gift_limit' using errcode = 'P0001';
+  end;
+  return gid;
+end $function$;
+
+CREATE OR REPLACE FUNCTION private.run_due_jobs()
+ RETURNS integer
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare j public.job_runs; n int := 0; was_sub text := current_setting('request.jwt.claim.sub', true); was_claims text := current_setting('request.jwt.claims', true);
+begin
+  for j in select * from public.job_runs where last_run is null or last_run + every <= now() order by name for update skip locked loop
+    update public.job_runs set last_run = now() where name = j.name;
+    begin
+      if j.name = 'auctions' then perform private.settle_due_auctions();
+      elsif j.name = 'bots' then perform private.bot_tick();
+      elsif j.name = 'orders' then perform private.expire_orders();
+      elsif j.name = 'supply' then perform private.run_supply_week(date_trunc('week', now())::date - 7);
+      elsif j.name = 'startups' then perform private.run_startup_expiry();
+      elsif j.name = 'ventures' then perform private.run_venture_housekeeping();
+      elsif j.name = 'news' then perform private.run_news_cleanup();
+      elsif j.name = 'elections' then perform private.run_election_cycle();
+      elsif j.name = 'market' then perform private.market_tick();
+      elsif j.name = 'exchange' then perform private.exchange_tick();
+      end if;
+      n := n + 1;
+    exception when others then
+      raise warning 'job % failed: %', j.name, sqlerrm;
+    end;
+  end loop;
+  perform set_config('request.jwt.claim.sub', coalesce(was_sub, ''), true), set_config('request.jwt.claims', coalesce(was_claims, ''), true);
+  return n;
+end $function$;
+
+CREATE OR REPLACE FUNCTION public.register_push_token(p_token text, p_environment text, p_categories text[])
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare uid uuid := auth.uid();
+begin
+  if uid is null then raise exception 'not_signed_in' using errcode = 'P0001'; end if;
+  if p_token is null or p_token !~ '^[0-9a-f]{64,200}$' or p_environment not in ('sandbox', 'production') then
+    raise exception 'invalid_value' using errcode = 'P0001';
+  end if;
+  insert into public.device_tokens (token, user_id, environment, categories)
+    values (p_token, uid, p_environment, coalesce(p_categories, '{}'::text[]))
+    on conflict (token) do update set user_id = uid, environment = excluded.environment, categories = excluded.categories, updated_at = now();
+end;
+$function$;
+
+$mig0084$;
+    insert into supabase_migrations.schema_migrations (version, name) values ('0084', 'server_trust');
+    raise notice 'applied 0084';
+  else
+    raise notice 'already applied 0084';
+  end if;
+end $run0084$;
+
+do $run0085$
+begin
+  if not exists (select 1 from supabase_migrations.schema_migrations where version = '0085') then
+    execute $mig0085$
+create table private.pass_settlements (
+  user_id uuid not null references public.profiles (id) on delete cascade,
+  season int not null,
+  rewards int not null default 0,
+  settled_at timestamptz not null default now(),
+  primary key (user_id, season)
+);
+revoke all on private.pass_settlements from public, anon, authenticated;
+
+create or replace function private.settle_pass_seasons(uid uuid) returns int
+language plpgsql security definer set search_path = '' as $$
+declare v_now int := private.current_season(); n int; top int; prem boolean; rw private.store_pass_rewards; got int; s int; rar text; paid int; total int := 0;
+begin
+  for n in select x.season from public.pass_season_xp x
+            where x.user_id = uid and x.season < v_now
+              and not exists (select 1 from private.pass_settlements p where p.user_id = uid and p.season = x.season)
+            order by x.season loop
+    insert into private.pass_settlements (user_id, season) values (uid, n) on conflict do nothing;
+    get diagnostics got = row_count;
+    continue when got = 0;
+    top := private.pass_tier_ceiling(uid, n, 0);
+    prem := private.has_premium(uid, n);
+    paid := 0;
+    for rw in select * from private.store_pass_rewards r
+               where r.season = private.pass_season_def(n) and r.tier <= top and (r.track = 'f' or prem)
+               order by r.tier, r.track loop
+      insert into public.pass_claims (user_id, season, track, tier, reward_id) values (uid, n, rw.track, rw.tier, rw.reward_id) on conflict do nothing;
+      get diagnostics got = row_count;
+      continue when got = 0;
+      paid := paid + 1;
+      if rw.kind = 'gold' then
+        perform private.store_credit(uid, rw.amount, 'pass_settled', n || rw.track || rw.tier);
+        insert into public.grant_notices (user_id, gold) values (uid, rw.amount);
+      elsif rw.kind = 'box' then
+        perform private.add_boxes(uid, 'free', rw.amount);
+        insert into public.grant_notices (user_id, box, boxes) values (uid, 'free', rw.amount);
+      elsif rw.kind in ('profileCard', 'companyCard', 'artifact') then
+        select i.rarity into rar from private.store_items i where i.id = rw.reward_id;
+        s := private.pick_serial(uid, rw.reward_id, coalesce(rar, 'common'));
+        perform private.cabinet_add(uid, rw.reward_id, s, 'found', 'pass');
+        insert into public.grant_notices (user_id, item) values (uid, rw.reward_id);
+      elsif rw.kind <> 'xp' then
+        insert into public.cosmetic_grants (user_id, cosmetic_id, source) values (uid, rw.reward_id, 'pass') on conflict do nothing;
+        insert into public.grant_notices (user_id, item) values (uid, rw.reward_id);
+      end if;
+    end loop;
+    update private.pass_settlements set rewards = paid where user_id = uid and season = n;
+    total := total + paid;
+  end loop;
+  return total;
+end $$;
+revoke all on function private.settle_pass_seasons(uuid) from public, anon, authenticated;
+
+create or replace function public.claim_login_day() returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare uid uuid := private.require_player(); w public.gold_wallets; v_today int := private.era_day(); n int; gold int; box int;
+begin
+  perform pg_advisory_xact_lock(hashtext('store:' || uid::text));
+  perform private.settle_pass_seasons(uid);
+  w := private.wallet(uid);
+  if w.streak_day >= v_today then
+    return jsonb_build_object('opened', false, 'count', w.streak_count, 'best', w.streak_best, 'gold', 0, 'boxes', 0, 'state', private.store_state_for(uid));
+  end if;
+  n := case when w.streak_day = 0 then 1 when v_today - w.streak_day <= 7 then w.streak_count + 1 else greatest(1, w.streak_count / 2) + 1 end;
+  gold := least(3, 1 + n / 10);
+  box := case when n % 7 = 0 then 1 else 0 end;
+  update public.gold_wallets set streak_count = n, streak_best = greatest(streak_best, n), streak_day = v_today where user_id = uid;
+  perform private.store_credit(uid, gold, 'login', v_today::text);
+  if box > 0 then perform private.add_boxes(uid, 'free', box); end if;
+  return jsonb_build_object('opened', true, 'count', n, 'best', greatest(w.streak_best, n), 'gold', gold, 'boxes', box, 'state', private.store_state_for(uid));
+end $$;
+
+$mig0085$;
+    insert into supabase_migrations.schema_migrations (version, name) values ('0085', 'progression');
+    raise notice 'applied 0085';
+  else
+    raise notice 'already applied 0085';
+  end if;
+end $run0085$;
