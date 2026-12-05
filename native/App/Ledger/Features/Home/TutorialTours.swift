@@ -29,11 +29,10 @@ struct CoachAnchorKey: PreferenceKey {
 
 extension View {
     func coachAnchor(_ stop: CoachStop, enabled: Bool = true) -> some View {
-        anchorPreference(key: CoachAnchorKey.self, value: .bounds) { (a: Anchor<CGRect>) -> [CoachStop: Anchor<CGRect>] in
-            enabled ? [stop: a] : [:]
+        transformAnchorPreference(key: CoachAnchorKey.self, value: .bounds) { (value: inout [CoachStop: Anchor<CGRect>], a: Anchor<CGRect>) in
+            if enabled { value[stop] = a }
         }
     }
-
 }
 
 struct CoachMark: Equatable {

@@ -425,6 +425,7 @@ class FeatureTourCase: XCTestCase {
         var drags = 0
         var travelled: CGFloat = 0
         var previous: [Hit] = hits()
+        let top: [String] = placeKeys(previous)
         while drags < 12 {
             dragPage(-380, x: gutter)
             drags += 1
@@ -436,7 +437,7 @@ class FeatureTourCase: XCTestCase {
             travelled += moved
         }
         var back = 0
-        while travelled > 16 && back < 12 {
+        while travelled > 16 && back < 12 && !atPlace(top) {
             let d: CGFloat = min(380, travelled - 6)
             dragPage(d, x: gutter)
             travelled -= d
@@ -453,6 +454,7 @@ class FeatureTourCase: XCTestCase {
         while tries < 8 {
             let b = band(hits())
             if h.frame.midY >= b.top && h.frame.midY <= b.bottom { return h }
+            if h.frame.midY > b.bottom && h.frame.maxY <= win().maxY && tabBarCovered() { return h }
             let dy: CGFloat = h.frame.midY > b.bottom ? -min(300, h.frame.midY - b.bottom + 80) : min(300, b.top - h.frame.midY + 80)
             dragPage(dy, x: max(win().minX + 30, min(win().maxX - 30, h.frame.midX)))
             guard let again = find(wait: 1, pred) else { return nil }
@@ -460,6 +462,11 @@ class FeatureTourCase: XCTestCase {
             tries += 1
         }
         return nil
+    }
+
+    func tabBarCovered() -> Bool {
+        let tab: XCUIElement = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'tab-'")).firstMatch
+        return tab.exists && !tab.isHittable
     }
 
     @discardableResult
@@ -735,11 +742,14 @@ class FeatureTourCase: XCTestCase {
         var heads: Set<String> = []
         var back = false
         var tabs: [String] = []
+        let card: CGRect? = hs.first(where: { $0.id == "popup-card" })?.frame
+        let headTop: CGFloat = card.map { $0.minY } ?? w.minY + 50
+        let headBottom: CGFloat = card.map { $0.minY + 90 } ?? w.minY + 190
         for s in hs {
             if isBack(s) { back = true }
             if (s.id.hasPrefix("tab-") || s.id.hasPrefix("company-tab-") || s.id.hasPrefix("group-tab-")) && s.type == .button && s.selected { tabs.append(s.id) }
             if s.id.hasPrefix("tab-") { continue }
-            if (s.type == .staticText || s.type == .other), !s.label.isEmpty, s.frame.minY >= w.minY + 50, s.frame.maxY < w.minY + 190, s.frame.height < 90 {
+            if (s.type == .staticText || s.type == .other), !s.label.isEmpty, s.frame.minY >= headTop, s.frame.maxY < headBottom, s.frame.height < 90 {
                 let t: String = s.label.components(separatedBy: ", ")[0]
                 let ns: NSString = t as NSString
                 if let c = Self.clockText, c.firstMatch(in: t, options: [], range: NSRange(location: 0, length: ns.length)) != nil { continue }
@@ -874,7 +884,7 @@ class FeatureTourCase: XCTestCase {
         let deltas: [CGFloat] = after.compactMap { (h: Hit) -> CGFloat? in old["\(h.id)|\(h.label)"].map { $0 - h.frame.minY } }
             .filter { abs($0) > 0.5 }
             .sorted()
-        return deltas.isEmpty ? 0 : max(0, deltas[deltas.count / 2])
+        return deltas.count < 3 ? 0 : max(0, deltas[deltas.count / 2])
     }
 
     func placeKeys(_ hs: [Hit]) -> [String] {
