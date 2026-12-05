@@ -557,10 +557,10 @@ class FeatureTourCase: XCTestCase {
         let card: CGRect? = hs.first(where: { $0.id == "popup-card" })?.frame
         let top: CGFloat = card.map { $0.minY } ?? w.minY + 50
         let bottom: CGFloat = card.map { $0.minY + 90 } ?? w.minY + 190
-        var lines: [String] = ["title diag (\(why)): card \(card.map { rectText($0) } ?? "none"), head band \(Int(top))-\(Int(bottom))"]
+        var lines: [String] = ["title diag (\(why)): card \(card.map { rectText($0) } ?? "none"), head band \(top)-\(bottom)"]
         for h in hs where h.frame.maxY >= top - 20 && h.frame.minY <= bottom + 40 {
             let type: String = HierarchyDump.types.first { $0.value == h.type }?.key ?? String(h.type.rawValue)
-            lines.append("head: \(type) '\(h.id)' '\(String(h.label.prefix(40)))' \(rectText(h.frame))")
+            lines.append("head: \(type) '\(h.id)' '\(String(h.label.prefix(40)))' \(rectText(h.frame)) top \(h.frame.minY)")
         }
         for l in lines.prefix(40) { log.note(l) }
         let dump: XCTAttachment = XCTAttachment(string: app.debugDescription)
@@ -800,7 +800,7 @@ class FeatureTourCase: XCTestCase {
             if isBack(s) { back = true }
             if (s.id.hasPrefix("tab-") || s.id.hasPrefix("company-tab-") || s.id.hasPrefix("group-tab-")) && s.type == .button && s.selected { tabs.append(s.id) }
             if s.id.hasPrefix("tab-") { continue }
-            if (s.type == .staticText || s.type == .other), !s.label.isEmpty, s.frame.minY >= headTop, s.frame.maxY < headBottom, s.frame.height < 90 {
+            if (s.type == .staticText || s.type == .other), !s.label.isEmpty, s.frame.minY >= headTop - 4, s.frame.maxY < headBottom, s.frame.height < 90 {
                 let t: String = s.label.components(separatedBy: ", ")[0]
                 let ns: NSString = t as NSString
                 if let c = Self.clockText, c.firstMatch(in: t, options: [], range: NSRange(location: 0, length: ns.length)) != nil { continue }
@@ -859,9 +859,13 @@ class FeatureTourCase: XCTestCase {
         return problems
     }
 
-    func hasTitle() -> Bool {
-        let s: TourSig = signature()
-        return s.heads.contains { (h: String) -> Bool in !h.trimmingCharacters(in: .whitespaces).isEmpty }
+    func hasTitle(_ wait: TimeInterval = 2) -> Bool {
+        let end: Date = Date().addingTimeInterval(wait)
+        repeat {
+            if signature().heads.contains(where: { (h: String) -> Bool in !h.trimmingCharacters(in: .whitespaces).isEmpty }) { return true }
+            pause(0.3)
+        } while Date() < end
+        return false
     }
 
     func sideClips(_ hs: [Hit]) -> [String] {

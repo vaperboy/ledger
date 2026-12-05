@@ -54,14 +54,18 @@ extension FeatureTourCase {
     }
 
     func pickSupplierOffer() -> Hit? {
-        guard let sheet = hit("item-supplier-chooser", wait: 5) else { return nil }
-        let rows: [Hit] = hits().filter { (h: Hit) -> Bool in
-            h.type == .button && h.id.isEmpty && h.frame.height >= 56 && sheet.frame.intersects(h.frame) && !h.label.contains("In use")
-        }.sorted { (a: Hit, b: Hit) -> Bool in a.frame.minY < b.frame.minY }
-        for row in rows.prefix(6) {
+        guard has("item-supplier-chooser", wait: 5) else { return nil }
+        let choices: [String] = listed("supply-choice-", wait: 3)
+        for id in choices.prefix(6) {
+            guard let row = bringIn({ (h: Hit) -> Bool in h.id == id }, wait: 1, search: true) else { continue }
+            if row.label.contains("Offer sent") { continue }
             touch(row)
-            guard let use = find(wait: 1.5, { (h: Hit) -> Bool in h.id.hasPrefix("supply-use-") && h.type == .button }) else { continue }
-            touch(use)
+            let use: String = "supply-use-" + String(id.dropFirst("supply-choice-".count))
+            guard let go = bringIn({ (h: Hit) -> Bool in h.id == use && h.type == .button }, wait: 1.5, search: true) else {
+                if let again = find({ (h: Hit) -> Bool in h.id == id }) { touch(again) }
+                continue
+            }
+            touch(go)
             if has("supply-offer-send", wait: 3) { return hit("supply-offer-send") }
             if popupUp(1) && has("confirm-cancel") { closePopup(prefer: ["confirm-cancel"]) }
         }

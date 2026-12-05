@@ -6,6 +6,7 @@ import Simulation
 struct WorkerPopupRef: Identifiable, Equatable {
     var id: Int
     var companyID: Int
+    var name: String
 }
 
 extension GameStore {

@@ -484,6 +484,7 @@ struct SupplierPopup: View {
                 }
                 .buttonStyle(MBRowButtonStyle())
                 .accessibilityHint(open ? "Hides the company card" : "Shows the company card")
+                .accessibilityIdentifier("supply-choice-\(c.id)")
             }
             if let why = c.blocked { Text(why).mbText(.caption, color: MB.inkSoft).lineLimit(2) }
             if open && !c.current {

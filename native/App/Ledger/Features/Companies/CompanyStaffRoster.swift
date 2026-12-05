@@ -304,7 +304,7 @@ struct TeamWall: View {
     }
 
     private func open(_ f: TeamWallSummary.Face) {
-        store.workerPopup = WorkerPopupRef(id: f.id, companyID: summary.companyID)
+        store.workerPopup = WorkerPopupRef(id: f.id, companyID: summary.companyID, name: f.name)
     }
 
     private func apply(_ next: TeamWallSummary, delay: Double) {

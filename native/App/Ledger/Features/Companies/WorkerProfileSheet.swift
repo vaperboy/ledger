@@ -228,7 +228,7 @@ struct WorkerProfileSheet: View {
         ZStack {
             switch step {
             case .profile:
-                WorkerProfileBody(companyID: companyID, employeeID: employeeID, showsName: true, inlineActions: true, onDiscuss: discuss, onGone: dismiss, onStep: go)
+                WorkerProfileBody(companyID: companyID, employeeID: employeeID, inlineActions: true, onDiscuss: discuss, onGone: dismiss, onStep: go)
                     .transition(.opacity)
             case .course:
                 stepPage { WorkerCourseStep(companyID: companyID, employeeID: employeeID, back: { go(.profile) }) }
@@ -372,7 +372,6 @@ struct WorkerProfileBody: View {
     @Environment(GameStore.self) var store
     var companyID: Int
     var employeeID: Int
-    var showsName: Bool
     var inlineActions: Bool = true
     var onDiscuss: () -> Void
     var onGone: () -> Void
@@ -414,7 +413,6 @@ struct WorkerProfileBody: View {
     private func face(_ s: WorkerProfileSummary) -> some View {
         VStack(spacing: MB.Space.s) {
             MBPortrait(face: s.face, name: s.name, mood: s.mood, size: .l, label: s.name, state: s.onNotice ? .leaving : (s.isNew ? .new : .rest))
-            if showsName { Text(s.name).mbText(.screenTitle).lineLimit(2).multilineTextAlignment(.center) }
             Text(s.roleName + " \u{00B7} " + s.tenureText + (s.dutyName.map { " \u{00B7} duty: " + $0 } ?? ""))
                 .mbText(.caption, color: MB.inkSoft)
                 .multilineTextAlignment(.center)

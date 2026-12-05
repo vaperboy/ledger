@@ -116,22 +116,21 @@ enum TourWorld {
             if store.act({ $0.signPlayerSupplier(contract: contract, listing: first.listing, weeklyMarketSpend: spend) }) == true { signed = true }
         }
         if signed, let e = store.engine { market.service.restore(contracts: e.playerSupplyContracts) }
-        Task { @MainActor in
-            for tradeID in ["cafe", "factory"] {
-                guard let e = store.engine, let company = e.state.companies.first(where: { $0.type == tradeID && $0.status == .open }) else { continue }
-                let held: Set<String> = Set(e.playerSupplyContracts.filter { $0.buyerCompanyID == company.id }.map { $0.lineID })
-                let rows: [SupplyRow] = e.supplyLines(companyID: company.id).flatMap { (g: SupplyGroup) -> [SupplyRow] in g.rows }
-                var sent = false
-                for row in rows where !sent {
-                    let listings: [SupplyListing] = market.service.listings(lineID: row.id).filter { (l: SupplyListing) -> Bool in
-                        e.playerSupplyAllowed(companyID: company.id, listing: l) && e.playerSupplyFit(companyID: company.id, listing: l, today: SupplyMarketStore.today(e)) != .cannot
-                            && (!held.contains(row.id) || market.service.contract(buyerCompanyID: company.id, lineID: row.id)?.listingID != l.id)
-                    }
-                    guard let l = listings.last else { continue }
+        for tradeID in ["cafe", "factory"] {
+            guard let e = store.engine, let company = e.state.companies.first(where: { $0.type == tradeID && $0.status == .open }) else { continue }
+            let today: Int = SupplyMarketStore.today(e)
+            let held: Set<String> = Set(e.playerSupplyContracts.filter { $0.buyerCompanyID == company.id }.map { $0.lineID })
+            let rows: [SupplyRow] = e.supplyLines(companyID: company.id).flatMap { (g: SupplyGroup) -> [SupplyRow] in g.rows }
+            let ordered: [SupplyRow] = rows.filter { !held.contains($0.id) } + rows.filter { held.contains($0.id) }
+            var sent = false
+            for row in ordered where !sent {
+                let current: String? = market.service.contract(buyerCompanyID: company.id, lineID: row.id)?.listingID
+                for l in market.service.listings(lineID: row.id).reversed() where !sent && l.id != current && !l.stopped && !l.paused && l.stopsDay == nil
+                    && e.playerSupplyAllowed(companyID: company.id, listing: l) && e.playerSupplyFit(companyID: company.id, listing: l, today: today) != .cannot {
                     let room: Int = max(l.minOrder, SupplyGuards.effectiveCapacity(l) - l.committedUnits)
-                    let draft = SupplyOfferDraft(buyerCompanyID: company.id, lineID: row.id, listingID: l.id, units: max(l.minOrder, min(row.need, room)),
-                                                 unitFactor: l.unitFactor, weeks: 8)
-                    if case .sent = await market.sendOffer(store, draft) { sent = true }
+                    let units: Int = min(SalesDesk.maxWeeklyUnits, max(l.minOrder, min(row.need, room)))
+                    let result: SettingResult? = store.act { $0.sendSupplyOffer(id: "O-tour-\(company.id)", companyID: company.id, listing: l, units: units, unitFactor: l.unitFactor, weeks: 8) }
+                    if case .applied? = result { sent = true }
                 }
             }
         }
