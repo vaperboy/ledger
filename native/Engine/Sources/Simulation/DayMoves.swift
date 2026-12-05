@@ -157,13 +157,22 @@ public enum DayMoves {
     static func forecast(_ mods: DayMods, cost: Double, _ o: DayOutlook) -> (units: Double, net: Double) {
         let shelfOn: Bool = o.shelf != nil
         let base: Double = o.arrivals * (shelfOn ? 1 : o.stockFactor)
-        var arrivals: Double = base * (1 + mods.arrivals)
-        if mods.arrivals > 0 && o.arrivals > 0 { arrivals = max(arrivals, base + mods.minArrivals) }
-        if mods.fillStock && !shelfOn { arrivals += o.arrivals * (1 - o.stockFactor) }
-        var units: Double = max(0, arrivals + o.carried)
-        if let room = o.room(factor: mods.roomFactor) { units = min(units, room) }
-        if let shelf = o.shelf { units = min(units, shelf + mods.shelfAdd) }
+        var extra: Double = o.arrivals * mods.arrivals
+        if mods.arrivals > 0 && o.arrivals > 0 { extra = max(extra, mods.minArrivals) }
+        if mods.fillStock && !shelfOn { extra += o.arrivals * (1 - o.stockFactor) }
+        let arrivals: Double = base + max(0, extra.rounded())
+        let limit: Double = min(o.room(factor: mods.roomFactor) ?? .infinity, o.shelf.map { $0 + mods.shelfAdd } ?? .infinity)
+        let units: Double = expectedServed(arrivals: arrivals, carried: o.carried, limit: limit)
         return (units, units * (o.price * mods.priceFactor - o.unitCost) - cost)
+    }
+
+    static func expectedServed(arrivals mu: Double, carried: Double, limit: Double) -> Double {
+        let free: Double = limit - carried
+        let sd: Double = (mu + 0.01 * mu * mu).squareRoot()
+        guard limit.isFinite, sd > 0, free > 0 else { return max(0, min(mu + carried, limit)) }
+        let z: Double = (free - mu) / sd
+        let turnedAway: Double = sd * exp(-z * z / 2) / (2 * Double.pi).squareRoot() + (mu - free) * 0.5 * erfc(z / 2.0.squareRoot())
+        return max(0, min(limit, mu + carried - turnedAway))
     }
 
     static func expected(_ mods: DayMods, cost: Double, _ o: DayOutlook) -> Double { forecast(mods, cost: cost, o).net }
@@ -204,6 +213,7 @@ public enum DayMoves {
     }
 
     public static func openCard(_ s: inout GameState, data: GameData) {
+        WorldWeek.openMarkets(&s, data: data)
         guard Gates.ladderOn(s), !s.isGameOver, openCard(s) == nil else { return }
         s.inbox.removeAll { (m: Message) -> Bool in m.actionID == action }
         let today: Int = s.week * 7 + s.day

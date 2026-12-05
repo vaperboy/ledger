@@ -65,7 +65,7 @@ final class TeamOverviewStructureTests: XCTestCase {
 
     func testStandAloneCompanyGetsDepartmentHeadsByHeadcountEmployedByItself() throws {
         var e = try ChainsTests.engine("UK")
-        let id = ChainsTests.start(&e, "cafe")
+        let id = ChainsTests.start(&e, "restaurant")
         open(&e, id, ownerHours: 40)
         XCTAssertTrue(e.teamOverview().vacancies.filter { $0.companyID == id && $0.id.hasPrefix("slot-") }.isEmpty, "a small company has no department heads")
         try scale(&e, id, to: 30)
@@ -126,7 +126,7 @@ final class TeamOverviewStructureTests: XCTestCase {
 
     func testSearchFindsGroupOfficePeopleWithTheirEmployer() throws {
         var e = try ChainsTests.engine("UK")
-        let a = ChainsTests.start(&e, "cafe"), b = ChainsTests.start(&e, "cafe")
+        let a = ChainsTests.start(&e, "restaurant"), b = ChainsTests.start(&e, "restaurant")
         open(&e, a); open(&e, b)
         XCTAssertTrue(e.teamPeopleSearch(query: "").isEmpty)
         XCTAssertEqual(e.rentOffice(tier: "home"), .ok)

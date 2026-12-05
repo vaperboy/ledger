@@ -235,6 +235,7 @@ public struct GameEngine: Sendable {
     }
 
     mutating func tradeAndPay(day: Int) -> [Int: Double] {
+        WorldWeek.openMarkets(&state, data: data)
         Engagement.runDay(&state, data: data)
         JobAds.runDay(&state, data: data)
         Agency.runDay(&state, data: data)

@@ -9,6 +9,8 @@ public enum Pricing {
         w.balance.priceMultiplier(level: co.priceLevel) * (1 - discount(co, w.week))
     }
 
+    public static func markup(_ co: Company, _ w: World) -> Double { max(0.1, priceIndex(co, w)) }
+
     public static func discount(_ co: Company, _ week: Int) -> Double {
         let c = co.value(CompanyKey.campaign)
         if c.isNull { return 0 }

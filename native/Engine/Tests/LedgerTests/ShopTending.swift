@@ -1,0 +1,137 @@
+import Foundation
+import GameCore
+@testable import Businesses
+@testable import Simulation
+
+struct ShopTending {
+    var levers: String
+    var busyWeeks = 0
+
+    static let priceStep = 0.5
+    static let priceRoom = -1.0...1.5
+    static let adPaybackWeeks = 12
+    static let adCashWeeks = 12.0
+    static let busyShare = 1.2
+    static let growRoom = 1.15
+
+    mutating func week(_ e: inout GameEngine) {
+        guard let co = e.state.companies.first, co.status == .open, let bd = e.data.catalog[co.type] else { return }
+        let lw = co.lastWeek
+        busyWeeks = lw.capacity > 0 && lw.demand >= lw.capacity * Self.busyShare ? busyWeeks + 1 : 0
+        if levers.contains("p") { Self.price(&e, co, bd) }
+        if levers.contains("s") { Self.stock(&e, co, bd) }
+        if levers.contains("h"), busyWeeks >= 2, Self.hire(&e, co, bd) { busyWeeks = 0 }
+        if levers.contains("a"), e.state.week % 4 == 0 { Self.ads(&e, co) }
+        if levers.contains("k"), e.state.week % 8 == 0 { Self.hours(&e, co, bd) }
+    }
+
+    static func pinDemand(_ e: inout GameEngine, share: Double) {
+        e.update { s, data, _ in
+            guard var co = s.companies.first, let bd = data.catalog[co.type] else { return }
+            co.set(CompanyKey.modifiers, .array(co.value(CompanyKey.modifiers).array.filter { $0["pin"].isNull }))
+            let w = World(state: s, data: data)
+            var solo = co
+            solo.staff = []
+            solo.ownerHours = OwnerHours.steadyWeek
+            let cap = CapacityModel.compute(solo, bd, w).capacity
+            let d = DemandModel.compute(co, bd, w).customers
+            if d > 0, cap > 0 {
+                var mods = co.value(CompanyKey.modifiers).array
+                mods.append(.object(["k": .string("dem"), "m": .number(share * cap / d), "w": .number(2), "pin": .bool(true)]))
+                co.set(CompanyKey.modifiers, .array(mods))
+            }
+            s.companies[0] = co
+        }
+    }
+
+    static func contribution(_ e: GameEngine, _ co: Company, _ bd: Trade, level: Double) -> Double {
+        var c = co
+        c.priceLevel = level
+        let w = World(state: e.state, data: e.data)
+        let rate = CompanyWeek.costRate(c, bd, w, state: e.state, goods: SupplyCatalogue.cogsEffect(e.state, c, bd))
+        func sold(_ c: Company) -> Double { min(DemandModel.compute(c, bd, w).customers, CapacityModel.compute(c, bd, w).capacity) }
+        let first = sold(c)
+        c.set(CompanyKey.referencePrice, .number(e.data.balance.priceMultiplier(level: level)))
+        let later = sold(c)
+        return (first + later) / 2 * Pricing.ticket(c, bd, w) * (1 - rate / Pricing.markup(c, w))
+    }
+
+    static func price(_ e: inout GameEngine, _ co: Company, _ bd: Trade) {
+        let now = contribution(e, co, bd, level: co.priceLevel)
+        let options = [co.priceLevel - priceStep, co.priceLevel + priceStep].filter { priceRoom.contains($0) }
+        guard let best = options.max(by: { contribution(e, co, bd, level: $0) < contribution(e, co, bd, level: $1) }),
+              contribution(e, co, bd, level: best) > now * 1.02 else { return }
+        _ = e.setPriceLevel(companyID: co.id, level: best)
+    }
+
+    static func stock(_ e: inout GameEngine, _ co: Company, _ bd: Trade) {
+        guard bd.trait("stock") != nil else { return }
+        let last = co.value("dlast")
+        let sold = last["u"].double, lost = last["lost"].double
+        guard sold + lost > 0 else { return }
+        let share = lost / (sold + lost)
+        let want = share > 0.03 ? 2 : share < 0.005 ? 1 : co.int(CompanyKey.stockPolicy, 1)
+        if want != co.int(CompanyKey.stockPolicy, 1) { e.setStockPolicy(companyID: co.id, level: want) }
+    }
+
+    static func hire(_ e: inout GameEngine, _ co: Company, _ bd: Trade) -> Bool {
+        guard (co.monthlyHistory.last?.profit ?? 0) > 0 else { return false }
+        let cap = CapacityModel.compute(co, bd, World(state: e.state, data: e.data))
+        guard let neck = cap.bottleneck, neck.kind == .staff, neck.key.hasPrefix("role:") else { return false }
+        var trial = e
+        guard hireBest(&trial, companyID: co.id, role: String(neck.key.dropFirst(5))), let after = trial.state.company(co.id) else { return false }
+        guard CapacityModel.compute(after, bd, World(state: trial.state, data: trial.data)).capacity >= cap.capacity * growRoom else { return false }
+        e = trial
+        return true
+    }
+
+    static func hireBest(_ e: inout GameEngine, companyID: Int, role: String) -> Bool {
+        let cands = e.searchWorkers(companyID: companyID, role: role, mode: .ads)
+        guard !cands.isEmpty else { return false }
+        let p = Hiring.bestValue(cands)
+        let post = HirePost.worker(role: role)
+        guard var offer = e.hearTheirAsk(post: post, companyID: companyID, personID: p.id) else { return false }
+        let staff = e.state.company(companyID)?.staff.count ?? 0
+        for _ in 0..<4 {
+            switch e.hireOffer(post: post, companyID: companyID, personID: p.id, monthlyWage: offer) {
+            case .countered(let a, _): offer = a
+            default: return (e.state.company(companyID)?.staff.count ?? 0) > staff
+            }
+        }
+        return (e.state.company(companyID)?.staff.count ?? 0) > staff
+    }
+
+    static func ads(_ e: inout GameEngine, _ co: Company) {
+        let w = World(state: e.state, data: e.data)
+        let country = w.country(co), cur = w.currency(co)
+        var best: (channel: String, budget: Double, net: Double)? = nil
+        for (id, ch) in e.marketing.channels.sorted(by: { $0.key < $1.key }) where ch.offered(in: country) != nil {
+            for budget in ch.budgets(in: cur).dropFirst() where co.cash > budget * adCashWeeks {
+                guard let est = Marketing.estimate(co, channel: id, weeklyBudget: budget, state: e.state, data: e.data, tables: e.marketing),
+                      est.netPerWeek > 0, let pay = est.paybackWeeks, pay <= adPaybackWeeks else { continue }
+                if best == nil || est.netPerWeek > best!.net { best = (id, budget, est.netPerWeek) }
+            }
+        }
+        for (id, m) in co.value(CompanyKey.marketing).object.sorted(by: { $0.key < $1.key }) where m["b"].double > 0 && id != best?.channel {
+            _ = e.setCampaign(companyID: co.id, channel: id, weeklyBudget: 0)
+        }
+        if let best, co.value(CompanyKey.marketing)[best.channel]["b"].double != best.budget {
+            _ = e.setCampaign(companyID: co.id, channel: best.channel, weeklyBudget: best.budget)
+        }
+    }
+
+    static func hours(_ e: inout GameEngine, _ co: Company, _ bd: Trade) {
+        guard let k = bd.knobs.first(where: { $0.id == "hrs" }), !k.isMulti else { return }
+        let current = KnobChange.currentValue(co, k)
+        func score(_ v: Int) -> Double? {
+            guard let p = e.knobChangePreview(companyID: co.id, knob: k.id, option: v), p.waitingForLicence.isEmpty else { return nil }
+            return p.margin.after.typical
+        }
+        guard let now = score(current) else { return }
+        var best = current, bestScore = now
+        for v in k.options.indices where v != current {
+            if let sc = score(v), sc > bestScore { best = v; bestScore = sc }
+        }
+        if best != current, bestScore > now * 1.03 { _ = e.changeKnob(companyID: co.id, knob: k.id, option: best) }
+    }
+}

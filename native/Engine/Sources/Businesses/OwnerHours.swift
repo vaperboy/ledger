@@ -6,6 +6,7 @@ public enum OwnerHours {
     public static let weeklyCap = 80.0
     public static let burnoutFrom = 65.0
     public static let floor = 5.0
+    public static let steadyWeek = 50.0
     static let crewKey = "crew"
 
     public static func works(_ co: Company) -> Bool { co.managerID == nil && !co.flag("ownOut") && !co.flag(crewKey) }
@@ -60,7 +61,7 @@ public enum OwnerHours {
                 continue
             }
             s.companies[i].raw[crewKey] = nil
-            let hours = needed(co, bd, w, room: max(0, Gates.ownerHoursCap(s) - used))
+            let hours = needed(co, bd, w, room: max(0, min(steadyWeek, Gates.ownerHoursCap(s)) - used))
             s.companies[i].ownerHours = hours
             used += hours
         }

@@ -108,6 +108,7 @@ public enum DailyTrade {
         var demand: DemandResult
         var capacity: CapacityResult
         var price: Double
+        var unitCost: Double
         var vat: Double
         var stockFactor: Double
         var salesRoles: Set<String>
@@ -120,7 +121,7 @@ public enum DailyTrade {
         let cp = CapacityModel.compute(co, bd, w)
         var price = Pricing.ticket(co, bd, w)
         if bd.hasTrait("rateIdx") { price *= w.economy.freight }
-        return Setup(demand: dm, capacity: cp, price: price, vat: Vat.rate(co, bd, w),
+        return Setup(demand: dm, capacity: cp, price: price, unitCost: price / Pricing.markup(co, w) * bd.costOfSales, vat: Vat.rate(co, bd, w),
                      stockFactor: DailyTrade.stockFactor(co, bd, demand: dm.customers, capacity: cp.capacity, w: w),
                      salesRoles: w.catalog.tables.salesRoles, people: s.people)
     }
@@ -143,7 +144,7 @@ public enum DailyTrade {
         let sold: JSONValue = log.days[String(d)] ?? .null
         let units: Double = sold["u"].double
         let revenue: Double = sold["r"].double
-        let figures = DayFigures(units: units, revenue: revenue, gross: revenue - units * u.price * bd.costOfSales, lost: max(0, log.lost - log0.lost))
+        let figures = DayFigures(units: units, revenue: revenue, gross: revenue - units * u.unitCost, lost: max(0, log.lost - log0.lost))
         return Run(company: co, log: log, result: result, random: r, figures: figures)
     }
 

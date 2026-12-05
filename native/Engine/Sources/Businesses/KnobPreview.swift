@@ -89,7 +89,7 @@ public extension KnobChange {
         let rate = CompanyWeek.costRate(co, bd, w, state: t, goods: SupplyCatalogue.cogsEffect(t, co, bd))
         let sold = max(0, min(demand, cap))
         let revenue = sold * price
-        return Week(demand: demand, capacity: cap, price: price, revenue: revenue, margin: revenue * (1 - rate) - CompanyCosts.fixedOverhead(co, bd, w))
+        return Week(demand: demand, capacity: cap, price: price, revenue: revenue, margin: revenue * (1 - rate / Pricing.markup(co, w)) - CompanyCosts.fixedOverhead(co, bd, w))
     }
 
     private static func range(_ v: [Double], spread: Bool) -> KnobPreview.Range {

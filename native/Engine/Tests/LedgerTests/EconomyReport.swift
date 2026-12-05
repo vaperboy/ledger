@@ -52,40 +52,6 @@ final class EconomyReport: XCTestCase {
         return CardProbe(kind: kind.isEmpty ? "untyped" : kind, day: e.state.week * 7 + e.state.day, outcomes: outcomes, none: none)
     }
 
-    private func hire(_ e: inout GameEngine, companyID: Int, role: String) {
-        let cands = e.searchWorkers(companyID: companyID, role: role, mode: .ads)
-        guard !cands.isEmpty else { return }
-        let p = Hiring.bestValue(cands)
-        let post = HirePost.worker(role: role)
-        guard var offer = e.hearTheirAsk(post: post, companyID: companyID, personID: p.id) else { return }
-        for _ in 0..<4 {
-            switch e.hireOffer(post: post, companyID: companyID, personID: p.id, monthlyWage: offer) {
-            case .countered(let a, _): offer = a
-            default: return
-            }
-        }
-    }
-
-    private func tend(_ e: inout GameEngine, levers: String, busyWeeks: inout Int) {
-        guard let co = e.state.companies.first, co.status == .open else { return }
-        let id = co.id
-        let util = co.lastWeek.utilization
-        busyWeeks = co.lastWeek.demand >= co.lastWeek.capacity * 1.4 ? busyWeeks + 1 : 0
-        if levers.contains("p"), util >= 0.95, co.priceLevel < 1 { _ = e.setPriceLevel(companyID: id, level: co.priceLevel + 0.5) }
-        else if levers.contains("p"), util < 0.6, co.priceLevel > 0 { _ = e.setPriceLevel(companyID: id, level: co.priceLevel - 0.5) }
-        if levers.contains("s"), co.int(CompanyKey.stockPolicy, 1) != 2 { e.setStockPolicy(companyID: id, level: 2) }
-        let profitable = (co.monthlyHistory.last?.profit ?? 0) > 0
-        if levers.contains("h"), busyWeeks >= 2, profitable, let bd = e.data.catalog[co.type],
-           let neck = CapacityModel.compute(co, bd, World(state: e.state, data: e.data)).bottleneck, neck.kind == .staff, neck.key.hasPrefix("role:") {
-            hire(&e, companyID: id, role: String(neck.key.dropFirst(5)))
-            busyWeeks = 0
-        }
-        if levers.contains("a"), let ch = e.marketing.channels["google"], ch.budgetOptions.count > 1 {
-            let want = co.cash > ch.budgetOptions[1] * 12 ? ch.budgetOptions[1] : 0
-            if (co.value(CompanyKey.marketing)["google"]["b"].double > 0) != (want > 0) { _ = e.setCampaign(companyID: id, channel: "google", weeklyBudget: want) }
-        }
-    }
-
     private func play(trade: String, country: String, seed: Int, weeks: Int, strategy: String, probes: inout [CardProbe]) throws -> Run? {
         guard var e = try? GameEngine.newGame(countryCode: country, playerName: "Sim", seed: seed, story: .fresh, tradeID: trade, companyName: "Sim", tutorial: false) else { return nil }
         var worth: [Double] = []
@@ -93,7 +59,7 @@ final class EconomyReport: XCTestCase {
         var revenue = 0.0, cards = 0
         var bankrupt: Int?
         var seen: Set<Int> = []
-        var busyWeeks = 0
+        var tending = ShopTending(levers: strategy == "tend" ? "pask" : strategy == "hire" ? "paskh" : String(strategy.dropFirst(4)))
         for day in 0..<(weeks * 7) {
             e.ensureDayCard()
             if let c = e.pendingDecision, !c.options.isEmpty, !seen.contains(c.id) {
@@ -113,7 +79,7 @@ final class EconomyReport: XCTestCase {
                 }
             }
             if e.dayOffer != nil { e.answerDayOffer(take: false) }
-            if strategy.hasPrefix("tend"), day % 7 == 0, day > 0 { tend(&e, levers: strategy == "tend" ? "pa" : String(strategy.dropFirst(4)), busyWeeks: &busyWeeks) }
+            if strategy.hasPrefix("tend") || strategy == "hire", day % 7 == 0, day > 0 { tending.week(&e) }
             let r = e.nextDay()
             revenue += e.dayResult?.revenue ?? 0
             if r.completedWeek { worth.append(e.dayHistory.netWorth.last ?? 0) }

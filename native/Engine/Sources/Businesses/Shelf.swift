@@ -23,8 +23,8 @@ public enum Shelf {
     }
 
     static func openingStock(_ co: Company, _ bd: Trade, weekday wd: Int, demand D: Double) -> Double {
-        guard DailyTrade.kind(bd) == .goods, !co.value(CompanyKey.shelf).isNull else { return 0 }
-        guard isDeliveryDay(bd, weekday: wd) else { return co.num(CompanyKey.shelf) }
+        guard DailyTrade.kind(bd) == .goods else { return 0 }
+        guard co.value(CompanyKey.shelf).isNull || isDeliveryDay(bd, weekday: wd) else { return co.num(CompanyKey.shelf) }
         let sh = DailyTrade.shape(bd)
         var share = 0.0
         for i in 0..<daysUntilNextDelivery(bd, weekday: wd) { share += sh[(wd + i) % 7] }

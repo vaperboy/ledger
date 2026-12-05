@@ -43,6 +43,28 @@ public enum WorldWeek {
         }
     }
 
+    static func newMarket(_ s: inout GameState, key: String, _ co0: Company, _ bd: Trade, data: GameData) -> JSONValue {
+        let city = data.countries.city(co0.cityID, preferring: co0.countryCode)?.city
+        let scale = (bd.family == "fin" || bd.family == "energy") ? 0.3 : 1.0
+        let density = city.map { CityMarket.rivalDensity(trade: bd.id, country: data.countries.resolve(co0.countryCode, orHome: s.homeCountryCode), city: $0, tables: data.balance.cityMarket) } ?? 1
+        return .object(["key": .string(key), "n": .number(max(1, jsRound(1 + (city?.population ?? 100) / 120 * density + s.random.range(0, 2) * scale))),
+                        "pi": 1.0, "str": .number(s.random.range(0.3, 0.8) + CityMarket.rivalStrengthBoost(trade: bd.id, city: city, tables: data.balance.cityMarket)),
+                        "aggr": .number(s.random.range(0.2, 0.9)),
+                        "since": 0, "uw": 0, "calls": 0, "ev": 0])
+    }
+
+    public static func openMarkets(_ s: inout GameState, data: GameData) {
+        var mk = s.rest[StateKey.cityMarkets] ?? .object([:])
+        var added = false
+        for c in s.companies where c.status == .open && c.type != "club" {
+            let key = c.type + "|" + c.cityID
+            guard mk[key].isNull, let bd = data.catalog[c.type] else { continue }
+            mk[key] = newMarket(&s, key: key, c, bd, data: data)
+            added = true
+        }
+        if added { s.rest[StateKey.cityMarkets] = mk }
+    }
+
     public static func competitors(_ s: inout GameState, data: GameData) {
         var groups: [String: [Int]] = [:]
         for (i, c) in s.companies.enumerated() where c.status == .open && c.type != "club" {
@@ -54,15 +76,7 @@ public enum WorldWeek {
             let co0 = s.companies[first]
             guard let bd = data.catalog[co0.type] else { continue }
             var m = mk[key]
-            if m.isNull {
-                let city = data.countries.city(co0.cityID, preferring: co0.countryCode)?.city
-                let scale = (bd.family == "fin" || bd.family == "energy") ? 0.3 : 1.0
-                let density = city.map { CityMarket.rivalDensity(trade: bd.id, country: data.countries.resolve(co0.countryCode, orHome: s.homeCountryCode), city: $0, tables: data.balance.cityMarket) } ?? 1
-                m = .object(["key": .string(key), "n": .number(max(1, jsRound(1 + (city?.population ?? 100) / 120 * density + s.random.range(0, 2) * scale))),
-                             "pi": 1.0, "str": .number(s.random.range(0.3, 0.8) + CityMarket.rivalStrengthBoost(trade: bd.id, city: city, tables: data.balance.cityMarket)),
-                             "aggr": .number(s.random.range(0.2, 0.9)),
-                             "since": 0, "uw": 0, "calls": 0, "ev": 0])
-            }
+            if m.isNull { m = newMarket(&s, key: key, co0, bd, data: data) }
             var pi = m["pi"].double
             pi += (1 - pi) * 0.012 + s.random.gauss() * 0.003
             pi = clamp(pi, 0.78, 1.25)

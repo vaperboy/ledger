@@ -33,7 +33,7 @@ final class TeamOverviewTests: XCTestCase {
 
     func testStoreNobodyRunsIsAVacancyAndAManagerFillsIt() throws {
         var e = try ChainsTests.engine("UK")
-        let id = ChainsTests.start(&e, "cafe")
+        let id = ChainsTests.start(&e, "restaurant")
         open(&e, id, ownerHours: 0)
         XCTAssertTrue(e.teamOverview().issues.contains { $0.kind == .vacancy && $0.companyID == id && $0.needsOwner })
         try hireManager(&e, id)
