@@ -83,6 +83,7 @@ struct FoundingMoment: View {
             }
             .ignoresSafeArea()
             .allowsHitTesting(center.phase != .travelling)
+            .accessibilityElement(children: .contain)
             .accessibilityAddTraits(.isModal)
             .onGeometryChange(for: CGSize.self) { $0.size } action: { screenSize = $0 }
             .onAppear {

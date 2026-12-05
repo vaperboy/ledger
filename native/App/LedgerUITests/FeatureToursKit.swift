@@ -551,6 +551,24 @@ class FeatureTourCase: XCTestCase {
     func popupUp(_ wait: TimeInterval = 0) -> Bool { find(wait: wait) { Self.popupIDs.contains($0.id) } != nil }
 
     var diagCount = 0
+    func titleDiag(_ why: String) {
+        let hs: [Hit] = hits()
+        let w: CGRect = win()
+        let card: CGRect? = hs.first(where: { $0.id == "popup-card" })?.frame
+        let top: CGFloat = card.map { $0.minY } ?? w.minY + 50
+        let bottom: CGFloat = card.map { $0.minY + 90 } ?? w.minY + 190
+        var lines: [String] = ["title diag (\(why)): card \(card.map { rectText($0) } ?? "none"), head band \(Int(top))-\(Int(bottom))"]
+        for h in hs where h.frame.maxY >= top - 20 && h.frame.minY <= bottom + 40 {
+            let type: String = HierarchyDump.types.first { $0.value == h.type }?.key ?? String(h.type.rawValue)
+            lines.append("head: \(type) '\(h.id)' '\(String(h.label.prefix(40)))' \(rectText(h.frame))")
+        }
+        for l in lines.prefix(40) { log.note(l) }
+        let dump: XCTAttachment = XCTAttachment(string: app.debugDescription)
+        dump.name = "title-" + String(why.prefix(60))
+        dump.lifetime = .keepAlways
+        add(dump)
+    }
+
     func treeDiag(_ why: String) {
         let tree: TreeNode = readTree()
         let w: CGRect = windowRect(tree)
@@ -935,7 +953,7 @@ class FeatureTourCase: XCTestCase {
 
     func health(_ screen: String, title: Bool = true, clip: Bool = true) -> R {
         var problems: [String] = rawProblems(screen)
-        if title && !hasTitle() { problems.append("empty header title") }
+        if title && !hasTitle() { problems.append("empty header title"); titleDiag(screen) }
         if clip, let c = clipProblem() { problems.append(c) }
         let fresh: [String] = zeroTexts.subtracting(Self.zeroReported).sorted()
         if !fresh.isEmpty {

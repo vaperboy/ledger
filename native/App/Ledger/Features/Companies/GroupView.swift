@@ -25,7 +25,7 @@ struct GroupView: View {
                 .mbPageUnder(.group)
                 .companyRouteDestinations()
                 .mbSheet(isPresented: $showAddMenu, title: "Add to group", detent: .fit, onDismiss: {
-                    if let d = pendingAdd { store.push(d.route); pendingAdd = nil }
+                    if let d = pendingAdd { store.push(d.route, here: true); pendingAdd = nil }
                 }) {
                     GroupAddMenu(onPick: { (d: GroupAddDestination) in
                         pendingAdd = d
