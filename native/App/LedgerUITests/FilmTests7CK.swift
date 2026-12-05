@@ -13,7 +13,7 @@ final class FilmTests7CK: XCTestCase {
         app.launch()
         let deadline = Date().addingTimeInterval(420)
         while Date() < deadline {
-            if app.buttons["confirm-go"].exists || app.buttons["gallery-escrow-play"].exists || app.buttons["next-day"].exists { return }
+            if app.buttons["confirm-go"].exists || app.buttons["gallery-escrow-play"].exists || app.buttons["next-day"].exists || app.otherElements["popup-card"].exists { return }
             Thread.sleep(forTimeInterval: 1)
         }
         XCTFail("Screen not shown")

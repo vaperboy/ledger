@@ -37,6 +37,7 @@ struct RootView: View {
             if loading { LaunchState.shared.phase = .drawing; LaunchState.shared.arrivalPending = true }
         }
         .background(MB.ground.ignoresSafeArea())
+        .accessibilityHidden(popups.hasVisible)
         .scrollDisabled(store.popupOpen)
         .allowsHitTesting(!store.popupOpen)
         .scrollBounceBehavior(.basedOnSize, axes: [.vertical, .horizontal])
