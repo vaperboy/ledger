@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 enum MBHoldPhase {
     case began(Date, duration: Double)
@@ -26,6 +27,8 @@ struct MBHoldButton: View {
     @State private var landed = false
     @State private var scale: CGFloat = 1
     @State private var waiting = false
+    @State private var keyboardUp = false
+    @State private var closingKeyboard = false
     @Environment(\.isEnabled) private var isEnabled
 
     init(title: String, doneTitle: String, tone: Tone = .gold, duration: Double = 1.1, identifier: String = "confirm-go",
@@ -58,7 +61,9 @@ struct MBHoldButton: View {
 
     var body: some View {
         face
-            .onLongPressGesture(minimumDuration: duration, maximumDistance: 12, perform: land, onPressingChanged: pressing)
+            .onLongPressGesture(minimumDuration: duration, maximumDistance: 12, perform: { if !closingKeyboard { land() } }, onPressingChanged: pressing)
+            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { (_: Notification) in keyboardUp = true }
+            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { (_: Notification) in keyboardUp = false }
             .opacity(isEnabled ? 1 : 0.4)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(title)
@@ -117,6 +122,15 @@ struct MBHoldButton: View {
 
     private func pressing(_ down: Bool) {
         guard isEnabled, !landed else { return }
+        if down && keyboardUp {
+            closingKeyboard = true
+            KeyboardDismiss.hide()
+            return
+        }
+        if !down && closingKeyboard {
+            closingKeyboard = false
+            return
+        }
         if down {
             holding = true
             withAnimation(MBMotion.pressDown) { scale = 0.98 }

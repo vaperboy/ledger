@@ -156,6 +156,14 @@ struct MBSheet<Content: View>: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, bleed ? 0 : MB.Space.page)
                 .padding(.bottom, MB.Space.page)
+                .background {
+                    if keyboardUp {
+                        Color.clear
+                            .contentShape(Rectangle())
+                            .onTapGesture { KeyboardDismiss.hide() }
+                            .accessibilityHidden(true)
+                    }
+                }
                 .onGeometryChange(for: CGFloat.self, of: { (g: GeometryProxy) -> CGFloat in g.size.height }) { (h: CGFloat) in
                     if abs(h - natural) > 0.5 { natural = h }
                     measured = true

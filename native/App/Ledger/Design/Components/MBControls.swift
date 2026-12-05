@@ -267,6 +267,13 @@ struct MBField: View {
                     .focused($focused)
                     .mbText(isAmount ? .rowFigure : .body, color: MB.ink)
                 if !suffix.isEmpty { Text(suffix).mbText(isAmount ? .rowFigure : .body, color: MB.inkSoft) }
+                if focused && padOnly {
+                    Button("Done") { focused = false }
+                        .buttonStyle(MBQuietButtonStyle(textOnly: true))
+                        .frame(minWidth: MB.Space.touch, minHeight: MB.Space.touch)
+                        .contentShape(Rectangle())
+                        .accessibilityIdentifier("field-done")
+                }
             }
             .padding(.horizontal, MB.Space.fieldInset)
             .padding(.vertical, lines.upperBound > 1 ? 12 : 0)
@@ -312,6 +319,10 @@ struct MBField: View {
             if !on && focused { focused = false }
         }
         .animation(MBMotion.fade, value: focused)
+    }
+
+    private var padOnly: Bool {
+        isAmount || [UIKeyboardType.decimalPad, .numberPad, .asciiCapableNumberPad, .phonePad].contains(keyboard)
     }
 
     private var edge: Color {
