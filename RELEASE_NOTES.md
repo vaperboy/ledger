@@ -1,4 +1,20 @@
 # What's new
+- Every starting trade is rebalanced: left alone, a first year ends close to even, and running it well pays clearly more; the bakery no longer loses money and works in every country
+- Pricing far above the local market now costs you customers (shops have about 5% room, other trades about 15%)
+- Hiring has a recruitment fee of five weeks' wage, and a good hire pays it back in 4 to 16 weeks
+- Each company's weekly money, messages and news now land on the day they happen instead of being held and released over the next week
+- The bank statement no longer shows made-up "Takings and other money in" and "Other money out" lines; that money is in each company's own ledger
+- Bigger, clearer text that wraps instead of being cut off; at the largest text sizes the tab bar shows icons only
+- Glass surfaces are solid, so nothing shows through behind text
+- Number fields have a Done button, and tapping empty space in a sheet closes the keyboard
+- Disabled buttons are muted instead of faded, so they stay readable
+- The worker popup is titled with the worker's name; the founder card keeps its net worth and level at full size; money figures on cards have a larger currency sign
+- The paywall keeps Open the Store and Restore purchases pinned at the bottom
+- Progression lives in one place: level ladder, daily and weekly goals, season pass and login streak, with a six-step tutorial at level 1
+- Supply works through weekly offers that suppliers accept, counter or decline
+- Collecting gold needs a linked account
+- Fixes: conversations with Mia could be saved out of order; saves made early in a week could drop weather that was still on
+
 - A new game no longer waits for you to invent a username: one is filled in, and you can change it
 - Asks once, after your third finished day, whether you would like to rate the game
 - All outfits redrawn so they fit every body the same
