@@ -75,7 +75,8 @@ struct MBSeasonTrack: View {
             Text("\(n.id)")
                 .mbText(.micro, color: reached ? MB.brassHi : MB.inkFaint)
                 .frame(height: 16)
-            Color.clear.frame(height: 16)
+                .padding(.top, 6)
+            Color.clear.frame(height: 10)
             nodeView(n.free, tier: n.id, track: .free, showsLabel: false)
         }
         .padding(.top, Self.top)

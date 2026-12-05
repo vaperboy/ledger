@@ -61,11 +61,11 @@ final class ContrastTests: XCTestCase {
 
     func testInkOnLitBrass() {
         expect(MB.brassInk, MB.litBrass, "brassInk on litBrass")
-        expect(MB.brassInkSoft, MB.litBrass, "brassInkSoft on litBrass")
     }
 
     func testInkOnFeatureTint() {
         expect(MB.ink, MB.featureGold, over: MB.ground, "ink on featureGold")
+        expect(MB.brassHi, MB.featureGold, over: MB.ground, "brassHi on featureGold")
     }
 
     func testAccents() {
@@ -82,6 +82,10 @@ final class ContrastTests: XCTestCase {
             expect(rarity.ink, rarity.color, "\(rarity) ink on color")
             expect(rarity.ink, rarity.vivid, "\(rarity) ink on vivid")
         }
+    }
+
+    func testInkOnPicturePlate() {
+        expect(MB.ink, MB.picturePlate, over: Color.white, "ink on picturePlate over white")
     }
 
     func testMeaningInks() {

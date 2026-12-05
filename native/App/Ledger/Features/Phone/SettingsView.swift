@@ -216,10 +216,10 @@ struct SettingsView: View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
             HStack(spacing: MB.Space.m) {
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                    Text("Ledger Pro").mbText(.overline, color: MB.brassInk)
-                    Text(planName).mbText(.cardTitle, color: MB.brassInk)
+                    Text("Ledger Pro").mbText(.overline, color: MB.brassHi)
+                    Text(planName).mbText(.cardTitle, color: MB.inkBright)
                     if let end = ent.plusRenews {
-                        Text("Renews " + end.formatted(date: .abbreviated, time: .omitted)).mbText(.caption, color: MB.brassInkSoft)
+                        Text("Renews " + end.formatted(date: .abbreviated, time: .omitted)).mbText(.caption, color: MB.ink)
                     }
                 }
                 Spacer(minLength: MB.Space.s)

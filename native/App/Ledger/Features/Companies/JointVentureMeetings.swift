@@ -122,8 +122,8 @@ struct JointVentureMeetingsView: View {
                     .mbScreen(title: "Board meetings")
             }
         }
-        .fullScreenCover(item: $voteFlow) { (f: JVVoteFlow) in JVMeetingTalkView(flow: f).mbUndocked() }
-        .fullScreenCover(item: $callFlow) { (f: JVCallFlow) in JVCallTalkView(flow: f).mbUndocked() }
+        .fullScreenCover(item: $voteFlow) { (f: JVVoteFlow) in JVMeetingTalkView(flow: f) }
+        .fullScreenCover(item: $callFlow) { (f: JVCallFlow) in JVCallTalkView(flow: f) }
         .task(id: store.revision) {
             guard syncedRevision != store.revision else { return }
             syncedRevision = store.revision

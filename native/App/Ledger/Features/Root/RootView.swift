@@ -101,22 +101,16 @@ struct PhoneShell: View {
     @Environment(\.ledgerReduceMotion) private var reduceMotion
 
     var body: some View {
-        MBTabHost { (tab: AppTab) in
-            TabContent(tab: tab)
-        }
-        .environment(\.mbDock, showsBar ? MBTabBar.height : 0)
-        .accessibilityAction(.escape) { store.returnToPreviousTab() }
-        .overlay(alignment: .bottom) {
-            if showsBar {
-                MBDockBackdrop(height: MBTabBar.height)
-                    .transition(.opacity)
+        VStack(spacing: 0) {
+            MBTabHost { (tab: AppTab) in
+                TabContent(tab: tab)
             }
-        }
-        .overlay(alignment: .bottom) {
+            .accessibilityAction(.escape) { store.returnToPreviousTab() }
             if showsBar {
                 MBTabBar(tabs: store.shownTabs, selection: store.tab, badges: [.phone: store.waitingCount, .company: store.events.homeBadge],
                          locked: Set(store.shownTabs.filter { store.tabLockReason($0) != nil }),
                          onSelect: { store.selectTab($0) }, onReselect: { store.selectTab($0) })
+                    .background(MB.ground.ignoresSafeArea(edges: .bottom))
                     .transition(.opacity)
             }
         }

@@ -36,6 +36,7 @@ private struct MBBankSurfaceModifier: ViewModifier {
                     }
                     shape.fill(MB.groundDeep.opacity(0.35))
                     MBGuilloche().clipShape(shape)
+                    shape.fill(LinearGradient(colors: [.clear, MB.groundDeep.opacity(0.5)], startPoint: UnitPoint(x: 0.5, y: 0.55), endPoint: .bottom))
                 }
                 .mbLift(.card)
             }

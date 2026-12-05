@@ -35,11 +35,10 @@ struct CompaniesView: View {
                     NextDayBar(summary: barModel.summary, turning: store.isDayTurning, dialProgress: player.dialProgress)
                         .padding(.horizontal, MB.Space.page)
                         .padding(.vertical, MB.Space.s)
-                        .background(alignment: .bottom) { MBDockBackdrop(height: NextDayBar.height + MB.Space.l, bleeds: false) }
+                        .background(alignment: .bottom) { MBDockBackdrop(height: NextDayBar.height + MB.Space.l) }
                         .transition(.opacity)
                 }
             }
-            .mbDockRoom()
                 .animation(MBMotion.resolved(.fade), value: store.awayReport == nil)
                 .onAppear { if let s = barSummary { barModel.summary = s } }
                 .onChange(of: barSummary) { _, s in

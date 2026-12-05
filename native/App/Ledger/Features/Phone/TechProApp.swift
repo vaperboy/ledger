@@ -447,7 +447,7 @@ struct TechProApp: View {
 
     private func heroBody(_ s: TechProStoreSummary) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.m) {
-            if s.isBlackFriday { Text("Black Friday \u{00B7} up to \(s.topDeal)% off").mbText(.cardTitle, color: MB.brassInk) }
+            if s.isBlackFriday { Text("Black Friday \u{00B7} up to \(s.topDeal)% off").mbText(.cardTitle, color: MB.brassHi) }
             HStack(spacing: MB.Space.l) {
                 MBRingGauge(value: Double(s.fitted) / Double(max(1, s.needed)), label: "Kit in place", tone: s.fitted == s.needed ? .gain : .brass, size: .s64)
                 VStack(alignment: .leading, spacing: MB.Space.xs) {

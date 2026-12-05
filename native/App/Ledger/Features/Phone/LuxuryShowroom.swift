@@ -139,14 +139,14 @@ struct LuxuryPage: View {
     private var plate: some View {
         VStack(alignment: .leading, spacing: MB.Space.xs) {
             HStack(spacing: MB.Space.xs) {
-                MBIconView(.diamond, size: 12, color: MB.brassInkSoft)
-                Text(page.category).mbText(.overline, color: MB.brassInkSoft)
+                MBIconView(.diamond, size: 12, color: MB.brassHi)
+                Text(page.category).mbText(.overline, color: MB.brassHi)
             }
-            Text(page.name).mbText(.screenTitle, color: MB.brassInk).fixedSize(horizontal: false, vertical: true)
-            MBMoney(amount: page.price, currency: currency, role: .cardFigure, kind: .cost).foregroundStyle(MB.brassInk)
-            Text(currency.short(page.upkeep) + " a month to keep").mbText(.caption, color: MB.brassInkSoft)
+            Text(page.name).mbText(.screenTitle, color: MB.inkBright).fixedSize(horizontal: false, vertical: true)
+            MBMoney(amount: page.price, currency: currency, role: .cardFigure, kind: .cost).foregroundStyle(MB.inkBright)
+            Text(currency.short(page.upkeep) + " a month to keep").mbText(.caption, color: MB.ink)
             HStack(spacing: MB.Space.s) {
-                Text(page.trend).mbText(.caption, color: MB.brassInkSoft)
+                Text(page.trend).mbText(.caption, color: MB.ink)
                 MBPill(text: page.percent, direction: page.growth >= 0 ? .up : .down)
             }
         }

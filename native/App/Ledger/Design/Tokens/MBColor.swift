@@ -32,6 +32,7 @@ enum MB {
     static let glassMid = Color(hex: 0x0F0D0B, opacity: 0.90)
     static let glassBottom = Color(hex: 0x0F0D0B, opacity: 0.90)
     static let pictureShade = Color(hex: 0x110F0D, opacity: 0.55)
+    static let picturePlate = Color(hex: 0x0B0A09, opacity: 0.80)
     static let statusPillFill = Color(hex: 0x0E0C0A, opacity: 0.78)
     static let scrim = Color(hex: 0x000000, opacity: 0.60)
     static let scrimNight = Color(hex: 0x05060A, opacity: 0.45)
@@ -69,7 +70,6 @@ enum MB {
     static let inkBright = Color(hex: 0xF8F5EE)
     static let inkSoft = Color(hex: 0xA8A6A0)
     static let inkFaint = Color(hex: 0x908E89)
-    static let inkOnPicture = Color(hex: 0xF8F0E0, opacity: 0.86)
 
     static let brass = Color(hex: 0xD6B889)
     static let brassHi = Color(hex: 0xF0D49A)
@@ -78,7 +78,6 @@ enum MB {
     static let brassSpark = Color(hex: 0xFFF1CC)
     static let brassLine = Color(hex: 0xE9CE98)
     static let brassInk = Color(hex: 0x1A1308)
-    static let brassInkSoft = Color(hex: 0x1A1308, opacity: 0.80)
     static let lit1 = Color(hex: 0xD6B889)
     static let lit2 = Color(hex: 0xD6B889)
     static let lit3 = Color(hex: 0xD6B889)

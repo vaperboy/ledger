@@ -31,7 +31,6 @@ extension View {
                 withTransaction(t) { request.wrappedValue = nil }
             })
             .presentationBackground(MB.groundDeep)
-            .mbUndocked()
         }
     }
 }

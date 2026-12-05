@@ -21,6 +21,18 @@ struct PaywallView: View {
     ]
 
     var body: some View {
+        Group {
+            if type.isAccessibilitySize {
+                page { actions }
+            } else {
+                page { EmptyView() }.mbSheetFooter { actions }
+            }
+        }
+        .task { await enter() }
+        .onChange(of: ent.isPro) { _, now in if now && request.feature != nil { ent.paywall = nil } }
+    }
+
+    private func page<A: View>(@ViewBuilder trailing: () -> A) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.l) {
             if !request.lead.isEmpty {
                 Text(request.lead).mbText(.body, color: MB.inkSoft)
@@ -42,23 +54,23 @@ struct PaywallView: View {
                 }
             }
             Text("Comfort and looks, never game progress.").mbText(.caption, color: MB.inkSoft)
+            trailing()
         }
         .padding(.horizontal, MB.Space.page)
-        .mbSheetFooter {
-            Button("Open the Store") {
-                ent.paywall = nil
-                StorePurchase.afterPopup { store.openStore() }
-            }
-            .buttonStyle(MBPrimaryButtonStyle(size: .large))
-            .frame(maxWidth: .infinity)
-            .accessibilityIdentifier("paywall-store")
-            passLink
-            Button("Restore purchases") { Task { await purchases.restore() } }
-                .buttonStyle(MBQuietButtonStyle(role: .cancel))
-                .frame(maxWidth: .infinity)
+    }
+
+    @ViewBuilder private var actions: some View {
+        Button("Open the Store") {
+            ent.paywall = nil
+            StorePurchase.afterPopup { store.openStore() }
         }
-        .task { await enter() }
-        .onChange(of: ent.isPro) { _, now in if now && request.feature != nil { ent.paywall = nil } }
+        .buttonStyle(MBPrimaryButtonStyle(size: .large))
+        .frame(maxWidth: .infinity)
+        .accessibilityIdentifier("paywall-store")
+        passLink
+        Button("Restore purchases") { Task { await purchases.restore() } }
+            .buttonStyle(MBQuietButtonStyle(role: .cancel))
+            .frame(maxWidth: .infinity)
     }
 
     private var card: some View {

@@ -296,7 +296,7 @@ struct FundManagerCard: View {
         }
         .mbConfirm($pending)
         .fullScreenCover(item: $talk) { (t: MBTalk) in
-            MBChatScreen(talk: t, onAnswer: { (o: MBChatOption) -> MBTalkStep? in answer(o) }, onSend: nil).mbUndocked()
+            MBChatScreen(talk: t, onAnswer: { (o: MBChatOption) -> MBTalkStep? in answer(o) }, onSend: nil)
         }
         .task(id: store.engine?.state.week ?? 0) { refresh() }
     }

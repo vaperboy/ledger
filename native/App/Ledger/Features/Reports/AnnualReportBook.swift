@@ -20,9 +20,9 @@ struct AnnualReportBook: View {
 
     private var cover: some View {
         VStack(alignment: .leading, spacing: MB.Space.xs) {
-            Text("Annual report").mbText(.overline, color: MB.brassInk)
-            Text(String(summary.year)).mbText(.displayFigure, color: MB.brassInk)
-            Text(summary.company).mbText(.screenTitle, color: MB.brassInk).lineLimit(2)
+            Text("Annual report").mbText(.overline, color: MB.brassHi)
+            Text(String(summary.year)).mbText(.displayFigure, color: MB.inkBright)
+            Text(summary.company).mbText(.screenTitle, color: MB.inkBright).lineLimit(2)
             Spacer(minLength: 0)
         }
         .frame(maxWidth: .infinity, alignment: .topLeading)

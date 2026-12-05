@@ -91,7 +91,6 @@ struct PhoneHome: View {
             ScrollView { screen(.packed) }.scrollIndicators(.hidden)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .mbDockRoom()
         .background(MBGround())
         .id(store.rootToken(.phone))
         .onAppear {

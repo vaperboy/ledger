@@ -31,12 +31,16 @@ struct MBPictureBand: View {
                 ], startPoint: .top, endPoint: .bottom)
             }
             .overlay(alignment: .bottomLeading) {
-                Text(kind)
-                    .mbText(.overline, color: MB.inkOnPicture)
-                    .shadow(color: Color.black.opacity(0.9), radius: 3)
-                    .lineLimit(1)
-                    .padding(.leading, captionInset)
-                    .padding(.bottom, 13)
+                if !kind.isEmpty {
+                    Text(kind)
+                        .mbText(.overline, color: MB.ink)
+                        .lineLimit(1)
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 2)
+                        .background(MB.picturePlate, in: RoundedRectangle(cornerRadius: 4, style: .continuous))
+                        .padding(.leading, captionInset - 6)
+                        .padding(.bottom, 11)
+                }
             }
             .overlay(alignment: .topTrailing) {
                 if let status {

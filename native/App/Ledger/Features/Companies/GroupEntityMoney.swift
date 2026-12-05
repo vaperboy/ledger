@@ -163,7 +163,7 @@ struct DividendPolicySheet: View {
             Text(blurb(chosen)).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
         }
         .onAppear { chosen = store.engine?.dividendPolicy(companyID: companyID) ?? "none" }
-        .fullScreenCover(item: $flow) { (f: JVCallFlow) in JVCallTalkView(flow: f).mbUndocked() }
+        .fullScreenCover(item: $flow) { (f: JVCallFlow) in JVCallTalkView(flow: f) }
         .mbSheetTitle("Dividend policy")
     }
 

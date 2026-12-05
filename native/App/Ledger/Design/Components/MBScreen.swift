@@ -101,7 +101,6 @@ struct MBHeader: View {
 
     private let content: Content
     var scrolled: Bool
-    var accent: MBAccent
     var travelID: String?
 
     @Environment(\.dismiss) private var dismiss
@@ -109,22 +108,20 @@ struct MBHeader: View {
     @Environment(\.mbHeaderHelp) private var help
 
     init<Trailing: View>(title: String, subtitle: String = "", trail: [String] = [], showsBack: Bool = true, scrolled: Bool = false,
-                         accent: MBAccent = .brass, titleVisible: Bool = true, travelID: String? = nil,
+                         titleVisible: Bool = true, travelID: String? = nil,
                          @ViewBuilder trailing: () -> Trailing) {
         content = .plain(title: title, subtitle: subtitle, trail: trail, showsBack: showsBack, titleVisible: titleVisible, trailing: AnyView(trailing()))
         self.scrolled = scrolled
-        self.accent = accent
         self.travelID = travelID
     }
 
-    init(title: String, subtitle: String = "", showsBack: Bool = true, scrolled: Bool = false, accent: MBAccent = .brass) {
-        self.init(title: title, subtitle: subtitle, showsBack: showsBack, scrolled: scrolled, accent: accent) { EmptyView() }
+    init(title: String, subtitle: String = "", showsBack: Bool = true, scrolled: Bool = false) {
+        self.init(title: title, subtitle: subtitle, showsBack: showsBack, scrolled: scrolled) { EmptyView() }
     }
 
     init(home: MBHomeHeaderInfo, scrolled: Bool = false, onProfile: @escaping () -> Void = {}, onGold: @escaping () -> Void = {}) {
         content = .home(home, onProfile: onProfile, onGold: onGold)
         self.scrolled = scrolled
-        self.accent = .brass
         self.travelID = nil
     }
 
@@ -149,11 +146,6 @@ struct MBHeader: View {
     private var backdrop: some View {
         Rectangle()
             .fill(MB.ground)
-            .overlay(alignment: .top) {
-                if accent != .brass {
-                    LinearGradient(colors: [accent.color.opacity(0.22), .clear], startPoint: .top, endPoint: .bottom)
-                }
-            }
             .overlay(alignment: .bottom) {
                 LinearGradient(colors: [MB.ground, MB.ground.opacity(0)], startPoint: .top, endPoint: .bottom)
                     .frame(height: 16)
@@ -325,7 +317,6 @@ private struct MBScreenModifier<Trailing: View, Pinned: View>: ViewModifier {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .mbDockRoom()
         .onPreferenceChange(MBScrolledKey.self) { scrolled = $0 }
         .background(MBGround(accent: accent == .brass ? nil : accent))
         .environment(\.mbAccent, accent)
@@ -334,7 +325,7 @@ private struct MBScreenModifier<Trailing: View, Pinned: View>: ViewModifier {
         .swipeBackEnabled()
         .safeAreaInset(edge: .top, spacing: 0) {
             VStack(spacing: 0) {
-                MBHeader(title: title, subtitle: subtitle, trail: showsBack ? parentTrail : [], showsBack: showsBack, scrolled: scrolled, accent: accent,
+                MBHeader(title: title, subtitle: subtitle, trail: showsBack ? parentTrail : [], showsBack: showsBack, scrolled: scrolled,
                          titleVisible: titleVisible, travelID: travelID) { trailing }
                 pinned
                     .frame(maxWidth: .infinity)

@@ -44,7 +44,7 @@ private enum GalleryTokens {
         token("MB.cardHair", 0xFFFFFF, 0.08), token("MB.cardTopLight", 0xFFFFFF, 0.14), token("MB.well", 0xFFFFFF, 0.04),
         token("MB.glassFill", 0x1F1E1D), token("MB.glassFillStrong", 0x161411), token("MB.chromeTop", 0x1E1A16, 0.80),
         token("MB.pillTop", 0xFFFFFF, 0.08), token("MB.onGoldTop", 0x221C13), token("MB.glassTop", 0x0C0E13, 0.90),
-        token("MB.pictureShade", 0x110F0D, 0.55), token("MB.statusPillFill", 0x0E0C0A, 0.78), token("MB.scrim", 0x000000, 0.60),
+        token("MB.pictureShade", 0x110F0D, 0.55), token("MB.picturePlate", 0x0B0A09, 0.80), token("MB.statusPillFill", 0x0E0C0A, 0.78), token("MB.scrim", 0x000000, 0.60),
         token("MB.scrimNight", 0x05060A, 0.45),
     ]
 
@@ -57,7 +57,7 @@ private enum GalleryTokens {
 
     static let inks: [GalleryToken] = [
         token("MB.ink", 0xF3F0E9), token("MB.inkBright", 0xF8F5EE), token("MB.inkSoft", 0xF3F0E9, 0.62),
-        token("MB.inkFaint", 0xF3F0E9, 0.50), token("MB.inkOnPicture", 0xF8F0E0, 0.86),
+        token("MB.inkFaint", 0xF3F0E9, 0.50),
     ]
 
     static let brass: [GalleryToken] = [

@@ -285,7 +285,7 @@ private struct MBPopupHostModifier: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .overlay { MBPopupLayer(host: host).mbUndocked() }
+            .overlay { MBPopupLayer(host: host) }
             .environment(\.mbPopupHost, host)
             .onAppear { host.attach(to: parent) }
             .onDisappear { host.detach() }
