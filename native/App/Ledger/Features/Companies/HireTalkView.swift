@@ -38,6 +38,7 @@ struct HireTalkSummary: ScreenSummary {
     var simple: Bool
     var sells: Bool
     var worker: Bool
+    var recruits: Bool
     var ask: Double?
     var market: Double
     var yours: Double
@@ -69,7 +70,7 @@ struct HireTalkSummary: ScreenSummary {
         let cur: Currency = request.companyID.flatMap { (id: Int) -> Currency? in e.state.company(id).map { (co: Company) -> Currency in e.currency(for: co) } } ?? e.homeCurrency
         let code: String = cur.country.currencyCode
         let gone = HireTalkSummary(onMarket: false, name: "", firstName: "", face: nil, claims: "", claimPercent: 0, years: nil, currency: CurrencyRef(value: cur),
-                                   currencyCode: code, simple: false, sells: false, worker: false, ask: nil, market: 0, yours: 0, counters: [], shownOffer: 0,
+                                   currencyCode: code, simple: false, sells: false, worker: false, recruits: false, ask: nil, market: 0, yours: 0, counters: [], shownOffer: 0,
                                    low: 0, high: 0, step: 1, monthlyCost: 0, hourlyText: "", lifted: false, problem: nil, options: nil, known: [], companyName: "", day: 0)
         guard let person = e.state.people[request.personID], person.employerID == 0,
               let opts = e.hireDraftOptions(post: request.post, companyID: request.companyID, personID: request.personID) else { return gone }
@@ -115,7 +116,8 @@ struct HireTalkSummary: ScreenSummary {
         return HireTalkSummary(onMarket: true, name: person.name, firstName: HireWords.first(person.name), face: person.faceKey,
                                claims: CandidateClaims.line(e, person), claimPercent: person.claimedSkill,
                                years: person.value("claimExp").isNull ? nil : person.num("claimExp"), currency: CurrencyRef(value: cur), currencyCode: code,
-                               simple: simple, sells: sells, worker: worker, ask: ask, market: market, yours: yours, counters: counters, shownOffer: shown,
+                               simple: simple, sells: sells, worker: worker,
+                               recruits: worker && (request.companyID.flatMap { (id: Int) -> Company? in e.state.company(id) }.map(Hiring.chargesRecruitment) ?? false), ask: ask, market: market, yours: yours, counters: counters, shownOffer: shown,
                                low: low, high: high, step: step, monthlyCost: talk?.monthlyEmployerCost ?? 0,
                                hourlyText: talk.map { (t: HireSalaryTalk) -> String in HireWords.hourly(t.hourlyWage, cur) } ?? "",
                                lifted: talk?.liftedToMinimum ?? false, problem: problem, options: opts, known: known,
@@ -315,12 +317,13 @@ extension MBTalkRouter {
     static func hireOfferMessage(id: String, kind: String, amount: Double, s: HireTalkSummary, draft: HireDraft, decision: MBChatOffer.Decision?) -> MBChatMessage {
         let cur: Currency = s.currency.value
         var details: [MBChatOffer.Detail] = []
+        if s.recruits { details.append(MBChatOffer.Detail(label: "One-off hiring cost", value: cur.short(Hiring.recruitmentFee(monthlyWage: amount)))) }
         if let o = s.options, HireTerms.has(o, "contractType") {
             details.append(MBChatOffer.Detail(label: "Contract", value: o.contractKinds.first { (k: HireOption) -> Bool in k.id == draft.kind.rawValue }?.title ?? draft.kind.rawValue))
             if draft.pay != .usual { details.append(MBChatOffer.Detail(label: "Pay basis", value: HireTerms.basisTitle(draft.pay, o))) }
         }
         if !draft.promises.isEmpty { details.append(MBChatOffer.Detail(label: "Promises", value: "\(draft.promises.count) made")) }
-        let offer = MBChatOffer(kindLine: kind, amount: amount / cur.rate, symbol: cur.country.currencySymbol, unit: "a month", details: Array(details.prefix(3)), decision: decision)
+        let offer = MBChatOffer(kindLine: kind, amount: amount / cur.rate, symbol: cur.country.currencySymbol, unit: "a month", details: Array(details.prefix(4)), decision: decision)
         return MBChatMessage(id: id, kind: .offer, offer: offer, day: s.day)
     }
 

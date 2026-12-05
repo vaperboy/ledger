@@ -269,8 +269,15 @@ public enum Hiring {
         staff.append(m)
         s.companies[ci].staff = staff
         for d in terms.promises { StaffPromises.make(&s, companyID: companyID, personID: personID, draft: d) }
+        if chargesRecruitment(s.companies[ci]) { Payments.companyPays(&s, companyID: companyID, amount: recruitmentFee(monthlyWage: wage0), category: "oth", label: "Recruitment and onboarding") }
         return .ok
     }
+
+    public static let recruitmentWeeks = 5.0
+
+    public static func chargesRecruitment(_ co: Company) -> Bool { co.status != .setup }
+
+    public static func recruitmentFee(monthlyWage: Double) -> Double { monthlyWage * 12 / 52 * recruitmentWeeks }
 
     public static let fixedSalaryNorm: Set<String> = ["dentist", "dentnurse", "vintner", "physio", "lawyer", "paralegal", "acct", "dev", "designer", "marketer",
                                                       "consult", "foreman", "engineer", "architect", "fishtech", "underw", "claims", "banker", "credit", "analyst", "propm"]

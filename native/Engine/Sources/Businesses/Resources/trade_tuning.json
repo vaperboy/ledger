@@ -15,7 +15,7 @@
      "cost": 60000
     }
    },
-   "cogs": 0.33
+   "cogs": 0.37
   },
   "cafe": {
    "capD": 2304.0
@@ -106,7 +106,9 @@
    "ticket": 400
   },
   "boutique": {
-   "cogs": 0.67
+   "capD": 300,
+   "cogs": 0.5,
+   "fixed": 7500
   },
   "foodtruck": {
    "cogs": 0.36
@@ -115,14 +117,15 @@
    "cogs": 0.82
   },
   "webdev": {
-   "cogs": 0.15
+   "cogs": 0.05,
+   "fixed": 4400
   },
   "handy": {
    "fixed": 350,
    "ticket": 3600
   },
   "photo": {
-   "fixed": 400,
+   "fixed": 900,
    "ticket": 7300
   },
   "carclean": {
@@ -130,10 +133,12 @@
    "ticket": 950
   },
   "cleaning": {
-   "ticket": 500
+   "ticket": 495,
+   "fixed": 1450
   },
   "barber": {
-   "ticket": 480
+   "ticket": 480,
+   "fixed": 1350
   }
  },
  "demandLevel": {

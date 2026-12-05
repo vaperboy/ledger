@@ -392,7 +392,7 @@ public enum StrategicDecisions {
                      make: { s, i, data, fc in
                          let co = s.companies[i], k = fc.country(of: co, s)
                          let wk = EventEngine.context(for: co, data: data, country: k).wk
-                         return .object(["c": num(r1000(max(fc.currency(co.countryCode, s).scaledPrice(50000), wk * 52 * 0.03)))]) },
+                         return .object(["c": num(r1000(max(fc.currency(co.countryCode, s).scaledPrice(10000), wk * 52 * 0.03)))]) },
                      title: { co, _, _ in "New technology changes \(co.name)'s trade" },
                      body: { _, d, cur in "A new kind of software and equipment is spreading through the trade. Early users cut costs and win customers who expect it. Getting it costs about \(cur.display(d["c"].double))." },
                      opts: [

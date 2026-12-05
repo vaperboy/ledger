@@ -3,7 +3,7 @@ import GameCore
 
 public enum StaffModel {
     public static let fullWeekHours = 37.5
-    static let learnWeeks: [String: Double] = ["quick": 3, "normal": 6, "slow": 12]
+    static let learnWeeks: [String: Double] = ["quick": 4, "normal": 8, "slow": 12]
     static let staminaFactor: [String: Double] = ["never": 0, "normal": 1, "quick": 2]
 
     public static func learningType(_ s: StaffMember) -> String {
@@ -23,7 +23,7 @@ public enum StaffModel {
         let tenure = Double(week - s.hiredWeek)
         let learn = learnWeeks[learningType(s)] ?? 6
         if tenure >= learn { return 1 }
-        let st = clamp(0.4 + (person?.skill ?? 40) / 250, 0.45, 0.8)
+        let st = clamp(0.1 + (person?.skill ?? 40) / 250, 0.15, 0.5)
         return st + (1 - st) * max(0, tenure) / learn
     }
 

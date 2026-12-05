@@ -142,7 +142,7 @@ public enum CapacityModel {
         if let kind = bd.premisesKind, bd.premisesM2 > 0, tables.premises[kind] != nil, co.value(CompanyKey.premises)["m2"].double > 0 {
             let m2 = co.value(CompanyKey.premises)["m2"].double
             parts.append(CapacityPart(key: "prem", label: "Space (\(Int(m2)) m2)", kind: .space, have: m2,
-                                      need: jsRound(bd.premisesM2 * co.size), capacity: capD * m2 / bd.premisesM2, capacityPerUnit: 0))
+                                      need: jsRound(bd.premisesM2 * co.size), capacity: capD * m2 / bd.premisesM2 + (co.staff.isEmpty ? 0 : parts.first { $0.kind == .staff }?.capacityPerUnit ?? 0), capacityPerUnit: 0))
         }
         _ = PersonalEquipment.adjustCapacity(&parts, co, bd, w)
         var cap = Double.infinity
@@ -208,7 +208,7 @@ public enum CapacityModel {
                             ? max(0, p.have - p.ownerFTE) * p.capacityPerUnit * R + (ownFTE > 0 ? ownUnits * p.ownerFTE / ownFTE : 0)
                             : p.have * p.capacityPerUnit * R
                     case .equip:
-                        r.parts[i].capacity = max(r.parts[i].capacity * R, r.parts[i].have * 60 * t.productiveShare / t.hours)
+                        r.parts[i].capacity = max(r.parts[i].capacity * R, max(r.parts[i].have, min(headcount(co), r.parts[i].have + 1)) * 60 * t.productiveShare / t.hours)
                     case .space:
                         r.parts[i].capacity *= R
                     case .gate: break
@@ -236,9 +236,11 @@ public enum CapacityModel {
 
     static let mobileTrades: Set<String> = ["plumber", "electrician", "construction", "cleaning", "handy", "carclean", "event"]
 
+    static func headcount(_ co: Company) -> Double { Double(co.staff.count) + (co.managerID == nil && co.ownerHours > 0 ? 1 : 0) }
+
     static let hoursPerUnit: [String: (hours: Double, productiveShare: Double)] = [
-        "cons": (1, 0.7), "law": (1, 0.7), "acctfirm": (1, 0.75), "mktg": (1, 0.7), "webdev": (1, 0.75), "tutor": (1, 0.8), "cleaning": (1, 0.9),
-        "carclean": (1.5, 0.8), "carrepair": (2.5, 0.8), "handy": (3, 0.75), "photo": (6, 0.7), "barber": (0.75, 0.8), "drivsk": (1, 0.85),
+        "cons": (1, 0.7), "law": (1, 0.7), "acctfirm": (1, 0.75), "mktg": (1, 0.7), "webdev": (0.45, 0.75), "tutor": (1, 0.8), "cleaning": (1, 0.9),
+        "carclean": (1, 0.8), "carrepair": (2.5, 0.8), "handy": (2.4, 0.75), "photo": (5, 0.7), "barber": (0.5, 0.8), "drivsk": (1, 0.85),
         "physio": (0.75, 0.8), "pets": (0.5, 0.85), "estate": (50, 0.6), "dental": (0.75, 0.8), "gamestudio": (1, 0.75), "security": (1, 0.9),
     ]
 
