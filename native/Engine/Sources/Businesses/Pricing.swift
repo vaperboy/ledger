@@ -9,6 +9,11 @@ public enum Pricing {
         w.balance.priceMultiplier(level: co.priceLevel) * (1 - discount(co, w.week))
     }
 
+    static let marketTolerance = 0.15
+    static let comparableMarketTolerance = 0.05
+    static let comparableFamilies: Set<String> = ["retail"]
+    static let marketPenalty = 8.0
+
     public static func markup(_ co: Company, _ w: World) -> Double { max(0.1, priceIndex(co, w)) }
 
     public static func discount(_ co: Company, _ week: Int) -> Double {
@@ -100,6 +105,9 @@ public enum Pricing {
         } else if x < -0.03 && cp == 0 {
             d *= 1 + min(0.5, (-x - 0.03) * e0 * 0.9 * clamp(co.awareness / 60, 0.25, 1))
         }
+        let overMarket = eff / max(1, w.market(for: co)?["pi"].double ?? 1) - 1
+        let tolerance = comparableFamilies.contains(bd.family) ? comparableMarketTolerance : marketTolerance
+        if overMarket > tolerance { d *= exp(-(overMarket - tolerance) * marketPenalty * (1 - 0.5 * brandPull(co))) }
         if cp != 0 { d *= 1 + cp * 0.8 * discountFatigue(co, w.week) }
         return d * SalesItems.demandFactor(co, bd, w) * SalesItems.rangeFactor(co) * MarketPressure.demandMultiplier(co, week: w.week)
     }

@@ -40,7 +40,7 @@ public extension DailyTrade {
         let goods: Bool = kind(bd) == .goods
         let tradingDays: Double = max(1, Double(sh.filter { (x: Double) -> Bool in x > 0 }.count))
         let wpu: Double = co.lastWages / max(1, cap)
-        let overtimeOK: Bool = kind(bd) == .service && u.price * (1 - bd.costOfSales) > 1.5 * wpu
+        let overtimeOK: Bool = kind(bd) == .service && wpu > 0 && u.price * (1 - bd.costOfSales) > 1.5 * wpu
         let stretch: Double = overtimeOK ? 1.2 : goods ? 1.1 : 1
         for ahead in 0..<7 {
             let total: Int = s.week * 7 + s.day + ahead + (fromToday ? 0 : 1)

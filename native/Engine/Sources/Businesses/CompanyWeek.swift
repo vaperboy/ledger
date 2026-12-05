@@ -185,8 +185,10 @@ public enum CompanyWeek {
     static let bookedTrades: Set<String> = ["law", "acctfirm", "cons", "mktg", "webdev", "tutor", "drivsk", "physio", "dental", "security", "gamestudio"]
     static func congestionCost(_ co: Company, _ bd: Trade, util: Double) -> Double {
         guard let share = congestionFamilyShare[bd.family], util > congestionStart, !bookedTrades.contains(bd.id) else { return 0 }
+        let crew = bd.standardStaff.reduce(0) { $0 + $1.count } * co.size
+        let crowded = co.staff.isEmpty ? 0 : max(0, Double(co.staff.count) - crew) / Double(co.staff.count)
         let payroll = (co.staff.reduce(0) { $0 + $1.monthlyWage * $1.partTimeShare } + co.managerMonthlyWage) * 12 / 52
-        return share * payroll * congestionRate * min(1, max(0, util - congestionStart) / (1 - congestionStart))
+        return share * payroll * crowded * congestionRate * min(1, max(0, util - congestionStart) / (1 - congestionStart))
     }
 
     static func costRate(_ co: Company, _ bd: Trade, _ w: World, state s: GameState, goods: Double) -> Double {

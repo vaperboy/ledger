@@ -223,7 +223,7 @@ public enum DailyTrade {
         else if kind == .goods && !servedFamilies.contains(bd.family) { room = .infinity }
         else {
             let wpu = co.lastWages / max(1, L.capacity!)
-            let overtimeOK = kind == .service && price * (1 - bd.costOfSales) > 1.5 * wpu
+            let overtimeOK = kind == .service && wpu > 0 && price * (1 - bd.costOfSales) > 1.5 * wpu
             let stretch: Double = (overtimeOK ? 1.2 : kind == .goods ? 1.1 : 1) * mods.roomFactor
             let workingDays = Double(sh.filter { $0 > 0 }.count)
             L.tradingDays = workingDays == 0 ? 7 : workingDays
