@@ -30,23 +30,25 @@ struct CompanyTeam: View {
                 if summary.headcount > 0 || summary.manager != nil {
                     TeamWall(summary: summary, onManager: { managerOpen = true })
                 }
-                MBRow(title: "Perks", subtitle: "Cars and benefits for every worker", chevron: true, leading: {
-                    MBIconView(.gift, size: MB.Icon.m, color: MB.brass).frame(width: 36, height: 36).mbWell(radius: 18)
-                }, trailing: {
-                    VStack(alignment: .trailing, spacing: MB.Space.xxs) {
-                        Text(summary.perksOn == 0 ? "None" : "\(summary.perksOn) on").mbText(.caption)
-                        if summary.perksOn > 0 { MBMoney(amount: summary.perksMonthly, currency: currency, role: .smallFigure, kind: .cost) }
-                    }
-                })
-                .contentShape(Rectangle())
-                .onTapGesture { showPerks = true }
+                Button { showPerks = true } label: {
+                    MBRow(title: "Perks", subtitle: "Cars and benefits for every worker", chevron: true, leading: {
+                        MBIconView(.gift, size: MB.Icon.m, color: MB.brass).frame(width: 36, height: 36).mbWell(radius: 18)
+                    }, trailing: {
+                        VStack(alignment: .trailing, spacing: MB.Space.xxs) {
+                            Text(summary.perksOn == 0 ? "None" : "\(summary.perksOn) on").mbText(.caption)
+                            if summary.perksOn > 0 { MBMoney(amount: summary.perksMonthly, currency: currency, role: .smallFigure, kind: .cost) }
+                        }
+                    })
+                }
+                .buttonStyle(MBRowButtonStyle())
                 .accessibilityIdentifier("team-perks")
                 if summary.canLayOff {
-                    MBRow(title: "Lay off the weakest", subtitle: "Cuts the wage bill; severance is paid now", chevron: true, leading: {
-                        MBIconView(.personMinus, size: MB.Icon.m, color: MB.loss).frame(width: 36, height: 36).mbWell(radius: 18)
-                    })
-                    .contentShape(Rectangle())
-                    .onTapGesture { showLayoff = true }
+                    Button { showLayoff = true } label: {
+                        MBRow(title: "Lay off the weakest", subtitle: "Cuts the wage bill; severance is paid now", chevron: true, leading: {
+                            MBIconView(.personMinus, size: MB.Icon.m, color: MB.loss).frame(width: 36, height: 36).mbWell(radius: 18)
+                        })
+                    }
+                    .buttonStyle(MBRowButtonStyle())
                     .accessibilityIdentifier("team-layoff")
                 }
             }

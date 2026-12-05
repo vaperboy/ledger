@@ -74,7 +74,7 @@ enum TourWorld {
     }
 
     @MainActor private static func seedManager(_ store: GameStore) {
-        guard let e = store.engine, let first = e.state.companies.filter({ $0.status.isLive }).min(by: { $0.id < $1.id }), first.managerID == nil else { return }
+        guard let e = store.engine, let first = e.state.companies.filter({ $0.status.isLive && !["cafe", "factory"].contains($0.type) }).min(by: { $0.id < $1.id }), first.managerID == nil else { return }
         let searched: [Person]?? = store.act { $0.searchManagers(companyID: first.id) }
         let found: [Person] = (searched ?? nil) ?? []
         for p in found where store.engine?.state.company(first.id)?.managerID == nil {

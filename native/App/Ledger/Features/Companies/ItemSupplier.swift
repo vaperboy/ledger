@@ -359,6 +359,7 @@ struct SupplierPopup: View {
             Button("Done") { onClose() }
                 .buttonStyle(MBSecondaryButtonStyle(size: .regular)).accessibilityIdentifier("item-supplier-done")
         }
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("item-supplier-chooser")
     }
 
