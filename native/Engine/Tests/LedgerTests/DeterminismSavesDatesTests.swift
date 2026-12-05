@@ -186,6 +186,33 @@ final class DeterminismSavesDatesTests: XCTestCase {
         }
     }
 
+    func testSavesOnEveryDayAfterAWeatherEventEndsMatchTheLiveGame() throws {
+        var e = try Self.richGame(seed: 31)
+        Self.play(&e, days: 2 * 7)
+        while e.state.day != 6 { Self.play(&e, days: 1) }
+        let next = e.state.week + 1
+        e.update { s, _, _ in
+            var st = s.rest[StateKey.weatherEvents] ?? .object(["prep": .object([:]), "sent": .object([:])])
+            st["ev"] = .array(st["ev"].array + [
+                .object(["cc": "NO", "city": .null, "f": 1.45, "w0": .number(Double(next - 2)), "end": .number(Double(next)), "t": "ending"]),
+                .object(["cc": "NO", "city": .null, "f": 1.12, "w0": .number(Double(next - 2)), "end": .number(Double(next + 3)), "t": "running"])])
+            s.rest[StateKey.weatherEvents] = st
+        }
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("ledger-weather-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let store = try SaveStore(directory: dir)
+        for day in 0...4 {
+            Self.play(&e, days: 1)
+            XCTAssertEqual(e.state.week, next); XCTAssertEqual(e.state.day, day)
+            let texts = e.state.rest[StateKey.weatherEvents]?["ev"].array.map { $0["t"].string } ?? []
+            XCTAssertFalse(texts.contains("ending"), "day \(day): an ended event is gone from the live game")
+            XCTAssertTrue(texts.contains("running"), "day \(day): a running event stays")
+            try store.save(e.state, summary: store.summary(of: e.state, trades: e.data.catalog))
+            let loaded = try store.load()
+            if loaded != e.state { XCTFail("day \(day): the saved game differs: " + (Self.firstDifference(try Self.tree(e.state), try Self.tree(loaded)) ?? "outside the saved fields")) }
+        }
+    }
+
     struct Ev { var kind: String; var co: Int; var week: Int; var day: Int; var month = 0; var note = "" }
 
     static func isoDay(week: Int, day: Int) -> Int { GameCalendar.startDay + week * 7 + day }

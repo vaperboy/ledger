@@ -1,6 +1,7 @@
 import Foundation
 import GameCore
 import Countries
+import Employees
 import Finance
 import Businesses
 
@@ -62,7 +63,8 @@ enum LifeStories {
         let keep: Double = savings * fy.startKeepShare
         let loan: Double = StartGrant.roundUp(max(0, keep - s.cash))
         let monthly: Double = OpeningLoan.open(&s, companyID: id, amount: loan)
-        let weekly: Double = context.weeklyCost(s.companies[i], s) + monthly * 12 / 52
+        let overheads: Double = context.weeklyCost(s.companies[i], s) - Payroll.weeklyCost(s.companies[i], country: context.country(of: s.companies[i], s))
+        let weekly: Double = overheads + monthly * 12 / 52
         let grant: Double = StartGrant.roundUp(min(savings * fy.startGrantCapShare, max(0, weekly * weeks)))
         StartGrant.pay(&s, companyID: id, amount: grant)
         s.rest[StateKey.startingStory] = .object(["story": .string(LifeStory.fresh.rawValue), "cash": .number(savings + grant), "own": .number(savings), "grant": .number(grant),

@@ -137,7 +137,6 @@ public enum WeatherEvents {
                 var st = state(s)
                 var ev = st["ev"].array
                 ev.append(.object(["cc": .string(cc), "city": k.4 ? .string(co.cityID) : .null, "f": .number(k.1), "w0": .number(Double(s.week + 1)), "end": .number(Double(s.week + 1 + k.2)), "t": .string(text)]))
-                ev = ev.filter { $0["end"].int > s.week - 52 }
                 st["ev"] = .array(ev); s.rest[StateKey.weatherEvents] = st
                 let who = T.filter { !k.4 || $0.cityID == co.cityID }.prefix(4).map { c -> String in
                     "\(c.name) (\(Int(saturating: jsRound(DemandModel.touristShare(c, data.catalog[c.type]!, World(state: s, data: data)) * 100)))% of its customers are visitors)" }

@@ -1,6 +1,7 @@
 import XCTest
 import GameCore
 import Countries
+import Employees
 import Finance
 import Businesses
 @testable import Simulation
@@ -22,9 +23,10 @@ final class StartGrantTests: XCTestCase {
                 let own = start["own"].double, grant = start["grant"].double
                 owns.insert(own)
                 let instalments = e.state.loans.filter { $0.companyID == co.id }.reduce(0) { $0 + $1.monthlyPayment }
-                let weekly = e.context.weeklyCost(co, e.state) + instalments * 12 / 52
+                let overheads = e.context.weeklyCost(co, e.state) - Payroll.weeklyCost(co, country: e.context.country(of: co, e.state))
+                let weekly = overheads + instalments * 12 / 52
                 XCTAssertGreaterThan(weekly, 0, t.id)
-                XCTAssertEqual(grant, min(own * fy.startGrantCapShare, weekly * Double(fy.startRunwayWeeks)), accuracy: 100, "\(code) \(t.id): the grant is a short runway, capped at part of the savings")
+                XCTAssertEqual(grant, min(own * fy.startGrantCapShare, weekly * Double(fy.startRunwayWeeks)), accuracy: 100, "\(code) \(t.id): the grant is a short runway of the running costs besides wages, capped at part of the savings")
                 XCTAssertGreaterThanOrEqual(e.state.cash, own * fy.startKeepShare + grant - 1, "\(code) \(t.id): working money is left after the opening")
                 XCTAssertEqual(start["cash"].double, own + grant, accuracy: 0.5, "\(code) \(t.id)")
                 XCTAssertEqual(start["loan"].double, e.state.loans.filter { $0.name == OpeningLoan.label }.reduce(0) { $0 + $1.balance }, accuracy: 0.5, "\(code) \(t.id)")

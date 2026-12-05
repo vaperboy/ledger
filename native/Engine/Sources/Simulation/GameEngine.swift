@@ -205,6 +205,7 @@ public struct GameEngine: Sendable {
             openWeekReport()
             state.week += 1
             state.day = 0
+            SaveGrowth.cap(&state)
             completed = true
         }
         let accrual: DayAccrualMark = DayAccrual.mark(state)
