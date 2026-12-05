@@ -109,7 +109,7 @@ struct CompanySales: View {
                 shortcutRow("Sale add-ons", detail: "", icon: .shield, trailing: "", id: "sales-addons") { store.push(.dealerAddons(company.id)) }
             }
         }
-        .mbSheet(item: $sheet, title: { _ in sheet?.title ?? "" }, detent: .full) { (p: SalesSheet) in
+        .mbSheet(item: $sheet, title: { (p: SalesSheet) -> String in p.title }, detent: .full) { (p: SalesSheet) in
             switch p {
             case .marketing:
                 MarketingSheet(companyID: company.id)

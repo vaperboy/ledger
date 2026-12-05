@@ -94,7 +94,7 @@ struct ChainNetworkCard: View {
         }
         .mbCard(lift: .flat)
         .task(id: key) { await relayout() }
-        .mbSheet(item: $picked, title: { _ in picked?.label ?? "" }) { node in
+        .mbSheet(item: $picked, title: { (n: MBNetworkMapSummary.Node) -> String in n.label }) { node in
             sheet(node)
         }
     }

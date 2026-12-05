@@ -55,14 +55,21 @@ struct MBLoadingDots: View {
     var body: some View {
         HStack(spacing: 6) {
             ForEach(0..<3, id: \.self) { i in
-                Circle()
-                    .fill(color)
-                    .frame(width: 6, height: 6)
-                    .phaseAnimator([0.3, 1.0]) { dot, opacity in
-                        dot.opacity(opacity)
-                    } animation: { _ in
-                        .easeInOut(duration: 0.45).delay(0.15 * Double(i))
-                    }
+                if MBAmbient.shared.loops {
+                    Circle()
+                        .fill(color)
+                        .frame(width: 6, height: 6)
+                        .phaseAnimator([0.3, 1.0]) { dot, opacity in
+                            dot.opacity(opacity)
+                        } animation: { _ in
+                            .easeInOut(duration: 0.45).delay(0.15 * Double(i))
+                        }
+                } else {
+                    Circle()
+                        .fill(color)
+                        .frame(width: 6, height: 6)
+                        .opacity(i == 1 ? 1 : 0.5)
+                }
             }
         }
         .accessibilityHidden(true)

@@ -84,7 +84,7 @@ struct MarketingSheet: View {
         } else if let e = store.engine, let co = e.state.company(companyID) {
             content(MarketingSummary.make(e, co, companyID: companyID))
                 .mbConfirm($pending)
-                .mbSheet(item: $note, title: { _ in note?.title ?? "" }, detent: .fit) { (n: MarketingNote) in
+                .mbSheet(item: $note, title: { (n: MarketingNote) -> String in n.title }, detent: .fit) { (n: MarketingNote) in
                     Text(n.text).mbText(.body, color: MB.ink).frame(maxWidth: .infinity, alignment: .leading)
                 }
         } else {
