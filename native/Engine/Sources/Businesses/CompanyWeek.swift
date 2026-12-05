@@ -155,7 +155,7 @@ public enum CompanyWeek {
             ctx0Util = cap > 0 ? units / cap : 0
             KeyAccounts.record(&s, i, acctOrders, price: price)
         }
-        var cogs = (acctOrders.units > 0 ? walkInRev + acctOrders.units * price : rev) * costRate / Pricing.markup(co, w)
+        var cogs = (acctOrders.units > 0 ? walkInRev + acctOrders.units * price : rev) * costRate / Pricing.markup(co, bd, w)
         if acctOrders.units > 0 { cogs *= 1 - 0.05 * acctOrders.units / max(1, units) }
         if let loc = co.value(CompanyKey.premises)["loc"].isNull ? nil : co.value(CompanyKey.premises)["loc"].double, loc < 1, !Competition.isFootTraffic(co.value(CompanyKey.premises)["kind"].string) {
             cogs += rev * (1 - loc) * 0.6

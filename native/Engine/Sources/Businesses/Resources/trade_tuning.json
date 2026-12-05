@@ -15,7 +15,7 @@
      "cost": 60000
     }
    },
-   "cogs": 0.37
+   "cogs": 0.418
   },
   "cafe": {
    "capD": 2304.0
@@ -107,14 +107,14 @@
   },
   "boutique": {
    "capD": 300,
-   "cogs": 0.5,
+   "cogs": 0.535,
    "fixed": 7500
   },
   "foodtruck": {
    "cogs": 0.36
   },
   "kiosk": {
-   "cogs": 0.82
+   "cogs": 0.85
   },
   "webdev": {
    "cogs": 0.05,
@@ -167,7 +167,7 @@
   "travel": 3.0,
   "insbroker": 3.4,
   "finbroker": 2.3,
-  "cafe": 0.8,
+  "cafe": 0.7,
   "barber": 1.0,
   "cleaning": 3.3,
   "carclean": 2.35,

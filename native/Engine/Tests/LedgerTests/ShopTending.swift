@@ -56,7 +56,7 @@ struct ShopTending {
         let first = sold(c)
         c.set(CompanyKey.referencePrice, .number(e.data.balance.priceMultiplier(level: level)))
         let later = sold(c)
-        return (first + later) / 2 * Pricing.ticket(c, bd, w) * (1 - rate / Pricing.markup(c, w))
+        return (first + later) / 2 * Pricing.ticket(c, bd, w) * (1 - rate / Pricing.markup(c, bd, w))
     }
 
     static func price(_ e: inout GameEngine, _ co: Company, _ bd: Trade) {

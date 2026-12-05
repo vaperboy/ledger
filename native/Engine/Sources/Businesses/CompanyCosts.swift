@@ -73,8 +73,15 @@ public enum CompanyCosts {
     }
 
     public static func fixedOverhead(_ co: Company, _ bd: Trade, _ w: World) -> Double {
-        let size06 = pow(co.size, 0.6) * pow(w.city(co)?.rent ?? 1, 0.3)
+        let size06 = pow(co.size, 0.6) * overheadIndex(w.city(co))
         return (bd.fixedWeekly * size06 + Knobs.effect(co, bd, "w", w, sum: true)) * w.inflationIndex
+    }
+
+    static let overheadRentWeight = 0.3
+
+    static func overheadIndex(_ c: Country.City?) -> Double {
+        guard let c, c.price > 0, c.rent > 0 else { return 1 }
+        return c.price * pow(c.rent / c.price, overheadRentWeight)
     }
 
     static func leaseInstalments(_ s: inout GameState, companyIndex i: Int, data: GameData) {

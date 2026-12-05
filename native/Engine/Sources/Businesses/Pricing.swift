@@ -14,7 +14,7 @@ public enum Pricing {
     static let comparableFamilies: Set<String> = ["retail"]
     static let marketPenalty = 8.0
 
-    public static func markup(_ co: Company, _ w: World) -> Double { max(0.1, priceIndex(co, w)) }
+    public static func markup(_ co: Company, _ bd: Trade, _ w: World) -> Double { max(0.1, priceIndex(co, w)) * localFactor(co, bd, w) }
 
     public static func discount(_ co: Company, _ week: Int) -> Double {
         let c = co.value(CompanyKey.campaign)
@@ -30,9 +30,28 @@ public enum Pricing {
 
     static func localFactor(_ co: Company, _ bd: Trade, _ w: World) -> Double {
         guard let c = w.city(co), c.price != 0, bd.normalDemand != 0, !noWorkFamilies.contains(bd.family) else { return 1 }
+        let rent = (c.rent == 0 ? 1 : c.rent) / c.price, wage = (c.wage == 0 ? 1 : c.wage) / c.price
+        let overhead = pow(rent, CompanyCosts.overheadRentWeight)
+        if let own = ownCostShares(co, bd, w) {
+            return 1 / (1 - own.wages * (1 - 1 / wage) - own.rent * (1 - 1 / rent) - own.overhead * (1 - 1 / overhead))
+        }
         let (ws, rs) = costShares(bd, w.catalog.tables)
-        let f = (ws * (c.wage == 0 ? 1 : c.wage) + rs * (c.rent == 0 ? 1 : c.rent) + (1 - ws - rs) * c.price) / c.price
-        return 1 + (f - 1) * 0.85
+        let os = min(0.5, bd.fixedWeekly / max(1, bd.normalDemand * bd.ticket))
+        return 1 + ws * (wage - 1) + rs * (rent - 1) + os * (overhead - 1)
+    }
+
+    static let ownBooksWeeks = 4
+
+    static func ownCostShares(_ co: Company, _ bd: Trade, _ w: World) -> (wages: Double, rent: Double, overhead: Double)? {
+        let b = co.books.total
+        let rev = b["rev"] ?? 0
+        let weeks = w.week - co.foundedWeek
+        guard weeks >= ownBooksWeeks, rev > 0 else { return nil }
+        let weekly = rev / Double(weeks)
+        let ws = max(0, co.lastWages) / weekly, rs = max(0, b["rent"] ?? 0) / rev, os = CompanyCosts.fixedOverhead(co, bd, w) / weekly
+        let total = ws + rs + os
+        let k = total > 0.85 ? 0.85 / total : 1
+        return (ws * k, rs * k, os * k)
     }
 
     static func costShares(_ bd: Trade, _ t: TradeTables) -> (Double, Double) {

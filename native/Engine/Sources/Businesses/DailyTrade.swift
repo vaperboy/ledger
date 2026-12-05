@@ -121,7 +121,7 @@ public enum DailyTrade {
         let cp = CapacityModel.compute(co, bd, w)
         var price = Pricing.ticket(co, bd, w)
         if bd.hasTrait("rateIdx") { price *= w.economy.freight }
-        return Setup(demand: dm, capacity: cp, price: price, unitCost: price / Pricing.markup(co, w) * bd.costOfSales, vat: Vat.rate(co, bd, w),
+        return Setup(demand: dm, capacity: cp, price: price, unitCost: price / Pricing.markup(co, bd, w) * bd.costOfSales, vat: Vat.rate(co, bd, w),
                      stockFactor: DailyTrade.stockFactor(co, bd, demand: dm.customers, capacity: cp.capacity, w: w),
                      salesRoles: w.catalog.tables.salesRoles, people: s.people)
     }
