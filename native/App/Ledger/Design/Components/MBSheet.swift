@@ -125,15 +125,17 @@ struct MBSheet<Content: View>: View {
                 if shownTitle.isEmpty {
                     Color.clear
                 } else {
-                    Text(shownTitle)
-                        .mbText(.cardTitle)
-                        .multilineTextAlignment(.center)
-                        .lineLimit(2)
-                        .padding(.horizontal, 72)
-                        .frame(maxWidth: .infinity, minHeight: Self.headerHeight - 12)
-                        .padding(.top, 12)
-                        .accessibilityAddTraits(.isHeader)
-                        .accessibilityFocused($titleFocused)
+                    HStack {
+                        Text(shownTitle)
+                            .mbText(.cardTitle)
+                            .multilineTextAlignment(.center)
+                            .lineLimit(2)
+                            .accessibilityAddTraits(.isHeader)
+                            .accessibilityFocused($titleFocused)
+                    }
+                    .padding(.horizontal, 72)
+                    .frame(maxWidth: .infinity, minHeight: Self.headerHeight - 12)
+                    .padding(.top, 12)
                 }
             }
             .frame(maxWidth: .infinity, minHeight: Self.headerHeight, alignment: .top)
