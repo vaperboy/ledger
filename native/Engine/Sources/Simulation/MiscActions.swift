@@ -145,7 +145,6 @@ public extension GameEngine {
         var done = false
         update { s, _, ctx in
             guard let i = s.companyIndex(companyID), s.companies[i].status.isLive else { return }
-            HeldMoney.settle(&s, companyID: companyID)
             let co = s.companies[i]
             let t = Self.windUpTerms(co, s, ctx)
             guard t.refusal == nil else { return }

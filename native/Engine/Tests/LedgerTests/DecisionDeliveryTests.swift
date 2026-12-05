@@ -48,19 +48,6 @@ final class DecisionDeliveryTests: XCTestCase {
         XCTAssertEqual((e.state.rest["rep"]?["ev"].array ?? []).filter { $0["t"].string == "Parcel arrived" }.count, 1)
     }
 
-    func testDecisionsArriveTheSameDayOtherNewsIsSpreadOut() throws {
-        var (e, id) = try cafe()
-        let mark = e.beginSlice()
-        e.update { s, _, _ in
-            s.addMessage(kind: "ask", from: "Cafe", title: "Today's question", body: "b", companyID: id, status: "open", options: [.option("Yes"), .option("No")])
-            s.addMessage(from: "Bank", title: "Overdraft limit exceeded", body: "b", tone: "bad")
-        }
-        e.endSlice(mark)
-        e.releaseDay(e.state.day)
-        XCTAssertTrue(e.state.inbox.contains { $0.title == "Today's question" })
-        XCTAssertTrue(e.state.inbox.contains { $0.title == "Overdraft limit exceeded" })
-    }
-
     func testOneDecisionPopsUpAtATimeAndLaterMovesItToTheInbox() throws {
         var (e, id) = try cafe()
         var first = 0, second = 0

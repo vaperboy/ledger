@@ -15,5 +15,6 @@ public enum SaveMigrations {
     public static let steps: [SaveMigration] = [
         SaveMigration("cap growing lists", SaveGrowth.capped),
         SaveMigration("retire old progression", ProgressionMigration.retiredProgressionMigrated),
+        SaveMigration("release held week money", HeldMoneyMigration.released),
     ]
 }

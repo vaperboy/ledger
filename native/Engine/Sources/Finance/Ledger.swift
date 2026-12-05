@@ -36,11 +36,7 @@ public enum Ledger {
         moveRaw(&s, holder, amount)
         guard holder == .me, amount != 0 else { return }
         ReportCounters.recordPersonal(&s, label: why, amount: amount)
-        if s.transient.stagedPlayerLines != nil {
-            s.transient.stagedPlayerLines?.append(StatementLine(week: s.week, day: s.day, amount: amount, label: why ?? "Other", companyID: companyID, balanceAfter: 0))
-        } else {
-            addStatementLine(&s, amount: amount, label: why ?? "Other", companyID: companyID)
-        }
+        addStatementLine(&s, amount: amount, label: why ?? "Other", companyID: companyID)
     }
 
     package static func addStatementLine(_ s: inout GameState, amount: Double, label: String, companyID: Int) {
@@ -57,11 +53,6 @@ public enum Ledger {
 
     public static func gaps(_ s: GameState) -> [(holder: String, difference: Double)] {
         var out: [(String, Double)] = []
-        for id in (s.rest[StateKey.pendingMoney]?["co"].array ?? []).map({ $0[0].int }).sorted() {
-            let left = HeldMoney.remaining(s, companyID: id)
-            let live = s.company(id)?.status.isLive ?? false
-            if !live && abs(left) > 1 { out.append(("held week money of \(s.company(id)?.name ?? "company \(id)")", left)) }
-        }
         let gap = s.cash - s.openingCash - s.cashFlow.sorted(by: { $0.key < $1.key }).reduce(0) { $0 + $1.value }
         if abs(gap) > 1 { out.append(("me", gap)) }
         return out

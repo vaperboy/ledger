@@ -4,7 +4,7 @@ import Finance
 import Businesses
 import Simulation
 
-final class HeldMoneyAndFiguresTests: XCTestCase {
+final class WindUpAndFiguresTests: XCTestCase {
     private func game() throws -> (GameEngine, Int) {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 21)
         e.update { s, _, _ in Ledger.move(&s, .me, 40_000_000, why: "Test funds") }
@@ -20,44 +20,17 @@ final class HeldMoneyAndFiguresTests: XCTestCase {
         while e.state.day != day { e.nextDay() }
     }
 
-    func testRemainingAndSettleAreConsistent() throws {
+    func testWindUpMidWeekPaysOnceAndLeavesNoStrayCash() throws {
         var (e, id) = try game()
         midWeek(&e, day: 2)
-        let before = try XCTUnwrap(e.state.company(id)).cash
-        let held = HeldMoney.remaining(e.state, companyID: id)
-        var s = e.state
-        let got = HeldMoney.settle(&s, companyID: id)
-        XCTAssertEqual(got, held, accuracy: 0.001)
-        XCTAssertEqual(try XCTUnwrap(s.company(id)).cash, before + held, accuracy: 0.01)
-        XCTAssertEqual(HeldMoney.remaining(s, companyID: id), 0, "nothing is held for it any more")
-        XCTAssertTrue(Ledger.gaps(s).isEmpty)
-    }
-
-    func testRemainderFullyReleasedByWeekEndWithoutSettling() throws {
-        var (e, id) = try game()
-        midWeek(&e, day: 0)
-        let start = try XCTUnwrap(e.state.company(id)).cash
-        let held = HeldMoney.remaining(e.state, companyID: id)
-        for _ in 0..<6 { e.nextDay() }
-        XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
-        _ = start; _ = held
-    }
-
-    func testWindUpMidWeekSettlesHeldMoneyAndLeavesNoStrayCash() throws {
-        var (e, id) = try game()
-        midWeek(&e, day: 2)
-        XCTAssertEqual(HeldMoney.remaining(e.state, companyID: id), 0, accuracy: 0.01)
-        let heldForMe = HeldMoney.playerRemaining(e.state)
-        let worth = e.state.cash + heldForMe
+        let worth = e.state.cash
         let terms = try XCTUnwrap(e.windUpTerms(companyID: id))
         XCTAssertEqual(e.windUpEstimate(companyID: id), terms.toOwner)
         let payout = terms.toOwner - terms.fromAccount
         XCTAssertEqual(e.windUpCompany(companyID: id), true)
         let co = try XCTUnwrap(e.state.company(id))
         XCTAssertEqual(co.status, .sold)
-        XCTAssertEqual(HeldMoney.remaining(e.state, companyID: id), 0, "nothing is left held for a company that is gone")
-        XCTAssertEqual(HeldMoney.playerRemaining(e.state), heldForMe, accuracy: 0.01, "the held days still land in the account")
-        XCTAssertEqual(e.state.cash + HeldMoney.playerRemaining(e.state), worth + payout, accuracy: 1, "winding up pays the quoted amount once and loses nothing held")
+        XCTAssertEqual(e.state.cash, worth + payout, accuracy: 1, "winding up pays the quoted amount once")
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty, "gaps: \(Ledger.gaps(e.state))")
         let flowAtEnd = e.state.cashFlow["co\(id)"] ?? 0
         for _ in 0..<8 { e.nextDay() }
@@ -65,7 +38,7 @@ final class HeldMoneyAndFiguresTests: XCTestCase {
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
     }
 
-    func testClosingMidWeekKeepsTheCompanyAndItsHeldMoney() throws {
+    func testClosingMidWeekKeepsTheCompany() throws {
         var (e, id) = try game()
         midWeek(&e, day: 3)
         XCTAssertEqual(e.closeCompany(companyID: id, weeks: 3), .ok)
@@ -99,9 +72,8 @@ final class HeldMoneyAndFiguresTests: XCTestCase {
         XCTAssertEqual(nw.total, nw.totalAssets - nw.debt - nw.pendingTax, accuracy: 0.01)
         XCTAssertEqual(nw.debt, Banking.totalDebt(e.state), accuracy: 0.5, "one account: every loan, personal or a company's, is debt")
         XCTAssertEqual(nw.personal, e.state.accountBalance, accuracy: 0.01, "your account is the one pooled balance")
-        XCTAssertEqual(nw.arriving, HeldMoney.playerRemaining(e.state), accuracy: 0.01)
         let co = try XCTUnwrap(e.state.company(id))
-        XCTAssertEqual(nw.companies, (Valuation.valueBeforeLoans(co, state: e.state, trades: e.data.catalog) + HeldMoney.remaining(e.state, companyID: co.id)) * co.ownership / 100, accuracy: 1,
+        XCTAssertEqual(nw.companies, Valuation.valueBeforeLoans(co, state: e.state, trades: e.data.catalog) * co.ownership / 100, accuracy: 1,
                        "companies count before their loans, which are in the debt")
     }
 }

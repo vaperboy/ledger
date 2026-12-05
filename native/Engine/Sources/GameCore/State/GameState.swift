@@ -32,7 +32,6 @@ public struct GameState: Codable, Equatable, Sendable {
 
     public struct Transient: Equatable, Sendable {
         public var simulatingWeek = false
-        public var stagedPlayerLines: [StatementLine]? = nil
         public init() {}
     }
 

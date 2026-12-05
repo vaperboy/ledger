@@ -22,7 +22,6 @@ public struct GameEngine: Sendable {
         var state = state
         Markets.refreshNames(&state, country: data.countries.resolve(state.homeCountryCode, orHome: state.homeCountryCode))
         MarketBook.backfillCostBases(&state)
-        HeldMoney.normalise(&state)
         SupplyMigration.run(&state)
         NumberStyle.home = NumberStyle(home: data.countries.resolve(state.homeCountryCode, orHome: state.homeCountryCode))
         self.state = state
@@ -209,12 +208,9 @@ public struct GameEngine: Sendable {
             completed = true
         }
         let accrual: DayAccrualMark = DayAccrual.mark(state)
-        runDaySlices()
+        runWeekday()
         var gross: [Int: Double] = [:]
-        if !state.isGameOver {
-            gross = tradeAndPay(day: state.day)
-            releaseDay(state.day)
-        }
+        if !state.isGameOver { gross = tradeAndPay(day: state.day) }
         DayLoop.settle(&state, profit: DayAccrual.close(&state, mark: accrual, dailyGross: gross, data: data))
         recordDay()
         sweepLadder()
@@ -250,129 +246,15 @@ public struct GameEngine: Sendable {
         return gross
     }
 
-    mutating func runDaySlices() {
+    mutating func runWeekday() {
         if state.isGameOver { return }
-        HeldMoney.normalise(&state)
-        if let from = state.rest["sliceStart"], !from.isNull, state.week < from.int { return }
+        if let from = state.rest[StateKey.weekWorkedOutUntil], !from.isNull, state.week < from.int { return }
         let day = state.day
-        let mark = beginSlice()
+        state.transient.simulatingWeek = true
         runCompanyModels(day: day)
         runWorldProcesses(day: day)
-        endSlice(mark)
-        if !state.isGameOver, GameCalendar.isMonthEnd(week: state.week, day: day) { runMonthEnd() }
-    }
-
-    struct SliceMark {
-        var meBefore: Double
-        var coBefore: [Int: Double]
-        var txBefore: [Int: String]
-        var inboxBefore: Set<Int>
-        var newsBefore: Int
-    }
-
-    mutating func beginSlice() -> SliceMark {
-        var coBefore: [Int: Double] = [:]
-        var txBefore: [Int: String] = [:]
-        for c in state.companies { coBefore[c.id] = c.cash; txBefore[c.id] = c.transactions.first.map { "\($0["w"].int):\($0["a"].double):\($0["l"].string)" } }
-        state.transient.stagedPlayerLines = []
-        state.transient.simulatingWeek = true
-        return SliceMark(meBefore: state.cash, coBefore: coBefore, txBefore: txBefore, inboxBefore: Set(state.inbox.map { $0.id }),
-                         newsBefore: (state.rest[StateKey.news]?.array ?? []).count)
-    }
-
-    mutating func endSlice(_ mark: SliceMark) {
-        let rows = state.transient.stagedPlayerLines ?? []
-        state.transient.stagedPlayerLines = nil
         state.transient.simulatingWeek = false
-        if state.isGameOver {
-            for r in rows { Ledger.addStatementLine(&state, amount: r.amount, label: r.label, companyID: r.companyID) }
-            state.rest[StateKey.pendingMoney] = .null
-            return
-        }
-        let now = HeldMoney.today(state)
-        var pend = state.rest[StateKey.pendingMoney] ?? .null
-        if pend.isNull { pend = .object(["v": 2, "rows": .array([]), "co": .array([]), "msgs": .array([]), "news": .array([])]) }
-        let meDelta = state.cash - mark.meBefore
-        var staged = rows.map { (amount: $0.amount, label: $0.label, companyID: $0.companyID) }
-        let left = meDelta - staged.reduce(0) { $0 + $1.amount }
-        if abs(left) >= 1 { staged.append((left, left > 0 ? "Takings and other money in" : "Other money out", 0)) }
-        var rm = HashedRandom("\(state.seed):me:\(state.week):\(state.day)")
-        var rowList = pend["rows"].array
-        for x in staged {
-            rowList.append(.object(["a": .number(x.amount), "l": .string(x.label), "co": .number(Double(x.companyID)), "d": .number(Double(now) + (rm.next() * 7).rounded(.down))]))
-        }
-        if meDelta != 0 { Ledger.moveRaw(&state, .me, -meDelta) }
-        var coList = pend["co"].array
-        for i in state.companies.indices {
-            let id = state.companies[i].id
-            guard let b = mark.coBefore[id] else { continue }
-            guard state.companies[i].status.isLive else { continue }
-            let d = state.companies[i].cash - b
-            if d != 0 {
-                var one = 0.0
-                for t in state.companies[i].transactions {
-                    if "\(t["w"].int):\(t["a"].double):\(t["l"].string)" == mark.txBefore[id] { break }
-                    if t["a"].double < 0 { one += t["a"].double }
-                }
-                coList.append(.array([.number(Double(id)), .number(d), .number(jsRound(one)), .number(Double(now))]))
-                Ledger.moveRaw(&state, .company(id), -d)
-            }
-        }
-        var r = HashedRandom("\(state.seed):day:\(state.week):\(state.day)")
-        var msgs = pend["msgs"].array
-        let fresh = state.inbox.filter { !mark.inboxBefore.contains($0.id) }
-        state.inbox.removeAll { !mark.inboxBefore.contains($0.id) }
-        for m in fresh {
-            let lag: Double = (r.next() * 7).rounded(.down)
-            let immediate: Bool = m.route == .decision || m.route == .alert
-            msgs.append(.object(["m": .object(m.raw), "d": .number(Double(now) + (immediate ? 0 : lag))]))
-        }
-        var newsList = pend["news"].array
-        let allNews = state.rest[StateKey.news]?.array ?? []
-        let addedNews = Array(allNews.prefix(max(0, allNews.count - mark.newsBefore)))
-        state.rest[StateKey.news] = .array(Array(allNews.dropFirst(max(0, allNews.count - mark.newsBefore))))
-        for n in addedNews { newsList.append(.object(["n": n, "d": .number(Double(now) + (r.next() * 7).rounded(.down))])) }
-        pend["rows"] = .array(rowList)
-        pend["co"] = .array(coList)
-        pend["msgs"] = .array(msgs)
-        pend["news"] = .array(newsList)
-        state.rest[StateKey.pendingMoney] = pend
-    }
-
-    mutating func releaseDay(_ day: Int) {
-        HeldMoney.normalise(&state)
-        guard var P = state.rest[StateKey.pendingMoney], !P.isNull else { return }
-        let now = state.week * 7 + day
-        func part(_ total: Double, _ offset: Int) -> Double { jsRound(total * Double(offset + 1) / 7) - jsRound(total * Double(offset) / 7) }
-        var keepRows: [JSONValue] = []
-        for row in P["rows"].array {
-            if row["d"].int > now { keepRows.append(row); continue }
-            Ledger.moveRaw(&state, .me, row["a"].double)
-            Ledger.addStatementLine(&state, amount: row["a"].double, label: row["l"].string, companyID: row["co"].int)
-        }
-        var keepCo: [JSONValue] = []
-        for x in P["co"].array {
-            let id = x[0].int, total = x[1].double, one = x[2].double
-            let offset = now - x[3].int
-            if offset < 0 { keepCo.append(x); continue }
-            if offset > 6 { continue }
-            let oneOff = one + min(0, total - one)
-            let v = part(total - oneOff, offset) + (offset == 0 ? oneOff : 0)
-            if v != 0, state.companyIndex(id) != nil { Ledger.moveRaw(&state, .company(id), v) }
-            if offset < 6 { keepCo.append(x) }
-        }
-        var dueMsgs: [JSONValue] = [], keepMsgs: [JSONValue] = []
-        for x in P["msgs"].array { if x["d"].int <= now { dueMsgs.append(x) } else { keepMsgs.append(x) } }
-        for x in dueMsgs.reversed() { state.inbox.insert(Message(raw: x["m"].object), at: 0) }
-        var news = state.rest[StateKey.news]?.array ?? []
-        var keepNews: [JSONValue] = []
-        for x in P["news"].array.reversed() { if x["d"].int <= now { news.insert(x["n"], at: 0) } else { keepNews.insert(x, at: 0) } }
-        state.rest[StateKey.news] = .array(news)
-        P["rows"] = .array(keepRows)
-        P["co"] = .array(keepCo)
-        P["msgs"] = .array(keepMsgs)
-        P["news"] = .array(keepNews)
-        state.rest[StateKey.pendingMoney] = P
+        if !state.isGameOver, GameCalendar.isMonthEnd(week: state.week, day: day) { runMonthEnd() }
     }
 
     mutating func openWeekReport() {
@@ -395,7 +277,7 @@ public struct GameEngine: Sendable {
                 if trf.count > 52 { trf.removeFirst() }
                 state.companies[i].set("trf", .array(trf))
             }
-            state.companies[i].set("slotRun", .number(Double(HeldMoney.today(state))))
+            state.companies[i].set("slotRun", .number(Double(state.week * 7 + state.day)))
         }
     }
 

@@ -31,7 +31,7 @@ public enum Wealth {
         var listedNames: [String] = []
         for co in s.companies where co.status.isLive {
             guard let inst = book.instruments[PublicExchange.id(of: co.id)], !inst.halted else { continue }
-            let paper = (Valuation.valueBeforeLoans(co, state: s, trades: trades) + HeldMoney.remaining(s, companyID: co.id)) * co.ownership / 100
+            let paper = Valuation.valueBeforeLoans(co, state: s, trades: trades) * co.ownership / 100
             listedPaper += paper
             listedMarket += Double(CapTable.table(co).you) * inst.close * (1 - blockDiscount)
             listedNames.append(co.name)
@@ -45,7 +45,6 @@ public enum Wealth {
         var lines: [WealthLine] = []
         func add(_ id: String, _ title: String, _ amount: Double, _ words: String) { if abs(amount) >= 0.5 { lines.append(WealthLine(id: id, title: title, amount: amount, words: words)) } }
         add("cash", "Cash and savings", nw.personal, "Money in your current account and savings. Counted in full.")
-        add("arriving", "Arriving", nw.arriving, "Money of this week that has not reached your account yet.")
         add("bids", "Held in bids", nw.heldInBids, "Cash set aside for auction bids you lead. It returns if you are outbid.")
         add("market", "Crypto and funds", nw.crypto + nw.funds, "Counted at today's market prices, in full.")
         add("exchange", "Shares on the exchange", nw.exchange, "Shares you hold in the World Bank, the World Index and other listings, at the last closing price.")
@@ -58,7 +57,7 @@ public enum Wealth {
         add("tax", "Tax to pay", -nw.pendingTax, "Tax assessed and not yet paid.")
         let total = lines.reduce(0) { $0 + $1.amount }
         let assets = lines.filter { $0.amount > 0 }.reduce(0) { $0 + $1.amount }
-        let liquid = nw.personal + nw.arriving + nw.heldInBids + nw.investments
+        let liquid = nw.personal + nw.heldInBids + nw.investments
         let share = assets > 0 ? min(1, max(0, liquid / assets)) : 0
         var summary = "You are worth \(cur.display(total))."
         if assets > 0 {

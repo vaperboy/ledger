@@ -46,7 +46,7 @@ public enum Reports {
         snap.stats = ["taxPaid": s.stats.taxPaid, "dividends": s.stats.dividendsReceived, "wagesPaid": s.stats.wagesPaid, "interest": s.stats.interestPaid]
         let nw = Valuation.netWorth(s, trades: data.catalog)
         var r = ReportNetWorth()
-        r.cash = nw.personal; r.investments = nw.investments; r.companies = nw.companies + nw.arriving + nw.heldInBids; r.luxury = nw.luxury
+        r.cash = nw.personal; r.investments = nw.investments; r.companies = nw.companies + nw.heldInBids; r.luxury = nw.luxury
         r.debt = nw.debt + nw.pendingTax; r.total = nw.total
         snap.nw = r
         snap.loans = s.loans.map { LoanMark(id: $0.id, companyID: $0.companyID, balance: $0.balance) }
@@ -130,10 +130,6 @@ public enum Reports {
             a.events.append(ReportEvent(text: text, tone: tone, companyID: co, week: s.week))
         }
         for n in (s.rest[StateKey.weekReport]?["ev"].array ?? []) { add(n["t"].string, n["tone"].string, n["co"].int) }
-        for m in (s.rest[StateKey.pendingMoney]?["msgs"].array ?? []) {
-            let msg = m["m"]
-            add(msg["title"].string, msg["tone"].string, msg["co"].int)
-        }
         a.events = a.events.prefix(24).map { $0 }
         return a
     }

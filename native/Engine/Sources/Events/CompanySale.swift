@@ -115,7 +115,6 @@ public enum CompanySale {
     @discardableResult
     static func complete(_ s: inout GameState, companyIndex i: Int, buyer: String, price: Double, data: GameData, context fc: FinanceContext) -> Double? {
         guard s.companies[i].status.isLive, SaleListings.boardBlock(s, companyID: s.companies[i].id) == nil else { return nil }
-        HeldMoney.settle(&s, companyID: s.companies[i].id)
         let co = s.companies[i]
         let mine = co.ownership / 100
         let proceeds = jsRound(price * mine)

@@ -102,52 +102,32 @@ final class DaySlicesTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(slots.count, 3)
     }
 
-    func testAStepsMoneyIsReleasedOverSevenDaysAndLeavesNoGap() throws {
+    func testAStepsMoneyLandsOnTheDayItRuns() throws {
         var (e, ids) = try engine(cafes: 1)
         let id = try XCTUnwrap(ids.first)
         for _ in 0..<(4 * 7) { e.nextDay() }
-        var before = lastRun(e, id)
-        while true {
+        var ran = 0
+        let start = lastRun(e, id)
+        for _ in 0..<(2 * 7) {
+            let cash = e.state.cash, flow = e.state.cashFlow.values.reduce(0, +)
             e.nextDay()
-            let now = lastRun(e, id)
-            if now != before { break }
-            before = now
+            XCTAssertNil(e.state.rest[StateKey.heldMoney])
+            XCTAssertEqual(e.state.cash - cash, e.state.cashFlow.values.reduce(0, +) - flow, accuracy: 0.01, "week \(e.state.week) day \(e.state.day)")
+            if lastRun(e, id) != start { ran += 1 }
         }
-        XCTAssertEqual(HeldMoney.today(e.state), lastRun(e, id))
-        for k in 1...6 {
-            e.nextDay()
-            XCTAssertTrue(Ledger.gaps(e.state).isEmpty, "day \(k): \(Ledger.gaps(e.state))")
-        }
-        e.nextDay()
+        XCTAssertGreaterThan(ran, 0)
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty, "\(Ledger.gaps(e.state))")
     }
 
-    func testSettlingHeldMoneyMidBatchStillBalances() throws {
-        var (e, ids) = try engine(cafes: 1)
-        let id = try XCTUnwrap(ids.first)
-        for _ in 0..<(6 * 7 + 3) { e.nextDay() }
-        var s = e.state
-        let held = HeldMoney.remaining(s, companyID: id)
-        let cash = try XCTUnwrap(s.company(id)).cash
-        XCTAssertEqual(HeldMoney.settle(&s, companyID: id), held, accuracy: 0.001)
-        XCTAssertEqual(try XCTUnwrap(s.company(id)).cash, cash + held, accuracy: 0.01)
-        XCTAssertEqual(HeldMoney.remaining(s, companyID: id), 0)
-        XCTAssertTrue(Ledger.gaps(s).isEmpty)
-    }
-
-    func testASavedWeekFromTheWeeklyTurnLoadsAndIsFinishedByTheDays() throws {
-        let (e0, _) = try engine(cafes: 1)
-        var s = e0.state
-        s.week = 5; s.day = 2
-        s.rest["pend"] = .object(["rows": .array([.object(["a": .number(800), "l": .string("Sale"), "co": .number(0), "d": .number(3)])]),
-                                  "co": .array([.array([.number(1001), .number(700), .number(0)])]), "msgs": .array([]), "news": .array([])])
-        let legacyRemaining = HeldMoney.remaining(s, companyID: 1001)
-        let legacyPlayer = HeldMoney.playerRemaining(s)
-        let e = GameEngine(state: s, data: e0.data, events: e0.events, marketing: e0.marketing)
-        XCTAssertEqual(e.state.rest["pend"]?["v"].int, 2)
-        XCTAssertEqual(HeldMoney.remaining(e.state, companyID: 1001), legacyRemaining, accuracy: 0.001)
-        XCTAssertEqual(HeldMoney.playerRemaining(e.state), legacyPlayer, accuracy: 0.001)
-        XCTAssertEqual(e.state.rest["sliceStart"]?.int, 6, "the week that was already worked out is not worked out again")
+    func testAWeekAlreadyWorkedOutIsNotWorkedOutAgain() throws {
+        var (e, ids) = try engine(cafes: 3)
+        for _ in 0..<(3 * 7) { e.nextDay() }
+        let runs = ids.map { lastRun(e, $0) }
+        e.update { s, _, _ in s.rest[StateKey.weekWorkedOutUntil] = .number(Double(s.week + 1)) }
+        while e.state.day < 6 { e.nextDay() }
+        XCTAssertEqual(ids.map { lastRun(e, $0) }, runs)
+        for _ in 0..<7 { e.nextDay() }
+        XCTAssertTrue(zip(ids.map { lastRun(e, $0) }, runs).allSatisfy { $0 != $1 })
     }
 
     func testAMonthClosesOnItsRealLastDay() throws {

@@ -11,17 +11,15 @@ public struct NetWorth: Equatable, Sendable {
     public var debt: Double
     public var pendingTax: Double
     public var exchange: Double = 0
-    public var arriving: Double = 0
     public var heldInBids: Double = 0
 
-    public var totalAssets: Double { personal + arriving + heldInBids + crypto + funds + companies + luxury + exchange }
+    public var totalAssets: Double { personal + heldInBids + crypto + funds + companies + luxury + exchange }
     public var total: Double { totalAssets - debt - pendingTax }
     public var investments: Double { crypto + funds + exchange }
 }
 
 public extension GameState {
     var accountBalance: Double { cash }
-    var accountArriving: Double { HeldMoney.playerRemaining(self) }
     var accountHeldInBids: Double { rest["aucHold"]?.double ?? 0 }
 }
 
@@ -93,7 +91,7 @@ public enum Valuation {
         companies += (s.rest[StateKey.minorityStakes]?.array ?? []).reduce(0) { $0 + $1["val"].double }
         companies += GroupStakes.stakesValue(s)
         for co in s.companies where co.status.isLive {
-            var v = valueBeforeLoans(co, state: s, trades: trades) + HeldMoney.remaining(s, companyID: co.id)
+            var v = valueBeforeLoans(co, state: s, trades: trades)
             if forGoals, s.week - co.foundedWeek < youngCompanyWeeks, co.ownerNetFlow > 0 { v = min(v, co.ownerNetFlow) }
             companies += v * co.ownership / 100
         }
@@ -101,6 +99,6 @@ public enum Valuation {
         let debt = s.loans.reduce(0) { $0 + $1.balance }
         let given: Double = forGoals ? startGrant(s) : 0
         return NetWorth(personal: s.accountBalance - given, crypto: crypto, funds: funds, companies: companies,
-                        luxury: lux, debt: debt, pendingTax: s.tax.pending, exchange: PublicExchange.holdingsValue(s) + PlayerStakes.value(s), arriving: s.accountArriving, heldInBids: s.accountHeldInBids)
+                        luxury: lux, debt: debt, pendingTax: s.tax.pending, exchange: PublicExchange.holdingsValue(s) + PlayerStakes.value(s), heldInBids: s.accountHeldInBids)
     }
 }

@@ -8,7 +8,6 @@ public enum Failure {
     @discardableResult
     public static func bankrupt(_ s: inout GameState, companyIndex i: Int, reason: String, data: GameData, context: FinanceContext, announce: Bool = true) -> Double {
         guard s.companies[i].status.isLive else { return 0 }
-        HeldMoney.settle(&s, companyID: s.companies[i].id)
         let co = s.companies[i]
         let cur = context.homeCurrency(s)
         let assets = max(0, CompanyFigures.assets(co)) * 0.45
@@ -123,7 +122,6 @@ public enum Failure {
     static func forcedSale(_ s: inout GameState, companyIndex i: Int, data: GameData, context: FinanceContext) {
         let br = s.chainStores(of: s.companies[i])
         if br.count >= 2, let chainID = Optional(s.companies[i].value(CompanyKey.chain).int) {
-            for c in br { HeldMoney.settle(&s, companyID: c.id) }
             let parts = br.map { c in (c, s.company(c.id).map { jsRound(Valuation.companyValue($0, state: s, trades: data.catalog) * $0.ownership / 100 * 0.6) } ?? 0) }
             let v = parts.reduce(0) { $0 + $1.1 }
             if v <= 0 { chainBankrupt(&s, chainID: chainID, reason: "cash", data: data, context: context); return }
@@ -136,7 +134,6 @@ public enum Failure {
                          companyID: br[0].id, tone: "bad")
             return
         }
-        HeldMoney.settle(&s, companyID: s.companies[i].id)
         let co = s.companies[i]
         let v = jsRound(Valuation.companyValue(co, state: s, trades: data.catalog) * co.ownership / 100 * 0.6)
         if v <= 0 { bankrupt(&s, companyIndex: i, reason: "cash", data: data, context: context); return }

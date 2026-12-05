@@ -143,7 +143,6 @@ public enum ChainBranches {
         guard let co = s.company(storeID) else { return .failure(.notABranch) }
         if let r = refusal(s, co) { return .failure(r) }
         guard let plan = closurePlan(s, storeID: storeID, data: data), s.companyIndex(plan.receiverID) != nil else { return .failure(.notABranch) }
-        _ = HeldMoney.settle(&s, companyID: storeID)
         for t in plan.transfers { _ = moveWorker(&s, staffID: t.staffID, from: storeID, to: t.toStoreID) }
         for m in s.company(storeID)?.staff ?? [] { Dismissal.dismiss(&s, companyID: storeID, staffID: m.id, reason: .redundancy, data: data) }
         for _ in 0..<3 where s.company(storeID)?.managerID != nil { Dismissal.dismissManager(&s, companyID: storeID, reason: .redundancy, data: data) }
@@ -213,7 +212,6 @@ public enum ChainBranches {
         guard let co = s.company(storeID) else { return .failure(.notABranch) }
         if let r = refusal(s, co) { return .failure(r) }
         guard let q = saleQuote(s, storeID: storeID, data: data), let i = s.companyIndex(storeID) else { return .failure(.notABranch) }
-        _ = HeldMoney.settle(&s, companyID: storeID)
         for m in s.companies[i].staff { if var p = s.people[m.id] { p.employerID = 0; s.people[m.id] = p } }
         if let mid = s.companies[i].managerID, var p = s.people[mid] { p.employerID = 0; s.people[mid] = p }
         s.companies[i].staff = []

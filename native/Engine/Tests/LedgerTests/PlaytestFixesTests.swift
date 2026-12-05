@@ -30,19 +30,6 @@ final class PlaytestFixesTests: XCTestCase {
         guard case .approved = r else { return XCTFail("offered \(most) but \(r)") }
     }
 
-    func testNetWorthCountsMoneyOfTheWeekStillOnItsWay() throws {
-        let e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 5)
-        var s = e.state
-        let base = Valuation.netWorth(s, trades: e.data.catalog).total
-        s.day = 1
-        s.rest["pend"] = .object(["rows": .array([.object(["a": .number(8000), "l": .string("Sale"), "co": .number(0), "d": .number(3)]),
-                                                  .object(["a": .number(500), "l": .string("Earlier"), "co": .number(0), "d": .number(0)])]), "co": .array([])])
-        let held = Valuation.netWorth(s, trades: e.data.catalog).total
-        XCTAssertEqual(held - base, 8000, accuracy: 0.01, "only what has not landed yet is added")
-        s.day = 3
-        XCTAssertEqual(Valuation.netWorth(s, trades: e.data.catalog).total, base, accuracy: 0.01, "nothing is held once it has landed")
-    }
-
     func testNobodyIsBrokeWhileHoldingMoneyForAFirstCompany() throws {
         var e = try GameEngine.newGame(countryCode: "NO", playerName: "T", seed: 1)
         for _ in 0..<(3 * 7 + 2) { e.nextDay() }
