@@ -142,6 +142,7 @@ struct MBFounderCard: View {
             case .card(let d): CardFace(def: d, radius: 0, live: stage == .live)
             }
             MB.ground.opacity(0.55)
+            LinearGradient(colors: [.clear, MB.ground.opacity(0.6)], startPoint: .center, endPoint: .bottom)
         }
         .allowsHitTesting(false)
     }
@@ -189,6 +190,8 @@ struct MBFounderCard: View {
         }
         .frame(width: 96, height: 96)
         .animation(MBMotion.timed(.easeInOut, 0.15), value: summary.look)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(summary.name.isEmpty ? "Your portrait" : "Portrait of \(summary.name)")
     }
 
     private var levelRing: some View {

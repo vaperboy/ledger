@@ -153,11 +153,10 @@ struct MBPortrait: View {
                 if name.isEmpty {
                     MBIconView(.person, size: faceDiameter * 0.43, color: MB.inkSoft)
                 } else {
-                    Text(initials)
-                        .font(MBFont.fixed(size: faceDiameter * 0.38, weight: 600))
-                        .foregroundStyle(MB.inkSoft)
-                        .minimumScaleFactor(0.5)
-                        .lineLimit(1)
+                    let mark = Text(initials).font(MBFont.fixed(size: faceDiameter * 0.38, weight: 600)).foregroundStyle(MB.inkSoft)
+                    Canvas { context, canvas in
+                        context.draw(mark, at: CGPoint(x: canvas.width / 2, y: canvas.height / 2))
+                    }
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)

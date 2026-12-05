@@ -10,6 +10,7 @@ struct MBMoney: View {
     let currency: Currency
     var role: MBTextRole = .rowFigure
     var kind: Kind = .amount
+    var symbolColor: Color? = nil
     @Environment(\.dynamicTypeSize) private var type
 
     private var parts: MBMoneyParts {
@@ -55,7 +56,7 @@ struct MBMoney: View {
                                   relativeTo: role.uiTextStyle, type: type)
         let unitFont = MBFont.custom(size: role.size * 0.6, weight: 600, figure: true,
                                      relativeTo: role.uiTextStyle, type: type)
-        let signColor = onBigRole ? MB.brassHi : figureColor
+        let signColor = symbolColor ?? (onBigRole ? MB.brassHi : figureColor)
         return HStack(alignment: .firstTextBaseline, spacing: 0) {
             if p.symbolTrails {
                 if !p.sign.isEmpty {

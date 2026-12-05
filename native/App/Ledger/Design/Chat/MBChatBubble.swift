@@ -35,6 +35,7 @@ struct MBChatBubble: View {
     var onRetry: (() -> Void)? = nil
 
     @Environment(\.dynamicTypeSize) private var typeSize
+    @ScaledMetric(relativeTo: .caption) private var badgeSize: CGFloat = 24
 
     private var share: CGFloat { typeSize.isAccessibilitySize ? 0.88 : 0.78 }
 
@@ -79,7 +80,7 @@ struct MBChatBubble: View {
     private var initialBadge: some View {
         Text(message.sender?.initial ?? "")
             .mbText(.caption, color: MB.brass).fontWeight(.bold)
-            .frame(width: 24, height: 24)
+            .frame(width: badgeSize, height: badgeSize)
             .background(Circle().fill(MB.portraitWell))
             .overlay(Circle().strokeBorder(MB.brass.opacity(0.4), lineWidth: 1.5))
     }

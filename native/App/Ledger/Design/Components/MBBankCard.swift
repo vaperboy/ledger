@@ -174,7 +174,7 @@ struct MBBankCard: View {
             Text(summary.label)
                 .mbText(.caption, color: MB.inkBright)
                 .offset(x: 18 * k, y: 46 * k)
-            MBMoney(amount: summary.amount, currency: summary.currency, role: .heroFigure)
+            MBMoney(amount: summary.amount, currency: summary.currency, role: .heroFigure, symbolColor: MB.inkBright)
                 .minimumScaleFactor(hidesDetails ? 0.6 : 0.8)
                 .frame(width: size.width - 36 * k, alignment: .leading)
                 .offset(x: 18 * k, y: 58 * k)
