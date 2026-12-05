@@ -815,14 +815,14 @@ final class GameStore {
         return base + [route]
     }
 
-    func push(_ route: NavRoute, here: Bool = false) {
+    func push(_ route: NavRoute, here: Bool = false, hereWhenLocked: Bool = false) {
         let now: Date = Date()
         if let last = lastPush, last.route == route, now.timeIntervalSince(last.at) < 0.4 { return }
         lastPush = LastPush(route: route, at: now)
         let resolved: NavRoute = route.canonical
         if route == .market { appRequest = .market(companyID: 0) }
         let natural: AppTab = resolved.homeTab
-        let home: AppTab = here || (natural != tab && tabLockReason(natural) != nil && resolved.opensBeforePhone) ? tab : natural
+        let home: AppTab = here || (natural != tab && tabLockReason(natural) != nil && (hereWhenLocked || resolved.opensBeforePhone)) ? tab : natural
         let crossTab: Bool = home != tab
         if crossTab, let reason = tabLockReason(home) { MBHaptics.play(.refuse); tellTabLocked(home, reason: reason); return }
         let old: [NavRoute] = path(for: home)
@@ -903,7 +903,7 @@ final class GameStore {
             return
         }
         appRequest = request
-        push(tab.map { (t: PhoneTab) -> NavRoute in NavRoute.appTab(t) } ?? NavRoute.app(app), here: forCompany)
+        push(tab.map { (t: PhoneTab) -> NavRoute in NavRoute.appTab(t) } ?? NavRoute.app(app), hereWhenLocked: forCompany)
     }
 
     func open(_ link: PhoneLink) { openApp(link.app, tab: link.tab) }

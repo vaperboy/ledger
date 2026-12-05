@@ -47,6 +47,7 @@ extension View {
 struct MBTabHost<Content: View>: View {
     @Environment(GameStore.self) var store
     @Environment(\.mbMotion) private var motion
+    @State private var visited: Set<AppTab> = []
     @State private var outgoing: AppTab?
     @State private var incomingScale: CGFloat = 1
     @State private var outgoingScale: CGFloat = 1
@@ -59,7 +60,7 @@ struct MBTabHost<Content: View>: View {
 
     var body: some View {
         ZStack {
-            ForEach(AppTab.allCases.filter { $0 == store.tab || $0 == outgoing }) { (tab: AppTab) in
+            ForEach(AppTab.allCases.filter { visited.contains($0) || $0 == store.tab }) { (tab: AppTab) in
                 let active = tab == store.tab
                 content(tab)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -75,8 +76,12 @@ struct MBTabHost<Content: View>: View {
             }
         }
         .background(MB.ground.ignoresSafeArea())
-        .onAppear { TabSwitchTimer.end(store.tab) }
+        .onAppear {
+            visited.insert(store.tab)
+            TabSwitchTimer.end(store.tab)
+        }
         .onChange(of: store.tab) { (old: AppTab, new: AppTab) in
+            visited.insert(new)
             guard !motion.reduceMotion else {
                 DispatchQueue.main.async { TabSwitchTimer.end(new) }
                 return
