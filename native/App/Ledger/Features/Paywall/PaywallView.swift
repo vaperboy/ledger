@@ -8,6 +8,7 @@ struct PaywallView: View {
     @Environment(PurchaseManager.self) private var purchases
     @Environment(AdCoordinator.self) private var ads
     @Environment(\.ledgerReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var type
     @ObservedObject private var profile = ProfileLocal.shared
     @State private var risen = false
     @State private var sheen: CGFloat = -0.4
@@ -59,35 +60,52 @@ struct PaywallView: View {
     }
 
     private var card: some View {
-        ZStack {
-            VStack {
-                HStack(alignment: .top) {
+        Group {
+            if type.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: MB.Space.m) {
                     Text("Ledger Pro").mbText(.overline, color: MB.brass)
-                    Spacer()
-                    if let price = purchases.price(.plan(.pro)) {
-                        Text(price).mbText(.bigFigure, color: MB.brassHi)
-                    } else {
-                        Text("Price in the Store").mbText(.caption, color: MB.inkSoft)
-                    }
-                }
-                Spacer()
-                HStack(alignment: .bottom) {
+                    priceText
+                    Text(profile.name).mbText(.screenTitle, color: MB.inkBright)
                     Text("Member card").mbText(.caption, color: MB.inkSoft)
-                    Spacer()
-                    MBIconView(.ledgerMark, size: 28, color: MB.brass)
                 }
-            }
-            Text(profile.name)
-                .mbText(.screenTitle, color: MB.inkBright)
-                .lineLimit(1)
-                .minimumScaleFactor(0.6)
                 .frame(maxWidth: .infinity, alignment: .leading)
+                .mbFeatureCard(sheenPhase: sheen)
+            } else {
+                ZStack {
+                    VStack {
+                        HStack(alignment: .top) {
+                            Text("Ledger Pro").mbText(.overline, color: MB.brass)
+                            Spacer()
+                            priceText
+                        }
+                        Spacer()
+                        HStack(alignment: .bottom) {
+                            Text("Member card").mbText(.caption, color: MB.inkSoft)
+                            Spacer()
+                            MBIconView(.ledgerMark, size: 28, color: MB.brass)
+                        }
+                    }
+                    Text(profile.name)
+                        .mbText(.screenTitle, color: MB.inkBright)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .mbFeatureCard(sheenPhase: sheen)
+                .aspectRatio(1.586, contentMode: .fit)
+            }
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .mbFeatureCard(sheenPhase: sheen)
-        .aspectRatio(1.586, contentMode: .fit)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Ledger Pro member card, \(profile.name)")
+    }
+
+    @ViewBuilder private var priceText: some View {
+        if let price = purchases.price(.plan(.pro)) {
+            Text(price).mbText(.bigFigure, color: MB.brassHi)
+        } else {
+            Text("Price in the Store").mbText(.caption, color: MB.inkSoft)
+        }
     }
 
     private func enter() async {

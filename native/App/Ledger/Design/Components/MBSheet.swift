@@ -40,6 +40,7 @@ struct MBSheet<Content: View>: View {
     @State private var natural: CGFloat = 0
     @State private var measured = false
     @State private var footerHeight: CGFloat = 0
+    @State private var headerTall: CGFloat = 64
     @State private var drag: CGFloat = 0
     @State private var crossed = false
     @State private var atTop = true
@@ -96,7 +97,7 @@ struct MBSheet<Content: View>: View {
             case .full: return cap
             }
         }()
-        let bodyMax: CGFloat = max(120, (fixed ?? cap) - Self.headerHeight - footerHeight)
+        let bodyMax: CGFloat = max(120, (fixed ?? cap) - max(Self.headerHeight, headerTall) - footerHeight)
         return VStack(spacing: 0) {
             header
             scroller(bodyMax: bodyMax, fixed: fixed != nil)
@@ -120,22 +121,24 @@ struct MBSheet<Content: View>: View {
 
     private var header: some View {
         ZStack(alignment: .top) {
-            Color.clear
-                .overlay(alignment: .top) {
-                    if !shownTitle.isEmpty {
-                        Text(shownTitle)
-                            .mbText(.cardTitle)
-                            .multilineTextAlignment(.center)
-                            .lineLimit(2)
-                            .padding(.horizontal, 72)
-                            .frame(height: Self.headerHeight - 12)
-                            .padding(.top, 12)
-                            .accessibilityAddTraits(.isHeader)
-                            .accessibilityFocused($titleFocused)
-                    }
+            Group {
+                if shownTitle.isEmpty {
+                    Color.clear
+                } else {
+                    Text(shownTitle)
+                        .mbText(.cardTitle)
+                        .multilineTextAlignment(.center)
+                        .lineLimit(2)
+                        .padding(.horizontal, 72)
+                        .frame(maxWidth: .infinity, minHeight: Self.headerHeight - 12)
+                        .padding(.top, 12)
+                        .accessibilityAddTraits(.isHeader)
+                        .accessibilityFocused($titleFocused)
                 }
-                .contentShape(Rectangle())
-                .gesture(dismissDrag, including: locked ? GestureMask.none : GestureMask.all)
+            }
+            .frame(maxWidth: .infinity, minHeight: Self.headerHeight, alignment: .top)
+            .contentShape(Rectangle())
+            .gesture(dismissDrag, including: locked ? GestureMask.none : GestureMask.all)
             Capsule().fill(MB.hairStrong).frame(width: 36, height: 5).padding(.top, 8).allowsHitTesting(false)
             HStack {
                 Spacer(minLength: 0)
@@ -145,7 +148,9 @@ struct MBSheet<Content: View>: View {
             .padding(.horizontal, MB.Space.page)
             .padding(.top, 12)
         }
-        .frame(height: Self.headerHeight)
+        .onGeometryChange(for: CGFloat.self, of: { (g: GeometryProxy) -> CGFloat in g.size.height }) { (h: CGFloat) in
+            if abs(h - headerTall) > 0.5 { headerTall = h }
+        }
         .accessibilityElement(children: .contain)
     }
 
