@@ -112,7 +112,7 @@ extension FeatureToursTests {
             for title in ["Offer the going rate", "Change the terms", "Walk away"] where bringIn(answerCard(title), wait: 4) == nil { problems.append("no '\(title)' answer") }
             if case .fail(let m) = health("hire talk", clip: false) { problems.append(m) }
             guard tapWhere(wait: 3, answerCard("Change the terms")) else { return .fail("the talk has no Change the terms: " + problems.joined(separator: "; ")) }
-            guard tapWhere(wait: 4, answerCard("Back to the offer")) else { return .fail("the terms list has no Back to the offer") }
+            guard let back = answerInPane(answerCard("Back to the offer"), wait: 4), touch(back) else { return .fail("the terms list has no Back to the offer") }
             guard bringIn(answerCard("Offer the going rate"), wait: 4) != nil else { return .fail("Back to the offer did not return to the offer (\(signature().text))") }
             return problems.isEmpty ? .pass() : .fail(problems.joined(separator: "; "))
         }
@@ -224,10 +224,10 @@ extension FeatureToursTests {
             guard openSuppliers() else { return .skip("Suppliers not reachable") }
             var contract = false
             var pending = false
-            for id in ids(prefix: "supplier-row-", wait: 4).prefix(8) {
+            for id in ids(prefix: "supplier-row-", wait: 4).prefix(8) where !(contract && pending) {
                 guard tapID(id), has("supplier-profile", wait: 4) else { continue }
-                if bringIn({ (h: Hit) -> Bool in h.id == "supplier-end" }, wait: 1, search: true) != nil { contract = true }
-                if bringIn({ (h: Hit) -> Bool in h.id.isEmpty && h.label.localizedCaseInsensitiveContains("offer") && !h.label.localizedCaseInsensitiveContains("make an offer") }, wait: 0, search: true) != nil { pending = true }
+                if !contract && bringIn({ (h: Hit) -> Bool in h.id == "supplier-end" }, wait: 1, search: true) != nil { contract = true }
+                if !pending && bringIn({ (h: Hit) -> Bool in h.type == .staticText && (h.label.hasPrefix("Offer sent") || h.label.hasPrefix("Counter offer")) }, wait: 0, search: true) != nil { pending = true }
                 _ = tapBack()
             }
             if !contract { return .fail("no line has a supplier contract") }

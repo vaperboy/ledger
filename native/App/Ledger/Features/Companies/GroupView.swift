@@ -52,6 +52,7 @@ struct GroupEntityScreen: View {
     @State private var section: GroupSection = .overview
     @State private var didLeave = false
     @State private var grow = false
+    @State private var targeted = false
 
     init(entityID: String, section: GroupSection) {
         self.entityID = entityID
@@ -69,6 +70,8 @@ struct GroupEntityScreen: View {
                 GroupEntityPage(entity: entity, section: $section, grow: $grow)
                     .navigationDestination(isPresented: $grow) { GroupGrowScreen(entity: entity) }
                     .task {
+                        guard !targeted else { return }
+                        targeted = true
                         guard section != target else { return }
                         try? await Task.sleep(for: .milliseconds(120))
                         withAnimation(MBMotion.enter) { section = target }
