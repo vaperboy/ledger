@@ -266,6 +266,7 @@ struct MBScroll<Content: View>: View {
     private let content: Content
     private let lazy: Bool
     @State private var scrolled = false
+    @State private var scrolling = false
 
     init(lazy: Bool = true, @ViewBuilder content: () -> Content) {
         self.lazy = lazy
@@ -285,6 +286,8 @@ struct MBScroll<Content: View>: View {
         .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > 4 } action: { _, new in
             scrolled = new
         }
+        .onScrollPhaseChange { _, phase in scrolling = phase.isScrolling }
+        .environment(\.mbScrolling, scrolling)
         .preference(key: MBScrolledKey.self, value: scrolled)
     }
 

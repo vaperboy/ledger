@@ -188,6 +188,7 @@ struct MBCardGrid<Cell: View>: View {
     @Environment(\.mbMotion) private var motion
     @Environment(MBEventCenter.self) private var center
     @Environment(\.mbArrival) private var arriving
+    @Environment(\.mbScrolling) private var scrolling
     @State private var arrived = false
 
     init(items: [MBGridItem], @ViewBuilder cell: @escaping (MBGridItem) -> Cell) {
@@ -219,13 +220,8 @@ struct MBCardGrid<Cell: View>: View {
             }
         }
         .accessibilityElement(children: .contain)
-        .simultaneousGesture(
-            DragGesture(minimumDistance: 0)
-                .onChanged { _ in pacer.touchBegan() }
-                .onEnded { _ in pacer.touchEnded() }
-        )
-        .onScrollPhaseChange { _, phase in
-            if phase == .idle { pacer.touchEnded() } else { pacer.touchBegan() }
+        .onChange(of: scrolling) { _, now in
+            if now { pacer.touchBegan() } else { pacer.touchEnded() }
         }
         .onChange(of: items) { _, next in
             pacer.propose(next)
