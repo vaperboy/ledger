@@ -179,7 +179,7 @@ final class OwnerReviewFlow {
     private func options(_ group: String) -> [MBChatOption] {
         let list: [OwnerMeetings.Choice] = (summary.scene?.choices ?? []).filter { (c: OwnerMeetings.Choice) -> Bool in c.group == group }
         return list.prefix(4).map { (c: OwnerMeetings.Choice) -> MBChatOption in
-            MBChatOption(id: c.id, title: c.label, consequence: c.preview, role: .neutral)
+            MBChatOption(id: c.id, title: c.label, consequence: c.preview, role: .neutral, identifier: "boardroom-choice-\(c.id)")
         }
     }
 
@@ -212,7 +212,7 @@ final class OwnerReviewFlow {
         }
         let blocked: String? = changes.isEmpty ? "Nothing differs from today." : nil
         return MBTalkStep(messages: [line("Shall we settle it?")], options: [
-            MBChatOption(id: "settle", title: "Settle the review", role: .positive, blockedReason: blocked),
+            MBChatOption(id: "settle", title: "Settle the review", role: .positive, blockedReason: blocked, identifier: "boardroom-review-settle"),
             MBChatOption(id: "again", title: "Choose again", role: .postpone)
         ], status: .needsAnswer)
     }

@@ -226,8 +226,8 @@ extension FeatureToursTests {
             var pending = false
             for id in ids(prefix: "supplier-row-", wait: 4).prefix(8) {
                 guard tapID(id), has("supplier-profile", wait: 4) else { continue }
-                if has("supplier-end", wait: 1) { contract = true }
-                if allTexts().contains(where: { (t: (text: String, id: String)) -> Bool in t.id.isEmpty && t.text.localizedCaseInsensitiveContains("offer") && !t.text.localizedCaseInsensitiveContains("make an offer") }) { pending = true }
+                if bringIn({ (h: Hit) -> Bool in h.id == "supplier-end" }, wait: 1, search: true) != nil { contract = true }
+                if bringIn({ (h: Hit) -> Bool in h.id.isEmpty && h.label.localizedCaseInsensitiveContains("offer") && !h.label.localizedCaseInsensitiveContains("make an offer") }, wait: 0, search: true) != nil { pending = true }
                 _ = tapBack()
             }
             if !contract { return .fail("no line has a supplier contract") }
@@ -306,13 +306,15 @@ extension FeatureToursTests {
         roundTrip("sales: Marketing popup closes and keeps Sales", prepare: { openCompany("Caf") && tapID("company-tab-sales") }) { tapID("sales-marketing", search: true) }
         step("marketing: switching a channel on shows its effect, switching it off again") {
             guard openCompany("Caf"), tapID("company-tab-sales"), tapID("sales-marketing", search: true), popupUp(2) else { return .skip("Marketing not reachable") }
-            guard let sw = bringIn({ $0.type == .button && $0.value == "Off" && $0.enabled }, wait: 2, search: true) else { closePopup(); return .skip("no channel that can be switched on") }
+            let toggle: (Hit) -> Bool = { (h: Hit) -> Bool in h.type == .switch || h.type == .button }
+            guard let sw = bringIn({ toggle($0) && $0.value == "Off" && $0.enabled }, wait: 2, search: true) else { closePopup(); return .fail("Marketing shows no channel that can be switched on: \(signature().text)") }
             let before: String = readout()
             touch(sw)
             pause(1)
-            let on: Bool = find({ $0.type == .button && $0.value == "On" }) != nil
+            if tapWhere(wait: 1, { (h: Hit) -> Bool in h.type == .button && h.label == "Spend it" }) { pause(1) }
+            let on: Bool = find({ toggle($0) && $0.value == "On" }) != nil
             let changed: Bool = readout() != before
-            if let back = find({ $0.type == .button && $0.value == "On" }) { touch(back); pause(0.8) }
+            if let back = find({ toggle($0) && $0.value == "On" }) { touch(back); pause(0.8) }
             let raw: [String] = rawProblems("marketing")
             closePopup(); _ = waitPopupGone(3)
             if !on { return .fail("the switch did not turn on (blocked without a reason?)") }

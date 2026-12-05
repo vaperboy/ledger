@@ -71,7 +71,7 @@ extension FeatureTourCase {
     func sendWeeklyOffer() -> R {
         for id in supplierRowIDs().prefix(8) {
             guard tapID(id), has("supplier-profile", wait: 4) else { continue }
-            guard tapID("supplier-change", wait: 2) else { _ = tapBack(); continue }
+            guard tapID("supplier-change", wait: 2, search: true) else { _ = tapBack(); continue }
             guard has("item-supplier-chooser", wait: 5) else { return .fail("Find a supplier did not open the chooser: \(signature().text)") }
             guard pickSupplierOffer() != nil else {
                 _ = tapID("item-supplier-done", wait: 2)

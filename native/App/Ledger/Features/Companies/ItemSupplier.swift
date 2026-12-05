@@ -150,6 +150,7 @@ struct SupplierPopup: View {
     @State private var started: Bool = false
     @State private var rank: SupplierRank = .cheapest
     @State private var message: String?
+    @State private var sentTo: String?
     @State private var offering: SupplierChoice?
     @State private var requesting = false
     @State private var opened: String?
@@ -315,6 +316,14 @@ struct SupplierPopup: View {
     private func listView(_ s: SupplierSheet, _ sum: SupplierSheetSummary) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.m) {
             Text(s.subtitle).mbText(.caption, color: MB.inkSoft)
+            if let sentTo {
+                HStack(spacing: MB.Space.s) {
+                    MBStatusPill(text: "Offer sent", state: .live)
+                    Text("\(sentTo) answers in a few days.").mbText(.caption, color: MB.ink).fixedSize(horizontal: false, vertical: true)
+                }
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("supply-offer-sent")
+            }
             if s.choices.count > 1 {
                 HStack(spacing: MB.Space.s) {
                     MBIconView(.magnifier, size: 18, color: MB.inkSoft)
@@ -622,6 +631,7 @@ struct SupplierPopup: View {
             case .sent(let thread):
                 MBHaptics.play(.stamp)
                 store.show("Offer sent to \(who).", tone: "good")
+                sentTo = who
                 offering = nil
                 refresh += 1
                 if let thread {

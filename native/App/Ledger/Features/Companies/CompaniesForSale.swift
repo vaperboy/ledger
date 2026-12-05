@@ -51,7 +51,7 @@ struct CompaniesForSaleView: View {
 
     private var summary: CompaniesForSaleSummary? {
         let shared: PlayerDealsStore = deals
-        return store.summary("companiesForSale") { (e: GameEngine) -> CompaniesForSaleSummary in
+        return store.summary("companiesForSale.\(shared.revision)") { (e: GameEngine) -> CompaniesForSaleSummary in
             MainActor.assumeIsolated { CompaniesForSaleSummary.make(e, deals: shared) }
         }
     }
@@ -70,7 +70,7 @@ struct CompaniesForSaleView: View {
         }
         .task { deals.sync(store) }
         .mbSheet(item: $picked, onDismiss: {
-            if let o = opened { store.push(.dealChat(o.deal, o.name)); opened = nil }
+            if let o = opened { store.push(.dealChat(o.deal, o.name), here: true); opened = nil }
         }) { (p: CompanyForSalePick) in
             CompanyOfferSheet(listingID: p.id, onSent: { (deal: String, name: String) in
                 if !deal.isEmpty { opened = (deal, name) }

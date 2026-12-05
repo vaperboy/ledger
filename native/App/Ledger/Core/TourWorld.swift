@@ -1,4 +1,5 @@
 import Foundation
+import GameCore
 import Businesses
 import Simulation
 
@@ -48,6 +49,7 @@ enum TourWorld {
         guard store.engine != nil else { return }
         openAllCompanies(store)
         seedStaff(store)
+        seedManager(store)
         seedSupply(store)
         seedDesk(store)
         seedCover(store)
@@ -69,6 +71,17 @@ enum TourWorld {
         } }
         guard let ask = store.engine?.state.people[personID]?.askingMonthlyWage else { return }
         _ = store.act { $0.hire(personID: personID, companyID: cafe.id, monthlyWage: ask) }
+    }
+
+    @MainActor private static func seedManager(_ store: GameStore) {
+        guard let e = store.engine, let first = e.state.companies.filter({ $0.status.isLive }).min(by: { $0.id < $1.id }), first.managerID == nil else { return }
+        let found: [Person] = store.act { $0.searchManagers(companyID: first.id) } ?? nil ?? []
+        for p in found where store.engine?.state.company(first.id)?.managerID == nil {
+            let answer: ManagerModel.HireResult? = store.act { $0.hireManager(personID: p.id, companyID: first.id, monthlyWage: p.askingMonthlyWage) }
+            if case .countered(let counter) = answer {
+                _ = store.act { $0.hireManager(personID: p.id, companyID: first.id, monthlyWage: counter.amount) }
+            }
+        }
     }
 
     @MainActor private static func openAllCompanies(_ store: GameStore) {

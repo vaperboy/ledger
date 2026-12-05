@@ -246,6 +246,7 @@ struct MBField: View {
 
     @FocusState private var focused: Bool
     @State private var shakes = 0
+    @Environment(\.isEnabled) private var enabled
     @Environment(\.mbAccent) private var accent
     @Environment(\.mbMotion) private var motion
 
@@ -306,6 +307,9 @@ struct MBField: View {
         }
         .onChange(of: message) { old, new in
             if new != nil, new != old { shakes += 1 }
+        }
+        .onChange(of: enabled, initial: true) { _, on in
+            if !on && focused { focused = false }
         }
         .animation(MBMotion.fade, value: focused)
     }

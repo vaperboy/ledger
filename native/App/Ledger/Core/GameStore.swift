@@ -822,7 +822,7 @@ final class GameStore {
         let resolved: NavRoute = route.canonical
         if route == .market { appRequest = .market(companyID: 0) }
         let natural: AppTab = resolved.homeTab
-        let home: AppTab = natural != tab && tabLockReason(natural) != nil && (here || resolved.opensBeforePhone) ? tab : natural
+        let home: AppTab = here || (natural != tab && tabLockReason(natural) != nil && resolved.opensBeforePhone) ? tab : natural
         let crossTab: Bool = home != tab
         if crossTab, let reason = tabLockReason(home) { MBHaptics.play(.refuse); tellTabLocked(home, reason: reason); return }
         let old: [NavRoute] = path(for: home)

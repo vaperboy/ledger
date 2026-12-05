@@ -43,7 +43,7 @@ struct PlayerFranchiseShelf: View {
 
     private var summary: PlayerFranchiseShelfSummary? {
         let shared: PlayerDealsStore = deals
-        return store.summary("franchiseShelf") { (e: GameEngine) -> PlayerFranchiseShelfSummary in
+        return store.summary("franchiseShelf.\(shared.revision)") { (e: GameEngine) -> PlayerFranchiseShelfSummary in
             MainActor.assumeIsolated { PlayerFranchiseShelfSummary.make(e, deals: shared) }
         }
     }

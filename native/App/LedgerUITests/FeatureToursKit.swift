@@ -368,7 +368,10 @@ class FeatureTourCase: XCTestCase {
             return (w.minY + 52, min(card.frame.maxY, w.maxY - 24) - 2)
         }
         let bar: CGFloat = hs.filter { $0.id.hasPrefix("tab-") && $0.type == .button }.map { $0.frame.minY }.min() ?? (w.maxY - 24)
-        return (w.minY + 52, min(bar, w.maxY - 24) - 2)
+        let pane: CGFloat = hs.filter { (h: Hit) -> Bool in
+            [.scrollView, .collectionView, .table].contains(h.type) && h.frame.width >= w.width * 0.9 && h.frame.height >= w.height * 0.4 && h.frame.minY < w.midY
+        }.map { $0.frame.minY }.max() ?? w.minY
+        return (max(w.minY + 52, pane), min(bar, w.maxY - 24) - 2)
     }
 
     func scrollRoom(_ hs: [Hit]) -> (top: CGFloat, bottom: CGFloat)? {

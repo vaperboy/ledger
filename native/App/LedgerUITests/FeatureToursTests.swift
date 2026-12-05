@@ -198,17 +198,22 @@ final class FeatureToursTests: FeatureTourCase {
         }
         roundTrip("group money: Policy popup closes and keeps the page", prepare: { openEntityTab(entity, "Money") }) { tapWhere(wait: 3, search: true) { (h: Hit) -> Bool in h.type == .button && h.label.hasPrefix("Policy") } }
         roundTrip("group: Add menu opens and closes back to Overview", prepare: { goGroup("Overview") }) { tapID("group-add", search: true) }
-        roundTrip("boardroom: the quarterly review opens and closes back to the Boardroom", prepare: { openEntityTab(entity, "Boardroom") }) { tapWhere(wait: 4, search: true) { (h: Hit) -> Bool in h.id.hasPrefix("boardroom-review-") && h.type == .button } }
-        step("boardroom: the review settles a direction and a budget and ends with a result") {
-            guard openEntityTab(entity, "Boardroom"), tapWhere(wait: 4, search: true, { (h: Hit) -> Bool in h.id.hasPrefix("boardroom-review-") && h.type == .button }) else { return .skip("nobody to review with") }
-            guard popupUp(3) else { return .fail("the review did not open") }
-            tapID("boardroom-choice-dir:lean", wait: 2)
-            tapID("boardroom-choice-bud:2", wait: 2)
-            let settled: Bool = tapID("boardroom-review-settle", wait: 2)
+        step("boardroom: the quarterly review opens and Back returns to the Boardroom") {
+            guard openEntityTab(entity, "Boardroom"), tapWhere(wait: 4, search: true, { (h: Hit) -> Bool in h.id.hasPrefix("boardroom-review-") && h.type == .button }) else { return .fail("no one to review with on the Boardroom: \(signature().text)") }
+            guard find(wait: 6, { (h: Hit) -> Bool in h.id.hasPrefix("boardroom-choice-") && h.type == .button }) != nil else { return .fail("the review talk showed no choices: \(signature().text)") }
             let raw: [String] = rawProblems("boardroom review")
-            var n = 0
-            while popupUp() && n < 3 { closePopup(); n += 1 }
-            if popupUp(1) { return .fail("the review popup did not close") }
+            guard tapBack() else { return .fail("no Back button in the review") }
+            if !isSelected("group-tab-Boardroom") { return .fail("Back did not return to the Boardroom: \(signature().text)") }
+            return raw.isEmpty ? .pass() : .fail(raw.joined(separator: "; "))
+        }
+        step("boardroom: the review settles a direction and a budget and ends with a result") {
+            guard openEntityTab(entity, "Boardroom"), tapWhere(wait: 4, search: true, { (h: Hit) -> Bool in h.id.hasPrefix("boardroom-review-") && h.type == .button }) else { return .fail("no one to review with on the Boardroom: \(signature().text)") }
+            guard tapID("boardroom-choice-dir:lean", wait: 6) else { return .fail("the review offered no direction: \(signature().text)") }
+            guard tapID("boardroom-choice-bud:2", wait: 4) else { return .fail("the review offered no budget after the direction: \(signature().text)") }
+            guard let settle = find(wait: 4, { (h: Hit) -> Bool in h.id == "boardroom-review-settle" && h.type == .button }) else { return .fail("the review did not offer to settle: \(signature().text)") }
+            let settled: Bool = settle.enabled && tapID("boardroom-review-settle", wait: 1)
+            let raw: [String] = rawProblems("boardroom review")
+            guard tapBack() else { return .fail("no Back button in the review") }
             if !isSelected("group-tab-Boardroom") { return .fail("after the review the Boardroom is not showing: \(signature().text)") }
             return raw.isEmpty ? .pass(settled ? "settled" : "nothing to change") : .fail(raw.joined(separator: "; "))
         }

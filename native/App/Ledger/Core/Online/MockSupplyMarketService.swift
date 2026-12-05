@@ -53,13 +53,14 @@ final class MockSupplyMarketService: SupplyMarketService {
             if own.isEmpty, let l = SupplyMarketCatalogue.line(pairs[i % pairs.count].line) { lines = [l] }
             guard !lines.isEmpty else { continue }
             let line = lines[i % lines.count]
-            let cap = 40 + Int(roll("cap\(i)") * 360)
+            let tour: Bool = TourWorld.enabled
+            let cap = tour ? 400 : 40 + Int(roll("cap\(i)") * 360)
             var l = SupplyListing(id: "L\(i)", ownerID: p.ownerID, ownerName: p.ownerName, profileCode: p.profileCode, companyName: p.companyName, tradeID: trade,
                                   tradeName: Self.tradeNames[trade] ?? trade.capitalized, city: p.city, region: p.region, lineID: line.id, lineName: line.name,
                                   unitFactor: (0.88 + roll("pf\(i)") * 0.3 * 100).rounded() / 100, capacityPerWeek: cap, leadDays: 1 + Int(roll("ld\(i)") * 5),
-                                  minOrder: [5, 10, 20, 25][Int(roll("mo\(i)") * 4)], termsDays: SupplyMarketCatalogue.termOptions[Int(roll("tm\(i)") * 3)],
+                                  minOrder: tour ? 5 : [5, 10, 20, 25][Int(roll("mo\(i)") * 4)], termsDays: SupplyMarketCatalogue.termOptions[Int(roll("tm\(i)") * 3)],
                                   linkKey: p.linkKey, record: record(i, cap: cap), isFriend: p.isFriend, country: p.country)
-            l.committedUnits = Int(Double(SupplyGuards.effectiveCapacity(l)) * (0.2 + 0.6 * roll("busy\(i)")))
+            l.committedUnits = Int(Double(SupplyGuards.effectiveCapacity(l)) * (tour ? 0.1 : 0.2 + 0.6 * roll("busy\(i)")))
             all.append(l)
             if i == 4 { failPlan[p.ownerID] = (3, .bankrupt) }
             if i == 11 { failPlan[p.ownerID] = (6, .accountDeleted) }
