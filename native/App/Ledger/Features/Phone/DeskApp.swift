@@ -292,12 +292,13 @@ struct WeeklyPlanCard: View {
         if let p = plan {
             VStack(alignment: .leading, spacing: MB.Space.s) {
                 Text("Weekly plan").mbText(.cardTitle)
-                Text("\(p.planned) \(p.planned == 1 ? "week" : "weeks") planned").mbText(.name)
-                if let n = p.toNext { Text("\(n) more for the next step").mbText(.caption) }
-                let total = p.planned + (p.toNext ?? 0)
-                MBTermCapsules(total: total, done: p.planned, unit: "week")
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel("\(p.planned) of \(total) weeks planned")
+                VStack(alignment: .leading, spacing: MB.Space.s) {
+                    Text("\(p.planned) \(p.planned == 1 ? "week" : "weeks") planned").mbText(.name)
+                    if let n = p.toNext { Text("\(n) more for the next step").mbText(.caption) }
+                    MBTermCapsules(total: p.planned + (p.toNext ?? 0), done: p.planned, unit: "week")
+                        .accessibilityHidden(true)
+                }
+                .accessibilityElement(children: .combine)
                 Text(p.perkText).mbText(.caption)
                 if let id = p.openMessageID {
                     Button("Plan this week") { store.openMessage(id) }

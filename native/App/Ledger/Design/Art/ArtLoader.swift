@@ -200,9 +200,14 @@ struct ArtLoaded<Content: View>: View {
 
     private var phase: ArtPhase {
         guard let source, !failed else { return .missing }
-        if let loaded { return .image(Image(uiImage: loaded)) }
-        if let hit = ArtLoader.shared.cached(source, pixels: pixels) { return .image(Image(uiImage: hit)) }
+        if let loaded { return .image(Self.decorative(loaded)) }
+        if let hit = ArtLoader.shared.cached(source, pixels: pixels) { return .image(Self.decorative(hit)) }
         return .loading
+    }
+
+    private static func decorative(_ image: UIImage) -> Image {
+        guard let cg = image.cgImage else { return Image(uiImage: image) }
+        return Image(decorative: cg, scale: image.scale)
     }
 
     var body: some View {

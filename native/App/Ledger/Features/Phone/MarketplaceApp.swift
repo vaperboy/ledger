@@ -75,9 +75,9 @@ struct MarketplaceBar: View {
                 HStack(spacing: 0) {
                     ForEach(items, id: \.self) { (m: MarketSection) in
                         if m == .sell {
-                            Color.clear.mbReceiptTarget("mk-tab-sell").accessibilityIdentifier("mk-mode-" + m.rawValue)
+                            Color.clear.mbReceiptTarget("mk-tab-sell")
                         } else {
-                            Color.clear.accessibilityIdentifier("mk-mode-" + m.rawValue)
+                            Color.clear
                         }
                     }
                 }
@@ -418,6 +418,7 @@ struct MarketplaceApp: View {
                             Text("Search").mbText(.body, color: MB.inkFaint).padding(.leading, MB.Space.fieldInset).allowsHitTesting(false)
                         }
                     }
+                    .accessibilityLabel("Search")
                     .accessibilityIdentifier("mk-search")
             }
             .frame(maxWidth: .infinity)

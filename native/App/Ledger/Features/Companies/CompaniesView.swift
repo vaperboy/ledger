@@ -15,31 +15,31 @@ struct CompaniesView: View {
 
     var body: some View {
         NavigationStack(path: Binding(get: { store.path(for: .company) }, set: { store.setPath($0, for: .company) })) {
-            HomeScreen()
-                .modifier(WelcomeBackHost())
-                .id(store.rootToken(.company))
-                .overlay {
-                    if store.dayTurn.canSkip {
-                        Color.clear
-                            .contentShape(Rectangle())
-                            .ignoresSafeArea()
-                            .onTapGesture {
-                                player.skip()
-                                barModel.summary = barSummary ?? barModel.summary
-                                store.skipDayTurn()
-                            }
+            VStack(spacing: 0) {
+                HomeScreen()
+                    .modifier(WelcomeBackHost())
+                    .id(store.rootToken(.company))
+                    .overlay {
+                        if store.dayTurn.canSkip {
+                            Color.clear
+                                .contentShape(Rectangle())
+                                .ignoresSafeArea()
+                                .onTapGesture {
+                                    player.skip()
+                                    barModel.summary = barSummary ?? barModel.summary
+                                    store.skipDayTurn()
+                                }
+                        }
                     }
+                if store.awayReport == nil {
+                    NextDayBar(summary: barModel.summary, turning: store.isDayTurning, dialProgress: player.dialProgress)
+                        .padding(.horizontal, MB.Space.page)
+                        .padding(.vertical, MB.Space.s)
+                        .background(alignment: .bottom) { MBDockBackdrop(height: NextDayBar.height + MB.Space.l, bleeds: false) }
+                        .transition(.opacity)
                 }
-                .safeAreaInset(edge: .bottom, spacing: 0) {
-                    if store.awayReport == nil {
-                        NextDayBar(summary: barModel.summary, turning: store.isDayTurning, dialProgress: player.dialProgress)
-                            .padding(.horizontal, MB.Space.page)
-                            .padding(.vertical, MB.Space.s)
-                            .background(alignment: .bottom) { MBDockBackdrop(height: NextDayBar.height + MB.Space.l, bleeds: false) }
-                            .transition(.opacity)
-                    }
-                }
-                .mbDockRoom()
+            }
+            .mbDockRoom()
                 .animation(MBMotion.resolved(.fade), value: store.awayReport == nil)
                 .onAppear { if let s = barSummary { barModel.summary = s } }
                 .onChange(of: barSummary) { _, s in

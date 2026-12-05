@@ -29,7 +29,7 @@ final class ScreenShotsTests: FeatureTourCase {
         case "M": return []
         case "M2": return ["-showcase-level", "2"]
         case "N": return ["-ui-open", "gallery:type", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"]
-        case "O": return ["-ui-open", "gallery:surfaces", "-ui-flat-glass"]
+        case "O": return ["-ui-open", "gallery:surfaces"]
         case "X": return ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityM"]
         case "Y": return ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
         default: return []

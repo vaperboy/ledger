@@ -32,7 +32,6 @@ struct MBArt: View {
             }
         }
         .onGeometryChange(for: CGSize.self, of: { $0.size }) { size = $0 }
-        .accessibilityHidden(true)
     }
 
     private var placeholder: some View {

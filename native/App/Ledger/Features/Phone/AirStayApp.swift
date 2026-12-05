@@ -410,8 +410,8 @@ struct AirStayApp: View {
         MBSegmented(selection: $tab, items: StayTab.allCases, title: { (t: StayTab) -> String in t.rawValue }, style: .tabs, label: "AirStay sections")
             .overlay {
                 HStack(spacing: 0) {
-                    Color.clear.accessibilityIdentifier("stay-tab-explore")
-                    Color.clear.mbReceiptTarget("stay-tab-rented").accessibilityIdentifier("stay-tab-rented")
+                    Color.clear
+                    Color.clear.mbReceiptTarget("stay-tab-rented")
                 }
                 .allowsHitTesting(false)
             }
@@ -473,6 +473,7 @@ struct AirStayApp: View {
                         Text("Search offices, shops or spaces").mbText(.body, color: MB.inkFaint).padding(.leading, MB.Space.fieldInset).allowsHitTesting(false)
                     }
                 }
+                .accessibilityLabel("Search offices, shops or spaces")
                 .accessibilityIdentifier("stay-search")
         }
     }

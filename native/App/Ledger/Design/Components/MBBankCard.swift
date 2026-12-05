@@ -172,7 +172,7 @@ struct MBBankCard: View {
                 .padding(.trailing, 18 * k)
                 .padding(.top, 16 * k)
             Text(summary.label)
-                .mbText(.caption, color: MB.inkBright.opacity(0.72))
+                .mbText(.caption, color: MB.inkBright)
                 .offset(x: 18 * k, y: 46 * k)
             MBMoney(amount: summary.amount, currency: summary.currency, role: .heroFigure)
                 .minimumScaleFactor(hidesDetails ? 0.6 : 0.8)
@@ -185,7 +185,7 @@ struct MBBankCard: View {
             .offset(x: 18 * k, y: 92 * k)
             if !hidesDetails {
                 Text(summary.numberLine)
-                    .mbText(.smallFigure, color: MB.inkBright.opacity(0.9))
+                    .mbText(.smallFigure, color: MB.inkBright)
                     .tracking(12 * 0.14)
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
@@ -207,7 +207,7 @@ struct MBBankCard: View {
 
     private func caption(_ title: String, value: String) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(title).mbText(.micro, color: MB.inkBright.opacity(0.65))
+            Text(title).mbText(.micro, color: MB.inkBright)
             Text(value).mbText(.name, color: MB.inkBright).lineLimit(1)
         }
     }
@@ -225,6 +225,6 @@ struct MBBankCard: View {
         .foregroundStyle(color)
         .padding(.horizontal, 8)
         .frame(height: 16)
-        .background(Capsule().fill(MB.groundDeep.opacity(0.55)))
+        .background(Capsule().fill(MB.groundDeep))
     }
 }

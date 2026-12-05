@@ -50,7 +50,6 @@ final class AccessibilityAuditTests: XCTestCase {
     func audit(_ types: XCUIAccessibilityAuditType) {
         for route in Self.routes {
             open(route)
-            if route == "home" { print(app.debugDescription) }
             var lines: [String] = []
             var failing: Int = 0
             for attempt in 1...2 {

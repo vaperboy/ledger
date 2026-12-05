@@ -42,7 +42,7 @@ private enum GalleryTokens {
         token("MB.ground", 0x0B0D12), token("MB.groundDeep", 0x080A0E), token("MB.groundGlow", 0xD6B889),
         token("MB.cardTop", 0x181A1F), token("MB.cardBottom", 0x181A1F), token("MB.cardFill", 0xFFFFFF, 0.07),
         token("MB.cardHair", 0xFFFFFF, 0.08), token("MB.cardTopLight", 0xFFFFFF, 0.14), token("MB.well", 0xFFFFFF, 0.04),
-        token("MB.glassFill", 0xFFFFFF, 0.08), token("MB.glassFillStrong", 0x28241F, 0.38), token("MB.chromeTop", 0x1E1A16, 0.80),
+        token("MB.glassFill", 0x1F1E1D), token("MB.glassFillStrong", 0x161411), token("MB.chromeTop", 0x1E1A16, 0.80),
         token("MB.pillTop", 0xFFFFFF, 0.08), token("MB.onGoldTop", 0x221C13), token("MB.glassTop", 0x0C0E13, 0.90),
         token("MB.pictureShade", 0x110F0D, 0.55), token("MB.statusPillFill", 0x0E0C0A, 0.78), token("MB.scrim", 0x000000, 0.60),
         token("MB.scrimNight", 0x05060A, 0.45),

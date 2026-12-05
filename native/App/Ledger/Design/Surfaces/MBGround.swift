@@ -71,7 +71,7 @@ struct MBGround: View {
         .frame(width: 390, height: 844)
         let renderer = ImageRenderer(content: canvas)
         renderer.scale = UIScreen.main.scale
-        return renderer.uiImage.map { Image(uiImage: $0) } ?? Image(uiImage: UIImage())
+        return renderer.cgImage.map { Image(decorative: $0, scale: renderer.scale) } ?? Image(uiImage: UIImage())
     }()
 
     private var topColor: Color { accent.map { $0.light.opacity(phase.topGlowOpacity) } ?? phase.topGlow }
@@ -117,7 +117,6 @@ struct MBGround: View {
         }
         .ignoresSafeArea()
         .allowsHitTesting(false)
-        .accessibilityHidden(true)
     }
 
     private func glow(_ color: Color, width: CGFloat, height: CGFloat, x: CGFloat, y: CGFloat) -> some View {

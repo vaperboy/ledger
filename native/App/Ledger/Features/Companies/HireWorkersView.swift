@@ -251,6 +251,7 @@ struct HireWorkersView: View {
             if let picked, !picked.effect.isEmpty { Text(picked.effect).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true) }
             Text("Another role, in words").mbText(.caption, color: MB.inkSoft)
             MBField(text: $custom)
+                .accessibilityLabel("Another role, in words")
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }

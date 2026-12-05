@@ -10,7 +10,7 @@ private struct MBSmallText: ViewModifier {
         content
             .font(MBFont.custom(size: size, weight: weight, figure: true, relativeTo: .caption2, type: type))
             .foregroundStyle(color)
-            .lineLimit(1)
+            .lineLimit(type.isAccessibilitySize ? nil : 1)
     }
 }
 
@@ -162,7 +162,7 @@ struct MBStatusPill: View {
         if state == .mark {
             Text(text).mbText(.overline, color: MB.brass).lineLimit(1)
         } else {
-            Text(text).mbSmallText(12, 700, dot).lineLimit(1).fixedSize(horizontal: true, vertical: false)
+            Text(text).mbSmallText(12, 700, dot).fixedSize(horizontal: true, vertical: false)
         }
     }
 }

@@ -31,10 +31,10 @@ private struct MBBankSurfaceModifier: ViewModifier {
                         MBArt(picture)
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
                             .clipShape(shape)
-                        shape.fill(MB.groundDeep.opacity(0.35))
                     } else {
                         shape.fill(gradient)
                     }
+                    shape.fill(MB.groundDeep.opacity(0.35))
                     MBGuilloche().clipShape(shape)
                 }
                 .mbLift(.card)

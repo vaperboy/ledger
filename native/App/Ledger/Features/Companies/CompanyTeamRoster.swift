@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 import GameCore
 import Countries
 import Employees
@@ -9,6 +10,12 @@ import Simulation
 struct TeamInitials: View {
     var name: String?
     var size: CGFloat = 42
+    @Environment(\.dynamicTypeSize) private var type
+
+    private var grown: CGFloat {
+        let traits = UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(type))
+        return max(size, UIFontMetrics(forTextStyle: .title3).scaledValue(for: size, compatibleWith: traits))
+    }
 
     private var letters: String {
         guard let name else { return "" }
@@ -25,11 +32,11 @@ struct TeamInitials: View {
             ZStack {
                 Circle().fill(MB.brassWash)
                 Text(letters)
-                    .font(MBFont.custom(size: size * 0.38, weight: 600, figure: false, relativeTo: .title3, type: .large)).foregroundStyle(MB.brass)
-                    .lineLimit(1).minimumScaleFactor(0.6).multilineTextAlignment(.center)
-                    .padding(.horizontal, size * 0.08)
+                    .font(MBFont.custom(size: size * 0.38, weight: 600, figure: false, relativeTo: .title3, type: type)).foregroundStyle(MB.brass)
+                    .lineLimit(1).multilineTextAlignment(.center)
+                    .padding(.horizontal, grown * 0.08)
             }
-            .frame(width: size, height: size)
+            .frame(width: grown, height: grown)
             .accessibilityHidden(true)
         }
     }

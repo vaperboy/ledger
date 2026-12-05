@@ -143,14 +143,12 @@ struct MBHeader: View {
                     .opacity(scrolled ? 1 : 0)
                     .animation(MBMotion.fade, value: scrolled)
                     .allowsHitTesting(false)
-                    .accessibilityHidden(true)
             }
     }
 
     private var backdrop: some View {
         Rectangle()
-            .fill(.regularMaterial)
-            .overlay(MB.ground.opacity(0.94))
+            .fill(MB.ground)
             .overlay(alignment: .top) {
                 if accent != .brass {
                     LinearGradient(colors: [accent.color.opacity(0.22), .clear], startPoint: .top, endPoint: .bottom)
@@ -165,7 +163,6 @@ struct MBHeader: View {
             }
             .ignoresSafeArea(edges: .top)
             .allowsHitTesting(false)
-            .accessibilityHidden(true)
     }
 
     @ViewBuilder private var row: some View {
@@ -349,7 +346,6 @@ private struct MBScreenModifier<Trailing: View, Pinned: View>: ViewModifier {
                             .opacity(scrolled ? 1 : 0)
                             .animation(MBMotion.fade, value: scrolled)
                             .allowsHitTesting(false)
-                            .accessibilityHidden(true)
                     }
             }
         }
