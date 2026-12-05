@@ -176,6 +176,7 @@ struct Hit {
     var selected: Bool
     var enabled: Bool
     var hScroll: Bool
+    var inPane: Bool
     var name: String { id.isEmpty ? "'\(label.prefix(30))'" : id }
     var tappable: Bool { [.button, .cell, .link, .switch, .textField, .slider, .image, .staticText, .other].contains(type) }
 }
@@ -346,19 +347,21 @@ class FeatureTourCase: XCTestCase {
         let tree: TreeNode = readTree()
         let w: CGRect = windowRect(tree)
         var out: [Hit] = []
-        func visit(_ n: TreeNode, _ inH: Bool) {
+        func visit(_ n: TreeNode, _ inH: Bool, _ inP: Bool) {
             let f: CGRect = n.frame
             var h: Bool = inH
+            var p: Bool = inP
             if n.type == .scrollView || n.type == .collectionView || n.type == .table {
                 if n.children.contains(where: { (c: TreeNode) -> Bool in c.frame.maxX > f.maxX + 2 || c.frame.minX < f.minX - 2 }) { h = true }
+                if f.height >= 160 { p = true }
             }
             if n.type == .staticText, !n.label.isEmpty, f.isNull || f.width < 1 || f.height < 1 { zeroTexts.insert(String(n.label.prefix(40))) }
             if !f.isNull, !f.isInfinite, f.width >= 1, f.height >= 1, f.maxX > w.minX + 1, f.minX < w.maxX - 1, f.maxY > w.minY, f.minY < w.maxY {
-                out.append(Hit(id: n.id, label: n.label, value: n.value, frame: f, type: n.type, selected: n.selected, enabled: n.enabled, hScroll: h))
+                out.append(Hit(id: n.id, label: n.label, value: n.value, frame: f, type: n.type, selected: n.selected, enabled: n.enabled, hScroll: h, inPane: p))
             }
-            for c in n.children { visit(c, h) }
+            for c in n.children { visit(c, h, p) }
         }
-        visit(tree, false)
+        visit(tree, false, false)
         return out
     }
 
@@ -457,6 +460,7 @@ class FeatureTourCase: XCTestCase {
         while tries < 8 {
             let b = band(hits())
             if h.frame.midY >= b.top && h.frame.midY <= b.bottom { return h }
+            if !h.inPane && h.frame.minY >= win().minY + 44 && h.frame.midY < b.top { return h }
             if h.frame.midY > b.bottom && h.frame.maxY <= win().maxY && tabBarCovered() { return h }
             let dy: CGFloat = h.frame.midY > b.bottom ? -min(300, h.frame.midY - b.bottom + 80) : min(300, b.top - h.frame.midY + 80)
             dragPage(dy, x: max(win().minX + 30, min(win().maxX - 30, h.frame.midX)))
