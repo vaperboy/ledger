@@ -52,7 +52,7 @@ struct MBMoney: View {
 
     private func runs(_ p: MBMoneyParts) -> some View {
         let size = MBFont.scaledSize(role, type)
-        let small = MBFont.custom(size: role.size * 0.54, weight: 400, figure: true,
+        let small = MBFont.custom(size: role.size * 0.54, weight: 700, figure: true,
                                   relativeTo: role.uiTextStyle, type: type)
         let unitFont = MBFont.custom(size: role.size * 0.6, weight: 600, figure: true,
                                      relativeTo: role.uiTextStyle, type: type)

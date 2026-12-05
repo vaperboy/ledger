@@ -42,6 +42,9 @@ struct PaywallView: View {
                 }
             }
             Text("Comfort and looks, never game progress.").mbText(.caption, color: MB.inkSoft)
+        }
+        .padding(.horizontal, MB.Space.page)
+        .mbSheetFooter {
             Button("Open the Store") {
                 ent.paywall = nil
                 StorePurchase.afterPopup { store.openStore() }
@@ -54,7 +57,6 @@ struct PaywallView: View {
                 .buttonStyle(MBQuietButtonStyle(role: .cancel))
                 .frame(maxWidth: .infinity)
         }
-        .padding(.horizontal, MB.Space.page)
         .task { await enter() }
         .onChange(of: ent.isPro) { _, now in if now && request.feature != nil { ent.paywall = nil } }
     }
@@ -63,10 +65,10 @@ struct PaywallView: View {
         Group {
             if type.isAccessibilitySize {
                 VStack(alignment: .leading, spacing: MB.Space.m) {
-                    Text("Ledger Pro").mbText(.overline, color: MB.brass)
+                    Text("Ledger Pro").mbText(.overline, color: MB.brassHi)
                     priceText
                     Text(profile.name).mbText(.screenTitle, color: MB.inkBright)
-                    Text("Member card").mbText(.caption, color: MB.inkSoft)
+                    Text("Member card").mbText(.caption, color: MB.ink)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .mbFeatureCard(sheenPhase: sheen)
@@ -74,13 +76,13 @@ struct PaywallView: View {
                 ZStack {
                     VStack {
                         HStack(alignment: .top) {
-                            Text("Ledger Pro").mbText(.overline, color: MB.brass)
+                            Text("Ledger Pro").mbText(.overline, color: MB.brassHi)
                             Spacer()
                             priceText
                         }
                         Spacer()
                         HStack(alignment: .bottom) {
-                            Text("Member card").mbText(.caption, color: MB.inkSoft)
+                            Text("Member card").mbText(.caption, color: MB.ink)
                             Spacer()
                             MBIconView(.ledgerMark, size: 28, color: MB.brass)
                         }
@@ -104,7 +106,7 @@ struct PaywallView: View {
         if let price = purchases.price(.plan(.pro)) {
             Text(price).mbText(.bigFigure, color: MB.brassHi)
         } else {
-            Text("Price in the Store").mbText(.caption, color: MB.inkSoft)
+            Text("Price in the Store").mbText(.caption, color: MB.ink)
         }
     }
 

@@ -14,19 +14,16 @@ private struct MBFeatureCardModifier: ViewModifier {
                 ZStack {
                     shape.fill(reduceTransparency ? MB.cardBottom : MB.cardFill)
                     shape.fill(MB.featureGold)
+                    LinearGradient(colors: [.clear, MB.sheen.opacity(0.6), .clear], startPoint: UnitPoint(x: 0.1, y: 0), endPoint: UnitPoint(x: 0.9, y: 1))
+                        .frame(width: width * 0.5)
+                        .offset(x: (sheenPhase - 0.5) * width)
+                        .blendMode(.plusLighter)
                 }
+                .clipShape(shape)
                 .mbLift(.card)
+                .accessibilityHidden(true)
             }
             .overlay(shape.strokeBorder(MB.selectedEdge, lineWidth: MB.Stroke.hair))
-            .overlay {
-                LinearGradient(colors: [.clear, MB.sheen, .clear], startPoint: UnitPoint(x: 0.1, y: 0), endPoint: UnitPoint(x: 0.9, y: 1))
-                    .frame(width: width * 0.5)
-                    .offset(x: (sheenPhase - 0.5) * width)
-                    .blendMode(.plusLighter)
-                    .clipShape(shape)
-                    .allowsHitTesting(false)
-                    .accessibilityHidden(true)
-            }
             .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { width = $0 }
     }
 }
