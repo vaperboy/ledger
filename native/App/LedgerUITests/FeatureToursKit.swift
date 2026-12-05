@@ -459,10 +459,14 @@ class FeatureTourCase: XCTestCase {
             guard let first = hs.first(where: { (h: Hit) -> Bool in h.id.hasPrefix("chat-answer-") }),
                   let pane = hs.filter({ (h: Hit) -> Bool in [.scrollView, .collectionView, .table].contains(h.type) && h.frame.contains(CGPoint(x: first.frame.midX, y: first.frame.minY + 1)) })
                     .min(by: { (a: Hit, b: Hit) -> Bool in a.frame.height < b.frame.height }) else { return find(pred) }
-            if let h = hs.first(where: { (x: Hit) -> Bool in pred(x) && x.frame.midY >= pane.frame.minY && x.frame.midY <= pane.frame.maxY }) { return h }
+            let floor: CGFloat = min(pane.frame.maxY, band(hs).bottom)
+            if let h = hs.first(where: { (x: Hit) -> Bool in pred(x) && x.frame.midY >= pane.frame.minY && x.frame.midY <= floor - 8 }) { return h }
             let o: XCUICoordinate = app.coordinate(withNormalizedOffset: .zero)
-            let from: XCUICoordinate = o.withOffset(CGVector(dx: pane.frame.midX, dy: pane.frame.maxY - 16))
-            let to: XCUICoordinate = o.withOffset(CGVector(dx: pane.frame.midX, dy: max(pane.frame.minY + 16, pane.frame.maxY - 16 - 160)))
+            let low: CGFloat = floor - 16
+            let high: CGFloat = max(pane.frame.minY + 12, low - 140)
+            guard low - high >= 40 else { return find(pred) }
+            let from: XCUICoordinate = o.withOffset(CGVector(dx: pane.frame.midX, dy: low))
+            let to: XCUICoordinate = o.withOffset(CGVector(dx: pane.frame.midX, dy: high))
             from.press(forDuration: 0.05, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 0.15)
             pause(0.4)
         }
