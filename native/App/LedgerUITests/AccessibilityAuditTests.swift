@@ -13,7 +13,7 @@ final class AccessibilityAuditTests: XCTestCase {
 
     func launch(_ extra: [String]) {
         app = XCUIApplication()
-        app.launchArguments = ScreenShotsTests.showcaseArguments + extra
+        app.launchArguments = ScreenShotsTests.showcaseArguments + ["-ui-calm"] + extra
         app.launch()
         let deadline = Date().addingTimeInterval(420)
         while Date() < deadline {
@@ -27,10 +27,26 @@ final class AccessibilityAuditTests: XCTestCase {
         let daily = app.buttons["daily-continue"]
         if daily.exists { daily.tap() }
         app.open(URL(string: "ledger://test/open?route=" + route)!)
-        let springboardOpen = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Open"]
-        if springboardOpen.waitForExistence(timeout: 2) { springboardOpen.tap() }
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        if springboard.buttons["Open"].waitForExistence(timeout: 5) { springboard.buttons["Open"].tap() }
         Thread.sleep(forTimeInterval: 1.5)
         if daily.exists { daily.tap() }
+        settle(springboard, route)
+    }
+
+    func settle(_ springboard: XCUIApplication, _ route: String) {
+        let deadline = Date().addingTimeInterval(15)
+        var last: Data = Data()
+        var still = 0
+        while Date() < deadline && still < 2 {
+            if springboard.buttons["Open"].exists { springboard.buttons["Open"].tap() }
+            let covered = springboard.alerts.count > 0 || app.state != .runningForeground
+            let shot: Data = XCUIScreen.main.screenshot().pngRepresentation
+            still = !covered && shot == last ? still + 1 : 0
+            last = shot
+            if still < 2 { Thread.sleep(forTimeInterval: 0.5) }
+        }
+        XCTAssertEqual(still, 2, route + " did not settle")
     }
 
     func ignorable(_ issue: XCUIAccessibilityAuditIssue) -> Bool {

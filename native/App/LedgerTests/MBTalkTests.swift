@@ -40,16 +40,14 @@ final class MBTalkTests: XCTestCase {
         XCTAssertEqual(MBManagerMood.forEffect(good: true, day: .celebrating), .celebrating)
     }
 
-    func testArchiveRoundTrip() throws {
+    func testArchiveRoundTrip() async throws {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let archive = MBTalkArchive()
         archive.upsert(MBTalkSamples.decision)
         archive.upsert(MBTalkSamples.board)
         archive.upsert(MBTalkSamples.hiring)
-        archive.save(to: folder)
-        let file = folder.appendingPathComponent("talks.json")
-        for _ in 0..<100 where !FileManager.default.fileExists(atPath: file.path) { Thread.sleep(forTimeInterval: 0.05) }
+        await archive.save(to: folder).value
         let loaded = MBTalkArchive()
         loaded.load(from: folder)
         XCTAssertEqual(loaded.talks, archive.talks)

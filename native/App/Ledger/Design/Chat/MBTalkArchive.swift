@@ -8,6 +8,7 @@ final class MBTalkArchive {
     private(set) var talks: [String: MBTalk] = [:]
     @ObservationIgnored private var seenLines: [String: Int] = [:]
     @ObservationIgnored private var order: [String] = []
+    @ObservationIgnored private var writing: Task<Void, Never>?
 
     private struct Stored: Codable {
         var talks: [MBTalk]
@@ -39,14 +40,19 @@ final class MBTalkArchive {
         seenLines = stored.seen
     }
 
-    func save(to folder: URL) {
+    @discardableResult
+    func save(to folder: URL) -> Task<Void, Never> {
         let stored = Stored(talks: order.compactMap { talks[$0] }, seen: seenLines)
         let url: URL = folder.appendingPathComponent("talks.json")
-        Task.detached(priority: .utility) {
+        let previous: Task<Void, Never>? = writing
+        let write = Task.detached(priority: .utility) {
+            await previous?.value
             guard let data = try? JSONEncoder().encode(stored) else { return }
             try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             try? data.write(to: url, options: .atomic)
         }
+        writing = write
+        return write
     }
 
     private func trim() {
