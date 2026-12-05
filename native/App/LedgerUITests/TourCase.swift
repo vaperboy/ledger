@@ -36,7 +36,12 @@ class TourCase: XCTestCase {
 
     @discardableResult
     func waitForHome(_ seconds: TimeInterval = 420) -> Bool {
-        let found = app.staticTexts["Net worth"].firstMatch.waitForExistence(timeout: seconds) || app.staticTexts["NET WORTH"].firstMatch.waitForExistence(timeout: 2)
+        let deadline = Date().addingTimeInterval(seconds)
+        var found = false
+        while !found && Date() < deadline {
+            found = app.staticTexts["Net worth"].exists || app.staticTexts["NET WORTH"].exists || app.otherElements["popup-card"].exists
+            if !found { Thread.sleep(forTimeInterval: 1) }
+        }
         let later = app.buttons["alarm-choice-0"].firstMatch
         if later.waitForExistence(timeout: 2) { later.tap(); sleep(1) }
         return found

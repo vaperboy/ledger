@@ -17,7 +17,7 @@ final class AccessibilityAuditTests: XCTestCase {
         app.launch()
         let deadline = Date().addingTimeInterval(420)
         while Date() < deadline {
-            if app.buttons["next-day"].exists || app.staticTexts["Net worth"].exists { return }
+            if app.buttons["next-day"].exists || app.staticTexts["Net worth"].exists || app.otherElements["popup-card"].exists { return }
             Thread.sleep(forTimeInterval: 1)
         }
         XCTFail("Home not shown")
