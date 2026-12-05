@@ -1,5 +1,4 @@
 import SwiftUI
-import UIKit
 import Simulation
 
 struct SeededRandom: RandomNumberGenerator {
@@ -55,24 +54,20 @@ struct MBGround: View {
         self.background = background
     }
 
-    @MainActor static let specks: Image = {
+    private static func drawSpecks(_ context: GraphicsContext, _ size: CGSize) {
         var rng = SeededRandom(seed: 7)
-        let canvas = Canvas { context, size in
-            for _ in 0..<40 {
-                let x = Double.random(in: 0...size.width, using: &rng)
-                let y = Double.random(in: 0...size.height, using: &rng)
-                let r = Double.random(in: 0.37...0.94, using: &rng)
-                let o = Double.random(in: 0.10...0.42, using: &rng)
-                let warm = Double.random(in: 0..<1, using: &rng) < 0.7
-                let color = warm ? MB.brassHi : Color(hex: 0xFFF4DC)
-                context.fill(Path(ellipseIn: CGRect(x: x - r, y: y - r, width: r * 2, height: r * 2)), with: .color(color.opacity(o)))
-            }
+        let sx = size.width / 390
+        let sy = size.height / 844
+        for _ in 0..<40 {
+            let x = Double.random(in: 0...390, using: &rng) * sx
+            let y = Double.random(in: 0...844, using: &rng) * sy
+            let r = Double.random(in: 0.37...0.94, using: &rng)
+            let o = Double.random(in: 0.10...0.42, using: &rng)
+            let warm = Double.random(in: 0..<1, using: &rng) < 0.7
+            let color = warm ? MB.brassHi : Color(hex: 0xFFF4DC)
+            context.fill(Path(ellipseIn: CGRect(x: x - r * sx, y: y - r * sy, width: r * 2 * sx, height: r * 2 * sy)), with: .color(color.opacity(o)))
         }
-        .frame(width: 390, height: 844)
-        let renderer = ImageRenderer(content: canvas)
-        renderer.scale = UIScreen.main.scale
-        return renderer.cgImage.map { Image(decorative: $0, scale: renderer.scale) } ?? Image(uiImage: UIImage())
-    }()
+    }
 
     private var topColor: Color { accent.map { $0.light.opacity(phase.topGlowOpacity) } ?? phase.topGlow }
     private var pictureID: String { backdropID.isEmpty ? inheritedBackdrop : backdropID }
@@ -100,8 +95,7 @@ struct MBGround: View {
                 if let bottom = phase.bottomGlow {
                     glow(bottom, width: 260, height: 160, x: w / 2, y: h * 0.83)
                 }
-                Self.specks
-                    .resizable()
+                Canvas { context, size in Self.drawSpecks(context, size) }
                     .frame(width: w, height: h)
                 if !pictureID.isEmpty {
                     MBArt(.file("backdrop." + pictureID))

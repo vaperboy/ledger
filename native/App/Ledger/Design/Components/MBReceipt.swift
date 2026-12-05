@@ -251,7 +251,6 @@ private struct ReceiptTarget: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .accessibilityIdentifier(id)
             .mbEdgeFlash(flash, radius: MB.Radius.control)
             .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { MBReceiptCenter.shared.setTarget(id, frame: $0) }
             .onChange(of: center.flashToken) { _, _ in

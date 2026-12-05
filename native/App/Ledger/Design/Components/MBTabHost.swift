@@ -62,11 +62,13 @@ struct MBTabHost<Content: View>: View {
         ZStack {
             ForEach(AppTab.allCases.filter { visited.contains($0) || $0 == store.tab }) { (tab: AppTab) in
                 let active = tab == store.tab
+                let parked = !active && tab != outgoing
                 content(tab)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .opacity(active ? 1 : 0)
                     .animation(MBMotion.tabContent, value: active)
                     .scaleEffect(scale(tab))
+                    .visualEffect { (view, proxy) in view.offset(x: parked ? -proxy.size.width * 2 : 0) }
                     .environment(\.mbTabActive, active)
                     .mbTabLive()
                     .transformPreference(CoachAnchorKey.self) { (value: inout [CoachStop: Anchor<CGRect>]) in

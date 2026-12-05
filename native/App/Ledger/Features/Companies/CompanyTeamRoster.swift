@@ -29,12 +29,10 @@ struct TeamInitials: View {
         if name == nil {
             MBIconView(.plus, size: MB.Icon.m, color: MB.inkSoft).frame(width: size, height: size).mbWell(radius: MB.Radius.control)
         } else {
-            ZStack {
-                Circle().fill(MB.brassWash)
-                Text(letters)
-                    .font(MBFont.custom(size: size * 0.38, weight: 600, figure: false, relativeTo: .title3, type: type)).foregroundStyle(MB.brass)
-                    .lineLimit(1).multilineTextAlignment(.center)
-                    .padding(.horizontal, grown * 0.08)
+            let mark = Text(letters).font(MBFont.custom(size: size * 0.38, weight: 600, figure: false, relativeTo: .title3, type: type)).foregroundStyle(MB.brass)
+            Canvas { context, canvas in
+                context.fill(Path(ellipseIn: CGRect(origin: .zero, size: canvas)), with: .color(MB.brassWash))
+                context.draw(mark, at: CGPoint(x: canvas.width / 2, y: canvas.height / 2))
             }
             .frame(width: grown, height: grown)
             .accessibilityHidden(true)

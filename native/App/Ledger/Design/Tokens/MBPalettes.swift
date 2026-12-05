@@ -5,7 +5,6 @@ extension MB {
     static let shadowInk = Color.black
     static let glint = Color.white
     static let badgeTeal = Color(hex: 0x6FC3B8)
-    static let paywallTitleSoft = Color(hex: 0xFFF6DE, opacity: 0.55)
     static let foundingTitleTop = Color(hex: 0xFFFDF7)
     static let foundingTitleBottom = Color(hex: 0xEBDCBC)
     static let foundingNameTop = Color(hex: 0xFFFFFF)

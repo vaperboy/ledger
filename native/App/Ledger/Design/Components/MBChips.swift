@@ -7,10 +7,14 @@ private struct MBSmallText: ViewModifier {
     @Environment(\.dynamicTypeSize) private var type
 
     func body(content: Content) -> some View {
-        content
+        let styled = content
             .font(MBFont.custom(size: size, weight: weight, figure: true, relativeTo: .caption2, type: type))
             .foregroundStyle(color)
-            .lineLimit(type.isAccessibilitySize ? nil : 1)
+        if type.isAccessibilitySize {
+            styled.minimumScaleFactor(1).lineLimit(nil)
+        } else {
+            styled.lineLimit(1)
+        }
     }
 }
 

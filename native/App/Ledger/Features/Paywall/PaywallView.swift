@@ -62,28 +62,23 @@ struct PaywallView: View {
         ZStack {
             VStack {
                 HStack(alignment: .top) {
-                    Text("Ledger Pro").mbText(.overline, color: MB.brassInk)
+                    Text("Ledger Pro").mbText(.overline, color: MB.brass)
                     Spacer()
                     if let price = purchases.price(.plan(.pro)) {
-                        Text(price).mbText(.bigFigure, color: MB.brassInk)
+                        Text(price).mbText(.bigFigure, color: MB.brassHi)
                     } else {
-                        Text("Price in the Store").mbText(.caption, color: MB.brassInkSoft)
+                        Text("Price in the Store").mbText(.caption, color: MB.inkSoft)
                     }
                 }
                 Spacer()
                 HStack(alignment: .bottom) {
-                    Text("Member card").mbText(.caption, color: MB.brassInkSoft)
+                    Text("Member card").mbText(.caption, color: MB.inkSoft)
                     Spacer()
-                    MBIconView(.ledgerMark, size: 28, color: MB.brassInk.opacity(0.6))
+                    MBIconView(.ledgerMark, size: 28, color: MB.brass)
                 }
             }
             Text(profile.name)
-                .mbText(.screenTitle, color: MB.brassInk)
-                .background(alignment: .leading) {
-                    Text(profile.name)
-                        .mbText(.screenTitle, color: MB.paywallTitleSoft)
-                        .offset(y: 1)
-                }
+                .mbText(.screenTitle, color: MB.inkBright)
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
                 .frame(maxWidth: .infinity, alignment: .leading)

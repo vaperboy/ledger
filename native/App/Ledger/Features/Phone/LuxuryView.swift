@@ -48,6 +48,7 @@ struct LuxuryView: View {
                         style: .tabs, label: "Luxury")
                 .accessibilityIdentifier("luxury-tabs")
                 .mbReceiptTarget("luxury-tab-vault")
+                .accessibilityIdentifier("luxury-tab-vault")
                 .padding(.horizontal, MB.Space.page)
             MBPager(items: [Tab.showroom, Tab.vault], selection: $tab) { (t: Tab) in
                 switch t {
