@@ -150,18 +150,23 @@ struct MBFounderCard: View {
     private var hasBadges: Bool { hallOfFame || supporter || !badges.isEmpty || !badgeTexts.isEmpty }
 
     private var badgeRow: some View {
-        ScrollView(.horizontal) {
-            HStack(spacing: 0) {
-                if hallOfFame { HallOfFameMark() }
-                ForEach(badges, id: \.self) { (id: String) in
-                    if let b = ProfileBadge(rawValue: id) { ProfileBadgeMark(badge: b) }
-                }
-                if supporter { SupporterMark() }
-                ForEach(badgeTexts.prefix(2), id: \.self) { (t: String) in MBPill(text: t, direction: .flat).padding(.leading, MB.Space.xs) }
-            }
+        ViewThatFits(in: .horizontal) {
+            badgeLine(pills: 2)
+            badgeLine(pills: 1)
+            badgeLine(pills: 0)
         }
-        .scrollIndicators(.hidden)
-        .frame(height: 36)
+        .frame(minHeight: 36, alignment: .leading)
+    }
+
+    private func badgeLine(pills: Int) -> some View {
+        HStack(spacing: 0) {
+            if hallOfFame { HallOfFameMark() }
+            ForEach(badges, id: \.self) { (id: String) in
+                if let b = ProfileBadge(rawValue: id) { ProfileBadgeMark(badge: b) }
+            }
+            if supporter { SupporterMark() }
+            ForEach(badgeTexts.prefix(pills), id: \.self) { (t: String) in MBPill(text: t, direction: .flat).padding(.leading, MB.Space.xs) }
+        }
     }
 
     @ViewBuilder private var nameLabel: some View {
@@ -219,24 +224,35 @@ struct MBFounderCard: View {
 
     private var liveStrip: some View {
         HStack(spacing: MB.Space.s) {
-            if let worth = summary.netWorth, let currency { MBMoney(amount: worth, currency: currency, role: .cardFigure) }
-            if let level = summary.level { Text("Level \(level)").mbText(.caption, color: MB.brass) }
+            if let worth = summary.netWorth, let currency { MBMoney(amount: worth, currency: currency, role: .cardFigure).fixedSize() }
+            if let level = summary.level { Text("Level \(level)").mbText(.caption, color: MB.brass).fixedSize() }
             Spacer(minLength: 0)
-            if strip.isEmpty {
-                ForEach(Array(summary.trophies.prefix(6).enumerated()), id: \.offset) { _, art in
-                    MBArt(.file(art))
-                        .frame(width: 28, height: 28)
-                        .clipShape(RoundedRectangle(cornerRadius: MB.Radius.slot, style: .continuous))
-                }
-            } else {
-                goldStrip
+            ViewThatFits(in: .horizontal) {
+                shelf(6)
+                shelf(4)
+                shelf(2)
+                Color.clear.frame(width: 0, height: 0)
             }
         }
     }
 
-    private var goldStrip: some View {
+    @ViewBuilder private func shelf(_ count: Int) -> some View {
+        if strip.isEmpty {
+            HStack(spacing: MB.Space.s) {
+                ForEach(Array(summary.trophies.prefix(count).enumerated()), id: \.offset) { _, art in
+                    MBArt(.file(art))
+                        .frame(width: 28, height: 28)
+                        .clipShape(RoundedRectangle(cornerRadius: MB.Radius.slot, style: .continuous))
+                }
+            }
+        } else {
+            goldStrip(count)
+        }
+    }
+
+    private func goldStrip(_ count: Int) -> some View {
         HStack(spacing: MB.Space.xs) {
-            ForEach(0..<6, id: \.self) { (i: Int) in
+            ForEach(0..<count, id: \.self) { (i: Int) in
                 if i < strip.count {
                     RewardThumb(item: strip[i], size: 28, opensPreview: false)
                         .clipShape(RoundedRectangle(cornerRadius: MB.Radius.slot, style: .continuous))

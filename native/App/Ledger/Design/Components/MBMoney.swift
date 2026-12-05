@@ -52,7 +52,7 @@ struct MBMoney: View {
 
     private func runs(_ p: MBMoneyParts) -> some View {
         let size = MBFont.scaledSize(role, type)
-        let small = MBFont.custom(size: role.size * 0.54, weight: 700, figure: true,
+        let small = MBFont.custom(size: role.size * (onBigRole ? 0.54 : 0.75), weight: 700, figure: true,
                                   relativeTo: role.uiTextStyle, type: type)
         let unitFont = MBFont.custom(size: role.size * 0.6, weight: 600, figure: true,
                                      relativeTo: role.uiTextStyle, type: type)
@@ -71,7 +71,7 @@ struct MBMoney: View {
                 Text(p.sign + p.symbol)
                     .font(small)
                     .foregroundStyle(signColor)
-                    .baselineOffset(size * 0.33)
+                    .baselineOffset(size * (onBigRole ? 0.33 : 0.12))
                     .padding(.trailing, size * 0.06)
                 digitsText(p.digits)
                 if !p.suffix.isEmpty {
