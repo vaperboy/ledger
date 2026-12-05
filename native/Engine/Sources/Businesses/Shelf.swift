@@ -5,6 +5,7 @@ public enum Shelf {
     static let perishableFrom = 0.02
 
     static func isPerishable(_ bd: Trade) -> Bool { (bd.trait("perish") ?? 0) >= perishableFrom }
+    static func bakesDaily(_ bd: Trade) -> Bool { isPerishable(bd) && bd.trait("stock") != nil }
 
     static func deliveryEvery(_ bd: Trade) -> Double {
         let st = bd.trait("stock") ?? 0
@@ -60,7 +61,7 @@ public enum Shelf {
         if isPerishable(bd) && !co.value(CompanyKey.shelf).isNull {
             let spare = max(0, co.num(CompanyKey.shelf) - 0.35 * co.num("lastExp"))
             let unitCost = ticket * (bd.costOfSales == 0 ? 0.3 : bd.costOfSales)
-            if spare > 0 && unitCost > 0 { writeOff = spare * unitCost * 0.25 }
+            if spare > 0 && unitCost > 0 { writeOff = spare * unitCost * (bakesDaily(bd) ? 1 : 0.25) }
             co.set(CompanyKey.shelf, 0)
         }
         co.set(CompanyKey.shelf, max(co.num(CompanyKey.shelf), target))

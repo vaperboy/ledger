@@ -68,7 +68,7 @@ struct ShopTending {
     }
 
     static func stock(_ e: inout GameEngine, _ co: Company, _ bd: Trade) {
-        guard bd.trait("stock") != nil else { return }
+        guard bd.trait("stock") != nil, !Shelf.bakesDaily(bd) else { return }
         let last = co.value("dlast")
         let sold = last["u"].double, lost = last["lost"].double
         guard sold + lost > 0 else { return }

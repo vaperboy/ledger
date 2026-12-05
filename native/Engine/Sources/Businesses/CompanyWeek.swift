@@ -160,7 +160,7 @@ public enum CompanyWeek {
         if let loc = co.value(CompanyKey.premises)["loc"].isNull ? nil : co.value(CompanyKey.premises)["loc"].double, loc < 1, !Competition.isFootTraffic(co.value(CompanyKey.premises)["kind"].string) {
             cogs += rev * (1 - loc) * 0.6
         }
-        if let perish = bd.trait("perish") { cogs += rev * perish * (1 + max(0, 0.85 - util) * 2.2) * (co.managerID != nil ? 1.2 - 0.5 * managerQ : 1) }
+        if let perish = bd.trait("perish"), !Shelf.bakesDaily(bd) { cogs += rev * perish * (1 + max(0, 0.85 - util) * 2.2) * (co.managerID != nil ? 1.2 - 0.5 * managerQ : 1) }
         cogs += congestionCost(co, bd, util: ctx0Util)
         if let shrink = bd.trait("shrink") {
             cogs += rev * shrink * (co.value(CompanyKey.flags)["secure"].bool ? 0.5 : 1) * RoleEffects.shrinkFactor(co) * (1 + co.value(CompanyKey.flags)["shrinkUp"].double)
