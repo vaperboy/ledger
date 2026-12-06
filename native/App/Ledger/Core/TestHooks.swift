@@ -55,7 +55,7 @@ final class TestHooks {
         coachOff = a.contains("-showcase") && a.contains("-ui-coach-off")
         coachUnpaced = a.contains("-showcase") && a.contains("-ui-coach-unpaced")
         noPrompts = a.contains("-showcase") && a.contains("-ui-no-prompts")
-        trackingPromptSkipped = a.contains("-showcase") || a.contains("-ui-no-tracking")
+        trackingPromptSkipped = a.contains("-showcase") || a.contains("-ui-no-tracking") || NSClassFromString("XCTestCase") != nil
         showGameOver = a.contains("-showcase-gameover")
         gallerySection = nil
         startupsPart = nil
