@@ -89,5 +89,6 @@ struct MBAreaHeaderFill: View {
             MB.ground
             area.headerWash
         }
+        .accessibilityHidden(true)
     }
 }

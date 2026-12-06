@@ -150,6 +150,7 @@ struct MBSkeletonCard: View {
     @Environment(\.mbMotion) private var motion
 
     private var calm: Bool { motion.reduceMotion || motion.lowPower }
+    private var still: Bool { TestHooks.shared.calm }
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous)
@@ -159,7 +160,7 @@ struct MBSkeletonCard: View {
             .opacity(calm ? (pulse ? 1 : 0.6) : 1)
             .mbCard(lift: .flat)
             .overlay {
-                if !calm {
+                if !calm && !still {
                     GeometryReader { geo in
                         LinearGradient(colors: [.clear, Color(hex: 0xFFFFFF, opacity: 0.06), .clear], startPoint: .leading, endPoint: .trailing)
                             .frame(width: geo.size.width * 0.4)
@@ -170,7 +171,9 @@ struct MBSkeletonCard: View {
                 }
             }
             .onAppear {
-                if calm {
+                if still {
+                    pulse = true
+                } else if calm {
                     withAnimation(MBMotion.breathe(0.7)) { pulse = true }
                 } else {
                     withAnimation(MBMotion.cycle(1.4)) { phase = 1 }

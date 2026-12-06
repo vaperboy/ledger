@@ -155,9 +155,7 @@ struct MBHeader: View {
             MBIconView(area.icon, size: 11, color: area.accent.color)
             Text(area.title.uppercased()).mbText(.overline, color: area.accent.color).lineLimit(1)
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("In " + area.title)
-        .accessibilityIdentifier("area-" + area.rawValue)
+        .accessibilityHidden(true)
     }
 
     @ViewBuilder private var row: some View {
@@ -170,13 +168,16 @@ struct MBHeader: View {
                         .accessibilityIdentifier("back-button")
                         .coachAnchor(.back)
                 }
+                let showsArea: Bool = showsBack && area != .home
                 VStack(alignment: .leading, spacing: 0) {
-                    if showsBack && area != .home { areaLabel }
+                    if showsArea { areaLabel }
                     Text(title)
                         .mbText(.screenTitle)
                         .lineLimit(2)
                         .mbTravelTarget(id: travelID)
                         .accessibilityAddTraits(.isHeader)
+                        .accessibilityValue(showsArea ? "In " + area.title : "")
+                        .accessibilityIdentifier(showsArea ? "area-" + area.rawValue : "")
                     if !caption.isEmpty {
                         Text(caption).mbText(.caption, color: MB.inkSoft).lineLimit(2)
                     }
@@ -328,6 +329,7 @@ private struct MBScreenModifier<Trailing: View, Pinned: View>: ViewModifier {
                 MBGround(accent: tint == .brass ? nil : tint)
                 MBAreaWash(area: area)
             }
+            .accessibilityHidden(true)
         }
         .environment(\.mbAccent, tint)
         .toolbar(.hidden, for: .navigationBar)
