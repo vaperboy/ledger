@@ -18,12 +18,9 @@ struct MBChatAnswerCards: View {
 
     @State private var chosen: String?
     @State private var holding: String?
-    @State private var tallest: CGFloat = 0
     @Environment(\.dynamicTypeSize) private var typeSize
 
     private let cardHeight: CGFloat = MB.Space.row + 8
-
-    private var slot: CGFloat { max(cardHeight, tallest) + MB.Space.gutter }
 
     private func costly(_ o: MBChatOption) -> Bool {
         if o.holds { return true }
@@ -44,18 +41,22 @@ struct MBChatAnswerCards: View {
             } else {
                 let pinned: MBChatOption? = Self.pinned(options)
                 let listed: [MBChatOption] = options.filter { (o: MBChatOption) -> Bool in o.id != pinned?.id }
-                ScrollView {
-                    VStack(spacing: MB.Space.gutter) {
-                        ForEach(listed) { (o: MBChatOption) in
-                            card(o).onGeometryChange(for: CGFloat.self) { (p: GeometryProxy) -> CGFloat in p.size.height } action: { (h: CGFloat) in
-                                if h > tallest { tallest = h }
-                            }
+                ZStack(alignment: .top) {
+                    if pinned != nil {
+                        VStack(spacing: MB.Space.gutter) {
+                            ForEach(listed.prefix(2)) { (o: MBChatOption) in face(o) }
+                        }
+                        .hidden()
+                        .accessibilityHidden(true)
+                    }
+                    ScrollView {
+                        VStack(spacing: MB.Space.gutter) {
+                            ForEach(listed) { (o: MBChatOption) in card(o) }
                         }
                     }
+                    .scrollBounceBehavior(.basedOnSize)
+                    .frame(maxHeight: (cardHeight + MB.Space.gutter) * CGFloat(Self.visibleLimit) - MB.Space.gutter)
                 }
-                .scrollBounceBehavior(.basedOnSize)
-                .frame(minHeight: pinned == nil ? nil : slot * CGFloat(min(listed.count, 2)) - MB.Space.gutter,
-                       maxHeight: slot * CGFloat(Self.visibleLimit) - MB.Space.gutter)
                 if let pinned { card(pinned) }
             }
         }

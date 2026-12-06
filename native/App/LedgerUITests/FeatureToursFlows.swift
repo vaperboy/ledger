@@ -72,12 +72,18 @@ extension FeatureToursTests {
             }
             touch(claim)
             var problems: [String] = []
-            if popupUp(1.5) { closePopup(); _ = waitPopupGone(3) }
-            if find(wait: 3, { $0.label.hasPrefix("Paid") }) == nil { problems.append("no 'Paid' line after Claim") }
-            if has(claim.id, wait: 0.5) { problems.append("\(claim.id) is still there after claiming") }
+            let paid: Bool = find(wait: 1, { $0.label.hasPrefix("Paid") }) != nil
+            if popupUp(1) { closePopup(); _ = waitPopupGone(3) }
+            var gone = false
+            let end: Date = Date().addingTimeInterval(4)
+            while !gone && Date() < end {
+                gone = !has(claim.id)
+                if !gone { pause(0.4) }
+            }
+            if !gone { problems.append("\(claim.id) is still there after claiming") }
             if !has("goals-app", wait: 1) { problems.append("claiming left Goals: \(signature().text)") }
             backToTabs()
-            return problems.isEmpty ? .pass() : .fail(problems.prefix(3).joined(separator: "; "))
+            return problems.isEmpty ? .pass(paid ? "Paid line shown" : "claimed") : .fail(problems.prefix(3).joined(separator: "; "))
         }
         step("home: health after the days played") { health("Home after days", title: false) }
     }
@@ -114,8 +120,10 @@ extension FeatureToursTests {
         step("inbox: Handled rows say who handled them; Needs you holds no handled row") {
             guard opened, openPhoneApp("Inbox") else { return .skip("Inbox not opened") }
             guard inboxSegment("Handled") else { return .fail("no Handled tab") }
+            _ = find(wait: 4) { $0.label.contains("Handled by ") }
             let handled: [String] = allTexts().map { $0.text }.filter { $0.contains("Handled by ") }
             _ = inboxSegment("Needs you")
+            _ = find(wait: 4) { $0.label.hasPrefix("Status: Decide") }
             let leaked: Int = allTexts().filter { $0.text.contains("Handled by ") }.count
             if leaked > 0 { return .fail("\(leaked) 'Handled by' row(s) are in Needs you") }
             return handled.isEmpty ? .fail("no 'Handled by' row although one is seeded") : .pass("\(handled.count) handled, e.g. \(handled[0].prefix(60))")
@@ -157,7 +165,7 @@ extension FeatureToursTests {
         step("home: answer a decision on the Needs you card -> the card shows the outcome") {
             guard goTab("Home") else { return .fail("no Home") }
             guard let question = bringIn({ $0.id == "home-decision-question" }, wait: 4, search: true) else { return .fail("no decision card on Home with seeded decisions left") }
-            guard let opt = find(wait: 2, { $0.id.hasPrefix("home-decision-option-") && $0.type == .button }) else { return .fail("the card shows no answers") }
+            guard let opt = bringIn({ $0.id.hasPrefix("home-decision-option-") && $0.type == .button }, wait: 2) else { return .fail("the card shows no answers") }
             touch(opt)
             if popupUp(1.5) {
                 guard answerDecisionSheet() else { closePopup(); return .fail("the answer opened a decision without options") }

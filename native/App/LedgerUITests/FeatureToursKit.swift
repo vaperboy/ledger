@@ -385,10 +385,12 @@ class FeatureTourCase: XCTestCase {
             return (w.minY + 52, min(card.frame.maxY, w.maxY - 24) - 2)
         }
         let bar: CGFloat = hs.filter { $0.id.hasPrefix("tab-") && $0.type == .button }.map { $0.frame.minY }.min() ?? (w.maxY - 24)
-        let pane: CGFloat = hs.filter { (h: Hit) -> Bool in
+        let pages: [Hit] = hs.filter { (h: Hit) -> Bool in
             [.scrollView, .collectionView, .table].contains(h.type) && h.frame.width >= w.width * 0.9 && h.frame.height >= w.height * 0.4 && h.frame.minY < w.midY
-        }.map { $0.frame.minY }.max() ?? w.minY
-        return (max(w.minY + 52, pane), min(bar, w.maxY - 24) - 2)
+        }
+        let pane: CGFloat = pages.map { $0.frame.minY }.max() ?? w.minY
+        let floor: CGFloat = pages.filter { $0.frame.minX >= w.minX - 1 && $0.frame.maxX <= w.maxX + 1 }.map { $0.frame.maxY }.min() ?? w.maxY
+        return (max(w.minY + 52, pane), min(bar, floor, w.maxY - 24) - 2)
     }
 
     func scrollRoom(_ hs: [Hit]) -> (top: CGFloat, bottom: CGFloat)? {
@@ -471,7 +473,9 @@ class FeatureTourCase: XCTestCase {
         for _ in 0..<8 {
             let hs: [Hit] = hits()
             let bottom: CGFloat = band(hs).bottom
-            if let h = hs.first(where: { (x: Hit) -> Bool in pred(x) && x.shown.height >= min(44, x.frame.height) && x.shown.midY <= bottom - 8 && x.shown.minY >= win().minY + 52 }) { return h }
+            let top: CGFloat = win().minY + 52
+            func open(_ x: Hit) -> Bool { pred(x) && x.shown.height >= min(44, x.frame.height) && x.shown.midY <= bottom - 8 && x.shown.minY >= top }
+            if hs.contains(where: open), let h = settled(pred), open(h) { return h }
             let answers: [Hit] = hs.filter { (h: Hit) -> Bool in h.id.hasPrefix("chat-answer-") && !h.clip.isInfinite && !h.clip.isNull }
             guard let first = answers.first,
                   let pane = hs.filter({ (h: Hit) -> Bool in [.scrollView, .collectionView, .table].contains(h.type) && h.frame.insetBy(dx: -1, dy: -1).contains(first.clip) })
