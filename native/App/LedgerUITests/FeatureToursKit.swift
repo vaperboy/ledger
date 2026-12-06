@@ -177,6 +177,8 @@ struct Hit {
     var enabled: Bool
     var hScroll: Bool
     var inPane: Bool
+    var clip: CGRect = .infinite
+    var shown: CGRect { clip.isInfinite ? frame : frame.intersection(clip) }
     var name: String { id.isEmpty ? "'\(label.prefix(30))'" : id }
     var tappable: Bool { [.button, .cell, .link, .switch, .textField, .slider, .image, .staticText, .other].contains(type) }
 }
@@ -347,21 +349,23 @@ class FeatureTourCase: XCTestCase {
         let tree: TreeNode = readTree()
         let w: CGRect = windowRect(tree)
         var out: [Hit] = []
-        func visit(_ n: TreeNode, _ inH: Bool, _ inP: Bool) {
+        func visit(_ n: TreeNode, _ inH: Bool, _ inP: Bool, _ inClip: CGRect) {
             let f: CGRect = n.frame
             var h: Bool = inH
             var p: Bool = inP
+            var clip: CGRect = inClip
             if n.type == .scrollView || n.type == .collectionView || n.type == .table {
                 if n.children.contains(where: { (c: TreeNode) -> Bool in c.frame.maxX > f.maxX + 2 || c.frame.minX < f.minX - 2 }) { h = true }
                 if f.height >= 160 { p = true }
+                if !f.isNull, !f.isInfinite, f.width >= 1, f.height >= 1 { clip = clip.isInfinite ? f : clip.intersection(f) }
             }
             if n.type == .staticText, !n.label.isEmpty, f.isNull || f.width < 1 || f.height < 1 { zeroTexts.insert(String(n.label.prefix(40))) }
             if !f.isNull, !f.isInfinite, f.width >= 1, f.height >= 1, f.maxX > w.minX + 1, f.minX < w.maxX - 1, f.maxY > w.minY, f.minY < w.maxY {
-                out.append(Hit(id: n.id, label: n.label, value: n.value, frame: f, type: n.type, selected: n.selected, enabled: n.enabled, hScroll: h, inPane: p))
+                out.append(Hit(id: n.id, label: n.label, value: n.value, frame: f, type: n.type, selected: n.selected, enabled: n.enabled, hScroll: h, inPane: p, clip: clip))
             }
-            for c in n.children { visit(c, h, p) }
+            for c in n.children { visit(c, h, p, clip) }
         }
-        visit(tree, false, false)
+        visit(tree, false, false, .infinite)
         return out
     }
 
@@ -479,6 +483,13 @@ class FeatureTourCase: XCTestCase {
         guard var h = found else { return nil }
         var tries = 0
         while tries < 8 {
+            if let dy = innerScroll(h) {
+                dragInside(h.clip, dy)
+                guard let again = find(wait: 1, pred) else { return nil }
+                h = again
+                tries += 1
+                continue
+            }
             let b = band(hits())
             if h.frame.midY >= b.top && h.frame.midY <= b.bottom { return h }
             if !h.inPane && h.frame.minY >= win().minY + 44 && h.frame.midY < b.top { return h }
@@ -492,6 +503,36 @@ class FeatureTourCase: XCTestCase {
         return nil
     }
 
+    func innerScroll(_ h: Hit) -> CGFloat? {
+        let w: CGRect = win()
+        guard !h.clip.isInfinite, !h.clip.isNull, h.clip.height < w.height * 0.5, h.frame.height <= h.clip.height else { return nil }
+        let seen: CGFloat = h.shown.isNull ? 0 : h.shown.height
+        guard h.frame.height - seen > 4 else { return nil }
+        let reach: CGFloat = h.clip.height * 0.8
+        if h.frame.maxY > h.clip.maxY { return -min(reach, h.frame.maxY - h.clip.maxY + 12) }
+        return min(reach, h.clip.minY - h.frame.minY + 12)
+    }
+
+    func dragInside(_ area: CGRect, _ dy: CGFloat) {
+        let o: XCUICoordinate = app.coordinate(withNormalizedOffset: .zero)
+        let from: CGFloat = dy < 0 ? area.maxY - 8 : area.minY + 8
+        let start: XCUICoordinate = o.withOffset(CGVector(dx: area.minX + 12, dy: from))
+        let stop: XCUICoordinate = o.withOffset(CGVector(dx: area.minX + 12, dy: from + dy))
+        start.press(forDuration: 0.05, thenDragTo: stop, withVelocity: .slow, thenHoldForDuration: 0.15)
+        pause(0.4)
+    }
+
+    func settled(_ pred: (Hit) -> Bool) -> Hit? {
+        guard var h = find(pred) else { return nil }
+        for _ in 0..<4 {
+            pause(0.35)
+            guard let again = find(pred) else { return nil }
+            if abs(again.frame.minY - h.frame.minY) < 1 && abs(again.frame.minX - h.frame.minX) < 1 { return again }
+            h = again
+        }
+        return h
+    }
+
     func tabBarCovered() -> Bool {
         let tab: XCUIElement = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'tab-'")).firstMatch
         return tab.exists && !tab.isHittable
@@ -499,7 +540,7 @@ class FeatureTourCase: XCTestCase {
 
     @discardableResult
     func touch(_ h: Hit) -> Bool {
-        let r: CGRect = h.frame.intersection(win())
+        let r: CGRect = h.shown.intersection(win())
         guard !r.isNull, r.width >= 1, r.height >= 1 else { return false }
         if h.type == .button || h.type == .cell {
             let key: String = h.name
@@ -514,7 +555,7 @@ class FeatureTourCase: XCTestCase {
     @discardableResult
     func tapWhere(wait: TimeInterval = 3, search: Bool = false, _ pred: (Hit) -> Bool) -> Bool {
         guard bringIn(pred, wait: wait, search: search) != nil else { return false }
-        guard let now = find(pred) else { return false }
+        guard let now = settled(pred) else { return false }
         if noteBefore { lastBefore = signature() }
         return touch(now)
     }
