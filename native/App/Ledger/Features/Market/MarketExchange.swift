@@ -381,21 +381,27 @@ struct MarketAllocationBar: View {
     }
 
     var body: some View {
-        let room: CGFloat = max(0, width - CGFloat(max(0, lines.count - 1)) * 2)
-        HStack(spacing: MB.Space.xxs) {
-            ForEach(Array(lines.enumerated()), id: \.element.id) { (pair: (offset: Int, element: PositionLine)) in
-                Capsule()
-                    .fill(colors[pair.offset % colors.count])
-                    .frame(width: grown ? room * CGFloat(pair.element.fraction) : 0)
-                    .animation(MBMotion.gauge.delay(Double(pair.offset) * MBMotion.stagger), value: grown)
+        let room: CGFloat = max(0, width - CGFloat(max(0, lines.count - 1)) * MB.Space.xxs)
+        Color.clear
+            .frame(maxWidth: .infinity)
+            .frame(height: 10)
+            .overlay(alignment: .leading) {
+                HStack(spacing: MB.Space.xxs) {
+                    ForEach(Array(lines.enumerated()), id: \.element.id) { (pair: (offset: Int, element: PositionLine)) in
+                        Capsule()
+                            .fill(colors[pair.offset % colors.count])
+                            .frame(width: grown ? room * CGFloat(min(max(pair.element.fraction, 0), 1)) : 0)
+                            .animation(MBMotion.gauge.delay(Double(pair.offset) * MBMotion.stagger), value: grown)
+                    }
+                }
             }
-            Spacer(minLength: 0)
-        }
-        .frame(height: 10)
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
-        .onAppear { grown = true }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(spoken)
+            .clipped()
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { (w: CGFloat) in
+                if abs(w - width) > 0.5 { width = w }
+            }
+            .onAppear { grown = true }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(spoken)
     }
 }
 
