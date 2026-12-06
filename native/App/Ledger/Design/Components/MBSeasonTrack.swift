@@ -58,7 +58,6 @@ struct MBSeasonTrack: View {
         Circle()
             .fill(MB.litBrass)
             .overlay(Circle().strokeBorder(MB.brassHi, lineWidth: MB.Stroke.hair))
-            .shadow(color: MB.glowHot, radius: 6)
             .frame(width: 20, height: 20)
             .offset(x: markerX - 10, y: Self.railY - 10)
             .animation(MBMotion.enter, value: markerX)

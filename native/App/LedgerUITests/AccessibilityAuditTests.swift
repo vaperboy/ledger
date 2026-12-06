@@ -35,18 +35,25 @@ final class AccessibilityAuditTests: XCTestCase {
     }
 
     func settle(_ springboard: XCUIApplication, _ route: String) {
-        let deadline = Date().addingTimeInterval(15)
+        let deadline = Date().addingTimeInterval(30)
         var last: Data = Data()
+        var lastTree: String = ""
         var still = 0
         while Date() < deadline && still < 2 {
             if springboard.buttons["Open"].exists { springboard.buttons["Open"].tap() }
             let covered = springboard.alerts.count > 0 || app.state != .runningForeground
             let shot: Data = XCUIScreen.main.screenshot().pngRepresentation
-            still = !covered && shot == last ? still + 1 : 0
+            let tree: String = app.debugDescription.replacingOccurrences(of: "0x[0-9a-fA-F]+", with: "", options: .regularExpression)
+            still = !covered && shot == last && tree == lastTree ? still + 1 : 0
             last = shot
+            lastTree = tree
             if still < 2 { Thread.sleep(forTimeInterval: 0.5) }
         }
         XCTAssertEqual(still, 2, route + " did not settle")
+        let screen = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        screen.name = "ax-\(route).png"
+        screen.lifetime = .keepAlways
+        add(screen)
     }
 
     func ignorable(_ issue: XCUIAccessibilityAuditIssue) -> Bool {
