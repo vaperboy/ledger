@@ -87,8 +87,7 @@ public enum SalesItems {
         let hidden = hiddenIDs(co)
         guard !hidden.isEmpty else { return list }
         let total = list.filter { !hidden.contains($0.id) }.reduce(0.0) { $0 + $1.unitShare }
-        guard total > 0 else { return list }
-        return list.map { var it = $0; it.unitShare = hidden.contains(it.id) ? 0 : it.unitShare / total; return it }
+        return list.map { var it = $0; it.unitShare = hidden.contains(it.id) || total <= 0 ? 0 : it.unitShare / total; return it }
     }
 
     public static func hiddenIDs(_ co: Company) -> Set<String> {
@@ -100,14 +99,15 @@ public enum SalesItems {
         return out
     }
 
-    static func rangeFactor(_ co: Company) -> Double {
+    static func rangeFactor(_ co: Company, _ bd: Trade) -> Double {
+        let list = stored(co, bd)
         let hidden = hiddenIDs(co)
+        let visible = list.filter { !hidden.contains($0.id) }
+        guard !visible.isEmpty else { return 0 }
         guard !hidden.isEmpty else { return 1 }
-        let raw = co.value(key).array
-        let total = raw.reduce(0.0) { $0 + $1["q"].double }
+        let total = list.reduce(0.0) { $0 + $1.unitShare }
         guard total > 0 else { return 1 }
-        let visible = raw.filter { !hidden.contains($0["id"].string) }.reduce(0.0) { $0 + $1["q"].double }
-        return clamp((visible / total).squareRoot(), 0.25, 1)
+        return clamp((visible.reduce(0.0) { $0 + $1.unitShare } / total).squareRoot(), 0.25, 1)
     }
 
     static func isOwnerItemID(_ id: String) -> Bool {

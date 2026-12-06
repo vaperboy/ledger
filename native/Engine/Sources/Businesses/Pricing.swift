@@ -128,7 +128,7 @@ public enum Pricing {
         let tolerance = comparableFamilies.contains(bd.family) ? comparableMarketTolerance : marketTolerance
         if overMarket > tolerance { d *= exp(-(overMarket - tolerance) * marketPenalty * (1 - 0.5 * brandPull(co))) }
         if cp != 0 { d *= 1 + cp * 0.8 * discountFatigue(co, w.week) }
-        return d * SalesItems.demandFactor(co, bd, w) * SalesItems.rangeFactor(co) * MarketPressure.demandMultiplier(co, week: w.week)
+        return d * SalesItems.demandFactor(co, bd, w) * SalesItems.rangeFactor(co, bd) * MarketPressure.demandMultiplier(co, week: w.week)
     }
 
     static func discountFatigue(_ co: Company, _ week: Int) -> Double {
@@ -139,7 +139,7 @@ public enum Pricing {
 
     static func elasticityDrift(_ co: Company, _ bd: Trade, _ w: World) -> Double {
         let pd = demandEffect(co, bd, w)
-        if abs(pd - 1) < 1e-6 { return 1 }
+        if pd <= 0 || abs(pd - 1) < 1e-6 { return 1 }
         var m2 = clamp(0.8 + 0.3 * SeededNoise.wave(seed: w.state.seed, key: "el\(co.id)", week: w.week)
                        + 0.4 * (SeededNoise.smooth(seed: w.state.seed, key: "el\(co.id)", week: w.week, span: 6) - 0.5), 0.2, 1.4)
         if co.priceLevel > 0 && co.quality > 68 { m2 *= 0.6 }

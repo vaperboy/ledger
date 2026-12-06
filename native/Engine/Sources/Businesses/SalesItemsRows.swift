@@ -63,6 +63,12 @@ public extension SalesItems {
         }
     }
 
+    static func listed(_ s: GameState, companyID: Int, data: GameData) -> [SalesItem] {
+        guard let co = s.company(companyID) else { return [] }
+        let hidden = hiddenIDs(co)
+        return rows(s, companyID: companyID, data: data).filter { !hidden.contains($0.id) }
+    }
+
     static func forecast(_ s: GameState, companyID: Int, itemID: String, price: Double, discountPercent: Double, data: GameData) -> ItemForecast {
         guard let co = s.company(companyID), let bd = data.catalog[co.type], let it = items(co, bd).first(where: { $0.id == itemID }) else {
             return ItemForecast(units: 0, revenue: 0, profitChange: 0, demandChange: 0)

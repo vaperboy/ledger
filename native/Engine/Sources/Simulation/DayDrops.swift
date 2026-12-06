@@ -55,8 +55,17 @@ public struct DayOffer: Equatable, Sendable {
     public var cost: Double
     public var fee: Double
     public var saving: Double
+    public var itemID: String
+    public var product: String
+    public var quantity: Int
+    public var unitPrice: Double
 
-    public init(kind: Kind, companyID: Int, title: String, detail: String, revenue: Double = 0, cost: Double = 0, fee: Double = 0, saving: Double = 0) {
+    public init(kind: Kind, companyID: Int, title: String, detail: String, revenue: Double = 0, cost: Double = 0, fee: Double = 0, saving: Double = 0,
+                itemID: String = "", product: String = "", quantity: Int = 0, unitPrice: Double = 0) {
+        self.itemID = itemID
+        self.product = product
+        self.quantity = quantity
+        self.unitPrice = unitPrice
         self.kind = kind
         self.companyID = companyID
         self.title = title

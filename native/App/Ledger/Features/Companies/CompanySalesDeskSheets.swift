@@ -49,7 +49,7 @@ struct DeskPriceSheet: View {
         VStack(alignment: .leading, spacing: MB.Space.l) {
             Text(price.name).mbText(.cardTitle)
             VStack(spacing: 0) {
-                MBRow(title: "Market price") { MBMoney(amount: price.reference, currency: currency, role: .rowFigure) }
+                MBRow(title: "Market price a crate") { MBMoney(amount: price.reference, currency: currency, role: .rowFigure) }
                 MBRow(title: "Last week") {
                     if let unit = price.soldUnitPrice {
                         HStack(spacing: MB.Space.xs) {
@@ -75,7 +75,7 @@ struct DeskPriceSheet: View {
                     .accessibilityIdentifier("desk-price-remove")
             }
         }
-        .onAppear { if text.isEmpty { text = DeskAmount.local(price.list ?? price.reference, currency) } }
+        .onAppear { if text.isEmpty, let list = price.list { text = DeskAmount.local(list, currency) } }
     }
 
     private func save() {

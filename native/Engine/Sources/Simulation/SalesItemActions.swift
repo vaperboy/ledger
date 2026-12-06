@@ -5,12 +5,7 @@ import Finance
 import Businesses
 
 public extension GameEngine {
-    func salesItems(companyID: Int) -> [SalesItem] {
-        guard let co = state.company(companyID) else { return [] }
-        let hidden = SalesItems.hiddenIDs(co)
-        let rows = SalesItems.rows(state, companyID: companyID, data: data)
-        return hidden.isEmpty ? rows : rows.filter { !hidden.contains($0.id) }
-    }
+    func salesItems(companyID: Int) -> [SalesItem] { SalesItems.listed(state, companyID: companyID, data: data) }
 
     func itemPriceRange(companyID: Int) -> ClosedRange<Double> {
         state.company(companyID).flatMap { data.catalog[$0.type] }.map { SalesItems.range(for: $0) } ?? SalesItems.priceRange

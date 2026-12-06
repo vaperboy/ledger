@@ -2,7 +2,7 @@ import XCTest
 import GameCore
 import Countries
 import Finance
-import Businesses
+@testable import Businesses
 @testable import Simulation
 
 final class DayDropsTests: XCTestCase {
@@ -288,14 +288,95 @@ final class DayDropsTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(Double(spiked) / Double(visits), 0.8)
     }
 
+    private func listedItem(_ e: GameEngine, _ id: Int) throws -> SalesItem {
+        try XCTUnwrap(e.salesItems(companyID: id).first)
+    }
+
+    private func hideAll(_ e: inout GameEngine, _ id: Int) {
+        e.update { s, data, _ in
+            for it in SalesItems.listed(s, companyID: id, data: data) { SalesItems.remove(&s, companyID: id, itemID: it.id) }
+            s.inbox.removeAll { $0.actionID == DayMoves.action }
+        }
+    }
+
     func testBulkOrderTakenAddsItsGainToTheCompany() throws {
         var (e, id) = try world(50)
-        setOffer(&e, DayOffer(kind: .bulkOrder, companyID: id, title: "t", detail: "d", revenue: 900, cost: 400, fee: 0, saving: 0))
+        let item = try listedItem(e, id)
+        setOffer(&e, DayOffer(kind: .bulkOrder, companyID: id, title: "t", detail: "d", revenue: 900, cost: 400, fee: 0, saving: 0, itemID: item.id, product: item.name, quantity: 9, unitPrice: 100))
         XCTAssertEqual(e.dayOffer?.gain, 500)
         let before = try XCTUnwrap(e.state.company(id)).cash
         let line = e.answerDayOffer(take: true)
         XCTAssertNotNil(line)
         XCTAssertEqual(try XCTUnwrap(e.state.company(id)).cash - before, 500, accuracy: 0.01)
+        XCTAssertNil(e.dayOffer)
+    }
+
+    func testABulkOrderNamesAListedProductAndItsMoneyFollowsFromPriceAndCost() throws {
+        var checked = 0
+        for (seed, trade, country) in [(60, "bakery", "SE"), (61, "cafe", "UK"), (62, "boutique", "DE"), (63, "barber", "NO")] {
+            var e = try GameEngine.newGame(countryCode: country, playerName: "Tester", seed: seed)
+            var id = 0
+            e.update { s, data, ctx in
+                Ledger.move(&s, .me, 500_000_000, why: "Test funds")
+                if case .success(let i) = CompanySetup.create(&s, tradeID: trade, cityID: s.player.cityID, data: data, context: ctx) { id = i }
+                Payments.injectCash(&s, companyID: id, amount: 300_000)
+                _ = CompanySetup.quickSetup(&s, companyID: id, data: data, faithfulHiring: false)
+                if let i = s.companyIndex(id) { s.companies[i].status = .open }
+            }
+            let co = try XCTUnwrap(e.state.company(id))
+            let cur = e.currency(for: co)
+            let listed = e.salesItems(companyID: id)
+            for k in 0..<20 {
+                var r = HashedRandom("bulk:\(seed):\(k)")
+                let o = try XCTUnwrap(DayOffers.bulkOrder(e.state, data: e.data, company: co, dayRevenue: 2_000, random: &r))
+                let item = try XCTUnwrap(listed.first { $0.id == o.itemID }, "\(trade): the order is for a listed product")
+                XCTAssertEqual(o.product, item.name)
+                XCTAssertGreaterThan(o.quantity, 0)
+                XCTAssertEqual(o.unitPrice / cur.rate, max(1, (item.price * (1 - item.discountPercent / 100) / cur.rate).rounded()), accuracy: 1e-6)
+                XCTAssertEqual(o.revenue, Double(o.quantity) * o.unitPrice, accuracy: 1e-6)
+                let unitCost = try XCTUnwrap(ItemModels.liveProfit(e.state, companyID: id, itemID: item.id, price: o.unitPrice, data: e.data)).cost
+                XCTAssertEqual(o.cost / Double(o.quantity) / cur.rate, (unitCost / cur.rate).rounded(), accuracy: 1e-6)
+                XCTAssertTrue(o.detail.contains("\(o.quantity) \u{00D7} \(item.name)"), o.detail)
+                XCTAssertTrue(o.detail.contains(cur.display(o.unitPrice) + " each"), o.detail)
+                XCTAssertTrue(o.detail.contains(cur.display(o.revenue - o.cost, signed: true)), o.detail)
+                checked += 1
+            }
+        }
+        XCTAssertEqual(checked, 80)
+    }
+
+    func testNothingListedMeansNoBulkOrderAndNoCustomers() throws {
+        for (seed, trade) in [(64, "bakery"), (65, "cafe"), (66, "barber")] {
+            var (e, id) = try world(seed, trade: trade)
+            e.nextDay()
+            hideAll(&e, id)
+            XCTAssertTrue(e.salesItems(companyID: id).isEmpty)
+            let co = try XCTUnwrap(e.state.company(id))
+            var r = HashedRandom("bulk:none")
+            XCTAssertNil(DayOffers.bulkOrder(e.state, data: e.data, company: co, dayRevenue: 2_000, random: &r))
+            for _ in 0..<14 {
+                let day = e.state.week * 7 + e.state.day
+                e.nextDay()
+                XCTAssertEqual(e.state.week * 7 + e.state.day, day + 1, "\(trade): the day still moves on")
+                let result = try XCTUnwrap(e.dayResult)
+                XCTAssertEqual(result.customers, 0, trade)
+                XCTAssertEqual(result.revenue, 0, accuracy: 1e-9, trade)
+                XCTAssertNil(e.dayCard, "\(trade): nothing to sell, nothing to ask")
+                if let o = e.dayOffer { XCTAssertNotEqual(o.kind, .bulkOrder, trade); e.answerDayOffer(take: false) }
+            }
+            XCTAssertEqual(try XCTUnwrap(e.state.company(id)).lastWeek.reportedUnits ?? 0, 0, trade)
+        }
+    }
+
+    func testABulkOrderForAProductTakenOffSaleFallsThrough() throws {
+        var (e, id) = try world(67)
+        let item = try listedItem(e, id)
+        setOffer(&e, DayOffer(kind: .bulkOrder, companyID: id, title: "t", detail: "d", revenue: 900, cost: 400, itemID: item.id, product: item.name, quantity: 9, unitPrice: 100))
+        e.update { s, _, _ in SalesItems.remove(&s, companyID: id, itemID: item.id) }
+        let before = try XCTUnwrap(e.state.company(id)).cash
+        let line = try XCTUnwrap(e.answerDayOffer(take: true))
+        XCTAssertTrue(line.contains("no longer on sale"), line)
+        XCTAssertEqual(try XCTUnwrap(e.state.company(id)).cash, before, accuracy: 0.001)
         XCTAssertNil(e.dayOffer)
     }
 

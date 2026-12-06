@@ -82,7 +82,8 @@ public enum DayLoop {
         var out: [Int: DayMoves.Pending] = [:]
         for (k, v) in store(s)["pend"].object {
             guard let id = Int(k) else { continue }
-            out[id] = DayMoves.Pending(companyID: id, move: DayMove(rawValue: v["mv"].string), by: v["by"].string, press: v["press"].bool)
+            out[id] = DayMoves.Pending(companyID: id, move: DayMove(rawValue: v["mv"].string), by: v["by"].string, press: v["press"].bool,
+                                       options: v["opts"].array.compactMap { (x: JSONValue) -> DayMove? in DayMove(rawValue: x.string) })
         }
         return out
     }
@@ -113,7 +114,7 @@ public enum DayLoop {
     static func line(move: String, by: String, customers: Int, money: Double, soldOutAvoided: Bool, currency cur: Currency) -> String {
         var parts: [String] = []
         if soldOutAvoided { parts.append("no sell-out") }
-        else if customers != 0 { parts.append((customers > 0 ? "+" : "−") + "\(abs(customers)) customers") }
+        else if customers != 0 { parts.append((customers > 0 ? "+" : "−") + DayMoves.customers(abs(customers))) }
         if abs(money) >= 1 { parts.append(cur.display(money, signed: true)) }
         if parts.isEmpty { parts.append("no change") }
         let head: String = by.isEmpty ? move : by + " ran " + move.lowercased()
@@ -134,7 +135,8 @@ public enum DayLoop {
             var costs: [String: Double] = [:]
             var cost = 0.0
             if let m = p.move {
-                let list: [DayMove] = Array(Set(DayMoves.shown(o) + [m])).sorted { (a: DayMove, b: DayMove) -> Bool in a.rawValue < b.rawValue }
+                let offered: [DayMove] = p.options.isEmpty ? Array(DayMoves.ranked(o).prefix(2)) : p.options
+                let list: [DayMove] = Array(Set(offered + [m])).sorted { (a: DayMove, b: DayMove) -> Bool in a.rawValue < b.rawValue }
                 for x in list {
                     options.append(DayOptionMods(id: x.rawValue, mods: x.mods(o)))
                     costs[x.rawValue] = x.cost(o)
@@ -316,13 +318,14 @@ public enum DayLoop {
 public enum DayOffers {
     static func json(_ o: DayOffer) -> JSONValue {
         .object(["k": .string(o.kind.rawValue), "co": .number(Double(o.companyID)), "t": .string(o.title), "d": .string(o.detail), "r": .number(o.revenue),
-                 "c": .number(o.cost), "f": .number(o.fee), "sv": .number(o.saving)])
+                 "c": .number(o.cost), "f": .number(o.fee), "sv": .number(o.saving),
+                 "it": .string(o.itemID), "pn": .string(o.product), "qn": .number(Double(o.quantity)), "up": .number(o.unitPrice)])
     }
 
     static func parse(_ v: JSONValue) -> DayOffer? {
         guard let kind = DayOffer.Kind(rawValue: v["k"].string) else { return nil }
         return DayOffer(kind: kind, companyID: v["co"].int, title: v["t"].string, detail: v["d"].string, revenue: v["r"].double, cost: v["c"].double,
-                        fee: v["f"].double, saving: v["sv"].double)
+                        fee: v["f"].double, saving: v["sv"].double, itemID: v["it"].string, product: v["pn"].string, quantity: v["qn"].int, unitPrice: v["up"].double)
     }
 
     static func rented(_ co: Company) -> Bool {
@@ -334,7 +337,7 @@ public enum DayOffers {
         let ids: [Int] = figures.keys.sorted()
         guard !ids.isEmpty else { return nil }
         let id: Int = ids[Int(r.next() * Double(ids.count)) % ids.count]
-        guard let co = s.company(id), let bd = data.catalog[co.type] else { return nil }
+        guard let co = s.company(id), data.catalog[co.type] != nil else { return nil }
         let cur: Currency = World(state: s, data: data).currency(co)
         let dayRevenue: Double = max(figures[id]?.revenue ?? 0, co.lastWeekRevenue / 7)
         let roll: Double = r.next() * (rented(co) ? 100 : 70)
@@ -342,10 +345,7 @@ public enum DayOffers {
         if roll < 45 { kind = .bulkOrder } else if roll < 70 { kind = .pressStory } else { kind = .cheapLease }
         switch kind {
         case .bulkOrder:
-            let revenue: Double = max(1, jsRound(dayRevenue * 2.5))
-            let cost: Double = jsRound(revenue * bd.costOfSales)
-            return DayOffer(kind: kind, companyID: id, title: "Bulk order at \(co.name)", detail: "A buyer wants a big order. Take it for \(cur.display(revenue - cost, signed: true)) after costs.",
-                            revenue: revenue, cost: cost, fee: 0, saving: 0)
+            return bulkOrder(s, data: data, company: co, dayRevenue: dayRevenue, random: &r)
         case .pressStory:
             let fee: Double = max(1, jsRound(dayRevenue * 0.15))
             return DayOffer(kind: kind, companyID: id, title: "Press story at \(co.name)", detail: "A reporter wants a story. Pay \(cur.display(fee)) for more customers on the next trading day.",
@@ -360,6 +360,25 @@ public enum DayOffers {
         }
     }
 
+    static let bulkDays = 2.5
+
+    static func bulkOrder(_ s: GameState, data: GameData, company co: Company, dayRevenue: Double, random r: inout HashedRandom) -> DayOffer? {
+        let cur: Currency = World(state: s, data: data).currency(co)
+        let listed: [SalesItem] = SalesItems.listed(s, companyID: co.id, data: data).filter { (it: SalesItem) -> Bool in it.price > 0 }
+        guard dayRevenue > 0, !listed.isEmpty else { return nil }
+        let it: SalesItem = listed[Int(r.next() * Double(listed.count)) % listed.count]
+        let unitPrice: Double = max(1, jsRound(it.price * (1 - it.discountPercent / 100) / cur.rate)) * cur.rate
+        guard let live = ItemModels.liveProfit(s, companyID: co.id, itemID: it.id, price: unitPrice, data: data) else { return nil }
+        let unitCost: Double = jsRound(live.cost / cur.rate) * cur.rate
+        let quantity: Int = max(2, Int(saturating: (dayRevenue * bulkDays / unitPrice).rounded()))
+        let revenue: Double = Double(quantity) * unitPrice
+        let cost: Double = Double(quantity) * unitCost
+        let detail: String = "A buyer wants \(quantity) × \(it.name) at \(cur.display(unitPrice)) each, \(cur.display(revenue)) in all. "
+            + "They cost \(cur.display(unitCost)) each to make. Take it for \(cur.display(revenue - cost, signed: true)) after costs."
+        return DayOffer(kind: .bulkOrder, companyID: co.id, title: "Bulk order at \(co.name)", detail: detail, revenue: revenue, cost: cost,
+                        itemID: it.id, product: it.name, quantity: quantity, unitPrice: unitPrice)
+    }
+
     static let leaseCut = 0.25
     static let leaseWeeks = 26
 
@@ -370,6 +389,9 @@ public enum DayOffers {
         let cur: Currency = World(state: s, data: data).currency(co)
         switch o.kind {
         case .bulkOrder:
+            guard SalesItems.listed(s, companyID: co.id, data: data).contains(where: { (it: SalesItem) -> Bool in it.id == o.itemID }) else {
+                return o.product.isEmpty ? "The bulk order fell through" : "Bulk order fell through: \(o.product) is no longer on sale"
+            }
             Payments.companyReceives(&s, companyID: co.id, amount: o.revenue, category: "rev", label: "Bulk order")
             Payments.companyPays(&s, companyID: co.id, amount: o.cost, category: "cogs", label: "Bulk order stock")
             return "Bulk order filled: " + cur.display(o.gain, signed: true)
