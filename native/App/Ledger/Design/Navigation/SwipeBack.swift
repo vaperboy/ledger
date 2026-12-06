@@ -5,22 +5,11 @@ final class SwipeBackDelegate: NSObject, UIGestureRecognizerDelegate {
     static let shared = SwipeBackDelegate()
 
     func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
-        if Self.pagerPastFirst(under: gestureRecognizer) { return false }
         if SwipeBackSteps.shared.stepIfAny() { return false }
         var responder: UIResponder? = gestureRecognizer.view
         while let r = responder {
             if let nav = r as? UINavigationController { return nav.viewControllers.count > 1 }
             responder = r.next
-        }
-        return false
-    }
-
-    private static func pagerPastFirst(under g: UIGestureRecognizer) -> Bool {
-        guard let root = g.view else { return false }
-        var v: UIView? = root.hitTest(g.location(in: root), with: nil)
-        while let cur = v, cur !== root {
-            if let sv = cur as? UIScrollView, sv.isPagingEnabled, sv.contentSize.width > sv.bounds.width + 1, sv.contentOffset.x > 1 { return true }
-            v = cur.superview
         }
         return false
     }
