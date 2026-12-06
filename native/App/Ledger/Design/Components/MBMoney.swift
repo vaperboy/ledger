@@ -68,10 +68,10 @@ struct MBMoney: View {
                 }
                 Text(p.symbol).mbText(role, color: figureColor).padding(.leading, size * 0.06)
             } else {
-                Text(p.sign + p.symbol)
-                    .font(small)
-                    .foregroundStyle(signColor)
-                    .baselineOffset(size * (onBigRole ? 0.33 : 0.12))
+                signText(p.sign + p.symbol, small: small, color: signColor)
+                    .alignmentGuide(.firstTextBaseline) { (d: ViewDimensions) -> CGFloat in
+                        d[.firstTextBaseline] + (type.isAccessibilitySize ? 0 : size * (onBigRole ? 0.33 : 0.12))
+                    }
                     .padding(.trailing, size * 0.06)
                 digitsText(p.digits)
                 if !p.suffix.isEmpty {
@@ -81,6 +81,15 @@ struct MBMoney: View {
         }
         .lineLimit(1)
         .minimumScaleFactor(type.isAccessibilitySize ? 1 : 0.6)
+    }
+
+    @ViewBuilder
+    private func signText(_ text: String, small: Font, color: Color) -> some View {
+        if type.isAccessibilitySize {
+            Text(text).mbText(role, color: color)
+        } else {
+            Text(text).font(small).foregroundStyle(color)
+        }
     }
 
     @ViewBuilder

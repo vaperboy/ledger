@@ -469,6 +469,7 @@ jobs:
           PY
       - name: Warm the showcase game
         working-directory: native/App
+        timeout-minutes: 15
         run: |
           # Builds the showcase cache once so each filmed clip launches in seconds.
           xcodebuild test-without-building -project Ledger.xcodeproj -scheme Ledger \
@@ -477,6 +478,7 @@ jobs:
             > "$RUNNER_TEMP/warm.log" 2>&1 || true
       - name: Film the clips
         working-directory: native/App
+        timeout-minutes: 80
         env:
           ONLY: ${{ inputs.only }}
         run: |
@@ -484,31 +486,41 @@ jobs:
           mkdir -p "$FILM"
           cp LedgerUITests/film-list.txt "$FILM/"
           if [ -n "$ONLY" ]; then CLIPS="$ONLY"; else CLIPS=$(grep -vE '^[[:space:]]*(#|$)' LedgerUITests/film-list.txt | tr ',' ' ' | awk '{print $1}'); fi
-          xcrun simctl io "$UDID" recordVideo --codec=h264 --force "$RUNNER_TEMP/probe.mp4" > "$RUNNER_TEMP/probe.txt" 2>&1 & PROBE=$!
+          capped() { perl -e 'alarm shift; exec @ARGV' "$@"; }
+          stop() {
+            for P in "$@"; do kill -INT "$P" 2>/dev/null || true; done
+            for _ in $(seq 1 20); do
+              ALIVE=""
+              for P in "$@"; do if kill -0 "$P" 2>/dev/null; then ALIVE=1; fi; done
+              [ -z "$ALIVE" ] && break
+              sleep 0.5
+            done
+            for P in "$@"; do kill -KILL "$P" 2>/dev/null || true; wait "$P" 2>/dev/null || true; done
+          }
+          perl -e 'alarm shift; exec @ARGV' 60 xcrun simctl io "$UDID" recordVideo --codec=h264 --force "$RUNNER_TEMP/probe.mp4" > "$RUNNER_TEMP/probe.txt" 2>&1 & PROBE=$!
           sleep 3
-          kill -INT $PROBE 2>/dev/null || true; wait $PROBE || true
+          stop $PROBE
           SCREENS=$(grep -oE -- '--display=[0-9]+' "$RUNNER_TEMP/probe.txt" | sort -u | tr '\n' ' ' || true)
           [ -n "$SCREENS" ] && echo "recording every display: $SCREENS"
           for M in $CLIPS; do
             echo "== $M"
             RECS=""
             if [ -z "$SCREENS" ]; then
-              xcrun simctl io "$UDID" recordVideo --codec=h264 --force "$FILM/$M.mp4" & RECS=$!
+              perl -e 'alarm shift; exec @ARGV' 1200 xcrun simctl io "$UDID" recordVideo --codec=h264 --force "$FILM/$M.mp4" & RECS=$!
             else
               VIDEO="$FILM/$M.mp4"
               for D in $SCREENS; do
-                xcrun simctl io "$UDID" recordVideo "$D" --codec=h264 --force "$VIDEO" & RECS="$RECS $!"
+                perl -e 'alarm shift; exec @ARGV' 1200 xcrun simctl io "$UDID" recordVideo "$D" --codec=h264 --force "$VIDEO" & RECS="$RECS $!"
                 VIDEO="$FILM/$M-display${D#--display=}.mp4"
               done
             fi
             sleep 2
-            xcodebuild test-without-building -project Ledger.xcodeproj -scheme Ledger \
+            capped 900 xcodebuild test-without-building -project Ledger.xcodeproj -scheme Ledger \
               -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath "$RUNNER_TEMP/dd" \
               -only-testing:LedgerUITests/FilmTests/$M -parallel-testing-enabled NO \
-              -resultBundlePath "$RUNNER_TEMP/$M.xcresult" > "$FILM/$M.log" 2>&1 || echo "film $M: test failed"
-            for R in $RECS; do kill -INT $R 2>/dev/null || true; done
-            for R in $RECS; do wait $R || true; done
-            xcrun xcresulttool export attachments --path "$RUNNER_TEMP/$M.xcresult" --output-path "$FILM/$M-att" || true
+              -resultBundlePath "$RUNNER_TEMP/$M.xcresult" > "$FILM/$M.log" 2>&1 || echo "film $M: test failed or ran over 15 minutes"
+            stop $RECS
+            capped 120 xcrun xcresulttool export attachments --path "$RUNNER_TEMP/$M.xcresult" --output-path "$FILM/$M-att" || true
             tail -n 30 "$FILM/$M.log" > "$FILM/$M.tail.txt"; rm "$FILM/$M.log"
           done
       - name: Backtrace of app crashes

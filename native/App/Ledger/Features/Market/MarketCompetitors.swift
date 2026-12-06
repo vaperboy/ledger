@@ -17,6 +17,11 @@ struct CompetitorMarket: Hashable, Identifiable {
     }
 }
 
+private struct CompetitorLoad: Hashable {
+    var markets: [CompetitorMarket]
+    var signedIn: Bool
+}
+
 struct PlayerCompetitorsSection: View {
     var markets: [CompetitorMarket]
     @Environment(OnlineSession.self) private var online
@@ -50,7 +55,7 @@ struct PlayerCompetitorsSection: View {
                     MBEmptyState.nothingYet(title: emptyTitle)
                 }
             }
-            .task(id: markets) { await load() }
+            .task(id: CompetitorLoad(markets: markets, signedIn: online.isSignedIn)) { await load() }
         }
     }
 
@@ -139,8 +144,9 @@ struct PlayerCompetitorsSection: View {
 
     private func load() async {
         let service = online.service
+        let wanted: [CompetitorMarket] = online.isSignedIn ? markets : []
         let found: [(String, [PlayerCompetitor]?)] = await withTaskGroup(of: (String, [PlayerCompetitor]?).self) { group in
-            for m in markets {
+            for m in wanted {
                 group.addTask {
                     let list: [PlayerCompetitor]? = try? await service.marketCompetitors(trade: m.trade, city: m.city, countryCode: m.countryCode)
                     return (m.id, list)

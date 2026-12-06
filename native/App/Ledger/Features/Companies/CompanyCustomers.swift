@@ -162,18 +162,20 @@ private struct RatioBar: View {
 
     var body: some View {
         let live: [(Double, Color)] = parts.filter { $0.0 > 0 }
-        let room: CGFloat = max(0, width - 2 * CGFloat(max(0, live.count - 1)))
-        ZStack(alignment: .leading) {
-            if track { Capsule().fill(MB.hair) }
-            HStack(spacing: MB.Space.xxs) {
-                ForEach(Array(live.enumerated()), id: \.offset) { _, part in
-                    Capsule().fill(part.1).frame(width: settled ? max(2, room * CGFloat(min(1, part.0))) : 0)
+        let total: Double = live.reduce(0) { $0 + $1.0 }
+        let room: CGFloat = max(0, width - MB.Space.xxs * CGFloat(max(0, live.count - 1)) - 2 * CGFloat(live.count))
+        Capsule()
+            .fill(track ? MB.hair : Color.clear)
+            .frame(minWidth: 0, maxWidth: .infinity)
+            .frame(height: height)
+            .overlay(alignment: .leading) {
+                HStack(spacing: MB.Space.xxs) {
+                    ForEach(Array(live.enumerated()), id: \.offset) { _, part in
+                        Capsule().fill(part.1).frame(width: settled ? 2 + room * CGFloat(part.0 / max(1, total)) : 0)
+                    }
                 }
             }
-        }
-        .frame(maxWidth: .infinity)
-        .frame(height: height)
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         .mbGaugeSettle(settled ? 1.0 : 0.0)
         .onAppear { settled = true }
     }

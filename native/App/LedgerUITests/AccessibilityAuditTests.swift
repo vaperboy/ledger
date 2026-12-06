@@ -75,7 +75,7 @@ final class AccessibilityAuditTests: XCTestCase {
     }
 
     static func describe(_ node: any XCUIElementSnapshot) -> String {
-        "\(node.elementType.rawValue)|\(node.identifier)|\(node.label)|\(String(describing: node.value))|\(NSCoder.string(for: node.frame))[" + node.children.map { describe($0) }.joined(separator: ",") + "]"
+        "\(node.elementType.rawValue)|\(node.identifier)|\(node.label)|\(String(describing: node.value))|\(String(format: "%.1f,%.1f,%.1f,%.1f", node.frame.minX, node.frame.minY, node.frame.width, node.frame.height))[" + node.children.map { describe($0) }.joined(separator: ",") + "]"
     }
 
     static func flatten(_ node: any XCUIElementSnapshot) -> [any XCUIElementSnapshot] {
