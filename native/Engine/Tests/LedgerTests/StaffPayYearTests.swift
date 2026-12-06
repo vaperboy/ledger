@@ -47,7 +47,8 @@ final class StaffPayYearTests: XCTestCase {
             print("YEAR estate seed \(seed): plans: revenue \(Int(with.rev)) wages \(Int(with.wages)) | plain salaries: revenue \(Int(without.rev)) wages \(Int(without.wages))")
             XCTAssertEqual(with.gaps, 0, "seed \(seed)"); XCTAssertEqual(without.gaps, 0)
             XCTAssertGreaterThan(with.wages, 0)
-            XCTAssertLessThan(with.wages, without.wages * 1.5, "seed \(seed): the plans do not blow up the wage bill")
+            XCTAssertGreaterThan(with.rev, 0); XCTAssertGreaterThan(without.rev, 0)
+            XCTAssertLessThan(with.wages / with.rev, without.wages / without.rev * 1.5, "seed \(seed): the plans do not blow up the wage bill against what the agents sell")
         }
     }
 

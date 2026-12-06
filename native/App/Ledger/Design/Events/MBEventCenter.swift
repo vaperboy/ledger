@@ -157,6 +157,14 @@ final class MBEventCenter {
         if openTasks.isEmpty { endHold() } else { pump() }
     }
 
+    func surfaceAlarm() {
+        guard gameOverStarted == nil, stage == nil, let a = waitingAlarms.first else { return }
+        waitingAlarms.removeFirst()
+        toasts = []
+        gridEffect = .alarmStrike(companyID: a.companyID, started: .now)
+        stage = a
+    }
+
     func resolve(_ id: String) {
         guard stage?.id == id else { return }
         if stage?.persists == true { removeStoredAlarm(id) }

@@ -11,7 +11,7 @@ struct CompaniesView: View {
     @State private var player = HomeTurnPlayer()
     @State private var barModel = HomeBarModel()
 
-    private var barSummary: NextDayBarSummary? { store.engine.map { NextDayBarSummary.make($0) } }
+    private var barSummary: NextDayBarSummary? { store.engine.map { NextDayBarSummary.make($0, hold: store.dayHold) } }
 
     private var showsDock: Bool {
         guard store.awayReport == nil else { return false }
