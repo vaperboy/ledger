@@ -10,6 +10,7 @@ struct AdVerification: Equatable, Sendable {
 @MainActor
 protocol AdProvider: AnyObject {
     var isAvailable: Bool { get }
+    func askTracking() async -> Bool
     func gatherConsent() async -> Bool
     func start(nonPersonalised: Bool) async
     func showInterstitial() async -> Bool
@@ -35,6 +36,7 @@ final class PlaceholderAdProvider: AdProvider {
         return false
         #endif
     }
+    func askTracking() async -> Bool { false }
     func gatherConsent() async -> Bool { false }
     func start(nonPersonalised: Bool) async {}
     func showInterstitial() async -> Bool { false }

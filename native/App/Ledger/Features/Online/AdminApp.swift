@@ -3,7 +3,7 @@ import Simulation
 
 struct AdminApp: View {
     enum Section: String, CaseIterable, Identifiable {
-        case prices = "Prices", limits = "Limits", gifts = "Gift codes", grant = "Grant", events = "Events", tools = "Test tools", rules = "Rules", queue = "Queue", bots = "Bots", world = "World", log = "Log"
+        case prices = "Prices", limits = "Limits", grant = "Grant", events = "Events", tools = "Test tools", rules = "Rules", queue = "Queue", bots = "Bots", world = "World", log = "Log"
         var id: String { rawValue }
     }
 
@@ -98,7 +98,6 @@ struct AdminApp: View {
         switch section {
         case .prices: AdminPricesSection(model: model, pending: $pending)
         case .limits: AdminLimitsSection(model: model, pending: $pending)
-        case .gifts: AdminGiftsSection(model: model, pending: $pending)
         case .grant: AdminGrantSection(model: model, pending: $pending)
         case .events: AdminEventsSection(model: model, pending: $pending)
         case .tools: AdminToolsSection(model: model, pending: $pending)

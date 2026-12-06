@@ -751,3 +751,15 @@ extension View {
         }
     }
 }
+
+extension ServerGiftReward {
+    var unlockables: [Unlockable] {
+        var out: [Unlockable] = []
+        if gold > 0 { out.append(.gold(gold)) }
+        for kind in BoxKind.allCases {
+            if let n = boxes[kind.rawValue], n > 0 { out += Array(repeating: Unlockable.box(kind), count: min(n, 10)) }
+        }
+        for id in items { out.append(Unlockable(itemID: id) ?? .other("A cosmetic")) }
+        return out
+    }
+}

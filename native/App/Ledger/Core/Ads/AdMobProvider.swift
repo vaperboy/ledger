@@ -20,26 +20,32 @@ final class AdMobProvider: NSObject, AdProvider, FullScreenContentDelegate {
         return v
     }
 
+    func askTracking() async -> Bool {
+        guard isAvailable else { return false }
+        var asked = 0
+        while ATTrackingManager.trackingAuthorizationStatus == .notDetermined && asked < 3 && !Task.isCancelled {
+            await untilActive()
+            try? await Task.sleep(for: .seconds(1))
+            guard UIApplication.shared.applicationState == .active else { continue }
+            _ = await ATTrackingManager.requestTrackingAuthorization()
+            asked += 1
+        }
+        return ATTrackingManager.trackingAuthorizationStatus == .authorized
+    }
+
+    private func untilActive() async {
+        while UIApplication.shared.applicationState != .active && !Task.isCancelled {
+            try? await Task.sleep(for: .milliseconds(300))
+        }
+    }
+
     func gatherConsent() async -> Bool {
-        let params = RequestParameters()
         do {
-            try await ConsentInformation.shared.requestConsentInfoUpdate(with: params)
+            try await ConsentInformation.shared.requestConsentInfoUpdate(with: RequestParameters())
             if let vc = top { try await ConsentForm.loadAndPresentIfRequired(from: vc) }
         } catch { return false }
         let status = ConsentInformation.shared.consentStatus
-        let consentOK: Bool = ConsentInformation.shared.canRequestAds && (status == .obtained || status == .notRequired)
-        let tracking: Bool = await requestTracking()
-        return consentOK && tracking
-    }
-
-    private func requestTracking() async -> Bool {
-        var waited = 0
-        while UIApplication.shared.applicationState != .active && waited < 20 {
-            try? await Task.sleep(nanoseconds: 500_000_000)
-            waited += 1
-        }
-        let status: ATTrackingManager.AuthorizationStatus = await ATTrackingManager.requestTrackingAuthorization()
-        return status == .authorized
+        return ConsentInformation.shared.canRequestAds && (status == .obtained || status == .notRequired)
     }
 
     func start(nonPersonalised: Bool) async {

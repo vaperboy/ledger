@@ -142,10 +142,7 @@ struct AdminSnapshot: Codable, Sendable {
     var audit: [AuditEntry]
 }
 
-enum AdminCodeResult: Equatable, Sendable { case granted, alreadyAdmin, invalid, locked }
-
 protocol AdminService: Sendable {
-    func redeemAdminCode(_ code: String) async throws -> AdminCodeResult
     func adminSnapshot() async throws -> AdminSnapshot
     func adminSetRule(key: String, value: Double, reason: String) async throws
     func adminDecide(id: String, approve: Bool, reason: String) async throws

@@ -628,7 +628,6 @@ final class StoreSession {
     }
     var isSupporter: Bool { server?.supporter ?? false }
     var adTerms: ServerStoreInfo.AdTerms? { server?.ads }
-    var betaRedeemed: Bool { server?.betaRedeemed ?? false }
 
     var shelf: [ShelfPick] {
         guard remote != nil else {
@@ -670,29 +669,6 @@ final class StoreSession {
     }
 
     func refreshAfterAdmin() async { await refreshServer() }
-
-    enum CodeResult: Equatable { case admin, beta(Int), gift(ServerGiftReward), alreadyAdmin, betaUsed, giftUsed, expired, owned, invalid, locked, offline }
-
-    func redeemCode(_ code: String) async -> CodeResult {
-        problem = nil
-        guard let remote else { return .offline }
-        guard let data = await run({ try await remote.online.storeRedeem(code: code) }),
-              let out = try? remote.body(ServerRedeem.self, data) else { return .offline }
-        if let snap = try? remote.snapshot(data) { adopt(snap) }
-        switch out.reason {
-        case "granted":
-            if out.kind == "admin" { return .admin }
-            if out.kind == "gift" { return .gift(out.reward ?? ServerGiftReward(gold: out.gold ?? 0, items: [], boxes: [:])) }
-            return .beta(out.gold ?? 0)
-        case "already_admin": return .alreadyAdmin
-        case "beta_used": return .betaUsed
-        case "gift_used": return .giftUsed
-        case "expired": return .expired
-        case "owned": return .owned
-        case "locked": return .locked
-        default: return .invalid
-        }
-    }
 
     enum AdGold: Equatable { case paid(Int), wait(Int), doneToday, checking, failed }
 

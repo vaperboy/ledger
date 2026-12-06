@@ -34,8 +34,6 @@ struct StoreApp: View {
     private let session = StoreSession.shared
     private let focus = StoreFocus.shared
     @State private var summary = StoreSummary()
-    @State private var showRedeem = false
-    @State private var redeemStart = ""
     @State private var showAppleCode = false
     @State private var showInfo = false
     @State private var showFreeGold = false
@@ -86,11 +84,6 @@ struct StoreApp: View {
             LootBoxInfoSheet(kind: .cabinet, others: [.grand, .elite] + BoxKind.cardPacks)
         }
         .boxStage($stageRequest)
-        .mbSheet(isPresented: $showRedeem, title: "Redeem a code", detent: .fit) {
-            RedeemCodeCard(startCode: redeemStart,
-                           onGift: { (reward: ServerGiftReward) in showRedeem = false; StorePurchase.afterPopup { store.showRewards("Gift received", reward.unlockables) } },
-                           onAppleCode: purchases.offerCodesAvailable ? { showRedeem = false; StorePurchase.afterPopup { showAppleCode = true } } : nil)
-        }
         .mbSheet(isPresented: $showFreeGold, title: "Free gold", detent: .fit) { StoreFreeGoldSection() }
         .offerCodeRedemption(isPresented: $showAppleCode) { _ in Task { await purchases.codeRedeemed() } }
     }
@@ -169,7 +162,9 @@ struct StoreApp: View {
         ProPlansView(part: .offers)
         VStack(spacing: 0) {
             MBRowStack {
-                rowButton("Redeem a code", icon: .gift, identifier: "store-redeem") { redeemStart = ""; showRedeem = true }
+                if purchases.offerCodesAvailable {
+                    rowButton("Redeem a code", icon: .gift, identifier: "store-redeem") { showAppleCode = true }
+                }
                 rowButton("Save slots", icon: .store, identifier: "store-slots") { store.push(.storeShelf) }
             }
         }

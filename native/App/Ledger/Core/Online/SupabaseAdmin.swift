@@ -1,17 +1,6 @@
 import Foundation
 
 extension SupabaseOnlineService {
-    func redeemAdminCode(_ code: String) async throws -> AdminCodeResult {
-        struct Answer: Decodable { var ok: Bool; var reason: String }
-        let a: Answer = try decode(Answer.self, try await rpcData("redeem_code", ["p_code": code]))
-        switch a.reason {
-        case "granted": return .granted
-        case "already_admin": return .alreadyAdmin
-        case "locked": return .locked
-        default: return a.ok ? .granted : .invalid
-        }
-    }
-
     func adminSnapshot() async throws -> AdminSnapshot { try decode(AdminSnapshot.self, try await rpcData("admin_overview")) }
 
     func adminSetRule(key: String, value: Double, reason: String) async throws {
@@ -34,12 +23,6 @@ extension SupabaseOnlineService {
         let c: Any = cap.map { (n: Int) -> Any in n } ?? NSNull()
         let p: Any = period.map { (t: String) -> Any in t } ?? NSNull()
         return try await rpcData("admin_set_limit", ["p_kind": kind, "p_id": id, "p_cap": c, "p_period": p])
-    }
-
-    func adminCreateGift(_ gift: AdminGiftDraft) async throws -> AdminNewGift {
-        let expiry: Any = gift.expiry.map { (d: String) -> Any in d } ?? NSNull()
-        return try decode(AdminNewGift.self, try await rpcData("admin_create_gift", [
-            "p_gold": gift.gold, "p_items": gift.items, "p_boxes": gift.boxes, "p_uses": gift.uses, "p_expiry": expiry, "p_note": gift.note]))
     }
 
     func adminFindPlayers(_ query: String) async throws -> [AdminPlayer] {
@@ -78,7 +61,6 @@ struct AdminConsole: Decodable, Sendable {
     var prices: [AdminPrice]
     var offers: [AdminOffer]
     var events: AdminEvents
-    var gifts: [AdminGift]
     var audit: [AuditEntry]
 }
 
@@ -110,36 +92,6 @@ struct AdminEvents: Decodable, Sendable {
     var sets: [EventSetRow]
 
     func title(_ id: String?) -> String { sets.first { (s: EventSetRow) -> Bool in s.id == id }?.title ?? (id ?? "None") }
-}
-
-struct AdminGift: Decodable, Sendable, Identifiable, Hashable {
-    var id: String
-    var note: String
-    var hint: String?
-    var gold: Int
-    var items: [String]
-    var boxes: [String: Int]
-    var uses: Int
-    var used: Int
-    var redeemed: Int
-    var expiresAt: Double?
-    var expired: Bool
-    var createdAt: Double
-    var by: String
-}
-
-struct AdminGiftDraft: Sendable {
-    var gold: Int
-    var items: [String]
-    var boxes: [String: Int]
-    var uses: Int
-    var expiry: String?
-    var note: String
-}
-
-struct AdminNewGift: Decodable, Sendable {
-    var code: String
-    var gifts: [AdminGift]
 }
 
 struct AdminPlayer: Decodable, Sendable, Identifiable, Hashable {

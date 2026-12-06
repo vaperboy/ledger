@@ -89,10 +89,6 @@ extension ScreenShotsTests {
             return ok(appOpen, "no Store tab")
         }
         scrolled("store", on: appOpen, why: "the Store did not open", pages: 8)
-        popup("store-redeem-code") {
-            guard storeTop() else { return "no Store tab" }
-            return ok(seekID("store-redeem", drags: 14), "no gift code row")
-        }
         popup("store-odds") {
             guard storeTop() else { return "no Store tab" }
             return ok(tapMid("box-info"), "no odds button")

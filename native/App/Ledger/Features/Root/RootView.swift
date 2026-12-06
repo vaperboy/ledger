@@ -6,6 +6,7 @@ import Simulation
 struct RootView: View {
     @Environment(GameStore.self) var store
     @Environment(OnlineSession.self) private var online
+    @Environment(AdCoordinator.self) private var ads
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.ledgerReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
@@ -33,6 +34,7 @@ struct RootView: View {
         }
         .animation(MBMotion.resolved(.fade, motion), value: store.isLoadingSave)
         .onAppear { TestHookRunner.online = online }
+        .task(id: firstScreenShown) { if firstScreenShown { await ads.askTrackingIfNeeded() } }
         .onChange(of: store.isLoadingSave) { _, loading in
             if loading { LaunchState.shared.phase = .drawing; LaunchState.shared.arrivalPending = true }
         }
@@ -77,6 +79,8 @@ struct RootView: View {
         .onChange(of: store.isAdvancing, initial: true) { _, v in MBAmbient.shared.dayTurning = v }
         .onChange(of: scenePhase, initial: true) { _, v in MBAmbient.shared.sceneActive = (v == .active) }
     }
+
+    private var firstScreenShown: Bool { LaunchState.shared.phase == .done && !store.isLoadingSave && !FoundingCenter.shared.isActive }
 }
 
 struct GameShell: View {

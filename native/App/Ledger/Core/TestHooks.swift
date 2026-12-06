@@ -15,6 +15,7 @@ final class TestHooks {
     let coachOff: Bool
     let coachUnpaced: Bool
     let noPrompts: Bool
+    let trackingPromptSkipped: Bool
     var showGameOver: Bool
     var gallerySection: String?
     var startupsPart: String?
@@ -54,6 +55,7 @@ final class TestHooks {
         coachOff = a.contains("-showcase") && a.contains("-ui-coach-off")
         coachUnpaced = a.contains("-showcase") && a.contains("-ui-coach-unpaced")
         noPrompts = a.contains("-showcase") && a.contains("-ui-no-prompts")
+        trackingPromptSkipped = a.contains("-showcase") || a.contains("-ui-no-tracking")
         showGameOver = a.contains("-showcase-gameover")
         gallerySection = nil
         startupsPart = nil

@@ -52,8 +52,6 @@ final class AccountFlowTests: XCTestCase {
         let status = try await s.accountStatus()
         XCTAssertEqual(status.isAdmin, MockOnlineService.previewAdmin)
         if !MockOnlineService.previewAdmin {
-            let r = try await s.redeemAdminCode("ANY-CODE-AT-ALL-123")
-            XCTAssertEqual(r, .invalid)
             do {
                 _ = try await s.adminSnapshot()
                 XCTFail("an ordinary account must not read the admin data")

@@ -20,7 +20,7 @@ final class PerfMetricsTests: XCTestCase {
 
     private func launch(_ arguments: [String]) {
         app = XCUIApplication()
-        app.launchArguments = arguments
+        app.launchArguments = arguments + ["-ui-no-tracking"]
         app.launch()
     }
 

@@ -9,6 +9,7 @@ final class AdCoordinator {
     @ObservationIgnored private let entitlements: Entitlements
     @ObservationIgnored private var ledger: AdLedger
     @ObservationIgnored private var readyTask: Task<Void, Never>?
+    @ObservationIgnored private var trackingTask: Task<Bool, Never>?
     private static let ledgerKey = "ledger.adLedger"
     private static let lastInterstitialKey = "ledger.ads.lastInterstitialShown"
     private static let interstitialInterval: TimeInterval = 7 * 24 * 3600
@@ -37,11 +38,21 @@ final class AdCoordinator {
         if let d = try? JSONEncoder().encode(ledger) { UserDefaults.standard.set(d, forKey: Self.ledgerKey) }
     }
 
+    @discardableResult
+    func askTrackingIfNeeded() async -> Bool {
+        guard !TestHooks.shared.trackingPromptSkipped else { return false }
+        if let t = trackingTask { return await t.value }
+        let t: Task<Bool, Never> = Task { @MainActor in await provider.askTracking() }
+        trackingTask = t
+        return await t.value
+    }
+
     private func ensureReady() async {
         if let t = readyTask { await t.value; return }
         let t: Task<Void, Never> = Task { @MainActor in
-            let personalised: Bool = await provider.gatherConsent()
-            await provider.start(nonPersonalised: AdPolicy.requestNonPersonalised(consentGranted: personalised))
+            let tracking: Bool = await askTrackingIfNeeded()
+            let consent: Bool = await provider.gatherConsent()
+            await provider.start(nonPersonalised: AdPolicy.requestNonPersonalised(consentGranted: tracking && consent))
         }
         readyTask = t
         await t.value

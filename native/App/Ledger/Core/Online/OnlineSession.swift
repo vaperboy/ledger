@@ -270,7 +270,7 @@ final class OnlineSession {
                 problem = "Signed in, but the account's game could not be loaded."
                 return
             }
-            notice = await store.restoreBackup(text: json) ?? "Signed in. The account's game is on this phone now."
+            notice = await store.restoreBackup(text: json) ?? "Signed in. The account's game is on this device now."
             lastSaveRev = try? await service.saveRevision(slot: 0)
         } else {
             await uploadGame(from: store.engine, force: true)
@@ -334,7 +334,7 @@ final class OnlineSession {
             problem = "The newer game could not be loaded."
             return
         }
-        notice = await store.restoreBackup(text: json) ?? "The newer game is on this phone now."
+        notice = await store.restoreBackup(text: json) ?? "The newer game is on this device now."
         lastSaveRev = try? await service.saveRevision(slot: 0)
     }
 

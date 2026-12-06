@@ -687,7 +687,7 @@ extension GalleryCatalog {
             online("presence", "Presence", "Online, idle and private players.") { GalleryPresenceSample() },
             GalleryEntry(id: "gallery-s11-conflict", title: "Conflicts", note: "One toast per refusal, tapped through.", changesGame: false,
                          run: { s, _ in GalleryOnlineSample.nextConflict(store: s) }),
-            GalleryEntry(id: "gallery-s11-lease", title: "Lease sheet", note: "The game is open on another phone.", changesGame: false,
+            GalleryEntry(id: "gallery-s11-lease", title: "Lease sheet", note: "The game is open on another device.", changesGame: false,
                          run: { _, _ in TestHookRunner.online?.leaseIssue = .otherDevice }),
         ])
     }

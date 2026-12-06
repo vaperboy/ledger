@@ -41,7 +41,7 @@ struct SignInButtons: View {
                         .accessibilityIdentifier("sign-in-google")
                 }
                 if online.signInOptions.isEmpty {
-                    Text("Sign-in is not available right now. Your game stays on this phone.").mbText(.caption)
+                    Text("Sign-in is not available right now. Your game stays on this device.").mbText(.caption)
                         .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -107,7 +107,7 @@ struct AccountChoiceHost: ViewModifier {
     }
 
     private var hasLocalGame: Bool { store.engine != nil || store.hasSavedGame }
-    private let leftBehind = "The online profile made on this phone is left behind."
+    private let leftBehind = "The online profile made on this device is left behind."
 
     func body(content: Content) -> some View {
         content.mbSheet(item: choice, title: { (_: AccountChoice) -> String in title }, detent: .fit) { (choice: AccountChoice) in
@@ -123,7 +123,7 @@ struct AccountChoiceHost: ViewModifier {
 
     private var confirm: some View {
         VStack(spacing: MB.Space.m) {
-            Text("Sign in to it to use that profile and its saved game on this phone. " + leftBehind).mbText(.body)
+            Text("Sign in to it to use that profile and its saved game on this device. " + leftBehind).mbText(.body)
             Button("Sign in to that account") { Task { await online.offerSwitch(.google) } }
                 .buttonStyle(MBPrimaryButtonStyle(size: .regular))
             cancel
@@ -143,7 +143,7 @@ struct AccountChoiceHost: ViewModifier {
             }
             VStack(spacing: MB.Space.s) {
                 if hasLocalGame {
-                    Button("Keep this phone's game") { Task { await online.finishSwitch(offer, loadGame: false, store: store) } }
+                    Button("Keep this device's game") { Task { await online.finishSwitch(offer, loadGame: false, store: store) } }
                         .buttonStyle(MBSecondaryButtonStyle(size: .regular))
                 }
                 Button("Load the account's game") { Task { await online.finishSwitch(offer, loadGame: true, store: store) } }
@@ -151,7 +151,7 @@ struct AccountChoiceHost: ViewModifier {
             }
         } else {
             if hasLocalGame { phoneCard }
-            Text("The account has no saved game, so this phone's game is saved to it.").mbText(.body)
+            Text("The account has no saved game, so this device's game is saved to it.").mbText(.body)
             Button("Switch to this account") { Task { await online.finishSwitch(offer, loadGame: false, store: store) } }
                 .buttonStyle(MBPrimaryButtonStyle(size: .regular))
         }
@@ -161,7 +161,7 @@ struct AccountChoiceHost: ViewModifier {
 
     private var phoneCard: some View {
         let summary: SaveSummary? = store.currentSaveSummary()
-        return careerCard(title: "This phone") {
+        return careerCard(title: "This device") {
             if let summary {
                 Text(summary.playerName).mbText(.name)
                 Text("Week \(summary.week + 1)").mbText(.caption)

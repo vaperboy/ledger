@@ -14,7 +14,7 @@ struct AdminAccessView: View {
         }
         .scrollIndicators(.hidden).noSidewaysDrag()
         .accessibilityIdentifier("admin-access")
-        .mbScreen(title: "Administrator access", subtitle: "One-time code", accent: PhoneApp.admin.mbAccent)
+        .mbScreen(title: "Administrator access", accent: PhoneApp.admin.mbAccent)
     }
 
     private var granted: some View {
@@ -23,7 +23,7 @@ struct AdminAccessView: View {
                 MBGlyphView(glyph: MBGlyph.check, size: MB.Icon.l, tint: MB.gain)
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
                     Text("This account is an administrator").mbText(.cardTitle, color: MB.ink)
-                    Text("Prices, limits, gift codes, grants, events, world rules, bots and the log are in the Admin app on your phone.").mbText(.caption, color: MB.inkSoft)
+                    Text("Prices, limits, grants, events, world rules, bots and the log are in the Admin app on your phone.").mbText(.caption, color: MB.inkSoft)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -36,13 +36,8 @@ struct AdminAccessView: View {
     }
 
     private var entry: some View {
-        VStack(alignment: .leading, spacing: MB.Space.m) {
-            MBInfoLine("Enter your one-time administrator code in the Store.", title: "Administrator code",
-                     full: "The owner of the game gives out an administrator code. It works once. Type it in the Store under Redeem gift code, at the top of the Store page.", tint: MB.inkSoft)
-                .accessibilityIdentifier("admin-code-where")
-            Button("Open the Store") { store.selectTab(.custom) }
-                .buttonStyle(MBQuietButtonStyle())
-                .accessibilityIdentifier("admin-open-store")
-        }
+        MBInfoLine("This account is not an administrator.", title: "Administrator access",
+                 full: "The owner of the game makes an account an administrator on the server. Nothing typed in the app grants it.", tint: MB.inkSoft)
+            .accessibilityIdentifier("admin-not-granted")
     }
 }

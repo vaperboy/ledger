@@ -55,7 +55,7 @@ final class ScreenShotsTests: FeatureTourCase {
         let test: String = name.components(separatedBy: " test").last.map { (t: String) -> String in String(t.prefix(while: { $0 != "_" })) } ?? "X"
         testDeadline = Date().addingTimeInterval(13 * 60)
         if fresh && !Self.firstRunAllowed { return }
-        app.launchArguments = fresh ? [] : Self.showcaseArguments + Self.extraArguments(for: test)
+        app.launchArguments = fresh ? ["-ui-no-tracking"] : Self.showcaseArguments + Self.extraArguments(for: test)
         let began: Date = Date()
         app.launch()
         let launched: Int = Int(Date().timeIntervalSince(began))

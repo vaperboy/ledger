@@ -79,12 +79,6 @@ actor MockOnlineService: OnlineService {
 
     static let linkRewardGold = 20
 
-    func redeemAdminCode(_ code: String) async throws -> AdminCodeResult {
-        await pause()
-        try requireAccount()
-        return Self.previewAdmin ? .alreadyAdmin : .invalid
-    }
-
     func adminSnapshot() async throws -> AdminSnapshot {
         await pause()
         try requireAdmin()

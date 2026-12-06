@@ -110,14 +110,6 @@ final class AdminModel {
         }
     }
 
-    func createGift(_ draft: AdminGiftDraft) async -> String? {
-        var code: String?
-        await change("Gift code made. Copy it now: it is shown only this once.") { (s: SupabaseOnlineService) in
-            code = try await s.adminCreateGift(draft).code
-        }
-        return code
-    }
-
     func findPlayers(_ query: String) async -> [AdminPlayer] {
         guard let server else { return [] }
         do {
