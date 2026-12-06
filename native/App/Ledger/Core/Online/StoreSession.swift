@@ -111,7 +111,7 @@ final class StoreSession {
     }
 
     private func problemText(_ error: Error) -> String {
-        if case OnlineError.rejected(let key) = error { return ConflictVoice.voice(serverKey: key, amount: "", context: .none).text }
+        if case OnlineError.rejected(let key) = error { return key.contains(" ") ? key : ConflictVoice.voice(serverKey: key, amount: "", context: .none).text }
         return (error as? LocalizedError)?.errorDescription ?? ConflictVoice.transport(.timedOut).text
     }
 
