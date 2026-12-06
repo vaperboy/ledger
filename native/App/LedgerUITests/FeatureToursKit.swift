@@ -349,23 +349,29 @@ class FeatureTourCase: XCTestCase {
         let tree: TreeNode = readTree()
         let w: CGRect = windowRect(tree)
         var out: [Hit] = []
-        func visit(_ n: TreeNode, _ inH: Bool, _ inP: Bool, _ inClip: CGRect) {
+        func boxed(_ f: CGRect, _ boxes: [CGRect]) -> CGRect {
+            boxes.filter { (b: CGRect) -> Bool in
+                f.height <= b.height && f.minX >= b.minX - 1 && f.maxX <= b.maxX + 1
+            }.reduce(CGRect.infinite) { (r: CGRect, b: CGRect) -> CGRect in r.isInfinite ? b : r.intersection(b) }
+        }
+        func visit(_ n: TreeNode, _ inH: Bool, _ inP: Bool, _ inBoxes: [CGRect]) {
             let f: CGRect = n.frame
             var h: Bool = inH
             var p: Bool = inP
-            var clip: CGRect = inClip
+            var boxes: [CGRect] = inBoxes
             if n.type == .scrollView || n.type == .collectionView || n.type == .table {
                 if n.children.contains(where: { (c: TreeNode) -> Bool in c.frame.maxX > f.maxX + 2 || c.frame.minX < f.minX - 2 }) { h = true }
                 if f.height >= 160 { p = true }
-                if !f.isNull, !f.isInfinite, f.width >= 1, f.height >= 1 { clip = clip.isInfinite ? f : clip.intersection(f) }
+                if !f.isNull, !f.isInfinite, f.width >= 1, f.height >= 1 { boxes.append(f) }
             }
+            let clip: CGRect = boxed(f, boxes)
             if n.type == .staticText, !n.label.isEmpty, f.isNull || f.width < 1 || f.height < 1 { zeroTexts.insert(String(n.label.prefix(40))) }
             if !f.isNull, !f.isInfinite, f.width >= 1, f.height >= 1, f.maxX > w.minX + 1, f.minX < w.maxX - 1, f.maxY > w.minY, f.minY < w.maxY {
                 out.append(Hit(id: n.id, label: n.label, value: n.value, frame: f, type: n.type, selected: n.selected, enabled: n.enabled, hScroll: h, inPane: p, clip: clip))
             }
-            for c in n.children { visit(c, h, p, clip) }
+            for c in n.children { visit(c, h, p, boxes) }
         }
-        visit(tree, false, false, .infinite)
+        visit(tree, false, false, [])
         return out
     }
 
@@ -540,7 +546,9 @@ class FeatureTourCase: XCTestCase {
 
     @discardableResult
     func touch(_ h: Hit) -> Bool {
-        let r: CGRect = h.shown.intersection(win())
+        let whole: CGRect = h.frame.intersection(win())
+        let seen: CGRect = h.shown.intersection(win())
+        let r: CGRect = !whole.isNull && !seen.isNull && seen.contains(CGPoint(x: whole.midX, y: whole.midY)) ? whole : seen
         guard !r.isNull, r.width >= 1, r.height >= 1 else { return false }
         if h.type == .button || h.type == .cell {
             let key: String = h.name
