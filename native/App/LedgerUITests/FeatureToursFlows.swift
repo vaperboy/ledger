@@ -271,9 +271,10 @@ extension FeatureToursTests {
             guard let next = answerInPane({ (h: Hit) -> Bool in h.type == .button && h.label.hasPrefix("Continue") }, wait: 4), touch(next) else { return .fail("no Continue on the amount step") }
             guard tapLabel("Use ", wait: 6) else { return .fail("the agreement asks for no name") }
             var papers = 0
-            while papers < 3 && !onScreenText("Sign the loan") {
+            let signs: (Hit) -> Bool = { (h: Hit) -> Bool in h.type == .button && h.label.hasPrefix("Sign the loan") }
+            while papers < 3 && find(signs) == nil && !has("chat-hold-sign") {
                 guard find(wait: 3, { $0.id.hasPrefix("chat-answer-") && $0.type == .button }) != nil else { break }
-                let answers: [Hit] = hits().filter { $0.id.hasPrefix("chat-answer-") && $0.type == .button }
+                let answers: [Hit] = hits().filter { $0.id.hasPrefix("chat-answer-") && $0.type == .button && !signs($0) }
                     .sorted { (a: Hit, b: Hit) -> Bool in (Int(a.id.dropFirst(12)) ?? 0) < (Int(b.id.dropFirst(12)) ?? 0) }
                 guard let strongest = answers.last else { break }
                 touch(strongest)
@@ -281,7 +282,7 @@ extension FeatureToursTests {
                 pause(0.5)
             }
             var problems: [String] = rawProblems("loan chat")
-            guard tapLabel("Sign the loan", wait: 4) else { return .fail("no 'Sign the loan' after the papers") }
+            guard has("chat-hold-sign") || tapLabel("Sign the loan", wait: 4) else { return .fail("no 'Sign the loan' after the papers") }
             guard let sign = find(wait: 3, { $0.id == "chat-hold-sign" }) else { return .fail("Sign the loan shows no hold button") }
             if case .fail(let m) = primaryInView("chat-hold-sign") { problems.append(m) }
             _ = hold(sign, 1.6)

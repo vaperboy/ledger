@@ -543,6 +543,14 @@ class FeatureTourCase: XCTestCase {
         return h
     }
 
+    func pageBackUp(until shown: (Hit) -> Bool) {
+        let w: CGRect = win()
+        for _ in 0..<8 {
+            if let h = find(shown), h.frame.minY >= band(hits()).top - 60 { return }
+            dragPage(380, x: w.minX + 12)
+        }
+    }
+
     func tabBarCovered() -> Bool {
         let tab: XCUIElement = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'tab-'")).firstMatch
         return tab.exists && !tab.isHittable
@@ -820,7 +828,9 @@ class FeatureTourCase: XCTestCase {
 
     func factoryDeskShows() -> Bool {
         guard tapID("company-tab-sales", wait: 3) else { return false }
-        return bringIn({ (h: Hit) -> Bool in h.id.hasPrefix("desk-") }, wait: 4, search: true) != nil
+        guard bringIn({ (h: Hit) -> Bool in h.id.hasPrefix("desk-") }, wait: 4, search: true) != nil else { return false }
+        pageBackUp { (h: Hit) -> Bool in h.id.hasPrefix("sales-part-") }
+        return true
     }
 
     @discardableResult
