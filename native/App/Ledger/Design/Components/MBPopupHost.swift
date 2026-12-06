@@ -188,20 +188,36 @@ struct MBPopupLayer: View {
         return MBPopupQueue.visible(sorted.map { (e: MBPopupEntry) -> MBPopupQueue.Item in e.item })
     }
 
+    static func stack(of entries: [MBPopupEntry]) -> [MBPopupEntry] {
+        guard let top = topKey(of: entries) else { return [] }
+        let beneath: [MBPopupEntry] = entries
+            .filter { (e: MBPopupEntry) -> Bool in e.priority == .panel && e.key != top }
+            .sorted { (a: MBPopupEntry, b: MBPopupEntry) -> Bool in a.seq < b.seq }
+        return beneath + entries.filter { (e: MBPopupEntry) -> Bool in e.key == top }
+    }
+
     static func drawnKeys(_ host: MBPopupHost) -> [String] {
-        topKey(of: host.drawnEntries()).map { (k: String) -> [String] in [k] } ?? []
+        stack(of: host.drawnEntries()).map { (e: MBPopupEntry) -> String in e.key }
     }
 
     var body: some View {
         let all: [MBPopupEntry] = host.drawnEntries()
         let top: String? = Self.topKey(of: all)
-        let topEntry: MBPopupEntry? = all.first { (e: MBPopupEntry) -> Bool in e.key == top }
+        let drawn: [MBPopupEntry] = Self.stack(of: all)
+        let depth: Double = Double(drawn.count)
         return ZStack {
             if top != nil {
-                MB.scrim.ignoresSafeArea().allowsHitTesting(false).transition(.opacity.animation(MBMotion.timed(.easeOut, 0.2)))
+                MB.scrim.ignoresSafeArea().allowsHitTesting(false).transition(.opacity.animation(MBMotion.timed(.easeOut, 0.2))).zIndex(depth - 0.5)
             }
-            if let e = topEntry {
-                entryView(e).id(e.key).transition(transition(for: e)).zIndex(1)
+            ForEach(Array(drawn.enumerated()), id: \.element.key) { (layer: EnumeratedSequence<[MBPopupEntry]>.Element) in
+                let e: MBPopupEntry = layer.element
+                let n: Int = layer.offset
+                let covered: Bool = e.key != top
+                entryView(e)
+                    .allowsHitTesting(!covered)
+                    .accessibilityHidden(covered)
+                    .transition(transition(for: e))
+                    .zIndex(covered ? Double(n) : depth)
             }
         }
         .animation(nil, value: top)

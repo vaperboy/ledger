@@ -314,7 +314,7 @@ extension FeatureToursTests {
             let before: String = readout()
             touch(sw)
             pause(1)
-            if tapWhere(wait: 2, { (h: Hit) -> Bool in h.type == .button && h.label.hasPrefix("Spend it") }) { pause(1) }
+            if tapWhere(wait: 2, { (h: Hit) -> Bool in h.type == .button && h.label.hasPrefix("Spend it") }) { log.note("marketing asked to confirm the spend; tapped Spend it"); pause(1) }
             let on: Bool = find(wait: 1, { toggle($0) && $0.value == "On" }) != nil
             if !on {
                 log.note("marketing after tapping '\(sw.label)' at \(rectText(sw.frame)): " + hits().filter { (h: Hit) -> Bool in toggle(h) && !h.value.isEmpty }.map { (h: Hit) -> String in "'\(h.label)'=\(h.value)\(h.enabled ? "" : " disabled")" }.joined(separator: " "))
