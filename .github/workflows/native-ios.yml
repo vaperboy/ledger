@@ -500,24 +500,51 @@ jobs:
             done
             for P in "$@"; do kill -KILL "$P" 2>/dev/null || true; wait "$P" 2>/dev/null || true; done
           }
-          perl -e 'alarm shift; exec @ARGV' 60 xcrun simctl io "$UDID" recordVideo --codec=h264 --force "$RUNNER_TEMP/probe.mp4" > "$RUNNER_TEMP/probe.txt" 2>&1 & PROBE=$!
+          clear_recordings() {
+            pkill -INT -f "simctl io $UDID recordVideo" 2>/dev/null || true
+            for _ in $(seq 1 20); do
+              pgrep -f "simctl io $UDID recordVideo" > /dev/null || break
+              sleep 0.5
+            done
+            pkill -KILL -f "simctl io $UDID recordVideo" 2>/dev/null || true
+          }
+          reboot_sim() {
+            echo "recording still stuck: rebooting the simulator"
+            capped 120 xcrun simctl shutdown "$UDID" || true
+            capped 180 xcrun simctl boot "$UDID" || true
+            capped 300 xcrun simctl bootstatus "$UDID" -b || true
+          }
+          start_recorders() {
+            RECS=""
+            rm -f "$RUNNER_TEMP"/rec-*.txt
+            if [ -z "$SCREENS" ]; then
+              capped 1200 xcrun simctl io "$UDID" recordVideo --codec=h264 --force "$FILM/$M.mp4" > "$RUNNER_TEMP/rec-0.txt" 2>&1 & RECS=$!
+            else
+              VIDEO="$FILM/$M.mp4"
+              for D in $SCREENS; do
+                capped 1200 xcrun simctl io "$UDID" recordVideo "$D" --codec=h264 --force "$VIDEO" > "$RUNNER_TEMP/rec-${D#--display=}.txt" 2>&1 & RECS="$RECS $!"
+                VIDEO="$FILM/$M-display${D#--display=}.mp4"
+              done
+            fi
+            sleep 2
+            for P in $RECS; do kill -0 "$P" 2>/dev/null || return 1; done
+            ! grep -qi "already in progress" "$RUNNER_TEMP"/rec-*.txt
+          }
+          clear_recordings
+          capped 60 xcrun simctl io "$UDID" recordVideo --codec=h264 --force "$RUNNER_TEMP/probe.mp4" > "$RUNNER_TEMP/probe.txt" 2>&1 & PROBE=$!
           sleep 3
           stop $PROBE
           SCREENS=$(grep -oE -- '--display=[0-9]+' "$RUNNER_TEMP/probe.txt" | sort -u | tr '\n' ' ' || true)
           [ -n "$SCREENS" ] && echo "recording every display: $SCREENS"
           for M in $CLIPS; do
             echo "== $M"
-            RECS=""
-            if [ -z "$SCREENS" ]; then
-              perl -e 'alarm shift; exec @ARGV' 1200 xcrun simctl io "$UDID" recordVideo --codec=h264 --force "$FILM/$M.mp4" & RECS=$!
-            else
-              VIDEO="$FILM/$M.mp4"
-              for D in $SCREENS; do
-                perl -e 'alarm shift; exec @ARGV' 1200 xcrun simctl io "$UDID" recordVideo "$D" --codec=h264 --force "$VIDEO" & RECS="$RECS $!"
-                VIDEO="$FILM/$M-display${D#--display=}.mp4"
-              done
+            clear_recordings
+            if ! start_recorders; then
+              stop $RECS
+              clear_recordings
+              reboot_sim
+              start_recorders || echo "film $M: recorder did not start after a reboot"
             fi
-            sleep 2
             : > "$FILM/$M.log"
             "$GITHUB_WORKSPACE/native/tools/ci/hang-watch.sh" "$FILM/$M.log" "$FILM/hang/$M" 60 3 &
             WATCH=$!
