@@ -820,7 +820,7 @@ class FeatureTourCase: XCTestCase {
 
     func factoryDeskShows() -> Bool {
         guard tapID("company-tab-sales", wait: 3) else { return false }
-        return find(wait: 4, { (h: Hit) -> Bool in h.id.hasPrefix("desk-") }) != nil
+        return bringIn({ (h: Hit) -> Bool in h.id.hasPrefix("desk-") }, wait: 4, search: true) != nil
     }
 
     @discardableResult

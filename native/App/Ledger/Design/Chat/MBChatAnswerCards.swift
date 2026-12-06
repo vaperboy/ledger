@@ -40,13 +40,15 @@ struct MBChatAnswerCards: View {
                 holdCard(held)
             } else {
                 let pinned: MBChatOption? = Self.pinned(options)
+                let listed: [MBChatOption] = options.filter { (o: MBChatOption) -> Bool in o.id != pinned?.id }
                 ScrollView {
                     VStack(spacing: MB.Space.gutter) {
-                        ForEach(options.filter { (o: MBChatOption) -> Bool in o.id != pinned?.id }) { (o: MBChatOption) in card(o) }
+                        ForEach(listed) { (o: MBChatOption) in card(o) }
                     }
                 }
                 .scrollBounceBehavior(.basedOnSize)
-                .frame(maxHeight: (cardHeight + MB.Space.gutter) * CGFloat(Self.visibleLimit) - MB.Space.gutter)
+                .frame(minHeight: pinned == nil ? nil : (cardHeight + MB.Space.gutter) * CGFloat(min(listed.count, 2)) - MB.Space.gutter,
+                       maxHeight: (cardHeight + MB.Space.gutter) * CGFloat(Self.visibleLimit) - MB.Space.gutter)
                 if let pinned { card(pinned) }
             }
         }

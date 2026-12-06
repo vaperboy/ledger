@@ -8,6 +8,8 @@ n=0
 last_size=-1
 last_change=$(date +%s)
 sampled_at=0
+until grep -qE "Test Suite|Test Case" "$LOG" 2>/dev/null; do sleep 5; done
+last_change=$(date +%s)
 while [ "$n" -lt "$MAX" ]; do
   sleep 5
   size=$(stat -f %z "$LOG" 2>/dev/null || stat -c %s "$LOG" 2>/dev/null || echo 0)

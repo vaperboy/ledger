@@ -118,7 +118,7 @@ extension FeatureToursTests {
             if !missing.isEmpty { return .fail("missing on the sales desk: " + missing.joined(separator: ", ")) }
             return health("factory sales desk")
         }
-        roundTrip("factory sales desk: the price sheet opens and closes back to the desk", prepare: { openFactorySales() }) { tapWhere(wait: 3, orderButton("desk-price-")) }
+        roundTrip("factory sales desk: the price sheet opens and closes back to the desk", prepare: { openFactorySales() }) { tapWhere(wait: 3, search: true, orderButton("desk-price-")) }
         step("factory sales desk: Counter sends a price back and the request waits") {
             guard openFactorySales() else { return .skip("factory Sales not reachable") }
             let before: Int = listed("desk-counter-", excluding: ["field", "send"]).count
