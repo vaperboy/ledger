@@ -40,7 +40,8 @@
   },
   "skires": {
    "Dc": 3039.6898,
-   "capD": 3576.1056
+   "capD": 3576.1056,
+   "ticket": 450
   },
   "indoorski": {
    "Dc": 5752.4423,
@@ -148,7 +149,7 @@
   "carrepair": 2.4,
   "factory": 2.3,
   "grocery": 1.9,
-  "hardware": 2.3,
+  "hardware": 2.0,
   "hotel": 2.3,
   "kiosk": 1.45,
   "pcbang": 5.28,
@@ -163,7 +164,7 @@
   "airline": 4.2,
   "indoorski": 5.0,
   "furniture": 5.0,
-  "courier": 3.5,
+  "courier": 3.2,
   "travel": 3.0,
   "insbroker": 3.4,
   "finbroker": 2.3,
