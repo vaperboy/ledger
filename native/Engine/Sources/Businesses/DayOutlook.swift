@@ -18,6 +18,9 @@ public struct DayOutlook: Equatable, Sendable {
     var used: Double
     var cumulative: Double
     var tradingDays: Double
+    var demand: Double = 0
+
+    public var typical: Double { demand / max(1, tradingDays) }
 
     public var expectedRevenue: Double { (arrivals + carried) * price }
 
@@ -55,7 +58,7 @@ public extension DailyTrade {
                               shelf: goods ? Shelf.openingStock(co, bd, weekday: wd, demand: u.demand.customers) : nil,
                               stockFactor: u.stockFactor, price: u.price, unitCost: u.unitCost, goods: goods,
                               weeklyCapacity: goods && !servedFamilies.contains(bd.family) ? nil : cap * stretch, carry: log.carry, used: log.units,
-                              cumulative: log.cumulativeRoom ?? 0, tradingDays: tradingDays)
+                              cumulative: log.cumulativeRoom ?? 0, tradingDays: tradingDays, demand: u.demand.customers)
         }
         return nil
     }

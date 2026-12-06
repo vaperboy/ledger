@@ -140,7 +140,7 @@ final class DayLoopTests: XCTestCase {
             for option in card.options {
                 let detail = option["d"].string
                 XCTAssertTrue(detail.hasPrefix("About "), detail)
-                XCTAssertTrue(detail.contains("customers") || detail.contains("profit") || detail.contains("no change"), detail)
+                XCTAssertTrue(detail.contains("customer") || detail.contains("profit") || detail.contains("no change"), detail)
                 checked += 1
             }
         }
@@ -179,9 +179,9 @@ final class DayLoopTests: XCTestCase {
         }
         XCTAssertFalse(lines.isEmpty)
         for l in lines {
-            XCTAssertNotNil(l.range(of: "^[A-Za-z ]+: (no change|no sell-out|[+\u{2212}]\\d+ customers|[+\u{2212}]\\S*\\d)", options: .regularExpression), l)
+            XCTAssertNotNil(l.range(of: "^[A-Za-z ]+: (no change|no sell-out|[+\u{2212}]\\d+ customers?|[+\u{2212}]\\S*\\d)", options: .regularExpression), l)
         }
-        XCTAssertTrue(lines.contains { $0.contains("customers") })
+        XCTAssertTrue(lines.contains { $0.contains("customer") })
     }
 
     func testTheLineFormatsTheTwoShapesTheDesignNames() throws {
@@ -217,23 +217,66 @@ final class DayLoopTests: XCTestCase {
         XCTAssertGreaterThan(topTotal, bottomTotal, "top \(topTotal) bottom \(bottomTotal)")
     }
 
-    func testShownMovesAreCloseCallsAndQuietDaysGetNoCard() throws {
-        var checked = 0
-        var quiet = 0
-        for seed in 50..<80 {
-            let (e, ids) = try world(seed)
-            guard let co = e.state.company(ids[0]), let bd = e.data.catalog[co.type],
-                  let o = DailyTrade.outlook(e.state, co, bd, data: e.data, fromToday: false) else { continue }
-            let shown = DayMoves.shown(o)
-            if shown.isEmpty { quiet += 1; XCTAssertNil(e.dayCard, "seed \(seed): nothing worth asking, no card"); continue }
-            let values = shown.map { DayMoves.value($0, o) }
-            let top = values.max() ?? 0
-            XCTAssertGreaterThanOrEqual(shown.count, 2)
-            XCTAssertGreaterThanOrEqual(top, DayMoves.quietShare * o.expectedRevenue)
-            for v in values { XCTAssertGreaterThanOrEqual(v, top - max(DayMoves.bandShare * o.expectedRevenue, DayMoves.bandOfBest * top) - 1e-9) }
-            checked += 1
+    private func outlook(arrivals: Double, shelf: Double? = nil, goods: Bool = false, capacity: Double? = nil, demand: Double) -> DayOutlook {
+        DayOutlook(daysAhead: 0, arrivals: arrivals, carried: 0, shelf: shelf, stockFactor: 1, price: 50, unitCost: 20, goods: goods,
+                   weeklyCapacity: capacity, carry: 0, used: 0, cumulative: 0, tradingDays: 7, demand: demand)
+    }
+
+    func testThePairFollowsTheDaysSituation() {
+        let low = outlook(arrivals: 40, shelf: 10, goods: true, demand: 280)
+        XCTAssertEqual(DaySituation.of(low), .lowStock)
+        XCTAssertTrue(DayMoves.pair(low).contains(.extraStock), "\(DayMoves.pair(low))")
+        let busy = outlook(arrivals: 60, capacity: 300, demand: 420)
+        XCTAssertEqual(DaySituation.of(busy), .busy)
+        XCTAssertFalse(Set(DayMoves.pair(busy)).isDisjoint(with: [.extraShift, .openLate]), "\(DayMoves.pair(busy))")
+        let strong = outlook(arrivals: 60, demand: 280)
+        XCTAssertEqual(DaySituation.of(strong), .strong)
+        XCTAssertTrue(DayMoves.pair(strong).contains(.priceRise), "\(DayMoves.pair(strong))")
+        let quiet = outlook(arrivals: 25, demand: 280)
+        XCTAssertEqual(DaySituation.of(quiet), .quiet)
+        XCTAssertEqual(Set(DayMoves.pair(quiet)), [.flyers, .priceCut])
+        for o in [low, busy, strong, quiet] {
+            let first = DayMoves.pair(o)
+            XCTAssertEqual(first.count, 2)
+            let next = DayMoves.pair(o, last: Set(first))
+            XCTAssertEqual(next.count, 2)
+            XCTAssertNotEqual(Set(next), Set(first), "the same day twice still changes the pair")
         }
-        XCTAssertGreaterThan(checked, 5)
+    }
+
+    func testCardsChangeTheirPairFromOneCardToTheNext() throws {
+        for (seed, trade) in [(13, "bakery"), (11, "cafe"), (12, "barber")] {
+            var (e, _) = try world(seed, trade: trade)
+            var pairs: [Set<String>] = []
+            for _ in 0..<40 {
+                if let card = e.dayCard {
+                    pairs.append(Set(card.value("data")["moves"].array.map { $0.string }))
+                    XCTAssertEqual(card.options.count, 2)
+                    _ = e.answerDecision(messageID: card.id, option: 0)
+                }
+                e.nextDay()
+            }
+            XCTAssertGreaterThanOrEqual(pairs.count, 4, trade)
+            for k in pairs.indices.dropFirst() { XCTAssertNotEqual(pairs[k], pairs[k - 1], "\(trade) card \(k)") }
+            XCTAssertGreaterThanOrEqual(Set(pairs).count, 3, "\(trade): \(pairs)")
+            XCTAssertTrue(pairs.contains { $0 != ["flyers", "priceCut"] }, trade)
+        }
+    }
+
+    func testOneCustomerIsSingular() throws {
+        XCTAssertEqual(DayMoves.customers(1, more: true), "1 more customer")
+        XCTAssertEqual(DayMoves.customers(3, more: true), "3 more customers")
+        XCTAssertEqual(DayMoves.customers(1, more: false), "1 fewer customer")
+        let cur = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 1).homeCurrency
+        XCTAssertEqual(DayLoop.line(move: "Flyers", by: "", customers: 1, money: 0, soldOutAvoided: false, currency: cur), "Flyers: +1 customer")
+        for (seed, trade) in [(11, "cafe"), (12, "barber"), (13, "bakery"), (14, "cleaning")] {
+            let (e, _) = try world(seed, trade: trade)
+            guard let card = e.dayCard else { continue }
+            for option in card.options {
+                XCTAssertNil(option["d"].string.range(of: "\\+\\d+ customer|\\b1 (more|fewer) customers", options: .regularExpression), option["d"].string)
+            }
+            XCTAssertNil(card.body.range(of: "\\b1 customers", options: .regularExpression), card.body)
+        }
     }
 
     func testEveryMoveCostsSomethingReal() {

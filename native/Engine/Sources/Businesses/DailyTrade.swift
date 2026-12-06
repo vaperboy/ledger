@@ -216,7 +216,7 @@ public enum DailyTrade {
         var extra: Double = D * s * mods.arrivals
         if mods.arrivals > 0 && s > 0 && D > 0 { extra = max(extra, mods.minArrivals) }
         if mods.fillStock && !shelfOn { extra += D * s * (1 - stockFactor) }
-        L.queue = max(0, L.queue + extra.rounded())
+        L.queue = SalesItems.rangeFactor(co, bd) > 0 ? max(0, L.queue + extra.rounded()) : 0
         L.capacity = max(0, cap)
         var room: Double
         if L.capacity! <= 0 { room = 0 }

@@ -294,7 +294,7 @@ struct CompanySalesDesk: View {
     }
 
     private func pricesSection(_ s: SalesDeskPageSummary, _ cur: Currency) -> some View {
-        section("Price list") {
+        section("Wholesale prices") {
             ForEach(Array(s.prices.enumerated()), id: \.element.id) { (n: Int, p: SalesDeskPageSummary.Price) in
                 if n > 0 { MBHairline().padding(.leading, MBRowMetrics.separatorInset) }
                 Button { sheet = .price(p.id) } label: {

@@ -105,7 +105,7 @@ public enum DayMove: String, CaseIterable, Sendable {
         let customers: Int = Int(saturating: (f.units - idle.units).rounded())
         let money: Double = jsRound(f.net - idle.net)
         var parts: [String] = []
-        if customers != 0 { parts.append((customers > 0 ? "+" : "\u{2212}") + "\(abs(customers)) customers") }
+        if customers != 0 { parts.append(DayMoves.customers(abs(customers), more: customers > 0)) }
         if abs(money) >= 1 { parts.append(cur.display(money, signed: true) + " profit") }
         if parts.isEmpty { parts.append("no change") }
         let costLine: String = c > 0 ? " Costs " + cur.display(c) + "." : ""
@@ -114,16 +114,30 @@ public enum DayMove: String, CaseIterable, Sendable {
 }
 
 public enum DaySituation: String, Sendable {
-    case quiet, busy, full, lowStock, steady
+    case quiet, busy, full, lowStock, strong, steady
+
+    static let strongShare = 1.1
+    static let quietShare = 0.9
 
     public static func of(_ o: DayOutlook) -> DaySituation {
         if let room = o.room, room < 1 { return .full }
         if let shelf = o.shelf, shelf < o.arrivals * 0.9 { return .lowStock }
         if o.goods && o.shelf == nil && o.stockFactor < 0.85 { return .lowStock }
-        guard let room = o.room else { return .steady }
-        if o.arrivals + o.carried > room * 1.05 { return .busy }
-        if o.arrivals + o.carried < room * 0.8 { return .quiet }
+        if let room = o.room, o.arrivals + o.carried > room * 1.05 { return .busy }
+        if o.typical > 0 { return o.arrivals > o.typical * strongShare ? .strong : o.arrivals < o.typical * quietShare ? .quiet : .steady }
+        if let room = o.room, o.arrivals + o.carried < room * 0.8 { return .quiet }
         return .steady
+    }
+
+    public var leads: [DayMove] {
+        switch self {
+        case .full: return [.openLate, .extraShift, .priceRise]
+        case .busy: return [.extraShift, .openLate, .priceRise]
+        case .lowStock: return [.extraStock, .priceRise]
+        case .strong: return [.priceRise, .extraStock, .extraShift, .openLate]
+        case .quiet: return [.flyers, .priceCut]
+        case .steady: return [.flyers, .priceRise, .extraStock, .priceCut, .extraShift]
+        }
     }
 }
 
@@ -137,6 +151,7 @@ public enum DayMoves {
         public var move: DayMove?
         public var by: String
         public var press: Bool
+        public var options: [DayMove] = []
     }
 
     static func people(_ s: GameState, _ co: Company) -> String {
@@ -160,7 +175,7 @@ public enum DayMoves {
         var extra: Double = o.arrivals * mods.arrivals
         if mods.arrivals > 0 && o.arrivals > 0 { extra = max(extra, mods.minArrivals) }
         if mods.fillStock && !shelfOn { extra += o.arrivals * (1 - o.stockFactor) }
-        let arrivals: Double = base + max(0, extra.rounded())
+        let arrivals: Double = max(0, base + extra.rounded())
         let limit: Double = min(o.room(factor: mods.roomFactor) ?? .infinity, o.shelf.map { $0 + mods.shelfAdd } ?? .infinity)
         let units: Double = expectedServed(arrivals: arrivals, carried: o.carried, limit: limit)
         return (units, units * (o.price * mods.priceFactor - o.unitCost) - cost)
@@ -179,12 +194,12 @@ public enum DayMoves {
 
     public static func expectedGross(_ m: DayMove, _ o: DayOutlook) -> Double { expected(m.mods(o), cost: m.cost(o), o) }
 
-    public static func value(_ m: DayMove, _ o: DayOutlook) -> Double {
-        expectedGross(m, o) - expected(.none, cost: 0, o) + m.lastingValue(o)
-    }
+    public static func value(_ m: DayMove, _ o: DayOutlook) -> Double { gain(m, o) + m.lastingValue(o) }
+
+    public static func gain(_ m: DayMove, _ o: DayOutlook) -> Double { expectedGross(m, o) - expected(.none, cost: 0, o) }
 
     public static func ranked(_ o: DayOutlook) -> [DayMove] {
-        DayMove.allCases.filter { (m: DayMove) -> Bool in m.offered(o) && abs(value(m, o)) > 1e-6 }.sorted { (a: DayMove, b: DayMove) -> Bool in
+        DayMove.allCases.filter { (m: DayMove) -> Bool in m.offered(o) && (abs(gain(m, o)) > 1e-6 || abs(value(m, o)) > 1e-6) }.sorted { (a: DayMove, b: DayMove) -> Bool in
             let x: Double = value(a, o), y: Double = value(b, o)
             return x != y ? x > y : a.rawValue < b.rawValue
         }
@@ -196,16 +211,41 @@ public enum DayMoves {
 
     static let quietShare = 0.025
     static let bandShare = 0.02
-    static let bandOfBest = 0.5
 
-    public static func shown(_ o: DayOutlook) -> [DayMove] {
-        let all: [DayMove] = ranked(o)
-        guard let best = all.first else { return [] }
-        let top: Double = value(best, o)
-        guard top >= quietShare * max(1, o.expectedRevenue) else { return [] }
-        let floor: Double = top - max(bandShare * max(1, o.expectedRevenue), bandOfBest * top)
-        let close: [DayMove] = all.filter { (m: DayMove) -> Bool in value(m, o) >= floor }
-        return close.count >= 2 ? Array(close.prefix(3)) : []
+    public static func customers(_ n: Int, more: Bool) -> String {
+        "\(n) " + (more ? "more" : "fewer") + (n == 1 ? " customer" : " customers")
+    }
+
+    public static func customers(_ n: Int) -> String { n == 1 ? "1 customer" : "\(n) customers" }
+
+    public static func usable(_ o: DayOutlook, cash: Double) -> [DayMove] {
+        let floor: Double = -bandShare * max(1, o.expectedRevenue)
+        return ranked(o).filter { (m: DayMove) -> Bool in max(value(m, o), gain(m, o)) > floor && m.cost(o) <= max(0, cash) }
+    }
+
+    public static func worthAsking(_ o: DayOutlook, cash: Double = .infinity) -> Bool {
+        let list: [DayMove] = usable(o, cash: cash)
+        guard list.count >= 2, let best = list.first else { return false }
+        return value(best, o) >= quietShare * max(1, o.expectedRevenue)
+    }
+
+    public static func pair(_ o: DayOutlook, cash: Double = .infinity, last: Set<DayMove> = []) -> [DayMove] {
+        guard worthAsking(o, cash: cash) else { return [] }
+        let list: [DayMove] = usable(o, cash: cash)
+        let situation: DaySituation = DaySituation.of(o)
+        let lead: [DayMove] = situation.leads.filter { list.contains($0) }
+        let order: [DayMove] = lead + list.filter { !lead.contains($0) }
+        var pairs: [[DayMove]] = []
+        for i in order.indices { for j in order.indices where j > i { pairs.append([order[i], order[j]]) } }
+        let fresh: [[DayMove]] = pairs.filter { Set($0) != last }
+        if situation == .steady {
+            return fresh.min { (a: [DayMove], b: [DayMove]) -> Bool in Set(a).intersection(last).count < Set(b).intersection(last).count } ?? []
+        }
+        return fresh.first ?? []
+    }
+
+    static func lastPair(_ s: GameState) -> Set<DayMove> {
+        Set(DayLoop.store(s)["pair"].array.compactMap { (v: JSONValue) -> DayMove? in DayMove(rawValue: v.string) })
     }
 
     public static func openCard(_ s: GameState) -> Message? {
@@ -220,7 +260,7 @@ public enum DayMoves {
         let last: Int? = s.rest[cadenceKey]?.int
         if let last, today - last < minGap { return }
         let mine = eligible(s, data: data).filter { (e: (company: Company, trade: Trade, outlook: DayOutlook)) -> Bool in
-            ownerRun(s, e.company, data: data) && worthAsking(e.outlook)
+            ownerRun(s, e.company, data: data) && worthAsking(e.outlook, cash: e.company.cash)
         }
         guard !mine.isEmpty else { return }
         let pick = mine[today % mine.count]
@@ -229,29 +269,32 @@ public enum DayMoves {
         let situation: DaySituation = DaySituation.of(o)
         var h = HashedRandom("\(s.seed):dmove:\(s.week):\(s.day)")
         let cur: Currency = World(state: s, data: data).currency(co)
-        var moves: [DayMove] = shown(o).filter { (m: DayMove) -> Bool in m.cost(o) <= max(0, co.cash) }
-        guard moves.count >= 2 else { return }
-        moves = h.shuffle(moves)
-        let customers: Int = Int(saturating: o.arrivals.rounded())
+        let chosen: [DayMove] = pair(o, cash: co.cash, last: lastPair(s))
+        guard chosen.count == 2 else { return }
+        let moves: [DayMove] = h.shuffle(chosen)
+        let expected: String = customers(Int(saturating: o.arrivals.rounded()))
         var title: String
         var body: String
         let name: String = co.name
         switch situation {
         case .quiet:
             title = h.pick(["Quiet day ahead at \(name)", "Slow start at \(name)", "Few customers due at \(name)"])
-            body = "About \(customers) customers expected, room for \(Int(saturating: (o.room ?? 0).rounded()))."
+            body = "About \(expected) expected, room for \(Int(saturating: (o.room ?? 0).rounded()))."
         case .busy:
             title = h.pick(["Busy day ahead at \(name)", "Crowds due at \(name)", "Full house coming at \(name)"])
-            body = "About \(customers) customers expected, room for \(Int(saturating: (o.room ?? 0).rounded()))."
+            body = "About \(expected) expected, room for \(Int(saturating: (o.room ?? 0).rounded()))."
         case .full:
             title = h.pick(["No room today at \(name)", "Doors full at \(name)"])
-            body = "About \(customers) customers expected, nobody can be served."
+            body = "About \(expected) expected, nobody can be served."
         case .lowStock:
             title = h.pick(["Shelves running low at \(name)", "Stock is thin at \(name)", "Not much left to sell at \(name)"])
-            body = "About \(customers) customers expected, \(Int(saturating: (o.shelf ?? o.arrivals * o.stockFactor).rounded())) units ready."
+            body = "About \(expected) expected, \(Int(saturating: (o.shelf ?? o.arrivals * o.stockFactor).rounded())) units ready."
+        case .strong:
+            title = h.pick(["Strong demand at \(name)", "A good trading day due at \(name)", "Lots of interest at \(name)"])
+            body = "About \(expected) expected, more than on a usual day."
         case .steady:
             title = h.pick(["Steady day ahead at \(name)", "Normal trade expected at \(name)", "Calm day at \(name)"])
-            body = "About \(customers) customers expected."
+            body = "About \(expected) expected."
         }
         if o.daysAhead > 0 { body += " Plays out in \(o.daysAhead + 1) days." }
         let options: [JSONValue] = moves.map { (m: DayMove) -> JSONValue in .option(m.title, m.detail(o, cur)) }
@@ -260,12 +303,11 @@ public enum DayMoves {
         s.addMessage(kind: "ask", from: co.name, title: title, body: body, companyID: co.id, tone: "n", status: "open", options: options,
                      action: action, data: data, expiresWeek: nil)
         s.rest[cadenceKey] = .number(Double(today))
+        DayLoop.edit(&s) { (v: inout JSONValue) -> Void in v["pair"] = .array(chosen.map { (m: DayMove) -> JSONValue in .string(m.rawValue) }) }
     }
 
     static let cadenceKey = StateKey.dayMoveCadence
     static let minGap = 3
-
-    static func worthAsking(_ o: DayOutlook) -> Bool { shown(o).count >= 2 }
 
     public static func answer(_ s: inout GameState, message m: Message, option idx: Int) {
         let d: JSONValue = m.value("data")
@@ -274,6 +316,7 @@ public enum DayMoves {
         DayLoop.setPending(&s, companyID: co.id) { (p: inout JSONValue) -> Void in
             p["mv"] = .string(move.rawValue)
             p["by"] = .string("")
+            p["opts"] = .array(d["moves"].array)
         }
     }
 
