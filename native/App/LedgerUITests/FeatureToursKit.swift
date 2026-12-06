@@ -475,18 +475,18 @@ class FeatureTourCase: XCTestCase {
             let answers: [Hit] = hs.filter { (h: Hit) -> Bool in h.id.hasPrefix("chat-answer-") && !h.clip.isInfinite && !h.clip.isNull }
             guard let first = answers.first,
                   let pane = hs.filter({ (h: Hit) -> Bool in [.scrollView, .collectionView, .table].contains(h.type) && h.frame.insetBy(dx: -1, dy: -1).contains(first.clip) })
-                    .min(by: { (a: Hit, b: Hit) -> Bool in a.frame.height < b.frame.height }) else { return find(pred) }
+                    .min(by: { (a: Hit, b: Hit) -> Bool in a.frame.height < b.frame.height }) else { pause(0.5); continue }
             let floor: CGFloat = min(pane.frame.maxY, bottom)
             let o: XCUICoordinate = app.coordinate(withNormalizedOffset: .zero)
             let low: CGFloat = floor - 16
             let high: CGFloat = max(pane.frame.minY + 12, low - 140)
-            guard low - high >= 40 else { return find(pred) }
+            guard low - high >= 40 else { pause(0.5); continue }
             let from: XCUICoordinate = o.withOffset(CGVector(dx: pane.frame.midX, dy: low))
             let to: XCUICoordinate = o.withOffset(CGVector(dx: pane.frame.midX, dy: high))
             from.press(forDuration: 0.05, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 0.15)
             pause(0.4)
         }
-        return nil
+        return find(pred).flatMap { (h: Hit) -> Hit? in h.shown.isNull || h.shown.height < 1 ? nil : h }
     }
 
     func bringIn(_ pred: (Hit) -> Bool, wait: TimeInterval = 3, search: Bool = false) -> Hit? {
