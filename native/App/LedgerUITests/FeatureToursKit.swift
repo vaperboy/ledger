@@ -466,11 +466,13 @@ class FeatureTourCase: XCTestCase {
         _ = find(wait: wait) { (h: Hit) -> Bool in h.id.hasPrefix("chat-answer-") }
         for _ in 0..<8 {
             let hs: [Hit] = hits()
-            guard let first = hs.first(where: { (h: Hit) -> Bool in h.id.hasPrefix("chat-answer-") }),
-                  let pane = hs.filter({ (h: Hit) -> Bool in [.scrollView, .collectionView, .table].contains(h.type) && h.frame.contains(CGPoint(x: first.frame.midX, y: first.frame.minY + 1)) })
+            let bottom: CGFloat = band(hs).bottom
+            if let h = hs.first(where: { (x: Hit) -> Bool in pred(x) && x.shown.height >= min(44, x.frame.height) && x.shown.midY <= bottom - 8 && x.shown.minY >= win().minY + 52 }) { return h }
+            let answers: [Hit] = hs.filter { (h: Hit) -> Bool in h.id.hasPrefix("chat-answer-") && !h.clip.isInfinite && !h.clip.isNull }
+            guard let first = answers.first,
+                  let pane = hs.filter({ (h: Hit) -> Bool in [.scrollView, .collectionView, .table].contains(h.type) && h.frame.insetBy(dx: -1, dy: -1).contains(first.clip) })
                     .min(by: { (a: Hit, b: Hit) -> Bool in a.frame.height < b.frame.height }) else { return find(pred) }
-            let floor: CGFloat = min(pane.frame.maxY, band(hs).bottom)
-            if let h = hs.first(where: { (x: Hit) -> Bool in pred(x) && x.frame.midY >= pane.frame.minY && x.frame.midY <= floor - 8 }) { return h }
+            let floor: CGFloat = min(pane.frame.maxY, bottom)
             let o: XCUICoordinate = app.coordinate(withNormalizedOffset: .zero)
             let low: CGFloat = floor - 16
             let high: CGFloat = max(pane.frame.minY + 12, low - 140)

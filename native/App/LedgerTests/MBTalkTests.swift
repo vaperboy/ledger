@@ -69,6 +69,14 @@ final class MBTalkTests: XCTestCase {
         XCTAssertEqual(MBChatAnswerCards.visibleCount(for: 2), 2)
     }
 
+    func testContinueStaysOutsideTheScrollingAnswers() {
+        let picks: [MBChatOption] = ["25%", "50%", "75%", "Maximum"].map { (t: String) -> MBChatOption in MBChatOption(id: t, title: t) }
+        let go = MBChatOption(id: "continue", title: "Continue", role: .positive)
+        XCTAssertEqual(MBChatAnswerCards.pinned(picks + [go])?.id, "continue")
+        XCTAssertNil(MBChatAnswerCards.pinned(picks))
+        XCTAssertNil(MBChatAnswerCards.pinned([picks[0], go]))
+    }
+
     func testChannels() {
         XCTAssertEqual(MBTalkKind.board.channel, "BOARD ROOM")
         XCTAssertEqual(MBTalkKind.decision.channel, "SECURE CHAT")

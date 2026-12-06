@@ -300,13 +300,7 @@ final class FeatureToursTests: FeatureTourCase {
             swipeBackFromEdge()
             return homeVisible(4) ? .pass() : .fail("after switching section an edge swipe did not return to Home (\(signature().text))")
         }
-        for name in ["Inbox", "Settings", "Invest"] {
-            step("swipe back: Phone app \(name) returns to the grid") {
-                guard openPhoneApp(name), lastOpenWhy != "pick" else { return .skip("no tile on the grid") }
-                swipeBackFromEdge()
-                return gridUp(4) ? .pass() : .fail("an edge swipe did not return to the app grid (\(signature().text))")
-            }
-        }
+        for name in ["Inbox", "Settings"] { phoneAppSwipe(name) }
         step("swipe back: pushed page inside an app (Bank account) returns one level") {
             guard openPhoneApp("Bank") else { return .skip("no Bank tile") }
             guard tapPrefix("bank-pick-", wait: 4) else { return .skip("no bank-pick row") }
@@ -321,6 +315,18 @@ final class FeatureToursTests: FeatureTourCase {
             guard openCompany("Caf"), tapID("company-tab-team"), tapID("team-hire-workers", wait: 4) else { return .skip("hiring screen not reachable") }
             swipeBackFromEdge()
             return isSelected("company-tab-team") ? .pass() : .fail("an edge swipe did not return to Team (\(signature().text))")
+        }
+        phoneAppSwipe("Invest")
+    }
+
+    private func phoneAppSwipe(_ name: String) {
+        step("swipe back: Phone app \(name) returns to the grid") {
+            let start: Date = Date()
+            guard openPhoneApp(name), lastOpenWhy != "pick" else { return .skip("no tile on the grid") }
+            swipeBackFromEdge()
+            let took: Int = Int(Date().timeIntervalSince(start))
+            if !gridUp(4) { return .fail("an edge swipe did not return to the app grid (\(signature().text))") }
+            return took > 90 ? .fail("the app stopped answering for minutes after opening \(name) from the grid (\(took)s)") : .pass()
         }
     }
 }

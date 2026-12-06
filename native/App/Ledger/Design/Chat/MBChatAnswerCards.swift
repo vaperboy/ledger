@@ -5,6 +5,11 @@ struct MBChatAnswerCards: View {
 
     static func visibleCount(for options: Int) -> Int { min(options, visibleLimit) }
 
+    static func pinned(_ options: [MBChatOption]) -> MBChatOption? {
+        guard options.count > 2, let last = options.last, last.role == .positive else { return nil }
+        return last
+    }
+
     let options: [MBChatOption]
     var limit: Double? = nil
     var note: String? = nil
@@ -34,13 +39,15 @@ struct MBChatAnswerCards: View {
             if let held = options.first(where: { (o: MBChatOption) -> Bool in o.id == holding }) {
                 holdCard(held)
             } else {
+                let pinned: MBChatOption? = Self.pinned(options)
                 ScrollView {
                     VStack(spacing: MB.Space.gutter) {
-                        ForEach(options) { (o: MBChatOption) in card(o) }
+                        ForEach(options.filter { (o: MBChatOption) -> Bool in o.id != pinned?.id }) { (o: MBChatOption) in card(o) }
                     }
                 }
                 .scrollBounceBehavior(.basedOnSize)
                 .frame(maxHeight: (cardHeight + MB.Space.gutter) * CGFloat(Self.visibleLimit) - MB.Space.gutter)
+                if let pinned { card(pinned) }
             }
         }
         .padding(MB.Space.l)
