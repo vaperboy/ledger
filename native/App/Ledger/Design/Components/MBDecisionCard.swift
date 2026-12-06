@@ -44,6 +44,7 @@ struct MBDecisionCard: View {
                 Text(caption).mbText(.micro, color: MB.inkFaint)
             }
             Text(summary.question).mbText(.body, color: MB.ink).lineLimit(3).fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("home-decision-question")
             VStack(spacing: MB.Space.s) {
                 ForEach(summary.options) { (o: DecisionOptionSummary) in optionRow(o) }
             }

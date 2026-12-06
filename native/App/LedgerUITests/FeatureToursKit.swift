@@ -208,7 +208,11 @@ class FeatureTourCase: XCTestCase {
     static let baseFlags: [String] = ["-showcase", "-showcase-rich", "-showcase-board"] + SeededGame.flags + ["-showcase-trades", "factory",
                                       "-ui-calm", "-ui-signed-in", "-ui-tour-world", "-ui-no-prompts"]
 
-    var launchFlags: [String] { Self.baseFlags + ["-ui-coach-off"] }
+    static let decisionTours: [String] = ["testT01_", "testT21_"]
+
+    var seedFlags: [String] { Self.decisionTours.contains { name.contains($0) } ? ["-ui-tour-decisions"] : [] }
+
+    var launchFlags: [String] { Self.baseFlags + ["-ui-coach-off"] + seedFlags }
 
     func isBack(_ h: Hit) -> Bool { h.id == Self.backID && h.type == .button }
 

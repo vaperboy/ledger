@@ -2,6 +2,8 @@ import Foundation
 import GameCore
 import Businesses
 import Simulation
+import Events
+import Finance
 
 enum TourWorld {
     struct Bot {
@@ -15,6 +17,8 @@ enum TourWorld {
         let a: [String] = ProcessInfo.processInfo.arguments
         return a.contains("-showcase") && a.contains("-ui-tour-world")
     }()
+
+    static let decisionsSeeded: Bool = enabled && ProcessInfo.processInfo.arguments.contains("-ui-tour-decisions")
 
     static let bots: [Bot] = [
         Bot(id: "bot-1", name: "Mara Ito", worth: 91_000_000, trading: 1_450_000),
@@ -53,6 +57,60 @@ enum TourWorld {
         seedSupply(store)
         seedDesk(store)
         seedCover(store)
+        seedClaim(store)
+        if decisionsSeeded { seedDecisions(store) }
+    }
+
+    @MainActor private static func seedClaim(_ store: GameStore) {
+        guard let e = store.engine, e.claimableGoals.isEmpty else { return }
+        _ = store.act { $0.update { s, _, _ in
+            if s.rest["ldr"] == nil { s.rest["ldr"] = .object(["done": .object([:])]) }
+            let goals: [PlayerGoals.LadderGoal] = PlayerGoals.ladder(s) ?? []
+            guard let goal = goals.first(where: { !$0.done && $0.id != "M10" }) ?? goals.first(where: { $0.done }) else { return }
+            var root: JSONValue = s.rest["ldr"] ?? .object([:])
+            var done: JSONValue = root["done"]
+            done[goal.id] = .object(["w": .number(Double(s.week)), "u": .number(1)])
+            root["done"] = done
+            s.rest["ldr"] = root
+        } }
+    }
+
+    @MainActor private static func seedDecisions(_ store: GameStore) {
+        guard let e = store.engine, !e.state.inbox.contains(where: { !$0.value("tour").isNull }),
+              let company = e.state.companies.filter({ $0.status == .open }).min(by: { $0.id < $1.id }) else { return }
+        let asks: [(event: GameEvent, weeks: Int)] = [("g_it", 0), ("g_supply", 1), ("g_late", 1)].compactMap { (p: (String, Int)) -> (event: GameEvent, weeks: Int)? in
+            e.events[p.0].map { (event: $0, weeks: p.1) }
+        }
+        let handler: String = company.managerID.flatMap { e.state.people[$0]?.name } ?? "Your manager"
+        _ = store.act { $0.update { s, _, _ in
+            for a in asks {
+                let options: [JSONValue] = a.event.options.map { (o: GameEvent.Option) -> JSONValue in
+                    .object(["l": .string(o.label), "d": .string(o.detail), "fx": o.effects])
+                }
+                let id: Int = s.addMessage(kind: "decision", from: company.name, title: a.event.text.replacingOccurrences(of: "{n}", with: company.name), body: "",
+                                           companyID: company.id, tone: a.event.tone, status: "open", options: options, expiresWeek: s.week + a.weeks, route: .decision)
+                if let k = s.inbox.firstIndex(where: { $0.id == id }) {
+                    s.inbox[k].set("ev", a.event.id)
+                    s.inbox[k].set("cat", a.event.category)
+                    s.inbox[k].set("tour", true)
+                }
+            }
+            let owed: Double = 2_400
+            s.tax.pending = owed
+            let due: Int = s.addMessage(kind: "ask", from: "Tax office", title: "Tax bill still to settle",
+                                        body: "Part of last year's personal tax is still owed. Choose how to settle it.",
+                                        tone: "bad", status: "open",
+                                        options: [.option("Sell investments", "Funds, shares and crypto are sold for as much as it takes."),
+                                                  .option("Loan against your companies", "A bank loan secured on your share of the companies you own, over 5 years."),
+                                                  .option("Payment plan", "The tax office lets you pay in 12 monthly instalments, with interest.")],
+                                        action: PersonalFinance.dueAction, data: .object(["owed": .number(owed)]), expiresWeek: s.week + 2, route: .decision)
+            let handled: Int = s.addMessage(from: company.name, title: "A late delivery was sorted out",
+                                            body: "The supplier delivered two days late. Stock was moved between shelves, so no sale was lost.",
+                                            companyID: company.id, status: "done", handledBy: handler, route: .inbox)
+            for id in [due, handled] {
+                if let k = s.inbox.firstIndex(where: { $0.id == id }) { s.inbox[k].set("tour", true) }
+            }
+        } }
     }
 
     @MainActor private static func seedCover(_ store: GameStore) {

@@ -2,10 +2,9 @@ import XCTest
 
 extension FeatureToursTests {
 
-    private func drainPopups(firstWait: TimeInterval, limit: Int = 8) -> (seen: [String], problems: [String], reward: R?) {
+    private func drainPopups(firstWait: TimeInterval, limit: Int = 8) -> (seen: [String], problems: [String]) {
         var seen: [String] = []
         var problems: [String] = []
-        var reward: R? = nil
         var rounds = 0
         while rounds < limit {
             guard popupUp(seen.isEmpty ? firstWait : 3) else { break }
@@ -18,31 +17,24 @@ extension FeatureToursTests {
             if kind == "report-continue" {
                 closePopup(prefer: ["report-continue"])
             } else if kind == "alarm-choice-0" {
-                let before: TourSig = signature()
                 _ = tapID("alarm-choice-0", wait: 2)
-                let gone: Bool = waitPopupGone(3)
-                let after: TourSig = signature()
-                if !gone { reward = .fail("the reward popup did not close after Claim") }
-                else if !before.same(after, strictText: false) { reward = .fail("claiming changed the screen: \(before.text) -> \(after.text)") }
-                else { reward = .pass() }
+                _ = waitPopupGone(3)
             } else {
                 closePopup()
             }
             pause(0.5)
         }
         if popupUp() { problems.append("a popup is still up after \(rounds) closes (\(seen.last ?? "?"))") }
-        return (seen, problems, reward)
+        return (seen, problems)
     }
 
     func testT20_DayAndReports() {
-        var reward: R = .waiting("no reward popup appeared in the days played")
         for day in 1...3 {
             step("home: Next day #\(day): report popups close and Home stays") {
                 guard goTab("Home") else { return .fail("no Home tab") }
                 let before: TourSig = signature()
                 guard tapID("next-day") else { return .skip("no next-day button") }
                 let d = drainPopups(firstWait: 6)
-                if let r = d.reward { reward = r }
                 _ = homeVisible(3)
                 let after: TourSig = signature()
                 var problems: [String] = d.problems
@@ -60,20 +52,33 @@ extension FeatureToursTests {
                 let day = drainPopups(firstWait: 4, limit: 3)
                 seen += day.seen
                 problems += day.problems
-                if let r = day.reward { reward = r }
                 guard tapID("next-day", wait: 4) else { break }
             }
             let d = drainPopups(firstWait: seen.contains("report-continue") ? 8 : 75, limit: 10)
             seen += d.seen
             problems += d.problems
-            if let r = d.reward { reward = r }
             if seen.isEmpty { return .fail("no report or popup within 75 s of Play week (\(signature().text))") }
             _ = homeVisible(3)
             let after: TourSig = signature()
             if !before.same(after, strictText: false) { problems.append("screen changed: \(before.text) -> \(after.text)") }
             return problems.isEmpty ? .pass("popups: " + seen.joined(separator: ",")) : .fail(problems.prefix(3).joined(separator: "; "))
         }
-        step("reward: Claim closes the popup and keeps the screen") { reward }
+        step("reward: Claim on a ready goal pays it and keeps Goals") {
+            guard goTab("Home"), tapID("home-goals", wait: 3, search: true) else { return .fail("no goals pill on Home") }
+            guard has("goals-app", wait: 3) else { return .fail("the goals pill opened no Goals: \(signature().text)") }
+            guard tapID("goals-tab-Ladder", wait: 3) else { backToTabs(); return .fail("no Ladder tab on Goals: \(signature().text)") }
+            guard let claim = bringIn({ $0.id.hasPrefix("claim-ladder:") && $0.type == .button }, wait: 3, search: true) else {
+                backToTabs(); return .fail("no Claim on Goals although a ready goal is seeded")
+            }
+            touch(claim)
+            var problems: [String] = []
+            if popupUp(1.5) { closePopup(); _ = waitPopupGone(3) }
+            if find(wait: 3, { $0.label.hasPrefix("Paid") }) == nil { problems.append("no 'Paid' line after Claim") }
+            if has(claim.id, wait: 0.5) { problems.append("\(claim.id) is still there after claiming") }
+            if !has("goals-app", wait: 1) { problems.append("claiming left Goals: \(signature().text)") }
+            backToTabs()
+            return problems.isEmpty ? .pass() : .fail(problems.prefix(3).joined(separator: "; "))
+        }
         step("home: health after the days played") { health("Home after days", title: false) }
     }
 
@@ -81,11 +86,9 @@ extension FeatureToursTests {
         tapWhere(wait: 3) { $0.type == .button && ($0.id == "segment-\(seg)" || $0.label == seg || $0.label.hasPrefix(seg + ",") || $0.label.hasPrefix(seg + " ")) }
     }
 
-    private func inboxWithDecision(days: Int = 4) -> Int? {
-        if openPhoneApp("Inbox"), let n = waitingNumber(), n > 0 { return n }
-        _ = advanceDays(days) { openPhoneApp("Inbox") && (waitingNumber() ?? 0) > 0 }
-        if openPhoneApp("Inbox"), let n = waitingNumber(), n > 0 { return n }
-        return nil
+    private func inboxWithDecision() -> Int? {
+        guard openPhoneApp("Inbox"), let n = waitingNumber(), n > 0 else { return nil }
+        return n
     }
 
     func testT21_Inbox() {
@@ -115,17 +118,19 @@ extension FeatureToursTests {
             _ = inboxSegment("Needs you")
             let leaked: Int = allTexts().filter { $0.text.contains("Handled by ") }.count
             if leaked > 0 { return .fail("\(leaked) 'Handled by' row(s) are in Needs you") }
-            return handled.isEmpty ? .waiting("no handled message in this game") : .pass("\(handled.count) handled, e.g. \(handled[0].prefix(60))")
+            return handled.isEmpty ? .fail("no 'Handled by' row although one is seeded") : .pass("\(handled.count) handled, e.g. \(handled[0].prefix(60))")
         }
         roundTrip("inbox: open a message, closing the detail keeps the Inbox", prepare: { openPhoneApp("Inbox") && inboxSegment("All") }) { tapID("inbox-row", wait: 4) }
         var waiting: Int? = nil
-        step("inbox: a decision is waiting (playing up to 4 days for one)") {
+        step("inbox: the seeded decisions are waiting") {
             waiting = inboxWithDecision()
-            return waiting.map { .pass("\($0) waiting") } ?? .waiting("no decision arrived in 4 days")
+            return waiting.map { .pass("\($0) waiting") } ?? .fail("no decision waiting although several are seeded")
         }
         step("inbox: answer inline in the list -> one toast, the waiting count drops") {
-            guard let before = inboxWithDecision(days: 2) else { return .waiting("no decision waiting") }
-            guard let opt = bringIn({ $0.id == "inbox-inline-option" && $0.type == .button }, wait: 3) else { return .waiting("no decision with inline options (2-3 options, no document)") }
+            guard let before = inboxWithDecision(), inboxSegment("Needs you") else { return .fail("no decision waiting although several are seeded") }
+            guard let opt = bringIn({ $0.id == "inbox-inline-option" && $0.type == .button && $0.label == "Payment plan" }, wait: 3, search: true) else {
+                return .fail("no inline answer on the seeded tax bill: \(signature().text)")
+            }
             touch(opt)
             var problems: [String] = []
             if popupUp(1.5), has("confirm-go") { closePopup(prefer: ["confirm-go"]) }
@@ -136,30 +141,46 @@ extension FeatureToursTests {
             if after >= before { problems.append("waiting count \(before) -> \(after): the list did not update") }
             return problems.isEmpty ? .pass("waiting \(before) -> \(after); outcome '\(outcome.prefix(50))'") : .fail(problems.prefix(3).joined(separator: "; "))
         }
-        step("inbox: answer in the detail -> the detail closes, the waiting count drops") {
-            guard let before = inboxWithDecision(days: 2) else { return .waiting("no decision waiting") }
-            guard tapID("inbox-row", wait: 4) else { return .skip("no row to open") }
-            guard let opt = bringIn({ $0.id == "inbox-inline-option" && $0.type == .button }, wait: 4) else { toRoot(); return .waiting("the first message has no answer buttons") }
+        step("inbox: answer in the detail -> the outcome shows, Done closes it, the waiting count drops") {
+            guard let before = inboxWithDecision(), inboxSegment("Needs you") else { return .fail("no decision waiting although several are seeded") }
+            guard tapID("inbox-row", wait: 4) else { return .fail("no row in Needs you") }
             var problems: [String] = rawProblems("inbox detail")
-            touch(opt)
-            if popupUp(1), has("confirm-go") { problems.append(contentsOf: rawProblems("inbox confirm")); closePopup(prefer: ["confirm-go"]) }
-            guard waitPopupGone(4) else { return .fail("the detail did not close after answering") }
+            guard answerDecisionSheet() else { toRoot(); return .fail("the first message opened without answer buttons: \(signature().text)") }
+            guard find(wait: 4, { $0.id == "decision-result" }) != nil else { return .fail("no outcome after answering") }
+            _ = tapID("decision-done", wait: 2)
+            guard waitPopupGone(4) else { return .fail("the detail did not close after Done") }
             let after: Int = waitingNumber() ?? 0
             if after >= before { problems.append("waiting count \(before) -> \(after): the list did not update") }
             if !has("inbox-row", wait: 1) && signature().heads.contains("Inbox") == false { problems.append("left the Inbox after answering: \(signature().text)") }
             return problems.isEmpty ? .pass("waiting \(before) -> \(after)") : .fail(problems.prefix(3).joined(separator: "; "))
         }
-        step("home: answer a decision from Needs you -> one toast") {
+        step("home: answer a decision on the Needs you card -> the card shows the outcome") {
             guard goTab("Home") else { return .fail("no Home") }
-            guard tapWhere(wait: 2, { $0.id == "suggestion-row" }) else { return .waiting("no decision row in Needs you") }
-            guard popupUp(2) else { return .waiting("the row opened a page, not a decision (\(signature().text))") }
-            guard let opt = find(wait: 2, { $0.id == "inbox-inline-option" && $0.type == .button }) else { closePopup(); return .waiting("the popup is not a decision") }
+            guard let question = bringIn({ $0.id == "home-decision-question" }, wait: 4, search: true) else { return .fail("no decision card on Home with seeded decisions left") }
+            guard let opt = find(wait: 2, { $0.id.hasPrefix("home-decision-option-") && $0.type == .button }) else { return .fail("the card shows no answers") }
             touch(opt)
-            if popupUp(1), has("confirm-go") { closePopup(prefer: ["confirm-go"]) }
-            let outcome: String = find(wait: 3, { $0.id == "event-toast" })?.label ?? ""
-            if outcome.isEmpty { return .fail("no toast after answering") }
+            if popupUp(1.5) {
+                guard answerDecisionSheet() else { closePopup(); return .fail("the answer opened a decision without options") }
+                guard find(wait: 4, { $0.id == "decision-result" }) != nil else { return .fail("no outcome after answering in the decision") }
+                _ = tapID("decision-done", wait: 2)
+                _ = waitPopupGone(3)
+            }
+            var changed = false
+            let end: Date = Date().addingTimeInterval(5)
+            while !changed && Date() < end {
+                changed = find { $0.id == "home-decision-question" && $0.label == question.label } == nil
+                if !changed { pause(0.4) }
+            }
+            if !changed { return .fail("the card still asks '\(question.label.prefix(50))' after answering") }
             return homeVisible(3) ? .pass("outcome shown") : .fail("not on Home after answering: \(signature().text)")
         }
+    }
+
+    private func answerDecisionSheet() -> Bool {
+        guard let opt = find(wait: 3, { $0.id.hasPrefix("decision-option-") }) else { return false }
+        touch(opt)
+        if let hold = find(wait: 1.5, { $0.id.hasPrefix("decision-hold-") }) { self.hold(hold, 1.8) }
+        return true
     }
 
     private func holdReceipt(_ name: String, prepare: () -> Bool, hold id: String) {

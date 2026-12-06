@@ -40,7 +40,7 @@ final class FeatureToursTests: FeatureTourCase {
         }
         let shortcuts: [String] = ids(prefix: "home-")
         step("home: shortcuts are on screen") { shortcuts.isEmpty ? .fail("no home-* buttons") : .pass("\(shortcuts.count): \(shortcuts.joined(separator: ","))") }
-        for id in shortcuts where !id.hasSuffix("-later") && !id.hasPrefix("home-decision-option-") && id != "home-goals" {
+        for id in shortcuts where !id.hasSuffix("-later") && !id.hasPrefix("home-decision-option-") && id != "home-goals" && id != "home-decisions-waiting" {
             step("home shortcut \(id): opens something and Back returns") {
                 guard goTab("Home") else { return .fail("cannot get to Home") }
                 let f: CGRect = hit(id)?.frame ?? .zero
@@ -76,24 +76,21 @@ final class FeatureToursTests: FeatureTourCase {
             _ = goTab("Home")
             return homeVisible(4) ? .pass() : .fail("could not get back to Home: \(signature().text)")
         }
-        step("home: a Needs you row opens its object and Back/close returns to Home") {
+        step("home: tapping the Needs you card opens the decision and closing returns to Home") {
             guard goTab("Home") else { return .fail("no Home") }
-            guard tapWhere(wait: 2, { $0.id == "suggestion-row" || $0.id == "suggestion-open-company" }) else { return .waiting("nothing in Needs you") }
-            if popupUp(2) {
-                let raw: [String] = rawProblems("needs you popup")
-                closePopup(); _ = waitPopupGone(3)
-                return raw.isEmpty ? .pass("popup") : .fail(raw.joined(separator: "; "))
-            }
-            let s: String = signature().text
-            _ = tapBack()
-            _ = goTab("Home")
-            return homeVisible(4) ? .pass("page " + s) : .fail("could not get back to Home")
+            guard tapID("home-decision-question", wait: 4, search: true) else { return .fail("no decision card on Home with a seeded decision: \(signature().text)") }
+            guard popupUp(3) else { return .fail("tapping the card opened no decision: \(signature().text)") }
+            var problems: [String] = rawProblems("decision sheet")
+            if find(wait: 2, { $0.id.hasPrefix("decision-option-") }) == nil { problems.append("the decision opened without its options") }
+            closePopup(); _ = waitPopupGone(3)
+            if !homeVisible(4) { problems.append("not back on Home: \(signature().text)") }
+            return problems.isEmpty ? .pass() : .fail(problems.prefix(3).joined(separator: "; "))
         }
-        step("home: 'Inbox' link in Needs you opens the Inbox") {
+        step("home: 'decisions waiting' on the Needs you card opens the Inbox") {
             guard goTab("Home") else { return .fail("no Home") }
-            guard tapID("home-open-inbox", wait: 2) else { return .waiting("no decision waiting, so no Inbox link") }
+            guard tapID("home-decisions-waiting", wait: 4, search: true) else { return .fail("no 'decisions waiting' link with several seeded decisions: \(signature().text)") }
             let ok: Bool = find(wait: 4, { $0.id == "inbox-row" || $0.label == "Inbox" }) != nil
-            _ = tapBack()
+            backToTabs()
             return ok ? .pass() : .fail("the Inbox did not open: \(signature().text)")
         }
     }
