@@ -445,6 +445,28 @@ jobs:
             -only-testing:LedgerTests -only-testing:LedgerUITests/AccessibilityAuditTests -parallel-testing-enabled NO \
             -resultBundlePath "$RUNNER_TEMP/unit.xcresult" > "$RUNNER_TEMP/unit.log" 2>&1 || echo "UNIT_FAILED=1" >> "$GITHUB_ENV"
           grep -E "Executed [0-9]+ tests|error: -\[" "$RUNNER_TEMP/unit.log" | head -400
+      - name: Export the accessibility audit pages
+        if: always()
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/film/audit"
+          xcrun xcresulttool export attachments --path "$RUNNER_TEMP/unit.xcresult" --output-path "$RUNNER_TEMP/unit-att" || exit 0
+          python3 - "$RUNNER_TEMP/unit-att" "$GITHUB_WORKSPACE/film/audit" <<'PY'
+          import json, os, shutil, sys
+          src, dst = sys.argv[1], sys.argv[2]
+          def walk(node, test):
+              if isinstance(node, list):
+                  for n in node: walk(n, test)
+              elif isinstance(node, dict):
+                  test = node.get("testIdentifier", test)
+                  name = node.get("suggestedHumanReadableName", "")
+                  file = node.get("exportedFileName")
+                  if file and name.startswith("ax-"):
+                      suite = test.split("/")[-1].replace("()", "") if test else "audit"
+                      shutil.copy(os.path.join(src, file), os.path.join(dst, suite + "-" + name))
+                  for v in node.values(): walk(v, test)
+          walk(json.load(open(os.path.join(src, "manifest.json"))), "")
+          print(len(os.listdir(dst)), "audit attachments")
+          PY
       - name: Warm the showcase game
         working-directory: native/App
         run: |

@@ -18,6 +18,15 @@ final class MBTypeTests: XCTestCase {
         }
     }
 
+    func testFontsFollowDynamicType() {
+        for role in [MBTextRole.overline, .caption, .cardTitle, .screenTitle, .bigFigure] {
+            for type in [DynamicTypeSize.large, .accessibility5] {
+                XCTAssertEqual(MBFont.uiFont(role, type).pointSize, MBFont.scaledSize(role, type), accuracy: 0.5, "\(role) \(type)")
+            }
+            XCTAssertGreaterThan(MBFont.uiFont(role, .accessibility5).pointSize, MBFont.uiFont(role, .large).pointSize, "\(role)")
+        }
+    }
+
     func testMoneyParts() throws {
         let country = try XCTUnwrap(CountryBook.bundled().countries.first { $0.currencyCode == "GBP" })
         let gbp = Currency(country: country, rates: ExchangeRates())

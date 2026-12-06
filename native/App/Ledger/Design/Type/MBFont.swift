@@ -24,10 +24,15 @@ enum MBFont {
         return UIFont(descriptor: UIFontDescriptor(fontAttributes: attributes), size: size)
     }
 
+    private static func scaled(_ base: UIFont, _ style: UIFont.TextStyle, _ type: DynamicTypeSize) -> UIFont {
+        let traits = UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(type))
+        return UIFontMetrics(forTextStyle: style).scaledFont(for: base, compatibleWith: traits)
+    }
+
     @MainActor static func uiFont(_ role: MBTextRole, _ type: DynamicTypeSize) -> UIFont {
         let key = "\(role)|\(type)"
         if let hit = cache[key] { return hit }
-        let f = make(size: scaledSize(role, type), weight: role.weight, figure: role.isFigure)
+        let f = scaled(make(size: role.size, weight: role.weight, figure: role.isFigure), role.uiTextStyle, type)
         cache[key] = f
         return f
     }
@@ -40,9 +45,7 @@ enum MBFont {
                                   relativeTo style: UIFont.TextStyle, type: DynamicTypeSize) -> Font {
         let key = "\(size)|\(weight)|\(figure)|\(style.rawValue)|\(type)"
         if let hit = cache[key] { return Font(hit) }
-        let traits = UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(type))
-        let scaled = UIFontMetrics(forTextStyle: style).scaledValue(for: size, compatibleWith: traits)
-        let f = make(size: scaled, weight: size < 24 ? max(weight, 400) : weight, figure: figure)
+        let f = scaled(make(size: size, weight: size < 24 ? max(weight, 400) : weight, figure: figure), style, type)
         cache[key] = f
         return Font(f)
     }

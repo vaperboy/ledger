@@ -23,18 +23,21 @@ final class AccessibilityAuditTests: XCTestCase {
         XCTFail("Home not shown")
     }
 
+    static let pageLimit: Int = 6
+
+    var springboard: XCUIApplication { XCUIApplication(bundleIdentifier: "com.apple.springboard") }
+
     func open(_ route: String) {
         let daily = app.buttons["daily-continue"]
         if daily.exists { daily.tap() }
         app.open(URL(string: "ledger://test/open?route=" + route)!)
-        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
         if springboard.buttons["Open"].waitForExistence(timeout: 5) { springboard.buttons["Open"].tap() }
         Thread.sleep(forTimeInterval: 1.5)
         if daily.exists { daily.tap() }
-        settle(springboard, route)
+        settle(route)
     }
 
-    func settle(_ springboard: XCUIApplication, _ route: String) {
+    func settle(_ route: String) {
         let deadline = Date().addingTimeInterval(30)
         var last: Data = Data()
         var lastTree: String = ""
@@ -50,52 +53,107 @@ final class AccessibilityAuditTests: XCTestCase {
             if still < 2 { Thread.sleep(forTimeInterval: 0.5) }
         }
         XCTAssertEqual(still, 2, route + " did not settle")
+    }
+
+    func keepScreen(_ name: String) {
         let screen = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
-        screen.name = "ax-\(route).png"
+        screen.name = "ax-\(name).png"
         screen.lifetime = .keepAlways
         add(screen)
     }
 
-    func ignorable(_ issue: XCUIAccessibilityAuditIssue) -> Bool {
-        guard let element = issue.element else { return true }
+    func scrollViews() -> [XCUIElement] {
+        let card = app.otherElements["popup-card"]
+        let scope: XCUIElement = card.exists ? card : app
+        return scope.scrollViews.allElementsBoundByIndex.filter { (s: XCUIElement) -> Bool in
+            let f = s.frame
+            return f.width > 1 && f.height > 1
+        }
+    }
+
+    func turnPage(_ route: String) -> Bool {
+        let tall = scrollViews().filter { $0.frame.height > 200 && $0.frame.width > 200 }
+        guard let main = tall.max(by: { $0.frame.width * $0.frame.height < $1.frame.width * $1.frame.height }) else { return false }
+        let before: Data = XCUIScreen.main.screenshot().pngRepresentation
+        let from = main.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.85))
+        let to = main.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2))
+        from.press(forDuration: 0.1, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 0.4)
+        settle(route)
+        return XCUIScreen.main.screenshot().pngRepresentation != before
+    }
+
+    func outsideViewport(_ element: XCUIElement, _ ports: [(XCUIElement, CGRect)]) -> Bool {
         let frame = element.frame
-        if element.identifier.isEmpty && frame.width < 2 && frame.height < 2 { return true }
-        if issue.auditType == .contrast && element.identifier.hasPrefix("states-") { return true }
+        for (scroll, port) in ports where !port.insetBy(dx: -0.5, dy: -0.5).contains(frame) {
+            let mates = scroll.descendants(matching: element.elementType)
+                .matching(NSPredicate(format: "label == %@ AND identifier == %@", element.label, element.identifier))
+                .allElementsBoundByIndex
+            if mates.contains(where: { (m: XCUIElement) -> Bool in
+                let f = m.frame
+                return abs(f.minX - frame.minX) < 0.5 && abs(f.minY - frame.minY) < 0.5 && abs(f.width - frame.width) < 0.5 && abs(f.height - frame.height) < 0.5
+            }) { return true }
+        }
         return false
     }
 
+    func ignorable(_ issue: XCUIAccessibilityAuditIssue, _ ports: [(XCUIElement, CGRect)]) -> Bool {
+        guard let element = issue.element else { return true }
+        guard element.exists else { return false }
+        let frame = element.frame
+        if element.identifier.isEmpty && frame.width < 2 && frame.height < 2 { return true }
+        if issue.auditType == .contrast && element.identifier.hasPrefix("states-") { return true }
+        return outsideViewport(element, ports)
+    }
+
     func line(_ issue: XCUIAccessibilityAuditIssue) -> String {
-        let element = issue.element
+        let element = issue.element.flatMap { (e: XCUIElement) -> XCUIElement? in e.exists ? e : nil }
         let frame = element.map { NSCoder.string(for: $0.frame) } ?? ""
         return "\(issue.auditType.rawValue)\t\(issue.compactDescription)\t\(element?.label ?? "")\t\(element?.identifier ?? "")\t\(frame)\t\(element.map { String($0.elementType.rawValue) } ?? "")"
+    }
+
+    func auditPage(_ types: XCUIAccessibilityAuditType) -> (lines: [String], failing: [String]) {
+        var lines: [String] = []
+        var failing: [String] = []
+        for attempt in 1...2 {
+            lines = []
+            failing = []
+            let ports: [(XCUIElement, CGRect)] = scrollViews().map { ($0, $0.frame) }
+            do {
+                try app.performAccessibilityAudit(for: types) { issue in
+                    let text: String = self.line(issue)
+                    lines.append(text)
+                    if !self.ignorable(issue, ports) { failing.append(text) }
+                    return true
+                }
+                break
+            } catch {
+                lines.append(String(describing: error))
+                failing.append(String(describing: error))
+                if (error as NSError).code != Self.auditTimedOut || attempt == 2 { break }
+            }
+        }
+        return (lines, failing)
     }
 
     func audit(_ types: XCUIAccessibilityAuditType) {
         for route in Self.routes {
             open(route)
             var lines: [String] = []
-            var failing: Int = 0
-            for attempt in 1...2 {
-                lines = []
-                failing = 0
-                do {
-                    try app.performAccessibilityAudit(for: types) { issue in
-                        lines.append(self.line(issue))
-                        if !self.ignorable(issue) { failing += 1 }
-                        return true
-                    }
-                    break
-                } catch {
-                    lines.append(String(describing: error))
-                    failing += 1
-                    if (error as NSError).code != Self.auditTimedOut || attempt == 2 { break }
-                }
+            var failing: [String] = []
+            var page = 0
+            while true {
+                keepScreen(page == 0 ? route : route + "-page\(page + 1)")
+                let found = auditPage(types)
+                lines.append(contentsOf: found.lines.map { "page \(page + 1)\t" + $0 })
+                for text in found.failing where !failing.contains(text) { failing.append(text) }
+                page += 1
+                if page >= Self.pageLimit || !turnPage(route) { break }
             }
             let attachment = XCTAttachment(string: lines.joined(separator: "\n"))
             attachment.name = "ax-\(route).txt"
             attachment.lifetime = .keepAlways
             add(attachment)
-            XCTAssertEqual(failing, 0, route + " | " + lines.joined(separator: " | ").replacingOccurrences(of: "\n", with: " "))
+            XCTAssertEqual(failing.count, 0, route + " | " + failing.joined(separator: " | ").replacingOccurrences(of: "\n", with: " "))
         }
     }
 
