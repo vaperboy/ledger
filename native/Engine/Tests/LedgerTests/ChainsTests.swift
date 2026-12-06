@@ -28,6 +28,13 @@ final class ChainsTests: XCTestCase {
         }
         return id
     }
+    static func hire(_ e: inout GameEngine, _ id: Int, role: String) {
+        e.update { s, data, _ in
+            let p = Hiring.generateCandidate(role: role, company: s.company(id), tier: "mid", state: &s, data: data)
+            s.people[p.id] = p
+            _ = Hiring.hire(p.id, into: id, monthlyWage: p.askingMonthlyWage, state: &s, data: data)
+        }
+    }
     static func play(_ e: inout GameEngine, days: Int) {
         for _ in 0..<days {
             e.nextDay()

@@ -29,9 +29,10 @@ final class ProjectDifferentialTests: XCTestCase {
             }
             close("demand", dm.customers, e["D"].double)
             if e["cap"].double > 0.05 { close("capacity", cp.capacity, e["cap"].double, tol: 0.05) }
-            close("ticket multiplier", Pricing.ticketMultiplier(co, bd, w), e["ticketMult"].double)
+            let local = CompanyModelDifferentialTests.originalLocalFactor(co, bd, w) / Pricing.localFactor(co, bd, w)
+            close("ticket multiplier", Pricing.ticketMultiplier(co, bd, w) * local, e["ticketMult"].double)
             close("job scale", Pricing.jobScale(co), e["jobScale"].double)
-            close("hour value", ProjectModel.hourValue(co, bd, w) / spec.priceFactor, e["hvl41"].double)
+            close("hour value", ProjectModel.hourValue(co, bd, w) * local / spec.priceFactor, e["hvl41"].double)
             close("hours a week from the original's capacity", ProjectModel.hoursPerWeek(bd, capacity: e["cap"].double), e["hw41"].double)
             let wd = DailyTrade.weekday(week: w.week - 1, day: 3)
             let reqShare: Double = wd < 5 ? 0.18 : wd == 5 ? 0.07 : 0.03

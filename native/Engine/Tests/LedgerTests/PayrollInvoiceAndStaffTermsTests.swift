@@ -76,10 +76,20 @@ final class PayrollInvoiceAndStaffTermsTests: XCTestCase {
     func testCommissionAndBonusUseTheRealPeoplesOnCost() throws {
         let (e, id) = try { () throws -> (GameEngine, Int) in
             var (g, i) = try start()
-            _ = g.quickSetup(companyID: i); _ = g.openCompany(companyID: i)
+            _ = g.quickSetup(companyID: i)
+            for (role, pay) in [("helper", 1.0), ("cook", 3.0)] {
+                var pid = 0
+                g.update { s, d, _ in
+                    let p = Hiring.generateCandidate(role: role, company: s.company(i), tier: "mid", state: &s, data: d)
+                    s.people[p.id] = p; pid = p.id
+                }
+                XCTAssertEqual(g.hire(personID: pid, companyID: i, monthlyWage: g.state.people[pid]!.askingMonthlyWage * pay), .ok)
+            }
+            _ = g.openCompany(companyID: i)
             return (g, i)
         }()
         let co = try XCTUnwrap(e.state.company(id))
+        XCTAssertEqual(co.staff.count, 2)
         let country = try XCTUnwrap(e.data.countries["UK"])
         let f = Payroll.averageFactor(co, country: country)
         let wages = co.staff.reduce(0) { $0 + $1.monthlyWage }

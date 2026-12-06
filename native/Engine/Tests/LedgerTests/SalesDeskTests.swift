@@ -89,6 +89,7 @@ final class SalesDeskTests: XCTestCase {
 
     func testPriceListDrivesPublishedOffers() throws {
         var (e, id) = try factory()
+        setProduction(&e, id, capacity: 400, revenue: 0)
         XCTAssertTrue(e.ownSupplyOffers.filter { $0.companyID == id }.isEmpty)
         let product = try XCTUnwrap(e.salesDesk(companyID: id)?.products.first)
         XCTAssertNil(product.listPrice)
@@ -100,6 +101,7 @@ final class SalesDeskTests: XCTestCase {
 
     func testPublishedOfferCarriesTheListPrice() throws {
         var (e, id) = try factory()
+        setProduction(&e, id, capacity: 400, revenue: 0)
         let product = try XCTUnwrap(e.salesDesk(companyID: id)?.products.first)
         let rate = try XCTUnwrap(e.state.company(id).map { e.currency(for: $0).rate })
         let listed = product.referencePrice * 0.9

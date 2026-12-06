@@ -10,6 +10,7 @@ final class ChainBranchesTests: XCTestCase {
     private func chain() throws -> (e: GameEngine, chainID: Int, a: Int, b: Int) {
         var e = try ChainsTests.engine()
         let a = ChainsTests.start(&e, "cafe")
+        ChainsTests.hire(&e, a, role: "barista")
         ChainsTests.season(&e, a)
         e.update { s, _, _ in if let i = s.companyIndex(a) { s.companies[i].set("mgr", 0) } }
         let id = try XCTUnwrap(e.makeChain(companyID: a, name: "Test Cafe"))

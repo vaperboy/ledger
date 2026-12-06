@@ -11,6 +11,12 @@ final class AccountingReadsTests: XCTestCase {
         e.update { s, _, _ in Ledger.move(&s, .me, 600_000_000, why: "Test funds") }
         guard case .success(let id) = e.startCompany(tradeID: trade, cityID: e.state.player.cityID) else { XCTFail("start"); throw SetupFailure("none") }
         _ = e.quickSetup(companyID: id)
+        var pid = 0
+        e.update { s, d, _ in
+            let p = Hiring.generateCandidate(role: "helper", company: s.company(id), tier: "mid", state: &s, data: d)
+            s.people[p.id] = p; pid = p.id
+        }
+        XCTAssertEqual(e.hire(personID: pid, companyID: id, monthlyWage: e.state.people[pid]!.askingMonthlyWage * 1.2), .ok)
         _ = e.openCompany(companyID: id)
         _ = e.takeLoan(kind: "biz", amount: 3_000_000, termMonths: 36, companyID: id)
         for _ in 0..<days { _ = e.nextDay() }

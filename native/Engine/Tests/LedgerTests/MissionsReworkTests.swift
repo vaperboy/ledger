@@ -18,8 +18,11 @@ final class MissionsReworkTests: XCTestCase {
             Payments.injectCash(&s, companyID: id, amount: (est?.total ?? 1_000_000) * 1.6 + 3_000_000)
             _ = CompanySetup.quickSetup(&s, companyID: id, data: data)
             let i = s.companyIndex(id)!
+            var p = Hiring.generateCandidate(role: "waiter", company: s.company(id), tier: "mid", state: &s, data: data)
+            p.employerID = id
+            s.people[p.id] = p
             var m = StaffMember(raw: [:])
-            m.id = s.makeID(); m.role = "waiter"; m.monthlyWage = 300_000; m.hiredWeek = s.week
+            m.id = p.id; m.role = "waiter"; m.monthlyWage = 300_000; m.hiredWeek = s.week
             s.companies[i].staff.append(m)
         }
         if !ladder { e.update { s, _, _ in s.rest["ldr"] = nil } }

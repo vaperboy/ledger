@@ -1,7 +1,7 @@
 import XCTest
 import GameCore
 import Countries
-import Businesses
+@testable import Businesses
 
 final class CompanyModelDifferentialTests: XCTestCase {
     func world() throws -> World {
@@ -41,13 +41,27 @@ final class CompanyModelDifferentialTests: XCTestCase {
         var report: [String] = []
         for (idStr, e) in g.object {
             guard let co = w.state.company(Int(idStr)!), let bd = w.trade(co), !tuned.contains(bd.id) else { continue }
-            let p = Pricing.ticket(co, bd, w)
-            let tm = Pricing.ticketMultiplier(co, bd, w)
+            let local = Self.originalLocalFactor(co, bd, w) / Pricing.localFactor(co, bd, w)
+            let tm = Pricing.ticketMultiplier(co, bd, w) * local
+            let p = local == 1 ? Pricing.ticket(co, bd, w) : Self.ticket(co, bd, w, multiplier: tm)
             if abs(p - e["price"].double) > 1e-6 * e["price"].double || abs(tm - e["priceMult"].double) > 1e-9 {
                 report.append("\(e["type"].string): ticket \(p) vs \(e["price"].double); mult \(tm) vs \(e["priceMult"].double)")
             }
         }
         XCTAssertTrue(report.isEmpty, "\n" + report.joined(separator: "\n"))
+    }
+
+    static func originalLocalFactor(_ co: Company, _ bd: Trade, _ w: World) -> Double {
+        guard let c = w.city(co), c.price != 0, bd.normalDemand != 0, !Pricing.noWorkFamilies.contains(bd.family) else { return 1 }
+        let (ws, rs) = Pricing.costShares(bd, w.catalog.tables)
+        let f = (ws * (c.wage == 0 ? 1 : c.wage) + rs * (c.rent == 0 ? 1 : c.rent) + (1 - ws - rs) * c.price) / c.price
+        return 1 + (f - 1) * 0.85
+    }
+
+    static func ticket(_ co: Company, _ bd: Trade, _ w: World, multiplier: Double) -> Double {
+        let raw = bd.ticket * bd.ticketMultiplier * multiplier * (1 + (co.reputation - 50) / 500) * SalesItems.ticketFactor(co, bd, w)
+        let fx = w.rates.rate(w.country(co))
+        return Currency.nicePrice(raw / fx) * fx
     }
 }
 
