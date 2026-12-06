@@ -14,10 +14,10 @@ struct SeasonTrackSection: View {
     @State private var tab: Tab = .track
     @State private var summary: SeasonSummary?
     @State private var focus: Int?
-    @State private var nodeFrames = SeasonNodeFrames()
 
-    private var premium: Bool { model.premiumOpen(plus: ent.isPlus, founder: ent.isFounder) }
-    private var buildKey: Int { model.pass.xp &+ model.pass.claimed.count &+ model.pass.season &+ (premium ? 1 : 0) &+ (model.settledNote == nil ? 0 : 2) }
+    private var premium: Bool { model.premiumClaimable(plus: ent.isPlus, founder: ent.isFounder) }
+    private var premiumWaiting: Bool { model.premiumWaiting(plus: ent.isPlus, founder: ent.isFounder) }
+    private var buildKey: SeasonBuildKey { SeasonBuildKey(pass: model.pass, premium: premium, settled: model.settledNote) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.l) {
@@ -26,14 +26,19 @@ struct SeasonTrackSection: View {
                 MBSegmented(selection: $tab, items: Tab.allCases, title: { (t: Tab) -> String in t.rawValue }, style: .tabs, label: "Season sections")
                 switch tab {
                 case .track:
-                    MBSeasonTrack(summary: s, onClaim: claim, onPreview: preview, nodeFrames: nodeFrames, focus: $focus)
+                    MBSeasonTrack(summary: s, onClaim: claim, onPreview: preview, focus: $focus)
                 case .collection:
                     collection(s)
                 }
-                if !premium { unlockButton }
+                if premiumWaiting { premiumNote } else if !premium { unlockButton }
             }
         }
         .mbConfirm($pending)
+        .onChange(of: model.refusal) { _, r in
+            guard let r else { return }
+            MBHaptics.play(.refuse)
+            post(r.text, tone: .warn, link: nil)
+        }
         .task(id: buildKey) {
             model.refreshSeason()
             let first: Bool = summary == nil
@@ -48,15 +53,21 @@ struct SeasonTrackSection: View {
 
     private func header(_ s: SeasonSummary) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
-            HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
-                Text("Tier \(s.tier)").mbText(.bigFigure).contentTransition(.numericText())
-                Text("of \(s.tierCount)").mbText(.caption, color: MB.inkSoft)
-                Text("Season \(s.season) \u{00B7} " + (s.daysLeft == 1 ? "1 day left" : "\(s.daysLeft) days left")).mbText(.caption, color: MB.inkSoft)
+            HStack(alignment: .center, spacing: MB.Space.m) {
+                VStack(alignment: .leading, spacing: MB.Space.xs) {
+                    HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
+                        Text("Tier \(s.tier)").mbText(.bigFigure).contentTransition(.numericText())
+                        Text("of \(s.tierCount)").mbText(.caption, color: MB.inkSoft)
+                    }
+                    Text("Season \(s.season) \u{00B7} " + (s.daysLeft == 1 ? "1 day left" : "\(s.daysLeft) days left")).mbText(.caption, color: MB.inkSoft)
+                }
                 Spacer(minLength: MB.Space.s)
                 if s.ready > 0 {
                     Button("Claim all (\(s.ready))") { claimAll() }
-                        .accessibilityIdentifier("season-claim-all")
                         .buttonStyle(MBSecondaryButtonStyle(size: .small))
+                        .fixedSize()
+                        .accessibilityIdentifier("season-claim-all")
+                        .transition(.opacity.combined(with: .scale(scale: 0.9)))
                 }
             }
             Text("\(s.xpIntoTier) / \(s.xpPerTier) XP")
@@ -70,6 +81,16 @@ struct SeasonTrackSection: View {
         .padding(MB.Space.l)
         .mbCard()
         .animation(MBMotion.enter, value: s.ready)
+    }
+
+    private var premiumNote: some View {
+        Text("Your Plus is still being added to your account. Premium rewards open as soon as it is.")
+            .mbText(.caption, color: MB.inkSoft)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(MB.Space.l)
+            .mbCard()
+            .accessibilityIdentifier("season-premium-waiting")
     }
 
     private var unlockButton: some View {
@@ -114,11 +135,11 @@ struct SeasonTrackSection: View {
         store.showReward(item, links: true, lock: lock)
     }
 
-    private func claim(_ tier: Int, _ track: SeasonPass.Track, _ from: CGRect) {
+    private func claim(_ tier: Int, _ track: SeasonPass.Track) {
         switch model.claim(track, tier: tier, isPlus: premium) {
         case .claimed(let r):
+            rebuildNow()
             store.payOwedXP()
-            fly(r, from: from)
             MBHaptics.play(.rewardRise)
             MBSound.play(.reward)
             if let line = wearLine(r) { post(line, tone: .good, link: .customise) }
@@ -132,29 +153,18 @@ struct SeasonTrackSection: View {
     private func claimAll() {
         let got: [SeasonReward] = model.claimAll(isPlus: premium)
         guard !got.isEmpty else { refuse(); return }
+        rebuildNow()
         store.payOwedXP()
         MBHaptics.play(.rewardRise)
         MBSound.play(.reward)
-        let frames: [String: CGRect] = nodeFrames.frames
-        Task { @MainActor in
-            for (i, r) in got.enumerated() {
-                guard i < 8 else { break }
-                if i > 0 { try? await Task.sleep(for: .milliseconds(80)) }
-                fly(r, from: frames[SeasonNodeFrames.key(r.premium ? .premium : .free, r.tier)] ?? .zero)
-            }
-        }
-        for r in got { if let line = wearLine(r) { post(line, tone: .good, link: .customise) } }
-        if let first = got.first { focus = first.tier }
+        let worn: [SeasonReward] = got.filter { (r: SeasonReward) -> Bool in wearLine(r) != nil }
+        if worn.count == 1, let line = wearLine(worn[0]) { post(line, tone: .good, link: .customise) }
+        else if worn.count > 1 { post("\(worn.count) new items are in your wardrobe.", tone: .good, link: .customise) }
     }
 
-    private func fly(_ r: SeasonReward, from: CGRect) {
-        guard from != .zero else { return }
-        let item = Unlockable(r)
-        if r.kind == .gold || r.kind == .xp {
-            MBRewardFlight.shared.lift(item, from: from)
-        } else {
-            MBRewardFlight.shared.send(item, from: from, to: .storeTab)
-        }
+    private func rebuildNow() {
+        let s: SeasonSummary = SeasonSummary.make(pass: model.pass, premium: premium, today: model.today, settled: model.settledNote)
+        withAnimation(MBMotion.reward) { summary = s }
     }
 
     private func wearLine(_ r: SeasonReward) -> String? {
@@ -167,10 +177,16 @@ struct SeasonTrackSection: View {
     private func refuse() {
         MBHaptics.play(.refuse)
         MBSound.play(.refuse)
-        post("Claims need a connection. Try again when you are online.", tone: .warn, link: nil)
+        post(StoreSession.shared.canSpend ? "Nothing to claim here yet." : "Claims need a connection. Try again when you are online.", tone: .warn, link: nil)
     }
 
     private func post(_ title: String, tone: MBEvent.Tone, link: NavRoute?) {
         store.events.post(MBEvent(level: .toast, family: .reward, title: title, text: "", feel: nil, sound: nil, link: link, tone: tone))
     }
+}
+
+private struct SeasonBuildKey: Equatable {
+    let pass: SeasonPass
+    let premium: Bool
+    let settled: String?
 }

@@ -1,17 +1,10 @@
 import SwiftUI
 import Simulation
 
-final class SeasonNodeFrames {
-    var frames: [String: CGRect] = [:]
-
-    static func key(_ track: SeasonPass.Track, _ tier: Int) -> String { track.rawValue + String(tier) }
-}
-
 struct MBSeasonTrack: View {
     let summary: SeasonSummary
-    let onClaim: (_ tier: Int, _ track: SeasonPass.Track, _ from: CGRect) -> Void
+    let onClaim: (_ tier: Int, _ track: SeasonPass.Track) -> Void
     let onPreview: (Unlockable, String?) -> Void
-    let nodeFrames: SeasonNodeFrames
     @Binding var focus: Int?
 
     @State private var pulse = false
@@ -115,15 +108,19 @@ struct MBSeasonTrack: View {
 
     @ViewBuilder private func chipArea(_ r: NodeReward?, tier: Int, track: SeasonPass.Track, showsLabel: Bool) -> some View {
         if let r, r.state == .ready {
-            MBChip(title: "Claim", isSelected: true) {
-                onClaim(tier, track, nodeFrames.frames[SeasonNodeFrames.key(track, tier)] ?? .zero)
-            }
-            .padding(.top, MB.Space.xs)
-            .frame(maxHeight: .infinity, alignment: .top)
+            MBChip(title: "Claim", isSelected: true) { onClaim(tier, track) }
+                .padding(.top, MB.Space.xs)
+                .frame(maxHeight: .infinity, alignment: .top)
+                .transition(.opacity)
         } else if showsLabel {
             Text("Premium").mbText(.micro, color: MB.inkFaint)
                 .padding(.top, MB.Space.xs)
                 .frame(maxHeight: .infinity, alignment: .top)
+        } else if let r, r.state == .claimed {
+            Text("Claimed").mbText(.micro, color: MB.gain)
+                .padding(.top, MB.Space.xs)
+                .frame(maxHeight: .infinity, alignment: .top)
+                .transition(.opacity)
         } else {
             Color.clear
         }
@@ -163,9 +160,6 @@ struct MBSeasonTrack: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame in
-            nodeFrames.frames[SeasonNodeFrames.key(track, tier)] = frame
-        }
         .accessibilityLabel("Tier \(tier), \(track == .premium ? "premium" : "free"), \(r.title), \(stateText(r.state))")
         .accessibilityAddTraits(.isButton)
     }

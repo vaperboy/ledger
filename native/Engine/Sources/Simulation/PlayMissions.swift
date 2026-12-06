@@ -180,9 +180,9 @@ public enum PlayMissions {
         return a
     }
 
-    static func draw(_ p: Period, _ s: GameState, _ data: GameData, index: Int, key: String) -> [Def] {
+    static func draw(_ p: Period, _ s: GameState, _ data: GameData, index: Int, key: String, excluding held: Set<String> = []) -> [Def] {
         var rng = Rng("\(key)|\(p.rawValue)|\(index)")
-        let avail: [Def] = available(p, s, data)
+        let avail: [Def] = available(p, s, data).filter { (d: Def) -> Bool in !held.contains(d.id) }
         var chosen: [Def] = []
         func take(_ tier: Tier, _ count: Int) {
             let list: [Def] = shuffled(avail.filter { (d: Def) -> Bool in d.tier == tier }, &rng)
@@ -236,7 +236,8 @@ public enum PlayMissions {
             if set.isNull || set["i"].int != idx {
                 let old: [JSONValue] = set["l"].array + set["k"].array
                 let carry: [JSONValue] = old.filter { (e: JSONValue) -> Bool in isDone(e) && e["c"].int == 0 }.suffix(Period.carryLimit).map { (e: JSONValue) -> JSONValue in e }
-                let picked: [JSONValue] = draw(p, s, data, index: idx, key: who).map { (d: Def) -> JSONValue in entry(d, s, data, cur) }
+                let held: Set<String> = Set(carry.map { (e: JSONValue) -> String in e["id"].string })
+                let picked: [JSONValue] = draw(p, s, data, index: idx, key: who, excluding: held).map { (d: Def) -> JSONValue in entry(d, s, data, cur) }
                 set = .object(["i": .number(Double(idx)), "l": .array(picked), "k": .array(carry)])
             }
             var list: [JSONValue] = set["l"].array
@@ -265,7 +266,7 @@ public enum PlayMissions {
         public var carried: Bool
         public var xp: Int
         public var gold: Int
-        public var id: String { period.rawValue + ":" + missionID }
+        public var id: String { period.rawValue + ":" + (carried ? "carried:" : "") + missionID }
         public var done: Bool { target > 0 && progress >= target }
         public var ready: Bool { done && !claimed }
         public var fraction: Double { target > 0 ? min(1, max(0, progress / target)) : 0 }
@@ -299,10 +300,9 @@ public enum PlayMissions {
     public static func claim(_ s: inout GameState, period p: Period, id: String) -> Result {
         var root: JSONValue = s.rest[storeKey] ?? .null
         var set: JSONValue = root[p.storeKey]
-        for field in ["l", "k"] {
+        for field in ["k", "l"] {
             var list: [JSONValue] = set[field].array
-            guard let i = list.firstIndex(where: { (e: JSONValue) -> Bool in e["id"].string == id }) else { continue }
-            guard isDone(list[i]), list[i]["c"].int == 0 else { return .notReady }
+            guard let i = list.firstIndex(where: { (e: JSONValue) -> Bool in e["id"].string == id && isDone(e) && e["c"].int == 0 }) else { continue }
             let tier: Tier = Tier(rawValue: list[i]["t"].string) ?? .easy
             let title: String = list[i]["ti"].string
             list[i]["c"] = .number(1)

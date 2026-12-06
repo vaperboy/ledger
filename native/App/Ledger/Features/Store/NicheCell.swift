@@ -15,16 +15,14 @@ struct NicheCell: View {
     var rarity: MBRarity? = nil
     var isNew: Bool = false
     var locked: Bool = false
-    var fixedWidth: CGFloat? = nil
-    var showsName: Bool = true
 
     @State private var measured: CGFloat = 100
     @State private var crossing: CGFloat = -1
     @State private var crossed = false
     @Environment(\.mbMotion) private var motion
 
-    private var width: CGFloat { fixedWidth ?? measured }
-    private var radius: CGFloat { fixedWidth == nil ? MB.Radius.well : MB.Radius.thumb }
+    private var width: CGFloat { measured }
+    private var radius: CGFloat { MB.Radius.well }
     private var edge: MBRarity? { locked ? nil : rarity.flatMap { $0 >= .rare ? $0 : nil } }
     private var spotColor: Color { edge?.color.opacity(0.22) ?? MB.brassHi.opacity(0.16) }
     private var spotBoost: Double { isNew && !locked ? 1.6 : 1 }
@@ -32,11 +30,8 @@ struct NicheCell: View {
     var body: some View {
         VStack(spacing: MB.Space.xs) {
             recess
-            if showsName {
-                Text(name).mbText(.caption, color: MB.ink).lineLimit(2).multilineTextAlignment(.center)
-            }
+            Text(name).mbText(.caption, color: MB.ink).lineLimit(2).multilineTextAlignment(.center)
         }
-        .frame(width: fixedWidth)
         .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { measured = $0 }
         .onScrollVisibilityChange(threshold: 0.2) { visible in
             guard visible, isNew, !crossed, !motion.reduceMotion else { return }
@@ -60,7 +55,6 @@ struct NicheCell: View {
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
         return Color.clear
             .aspectRatio(1 / 1.3, contentMode: .fit)
-            .frame(width: fixedWidth)
             .mbWell(radius: radius)
             .overlay {
                 ZStack {

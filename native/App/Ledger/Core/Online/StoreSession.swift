@@ -566,11 +566,11 @@ final class StoreSession {
             SeasonModel.shared.serverClaimDone(track, tier: tier, kept: true, paid: true)
         } catch OnlineError.rejected(let why) {
             let already: Bool = why == StoreWireText.alreadyClaimed
-            SeasonModel.shared.serverClaimDone(track, tier: tier, kept: already, paid: false)
+            SeasonModel.shared.serverClaimDone(track, tier: tier, kept: already, paid: false, why: why)
             if !already { problem = why }
         } catch {
             problem = problemText(error)
-            SeasonModel.shared.serverClaimDone(track, tier: tier, kept: false, paid: false)
+            SeasonModel.shared.serverClaimDone(track, tier: tier, kept: false, paid: false, why: problem)
         }
     }
 

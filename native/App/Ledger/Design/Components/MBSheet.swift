@@ -123,7 +123,7 @@ struct MBSheet<Content: View>: View {
         ZStack(alignment: .top) {
             Group {
                 if shownTitle.isEmpty {
-                    Color.clear
+                    Color.clear.frame(height: Self.headerHeight)
                 } else {
                     HStack {
                         Text(shownTitle)

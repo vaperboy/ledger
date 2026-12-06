@@ -69,7 +69,7 @@ struct GoalsContent: View {
 
     private func rebuild() {
         guard let e = store.engine else { return }
-        let premium: Bool = season.premiumOpen(plus: ent.isPlus, founder: ent.isFounder)
+        let premium: Bool = season.premiumClaimable(plus: ent.isPlus, founder: ent.isFounder)
         summary = GoalsSummary.make(e, pass: season.pass, today: season.today, premium: premium, login: login)
     }
 
@@ -276,7 +276,7 @@ struct MissionCard: View {
         }
         .frame(minHeight: 84)
         .mbCard()
-        .overlay { if summary.ready { RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).strokeBorder(MB.brassEdge, lineWidth: MB.Stroke.hair) } }
+        .overlay { if summary.ready { RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).strokeBorder(MB.brassEdge, lineWidth: MB.Stroke.hair).allowsHitTesting(false) } }
         .onAppear { startBreathing() }
         .onChange(of: summary.ready) { _, _ in startBreathing() }
         .accessibilityElement(children: .contain)
@@ -355,7 +355,7 @@ struct GoalCard: View {
         }
         .frame(minHeight: 84)
         .mbCard()
-        .overlay { if ready { RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).strokeBorder(MB.brassEdge, lineWidth: MB.Stroke.hair) } }
+        .overlay { if ready { RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).strokeBorder(MB.brassEdge, lineWidth: MB.Stroke.hair).allowsHitTesting(false) } }
     }
 
     @ViewBuilder private var ring: some View {

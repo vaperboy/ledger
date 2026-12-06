@@ -11,6 +11,8 @@ final class SeasonModel: ObservableObject {
     @Published private(set) var pass: SeasonPass
     @Published private(set) var premiumSeason: Int?
     @Published private(set) var settledNote: String?
+    @Published private(set) var serverPremium: Bool?
+    @Published private(set) var refusal: SeasonRefusal?
     var plus: Bool? { didSet { if plus != oldValue { refreshSeason() } } }
 
     private init() {
@@ -43,6 +45,14 @@ final class SeasonModel: ObservableObject {
 
     func premiumOpen(plus: Bool, founder: Bool = false) -> Bool {
         plus || premiumSeason == pass.season || (founder && PlanPerks.founderPassOpen(season: pass.seasonNumber))
+    }
+
+    func premiumClaimable(plus: Bool, founder: Bool = false) -> Bool {
+        premiumOpen(plus: plus, founder: founder) && !(StoreSession.shared.isServerBacked && serverPremium == false)
+    }
+
+    func premiumWaiting(plus: Bool, founder: Bool = false) -> Bool {
+        premiumOpen(plus: plus, founder: founder) && !premiumClaimable(plus: plus, founder: founder)
     }
 
     func unlockPremium() {
@@ -129,10 +139,11 @@ final class SeasonModel: ObservableObject {
         StoreSession.shared.receiveSeason(r, track: track, tier: tier)
     }
 
-    func serverClaimDone(_ track: SeasonPass.Track, tier: Int, kept: Bool, paid: Bool) {
+    func serverClaimDone(_ track: SeasonPass.Track, tier: Int, kept: Bool, paid: Bool, why: String? = nil) {
         let key: String = Self.claimKey(track, tier)
         waiting.remove(key)
         guard !paid else { return }
+        if !kept, let why { refusal = SeasonRefusal(text: why) }
         var p: SeasonPass = pass
         p.revoke(track, tier: tier)
         if kept { p.claimed.insert(key) }
@@ -144,6 +155,7 @@ final class SeasonModel: ObservableObject {
         p.observe(ProfileStore.current, today: today)
         p.follow(serverSeason: info.season)
         if info.season == p.seasonNumber {
+            serverPremium = info.premium
             let server: Set<String> = Set(info.passClaims)
             p.claimed = replace ? server.union(waiting) : p.claimed.union(server)
             p.matchBoughtTiers(server: info.passBonusTiers, replace: replace)
@@ -218,4 +230,9 @@ final class SeasonModel: ObservableObject {
     private func persist() {
         if let data = try? JSONEncoder().encode(pass) { UserDefaults.standard.set(data, forKey: Self.key) }
     }
+}
+
+struct SeasonRefusal: Equatable {
+    let id = UUID()
+    let text: String
 }

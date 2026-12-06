@@ -158,10 +158,12 @@ struct BoxView: View {
                     .disabled(!kind.isPaid && stock == 0)
                     .accessibilityHint(!kind.isPaid && stock == 0 ? "You have no Season boxes right now." : "")
                     .accessibilityIdentifier("box-open")
-                Button { tap(ten) } label: { Text(tenTitle(ten)).frame(maxWidth: .infinity) }
-                    .buttonStyle(MBSecondaryButtonStyle(size: .large))
-                    .disabled(!kind.isPaid && !ten.possible)
-                    .accessibilityIdentifier("box-open-ten")
+                if !one.needsGold {
+                    Button { tap(ten) } label: { Text(tenTitle(ten)).frame(maxWidth: .infinity) }
+                        .buttonStyle(MBSecondaryButtonStyle(size: .large))
+                        .disabled(!kind.isPaid && !ten.possible)
+                        .accessibilityIdentifier("box-open-ten")
+                }
             }
         }
     }
@@ -172,8 +174,7 @@ struct BoxView: View {
     }
 
     private func tenTitle(_ plan: BoxPlan) -> String {
-        if plan.needsGold { return "Get gold" }
-        return plan.cost > 0 ? "Open 10 · \(StoreText.gold(plan.cost))" : "Open 10"
+        plan.cost > 0 ? "Open 10 · \(StoreText.gold(plan.cost))" : "Open 10"
     }
 
     private func tap(_ plan: BoxPlan) {

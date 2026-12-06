@@ -27,11 +27,11 @@ struct CollectionCard: View {
                 if !summary.blurb.isEmpty {
                     Text(summary.blurb).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
                 }
-                HStack(alignment: .top, spacing: MB.Space.s) {
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: MB.Space.s, alignment: .top), count: 4), spacing: MB.Space.m) {
                     ForEach(summary.members) { (m: CabinetSummary.MemberNiche) in
                         NicheCell(picture: m.owned ? (m.item.map { NicheCell.Picture.piece($0) } ?? .outline(m.def)) : .outline(m.def),
                                   name: m.def?.name ?? "", plate: m.item.map { ArtifactCatalog.label($0) } ?? "",
-                                  rarity: m.def.map { MBRarity($0.rarity) }, locked: !m.owned, fixedWidth: 52, showsName: false)
+                                  rarity: m.def.map { MBRarity($0.rarity) }, locked: !m.owned)
                     }
                 }
                 rewardLine

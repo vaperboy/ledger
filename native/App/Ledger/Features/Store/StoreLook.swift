@@ -118,7 +118,7 @@ struct StoreCard<Picture: View>: View {
     @Environment(GameStore.self) private var store
 
     private var pictureHeight: CGFloat { size == .wide ? 96 : 76 }
-    private var height: CGFloat { (size == .wide ? 176 : 148) + (priceOnOwnLine ? 32 : 0) }
+    private var minHeight: CGFloat { (size == .wide ? 224 : 204) + (priceOnOwnLine ? 32 : 0) }
 
     var body: some View {
         let radius: CGFloat = MB.Radius.card
@@ -130,7 +130,7 @@ struct StoreCard<Picture: View>: View {
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
                     if let tag { MBStatusPill(text: tag, state: .live) }
                     Text(name).mbText(.name).lineLimit(1).minimumScaleFactor(0.8)
-                    if !fact.isEmpty { Text(fact).mbText(.caption, color: MB.brass).lineLimit(1) }
+                    if !fact.isEmpty { Text(fact).mbText(.caption, color: MB.brass).lineLimit(2).fixedSize(horizontal: false, vertical: true) }
                     Spacer(minLength: 0)
                     HStack(spacing: MB.Space.s) {
                         if priceOnOwnLine { stamp(closed: closed); Spacer(minLength: 0) } else {
@@ -142,8 +142,7 @@ struct StoreCard<Picture: View>: View {
                 }
                 .padding(MB.Space.m)
             }
-            .frame(maxWidth: .infinity)
-            .frame(height: height)
+            .frame(maxWidth: .infinity, minHeight: minHeight, alignment: .top)
             .padding(-MB.Space.l)
             .mbCard(radius: radius, lift: flat ? .flat : .card)
             .overlay { if let rarity { RarityEdge(rarity: rarity, shape: shape) } else if let edge { shape.strokeBorder(edge, lineWidth: 1.5) } }

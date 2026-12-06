@@ -278,7 +278,7 @@ final class PurchaseManager {
                     await transaction.finish()
                     return
                 }
-                notice = Self.failure("Your payment went through but the purchase could not be added yet. It is added the next time the app opens.")
+                notice = Self.pending
                 return
             }
             if delivery.delivered {
@@ -325,6 +325,9 @@ final class PurchaseManager {
         }
         return PurchaseSummary(title: title, rows: rows, total: product?.displayPrice ?? "", reference: transactionID, gold: gold)
     }
+
+    static let pending = PurchaseNotice(kind: .info, title: "Purchase pending",
+                                        lines: ["Your payment went through. The purchase could not be added just yet; it is added the next time the app opens."], paid: true)
 
     private static func failure(_ line: String, retry: PurchaseItem? = nil) -> PurchaseNotice {
         PurchaseNotice(kind: .failure, title: "Payment did not go through", lines: [line], retry: retry)

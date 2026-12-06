@@ -182,4 +182,46 @@ final class PlayMissionsTests: XCTestCase {
         XCTAssertTrue(next.contains { $0.missionID == id && $0.carried && $0.ready })
         guard case .claimed = e.claimMission(.day, id: id) else { return XCTFail("carried mission not claimable") }
     }
+
+    func testCarriedMissionClaimsWhenTodaysCopyIsAlreadyClaimed() throws {
+        var (e, _) = try game()
+        e.update { s, d, c in PlayMissions.sync(&s, data: d, currency: c.homeCurrency(s), today: day0, key: "p4") }
+        let id: String = try XCTUnwrap(PlayMissions.entries(e.state, .day, today: day0).first).missionID
+        e.update { s, _, _ in
+            var root: JSONValue = s.rest[PlayMissions.storeKey] ?? .null
+            var set: JSONValue = root["d"]
+            var list: [JSONValue] = set["l"].array
+            list[0]["x"] = list[0]["n"]
+            var carried: JSONValue = list[0]
+            list[0]["c"] = .number(1)
+            carried["c"] = .number(0)
+            set["l"] = .array(list)
+            set["k"] = .array([carried])
+            root["d"] = set
+            s.rest[PlayMissions.storeKey] = root
+        }
+        let shown: [PlayMissions.Entry] = PlayMissions.entries(e.state, .day, today: day0).filter { $0.missionID == id }
+        XCTAssertEqual(Set(shown.map { $0.id }).count, shown.count)
+        XCTAssertEqual(PlayMissions.ready(e.state, today: day0).filter { $0.missionID == id }.count, 1)
+        guard case .claimed = e.claimMission(.day, id: id) else { return XCTFail("carried copy not claimable") }
+        XCTAssertTrue(PlayMissions.ready(e.state, today: day0).filter { $0.missionID == id }.isEmpty)
+        XCTAssertEqual(e.claimMission(.day, id: id), .notReady)
+    }
+
+    func testNewDayDoesNotRedrawACarriedMission() throws {
+        var (e, _) = try game()
+        e.update { s, d, c in PlayMissions.sync(&s, data: d, currency: c.homeCurrency(s), today: day0, key: "p5") }
+        e.update { s, _, _ in
+            var root: JSONValue = s.rest[PlayMissions.storeKey] ?? .null
+            var set: JSONValue = root["d"]
+            set["l"] = .array(set["l"].array.map { (x: JSONValue) -> JSONValue in var y: JSONValue = x; y["x"] = y["n"]; return y })
+            root["d"] = set
+            s.rest[PlayMissions.storeKey] = root
+        }
+        for k in 1...20 {
+            e.update { s, d, c in PlayMissions.sync(&s, data: d, currency: c.homeCurrency(s), today: day0 + k, key: "p5") }
+            let ids: [String] = PlayMissions.entries(e.state, .day, today: day0 + k).map { $0.missionID }
+            XCTAssertEqual(Set(ids).count, ids.count, "day \(k)")
+        }
+    }
 }

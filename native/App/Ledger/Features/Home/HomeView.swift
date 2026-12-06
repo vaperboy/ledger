@@ -46,10 +46,10 @@ struct HomeScreen: View {
         .onAppear {
             store.ambient = ambient
             store.motion = motion
-            store.premiumOpen = SeasonModel.shared.premiumOpen(plus: ent.isPlus, founder: ent.isFounder)
+            store.premiumOpen = SeasonModel.shared.premiumClaimable(plus: ent.isPlus, founder: ent.isFounder)
         }
         .onChange(of: ent.isPlus) { _, plus in
-            store.premiumOpen = SeasonModel.shared.premiumOpen(plus: plus, founder: ent.isFounder)
+            store.premiumOpen = SeasonModel.shared.premiumClaimable(plus: plus, founder: ent.isFounder)
         }
     }
 
