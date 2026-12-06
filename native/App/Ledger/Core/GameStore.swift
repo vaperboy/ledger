@@ -538,7 +538,11 @@ final class GameStore {
     }
 
     func nextDay() {
-        guard !isAdvancing, blockingMessageID == nil, !isDayTurning, recap == nil, !events.alarmPending, events.stage == nil, engine != nil else { return }
+        guard !isAdvancing, !isDayTurning, engine != nil else { return }
+        if let hold = dayHold {
+            pointAt(hold)
+            return
+        }
         settleOpenOffer()
         guard let start = engine else { return }
         isAdvancing = true

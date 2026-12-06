@@ -7,9 +7,10 @@ enum Perf {
     static let subsystem = "Ledger"
     static let category = "Perf"
     static let signposter = OSSignposter(subsystem: subsystem, category: category)
+    static let stallLogger = Logger(subsystem: subsystem, category: "DayTurn")
 
     enum Span { case dayAdvance, dayCompute, dayApply, screenOpen, tabSwitch, popupShow, imageDecode, avatarFlatten, launch, saveFlush }
-    enum Mark { case actRefused }
+    enum Mark { case actRefused, dayTurnStalled }
 
     @MainActor private static var launchState: OSSignpostIntervalState?
     @MainActor private static var launchDone = false
@@ -48,6 +49,9 @@ enum Perf {
     static func event(_ mark: Mark) {
         switch mark {
         case .actRefused: signposter.emitEvent("ActRefused")
+        case .dayTurnStalled:
+            signposter.emitEvent("DayTurnStalled")
+            stallLogger.error("Day turn produced no result in time; turn abandoned")
         }
     }
 }

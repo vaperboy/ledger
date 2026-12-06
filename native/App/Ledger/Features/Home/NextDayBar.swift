@@ -27,7 +27,7 @@ struct NextDayBar: View, Equatable {
                 Circle()
                     .strokeBorder(MB.brass, lineWidth: 1.5)
                     .frame(width: 28, height: 28)
-                    .overlay { MBIconView(.arrowRight, size: 14, color: MB.brass) }
+                    .overlay { MBIconView(summary.hold == nil ? .arrowRight : .warning, size: 14, color: MB.brass) }
             }
         }
         .buttonStyle(MBPrimaryButtonStyle(size: .large))
@@ -66,9 +66,8 @@ struct NextDayBar: View, Equatable {
 
     private func tap() {
         if summary.gameOver { return }
-        if summary.blockingID != nil {
-            MBHaptics.play(.refuse)
-            MBSound.play(.refuse)
+        if let hold = store.dayHold {
+            store.pointAt(hold)
             return
         }
         store.nextDay()

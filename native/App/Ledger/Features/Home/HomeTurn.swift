@@ -6,17 +6,18 @@ struct NextDayBarSummary: Equatable, Sendable {
     var day: Int
     var title: String
     var subtitle: String
-    var blockingID: Int?
+    var hold: DayHold?
     var gameOver: Bool
 
-    static let placeholder = NextDayBarSummary(day: 1, title: "Next day", subtitle: "Day 1 of 7", blockingID: nil, gameOver: false)
+    static let placeholder = NextDayBarSummary(day: 1, title: "Next day", subtitle: "Day 1 of 7", hold: nil, gameOver: false)
 
-    static func make(_ e: GameEngine) -> NextDayBarSummary {
+    static func make(_ e: GameEngine, hold: DayHold?) -> NextDayBarSummary {
         let day: Int = min(7, e.state.day + 1)
         let over: Bool = e.state.isGameOver
-        let blocking: Int? = e.blockingMessage?.id
-        let title: String = over ? "Game over" : blocking != nil ? "Answer first" : e.state.day == 6 ? "Close the week" : "Next day"
-        return NextDayBarSummary(day: day, title: title, subtitle: "Day \(day) of 7", blockingID: blocking, gameOver: over)
+        if over { return NextDayBarSummary(day: day, title: "Game over", subtitle: "Day \(day) of 7", hold: nil, gameOver: true) }
+        if let hold { return NextDayBarSummary(day: day, title: hold.title, subtitle: hold.detail, hold: hold, gameOver: false) }
+        let title: String = e.state.day == 6 ? "Close the week" : "Next day"
+        return NextDayBarSummary(day: day, title: title, subtitle: "Day \(day) of 7", hold: nil, gameOver: false)
     }
 }
 
