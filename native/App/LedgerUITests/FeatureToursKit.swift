@@ -492,8 +492,10 @@ class FeatureTourCase: XCTestCase {
             if let dy = innerScroll(h) {
                 dragInside(h.clip, dy)
                 guard let again = find(wait: 1, pred) else { return nil }
+                let stuck: Bool = abs(again.frame.minY - h.frame.minY) < 2
                 h = again
                 tries += 1
+                if stuck { return h.shown.isNull || h.shown.height < 1 ? nil : h }
                 continue
             }
             let b = band(hits())
@@ -513,10 +515,10 @@ class FeatureTourCase: XCTestCase {
         let w: CGRect = win()
         guard !h.clip.isInfinite, !h.clip.isNull, h.clip.height < w.height * 0.5, h.frame.height <= h.clip.height else { return nil }
         let seen: CGFloat = h.shown.isNull ? 0 : h.shown.height
-        guard h.frame.height - seen > 4 else { return nil }
+        guard seen < min(44, h.frame.height * 0.5) else { return nil }
         let reach: CGFloat = h.clip.height * 0.8
-        if h.frame.maxY > h.clip.maxY { return -min(reach, h.frame.maxY - h.clip.maxY + 12) }
-        return min(reach, h.clip.minY - h.frame.minY + 12)
+        if h.frame.maxY > h.clip.maxY { return -min(reach, max(60, h.frame.maxY - h.clip.maxY + 12)) }
+        return min(reach, max(60, h.clip.minY - h.frame.minY + 12))
     }
 
     func dragInside(_ area: CGRect, _ dy: CGFloat) {
@@ -733,10 +735,25 @@ class FeatureTourCase: XCTestCase {
 
     func tabIDs() -> [String] { ids(prefix: "tab-") }
 
+    func tabBarUp(_ wait: TimeInterval = 0) -> Bool {
+        find(wait: wait, { $0.id.hasPrefix("tab-") && $0.type == .button }) != nil
+    }
+
+    func backToTabs() {
+        var n = 0
+        while n < 8 {
+            if popupUp() { closePopup(); n += 1; continue }
+            guard tapBack() else { break }
+            pause(0.4)
+            n += 1
+        }
+    }
+
     @discardableResult
     func goTab(_ title: String) -> Bool {
         var n = 0
         while popupUp() && n < 4 { closePopup(); n += 1 }
+        backToTabs()
         guard let t = find(wait: 4, { $0.id == "tab-\(title)" && $0.type == .button }) else { return false }
         touch(t)
         pause(0.5)
@@ -775,6 +792,7 @@ class FeatureTourCase: XCTestCase {
     func openViaTab(_ name: String) -> Bool {
         var n = 0
         while popupUp() && n < 3 { closePopup(); n += 1 }
+        backToTabs()
         if let t = find({ $0.id == "tab-\(name)" && $0.type == .button }) {
             touch(t); pause(0.5)
             if !(find({ $0.id == "tab-\(name)" && $0.type == .button })?.selected ?? false), let a = find({ $0.id == "tab-\(name)" && $0.type == .button }) { touch(a) }
