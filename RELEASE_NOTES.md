@@ -1,4 +1,13 @@
 # What's new
+- Turning on a marketing channel that asks "Spend it?" works again; a confirmation opened from inside a popup now shows on top of it instead of closing it
+- The tab bar sits below each screen instead of floating over it, and screen titles sit above the page instead of over it, so nothing scrolls under them
+- Screen titles drop the coloured tint behind them, so titles read clearly on every app
+- Captions on pictures sit on a dark plate; feature cards use bright text; the bank card is darker behind the holder name; season pass numbers sit clear of the marker
+- Money signs grow with the text size, and the paywall keeps its buttons in the page at the largest text sizes
+- The new company preview stacks and grows with large text instead of being cut off
+- The customer rating bar no longer keeps resizing itself
+- Competing players on the Market load straight from your saved list when you are signed out
+
 - Every starting trade is rebalanced: left alone, a first year ends close to even, and running it well pays clearly more; the bakery no longer loses money and works in every country
 - Pricing far above the local market now costs you customers (shops have about 5% room, other trades about 15%)
 - Hiring has a recruitment fee of five weeks' wage, and a good hire pays it back in 4 to 16 weeks
