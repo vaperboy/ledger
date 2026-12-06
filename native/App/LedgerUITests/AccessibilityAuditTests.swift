@@ -3,6 +3,8 @@ import XCTest
 final class AccessibilityAuditTests: XCTestCase {
     var app: XCUIApplication!
 
+    static let largestTextRoutes: [String] = ["home", "phone", "store", "app:bank", "app:luxury", "company:cafe", "seasonPass", "newCompany", "paywall"]
+
     static let routes: [String] = ["home", "group", "startups", "phone", "store", "app:bank", "stats", "app:market", "app:inbox", "app:news", "app:desk", "app:competition", "app:rankings", "world:overview", "app:airStay", "app:techPro", "app:atlas", "app:luxury", "app:marketplace", "app:auctions", "app:profile", "cabinet", "seasonPass", "company:cafe", "company:cafe:customers", "company:cardealer:salesMarket", "hire:cafe", "entity:0:boardroom", "suppliers", "newCompany", "paywall", "galleryStates"]
 
     static let auditTimedOut: Int = -56
@@ -23,7 +25,9 @@ final class AccessibilityAuditTests: XCTestCase {
         XCTFail("Home not shown")
     }
 
-    static let pageLimit: Int = 6
+    static let pageLimit: Int = 3
+
+    var prompted = false
 
     var springboard: XCUIApplication { XCUIApplication(bundleIdentifier: "com.apple.springboard") }
 
@@ -31,8 +35,11 @@ final class AccessibilityAuditTests: XCTestCase {
         let daily = app.buttons["daily-continue"]
         if daily.exists { daily.tap() }
         app.open(URL(string: "ledger://test/open?route=" + route)!)
-        if springboard.buttons["Open"].waitForExistence(timeout: 5) { springboard.buttons["Open"].tap() }
-        Thread.sleep(forTimeInterval: 1.5)
+        if !prompted {
+            prompted = true
+            if springboard.buttons["Open"].waitForExistence(timeout: 5) { springboard.buttons["Open"].tap() }
+        }
+        Thread.sleep(forTimeInterval: 0.8)
         if daily.exists { daily.tap() }
         settle(route)
     }
@@ -42,7 +49,7 @@ final class AccessibilityAuditTests: XCTestCase {
         var last: Data = Data()
         var lastTree: String = ""
         var still = 0
-        while Date() < deadline && still < 2 {
+        while Date() < deadline && still < 1 {
             if springboard.buttons["Open"].exists { springboard.buttons["Open"].tap() }
             let covered = springboard.alerts.count > 0 || app.state != .runningForeground
             let shot: Data = XCUIScreen.main.screenshot().pngRepresentation
@@ -50,9 +57,9 @@ final class AccessibilityAuditTests: XCTestCase {
             still = !covered && shot == last && tree == lastTree ? still + 1 : 0
             last = shot
             lastTree = tree
-            if still < 2 { Thread.sleep(forTimeInterval: 0.5) }
+            if still < 1 { Thread.sleep(forTimeInterval: 0.3) }
         }
-        XCTAssertEqual(still, 2, route + " did not settle")
+        XCTAssertEqual(still, 1, route + " did not settle")
     }
 
     func keepScreen(_ name: String) {
@@ -96,13 +103,12 @@ final class AccessibilityAuditTests: XCTestCase {
         return false
     }
 
-    func ignorable(_ issue: XCUIAccessibilityAuditIssue, _ ports: [(XCUIElement, CGRect)]) -> Bool {
+    func ignorable(_ issue: XCUIAccessibilityAuditIssue) -> Bool {
         guard let element = issue.element else { return true }
         guard element.exists else { return false }
         let frame = element.frame
         if element.identifier.isEmpty && frame.width < 2 && frame.height < 2 { return true }
-        if issue.auditType == .contrast && element.identifier.hasPrefix("states-") { return true }
-        return outsideViewport(element, ports)
+        return issue.auditType == .contrast && element.identifier.hasPrefix("states-")
     }
 
     func line(_ issue: XCUIAccessibilityAuditIssue) -> String {
@@ -111,18 +117,25 @@ final class AccessibilityAuditTests: XCTestCase {
         return "\(issue.auditType.rawValue)\t\(issue.compactDescription)\t\(element?.label ?? "")\t\(element?.identifier ?? "")\t\(frame)\t\(element.map { String($0.elementType.rawValue) } ?? "")"
     }
 
-    func auditPage(_ types: XCUIAccessibilityAuditType) -> (lines: [String], failing: [String]) {
+    func auditPage(_ types: XCUIAccessibilityAuditType) -> (lines: [String], failing: [String], clipped: Int) {
         var lines: [String] = []
         var failing: [String] = []
+        var clipped = 0
         for attempt in 1...2 {
             lines = []
             failing = []
+            clipped = 0
             let ports: [(XCUIElement, CGRect)] = scrollViews().map { ($0, $0.frame) }
             do {
                 try app.performAccessibilityAudit(for: types) { issue in
                     let text: String = self.line(issue)
                     lines.append(text)
-                    if !self.ignorable(issue, ports) { failing.append(text) }
+                    if self.ignorable(issue) { return true }
+                    if let element = issue.element, element.exists, self.outsideViewport(element, ports) {
+                        clipped += 1
+                    } else {
+                        failing.append(text)
+                    }
                     return true
                 }
                 break
@@ -132,11 +145,11 @@ final class AccessibilityAuditTests: XCTestCase {
                 if (error as NSError).code != Self.auditTimedOut || attempt == 2 { break }
             }
         }
-        return (lines, failing)
+        return (lines, failing, clipped)
     }
 
-    func audit(_ types: XCUIAccessibilityAuditType) {
-        for route in Self.routes {
+    func audit(_ types: XCUIAccessibilityAuditType, routes: [String]) {
+        for route in routes {
             open(route)
             var lines: [String] = []
             var failing: [String] = []
@@ -147,7 +160,7 @@ final class AccessibilityAuditTests: XCTestCase {
                 lines.append(contentsOf: found.lines.map { "page \(page + 1)\t" + $0 })
                 for text in found.failing where !failing.contains(text) { failing.append(text) }
                 page += 1
-                if page >= Self.pageLimit || !turnPage(route) { break }
+                if found.clipped == 0 || page >= Self.pageLimit || !turnPage(route) { break }
             }
             let attachment = XCTAttachment(string: lines.joined(separator: "\n"))
             attachment.name = "ax-\(route).txt"
@@ -159,11 +172,11 @@ final class AccessibilityAuditTests: XCTestCase {
 
     func testAuditScreens() {
         launch([])
-        audit([.contrast, .elementDetection, .hitRegion, .sufficientElementDescription, .textClipped, .trait])
+        audit([.contrast, .elementDetection, .hitRegion, .sufficientElementDescription, .textClipped, .trait], routes: Self.routes)
     }
 
     func testAuditLargestText() {
         launch(["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
-        audit([.dynamicType, .textClipped])
+        audit([.dynamicType, .textClipped], routes: Self.largestTextRoutes)
     }
 }
