@@ -518,10 +518,15 @@ jobs:
               done
             fi
             sleep 2
+            : > "$FILM/$M.log"
+            "$GITHUB_WORKSPACE/native/tools/ci/hang-watch.sh" "$FILM/$M.log" "$FILM/hang/$M" 60 3 &
+            WATCH=$!
             capped 900 xcodebuild test-without-building -project Ledger.xcodeproj -scheme Ledger \
               -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath "$RUNNER_TEMP/dd" \
               -only-testing:LedgerUITests/FilmTests/$M -parallel-testing-enabled NO \
               -resultBundlePath "$RUNNER_TEMP/$M.xcresult" > "$FILM/$M.log" 2>&1 || echo "film $M: test failed or ran over 15 minutes"
+            kill "$WATCH" 2>/dev/null || true
+            wait "$WATCH" 2>/dev/null || true
             stop $RECS
             capped 120 xcrun xcresulttool export attachments --path "$RUNNER_TEMP/$M.xcresult" --output-path "$FILM/$M-att" || true
             tail -n 30 "$FILM/$M.log" > "$FILM/$M.tail.txt"; rm "$FILM/$M.log"
