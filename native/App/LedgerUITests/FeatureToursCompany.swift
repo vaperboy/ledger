@@ -314,8 +314,12 @@ extension FeatureToursTests {
             let before: String = readout()
             touch(sw)
             pause(1)
-            if tapWhere(wait: 1, { (h: Hit) -> Bool in h.type == .button && h.label == "Spend it" }) { pause(1) }
-            let on: Bool = find({ toggle($0) && $0.value == "On" }) != nil
+            if tapWhere(wait: 2, { (h: Hit) -> Bool in h.type == .button && h.label.hasPrefix("Spend it") }) { pause(1) }
+            let on: Bool = find(wait: 1, { toggle($0) && $0.value == "On" }) != nil
+            if !on {
+                log.note("marketing after tapping '\(sw.label)' at \(rectText(sw.frame)): " + hits().filter { (h: Hit) -> Bool in toggle(h) && !h.value.isEmpty }.map { (h: Hit) -> String in "'\(h.label)'=\(h.value)\(h.enabled ? "" : " disabled")" }.joined(separator: " "))
+                log.note("marketing texts: " + allTexts().map { $0.text }.prefix(30).joined(separator: " | "))
+            }
             let changed: Bool = readout() != before
             if let back = find({ toggle($0) && $0.value == "On" }) { touch(back); pause(0.8) }
             let raw: [String] = rawProblems("marketing")
