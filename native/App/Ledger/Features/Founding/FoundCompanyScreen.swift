@@ -9,6 +9,7 @@ struct FoundCompanyScreen: View {
     enum Step: Int { case trade, setup, sign }
 
     @Environment(GameStore.self) var store
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var step: Step = .trade
     @State private var draft = NewCompanyDraft(tradeID: "", cityID: "", name: "", pick: nil)
     @State private var estimator = StartEstimator()
@@ -29,8 +30,9 @@ struct FoundCompanyScreen: View {
 
     var body: some View {
         VStack(spacing: MB.Space.m) {
-            FoundingPreview(draft: draft, summary: summary, trade: summary?.trades.first { $0.id == draft.tradeID })
-                .padding(.horizontal, MB.Space.page)
+            if !typeSize.isAccessibilitySize {
+                preview.padding(.horizontal, MB.Space.page)
+            }
             Group {
                 switch step {
                 case .trade: tradeStep
@@ -60,6 +62,14 @@ struct FoundCompanyScreen: View {
         let done: [String: StartEstimate] = estimator.done
         let built = await Task.detached(priority: .userInitiated) { FoundCompanySummary.make(e, draft: d, estimates: done) }.value
         if built != summary { summary = built }
+    }
+
+    private var preview: some View {
+        FoundingPreview(draft: draft, summary: summary, trade: summary?.trades.first { $0.id == draft.tradeID })
+    }
+
+    @ViewBuilder private var scrolledPreview: some View {
+        if typeSize.isAccessibilitySize { preview }
     }
 
     private var currency: Currency? { summary?.currency ?? store.engine?.homeCurrency }
@@ -145,6 +155,7 @@ struct FoundCompanyScreen: View {
 
     private var tradeStep: some View {
         MBScroll {
+            scrolledPreview
             MBField(text: $query, placeholder: "Search trades")
                 .accessibilityIdentifier("start-search")
             ScrollView(.horizontal, showsIndicators: false) {
@@ -248,6 +259,7 @@ struct FoundCompanyScreen: View {
     @ViewBuilder private var setupStep: some View {
         if let s = summary, let plan = s.plan, let t = store.engine?.data.catalog[draft.tradeID] {
             MBScroll {
+                scrolledPreview
                 card {
                     Text("Name").mbText(.cardTitle, color: MB.ink)
                     MBField(text: $draft.name, placeholder: t.name).accessibilityIdentifier("new-company-name")
@@ -267,7 +279,10 @@ struct FoundCompanyScreen: View {
                 }
             }
         } else {
-            MBScroll { MBSkeletonCard(kind: .wide) }
+            MBScroll {
+                scrolledPreview
+                MBSkeletonCard(kind: .wide)
+            }
         }
     }
 
@@ -349,6 +364,7 @@ struct FoundCompanyScreen: View {
     @ViewBuilder private var signStep: some View {
         if let s = summary, let plan = s.plan {
             MBScroll {
+                scrolledPreview
                 MBHeroFigure(label: "Paid today from your cash", amount: plan.payToday, currency: s.currency)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 card {
@@ -371,7 +387,10 @@ struct FoundCompanyScreen: View {
                 }
             }
         } else {
-            MBScroll { MBSkeletonCard(kind: .wide) }
+            MBScroll {
+                scrolledPreview
+                MBSkeletonCard(kind: .wide)
+            }
         }
     }
 
@@ -457,6 +476,7 @@ private struct FoundingPreview: View {
     var draft: NewCompanyDraft
     var summary: FoundCompanySummary?
     var trade: TradeChoice?
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     private var shownName: String {
         let typed = draft.name.trimmingCharacters(in: .whitespaces)
@@ -464,18 +484,21 @@ private struct FoundingPreview: View {
     }
 
     var body: some View {
+        let large = typeSize.isAccessibilitySize
+        let layout = large ? AnyLayout(VStackLayout(alignment: .leading, spacing: MB.Space.s)) : AnyLayout(HStackLayout(alignment: .top, spacing: MB.Space.s))
         VStack(alignment: .leading, spacing: 0) {
             band
                 .padding(.horizontal, -MB.Space.l)
                 .padding(.top, -MB.Space.l)
-            HStack(alignment: .top, spacing: MB.Space.s) {
+            layout {
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
                     Text(shownName).mbText(.name, color: trade == nil && draft.name.isEmpty ? MB.inkFaint : MB.ink)
                     Text((trade?.name ?? "No trade yet") + " · " + (summary?.cityName ?? "")).mbText(.caption, color: MB.inkSoft)
                 }
-                .padding(.leading, MB.Space.touch + MB.Space.s)
-                Spacer(minLength: MB.Space.s)
-                VStack(alignment: .trailing, spacing: MB.Space.xxs) {
+                .padding(.leading, large ? 0 : MB.Space.touch + MB.Space.s)
+                .padding(.top, large ? MB.Space.m : 0)
+                if !large { Spacer(minLength: MB.Space.s) }
+                VStack(alignment: large ? .leading : .trailing, spacing: MB.Space.xxs) {
                     if let currency = summary?.currency {
                         MBRollingFigure(value: summary?.plan?.payToday ?? 0, currency: currency, role: .cardFigure, kind: .cost)
                     }
@@ -486,7 +509,7 @@ private struct FoundingPreview: View {
             Spacer(minLength: 0)
         }
         .mbCard()
-        .frame(height: 168)
+        .frame(height: large ? nil : 168)
         .accessibilityElement(children: .combine)
     }
 

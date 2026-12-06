@@ -146,13 +146,6 @@ struct MBHeader: View {
     private var backdrop: some View {
         Rectangle()
             .fill(MB.ground)
-            .overlay(alignment: .bottom) {
-                LinearGradient(colors: [MB.ground, MB.ground.opacity(0)], startPoint: .top, endPoint: .bottom)
-                    .frame(height: 16)
-                    .offset(y: 16)
-                    .opacity(scrolled ? 1 : 0)
-                    .animation(MBMotion.fade, value: scrolled)
-            }
             .ignoresSafeArea(edges: .top)
             .allowsHitTesting(false)
     }
@@ -304,6 +297,26 @@ private struct MBScreenModifier<Trailing: View, Pinned: View>: ViewModifier {
     @Environment(\.mbTrail) private var parentTrail
 
     func body(content: Content) -> some View {
+        VStack(spacing: 0) {
+            VStack(spacing: 0) {
+                MBHeader(title: title, subtitle: subtitle, trail: showsBack ? parentTrail : [], showsBack: showsBack, scrolled: scrolled,
+                         titleVisible: titleVisible, travelID: travelID) { trailing }
+                pinned
+                    .frame(maxWidth: .infinity)
+                    .background(MB.ground)
+            }
+            .zIndex(1)
+            page(content)
+        }
+        .background(MBGround(accent: accent == .brass ? nil : accent))
+        .environment(\.mbAccent, accent)
+        .toolbar(.hidden, for: .navigationBar)
+        .navigationBarBackButtonHidden(true)
+        .swipeBackEnabled()
+        .environment(\.mbTrail, parentTrail + [title])
+    }
+
+    private func page(_ content: Content) -> some View {
         ZStack {
             if loading {
                 MBScroll {
@@ -318,29 +331,6 @@ private struct MBScreenModifier<Trailing: View, Pinned: View>: ViewModifier {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .onPreferenceChange(MBScrolledKey.self) { scrolled = $0 }
-        .background(MBGround(accent: accent == .brass ? nil : accent))
-        .environment(\.mbAccent, accent)
-        .toolbar(.hidden, for: .navigationBar)
-        .navigationBarBackButtonHidden(true)
-        .swipeBackEnabled()
-        .safeAreaInset(edge: .top, spacing: 0) {
-            VStack(spacing: 0) {
-                MBHeader(title: title, subtitle: subtitle, trail: showsBack ? parentTrail : [], showsBack: showsBack, scrolled: scrolled,
-                         titleVisible: titleVisible, travelID: travelID) { trailing }
-                pinned
-                    .frame(maxWidth: .infinity)
-                    .background(MB.ground)
-                    .overlay(alignment: .bottom) {
-                        LinearGradient(colors: [MB.ground, MB.ground.opacity(0)], startPoint: .top, endPoint: .bottom)
-                            .frame(height: 16)
-                            .offset(y: 16)
-                            .opacity(scrolled ? 1 : 0)
-                            .animation(MBMotion.fade, value: scrolled)
-                            .allowsHitTesting(false)
-                    }
-            }
-        }
-        .environment(\.mbTrail, parentTrail + [title])
     }
 }
 

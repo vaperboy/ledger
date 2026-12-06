@@ -30,7 +30,8 @@ struct MBTabBar: View {
                 item(tab)
             }
         }
-        .padding(5)
+        .padding(.horizontal, 2)
+        .padding(.vertical, 5)
         .frame(height: 62)
         .background(Capsule().fill(MB.cardTop))
         .overlay {
@@ -75,6 +76,7 @@ struct MBTabBar: View {
                         .mbText(.micro, color: tint)
                         .fontWeight(on ? .bold : nil)
                         .lineLimit(1)
+                        .fixedSize()
                         .dynamicTypeSize(...DynamicTypeSize.xLarge)
                 }
             }

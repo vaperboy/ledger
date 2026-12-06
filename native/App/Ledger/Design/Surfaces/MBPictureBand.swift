@@ -21,6 +21,7 @@ struct MBPictureBand: View {
                         .mask(
                             LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.35), .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom)
                         )
+                        .accessibilityHidden(true)
                 }
             }
             .overlay {
@@ -29,6 +30,7 @@ struct MBPictureBand: View {
                     .init(color: .clear, location: 0.4),
                     .init(color: MB.pictureShade, location: 1),
                 ], startPoint: .top, endPoint: .bottom)
+                .accessibilityHidden(true)
             }
             .overlay(alignment: .bottomLeading) {
                 if !kind.isEmpty {
@@ -48,6 +50,5 @@ struct MBPictureBand: View {
                 }
             }
             .clipShape(shape)
-            .accessibilityElement(children: .combine)
     }
 }

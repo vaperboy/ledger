@@ -15,11 +15,12 @@ struct HomeScreen: View {
     @State private var showAll = false
 
     var body: some View {
-        MBScroll(lazy: false) {
-            MBCardGrid(items: summary.items(hasResult: store.dayResult.hasResult)) { (item: MBGridItem) in cell(item) }
-        }
-        .safeAreaInset(edge: .top, spacing: 0) {
+        VStack(spacing: 0) {
             MBHeader(home: headerInfo, onProfile: { store.openProfile() }, onGold: { store.openStore() })
+                .zIndex(1)
+            MBScroll(lazy: false) {
+                MBCardGrid(items: summary.items(hasResult: store.dayResult.hasResult)) { (item: MBGridItem) in cell(item) }
+            }
         }
         .background(MBGround(accent: nil))
         .mbSheet(isPresented: $showAll, title: "All companies", detent: .full, bleed: true) {

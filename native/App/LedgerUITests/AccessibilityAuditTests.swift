@@ -53,10 +53,10 @@ final class AccessibilityAuditTests: XCTestCase {
             if springboard.buttons["Open"].exists { springboard.buttons["Open"].tap() }
             let covered = springboard.alerts.count > 0 || app.state != .runningForeground
             let shot: Data = XCUIScreen.main.screenshot().pngRepresentation
-            let tree: String = app.debugDescription.replacingOccurrences(of: "0x[0-9a-fA-F]+", with: "", options: .regularExpression)
-            still = !covered && shot == last && tree == lastTree ? still + 1 : 0
+            let tree: String? = (try? app.snapshot()).map { Self.describe($0) }
+            still = !covered && tree != nil && shot == last && tree == lastTree ? still + 1 : 0
             last = shot
-            lastTree = tree
+            lastTree = tree ?? ""
             if still < 1 { Thread.sleep(forTimeInterval: 0.3) }
         }
         XCTAssertEqual(still, 1, route + " did not settle")
@@ -69,38 +69,51 @@ final class AccessibilityAuditTests: XCTestCase {
         add(screen)
     }
 
-    func scrollViews() -> [XCUIElement] {
-        let card = app.otherElements["popup-card"]
-        let scope: XCUIElement = card.exists ? card : app
-        return scope.scrollViews.allElementsBoundByIndex.filter { (s: XCUIElement) -> Bool in
-            let f = s.frame
-            return f.width > 1 && f.height > 1
-        }
+    struct Port {
+        let frame: CGRect
+        let members: [any XCUIElementSnapshot]
+    }
+
+    static func describe(_ node: any XCUIElementSnapshot) -> String {
+        "\(node.elementType.rawValue)|\(node.identifier)|\(node.label)|\(String(describing: node.value))|\(NSCoder.string(for: node.frame))[" + node.children.map { describe($0) }.joined(separator: ",") + "]"
+    }
+
+    static func flatten(_ node: any XCUIElementSnapshot) -> [any XCUIElementSnapshot] {
+        [node] + node.children.flatMap { flatten($0) }
+    }
+
+    func ports() throws -> [Port] {
+        let all = Self.flatten(try app.snapshot())
+        let card = all.first { $0.elementType == .other && $0.identifier == "popup-card" }
+        let scope = card.map { Self.flatten($0) } ?? all
+        return scope.filter { $0.elementType == .scrollView && $0.frame.width > 1 && $0.frame.height > 1 }
+            .map { Port(frame: $0.frame, members: Array(Self.flatten($0).dropFirst())) }
     }
 
     func turnPage(_ route: String) -> Bool {
-        let tall = scrollViews().filter { $0.frame.height > 200 && $0.frame.width > 200 }
-        guard let main = tall.max(by: { $0.frame.width * $0.frame.height < $1.frame.width * $1.frame.height }) else { return false }
+        guard let tall = try? ports().filter({ $0.frame.height > 200 && $0.frame.width > 200 }),
+              let main = tall.max(by: { $0.frame.width * $0.frame.height < $1.frame.width * $1.frame.height }) else { return false }
         let before: Data = XCUIScreen.main.screenshot().pngRepresentation
-        let from = main.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.85))
-        let to = main.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2))
+        let origin = app.coordinate(withNormalizedOffset: .zero)
+        let from = origin.withOffset(CGVector(dx: main.frame.midX, dy: main.frame.minY + main.frame.height * 0.85))
+        let to = origin.withOffset(CGVector(dx: main.frame.midX, dy: main.frame.minY + main.frame.height * 0.2))
         from.press(forDuration: 0.1, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 0.4)
         settle(route)
         return XCUIScreen.main.screenshot().pngRepresentation != before
     }
 
-    func outsideViewport(_ element: XCUIElement, _ ports: [(XCUIElement, CGRect)]) -> Bool {
+    func outsideViewport(_ element: XCUIElement, _ ports: [Port]) -> Bool {
         let frame = element.frame
-        for (scroll, port) in ports where !port.insetBy(dx: -0.5, dy: -0.5).contains(frame) {
-            let mates = scroll.descendants(matching: element.elementType)
-                .matching(NSPredicate(format: "label == %@ AND identifier == %@", element.label, element.identifier))
-                .allElementsBoundByIndex
-            if mates.contains(where: { (m: XCUIElement) -> Bool in
+        let type = element.elementType
+        let label = element.label
+        let identifier = element.identifier
+        return ports.contains { (port: Port) -> Bool in
+            !port.frame.insetBy(dx: -0.5, dy: -0.5).contains(frame) && port.members.contains { (m: any XCUIElementSnapshot) -> Bool in
                 let f = m.frame
-                return abs(f.minX - frame.minX) < 0.5 && abs(f.minY - frame.minY) < 0.5 && abs(f.width - frame.width) < 0.5 && abs(f.height - frame.height) < 0.5
-            }) { return true }
+                return m.elementType == type && m.label == label && m.identifier == identifier
+                    && abs(f.minX - frame.minX) < 0.5 && abs(f.minY - frame.minY) < 0.5 && abs(f.width - frame.width) < 0.5 && abs(f.height - frame.height) < 0.5
+            }
         }
-        return false
     }
 
     func ignorable(_ issue: XCUIAccessibilityAuditIssue) -> Bool {
@@ -125,8 +138,8 @@ final class AccessibilityAuditTests: XCTestCase {
             lines = []
             failing = []
             clipped = 0
-            let ports: [(XCUIElement, CGRect)] = scrollViews().map { ($0, $0.frame) }
             do {
+                let ports: [Port] = try self.ports()
                 try app.performAccessibilityAudit(for: types) { issue in
                     let text: String = self.line(issue)
                     lines.append(text)

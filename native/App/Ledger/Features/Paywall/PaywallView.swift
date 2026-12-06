@@ -77,7 +77,7 @@ struct PaywallView: View {
         Group {
             if type.isAccessibilitySize {
                 VStack(alignment: .leading, spacing: MB.Space.m) {
-                    Text("Ledger Pro").mbText(.overline, color: MB.brassHi)
+                    Text("LEDGER PRO").mbText(.overline, color: MB.brassHi)
                     priceText
                     Text(profile.name).mbText(.screenTitle, color: MB.inkBright)
                     Text("Member card").mbText(.caption, color: MB.ink)

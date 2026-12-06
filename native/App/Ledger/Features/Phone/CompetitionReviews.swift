@@ -130,7 +130,7 @@ struct CompetitionReviews: View {
             if s.enough {
                 HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
                     Text(NumberStyle.home.number(s.rating, decimals: 1)).mbText(.displayFigure).contentTransition(.numericText(value: s.rating))
-                    Text("out of 5").mbText(.caption, color: MB.inkFaint)
+                    Text("out of 5").mbText(.caption, color: MB.inkSoft)
                 }
                 MBStarRow(rating: s.rating, size: 24, animated: true)
                 Text(s.word + " \u{00B7} " + (s.count == 1 ? "1 review" : "\(s.count) reviews")).mbText(.body, color: MB.inkSoft)

@@ -80,7 +80,7 @@ struct MBMoney: View {
             }
         }
         .lineLimit(1)
-        .minimumScaleFactor(0.6)
+        .minimumScaleFactor(type.isAccessibilitySize ? 1 : 0.6)
     }
 
     @ViewBuilder
