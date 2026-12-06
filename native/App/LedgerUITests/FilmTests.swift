@@ -190,6 +190,8 @@ final class FilmTests: XCTestCase {
         hold(1.5)
         app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'home-company-'")).firstMatch.tap()
         hold(2.5)
+        app.buttons["back-button"].firstMatch.tap()
+        hold(2.5)
         app.buttons["tab-Phone"].tap()
         hold(2.5)
         app.buttons["tab-Home"].tap()

@@ -4,13 +4,8 @@ import Simulation
 enum EmpireArt {
     static func trade(_ tradeID: String) -> MBArtKey { .file("trade." + tradeID) }
 
-    static func logo(_ logoID: String) -> MBArtKey? {
-        guard !logoID.isEmpty else { return nil }
-        return .cell(sheet: "logos", cell: ArtLibrary.logoKey(for: logoID) ?? logoID)
-    }
-
     static func company(_ id: Int, in e: GameEngine) -> MBArtKey {
-        logo(e.companyLogoID(companyID: id)) ?? trade(e.state.company(id)?.type ?? "")
+        TradeArt.crest(logoID: e.companyLogoID(companyID: id), tradeID: e.state.company(id)?.type ?? "")
     }
 }
 

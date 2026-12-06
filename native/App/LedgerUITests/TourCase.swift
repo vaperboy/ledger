@@ -47,3 +47,16 @@ class TourCase: XCTestCase {
         return found
     }
 }
+
+extension XCUIApplication {
+    func leaveToRoot(tries: Int = 6) {
+        var n = 0
+        while n < tries && !buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'tab-'")).firstMatch.exists {
+            let back: XCUIElement = buttons["back-button"].firstMatch
+            guard back.exists && back.isHittable else { return }
+            back.tap()
+            Thread.sleep(forTimeInterval: 0.8)
+            n += 1
+        }
+    }
+}

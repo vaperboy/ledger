@@ -38,11 +38,13 @@ final class PopupShotsTests: CompanyBatchTourCase {
 
     func home() {
         _ = waitForHome()
+        app.leaveToRoot()
         let p = app.buttons["tab-Home"]
         if p.waitForExistence(timeout: 3) { p.tap(); sleep(1) }
     }
 
     func goTab(_ title: String) -> Bool {
+        app.leaveToRoot()
         let p = app.buttons["tab-" + title]
         guard p.waitForExistence(timeout: 4) else { return false }
         p.tap(); sleep(1)
@@ -50,6 +52,7 @@ final class PopupShotsTests: CompanyBatchTourCase {
     }
 
     func goBackToHome() {
+        app.leaveToRoot()
         let p = app.buttons["tab-Home"]
         if p.exists && p.isHittable { p.tap(); sleep(1) }
     }

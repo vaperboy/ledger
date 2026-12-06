@@ -73,8 +73,8 @@ final class TutorialTour: LoopTourCase {
         guard guide("equipment", says: "tap equipment"), press("manage-equipment") else { return }
         guard back() else { return }
 
-        guard guide("home", says: "go home"), press(app.buttons["tab-Home"], "Home tab") else { return }
         guard guide("next-day", says: "next day"), playTheDay() else { return }
+        guard guide("back-home", says: "go back home"), back() else { return }
 
         guard guide("result", says: "your day"), press("coach-next") else { return }
         let finished: Bool = waitFor("done: the guide leaves", within: Self.patience) { !element("coach-bubble").exists && !element("coach-skip").exists } != nil

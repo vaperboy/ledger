@@ -118,9 +118,9 @@ struct MBTradeHero: View, Equatable {
     }
 
     private func settle() {
-        guard !settled else { return }
+        guard !settled, style == .full else { return }
         settled = true
-        if reduceMotion || style == .strip {
+        if reduceMotion {
             shown = summary.gaugeFraction
             return
         }
@@ -190,7 +190,13 @@ struct MBTradeHero: View, Equatable {
             }
             Spacer(minLength: 0)
             MBStatusPill(text: summary.statusText, state: summary.status)
-            MBRingGauge(value: shown, label: summary.gaugeLabel, tone: summary.gaugeTone, size: .s28)
+            if !summary.gaugeLabel.isEmpty {
+                VStack(alignment: .trailing, spacing: 0) {
+                    Text(summary.gaugeCentre).mbText(.rowFigure).lineLimit(1)
+                    Text(summary.gaugeLabel).mbText(.micro, color: MB.inkSoft).lineLimit(1).minimumScaleFactor(0.8)
+                }
+                .fixedSize()
+            }
         }
         .padding(.horizontal, MB.Space.m)
         .frame(height: 64)

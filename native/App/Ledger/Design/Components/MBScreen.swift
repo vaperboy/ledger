@@ -106,6 +106,7 @@ struct MBHeader: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.mbBack) private var back
     @Environment(\.mbHeaderHelp) private var help
+    @Environment(\.mbArea) private var area
 
     init<Trailing: View>(title: String, subtitle: String = "", trail: [String] = [], showsBack: Bool = true, scrolled: Bool = false,
                          titleVisible: Bool = true, travelID: String? = nil,
@@ -135,19 +136,28 @@ struct MBHeader: View {
             .background(alignment: .top) { backdrop }
             .overlay(alignment: .bottom) {
                 Rectangle()
-                    .fill(MB.hair)
+                    .fill(area == .home ? MB.hair : area.accent.color.opacity(0.45))
                     .frame(height: MB.Stroke.hair)
-                    .opacity(scrolled ? 1 : 0)
+                    .opacity(scrolled || area != .home ? 1 : 0)
                     .animation(MBMotion.fade, value: scrolled)
                     .allowsHitTesting(false)
             }
     }
 
     private var backdrop: some View {
-        Rectangle()
-            .fill(MB.ground)
+        MBAreaHeaderFill(area: area)
             .ignoresSafeArea(edges: .top)
             .allowsHitTesting(false)
+    }
+
+    private var areaLabel: some View {
+        HStack(spacing: MB.Space.xxs) {
+            MBIconView(area.icon, size: 11, color: area.accent.color)
+            Text(area.title.uppercased()).mbText(.overline, color: area.accent.color).lineLimit(1)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("In " + area.title)
+        .accessibilityIdentifier("area-" + area.rawValue)
     }
 
     @ViewBuilder private var row: some View {
@@ -158,8 +168,10 @@ struct MBHeader: View {
                 if showsBack {
                     MBRoundButton(icon: .back, label: "Back", size: 32) { if let back { back() } else { dismiss() } }
                         .accessibilityIdentifier("back-button")
+                        .coachAnchor(.back)
                 }
                 VStack(alignment: .leading, spacing: 0) {
+                    if showsBack && area != .home { areaLabel }
                     Text(title)
                         .mbText(.screenTitle)
                         .lineLimit(2)
@@ -285,7 +297,7 @@ struct MBScroll<Content: View>: View {
 private struct MBScreenModifier<Trailing: View, Pinned: View>: ViewModifier {
     let title: String
     let subtitle: String
-    let accent: MBAccent
+    let accent: MBAccent?
     let showsBack: Bool
     let loading: Bool
     let error: (() -> Void)?
@@ -295,6 +307,9 @@ private struct MBScreenModifier<Trailing: View, Pinned: View>: ViewModifier {
     let trailing: Trailing
     @State private var scrolled = false
     @Environment(\.mbTrail) private var parentTrail
+    @Environment(\.mbArea) private var area
+
+    private var tint: MBAccent { accent ?? area.accent }
 
     func body(content: Content) -> some View {
         VStack(spacing: 0) {
@@ -303,13 +318,18 @@ private struct MBScreenModifier<Trailing: View, Pinned: View>: ViewModifier {
                          titleVisible: titleVisible, travelID: travelID) { trailing }
                 pinned
                     .frame(maxWidth: .infinity)
-                    .background(MB.ground)
+                    .background(MBAreaHeaderFill(area: area))
             }
             .zIndex(1)
             page(content)
         }
-        .background(MBGround(accent: accent == .brass ? nil : accent))
-        .environment(\.mbAccent, accent)
+        .background {
+            ZStack {
+                MBGround(accent: tint == .brass ? nil : tint)
+                MBAreaWash(area: area)
+            }
+        }
+        .environment(\.mbAccent, tint)
         .toolbar(.hidden, for: .navigationBar)
         .navigationBarBackButtonHidden(true)
         .swipeBackEnabled()
@@ -337,7 +357,7 @@ private struct MBScreenModifier<Trailing: View, Pinned: View>: ViewModifier {
 extension View {
     func mbBack(_ action: (() -> Void)?) -> some View { environment(\.mbBack, action) }
 
-    func mbScreen<Trailing: View, Pinned: View>(title: String, subtitle: String = "", accent: MBAccent = .brass, showsBack: Bool = true,
+    func mbScreen<Trailing: View, Pinned: View>(title: String, subtitle: String = "", accent: MBAccent? = nil, showsBack: Bool = true,
                                                 travelID: String? = nil, titleVisible: Bool = true,
                                                 loading: Bool = false, error: (() -> Void)? = nil, @ViewBuilder pinned: () -> Pinned,
                                                 @ViewBuilder trailing: () -> Trailing) -> some View {
@@ -346,14 +366,14 @@ extension View {
                                   pinned: pinned(), trailing: trailing()))
     }
 
-    func mbScreen<Trailing: View>(title: String, subtitle: String = "", accent: MBAccent = .brass, showsBack: Bool = true,
+    func mbScreen<Trailing: View>(title: String, subtitle: String = "", accent: MBAccent? = nil, showsBack: Bool = true,
                                   travelID: String? = nil, titleVisible: Bool = true, loading: Bool = false,
                                   error: (() -> Void)? = nil, @ViewBuilder trailing: () -> Trailing) -> some View {
         mbScreen(title: title, subtitle: subtitle, accent: accent, showsBack: showsBack, travelID: travelID, 
                  titleVisible: titleVisible, loading: loading, error: error, pinned: { EmptyView() }, trailing: trailing)
     }
 
-    func mbScreen(title: String, subtitle: String = "", accent: MBAccent = .brass, showsBack: Bool = true,
+    func mbScreen(title: String, subtitle: String = "", accent: MBAccent? = nil, showsBack: Bool = true,
                   travelID: String? = nil, titleVisible: Bool = true, loading: Bool = false,
                   error: (() -> Void)? = nil) -> some View {
         mbScreen(title: title, subtitle: subtitle, accent: accent, showsBack: showsBack, travelID: travelID, 

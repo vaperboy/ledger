@@ -131,6 +131,7 @@ final class DeviceCheckTour: LoopTourCase {
     }
 
     private func storePages() {
+        app.leaveToRoot()
         guard press("tab-Store") else { return }
         settle()
         scrollShot("50-store")
@@ -151,6 +152,7 @@ final class DeviceCheckTour: LoopTourCase {
             clearAttention()
             scrollShot("61-insurance")
         }
+        app.leaveToRoot()
         _ = press("tab-Home")
         pause(0.8)
         shot("70-home-end")

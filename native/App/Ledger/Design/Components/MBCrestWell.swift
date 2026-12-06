@@ -38,24 +38,57 @@ struct MBCrestWell: View {
         .accessibilityAddTraits(.isImage)
     }
 
+    private var inner: CGFloat { diameter * (isPhoto ? 0.88 : 0.74) }
+
     @ViewBuilder
     private var picture: some View {
-        if let art {
-            let graded = tradeName != nil
-            if isPhoto {
-                MBArt(art, contentMode: .fill)
-                    .frame(width: diameter * 0.88, height: diameter * 0.88)
-                    .clipShape(Circle())
-                    .saturation(0.85)
-                    .colorMultiply(Color(hex: 0xFFF1DC))
-            } else {
-                MBArt(art, contentMode: .fit)
-                    .frame(width: diameter * 0.74, height: diameter * 0.74)
-                    .saturation(graded ? 0.85 : 1)
-                    .colorMultiply(graded ? Color(hex: 0xFFF1DC) : .white)
+        if let source = art.flatMap({ (key: MBArtKey) -> ArtSource? in MBArt.source(key) }) {
+            ArtLoaded(source: source, size: CGSize(width: inner, height: inner)) { (phase: ArtPhase) in
+                switch phase {
+                case .image(let image): styled(image)
+                case .loading: Color.clear.frame(width: inner, height: inner)
+                case .missing: initials
+                }
             }
         } else {
+            initials
+        }
+    }
+
+    @ViewBuilder
+    private func styled(_ image: Image) -> some View {
+        let graded = tradeName != nil
+        if isPhoto {
+            image
+                .resizable()
+                .interpolation(.high)
+                .aspectRatio(contentMode: .fill)
+                .frame(width: inner, height: inner)
+                .clipShape(Circle())
+                .saturation(0.85)
+                .colorMultiply(Color(hex: 0xFFF1DC))
+        } else {
+            image
+                .resizable()
+                .interpolation(.high)
+                .aspectRatio(contentMode: .fit)
+                .frame(width: inner, height: inner)
+                .saturation(graded ? 0.85 : 1)
+                .colorMultiply(graded ? Color(hex: 0xFFF1DC) : .white)
+        }
+    }
+
+    @ViewBuilder
+    private var initials: some View {
+        let letters = ArtLibrary.initials(label)
+        if letters.isEmpty {
             MBIconView(.crest, size: diameter * 0.5, color: MB.brass)
+        } else {
+            Text(letters)
+                .mbText(size == .s78 ? .cardFigure : .name, color: MB.brass)
+                .lineLimit(1)
+                .minimumScaleFactor(0.5)
+                .frame(width: diameter * 0.74, height: diameter * 0.74)
         }
     }
 }

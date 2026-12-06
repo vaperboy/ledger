@@ -19,7 +19,7 @@ final class LowLevelTour: LoopTourCase {
     private func bubbleUp() -> Bool { element("coach-bubble").exists }
 
     private func leave(_ place: Place) {
-        if case .app = place, app.buttons["back-button"].exists { app.buttons["back-button"].tap() }
+        app.leaveToRoot()
         let home: XCUIElement = app.buttons["tab-Home"]
         if home.waitForExistence(timeout: LoopBudget.comprehension) { home.tap() }
         waitFor("home returns", within: LoopBudget.comprehension, report: false) { element("next-day").exists }

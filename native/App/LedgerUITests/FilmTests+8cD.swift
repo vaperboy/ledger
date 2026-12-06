@@ -13,7 +13,7 @@ extension FilmTests {
     }
 
     private func closeAndReturn() {
-        app.buttons["tab-Home"].tap()
+        url("open?route=home")
         hold(1)
         url("event?name=day")
         hold(3)

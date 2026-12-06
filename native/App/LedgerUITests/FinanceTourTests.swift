@@ -14,6 +14,7 @@ class FinanceTourCase: TourCase {
     @discardableResult
     func openPhoneApp(_ name: String) -> Bool {
         _ = waitForHome()
+        app.leaveToRoot()
         let pill = app.buttons["tab-Phone"]
         if pill.waitForExistence(timeout: 5) { pill.tap() }
         let icon = app.buttons["phone-app-\(name)"]

@@ -1,4 +1,5 @@
 import Foundation
+import Businesses
 
 enum TradeArt {
     private static let cellOverrides: [String: String] = [
@@ -20,7 +21,13 @@ enum TradeArt {
     }
 
     static func crest(logoID: String, tradeID: String) -> MBArtKey {
-        logoID.isEmpty ? .file("trade.\(tradeID)") : .cell(sheet: "logos", cell: logoID)
+        logo(logoID) ?? .file("trade.\(tradeID)")
+    }
+
+    static func logo(_ logoID: String) -> MBArtKey? {
+        guard !logoID.isEmpty else { return nil }
+        if let asset = LogoCatalogue.logo(logoID)?.asset, !asset.isEmpty { return .file(asset) }
+        return ArtLibrary.logoKey(for: logoID).map { MBArtKey.cell(sheet: "logos", cell: $0) }
     }
 
     static func property(kind tradeID: String, propertyID: Int) -> MBArtKey {

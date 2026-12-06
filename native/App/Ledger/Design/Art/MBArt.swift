@@ -45,7 +45,9 @@ struct MBArt: View {
             }
     }
 
-    private var source: ArtSource? {
+    private var source: ArtSource? { Self.source(key) }
+
+    static func source(_ key: MBArtKey) -> ArtSource? {
         switch key {
         case .file(let name), .painting(let name):
             return ArtAsset.source(name)

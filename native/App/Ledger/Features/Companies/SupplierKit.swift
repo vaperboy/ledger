@@ -194,7 +194,7 @@ struct SupplierLogo: View {
     }
 
     @ViewBuilder private var mark: some View {
-        if let art = EmpireArt.logo(logoID) {
+        if let art = TradeArt.logo(logoID) {
             MBCrestWell(art: art, size: .s44, label: name)
         } else {
             ZStack {

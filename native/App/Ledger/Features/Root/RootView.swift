@@ -117,7 +117,7 @@ struct PhoneShell: View {
         .animation(MBMotion.resolved(.fade), value: showsBar)
     }
 
-    private var showsBar: Bool { store.awayReport == nil && store.shownTabs.count > 1 }
+    private var showsBar: Bool { store.awayReport == nil && store.shownTabs.count > 1 && store.depth(store.tab) == 0 }
 }
 
 struct SidebarShell: View {
@@ -175,11 +175,14 @@ struct TabContent: View {
     @Environment(GameStore.self) var store
     var tab: AppTab
     var body: some View {
-        if store.tabLockReason(tab) != nil {
-            LockedTabScreen(tab: tab)
-        } else {
-            unlocked
+        Group {
+            if store.tabLockReason(tab) != nil {
+                LockedTabScreen(tab: tab)
+            } else {
+                unlocked
+            }
         }
+        .mbArea(tab.rootArea)
     }
 
     @ViewBuilder private var unlocked: some View {

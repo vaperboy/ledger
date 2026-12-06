@@ -13,9 +13,15 @@ struct CompaniesView: View {
 
     private var barSummary: NextDayBarSummary? { store.engine.map { NextDayBarSummary.make($0) } }
 
+    private var showsDock: Bool {
+        guard store.awayReport == nil else { return false }
+        guard let top = store.path(for: .company).last else { return true }
+        return top.carriesDayDock
+    }
+
     var body: some View {
-        NavigationStack(path: Binding(get: { store.path(for: .company) }, set: { store.setPath($0, for: .company) })) {
-            VStack(spacing: 0) {
+        VStack(spacing: 0) {
+            NavigationStack(path: Binding(get: { store.path(for: .company) }, set: { store.setPath($0, for: .company) })) {
                 HomeScreen()
                     .modifier(WelcomeBackHost())
                     .id(store.rootToken(.company))
@@ -31,29 +37,29 @@ struct CompaniesView: View {
                                 }
                         }
                     }
-                if store.awayReport == nil {
-                    NextDayBar(summary: barModel.summary, turning: store.isDayTurning, dialProgress: player.dialProgress)
-                        .padding(.horizontal, MB.Space.page)
-                        .padding(.vertical, MB.Space.s)
-                        .background(alignment: .bottom) { MBDockBackdrop(height: NextDayBar.height + MB.Space.l) }
-                        .transition(.opacity)
-                }
+                    .onAppear { store.endVisits() }
+                    .navigationTitle("Home")
+                    .navigationBarTitleDisplayMode(.inline)
+                    .toolbar(.hidden, for: .navigationBar)
+                    .mbPageUnder(.company)
+                    .companyRouteDestinations()
             }
-                .animation(MBMotion.resolved(.fade), value: store.awayReport == nil)
-                .onAppear { if let s = barSummary { barModel.summary = s } }
-                .onChange(of: barSummary) { _, s in
-                    if let s, !store.isDayTurning { barModel.summary = s }
-                }
-                .onChange(of: store.dayTurn.phase) { _, phase in player.phaseChanged(phase, reduceMotion: reduceMotion) }
-                .onChange(of: store.dayTurn.gate) { _, _ in
-                    if let s = barSummary { barModel.summary = s }
-                }
-                .onAppear { store.endVisits() }
-                .navigationTitle("Home")
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbar(.hidden, for: .navigationBar)
-                .mbPageUnder(.company)
-                .companyRouteDestinations()
+            if showsDock {
+                NextDayBar(summary: barModel.summary, turning: store.isDayTurning, dialProgress: player.dialProgress)
+                    .padding(.horizontal, MB.Space.page)
+                    .padding(.vertical, MB.Space.s)
+                    .background(alignment: .bottom) { MBDockBackdrop(height: NextDayBar.height + MB.Space.l) }
+                    .transition(.opacity)
+            }
+        }
+        .animation(MBMotion.resolved(.fade), value: showsDock)
+        .onAppear { if let s = barSummary { barModel.summary = s } }
+        .onChange(of: barSummary) { _, s in
+            if let s, !store.isDayTurning { barModel.summary = s }
+        }
+        .onChange(of: store.dayTurn.phase) { _, phase in player.phaseChanged(phase, reduceMotion: reduceMotion) }
+        .onChange(of: store.dayTurn.gate) { _, _ in
+            if let s = barSummary { barModel.summary = s }
         }
     }
 }

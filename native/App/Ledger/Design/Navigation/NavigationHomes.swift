@@ -50,3 +50,44 @@ extension NavRoute {
 
     var trail: [String] { [canonical.homeTab.title] + ancestors.compactMap { (a: NavRoute) -> String? in a.crumb } }
 }
+
+extension NavRoute {
+    var area: MBArea {
+        switch canonical {
+        case .app(let app): return app.area
+        case .appTab(let tab): return tab.app.area
+        case .bankerTalk, .loanTalk: return .finance
+        default: return canonical.homeTab.area
+        }
+    }
+
+    var carriesDayDock: Bool {
+        switch self {
+        case .company, .companyAt, .companyPart, .ops, .hire, .abroad, .franchising, .dealerAddons: return true
+        default: return false
+        }
+    }
+}
+
+extension AppTab {
+    var area: MBArea {
+        switch self {
+        case .company: return .company
+        case .group: return .group
+        case .projects: return .ventures
+        case .phone: return .phone
+        case .custom: return .store
+        }
+    }
+
+    var rootArea: MBArea { self == .company ? .home : area }
+}
+
+extension PhoneApp {
+    var area: MBArea {
+        switch self {
+        case .bank, .market: return .finance
+        default: return .phone
+        }
+    }
+}

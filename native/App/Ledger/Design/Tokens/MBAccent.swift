@@ -42,7 +42,7 @@ extension EnvironmentValues {
 extension PhoneApp {
     var mbAccent: MBAccent {
         switch self {
-        case .bank: return .brass
+        case .bank: return MBArea.finance.accent
         case .atlas: return MBAccent(0x5E9BEA, 0x05142B, 0x2F5FA8)
         case .market: return MBAccent(0x7AC8E0, 0x052029, 0x3E8BA0)
         case .luxury: return MBAccent(0xE8B9A0, 0x2A140A, 0xB8806A)

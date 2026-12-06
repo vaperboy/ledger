@@ -4,6 +4,7 @@ class CompanyBatchTourCase: FinanceTourCase {
     @discardableResult
     func openFirstCompany() -> Bool {
         _ = waitForHome()
+        app.leaveToRoot()
         let pill = app.buttons["tab-Home"]
         if pill.waitForExistence(timeout: 5) { pill.tap(); sleep(1) }
         let first = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'Café' OR label CONTAINS[c] 'Cafe'")).firstMatch

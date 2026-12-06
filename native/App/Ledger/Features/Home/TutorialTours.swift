@@ -18,6 +18,7 @@ enum CoachStop: Hashable {
     case groupCard
     case companyTabs
     case appHeader
+    case back
 }
 
 struct CoachAnchorKey: PreferenceKey {
@@ -86,6 +87,7 @@ enum CoachTours {
                 CoachMark(stop: .companyTabs, text: "Tap Sales to find your product."),
                 CoachMark(stop: .homeCompany, text: "Open your company to set a price."),
                 CoachMark(stop: home, text: "Go Home, then open your company."),
+                CoachMark(stop: .back, text: "Go back, then open your company."),
             ]
         case .buyStock:
             return [
@@ -93,6 +95,7 @@ enum CoachTours {
                 CoachMark(stop: .companyTabs, text: "Tap Manage to find your stock."),
                 CoachMark(stop: .homeCompany, text: "Open your company to buy stock."),
                 CoachMark(stop: home, text: "Go Home, then open your company."),
+                CoachMark(stop: .back, text: "Go back, then open your company."),
             ]
         case .hire:
             return [
@@ -100,6 +103,7 @@ enum CoachTours {
                 CoachMark(stop: .companyTabs, text: "Tap Team to hire staff."),
                 CoachMark(stop: .homeCompany, text: "Open your company to hire staff."),
                 CoachMark(stop: home, text: "Go Home, then open your company."),
+                CoachMark(stop: .back, text: "Go back, then open your company."),
             ]
         case .equipment:
             return [
@@ -107,16 +111,19 @@ enum CoachTours {
                 CoachMark(stop: .companyTabs, text: "Tap Manage to find your equipment."),
                 CoachMark(stop: .homeCompany, text: "Open your company to check its equipment."),
                 CoachMark(stop: home, text: "Go Home, then open your company."),
+                CoachMark(stop: .back, text: "Go back, then open your company."),
             ]
         case .nextDay:
             return [
                 CoachMark(stop: .nextDay, text: "Play the day: tap Next day."),
                 CoachMark(stop: home, text: "Go Home to play the day."),
+                CoachMark(stop: .back, text: "Go back Home to play the day."),
             ]
         case .readResult:
             return [
                 CoachMark(stop: .dayResult, text: "Your day: customers served and cash made."),
                 CoachMark(stop: home, text: "Go Home to see how your day went."),
+                CoachMark(stop: .back, text: "Go back Home to see how your day went."),
             ]
         }
     }
