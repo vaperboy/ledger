@@ -469,13 +469,16 @@ jobs:
           PY
       - name: Warm the showcase game
         working-directory: native/App
-        timeout-minutes: 15
+        timeout-minutes: 20
         run: |
           # Builds the showcase cache once so each filmed clip launches in seconds.
-          xcodebuild test-without-building -project Ledger.xcodeproj -scheme Ledger \
+          perl -e 'alarm shift; exec @ARGV' 120 xcrun simctl shutdown "$UDID" || true
+          perl -e 'alarm shift; exec @ARGV' 180 xcrun simctl boot "$UDID" || true
+          perl -e 'alarm shift; exec @ARGV' 300 xcrun simctl bootstatus "$UDID" -b || true
+          perl -e 'alarm shift; exec @ARGV' 600 xcodebuild test-without-building -project Ledger.xcodeproj -scheme Ledger \
             -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath "$RUNNER_TEMP/dd" \
             -only-testing:LedgerUITests/FilmTests/testF00_Warm -parallel-testing-enabled NO \
-            > "$RUNNER_TEMP/warm.log" 2>&1 || true
+            > "$RUNNER_TEMP/warm.log" 2>&1 || echo "warm failed or ran over 10 minutes"
       - name: Film the clips
         working-directory: native/App
         timeout-minutes: 80

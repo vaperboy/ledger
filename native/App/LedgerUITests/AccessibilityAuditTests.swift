@@ -74,6 +74,11 @@ final class AccessibilityAuditTests: XCTestCase {
         let members: [any XCUIElementSnapshot]
     }
 
+    struct Viewports {
+        let ports: [Port]
+        let fixed: [any XCUIElementSnapshot]
+    }
+
     static func describe(_ node: any XCUIElementSnapshot) -> String {
         "\(node.elementType.rawValue)|\(node.identifier)|\(node.label)|\(String(describing: node.value))|\(String(format: "%.1f,%.1f,%.1f,%.1f", node.frame.minX, node.frame.minY, node.frame.width, node.frame.height))[" + node.children.map { describe($0) }.joined(separator: ",") + "]"
     }
@@ -82,16 +87,22 @@ final class AccessibilityAuditTests: XCTestCase {
         [node] + node.children.flatMap { flatten($0) }
     }
 
-    func ports() throws -> [Port] {
+    static func key(_ node: any XCUIElementSnapshot) -> String {
+        "\(node.elementType.rawValue)|\(node.identifier)|\(node.label)|\(NSCoder.string(for: node.frame))"
+    }
+
+    func viewports() throws -> Viewports {
         let all = Self.flatten(try app.snapshot())
         let card = all.first { $0.elementType == .other && $0.identifier == "popup-card" }
         let scope = card.map { Self.flatten($0) } ?? all
-        return scope.filter { $0.elementType == .scrollView && $0.frame.width > 1 && $0.frame.height > 1 }
-            .map { Port(frame: $0.frame, members: Array(Self.flatten($0).dropFirst())) }
+        let scrolls = scope.filter { $0.elementType == .scrollView && $0.frame.width > 1 && $0.frame.height > 1 }
+        let ports = scrolls.map { Port(frame: $0.frame, members: Array(Self.flatten($0).dropFirst())) }
+        let scrolled: Set<String> = Set(scrolls.flatMap { Self.flatten($0) }.map { Self.key($0) })
+        return Viewports(ports: ports, fixed: all.filter { !scrolled.contains(Self.key($0)) })
     }
 
     func turnPage(_ route: String) -> Bool {
-        guard let tall = try? ports().filter({ $0.frame.height > 200 && $0.frame.width > 200 }),
+        guard let tall = try? viewports().ports.filter({ $0.frame.height > 200 && $0.frame.width > 200 }),
               let main = tall.max(by: { $0.frame.width * $0.frame.height < $1.frame.width * $1.frame.height }) else { return false }
         let before: Data = XCUIScreen.main.screenshot().pngRepresentation
         let origin = app.coordinate(withNormalizedOffset: .zero)
@@ -102,17 +113,23 @@ final class AccessibilityAuditTests: XCTestCase {
         return XCUIScreen.main.screenshot().pngRepresentation != before
     }
 
-    func outsideViewport(_ element: XCUIElement, _ ports: [Port]) -> Bool {
+    func outsideViewport(_ element: XCUIElement, _ views: Viewports) -> Bool {
         let frame = element.frame
         let type = element.elementType
         let label = element.label
         let identifier = element.identifier
-        return ports.contains { (port: Port) -> Bool in
-            !port.frame.insetBy(dx: -0.5, dy: -0.5).contains(frame) && port.members.contains { (m: any XCUIElementSnapshot) -> Bool in
-                let f = m.frame
-                return m.elementType == type && m.label == label && m.identifier == identifier
-                    && abs(f.minX - frame.minX) < 0.5 && abs(f.minY - frame.minY) < 0.5 && abs(f.width - frame.width) < 0.5 && abs(f.height - frame.height) < 0.5
-            }
+        func same(_ m: any XCUIElementSnapshot) -> Bool {
+            let f = m.frame
+            return m.elementType == type && m.label == label && m.identifier == identifier
+                && abs(f.minX - frame.minX) < 0.5 && abs(f.minY - frame.minY) < 0.5 && abs(f.width - frame.width) < 0.5 && abs(f.height - frame.height) < 0.5
+        }
+        func holds(_ m: any XCUIElementSnapshot) -> Bool { same(m) || m.frame.insetBy(dx: -0.5, dy: -0.5).contains(frame) }
+        func area(_ m: any XCUIElementSnapshot) -> CGFloat { same(m) ? -1 : m.frame.width * m.frame.height }
+        let fixedHolder: CGFloat? = views.fixed.filter(holds).map(area).min()
+        return views.ports.contains { (port: Port) -> Bool in
+            guard !port.frame.insetBy(dx: -0.5, dy: -0.5).contains(frame),
+                  let held = port.members.filter(holds).map(area).min() else { return false }
+            return fixedHolder.map { held <= $0 } ?? true
         }
     }
 
@@ -139,12 +156,12 @@ final class AccessibilityAuditTests: XCTestCase {
             failing = []
             clipped = 0
             do {
-                let ports: [Port] = try self.ports()
+                let views: Viewports = try self.viewports()
                 try app.performAccessibilityAudit(for: types) { issue in
                     let text: String = self.line(issue)
                     lines.append(text)
                     if self.ignorable(issue) { return true }
-                    if let element = issue.element, element.exists, self.outsideViewport(element, ports) {
+                    if let element = issue.element, element.exists, self.outsideViewport(element, views) {
                         clipped += 1
                     } else {
                         failing.append(text)
