@@ -329,7 +329,6 @@ private struct MBScreenModifier<Trailing: View, Pinned: View>: ViewModifier {
                 MBGround(accent: tint == .brass ? nil : tint)
                 MBAreaWash(area: area)
             }
-            .accessibilityHidden(true)
         }
         .environment(\.mbAccent, tint)
         .toolbar(.hidden, for: .navigationBar)
