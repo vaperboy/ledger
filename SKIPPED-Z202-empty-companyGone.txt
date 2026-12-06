@@ -1,0 +1,1 @@
+SKIPPED Z202-empty-companyGone: not reachable by route; the states gallery shows it

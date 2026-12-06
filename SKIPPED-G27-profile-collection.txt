@@ -1,0 +1,1 @@
+SKIPPED G27-profile-collection: the Profile app did not open

@@ -1,0 +1,1 @@
+SKIPPED G12-store-buy-confirm: no shelf item left to buy

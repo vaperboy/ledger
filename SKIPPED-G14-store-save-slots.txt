@@ -1,0 +1,1 @@
+SKIPPED G14-store-save-slots: no save slots link

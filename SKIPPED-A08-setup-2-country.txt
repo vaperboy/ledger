@@ -1,0 +1,1 @@
+SKIPPED A08-setup-2-country: Next stayed disabled on the name step

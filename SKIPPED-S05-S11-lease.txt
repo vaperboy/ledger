@@ -1,0 +1,1 @@
+SKIPPED S05-S11-lease: no lease entry

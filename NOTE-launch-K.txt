@@ -1,0 +1,1 @@
+launch call 9 s, Home not shown after 430 s

@@ -1,0 +1,1 @@
+SKIPPED A32-fresh-phone-grid: no Phone tab

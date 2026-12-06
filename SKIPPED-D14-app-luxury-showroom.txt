@@ -1,0 +1,1 @@
+SKIPPED D14-app-luxury-showroom: no luxury-apply button and no showroom

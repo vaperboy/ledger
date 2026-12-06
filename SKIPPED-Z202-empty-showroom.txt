@@ -1,0 +1,1 @@
+SKIPPED Z202-empty-showroom: populated in the showcase

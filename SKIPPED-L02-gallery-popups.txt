@@ -1,0 +1,1 @@
+SKIPPED L02-gallery-popups: no Popups section

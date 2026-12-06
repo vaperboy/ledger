@@ -1,0 +1,1 @@
+SKIPPED Z04-states-gallery-4: tapping it did not open a page

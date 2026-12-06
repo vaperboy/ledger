@@ -1,0 +1,1 @@
+SKIPPED C05-company-hire: no team-hire-workers button

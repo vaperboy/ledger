@@ -1,0 +1,1 @@
+SKIPPED H01-customise-card: no profile-customise button, or its page did not open

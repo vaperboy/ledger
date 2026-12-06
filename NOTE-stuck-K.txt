@@ -1,0 +1,1 @@
+state 4, 72 elements, popup false: person.2|Two People, doc.text|Plain Text Document, building.columns|Building With Columns, trophy|Trophy Cup, game-over-start|New career

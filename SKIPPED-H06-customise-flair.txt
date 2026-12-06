@@ -1,0 +1,1 @@
+SKIPPED H06-customise-flair: the customise page did not open

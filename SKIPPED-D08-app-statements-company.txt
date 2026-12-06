@@ -1,0 +1,1 @@
+SKIPPED D08-app-statements-company: no company account on the statements

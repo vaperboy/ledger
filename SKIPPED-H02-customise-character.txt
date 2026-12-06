@@ -1,0 +1,1 @@
+SKIPPED H02-customise-character: the customise page did not open

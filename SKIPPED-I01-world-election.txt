@@ -1,0 +1,1 @@
+SKIPPED I01-world-election: the World app did not open

@@ -1,0 +1,1 @@
+SKIPPED A28-fresh-company-finances: the company page did not open

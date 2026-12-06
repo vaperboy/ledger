@@ -1,0 +1,1 @@
+SKIPPED M10-bank-tx-detail: no purchase row
