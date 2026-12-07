@@ -3,6 +3,7 @@ import GameCore
 import Countries
 import Businesses
 import Simulation
+import Events
 
 struct EntityOverviewSummary: ScreenSummary {
     var profit: Double
@@ -35,7 +36,7 @@ struct EntityOverviewSummary: ScreenSummary {
         let waiting: Int = e.boardKey(companyID: entity.companyID).map { (k: String) -> Int in e.boardOpenDecisions(key: k) } ?? 0
         return EntityOverviewSummary(profit: profit, revenue: revenue, staff: staff, brand: e.brandValue(companyID: entity.companyID), isOpen: open > 0,
                                      openText: openText, franchised: franchised, waiting: waiting, currency: e.homeCurrency,
-                                     hero: entity.isChain ? nil : CompanyPageSummary.make(e, companyID: entity.companyID).hero)
+                                     hero: entity.isChain ? nil : MBTradeHeroSummary.company(e, companyID: entity.companyID))
     }
 }
 
@@ -172,5 +173,31 @@ struct GroupGrowScreen: View {
     var body: some View {
         MBScroll { EntityExpansionView(companyID: entity.companyID) }
             .mbScreen(title: "Grow", subtitle: entity.name, showsBack: true)
+    }
+}
+
+extension MBTradeHeroSummary {
+    static func company(_ e: GameEngine, companyID: Int) -> MBTradeHeroSummary? {
+        guard let co = e.state.company(companyID) else { return nil }
+        let page: CompanyHeaderSummary = CompanyPageSummary.make(e, companyID: companyID).header
+        let gauge = e.tradeGauge(companyID: companyID)
+        let fraction: Double = gauge?.fraction ?? 0
+        let hasData: Bool = gauge?.hasData ?? false
+        let carTrade: Bool = co.type == "cardealer" || co.type == "usedcar"
+        let tone: MBRingGauge.Tone
+        if gauge?.status == .atCapacity || (gauge?.family == .retail && !carTrade && fraction < 0.25) {
+            tone = .caution
+        } else if gauge?.status == .open && hasData && fraction == 0 {
+            tone = .loss
+        } else {
+            tone = .brass
+        }
+        return MBTradeHeroSummary(
+            companyID: companyID, routeKey: page.routeKey, name: co.name, kindLine: e.tradeName(co) + " \u{00B7} " + e.cityName(co),
+            picture: page.picture, crest: page.crest, status: page.status, statusText: page.statusText, lightsOff: page.lightsOff,
+            worth: CompanySale.estimatedValue(e.state, companyID: companyID, data: e.data),
+            currencyCode: e.currency(for: co).country.currencyCode,
+            gaugeLabel: gauge?.label ?? "", gaugeFraction: fraction, gaugeCentre: gauge?.centre ?? "", gaugeCaption: gauge?.caption ?? "",
+            gaugeTone: tone, hasGaugeData: hasData)
     }
 }

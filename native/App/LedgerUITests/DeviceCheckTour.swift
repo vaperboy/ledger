@@ -106,7 +106,7 @@ final class DeviceCheckTour: LoopTourCase {
         guard row.waitForExistence(timeout: 6) else { return note("no company row") }
         row.tap()
         pause(1)
-        for tab in ["overview", "team", "manage", "sales", "finances"] {
+        for tab in ["dashboard", "team", "manage", "sales", "finances"] {
             guard press("company-tab-\(tab)") else { continue }
             pause(1)
             clearAttention()

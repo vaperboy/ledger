@@ -44,4 +44,17 @@ final class DayAccrualTests: XCTestCase {
             if booked < 0 { XCTAssertGreaterThanOrEqual(losingDays * 3, b - a, "\(trade): a losing month shows losing days") }
         }
     }
+
+    func testEachCompanyKeepsItsLastDaysProfit() throws {
+        var e = try GameEngine.newGame(countryCode: "NO", playerName: "T", seed: 5, story: .fresh, tradeID: "bakery", companyName: "C", tutorial: false)
+        let id = try XCTUnwrap(e.state.companies.first?.id)
+        var shown: [Double] = []
+        for _ in 0..<12 {
+            e.nextDay()
+            shown.append(e.dayResult?.profit ?? 0)
+        }
+        let kept: [Double] = e.companyDayProfits(companyID: id)
+        XCTAssertEqual(kept.count, DayAccrual.daysKept)
+        for (a, b) in zip(kept, shown.suffix(DayAccrual.daysKept)) { XCTAssertEqual(a, b, accuracy: 1) }
+    }
 }

@@ -2,15 +2,15 @@ import XCTest
 
 extension FeatureToursTests {
 
-    private var sections: [String] { ["overview", "team", "manage", "sales", "finances"] }
+    private var sections: [String] { ["dashboard", "team", "manage", "sales", "finances"] }
 
     func testT10_CompanySections() {
         for (part, label) in [("Caf", "Cafe"), ("Gym", "Gym")] {
             var opened = false
-            step("company \(label): opens on Overview") {
+            step("company \(label): opens on Dashboard") {
                 guard openCompany(part) else { return .skip("no \(label) on Home") }
                 opened = true
-                return isSelected("company-tab-overview") ? .pass(signature().text) : .fail("Overview is not the selected section on open")
+                return isSelected("company-tab-dashboard") ? .pass(signature().text) : .fail("Dashboard is not the selected section on open")
             }
             for sec in sections {
                 step("company \(label): section \(sec) switches in place") {

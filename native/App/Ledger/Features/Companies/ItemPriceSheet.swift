@@ -37,9 +37,7 @@ struct ItemsList: View {
                     MBHairline()
                     Button { MBHaptics.play(.tick); onAdd() } label: {
                         MBRow(title: "Add a \(noun)", leading: {
-                            MBIconView(.plus, size: 18, color: MB.brass)
-                                .frame(width: 36, height: 36)
-                                .mbWell(radius: MB.Radius.slot)
+                            CompanySlot { MBIconView(.plus, size: MB.Icon.m, color: MBArea.company.accent.color) }
                         })
                         .contentShape(Rectangle())
                     }
