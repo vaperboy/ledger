@@ -5,7 +5,7 @@ import SwiftUI
 final class PopupHostTests: XCTestCase {
 
     private func put(_ host: MBPopupHost, _ key: String, _ priority: MBPopupPriority = .panel) {
-        host.upsert(key: key, priority: priority, draw: .raw, content: { AnyView(EmptyView()) }, onClose: {})
+        host.upsert(key: key, priority: priority, draw: .raw, area: .home, content: { AnyView(EmptyView()) }, onClose: {})
     }
 
     private func keys(_ entries: [MBPopupEntry]) -> Set<String> {
