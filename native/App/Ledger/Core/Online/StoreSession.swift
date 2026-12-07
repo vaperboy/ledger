@@ -563,7 +563,7 @@ final class StoreSession {
             return
         }
         guard !prize.isEmpty else { return }
-        Task { state = await store.grantFromSeason(boxes: prize.boxes, gold: prize.gold) }
+        Task { state = await store.grant(boxes: Array(repeating: BoxKind.free, count: prize.boxes), gold: prize.gold) }
     }
 
     private func claimBonusOnServer(_ remote: ServerStore, season: Int, seasonXP: Int) async {
