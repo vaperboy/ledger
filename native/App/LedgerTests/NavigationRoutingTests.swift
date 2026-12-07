@@ -122,7 +122,7 @@ final class NavigationRoutingTests: XCTestCase {
         let store = GameStore()
         store.tab = .company
         store.setPath([.company(1), .app(.bank), .loanTalk(nil)], for: .company)
-        store.setPath([.app(.news)], for: .phone)
+        store.setPath([.app(.rankings)], for: .phone)
         store.goPhoneHome()
         XCTAssertEqual(store.tab, .phone)
         XCTAssertTrue(store.phonePath.isEmpty)
