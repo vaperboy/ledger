@@ -1,7 +1,7 @@
 import Foundation
 
 public enum PlayerEventKind: String, Codable, CaseIterable, Sendable {
-    case branchMilestone, wentViral, supplierMilestone, acquisition, newAssociation, seasonMilestone
+    case branchMilestone, wentViral, supplierMilestone, acquisition, newAssociation
 }
 
 public enum PlayerEventAudience: String, Codable, Sendable {
@@ -101,9 +101,6 @@ public enum PlayerNewsRules {
         case .newAssociation:
             guard let club = e.club else { return nil }
             return "\(who) joined \(club)."
-        case .seasonMilestone:
-            guard let n = e.count, n > 0 else { return nil }
-            return "\(who) finished season \(n)."
         }
     }
 

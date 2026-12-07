@@ -157,9 +157,8 @@ final class TradeAssociationTests: XCTestCase {
         XCTAssertEqual(PlayerNewsRules.sentence(ev(.acquisition, other: "Dahl Print"), namesVisible: true), "Sofie Lund's Lund Bakery acquired Dahl Print.")
         XCTAssertNil(PlayerNewsRules.sentence(ev(.acquisition), namesVisible: true))
         XCTAssertEqual(PlayerNewsRules.sentence(ev(.newAssociation, club: "NO Bakery Association"), namesVisible: false), "Sofie Lund joined NO Bakery Association.")
-        XCTAssertEqual(PlayerNewsRules.sentence(ev(.seasonMilestone, count: 3), namesVisible: false), "Sofie Lund finished season 3.")
         for n in [3, 12, 5000] {
-            for k in [PlayerEventKind.supplierMilestone, .seasonMilestone] {
+            for k in [PlayerEventKind.supplierMilestone] {
                 XCTAssertEqual(PlayerNewsRules.numbersIn(PlayerNewsRules.sentence(ev(k, count: n), namesVisible: false) ?? ""), [n])
             }
         }
@@ -167,6 +166,29 @@ final class TradeAssociationTests: XCTestCase {
         XCTAssertTrue(PlayerNewsRules.sentence(ev(.branchMilestone, count: 42), namesVisible: false)?.contains("42nd") == true)
         XCTAssertEqual(PlayerNewsRules.ordinal(21), "21st")
         XCTAssertEqual(PlayerNewsRules.ordinal(112), "112th")
+    }
+
+    func testNoNewsAboutOtherPlayersSeasonPass() throws {
+        XCTAssertNil(PlayerEventKind(rawValue: "seasonMilestone"))
+        for k in PlayerEventKind.allCases {
+            for n in [1, 3, 50] {
+                let text: String = PlayerNewsRules.sentence(ev(k, count: n, other: "Dahl Print", club: "NO Bakery Association"), namesVisible: true) ?? ""
+                XCTAssertNil(text.range(of: #"\b(season|pass|tier)\b"#, options: [.regularExpression, .caseInsensitive]), text)
+            }
+        }
+        let row: Data = Data(#"{"id":"e","kind":"seasonMilestone","playerID":"p","playerName":"P","countryCode":"NO","audience":"everyone","day":1,"count":3}"#.utf8)
+        XCTAssertNil(try? JSONDecoder().decode(PlayerEvent.self, from: row))
+        let root: URL = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let producer: NSRegularExpression = try NSRegularExpression(pattern: #"finished season|\.seasonMilestone|post_event\([^;]*'seasonMilestone'"#)
+        var hits: [String] = []
+        for dir in ["native/App/Ledger", "native/Engine/Sources"] {
+            guard let walk = FileManager.default.enumerator(atPath: root.appendingPathComponent(dir).path) else { continue }
+            for case let rel as String in walk where rel.hasSuffix(".swift") {
+                let text: String = try String(contentsOf: root.appendingPathComponent(dir).appendingPathComponent(rel), encoding: .utf8)
+                if producer.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)) != nil { hits.append(dir + "/" + rel) }
+            }
+        }
+        XCTAssertEqual(hits, [])
     }
 
     func testPrivacyAndFilters() {
