@@ -33,8 +33,8 @@ struct NewItemSheet: View {
             .filter { (d: RetailItems.Def) -> Bool in d.isService == isService && !taken.contains(d.name.lowercased()) }
         return VStack(alignment: .leading, spacing: MB.Space.m) {
             MBRowStack {
-                ForEach(list.options) { (o: NewItemOption) in optionRow(o, list.hasMarketAdvisor, cur) }
-                ForEach(extra, id: \.id) { (d: RetailItems.Def) in catalogueRow(d) }
+                ForEach(list.options) { (o: NewItemOption) in optionRow(o, list.hasMarketAdvisor, cur, co) }
+                ForEach(extra, id: \.id) { (d: RetailItems.Def) in catalogueRow(d, co) }
             }
             if list.options.isEmpty && extra.isEmpty {
                 Text("Nothing new to add right now.").mbText(.caption, color: MB.inkSoft)
@@ -53,9 +53,9 @@ struct NewItemSheet: View {
         }
     }
 
-    private func optionRow(_ o: NewItemOption, _ advisor: Bool, _ cur: Currency) -> some View {
+    private func optionRow(_ o: NewItemOption, _ advisor: Bool, _ cur: Currency, _ co: Company) -> some View {
         Button { ask(o) } label: {
-            MBRow(title: o.name, subtitle: advisor ? figures(o, cur) : nil, leading: { well(.plus) }, trailing: {
+            MBRow(title: o.name, subtitle: advisor ? figures(o, cur) : nil, leading: { ProductPicture(keys: ProductArt.keys(co, name: o.name), name: o.name) }, trailing: {
                 if !advisor { MBIconView(.lock, size: 14, color: MB.inkFaint) }
             })
         }
@@ -68,9 +68,9 @@ struct NewItemSheet: View {
         return profit + " \u{00B7} " + market
     }
 
-    private func catalogueRow(_ d: RetailItems.Def) -> some View {
+    private func catalogueRow(_ d: RetailItems.Def, _ co: Company) -> some View {
         Button { askCatalogue(d) } label: {
-            MBRow(title: d.name, subtitle: "From the trade's range", leading: { well(.plus) }, trailing: { EmptyView() })
+            MBRow(title: d.name, subtitle: "From the trade's range", leading: { ProductPicture(keys: ProductArt.keys(co, name: d.name), name: d.name) }, trailing: { EmptyView() })
         }
         .buttonStyle(MBRowButtonStyle())
     }

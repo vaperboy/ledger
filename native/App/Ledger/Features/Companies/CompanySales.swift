@@ -10,6 +10,7 @@ struct ItemRowSummary: Equatable, Sendable, Identifiable {
     var id: String
     var name: String
     var isService: Bool
+    var artKeys: [String]
     var subtitle: String
     var price: Double
     var note: String
@@ -53,7 +54,7 @@ struct SalesSummary: ScreenSummary {
             } ?? ("", .neutral)
             let off: String = it.discountPercent > 0 ? " \u{00B7} \(Int(it.discountPercent))% off" : ""
             let sold: String = it.weeklyUnits >= 0.05 ? " \u{00B7} " + ItemPriceWords.units(it.weeklyUnits) + " a week" : ""
-            return ItemRowSummary(id: it.id, name: it.name, isService: it.isService, subtitle: (page?.statusWord ?? "On sale") + off + sold,
+            return ItemRowSummary(id: it.id, name: it.name, isService: it.isService, artKeys: ProductArt.keys(co, name: it.name), subtitle: (page?.statusWord ?? "On sale") + off + sold,
                                   price: it.price, note: reading.text, tone: reading.tone)
         }
         return SalesSummary(week: co.lastWeekRevenue, revenue: Array(health.revenueSeries.suffix(12)), caption: caption, marketing: spend,
