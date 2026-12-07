@@ -1,6 +1,7 @@
 # Ledger (native SwiftUI business simulation)
 - iOS 18+, SwiftUI app `native/App/Ledger`, Swift package engine `native/Engine`. See `native/README.md`.
 - Architecture: engine (pure Swift, double-entry ledger, all rules) + thin SwiftUI views over `GameStore`.
+- Live state, decisions, test levels and agent rules: `context/` (start with `context/PROJECT_CONTEXT.md`). Read only the files a task needs.
 
 # Working rules
 - Short answers, verified results only. Say a thing works only after a test or CI run showed it.
@@ -12,6 +13,9 @@
 - Nothing reaches players from a push; TestFlight runs only when asked.
 - Compile a branch: `gh workflow run native-ios.yml --ref <branch> -f which=build`. Other jobs: `which=launch`, `which=proof` (`-f only="<FilmTests methods>"`), `which=screens`, `which=popup`; tours: `native-tours.yml -f only=<method>`.
 - Run the compile once per stage, and tests only for what the stage touched or what touches it.
+- Level 3 (full proof, screens, popup, perf, launch, all tours) runs only on refs in `native/tools/ci/level3-refs.txt`, dispatched by the integration owner (`context/HANDOFF.md`). Feature branches: `which=build` and targeted `only=` runs.
+- Never poll CI in a loop: one background watcher, then end the turn.
+- Usage: `python3 native/tools/ops/usage_report.py <transcripts dir>`; CI waste: `python3 native/tools/ops/ci_report.py --since <date>`.
 - Failed job: `gh api repos/vaperboy/ledger/actions/jobs/<id>/logs | grep "error:"`.
 - Screenshots and videos come from the run artifacts (`gh api repos/vaperboy/ledger/actions/runs/<run>/artifacts`). Frame strips: `native/tools/filmstrip.sh <run-id> <dir>`.
 - Before a push: `native/tools/parse-check.sh`. Toolchain: `native/tools/install-swift.sh`.

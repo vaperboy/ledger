@@ -13,7 +13,31 @@ permissions:
   contents: read
 
 jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the ref and plan the shards
+        id: plan
+        env:
+          ONLY: ${{ inputs.only }}
+          REF: ${{ github.ref_name }}
+          EVENT: ${{ github.event_name }}
+          FULL: '[{"shard":"a","tests":"testT01_TabsAndHome testT02_PhoneAppsA testT06_Startups"},{"shard":"b","tests":"testT03_PhoneAppsB testT04_Group testT07_Ownership testT16_GroupSuppliers"},{"shard":"c","tests":"testT10_CompanySections testT11_TeamHiring testT14_CompanyPopups testT15_FactorySalesDesk"},{"shard":"d","tests":"testT12_ManageAndSuppliers testT13_SalesItemAndMarketing testT20_DayAndReports testT21_Inbox"},{"shard":"e","tests":"testT05_SwipeBack testT22_ShopsAndInsurance testT23_Bank testT17_CompaniesForSale"},{"shard":"f","tests":"testT24_OtherPopups testT04_NewCompany testT18_StoreBoxes testT19_RankingsBots FeatureCoachTours/testT30_CoachBubbles"}]'
+        run: |
+          if [ -z "$ONLY" ] && [ -f native/App/LedgerUITests/tour-only.txt ]; then ONLY=$(tr '\n' ' ' < native/App/LedgerUITests/tour-only.txt | sed -E 's/ +$//'); fi
+          python3 native/tools/ci/level3_gate.py --event "$EVENT" --ref "$REF" --job tours --only "$ONLY"
+          if [ -n "$ONLY" ]; then
+            ONLY="$ONLY" python3 -c 'import json,os; print("matrix="+json.dumps([{"shard":"a","tests":os.environ["ONLY"]}]))' >> "$GITHUB_OUTPUT"
+          else
+            echo "matrix=$FULL" >> "$GITHUB_OUTPUT"
+          fi
+
   ui-tours:
+    needs: plan
     concurrency:
       group: ui-tours-${{ github.ref }}-${{ matrix.shard }}
       cancel-in-progress: true
@@ -22,29 +46,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - shard: a
-            tests: testT01_TabsAndHome testT02_PhoneAppsA testT06_Startups
-          - shard: b
-            tests: testT03_PhoneAppsB testT04_Group testT07_Ownership testT16_GroupSuppliers
-          - shard: c
-            tests: testT10_CompanySections testT11_TeamHiring testT14_CompanyPopups testT15_FactorySalesDesk
-          - shard: d
-            tests: testT12_ManageAndSuppliers testT13_SalesItemAndMarketing testT20_DayAndReports testT21_Inbox
-          - shard: e
-            tests: testT05_SwipeBack testT22_ShopsAndInsurance testT23_Bank testT17_CompaniesForSale
-          - shard: f
-            tests: testT24_OtherPopups testT04_NewCompany testT18_StoreBoxes testT19_RankingsBots FeatureCoachTours/testT30_CoachBubbles
+        include: ${{ fromJSON(needs.plan.outputs.matrix) }}
     steps:
       - uses: actions/checkout@v4
-      - name: Skip this shard when one test is asked
-        env:
-          ONLY: ${{ inputs.only }}
-          SHARD: ${{ matrix.shard }}
-        run: |
-          if [ -n "$ONLY" ] && [ "$SHARD" != "a" ]; then echo "SKIP=1" >> "$GITHUB_ENV"; fi
       - name: Use the newest released Xcode 27
-        if: env.SKIP != '1'
         run: |
           # App Store uploads need the iOS 27 SDK from April 2027; screenshots and builds use the same Xcode as the upload.
           X=$(ls -d /Applications/Xcode_27*.app 2>/dev/null | grep -vi beta | sort -V | tail -n 1)
@@ -52,28 +57,21 @@ jobs:
           xcodebuild -version
           xcodebuild -version | grep -q "^Xcode 27" || { echo "Xcode 27 is not the selected Xcode on this runner"; exit 1; }
       - name: Install XcodeGen
-        if: env.SKIP != '1'
         run: brew install xcodegen
       - name: Generate the Xcode project
-        if: env.SKIP != '1'
         working-directory: native/App
         run: xcodegen generate
       - name: Run the feature tours
-        if: env.SKIP != '1'
         timeout-minutes: 88
         working-directory: native/App
         env:
-          ONLY: ${{ inputs.only }}
           TESTS: ${{ matrix.tests }}
           SHARD: ${{ matrix.shard }}
         run: |
-          if [ -z "$ONLY" ] && [ -f LedgerUITests/tour-only.txt ]; then ONLY=$(tr '\n' ' ' < LedgerUITests/tour-only.txt | sed -E 's/ +$//'); fi
-          if [ -n "$ONLY" ] && [ "$SHARD" != "a" ]; then echo "only $ONLY: shard $SHARD has nothing to run"; exit 0; fi
           LINE=$(python3 "$GITHUB_WORKSPACE/native/tools/ci/pick-sim.py" pro)
           DEV=$(echo "$LINE" | cut -f1)
           echo "== $DEV"
           mkdir -p "$RUNNER_TEMP/tour"
-          if [ -n "$ONLY" ]; then TESTS="$ONLY"; fi
           ONLYARGS=""
           for t in $TESTS; do case "$t" in */*) ONLYARGS="$ONLYARGS -only-testing:LedgerUITests/$t";; *) ONLYARGS="$ONLYARGS -only-testing:LedgerUITests/FeatureToursTests/$t";; esac; done
           echo "== shard $SHARD: $TESTS"
@@ -120,18 +118,18 @@ jobs:
             exit 1
           fi
       - name: Stop the tour video
-        if: always() && env.SKIP != '1'
+        if: always()
         run: |
           [ -n "$REC_PID" ] && kill -INT "$REC_PID" 2>/dev/null; sleep 5; cat "$RUNNER_TEMP/video/rec.log" 2>/dev/null | tail -3; ls -la "$RUNNER_TEMP/video" 2>/dev/null
       - name: Upload the tour video
-        if: always() && env.SKIP != '1'
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: tour-video-${{ matrix.shard }}
           path: ${{ runner.temp }}/video/*.mp4
           if-no-files-found: ignore
       - name: Upload the hang samples
-        if: always() && env.SKIP != '1'
+        if: always()
         continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
@@ -139,13 +137,13 @@ jobs:
           path: ${{ runner.temp }}/hang/
           if-no-files-found: ignore
       - name: Print the result file (also after a timeout)
-        if: always() && env.SKIP != '1'
+        if: always()
         run: |
           F="$RUNNER_TEMP/tour/result.txt"
           echo "steps recorded: $(grep -cE '^\[(PASS|FAIL|SKIP)\]' "$F" 2>/dev/null)"
           if grep -q "=== END TOUR RESULT ===" "$F" 2>/dev/null; then sed -n '/=== TOUR RESULT ===/,/=== END TOUR RESULT ===/p' "$F"; else grep -E "^\[(FAIL|SKIP|NOTE)\]" "$F" 2>/dev/null | cut -c1-300 | head -300; fi
       - name: Export the step screenshots
-        if: always() && env.SKIP != '1'
+        if: always()
         run: |
           [ -d "$RUNNER_TEMP/tours.xcresult" ] || { echo "no result bundle"; exit 0; }
           mkdir -p "$RUNNER_TEMP/att" "$RUNNER_TEMP/shots"
@@ -168,14 +166,14 @@ jobs:
           for f in "$RUNNER_TEMP"/shots/*; do sips -Z 900 "$f" >/dev/null 2>&1 || true; done
           ls "$RUNNER_TEMP/shots" | head -5
       - name: Upload the screenshots
-        if: always() && env.SKIP != '1'
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: tour-shots-${{ matrix.shard }}
           path: ${{ runner.temp }}/shots
           if-no-files-found: ignore
       - name: Upload the result
-        if: always() && env.SKIP != '1'
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: tour-result-${{ matrix.shard }}
@@ -185,7 +183,7 @@ jobs:
           if-no-files-found: warn
 
       - name: Fail the shard on a failed or unreachable step
-        if: always() && env.SKIP != '1'
+        if: always()
         run: |
           F="$RUNNER_TEMP/tour/result.txt"
           [ -f "$F" ] || { echo "no result file"; exit 1; }

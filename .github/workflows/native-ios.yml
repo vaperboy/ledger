@@ -24,6 +24,13 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
+      - name: "Level 3 gate: full Mac suites run only on integration refs"
+        env:
+          EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref_name }}
+          WHICH: ${{ inputs.which }}
+          ONLY: ${{ inputs.only }}
+        run: python3 native/tools/ci/level3_gate.py --event "$EVENT" --ref "$REF" --job "${WHICH:-build}" --only "$ONLY"
       - name: "Design guard: no one-off fonts, colours, corners, spacing or retired APIs"
         run: |
           python3 native/tools/ci/test_design_guard.py
@@ -245,6 +252,7 @@ jobs:
           if-no-files-found: warn
 
   perf-metrics:
+    needs: design-guard
     if: github.event_name == 'workflow_dispatch' && inputs.which == 'perf'
     concurrency:
       group: perf-metrics-${{ github.ref }}
