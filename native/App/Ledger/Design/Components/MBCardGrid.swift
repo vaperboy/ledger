@@ -25,41 +25,21 @@ struct MBGridLayout: Layout {
         var y: CGFloat = 0
         var index = 0
 
-        func full(_ i: Int, floor: CGFloat) {
-            let height = max(floor, measure(i, width))
+        func full(_ i: Int) {
+            let height = measure(i, width)
             frames.append(CGRect(x: 0, y: y, width: width, height: height))
             y += height + gutter
         }
 
         while index < items.count {
-            if oneColumn {
-                full(index, floor: 0)
-                index += 1
-                continue
-            }
-            switch items[index].kind {
-            case .half:
-                if index + 1 < items.count, items[index + 1].kind == .half {
-                    let height = max(124, measure(index, column), measure(index + 1, column))
-                    frames.append(CGRect(x: 0, y: y, width: column, height: height))
-                    frames.append(CGRect(x: column + gutter, y: y, width: column, height: height))
-                    y += height + gutter
-                    index += 2
-                } else {
-                    full(index, floor: 124)
-                    index += 1
-                }
-            case .hero:
-                full(index, floor: 189)
-                index += 1
-            case .wide:
-                full(index, floor: 148)
-                index += 1
-            case .strip:
-                full(index, floor: 56)
-                index += 1
-            case .fit:
-                full(index, floor: 0)
+            if !oneColumn, items[index].kind == .half, index + 1 < items.count, items[index + 1].kind == .half {
+                let height = max(measure(index, column), measure(index + 1, column))
+                frames.append(CGRect(x: 0, y: y, width: column, height: height))
+                frames.append(CGRect(x: column + gutter, y: y, width: column, height: height))
+                y += height + gutter
+                index += 2
+            } else {
+                full(index)
                 index += 1
             }
         }

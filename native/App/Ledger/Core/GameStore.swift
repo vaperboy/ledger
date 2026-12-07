@@ -999,6 +999,11 @@ final class GameStore {
         appRequest = nil
         return (id, item)
     }
+    func takeStatsRequest() -> Bool {
+        guard case .stats? = appRequest else { return false }
+        appRequest = nil
+        return true
+    }
     func takeAtlasRequest() -> Int? {
         guard case .atlas(let id)? = appRequest else { return nil }
         appRequest = nil
