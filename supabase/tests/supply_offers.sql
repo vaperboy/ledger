@@ -118,7 +118,7 @@ begin
   perform pg_temp.as_user(pg_temp.id('buyer'));
   c := public.my_supply_contracts();
   if jsonb_array_length(c -> 'active') <> 1 or (c -> 'active' -> 0 ->> 'unitPrice')::numeric <> price or (c -> 'active' -> 0 ->> 'unitsPerWeek')::int <> 30
-     or (c -> 'active' -> 0 ->> 'endsAt') is null then raise exception 'the contract reads %', c; end if;
+     or (c -> 'active' -> 0 ->> 'endsAt') is not null or c -> 'active' -> 0 ->> 'generosity' <> 'normal' then raise exception 'the contract reads %', c; end if;
   if not exists (select 1 from jsonb_array_elements(public.desk_inbox()) e where e ->> 'id' = rid::text and e ->> 'status' = 'accepted' and e ->> 'role' = 'buyer') then
     raise exception 'the buyer did not hear the answer';
   end if;
@@ -147,7 +147,7 @@ begin
   end if;
   perform pg_temp.as_user(pg_temp.id('other'));
   perform public.accept_desk_counter(rid, true);
-  if pg_temp.status(rid) <> 'accepted' or not exists (select 1 from public.supply_contracts where buyer_id = pg_temp.id('other') and listing_id = l.id and unit_price = round(price * 0.92, 2)) then
+  if pg_temp.status(rid) <> 'accepted' or not exists (select 1 from public.supply_contracts where buyer_id = pg_temp.id('other') and listing_id = l.id and unit_price = price) then
     raise exception 'taking the counter did not sign it: %', pg_temp.status(rid);
   end if;
   rid := pg_temp.send('other', l.id, 100000, price, 4);
@@ -199,10 +199,10 @@ begin
   r := public.accept_desk_counter(rid, true);
   if r ->> 'status' <> 'accepted' then raise exception 'taking the counter gave %', r; end if;
   select id into cid from public.supply_contracts where buyer_id = pg_temp.id('buyer') and listing_id = lid and ended_at is null;
-  if cid is null or (select unit_price from public.supply_contracts where id = cid) <> round(mp * 1.15, 2) or (select units_per_week from public.supply_contracts where id = cid) <> 15 then
-    raise exception 'the contract was not signed at the countered price';
+  if cid is null or (select unit_price from public.supply_contracts where id = cid) <> round(mp * 1.2, 2) or (select units_per_week from public.supply_contracts where id = cid) <> 15 then
+    raise exception 'the contract was not signed at the supplier price';
   end if;
-  if (select ends_at from public.supply_contracts where id = cid) < now() + interval '83 days' then raise exception 'the contract is shorter than asked'; end if;
+  if (select ends_at from public.supply_contracts where id = cid) is not null then raise exception 'the contract has an end date'; end if;
   perform pg_temp.as_user(pg_temp.id('seller'));
   if not exists (select 1 from jsonb_array_elements(public.desk_inbox()) e where e ->> 'id' = rid::text and e ->> 'status' = 'accepted') then
     raise exception 'the supplier did not hear the counter was taken';
@@ -242,8 +242,8 @@ begin
   select id into lid from public.supply_listings where owner_id = pg_temp.id('seller') and not stopped;
   update public.supply_contracts set ends_at = now() - interval '1 hour' where buyer_id = pg_temp.id('other') and ended_at is null;
   perform private.desk_expire();
-  if exists (select 1 from public.supply_contracts where buyer_id = pg_temp.id('other') and ended_at is null) then raise exception 'a contract ran past its length'; end if;
-  if not exists (select 1 from public.supply_contracts where buyer_id = pg_temp.id('other') and end_reason = 'expired') then raise exception 'the contract did not end as expired'; end if;
+  if exists (select 1 from public.supply_contracts where buyer_id = pg_temp.id('other') and end_reason = 'expired') then raise exception 'a supply contract ended with time'; end if;
+  update public.supply_contracts set ended_at = now(), end_reason = 'stopped' where buyer_id = pg_temp.id('other') and listing_id = lid and ended_at is null;
   rid := pg_temp.send('other', lid, 5, pg_temp.mp(), 8);
   r := pg_temp.answer(rid, 'decline');
   if r ->> 'status' <> 'declined' then raise exception 'decline gave %', r; end if;
@@ -278,7 +278,7 @@ begin
   if r ->> 'status' <> 'accepted' then raise exception 'answering a request gave %', r; end if;
   if (select status from public.supply_wants where id = w) <> 'filled' then raise exception 'the request stayed open'; end if;
   if not exists (select 1 from public.supply_contracts where buyer_id = pg_temp.id('buyer') and line_id = 'bread' and ended_at is null
-                  and unit_price = round(mp * 1.1, 2) and units_per_week = 12) then
+                  and unit_price = round(mp * 1.2, 2) and units_per_week = 12) then
     raise exception 'no contract came from the request';
   end if;
 end $$;
