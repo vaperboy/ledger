@@ -153,8 +153,7 @@ struct SupplierPopup: View {
     @State private var sentTo: String?
     @State private var offering: SupplierChoice?
     @State private var requesting = false
-    @State private var opened: String?
-    @State private var modePick: String?
+    @State private var looking: SupplierChoice?
     @State private var query: String = ""
     @State private var pending: PendingAction?
     @State private var sheet: SupplierSheet?
@@ -170,7 +169,7 @@ struct SupplierPopup: View {
     @State private var weeks: Double = 8
 
     private var slide: AnyTransition {
-        motion.reduceMotion ? .opacity : .asymmetric(insertion: .opacity.combined(with: .offset(x: 12)), removal: .opacity)
+        .asymmetric(insertion: motion.reduceMotion ? .opacity : .opacity.combined(with: .offset(x: 12)), removal: .identity)
     }
 
     var body: some View {
@@ -183,6 +182,8 @@ struct SupplierPopup: View {
                     offerView(c, sheet).id("offer").transition(slide)
                 } else if requesting {
                     requestView(sheet).id("request").transition(slide)
+                } else if let c = looking {
+                    detailView(c, sheet).id("detail-" + c.id).transition(slide)
                 } else {
                     listView(sheet, summary).id("list").transition(slide)
                 }
@@ -197,6 +198,7 @@ struct SupplierPopup: View {
         .frame(maxWidth: .infinity, alignment: .topLeading)
         .animation(MBMotion.enter, value: offering?.id)
         .animation(MBMotion.enter, value: requesting)
+        .animation(MBMotion.enter, value: looking?.id)
         .mbConfirm($pending)
         .task(id: "\(refresh).\(market.revision)") { rebuild() }
         .task(id: query + "|" + String(rank.rawValue)) {
@@ -446,7 +448,9 @@ struct SupplierPopup: View {
     @ViewBuilder private func trust(_ t: Double?) -> some View {
         if let t {
             let share: Double = min(1, max(0, t))
-            MBRingGauge(value: share, label: "Trust", tone: share >= 0.95 ? .gain : share >= 0.88 ? .brass : .caution, size: .s28)
+            Text("\(Int(saturating: (share * 100).rounded()))%")
+                .mbText(.caption, color: share >= 0.95 ? MB.gain : share >= 0.88 ? MB.brass : MB.caution)
+                .accessibilityLabel("\(Int(saturating: (share * 100).rounded())) percent delivered")
         } else {
             Text("New").mbText(.caption, color: MB.inkSoft)
         }
@@ -462,7 +466,6 @@ struct SupplierPopup: View {
     }
 
     private func row(_ c: SupplierChoice, locked: Bool) -> some View {
-        let open: Bool = opened == c.id
         let waiting: Bool = sheet.flatMap { (s: SupplierSheet) -> SupplyOffers.Offer? in openOffer(c, s) } != nil
         return VStack(alignment: .leading, spacing: MB.Space.xs) {
             if c.current {
@@ -471,9 +474,10 @@ struct SupplierPopup: View {
             } else {
                 Button {
                     MBHaptics.play(.tick)
-                    withAnimation(MBMotion.enter) { opened = open ? nil : c.id }
+                    message = nil
+                    looking = c
                 } label: {
-                    MBRow(title: c.name, subtitle: subtitle(c), leading: { SupplierCrest(logoID: c.company.logoID, name: c.name, diameter: 36) }, trailing: {
+                    MBRow(title: c.name, subtitle: subtitle(c), chevron: true, leading: { SupplierCrest(logoID: c.company.logoID, name: c.name, diameter: 36) }, trailing: {
                         HStack(spacing: MB.Space.xs) {
                             if c.company.isOwn { YoursMark() }
                             if waiting { MBStatusPill(text: "Offer sent", state: .live) }
@@ -483,23 +487,38 @@ struct SupplierPopup: View {
                     })
                 }
                 .buttonStyle(MBRowButtonStyle())
-                .accessibilityHint(open ? "Hides the company card" : "Shows the company card")
+                .accessibilityHint("Shows the company card")
                 .accessibilityIdentifier("supply-choice-\(c.id)")
             }
             if let why = c.blocked { Text(why).mbText(.caption, color: MB.inkSoft).lineLimit(2) }
-            if open && !c.current {
-                VStack(alignment: .leading, spacing: MB.Space.s) {
-                    SupplierCompanyCard(company: c.company, onOpenOwner: ownerAction(c))
-                    if c.blocked == nil && !locked && !waiting {
-                        Button(useTitle(c)) { MBHaptics.play(.tick); choose(c) }
-                            .buttonStyle(MBSecondaryButtonStyle(size: .regular))
-                            .accessibilityIdentifier("supply-use-\(c.id)")
-                    }
-                }
-                .transition(.opacity.combined(with: .move(edge: .top)))
-            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func detailView(_ c: SupplierChoice, _ s: SupplierSheet) -> some View {
+        let waiting: Bool = openOffer(c, s) != nil
+        let usable: Bool = c.blocked == nil && s.governed == nil && !waiting && !c.current
+        return VStack(alignment: .leading, spacing: MB.Space.m) {
+            SupplierCompanyCard(company: c.company, onOpenOwner: ownerAction(c))
+            MBRow(title: "Price", trailing: { Text(subtitle(c)).mbText(.caption, color: MB.ink).multilineTextAlignment(.trailing) })
+            if waiting { MBStatusPill(text: "Offer sent", state: .live) }
+            if let why = c.blocked { Text(why).mbText(.caption, color: MB.inkSoft) }
+            if let message { Text(message).mbText(.caption, color: MB.loss) }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .mbSheetTitle(c.name)
+        .mbSheetFooter {
+            HStack(spacing: MB.Space.s) {
+                Button("Back") { looking = nil; message = nil }
+                    .buttonStyle(MBQuietButtonStyle()).accessibilityIdentifier("supply-detail-back")
+                if usable {
+                    Button(useTitle(c)) { MBHaptics.play(.tick); choose(c) }
+                        .buttonStyle(MBPrimaryButtonStyle(size: .large))
+                        .accessibilityIdentifier("supply-use-\(c.id)")
+                }
+            }
+        }
+        .accessibilityIdentifier("supply-detail")
     }
 
     private func useTitle(_ c: SupplierChoice) -> String {
@@ -635,6 +654,7 @@ struct SupplierPopup: View {
                 store.show("Offer sent to \(who).", tone: "good")
                 sentTo = who
                 offering = nil
+                looking = nil
                 refresh += 1
                 if let thread {
                     onClose()

@@ -45,6 +45,7 @@ struct MBSheet<Content: View>: View {
     @State private var crossed = false
     @State private var atTop = true
     @State private var keyboardUp = false
+    @State private var scroll = ScrollPosition(edge: .top)
     @AccessibilityFocusState private var titleFocused: Bool
 
     private static var headerHeight: CGFloat { 64 }
@@ -176,6 +177,9 @@ struct MBSheet<Content: View>: View {
                     measured = true
                 }
         }
+        .scrollPosition($scroll)
+        .onChange(of: shownTitle) { _, _ in scroll.scrollTo(edge: .top) }
+        .overlay(alignment: .top) { MBHairline().opacity(atTop ? 0 : 1).allowsHitTesting(false) }
         .scrollBounceBehavior(.basedOnSize)
         .scrollDismissesKeyboard(.interactively)
         .onScrollGeometryChange(for: Bool.self, of: { (g: ScrollGeometry) -> Bool in g.contentOffset.y <= g.contentInsets.top + 0.5 }) { (_: Bool, top: Bool) in atTop = top }
