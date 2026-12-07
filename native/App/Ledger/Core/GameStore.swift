@@ -805,13 +805,6 @@ final class GameStore {
         return collapse(old, pushing: route)
     }
 
-    static func opened(_ route: NavRoute, in old: [NavRoute], crossTab: Bool) -> [NavRoute] {
-        let ancestors: [NavRoute] = route.ancestors
-        let keeps: Bool = !crossTab && ancestors.allSatisfy { (a: NavRoute) -> Bool in old.contains { (r: NavRoute) -> Bool in r.key == a.key } }
-        let base: [NavRoute] = keeps ? old : ancestors.reduce([]) { (stack: [NavRoute], a: NavRoute) -> [NavRoute] in pushed(stack, a) }
-        return pushed(base, route)
-    }
-
     static func collapse(_ old: [NavRoute], pushing route: NavRoute) -> [NavRoute] {
         var base = old
         if route.companyID != nil, base.last == .newCompany { base.removeLast() }
@@ -826,22 +819,17 @@ final class GameStore {
         let resolved: NavRoute = route.canonical
         if route == .market { appRequest = .market(companyID: 0) }
         let natural: AppTab = resolved.homeTab
-        let home: AppTab = here || (natural != tab && tabLockReason(natural) != nil && (hereWhenLocked || resolved.opensBeforePhone)) ? tab : natural
-        let crossTab: Bool = home != tab
-        if crossTab, let reason = tabLockReason(home) { MBHaptics.play(.refuse); tellTabLocked(home, reason: reason); return }
-        let old: [NavRoute] = path(for: home)
-        let next: [NavRoute] = Self.opened(resolved, in: old, crossTab: crossTab)
+        if natural != tab, !(here || hereWhenLocked || resolved.opensBeforePhone), let reason = tabLockReason(natural) {
+            MBHaptics.play(.refuse)
+            tellTabLocked(natural, reason: reason)
+            return
+        }
+        let old: [NavRoute] = path(for: tab)
+        let next: [NavRoute] = Self.pushed(old, resolved)
         if next != old {
             ScreenOpenTimer.begin(resolved.key)
-            if crossTab {
-                var quiet = Transaction()
-                quiet.disablesAnimations = true
-                withTransaction(quiet) { stacks[home] = next }
-            } else {
-                stacks[home] = next
-            }
+            stacks[tab] = next
         }
-        if crossTab { switchTab(home) }
     }
 
     func replaceTop(with route: NavRoute) {
@@ -896,6 +884,24 @@ final class GameStore {
         let deep: Bool = !(stacks[t] ?? []).isEmpty
         clearStack(t)
         if deep || t != tab { rootTokens[t] = rootToken(t) + 1 }
+        if appRequest != nil { appRequest = nil }
+    }
+
+    func goPhoneHome() {
+        guard tabLockReason(.phone) == nil else { return }
+        if tab != .phone {
+            var quiet = Transaction()
+            quiet.disablesAnimations = true
+            withTransaction(quiet) {
+                clearStack(tab)
+                rootTokens[tab] = rootToken(tab) + 1
+                clearStack(.phone)
+                rootTokens[.phone] = rootToken(.phone) + 1
+                switchTab(.phone)
+            }
+        } else {
+            popToRoot(.phone)
+        }
         if appRequest != nil { appRequest = nil }
     }
 
@@ -999,6 +1005,11 @@ final class GameStore {
         guard case .techPro(let id, let item)? = appRequest else { return nil }
         appRequest = nil
         return (id, item)
+    }
+    func takeStatsRequest() -> Bool {
+        guard case .stats? = appRequest else { return false }
+        appRequest = nil
+        return true
     }
     func takeAtlasRequest() -> Int? {
         guard case .atlas(let id)? = appRequest else { return nil }

@@ -105,11 +105,11 @@ struct PhoneShell: View {
     @Environment(\.ledgerReduceMotion) private var reduceMotion
 
     var body: some View {
-        VStack(spacing: 0) {
-            MBTabHost { (tab: AppTab) in
-                TabContent(tab: tab)
-            }
-            .accessibilityAction(.escape) { store.returnToPreviousTab() }
+        MBTabHost { (tab: AppTab) in
+            TabContent(tab: tab)
+        }
+        .accessibilityAction(.escape) { store.returnToPreviousTab() }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
             if showsBar {
                 MBTabBar(tabs: store.shownTabs, selection: store.tab, badges: [.phone: store.waitingCount, .company: store.events.homeBadge],
                          locked: Set(store.shownTabs.filter { store.tabLockReason($0) != nil }),

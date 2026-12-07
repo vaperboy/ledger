@@ -34,6 +34,10 @@ private struct MBBackKey: EnvironmentKey {
     static let defaultValue: (() -> Void)? = nil
 }
 
+private struct MBPhoneHomeKey: EnvironmentKey {
+    static let defaultValue: (() -> Void)? = nil
+}
+
 extension EnvironmentValues {
     var mbHeaderHelp: MBHeaderHelp? {
         get { self[MBHeaderHelpKey.self] }
@@ -48,6 +52,11 @@ extension EnvironmentValues {
     var mbBack: (() -> Void)? {
         get { self[MBBackKey.self] }
         set { self[MBBackKey.self] = newValue }
+    }
+
+    var mbPhoneHome: (() -> Void)? {
+        get { self[MBPhoneHomeKey.self] }
+        set { self[MBPhoneHomeKey.self] = newValue }
     }
 }
 
@@ -105,6 +114,7 @@ struct MBHeader: View {
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.mbBack) private var back
+    @Environment(\.mbPhoneHome) private var phoneHome
     @Environment(\.mbHeaderHelp) private var help
     @Environment(\.mbArea) private var area
 
@@ -187,6 +197,10 @@ struct MBHeader: View {
                 Spacer(minLength: MB.Space.s)
                 if let help { MBHeaderHelpButton(help: help) }
                 trailing
+                if showsBack, let phoneHome {
+                    MBRoundButton(icon: .home, label: "Phone home screen", size: 32) { phoneHome() }
+                        .accessibilityIdentifier("phone-home-button")
+                }
             }
         case let .home(info, onProfile, onGold):
             HStack(spacing: MB.Space.m) {
@@ -351,6 +365,7 @@ private struct MBScreenModifier<Trailing: View, Pinned: View>: ViewModifier {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .transaction(value: loading) { (t: inout Transaction) in t.animation = nil }
         .onPreferenceChange(MBScrolledKey.self) { scrolled = $0 }
     }
 }

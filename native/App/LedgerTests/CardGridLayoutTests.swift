@@ -35,7 +35,14 @@ final class CardGridLayoutTests: XCTestCase {
         let frames = MBGridLayout.frames(for: items, width: 360, oneColumn: false) { (i: Int, _: CGFloat) -> CGFloat in i == 1 ? 200 : 20 }
         XCTAssertEqual(frames[0].height, 200)
         XCTAssertEqual(frames[1].height, 200)
-        XCTAssertEqual(frames[2].height, 148)
+        XCTAssertEqual(frames[2].height, 20)
         XCTAssertGreaterThanOrEqual(frames[2].minY, frames[1].maxY)
+    }
+
+    func testCardsTakeTheHeightOfTheirContent() {
+        let items = [item("a", .hero), item("b", .wide), item("c", .strip), item("d", .half)]
+        let frames = MBGridLayout.frames(for: items, width: 360, oneColumn: false) { (i: Int, _: CGFloat) -> CGFloat in 30 }
+        XCTAssertEqual(frames.map(\.height), [30, 30, 30, 30])
+        XCTAssertEqual(frames[3].maxY, 4 * 30 + 3 * MB.Space.gutter)
     }
 }

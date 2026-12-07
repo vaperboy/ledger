@@ -41,7 +41,7 @@ struct CompaniesView: View {
                     .navigationTitle("Home")
                     .navigationBarTitleDisplayMode(.inline)
                     .toolbar(.hidden, for: .navigationBar)
-                    .mbPageUnder(.company)
+                    .mbTabLive()
                     .companyRouteDestinations()
             }
             if showsDock {

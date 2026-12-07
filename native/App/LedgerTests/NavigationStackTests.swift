@@ -42,39 +42,36 @@ final class NavigationStackTests: XCTestCase {
         XCTAssertEqual(store.path(for: .group), [.company(1)])
     }
 
-    func testALinkOpensOnItsHomeTabAndTheOtherStackIsKept() {
+    func testALinkOpensOnTheCurrentTabAndTheOtherStackIsKept() {
         let store = GameStore()
         store.tab = .company
         store.push(.companyAt(2, .staff))
-        XCTAssertEqual(store.tab, .company)
         XCTAssertEqual(store.path(for: .company), [.companyAt(2, .staff)])
         store.push(.entity("co2", .overview))
-        XCTAssertEqual(store.tab, .group)
-        XCTAssertEqual(store.path(for: .group), [.entity("co2", .overview)])
-        XCTAssertEqual(store.path(for: .company), [.companyAt(2, .staff)])
-        store.setPath([], for: .group)
-        XCTAssertEqual(store.tab, .group)
-        XCTAssertEqual(store.depth(.group), 0)
+        XCTAssertEqual(store.tab, .company)
+        XCTAssertEqual(store.path(for: .company), [.companyAt(2, .staff), .entity("co2", .overview)])
+        XCTAssertTrue(store.path(for: .group).isEmpty)
+        store.setPath([.companyAt(2, .staff)], for: .company)
+        XCTAssertEqual(store.depth(.company), 1, "back goes exactly one screen")
     }
 
-    func testAPhoneAppOpenedFromAnotherTabSwitchesToThePhoneAndIsPushedThere() {
+    func testAPhoneAppOpenedFromAnotherTabIsPushedThere() {
         let store = GameStore()
         store.tab = .group
         store.openApp(.bank)
-        XCTAssertEqual(store.tab, .phone)
-        XCTAssertEqual(store.phonePath, [.app(.bank)])
-        XCTAssertTrue(store.path(for: .group).isEmpty)
+        XCTAssertEqual(store.tab, .group)
+        XCTAssertEqual(store.path(for: .group), [.app(.bank)])
+        XCTAssertTrue(store.phonePath.isEmpty)
     }
 
-    func testMarketRouteBecomesTheMarketAppOnThePhoneStack() {
+    func testMarketRouteBecomesTheMarketApp() {
         let store = GameStore()
         store.tab = .group
         store.push(.market)
-        XCTAssertEqual(store.tab, .phone)
-        XCTAssertEqual(store.phonePath, [.app(.market)])
+        XCTAssertEqual(store.path(for: .group), [.app(.market)])
         XCTAssertEqual(store.takeMarketRequest(), 0, "no company chosen: all markets")
         store.openCompany(7, section: .market)
-        XCTAssertEqual(store.phonePath, [.app(.market)], "already open: not stacked twice")
+        XCTAssertEqual(store.path(for: .group), [.app(.market)], "already open: not stacked twice")
         XCTAssertEqual(store.takeMarketRequest(), 7)
         XCTAssertNil(store.takeMarketRequest(), "a request is taken once")
     }

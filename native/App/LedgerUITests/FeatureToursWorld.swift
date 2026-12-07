@@ -61,13 +61,15 @@ extension FeatureTourCase {
             if row.label.contains("Offer sent") { continue }
             touch(row)
             let use: String = "supply-use-" + String(id.dropFirst("supply-choice-".count))
+            guard has("supply-detail", wait: 3) else { continue }
             guard let go = bringIn({ (h: Hit) -> Bool in h.id == use && h.type == .button }, wait: 1.5, search: true) else {
-                if let again = find({ (h: Hit) -> Bool in h.id == id }) { touch(again) }
+                _ = tapID("supply-detail-back", wait: 1)
                 continue
             }
             touch(go)
             if has("supply-offer-send", wait: 3) { return hit("supply-offer-send") }
             if popupUp(1) && has("confirm-cancel") { closePopup(prefer: ["confirm-cancel"]) }
+            if has("supply-detail", wait: 0.5) { _ = tapID("supply-detail-back", wait: 1) }
         }
         return nil
     }

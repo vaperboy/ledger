@@ -20,8 +20,11 @@ final class MBGrowRegistry {
     static let shared = MBGrowRegistry()
     private(set) var sources: Set<String> = []
 
-    func add(_ key: String) { sources.insert(key) }
-    func remove(_ key: String) { sources.remove(key) }
+    static func key(_ id: String, in ns: Namespace.ID) -> String { "\(ns.hashValue)|" + id }
+
+    func add(_ id: String, in ns: Namespace.ID) { sources.insert(Self.key(id, in: ns)) }
+    func remove(_ id: String, in ns: Namespace.ID) { sources.remove(Self.key(id, in: ns)) }
+    func contains(_ id: String, in ns: Namespace.ID?) -> Bool { ns.map { (n: Namespace.ID) -> Bool in sources.contains(Self.key(id, in: n)) } ?? false }
 }
 
 @MainActor @Observable
@@ -166,8 +169,8 @@ private struct MBGrowSource: ViewModifier {
                 .matchedTransitionSource(id: sourceID, in: ns) { (c: EmptyMatchedTransitionSourceConfiguration) in
                     c.clipShape(.rect(cornerRadius: 14)).background(MB.cardBottom)
                 }
-                .onAppear { MBGrowRegistry.shared.add(sourceID) }
-                .onDisappear { MBGrowRegistry.shared.remove(sourceID) }
+                .onAppear { MBGrowRegistry.shared.add(sourceID, in: ns) }
+                .onDisappear { MBGrowRegistry.shared.remove(sourceID, in: ns) }
         } else {
             content
         }
@@ -181,11 +184,11 @@ private struct MBGrowDestination: ViewModifier {
     @State private var sourceKnown: Bool
     @State private var sourceID: String
 
-    init(route: NavRoute, slot: String) {
+    init(route: NavRoute, slot: String, ns: Namespace.ID?) {
         self.route = route
         let id: String = route.key + (slot.isEmpty ? "" : "#" + slot)
         _sourceID = State(initialValue: id)
-        _sourceKnown = State(initialValue: MBGrowRegistry.shared.sources.contains(id))
+        _sourceKnown = State(initialValue: MBGrowRegistry.shared.contains(id, in: ns))
     }
 
     private var grows: Bool { sourceKnown && !reduceMotion && ns != nil }
@@ -219,32 +222,17 @@ private struct MBGrowDestination: ViewModifier {
 
 private struct MBGrowDestinationHost: ViewModifier {
     @Environment(GameStore.self) private var store
+    @Environment(\.mbZoomNamespace) private var ns
     var route: NavRoute
 
     func body(content: Content) -> some View {
-        content.modifier(MBGrowDestination(route: route, slot: store.zoomSlots[route.key] ?? ""))
-    }
-}
-
-private struct MBPageUnder: ViewModifier {
-    @Environment(GameStore.self) private var store
-    @Environment(\.ledgerReduceMotion) private var reduceMotion
-    var tab: AppTab
-
-    func body(content: Content) -> some View {
-        let under: Bool = store.depth(tab) > 0 && !reduceMotion
-        content
-            .scaleEffect(under ? 1.04 : 1)
-            .overlay { Color.black.opacity(under ? 0.3 : 0).ignoresSafeArea().allowsHitTesting(false) }
-            .animation(MBMotion.zoom, value: under)
-            .mbTabLive()
+        content.modifier(MBGrowDestination(route: route, slot: store.zoomSlots[route.key] ?? "", ns: ns))
     }
 }
 
 extension View {
     func mbGrowSource(_ route: NavRoute, slot: String = "") -> some View { modifier(MBGrowSource(route: route, slot: slot)) }
     func mbGrowDestination(_ route: NavRoute) -> some View { modifier(MBGrowDestinationHost(route: route)) }
-    func mbPageUnder(_ tab: AppTab) -> some View { modifier(MBPageUnder(tab: tab)) }
     func mbTravelSource(id: String, text: String) -> some View { modifier(MBTravelSource(id: id, text: text)) }
     func mbTravelTarget(id: String?, font: Font? = nil) -> some View { modifier(MBTravelTarget(id: id, font: font)) }
 }
