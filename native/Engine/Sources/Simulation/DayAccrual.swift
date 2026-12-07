@@ -11,6 +11,7 @@ public struct DayAccrualMark: Sendable {
 public enum DayAccrual {
     static let key = CompanyKey.dayAccrual
     static let daysPerMonth = 30.0
+    static let daysKept = 8
 
     struct Store {
         var week = 0.0
@@ -20,6 +21,7 @@ public enum DayAccrual {
         var dailyInterest = 0.0
         var lastInterestDay: Int?
         var slotInterest = 0.0
+        var days: [Double] = []
 
         init(_ v: JSONValue) {
             week = v["w"].double
@@ -29,12 +31,14 @@ public enum DayAccrual {
             dailyInterest = v["ir"].double
             lastInterestDay = v["il"].isNull ? nil : v["il"].int
             slotInterest = v["si"].double
+            days = v["dp"].array.map { $0.double }
         }
 
         var json: JSONValue {
             var o: [String: JSONValue] = ["w": .number(week), "i": .number(interest), "f": .number(fixed), "g": .number(gross),
                                           "ir": .number(dailyInterest), "si": .number(slotInterest)]
             if let d = lastInterestDay { o["il"] = .number(Double(d)) }
+            if !days.isEmpty { o["dp"] = .array(days.map { .number($0) }) }
             return .object(o)
         }
 
@@ -44,6 +48,8 @@ public enum DayAccrual {
     static func store(_ co: Company) -> Store { Store(co.value(key)) }
 
     public static func unbooked(_ co: Company) -> Double { store(co).unbooked }
+
+    public static func dayProfits(_ co: Company) -> [Double] { store(co).days }
 
     static func profit(_ co: Company) -> Double { Books.profit(co.books.total) }
 
@@ -89,9 +95,17 @@ public enum DayAccrual {
             let gross: Double = daily ? (dailyGross[co.id] ?? 0) : st.gross / 7
             st.week += gross - st.fixed / 7
             st.interest += st.dailyInterest
+            let made: Double = profit(s.companies[i]) - p0 + st.unbooked - u0
+            st.days = Array((st.days + [jsRound(made)]).suffix(daysKept))
             s.companies[i].set(key, st.json)
-            total += profit(s.companies[i]) - p0 + st.unbooked - u0
+            total += made
         }
         return jsRound(total)
+    }
+}
+
+public extension GameEngine {
+    func companyDayProfits(companyID: Int) -> [Double] {
+        state.company(companyID).map { DayAccrual.dayProfits($0) } ?? []
     }
 }

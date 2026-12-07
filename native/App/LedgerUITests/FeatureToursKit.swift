@@ -867,7 +867,7 @@ class FeatureTourCase: XCTestCase {
         }
         for id in order {
             guard tapWhere(wait: 1.5, { (h: Hit) -> Bool in h.id == id }) else { continue }
-            if find(wait: 5, { (h: Hit) -> Bool in h.id == "company-tab-overview" }) != nil, check() { return true }
+            if find(wait: 5, { (h: Hit) -> Bool in h.id == "company-tab-dashboard" }) != nil, check() { return true }
             _ = tapBack()
             _ = goTab("Home")
         }

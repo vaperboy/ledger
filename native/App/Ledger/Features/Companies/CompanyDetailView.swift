@@ -22,13 +22,13 @@ extension CompanySection {
 }
 
 enum CompanyTab: String, CaseIterable, Hashable {
-    case overview = "Overview", team = "Team", manage = "Manage", sales = "Sales", finances = "Finances"
+    case dashboard = "Dashboard", team = "Team", manage = "Manage", sales = "Sales", finances = "Finances"
     var id: String { rawValue.lowercased() }
 }
 
 enum SalesPart: String, CaseIterable, Hashable { case sales, work, customers }
 
-enum OverviewPage: String, Hashable, Identifiable {
+enum CompanyLanding: String, Hashable, Identifiable {
     case sales = "Sales", run = "Run the place", finances = "Finances", customers = "Customers", work = "Work"
     var id: String { rawValue }
 }
@@ -47,7 +47,7 @@ struct CompanyDetailView: View {
     init(companyID: Int, initial: CompanyTab? = nil, part: String? = nil) {
         self.companyID = companyID
         self.part = part
-        _segment = State(initialValue: initial ?? .overview)
+        _segment = State(initialValue: initial ?? .dashboard)
     }
 
     var body: some View {
@@ -85,7 +85,7 @@ struct CompanyDetailView: View {
 
     private func page(_ summary: CompanyPageSummary, _ co: Company, _ e: GameEngine) -> some View {
         let tabs: [CompanyTab] = summary.tabs
-        let current: CompanyTab = tabs.contains(segment) ? segment : .overview
+        let current: CompanyTab = tabs.contains(segment) ? segment : .dashboard
         let selection: Binding<CompanyTab> = Binding(get: { current }, set: { (t: CompanyTab) in segment = t })
         return VStack(spacing: 0) {
             tabStrip(tabs, selection)
@@ -94,27 +94,27 @@ struct CompanyDetailView: View {
                 .frame(maxWidth: .infinity)
             MBPager(items: tabs, selection: selection) { (t: CompanyTab) in
                 ScrollView {
-                    VStack(spacing: MB.Space.gutter) {
-                        if t == .overview {
-                            MBTradeHero(summary: summary.hero)
-                            if let world = summary.world { WorldStrip(scene: world, style: .full) }
-                        } else {
-                            MBTradeHero(summary: summary.hero, style: .strip)
-                        }
-                        content(t, co, e, summary)
-                    }
-                    .padding(.horizontal, MB.Space.page)
-                    .padding(.top, MB.Space.m)
-                    .padding(.bottom, MB.Space.xl)
-                    .frame(maxWidth: 560)
-                    .frame(maxWidth: .infinity)
+                    content(t, co, e, summary)
+                        .padding(.horizontal, MB.Space.page)
+                        .padding(.top, MB.Space.xs)
+                        .padding(.bottom, MB.Space.xl)
+                        .frame(maxWidth: 560)
+                        .frame(maxWidth: .infinity)
                 }
                 .scrollIndicators(.hidden)
                 .scrollBounceBehavior(.basedOnSize)
                 .scrollDismissesKeyboard(.interactively)
             }
         }
-        .mbScreen(title: summary.title, subtitle: summary.tradeName, showsBack: true) {
+        .transformEnvironment(\.mbTrail) { (trail: inout [String]) in trail.append(summary.title) }
+        .mbScreen(title: "", showsBack: true, titleVisible: false, pinned: {
+            CompanyHeaderBand(header: summary.header)
+                .equatable()
+                .padding(.horizontal, MB.Space.page)
+                .padding(.bottom, MB.Space.xs)
+                .frame(maxWidth: 560)
+                .frame(maxWidth: .infinity)
+        }) {
             HStack(spacing: MB.Space.s) {
                 if e.state.companies.count > 1 { switcherButton(e) }
                 CompanyCustomiseButton(companyID: companyID)
@@ -200,12 +200,11 @@ struct CompanyDetailView: View {
         let a: [CompanySection] = Self.availableSections(co, e)
         VStack(alignment: .leading, spacing: MB.Space.gutter) {
             switch tab {
-            case .overview:
-                CompanyOverview(engine: e, company: co,
-                                openPage: { (p: OverviewPage) in openPage(p, co, e) },
-                                openTab: { (t: CompanyTab) in withAnimation(MBMotion.enter) { segment = t } },
-                                openOps: { (p: OpsPart) in openOps(p) },
-                                openFinances: { withAnimation(MBMotion.enter) { segment = .finances } })
+            case .dashboard:
+                CompanyDashboard(engine: e, company: co,
+                                 openPage: { (p: CompanyLanding) in openPage(p, co, e) },
+                                 openTab: { (t: CompanyTab) in show(t) },
+                                 openOps: { (p: OpsPart) in openOps(p) })
                 if JointVenturePartnersCard.applies(co, e) {
                     if store.levelOpen(.jointVentures) { JointVenturePartnersCard(engine: e, company: co) } else { LevelLockCard(feature: .jointVentures) }
                 }
@@ -227,7 +226,7 @@ struct CompanyDetailView: View {
         }
     }
 
-    private func openPage(_ p: OverviewPage, _ co: Company, _ e: GameEngine) {
+    private func openPage(_ p: CompanyLanding, _ co: Company, _ e: GameEngine) {
         switch p {
         case .sales: salesPart = .sales; show(.sales)
         case .run: show(.manage)
@@ -272,14 +271,14 @@ struct CompanyDetailView: View {
         appliedPart = true
         guard let part else { return }
         if let t = CompanyTab(rawValue: part), tabs.contains(t) { segment = t; return }
-        if let p = OverviewPage(rawValue: part) {
+        if let p = CompanyLanding(rawValue: part) {
             if p == .customers { salesPart = .customers } else if p == .work { salesPart = .work }
         }
     }
 
     static func tabs(_ co: Company, _ e: GameEngine) -> [CompanyTab] {
         let a = availableSections(co, e)
-        var out: [CompanyTab] = [.overview]
+        var out: [CompanyTab] = [.dashboard]
         if a.contains(.staff) { out.append(.team) }
         if a.contains(.operations) || a.contains(.club) { out.append(.manage) }
         if a.contains(.operations) { out.append(.sales) }
@@ -297,11 +296,11 @@ struct CompanyDetailView: View {
     static func tab(for section: CompanySection, _ co: Company, _ e: GameEngine) -> CompanyTab? {
         let a = availableSections(co, e)
         switch section {
-        case .overview: return .overview
-        case .staff: return a.contains(.staff) ? .team : .overview
-        case .operations, .properties: return (a.contains(.operations) || a.contains(.club)) ? .manage : .overview
-        case .club: return a.contains(.operations) ? nil : (a.contains(.club) ? .manage : .overview)
-        case .salesMarket, .projects, .marketing, .customers: return a.contains(.operations) ? .sales : .overview
+        case .overview: return .dashboard
+        case .staff: return a.contains(.staff) ? .team : .dashboard
+        case .operations, .properties: return (a.contains(.operations) || a.contains(.club)) ? .manage : .dashboard
+        case .club: return a.contains(.operations) ? nil : (a.contains(.club) ? .manage : .dashboard)
+        case .salesMarket, .projects, .marketing, .customers: return a.contains(.operations) ? .sales : .dashboard
         case .finances: return .finances
         default: return nil
         }
@@ -309,11 +308,11 @@ struct CompanyDetailView: View {
 
     static func landing(_ section: CompanySection) -> String? {
         switch section {
-        case .customers: return OverviewPage.customers.rawValue
-        case .finances: return OverviewPage.finances.rawValue
-        case .operations: return OverviewPage.run.rawValue
-        case .marketing: return OverviewPage.sales.rawValue
-        case .projects: return OverviewPage.work.rawValue
+        case .customers: return CompanyLanding.customers.rawValue
+        case .finances: return CompanyLanding.finances.rawValue
+        case .operations: return CompanyLanding.run.rawValue
+        case .marketing: return CompanyLanding.sales.rawValue
+        case .projects: return CompanyLanding.work.rawValue
         default: return nil
         }
     }

@@ -9,20 +9,26 @@ final class CompanyScreensTests: XCTestCase {
         try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 11, story: .fresh, tradeID: "cafe", tutorial: true)
     }
 
-    func testOverviewLeavesTheStatsFiguresToStats() throws {
+    func testDashboardLeadsWithTheEnginesDayProfit() throws {
         let e = try GameEngine.showcase(wealthy: false)
-        let live: [Company] = e.state.liveCompanies
+        let live: [Company] = e.state.liveCompanies.filter { $0.status == .open }
         XCTAssertFalse(live.isEmpty)
         for co in live {
-            let s = CompanyOverviewSummary.make(e, companyID: co.id)
-            XCTAssertTrue(s.tiles.allSatisfy { $0.label == "Cash lasts" }, "\(co.name): \(s.tiles.map(\.label))")
+            let s = CompanyDashboardSummary.make(e, companyID: co.id)
+            let kept: [Double] = e.companyDayProfits(companyID: co.id)
+            XCTAssertEqual(s.today, kept.last, co.name)
+            XCTAssertLessThanOrEqual(s.week.count, 7, co.name)
+            XCTAssertEqual(s.week, Array(kept.suffix(7)), co.name)
+            XCTAssertLessThanOrEqual(s.sellers.count, 3, co.name)
+            XCTAssertEqual(s.sellers.map(\.weeklyRevenue), s.sellers.map(\.weeklyRevenue).sorted(by: >), co.name)
         }
     }
 
-    func testTheChartWaitsForHistory() {
-        XCTAssertFalse(CompanyChartSeries().hasHistory)
-        XCTAssertFalse(CompanyChartSeries(cash: [10], revenue: [5], profit: [1], labels: ["Jan"]).hasHistory)
-        XCTAssertTrue(CompanyChartSeries(cash: [10, 12], revenue: [], profit: [], labels: ["Jan", "Feb"]).hasHistory)
+    func testDashboardIsTheFirstTab() throws {
+        let e = try freshCafe()
+        let co = try XCTUnwrap(e.state.companies.first)
+        XCTAssertEqual(CompanyDetailView.tabs(co, e).first, .dashboard)
+        XCTAssertEqual(CompanyTab.dashboard.id, "dashboard")
     }
 
     func testLockedManageCardsKnowWhatUnlocksThem() throws {

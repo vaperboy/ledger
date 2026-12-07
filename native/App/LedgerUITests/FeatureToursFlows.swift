@@ -355,7 +355,7 @@ extension FeatureToursTests {
             if let pay = hit("new-company-pay") { hold(pay, 1.6) }
             guard has("founding-continue", wait: 8) else { return .fail("no founding-continue after founding: \(signature().text)") }
             guard tapID("founding-continue", wait: 2) else { return .fail("founding-continue is not tappable") }
-            if find(wait: 4, { $0.id.hasPrefix("home-company-") || $0.id == "company-tab-overview" }) == nil { problems.append("the founding moment did not land on a company: \(signature().text)") }
+            if find(wait: 4, { $0.id.hasPrefix("home-company-") || $0.id == "company-tab-dashboard" }) == nil { problems.append("the founding moment did not land on a company: \(signature().text)") }
             return problems.isEmpty ? .pass() : .fail(problems.joined(separator: "; "))
         }
     }

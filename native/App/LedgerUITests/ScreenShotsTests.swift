@@ -303,7 +303,7 @@ final class ScreenShotsTests: FeatureTourCase {
         pause(1)
         for _ in 0..<3 {
             if !keepCoach { skipCoach() }
-            if has("company-tab-overview", wait: 3) || has("back-button") { return true }
+            if has("company-tab-dashboard", wait: 3) || has("back-button") { return true }
             if keepCoach && find({ (h: Hit) -> Bool in Self.coachIDs.contains(h.id) }) != nil { return true }
         }
         remark("company-open-\(n)", "after the tap: " + hits().filter { (h: Hit) -> Bool in h.type == .button }.prefix(30).map { (h: Hit) -> String in h.id + "|" + h.label.prefix(18) }.joined(separator: ", "))
@@ -583,7 +583,7 @@ final class ScreenShotsTests: FeatureTourCase {
         }
         popup("company-invite") {
             inCompany("no jv-invite button on the overview of this company") {
-                tapInStrip("company-tab-overview", stripPrefix: "company-tab-") && seekID("jv-invite")
+                tapInStrip("company-tab-dashboard", stripPrefix: "company-tab-") && seekID("jv-invite")
             }
         }
         var look = false
