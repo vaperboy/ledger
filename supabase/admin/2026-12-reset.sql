@@ -71,6 +71,7 @@ select * from (
   union all select 6, 'season pass rows reset: pass_season_xp', (select count(*) from public.pass_season_xp)
   union all select 6, 'season pass rows reset: pass_claims', (select count(*) from public.pass_claims)
   union all select 6, 'season pass rows reset: pass_settlements', (select count(*) from private.pass_settlements)
+  union all select 6, 'season pass rows reset: pass_bonus_claims', (select count(*) from public.pass_bonus_claims)
 ) preview
 where n > 0 or part in (1, 2, 3, 6)
 order by part, what;
@@ -124,6 +125,7 @@ update private.store_seasons s
  where s.starts <> i.season_one_starts + (s.season - 1) * private.store_setting('seasonDays');
 
 delete from public.pass_claims;
+delete from public.pass_bonus_claims;
 delete from public.pass_season_xp;
 delete from private.pass_settlements;
 
@@ -145,7 +147,8 @@ begin
               where s.starts <> (select starts from private.store_seasons where season = 1) + (s.season - 1) * private.store_setting('seasonDays')) then
     raise exception 'check failed: seasons do not follow one another';
   end if;
-  if exists (select 1 from public.pass_claims) or exists (select 1 from public.pass_season_xp) or exists (select 1 from private.pass_settlements) then
+  if exists (select 1 from public.pass_claims) or exists (select 1 from public.pass_season_xp) or exists (select 1 from private.pass_settlements)
+     or exists (select 1 from public.pass_bonus_claims) then
     raise exception 'check failed: season pass progress remains';
   end if;
 end $$;

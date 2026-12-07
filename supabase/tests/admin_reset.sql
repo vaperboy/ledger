@@ -34,6 +34,7 @@ insert into public.username_reservations (name_key, owner_id) values ('matas', f
 insert into private.redeem_attempts (user_id) values (fx('player'));
 insert into public.pass_season_xp (user_id, season, xp) values (fx('owner'), 1, 500), (fx('player'), 1, 900);
 insert into public.pass_claims (user_id, season, track, tier, reward_id) values (fx('owner'), 1, 'f', 1, 'outfit.s1.pennant');
+insert into public.pass_bonus_claims (user_id, season, step, premium, gold) values (fx('owner'), 1, 1, false, 10), (fx('player'), 1, 1, false, 10);
 update private.store_seasons set starts = starts - 400;
 
 create table reset_before as select (select count(*) from auth.users) as users, (select count(*) from public.profiles) as profiles,
@@ -75,7 +76,7 @@ begin
   if not exists (select 1 from public.chat_messages where sender_id = fx('owner')) then raise exception 'owner chat lost'; end if;
   if (select array_agg(name_key order by name_key) from public.username_reservations) <> array['matas'] then raise exception 'username reservations not cleaned'; end if;
   if exists (select 1 from private.redeem_attempts) then raise exception 'redeem attempts remain'; end if;
-  if exists (select 1 from public.pass_season_xp) or exists (select 1 from public.pass_claims) then raise exception 'pass progress remains'; end if;
+  if exists (select 1 from public.pass_season_xp) or exists (select 1 from public.pass_claims) or exists (select 1 from public.pass_bonus_claims) then raise exception 'pass progress remains'; end if;
   if private.current_season() <> 1 then raise exception 'season is %', private.current_season(); end if;
   if (select starts from private.store_seasons where season = 1) <> date '2026-09-28' then raise exception 'season 1 start not restored'; end if;
   if (select starts from private.store_seasons where season = 2) <> date '2026-09-28' + 182 then raise exception 'season 2 does not follow season 1'; end if;
