@@ -1,7 +1,7 @@
 import SwiftUI
 import Countries
 
-struct MBHeadlineChange: Equatable {
+struct MBHeadlineChange {
     let text: String
     let trend: Double
 

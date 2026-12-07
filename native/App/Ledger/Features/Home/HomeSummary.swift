@@ -16,8 +16,6 @@ struct HomeHeaderSummary: Equatable, Sendable {
     var levelProgress: Double
     var dateText: String
     var avatar: MBArtKey?
-    var cash: Double = 0
-    var cashChange: Double?
 }
 
 struct NetWorthSummary: Equatable, Sendable {
@@ -97,13 +95,7 @@ struct HomeSummary: Equatable, Sendable {
         let name: String = local.shown(e.state.player.name)
         return HomeHeaderSummary(
             name: name, level: info.level, levelProgress: info.progress, dateText: "\(e.homeCountry.flag) \(e.date)",
-            avatar: local.hasAvatar ? .avatarHead(lookHash: local.avatar.hashValue) : nil,
-            cash: e.state.accountBalance, cashChange: cashChange(e.dayHistory.cash))
-    }
-
-    private static func cashChange(_ days: [Double]) -> Double? {
-        guard days.count >= 2 else { return nil }
-        return days[days.count - 1] - days[days.count - 2]
+            avatar: local.hasAvatar ? .avatarHead(lookHash: local.avatar.hashValue) : nil)
     }
 
     @MainActor

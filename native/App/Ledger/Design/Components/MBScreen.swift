@@ -14,8 +14,6 @@ struct MBHomeHeaderInfo: Equatable {
     var look: AvatarLook
     var opensProfile: Bool
     var showsGold: Bool
-    var cash = ""
-    var cashChange: MBHeadlineChange?
 }
 
 struct MBHeaderHelp: Equatable {
@@ -190,51 +188,39 @@ struct MBHeader: View {
                 if let help { MBHeaderHelpButton(help: help) }
                 trailing
             }
-        case let .home(info, onProfile, _):
-            VStack(alignment: .leading, spacing: MB.Space.m) {
-                homeRow(info, onProfile: onProfile)
-                if !info.cash.isEmpty {
-                    MBHeadline(label: "Cash", change: info.cashChange) {
-                        Text(info.cash).mbText(.displayFigure).contentTransition(.numericText())
-                    }
-                    .accessibilityIdentifier("home-cash")
-                }
-            }
-        }
-    }
-
-    private func homeRow(_ info: MBHomeHeaderInfo, onProfile: @escaping () -> Void) -> some View {
-        HStack(spacing: MB.Space.m) {
-            Button(action: onProfile) {
-                HStack(spacing: MB.Space.m) {
-                    avatar(info)
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(info.name).mbText(.screenTitle).lineLimit(1)
-                        ViewThatFits(in: .horizontal) {
-                            HStack(spacing: 6) {
-                                levelText(info)
-                                Circle().fill(MB.inkFaint).frame(width: 3, height: 3)
-                                dateText(info)
-                            }
-                            VStack(alignment: .leading, spacing: 1) {
-                                levelText(info)
-                                dateText(info)
+        case let .home(info, onProfile, onGold):
+            HStack(spacing: MB.Space.m) {
+                Button(action: onProfile) {
+                    HStack(spacing: MB.Space.m) {
+                        avatar(info)
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(info.name).mbText(.screenTitle).lineLimit(1)
+                            ViewThatFits(in: .horizontal) {
+                                HStack(spacing: 6) {
+                                    levelText(info)
+                                    Circle().fill(MB.inkFaint).frame(width: 3, height: 3)
+                                    dateText(info)
+                                }
+                                VStack(alignment: .leading, spacing: 1) {
+                                    levelText(info)
+                                    dateText(info)
+                                }
                             }
                         }
                     }
                 }
+                .buttonStyle(MBPressStyle())
+                .disabled(!info.opensProfile)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("\(info.name), level \(info.level)")
+                .accessibilityHint(info.opensProfile ? "Opens your profile" : "")
+                Spacer(minLength: MB.Space.s)
+                if OnlineLink.shared.quality == .offline || OnlineLink.shared.quality == .reconnecting {
+                    MBLinkMark()
+                        .padding(.trailing, 6 - MB.Space.m)
+                }
+                if info.showsGold { MBGoldPill(id: "home") }
             }
-            .buttonStyle(MBPressStyle())
-            .disabled(!info.opensProfile)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel("\(info.name), level \(info.level)")
-            .accessibilityHint(info.opensProfile ? "Opens your profile" : "")
-            Spacer(minLength: MB.Space.s)
-            if OnlineLink.shared.quality == .offline || OnlineLink.shared.quality == .reconnecting {
-                MBLinkMark()
-                    .padding(.trailing, 6 - MB.Space.m)
-            }
-            if info.showsGold { MBGoldPill(id: "home") }
         }
     }
 
