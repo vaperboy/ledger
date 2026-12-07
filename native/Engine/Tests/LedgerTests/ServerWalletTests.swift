@@ -156,6 +156,13 @@ final class ServerCatalogTests: XCTestCase {
         for r in LevelRewards.all { XCTAssertTrue(levels.contains([String(r.level), String(r.gold)]), "level \(r.level)") }
         XCTAssertTrue(sql.contains("\"moneyPackWeeklyGold\": \(MoneyPacks.weeklyGoldCap)"))
         XCTAssertTrue(sql.contains("\"freeMoneyPerDay\": \(MoneyPacks.freePerDay)"))
+        XCTAssertTrue(sql.contains("\"passBonusXP\": \(SeasonBonusTrack.xpPerStep)"))
+        XCTAssertTrue(sql.contains("\"passBonusBoxEvery\": \(SeasonBonusTrack.boxEvery)"))
+        for (track, premium) in [("Free", false), ("Premium", true)] {
+            let r: SeasonBonusTrack.Prize = SeasonBonusTrack.rate(premium: premium)
+            XCTAssertTrue(sql.contains("\"passBonus\(track)Gold\": \(r.gold)"), track)
+            XCTAssertTrue(sql.contains("\"passBonus\(track)Boxes\": \(r.boxes)"), track)
+        }
     }
 
     func testEveryBoxItemIsKnownToTheServer() throws {

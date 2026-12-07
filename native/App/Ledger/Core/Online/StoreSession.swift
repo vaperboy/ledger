@@ -556,6 +556,32 @@ final class StoreSession {
         Task { state = await store.grantFromSeason(boxes: r.kind == .box ? r.amount : 0, gold: r.kind == .gold ? r.amount : 0) }
     }
 
+    func receiveSeasonBonus(_ prize: SeasonBonusTrack.Prize) {
+        if let remote {
+            let pass: SeasonPass = SeasonModel.shared.pass
+            Task { await claimBonusOnServer(remote, season: pass.seasonNumber, seasonXP: pass.reportedTotalXP) }
+            return
+        }
+        guard !prize.isEmpty else { return }
+        Task { state = await store.grantFromSeason(boxes: prize.boxes, gold: prize.gold) }
+    }
+
+    private func claimBonusOnServer(_ remote: ServerStore, season: Int, seasonXP: Int) async {
+        do {
+            let data: Data = try await remote.online.storeClaimPassBonus(season: season, seasonXP: seasonXP)
+            let out: ServerPassBonus? = try? remote.body(ServerPassBonus.self, data)
+            SeasonModel.shared.serverBonusDone(claimed: out?.claimed)
+            if let snap = try? remote.snapshot(data) { adopt(snap) }
+        } catch OnlineError.rejected(let why) {
+            let already: Bool = why == StoreWireText.alreadyClaimed
+            SeasonModel.shared.serverBonusDone(claimed: nil, why: already ? nil : why)
+            if !already { problem = why }
+        } catch {
+            problem = problemText(error)
+            SeasonModel.shared.serverBonusDone(claimed: nil, why: problem)
+        }
+    }
+
     private func claimPassOnServer(_ remote: ServerStore, season: Int, track: SeasonPass.Track, tier: Int, seasonXP: Int) async {
         do {
             let data: Data = try await remote.online.storeClaimPass(season: season, track: track.rawValue, tier: tier, seasonXP: seasonXP)

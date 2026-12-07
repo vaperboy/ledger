@@ -1,0 +1,7 @@
+{
+ "about": "The bonus track opens once all tiers of the season pass are reached and runs until the season ends. Every xpPerStep season XP past the last tier is one bonus step. Every boxEvery-th step pays boxes, the others pay gold. free is what every player gets per step; premium replaces it for players with the premium track. The server reads these values through supabase/tools/store_catalog.py.",
+ "xpPerStep": 700,
+ "boxEvery": 3,
+ "free": {"gold": 5, "boxes": 1},
+ "premium": {"gold": 7, "boxes": 2}
+}

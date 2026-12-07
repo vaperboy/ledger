@@ -18,6 +18,33 @@ struct TierNode: Equatable, Identifiable, Sendable {
     let premium: NodeReward?
 }
 
+struct BonusTrackSummary: Equatable, Sendable {
+    let reached: Int
+    let ready: Int
+    let xpIntoStep: Int
+    let xpPerStep: Int
+    let progress: Double
+    let prize: String
+    let next: String
+
+    init(pass: SeasonPass, premium: Bool) {
+        reached = pass.bonusReached
+        ready = pass.bonusReady
+        xpIntoStep = pass.bonusIntoStep
+        xpPerStep = SeasonBonusTrack.xpPerStep
+        progress = pass.bonusProgress
+        prize = Self.text(pass.bonusPrize(premium: premium))
+        next = Self.text(SeasonBonusTrack.prize(step: pass.bonusReached + 1, premium: premium))
+    }
+
+    static func text(_ p: SeasonBonusTrack.Prize) -> String {
+        var parts: [String] = []
+        if p.gold > 0 { parts.append("\(p.gold) gold") }
+        if p.boxes > 0 { parts.append(p.boxes == 1 ? "1 box" : "\(p.boxes) boxes") }
+        return parts.joined(separator: " and ")
+    }
+}
+
 struct SeasonSummary: ScreenSummary {
     let season: Int
     let daysLeft: Int
@@ -32,6 +59,7 @@ struct SeasonSummary: ScreenSummary {
     let settled: String?
     let nodes: [TierNode]
     let collection: [SeasonReward]
+    let bonus: BonusTrackSummary?
 
     static func make(pass: SeasonPass, premium: Bool, today: Int, settled: String?) -> SeasonSummary {
         let left: Int = pass.daysLeft(today: today)
@@ -53,7 +81,8 @@ struct SeasonSummary: ScreenSummary {
             ending: ending,
             settled: ending == nil ? settled : nil,
             nodes: nodes,
-            collection: SeasonRewards.all.filter { pass.owned.contains($0.id) && !hidden.contains($0.kind) }
+            collection: SeasonRewards.all.filter { pass.owned.contains($0.id) && !hidden.contains($0.kind) },
+            bonus: pass.isComplete ? BonusTrackSummary(pass: pass, premium: premium) : nil
         )
     }
 

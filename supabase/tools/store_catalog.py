@@ -53,6 +53,7 @@ def main():
     cos = load(CONTENT, "cosmetics/gold_cosmetics.json")
     retired = load(CONTENT, "cosmetics/retired.json")["refunds"]
     levels = load(CONTENT, "progression/level_rewards.json")["rewards"]
+    bonus = load(CONTENT, "season/bonus_track.json")
     avatars = load(APP_CONTENT, "avatars/avatars.json")["avatars"]
     gold = prices["gold"]
     real = prices["realMoney"]
@@ -189,6 +190,12 @@ def main():
         "moneyPackWeeklyGold": gold["moneyPackWeeklyGold"],
         "eventEpochDay": date.fromisoformat(events["epoch"]).toordinal(),
         "eventRotationDays": events["rotationDays"],
+        "passBonusXP": bonus["xpPerStep"],
+        "passBonusBoxEvery": bonus["boxEvery"],
+        "passBonusFreeGold": bonus["free"]["gold"],
+        "passBonusFreeBoxes": bonus["free"]["boxes"],
+        "passBonusPremiumGold": bonus["premium"]["gold"],
+        "passBonusPremiumBoxes": bonus["premium"]["boxes"],
     }
     out.append("create or replace function private.store_setting(k text) returns int language sql immutable as $$")
     out.append("  select (" + q(json.dumps(settings, sort_keys=True)) + "::jsonb ->> k)::int;")
