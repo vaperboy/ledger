@@ -1,4 +1,21 @@
 # What's new
+- Each area has its own colour and its title says where you are: Company amber, Money blue, Store purple, Group green, Startups teal, Phone grey
+- The tab bar shows only on the main screens; inside a company the Next day bar sits under the company screens
+- The day no longer freezes: if a decision is waiting, the Next day bar says so and takes you to it
+- Day moves fit the company's situation instead of always offering a flyer or a price cut
+- Bulk orders name a product you list, with quantity and unit price; with nothing listed there are no sales and no orders
+- The Sales tab lists your products, and the wholesale desk starts empty with a "Market price a crate" label
+- Season pass: Claim all reads in full and claims everything ready; premium rewards follow your pass
+- Confirmations size to their text instead of opening as a large empty sheet; purchase messages no longer contradict each other
+- Store cards keep their prices and subtitles readable; the Grand Heist box shows one Get gold button; collection tiles no longer overlap
+- Company logos show initials when there is no picture; the sold-today figure replaces the small ring
+- Bank loans: the offer, slider and agreement show the real amount in your money; after signing you land on your Loans tab
+- The Inbox Handled tab lists messages your managers handled first
+- Codes are redeemed through App Store offer codes only
+- The tracking permission is asked once, after the first screen
+- An edge swipe always goes back
+- Fixes: a market bar that could lock up the Invest screen; courier, hardware and ski resort earnings tuned down
+
 - Turning on a marketing channel that asks "Spend it?" works again; a confirmation opened from inside a popup now shows on top of it instead of closing it
 - The tab bar sits below each screen instead of floating over it, and screen titles sit above the page instead of over it, so nothing scrolls under them
 - Screen titles drop the coloured tint behind them, so titles read clearly on every app
