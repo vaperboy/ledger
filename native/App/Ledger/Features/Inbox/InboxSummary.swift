@@ -153,7 +153,8 @@ struct InboxSummary: Equatable, Sendable {
         }
         let waiting: Int = e.pendingDecisionCount
         let unread: Int = list.filter { (m: Message) -> Bool in !m.isRead || m.status == "open" }.count
-        let layout: [InboxSection] = InboxLayout.sections(list, week: e.state.week)
+        let sectioned: [InboxSection] = InboxLayout.sections(list, week: e.state.week)
+        let layout: [InboxSection] = filter == .handled ? sectioned.filter { $0.id == "handled" } + sectioned.filter { $0.id != "handled" } : sectioned
         var left: Int = limit
         var hidden = 0
         var pinnedRows: [InboxRowSummary] = []

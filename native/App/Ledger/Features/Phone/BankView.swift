@@ -53,18 +53,23 @@ struct LoanSheetItem: Identifiable {
     let id: Int
 }
 
+struct LoanApplyRequest: Hashable {
+    var prefill: Double?
+}
+
 struct BankLoansTab: View {
     var account: BankAccountID
     @Environment(GameStore.self) var store
 
     @State private var openLoan: LoanSheetItem?
+    @Binding var applying: LoanApplyRequest?
 
     var body: some View {
         Group {
             if let s = store.summary("bank.loans." + account.id, { (e: GameEngine) -> BankLoansSummary in BankLoansSummary.make(e, account: account) }) {
                 VStack(spacing: MB.Space.gutter) {
                     if account == .personal {
-                        Button("Apply for a loan") { MBHaptics.play(.tick); store.push(.loanTalk(nil)) }
+                        Button("Apply for a loan") { MBHaptics.play(.tick); applying = LoanApplyRequest(prefill: nil) }
                             .buttonStyle(MBPrimaryButtonStyle(size: .large))
                             .accessibilityIdentifier("bank-apply-loan")
                     }
@@ -90,7 +95,7 @@ struct BankLoansTab: View {
     private func openWithAmount() {
         guard let amount = store.pendingLoanApply else { return }
         store.pendingLoanApply = nil
-        store.push(.loanTalk(amount))
+        applying = LoanApplyRequest(prefill: amount)
     }
 
     private func owedCard(_ s: BankLoansSummary) -> some View {

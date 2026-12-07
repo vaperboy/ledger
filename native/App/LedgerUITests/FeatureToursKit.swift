@@ -468,21 +468,24 @@ class FeatureTourCase: XCTestCase {
 
     func answerInPane(_ pred: (Hit) -> Bool, wait: TimeInterval = 3) -> Hit? {
         _ = find(wait: wait) { (h: Hit) -> Bool in h.id.hasPrefix("chat-answer-") }
+        _ = settled { (h: Hit) -> Bool in h.id.hasPrefix("chat-answer-") }
         for _ in 0..<8 {
             let hs: [Hit] = hits()
             let bottom: CGFloat = band(hs).bottom
-            if let h = hs.first(where: { (x: Hit) -> Bool in pred(x) && x.shown.height >= min(44, x.frame.height) && x.shown.midY <= bottom - 8 && x.shown.minY >= win().minY + 52 }) { return h }
-            let answers: [Hit] = hs.filter { (h: Hit) -> Bool in h.id.hasPrefix("chat-answer-") && !h.clip.isInfinite && !h.clip.isNull }
-            guard let first = answers.first,
-                  let pane = hs.filter({ (h: Hit) -> Bool in [.scrollView, .collectionView, .table].contains(h.type) && h.frame.insetBy(dx: -1, dy: -1).contains(first.clip) })
-                    .min(by: { (a: Hit, b: Hit) -> Bool in a.frame.height < b.frame.height }) else { pause(0.5); continue }
-            let floor: CGFloat = min(pane.frame.maxY, bottom)
+            let top: CGFloat = win().minY + 52
+            func open(_ x: Hit) -> Bool { pred(x) && x.shown.height >= min(44, x.frame.height) && x.shown.midY <= bottom - 8 && x.shown.minY >= top }
+            if hs.contains(where: open), let h = settled(pred), open(h) { return h }
+            guard let target = hs.first(where: pred), !target.clip.isInfinite, !target.clip.isNull else { pause(0.5); continue }
+            let box: CGRect = target.clip
+            let below: CGFloat = target.frame.maxY - min(box.maxY, bottom)
+            let above: CGFloat = box.minY - target.frame.minY
+            guard below > 1 || above > 1 else { pause(0.5); continue }
+            let reach: CGFloat = min(140, box.height - 32, (below > 1 ? below : above) + 24)
+            guard reach >= 30 else { pause(0.5); continue }
+            let start: CGFloat = below > 1 ? min(box.maxY, bottom) - 16 : box.minY + 16
             let o: XCUICoordinate = app.coordinate(withNormalizedOffset: .zero)
-            let low: CGFloat = floor - 16
-            let high: CGFloat = max(pane.frame.minY + 12, low - 140)
-            guard low - high >= 40 else { pause(0.5); continue }
-            let from: XCUICoordinate = o.withOffset(CGVector(dx: pane.frame.midX, dy: low))
-            let to: XCUICoordinate = o.withOffset(CGVector(dx: pane.frame.midX, dy: high))
+            let from: XCUICoordinate = o.withOffset(CGVector(dx: box.midX, dy: start))
+            let to: XCUICoordinate = o.withOffset(CGVector(dx: box.midX, dy: below > 1 ? start - reach : start + reach))
             from.press(forDuration: 0.05, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 0.15)
             pause(0.4)
         }
@@ -505,6 +508,16 @@ class FeatureTourCase: XCTestCase {
                 continue
             }
             let b = band(hits())
+            let cut: CGFloat = h.clip.isInfinite || h.clip.isNull ? 0 : max(0, h.frame.maxY - h.clip.maxY)
+            if cut > 2 && h.frame.height < h.clip.height && !(h.shown.height >= min(44, h.frame.height) && h.shown.minY < b.bottom) {
+                dragPage(-min(300, cut + 40), x: max(win().minX + 30, min(win().maxX - 30, h.frame.midX)))
+                guard let again = find(wait: 1, pred) else { return nil }
+                let stuck: Bool = abs(again.frame.minY - h.frame.minY) < 2
+                h = again
+                tries += 1
+                if stuck { return h }
+                continue
+            }
             if h.frame.midY >= b.top && h.frame.midY <= b.bottom { return h }
             if !h.inPane && h.frame.minY >= win().minY + 44 && h.frame.midY < b.top { return h }
             if h.frame.midY > b.bottom && h.frame.maxY <= win().maxY && tabBarCovered() { return h }
