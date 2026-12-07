@@ -94,15 +94,22 @@ struct SeasonTrackSection: View {
     }
 
     private var unlockButton: some View {
-        Button {
-            store.selectTab(.custom)
-            StoreFocus.shared.target = "store-offer"
-        } label: {
-            Text("Unlock the premium track")
+        VStack(spacing: MB.Space.m) {
+            Text(PlanPerks.premiumUnlockLine(season: model.pass.seasonNumber, ownsPro: ent.ownsPro))
+                .mbText(.caption, color: MB.inkSoft)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityIdentifier("season-premium-how")
+            Button {
+                store.selectTab(.custom)
+                StoreFocus.shared.target = "store-offer"
+            } label: {
+                Text("Unlock the premium track")
+            }
+            .buttonStyle(MBPrimaryButtonStyle(size: .large))
+            .frame(maxWidth: .infinity)
+            .accessibilityIdentifier("unlock-battle-pass")
         }
-        .buttonStyle(MBPrimaryButtonStyle(size: .large))
-        .frame(maxWidth: .infinity)
-        .accessibilityIdentifier("unlock-battle-pass")
     }
 
     @ViewBuilder private func collection(_ s: SeasonSummary) -> some View {

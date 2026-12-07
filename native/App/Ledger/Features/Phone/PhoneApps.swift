@@ -5,7 +5,7 @@ import Simulation
 
 enum PhoneApp: String, CaseIterable, Hashable, Identifiable, Codable {
     case bank, atlas
-    case market, luxury
+    case market, startups, luxury
     case marketplace, airStay, techPro
     case rankings
     case inbox, desk
@@ -22,6 +22,7 @@ enum PhoneApp: String, CaseIterable, Hashable, Identifiable, Codable {
         case .bank: return "Bank"
         case .atlas: return "Insurance"
         case .market: return "Invest"
+        case .startups: return "Startups"
         case .luxury: return "Luxury"
         case .marketplace: return "Marketplace"
         case .airStay: return "AirStay"
@@ -41,6 +42,7 @@ enum PhoneApp: String, CaseIterable, Hashable, Identifiable, Codable {
         case .bank: return MBGlyph.bank
         case .atlas: return MBGlyph.atlas
         case .market: return MBGlyph.market
+        case .startups: return MBGlyph.ventures
         case .luxury: return MBGlyph.luxury
         case .marketplace: return MBGlyph.marketplace
         case .airStay: return MBGlyph.airStay
@@ -68,7 +70,7 @@ enum PhoneSection: String, CaseIterable, Identifiable {
     var apps: [PhoneApp] {
         switch self {
         case .money: return [.bank, .atlas]
-        case .market: return [.market, .luxury]
+        case .market: return [.market, .startups, .luxury]
         case .shops: return [.marketplace, .airStay, .techPro]
         case .field: return [.rankings]
         case .daily: return [.inbox, .desk]
@@ -177,6 +179,7 @@ extension PhoneApp {
         case .atlas: return .insurance
         case .luxury: return .luxury
         case .market: return .invest
+        case .startups: return .ventures
         case .airStay: return .airStay
         case .rankings: return .rankings
         case .desk: return .desk
@@ -190,8 +193,16 @@ extension PhoneApp {
         return feature.map { (f: LevelFeature) -> GateVisibility in FeatureUnlocks.visibility(f, e.state) } ?? .open
     }
 
+    var launcherFeature: LevelFeature? {
+        ([feature] + tabs.map { (t: PhoneTab) -> LevelFeature? in t.feature }).compactMap { $0 }
+            .min { (a: LevelFeature, b: LevelFeature) -> Bool in FeatureUnlocks.unlockLevel(a) < FeatureUnlocks.unlockLevel(b) }
+    }
+
     func launcherState(_ e: GameEngine, waiting: Bool) -> GateVisibility {
         if self == .admin { return visibility(e) }
-        return waiting ? .open : visibility(e)
+        if waiting { return .open }
+        let shown: GateVisibility = visibility(e)
+        guard shown == .hidden, let f = launcherFeature else { return shown }
+        return FeatureUnlocks.launcherVisibility(f, e.state)
     }
 }

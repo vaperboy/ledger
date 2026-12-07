@@ -65,12 +65,13 @@ final class Entitlements {
         case .off: break
         }
         #endif
-        if StoreSession.shared.adminPowers { return EntitlementSnapshot(owned: snapshot.owned.union([.pro, .plusYearly]), plusExpires: Date.distantFuture, passExpires: snapshot.passExpires) }
+        if StoreSession.shared.adminPowers { return snapshot.withAdminPowers() }
         return snapshot
     }
     var isPro: Bool { effective.isPro(now: now) }
     var isPlus: Bool { effective.isPlus(now: now) }
     var isFounder: Bool { effective.isFounder() }
+    var showsFounderSeal: Bool { PlanPerks.showsFounderSeal(purchased: snapshot) }
     var ownsPro: Bool { effective.ownsPro() }
     var hasPass: Bool { effective.hasPass(now: now) }
     var plusRenews: Date? {

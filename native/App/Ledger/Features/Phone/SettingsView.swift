@@ -216,11 +216,14 @@ struct SettingsView: View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
             HStack(spacing: MB.Space.m) {
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                    Text("Ledger Pro").mbText(.overline, color: MB.brassHi)
+                    Text("Your plan").mbText(.overline, color: MB.brassHi)
                     Text(planName).mbText(.cardTitle, color: MB.inkBright)
                     if let end = ent.plusRenews {
                         Text("Renews " + end.formatted(date: .abbreviated, time: .omitted)).mbText(.caption, color: MB.ink)
                     }
+                    Text(passLine).mbText(.caption, color: MB.ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("settings-pass-line")
                 }
                 Spacer(minLength: MB.Space.s)
                 if ent.isPlus {
@@ -239,6 +242,10 @@ struct SettingsView: View {
                 .buttonStyle(MBQuietButtonStyle())
             #endif
         }
+    }
+
+    private var passLine: String {
+        SeasonModel.shared.premiumClaimable(plus: ent.isPlus, founder: ent.isFounder) ? "Season Pass premium track: open" : "Season Pass premium track: not included"
     }
 
     private var planName: String {

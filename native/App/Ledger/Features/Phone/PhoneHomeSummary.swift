@@ -27,6 +27,7 @@ struct PhoneHomeSummary: ScreenSummary {
     var bill: PhoneBillLine?
     var mover: PhoneMoverLine?
     var gates: [PhoneApp: GateVisibility]
+    var progress: [PhoneApp: Double]
     var deskWaiting: Bool
 
     static func make(_ e: GameEngine) -> PhoneHomeSummary {
@@ -54,7 +55,12 @@ struct PhoneHomeSummary: ScreenSummary {
         }
 
         var gates: [PhoneApp: GateVisibility] = [:]
-        for app in PhoneApp.launcher { gates[app] = app.launcherState(e, waiting: false) }
+        var progress: [PhoneApp: Double] = [:]
+        for app in PhoneApp.launcher {
+            let gate: GateVisibility = app.launcherState(e, waiting: false)
+            gates[app] = gate
+            if gate.lockText != nil, let f = app.launcherFeature { progress[app] = LevelGates.progress(f, e.state).fraction }
+        }
 
         var mover: PhoneMoverLine?
         if gates[.market] == .open, let m = e.marketMovers(limit: 1).first {
@@ -79,6 +85,7 @@ struct PhoneHomeSummary: ScreenSummary {
             bill: bill,
             mover: mover,
             gates: gates,
+            progress: progress,
             deskWaiting: e.deskWaiting(realDay: GameStore.calendarDay())
         )
     }

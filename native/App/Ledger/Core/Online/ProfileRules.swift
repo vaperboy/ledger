@@ -21,6 +21,16 @@ enum ProfileRules {
 
     static func clean(_ raw: String) -> String { raw.trimmingCharacters(in: .whitespacesAndNewlines) }
 
+    static func isOwnName(_ name: String, profile: PlayerProfile?) -> Bool {
+        let key: String = clean(name).lowercased()
+        guard !key.isEmpty, let p = profile else { return false }
+        return clean(p.displayName).lowercased() == key
+    }
+
+    static func showsTaken(_ result: UsernameResult?, name: String, profile: PlayerProfile?, chosen: Bool) -> Bool {
+        chosen && result == .taken && !isOwnName(name, profile: profile)
+    }
+
     private static func isLetter(_ s: Unicode.Scalar) -> Bool { (s.value >= 65 && s.value <= 90) || (s.value >= 97 && s.value <= 122) }
 
     private static func isAllowed(_ s: Unicode.Scalar) -> Bool { isLetter(s) || (s.value >= 48 && s.value <= 57) || s == "_" }

@@ -51,6 +51,23 @@ struct PhoneAppContent: View {
             ProfileView()
         case .admin:
             AdminApp()
+        case .startups:
+            LevelGuard(feature: .ventures) { StartupsShortcut() }
         }
+    }
+}
+
+struct StartupsShortcut: View {
+    @Environment(GameStore.self) var store
+
+    var body: some View {
+        MBScroll {
+            MBEmptyState(drawing: .emptyHome, title: "Your startups and the ones you back live in the Startups tab.",
+                         actionTitle: "Open Startups", action: { store.selectTab(.projects) })
+                .frame(maxWidth: .infinity)
+                .mbCard()
+        }
+        .mbScreen(title: PhoneApp.startups.title, accent: PhoneApp.startups.mbAccent)
+        .accessibilityIdentifier("startups-shortcut")
     }
 }

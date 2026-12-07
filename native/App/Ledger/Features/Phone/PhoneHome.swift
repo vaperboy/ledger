@@ -130,6 +130,7 @@ struct PhoneHome: View {
                     .mbTravelSource(id: "name-app.\(app.rawValue)", text: app.title)
                 if let reason {
                     Text(reason).mbText(.micro, color: MB.inkFaint).lineLimit(2).multilineTextAlignment(.center)
+                    if let p = s?.progress[app] { PhoneLockProgress(value: p).frame(width: size * 0.7) }
                 }
             }
             .frame(maxWidth: .infinity)
@@ -139,7 +140,7 @@ struct PhoneHome: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(app.title)
         .accessibilityValue(badge > 0 ? "\(badge) new" : (dot ? "Today's question is waiting" : ""))
-        .accessibilityHint(reason.map { "Locked. " + $0 } ?? "")
+        .accessibilityHint(reason.map { (r: String) -> String in "Locked. " + r + (s?.progress[app].map { (p: Double) -> String in ", \(Int((p * 100).rounded())) percent of the way" } ?? "") } ?? "")
         .accessibilityAddTraits(.isButton)
         .draggable(app.rawValue)
         .dropDestination(for: String.self) { (items: [String], _: CGPoint) -> Bool in
@@ -148,6 +149,21 @@ struct PhoneHome: View {
             MBHaptics.play(.tick)
             return true
         }
+    }
+}
+
+struct PhoneLockProgress: View {
+    let value: Double
+
+    var body: some View {
+        GeometryReader { (geo: GeometryProxy) in
+            ZStack(alignment: .leading) {
+                Capsule().fill(MB.hairFaint)
+                Capsule().fill(MB.brass).frame(width: geo.size.width * min(1, max(0, value)))
+            }
+        }
+        .frame(height: MB.Stroke.gauge)
+        .accessibilityHidden(true)
     }
 }
 

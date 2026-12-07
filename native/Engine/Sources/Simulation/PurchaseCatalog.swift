@@ -33,6 +33,16 @@ public enum PlanPerks {
 
     public static func founderPassOpen(season: Int) -> Bool { season == 1 }
 
+    public static func showsFounderSeal(purchased: EntitlementSnapshot) -> Bool { purchased.isFounder() }
+
+    public static func premiumUnlockLine(season: Int, ownsPro: Bool) -> String {
+        let ways: String = founderPassOpen(season: season)
+            ? "Ledger Plus, a premium pass for Season \(season) or the Founder's Edition"
+            : "Ledger Plus or a premium pass for Season \(season)"
+        let pro: String = ownsPro ? " Ledger Pro does not include it." : ""
+        return "The premium track opens with " + ways + "." + pro
+    }
+
     public static func cosmetics(for p: LedgerProduct) -> [String] {
         switch p {
         case .plusMonthly, .plusYearly: return [plusFlair]

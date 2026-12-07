@@ -6,6 +6,7 @@ extension PhoneApp {
         case .bank: return .bank
         case .atlas: return .shield
         case .market: return .chartUp
+        case .startups: return .rocket
         case .luxury: return .diamond
         case .marketplace: return .cart
         case .airStay: return .bed

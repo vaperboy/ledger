@@ -51,6 +51,10 @@ public struct EntitlementSnapshot: Equatable, Sendable {
     public func isUnlocked(_ f: LockedFeature, now: Date) -> Bool { f.plusOnly ? isPlus(now: now) : isPro(now: now) }
 
     public func saveSlots(now: Date) -> Int { isPro(now: now) ? 3 : 1 }
+
+    public func withAdminPowers() -> EntitlementSnapshot {
+        EntitlementSnapshot(owned: owned.union([.pro, .plusYearly]), plusExpires: Date.distantFuture, plusGraceUntil: plusGraceUntil, passExpires: passExpires)
+    }
 }
 
 public struct StoredEntitlements: Codable, Equatable, Sendable {

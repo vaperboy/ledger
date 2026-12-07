@@ -876,7 +876,7 @@ final class GameStore {
     private func clearStack(_ tab: AppTab) { stacks[tab] = [] }
 
     func selectTab(_ t: AppTab, resetRoot: Bool = false) {
-        if let reason = tabLockReason(t) { MBHaptics.play(.refuse); tellTabLocked(t, reason: reason); return }
+        if t != .group, let reason = tabLockReason(t) { MBHaptics.play(.refuse); tellTabLocked(t, reason: reason); return }
         if t == tab {
             popToRoot(t)
         } else {
@@ -906,6 +906,7 @@ final class GameStore {
             tellLocked(app, reason: app.feature.map { (f: LevelFeature) -> String in LevelGates.lockLine(f) } ?? "Not open yet")
             return
         }
+        if app == .startups { selectTab(.projects); return }
         appRequest = request
         push(tab.map { (t: PhoneTab) -> NavRoute in NavRoute.appTab(t) } ?? NavRoute.app(app), hereWhenLocked: forCompany)
     }

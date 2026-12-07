@@ -12,6 +12,7 @@ extension PhoneApp {
         case .airStay: return "AirStay lists offices, shops and storage to rent. Pick the place a company works from and see the rent before you commit."
         case .profile: return "Your name, look, level and trophies. The Records tab shows your best weeks, your companies and where the money went."
         case .admin: return "Prices, limits, grants, bots and the world government. Every change is logged with your name."
+        case .startups: return "Startups opens the Startups tab: found a startup other players can back, and back theirs."
         case .luxury: return "Luxury is where wealth is spent: cars, watches, art, yachts, jets and homes. Nothing here helps a company, but it shows how far you have come."
         case .marketplace: return "The Marketplace sells used items from private sellers. Make an offer and haggle: the price is rarely the last word. The Auctions tab is where artifacts and cards are bought and sold for cash."
         default: return nil

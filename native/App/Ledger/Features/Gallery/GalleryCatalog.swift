@@ -35,7 +35,7 @@ private struct GalleryFounderHost: View {
         VStack(spacing: MB.Space.l) {
             MBFounderCard(summary: MBFounderCard.Summary(name: "Alex Hughes", look: nil, flag: "GB", country: "United Kingdom", tradeLine: "Cafe owner",
                                                          founderSince: "Week 1", netWorth: 16_300_000, currencyCode: "GBP", level: 25, trophies: []),
-                          stage: stage)
+                          stage: stage, foundersEdition: true)
             MBSegmented(selection: $stage, items: stages, title: { (s: MBFounderCard.Stage) -> String in name(s) }, style: .tabs, label: "Stage")
         }
         .padding(MB.Space.page)

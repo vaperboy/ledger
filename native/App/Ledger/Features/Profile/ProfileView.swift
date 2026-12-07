@@ -12,6 +12,7 @@ enum ProfileTab: String, CaseIterable, Hashable {
 struct ProfileView: View {
     @Environment(GameStore.self) var store
     @Environment(OnlineSession.self) private var online
+    @Environment(Entitlements.self) private var ent
     @ObservedObject private var local = ProfileLocal.shared
     @ObservedObject private var season = SeasonModel.shared
     @State private var summary: ProfileSummary?
@@ -107,7 +108,7 @@ struct ProfileView: View {
     private func founder(_ s: ProfileSummary) -> some View {
         VStack(spacing: MB.Space.s) {
             MBFounderCard(summary: s.founder, stage: .live, backdrop: s.backdrop, badges: s.card.exclusiveBadges, badgeTexts: s.card.badgeTexts,
-                          supporter: s.card.supporter, hallOfFame: s.card.hallOfFame, strip: s.strip, levelProgress: s.level.progress,
+                          supporter: s.card.supporter, foundersEdition: ent.showsFounderSeal, hallOfFame: s.card.hallOfFame, strip: s.strip, levelProgress: s.level.progress,
                           onName: { renaming = true })
                 .mbStagger(0)
             if local.nameTaken {
@@ -240,8 +241,11 @@ struct ProfileView: View {
         await online.refreshProfile()
         if let p = online.profile?.privacy { privacy = p }
         let name: String = local.shown(store.engine?.state.player.name ?? "")
-        if online.profile?.displayName != name, ProfileRules.problem(with: name) == nil {
-            if await online.claimUsername(name) == .taken, !local.name.isEmpty { local.nameTaken = true }
+        if ProfileRules.isOwnName(name, profile: online.profile) {
+            local.nameTaken = false
+        } else if ProfileRules.problem(with: name) == nil {
+            let result: UsernameResult? = await online.claimUsername(name)
+            local.nameTaken = ProfileRules.showsTaken(result, name: name, profile: online.profile, chosen: !local.name.isEmpty)
         }
         await online.shareProgress(from: store.engine)
         LookSync.push(online)

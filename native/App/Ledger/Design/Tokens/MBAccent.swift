@@ -45,6 +45,7 @@ extension PhoneApp {
         case .bank: return MBArea.finance.accent
         case .atlas: return MBAccent(0x5E9BEA, 0x05142B, 0x2F5FA8)
         case .market: return MBAccent(0x7AC8E0, 0x052029, 0x3E8BA0)
+        case .startups: return MBAccent(0xB9A2F2, 0x150A2B, 0x7A5CC0)
         case .luxury: return MBAccent(0xE8B9A0, 0x2A140A, 0xB8806A)
         case .marketplace: return MBAccent(0x3DBDB4, 0x03211F, 0x1E7E78)
         case .airStay: return MBAccent(0xF0647A, 0x2B060D, 0xB83A4E)

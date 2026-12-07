@@ -75,6 +75,14 @@ public enum FeatureUnlocks {
         return nextUnlock(s)?.feature == f ? .locked(lockLine(f)) : .hidden
     }
 
+    public static func launcherVisibility(_ f: LevelFeature, _ s: GameState) -> GateVisibility {
+        isUnlocked(f, s) ? .open : .locked(lockLine(f))
+    }
+
+    public static func canStartCompany(_ s: GameState) -> Bool {
+        !s.companies.contains { (c: Company) -> Bool in c.status.isLive } || isUnlocked(.newCompany, s)
+    }
+
     public static func isUnlocked(_ f: LevelFeature, _ s: GameState) -> Bool {
         guard s.rest["ldr"] != nil, s.rest[allOpenKey] == nil else { return true }
         return LevelCurve.level(s) >= unlockLevel(f) || openedBefore(f, s)

@@ -45,6 +45,7 @@ struct MBFounderCard: View {
     var badges: [String] = []
     var badgeTexts: [String] = []
     var supporter = false
+    var foundersEdition = false
     var hallOfFame = false
     var strip: [Unlockable] = []
     var levelProgress: Double = 1
@@ -68,7 +69,7 @@ struct MBFounderCard: View {
     }
 
     private var spoken: String {
-        var line = "Founder card. \(summary.name), \(summary.country), \(summary.tradeLine)."
+        var line = (foundersEdition ? "Player card, Founder's Edition. " : "Player card. ") + "\(summary.name), \(summary.country), \(summary.tradeLine)."
         if stage == .live {
             if let level = summary.level { line += ", level \(level)" }
             if let worth = summary.netWorth, let currency { line += ", net worth \(currency.display(worth))" }
@@ -114,7 +115,7 @@ struct MBFounderCard: View {
                 MBIconView(.ledgerMark, size: 22, color: MB.brass.opacity(0.4))
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
                     .padding(MB.Space.l)
-                if rank >= 3 {
+                if rank >= 3 && foundersEdition {
                     MBSeal(text: "Founder")
                         .mbSealLand(sealOn)
                         .onAppear { sealOn = true }

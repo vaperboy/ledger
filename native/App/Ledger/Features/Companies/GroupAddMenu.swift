@@ -15,12 +15,13 @@ enum GroupAddDestination: String, Identifiable, Hashable {
 
 struct GroupAddMenu: View {
     var onPick: (GroupAddDestination) -> Void
+    var only: [GroupAddDestination] = [.newCompany, .franchise, .buyCompany]
 
     var body: some View {
         VStack(spacing: MB.Space.s) {
-            tile(.newCompany, icon: .plus, title: "New company", line: "Any trade, any city", id: "group-add-company")
-            tile(.franchise, icon: .handshake, title: "Take a franchise", line: "Open offers from brands and other players", id: "group-add-franchise")
-            tile(.buyCompany, icon: .signature, title: "Buy a company", line: "Companies and stakes other players sell", id: "group-add-buy")
+            if only.contains(.newCompany) { tile(.newCompany, icon: .plus, title: "New company", line: "Any trade, any city", id: "group-add-company") }
+            if only.contains(.franchise) { tile(.franchise, icon: .handshake, title: "Take a franchise", line: "Open offers from brands and other players", id: "group-add-franchise") }
+            if only.contains(.buyCompany) { tile(.buyCompany, icon: .signature, title: "Buy a company", line: "Companies and stakes other players sell", id: "group-add-buy") }
         }
     }
 

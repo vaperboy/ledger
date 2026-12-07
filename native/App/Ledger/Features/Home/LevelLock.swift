@@ -77,10 +77,25 @@ struct LevelGuard<Content: View>: View {
 }
 
 struct LockedTabScreen: View {
+    @Environment(GameStore.self) var store
     let tab: AppTab
 
     var body: some View {
-        if let feature = tab.feature {
+        if tab == .group {
+            MBScroll {
+                LevelLockCard(feature: .group)
+                if store.engine.map({ (e: GameEngine) -> Bool in FeatureUnlocks.canStartCompany(e.state) }) ?? false {
+                    Text("Group shows all your companies as one, with their cash and structure. You do not need it to grow: start your next company here now, and it runs from Home until Group opens.")
+                        .mbText(.caption, color: MB.inkSoft)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .accessibilityIdentifier("group-locked-start-note")
+                    GroupAddMenu(onPick: { (d: GroupAddDestination) in store.push(d.route) }, only: [.newCompany])
+                }
+            }
+            .mbScreen(title: LevelGates.title(.group), subtitle: "Not open yet", showsBack: false)
+            .accessibilityIdentifier("tab-locked")
+        } else if let feature = tab.feature {
             LevelLockScreen(feature: feature).accessibilityIdentifier("tab-locked")
         }
     }
