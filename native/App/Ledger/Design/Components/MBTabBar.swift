@@ -39,13 +39,7 @@ struct MBTabBar<Center: View>: View {
         }
         .padding(.horizontal, 6)
         .frame(height: MBTabBarMetrics.barHeight)
-        .background {
-            ZStack {
-                shape.fill(MB.tabBarFill)
-                shape.fill(MB.glassPanelSheen)
-            }
-        }
-        .overlay { shape.strokeBorder(MB.glassPanelRim, lineWidth: MB.Stroke.hair).allowsHitTesting(false) }
+        .mbLiquidGlass(shape, fallback: MB.tabBarFill)
         .overlay(alignment: .top) {
             center.offset(y: -MBOrb.raise)
         }

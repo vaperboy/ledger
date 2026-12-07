@@ -14,14 +14,9 @@ struct MBActionCircle: View {
             action()
         } label: {
             VStack(spacing: 8) {
-                ZStack {
-                    Circle().fill(MB.glassButtonFill)
-                    Circle().fill(MB.glassPanelSheen)
-                    Circle().strokeBorder(MB.glassButtonRim, lineWidth: MB.Stroke.hair)
-                    MBIconView(icon, size: 22, color: MB.brassHi)
-                }
-                .frame(width: 58, height: 58)
-                .mbLift(.chrome)
+                MBIconView(icon, size: 22, color: MB.brassHi)
+                    .frame(width: 58, height: 58)
+                    .mbLiquidGlass(Circle(), interactive: true, fallback: MB.glassButtonFill)
                 .overlay(alignment: .topTrailing) {
                     if badge > 0 { MBBadge(count: badge).offset(x: 6, y: -4) }
                 }

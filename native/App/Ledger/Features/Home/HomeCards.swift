@@ -80,12 +80,9 @@ struct HomeTopBar: View, Equatable {
             MBHaptics.play(.tick)
             store.openApp(.inbox)
         } label: {
-            ZStack {
-                Circle().fill(MB.glassButtonFill)
-                Circle().strokeBorder(MB.glassButtonRim, lineWidth: MB.Stroke.hair)
-                MBIconView(.bell, size: MB.Icon.m, color: MB.ink)
-            }
-            .frame(width: MB.Space.touch, height: MB.Space.touch)
+            MBIconView(.bell, size: MB.Icon.m, color: MB.ink)
+                .frame(width: MB.Space.touch, height: MB.Space.touch)
+                .mbLiquidGlass(Circle(), interactive: true, fallback: MB.glassButtonFill)
             .overlay(alignment: .topTrailing) {
                 if unread > 0 { MBBadge(count: unread).offset(x: MB.Space.xs, y: -MB.Space.xs) }
             }
@@ -117,15 +114,17 @@ struct HomeActionRow: View {
     @Environment(GameStore.self) private var store
 
     var body: some View {
-        HStack(alignment: .top, spacing: MB.Space.s) {
-            MBActionCircle(icon: .bank, title: "Bank") { store.openApp(.bank) }
-                .accessibilityIdentifier("home-bank")
-            MBActionCircle(icon: .chartUp, title: "Invest") { store.openApp(.market) }
-                .accessibilityIdentifier("home-market")
-            MBActionCircle(icon: .trophy, title: "Goals", badge: goals.ready) { openGoals() }
-                .accessibilityIdentifier("home-goals")
-            MBActionCircle(icon: .grid, title: "More") { store.selectTab(.phone, resetRoot: true) }
-                .accessibilityIdentifier("home-more")
+        MBGlassGroup(spacing: MB.Space.xs) {
+            HStack(alignment: .top, spacing: MB.Space.s) {
+                MBActionCircle(icon: .bank, title: "Bank") { store.openApp(.bank) }
+                    .accessibilityIdentifier("home-bank")
+                MBActionCircle(icon: .chartUp, title: "Invest") { store.openApp(.market) }
+                    .accessibilityIdentifier("home-market")
+                MBActionCircle(icon: .trophy, title: "Goals", badge: goals.ready) { openGoals() }
+                    .accessibilityIdentifier("home-goals")
+                MBActionCircle(icon: .grid, title: "More") { store.selectTab(.phone, resetRoot: true) }
+                    .accessibilityIdentifier("home-more")
+            }
         }
         .accessibilityElement(children: .contain)
     }

@@ -121,7 +121,11 @@ struct PhoneShell: View {
                         HomeOrb(badge: store.events.homeBadge, onHome: { store.selectTab(.company) })
                     }
                 }
-                .background(MB.ground.ignoresSafeArea(edges: .bottom))
+                .background(alignment: .bottom) {
+                    LinearGradient(colors: [MB.ground.opacity(0), MB.ground.opacity(0.85)], startPoint: .top, endPoint: .bottom)
+                        .ignoresSafeArea(edges: .bottom)
+                        .allowsHitTesting(false)
+                }
                 .transition(.opacity)
             }
         }

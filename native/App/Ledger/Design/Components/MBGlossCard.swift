@@ -120,8 +120,8 @@ struct MBGlossCard: View {
     @ViewBuilder private func surface(_ shape: RoundedRectangle) -> some View {
         ZStack {
             if let art = skin.art {
-                MBArt(art)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                Color.clear
+                    .overlay { MBArt(art) }
                     .clipShape(shape)
                 shape.fill(MB.metalShade)
             } else if let tint = skin.tint {
