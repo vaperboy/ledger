@@ -57,7 +57,7 @@ struct BackdropPicture: View {
             switch phase {
             case .image(let img):
                 BackdropDrift(running: drifts) {
-                    img.resizable().interpolation(.high).scaledToFill().frame(width: size.width, height: size.height)
+                    img.resizable().interpolation(.high).scaledToFill().frame(width: size.width, height: size.height).accessibilityHidden(true)
                 }
                 .frame(width: size.width, height: size.height)
                 .clipped()
