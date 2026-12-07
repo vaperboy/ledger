@@ -74,7 +74,6 @@ struct HomeScreen: View {
 
     private func post() {
         guard let next = store.pendingHome else { return }
-        summary.header = next.header
         let old: HomeSummary = summary
         for (i, company) in next.companies.enumerated() {
             guard let k = summary.companies.firstIndex(where: { $0.id == company.id }) else { continue }

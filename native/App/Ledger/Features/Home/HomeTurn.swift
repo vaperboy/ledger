@@ -43,11 +43,9 @@ final class HomeTurnPlayer {
         }
     }
 
-    func landed() {
+    func skip() {
         dialTask?.cancel()
-        var t = Transaction()
-        t.disablesAnimations = true
-        withTransaction(t) { dialProgress = 0 }
+        withAnimation(MBMotion.fade) { dialProgress = 1 }
     }
 
     private func startDial(reduceMotion: Bool) {
