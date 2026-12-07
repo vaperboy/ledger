@@ -38,13 +38,27 @@ extension MBTalkRouter {
         details.append(MBChatOffer.Detail(label: "Arrangement fee", value: NumberStyle.home.percent(a.feeRate, decimals: 2)))
         details.append(MBChatOffer.Detail(label: "Your credit band", value: a.creditBand))
         messages.append(MBChatMessage(id: "loan.a\(messages.count)", kind: .offer,
-                                      offer: MBChatOffer(kindLine: "Maximum approved amount", amount: a.maximum, symbol: symbol, details: details)))
+                                      offer: MBChatOffer(kindLine: "Maximum approved amount", amount: a.maximum / cur.rate, symbol: symbol, details: details)))
         if a.personalGuarantee {
             messages.append(MBChatMessage(id: "loan.a\(messages.count)", kind: .system, text: "You would be personally liable"))
         }
         for c in a.conditions { their(c) }
         return MBTalk(id: "loan.application", kind: .advisor, party: lender, title: "Loan application", status: .needsAnswer, messages: messages,
                       options: [MBChatOption(id: "choose", title: "Choose an amount", role: .positive)])
+    }
+
+    static func loanAgreementCard(_ q: LoanApplicationQuote, _ cur: Currency) -> MBChatOffer {
+        MBChatOffer(kindLine: "Loan agreement", amount: q.amount / cur.rate, symbol: cur.country.currencySymbol, details: [
+            MBChatOffer.Detail(label: "Term", value: "\(q.termMonths) months"),
+            MBChatOffer.Detail(label: "Arrangement fee", value: cur.display(q.fee)),
+            MBChatOffer.Detail(label: "Monthly instalment", value: cur.display(q.monthlyPayment))
+        ])
+    }
+
+    static func loanAmountTrack(_ a: LoanAssessment, amount: Double, _ cur: Currency) -> MBPayTrackModel {
+        let r: Double = cur.rate
+        return MBPayTrackModel(theirAsk: a.maximum / r, yourOffer: amount / r, range: (a.minimum / r)...(a.maximum / r),
+                               marks: [MBPayTrackModel.Mark(label: "Maximum", value: a.maximum / r)], currency: cur.country.currencySymbol)
     }
 }
 
@@ -122,9 +136,9 @@ struct BankLoanApplyFlow: View {
 
     private func payChanged(_ id: String, _ v: Double) {
         guard let a = assessment else { return }
-        if id.hasPrefix("loan.amount") {
+        if id.hasPrefix("loan.amount"), let e = store.engine {
             let unit: Double = max(1, (a.maximum / 100).rounded())
-            amount = min(a.maximum, max(a.minimum, (v / unit).rounded() * unit))
+            amount = min(a.maximum, max(a.minimum, (v * e.homeCurrency.rate / unit).rounded() * unit))
         } else if id.hasPrefix("loan.term") {
             term = Int(v.rounded())
         }
@@ -140,11 +154,9 @@ struct BankLoanApplyFlow: View {
         return MBChatMessage(id: "loan.m\(seq)", kind: kind, text: text)
     }
 
-    private func amountTrack(_ a: LoanAssessment, _ symbol: String) -> MBChatMessage {
+    private func amountTrack(_ a: LoanAssessment, _ cur: Currency) -> MBChatMessage {
         seq += 1
-        return MBChatMessage(id: "loan.amount\(seq)", kind: .payTrack, payTrack: MBPayTrackModel(
-            theirAsk: a.maximum, yourOffer: amount, range: a.minimum...a.maximum,
-            marks: [MBPayTrackModel.Mark(label: "Maximum", value: a.maximum)], currency: symbol))
+        return MBChatMessage(id: "loan.amount\(seq)", kind: .payTrack, payTrack: MBTalkRouter.loanAmountTrack(a, amount: amount, cur))
     }
 
     private func termTrack(_ a: LoanAssessment) -> MBChatMessage {
@@ -156,12 +168,13 @@ struct BankLoanApplyFlow: View {
             marks: [MBPayTrackModel.Mark(label: "Usual", value: Double(a.defaultTermMonths))]))
     }
 
-    private func figures(_ q: LoanApplicationQuote, _ code: String) -> MBChatMessage {
+    private func figures(_ q: LoanApplicationQuote, _ cur: Currency) -> MBChatMessage {
+        let code: String = cur.country.currencyCode
         seq += 1
         return MBChatMessage(id: "loan.m\(seq)", kind: .figures, figures: [
-            MBChatFigure(label: "Each month", value: q.monthlyPayment, currency: code),
-            MBChatFigure(label: "Interest in all", value: q.totalInterest, currency: code),
-            MBChatFigure(label: "Paid out", value: q.disbursal, currency: code, tone: .gain)
+            MBChatFigure(label: "Each month", value: q.monthlyPayment / cur.rate, currency: code),
+            MBChatFigure(label: "Interest in all", value: q.totalInterest / cur.rate, currency: code),
+            MBChatFigure(label: "Paid out", value: q.disbursal / cur.rate, currency: code, tone: .gain)
         ])
     }
 
@@ -182,11 +195,10 @@ struct BankLoanApplyFlow: View {
 
     private func chooseStep(_ a: LoanAssessment, _ e: GameEngine) -> MBTalkStep {
         let q: LoanApplicationQuote = e.loanApplicationQuote(kind: kind, amount: amount, termMonths: term, companyID: nil)
-        let code: String = e.homeCurrency.country.currencyCode
-        let symbol: String = e.homeCurrency.country.currencySymbol
+        let cur: Currency = e.homeCurrency
         return MBTalkStep(messages: [
-            their("How much would you like to borrow?"), amountTrack(a, symbol),
-            their("Over how many months?"), termTrack(a), figures(q, code)
+            their("How much would you like to borrow?"), amountTrack(a, cur),
+            their("Over how many months?"), termTrack(a), figures(q, cur)
         ], options: chooseOptions(a, q), status: .needsAnswer)
     }
 
@@ -207,7 +219,7 @@ struct BankLoanApplyFlow: View {
             let unit: Double = max(1, (a.maximum / 100).rounded())
             amount = min(a.maximum, max(a.minimum, (a.maximum * f / unit).rounded() * unit))
             let q: LoanApplicationQuote = currentQuote(e)
-            return MBTalkStep(messages: [their("\(cur.display(amount)) it is."), amountTrack(a, cur.country.currencySymbol)],
+            return MBTalkStep(messages: [their("\(cur.display(amount)) it is."), amountTrack(a, cur)],
                               options: chooseOptions(a, q), status: .needsAnswer)
         case "continue":
             let q: LoanApplicationQuote = currentQuote(e)
@@ -251,12 +263,7 @@ struct BankLoanApplyFlow: View {
         seq += 1
         var messages: [MBChatMessage] = [
             their("Here is the agreement."),
-            MBChatMessage(id: "loan.m\(seq)", kind: .offer, offer: MBChatOffer(
-                kindLine: "Loan agreement", amount: q.amount, symbol: cur.country.currencySymbol, details: [
-                    MBChatOffer.Detail(label: "Term", value: "\(q.termMonths) months"),
-                    MBChatOffer.Detail(label: "Arrangement fee", value: cur.display(q.fee)),
-                    MBChatOffer.Detail(label: "Monthly instalment", value: cur.display(q.monthlyPayment))
-                ])),
+            MBChatMessage(id: "loan.m\(seq)", kind: .offer, offer: MBTalkRouter.loanAgreementCard(q, cur)),
             line(.system, text: "First payment due \(q.firstPaymentText)")
         ]
         for c in clauses { messages.append(their("\(c.title)\n\(c.body)")) }
@@ -308,7 +315,7 @@ struct BankLoanApplyFlow: View {
         if more > 0 { details.append(MBChatOffer.Detail(label: "and \(more) more", value: "")) }
         seq += 1
         return MBChatMessage(id: "loan.m\(seq)", kind: .offer, offer: MBChatOffer(
-            kindLine: "Repayment schedule", amount: q.monthlyPayment, symbol: cur.country.currencySymbol, unit: "a month", details: details))
+            kindLine: "Repayment schedule", amount: q.monthlyPayment / cur.rate, symbol: cur.country.currencySymbol, unit: "a month", details: details))
     }
 
     private func apply(_ a: LoanAssessment, _ cur: Currency) -> MBTalkStep {
