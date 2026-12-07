@@ -10,7 +10,6 @@ struct HomeScreen: View {
     @Environment(\.mbAmbient) private var ambient
     @Environment(\.mbMotion) private var motion
     @ObservedObject private var streak = StreakModel.shared
-    @ObservedObject private var season = SeasonModel.shared
     @State private var summary = HomeSummary.placeholder
     @State private var flashes: [Int: HomeCompanyRow.Flash] = [:]
     @State private var showAll = false
@@ -23,7 +22,7 @@ struct HomeScreen: View {
                 MBCardGrid(items: summary.items(hasResult: store.dayResult.hasResult)) { (item: MBGridItem) in cell(item) }
             }
         }
-        .background(MBGround(accent: nil, hero: heroBackdrop))
+        .background(EquippedBackground())
         .mbSheet(isPresented: $showAll, title: "All companies", detent: .full, bleed: true) {
             AllCompaniesList(companies: summary.companies, canStart: summary.canStartCompany, open: { (id: Int) in
                 showAll = false
@@ -52,10 +51,6 @@ struct HomeScreen: View {
         .onChange(of: ent.isPlus) { _, plus in
             store.premiumOpen = SeasonModel.shared.premiumClaimable(plus: plus, founder: ent.isFounder)
         }
-    }
-
-    private var heroBackdrop: SeasonReward? {
-        LookKit.item(season.pass.equipped[SeasonReward.Kind.backdrop.rawValue] ?? "")
     }
 
     private var ready: Bool {

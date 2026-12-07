@@ -252,15 +252,15 @@ private struct TryOnBackground: View {
         return MBSkinCatalog.background(season.pass.equipped[SeasonReward.Kind.screenBackground.rawValue])
     }
 
-    private var hero: SeasonReward? {
-        guard surface == .home else { return nil }
-        if reward.kind == .backdrop { return reward }
-        return LookKit.item(season.pass.equipped[SeasonReward.Kind.backdrop.rawValue] ?? "")
-    }
-
     var body: some View {
-        MBGround(accent: nil, backdropID: surface == .company && reward.kind == .backdrop ? reward.id : "", background: screen, hero: hero)
-            .ignoresSafeArea()
+        Group {
+            if surface == .home {
+                EquippedBackground(trial: reward)
+            } else {
+                MBGround(accent: nil, backdropID: surface == .company && reward.kind == .backdrop ? reward.id : "", background: screen)
+            }
+        }
+        .ignoresSafeArea()
     }
 }
 
