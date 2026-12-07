@@ -101,7 +101,7 @@ struct PhoneHome: View {
         .onChange(of: openApps) { _, now in sweep(now) }
         .toolbar(.hidden, for: .navigationBar)
         .accessibilityIdentifier("phone-home")
-        .mbPageUnder(.phone)
+        .mbTabLive()
     }
 
     private func openApp(_ app: PhoneApp) {

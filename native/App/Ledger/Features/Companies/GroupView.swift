@@ -22,7 +22,7 @@ struct GroupView: View {
                     MBRoundButton(icon: .plus, label: "Add to group", size: 32) { MBHaptics.play(.tick); showAddMenu = true }
                         .accessibilityIdentifier("group-add")
                 })
-                .mbPageUnder(.group)
+                .mbTabLive()
                 .companyRouteDestinations()
                 .mbSheet(isPresented: $showAddMenu, title: "Add to group", detent: .fit, onDismiss: {
                     if let d = pendingAdd { store.push(d.route, here: true); pendingAdd = nil }

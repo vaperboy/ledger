@@ -134,7 +134,7 @@ struct StartupsView: View {
                     }
                 }
                 .mbScreen(title: "Startups", showsBack: false)
-                .mbPageUnder(.projects)
+                .mbTabLive()
                 .companyRouteDestinations()
                 .mbSheet(item: $sheet, title: { _ in "" }, detent: sheet?.detent ?? .fit) { (s: StartupSheet) in StartupSheetContent(sheet: s).environment(store).environment(online) }
                 .task(id: StartupsKey(revision: store.revision, market: market.revision)) {

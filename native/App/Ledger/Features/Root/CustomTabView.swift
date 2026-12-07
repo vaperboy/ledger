@@ -10,7 +10,7 @@ struct CustomTabView: View {
         NavigationStack(path: Binding<[NavRoute]>(get: { store.customPath }, set: { store.setCustomPath($0) })) {
             StoreApp()
                 .id(store.rootToken(.custom))
-                .mbPageUnder(.custom)
+                .mbTabLive()
                 .companyRouteDestinations()
         }
         .accessibilityIdentifier("store-tab")

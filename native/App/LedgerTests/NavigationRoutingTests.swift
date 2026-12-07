@@ -52,35 +52,37 @@ final class NavigationRoutingTests: XCTestCase {
         XCTAssertEqual(NavRoute.entity("e", .overview).trail, ["Group"])
     }
 
-    func testOpeningFromAnotherTabSwitchesAndPushesOnce() {
+    func testOpeningAnotherAreasPageStaysOnThisTabAndPushesOnce() {
         let store = GameStore()
         store.tab = .group
         store.setPath([.entity("co1", .overview)], for: .group)
         store.push(.app(.bank))
-        XCTAssertEqual(store.tab, .phone)
-        XCTAssertEqual(store.phonePath, [.app(.bank)])
-        XCTAssertEqual(store.previousTab, .group)
-        XCTAssertEqual(store.path(for: .group), [.entity("co1", .overview)], "the tab left keeps its own stack")
+        XCTAssertEqual(store.tab, .group)
+        XCTAssertEqual(store.path(for: .group), [.entity("co1", .overview), .app(.bank)])
+        XCTAssertTrue(store.phonePath.isEmpty)
         store.push(.app(.bank))
-        XCTAssertEqual(store.phonePath, [.app(.bank)], "a second tap does not push a second copy")
+        XCTAssertEqual(store.path(for: .group), [.entity("co1", .overview), .app(.bank)], "a second tap does not push a second copy")
     }
 
     func testOpeningTheSamePageAgainLaterDoesNotStackACopy() {
         let store = GameStore()
+        store.tab = .company
         store.setPath([.company(1)], for: .company)
-        store.tab = .phone
         store.push(.company(1))
-        XCTAssertEqual(store.tab, .company)
         XCTAssertEqual(store.path(for: .company), [.company(1)])
     }
 
-    func testOpeningFromAnotherTabReplacesTheStackOfTheHomeTab() {
+    func testBackFromAPageOpenedFromAnotherAreaReturnsToTheScreenItWasOpenedFrom() {
         let store = GameStore()
         store.setPath([.company(1), .companyAt(1, .market)], for: .company)
         store.tab = .phone
+        store.setPath([.app(.bank)], for: .phone)
         store.push(.company(2))
-        XCTAssertEqual(store.tab, .company)
-        XCTAssertEqual(store.path(for: .company), [.company(2)])
+        XCTAssertEqual(store.tab, .phone)
+        XCTAssertEqual(store.phonePath, [.app(.bank), .company(2)])
+        store.setPath([.app(.bank)], for: .phone)
+        XCTAssertEqual(store.phonePath, [.app(.bank)])
+        XCTAssertEqual(store.path(for: .company), [.company(1), .companyAt(1, .market)], "the other tab keeps its own stack")
     }
 
     func testOpeningOnTheHomeTabStacksOnTopOfTheOpenPages() {
@@ -91,16 +93,17 @@ final class NavigationRoutingTests: XCTestCase {
         XCTAssertEqual(store.tab, .company)
     }
 
-    func testPagesOfAnAppOpenedFromAnotherTabStandOnTheApp() {
+    func testPagesOfAnAppOpenedFromAnotherTabStandOnTheScreenTheyCameFrom() {
         let store = GameStore()
         store.tab = .custom
         store.push(.cabinet)
-        XCTAssertEqual(store.tab, .phone)
-        XCTAssertEqual(store.phonePath, [.app(.profile), .cabinet])
+        XCTAssertEqual(store.tab, .custom)
+        XCTAssertEqual(store.path(for: .custom), [.cabinet])
         store.tab = .group
+        store.setPath([.entity("co1", .overview)], for: .group)
         store.push(.loanTalk(nil))
-        XCTAssertEqual(store.phonePath, [.app(.bank), .loanTalk(nil)])
-        XCTAssertEqual(store.tab, .phone)
+        XCTAssertEqual(store.path(for: .group), [.entity("co1", .overview), .loanTalk(nil)])
+        XCTAssertTrue(store.phonePath.isEmpty)
     }
 
     func testPagesOpenedFromTheirAppKeepTheStackUnderThem() {
@@ -112,7 +115,21 @@ final class NavigationRoutingTests: XCTestCase {
         store.push(.bankerTalk(4))
         XCTAssertEqual(store.phonePath, [.app(.bank), .loanTalk(nil), .bankerTalk(4)])
         store.push(.cabinet)
-        XCTAssertEqual(store.phonePath, [.app(.profile), .cabinet], "another app's page starts from its own app")
+        XCTAssertEqual(store.phonePath, [.app(.bank), .loanTalk(nil), .bankerTalk(4), .cabinet], "back from another app's page returns to this one")
+    }
+
+    func testPhoneHomeGoesToTheAppGridFromAnyTab() {
+        let store = GameStore()
+        store.tab = .company
+        store.setPath([.company(1), .app(.bank), .loanTalk(nil)], for: .company)
+        store.setPath([.app(.news)], for: .phone)
+        store.goPhoneHome()
+        XCTAssertEqual(store.tab, .phone)
+        XCTAssertTrue(store.phonePath.isEmpty)
+        XCTAssertTrue(store.path(for: .company).isEmpty)
+        store.setPath([.app(.bank), .loanTalk(nil)], for: .phone)
+        store.goPhoneHome()
+        XCTAssertTrue(store.phonePath.isEmpty)
     }
 
     func testProfilePagesAreRoutesAndOpenUnderTheProfile() {
@@ -149,49 +166,46 @@ final class NavigationRoutingTests: XCTestCase {
         StoreFocus.shared.target = nil
     }
 
-    func testStorePagesOpenOnTheStoreTab() {
+    func testStorePagesOpenOverTheScreenTheyCameFrom() {
         let store = GameStore()
         store.tab = .phone
         store.push(.box(.grand))
-        XCTAssertEqual(store.tab, .custom)
-        XCTAssertEqual(store.path(for: .custom), [.box(.grand)])
+        XCTAssertEqual(store.tab, .phone)
+        XCTAssertEqual(store.phonePath, [.box(.grand)])
         store.push(.storeShelf)
-        XCTAssertEqual(store.path(for: .custom), [.box(.grand), .storeShelf])
+        XCTAssertEqual(store.phonePath, [.box(.grand), .storeShelf])
     }
 
-    func testAnAppRequestSurvivesTheTabSwitch() {
+    func testAnAppRequestSurvivesTheOpening() {
         let store = GameStore()
         store.tab = .group
         store.openBank(.personal)
-        XCTAssertEqual(store.tab, .phone)
+        XCTAssertEqual(store.tab, .group)
         XCTAssertNotNil(store.takeBankRequest())
         store.tab = .projects
         store.openMarket(companyID: 3)
-        XCTAssertEqual(store.tab, .phone)
+        XCTAssertEqual(store.path(for: .projects), [.app(.market)])
         XCTAssertEqual(store.takeMarketRequest(), 3)
     }
 
-    func testTheOpenedStackForARouteIsBuiltOnceWhateverTheStartingPoint() {
-        XCTAssertEqual(GameStore.opened(.cabinet, in: [], crossTab: false), [.app(.profile), .cabinet])
-        XCTAssertEqual(GameStore.opened(.cabinet, in: [.app(.profile)], crossTab: false), [.app(.profile), .cabinet])
-        XCTAssertEqual(GameStore.opened(.cabinet, in: [.app(.profile), .customise], crossTab: false), [.app(.profile), .customise, .cabinet])
-        XCTAssertEqual(GameStore.opened(.cabinet, in: [.app(.profile)], crossTab: true), [.app(.profile), .cabinet])
-        XCTAssertEqual(GameStore.opened(.company(1), in: [.company(5)], crossTab: true), [.company(1)])
-        XCTAssertEqual(GameStore.opened(.company(1), in: [.company(5)], crossTab: false), [.company(5), .company(1)])
-        XCTAssertEqual(GameStore.opened(.market, in: [], crossTab: true), [.app(.market)])
+    func testAPushNeverDropsTheScreensUnderIt() {
+        XCTAssertEqual(GameStore.pushed([], .cabinet), [.cabinet])
+        XCTAssertEqual(GameStore.pushed([.app(.settings)], .cabinet), [.app(.settings), .cabinet])
+        XCTAssertEqual(GameStore.pushed([.company(5)], .company(1)), [.company(5), .company(1)])
+        XCTAssertEqual(GameStore.pushed([], .market), [.app(.market)])
     }
 
     func testAnOperationsPartOpensOverItsSection() {
         let route: NavRoute = .companyPart(1, .operations, OpsPart.supply.rawValue)
-        let next: [NavRoute] = GameStore.opened(route, in: [], crossTab: false)
+        let next: [NavRoute] = GameStore.pushed([], route)
         XCTAssertEqual(next, [.companyAt(1, .operations), .ops(1, OpsPart.supply.rawValue)])
     }
 
-    func testReplacingTheTopOfAnEmptyStackOpensTheRouteOnItsHomeTab() {
+    func testReplacingTheTopOfAnEmptyStackOpensTheRouteOnThisTab() {
         let store = GameStore()
         store.tab = .group
         store.replaceTop(with: .company(3))
-        XCTAssertEqual(store.tab, .company)
-        XCTAssertEqual(store.path(for: .company), [.company(3)])
+        XCTAssertEqual(store.tab, .group)
+        XCTAssertEqual(store.path(for: .group), [.company(3)])
     }
 }

@@ -20,6 +20,12 @@ struct CompanyRouteDestination: View {
         }
     }
 
+    private var phoneHome: (() -> Void)? {
+        guard route.homeTab == .phone, store.tabLockReason(.phone) == nil else { return nil }
+        let s: GameStore = store
+        return { s.goPhoneHome() }
+    }
+
     var body: some View {
         Group {
             switch route {
@@ -71,6 +77,7 @@ struct CompanyRouteDestination: View {
         .mbGrowDestination(route)
         .environment(\.mbTravelKey, route.key)
         .environment(\.mbTrail, route.trail)
+        .environment(\.mbPhoneHome, phoneHome)
         .mbArea(route.area)
         .mbTabLive()
         .id(route)
