@@ -174,11 +174,37 @@ private struct OutlineBody: View {
     var breathes = false
     @Environment(\.mbButtonLoading) private var loading
     @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.mbPaper) private var paper
+    @Environment(\.mbArea) private var area
 
     var body: some View {
+        if paper && kind == .main && isEnabled { solid } else { outline }
+    }
+
+    private var solid: some View {
+        let pressed = configuration.isPressed
+        return ZStack {
+            configuration.label
+                .mbText(size.role, color: MB.paperOnButton)
+                .lineLimit(1)
+                .opacity(loading ? 0 : 1)
+            if loading { MBLoadingDots(color: MB.paperOnButton) }
+        }
+        .padding(.horizontal, size.sidePadding)
+        .frame(maxWidth: size == .large ? .infinity : nil, minHeight: max(size.height, MB.Space.touch))
+        .background {
+            Capsule()
+                .fill(area.paperButton)
+                .opacity(pressed ? 0.86 : 1)
+                .animation(MBMotion.timed(.easeOut, 0.09), value: pressed)
+        }
+        .accessibilityValue(loading ? "Working" : "")
+    }
+
+    private var outline: some View {
         let pressed = configuration.isPressed
         let color = isEnabled ? (textColor ?? kind.text) : MB.inkFaint
-        ZStack {
+        return ZStack {
             configuration.label
                 .mbText(size.role, color: color)
                 .lineLimit(1)

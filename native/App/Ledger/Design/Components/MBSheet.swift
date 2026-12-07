@@ -32,6 +32,7 @@ struct MBSheet<Content: View>: View {
     let title: String
     var detent: MBSheetDetent = .fit
     var bleed = false
+    var paper = false
     let onClose: () -> Void
     @ViewBuilder var content: () -> Content
 
@@ -107,16 +108,23 @@ struct MBSheet<Content: View>: View {
         .frame(height: fixed)
         .environment(\.popupClose, onClose)
         .overlayPreferenceValue(MBSheetFooterKey.self, alignment: .bottom) { (f: AnyView?) in footerLayer(f) }
-        .background {
-            topShape.fill(LinearGradient(colors: [MB.cardTop, MB.cardBottom], startPoint: .top, endPoint: .bottom))
-                .overlay { topShape.strokeBorder(MB.cardEdge, lineWidth: MB.Stroke.hair) }
-                .ignoresSafeArea(edges: .bottom)
-        }
+        .background { surface }
         .clipShape(topShape)
+        .modifier(MBSheetInk(paper: paper))
         .opacity(fixed != nil || measured ? 1 : 0)
         .offset(y: drag)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("popup-card")
+    }
+
+    @ViewBuilder private var surface: some View {
+        if paper {
+            topShape.fill(MB.paper).ignoresSafeArea(edges: .bottom)
+        } else {
+            topShape.fill(LinearGradient(colors: [MB.cardTop, MB.cardBottom], startPoint: .top, endPoint: .bottom))
+                .overlay { topShape.strokeBorder(MB.cardEdge, lineWidth: MB.Stroke.hair) }
+                .ignoresSafeArea(edges: .bottom)
+        }
     }
 
     private var header: some View {
@@ -191,7 +199,7 @@ struct MBSheet<Content: View>: View {
                 f
             }
             .frame(maxWidth: .infinity)
-            .background(MB.cardBottom)
+            .background(paper ? MB.paper : MB.cardBottom)
             .onGeometryChange(for: CGFloat.self, of: { (g: GeometryProxy) -> CGFloat in g.size.height }) { (h: CGFloat) in
                 if abs(h - footerHeight) > 0.5 { footerHeight = h }
             }
@@ -222,6 +230,14 @@ struct MBSheet<Content: View>: View {
     }
 }
 
+private struct MBSheetInk: ViewModifier {
+    let paper: Bool
+
+    @ViewBuilder func body(content: Content) -> some View {
+        if paper { content.mbPaperInk() } else { content }
+    }
+}
+
 struct MBSheetFooterBar<Content: View>: View {
     @ViewBuilder var content: () -> Content
 
@@ -237,12 +253,13 @@ private struct MBSheetBool<Card: View>: ViewModifier {
     var title: String
     var detent: MBSheetDetent
     var bleed: Bool
+    var paper: Bool
     var onDismiss: (() -> Void)?
     @ViewBuilder var card: () -> Card
 
     func body(content: Content) -> some View {
         let flag: Binding<Bool> = $isPresented
-        return content.modifier(MBPopupModifier(key: "sheet", priority: .panel, active: isPresented, draw: .drawer(title: title, detent: detent, bleed: bleed),
+        return content.modifier(MBPopupModifier(key: "sheet", priority: .panel, active: isPresented, draw: .drawer(title: title, detent: detent, bleed: bleed, paper: paper),
                                                     onClose: { flag.wrappedValue = false }, onDismiss: onDismiss, card: card))
     }
 }
@@ -252,6 +269,7 @@ private struct MBSheetItem<Item: Identifiable, Card: View>: ViewModifier {
     var title: (Item) -> String
     var detent: MBSheetDetent
     var bleed: Bool
+    var paper: Bool
     var onDismiss: (() -> Void)?
     @ViewBuilder var card: (Item) -> Card
 
@@ -260,7 +278,7 @@ private struct MBSheetItem<Item: Identifiable, Card: View>: ViewModifier {
         let slot: Binding<Item?> = $item
         let build: (Item) -> Card = card
         return content.modifier(MBPopupModifier(key: current.map { (i: Item) -> String in "item-\(i.id)" } ?? "item", priority: .panel, active: current != nil,
-                                                    draw: .drawer(title: current.map(title) ?? "", detent: detent, bleed: bleed),
+                                                    draw: .drawer(title: current.map(title) ?? "", detent: detent, bleed: bleed, paper: paper),
                                                     onClose: { slot.wrappedValue = nil }, onDismiss: onDismiss,
                                                     card: { () -> AnyView in
                                                         if let i = current { return AnyView(build(i)) }
@@ -270,14 +288,14 @@ private struct MBSheetItem<Item: Identifiable, Card: View>: ViewModifier {
 }
 
 extension View {
-    func mbSheet<C: View>(isPresented: Binding<Bool>, title: String = "", detent: MBSheetDetent = .fit, bleed: Bool = false,
+    func mbSheet<C: View>(isPresented: Binding<Bool>, title: String = "", detent: MBSheetDetent = .fit, bleed: Bool = false, paper: Bool = false,
                           onDismiss: (() -> Void)? = nil, @ViewBuilder content: @escaping () -> C) -> some View {
-        modifier(MBSheetBool(isPresented: isPresented, title: title, detent: detent, bleed: bleed, onDismiss: onDismiss, card: content))
+        modifier(MBSheetBool(isPresented: isPresented, title: title, detent: detent, bleed: bleed, paper: paper, onDismiss: onDismiss, card: content))
     }
 
-    func mbSheet<Item: Identifiable, C: View>(item: Binding<Item?>, title: @escaping (Item) -> String = { _ in "" }, detent: MBSheetDetent = .fit, bleed: Bool = false,
+    func mbSheet<Item: Identifiable, C: View>(item: Binding<Item?>, title: @escaping (Item) -> String = { _ in "" }, detent: MBSheetDetent = .fit, bleed: Bool = false, paper: Bool = false,
                                               onDismiss: (() -> Void)? = nil, @ViewBuilder content: @escaping (Item) -> C) -> some View {
-        modifier(MBSheetItem(item: item, title: title, detent: detent, bleed: bleed, onDismiss: onDismiss, card: content))
+        modifier(MBSheetItem(item: item, title: title, detent: detent, bleed: bleed, paper: paper, onDismiss: onDismiss, card: content))
     }
 
     func mbSheetTitle(_ title: String) -> some View {

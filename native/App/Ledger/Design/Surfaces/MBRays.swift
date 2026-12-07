@@ -29,6 +29,7 @@ struct MBRays: View {
             .init(color: .black.opacity(0.35), location: 270 / 350),
             .init(color: .clear, location: 1),
         ], center: .center, startRadius: 0, endRadius: 350))
+        .environment(\.colorScheme, .dark)
         let renderer = ImageRenderer(content: canvas)
         renderer.scale = UIScreen.main.scale
         return renderer.uiImage.map { Image(uiImage: $0) } ?? Image(uiImage: UIImage())

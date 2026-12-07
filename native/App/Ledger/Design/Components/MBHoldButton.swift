@@ -30,6 +30,8 @@ struct MBHoldButton: View {
     @State private var keyboardUp = false
     @State private var closingKeyboard = false
     @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.mbPaper) private var paper
+    @Environment(\.mbArea) private var area
 
     init(title: String, doneTitle: String, tone: Tone = .gold, duration: Double = 1.1, identifier: String = "confirm-go",
          riseSound: MBSoundCue = .holdRise, landSound: MBSoundCue? = .stamp, onPhase: ((MBHoldPhase) -> Void)? = nil,
@@ -56,8 +58,8 @@ struct MBHoldButton: View {
         self.asyncAction = action
     }
 
-    private var colour: Color { tone == .gold ? MB.brass : MB.loss }
-    private var ringColour: Color { tone == .gold ? MB.brassHi : MB.loss }
+    private var colour: Color { tone == .gold ? (paper ? area.paperButton : MB.brass) : MB.loss }
+    private var ringColour: Color { tone == .gold ? (paper ? area.paperButton : MB.brassHi) : MB.loss }
 
     var body: some View {
         face

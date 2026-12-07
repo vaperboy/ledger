@@ -14,6 +14,7 @@ struct SeasonTrackSection: View {
     @State private var tab: Tab = .track
     @State private var summary: SeasonSummary?
     @State private var focus: Int?
+    @State private var claiming = false
 
     private var premium: Bool { model.premiumClaimable(plus: ent.isPlus, founder: ent.isFounder) }
     private var premiumWaiting: Bool { model.premiumWaiting(plus: ent.isPlus, founder: ent.isFounder) }
@@ -34,6 +35,9 @@ struct SeasonTrackSection: View {
             }
         }
         .mbConfirm($pending)
+        .mbSheet(isPresented: $claiming, title: claimTitle, detent: .fit, paper: true) {
+            SeasonClaimSheet(rows: summary.map(SeasonClaimRow.ready) ?? [], onClaim: claimAll)
+        }
         .onChange(of: model.refusal) { _, r in
             guard let r else { return }
             MBHaptics.play(.refuse)
@@ -63,7 +67,7 @@ struct SeasonTrackSection: View {
                 }
                 Spacer(minLength: MB.Space.s)
                 if s.ready > 0 {
-                    Button("Claim all (\(s.ready))") { claimAll() }
+                    Button("Claim all (\(s.ready))") { claiming = true }
                         .buttonStyle(MBSecondaryButtonStyle(size: .small))
                         .fixedSize()
                         .accessibilityIdentifier("season-claim-all")
@@ -81,6 +85,11 @@ struct SeasonTrackSection: View {
         .padding(MB.Space.l)
         .mbCard()
         .animation(MBMotion.enter, value: s.ready)
+    }
+
+    private var claimTitle: String {
+        let n: Int = summary?.ready ?? 0
+        return n == 1 ? "Claim 1 reward" : "Claim \(n) rewards"
     }
 
     private var premiumNote: some View {

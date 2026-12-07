@@ -719,6 +719,8 @@ final class FilmTests: XCTestCase {
         url("open?route=seasonPass")
         hold(1.5)
         app.buttons["season-claim-all"].tap()
+        hold(1.5)
+        app.buttons["season-claim-confirm"].tap()
         hold(2)
     }
 

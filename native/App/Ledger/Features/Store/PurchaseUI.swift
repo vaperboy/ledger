@@ -120,10 +120,10 @@ struct PurchaseHost: ViewModifier {
         let notice: Binding<PurchaseNotice?> = Binding(get: { purchases.notice }, set: { purchases.notice = $0 })
         let nudge: Binding<Bool> = Binding(get: { nudges }, set: { nudges = $0 })
         return content
-            .mbSheet(item: notice, title: { _ in "Purchase" }, detent: .fit) { (n: PurchaseNotice) in
+            .mbSheet(item: notice, title: { _ in "Purchase" }, detent: .fit, paper: true) { (n: PurchaseNotice) in
                 PurchaseNoticeCard(notice: n)
             }
-            .mbSheet(isPresented: nudge, title: "Keep your purchases", detent: .fit) { LinkNudgeCard() }
+            .mbSheet(isPresented: nudge, title: "Keep your purchases", detent: .fit, paper: true) { LinkNudgeCard() }
             .onChange(of: purchases.receiptShown?.id) { _, _ in
                 guard let r = purchases.receiptShown else { return }
                 purchases.receiptShown = nil

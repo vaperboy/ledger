@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 extension Color {
     init(hex: UInt32, opacity: Double = 1) {
@@ -7,21 +8,36 @@ extension Color {
         let b = Double(hex & 0xFF) / 255
         self.init(.sRGB, red: r, green: g, blue: b, opacity: opacity)
     }
+
+    init(hex: UInt32, opacity: Double = 1, paper: UInt32, paperOpacity: Double = 1) {
+        let night = UIColor(hex: hex, alpha: opacity)
+        let day = UIColor(hex: paper, alpha: paperOpacity)
+        self.init(uiColor: UIColor { (traits: UITraitCollection) -> UIColor in traits.userInterfaceStyle == .light ? day : night })
+    }
+}
+
+extension UIColor {
+    convenience init(hex: UInt32, alpha: Double) {
+        self.init(red: CGFloat((hex >> 16) & 0xFF) / 255, green: CGFloat((hex >> 8) & 0xFF) / 255, blue: CGFloat(hex & 0xFF) / 255, alpha: CGFloat(alpha))
+    }
 }
 
 enum MB {
+    static let paper = Color(hex: 0xF4EFE6)
+    static let paperEdge = Color(hex: 0xDDD5C6)
+    static let paperOnButton = Color(hex: 0xFFFFFF)
     static let ground = Color(hex: 0x0B0A09)
     static let groundDeep = Color(hex: 0x090807)
     static let groundGlow = Color(hex: 0xD6B889)
-    static let cardTop = Color(hex: 0x171411)
-    static let cardBottom = Color(hex: 0x171411)
+    static let cardTop = Color(hex: 0x171411, paper: 0xFBF8F2)
+    static let cardBottom = Color(hex: 0x171411, paper: 0xFBF8F2)
     static let cardGlow = Color(hex: 0xD6B889, opacity: 0)
     static let cardTopLight = Color(hex: 0xFFFFFF, opacity: 0.14)
-    static let well = Color(hex: 0xFFFFFF, opacity: 0.04)
-    static let glassFill = Color(hex: 0x1F1E1D)
-    static let glassFillStrong = Color(hex: 0x161411)
-    static let cardFill = Color(hex: 0xFFFFFF, opacity: 0.07)
-    static let cardHair = Color(hex: 0xFFFFFF, opacity: 0.08)
+    static let well = Color(hex: 0xFFFFFF, opacity: 0.04, paper: 0x1A1916, paperOpacity: 0.05)
+    static let glassFill = Color(hex: 0x1F1E1D, paper: 0xEAE3D6)
+    static let glassFillStrong = Color(hex: 0x161411, paper: 0xE2DACB)
+    static let cardFill = Color(hex: 0xFFFFFF, opacity: 0.07, paper: 0xFFFFFF, paperOpacity: 0.55)
+    static let cardHair = Color(hex: 0xFFFFFF, opacity: 0.08, paper: 0x1A1916, paperOpacity: 0.10)
     static let chromeTop = Color(hex: 0x1E1A16, opacity: 0.80)
     static let chromeBottom = Color(hex: 0x1E1A16, opacity: 0.80)
     static let pillTop = Color(hex: 0xFFFFFF, opacity: 0.08)
@@ -38,9 +54,9 @@ enum MB {
     static let scrimNight = Color(hex: 0x05060A, opacity: 0.45)
     static let portraitWell = Color(hex: 0x241E17)
 
-    static let hair = Color(hex: 0xF6EAD4, opacity: 0.10)
-    static let hairFaint = Color(hex: 0xF6EAD4, opacity: 0.09)
-    static let hairStrong = Color(hex: 0xF6EAD4, opacity: 0.14)
+    static let hair = Color(hex: 0xF6EAD4, opacity: 0.10, paper: 0xDDD5C6)
+    static let hairFaint = Color(hex: 0xF6EAD4, opacity: 0.09, paper: 0xE4DDD0)
+    static let hairStrong = Color(hex: 0xF6EAD4, opacity: 0.14, paper: 0xCFC6B4)
     static let gridLine = Color(hex: 0xF6EAD4, opacity: 0.085)
     static let edgeHi = Color(hex: 0xFFFFFF, opacity: 0.22)
     static let edgeMid = Color(hex: 0xFFFFFF, opacity: 0.04)
@@ -66,15 +82,15 @@ enum MB {
         ],
         startPoint: .topLeading, endPoint: .bottomTrailing)
 
-    static let ink = Color(hex: 0xF3F0E9)
-    static let inkBright = Color(hex: 0xF8F5EE)
-    static let inkSoft = Color(hex: 0xA8A6A0)
-    static let inkFaint = Color(hex: 0x908E89)
+    static let ink = Color(hex: 0xF3F0E9, paper: 0x1A1916)
+    static let inkBright = Color(hex: 0xF8F5EE, paper: 0x12110F)
+    static let inkSoft = Color(hex: 0xA8A6A0, paper: 0x4A463E)
+    static let inkFaint = Color(hex: 0x908E89, paper: 0x5E594F)
 
-    static let brass = Color(hex: 0xD6B889)
-    static let brassHi = Color(hex: 0xF0D49A)
+    static let brass = Color(hex: 0xD6B889, paper: 0x7A5620)
+    static let brassHi = Color(hex: 0xF0D49A, paper: 0x6E4C18)
     static let brassLo = Color(hex: 0x9B7B49)
-    static let brassPale = Color(hex: 0xF6E2B2)
+    static let brassPale = Color(hex: 0xF6E2B2, paper: 0x6E4C18)
     static let brassSpark = Color(hex: 0xFFF1CC)
     static let brassLine = Color(hex: 0xE9CE98)
     static let brassInk = Color(hex: 0x1A1308)
@@ -92,8 +108,8 @@ enum MB {
     static let brassDimBottom = Color(hex: 0xD6B889, opacity: 0.45)
     static let brassWash = Color(hex: 0xD6B889, opacity: 0.07)
     static let brassWashEdge = Color(hex: 0xD6B889, opacity: 0.30)
-    static let buttonTint = Color(hex: 0xD6B889, opacity: 0.10)
-    static let buttonTintSoft = Color(hex: 0xD6B889, opacity: 0.06)
+    static let buttonTint = Color(hex: 0xD6B889, opacity: 0.10, paper: 0x7A5620, paperOpacity: 0.10)
+    static let buttonTintSoft = Color(hex: 0xD6B889, opacity: 0.06, paper: 0x7A5620, paperOpacity: 0.06)
     static let bankGold1 = Color(hex: 0x8A6A2B)
     static let bankGold2 = Color(hex: 0x6E5222)
     static let bankGold3 = Color(hex: 0x3E2D10)
@@ -118,13 +134,13 @@ enum MB {
     static let glowEdge = Color(hex: 0xF0D49A, opacity: 0.34)
     static let glowHot = Color(hex: 0xF0D49A, opacity: 0.55)
 
-    static let gain = Color(hex: 0x5AD79B)
+    static let gain = Color(hex: 0x5AD79B, paper: 0x1D6B44)
     static let gainInk = Color(hex: 0x06281A)
-    static let loss = Color(hex: 0xF28D7C)
+    static let loss = Color(hex: 0xF28D7C, paper: 0xA52F1E)
     static let lossInk = Color(hex: 0x2B0B06)
-    static let caution = Color(hex: 0xF3B562)
+    static let caution = Color(hex: 0xF3B562, paper: 0x8A5200)
     static let cautionInk = Color(hex: 0x2A1903)
-    static let info = Color(hex: 0x8DB7F0)
+    static let info = Color(hex: 0x8DB7F0, paper: 0x1F5A94)
     static let infoInk = Color(hex: 0x07182C)
     static let series4 = Color(hex: 0xC97B5A)
     static let series5 = Color(hex: 0x9B86C4)

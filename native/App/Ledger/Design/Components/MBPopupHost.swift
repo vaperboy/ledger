@@ -54,7 +54,7 @@ struct MBPopupQueue: Equatable {
 
 
 enum MBPopupDraw {
-    case drawer(title: String, detent: MBSheetDetent, bleed: Bool)
+    case drawer(title: String, detent: MBSheetDetent, bleed: Bool, paper: Bool)
     case raw
 }
 
@@ -63,6 +63,7 @@ struct MBPopupEntry {
     var seq: Int
     var priority: MBPopupPriority
     var draw: MBPopupDraw
+    var area: MBArea
     var content: () -> AnyView
     var onClose: () -> Void
     var item: MBPopupQueue.Item { MBPopupQueue.Item(key: key, priority: priority, seq: seq) }
@@ -110,9 +111,9 @@ final class MBPopupHost: ObservableObject {
 
     private static func nextSeq() -> Int { counter += 1; return counter }
 
-    func upsert(key: String, priority: MBPopupPriority, draw: MBPopupDraw, content: @escaping () -> AnyView, onClose: @escaping () -> Void) {
+    func upsert(key: String, priority: MBPopupPriority, draw: MBPopupDraw, area: MBArea, content: @escaping () -> AnyView, onClose: @escaping () -> Void) {
         let seq: Int = entries[key]?.seq ?? MBPopupHost.nextSeq()
-        entries[key] = MBPopupEntry(key: key, seq: seq, priority: priority, draw: draw, content: content, onClose: onClose)
+        entries[key] = MBPopupEntry(key: key, seq: seq, priority: priority, draw: draw, area: area, content: content, onClose: onClose)
     }
 
     var hasVisible: Bool { !drawnEntries().isEmpty }
@@ -169,13 +170,14 @@ struct MBPopupSignature: Equatable {
     var active: Bool
     var priority: MBPopupPriority
     var draw: String
+    var area: MBArea
 }
 
 extension MBPopupDraw {
     var signature: String {
         switch self {
         case .raw: return "raw"
-        case .drawer(let t, let d, let bleed): return "sheet|\(t)|\(d)|\(bleed)"
+        case .drawer(let t, let d, let bleed, let paper): return "sheet|\(t)|\(d)|\(bleed)|\(paper)"
         }
     }
 }
@@ -256,12 +258,15 @@ struct MBPopupLayer: View {
     }
 
     @ViewBuilder private func entryView(_ e: MBPopupEntry) -> some View {
-        switch e.draw {
-        case .drawer(let title, let detent, let bleed):
-            MBSheet(title: title, detent: detent, bleed: bleed, onClose: e.onClose) { e.content() }
-        case .raw:
-            e.content().environment(\.popupClose, e.onClose)
+        Group {
+            switch e.draw {
+            case .drawer(let title, let detent, let bleed, let paper):
+                MBSheet(title: title, detent: detent, bleed: bleed, paper: paper, onClose: e.onClose) { e.content() }
+            case .raw:
+                e.content().environment(\.popupClose, e.onClose)
+            }
         }
+        .environment(\.mbArea, e.area)
     }
 }
 
@@ -320,6 +325,7 @@ struct MBPopupCarried: ViewModifier {
 struct MBPopupModifier<Card: View>: ViewModifier {
     @Environment(\.mbPopupHost) private var host
     @Environment(\.openHire) private var openHire
+    @Environment(\.mbArea) private var area
     @State private var box = MBPopupBox()
     @State private var registered: String?
     @State private var uid = UUID().uuidString
@@ -351,14 +357,14 @@ struct MBPopupModifier<Card: View>: ViewModifier {
         if registered != nil { box.queueRefresh() }
         return view
             .background(MBPopupRegistration(ref: ref))
-            .onChange(of: MBPopupSignature(key: key, active: active, priority: priority, draw: drawn.signature), initial: true) { old, new in
+            .onChange(of: MBPopupSignature(key: key, active: active, priority: priority, draw: drawn.signature, area: area), initial: true) { old, new in
                 guard let host else { return }
                 ref.host = host
                 let full: String = uid + "|" + new.key
                 if let r = registered, r != full || !new.active { host.remove(r); registered = nil; ref.key = nil }
                 if new.active {
                     let begin = Perf.begin(.popupShow)
-                    host.upsert(key: full, priority: new.priority, draw: drawn, content: { [box] in AnyView(MBPopupBoxView(box: box)) }, onClose: { [box] in box.close() })
+                    host.upsert(key: full, priority: new.priority, draw: drawn, area: new.area, content: { [box] in AnyView(MBPopupBoxView(box: box)) }, onClose: { [box] in box.close() })
                     registered = full
                     ref.key = full
                     DispatchQueue.main.async { Perf.end(.popupShow, begin) }
