@@ -782,7 +782,7 @@ class FeatureTourCase: XCTestCase {
         while popupUp() && n < 4 { closePopup(); n += 1 }
         backToTabs()
         if title == "Home", find(wait: 1, { $0.id == "tab-Home" && $0.type == .button }) == nil, has("next-day", wait: 3) { return true }
-        guard let t = find(wait: 4, { $0.id == "tab-\(title)" && $0.type == .button }) else { return false }
+        guard let t = find(wait: 4, { $0.id == "tab-\(title)" && $0.type == .button }) else { return title == "Startups" && openPhoneApp(title) }
         touch(t)
         pause(0.5)
         if !(find({ $0.id == "tab-\(title)" && $0.type == .button })?.selected ?? false), let again = find({ $0.id == "tab-\(title)" && $0.type == .button }) { touch(again); pause(0.5) }

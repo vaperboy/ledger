@@ -200,7 +200,7 @@ final class ScreenShotsTests: FeatureTourCase {
     func openTab(_ title: String) -> Bool {
         clearPopups(4)
         let id: String = "tab-" + title
-        guard let t = find(wait: 5, { (h: Hit) -> Bool in h.type == .button && h.id == id }) else { return false }
+        guard let t = find(wait: 5, { (h: Hit) -> Bool in h.type == .button && h.id == id }) else { return title == "Startups" && openPhoneApp(title) }
         touch(t)
         pause(0.6)
         return true
