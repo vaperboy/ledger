@@ -552,14 +552,13 @@ final class GameStore {
         let paysDrops: Bool = !StoreSession.shared.isServerBacked
         dayTask = UIApplication.shared.beginBackgroundTask(withName: "ledger.day") { [weak self] in self?.endDayTask() }
         let generation: Int = gameGeneration
-        let local: HomeLocal = HomeLocal.current(start)
-        let seasonReady: Int = seasonRewardsReady()
         Task { @MainActor [weak self] in
-            let payload: DayTurnPayload = await Task.detached(priority: .userInitiated) {
-                DayTurnPayload.make(DayCompute.run(start, paysDrops: paysDrops), local: local, seasonReady: seasonReady)
-            }.value
+            let result: DayResult = await Task.detached(priority: .userInitiated) { DayCompute.run(start, paysDrops: paysDrops) }.value
             guard let self else { return }
             defer { self.endDayTask() }
+            guard generation == self.gameGeneration else { return }
+            let seasonReady: Int = self.seasonRewardsReady()
+            let payload: DayTurnPayload = await Task.detached(priority: .userInitiated) { await DayTurnPayload.make(result, seasonReady: seasonReady) }.value
             guard generation == self.gameGeneration else { return }
             self.arrive(payload)
             DispatchQueue.main.async { Perf.end(.dayAdvance, span) }
