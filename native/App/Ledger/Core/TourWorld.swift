@@ -169,7 +169,7 @@ enum TourWorld {
             let units: Int = max(first.listing.minOrder, min(first.row.need, SupplyGuards.effectiveCapacity(first.listing) - first.listing.committedUnits))
             let contract = SupplyContract(id: "C-tour-\(company.id)", buyerCompanyID: company.id, lineID: first.row.id, listingID: first.listing.id,
                                           supplierOwnerID: first.listing.ownerID, supplierName: first.listing.ownerName, unitsPerWeek: units,
-                                          startDay: today, unitFactor: first.listing.unitFactor, endDay: today + 56)
+                                          startDay: today, unitFactor: first.listing.unitFactor, generosity: .normal)
             let spend: Double = market.marketWeekly(e, companyID: company.id, lineID: first.row.id)
             if store.act({ $0.signPlayerSupplier(contract: contract, listing: first.listing, weeklyMarketSpend: spend) }) == true { signed = true }
         }
@@ -185,9 +185,7 @@ enum TourWorld {
                 let current: String? = market.service.contract(buyerCompanyID: company.id, lineID: row.id)?.listingID
                 for l in market.service.listings(lineID: row.id).reversed() where !sent && l.id != current && !l.stopped && !l.paused && l.stopsDay == nil
                     && e.playerSupplyAllowed(companyID: company.id, listing: l) && e.playerSupplyFit(companyID: company.id, listing: l, today: today) != .cannot {
-                    let room: Int = max(l.minOrder, SupplyGuards.effectiveCapacity(l) - l.committedUnits)
-                    let units: Int = min(SalesDesk.maxWeeklyUnits, max(l.minOrder, min(row.need, room)))
-                    let result: SettingResult? = store.act { $0.sendSupplyOffer(id: "O-tour-\(company.id)", companyID: company.id, listing: l, units: units, unitFactor: l.unitFactor, weeks: 8) }
+                    let result: SettingResult? = store.act { $0.sendSupplyOffer(id: "O-tour-\(company.id)", companyID: company.id, listing: l, generosity: .normal) }
                     if case .applied? = result { sent = true }
                 }
             }
@@ -198,11 +196,11 @@ enum TourWorld {
         guard let e = store.engine, let factory = e.state.companies.first(where: { $0.type == "factory" && $0.status == .open }),
               let product = e.salesDesk(companyID: factory.id)?.products.first else { return }
         _ = store.act { $0.setDeskPrice(companyID: factory.id, product: product.id, price: product.referencePrice) }
-        let orders: [(bot: Bot, quantity: Int, factor: Double)] = [(bots[1], 12, 0.97), (bots[4], 30, 0.9), (bots[5], 8, 1.02), (bots[6], 15, 0.95)]
+        let orders: [(bot: Bot, quantity: Int, generosity: SupplyGenerosity)] = [(bots[1], 12, .normal), (bots[4], 30, .generous), (bots[5], 8, .lean), (bots[6], 15, .normal)]
         var firstID: String?
         for o in orders {
             let request = DeskIncoming(id: "tour-order-\(o.bot.id)", kind: .supply, buyerKey: o.bot.id, buyerName: o.bot.name, buyerIsPlayer: true, product: product.id,
-                                       quantity: o.quantity, price: product.referencePrice * o.factor, weeks: 8)
+                                       quantity: o.quantity, price: product.referencePrice, generosity: o.generosity)
             let made: String? = store.act { $0.receiveDeskRequest(companyID: factory.id, request: request) } ?? nil
             if firstID == nil { firstID = made }
         }

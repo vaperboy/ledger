@@ -34,6 +34,8 @@ struct DeskInboxRow: Decodable, Equatable, Sendable {
     var units: Double
     var discount: Double
     var weeks: Int
+    var generosity: String?
+    var need: Int?
     var payWeeks: Int
     var reliability: Double
     var share: Double
@@ -46,6 +48,7 @@ protocol DeskService: AnyObject, Sendable {
     func acknowledge(_ ids: [String]) async throws
     func answer(requestID: String, action: String, counter: Double?) async throws
     func answerCounter(requestID: String, accept: Bool) async throws
+    func endSupply(requestID: String) async throws
 }
 
 final class MockDeskService: DeskService, @unchecked Sendable {
@@ -54,4 +57,5 @@ final class MockDeskService: DeskService, @unchecked Sendable {
     func acknowledge(_ ids: [String]) async throws {}
     func answer(requestID: String, action: String, counter: Double?) async throws {}
     func answerCounter(requestID: String, accept: Bool) async throws {}
+    func endSupply(requestID: String) async throws {}
 }

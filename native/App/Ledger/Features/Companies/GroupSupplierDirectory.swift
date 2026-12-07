@@ -6,20 +6,13 @@ import Businesses
 import Simulation
 
 struct SupplierDirectorySummary: ScreenSummary {
-    struct Match: Equatable, Sendable, Identifiable {
-        var id: String
-        var name: String
-        var detail: String
-        var logoID: String
-        var offered: Bool
-    }
-
     struct Need: Equatable, Sendable, Identifiable {
         var id: String
         var lineID: String
         var title: String
         var now: String?
-        var matches: [Match]
+        var waiting: Bool
+        var offered: Int
     }
 
     struct Line: Equatable, Sendable, Identifiable {
@@ -40,24 +33,12 @@ struct SupplierDirectorySummary: ScreenSummary {
             let needs: [Need] = e.supplyLines(companyID: c.id).flatMap { (g: SupplyGroup) -> [SupplyRow] in g.rows }
                 .filter { (r: SupplyRow) -> Bool in r.governed == nil && r.isGoods }
                 .map { (r: SupplyRow) -> Need in
-                    let listed: [SupplyListing] = market.service.listings(lineID: r.id)
-                        .filter { (l: SupplyListing) -> Bool in
-                            !l.paused && l.stopsDay == nil && e.playerSupplyAllowed(companyID: c.id, listing: l) && e.playerSupplyFit(companyID: c.id, listing: l, today: today) != .cannot
-                        }
-                        .sorted { (a: SupplyListing, b: SupplyListing) -> Bool in
-                            let aNear: Bool = a.country == c.countryCode
-                            let bNear: Bool = b.country == c.countryCode
-                            return aNear != bNear ? aNear : a.priceFactor < b.priceFactor
-                        }
-                    let sent: Set<String> = Set(open.filter { (o: SupplyOffers.Offer) -> Bool in o.lineID == r.id }.map { (o: SupplyOffers.Offer) -> String in o.listingID })
-                    let matches: [Match] = listed.prefix(1).map { (l: SupplyListing) -> Match in
-                        let name: String = l.companyName.isEmpty ? l.ownerName : l.companyName
-                        let detail: String = [l.ownerName, SupplyMarketWords.place(l), SupplyMarketWords.priceGap(l.priceFactor)]
-                            .filter { (t: String) -> Bool in !t.isEmpty && t != name }.joined(separator: " \u{00B7} ")
-                        return Match(id: l.id, name: name, detail: detail, logoID: l.logoID, offered: sent.contains(l.id))
-                    }
+                    let offered: Int = market.service.listings(lineID: r.id).filter { (l: SupplyListing) -> Bool in
+                        !l.paused && l.stopsDay == nil && e.playerSupplyAllowed(companyID: c.id, listing: l) && e.playerSupplyFit(companyID: c.id, listing: l, today: today) != .cannot
+                    }.count
                     let now: String? = r.now.flatMap { (o: SupplyOfferRow) -> String? in o.isNone ? nil : o.name }
-                    return Need(id: "\(c.id).\(r.id)", lineID: r.id, title: r.title, now: now, matches: matches)
+                    return Need(id: "\(c.id).\(r.id)", lineID: r.id, title: r.title, now: now,
+                                waiting: open.contains { (o: SupplyOffers.Offer) -> Bool in o.lineID == r.id }, offered: offered)
                 }
             return Line(id: c.id, name: c.name, crest: EmpireArt.company(c.id, in: e), needs: needs)
         }
@@ -71,14 +52,6 @@ struct GroupSupplierDirectory: View {
     var embedded: Bool = false
     @State private var pending: PendingAction?
     @State private var wantsShared: Bool = false
-    @State private var offering: OfferTarget?
-
-    struct OfferTarget: Identifiable, Equatable {
-        var companyID: Int
-        var lineID: String
-        var listingID: String
-        var id: String { "\(companyID).\(lineID).\(listingID)" }
-    }
 
     var body: some View {
         if let e = store.engine {
@@ -92,12 +65,6 @@ struct GroupSupplierDirectory: View {
                 }
             }
             .mbConfirm($pending)
-            .mbSheet(item: $offering) { (t: OfferTarget) in
-                SupplierPopup(companyID: t.companyID, subject: .line(t.lineID), onClose: { offering = nil }, onOpenOwner: { (ref: SupplierOwnerRef) in
-                    offering = nil
-                    store.push(.supplierOwner(ref))
-                }, startingWith: t.listingID).environment(store)
-            }
             .task { market.sync(store) }
         }
     }
@@ -157,36 +124,20 @@ struct GroupSupplierDirectory: View {
     }
 
     private func need(_ c: SupplierDirectorySummary.Line, _ n: SupplierDirectorySummary.Need) -> some View {
-        VStack(alignment: .leading, spacing: MB.Space.s) {
-            Button {
-                MBHaptics.play(.tick)
-                store.push(.supplier(c.id, SupplierSubject.line(n.lineID).id))
-            } label: {
-                MBRow(title: n.title, subtitle: n.now ?? "No supplier yet", chevron: true)
-            }
-            .buttonStyle(MBRowButtonStyle())
-            .accessibilityIdentifier("group-supply-line-\(n.id)")
-            if n.matches.isEmpty {
-                Text("No player or bot lists this yet.").mbText(.caption, color: MB.inkSoft)
-            }
-            ForEach(n.matches) { (m: SupplierDirectorySummary.Match) in match(c, n, m) }
+        Button {
+            MBHaptics.play(.tick)
+            store.push(.supplier(c.id, SupplierSubject.line(n.lineID).id))
+        } label: {
+            MBRow(title: n.title, subtitle: subtitle(n), chevron: true)
         }
+        .buttonStyle(MBRowButtonStyle())
+        .accessibilityIdentifier("group-supply-line-\(n.id)")
     }
 
-    private func match(_ c: SupplierDirectorySummary.Line, _ n: SupplierDirectorySummary.Need, _ m: SupplierDirectorySummary.Match) -> some View {
-        VStack(alignment: .leading, spacing: MB.Space.s) {
-            MBRow(title: m.name, subtitle: m.detail.isEmpty ? nil : m.detail, leading: { SupplierLogo(logoID: m.logoID, name: m.name) })
-            if m.offered {
-                MBStatusPill(text: "Offer sent", state: .live)
-            } else {
-                Button("Send weekly offer") {
-                    MBHaptics.play(.tick)
-                    offering = OfferTarget(companyID: c.id, lineID: n.lineID, listingID: m.id)
-                }
-                .buttonStyle(MBSecondaryButtonStyle(size: .regular))
-                .accessibilityIdentifier("group-supply-offer-\(c.id)-\(m.id)")
-            }
-        }
-        .padding(.leading, MB.Space.l)
+    private func subtitle(_ n: SupplierDirectorySummary.Need) -> String {
+        if let now = n.now { return now }
+        if n.waiting { return "Offer sent \u{00B7} waiting for an answer" }
+        if n.offered == 0 { return "No supplier yet \u{00B7} open market price" }
+        return "No supplier yet \u{00B7} \(n.offered) \(n.offered == 1 ? "supplier" : "suppliers") to ask"
     }
 }

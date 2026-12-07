@@ -95,34 +95,27 @@ final class SupabaseSupplyMarketService: SupplyMarketService, @unchecked Sendabl
     func sendOffer(_ draft: SupplyOfferDraft, today: Int) async throws -> String {
         guard serverAuthoritative else { throw OnlineError.notSignedIn }
         guard let l = listing(draft.listingID), SupabaseSupply.isServerListing(l.id) else { throw OnlineError.notFound }
-        let currency: String? = lock.withLock { currencyOf[l.id] }
-        guard let currency, let base = marketPrice(currency: currency) else { throw OnlineError.busy }
         let params: [String: Any] = [
-            "p_kind": "supply", "p_seller": l.ownerID, "p_seller_key": l.companyKey, "p_buyer_key": SupabaseSupply.companyKey(draft.buyerCompanyID), "p_product": draft.lineID,
-            "p_quantity": draft.units, "p_price": (base * draft.unitFactor * 100).rounded() / 100, "p_units": 0, "p_discount": 0, "p_weeks": draft.weeks, "p_pay": 0,
-            "p_reliability": 0.8, "p_share": 0, "p_trade": "",
+            "p_seller": l.ownerID, "p_seller_key": l.companyKey, "p_buyer_key": SupabaseSupply.companyKey(draft.buyerCompanyID), "p_line": draft.lineID,
+            "p_need": draft.need, "p_generosity": draft.generosity.rawValue,
         ]
-        let data: Data = try await online.rpcData("send_desk_request", params)
+        let data: Data = try await online.rpcData("send_supply_offer", params)
         return try await online.decode(String.self, data)
     }
 
-    func answerCounter(offerID: String, accept: Bool) async throws -> Bool {
-        guard SupabaseSupply.isServerListing(offerID) else { throw OnlineError.notFound }
-        let data: Data = try await online.rpcData("accept_desk_counter", ["p_request": offerID, "p_accept": accept])
-        kick(now: true)
-        let status: String = (try? await online.decode(DeskAnswerRow.self, data))?.status ?? ""
-        return !accept || status == "accepted"
-    }
-
-    func postWant(_ draft: SupplyWantDraft, currency: String) async throws {
-        guard let base = marketPrice(currency: currency) else { throw OnlineError.busy }
-        let params: [String: Any] = ["p_buyer_key": SupabaseSupply.companyKey(draft.buyerCompanyID), "p_line": draft.lineID, "p_currency": currency, "p_units": draft.units,
-                                     "p_price": (base * draft.unitFactor * 100).rounded() / 100, "p_weeks": draft.weeks]
-        _ = try await online.rpcData("post_supply_want", params)
-    }
-
-    func withdrawWant(buyerCompanyID: Int, lineID: String) async throws {
-        _ = try await online.rpcData("withdraw_supply_want", ["p_buyer_key": SupabaseSupply.companyKey(buyerCompanyID), "p_line": lineID])
+    func changeOrders(buyerCompanyID: Int, lineID: String, need: Int, generosity: SupplyGenerosity) async throws {
+        guard let c = contract(buyerCompanyID: buyerCompanyID, lineID: lineID), SupabaseSupply.isServerListing(c.listingID) else { return }
+        let params: [String: Any] = ["p_buyer_key": SupabaseSupply.companyKey(buyerCompanyID), "p_line": lineID, "p_need": need, "p_generosity": generosity.rawValue]
+        let data: Data = try await online.rpcData("update_supply_contract", params)
+        let row: SupplyContractRow = try await online.decode(SupplyContractRow.self, data)
+        lock.withLock {
+            guard let k = contracts.firstIndex(where: { (x: SupplyContract) -> Bool in x.id == c.id }) else { return }
+            let diff: Int = row.unitsPerWeek - contracts[k].unitsPerWeek
+            contracts[k].unitsPerWeek = row.unitsPerWeek
+            contracts[k].generosity = generosity
+            if let j = rows.firstIndex(where: { (l: SupplyListing) -> Bool in l.id == c.listingID }) { rows[j].committedUnits = max(0, rows[j].committedUnits + diff) }
+        }
+        onChange?()
     }
 
     func newContracts(today: Int) -> [SupplyContract] {
@@ -133,12 +126,10 @@ final class SupabaseSupplyMarketService: SupplyMarketService, @unchecked Sendabl
                 guard let id = OnlineSettlements.companyID(fromKey: a.buyerCompanyKey), let l = rows.first(where: { (x: SupplyListing) -> Bool in SupabaseSupply.same(x.id, a.listingID) }) else { continue }
                 let known: Bool = contracts.contains { (c: SupplyContract) -> Bool in c.buyerCompanyID == id && c.lineID == a.lineID && SupabaseSupply.same(c.listingID, a.listingID) }
                 if known || toEnd.contains(Self.dealKey(a)) { continue }
-                let start: Date = a.signedAt ?? Date()
-                let weeks: Int = a.endsAt.map { (end: Date) -> Int in max(1, Int((end.timeIntervalSince(start) / 604_800).rounded())) } ?? 0
                 let day: Int = today
                 let c = SupplyContract(id: a.id, buyerCompanyID: id, lineID: a.lineID, listingID: l.id, supplierOwnerID: a.supplierOwnerID, supplierName: a.supplierName,
                                        unitsPerWeek: a.unitsPerWeek, startDay: day, unitFactor: SupabaseSupply.factor(price: a.unitPrice, currency: currencyOf[l.id] ?? "", market: marketPrices),
-                                       endDay: weeks > 0 ? day + weeks * 7 : nil)
+                                       generosity: SupplyGenerosity.of(a.generosity ?? ""))
                 contracts.append(c)
                 if let j = rows.firstIndex(where: { (x: SupplyListing) -> Bool in x.id == l.id }) { rows[j].committedUnits += a.unitsPerWeek }
                 out.append(c)

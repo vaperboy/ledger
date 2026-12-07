@@ -134,9 +134,10 @@ final class BalanceAuditTests: XCTestCase {
 
     func testTheLastStockCannotGoToTwoBuyers() throws {
         var (e, id) = try supplyGame()
-        XCTAssertFalse(e.signPlayerSupplier(contract: supplyContract("full", buyer: id, units: 20), listing: listing("full", committed: 290), weeklyMarketSpend: 100_000))
+        XCTAssertFalse(e.signPlayerSupplier(contract: supplyContract("full", buyer: id, units: 20), listing: listing("full", committed: 295), weeklyMarketSpend: 100_000))
         XCTAssertFalse(e.signPlayerSupplier(contract: supplyContract("small", buyer: id, units: 5), listing: listing("small"), weeklyMarketSpend: 100_000))
-        XCTAssertTrue(e.signPlayerSupplier(contract: supplyContract("fits", buyer: id, units: 20), listing: listing("fits", committed: 280), weeklyMarketSpend: 100_000))
+        XCTAssertTrue(e.signPlayerSupplier(contract: supplyContract("last", buyer: id, units: 20), listing: listing("last", committed: 290), weeklyMarketSpend: 100_000))
+        XCTAssertEqual(e.playerSupplyContracts.first { $0.listingID == "last" }?.unitsPerWeek, 10, "held to what the supplier has left")
     }
 
     func testASupplierThatReportsNothingForThreeWeeksLosesTheContractAndTheBuyerIsWarned() throws {

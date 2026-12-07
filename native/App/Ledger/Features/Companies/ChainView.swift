@@ -32,7 +32,7 @@ struct ChainView: View {
             ChainStaffShortages(engine: e, chainID: sum.id)
             ExecutivePosts(engine: e, chainID: sum.id)
             NavigationLink { ChainRulesScreen(chainID: sum.id) } label: {
-                MBRow(title: "Chain rules", subtitle: "Prices, ordering, pay and marketing for every store", chevron: true) {
+                MBRow(title: "Chain rules", subtitle: "Prices, pay and marketing for every store", chevron: true) {
                     MBIconView(.settings, size: 20, color: MB.brass).frame(width: 36, height: 36).mbWell()
                 }
             }
@@ -531,7 +531,6 @@ struct ChainRulesSection: View {
                 Text("\(b.name) has co-owners, so a rule change is a proposal the owners vote on.").mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
             }
             rule("Prices") { priceRule }
-            rule("Ordering") { orderingRule }
             rule("Pay") { payRule }
             rule("Marketing") { marketingRule }
             knobRules
@@ -560,16 +559,6 @@ struct ChainRulesSection: View {
             apply(.price(v), label)
         })
         return MBSegmented(selection: binding, items: levels, title: { names[levels.firstIndex(of: $0) ?? 1] }, style: .tabs, label: "Prices")
-    }
-
-    private var orderingRule: some View {
-        let names: [String] = ["Lean", "Balanced", "Generous"]
-        let binding = Binding<Int>(get: { rules["stockPol"].int }, set: { (v: Int) in
-            let label: String = "Chain ordering rule: \(names[min(2, max(0, v))].lowercased())"
-            if propose("stock", number: Double(v), label: label) { return }
-            apply(.stockPolicy(v), label)
-        })
-        return MBSegmented(selection: binding, items: [0, 1, 2], title: { names[$0] }, style: .tabs, label: "Ordering")
     }
 
     private var payRule: some View {

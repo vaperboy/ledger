@@ -13,7 +13,7 @@ enum FirstRunFlags {
 enum CoachStop: Hashable {
     case nextDay, homeCompany, dayResult
     case firstItemRow, itemPrice
-    case manageStock, manageEquipment, teamHire
+    case manageEquipment, teamHire
     case tabBar, customTab, tabItem(String)
     case groupCard
     case companyTabs
@@ -86,14 +86,6 @@ enum CoachTours {
                 CoachMark(stop: .firstItemRow, text: "Tap your product to price it."),
                 CoachMark(stop: .companyTabs, text: "Tap Sales to find your product."),
                 CoachMark(stop: .homeCompany, text: "Open your company to set a price."),
-                CoachMark(stop: home, text: "Go Home, then open your company."),
-                CoachMark(stop: .back, text: "Go back, then open your company."),
-            ]
-        case .buyStock:
-            return [
-                CoachMark(stop: .manageStock, text: "Tap Stock to choose how much to buy."),
-                CoachMark(stop: .companyTabs, text: "Tap Manage to find your stock."),
-                CoachMark(stop: .homeCompany, text: "Open your company to buy stock."),
                 CoachMark(stop: home, text: "Go Home, then open your company."),
                 CoachMark(stop: .back, text: "Go back, then open your company."),
             ]

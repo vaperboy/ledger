@@ -24,6 +24,7 @@ enum MiscWeekly {
         Press.weekly(&s, data: data)
         WeatherEvents.weekly(&s, data: data)
         PlayerSupply.weekly(&s)
+        PlayerSupply.retune(&s, data: data)
         StockInsurance.weekly(&s, data: data)
         SaveTrim.weekly(&s)
     }

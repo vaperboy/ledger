@@ -12,13 +12,8 @@ struct SalesDeskSheetContent: View {
 
     var body: some View {
         let summary: SalesDeskPageSummary? = store.summary("desk.\(companyID)") { (e: GameEngine) -> SalesDeskPageSummary? in SalesDeskPageSummary.build(e, companyID: companyID) }.flatMap { $0 }
-        if let e = store.engine, let co = e.state.company(companyID), let summary {
-            let cur: Currency = e.currency(for: co)
+        if let e = store.engine, e.state.company(companyID) != nil, let summary {
             switch sheet {
-            case .price(let id):
-                if let p = summary.prices.first(where: { $0.id == id }) { DeskPriceSheet(companyID: companyID, price: p, currency: cur, done: { close?() }) }
-            case .counter(let id):
-                if let o = summary.orders.first(where: { $0.id == id }) { DeskCounterSheet(companyID: companyID, order: o, currency: cur, done: { close?() }) }
             case .rules:
                 DeskRulesSheet(companyID: companyID, rules: summary.rules, buyers: summary.buyers, done: { close?() })
             case .manager:
@@ -66,6 +61,8 @@ struct DeskPriceSheet: View {
             }
             MBField(text: $text, suffix: "a crate", isAmount: true)
                 .accessibilityIdentifier("desk-price-field")
+            Text("Buyers who ask you for supply pay this price. A change reaches every running supply.").mbText(.caption, color: MB.inkSoft)
+                .fixedSize(horizontal: false, vertical: true)
             Button { save() } label: { Text(price.list == nil ? "List it" : "Save price").frame(maxWidth: .infinity) }
                 .buttonStyle(MBPrimaryButtonStyle(size: .regular))
                 .accessibilityIdentifier("desk-price-save")
@@ -96,51 +93,12 @@ struct DeskPriceSheet: View {
     }
 }
 
-struct DeskCounterSheet: View {
-    @Environment(GameStore.self) var store
-    var companyID: Int
-    var order: SalesDeskPageSummary.Order
-    var currency: Currency
-    var done: () -> Void
-    @State private var text = ""
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: MB.Space.l) {
-            Text("\(order.buyer) · \(DeskCrates.text(order.quantity)) of \(order.product)").mbText(.cardTitle)
-            VStack(spacing: 0) {
-                MBRow(title: "They offer") { MBMoney(amount: order.offered, currency: currency, role: .rowFigure) }
-                if let listed = order.listed {
-                    MBRow(title: "Your price") { MBMoney(amount: listed, currency: currency, role: .rowFigure) }
-                }
-            }
-            MBField(text: $text, suffix: "a crate", isAmount: true)
-                .accessibilityIdentifier("desk-counter-field")
-            Button { send() } label: { Text("Send counter").frame(maxWidth: .infinity) }
-                .buttonStyle(MBPrimaryButtonStyle(size: .regular))
-                .accessibilityIdentifier("desk-counter-send")
-        }
-        .onAppear { if text.isEmpty { text = DeskAmount.local(order.listed ?? order.offered, currency) } }
-    }
-
-    private func send() {
-        guard let value = DeskAmount.parsed(text, currency) else { return }
-        let id: String = order.id
-        let result: GameEngine.ActionResult? = store.act { (e: inout GameEngine) -> GameEngine.ActionResult in e.counterDeskRequest(companyID: companyID, requestID: id, price: value) }
-        switch result {
-        case .done?: done()
-        case .refused(let why)?: MBHaptics.play(.refuse); store.show(why, tone: "warn")
-        case nil: break
-        }
-    }
-}
-
 struct DeskRulesSheet: View {
     @Environment(GameStore.self) var store
     var companyID: Int
     var rules: DeskRules
     var buyers: [SalesDeskPageSummary.Buyer]
     var done: () -> Void
-    @State private var floor = 90.0
     @State private var share = 100.0
     @State private var priority: Set<String> = []
     @State private var loaded = false
@@ -148,9 +106,6 @@ struct DeskRulesSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.l) {
             VStack(spacing: 0) {
-                MBRow(title: "Accept from", subtitle: "Share of your list price") {
-                    MBStepper(value: $floor, range: (DeskRules.floorRange.lowerBound * 100)...(DeskRules.floorRange.upperBound * 100), step: 5, unit: "%", label: "Lowest price share")
-                }
                 MBRow(title: "Most for one buyer", subtitle: "Share of stock when short") {
                     MBStepper(value: $share, range: (DeskRules.shareRange.lowerBound * 100)...(DeskRules.shareRange.upperBound * 100), step: 10, unit: "%", label: "Largest buyer share")
                 }
@@ -176,7 +131,6 @@ struct DeskRulesSheet: View {
         .onAppear {
             guard !loaded else { return }
             loaded = true
-            floor = (rules.minPriceShare * 100).rounded()
             share = (rules.maxBuyerShare * 100).rounded()
             priority = Set(rules.priorityBuyers)
         }
@@ -184,7 +138,7 @@ struct DeskRulesSheet: View {
 
     private func save() {
         let ordered: [String] = buyers.map(\.id).filter { priority.contains($0) }
-        let next = DeskRules(minPriceShare: floor / 100, priorityBuyers: ordered, maxBuyerShare: share / 100)
+        let next = DeskRules(priorityBuyers: ordered, maxBuyerShare: share / 100)
         let result: GameEngine.ActionResult? = store.act { (e: inout GameEngine) -> GameEngine.ActionResult in e.setDeskRules(companyID: companyID, rules: next) }
         switch result {
         case .done?: store.saved("manager rules"); done()
@@ -226,5 +180,59 @@ struct DeskManagerSheet: View {
         case .refused(let why)?: store.show(why, tone: "warn")
         case nil: break
         }
+    }
+}
+
+struct YourPricesSheet: View {
+    @Environment(GameStore.self) var store
+    var companyID: Int
+    @State private var editing: String?
+
+    var body: some View {
+        let summary: SalesDeskPageSummary? = store.summary("desk.\(companyID)") { (e: GameEngine) -> SalesDeskPageSummary? in SalesDeskPageSummary.build(e, companyID: companyID) }.flatMap { $0 }
+        if let e = store.engine, let co = e.state.company(companyID), let summary {
+            let cur: Currency = e.currency(for: co)
+            if let id = editing, let p = summary.prices.first(where: { $0.id == id }) {
+                VStack(alignment: .leading, spacing: MB.Space.m) {
+                    DeskPriceSheet(companyID: companyID, price: p, currency: cur, done: { editing = nil })
+                    Button("Back") { editing = nil }
+                        .buttonStyle(MBQuietButtonStyle(textOnly: true))
+                        .accessibilityIdentifier("prices-back")
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                list(summary, cur, co)
+            }
+        }
+    }
+
+    private func list(_ s: SalesDeskPageSummary, _ cur: Currency, _ co: Company) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.m) {
+            Text("You set the price. Buyers ask for supply at this price, and running supplies follow it.").mbText(.caption, color: MB.inkSoft)
+                .fixedSize(horizontal: false, vertical: true)
+            VStack(spacing: 0) {
+                ForEach(Array(s.prices.enumerated()), id: \.element.id) { (n: Int, p: SalesDeskPageSummary.Price) in
+                    if n > 0 { MBHairline().padding(.leading, MBRowMetrics.separatorInset) }
+                    Button { editing = p.id } label: {
+                        MBRow(title: p.name, subtitle: "\(DeskCrates.text(p.weeklyOutput)) a week \u{00B7} \(p.free) free", chevron: true, leading: {
+                            ProductPicture(keys: ProductArt.keys(co, name: p.name), name: p.name)
+                        }, trailing: {
+                            if let list = p.list {
+                                VStack(alignment: .trailing, spacing: MB.Space.xxs) {
+                                    MBMoney(amount: list, currency: cur, role: .rowFigure)
+                                    Text("a crate").mbText(.caption, color: MB.inkSoft)
+                                }
+                            } else {
+                                Text("Not listed").mbText(.caption, color: MB.inkSoft)
+                            }
+                        })
+                    }
+                    .buttonStyle(MBRowButtonStyle())
+                    .accessibilityIdentifier("desk-price-\(p.id)")
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityIdentifier("your-prices")
     }
 }

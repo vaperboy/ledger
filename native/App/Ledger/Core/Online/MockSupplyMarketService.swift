@@ -13,7 +13,6 @@ final class MockSupplyMarketService: SupplyMarketService {
     private var processedWeek: Int?
     private var counter = 0
     private var queued: [(id: String, draft: SupplyOfferDraft, week: Int)] = []
-    private var countered: [String: SupplyOfferDraft] = [:]
     private var pendingBooked: [SupplyMarketEvent] = []
 
     let buyerLinkKeys: Set<String> = ["me"]
@@ -145,15 +144,16 @@ final class MockSupplyMarketService: SupplyMarketService {
         return id
     }
 
-    func answerCounter(offerID: String, accept: Bool) async throws -> Bool {
-        guard let draft = countered.removeValue(forKey: offerID) else { return false }
-        guard accept else { return true }
-        return sign(draft, offerID: offerID, today: processedWeek.map { $0 * 7 } ?? 0) != nil
+    func changeOrders(buyerCompanyID: Int, lineID: String, need: Int, generosity: SupplyGenerosity) async throws {
+        guard let k = contracts.firstIndex(where: { $0.buyerCompanyID == buyerCompanyID && $0.lineID == lineID }),
+              let i = all.firstIndex(where: { $0.id == contracts[k].listingID }) else { return }
+        let room: Int = SupplyGuards.effectiveCapacity(all[i]) - all[i].committedUnits + contracts[k].unitsPerWeek
+        let units: Int = max(all[i].minOrder, min(room, generosity.units(need: need)))
+        all[i].committedUnits += units - contracts[k].unitsPerWeek
+        contracts[k].unitsPerWeek = units
+        contracts[k].generosity = generosity
+        onChange?()
     }
-
-    func postWant(_ draft: SupplyWantDraft, currency: String) async throws {}
-
-    func withdrawWant(buyerCompanyID: Int, lineID: String) async throws {}
 
     private func sign(_ d: SupplyOfferDraft, offerID: String, today: Int) -> SupplyContract? {
         guard let l = listing(d.listingID), let i = all.firstIndex(where: { $0.id == d.listingID }) else { return nil }
@@ -162,7 +162,7 @@ final class MockSupplyMarketService: SupplyMarketService {
         if let old = contract(buyerCompanyID: d.buyerCompanyID, lineID: d.lineID) { release(old) }
         counter += 1
         let c = SupplyContract(id: "C\(counter)", buyerCompanyID: d.buyerCompanyID, lineID: d.lineID, listingID: d.listingID, supplierOwnerID: l.ownerID, supplierName: l.ownerName,
-                               unitsPerWeek: d.units, startDay: today, unitFactor: d.unitFactor, endDay: today + d.weeks * 7)
+                               unitsPerWeek: d.units, startDay: today, unitFactor: l.unitFactor, generosity: d.generosity)
         contracts.append(c)
         all[i].committedUnits += d.units
         pendingBooked.append(SupplyMarketEvent.answered(SupplyOfferAnswer(offerID: offerID, kind: .accepted(c))))
@@ -174,13 +174,7 @@ final class MockSupplyMarketService: SupplyMarketService {
         guard let l = listing(q.draft.listingID) else { return .answered(SupplyOfferAnswer(offerID: q.id, kind: .declined)) }
         let d: SupplyOfferDraft = q.draft
         let fits: Bool = SupplyGuards.availability(l, buyerLinkKeys: buyerLinkKeys, units: d.units, today: today).message == nil && d.units <= SupplyGuards.effectiveCapacity(l) - l.committedUnits
-        if !fits || d.unitFactor < l.unitFactor * 0.85 { return .answered(SupplyOfferAnswer(offerID: q.id, kind: .declined)) }
-        if d.unitFactor < l.unitFactor * 0.97 {
-            var counterDraft: SupplyOfferDraft = d
-            counterDraft.unitFactor = l.unitFactor
-            countered[q.id] = counterDraft
-            return .answered(SupplyOfferAnswer(offerID: q.id, kind: .countered(SupplyOffers.Counter(unitFactor: l.unitFactor, units: d.units, weeks: d.weeks))))
-        }
+        if !fits { return .answered(SupplyOfferAnswer(offerID: q.id, kind: .declined)) }
         _ = sign(d, offerID: q.id, today: today)
         return nil
     }

@@ -5,41 +5,23 @@ import Simulation
 @testable import Businesses
 
 final class SalesDeskTests: XCTestCase {
-    private func request(_ id: String, buyer: String, qty: Int, price: Double, weeks: Int = 8, week: Int = 1) -> DeskRequest {
-        DeskRequest(id: id, buyerKey: buyer, buyerName: buyer, product: "parts", quantity: qty, offered: price, weeks: weeks, receivedWeek: week)
+    private func request(_ id: String, buyer: String, qty: Int, price: Double, week: Int = 1) -> DeskRequest {
+        DeskRequest(id: id, buyerKey: buyer, buyerName: buyer, product: "parts", quantity: qty, offered: price, receivedWeek: week)
     }
 
-    func testManagerAcceptsAtOrAboveTheMinimumPrice() {
-        let r = request("a", buyer: "x", qty: 10, price: 90)
-        XCTAssertEqual(SalesDesk.managerAnswer(r, listPrice: 100, rules: DeskRules(minPriceShare: 0.9), room: 10), .accept)
-    }
-
-    func testManagerCountersJustBelowTheMinimumAndDeclinesFarBelow() {
-        let rules = DeskRules(minPriceShare: 0.9)
-        XCTAssertEqual(SalesDesk.managerAnswer(request("a", buyer: "x", qty: 10, price: 80), listPrice: 100, rules: rules, room: 10), .counter(90))
-        XCTAssertEqual(SalesDesk.managerAnswer(request("b", buyer: "x", qty: 10, price: 50), listPrice: 100, rules: rules, room: 10), .decline)
-    }
-
-    func testManagerGivesPriorityBuyersAnAllowance() {
-        let rules = DeskRules(minPriceShare: 0.9, priorityBuyers: ["x"])
-        XCTAssertEqual(SalesDesk.managerAnswer(request("a", buyer: "x", qty: 10, price: 86), listPrice: 100, rules: rules, room: 10), .accept)
-        XCTAssertEqual(SalesDesk.managerAnswer(request("b", buyer: "y", qty: 10, price: 86), listPrice: 100, rules: rules, room: 10), .counter(90))
-    }
-
-    func testManagerDeclinesWhatTheOutputCannotCover() {
-        XCTAssertEqual(SalesDesk.managerAnswer(request("a", buyer: "x", qty: 11, price: 100), listPrice: 100, rules: DeskRules(), room: 10), .decline)
-        XCTAssertEqual(SalesDesk.managerAnswer(request("b", buyer: "x", qty: 10, price: 100), listPrice: 100, rules: DeskRules(), room: 10), .accept)
+    func testManagerAcceptsWhatTheOutputCoversAndDeclinesTheRest() {
+        XCTAssertEqual(SalesDesk.managerAnswer(request("a", buyer: "x", qty: 11, price: 100), room: 10), .decline)
+        XCTAssertEqual(SalesDesk.managerAnswer(request("b", buyer: "x", qty: 10, price: 100), room: 10), .accept)
     }
 
     func testRulesAreClamped() {
-        let r = DeskRules(minPriceShare: 9, maxBuyerShare: 0)
-        XCTAssertEqual(r.minPriceShare, 1.5)
-        XCTAssertEqual(r.maxBuyerShare, 0.1)
+        XCTAssertEqual(DeskRules(maxBuyerShare: 0).maxBuyerShare, 0.1)
+        XCTAssertEqual(DeskRules(maxBuyerShare: 3).maxBuyerShare, 1)
     }
 
     func testRequestRoundTripsThroughJSON() {
-        let r = DeskRequest(id: "7-1", buyerKey: "k", buyerName: "Shop", buyerCompanyID: 3, product: "parts", quantity: 12, offered: 9.5, counter: 11, weeks: 8,
-                            receivedWeek: 4, endWeek: 12, status: .countered)
+        let r = DeskRequest(id: "7-1", buyerKey: "k", buyerName: "Shop", buyerCompanyID: 3, product: "parts", quantity: 12, offered: 9.5, generosity: .generous,
+                            receivedWeek: 4, startWeek: 5, endWeek: nil, status: .accepted)
         XCTAssertEqual(DeskRequest(json: r.json), r)
     }
 
@@ -83,8 +65,8 @@ final class SalesDeskTests: XCTestCase {
         return try XCTUnwrap(e.salesDesk(companyID: id)?.products.first)
     }
 
-    private func offer(_ id: String, _ product: DeskProduct, quantity: Int = 1, price: Double? = nil, weeks: Int = 8) -> DeskIncoming {
-        DeskIncoming(id: id, kind: .supply, buyerKey: "u1:own.4", buyerName: "Far Shop", product: product.id, quantity: quantity, price: price ?? (product.listPrice ?? product.referencePrice), weeks: weeks)
+    private func offer(_ id: String, _ product: DeskProduct, quantity: Int = 1, generosity: SupplyGenerosity = .normal) -> DeskIncoming {
+        DeskIncoming(id: id, kind: .supply, buyerKey: "u1:own.4", buyerName: "Far Shop", product: product.id, quantity: quantity, price: 1, generosity: generosity)
     }
 
     func testPriceListDrivesPublishedOffers() throws {
@@ -133,34 +115,57 @@ final class SalesDeskTests: XCTestCase {
         XCTAssertEqual(e.setDeskManager(companyID: id, personID: -123456), .refused("Hire this person into the company first."))
     }
 
-    func testReceivedOfferPostsOneDecisionAndAnsweringCountersIt() throws {
+    func testARequestAsksAtTheSuppliersOwnPriceWithAcceptOrDecline() throws {
         var (e, id) = try factory()
         let product = try listed(&e, id)
-        let rid = try XCTUnwrap(e.receiveDeskRequest(companyID: id, request: offer("srv-1", product, price: product.referencePrice * 0.6)))
+        let rid = try XCTUnwrap(e.receiveDeskRequest(companyID: id, request: offer("srv-1", product, quantity: 24, generosity: .normal)))
+        let r = try XCTUnwrap(e.deskRequest(companyID: id, requestID: rid))
+        XCTAssertEqual(r.unitPrice, product.listPrice, "the buyer cannot set the price")
+        XCTAssertEqual(r.generosity, .normal)
         let message = try XCTUnwrap(e.state.inbox.first { $0.actionID == SalesDesk.action && $0.companyID == id })
         XCTAssertEqual(message.status, "open")
-        XCTAssertEqual(message.options.count, 3)
-        XCTAssertTrue(e.answerDecision(messageID: message.id, option: 1).applied)
-        XCTAssertEqual(SalesDesk.requests(e.state, companyID: id).first { $0.id == rid }?.status, .countered)
-        XCTAssertEqual(e.deskReplies.map { $0.reply }, [.counter(product.listPrice ?? 0)])
+        XCTAssertEqual(message.options.count, 2)
+        XCTAssertTrue(message.title.hasPrefix("Far Shop asks you for about 24 "))
+        XCTAssertTrue(message.title.hasSuffix(" a week at your price, Normal orders"))
+        XCTAssertTrue(e.answerDecision(messageID: message.id, option: 0).applied)
+        XCTAssertEqual(e.deskRequest(companyID: id, requestID: rid)?.status, .accepted)
+        XCTAssertEqual(e.deskReplies.map { $0.reply }, [.accept])
     }
 
-    func testAcceptingSignsTheOfferForItsLengthAndUsesUpTheOutput() throws {
+    func testAcceptingStartsAnOpenEndedSupplyThatUsesUpTheOutput() throws {
         var (e, id) = try factory()
         let product = try listed(&e, id)
         let all = product.weeklyOutput
         XCTAssertGreaterThan(all, 1)
         let week = e.state.week
-        XCTAssertEqual(e.receiveDeskRequest(companyID: id, request: offer("srv-1", product, quantity: all - 1, weeks: 6)), "srv-1")
+        XCTAssertEqual(e.receiveDeskRequest(companyID: id, request: offer("srv-1", product, quantity: all - 1)), "srv-1")
         XCTAssertEqual(e.acceptDeskRequest(companyID: id, requestID: "srv-1"), .done)
         let signed = try XCTUnwrap(e.deskRequest(companyID: id, requestID: "srv-1"))
         XCTAssertEqual(signed.status, .accepted)
-        XCTAssertEqual(signed.endWeek, week + 6)
+        XCTAssertEqual(signed.startWeek, week)
+        XCTAssertNil(signed.endWeek, "no end date")
         XCTAssertEqual(e.deskReplies.map { $0.reply }, [.accept])
         let after = try XCTUnwrap(e.salesDesk(companyID: id)?.products.first)
         XCTAssertEqual(after.committed, all - 1)
         XCTAssertEqual(after.free, 1)
         XCTAssertEqual(e.salesDesk(companyID: id)?.freeUnits, 1)
+        for _ in 0..<(20 * 7) { e.nextDay() }
+        XCTAssertEqual(e.deskRequest(companyID: id, requestID: "srv-1")?.status, .accepted, "it runs until one side ends it")
+    }
+
+    func testTheSupplierCanEndARunningSupplyAndItsNewPriceReachesEveryBuyer() throws {
+        var (e, id) = try factory()
+        let product = try listed(&e, id)
+        XCTAssertNotNil(e.receiveDeskRequest(companyID: id, request: offer("srv-1", product, quantity: 2)))
+        XCTAssertEqual(e.acceptDeskRequest(companyID: id, requestID: "srv-1"), .done)
+        let newPrice = (product.referencePrice * 1.2).rounded()
+        XCTAssertEqual(e.setDeskPrice(companyID: id, product: product.id, price: newPrice), .done)
+        XCTAssertEqual(e.deskRequest(companyID: id, requestID: "srv-1")?.unitPrice, newPrice)
+        XCTAssertEqual(e.endDeskSupply(companyID: id, requestID: "srv-1"), .done)
+        XCTAssertEqual(e.deskRequest(companyID: id, requestID: "srv-1")?.status, .ended)
+        XCTAssertEqual(e.deskReplies.map { $0.reply }, [.accept, .end])
+        XCTAssertEqual(e.salesDesk(companyID: id)?.products.first?.committed, 0)
+        XCTAssertEqual(e.endDeskSupply(companyID: id, requestID: "srv-1"), .refused("That supply is not running."))
     }
 
     func testAnOfferLargerThanTheFreeOutputCannotBeAccepted() throws {
@@ -174,21 +179,6 @@ final class SalesDeskTests: XCTestCase {
         XCTAssertEqual(e.acceptDeskRequest(companyID: id, requestID: "srv-2"), .done)
         XCTAssertNotNil(e.receiveDeskRequest(companyID: id, request: offer("srv-3", product, quantity: 1)))
         XCTAssertEqual(e.acceptDeskRequest(companyID: id, requestID: "srv-3"), .refused("There is no room for that many units a week."))
-    }
-
-    func testCounteredOfferIsSignedWhenTheBuyerTakesIt() throws {
-        var (e, id) = try factory()
-        let product = try listed(&e, id)
-        XCTAssertNotNil(e.receiveDeskRequest(companyID: id, request: offer("srv-1", product, price: product.referencePrice * 0.7)))
-        XCTAssertEqual(e.counterDeskRequest(companyID: id, requestID: "srv-1", price: product.referencePrice), .done)
-        XCTAssertEqual(e.answerDeskCounter(companyID: id, requestID: "srv-1", accept: true), .done)
-        let signed = try XCTUnwrap(e.deskRequest(companyID: id, requestID: "srv-1"))
-        XCTAssertEqual(signed.status, .accepted)
-        XCTAssertEqual(signed.unitPrice, product.referencePrice.rounded())
-        XCTAssertNotNil(e.receiveDeskRequest(companyID: id, request: offer("srv-2", product)))
-        XCTAssertEqual(e.counterDeskRequest(companyID: id, requestID: "srv-2", price: product.referencePrice), .done)
-        XCTAssertEqual(e.answerDeskCounter(companyID: id, requestID: "srv-2", accept: false), .done)
-        XCTAssertEqual(e.deskRequest(companyID: id, requestID: "srv-2")?.status, .declined)
     }
 
     func testDeclinedOfferSendsTheRefusalAndClosesTheDecision() throws {
@@ -212,27 +202,20 @@ final class SalesDeskTests: XCTestCase {
         let product = try XCTUnwrap(e.salesDesk(companyID: id)?.products.first)
         XCTAssertNil(e.receiveDeskRequest(companyID: id, request: offer("srv-1", product)), "nothing is listed yet")
         let listedProduct = try listed(&e, id)
-        XCTAssertNil(e.receiveDeskRequest(companyID: id, request: offer("srv-2", listedProduct, weeks: 0)))
-        XCTAssertNil(e.receiveDeskRequest(companyID: id, request: offer("srv-3", listedProduct, weeks: 157)))
         XCTAssertNil(e.receiveDeskRequest(companyID: id, request: offer("srv-4", listedProduct, quantity: 0)))
-        XCTAssertNil(e.receiveDeskRequest(companyID: id, request: offer("srv-5", listedProduct, price: 0)))
         XCTAssertTrue(e.deskReplies.isEmpty)
     }
 
-    func testUnansweredOffersLapseAndSignedOnesEndWithTheirLength() throws {
+    func testUnansweredOffersLapse() throws {
         var (e, id) = try factory()
         let product = try listed(&e, id)
         XCTAssertNotNil(e.receiveDeskRequest(companyID: id, request: offer("srv-1", product)))
-        XCTAssertNotNil(e.receiveDeskRequest(companyID: id, request: offer("srv-2", product, weeks: 1)))
-        XCTAssertEqual(e.acceptDeskRequest(companyID: id, requestID: "srv-2"), .done)
         for _ in 0..<(3 * 7) { e.nextDay() }
         XCTAssertEqual(e.deskRequest(companyID: id, requestID: "srv-1")?.status, .lapsed)
-        XCTAssertEqual(e.deskRequest(companyID: id, requestID: "srv-2")?.status, .ended)
-        XCTAssertEqual(e.salesDesk(companyID: id)?.products.first?.committed, 0)
-        XCTAssertEqual(e.deskReplies.map { $0.reply }, [.accept, .decline])
+        XCTAssertEqual(e.deskReplies.map { $0.reply }, [.decline])
     }
 
-    func testTheManagerAnswersOpenOffersByTheRules() throws {
+    func testTheManagerAcceptsWhatFitsAndDeclinesTheRest() throws {
         var (e, id) = try factory()
         let product = try listed(&e, id)
         var pid = 0
@@ -240,17 +223,12 @@ final class SalesDeskTests: XCTestCase {
         let wage = try XCTUnwrap(e.state.people[pid]?.askingMonthlyWage)
         XCTAssertEqual(e.hire(personID: pid, companyID: id, monthlyWage: wage * 1.2, terms: Hiring.Terms()), .ok)
         XCTAssertEqual(e.setDeskManager(companyID: id, personID: pid), .done)
-        XCTAssertEqual(e.setDeskRules(companyID: id, rules: DeskRules(minPriceShare: 0.9)), .done)
-        let list = try XCTUnwrap(product.listPrice)
-        XCTAssertNotNil(e.receiveDeskRequest(companyID: id, request: offer("fair", product, price: list * 0.95)))
-        XCTAssertNotNil(e.receiveDeskRequest(companyID: id, request: offer("near", product, price: list * 0.8)))
-        XCTAssertNotNil(e.receiveDeskRequest(companyID: id, request: offer("low", product, price: list * 0.4)))
+        XCTAssertNotNil(e.receiveDeskRequest(companyID: id, request: offer("fits", product, quantity: 1)))
+        XCTAssertNotNil(e.receiveDeskRequest(companyID: id, request: offer("huge", product, quantity: SalesDesk.maxWeeklyUnits)))
         for _ in 0..<7 { e.nextDay() }
-        XCTAssertEqual(e.deskRequest(companyID: id, requestID: "fair")?.status, .accepted)
-        XCTAssertEqual(e.deskRequest(companyID: id, requestID: "near")?.status, .countered)
-        XCTAssertEqual(e.deskRequest(companyID: id, requestID: "near")?.counter, (list * 0.9).rounded(.up))
-        XCTAssertEqual(e.deskRequest(companyID: id, requestID: "low")?.status, .declined)
-        XCTAssertEqual(Set(e.deskReplies.map { $0.requestID + ":" + $0.reply.word }), ["fair:accept", "near:counter", "low:decline"])
+        XCTAssertEqual(e.deskRequest(companyID: id, requestID: "fits")?.status, .accepted)
+        XCTAssertEqual(e.deskRequest(companyID: id, requestID: "huge")?.status, .declined)
+        XCTAssertEqual(Set(e.deskReplies.map { $0.requestID + ":" + $0.reply.word }), ["fits:accept", "huge:decline"])
     }
 
     func testTheServerClosingAnOfferSendsNothingBack() throws {
@@ -275,17 +253,21 @@ final class SalesDeskTests: XCTestCase {
     func testLastWeeksSalesCountOnlyContractsRunningThen() throws {
         var s = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 3).state
         s.week = 10
-        var a = request("a", buyer: "x", qty: 10, price: 8, weeks: 4)
+        var a = request("a", buyer: "x", qty: 10, price: 8)
         a.status = .accepted
-        a.endWeek = 12
-        var b = request("b", buyer: "y", qty: 30, price: 12, weeks: 4)
+        a.startWeek = 8
+        var b = request("b", buyer: "y", qty: 30, price: 12)
         b.status = .accepted
-        b.endWeek = 13
-        var c = request("c", buyer: "z", qty: 50, price: 99, weeks: 4)
-        c.status = .accepted
+        b.startWeek = 9
+        var c = request("c", buyer: "z", qty: 50, price: 99)
+        c.status = .ended
+        c.startWeek = 2
         c.endWeek = 9
-        let d: JSONValue = .object(["reqs": .array([a, b, c].map { $0.json })])
-        s.rest["desk"] = .object(["1": d])
+        var d = request("d", buyer: "w", qty: 70, price: 99)
+        d.status = .accepted
+        d.startWeek = 10
+        let desk: JSONValue = .object(["reqs": .array([a, b, c, d].map { $0.json })])
+        s.rest["desk"] = .object(["1": desk])
         let sold = SalesDesk.soldLastWeek(s, companyID: 1, product: "parts")
         XCTAssertEqual(sold.units, 40)
         XCTAssertEqual(sold.unitPrice ?? 0, 11, accuracy: 0.001)

@@ -232,7 +232,7 @@ final class PlaytestToursTests: XCTestCase {
             let rr = e.setCampaign(companyID: id, channel: ch.id, weeklyBudget: b)
             ex(rr == .done, "campaign on \(ch.id) accepted: \(rr)")
         }
-        _ = e.setOwnerHours(companyID: id, hours: 30); e.setStockPolicy(companyID: id, level: 2)
+        _ = e.setOwnerHours(companyID: id, hours: 30)
         weeks(&e, 6)
         ex(e.state.company(id)!.cash.isFinite, "cash finite after tour")
         ex(Ledger.gaps(e.state).isEmpty, "ledger consistent", sev: 1)

@@ -73,8 +73,10 @@ struct ShopTending {
         let sold = last["u"].double, lost = last["lost"].double
         guard sold + lost > 0 else { return }
         let share = lost / (sold + lost)
-        let want = share > 0.03 ? 2 : share < 0.005 ? 1 : co.int(CompanyKey.stockPolicy, 1)
-        if want != co.int(CompanyKey.stockPolicy, 1) { e.setStockPolicy(companyID: co.id, level: want) }
+        let now = StockHandling.level(co)
+        let want = share > 0.03 ? 2 : share < 0.005 ? 1 : now
+        guard want != now, let line = SupplyMap.stockLine(co.type)?.line else { return }
+        _ = e.setSupplyGenerosity(companyID: co.id, lineID: line, generosity: SupplyGenerosity(level: want))
     }
 
     static func hire(_ e: inout GameEngine, _ co: Company, _ bd: Trade) -> Bool {

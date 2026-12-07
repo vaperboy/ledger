@@ -203,7 +203,12 @@ extension FeatureToursTests {
     }
 
     func testT12_ManageAndSuppliers() {
-        roundTrip("manage: Stock sheet closes and keeps Manage", prepare: { openManage() }) { tapID("manage-stock") }
+        step("manage: there is no Stock card, suppliers set the stock") {
+            guard openManage() else { return .skip("Manage not reachable") }
+            guard has("manage-suppliers", wait: 3) || has("manage-equipment", wait: 1) else { return .fail("Manage shows no station cards: \(signature().text)") }
+            return has("manage-stock", wait: 1) ? .fail("Manage still shows a Stock card") : .pass()
+        }
+        roundTrip("manage: Your prices sheet on the factory closes and keeps Manage", prepare: { openCompany("Fact") && tapID("company-tab-manage") }) { tapID("manage-prices", search: true) }
         step("manage: Suppliers page opens, health, Back returns to Manage") {
             guard openSuppliers() else { return .skip("no Suppliers row (the company buys nothing)") }
             let h: R = health("suppliers page")
@@ -229,14 +234,14 @@ extension FeatureToursTests {
             for id in rows.prefix(8) where !(contract && pending) {
                 guard tapID(id), has("supplier-profile", wait: 4) else { continue }
                 if !contract && bringIn({ (h: Hit) -> Bool in h.id == "supplier-end" }, wait: 1, search: true) != nil { contract = true }
-                if !pending && bringIn({ (h: Hit) -> Bool in h.type == .staticText && (h.label.hasPrefix("Offer sent") || h.label.hasPrefix("Counter offer")) }, wait: 0, search: true) != nil { pending = true }
+                if !pending && bringIn({ (h: Hit) -> Bool in h.type == .staticText && h.label.hasPrefix("Offer sent") }, wait: 0, search: true) != nil { pending = true }
                 if !pending { log.note("supplier page \(id): " + allTexts().map { $0.text }.prefix(24).joined(separator: " | ")) }
                 _ = tapBack()
             }
             if !contract { return .fail("no line has a supplier contract") }
             return pending ? .pass() : .fail("no line shows a pending offer")
         }
-        step("suppliers: Find a supplier -> pick one -> Send weekly offer shows Offer sent") {
+        step("suppliers: Find a supplier -> pick one -> the term sheet with orders -> Send shows Offer sent") {
             guard openSuppliers() else { return .skip("Suppliers not reachable") }
             return sendWeeklyOffer()
         }
@@ -340,6 +345,6 @@ extension FeatureToursTests {
     }
 
     func testT14_CompanyPopups() {
-        roundTrip("company manage: the Stock sheet closes and keeps the Gym page", prepare: { openCompany("Gym") && tapID("company-tab-manage") }) { tapID("manage-stock") }
+        roundTrip("company manage: Your prices closes and keeps the factory page", prepare: { openCompany("Fact") && tapID("company-tab-manage") }) { tapID("manage-prices", search: true) }
     }
 }

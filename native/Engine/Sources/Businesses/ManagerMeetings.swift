@@ -51,7 +51,7 @@ extension ManagerModel {
         "cash": EmergencyKind(title: "Cash is running out", options: [("Stop all marketing", "mkt0"), ("Wait and watch", "wait")]),
         "mgr": EmergencyKind(title: "The manager has left", options: [("Find a new manager now", "hire"), ("Run it yourself, 20 h", "self"), ("Wait and watch", "wait")]),
         "loss": EmergencyKind(title: "Three months of losses", options: [("Put it up for sale", "sell"), ("Cut costs: stop marketing", "mkt0"), ("Give it three more months", "wait")]),
-        "stock": EmergencyKind(title: "Selling out again and again", options: [("Order plenty from now on", "stock"), ("Give stock to the assistant", "asst"), ("Wait and watch", "wait")]),
+        "stock": EmergencyKind(title: "Selling out again and again", options: [("Ask suppliers for generous orders", "stock"), ("Give stock to the assistant", "asst"), ("Wait and watch", "wait")]),
         "rating": EmergencyKind(title: "Reviews are falling fast", options: [("Train the staff", "course"), ("Raise pay 5%", "raise"), ("Wait and watch", "wait")]),
     ]
 
@@ -62,7 +62,7 @@ extension ManagerModel {
         "hire": "A new manager is being sought.",
         "self": "You run it yourself, 20 hours a week.",
         "sell": "The company is listed for sale.",
-        "stock": "Ordering plenty from now on.",
+        "stock": "Suppliers are asked for generous orders from now on.",
         "asst": "Stock is now the assistant's job.",
         "course": "Staff training booked.",
         "raise": "Staff pay raised by 5%.",
@@ -94,7 +94,7 @@ extension ManagerModel {
         case "self": s.companies[i].ownerHours = max(co.ownerHours, 20)
         case "sell": listForSale(&s, companyID: companyID)
         case "stock":
-            if chain != nil { Chains.setStoreRule(&s, companyID: companyID, rule: .ordering(2)) } else { s.companies[i].set(CompanyKey.stockPolicy, 2) }
+            PlayerSupply.setGenerosity(&s, buyer: companyID, line: SupplyMap.stockLine(co.type)?.line ?? "", .generous)
         case "asst":
             var a = co.value(CompanyKey.assistant)
             if a["npc"].int != 0 { var d = a["duties"].array.map { $0.string }; if !d.contains("equip") { d = Array(d.suffix(1)) + ["equip"] }; a["duties"] = .array(d.map { .string($0) }); s.companies[i].set(CompanyKey.assistant, a) }

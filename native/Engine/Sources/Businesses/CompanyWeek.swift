@@ -278,7 +278,7 @@ public enum CompanyWeek {
     static func stockHandle(_ s: inout GameState, _ i: Int, _ bd: Trade, _ ctx: inout WeekContext, data: GameData) {
         guard let stockWeeks = bd.trait("stock"), stockWeeks != 0 else { return }
         var co = s.companies[i]
-        let pol = min(2, max(0, co.int(CompanyKey.stockPolicy, 1)))
+        let pol = StockHandling.level(co)
         let mult = [0.75, 1, 1.4][pol]
         let target = ctx.cogs * stockWeeks / 7 * mult
         let d = target - co.inventory

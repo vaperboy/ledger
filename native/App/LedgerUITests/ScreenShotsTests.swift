@@ -431,14 +431,6 @@ final class ScreenShotsTests: FeatureTourCase {
             _ = pressButton("item-price-done", wait: 1)
             pause(0.8)
         }
-        screen("tutorial-stock") {
-            inCompany("no Stock card on Manage") { tapInStrip("company-tab-manage", stripPrefix: "company-tab-") && has("manage-stock", wait: 4) }
-        }
-        act {
-            _ = tapID("manage-stock")
-            pause(0.8)
-            clearPopups()
-        }
         screen("tutorial-hire") {
             inCompany("no Hire button on Team") { tapInStrip("company-tab-team", stripPrefix: "company-tab-") && has("team-hire-workers", wait: 4) }
         }
@@ -568,7 +560,7 @@ final class ScreenShotsTests: FeatureTourCase {
         page("company-worker") { inCompany("no worker row in the roster") { seekPrefix("team-worker-") } }
         companyTab("company-manage", "manage")
         lower("company-manage-lower", on: companyOpen, why: "the company page did not open")
-        popup("company-stock") { inCompany("no manage-stock row") { seekID("manage-stock") } }
+        popup("company-prices") { inCompany("no manage-prices row for this trade") { seekID("manage-prices") } }
         page("company-suppliers") { inCompany("no manage-suppliers row") { seekID("manage-suppliers") && has("back-button", wait: 4) } }
         page("company-equipment") { inCompany("no manage-equipment row for this trade") { seekID("manage-equipment") && has("back-button", wait: 4) } }
         page("company-licences") { inCompany("no manage-licences row for this trade") { seekID("manage-licences") && has("back-button", wait: 4) } }

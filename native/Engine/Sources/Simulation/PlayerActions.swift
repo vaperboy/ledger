@@ -57,7 +57,6 @@ public extension GameEngine {
         }
     }
 
-    mutating func setStockPolicy(companyID: Int, level: Int) { update { s, _, _ in if let i = s.companyIndex(companyID) { s.companies[i].set(CompanyKey.stockPolicy, min(2, max(0, level))) } } }
 
     @discardableResult
     mutating func toggleKnobOption(companyID: Int, knob: String, option: Int, on: Bool) -> ActionResult {

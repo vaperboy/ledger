@@ -65,8 +65,10 @@ begin
   perform private.bot_supply_offer(c, 'machines', pg_temp.listing('s'));
   r := pg_temp.pending();
   if r.id is null then raise exception 'a bot with sales and no supplier sent no offer'; end if;
-  if r.product <> 'machines' or r.quantity <> 10 or r.seller_id <> pg_temp.id('s') then raise exception 'offer was % x % to %', r.quantity, r.product, r.seller_id; end if;
-  if r.price <> round(price, 2) then raise exception 'a bot with nothing contracted offers the list price, not %', r.price; end if;
+  if r.product <> 'machines' or r.need <> 10 or r.generosity <> 'generous' or r.quantity <> 12 or r.seller_id <> pg_temp.id('s') then
+    raise exception 'offer was % x % (% for a need of %) to %', r.quantity, r.product, r.generosity, r.need, r.seller_id;
+  end if;
+  if r.price <> round(price, 2) then raise exception 'a bot asks at the supplier price, not %', r.price; end if;
 
   perform private.bot_act(pg_temp.id('b'));
   perform private.bot_supply_offer(c, 'machines', pg_temp.listing('p'));
@@ -74,7 +76,7 @@ begin
 
   perform pg_temp.as_user(pg_temp.id('s'));
   if public.answer_desk_request(r.id, 'accept') ->> 'status' <> 'accepted' then raise exception 'the player could not accept the bot offer'; end if;
-  if private.bot_contracted(c.id, 'machines') <> 10 then raise exception 'the contract does not cover the need: %', private.bot_contracted(c.id, 'machines'); end if;
+  if private.bot_contracted(c.id, 'machines') <> 12 then raise exception 'the contract does not cover the need: %', private.bot_contracted(c.id, 'machines'); end if;
   if private.bot_urgency(c.id, 'machines') <> 0 then raise exception 'a covered need is still urgent'; end if;
   perform private.bot_act(pg_temp.id('b'));
   perform private.bot_supply_offer(c, 'machines', pg_temp.listing('p'));
@@ -84,8 +86,8 @@ begin
   perform private.bot_act(pg_temp.id('b'));
   perform private.bot_supply_offer(c, 'machines', pg_temp.listing('p'));
   r := pg_temp.pending();
-  if r.id is null or r.quantity <> 5 then raise exception 'a bot with half its need covered offers what it lacks: %', r.quantity; end if;
-  if r.price >= price or r.price < price * 0.88 then raise exception 'a bot with some cover offers between the floor and list: %', r.price; end if;
+  if r.id is null or r.need <> 5 or r.quantity <> private.supply_order_units(5, r.generosity) then raise exception 'a bot with half its need covered offers what it lacks: %', r.quantity; end if;
+  if r.price <> round(price, 2) then raise exception 'a bot with some cover still asks at the supplier price, not %', r.price; end if;
 end $$;
 
 do $$
@@ -93,20 +95,16 @@ declare b uuid := pg_temp.id('b'); c public.bot_companies := pg_temp.bot(); r pu
 begin
   r := pg_temp.pending();
   perform pg_temp.as_user(pg_temp.id('p'));
-  perform public.answer_desk_request(r.id, 'counter', round(r.price * 1.5, 2));
-  update public.desk_requests set answered_at = now() - interval '2 hours' where id = r.id;
-  perform private.bot_desk(6);
-  if (select status from public.desk_requests where id = r.id) <> 'declined' then raise exception 'a bot took a counter far above its need-based price'; end if;
-
-  perform private.bot_act(pg_temp.id('b'));
-  perform private.bot_supply_offer(c, 'machines', pg_temp.listing('p'));
-  r := pg_temp.pending();
-  if r.id is null then raise exception 'the bot did not offer again after declining'; end if;
-  perform pg_temp.as_user(pg_temp.id('p'));
-  perform public.answer_desk_request(r.id, 'counter', round(r.price * 1.02, 2));
-  update public.desk_requests set answered_at = now() - interval '2 hours' where id = r.id;
-  perform private.bot_desk(8);
-  if (select status from public.desk_requests where id = r.id) <> 'accepted' then raise exception 'a bot short of supply refused a counter within its tolerance'; end if;
+  begin
+    perform public.answer_desk_request(r.id, 'counter', round(r.price * 1.5, 2));
+    raise exception 'a supplier countered an offer made at its own price';
+  exception when others then
+    if sqlerrm <> 'invalid_request' then raise; end if;
+  end;
+  if public.answer_desk_request(r.id, 'accept') ->> 'status' <> 'accepted' then raise exception 'the player could not accept the bot offer'; end if;
+  if (select unit_price from public.supply_contracts where buyer_id = b and ended_at is null) <> r.price or (select ends_at from public.supply_contracts where buyer_id = b and ended_at is null) is not null then
+    raise exception 'the bot contract is not open-ended at the supplier price';
+  end if;
 end $$;
 
 do $$
