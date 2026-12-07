@@ -192,15 +192,18 @@ final class OfflinePlayerDealsService: PlayerDealsService {
 
     private static func incoming(_ r: DeskInboxRow, _ e: GameEngine) -> DeskIncoming {
         let rate: Double = e.settlementRate(r.currency ?? "")
+        let personID: String = r.otherID ?? r.partyKey.split(separator: ":").first.map { (p: Substring) -> String in String(p) } ?? ""
+        let person: String = r.otherPerson ?? ""
         switch r.kind {
         case "volume":
             return DeskIncoming(id: r.id, kind: .volume, buyerKey: r.partyKey, buyerName: r.otherName, buyerIsPlayer: !r.fromBot, units: r.units, discount: r.discount,
-                                weeks: r.weeks, paymentWeeks: r.payWeeks, reliability: r.reliability)
+                                weeks: r.weeks, paymentWeeks: r.payWeeks, reliability: r.reliability, buyerPersonID: personID, buyerPerson: person)
         case "account":
-            return DeskIncoming(id: r.id, kind: .account, buyerKey: r.partyKey, buyerName: r.otherName, buyerIsPlayer: !r.fromBot, share: r.share, tradeID: r.trade)
+            return DeskIncoming(id: r.id, kind: .account, buyerKey: r.partyKey, buyerName: r.otherName, buyerIsPlayer: !r.fromBot, share: r.share, tradeID: r.trade,
+                                buyerPersonID: personID, buyerPerson: person)
         default:
             return DeskIncoming(id: r.id, kind: .supply, buyerKey: r.partyKey, buyerName: r.otherName, buyerIsPlayer: !r.fromBot, product: r.product, quantity: r.quantity,
-                                price: (r.price ?? 0) * rate, generosity: SupplyGenerosity.of(r.generosity ?? ""))
+                                price: (r.price ?? 0) * rate, generosity: SupplyGenerosity.of(r.generosity ?? ""), buyerPersonID: personID, buyerPerson: person)
         }
     }
 

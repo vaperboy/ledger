@@ -260,11 +260,13 @@ extension SalesChannel {
         MarketEvents.noteContractOffer(&s, company: co, customer: r.buyerName, worth: worth)
         let cur = w.currency(co)
         let paid = r.paymentWeeks == 0 ? "on delivery" : "\(r.paymentWeeks) weeks after delivery"
-        let body = "\(r.buyerName) is \(r.buyerIsPlayer ? "a player's company" : "a company"). It wants \(Int(units)) units a week for \(r.weeks) weeks at \(cur.display(price)) a unit, paid \(paid). "
+        let buyer = r.persona(w.country(co))
+        let body = "\(buyer.name) runs \(buyer.company). They want \(Int(units)) units a week for \(r.weeks) weeks at \(cur.display(price)) a unit, paid \(paid). "
             + "Worth about \(cur.display(worth)) in all. Once you accept, deliveries run by themselves; missed units bring warnings, a penalty and a worse name."
         var payload = VolumeContracts.json(terms)
         payload["rq"] = .string(r.id ?? "")
-        s.addMessage(kind: "ask", from: co.name, title: "\(r.buyerName) offers a supply contract", body: body, companyID: co.id, tone: "n", status: "open",
+        payload["pid"] = .string(buyer.id)
+        s.addMessage(kind: "ask", from: buyer.name, title: "\(r.buyerName) offers a supply contract", body: body, companyID: co.id, tone: "n", status: "open",
                      options: [.option("Accept"), .option("Decline")], action: VolumeContracts.action, data: payload, expiresWeek: s.week + 2)
         return true
     }

@@ -29,6 +29,7 @@ struct TenderBid: Equatable, Hashable, Sendable, Identifiable {
     var overCapacity: Bool
     var costEstimate: Double?
     var rivals: String?
+    var contact: Persona
 
     static func volume(_ t: ProjectTenders.Tender, company: Company, engine e: GameEngine) -> TenderBid {
         let q = ProjectTenders.qualification(t, company, week: e.state.week)
@@ -47,7 +48,7 @@ struct TenderBid: Equatable, Hashable, Sendable, Identifiable {
                          weeksToBid: max(0, t.closesWeek - e.state.week), awardWeek: t.awardWeek, qualifies: q.ok, reason: q.ok ? nil : q.reason,
                          myBid: mine?.priceFactor, myBidHigherQuality: mine?.higherQuality ?? false, isPublicBuyer: t.isPublicBuyer,
                          extensions: t.extensions, capacityText: capText, overCapacity: cap > 0 && t.unitsPerWeek > cap * room,
-                         costEstimate: nil, rivals: nil)
+                         costEstimate: nil, rivals: nil, contact: ProjectTenders.contact(t, countries: e.data.countries, home: e.state.homeCountryCode))
     }
 
     static func job(_ t: ProjectBoard.TenderRow, company: Company, engine e: GameEngine) -> TenderBid {
@@ -56,7 +57,7 @@ struct TenderBid: Equatable, Hashable, Sendable, Identifiable {
                   years: nil, unitsPerWeek: nil, bidCost: t.bidCost, priceWeight: t.priceWeight, weeksToBid: t.weeksToBid,
                   awardWeek: t.awardWeek, qualifies: t.qualifies, reason: t.requirement, myBid: t.myBid,
                   myBidHigherQuality: t.myBidHigherQuality, isPublicBuyer: nil, extensions: 0, capacityText: nil,
-                  overCapacity: false, costEstimate: t.costEstimate, rivals: t.rivals)
+                  overCapacity: false, costEstimate: t.costEstimate, rivals: t.rivals, contact: t.contact)
     }
 
     var isVolume: Bool { years != nil }
@@ -68,7 +69,7 @@ extension MBTalkRouter {
     static let tenderFactors: ClosedRange<Double> = 0.85...1.10
 
     static func tender(_ b: TenderBid, priceFactor: Double, higherQuality: Bool, currency: Currency? = nil) -> MBTalk {
-        let party = MBTalkParty(name: b.buyer, role: "Buyer", icon: MBIcon.document)
+        let party = MBTalkParty(name: b.contact.name, role: "Buyer at " + b.buyer, face: b.contact.face)
         let id = "tender.\(b.id)"
         func money(_ v: Double) -> String { currency?.display(v) ?? "\(Int(saturating: v))" }
         var messages: [MBChatMessage] = [

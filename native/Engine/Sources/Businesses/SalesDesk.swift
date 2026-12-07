@@ -29,13 +29,20 @@ public struct DeskIncoming: Equatable, Sendable {
     public var share: Double
     public var tradeID: String
     public var generosity: SupplyGenerosity
+    public var buyerPersonID: String
+    public var buyerPerson: String
 
     public init(id: String? = nil, kind: DeskKind = .supply, buyerKey: String, buyerName: String, buyerCompanyID: Int? = nil, buyerIsPlayer: Bool = true, product: String = "",
                 quantity: Int = 0, price: Double = 0, units: Double = 0, discount: Double = 0, weeks: Int = 0, paymentWeeks: Int = 0,
-                reliability: Double = 0.8, share: Double = 0, tradeID: String = "", generosity: SupplyGenerosity = .normal) {
+                reliability: Double = 0.8, share: Double = 0, tradeID: String = "", generosity: SupplyGenerosity = .normal, buyerPersonID: String = "", buyerPerson: String = "") {
         self.id = id; self.kind = kind; self.buyerKey = buyerKey; self.buyerName = buyerName; self.buyerCompanyID = buyerCompanyID; self.buyerIsPlayer = buyerIsPlayer
         self.product = product; self.quantity = quantity; self.price = price; self.units = units; self.discount = discount
         self.weeks = weeks; self.paymentWeeks = paymentWeeks; self.reliability = reliability; self.share = share; self.tradeID = tradeID; self.generosity = generosity
+        self.buyerPersonID = buyerPersonID; self.buyerPerson = buyerPerson
+    }
+
+    public func persona(_ country: Country) -> Persona {
+        Personas.player(id: buyerPersonID, name: buyerPerson, company: buyerName, seed: "desk:" + buyerKey, country: country, trade: "Buyer")
     }
 }
 
@@ -66,6 +73,12 @@ public struct DeskRequest: Identifiable, Equatable, Sendable {
     public var status: DeskStatus
     public var managedWeek: Int?
     public var remote: Bool
+    public var buyerPersonID: String = ""
+    public var buyerPerson: String = ""
+
+    public func persona(_ country: Country) -> Persona {
+        Personas.player(id: buyerPersonID, name: buyerPerson, company: buyerName, seed: "desk:" + buyerKey, country: country, trade: "Buyer")
+    }
 
     public var unitPrice: Double { offered }
     public var isPending: Bool { status == .open }
@@ -88,13 +101,15 @@ public struct DeskRequest: Identifiable, Equatable, Sendable {
                   quantity: j["q"].int, offered: j["o"].double, generosity: SupplyGenerosity.of(j["gn"].string), receivedWeek: j["rw"].int,
                   startWeek: j["sw"].isNull ? nil : j["sw"].int, endWeek: j["end"].isNull ? nil : j["end"].int, status: DeskStatus(rawValue: j["st"].string) ?? .lapsed,
                   managedWeek: j["mw"].isNull ? nil : j["mw"].int, remote: j["rm"].bool)
+        buyerPersonID = j["pi"].string
+        buyerPerson = j["pn"].string
     }
 
     var json: JSONValue {
         .object(["id": .string(id), "bk": .string(buyerKey), "bn": .string(buyerName), "bc": buyerCompanyID.map { .number(Double($0)) } ?? .null, "p": .string(product),
                  "q": .number(Double(quantity)), "o": .number(offered), "gn": .string(generosity.rawValue), "rw": .number(Double(receivedWeek)),
                  "sw": startWeek.map { .number(Double($0)) } ?? .null, "end": endWeek.map { .number(Double($0)) } ?? .null, "st": .string(status.rawValue),
-                 "mw": managedWeek.map { .number(Double($0)) } ?? .null, "rm": .bool(remote)])
+                 "mw": managedWeek.map { .number(Double($0)) } ?? .null, "rm": .bool(remote), "pi": .string(buyerPersonID), "pn": .string(buyerPerson)])
     }
 }
 
@@ -229,11 +244,12 @@ public enum SalesDesk {
               let r = requests(s, companyID: companyID).first(where: { $0.id == requestID && $0.status == .open }) else { return }
         let cur = World(state: s, data: data).currency(co)
         let name = lines(bd).first { $0.id == r.product }?.name.lowercased() ?? r.product
-        s.addMessage(kind: "ask", from: r.buyerName, title: askLine(r, name: name),
-                     body: "\(r.buyerName) asks \(co.name) for about \(r.quantity) a week at your price, \(cur.short(r.offered)) a unit, \(r.generosity.title) orders, no end date. Either side can end it later.",
+        let buyer = r.persona(World(state: s, data: data).country(co))
+        s.addMessage(kind: "ask", from: buyer.name, title: askLine(r, name: name),
+                     body: "\(buyer.name) from \(buyer.company) asks \(co.name) for about \(r.quantity) a week at your price, \(cur.short(r.offered)) a unit, \(r.generosity.title) orders, no end date. Either side can end it later.",
                      companyID: companyID, tone: "n", status: "open",
                      options: [.option("Accept", "Supply about \(r.quantity) a week at your price."), .option("Decline", "Turn the request down.")], action: action,
-                     data: .object(["req": .string(r.id)]), expiresWeek: s.week + requestWeeks)
+                     data: .object(["req": .string(r.id), "pid": .string(buyer.id)]), expiresWeek: s.week + requestWeeks)
     }
 
     public static func askLine(_ r: DeskRequest, name: String) -> String {
@@ -373,8 +389,11 @@ public enum SalesDesk {
         let id = r.id ?? "\(companyID)-\(seq)"
         var list = requests(s, companyID: companyID)
         guard !list.contains(where: { $0.id == id }) else { return nil }
-        list.append(DeskRequest(id: id, buyerKey: r.buyerKey, buyerName: r.buyerName, buyerCompanyID: r.buyerCompanyID, product: r.product, quantity: r.quantity, offered: listed,
-                                generosity: r.generosity, receivedWeek: s.week, remote: r.id != nil))
+        var made = DeskRequest(id: id, buyerKey: r.buyerKey, buyerName: r.buyerName, buyerCompanyID: r.buyerCompanyID, product: r.product, quantity: r.quantity, offered: listed,
+                               generosity: r.generosity, receivedWeek: s.week, remote: r.id != nil)
+        made.buyerPersonID = r.buyerPersonID
+        made.buyerPerson = r.buyerPerson
+        list.append(made)
         saveRequests(&s, companyID, list)
         return id
     }

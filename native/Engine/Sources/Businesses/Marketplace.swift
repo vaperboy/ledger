@@ -8,14 +8,17 @@ public struct MarketListing: Sendable, Identifiable, Equatable {
     public var family: String
     public var title: String
     public var blurb: String
-    public var sellerName: String
+    public var seller: Persona
+    public var saleKind: String
     public var city: String
     public var askingPrice: Double
     public var postedDay: Int
     public var art: String
 
-    public init(id: String, family: String, title: String, blurb: String, sellerName: String, city: String, askingPrice: Double, postedDay: Int, art: String = "") {
-        self.id = id; self.family = family; self.title = title; self.blurb = blurb; self.sellerName = sellerName
+    public var sellerName: String { seller.name }
+
+    public init(id: String, family: String, title: String, blurb: String, seller: Persona, saleKind: String, city: String, askingPrice: Double, postedDay: Int, art: String = "") {
+        self.id = id; self.family = family; self.title = title; self.blurb = blurb; self.seller = seller; self.saleKind = saleKind
         self.city = city; self.askingPrice = askingPrice; self.postedDay = postedDay; self.art = art
     }
 }
@@ -155,15 +158,16 @@ public enum Marketplace {
         }
         let aware = r.next()
         let noTalk = r.next() < noTalkShare
-        let seller = sellers.isEmpty ? "Private seller" : sellers[Int(r.next() * Double(sellers.count))]
+        let saleKind = sellers.isEmpty ? "Private seller" : sellers[Int(r.next() * Double(sellers.count))]
         let city = cities.isEmpty ? "" : cities[Int(r.next() * Double(cities.count))]
+        let person = Personas.person("\(seed):mks:\(id)", country: countries.resolve(co.countryCode, orHome: co.countryCode), family: "retail", trade: saleKind)
         let word = conditionWord(vis)
         let blurb = vehicle ? "\(word), \(group(km)) km" : "\(word), \(age) \(age == 1 ? "year" : "years") old"
         let title = vehicle ? "\(name) \(year - age)" : name
         let h = Hidden(wear: wear, visWear: vis, fair: fair, aware: aware, kind: kind, noTalk: noTalk, vehicle: vehicle, equipmentID: f.e?.id ?? "", modelID: f.model ?? "",
-                       year: year - age, km: km, age: age, brand: name, cls: cls, reliability: rel, rating: rating, performance: perf, seller: seller)
+                       year: year - age, km: km, age: age, brand: name, cls: cls, reliability: rel, rating: rating, performance: perf, seller: person.name)
         let day = max(0, c * 7)
-        return Entry(l: MarketListing(id: id, family: f.key, title: title, blurb: blurb, sellerName: seller, city: city, askingPrice: price, postedDay: day, art: art), h: h)
+        return Entry(l: MarketListing(id: id, family: f.key, title: title, blurb: blurb, seller: person, saleKind: saleKind, city: city, askingPrice: price, postedDay: day, art: art), h: h)
     }
 
     public static func listings(_ s: GameState, companyID: Int, data: GameData) -> [MarketListing] {

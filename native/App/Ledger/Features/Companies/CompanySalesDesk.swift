@@ -28,6 +28,7 @@ struct SalesDeskPageSummary: ScreenSummary {
         var history: String
         var free: Int
         var thread: String?
+        var person: Persona
     }
 
     struct Delivery: Equatable, Identifiable {
@@ -94,7 +95,7 @@ struct SalesDeskPageSummary: ScreenSummary {
         }
         let orders: [Order] = d.open.map { (r: DeskRequest) -> Order in
             Order(id: r.id, buyer: r.buyerName, product: names[r.product] ?? r.product, quantity: r.quantity, offered: r.offered, generosity: r.generosity,
-                  history: history(r), free: free[r.product] ?? 0, thread: r.remote ? r.id : nil)
+                  history: history(r), free: free[r.product] ?? 0, thread: r.remote ? r.id : nil, person: e.deskBuyer(r, companyID: companyID))
         }
         let deliveries: [Delivery] = d.accepted.sorted { (a: DeskRequest, b: DeskRequest) -> Bool in (a.startWeek ?? 0) < (b.startWeek ?? 0) }.map { (r: DeskRequest) -> Delivery in
             Delivery(id: r.id, buyer: r.buyerName, product: names[r.product] ?? r.product, quantity: r.quantity, unit: r.unitPrice,
@@ -200,6 +201,7 @@ struct CompanySalesDesk: View {
                     Text("a crate").mbText(.caption, color: MB.inkSoft)
                 }
             })
+            PersonaCard(persona: o.person, role: "Buyer")
             Text(DeskWords.ask(buyer: o.buyer, quantity: o.quantity, product: o.product, generosity: o.generosity))
                 .mbText(.body, color: MB.ink)
                 .fixedSize(horizontal: false, vertical: true)

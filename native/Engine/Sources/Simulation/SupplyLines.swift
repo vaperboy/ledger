@@ -35,6 +35,7 @@ public struct SupplyOfferRow: Identifiable, Equatable, Sendable {
     public var isOwn: Bool = false
     public var companyID: Int? = nil
     public var backdropID: String = ""
+    public var persona: Persona? = nil
 }
 
 public struct SupplyRow: Identifiable, Equatable, Sendable {
@@ -109,10 +110,18 @@ public extension GameEngine {
     private func supplyPriceLevel(_ factor: Double) -> String { factor < 0.97 ? "Cheaper" : factor > 1.03 ? "Dearer" : "Usual price" }
     private func supplyCostIndex(_ co: Company) -> Double { World(state: state, data: data).country(co).costIndex }
 
-    private func noSupplierRow(current: Bool, lead: String, weekly: Double?, change: SupplyChange?) -> SupplyOfferRow {
-        var row = SupplyOfferRow(id: "none", name: "No supplier yet", detail: "Open market price", reliability: "Dependable", trust: nil, source: "Market", lead: lead,
+    public func openMarketTrader(_ co: Company, line: String) -> Persona {
+        let country = data.countries.resolve(co.countryCode, orHome: state.homeCountryCode)
+        return Personas.person("\(state.seed):market:\(country.code):\(line)", country: country, family: "prod", trade: "Wholesale")
+    }
+
+    private func noSupplierRow(_ co: Company, line: String, current: Bool, lead: String, weekly: Double?, change: SupplyChange?) -> SupplyOfferRow {
+        let trader = openMarketTrader(co, line: line)
+        var row = SupplyOfferRow(id: "none", name: "No supplier yet", detail: "Open market price from \(trader.company)", reliability: "Dependable", trust: nil, source: "Market", lead: lead,
                                  weekly: weekly, weeklyVsNow: nil, isCurrent: current, blocked: nil, change: change)
         row.isNone = true
+        row.owner = trader.name
+        row.persona = trader
         row.priceLevel = supplyPriceLevel(1)
         return row
     }
@@ -157,7 +166,7 @@ public extension GameEngine {
         let lead = supplyLeadWord(line.leadDays)
         var offers: [SupplyOfferRow] = []
         let noneChange = kindInput.map { SupplyChange(input: $0.id, to: .outside) }
-        offers.append(noSupplierRow(current: !linked && contract == nil, lead: lead, weekly: marketWeekly, change: noneChange))
+        offers.append(noSupplierRow(co, line: line.id, current: !linked && contract == nil, lead: lead, weekly: marketWeekly, change: noneChange))
         if let c = contract {
             var row = SupplyOfferRow(id: c.id, name: c.name, detail: c.owner + (c.relationshipWord.map { " · " + $0 } ?? ""), reliability: SupplyCatalogue.reliabilityWord(c.reliability),
                                      trust: c.reliability, source: "Player", lead: supplyLeadWord(c.leadDays), weekly: shownNow, weeklyVsNow: nil, isCurrent: true, blocked: nil, change: nil)
@@ -180,7 +189,7 @@ public extension GameEngine {
         var offers: [SupplyOfferRow] = []
         let lead: String = supplyLeadWord(spec?.lead ?? 1)
         if let usual = i.options.first(where: { $0.kind == .outside }) {
-            offers.append(noSupplierRow(current: usual.isCurrent, lead: lead, weekly: weekly, change: SupplyChange(input: i.id, to: .outside)))
+            offers.append(noSupplierRow(co, line: i.id, current: usual.isCurrent, lead: lead, weekly: weekly, change: SupplyChange(input: i.id, to: .outside)))
         }
         offers += ownRows(co, i, line: i.id, lead: lead, marketWeekly: weekly, shownNow: weekly)
         let now = offers.first { $0.isCurrent } ?? offers.first

@@ -39,6 +39,7 @@ struct SupplierCompany: Equatable {
     var ownerID: String = ""
     var companyKey: String = ""
     var lineName: String = ""
+    var persona: Persona? = nil
 
     var ownerRef: SupplierOwnerRef { SupplierOwnerRef(code: ownerCode, name: owner, company: name, trade: trade, city: city) }
 
@@ -49,7 +50,7 @@ struct SupplierCompany: Equatable {
     static func from(_ o: SupplyOfferRow, engine e: GameEngine?) -> SupplierCompany {
         SupplierCompany(name: o.name, trade: tradeName(e, o.tradeID), city: o.city, logoID: o.logoID, owner: o.isOwn ? "" : o.owner, ownerCode: o.ownerCode,
                         staff: o.staff, reliability: o.trust, priceLevel: o.priceLevel, isOwn: o.isOwn,
-                        backdropID: o.backdropID, companyID: o.companyID, isNone: o.isNone)
+                        backdropID: o.backdropID, companyID: o.companyID, isNone: o.isNone, persona: o.persona)
     }
 
     static func from(_ l: SupplyListing, engine e: GameEngine?) -> SupplierCompany {
@@ -122,6 +123,7 @@ struct SupplierCompanyCard: View {
                 YoursMark()
             } else if company.isNone {
                 Text("Bought at the open market price.").mbText(.caption, color: MB.inkSoft)
+                if let p = company.persona { PersonaCard(persona: p, role: "Wholesale") }
             } else if !company.owner.isEmpty {
                 ownerRow
             }

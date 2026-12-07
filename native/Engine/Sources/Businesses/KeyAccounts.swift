@@ -128,8 +128,9 @@ public enum KeyAccounts {
         let waiting = s.inbox.filter { $0.status == "open" && $0.companyID == co.id && $0.actionID == "acct" }.count
         guard waiting < 2 else { return false }
         let id = s.makeID()
+        let buyer = r.persona(World(state: s, data: data).country(co))
         let acct: JSONValue = .object(["id": .number(Double(id)), "name": .string(r.buyerName), "f": .number(r.share), "rel": 0, "w0": .number(Double(s.week)), "disc": 0,
-                                       "t": .string(r.tradeID), "rq": .string(r.id ?? "")])
+                                       "t": .string(r.tradeID), "rq": .string(r.id ?? ""), "pid": .string(buyer.id), "pn": .string(buyer.name)])
         MarketEvents.log(&s, .majorContract, title: "\(r.buyerName) wants to buy in bulk", detail: "A larger business customer for \(co.name), about \(Int(saturating: (r.share * 100).rounded()))% on top of the normal trade.", companyID: co.id, tone: "good",
                          consequence: co.managerID.flatMap { s.people[$0]?.name }.map { "\($0) signed it." } ?? "The offer is in your inbox: accept or decline it there.")
         if let mid = co.managerID, let mgr = s.people[mid] {
@@ -138,8 +139,8 @@ public enum KeyAccounts {
             SalesDesk.noteAnswer(&s, requestID: r.id ?? "", accepted: true)
             return true
         }
-        s.addMessage(kind: "ask", from: co.name, title: "\(r.buyerName) wants to buy in bulk from \(co.name)",
-                     body: "A larger business customer asks to place regular orders. They pay the normal price at first and expect better terms as you get to know each other.",
+        s.addMessage(kind: "ask", from: buyer.name, title: "\(r.buyerName) wants to buy in bulk from \(co.name)",
+                     body: "\(buyer.name) from \(buyer.company) asks to place regular orders. They pay the normal price at first and expect better terms as you get to know each other.",
                      companyID: co.id, tone: "n", status: "open",
                      options: [.option("Take them on", "Extra orders every week"), .option("Decline")], action: "acct", data: .object(["a": acct]), expiresWeek: s.week + 3)
         return true
