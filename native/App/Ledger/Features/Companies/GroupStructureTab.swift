@@ -23,8 +23,6 @@ struct StructureSummary: ScreenSummary {
     var passive: Double
     var line: String
     var count: Int
-    var totalText: String
-    var totalChange: Double?
     var changeTexts: [String: String]
 
     @MainActor static func make(_ e: GameEngine, list: [GroupEntity]) -> StructureSummary {
@@ -90,8 +88,7 @@ struct StructureSummary: ScreenSummary {
         let line: String = "\(managers) \(managers == 1 ? "manager" : "managers") \u{00B7} you run \(byYou) yourself \u{00B7} \(waiting) \(waiting == 1 ? "decision" : "decisions") waiting"
         return StructureSummary(items: items, children: kids, hasKids: parents, autoExpanded: auto,
                                 control: total > 0 ? c / total : 0, influence: total > 0 ? i / total : 0, passive: total > 0 ? q / total : 0,
-                                line: line, count: nodes.count, totalText: e.homeCurrency.short(e.netWorth.companies),
-                                totalChange: DayHistory.change(hist.companies, days: 7)?.amount, changeTexts: changeTexts)
+                                line: line, count: nodes.count, changeTexts: changeTexts)
     }
 }
 
@@ -119,7 +116,6 @@ struct GroupStructureTab: View {
             Group {
                 if sum.count > 1 {
                     VStack(alignment: .leading, spacing: MB.Space.s) {
-                        header(sum)
                         VStack(spacing: MB.Space.xs) {
                             ForEach(rows) { (r: Row) in
                                 row(r, sum, list)
@@ -238,21 +234,6 @@ struct GroupStructureTab: View {
 
     private func go(_ g: GroupEntity?, _ section: GroupSection, _ n: StructureNode) {
         if let g { onPick(g, section) } else if let c = n.companyID { store.openCompany(c) }
-    }
-
-    private func header(_ sum: StructureSummary) -> some View {
-        VStack(alignment: .leading, spacing: MB.Space.xs) {
-            Text("Group value").mbText(.caption, color: MB.inkSoft)
-            Text(sum.totalText).mbText(.cardFigure, color: MB.inkBright)
-            if let w = sum.totalChange {
-                Text((w >= 0 ? "+" : "-") + engine.homeCurrency.short(abs(w)) + " this week")
-                    .mbText(.caption, color: w >= 0 ? MB.gain : MB.loss)
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, MB.Space.xs)
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("group-value")
     }
 
     private func hero(_ sum: StructureSummary) -> some View {

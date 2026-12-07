@@ -12,12 +12,14 @@ final class ContrastTests: XCTestCase {
         var a: Double
     }
 
+    private var style: UIUserInterfaceStyle = .dark
+
     private func components(_ color: Color) -> RGBA {
         var r: CGFloat = 0
         var g: CGFloat = 0
         var b: CGFloat = 0
         var a: CGFloat = 0
-        UIColor(color).getRed(&r, green: &g, blue: &b, alpha: &a)
+        UIColor(color).resolvedColor(with: UITraitCollection(userInterfaceStyle: style)).getRed(&r, green: &g, blue: &b, alpha: &a)
         return RGBA(r: Double(r), g: Double(g), b: Double(b), a: Double(a))
     }
 
@@ -52,6 +54,21 @@ final class ContrastTests: XCTestCase {
         for (name, ink) in inks {
             expect(ink, MB.cardTop, name + " on cardTop")
             expect(ink, MB.cardBottom, name + " on cardBottom")
+        }
+    }
+
+    func testInksOnPaper() {
+        style = .light
+        defer { style = .dark }
+        let inks: [(String, Color)] = [("ink", MB.ink), ("inkBright", MB.inkBright), ("inkSoft", MB.inkSoft), ("inkFaint", MB.inkFaint), ("brass", MB.brass), ("brassHi", MB.brassHi), ("gain", MB.gain), ("loss", MB.loss), ("caution", MB.caution), ("info", MB.info)]
+        for (name, ink) in inks {
+            expect(ink, MB.paper, over: MB.paper, name + " on paper")
+            expect(ink, MB.glassFillStrong, over: MB.paper, name + " on paper glass")
+            expect(ink, MB.well, over: MB.paper, name + " on paper well")
+        }
+        for area in MBArea.allCases {
+            expect(MB.paperOnButton, area.paperButton, over: MB.paper, "\(area) paper button")
+            expect(area.paperButton, MB.paper, over: MB.paper, "\(area) paper button edge")
         }
     }
 

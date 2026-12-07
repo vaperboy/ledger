@@ -51,6 +51,10 @@ public enum DayAccrual {
 
     public static func dayProfits(_ co: Company) -> [Double] { store(co).days }
 
+    public static func profitToday(_ co: Company) -> Double { store(co).days.last ?? 0 }
+
+    public static func profitYesterday(_ co: Company) -> Double { store(co).days.dropLast().last ?? 0 }
+
     static func profit(_ co: Company) -> Double { Books.profit(co.books.total) }
 
     public static func mark(_ s: GameState) -> DayAccrualMark {

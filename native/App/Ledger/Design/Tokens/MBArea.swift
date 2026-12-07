@@ -51,6 +51,8 @@ enum MBArea: String, CaseIterable, Hashable {
         }
     }
 
+    var paperButton: Color { self == .home ? Color(hex: 0x4A3412) : wash }
+
     var headerWash: Color { wash.opacity(self == .home ? 0 : 0.45) }
 }
 

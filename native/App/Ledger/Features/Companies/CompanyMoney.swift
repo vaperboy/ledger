@@ -118,8 +118,7 @@ struct CompanyMoneySummary: View {
         var out: [MBGridItem] = [MBGridItem(id: "headline", span: .full, kind: .fit, priority: 0)]
         if !s.warnings.isEmpty { out.append(MBGridItem(id: "stress", span: .full, kind: .fit, priority: 1)) }
         out.append(MBGridItem(id: "costs", span: .full, kind: .fit, priority: 2))
-        out.append(MBGridItem(id: "owed", span: .half, kind: .half, priority: 3))
-        if s.recordCount > 0 { out.append(MBGridItem(id: "records", span: .half, kind: .half, priority: 4)) }
+        if s.recordCount > 0 { out.append(MBGridItem(id: "records", span: .full, kind: .fit, priority: 4)) }
         if s.stats != nil { out.append(MBGridItem(id: "legal", span: .full, kind: .fit, priority: 6)) }
         out.append(MBGridItem(id: "labour", span: .full, kind: .fit, priority: 7))
         out.append(MBGridItem(id: "statements", span: .full, kind: .fit, priority: 8))
@@ -131,7 +130,6 @@ struct CompanyMoneySummary: View {
         case "headline": headline(s, cur)
         case "stress": stress(s)
         case "costs": CompanyCostsCard(summary: s, currency: cur, period: $period)
-        case "owed": owed(s, cur)
         case "records": records(s)
         case "legal": CompanyLegalCard(summary: s, currency: cur, company: company)
         case "statements": statements
@@ -140,26 +138,36 @@ struct CompanyMoneySummary: View {
     }
 
     private func headline(_ s: FinancesSummary, _ cur: Currency) -> some View {
-        let marginText: String = s.margin.map { NumberStyle.home.percent($0, decimals: 0) } ?? "\u{2013}"
+        let today: Double = DayAccrual.profitToday(live)
+        let yesterday: Double = DayAccrual.profitYesterday(live)
         return VStack(alignment: .leading, spacing: MB.Space.m) {
-            MBHeroFigure(label: "Profit this month", amount: s.monthProfit, currency: cur, delta: s.changeVsLastMonth, deltaCaption: "on last month")
-            HStack(alignment: .top, spacing: MB.Space.m) {
-                figure("Revenue this month", MBMoney(amount: s.monthRevenue, currency: cur, role: .rowFigure))
-                figure("Sales last week", MBMoney(amount: s.lastWeekRevenue, currency: cur, role: .rowFigure))
-                figure("Margin", Text(marginText).mbText(.rowFigure, color: (s.margin ?? 0) < 0 ? MB.loss : MB.inkBright))
+            MBHeadline(label: "Profit today", change: .against(today - yesterday, { (v: Double) -> String in cur.short(v) }, since: "yesterday")) {
+                MBMoney(amount: today, currency: cur, role: .displayFigure, kind: .change)
             }
-            if s.warnings.isEmpty {
-                HStack(spacing: MB.Space.s) {
-                    Circle().fill(MB.gain).frame(width: 7, height: 7)
-                    Text("Paying on time").mbText(.caption, color: MB.inkSoft)
-                }
-                .accessibilityElement(children: .combine)
-            }
+            MBFigureList(rows: rows(s, cur), more: more(s, cur), identifier: "finances-figures")
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .mbCard()
         .accessibilityIdentifier("finances-headline")
     }
+
+    private func rows(_ s: FinancesSummary, _ cur: Currency) -> [MBFigureItem] {
+        let change: String = s.changeVsLastMonth.map { (d: Double) -> String in cur.short(d, signed: true) + " on last month" } ?? ""
+        return [MBFigureItem(label: "Profit this month", value: cur.short(s.monthProfit, signed: true), note: change, tint: MB.change(s.monthProfit)),
+                MBFigureItem(label: "Revenue this month", value: cur.short(s.monthRevenue)),
+                MBFigureItem(label: "Cash", value: cur.short(live.cash), tint: live.cash < 0 ? MB.loss : MB.ink)]
+    }
+
+    private func more(_ s: FinancesSummary, _ cur: Currency) -> [MBFigureItem] {
+        let marginText: String = s.margin.map { NumberStyle.home.percent($0, decimals: 0) } ?? "\u{2013}"
+        var out: [MBFigureItem] = [MBFigureItem(label: "Sales last week", value: cur.short(s.lastWeekRevenue)),
+                                   MBFigureItem(label: "Margin", value: marginText, tint: (s.margin ?? 0) < 0 ? MB.loss : MB.ink),
+                                   MBFigureItem(label: "Loans owed", value: cur.short(s.loansTotal),
+                                                note: s.loanCount > 0 ? cur.short(s.loansMonthly) + " a month" : "")]
+        out.append(MBFigureItem(label: "Bills to pay", value: cur.short(s.payables), tint: s.dueWithin30Days > 0 ? MB.caution : MB.ink))
+        return out
+    }
+
+    private var live: Company { engine.state.company(company.id) ?? company }
 
     private var statements: some View {
         Button {
@@ -172,14 +180,6 @@ struct CompanyMoneySummary: View {
         .frame(maxWidth: .infinity)
         .mbCard()
         .accessibilityIdentifier("finances-statements")
-    }
-
-    private func figure<V: View>(_ label: String, _ value: V) -> some View {
-        VStack(alignment: .leading, spacing: MB.Space.xxs) {
-            Text(label).mbText(.caption, color: MB.inkSoft)
-            value
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func stress(_ s: FinancesSummary) -> some View {
@@ -205,34 +205,17 @@ struct CompanyMoneySummary: View {
         }
     }
 
-    private func owed(_ s: FinancesSummary, _ cur: Currency) -> some View {
-        VStack(alignment: .leading, spacing: MB.Space.s) {
-            Text("Owed").mbText(.cardTitle, color: MB.ink)
-            MBMoney(amount: s.loansTotal, currency: cur, role: .cardFigure, kind: .cost)
-            Text("Loans" + (s.loanCount > 0 ? ", \(cur.short(s.loansMonthly)) a month" : "")).mbText(.caption, color: MB.inkSoft).lineLimit(2)
-            Text("Bills " + cur.short(s.payables)).mbText(.caption, color: s.dueWithin30Days > 0 ? MB.caution : MB.inkSoft)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-        .mbCard()
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("finances-owed")
-    }
-
     private func records(_ s: FinancesSummary) -> some View {
         NavigationLink {
             ScrollView { CompanySupplierRecords(companyID: company.id).padding(.horizontal, MB.Space.page).padding(.top, MB.Space.m) }
                 .scrollIndicators(.hidden)
                 .mbScreen(title: "Supplier records", subtitle: company.name)
         } label: {
-            VStack(alignment: .leading, spacing: MB.Space.s) {
-                Text("Records").mbText(.cardTitle, color: MB.ink)
-                Text("\(s.recordCount)").mbText(.cardFigure, color: MB.inkBright)
-                Text(s.recordCount == 1 ? "supplier" : "suppliers").mbText(.caption, color: MB.inkSoft)
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-            .mbCard()
+            MBRow(title: "Supplier records", subtitle: s.recordCount == 1 ? "1 supplier" : "\(s.recordCount) suppliers", chevron: true)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(MBRowButtonStyle())
+        .frame(maxWidth: .infinity)
+        .mbCard()
         .accessibilityIdentifier("finances-records")
     }
 }

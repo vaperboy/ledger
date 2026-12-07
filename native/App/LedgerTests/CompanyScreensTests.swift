@@ -1,6 +1,7 @@
 import XCTest
 import GameCore
 import Simulation
+import Businesses
 @testable import Ledger
 
 @MainActor

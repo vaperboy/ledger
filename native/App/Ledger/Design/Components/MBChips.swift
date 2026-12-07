@@ -184,7 +184,7 @@ struct MBSeal: View {
         HStack(spacing: 6) {
             ZStack {
                 Circle().fill(alarm ? MB.alarm : MB.brassInk)
-                MBIconView(.check, size: 11, color: alarm ? MB.alarmInk : MB.brassPale)
+                MBIconView(.check, size: 11, color: alarm ? MB.alarmInk : MB.litBrass)
             }
             .frame(width: 18, height: 18)
             Text(text).mbText(.overline, color: alarm ? MB.alarmInk : MB.brassInk).lineLimit(1)

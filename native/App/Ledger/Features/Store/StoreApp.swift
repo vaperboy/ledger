@@ -42,6 +42,7 @@ struct StoreApp: View {
     @State private var shortNeed = 0
     @State private var stageRequest: BoxStageRequest?
     @State private var part: StorePart = .featured
+    @State private var goldToday = 0
 
     private var summaryKey: Int {
         var h = Hasher()
@@ -58,6 +59,7 @@ struct StoreApp: View {
     var body: some View {
         MBPager(items: StorePart.allCases, selection: $part) { (p: StorePart) in
             MBScroll(lazy: false) {
+                goldHeadline
                 if !summary.stock.isEmpty { stockRow }
                 page(p)
             }
@@ -67,6 +69,9 @@ struct StoreApp: View {
         .task { await session.load(); if !purchases.catalogLoaded { await purchases.loadProducts() } }
         .task(id: summaryKey) { refresh() }
         .onChange(of: session.state.cabinet.items.count) { _, _ in refresh() }
+        .onChange(of: GoldDayKey(gold: session.gold, loaded: session.loaded), initial: true) { _, key in
+            if key.loaded { goldToday = GoldDay.change(key.gold) }
+        }
         .mbScreen(title: "Store", accent: MBAccent.store, showsBack: false, pinned: { segments }) {
             HStack(spacing: MB.Space.s) {
                 AdGoldBubble()
@@ -86,6 +91,26 @@ struct StoreApp: View {
         .boxStage($stageRequest)
         .mbSheet(isPresented: $showFreeGold, title: "Free gold", detent: .fit) { StoreFreeGoldSection() }
         .offerCodeRedemption(isPresented: $showAppleCode) { _ in Task { await purchases.codeRedeemed() } }
+    }
+
+    private var goldHeadline: some View {
+        let boxes: Int = session.state.boxes.values.reduce(0, +)
+        return VStack(alignment: .leading, spacing: MB.Space.m) {
+            MBHeadline(label: "Gold", change: .moved(Double(goldToday), { (v: Double) -> String in Int(v).formatted() }, after: "today", still: "No change today")) {
+                HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
+                    MBIconView(.coin, size: 28, color: MB.brassHi)
+                    Text(session.gold.formatted()).mbText(.displayFigure).contentTransition(.numericText())
+                }
+            }
+            .accessibilityIdentifier("store-gold-headline")
+            MBFigureList(rows: [
+                MBFigureItem(label: "Free to spend", value: session.available.formatted()),
+                MBFigureItem(label: "Boxes to open", value: boxes.formatted()),
+                MBFigureItem(label: "Season pass tier", value: season.pass.tier.formatted()),
+            ], more: [
+                MBFigureItem(label: "Boxes opened", value: session.state.boxesOpened.formatted()),
+            ], identifier: "store-figures")
+        }
     }
 
     private var segments: some View {
@@ -280,5 +305,25 @@ struct StoreApp: View {
     private var paidBoxesAllowed: Bool {
         if case .open(let paid) = StoreGate.access(countryCode: online.profile?.countryCode) { return paid }
         return false
+    }
+}
+
+private struct GoldDayKey: Equatable {
+    let gold: Int
+    let loaded: Bool
+}
+
+private enum GoldDay {
+    private static let dayKey = "ledger.goldDay"
+    private static let startKey = "ledger.goldDayStart"
+
+    static func change(_ gold: Int) -> Int {
+        let today: Double = Calendar.current.startOfDay(for: Date()).timeIntervalSince1970
+        let defaults = UserDefaults.standard
+        if defaults.double(forKey: dayKey) != today {
+            defaults.set(today, forKey: dayKey)
+            defaults.set(gold, forKey: startKey)
+        }
+        return gold - defaults.integer(forKey: startKey)
     }
 }

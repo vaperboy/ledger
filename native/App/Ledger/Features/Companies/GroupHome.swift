@@ -86,9 +86,9 @@ struct GroupOverviewTab: View {
 
     var body: some View {
         VStack(spacing: MB.Space.gutter) {
-            GroupStructureTab(engine: engine, onAdd: onAdd, onPick: onPick)
-                .id("group-top")
             figures
+                .id("group-top")
+            GroupStructureTab(engine: engine, onAdd: onAdd, onPick: onPick)
             GroupBrandLine(engine: engine)
             decisions
             PartnerSharesSection(part: .decisions)
@@ -97,18 +97,29 @@ struct GroupOverviewTab: View {
 
     private var figures: some View {
         let currency: Currency = engine.homeCurrency
-        return VStack(spacing: MB.Space.s) {
-            if summary.trend.count >= 2 { valueChart(currency) }
-            MBFigureGrid(items: [
+        let trend: [Double] = summary.trend
+        let value: Double = engine.netWorth.companies
+        let change: MBHeadlineChange? = trend.count >= 2
+            ? .against(trend[trend.count - 1] - trend[trend.count - 2], { (v: Double) -> String in currency.short(v) }, since: "yesterday") : nil
+        return VStack(alignment: .leading, spacing: MB.Space.m) {
+            MBHeadline(label: "Group value", amount: value, currency: currency, change: change)
+                .accessibilityIdentifier("group-value")
+            MBFigureList(rows: [
+                MBFigureItem(label: "Profit this month", value: currency.short(summary.profit, signed: true), tint: MB.change(summary.profit)),
                 MBFigureItem(label: "Your account", value: currency.short(engine.state.accountBalance)),
-                MBFigureItem(label: "Profit this month", value: currency.short(summary.profit, signed: true), tint: summary.profit >= 0 ? MB.gain : MB.loss),
                 MBFigureItem(label: "Companies", value: "\(summary.companies)"),
-                MBFigureItem(label: "Staff", value: "\(summary.staff)"),
-            ], columns: 2)
-            .padding(MB.Space.l)
-            .frame(maxWidth: .infinity)
-            .mbCard()
+            ], more: more(currency), identifier: "group-figures")
+            if trend.count >= 2 { valueChart(currency) }
         }
+    }
+
+    private func more(_ currency: Currency) -> [MBFigureItem] {
+        var out: [MBFigureItem] = [MBFigureItem(label: "Staff", value: "\(summary.staff)")]
+        if let low = summary.trend.min(), let high = summary.trend.max(), summary.trend.count >= 2 {
+            out.append(MBFigureItem(label: "Lowest in 30 days", value: currency.short(low)))
+            out.append(MBFigureItem(label: "Highest in 30 days", value: currency.short(high)))
+        }
+        return out
     }
 
     private func valueChart(_ currency: Currency) -> some View {
@@ -119,11 +130,6 @@ struct GroupOverviewTab: View {
             MBSparkline(points: summary.trend, tone: (summary.trend.last ?? 0) >= (summary.trend.first ?? 0) ? .gain : .loss,
                         spoken: "Low \(currency.short(low)), high \(currency.short(high))")
                 .frame(height: 44)
-            HStack {
-                Text("Low " + currency.short(low)).mbText(.caption, color: MB.inkSoft)
-                Spacer(minLength: MB.Space.s)
-                Text("High " + currency.short(high)).mbText(.caption, color: MB.inkSoft)
-            }
         }
         .padding(MB.Space.l)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -280,14 +286,15 @@ struct GroupPeopleTab: View {
         let sum: GroupPeopleSummary? = store.summary("groupPeople") { (e: GameEngine) -> GroupPeopleSummary in GroupPeopleSummary.make(e, list: list) }
         VStack(spacing: MB.Space.gutter) {
             if let sum {
-                MBFigureGrid(items: [
-                    MBFigureItem(label: "Staff", value: "\(sum.staff)"),
-                    MBFigureItem(label: "Managers", value: "\(sum.managers)"),
-                    MBFigureItem(label: "Wages / month", value: sum.wages),
-                ], columns: 3)
-                .padding(MB.Space.l)
-                .frame(maxWidth: .infinity)
-                .mbCard()
+                VStack(alignment: .leading, spacing: MB.Space.m) {
+                    MBHeadline(label: "Staff across the group") {
+                        Text("\(sum.staff)").mbText(.displayFigure)
+                    }
+                    MBFigureList(rows: [
+                        MBFigureItem(label: "Managers", value: "\(sum.managers)"),
+                        MBFigureItem(label: "Wages a month", value: sum.wages),
+                    ], identifier: "group-people-figures")
+                }
                 if sum.showPosts { ExecutivePosts(engine: engine, chainID: nil) }
                 if !sum.office.isEmpty {
                     block(title: "Group office", trailing: nil, lines: sum.office, strip: nil)

@@ -12,7 +12,7 @@ private struct MBConfirmModifier: ViewModifier {
         return content
             .onChange(of: pending?.id) { _, _ in settle() }
             .modifier(MBPopupModifier(key: current.map { (p: PendingAction) -> String in "confirm-" + p.id.uuidString } ?? "confirm", priority: .confirm,
-                                          active: current != nil, draw: .drawer(title: "", detent: .fit, bleed: false),
+                                          active: current != nil, draw: .drawer(title: "", detent: .fit, bleed: false, paper: true),
                                           onClose: { if let p = current { answer(p, go: false) } }, onDismiss: nil,
                                           card: { () -> AnyView in
                                               guard let p = current else { return AnyView(EmptyView()) }
