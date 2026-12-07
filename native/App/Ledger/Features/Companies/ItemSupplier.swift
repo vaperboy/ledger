@@ -492,6 +492,7 @@ struct SupplierPopup: View {
                 }
             }
         }
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("supply-detail")
     }
 
@@ -571,6 +572,7 @@ struct SupplierPopup: View {
                     .accessibilityIdentifier("supply-offer-send")
             }
         }
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("supply-offer")
     }
 
