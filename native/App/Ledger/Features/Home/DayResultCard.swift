@@ -6,40 +6,11 @@ struct DayResultCard: View {
     let onAnswer: (Bool) -> Void
 
     @Environment(\.ledgerReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var type
 
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.m) {
-            HStack(spacing: MB.Space.m) {
-                MBPortrait(manager: player.mood, size: .m)
-                VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                    Text(player.day > 0 ? "Day \(player.day) of 7 \u{00B7} \(player.dateText)" : "Today").mbText(.overline, color: MB.inkFaint)
-                    if !player.headline.isEmpty {
-                        Text(player.headline).mbText(.name, color: MB.ink).lineLimit(2)
-                    }
-                }
-                Spacer(minLength: 0)
-            }
-            .accessibilityElement(children: .combine)
-            .accessibilityIdentifier("day-manager")
-            HStack(alignment: .top, spacing: MB.Space.page) {
-                figure("Customers") {
-                    if player.hasFigures {
-                        MBRollingFigure(value: Double(player.customers), format: { (v: Double) -> String in String(Int(v.rounded())) })
-                            .mbText(.bigFigure, color: MB.inkBright)
-                    } else {
-                        pending
-                    }
-                }
-                figure("Profit") {
-                    if player.hasFigures, let currency = player.currency {
-                        MBRollingFigure(value: player.profit, currency: currency, role: .bigFigure, kind: .change)
-                    } else {
-                        pending
-                    }
-                }
-            }
-            .opacity(player.stage == .waiting ? 0.5 : 1)
-            .animation(MBMotion.fade, value: player.stage == .waiting)
+            strip
             if let effect = player.effect, player.showsEffect {
                 effectLine(effect)
                     .transition(reduceMotion ? .opacity : .scale(scale: 0.96).combined(with: .opacity))
@@ -50,8 +21,10 @@ struct DayResultCard: View {
                     .transition(reduceMotion ? .opacity : .scale(scale: 0.96).combined(with: .opacity))
             }
         }
+        .padding(.horizontal, MB.Space.m)
+        .padding(.vertical, MB.Space.m)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .mbCard()
+        .mbGlassPanel(radius: MB.Radius.card)
         .contentShape(Rectangle())
         .onTapGesture { player.skip() }
         .coachAnchor(.dayResult)
@@ -59,16 +32,46 @@ struct DayResultCard: View {
         .accessibilityIdentifier(player.isActive ? "day-result" : "day-today")
     }
 
-    private var pending: some View {
-        Text("\u{2013}").mbText(.bigFigure, color: MB.inkFaint)
+    private var strip: some View {
+        let layout: AnyLayout = type.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: MB.Space.s))
+            : AnyLayout(HStackLayout(alignment: .center, spacing: MB.Space.m))
+        return layout {
+            HStack(spacing: MB.Space.m) {
+                MBPortrait(manager: player.mood, size: .s)
+                VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                    Text(player.day > 0 ? "Day \(player.day) of 7 \u{00B7} \(player.dateText)" : "Today").mbText(.micro, color: MB.inkSoft).lineLimit(2)
+                    if !player.headline.isEmpty {
+                        Text(player.headline).mbText(.name, color: MB.ink).lineLimit(2)
+                    }
+                }
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("day-manager")
+            if !type.isAccessibilitySize { Spacer(minLength: MB.Space.xs) }
+            figures
+                .opacity(player.stage == .waiting ? 0.5 : 1)
+                .animation(MBMotion.fade, value: player.stage == .waiting)
+        }
     }
 
-    private func figure<Content: View>(_ label: String, @ViewBuilder _ content: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: MB.Space.xxs) {
-            content()
-            Text(label).mbText(.caption, color: MB.inkSoft)
+    private var figures: some View {
+        VStack(alignment: type.isAccessibilitySize ? .leading : .trailing, spacing: 0) {
+            if player.hasFigures, let currency = player.currency {
+                MBRollingFigure(value: player.profit, currency: currency, role: .rowFigure, kind: .change)
+            } else {
+                Text("\u{2013}").mbText(.rowFigure, color: MB.inkSoft)
+            }
+            HStack(spacing: MB.Space.xxs) {
+                if player.hasFigures {
+                    MBRollingFigure(value: Double(player.customers), format: { (v: Double) -> String in String(Int(v.rounded())) })
+                        .mbText(.caption, color: MB.inkSoft)
+                } else {
+                    Text("\u{2013}").mbText(.caption, color: MB.inkSoft)
+                }
+                Text("customers").mbText(.caption, color: MB.inkSoft)
+            }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
     }
 

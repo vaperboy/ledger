@@ -64,3 +64,35 @@ final class HomeTurnPlayer {
         }
     }
 }
+
+struct DayTurnTracking: ViewModifier {
+    @Environment(GameStore.self) private var store
+    @Environment(\.ledgerReduceMotion) private var reduceMotion
+    let player: HomeTurnPlayer
+    let model: HomeBarModel
+
+    private var live: NextDayBarSummary? { store.engine.map { NextDayBarSummary.make($0, hold: store.dayHold) } }
+
+    func body(content: Content) -> some View {
+        content
+            .onAppear { if let s = live { model.summary = s } }
+            .onChange(of: live) { _, s in
+                if let s, !store.isDayTurning { model.summary = s }
+            }
+            .onChange(of: store.dayTurn.phase) { _, phase in player.phaseChanged(phase, reduceMotion: reduceMotion) }
+            .onChange(of: store.dayTurn.gate) { _, _ in
+                var t = Transaction()
+                t.disablesAnimations = true
+                withTransaction(t) {
+                    player.landed()
+                    if let s = live { model.summary = s }
+                }
+            }
+    }
+}
+
+extension View {
+    func dayTurnTracking(player: HomeTurnPlayer, model: HomeBarModel) -> some View {
+        modifier(DayTurnTracking(player: player, model: model))
+    }
+}

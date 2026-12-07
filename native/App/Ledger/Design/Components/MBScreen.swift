@@ -5,17 +5,6 @@ struct MBScrolledKey: PreferenceKey {
     static func reduce(value: inout Bool, nextValue: () -> Bool) { value = value || nextValue() }
 }
 
-struct MBHomeHeaderInfo: Equatable {
-    var name: String
-    var level: Int
-    var levelProgress: Double
-    var date: String
-    var gold: Int
-    var look: AvatarLook
-    var opensProfile: Bool
-    var showsGold: Bool
-}
-
 struct MBHeaderHelp: Equatable {
     var title: String
     var text: String
@@ -94,7 +83,6 @@ private struct MBHeaderHelpButton: View {
 struct MBHeader: View {
     private enum Content {
         case plain(title: String, subtitle: String, trail: [String], showsBack: Bool, titleVisible: Bool, trailing: AnyView)
-        case home(MBHomeHeaderInfo, onProfile: () -> Void, onGold: () -> Void)
     }
 
     static let height: CGFloat = 50
@@ -118,12 +106,6 @@ struct MBHeader: View {
 
     init(title: String, subtitle: String = "", showsBack: Bool = true, scrolled: Bool = false) {
         self.init(title: title, subtitle: subtitle, showsBack: showsBack, scrolled: scrolled) { EmptyView() }
-    }
-
-    init(home: MBHomeHeaderInfo, scrolled: Bool = false, onProfile: @escaping () -> Void = {}, onGold: @escaping () -> Void = {}) {
-        content = .home(home, onProfile: onProfile, onGold: onGold)
-        self.scrolled = scrolled
-        self.travelID = nil
     }
 
     var body: some View {
@@ -188,72 +170,7 @@ struct MBHeader: View {
                 if let help { MBHeaderHelpButton(help: help) }
                 trailing
             }
-        case let .home(info, onProfile, onGold):
-            HStack(spacing: MB.Space.m) {
-                Button(action: onProfile) {
-                    HStack(spacing: MB.Space.m) {
-                        avatar(info)
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text(info.name).mbText(.screenTitle).lineLimit(1)
-                            ViewThatFits(in: .horizontal) {
-                                HStack(spacing: 6) {
-                                    levelText(info)
-                                    Circle().fill(MB.inkFaint).frame(width: 3, height: 3)
-                                    dateText(info)
-                                }
-                                VStack(alignment: .leading, spacing: 1) {
-                                    levelText(info)
-                                    dateText(info)
-                                }
-                            }
-                        }
-                    }
-                }
-                .buttonStyle(MBPressStyle())
-                .disabled(!info.opensProfile)
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel("\(info.name), level \(info.level)")
-                .accessibilityHint(info.opensProfile ? "Opens your profile" : "")
-                Spacer(minLength: MB.Space.s)
-                if OnlineLink.shared.quality == .offline || OnlineLink.shared.quality == .reconnecting {
-                    MBLinkMark()
-                        .padding(.trailing, 6 - MB.Space.m)
-                }
-                if info.showsGold { MBGoldPill(id: "home") }
-            }
         }
-    }
-
-    private func levelText(_ info: MBHomeHeaderInfo) -> some View {
-        Text("Level \(info.level)").mbText(.caption, color: MB.brass).fontWeight(.semibold).lineLimit(1)
-    }
-
-    private func dateText(_ info: MBHomeHeaderInfo) -> some View {
-        Text(info.date).mbText(.caption, color: MB.inkSoft).lineLimit(1)
-    }
-
-    private func avatar(_ info: MBHomeHeaderInfo) -> some View {
-        let progress = min(max(info.levelProgress.isFinite ? info.levelProgress : 0, 0), 1)
-        return AvatarHead(look: info.look, size: 40)
-            .overlay {
-                Circle().inset(by: -MB.Stroke.rim).stroke(MB.brass.opacity(0.16), lineWidth: MB.Stroke.rim)
-                Circle().inset(by: -MB.Stroke.rim)
-                    .trim(from: 0, to: progress)
-                    .stroke(MB.brass, style: StrokeStyle(lineWidth: MB.Stroke.rim, lineCap: .round))
-                    .rotationEffect(.degrees(-90))
-            }
-            .overlay(alignment: .bottomTrailing) {
-                Text("\(info.level)")
-                    .mbText(.micro, color: MB.brassInk)
-                    .fontWeight(.heavy)
-                    .padding(.horizontal, 5)
-                    .frame(minWidth: 22, minHeight: 17)
-                    .background(Capsule().fill(MB.thumb))
-                    .padding(2)
-                    .background(Capsule().fill(MB.ground))
-                    .offset(x: 6, y: 4)
-            }
-            .accessibilityHidden(true)
     }
 }
 

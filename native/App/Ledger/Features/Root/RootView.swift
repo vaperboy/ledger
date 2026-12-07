@@ -111,17 +111,31 @@ struct PhoneShell: View {
             }
             .accessibilityAction(.escape) { store.returnToPreviousTab() }
             if showsBar {
-                MBTabBar(tabs: store.shownTabs, selection: store.tab, badges: [.phone: store.waitingCount, .company: store.events.homeBadge],
+                MBTabBar(left: side(PhoneShell.leftTabs), right: side(PhoneShell.rightTabs), selection: store.tab,
+                         badges: [.phone: store.waitingCount],
                          locked: Set(store.shownTabs.filter { store.tabLockReason($0) != nil }),
-                         onSelect: { store.selectTab($0) }, onReselect: { store.selectTab($0) })
-                    .background(MB.ground.ignoresSafeArea(edges: .bottom))
-                    .transition(.opacity)
+                         onSelect: { store.selectTab($0) }, onReselect: { store.selectTab($0) }) {
+                    if store.tab == .company {
+                        NextDayOrb()
+                    } else {
+                        HomeOrb(badge: store.events.homeBadge, onHome: { store.selectTab(.company) })
+                    }
+                }
+                .background(MB.ground.ignoresSafeArea(edges: .bottom))
+                .transition(.opacity)
             }
         }
         .animation(MBMotion.resolved(.fade), value: showsBar)
     }
 
-    private var showsBar: Bool { store.awayReport == nil && store.shownTabs.count > 1 && store.depth(store.tab) == 0 }
+    static let leftTabs: [String] = ["companies", AppTab.group.rawValue]
+    static let rightTabs: [String] = [AppTab.phone.rawValue, AppTab.custom.rawValue]
+
+    private func side(_ ids: [String]) -> [AppTab] {
+        ids.compactMap { (id: String) -> AppTab? in AppTab(rawValue: id) }.filter { (t: AppTab) -> Bool in store.shownTabs.contains(t) }
+    }
+
+    private var showsBar: Bool { store.awayReport == nil && store.depth(store.tab) == 0 }
 }
 
 struct SidebarShell: View {

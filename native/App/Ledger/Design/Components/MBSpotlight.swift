@@ -27,7 +27,7 @@ struct MBSpotlight: View {
             let bounds: CGRect = CGRect(origin: .zero, size: geo.size).insetBy(dx: MB.Space.xs, dy: MB.Space.xs)
             let upper: Bool = hole.midY < geo.size.height / 2
             let lit: CGRect = scaled(hole.insetBy(dx: -grow, dy: -grow)).intersection(bounds)
-            let dockInset: CGFloat = MBTabBar.height + MB.Space.s
+            let dockInset: CGFloat = MBTabBarMetrics.height + MB.Space.s
             let atDock: Bool = docked && lit.maxY < geo.size.height - dockInset - bubbleHeight
             ZStack {
                 SpotlightHalo(hole: lit, spread: halo, radius: MB.Radius.card)

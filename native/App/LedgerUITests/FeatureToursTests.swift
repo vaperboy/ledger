@@ -4,9 +4,12 @@ final class FeatureToursTests: FeatureTourCase {
 
     func testT01_TabsAndHome() {
         let tabs: [String] = tabIDs()
-        step("tabs: the pill bar shows five tabs") {
-            if tabs.count == 5 { return .pass(tabs.joined(separator: ",")) }
-            return tabs.isEmpty ? .fail("no tab-* buttons on screen") : .fail("found \(tabs.count): \(tabs.joined(separator: ","))")
+        step("tabs: the bar shows its side tabs around the round Next day button") {
+            let sides: Set<String> = ["tab-Group", "tab-Phone", "tab-Store"]
+            let missing: [String] = sides.filter { !tabs.contains($0) }.sorted()
+            if !missing.isEmpty { return .fail("missing \(missing.joined(separator: ",")): \(tabs.joined(separator: ","))") }
+            if tabs.contains("tab-Home") { return .fail("the round button shows Home while on Home: \(tabs.joined(separator: ","))") }
+            return has("next-day", wait: 2) ? .pass(tabs.joined(separator: ",") + " + next-day") : .fail("no round Next day button on Home")
         }
         for id in tabs {
             let title: String = String(id.dropFirst(4))
@@ -28,9 +31,14 @@ final class FeatureToursTests: FeatureTourCase {
             return find({ $0.id == "plan-plus" }) == nil ? .pass(has("store-open-all") ? "Your boxes on top" : "no boxes owned") : .fail("the plans show on Featured")
         }
         _ = goTab("Home")
-        step("home: Next day is in view without scrolling") {
+        step("home: Next day is the round button in the tab bar") {
             if !has("next-day", wait: 2) { _ = goTab("Home") }
-            return primaryInView("next-day")
+            guard let h = find(wait: 3, { $0.id == "next-day" }) else { return .fail("no next-day on Home") }
+            let w: CGRect = win()
+            let side: CGFloat = hits().filter { $0.id.hasPrefix("tab-") && $0.type == .button }.map { $0.frame.minY }.min() ?? w.maxY
+            if h.frame.maxY > w.maxY || h.frame.minY < w.midY { return .fail("next-day is not in the bottom bar (y \(Int(h.frame.minY))-\(Int(h.frame.maxY)))") }
+            if abs(h.frame.midX - w.midX) > 24 { return .fail("next-day is not centred (x \(Int(h.frame.midX)))") }
+            return h.frame.minY < side ? .pass("raised above the side tabs") : .fail("next-day is not raised above the side tabs")
         }
         step("home: the companies list shows at most 6 rows or a 'Show all'") {
             guard goTab("Home"), find(wait: 4, { $0.id.hasPrefix("home-company-") }) != nil else { return .fail("no home-companies-box") }
