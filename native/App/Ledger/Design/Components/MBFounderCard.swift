@@ -42,6 +42,7 @@ struct MBFounderCard: View {
     var summary: Summary
     var stage: Stage
     var backdrop: FounderBackdrop? = nil
+    var flair: SeasonReward? = nil
     var badges: [String] = []
     var badgeTexts: [String] = []
     var supporter = false
@@ -70,6 +71,7 @@ struct MBFounderCard: View {
 
     private var spoken: String {
         var line = (foundersEdition ? "Player card, Founder's Edition. " : "Player card. ") + "\(summary.name), \(summary.country), \(summary.tradeLine)."
+        if let flair { line += " Flair: \(flair.title)." }
         if stage == .live {
             if let level = summary.level { line += ", level \(level)" }
             if let worth = summary.netWorth, let currency { line += ", net worth \(currency.display(worth))" }
@@ -88,7 +90,10 @@ struct MBFounderCard: View {
                     portrait
                     VStack(alignment: .leading, spacing: MB.Space.s) {
                         field(summary.name.isEmpty ? nil : summary.name, width: geo.size.width * 0.42, height: 22) {
-                            nameLabel
+                            HStack(spacing: MB.Space.xs) {
+                                nameLabel
+                                if let flair { FlairMark(reward: flair, size: 30).accessibilityIdentifier("card-flair") }
+                            }
                         }
                         if hasBadges { badgeRow }
                         field(summary.country.isEmpty ? nil : summary.country, width: geo.size.width * 0.34, height: 14) {
@@ -139,11 +144,12 @@ struct MBFounderCard: View {
     @ViewBuilder private func backdropLayer(_ b: FounderBackdrop) -> some View {
         ZStack {
             switch b {
-            case .picture(let r): BackdropFill(reward: r, scrim: 0.12)
+            case .picture(let r): BackdropFill(reward: r, scrim: 0)
             case .card(let d): CardFace(def: d, radius: 0, live: stage == .live)
             }
-            MB.ground.opacity(0.55)
-            LinearGradient(colors: [.clear, MB.ground.opacity(0.6)], startPoint: .center, endPoint: .bottom)
+            LinearGradient(stops: [.init(color: MB.shadowInk.opacity(0.62), location: 0), .init(color: MB.shadowInk.opacity(0.28), location: 0.55),
+                                   .init(color: .clear, location: 0.85)], startPoint: .leading, endPoint: .trailing)
+            LinearGradient(stops: [.init(color: .clear, location: 0.55), .init(color: MB.shadowInk.opacity(0.55), location: 1)], startPoint: .top, endPoint: .bottom)
         }
         .allowsHitTesting(false)
     }

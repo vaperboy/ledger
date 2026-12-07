@@ -239,60 +239,6 @@ enum LookKit {
     }
 }
 
-struct BackdropFill: View {
-    var reward: SeasonReward
-    var scrim: Double = 0.4
-
-    var body: some View {
-        GeometryReader { (g: GeometryProxy) in
-            ZStack {
-                LinearGradient(colors: [MB.swatch(EmblemCatalog.mix(LookKit.tint(reward), 0x000000, 0.1)), MB.swatch(LookKit.deep(reward))], startPoint: .top, endPoint: .bottom)
-                picture(g.size)
-                LinearGradient(colors: [MB.shadowInk.opacity(scrim), MB.shadowInk.opacity(scrim * 0.6)], startPoint: .top, endPoint: .bottom)
-            }
-            .frame(width: g.size.width, height: g.size.height)
-            .clipped()
-        }
-    }
-
-    @ViewBuilder private func picture(_ size: CGSize) -> some View {
-        #if canImport(UIKit)
-        ArtLoaded(source: ArtLibrary.catalogueSource(.backdrop, reward.id), size: CGSize(width: 430, height: 430)) { phase in
-            switch phase {
-            case .image(let img): img.resizable().scaledToFill().frame(width: size.width, height: size.height).clipped()
-            case .loading: Color.clear.overlay { ArtPlaceholder(shape: .rounded(0)) }
-            case .missing: EmptyView()
-            }
-        }
-        #endif
-    }
-}
-
-struct BackdropStill: View {
-    var reward: SeasonReward
-    var scrim: Double = 0.12
-
-    var body: some View {
-        ZStack {
-            LinearGradient(colors: [MB.swatch(EmblemCatalog.mix(LookKit.tint(reward), 0x000000, 0.1)), MB.swatch(LookKit.deep(reward))], startPoint: .top, endPoint: .bottom)
-            Color.clear.overlay { picture }.clipped()
-            LinearGradient(colors: [MB.shadowInk.opacity(scrim), MB.shadowInk.opacity(scrim * 0.6)], startPoint: .top, endPoint: .bottom)
-        }
-    }
-
-    @ViewBuilder private var picture: some View {
-        #if canImport(UIKit)
-        ArtLoaded(source: ArtLibrary.catalogueSource(.backdrop, reward.id), size: CGSize(width: 430, height: 430)) { phase in
-            switch phase {
-            case .image(let img): img.resizable().scaledToFill()
-            case .loading: Color.clear.overlay { ArtPlaceholder(shape: .rounded(0)) }
-            case .missing: EmptyView()
-            }
-        }
-        #endif
-    }
-}
-
 extension LookKit {
     static func entityBackdrop(_ e: GameEngine, _ entity: GroupEntity) -> SeasonReward? {
         companyBackdrop(e, entity.companyID)

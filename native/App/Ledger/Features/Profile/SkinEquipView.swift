@@ -10,6 +10,7 @@ struct SkinEquipView: View {
     @State private var previewID: String?
     @State private var flash = false
     @State private var pending: PendingAction?
+    @State private var tryOn: TryOnRequest?
     private let columns: [GridItem] = [GridItem(.flexible(), spacing: MB.Space.gutter), GridItem(.flexible(), spacing: MB.Space.gutter)]
 
     private var summary: SkinEquipSummary {
@@ -30,6 +31,7 @@ struct SkinEquipView: View {
             }
         }
         .mbConfirm($pending)
+        .cosmeticTryOn($tryOn, onShort: { (_: Int) in StoreFocus.shared.target = "store-gold"; store.openStore() })
     }
 
     @ViewBuilder private func preview(_ t: SkinTile?) -> some View {
@@ -38,9 +40,14 @@ struct SkinEquipView: View {
                 if let e = store.engine {
                     MBBankCard(summary: HomeSummary.makeNetWorth(e, liveCount: e.state.liveCompanies.count).card, style: .net, skin: MBSkinCatalog.skin(t?.id))
                 }
+            } else if let t, let r = SeasonRewards.item(t.id) {
+                CosmeticScene(reward: r, rarity: t.rarity)
+                    .frame(width: 210, height: 300)
+                    .clipShape(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous))
+                    .mbRarityFrame(t.rarity)
             } else {
-                MBGround(background: MBSkinCatalog.background(t?.id))
-                    .frame(width: 300, height: 189)
+                MBGround(background: MBSkinCatalog.defaultBackground)
+                    .frame(width: 210, height: 300)
                     .clipShape(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous))
             }
         }
@@ -53,6 +60,11 @@ struct SkinEquipView: View {
 
     @ViewBuilder private func action(_ t: SkinTile) -> some View {
         VStack(spacing: MB.Space.xs) {
+            if let r = SeasonRewards.item(t.id) {
+                Button { MBHaptics.play(.tick); tryOn = TryOnRequest(r, rarity: t.rarity) } label: { Text("See it full screen") }
+                    .buttonStyle(MBQuietButtonStyle(textOnly: true))
+                    .accessibilityIdentifier("skin-full-preview")
+            }
             if t.equipped {
                 MBSeal(text: "Equipped").mbSealLand(true)
             } else if t.owned {
@@ -68,11 +80,11 @@ struct SkinEquipView: View {
     }
 
     private func tile(_ t: SkinTile) -> some View {
-        let ratio: CGFloat = kind == .bankCard ? 300.0 / 189.0 : 1.6
+        let ratio: CGFloat = kind == .bankCard ? 300.0 / 189.0 : 0.8
         return VStack(alignment: .leading, spacing: MB.Space.xs) {
             Button { previewID = t.id; MBHaptics.play(.tick) } label: {
                 ZStack {
-                    if let art = t.art { MBArt(art) } else { Rectangle().fill(MB.ground) }
+                    if let r = SeasonRewards.item(t.id) { CosmeticScene(reward: r, rarity: t.rarity) } else if let art = t.art { MBArt(art) } else { Rectangle().fill(MB.ground) }
                     if !t.owned {
                         MB.shadowInk.opacity(0.5)
                         MBIconView(.lock, size: 22, color: MB.ink)
@@ -80,6 +92,7 @@ struct SkinEquipView: View {
                 }
                 .aspectRatio(ratio, contentMode: .fit)
                 .clipShape(RoundedRectangle(cornerRadius: MB.Radius.thumb, style: .continuous))
+                .mbRarityFrame(t.rarity, radius: MB.Radius.thumb)
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier(t.id)
@@ -88,7 +101,7 @@ struct SkinEquipView: View {
             if !t.owned {
                 Text(t.unlockLine).mbText(.caption, color: MB.inkFaint)
                 if let price = t.price {
-                    Button("Buy · \(price) gold") { ask(t, price: price) }
+                    Button("Buy · \(price) gold") { if let r = SeasonRewards.item(t.id) { tryOn = TryOnRequest(r, rarity: t.rarity) } }
                         .buttonStyle(MBSecondaryButtonStyle(size: .small))
                         .accessibilityIdentifier("skin-buy-" + t.id)
                 }
@@ -109,13 +122,6 @@ struct SkinEquipView: View {
         Task {
             try? await Task.sleep(nanoseconds: 400_000_000)
             flash = false
-        }
-    }
-
-    private func ask(_ t: SkinTile, price: Int) {
-        guard let c = GoldCosmetics.cosmetic(t.id) else { return }
-        pending = PendingAction(title: "Buy " + t.title + "?", message: "\(price) gold leaves your balance.", button: "Buy · \(price) gold", alwaysAsk: true, tone: .info) {
-            Task { _ = await StoreSession.shared.buy(.cosmetic(c), paidBoxesAllowed: false) }
         }
     }
 }

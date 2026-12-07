@@ -104,7 +104,8 @@ struct ProfileView: View {
 
     private func founder(_ s: ProfileSummary) -> some View {
         VStack(spacing: MB.Space.s) {
-            MBFounderCard(summary: s.founder, stage: .live, backdrop: s.backdrop, badges: s.card.exclusiveBadges, badgeTexts: s.card.badgeTexts,
+            MBFounderCard(summary: s.founder, stage: .live, backdrop: s.backdrop,
+                          flair: LookKit.item(SeasonModel.shared.pass.equipped[SeasonReward.Kind.richListFlair.rawValue] ?? ""), badges: s.card.exclusiveBadges, badgeTexts: s.card.badgeTexts,
                           supporter: s.card.supporter, foundersEdition: ent.showsFounderSeal, hallOfFame: s.card.hallOfFame, strip: s.strip, levelProgress: s.level.progress,
                           onName: { renaming = true })
                 .mbStagger(0)

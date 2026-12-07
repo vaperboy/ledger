@@ -52,7 +52,7 @@ enum MBSkinCatalog {
             var theme: String? = nil
             if case .eventChest(let t) = source { theme = t }
             out.append(MBSkinItem(id: r.id, kind: kind, title: r.title, rarity: MBRarity(r.rarity ?? .common), source: source,
-                                  art: r.art.isEmpty ? nil : .file(artName(r.art)), theme: theme))
+                                  art: r.art.isEmpty ? ownArt(r) : .file(artName(r.art)), theme: theme))
         }
         return out
     }()
@@ -77,6 +77,11 @@ enum MBSkinCatalog {
         case .level(let n) where level >= n: return "Unlocked at level \(n)"
         default: return item.source.line
         }
+    }
+
+    private static func ownArt(_ r: SeasonReward) -> MBArtKey? {
+        let name: String = (r.kind == .bankCard ? "artifact." : "backdrop.") + r.id
+        return ArtAsset.exists(name) ? .file(name) : nil
     }
 
     private static func artName(_ raw: String) -> String {

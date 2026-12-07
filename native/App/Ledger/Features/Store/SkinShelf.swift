@@ -41,8 +41,7 @@ struct SkinFace: View {
 }
 
 struct SkinShelfSection: View {
-    @Binding var pending: PendingAction?
-    var onShort: (Int) -> Void
+    var preview: (SeasonReward) -> Void
 
     private var sold: [MBSkinItem] {
         (MBSkinCatalog.cards + MBSkinCatalog.backgrounds).filter { (i: MBSkinItem) -> Bool in
@@ -72,15 +71,17 @@ struct SkinShelfSection: View {
 
     private func tile(_ i: MBSkinItem, owned: Bool) -> some View {
         let cosmetic: GoldCosmetic? = GoldCosmetics.cosmetic(i.id)
-        return StoreCard(name: i.title, fact: i.rarity.title, rarity: i.rarity,
+        return StoreCard(name: i.title, rarity: i.rarity, art: .cover(aspect: i.kind == .bankCard ? 1.45 : 0.8),
                          price: cosmetic.flatMap { (c: GoldCosmetic) -> Int? in StoreRotation.price(c) }.map { (gold: Int) -> StorePricePill in StorePricePill(gold: gold) },
                          owned: owned,
                          action: {
-                             guard !owned, let cosmetic else { return }
-                             StorePurchase.ask(.cosmetic(cosmetic), pending: $pending, onShort: onShort)
+                             guard let r = cosmetic?.item ?? SeasonRewards.item(i.id) else { return }
+                             MBHaptics.play(.tick)
+                             preview(r)
                          }) {
-            SkinFace(item: i, width: i.kind == .bankCard ? 140 : 90)
+            if let r = cosmetic?.item ?? SeasonRewards.item(i.id) { CosmeticScene(reward: r, rarity: i.rarity) }
         }
+        .accessibilityHint("Opens a full-screen preview")
         .accessibilityIdentifier("skin-" + i.id)
     }
 }

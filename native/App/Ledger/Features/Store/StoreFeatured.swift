@@ -173,7 +173,7 @@ private struct BundleStack: View {
 struct StoreShelfSection: View {
     var picks: [ShelfPick]
     var owned: Set<String>
-    var ask: (GoldGood) -> Void
+    var preview: (GoldCosmetic) -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
@@ -184,7 +184,7 @@ struct StoreShelfSection: View {
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: MB.Space.gutter), count: 3), spacing: MB.Space.gutter) {
                     ForEach(Array(picks.enumerated()), id: \.offset) { (i: Int, p: ShelfPick) in
                         FlipSlot(key: p.id + (owned.contains(p.id) ? ".owned" : ""), face: ShelfFace(pick: p, owned: owned.contains(p.id)), delay: Double(i) * 0.08) { (f: ShelfFace) in
-                            ShelfTile(pick: f.pick, owned: f.owned) { ask(.cosmetic(f.pick.item)) }
+                            ShelfTile(pick: f.pick, owned: f.owned) { preview(f.pick.item) }
                         }
                     }
                 }
@@ -244,13 +244,15 @@ struct FlipSlot<Face, Content: View>: View {
 struct ShelfTile: View {
     var pick: ShelfPick
     var owned: Bool
-    var buy: () -> Void
+    var open: () -> Void
 
     var body: some View {
         let c: GoldCosmetic = pick.item
-        StoreCard(name: c.item.title, rarity: MBRarity(c.rarity), flat: true, price: StorePricePill(gold: pick.price), owned: owned, action: buy) {
-            RewardPicture(item: Unlockable(c), size: 80)
+        StoreCard(name: c.item.title, rarity: MBRarity(c.rarity), art: .cover(aspect: 0.86), flat: true, price: StorePricePill(gold: pick.price), owned: owned,
+                  action: { MBHaptics.play(.tick); open() }) {
+            CosmeticScene(reward: c.item, rarity: MBRarity(c.rarity))
         }
+        .accessibilityHint("Opens a full-screen preview")
         .accessibilityIdentifier("shelf-" + c.id)
     }
 }

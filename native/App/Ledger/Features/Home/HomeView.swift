@@ -22,7 +22,7 @@ struct HomeScreen: View {
                 MBCardGrid(items: summary.items(hasResult: store.dayResult.hasResult)) { (item: MBGridItem) in cell(item) }
             }
         }
-        .background(MBGround(accent: nil))
+        .background(EquippedBackground())
         .mbSheet(isPresented: $showAll, title: "All companies", detent: .full, bleed: true) {
             AllCompaniesList(companies: summary.companies, canStart: summary.canStartCompany, open: { (id: Int) in
                 showAll = false
