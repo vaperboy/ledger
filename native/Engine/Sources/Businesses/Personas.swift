@@ -24,7 +24,7 @@ public enum Personas {
         var h = HashedRandom("persona:" + seed)
         let first = pick(country.firstNames, &h, fallback: "Alex")
         let last = pick(country.lastNames, &h, fallback: "Berg")
-        var r = DeterministicRandom(seed: Int(h.next() * 1_000_000_000))
+        var r = DeterministicRandom(seed: Int(h.next() * Double(Int32.max)))
         let company = CompanySetup.generateName(country: country, family: family, &r)
         return Persona(id: localID(seed), name: first + " " + last, company: company, trade: trade, countryCode: country.code)
     }
@@ -43,12 +43,9 @@ public enum Personas {
     }
 
     static func localID(_ seed: String) -> String {
-        var hash: UInt64 = 14695981039346656037
-        for unit in seed.utf8 {
-            hash ^= UInt64(unit)
-            hash = hash &* 1099511628211
-        }
-        return localPrefix + String(hash, radix: 16)
+        var h = HashedRandom("persona-id:" + seed)
+        let a = Int(h.next() * Double(Int32.max)), b = Int(h.next() * Double(Int32.max))
+        return localPrefix + String(a, radix: 16) + String(b, radix: 16)
     }
 
     static func pick(_ list: [String], _ h: inout HashedRandom, fallback: String) -> String {
