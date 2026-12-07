@@ -677,9 +677,7 @@ final class FilmTests: XCTestCase {
         url("open?route=box:cabinet")
         hold(1.5)
         app.buttons["box-open"].tap()
-        hold(0.6)
-        app.buttons["confirm-go"].press(forDuration: 1.6)
-        hold(6)
+        hold(5)
     }
 
     func testF92_BoxRepeat() {
@@ -687,11 +685,9 @@ final class FilmTests: XCTestCase {
         url("open?route=box:cabinet")
         hold(1.5)
         app.buttons["box-open"].tap()
-        hold(0.6)
-        app.buttons["confirm-go"].press(forDuration: 1.6)
-        hold(5)
-        app.buttons["confirm-go"].press(forDuration: 0.7)
-        hold(2)
+        hold(4)
+        if app.buttons["box-again"].exists { app.buttons["box-again"].tap() }
+        hold(4)
     }
 
     func testF93_BoxTen() {
@@ -699,8 +695,6 @@ final class FilmTests: XCTestCase {
         url("open?route=box:cabinet")
         hold(1.5)
         app.buttons["box-open-ten"].tap()
-        hold(0.6)
-        app.buttons["confirm-go"].press(forDuration: 1.6)
         hold(6)
     }
 
@@ -709,8 +703,6 @@ final class FilmTests: XCTestCase {
         url("open?route=box:cabinet")
         hold(1.5)
         app.buttons["box-open"].tap()
-        hold(0.6)
-        app.buttons["confirm-go"].press(forDuration: 1.6)
         hold(3)
     }
 

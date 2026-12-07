@@ -16,7 +16,7 @@ struct LocalStoreService: StoreService {
     func openBoxes(_ kind: BoxKind, count: Int, owned: Set<String>, paidBoxesAllowed: Bool) async throws -> BoxOpening {
         try await vault.openBoxes(kind, count: count, owned: owned, paidBoxesAllowed: paidBoxesAllowed)
     }
-    func grantFromSeason(boxes: Int, gold: Int) async -> StoreState { await vault.grantFromSeason(boxes: boxes, gold: gold) }
+    func grant(boxes: [BoxKind], gold: Int) async -> StoreState { await vault.grant(boxes: boxes, gold: gold) }
     func grantCard(defID: String, roll: Double) async -> StoreState { await vault.grantCard(defID, roll: roll) }
     func quickSell(itemIDs: [String], priceLevel: Double) async throws -> QuickSale { try await vault.quickSell(itemIDs, priceLevel: priceLevel) }
     func giveAway(itemID: String) async throws -> StoreState { try await vault.giveAway(itemID) }

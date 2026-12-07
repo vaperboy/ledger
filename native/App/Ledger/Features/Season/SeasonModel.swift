@@ -178,6 +178,18 @@ final class SeasonModel: ObservableObject {
         if p != pass { pass = p; persist() }
     }
 
+    func own(_ id: String) {
+        var p: SeasonPass = pass
+        p.own(id)
+        if p != pass { pass = p; persist() }
+    }
+
+    func keep(_ results: [BoxResult]) {
+        var p: SeasonPass = pass
+        p.keep(results)
+        if p != pass { pass = p; persist() }
+    }
+
     @discardableResult
     func equip(_ id: String, replacing: Bool = false) -> SeasonPass.EquipOutcome {
         var p: SeasonPass = pass

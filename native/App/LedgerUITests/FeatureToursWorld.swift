@@ -235,21 +235,35 @@ extension FeatureToursTests {
             let count: Int = Int(all.label.filter { "0123456789".contains($0) }) ?? 0
             return count >= 3 ? .pass(all.label) : .fail("Open all counts \(count) boxes, expected 3 or more (\(all.label))")
         }
-        step("store: Open all runs the box stage with the rarity reveal and ends on the summary") {
+        step("store: a free box opens at a tap, Skip lands the prize and no second free box is offered") {
+            guard goTab("Store") else { return .skip("no Store tab") }
+            guard tapID("store-stock-free", wait: 4) else { return .skip("no free box card") }
+            guard tapEnabled("box-open", wait: 4) else { return .skip("no free box in stock") }
+            guard let skip = find(wait: 6, { (h: Hit) -> Bool in h.id == "box-skip" }) else { return .fail("no Skip while the box opens: \(signature().text)") }
+            touch(skip)
+            guard find(wait: 8, { (h: Hit) -> Bool in h.id == "box-done" }) != nil else { return .fail("Skip did not land the prize: \(signature().text)") }
+            snap("box-free-landed")
+            if has("box-again", wait: 1) { return .fail("Open another is offered with no free box left") }
+            if let keep = hit("box-keep") { touch(keep); pause(0.6) }
+            return tapID("box-done", wait: 3) ? .pass("free box opened") : .fail("Done did not close the box stage")
+        }
+        step("store: Open all opens at a tap, reveals and ends on the summary") {
             guard goTab("Store"), tapID("store-open-all", wait: 8) else { return .skip("no Open all button") }
-            guard let holdButton = find(wait: 10, { (h: Hit) -> Bool in h.id == "box-hold" }) else { return .fail("the box stage shows no hold button: \(signature().text)") }
-            snap("boxes-before-the-reveal")
-            guard hold(holdButton, 3.5) else { return .fail("the hold button cannot be pressed") }
+            guard find(wait: 10, { (h: Hit) -> Bool in h.id == "box-skip" || h.id == "box-done" }) != nil else { return .fail("the box stage did not start opening after the tap: \(signature().text)") }
+            if has("box-hold", wait: 1) { return .fail("the box stage still asks for a hold") }
+            snap("boxes-opening")
             var frames = 0
-            while frames < 8 {
-                pause(1.2)
+            while frames < 4 && !has("box-done", wait: 0.1) {
+                pause(0.6)
                 snap("boxes-reveal-\(frames)")
                 frames += 1
             }
-            if let skip = hit("box-skip") { touch(skip) }
-            guard tapWhere(wait: 30, { (h: Hit) -> Bool in h.type == .button && h.label == "Done" }) else { return .fail("the box stage never reached its summary with a Done button: \(signature().text)") }
-            pause(1)
+            guard let done = find(wait: 20, { (h: Hit) -> Bool in h.id == "box-done" }) else { return .fail("the box stage never reached its summary with a Done button: \(signature().text)") }
+            snap("boxes-summary")
+            if has("box-again", wait: 1) { return .fail("Open another is offered after every box was opened") }
             let raw: [String] = rawProblems("box summary")
+            touch(done)
+            pause(1)
             if has("store-open-all", wait: 2) { return .fail("boxes are still owned after Open all") }
             return raw.isEmpty ? .pass("\(frames) reveal frames") : .fail(raw.joined(separator: "; "))
         }

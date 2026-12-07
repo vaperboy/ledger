@@ -77,7 +77,7 @@ struct BoxView: View {
             if xray { await session.loadScans() }
             if let unseen = session.pendingOpening { present(.resume(unseen)) }
         }
-        .task(id: stock &+ session.available) {
+        .task(id: [stock, session.available]) {
             summary = BoxCounterSummary(stock: stock, gold: session.available, one: one, ten: ten, status: statusLine(stock))
         }
         .boxStage($stageRequest)

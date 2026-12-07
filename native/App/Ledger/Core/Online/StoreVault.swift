@@ -159,8 +159,8 @@ actor GoldVault {
         return state()
     }
 
-    func grantFromSeason(boxes n: Int, gold: Int) -> StoreState {
-        if n > 0 { boxes[BoxKind.free.rawValue, default: 0] += n }
+    func grant(boxes kinds: [BoxKind], gold: Int) -> StoreState {
+        boxes = BoxStock.adding(kinds, to: boxes)
         wallet.credit(gold)
         save()
         return state()

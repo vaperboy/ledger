@@ -92,9 +92,9 @@ final class StoreSession {
         guard remote != nil else {
             state = await store.state()
             let refund: Int = SeasonModel.shared.refundRetired()
-            if refund > 0 { state = await store.grantFromSeason(boxes: 0, gold: refund) }
+            if refund > 0 { state = await store.grant(boxes: [], gold: refund) }
             if ProcessInfo.processInfo.arguments.contains("-showcase-gold"), state.wallet.balance < 1_000 {
-                state = await store.grantFromSeason(boxes: 0, gold: 2_000)
+                state = await store.grant(boxes: [], gold: 2_000)
             }
             if TourWorld.enabled, !TourWorld.boxesSeeded {
                 TourWorld.boxesSeeded = true
@@ -301,7 +301,7 @@ final class StoreSession {
                 guard canSellForCash else { problem = "Open a game to buy money."; return false }
                 state = try await store.spendGold(pack.gold)
                 guard moneyPackHandler?(pack.id, UUID().uuidString) != nil else {
-                    state = await store.grantFromSeason(boxes: 0, gold: pack.gold)
+                    state = await store.grant(boxes: [], gold: pack.gold)
                     problem = "The money could not be paid, so your gold was returned."
                     return false
                 }
@@ -367,8 +367,8 @@ final class StoreSession {
         do {
             let out = try await store.openBoxes(kind, count: count, owned: SeasonModel.shared.pass.owned, paidBoxesAllowed: paidBoxesAllowed)
             state = out.state
+            SeasonModel.shared.keep(out.results)
             for r in out.results {
-                if case .cosmetic(let id) = r.content { SeasonModel.shared.grantOwned(id) }
                 if case .money(let amount) = r.content { moneyPrizeHandler?(amount, UUID().uuidString) }
             }
             grantCollections(out.completed)
@@ -389,8 +389,8 @@ final class StoreSession {
     private func finishServerOpening(_ kind: BoxKind, rolled: ServerBoxOpening, data: Data, remote: ServerStore) async -> BoxOpening {
         if let snap = try? remote.snapshot(data) { adopt(snap) }
         var paid: [String] = []
+        SeasonModel.shared.keep(rolled.results.map(\.result))
         for roll in rolled.results {
-            if case .cosmetic(let id) = roll.result.content { SeasonModel.shared.grantOwned(id) }
             if roll.content.type == "money", let claim = roll.content.claimID, canSellForCash {
                 moneyPrizeHandler?(roll.content.amount ?? 0, claim)
                 paid.append(claim)
@@ -483,9 +483,9 @@ final class StoreSession {
 
     func acknowledgeOpening() { pendingOpening = nil }
 
-    func receiveDaily(boxes: Int, gold: Int) {
+    func receiveDaily(boxes: [BoxKind], gold: Int) {
         guard remote == nil else { return }
-        Task { state = await store.grantFromSeason(boxes: boxes, gold: gold) }
+        Task { state = await store.grant(boxes: boxes, gold: gold) }
     }
 
     func claimLoginDay() async -> ServerLoginDay? {
@@ -553,7 +553,7 @@ final class StoreSession {
             return
         }
         guard r.kind == .box || r.kind == .gold else { return }
-        Task { state = await store.grantFromSeason(boxes: r.kind == .box ? r.amount : 0, gold: r.kind == .gold ? r.amount : 0) }
+        Task { state = await store.grant(boxes: r.kind == .box ? Array(repeating: BoxKind.free, count: r.amount) : [], gold: r.kind == .gold ? r.amount : 0) }
     }
 
     private func claimPassOnServer(_ remote: ServerStore, season: Int, track: SeasonPass.Track, tier: Int, seasonXP: Int) async {
@@ -584,7 +584,7 @@ final class StoreSession {
         let gold: Int = LevelRewards.due(from: paid, to: level).reduce(0) { (sum: Int, r: LevelRewards.Reward) -> Int in sum + r.gold }
         UserDefaults.standard.set(level, forKey: Self.levelGoldKey)
         guard gold > 0 else { return }
-        Task { state = await store.grantFromSeason(boxes: 0, gold: gold) }
+        Task { state = await store.grant(boxes: [], gold: gold) }
     }
 
     func receiveLevel(_ level: Int) {
@@ -614,7 +614,7 @@ final class StoreSession {
     }
 
     private func grantCollections(_ done: [ArtifactCollection]) {
-        for c in done { SeasonModel.shared.grantOwned(c.rewardID) }
+        for c in done { SeasonModel.shared.own(c.rewardID) }
     }
 
     var isAdmin: Bool { server?.isAdmin ?? false }
@@ -685,7 +685,7 @@ final class StoreSession {
         UserDefaults.standard.set(claim, forKey: Self.adClaimKey)
         guard let remote else {
             UserDefaults.standard.removeObject(forKey: Self.adClaimKey)
-            state = await store.grantFromSeason(boxes: 0, gold: 1)
+            state = await store.grant(boxes: [], gold: 1)
             return .paid(1)
         }
         let tries: Int = watched == nil ? 1 : Self.adCheckTries
@@ -720,7 +720,7 @@ final class StoreSession {
 
     func receiveMission(id: String, period: String, gold: Int) {
         guard gold > 0 else { return }
-        guard remote != nil else { receiveDaily(boxes: 0, gold: gold); return }
+        guard remote != nil else { receiveDaily(boxes: [], gold: gold); return }
         var owed: [OwedMissionGold] = owedMissions
         let entry = OwedMissionGold(id: id, period: period, gold: gold)
         if !owed.contains(entry) { owed.append(entry) }
