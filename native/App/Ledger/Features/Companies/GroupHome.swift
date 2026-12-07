@@ -98,9 +98,9 @@ struct GroupOverviewTab: View {
     private var figures: some View {
         let currency: Currency = engine.homeCurrency
         let trend: [Double] = summary.trend
-        let value: Double = trend.last ?? 0
+        let value: Double = engine.netWorth.companies
         let change: MBHeadlineChange? = trend.count >= 2
-            ? .against(value - trend[trend.count - 2], { (v: Double) -> String in currency.short(v) }, since: "yesterday") : nil
+            ? .against(trend[trend.count - 1] - trend[trend.count - 2], { (v: Double) -> String in currency.short(v) }, since: "yesterday") : nil
         return VStack(alignment: .leading, spacing: MB.Space.m) {
             MBHeadline(label: "Group value", amount: value, currency: currency, change: change)
                 .accessibilityIdentifier("group-value")
