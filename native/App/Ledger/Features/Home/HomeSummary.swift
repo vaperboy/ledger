@@ -45,6 +45,28 @@ struct GoalsTileSummary: Equatable, Sendable {
     var seasonOnly: Bool
 }
 
+struct HomeLocal: Equatable, Sendable {
+    var holder: String
+    var avatar: MBArtKey?
+    var seasonExpiry: String?
+
+    @MainActor
+    static func current(_ e: GameEngine) -> HomeLocal {
+        let local = ProfileLocal.shared
+        let pass = SeasonModel.shared.pass
+        var expiry: String?
+        if pass.seasonDef != nil {
+            let left: Int = pass.daysLeft(today: SeasonCatalog.today())
+            let date: Date = left > 0 ? Date().addingTimeInterval(Double(left) * 86_400) : Date()
+            var calendar = Calendar(identifier: .gregorian)
+            calendar.timeZone = TimeZone(secondsFromGMT: 0) ?? .current
+            let parts = calendar.dateComponents([.month, .year], from: date)
+            expiry = String(format: "%02d/%02d", parts.month ?? 1, (parts.year ?? 2000) % 100)
+        }
+        return HomeLocal(holder: local.shown(e.state.player.name), avatar: local.hasAvatar ? .avatarHead(lookHash: local.avatar.hashValue) : nil, seasonExpiry: expiry)
+    }
+}
+
 struct HomeSummary: Equatable, Sendable {
     var header: HomeHeaderSummary
     var netWorth: NetWorthSummary
@@ -74,8 +96,12 @@ struct HomeSummary: Equatable, Sendable {
 
     @MainActor
     static func make(_ e: GameEngine, cards: [MBEvent], seasonReady: Int) -> HomeSummary {
+        make(e, local: HomeLocal.current(e), cards: cards, seasonReady: seasonReady)
+    }
+
+    static func make(_ e: GameEngine, local: HomeLocal, cards: [MBEvent], seasonReady: Int) -> HomeSummary {
         let live: [Company] = e.state.liveCompanies
-        let netWorth: NetWorthSummary = makeNetWorth(e, liveCount: live.count)
+        let netWorth: NetWorthSummary = makeNetWorth(e, liveCount: live.count, local: local)
         let goalsTile: GoalsTileSummary = makeGoalsTile(e, seasonReady: seasonReady)
         let companies: [CompanyCardSummary] = live.map { (co: Company) -> CompanyCardSummary in makeCompany(co, e, cards: cards) }
             .sorted { (a: CompanyCardSummary, b: CompanyCardSummary) -> Bool in
@@ -84,30 +110,29 @@ struct HomeSummary: Equatable, Sendable {
                 return a.id < b.id
             }
         return HomeSummary(
-            header: makeHeader(e), netWorth: netWorth, goalsTile: goalsTile, companies: companies,
+            header: makeHeader(e, local: local), netWorth: netWorth, goalsTile: goalsTile, companies: companies,
             canStartCompany: e.canStartCompany)
     }
 
-    @MainActor
-    private static func makeHeader(_ e: GameEngine) -> HomeHeaderSummary {
+    private static func makeHeader(_ e: GameEngine, local: HomeLocal) -> HomeHeaderSummary {
         let info: PlayerLevel.Info = e.playerLevel
-        let local = ProfileLocal.shared
-        let name: String = local.shown(e.state.player.name)
         return HomeHeaderSummary(
-            name: name, level: info.level, levelProgress: info.progress, dateText: "\(e.homeCountry.flag) \(e.date)",
-            avatar: local.hasAvatar ? .avatarHead(lookHash: local.avatar.hashValue) : nil)
+            name: local.holder, level: info.level, levelProgress: info.progress, dateText: "\(e.homeCountry.flag) \(e.date)",
+            avatar: local.avatar)
     }
 
     @MainActor
     static func makeNetWorth(_ e: GameEngine, liveCount: Int) -> NetWorthSummary {
+        makeNetWorth(e, liveCount: liveCount, local: HomeLocal.current(e))
+    }
+
+    static func makeNetWorth(_ e: GameEngine, liveCount: Int, local: HomeLocal) -> NetWorthSummary {
         let currency: Currency = e.homeCurrency
         let series: [Double] = e.netWorthSeries(days: 30)
         let first: Double = series.first ?? 0
         let last: Double = series.last ?? e.netWorth.total
         let change: Double = last - first
         let hasLine: Bool = series.count >= 2
-        let local = ProfileLocal.shared
-        let holder: String = local.shown(e.state.player.name)
         var spokenCard: String = "Net worth, " + MBMoneyFormat.parts(last, currency: currency, signed: false, short: false).spoken
         if hasLine, change != 0 {
             spokenCard += ", " + MBMoneyFormat.parts(change, currency: currency, signed: true, short: false).spoken + " in 30 days"
@@ -115,24 +140,11 @@ struct HomeSummary: Equatable, Sendable {
         let card = MBBankCardSummary(
             label: "Net worth", amount: last, currency: currency, changeMonth: hasLine ? change : nil, changeWeek: nil,
             numberLine: "\(liveCount) \(liveCount == 1 ? "COMPANY" : "COMPANIES")  \u{2022}\u{2022}\u{2022}\u{2022}  LEVEL \(e.playerLevel.level)",
-            holder: holder, holderCaption: "HOLDER", expCaption: "EXP", expText: expiryText(e), spoken: spokenCard)
+            holder: local.holder, holderCaption: "HOLDER", expCaption: "EXP", expText: local.seasonExpiry ?? String(format: "12/%02d", GameCalendar.year(week: e.state.week) % 100),
+            spoken: spokenCard)
         return NetWorthSummary(card: card)
     }
 
-    @MainActor private static func expiryText(_ e: GameEngine) -> String {
-        let pass = SeasonModel.shared.pass
-        let left: Int = pass.daysLeft(today: SeasonCatalog.today())
-        let date: Date = left > 0 ? Date().addingTimeInterval(Double(left) * 86_400) : Date()
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = TimeZone(secondsFromGMT: 0) ?? .current
-        let parts = calendar.dateComponents([.month, .year], from: date)
-        if pass.seasonDef != nil {
-            return String(format: "%02d/%02d", parts.month ?? 1, (parts.year ?? 2000) % 100)
-        }
-        return String(format: "12/%02d", GameCalendar.year(week: e.state.week) % 100)
-    }
-
-    @MainActor
     private static func makeGoalsTile(_ e: GameEngine, seasonReady: Int) -> GoalsTileSummary {
         let ready: Int = e.missionsReady.count + e.claimableGoals.count + seasonReady
         return GoalsTileSummary(

@@ -6,7 +6,7 @@ import Simulation
 @MainActor
 final class DayResultPlayerTests: XCTestCase {
     private func brief(_ drops: [DayDrop], effect: DayEffect? = nil) -> DayResultBrief {
-        DayResultBrief(key: "save.1.3", day: 3, customers: 24, profit: 1_250, currency: MBSample.currency, effect: effect, drops: drops)
+        DayResultBrief(key: "save.1.3", day: 3, dateText: "8 Oct", customers: 24, profit: 1_250, currency: MBSample.currency, effect: effect, drops: drops)
     }
 
     private let offer = DayOffer(kind: .bulkOrder, companyID: 1, title: "Bulk order", detail: "A buyer wants forty units.", revenue: 400, cost: 160)

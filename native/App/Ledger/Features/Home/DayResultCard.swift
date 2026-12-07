@@ -12,7 +12,7 @@ struct DayResultCard: View {
             HStack(spacing: MB.Space.m) {
                 MBPortrait(manager: player.mood, size: .m)
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                    Text(player.day > 0 ? "Day \(player.day) of 7" : "Today").mbText(.overline, color: MB.inkFaint)
+                    Text(player.day > 0 ? "Day \(player.day) of 7 \u{00B7} \(player.dateText)" : "Today").mbText(.overline, color: MB.inkFaint)
                     if !player.headline.isEmpty {
                         Text(player.headline).mbText(.name, color: MB.ink).lineLimit(2)
                     }
