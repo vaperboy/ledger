@@ -137,28 +137,21 @@ extension ScreenShotsTests {
         screen("loot-box-confirm") {
             guard box else { return "the box page did not open" }
             guard tapEnabled("box-open", wait: 2) else { return "Open is disabled: no box in stock, or paid boxes are not offered here" }
-            pause(1.5)
-            if onScreenText("You opened") {
-                outcome = "opened"
-                return "no confirmation was asked: the box came from stock"
-            }
+            pause(0.4)
             if onScreenText("Not enough gold") {
                 outcome = "short"
-                return "no confirmation was asked: not enough gold"
+                return "no confirmation is asked: not enough gold"
             }
-            guard has("confirm-go", wait: 2) else { return "nothing happened after Open" }
-            outcome = "confirm"
-            return nil
-        }
-        act {
-            guard outcome == "confirm" else { return }
-            closePopup(prefer: ["confirm-go"])
-            let result: Hit? = find(wait: 8, { (h: Hit) -> Bool in h.label.localizedCaseInsensitiveContains("You opened") })
-            if result != nil { outcome = "opened" } else if onScreenText("Not enough gold") { outcome = "short" } else { outcome = "none" }
+            if has("box-skip", wait: 3) || has("box-done", wait: 1) {
+                outcome = "opened"
+                return "no confirmation is asked: Open opens the box at a tap"
+            }
+            return "nothing happened after Open"
         }
         screen("loot-box-opening", settle: 0.2) { ok(outcome == "opened", "no box was opened") }
         screen("loot-box-opened", settle: 6) { ok(outcome == "opened", "no box was opened") }
         screen("loot-box-not-enough-gold") { ok(outcome == "short", "not shown: gold was enough, or no box could be tried") }
+        act { if outcome == "opened" { tapEnabled("box-done", wait: 4) } }
         act { clearPopups(4) }
         page("profile-collection") {
             guard openApp("Profile") == nil else { return "the Profile app did not open" }

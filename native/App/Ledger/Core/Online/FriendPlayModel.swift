@@ -436,7 +436,7 @@ final class FriendPlayModel {
         saved.pendingWeek = 0
         persist()
         lastReward = 0
-        StoreSession.shared.receiveDaily(boxes: 0, gold: gold)
+        StoreSession.shared.receiveDaily(boxes: [], gold: gold)
         return gold
     }
 

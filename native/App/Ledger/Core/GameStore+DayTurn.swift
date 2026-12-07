@@ -143,7 +143,7 @@ extension GameStore {
 
     private func grantDrops(_ claim: DayClaim) {
         guard !claim.isEmpty else { return }
-        StoreSession.shared.receiveDaily(boxes: claim.boxes.count, gold: claim.gold)
+        StoreSession.shared.receiveDaily(boxes: claim.boxes, gold: claim.gold)
     }
 
     func skipDayTurn() {

@@ -338,6 +338,17 @@ public struct SeasonPass: Codable, Equatable, Sendable {
         if equipped[r.kind.rawValue] == nil && r.kind.isEquippable && r.fitsPlayerCard { equipped[r.kind.rawValue] = id }
     }
 
+    public mutating func own(_ id: String) {
+        guard SeasonRewards.item(id) != nil else { return }
+        owned.insert(id)
+    }
+
+    public mutating func keep(_ results: [BoxResult]) {
+        for r in results {
+            if case .cosmetic(let id) = r.content { own(id) }
+        }
+    }
+
     public var bonusSaveSlots: Int {
         SeasonRewards.all.filter { $0.kind == .saveSlot && owned.contains($0.id) }.count
             + GoldCosmetics.all.filter { $0.item.kind == .saveSlot && owned.contains($0.id) }.count

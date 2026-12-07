@@ -291,7 +291,7 @@ struct StoreApp: View {
             StorePurchase.afterPopup {
                 var t = Transaction()
                 t.disablesAnimations = true
-                withTransaction(t) { stageRequest = .bundle(b.kind, total: b.count) }
+                withTransaction(t) { stageRequest = .open(b.kind, count: 1) }
             }
         })
     }
