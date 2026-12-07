@@ -68,7 +68,7 @@ final class PersonaTests: XCTestCase {
         assertNamed(c, "tender")
         XCTAssertEqual(c.company, "The county council")
         let co = try XCTUnwrap(e.state.company(id))
-        let garage = UsedCarYard.repairOffer(e.state, company: co, need: 1_000, data: e.data)
+        let garage = UsedCarDealer.repairOffer(e.state, company: co, need: 1_000, data: e.data)
         assertNamed(garage.contact, "garage")
         XCTAssertEqual(garage.supplierName, garage.contact?.company)
         assertNamed(e.loanOfficer(), "loan officer")
