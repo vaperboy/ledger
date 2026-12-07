@@ -424,6 +424,7 @@ struct AllCompaniesList: View {
                         }
                     }
                     .buttonStyle(MBPressStyle())
+                    .accessibilityIdentifier("all-company-\(c.id)")
                 }
                 if canStart {
                     Button("Start a company", action: start)

@@ -384,7 +384,7 @@ class FeatureTourCase: XCTestCase {
         if let card = hs.first(where: { $0.id == "popup-card" }) {
             return (w.minY + 52, min(card.frame.maxY, w.maxY - 24) - 2)
         }
-        let bar: CGFloat = hs.filter { $0.id.hasPrefix("tab-") && $0.type == .button }.map { $0.frame.minY }.min() ?? (w.maxY - 24)
+        let bar: CGFloat = hs.filter { $0.id.hasPrefix("tab-") && $0.type == .button }.map { $0.frame.minY }.max() ?? (w.maxY - 24)
         let pane: CGFloat = hs.filter { (h: Hit) -> Bool in
             [.scrollView, .collectionView, .table].contains(h.type) && h.frame.width >= w.width * 0.9 && h.frame.height >= w.height * 0.4 && h.frame.minY < w.midY
         }.map { $0.frame.minY }.max() ?? w.minY
@@ -496,6 +496,7 @@ class FeatureTourCase: XCTestCase {
         var found: Hit? = find(wait: wait, pred)
         if found == nil && search { found = scrollToFind(pred) }
         guard var h = found else { return nil }
+        if h.id == "next-day" || h.id.hasPrefix("tab-") { return h }
         var tries = 0
         while tries < 8 {
             if let dy = innerScroll(h) {
@@ -670,7 +671,7 @@ class FeatureTourCase: XCTestCase {
         }
         scrolls(tree)
         let hs: [Hit] = hits()
-        let barTop: CGFloat = hs.filter { $0.id.hasPrefix("tab-") && $0.type == .button }.map { $0.frame.minY }.min() ?? w.maxY
+        let barTop: CGFloat = hs.filter { $0.id.hasPrefix("tab-") && $0.type == .button }.map { $0.frame.minY }.max() ?? w.maxY
         lines.append("tab bar top \(Int(barTop))")
         let content: [Hit] = hs.filter { !$0.id.hasPrefix("tab-") && !$0.label.isEmpty }.sorted { $0.frame.maxY > $1.frame.maxY }
         for h in content.prefix(6) { lines.append("low: \(HierarchyDump.types.first { $0.value == h.type }?.key ?? String(h.type.rawValue)) '\(h.id)' '\(String(h.label.prefix(40)))' \(rectText(h.frame))") }
@@ -872,6 +873,17 @@ class FeatureTourCase: XCTestCase {
             _ = tapBack()
             _ = goTab("Home")
         }
+        let tried: Set<String> = Set(order.map { (id: String) -> String in String(id.dropFirst("home-company-".count)) })
+        if tapID("show-all-companies", wait: 2, search: true), find(wait: 4, { (h: Hit) -> Bool in h.id == "all-companies-list" }) != nil {
+            let more: [String] = ids(prefix: "all-company-", wait: 2).filter { (id: String) -> Bool in !tried.contains(String(id.dropFirst("all-company-".count))) }
+            closePopup()
+            for id in more {
+                guard goTab("Home"), tapID("show-all-companies", wait: 2, search: true), tapWhere(wait: 3, { (h: Hit) -> Bool in h.id == id }) else { continue }
+                if find(wait: 5, { (h: Hit) -> Bool in h.id == "company-tab-dashboard" }) != nil, check() { return true }
+                _ = tapBack()
+            }
+            _ = goTab("Home")
+        }
         Self.companyMisses += 1
         log.note("no company row \(part): rows \(order)")
         return false
@@ -997,12 +1009,12 @@ class FeatureTourCase: XCTestCase {
             if !previous.isEmpty { travelled += scrollShift(previous, hs) }
             previous = hs
             for c in sideClips(hs) where !sides.contains(c) { sides.append(c) }
-            let barTop: CGFloat = hs.filter { $0.id.hasPrefix("tab-") && $0.type == .button }.map { $0.frame.minY }.min() ?? w.maxY
+            let barTop: CGFloat = hs.filter { $0.id.hasPrefix("tab-") && $0.type == .button }.map { $0.frame.minY }.max() ?? w.maxY
             var lowestMax: CGFloat = 0
             var lowestLabel = ""
             var hidden: [String] = []
-            let tabFrames: [CGRect] = hs.filter { $0.id.hasPrefix("tab-") && $0.type == .button }.map { $0.frame.insetBy(dx: -4, dy: -14) }
-            for h in hs where !h.id.hasPrefix("tab-") && h.id != "back-button" && !tabFrames.contains(where: { $0.intersects(h.frame) }) {
+            let tabFrames: [CGRect] = hs.filter { ($0.id.hasPrefix("tab-") || $0.id == "next-day") && $0.type == .button }.map { $0.frame.insetBy(dx: -4, dy: -14) }
+            for h in hs where !h.id.hasPrefix("tab-") && h.id != "next-day" && h.id != "back-button" && !tabFrames.contains(where: { $0.intersects(h.frame) }) {
                 guard h.type == .staticText || h.type == .button || h.type == .textField || h.type == .switch || h.type == .slider else { continue }
                 let r: CGRect = h.frame
                 guard !h.label.isEmpty, r.minY >= w.minY, r.minY < w.maxY - 1 else { continue }

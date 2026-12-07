@@ -64,7 +64,7 @@ extension FeatureToursTests {
             return problems.isEmpty ? .pass("popups: " + seen.joined(separator: ",")) : .fail(problems.prefix(3).joined(separator: "; "))
         }
         step("reward: Claim on a ready goal pays it and keeps Goals") {
-            guard goTab("Home"), tapID("home-goals", wait: 3, search: true) else { return .fail("no goals pill on Home") }
+            guard goTab("Home"), tapID("home-goals", wait: 3, search: true) || openPhoneApp("Goals") else { return .fail("no goals pill on Home and no Goals app") }
             guard has("goals-app", wait: 3) else { return .fail("the goals pill opened no Goals: \(signature().text)") }
             guard tapID("goals-tab-Ladder", wait: 3) else { backToTabs(); return .fail("no Ladder tab on Goals: \(signature().text)") }
             guard let claim = bringIn({ $0.id.hasPrefix("claim-ladder:") && $0.type == .button }, wait: 3, search: true) else {
@@ -364,7 +364,7 @@ extension FeatureToursTests {
         step("store: the plans are on the Store tab") {
             guard goTab("Store") else { return .fail("no Store tab") }
             guard tapID("store-part-plans", wait: 3) else { return .fail("no Plans part on the Store tab") }
-            guard find(wait: 4, { $0.id == "plan-plus" }) != nil else { return .fail("no plan-plus card on the Plans part") }
+            guard bringIn({ $0.id == "plan-plus" }, wait: 4, search: true) != nil else { return .fail("no plan-plus card on the Plans part") }
             return health("store plans")
         }
         roundTrip("luxury: item sheet closes and keeps the showroom", prepare: { openPhoneApp("Luxury") }) { tapID("luxury-hero", wait: 2) }
