@@ -299,8 +299,8 @@ private struct TryOnPage: View {
     private var level: Int { store.engine?.playerLevel.level ?? 1 }
 
     @ViewBuilder private var home: some View {
-        MBHeader(home: MBHomeHeaderInfo(name: name, level: level, levelProgress: store.engine?.playerLevel.progress ?? 0, date: "",
-                                        gold: StoreSession.shared.gold, look: look, opensProfile: false, showsGold: true))
+        HomeTopBar(header: HomeHeaderSummary(name: name, level: level, levelProgress: store.engine?.playerLevel.progress ?? 0, dateText: "", avatar: nil),
+                   unread: 0, showsGold: true, greeting: HomeTopBar.greeting(at: Date()))
             .padding(.horizontal, -MB.Space.page)
             .allowsHitTesting(false)
         MBBankCard(summary: GameStore.skinPreviewCard(engine: store.engine), style: .net,

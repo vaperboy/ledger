@@ -56,7 +56,7 @@ final class PersonaTests: XCTestCase {
         let bot = DeskIncoming(kind: .account, buyerKey: "u:own.1", buyerName: "Lund Trading", buyerIsPlayer: false,
                                buyerPersonID: "7f1c2a7e-2d6b-4a8e-9c7d-1b2a3c4d5e6f", buyerPerson: "Ingrid Lund")
         XCTAssertEqual(bot.persona(country), Persona(id: "7f1c2a7e-2d6b-4a8e-9c7d-1b2a3c4d5e6f", name: "Ingrid Lund", company: "Lund Trading", trade: "Buyer", countryCode: country.code))
-        var r = DeskRequest(id: "1", buyerKey: "u:own.1", buyerName: "Lund Trading", product: "p", quantity: 2, offered: 10, weeks: 4, receivedWeek: 1)
+        var r = DeskRequest(id: "1", buyerKey: "u:own.1", buyerName: "Lund Trading", product: "p", quantity: 2, offered: 10, receivedWeek: 1)
         r.buyerPersonID = "x"; r.buyerPerson = "Ingrid Lund"
         XCTAssertEqual(DeskRequest(json: r.json).persona(country), r.persona(country))
     }
