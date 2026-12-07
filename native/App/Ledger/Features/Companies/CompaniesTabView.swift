@@ -34,7 +34,7 @@ struct CompaniesTabView: View {
                 CompaniesListScreen()
                     .id(store.rootToken(tab))
                     .toolbar(.hidden, for: .navigationBar)
-                    .mbPageUnder(tab)
+                    .mbTabLive()
                     .companyRouteDestinations()
             }
             if showsDock {
