@@ -27,6 +27,7 @@ struct SeasonTrackSection: View {
                 switch tab {
                 case .track:
                     MBSeasonTrack(summary: s, onClaim: claim, onPreview: preview, focus: $focus)
+                    if let b = s.bonus { bonusTrack(b) }
                 case .collection:
                     collection(s)
                 }
@@ -81,6 +82,47 @@ struct SeasonTrackSection: View {
         .padding(MB.Space.l)
         .mbCard()
         .animation(MBMotion.enter, value: s.ready)
+    }
+
+    private func bonusTrack(_ b: BonusTrackSummary) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.s) {
+            HStack(alignment: .center, spacing: MB.Space.m) {
+                VStack(alignment: .leading, spacing: MB.Space.xs) {
+                    Text("Bonus track").mbText(.cardTitle)
+                    Text(b.reached == 1 ? "1 bonus reached" : "\(b.reached) bonuses reached")
+                        .mbText(.caption, color: MB.inkSoft)
+                        .contentTransition(.numericText())
+                        .accessibilityIdentifier("season-bonus-count")
+                }
+                Spacer(minLength: MB.Space.s)
+                if b.ready > 0 {
+                    Button("Claim (\(b.ready))") { claimBonus() }
+                        .buttonStyle(MBSecondaryButtonStyle(size: .small))
+                        .fixedSize()
+                        .accessibilityIdentifier("season-bonus-claim")
+                        .transition(.opacity.combined(with: .scale(scale: 0.9)))
+                }
+            }
+            MBProgressBar(fraction: b.progress, tint: MB.brass, height: 4)
+            Text("\(b.xpIntoStep) / \(b.xpPerStep) XP to the next bonus: \(b.next)")
+                .mbText(.caption, color: MB.inkSoft)
+                .contentTransition(.numericText())
+            if b.ready > 0 { MBStatusPill(text: "Ready: " + b.prize, state: .ok) }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(MB.Space.l)
+        .mbCard()
+        .animation(MBMotion.enter, value: b.ready)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("season-bonus-track")
+    }
+
+    private func claimBonus() {
+        guard let prize = model.claimBonus(premium: premium) else { refuse(); return }
+        rebuildNow()
+        MBHaptics.play(.rewardRise)
+        MBSound.play(.reward)
+        post("Bonus claimed: " + BonusTrackSummary.text(prize) + ".", tone: .good, link: nil)
     }
 
     private var premiumNote: some View {

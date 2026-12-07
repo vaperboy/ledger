@@ -121,6 +121,30 @@ final class SeasonModel: ObservableObject {
     }
 
     private var waiting: Set<String> = []
+    private var bonusBefore: Int?
+
+    func claimBonus(premium: Bool) -> SeasonBonusTrack.Prize? {
+        refreshSeason()
+        guard StoreSession.shared.canSpend else { StoreSession.shared.problem = StoreError.offline.errorDescription; return nil }
+        var p: SeasonPass = pass
+        let before: Int = p.bonusClaimedSteps
+        guard let prize = p.claimBonus(premium: premium, today: today) else { return nil }
+        pass = p
+        persist()
+        if StoreSession.shared.isServerBacked { bonusBefore = bonusBefore ?? before }
+        StoreSession.shared.receiveSeasonBonus(prize)
+        return prize
+    }
+
+    func serverBonusDone(claimed: Int?, why: String? = nil) {
+        let before: Int? = bonusBefore
+        bonusBefore = nil
+        if let why { refusal = SeasonRefusal(text: why) }
+        var p: SeasonPass = pass
+        if let claimed { p.matchBonusClaimed(server: claimed, replace: true) }
+        else if why != nil, let before { p.matchBonusClaimed(server: before, replace: true) }
+        if p != pass { pass = p; persist() }
+    }
 
     private func commit(_ next: SeasonPass) {
         var p: SeasonPass = next
@@ -159,6 +183,7 @@ final class SeasonModel: ObservableObject {
             let server: Set<String> = Set(info.passClaims)
             p.claimed = replace ? server.union(waiting) : p.claimed.union(server)
             p.matchBoughtTiers(server: info.passBonusTiers, replace: replace)
+            if let bonus = info.passBonusClaimed { p.matchBonusClaimed(server: bonus, replace: replace && bonusBefore == nil) }
             p.observe(ProfileStore.current, today: today)
             if info.premium, premiumSeason != p.season {
                 premiumSeason = p.season

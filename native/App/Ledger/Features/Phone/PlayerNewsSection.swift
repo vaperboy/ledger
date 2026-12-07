@@ -117,7 +117,6 @@ struct PlayerNewsSection: View {
         case .supplierMilestone: return "Supply"
         case .acquisition: return "Deal"
         case .newAssociation: return "Player group"
-        case .seasonMilestone: return "Season"
         }
     }
 

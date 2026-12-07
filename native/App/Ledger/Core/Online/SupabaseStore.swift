@@ -19,6 +19,7 @@ struct ServerStoreInfo: Codable, Equatable, Sendable {
     var cosmetics: [String]
     var premium: Bool
     var passBonusTiers: Int
+    var passBonusClaimed: Int?
     var passClaims: [String]
     var levelGoldPaid: Int
     var streak: Streak
@@ -127,6 +128,7 @@ struct ServerPassClaim: Decodable, Sendable {
     var reward: Reward
     var completed: [String]
 }
+struct ServerPassBonus: Decodable, Sendable { var steps: Int; var claimed: Int; var gold: Int; var boxes: Int }
 struct ServerLevelClaim: Decodable, Sendable { var gold: Int; var paidTo: Int; var cards: [ServerPiece]; var completed: [String] }
 struct ServerLoginDay: Decodable, Sendable { var opened: Bool; var count: Int; var best: Int; var gold: Int; var boxes: Int }
 struct ServerGold: Decodable, Sendable { var gold: Int }
@@ -183,6 +185,9 @@ extension SupabaseOnlineService {
     func storeConfirmMoney(_ ids: [String]) async throws -> Data { try await rpcData("confirm_money_claims", ["p_ids": ids]) }
     func storeClaimPass(season: Int, track: String, tier: Int, seasonXP: Int) async throws -> Data {
         try await rpcData("claim_pass_tier", ["p_season": season, "p_track": track, "p_tier": tier, "p_season_xp": seasonXP])
+    }
+    func storeClaimPassBonus(season: Int, seasonXP: Int) async throws -> Data {
+        try await rpcData("claim_pass_bonus", ["p_season": season, "p_season_xp": seasonXP])
     }
     func storeClaimLevel(_ level: Int) async throws -> Data { try await rpcData("claim_level_gold", ["p_level": level]) }
     func storeClaimLogin() async throws -> Data { try await rpcData("claim_login_day") }

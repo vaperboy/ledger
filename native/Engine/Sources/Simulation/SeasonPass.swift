@@ -30,6 +30,7 @@ public struct SeasonPass: Codable, Equatable, Sendable {
     public var activeSave: String?
     public var otherLooks: [String: [String: String]]?
     public var refunded: Set<String>?
+    public var bonusClaimed: Int?
 
     public init(today: Int) {
         season = Self.seasonIndex(today: today)
@@ -38,7 +39,7 @@ public struct SeasonPass: Codable, Equatable, Sendable {
     }
 
     enum CodingKeys: String, CodingKey {
-        case season, earned, carried, boughtTiers, owedXP, claimed, owned, equipped, settlement, activeSave, otherLooks, refunded
+        case season, earned, carried, boughtTiers, owedXP, claimed, owned, equipped, settlement, activeSave, otherLooks, refunded, bonusClaimed
     }
 
     private struct Legacy: Decodable { var xp: Int? }
@@ -58,6 +59,7 @@ public struct SeasonPass: Codable, Equatable, Sendable {
         activeSave = try c.decodeIfPresent(String.self, forKey: .activeSave)
         otherLooks = try c.decodeIfPresent([String: [String: String]].self, forKey: .otherLooks)
         refunded = try c.decodeIfPresent(Set<String>.self, forKey: .refunded)
+        bonusClaimed = try c.decodeIfPresent(Int.self, forKey: .bonusClaimed)
     }
 
     public static func seasonIndex(today: Int) -> Int { (SeasonCatalog.number(onDay: today) ?? 1) - 1 }
@@ -90,7 +92,7 @@ public struct SeasonPass: Codable, Equatable, Sendable {
     }
 
     private mutating func restart(at idx: Int) {
-        season = idx; earned = 0; carried = 0; boughtTiers = 0; claimed = []
+        season = idx; earned = 0; carried = 0; boughtTiers = 0; claimed = []; bonusClaimed = nil
     }
 
     public var earnedUnclaimed: [String] {
@@ -138,6 +140,33 @@ public struct SeasonPass: Codable, Equatable, Sendable {
     public static func tier(forXP xp: Int) -> Int { min(tierCount, max(0, xp) / xpPerTier) }
     public var xp: Int { min(Self.maxXP, max(0, earned) + max(0, carried) + min(Self.tierCount, max(0, boughtTiers)) * Self.xpPerTier) }
     public var reportedXP: Int { min(Self.maxXP, max(0, earned) + max(0, carried)) }
+    public static let maxReportedXP = 100_000
+    public var reportedTotalXP: Int { min(Self.maxReportedXP, max(0, earned) + max(0, carried)) }
+
+    public var bonusXP: Int {
+        let total: Int = max(0, earned) + max(0, carried) + min(Self.tierCount, max(0, boughtTiers)) * Self.xpPerTier
+        return isComplete ? max(0, total - Self.maxXP) : 0
+    }
+    public var bonusReached: Int { bonusXP / SeasonBonusTrack.xpPerStep }
+    public var bonusClaimedSteps: Int { max(0, bonusClaimed ?? 0) }
+    public var bonusReady: Int { max(0, bonusReached - bonusClaimedSteps) }
+    public var bonusIntoStep: Int { bonusXP % SeasonBonusTrack.xpPerStep }
+    public var bonusProgress: Double { Double(bonusIntoStep) / Double(SeasonBonusTrack.xpPerStep) }
+    public func bonusPrize(premium: Bool) -> SeasonBonusTrack.Prize {
+        SeasonBonusTrack.prize(after: bonusClaimedSteps, through: bonusReached, premium: premium)
+    }
+
+    public mutating func claimBonus(premium: Bool, today: Int = SeasonCatalog.today()) -> SeasonBonusTrack.Prize? {
+        guard isCurrent(today: today), bonusReady > 0 else { return nil }
+        let prize: SeasonBonusTrack.Prize = bonusPrize(premium: premium)
+        bonusClaimed = bonusReached
+        return prize
+    }
+
+    public mutating func matchBonusClaimed(server count: Int, replace: Bool) {
+        let n: Int = max(0, count)
+        bonusClaimed = replace ? n : max(bonusClaimedSteps, n)
+    }
     public var highestClaimed: Int { claimed.compactMap { (k: String) -> Int? in Int(k.dropFirst()) }.max() ?? 0 }
     public var tier: Int { max(Self.tier(forXP: xp), highestClaimed) }
     public var isComplete: Bool { tier >= Self.tierCount }
@@ -153,7 +182,7 @@ public struct SeasonPass: Codable, Equatable, Sendable {
     public mutating func observe(_ profile: ProfileProgress, today: Int) -> Int {
         rollover(today: today)
         guard isCurrent(today: today) else { return 0 }
-        let now: Int = min(Self.maxXP, profile.seasonXP(seasonNumber))
+        let now: Int = min(Self.maxReportedXP, profile.seasonXP(seasonNumber))
         let gained: Int = max(0, now - earned)
         earned += gained
         return gained
