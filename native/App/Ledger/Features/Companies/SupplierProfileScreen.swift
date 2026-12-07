@@ -83,7 +83,7 @@ struct SupplierFacts: Identifiable, Equatable {
         if let fee { terms.append(Line(label: "Ending it", value: "about " + cur.short(fee))) }
         let canChange: Bool = r.governed == nil && (r.canSwitch || !SupplyMarketCatalogue.tradesSupplying(line: id).isEmpty)
         let waiting: [SupplyOffers.Offer] = e.supplyOffers(companyID: co.id).filter { (o: SupplyOffers.Offer) -> Bool in o.lineID == id && o.isOpen }
-        let offerStatus: String? = waiting.isEmpty ? nil : waiting.contains { (o: SupplyOffers.Offer) -> Bool in o.status == .countered } ? "Counter offer waiting" : "Offer sent, waiting for an answer"
+        let offerStatus: String? = waiting.isEmpty ? nil : "Offer sent, waiting for an answer"
         let paying: String = input?.paymentTerms.first(where: { (p: PaymentTermChoice) -> Bool in p.isCurrent })?.name ?? ""
         let termsLine: String = listing.map { (l: SupplyListing) -> String in l.termsDays <= 0 ? "Pay on delivery" : "Pay \(l.termsDays) days after delivery" } ?? (paying.isEmpty ? r.scale : "Payment: " + paying.lowercased())
         let company: SupplierCompany? = listing.map { (l: SupplyListing) -> SupplierCompany in SupplierCompany.from(l, engine: e) } ?? now.map { (o: SupplyOfferRow) -> SupplierCompany in SupplierCompany.from(o, engine: e) }
@@ -137,8 +137,8 @@ struct SupplierListRow: View {
     }
 
     @ViewBuilder private var status: some View {
-        if let waiting = facts.offerStatus {
-            MBStatusPill(text: waiting.hasPrefix("Counter") ? "Counter offer" : "Offer sent", state: .live)
+        if facts.offerStatus != nil {
+            MBStatusPill(text: "Offer sent", state: .live)
         } else if !facts.chosen {
             MBStatusPill(text: "Pick one", state: .bad)
         } else if facts.late || (facts.trust ?? 1) < 0.88 {

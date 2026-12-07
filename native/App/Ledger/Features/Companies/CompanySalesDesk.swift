@@ -24,12 +24,9 @@ struct SalesDeskPageSummary: ScreenSummary {
         var product: String
         var quantity: Int
         var offered: Double
-        var counter: Double?
-        var listed: Double?
-        var weeks: Int
+        var generosity: SupplyGenerosity
         var history: String
         var free: Int
-        var waiting: Bool
         var thread: String?
     }
 
@@ -39,7 +36,7 @@ struct SalesDeskPageSummary: ScreenSummary {
         var product: String
         var quantity: Int
         var unit: Double
-        var endsIn: Int
+        var generosity: SupplyGenerosity
         var managed: Bool
     }
 
@@ -51,7 +48,7 @@ struct SalesDeskPageSummary: ScreenSummary {
     }
 
     struct Decision: Equatable, Identifiable {
-        enum Outcome: Equatable { case accepted, countered(Double), declined, lapsed }
+        enum Outcome: Equatable { case accepted, declined, lapsed }
         var id: String
         var buyer: String
         var product: String
@@ -79,7 +76,6 @@ struct SalesDeskPageSummary: ScreenSummary {
     static func build(_ e: GameEngine, companyID: Int) -> SalesDeskPageSummary? {
         guard let d = e.salesDesk(companyID: companyID) else { return nil }
         let names: [String: String] = Dictionary(uniqueKeysWithValues: d.products.map { (p: DeskProduct) -> (String, String) in (p.id, p.name) })
-        let listed: [String: Double] = Dictionary(uniqueKeysWithValues: d.products.compactMap { (p: DeskProduct) -> (String, Double)? in p.listPrice.map { (p.id, $0) } })
         let free: [String: Int] = Dictionary(uniqueKeysWithValues: d.products.map { (p: DeskProduct) -> (String, Int) in (p.id, p.free) })
         let everything: [DeskRequest] = d.open + d.accepted + d.closed
         func history(_ r: DeskRequest) -> String {
@@ -97,13 +93,12 @@ struct SalesDeskPageSummary: ScreenSummary {
                   soldLastWeek: p.soldLastWeek, soldUnitPrice: p.soldUnitPrice, free: p.free)
         }
         let orders: [Order] = d.open.map { (r: DeskRequest) -> Order in
-            Order(id: r.id, buyer: r.buyerName, product: names[r.product] ?? r.product, quantity: r.quantity, offered: r.offered, counter: r.counter,
-                  listed: listed[r.product], weeks: r.weeks, history: history(r), free: free[r.product] ?? 0, waiting: r.status == .countered,
-                  thread: r.remote ? r.id : nil)
+            Order(id: r.id, buyer: r.buyerName, product: names[r.product] ?? r.product, quantity: r.quantity, offered: r.offered, generosity: r.generosity,
+                  history: history(r), free: free[r.product] ?? 0, thread: r.remote ? r.id : nil)
         }
-        let deliveries: [Delivery] = d.accepted.sorted { (a: DeskRequest, b: DeskRequest) -> Bool in (a.endWeek ?? Int.max) < (b.endWeek ?? Int.max) }.map { (r: DeskRequest) -> Delivery in
+        let deliveries: [Delivery] = d.accepted.sorted { (a: DeskRequest, b: DeskRequest) -> Bool in (a.startWeek ?? 0) < (b.startWeek ?? 0) }.map { (r: DeskRequest) -> Delivery in
             Delivery(id: r.id, buyer: r.buyerName, product: names[r.product] ?? r.product, quantity: r.quantity, unit: r.unitPrice,
-                     endsIn: max(0, (r.endWeek ?? d.week) - d.week), managed: r.managerDecision(week: d.week))
+                     generosity: r.generosity, managed: r.managerDecision(week: d.week))
         }
         let shortages: [Shortage] = d.products.compactMap { (p: DeskProduct) -> Shortage? in
             p.committed > p.weeklyOutput ? Shortage(id: p.id, name: p.name, output: p.weeklyOutput, promised: p.committed) : nil
@@ -111,12 +106,11 @@ struct SalesDeskPageSummary: ScreenSummary {
         let decisions: [Decision] = d.managerID == nil ? [] : everything.filter { (r: DeskRequest) -> Bool in r.managerDecision(week: d.week) }.map { (r: DeskRequest) -> Decision in
             let outcome: Decision.Outcome
             switch r.status {
-            case .countered: outcome = .countered(r.counter ?? r.offered)
             case .declined: outcome = .declined
             case .lapsed, .ended: outcome = .lapsed
             default: outcome = .accepted
             }
-            let overridable: Bool = r.status == .countered || (!r.remote && (r.status == .accepted || r.status == .declined))
+            let overridable: Bool = !r.remote && (r.status == .accepted || r.status == .declined)
             return Decision(id: r.id, buyer: r.buyerName, product: names[r.product] ?? r.product, quantity: r.quantity, outcome: outcome, canOverride: overridable)
         }
         var seen: Set<String> = []
@@ -129,15 +123,11 @@ struct SalesDeskPageSummary: ScreenSummary {
 }
 
 enum SalesDeskSheet: Identifiable, Equatable {
-    case price(String)
-    case counter(String)
     case rules
     case manager
 
     var id: String {
         switch self {
-        case .price(let p): return "price-" + p
-        case .counter(let r): return "counter-" + r
         case .rules: return "rules"
         case .manager: return "manager"
         }
@@ -148,6 +138,7 @@ struct CompanySalesDesk: View {
     @Environment(GameStore.self) var store
     var company: Company
     @State private var sheet: SalesDeskSheet?
+    @State private var pending: PendingAction?
 
     var body: some View {
         let id: Int = company.id
@@ -155,11 +146,10 @@ struct CompanySalesDesk: View {
         let cur: Currency? = store.engine?.currency(for: company)
         VStack(alignment: .leading, spacing: MB.Space.l) {
             if let summary, let cur {
-                pricesSection(summary, cur)
                 ordersSection(summary, cur)
                 deliveriesSection(summary, cur)
                 if !summary.shortages.isEmpty { shortageSection(summary) }
-                stockSection(summary)
+                freeSection(summary)
                 managerSection(summary)
             } else {
                 MBSkeletonCard(kind: .wide)
@@ -168,12 +158,11 @@ struct CompanySalesDesk: View {
         .mbSheet(item: $sheet, title: { (s: SalesDeskSheet) -> String in title(s) }, detent: .fit) { (s: SalesDeskSheet) in
             SalesDeskSheetContent(companyID: id, sheet: s).environment(store)
         }
+        .mbConfirm($pending)
     }
 
     private func title(_ s: SalesDeskSheet) -> String {
         switch s {
-        case .price: return "List price"
-        case .counter: return "Counter offer"
         case .rules: return "Manager rules"
         case .manager: return "Sales manager"
         }
@@ -191,7 +180,7 @@ struct CompanySalesDesk: View {
     private func ordersSection(_ s: SalesDeskPageSummary, _ cur: Currency) -> some View {
         section("Requests") {
             if s.orders.isEmpty {
-                MBEmptyState.nothingYet(title: s.prices.contains { $0.list != nil } ? "No requests waiting." : "List a price to get requests.")
+                MBEmptyState.nothingYet(title: s.prices.contains { $0.list != nil } ? "No requests waiting." : "Set your prices in Manage to get requests.")
                     .accessibilityIdentifier("desk-empty-orders")
             }
             ForEach(Array(s.orders.enumerated()), id: \.element.id) { (n: Int, o: SalesDeskPageSummary.Order) in
@@ -203,52 +192,38 @@ struct CompanySalesDesk: View {
 
     private func orderRow(_ o: SalesDeskPageSummary.Order, _ cur: Currency) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.xs) {
-            MBRow(title: o.buyer, subtitle: "\(DeskCrates.text(o.quantity)) of \(o.product) a week for \(o.weeks) \(o.weeks == 1 ? "week" : "weeks") · \(o.history)", leading: {
+            MBRow(title: o.buyer, subtitle: o.history, leading: {
                 MBIconView(.team, size: MB.Icon.m, color: MB.inkSoft)
             }, trailing: {
                 VStack(alignment: .trailing, spacing: MB.Space.xxs) {
-                    MBMoney(amount: o.counter ?? o.offered, currency: cur, role: .rowFigure)
-                    Text(priceNote(o)).mbText(.caption, color: priceTone(o))
+                    MBMoney(amount: o.offered, currency: cur, role: .rowFigure)
+                    Text("a crate").mbText(.caption, color: MB.inkSoft)
                 }
             })
+            Text(DeskWords.ask(buyer: o.buyer, quantity: o.quantity, product: o.product, generosity: o.generosity))
+                .mbText(.body, color: MB.ink)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("desk-ask-\(o.id)")
+            if o.quantity > o.free {
+                Text("You have \(DeskCrates.text(o.free)) a week free.").mbText(.caption, color: MB.caution)
+            }
             if let thread = o.thread {
                 Button("Open chat") { store.push(.dealChat(thread, o.buyer)) }
                     .buttonStyle(MBQuietButtonStyle(textOnly: true))
                     .accessibilityIdentifier("desk-chat-\(o.id)")
             }
-            if o.waiting {
-                Text("Waiting for \(o.buyer) to answer your counter.").mbText(.caption, color: MB.inkSoft)
-                Button("Withdraw") { respond(o.id, .decline) }
-                    .buttonStyle(MBQuietButtonStyle(textOnly: true))
-                    .accessibilityIdentifier("desk-withdraw-\(o.id)")
-            } else {
-                HStack(spacing: MB.Space.s) {
-                    Button("Accept") { respond(o.id, .accept) }
-                        .buttonStyle(MBPrimaryButtonStyle(size: .small))
-                        .accessibilityIdentifier("desk-accept-\(o.id)")
-                    Button("Counter") { sheet = .counter(o.id) }
-                        .buttonStyle(MBSecondaryButtonStyle(size: .small))
-                        .accessibilityIdentifier("desk-counter-\(o.id)")
-                    Button("Decline") { respond(o.id, .decline) }
-                        .buttonStyle(MBQuietButtonStyle(textOnly: true))
-                        .accessibilityIdentifier("desk-decline-\(o.id)")
-                }
+            HStack(spacing: MB.Space.s) {
+                Button("Accept") { respond(o.id, .accept) }
+                    .buttonStyle(MBPrimaryButtonStyle(size: .small))
+                    .accessibilityIdentifier("desk-accept-\(o.id)")
+                Button("Decline") { respond(o.id, .decline) }
+                    .buttonStyle(MBSecondaryButtonStyle(size: .small))
+                    .accessibilityIdentifier("desk-decline-\(o.id)")
             }
         }
         .padding(.bottom, MB.Space.s)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("desk-order-\(o.id)")
-    }
-
-    private func priceNote(_ o: SalesDeskPageSummary.Order) -> String {
-        guard let listed = o.listed, listed > 0 else { return "Per unit" }
-        let share: Int = Int(((o.counter ?? o.offered) / listed * 100).rounded())
-        return share == 100 ? "At your price" : "\(share)% of your price"
-    }
-
-    private func priceTone(_ o: SalesDeskPageSummary.Order) -> Color {
-        guard let listed = o.listed else { return MB.inkSoft }
-        return (o.counter ?? o.offered) >= listed ? MB.gain : MB.caution
     }
 
     private func shortageSection(_ s: SalesDeskPageSummary) -> some View {
@@ -280,45 +255,28 @@ struct CompanySalesDesk: View {
             }
             ForEach(Array(s.deliveries.enumerated()), id: \.element.id) { (n: Int, x: SalesDeskPageSummary.Delivery) in
                 if n > 0 { MBHairline().padding(.leading, MBRowMetrics.separatorInset) }
-                MBRow(title: x.buyer, subtitle: "\(DeskCrates.text(x.quantity)) of \(x.product) a week · \(x.endsIn == 0 ? "ends this week" : "ends in \(x.endsIn) \(x.endsIn == 1 ? "week" : "weeks")")", leading: {
-                    MBIconView(.truck, size: MB.Icon.m, color: MB.inkSoft)
-                }, trailing: {
-                    VStack(alignment: .trailing, spacing: MB.Space.xxs) {
-                        MBMoney(amount: x.unit * Double(x.quantity), currency: cur, role: .rowFigure)
-                        Text("a week").mbText(.caption, color: MB.inkSoft)
-                    }
-                })
+                VStack(alignment: .leading, spacing: MB.Space.xs) {
+                    MBRow(title: x.buyer, subtitle: "About \(DeskCrates.text(x.quantity)) of \(x.product) a week \u{00B7} \(x.generosity.title) orders \u{00B7} no end date", leading: {
+                        MBIconView(.truck, size: MB.Icon.m, color: MB.inkSoft)
+                    }, trailing: {
+                        VStack(alignment: .trailing, spacing: MB.Space.xxs) {
+                            MBMoney(amount: x.unit * Double(x.quantity), currency: cur, role: .rowFigure)
+                            Text("a week").mbText(.caption, color: MB.inkSoft)
+                        }
+                    })
+                    Button("End supply") { askEnd(x) }
+                        .buttonStyle(MBQuietButtonStyle(textOnly: true))
+                        .accessibilityIdentifier("desk-end-\(x.id)")
+                }
+                .padding(.bottom, MB.Space.s)
+                .accessibilityElement(children: .contain)
                 .accessibilityIdentifier("desk-delivery-\(x.id)")
             }
         }
     }
 
-    private func pricesSection(_ s: SalesDeskPageSummary, _ cur: Currency) -> some View {
-        section("Wholesale prices") {
-            ForEach(Array(s.prices.enumerated()), id: \.element.id) { (n: Int, p: SalesDeskPageSummary.Price) in
-                if n > 0 { MBHairline().padding(.leading, MBRowMetrics.separatorInset) }
-                Button { sheet = .price(p.id) } label: {
-                    MBRow(title: p.name, subtitle: "\(DeskCrates.text(p.madeLastWeek)) made last week · \(p.free) free", chevron: true, leading: {
-                        MBIconView(.forSale, size: MB.Icon.m, color: MB.inkSoft)
-                    }, trailing: {
-                        if let list = p.list {
-                            VStack(alignment: .trailing, spacing: MB.Space.xxs) {
-                                MBMoney(amount: list, currency: cur, role: .rowFigure)
-                                Text("a crate").mbText(.caption, color: MB.inkSoft)
-                            }
-                        } else {
-                            Text("Not listed").mbText(.caption, color: MB.inkSoft)
-                        }
-                    })
-                }
-                .buttonStyle(MBRowButtonStyle())
-                .accessibilityIdentifier("desk-price-\(p.id)")
-            }
-        }
-    }
-
-    private func stockSection(_ s: SalesDeskPageSummary) -> some View {
-        section("Stock") {
+    private func freeSection(_ s: SalesDeskPageSummary) -> some View {
+        section("Free output") {
             MBRow(title: "\(DeskCrates.text(s.freeUnits)) a week free", subtitle: "Made by the company and not promised to anyone.", leading: {
                 MBIconView(.opsBox, size: MB.Icon.m, color: MB.inkSoft)
             })
@@ -335,7 +293,6 @@ struct CompanySalesDesk: View {
                     MBStatusPill(text: "In charge", state: .live)
                 })
                 MBHairline().padding(.leading, MBRowMetrics.separatorInset)
-                ruleRow("Accepts from", "\(Int((s.rules.minPriceShare * 100).rounded()))% of your price")
                 ruleRow("Priority buyers", s.rules.priorityBuyers.isEmpty ? "None" : s.buyers.filter { s.rules.priorityBuyers.contains($0.id) }.map(\.name).joined(separator: ", "))
                 ruleRow("Most for one buyer", "\(Int((s.rules.maxBuyerShare * 100).rounded()))% of output")
                 HStack(spacing: MB.Space.s) {
@@ -393,7 +350,6 @@ struct CompanySalesDesk: View {
                 HStack(spacing: MB.Space.s) {
                     if x.outcome == .declined { Button("Accept anyway") { respond(x.id, .accept) }.buttonStyle(MBSecondaryButtonStyle(size: .small)) }
                     if x.outcome == .accepted { Button("Cancel it") { respond(x.id, .decline) }.buttonStyle(MBSecondaryButtonStyle(size: .small)) }
-                    if case .countered = x.outcome { Button("Withdraw") { respond(x.id, .decline) }.buttonStyle(MBSecondaryButtonStyle(size: .small)) }
                 }
                 .accessibilityIdentifier("desk-override-\(x.id)")
             }
@@ -404,7 +360,6 @@ struct CompanySalesDesk: View {
     private func outcomeText(_ o: SalesDeskPageSummary.Decision.Outcome) -> String {
         switch o {
         case .accepted: return "Accepted"
-        case .countered: return "Countered"
         case .declined: return "Declined"
         case .lapsed: return "Lapsed"
         }
@@ -413,7 +368,6 @@ struct CompanySalesDesk: View {
     private func outcomeState(_ o: SalesDeskPageSummary.Decision.Outcome) -> MBStatusPill.State {
         switch o {
         case .accepted: return .ok
-        case .countered: return .tight
         case .declined: return .bad
         case .lapsed: return .closed
         }
@@ -433,6 +387,20 @@ struct CompanySalesDesk: View {
         }
     }
 
+    private func askEnd(_ x: SalesDeskPageSummary.Delivery) {
+        let id: Int = company.id
+        pending = PendingAction(title: "End this supply?", message: "\(x.buyer) goes back to the open market price. They are told at once.",
+                                button: "End supply", destructive: true, alwaysAsk: true, tone: .danger, icon: "xmark.circle", run: {
+            let result: GameEngine.ActionResult? = store.act { (e: inout GameEngine) -> GameEngine.ActionResult in e.endDeskSupply(companyID: id, requestID: x.id) }
+            if case .refused(let why)? = result {
+                MBHaptics.play(.refuse)
+                store.show(why, tone: "warn")
+            } else {
+                store.saved("supply to \(x.buyer) ended")
+            }
+        })
+    }
+
     private func setManager(_ personID: Int?) {
         let id: Int = company.id
         let result: GameEngine.ActionResult? = store.act { (e: inout GameEngine) -> GameEngine.ActionResult in e.setDeskManager(companyID: id, personID: personID) }
@@ -446,4 +414,10 @@ enum SalesDeskAnswer {
 
 enum DeskCrates {
     static func text(_ n: Int) -> String { n == 1 ? "1 crate" : "\(n) crates" }
+}
+
+enum DeskWords {
+    static func ask(buyer: String, quantity: Int, product: String, generosity: SupplyGenerosity) -> String {
+        "\(buyer) asks you for about \(DeskCrates.text(quantity)) of \(product) a week at your price, \(generosity.title) orders. No end date."
+    }
 }

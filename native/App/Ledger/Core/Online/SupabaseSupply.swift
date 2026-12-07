@@ -60,6 +60,7 @@ struct SupplyContractRow: Decodable, Equatable {
     var unitsPerWeek: Int
     var need: Int?
     var unitPrice: Double?
+    var generosity: String?
     var signedAt: Date?
     var endsAt: Date?
     var endReason: String?

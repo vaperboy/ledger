@@ -178,8 +178,6 @@ final class OfflinePlayerDealsService: PlayerDealsService {
                     guard let result = taken else { continue }
                     fedDesk.insert(r.id)
                     if result == nil { refused.append(r.id) }
-                } else if r.status == "accepted", e.deskRequest(companyID: companyID, requestID: r.id)?.status == .countered {
-                    _ = store.act { (x: inout GameEngine) -> GameEngine.ActionResult in x.answerDeskCounter(companyID: companyID, requestID: r.id, accept: true) }
                 } else if r.status == "declined" || r.status == "expired" {
                     _ = store.act { (x: inout GameEngine) -> Bool in x.closeDeskRequest(companyID: companyID, requestID: r.id) }
                 }
@@ -202,7 +200,7 @@ final class OfflinePlayerDealsService: PlayerDealsService {
             return DeskIncoming(id: r.id, kind: .account, buyerKey: r.partyKey, buyerName: r.otherName, buyerIsPlayer: !r.fromBot, share: r.share, tradeID: r.trade)
         default:
             return DeskIncoming(id: r.id, kind: .supply, buyerKey: r.partyKey, buyerName: r.otherName, buyerIsPlayer: !r.fromBot, product: r.product, quantity: r.quantity,
-                                price: (r.price ?? 0) * rate, weeks: r.weeks)
+                                price: (r.price ?? 0) * rate, generosity: SupplyGenerosity.of(r.generosity ?? ""))
         }
     }
 
@@ -235,10 +233,6 @@ final class OfflinePlayerDealsService: PlayerDealsService {
     private func answerSupply(_ r: DeskInboxRow, _ store: GameStore) {
         let market: SupplyMarketStore = SupplyMarketStore.shared
         switch r.status {
-        case "countered":
-            guard let price = r.counter, let currency = r.currency, let base = market.service.marketPrice(currency: currency) else { return }
-            let factor: Double = SupabaseSupply.factor(price: price, currency: currency, market: [currency: base])
-            market.record(store, SupplyOfferAnswer(offerID: r.id, kind: .countered(SupplyOffers.Counter(unitFactor: factor, units: r.quantity, weeks: r.weeks))))
         case "accepted": market.record(store, SupplyOfferAnswer(offerID: r.id, kind: .accepted(nil)))
         case "declined": market.record(store, SupplyOfferAnswer(offerID: r.id, kind: .declined))
         case "expired": market.record(store, SupplyOfferAnswer(offerID: r.id, kind: .expired))
@@ -256,9 +250,9 @@ final class OfflinePlayerDealsService: PlayerDealsService {
                 switch item.reply {
                 case .accept: try await service.answer(requestID: item.requestID, action: "accept", counter: nil)
                 case .decline: try await service.answer(requestID: item.requestID, action: "decline", counter: nil)
-                case .counter(let price): try await service.answer(requestID: item.requestID, action: "counter", counter: Self.serverPrice(e, item.requestID, price))
                 case .take: try await service.answerCounter(requestID: item.requestID, accept: true)
                 case .refuse: try await service.answerCounter(requestID: item.requestID, accept: false)
+                case .end: try await service.endSupply(requestID: item.requestID)
                 }
                 done.append(item)
             } catch {
@@ -268,12 +262,6 @@ final class OfflinePlayerDealsService: PlayerDealsService {
             }
         }
         if !done.isEmpty { _ = store.act { (x: inout GameEngine) -> Bool in x.clearDeskReplies(done); return true } }
-    }
-
-    private static func serverPrice(_ e: GameEngine, _ requestID: String, _ price: Double) -> Double {
-        let seller: Company? = e.state.companies.first { (co: Company) -> Bool in e.deskRequest(companyID: co.id, requestID: requestID) != nil }
-        let rate: Double = seller.map { (co: Company) -> Double in e.currency(for: co).rate } ?? 1
-        return (price / max(0.0001, rate) * 100).rounded() / 100
     }
 
     private func book(_ store: GameStore, _ e: GameEngine, companyID id: Int, applicant: PlayerDeals.PlayerApplicant) -> Bool {

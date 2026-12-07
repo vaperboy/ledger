@@ -3,7 +3,7 @@ import GameCore
 import Businesses
 
 public enum TutorialStep: String, CaseIterable, Sendable {
-    case setPrice, buyStock, hire, equipment, nextDay, readResult
+    case setPrice, hire, equipment, nextDay, readResult
 
     var following: TutorialStep? {
         let all: [TutorialStep] = TutorialStep.allCases
@@ -14,6 +14,7 @@ public enum TutorialStep: String, CaseIterable, Sendable {
     init?(saved raw: String) {
         switch raw {
         case "openCompany", "pickSupplier": self = .setPrice
+        case "buyStock": self = .hire
         case "openInbox", "readInbox", "claimGoal": self = .readResult
         default: self.init(rawValue: raw)
         }
@@ -21,11 +22,10 @@ public enum TutorialStep: String, CaseIterable, Sendable {
 }
 
 public enum TutorialPlace: Sendable {
-    case stock, hiring, equipment, result
+    case hiring, equipment, result
 
     var step: TutorialStep {
         switch self {
-        case .stock: return .buyStock
         case .hiring: return .hire
         case .equipment: return .equipment
         case .result: return .readResult
@@ -102,7 +102,7 @@ public extension GameEngine {
         case .equipment:
             let r = equipmentRelevance(companyID: co.id)
             return !(r.machines || r.vehicles || r.software)
-        case .buyStock, .nextDay, .readResult:
+        case .nextDay, .readResult:
             return false
         }
     }

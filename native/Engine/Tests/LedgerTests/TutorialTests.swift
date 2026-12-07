@@ -38,7 +38,6 @@ final class TutorialTests: XCTestCase {
             case .setPrice:
                 let item = try XCTUnwrap(e.salesItems(companyID: id).first { $0.priceSetter.isOwner }, trade)
                 XCTAssertFalse(e.setItemPrice(companyID: id, itemID: item.id, price: item.price).isRefused, trade)
-            case .buyStock: e.tutorialSaw(.stock)
             case .hire: e.tutorialSaw(.hiring)
             case .equipment: e.tutorialSaw(.equipment)
             case .nextDay: e.nextDay()
@@ -50,8 +49,8 @@ final class TutorialTests: XCTestCase {
     }
 
     func testStepsTeachTheLoopInOrder() {
-        XCTAssertEqual(TutorialStep.allCases, [.setPrice, .buyStock, .hire, .equipment, .nextDay, .readResult])
-        XCTAssertEqual(Tutorial.stepCount, 6)
+        XCTAssertEqual(TutorialStep.allCases, [.setPrice, .hire, .equipment, .nextDay, .readResult])
+        XCTAssertEqual(Tutorial.stepCount, 5)
     }
 
     func testFreshGameStartsOnPricingAndOtherStartsHaveNone() throws {
@@ -69,14 +68,14 @@ final class TutorialTests: XCTestCase {
             let shown: [TutorialStep] = try walk(&e, trade: trade)
             XCTAssertTrue(e.tutorialComplete, trade)
             XCTAssertEqual(shown.first, .setPrice, trade)
-            XCTAssertTrue(shown.contains(.buyStock) && shown.contains(.nextDay) && shown.last == .readResult, "\(trade): \(shown)")
+            XCTAssertTrue(shown.contains(.nextDay) && shown.last == .readResult, "\(trade): \(shown)")
             for step in TutorialStep.allCases where !shown.contains(step) {
                 XCTAssertTrue(e.tutorialCannotBeDoneReason(step, trade: trade), "\(trade) skipped \(step)")
             }
         }
     }
 
-    func testCafeShowsAllSixSteps() throws {
+    func testCafeShowsAllFiveSteps() throws {
         var e = try fresh()
         XCTAssertEqual(try walk(&e, trade: "cafe"), TutorialStep.allCases)
         XCTAssertTrue(e.tutorialComplete)
@@ -85,7 +84,7 @@ final class TutorialTests: XCTestCase {
     func testKeepingTheShownPriceCounts() throws {
         var e = try fresh()
         try priced(&e)
-        XCTAssertEqual(e.tutorialStep, .buyStock)
+        XCTAssertEqual(e.tutorialStep, .hire)
     }
 
     func testARefusedPriceKeepsTheStep() throws {
@@ -107,9 +106,9 @@ final class TutorialTests: XCTestCase {
     }
 
     func testNextDayDoesNotSkipTheStepsBeforeIt() throws {
-        var e = try at(.buyStock)
+        var e = try at(.hire)
         e.nextDay()
-        XCTAssertEqual(e.tutorialStep, .buyStock)
+        XCTAssertEqual(e.tutorialStep, .hire)
     }
 
     func testNextDayLeadsToReadingTheResult() throws {
@@ -125,12 +124,12 @@ final class TutorialTests: XCTestCase {
         let id = try companyID(e)
         e.update { s, _, _ in if let i = s.companyIndex(id) { s.companies[i].managerID = 999_999 } }
         e.settleTutorial()
-        XCTAssertEqual(e.tutorialStep, .buyStock, "a manager sets the prices, so there is nothing for the player to set")
+        XCTAssertEqual(e.tutorialStep, .hire, "a manager sets the prices, so there is nothing for the player to set")
     }
 
     func testOldSavesResumeOnTheNearestStep() throws {
         var e = try fresh()
-        let old: [(String, TutorialStep)] = [("pickSupplier", .setPrice), ("openCompany", .setPrice), ("openInbox", .readResult), ("readInbox", .readResult), ("claimGoal", .readResult)]
+        let old: [(String, TutorialStep)] = [("pickSupplier", .setPrice), ("openCompany", .setPrice), ("openInbox", .readResult), ("readInbox", .readResult), ("claimGoal", .readResult), ("buyStock", .hire)]
         for (raw, step) in old {
             e.update { s, _, _ in s.rest[Tutorial.key] = .object(["step": .string(raw)]) }
             XCTAssertEqual(e.tutorialStep, step, raw)
@@ -193,7 +192,7 @@ final class TutorialTests: XCTestCase {
     }
 
     func testAStepThatCanNoLongerBeDoneDoesNotTrapThePlayer() throws {
-        var e = try at(.buyStock)
+        var e = try at(.hire)
         e.update { s, _, _ in s.companies.removeAll() }
         e.settleTutorial()
         XCTAssertTrue(e.tutorialComplete)

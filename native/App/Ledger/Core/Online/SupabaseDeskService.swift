@@ -33,4 +33,8 @@ final class SupabaseDeskService: DeskService, @unchecked Sendable {
     func answerCounter(requestID: String, accept: Bool) async throws {
         _ = try await online.rpcData("accept_desk_counter", ["p_request": requestID, "p_accept": accept])
     }
+
+    func endSupply(requestID: String) async throws {
+        _ = try await online.rpcData("end_desk_supply", ["p_request": requestID])
+    }
 }

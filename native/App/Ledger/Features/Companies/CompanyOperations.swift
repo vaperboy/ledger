@@ -10,8 +10,6 @@ enum OpsPart: String, CaseIterable, Hashable {
 }
 
 enum OpsWords {
-    static let stock: [String] = ["Lean", "Balanced", "Generous"]
-    static func name(_ names: [String], _ i: Int) -> String { names[min(names.count - 1, max(0, i))] }
     static func price(_ l: Double) -> String {
         switch l { case ..<(-1.9): return "Bargain"; case ..<(-0.4): return "Below market"; case ..<0.4: return "At market"; case ..<1.9: return "Premium"; default: return "Luxury" }
     }
@@ -44,24 +42,27 @@ struct ManageSummary: ScreenSummary {
         let relevance = e.equipmentRelevance(companyID: companyID)
         let owned: [EquipmentMarket.Owned] = e.ownedEquipment(companyID: companyID)
         let needs: [EquipmentMarket.Need] = e.equipmentNeeds(companyID: companyID)
-        let cur: Currency = e.currency(for: co)
         var out: [StationSummary] = []
 
-        let level: Int = co.int("stockPol", 1)
         let shelves: MBObjectGauge? = family == "retail" ? gauge.map { (g: TradeGauge) -> MBObjectGauge in
             MBObjectGauge(value: g.fraction, label: "Shelves", tone: g.fraction < 0.25 ? .caution : .brass)
         } : nil
         let unsupplied: Int = e.supplyLines(companyID: companyID).reduce(0) { (n: Int, g: SupplyGroup) -> Int in
             n + g.rows.filter { (r: SupplyRow) -> Bool in r.now?.isNone ?? false }.count
         }
-        out.append(StationSummary(id: "manage-stock", picture: .cell(sheet: "items", cell: "warehouse"), icon: .wrench, name: "Stock",
-                                  detail: co.inventory > 0 ? cur.short(co.inventory) + " tied up" : "No stock held", gauge: shelves,
-                                  statusText: unsupplied > 0 ? "\(unsupplied) missing" : OpsWords.name(OpsWords.stock, level),
-                                  statusState: unsupplied > 0 ? .bad : .ok, target: nil, sheet: true, leaf: nil))
+        if let desk = e.salesDesk(companyID: companyID), !desk.products.isEmpty {
+            let listed: Int = desk.products.filter { (p: DeskProduct) -> Bool in p.listPrice != nil }.count
+            out.append(StationSummary(id: "manage-prices", picture: .cell(sheet: "items", cell: "warehouse"), icon: .wrench, name: "Your prices",
+                                      detail: "What buyers pay you a crate", gauge: nil,
+                                      statusText: listed == 0 ? "Not listed" : "\(listed) listed", statusState: listed == 0 ? .bad : .ok,
+                                      target: nil, sheet: true, leaf: nil))
+        }
         switch LevelGates.visibility(.suppliers, e.state) {
         case .open:
             out.append(StationSummary(id: "manage-suppliers", picture: .cell(sheet: "items", cell: "van_box"), icon: .wrench, name: "Suppliers",
-                                      detail: "Who supplies what you sell", gauge: nil, statusText: nil, statusState: nil, target: .supply, sheet: false, leaf: nil))
+                                      detail: "Who supplies what you sell", gauge: shelves,
+                                      statusText: unsupplied > 0 ? "\(unsupplied) on the open market" : nil, statusState: unsupplied > 0 ? .tight : nil,
+                                      target: .supply, sheet: false, leaf: nil))
         case .locked(let line):
             out.append(StationSummary(id: "manage-suppliers", picture: nil, icon: .lock, name: "Suppliers",
                                       detail: line, gauge: nil, statusText: nil, statusState: nil, target: nil, sheet: false, leaf: nil, lock: .suppliers))
@@ -146,7 +147,7 @@ struct CompanyOperations: View {
     var engine: GameEngine
     var company: Company
     @Binding var part: OpsPart
-    @State private var stockOpen = false
+    @State private var pricesOpen = false
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
@@ -155,7 +156,7 @@ struct CompanyOperations: View {
         Group {
             if let summary { grid(summary) }
         }
-        .mbSheet(isPresented: $stockOpen, title: "Stock", detent: .fit) { StockSheet(companyID: id) }
+        .mbSheet(isPresented: $pricesOpen, title: "Your prices", detent: .fit) { YourPricesSheet(companyID: id) }
     }
 
     @ViewBuilder private func grid(_ s: ManageSummary) -> some View {
@@ -185,16 +186,16 @@ struct CompanyOperations: View {
                      statusText: st.statusText, statusState: st.statusState, lift: flat ? .flat : .card, action: { open(st) })
             .mbStagger(index)
             .accessibilityIdentifier(st.id)
-            .coachAnchor(Self.anchors[st.id] ?? .manageStock, enabled: Self.anchors[st.id] != nil)
+            .coachAnchor(Self.anchors[st.id] ?? .manageEquipment, enabled: Self.anchors[st.id] != nil)
     }
 
-    private static let anchors: [String: CoachStop] = ["manage-stock": .manageStock, "manage-equipment": .manageEquipment]
+    private static let anchors: [String: CoachStop] = ["manage-equipment": .manageEquipment]
 
     private func open(_ st: StationSummary) {
         if let lock = st.lock {
             store.tellFeatureLocked(lock)
         } else if st.sheet {
-            stockOpen = true
+            pricesOpen = true
         } else if let target = st.target {
             part = target
         } else if let leaf = st.leaf {

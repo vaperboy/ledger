@@ -61,10 +61,6 @@ final class TutorialTour: LoopTourCase {
         guard guide("price-row", says: "tap your product"), press(first(prefix: "sales-item-"), "first product row") else { return }
         guard guide("price", says: "set your price"), press("item-price-done") else { return }
 
-        guard guide("stock-tab", says: "tap manage"), press("company-tab-manage") else { return }
-        guard guide("stock", says: "tap stock"), press("manage-stock") else { return }
-        guard press("popup-close") else { return }
-
         guard guide("hire-tab", says: "tap team"), press("company-tab-team") else { return }
         guard guide("hire", says: "tap hire"), press("team-hire-workers") else { return }
         guard back() else { return }

@@ -40,7 +40,7 @@ final class ServerAuthoritativeTests: XCTestCase {
         XCTAssertTrue(market.listings(lineID: "ads").isEmpty)
         XCTAssertEqual(market.ownerID, "")
         do {
-            _ = try await market.sendOffer(SupplyOfferDraft(buyerCompanyID: 1, lineID: "ads", listingID: "device-1", units: 5, unitFactor: 1, weeks: 4), today: 0)
+            _ = try await market.sendOffer(SupplyOfferDraft(buyerCompanyID: 1, lineID: "ads", listingID: "device-1", need: 5, units: 5, generosity: .normal), today: 0)
             XCTFail("an offer was kept on the device")
         } catch {
             XCTAssertEqual(error as? OnlineError, .notSignedIn)

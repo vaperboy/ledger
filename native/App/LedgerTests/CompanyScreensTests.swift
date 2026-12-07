@@ -29,7 +29,7 @@ final class CompanyScreensTests: XCTestCase {
         let e = try freshCafe()
         let id: Int = try XCTUnwrap(e.state.companies.first?.id)
         let stations: [StationSummary] = ManageSummary.make(e, companyID: id).stations
-        XCTAssertNotNil(stations.first { $0.id == "manage-stock" })
+        XCTAssertNil(stations.first { $0.id == "manage-stock" })
         XCTAssertNotNil(stations.first { $0.id == "manage-equipment" })
         for st in stations {
             XCTAssertEqual(st.icon == .lock, st.lock != nil, st.id)
