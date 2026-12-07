@@ -77,7 +77,6 @@ struct MBAreaWash: View {
                        startPoint: .top, endPoint: .bottom)
             .ignoresSafeArea()
             .allowsHitTesting(false)
-            .accessibilityHidden(true)
     }
 }
 
