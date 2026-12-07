@@ -99,6 +99,11 @@ struct StoreCard<Picture: View>: View {
         case fit
     }
 
+    enum Art {
+        case icon
+        case cover(aspect: CGFloat)
+    }
+
     var size: Size = .half
     var name: String
     var fact: String = ""
@@ -109,6 +114,7 @@ struct StoreCard<Picture: View>: View {
     var soldOutBack: String? = nil
     var scene: MBArtKey? = nil
     var sceneMode: Scene = .fillTop
+    var art: Art = .icon
     var priceOnOwnLine = false
     var flat = false
     var price: StorePricePill? = nil
@@ -117,73 +123,92 @@ struct StoreCard<Picture: View>: View {
     @ViewBuilder var picture: () -> Picture
     @Environment(GameStore.self) private var store
 
-    private var pictureHeight: CGFloat { size == .wide ? 96 : 76 }
-    private var minHeight: CGFloat { (size == .wide ? 224 : 204) + (priceOnOwnLine ? 32 : 0) }
+    private var bandHeight: CGFloat { size == .wide ? 104 : 84 }
+    private var radius: CGFloat { MB.Radius.card }
 
     var body: some View {
-        let radius: CGFloat = MB.Radius.card
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
         let closed: Bool = soldOutBack != nil
         Button(action: tap) {
             VStack(alignment: .leading, spacing: 0) {
                 pictureArea(closed: closed)
-                VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                    if let tag { MBStatusPill(text: tag, state: .live) }
-                    Text(name).mbText(.name).lineLimit(1).minimumScaleFactor(0.8)
-                    if !fact.isEmpty { Text(fact).mbText(.caption, color: MB.brass).lineLimit(2).fixedSize(horizontal: false, vertical: true) }
-                    Spacer(minLength: 0)
-                    HStack(spacing: MB.Space.s) {
-                        if priceOnOwnLine { stamp(closed: closed); Spacer(minLength: 0) } else {
-                            if !counter.isEmpty { Text(counter).mbText(.micro).lineLimit(1).minimumScaleFactor(0.8) }
-                            Spacer(minLength: 0)
-                            stamp(closed: closed)
-                        }
-                    }
-                }
-                .padding(MB.Space.m)
+                info(closed: closed)
             }
-            .frame(maxWidth: .infinity, minHeight: minHeight, alignment: .top)
+            .frame(maxWidth: .infinity, alignment: .top)
             .padding(-MB.Space.l)
             .mbCard(radius: radius, lift: flat ? .flat : .card)
-            .overlay { if let rarity { RarityEdge(rarity: rarity, shape: shape) } else if let edge { shape.strokeBorder(edge, lineWidth: 1.5) } }
+            .mbRarityFrame(rarity, radius: radius)
+            .overlay { if rarity == nil, let edge { shape.strokeBorder(edge, lineWidth: 1.5) } }
         }
         .buttonStyle(MBPressStyle())
-        .disabled(owned)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(label(closed: closed))
+        .accessibilityAddTraits(.isButton)
+    }
+
+    private func info(closed: Bool) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.xxs) {
+            if let tag { MBStatusPill(text: tag, state: .live) }
+            Text(name).mbText(.name).lineLimit(1).minimumScaleFactor(0.8)
+            if !fact.isEmpty { Text(fact).mbText(.caption, color: MB.brass).lineLimit(2).fixedSize(horizontal: false, vertical: true) }
+            if priceOnOwnLine {
+                HStack(spacing: MB.Space.s) { stamp(closed: closed); Spacer(minLength: 0) }.padding(.top, MB.Space.xs)
+            } else if !counter.isEmpty || owned || (!closed && price != nil) {
+                HStack(spacing: MB.Space.s) {
+                    if !counter.isEmpty { Text(counter).mbText(.micro).lineLimit(1).minimumScaleFactor(0.8) }
+                    Spacer(minLength: 0)
+                    stamp(closed: closed)
+                }
+                .padding(.top, MB.Space.xs)
+            }
+        }
+        .padding(MB.Space.m)
     }
 
     @ViewBuilder private func stamp(closed: Bool) -> some View {
         if owned { MBStatusPill(text: "Owned", state: .ok) } else if !closed, let price { price }
     }
 
-    @ViewBuilder private func sceneBand(_ art: MBArtKey) -> some View {
-        let shape = UnevenRoundedRectangle(topLeadingRadius: MB.Radius.card, bottomLeadingRadius: 0, bottomTrailingRadius: 0, topTrailingRadius: MB.Radius.card, style: .continuous)
-        Color.clear
-            .frame(maxWidth: .infinity)
-            .frame(height: pictureHeight)
-            .overlay(alignment: .top) {
-                switch sceneMode {
-                case .fillTop: MBArt(art, contentMode: .fill)
-                case .fit: MBArt(art, contentMode: .fit).padding(.vertical, MB.Space.xs)
-                }
-            }
-            .clipShape(shape)
+    private var topShape: UnevenRoundedRectangle {
+        UnevenRoundedRectangle(topLeadingRadius: radius, bottomLeadingRadius: 0, bottomTrailingRadius: 0, topTrailingRadius: radius, style: .continuous)
     }
 
     @ViewBuilder private func pictureArea(closed: Bool) -> some View {
-        ZStack(alignment: .top) {
+        Group {
             if let scene {
-                sceneBand(scene)
+                Color.clear
+                    .frame(maxWidth: .infinity)
+                    .frame(height: bandHeight)
+                    .overlay(alignment: .top) {
+                        switch sceneMode {
+                        case .fillTop: MBArt(scene, contentMode: .fill)
+                        case .fit: MBArt(scene, contentMode: .fit).padding(.vertical, MB.Space.xs)
+                        }
+                    }
+                    .clipShape(topShape)
             } else {
-                Ellipse()
-                    .fill(RadialGradient(colors: [MB.brassHi.opacity(0.14), .clear], center: .center, startRadius: 0, endRadius: 60))
-                    .frame(width: 120, height: 80)
-                picture().frame(width: 64, height: 64).frame(height: pictureHeight)
+                switch art {
+                case .icon:
+                    ZStack {
+                        Ellipse()
+                            .fill(RadialGradient(colors: [(rarity?.vivid ?? MB.brassHi).opacity(0.18), .clear], center: .center, startRadius: 0, endRadius: 60))
+                            .frame(width: 120, height: 80)
+                        picture().frame(width: 64, height: 64)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .frame(height: bandHeight)
+                case .cover(let aspect):
+                    Color.clear
+                        .aspectRatio(aspect, contentMode: .fit)
+                        .frame(maxWidth: .infinity)
+                        .overlay { picture() }
+                        .clipShape(topShape)
+                        .overlay(alignment: .topLeading) {
+                            if let rarity, rarity > .common { RarityTag(rarity: rarity).padding(MB.Space.s) }
+                        }
+                }
             }
         }
-        .frame(maxWidth: .infinity)
-        .frame(height: pictureHeight)
         .saturation(closed ? 0.3 : 1)
         .overlay(alignment: .topTrailing) {
             if let back = soldOutBack { MBStatusPill(text: back, state: .closed, overPicture: true).padding(MB.Space.s) }
@@ -201,29 +226,11 @@ struct StoreCard<Picture: View>: View {
 
     private func label(closed: Bool) -> String {
         var parts: [String] = [name]
+        if let rarity { parts.append(rarity.title) }
         if !fact.isEmpty { parts.append(fact) }
+        if owned { parts.append("Owned") }
         if closed, let back = soldOutBack { parts.append("Sold out, " + back) } else if !counter.isEmpty { parts.append(counter) }
         return parts.joined(separator: ", ")
-    }
-}
-
-private struct RarityEdge: View {
-    var rarity: MBRarity
-    var shape: RoundedRectangle
-
-    var body: some View {
-        shape.strokeBorder(rarity.vivid, lineWidth: 1.5)
-            .mbGlow(rarity.vivid.opacity(rarity.glowOpacity * 1.5), radius: rarity.glowRadius)
-            .modifier(RaritySheen(on: rarity == .legendary))
-            .allowsHitTesting(false)
-    }
-}
-
-private struct RaritySheen: ViewModifier {
-    var on: Bool
-
-    func body(content: Content) -> some View {
-        if on { content.mbSheen(cornerRadius: MB.Radius.card, period: 3) } else { content }
     }
 }
 

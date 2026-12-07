@@ -26,6 +26,7 @@ targets:
       - path: Ledger
         excludes:
           - "Resources/art/cells/**"
+          - "Resources/art/NEEDED.md"
           - "Resources/Content/**"
       - path: Ledger/Resources/art/cells
         type: folder

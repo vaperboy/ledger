@@ -40,7 +40,7 @@ struct WardrobeStage: View {
             .frame(width: g.size.width, height: h, alignment: .bottom)
             .overlay(alignment: .topTrailing) {
                 if let flair {
-                    ItemArt(reward: flair, rarity: nil, size: 36, wide: false).padding(MB.Space.m)
+                    FlairMark(reward: flair, size: 48).padding(MB.Space.m)
                 }
             }
             .overlay(alignment: .topLeading) {

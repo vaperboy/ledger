@@ -1,6 +1,7 @@
 import SwiftUI
 import Countries
 import GameCore
+import Simulation
 
 struct PlayerProfileView: View {
     var playerID: String
@@ -101,6 +102,7 @@ struct PlayerProfileView: View {
     private func card(_ p: PlayerProfile) -> some View {
         let data: PlayerCardData = PlayerCardData(profile: p)
         return MBFounderCard(summary: MBFounderCard.Summary(profile: p), stage: .live, backdrop: FounderBackdrop(worn: data.worn),
+                             flair: LookKit.item(data.worn[SeasonReward.Kind.richListFlair.rawValue] ?? ""),
                              badges: data.exclusiveBadges, badgeTexts: data.badgeTexts, supporter: data.supporter, hallOfFame: data.hallOfFame)
     }
 

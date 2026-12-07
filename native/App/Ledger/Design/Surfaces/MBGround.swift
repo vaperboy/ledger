@@ -43,15 +43,17 @@ struct MBGround: View {
     var accent: MBAccent? = nil
     var backdropID: String = ""
     var background: MBSkinItem? = nil
+    var hero: SeasonReward? = nil
 
     @Environment(\.mbBackdropID) private var inheritedBackdrop
     @Environment(\.mbScreenBackground) private var equippedBackground
 
-    init(phase: MBDayPhase = .day, accent: MBAccent? = nil, backdropID: String = "", background: MBSkinItem? = nil) {
+    init(phase: MBDayPhase = .day, accent: MBAccent? = nil, backdropID: String = "", background: MBSkinItem? = nil, hero: SeasonReward? = nil) {
         self.phase = phase
         self.accent = accent
         self.backdropID = backdropID
         self.background = background
+        self.hero = hero
     }
 
     private static func drawSpecks(_ context: GraphicsContext, _ size: CGSize) {
@@ -72,10 +74,13 @@ struct MBGround: View {
     private var topColor: Color { accent.map { $0.light.opacity(phase.topGlowOpacity) } ?? phase.topGlow }
     private var pictureID: String { backdropID.isEmpty ? inheritedBackdrop : backdropID }
 
-    private var equippedArt: MBArtKey? {
+    private var screenArt: SeasonReward? {
         let item = background ?? equippedBackground
-        guard let item, item.id != MBSkinCatalog.defaultBackground.id else { return nil }
-        return item.art
+        guard let item, let r = SeasonRewards.item(item.id) else { return nil }
+        #if canImport(UIKit)
+        if item.id == MBSkinCatalog.defaultBackground.id && CosmeticArt.tallSource(r) == nil { return nil }
+        #endif
+        return r
     }
 
     var body: some View {
@@ -84,20 +89,23 @@ struct MBGround: View {
             let h = geo.size.height
             ZStack(alignment: .top) {
                 MB.ground
-                if let art = equippedArt {
-                    MBArt(art)
+                if let art = screenArt {
+                    BackdropPicture(reward: art, tall: true)
                         .frame(width: w, height: h)
-                        .clipped()
-                        .saturation(0.9)
-                        .colorMultiply(Color(white: 0.55))
+                    LinearGradient(stops: [.init(color: MB.ground.opacity(0.18), location: 0), .init(color: MB.ground.opacity(0.34), location: 0.45),
+                                           .init(color: MB.ground.opacity(0.62), location: 1)], startPoint: .top, endPoint: .bottom)
                 }
                 glow(topColor, width: 300, height: 190, x: w / 2, y: -30)
                 if let bottom = phase.bottomGlow {
                     glow(bottom, width: 260, height: 160, x: w / 2, y: h * 0.83)
                 }
-                Canvas { context, size in Self.drawSpecks(context, size) }
-                    .frame(width: w, height: h)
-                if !pictureID.isEmpty {
+                if screenArt == nil {
+                    Canvas { context, size in Self.drawSpecks(context, size) }
+                        .frame(width: w, height: h)
+                }
+                if let hero {
+                    BackdropHero(reward: hero, width: w, height: h)
+                } else if !pictureID.isEmpty {
                     MBArt(.file("backdrop." + pictureID))
                         .frame(width: w, height: w * 0.6)
                         .clipped()
@@ -135,5 +143,28 @@ extension EnvironmentValues {
 extension View {
     func mbBackdrop(_ reward: SeasonReward?) -> some View {
         environment(\.mbBackdropID, reward?.id ?? "")
+    }
+}
+
+struct BackdropHero: View {
+    var reward: SeasonReward
+    var width: CGFloat
+    var height: CGFloat
+
+    private var bandHeight: CGFloat { min(height * 0.56, width * 1.02) }
+
+    var body: some View {
+        ZStack(alignment: .top) {
+            BackdropPicture(reward: reward)
+                .frame(width: width, height: bandHeight)
+            LinearGradient(stops: [.init(color: MB.shadowInk.opacity(0.42), location: 0), .init(color: MB.shadowInk.opacity(0), location: 0.3),
+                                   .init(color: MB.ground.opacity(0.08), location: 0.62), .init(color: MB.ground.opacity(0.5), location: 1)],
+                           startPoint: .top, endPoint: .bottom)
+                .frame(width: width, height: bandHeight)
+        }
+        .frame(width: width, height: bandHeight)
+        .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.7), .init(color: .clear, location: 1)],
+                             startPoint: .top, endPoint: .bottom))
+        .accessibilityHidden(true)
     }
 }

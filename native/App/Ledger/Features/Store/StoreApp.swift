@@ -42,6 +42,7 @@ struct StoreApp: View {
     @State private var shortNeed = 0
     @State private var stageRequest: BoxStageRequest?
     @State private var part: StorePart = .featured
+    @State private var tryOn: TryOnRequest?
 
     private var summaryKey: Int {
         var h = Hasher()
@@ -84,6 +85,7 @@ struct StoreApp: View {
             LootBoxInfoSheet(kind: .cabinet, others: [.grand, .elite] + BoxKind.cardPacks)
         }
         .boxStage($stageRequest)
+        .cosmeticTryOn($tryOn, onShort: { (price: Int) in shortNeed = price; shortOfGold = true })
         .mbSheet(isPresented: $showFreeGold, title: "Free gold", detent: .fit) { StoreFreeGoldSection() }
         .offerCodeRedemption(isPresented: $showAppleCode) { _ in Task { await purchases.codeRedeemed() } }
     }
@@ -126,7 +128,7 @@ struct StoreApp: View {
                 .accessibilityIdentifier("store-first-visit")
         }
         EventBoxesSection(boxes: summary.eventBoxes, ends: summary.eventEnds, open: { (kind: BoxKind) in store.push(.box(kind)) })
-        StoreShelfSection(picks: summary.shelf, owned: summary.shelfOwned, ask: askShelf)
+        StoreShelfSection(picks: summary.shelf, owned: summary.shelfOwned, preview: { (c: GoldCosmetic) in tryOn = TryOnRequest(c.item, rarity: MBRarity(c.rarity)) })
         StoreBundlesSection(bundles: summary.bundles, ask: ask)
     }
 
@@ -154,8 +156,8 @@ struct StoreApp: View {
     }
 
     @ViewBuilder private var cosmetics: some View {
-        StoreShelfSection(picks: summary.shelf, owned: summary.shelfOwned, ask: askShelf)
-        SkinShelfSection(pending: $pending, onShort: { (price: Int) in shortNeed = price; shortOfGold = true })
+        StoreShelfSection(picks: summary.shelf, owned: summary.shelfOwned, preview: { (c: GoldCosmetic) in tryOn = TryOnRequest(c.item, rarity: MBRarity(c.rarity)) })
+        SkinShelfSection(preview: { (r: SeasonReward) in tryOn = TryOnRequest(r) })
     }
 
     @ViewBuilder private var plans: some View {
@@ -266,14 +268,6 @@ struct StoreApp: View {
                 t.disablesAnimations = true
                 withTransaction(t) { stageRequest = .bundle(b.kind, total: b.count) }
             }
-        })
-    }
-
-    private func askShelf(_ good: GoldGood) {
-        StorePurchase.ask(good, pending: $pending, onShort: { (price: Int) in shortNeed = price; shortOfGold = true }, then: { (ok: Bool) in
-            guard ok, case .cosmetic(let c) = good else { return }
-            refresh()
-            StorePurchase.afterPopup { store.showRewards("Bought", [Unlockable(c)]) }
         })
     }
 

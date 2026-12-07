@@ -233,6 +233,7 @@ struct RankingsBoards: View {
             VStack(alignment: .leading, spacing: MB.Space.xs) {
                 HStack(alignment: .firstTextBaseline) {
                     Text(l.isYou ? "You" : l.name).mbText(.name, color: l.isYou ? MB.brassHi : MB.ink)
+                    if let flair = flair(l) { FlairMark(reward: flair, size: 20, glows: false).alignmentGuide(.firstTextBaseline) { (d: ViewDimensions) -> CGFloat in d[VerticalAlignment.center] + 5 } }
                     Spacer(minLength: MB.Space.s)
                     if l.showsFigure {
                         Text(l.valueText).mbText(.rowFigure, color: kind == .tradingResult ? MB.change(l.value) : MB.ink)
@@ -270,6 +271,13 @@ struct RankingsBoards: View {
         }
         .clipShape(shape)
         .allowsHitTesting(false)
+    }
+
+    private func flair(_ l: RankRowLine) -> SeasonReward? {
+        switch l.avatar {
+        case .directory(let p): return PlayerLookArt.flair(p.avatarLook)
+        case .name(_, let isYou): return isYou ? PlayerLookArt.ownFlair : nil
+        }
     }
 
     @ViewBuilder private func avatar(_ a: RankAvatar, _ size: CGFloat) -> some View {

@@ -1,4 +1,5 @@
 import SwiftUI
+import Simulation
 
 enum OnlineCountry {
     static let codes: [String] = ["NO", "UK", "FR", "SE", "DK", "FI", "DE", "NL", "US", "CA", "ES", "IT", "PL", "IE", "JP", "BR", "IN", "AU", "ZA"]
@@ -64,7 +65,10 @@ struct PlayerRow<Trailing: View>: View {
                 }
             }
             VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                Text(player.displayName).mbText(.name)
+                HStack(spacing: MB.Space.xs) {
+                    Text(player.displayName).mbText(.name)
+                    if let flair = PlayerLookArt.flair(player.avatarLook) { FlairMark(reward: flair, size: 18, glows: false) }
+                }
                 Text(player.subline(now: now)).mbText(.caption)
                     .contentTransition(.opacity)
             }

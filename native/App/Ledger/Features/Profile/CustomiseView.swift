@@ -19,6 +19,7 @@ struct CustomiseView: View {
     @State private var pending: PendingAction?
     @State private var trial: [String: String] = [:]
     @State private var trialLook: AvatarLook?
+    @State private var tryOn: TryOnRequest?
 
     private let backdropKey: String = SeasonReward.Kind.backdrop.rawValue
     private let flairKey: String = SeasonReward.Kind.richListFlair.rawValue
@@ -51,6 +52,7 @@ struct CustomiseView: View {
         }
         .mbScreen(title: "Wardrobe", subtitle: "Swipe to try on", accent: PhoneApp.profile.mbAccent)
         .mbConfirm($pending)
+        .cosmeticTryOn($tryOn, onShort: { (_: Int) in StoreFocus.shared.target = "store-gold"; store.openStore() })
         .task {
             await session.load()
             if let e = store.engine { avatars.note(rank: e.playerRank.index, badges: e.goalOutfits, level: e.playerLevel.level) }
@@ -175,7 +177,8 @@ struct CustomiseView: View {
                     }
                     .padding(-MB.Space.l)
                     .mbCard(radius: MB.Radius.well, lift: .flat)
-                    .overlay(shape.strokeBorder(item.worn ? MB.brassHi : (item.rarity?.color ?? Color.clear), lineWidth: 1.5))
+                    .mbRarityFrame(item.worn ? nil : item.rarity, radius: MB.Radius.well)
+                    .overlay(shape.strokeBorder(item.worn ? MB.brassHi : Color.clear, lineWidth: 1.5))
                     .overlay(alignment: .top) {
                         if item.worn { MBStatusPill(text: "Wearing", state: .ok, overPicture: true).offset(y: -11) }
                     }
@@ -198,7 +201,7 @@ struct CustomiseView: View {
         case .head(let l): AvatarHead(look: l, size: 64)
         case .backdrop(let r): BackdropFill(reward: r, scrim: 0.2).frame(width: 84, height: 84).clipShape(RoundedRectangle(cornerRadius: MB.Radius.thumb, style: .continuous))
         case .card(let d): CardThumb(def: d, width: 72)
-        case .flair(let r): ItemArt(reward: r, rarity: nil, size: 56, wide: false)
+        case .flair(let r): FlairMark(reward: r, size: 60)
         case .swatch(let hex): Circle().fill(MB.swatch(UInt32(truncatingIfNeeded: hex))).frame(width: 48, height: 48)
         }
     }
@@ -208,6 +211,16 @@ struct CustomiseView: View {
     @ViewBuilder private var actionRow: some View {
         if let item = current {
             VStack(spacing: MB.Space.s) {
+                if let request = TryOnRequest(itemID: item.id) {
+                    Button { MBHaptics.play(.tick); tryOn = request } label: {
+                        HStack(spacing: MB.Space.xs) {
+                            MBIconView(.arrowUpRight, size: MB.Icon.s, color: MB.brass)
+                            Text("See it full screen")
+                        }
+                    }
+                    .buttonStyle(MBQuietButtonStyle(textOnly: true))
+                    .accessibilityIdentifier("wardrobe-full-preview")
+                }
                 if item.owned && (!item.worn || dirtyColour) {
                     Button("Wear") { wear(item) }
                         .buttonStyle(MBPrimaryButtonStyle(size: .regular))

@@ -23,6 +23,7 @@ extension ArtLibrary {
         if ArtCatalogue.has(name) { return .catalogue(name) }
         if let url = ArtIndex.url(category.rawValue + "." + id) { return .file(url) }
         if category == .gold, let stem = rewardTierStem(id), let url = ArtIndex.url(stem) { return .file(url) }
+        if let stem = CosmeticArt.stem(category, id), let url = ArtIndex.url(stem) { return .file(url) }
         return nil
     }
     #endif
