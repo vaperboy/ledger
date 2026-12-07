@@ -188,41 +188,39 @@ struct CompanySalesDesk: View {
         }
     }
 
-    private func ordersSection(_ s: SalesDeskPageSummary, _ cur: Currency) -> some View {
-        section("Requests") {
-            if s.orders.isEmpty {
-                MBEmptyState.nothingYet(title: s.prices.contains { $0.list != nil } ? "No requests waiting." : "List a price to get requests.")
+    @ViewBuilder private func ordersSection(_ s: SalesDeskPageSummary, _ cur: Currency) -> some View {
+        if s.orders.isEmpty {
+            section("Offers to you") {
+                MBEmptyState.nothingYet(title: s.prices.contains { $0.list != nil } ? "No offers waiting." : "List a price to get offers.")
                     .accessibilityIdentifier("desk-empty-orders")
             }
-            ForEach(Array(s.orders.enumerated()), id: \.element.id) { (n: Int, o: SalesDeskPageSummary.Order) in
-                if n > 0 { MBHairline().padding(.leading, MBRowMetrics.separatorInset) }
-                orderRow(o, cur)
+        } else {
+            VStack(alignment: .leading, spacing: MB.Space.s) {
+                Text("Offers to you").mbText(.overline, color: MB.inkSoft).accessibilityAddTraits(.isHeader)
+                ForEach(s.orders) { (o: SalesDeskPageSummary.Order) in orderRow(o, cur) }
             }
         }
     }
 
     private func orderRow(_ o: SalesDeskPageSummary.Order, _ cur: Currency) -> some View {
-        VStack(alignment: .leading, spacing: MB.Space.xs) {
-            MBRow(title: o.buyer, subtitle: "\(DeskCrates.text(o.quantity)) of \(o.product) a week for \(o.weeks) \(o.weeks == 1 ? "week" : "weeks") · \(o.history)", leading: {
-                MBIconView(.team, size: MB.Icon.m, color: MB.inkSoft)
-            }, trailing: {
-                VStack(alignment: .trailing, spacing: MB.Space.xxs) {
-                    MBMoney(amount: o.counter ?? o.offered, currency: cur, role: .rowFigure)
-                    Text(priceNote(o)).mbText(.caption, color: priceTone(o))
-                }
-            })
-            if let thread = o.thread {
-                Button("Open chat") { store.push(.dealChat(thread, o.buyer)) }
-                    .buttonStyle(MBQuietButtonStyle(textOnly: true))
-                    .accessibilityIdentifier("desk-chat-\(o.id)")
-            }
-            if o.waiting {
-                Text("Waiting for \(o.buyer) to answer your counter.").mbText(.caption, color: MB.inkSoft)
-                Button("Withdraw") { respond(o.id, .decline) }
-                    .buttonStyle(MBQuietButtonStyle(textOnly: true))
-                    .accessibilityIdentifier("desk-withdraw-\(o.id)")
-            } else {
-                HStack(spacing: MB.Space.s) {
+        let price: Double = o.counter ?? o.offered
+        let terms: [MBTerm] = [
+            MBTerm(label: "To", value: company.name),
+            MBTerm(label: "Product", value: o.product),
+            MBTerm(label: "Quantity a week", value: DeskCrates.text(o.quantity)),
+            MBTerm(label: "Unit price", value: cur.format(price) + " \u{00B7} " + priceNote(o)),
+            MBTerm(label: "Length", value: "\(o.weeks) \(o.weeks == 1 ? "week" : "weeks")"),
+            MBTerm(label: "Delivery", value: "Every week from your stock"),
+            MBTerm(label: "Buyer", value: o.history)
+        ]
+        return MBTermSheet(heading: o.waiting ? "You counter \(o.buyer):" : "\(o.buyer) offers you:", terms: terms, stage: o.waiting ? .waiting : .yourTurn,
+                           next: o.waiting ? "Waiting for \(o.buyer) to answer your counter." : "Accept and the first delivery goes out next week. Unanswered offers lapse after \(SalesDesk.requestWeeks) weeks.") {
+            HStack(spacing: MB.Space.s) {
+                if o.waiting {
+                    Button("Withdraw") { respond(o.id, .decline) }
+                        .buttonStyle(MBQuietButtonStyle(textOnly: true))
+                        .accessibilityIdentifier("desk-withdraw-\(o.id)")
+                } else {
                     Button("Accept") { respond(o.id, .accept) }
                         .buttonStyle(MBPrimaryButtonStyle(size: .small))
                         .accessibilityIdentifier("desk-accept-\(o.id)")
@@ -233,10 +231,14 @@ struct CompanySalesDesk: View {
                         .buttonStyle(MBQuietButtonStyle(textOnly: true))
                         .accessibilityIdentifier("desk-decline-\(o.id)")
                 }
+                if let thread = o.thread {
+                    Spacer(minLength: MB.Space.s)
+                    Button("Open chat") { store.push(.dealChat(thread, o.buyer)) }
+                        .buttonStyle(MBQuietButtonStyle(textOnly: true))
+                        .accessibilityIdentifier("desk-chat-\(o.id)")
+                }
             }
         }
-        .padding(.bottom, MB.Space.s)
-        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("desk-order-\(o.id)")
     }
 
@@ -244,11 +246,6 @@ struct CompanySalesDesk: View {
         guard let listed = o.listed, listed > 0 else { return "Per unit" }
         let share: Int = Int(((o.counter ?? o.offered) / listed * 100).rounded())
         return share == 100 ? "At your price" : "\(share)% of your price"
-    }
-
-    private func priceTone(_ o: SalesDeskPageSummary.Order) -> Color {
-        guard let listed = o.listed else { return MB.inkSoft }
-        return (o.counter ?? o.offered) >= listed ? MB.gain : MB.caution
     }
 
     private func shortageSection(_ s: SalesDeskPageSummary) -> some View {

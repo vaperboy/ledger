@@ -40,8 +40,6 @@ struct SupplierCompany: Equatable {
     var companyKey: String = ""
     var lineName: String = ""
 
-    var canRequestRegularOrders: Bool { !isOwn && !isNone && !ownerID.isEmpty && !companyKey.isEmpty && UUID(uuidString: ownerID) != nil }
-
     var ownerRef: SupplierOwnerRef { SupplierOwnerRef(code: ownerCode, name: owner, company: name, trade: trade, city: city) }
 
     var tradeLine: String { [trade, city].filter { (s: String) -> Bool in !s.isEmpty }.joined(separator: " \u{00B7} ") }
@@ -126,10 +124,6 @@ struct SupplierCompanyCard: View {
                 Text("Bought at the open market price.").mbText(.caption, color: MB.inkSoft)
             } else if !company.owner.isEmpty {
                 ownerRow
-            }
-            if company.canRequestRegularOrders {
-                RegularOrderRequest(target: DeskRequestTarget(sellerID: company.ownerID, companyKey: company.companyKey, companyName: company.name,
-                                                              product: company.lineName.isEmpty ? company.trade : company.lineName))
             }
             VStack(spacing: 0) {
                 if !company.size.isEmpty { SupplierFact(label: "Size", value: company.staff > 0 ? "\(company.size), \(company.staff) staff" : company.size) }

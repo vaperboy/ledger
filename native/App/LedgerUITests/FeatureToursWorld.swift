@@ -60,15 +60,7 @@ extension FeatureTourCase {
             guard let row = bringIn({ (h: Hit) -> Bool in h.id == id }, wait: 1, search: true) else { continue }
             if row.label.contains("Offer sent") { continue }
             touch(row)
-            let use: String = "supply-use-" + String(id.dropFirst("supply-choice-".count))
-            guard has("supply-detail", wait: 3) else { continue }
-            guard let go = bringIn({ (h: Hit) -> Bool in h.id == use && h.type == .button }, wait: 1.5, search: true) else {
-                _ = tapID("supply-detail-back", wait: 1)
-                continue
-            }
-            touch(go)
             if has("supply-offer-send", wait: 3) { return hit("supply-offer-send") }
-            if popupUp(1) && has("confirm-cancel") { closePopup(prefer: ["confirm-cancel"]) }
             if has("supply-detail", wait: 0.5) { _ = tapID("supply-detail-back", wait: 1) }
         }
         return nil
@@ -85,6 +77,9 @@ extension FeatureTourCase {
                 continue
             }
             let raw: [String] = rawProblems("weekly offer")
+            guard has("supply-terms", wait: 2), onScreenText("You offer ") else {
+                return .fail("the offer form shows no term sheet that says who the offer goes to")
+            }
             guard tapEnabled("supply-offer-send", wait: 2) else { return .fail("Send offer is not tappable on the offer form") }
             let sent: Bool = find(wait: 6, { (h: Hit) -> Bool in h.label.localizedCaseInsensitiveContains("Offer sent") || h.value.localizedCaseInsensitiveContains("Offer sent") }) != nil
             _ = tapID("item-supplier-done", wait: 2)
@@ -191,6 +186,9 @@ extension FeatureToursTests {
             guard tapPrefix("group-supply-offer-") else { return .fail("cannot tap Send weekly offer") }
             guard has("supply-offer-send", wait: 6) else { return .fail("Send weekly offer opened no offer form: \(signature().text)") }
             let raw: [String] = rawProblems("weekly offer")
+            guard has("supply-terms", wait: 2), onScreenText("You offer ") else {
+                return .fail("the offer form shows no term sheet that says who the offer goes to")
+            }
             guard tapEnabled("supply-offer-send", wait: 2) else { return .fail("Send offer is not tappable on the offer form") }
             let sent: Bool = find(wait: 6, { (h: Hit) -> Bool in h.label.localizedCaseInsensitiveContains("Offer sent") || h.value.localizedCaseInsensitiveContains("Offer sent") }) != nil
             var n = 0

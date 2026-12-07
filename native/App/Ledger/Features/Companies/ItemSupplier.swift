@@ -117,49 +117,26 @@ private struct SupplierCrest: View {
     }
 }
 
-private struct SupplierThread: View {
-    @Environment(\.mbMotion) private var motion
-    @State private var drawn: CGFloat = 0
-
-    var body: some View {
-        GeometryReader { (g: GeometryProxy) in
-            Path { (p: inout Path) in
-                p.move(to: CGPoint(x: 0, y: g.size.height / 2))
-                p.addLine(to: CGPoint(x: g.size.width, y: g.size.height / 2))
-            }
-            .trim(from: 0, to: motion.reduceMotion ? 1 : drawn)
-            .stroke(MB.brass, style: StrokeStyle(lineWidth: MB.Stroke.thread, lineCap: .round))
-            .opacity(motion.reduceMotion ? drawn : 1)
-        }
-        .frame(height: 44)
-        .frame(maxWidth: .infinity)
-        .accessibilityHidden(true)
-        .onAppear { withAnimation(MBMotion.draw) { drawn = 1 } }
-    }
-}
-
 struct SupplierPopup: View {
     @Environment(GameStore.self) var store
-    @Environment(\.mbMotion) private var motion
     @ObservedObject private var market: SupplyMarketStore = SupplyMarketStore.shared
     var companyID: Int
     var subject: SupplierSubject
     var onClose: () -> Void
     var onOpenOwner: ((SupplierOwnerRef) -> Void)? = nil
     var startingWith: String? = nil
+    private static let everyone = "everyone"
     @State private var started: Bool = false
     @State private var rank: SupplierRank = .cheapest
     @State private var message: String?
     @State private var sentTo: String?
-    @State private var offering: SupplierChoice?
-    @State private var requesting = false
-    @State private var looking: SupplierChoice?
+    @State private var asking: String?
+    @State private var looking: String?
     @State private var query: String = ""
     @State private var pending: PendingAction?
     @State private var sheet: SupplierSheet?
     @State private var summary: SupplierSheetSummary?
     @State private var ownName: String = ""
-    @State private var ownLogo: String = ""
     @State private var gone: Bool = false
     @State private var loading: Bool = true
     @State private var refresh: Int = 0
@@ -168,24 +145,18 @@ struct SupplierPopup: View {
     @State private var units: Double = 10
     @State private var weeks: Double = 8
 
-    private var slide: AnyTransition {
-        .asymmetric(insertion: motion.reduceMotion ? .opacity : .opacity.combined(with: .offset(x: 12)), removal: .identity)
-    }
-
     var body: some View {
         ZStack(alignment: .topLeading) {
             if gone {
                 MBEmptyState.nothingFound(title: "This is gone.", actionTitle: "Done", action: onClose)
                     .mbSheetTitle("Supplier")
             } else if let sheet, let summary {
-                if let c = offering {
-                    offerView(c, sheet).id("offer").transition(slide)
-                } else if requesting {
-                    requestView(sheet).id("request").transition(slide)
-                } else if let c = looking {
-                    detailView(c, sheet).id("detail-" + c.id).transition(slide)
+                if let id = asking, id == Self.everyone || choice(id, sheet) != nil {
+                    askView(choice(id, sheet), sheet).id("ask-" + id).transition(.identity)
+                } else if let id = looking, let c = choice(id, sheet) {
+                    detailView(c, sheet).id("detail-" + id).transition(.identity)
                 } else {
-                    listView(sheet, summary).id("list").transition(slide)
+                    listView(sheet, summary).id("list").transition(.identity)
                 }
             } else {
                 VStack(spacing: MB.Space.s) {
@@ -196,9 +167,6 @@ struct SupplierPopup: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .topLeading)
-        .animation(MBMotion.enter, value: offering?.id)
-        .animation(MBMotion.enter, value: requesting)
-        .animation(MBMotion.enter, value: looking?.id)
         .mbConfirm($pending)
         .task(id: "\(refresh).\(market.revision)") { rebuild() }
         .task(id: query + "|" + String(rank.rawValue)) {
@@ -212,13 +180,16 @@ struct SupplierPopup: View {
         }
     }
 
+    private func choice(_ id: String, _ s: SupplierSheet) -> SupplierChoice? {
+        s.choices.first { (c: SupplierChoice) -> Bool in c.id == id }
+    }
+
     private func rebuild() {
         guard let e = store.engine, let co = e.state.company(companyID), let built = makeSheet(e, co) else {
             gone = true
             return
         }
         ownName = co.name
-        ownLogo = e.companyLogoID(companyID: companyID)
         gone = false
         sheet = built
         derive()
@@ -262,7 +233,7 @@ struct SupplierPopup: View {
         }
         let open: [SupplyOffers.Offer] = e.supplyOffers(companyID: companyID).filter { (o: SupplyOffers.Offer) -> Bool in o.lineID == id && o.isOpen }
         let want: SupplyOffers.Want? = e.supplyWants(companyID: companyID).first { (w: SupplyOffers.Want) -> Bool in w.lineID == id && w.isOpen }
-        return SupplierSheet(title: "Who supplies \(row.title.lowercased())?", subtitle: "You need about \(row.need) units a week. Send an offer to a supplier. They answer in a few days.",
+        return SupplierSheet(title: "Who supplies \(row.title.lowercased())?", subtitle: "You need about \(row.need) units a week. Make an offer to one supplier, or ask every supplier at once.",
                              currency: cur, choices: choices, governed: row.governed, lineID: id, lineTitle: row.title, need: row.need,
                              marketWeekly: market.marketWeekly(e, companyID: companyID, lineID: id),
                              endFee: contract == nil ? nil : e.playerSupplyCancelFee(companyID: companyID, lineID: id), hasContract: contract != nil, offers: open, want: want)
@@ -326,6 +297,10 @@ struct SupplierPopup: View {
                 .accessibilityElement(children: .combine)
                 .accessibilityIdentifier("supply-offer-sent")
             }
+            if let g = s.governed { Text(g).mbText(.caption, color: MB.caution) }
+            nowSection(s, sum)
+            offersSection(s)
+            askEveryone(s)
             if s.choices.count > 1 {
                 HStack(spacing: MB.Space.s) {
                     MBIconView(.magnifier, size: 18, color: MB.inkSoft)
@@ -333,12 +308,9 @@ struct SupplierPopup: View {
                 }
                 .accessibilityIdentifier("supply-search")
             }
-            if let g = s.governed { Text(g).mbText(.caption, color: MB.caution) }
-            nowSection(s, sum)
-            offersSection(s)
             if sum.noMatch { Text("No supplier matches that search.").mbText(.caption, color: MB.inkSoft) }
             if sum.own.isEmpty && sum.players.isEmpty && sum.unavailable.isEmpty && !loading {
-                Text("No company supplies this yet. Post a request and suppliers will see it.").mbText(.caption, color: MB.inkSoft)
+                Text("No company lists this yet. Ask every supplier and the first to accept supplies you.").mbText(.caption, color: MB.inkSoft)
             }
             if sum.own.count + sum.players.count > 1 {
                 MBSegmented(selection: $rank, items: SupplierRank.allCases, title: { (r: SupplierRank) -> String in r.title }, style: .range, label: "Order suppliers")
@@ -378,42 +350,49 @@ struct SupplierPopup: View {
         } else {
             heading("No supplier yet")
             Text("You buy at the open market price until a supplier accepts an offer.").mbText(.caption, color: MB.inkSoft)
-            if let w = s.want {
-                MBRow(title: "Request posted", subtitle: "\(w.units) units a week for \(w.weeks) weeks. Suppliers can see it.", trailing: {
-                    Button("Withdraw") { withdraw(w) }.buttonStyle(MBQuietButtonStyle()).accessibilityIdentifier("supply-want-withdraw")
-                })
-            } else if !s.hasContract {
-                Button("Post a request") {
-                    MBHaptics.play(.tick)
-                    prepare(units: s.need, percent: 100, weeks: SupplyOffers.wantWeeks * 2)
-                    requesting = true
-                    message = nil
-                }
-                .buttonStyle(MBSecondaryButtonStyle(size: .regular))
-                .accessibilityIdentifier("supply-want-open")
+        }
+    }
+
+    @ViewBuilder private func askEveryone(_ s: SupplierSheet) -> some View {
+        if let w = s.want {
+            MBTermSheet(heading: "You ask every supplier:", terms: terms(s, units: w.units, factor: nil, weeks: w.weeks, delivery: nil), stage: .waiting,
+                        next: "Every supplier of \(s.lineTitle.lowercased()) can see it. The first to accept starts supplying you.") {
+                Button("Withdraw") { withdraw(w) }.buttonStyle(MBQuietButtonStyle()).accessibilityIdentifier("supply-want-withdraw")
             }
+            .accessibilityIdentifier("supply-want-posted")
+        } else if !s.hasContract && s.governed == nil {
+            Button {
+                MBHaptics.play(.tick)
+                prepare(units: s.need, percent: 100, weeks: SupplyOffers.wantWeeks * 2)
+                message = nil
+                asking = Self.everyone
+            } label: {
+                MBRow(title: "Ask every supplier", subtitle: "One offer that any supplier of \(s.lineTitle.lowercased()) can accept", chevron: true, leading: {
+                    MBIconView(.team, size: MB.Icon.m, color: MB.brass)
+                })
+            }
+            .buttonStyle(MBRowButtonStyle())
+            .accessibilityIdentifier("supply-ask-everyone")
         }
     }
 
     @ViewBuilder private func offersSection(_ s: SupplierSheet) -> some View {
         if !s.offers.isEmpty {
             heading("Offers sent")
-            VStack(spacing: 0) {
-                ForEach(Array(s.offers.enumerated()), id: \.element.id) { (n: Int, o: SupplyOffers.Offer) in
-                    if n > 0 { MBHairline() }
-                    offerRow(o, s)
-                }
-            }
+            ForEach(s.offers) { (o: SupplyOffers.Offer) in offerSheets(o, s) }
         }
     }
 
-    private func offerRow(_ o: SupplyOffers.Offer, _ s: SupplierSheet) -> some View {
-        VStack(alignment: .leading, spacing: MB.Space.xs) {
-            MBRow(title: o.supplierName, subtitle: terms(o.units, o.unitFactor, o.weeks), trailing: {
-                MBStatusPill(text: o.status == .countered ? "Counter offer" : "Waiting", state: o.status == .countered ? .tight : .live)
-            })
-            if o.status == .countered, let c = o.counter {
-                Text("They ask " + terms(c.units, c.unitFactor, c.weeks) + ".").mbText(.caption, color: MB.ink)
+    @ViewBuilder private func offerSheets(_ o: SupplyOffers.Offer, _ s: SupplierSheet) -> some View {
+        let delivery: String? = choice("l:" + o.listingID, s)?.delivery
+        let countered: Bool = o.status == .countered && o.counter != nil
+        MBTermSheet(heading: "You offer \(o.supplierName):", terms: terms(s, units: o.units, factor: o.unitFactor, weeks: o.weeks, delivery: delivery),
+                    stage: countered ? .countered : .waiting,
+                    next: countered ? "\(o.supplierName) sent a counter offer." : "\(o.supplierName) answers in a few days: accept, counter or decline.")
+            .accessibilityIdentifier("supply-sent-\(o.id)")
+        if countered, let c = o.counter {
+            MBTermSheet(heading: "\(o.supplierName) offers you:", terms: terms(s, units: c.units, factor: c.unitFactor, weeks: c.weeks, delivery: delivery), stage: .yourTurn,
+                        next: "Accept to sign it. Supply starts with the next delivery.") {
                 HStack(spacing: MB.Space.s) {
                     Button("Turn down") { answer(o, accept: false) }
                         .buttonStyle(MBQuietButtonStyle()).accessibilityIdentifier("supply-counter-decline")
@@ -421,12 +400,32 @@ struct SupplierPopup: View {
                         .buttonStyle(MBSecondaryButtonStyle(size: .regular)).accessibilityIdentifier("supply-counter-accept")
                 }
             }
+            .accessibilityIdentifier("supply-counter-\(o.id)")
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private func terms(_ units: Int, _ factor: Double, _ weeks: Int) -> String {
-        "\(units) units a week \u{00B7} \(Int((factor * 100).rounded()))% of market \u{00B7} \(weeks) weeks"
+    private func unitPrice(_ s: SupplierSheet, _ factor: Double) -> String {
+        let percent: String = "\(Int(saturating: (factor * 100).rounded()))% of market"
+        let base: Double = s.marketWeekly / Double(max(1, s.need))
+        return base > 0.005 ? s.currency.format(base * factor) + " \u{00B7} " + percent : percent
+    }
+
+    private func weekly(_ s: SupplierSheet, units u: Int, factor: Double) -> String? {
+        let total: Double = s.marketWeekly * factor * Double(u) / Double(max(1, s.need))
+        return total > 0.5 ? s.currency.short(total) : nil
+    }
+
+    private func terms(_ s: SupplierSheet, units u: Int, factor: Double?, weeks w: Int, delivery: String?) -> [MBTerm] {
+        var list: [MBTerm] = [
+            MBTerm(label: "From", value: ownName),
+            MBTerm(label: "Product", value: s.lineTitle),
+            MBTerm(label: "Quantity a week", value: "\(u) units"),
+            MBTerm(label: "Unit price", value: factor.map { (f: Double) -> String in unitPrice(s, f) } ?? "As you offered"),
+            MBTerm(label: "Length", value: "\(w) \(w == 1 ? "week" : "weeks")"),
+            MBTerm(label: "Delivery", value: delivery.flatMap { (d: String) -> String? in d.isEmpty ? nil : d } ?? (delivery == nil ? "Set by the supplier who accepts" : "Same week"))
+        ]
+        if let factor, let total = weekly(s, units: u, factor: factor) { list.append(MBTerm(label: "About", value: total + " a week")) }
+        return list
     }
 
     @ViewBuilder private func section(_ title: String, _ list: [SupplierChoice], _ s: SupplierSheet) -> some View {
@@ -465,6 +464,11 @@ struct SupplierPopup: View {
         return s.offers.first { (o: SupplyOffers.Offer) -> Bool in o.listingID == l.id }
     }
 
+    private func askable(_ c: SupplierChoice, _ s: SupplierSheet) -> Bool {
+        guard case .listing = c.action else { return false }
+        return c.blocked == nil && s.governed == nil && openOffer(c, s) == nil && !c.current
+    }
+
     private func row(_ c: SupplierChoice, locked: Bool) -> some View {
         let waiting: Bool = sheet.flatMap { (s: SupplierSheet) -> SupplyOffers.Offer? in openOffer(c, s) } != nil
         return VStack(alignment: .leading, spacing: MB.Space.xs) {
@@ -474,8 +478,7 @@ struct SupplierPopup: View {
             } else {
                 Button {
                     MBHaptics.play(.tick)
-                    message = nil
-                    looking = c
+                    open(c)
                 } label: {
                     MBRow(title: c.name, subtitle: subtitle(c), chevron: true, leading: { SupplierCrest(logoID: c.company.logoID, name: c.name, diameter: 36) }, trailing: {
                         HStack(spacing: MB.Space.xs) {
@@ -487,12 +490,16 @@ struct SupplierPopup: View {
                     })
                 }
                 .buttonStyle(MBRowButtonStyle())
-                .accessibilityHint("Shows the company card")
                 .accessibilityIdentifier("supply-choice-\(c.id)")
             }
             if let why = c.blocked { Text(why).mbText(.caption, color: MB.inkSoft).lineLimit(2) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func open(_ c: SupplierChoice) {
+        message = nil
+        if let s = sheet, askable(c, s) { choose(c) } else { looking = c.id }
     }
 
     private func detailView(_ c: SupplierChoice, _ s: SupplierSheet) -> some View {
@@ -535,7 +542,8 @@ struct SupplierPopup: View {
             guard let s = sheet else { return }
             let room: Int = max(l.minOrder, SupplyGuards.effectiveCapacity(l) - l.committedUnits)
             prepare(units: max(l.minOrder, min(s.need, room)), percent: (l.unitFactor * 100).rounded(), weeks: 8)
-            offering = c
+            looking = nil
+            asking = c.id
         case .ownCompany(let o):
             chooseOwn(o)
         }
@@ -569,37 +577,30 @@ struct SupplierPopup: View {
         return low...max(low, high)
     }
 
-    private func weeklyCost(_ s: SupplierSheet) -> String? {
-        let base: Double = s.marketWeekly * (pricePercent / 100) * units / Double(max(1, s.need))
-        return base > 0.5 ? s.currency.short(base) : nil
-    }
-
-    private func offerView(_ c: SupplierChoice, _ s: SupplierSheet) -> some View {
+    private func askView(_ c: SupplierChoice?, _ s: SupplierSheet) -> some View {
         var listing: SupplyListing?
-        if case .listing(let l) = c.action { listing = l }
+        if let c, case .listing(let l) = c.action { listing = l }
         let room: Int = listing.map { (l: SupplyListing) -> Int in max(l.minOrder, SupplyGuards.effectiveCapacity(l) - l.committedUnits) } ?? SalesDesk.maxWeeklyUnits
         let floor: Double = Double(listing?.minOrder ?? 1)
         let ceiling: Double = Double(max(Int(floor), min(room, SalesDesk.maxWeeklyUnits)))
+        let heading: String = c.map { (x: SupplierChoice) -> String in "You offer \(x.name):" } ?? "You ask every supplier:"
+        let next: String = c.map { (x: SupplierChoice) -> String in "\(x.name) answers in a few days: accept, counter or decline. Nothing is signed until they accept." }
+            ?? "Every supplier of \(s.lineTitle.lowercased()) sees it. The first to accept starts supplying you. Nothing is signed until then."
         return VStack(alignment: .leading, spacing: MB.Space.m) {
-            HStack(spacing: 0) {
-                SupplierCrest(logoID: ownLogo, name: ownName, diameter: 44)
-                SupplierThread()
-                SupplierCrest(logoID: c.company.logoID, name: c.name, diameter: 44)
-            }
-            SupplierCompanyCard(company: c.company, onOpenOwner: ownerAction(c))
-            stepper("Price", value: $pricePercent, range: priceRange(listing), unit: "% of market", label: "Price as a share of the market price")
-            stepper("Units", value: $units, range: floor...ceiling, unit: " a week", label: "Units a week")
-            stepper("For", value: $weeks, range: 1...52, unit: " weeks", label: "Weeks the contract runs")
-            if let cost = weeklyCost(s) { MBRow(title: "About", trailing: { Text(cost + " a week").mbText(.rowFigure, color: MB.ink) }) }
-            if c.fit == .mayFallShort { Text("They are close to full. Some weeks they may deliver less than you need.").mbText(.caption, color: MB.caution) }
-            Text("They answer in a few days. Nothing is signed until they accept.").mbText(.caption, color: MB.inkSoft)
+            if let c { SupplierCompanyCard(company: c.company, onOpenOwner: ownerAction(c)) }
+            MBTermSheet(heading: heading, terms: terms(s, units: Int(units), factor: pricePercent / 100, weeks: Int(weeks), delivery: c?.delivery), stage: .draft, next: next)
+                .accessibilityIdentifier("supply-terms")
+            stepper("Unit price", value: $pricePercent, range: priceRange(listing), unit: "% of market", label: "Price as a share of the market price")
+            stepper("Quantity", value: $units, range: floor...ceiling, unit: " a week", label: "Units a week")
+            stepper("Length", value: $weeks, range: 1...52, unit: " weeks", label: "Weeks the contract runs")
+            if c?.fit == .mayFallShort { Text("They are close to full. Some weeks they may deliver less than you need.").mbText(.caption, color: MB.caution) }
             if let message { Text(message).mbText(.caption, color: MB.loss) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .mbSheetTitle("Offer to \(c.name)")
+        .mbSheetTitle(c.map { (x: SupplierChoice) -> String in "Offer to \(x.name)" } ?? "Ask every supplier")
         .mbSheetFooter {
             HStack(spacing: MB.Space.s) {
-                Button("Back") { offering = nil; message = nil }
+                Button("Back") { asking = nil; message = nil }
                     .buttonStyle(MBQuietButtonStyle()).accessibilityIdentifier("supply-offer-back")
                 Button("Send offer") { send(c, s) }
                     .buttonStyle(MBPrimaryButtonStyle(size: .large))
@@ -611,33 +612,10 @@ struct SupplierPopup: View {
         .accessibilityIdentifier("supply-offer")
     }
 
-    private func requestView(_ s: SupplierSheet) -> some View {
-        VStack(alignment: .leading, spacing: MB.Space.m) {
-            Text("Suppliers of \(s.lineTitle.lowercased()) see this request and can accept it.").mbText(.caption, color: MB.inkSoft)
-            stepper("Price", value: $pricePercent, range: 50...200, unit: "% of market", label: "Price as a share of the market price")
-            stepper("Units", value: $units, range: 1...Double(SalesDesk.maxWeeklyUnits), unit: " a week", label: "Units a week")
-            stepper("For", value: $weeks, range: 1...52, unit: " weeks", label: "Weeks the contract runs")
-            if let cost = weeklyCost(s) { MBRow(title: "About", trailing: { Text(cost + " a week").mbText(.rowFigure, color: MB.ink) }) }
-            if let message { Text(message).mbText(.caption, color: MB.loss) }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .mbSheetTitle("Post a request")
-        .mbSheetFooter {
-            HStack(spacing: MB.Space.s) {
-                Button("Back") { requesting = false; message = nil }
-                    .buttonStyle(MBQuietButtonStyle()).accessibilityIdentifier("supply-want-back")
-                Button("Post request") { post(s) }
-                    .buttonStyle(MBPrimaryButtonStyle(size: .large))
-                    .environment(\.mbButtonLoading, sending)
-                    .disabled(sending)
-                    .accessibilityIdentifier("supply-want-post")
-            }
-        }
-        .accessibilityIdentifier("supply-want")
-    }
-
-    private func send(_ c: SupplierChoice, _ s: SupplierSheet) {
-        guard case .listing(let l) = c.action, !sending else { return }
+    private func send(_ c: SupplierChoice?, _ s: SupplierSheet) {
+        guard !sending else { return }
+        guard let c else { post(s); return }
+        guard case .listing(let l) = c.action else { return }
         let draft = SupplyOfferDraft(buyerCompanyID: companyID, lineID: s.lineID, listingID: l.id, units: Int(units), unitFactor: pricePercent / 100, weeks: Int(weeks))
         let who: String = l.companyName.isEmpty ? l.ownerName : l.companyName
         sending = true
@@ -653,7 +631,7 @@ struct SupplierPopup: View {
                 MBHaptics.play(.stamp)
                 store.show("Offer sent to \(who).", tone: "good")
                 sentTo = who
-                offering = nil
+                asking = nil
                 looking = nil
                 refresh += 1
                 if let thread {
@@ -665,7 +643,7 @@ struct SupplierPopup: View {
     }
 
     private func post(_ s: SupplierSheet) {
-        guard !sending, let e = store.engine, let co = e.state.company(companyID) else { return }
+        guard let e = store.engine, let co = e.state.company(companyID) else { return }
         let draft = SupplyWantDraft(buyerCompanyID: companyID, lineID: s.lineID, units: Int(units), unitFactor: pricePercent / 100, weeks: Int(weeks))
         let code: String = e.currency(for: co).country.currencyCode
         sending = true
@@ -679,8 +657,8 @@ struct SupplierPopup: View {
                 return
             }
             MBHaptics.play(.stamp)
-            store.show("Request posted.", tone: "good")
-            requesting = false
+            store.show("Offer sent to every supplier.", tone: "good")
+            asking = nil
             refresh += 1
         }
     }

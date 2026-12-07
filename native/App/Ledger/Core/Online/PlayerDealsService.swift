@@ -148,7 +148,6 @@ final class OfflinePlayerDealsService: PlayerDealsService {
         }
     }
 
-    func sendDeskRequest(_ draft: DeskRequestDraft) async throws -> String { try await desk.send(draft) }
 
     private func syncDesk(_ store: GameStore) {
         guard !deskSyncRunning, store.engine != nil else { return }

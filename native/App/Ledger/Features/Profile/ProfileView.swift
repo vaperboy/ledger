@@ -51,15 +51,12 @@ struct ProfileView: View {
         .usernameChange(isPresented: $renaming)
         .task(id: online.isSignedIn) { await syncOnline(); await loadFriends() }
         .onChange(of: online.profile?.privacy) { _, new in if let new { privacy = new } }
-        .task { take(store.appRequest) }
-        .onChange(of: store.appRequest) { _, r in take(r) }
+        .task { take() }
+        .onChange(of: store.appRequest) { _, _ in take() }
     }
 
-    private func take(_ r: AppRequest?) {
-        switch r {
-        case .stats?: tab = .stats
-        default: break
-        }
+    private func take() {
+        if store.takeStatsRequest() { tab = .stats }
     }
 
     private var profilePage: some View {
