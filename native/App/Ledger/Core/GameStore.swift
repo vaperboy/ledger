@@ -11,15 +11,15 @@ import Simulation
 import UIKit
 
 enum AppTab: String, Hashable, CaseIterable, Identifiable {
-    case custom, group, company, projects, phone
+    case custom, group, company, companies, projects, phone
     var id: String { rawValue }
-    var title: String { switch self { case .company: return "Home"; case .custom: return "Store"; case .group: return "Group"; case .projects: return "Startups"; case .phone: return "Phone" } }
+    var title: String { switch self { case .company: return "Home"; case .companies: return "Companies"; case .custom: return "Store"; case .group: return "Group"; case .projects: return "Startups"; case .phone: return "Phone" } }
     var mbIcon: MBIcon {
-        switch self { case .custom: return .store; case .group: return .group; case .company: return .home; case .projects: return .rocket; case .phone: return .phone }
+        switch self { case .custom: return .store; case .group: return .group; case .company: return .home; case .companies: return .building; case .projects: return .rocket; case .phone: return .phone }
     }
     var feature: LevelFeature? {
         switch self {
-        case .company: return nil
+        case .company, .companies: return nil
         case .custom: return .store
         case .group: return .group
         case .projects: return .ventures

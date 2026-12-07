@@ -132,7 +132,7 @@ struct PhoneShell: View {
         .animation(MBMotion.resolved(.fade), value: showsBar)
     }
 
-    static let leftTabs: [String] = ["companies", AppTab.group.rawValue]
+    static let leftTabs: [String] = [AppTab.companies.rawValue, AppTab.group.rawValue]
     static let rightTabs: [String] = [AppTab.phone.rawValue, AppTab.custom.rawValue]
 
     private func side(_ ids: [String]) -> [AppTab] {
@@ -210,6 +210,7 @@ struct TabContent: View {
     @ViewBuilder private var unlocked: some View {
         switch tab {
         case .company: CompaniesView()
+        case .companies: CompaniesTabView(tab: .companies)
         case .custom: CustomTabView()
         case .group: GroupView()
         case .projects: StartupsView()
