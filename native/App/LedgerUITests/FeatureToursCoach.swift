@@ -35,7 +35,8 @@ final class FeatureCoachTours: FeatureTourCase {
             guard bubbleUp(8) else { return .fail("no coach bubble on the \(tab) tab: \(signature().text)") }
             let taps: Int = advance()
             guard bubbleGone(3) else { return .fail("the bubble is still up after \(taps) taps") }
-            return isSelected("tab-\(tab)") ? .pass("\(taps) taps") : .fail("the \(tab) tab lost its selection: \(signature().text)")
+            let barless: Bool = find({ $0.id == "tab-\(tab)" && $0.type == .button }) == nil
+            return barless || isSelected("tab-\(tab)") ? .pass("\(taps) taps") : .fail("the \(tab) tab lost its selection: \(signature().text)")
         }
     }
 

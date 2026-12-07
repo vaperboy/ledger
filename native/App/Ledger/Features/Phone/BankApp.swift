@@ -30,6 +30,7 @@ enum BankGlyph {
 struct BankApp: View {
     @Environment(GameStore.self) var store
     @Environment(\.mbTrail) private var parentTrail
+    @Environment(\.mbPhoneHome) private var phoneHome
     @State private var account: BankAccountID?
     @State private var tab: BankTab = .account
 
@@ -44,6 +45,7 @@ struct BankApp: View {
             BankAccountScreen(account: id, tab: $tab)
                 .id(id)
                 .environment(\.mbTrail, parentTrail + ["Bank"])
+                .environment(\.mbPhoneHome, phoneHome)
         }
         .onAppear { take() }
         .onChange(of: store.appRequest) { _, _ in take() }
