@@ -31,8 +31,6 @@ struct CompaniesView: View {
                                 .contentShape(Rectangle())
                                 .ignoresSafeArea()
                                 .onTapGesture {
-                                    player.skip()
-                                    barModel.summary = barSummary ?? barModel.summary
                                     store.skipDayTurn()
                                 }
                         }
@@ -59,7 +57,12 @@ struct CompaniesView: View {
         }
         .onChange(of: store.dayTurn.phase) { _, phase in player.phaseChanged(phase, reduceMotion: reduceMotion) }
         .onChange(of: store.dayTurn.gate) { _, _ in
-            if let s = barSummary { barModel.summary = s }
+            var t = Transaction()
+            t.disablesAnimations = true
+            withTransaction(t) {
+                player.landed()
+                if let s = barSummary { barModel.summary = s }
+            }
         }
     }
 }

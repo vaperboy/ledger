@@ -37,8 +37,8 @@ struct DayTurnPayload: Sendable {
     var recap: RecapSummary?
     var home: HomeSummary?
 
-    static func make(_ r: DayResult, seasonReady: Int) async -> DayTurnPayload {
-        let home: HomeSummary = await HomeSummary.make(r.engine, cards: [], seasonReady: seasonReady)
+    static func make(_ r: DayResult, local: HomeLocal, seasonReady: Int) -> DayTurnPayload {
+        let home: HomeSummary = HomeSummary.make(r.engine, local: local, cards: [], seasonReady: seasonReady)
         return DayTurnPayload(result: r, recap: r.digest.map { RecapSummary.make(r.engine, digest: $0) }, home: home)
     }
 }

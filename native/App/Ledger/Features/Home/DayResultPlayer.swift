@@ -1,11 +1,13 @@
 import SwiftUI
 import Observation
 import Countries
+import GameCore
 import Simulation
 
 struct DayResultBrief {
     var key: String
     var day: Int
+    var dateText: String
     var customers: Int
     var profit: Double
     var currency: Currency
@@ -15,7 +17,7 @@ struct DayResultBrief {
 
     static func make(_ r: DayResult) -> DayResultBrief {
         let net: Double = r.loop?.profit ?? (r.daily.moneyIn - r.daily.moneyOut)
-        return DayResultBrief(key: key(r.engine), day: shownDay(r.engine), customers: r.daily.sales, profit: net, currency: r.engine.homeCurrency,
+        return DayResultBrief(key: key(r.engine), day: shownDay(r.engine), dateText: playedDate(r.engine), customers: r.daily.sales, profit: net, currency: r.engine.homeCurrency,
                               effect: r.loop?.effects.first, drops: r.loop?.drops ?? [],
                               mood: MBManagerMood.forDay(net: net, average: averageDay(r.engine), cashLow: r.turnedTight, bestDay: r.daily.bestDayOfWeek))
     }
@@ -24,7 +26,7 @@ struct DayResultBrief {
         guard e.state.week > 0 || e.state.day > 0 else { return nil }
         let cashHistory: [Double] = e.dayHistory.cash
         let net: Double = e.dayResult?.profit ?? (cashHistory.count < 2 ? 0 : cashHistory[cashHistory.count - 1] - cashHistory[cashHistory.count - 2])
-        return DayResultBrief(key: key(e), day: shownDay(e), customers: e.dailyDigest(fresh: []).sales, profit: net, currency: e.homeCurrency,
+        return DayResultBrief(key: key(e), day: shownDay(e), dateText: playedDate(e), customers: e.dailyDigest(fresh: []).sales, profit: net, currency: e.homeCurrency,
                               effect: e.dayResult?.effects.first, drops: [],
                               mood: MBManagerMood.forDay(net: net, average: averageDay(e), cashLow: false, bestDay: false))
     }
@@ -32,6 +34,11 @@ struct DayResultBrief {
     static func key(_ e: GameEngine) -> String { GameStore.saveID(e.state) + ".\(e.state.week).\(e.state.day)" }
 
     private static func shownDay(_ e: GameEngine) -> Int { e.state.day == 0 ? 7 : e.state.day }
+
+    private static func playedDate(_ e: GameEngine) -> String {
+        let d = GameCalendar.date(week: e.state.week, dayOffset: e.state.day - 1)
+        return "\(d.day) \(GameCalendar.monthNames[d.month])"
+    }
 
     private static func averageDay(_ e: GameEngine) -> Double {
         let nw: [Double] = e.dayHistory.netWorth
@@ -74,6 +81,7 @@ final class DayResultPlayer {
 
     private(set) var stage: Stage = .idle
     private(set) var day = 0
+    private(set) var dateText = ""
     private(set) var customers = 0
     private(set) var profit: Double = 0
     private(set) var currency: Currency?
@@ -121,6 +129,7 @@ final class DayResultPlayer {
             stage = .counting
             key = b.key
             day = b.day
+            dateText = b.dateText
             currency = b.currency
             hasFigures = true
             effect = nil
@@ -171,6 +180,7 @@ final class DayResultPlayer {
     private func show(_ b: DayResultBrief) {
         key = b.key
         day = b.day
+        dateText = b.dateText
         customers = b.customers
         profit = b.profit
         currency = b.currency

@@ -1,4 +1,5 @@
 import XCTest
+import GameCore
 import Simulation
 @testable import Ledger
 
@@ -40,5 +41,32 @@ final class DayTurnTests: XCTestCase {
         XCTAssertFalse(s.isDayTurning)
         XCTAssertNotEqual(s.engine?.state.day, before)
         XCTAssertFalse(s.events.isHolding)
+    }
+
+    func testOnePressMovesTheDateExactlyOneDayAndNeverBack() async throws {
+        let s = await makeStore()
+        let e0 = try XCTUnwrap(s.engine)
+        let start: Int = e0.state.week * 7 + e0.state.day
+        var seen: [Int] = [start]
+        s.nextDay()
+        let deadline = Date().addingTimeInterval(10)
+        while s.isDayTurning && Date() < deadline {
+            if let e = s.engine {
+                let now: Int = e.state.week * 7 + e.state.day
+                if now != seen.last { seen.append(now) }
+            }
+            try? await Task.sleep(nanoseconds: 5_000_000)
+        }
+        XCTAssertFalse(s.isDayTurning)
+        let e = try XCTUnwrap(s.engine)
+        let end: Int = e.state.week * 7 + e.state.day
+        if end != seen.last { seen.append(end) }
+        XCTAssertEqual(seen, [start, start + 1])
+        XCTAssertEqual(NextDayBarSummary.make(e, hold: nil).day, min(7, e.state.day + 1))
+        XCTAssertEqual(s.dayResult.day, e.state.day == 0 ? 7 : e.state.day)
+        XCTAssertEqual(s.dayResult.dateText, { () -> String in
+            let d = GameCalendar.date(week: e.state.week, dayOffset: e.state.day - 1)
+            return "\(d.day) \(GameCalendar.monthNames[d.month])"
+        }())
     }
 }
