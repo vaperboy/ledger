@@ -355,10 +355,10 @@ final class JointVentureTests: XCTestCase {
         var (e, id) = try makeCompany(seed: 64)
         guard let chain = e.makeChain(companyID: id, name: "Test Cafe") else { throw SetupFailure("chain not made") }
         XCTAssertNil(e.jvBoardCompany(chainID: chain))
-        XCTAssertEqual(e.setChainRule(chainID: chain, rule: .stockPolicy(2)), .applied)
-        let change = JointVenture.Change.setting(JointVenture.Setting(chainID: chain, rule: "stock", number: 0, label: "Chain ordering rule: lean"))
+        let before = e.chainRules(chainID: chain)["price"].double
+        let change = JointVenture.Change.setting(JointVenture.Setting(chainID: chain, rule: "price", number: before + 1, label: "Chain price rule: one step up"))
         XCTAssertEqual(e.jvPropose(companyID: id, change: change, urgent: true, now: t0), .applied)
-        XCTAssertEqual(e.chainRules(chainID: chain)["stockPol"].int, 0)
+        XCTAssertEqual(e.chainRules(chainID: chain)["price"].double, before + 1)
     }
 
     func testNewPartnerNeedsAVoteOnceThereArePartnersAndGuardRailsStillApply() throws {

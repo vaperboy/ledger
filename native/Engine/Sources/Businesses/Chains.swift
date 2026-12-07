@@ -61,7 +61,7 @@ public enum Chains {
         grantPapers(&s, i, ["trademark", "ops_manual", "chain"])
         let nm = name.trimmingCharacters(in: .whitespaces).isEmpty ? co.name : name.trimmingCharacters(in: .whitespaces)
         let id = s.makeID()
-        let rules: JSONValue = .object(["price": .number(co.priceLevel), "knob": co.value(CompanyKey.knobs).isNull ? .object([:]) : co.value(CompanyKey.knobs), "stockPol": .number(co.num(CompanyKey.stockPolicy, 1)), "pay": 0, "mkt": "own"])
+        let rules: JSONValue = .object(["price": .number(co.priceLevel), "knob": co.value(CompanyKey.knobs).isNull ? .object([:]) : co.value(CompanyKey.knobs), "pay": 0, "mkt": "own"])
         let ch: JSONValue = .object(["id": .number(Double(id)), "name": .string(nm), "type": .string(co.type), "w0": .number(Double(s.week)), "rules": rules, "hq": .object(["w0": .number(Double(s.week))])])
         save(&s, ch)
         join(&s, chainID: id, companyID: companyID, rename: false)
@@ -77,7 +77,7 @@ public enum Chains {
     public static func join(_ s: inout GameState, chainID: Int, companyID: Int, rename: Bool, data: GameData? = nil) {
         guard let ch = chain(s, id: chainID), let i = s.companyIndex(companyID) else { return }
         s.companies[i].set(CompanyKey.chain, chainID)
-        if s.companies[i].value(CompanyKey.storeRules).isNull { s.companies[i].set(CompanyKey.storeRules, .object(["price": 0, "mkt": 0, "pay": 0, "stock": .null])) }
+        if s.companies[i].value(CompanyKey.storeRules).isNull { s.companies[i].set(CompanyKey.storeRules, .object(["price": 0, "mkt": 0, "pay": 0])) }
         if rename, let d = data, !s.companies[i].name.hasPrefix(ch["name"].string) {
             s.companies[i].name = storeName(s, chain: ch, s.companies[i], data: d)
         }
@@ -208,9 +208,8 @@ public enum Chains {
         public var priceLow: Double
         public var priceHigh: Double
         public var headcountFloor: Int
-        public var ordering: Int
-        public init(priceLow: Double, priceHigh: Double, headcountFloor: Int, ordering: Int) {
-            self.priceLow = priceLow; self.priceHigh = priceHigh; self.headcountFloor = headcountFloor; self.ordering = ordering
+        public init(priceLow: Double, priceHigh: Double, headcountFloor: Int) {
+            self.priceLow = priceLow; self.priceHigh = priceHigh; self.headcountFloor = headcountFloor
         }
         public func price(_ wanted: Double) -> Double { min(priceHigh, max(priceLow, wanted)) }
     }
@@ -224,11 +223,10 @@ public enum Chains {
     static func standards(of ch: JSONValue) -> StoreStandards {
         let st = ch["std"]
         let lo = st["lo"].isNull ? -3 : clamp(st["lo"].double, -3, 3), hi = st["hi"].isNull ? 3 : clamp(st["hi"].double, -3, 3)
-        return StoreStandards(priceLow: min(lo, hi), priceHigh: max(lo, hi), headcountFloor: max(0, st["floor"].int),
-                              ordering: ch["rules"]["stockPol"].isNull ? 1 : min(2, max(0, ch["rules"]["stockPol"].int)))
+        return StoreStandards(priceLow: min(lo, hi), priceHigh: max(lo, hi), headcountFloor: max(0, st["floor"].int))
     }
 
-    public static func setStandards(_ s: inout GameState, chainID: Int, priceLow: Double? = nil, priceHigh: Double? = nil, headcountFloor: Int? = nil, ordering: Int? = nil) {
+    public static func setStandards(_ s: inout GameState, chainID: Int, priceLow: Double? = nil, priceHigh: Double? = nil, headcountFloor: Int? = nil) {
         guard var ch = chain(s, id: chainID) else { return }
         var st = ch["std"].isNull ? JSONValue.object([:]) : ch["std"]
         if let v = priceLow { st["lo"] = .number(clamp(v, -3, 3)) }
@@ -236,7 +234,7 @@ public enum Chains {
         if let v = headcountFloor { st["floor"] = .number(Double(max(0, v))) }
         ch["std"] = st
         save(&s, ch)
-        if let o = ordering { setRule(&s, chainID: chainID, rule: .stockPolicy(o)) } else { applyAll(&s, chain: ch) }
+        applyAll(&s, chain: ch)
     }
 
     static func applyRules(_ s: inout GameState, chain ch: JSONValue, companyIndex i: Int) {
@@ -247,21 +245,19 @@ public enum Chains {
             for (k, v) in R["knob"].object { knob[k] = v }
             s.companies[i].set(CompanyKey.knobs, knob)
         }
-        s.companies[i].set(CompanyKey.stockPolicy, o["stock"].isNull ? R["stockPol"].double : o["stock"].double)
     }
 
     static func applyAll(_ s: inout GameState, chain ch: JSONValue) {
         for c in stores(s, ch) { if let i = s.companyIndex(c.id) { applyRules(&s, chain: ch, companyIndex: i) } }
     }
 
-    public enum Rule: Equatable, Sendable { case price(Double), knob(id: String, option: Int), stockPolicy(Int), pay(Double), marketing(String) }
+    public enum Rule: Equatable, Sendable { case price(Double), knob(id: String, option: Int), pay(Double), marketing(String) }
 
     public static func setRule(_ s: inout GameState, chainID: Int, rule: Rule) {
         guard var ch = chain(s, id: chainID) else { return }
         switch rule {
         case .price(let v): ch["rules"]["price"] = .number(clamp(v, -3, 3))
         case .knob(let id, let o): ch["rules"]["knob"][id] = .number(Double(o))
-        case .stockPolicy(let v): ch["rules"]["stockPol"] = .number(Double(min(2, max(0, v))))
         case .pay(let v): ch["rules"]["pay"] = .number(v)
         case .marketing(let m): ch["rules"]["mkt"] = .string(m)
         }
@@ -269,17 +265,16 @@ public enum Chains {
         applyAll(&s, chain: ch)
     }
 
-    public enum StoreRule: Equatable, Sendable { case priceSteps(Double), marketing(Double), pay(Double), ordering(Int?) }
+    public enum StoreRule: Equatable, Sendable { case priceSteps(Double), marketing(Double), pay(Double) }
 
     public static func setStoreRule(_ s: inout GameState, companyID: Int, rule: StoreRule) {
         guard let i = s.companyIndex(companyID), let ch = chain(s, of: s.companies[i]) else { return }
         var o = s.companies[i].value(CompanyKey.storeRules)
-        if o.isNull { o = .object(["price": 0, "mkt": 0, "pay": 0, "stock": .null]) }
+        if o.isNull { o = .object(["price": 0, "mkt": 0, "pay": 0]) }
         switch rule {
         case .priceSteps(let v): o["price"] = .number(v)
         case .marketing(let v): o["mkt"] = .number(v)
         case .pay(let v): o["pay"] = .number(v)
-        case .ordering(let v): o["stock"] = v.map { .number(Double($0)) } ?? .null
         }
         s.companies[i].set(CompanyKey.storeRules, o)
         applyRules(&s, chain: ch, companyIndex: i)
@@ -391,7 +386,7 @@ public enum Chains {
             let lines = L.map { c -> StoreLine in
                 let m = c.monthlyHistory.last
                 let o = c.value("off")
-                let own = (o["price"].double != 0 ? 1 : 0) + (o["mkt"].double != 0 ? 1 : 0) + (o["pay"].double != 0 ? 1 : 0) + (o["stock"].isNull ? 0 : 1)
+                let own = (o["price"].double != 0 ? 1 : 0) + (o["mkt"].double != 0 ? 1 : 0) + (o["pay"].double != 0 ? 1 : 0)
                 return StoreLine(id: c.id, name: c.name, cityName: data.countries.city(c.cityID, preferring: c.countryCode)?.city.name ?? "", status: c.status,
                                  revenue: m?.revenue ?? 0, profit: m?.profit ?? 0, staff: c.staff.count + (c.managerID != nil ? 1 : 0),
                                  managerName: c.managerID.flatMap { s.people[$0]?.name }, ownRules: own)

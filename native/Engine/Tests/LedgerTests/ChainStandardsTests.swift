@@ -19,18 +19,17 @@ final class ChainStandardsTests: XCTestCase {
         let st = try XCTUnwrap(e.chainStandards(chainID: id))
         XCTAssertEqual(st.priceLow, -3); XCTAssertEqual(st.priceHigh, 3)
         XCTAssertEqual(st.headcountFloor, 0)
-        XCTAssertEqual(st.ordering, 1)
         XCTAssertNil(e.chainStandards(chainID: 987_654))
     }
 
     func testStandardsAreStoredOnTheChainAndSurviveASave() throws {
         var (e, id, _, _) = try chain()
-        XCTAssertEqual(e.setChainStandards(chainID: id, priceLow: -1, priceHigh: 1, headcountFloor: 3, ordering: 2), .applied)
+        XCTAssertEqual(e.setChainStandards(chainID: id, priceLow: -1, priceHigh: 1, headcountFloor: 3), .applied)
         let st = try XCTUnwrap(e.chainStandards(chainID: id))
-        XCTAssertEqual(st, Chains.StoreStandards(priceLow: -1, priceHigh: 1, headcountFloor: 3, ordering: 2))
+        XCTAssertEqual(st, Chains.StoreStandards(priceLow: -1, priceHigh: 1, headcountFloor: 3))
         let back = try JSONDecoder().decode(GameState.self, from: try JSONEncoder().encode(e.state))
         XCTAssertEqual(Chains.chainStandards(back, chainID: id), st)
-        XCTAssertEqual(e.setChainStandards(chainID: id, priceLow: -1, priceHigh: 1, headcountFloor: 3, ordering: 2), .unchanged)
+        XCTAssertEqual(e.setChainStandards(chainID: id, priceLow: -1, priceHigh: 1, headcountFloor: 3), .unchanged)
         XCTAssertEqual(e.setChainStandards(chainID: 987_654, headcountFloor: 1), .refused("That chain no longer exists."))
     }
 
@@ -44,14 +43,6 @@ final class ChainStandardsTests: XCTestCase {
         XCTAssertEqual(e.state.company(a)?.priceLevel ?? 99, max(-3, chainPrice - 1), "asked for -3, held to the band")
         e.setChainStandards(chainID: id, priceLow: -3, priceHigh: 3)
         XCTAssertEqual(e.state.company(b)?.priceLevel ?? 99, min(3, chainPrice + 3))
-    }
-
-    func testTheOrderingPolicyIsTheChainsStockRuleAndReachesTheStores() throws {
-        var (e, id, a, b) = try chain()
-        e.setChainStandards(chainID: id, ordering: 2)
-        XCTAssertEqual(e.chainStandards(chainID: id)?.ordering, 2)
-        XCTAssertEqual(e.state.company(a)?.num("stockPol"), 2)
-        XCTAssertEqual(e.state.company(b)?.num("stockPol"), 2)
     }
 
     func testAStoreReadsItsChainsStandards() throws {

@@ -4,7 +4,7 @@ import Countries
 
 public enum SupplyMigration {
     static let flag = "supmap"
-    public static let version = 3
+    public static let version = 4
 
     public static func needed(_ s: GameState) -> Bool { (s.rest[flag] ?? .null).int < version }
 
@@ -23,6 +23,79 @@ public enum SupplyMigration {
     @discardableResult
     public static func run(_ s: inout GameState) -> Int {
         guard needed(s) else { return 0 }
+        let from = (s.rest[flag] ?? .null).int
+        var changed = from < 3 ? mapLines(&s) : 0
+        changed += openEnded(&s)
+        s.rest[flag] = .number(Double(version))
+        return changed
+    }
+
+    static func openEnded(_ s: inout GameState) -> Int {
+        var changed = 0
+        for i in s.companies.indices where s.companies[i].raw["stockPol"] != nil {
+            s.companies[i].raw.removeValue(forKey: "stockPol"); changed += 1
+        }
+        for i in s.companies.indices where !s.companies[i].value(CompanyKey.storeRules)["stock"].isNull {
+            var o = s.companies[i].value(CompanyKey.storeRules).object
+            o.removeValue(forKey: "stock")
+            s.companies[i].set(CompanyKey.storeRules, .object(o)); changed += 1
+        }
+        if let chains = s.rest[StateKey.chains]?.array {
+            s.rest[StateKey.chains] = .array(chains.map { (ch: JSONValue) -> JSONValue in
+                guard !ch["rules"]["stockPol"].isNull else { return ch }
+                var c = ch
+                var r = c["rules"].object
+                r.removeValue(forKey: "stockPol")
+                c["rules"] = .object(r)
+                return c
+            })
+        }
+        if var rec = s.rest[StateKey.playerSupply] {
+            rec["c"] = .array(rec["c"].array.map { (c: JSONValue) -> JSONValue in
+                var x = c.object
+                if x.removeValue(forKey: "ed") != nil { changed += 1 }
+                if x["gn"] == nil { x["gn"] = .string(SupplyGenerosity.normal.rawValue) }
+                return .object(x)
+            })
+            s.rest[StateKey.playerSupply] = rec
+        }
+        if let offers = s.rest["sofr"] {
+            let kept: [JSONValue] = offers["o"].array.map { (o: JSONValue) -> JSONValue in
+                var x = o.object
+                if x["st"]?.string == "countered" { x["st"] = .string("declined") }
+                x.removeValue(forKey: "uf"); x.removeValue(forKey: "wk"); x.removeValue(forKey: "c")
+                if x["gn"] == nil { x["gn"] = .string(SupplyGenerosity.normal.rawValue) }
+                return .object(x)
+            }
+            if kept.isEmpty { s.rest.removeValue(forKey: "sofr") } else { s.rest["sofr"] = .object(["o": .array(kept)]) }
+            changed += 1
+        }
+        if var desk = s.rest["desk"], !desk.object.isEmpty {
+            for (key, d) in desk.object where !d["reqs"].isNull {
+                var one = d
+                one["reqs"] = .array(d["reqs"].array.map { (r: JSONValue) -> JSONValue in
+                    var x = r.object
+                    let weeks = r["wk"].int
+                    if r["st"].string == "accepted", !r["end"].isNull {
+                        x["sw"] = .number(Double(r["end"].int - weeks))
+                        x["end"] = .null
+                    }
+                    if r["st"].string == "countered" { x["st"] = .string("declined") }
+                    x.removeValue(forKey: "wk"); x.removeValue(forKey: "c")
+                    return .object(x)
+                })
+                var rules = one["rules"].object
+                rules.removeValue(forKey: "f")
+                if !one["rules"].isNull { one["rules"] = .object(rules) }
+                desk[key] = one
+                changed += 1
+            }
+            s.rest["desk"] = desk
+        }
+        return changed
+    }
+
+    static func mapLines(_ s: inout GameState) -> Int {
         var changed = 0
         for i in s.companies.indices {
             for key in retiredCompanyKeys where s.companies[i].raw[key] != nil {
@@ -90,7 +163,6 @@ public enum SupplyMigration {
             })
             s.rest[StateKey.playerSupply] = rec
         }
-        s.rest[flag] = .number(Double(version))
         return changed
     }
 }

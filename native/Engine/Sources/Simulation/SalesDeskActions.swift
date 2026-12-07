@@ -30,7 +30,7 @@ public extension GameEngine {
         let all = SalesDesk.requests(state, companyID: companyID)
         let managerID = SalesDesk.managerID(state, companyID: companyID)
         return SalesDeskSummary(companyID: companyID, companyName: co.name, products: products,
-                                open: all.filter { $0.status == .open || $0.status == .countered },
+                                open: all.filter { $0.status == .open },
                                 accepted: all.filter { $0.status == .accepted },
                                 closed: all.filter { $0.status == .ended || $0.status == .declined || $0.status == .lapsed },
                                 rules: SalesDesk.rules(state, companyID: companyID), managerID: managerID,
@@ -80,16 +80,9 @@ public extension GameEngine {
     }
 
     @discardableResult
-    mutating func counterDeskRequest(companyID: Int, requestID: String, price: Double) -> ActionResult {
+    mutating func endDeskSupply(companyID: Int, requestID: String) -> ActionResult {
         var why: String?
-        update { s, _, _ in why = SalesDesk.counter(&s, companyID: companyID, requestID: requestID, price: price) }
-        return why.map { ActionResult.refused($0) } ?? .done
-    }
-
-    @discardableResult
-    mutating func answerDeskCounter(companyID: Int, requestID: String, accept: Bool) -> ActionResult {
-        var why: String?
-        update { s, d, _ in why = SalesDesk.answerCounter(&s, companyID: companyID, requestID: requestID, accept: accept, data: d) }
+        update { s, _, _ in why = SalesDesk.end(&s, companyID: companyID, requestID: requestID) }
         return why.map { ActionResult.refused($0) } ?? .done
     }
 

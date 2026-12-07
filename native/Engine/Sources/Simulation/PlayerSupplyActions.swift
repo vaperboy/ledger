@@ -75,9 +75,10 @@ public extension GameEngine {
     }
 
     @discardableResult
-    mutating func signPlayerSupplier(contract: SupplyContract, listing l: SupplyListing, weeklyMarketSpend: Double) -> Bool {
+    mutating func signPlayerSupplier(contract offered: SupplyContract, listing l: SupplyListing, weeklyMarketSpend: Double) -> Bool {
+        var contract = offered
+        contract.unitsPerWeek = min(contract.unitsPerWeek, SupplyGuards.effectiveCapacity(l) - l.committedUnits + ownUnits(contract, l))
         guard !l.stopped, !l.paused, l.stopsDay == nil, contract.unitsPerWeek > 0, contract.unitsPerWeek >= l.minOrder,
-              contract.unitsPerWeek <= SupplyGuards.effectiveCapacity(l) - l.committedUnits + ownUnits(contract, l),
               playerSupplyAllowed(companyID: contract.buyerCompanyID, listing: l), let co = state.company(contract.buyerCompanyID), let bd = data.catalog[co.type],
               let line = SupplyCatalogue.lines(co, bd).first(where: { $0.id == contract.lineID }) else { return false }
         if let k = line.input, IntercompanySupply.kind(k) != nil,

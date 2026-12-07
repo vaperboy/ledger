@@ -122,7 +122,7 @@ final class SupplyMarketTests: XCTestCase {
         XCTAssertEqual(r.kept, [c2])
         XCTAssertEqual(r.fallbacks.count, 1)
         XCTAssertEqual(r.fallbacks[0].title, "Your supplier stopped supplying")
-        XCTAssertTrue(r.fallbacks[0].body.contains("goes back to your usual supplier"))
+        XCTAssertTrue(r.fallbacks[0].body.contains("goes back to the open market price"))
         XCTAssertFalse(r.fallbacks[0].body.contains("standard supplier"), "no system supplier is named")
         XCTAssertTrue(r.fallbacks[0].body.contains("went bankrupt"))
         XCTAssertEqual(SupplyContracts.end([c1, c2], listingID: "L2", reason: .stopped).kept, [c1])

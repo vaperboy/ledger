@@ -254,10 +254,10 @@ public struct SupplyContract: Identifiable, Equatable, Sendable {
     public var unitsPerWeek: Int
     public var startDay: Int
     public var unitFactor: Double
-    public var endDay: Int?
+    public var generosity: SupplyGenerosity
 
     public init(id: String, buyerCompanyID: Int, lineID: String, listingID: String, supplierOwnerID: String, supplierName: String, unitsPerWeek: Int, startDay: Int,
-                unitFactor: Double = 1, endDay: Int? = nil) {
+                unitFactor: Double = 1, generosity: SupplyGenerosity = .normal) {
         self.id = id
         self.buyerCompanyID = buyerCompanyID
         self.lineID = lineID
@@ -267,7 +267,7 @@ public struct SupplyContract: Identifiable, Equatable, Sendable {
         self.unitsPerWeek = unitsPerWeek
         self.startDay = startDay
         self.unitFactor = unitFactor
-        self.endDay = endDay
+        self.generosity = generosity
     }
 }
 
@@ -279,7 +279,7 @@ public enum SupplyEnd: String, Sendable {
         case .bankrupt: return "went bankrupt"
         case .accountDeleted: return "closed their account"
         case .stopped: return "stopped supplying"
-        case .expired: return "has reached the end of the contract"
+        case .expired: return "has not been trading for weeks"
         case .silent: return "has not reported a delivery for weeks"
         }
     }
@@ -288,11 +288,8 @@ public enum SupplyEnd: String, Sendable {
 public struct SupplyFallback: Equatable, Sendable {
     public var contract: SupplyContract
     public var reason: SupplyEnd
-    public var title: String { reason == .expired ? "Supply ended" : "Your supplier stopped supplying" }
-    public var body: String {
-        reason == .expired ? "The contract with \(contract.supplierName) has run its length. This line goes back to your usual supplier."
-                           : "\(contract.supplierName) \(reason.phrase). The contract ended at once and this line goes back to your usual supplier."
-    }
+    public var title: String { "Your supplier stopped supplying" }
+    public var body: String { "\(contract.supplierName) \(reason.phrase). The contract ended at once and this line goes back to the open market price." }
 }
 
 public enum SupplyContracts {

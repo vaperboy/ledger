@@ -48,7 +48,7 @@ public enum PlayerSupply {
     static func contract(_ j: JSONValue) -> Contract {
         Contract(base: SupplyContract(id: j["id"].string, buyerCompanyID: j["b"].int, lineID: j["ln"].string, listingID: j["li"].string, supplierOwnerID: j["ow"].string,
                                       supplierName: j["nm"].string, unitsPerWeek: j["u"].int, startDay: j["d0"].int, unitFactor: j["uf"].isNull ? 1 : j["uf"].double,
-                                      endDay: j["ed"].isNull ? nil : j["ed"].int),
+                                      generosity: SupplyGenerosity.of(j["gn"].string)),
                  reliability: j["rel"].isNull ? 0.93 : j["rel"].double, termsDays: j["tm"].int, leadDays: j["ld"].int,
                  country: j["cc"].string, landedFactor: j["lf"].isNull ? 1 : j["lf"].double, friend: j["fr"].bool, orderValue: j["ov"].double)
     }
@@ -56,7 +56,7 @@ public enum PlayerSupply {
     static func json(_ c: Contract) -> JSONValue {
         .object(["id": .string(c.base.id), "b": .number(Double(c.base.buyerCompanyID)), "ln": .string(c.base.lineID), "li": .string(c.base.listingID), "ow": .string(c.base.supplierOwnerID),
                  "nm": .string(c.base.supplierName), "u": .number(Double(c.base.unitsPerWeek)), "d0": .number(Double(c.base.startDay)), "uf": .number(c.base.unitFactor),
-                 "ed": c.base.endDay.map { .number(Double($0)) } ?? .null, "rel": .number(c.reliability), "tm": .number(Double(c.termsDays)), "ld": .number(Double(c.leadDays)),
+                 "gn": .string(c.base.generosity.rawValue), "rel": .number(c.reliability), "tm": .number(Double(c.termsDays)), "ld": .number(Double(c.leadDays)),
                  "cc": .string(c.country), "lf": .number(c.landedFactor), "ov": .number(c.orderValue), "fr": .bool(c.friend)])
     }
 
@@ -86,7 +86,7 @@ public enum PlayerSupply {
         rw[base.id] = .number(Double(s.week))
         rec["rw"] = .object(rw)
         s.rest[StateKey.playerSupply] = rec
-        SupplyOffers.fillWants(&s, buyer: base.buyerCompanyID, line: base.lineID)
+        followGenerosity(&s)
         return true
     }
 
@@ -117,8 +117,8 @@ public enum PlayerSupply {
         }
         end(&s, buyer: buyer, line: line)
         s.addMessage(kind: "info", from: c.base.supplierName, title: bySupplier ? "Supplier ended the supply" : "Supply ended",
-                     body: bySupplier ? "\(c.base.supplierName) stopped supplying and paid the fee of two weeks of the order. This line goes back to your usual supplier."
-                                      : "You ended the supply from \(c.base.supplierName) and paid the fee of two weeks of the order. This line goes back to your usual supplier.",
+                     body: bySupplier ? "\(c.base.supplierName) stopped supplying and paid the fee of two weeks of the order. This line goes back to the open market price."
+                                      : "You ended the supply from \(c.base.supplierName) and paid the fee of two weeks of the order. This line goes back to the open market price.",
                      companyID: buyer, tone: bySupplier ? "bad" : "n")
         return nil
     }
@@ -227,9 +227,83 @@ public enum PlayerSupply {
 
     public static let silentWeeksLimit = 3
 
+    public static func need(_ s: GameState, buyer: Int, line: String, data: GameData) -> Int? {
+        guard let co = s.company(buyer), let bd = data.catalog[co.type] else { return nil }
+        return SupplyCatalogue.needUnits(co, bd, line: line, costIndex: World(state: s, data: data).country(co).costIndex)
+    }
+
+    public static func retune(_ s: inout GameState, data: GameData) {
+        var rec = record(s)
+        var list = rec["c"].array
+        var changed = false
+        for k in list.indices {
+            let c = contract(list[k])
+            guard let need = need(s, buyer: c.base.buyerCompanyID, line: c.base.lineID, data: data) else { continue }
+            let units = c.base.generosity.units(need: need)
+            guard units != c.base.unitsPerWeek else { continue }
+            let unit = c.base.unitsPerWeek > 0 ? c.orderValue / Double(c.base.unitsPerWeek) : 0
+            list[k]["u"] = .number(Double(units))
+            list[k]["ov"] = .number(unit * Double(units))
+            changed = true
+        }
+        if changed { rec["c"] = .array(list); s.rest[StateKey.playerSupply] = rec }
+        followGenerosity(&s)
+    }
+
+    @discardableResult
+    public static func reprice(_ s: inout GameState, listings: [SupplyListing]) -> Int {
+        var rec = record(s)
+        var list = rec["c"].array
+        var changed = 0
+        for k in list.indices {
+            let c = contract(list[k])
+            guard let l = listings.first(where: { $0.id == c.base.listingID }), l.unitFactor.isFinite, l.unitFactor > 0,
+                  abs(l.unitFactor - c.base.unitFactor) > 0.0001 else { continue }
+            list[k]["uf"] = .number(l.unitFactor)
+            list[k]["ov"] = .number(c.orderValue * l.unitFactor / max(0.0001, c.base.unitFactor))
+            changed += 1
+        }
+        if changed > 0 { rec["c"] = .array(list); s.rest[StateKey.playerSupply] = rec }
+        return changed
+    }
+
+    @discardableResult
+    public static func setGenerosity(_ s: inout GameState, buyer: Int, line: String, _ g: SupplyGenerosity) -> Bool {
+        var rec = record(s)
+        var list = rec["c"].array
+        guard let k = list.firstIndex(where: { $0["b"].int == buyer && $0["ln"].string == line }) else { return false }
+        let c = contract(list[k])
+        guard c.base.generosity != g else { return false }
+        let units = max(1, Int((Double(c.base.unitsPerWeek) / c.base.generosity.share * g.share).rounded()))
+        let unit = c.base.unitsPerWeek > 0 ? c.orderValue / Double(c.base.unitsPerWeek) : 0
+        list[k]["gn"] = .string(g.rawValue)
+        list[k]["u"] = .number(Double(units))
+        list[k]["ov"] = .number(unit * Double(units))
+        rec["c"] = .array(list)
+        s.rest[StateKey.playerSupply] = rec
+        followGenerosity(&s)
+        return true
+    }
+
+    public static func generosity(_ s: GameState, company co: Company) -> SupplyGenerosity? {
+        guard let line = SupplyMap.stockLine(co.type)?.line else { return nil }
+        return contract(s, buyer: co.id, line: line)?.base.generosity
+    }
+
+    static func followGenerosity(_ s: inout GameState) {
+        for i in s.companies.indices {
+            let g = generosity(s, company: s.companies[i])
+            let now = s.companies[i].raw[CompanyKey.orderGenerosity]
+            if let g {
+                if now?.int != g.level { s.companies[i].set(CompanyKey.orderGenerosity, g.level) }
+            } else if now != nil {
+                s.companies[i].raw.removeValue(forKey: CompanyKey.orderGenerosity)
+            }
+        }
+    }
+
     public static func weekly(_ s: inout GameState) {
         for c in contracts(s) where s.company(c.base.buyerCompanyID)?.status.isLive != true { end(&s, buyer: c.base.buyerCompanyID, line: c.base.lineID) }
-        for c in contracts(s) where c.base.endDay.map({ $0 <= s.week * 7 }) ?? false { applyFallback(&s, SupplyFallback(contract: c.base, reason: .expired)) }
         for c in contracts(s) {
             var stamps = record(s)
             let seen = stamps["rw"][c.base.id]

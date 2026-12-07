@@ -676,7 +676,6 @@ public enum JointVenture {
             guard Chains.chain(s, id: x.chainID) != nil else { return (false, "That chain no longer exists.") }
             switch x.rule {
             case "price": Chains.setRule(&s, chainID: x.chainID, rule: .price(x.number))
-            case "stock": Chains.setRule(&s, chainID: x.chainID, rule: .stockPolicy(Int(x.number)))
             case "pay": Chains.setRule(&s, chainID: x.chainID, rule: .pay(x.number))
             case "marketing": Chains.setRule(&s, chainID: x.chainID, rule: .marketing(x.text))
             case "knob": _ = Chains.setKnobStandard(&s, chainID: x.chainID, knob: x.text, value: Int(x.number), data: data)

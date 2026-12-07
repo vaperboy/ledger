@@ -31,8 +31,7 @@ public enum Shelf {
         for i in 0..<daysUntilNextDelivery(bd, weekday: wd) { share += sh[(wd + i) % 7] }
         let last = co.value("dlast")
         let weekly: Double = (!last.isNull && last["u"].double != 0) ? last["u"].double + 0.6 * last["lost"].double : D
-        let pol = co.value(CompanyKey.stockPolicy).isNull ? 1 : co.int(CompanyKey.stockPolicy)
-        let cover = [1.0, 1.2, 1.5].indices.contains(pol) ? [1.0, 1.2, 1.5][pol] : 1.2
+        let cover = [1.0, 1.2, 1.5][StockHandling.level(co)]
         return max(bd.hasTrait("perish") ? 0 : co.num(CompanyKey.shelf), (weekly * share * cover).rounded(.up))
     }
 
@@ -54,8 +53,7 @@ public enum Shelf {
             weekly = D * max(0.5, 1 + r.gauss() * (1 - mgrQuality) * 0.25)
         }
         let expect = weekly * share
-        let pol = co.value(CompanyKey.stockPolicy).isNull ? 1 : co.int(CompanyKey.stockPolicy)
-        let cover = [1.0, 1.2, 1.5].indices.contains(pol) ? [1.0, 1.2, 1.5][pol] : 1.2
+        let cover = [1.0, 1.2, 1.5][StockHandling.level(co)]
         let target = (expect * cover + (byManager ? max(0, expect).squareRoot() * 0.6 * mgrQuality : 0)).rounded(.up)
         var writeOff = 0.0
         if isPerishable(bd) && !co.value(CompanyKey.shelf).isNull {

@@ -22,9 +22,9 @@ public extension GameEngine {
     func chainStandards(chainID: Int) -> Chains.StoreStandards? { Chains.chainStandards(state, chainID: chainID) }
 
     @discardableResult
-    mutating func setChainStandards(chainID: Int, priceLow: Double? = nil, priceHigh: Double? = nil, headcountFloor: Int? = nil, ordering: Int? = nil) -> SettingResult {
+    mutating func setChainStandards(chainID: Int, priceLow: Double? = nil, priceHigh: Double? = nil, headcountFloor: Int? = nil) -> SettingResult {
         applySetting(refuse: { Chains.chain($0, id: chainID) == nil ? "That chain no longer exists." : nil }, probe: { Chains.chain($0, id: chainID) ?? .null }) { s, _, _ in
-            Chains.setStandards(&s, chainID: chainID, priceLow: priceLow, priceHigh: priceHigh, headcountFloor: headcountFloor, ordering: ordering)
+            Chains.setStandards(&s, chainID: chainID, priceLow: priceLow, priceHigh: priceHigh, headcountFloor: headcountFloor)
         }
     }
 }

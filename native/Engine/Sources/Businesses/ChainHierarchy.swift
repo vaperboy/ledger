@@ -84,7 +84,7 @@ extension ManagerModel {
         guard let opts = ["drop": ["price-", "mkt+"], "stock": ["stock", "asst"], "rating": ["course", "raise"]][kind] else { return false }
         let code = opts[min(opts.count - 1, max(0, pick))]
         doEmergency(&s, companyID: companyID, code: code, data: data)
-        let what = ["price-": "cut prices one step", "mkt+": "raised marketing by half", "stock": "ordered more stock from now on", "asst": "gave the ordering to the assistant", "course": "sent the staff on a course", "raise": "raised pay 5%"][code] ?? code
+        let what = ["price-": "cut prices one step", "mkt+": "raised marketing by half", "stock": "asked suppliers for generous orders", "asst": "gave the ordering to the assistant", "course": "sent the staff on a course", "raise": "raised pay 5%"][code] ?? code
         s.note("\(who) \(what) at \(co.name): \(why.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: "."))).", tone: "n", companyID: companyID)
         return true
     }
