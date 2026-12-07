@@ -1,0 +1,603 @@
+# trade
+# new picture:   +key|prompt description|Name;Name
+# reuse items:   @items_file|Name;Name
+# alias:         ~picture_key|Name;Name
+## bakery
++sourdough_loaf|a rustic sourdough loaf with a scored crust|Sourdough loaf;Sourdough loaves;sourdough
++bread_rolls|a small pile of four golden bread rolls|Bread rolls
++croissants|three buttery croissants|Croissants;croissants
++celebration_cake|a tall white celebration layer cake with fresh berries on top|Celebration cake;celebration cake
++sandwiches|a wrapped deli sandwich cut in half showing the filling|Sandwiches;sandwich;Sandwich lunch deal
++cookies_and_tray_bakes|a stack of chocolate chip cookies next to a tray-bake slice|Cookies and tray bakes
++wedding_cakes|a three-tier white wedding cake with sugar flowers|Wedding cakes
++gluten_free_range|a gluten-free seeded loaf on a small wooden board|Gluten-free range
++pastry_box|an open kraft pastry box of assorted Danish pastries|Pastry box;Cakes and pastries;pastry
++seasonal_bakes|a lattice-topped fruit pie with a small pumpkin beside it|Seasonal bakes
++bread_subscription|a brown paper bread bag with a baguette and loaf and a calendar tag|Bread subscription
++baking_classes|a mixing bowl with whisk, flour and a rolling pin|Baking classes
+## cafe
++espresso_drinks|a cappuccino in a white cup and saucer with latte art|Espresso drinks;coffee
++iced_and_cold_brew|a tall glass of iced cold brew coffee|Iced and cold brew;Cold brew range
++tea_and_hot_chocolate|a mug of hot chocolate with a white teapot beside it|Tea and hot chocolate
++coffee_beans_to_take_home|a kraft bag of roasted coffee beans with beans spilled in front|Coffee beans to take home;Signature blend
+## sheet1 bakery+cafe+restaurant
++breakfast_catering|a large catering platter of mini pastries, fruit cups and a coffee flask|Breakfast catering;Catered office breakfast
++breakfast_menu|a full breakfast plate with fried eggs, bacon, toast and beans|Breakfast menu
++lunch_plates_and_toasties|a toasted panini sandwich with a small side salad on a plate|Lunch plates and toasties;lunch plate
++barista_training_class|an espresso machine portafilter, tamper and steel milk jug|Barista training class
++chefs_tasting_menu|an elegant fine-dining plate with small artful portions|Chef's tasting menu;Tasting menu
++business_lunch_menu|a plated grilled fish main course with a glass of water and folded napkin|Business lunch menu
++sunday_roast|a Sunday roast plate of roast beef, Yorkshire pudding and vegetables with gravy|Sunday roast
++kids_menu|a children's meal plate of fish fingers, chips and peas with a small juice|Kids' menu
++wine_pairing|three wine glasses with red, white and rose wine in a row|Wine pairing
++private_dining|a small round dining table set for four with candles and wine glasses|Private dining
++seasonal_specials|a plated seasonal dish of roasted squash and wild mushrooms|Seasonal specials
++catering_for_events|stainless chafing dishes on a buffet table|Catering for events;Catered events
++takeaway_box|a kraft takeaway meal box with a closed lid and wooden cutlery|Takeaway box
++starters|a small starter plate of bruschetta|Starters;starter
++main_courses|a plated steak with fries and green beans|Main courses;main course
++desserts|a plated chocolate fondant with ice cream|Desserts;dessert;Dessert of the week
+## restaurant+foodtruck
++wine_and_drinks|a bottle of red wine with a glass and a cocktail tumbler|Wine and drinks;wine
++signature_burger|a tall gourmet cheeseburger|Signature burger
++breakfast_roll|a bacon and egg breakfast roll in a paper wrap|Breakfast roll
++loaded_fries|a paper boat of loaded fries with cheese and toppings|Loaded fries;fries
++vegan_special|a colourful vegan grain bowl|Vegan special
++meal_deal|a burger, fries and a soft drink cup together on a tray|Meal deal
++craft_sodas|three glass bottles of craft soda|Craft sodas;Craft sodas and drinks;drink
++wraps|two halves of a grilled tortilla wrap|Wraps;signature wrap
+## brewery
++pale_lager|a bottle and a pint glass of golden pale lager|Pale lager;Seasonal ale
++india_pale_ale|a bottle and a tulip glass of hazy amber IPA|India pale ale
++stout_and_porter|a bottle and a pint of dark stout with a creamy head|Stout and porter
++kegs_to_pubs_30_l|a steel 30 litre beer keg|Kegs to pubs (30 L);Keg service for pubs
++gift_packs_6_bottles|a cardboard gift carrier with six craft beer bottles|Gift packs (6 bottles);Gift packs
++low_alcohol_range|a can and glass of low-alcohol beer with a green label|Low-alcohol range
++barrel_aged_special|a wax-sealed dark bottle in front of a small oak barrel|Barrel-aged special
++tap_room_tours|a row of beer taps on a wooden bar|Tap room tours;Brewing experience day
+## brewery+vineyard
++merchandise|a folded branded t-shirt with a cap and tote bag|Merchandise;Merchandise and templates
++estate_red|a bottle of red wine with a filled glass|Estate red
++estate_white|a bottle of white wine with a filled glass|Estate white
++sparkling_wine|a bottle of sparkling wine with two flutes|Sparkling wine;Sparkling range
++rose|a bottle of rose wine with a filled glass|Rose;Rose wine
++reserve_vintage|a dusty premium wine bottle lying in a wooden case|Reserve vintage
++wine_club_subscription|a cardboard wine box with three bottles inside|Wine club subscription
++cellar_door_tastings|a tasting flight of four small wine glasses on a wooden board|Cellar-door tastings
++vineyard_tours|a bunch of grapes on a vine with a straw hat|Vineyard tours;Farm tours;Farm visits
++gift_cases|a wooden wine gift case with two bottles|Gift cases
++wedding_venue|a decorated wedding arch with white flowers|Wedding venue;Wedding venue hire;Weddings
+## farm
++veg_boxes|a wooden crate of mixed vegetables|Veg boxes;Vegetable boxes (tonne);Fresh fruit and vegetables;fresh produce
++free_range_eggs|a carton of brown free-range eggs|Free-range eggs;Free-range eggs (tonne);Dairy and eggs
++farm_shop|a wicker basket of farm produce with jam jar and bread|Farm shop
++pick_your_own|a punnet of fresh strawberries|Pick-your-own
++organic_dairy|a glass milk bottle with a block of cheese and butter|Organic dairy;Milk and dairy (1,000 litres)
++seasonal_meat|a butcher's paper parcel of raw beef and lamb cuts|Seasonal meat;Beef and lamb boxes (tonne)
++wholesale_produce|a stack of produce crates on a pallet|Wholesale produce
++wheat_and_barley_tonne|a burlap sack overflowing with wheat grain and ears of barley|Wheat and barley (tonne)
++potatoes_and_root_veg_tonne|a sack of potatoes with carrots and beetroot|Potatoes and root veg (tonne)
++apples_and_orchard_fruit_tonne|a wooden crate of red apples and pears|Apples and orchard fruit (tonne)
+## salmon
++whole_fresh_salmon|a whole fresh salmon on crushed ice|Whole fresh salmon
++fresh_fillets|two raw salmon fillets on parchment|Fresh fillets
++smoked_salmon|sliced smoked salmon on a board with lemon|Smoked salmon;Hot-smoked portions
++roe_and_caviar|a small tin of orange salmon roe with a mother-of-pearl spoon|Roe and caviar
++salmon_burgers|a salmon burger in a brioche bun|Salmon burgers
++gift_hampers|a wicker gift hamper with jars and a ribbon|Gift hampers
++live_smolt_sale|a clear tank of small young salmon fish|Live smolt sale
++restaurant_supply_box|an insulated polystyrene fish box with ice|Restaurant supply box
++pet_food_trimmings|a bowl of fish-based pet food|Pet food trimmings;Pet food
++ready_meals|a ready meal tray with film lid|Ready meals;ready meals
+## furniture
++solid_oak_dining_table|a solid oak dining table|Solid oak dining table;Table tops for retail partners
++dining_chair|a wooden dining chair with upholstered seat|Dining chair
++fitted_kitchen_run|a run of fitted kitchen cabinets with worktop|Fitted kitchen run
++fitted_wardrobe|a tall fitted wardrobe with sliding doors|Fitted wardrobe
++office_desk_series|a modern office desk|Office desk, series
++flat_pack_bookcase|a flat-pack bookcase box beside the assembled bookcase|Flat-pack bookcase
++childrens_bed|a children's wooden single bed|Children's bed
++restoration_job|an antique chair half restored with sandpaper and varnish tin|Restoration job;Repair and reupholstery
++bespoke_shelving|a set of floating wooden wall shelves|Bespoke shelving;Shelving and fitting
++outdoor_bench|a wooden garden bench|Outdoor bench
+@office_furniture|Hotel and office fit-out
+## factory
++custom_machined_part|a precision CNC-machined aluminium part|Custom machined part
++standard_component|a pile of steel bolts, nuts and bearings|Standard component;Maintenance spares
++welded_frames|a welded steel frame|Welded frames
++prototype_run|a 3D printed prototype part with a caliper|Prototype run
++assembly_service|a partially assembled gearbox on a workbench|Assembly service
++packaging_line_unit|a stack of shrink-wrapped boxed products|Packaging line unit
++quality_inspection_service|a digital micrometer measuring a metal part|Quality inspection service
++annual_supply_contract|a pallet of boxed parts wrapped in film|Annual supply contract;Pallet deal
++tooling_build|an injection mould tool block|Tooling build
++surface_treatment|a powder-coated bright metal bracket|Surface treatment
++branded_product_run|a row of identical branded product bottles|Branded product run;Own-brand range
+## startup / software
+@licence|Team licence;Enterprise licence, annual;Game engine licence
+@mobile_app_phone|Mobile companion app;Free-to-play mobile game
+@backup_drive|Data export add-on
+@helpdesk_headset|Premium support plan
+@developer_laptop|API access;Web app development;Custom integration;Work for other studios
+@subscription_box|Subscription box
++starter_plan|a smartphone and laptop showing a simple app dashboard|Starter plan
++pro_plan|a sleek laptop with a premium analytics dashboard on screen|Pro plan
++team_plan_10_seats|a long desk with several laptops side by side|Team plan, 10 seats
++onboarding_service|a laptop with a checklist on screen and a coffee cup|Onboarding service;Start-up package
++training_workshop|a whiteboard on an easel with sticky notes|Training workshop;Training programme;Training for your team;Technical training;Strategy workshop day;workshop
+## gamestudio
++premium_pc_and_console_game|a boxed video game case with a game controller|Premium PC and console game
++downloadable_content|a game controller with a download arrow glowing on a screen|Downloadable content;Early access season
++console_port|a games console with two controllers|Console port
++live_service_club|a gaming headset on a game controller|Live-service club
++in_game_cosmetics|a glowing fantasy sword collectible figurine|In-game cosmetics
++soundtrack_and_art_book|a vinyl record sleeve with a hardback art book|Soundtrack and art book
++publishing_deal_advance|a signed contract with a fountain pen and a game controller|Publishing deal advance
+## webdev / mktg
+@e_commerce_screen|Online shop build;Marketplace listing
+@marketing_screen|Landing page;Company website build;website build
+@security_shield|Security audit
+@cloud|Hosting and care
+@design_tablet|Design system;Brand identity package
+@video_editing|Video production
+@email_icon|Email campaigns
+@analytics_chart|Market research report;Inventory reporting;SEO package
++domain_and_email_set_up|a laptop with a globe and envelope icon on screen|Domain and email set-up
++maintenance_plan|a laptop with a wrench and gear on screen|Maintenance plan;maintenance plan
++website_template|a tablet showing a website layout wireframe|Website template;custom feature
++campaign_setup|a megaphone with colourful marketing cards|Campaign setup;Event marketing
++monthly_retainer|a desk calendar with a signed agreement|Monthly retainer;Retainer plan;Retainer contract
++content_pack|a stack of printed photos and a camera for content|Content pack
++social_media_management|a smartphone showing a social feed with heart icons|Social media management
++strategy_hour|an hourglass on a desk next to a notepad|Strategy hour;Advisory hour;advisory hour
++media_buying|a billboard miniature with a price tag|Media buying
+## cons
++process_audit|a clipboard with a flowchart and a magnifying glass|Process audit;Project audit;audit
++strategy_report|a bound printed report with charts on the cover|Strategy report;Feasibility study;Market entry study
++discovery_call|a conference speakerphone on a meeting table|Discovery call
++interim_management_day|a leather briefcase and a blazer on a chair|Interim management day
++cost_reduction_review|a calculator with a downward red arrow chart|Cost reduction review
+## tutor
++lesson_1_1|two chairs at a desk with an open textbook and pencil|Lesson 1:1
++group_class|a classroom whiteboard with rows of small desks|Group class
++exam_preparation_course|an exam answer sheet with pencils and a stopwatch|Exam preparation course;Mock test
++homework_help_subscription|an exercise book with a tablet and pencil|Homework help subscription
+@tutor_tablet|Online masterclass
++language_conversation_club|two speech bubble cushions and a phrasebook|Language conversation club
++summer_intensive|a stack of books with sunglasses on top|Summer intensive
++study_guides_and_workbooks|a stack of colourful study workbooks|Study guides and workbooks;Legal templates pack;Driver safety workbook
+## carclean
++exterior_wash|a car covered in white soap foam|Exterior wash;Car wash;Car wash add-on
++full_valet|a shiny clean car with a microfibre cloth on the bonnet|Full valet;Car valeting and prep;Pre-sale valet
++interior_deep_clean|a car seat being cleaned with a handheld vacuum|Interior deep clean
+@car_cleaning_machine|Machine polish;Engine bay detail
++ceramic_coating|a bottle of ceramic coating with an applicator pad on a glossy panel|Ceramic coating;Paint protection film
++headlight_restoration|a car headlight half cloudy half clear|Headlight restoration
++fleet_contract_per_vehicle|three identical white vans in a row|Fleet contract (per vehicle)
++monthly_wash_plan|a car wash token card with a bucket and sponge|Monthly wash plan
++car_care_products|bottles of car shampoo and wax with a sponge|Car care products
+## photo
++portrait_session|a studio camera on a tripod with a softbox|Portrait session;Corporate headshots
++wedding_day|a camera beside a wedding bouquet and rings|Wedding day
++product_shoot_with_editing|a perfume bottle on a mini photo table with lights|Product shoot with editing
++prints_and_albums|a leather photo album with loose prints|Prints and albums;Photo package
++event_coverage|a DSLR camera with a flash gun and lanyard|Event coverage
++drone_shoot|a camera drone|Drone shoot
+@camera_and_lens|Studio hire
+## handy
++flat_pack_assembly|an allen key, screws and a half-assembled flat-pack cabinet|Flat-pack assembly
++small_repairs_visit|a toolbox with hammer and screwdriver|Small repairs visit
++painting_and_decorating|a paint tin with brush and roller tray|Painting and decorating;Paint and decorating
++garden_tidy_up|garden shears, gloves and a leaf rake|Garden tidy-up;Garden and communal upkeep plan
++annual_home_check_plan|a house-shaped keyring on a clipboard checklist|Annual home check plan;Safety inspection plan
++emergency_call_out|a flashing amber beacon with a red toolbox|Emergency call-out;Emergency appointment
+@handyman_tool_kit|Tool and materials kit;Tool hire
+## cleaning
++regular_home_cleaning_plan|a cleaning caddy with spray bottles and cloths|Regular home cleaning plan;Home clean (per hour)
++kitchen_deep_clean|a gleaming stainless oven with spray and scrubbing brush|Kitchen deep clean;Deep clean
++washroom_restock_service|paper towel and soap dispenser refills|Washroom restock service
++pressure_washing|a pressure washer lance spraying water|Pressure washing
++office_contract_per_month|a cleaning trolley with mop bucket|Office contract (per month);Cleaning and security contract
++end_of_tenancy_clean|a set of house keys on a clean folded cloth|End-of-tenancy clean
++carpet_and_upholstery|a carpet cleaning machine on a rug|Carpet and upholstery
++window_cleaning_round|a window squeegee and bucket|Window cleaning round
++post_building_clean|an industrial vacuum with dust sheets|Post-building clean
++eco_cleaning_products|green refillable cleaning bottles with leaves|Eco cleaning products
+## law
++contract_review|a contract with a pen and reading glasses|Contract review
++company_formation|a certificate of incorporation with an official stamp|Company formation
++dispute_resolution|a judge's gavel on a sound block|Dispute resolution
++employment_advice_plan|an employee handbook with a name badge|Employment advice plan
++property_conveyancing|house keys on a property deed|Property conveyancing
++will_and_probate|a sealed envelope marked with wax and a fountain pen|Will and probate
++trademark_registration|an embossed seal stamp and a registered symbol badge|Trademark registration
+## acctfirm
+@accounting_software|Bookkeeping plan;Payroll service;Payroll outsourcing
++annual_accounts_and_tax|tax forms with a calculator and pen|Annual accounts and tax;Company tax returns;Tax returns for private clients
++business_advisory|a bar chart printout with a pen and coffee|Business advisory;Property investment advice;Pension and savings advice
++audit_support|ring binders with tabs and a magnifying glass|Audit support
++tax_planning_session|a calculator with coins and a planner|Tax planning session
+## staffing
++temp_staffing|a hi-vis vest and hard hat on a stack of timesheets|Temp staffing;Seasonal workforce
++permanent_placement|a CV with a handshake card and a pen|Permanent placement
++executive_search|a leather executive chair|Executive search
++recruitment_process_outsourcing|a stack of CV folders in a tray|Recruitment process outsourcing
++skills_testing|a test paper with a stopwatch and checkmarks|Skills testing;Theory course
++training_placements|a name badge lanyard with a trainee notebook|Training placements;Youth academy
+## barber
++cut_and_finish|barber scissors and a comb|Cut and finish;haircut
++beard_trim|a beard trimmer with a small comb|Beard trim;beard trim
++hot_towel_shave|a straight razor with a shaving brush and rolled hot towel|Hot towel shave
++kids_cut|a small cape and colourful comb on a booster seat|Kids' cut
++colour_and_toner|hair dye bowl and tint brush with foils|Colour and toner
++cut_colour_and_style|a hair dryer with a round brush|Cut, colour and style;full style;Wedding party styling
++scalp_treatment|a scalp massage brush with a serum dropper bottle|Scalp treatment
++beard_and_cut_package|scissors, comb and beard oil together|Beard and cut package
++grooming_membership|a loyalty card with barber scissors icon and a comb|Grooming membership
++styling_products|jars of hair pomade and a bottle of styling spray|Styling products
++gift_vouchers|a gift voucher card with a ribbon|Gift vouchers;Gift cards
+## drivsk
++driving_lesson_45_min|a learner car with an L plate|Driving lesson (45 min);Refresher lesson
++automatic_lesson|an automatic gear selector in a car|Automatic lesson
++block_of_10_lessons|a set of car keys with an L plate tag|Block of 10 lessons;Intensive course
++test_day_package|a driving licence card with car keys|Test day package;Pass Plus
++motorway_lesson|a model car on a motorway road sign|Motorway lesson
++simulator_hour|a driving simulator seat with steering wheel and screens|Simulator hour
+## physio
++initial_assessment|a clipboard with a body chart diagram and a pen|Initial assessment
++treatment_session|a treatment table with a rolled towel|Treatment session;Course of 6 treatments
++sports_massage|massage oil bottle with a rolled towel and massage ball|Sports massage
++home_visit|a medical bag at a front door mat|Home visit;Vet visit transport
++rehab_programme|resistance bands and a foam roller|Rehab programme
++workplace_ergonomics|an ergonomic office chair with a lumbar support|Workplace ergonomics
++support_braces_and_aids|a knee brace and wrist support|Support braces and aids;Kinesiology tape
++pilates_class|a yoga mat rolled up with a pilates ring|Pilates class;Pregnancy physio
+@physio|Shockwave therapy
+## dental
++check_up_and_scale|a dental mirror and probe on a tray|Check-up and scale;Children's check-up;Hygienist visit;Recall plan
++filling|a model tooth with a white filling|Filling;Root canal;Crown
++teeth_whitening|a teeth whitening kit with a shade guide|Teeth whitening
++implant|a dental implant model|Implant
++orthodontic_course|a dental model with metal braces|Orthodontic course
++clear_aligners|a pair of clear aligners in a case|Clear aligners;Night guard
++dental_products|toothbrush, toothpaste and floss|Dental products
+## travel
++package_holidays|a suitcase with a sunhat and sunglasses|Package holidays
++flight_bookings|a boarding pass on a passport|Flight bookings
++hotel_stays|a hotel key card with a small bell|Hotel stays
++city_breaks|a small model of a city landmark with a map|City breaks
++cruises|a model cruise ship|Cruises
++business_travel_desk|a briefcase with a passport and plane ticket|Business travel desk
++group_and_school_trips|a row of small backpacks|Group and school trips;School trip day;School group
+@travel_card|Travel insurance;Travel cover
++visa_and_document_service|a passport with a visa stamp page open|Visa and document service
+## insurance
+@car_insurance_card|Motor insurance;Motor cover;Insurance excess waiver
+@home_building_hero|Home and contents insurance;Home cover
+@workers_card|Life and critical illness cover;Life cover
+@liability_card|Business and liability insurance;Business cover
+@cyber_card|Cyber cover
++private_health_insurance|a medical insurance card with a stethoscope|Private health insurance
++landlord_insurance|a house model with a padlock|Landlord insurance;Rent guarantee cover
++annual_policy_review|an insurance policy document with a magnifier|Annual policy review;Mortgage review service
++protection_cover_referral|an umbrella over a small family figurine|Protection cover referral
++pet_cover|a dog collar with a medical tag|Pet cover
++gadget_cover|a smartphone with a cracked screen|Gadget cover
++cargo_insurance_bundle|a shipping container model with a shield|Cargo insurance bundle;Insurance bundle
+## finbroker / bank / fund
++residential_mortgage|a house model with keys and a mortgage document|Residential mortgage;Mortgage;Remortgage and product transfer
++buy_to_let_mortgage|two small house models with a to-let sign|Buy-to-let mortgage
++personal_loan|a stack of banknotes with a loan agreement|Personal loan;Overdraft
++business_loan|a bank cheque with a briefcase|Business loan
++equity_release|a house model with coins coming out|Equity release
++savings_account|a piggy bank with coins|Savings account
++credit_card|a credit card|Credit card;Trade account credit
++foreign_exchange|foreign banknotes of different colours fanned out|Foreign exchange
++wealth_management|a gold bar with a leather portfolio|Wealth management;Managed portfolio
++student_account|a bank card on a stack of books|Student account
++growth_fund|a rising green arrow graph made of coins|Growth fund;Index tracker
++income_fund|stacked coins with a calendar|Income fund;Bond fund
++ethical_fund|a coin with a sprouting plant|Ethical fund
++property_fund|small house models on stacks of coins|Property fund
++pension_portfolio|a jar of coins labelled with a clock|Pension portfolio
+## estate / realdev
++property_valuation|a house model with a price tag|Property valuation
++lettings_management|a to-let sign board|Lettings management;Property management plan;Tenant find service
++sales_listing_package|a for-sale sign board|Sales listing package
++inventory_and_inspections|a clipboard checklist with keys|Inventory and inspections;Inventory and check-in service
++auction_listing|an auction gavel with a house model|Auction listing
++home_staging|a styled sofa with cushions and a vase|Home staging;Furnishing pack
++starter_flats|a model of a small apartment block|Starter flats
++family_houses|a model of a detached family house|Family houses;New-build houses
++luxury_apartments|a model of a glass luxury apartment tower|Luxury apartments
++student_housing|a model of a student residence block|Student housing
++conversion_of_old_buildings|a model of an old brick warehouse building|Conversion of old buildings
++retirement_living|a model of a low-rise retirement home with garden|Retirement living
++mixed_use_block|a model of a building with shops below and flats above|Mixed-use block
++self_build_plots|a plot of land with surveyor stakes and string|Self-build plots
+## pets
++puppy_training_class|a dog training clicker with treats and a lead|Puppy training class
++dog_walking|a dog lead and a poop bag holder|Dog walking
++grooming|a dog grooming brush and clippers|Grooming
++daycare|a dog bed with toys|Daycare;Pet sitting
++boarding|a dog kennel crate|Boarding
++pet_accessories|a dog collar, lead and squeaky toy|Pet accessories
+## carrepair
++annual_service|an oil filter, engine oil bottle and spark plugs|Annual service;Servicing plan;Service plans;Service plan
++brake_and_tyre_package|a brake disc and pads beside a tyre|Brake and tyre package;Accessories and tyres
++mot_preparation|a car inspection checklist with a tyre gauge|MOT preparation
++air_conditioning_service|a car AC gauge set with hoses|Air conditioning service
++diagnostics|an OBD diagnostic scanner with a cable|Diagnostics
++mechanical_repair|a socket wrench set on a car part|Mechanical repair
++bodywork_repair|a car door panel with a spray gun|Bodywork repair
++tyres_and_parts_over_the_counter|a stack of new tyres|Tyres and parts over the counter
+## dealers
+@car_estate|Certified pre-owned cars;Certified used cars
++finance_packages|car keys on a finance agreement|Finance packages
++extended_warranty|a warranty certificate with car keys|Extended warranty
++trade_in_service|two car keys being exchanged on a tray|Trade-in service
+@car_suv|Electric vehicle range;Car subscription
++accessories|a roof box and a car phone holder|Accessories
+@van_l|Vans and light commercials
+## construction
++home_extensions|a model house with an extension section|Home extensions
++loft_conversions|a roof window and ladder in an attic model|Loft conversions
++renovation_packages|a sledgehammer, tiles and paint tins|Renovation packages
++commercial_fit_out|a glass partition office model|Commercial fit-out;Fit-out package
++roofing|a stack of roof tiles|Roofing
++project_management|a hard hat on rolled blueprints|Project management;Site supervision
++maintenance_contracts|a hard hat with a wrench and contract|Maintenance contracts
+## electrician
++rewiring|coils of electrical cable with a wire stripper|Rewiring
++fuse_board_upgrade|a modern consumer unit fuse board|Fuse board upgrade
++ev_charger_install|a wall-mounted EV charger with cable|EV charger install;EV charging session;EV charging network
++smart_home_install|a smart thermostat and smart speaker|Smart home install;Smart home range
++lighting_design|a set of designer pendant light bulbs|Lighting design
++solar_panel_connection|a solar panel|Solar panel connection;Solar installation
+## plumber
++boiler_service_plan|a wall-mounted gas boiler|Boiler service plan
++bathroom_fitting|a white bathroom sink with chrome tap|Bathroom fitting
++underfloor_heating|underfloor heating pipes on a panel|Underfloor heating
++leak_detection|a dripping copper pipe joint with a moisture meter|Leak detection
++drain_clearing|a drain rod and plunger|Drain clearing
++heat_pump_install|an outdoor heat pump unit|Heat pump install;Heat pump bundle
++landlord_safety_certificates|a gas safety certificate with a pen|Landlord safety certificates
+## event
++corporate_conferences|a lectern with microphone|Corporate conferences;Conference package
++product_launches|a product on a pedestal with a spotlight|Product launches
++festivals|a festival wristband and tent|Festivals
++private_parties|balloons and party poppers|Private parties
++charity_galas|a gala table with champagne glasses|Charity galas
++team_building_days|team building wooden blocks tower|Team-building days;Corporate team day;Corporate day
++virtual_events|a laptop with a video call grid on screen|Virtual events
+## engcons
++structural_design|a steel beam model with blueprints|Structural design
++environmental_assessment|a soil sample jar with a green leaf|Environmental assessment
++energy_efficiency_review|an energy rating chart with a thermostat|Energy efficiency review
+## taxi
+@taxi_cmf|Standard fare
++airport_run|a taxi at an airport terminal kerb|Airport run;Airport transfers;Airport transfer;Airport delivery
++night_fare|a taxi with roof light on at night|Night fare;Night rides
++corporate_account|a taxi receipt book and corporate card|Corporate account;Corporate accounts;Business contracts
++tourist_tour|a classic sightseeing car with a city map|Tourist tour;Tourist tours
++school_run_contract|a school bag beside a small minivan model|School run contract;School runs
++long_distance_trips|a car with a road map and suitcase|Long-distance trips
+@taxi_prm|Executive cars;Chauffeur service
++wheelchair_accessible_rides|a wheelchair accessible van with a ramp|Wheelchair-accessible rides
+## courier
++same_day_parcel|a brown parcel with a stopwatch|Same-day parcel;Same-day delivery;Same-day dispatch;Same-day dispatch premium;Express delivery
++next_day_parcel|a stack of parcels with a calendar|Next-day parcel;Next-day parcels;Next-day delivery
++bike_courier|a courier bike with a messenger bag|Bike courier
++pallet_delivery|a wrapped pallet of boxes|Pallet delivery;Pallet storage;Pallet storage (per week)
++medical_courier|a medical cool box with a red cross|Medical courier;Medical couriers
++returns_collection|a returns parcel with a label|Returns collection;Returns handling;Premium returns
++bulk_contract|a cage of many parcels|Bulk contract
++signature_and_tracking_premium|a handheld scanner showing a tracking map|Signature and tracking premium;Tracking premium
+## trucking
+@truck_h|Full load lane (per km);Full loads;Dedicated contract lane;Dedicated contract;Cross-border haulage
++groupage_part_loads|a truck trailer with mixed pallets|Groupage (part loads);Part loads
++refrigerated_transport|a refrigerated truck|Refrigerated transport
++express_freight|a fast delivery truck|Express freight
++heavy_haulage|a low loader trailer with a large machine|Heavy haulage
++hazardous_goods_adr|a chemical drum with a hazard diamond|Hazardous goods (ADR)
++subcontracted_load_forwarding|a freight document with a truck key|Subcontracted load (forwarding)
+@fleet_card|Fuel card service;Fleet fuel card
+## shipping
++container_lane_per_teu|a shipping container|Container lane (per TEU);Container freight
+@ship_l|Bulk charter (spot);Bulk cargo;Time charter;Charter service
++reefer_lane|a refrigerated reefer container|Reefer lane;Refrigerated cargo
+@ship_s|Express feeder
++port_handling_and_stevedoring|a port container crane model|Port handling and stevedoring;Port handling
++project_cargo|an oversized wind turbine blade on a vessel|Project cargo
+## airline
++trunk_route_economy|an airliner|Trunk route, economy;Seasonal routes
++business_cabin_seats|a business class airline seat|Business cabin seats;Business class cabin
+@plane_s|Regional route (public service);Charter flight;Charter flights
++cargo_in_the_hold|air cargo containers|Cargo in the hold;Cargo hold
++ancillaries_bags_seat_choice_boarding|a suitcase with a seat number tag|Ancillaries (bags, seat choice, boarding);Extra legroom;Priority boarding
++in_flight_sales|an airline trolley with snacks|In-flight sales;In-flight dining
++frequent_flyer_club|a gold frequent flyer card|Frequent flyer club
+## wh3pl
++pick_and_pack|a box being packed with items and packing tape|Pick and pack
++cold_storage|a cold room with frosted boxes|Cold storage
++cross_dock|a loading dock door with a pallet|Cross-dock;Cross-docking
++kitting_and_labelling|a label printer with labelled boxes|Kitting and labelling
+## resrent / comrent / parking
++utilities_bundle|a light bulb, water tap and plug together|Utilities bundle
++reception_and_mail_service|a reception desk bell with letters|Reception and mail service
++meeting_room_booking|a meeting room table with chairs|Meeting room booking
++event_space|an empty event hall with chairs in rows|Event space
++serviced_office_package|a furnished office desk with a plant|Serviced-office package
++valet_parking|a valet key box|Valet parking
++event_parking|a parking ticket with a cone|Event parking
++monthly_permit|a parking permit hang tag|Monthly permit
++reserved_bay|a reserved parking sign|Reserved bay
+## hotel
++standard_double|a hotel double bed|Standard double
++superior_double|a hotel double bed with a lounge chair|Superior double
++family_room|a hotel room with double and bunk beds|Family room
++suite|a luxury hotel suite with sofa and bed|Suite
++breakfast_add_on|a hotel breakfast tray with croissant and orange juice|Breakfast add-on
++spa_weekend|spa stones, towels and a candle|Spa weekend
++romantic_dinner_package|a candlelit dinner table for two with roses|Romantic dinner package
++late_checkout|a do-not-disturb door hanger with an alarm clock|Late checkout
+## gym
++off_peak_membership|a gym membership card with a dumbbell|Off-peak membership;Standard membership;membership
++premium_membership|a black premium gym card with kettlebell|Premium membership;Annual membership
++day_pass|a gym day pass wristband|Day pass
++personal_training_session|a stopwatch, clipboard and dumbbells|Personal training session;personal training
++class_pack|a pack of class tickets with a yoga mat|Class pack;class pack
++supplements_and_drinks|a protein shaker and supplement tub|Supplements and drinks
++nutrition_coaching|a meal prep box with healthy food|Nutrition coaching
++corporate_wellness_plan|an office chair with a yoga mat and water bottle|Corporate wellness plan
++youth_programme|a kids football and cones|Youth programme
++sauna_and_recovery_area|a sauna bucket and ladle|Sauna and recovery area
++boxing_class|boxing gloves|Boxing class
++locker_and_towel_rental|a locker key with folded towels|Locker and towel rental;Ski storage and lockers
++body_scan|a body composition scale|Body scan
++kit_and_apparel|gym clothing and trainers|Kit and apparel
+## nightclub
++early_entry_before_2300|a club entry wristband|Early entry (before 23:00);Late entry (peak)
++vip_entry_and_guestlist|a velvet rope with gold posts|VIP entry and guestlist
++bottle_service_table|a champagne bottle in an ice bucket with sparklers|Bottle service (table);Birthday table package
++bar_drinks|a cocktail and beer on a bar|Bar drinks
++private_hire_and_ticketed_night|an event ticket|Private hire and ticketed night;Ticketed festival night;Private room hire
++themed_night|a masquerade mask with confetti|Themed night
++live_dj_residency|DJ turntables and headphones|Live DJ residency
++cocktail_masterclass|a cocktail shaker set|Cocktail masterclass
++student_night|a student ID card with a drink token|Student night
++shots_promotion|a row of shot glasses|Shots promotion
++corporate_hire|a nightclub booth reserved sign|Corporate hire;Corporate events
+## casino
++slot_machines|a casino slot machine|Slot machines;Slot lounge
++roulette_tables|a roulette wheel|Roulette tables
++blackjack_tables|blackjack cards and chips|Blackjack tables;Baccarat table
++poker_room_rake|poker chips and cards|Poker room (rake);Poker tournament entry
++high_roller_room|a stack of high-value casino plaques|High-roller room
++restaurant_and_bar_comps_and_paid|a cocktail with a casino chip|Restaurant and bar (comps and paid)
++craps_table|a pair of red dice|Craps table
++sportsbook_counter|a betting slip with a football|Sportsbook counter
++live_entertainment|a stage microphone with spotlight|Live entertainment
++weekend_stay_package|a hotel key card with casino chips|Weekend stay package
++loyalty_club|a black loyalty card|Loyalty club
+## fun
++entry_weekday_off_peak|a theme park ticket|Entry, weekday (off-peak);Entry, weekend (peak);Group tickets
++all_rides_day_pass|a theme park wristband|All-rides day pass
++season_pass|a season pass card on lanyard|Season pass;Season ticket
++birthday_party_package|a birthday cake with candles and party hats|Birthday party package;Kids' party;Birthday package
++food_and_drink|a hot dog and soda|Food and drink;Snacks and drinks
++vip_fast_track|a gold fast track ticket|VIP fast track
++night_time_event|a glow stick bundle|Night-time event
++escape_room|a padlock with a puzzle box|Escape room
++arcade_card_top_up|an arcade game card with tokens|Arcade card top-up
+## skires
++day_lift_pass_peak|a ski lift pass card on a ski glove|Day lift pass (peak);Midweek and half-day pass (off-peak);Off-peak pass;Snowboard park pass;Beginner carpet pass
++ski_school_lessons|a child's ski helmet and small skis|Ski school lessons;Lessons;Snowboard lessons
+@skires|Equipment hire
++night_skiing|a ski slope floodlight|Night skiing
++mountain_restaurant|a bowl of hot soup on a wooden table with skis|Mountain restaurant;Apres-ski cafe
++heli_skiing_day|a helicopter model with skis|Heli-skiing day
++family_package|a family set of four ski helmets|Family package
++sledge_and_snowshoe_hire|a wooden sledge and snowshoes|Sledge and snowshoe hire
++ski_guide_day|a ski guide backpack and avalanche transceiver|Ski guide day
++apres_ski_bar|mugs of mulled wine|Apres-ski bar;Ice bar event
++hourly_session_peak|an indoor ski slope ticket|Hourly session (peak);Hourly session (off-peak)
++race_training|race gates and a ski racing bib|Race training
++pro_shop|ski goggles and gloves|Pro shop
++ski_camp_week|a ski bag and a duffel bag|Ski camp week
+## kiosk
++newspapers_and_magazines|a stack of newspapers and magazines|Newspapers and magazines
++soft_drinks_and_water|soft drink cans and water bottles|Soft drinks and water
++snacks_and_sweets|crisps, chocolate bars and sweets|Snacks and sweets
++coffee_and_hot_snacks|a takeaway coffee and sausage roll|Coffee and hot snacks;Coffee to go
++phone_top_ups|a phone top-up voucher card with a phone|Phone top-ups
++tobacco|a cigar box and a pipe|Tobacco
++beer_wine_and_spirits|bottles of beer, wine and whisky|Beer, wine and spirits;Wine and spirits
++lottery_tickets|lottery tickets|Lottery tickets
++parcel_pickup_point|parcel lockers|Parcel pickup point
++umbrellas_and_seasonal_goods|a folded umbrella with sunglasses|Umbrellas and seasonal goods
++souvenirs|souvenir mugs and keyrings|Souvenirs
+## boutique
++everyday_clothing|folded jeans and t-shirts|Everyday clothing;everyday piece;Clothing and goods range
++signature_pieces|a tailored blazer on a hanger|Signature pieces;signature piece
++coats_and_knitwear|a wool coat and a knit sweater|Coats and knitwear
++summer_dresses_and_linen|a summer dress on a hanger|Summer dresses and linen
++accessories_fashion|a handbag, scarf and belt|accessory;boutique/Accessories
++personal_styling|clothes rail with a tape measure|Personal styling
++made_to_measure|a tailor's dummy with tape measure|Made-to-measure
++alterations|a sewing machine with thread|Alterations
+## webshop
++branded_goods_stocked|branded product boxes on a shelf|Branded goods (stocked)
++dropshipped_goods|a parcel with a shipping label|Dropshipped goods
++gift_sets_and_bundles|a gift set box with ribbon|Gift sets and bundles
+## grocery
++over_the_counter_health|medicine boxes and vitamins|Over-the-counter health
++home_delivery|a grocery delivery bag|Home delivery
++organic_range|organic vegetables with a green label|Organic range
++meat_and_fish_counter|a tray of meat and fish|Meat and fish counter
++bakery_counter|a bakery basket|Bakery counter
++delicatessen_counter|cured meats and cheeses|Delicatessen counter
++pantry_drinks_and_dry_goods|pasta, rice, tins and a juice carton|Pantry, drinks and dry goods;pantry basket;Food and drink range
++own_label_basics|plain white-label grocery packs|Own-label basics
+## hardware
++own_brand_tools|a cordless drill|Own-brand tools;Hand and power tools
++kitchen_fitting_advice|a kitchen cabinet door sample with a tape measure|Kitchen fitting advice
++timber_and_sheet_materials|a stack of timber planks and plywood|Timber and sheet materials;Timber cutting and paint mixing
++building_supplies|a bag of cement and bricks|Building supplies
++fixings_and_ironmongery|screws, nails and hinges|Fixings and ironmongery
++electrical_and_plumbing_fittings|cables, sockets and pipe fittings|Electrical and plumbing fittings
++garden_range|a watering can and plant pots|Garden range
+## security
++guarding_contract|a security guard cap and radio|Guarding contract
+@security|CCTV install;Alarm monitoring
++event_security|a hi-vis security vest|Event security
++mobile_patrols|a security patrol car|Mobile patrols
++key_holding|a key cabinet|Key holding
++risk_assessment|a risk matrix chart on a clipboard|Risk assessment
++close_protection|an earpiece and sunglasses|Close protection
+## power / oilgas
++green_tariff|a light bulb with a leaf|Green tariff
++fixed_price_plan|an energy bill with a padlock|Fixed-price plan
++business_supply|an industrial electricity meter|Business supply
++battery_storage|a home battery unit|Battery storage
++smart_meter_service|a smart energy meter display|Smart meter service
++premium_fuel_grade|a fuel nozzle|Premium fuel grade;Petrol;petrol
++diesel|a diesel fuel can|Diesel;diesel
++heating_oil|a heating oil tank|Heating oil
++lubricants|motor oil bottles|Lubricants
++bunkering|a fuel hose on a ship|Bunkering
++gas_supply_contract|a gas pipe valve|Gas supply contract
++exploration_licence|an oil derrick model|Exploration licence
++storage_service|fuel storage tanks|Storage service
++retail_forecourts|a petrol pump|Retail forecourts
+## pcbang
++standard_gaming_pc|a gaming PC with monitor|Standard gaming PC
++high_end_gaming_pc|a high-end gaming PC with RGB lights|High-end gaming PC
++vip_booth|a gaming chair in a booth|VIP booth
++tournament_entry|an esports trophy|Tournament entry
++night_pass|a gaming headset with a moon|Night pass
++esports_coaching|a gaming mouse and keyboard|Esports coaching
++membership_plan|a membership card|Membership plan;Fan club membership
+## carrental
++child_seat_and_sat_nav|a child car seat and sat-nav|Child seat and sat-nav
++one_way_rental_fee|a car key with a one-way arrow tag|One-way rental fee
++long_term_lease_plan|car keys on a lease contract|Long-term lease plan
+## club
++match_ticket|a football match ticket|Match ticket
++matchday_hospitality|a stadium hospitality table|Matchday hospitality;Hospitality boxes;Corporate boxes
++stadium_tour|a stadium model|Stadium tour
++pay_per_view_stream|a TV showing a football match|Pay-per-view stream
++guest_passes|a guest pass|Guest passes
++coaching_sessions|a football with cones|Coaching sessions
++sponsorship|a football shirt with a sponsor patch|Sponsorship
+## wholesale
++household_and_care_range|household cleaning and toiletries|Household and care range
+## laundry
++hotel_linen_wash|folded white hotel linen|Hotel linen wash;hotel linen
++restaurant_table_linen|folded tablecloths|Restaurant table linen;restaurant linen
++gym_towel_service|stacked gym towels|Gym towel service
++salon_gown_wash|salon gowns on hangers|Salon gown wash
++uniform_cleaning|a uniform in a dry cleaning bag|Uniform cleaning;uniform wash
++wash_and_fold_for_homes|a laundry basket of folded clothes|Wash and fold for homes
+## fuelstation
++shop_basket|a wire shopping basket with snacks, a drink bottle and a newspaper|shop basket

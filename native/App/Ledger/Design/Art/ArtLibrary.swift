@@ -6,7 +6,7 @@ import UIKit
 
 enum ArtLibrary {
     enum Sheet: String, CaseIterable {
-        case premises, luxury, cars, logos, trophies, items
+        case premises, luxury, cars, logos, trophies, items, products
     }
 
     private final class Store {
@@ -29,6 +29,11 @@ enum ArtLibrary {
         }
         store.manifests[sheet] = cells
         return cells
+    }
+
+    static func productCell(_ keys: [String]) -> String? {
+        let cells = manifest(.products)
+        return keys.first { cells[$0] != nil }
     }
 
     static func caption(_ sheet: Sheet, _ cell: String) -> String { (manifest(sheet)[cell]?["caption"] as? String) ?? "" }
@@ -92,6 +97,8 @@ enum ArtLibrary {
     }
 
     static func trophySource(_ key: String) -> ArtSource? { cellSource(.trophies, key) }
+
+    static func productSource(_ keys: [String]) -> ArtSource? { productCell(keys).flatMap { cellSource(.products, $0) } }
     #endif
 
     static func vehicleCell(_ art: String) -> String { art.hasPrefix("vehicle.") ? "" : art }

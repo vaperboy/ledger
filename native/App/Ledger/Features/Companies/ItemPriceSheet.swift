@@ -56,8 +56,7 @@ struct ItemsList: View {
         let tint: Color = it.tone == .gain ? MB.gain : (it.tone == .loss ? MB.loss : MB.inkSoft)
         return Button { onOpen(it.id) } label: {
             MBRow(title: it.name, subtitle: it.subtitle, leading: {
-                MBIconView(it.isService ? .wrench : .forSale, size: MB.Icon.m, color: MB.inkSoft).frame(width: 36, height: 36).mbWell(radius: MB.Radius.slot)
-                    .clipShape(RoundedRectangle(cornerRadius: MB.Radius.slot, style: .continuous))
+                ProductPicture(keys: it.artKeys, name: it.name)
             }, trailing: {
                 VStack(alignment: .trailing, spacing: MB.Space.xxs) {
                     MBRollingFigure(value: it.price, currency: cur, role: .rowFigure, kind: .amount, feedback: false)

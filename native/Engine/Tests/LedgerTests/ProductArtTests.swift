@@ -1,0 +1,90 @@
+import XCTest
+import GameCore
+import Countries
+import Finance
+@testable import Businesses
+@testable import Simulation
+
+final class ProductArtTests: XCTestCase {
+    static let native: URL = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+    static let cells: URL = native.appendingPathComponent("App/Ledger/Resources/art/cells")
+    static let resources: URL = native.appendingPathComponent("Engine/Sources/Businesses/Resources")
+    static let catalogues: [String] = ["itemcatalog", "retail_items", "food_recipes", "appointment_services", "professional_services",
+                                       "transport_services", "industrial_items", "venue_items", "rental_units"]
+
+    func manifest() throws -> [String: String] {
+        let data = try Data(contentsOf: Self.cells.appendingPathComponent("products/manifest.json"))
+        let root = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        let cells = try XCTUnwrap(root["cells"] as? [String: [String: String]])
+        return cells.compactMapValues { $0["file"] }
+    }
+
+    func picture(_ keys: [String], _ manifest: [String: String]) -> String? {
+        keys.lazy.compactMap { manifest[$0] }.first
+    }
+
+    func catalogueNames() throws -> [(trade: String, name: String)] {
+        var out: [(trade: String, name: String)] = []
+        func walk(_ node: Any, _ trade: String) {
+            if let d = node as? [String: Any] {
+                if let n = d["n"] as? String { out.append((trade, n)) }
+                for v in d.values { walk(v, trade) }
+            } else if let a = node as? [Any] {
+                for v in a { walk(v, trade) }
+            }
+        }
+        for file in Self.catalogues {
+            let data = try Data(contentsOf: Self.resources.appendingPathComponent(file + ".json"))
+            let root = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+            let trades = try XCTUnwrap(root["trades"] as? [String: Any])
+            for (trade, node) in trades { walk(node, trade) }
+        }
+        return out
+    }
+
+    func testSlugMatchesTheArtKeys() {
+        XCTAssertEqual(ProductArt.slug("Kids' cut"), "kids_cut")
+        XCTAssertEqual(ProductArt.slug("Lesson 1:1"), "lesson_1_1")
+        XCTAssertEqual(ProductArt.slug("Kegs to pubs (30 L)"), "kegs_to_pubs_30_l")
+        XCTAssertEqual(ProductArt.keys(tradeID: "cafe", name: "Oakley signature blend", brand: "Oakley"), ["cafe.signature_blend", "signature_blend"])
+        XCTAssertEqual(ProductArt.keys(tradeID: "cafe", name: "Own label", brand: ""), ["cafe.own_label", "own_label"])
+    }
+
+    func testEveryManifestPictureIsBundled() throws {
+        let m = try manifest()
+        XCTAssertGreaterThan(m.count, 700)
+        for (key, file) in m {
+            XCTAssertTrue(FileManager.default.fileExists(atPath: Self.cells.appendingPathComponent(file).path), "\(key) -> \(file)")
+        }
+    }
+
+    func testEverySellableProductInEveryTradeHasAPicture() throws {
+        let m = try manifest()
+        var missing: Set<String> = []
+        var checked = 0
+        for (trade, name) in try catalogueNames() {
+            checked += 1
+            if picture(ProductArt.keys(tradeID: trade, name: name, brand: ""), m) == nil { missing.insert(trade + ": " + name) }
+        }
+        let base = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 7)
+        for tid in base.data.catalog.trades.keys.sorted() {
+            let bd = try XCTUnwrap(base.data.catalog[tid])
+            for noun in ProductArt.defaultNouns(tradeID: tid, family: bd.family) {
+                checked += 1
+                if picture(ProductArt.keys(tradeID: tid, name: noun, brand: ""), m) == nil { missing.insert(tid + ": " + noun) }
+            }
+            var e = base
+            e.update { s, _, _ in Ledger.move(&s, .me, 900_000_000, why: "Test funds") }
+            guard case .success(let id) = e.startCompany(tradeID: tid, cityID: e.state.player.cityID, allowRetired: true), let co = e.state.company(id) else { continue }
+            var names: [String] = e.salesItems(companyID: id).map(\.name)
+            for svc in [false, true] { names += NewItemOptions.list(e.state, companyID: id, isService: svc, data: e.data).options.map(\.name) }
+            names += e.retailAddableItems(companyID: id).map(\.name)
+            for name in names {
+                checked += 1
+                if picture(ProductArt.keys(co, name: name), m) == nil { missing.insert(tid + ": " + name) }
+            }
+        }
+        XCTAssertGreaterThan(checked, 900)
+        XCTAssertEqual(missing.sorted(), [])
+    }
+}

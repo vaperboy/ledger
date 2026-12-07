@@ -299,7 +299,7 @@ struct CompanySalesDesk: View {
                 if n > 0 { MBHairline().padding(.leading, MBRowMetrics.separatorInset) }
                 Button { sheet = .price(p.id) } label: {
                     MBRow(title: p.name, subtitle: "\(DeskCrates.text(p.madeLastWeek)) made last week · \(p.free) free", chevron: true, leading: {
-                        MBIconView(.forSale, size: MB.Icon.m, color: MB.inkSoft)
+                        ProductPicture(keys: ProductArt.keys(company, name: p.name), name: p.name)
                     }, trailing: {
                         if let list = p.list {
                             VStack(alignment: .trailing, spacing: MB.Space.xxs) {
