@@ -9,7 +9,7 @@ import Simulation
 final class LoanApplyCardsTests: XCTestCase {
     func testTheCardsShowTheAmountTheBankBooksInTheHomeCurrency() throws {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 4242)
-        e.update { s, _, _ in Ledger.move(&s, .me, 50_000_000, why: "Test funds"); s.credit = 85 }
+        e.update { s, _, _ in Payments.playerReceives(&s, 50_000_000, label: "Test funds"); s.credit = 85 }
         let cur: Currency = e.homeCurrency
         let a: LoanAssessment = e.loanAssessment(kind: "cons", companyID: nil)
         XCTAssertTrue(a.approved, a.refusal ?? "")
