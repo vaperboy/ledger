@@ -385,12 +385,10 @@ class FeatureTourCase: XCTestCase {
             return (w.minY + 52, min(card.frame.maxY, w.maxY - 24) - 2)
         }
         let bar: CGFloat = hs.filter { $0.id.hasPrefix("tab-") && $0.type == .button }.map { $0.frame.minY }.min() ?? (w.maxY - 24)
-        let pages: [Hit] = hs.filter { (h: Hit) -> Bool in
+        let pane: CGFloat = hs.filter { (h: Hit) -> Bool in
             [.scrollView, .collectionView, .table].contains(h.type) && h.frame.width >= w.width * 0.9 && h.frame.height >= w.height * 0.4 && h.frame.minY < w.midY
-        }
-        let pane: CGFloat = pages.map { $0.frame.minY }.max() ?? w.minY
-        let floor: CGFloat = pages.filter { $0.frame.minX >= w.minX - 1 && $0.frame.maxX <= w.maxX + 1 }.map { $0.frame.maxY }.min() ?? w.maxY
-        return (max(w.minY + 52, pane), min(bar, floor, w.maxY - 24) - 2)
+        }.map { $0.frame.minY }.max() ?? w.minY
+        return (max(w.minY + 52, pane), min(bar, w.maxY - 24) - 2)
     }
 
     func scrollRoom(_ hs: [Hit]) -> (top: CGFloat, bottom: CGFloat)? {
@@ -509,6 +507,16 @@ class FeatureTourCase: XCTestCase {
                 continue
             }
             let b = band(hits())
+            let cut: CGFloat = h.clip.isInfinite || h.clip.isNull ? 0 : max(0, h.frame.maxY - h.clip.maxY)
+            if cut > 2 && h.frame.height < h.clip.height && !(h.shown.height >= min(44, h.frame.height) && h.shown.minY < b.bottom) {
+                dragPage(-min(300, cut + 40), x: max(win().minX + 30, min(win().maxX - 30, h.frame.midX)))
+                guard let again = find(wait: 1, pred) else { return nil }
+                let stuck: Bool = abs(again.frame.minY - h.frame.minY) < 2
+                h = again
+                tries += 1
+                if stuck { return h }
+                continue
+            }
             if h.frame.midY >= b.top && h.frame.midY <= b.bottom { return h }
             if !h.inPane && h.frame.minY >= win().minY + 44 && h.frame.midY < b.top { return h }
             if h.frame.midY > b.bottom && h.frame.maxY <= win().maxY && tabBarCovered() { return h }

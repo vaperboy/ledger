@@ -10,6 +10,7 @@ struct BankAccountScreen: View {
     @Environment(MBEventCenter.self) private var events
     @Binding var tab: BankTab
     @State private var givingOpen = false
+    @State private var applying: LoanApplyRequest?
 
     init(account: BankAccountID, tab: Binding<BankTab>) {
         _account = State(initialValue: account)
@@ -35,6 +36,7 @@ struct BankAccountScreen: View {
                 .padding(.bottom, MB.Space.s)
         }, trailing: { EmptyView() })
         .navigationDestination(isPresented: $givingOpen) { GivingView() }
+        .navigationDestination(item: $applying) { (r: LoanApplyRequest) in CompanyRouteDestination(route: .loanTalk(r.prefill)) }
         .onAppear { clearLoanDot() }
         .onChange(of: tab) { _, _ in clearLoanDot() }
         .onChange(of: events.stage == nil) { _, clear in
@@ -61,7 +63,7 @@ struct BankAccountScreen: View {
                 }
             }
         case .loans:
-            BankLoansTab(account: account)
+            BankLoansTab(account: account, applying: $applying)
         case .statements:
             VStack(spacing: MB.Space.gutter) {
                 BankStatementsTab(account: $account)
