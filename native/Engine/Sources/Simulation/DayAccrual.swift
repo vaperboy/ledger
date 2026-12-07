@@ -20,6 +20,8 @@ public enum DayAccrual {
         var dailyInterest = 0.0
         var lastInterestDay: Int?
         var slotInterest = 0.0
+        var madeToday = 0.0
+        var madeYesterday = 0.0
 
         init(_ v: JSONValue) {
             week = v["w"].double
@@ -29,11 +31,14 @@ public enum DayAccrual {
             dailyInterest = v["ir"].double
             lastInterestDay = v["il"].isNull ? nil : v["il"].int
             slotInterest = v["si"].double
+            madeToday = v["pt"].double
+            madeYesterday = v["py"].double
         }
 
         var json: JSONValue {
             var o: [String: JSONValue] = ["w": .number(week), "i": .number(interest), "f": .number(fixed), "g": .number(gross),
-                                          "ir": .number(dailyInterest), "si": .number(slotInterest)]
+                                          "ir": .number(dailyInterest), "si": .number(slotInterest),
+                                          "pt": .number(madeToday), "py": .number(madeYesterday)]
             if let d = lastInterestDay { o["il"] = .number(Double(d)) }
             return .object(o)
         }
@@ -44,6 +49,10 @@ public enum DayAccrual {
     static func store(_ co: Company) -> Store { Store(co.value(key)) }
 
     public static func unbooked(_ co: Company) -> Double { store(co).unbooked }
+
+    public static func profitToday(_ co: Company) -> Double { store(co).madeToday }
+
+    public static func profitYesterday(_ co: Company) -> Double { store(co).madeYesterday }
 
     static func profit(_ co: Company) -> Double { Books.profit(co.books.total) }
 
@@ -89,8 +98,11 @@ public enum DayAccrual {
             let gross: Double = daily ? (dailyGross[co.id] ?? 0) : st.gross / 7
             st.week += gross - st.fixed / 7
             st.interest += st.dailyInterest
+            let made: Double = profit(s.companies[i]) - p0 + st.unbooked - u0
+            st.madeYesterday = st.madeToday
+            st.madeToday = jsRound(made)
             s.companies[i].set(key, st.json)
-            total += profit(s.companies[i]) - p0 + st.unbooked - u0
+            total += made
         }
         return jsRound(total)
     }

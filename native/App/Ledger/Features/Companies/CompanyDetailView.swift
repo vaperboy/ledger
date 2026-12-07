@@ -95,13 +95,9 @@ struct CompanyDetailView: View {
             MBPager(items: tabs, selection: selection) { (t: CompanyTab) in
                 ScrollView {
                     VStack(spacing: MB.Space.gutter) {
-                        if t == .overview {
-                            MBTradeHero(summary: summary.hero)
-                            if let world = summary.world { WorldStrip(scene: world, style: .full) }
-                        } else {
-                            MBTradeHero(summary: summary.hero, style: .strip)
-                        }
+                        MBTradeHero(summary: summary.hero, style: .strip)
                         content(t, co, e, summary)
+                        if t == .overview, let world = summary.world { WorldStrip(scene: world, style: .full) }
                     }
                     .padding(.horizontal, MB.Space.page)
                     .padding(.top, MB.Space.m)

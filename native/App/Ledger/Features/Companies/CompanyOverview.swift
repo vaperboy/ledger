@@ -82,17 +82,22 @@ struct CompanyOverviewSummary: ScreenSummary {
         var target: Target
     }
 
-    struct TileSummary: Equatable, Sendable, Identifiable {
-        var label: String
-        var text: String
-        var sub: String
-        var id: String { label }
+    struct Takings: Equatable, Sendable {
+        var daily = false
+        var today = 0.0
+        var yesterday = 0.0
+        var unitsToday = 0.0
+        var lastWeek = 0.0
+        var profitToday = 0.0
+        var worth = 0.0
+        var cash = 0.0
+        var runway: String?
     }
 
     var status: CompanyStatus
     var verdict: String
     var issues: [IssueSummary]
-    var tiles: [TileSummary]
+    var takings: Takings
     var series: CompanyChartSeries
     var allClearText: String
 
@@ -100,21 +105,35 @@ struct CompanyOverviewSummary: ScreenSummary {
 
     static func make(_ e: GameEngine, companyID: Int) -> CompanyOverviewSummary {
         guard let co = e.state.company(companyID) else {
-            return CompanyOverviewSummary(status: .bust, verdict: "", issues: [], tiles: [], series: CompanyChartSeries(), allClearText: "")
+            return CompanyOverviewSummary(status: .bust, verdict: "", issues: [], takings: Takings(), series: CompanyChartSeries(), allClearText: "")
         }
         let h: CompanyHealth = e.companyHealth(co)
         let ops: OperationsFigures? = e.operationsFigures(companyID: co.id)
         let history: [MonthRecord] = Array(co.monthlyHistory.suffix(24))
         let labels: [String] = history.map { (r: MonthRecord) -> String in monthNames[(((r.monthIndex - 1) % 12) + 12) % 12] }
         let series = CompanyChartSeries(cash: h.cashSeries, revenue: h.revenueSeries, profit: h.profitSeries, labels: labels)
-        var tiles: [TileSummary] = []
-        if let weeks = h.cashLastsWeeks {
-            tiles.append(TileSummary(label: "Cash lasts", text: CompanyFigures.runwayText(weeks: Double(weeks)), sub: "at the current pace"))
-        }
         let tight: Bool = h.label == "Struggling" || h.label == "Tight"
         return CompanyOverviewSummary(
-            status: co.status, verdict: verdict(co), issues: issues(e, co, h, ops), tiles: tiles, series: series,
+            status: co.status, verdict: verdict(co), issues: issues(e, co, h, ops), takings: takings(e, co, h), series: series,
             allClearText: tight ? "Nothing waits for you, but margins are thin." : "Nothing needs you here.")
+    }
+
+    private static func takings(_ e: GameEngine, _ co: Company, _ h: CompanyHealth) -> Takings {
+        let week: Int = e.state.week
+        let day: Int = e.state.day
+        let today: JSONValue = DailyTrade.soldOn(co, week: week, day: day)
+        let before: JSONValue = day > 0 ? DailyTrade.soldOn(co, week: week, day: day - 1) : DailyTrade.soldOn(co, week: week - 1, day: 6)
+        var t = Takings()
+        t.daily = !today.isNull
+        t.today = today["r"].double
+        t.yesterday = before["r"].double
+        t.unitsToday = today["u"].double
+        t.lastWeek = co.lastWeekRevenue
+        t.profitToday = DayAccrual.profitToday(co)
+        t.worth = CompanySale.estimatedValue(e.state, companyID: co.id, data: e.data)
+        t.cash = co.cash
+        t.runway = h.cashLastsWeeks.map { (w: Int) -> String in CompanyFigures.runwayText(weeks: Double(w)) }
+        return t
     }
 
     private static func verdict(_ co: Company) -> String {
@@ -245,6 +264,7 @@ struct CompanyOverview: View {
             ?? CompanyOverviewSummary.make(engine, companyID: co.id)
         let trading: Bool = s.status == .open || s.status == .closed
         VStack(alignment: .leading, spacing: MB.Space.gutter) {
+            if trading { CompanyTakingsHeadline(takings: s.takings, currency: engine.currency(for: co)) }
             MBCardGrid(items: items(s, trading: trading)) { (item: MBGridItem) in
                 cell(item, s)
             }
@@ -267,9 +287,6 @@ struct CompanyOverview: View {
         }
         if trading {
             if s.series.hasHistory { out.append(MBGridItem(id: "chart", span: .full, kind: .fit, priority: 1)) }
-            for n in s.tiles.indices {
-                out.append(MBGridItem(id: "tile\(n)", span: .full, kind: .fit, priority: 2 + n))
-            }
         }
         if s.status == .open { out.append(MBGridItem(id: "complaints", span: .full, kind: .fit, priority: 10)) }
         return out
@@ -296,19 +313,7 @@ struct CompanyOverview: View {
             CompanyMainChart(series: s.series, format: { (v: Double) -> String in store.money(v, in: company) })
         } else if item.id == "complaints" {
             CompanyComplaints(engine: engine, company: company)
-        } else if item.id.hasPrefix("tile"), let n = Int(item.id.dropFirst(4)), n < s.tiles.count {
-            tile(s.tiles[n])
         }
-    }
-
-    private func tile(_ t: CompanyOverviewSummary.TileSummary) -> some View {
-        VStack(alignment: .leading, spacing: MB.Space.xs) {
-            Text(t.label).mbText(.caption, color: MB.inkSoft).lineLimit(2)
-            Text(t.text).mbText(.cardFigure, color: MB.inkBright).monospacedDigit()
-            if !t.sub.isEmpty { Text(t.sub).mbText(.micro, color: MB.inkFaint) }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .mbCard()
     }
 
     private func run(_ target: CompanyOverviewSummary.Target) {
@@ -334,5 +339,42 @@ struct CompanyOverview: View {
             MBHaptics.play(.select)
             store.openCompany(company.id, section: .setup)
         }
+    }
+}
+
+private struct CompanyTakingsHeadline: View {
+    let takings: CompanyOverviewSummary.Takings
+    let currency: Currency
+
+    var body: some View {
+        let t: CompanyOverviewSummary.Takings = takings
+        VStack(alignment: .leading, spacing: MB.Space.m) {
+            if t.daily {
+                MBHeadline(label: "Made today", amount: t.today, currency: currency,
+                           change: .against(t.today - t.yesterday, { (v: Double) -> String in currency.short(v) }, since: "yesterday"))
+            } else {
+                MBHeadline(label: "Made last week", amount: t.lastWeek, currency: currency)
+            }
+            MBFigureList(rows: rows(t), more: more(t), identifier: "company-figures")
+        }
+        .accessibilityIdentifier("company-headline")
+    }
+
+    private func rows(_ t: CompanyOverviewSummary.Takings) -> [MBFigureItem] {
+        var out: [MBFigureItem] = [MBFigureItem(label: "What you could sell it for", value: currency.short(t.worth)),
+                                   MBFigureItem(label: "Cash in the company", value: currency.short(t.cash), tint: t.cash < 0 ? MB.loss : MB.ink)]
+        if let runway = t.runway { out.append(MBFigureItem(label: "Cash lasts", value: runway)) }
+        return out
+    }
+
+    private func more(_ t: CompanyOverviewSummary.Takings) -> [MBFigureItem] {
+        var out: [MBFigureItem] = []
+        if t.daily {
+            out.append(MBFigureItem(label: "Sold today", value: Int(saturating: t.unitsToday.rounded()).formatted()))
+            out.append(MBFigureItem(label: "Made yesterday", value: currency.short(t.yesterday)))
+        }
+        out.append(MBFigureItem(label: "Sales last week", value: currency.short(t.lastWeek)))
+        out.append(MBFigureItem(label: "Profit today", value: currency.short(t.profitToday, signed: true), tint: MB.change(t.profitToday)))
+        return out
     }
 }

@@ -1,6 +1,7 @@
 import XCTest
 import GameCore
 import Simulation
+import Businesses
 @testable import Ledger
 
 @MainActor
@@ -9,13 +10,17 @@ final class CompanyScreensTests: XCTestCase {
         try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 11, story: .fresh, tradeID: "cafe", tutorial: true)
     }
 
-    func testOverviewLeavesTheStatsFiguresToStats() throws {
+    func testOverviewLeadsWithTodaysTakings() throws {
         let e = try GameEngine.showcase(wealthy: false)
         let live: [Company] = e.state.liveCompanies
         XCTAssertFalse(live.isEmpty)
         for co in live {
             let s = CompanyOverviewSummary.make(e, companyID: co.id)
-            XCTAssertTrue(s.tiles.allSatisfy { $0.label == "Cash lasts" }, "\(co.name): \(s.tiles.map(\.label))")
+            let sold = DailyTrade.soldOn(co, week: e.state.week, day: e.state.day)
+            XCTAssertEqual(s.takings.daily, !sold.isNull, co.name)
+            XCTAssertEqual(s.takings.today, sold["r"].double, accuracy: 0.001, co.name)
+            XCTAssertEqual(s.takings.lastWeek, co.lastWeekRevenue, accuracy: 0.001, co.name)
+            XCTAssertEqual(s.takings.profitToday, DayAccrual.profitToday(co), accuracy: 0.001, co.name)
         }
     }
 

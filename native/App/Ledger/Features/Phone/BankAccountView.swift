@@ -57,11 +57,6 @@ struct BankAccountScreen: View {
         switch page {
         case .account:
             hero(s)
-            if s.isPersonal {
-                MBCardGrid(items: gridItems(s)) { (item: MBGridItem) in
-                    accountCard(item.id, s)
-                }
-            }
         case .loans:
             BankLoansTab(account: account, applying: $applying)
         case .statements:
@@ -84,89 +79,57 @@ struct BankAccountScreen: View {
     }
 
     private func statement(_ s: BankHomeSummary) -> some View {
-        VStack(alignment: .leading, spacing: MB.Space.m) {
+        let shown: Double = (s.isPersonal ? BankDisplay.shared.heldBalance : nil) ?? s.balance
+        return VStack(alignment: .leading, spacing: MB.Space.m) {
             HStack(alignment: .firstTextBaseline) {
-                Text(s.heroLabel).mbText(.caption, color: MB.inkSoft)
-                Spacer(minLength: MB.Space.s)
+                MBHeadline(label: shown < 0 ? "Overdrawn" : "Balance",
+                           change: s.balanceChange.map { (d: Double) -> MBHeadlineChange in
+                               .moved(d, { (v: Double) -> String in s.currency.short(v) }, after: "this month", still: "No change this month")
+                           }) {
+                    MBMoney(amount: shown, currency: s.currency, role: .displayFigure)
+                }
+                .accessibilityIdentifier("bank-balance")
                 if s.isPersonal, s.overdraftUsed > 0 { MBStatusPill(text: "Overdraft", state: .bad) }
             }
-            MBMoney(amount: (s.isPersonal ? BankDisplay.shared.heldBalance : nil) ?? s.heroAmount, currency: s.currency, role: .heroFigure,
-                    kind: s.heroIsResult ? .change : .amount)
-                .accessibilityIdentifier("bank-balance")
-            HStack(alignment: .top, spacing: MB.Space.m) {
-                if s.isPersonal {
-                    statementFigure("Overdraft room") {
-                        MBMoney(amount: max(0, s.overdraftLimit - s.overdraftUsed), currency: s.currency, role: .rowFigure, kind: .amount)
-                    }
-                }
-                statementFigure("In this \(s.period)") {
-                    MBMoney(amount: s.moneyIn, currency: s.currency, role: .rowFigure, kind: .change)
-                }
-                statementFigure("Out this \(s.period)") {
-                    MBMoney(amount: s.moneyOut, currency: s.currency, role: .rowFigure, kind: .cost)
-                }
-            }
+            MBFigureList(rows: rows(s), more: more(s), identifier: "bank-figures")
             if let title = s.nextBillTitle {
                 MBRow(title: title, subtitle: s.nextBillDate, trailing: { MBMoney(amount: s.nextBillAmount, currency: s.currency, role: .rowFigure, kind: .cost) })
+                    .mbCard()
                     .accessibilityIdentifier("bank-next-bill")
             }
-        }
-        .padding(MB.Space.l)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .mbCard()
-    }
-
-    private func statementFigure<V: View>(_ label: String, @ViewBuilder _ value: () -> V) -> some View {
-        VStack(alignment: .leading, spacing: MB.Space.xxs) {
-            Text(label).mbText(.caption, color: MB.inkSoft)
-            value().lineLimit(1).minimumScaleFactor(0.7)
+            if s.isPersonal { investRow }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private func gridItems(_ s: BankHomeSummary) -> [MBGridItem] {
-        var items = [
-            MBGridItem(id: "acc.due", span: .half, kind: .half, priority: 0),
-            MBGridItem(id: "acc.invest", span: .half, kind: .half, priority: 1)
-        ]
-        if s.fundBalance != nil { items.append(MBGridItem(id: "acc.fund", span: .half, kind: .half, priority: 2)) }
-        return items
-    }
-
-    @ViewBuilder private func accountCard(_ id: String, _ s: BankHomeSummary) -> some View {
-        switch id {
-        case "acc.due":
-            VStack(alignment: .leading, spacing: MB.Space.snug) {
-                Text("Due in 30 days").mbText(.caption)
-                MBMoney(amount: s.dueWithin30Days, currency: s.currency, role: .cardFigure, kind: .cost)
-                MBStatusPill(text: s.covered ? "Covered" : "Short", state: s.covered ? .ok : .bad)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(MB.Space.l)
-            .mbCard()
-        case "acc.invest":
-            marketCard(title: "Investments", amount: s.investments, currency: s.currency, identifier: "bank-investments")
-        default:
-            marketCard(title: "Fund manager", amount: s.fundBalance ?? 0, currency: s.currency, identifier: "bank-fund")
+    private func rows(_ s: BankHomeSummary) -> [MBFigureItem] {
+        var out: [MBFigureItem] = [MBFigureItem(label: "In this \(s.period)", value: s.currency.short(s.moneyIn, signed: true), tint: MB.gain),
+                                   MBFigureItem(label: "Out this \(s.period)", value: s.currency.short(-s.moneyOut), tint: s.moneyOut > 0 ? MB.loss : MB.ink)]
+        if s.isPersonal {
+            out.append(MBFigureItem(label: "Overdraft room", value: s.currency.short(max(0, s.overdraftLimit - s.overdraftUsed))))
+        } else {
+            out.append(MBFigureItem(label: s.heroLabel, value: s.currency.short(s.heroAmount, signed: true), tint: MB.change(s.heroAmount)))
         }
+        return out
     }
 
-    private func marketCard(title: String, amount: Double, currency: Currency, identifier: String) -> some View {
+    private func more(_ s: BankHomeSummary) -> [MBFigureItem] {
+        guard s.isPersonal else { return [] }
+        var out: [MBFigureItem] = [MBFigureItem(label: "Due in 30 days", value: s.currency.short(s.dueWithin30Days),
+                                                note: s.covered ? "Covered" : "Short", tint: s.covered ? MB.ink : MB.loss),
+                                   MBFigureItem(label: "Investments", value: s.currency.short(s.investments))]
+        if let fund = s.fundBalance { out.append(MBFigureItem(label: "Fund manager", value: s.currency.short(fund))) }
+        return out
+    }
+
+    private var investRow: some View {
         Button { store.openMarket(tab: .invest) } label: {
-            VStack(alignment: .leading, spacing: MB.Space.snug) {
-                HStack {
-                    Text(title).mbText(.caption)
-                    Spacer(minLength: 0)
-                    MBIconView(.chevron, size: 14, color: MB.inkFaint)
-                }
-                MBMoney(amount: amount, currency: currency, role: .cardFigure, kind: .amount)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(MB.Space.l)
-            .mbCard()
+            MBRow(title: "Invest", subtitle: "Shares, funds and the fund manager", chevron: true)
         }
-        .buttonStyle(MBPressStyle())
-        .accessibilityIdentifier(identifier)
+        .buttonStyle(MBRowButtonStyle())
+        .frame(maxWidth: .infinity)
+        .mbCard()
+        .accessibilityIdentifier("bank-investments")
     }
 
     private var givingRow: some View {

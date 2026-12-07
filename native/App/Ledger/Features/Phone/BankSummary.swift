@@ -57,6 +57,8 @@ struct BankHomeSummary: ScreenSummary {
     var heroLabel: String
     var heroAmount: Double
     var heroIsResult: Bool
+    var balance: Double
+    var balanceChange: Double?
     var overdraftLimit: Double
     var overdraftUsed: Double
     var chart: [Double]
@@ -77,6 +79,7 @@ struct BankHomeSummary: ScreenSummary {
         a.isOpen == b.isOpen && a.title == b.title && a.isPersonal == b.isPersonal
             && a.currency.country.currencyCode == b.currency.country.currencyCode && a.currency.rate == b.currency.rate
             && a.heroLabel == b.heroLabel && a.heroAmount == b.heroAmount && a.heroIsResult == b.heroIsResult
+            && a.balance == b.balance && a.balanceChange == b.balanceChange
             && a.overdraftLimit == b.overdraftLimit && a.overdraftUsed == b.overdraftUsed
             && a.chart == b.chart && a.chartLabels == b.chartLabels && a.chartValueLabels == b.chartValueLabels
             && a.dueWithin30Days == b.dueWithin30Days && a.covered == b.covered && a.investments == b.investments
@@ -91,7 +94,7 @@ struct BankHomeSummary: ScreenSummary {
         let investments: Double = accounts.rows.first { (r: BankAccountRow) -> Bool in r.kind == .investments }?.balance ?? 0
         var summary = BankHomeSummary(
             isOpen: detail != nil, title: account == .personal ? "Personal" : (detail?.name ?? ""), isPersonal: account == .personal, currency: currency,
-            heroLabel: "", heroAmount: 0, heroIsResult: false, overdraftLimit: detail?.overdraftLimit ?? 0, overdraftUsed: detail?.overdraftUsed ?? 0,
+            heroLabel: "", heroAmount: 0, heroIsResult: false, balance: detail?.balance ?? 0, balanceChange: detail?.monthChange, overdraftLimit: detail?.overdraftLimit ?? 0, overdraftUsed: detail?.overdraftUsed ?? 0,
             chart: [], chartLabels: [], chartValueLabels: [], dueWithin30Days: accounts.dueWithin30Days, covered: accounts.isCovered,
             investments: investments, fundBalance: e.fundManager?.balance, period: "week", moneyIn: 0, moneyOut: 0,
             nextBillTitle: nil, nextBillAmount: 0, nextBillDate: "")
