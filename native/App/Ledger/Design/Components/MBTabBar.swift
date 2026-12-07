@@ -1,54 +1,70 @@
 import SwiftUI
 
-struct MBTabBar: View {
-    static let height: CGFloat = 62 + 8
+enum MBTabBarMetrics {
+    static let barHeight: CGFloat = 64
+    static let height: CGFloat = barHeight + MBOrb.raise + 8
+}
 
-    let tabs: [AppTab]
+struct MBTabBar<Center: View>: View {
+    let left: [AppTab]
+    let right: [AppTab]
     let selection: AppTab
     let badges: [AppTab: Int]
     let locked: Set<AppTab>
     let onSelect: (AppTab) -> Void
     let onReselect: (AppTab) -> Void
+    let center: Center
 
-    @Namespace private var ns
     @Environment(\.mbMotion) private var motion
     @Environment(\.dynamicTypeSize) private var type
 
-    init(tabs: [AppTab], selection: AppTab, badges: [AppTab: Int], locked: Set<AppTab>,
-         onSelect: @escaping (AppTab) -> Void, onReselect: @escaping (AppTab) -> Void) {
-        self.tabs = tabs
+    init(left: [AppTab], right: [AppTab], selection: AppTab, badges: [AppTab: Int], locked: Set<AppTab>,
+         onSelect: @escaping (AppTab) -> Void, onReselect: @escaping (AppTab) -> Void, @ViewBuilder center: () -> Center) {
+        self.left = left
+        self.right = right
         self.selection = selection
         self.badges = badges
         self.locked = locked
         self.onSelect = onSelect
         self.onReselect = onReselect
+        self.center = center()
     }
 
     var body: some View {
+        let shape = RoundedRectangle(cornerRadius: MB.Radius.stage, style: .continuous)
         HStack(spacing: 0) {
-            ForEach(tabs) { (tab: AppTab) in
-                item(tab)
+            side(left)
+            Color.clear.frame(width: MBOrb.size + 12)
+            side(right)
+        }
+        .padding(.horizontal, 6)
+        .frame(height: MBTabBarMetrics.barHeight)
+        .background {
+            ZStack {
+                shape.fill(MB.tabBarFill)
+                shape.fill(MB.glassPanelSheen)
             }
         }
-        .padding(.horizontal, 2)
-        .padding(.vertical, 5)
-        .frame(height: 62)
-        .background(Capsule().fill(MB.cardTop))
-        .overlay {
-            Capsule().strokeBorder(MB.cardEdge, lineWidth: MB.Stroke.hair).allowsHitTesting(false)
-        }
-        .overlay {
-            Capsule()
-                .strokeBorder(LinearGradient(colors: [MB.cardTopLight, .clear], startPoint: .topLeading, endPoint: .center),
-                              lineWidth: MB.Stroke.hair)
-                .padding(MB.Stroke.hair)
-                .allowsHitTesting(false)
+        .overlay { shape.strokeBorder(MB.glassPanelRim, lineWidth: MB.Stroke.hair).allowsHitTesting(false) }
+        .overlay(alignment: .top) {
+            center.offset(y: -MBOrb.raise)
         }
         .coachAnchor(.tabBar)
+        .padding(.top, MBOrb.raise)
         .padding(.horizontal, 16)
         .padding(.bottom, 8)
         .accessibilityElement(children: .contain)
         .accessibilityAddTraits(.isTabBar)
+    }
+
+    private func side(_ tabs: [AppTab]) -> some View {
+        HStack(spacing: 0) {
+            ForEach(tabs) { (tab: AppTab) in item(tab) }
+            if tabs.count < 2 {
+                ForEach(tabs.count..<2, id: \.self) { _ in Color.clear.frame(maxWidth: .infinity) }
+            }
+        }
+        .frame(maxWidth: .infinity)
     }
 
     @ViewBuilder private func item(_ tab: AppTab) -> some View {
@@ -81,10 +97,7 @@ struct MBTabBar: View {
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background {
-                if on { pill }
-            }
-            .contentShape(Capsule())
+            .contentShape(Rectangle())
         }
         .buttonStyle(MBScalePressStyle())
         .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame in
@@ -100,15 +113,6 @@ struct MBTabBar: View {
         .accessibilityHint(isLocked ? "Locked." : "")
         .accessibilityIdentifier("tab-\(tab.title)")
         .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
-    }
-
-    private var pill: some View {
-        RoundedRectangle(cornerRadius: 26, style: .continuous)
-            .fill(MB.selectedTop)
-            .overlay {
-                RoundedRectangle(cornerRadius: 26, style: .continuous).strokeBorder(MB.selectedEdge, lineWidth: MB.Stroke.hair)
-            }
-            .matchedGeometryEffect(id: "tabPill", in: ns)
     }
 
     private func tap(_ tab: AppTab, selected: Bool, isLocked: Bool) {

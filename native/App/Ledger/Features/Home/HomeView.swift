@@ -10,16 +10,30 @@ struct HomeScreen: View {
     @Environment(\.mbAmbient) private var ambient
     @Environment(\.mbMotion) private var motion
     @ObservedObject private var streak = StreakModel.shared
+    @ObservedObject private var season = SeasonModel.shared
     @State private var summary = HomeSummary.placeholder
     @State private var flashes: [Int: HomeCompanyRow.Flash] = [:]
     @State private var showAll = false
+    @State private var range: HomeProfitRange = .week
+    @State private var greeting: String = HomeTopBar.greeting(at: Date())
+
+    private var cardSkin: MBBankCardSkin { MBSkinCatalog.skin(season.pass.equipped[SeasonReward.Kind.bankCard.rawValue]) }
 
     var body: some View {
         VStack(spacing: 0) {
-            MBHeader(home: headerInfo, onProfile: { store.openProfile() }, onGold: { store.openStore() })
+            HomeTopBar(header: summary.header, unread: store.unreadCount, showsGold: store.levelOpen(.store), greeting: greeting)
+                .equatable()
                 .zIndex(1)
             MBScroll(lazy: false) {
-                MBCardGrid(items: summary.items(hasResult: store.dayResult.hasResult)) { (item: MBGridItem) in cell(item) }
+                HomeBalanceCard(summary: summary.card, skin: cardSkin).equatable()
+                if summary.isReady {
+                    HomeActionRow(goals: summary.goalsTile)
+                    HomeProfitCard(summary: summary.profit, range: $range)
+                    HomeCompaniesSection(rows: Array(summary.companies.prefix(HomeSummary.maxCompanies)), total: summary.companies.count,
+                                         canStart: summary.canStartCompany, flashes: flashes, showAll: { showAll = true })
+                        .equatable()
+                    HomeRecentSection(items: summary.recent, currency: summary.profit.currency, hasResult: store.dayResult.hasResult)
+                }
             }
         }
         .background(EquippedBackground())
@@ -44,6 +58,7 @@ struct HomeScreen: View {
             if let reward { store.tell("Daily streak", reward.text, tone: "good") }
         }
         .onAppear {
+            greeting = HomeTopBar.greeting(at: Date())
             store.ambient = ambient
             store.motion = motion
             store.premiumOpen = SeasonModel.shared.premiumClaimable(plus: ent.isPlus, founder: ent.isFounder)
@@ -54,14 +69,7 @@ struct HomeScreen: View {
     }
 
     private var ready: Bool {
-        !summary.header.dateText.isEmpty && LaunchState.shared.phase == .done
-    }
-
-    private var headerInfo: MBHomeHeaderInfo {
-        let h: HomeHeaderSummary = summary.header
-        return MBHomeHeaderInfo(name: h.name, level: h.level, levelProgress: h.levelProgress, date: h.dateText,
-                                gold: StoreSession.shared.gold, look: ProfileLocal.shared.avatar,
-                                opensProfile: true, showsGold: store.levelOpen(.store))
+        summary.isReady && LaunchState.shared.phase == .done
     }
 
     private func refresh() {
@@ -90,33 +98,13 @@ struct HomeScreen: View {
             }
         }
         withAnimation(MBMotion.roll.delay(0.1)) {
-            summary.netWorth = next.netWorth
+            summary.card = next.card
+            summary.profit = next.profit
         }
         Task { @MainActor in
             try? await Task.sleep(for: .seconds(0.70))
             withAnimation(MBMotion.enter) { summary = next }
             flashes = [:]
-        }
-    }
-
-    @ViewBuilder private func cell(_ item: MBGridItem) -> some View {
-        switch item.id {
-        case "networth":
-            NetWorthBankCard(summary: summary.netWorth, goals: summary.goalsTile).equatable()
-        case "companies":
-            if summary.companies.isEmpty {
-                StartCompanyCard()
-            } else {
-                HomeCompaniesBox(rows: Array(summary.companies.prefix(HomeSummary.maxCompanies)), total: summary.companies.count,
-                                 flashes: flashes, showAll: { showAll = true })
-                    .equatable()
-            }
-        case "today":
-            DayResultCard(player: store.dayResult, onAnswer: { (take: Bool) in store.settleDayOffer(take: take) })
-        case "decision":
-            HomeDecisionSlot()
-        default:
-            Color.clear
         }
     }
 }

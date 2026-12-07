@@ -5,23 +5,9 @@ import Simulation
 
 @MainActor
 final class HomeSummaryTests: XCTestCase {
-    private func company(_ id: Int, attention: Int = 0, profit: Double = 0) -> CompanyCardSummary {
-        CompanyCardSummary(
-            id: id, name: "Company \(id)", kindLine: "Bakery · London", picture: .file("premises"), crest: .file("logo"),
-            status: .ok, statusText: "Healthy", weekProfit: profit, weekProfitSpoken: "", currency: MBSample.currency,
-            spark: [], attention: attention, isOpen: true, reason: "")
-    }
-
-    func testOneColumnLikeBuildNine() throws {
-        let e = try GameEngine.showcase(wealthy: false)
-        let s = HomeSummary.make(e, cards: [], seasonReady: 0)
-        XCTAssertEqual(s.items(hasResult: false).map(\.id), ["networth", "companies", "decision"])
-        XCTAssertEqual(s.items(hasResult: true).map(\.id), ["networth", "companies", "today", "decision"])
-        XCTAssertTrue(s.items(hasResult: true).allSatisfy { $0.span == .full && $0.kind == .fit })
-    }
-
-    func testNothingButWorthBeforeTheFirstRefresh() {
-        XCTAssertEqual(HomeSummary.placeholder.items(hasResult: true).map(\.id), ["networth"])
+    func testNothingButTheCardBeforeTheFirstRefresh() {
+        XCTAssertFalse(HomeSummary.placeholder.isReady)
+        XCTAssertTrue(HomeSummary.placeholder.recent.isEmpty)
     }
 
     func testTroubleCompanyMovesUp() throws {
@@ -34,14 +20,45 @@ final class HomeSummaryTests: XCTestCase {
         let troubled: Int = e.state.companies[last].id
         let s = HomeSummary.make(e, cards: [], seasonReady: 0)
         XCTAssertEqual(s.companies.first?.id, troubled)
-        XCTAssertEqual(s.items(hasResult: false).filter { $0.id == "companies" }.count, 1)
     }
 
-    func testCompaniesShareOneGridItem() throws {
-        var s = HomeSummary.make(try GameEngine.showcase(wealthy: false), cards: [], seasonReady: 0)
-        s.companies = (1...10).map { company($0) }
-        XCTAssertEqual(HomeSummary.maxCompanies, 3)
-        XCTAssertEqual(s.items(hasResult: true).filter { $0.id == "companies" }.count, 1)
+    func testHomeShowsAtMostFourCompanies() {
+        XCTAssertEqual(HomeSummary.maxCompanies, 4)
+    }
+
+    func testProfitLineEndsOnThePeriodSoFar() throws {
+        let e = try GameEngine.showcase(wealthy: false)
+        let s = HomeSummary.make(e, cards: [], seasonReady: 0)
+        for range in HomeProfitRange.allCases {
+            let series = s.profit.of(range)
+            XCTAssertEqual(series.points.last, series.total)
+            XCTAssertLessThanOrEqual(series.points.count, range.shown)
+            XCTAssertEqual(series.points.count - 1, min(e.reports(range.kind).count, range.shown - 1))
+        }
+    }
+
+    func testRecentIsCappedAndMoneyRowsCarryAmounts() throws {
+        let e = try GameEngine.showcase(wealthy: false)
+        let s = HomeSummary.make(e, cards: [], seasonReady: 0)
+        XCTAssertLessThanOrEqual(s.recent.count, HomeSummary.maxRecent)
+        XCTAssertEqual(Set(s.recent.map(\.id)).count, s.recent.count)
+        for item in s.recent {
+            if case .message = item.target { XCTAssertNil(item.amount) } else { XCTAssertNotNil(item.amount) }
+            XCTAssertTrue(item.subtitle.contains(" \u{00B7} "))
+        }
+        let orders: [Int] = s.recent.map(\.order)
+        XCTAssertEqual(orders, orders.sorted(by: >))
+    }
+
+    func testCardShowsFourStableDigitsAndTheMonthChange() throws {
+        let e = try GameEngine.showcase(wealthy: false)
+        let a = HomeSummary.make(e, cards: [], seasonReady: 0)
+        let b = HomeSummary.make(e, cards: [], seasonReady: 0)
+        XCTAssertEqual(a.card.digits.count, 4)
+        XCTAssertTrue(a.card.digits.allSatisfy(\.isNumber))
+        XCTAssertEqual(a.card.digits, b.card.digits)
+        let series: [Double] = e.netWorthSeries(days: 30)
+        XCTAssertEqual(a.card.change, series.count >= 2 ? (series.last ?? 0) - (series.first ?? 0) : nil)
     }
 
     func testCompanyRowsCarryTheirLogo() throws {

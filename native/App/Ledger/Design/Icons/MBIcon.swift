@@ -166,6 +166,7 @@ enum MBIcon: String, CaseIterable {
     case chevronUpChevronDown
     case sparkles
     case xmarkCircle
+    case grid
 
     static let emptyDrawings: Set<MBIcon> = [
         .emptyHome,
@@ -291,6 +292,7 @@ enum MBIcon: String, CaseIterable {
         case .chevronUpChevronDown: return "chevron.up.chevron.down"
         case .sparkles: return "sparkles"
         case .xmarkCircle: return "xmark.circle"
+        case .grid: return "square.grid.2x2"
         default: return nil
         }
     }

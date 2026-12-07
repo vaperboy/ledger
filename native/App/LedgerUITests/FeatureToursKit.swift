@@ -781,6 +781,7 @@ class FeatureTourCase: XCTestCase {
         var n = 0
         while popupUp() && n < 4 { closePopup(); n += 1 }
         backToTabs()
+        if title == "Home", find(wait: 1, { $0.id == "tab-Home" && $0.type == .button }) == nil, has("next-day", wait: 3) { return true }
         guard let t = find(wait: 4, { $0.id == "tab-\(title)" && $0.type == .button }) else { return false }
         touch(t)
         pause(0.5)
