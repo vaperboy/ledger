@@ -31,6 +31,7 @@ struct SalesDeskPageSummary: ScreenSummary {
         var free: Int
         var waiting: Bool
         var thread: String?
+        var person: Persona
     }
 
     struct Delivery: Equatable, Identifiable {
@@ -99,7 +100,7 @@ struct SalesDeskPageSummary: ScreenSummary {
         let orders: [Order] = d.open.map { (r: DeskRequest) -> Order in
             Order(id: r.id, buyer: r.buyerName, product: names[r.product] ?? r.product, quantity: r.quantity, offered: r.offered, counter: r.counter,
                   listed: listed[r.product], weeks: r.weeks, history: history(r), free: free[r.product] ?? 0, waiting: r.status == .countered,
-                  thread: r.remote ? r.id : nil)
+                  thread: r.remote ? r.id : nil, person: e.deskBuyer(r, companyID: companyID))
         }
         let deliveries: [Delivery] = d.accepted.sorted { (a: DeskRequest, b: DeskRequest) -> Bool in (a.endWeek ?? Int.max) < (b.endWeek ?? Int.max) }.map { (r: DeskRequest) -> Delivery in
             Delivery(id: r.id, buyer: r.buyerName, product: names[r.product] ?? r.product, quantity: r.quantity, unit: r.unitPrice,
@@ -211,6 +212,7 @@ struct CompanySalesDesk: View {
                     Text(priceNote(o)).mbText(.caption, color: priceTone(o))
                 }
             })
+            PersonaCard(persona: o.person, role: "Buyer")
             if let thread = o.thread {
                 Button("Open chat") { store.push(.dealChat(thread, o.buyer)) }
                     .buttonStyle(MBQuietButtonStyle(textOnly: true))

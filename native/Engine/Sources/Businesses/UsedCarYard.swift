@@ -11,6 +11,7 @@ public struct UsedCarRepairOffer: Sendable, Equatable {
     public var price: Double
     public var weeks: Int
     public var marketPrice: Double
+    public var contact: Persona? = nil
 }
 
 public struct UsedCarQuote: Sendable, Equatable {
@@ -91,7 +92,9 @@ extension UsedCarDealer {
         let w = World(state: s, data: data)
         let cur = w.currency(co)
         let typical = cur.scaledPrice(4200)
-        var best = UsedCarRepairOffer(supplierID: 0, supplierName: "An independent garage", isOwn: false, price: need, weeks: 1 + Int(saturating: ceil(need / (3 * typical))), marketPrice: need)
+        let garage = Personas.person("\(s.seed):garage:\(co.id)", country: w.country(co), family: "svc", trade: "Garage")
+        var best = UsedCarRepairOffer(supplierID: 0, supplierName: garage.company, isOwn: false, price: need, weeks: 1 + Int(saturating: ceil(need / (3 * typical))), marketPrice: need)
+        best.contact = garage
         for sup in s.companies where sup.type == "carrepair" && sup.status == .open && sup.id != co.id {
             guard let sbd = data.catalog[sup.type] else { continue }
             let jobsPerWeek = CapacityModel.compute(sup, sbd, w).capacity * bayShare

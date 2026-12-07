@@ -1,17 +1,23 @@
 import SwiftUI
 import GameCore
 import Countries
+import Businesses
 import Simulation
 
 struct LoanApplyState {
     var assessment: LoanAssessment
     var currency: Currency
+    var officer: Persona?
 }
 
 extension MBTalkRouter {
-    static let lender = MBTalkParty(name: "The bank", role: "Lender", icon: .bank)
+    static func lenderParty(_ officer: Persona?) -> MBTalkParty {
+        guard let p = officer else { return MBTalkParty(name: "The bank", role: "Lender", icon: .bank) }
+        return MBTalkParty(name: p.name, role: "Loans at " + p.company, face: p.face)
+    }
 
     static func loanApplication(_ s: LoanApplyState) -> MBTalk {
+        let lender: MBTalkParty = lenderParty(s.officer)
         let a: LoanAssessment = s.assessment
         let cur: Currency = s.currency
         let symbol: String = cur.country.currencySymbol
@@ -113,7 +119,7 @@ struct BankLoanApplyFlow: View {
         let a: LoanAssessment = e.loanAssessment(kind: kind, companyID: nil)
         assessment = a
         name = e.state.player.name
-        var t: MBTalk = MBTalkRouter.loanApplication(LoanApplyState(assessment: a, currency: e.homeCurrency))
+        var t: MBTalk = MBTalkRouter.loanApplication(LoanApplyState(assessment: a, currency: e.homeCurrency, officer: e.loanOfficer()))
         if let want = prefill, a.approved {
             startChoosing(a)
             amount = min(a.maximum, max(a.minimum, want))
@@ -146,7 +152,7 @@ struct BankLoanApplyFlow: View {
 
     private func their(_ text: String) -> MBChatMessage {
         seq += 1
-        return MBChatMessage(id: "loan.m\(seq)", kind: .theirs, sender: MBTalkRouter.lender, text: text)
+        return MBChatMessage(id: "loan.m\(seq)", kind: .theirs, sender: MBTalkRouter.lenderParty(store.engine?.loanOfficer()), text: text)
     }
 
     private func line(_ kind: MBChatMessage.Kind, text: String = "") -> MBChatMessage {

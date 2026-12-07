@@ -26,6 +26,8 @@ struct DeskInboxRow: Decodable, Equatable, Sendable {
     var partyKey: String
     var otherName: String
     var fromBot: Bool
+    var otherPerson: String?
+    var otherID: String?
     var product: String
     var currency: String?
     var quantity: Int

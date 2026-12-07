@@ -38,6 +38,7 @@ public struct ProjectBoard: Equatable {
         public var myBid: Double?
         public var myBidHigherQuality: Bool
         public var outcome: String?
+        public var contact: Persona
     }
     public struct DevelopmentRow: Identifiable, Equatable {
         public var id: Int
@@ -195,7 +196,8 @@ public extension GameEngine {
             return ProjectBoard.TenderRow(id: t.id, title: t.title, buyer: t.buyer, worth: t.worth, bidCost: t.bidCost,
                                           costEstimate: ProjectTenders.costEstimate(t, co, data: data), rivals: ProjectTenders.rivalScale(t), priceWeight: t.priceWeight,
                                           weeksToBid: max(0, t.closesWeek - state.week), awardWeek: t.awardWeek, requirement: req.isEmpty ? nil : req.joined(separator: " and "),
-                                          qualifies: q.ok, myBid: mine?.priceFactor, myBidHigherQuality: mine?.higherQuality ?? false, outcome: t.outcome)
+                                          qualifies: q.ok, myBid: mine?.priceFactor, myBidHigherQuality: mine?.higherQuality ?? false, outcome: t.outcome,
+                                          contact: ProjectTenders.contact(t, countries: data.countries, home: state.homeCountryCode))
         }
         b.tenders = ProjectTenders.openTenders(state, for: co).map(row)
         b.myTenders = ProjectTenders.tenders(state, bidBy: co).map(row).filter { $0.outcome != nil || $0.weeksToBid >= 0 }

@@ -104,6 +104,10 @@ public enum ProjectTenders {
         return clamp(0.15 + r * 0.4 + (co.reputation - 50) / 200 + min(0.15, h["ok"].double * 0.05) - h["bad"].double * 0.12 + (q ? 0.12 : 0), 0.05, 1)
     }
 
+    public static func contact(_ t: Tender, countries: CountryBook, home: String) -> Persona {
+        Personas.contact("tender:\(t.id)", at: t.buyer, country: countries.resolve(t.countryCode, orHome: home), trade: t.isPublicBuyer ? "Public buyer" : "Buyer")
+    }
+
     static func buyerName(_ kind: String, _ co: Company, _ w: World) -> String {
         switch kind {
         case "muni": return (w.city(co)?.name ?? "The") + " municipality"

@@ -17,6 +17,7 @@ struct UsedCarPageSummary: Equatable {
         var price: Double
         var weeks: Int
         var note: String
+        var contact: Persona?
     }
 
     var title: String
@@ -81,7 +82,7 @@ struct UsedCarPageSummary: Equatable {
             let weeks: Int = o?.weeks ?? 1
             let own: String = (o?.isOwn ?? false) ? "Your own company, at the group price." : "An independent garage at the market price."
             repairOffer = Offer(who: o?.supplierName ?? "A garage", price: o?.price ?? car.repairQuote, weeks: weeks,
-                                note: own + " About \(weeks) \(weeks == 1 ? "week" : "weeks").")
+                                note: own + " About \(weeks) \(weeks == 1 ? "week" : "weeks").", contact: o?.contact)
         }
         let reservedNote: String = car.reserved ? "A customer reserved it at " + usedCarMoney(car.reservedPrice, cur) + ". It sells to them at that price when the repair is done." : ""
         let due: String = car.repairWeeksLeft <= 1 ? "this week or next" : "\(car.repairWeeksLeft) weeks"
@@ -335,6 +336,7 @@ struct UsedCarPageView: View {
                 }, trailing: {
                     Text(usedCarMoney(o.price, s.cur)).mbText(.rowFigure, color: MB.ink)
                 })
+                if let p = o.contact { PersonaCard(persona: p, role: "Garage") }
                 Button("Send to repair") { askRepair(o, s.cur) }
                     .buttonStyle(MBPrimaryButtonStyle(size: .regular))
                 Button("Sell as it is") { askAsIs() }

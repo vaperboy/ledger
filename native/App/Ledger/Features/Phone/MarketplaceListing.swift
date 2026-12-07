@@ -127,18 +127,8 @@ struct MarketplaceListingPage: View {
                 }
                 .mbStagger(1)
                 Text(listing.blurb).mbText(.body).fixedSize(horizontal: false, vertical: true).mbStagger(2)
-                HStack(spacing: MB.Space.m) {
-                    MBPortrait(face: MarketSeller.art(listing.sellerName), name: listing.sellerName, mood: nil, size: .m, label: listing.sellerName)
-                    VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                        Text(listing.sellerName).mbText(.name)
-                        Text(listing.city).mbText(.caption)
-                    }
-                    Spacer(minLength: 0)
-                }
-                .padding(MB.Space.l)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .mbCard()
-                .mbStagger(3)
+                PersonaCard(persona: listing.seller, role: listing.saleKind)
+                    .mbStagger(3)
                 if let lot = yardLot {
                     VStack(spacing: MB.Space.xs) {
                         MBRow(title: "Spaces used") { Text("\(lot.used) of \(lot.spaces)").mbText(.rowFigure) }
