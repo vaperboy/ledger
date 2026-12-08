@@ -61,9 +61,9 @@ extension NavRoute {
         }
     }
 
-    var keepsTabBar: Bool {
+    var coversTabBar: Bool {
         switch self {
-        case .company, .companyAt, .companyPart, .ops, .hire, .abroad, .franchising, .dealerAddons: return true
+        case .newCompany, .box: return true
         default: return false
         }
     }

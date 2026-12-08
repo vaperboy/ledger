@@ -139,7 +139,7 @@ struct PhoneShell: View {
         ids.compactMap { (id: String) -> AppTab? in AppTab(rawValue: id) }.filter { (t: AppTab) -> Bool in store.shownTabs.contains(t) }
     }
 
-    private var showsBar: Bool { store.awayReport == nil && (store.path(for: store.tab).last?.keepsTabBar ?? true) }
+    private var showsBar: Bool { store.awayReport == nil && !(store.path(for: store.tab).last?.coversTabBar ?? false) }
 }
 
 struct SidebarShell: View {
