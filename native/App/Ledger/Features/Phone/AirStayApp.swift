@@ -524,16 +524,8 @@ struct AirStayApp: View {
     private func listingScreen(_ id: String) -> some View {
         listingPage(id)
             .mbScreen(title: listingSummary(id).map { (s: AirStayListingSummary) -> String in String(s.title.split(separator: ",").first ?? "") } ?? "Listing",
-                      subtitle: "Phone \u{203A} AirStay", accent: PhoneApp.airStay.mbAccent, pinned: { listingPayers(id) }) { cashPill }
+                      subtitle: "Phone \u{203A} AirStay", accent: PhoneApp.airStay.mbAccent) { cashPill }
             .navigationTransition(.zoom(sourceID: id, in: photos))
-    }
-
-    @ViewBuilder private func listingPayers(_ id: String) -> some View {
-        if let s = listingSummary(id), s.available, s.payers.count > 1 {
-            BrandPayerMenu(prefix: buy ? "Buying for" : "Renting for", choices: s.payers, selected: s.payerID) { (pid: Int) in payerID = pid }
-                .padding(.horizontal, MB.Space.page)
-                .padding(.vertical, MB.Space.xs)
-        }
     }
 
     @ViewBuilder private func listingPage(_ id: String) -> some View {
@@ -599,6 +591,10 @@ struct AirStayApp: View {
             .padding(.vertical, MB.Space.s)
             .mbCard()
             .mbStagger(4)
+            if !s.payers.isEmpty {
+                BrandPayerChips(choices: s.payers, selected: s.payerID) { (id: Int) in payerID = id }
+                    .mbStagger(5)
+            }
             VStack(alignment: .leading, spacing: MB.Space.s) {
                 Text("About this place").mbText(.name)
                 Text(s.about).mbText(.body).fixedSize(horizontal: false, vertical: true)
@@ -609,7 +605,7 @@ struct AirStayApp: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(MB.Space.l)
             .mbCard()
-            .mbStagger(5)
+            .mbStagger(6)
         }
     }
 
@@ -761,7 +757,7 @@ struct AirStayApp: View {
             let blocked: String? = canRent ? nil : "Choose a company with the cash for the deposit."
             VStack(alignment: .leading, spacing: MB.Space.l) {
                 Text("Who takes over the lease from \(s.fromName)? The deposit and the fit-out go with it.").mbText(.body, color: MB.inkSoft)
-                BrandPayerMenu(prefix: "Lease to", choices: s.payers, selected: chosen) { (id: Int) in moveTarget = id }
+                BrandPayerChips(choices: s.payers, selected: chosen) { (id: Int) in moveTarget = id }
                 Button("Move the lease") { askMove(s, chosen) }
                     .buttonStyle(MBPrimaryButtonStyle(size: .regular))
                     .disabled(!canRent)
