@@ -65,7 +65,7 @@ public enum JobAds {
         guard let f = form(s, companyID: companyID), !f.companyName.isEmpty, !f.orgNumber.isEmpty else { return .missingRecord("The ad needs the company name and organisation number.") }
         if (s.companies[ci].value("ads").array).contains(where: { $0["role"].string == r && s.week * 7 + s.day - $0["d0"].int < adDays }) { return .notPossible("An ad for this role is already running.") }
         let fee = fee(s, companyID: companyID, role: r, data: data)
-        guard s.companies[ci].cash >= fee else { return .notEnoughCash(fee: fee) }
+        guard s.cash >= fee else { return .notEnoughCash(fee: fee) }
         guard Payments.companyPays(&s, companyID: companyID, amount: fee, category: "oth", label: "Job ad: \(r)") else { return .notEnoughCash(fee: fee) }
         let n = expectedApplicants(s, s.companies[ci], data: data, salt: r)
         var rnd = HashedRandom("\(s.seed):adt:\(companyID):\(s.week):\(s.day):\(r)")
@@ -143,7 +143,7 @@ public enum Agency {
         guard !r.isEmpty else { return .notPossible("Name the role.") }
         guard let f = JobAds.form(s, companyID: companyID), !f.companyName.isEmpty else { return .missingRecord("The agency needs the company name and organisation number.") }
         let fee = fee(s, companyID: companyID, role: r, data: data)
-        guard s.companies[ci].cash >= fee, Payments.companyPays(&s, companyID: companyID, amount: fee, category: "oth", label: "Agency: \(r)") else { return .notEnoughCash(fee: fee) }
+        guard s.cash >= fee, Payments.companyPays(&s, companyID: companyID, amount: fee, category: "oth", label: "Agency: \(r)") else { return .notEnoughCash(fee: fee) }
         var ids: [Int] = []
         for _ in 0..<immediate {
             let before = Set(s.people.keys)

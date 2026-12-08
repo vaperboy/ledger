@@ -8,7 +8,7 @@ import Simulation
 final class LoanFlowTests: XCTestCase {
     private func world(seed: Int = 21, loanAmount: Double = 3_000_000) throws -> (GameEngine, Int, Int) {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: seed)
-        e.update { s, _, _ in Ledger.move(&s, .me, 400_000_000, why: "Test funds") }
+        e.update { s, _, _ in Ledger.move(&s, 400_000_000, why: "Test funds") }
         guard case .success(let id) = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID) else {
             XCTFail("start"); throw SetupFailure("no company")
         }
@@ -21,7 +21,7 @@ final class LoanFlowTests: XCTestCase {
     }
 
     private func installments(_ e: GameEngine, _ id: Int) -> [Double] {
-        (e.state.company(id)?.transactions ?? []).filter { $0["l"].string.hasPrefix("Loan payment") }.map { -$0["a"].double }
+        AccountingLedger.rows(e.state, businessID: id).filter { $0.label.hasPrefix("Loan payment") }.map { -$0.amount }
     }
 
     func testEarlyInstalmentIsNotChargedAgainAtMonthEnd() throws {
@@ -55,10 +55,10 @@ final class LoanFlowTests: XCTestCase {
         }
         let q = try XCTUnwrap(e.loanPayoffQuote(loanID: loanID))
         XCTAssertGreaterThan(q.accruedInterest, 0, "part-month interest is owed at payoff")
-        let cash0 = try XCTUnwrap(e.state.company(id)).cash
+        let cash0 = try e.state.cash
         XCTAssertTrue(e.payOffLoan(loanID: loanID))
         XCTAssertNil(e.state.loans.first { $0.id == loanID })
-        XCTAssertEqual(cash0 - (e.state.company(id)?.cash ?? 0), q.total, accuracy: 1)
+        XCTAssertEqual(cash0 - (e.state.cash ?? 0), q.total, accuracy: 1)
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
     }
 
@@ -92,7 +92,7 @@ final class LoanFlowTests: XCTestCase {
 
     func testTwoStageFlowAssessmentThenAgreement() throws {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 5)
-        e.update { s, _, _ in s.credit = 90; s.loans.removeAll(); Ledger.move(&s, .me, 50_000_000, why: "Test funds") }
+        e.update { s, _, _ in s.credit = 90; s.loans.removeAll(); Ledger.move(&s, 50_000_000, why: "Test funds") }
         let a = e.loanAssessment(kind: "cons", companyID: nil)
         XCTAssertTrue(a.approved)
         XCTAssertGreaterThan(a.maximum, a.minimum)

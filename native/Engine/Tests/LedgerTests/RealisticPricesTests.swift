@@ -28,7 +28,7 @@ final class RealisticPricesTests: XCTestCase {
 
     func testGymMembershipInOsloIsAboutSixHundredAMonth() throws {
         var e = try GameEngine.newGame(countryCode: "NO", playerName: "T", seed: 3)
-        e.update { s, _, _ in Ledger.move(&s, .me, 60_000_000, why: "Test funds") }
+        e.update { s, _, _ in Ledger.move(&s, 60_000_000, why: "Test funds") }
         guard case .success(let id) = e.startCompany(tradeID: "gym", cityID: e.state.player.cityID) else { return XCTFail("gym did not start") }
         let co = try XCTUnwrap(e.state.company(id))
         let bd = try XCTUnwrap(e.data.catalog["gym"])

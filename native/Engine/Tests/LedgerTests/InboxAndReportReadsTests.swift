@@ -46,7 +46,7 @@ final class InboxAndReportReadsTests: XCTestCase {
     func testYachtDinnerQuoteMatchesWhatIsCharged() throws {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 5)
         XCTAssertNil(e.yachtDinnerQuote())
-        e.update { s, _, _ in Ledger.move(&s, .me, 900_000_000, why: "Test funds") }
+        e.update { s, _, _ in Ledger.move(&s, 900_000_000, why: "Test funds") }
         guard let yacht = Luxury.categories.first(where: { $0.id == "yachts" })?.items.first else { return XCTFail("no yachts") }
         XCTAssertEqual(e.buyLuxury(itemID: yacht.id), .ok)
         guard let q = e.yachtDinnerQuote() else { return XCTFail("quote") }

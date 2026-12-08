@@ -16,7 +16,7 @@ final class IndustrialItemsTests: XCTestCase {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: seed)
         var id = 0
         e.update { s, data, ctx in
-            Ledger.move(&s, .me, 20_000_000_000, why: "Test funds")
+            Ledger.move(&s, 20_000_000_000, why: "Test funds")
             s.rest["ldr"] = nil
             guard case .success(let i) = CompanySetup.create(&s, tradeID: trade, cityID: s.player.cityID, data: data, context: ctx) else { return }
             id = i
@@ -284,7 +284,7 @@ final class IndustrialItemsTests: XCTestCase {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: seed)
         var id = 0
         e.update { s, data, ctx in
-            Ledger.move(&s, .me, 20_000_000_000, why: "Test funds")
+            Ledger.move(&s, 20_000_000_000, why: "Test funds")
             guard case .success(let i) = CompanySetup.create(&s, tradeID: trade, cityID: s.player.cityID, data: data, context: ctx) else { return }
             id = i
             let est = CompanySetup.estimate(tradeID: trade, cityID: s.player.cityID, size: 1, state: s, data: data)
@@ -306,7 +306,7 @@ final class IndustrialItemsTests: XCTestCase {
             }
         }
         guard let co = e.state.company(id) else { return nil }
-        let h = co.monthlyHistory
+        let h = co.activityHistory
         return Result(y1: h.prefix(12).reduce(0) { $0 + $1.profit }, y2: h.dropFirst(12).prefix(12).reduce(0) { $0 + $1.profit }, status: co.status.rawValue)
     }
 

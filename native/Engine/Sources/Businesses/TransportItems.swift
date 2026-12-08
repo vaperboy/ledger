@@ -225,7 +225,7 @@ public enum TransportItems {
             r.stock = max(1, Int(saturating: b.count.rounded())); r.capacity = b.periods; r.status = b.status; r.leadDays = b.spec.lead
             ItemModels.put(&s, i, r)
         }
-        let wk = Books.expenses(s.companies[i].books.week), prev = s.companies[i].value(key)["exp"].double
+        let wk = PeriodTotals.expenses(s.companies[i].activity.week), prev = s.companies[i].value(key)["exp"].double
         s.companies[i].set(key, .object(["w": .number(Double(s.week)), "exp": .number(wk > 0 ? (prev > 0 ? 0.9 * prev + 0.1 * wk : wk) : prev)]))
         refreshCosts(&s, i, companyID: companyID, data: data)
     }

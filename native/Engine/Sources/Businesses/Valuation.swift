@@ -52,13 +52,13 @@ public enum Valuation {
     }
 
     public static func recentYearlyProfit(_ co: Company, week: Int) -> Double {
-        if co.monthlyHistory.count >= 3 { return CompanyFigures.yearlyProfitEstimate(co, currentWeek: week) }
+        if co.activityHistory.count >= 3 { return CompanyFigures.yearlyProfitEstimate(co, currentWeek: week) }
         let last = week - 1
         let opened = co.openedWeek ?? co.foundedWeek
         let month = GameCalendar.monthIndex(week: last)
         var weeks = 0
         while last - weeks >= opened, GameCalendar.monthIndex(week: last - weeks) == month { weeks += 1 }
-        return weeks > 0 ? Books.profit(co.books.month) * 52 / Double(weeks) : 0
+        return weeks > 0 ? PeriodTotals.profit(co.activity.month) * 52 / Double(weeks) : 0
     }
 
     public static func earningsValue(_ co: Company, state s: GameState, trades: any TradeCatalogProviding) -> Double {

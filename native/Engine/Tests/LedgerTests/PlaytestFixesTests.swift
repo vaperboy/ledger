@@ -9,7 +9,7 @@ final class PlaytestFixesTests: XCTestCase {
     func testSeveralNetWorthRungsInOneWeekAreOneMessage() throws {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 11)
         e.update { s, data, ctx in
-            Ledger.move(&s, .me, 900_000_000, why: "Test funds")
+            Ledger.move(&s, 900_000_000, why: "Test funds")
             Trophies.check(&s, data: data, context: ctx)
         }
         let reached = Trophies.entries(e.state).filter { $0.reachedWeek != nil && $0.text.hasPrefix("Your net worth passed") }
@@ -21,7 +21,7 @@ final class PlaytestFixesTests: XCTestCase {
 
     func testBusinessLoanDecisionAgreesWithOffer() throws {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 7)
-        e.update { s, _, _ in Ledger.move(&s, .me, 60_000_000, why: "Test funds"); s.credit = 85 }
+        e.update { s, _, _ in Ledger.move(&s, 60_000_000, why: "Test funds"); s.credit = 85 }
         guard case .success(let id) = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID) else { throw SetupFailure("could not start") }
         let most = e.loanOffer(kind: "biz", amount: 0, companyID: id).maximum
         XCTAssertGreaterThan(most, 0)

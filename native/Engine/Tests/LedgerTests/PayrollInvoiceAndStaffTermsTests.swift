@@ -9,7 +9,7 @@ import Businesses
 final class PayrollInvoiceAndStaffTermsTests: XCTestCase {
     private func start(trade: String = "cafe", seed: Int = 17) throws -> (GameEngine, Int) {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: seed)
-        e.update { s, _, _ in Ledger.move(&s, .me, 600_000_000, why: "Test funds") }
+        e.update { s, _, _ in Ledger.move(&s, 600_000_000, why: "Test funds") }
         guard case .success(let id) = e.startCompany(tradeID: trade, cityID: e.state.player.cityID) else { XCTFail("start"); throw SetupFailure("none") }
         return (e, id)
     }
@@ -38,18 +38,18 @@ final class PayrollInvoiceAndStaffTermsTests: XCTestCase {
 
     func testFinancingFeeIsItsOwnCategoryAndDraftInvoicesBecomeSent() throws {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 8)
-        e.update { s, _, _ in Ledger.move(&s, .me, 600_000_000, why: "Test funds") }
+        e.update { s, _, _ in Ledger.move(&s, 600_000_000, why: "Test funds") }
         guard case .success(let id) = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID) else { return XCTFail("start") }
         _ = e.quickSetup(companyID: id); _ = e.openCompany(companyID: id)
         for _ in 0..<100 { _ = e.nextDay() }
         let a = e.loanAssessment(kind: "biz", companyID: id)
         if a.approved {
             let amount = (a.maximum / 2 / 1000).rounded() * 1000
-            let int0 = e.state.company(id)?.books.total["int"] ?? 0
+            let int0 = e.state.company(id)?.activity.total["int"] ?? 0
             if case .approved(_, let fee, _) = e.applyForLoan(kind: "biz", amount: amount, termMonths: 36, companyID: id, documents: LoanDocuments(fullName: e.state.player.name, companyPapers: .accounts), agreed: true), fee > 0 {
-                XCTAssertEqual(e.state.company(id)?.books.total["fin"] ?? 0, fee, accuracy: 0.5)
-                XCTAssertEqual(e.state.company(id)?.books.total["int"] ?? 0, int0, accuracy: 0.5)
-                XCTAssertEqual(Books.expenses(["fin": 10]), 10, "it counts as a cost in the profit")
+                XCTAssertEqual(e.state.company(id)?.activity.total["fin"] ?? 0, fee, accuracy: 0.5)
+                XCTAssertEqual(e.state.company(id)?.activity.total["int"] ?? 0, int0, accuracy: 0.5)
+                XCTAssertEqual(PeriodTotals.expenses(["fin": 10]), 10, "it counts as a cost in the profit")
             }
         }
         func records(_ id: Int) -> [InvoiceBook.Record] { e.state.company(id).map { InvoiceBook.records($0) } ?? [] }

@@ -8,7 +8,7 @@ import Businesses
 final class NewLookEngineReadsTests: XCTestCase {
     private func game(seed: Int = 7) throws -> GameEngine {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: seed)
-        e.update { s, _, _ in Ledger.move(&s, .me, 500_000_000, why: "Test funds") }
+        e.update { s, _, _ in Ledger.move(&s, 500_000_000, why: "Test funds") }
         return e
     }
 
@@ -57,7 +57,7 @@ final class NewLookEngineReadsTests: XCTestCase {
         XCTAssertEqual(row.loanCount, 1)
         let detail = try XCTUnwrap(e.bankAccount(.company(id)))
         XCTAssertEqual(detail.loans.map(\.kind), ["biz"])
-        XCTAssertEqual(detail.balance, e.state.company(id)?.cash)
+        XCTAssertEqual(detail.balance, e.state.cash)
         XCTAssertEqual(e.bankTransactions(.company(id)).count, e.companyMovements(companyID: id).count)
         XCTAssertNil(e.bankAccount(.company(id + 999)))
         XCTAssertEqual(e.bankTransactions(.personal, limit: 4000).count, e.state.statement.count, "the personal account lists only its own lines")
@@ -102,9 +102,9 @@ final class NewLookEngineReadsTests: XCTestCase {
         let options = e.hiringSearchOptions()
         XCTAssertEqual(options.map(\.mode), [.ads, .agency])
         XCTAssertTrue(options.allSatisfy { $0.fee == 0 }, "searching costs nothing in the game today")
-        let cashBefore = e.state.company(id)!.cash
+        let cashBefore = e.state.cash
         let found = e.searchWorkers(companyID: id, role: "barista", mode: .ads)
-        XCTAssertEqual(e.state.company(id)!.cash, cashBefore)
+        XCTAssertEqual(e.state.cash, cashBefore)
         XCTAssertTrue(Hiring.applicantsFound(.ads).contains(found.count))
         let board = e.hiringBoard(companyID: id, role: "barista", personIDs: found.map(\.id))
         XCTAssertEqual(board.applicants.count, found.count)

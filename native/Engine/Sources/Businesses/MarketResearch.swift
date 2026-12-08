@@ -52,7 +52,7 @@ public enum MarketResearch {
         guard let co = s.company(companyID), co.status == .open else { return "Only an open company can order research." }
         guard let o = options(s, companyID: companyID, data: data).first(where: { $0.id == optionID }) else { return "That report is not on offer." }
         if pending(co).contains(where: { $0.optionID == optionID }) { return "That report is already on its way." }
-        if co.cash < o.cost { return "The company does not have the cash for it yet." }
+        if s.cash < o.cost { return "The company does not have the cash for it yet." }
         return nil
     }
 

@@ -12,7 +12,7 @@ final class DayDropsTests: XCTestCase {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: seed)
         var id = 0
         e.update { s, data, ctx in
-            Ledger.move(&s, .me, 500_000_000, why: "Test funds")
+            Ledger.move(&s, 500_000_000, why: "Test funds")
             if case .success(let i) = CompanySetup.create(&s, tradeID: trade, cityID: s.player.cityID, data: data, context: ctx) { id = i }
             Payments.injectCash(&s, companyID: id, amount: 300_000)
             _ = CompanySetup.quickSetup(&s, companyID: id, data: data, faithfulHiring: false)
@@ -304,10 +304,10 @@ final class DayDropsTests: XCTestCase {
         let item = try listedItem(e, id)
         setOffer(&e, DayOffer(kind: .bulkOrder, companyID: id, title: "t", detail: "d", revenue: 900, cost: 400, fee: 0, saving: 0, itemID: item.id, product: item.name, quantity: 9, unitPrice: 100))
         XCTAssertEqual(e.dayOffer?.gain, 500)
-        let before = try XCTUnwrap(e.state.company(id)).cash
+        let before = try e.state.cash
         let line = e.answerDayOffer(take: true)
         XCTAssertNotNil(line)
-        XCTAssertEqual(try XCTUnwrap(e.state.company(id)).cash - before, 500, accuracy: 0.01)
+        XCTAssertEqual(try e.state.cash - before, 500, accuracy: 0.01)
         XCTAssertNil(e.dayOffer)
     }
 
@@ -317,7 +317,7 @@ final class DayDropsTests: XCTestCase {
             var e = try GameEngine.newGame(countryCode: country, playerName: "Tester", seed: seed)
             var id = 0
             e.update { s, data, ctx in
-                Ledger.move(&s, .me, 500_000_000, why: "Test funds")
+                Ledger.move(&s, 500_000_000, why: "Test funds")
                 if case .success(let i) = CompanySetup.create(&s, tradeID: trade, cityID: s.player.cityID, data: data, context: ctx) { id = i }
                 Payments.injectCash(&s, companyID: id, amount: 300_000)
                 _ = CompanySetup.quickSetup(&s, companyID: id, data: data, faithfulHiring: false)
@@ -373,10 +373,10 @@ final class DayDropsTests: XCTestCase {
         let item = try listedItem(e, id)
         setOffer(&e, DayOffer(kind: .bulkOrder, companyID: id, title: "t", detail: "d", revenue: 900, cost: 400, itemID: item.id, product: item.name, quantity: 9, unitPrice: 100))
         e.update { s, _, _ in SalesItems.remove(&s, companyID: id, itemID: item.id) }
-        let before = try XCTUnwrap(e.state.company(id)).cash
+        let before = try e.state.cash
         let line = try XCTUnwrap(e.answerDayOffer(take: true))
         XCTAssertTrue(line.contains("no longer on sale"), line)
-        XCTAssertEqual(try XCTUnwrap(e.state.company(id)).cash, before, accuracy: 0.001)
+        XCTAssertEqual(try e.state.cash, before, accuracy: 0.001)
         XCTAssertNil(e.dayOffer)
     }
 
@@ -389,10 +389,10 @@ final class DayDropsTests: XCTestCase {
         XCTAssertTrue(DayOffers.rented(try XCTUnwrap(e.state.company(id))))
         setOffer(&e, DayOffer(kind: .cheapLease, companyID: id, title: "t", detail: "d", revenue: 0, cost: 0, fee: 50, saving: 300))
         XCTAssertEqual(e.dayOffer?.gain, 250)
-        let before = try XCTUnwrap(e.state.company(id)).cash
+        let before = try e.state.cash
         XCTAssertNotNil(e.answerDayOffer(take: true))
         let co = try XCTUnwrap(e.state.company(id))
-        XCTAssertEqual(before - co.cash, 50, accuracy: 0.01)
+        XCTAssertEqual(before - e.state.cash, 50, accuracy: 0.01)
         XCTAssertEqual(co.value("flags")["rent27"]["m"].double, 1 - DayOffers.leaseCut, accuracy: 1e-9)
         XCTAssertEqual(co.value("flags")["rent27"]["until"].int, e.state.week + DayOffers.leaseWeeks)
         XCTAssertNil(e.dayOffer)
@@ -402,10 +402,10 @@ final class DayDropsTests: XCTestCase {
         var (e, id) = try world(52)
         var plain = e
         setOffer(&e, DayOffer(kind: .pressStory, companyID: id, title: "t", detail: "d", revenue: 0, cost: 0, fee: 20, saving: 0))
-        let before = try XCTUnwrap(e.state.company(id)).cash
+        let before = try e.state.cash
         XCTAssertNotNil(e.answerDayOffer(take: true))
         XCTAssertEqual(DayLoop.pending(e.state)[id]?.press, true)
-        XCTAssertEqual(before - (try XCTUnwrap(e.state.company(id)).cash), 20, accuracy: 0.01)
+        XCTAssertEqual(before - (try e.state.cash), 20, accuracy: 0.01)
         let withPress = try playDay(&e)
         let without = try playDay(&plain)
         XCTAssertEqual(withPress.visit?.kind, .press)
@@ -426,10 +426,10 @@ final class DayDropsTests: XCTestCase {
     func testSkippingAnOfferClearsItAndCostsNothing() throws {
         var (e, id) = try world(54)
         setOffer(&e, DayOffer(kind: .bulkOrder, companyID: id, title: "t", detail: "d", revenue: 900, cost: 400, fee: 0, saving: 0))
-        let before = try XCTUnwrap(e.state.company(id)).cash
+        let before = try e.state.cash
         XCTAssertNil(e.answerDayOffer(take: false))
         XCTAssertNil(e.dayOffer)
-        XCTAssertEqual(try XCTUnwrap(e.state.company(id)).cash, before, accuracy: 0.001)
+        XCTAssertEqual(try e.state.cash, before, accuracy: 0.001)
     }
 
     func testAnOfferNeverLapsAndNoSecondOneComesWhileItWaits() throws {

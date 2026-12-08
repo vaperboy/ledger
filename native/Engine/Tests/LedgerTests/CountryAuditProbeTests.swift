@@ -16,7 +16,7 @@ final class CountryAuditProbeTests: XCTestCase {
 
     private func cafe(_ code: String, seed: Int = 5) throws -> (GameEngine, Int) {
         var e = try GameEngine.newGame(countryCode: code, playerName: "Tester", seed: seed)
-        e.update { s, _, _ in Ledger.move(&s, .me, 60_000_000, why: "Test funds") }
+        e.update { s, _, _ in Ledger.move(&s, 60_000_000, why: "Test funds") }
         guard case .success(let id) = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID) else { throw SetupFailure("no company in \(code)") }
         return (e, id)
     }
@@ -31,7 +31,7 @@ final class CountryAuditProbeTests: XCTestCase {
         XCTAssertTrue(gaps.isEmpty, "\(code) ledger gaps: \(gaps)")
         guard let co = e.state.company(id), co.status.isLive else { return }
         let equity = CompanyFigures.assets(co) - CompanyFigures.debts(co, loans: e.state.loans)
-        let profit = Books.profit(co.books.total) - (co.books.total["tax"] ?? 0)
+        let profit = PeriodTotals.profit(co.activity.total) - (co.activity.total["tax"] ?? 0)
         let funded = StartGrant.amount(e.state) - (e.state.cashFlow["co\(id)"] ?? 0)
         XCTAssertEqual(equity, funded + profit, accuracy: max(60_000, abs(profit) * 0.02), "\(code) equity \(equity) vs funded \(funded) + profit \(profit)")
     }
@@ -95,9 +95,9 @@ final class CountryAuditProbeTests: XCTestCase {
             XCTAssertEqual(quote.notice, m.monthlyWage * 12 / 52 * t.noticeWeeks * onCost, accuracy: 1, "\(c.code) notice carries the full employer on-cost")
             XCTAssertEqual(quote.severance, m.monthlyWage * 12 / 52 * t.severanceWeeks, accuracy: 1, "\(c.code) severance")
             var s = e.state
-            let before = s.company(id)!.cash
+            let before = s.cash
             Dismissal.dismiss(&s, companyID: id, staffID: pid, reason: .redundancy, data: e.data)
-            let paid = before - s.company(id)!.cash
+            let paid = before - s.cash
             XCTAssertEqual(paid, quote.total, accuracy: 3, "\(c.code) booked \(paid) vs quoted \(quote.total)")
             XCTAssertTrue(Ledger.gaps(s).isEmpty, c.code)
         }

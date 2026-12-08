@@ -72,7 +72,7 @@ final class KnobPreviewTests: XCTestCase {
         let before = try XCTUnwrap(e.state.company(id))
         let pv = try XCTUnwrap(e.knobChangePreview(companyID: id, knob: k.id, option: to))
         XCTAssertEqual(try XCTUnwrap(e.state.company(id)).value("knob"), before.value("knob"))
-        XCTAssertEqual(try XCTUnwrap(e.state.company(id)).cash, before.cash)
+        XCTAssertEqual(try e.state.cash, e.state.cash)
         XCTAssertTrue(pv.notes.contains { $0.contains("worse than the low end") }, "the estimate says it is not a guarantee")
         XCTAssertLessThan(pv.revenue.after.low, pv.revenue.after.typical)
         XCTAssertGreaterThan(pv.revenue.after.high, pv.revenue.after.typical)

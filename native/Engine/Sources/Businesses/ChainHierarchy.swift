@@ -11,7 +11,7 @@ extension ManagerModel {
         return Chains.stores(s, ch).filter { $0.id != co.id && $0.status == .open }
     }
     static func spareCash(_ s: GameState, _ c: Company, data: GameData) -> Double {
-        max(0, c.cash - weekCost(s, c, data: data) * 8 - World(state: s, data: data).currency(c).scaledPrice(20000))
+        max(0, s.cash - weekCost(s, c, data: data) * 8 - World(state: s, data: data).currency(c).scaledPrice(20000))
     }
 
     @discardableResult
@@ -31,12 +31,12 @@ extension ManagerModel {
     static func merit(_ s: GameState, _ co: Company, _ dp: Proposal) -> Int {
         let w = co.lastWeek
         let over = w.capacity > 0 ? w.demand / w.capacity : 0, u = w.utilization
-        let h = co.monthlyHistory.suffix(3)
+        let h = co.activityHistory.suffix(3)
         let prof = h.isEmpty ? 0 : h.reduce(0) { $0 + $1.profit } / 3
         switch dp.kind {
         case "eq", "veh", "space": return over >= 1.2 && u >= 0.9 ? 1 : (over < 0.95 || u < 0.75 ? -1 : 0)
         case "cut": return u < 0.5 && prof < 0 ? 1 : (u > 0.7 ? -1 : 0)
-        case "ad": return co.awareness < 20 && co.cash > 0 ? 1 : 0
+        case "ad": return co.awareness < 20 && s.cash > 0 ? 1 : 0
         default: return 0
         }
     }
@@ -150,7 +150,7 @@ extension ManagerModel {
 
     static func runOrganisation(_ s: inout GameState, _ d: JSONValue, data: GameData, context fc: FinanceContext) {
         if d["a"].string == "store" { _ = openFundedStore(&s, chainID: d["ch"].int, cityID: d["city"].string, data: data, context: fc) }
-        else if d["a"].string == "course", let i = s.companyIndex(d["co"].int), s.companies[i].cash > d["cost"].double {
+        else if d["a"].string == "course", let i = s.companyIndex(d["co"].int), s.cash > d["cost"].double {
             Payments.companyPays(&s, companyID: d["co"].int, amount: d["cost"].double, category: "oth", label: "Staff training")
             s.companies[i].quality = min(100, s.companies[i].quality + 4); s.companies[i].set("org56c", s.week)
         }
@@ -172,7 +172,7 @@ extension ManagerModel {
         for co in s.companies where co.status == .open && co.value(CompanyKey.assistant)["npc"].int != 0 && s.people[co.value(CompanyKey.assistant)["npc"].int] != nil && co.quality < 60 && Double(s.week) - (co.value("org56c").isNull ? -99 : co.num("org56c")) >= 26 {
             let cur = World(state: s, data: data).currency(co)
             let cost = cur.roundedStep(cur.scaledPrice(450) * Double(max(1, co.staff.count)), about: 100)
-            if co.cash < cost * 3 { continue }
+            if s.cash < cost * 3 { continue }
             if let i = s.companyIndex(co.id) { s.companies[i].set("org56c", s.week) }
             if co.managerID != nil, withinBudget(co, amount: cost, s, data: data) {
                 runOrganisation(&s, .object(["a": "course", "co": .number(Double(co.id)), "cost": .number(cost)]), data: data, context: fc)
@@ -185,7 +185,7 @@ extension ManagerModel {
             let id = ch["id"].int
             let regs = regionals(s)
             let cm = regs.first { $0["scope"].string == "chain:\(id)" }
-            let prof = L.allSatisfy { $0.monthlyHistory.suffix(3).count == 3 && $0.monthlyHistory.suffix(3).reduce(0) { $0 + $1.profit } > 0 }
+            let prof = L.allSatisfy { $0.activityHistory.suffix(3).count == 3 && $0.activityHistory.suffix(3).reduce(0) { $0 + $1.profit } > 0 }
             let full = L.map { ($0, $0.lastWeek.capacity > 0 ? $0.lastWeek.demand / $0.lastWeek.capacity : 0) }.sorted { $0.1 > $1.1 }
             var chm = Chains.chain(s, id: id)!
             var org = chm["org56"]; if org.isNull { org = .object([:]) }

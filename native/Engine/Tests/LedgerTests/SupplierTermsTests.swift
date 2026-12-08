@@ -163,15 +163,15 @@ final class SupplierTermsTests: XCTestCase {
         e.setSupplyPaymentTerms(companyID: hotel, input: "clean", term: "net14")
         ChainsTests.play(&e, days: 2 * 7)
         XCTAssertFalse(e.supplierInvoices(companyID: hotel).isEmpty)
-        let intBuyer0 = e.state.company(hotel)?.books.year["int"] ?? 0
-        let intSupplier0 = e.state.company(cleaning)?.books.year["int"] ?? 0
+        let intBuyer0 = e.state.company(hotel)?.activity.year["int"] ?? 0
+        let intSupplier0 = e.state.company(cleaning)?.activity.year["int"] ?? 0
         for _ in 0..<(4 * 7) {
             setCash(&e, hotel, to: -50_000_000_000)
             ChainsTests.play(&e, days: 1)
         }
         let late = e.supplierInvoices(companyID: hotel).filter { $0.lateWeeks > 0 }
         XCTAssertFalse(late.isEmpty)
-        XCTAssertGreaterThan(e.state.company(hotel)?.books.year["int"] ?? 0, intBuyer0, "the buyer books the interest as a cost")
+        XCTAssertGreaterThan(e.state.company(hotel)?.activity.year["int"] ?? 0, intBuyer0, "the buyer books the interest as a cost")
         XCTAssertGreaterThan(late.reduce(0) { $0 + $1.amount - $1.face }, 0, "late interest is added to what is owed")
         _ = intSupplier0
         XCTAssertEqual(e.state.company(hotel)?.payables["inv"] ?? 0, e.supplierInvoices(companyID: hotel).reduce(0) { $0 + $1.amount }, accuracy: 1)
@@ -203,7 +203,7 @@ final class SupplierTermsTests: XCTestCase {
             let o = s.companyIndex(owner)!
             s.companies[o].set("accts", .array([.object(["id": 9101, "name": "Slow Payers Ltd", "f": 0.3, "rel": 0, "w0": .number(Double(s.week)), "disc": 0, "t": "cleaning"])]))
         }
-        let cash0 = try XCTUnwrap(e.state.company(owner)).cash
+        let cash0 = try e.state.cash
         ChainsTests.play(&e, days: 20 * 7)
         let co = try XCTUnwrap(e.state.company(owner))
         let theirs = co.receivables.filter { $0.int("ac") == 9101 }
@@ -259,7 +259,7 @@ final class SupplierTermsTests: XCTestCase {
         ChainsTests.play(&e, days: 52 * 7)
         let all = e.state.companies.filter { $0.status.isLive }
         let inv = SupplyTerms.invoices(e.state)
-        return (all.reduce(0) { $0 + $1.cash }, Ledger.gaps(e.state).count, inv.count, inv.reduce(0) { $0 + $1.amount }, inv.filter { $0.lateWeeks > 0 }.count)
+        return (e.state.cash, Ledger.gaps(e.state).count, inv.count, inv.reduce(0) { $0 + $1.amount }, inv.filter { $0.lateWeeks > 0 }.count)
     }
 
     func testPlayAYearOnTermsAcrossSeedsCashAndBillsBehave() throws {

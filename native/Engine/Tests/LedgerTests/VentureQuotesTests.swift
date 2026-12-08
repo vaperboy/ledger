@@ -10,7 +10,7 @@ final class VentureQuotesTests: XCTestCase {
     private func rich() throws -> GameEngine {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 92)
         e.update { s, _, _ in
-            Ledger.move(&s, .me, 900_000_000, why: "Test funds")
+            Ledger.move(&s, 900_000_000, why: "Test funds")
         }
         return e
     }

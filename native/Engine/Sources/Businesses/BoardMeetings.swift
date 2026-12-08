@@ -223,7 +223,7 @@ extension ManagerModel {
         let memo = board(s, key: key)["memo"]
         var out: [BoardDecision] = []
         for c in boardCompanies(s, key: key) where c.status == .open {
-            let p3 = c.monthlyHistory.suffix(3).reduce(0.0) { $0 + $1.profit }
+            let p3 = c.activityHistory.suffix(3).reduce(0.0) { $0 + $1.profit }
             let adviser = advisor(s, c)
             func add(_ kind: String, manager: String = "", recommends: Bool, reason: String) {
                 let id = "\(kind):\(c.id)"
@@ -236,7 +236,7 @@ extension ManagerModel {
                 add("close", recommends: false, reason: p3 < 0 ? "Losses over three months. Selling it from Money may bring more than closing." : "It is profitable. Selling it from Money is kinder than closing it.")
             }
             if c.str("dp27", "none") == "none", !c.value("holders").array.isEmpty {
-                add("dividend", recommends: p3 > 0 && c.cash > p3, reason: p3 > 0 ? "It made money over three months." : "There is no profit to pay out.")
+                add("dividend", recommends: p3 > 0 && s.cash > p3, reason: p3 > 0 ? "It made money over three months." : "There is no profit to pay out.")
             }
             if let mid = c.managerID, let n = s.people[mid], c.int("ceoBlk") <= s.week {
                 add("ceo", manager: n.name, recommends: p3 < 0, reason: p3 < 0 ? "It lost money over three months." : "It made money over three months. Give them time.")

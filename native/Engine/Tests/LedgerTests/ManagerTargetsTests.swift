@@ -8,7 +8,7 @@ import Simulation
 final class ManagerTargetsTests: XCTestCase {
     private func managedCafe(seed: Int) throws -> (GameEngine, Int) {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: seed)
-        e.update { s, _, _ in Ledger.move(&s, .me, 60_000_000, why: "Test funds") }
+        e.update { s, _, _ in Ledger.move(&s, 60_000_000, why: "Test funds") }
         guard case .success(let id) = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID) else { throw SetupFailure("no company") }
         let cands = try XCTUnwrap(e.searchManagers(companyID: id))
         XCTAssertEqual(e.hireManager(personID: cands[0].id, companyID: id, monthlyWage: cands[0].askingMonthlyWage * 1.2), .ok)
@@ -45,7 +45,7 @@ final class ManagerTargetsTests: XCTestCase {
         e.update { s, d, _ in
             guard let i = s.companyIndex(id) else { return }
             s.companies[i].status = .open
-            s.companies[i].monthlyHistory = (0..<6).map { MonthRecord(monthIndex: $0 + 1, revenue: 4_000_000, profit: 400_000, cash: 1_000_000) }
+            s.companies[i].activityHistory = (0..<6).map { ActivityMonth(monthIndex: $0 + 1, revenue: 4_000_000, profit: 400_000, retained: 0) }
             while GameCalendar.isMonthEnd(week: s.week) { s.week += 1 }
             ManagerTargets.weekly(&s, data: d)
         }

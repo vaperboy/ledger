@@ -315,7 +315,7 @@ public enum RentalUnits {
             r.stock = Int(saturating: u.count.rounded()); r.capacity = u.periods; r.status = u.status
             ItemModels.put(&s, i, r)
         }
-        let wk = Books.expenses(s.companies[i].books.week), prev = s.companies[i].value(key)["exp"].double
+        let wk = PeriodTotals.expenses(s.companies[i].activity.week), prev = s.companies[i].value(key)["exp"].double
         s.companies[i].set(key, .object(["w": .number(Double(s.week)), "exp": .number(wk > 0 ? (prev > 0 ? 0.9 * prev + 0.1 * wk : wk) : prev)]))
         refreshCosts(&s, i, companyID: companyID, spec: spec, data: data)
     }

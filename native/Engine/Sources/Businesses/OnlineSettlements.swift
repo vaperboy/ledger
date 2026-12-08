@@ -97,6 +97,6 @@ public enum OnlineSettlements {
         default:
             break
         }
-        Ledger.move(&s, .me, amount, why: item.label.isEmpty ? "Online" : item.label)
+        Ledger.move(&s, amount, why: item.label.isEmpty ? "Online" : item.label)
     }
 }

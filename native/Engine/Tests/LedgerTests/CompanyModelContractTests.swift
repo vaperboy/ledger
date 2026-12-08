@@ -8,7 +8,7 @@ final class CompanyModelContractTests: XCTestCase {
     private static let moneyKeys: Set<String> = [
         "cash", "bk", "hist", "tx", "pay", "recv", "lossCarry", "lc0", "ytdP", "taxAcc", "taxDue", "taxDueW", "taxPrev",
         "capital", "inj", "sur", "ownNet", "negW", "unpaid", "wageShort", "mgrWage", "mgrBonus", "own",
-        CompanyKey.ledger, CompanyKey.dividendPolicy, CompanyKey.invoiceBook, CompanyKey.supplierFloat,
+        "led", CompanyKey.dividendPolicy, CompanyKey.invoiceBook, CompanyKey.supplierFloat,
         CompanyKey.equipmentFinance, CompanyKey.loanCallWeek
     ]
 
@@ -17,13 +17,15 @@ final class CompanyModelContractTests: XCTestCase {
         CompanyKey.vehicles, CompanyKey.vehicleStock, "staff"
     ]
 
-    private static let legacyKeysStillAllowed: Set<String> = moneyKeys.union(ownedAssetKeys)
+    private static let removedKeys: Set<String> = ["cash", "sur", "tx", "led", "bk", "hist"]
+
+    private static let legacyKeysStillAllowed: Set<String> = moneyKeys.union(ownedAssetKeys).subtracting(removedKeys)
 
     private static let weeksPlayed = 8
 
     private func newGameWithOpenCafe() throws -> GameEngine {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 2026)
-        e.update { s, _, _ in Ledger.move(&s, .me, 20_000_000, why: "Test funds") }
+        e.update { s, _, _ in Ledger.move(&s, 20_000_000, why: "Test funds") }
         guard case .success(let id) = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID, quickSetup: false) else { throw SetupFailure("could not start a company") }
         e.update { s, d, _ in _ = CompanySetup.quickSetupReport(&s, companyID: id, data: d, options: CompanySetup.SetupOptions(optionalEquipment: true)) }
         return e

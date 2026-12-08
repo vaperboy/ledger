@@ -12,7 +12,7 @@ final class MissionsReworkTests: XCTestCase {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: seed)
         var id = 0
         e.update { s, data, ctx in
-            Ledger.move(&s, .me, 80_000_000, why: "Test funds")
+            Ledger.move(&s, 80_000_000, why: "Test funds")
             if case .success(let i) = CompanySetup.create(&s, tradeID: "cafe", cityID: s.player.cityID, data: data, context: ctx) { id = i }
             let est = CompanySetup.estimate(tradeID: "cafe", cityID: s.player.cityID, size: 1, state: s, data: data)
             Payments.injectCash(&s, companyID: id, amount: (est?.total ?? 1_000_000) * 1.6 + 3_000_000)
@@ -58,7 +58,7 @@ final class MissionsReworkTests: XCTestCase {
         for t in ["q3", "emp", "mgr", "cust", "debt0"] { XCTAssertFalse(got(e, t), t) }
         e.update { s, _, _ in
             let i = s.companyIndex(id)!
-            s.companies[i].monthlyHistory = (1...3).map { MonthRecord(monthIndex: $0, revenue: 100, profit: 10, cash: 100) }
+            s.companies[i].activityHistory = (1...3).map { ActivityMonth(monthIndex: $0, revenue: 100, profit: 10, retained: 0) }
             s.companies[i].status = .open
             s.companies[i].managerID = s.companies[i].staff[0].id
             s.companies[i].set("lastW", .object(["units": 25, "rev": 100]))

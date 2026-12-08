@@ -11,7 +11,7 @@ final class DecisionsTests: XCTestCase {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 777)
         var id = 0
         e.update { s, data, ctx in
-            Ledger.move(&s, .me, 50_000_000, why: "Test funds")
+            Ledger.move(&s, 50_000_000, why: "Test funds")
             if case .success(let i) = CompanySetup.create(&s, tradeID: trade, cityID: s.player.cityID, data: data, context: ctx) { id = i }
             let est = CompanySetup.estimate(tradeID: trade, cityID: s.player.cityID, size: 1, state: s, data: data)
             Payments.injectCash(&s, companyID: id, amount: (est?.total ?? 1_000_000) * 1.6)
@@ -30,10 +30,10 @@ final class DecisionsTests: XCTestCase {
                 guard let i = s.companyIndex(id) else { return }
                 s.week = week
                 s.companies[i].openedWeek = 0
-                var b = s.companies[i].books
+                var b = s.companies[i].activity
                 b.year["cogs"] = 100_000 * Double(GameCalendar.weeksIntoYear(week: week))
                 b.month["cogs"] = 400_000
-                s.companies[i].books = b
+                s.companies[i].activity = b
                 if let c = StrategicDecisions.byID["g_volume"]?.make?(&s, i, data, ctx) { sizes.append(c["c"].double) }
             }
         }
@@ -80,7 +80,7 @@ final class DecisionsTests: XCTestCase {
         e.update { s, data, ctx in
             if let i = s.companyIndex(id) {
                 s.companies[i].reputation = 70
-                s.companies[i].monthlyHistory = (0..<12).map { MonthRecord(monthIndex: $0, revenue: 400_000, profit: 90_000, cash: 0) }
+                s.companies[i].activityHistory = (0..<12).map { ActivityMonth(monthIndex: $0, revenue: 400_000, profit: 90_000, retained: 0) }
             }
             XCTAssertTrue(CompanySale.startListing(&s, companyID: id))
             let worth = CompanySale.estimatedValue(s, companyID: id, data: data)

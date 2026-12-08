@@ -70,7 +70,7 @@ extension ManagerModel {
         var out: [BoardDecision] = []
         for c in cos where c.status == .open {
             let cur = World(state: s, data: data).currency(c)
-            let h3 = Array(c.monthlyHistory.suffix(3)), h6 = Array(c.monthlyHistory.suffix(6))
+            let h3 = Array(c.activityHistory.suffix(3)), h6 = Array(c.activityHistory.suffix(6))
             let p3 = h3.reduce(0.0) { $0 + $1.profit }, r3 = h3.reduce(0.0) { $0 + $1.revenue }
             let p6 = h6.reduce(0.0) { $0 + $1.profit }, r6 = h6.reduce(0.0) { $0 + $1.revenue }
             let loss3 = h3.count == 3 && h3.allSatisfy { $0.profit < 0 }
@@ -88,11 +88,11 @@ extension ManagerModel {
                     risk: t.risk, recommends: deep6,
                     reason: deep6 ? "Six months of losses, \(cur.short(-p6)) in all." : "Six months of small losses. It may still turn.")
             }
-            if c.str("dp27", "none") == "none", !c.value("holders").array.isEmpty, h3.count == 3, p3 > 0, c.cash > 0 {
+            if c.str("dp27", "none") == "none", !c.value("holders").array.isEmpty, h3.count == 3, p3 > 0, s.cash > 0 {
                 let t = decisionText("dividend", c)
                 add("dividend", t.title, effect: t.effect,
-                    risk: t.risk, recommends: c.cash > p3,
-                    reason: "It made \(cur.short(p3)) over three months and pays its owners nothing." + (c.cash > p3 ? "" : " Cash is thin, so I would wait."))
+                    risk: t.risk, recommends: s.cash > p3,
+                    reason: "It made \(cur.short(p3)) over three months and pays its owners nothing." + (s.cash > p3 ? "" : " Cash is thin, so I would wait."))
             }
             if let mid = c.managerID, let n = s.people[mid], loss3, s.week - c.int("mgrW0") >= 13, c.int("ceoBlk") <= s.week {
                 let director = seats(s, key: key).first { $0.role == "director" }.flatMap { s.people[$0.id] }

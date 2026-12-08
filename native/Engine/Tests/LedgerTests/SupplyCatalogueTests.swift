@@ -129,9 +129,9 @@ final class SupplyCatalogueTests: XCTestCase {
             XCTAssertTrue(Ledger.gaps(e.state).isEmpty, "\(trade): \(Ledger.gaps(e.state))")
             let co = try XCTUnwrap(e.state.company(id))
             if CustomerMix.consumerShare(try XCTUnwrap(e.data.catalog[trade])) > 0 {
-                XCTAssertGreaterThan(co.books.month["cogs"] ?? co.books.month["oth"] ?? 0, 0, "\(trade) books costs")
+                XCTAssertGreaterThan(co.activity.month["cogs"] ?? co.activity.month["oth"] ?? 0, 0, "\(trade) books costs")
             } else {
-                XCTAssertEqual(co.books.total["rev"] ?? 0, 0, accuracy: 1, "\(trade) sells only through business deals")
+                XCTAssertEqual(co.activity.total["rev"] ?? 0, 0, accuracy: 1, "\(trade) sells only through business deals")
             }
             XCTAssertTrue(e.supplyLines(companyID: id).flatMap { $0.rows }.contains { $0.weekly != nil && $0.weeklyBefore != nil }, trade)
         }

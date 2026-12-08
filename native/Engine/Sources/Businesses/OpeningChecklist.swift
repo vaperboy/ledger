@@ -24,7 +24,7 @@ public enum OpeningChecklist {
     }
 
     public static func missingCash(_ co: Company, _ bd: Trade, _ w: World) -> Double {
-        max(0, items(co, bd, w).filter { !$0.isDone }.reduce(0) { $0 + $1.cost } - max(0, co.cash))
+        max(0, items(co, bd, w).filter { !$0.isDone }.reduce(0) { $0 + $1.cost } - max(0, w.state.cash))
     }
 
     public static func initialStockCost(_ co: Company, _ bd: Trade, _ w: World) -> Double {
@@ -72,7 +72,7 @@ public enum OpeningChecklist {
         out += SpecialFamilies.checklist(co, bd, w)
         let stock = openingStockCost(co, bd, w)
         if stock > 0 {
-            let ok = co.cash >= stock
+            let ok = w.state.cash >= stock
             out.append(Item(id: "stockcash", title: "Cash for opening stock", isDone: ok,
                             detail: ok ? "Ready" : "Needs \(w.currency(co).display(stock)) in the company", cost: ok ? 0 : stock))
         }
@@ -92,7 +92,7 @@ public enum OpeningChecklist {
         }
         let stock = openingStockCost(co, bd, w)
         if stock > 0 {
-            if co.cash < stock { return .needsStockCash(stock) }
+            if s.cash < stock { return .needsStockCash(stock) }
             Payments.companyPays(&s, companyID: co.id, amount: stock, category: nil, label: "Opening stock")
             s.companies[i].inventory += stock
         }

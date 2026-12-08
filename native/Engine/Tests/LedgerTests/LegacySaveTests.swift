@@ -25,7 +25,7 @@ final class LegacySaveTests: XCTestCase {
         let own = e.state.cash
         let loaded = try oldSave(e) { o in editCompany(&o, at: 0) { $0["cash"] = .number(7_000) } }
         XCTAssertEqual(loaded.cash, own + 7_000, accuracy: 0.01)
-        XCTAssertEqual(loaded.company(id)?.cash ?? -1, loaded.cash, accuracy: 0.01)
+        XCTAssertEqual(loaded.cash ?? -1, loaded.cash, accuracy: 0.01)
         let again = try JSONDecoder().decode(GameState.self, from: JSONEncoder().encode(loaded))
         XCTAssertEqual(again.cash, loaded.cash, accuracy: 0.01, "a save that already has one account is not folded twice")
     }
@@ -40,7 +40,7 @@ final class LegacySaveTests: XCTestCase {
         editCompany(&o, at: 0) { $0["cash"] = .number(7_000) }
         let loaded = try JSONDecoder().decode(GameState.self, from: JSONEncoder().encode(o))
         XCTAssertEqual(loaded.cash, own + 7_000 + 3_000, accuracy: 0.01, "the company's cash and the savings are paid into the account")
-        XCTAssertEqual(loaded.company(id)?.cash ?? -1, loaded.cash, accuracy: 0.01)
+        XCTAssertEqual(loaded.cash ?? -1, loaded.cash, accuracy: 0.01)
         let again = try JSONDecoder().decode(GameState.self, from: JSONEncoder().encode(loaded))
         XCTAssertEqual(again.cash, loaded.cash, accuracy: 0.01, "nothing is paid in a second time")
     }

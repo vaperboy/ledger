@@ -14,7 +14,7 @@ final class AppointmentServicesTests: XCTestCase {
 
     func start(_ trade: String, weeks: Int = 2, seed: Int = 7, setup: Bool = false) throws -> (GameEngine, Int) {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: seed)
-        e.update { s, _, _ in Ledger.move(&s, .me, 60_000_000, why: "Test funds") }
+        e.update { s, _, _ in Ledger.move(&s, 60_000_000, why: "Test funds") }
         guard case .success(let id) = e.startCompany(tradeID: trade, cityID: e.state.player.cityID) else { throw SetupFailure("could not start \(trade)") }
         if setup { e.update { s, d, _ in _ = CompanySetup.quickSetup(&s, companyID: id, data: d) } }
         for _ in 0..<weeks { e.w6week() }
@@ -211,7 +211,7 @@ final class AppointmentServicesTests: XCTestCase {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: seed)
         var id = 0
         e.update { s, data, ctx in
-            Ledger.move(&s, .me, 20_000_000_000, why: "Test funds")
+            Ledger.move(&s, 20_000_000_000, why: "Test funds")
             guard case .success(let i) = CompanySetup.create(&s, tradeID: trade, cityID: s.player.cityID, data: data, context: ctx) else { return }
             id = i
             let est = CompanySetup.estimate(tradeID: trade, cityID: s.player.cityID, size: 1, state: s, data: data)
@@ -233,7 +233,7 @@ final class AppointmentServicesTests: XCTestCase {
             }
         }
         guard let co = e.state.company(id) else { return nil }
-        let h = co.monthlyHistory
+        let h = co.activityHistory
         return Result(y1: h.prefix(12).reduce(0) { $0 + $1.profit }, y2: h.dropFirst(12).prefix(12).reduce(0) { $0 + $1.profit }, status: co.status.rawValue)
     }
 

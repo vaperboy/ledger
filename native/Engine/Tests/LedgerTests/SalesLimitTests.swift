@@ -66,7 +66,7 @@ final class SalesLimitTests: XCTestCase {
 
     func testWeekHistoryKeepsWhatWasServed() throws {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 21)
-        e.update { s, _, _ in Ledger.move(&s, .me, 40_000_000, why: "Test funds") }
+        e.update { s, _, _ in Ledger.move(&s, 40_000_000, why: "Test funds") }
         guard case .success(let id) = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID) else { return XCTFail("start") }
         _ = e.quickSetup(companyID: id)
         for _ in 0..<(7 * 12) { e.nextDay() }

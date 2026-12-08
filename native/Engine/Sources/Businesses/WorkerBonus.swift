@@ -76,7 +76,7 @@ public enum WorkerBonus {
     static func monthEnd(_ s: inout GameState, _ ci: Int, hits: Int?) {
         let co = s.companies[ci]
         guard co.staff.contains(where: { level(of: $0) != nil }) else { return }
-        let profitOK = !tables.performanceNeedsProfit || (co.monthlyHistory.last.map { $0.profit >= 0 } ?? false)
+        let profitOK = !tables.performanceNeedsProfit || (co.activityHistory.last.map { $0.profit >= 0 } ?? false)
         var mean = 0.0
         var scores: [Int: Double] = [:]
         for m in co.staff { if let n = s.people[m.id] { scores[m.id] = n.skill + m.skillGain } }

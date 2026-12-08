@@ -202,7 +202,7 @@ public enum StaffingPlan {
         let crew = ManagerHiring.heads(co, role: row.role).filter { $0.noticeWeeks <= 0 }
         guard let leaver = crew.min(by: { (s.people[$0.id]?.skill ?? 0) < (s.people[$1.id]?.skill ?? 0) }),
               let quote = Dismissal.quote(s, companyID: co.id, staffID: leaver.id, reason: .redundancy, data: data),
-              co.cash > quote.total * 2 else { return false }
+              s.cash > quote.total * 2 else { return false }
         let name = s.people[leaver.id]?.name ?? "A team member"
         guard Dismissal.dismiss(&s, companyID: co.id, staffID: leaver.id, reason: .redundancy, data: data) != nil else { return false }
         write(&s, ci) { d in d[idleKey] = nil }
@@ -223,7 +223,7 @@ public enum StaffingPlan {
         let waiting = rows.filter { $0.vacancies > 0 && $0.weeksOpen >= searchWeeks(for: co) && (standing || $0.ownerSet) }.sorted { ($0.weeksOpen, $1.role) > ($1.weeksOpen, $0.role) }
         guard let row = waiting.first(where: { ManagerHiring.verdict(s, companyID: co.id, role: $0.role, target: $0.target, data: data).allowed }) else { return false }
         let wage = ManagerModel.marketWage(s, co, role: row.role, data: data)
-        guard co.cash > context.weeklyCost(co, s) * 4 + wage * 2 else {
+        guard s.cash > context.weeklyCost(co, s) * 4 + wage * 2 else {
             let p = co.value(CompanyKey.staffingPlan)
             if p["w"].isNull || s.week - p["w"].int > 8 {
                 let week = Double(s.week)

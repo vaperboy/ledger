@@ -155,7 +155,7 @@ public enum ProjectTenders {
         guard t.outcome == nil, s.week < t.closesWeek, isEligible(co), t.trade == co.type else { return .closed }
         let q = qualification(t, co, week: s.week)
         if !q.ok { return .notQualified(q.reason ?? "") }
-        if co.cash < t.bidCost { return .notEnoughCash }
+        if s.cash < t.bidCost { return .notEnoughCash }
         Payments.companyPays(&s, companyID: companyID, amount: t.bidCost, category: "oth", label: "Tender bid: \(t.title)")
         var bids = t.bids.filter { $0.companyID != companyID }
         bids.append(Bid(raw: ["co": .number(Double(companyID)), "pf": .number(priceFactor), "q": .bool(higherQuality), "w": .number(Double(s.week))]))
@@ -190,7 +190,7 @@ public enum ProjectTenders {
             for c in s.companies where isEligible(c) && c.type == t.trade && c.countryCode == t.countryCode && (t.cityID == nil || c.cityID == t.cityID)
                 && c.managerID != nil && s.people[c.managerID!] != nil && st.auto[String(c.id)]?.double != 0 {
                 if t.bid(of: c.id) != nil || !qualification(t, c, week: s.week).ok { continue }
-                if c.cash < t.bidCost * 3 { continue }
+                if s.cash < t.bidCost * 3 { continue }
                 if VolumeTenders.noRoom(t, c) { continue }
                 Payments.companyPays(&s, companyID: c.id, amount: t.bidCost, category: "oth", label: "Tender bid: \(t.title)")
                 var bids = st.list[ti].bids

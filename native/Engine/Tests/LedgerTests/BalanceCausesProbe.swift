@@ -22,7 +22,7 @@ extension BalanceCausesProbe {
         guard let spec = ProcessInfo.processInfo.environment["LEDGER_STARTUP"] else { return }
         let a = spec.split(separator: ",").map(String.init)
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: Int(ProcessInfo.processInfo.environment["LEDGER_SEED"] ?? "11")!)
-        e.update { s, _, _ in Ledger.move(&s, .me, 20_000_000_000, why: "Test funds") }
+        e.update { s, _, _ in Ledger.move(&s, 20_000_000_000, why: "Test funds") }
         let r = e.foundStartup(name: nil, sector: a[0], product: a[1], model: a[2], who: a[3], seedMultiple: Double(a[4])!)
         print("ST found:", r)
         guard let f0 = e.foundedStartups.first, let sec = StartupProducts.sector(a[0]) else { return }
@@ -37,9 +37,9 @@ extension BalanceCausesProbe {
             }
             if day % 56 == 55, let co = e.state.company(f0.companyID) {
                 let w = e.state.rest["founded"]?.array.first { $0["cid"].int == f0.companyID }?["sw16"]
-                print("ST w\(day / 7 + 1) \(co.status.rawValue) staff=\(co.staff.count) cash=\(Int(co.cash / 1000))k phase=\(w?["phase"].string ?? "-") prog=\(String(format: "%.2f", w?["prog"].double ?? 0)) cust=\(Int(w?["cust"].double ?? 0)) revW=\(Int((w?["revW"].double ?? 0) / 1000))k")
+                print("ST w\(day / 7 + 1) \(co.status.rawValue) staff=\(co.staff.count) cash=\(Int(e.state.cash / 1000))k phase=\(w?["phase"].string ?? "-") prog=\(String(format: "%.2f", w?["prog"].double ?? 0)) cust=\(Int(w?["cust"].double ?? 0)) revW=\(Int((w?["revW"].double ?? 0) / 1000))k")
             }
         }
-        if let co = e.state.company(f0.companyID) { print("ST end launchedWeek=\(launched) status=\(co.status.rawValue) cash=\(Int(co.cash / 1000))k monthly profit k:", co.monthlyHistory.map { Int($0.profit / 1000) }) }
+        if let co = e.state.company(f0.companyID) { print("ST end launchedWeek=\(launched) status=\(co.status.rawValue) cash=\(Int(e.state.cash / 1000))k monthly profit k:", co.activityHistory.map { Int($0.profit / 1000) }) }
     }
 }

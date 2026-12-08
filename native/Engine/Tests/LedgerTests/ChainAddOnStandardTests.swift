@@ -30,7 +30,7 @@ final class ChainAddOnStandardTests: XCTestCase {
             if case .refused = e.toggleKnobOption(companyID: first, knob: k.id, option: 0, on: true) {} else { XCTFail("fixed by the chain") }
             let other = (1 << 0)
             e.update { s, _, _ in
-                if let i = s.companyIndex(second) { Payments.companyPays(&s, companyID: second, amount: max(0, s.companies[i].cash - 1), category: nil) }
+                if let i = s.companyIndex(second) { Payments.companyPays(&s, companyID: second, amount: max(0, s.cash - 1), category: nil) }
                 if let i = s.companyIndex(second) { var kn = s.companies[i].value("knob"); kn[k.id] = .number(Double(mask)); s.companies[i].set("knob", kn) }
             }
             let done = e.setChainKnob(chainID: chain, knob: k.id, value: other)

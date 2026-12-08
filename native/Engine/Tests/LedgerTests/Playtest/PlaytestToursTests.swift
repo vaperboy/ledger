@@ -24,7 +24,7 @@ final class PlaytestToursTests: XCTestCase {
     func fixture(_ trade: String = "cafe", country: String = "UK", seed: Int = 5, quick: Bool = true) throws -> (GameEngine, Int) {
         var e = try GameEngine.newGame(countryCode: country, playerName: "Tour", seed: seed)
         cur = e.homeCurrency
-        e.update { s, _, _ in Ledger.move(&s, .me, cur.scaledPrice(30_000_000), why: "Test capital") }
+        e.update { s, _, _ in Ledger.move(&s, cur.scaledPrice(30_000_000), why: "Test capital") }
         guard case .success(let id) = e.startCompany(tradeID: trade, cityID: e.state.player.cityID, quickSetup: quick) else {
             XCTFail("\(tour): cannot start \(trade)"); throw CocoaError(.fileReadUnknown)
         }
@@ -54,7 +54,7 @@ final class PlaytestToursTests: XCTestCase {
     func testSetupAndOpen() throws {
         tour = "SetupAndOpen"
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tour", seed: 5); cur = e.homeCurrency
-        e.update { s, _, _ in Ledger.move(&s, .me, cur.scaledPrice(30_000_000), why: "Test capital") }
+        e.update { s, _, _ in Ledger.move(&s, cur.scaledPrice(30_000_000), why: "Test capital") }
         guard case .success(let id) = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID, quickSetup: false) else { return XCTFail("start") }
         ex(e.state.company(id)?.status == .setup, "a new company starts in setup")
         let list = e.openingChecklist(companyID: id)
@@ -152,10 +152,10 @@ final class PlaytestToursTests: XCTestCase {
         ex(offer.maximum > 0, "a trading company is offered some business loan (max \(Int(offer.maximum)))", sev: 3)
         let a = e.loanAssessment(kind: "biz", companyID: id)
         _ = a
-        let loansBefore = e.state.loans.count, cashBefore = e.state.company(id)!.cash
+        let loansBefore = e.state.loans.count, cashBefore = e.state.cash
         let amt = min(amount, offer.maximum)
         guard amt > 0 else { return }
-        let docs = LoanDocuments(fullName: e.state.player.name, incomeProof: .payslips, companyPapers: (e.state.company(id)?.monthlyHistory.count ?? 0) >= 3 ? .accounts : .registration)
+        let docs = LoanDocuments(fullName: e.state.player.name, incomeProof: .payslips, companyPapers: (e.state.company(id)?.activityHistory.count ?? 0) >= 3 ? .accounts : .registration)
         let q = e.loanApplicationQuote(kind: "biz", amount: amt, termMonths: 36, companyID: id)
         ex(q.refusal == nil, "loan quote for an amount within the offered maximum has no refusal (\(q.refusal ?? ""))")
         let r = e.applyForLoan(kind: "biz", amount: amt, termMonths: 36, companyID: id, documents: docs, agreed: true)
@@ -163,7 +163,7 @@ final class PlaytestToursTests: XCTestCase {
         ex(approved, "applyForLoan approved within the stated maximum (got \(r))")
         if approved {
             ex(e.state.loans.count == loansBefore + 1, "loan appears in the loan list")
-            ex(e.state.company(id)!.cash > cashBefore, "company cash rises by the loan")
+            ex(e.state.cash > cashBefore, "company cash rises by the loan")
             let l = e.state.loans.last!
             ex(!e.loanSchedule(loanID: l.id).isEmpty, "loan has a repayment schedule")
             ex(e.loanPayoffQuote(loanID: l.id) != nil, "payoff quote available")
@@ -190,11 +190,11 @@ final class PlaytestToursTests: XCTestCase {
             ex(!offers.isEmpty, "equipment \(n.name) has offers", sev: 2)
             if let o = offers.first {
                 let have0 = e.equipmentNeeds(companyID: id).first { $0.equipmentID == n.equipmentID }?.have ?? 0
-                let cash0 = e.state.company(id)!.cash
+                let cash0 = e.state.cash
                 let r = e.buyEquipmentItem(companyID: id, equipmentID: n.equipmentID, offer: o, quantity: 1, payment: .cash)
                 ex(r == .ok, "buyEquipmentItem with cash ok (got \(r))")
                 if r == .ok {
-                    ex(e.state.company(id)!.cash < cash0, "cash falls after buying equipment")
+                    ex(e.state.cash < cash0, "cash falls after buying equipment")
                     let have1 = e.equipmentNeeds(companyID: id).first { $0.equipmentID == n.equipmentID }?.have ?? 0
                     ex(have1 == have0 + 1, "owned count +1 (\(have0) -> \(have1))")
                     let got = e.sellAllEquipment(companyID: id, equipmentID: n.equipmentID)
@@ -234,7 +234,7 @@ final class PlaytestToursTests: XCTestCase {
         }
         _ = e.setOwnerHours(companyID: id, hours: 30)
         weeks(&e, 6)
-        ex(e.state.company(id)!.cash.isFinite, "cash finite after tour")
+        ex(e.state.cash.isFinite, "cash finite after tour")
         ex(Ledger.gaps(e.state).isEmpty, "ledger consistent", sev: 1)
     }
 
@@ -349,7 +349,7 @@ final class PlaytestToursTests: XCTestCase {
     func testLuxuryAndRewards() throws {
         tour = "LuxuryAndRewards"
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tour", seed: 5); cur = e.homeCurrency
-        e.update { s, _, _ in Ledger.move(&s, .me, cur.scaledPrice(60_000_000), why: "Test capital") }
+        e.update { s, _, _ in Ledger.move(&s, cur.scaledPrice(60_000_000), why: "Test capital") }
         let gate = e.applyForLuxuryAccess()
         _ = gate
         if let item = Luxury.categories.first?.items.first {
@@ -390,7 +390,7 @@ final class PlaytestToursTests: XCTestCase {
     func testInvestments() throws {
         tour = "Investments"
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tour", seed: 5); cur = e.homeCurrency
-        e.update { s, _, _ in Ledger.move(&s, .me, cur.scaledPrice(2_000_000), why: "Test capital") }
+        e.update { s, _, _ in Ledger.move(&s, cur.scaledPrice(2_000_000), why: "Test capital") }
         let cash0 = e.state.cash
         let sym = e.quotes(.fund).first?.symbol ?? "idx"
         let q = e.buyQuote(.fund, symbol: sym, amount: cur.scaledPrice(100_000))
@@ -425,7 +425,7 @@ final class PlaytestToursTests: XCTestCase {
         let ro = e.reopenCompany(companyID: id3)
         _ = ro
         ex(e.state.company(id3)?.status == .open || e.state.company(id3)?.status == .closed, "closed company reopens or stays closed")
-        e.update { s, _, _ in Ledger.move(&s, .me, cur.scaledPrice(80_000_000), why: "Test capital") }
+        e.update { s, _, _ in Ledger.move(&s, cur.scaledPrice(80_000_000), why: "Test capital") }
         if let code = e.leagueCountries().first?.code {
             let fr = e.foundClub(countryCode: code, allowRetired: true)
             if case .ok(let cid) = fr { weeks(&e, 20); ex(e.state.company(cid)?.status.isLive == true, "founded club keeps living for 20 weeks"); ex(e.clubSummary(companyID: cid) != nil, "club summary exists") }

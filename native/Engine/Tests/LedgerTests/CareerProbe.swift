@@ -19,8 +19,8 @@ final class CareerProbe: XCTestCase {
         for d in 1...1092 {
             e.nextDay()
             for m in e.openDecisions where !m.options.isEmpty { _ = e.answer(messageID: m.id, option: 0) }
-            if expand, d % 28 == 0, Gates.companiesOwned(e.state) < 3, e.state.companies.filter({ $0.status.isLive }).allSatisfy({ $0.cash > cur.scaledPrice(400_000) }) {
-                e.update { s, _, _ in Ledger.move(&s, .me, cur.scaledPrice(150_000), why: "Test funds") }
+            if expand, d % 28 == 0, Gates.companiesOwned(e.state) < 3, e.state.companies.filter({ $0.status.isLive }).allSatisfy({ _ in e.state.cash > cur.scaledPrice(400_000) }) {
+                e.update { s, _, _ in Ledger.move(&s, cur.scaledPrice(150_000), why: "Test funds") }
                 _ = e.startCompany(tradeID: trade, cityID: e.state.player.cityID, name: "T\(d)")
             }
             if e.state.isGameOver { broke = true; break }

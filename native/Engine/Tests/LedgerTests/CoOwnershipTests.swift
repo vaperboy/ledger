@@ -61,7 +61,7 @@ final class CoOwnershipTests: XCTestCase {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 5)
         var id = 0
         e.update { s, d, c in
-            Ledger.move(&s, .me, 900_000_000, why: "funds")
+            Ledger.move(&s, 900_000_000, why: "funds")
             if case .success(let i) = CompanySetup.create(&s, tradeID: "cafe", cityID: s.player.cityID, data: d, context: c) { id = i }
             let i = s.companyIndex(id)!
             CapTable.issue(&s, i, newShares: CapTable.sharesForPercent(50, total: CapTable.table(s.companies[i]).total), to: "Ann", paid: 1000)
@@ -77,7 +77,7 @@ final class CoOwnershipTests: XCTestCase {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 5)
         var id = 0
         e.update { s, d, c in
-            Ledger.move(&s, .me, 900_000_000, why: "funds")
+            Ledger.move(&s, 900_000_000, why: "funds")
             if case .success(let i) = CompanySetup.create(&s, tradeID: "cafe", cityID: s.player.cityID, data: d, context: c) { id = i }
             let i = s.companyIndex(id)!
             CapTable.issue(&s, i, newShares: CapTable.sharesForPercent(10, total: CapTable.table(s.companies[i]).total), to: "Ann", paid: 1000)
@@ -98,7 +98,7 @@ final class CoOwnershipTests: XCTestCase {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 5)
         var id = 0
         e.update { s, d, c in
-            Ledger.move(&s, .me, 900_000_000, why: "funds")
+            Ledger.move(&s, 900_000_000, why: "funds")
             if case .success(let i) = CompanySetup.create(&s, tradeID: "cafe", cityID: s.player.cityID, data: d, context: c) { id = i }
             let i = s.companyIndex(id)!
             CapTable.issue(&s, i, newShares: CapTable.sharesForPercent(15, total: CapTable.table(s.companies[i]).total), to: "Ann", paid: 1000)

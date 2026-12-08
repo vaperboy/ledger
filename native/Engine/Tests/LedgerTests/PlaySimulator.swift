@@ -20,10 +20,10 @@ final class PlaySimulator: XCTestCase {
         func say(_ s: String) { out += s + "\n" }
         func money(_ v: Double) -> String { String(Int(v.rounded())) }
         let co0 = try XCTUnwrap(e.state.companies.first)
-        say("NEW GAME \(trade) \(country) cash \(money(e.state.cash)) company cash \(money(co0.cash)) loans \(money(e.state.loans.reduce(0) { $0 + $1.balance }))")
+        say("NEW GAME \(trade) \(country) cash \(money(e.state.cash)) loans \(money(e.state.loans.reduce(0) { $0 + $1.balance }))")
         say("tutorial: \(e.tutorialStep.map { $0.rawValue } ?? "none")")
         for item in e.salesItems(companyID: co0.id) { say("  sells \(item.name) at \(money(item.price)) (market \(money(item.marketPrice)))") }
-        var weekStart = co0.cash
+        var weekStart = e.state.cash
         for _ in 0..<days {
             e.ensureDayCard()
             if let card = e.pendingDecision {
@@ -39,13 +39,13 @@ final class PlaySimulator: XCTestCase {
             if let offer = e.dayOffer { say("OFFER \(offer)") }
             let r = e.nextDay()
             let co = e.state.companies.first
-            say("--- week \(e.state.week) day \(e.state.day): player cash \(money(e.state.cash)) company cash \(money(co?.cash ?? 0))")
+            say("--- week \(e.state.week) day \(e.state.day): player cash \(money(e.state.cash))")
             if let d = e.dayResult {
                 say("   day: \(d.customers) customers, revenue \(money(d.revenue)), quality \(String(format: "%.2f", d.quality)), xp \(d.xp)")
                 for x in d.effects { say("   effect: \(x.line)") }
                 for x in d.drops { say("   drop: \(x)") }
             }
-            if r.completedWeek, let lw = co?.value("lastW") { say("   WEEK: customers \(money(lw["D"].double)) revenue \(money(lw["rev"].double)) cost of goods \(money(lw["cogs"].double)) cash change \(money((co?.cash ?? 0) - weekStart)) staff \(co?.staff.count ?? 0)"); weekStart = co?.cash ?? 0 }
+            if r.completedWeek, let lw = co?.value("lastW") { say("   WEEK: customers \(money(lw["D"].double)) revenue \(money(lw["rev"].double)) cost of goods \(money(lw["cogs"].double)) cash change \(money(e.state.cash - weekStart)) staff \(co?.staff.count ?? 0)"); weekStart = e.state.cash }
             if r.completedWeek {
                 for m in e.companyMovements(weeks: (e.state.week - 1)...(e.state.week - 1)) where abs(m.amount) >= 1000 { say("   moved: \(money(m.amount)) \(m.kind.rawValue) \(m.label)") }
             }

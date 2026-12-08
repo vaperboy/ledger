@@ -71,9 +71,9 @@ public enum ManagerTargets {
         }
     }
 
-    struct LastYear { var rev: Double; var profit: Double; var h: [MonthRecord] }
+    struct LastYear { var rev: Double; var profit: Double; var h: [ActivityMonth] }
     static func lastYear(_ co: Company) -> LastYear? {
-        let h = Array(co.monthlyHistory.suffix(12).filter { $0.revenue > 0 })
+        let h = Array(co.activityHistory.suffix(12).filter { $0.revenue > 0 })
         if h.count < 2 { return nil }
         let f = 12 / Double(h.count)
         return LastYear(rev: h.reduce(0) { $0 + $1.revenue } * f, profit: h.reduce(0) { $0 + $1.profit } * f, h: h)
@@ -89,7 +89,7 @@ public enum ManagerTargets {
     }
     struct Recent { var rev: Double; var profit: Double; var ann: Double; var margin: Double }
     static func recent(_ co: Company) -> Recent {
-        let h = Array(co.monthlyHistory.filter { $0.revenue > 0 }.suffix(3)), sh = shares(co)
+        let h = Array(co.activityHistory.filter { $0.revenue > 0 }.suffix(3)), sh = shares(co)
         let weights: [[Double]] = [[1], [0.4, 0.6], [0.2, 0.3, 0.5]]
         let w = weights[max(0, h.count - 1)]
         let ann = h.map { $0.revenue / max(0.02, sh[month0($0.monthIndex)]) }
@@ -131,10 +131,10 @@ public enum ManagerTargets {
         let y = record(co)["y"]
         if y.isNull { return nil }
         let now = GameCalendar.monthIndex(week: week), m0 = y["m0"].int, yr = y["yr"].int
-        let h = co.monthlyHistory.filter { $0.monthIndex >= m0 && yearOf($0.monthIndex) == yr }
-        let bm = co.books.month, inCurrent = now >= m0 && yearOf(now) == yr && !h.contains { $0.monthIndex == now }
+        let h = co.activityHistory.filter { $0.monthIndex >= m0 && yearOf($0.monthIndex) == yr }
+        let bm = co.activity.month, inCurrent = now >= m0 && yearOf(now) == yr && !h.contains { $0.monthIndex == now }
         return (h.reduce(0) { $0 + $1.revenue } + (inCurrent ? bm["rev"] ?? 0 : 0),
-                h.reduce(0) { $0 + $1.profit } + (inCurrent ? Books.profit(bm) : 0))
+                h.reduce(0) { $0 + $1.profit } + (inCurrent ? PeriodTotals.profit(bm) : 0))
     }
 
     static func compute(_ s: GameState, _ co: Company, month m: Int, data: GameData) -> JSONValue? {
@@ -179,8 +179,8 @@ public enum ManagerTargets {
 
     public static func standing(_ co: Company, week: Int) -> [Standing] {
         guard let m = current(co, week: week) else { return [] }
-        let bm = co.books.month, mp = monthPart(week: week), part = max(0.25, Double(mp.done) / Double(mp.of)), k3 = m["k3"].string
-        let L: [(String, Double, Double)] = [("rev", m["T"]["rev"].double, bm["rev"] ?? 0), ("profit", m["T"]["profit"].double, Books.profit(bm)), (k3, m["T"][k3].double, now3(co, k3))]
+        let bm = co.activity.month, mp = monthPart(week: week), part = max(0.25, Double(mp.done) / Double(mp.of)), k3 = m["k3"].string
+        let L: [(String, Double, Double)] = [("rev", m["T"]["rev"].double, bm["rev"] ?? 0), ("profit", m["T"]["profit"].double, PeriodTotals.profit(bm)), (k3, m["T"][k3].double, now3(co, k3))]
         return L.map { x in
             let (k, t, v) = x
             let pace: Bool = (k == "rating" || k == "util" || k == "aware") ? v >= t : k == "profit" ? v >= t * part - abs(t) * 0.05 : v >= t * part * 0.95
@@ -190,7 +190,7 @@ public enum ManagerTargets {
 
     static func judge(_ s: inout GameState, _ ci: Int, data: GameData) -> JSONValue? {
         let co = s.companies[ci]
-        guard let m = current(co, week: s.week), let h = co.monthlyHistory.last, h.monthIndex == m["mi"].int else { return nil }
+        guard let m = current(co, week: s.week), let h = co.activityHistory.last, h.monthIndex == m["mi"].int else { return nil }
         var t = record(co)
         let k3 = m["k3"].string, T = m["T"]
         let A: [String: Double] = ["rev": h.revenue, "profit": h.profit, k3: now3(co, k3)]

@@ -11,14 +11,14 @@ final class RentalFinanceTests: XCTestCase {
     func testSixTradesCanBeStartedAndRunWithBalancedBooks() throws {
         for t in Self.trades {
             var e = try GameEngine.newGame(countryCode: "DE", playerName: "T", seed: 91)
-            e.update { s, _, _ in Ledger.move(&s, .me, 5_000_000_000, why: "Test funds") }
+            e.update { s, _, _ in Ledger.move(&s, 5_000_000_000, why: "Test funds") }
             let est = CompanySetup.estimate(tradeID: t, cityID: e.state.player.cityID, size: 1, state: e.state, data: e.data)
             let r = e.startCompany(tradeID: t, cityID: e.state.player.cityID, allowRetired: true)
             guard case .success(let id) = r else { XCTFail("\(t) could not be started: \(r)"); continue }
             for _ in 0..<(30 * 7) { e.nextDay() }
             XCTAssertTrue(Ledger.gaps(e.state).isEmpty, "\(t): \(Ledger.gaps(e.state))")
             let co = try XCTUnwrap(e.state.company(id))
-            XCTAssertFalse(co.cash.isNaN, t)
+            XCTAssertFalse(e.state.cash.isNaN, t)
             XCTAssertTrue(co.status == .open || co.status == .setup, "\(t): \(co.status)")
             XCTAssertFalse(e.news.isEmpty && false)
         }
@@ -26,7 +26,7 @@ final class RentalFinanceTests: XCTestCase {
 
     func testPropertyCompanyBuysFirstPropertyAndEarnsRent() throws {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 5)
-        e.update { s, _, _ in Ledger.move(&s, .me, 2_000_000_000, why: "Test funds") }
+        e.update { s, _, _ in Ledger.move(&s, 2_000_000_000, why: "Test funds") }
         guard case .success(let id) = e.startCompany(tradeID: "resrent", cityID: e.state.player.cityID) else { return XCTFail() }
         let pf = try XCTUnwrap(e.propertyPortfolio(companyID: id))
         XCTAssertEqual(pf.rows.count, 1, "the standard set-up buys the first property")
@@ -42,31 +42,31 @@ final class RentalFinanceTests: XCTestCase {
 
     func testBuySellRenovateKeepBooksBalancedAndMoveCashRight() throws {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 6)
-        e.update { s, _, _ in Ledger.move(&s, .me, 5_000_000_000, why: "Test funds") }
+        e.update { s, _, _ in Ledger.move(&s, 5_000_000_000, why: "Test funds") }
         guard case .success(let id) = e.startCompany(tradeID: "comrent", cityID: e.state.player.cityID) else { return XCTFail() }
         let listings = e.propertyListings(companyID: id)
         XCTAssertEqual(listings.count, 4)
-        let cash0 = e.state.company(id)!.cash
+        let cash0 = e.state.cash
         XCTAssertEqual(e.buyProperty(companyID: id, listingIndex: 0, loanToValue: 0), .ok)
-        let paid = cash0 - e.state.company(id)!.cash
+        let paid = cash0 - e.state.cash
         XCTAssertEqual(paid, listings[0].price * 1.025, accuracy: 2, "price plus 2.5% costs")
         XCTAssertEqual(e.buyProperty(companyID: id, listingIndex: 99, loanToValue: 0), .unknown)
         let pid = e.propertyPortfolio(companyID: id)!.rows.last!.id
         let value0 = e.propertyPortfolio(companyID: id)!.rows.last!.value
         XCTAssertEqual(e.renovateProperty(companyID: id, propertyID: pid), .ok)
         XCTAssertEqual(e.propertyPortfolio(companyID: id)!.rows.last!.value, value0 * 1.015, accuracy: 1)
-        let before = e.state.company(id)!.cash
+        let before = e.state.cash
         let mortgage = e.propertyPortfolio(companyID: id)!.rows.last!.mortgage
         let net = e.sellProperty(companyID: id, propertyID: pid)
         XCTAssertEqual(net, (value0 * 1.015 * 0.975).rounded(), accuracy: 2)
-        XCTAssertEqual(e.state.company(id)!.cash - before, net - mortgage, accuracy: 2, "the sale pays off its mortgage")
+        XCTAssertEqual(e.state.cash - before, net - mortgage, accuracy: 2, "the sale pays off its mortgage")
         for _ in 0..<(6 * 7) { e.nextDay() }
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty, "\(Ledger.gaps(e.state))")
     }
 
     func testCommercialTenantsAndSaleToBuyer() throws {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 8)
-        e.update { s, _, _ in Ledger.move(&s, .me, 5_000_000_000, why: "Test funds") }
+        e.update { s, _, _ in Ledger.move(&s, 5_000_000_000, why: "Test funds") }
         guard case .success(let id) = e.startCompany(tradeID: "comrent", cityID: e.state.player.cityID) else { return XCTFail() }
         let pid = e.propertyPortfolio(companyID: id)!.rows[0].id
         let offers = e.tenantOffers(companyID: id, propertyID: pid)
@@ -76,16 +76,16 @@ final class RentalFinanceTests: XCTestCase {
         let row = e.propertyPortfolio(companyID: id)!.rows[0]
         XCTAssertEqual(row.leases.count, 1)
         XCTAssertNotEqual(row.weeklyRent, rent0)
-        let cash0 = e.state.company(id)!.cash
+        let cash0 = e.state.cash
         let net = e.sellBuilding(companyID: id, propertyID: pid, offerIndex: 0)
         XCTAssertGreaterThan(net, 0)
-        XCTAssertGreaterThan(e.state.company(id)!.cash, cash0)
+        XCTAssertGreaterThan(e.state.cash, cash0)
         XCTAssertTrue(e.propertyPortfolio(companyID: id)!.rows.isEmpty)
     }
 
     func testInsurerNeedsProductsAndVerifiedSellers() throws {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 9)
-        e.update { s, _, _ in Ledger.move(&s, .me, 5_000_000_000, why: "Test funds") }
+        e.update { s, _, _ in Ledger.move(&s, 5_000_000_000, why: "Test funds") }
         guard case .success(let id) = e.startCompany(tradeID: "insco", cityID: e.state.player.cityID, allowRetired: true) else { return XCTFail() }
         let products = e.insuranceProducts(companyID: id)
         XCTAssertEqual(products.count, 6)
@@ -106,17 +106,17 @@ final class RentalFinanceTests: XCTestCase {
 
     func testBankRunDrawsOnCentralBankAndRepays() throws {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 10)
-        e.update { s, _, _ in Ledger.move(&s, .me, 5_000_000_000, why: "Test funds") }
+        e.update { s, _, _ in Ledger.move(&s, 5_000_000_000, why: "Test funds") }
         guard case .success(let id) = e.startCompany(tradeID: "bank", cityID: e.state.player.cityID, allowRetired: true) else { return XCTFail() }
         for _ in 0..<(70 * 7) { e.nextDay() }
         e.update { s, _, _ in
             let i = s.companyIndex(id)!
             var fm = s.companies[i].value("fm")
-            let take = s.companies[i].cash * 0.99
+            let take = s.cash * 0.99
             fm["dep"] = .number(max(fm["dep"].double, take * 4)); fm["depPrev"] = fm["dep"]
             fm["book"] = .number(fm["book"].double + take * 3)
             s.companies[i].set("fm", fm)
-            Ledger.moveRaw(&s, .company(id), -take)
+            Ledger.moveRaw(&s, -take, businessID: id)
         }
         for _ in 0..<(2 * 7) { e.nextDay() }
         let facility = e.state.loans.filter { $0.companyID == id && $0.flag("cb") }
@@ -126,7 +126,7 @@ final class RentalFinanceTests: XCTestCase {
 
     func testBankWithNoCapitalLeftIsClosedByTheRegulator() throws {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 12)
-        e.update { s, _, _ in Ledger.move(&s, .me, 5_000_000_000, why: "Test funds") }
+        e.update { s, _, _ in Ledger.move(&s, 5_000_000_000, why: "Test funds") }
         guard case .success(let id) = e.startCompany(tradeID: "bank", cityID: e.state.player.cityID, allowRetired: true) else { return XCTFail() }
         for _ in 0..<(60 * 7) { e.nextDay() }
         XCTAssertEqual(e.state.company(id)?.status, .open)
@@ -143,7 +143,7 @@ final class RentalFinanceTests: XCTestCase {
 
     func testRentalAndFinanceCompaniesCountInNetWorth() throws {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 13)
-        e.update { s, _, _ in Ledger.move(&s, .me, 5_000_000_000, why: "Test funds") }
+        e.update { s, _, _ in Ledger.move(&s, 5_000_000_000, why: "Test funds") }
         let before = e.netWorth.companies
         guard case .success(let id) = e.startCompany(tradeID: "parking", cityID: e.state.player.cityID) else { return XCTFail() }
         for _ in 0..<(8 * 7) { e.nextDay() }
@@ -155,7 +155,7 @@ final class RentalFinanceTests: XCTestCase {
 
     func testFundEarnsFeesOnAssetsUnderManagement() throws {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 14)
-        e.update { s, _, _ in Ledger.move(&s, .me, 5_000_000_000, why: "Test funds") }
+        e.update { s, _, _ in Ledger.move(&s, 5_000_000_000, why: "Test funds") }
         guard case .success(let id) = e.startCompany(tradeID: "fund", cityID: e.state.player.cityID, allowRetired: true) else { return XCTFail() }
         for _ in 0..<(60 * 7) { e.nextDay() }
         let b = try XCTUnwrap(e.financeBook(companyID: id))

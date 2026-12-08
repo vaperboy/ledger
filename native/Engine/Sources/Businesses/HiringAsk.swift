@@ -22,8 +22,8 @@ public extension Hiring {
         if let co {
             let w = World(state: s, data: data)
             let monthlyPeople = EmployerCosts.company(co, state: s, data: data).totalMonthly
-            let runwayMonths = monthlyPeople > 0 ? co.cash / monthlyPeople : 6
-            let lately = co.monthlyHistory.suffix(3)
+            let runwayMonths = monthlyPeople > 0 ? s.cash / monthlyPeople : 6
+            let lately = co.activityHistory.suffix(3)
             let profit = lately.reduce(0) { $0 + $1.profit }
             if co.unpaidMonths > 0 || co.wageShortfall > 0 || co.weeksNegative > 2 {
                 f += 0.04; why.append("The company has been late with its bills, which makes the job look risky.")

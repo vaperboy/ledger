@@ -21,7 +21,7 @@ final class BalanceProbeTests: XCTestCase {
         var e = try GameEngine.newGame(countryCode: country, playerName: "T", seed: seed)
         var id = 0, invested = 0.0
         e.update { s, data, ctx in
-            Ledger.move(&s, .me, 20_000_000_000, why: "Test funds")
+            Ledger.move(&s, 20_000_000_000, why: "Test funds")
             guard case .success(let i) = CompanySetup.create(&s, tradeID: trade, cityID: s.player.cityID, data: data, context: ctx) else { return }
             id = i
             let est = CompanySetup.estimate(tradeID: trade, cityID: s.player.cityID, size: 1, state: s, data: data)
@@ -70,7 +70,7 @@ final class BalanceProbeTests: XCTestCase {
                 }
                 if ProcessInfo.processInfo.environment["LEDGER_PLAYTRACE"] != nil, day % 56 == 55, let co = e.state.company(id) {
                     let lw = co.value("lastW")
-                    print("PT \(trade) w\(day / 7 + 1) \(co.status.rawValue) staff=\(co.staff.map { $0.role }) mgr=\(co.managerID != nil) wages/mo=\(Int(co.staff.reduce(0) { $0 + $1.monthlyWage } / 1000))k mgrwage=\(Int(co.managerMonthlyWage / 1000))k size=\(co.size) cash=\(Int(co.cash / 1000))k rev/wk=\(Int(co.lastWeekRevenue / 1000))k units=\(Int(co.lastWeekUnits)) cap=\(Int(lw["cap"].double)) D=\(Int(lw["D"].double)) rep=\(Int(co.reputation)) q=\(Int(co.quality))")
+                    print("PT \(trade) w\(day / 7 + 1) \(co.status.rawValue) staff=\(co.staff.map { $0.role }) mgr=\(co.managerID != nil) wages/mo=\(Int(co.staff.reduce(0) { $0 + $1.monthlyWage } / 1000))k mgrwage=\(Int(co.managerMonthlyWage / 1000))k size=\(co.size) cash=\(Int(e.state.cash / 1000))k rev/wk=\(Int(co.lastWeekRevenue / 1000))k units=\(Int(co.lastWeekUnits)) cap=\(Int(lw["cap"].double)) D=\(Int(lw["D"].double)) rep=\(Int(co.reputation)) q=\(Int(co.quality))")
                     if let bd = e.data.catalog[co.type], day % 112 == 111 {
                         let r = CapacityModel.compute(co, bd, World(state: e.state, data: e.data))
                         print("PT   parts: \(r.parts.map { "\($0.key) have=\(String(format: "%.2f", $0.have)) cap=\(Int($0.capacity.isFinite ? $0.capacity : -1))" })")
@@ -84,8 +84,8 @@ final class BalanceProbeTests: XCTestCase {
                         if e.carDealerOrder(companyID: id, brandID: pick.brandID, modelID: pick.modelID) == .applied { have += 1 }
                     }
                 }
-                if let co = e.state.company(id), co.status.isLive, co.cash < -50_000 {
-                    let top = -co.cash + 100_000
+                if let co = e.state.company(id), co.status.isLive, e.state.cash < -50_000 {
+                    let top = -e.state.cash + 100_000
                     e.update { s, _, _ in Payments.injectCash(&s, companyID: id, amount: top) }
                     invested += top
                 }
@@ -93,15 +93,15 @@ final class BalanceProbeTests: XCTestCase {
         }
         guard let co = e.state.company(id) else { return nil }
         invested = max(invested, drawn)
-        let h = co.monthlyHistory
+        let h = co.activityHistory
         let y1 = h.prefix(12).reduce(0) { $0 + $1.profit }, y3 = h.suffix(12).reduce(0) { $0 + $1.profit }
         let v = Valuation.companyValue(co, state: e.state, trades: e.data.catalog)
         if ProcessInfo.processInfo.environment["LEDGER_PLAYTRACE"] != nil {
-            print("PT \(trade) last year books:", co.books.lastYear.sorted { $0.key < $1.key }.map { "\($0.key)=\(Int($0.value / 1000))k" })
+            print("PT \(trade) last year books:", co.activity.lastYear.sorted { $0.key < $1.key }.map { "\($0.key)=\(Int($0.value / 1000))k" })
             print("PT \(trade) monthly profit k:", h.map { Int($0.profit / 1000) })
             print("PT \(trade) notes:", e.state.inbox.filter { $0.companyID == id }.reversed().prefix(60).map { "w\($0.week) \($0.title)" })
         }
-        return Outcome(trade: trade, invested: invested, profitY1: y1, profitY3: y3, value: v, cash: co.cash, status: co.status.rawValue, staff: co.staff.count)
+        return Outcome(trade: trade, invested: invested, profitY1: y1, profitY3: y3, value: v, cash: e.state.cash, status: co.status.rawValue, staff: co.staff.count)
     }
 
     func testPrintWealthSpeedOfEveryTrade() throws {
@@ -132,7 +132,7 @@ extension BalanceProbeTests {
         var e = try GameEngine.newGame(countryCode: ProcessInfo.processInfo.environment["LEDGER_COUNTRY"] ?? "UK", playerName: "T", seed: Int(ProcessInfo.processInfo.environment["LEDGER_SEED"] ?? "11")!)
         var id = 0
         e.update { s, data, ctx in
-            Ledger.move(&s, .me, 20_000_000_000, why: "Test funds")
+            Ledger.move(&s, 20_000_000_000, why: "Test funds")
             guard case .success(let i) = CompanySetup.create(&s, tradeID: trade, cityID: s.player.cityID, data: data, context: ctx) else { return }
             id = i
             let est = CompanySetup.estimate(tradeID: trade, cityID: s.player.cityID, size: 1, state: s, data: data)
@@ -146,7 +146,7 @@ extension BalanceProbeTests {
             }
         }
         for w in 0..<156 {
-            if let co = e.state.company(id), co.status.isLive, co.cash < -50_000 { e.update { s, _, _ in Payments.injectCash(&s, companyID: id, amount: -co.cash + 100_000) } }
+            if let co = e.state.company(id), co.status.isLive, e.state.cash < -50_000 { e.update { s, _, _ in let top = -s.cash + 100_000; Payments.injectCash(&s, companyID: id, amount: top) } }
             for _ in 0..<7 { e.nextDay(); for m in e.openDecisions where m.actionID.hasPrefix("pay29") { e.answer(messageID: m.id, option: 0) } }
             guard let co = e.state.company(id) else { break }
             if w < 6 || w % 8 == 0 {
@@ -155,15 +155,15 @@ extension BalanceProbeTests {
                     let r = CapacityModel.compute(co, bd, World(state: e.state, data: e.data))
                     print("TRACE   std=\(bd.standardStaff.map { "\($0.role)x\($0.count)" }) ownerFTE=\(bd.ownerFTE) cap=\(Int(r.capacity)) parts=\(r.parts.map { "\($0.key) have=\($0.have) cap=\(Int($0.capacity.isFinite ? $0.capacity : -1))" })")
                 }
-                let b = co.monthlyHistory.last
+                let b = co.activityHistory.last
                 print("TRACE month rev=\(Int((b?.revenue ?? 0)/1000))k profit=\(Int((b?.profit ?? 0)/1000))k wages/mo=\(Int(co.staff.reduce(0) { $0 + $1.monthlyWage }/1000))k")
-                print("TRACE w\(w) \(co.status.rawValue) staff=\(co.staff.map { $0.role }) cash=\(Int(co.cash/1000))k rev=\(Int(co.lastWeekRevenue/1000))k units=\(Int(co.lastWeekUnits)) cap=\(Int(lw["cap"].double)) D=\(Int(lw["D"].double)) aw=\(Int(co.awareness)) rep=\(Int(co.reputation)) q=\(Int(co.quality)) sat=\(Int(co.num("sat")))")
+                print("TRACE w\(w) \(co.status.rawValue) staff=\(co.staff.map { $0.role }) cash=\(Int(e.state.cash/1000))k rev=\(Int(co.lastWeekRevenue/1000))k units=\(Int(co.lastWeekUnits)) cap=\(Int(lw["cap"].double)) D=\(Int(lw["D"].double)) aw=\(Int(co.awareness)) rep=\(Int(co.reputation)) q=\(Int(co.quality)) sat=\(Int(co.num("sat")))")
                 if co.status == .setup { print("TRACE   checklist:", e.openingChecklist(companyID: id).filter { !$0.isDone }.map { "\($0.title): \($0.detail)" }) }
             }
         }
         if let co = e.state.company(id), let bd = e.data.catalog[co.type] {
-            let y = co.books.lastYear
-            print("TRACE monthly profit k:", co.monthlyHistory.map { Int($0.profit / 1000) })
+            let y = co.activity.lastYear
+            print("TRACE monthly profit k:", co.activityHistory.map { Int($0.profit / 1000) })
             print("TRACE last year books:", y.sorted { $0.key < $1.key }.map { "\($0.key)=\(Int($0.value / 1000))k" })
             print("TRACE calib: normalDemand=\(Int(bd.normalDemand)) cap=\(Int(bd.normalCapacity)) F=\(Int(bd.weeklyFixedCosts)) vc=\(bd.variableCostShare) margin=\(bd.margin) ticket=\(bd.ticket) size=\(co.size)")
         }
@@ -217,7 +217,7 @@ final class BalanceGuardTests: XCTestCase {
             var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 5)
             var id = 0
             e.update { s, data, ctx in
-                Ledger.move(&s, .me, 50_000_000, why: "Test funds")
+                Ledger.move(&s, 50_000_000, why: "Test funds")
                 guard case .success(let i) = CompanySetup.create(&s, tradeID: t, cityID: s.player.cityID, data: data, context: ctx) else { return }
                 id = i
                 let est = CompanySetup.estimate(tradeID: t, cityID: s.player.cityID, size: 1, state: s, data: data)
@@ -234,7 +234,7 @@ final class BalanceGuardTests: XCTestCase {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 6)
         var id = 0
         e.update { s, data, ctx in
-            Ledger.move(&s, .me, 50_000_000, why: "Test funds")
+            Ledger.move(&s, 50_000_000, why: "Test funds")
             guard case .success(let i) = CompanySetup.create(&s, tradeID: "cafe", cityID: s.player.cityID, data: data, context: ctx) else { return }
             id = i
             Payments.injectCash(&s, companyID: id, amount: 3_000_000)
@@ -255,7 +255,7 @@ extension BalanceProbeTests {
             var multiples: [Double] = []
             for seed in [31, 32, 33, 34, 35] {
                 var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: seed)
-                e.update { s, _, _ in Ledger.move(&s, .me, 100_000_000, why: "Test funds") }
+                e.update { s, _, _ in Ledger.move(&s, 100_000_000, why: "Test funds") }
                 let syms = e.quotes(kind).map { $0.symbol }
                 for sym in syms { _ = e.buyInvestment(kind, symbol: sym, amount: 1_000_000) }
                 let start = Dictionary(uniqueKeysWithValues: e.quotes(kind).map { ($0.symbol, $0.value) })

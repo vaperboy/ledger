@@ -52,7 +52,7 @@ public extension GameEngine {
             if Chains.all(s).contains(where: { $0["id"].int != chainID && $0["name"].string.lowercased() == n.lowercased() }) { r = .nameTaken; return }
             let stores = Chains.stores(s, ch)
             func cost(_ c: Company) -> Double { jsRound(ctx.currency(c.countryCode, s).scaledPrice(40000) * c.size / 1000) * 1000 }
-            if stores.contains(where: { $0.cash < cost($0) }) { r = .notEnoughCash; return }
+            if stores.contains(where: { s.cash < cost($0) }) { r = .notEnoughCash; return }
             let old = ch["name"].string
             ch["name"] = .string(n)
             var log = ch["nameLog"].array ?? []

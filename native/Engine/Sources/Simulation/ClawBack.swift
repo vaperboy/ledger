@@ -7,8 +7,7 @@ public enum ClawBack {
     public static let windowMonths = 12
     public static let repayMonths = 36
 
-    static func mark(_ r: inout MonthRecord, _ co: Company, loans: [Loan]) {
-        r.set("sur", co.retainedCash)
+    static func mark(_ r: inout ActivityMonth, _ co: Company, loans: [Loan]) {
         r.set("insol", CompanyFigures.debts(co, loans: loans) > max(0, CompanyFigures.assets(co)) + 0.5)
     }
 
@@ -16,18 +15,18 @@ public enum ClawBack {
         let now = GameCalendar.monthIndex(week: s.week)
         var before = 0.0
         var taken = 0.0
-        for r in co.monthlyHistory where r.raw["sur"] != nil {
-            let v = r.num("sur")
-            if r.monthIndex > now - windowMonths, r.flag("insol") { taken += v - before }
+        for r in co.activityHistory {
+            let v = r.retained
+            if r.monthIndex > now - windowMonths, r.insolvent { taken += v - before }
             before = v
         }
-        taken += co.retainedCash - before
+        taken += co.activity.retained - before
         return max(0, taken)
     }
 
     public static func borrowedStillHeld(_ s: GameState, _ co: Company) -> Double {
         let owed = s.loans.filter { $0.companyID == co.id && !$0.isGuaranteed }.reduce(0) { $0 + $1.balance }
-        return max(0, min(co.retainedCash, owed))
+        return max(0, min(co.activity.retained, owed))
     }
 
     @discardableResult

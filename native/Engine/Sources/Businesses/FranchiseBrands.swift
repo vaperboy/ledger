@@ -514,9 +514,8 @@ public enum FranchiseBrands {
         s.companies[i].set(CompanyKey.documents, docs)
         let g = setupGrant(s, companyIndex: i, terms: t, data: data)
         if g > 0 {
-            Ledger.moveRaw(&s, .company(id), g)
+            Ledger.moveRaw(&s, g, businessID: id)
             s.companies[i].injectedCapital += g
-            s.companies[i].addTransaction(week: s.week, amount: g, label: "Franchisor setup support: \(b.name)")
             var f = s.companies[i].value(CompanyKey.flags); f["fbGrant"] = .number(g); s.companies[i].set(CompanyKey.flags, f)
         }
     }

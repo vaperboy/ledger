@@ -11,9 +11,10 @@ public struct GameState: Codable, Equatable, Sendable {
     public var day: Int
     public var homeCountryCode: String
     public var player: Player
-    public package(set) var cash: Double { didSet { if cash != oldValue { mirrorCash() } } }
+    public package(set) var cash: Double
     public var openingCash: Double
     public var cashFlow: [String: Double]
+    public var books: PlayerBooks
     public var loans: [Loan]
     public var credit: Double
     public var overdraftLimit: Double
@@ -50,7 +51,6 @@ public struct GameState: Codable, Equatable, Sendable {
         week = take("week").int
         day = take("day").int
         homeCountryCode = take("country").string
-        let pooled = take("pool") == .bool(true)
         let oldSavings = max(0, take("sav")["bal"].double)
         var playerRaw: [String: JSONValue] = take("player").object
         playerRaw.removeValue(forKey: "age")
@@ -58,6 +58,7 @@ public struct GameState: Codable, Equatable, Sendable {
         cash = take("cash").double
         openingCash = take("cash0").double
         cashFlow = take("flow").object.mapValues { $0.double }
+        books = PlayerBooks(json: take("books"))
         loans = take("loans").array.map { Loan(raw: $0.object) }
         credit = take("credit").double
         overdraftLimit = take("overdraftLimit").double
@@ -76,12 +77,10 @@ public struct GameState: Codable, Equatable, Sendable {
         gameOver = take("over")
         rest = o
         if !histRest.isEmpty { rest["hist"] = .object(histRest) }
-        if !pooled { cash += companies.reduce(0) { $0 + $1.cash } }
         if oldSavings > 0 { cash += oldSavings; openingCash += oldSavings }
         dissolveHoldings()
         retireStartupStakes()
         dropFinanceManagers()
-        mirrorCash()
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -99,9 +98,9 @@ public struct GameState: Codable, Equatable, Sendable {
         o["country"] = .string(homeCountryCode)
         o["player"] = .object(player.raw)
         o["cash"] = .number(cash)
-        o["pool"] = .bool(true)
         o["cash0"] = .number(openingCash)
         o["flow"] = .object(cashFlow.mapValues { .number($0) })
+        o["books"] = books.json
         o["loans"] = .array(loans.map { .object($0.raw) })
         o["credit"] = .number(credit)
         o["overdraftLimit"] = .number(overdraftLimit)
@@ -118,10 +117,6 @@ public struct GameState: Codable, Equatable, Sendable {
         o["over"] = gameOver
         var c = encoder.singleValueContainer()
         try c.encode(o)
-    }
-
-    package mutating func mirrorCash() {
-        for i in companies.indices { companies[i].cash = cash }
     }
 
     public func company(_ id: Int) -> Company? { companies.first { $0.id == id } }

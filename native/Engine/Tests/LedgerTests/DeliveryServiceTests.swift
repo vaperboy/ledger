@@ -53,14 +53,14 @@ final class DeliveryServiceTests: XCTestCase {
         XCTAssertEqual(dl.current?.kind, .outside)
         XCTAssertGreaterThan(dl.yearlySpend ?? 0, 0)
         XCTAssertEqual(e.switchSupplier(companyID: r, input: "deliv", to: .ownCompany(courier, mode: "mkt")), .ok)
-        let cash0 = e.state.company(courier)!.cash
+        let cash0 = e.state.cash
         ChainsTests.play(&e, days: 28)
         let link = try XCTUnwrap(IntercompanySupply.link(e.state, buyer: r, kind: "deliv"))
         XCTAssertGreaterThan(link.lastSpend, 0)
         let fill = IntercompanySupply.deliveryFill(e.state, buyer: e.state.company(r)!, way: way)
         XCTAssertGreaterThanOrEqual(fill, rel)
         XCTAssertLessThanOrEqual(fill, 1)
-        XCTAssertNotEqual(e.state.company(courier)!.cash, cash0)
+        XCTAssertNotEqual(e.state.cash, cash0)
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty, "\(Ledger.gaps(e.state))")
         deliveryOn(&e, r, on: false)
         ChainsTests.play(&e, days: 14)

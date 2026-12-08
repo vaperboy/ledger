@@ -10,7 +10,7 @@ final class BalanceAuditTests: XCTestCase {
     private func exchangeGame() throws -> GameEngine {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 5, story: .fresh, tradeID: "kiosk")
         e.update { s, _, _ in
-            Ledger.move(&s, .me, 5_000_000, why: "Test funds")
+            Ledger.move(&s, 5_000_000, why: "Test funds")
             var b = ExchangeBook(s)
             PublicExchange.ensureServerStocks(s, &b)
             b.write(to: &s)
@@ -173,9 +173,9 @@ final class BalanceAuditTests: XCTestCase {
     func testASaleToAnOutsideBuyerKeepsAThinMarginAndNeverBeatsCapacity() throws {
         var e = try GameEngine.showcase(days: 45)
         let sup = try XCTUnwrap(e.state.companies.first { $0.status == .open }?.id)
-        let s0 = e.state.company(sup)?.cash ?? 0
+        let s0 = e.state.cash
         e.update { s, _, _ in _ = SupplyMarketBooks.settleSupply(&s, supplierCompanyID: sup, buyerCompanyID: nil, units: 10, unitPrice: 100, unitCost: 1) }
-        XCTAssertLessThanOrEqual((e.state.company(sup)?.cash ?? 0) - s0, 10 * 100 * (1 - SupplyMarketBooks.standInCostShare) + 1)
+        XCTAssertLessThanOrEqual(e.state.cash - s0, 10 * 100 * (1 - SupplyMarketBooks.standInCostShare) + 1)
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty, "\(Ledger.gaps(e.state))")
     }
 

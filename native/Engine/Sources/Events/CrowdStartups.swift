@@ -71,8 +71,7 @@ public enum CrowdStartups {
         let released = CrowdStartupRules.reachMilestone(&st, today: today)
         guard released > 0, let cid = st.companyID, let i = s.companyIndex(cid) else { return released }
         let pct = st.investments.filter { $0.stage == stage && $0.released }.reduce(0.0) { $0 + $1.percent }
-        Ledger.moveRaw(&s, .company(cid), released)
-        s.companies[i].addTransaction(week: s.week, amount: released, label: "Investors' money released: \(CrowdStartupRules.stageNames[stage].lowercased())")
+        Ledger.moveRaw(&s, released, businessID: cid)
         let total = CapTable.table(s.companies[i]).total
         CapTable.issue(&s, i, newShares: CapTable.sharesForPercent(min(pct, 49), total: total), to: "Crowd investors (\(CrowdStartupRules.stageNames[stage].lowercased()))", paid: released)
         let own = s.companies[i].ownership
@@ -84,8 +83,7 @@ public enum CrowdStartups {
     public static func bookRelease(_ s: inout GameState, companyID cid: Int, amount: Double, percent: Double, stage: Int, name: String) -> Bool {
         guard amount > 0, let i = s.companyIndex(cid), s.companies[i].status.isLive else { return false }
         let label: String = "Investors' money released: \(CrowdStartupRules.stageNames[min(max(0, stage), 2)].lowercased())"
-        Ledger.moveRaw(&s, .company(cid), amount)
-        s.companies[i].addTransaction(week: s.week, amount: amount, label: label)
+        Ledger.moveRaw(&s, amount, businessID: cid)
         if percent > 0 {
             let total = CapTable.table(s.companies[i]).total
             CapTable.issue(&s, i, newShares: CapTable.sharesForPercent(min(percent, 49), total: total),

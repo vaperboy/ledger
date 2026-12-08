@@ -55,7 +55,7 @@ public extension Luxury {
         if GameCalendar.isYearEnd(week: s.week) {
             for x in record(s) where x["co"].int != 0 {
                 guard let it = item(x["k"].string), let ci = s.companyIndex(x["co"].int) else { continue }
-                let rev = s.companies[ci].books.year["rev"] ?? 0
+                let rev = s.companies[ci].activity.year["rev"] ?? 0
                 if rev < x["price"].double * 1.5 && s.random.chance(0.35) {
                     let dep = book["depreciation"][it.category].isNull ? book["depreciation"]["default"].double : book["depreciation"][it.category].double
                     let fine = roundTo(x["price"].double * dep * 0.5, step: 1000)

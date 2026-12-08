@@ -26,9 +26,9 @@ enum SpecialEvents {
                 Misconduct.investigate(&s, i, data: data, context: fc, cause: "A tax audit found irregularities", kinds: ["tax", "bank"])
                 return true
             }
-            let y = co.books.year
+            let y = co.activity.year
             let weekOfYear = max(8, Double(GameCalendar.date(week: s.week).month * 4 + 1))
-            let yearProfit = max(0, (y["rev"] ?? 0) - Books.expenses(y)) * (52 / weekOfYear)
+            let yearProfit = max(0, (y["rev"] ?? 0) - PeriodTotals.expenses(y)) * (52 / weekOfYear)
             let aq = 0.45
             let err = 0.15
             let authority = fc.country(of: co, s).pack["authorities"]["tax"].string

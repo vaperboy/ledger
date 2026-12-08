@@ -251,9 +251,9 @@ extension ManagerModel {
         var sections: [(String, [(String, String)])] = []
         var score = 0.0
         if c.isManager {
-            let h = co.monthlyHistory, mi = GameCalendar.monthIndex(week: co.int(CompanyKey.managerStartWeek))
+            let h = co.activityHistory, mi = GameCalendar.monthIndex(week: co.int(CompanyKey.managerStartWeek))
             let bef = Array(h.filter { $0.monthIndex < mi }.suffix(3)), aft = Array(h.filter { $0.monthIndex >= mi }.suffix(3))
-            func av(_ L: [MonthRecord], _ f: (MonthRecord) -> Double) -> Double? { L.isEmpty ? nil : L.reduce(0) { $0 + f($1) } / Double(L.count) }
+            func av(_ L: [ActivityMonth], _ f: (ActivityMonth) -> Double) -> Double? { L.isEmpty ? nil : L.reduce(0) { $0 + f($1) } / Double(L.count) }
             let rb = av(bef) { $0.revenue }, ra = av(aft) { $0.revenue }, pb = av(bef) { $0.profit }, pa = av(aft) { $0.profit }
             sections.append(("Results", [("Revenue before", rb.map { cur.short($0) } ?? "-"), ("Revenue now", ra.map { cur.short($0) } ?? "-"), ("Profit before", pb.map { cur.short($0) } ?? "-"), ("Profit now", pa.map { cur.short($0) } ?? "-"),
                                           ("Customer rating", NumberStyle.home.number(Pricing.rating(co), decimals: 1)), ("Staff mood", mood(co) < 40 ? "Unhappy" : mood(co) < 60 ? "Uneasy" : mood(co) < 80 ? "Content" : "Happy"), ("Staff", "\(co.staff.count) people")]))
@@ -317,8 +317,8 @@ extension ManagerModel {
                 offerManagerCandidate(&s, need: need, bd: bd, from: n, data: data)
             }
             guard GameCalendar.isMonthEnd(week: s.week) else { continue }
-            let bad = L.filter { ($0.monthlyHistory.last?.profit ?? 0) < 0 }
-            let lines = L.prefix(8).map { c -> String in let h = c.monthlyHistory.last; let cu = World(state: s, data: data).currency(c)
+            let bad = L.filter { ($0.activityHistory.last?.profit ?? 0) < 0 }
+            let lines = L.prefix(8).map { c -> String in let h = c.activityHistory.last; let cu = World(state: s, data: data).currency(c)
                 return "\(c.name): revenue \(cu.short(h?.revenue ?? 0)), profit \(cu.short(h?.profit ?? 0))" + (c.managerID == nil ? " (no manager)" : "") }
             s.addMessage(kind: "info", from: n.name, title: "Monthly report from your \(n.value("k11")["t"].string.isEmpty ? "manager" : n.value("k11")["t"].string.lowercased())", body: lines.isEmpty ? "Nothing to report." : lines.joined(separator: "\n"), tone: bad.isEmpty ? "n" : "bad", status: "done", sev: 1)
         }

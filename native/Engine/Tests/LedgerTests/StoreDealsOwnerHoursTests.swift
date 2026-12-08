@@ -8,7 +8,7 @@ import Finance
 final class StoreDealsOwnerHoursTests: XCTestCase {
     private func game(seed: Int = 7) throws -> GameEngine {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: seed)
-        e.update { s, _, _ in Ledger.move(&s, .me, 500_000_000, why: "Test funds") }
+        e.update { s, _, _ in Ledger.move(&s, 500_000_000, why: "Test funds") }
         return e
     }
 
@@ -64,9 +64,9 @@ final class StoreDealsOwnerHoursTests: XCTestCase {
         XCTAssertEqual(q.goods, shown, accuracy: 0.5)
         let deal = e.equipmentDeal(equipmentID: item.equipmentID, vendorID: offer.vendorID)
         if deal.kind == .blackFriday { XCTAssertLessThan(shown, shown0 * 0.95) }
-        let cash0 = try XCTUnwrap(e.state.company(id)?.cash)
+        let cash0 = try XCTUnwrap(e.state.cash)
         guard case .placed = e.placeStoreOrder(companyID: id, lines: [line], delivery: .standard, receiptCompanyID: id) else { return XCTFail("not placed") }
-        XCTAssertEqual(try XCTUnwrap(e.state.company(id)?.cash), cash0 - q.chargeNow, accuracy: 1)
+        XCTAssertEqual(try XCTUnwrap(e.state.cash), cash0 - q.chargeNow, accuracy: 1)
         let n0 = e.state.company(id)?.value("eq")[item.equipmentID]["n"].double ?? 0
         for _ in 0..<(q.days + 1) { _ = e.nextDay() }
         XCTAssertGreaterThan(e.state.company(id)?.value("eq")[item.equipmentID]["n"].double ?? 0, n0)
@@ -98,7 +98,7 @@ final class StoreDealsOwnerHoursTests: XCTestCase {
         XCTAssertEqual(offers.map { $0.photoSlot }, e.placeOffers().map { $0.photoSlot })
         let de = try GameEngine.newGame(countryCode: "DE", playerName: "T", seed: 7)
         var d2 = de
-        d2.update { s, _, _ in Ledger.move(&s, .me, 500_000_000, why: "Test funds") }
+        d2.update { s, _, _ in Ledger.move(&s, 500_000_000, why: "Test funds") }
         let id2 = try cafe(&d2)
         XCTAssertTrue(d2.placeOffers().contains { $0.title.contains("stra") || $0.title.contains("weg") || $0.title.contains("allee") || $0.title.contains("platz") || $0.title.hasPrefix("Unit") }, "German street style")
         _ = id2

@@ -9,7 +9,7 @@ import Simulation
 final class FixedTermTests: XCTestCase {
     private func shop(seed: Int = 5) throws -> (GameEngine, Int) {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: seed)
-        e.update { s, _, _ in Ledger.move(&s, .me, 80_000_000, why: "Test funds") }
+        e.update { s, _, _ in Ledger.move(&s, 80_000_000, why: "Test funds") }
         guard case .success(let id) = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID) else { throw SetupFailure("no company") }
         var days = 0
         while e.state.company(id)?.status != .open, days < 60 * 7 { e.nextDay(); days += 1 }
@@ -96,12 +96,12 @@ final class FixedTermTests: XCTestCase {
         let msg = try XCTUnwrap(e.openDecisions.first { $0.actionID == FixedTerm.action })
         XCTAssertGreaterThan(e.openDecisions.count, msgs)
         XCTAssertTrue(e.answer(messageID: msg.id, option: 1))
-        let cash0 = e.state.company(id)!.cash, paid0 = e.state.company(id)!.books.week["wages"] ?? 0
+        let cash0 = e.state.cash, paid0 = e.state.company(id)!.activity.week["wages"] ?? 0
         e.update { s, d, _ in s.week += 3; FixedTerm.weekly(&s, data: d) }
         XCTAssertNil(member(e, id, pid), "gone on the date")
         XCTAssertEqual(e.state.people[pid]?.employerID, 0)
-        XCTAssertEqual(e.state.company(id)!.cash, cash0, accuracy: 1e-9, "nothing owed")
-        XCTAssertEqual(e.state.company(id)!.books.week["wages"] ?? 0, paid0, accuracy: 1e-9)
+        XCTAssertEqual(e.state.cash, cash0, accuracy: 1e-9, "nothing owed")
+        XCTAssertEqual(e.state.company(id)!.activity.week["wages"] ?? 0, paid0, accuracy: 1e-9)
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
     }
 

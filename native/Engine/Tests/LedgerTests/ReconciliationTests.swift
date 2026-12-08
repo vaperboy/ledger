@@ -9,7 +9,7 @@ import Simulation
 final class ReconciliationTests: XCTestCase {
     private func firm(_ code: String = "UK", trade: String = "cafe", seed: Int = 31, days: Int = 14) throws -> (GameEngine, Int) {
         var e = try GameEngine.newGame(countryCode: code, playerName: "Tester", seed: seed)
-        e.update { s, _, _ in Ledger.move(&s, .me, 400_000_000, why: "Test funds") }
+        e.update { s, _, _ in Ledger.move(&s, 400_000_000, why: "Test funds") }
         guard case .success(let id) = e.startCompany(tradeID: trade, cityID: e.state.player.cityID) else { throw SetupFailure("no company") }
         _ = e.quickSetup(companyID: id)
         _ = e.openCompany(companyID: id)
@@ -73,7 +73,7 @@ final class ReconciliationTests: XCTestCase {
         let nw = e.netWorth
         XCTAssertEqual(nw.total, nw.personal + nw.crypto + nw.funds + nw.companies + nw.luxury - nw.debt - nw.pendingTax, accuracy: max(1, abs(nw.total) * 0.001), "total is the sum of its parts")
         let before = nw.total
-        e.update { s, _, _ in Ledger.move(&s, .me, -10_000_000, why: "Into company"); Ledger.moveRaw(&s, .company(id), 10_000_000) }
+        e.update { s, _, _ in Ledger.move(&s, -10_000_000, why: "Into company"); Ledger.moveRaw(&s, 10_000_000, businessID: id) }
         let after = e.netWorth
         XCTAssertEqual(after.total, before, accuracy: 10_000_000 * 0.35, "the company's value rises by about what the owner's cash fell by, not twice it or not at all")
         XCTAssertEqual(after.personal, nw.personal, accuracy: 1)
@@ -115,7 +115,7 @@ final class ReconciliationTests: XCTestCase {
 
     func testANewCompanyStartsEmptyAndPricingStaysInRange() throws {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 41)
-        e.update { s, _, _ in Ledger.move(&s, .me, 800_000_000, why: "Test funds") }
+        e.update { s, _, _ in Ledger.move(&s, 800_000_000, why: "Test funds") }
         let city = e.state.player.cityID
         let plan = try XCTUnwrap(e.newCompanyPlan(tradeID: "grocery", cityID: city, size: 1))
         guard case .success(let out) = e.startCompanyChoosingPremises(tradeID: "grocery", cityID: city, size: 1, name: nil, pick: nil, choices: SetupChoices(stock: .none)) else { return XCTFail("start") }
@@ -131,7 +131,7 @@ final class ReconciliationTests: XCTestCase {
 
     func testFranchiseApplyAndSignKeepTheBooksBalanced() throws {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 43)
-        e.update { s, _, _ in Ledger.move(&s, .me, 500_000_000, why: "Test funds") }
+        e.update { s, _, _ in Ledger.move(&s, 500_000_000, why: "Test funds") }
         guard let b = e.franchiseBrands().first else { throw SetupFailure("no brand") }
         _ = e.applyToFranchiseBrand(b.id)
         balanced(e, "franchise application")

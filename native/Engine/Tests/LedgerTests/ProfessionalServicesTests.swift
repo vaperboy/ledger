@@ -12,7 +12,7 @@ final class ProfessionalServicesTests: XCTestCase {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: seed)
         var id = 0
         e.update { s, data, ctx in
-            Ledger.move(&s, .me, 20_000_000_000, why: "Test funds")
+            Ledger.move(&s, 20_000_000_000, why: "Test funds")
             guard case .success(let i) = CompanySetup.create(&s, tradeID: trade, cityID: s.player.cityID, data: data, context: ctx) else { return }
             id = i
             let est = CompanySetup.estimate(tradeID: trade, cityID: s.player.cityID, size: 1, state: s, data: data)
@@ -78,7 +78,7 @@ final class ProfessionalServicesTests: XCTestCase {
             for _ in 0..<6 { week(&a, ia, withItems: false); week(&b, ib, withItems: true) }
             let la = a.state.company(ia)!.value("lastW"), lb = b.state.company(ib)!.value("lastW")
             XCTAssertEqual(la["rev"].double, lb["rev"].double, accuracy: max(1, la["rev"].double * 1e-9), "\(t): the new items do not move revenue")
-            XCTAssertEqual(a.state.company(ia)!.cash, b.state.company(ib)!.cash, accuracy: 1, "\(t): nor cash")
+            XCTAssertEqual(a.state.cash, b.state.cash, accuracy: 1, "\(t): nor cash")
             XCTAssertTrue(Ledger.gaps(b.state).isEmpty, t)
             let co = b.state.company(ib)!
             let rows = b.salesItems(companyID: ib)
@@ -210,13 +210,13 @@ final class ProfessionalServicesTests: XCTestCase {
         for t in Self.trades {
             var (a, ia) = try start(t, seed: 11); var (b, ib) = try start(t, seed: 11)
             e_prepare(&b, ib)
-            let c0a = a.state.company(ia)!.cash
+            let c0a = a.state.cash
             var revA = 0.0, revB = 0.0
             for _ in 0..<104 {
                 week(&a, ia, withItems: false); week(&b, ib, withItems: true)
                 revA += a.state.company(ia)!.value("lastW")["rev"].double; revB += b.state.company(ib)!.value("lastW")["rev"].double
             }
-            let ca = a.state.company(ia)!.cash, cb = b.state.company(ib)!.cash
+            let ca = a.state.cash, cb = b.state.cash
             print("PROFESSIONAL probe \(t): cash change before \(Int(ca - c0a)), after \(Int(cb - c0a)); revenue before \(Int(revA)), after \(Int(revB)); status \(b.state.company(ib)!.status)")
             XCTAssertEqual(ca, cb, accuracy: max(1, abs(ca) * 1e-9), "\(t): the withItems moves no money")
             XCTAssertEqual(revA, revB, accuracy: max(1, revA * 1e-9), t)

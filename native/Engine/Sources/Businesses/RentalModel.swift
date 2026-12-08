@@ -103,7 +103,7 @@ public enum RentalModel {
         let price = L.price, fee = price * 0.025
         let loan = homeCurrency(World(state: s, data: data)).roundedStep(price * ltv, about: 1000)
         let down = price - loan + fee
-        if s.companies[i].cash < down + reserve { return .notEnoughCash }
+        if s.cash < down + reserve { return .notEnoughCash }
         var loanID = 0
         if loan > 0 {
             if !LoanChecks.approves(s, companyID: companyID, amount: loan, security: loan, data: data) { return .loanDeclined }
@@ -125,7 +125,7 @@ public enum RentalModel {
             l.isGuaranteed = true
             l.monthlyPayment = Loans.annuity(principal: loan, yearlyRate: s.economy.policyRate + l.margin, months: 240)
             s.loans.append(l)
-            Ledger.moveRaw(&s, .company(companyID), loan)
+            Ledger.moveRaw(&s, loan, businessID: companyID)
             loanID = l.id
         }
         Payments.companyPays(&s, companyID: companyID, amount: price, category: nil, label: "Property purchase")
@@ -157,7 +157,7 @@ public enum RentalModel {
         Payments.companyReceives(&s, companyID: companyID, amount: net, category: nil, label: label)
         if p.loanID != 0, let l = s.loans.first(where: { $0.id == p.loanID }) {
             let r = l.balance
-            Ledger.moveRaw(&s, .company(companyID), -r)
+            Ledger.moveRaw(&s, -r, businessID: companyID)
             Banking.close(loanID: l.id, repaid: r, state: &s)
         }
         let gain = net - gainBase
@@ -175,7 +175,7 @@ public enum RentalModel {
               let k = s.companies[i].properties.firstIndex(where: { $0.id == propertyID }) else { return .unknown }
         var list = s.companies[i].properties
         let cost = jsRound(list[k].units * ((bd.trait("price") ?? 0) * 0.02))
-        if s.companies[i].cash < cost { return .notEnoughCash }
+        if s.cash < cost { return .notEnoughCash }
         Payments.companyPays(&s, companyID: companyID, amount: cost, category: "oth", label: "Renovation")
         list[k].condition = min(1, list[k].condition + 0.25)
         s.companies[i].add("reval", list[k].value * 0.015)

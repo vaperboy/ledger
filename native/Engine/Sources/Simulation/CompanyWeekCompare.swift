@@ -19,9 +19,9 @@ public struct CompanyWeekCompare: Equatable, Sendable {
 public extension GameEngine {
     func companyWeekCompare(companyID: Int) -> CompanyWeekCompare? {
         guard let co = state.company(companyID) else { return nil }
-        let b: [String: Double] = co.books.week
-        let costs: Double = Books.expensesKeys.reduce(0) { $0 + max(0, b[$1] ?? 0) }
-        let soFar = CompanyWeekFigures(sales: b["rev"] ?? 0, wages: max(0, b["wages"] ?? 0), costs: costs, profit: Books.profit(b))
+        let b: [String: Double] = co.activity.week
+        let costs: Double = PeriodTotals.expenseCategories.reduce(0) { $0 + max(0, b[$1] ?? 0) }
+        let soFar = CompanyWeekFigures(sales: b["rev"] ?? 0, wages: max(0, b["wages"] ?? 0), costs: costs, profit: PeriodTotals.profit(b))
         func figures(_ p: ReportPnL) -> CompanyWeekFigures { CompanyWeekFigures(sales: p.revenue, wages: p.wages, costs: p.costs, profit: p.netProfit) }
         guard let r = reports(.week).last, let c = r.company(companyID) else { return CompanyWeekCompare(soFar: soFar) }
         let prev: CompanyWeekFigures? = r.previous?.companies.first { $0.id == companyID }.map { figures($0.pnl) }

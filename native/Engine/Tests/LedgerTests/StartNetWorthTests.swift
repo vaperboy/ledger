@@ -11,7 +11,7 @@ final class StartNetWorthTests: XCTestCase {
     func testStartingACompanyKeepsNetWorthWithinTwoPercentOfTheMoneyPutIn() throws {
         for trade in Self.trades {
             var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 5)
-            e.update { s, _, _ in Ledger.move(&s, .me, 60_000_000, why: "Test funds") }
+            e.update { s, _, _ in Ledger.move(&s, 60_000_000, why: "Test funds") }
             let put = 30_000_000.0
             let before = e.netWorth.total
             guard case .success(let out) = e.startCompanyChoosingPremises(tradeID: trade, cityID: e.state.player.cityID, size: nil, name: nil,
@@ -62,7 +62,7 @@ final class StartNetWorthTests: XCTestCase {
     func testQuickSetupBuysNoOptionalEquipmentByDefault() throws {
         for trade in ["gym", "cafe", "hotel"] {
             var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 5)
-            e.update { s, _, _ in Ledger.move(&s, .me, 90_000_000, why: "Test funds") }
+            e.update { s, _, _ in Ledger.move(&s, 90_000_000, why: "Test funds") }
             guard case .success(let id) = e.startCompany(tradeID: trade, cityID: e.state.player.cityID) else { XCTFail(trade); continue }
             let co = try XCTUnwrap(e.state.company(id))
             let bd = try XCTUnwrap(e.data.catalog[trade])

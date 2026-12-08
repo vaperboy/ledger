@@ -19,8 +19,8 @@ final class DayAccrualTests: XCTestCase {
         for _ in 0..<days {
             e.nextDay()
             let co = try XCTUnwrap(e.state.company(id))
-            out.append(Day(profit: e.dayResult?.profit ?? 0, books: Books.profit(co.books.total), unbooked: DayAccrual.unbooked(co),
-                           expenses: Books.expenses(co.books.total), monthEnd: GameCalendar.isMonthEnd(week: e.state.week, day: e.state.day)))
+            out.append(Day(profit: e.dayResult?.profit ?? 0, books: PeriodTotals.profit(co.activity.total), unbooked: DayAccrual.unbooked(co),
+                           expenses: PeriodTotals.expenses(co.activity.total), monthEnd: GameCalendar.isMonthEnd(week: e.state.week, day: e.state.day)))
         }
         return out
     }

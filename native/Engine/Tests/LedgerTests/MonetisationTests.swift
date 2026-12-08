@@ -207,14 +207,14 @@ final class AdRewardsTests: XCTestCase {
         _ = ChainsTests.start(&e, "cafe")
         let cur = e.homeCurrency
         let grant = cur.scaledPrice(25_000)
-        e.update { s, _, _ in s.week = 6; Ledger.move(&s, .me, grant, why: "Start-up grant from the town") }
+        e.update { s, _, _ in s.week = 6; Ledger.move(&s, grant, why: "Start-up grant from the town") }
         var paid = 0.0
         let cashBefore = e.state.cash
         e.update { s, _, _ in
             XCTAssertEqual(AdRewards.grantCash(s, doubledThrough: nil), grant, accuracy: 1)
             paid = AdRewards.payDouble(&s, currency: cur, doubledThrough: nil)
         }
-        let live = e.state.companies.filter { $0.status.isLive }.reduce(0.0) { $0 + $1.cash }
+        let live = e.state.cash
         XCTAssertEqual(paid, jsRound(min(grant, max(0.02 * live, cur.scaledPrice(5000)))), accuracy: 1)
         XCTAssertGreaterThan(paid, 0); XCTAssertLessThanOrEqual(paid, grant)
         XCTAssertEqual(e.state.cash - cashBefore, paid, accuracy: 0.5)

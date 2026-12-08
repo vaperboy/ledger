@@ -12,7 +12,7 @@ final class RoleTuningTests: XCTestCase {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: seed)
         var id = 0
         e.update { s, data, ctx in
-            Ledger.move(&s, .me, 400_000_000, why: "Test funds")
+            Ledger.move(&s, 400_000_000, why: "Test funds")
             if case .success(let i) = CompanySetup.create(&s, tradeID: trade, cityID: s.player.cityID, data: data, context: ctx) { id = i }
             if let i = s.companyIndex(id) { s.companies[i].size = size }
             Payments.injectCash(&s, companyID: id, amount: 300_000_000)
@@ -38,8 +38,8 @@ final class RoleTuningTests: XCTestCase {
                 var st = s.companies[i].staff; st[k].set("duty", role); s.companies[i].staff = st
             }
             for _ in 0..<(7 * weeks) { with.nextDay(); without.nextDay() }
-            v += with.state.company(id)!.cash - without.state.company(id)!.cash
-            r += without.state.company(id)!.monthlyHistory.suffix(12).reduce(0) { $0 + $1.revenue }
+            v += with.state.cash - without.state.cash
+            r += without.state.company(id)!.activityHistory.suffix(12).reduce(0) { $0 + $1.revenue }
             let co = base.state.company(id)!
             let factor = base.data.countries[co.countryCode]?.employerCostFactor ?? 1
             w += Hiring.marketWage(role: role, company: co, state: base.state, data: base.data) * 12 * factor

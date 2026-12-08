@@ -16,18 +16,14 @@ final class MoneyConservationTests: XCTestCase {
         var week: Int
         var cash: Double
         var statement: [StatementLine]
-        var ledgers: [Int: [Int: Double]]
+        var ledgers: [Int: Double]
         var worth: NetWorth
 
         init(_ e: GameEngine) {
             week = e.state.week
             cash = e.state.cash
             statement = e.state.statement
-            var l: [Int: [Int: Double]] = [:]
-            for co in e.state.companies {
-                l[co.id] = [e.state.week - 1: MoneyConservationTests.ledgerWeek(co, week: e.state.week - 1), e.state.week: MoneyConservationTests.ledgerWeek(co, week: e.state.week)]
-            }
-            ledgers = l
+            ledgers = [e.state.week - 1: MoneyConservationTests.ledgerWeek(e.state, week: e.state.week - 1), e.state.week: MoneyConservationTests.ledgerWeek(e.state, week: e.state.week)]
             worth = e.netWorth
         }
 
@@ -42,8 +38,8 @@ final class MoneyConservationTests: XCTestCase {
         var dayResults = 0.0
     }
 
-    static func ledgerWeek(_ co: Company, week: Int) -> Double {
-        co.value(CompanyKey.ledger)["w\(week)"].array.reduce(0) { $0 + $1[0].double }
+    static func ledgerWeek(_ s: GameState, week: Int) -> Double {
+        (s.rest[StateKey.accountingLedger]?["w\(week)"].array ?? []).reduce(0) { $0 + $1[0].double }
     }
 
     private func fresh(_ after: [StatementLine], since before: [StatementLine]) -> [StatementLine] {
@@ -58,9 +54,7 @@ final class MoneyConservationTests: XCTestCase {
     private func posted(_ a: Books, _ b: Books) -> (amount: Double, lines: Int) {
         let lines = fresh(b.statement, since: a.statement)
         var total = lines.reduce(0) { $0 + $1.amount }
-        for (id, weeks) in b.ledgers {
-            for w in a.week...b.week { total += (weeks[w] ?? 0) - (a.ledgers[id]?[w] ?? 0) }
-        }
+        for w in a.week...b.week { total += (b.ledgers[w] ?? 0) - (a.ledgers[w] ?? 0) }
         return (total, lines.count)
     }
 
@@ -78,7 +72,7 @@ final class MoneyConservationTests: XCTestCase {
             }
             if e.dayOffer != nil { e.answerDayOffer(take: false) }
             if day == 10 * 7 {
-                e.update { s, _, _ in Ledger.move(&s, .me, 40_000_000, why: "Test funds") }
+                e.update { s, _, _ in Ledger.move(&s, 40_000_000, why: "Test funds") }
                 if case .success(let id) = e.startCompany(tradeID: p.second, cityID: e.state.player.cityID) { _ = e.quickSetup(companyID: id) }
             }
             let out = e.nextDay()

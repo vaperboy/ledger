@@ -140,7 +140,7 @@ final class SupplyMarketTests: XCTestCase {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 4242)
         var id = 0
         e.update { s, data, ctx in
-            Ledger.move(&s, .me, 160_000_000, why: "Test funds")
+            Ledger.move(&s, 160_000_000, why: "Test funds")
             guard case .success(let i) = CompanySetup.create(&s, tradeID: "bakery", cityID: s.player.cityID, data: data, context: ctx) else { return }
             let est = CompanySetup.estimate(tradeID: "bakery", cityID: s.player.cityID, size: 1, state: s, data: data)
             _ = Payments.injectCash(&s, companyID: i, amount: (est?.total ?? 1_000_000) * 1.6 + 3_000_000)
@@ -162,11 +162,11 @@ final class SupplyMarketTests: XCTestCase {
         let unit = SupplyMarketBooks.unitValue(try XCTUnwrap(e.state.company(id)))
         XCTAssertEqual(unit, 75, accuracy: 0.01)
 
-        let cash0 = try XCTUnwrap(e.state.company(id)).cash
+        let cash0 = try e.state.cash
         var revenue = 0.0
         e.update { s, _, _ in revenue = SupplyMarketBooks.bookSaleToPlayer(&s, supplierCompanyID: id, units: 40, unitPrice: unit, unitCost: unit * 0.6) }
         XCTAssertEqual(revenue, 3000, accuracy: 0.01)
-        XCTAssertEqual(try XCTUnwrap(e.state.company(id)).cash - cash0, 3000 - 1800, accuracy: 1.01)
+        XCTAssertEqual(try e.state.cash - cash0, 3000 - 1800, accuracy: 1.01)
         e.update { s, _, _ in
             SupplyMarketBooks.bookPurchaseDifference(&s, buyerCompanyID: id, saving: 500)
             SupplyMarketBooks.bookPurchaseDifference(&s, buyerCompanyID: id, saving: -200)

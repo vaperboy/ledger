@@ -121,7 +121,7 @@ public enum SupplyTerms {
                 guard let bi = s.companyIndex(bid), s.companies[bi].status.isLive else { gone.insert(k); closeOut(&s, j); continue }
                 guard s.week >= j["d"].int else { continue }
                 let co = s.companies[bi]
-                if room[bid] == nil { room[bid] = max(0, co.cash + context.overdraftRoom(co, s)) }
+                if room[bid] == nil { room[bid] = max(0, s.cash + context.overdraftRoom(co, s)) }
                 let amount = j["a"].double
                 let pid = j["p"].int
                 let supplierLive = pid != 0 && (s.company(pid)?.status.isLive ?? false)
@@ -161,16 +161,14 @@ public enum SupplyTerms {
         let amount = j["a"].double, bid = j["b"].int, pid = j["p"].int
         let supplierLive = pid != 0 && (s.company(pid)?.status.isLive ?? false)
         AccountingLedger.note(category: "cogs", label: "Supplier invoice: \(j["n"].string)", ref: "")
-        Ledger.moveRaw(&s, .company(bid), -amount)
-        s.companies[bi].addTransaction(week: s.week, amount: -jsRound(amount), label: "Invoice: \(j["n"].string)")
+        Ledger.moveRaw(&s, -amount, businessID: bid)
         var paidList = s.companies[bi].value("sinvPaid").array
         paidList.append(.object(["id": j["id"], "n": j["n"], "a": .number(amount), "f": j["f"].isNull ? .number(amount) : j["f"], "w0": j["w0"], "d": j["d"], "pw": .number(Double(s.week))]))
         if paidList.count > 200 { paidList.removeFirst(paidList.count - 200) }
         s.companies[bi].set("sinvPaid", .array(paidList))
         if pid != 0, supplierLive, let si = s.companyIndex(pid) {
             AccountingLedger.note(category: "rev", label: "Invoice paid by \(s.companies[bi].name)")
-            Ledger.moveRaw(&s, .company(pid), amount)
-            s.companies[si].addTransaction(week: s.week, amount: jsRound(amount), label: "Paid by \(s.companies[bi].name)")
+            Ledger.moveRaw(&s, amount, businessID: pid)
         }
         closeOut(&s, j, paid: true)
     }

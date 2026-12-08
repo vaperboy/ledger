@@ -11,14 +11,14 @@ final class OwnerMeetingsTests: XCTestCase {
     private func mood(_ e: GameEngine, _ id: Int) -> Double { let v = e.state.company(id)!.value("mood"); return v.isNull ? 60 : v.double }
     private func setup(seed: Int, holders: Bool = false) throws -> (GameEngine, Int, Int) {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: seed)
-        e.update { s, _, _ in Ledger.move(&s, .me, 80_000_000, why: "Test funds") }
+        e.update { s, _, _ in Ledger.move(&s, 80_000_000, why: "Test funds") }
         guard case .success(let id) = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID) else { throw SetupFailure("start") }
         e.update { s, d, _ in _ = CompanySetup.quickSetup(&s, companyID: id, data: d) }
         let cands = try XCTUnwrap(e.searchManagers(companyID: id))
         XCTAssertEqual(e.hireManager(personID: cands[0].id, companyID: id, monthlyWage: cands[0].askingMonthlyWage * 1.3), .ok)
         e.update { s, _, _ in
             guard let i = s.companyIndex(id) else { return }
-            s.companies[i].monthlyHistory = (0..<6).map { MonthRecord(monthIndex: $0, revenue: 40_000, profit: $0 < 3 ? 6_000 : -4_000, cash: 10_000) }
+            s.companies[i].activityHistory = (0..<6).map { ActivityMonth(monthIndex: $0, revenue: 40_000, profit: $0 < 3 ? 6_000 : -4_000, retained: 0) }
         }
         if holders {
             e.update { s, _, _ in
@@ -126,7 +126,7 @@ final class OwnerMeetingsTests: XCTestCase {
     func testCoOwnersVoteByShareAndAFailedVoteBlocksTheProposal() throws {
         var (e, id, _) = try setup(seed: 47, holders: true)
         e.update { s, _, _ in
-            if let i = s.companyIndex(id) { s.companies[i].monthlyHistory = (0..<6).map { MonthRecord(monthIndex: $0, revenue: 50_000, profit: 9_000, cash: 10_000) } }
+            if let i = s.companyIndex(id) { s.companies[i].activityHistory = (0..<6).map { ActivityMonth(monthIndex: $0, revenue: 50_000, profit: 9_000, retained: 0) } }
         }
         var calm = 0, v = e.ceoVote(companyID: id)
         for w in 20..<60 { e.update { s, _, _ in s.week = w }; v = e.ceoVote(companyID: id); if !v.passes { calm = w; break } }
@@ -145,7 +145,7 @@ final class OwnerMeetingsTests: XCTestCase {
     func testCoOwnersCarryTheVoteWhenTheCompanyLosesMoney() throws {
         var (e, id, _) = try setup(seed: 48, holders: true)
         e.update { s, _, _ in
-            if let i = s.companyIndex(id) { s.companies[i].monthlyHistory = (0..<6).map { MonthRecord(monthIndex: $0, revenue: 30_000, profit: -8_000, cash: 10_000) } }
+            if let i = s.companyIndex(id) { s.companies[i].activityHistory = (0..<6).map { ActivityMonth(monthIndex: $0, revenue: 30_000, profit: -8_000, retained: 0) } }
         }
         let v = e.ceoVote(companyID: id)
         XCTAssertTrue(v.passes, "yes: \(v.percentYes)")
@@ -158,7 +158,7 @@ final class OwnerMeetingsTests: XCTestCase {
         var (e, id, mgr0) = try setup(seed: 49, holders: true)
         e.update { s, _, _ in
             guard let i = s.companyIndex(id) else { return }
-            s.companies[i].monthlyHistory = (0..<6).map { MonthRecord(monthIndex: $0, revenue: 30_000, profit: -8_000, cash: 10_000) }
+            s.companies[i].activityHistory = (0..<6).map { ActivityMonth(monthIndex: $0, revenue: 30_000, profit: -8_000, retained: 0) }
             var h = s.companies[i].value("holders").array
             for k in h.indices { h[k]["sat"] = 10 }
             s.companies[i].status = .open

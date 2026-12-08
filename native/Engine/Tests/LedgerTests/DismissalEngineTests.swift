@@ -9,7 +9,7 @@ import Simulation
 final class DismissalEngineTests: XCTestCase {
     private func cafe(_ code: String = "UK", seed: Int = 9) throws -> (GameEngine, Int) {
         var e = try GameEngine.newGame(countryCode: code, playerName: "Tester", seed: seed)
-        e.update { s, _, _ in Ledger.move(&s, .me, 60_000_000, why: "Test funds") }
+        e.update { s, _, _ in Ledger.move(&s, 60_000_000, why: "Test funds") }
         guard case .success(let id) = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID) else { throw SetupFailure("no company") }
         return (e, id)
     }
@@ -28,8 +28,8 @@ final class DismissalEngineTests: XCTestCase {
         return sid
     }
 
-    private func cash(_ e: GameEngine, _ id: Int) -> Double { e.state.company(id)?.cash ?? 0 }
-    private func labels(_ e: GameEngine, _ id: Int) -> [String] { (e.state.company(id)?.transactions ?? []).map { $0["l"].string } }
+    private func cash(_ e: GameEngine, _ id: Int) -> Double { e.state.cash ?? 0 }
+    private func labels(_ e: GameEngine, _ id: Int) -> [String] { AccountingLedger.rows(e.state, businessID: id).map(\.label) }
 
     func testEveryStaffCallerMatchesTheQuote() throws {
         enum Way: CaseIterable { case profile, layoff, proposalCut, direct }

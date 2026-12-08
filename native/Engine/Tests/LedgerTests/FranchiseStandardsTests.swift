@@ -122,9 +122,9 @@ final class FranchiseStandardsTests: XCTestCase {
                 var mkt = s.companies[i].value("mkt")
                 if spend > 0 { mkt["flyer"] = .object(["b": .number(spend)]) }
                 s.companies[i].set("mkt", mkt)
-                let before = s.companies[i].cash
+                let before = s.cash
                 Franchising.franchiseeWeek(&s, i, rev: rev, context: FinanceContext(countries: e.data.countries, trades: e.data.catalog))
-                return before - s.companies[i].cash
+                return before - s.cash
             }
             let f = try XCTUnwrap(e.state.company(id)).value("franchise")
             let base = rev * (f["roy"].double + f["mkt"].double)

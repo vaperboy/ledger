@@ -82,14 +82,14 @@ public extension GameEngine {
         let today = Payday.dayNumber(week: s.week, day: s.day)
         let cos = s.liveCompanies.filter { companyID == nil || $0.id == companyID }
         for co in cos {
-            let b = co.books
-            o.monthRevenue += b.month["rev"] ?? 0; o.monthProfit += Books.profit(b.month)
-            o.yearRevenue += b.year["rev"] ?? 0; o.yearProfit += Books.profit(b.year)
-            o.lastYearProfit += Books.profit(b.lastYear)
+            let b = co.activity
+            o.monthRevenue += b.month["rev"] ?? 0; o.monthProfit += PeriodTotals.profit(b.month)
+            o.yearRevenue += b.year["rev"] ?? 0; o.yearProfit += PeriodTotals.profit(b.year)
+            o.lastYearProfit += PeriodTotals.profit(b.lastYear)
         }
         o.cashAvailable = max(0, s.cash)
-        (o.costsThisMonth, o.costTotalThisMonth) = breakdown(cos.map { $0.books.month })
-        (o.costsThisYear, o.costTotalThisYear) = breakdown(cos.map { $0.books.year })
+        (o.costsThisMonth, o.costTotalThisMonth) = breakdown(cos.map { $0.activity.month })
+        (o.costsThisYear, o.costTotalThisYear) = breakdown(cos.map { $0.activity.year })
 
         for co in cos {
             let country = context.country(of: co, s)

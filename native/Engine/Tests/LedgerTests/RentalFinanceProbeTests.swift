@@ -24,7 +24,7 @@ final class RentalFinanceProbeTests: XCTestCase {
         var run = Run(trade: trade, seed: seed)
         var id = 0
         e.update { s, data, ctx in
-            Ledger.move(&s, .me, 20_000_000_000, why: "Test funds")
+            Ledger.move(&s, 20_000_000_000, why: "Test funds")
             guard case .success(let i) = CompanySetup.create(&s, tradeID: trade, cityID: s.player.cityID, data: data, context: ctx) else { return }
             id = i
             let est = CompanySetup.estimate(tradeID: trade, cityID: s.player.cityID, size: 1, state: s, data: data)
@@ -42,10 +42,10 @@ final class RentalFinanceProbeTests: XCTestCase {
         }
         run.invested = max(run.invested, drawn)
         guard let co = e.state.company(id), let bd = e.data.catalog[co.type] else { return run }
-        let h = co.monthlyHistory
+        let h = co.activityHistory
         for y in 0..<years {
             let slice = Array(h.dropFirst(y * 12).prefix(12))
-            run.years.append(Year(revenue: slice.reduce(0) { $0 + $1.revenue }, profit: slice.reduce(0) { $0 + $1.profit }, value: 0, cash: slice.last?.cash ?? 0))
+            run.years.append(Year(revenue: slice.reduce(0) { $0 + $1.revenue }, profit: slice.reduce(0) { $0 + $1.profit }, value: 0, cash: e.state.books.cash(atMonth: slice.last?.monthIndex ?? -1) ?? 0))
         }
         run.years[years - 1].value = Valuation.companyValue(co, state: e.state, trades: e.data.catalog)
         run.status = co.status.rawValue
@@ -81,7 +81,7 @@ final class RentalFinanceProbeTests: XCTestCase {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: seed)
         var id = 0
         e.update { s, data, ctx in
-            Ledger.move(&s, .me, 20_000_000_000, why: "Test funds")
+            Ledger.move(&s, 20_000_000_000, why: "Test funds")
             guard case .success(let i) = CompanySetup.create(&s, tradeID: trade, cityID: s.player.cityID, data: data, context: ctx) else { return }
             id = i
             let est = CompanySetup.estimate(tradeID: trade, cityID: s.player.cityID, size: 1, state: s, data: data)
@@ -100,7 +100,7 @@ final class RentalFinanceProbeTests: XCTestCase {
         let eqMid: Double = { let co = e.state.company(id)!; return CompanyFigures.assets(co) - CompanyFigures.debts(co, loans: e.state.loans) }()
         for _ in 0..<(52 * 7) { e.nextDay() }
         let co = e.state.company(id)!
-        let h = Array(co.monthlyHistory.suffix(12))
+        let h = Array(co.activityHistory.suffix(12))
         let rev = h.reduce(0) { $0 + $1.revenue }, profit = h.reduce(0) { $0 + $1.profit }
         let eq1 = CompanyFigures.assets(co) - CompanyFigures.debts(co, loans: e.state.loans)
         return (rev, rev - profit, profit, eqMid, eq1, co)

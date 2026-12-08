@@ -58,7 +58,7 @@ public enum MarketMap {
     public static func annualRevenue(_ co: Company) -> Double {
         let L = co.value("rv26").array
         if L.count >= 2 { return L.reduce(0) { $0 + $1.double } / Double(L.count) * 52 }
-        let h = co.monthlyHistory.suffix(3)
+        let h = co.activityHistory.suffix(3)
         if !h.isEmpty { return h.reduce(0) { $0 + $1.revenue } / Double(h.count) * 12 }
         return co.lastWeekRevenue * 52
     }

@@ -207,7 +207,7 @@ public enum JointVenture {
         }
     }
     public static func payoutRoom(_ s: GameState, _ co: Company, _ fc: FinanceContext) -> Double {
-        let year = co.monthlyHistory.suffix(12).reduce(0) { $0 + $1.profit }
+        let year = co.activityHistory.suffix(12).reduce(0) { $0 + $1.profit }
         return max(0, min(year, s.cash - fc.weeklyCost(co, s) * 2)).rounded(.down)
     }
     public static func payoutBlock(_ s: GameState, companyID: Int) -> String? {

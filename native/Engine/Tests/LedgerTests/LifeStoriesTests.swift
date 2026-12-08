@@ -30,7 +30,7 @@ final class LifeStoriesTests: XCTestCase {
             let co = try XCTUnwrap(e.state.companies.first)
             XCTAssertEqual(co.type, "cafe"); XCTAssertEqual(co.status, .open, cc)
             XCTAssertGreaterThanOrEqual(co.reputation, 60); XCTAssertGreaterThanOrEqual(co.awareness, 45); XCTAssertEqual(co.ownerHours, 25)
-            XCTAssertGreaterThan(co.cash, 0, cc)
+            XCTAssertGreaterThan(e.state.cash, 0, cc)
             let savings = e.homeCurrency.scaledPrice(50000)
             XCTAssertEqual(e.state.cash, savings, accuracy: 1, "\(cc): the owner keeps the savings only")
             XCTAssertEqual(e.state.credit, 62)
@@ -107,7 +107,6 @@ final class LifeStoriesTests: XCTestCase {
                 XCTAssertEqual(e.state.companies.count, 1, "\(cc) \(trade)")
                 XCTAssertEqual(co.status, .open, "\(cc) \(trade)")
                 XCTAssertEqual(co.type, trade, "\(cc) \(trade)")
-                XCTAssertEqual(co.cash, e.state.cash, accuracy: 0.01, "\(cc) \(trade): company cash mirrors the one account")
                 XCTAssertGreaterThan(e.state.cash, 0, "\(cc) \(trade)")
             }
         }

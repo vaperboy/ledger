@@ -17,9 +17,8 @@ final class NewPlayerStartTests: XCTestCase {
             XCTAssertEqual(co.status, .open, code)
             XCTAssertEqual(co.name, "Test Café")
             XCTAssertTrue(e.state.loans.allSatisfy { $0.companyID == co.id }, "\(code): no personal start-up loan")
-            XCTAssertLessThanOrEqual(e.state.loans.reduce(0) { $0 + $1.balance }, CompanyFigures.fixedAssets(co) + co.value("prem")["dep"].double + 100, "\(code): borrowing never exceeds the kit it paid for; start \(e.state.rest["start"] ?? .null), cash \(e.state.cash), spent \(co.transactions.map { "\($0["l"].string) \($0["a"].double)" }.joined(separator: "; "))")
+            XCTAssertLessThanOrEqual(e.state.loans.reduce(0) { $0 + $1.balance }, CompanyFigures.fixedAssets(co) + co.value("prem")["dep"].double + 100, "\(code): borrowing never exceeds the kit it paid for; start \(e.state.rest["start"] ?? .null), cash \(e.state.cash), spent \(AccountingLedger.rows(e.state, businessID: co.id).map { "\($0.label) \($0.amount)" }.joined(separator: "; "))")
             XCTAssertEqual(e.state.week, 0)
-            XCTAssertEqual(co.cash, e.state.cash, accuracy: 0.5, code)
             XCTAssertGreaterThan(e.state.cash, 0, code)
             XCTAssertTrue(e.openingChecklist(companyID: co.id).allSatisfy { $0.isDone }, code)
             XCTAssertEqual(e.lifeStory, .fresh)
@@ -34,7 +33,7 @@ final class NewPlayerStartTests: XCTestCase {
             let own = try XCTUnwrap(e.state.rest["start"]?["own"].double)
             let fy = e.data.balance.firstYear
             XCTAssertGreaterThan(weekly, 0, code)
-            XCTAssertGreaterThanOrEqual(co.cash, own * fy.startKeepShare + StartGrant.amount(e.state) - 1, "\(code): part of the savings plus the grant is left after setup")
+            XCTAssertGreaterThanOrEqual(e.state.cash, own * fy.startKeepShare + StartGrant.amount(e.state) - 1, "\(code): part of the savings plus the grant is left after setup")
         }
     }
 
@@ -67,13 +66,13 @@ final class NewPlayerStartTests: XCTestCase {
             s.companies[i].set("pr29", cfg.json)
             Payday.onDay(&s, data: data, context: ctx)
             XCTAssertEqual(s.companies[i].payables["other"] ?? 0, 5000, accuracy: 0.5, "nothing paid, nothing lost")
-            XCTAssertEqual(s.companies[i].cash, 10, accuracy: 0.5, "no overdraft")
+            XCTAssertEqual(s.cash, 10, accuracy: 0.5, "no overdraft")
             XCTAssertNotNil(s.rest["tight"])
             Ledger.set(&s, to: 9000)
             Payday.onDay(&s, data: data, context: ctx)
             XCTAssertNil(s.rest["tight"], "paid the next day, banner gone")
             XCTAssertEqual(s.companies[i].payables["other"] ?? 0, 0, accuracy: 1)
-            XCTAssertGreaterThanOrEqual(s.companies[i].cash, 0)
+            XCTAssertGreaterThanOrEqual(s.cash, 0)
         }
     }
 
@@ -88,15 +87,15 @@ final class NewPlayerStartTests: XCTestCase {
         for code in ["NO", "US", "JP", "BR"] {
             var e = try fresh(code, seed: 7)
             let id = try XCTUnwrap(e.state.companies.first?.id)
-            let start = e.state.company(id)?.cash ?? 0
+            let start = e.state.cash ?? 0
             e.update { s, _, _ in if let i = s.companyIndex(id) { s.companies[i].set("chose", 1) } }
             var cash: [Double] = []
             var firstBelow: String = ""
             for day in 0..<91 {
                 _ = e.nextDay()
-                let now: Double = e.state.company(id)?.cash ?? 0
+                let now: Double = e.state.cash ?? 0
                 if now < 0 && firstBelow.isEmpty {
-                    let last: [String] = (e.state.company(id)?.transactions ?? []).suffix(8).map { "\($0["l"].string) \($0["a"].double)" }
+                    let last: [String] = AccountingLedger.rows(e.state, businessID: id).prefix(8).map { "\($0.label) \($0.amount)" }
                     firstBelow = "first below zero on day \(day + 1) (week \(e.state.week)) from \(cash.last ?? start): \(last.joined(separator: "; "))"
                 }
                 cash.append(now)

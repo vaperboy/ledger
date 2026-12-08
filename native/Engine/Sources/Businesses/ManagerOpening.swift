@@ -33,7 +33,7 @@ public enum ManagerOpening {
         for row in rows {
             guard ManagerHiring.verdict(s, companyID: co.id, role: row.role, target: row.target, data: data).allowed else { continue }
             let wage = ManagerModel.marketWage(s, co, role: row.role, data: data)
-            guard co.cash > weekCost * 4 + wage * 2 else { continue }
+            guard s.cash > weekCost * 4 + wage * 2 else { continue }
             let found = Hiring.search(role: row.role, company: co, mode: .network, faces: false, state: &s, data: data)
             guard !found.isEmpty, let p = AutoHire.hireWorker(role: row.role, companyID: co.id, candidates: found, hirer: AutoHire.hirer(person: s.people[co.managerID ?? 0]), state: &s, data: data) else { continue }
             StaffingPlan.hired(&s, companyIndex: ci, role: row.role, data: data)
@@ -56,7 +56,7 @@ public enum ManagerOpening {
             guard missing > 0 else { continue }
             let unit = e.vehicleModels != nil ? (data.catalog.tables.vehicles[e.vehicleModels![0]]?.price ?? 0) * w.inflationIndex * 0.2 : CompanySetup.equipmentPrice(e, company: co, w)
             var q = missing
-            while q >= 1, !(ManagerModel.withinBudget(co, amount: unit * q, s, data: data) && co.cash >= unit * q + weekCost * 3) { q -= 1 }
+            while q >= 1, !(ManagerModel.withinBudget(co, amount: unit * q, s, data: data) && s.cash >= unit * q + weekCost * 3) { q -= 1 }
             if q < 1 {
                 var fl = s.companies[ci].value(CompanyKey.flags)
                 if fl["opnAsk_\(e.id)"].isNull {

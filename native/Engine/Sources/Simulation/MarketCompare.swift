@@ -155,7 +155,7 @@ public extension GameEngine {
     }
 
     static func growth(_ c: Company) -> Double? {
-        let h = c.monthlyHistory.suffix(6)
+        let h = c.activityHistory.suffix(6)
         guard h.count == 6 else { return nil }
         let a = h.prefix(3).reduce(0) { $0 + $1.revenue }, b = h.suffix(3).reduce(0) { $0 + $1.revenue }
         return a > 0 ? pow(b / a, 4) - 1 : nil

@@ -41,7 +41,7 @@ enum ManagerHeads {
         let cur = World(state: s, data: data).currency(co)
         let week = ManagerModel.weekCost(s, co, data: data)
         guard s.week % 4 == 0, ManagerModel.budget(of: co).actsAlone else { return }
-        let spare = co.cash - week * reserveWeeks
+        let spare = s.cash - week * reserveWeeks
         let loans = s.loans.filter { $0.companyID == co.id && $0.balance > 1 && s.week >= $0.graceUntilWeek }
         guard spare > 0, let loan = loans.max(by: { $0.margin < $1.margin }) else { return }
         let limit = ManagerModel.spendLimit(of: co, s, data: data) * ManagerVoice.budgetUse(h)

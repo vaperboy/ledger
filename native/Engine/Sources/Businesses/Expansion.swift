@@ -31,7 +31,7 @@ public enum Expansion {
         let start = est.total * 1.15
         let cannibal = cityID == co.cityID ? Competition.overlap(co, co, w) : 0
         let free = max(0, Payments.liquid(s))
-        let history = co.monthlyHistory.suffix(6)
+        let history = co.activityHistory.suffix(6)
         let profitNow = history.isEmpty ? 0 : history.reduce(0) { $0 + $1.profit } / Double(history.count) * 12 / 52
         let needed = start + reserve
         var advice: [String] = []

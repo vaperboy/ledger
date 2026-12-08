@@ -86,7 +86,7 @@ extension ManagerModel {
         guard let ci = s.companyIndex(companyID), let bd = data.catalog[s.companies[ci].type] else { return nil }
         let cur = World(state: s, data: data).currency(s.companies[ci])
         let fee = searchFee(currency: cur)
-        guard s.companies[ci].cash >= fee || Payments.liquid(s) >= fee else { return nil }
+        guard s.cash >= fee || Payments.liquid(s) >= fee else { return nil }
         Payments.companyPays(&s, companyID: companyID, amount: fee, category: "oth", label: "Executive search")
         let co = s.companies[ci]
         var out = (0..<3).map { _ in generateCandidate(company: co, type: bd.managerType, state: &s, data: data) }
@@ -134,7 +134,7 @@ extension ManagerModel {
     public static func referenceCheck(_ s: inout GameState, personID: Int, companyID: Int, data: GameData) -> Bool {
         guard let ci = s.companyIndex(companyID), var n = s.people[personID] else { return false }
         let fee = World(state: s, data: data).currency(s.companies[ci]).scaledPrice(2500)
-        guard s.companies[ci].cash >= fee || Payments.liquid(s) >= fee else { return false }
+        guard s.cash >= fee || Payments.liquid(s) >= fee else { return false }
         Payments.companyPays(&s, companyID: companyID, amount: fee, category: "oth", label: "Reference check")
         n.set("ref", true); s.people[personID] = n
         return true
@@ -152,7 +152,7 @@ extension ManagerModel {
         if let old = co.managerID, old != n.id, var o = s.people[old] { o.employerID = 0; s.people[old] = o }
         var roles: [String: JSONValue] = [:]
         for m in co.staff where m.noticeWeeks <= 0 && !m.flag("seas") { roles[m.role] = .number((roles[m.role]?.double ?? 0) + 1) }
-        let hist = co.monthlyHistory.suffix(3)
+        let hist = co.activityHistory.suffix(3)
         let rev = hist.isEmpty ? 0 : hist.reduce(0) { $0 + $1.revenue } / Double(hist.count)
         let prof = hist.isEmpty ? 0 : hist.reduce(0) { $0 + $1.profit } / Double(hist.count)
         co.set("mgrBase", .object(["roles": .object(roles), "rev": .number(rev), "prof": .number(prof), "w": .number(Double(s.week))]))
@@ -174,7 +174,7 @@ extension ManagerModel {
 
     public static func bonusWorth(_ co: Company, _ share: Double) -> Double {
         guard share > 0 else { return 0 }
-        let h = co.monthlyHistory.suffix(3)
+        let h = co.activityHistory.suffix(3)
         return max(0, h.reduce(0) { $0 + $1.profit } / Double(max(1, min(3, h.count)))) * share * 0.7
     }
 
@@ -293,7 +293,7 @@ extension ManagerModel {
         guard let ci = s.companyIndex(companyID) else { return nil }
         let cur = World(state: s, data: data).currency(s.companies[ci])
         let fee = cur.scaledPrice(2500)
-        guard s.companies[ci].cash >= fee || Payments.liquid(s) >= fee else { return nil }
+        guard s.cash >= fee || Payments.liquid(s) >= fee else { return nil }
         Payments.companyPays(&s, companyID: companyID, amount: fee, category: "oth", label: "Job ad: assistant manager")
         return (0..<3).map { _ in
             var n = generateCandidate(company: s.companies[ci], type: "gen", state: &s, data: data)
@@ -372,7 +372,7 @@ extension ManagerModel {
             var eq = s.companies[ci].value(CompanyKey.equipment)
             for (id, r) in eq.object.sorted(by: { $0.key < $1.key }) where id != "fit" && r["sub"].isNull && !r["soft"].bool && !r["cond"].isNull {
                 let cost = r["cost"].double
-                if r["cond"].double < 0.55 + sk * 0.1 && s.companies[ci].cash > cost * 0.1 {
+                if r["cond"].double < 0.55 + sk * 0.1 && s.cash > cost * 0.1 {
                     Payments.companyPays(&s, companyID: co.id, amount: jsRound(cost * 0.04), category: "oth", label: "Equipment service")
                     eq[id]["cond"] = .number(min(1, r["cond"].double + 0.3))
                 }
@@ -400,7 +400,7 @@ extension ManagerModel {
 extension ManagerModel {
     public static func managerWarning(_ s: GameState, companyID: Int, data: GameData) -> String? {
         guard let co = s.company(companyID), co.managerID == nil, co.staff.count <= 1 else { return nil }
-        let h = co.monthlyHistory.suffix(3)
+        let h = co.activityHistory.suffix(3)
         guard !h.isEmpty else { return nil }
         let profit = h.reduce(0) { $0 + $1.profit } / Double(h.count)
         let wage = managerGoingRate(company: co, state: s, data: data)

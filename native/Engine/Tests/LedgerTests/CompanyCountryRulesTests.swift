@@ -12,7 +12,7 @@ final class CompanyCountryRulesTests: XCTestCase {
         let other = "DE"
         var made = 0
         e.update { s, data, ctx in
-            Ledger.move(&s, .me, 900_000_000, why: "Test funds")
+            Ledger.move(&s, 900_000_000, why: "Test funds")
             let city = data.countries[other]!.cities[0].id
             if case .success(let id) = CompanySetup.create(&s, tradeID: "cafe", cityID: city, size: 1, name: "Abroad Cafe", countryCode: other, data: data, context: ctx) { made = id }
         }

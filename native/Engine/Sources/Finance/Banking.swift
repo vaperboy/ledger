@@ -101,7 +101,7 @@ public enum Banking {
             maxLoan = min(max(0, maxLoan - mortgages), room(income * 1.6, payP))
         case "biz":
             maxLoan = max(0, maxLoan - owedC)
-            if let c = co, c.monthlyHistory.count >= 3 {
+            if let c = co, c.activityHistory.count >= 3 {
                 let serviceable = max(max(0, CompanyFigures.yearlyProfitEstimate(c, currentWeek: s.week)) * 0.8, max(0, companyValue ?? 0) * 0.06)
                 maxLoan = min(maxLoan, room(serviceable, payC))
             }
@@ -284,7 +284,7 @@ public enum Banking {
             let interest = inst.interest, principal = inst.principal
             if l.companyID != 0, let ci = s.companyIndex(l.companyID), !s.companies[ci].status.isLive { continue }
             if l.companyID != 0, let ci = s.companyIndex(l.companyID) {
-                let room = max(0, s.companies[ci].cash + context.overdraftRoom(s.companies[ci], s))
+                let room = max(0, s.cash + context.overdraftRoom(s.companies[ci], s))
                 if jsRound(interest + principal) > room + 0.5 {
                     missInstalment(&s, loanID: l.id, interest: interest, companyIndex: ci, context: context)
                     continue
@@ -307,9 +307,7 @@ public enum Banking {
         let added = interest * (1 + penaltyShare)
         s.loans[li].set("miss", miss)
         s.loans[li].balance += added
-        var b = s.companies[ci].books
-        b.add("int", added)
-        s.companies[ci].books = b
+        Payments.book(&s, companyID: id, category: "int", amount: added)
         s.credit = clamp(s.credit - 2, 0, 100)
         if miss == 1 {
             s.addMessage(from: "Bank", title: "Missed loan payment at \(name)",

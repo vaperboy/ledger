@@ -8,7 +8,7 @@ import Businesses
 final class PhoneAppsTests: XCTestCase {
     private func game(seed: Int = 7) throws -> GameEngine {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: seed)
-        e.update { s, _, _ in Ledger.move(&s, .me, 500_000_000, why: "Test funds") }
+        e.update { s, _, _ in Ledger.move(&s, 500_000_000, why: "Test funds") }
         return e
     }
 
@@ -32,12 +32,12 @@ final class PhoneAppsTests: XCTestCase {
         XCTAssertTrue(quote.needsShipping)
         XCTAssertGreaterThan(quote.shipping, 0)
         XCTAssertEqual(quote.chargeNow, quote.goods + quote.shipping, accuracy: 0.5)
-        let cash0 = try XCTUnwrap(e.state.company(id)?.cash)
+        let cash0 = try XCTUnwrap(e.state.cash)
         let n0 = e.state.company(id)?.value("eq")[eq]["n"].double ?? 0
         guard case .placed(let number, _, let total) = e.placeStoreOrder(companyID: id, lines: [line], delivery: .standard, receiptCompanyID: id) else { return XCTFail("not placed") }
         XCTAssertTrue(number.hasPrefix("TS-"))
         XCTAssertEqual(total, quote.chargeNow, accuracy: 0.5)
-        XCTAssertEqual(try XCTUnwrap(e.state.company(id)?.cash), cash0 - quote.chargeNow, accuracy: 1, "paid at checkout, nothing more at delivery")
+        XCTAssertEqual(try XCTUnwrap(e.state.cash), cash0 - quote.chargeNow, accuracy: 1, "paid at checkout, nothing more at delivery")
         XCTAssertEqual(e.state.company(id)?.value("eq")[eq]["n"].double ?? 0, n0, "not delivered yet")
         XCTAssertEqual(e.storeOrders(companyID: id).first?.delivered, false)
         var delivered = false
@@ -108,7 +108,7 @@ final class PhoneAppsTests: XCTestCase {
         let r = e.placeStoreOrder(companyID: id, lines: [line], delivery: .standard, receiptCompanyID: id)
         guard case .notEnoughCash(let missing) = r else { return XCTFail("expected a refusal, got \(r)") }
         XCTAssertGreaterThan(missing, 0)
-        XCTAssertEqual(e.state.company(id)?.cash, 10)
+        XCTAssertEqual(e.state.cash, 10)
         XCTAssertTrue(e.storeOrders(companyID: id).isEmpty)
         XCTAssertEqual(e.state.company(id)?.value("eq")[eq]["n"].double ?? 0, n0)
     }
@@ -155,11 +155,11 @@ final class PhoneAppsTests: XCTestCase {
         let first = try cafe(&e)
         let second = try cafe(&e)
         let offer = try XCTUnwrap(e.placeOffers().first { $0.originCompanyID == first })
-        let cash0 = try XCTUnwrap(e.state.company(first)?.cash)
+        let cash0 = try XCTUnwrap(e.state.cash)
         let out = e.takePlace(companyID: first, offer: offer, buy: false, receiptCompanyID: second)
         XCTAssertEqual(out.result, .ok)
         XCTAssertTrue(out.reference.hasPrefix("AS-"))
-        XCTAssertLessThan(try XCTUnwrap(e.state.company(first)?.cash), cash0)
+        XCTAssertLessThan(try XCTUnwrap(e.state.cash), cash0)
         XCTAssertTrue(e.receipts(companyID: second).contains { $0.number == out.reference && $0.kind == "lease" })
         let active = try XCTUnwrap(e.rentedPlaces().first { $0.companyID == first })
         XCTAssertFalse(active.owned)

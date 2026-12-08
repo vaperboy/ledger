@@ -112,7 +112,7 @@ extension ManagerModel {
 
     static func rightHandPick(_ s: GameState, kind: String, co: Company, lh: Person?) -> Int {
         var best = 0
-        let hist = co.monthlyHistory
+        let hist = co.activityHistory
         switch kind {
         case "drop": best = co.awareness < 40 ? 1 : 0
         case "cash": best = s.cash > abs(co.num("wkD")) * 8 ? 1 : 0
@@ -209,8 +209,8 @@ extension ManagerModel {
             var rw = co0.value("rw12").array.map { $0.double }
             rw.append(jsRound(co0.lastWeek.revenue)); rw = Array(rw.suffix(10))
             s.companies[i].set("rw12", .array(rw.map { .number($0) }))
-            let wkD = co0.cash - (co0.value("cashPrev").isNull ? co0.cash : co0.num("cashPrev"))
-            s.companies[i].set("wkD", wkD); s.companies[i].set("cashPrev", co0.cash)
+            let wkD = s.cash - (co0.value("cashPrev").isNull ? s.cash : co0.num("cashPrev"))
+            s.companies[i].set("wkD", wkD); s.companies[i].set("cashPrev", s.cash)
             let co = s.companies[i]
             let cur = World(state: s, data: data).currency(co)
             let age = s.week - (co.openedWeek ?? co.foundedWeek)
@@ -220,15 +220,15 @@ extension ManagerModel {
                     emergency(&s, companyID: co.id, kind: "drop", why: "Revenue the last two weeks: \(cur.display(last2[0])) and \(cur.display(last2[1])), against about \(cur.display(jsRound(avg))) a week before.", data: data)
                 }
             }
-            if wkD < 0 && co.cash > 0 && co.cash / -wkD < 4 {
-                emergency(&s, companyID: co.id, kind: "cash", why: "Cash \(cur.display(jsRound(co.cash))), and the company burns about \(cur.display(jsRound(-wkD))) a week. That is under four weeks left.", data: data)
+            if wkD < 0 && s.cash > 0 && s.cash / -wkD < 4 {
+                emergency(&s, companyID: co.id, kind: "cash", why: "Cash \(cur.display(jsRound(s.cash))), and the company burns about \(cur.display(jsRound(-wkD))) a week. That is under four weeks left.", data: data)
             }
             if !co.value("mgr12").isNull && co.managerID == nil && !co.staff.isEmpty {
                 emergency(&s, companyID: co.id, kind: "mgr", why: "\(s.people[co.value("mgr12").int]?.name ?? "The manager") is gone. \(co.staff.count) staff have no one in charge.", data: data)
             }
             s.companies[i].set("mgr12", co.managerID.map { .number(Double($0)) } ?? .null)
             if GameCalendar.isMonthEnd(week: s.week) {
-                let H = Array(co.monthlyHistory.suffix(3))
+                let H = Array(co.activityHistory.suffix(3))
                 if age >= 26 && H.count == 3 && H.allSatisfy({ $0.profit < 0 }) {
                     emergency(&s, companyID: co.id, kind: "loss", why: "Losses: \(H.map { cur.display(jsRound($0.profit)) }.joined(separator: ", ")).", data: data)
                 }

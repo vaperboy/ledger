@@ -14,7 +14,7 @@ extension GameEngine {
 final class ChainsTests: XCTestCase {
     static func engine(_ country: String = "NO", seed: Int = 11, ladder: Bool = false) throws -> GameEngine {
         var e = try GameEngine.newGame(countryCode: country, playerName: "T", seed: seed)
-        e.update { s, _, _ in Ledger.move(&s, .me, 20_000_000_000, why: "Test funds"); if !ladder { s.rest["ldr"] = nil } }
+        e.update { s, _, _ in Ledger.move(&s, 20_000_000_000, why: "Test funds"); if !ladder { s.rest["ldr"] = nil } }
         return e
     }
     static func start(_ e: inout GameEngine, _ trade: String, name: String? = nil) -> Int {
@@ -46,7 +46,7 @@ final class ChainsTests: XCTestCase {
             guard let i = s.companyIndex(id) else { return }
             s.companies[i].openedWeek = s.week - 200
             s.companies[i].reputation = 70
-            s.companies[i].monthlyHistory = (0..<12).map { MonthRecord(monthIndex: $0, revenue: 400_000, profit: 90_000, cash: 0) }
+            s.companies[i].activityHistory = (0..<12).map { ActivityMonth(monthIndex: $0, revenue: 400_000, profit: 90_000, retained: 0) }
             var docs = s.companies[i].value("docs")
             for d in ["trademark", "ops_manual", "chain", "fran"] { docs[d] = .object(["st": "ok", "done": 0, "ok": 0]) }
             s.companies[i].set("docs", docs)
@@ -150,11 +150,11 @@ final class ChainsTests: XCTestCase {
             }
         }
         XCTAssertTrue(signed, "an applicant should sign within three years")
-        let cash0 = try XCTUnwrap(e.state.company(id)).cash
+        let cash0 = try e.state.cash
         Self.play(&e, days: 30 * 7)
         XCTAssertFalse(e.franchiseSystem(companyID: id)["units"].array.isEmpty)
         XCTAssertGreaterThan(e.franchiseSystem(companyID: id)["income"].double, 0)
-        XCTAssertNotEqual(try XCTUnwrap(e.state.company(id)).cash, cash0)
+        XCTAssertNotEqual(try e.state.cash, cash0)
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty, "\(Ledger.gaps(e.state))")
     }
 

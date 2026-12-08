@@ -8,7 +8,7 @@ import Simulation
 final class CompanyWorthTests: XCTestCase {
     private func cafe(seed: Int = 21) throws -> (GameEngine, Int) {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: seed)
-        e.update { s, _, _ in Ledger.move(&s, .me, 40_000_000, why: "Test funds") }
+        e.update { s, _, _ in Ledger.move(&s, 40_000_000, why: "Test funds") }
         guard case .success(let id) = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID) else { throw SetupFailure("no company") }
         _ = e.quickSetup(companyID: id)
         return (e, id)
@@ -21,9 +21,9 @@ final class CompanyWorthTests: XCTestCase {
             let month = GameCalendar.monthIndex(week: last)
             var weeks = 0
             while last - weeks >= (s.companies[i].openedWeek ?? s.companies[i].foundedWeek), GameCalendar.monthIndex(week: last - weeks) == month { weeks += 1 }
-            var b = s.companies[i].books
+            var b = s.companies[i].activity
             b.month = ["rev": max(0, profitPerWeek) * Double(weeks) + 1000, "oth": 1000 - min(0, profitPerWeek) * Double(weeks)]
-            s.companies[i].books = b
+            s.companies[i].activity = b
         }
     }
 
@@ -37,7 +37,7 @@ final class CompanyWorthTests: XCTestCase {
         var (e, id) = try cafe()
         for _ in 0..<(7 * 5) { e.nextDay() }
         let co0 = try XCTUnwrap(e.state.company(id))
-        XCTAssertLessThan(co0.monthlyHistory.count, 3, "still a young store")
+        XCTAssertLessThan(co0.activityHistory.count, 3, "still a young store")
         setMonth(&e, id, profitPerWeek: 2_000)
         let co = try XCTUnwrap(e.state.company(id))
         XCTAssertEqual(Valuation.recentYearlyProfit(co, week: e.state.week), 104_000, accuracy: 1, "recent weeks are annualised")

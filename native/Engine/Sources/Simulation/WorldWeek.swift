@@ -93,8 +93,8 @@ public enum WorldWeek {
                 } else if p > pi + 0.07 && s.random.chance(0.04 * aggr) {
                     pi = min(1.2, pi + 0.03)
                 }
-                let monthRev = co.books.month["rev"] ?? 0
-                if p < 0.9 && co.lastWeekRevenue > 0 && monthRev > 0 && Books.expenses(co.books.month) > monthRev * 1.05 { m["uw"] = .number(m["uw"].double + 1) }
+                let monthRev = co.activity.month["rev"] ?? 0
+                if p < 0.9 && co.lastWeekRevenue > 0 && monthRev > 0 && PeriodTotals.expenses(co.activity.month) > monthRev * 1.05 { m["uw"] = .number(m["uw"].double + 1) }
                 else { m["uw"] = .number(max(0, m["uw"].double - 1)) }
             }
             m["pi"] = .number(pi)

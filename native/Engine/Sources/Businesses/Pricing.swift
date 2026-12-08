@@ -43,7 +43,7 @@ public enum Pricing {
     static let ownBooksWeeks = 4
 
     static func ownCostShares(_ co: Company, _ bd: Trade, _ w: World) -> (wages: Double, rent: Double, overhead: Double)? {
-        let b = co.books.total
+        let b = co.activity.total
         let rev = b["rev"] ?? 0
         let weeks = w.week - co.foundedWeek
         guard weeks >= ownBooksWeeks, rev > 0 else { return nil }

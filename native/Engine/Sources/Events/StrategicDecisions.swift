@@ -15,7 +15,7 @@ public enum StrategicDecisions {
         let cur: Currency
         func wk(_ s: GameState) -> Double {
             let c = s.companies[i], k = fc.country(of: c, s)
-            return EventEngine.context(for: c, data: data, country: k).wk
+            return EventEngine.context(for: c, cash: s.cash, data: data, country: k).wk
         }
         func yr(_ s: GameState) -> Double { wk(s) * 52 }
         func payroll(_ s: GameState) -> Double { s.companies[i].staff.reduce(0) { $0 + $1.monthlyWage } }
@@ -83,7 +83,7 @@ public enum StrategicDecisions {
         let n = co.staff.count, age = s.week - (co.openedWeek ?? co.foundedWeek)
         if age < 52 || (n <= 3 && co.managerID == nil) { return "start" }
         let k = fc.country(of: co, s)
-        let wk = EventEngine.context(for: co, data: data, country: k).wk
+        let wk = EventEngine.context(for: co, cash: s.cash, data: data, country: k).wk
         if n > 15 || (co.managerID != nil && wk * 52 > fc.currency(co.countryCode, s).scaledPrice(20e6)) { return "est" }
         return "grow"
     }
@@ -98,7 +98,7 @@ public enum StrategicDecisions {
                      cond: { s, co, data in (data.catalog[co.type]?.businessShare ?? 0) > 0.15 && co.lastWeek.utilization < 0.85 },
                      make: { s, i, data, fc in
                          let k = fc.country(of: s.companies[i], s)
-                         let wk = EventEngine.context(for: s.companies[i], data: data, country: k).wk
+                         let wk = EventEngine.context(for: s.companies[i], cash: s.cash, data: data, country: k).wk
                          return .object(["v": num(r1000(wk * 52 * 0.3))]) },
                      title: { co, _, _ in "A big customer wants a contract with \(co.name)" },
                      body: { _, d, cur in "A large customer offers work worth about \(cur.display(d["v"].double)) a year, about 30% of what you sell today. They want 10% off and 60 days to pay." },
@@ -114,7 +114,7 @@ public enum StrategicDecisions {
                      cond: { _, co, _ in !co.value(CompanyKey.equipment).object.isEmpty },
                      make: { s, i, data, fc in
                          let k = fc.country(of: s.companies[i], s)
-                         let wk = EventEngine.context(for: s.companies[i], data: data, country: k).wk
+                         let wk = EventEngine.context(for: s.companies[i], cash: s.cash, data: data, country: k).wk
                          let item = EventEngine.pickEquipmentName(&s, companyIndex: i, data: data)
                          if EquipmentWarranty.repairIfCovered(&s, companyIndex: i, itemName: item, data: data) {
                              var st = s.rest[StateKey.decisionTimers] ?? .object([:]); var last = st["last"].object; last["s_breakdown"] = num(Double(s.week)); st["last"] = .object(last); s.rest[StateKey.decisionTimers] = st
@@ -216,10 +216,10 @@ public enum StrategicDecisions {
                             mood(&s, x.i, -10)
                             if s.random.chance(0.3) { managerResigns(&s, x.i, "refused the raise") } }]))
         L.append(Def(id: "g_volume", cls: "strat", stages: ["grow", "est"], w: 2, def: 2,
-                     cond: { _, co, data in (data.catalog[co.type].map(hasGoods) ?? false) && (co.books.month["cogs"] ?? 0) > 0 },
+                     cond: { _, co, data in (data.catalog[co.type].map(hasGoods) ?? false) && (co.activity.month["cogs"] ?? 0) > 0 },
                      make: { s, i, _, fc in
                          let co = s.companies[i]
-                         let y = co.books.year["cogs"] ?? 0, m = co.books.month["cogs"] ?? 0
+                         let y = co.activity.year["cogs"] ?? 0, m = co.activity.month["cogs"] ?? 0
                          let weeksIn = Double(max(1, min(GameCalendar.weeksIntoYear(week: s.week), Unlocks.weeksTraded(s, co))))
                          return .object(["c": num(r1000(max(fc.currency(co.countryCode, s).scaledPrice(20000), (y > 0 ? y : m * 4) / weeksIn * 8)))]) },
                      title: { co, _, _ in "A volume discount for \(co.name)" },
@@ -242,7 +242,7 @@ public enum StrategicDecisions {
                      cond: { s, co, _ in ebit12(co, s) > 0 },
                      make: { s, i, data, fc in
                          let co = s.companies[i], k = fc.country(of: co, s)
-                         let wk = EventEngine.context(for: co, data: data, country: k).wk
+                         let wk = EventEngine.context(for: co, cash: s.cash, data: data, country: k).wk
                          let nw = Valuation.netWorth(s, trades: data.catalog).total
                          let off = Banking.offer(kind: "biz", amount: 1000, company: co, state: s, netWorth: nw, context: fc)
                          let a = r1000(min(off.maximum, wk * 52 * 0.4))
@@ -302,17 +302,17 @@ public enum StrategicDecisions {
                      opts: [
                         Opt(label: "Invest now", detail: "Pay up front, lower costs for years.") { s, x in
                             let c = x.d["c"].double
-                            if s.companies[x.i].cash < c { s.note("Not enough cash in \(s.companies[x.i].name).", tone: "bad", companyID: s.companies[x.i].id); return }
+                            if s.cash < c { s.note("Not enough cash in \(s.companies[x.i].name).", tone: "bad", companyID: s.companies[x.i].id); return }
                             pay(&s, x, c, nil, "Automation equipment"); cap(&s, x, 0.85, 4); later(&s, 5, "e_auto_done", x.i, .object(["n": num(2)])) },
                         Opt(label: "Phase it in", detail: "Half now, half next year. Half the gain.") { s, x in
                             let c = x.d["c"].double / 2
-                            if s.companies[x.i].cash < c { return }
+                            if s.cash < c { return }
                             pay(&s, x, c, nil, "Automation, phase one"); later(&s, 5, "e_auto_done", x.i, .object(["n": num(1)])) },
                         Opt(label: "Keep the team as it is", detail: "") { _, _ in }]))
         L.append(Def(id: "e_audit", cls: "crisis", stages: ["grow", "est"], w: 2, def: 0,
                      make: { s, i, data, fc in
                          let co = s.companies[i], k = fc.country(of: co, s)
-                         let wk = EventEngine.context(for: co, data: data, country: k).wk
+                         let wk = EventEngine.context(for: co, cash: s.cash, data: data, country: k).wk
                          return .object(["c": num(jsRound(max(fc.currency(co.countryCode, s).scaledPrice(15000), wk * 0.3)))]) },
                      title: { co, _, _ in "Inspectors find problems at \(co.name)" },
                      body: { _, d, cur in "A compliance audit lists several deficiencies. Fixing them costs about \(cur.display(d["c"].double)). Serious ones can mean fines or closure." },
@@ -391,7 +391,7 @@ public enum StrategicDecisions {
                      cond: { _, co, data in ["svc", "retail", "logi", "prod"].contains(data.catalog[co.type]?.family ?? "") },
                      make: { s, i, data, fc in
                          let co = s.companies[i], k = fc.country(of: co, s)
-                         let wk = EventEngine.context(for: co, data: data, country: k).wk
+                         let wk = EventEngine.context(for: co, cash: s.cash, data: data, country: k).wk
                          return .object(["c": num(r1000(max(fc.currency(co.countryCode, s).scaledPrice(10000), wk * 52 * 0.03)))]) },
                      title: { co, _, _ in "New technology changes \(co.name)'s trade" },
                      body: { _, d, cur in "A new kind of software and equipment is spreading through the trade. Early users cut costs and win customers who expect it. Getting it costs about \(cur.display(d["c"].double))." },
@@ -402,7 +402,7 @@ public enum StrategicDecisions {
         L.append(Def(id: "x_claim", cls: "crisis", w: 2, def: 0,
                      make: { s, i, data, fc in
                          let co = s.companies[i], k = fc.country(of: co, s)
-                         let wk = EventEngine.context(for: co, data: data, country: k).wk
+                         let wk = EventEngine.context(for: co, cash: s.cash, data: data, country: k).wk
                          let who = s.random.pick(["a former employee", "a supplier", "a customer", "a competitor"])
                          return .object(["c": num(r1000(max(fc.currency(co.countryCode, s).scaledPrice(30000), wk * 52 * 0.01))), "who": .string(who)]) },
                      pre: { s, x in pay(&s, x, x.d["c"].double * 0.2, "oth", "Lawyers") },
@@ -464,7 +464,7 @@ public enum StrategicDecisions {
     }
 
     static func losers(_ s: GameState) -> [Int] {
-        s.companies.filter { $0.status == .open && $0.monthlyHistory.suffix(6).count >= 6 && $0.monthlyHistory.suffix(6).reduce(0, { $0 + $1.profit }) < 0 }.map { $0.id }
+        s.companies.filter { $0.status == .open && $0.activityHistory.suffix(6).count >= 6 && $0.activityHistory.suffix(6).reduce(0, { $0 + $1.profit }) < 0 }.map { $0.id }
     }
 
     static func countryEvents() -> [Def] {

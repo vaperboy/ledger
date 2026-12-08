@@ -69,7 +69,7 @@ public extension GameEngine {
 
     private func unlistedSnapshot(companyID: Int) -> PlayerDeals.CompanyListing? {
         guard let co = state.company(companyID) else { return nil }
-        let rev: Double = (co.books.year["rev"] ?? 0) > 0 ? co.books.year["rev"]! : co.lastWeekRevenue * 52
+        let rev: Double = (co.activity.year["rev"] ?? 0) > 0 ? co.activity.year["rev"]! : co.lastWeekRevenue * 52
         let l = PlayerDeals.CompanyListing(id: "C\(co.id)", ownerID: "me", ownerName: "", profileCode: "", linkKey: "", companyName: co.name, tradeID: co.type, cityID: co.cityID,
                                            countryCode: co.countryCode, size: co.size, yearlyRevenue: rev, yearlyProfit: Valuation.tradingProfit(co, week: state.week), staff: co.staff.count,
                                            reputation: co.reputation, weeksTrading: 0, askPrice: 0, expiresDay: 0)

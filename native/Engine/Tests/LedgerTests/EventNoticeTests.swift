@@ -14,7 +14,7 @@ final class EventNoticeTests: XCTestCase {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 4242)
         var id = 0
         e.update { s, data, ctx in
-            Ledger.move(&s, .me, 50_000_000, why: "Test funds")
+            Ledger.move(&s, 50_000_000, why: "Test funds")
             if case .success(let i) = CompanySetup.create(&s, tradeID: "cafe", cityID: s.player.cityID, data: data, context: ctx) { id = i }
             let est = CompanySetup.estimate(tradeID: "cafe", cityID: s.player.cityID, size: 1, state: s, data: data)
             Payments.injectCash(&s, companyID: id, amount: (est?.total ?? 1_000_000) * 1.6)
@@ -32,7 +32,7 @@ final class EventNoticeTests: XCTestCase {
         e.update { s, data, ctx in
             let top: Int = s.inbox.map { $0.id }.max() ?? 0
             guard let i = s.companyIndex(id) else { return }
-            let c = EventEngine.context(for: s.companies[i], data: data, country: World(state: s, data: data).country(s.companies[i]))
+            let c = EventEngine.context(for: s.companies[i], cash: s.cash, data: data, country: World(state: s, data: data).country(s.companies[i]))
             EventEngine.fire(&s, companyIndex: i, ev, ctx: c, data: data, context: ctx)
             fresh = s.inbox.filter { $0.id > top }
         }

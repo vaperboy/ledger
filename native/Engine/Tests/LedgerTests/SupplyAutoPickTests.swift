@@ -27,7 +27,7 @@ final class SupplyAutoPickTests: XCTestCase {
         var bakery = 0
         var cafe = 0
         e.update { s, data, ctx in
-            Ledger.move(&s, .me, 160_000_000, why: "Test funds")
+            Ledger.move(&s, 160_000_000, why: "Test funds")
             guard case .success(let b) = CompanySetup.create(&s, tradeID: "bakery", cityID: s.player.cityID, data: data, context: ctx), let bi = s.companyIndex(b) else { return }
             s.companies[bi].status = .open
             bakery = b

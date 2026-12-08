@@ -7,12 +7,12 @@ import Simulation
 final class ManagerSearchFeeTests: XCTestCase {
     private func game(_ country: String = "UK") throws -> (GameEngine, Int) {
         var e = try GameEngine.newGame(countryCode: country, playerName: "T", seed: 7)
-        e.update { s, _, _ in Ledger.move(&s, .me, 500_000_000, why: "Test funds") }
+        e.update { s, _, _ in Ledger.move(&s, 500_000_000, why: "Test funds") }
         guard case .success(let id) = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID) else { throw SetupFailure("no cafe") }
         return (e, id)
     }
 
-    private func companyCash(_ e: GameEngine, _ id: Int) -> Double { e.state.company(id)!.cash }
+    private func companyCash(_ e: GameEngine, _ id: Int) -> Double { e.state.cash }
 
     func testSearchChargesTheReferenceFeeToTheCompany() throws {
         for country in ["UK", "US", "JP"] {

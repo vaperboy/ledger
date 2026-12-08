@@ -15,7 +15,7 @@ final class ProjectTradeTests: XCTestCase {
         var id = 0
         var invested = 0.0
         e.update { s, data, ctx in
-            Ledger.move(&s, .me, 2_000_000_000, why: "Test funds")
+            Ledger.move(&s, 2_000_000_000, why: "Test funds")
             guard case .success(let i) = CompanySetup.create(&s, tradeID: trade, cityID: s.player.cityID, data: data, context: ctx) else { return }
             id = i
             let est = CompanySetup.estimate(tradeID: trade, cityID: s.player.cityID, size: 1, state: s, data: data)
@@ -43,8 +43,8 @@ final class ProjectTradeTests: XCTestCase {
                 if trade == "realdev", !started || e.state.week % 10 == 0 {
                     var r = e.startDevelopment(companyID: id, size: 1, financed: true); if r == .loanRefused { r = e.startDevelopment(companyID: id, size: 1, financed: false) }; if r == .started { started = true }
                 }
-                if co.cash < -50_000 {
-                    let top = -co.cash + 100_000
+                if e.state.cash < -50_000 {
+                    let top = -e.state.cash + 100_000
                     e.update { s, _, _ in Payments.injectCash(&s, companyID: id, amount: top) }
                     invested += top
                 }
@@ -52,18 +52,18 @@ final class ProjectTradeTests: XCTestCase {
         }
         var r = Result()
         guard let co = e.state.company(id) else { return (r, e, id) }
-        let h = co.monthlyHistory
+        let h = co.activityHistory
         r.revenue = h.reduce(0) { $0 + $1.revenue }
         r.profit = h.reduce(0) { $0 + $1.profit }
         r.y3rev = h.suffix(12).reduce(0) { $0 + $1.revenue }
         r.y3profit = h.suffix(12).reduce(0) { $0 + $1.profit }
         r.invested = invested
         r.value = Valuation.companyValue(co, state: e.state, trades: e.data.catalog)
-        r.cash = co.cash
+        r.cash = e.state.cash
         r.status = co.status.rawValue
         r.util = nW > 0 ? utilSum / nW : 0
         r.demandRatio = capSum > 0 ? dSum / capSum : 0
-        let ly = co.books.year.isEmpty ? co.books.lastYear : co.books.lastYear
+        let ly = co.activity.year.isEmpty ? co.activity.lastYear : co.activity.lastYear
         r.cogsShare = (ly["rev"] ?? 0) > 0 ? (ly["cogs"] ?? 0) / ly["rev"]! : 0
         r.wageShare = (ly["rev"] ?? 0) > 0 ? (ly["wages"] ?? 0) / ly["rev"]! : 0
         r.done = co.value("fm")["done"].double
@@ -76,7 +76,7 @@ final class ProjectTradeTests: XCTestCase {
             let (r, e, id) = try Self.play(t, seed: 21, years: 1)
             let gaps = Ledger.gaps(e.state)
             XCTAssertTrue(gaps.isEmpty, "\(t): ledger gaps \(gaps)")
-            XCTAssertFalse(e.state.company(id)?.cash.isNaN ?? true, t)
+            XCTAssertFalse(e.state.cash.isNaN ?? true, t)
             XCTAssertTrue(["open", "bust"].contains(r.status), "\(t) \(r.status)")
             if t != "realdev" { XCTAssertGreaterThan(r.revenue, 0, "\(t) earned nothing") }
         }
@@ -88,10 +88,10 @@ final class ProjectTradeTests: XCTestCase {
             let gaps = Ledger.gaps(e.state)
             XCTAssertTrue(gaps.isEmpty, "\(t): ledger gaps \(gaps)")
             if let co = e.state.company(id) {
-                XCTAssertFalse(co.cash.isNaN, t)
+                XCTAssertFalse(e.state.cash.isNaN, t)
                 let nw = Valuation.companyValue(co, state: e.state, trades: e.data.catalog)
                 XCTAssertFalse(nw.isNaN, t)
-                XCTAssertTrue(co.cash > -1e9, "\(t) cash corrupted \(co.cash)")
+                XCTAssertTrue(e.state.cash > -1e9, "\(t) cash corrupted \(e.state.cash)")
             }
         }
     }
@@ -100,7 +100,7 @@ final class ProjectTradeTests: XCTestCase {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 31)
         var id = 0
         e.update { s, data, ctx in
-            Ledger.move(&s, .me, 500_000_000, why: "Test funds")
+            Ledger.move(&s, 500_000_000, why: "Test funds")
             guard case .success(let i) = CompanySetup.create(&s, tradeID: "electrician", cityID: s.player.cityID, data: data, context: ctx) else { return }
             id = i
             Payments.injectCash(&s, companyID: id, amount: 20_000_000)
@@ -128,7 +128,7 @@ final class ProjectTradeTests: XCTestCase {
             var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 5)
             var id = 0
             e.update { s, data, ctx in
-                Ledger.move(&s, .me, 500_000_000, why: "Test funds")
+                Ledger.move(&s, 500_000_000, why: "Test funds")
                 guard case .success(let i) = CompanySetup.create(&s, tradeID: t, cityID: s.player.cityID, data: data, context: ctx) else { return }
                 id = i
                 let est = CompanySetup.estimate(tradeID: t, cityID: s.player.cityID, size: 1, state: s, data: data)
@@ -140,13 +140,13 @@ final class ProjectTradeTests: XCTestCase {
                 e.nextDay()
                 for m in e.openDecisions { e.answer(messageID: m.id, option: 0) }
                 if t == "realdev", !started, e.state.company(id)?.status == .open { started = e.startDevelopment(companyID: id, size: 1, financed: false) == .started }
-                if let co = e.state.company(id), co.status == .open, co.cash > 0, e.state.week >= 40 {
-                    e.update { s, _, _ in Ledger.moveRaw(&s, .company(id), -co.cash) }
+                if let co = e.state.company(id), co.status == .open, e.state.cash > 0, e.state.week >= 40 {
+                    e.update { s, _, _ in let all = -s.cash; Ledger.moveRaw(&s, all, businessID: id) }
                 }
             }
-            let paysItsWay = (e.state.company(id)?.monthlyHistory.suffix(6).map { $0.profit }.reduce(0, +) ?? 0) > 0
+            let paysItsWay = (e.state.company(id)?.activityHistory.suffix(6).map { $0.profit }.reduce(0, +) ?? 0) > 0
             let covered = Valuation.canCoverDebts(e.state, trades: e.data.catalog)
-            XCTAssertTrue(e.state.company(id)?.status == .bust || e.state.company(id)?.status == .sold || paysItsWay || covered, "\(t): status \(e.state.company(id)?.status.rawValue ?? "-"), started \(started), cash \(Int(e.state.company(id)?.cash ?? 0)), last profits \(e.state.company(id)?.monthlyHistory.suffix(6).map { Int($0.profit) } ?? [])")
+            XCTAssertTrue(e.state.company(id)?.status == .bust || e.state.company(id)?.status == .sold || paysItsWay || covered, "\(t): status \(e.state.company(id)?.status.rawValue ?? "-"), started \(started), cash \(Int(e.state.cash ?? 0)), last profits \(e.state.company(id)?.activityHistory.suffix(6).map { Int($0.profit) } ?? [])")
             XCTAssertTrue(Ledger.gaps(e.state).isEmpty, "\(t): \(Ledger.gaps(e.state))")
         }
     }

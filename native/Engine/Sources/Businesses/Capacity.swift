@@ -73,7 +73,7 @@ public enum CapacityModel {
     static func managerHandsOn(_ co: Company, _ bd: Trade, _ w: World) -> Double {
         let n = bd.standardStaff.reduce(0) { $0 + $1.count } * co.size
         var base: Double = n < 3 ? 0.85 : n < 6 ? 0.7 : n < 10 ? 0.55 : n < 16 ? 0.35 : 0.15
-        let hist = Array(co.monthlyHistory.suffix(3))
+        let hist = Array(co.activityHistory.suffix(3))
         let monthProfit = hist.isEmpty ? 0 : hist.reduce(0) { $0 + $1.profit } / Double(hist.count)
         let m = co.managerID.flatMap { w.state.people[$0] }
         if n >= 10, m != nil, monthProfit > (co.managerMonthlyWage != 0 ? co.managerMonthlyWage : (m?.askingMonthlyWage ?? 50000 * w.country(co).wageLevel)) * 4 { base = 0 }

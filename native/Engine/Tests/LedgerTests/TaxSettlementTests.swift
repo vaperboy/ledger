@@ -50,7 +50,7 @@ final class TaxSettlementTests: XCTestCase {
             let cur = ctx.homeCurrency(s)
             let base = cur.scaledPrice(25000)
             s.credit = 70
-            Ledger.move(&s, .me, cur.scaledPrice(500_000_000), why: "Test funds")
+            Ledger.move(&s, cur.scaledPrice(500_000_000), why: "Test funds")
             s.tax.dividends = cur.scaledPrice(1_000_000)
             TaxSettlement.refresh(&s, data: data, context: ctx)
             XCTAssertNotNil(PersonalFinance.storedEstimate(s))

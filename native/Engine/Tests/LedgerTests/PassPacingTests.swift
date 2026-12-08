@@ -89,7 +89,7 @@ final class PassPacingTests: XCTestCase {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 34)
         var id = 0
         e.update { s, data, ctx in
-            Ledger.move(&s, .me, 500_000_000, why: "Test funds")
+            Ledger.move(&s, 500_000_000, why: "Test funds")
             if case .success(let i) = CompanySetup.create(&s, tradeID: "cafe", cityID: s.player.cityID, data: data, context: ctx) { id = i }
             Payments.injectCash(&s, companyID: id, amount: 300_000)
             _ = CompanySetup.quickSetup(&s, companyID: id, data: data, faithfulHiring: false)

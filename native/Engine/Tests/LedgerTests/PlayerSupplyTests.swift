@@ -179,15 +179,15 @@ final class PlayerSupplyTests: XCTestCase {
         let signed = try XCTUnwrap(PlayerSupply.contract(e.state, buyer: id, line: "food"))
         XCTAssertEqual(fee, signed.orderValue * 2, accuracy: 1e-9)
         XCTAssertGreaterThan(signed.orderValue, 0)
-        let before = try XCTUnwrap(e.state.company(id)).cash
+        let before = try e.state.cash
         XCTAssertEqual(e.cancelPlayerSupplier(companyID: id, lineID: "food"), .applied)
-        XCTAssertEqual(before - (try XCTUnwrap(e.state.company(id)).cash), fee, accuracy: 1)
+        XCTAssertEqual(before - (try e.state.cash), fee, accuracy: 1)
         XCTAssertTrue(e.playerSupplyContracts.isEmpty)
         XCTAssertEqual(e.cancelPlayerSupplier(companyID: id, lineID: "food"), .refused("There is no supplier to end."))
         XCTAssertTrue(e.signPlayerSupplier(contract: contract("C2", buyer: id, listing: "g", units: 40), listing: listing("g"), weeklyMarketSpend: 1_000))
-        let cash = try XCTUnwrap(e.state.company(id)).cash
+        let cash = try e.state.cash
         XCTAssertEqual(e.cancelPlayerSupplier(companyID: id, lineID: "food", bySupplier: true), .applied)
-        XCTAssertGreaterThan(try XCTUnwrap(e.state.company(id)).cash, cash)
+        XCTAssertGreaterThan(try e.state.cash, cash)
         XCTAssertTrue(e.state.feedLines.contains { $0.companyID == id && $0.text == "Supplier ended the supply" })
     }
 

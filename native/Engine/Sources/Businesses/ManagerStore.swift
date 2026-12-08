@@ -78,7 +78,7 @@ enum ManagerStore {
             return
         }
         let top = ManagerModel.direction(of: co) == .grow ? Double.infinity : cur.scaledPrice(steadyAdBudget)
-        guard co.awareness < awarenessGoal(co), util < 0.95, co.cash > ManagerModel.weekCost(s, co, data: data) * 6, let next = steps.first(where: { $0 > now }), next <= room, next <= top else { return }
+        guard co.awareness < awarenessGoal(co), util < 0.95, s.cash > ManagerModel.weekCost(s, co, data: data) * 6, let next = steps.first(where: { $0 > now }), next <= room, next <= top else { return }
         if mkt[ch].isNull { mkt[ch] = .object(["b": .number(next), "since": .number(Double(s.week)), "lock": .number(Double(s.week + 4))]) } else { mkt[ch]["b"] = .number(next) }
         s.companies[ci].set(CompanyKey.marketing, mkt)
         ManagerVoice.record(&s, companyIndex: ci, "\(now > 0 ? "Raised" : "Started") \(name) ads\(now > 0 ? " to" : " at") \(cur.display(next)) a week because only \(Int(co.awareness))% of people know us and the ceiling is \(share)% of revenue\(tag).")

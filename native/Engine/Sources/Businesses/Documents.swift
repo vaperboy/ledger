@@ -73,7 +73,7 @@ public enum Documents {
         let existing = co.value(CompanyKey.documents)[id]["st"].string
         if !existing.isEmpty && existing != "lapsed" && existing != "rejected" { return .alreadyHeld }
         let fee = cost(id, company: co, bd, w)
-        if fee > 0 && co.cash < fee { return .notEnoughCash }
+        if fee > 0 && s.cash < fee { return .notEnoughCash }
         if fee > 0 { Payments.companyPays(&s, companyID: companyID, amount: fee, category: "oth", label: "Application: \(dd.name)") }
         var docs = s.companies[i].value(CompanyKey.documents)
         docs[id] = .object(["st": "ok", "ok": .number(Double(s.week)), "w0": .number(Double(s.week))])
@@ -105,7 +105,7 @@ public enum Documents {
             } else if d["st"].string == "ok" && dd.renewalCost > 0 && Double(s.week) - d["ok"].double >= 52
                         && (Int(Double(s.week) - d["ok"].double) % 52 == 0 || d["due"].bool) {
                 let fee = renewalCost(id, company: co, w)
-                if fee <= 0 || co.cash >= fee {
+                if fee <= 0 || s.cash >= fee {
                     if fee > 0 { payments.append((fee, "Renewal: \(dd.name)")) }
                     docs[id]["due"] = 0
                 } else {

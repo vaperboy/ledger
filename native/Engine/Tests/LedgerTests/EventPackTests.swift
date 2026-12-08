@@ -15,7 +15,7 @@ final class EventPackTests: XCTestCase {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: seed)
         var id = 0
         e.update { s, data, ctx in
-            Ledger.move(&s, .me, 50_000_000, why: "Test funds")
+            Ledger.move(&s, 50_000_000, why: "Test funds")
             if case .success(let i) = CompanySetup.create(&s, tradeID: trade, cityID: s.player.cityID, data: data, context: ctx) { id = i }
             let est = CompanySetup.estimate(tradeID: trade, cityID: s.player.cityID, size: 1, state: s, data: data)
             Payments.injectCash(&s, companyID: id, amount: (est?.total ?? 1_000_000) * 1.6)
@@ -169,9 +169,9 @@ final class EventPackTests: XCTestCase {
                 e.update { s, data, ctx in
                     guard let i = s.companyIndex(id) else { return }
                     s.companies[i].set("lastW", .object(["rev": .number(20_000), "units": .number(100)]))
-                    s.companies[i].monthlyHistory = []
-                    before = s.companies[i].cash
-                    wk = EventEngine.context(for: s.companies[i], data: data, country: World(state: s, data: data).country(s.companies[i])).wk
+                    s.companies[i].activityHistory = []
+                    before = s.cash
+                    wk = EventEngine.context(for: s.companies[i], cash: s.cash, data: data, country: World(state: s, data: data).country(s.companies[i])).wk
                 }
                 e.update { s, data, ctx in
                     let top: Int = s.inbox.map { $0.id }.max() ?? 0
@@ -180,7 +180,7 @@ final class EventPackTests: XCTestCase {
                     fresh = s.inbox.filter { $0.id > top }
                 }
                 if let m = fresh.first(where: { $0.status == "open" }) { e.answer(messageID: m.id, option: option) }
-                let after = e.state.company(id)?.cash ?? 0
+                let after = e.state.cash ?? 0
                 XCTAssertGreaterThanOrEqual(after, before - ev.maximumOutflowWeeks * wk * 1.25 - 1, "\(ev.id) option \(option) drains too much cash")
                 XCTAssertTrue(e.state.company(id)?.status.isLive ?? false, "\(ev.id) option \(option)")
             }
@@ -196,9 +196,9 @@ final class EventPackTests: XCTestCase {
             e.update { s, data, ctx in
                 guard let i = s.companyIndex(id) else { return }
                 s.companies[i].set("lastW", .object(["rev": .number(400_000), "units": .number(100)]))
-                s.companies[i].monthlyHistory = []
+                s.companies[i].activityHistory = []
                 s.companies[i].set("ins", .object(["prop": .bool(insured)]))
-                before = s.companies[i].cash
+                before = s.cash
             }
             let top: Int = e.state.inbox.map { $0.id }.max() ?? 0
             e.update { s, data, ctx in
@@ -206,7 +206,7 @@ final class EventPackTests: XCTestCase {
                 EventPack.fire(&s, companyIndex: i, ev, data: data, context: ctx)
             }
             if let m = e.state.inbox.first(where: { $0.id > top && $0.status == "open" }) { e.answer(messageID: m.id, option: 0) }
-            return before - (e.state.company(id)?.cash ?? 0)
+            return before - (e.state.cash ?? 0)
         }
         XCTAssertLessThan(drop(insured: true), drop(insured: false))
     }
@@ -255,7 +255,7 @@ final class EventPackTests: XCTestCase {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 91)
         var id = 0
         e.update { s, data, ctx in
-            Ledger.move(&s, .me, 50_000_000, why: "Test funds")
+            Ledger.move(&s, 50_000_000, why: "Test funds")
             if case .success(let i) = CompanySetup.create(&s, tradeID: "cafe", cityID: s.player.cityID, data: data, context: ctx) { id = i }
             Payments.injectCash(&s, companyID: id, amount: 5_000_000)
             _ = CompanySetup.quickSetup(&s, companyID: id, data: data, faithfulHiring: false)

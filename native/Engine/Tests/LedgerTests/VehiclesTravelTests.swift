@@ -45,7 +45,7 @@ final class VehiclesTravelTests: XCTestCase {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 5)
         var id = 0
         e.update { s, data, ctx in
-            Ledger.move(&s, .me, 50_000_000, why: "Test funds")
+            Ledger.move(&s, 50_000_000, why: "Test funds")
             if case .success(let i) = CompanySetup.create(&s, tradeID: "staffing", cityID: s.player.cityID, data: data, context: ctx) { id = i }
             Payments.injectCash(&s, companyID: id, amount: 8_000_000)
             _ = CompanySetup.quickSetup(&s, companyID: id, data: data)
@@ -59,7 +59,7 @@ final class VehiclesTravelTests: XCTestCase {
         var e = try GameEngine.newGame(countryCode: country, playerName: "Tester", seed: seed)
         var id = 0
         e.update { s, data, ctx in
-            Ledger.move(&s, .me, 80_000_000, why: "Test funds")
+            Ledger.move(&s, 80_000_000, why: "Test funds")
             if case .success(let i) = CompanySetup.create(&s, tradeID: trade, cityID: s.player.cityID, data: data, context: ctx) { id = i }
             Payments.injectCash(&s, companyID: id, amount: fund)
             _ = CompanySetup.quickSetupReport(&s, companyID: id, data: data, options: CompanySetup.SetupOptions(optionalEquipment: true))
@@ -72,10 +72,10 @@ final class VehiclesTravelTests: XCTestCase {
         var s = e.state
         s.economy.fuel = fuelIndex
         let i = s.companyIndex(id)!
-        let before = s.companies[i].cash
+        let before = s.cash
         let km0 = s.companies[i].value("veh").array.reduce(0) { $0 + $1["km"].double }
         CompanyCosts.equipmentWeek(&s, companyIndex: i, utilisation: util, e.data.catalog[s.companies[i].type]!, data: e.data)
-        return (before - s.companies[i].cash, s.companies[i].value("veh").array.reduce(0) { $0 + $1["km"].double } - km0)
+        return (before - s.cash, s.companies[i].value("veh").array.reduce(0) { $0 + $1["km"].double } - km0)
     }
 
     private func fuelBill(_ net: Double, _ c: Country) -> Double { jsRound(net) }
@@ -163,9 +163,9 @@ final class VehiclesTravelTests: XCTestCase {
         XCTAssertEqual(one.km, km, accuracy: 1e-9)
         XCTAssertEqual(two.cash - one.cash, fuelBill(2 * km * perKm, w.country(co)) - fuelBill(km * perKm, w.country(co)), accuracy: 1e-6)
         var s = e.state
-        let before = s.companies[s.companyIndex(id)!].cash
+        let before = s.cash
         StaffPerks.weekly(&s, data: e.data)
-        XCTAssertEqual(s.companies[s.companyIndex(id)!].cash, before, accuracy: 1e-6, "no flat 'Staff perks' charge for the car")
+        XCTAssertEqual(s.cash, before, accuracy: 1e-6, "no flat 'Staff perks' charge for the car")
         XCTAssertEqual(e.toggleStaffPerk(companyID: id, perk: "car"), false)
         XCTAssertTrue(e.state.company(id)!.value("veh").array.allSatisfy { $0["perk"].isNull })
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
@@ -213,10 +213,10 @@ final class VehiclesTravelTests: XCTestCase {
             var with = e.state, without = e.state
             let i = with.companyIndex(id)!
             without.companies[i].staff = without.companies[i].staff.map { var m = $0; m.set("ownCar", 0); return m }
-            let a = with.companies[i].cash, b = without.companies[i].cash
+            let a = with.cash, b = without.cash
             PersonalEquipment.weeklyCosts(&with, companyIndex: i, bd, data: e.data)
             PersonalEquipment.weeklyCosts(&without, companyIndex: i, bd, data: e.data)
-            XCTAssertEqual((a - with.companies[i].cash) - (b - without.companies[i].cash), monthly * 12 / 52, accuracy: 1.0, code)
+            XCTAssertEqual((a - with.cash) - (b - without.cash), monthly * 12 / 52, accuracy: 1.0, code)
         }
     }
 
@@ -241,11 +241,11 @@ final class VehiclesTravelTests: XCTestCase {
         XCTAssertGreaterThan(c.benefitCharge, 0)
         var s = e.state
         let i = s.companyIndex(id)!
-        let books0 = s.companies[i].books
-        let cash0 = s.companies[i].cash
+        let books0 = s.companies[i].activity
+        let cash0 = s.cash
         VehicleRunning.payCharges(&s, companyIndex: i, data: d2)
-        XCTAssertEqual(cash0 - s.companies[i].cash, c.total, accuracy: 3.0)
-        XCTAssertGreaterThan((s.companies[i].books.year["ins"] ?? 0) - (books0.year["ins"] ?? 0), 0)
+        XCTAssertEqual(cash0 - s.cash, c.total, accuracy: 3.0)
+        XCTAssertGreaterThan((s.companies[i].activity.year["ins"] ?? 0) - (books0.year["ins"] ?? 0), 0)
         XCTAssertTrue(Ledger.gaps(s).isEmpty)
     }
 
@@ -263,7 +263,7 @@ final class VehiclesTravelTests: XCTestCase {
         var seen = Set<Int>()
         for _ in 0..<(52 * 7) {
             e.nextDay()
-            for t in e.state.company(id)?.transactions ?? [] where t["l"].string == "Fuel" { seen.insert(t["w"].int) }
+            for t in AccountingLedger.rows(e.state, businessID: id) where t.label == "Fuel" { seen.insert(t.week) }
             if e.state.isGameOver { break }
         }
         return (seen.count, e.state.company(id)?.value("veh").array.count ?? 0, Ledger.gaps(e.state).count)

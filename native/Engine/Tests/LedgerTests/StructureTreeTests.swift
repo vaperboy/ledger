@@ -66,7 +66,7 @@ final class StructureTreeTests: XCTestCase {
         let a = ChainsTests.start(&e, "cafe"), b = ChainsTests.start(&e, "cafe")
         open(&e, a); open(&e, b)
         e.update { s, _, _ in
-            if let i = s.companyIndex(b) { Ledger.set(&s, to: -1_000); s.companies[i].monthlyHistory = (0..<6).map { MonthRecord(monthIndex: $0, revenue: 1_000, profit: -5_000, cash: 0) } }
+            if let i = s.companyIndex(b) { Ledger.set(&s, to: -1_000); s.companies[i].activityHistory = (0..<6).map { ActivityMonth(monthIndex: $0, revenue: 1_000, profit: -5_000, retained: 0) } }
         }
         let tree = e.structureTree()
         XCTAssertEqual(tree.first { $0.companyID == b }?.health, .struggling)

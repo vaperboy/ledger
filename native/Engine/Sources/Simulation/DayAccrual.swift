@@ -55,24 +55,24 @@ public enum DayAccrual {
 
     public static func profitYesterday(_ co: Company) -> Double { store(co).days.dropLast().last ?? 0 }
 
-    static func profit(_ co: Company) -> Double { Books.profit(co.books.total) }
+    static func profit(_ co: Company) -> Double { PeriodTotals.profit(co.activity.total) }
 
     public static func mark(_ s: GameState) -> DayAccrualMark {
         var m = DayAccrualMark()
         for co in s.companies where co.status.isLive {
             m.profit[co.id] = profit(co)
-            m.interest[co.id] = co.books.total["int"] ?? 0
+            m.interest[co.id] = co.activity.total["int"] ?? 0
             m.unbooked[co.id] = unbooked(co)
         }
         return m
     }
 
     static func noteWeek(_ s: inout GameState, companyIndex i: Int, before: [String: Double]) {
-        let after: [String: Double] = s.companies[i].books.total
+        let after: [String: Double] = s.companies[i].activity.total
         func delta(_ k: String) -> Double { (after[k] ?? 0) - (before[k] ?? 0) }
         let cogs: Double = delta("cogs")
         var st = store(s.companies[i])
-        st.fixed = Books.expenses(after) - Books.expenses(before) - cogs - delta("int")
+        st.fixed = PeriodTotals.expenses(after) - PeriodTotals.expenses(before) - cogs - delta("int")
         st.gross = delta("rev") - cogs
         st.slotInterest = delta("int")
         st.week = 0
@@ -87,7 +87,7 @@ public enum DayAccrual {
             guard let p0 = mark.profit[co.id], let u0 = mark.unbooked[co.id] else { continue }
             var st = store(co)
             let slotToday: Bool = GameCalendar.slot(ofCompany: co.id) == s.day
-            let interestBooked: Double = (co.books.total["int"] ?? 0) - (mark.interest[co.id] ?? 0) - (slotToday ? st.slotInterest : 0)
+            let interestBooked: Double = (co.activity.total["int"] ?? 0) - (mark.interest[co.id] ?? 0) - (slotToday ? st.slotInterest : 0)
             if interestBooked > 0.5 {
                 if let last = st.lastInterestDay, today > last { st.dailyInterest = interestBooked / Double(today - last) }
                 else if st.lastInterestDay == nil { st.dailyInterest = interestBooked / daysPerMonth }

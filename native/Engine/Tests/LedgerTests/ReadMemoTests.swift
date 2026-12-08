@@ -21,7 +21,7 @@ final class ReadMemoTests: XCTestCase {
         XCTAssertEqual(before.count, afterDay.count)
         _ = e.startCompany(tradeID: "bakery", cityID: e.state.player.cityID)
         same(e, "after starting a company")
-        e.update { s, _, _ in Ledger.move(&s, .me, -30_000_000, why: "Test spend") }
+        e.update { s, _, _ in Ledger.move(&s, -30_000_000, why: "Test spend") }
         same(e, "after money moved")
         XCTAssertNotEqual(afterDay.map(\.isFunded), e.tradePickerRows().map(\.isFunded), "less money must show in the list")
     }
@@ -30,7 +30,7 @@ final class ReadMemoTests: XCTestCase {
         var a = try GameEngine.showcase(days: 20)
         let b = a
         _ = a.tradePickerRows(); _ = b.tradePickerRows()
-        a.update { s, _, _ in Ledger.move(&s, .me, -30_000_000, why: "Test spend") }
+        a.update { s, _, _ in Ledger.move(&s, -30_000_000, why: "Test spend") }
         XCTAssertEqual(a.tradePickerRows(), a.tradePickerRowsFresh())
         XCTAssertEqual(b.tradePickerRows(), b.tradePickerRowsFresh())
         XCTAssertNotEqual(a.tradePickerRows(), b.tradePickerRows())

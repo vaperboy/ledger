@@ -25,7 +25,7 @@ final class SaveVersionTests: XCTestCase {
 
     static func money(_ s: GameState) -> Money {
         var books: [String: Double] = [:]
-        for co in s.companies { for (k, v) in co.books.total { books[k, default: 0] += v } }
+        for co in s.companies { for (k, v) in co.activity.total { books[k, default: 0] += v } }
         return Money(cash: s.cash, openingCash: s.openingCash, loans: s.loans.reduce(0) { $0 + $1.balance }, books: books,
                      statement: s.statement.reduce(0) { $0 + $1.amount }, netWorth: s.netWorthHistory)
     }
@@ -124,25 +124,12 @@ final class SaveVersionTests: XCTestCase {
             .object(["cc": "UK", "t": "storm", "f": 0.8, "w0": .number(Double(week - 2)), "end": .number(Double(week + 3))]),
         ]), "prep": .object([:]), "sent": .object([:])])
         s[StateKey.richListAwards] = .object(["won": .array([]), "years": .array((0..<45).map { .object(["y": .number(Double(1990 + $0))]) })])
-        var cos = s["cos"]?.array ?? []
-        var sold = cos[0]
-        sold["id"] = 999_001
-        sold["st"] = "sold"
-        sold[CompanyKey.ledger] = .object(Dictionary(uniqueKeysWithValues: (0..<200).map { ("w\(week - 199 + $0)", JSONValue.array([.array([1, 1, "rev", "Sale", "", 0])])) }))
-        cos.append(sold)
-        s["cos"] = .array(cos)
     }
 
     static func assertCapped(_ s: [String: JSONValue], file: StaticString = #filePath, line: UInt = #line) {
-        let week = s["week"]?.int ?? 0
         XCTAssertEqual(s[StateKey.weatherEvents]?["ev"].array.map { $0["t"].string }, ["storm"], file: file, line: line)
         XCTAssertEqual(s[StateKey.richListAwards]?["years"].array.count, SaveGrowth.awardYearsKept, file: file, line: line)
         XCTAssertEqual(s[StateKey.richListAwards]?["years"].array.last?["y"].int, 2034, file: file, line: line)
-        let sold = s["cos"]?.array.first { $0["id"].int == 999_001 }
-        XCTAssertEqual(sold?[CompanyKey.ledger].object.count, AccountingLedger.keepWeeks, file: file, line: line)
-        XCTAssertNotNil(sold?[CompanyKey.ledger]["w\(week)"].array.first, file: file, line: line)
-        let live = s["cos"]?.array.first { $0["st"].string == "open" }
-        XCTAssertFalse(live?[CompanyKey.ledger].object.isEmpty ?? true, file: file, line: line)
     }
 
     func testGrowingListsAreCappedByTheMigration() throws {

@@ -20,7 +20,7 @@ final class IntercompanyTaxTests: XCTestCase {
         e.update { s, _, _ in
             for (id, rev) in [(cleaning, 2_000_000_000.0), (hotel, buyerRegistered ? 2_000_000_000.0 : 1_000.0)] {
                 let i = s.companyIndex(id)!
-                s.companies[i].monthlyHistory = (0..<12).map { MonthRecord(monthIndex: $0, revenue: rev, profit: 0, cash: 0) }
+                s.companies[i].activityHistory = (0..<12).map { ActivityMonth(monthIndex: $0, revenue: rev, profit: 0, retained: 0) }
                 var lw = s.companies[i].value("lastW"); lw["rev"] = .number(max(lw["rev"].double, 5_000_000)); lw["cap"] = .number(1_000_000); s.companies[i].set("lastW", lw)
             }
         }
@@ -31,11 +31,11 @@ final class IntercompanyTaxTests: XCTestCase {
     private func settleOnce(_ e: inout GameEngine, hotel: Int, cleaning: Int) -> (cashSupplier: Double, cashBuyer: Double, revenueBooked: Double) {
         var out = (0.0, 0.0, 0.0)
         e.update { s, d, _ in
-            let c0 = (s.company(cleaning)!.cash, s.company(hotel)!.cash)
-            let r0 = s.company(cleaning)!.books.week["rev"] ?? 0
+            let c0 = (s.cash, s.cash)
+            let r0 = s.company(cleaning)!.activity.week["rev"] ?? 0
             IntercompanySupply.weekly(&s, data: d)
-            out = (s.company(cleaning)!.cash - c0.0, s.company(hotel)!.cash - c0.1,
-                   (s.company(cleaning)!.books.week["rev"] ?? 0) - r0)
+            out = (s.cash - c0.0, s.cash - c0.1,
+                   (s.company(cleaning)!.activity.week["rev"] ?? 0) - r0)
         }
         return out
     }
@@ -57,7 +57,7 @@ final class IntercompanyTaxTests: XCTestCase {
         for co in e.state.companies {
             XCTAssertEqual(co.num("vatAcc"), 0, "\(co.name) holds no VAT account")
             XCTAssertEqual(co.num("vatOver"), 0)
-            XCTAssertFalse(co.transactions.contains { $0["l"].string.contains("VAT") }, "\(co.name) has no VAT line")
+            XCTAssertFalse(AccountingLedger.rows(e.state, businessID: co.id).contains { $0.label.contains("VAT") }, "\(co.name) has no VAT line")
         }
         XCTAssertFalse(e.state.inbox.contains { $0.title.contains("VAT") || $0.body.contains("VAT") }, "no VAT message")
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty)

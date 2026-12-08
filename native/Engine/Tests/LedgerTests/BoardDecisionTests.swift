@@ -7,7 +7,7 @@ import Simulation
 final class BoardDecisionTests: XCTestCase {
     private func makeBoards(seed: Int, count: Int) throws -> (engine: GameEngine, ids: [Int], keys: [String]) {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: seed)
-        e.update { s, _, _ in Ledger.move(&s, .me, 300_000_000, why: "Test funds") }
+        e.update { s, _, _ in Ledger.move(&s, 300_000_000, why: "Test funds") }
         var ids: [Int] = [], keys: [String] = []
         for _ in 0..<count {
             guard case .success(let id) = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID) else { throw SetupFailure("could not start a company") }
@@ -22,7 +22,7 @@ final class BoardDecisionTests: XCTestCase {
 
     private func history(_ e: inout GameEngine, _ id: Int, months: Int = 3, profit: Double) {
         e.update { s, _, _ in
-            if let i = s.companyIndex(id) { s.companies[i].monthlyHistory = (0..<months).map { MonthRecord(monthIndex: $0, revenue: 40_000, profit: profit, cash: 10_000) } }
+            if let i = s.companyIndex(id) { s.companies[i].activityHistory = (0..<months).map { ActivityMonth(monthIndex: $0, revenue: 40_000, profit: profit, retained: 0) } }
         }
     }
 

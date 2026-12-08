@@ -9,7 +9,7 @@ final class AccountSupplyTests: XCTestCase {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 4242)
         var ids: [Int] = []
         e.update { s, data, ctx in
-            Ledger.move(&s, .me, 160_000_000, why: "Test funds")
+            Ledger.move(&s, 160_000_000, why: "Test funds")
             for _ in 0..<2 {
                 guard case .success(let i) = CompanySetup.create(&s, tradeID: "cafe", cityID: s.player.cityID, data: data, context: ctx) else { continue }
                 let est = CompanySetup.estimate(tradeID: "cafe", cityID: s.player.cityID, size: 1, state: s, data: data)
@@ -50,10 +50,10 @@ final class AccountSupplyTests: XCTestCase {
         XCTAssertEqual(e.switchSupplier(companyID: buyer, input: "clean", to: .businessCustomer(9001)), .ok)
         XCTAssertEqual(e.accountSupplyLink(buyer: buyer, kind: "clean")?.accountID, 9001)
 
-        let cash0 = try XCTUnwrap(e.state.company(buyer)).cash
+        let cash0 = try e.state.cash
         let rel0 = 40.0
         e.update { s, _, _ in AccountSupply.weekly(&s) }
-        XCTAssertEqual(try XCTUnwrap(e.state.company(buyer)).cash - cash0, 60, accuracy: 1.01)
+        XCTAssertEqual(try e.state.cash - cash0, 60, accuracy: 1.01)
         XCTAssertEqual(try XCTUnwrap(e.accountSupplyLink(buyer: buyer, kind: "clean")).savedSoFar, 60, accuracy: 0.01)
         let rel1 = try XCTUnwrap(KeyAccounts.accounts(try XCTUnwrap(e.state.company(owner))).first { $0.id == 9001 }).relationship
         XCTAssertGreaterThan(rel1, rel0)

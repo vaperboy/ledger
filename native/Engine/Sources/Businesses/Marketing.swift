@@ -183,7 +183,7 @@ public enum Marketing {
         var primeTimeActive = false
         let planned = co.value(CompanyKey.marketing).object.sorted(by: { $0.key < $1.key }).reduce(0) { $0 + $1.value["b"].double }
         let reserve = Delegation.cashReserveWeeks * FinanceContext(countries: data.countries, trades: data.catalog).weeklyCost(co, s)
-        let paused = planned > 0 && co.cash - planned < reserve
+        let paused = planned > 0 && s.cash - planned < reserve
         if paused { var f = co.value(CompanyKey.flags); f["mktPausedWeek"] = .number(Double(s.week)); co.set(CompanyKey.flags, f) }
         if paused && s.week % 4 == 0 {
             s.note("\(co.name): campaigns are paused this week, the company does not have the cash to pay for them and keep its reserve.", tone: "warn", companyID: co.id)

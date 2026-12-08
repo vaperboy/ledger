@@ -122,7 +122,7 @@ public extension GameEngine {
             }
 
             if !co.value(CompanyKey.payroll)["late"].isNull { add(.payroll, "Wages are late at \(co.name)", "Staff have not been paid in full. Unpaid wages lead to claims and fines.", 3, by: TeamOverview.you) }
-            else if wages > 0 && co.cash < wages && co.status == .open { add(.cash, "\(co.name) has less cash than a month of wages", "Next payday may not be covered. Move money in or cut costs.", 2, by: TeamOverview.you) }
+            else if wages > 0 && state.cash < wages && co.status == .open { add(.cash, "\(co.name) has less cash than a month of wages", "Next payday may not be covered. Move money in or cut costs.", 2, by: TeamOverview.you) }
 
             let someoneRunsIt = (co.ownerHours > 0 || OwnerHours.crewRuns(co))
             if co.managerID == nil && !someoneRunsIt && co.status == .open && !co.staff.isEmpty {
@@ -303,7 +303,7 @@ public extension GameEngine {
 
     func managerProfitBonusPreview(companyID: Int, share: Double) -> ProfitBonusPreview? {
         guard let co = state.company(companyID), co.managerID != nil else { return nil }
-        let h = co.monthlyHistory.suffix(3)
+        let h = co.activityHistory.suffix(3)
         let avg = max(0, h.reduce(0) { $0 + $1.profit } / Double(max(1, h.count)))
         let factor = World(state: state, data: data).country(co).payrollFactor(monthlyWage: co.managerMonthlyWage)
         let x = min(0.3, max(0, share))

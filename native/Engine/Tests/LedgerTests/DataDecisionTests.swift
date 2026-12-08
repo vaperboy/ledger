@@ -14,7 +14,7 @@ final class DataDecisionTests: XCTestCase {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: seed)
         var id = 0
         e.update { s, data, ctx in
-            Ledger.move(&s, .me, 50_000_000, why: "Test funds")
+            Ledger.move(&s, 50_000_000, why: "Test funds")
             if case .success(let i) = CompanySetup.create(&s, tradeID: trade, cityID: s.player.cityID, data: data, context: ctx) { id = i }
             let est = CompanySetup.estimate(tradeID: trade, cityID: s.player.cityID, size: 1, state: s, data: data)
             Payments.injectCash(&s, companyID: id, amount: (est?.total ?? 1_000_000) * 1.6)
@@ -159,7 +159,7 @@ final class DataDecisionTests: XCTestCase {
         e.update { s, data, _ in
             guard let i = s.companyIndex(id) else { return }
             s.companies[i].set("lastW", .object(["rev": .number(100), "units": .number(10)]))
-            s.companies[i].monthlyHistory = []
+            s.companies[i].activityHistory = []
             let co = s.companies[i]
             for id in ["d_partner_exit", "d_big_contract", "d_pension", "d_brand_licence", "d_cost_consultant"] {
                 let spec = DataDecisions.specs.first { $0.id == id }!

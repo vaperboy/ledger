@@ -102,13 +102,10 @@ public extension GameEngine {
     func companyMovements(companyID: Int? = nil, weeks: ClosedRange<Int>? = nil) -> [CompanyMovement] {
         var out: [CompanyMovement] = []
         for co in state.companies where companyID == nil ? co.isOpenOrClosed : co.id == companyID {
-            for (n, t) in co.transactions.enumerated() {
-                let w = t["w"].int
-                if let r = weeks, !r.contains(w) { continue }
-                let label = t["l"].string
-                out.append(CompanyMovement(id: "\(co.id)-\(n)", companyID: co.id, companyName: co.name, week: w, amount: t["a"].double,
-                                           label: label, kind: Self.movementKind(label),
-                                           balanceAfter: t["bal"].isNull ? nil : t["bal"].double))
+            for row in AccountingLedger.rows(state, businessID: co.id).prefix(Self.movementsKept) {
+                if let r = weeks, !r.contains(row.week) { continue }
+                out.append(CompanyMovement(id: "\(co.id)-\(row.id)", companyID: co.id, companyName: co.name, week: row.week, amount: row.amount,
+                                           label: row.label, kind: Self.movementKind(row.label), balanceAfter: nil))
             }
         }
         return out.enumerated().sorted { a, b in a.element.week != b.element.week ? a.element.week > b.element.week : a.offset < b.offset }.map { $0.element }

@@ -105,12 +105,12 @@ public enum FinanceModel {
         let lr = lossBase * lmx * Knobs.effect(co, bd, "r", w) * (1.12 - 0.3 * clamp(uw, 0, 1.2))
             * (1 + (1 - min(1, claimsStaff / max(0.5, 5 * co.size))) * 0.12) * noise * (catW > 0 ? 1.5 : 1)
         let claims = prem * (lr + 0.12 * (0.8 + 0.2 * min(1, cover)))
-        let invInc = min(max(0, co.cash), prem * 52 * 2.5) * max(0, s.economy.policyRate - 0.008) / 52
+        let invInc = min(max(0, s.cash), prem * 52 * 2.5) * max(0, s.economy.policyRate - 0.008) / 52
         fm["pol"] = .number(pol)
         fm["premW"] = .number(prem)
         fm["lossR"] = .number(lr)
         let annual = prem * 52 + 1
-        let sol = (co.cash - (co.payables["other"] ?? 0)) / (annual * 0.4)
+        let sol = (s.cash - (co.payables["other"] ?? 0)) / (annual * 0.4)
         fm["sol"] = .number(sol)
         fm["assets"] = 0
         fm["cover"] = .number(cover)
@@ -138,14 +138,14 @@ public enum FinanceModel {
         var dep = fm["dep"].double, book = fm["book"].double
         let gb = fm["gb"].double
         let cover = staffCover(co, bd, w, people: people)
-        let equity = co.cash + book + gb - dep
+        let equity = s.cash + book + gb - dep
         let wholesale = co.value(CompanyKey.knobs)["liq"].int == 1
         let depT = capital * 5 * co.size * DemandModel.awarenessFactor(co) * (0.6 + 0.8 * co.reputation / 100) * (wholesale ? 0.7 : 1)
             * Competition.rivalFactor(co, w) * DemandModel.modifier(co, "dem")
         let depNeed = max(0, equity) / capReq * 0.85 / 0.9 + max(0, equity) * 0.3
         let depTarget = min(min(depT * (wholesale ? 1.3 : 1), depNeed), wholesale ? book * 1.15 + max(0, equity) * 0.25 + 1e7 : Double.infinity)
         dep += (depTarget - dep) * (wholesale ? 0.05 : 0.02)
-        let room = min(min(equity / capReq * 0.85 - book - gb, max(0, dep * 0.9 - book - gb + equity * 0.5)), (co.cash > 0 ? co.cash : 0) * 0.9)
+        let room = min(min(equity / capReq * 0.85 - book - gb, max(0, dep * 0.9 - book - gb + equity * 0.5)), (s.cash > 0 ? s.cash : 0) * 0.9)
         let demand = max(0, (depT / (wholesale ? 0.7 : 1) * 0.85 - book) * (wholesale ? 0.06 : 0.04) * Knobs.effect(co, bd, "d", w) * (w.economy.demand * 1.0) * min(1, cover + 0.2))
         let add = min(room, demand)
         book += max(0, add)
@@ -159,11 +159,11 @@ public enum FinanceModel {
         fm["dep"] = .number(dep); fm["book"] = .number(book); fm["gb"] = .number(gb)
         co.set(CompanyKey.tradeModel, fm)
         s.companies[i] = co
-        Ledger.moveRaw(&s, .company(id), -max(0, add))
-        let cashInt = min(max(0, s.companies[i].cash), dep * 0.35) * max(0, policy - 0.004) / 52
+        Ledger.moveRaw(&s, -max(0, add), businessID: id)
+        let cashInt = min(max(0, s.cash), dep * 0.35) * max(0, policy - 0.004) / 52
         Payments.book(&s, companyID: id, category: "loss", amount: loss)
         let dd = dep - fm["depPrev"].double
-        Ledger.moveRaw(&s, .company(id), dd)
+        Ledger.moveRaw(&s, dd, businessID: id)
         co = s.companies[i]
         fm["depPrev"] = .number(dep)
         let cr = equity / max(1, book + gb)
@@ -237,12 +237,12 @@ public enum FinanceModel {
         let fm = co.value(CompanyKey.tradeModel)
         guard !fm.isNull, !fm.object.isEmpty else { return }
         let dep = fm["dep"].double, book = fm["book"].double
-        let eq = fm["equity"].isNull ? co.cash + book - dep : fm["equity"].double
+        let eq = fm["equity"].isNull ? s.cash + book - dep : fm["equity"].double
         let facility = s.loans.filter { $0.companyID == co.id && $0.flag("cb") }
         let have = facility.reduce(0) { $0 + $1.balance }
-        let parked = co.cash < dep * 0.03 ? Valuation.netWorth(s, trades: data.catalog).investments : 0
-        if co.cash + parked < dep * 0.03 && eq > 0 && !LoanChecks.lendingBlocked(s) {
-            let want = dep * 0.08 - co.cash - parked, room = book * 0.5 - have
+        let parked = s.cash < dep * 0.03 ? Valuation.netWorth(s, trades: data.catalog).investments : 0
+        if s.cash + parked < dep * 0.03 && eq > 0 && !LoanChecks.lendingBlocked(s) {
+            let want = dep * 0.08 - s.cash - parked, room = book * 0.5 - have
             let amt = jsRound(min(want, room) / 1e5) * 1e5
             if amt > 0 {
                 var l = Loan(raw: [:])
@@ -260,8 +260,8 @@ public enum FinanceModel {
                     s.note("\(co.name) borrows {m:\(Int(amt))} from the central bank to meet withdrawals. It is repaid as deposits return.", tone: "bad", companyID: co.id)
                 }
             }
-        } else if have > 0 && co.cash > dep * 0.15 {
-            var x = min(have, co.cash - dep * 0.12)
+        } else if have > 0 && s.cash > dep * 0.15 {
+            var x = min(have, s.cash - dep * 0.12)
             for l in facility {
                 let p = min(l.balance, x)
                 if p > 0 {
@@ -302,7 +302,7 @@ public enum FinanceModel {
     public static func verifyAgent(_ s: inout GameState, companyID: Int, staffID: Int, product k: String, data: GameData) -> ProductResult {
         guard let i = s.companyIndex(companyID), let p = products(data.catalog.tables).first(where: { $0.id == k }),
               let n = s.companies[i].staff.firstIndex(where: { $0.id == staffID }) else { return .unknown }
-        if s.companies[i].cash < p.verificationCost { return .notEnoughCash }
+        if s.cash < p.verificationCost { return .notEnoughCash }
         Payments.companyPays(&s, companyID: companyID, amount: p.verificationCost, category: "oth", label: "Verification: \(p.name)")
         var staff = s.companies[i].staff
         var ver = staff[n].value("ver")
@@ -343,7 +343,7 @@ public enum FinanceModel {
             let out = fm["dep"].double * s.random.range(0.04, 0.16) * (bd.hasTrait("bank") && co.value(CompanyKey.knobs)["liq"].int == 1 ? 1.5 : 1) * (1.1 - mgrQ * 0.2)
             var f = fm; f["dep"] = .number(fm["dep"].double - out); f["depPrev"] = .number(fm["depPrev"].double - out)
             s.companies[i].set(CompanyKey.tradeModel, f)
-            Ledger.moveRaw(&s, .company(co.id), -out)
+            Ledger.moveRaw(&s, -out, businessID: co.id)
             s.note("Rumours trigger withdrawals at \(co.name): {m:\(Int(out))} of deposits leave.", tone: "bad", companyID: co.id)
         case "f_default":
             if fm["book"].double == 0 { return true }
@@ -375,7 +375,7 @@ public enum FinanceModel {
             if fm.isNull || fm.object.isEmpty { continue }
             let broke: Bool
             if bd.hasTrait("bank") { broke = fm["equity"].double < 0 && fm["cr"].double < 0 }
-            else { broke = !fm["sol"].isNull && fm["sol"].double < 0.05 && co.cash < 0 }
+            else { broke = !fm["sol"].isNull && fm["sol"].double < 0.05 && s.cash < 0 }
             var weeks = co.int("insolvW")
             weeks = broke ? weeks + 1 : 0
             s.companies[i].set("insolvW", weeks)

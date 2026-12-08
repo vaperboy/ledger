@@ -39,7 +39,7 @@ public enum Startups {
     }
     static func read(_ f: JSONValue, _ s: GameState) -> Founded {
         let co = s.company(f["cid"].int)
-        let cash = co?.cash ?? 0
+        let cash = s.cash ?? 0
         let payroll = (co?.staff.reduce(0.0) { $0 + $1.monthlyWage * $1.partTimeShare } ?? 0) * 12 / 52
         let burn = payroll * 1.12 + (co.map { $0.value("prem")["rent"].double * 12 / 52 } ?? 0)
         let status = co?.status
@@ -129,7 +129,7 @@ public enum Startups {
             guard let co = s.company(id) else { break }
             let payroll: Double = co.staff.reduce(0.0) { $0 + $1.monthlyWage }
             let next: Double = Hiring.marketWage(role: "dev", company: co, state: s, data: data)
-            if co.cash < (payroll + next) * 1.12 * 3 { break }
+            if s.cash < (payroll + next) * 1.12 * 3 { break }
             let cands = Hiring.search(role: "dev", company: co, mode: .network, faces: false, state: &s, data: data)
             if AutoHire.hireWorker(role: "dev", companyID: id, candidates: cands, state: &s, data: data) != nil { hired += 1 } else { break }
         }
@@ -137,7 +137,7 @@ public enum Startups {
         if let co = s.company(id) {
             let payroll: Double = co.staff.reduce(0.0) { $0 + $1.monthlyWage }
             let next: Double = Hiring.marketWage(role: "ittech", company: co, state: s, data: data)
-            if co.cash >= (payroll + next) * 1.12 * 3 {
+            if s.cash >= (payroll + next) * 1.12 * 3 {
                 let cands = Hiring.search(role: "ittech", company: co, mode: .network, faces: false, state: &s, data: data)
                 if AutoHire.hireWorker(role: "ittech", companyID: id, candidates: cands, state: &s, data: data) != nil { support = 1 }
             }
@@ -349,7 +349,7 @@ public enum Startups {
             }
             let payroll = co.staff.reduce(0.0) { $0 + $1.monthlyWage * $1.partTimeShare } * 12 / 52 * 1.12
             let net = payroll + fc.weeklyCost(co, s) - f["sw16"]["revW"].double
-            let runway = CompanyFigures.runwayWeeks(cash: co.cash, weeklyLoss: max(0, net))
+            let runway = CompanyFigures.runwayWeeks(cash: s.cash, weeklyLoss: max(0, net))
             if let r = runway, r < 6, !f["warn"].bool {
                 f["warn"] = 1
                 s.addMessage(from: co.name, title: "\(co.name) has about \(Int(r)) weeks of money left",

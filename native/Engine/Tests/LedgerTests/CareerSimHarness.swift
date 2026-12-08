@@ -17,7 +17,7 @@ final class CareerSimHarness: XCTestCase {
         var bankrupt = false, bustCount = 0, gameOver = false
         var firstProfitMonth: Int? = nil, firstYearProfitable: Bool = false
         var steppingStone = false, openedTargetDay: Int? = nil
-        var companies: [(trade: String, invested: Double, months: [MonthRecord], status: String)] = []
+        var companies: [(trade: String, invested: Double, months: [ActivityMonth], status: String)] = []
         var finalNW = 0.0
         var note = ""
     }
@@ -82,7 +82,7 @@ final class CareerSimHarness: XCTestCase {
         let funded = ProcessInfo.processInfo.environment["LEDGER_SCENARIO"] == "funded"
         if funded {
             let capital = max(est("hardware"), est("resrent"), est("bakery")) * 1.35
-            e.update { s, _, _ in Ledger.move(&s, .me, capital, why: "Test capital") }
+            e.update { s, _, _ in Ledger.move(&s, capital, why: "Test capital") }
         }
         var stone = 0
         mainID = target.isEmpty ? 0 : open(target, allowLoan: true)
@@ -125,7 +125,7 @@ final class CareerSimHarness: XCTestCase {
                 if ProcessInfo.processInfo.environment["LEDGER_DEBUG"] != nil {
                     let nw = e.netWorth
                     var line = "DBG \(career) d\(day) cash=\(Dk(e.state.cash))k idx=\(Dk(idxValue))k funds=\(Dk(nw.funds))k crypto=\(Dk(nw.crypto))k debt=\(Dk(nw.debt))k tax=\(Dk(nw.pendingTax))k nw=\(Dk(nw.total))k |"
-                    for c in e.state.companies { line += " \(c.type):\(c.status.rawValue) cash=\(Dk(c.cash))k mo=\(c.monthlyHistory.last.map { "\(Dk($0.revenue))/\(Dk($0.profit))" } ?? "-") props=\(c.properties.count)" }
+                    for c in e.state.companies { line += " \(c.type):\(c.status.rawValue) cash=\(Dk(e.state.cash))k mo=\(c.activityHistory.last.map { "\(Dk($0.revenue))/\(Dk($0.profit))" } ?? "-") props=\(c.properties.count)" }
                     print(line)
                 }
             }
@@ -140,7 +140,7 @@ final class CareerSimHarness: XCTestCase {
             if businessCareer && !target.isEmpty && career != "landlord" {
                 let live = e.state.companies.filter { $0.status == .open && $0.type == target }.count
                 let need = est(target) * 1.25
-                let allProfitable = e.state.companies.filter { $0.status == .open && $0.type == target }.allSatisfy { $0.monthlyHistory.count >= 12 && $0.monthlyHistory.suffix(12).reduce(0) { $0 + $1.profit } > 0 }
+                let allProfitable = e.state.companies.filter { $0.status == .open && $0.type == target }.allSatisfy { $0.activityHistory.count >= 12 && $0.activityHistory.suffix(12).reduce(0) { $0 + $1.profit } > 0 }
                 if targetIDs.isEmpty || (live < 6 && allProfitable) {
                     var canLoan = targetIDs.isEmpty
                     if liquid() + idxValue - reserve > need { raise(need + reserve) }
@@ -179,12 +179,12 @@ final class CareerSimHarness: XCTestCase {
         }
         r.finalNW = e.netWorth.total
         for co in e.state.companies {
-            r.companies.append((co.type, invested[co.id] ?? 0, co.monthlyHistory, co.status.rawValue))
+            r.companies.append((co.type, invested[co.id] ?? 0, co.activityHistory, co.status.rawValue))
             if co.status == .bust { r.bustCount += 1 }
         }
         if r.bustCount > 0 { r.bankrupt = true }
         if let first = e.state.companies.first {
-            let h = first.monthlyHistory
+            let h = first.activityHistory
             r.firstProfitMonth = h.firstIndex { $0.profit > 0 }.map { $0 + 1 }
             r.firstYearProfitable = h.prefix(12).reduce(0) { $0 + $1.profit } > 0
         }
@@ -195,7 +195,7 @@ final class CareerSimHarness: XCTestCase {
         guard var e = try? GameEngine.newGame(countryCode: country, playerName: "T", seed: seed) else { return nil }
         var id = 0, invested = 0.0
         e.update { s, data, ctx in
-            Ledger.move(&s, .me, 1e12, why: "Test funds")
+            Ledger.move(&s, 1e12, why: "Test funds")
             guard case .success(let i) = CompanySetup.create(&s, tradeID: trade, cityID: s.player.cityID, data: data, context: ctx) else { return }
             id = i
             let est = CompanySetup.estimate(tradeID: trade, cityID: s.player.cityID, size: 1, state: s, data: data)
@@ -213,7 +213,7 @@ final class CareerSimHarness: XCTestCase {
             if e.state.isGameOver { break }
         }
         guard let co = e.state.company(id) else { return nil }
-        let h = co.monthlyHistory
+        let h = co.activityHistory
         var f = ["SWP", trade, country, "\(seed)", co.status.rawValue, String(format: "%.0f", invested / rate)]
         for y in 0..<years {
             let sl = Array(h.dropFirst(y * 12).prefix(12))
@@ -246,7 +246,7 @@ final class CareerSimHarness: XCTestCase {
         guard ProcessInfo.processInfo.environment["LEDGER_MARKET"] != nil else { return }
         for seed in 1...8 {
             var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: seed)
-            e.update { s, _, _ in Ledger.move(&s, .me, 5_000_000, why: "x") }
+            e.update { s, _, _ in Ledger.move(&s, 5_000_000, why: "x") }
             var line = "MKT seed \(seed) idx/yr:"
             for d in 0..<(10 * 364) {
                 e.nextDay()

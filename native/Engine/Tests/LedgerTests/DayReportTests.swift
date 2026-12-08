@@ -10,7 +10,7 @@ final class DayReportTests: XCTestCase {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 4242)
         var id = 0
         e.update { s, data, ctx in
-            Ledger.move(&s, .me, 50_000_000, why: "Test funds")
+            Ledger.move(&s, 50_000_000, why: "Test funds")
             if case .success(let i) = CompanySetup.create(&s, tradeID: "cafe", cityID: s.player.cityID, data: data, context: ctx) { id = i }
             let est = CompanySetup.estimate(tradeID: "cafe", cityID: s.player.cityID, size: 1, state: s, data: data)
             Payments.injectCash(&s, companyID: id, amount: (est?.total ?? 1_000_000) * 1.6)
@@ -32,12 +32,12 @@ final class DayReportTests: XCTestCase {
             XCTAssertEqual(r.week, e.state.week)
             XCTAssertEqual(r.day, e.state.day)
             guard let co = r.companies.first(where: { $0.id == id }) else { return XCTFail("the company is in the day report") }
-            let then = before.state.companies.first { $0.id == id }!.books.total
+            let then = before.state.companies.first { $0.id == id }!.activity.total
             let after = e.state.companies.first { $0.id == id }!
-            let now = after.books.total
+            let now = after.activity.total
             let log = DailyTrade.soldOn(after, week: e.state.week, day: e.state.day)
             XCTAssertEqual(co.booked.revenue, (now["rev"] ?? 0) - (then["rev"] ?? 0), accuracy: 0.01)
-            XCTAssertEqual(co.booked.profitBeforeTax, Books.profit(now) - Books.profit(then), accuracy: 0.01)
+            XCTAssertEqual(co.booked.profitBeforeTax, PeriodTotals.profit(now) - PeriodTotals.profit(then), accuracy: 0.01)
             XCTAssertEqual(co.units, Int(log["u"].double.rounded()))
             XCTAssertEqual(co.sales, log["r"].double, accuracy: 0.01)
             XCTAssertEqual(co.profit, DayAccrual.profitToday(after), accuracy: 0.01)

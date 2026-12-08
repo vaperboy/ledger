@@ -68,7 +68,7 @@ public enum ProjectDeveloper {
         let co = s.companies[i]
         let q = quote(co, bd, size: sz, financed: financed, world: w, homeCurrency: context.homeCurrency(s))
         let down = financed ? q.land * 0.35 : q.land
-        if co.cash < down + q.fee { return .notEnoughCash }
+        if s.cash < down + q.fee { return .notEnoughCash }
         var loanID = 0
         if financed {
             let offer = Banking.offer(kind: "biz", amount: q.loanAmount, company: co, state: s, netWorth: Valuation.netWorth(s, trades: data.catalog).total, context: context)
@@ -81,7 +81,7 @@ public enum ProjectDeveloper {
             Payments.companyPays(&s, companyID: companyID, amount: q.fee, category: "oth", label: "Zoning work")
             s.loans.append(l)
             loanID = l.id
-            Ledger.moveRaw(&s, .company(companyID), q.build * 0.7)
+            Ledger.moveRaw(&s, q.build * 0.7, businessID: companyID)
         } else {
             Payments.companyPays(&s, companyID: companyID, amount: down, category: nil, label: "Land purchase")
             Payments.companyPays(&s, companyID: companyID, amount: q.fee, category: "oth", label: "Zoning work")
@@ -115,14 +115,14 @@ public enum ProjectDeveloper {
             let q = quote(s.companies[i], bd, size: sz, financed: leveraged, world: w, homeCurrency: home)
             let full = quote(s.companies[i], bd, size: sz, financed: false, world: w, homeCurrency: home)
             let need = leveraged ? q.land * 0.35 + q.fee + q.build * 0.15 : q.land + q.fee + q.build * 1.05
-            if s.companies[i].cash >= need * (active > 0 ? 3 : 1.1) {
+            if s.cash >= need * (active > 0 ? 3 : 1.1) {
                 let r = start(&s, companyID: co.id, size: sz, financed: leveraged, data: data, context: context)
                 if case .started = r {
                     setAuto(&s, i)
                     s.note("\(s.people[mgr]?.name ?? "The manager") started a new project.", tone: "good", companyID: co.id)
                     break
                 }
-                if r == .loanRefused, s.companies[i].cash >= (full.land + full.fee + full.build * 1.05) * 1.1 {
+                if r == .loanRefused, s.cash >= (full.land + full.fee + full.build * 1.05) * 1.1 {
                     if case .started = start(&s, companyID: co.id, size: sz, financed: false, data: data, context: context) { setAuto(&s, i); break }
                 }
             }
@@ -173,7 +173,7 @@ public enum ProjectDeveloper {
             if p.loanID != 0, let li = s.loans.firstIndex(where: { $0.id == p.loanID }) {
                 let rep = min(s.loans[li].balance, r * 0.7)
                 s.loans[li].balance -= rep
-                Ledger.moveRaw(&s, .company(id), -rep)
+                Ledger.moveRaw(&s, -rep, businessID: id)
                 if s.loans[li].balance < 1 { s.loans.remove(at: li); p.loanID = 0 }
             }
         }

@@ -12,7 +12,7 @@ private extension GameEngine {
 final class PricingUnificationTests: XCTestCase {
     func engine() throws -> (GameEngine, Int) {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 7)
-        e.update { s, _, _ in Ledger.move(&s, .me, 60_000_000, why: "Test funds") }
+        e.update { s, _, _ in Ledger.move(&s, 60_000_000, why: "Test funds") }
         guard case .success(let id) = e.startCompany(tradeID: "bakery", cityID: e.state.player.cityID) else { throw SetupFailure("could not start") }
         for _ in 0..<3 { e.week() }
         return (e, id)

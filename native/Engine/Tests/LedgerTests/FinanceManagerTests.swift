@@ -7,7 +7,7 @@ import Simulation
 final class FinanceManagerTests: XCTestCase {
     func testFundManagerLifecycleKeepsBooksBalanced() throws {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 11)
-        e.update { s, _, _ in Ledger.move(&s, .me, 5_000_000, why: "Test funds") }
+        e.update { s, _, _ in Ledger.move(&s, 5_000_000, why: "Test funds") }
         let cands = e.fundManagerCandidates()
         XCTAssertEqual(cands.count, 3)
         XCTAssertEqual(e.fundManagerCandidates().map { $0.id }, cands.map { $0.id }, "the pool is kept")

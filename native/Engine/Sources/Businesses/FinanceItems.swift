@@ -121,7 +121,7 @@ public enum FinanceItems {
 
     public static func sync(_ s: inout GameState, companyID: Int, data: GameData) {
         guard let i = s.companyIndex(companyID), s.companies[i].status == .open, let bd = data.catalog[s.companies[i].type], allTrades.contains(bd.id) else { return }
-        let wk = Books.expenses(s.companies[i].books.week)
+        let wk = PeriodTotals.expenses(s.companies[i].activity.week)
         let first = s.companies[i].value(key).isNull
         let prev = s.companies[i].value(key)
         let co0 = s.companies[i]
@@ -173,7 +173,7 @@ public enum FinanceItems {
     }
 
     static func directBooked(_ co: Company, _ bd: Trade) -> Double {
-        let b = co.books.week
+        let b = co.activity.week
         switch bd.id {
         case "insco": return b["cogs"] ?? 0
         case "bank": return (b["cogs"] ?? 0) + (b["loss"] ?? 0)

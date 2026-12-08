@@ -10,7 +10,7 @@ final class EngagementTests: XCTestCase {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: seed)
         var id = 0
         e.update { s, data, ctx in
-            Ledger.move(&s, .me, 80_000_000, why: "Test funds")
+            Ledger.move(&s, 80_000_000, why: "Test funds")
             if case .success(let i) = CompanySetup.create(&s, tradeID: "cafe", cityID: s.player.cityID, data: data, context: ctx) { id = i }
             let est = CompanySetup.estimate(tradeID: "cafe", cityID: s.player.cityID, size: 1, state: s, data: data)
             Payments.injectCash(&s, companyID: id, amount: (est?.total ?? 1_000_000) * 1.6 + 3_000_000)
@@ -137,7 +137,7 @@ final class EngagementTests: XCTestCase {
         var (e, id) = try game()
         e.update { s, data, _ in
             let i = s.companyIndex(id)!
-            let rep0 = s.companies[i].reputation, cash0 = s.companies[i].cash
+            let rep0 = s.companies[i].reputation, cash0 = s.cash
             let wild: JSONValue = .object(["dem": .array([9.0, 40]), "cost": .array([0.1, 40]), "rep": 50, "aware": 50, "mood": 99, "pay": 5.0])
             DeskStories.apply(&s, i, wild, data: data)
             for m in s.companies[i].value("mods").array.suffix(2) {
@@ -147,7 +147,7 @@ final class EngagementTests: XCTestCase {
             XCTAssertLessThanOrEqual(s.companies[i].reputation - rep0, 3.0001)
             let week = Engagement.lastWeekRevenue(s.companies[i])
             let cap = max(Engagement.spend(s, s.companies[i], share: 0, data: data), week * DeskStories.maxPay) + 1
-            XCTAssertLessThanOrEqual(cash0 - s.companies[i].cash, cap)
+            XCTAssertLessThanOrEqual(cash0 - s.cash, cap)
         }
     }
 
@@ -160,10 +160,10 @@ final class EngagementTests: XCTestCase {
         XCTAssertEqual(e.openDecisions.filter { $0.actionID == WeeklyFocus.action }.count, 1)
         XCTAssertEqual(e.weeklyPlan.openMessageID, ask.id)
         var cash0 = 0.0, mods0 = 0
-        e.update { s, _, _ in cash0 = s.company(id)!.cash; mods0 = s.company(id)!.value("mods").array.count }
+        e.update { s, _, _ in cash0 = s.cash; mods0 = s.company(id)!.value("mods").array.count }
         XCTAssertTrue(e.answer(messageID: ask.id, option: 0))
         e.update { s, _, _ in
-            XCTAssertLessThan(s.company(id)!.cash, cash0, "the push costs a little marketing")
+            XCTAssertLessThan(s.cash, cash0, "the push costs a little marketing")
             let mods = s.company(id)!.value("mods").array
             XCTAssertEqual(mods.count, mods0 + 1)
             XCTAssertEqual(mods.last?["m"].double ?? 0, 1 + WeeklyFocus.effect, accuracy: 1e-9)

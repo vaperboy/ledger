@@ -308,7 +308,7 @@ public extension GameEngine {
             let rep = CompanySetup.quickSetupReport(&s, companyID: id, data: d, options: options)
             out.setupNotes = rep.log
             out.skipped = rep.skipped
-            out.companyCash = s.company(id)?.cash ?? 0
+            out.companyCash = s.company(id) == nil ? 0 : s.cash
             out.accountsAfter = s.cash
         }
         return .success(out)

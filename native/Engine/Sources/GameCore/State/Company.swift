@@ -5,36 +5,6 @@ public enum CompanyStatus: String, Sendable {
     public var isLive: Bool { self != .sold && self != .bust }
 }
 
-public struct Books: Equatable, Sendable {
-    public var week: [String: Double] = [:]
-    public var month: [String: Double] = [:]
-    public var year: [String: Double] = [:]
-    public var lastYear: [String: Double] = [:]
-    public var total: [String: Double] = [:]
-
-    public init() {}
-    init(json: JSONValue) {
-        func d(_ k: String) -> [String: Double] { json[k].object.mapValues { $0.double } }
-        week = d("w"); month = d("m"); year = d("y"); lastYear = d("ly"); total = d("t")
-    }
-    var json: JSONValue {
-        func v(_ d: [String: Double]) -> JSONValue { .object(d.mapValues { .number($0) }) }
-        return .object(["w": v(week), "m": v(month), "y": v(year), "ly": v(lastYear), "t": v(total)])
-    }
-
-    public mutating func add(_ category: String, _ amount: Double) {
-        week[category, default: 0] += amount
-        month[category, default: 0] += amount
-        year[category, default: 0] += amount
-        total[category, default: 0] += amount
-    }
-
-    public static func expenses(_ b: [String: Double]) -> Double {
-        ["cogs", "wages", "rent", "mkt", "ins", "oth", "dep", "int", "fine", "loss", "acc", "fin"].reduce(0) { $0 + (b[$1] ?? 0) }
-    }
-    public static func profit(_ b: [String: Double]) -> Double { (b["rev"] ?? 0) - expenses(b) }
-}
-
 public struct Company: JSONRecord, Identifiable {
     public var raw: [String: JSONValue]
     public init(raw: [String: JSONValue]) { self.raw = raw }
@@ -48,7 +18,6 @@ public struct Company: JSONRecord, Identifiable {
     public var status: CompanyStatus { get { CompanyStatus(rawValue: str("st", "setup")) ?? .setup } set { set("st", newValue.rawValue) } }
     public var foundedWeek: Int { get { int("w0") } set { set("w0", newValue) } }
     public var openedWeek: Int? { get { value("wOpen").isNull ? nil : int("wOpen") } set { raw["wOpen"] = newValue.map { .number(Double($0)) } ?? .null } }
-    public package(set) var cash: Double { get { num("cash") } set { set("cash", newValue) } }
     public var ownership: Double { get { num("own", 100) } set { set("own", newValue) } }
     public var priceLevel: Double { get { num("price") } set { set("price", newValue) } }
     public var ownerHours: Double { get { num("ohrs", 40) } set { set("ohrs", newValue) } }
@@ -63,7 +32,6 @@ public struct Company: JSONRecord, Identifiable {
     public var shareCapital: Double { get { num("capital") } set { set("capital", newValue) } }
     public var injectedCapital: Double { get { num("inj") } set { set("inj", newValue) } }
     public var ownerNetFlow: Double { get { num("ownNet") } set { set("ownNet", newValue) } }
-    public var retainedCash: Double { get { num("sur") } set { set("sur", newValue) } }
     public var weeksNegative: Int { get { int("negW") } set { set("negW", newValue) } }
     public var unpaidMonths: Int { get { int("unpaid") } set { set("unpaid", newValue) } }
     public var wageShortfall: Double { get { num("wageShort") } set { set("wageShort", newValue) } }
@@ -93,9 +61,9 @@ public struct Company: JSONRecord, Identifiable {
         payables = p
     }
 
-    public var books: Books {
-        get { Books(json: value("bk")) }
-        set { raw["bk"] = newValue.json }
+    public var activity: ActivityFigures {
+        get { ActivityFigures(json: value("act")) }
+        set { raw["act"] = newValue.json }
     }
 
     public var staff: [StaffMember] {
@@ -106,19 +74,9 @@ public struct Company: JSONRecord, Identifiable {
         get { records("recv") }
         set { setRecords("recv", newValue) }
     }
-    public var monthlyHistory: [MonthRecord] {
-        get { records("hist") }
-        set { setRecords("hist", newValue) }
-    }
-    public var transactions: [JSONValue] {
-        get { value("tx").array }
-        set { raw["tx"] = .array(newValue) }
-    }
-    public mutating func addTransaction(week: Int, amount: Double, label: String) {
-        var t = transactions
-        t.insert(.object(["w": .number(Double(week)), "a": .number(amount), "l": .string(label), "bal": .number(cash)]), at: 0)
-        if t.count > 40 { t.removeLast(t.count - 40) }
-        transactions = t
+    public var activityHistory: [ActivityMonth] {
+        get { activity.history }
+        set { var a = activity; a.history = newValue; activity = a }
     }
 
     public var isOpenOrClosed: Bool { status == .open || status == .closed }
@@ -155,16 +113,4 @@ public struct Receivable: JSONRecord {
     public var amount: Double { get { num("a") } set { set("a", newValue) } }
     public var dueWeek: Int { get { int("due") } set { set("due", newValue) } }
     public var willDefault: Bool { get { flag("bad") } set { set("bad", newValue) } }
-}
-
-public struct MonthRecord: JSONRecord {
-    public var raw: [String: JSONValue]
-    public init(raw: [String: JSONValue]) { self.raw = raw }
-    public init(monthIndex: Int, revenue: Double, profit: Double, cash: Double) {
-        self.raw = ["m": .number(Double(monthIndex)), "rev": .number(revenue), "profit": .number(profit), "cash": .number(cash)]
-    }
-    public var monthIndex: Int { get { int("m") } set { set("m", newValue) } }
-    public var revenue: Double { get { num("rev") } set { set("rev", newValue) } }
-    public var profit: Double { get { num("profit") } set { set("profit", newValue) } }
-    public var cash: Double { get { num("cash") } set { set("cash", newValue) } }
 }

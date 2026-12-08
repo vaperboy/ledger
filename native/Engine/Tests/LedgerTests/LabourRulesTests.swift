@@ -9,7 +9,7 @@ import Simulation
 final class LabourRulesTests: XCTestCase {
     private func cafe(_ code: String, seed: Int = 5) throws -> (GameEngine, Int) {
         var e = try GameEngine.newGame(countryCode: code, playerName: "Tester", seed: seed)
-        e.update { s, _, _ in Ledger.move(&s, .me, 60_000_000, why: "Test funds") }
+        e.update { s, _, _ in Ledger.move(&s, 60_000_000, why: "Test funds") }
         guard case .success(let id) = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID) else { throw SetupFailure("no company") }
         return (e, id)
     }
@@ -134,10 +134,10 @@ final class LabourRulesTests: XCTestCase {
         let preview = e.layoffPreview(companyID: id, count: all.count)
         let each = all.reduce(0.0) { $0 + w.terminationCost(co, monthlyWage: $1.monthlyWage, tenureWeeks: Double(e.state.week - $1.hiredWeek), onNotice: $1.noticeWeeks > 0) }
         XCTAssertEqual(preview.severance, each, accuracy: 1, "the layoff preview uses the same helper")
-        let before = try XCTUnwrap(e.state.company(id)).cash
+        let before = try e.state.cash
         let r = try XCTUnwrap(e.dismissStaff(companyID: id, staffID: pid))
         XCTAssertEqual(r.severance, expected, accuracy: 1)
-        XCTAssertLessThan(try XCTUnwrap(e.state.company(id)).cash, before)
+        XCTAssertLessThan(try e.state.cash, before)
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
     }
 

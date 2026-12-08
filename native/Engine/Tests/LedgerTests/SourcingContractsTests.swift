@@ -16,10 +16,10 @@ final class SourcingContractsTests: XCTestCase {
         let cid = try XCTUnwrap(e.signContract(companyID: id, terms: terms))
         XCTAssertEqual(e.volumeContracts(companyID: id).first?.customer, "Test Offices")
         XCTAssertEqual(e.contractLoad(companyID: id).units, 3, accuracy: 1e-9)
-        let revBefore = before.books.total["rev"] ?? 0
+        let revBefore = before.activity.total["rev"] ?? 0
         ChainsTests.play(&e, days: 2 * 7)
         let after = try XCTUnwrap(e.state.company(id))
-        XCTAssertGreaterThan(after.books.total["rev"] ?? 0, revBefore)
+        XCTAssertGreaterThan(after.activity.total["rev"] ?? 0, revBefore)
         XCTAssertGreaterThan(after.value("lastW")["D"].double, 0)
         if (e.data.catalog["cafe"]?.businessShare ?? 1) < 1 {
             XCTAssertTrue(after.receivables.contains { $0.int("ct") == cid }, "the contract's money should be invoiced")
@@ -29,11 +29,11 @@ final class SourcingContractsTests: XCTestCase {
         XCTAssertGreaterThan(d.weeksLeft, 0)
         ChainsTests.play(&e, days: 8 * 7)
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty, "\(Ledger.gaps(e.state))")
-        let cash0 = try XCTUnwrap(e.state.company(id)).cash
+        let cash0 = try e.state.cash
         if e.volumeContracts(companyID: id).contains(where: { $0.id == cid }) {
             XCTAssertTrue(e.endContract(companyID: id, contractID: cid))
             XCTAssertFalse(e.volumeContracts(companyID: id).contains { $0.id == cid })
-            XCTAssertLessThan(try XCTUnwrap(e.state.company(id)).cash, cash0)
+            XCTAssertLessThan(try e.state.cash, cash0)
         }
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty, "\(Ledger.gaps(e.state))")
     }

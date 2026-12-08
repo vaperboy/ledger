@@ -244,7 +244,7 @@ public enum DealerAddons {
         default: break
         }
         if let bad = st.conditions.first(where: { !$0.met }) { return .refused("Not yet: \(bad.text.lowercased()).") }
-        if s.companies[i].cash < st.totalCost { return .refused("The company cannot pay the setup fees.") }
+        if s.cash < st.totalCost { return .refused("The company cannot pay the setup fees.") }
         for r in st.requirements { Payments.companyPays(&s, companyID: companyID, amount: r.cost, category: "oth", label: "\(addon.title) setup: \(r.title)") }
         put(&s, i, ["set", addon.rawValue], .object(["ph": "review", "from": .number(Double(s.week)), "ready": .number(Double(s.week + st.reviewWeeks)), "paid": .number(st.totalCost)]))
         return .started(cost: st.totalCost, reviewWeeks: st.reviewWeeks)

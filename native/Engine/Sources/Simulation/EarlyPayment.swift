@@ -16,7 +16,7 @@ public extension GameEngine {
         update { s, _, ctx in
             guard let i = s.companyIndex(o.companyID), s.companies[i].status.isLive else { result = .refused("That company is no longer trading."); return }
             let co = s.companies[i]
-            let room = max(0, co.cash + ctx.overdraftRoom(co, s))
+            let room = max(0, s.cash + ctx.overdraftRoom(co, s))
             func short(_ need: Double) -> Bool {
                 if room >= need - 0.5 { return false }
                 result = .refused("The account does not hold \(ctx.currency(co.countryCode, s).display(need)) yet. Move money in first.")

@@ -83,7 +83,7 @@ final class PlayBot {
         let need = estimate(trade)
         if let need, liquid < need * 1.1, topUp {
             find(3, "needs-topup:\(trade)", "Trade \(trade) cannot be started from the start-up loan alone (needs \(Int(need)) > liquid \(Int(liquid))): bot injected test capital", "PlayerActions.swift:startCompany / TradeAffordability")
-            e.update { s, _, _ in Ledger.move(&s, .me, need * 1.5, why: "Test capital") }
+            e.update { s, _, _ in Ledger.move(&s, need * 1.5, why: "Test capital") }
         }
         let want = fund ?? max(0, liquid * 0.9)
         func start() -> Result<Int, CompanySetup.StartError> {
@@ -115,7 +115,7 @@ final class PlayBot {
         case .reckless:
             var r = HashedRandom("bot:\(job.seed):\(m.id)"); return Int(r.next() * Double(opts.count)) % opts.count
         default:
-            let coCash = e.state.company(m.companyID)?.cash ?? liquid
+            let coCash = e.state.cash ?? liquid
             let decline = ["no", "decline", "not now", "ignore", "later", "refuse", "reject", "pass"]
             var best = 0, bestScore = -Double.infinity
             for (i, o) in opts.enumerated() {
@@ -200,13 +200,13 @@ final class PlayBot {
                 }
                 let wages = max(co.lastWages, cur.scaledPrice(3000))
                 let buffer = wages * (reckless ? 0.2 : 2)
-                if co.cash < buffer {
-                    let need = buffer * 2 - co.cash
+                if e.state.cash < buffer {
+                    let need = buffer * 2 - e.state.cash
                     if !reckless, e.loanOffer(kind: "biz", amount: need, companyID: id).maximum >= need { applyLoan(id, need) }
-                    else if !reckless, co.cash < 0 { rescues += 1; structural(); e.update { s, _, _ in Ledger.move(&s, .me, need * 2, why: "Test rescue") } }
+                    else if !reckless, e.state.cash < 0 { rescues += 1; structural(); e.update { s, _, _ in Ledger.move(&s, need * 2, why: "Test rescue") } }
                 }
                 if !reckless, e.state.week % 2 == 0 { buyNeededEquipment(id) }
-                if !reckless, e.state.week % 13 == 0, let c = e.state.company(id), c.monthlyHistory.count >= 3, c.monthlyHistory.suffix(3).allSatisfy({ $0.profit > 0 }),
+                if !reckless, e.state.week % 13 == 0, let c = e.state.company(id), c.activityHistory.count >= 3, c.activityHistory.suffix(3).allSatisfy({ $0.profit > 0 }),
                    let ch = e.marketing.channels["google"], ch.budgetOptions.count > 1 {
                     let r = e.setCampaign(companyID: id, channel: "google", weeklyBudget: ch.budgetOptions[1])
                     if r != .done { find(3, "campaign-refused", "setCampaign refused for a profitable company: \(r)", "CompanyTabActions.setCampaign", "co=\(id)") }
@@ -224,7 +224,7 @@ final class PlayBot {
     }
 
     func applyLoan(_ companyID: Int, _ amount: Double) {
-        let docs = LoanDocuments(fullName: e.state.player.name, incomeProof: .payslips, companyPapers: (e.state.company(companyID)?.monthlyHistory.count ?? 0) >= 3 ? .accounts : .registration)
+        let docs = LoanDocuments(fullName: e.state.player.name, incomeProof: .payslips, companyPapers: (e.state.company(companyID)?.activityHistory.count ?? 0) >= 3 ? .accounts : .registration)
         switch e.applyForLoan(kind: "biz", amount: amount, termMonths: 36, companyID: companyID, documents: docs, agreed: true) {
         case .approved: structural()
         case .refused(let why):
@@ -372,7 +372,7 @@ final class PlayBot {
         let s = e.state
         let w = s.week
         if PT.env["LEDGER_PT_DEBUG"] != nil {
-            for co in s.companies { print("DBG w\(w) \(co.type) \(co.status.rawValue) cash=\(Int(co.cash)) rev=\(Int(co.lastWeekRevenue)) units=\(Int(co.lastWeekUnits)) staff=\(co.staff.count) inv=\(Int(co.inventory)) price=\(co.priceLevel) setup=\(co.status == .setup ? e.openingChecklist(companyID: co.id).filter { !$0.isDone }.map { $0.id }.joined(separator: ",") : "") notes=\(noteLog.suffix(1))") }
+            for co in s.companies { print("DBG w\(w) \(co.type) \(co.status.rawValue) cash=\(Int(s.cash)) rev=\(Int(co.lastWeekRevenue)) units=\(Int(co.lastWeekUnits)) staff=\(co.staff.count) inv=\(Int(co.inventory)) price=\(co.priceLevel) setup=\(co.status == .setup ? e.openingChecklist(companyID: co.id).filter { !$0.isDone }.map { $0.id }.joined(separator: ",") : "") notes=\(noteLog.suffix(1))") }
         }
         if weekMsgs >= 30 { find(2, "spam-total", "\(weekMsgs) new messages in a single week", "Events / Simulation weekly message sources (see titles file)", "") }
         if weekBad >= 8 { find(2, "spam-bad", "\(weekBad) warn/bad-tone messages in a single week (notice/popup load)", "see titles file for the sources", "") }
@@ -382,8 +382,8 @@ final class PlayBot {
         weekMsgs = 0; weekBad = 0; weekTitles = [:]
         for co in s.companies where co.status.isLive {
             if w % 4 == 0, let p = badNumber(.object(co.raw)) { find(1, "nan-company:\(p.split(separator: ".").first ?? "")", "Non-finite number in company record at \(p)", "Businesses/* writer of that field", "co=\(co.id) \(co.type)") }
-            if !co.cash.isFinite { find(1, "nan-cash", "Company cash not finite", "CompanyWeek", "co=\(co.id) \(co.type)") }
-            if co.cash < -e.context.overdraftRoom(co, s) * 1.2 - 1 { find(3, "cash-below-room:\(co.type)", "Company cash \(Int(co.cash)) is below its overdraft room (money spent that the account could not cover)", "Payments.companyPays / payBills", "co=\(co.id)") }
+            if !s.cash.isFinite { find(1, "nan-cash", "Cash not finite", "CompanyWeek", "co=\(co.id) \(co.type)") }
+            if s.cash < -e.context.overdraftRoom(co, s) * 1.2 - 1 { find(3, "cash-below-room:\(co.type)", "Company cash \(Int(s.cash)) is below its overdraft room (money spent that the account could not cover)", "Payments.companyPays / payBills", "co=\(co.id)") }
             if s.cash < -s.overdraftLimit * 1.5 - 1 { find(2, "personal-negative", "Personal cash below the personal overdraft limit (\(Int(s.cash)) vs \(Int(-s.overdraftLimit)))", "Payments / personal spending", "") }
             if co.inventory < -0.01 { find(1, "neg-inventory:\(co.type)", "Negative inventory (\(Int(co.inventory)))", "Businesses/CompanyWeek (stock handling)", "co=\(co.id)") }
             for st in co.staff where st.monthlyWage < 0 { find(1, "neg-wage", "Negative wage on staff \(st.role)", "Employees/Payroll", "co=\(co.id)") }
@@ -398,7 +398,7 @@ final class PlayBot {
                 if settled, co.value("lastW")["cap"].double <= 0, co.value("lastW")["D"].double > 0 { zeroCapWeeks[co.id, default: 0] += 1; if zeroCapWeeks[co.id] == 6 { let cr = CapacityModel.compute(co, e.data.catalog[co.type]!, World(state: e.state, data: e.data)); let bn = cr.parts.filter { $0.capacity <= 0 }.map { $0.key }.joined(separator: ","); find(2, "zero-capacity:\(co.type):\(bn)", "Open staffed \(co.type) has demand but capacity 0 for 6 weeks; zero-capacity parts: \(bn) (may not be a required opening item)", "Capacity.swift:core (gate/limiting equipment) vs OpeningChecklist.items", "co=\(co.id)") } } else { zeroCapWeeks[co.id] = 0 }
                 if settled && co.lastWeekRevenue <= 0 { zeroRevWeeks[co.id, default: 0] += 1 } else { zeroRevWeeks[co.id] = 0 }
                 if zeroRevWeeks[co.id] == 8, job.policy != .passive || true { find(2, "zero-revenue:\(co.type)", "Open company earned exactly 0 revenue for 8 weeks in a row", "DailyTrade / Demand for trade \(co.type)", "co=\(co.id) age \(age)w") }
-                if age >= 14, co.monthlyHistory.count >= 4, co.monthlyHistory.suffix(3).allSatisfy({ $0.profit == 0 && $0.revenue > 0 }) { find(3, "zero-profit:\(co.type)", "Trading company shows profit of exactly 0 for 3 months", "CompanyWeek book/monthlyHistory", "co=\(co.id)") }
+                if age >= 14, co.activityHistory.count >= 4, co.activityHistory.suffix(3).allSatisfy({ $0.profit == 0 && $0.revenue > 0 }) { find(3, "zero-profit:\(co.type)", "Trading company shows profit of exactly 0 for 3 months", "CompanyWeek book/activityHistory", "co=\(co.id)") }
                 if everStock.contains(co.id), co.inventory <= 0, co.lastWeekUnits > 0, co.lastWeekRevenue > 0 { find(3, "sells-no-stock:\(co.type)", "Sells units (\(Int(co.lastWeekUnits))) in a week with zero stock on hand", "DailyTrade / stock handling for \(co.type)", "co=\(co.id)") }
             }
             if let ow = managerHired[co.id], co.managerID == nil, w - ow <= 6, w > ow {
@@ -447,20 +447,20 @@ final class PlayBot {
         case .multi:
             mainID = openCompany(trade: job.trade)
             for t in ["tutor", "cleaning"] where t != job.trade && e.data.catalog[t] != nil {
-                if let n = estimate(t) { e.update { s, _, _ in Ledger.move(&s, .me, n * 1.5, why: "Test capital") } }
+                if let n = estimate(t) { e.update { s, _, _ in Ledger.move(&s, n * 1.5, why: "Test capital") } }
                 openCompany(trade: t, topUp: false)
             }
         case .chain:
-            e.update { s, _, _ in Ledger.move(&s, .me, cur.scaledPrice(5_000_000), why: "Test capital") }
+            e.update { s, _, _ in Ledger.move(&s, cur.scaledPrice(5_000_000), why: "Test capital") }
             mainID = openCompany(trade: job.trade)
         case .startup:
-            e.update { s, _, _ in Ledger.move(&s, .me, cur.scaledPrice(2_000_000), why: "Test capital") }
+            e.update { s, _, _ in Ledger.move(&s, cur.scaledPrice(2_000_000), why: "Test capital") }
             mainID = openCompany(trade: job.trade)
         case .rework:
-            e.update { s, _, _ in Ledger.move(&s, .me, cur.scaledPrice(3_000_000), why: "Test capital") }
+            e.update { s, _, _ in Ledger.move(&s, cur.scaledPrice(3_000_000), why: "Test capital") }
             mainID = openCompany(trade: job.trade)
         case .football:
-            e.update { s, _, _ in Ledger.move(&s, .me, cur.scaledPrice(80_000_000), why: "Test capital") }
+            e.update { s, _, _ in Ledger.move(&s, cur.scaledPrice(80_000_000), why: "Test capital") }
             let code = e.leagueCountries().first?.code ?? job.country
             switch e.foundClub(countryCode: code, allowRetired: true) {
             case .ok: structural()

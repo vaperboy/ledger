@@ -21,7 +21,7 @@ public enum PlayerGoals {
         case "sell": return L.contains { $0.value("chose").int != 0 || SalesItems.hasOwnPrices($0) }
         case "ad": return L.contains { $0.value("mkt").object.values.contains { $0["b"].double > 0 } }
         case "inbox": return s.inbox.contains { !$0.options.isEmpty && $0.value("pick").int >= 0 && !$0.value("pick").isNull && !$0.flag("auto") && $0.value("mgrName").isNull }
-        case "profit": return L.contains { $0.monthlyHistory.contains { $0.profit > 0 } }
+        case "profit": return L.contains { $0.activityHistory.contains { $0.profit > 0 } }
         case "mgr": return L.contains { $0.managerID != nil || !$0.value("asst").isNull }
         default: return false
         }
@@ -69,7 +69,7 @@ public enum PlayerGoals {
             if s.week >= since + quietWeeksForM10 { return true }
             let weeks = Reports.stored(s, .week)
             guard let hit = weeks.first(where: { r in r.group.events.contains { $0.tone == "bad" } && r.group.pnl.fines + r.group.pnl.losses > 0 }) else { return false }
-            return s.week >= hit.id + 2 && stepsLive(s).allSatisfy { $0.cash >= 0 }
+            return s.week >= hit.id + 2 && s.cash >= 0
         default: return false
         }
     }

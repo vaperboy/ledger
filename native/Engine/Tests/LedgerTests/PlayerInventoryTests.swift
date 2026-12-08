@@ -9,7 +9,7 @@ import Businesses
 final class PlayerInventoryTests: XCTestCase {
     private func game(trade: String? = nil, seed: Int = 11) throws -> (GameEngine, Int) {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: seed)
-        e.update { s, _, _ in Ledger.move(&s, .me, 900_000_000, why: "Test funds"); s.rest["ldr"] = nil }
+        e.update { s, _, _ in Ledger.move(&s, 900_000_000, why: "Test funds"); s.rest["ldr"] = nil }
         guard let trade else { return (e, 0) }
         guard case .success(let id) = e.startCompany(tradeID: trade, cityID: e.state.player.cityID) else { throw SetupFailure("no company") }
         _ = e.quickSetup(companyID: id)
@@ -164,7 +164,7 @@ final class PlayerInventoryTests: XCTestCase {
         XCTAssertEqual(me0 - (e.state.cashFlow["me"] ?? 0), own.price, accuracy: 1, "the owner pays the garage's price")
         XCTAssertEqual(flow(e, shop) - shopFlow0, own.price * (1 - PlayerInventory.partsShare), accuracy: 1, "the garage was paid and bought the parts")
         XCTAssertEqual(cash0 - e.state.cash, own.price * PlayerInventory.partsShare, accuracy: 1, "only the parts leave the one account")
-        XCTAssertTrue(e.state.company(shop)?.transactions.contains { $0["l"].string.hasPrefix("Repair of") && abs($0["a"].double - own.price) < 1 } ?? false, "the garage books the revenue")
+        XCTAssertTrue(AccountingLedger.rows(e.state, businessID: shop).contains { $0.label.hasPrefix("Repair of") && abs($0.amount - own.price) < 1 }, "the garage books the revenue")
         balanced(e, "own repair")
     }
 

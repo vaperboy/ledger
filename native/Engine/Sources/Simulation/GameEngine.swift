@@ -61,7 +61,7 @@ public struct GameEngine: Sendable {
         json["overdraftLimit"] = .number(currency.scaledPrice(25000))
         json["inv"] = .object(["crypto": .object([:]), "funds": .object([:]), "deposits": .array([])])
         json["mk"] = .object([:]); json["rivals"] = .object([:]); json["cos"] = .array([]); json["npcs"] = .object([:])
-        json["pool"] = .object(["acc": .array([])]); json["inbox"] = .array([]); json["news"] = .array([]); json["rep"] = .null
+        json["inbox"] = .array([]); json["news"] = .array([]); json["rep"] = .null
         json["hist"] = .object(["nw": .array([]), "cash": .array([])]); json["log"] = .array([])
         json["econ"] = .object(["phase": "steady", "dem": 1.0, "infl": 0.03, "fuel": 1.0, "mat": 1.0, "power": 1.0, "oil": 1.0, "housing": 1.0,
                                 "rate": .number(max(0.0025, country.startingPolicyRate)), "left": 12, "freight": 1.0])
@@ -266,7 +266,7 @@ public struct GameEngine: Sendable {
     mutating func runCompanyModels(day: Int) {
         for i in state.companies.indices {
             guard state.companies[i].status.isLive, GameCalendar.slot(ofCompany: state.companies[i].id) == day else { continue }
-            let booked: [String: Double] = state.companies[i].books.total
+            let booked: [String: Double] = state.companies[i].activity.total
             CompanyWeek.run(&state, companyIndex: i, data: data, marketing: marketing)
             DayAccrual.noteWeek(&state, companyIndex: i, before: booked)
             if state.companies[i].status == .open, let bd = data.catalog[state.companies[i].type], CompanyWeek.isSupported(bd) {
@@ -339,7 +339,7 @@ public struct GameEngine: Sendable {
             if (c.status == .open || c.status == .closed) && c.int("loanCall") > 0 && state.week >= c.int("loanCall") && !Valuation.canCoverDebts(state, trades: data.catalog) {
                 Failure.bankrupt(&state, companyIndex: i, reason: "loan", data: data, context: context)
             }
-            else if (c.status == .open || c.status == .closed) && c.cash < 0 && Payday.unpaidForMonths(c, today: Payday.dayNumber(week: state.week, day: state.day)) && !Valuation.canCoverDebts(state, trades: data.catalog) {
+            else if (c.status == .open || c.status == .closed) && state.cash < 0 && Payday.unpaidForMonths(c, today: Payday.dayNumber(week: state.week, day: state.day)) && !Valuation.canCoverDebts(state, trades: data.catalog) {
                 Failure.bankrupt(&state, companyIndex: i, reason: "unpaid", data: data, context: context)
             }
         }

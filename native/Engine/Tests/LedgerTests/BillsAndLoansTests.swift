@@ -8,7 +8,7 @@ import Businesses
 final class BillsAndLoansTests: XCTestCase {
     private func cafe(seed: Int = 7) throws -> (GameEngine, Int) {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: seed)
-        e.update { s, _, _ in Ledger.move(&s, .me, 500_000_000, why: "Test funds") }
+        e.update { s, _, _ in Ledger.move(&s, 500_000_000, why: "Test funds") }
         guard case .success(let id) = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID) else {
             XCTFail("cafe could not be started"); throw SetupFailure("no cafe")
         }
@@ -18,13 +18,13 @@ final class BillsAndLoansTests: XCTestCase {
     private func drain(_ s: inout GameState, _ id: Int, _ ctx: FinanceContext) {
         let i = s.companyIndex(id)!
         let room = ctx.overdraftRoom(s.companies[i], s)
-        Ledger.moveRaw(&s, .company(id), -(s.companies[i].cash + room))
+        Ledger.moveRaw(&s, -(s.cash + room), businessID: id)
     }
 
     private func flow(_ s: GameState, _ id: Int) -> Double { s.cashFlow["co\(id)"] ?? 0 }
 
     private func fund(_ s: inout GameState, _ id: Int, _ amount: Double) {
-        Ledger.moveRaw(&s, .company(id), amount - s.companies[s.companyIndex(id)!].cash)
+        Ledger.moveRaw(&s, amount - s.cash, businessID: id)
     }
 
     func testMissedSupplierBillsCarryLateInterestAndCutOffSuppliers() throws {
@@ -35,13 +35,13 @@ final class BillsAndLoansTests: XCTestCase {
             drain(&s, id, ctx)
             let i = s.companyIndex(id)!
             s.companies[i].payables = ["other": 5_000_000]
-            cash0 = s.companies[i].cash
+            cash0 = s.cash
             let t = Payday.dayNumber(week: s.week, day: s.day)
             _ = Payday.payBills(&s, i, today: t, context: ctx)
         }
         var co = try XCTUnwrap(e.state.company(id))
         var t = Payday.dayNumber(week: e.state.week, day: e.state.day)
-        XCTAssertEqual(co.cash, cash0, accuracy: 1, "nothing could be paid")
+        XCTAssertEqual(e.state.cash, cash0, accuracy: 1, "nothing could be paid")
         XCTAssertEqual(co.payables["other"] ?? 0, 5_000_000, accuracy: 1, "no fee on the first miss")
         XCTAssertEqual(Payday.config(co, today: t).arrears["other"] ?? 0, 5_000_000, accuracy: 1)
         XCTAssertEqual(co.int("supCut"), 0)
@@ -52,7 +52,7 @@ final class BillsAndLoansTests: XCTestCase {
         }
         co = try XCTUnwrap(e.state.company(id))
         XCTAssertEqual(co.payables["other"] ?? 0, 5_100_000, accuracy: 2, "2 % late interest on the 5 000 000 left over")
-        XCTAssertGreaterThan(co.books.year["int"] ?? 0, 0)
+        XCTAssertGreaterThan(co.activity.year["int"] ?? 0, 0)
         XCTAssertEqual(co.int("supCut"), 1, "second miss: stock only against cash")
         XCTAssertTrue(e.state.feedLines.contains { $0.text.hasPrefix("Late fees") }, "late fees are a report line, not a message")
 
@@ -161,7 +161,7 @@ final class BillsAndLoansTests: XCTestCase {
         var co = try XCTUnwrap(e.state.company(id))
         XCTAssertTrue(co.flag("loanFrozen"))
         XCTAssertGreaterThan(co.int("loanCall"), e.state.week - 1)
-        XCTAssertGreaterThan(co.books.year["int"] ?? 0, 0)
+        XCTAssertGreaterThan(co.activity.year["int"] ?? 0, 0)
         e.update { s, _, ctx in
             let off = Banking.offer(kind: "biz", amount: 10_000, company: s.companies[s.companyIndex(id)!], state: s, netWorth: 1e9, context: ctx)
             XCTAssertEqual(off.maximum, 0, "the bank lends nothing more")
@@ -177,7 +177,7 @@ final class BillsAndLoansTests: XCTestCase {
         XCTAssertEqual(l.int("miss"), 0)
         XCTAssertFalse(co.flag("loanFrozen"))
         XCTAssertEqual(co.int("loanCall"), 0)
-        XCTAssertLessThan(co.cash, 100_000_000, "the instalment left the account")
+        XCTAssertLessThan(e.state.cash, 100_000_000, "the instalment left the account")
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
     }
 
@@ -240,7 +240,7 @@ final class BillsAndLoansTests: XCTestCase {
         let l = try XCTUnwrap(e.state.loans.first { $0.id == loanID })
         XCTAssertEqual(l.int("miss"), 0)
         XCTAssertLessThan(l.balance, 1_000_000)
-        XCTAssertLessThan(try XCTUnwrap(e.state.company(id)).cash, 50_000_000)
+        XCTAssertLessThan(try e.state.cash, 50_000_000)
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
     }
 
@@ -261,11 +261,11 @@ final class BillsAndLoansTests: XCTestCase {
         e.update { s, _, _ in
             loanID = addLoan(&s, company: id)
             fund(&s, id, 50_000_000)
-            var b = s.companies[s.companyIndex(id)!].books; b.month = [:]; b.year = [:]; s.companies[s.companyIndex(id)!].books = b
+            var b = s.companies[s.companyIndex(id)!].activity; b.month = [:]; b.year = [:]; s.companies[s.companyIndex(id)!].activity = b
         }
         let policy = e.state.economy.policyRate
         e.update { s, _, ctx in Banking.collectMonthlyInstalments(state: &s, context: ctx) }
-        let b = try XCTUnwrap(e.state.company(id)).books
+        let b = try XCTUnwrap(e.state.company(id)).activity
         let interest = b.year["int"] ?? 0
         let expected = 1_000_000 * (policy + shift + 0.04) / 12
         XCTAssertEqual(interest, expected, accuracy: expected * 0.01 + 1)

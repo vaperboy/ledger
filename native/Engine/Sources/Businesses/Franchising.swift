@@ -87,11 +87,10 @@ public enum Franchising {
         let cover = t.isNull ? [0.0, 0.5, 1][min(2, supp)] : t["grant"].double
         let loan = t.isNull ? 0 : (setup * t["loan"].double).rounded()
         if t.isNull && a["capital"].double < setup * (1 - cover) * 0.5 && supp == 0 { return .poor }
-        if co.cash < setup * cover + loan { return .cash }
+        if s.cash < setup * cover + loan { return .cash }
         if cover > 0 { pay(&s, co.id, setup * cover, "oth", "Franchise support: \(a["name"].string)") }
         if loan > 0 {
-            Ledger.moveRaw(&s, .company(co.id), -loan)
-            s.companies[i].addTransaction(week: s.week, amount: -loan, label: "Loan to franchisee \(a["name"].string)")
+            Ledger.moveRaw(&s, -loan, businessID: co.id)
         }
         let feeFactor = t.isNull ? 1 : t["feeF"].double
         receive(&s, co.id, f["fee"].double * feeFactor * BrandValues.feeFactor(BrandValues.company(s, co).score), "rev", "Franchise fee")
@@ -162,7 +161,7 @@ public enum Franchising {
         let f = co.value(CompanyKey.franchisor)
         var own = f["cmE"].isNull ? nil : f["cmE"].double
         if own == nil {
-            let H = co.monthlyHistory.suffix(6)
+            let H = co.activityHistory.suffix(6)
             let rev = H.reduce(0.0) { $0 + $1.revenue }, pr = H.reduce(0.0) { $0 + $1.profit }
             own = rev > 0 ? pr / rev : bd.margin
         }
@@ -245,7 +244,7 @@ public enum Franchising {
         let ans = talkAnswer(s, company: co, applicant: a, terms: t, data: data, context: fc)
         if ans.ok {
             let sm = talkSums(s, company: co, applicant: a, terms: t, data: data)
-            if co.cash < sm.youPutIn {
+            if s.cash < sm.youPutIn {
                 return OfferResult(answer: ans, signed: false, walkedAway: false, note: "\(co.name) does not have the cash for its part (\(money(s, fc, co, sm.youPutIn))).")
             }
             var f = s.companies[i].value(CompanyKey.franchisor)
@@ -334,7 +333,7 @@ public enum Franchising {
         let cur = Currency(country: C, rates: ExchangeRates(drift: s.exchangeRates.values))
         let franCost = Documents.definition("fran", country: C, tables: data.catalog.tables)?.cost ?? 25000
         let legal = cur.scaledPrice(franCost * C.bureaucracy)
-        if co.cash < legal { return .cash }
+        if s.cash < legal { return .cash }
         let fee = f["fee"].double * 3 * BrandValues.salePremium(BrandValues.company(s, co).score)
         pay(&s, co.id, legal, "oth", "Master franchise legal work: \(C.name)")
         receive(&s, co.id, fee, "rev", "Master franchise fee: \(C.name)")
@@ -486,7 +485,7 @@ public enum Franchising {
         let spent = co.value(CompanyKey.marketing).object.sorted(by: { $0.key < $1.key }).reduce(0) { $0 + $1.value["b"].double }
         let topUp = max(0, rev * FranchiseStandards.requiredShare(co) - spent)
         let due = rev * (f["roy"].double + f["mkt"].double) + topUp
-        let can = max(0, min(due + f["owed"].double, co.cash))
+        let can = max(0, min(due + f["owed"].double, s.cash))
         if can > 0 { pay(&s, co.id, can, "oth") }
         f["owed"] = .number(max(0, f["owed"].double + due - can))
         f["lateW"] = .number(f["owed"].double > 0.5 ? f["lateW"].double + 1 : 0)
@@ -556,7 +555,7 @@ public enum Franchising {
         guard !f.isNull, !f["end"].isNull else { return 0 }
         let yrs = max(0, (f["end"].double - Double(week)) / 52)
         let weeks = Double(max(1, min(GameCalendar.weeksIntoYear(week: week), week - (co.openedWeek ?? 0))))
-        let yRoy = ((co.books.year["rev"] ?? 0) / weeks * 52) * (f["roy"].double + f["mkt"].double)
+        let yRoy = ((co.activity.year["rev"] ?? 0) / weeks * 52) * (f["roy"].double + f["mkt"].double)
         let base = max(f["fee"].double * 0.25 * min(1, yrs / 3), min(f["fee"].double * 1.5, yRoy * yrs * 0.5))
         return (base / 1000).rounded() * 1000 + f["owed"].double.rounded()
     }
@@ -594,7 +593,7 @@ public enum Franchising {
         switch d["kind"].string {
         case "owed":
             if idx == 0 {
-                let x = min(f["owed"].double, max(0, s.companies[i].cash))
+                let x = min(f["owed"].double, max(0, s.cash))
                 pay(&s, m.companyID, x, "oth", "Royalty arrears")
                 f["owed"] = .number(f["owed"].double - x); f["lateW"] = 0
                 s.companies[i].set(CompanyKey.franchisee, f)

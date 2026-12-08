@@ -20,9 +20,7 @@ public enum Payments {
             let a = jsRound(amt)
             if a <= 0 { return true }
             s.companies[i].addPayable("other", a)
-            var b = s.companies[i].books
-            b.add(cat, a)
-            s.companies[i].books = b
+            book(&s, companyID: companyID, category: cat, amount: a)
             var f30 = s.companies[i].value("f30")
             f30[cat] = .number(f30[cat].double + a)
             s.companies[i].set("f30", f30)
@@ -32,13 +30,8 @@ public enum Payments {
         if amt <= 0 { return true }
         if Ledger.observer != nil { Ledger.cause = "pays:\(category ?? "-"):\(label ?? "")" }
         AccountingLedger.note(category: category, label: label ?? defaultLabel(category, income: false))
-        Ledger.moveRaw(&s, .company(companyID), -amt)
-        if let cat = category {
-            var b = s.companies[i].books
-            b.add(cat, amt)
-            s.companies[i].books = b
-        }
-        if let l = label { s.companies[i].addTransaction(week: s.week, amount: -amt, label: l) }
+        Ledger.moveRaw(&s, -amt, businessID: companyID)
+        if let cat = category { book(&s, companyID: companyID, category: cat, amount: amt) }
         return s.cash >= 0
     }
 
@@ -47,24 +40,20 @@ public enum Payments {
     static func defaultLabel(_ category: String?, income: Bool) -> String { category.flatMap { categoryNames[$0] } ?? (income ? "Receipt" : "Payment") }
 
     public static func companyReceives(_ s: inout GameState, companyID: Int, amount: Double, category: String?, label: String?, bookInPnL: Bool = true) {
-        guard let i = s.companyIndex(companyID) else { return }
+        guard s.companyIndex(companyID) != nil else { return }
         let amt = jsRound(amount)
         if Ledger.observer != nil { Ledger.cause = "gets:\(category ?? "-"):\(label ?? "")" }
         AccountingLedger.note(category: category, label: label ?? defaultLabel(category, income: true))
-        Ledger.moveRaw(&s, .company(companyID), amt)
-        if let cat = category, bookInPnL {
-            var b = s.companies[i].books
-            b.add(cat, amt)
-            s.companies[i].books = b
-        }
-        if let l = label, bookInPnL { s.companies[i].addTransaction(week: s.week, amount: amt, label: l) }
+        Ledger.moveRaw(&s, amt, businessID: companyID)
+        if let cat = category, bookInPnL { book(&s, companyID: companyID, category: cat, amount: amt) }
     }
 
     public static func book(_ s: inout GameState, companyID: Int, category: String, amount: Double) {
         guard let i = s.companyIndex(companyID) else { return }
-        var b = s.companies[i].books
-        b.add(category, amount)
-        s.companies[i].books = b
+        s.books.add(category, amount)
+        var activity = s.companies[i].activity
+        activity.add(category, amount)
+        s.companies[i].activity = activity
     }
 
     public static func ownerReceivesSale(_ s: inout GameState, from co: Company, amount: Double, gain: Double, label: String) {
@@ -73,10 +62,10 @@ public enum Payments {
     }
 
     public static func playerPays(_ s: inout GameState, _ amount: Double, label: String, companyID: Int = 0) {
-        Ledger.move(&s, .me, -jsRound(amount), why: label, companyID: companyID)
+        Ledger.move(&s, -jsRound(amount), why: label, companyID: companyID)
     }
     public static func playerReceives(_ s: inout GameState, _ amount: Double, label: String, companyID: Int = 0) {
-        Ledger.move(&s, .me, jsRound(amount), why: label, companyID: companyID)
+        Ledger.move(&s, jsRound(amount), why: label, companyID: companyID)
     }
 
     public static func liquid(_ s: GameState) -> Double { s.cash }
@@ -96,27 +85,23 @@ public enum Payments {
         if outside <= 0 { return .ok }
         if s.cash - outside < 0 { return .notEnoughCash }
         AccountingLedger.note(category: "owner", label: "Dividend to other shareholders")
-        Ledger.moveRaw(&s, .company(companyID), -outside)
-        s.companies[i].addTransaction(week: s.week, amount: -outside, label: "Dividend to other shareholders")
+        Ledger.moveRaw(&s, -outside, businessID: companyID)
         return .ok
     }
 
     @discardableResult
     static func companyPaysLoanInstalment(_ s: inout GameState, companyID: Int, interest: Double, principal: Double, loanName: String, loanID: Int = 0, context: FinanceContext) -> Bool {
-        guard let i = s.companyIndex(companyID) else { return false }
+        guard s.companyIndex(companyID) != nil else { return false }
         AccountingLedger.note(category: "loan", label: "Loan payment: \(loanName)", ref: loanID == 0 ? "" : "loan:\(loanID)")
-        Ledger.moveRaw(&s, .company(companyID), -jsRound(interest + principal))
-        var b = s.companies[i].books
-        b.add("int", interest)
-        s.companies[i].books = b
-        s.companies[i].addTransaction(week: s.week, amount: -(interest + principal), label: "Loan payment: \(loanName)")
+        Ledger.moveRaw(&s, -jsRound(interest + principal), businessID: companyID)
+        book(&s, companyID: companyID, category: "int", amount: interest)
         return s.cash >= -s.overdraftLimit
     }
 
     @discardableResult
     static func playerPaysLoanInstalment(_ s: inout GameState, interest: Double, principal: Double, loanName: String) -> Bool {
         let total = interest + principal
-        Ledger.move(&s, .me, -jsRound(total), why: "Loan payment: \(loanName)")
+        Ledger.move(&s, -jsRound(total), why: "Loan payment: \(loanName)")
         s.stats.interestPaid += interest
         if s.cash < -s.overdraftLimit {
             s.credit = clamp(s.credit - 4, 0, 100)

@@ -107,7 +107,7 @@ public extension GameEngine {
 
     func bankCompanyAccounts() -> [BankAccountRow] {
         state.companies.filter { $0.status.isLive }.map { co in
-            BankAccountRow(id: .company(co.id), kind: .company, name: co.name, detail: "", balance: co.cash,
+            BankAccountRow(id: .company(co.id), kind: .company, name: co.name, detail: "", balance: state.cash,
                            loanCount: state.loans.filter { $0.balance > 0 && $0.companyID == co.id }.count)
         }
     }
@@ -132,8 +132,8 @@ public extension GameEngine {
             guard let co = state.company(companyID), co.status.isLive else { return nil }
             let thisMonth = GameCalendar.monthIndex(week: s.week)
             let month = companyMovements(companyID: companyID).filter { GameCalendar.monthIndex(week: $0.week) == thisMonth }.reduce(0) { $0 + $1.amount }
-            return BankAccountDetail(id: id, name: co.name, detail: "", balance: co.cash, available: max(0, co.cash), overdraftLimit: 0,
-                                     overdraftUsed: max(0, -co.cash), overdraftRate: nil, monthChange: month, upcoming: [],
+            return BankAccountDetail(id: id, name: co.name, detail: "", balance: state.cash, available: max(0, state.cash), overdraftLimit: 0,
+                                     overdraftUsed: max(0, -state.cash), overdraftRate: nil, monthChange: month, upcoming: [],
                                      recent: bankTransactions(id, limit: 10), deposits: [], loans: loans(companyID: companyID),
                                      statements: statementEntries())
         }
@@ -159,7 +159,7 @@ public extension GameEngine {
             guard let co = state.company(companyID) else { return nil }
             let moves = companyMovements(companyID: companyID)
             let inRange = moves.filter { (r.firstWeek...r.lastWeek).contains($0.week) }
-            let closing = co.cash - moves.filter { $0.week > r.lastWeek }.reduce(0) { $0 + $1.amount }
+            let closing = state.cash - moves.filter { $0.week > r.lastWeek }.reduce(0) { $0 + $1.amount }
             let lines = inRange.map { companyTransaction($0) }
             return BankStatement(kind: kind, reportID: r.id, title: r.title, range: r.range, opening: closing - inRange.reduce(0) { $0 + $1.amount }, closing: closing,
                                  lines: lines, moneyIn: lines.filter { $0.amount > 0 }.reduce(0) { $0 + $1.amount }, moneyOut: -lines.filter { $0.amount < 0 }.reduce(0) { $0 + $1.amount })

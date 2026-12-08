@@ -68,13 +68,13 @@ public enum IntercompanySupply {
     }
 
     public static func costRatio(_ c: Company, data: GameData, perkCut: Double = 0) -> Double {
-        let h = c.monthlyHistory.suffix(3)
+        let h = c.activityHistory.suffix(3)
         let rv = h.reduce(0.0) { $0 + $1.revenue }, pf = h.reduce(0.0) { $0 + $1.profit }
         let cr = (rv > 0 ? 1 - pf / rv : 1 - (data.catalog[c.type]?.margin ?? 0.1)) * (1 - perkCut)
         return clamp(cr, 0.45, 1.3)
     }
     static func varRatio(_ c: Company, data: GameData) -> Double {
-        let b = (c.books.month["rev"] ?? 0) != 0 ? c.books.month : c.books.year
+        let b = (c.activity.month["rev"] ?? 0) != 0 ? c.activity.month : c.activity.year
         let rev = b["rev"] ?? 0
         return clamp(rev != 0 ? (b["cogs"] ?? 0) / rev : (data.catalog[c.type]?.costOfSales ?? 0.3), 0.05, 0.8)
     }
@@ -85,7 +85,7 @@ public enum IntercompanySupply {
     static func weeklySpend(_ b: Company, _ k: Kind) -> Double { max(0, (k.delivered ? b.num("dlvRev") : b.lastWeekRevenue) * (k.buyers[b.type] ?? 0)) }
     public static func yearlySpend(_ b: Company, _ k: Kind) -> Double {
         if k.delivered { return weeklySpend(b, k) * 52 }
-        let h = b.monthlyHistory.suffix(3)
+        let h = b.activityHistory.suffix(3)
         let rv = h.reduce(0.0) { $0 + $1.revenue }
         let y = h.isEmpty ? b.lastWeekRevenue * 52 : rv / Double(h.count) * 12
         return max(0, y * (k.buyers[b.type] ?? 0))

@@ -42,15 +42,15 @@ public extension GameEngine {
     func companyOverviewStats(companyID: Int, period: ReportPeriodKind = .year) -> CompanyOverviewStats? {
         guard let co = state.company(companyID) else { return nil }
         let b: [String: Double]
-        switch period { case .month: b = co.books.month; case .year: b = co.books.year; case .week: b = co.books.week }
-        let costKeys = Books.expensesKeys
+        switch period { case .month: b = co.activity.month; case .year: b = co.activity.year; case .week: b = co.activity.week }
+        let costKeys = PeriodTotals.expenseCategories
         let total = costKeys.reduce(0) { $0 + max(0, b[$1] ?? 0) }
         let lines = Self.costLabels.filter { costKeys.contains($0.key) }.compactMap { c -> ExpenseLine? in
             let v = b[c.key] ?? 0
             return v > 0 ? ExpenseLine(id: c.key, label: c.label, amount: v, share: total > 0 ? v / total : 0) : nil
         }.sorted { $0.amount > $1.amount }
         let revenue = b["rev"] ?? 0
-        let profit = Books.profit(b)
+        let profit = PeriodTotals.profit(b)
         let country = data.countries[co.countryCode]
         let forms = country?.companyForms ?? [:]
         let weekly = context.weeklyCost(co, state)
@@ -62,7 +62,7 @@ public extension GameEngine {
         }
         let periodName: String
         switch period { case .month: periodName = "This month"; case .year: periodName = "This year"; case .week: periodName = "This week" }
-        var stats = CompanyOverviewStats(companyID: companyID, name: co.name, cash: co.cash, runwayWeeks: weekly > 0 && co.cash > 0 ? co.cash / weekly : nil,
+        var stats = CompanyOverviewStats(companyID: companyID, name: co.name, cash: state.cash, runwayWeeks: weekly > 0 && state.cash > 0 ? state.cash / weekly : nil,
                                     period: periodName, revenue: revenue,
                                     operatingExpenses: total, profit: profit, margin: revenue > 0 ? profit / revenue : nil, taxBooked: b["tax"] ?? 0, expenses: lines,
                                     loansOwed: loans.reduce(0) { $0 + $1.balance }, guaranteedLoans: loans.filter(\.isGuaranteed).reduce(0) { $0 + $1.balance },
@@ -79,6 +79,3 @@ public extension GameEngine {
 
 public enum ReportPeriodKind: Sendable { case week, month, year }
 
-public extension Books {
-    static let expensesKeys: [String] = ["cogs", "wages", "rent", "mkt", "ins", "oth", "dep", "int", "fine", "loss", "acc", "fin"]
-}

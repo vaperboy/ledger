@@ -39,7 +39,7 @@ public enum Academy {
         if staffID != 0 && !co.staff.contains(where: { $0.id == staffID }) { return .unavailable }
         if staffID == 0 && co.managerID != nil { return .unavailable }
         let cost = Academy.cost(c, company: co, data: data, state: s)
-        guard co.cash >= cost || Payments.liquid(s) >= cost else { return .notEnoughCash }
+        guard s.cash >= cost || Payments.liquid(s) >= cost else { return .notEnoughCash }
         Payments.companyPays(&s, companyID: companyID, amount: cost, category: "oth", label: "Course: \(c.name)")
         let roll = s.random.next()
         var gain = 0.0

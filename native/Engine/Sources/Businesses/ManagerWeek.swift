@@ -129,17 +129,17 @@ extension ManagerModel {
         let sense = 1 + (HashedRandom.first("sense:\(co.id):\(s.week)") - 0.5) * 0.5 * (1 - q)
         let cur = World(state: s, data: data).currency(co)
         if D * sense > cap * 1.12 && util > 0.9, ManagerHeads.head(s, co, "ops") == nil, let p = bottleneckProposal(s, co, bd, data: data) { return p }
-        if util < 0.5 && co.staff.count > 2 && co.cash > 0 && D < cap * 0.62 { return Proposal(kind: "cut") }
+        if util < 0.5 && co.staff.count > 2 && s.cash > 0 && D < cap * 0.62 { return Proposal(kind: "cut") }
         let wk = weekCost(s, co, data: data)
-        if co.awareness < 26 && co.cash > wk * 6 { return Proposal(kind: "ad", cost: cur.scaledPrice(2500)) }
+        if co.awareness < 26 && s.cash > wk * 6 { return Proposal(kind: "ad", cost: cur.scaledPrice(2500)) }
         return nil
     }
 
     static func hireShort(_ s: GameState, _ co: Company, cost: Double, data: GameData) -> Double {
         let wk = cost / 52
-        let wkProfit = (co.monthlyHistory.last?.profit ?? 0) / 4.33
+        let wkProfit = (co.activityHistory.last?.profit ?? 0) / 4.33
         let need = wkProfit >= wk * 0.8 ? wk * 6 + weekCost(s, co, data: data) * 2 : cost * 0.5 + weekCost(s, co, data: data) * 6
-        return max(0, jsRound(need - co.cash))
+        return max(0, jsRound(need - s.cash))
     }
 
     static func propose(_ s: inout GameState, _ ci: Int, _ dp: Proposal, _ n: Person, _ q: Double, data: GameData) {
@@ -154,7 +154,7 @@ extension ManagerModel {
         let bd = data.catalog[co.type]
         let utilText = "\(Int(max(0, min(1.5, co.lastWeek.utilization)) * 100))"
         let mayDecide = dutyAllows(n, dp.kind)
-        let affordable = co.cash > dp.cost * 0.5 + weekCost(s, co, data: data) * 6
+        let affordable = s.cash > dp.cost * 0.5 + weekCost(s, co, data: data) * 6
         let amount = dp.cost / ManagerVoice.budgetUse(n)
         if ["eq", "veh", "space"].contains(dp.kind), mayDecide, affordable, withinBudget(co, amount: amount, s, data: data) {
             exec(&s, ci, dp, n, q, data: data)

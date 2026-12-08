@@ -356,11 +356,11 @@ public enum Rivals {
         let run = holdOut(r, seed: s.seed)
         let weekRev = co.lastWeek.revenue
         let lossW = Double(jsRound((weekRev > 0 ? weekRev : Pricing.ticket(co, bd, w) * 10) * 0.3))
-        let myRun = lossW > 0 ? Int(saturating: (max(0, co.cash) / lossW).rounded(.down)) : 99
+        let myRun = lossW > 0 ? Int(saturating: (max(0, s.cash) / lossW).rounded(.down)) : 99
         let others = rs.filter { $0.id != r.id }
         let mine = co.size, oth = others.reduce(0) { $0 + $1.size }
         let toYou = clamp(mine * 1.6 / (mine * 1.6 + oth), 0.15, 0.95)
-        var odds = clamp(0.25 + (co.cash > lossW * Double(run) * 1.3 ? 0.35 : co.cash > lossW * Double(run) * 0.7 ? 0.15 : 0) + (1.2 - r.size) * 0.2, 0.05, 0.9)
+        var odds = clamp(0.25 + (s.cash > lossW * Double(run) * 1.3 ? 0.35 : s.cash > lossW * Double(run) * 0.7 ? 0.15 : 0) + (1.2 - r.size) * 0.2, 0.05, 0.9)
         if wk < run { odds *= clamp(Double(wk) / Double(run), 0.2, 1) * 0.7 }
         return WarEstimate(holdOutWeeks: run, yourWeeks: myRun, toYou: toYou, odds: odds, cost: lossW * Double(wk), yourShare: mine / (mine + oth + r.size),
                            biggestOther: others.max { $0.size < $1.size })

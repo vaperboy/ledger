@@ -7,7 +7,7 @@ import Simulation
 final class CounterpartMeetingTests: XCTestCase {
     private func game(_ country: String = "UK", seed: Int = 7) throws -> (GameEngine, Int) {
         var e = try GameEngine.newGame(countryCode: country, playerName: "T", seed: seed)
-        e.update { s, _, _ in Ledger.move(&s, .me, 500_000_000, why: "Test funds") }
+        e.update { s, _, _ in Ledger.move(&s, 500_000_000, why: "Test funds") }
         guard case .success(let id) = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID) else { throw SetupFailure("no cafe") }
         return (e, id)
     }
@@ -38,7 +38,7 @@ final class CounterpartMeetingTests: XCTestCase {
     func testSupplierLunchNeedsCash() throws {
         var (e, id) = try game()
         let vid = "V-UK-0"
-        e.update { s, _, _ in Ledger.move(&s, .me, -(s.cash - 100), why: "Spend") }
+        e.update { s, _, _ in Ledger.move(&s, -(s.cash - 100), why: "Spend") }
         let cash = e.state.cash
         XCTAssertEqual(e.lunchWithSupplier(vendorID: vid), .cash)
         XCTAssertEqual(e.state.cash, cash)
@@ -73,7 +73,7 @@ final class CounterpartMeetingTests: XCTestCase {
         e.update { s, _, _ in
             let i = s.companyIndex(id)!
             s.companies[i].set("accts", .array([.object(["id": 1, "name": "Acme", "f": 0.2, "rel": 20, "w0": 0, "disc": 10])]))
-            Ledger.move(&s, .me, -(s.cash - 100), why: "Spend")
+            Ledger.move(&s, -(s.cash - 100), why: "Spend")
         }
         let cash = e.state.cash
         XCTAssertEqual(e.meetAccount(companyID: id, accountID: 1), .cash)

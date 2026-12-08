@@ -283,7 +283,7 @@ public enum VenueItems {
             r.model = d.model
             ItemModels.put(&s, i, r)
         }
-        let wk = Books.expenses(s.companies[i].books.week), prev = s.companies[i].value(key)["exp"].double
+        let wk = PeriodTotals.expenses(s.companies[i].activity.week), prev = s.companies[i].value(key)["exp"].double
         var o: [String: JSONValue] = ["w": .number(Double(s.week)), "exp": .number(wk > 0 ? (prev > 0 ? 0.9 * prev + 0.1 * wk : wk) : prev)]
         let md = s.companies[i].value(CompanyKey.tradeModel)["wk"]["match"].double
         o["mdh"] = .number(md > 0 ? md : s.companies[i].value(key)["mdh"].double)

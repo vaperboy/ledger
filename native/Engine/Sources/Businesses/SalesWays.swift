@@ -70,7 +70,7 @@ public enum SalesWays {
         if sw["on"][kind].bool == on { return .changed }
         if on, kind == "upsell", !sw["paidUp"].bool {
             let fee = w.currency(co).scaledPrice(12000)
-            if co.cash < fee { return .notEnoughCash(fee) }
+            if s.cash < fee { return .notEnoughCash(fee) }
             Payments.companyPays(&s, companyID: companyID, amount: fee, category: "oth", label: "Set-up: \(way.name.lowercased())")
             sw["paidUp"] = 1
         }

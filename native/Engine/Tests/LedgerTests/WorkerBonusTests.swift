@@ -9,7 +9,7 @@ import Simulation
 final class WorkerBonusTests: XCTestCase {
     private func shop(seed: Int = 5, trade: String = "cafe", country: String = "UK") throws -> (GameEngine, Int) {
         var e = try GameEngine.newGame(countryCode: country, playerName: "Tester", seed: seed)
-        e.update { s, _, _ in Ledger.move(&s, .me, 80_000_000, why: "Test funds") }
+        e.update { s, _, _ in Ledger.move(&s, 80_000_000, why: "Test funds") }
         guard case .success(let id) = e.startCompany(tradeID: trade, cityID: e.state.player.cityID) else { throw SetupFailure("no company") }
         var days = 0
         while e.state.company(id)?.status != .open, days < 60 * 7 { e.nextDay(); days += 1 }
@@ -59,12 +59,12 @@ final class WorkerBonusTests: XCTestCase {
         XCTAssertEqual(co.staff.first { $0.id == b }?.num("bnM") ?? 0, 0)
         let pend = co.num("bnPend")
         let country = World(state: e.state, data: e.data).country(co)
-        let wages0 = co.books.week["wages"] ?? 0
+        let wages0 = co.activity.week["wages"] ?? 0
         e.update { s, d, _ in _ = CompanyCosts.wages(&s, companyIndex: s.companyIndex(id)!, d.catalog[s.company(id)!.type]!, data: d) }
         let after = e.state.company(id)!
         XCTAssertNil(after.raw["bnPend"], "taken into payroll once")
         let routine = after.lastWages
-        XCTAssertEqual((after.books.week["wages"] ?? 0) - wages0, routine + pend * country.employerCostFactor, accuracy: 1e-6)
+        XCTAssertEqual((after.activity.week["wages"] ?? 0) - wages0, routine + pend * country.employerCostFactor, accuracy: 1e-6)
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
         e.update { s, _, _ in WorkerBonus.monthEnd(&s, s.companyIndex(id)!, hits: 0) }
         XCTAssertLessThan(e.state.company(id)!.num("bnPend"), pend, "no target bonus when none was met")
@@ -77,7 +77,7 @@ final class WorkerBonusTests: XCTestCase {
         _ = e.contractPropose(companyID: id, personID: a, proposal: .init(.bonus, choice: "plan:high"))
         e.update { s, _, _ in
             let i = s.companyIndex(id)!
-            s.companies[i].monthlyHistory = [MonthRecord(monthIndex: 1, revenue: 1000, profit: -5000, cash: 0)]
+            s.companies[i].activityHistory = [ActivityMonth(monthIndex: 1, revenue: 1000, profit: -5000, retained: 0)]
             WorkerBonus.monthEnd(&s, i, hits: nil)
         }
         XCTAssertNil(e.state.company(id)!.raw["bnPend"], "a loss month pays no reward")

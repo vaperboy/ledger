@@ -54,11 +54,11 @@ public enum CompanyFigures {
     }
 
     public static func yearlyProfitEstimate(_ co: Company, currentWeek: Int) -> Double {
-        let h = Array(co.monthlyHistory.suffix(12))
+        let h = Array(co.activityHistory.suffix(12))
         if h.count < 3 {
-            let y = co.books.year
+            let y = co.activity.year
             guard let rev = y["rev"], rev != 0 else { return 0 }
-            return (rev - Books.expenses(y)) * (52 / max(4, Double(currentWeek - co.foundedWeek + 1)))
+            return (rev - PeriodTotals.expenses(y)) * (52 / max(4, Double(currentWeek - co.foundedWeek + 1)))
         }
         return h.reduce(0) { $0 + $1.profit } * (12 / Double(h.count))
     }

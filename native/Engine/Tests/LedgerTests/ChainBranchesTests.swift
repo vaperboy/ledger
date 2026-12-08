@@ -66,7 +66,7 @@ final class ChainBranchesTests: XCTestCase {
         XCTAssertEqual(done.price, q.price)
         XCTAssertEqual(e.state.company(b).flatMap { ChainBranches.ending($0) }, "sold")
         for id in staff { XCTAssertEqual(e.state.people[id]?.employerID, 0, "the staff go with the business") }
-        XCTAssertTrue(e.state.company(a)!.transactions.contains { $0["l"].string.hasPrefix("Sale of") && abs($0["a"].double - q.price) < 1 }, "the price goes to the chain")
+        XCTAssertTrue(AccountingLedger.rows(e.state, businessID: a).contains { $0.label.hasPrefix("Sale of") && abs($0.amount - q.price) < 1 }, "the price goes to the chain")
         XCTAssertEqual(e.state.cashFlow["me"] ?? 0, me0, accuracy: 0.5, "the owner is not paid personally")
         XCTAssertEqual(e.state.cash - cash0, q.price, accuracy: 1, "the price lands in the one account once")
         XCTAssertEqual(e.closeBranch(storeID: a).failureValue, .notABranch, "the last store is the company itself")

@@ -15,7 +15,7 @@ final class StaffPerkCatalogueTests: XCTestCase {
     ]
 
     private func cafe(_ e: inout GameEngine, manager: Bool = true) throws -> Int {
-        e.update { s, _, _ in Ledger.move(&s, .me, 800_000_000, why: "Test funds") }
+        e.update { s, _, _ in Ledger.move(&s, 800_000_000, why: "Test funds") }
         guard case .success(let id) = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID) else { throw SetupFailure("could not start") }
         e.update { s, _, _ in
             let i = s.companyIndex(id)!
@@ -72,13 +72,13 @@ final class StaffPerkCatalogueTests: XCTestCase {
         let lead = co.staff[1], waiter = co.staff[0]
         XCTAssertEqual(StaffPerks.quitFactor(co, lead), all, accuracy: 1e-12)
         XCTAssertEqual(StaffPerks.quitFactor(co, waiter), all / 0.82, accuracy: 1e-12, "the car is for the keys only")
-        let cash0 = co.cash
+        let cash0 = e.state.cash
         e.update { s, d, _ in StaffPerks.weekly(&s, data: d) }
         let after = try XCTUnwrap(e.state.company(id))
         let country = World(state: e.state, data: e.data).country(co)
         let onCost = 1 + country.employerOnCost(monthlyWage: country.medianMonthlyWage)
         XCTAssertGreaterThan(onCost, 1)
-        XCTAssertEqual(cash0 - after.cash, monthly * 12 / 52 * onCost, accuracy: 1, "the car bills through its lease and fuel, not through the perk line")
+        XCTAssertEqual(cash0 - e.state.cash, monthly * 12 / 52 * onCost, accuracy: 1, "the car bills through its lease and fuel, not through the perk line")
         XCTAssertEqual(after.staff[0].tiredness, 20 - 1.5, accuracy: 1e-9)
         XCTAssertEqual(after.staff[1].tiredness, 10 - 1.5, accuracy: 1e-9)
         XCTAssertEqual(after.num("mood"), 50 + (0.25 + 0.2) * max(0, 1 - 50.0 / 85), accuracy: 1e-9)

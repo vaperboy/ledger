@@ -30,7 +30,7 @@ public enum LoanGuarantee {
         guard loan.companyID != 0, let co = co else { return "This loan is your own debt; there is no guarantee to release." }
         if !loan.isGuaranteed { return "This loan has no personal guarantee." }
         if loan.int("miss") > 0 { return "The bank will not talk while an instalment is missed." }
-        if co.monthlyHistory.count < 3 { return "The bank wants at least three months of accounts as a limited company before it considers releasing a guarantee." }
+        if co.activityHistory.count < 3 { return "The bank wants at least three months of accounts as a limited company before it considers releasing a guarantee." }
         if Double(s.week) < loan.num("guarLock") { return "The bank will not discuss this again for now." }
         return nil
     }
@@ -44,8 +44,8 @@ public enum LoanGuarantee {
 
     static func reservation(company co: Company, state s: GameState) -> Double {
         let weak = max(0, 100 - s.credit) / 100
-        let thin = co.monthlyHistory.count < 12 ? 0.004 : 0
-        let losing = (co.monthlyHistory.suffix(6).reduce(0) { $0 + $1.profit }) < 0 ? 0.008 : 0
+        let thin = co.activityHistory.count < 12 ? 0.004 : 0
+        let losing = (co.activityHistory.suffix(6).reduce(0) { $0 + $1.profit }) < 0 ? 0.008 : 0
         return 0.004 + weak * 0.03 + thin + losing
     }
 

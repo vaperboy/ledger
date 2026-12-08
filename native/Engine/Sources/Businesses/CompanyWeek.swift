@@ -14,8 +14,9 @@ public enum CompanyWeek {
         let co = s.companies[i]
         guard co.status.isLive, let bd = data.catalog[co.type], isSupported(bd) else { return }
 
-        var books = co.books; books.week = [:]
-        s.companies[i].books = books
+        var weekFigures = co.activity
+        weekFigures.startWeek()
+        s.companies[i].activity = weekFigures
         s.companies[i].set(CompanyKey.modifiers, .array(co.value(CompanyKey.modifiers).array.compactMap {
             var m = $0; m["w"] = .number($0["w"].double - 1); return m["w"].double > 0 ? m : nil
         }))
@@ -285,26 +286,29 @@ public enum CompanyWeek {
         let q = co.managerID != nil ? ManagerModel.quality(co, bd, people: s.people) : 0
         var step = d * (0.25 + (co.managerID != nil ? 0.15 * q : 0))
         let supCut = co.int("supCut")
-        if step > 0 && supCut > 0 { step = supCut >= 2 ? 0 : min(step, max(0, co.cash)) }
-        var books = co.books
+        if step > 0 && supCut > 0 { step = supCut >= 2 ? 0 : min(step, max(0, s.cash)) }
+        var books = co.activity
         if co.inventory > target * 1.8 && target > 0 {
             let obsolete = (co.inventory - target * 1.8) * 0.03
             co.inventory -= obsolete
             books.add("loss", obsolete)
+            s.books.add("loss", obsolete)
         }
         co.inventory += step
         s.companies[i] = co
         AccountingLedger.note(category: "cogs", label: "Stock and supplier purchases", ref: "")
-        Ledger.moveRaw(&s, .company(co.id), -step)
+        Ledger.moveRaw(&s, -step, businessID: co.id)
         co = s.companies[i]
         let hold = co.inventory * [0.0004, 0.0008, 0.0016][pol]
         books.add("cogs", hold)
+        s.books.add("cogs", hold)
         co.addPayable("other", hold)
         if bd.hasTrait("floor") {
             let interest = co.inventory * (s.economy.policyRate + 0.025) / 52
             books.add("int", interest)
+            s.books.add("int", interest)
             s.companies[i] = co
-            Ledger.moveRaw(&s, .company(co.id), -interest)
+            Ledger.moveRaw(&s, -interest, businessID: co.id)
             co = s.companies[i]
         }
         let month = GameCalendar.month(week: s.week)
@@ -312,17 +316,22 @@ public enum CompanyWeek {
             let md = co.inventory * 0.06 * (co.managerID != nil ? 1.2 - q * 0.7 : 0.9)
             co.inventory -= md
             books.add("cogs", md)
+            s.books.add("cogs", md)
         }
-        co.books = books
+        co.activity = books
         s.companies[i] = co
     }
 
     static func book(_ s: inout GameState, _ i: Int, _ bd: Trade, _ ctx: WeekContext, data: GameData) {
         var co = s.companies[i]
         let rev = jsRound(ctx.rev), cogs = jsRound(ctx.cogs)
-        var books = co.books
+        var books = co.activity
         books.add("rev", rev)
         books.add("cogs", cogs - jsRound(ctx.stockChange))
+        books.addUnits(ctx.units)
+        books.addCustomers(ctx.D)
+        s.books.add("rev", rev)
+        s.books.add("cogs", cogs - jsRound(ctx.stockChange))
         if ctx.stockChange != 0 { co.inventory += jsRound(ctx.stockChange) }
         co.lastWeek = WeekResult(units: ctx.units, revenue: rev, accountRevenue: jsRound(ctx.acct.reduce(0) { $0 + $1.rev }), cogs: cogs, demand: ctx.D, capacity: ctx.cap, utilization: ctx.util, bottleneck: ctx.bottleneck)
         if let out = ctx.outage { co.lastWeek.outage = out }
@@ -332,7 +341,7 @@ public enum CompanyWeek {
         let invoiced = CustomerMix.invoicedShare(bd)
         let cashShare = 1 - invoiced
         let gross = rev
-        co.books = books
+        co.activity = books
         InvoiceBook.sendDrafts(&co, week: s.week)
         s.companies[i] = co
         var acctInvoices: [(id: Int, amount: Double, due: Int, late: Int, bad: Bool)] = []
@@ -416,7 +425,7 @@ public enum CompanyWeek {
             } else { remaining.append(r) }
         }
         co.receivables = remaining
-        if lostNet > 0 { var b = co.books; b.add("loss", lostNet); co.books = b }
+        if lostNet > 0 { var b = co.activity; b.add("loss", lostNet); co.activity = b; s.books.add("loss", lostNet) }
         s.companies[i] = co
         if received != 0 { Payments.companyReceives(&s, companyID: id, amount: received, category: "rev", label: "Customer invoices paid", bookInPnL: false); MarketEvents.notePayment(&s, companyID: id, amount: received, from: "Invoiced customers") }
         SupplyTerms.customersPaid(&s, companyIndex: i, paid: customersPaid, country: w0.country(co))

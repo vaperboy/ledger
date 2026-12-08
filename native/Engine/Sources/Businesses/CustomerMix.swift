@@ -46,7 +46,7 @@ public enum CustomerMix {
 
     static func closeWeek(_ s: inout GameState, _ i: Int, _ bd: Trade) {
         let co = s.companies[i]
-        let total = max(0, co.books.week["rev"] ?? 0)
+        let total = max(0, co.activity.week["rev"] ?? 0)
         var m = co.value(key)
         if m.isNull { m = .object([:]) }
         let real = co.lastWeek.accountRevenue + m["b"].double

@@ -8,7 +8,7 @@ import Simulation
 final class ManagerStoreTests: XCTestCase {
     private func managedCafe(seed: Int) throws -> (GameEngine, Int) {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: seed)
-        e.update { s, _, _ in Ledger.move(&s, .me, 90_000_000, why: "Test funds") }
+        e.update { s, _, _ in Ledger.move(&s, 90_000_000, why: "Test funds") }
         guard case .success(let id) = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID) else { throw SetupFailure("no company") }
         let cands = try XCTUnwrap(e.searchManagers(companyID: id))
         XCTAssertEqual(e.hireManager(personID: cands[0].id, companyID: id, monthlyWage: cands[0].askingMonthlyWage * 1.2), .ok)
@@ -85,12 +85,12 @@ final class ManagerStoreTests: XCTestCase {
         e.update { s, d, _ in ordered = StockHandling.managerOrder(&s, s.companyIndex(id)!, bd, manager: n, data: d) }
         XCTAssertNil(ordered, "a tight budget asks first")
         e.setManagerBudget(companyID: id, budget: .free)
-        let before = try XCTUnwrap(e.state.company(id)).cash
+        let before = try e.state.cash
         e.update { s, d, _ in ordered = StockHandling.managerOrder(&s, s.companyIndex(id)!, bd, manager: n, data: d) }
         let after = try XCTUnwrap(e.state.company(id))
         XCTAssertNotNil(ordered)
         XCTAssertLessThanOrEqual(after.inventory, target * 0.9 + 1)
-        XCTAssertEqual(before - after.cash, ordered ?? 0, accuracy: 1e-6)
+        XCTAssertEqual(before - e.state.cash, ordered ?? 0, accuracy: 1e-6)
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
     }
 

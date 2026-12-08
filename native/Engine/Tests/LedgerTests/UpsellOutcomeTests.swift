@@ -17,9 +17,9 @@ final class UpsellOutcomeTests: XCTestCase {
             s.companies[i].set("rvN", 10)
             s.companies[i].set("lastW", .object(["rev": 100_000, "units": 100, "util": 0.5]))
             s.companies[i].set("sw33", .object(["on": .object(["upsell": 1]), "paidUp": 1]))
-            let before = s.companies[i].cash
+            let before = s.cash
             SalesWays.weekly(&s, i, bd, data: d)
-            gained = s.companies[i].cash - before
+            gained = s.cash - before
         }
         return gained
     }

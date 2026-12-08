@@ -11,7 +11,7 @@ final class CorporateTaxProfitableTests: XCTestCase {
         XCTAssertEqual(codes.count, 23)
         for code in codes {
             var e = try GameEngine.newGame(countryCode: code, playerName: "T", seed: 11)
-            e.update { s, _, _ in Ledger.move(&s, .me, 900_000_000, why: "Test funds") }
+            e.update { s, _, _ in Ledger.move(&s, 900_000_000, why: "Test funds") }
             guard case .success(let id) = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID) else {
                 XCTFail("\(code): cafe could not be started"); continue
             }
@@ -21,31 +21,31 @@ final class CorporateTaxProfitableTests: XCTestCase {
                 s.companies[i].status = .open
                 s.companies[i].lossCarryForward = carry
                 s.companies[i].payables["tax"] = 0
-                Ledger.moveRaw(&s, .company(id), 100_000_000)
+                Ledger.moveRaw(&s, 100_000_000, businessID: id)
                 let rate = data.countries.resolve(s.companies[i].countryCode, orHome: s.homeCountryCode).corporateTax
                 XCTAssertGreaterThan(rate, 0.05, code); XCTAssertLessThan(rate, 0.5, code)
-                let cash0 = s.companies[i].cash, paid0 = s.stats.taxPaid
+                let cash0 = s.cash, paid0 = s.stats.taxPaid
                 for _ in 0..<12 {
-                    var b = s.companies[i].books
+                    var b = s.companies[i].activity
                     b.month = ["rev": profit / 12]
-                    s.companies[i].books = b
+                    s.companies[i].activity = b
                     MonthEnd.closeMonth(&s, companyIndex: i, data: data, context: ctx)
                 }
                 let expected = (profit - carry) * rate
                 let co = s.companies[i]
                 XCTAssertEqual(co.taxAccrued, expected, accuracy: 1, "\(code) accrual")
                 XCTAssertEqual(co.payables["tax"] ?? 0, 0, accuracy: 1, "\(code) nothing left owing: paid as it arose")
-                XCTAssertEqual(cash0 - co.cash, expected, accuracy: 2, "\(code) tax paid out of the account during the year")
+                XCTAssertEqual(cash0 - s.cash, expected, accuracy: 2, "\(code) tax paid out of the account during the year")
                 XCTAssertEqual(s.stats.taxPaid - paid0, expected, accuracy: 2, "\(code) counted as tax paid")
                 XCTAssertEqual(co.lossCarryForward, 0, accuracy: 1e-6, "\(code) loss used up")
                 MonthEnd.closeYear(&s, data: data, context: ctx)
                 let c2 = s.companies[s.companyIndex(id)!]
                 XCTAssertFalse(c2.taxDue, "\(code) no arrears at the year end")
                 XCTAssertEqual(c2.taxPrevYear, 0, accuracy: 1, code)
-                var b = s.companies[i].books; b.month = [:]; s.companies[i].books = b
-                let before = s.companies[i].cash
+                var b = s.companies[i].activity; b.month = [:]; s.companies[i].activity = b
+                let before = s.cash
                 MonthEnd.closeMonth(&s, companyIndex: i, data: data, context: ctx)
-                XCTAssertEqual(s.companies[i].cash, before, accuracy: 1, "\(code) nothing more to pay")
+                XCTAssertEqual(s.cash, before, accuracy: 1, "\(code) nothing more to pay")
             }
             XCTAssertTrue(Ledger.gaps(e.state).isEmpty, "\(code) ledger gaps")
         }
@@ -53,23 +53,23 @@ final class CorporateTaxProfitableTests: XCTestCase {
 
     func testTaxPaidOnProfitSoFarIsRefundedWhenTheYearTurnsToALoss() throws {
         var e = try GameEngine.newGame(countryCode: "US", playerName: "T", seed: 12)
-        e.update { s, _, _ in Ledger.move(&s, .me, 900_000_000, why: "Test funds") }
+        e.update { s, _, _ in Ledger.move(&s, 900_000_000, why: "Test funds") }
         guard case .success(let id) = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID) else { return XCTFail("cafe") }
         e.update { s, data, ctx in
             let i = s.companyIndex(id)!
             s.companies[i].status = .open
             s.companies[i].payables["tax"] = 0
-            Ledger.moveRaw(&s, .company(id), 100_000_000)
-            let cash0 = s.companies[i].cash
+            Ledger.moveRaw(&s, 100_000_000, businessID: id)
+            let cash0 = s.cash
             for m in 0..<12 {
-                var b = s.companies[i].books
+                var b = s.companies[i].activity
                 b.month = m < 6 ? ["rev": 2_000_000] : ["oth": 4_000_000]
-                s.companies[i].books = b
+                s.companies[i].activity = b
                 MonthEnd.closeMonth(&s, companyIndex: i, data: data, context: ctx)
-                if m == 5 { XCTAssertLessThan(s.companies[i].cash, cash0, "tax was paid on the profit so far") }
+                if m == 5 { XCTAssertLessThan(s.cash, cash0, "tax was paid on the profit so far") }
             }
             XCTAssertEqual(s.companies[i].taxAccrued, 0, accuracy: 1)
-            XCTAssertEqual(s.companies[i].cash, cash0, accuracy: 2, "everything paid came back")
+            XCTAssertEqual(s.cash, cash0, accuracy: 2, "everything paid came back")
             XCTAssertEqual(s.companies[i].lossCarryForward, 12_000_000, accuracy: 1, "the year's loss is carried forward")
         }
     }

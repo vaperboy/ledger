@@ -71,10 +71,10 @@ public enum SalmonModel {
         if autoStock, cohorts.count < 2, cohorts.isEmpty || (cohorts.last?.age ?? 0) > 38 {
             let n = smoltCount(tonnes: tonnes, densityCapacityEffect: Knobs.effect(co, bd, "k", w))
             let cost = smoltCost(count: n, inflationIndex: s.economy.inflationIndex)
-            if co.cash > cost * 1.1 {
-                let before = s.companies[i].cash
+            if s.cash > cost * 1.1 {
+                let before = s.cash
                 Payments.companyPays(&s, companyID: co.id, amount: cost, category: nil, label: "Smolt")
-                let paid = before - s.companies[i].cash
+                let paid = before - s.cash
                 s.companies[i].inventory += paid
                 cohorts.append(Cohort(n: n, kg: 0.1, age: 0, dead: 0, illness: 0, cost: paid))
                 s.note("New salmon cohort stocked at \(co.name).", tone: "n", companyID: co.id)

@@ -100,7 +100,7 @@ public enum Luxury {
     @discardableResult
     public static func buyThroughCompany(_ s: inout GameState, itemID: String, companyID: Int) -> Result {
         guard let it = item(itemID), let i = s.companyIndex(companyID), companiesThatCanBuy(s, itemID: itemID).contains(where: { $0.id == companyID }) else { return .notPossible }
-        if s.companies[i].cash < it.price { return .notEnoughCash }
+        if s.cash < it.price { return .notEnoughCash }
         Payments.companyPays(&s, companyID: companyID, amount: it.price, category: nil, label: "Bought: \(it.name)")
         var list = record(s)
         list.append(.object(["id": .number(Double(s.makeID())), "k": .string(it.id), "price": .number(it.price), "val": .number(it.price), "w": .number(Double(s.week)),

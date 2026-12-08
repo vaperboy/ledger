@@ -74,7 +74,7 @@ final class ProductArtTests: XCTestCase {
                 if picture(ProductArt.keys(tradeID: tid, name: noun, brand: ""), m) == nil { missing.insert(tid + ": " + noun) }
             }
             var e = base
-            e.update { s, _, _ in Ledger.move(&s, .me, 900_000_000, why: "Test funds") }
+            e.update { s, _, _ in Ledger.move(&s, 900_000_000, why: "Test funds") }
             guard case .success(let id) = e.startCompany(tradeID: tid, cityID: e.state.player.cityID, allowRetired: true), let co = e.state.company(id) else { continue }
             var names: [String] = e.salesItems(companyID: id).map(\.name)
             for svc in [false, true] { names += NewItemOptions.list(e.state, companyID: id, isService: svc, data: e.data).options.map(\.name) }

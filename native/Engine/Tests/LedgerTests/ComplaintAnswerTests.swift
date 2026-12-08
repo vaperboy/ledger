@@ -7,7 +7,7 @@ import Simulation
 final class ComplaintAnswerTests: XCTestCase {
     private func run(_ answer: Satisfaction.Answer) throws -> (result: Bool?, again: Bool?, open: Int, gaps: Int) {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 7)
-        e.update { s, _, _ in Ledger.move(&s, .me, 500_000_000, why: "Test funds") }
+        e.update { s, _, _ in Ledger.move(&s, 500_000_000, why: "Test funds") }
         guard case .success(let id) = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID) else { throw SetupFailure("no cafe") }
         e.update { s, _, _ in
             let i = s.companyIndex(id)!

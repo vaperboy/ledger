@@ -7,7 +7,7 @@ import Simulation
 
 final class MarketTests: XCTestCase {
     private func cafe(_ e: inout GameEngine) throws -> Int {
-        e.update { s, _, _ in Ledger.move(&s, .me, 60_000_000, why: "Test funds") }
+        e.update { s, _, _ in Ledger.move(&s, 60_000_000, why: "Test funds") }
         let res = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID)
         guard case .success(let id) = res else { throw SetupFailure("could not start: \(res)") }
         return id
@@ -61,7 +61,7 @@ final class MarketTests: XCTestCase {
 
     func testSubscriptionLeaseAndVehicleOfferWork() throws {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 9)
-        e.update { s, _, _ in Ledger.move(&s, .me, 80_000_000, why: "Test funds") }
+        e.update { s, _, _ in Ledger.move(&s, 80_000_000, why: "Test funds") }
         guard case .success(let id) = e.startCompany(tradeID: "taxi", cityID: e.state.player.cityID) else { throw SetupFailure("no taxi") }
         let needs = e.equipmentNeeds(companyID: id)
         let car = try XCTUnwrap(needs.first { $0.isVehicle })
@@ -82,7 +82,7 @@ final class MarketTests: XCTestCase {
 
     func testLuxuryBuyHoldEarnAndSell() throws {
         var e = try GameEngine.newGame(countryCode: "NO", playerName: "T", seed: 4)
-        e.update { s, _, _ in Ledger.move(&s, .me, 600_000_000, why: "Test funds") }
+        e.update { s, _, _ in Ledger.move(&s, 600_000_000, why: "Test funds") }
         let nw0 = e.netWorth.total
         XCTAssertEqual(e.buyLuxury(itemID: "j1"), .ok)
         XCTAssertEqual(e.buyLuxury(itemID: "e2"), .ok)
@@ -104,7 +104,7 @@ final class MarketTests: XCTestCase {
     func testCompanyCarCountsInTheCompanyNotInPersonalWorth() throws {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 7)
         let id = try cafe(&e)
-        e.update { s, _, _ in Ledger.moveRaw(&s, .company(id), 20_000_000) ; Ledger.moveRaw(&s, .me, -20_000_000) }
+        e.update { s, _, _ in Ledger.moveRaw(&s, 20_000_000, businessID: id) ; Ledger.moveRaw(&s, -20_000_000) }
         e.update { s, _, _ in s.companies[s.companyIndex(id)!].status = .open }
         guard let c = e.luxuryCompanies(itemID: "c15").first(where: { $0.id == id }) else { throw SetupFailure("company not eligible") }
         XCTAssertEqual(e.buyLuxury(itemID: "c15", throughCompany: c.id), .ok)

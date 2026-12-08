@@ -92,7 +92,7 @@ public enum PublicCompany {
             let n = now - inst.listedDay
             guard n > 0, n % ExchangeRules.quarterDays == 0 else { continue }
             let co = s.companies[i]
-            let h = co.monthlyHistory
+            let h = co.activityHistory
             let q = h.suffix(3).reduce(0) { $0 + $1.profit }
             let before = h.count >= 6 ? h[(h.count - 6)..<(h.count - 3)].reduce(0) { $0 + $1.profit } : 0
             let revenue = h.suffix(3).reduce(0) { $0 + $1.revenue }

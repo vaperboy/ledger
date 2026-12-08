@@ -384,7 +384,7 @@ public enum Chains {
             let L = stores(s, ch)
             guard let first = L.first else { return nil }
             let lines = L.map { c -> StoreLine in
-                let m = c.monthlyHistory.last
+                let m = c.activityHistory.last
                 let o = c.value("off")
                 let own = (o["price"].double != 0 ? 1 : 0) + (o["mkt"].double != 0 ? 1 : 0) + (o["pay"].double != 0 ? 1 : 0)
                 return StoreLine(id: c.id, name: c.name, cityName: data.countries.city(c.cityID, preferring: c.countryCode)?.city.name ?? "", status: c.status,
@@ -442,7 +442,7 @@ public enum Chains {
                 }
                 let lw = s.companies[i].lastWeek
                 if n >= 2 && lw.cogs > 0 { rebate(&s, co.id, lw.cogs * min(0.05, 0.01 * Double(n - 1))) }
-                let acc = s.companies[i].books.week["acc"] ?? 0
+                let acc = s.companies[i].activity.week["acc"] ?? 0
                 if n >= 2 && acc > 0 {
                     let x = (acc * 0.15).rounded()
                     Payments.companyReceives(&s, companyID: co.id, amount: x, category: nil, label: nil)

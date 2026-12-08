@@ -36,12 +36,12 @@ public enum StockHandling {
         let co = s.companies[ci]
         guard co.status == .open, co.int("supCut") == 0, ManagerModel.budget(of: co).actsAlone, let target = policyTarget(co, bd), co.inventory < target * 0.6 else { return nil }
         let limit = ManagerModel.spendLimit(of: co, s, data: data) * ManagerVoice.budgetUse(n)
-        let room = co.cash - ManagerModel.weekCost(s, co, data: data) * 3
+        let room = s.cash - ManagerModel.weekCost(s, co, data: data) * 3
         let amount = jsRound(min(target * 0.9 - co.inventory, limit, room))
         guard amount > 0 else { return nil }
         s.companies[ci].inventory += amount
         AccountingLedger.note(category: "cogs", label: "Stock and supplier purchases", ref: "")
-        Ledger.moveRaw(&s, .company(co.id), -amount)
+        Ledger.moveRaw(&s, -amount, businessID: co.id)
         return amount
     }
 }

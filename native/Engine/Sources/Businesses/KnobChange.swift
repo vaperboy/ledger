@@ -108,7 +108,7 @@ public enum KnobChange {
         else if !k.isMulti, isOpen, !co.value("hys56c").isNull, co.value("hys56c")["k"].string == knobID, Double(s.week) < co.value("hys56c")["end"].double {
             q.blocked = "Still changing over: wait until week \(co.value("hys56c")["end"].int) before changing this again."
         }
-        else if co.cash < q.totalCost { q.cashShort = true; q.blocked = "Not enough cash: this needs \(cur.short(q.totalCost))." }
+        else if s.cash < q.totalCost { q.cashShort = true; q.blocked = "Not enough cash: this needs \(cur.short(q.totalCost))." }
         return q
     }
 

@@ -8,7 +8,7 @@ import Businesses
 final class CompanyScreensTests: XCTestCase {
     private func game(seed: Int = 7) throws -> GameEngine {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: seed)
-        e.update { s, _, _ in Ledger.move(&s, .me, 500_000_000, why: "Test funds") }
+        e.update { s, _, _ in Ledger.move(&s, 500_000_000, why: "Test funds") }
         return e
     }
 
@@ -100,9 +100,9 @@ final class CompanyScreensTests: XCTestCase {
         let q = e.moveHomeQuote(companyID: id)!
         XCTAssertFalse(q.isOwned)
         XCTAssertGreaterThan(q.proceeds, 0)
-        let before = e.state.company(id)!.cash
+        let before = e.state.cash
         XCTAssertTrue(e.giveUpPremises(companyID: id))
-        XCTAssertEqual(e.state.company(id)!.cash - before, q.proceeds, accuracy: 1)
+        XCTAssertEqual(e.state.cash - before, q.proceeds, accuracy: 1)
         XCTAssertTrue(e.isWorkingFromHome(companyID: id))
     }
 }

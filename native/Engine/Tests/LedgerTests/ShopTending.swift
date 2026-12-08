@@ -80,7 +80,7 @@ struct ShopTending {
     }
 
     static func hire(_ e: inout GameEngine, _ co: Company, _ bd: Trade) -> Bool {
-        guard (co.monthlyHistory.last?.profit ?? 0) > 0 else { return false }
+        guard (co.activityHistory.last?.profit ?? 0) > 0 else { return false }
         guard co.staff.allSatisfy({ StaffModel.rampFactor($0, week: e.state.week, person: e.state.people[$0.id]) >= 1 }) else { return false }
         let cap = CapacityModel.compute(co, bd, World(state: e.state, data: e.data))
         guard let neck = cap.bottleneck, neck.kind == .staff, neck.key.hasPrefix("role:") else { return false }
@@ -113,7 +113,7 @@ struct ShopTending {
         let country = w.country(co), cur = w.currency(co)
         var best: (channel: String, budget: Double, net: Double)? = nil
         for (id, ch) in e.marketing.channels.sorted(by: { $0.key < $1.key }) where ch.offered(in: country) != nil {
-            for budget in ch.budgets(in: cur).dropFirst() where co.cash > budget * adCashWeeks {
+            for budget in ch.budgets(in: cur).dropFirst() where e.state.cash > budget * adCashWeeks {
                 guard let est = Marketing.estimate(co, channel: id, weeklyBudget: budget, state: e.state, data: e.data, tables: e.marketing),
                       est.netPerWeek > 0, let pay = est.paybackWeeks, pay <= adPaybackWeeks else { continue }
                 if best == nil || est.netPerWeek > best!.net { best = (id, budget, est.netPerWeek) }

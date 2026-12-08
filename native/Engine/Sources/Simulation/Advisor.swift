@@ -41,7 +41,7 @@ public extension GameEngine {
                                   detail: "\(cur.display(-s.cash)) overdrawn. Put money in, borrow, or take a dividend or salary from a company.", tone: .bad, action: .openLoans, actionLabel: "Open bank"))
         }
         for co in s.liveCompanies {
-            if co.cash < 0 {
+            if s.cash < 0 {
                 out.append(Suggestion(id: "negcash\(co.id)", symbol: "banknote", title: "\(co.name) is out of cash",
                                       detail: "It cannot pay its bills. Put money in or it will fall behind.", tone: .bad, action: .openCompany(co.id, section: "finances"), actionLabel: "Open"))
             } else if co.status == .setup {
