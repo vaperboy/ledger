@@ -311,7 +311,8 @@ extension FeatureToursTests {
             }
             var problems: [String] = rawProblems("loan chat")
             guard has("chat-hold-sign") || tapLabel("Sign the loan", wait: 4) else { return .fail("no 'Sign the loan' after the papers") }
-            guard let sign = find(wait: 3, { $0.id == "chat-hold-sign" }) else { return .fail("Sign the loan shows no hold button") }
+            let isSign: (Hit) -> Bool = { (h: Hit) -> Bool in h.id == "chat-hold-sign" }
+            guard bringIn(isSign, wait: 3) != nil, let sign = settled(isSign) else { return .fail("Sign the loan shows no hold button") }
             if case .fail(let m) = primaryInView("chat-hold-sign") { problems.append(m) }
             _ = hold(sign, 1.6)
             var n = 0
