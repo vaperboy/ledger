@@ -1,0 +1,3 @@
+Source: https://github.com/AvdLee/SwiftUI-Agent-Skill
+License: MIT
+Date: 2026-12-08
