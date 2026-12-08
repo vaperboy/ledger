@@ -340,15 +340,13 @@ struct TechProApp: View {
     @State var basket: [StoreOrders.Line] = []
     @State var delivery: StoreOrders.Delivery = .standard
     @State var pending: PendingAction?
-    @State var sorting = false
 
     var body: some View {
         page
             .mbConfirm($pending)
-            .mbSheet(isPresented: $sorting, title: "Sort", detent: .fit) { sortSheet }
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("tp-app")
-            .mbScreen(title: "TechPro", accent: PhoneApp.techPro.mbAccent, pinned: { payerMenu }) { trailing }
+            .mbScreen(title: "TechPro", accent: PhoneApp.techPro.mbAccent) { trailing }
             .mbBack(step == .browse ? nil : { back() })
             .swipeBackEnabled(canStep: { step != .browse }, step: { back() })
             .onAppear { start() }
@@ -364,14 +362,6 @@ struct TechProApp: View {
             if let s = store.summary("tp.store.\(companyID)", { (e: GameEngine) -> TechProStoreSummary in TechProStoreSummary.make(e, companyID: companyID) }), !s.companyName.isEmpty {
                 MBCashPill(label: "Cash", amount: s.cash, currencyCode: s.currencyCode, spokenOwner: s.companyName)
             }
-        }
-    }
-
-    @ViewBuilder private var payerMenu: some View {
-        if let s = store.summary("tp.store.\(companyID)", { (e: GameEngine) -> TechProStoreSummary in TechProStoreSummary.make(e, companyID: companyID) }), s.payers.count > 1 {
-            BrandPayerMenu(prefix: step == .checkout ? "Paid by" : "Buying for", choices: s.payers, selected: companyID) { (id: Int) in select(id) }
-                .padding(.horizontal, MB.Space.page)
-                .padding(.vertical, MB.Space.xs)
         }
     }
 
@@ -415,6 +405,12 @@ struct TechProApp: View {
     @ViewBuilder private var storeTab: some View {
         if let s = store.summary("tp.store.\(companyID)", { (e: GameEngine) -> TechProStoreSummary in TechProStoreSummary.make(e, companyID: companyID) }) {
             MBScroll {
+                if s.payers.count > 1 {
+                    VStack(alignment: .leading, spacing: MB.Space.s) {
+                        Text("Shopping for").mbText(.caption)
+                        BrandPayerChips(choices: s.payers, selected: companyID) { (id: Int) in select(id) }
+                    }
+                }
                 hero(s)
                 departmentRow(s)
                 if !s.deals.isEmpty {
@@ -464,13 +460,12 @@ struct TechProApp: View {
     }
 
     private func departmentRow(_ s: TechProStoreSummary) -> some View {
-        WrapRow(spacing: MB.Space.s) {
+        MBHScroll {
             ForEach(s.departments, id: \.self) { (c: TechCategory) in
                 MBChip(title: c.rawValue, icon: c.mbIcon) { shelf = .dept(c); tab = .products }
                     .accessibilityIdentifier("tp-category-\(c.rawValue)")
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     func tileGrid(_ tiles: [TechTileSummary]) -> some View {

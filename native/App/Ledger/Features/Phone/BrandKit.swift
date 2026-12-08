@@ -192,6 +192,79 @@ struct BrandPayerMenu: View {
     }
 }
 
+struct BrandPayerChips: View {
+    let choices: [BrandPayer]
+    let selected: Int
+    var fresh: Set<Int> = []
+    let onPick: (Int) -> Void
+
+    @Environment(GameStore.self) private var store
+    @Environment(\.mbAccent) private var accent
+
+    var body: some View {
+        if choices.count > 1 {
+            MBHScroll {
+                ForEach(choices) { choice in card(choice) }
+            }
+        } else if let only = choices.first, let currency = MBReceiptMoney.currency(only.currencyCode, store) {
+            MBRow(title: "Paid by " + only.name) {
+                MBMoney(amount: only.cash, currency: currency, role: .smallFigure, kind: .amount)
+            }
+        }
+    }
+
+    private func card(_ choice: BrandPayer) -> some View {
+        let isSelected = choice.id == selected
+        let short = choice.shortBy > 0
+        let currency = MBReceiptMoney.currency(choice.currencyCode, store)
+        let shape = RoundedRectangle(cornerRadius: MB.Radius.well, style: .continuous)
+        return Button {
+            if short {
+                MBSound.play(.refuse)
+                if let currency {
+                    store.show(choice.name + " needs " + currency.short(choice.shortBy) + " more", tone: "warn")
+                }
+            } else if !isSelected {
+                MBHaptics.play(.select)
+                MBSound.play(.select)
+                onPick(choice.id)
+            }
+        } label: {
+            VStack(alignment: .leading, spacing: MB.Space.xs) {
+                Text(choice.name).mbText(.name).lineLimit(1)
+                Text("Cash").mbText(.micro, color: MB.inkSoft)
+                if let currency {
+                    MBRollingFigure(value: choice.cash, currency: currency, role: .smallFigure, kind: .amount, feedback: false)
+                }
+                if isSelected, let currency {
+                    Text("After").mbText(.micro, color: MB.inkSoft)
+                    MBRollingFigure(value: choice.after, currency: currency, role: .smallFigure, kind: .amount, feedback: false)
+                }
+                if short, let currency {
+                    HStack(spacing: MB.Space.xs) {
+                        Text("Needs").mbText(.micro, color: MB.caution)
+                        MBMoney(amount: choice.shortBy, currency: currency, role: .smallFigure, kind: .amount)
+                    }
+                }
+            }
+            .padding(MB.Space.m)
+            .frame(width: 168, alignment: .leading)
+            .mbCard(radius: MB.Radius.well, lift: .flat, tint: isSelected ? accent.color : nil)
+            .overlay {
+                if isSelected { shape.strokeBorder(accent.color.opacity(0.34), lineWidth: 1) }
+            }
+            .overlay(alignment: .topTrailing) {
+                if fresh.contains(choice.id) { MBNewDot().padding(MB.Space.s) }
+            }
+            .opacity(short ? 0.4 : 1)
+        }
+        .buttonStyle(MBPressStyle())
+        .animation(MBMotion.pill, value: selected)
+        .accessibilityLabel(choice.name)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+}
+
 struct BrandPhotoCard<Footer: View>: View {
     let source: ArtSource?
     let kindLine: String

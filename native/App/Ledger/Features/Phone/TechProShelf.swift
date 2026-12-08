@@ -13,21 +13,30 @@ extension TechProApp {
         }
     }
 
+    private var shelfIcon: MBIcon {
+        switch shelf {
+        case .all: return .storefront
+        case .sale: return .tag
+        case .dept(let c): return c.mbIcon
+        }
+    }
+
     @ViewBuilder var productsTab: some View {
         let key: String = "tp.shelf.\(companyID).\(shelfKey).\(sort.rawValue).\(query)"
         if let s = store.summary(key, { (e: GameEngine) -> TechProShelfSummary in
             TechProShelfSummary.make(e, companyID: companyID, shelf: shelf, sort: sort, query: query)
         }) {
             MBScroll {
+                PhoneMasthead(app: .techPro, kicker: "Shelf", title: shelf.title, detail: s.countLine) {
+                    MBIconTile(icon: shelfIcon, accent: PhoneApp.techPro.mbAccent, size: 44)
+                }
                 HStack(spacing: MB.Space.s) {
                     MBIconView(.magnifier, size: MB.Icon.m, color: MB.inkSoft)
                     MBField(text: $query, placeholder: "Search products")
                         .accessibilityIdentifier("tp-search")
-                    MBRoundButton(icon: .sort, label: "Sort: " + sort.rawValue) { sorting = true }
-                        .accessibilityIdentifier("tp-sort")
                 }
                 shelfChips(s)
-                Text(s.countLine).mbText(.caption).frame(maxWidth: .infinity, alignment: .leading)
+                sortChips
                 if s.tiles.isEmpty {
                     MBEmptyState(drawing: .emptySearch, title: "Nothing matches.", actionTitle: "Show everything", action: { shelf = .all; query = "" })
                         .frame(maxWidth: .infinity, minHeight: 280)
@@ -55,17 +64,13 @@ extension TechProApp {
         }
     }
 
-    var sortSheet: some View {
-        VStack(spacing: MB.Space.xs) {
+    private var sortChips: some View {
+        MBHScroll {
             ForEach(PriceSort.allCases, id: \.self) { (p: PriceSort) in
-                MBChoiceRow(title: p.rawValue, selected: p == sort) {
-                    sort = p
-                    sorting = false
-                }
-                .accessibilityIdentifier("tp-sort-\(p)")
+                MBChip(title: p.rawValue, icon: p == sort ? .sort : nil, isSelected: p == sort) { sort = p }
+                    .accessibilityIdentifier("tp-sort-\(p)")
             }
         }
-        .padding(MB.Space.page)
     }
 
     @ViewBuilder var ordersTab: some View {
@@ -116,6 +121,12 @@ extension TechProApp {
             TechProCheckoutSummary.make(e, companyID: companyID, lines: basket, delivery: delivery)
         }) {
             MBScroll {
+                if s.payers.count > 1 {
+                    VStack(alignment: .leading, spacing: MB.Space.s) {
+                        Text("Paid by").mbText(.caption)
+                        BrandPayerChips(choices: s.payers, selected: companyID) { (id: Int) in select(id) }
+                    }
+                }
                 basketCard(s)
                 if s.needsShipping {
                     deliveryCard(s)
