@@ -305,8 +305,7 @@ extension FeatureToursTests {
                 guard find(wait: 3, { $0.id.hasPrefix("chat-answer-") && $0.type == .button }) != nil else { break }
                 let answers: [Hit] = hits().filter { $0.id.hasPrefix("chat-answer-") && $0.type == .button && !signs($0) }
                     .sorted { (a: Hit, b: Hit) -> Bool in (Int(a.id.dropFirst(12)) ?? 0) < (Int(b.id.dropFirst(12)) ?? 0) }
-                guard let strongest = answers.last else { break }
-                touch(strongest)
+                guard let strongest = answers.last, tapID(strongest.id) else { break }
                 papers += 1
                 pause(0.5)
             }
