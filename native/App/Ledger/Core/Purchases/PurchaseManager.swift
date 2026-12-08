@@ -1,6 +1,7 @@
 import Foundation
 import Observation
 import StoreKit
+import SwiftUI
 import Simulation
 
 struct PurchaseSummary: Identifiable, Equatable {
