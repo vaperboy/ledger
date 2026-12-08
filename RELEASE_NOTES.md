@@ -1,12 +1,11 @@
 # What's new
-- Decisions pop up one at a time after Next day; Later keeps them on Home and in the Inbox
-- The tab bar shows on every screen: the round button turns the day on Home and takes you Home elsewhere
-- Inner screens keep their bottom buttons above the tab bar
-- Notification counts use standard red badges
-- Tapping a supplier contact opens a small person card
-- Asking another player's company to supply you no longer says "No player found" (needs the server update)
-- The gold pouch opens the payment sheet, and every purchase shows its picture
-- Phone apps sit closer together; the gold summary shows only on the Gold tab and takes less space
-- The company header fits its card and shows the company banner; Customise shows the banner preview
-- The Companies tab is no longer blacked out, and the chosen background shows on every screen
-- Invest shows a lock until level 16; New company in a locked Group no longer leaves you without the tab bar
+- After every Next day a full day report shows profit, money in and out, sales, costs, each company's result, news and what needs you; the last day of the week shows the weekly report instead
+- The round button shows "Day running" while the day turns, so the game never looks frozen
+- Decisions pop up one at a time after the report, on a solid card over a dimmed screen
+- Home shows the cash you can spend under your net worth
+- Company worth is based on profit: a profitable store is never worth nothing
+- One bank account for you and every company; no more per-company accounts
+- Company screens use the backdrop you picked for them, otherwise your equipped background
+- Locked phone apps show a lock and their name; tap one to see which level unlocks it
+- TechPro, AirStay, Insurance and Luxury look like they used to
+- Bottom buttons on inner screens sit above the tab bar
