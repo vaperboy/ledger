@@ -52,8 +52,6 @@ enum MBArea: String, CaseIterable, Hashable {
     }
 
     var paperButton: Color { self == .home ? Color(hex: 0x4A3412) : wash }
-
-    var headerWash: Color { wash.opacity(self == .home ? 0 : 0.45) }
 }
 
 private struct MBAreaKey: EnvironmentKey { static let defaultValue: MBArea = .home }
@@ -67,28 +65,4 @@ extension EnvironmentValues {
 
 extension View {
     func mbArea(_ area: MBArea) -> some View { environment(\.mbArea, area) }
-}
-
-struct MBAreaWash: View {
-    let area: MBArea
-
-    var body: some View {
-        LinearGradient(stops: [.init(color: area.wash.opacity(0.45), location: 0),
-                               .init(color: area.wash.opacity(0.26), location: 0.45),
-                               .init(color: area.wash.opacity(0.14), location: 1)],
-                       startPoint: .top, endPoint: .bottom)
-            .ignoresSafeArea()
-            .allowsHitTesting(false)
-    }
-}
-
-struct MBAreaHeaderFill: View {
-    let area: MBArea
-
-    var body: some View {
-        ZStack {
-            MB.ground
-            area.headerWash
-        }
-    }
 }

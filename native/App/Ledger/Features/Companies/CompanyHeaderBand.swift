@@ -1,4 +1,5 @@
 import SwiftUI
+import Simulation
 
 struct CompanyHeaderBand: View, Equatable {
     let header: CompanyHeaderSummary
@@ -17,17 +18,16 @@ struct CompanyHeaderBand: View, Equatable {
                 }
                 .accessibilityHidden(true)
                 Text(header.name)
-                    .mbText(.momentTitle, color: MB.inkBright)
-                    .lineLimit(3)
-                    .minimumScaleFactor(0.6)
-                    .fixedSize(horizontal: false, vertical: true)
+                    .mbText(.screenTitle, color: MB.inkBright)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.8)
                     .mbTravelTarget(id: "name-" + header.routeKey)
                     .accessibilityAddTraits(.isHeader)
                     .accessibilityValue("In " + MBArea.company.title)
                     .accessibilityIdentifier("area-" + MBArea.company.rawValue)
-                Text(header.kindLine).mbText(.caption, color: MB.ink).lineLimit(2)
+                Text(header.kindLine).mbText(.caption, color: MB.ink).lineLimit(1)
                 if !header.context.isEmpty {
-                    Text(header.context).mbText(.micro, color: MB.inkSoft).lineLimit(2)
+                    Text(header.context).mbText(.micro, color: MB.inkSoft).lineLimit(1)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -38,7 +38,8 @@ struct CompanyHeaderBand: View, Equatable {
         .padding(.horizontal, MB.Space.m)
         .padding(.vertical, MB.Space.s)
         .frame(maxWidth: .infinity, minHeight: 64, alignment: .leading)
-        .background { picture.clipShape(shape) }
+        .background { Color.clear.overlay { picture } }
+        .clipShape(shape)
         .overlay(shape.strokeBorder(MB.cardHair, lineWidth: MB.Stroke.hair))
         .animation(MBMotion.fade, value: header.statusText)
         .animation(MBMotion.dim, value: header.lightsOff)
@@ -47,13 +48,21 @@ struct CompanyHeaderBand: View, Equatable {
     private var picture: some View {
         ZStack {
             MB.ground
-            MBArt(header.picture, contentMode: .fill)
+            art
                 .saturation(header.lightsOff ? 0 : 0.9)
                 .brightness(header.lightsOff ? -0.45 : -0.3)
                 .mask(LinearGradient(stops: [.init(color: .clear, location: 0.2), .init(color: MB.ink, location: 1)], startPoint: .leading, endPoint: .trailing))
                 .accessibilityHidden(true)
             LinearGradient(stops: [.init(color: MB.pictureShade, location: 0), .init(color: .clear, location: 1)], startPoint: .leading, endPoint: .trailing)
                 .accessibilityHidden(true)
+        }
+    }
+
+    @ViewBuilder private var art: some View {
+        if let banner = LookKit.item(header.bannerID) {
+            BackdropStill(reward: banner, scrim: 0)
+        } else {
+            MBArt(header.picture, contentMode: .fill)
         }
     }
 }

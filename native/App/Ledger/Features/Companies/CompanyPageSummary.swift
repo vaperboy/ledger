@@ -10,6 +10,7 @@ struct CompanyHeaderSummary: Equatable, Sendable {
     var kindLine: String
     var context: String
     var picture: MBArtKey
+    var bannerID: String
     var crest: MBArtKey
     var status: MBStatusPill.State
     var statusText: String
@@ -29,7 +30,7 @@ struct CompanyPageSummary: ScreenSummary {
     static func make(_ e: GameEngine, companyID: Int) -> CompanyPageSummary {
         let routeKey = NavRoute.company(companyID).key
         guard let co = e.state.company(companyID) else {
-            let empty = CompanyHeaderSummary(routeKey: routeKey, name: "", kindLine: "", context: "", picture: .file("premises.none-small.1"),
+            let empty = CompanyHeaderSummary(routeKey: routeKey, name: "", kindLine: "", context: "", picture: .file("premises.none-small.1"), bannerID: "",
                                              crest: .file("trade.cafe"), status: .closed, statusText: "Closed", lightsOff: true)
             return CompanyPageSummary(header: empty, tabs: [.dashboard], hasProjects: false, workTitle: "", hasBook: false, isSetup: false, exists: false, title: "")
         }
@@ -60,6 +61,7 @@ struct CompanyPageSummary: ScreenSummary {
             kindLine: tradeName.caseInsensitiveCompare(co.name) == .orderedSame ? city : tradeName + " \u{00B7} " + city,
             context: parts.joined(separator: " \u{00B7} "),
             picture: TradeArt.hero(tradeID: co.type, premisesKind: kind, squareMetres: m2, companyID: companyID),
+            bannerID: e.companyBackdrop(companyID: companyID),
             crest: TradeArt.crest(logoID: e.companyLogoID(companyID: companyID), tradeID: co.type),
             status: status,
             statusText: statusText,

@@ -257,7 +257,7 @@ private struct TryOnBackground: View {
             if surface == .home {
                 EquippedBackground(trial: reward)
             } else {
-                MBGround(accent: nil, backdropID: surface == .company && reward.kind == .backdrop ? reward.id : "", background: screen)
+                MBGround(background: screen)
             }
         }
         .ignoresSafeArea()

@@ -12,7 +12,7 @@ struct HomeSkeleton: View {
         .padding(.horizontal, MB.Space.page)
         .padding(.top, MB.Space.s)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .background(MBGround(accent: nil))
+        .background(MBGround())
         .accessibilityHidden(true)
         .accessibilityIdentifier("home-skeleton")
     }

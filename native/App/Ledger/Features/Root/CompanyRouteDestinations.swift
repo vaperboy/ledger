@@ -6,20 +6,6 @@ struct CompanyRouteDestination: View {
     @Environment(GameStore.self) var store
     var route: NavRoute
 
-    private var backdrop: SeasonReward? {
-        guard let e = store.engine else { return nil }
-        switch route {
-        case .company(let id), .companyAt(let id, _), .companyPart(let id, _, _), .hire(let id), .ops(let id, _),
-             .companyCustomise(let id), .dealerAddons(let id), .companySettings(let id):
-            return LookKit.companyBackdrop(e, id)
-        case .entity(let id, _):
-            let list: [GroupEntity] = GroupEntities.cached(store) ?? GroupEntities.build(e)
-            return list.first(where: { (g: GroupEntity) -> Bool in g.id == id }).flatMap { (g: GroupEntity) -> SeasonReward? in LookKit.entityBackdrop(e, g) }
-        default:
-            return nil
-        }
-    }
-
     private var phoneHome: (() -> Void)? {
         guard route.homeTab == .phone, store.tabLockReason(.phone) == nil else { return nil }
         let s: GameStore = store
@@ -73,7 +59,6 @@ struct CompanyRouteDestination: View {
             }
         }
         .onAppear { ScreenOpenTimer.end(route.key) }
-        .mbBackdrop(backdrop)
         .mbGrowDestination(route)
         .environment(\.mbTravelKey, route.key)
         .environment(\.mbTrail, route.trail)

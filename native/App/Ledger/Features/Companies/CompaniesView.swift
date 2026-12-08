@@ -11,11 +11,7 @@ struct CompaniesView: View {
     @State private var player = HomeTurnPlayer()
     @State private var barModel = HomeBarModel()
 
-    private var showsDock: Bool {
-        guard store.awayReport == nil else { return false }
-        guard let top = store.path(for: .company).last else { return sizeClass == .regular }
-        return top.carriesDayDock
-    }
+    private var showsDock: Bool { store.awayReport == nil && sizeClass == .regular }
 
     var body: some View {
         VStack(spacing: 0) {

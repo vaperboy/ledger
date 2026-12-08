@@ -125,7 +125,6 @@ struct MBHeader: View {
             .padding(.top, MB.Space.snug)
             .padding(.bottom, MB.Space.xxs)
             .frame(minHeight: Self.height, alignment: .bottom)
-            .background(alignment: .top) { backdrop }
             .overlay(alignment: .bottom) {
                 Rectangle()
                     .fill(area == .home ? MB.hair : area.accent.color.opacity(0.45))
@@ -134,12 +133,6 @@ struct MBHeader: View {
                     .animation(MBMotion.fade, value: scrolled)
                     .allowsHitTesting(false)
             }
-    }
-
-    private var backdrop: some View {
-        MBAreaHeaderFill(area: area)
-            .ignoresSafeArea(edges: .top)
-            .allowsHitTesting(false)
     }
 
     private var areaLabel: some View {
@@ -250,17 +243,11 @@ private struct MBScreenModifier<Trailing: View, Pinned: View>: ViewModifier {
                          titleVisible: titleVisible, travelID: travelID) { trailing }
                 pinned
                     .frame(maxWidth: .infinity)
-                    .background(MBAreaHeaderFill(area: area))
             }
             .zIndex(1)
             page(content)
         }
-        .background {
-            ZStack {
-                MBGround(accent: tint == .brass ? nil : tint)
-                MBAreaWash(area: area)
-            }
-        }
+        .background { MBGround() }
         .environment(\.mbAccent, tint)
         .toolbar(.hidden, for: .navigationBar)
         .navigationBarBackButtonHidden(true)
