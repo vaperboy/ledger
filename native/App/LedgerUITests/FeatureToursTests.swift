@@ -132,7 +132,33 @@ final class FeatureToursTests: FeatureTourCase {
     }
 
     func testT02_PhoneAppsA() {
+        phoneGridChecks()
         for t in ["Bank", "Inbox", "Profile", "Luxury", "Rankings"] { tourApp(t) }
+    }
+
+    private func phoneGridChecks() {
+        step("phone grid: a locked app shows its icon and name only, and a tap tells the level") {
+            guard goTab("Phone"), gridUp(6) else { return .fail("no phone grid: " + tabState()) }
+            if let text = find({ $0.type == .staticText && $0.label.localizedCaseInsensitiveContains("Unlocks at level") }) {
+                return .fail("the grid still prints '\(text.label)' under a tile")
+            }
+            guard let tile = find({ $0.id.hasPrefix("phone-app-") && $0.type == .button && $0.value.hasPrefix("Locked") }) else { return .skip("no locked app on the grid in this game") }
+            guard tile.value.localizedCaseInsensitiveContains("level") else { return .fail("the locked tile does not say its level: '\(tile.value)'") }
+            touch(tile)
+            let told: Bool = find(wait: 3, { $0.label.localizedCaseInsensitiveContains("is locked") || $0.label.localizedCaseInsensitiveContains("Unlocks at level") }) != nil
+            if popupUp(1) { closePopup(); _ = waitPopupGone(3) }
+            return told ? .pass("\(tile.id): \(tile.value)") : .fail("tapping \(tile.id) said nothing about its level")
+        }
+        step("phone grid: the last row clears the tab bar") {
+            guard goTab("Phone"), gridUp(6) else { return .fail("no phone grid") }
+            for _ in 0..<3 { dragPage(-320) }
+            let all: [Hit] = hits()
+            let tiles: [Hit] = all.filter { $0.id.hasPrefix("phone-app-") && $0.type == .button }
+            guard let last = tiles.max(by: { $0.frame.maxY < $1.frame.maxY }) else { return .fail("no tiles") }
+            let bar: CGFloat = all.filter { $0.id.hasPrefix("tab-") && $0.type == .button }.map { $0.frame.minY }.min() ?? win().maxY
+            return last.frame.maxY <= bar + 1 ? .pass("\(last.id) ends at \(Int(last.frame.maxY)), bar at \(Int(bar))")
+                                              : .fail("\(last.id) ends at \(Int(last.frame.maxY)) under the tab bar at \(Int(bar))")
+        }
     }
 
     func testT03_PhoneAppsB() {

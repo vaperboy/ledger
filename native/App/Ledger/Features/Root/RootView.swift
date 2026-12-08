@@ -60,7 +60,6 @@ struct RootView: View {
         .overlay { MBReceiptHost() }
         .overlay(alignment: .topTrailing) { if FrameMeter.isOn { FrameMeterOverlay() } }
         .environment(\.mbPopupHost, popups)
-        .environment(\.mbScreenBackground, MBSkinCatalog.background(store.equippedScreenBackground))
         .environment(\.outcomeStore, store)
         .environment(store.events)
         .mbSheet(isPresented: Binding(get: { store.errorText != nil }, set: { if !$0 { store.errorText = nil } }), title: store.errorIsSave ? "Not saved" : "Could not open", detent: .fit) {
@@ -78,6 +77,7 @@ struct RootView: View {
         .onChange(of: store.events.stage?.id) { _, id in if id == nil { store.requestRatingIfDue() } }
         .onChange(of: store.isAdvancing, initial: true) { _, v in MBAmbient.shared.dayTurning = v }
         .onChange(of: scenePhase, initial: true) { _, v in MBAmbient.shared.sceneActive = (v == .active) }
+        .environment(\.mbScreenBackground, MBSkinCatalog.background(season.pass.equipped[SeasonReward.Kind.screenBackground.rawValue]))
     }
 
     private var firstScreenShown: Bool { LaunchState.shared.phase == .done && !store.isLoadingSave && !FoundingCenter.shared.isActive }

@@ -66,8 +66,6 @@ final class GameStore {
     @ObservationIgnored var postedWeather: Set<String> = []
     @ObservationIgnored var errorIsSave = false
 
-    var equippedScreenBackground: String? { SeasonModel.shared.pass.equipped[SeasonReward.Kind.screenBackground.rawValue] }
-
     var engine: GameEngine? {
         didSet {
             memoBox.removeAll(keepingCapacity: true)

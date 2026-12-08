@@ -19,10 +19,19 @@ private struct MBScreenBackgroundKey: EnvironmentKey {
     static let defaultValue: MBSkinItem? = nil
 }
 
+private struct MBCompanyBackdropKey: EnvironmentKey {
+    static let defaultValue: SeasonReward? = nil
+}
+
 extension EnvironmentValues {
     var mbScreenBackground: MBSkinItem? {
         get { self[MBScreenBackgroundKey.self] }
         set { self[MBScreenBackgroundKey.self] = newValue }
+    }
+
+    var mbCompanyBackdrop: SeasonReward? {
+        get { self[MBCompanyBackdropKey.self] }
+        set { self[MBCompanyBackdropKey.self] = newValue }
     }
 }
 
@@ -32,6 +41,7 @@ struct MBGround: View {
     var hero: SeasonReward? = nil
 
     @Environment(\.mbScreenBackground) private var equippedBackground
+    @Environment(\.mbCompanyBackdrop) private var companyBackdrop
 
     private static func drawSpecks(_ context: GraphicsContext, _ size: CGSize) {
         var rng = SeededRandom(seed: 7)
@@ -50,7 +60,8 @@ struct MBGround: View {
 
 
     private var screenArt: SeasonReward? {
-        let item = background ?? equippedBackground
+        if background == nil, let companyBackdrop { return companyBackdrop }
+        let item = background ?? equippedBackground ?? EquippedCosmetics.screenBackground
         guard let item, let r = SeasonRewards.item(item.id) else { return nil }
         #if canImport(UIKit)
         if item.id == MBSkinCatalog.defaultBackground.id && CosmeticArt.tallSource(r) == nil { return nil }

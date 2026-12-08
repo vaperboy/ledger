@@ -17,15 +17,15 @@ struct CompanyCustomiseButton: View {
 
 struct CustomiseSummary {
     var owned: [SeasonReward]
-    var shut: [SeasonReward]
 
-    static func make(current: String, ownedIDs: Set<String>) -> CustomiseSummary {
+    static func make(ownedIDs: Set<String>) -> CustomiseSummary {
         var seen = Set<String>()
         let all: [SeasonReward] = (SeasonRewards.all + GoldCosmetics.all.map { (g: GoldCosmetic) -> SeasonReward in g.item })
-            .filter { (r: SeasonReward) -> Bool in r.kind == .backdrop && (r.fitsCompany || r.id == current) && seen.insert(r.id).inserted }
-        let owned: [SeasonReward] = all.filter { (r: SeasonReward) -> Bool in ownedIDs.contains(r.id) }.sorted { $0.title < $1.title }
-        let shut: [SeasonReward] = all.filter { (r: SeasonReward) -> Bool in !ownedIDs.contains(r.id) }
-        return CustomiseSummary(owned: owned, shut: shut)
+            .filter { (r: SeasonReward) -> Bool in LookKit.fitsCompanyGround(r) && ownedIDs.contains(r.id) && seen.insert(r.id).inserted }
+        let owned: [SeasonReward] = all.sorted { (a: SeasonReward, b: SeasonReward) -> Bool in
+            a.kind == b.kind ? a.title < b.title : a.kind == .backdrop
+        }
+        return CustomiseSummary(owned: owned)
     }
 }
 
@@ -107,7 +107,7 @@ struct CompanyCustomiseView: View {
     }
 
     private func preview(_ e: GameEngine, _ co: Company) -> some View {
-        let backdrop: SeasonReward? = LookKit.companyBackdrop(e, co.id)
+        let backdrop: SeasonReward? = LookKit.companyGround(e, co.id)
         let logoID: String = e.companyLogoID(companyID: co.id)
         return VStack(alignment: .leading, spacing: MB.Space.s) {
             Text("As other players see it").mbText(.caption, color: MB.inkFaint)
@@ -168,18 +168,24 @@ struct CompanyCustomiseView: View {
     }
 
     private func bannerGrid(_ e: GameEngine, _ co: Company) -> some View {
-        let current: String = e.companyBackdrop(companyID: co.id)
-        let summary: CustomiseSummary = CustomiseSummary.make(current: current, ownedIDs: season.pass.owned)
+        let current: String = LookKit.companyGround(e, co.id)?.id ?? ""
+        let summary: CustomiseSummary = CustomiseSummary.make(ownedIDs: LookKit.ownedLooks(level: e.playerLevel.level))
+        let screen: MBSkinItem = MBSkinCatalog.background(season.pass.equipped[SeasonReward.Kind.screenBackground.rawValue])
         let id: Int = co.id
         return VStack(alignment: .leading, spacing: MB.Space.s) {
-            Text("Fills the top of this company everywhere it is shown.").mbText(.caption, color: MB.inkSoft)
+            Text("Fills the top of this company and the background of its screens.").mbText(.caption, color: MB.inkSoft)
             LazyVGrid(columns: columns, spacing: MB.Space.s) {
-                ForEach(summary.owned + summary.shut) { (r: SeasonReward) in
-                    let isOpen: Bool = season.pass.owned.contains(r.id)
-                    let how: String = WardrobeSummary.how(r)
-                    LookTile(title: r.title, note: isOpen ? "" : how, worn: current == r.id, wornText: "On this company", locked: !isOpen, id: "company-banner-" + r.id,
+                LookTile(title: screen.title, note: "Your background", worn: current.isEmpty, wornText: "On this company", locked: false, id: "company-banner-default",
+                         art: Group { if let r = SeasonRewards.item(screen.id) { ItemArt(reward: r, rarity: GoldCosmetics.cosmetic(r.id)?.rarity, size: 48, wide: true) } }) {
+                    MBHaptics.play(.select)
+                    note = ""
+                    withAnimation(MBMotion.enter) {
+                        _ = store.act { (g: inout GameEngine) -> Void in _ = g.setCompanyBackdrop(companyID: id, id: "") }
+                    }
+                }
+                ForEach(summary.owned) { (r: SeasonReward) in
+                    LookTile(title: r.title, note: "", worn: current == r.id, wornText: "On this company", locked: false, id: "company-banner-" + r.id,
                              art: ItemArt(reward: r, rarity: GoldCosmetics.cosmetic(r.id)?.rarity, size: 48, wide: true)) {
-                        if !isOpen { refuse(r.id, r.title + ": " + how); return }
                         MBHaptics.play(.select)
                         note = ""
                         let next: String = current == r.id ? "" : r.id
@@ -187,7 +193,6 @@ struct CompanyCustomiseView: View {
                             _ = store.act { (g: inout GameEngine) -> Void in _ = g.setCompanyBackdrop(companyID: id, id: next) }
                         }
                     }
-                    .mbShake(shakes[r.id, default: 0])
                 }
             }
         }
