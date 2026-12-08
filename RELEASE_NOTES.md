@@ -1,4 +1,17 @@
 # What's new
+- New Home: a net worth card, Bank, Invest, Goals and More buttons, a profit chart for the week, month or year, your top companies and recent activity
+- New tab bar: Companies, Group, Phone and Store, with a round Next day button in the middle; Startups opens from its phone app
+- Liquid Glass on panels, round buttons and the tab bar
+- Each company opens on a dashboard with today's profit and the last eight days
+- Next day reliably moves the game forward a day at a time
+- Supply contracts: ask a supplier for lean, normal or generous orders at their price, with no end date
+- Buyers on the sales desk are named people with their own needs
+- Boxes open with a single tap and a rarity reveal, never equip what they hold, and only offer another box you really have
+- The Season Pass has a bonus track after the last level, and its bonus boxes arrive as free boxes
+- New screen backgrounds and a gold card to equip from the Store; the default background is new for everyone
+- New product pictures, with no brand marks
+- Fixes: a username could show as taken when it was free; the Founder badge; Pro and the Season Pass now say clearly what each one includes
+
 - Each area has its own colour and its title says where you are: Company amber, Money blue, Store purple, Group green, Startups teal, Phone grey
 - The tab bar shows only on the main screens; inside a company the Next day bar sits under the company screens
 - The day no longer freezes: if a decision is waiting, the Next day bar says so and takes you to it
