@@ -17,17 +17,17 @@
 - F4 Selling a whole business always moves the lease to the buyer; the landlord has no say. Loans stay with the seller.
 - F5 One income tax on all player profit at home-country rates. No corporate tax. Businesses abroad are allowed and taxed at home.
 - F6 A player who cannot pay gets a grace period of a few weeks, then the bank sells assets down until the debt is paid.
-- F7 Computer players look like real players: no badge, ranked like everyone.
+- F7 Computer players look like real players: no badge, ranked like everyone. The world starts with two per country (46), each selling stock, equipment and vehicles and renting out buildings in its home country, so every country has a choice of at least two sellers. The number is checked against the weekly run cost measured in stage 5.
 - F8 A computer player always keeps at least one offer of every essential good, at a fair market price.
 - F9 Marketplace prices must stay within a band around the market price, plus a small sales fee.
 - F10 Rent between players: monthly, fixed term, one month notice. Two missed payments let the landlord evict. No sub-letting.
 - F11 A chain becomes one business with several buildings. Franchising stays: another player runs your brand, pays royalties, keeps your standards.
-- F12 Shares: option 2, a separate venture company with its own account and shareholders.
+- F12 Shares: option 2, a separate venture company with its own account and shareholders. Shares, ventures, startups and the exchange are open from level 1.
 - F13 The exchange lists venture companies and player companies that go public. Made-up rival groups are removed.
 - F14 Levels, rankings, goals and season pass count net worth.
 - F15 Gold, cosmetics, season pass, store and auctions stay as they are.
 - F16 Fresh start keeps account gold, cosmetics and purchases; game progress resets.
-- F17 One big release to players at the end.
+- F17 One big release to players at the end. Testers get a TestFlight build after each stage, except while stages 2 to 4 leave the world without sellers.
 
 
 Code audited: branch `night/integ` at `/home/user/wt-integ` (commit 80e49898). Read-only. Nothing was built or run (7 GB free on disk, and this is a reading audit). All counts come from grep over `native/Engine/Sources` and `native/App/Ledger` and are "files / matching lines": they show size, not exact work.
