@@ -29,6 +29,20 @@
 - F16 Fresh start keeps account gold, cosmetics and purchases; game progress resets.
 - F17 One big release to players at the end. Testers get a TestFlight build after each stage, except while stages 2 to 4 leave the world without sellers.
 
+## Decided by the owner (8 Dec 2026, follow-up)
+- Working: each stage starts straight away; the stage brief is sent as information. Stop only for a new design question.
+- Allowed without asking: tag build 18 as before-player-company, merge stage branches into engine/player-company, send TestFlight per stage, publish the same build to AltStore.
+- No tester builds during stage 1. The first tester build after stage 0 comes with stage 6.
+- Server steps are run on the owner's PC through the desktop app, not handed over as instructions.
+- Tax: tune the one income tax so a typical player pays about the same total as today. Wealth tax stays where the home country has it.
+- Failing to pay: 4-week grace period, then the bank sells idle things first (unused stock, equipment, empty buildings) and running businesses last.
+- Marketplace: price band from half to double the market price; 3 percent fee paid by the seller; listings last 4 weeks with free renewal.
+- Goods and equipment from abroad: allowed, a few days slower and with a shipping cost. Same country: next day. Buildings are always local.
+- Computer players also run businesses (cafés, gyms) under the same rules, so towns have competition.
+- Online only. No offline mode.
+- One manager per business, paid like other staff. Board and group delegation levels are removed.
+- Venture dividends: the board proposes, holders of more than half the shares approve.
+
 
 Code audited: branch `night/integ` at `/home/user/wt-integ` (commit 80e49898). Read-only. Nothing was built or run (7 GB free on disk, and this is a reading audit). All counts come from grep over `native/Engine/Sources` and `native/App/Ledger` and are "files / matching lines": they show size, not exact work.
 
