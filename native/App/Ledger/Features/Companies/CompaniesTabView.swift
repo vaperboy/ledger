@@ -20,29 +20,14 @@ struct CompaniesListSummary: ScreenSummary {
 struct CompaniesTabView: View {
     let tab: AppTab
     @Environment(GameStore.self) private var store
-    @State private var player = HomeTurnPlayer()
-    @State private var barModel = HomeBarModel()
-
-    private var showsDock: Bool {
-        guard store.awayReport == nil, let top = store.path(for: tab).last else { return false }
-        return top.carriesDayDock
-    }
-
     var body: some View {
-        VStack(spacing: 0) {
-            NavigationStack(path: Binding(get: { store.path(for: tab) }, set: { store.setPath($0, for: tab) })) {
-                CompaniesListScreen()
-                    .id(store.rootToken(tab))
-                    .toolbar(.hidden, for: .navigationBar)
-                    .mbTabLive()
-                    .companyRouteDestinations()
-            }
-            if showsDock {
-                NextDayDock(player: player, model: barModel)
-            }
+        NavigationStack(path: Binding(get: { store.path(for: tab) }, set: { store.setPath($0, for: tab) })) {
+            CompaniesListScreen()
+                .id(store.rootToken(tab))
+                .toolbar(.hidden, for: .navigationBar)
+                .mbTabLive()
+                .companyRouteDestinations()
         }
-        .animation(MBMotion.resolved(.fade), value: showsDock)
-        .dayTurnTracking(player: player, model: barModel)
         .accessibilityIdentifier("companies-tab")
     }
 }

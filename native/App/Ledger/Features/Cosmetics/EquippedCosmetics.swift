@@ -14,7 +14,6 @@ enum EquippedCosmetics {
 }
 
 struct EquippedBackground: View {
-    var accent: MBAccent? = nil
     var trial: SeasonReward? = nil
     @ObservedObject private var season = SeasonModel.shared
 
@@ -29,6 +28,6 @@ struct EquippedBackground: View {
     }
 
     var body: some View {
-        MBGround(accent: accent, background: screen, hero: hero)
+        MBGround(background: screen, hero: hero)
     }
 }

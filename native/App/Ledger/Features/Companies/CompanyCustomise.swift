@@ -72,7 +72,6 @@ struct CompanyCustomiseView: View {
     @State private var renaming = false
     @State private var pending: PendingAction?
     @State private var note = ""
-    @State private var crestTrigger = false
     @State private var shakes: [String: Int] = [:]
 
     private let columns: [GridItem] = [GridItem(.adaptive(minimum: 92), spacing: MB.Space.s, alignment: .top)]
@@ -116,10 +115,9 @@ struct CompanyCustomiseView: View {
                             onLogo: { part = .logo; note = "" },
                             onName: { part = .name; note = ""; renaming = true },
                             onBanner: { part = .banner; note = "" })
-                .id(backdrop?.id ?? "")
+                .id((backdrop?.id ?? "") + "|" + logoID)
                 .transition(.opacity)
-                .mbCrestPop(fromLeading: true, trigger: crestTrigger)
-                .animation(MBMotion.enter, value: backdrop?.id)
+                .animation(MBMotion.enter, value: (backdrop?.id ?? "") + "|" + logoID)
                 .mbCard(lift: .flat)
             ShareLink(item: CompanyCardShare(name: co.name, logoID: logoID, backdrop: backdrop, tradeID: co.type),
                       preview: SharePreview("Company card")) {
@@ -216,7 +214,6 @@ struct CompanyCustomiseView: View {
             MBHaptics.play(.stamp)
             MBSound.play(.stamp)
             _ = store.act { (e: inout GameEngine) -> Void in _ = e.setCompanyLogo(companyID: id, logoID: logoID, perks: perks) }
-            crestTrigger.toggle()
             note = ""
         }
         if c.id == current {

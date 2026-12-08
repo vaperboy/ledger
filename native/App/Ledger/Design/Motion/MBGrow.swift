@@ -167,7 +167,7 @@ private struct MBGrowSource: ViewModifier {
         if let ns, !reduceMotion {
             content
                 .matchedTransitionSource(id: sourceID, in: ns) { (c: EmptyMatchedTransitionSourceConfiguration) in
-                    c.clipShape(.rect(cornerRadius: 14)).background(MB.cardBottom)
+                    c.clipShape(.rect(cornerRadius: MB.Radius.card))
                 }
                 .onAppear { MBGrowRegistry.shared.add(sourceID, in: ns) }
                 .onDisappear { MBGrowRegistry.shared.remove(sourceID, in: ns) }

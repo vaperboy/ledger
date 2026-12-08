@@ -61,7 +61,7 @@ extension NavRoute {
         }
     }
 
-    var carriesDayDock: Bool {
+    var keepsTabBar: Bool {
         switch self {
         case .company, .companyAt, .companyPart, .ops, .hire, .abroad, .franchising, .dealerAddons: return true
         default: return false

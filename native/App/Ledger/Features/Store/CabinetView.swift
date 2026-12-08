@@ -240,10 +240,6 @@ enum LookKit {
 }
 
 extension LookKit {
-    static func entityBackdrop(_ e: GameEngine, _ entity: GroupEntity) -> SeasonReward? {
-        companyBackdrop(e, entity.companyID)
-    }
-
     static func item(_ id: String) -> SeasonReward? {
         id.isEmpty ? nil : SeasonRewards.item(id)
     }

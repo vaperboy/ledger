@@ -15,18 +15,6 @@ struct SeededRandom: RandomNumberGenerator {
     }
 }
 
-extension MBDayPhase {
-    var topGlowOpacity: Double {
-        switch self {
-        case .morning: return 0.18
-        case .day: return 0.16
-        case .evening: return 0.14
-        case .night: return 0.10
-        case .dawn: return 0.24
-        }
-    }
-}
-
 private struct MBScreenBackgroundKey: EnvironmentKey {
     static let defaultValue: MBSkinItem? = nil
 }
@@ -40,21 +28,10 @@ extension EnvironmentValues {
 
 struct MBGround: View {
     var phase: MBDayPhase = .day
-    var accent: MBAccent? = nil
-    var backdropID: String = ""
     var background: MBSkinItem? = nil
     var hero: SeasonReward? = nil
 
-    @Environment(\.mbBackdropID) private var inheritedBackdrop
     @Environment(\.mbScreenBackground) private var equippedBackground
-
-    init(phase: MBDayPhase = .day, accent: MBAccent? = nil, backdropID: String = "", background: MBSkinItem? = nil, hero: SeasonReward? = nil) {
-        self.phase = phase
-        self.accent = accent
-        self.backdropID = backdropID
-        self.background = background
-        self.hero = hero
-    }
 
     private static func drawSpecks(_ context: GraphicsContext, _ size: CGSize) {
         var rng = SeededRandom(seed: 7)
@@ -71,8 +48,6 @@ struct MBGround: View {
         }
     }
 
-    private var topColor: Color { accent.map { $0.light.opacity(phase.topGlowOpacity) } ?? phase.topGlow }
-    private var pictureID: String { backdropID.isEmpty ? inheritedBackdrop : backdropID }
 
     private var screenArt: SeasonReward? {
         let item = background ?? equippedBackground
@@ -92,10 +67,11 @@ struct MBGround: View {
                 if let art = screenArt {
                     BackdropPicture(reward: art, tall: true)
                         .frame(width: w, height: h)
+                        .id(art.id)
                     LinearGradient(stops: [.init(color: MB.ground.opacity(0.18), location: 0), .init(color: MB.ground.opacity(0.34), location: 0.45),
                                            .init(color: MB.ground.opacity(0.62), location: 1)], startPoint: .top, endPoint: .bottom)
                 }
-                glow(topColor, width: 300, height: 190, x: w / 2, y: -30)
+                glow(phase.topGlow, width: 300, height: 190, x: w / 2, y: -30)
                 if let bottom = phase.bottomGlow {
                     glow(bottom, width: 260, height: 160, x: w / 2, y: h * 0.83)
                 }
@@ -105,13 +81,6 @@ struct MBGround: View {
                 }
                 if let hero {
                     BackdropHero(reward: hero, width: w, height: h)
-                } else if !pictureID.isEmpty {
-                    MBArt(.file("backdrop." + pictureID))
-                        .frame(width: w, height: w * 0.6)
-                        .clipped()
-                        .overlay(MB.ground.opacity(0.62))
-                        .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.6), .init(color: .clear, location: 1)],
-                                             startPoint: .top, endPoint: .bottom))
                 }
                 if let overlay = phase.overlay { overlay }
             }
@@ -128,21 +97,6 @@ struct MBGround: View {
             .frame(width: width, height: width)
             .scaleEffect(x: 1, y: height / width)
             .position(x: x, y: y)
-    }
-}
-
-private struct MBBackdropKey: EnvironmentKey { static let defaultValue: String = "" }
-
-extension EnvironmentValues {
-    var mbBackdropID: String {
-        get { self[MBBackdropKey.self] }
-        set { self[MBBackdropKey.self] = newValue }
-    }
-}
-
-extension View {
-    func mbBackdrop(_ reward: SeasonReward?) -> some View {
-        environment(\.mbBackdropID, reward?.id ?? "")
     }
 }
 
