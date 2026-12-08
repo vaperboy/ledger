@@ -9,6 +9,7 @@ struct MBChatThread: View {
     var onTap: () -> Void = {}
 
     @State private var awayFromEnd = false
+    @State private var phase: ScrollPhase = .idle
 
     private let endID = "chat-end"
 
@@ -55,7 +56,11 @@ struct MBChatThread: View {
             .onScrollGeometryChange(for: Bool.self) { (g: ScrollGeometry) -> Bool in
                 g.contentSize.height - (g.contentOffset.y + g.containerSize.height) > 80
             } action: { _, away in
-                awayFromEnd = away
+                if !away || phase == .interacting || phase == .decelerating { awayFromEnd = away }
+            }
+            .onScrollPhaseChange { (_: ScrollPhase, new: ScrollPhase) -> Void in phase = new }
+            .onScrollGeometryChange(for: CGFloat.self) { (g: ScrollGeometry) -> CGFloat in g.containerSize.height } action: { _, _ in
+                follow(proxy)
             }
             .mask {
                 VStack(spacing: 0) {

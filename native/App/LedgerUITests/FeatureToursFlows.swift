@@ -307,9 +307,15 @@ extension FeatureToursTests {
             let signs: (Hit) -> Bool = { (h: Hit) -> Bool in h.type == .button && h.label.hasPrefix("Sign the loan") }
             while papers < 3 && find(signs) == nil && !has("chat-hold-sign") {
                 guard find(wait: 3, { $0.id.hasPrefix("chat-answer-") && $0.type == .button }) != nil else { break }
-                let answers: [Hit] = hits().filter { $0.id.hasPrefix("chat-answer-") && $0.type == .button && !signs($0) }
-                    .sorted { (a: Hit, b: Hit) -> Bool in (Int(a.id.dropFirst(12)) ?? 0) < (Int(b.id.dropFirst(12)) ?? 0) }
-                guard let strongest = answers.last, tapID(strongest.id) else { break }
+                var picked = false
+                for label in ["Bank statements", "Annual report"] {
+                    if let paper = answerInPane({ (h: Hit) -> Bool in h.type == .button && h.label.hasPrefix(label) }, wait: 1), touch(paper) { picked = true; break }
+                }
+                if !picked {
+                    let answers: [Hit] = hits().filter { $0.id.hasPrefix("chat-answer-") && $0.type == .button && !signs($0) }
+                        .sorted { (a: Hit, b: Hit) -> Bool in (Int(a.id.dropFirst(12)) ?? 0) < (Int(b.id.dropFirst(12)) ?? 0) }
+                    guard let strongest = answers.last, tapID(strongest.id) else { break }
+                }
                 papers += 1
                 pause(0.5)
             }
