@@ -164,7 +164,7 @@ struct CompanyDashboardSummary: ScreenSummary {
             staffTotal: scene?.staffTotal ?? 0,
             rating: review.enough ? review.rating : nil,
             reviews: review.count,
-            cash: co.cash,
+            cash: e.state.cash,
             cashLastsWeeks: h.cashLastsWeeks,
             issues: issues(e, co, h, ops),
             offer: offer,
@@ -201,7 +201,7 @@ struct CompanyDashboardSummary: ScreenSummary {
         let runner: CompanyRunner.Reading = CompanyRunner.of(co, e)
         let setupLeft = co.status == .setup ? e.openingChecklist(companyID: co.id).filter { !$0.isDone }.count : 0
         let behind = e.state.loans.contains { $0.companyID == co.id && $0.int("miss") > 0 } || co.int("supCut") > 0 || co.int("loanCall") != 0
-        if co.cash < 0 && co.status == .open {
+        if e.state.cash < 0 && co.status == .open {
             out.append(Issue(id: "cash", icon: .warning, tone: .loss, title: "Out of cash", sub: "Bills and wages are at risk: put money in or cut costs", action: "Finances", target: .finances))
         }
         if behind { out.append(Issue(id: "behind", icon: .warning, tone: .loss, title: "Behind on payments", sub: "Loans or suppliers", action: "Finances", target: .finances)) }

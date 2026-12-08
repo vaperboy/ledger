@@ -112,10 +112,10 @@ struct MarketCashSummary: ScreenSummary {
             s.hasCompany = true
             s.companyID = co.id
             s.payers = MarketplaceApp.shoppers(e).map { (c: Company) -> BrandPayer in
-                BrandPayer(id: c.id, name: c.name, cash: c.cash, after: c.cash, currencyCode: e.currency(for: c).country.currencyCode, shortBy: 0)
+                BrandPayer(id: c.id, name: c.name, cash: e.state.cash, after: e.state.cash, currencyCode: e.currency(for: c).country.currencyCode, shortBy: 0)
             }
             s.companyName = co.name
-            s.companyCash = co.cash
+            s.companyCash = e.state.cash
             s.companyCode = e.currency(for: co).country.currencyCode
         }
         return s

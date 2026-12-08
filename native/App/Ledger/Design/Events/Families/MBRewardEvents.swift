@@ -231,7 +231,7 @@ enum MBRewardEvents {
         c.leftName = ctx.engine.state.company(m.companyID)?.name ?? ""
         c.centerArt = MBEventKit.companyCrest(ctx, m.companyID)
         c.figureLabel = "Profit since opening"
-        let profit = ctx.engine.state.company(m.companyID).map { Books.profit($0.books.total) } ?? 0
+        let profit = ctx.engine.state.company(m.companyID).map { PeriodTotals.profit($0.activity.total) } ?? 0
         c.figure = .money(profit, currencyCode: MBEventKit.code(MBEventKit.currency(ctx, companyID: m.companyID)))
         c.copy = m.title
         c.landFeel = .figureLand

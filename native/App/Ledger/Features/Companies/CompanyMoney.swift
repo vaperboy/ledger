@@ -65,7 +65,7 @@ struct FinancesSummary: ScreenSummary {
             monthRevenue: o.monthRevenue,
             monthProfit: o.monthProfit,
             lastWeekRevenue: company.lastWeekRevenue,
-            lastMonthProfit: company.monthlyHistory.last?.profit,
+            lastMonthProfit: company.activityHistory.last?.profit,
             margin: o.monthRevenue > 0 ? o.monthProfit / o.monthRevenue : nil,
             warnings: warnings,
             loansTotal: live.reduce(0) { $0 + $1.balance },
@@ -154,7 +154,7 @@ struct CompanyMoneySummary: View {
         let change: String = s.changeVsLastMonth.map { (d: Double) -> String in cur.short(d, signed: true) + " on last month" } ?? ""
         return [MBFigureItem(label: "Profit this month", value: cur.short(s.monthProfit, signed: true), note: change, tint: MB.change(s.monthProfit)),
                 MBFigureItem(label: "Revenue this month", value: cur.short(s.monthRevenue)),
-                MBFigureItem(label: "Cash", value: cur.short(live.cash), tint: live.cash < 0 ? MB.loss : MB.ink)]
+                MBFigureItem(label: "Cash", value: cur.short(engine.state.cash), tint: engine.state.cash < 0 ? MB.loss : MB.ink)]
     }
 
     private func more(_ s: FinancesSummary, _ cur: Currency) -> [MBFigureItem] {

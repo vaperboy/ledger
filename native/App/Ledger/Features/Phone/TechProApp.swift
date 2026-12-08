@@ -125,7 +125,7 @@ enum TechProTiles {
 
     static func payers(_ e: GameEngine) -> [BrandPayer] {
         e.state.companies.filter { (c: Company) -> Bool in c.status.isLive }.map { (c: Company) -> BrandPayer in
-            BrandPayer(id: c.id, name: c.name, cash: c.cash, after: c.cash, currencyCode: e.currency(for: c).country.currencyCode, shortBy: 0)
+            BrandPayer(id: c.id, name: c.name, cash: e.state.cash, after: e.state.cash, currencyCode: e.currency(for: c).country.currencyCode, shortBy: 0)
         }
     }
 }
@@ -159,7 +159,7 @@ struct TechProStoreSummary: ScreenSummary {
         let present: Set<TechCategory> = Set(tiles.map { (t: TechTileSummary) -> TechCategory in t.category })
         let onSale: [TechTileSummary] = tiles.filter { (t: TechTileSummary) -> Bool in t.deal > 0 }.sorted { (a: TechTileSummary, b: TechTileSummary) -> Bool in a.deal > b.deal }
         let top: [TechTileSummary] = Array(tiles.sorted { (a: TechTileSummary, b: TechTileSummary) -> Bool in a.rank < b.rank }.prefix(4))
-        return TechProStoreSummary(companyName: co.name, cash: co.cash, currencyCode: cur.country.currencyCode, fitted: tiles.count - missing, needed: tiles.count, title: title,
+        return TechProStoreSummary(companyName: co.name, cash: e.state.cash, currencyCode: cur.country.currencyCode, fitted: tiles.count - missing, needed: tiles.count, title: title,
                                    isBlackFriday: StoreDeals.isBlackFridayWeek(e.state.week), topDeal: onSale.first?.deal ?? 0,
                                    departments: TechCategory.allCases.filter { (c: TechCategory) -> Bool in present.contains(c) },
                                    deals: Array(onSale.prefix(2)), top: top, totalTiles: tiles.count, tradeName: e.tradeName(co), payers: TechProTiles.payers(e))
