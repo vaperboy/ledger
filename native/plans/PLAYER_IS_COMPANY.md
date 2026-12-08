@@ -10,6 +10,25 @@
 - Saves: fresh start for everyone when the new engine ships.
 - The bank stays one account; nothing may mention separate company accounts.
 
+## Decided by the owner (8 Dec 2026, section F)
+- F1 Activity pages show sales and an estimated profit per activity. The profit is a read-only estimate from the player's books, never a balance or account.
+- F2 Customers stay a simulated town. Only traders must be players.
+- F3 Job applicants stay generated people. Staff are on contracts with the player; selling a business moves their contracts to the buyer.
+- F4 Selling a whole business always moves the lease to the buyer; the landlord has no say. Loans stay with the seller.
+- F5 One income tax on all player profit at home-country rates. No corporate tax. Businesses abroad are allowed and taxed at home.
+- F6 A player who cannot pay gets a grace period of a few weeks, then the bank sells assets down until the debt is paid.
+- F7 Computer players look like real players: no badge, ranked like everyone.
+- F8 A computer player always keeps at least one offer of every essential good, at a fair market price.
+- F9 Marketplace prices must stay within a band around the market price, plus a small sales fee.
+- F10 Rent between players: monthly, fixed term, one month notice. Two missed payments let the landlord evict. No sub-letting.
+- F11 A chain becomes one business with several buildings. Franchising stays: another player runs your brand, pays royalties, keeps your standards.
+- F12 Shares: option 2, a separate venture company with its own account and shareholders.
+- F13 The exchange lists venture companies and player companies that go public. Made-up rival groups are removed.
+- F14 Levels, rankings, goals and season pass count net worth.
+- F15 Gold, cosmetics, season pass, store and auctions stay as they are.
+- F16 Fresh start keeps account gold, cosmetics and purchases; game progress resets.
+- F17 One big release to players at the end.
+
 
 Code audited: branch `night/integ` at `/home/user/wt-integ` (commit 80e49898). Read-only. Nothing was built or run (7 GB free on disk, and this is a reading audit). All counts come from grep over `native/Engine/Sources` and `native/App/Ledger` and are "files / matching lines": they show size, not exact work.
 
