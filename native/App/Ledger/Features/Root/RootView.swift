@@ -122,7 +122,7 @@ struct PhoneShell: View {
                     }
                 }
                 .background(alignment: .bottom) {
-                    LinearGradient(colors: [MB.ground.opacity(0), MB.ground.opacity(0.85)], startPoint: .top, endPoint: .bottom)
+                    LinearGradient(stops: [.init(color: MB.ground.opacity(0), location: 0), .init(color: MB.ground.opacity(0.92), location: 0.4), .init(color: MB.ground, location: 1)], startPoint: .top, endPoint: .bottom)
                         .ignoresSafeArea(edges: .bottom)
                         .allowsHitTesting(false)
                 }
