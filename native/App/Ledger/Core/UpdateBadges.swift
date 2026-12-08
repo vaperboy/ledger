@@ -106,7 +106,7 @@ extension GameStore {
         return memo("badges.\(seasonReady)") { (e: GameEngine) -> [PhoneApp: Int] in
             var out: [PhoneApp: Int] = [:]
             let messages: [PhoneApp: Int] = UpdateFeed.freshMessageCounts(e, marks: seenMarks)
-            for app in PhoneApp.launcher {
+            for app in PhoneApp.launcher where app.isOpen(e) {
                 let n: Int = freshBadge(app, messages: messages, seasonReady: seasonReady)
                 if n > 0 { out[app] = n }
             }

@@ -118,11 +118,11 @@ struct HomeActionRow: View {
             HStack(alignment: .top, spacing: MB.Space.s) {
                 MBActionCircle(icon: .bank, title: "Bank") { store.openApp(.bank) }
                     .accessibilityIdentifier("home-bank")
-                MBActionCircle(icon: .chartUp, title: "Invest") { store.openApp(.market) }
+                MBActionCircle(icon: .chartUp, title: "Invest", locked: !store.appOpen(.market)) { store.openApp(.market) }
                     .accessibilityIdentifier("home-market")
                 MBActionCircle(icon: .trophy, title: "Goals", badge: goals.ready) { openGoals() }
                     .accessibilityIdentifier("home-goals")
-                MBActionCircle(icon: .grid, title: "More") { store.selectTab(.phone, resetRoot: true) }
+                MBActionCircle(icon: .grid, title: "More", locked: store.tabLockReason(.phone) != nil) { store.selectTab(.phone, resetRoot: true) }
                     .accessibilityIdentifier("home-more")
             }
         }

@@ -81,6 +81,12 @@ struct LockedTabScreen: View {
     let tab: AppTab
 
     var body: some View {
+        NavigationStack(path: Binding(get: { store.path(for: tab) }, set: { store.setPath($0, for: tab) })) {
+            root.companyRouteDestinations()
+        }
+    }
+
+    @ViewBuilder private var root: some View {
         if tab == .group {
             MBScroll {
                 LevelLockCard(feature: .group)
