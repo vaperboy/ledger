@@ -855,10 +855,9 @@ class FeatureTourCase: XCTestCase {
     @discardableResult
     func openCompany(_ part: String, probe: (() -> Bool)? = nil) -> Bool {
         if Self.companyMisses >= 3 { return false }
-        guard goTab("Home") else { return false }
+        guard goTab("Companies") else { return false }
         _ = find(wait: 6) { $0.id.hasPrefix("home-company-") }
-        let rows: [Hit] = companyRows()
-        var order: [String] = rows.map { (h: Hit) -> String in h.id }
+        var order: [String] = companyRows().map { (h: Hit) -> String in h.id }
         if let rank = Self.companyRank[part], !order.isEmpty {
             let want: String = rank < 0 ? order[order.count - 1] : order[min(rank, order.count - 1)]
             order = [want] + order.filter { (id: String) -> Bool in id != want }
@@ -868,21 +867,10 @@ class FeatureTourCase: XCTestCase {
             return part == "Fact" ? self.factoryDeskShows() : true
         }
         for id in order {
-            guard tapWhere(wait: 1.5, { (h: Hit) -> Bool in h.id == id }) else { continue }
+            guard tapWhere(wait: 1.5, search: true, { (h: Hit) -> Bool in h.id == id }) else { continue }
             if find(wait: 5, { (h: Hit) -> Bool in h.id == "company-tab-dashboard" }) != nil, check() { return true }
             _ = tapBack()
-            _ = goTab("Home")
-        }
-        let tried: Set<String> = Set(order.map { (id: String) -> String in String(id.dropFirst("home-company-".count)) })
-        if tapID("show-all-companies", wait: 2, search: true), find(wait: 4, { (h: Hit) -> Bool in h.id == "all-companies-list" }) != nil {
-            let more: [String] = ids(prefix: "all-company-", wait: 2).filter { (id: String) -> Bool in !tried.contains(String(id.dropFirst("all-company-".count))) }
-            closePopup()
-            for id in more {
-                guard goTab("Home"), tapID("show-all-companies", wait: 2, search: true), tapWhere(wait: 3, { (h: Hit) -> Bool in h.id == id }) else { continue }
-                if find(wait: 5, { (h: Hit) -> Bool in h.id == "company-tab-dashboard" }) != nil, check() { return true }
-                _ = tapBack()
-            }
-            _ = goTab("Home")
+            _ = goTab("Companies")
         }
         Self.companyMisses += 1
         log.note("no company row \(part): rows \(order)")

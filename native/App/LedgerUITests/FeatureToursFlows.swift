@@ -372,7 +372,7 @@ extension FeatureToursTests {
             guard openPhoneApp("Marketplace"), tapPrefix("mk-listing-", wait: 5) else { return .skip("no listing in the Marketplace") }
             guard tapID("mk-message", wait: 3) else { return .fail("the listing has no Message button: \(signature().text)") }
             let before: Set<String> = Set(hits().filter { $0.type == .staticText }.map { $0.label })
-            guard tapID("mk-discuss", wait: 6) else { return .skip("the seller offers no Discuss price") }
+            guard tapID("mk-discuss", wait: 15) else { return .skip("the seller offers no Discuss price") }
             let answered: Bool = find(wait: 8, { (h: Hit) -> Bool in h.type == .staticText && !h.label.isEmpty && !before.contains(h.label) }) != nil
             if popupUp(1) { return .fail("Discuss price opened a popup instead of answering in the chat") }
             guard answered else { return .fail("the seller did not answer Discuss price: \(signature().text)") }

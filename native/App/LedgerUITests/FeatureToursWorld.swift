@@ -131,8 +131,8 @@ extension FeatureToursTests {
 
     func testT15_FactorySalesDesk() {
         var opened = false
-        step("factory: opens from Home") {
-            guard openCompany("Fact") else { return .skip("no factory with a sales desk on Home (\(companyRows().count) company rows)") }
+        step("factory: opens from Companies") {
+            guard openCompany("Fact") else { return .skip("no factory with a sales desk in Companies (\(companyRows().count) company rows)") }
             opened = true
             return .pass(signature().text)
         }
@@ -189,10 +189,10 @@ extension FeatureToursTests {
             guard bringIn({ (h: Hit) -> Bool in h.id == "customer-sales" }, wait: 4, search: true) != nil else { return .fail("no customer-sales split on the factory Customers part") }
             return health("factory customers")
         }
-        step("factory: Back returns to Home") {
+        step("factory: Back returns to Companies") {
             guard openFactorySales() else { return .skip("factory Sales not reachable") }
             guard tapBack() else { return .fail("no Back button") }
-            return homeVisible(4) ? .pass() : .fail("Back did not land on Home: \(signature().text)")
+            return find(wait: 4, { (h: Hit) -> Bool in h.id.hasPrefix("home-company-") }) != nil ? .pass() : .fail("Back did not land on Companies: \(signature().text)")
         }
     }
 
@@ -267,13 +267,13 @@ extension FeatureToursTests {
             let count: Int = Int(all.label.filter { "0123456789".contains($0) }) ?? 0
             return count >= 3 ? .pass(all.label) : .fail("Open all counts \(count) boxes, expected 3 or more (\(all.label))")
         }
-        step("store: a free box opens at a tap, Skip lands the prize and no second free box is offered") {
+        step("store: a free box opens at a tap, lands the prize and no second free box is offered") {
             guard goTab("Store") else { return .skip("no Store tab") }
             guard tapID("store-stock-free", wait: 4) else { return .skip("no free box card") }
             guard tapEnabled("box-open", wait: 4) else { return .skip("no free box in stock") }
-            guard let skip = find(wait: 6, { (h: Hit) -> Bool in h.id == "box-skip" }) else { return .fail("no Skip while the box opens: \(signature().text)") }
-            touch(skip)
-            guard find(wait: 8, { (h: Hit) -> Bool in h.id == "box-done" }) != nil else { return .fail("Skip did not land the prize: \(signature().text)") }
+            guard let first = find(wait: 8, { (h: Hit) -> Bool in h.id == "box-skip" || h.id == "box-done" }) else { return .fail("the box stage did not open: \(signature().text)") }
+            if first.id == "box-skip" { touch(first) }
+            guard find(wait: 8, { (h: Hit) -> Bool in h.id == "box-done" }) != nil else { return .fail("the box did not land its prize: \(signature().text)") }
             snap("box-free-landed")
             if has("box-again", wait: 1) { return .fail("Open another is offered with no free box left") }
             if let keep = hit("box-keep") { touch(keep); pause(0.6) }

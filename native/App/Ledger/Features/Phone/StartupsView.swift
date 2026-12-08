@@ -134,6 +134,9 @@ struct StartupsView: View {
                     }
                 }
                 .mbScreen(title: "Startups", showsBack: false)
+                .overlay(alignment: .top) {
+                    Color.clear.frame(height: 88).allowsHitTesting(false).coachAnchor(.appHeader, enabled: store.tab == .projects)
+                }
                 .mbTabLive()
                 .companyRouteDestinations()
                 .mbSheet(item: $sheet, title: { _ in "" }, detent: sheet?.detent ?? .fit) { (s: StartupSheet) in StartupSheetContent(sheet: s).environment(store).environment(online) }

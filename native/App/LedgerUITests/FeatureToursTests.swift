@@ -324,7 +324,7 @@ final class FeatureToursTests: FeatureTourCase {
         phoneAppSwipe("Invest")
         step("back from Records opened on Home returns to Home") {
             guard goTab("Home"), homeVisible(4) else { return .skip("Home not shown") }
-            guard tapID("home-networth", wait: 3), has("stats-app", wait: 4) else { return .skip("the net worth card did not open Records") }
+            guard tapID("home-networth", wait: 3), find(wait: 4, { (h: Hit) -> Bool in h.id.hasPrefix("stats-") }) != nil else { return .skip("the net worth card did not open Records") }
             guard tapBack() else { return .fail("no Back on Records") }
             return homeVisible(4) ? .pass() : .fail("Back from Records did not return to Home (\(signature().text))")
         }

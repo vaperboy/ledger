@@ -41,7 +41,7 @@ final class FeatureCoachTours: FeatureTourCase {
     }
 
     func testT30_CoachBubbles() {
-        for tab in ["Group", "Startups", "Phone", "Store"] { tourStep(tab) }
+        for tab in ["Group", "Phone", "Store", "Startups"] { tourStep(tab) }
         step("coach: a seen tour does not return when the tab is opened again") {
             guard goTab("Group") else { return .fail("no Group tab") }
             return bubbleUp(3) ? .fail("the Group bubble came back") : .pass()
