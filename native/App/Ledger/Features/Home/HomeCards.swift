@@ -384,7 +384,7 @@ struct HomeRecentSection: View {
             Text("Recent").mbText(.cardTitle).accessibilityAddTraits(.isHeader)
             HomeDecisionSlot()
             if hasResult {
-                DayResultCard(player: store.dayResult, onAnswer: { (take: Bool) in store.settleDayOffer(take: take) })
+                DayResultCard(player: store.dayResult, offer: store.shownDecision == .offer ? nil : store.engine?.dayOffer, onOpenOffer: { store.openDecision(.offer) })
             }
             if !items.isEmpty {
                 VStack(spacing: 0) {

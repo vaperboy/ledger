@@ -9,8 +9,6 @@ final class DayResultPlayerTests: XCTestCase {
         DayResultBrief(key: "save.1.3", day: 3, dateText: "8 Oct", customers: 24, profit: 1_250, currency: MBSample.currency, effect: effect, drops: drops)
     }
 
-    private let offer = DayOffer(kind: .bulkOrder, companyID: 1, title: "Bulk order", detail: "A buyer wants forty units.", revenue: 400, cost: 160)
-
     func testBeginShowsTheCardAtOnceWithoutZeroFigures() {
         let player = DayResultPlayer()
         player.begin()
@@ -63,26 +61,6 @@ final class DayResultPlayerTests: XCTestCase {
         XCTAssertFalse(player.isActive)
     }
 
-    func testEventOfferWaitsForTheAnswer() async {
-        let player = DayResultPlayer()
-        player.begin()
-        await player.play(brief([.gold(5, jackpot: false), .offer(offer)]), reduced: true)
-        XCTAssertEqual(player.offer, offer)
-        player.close()
-        XCTAssertFalse(player.isActive)
-    }
-
-    func testSkipKeepsAnOpenOffer() async {
-        let player = DayResultPlayer()
-        player.begin()
-        let task = Task { @MainActor in await player.play(brief([.gold(5, jackpot: false), .offer(offer)]), reduced: false) }
-        try? await Task.sleep(nanoseconds: 100_000_000)
-        player.skip()
-        await task.value
-        XCTAssertEqual(player.offer, offer)
-        XCTAssertEqual(player.customers, 24)
-    }
-
     func testSkipClosesAPlainDay() async {
         let player = DayResultPlayer()
         player.begin()
@@ -98,7 +76,7 @@ final class DayResultPlayerTests: XCTestCase {
         player.begin()
         let effect = DayEffect(companyID: 1, company: "Corner Shop", move: "Price rise", by: "", customers: -6, money: -14, soldOutAvoided: false,
                                line: "Price rise: \u{2212}6 customers")
-        let task = Task { @MainActor in await player.play(brief([.offer(offer)], effect: effect), reduced: false) }
+        let task = Task { @MainActor in await player.play(brief([.gold(5, jackpot: false)], effect: effect), reduced: false) }
         try? await Task.sleep(nanoseconds: 100_000_000)
         player.skip()
         await task.value

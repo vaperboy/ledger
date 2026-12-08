@@ -99,6 +99,8 @@ final class GameStore {
     var isDayTurning = false
     var recap: RecapSummary?
     var awayReport: WelcomeBackSummary?
+    var decisionQueue: [DecisionPopupItem] = []
+    @ObservationIgnored var decisionsBefore: Set<Int> = []
     private(set) var revision: Int = 0
     let dayTurn = MBDayTurn()
     let dayResult = DayResultPlayer()
@@ -284,7 +286,7 @@ final class GameStore {
             engine = e
         }
         events.resetAll()
-        rewardReveal = nil; rewardQueue = []; reportSheet = nil; dailySheet = nil; dayChip = nil
+        rewardReveal = nil; rewardQueue = []; reportSheet = nil; dailySheet = nil; dayChip = nil; decisionQueue = []
     }
 
     func debugCelebrate(_ c: Celebration) { postCelebrations([c]) }
@@ -545,6 +547,7 @@ final class GameStore {
         }
         settleOpenOffer()
         guard let start = engine else { return }
+        decisionsBefore = Set(start.openDecisions.map(\.id))
         isAdvancing = true
         beginDayTurn()
         seedUpdateMarks()
@@ -1022,7 +1025,7 @@ final class GameStore {
     private func resetNavigation() {
         tab = .company
         stacks = [:]; rootTokens = [:]; appRequest = nil
-        reportSheet = nil; dailySheet = nil; workerPopup = nil; seedUpdateMarks(); dayChip = nil; events.resetAll()
+        reportSheet = nil; dailySheet = nil; workerPopup = nil; seedUpdateMarks(); dayChip = nil; decisionQueue = []; events.resetAll()
     }
 
     func go(_ action: Suggestion.Action) {

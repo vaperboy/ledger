@@ -3,7 +3,8 @@ import Simulation
 
 struct DayResultCard: View {
     let player: DayResultPlayer
-    let onAnswer: (Bool) -> Void
+    let offer: DayOffer?
+    let onOpenOffer: () -> Void
 
     @Environment(\.ledgerReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var type
@@ -19,6 +20,10 @@ struct DayResultCard: View {
                 Rectangle().fill(MB.hairStrong).frame(height: MB.Stroke.hair)
                 dropBody(drop)
                     .transition(reduceMotion ? .opacity : .scale(scale: 0.96).combined(with: .opacity))
+            }
+            if let offer, !player.isActive {
+                Rectangle().fill(MB.hairStrong).frame(height: MB.Stroke.hair)
+                offerRow(offer)
             }
         }
         .padding(.horizontal, MB.Space.m)
@@ -92,8 +97,8 @@ struct DayResultCard: View {
             rareBody(name: visit.kind.title, line: visit.line, amount: visit.money)
         case .gold(let amount, let jackpot):
             goldBody(amount, jackpot: jackpot)
-        case .offer(let offer):
-            offerBody(offer)
+        case .offer:
+            EmptyView()
         }
     }
 
@@ -150,18 +155,22 @@ struct DayResultCard: View {
         .accessibilityIdentifier("day-drop-gold")
     }
 
-    private func offerBody(_ offer: DayOffer) -> some View {
-        VStack(alignment: .leading, spacing: MB.Space.m) {
-            Text(offer.title).mbText(.cardTitle, color: MB.inkBright)
-            Text(offer.detail).mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+    private func offerRow(_ offer: DayOffer) -> some View {
+        Button(action: onOpenOffer) {
             HStack(spacing: MB.Space.m) {
-                Button("Take") { onAnswer(true) }
-                    .buttonStyle(MBPrimaryButtonStyle(size: .regular))
-                    .accessibilityIdentifier("day-event-take")
-                Button("Skip") { onAnswer(false) }
-                    .buttonStyle(MBSecondaryButtonStyle(size: .regular))
-                    .accessibilityIdentifier("day-event-skip")
+                VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                    Text(offer.title).mbText(.bodyStrong, color: MB.inkBright).lineLimit(2)
+                    Text("Waiting for your answer").mbText(.caption, color: MB.inkSoft)
+                }
+                Spacer(minLength: MB.Space.s)
+                MBIconView(.chevron, size: MB.Icon.s, color: MB.inkFaint)
             }
+            .frame(maxWidth: .infinity, minHeight: MB.Space.touch, alignment: .leading)
+            .contentShape(Rectangle())
         }
+        .buttonStyle(MBPressStyle())
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityIdentifier("day-offer-open")
     }
 }

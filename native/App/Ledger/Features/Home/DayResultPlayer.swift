@@ -4,6 +4,10 @@ import Countries
 import GameCore
 import Simulation
 
+extension DayDrop {
+    var isOffer: Bool { if case .offer = self { return true } else { return false } }
+}
+
 struct DayResultBrief {
     var key: String
     var day: Int
@@ -18,7 +22,7 @@ struct DayResultBrief {
     static func make(_ r: DayResult) -> DayResultBrief {
         let net: Double = r.loop?.profit ?? (r.daily.moneyIn - r.daily.moneyOut)
         return DayResultBrief(key: key(r.engine), day: shownDay(r.engine), dateText: playedDate(r.engine), customers: r.daily.sales, profit: net, currency: r.engine.homeCurrency,
-                              effect: r.loop?.effects.first, drops: r.loop?.drops ?? [],
+                              effect: r.loop?.effects.first, drops: (r.loop?.drops ?? []).filter { (d: DayDrop) -> Bool in !d.isOffer },
                               mood: MBManagerMood.forDay(net: net, average: averageDay(r.engine), cashLow: r.turnedTight, bestDay: r.daily.bestDayOfWeek))
     }
 
@@ -53,10 +57,6 @@ struct DayResultBrief {
         case .celebrating: return "A great day."
         case .happy: return "A steady day."
         }
-    }
-
-    var offerDrop: DayDrop? {
-        drops.first { (d: DayDrop) -> Bool in if case .offer = d { return true } else { return false } }
     }
 }
 
@@ -99,11 +99,6 @@ final class DayResultPlayer {
     var isActive: Bool { stage != .idle }
     var hasResult: Bool { hasFigures || isActive }
     var showsEffect: Bool { stage == .idle || stage >= .effect }
-
-    var offer: DayOffer? {
-        guard stage == .drop, case .offer(let o)? = drop else { return nil }
-        return o
-    }
 
     func settle(on e: GameEngine) {
         guard stage == .idle, key != DayResultBrief.key(e) else { return }
@@ -149,22 +144,11 @@ final class DayResultPlayer {
 
     func skip() {
         guard stage != .idle else { return }
-        script?.cancel()
-        script = nil
-        guard let b = brief else {
-            close()
-            return
+        if let b = brief {
+            show(b)
+            if let e = b.effect { mood = MBManagerMood.forEffect(good: e.good, day: b.mood) }
         }
-        show(b)
-        if let e = b.effect { mood = MBManagerMood.forEffect(good: e.good, day: b.mood) }
-        if let d = b.offerDrop {
-            climb = nil
-            burst = false
-            drop = d
-            stage = .drop
-        } else {
-            close()
-        }
+        close()
     }
 
     func close() {
@@ -243,8 +227,7 @@ final class DayResultPlayer {
                 MBSound.play(.reward)
                 guard await pause(reduced ? DayResultTiming.reduced : jackpot ? DayResultTiming.rare : DayResultTiming.gold) else { return }
             case .offer:
-                MBHaptics.play(.cardLand)
-                return
+                break
             }
         }
         guard await pause(DayResultTiming.total - MBMotion.elapsed(Date(), since: started)) else { return }
