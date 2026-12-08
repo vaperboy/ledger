@@ -1,10 +1,12 @@
 import SwiftUI
 import Simulation
+import StoreKit
 
 struct StoreAppStoreButton: View {
     enum Style { case pill, onGold, regular }
 
     @Environment(PurchaseManager.self) private var purchases
+    @Environment(\.popupClose) private var popupClose
     var item: PurchaseItem
     var title: String = ""
     var identifier: String = ""
@@ -16,7 +18,7 @@ struct StoreAppStoreButton: View {
         let busy: Bool = manager.inFlight == item
         let loadingPrices: Bool = price == nil && !manager.catalogLoaded
         let unavailable: Bool = price == nil && manager.catalogLoaded
-        return Button { manager.request(item) } label: {
+        return Button { manager.request(item, leaving: popupClose) } label: {
             Text(label(price))
         }
         .modifier(PurchaseButtonLook(style: style))
@@ -73,7 +75,7 @@ struct PurchaseNoticeCard: View {
         .accessibilityIdentifier("purchase-notice")
         .mbSheetFooter {
             if let item = notice.retry {
-                Button("Retry payment") { close(); Task { await purchases.buy(item) } }
+                Button("Retry payment") { purchases.request(item, leaving: close) }
                     .buttonStyle(MBPrimaryButtonStyle(size: .regular))
                     .accessibilityIdentifier("purchase-notice-retry")
                 Button("No thanks") { close() }
@@ -110,6 +112,7 @@ private struct LinkNudgeCard: View {
 
 struct PurchaseHost: ViewModifier {
     @Environment(PurchaseManager.self) private var purchases
+    @Environment(\.purchase) private var purchase
     @Environment(OnlineSession.self) private var online
     @State private var shownID: String?
     @State private var nudges = false
@@ -120,6 +123,7 @@ struct PurchaseHost: ViewModifier {
         let notice: Binding<PurchaseNotice?> = Binding(get: { purchases.notice }, set: { purchases.notice = $0 })
         let nudge: Binding<Bool> = Binding(get: { nudges }, set: { nudges = $0 })
         return content
+            .onAppear { purchases.purchaseAction = purchase }
             .mbSheet(item: notice, title: { _ in "Purchase" }, detent: .fit, paper: true) { (n: PurchaseNotice) in
                 PurchaseNoticeCard(notice: n)
             }

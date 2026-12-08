@@ -1,8 +1,25 @@
 import SwiftUI
 import Simulation
 
+struct GoldPackPicture: View {
+    var pack: GoldPack
+    var size: CGFloat
+
+    var body: some View {
+        ArtLoaded(source: StoreArt.source(pack.art), size: CGSize(width: size, height: size)) { phase in
+            switch phase {
+            case .image(let picture): picture.resizable().scaledToFit().frame(width: size, height: size)
+            case .loading: ArtPlaceholder(shape: .rounded(0.22)).frame(width: size, height: size)
+            case .missing: MBCoin(size: size * 0.8).frame(width: size, height: size)
+            }
+        }
+        .accessibilityHidden(true)
+    }
+}
+
 struct PackTile: View {
     @Environment(PurchaseManager.self) private var purchases
+    @Environment(\.popupClose) private var popupClose
     var pack: GoldPack
     var first: Bool
     var best: Bool
@@ -15,21 +32,11 @@ struct PackTile: View {
         let price: String = purchases.price(item) ?? (purchases.catalogLoaded ? "Unavailable" : "...")
         StoreCard(size: wide ? .wide : .half, name: pack.name, fact: "+" + gold.formatted() + " gold", tag: tag,
                   rarity: best ? .legendary : (popular ? .epic : nil), price: StorePricePill(text: price),
-                  action: { MBHaptics.play(.tick); purchases.request(item) }) {
-            packArt
+                  action: { MBHaptics.play(.tick); purchases.request(item, leaving: popupClose) }) {
+            GoldPackPicture(pack: pack, size: 80)
         }
         .disabled(purchases.isBusy || purchases.price(item) == nil)
         .accessibilityIdentifier("pack-" + pack.id)
-    }
-
-    @ViewBuilder private var packArt: some View {
-        ArtLoaded(source: StoreArt.source(pack.art), size: CGSize(width: 80, height: 80)) { phase in
-            switch phase {
-            case .image(let picture): picture.resizable().scaledToFit().frame(width: 80, height: 80).accessibilityHidden(true)
-            case .loading: ArtPlaceholder(shape: .rounded(0.22)).frame(width: 80, height: 80)
-            case .missing: MBCoin(size: 64)
-            }
-        }
     }
 
     private var tag: String? {

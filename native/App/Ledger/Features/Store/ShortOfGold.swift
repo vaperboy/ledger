@@ -53,7 +53,7 @@ struct ShortOfGoldCard: View {
         let covers: Bool = short > 0 && total >= short
         let best: Bool = p.id == StorePurchase.bestPack?.id
         return HStack(spacing: MB.Space.m) {
-            MBArt(.file("goldpack." + p.id)).frame(width: 36, height: 36)
+            GoldPackPicture(pack: p, size: 40)
             VStack(alignment: .leading, spacing: MB.Space.xxs) {
                 Text(p.name).mbText(.name)
                 if best {

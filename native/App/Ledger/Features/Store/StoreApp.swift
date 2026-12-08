@@ -60,7 +60,7 @@ struct StoreApp: View {
     var body: some View {
         MBPager(items: StorePart.allCases, selection: $part) { (p: StorePart) in
             MBScroll(lazy: false) {
-                goldHeadline
+                if p == .gold { goldSummary }
                 if !summary.stock.isEmpty { stockRow }
                 page(p)
             }
@@ -95,24 +95,35 @@ struct StoreApp: View {
         .offerCodeRedemption(isPresented: $showAppleCode) { _ in Task { await purchases.codeRedeemed() } }
     }
 
-    private var goldHeadline: some View {
+    private var goldSummary: some View {
         let boxes: Int = session.state.boxes.values.reduce(0, +)
-        return VStack(alignment: .leading, spacing: MB.Space.m) {
-            MBHeadline(label: "Gold", change: .moved(Double(goldToday), { (v: Double) -> String in Int(v).formatted() }, after: "today", still: "No change today")) {
-                HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
-                    MBIconView(.coin, size: 28, color: MB.brassHi)
-                    Text(session.gold.formatted()).mbText(.displayFigure).contentTransition(.numericText())
-                }
+        let change: String = goldToday == 0 ? "No change today" : (goldToday > 0 ? "Up " : "Down ") + abs(goldToday).formatted() + " today"
+        let tone: Color = goldToday == 0 ? MB.inkSoft : (goldToday > 0 ? MB.gain : MB.loss)
+        return VStack(alignment: .leading, spacing: MB.Space.s) {
+            HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
+                MBIconView(.coin, size: 20, color: MB.brassHi)
+                Text(session.gold.formatted()).mbText(.bigFigure).contentTransition(.numericText())
+                Spacer(minLength: MB.Space.s)
+                Text(change).mbText(.caption, color: tone).lineLimit(1)
             }
-            .accessibilityIdentifier("store-gold-headline")
-            MBFigureList(rows: [
-                MBFigureItem(label: "Free to spend", value: session.available.formatted()),
-                MBFigureItem(label: "Boxes to open", value: boxes.formatted()),
-                MBFigureItem(label: "Season pass tier", value: season.pass.tier.formatted()),
-            ], more: [
-                MBFigureItem(label: "Boxes opened", value: session.state.boxesOpened.formatted()),
-            ], identifier: "store-figures")
+            HStack(spacing: MB.Space.l) {
+                goldFigure("Free", session.available)
+                goldFigure("Boxes", boxes)
+                goldFigure("Pass tier", season.pass.tier)
+            }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .mbCard()
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("store-gold-headline")
+    }
+
+    private func goldFigure(_ label: String, _ value: Int) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: MB.Space.xs) {
+            Text(label).mbText(.micro, color: MB.inkSoft)
+            Text(value.formatted()).mbText(.smallFigure).monospacedDigit()
+        }
+        .lineLimit(1)
     }
 
     private var segments: some View {

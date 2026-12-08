@@ -39,6 +39,7 @@ final class PurchaseManager {
     var receiptShown: PurchaseSummary?
     private(set) var priceVersion = 0
 
+    @ObservationIgnored var purchaseAction: PurchaseAction?
     @ObservationIgnored private let entitlements: Entitlements
     @ObservationIgnored private var updates: Task<Void, Never>?
     @ObservationIgnored private var storeAnswered = false
@@ -123,6 +124,12 @@ final class PurchaseManager {
         Task { await buy(item) }
     }
 
+    func request(_ item: PurchaseItem, leaving close: (() -> Void)?) {
+        guard let close else { request(item); return }
+        close()
+        StorePurchase.afterPopup { [weak self] in self?.request(item) }
+    }
+
     func buy(_ item: PurchaseItem) async {
         guard !isBusy else { return }
         guard let product = products[PurchaseCatalog.productID(item)] else {
@@ -134,7 +141,13 @@ final class PurchaseManager {
         var options: Set<Product.PurchaseOption> = []
         if let token = await StoreSession.shared.accountToken() { options.insert(.appAccountToken(token)) }
         do {
-            switch try await product.purchase(options: options) {
+            let result: Product.PurchaseResult
+            if let purchaseAction {
+                result = try await purchaseAction(product, options: options)
+            } else {
+                result = try await product.purchase(options: options)
+            }
+            switch result {
             case .success(let verification):
                 await handle(verification, interactive: true)
             case .pending:

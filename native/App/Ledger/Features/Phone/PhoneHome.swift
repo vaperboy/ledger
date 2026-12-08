@@ -69,15 +69,16 @@ struct PhoneHome: View {
                 }
                 VStack(spacing: fit.rowGap) {
                     ForEach(Array(rows.enumerated()), id: \.offset) { (r: Int, row: [PhoneApp]) in
-                        HStack(alignment: .top, spacing: MB.Space.gutter) {
+                        HStack(alignment: .top, spacing: PhoneHomeFit.columnGap) {
                             ForEach(row) { (app: PhoneApp) in
-                                cell(app, size: fit.icon, state: states[app] ?? .open, badge: badges[app] ?? 0, s: s, ordered: ordered)
+                                cell(app, fit: fit, state: states[app] ?? .open, badge: badges[app] ?? 0, s: s, ordered: ordered)
                             }
-                            ForEach(0 ..< (PhoneHomeFit.columns - row.count), id: \.self) { _ in Color.clear.frame(maxWidth: .infinity) }
+                            ForEach(0 ..< (PhoneHomeFit.columns - row.count), id: \.self) { _ in Color.clear.frame(width: fit.cell) }
                         }
                         .modifier(PhoneEntrance(index: r + 2, active: entering))
                     }
                 }
+                .frame(maxWidth: .infinity)
                 .padding(.top, fit.top)
             }
             .padding(.horizontal, MB.Space.page)
@@ -109,7 +110,8 @@ struct PhoneHome: View {
         store.openApp(app)
     }
 
-    private func cell(_ app: PhoneApp, size: CGFloat, state: GateVisibility, badge: Int, s: PhoneHomeSummary?, ordered: [PhoneApp]) -> some View {
+    private func cell(_ app: PhoneApp, fit: PhoneHomeFit, state: GateVisibility, badge: Int, s: PhoneHomeSummary?, ordered: [PhoneApp]) -> some View {
+        let size: CGFloat = fit.icon
         let reason: String? = state.lockText
         let dot: Bool = app == .desk && (s?.deskWaiting ?? false) && badge == 0
         return Button {
@@ -127,13 +129,14 @@ struct PhoneHome: View {
                 Text(app.title)
                     .mbText(.micro, color: reason != nil ? MB.inkFaint : MB.inkSoft)
                     .lineLimit(1)
+                    .minimumScaleFactor(0.8)
                     .mbTravelSource(id: "name-app.\(app.rawValue)", text: app.title)
                 if let reason {
                     Text(reason).mbText(.micro, color: MB.inkFaint).lineLimit(2).multilineTextAlignment(.center)
                     if let p = s?.progress[app] { PhoneLockProgress(value: p).frame(width: size * 0.7) }
                 }
             }
-            .frame(maxWidth: .infinity)
+            .frame(width: fit.cell)
         }
         .buttonStyle(MBScalePressStyle(scale: 0.94))
         .accessibilityIdentifier("phone-app-\(app.title)")
@@ -173,8 +176,9 @@ enum PhoneHomeEntrance {
 
 struct PhoneHomeFit {
     static let columns = 4
-    static let roomy = PhoneHomeFit(icon: 60, rowGap: MB.Space.l, top: MB.Space.xl, showsMover: true)
-    static let snug = PhoneHomeFit(icon: 56, rowGap: MB.Space.m, top: MB.Space.l, showsMover: true)
+    static let columnGap: CGFloat = MB.Space.s
+    static let roomy = PhoneHomeFit(icon: 60, rowGap: MB.Space.m, top: MB.Space.xl, showsMover: true)
+    static let snug = PhoneHomeFit(icon: 56, rowGap: MB.Space.s, top: MB.Space.l, showsMover: true)
     static let tight = PhoneHomeFit(icon: 52, rowGap: MB.Space.s, top: MB.Space.m, showsMover: false)
     static let packed = PhoneHomeFit(icon: 44, rowGap: MB.Space.xs, top: MB.Space.s, showsMover: false)
 
@@ -182,6 +186,8 @@ struct PhoneHomeFit {
     let rowGap: CGFloat
     let top: CGFloat
     let showsMover: Bool
+
+    var cell: CGFloat { icon + MB.Space.m }
 }
 
 private struct PhoneEntrance: ViewModifier {
