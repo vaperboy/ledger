@@ -48,6 +48,15 @@ Code audited: branch `night/integ` at `/home/user/wt-integ` (commit 80e49898). R
 
 Size of the whole thing today: engine 557 Swift files, about 80,700 lines (Businesses 268 files / 45,700 lines, Simulation 193 / 22,400, Events 38 / 7,000). App 741 files, about 126,000 lines (Design 25,600, Companies feature 28,200, Phone feature 13,800, Core 15,700). Engine tests: 346 files, 47,000 lines. App unit tests 58 files, UI tests/tours/film tests 70 files, 7,300 lines. Server: 88 migrations (30,000 lines SQL), 33 SQL test files (5,400 lines), 7 edge functions.
 
+## Decided by the owner (8 Dec 2026, Build tab)
+- The Companies tab is replaced by a Build tab for managing every property. The list of businesses stays on Home; businesses run inside buildings.
+- Building: buy a plot, buy materials from other players, hire a builder crew, wait some weeks. Or hire a project manager who does all of it for a large fee (about 15 to 20 percent of the build cost).
+- Factories: production chains of 2 to 3 steps (for example sand to glass to windows, grain to flour to bread). Each step needs its own machines and workers. Output can be used or sold on the marketplace.
+- Building types: house, apartments, mansion; hotel, casino, restaurant; factory, warehouse, farm; shop, office, parking, data centre.
+- Extras: upgrades and condition (floors, rooms, luxury level, upkeep); land plots and neighbourhoods whose value rises and falls; permits and insurance (for example a casino licence); shipping and logistics with trucks and warehouses.
+- Tenants: the simulated town rents homes, offices and shops, and players can rent through the marketplace.
+- Timing: inside the rebuild and in the one big release. The engine part goes in stages 2 to 4, the screens in stage 6.
+
 ---
 
 ## A. Today's model in plain words
