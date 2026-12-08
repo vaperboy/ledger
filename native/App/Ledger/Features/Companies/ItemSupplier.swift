@@ -341,7 +341,7 @@ struct SupplierPopup: View {
             offersSection(s)
             if sum.noMatch { Text("No supplier matches that search.").mbText(.caption, color: MB.inkSoft) }
             if sum.own.isEmpty && sum.players.isEmpty && sum.unavailable.isEmpty && !loading {
-                Text("No company supplies this yet. You buy at the open market price.").mbText(.caption, color: MB.inkSoft)
+                Text("No company supplies this yet.").mbText(.caption, color: MB.inkSoft)
             }
             if sum.own.count + sum.players.count > 1 {
                 MBSegmented(selection: $rank, items: SupplierRank.allCases, title: { (r: SupplierRank) -> String in r.title }, style: .range, label: "Order suppliers")
@@ -480,7 +480,7 @@ struct SupplierPopup: View {
             if let message { Text(message).mbText(.caption, color: MB.loss) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .mbSheetTitle(c.name)
+        .mbSheetTitle(c.company.isNone ? s.lineTitle : c.name)
         .mbSheetFooter {
             HStack(spacing: MB.Space.s) {
                 Button("Back") { stage = .list; message = nil }

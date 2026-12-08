@@ -123,7 +123,7 @@ struct SupplierCompanyCard: View {
                 YoursMark()
             } else if company.isNone {
                 Text("Bought at the open market price.").mbText(.caption, color: MB.inkSoft)
-                if let p = company.persona { PersonaCard(persona: p, role: "Wholesale") }
+                if let p = company.persona { PersonaCard(persona: p, role: "Wholesale", reliability: company.reliability) }
             } else if !company.owner.isEmpty {
                 ownerRow
             }
