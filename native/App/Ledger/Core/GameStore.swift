@@ -98,6 +98,7 @@ final class GameStore {
     var isAdvancing = false
     var isDayTurning = false
     var recap: RecapSummary?
+    var dayReport: DayReportSummary?
     var awayReport: WelcomeBackSummary?
     var decisionQueue: [DecisionPopupItem] = []
     @ObservationIgnored var decisionsBefore: Set<Int> = []
@@ -1025,7 +1026,7 @@ final class GameStore {
     private func resetNavigation() {
         tab = .company
         stacks = [:]; rootTokens = [:]; appRequest = nil
-        reportSheet = nil; dailySheet = nil; workerPopup = nil; seedUpdateMarks(); dayChip = nil; decisionQueue = []; events.resetAll()
+        reportSheet = nil; dailySheet = nil; dayReport = nil; workerPopup = nil; seedUpdateMarks(); dayChip = nil; decisionQueue = []; events.resetAll()
     }
 
     func go(_ action: Suggestion.Action) {

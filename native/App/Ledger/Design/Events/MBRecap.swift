@@ -94,6 +94,7 @@ struct MBRecapStage: View {
                         MBRecapGrid(cards: summary.cards, currency: currency, onFlare: onFlare)
                     }
                     if cardsIn { chapters }
+                    if cardsIn, let day = summary.day { dayChapter(day) }
                     foot
                 }
                 .padding(.horizontal, MB.Space.page)
@@ -173,6 +174,21 @@ struct MBRecapStage: View {
         if let annual = summary.annual {
             AnnualReportBook(summary: annual, currency: currency)
         }
+    }
+
+    private func dayChapter(_ day: DayReportSummary) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.m) {
+            heading(day.title)
+            Text(day.headline).mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+            VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                Text("Profit that day").mbText(.cardTitle, color: MB.ink)
+                MBMoney(amount: day.report.profit, currency: currency, role: .cardFigure, kind: .change)
+            }
+            .accessibilityElement(children: .combine)
+            DayReportSections(summary: day, currency: currency)
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("recap-day")
     }
 
     private func heading(_ text: String) -> some View {

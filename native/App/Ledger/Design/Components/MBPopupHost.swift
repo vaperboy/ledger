@@ -174,6 +174,11 @@ struct MBPopupSignature: Equatable {
 }
 
 extension MBPopupDraw {
+    var isCard: Bool {
+        if case .raw = self { return true }
+        return false
+    }
+
     var signature: String {
         switch self {
         case .raw: return "raw"
@@ -207,9 +212,15 @@ struct MBPopupLayer: View {
         let top: String? = Self.topKey(of: all)
         let drawn: [MBPopupEntry] = Self.stack(of: all)
         let depth: Double = Double(drawn.count)
+        let card: MBPopupEntry? = all.first { (x: MBPopupEntry) -> Bool in x.key == top && x.draw.isCard }
         return ZStack {
             if top != nil {
-                MB.scrim.ignoresSafeArea().allowsHitTesting(false).transition(.opacity.animation(MBMotion.timed(.easeOut, 0.2))).zIndex(depth - 0.5)
+                MB.scrim.ignoresSafeArea()
+                    .contentShape(Rectangle())
+                    .onTapGesture { card?.onClose() }
+                    .allowsHitTesting(card != nil)
+                    .accessibilityHidden(true)
+                    .transition(.opacity.animation(MBMotion.timed(.easeOut, 0.2))).zIndex(depth - 0.5)
             }
             ForEach(Array(drawn.enumerated()), id: \.element.key) { (layer: EnumeratedSequence<[MBPopupEntry]>.Element) in
                 let e: MBPopupEntry = layer.element
@@ -263,7 +274,7 @@ struct MBPopupLayer: View {
             case .drawer(let title, let detent, let bleed, let paper):
                 MBSheet(title: title, detent: detent, bleed: bleed, paper: paper, onClose: e.onClose) { e.content() }
             case .raw:
-                e.content().environment(\.popupClose, e.onClose)
+                e.content().environment(\.popupClose, e.onClose).mbPopupCard()
             }
         }
         .environment(\.mbArea, e.area)

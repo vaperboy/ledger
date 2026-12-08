@@ -109,6 +109,7 @@ struct RecapSummary: Equatable, Sendable, Identifiable {
     var offersGrant: Bool
     var goals: [String]
     var isReplay: Bool
+    var day: DayReportSummary? = nil
 
     static func make(_ e: GameEngine, digest: ReportDigest) -> RecapSummary {
         let cur: Currency = e.homeCurrency

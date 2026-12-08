@@ -35,15 +35,29 @@ enum DayTurnTiming {
 struct DayTurnPayload: Sendable {
     var result: DayResult
     var recap: RecapSummary?
+    var day: DayReportSummary
     var home: HomeSummary?
 
     static func make(_ r: DayResult, local: HomeLocal, seasonReady: Int) -> DayTurnPayload {
         let home: HomeSummary = HomeSummary.make(r.engine, local: local, cards: [], seasonReady: seasonReady)
-        return DayTurnPayload(result: r, recap: r.digest.map { RecapSummary.make(r.engine, digest: $0) }, home: home)
+        let day: DayReportSummary = DayReportSummary.make(r)
+        let recap: RecapSummary? = r.digest.map { (d: ReportDigest) -> RecapSummary in
+            var s: RecapSummary = RecapSummary.make(r.engine, digest: d)
+            s.day = day
+            return s
+        }
+        return DayTurnPayload(result: r, recap: recap, day: day, home: home)
     }
 }
 
 extension GameStore {
+    func finishDayReport() {
+        dayReport = nil
+        events.setCovered(false)
+        if tab != .company || depth(.company) > 0 { selectTab(.company, resetRoot: true) }
+        requestRatingIfDue()
+    }
+
     var holdsHomeFigures: Bool {
         isDayTurning || recap != nil || events.stage != nil
     }
@@ -63,7 +77,7 @@ extension GameStore {
     var dayHold: DayHold? {
         if let a = events.stage ?? events.waitingAlarms.first, a.level == .alarm { return .alarm(title: a.title) }
         if let m = events.stage { return .moment(title: m.title) }
-        if recap != nil { return .recap }
+        if recap != nil || dayReport != nil { return .recap }
         if let id = blockingMessageID {
             let title: String = engine?.state.inbox.first { (m: Message) -> Bool in m.id == id }?.title ?? ""
             return .decision(id: id, title: title.isEmpty ? "an open message" : title)
@@ -110,6 +124,7 @@ extension GameStore {
 
     func abandonDayTurn() {
         gameGeneration += 1
+        if dayReport != nil { dayReport = nil; events.setCovered(false) }
         guard isAdvancing || isDayTurning || turnPayload != nil else { return }
         turnTask?.cancel()
         turnTask = nil
@@ -172,6 +187,9 @@ extension GameStore {
         var spoken: String = ""
         if let r = turnPayload?.recap {
             recap = r
+            events.setCovered(true)
+        } else if tutorialStep == nil, let d = turnPayload?.day {
+            dayReport = d
             events.setCovered(true)
         }
         if recap == nil, let e = engine, let co = e.state.companies.first {
