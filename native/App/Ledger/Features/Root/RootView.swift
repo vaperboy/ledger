@@ -103,11 +103,13 @@ struct GameShell: View {
 struct PhoneShell: View {
     @Environment(GameStore.self) var store
     @Environment(\.ledgerReduceMotion) private var reduceMotion
+    @State private var barTop: CGFloat?
 
     var body: some View {
         MBTabHost { (tab: AppTab) in
             TabContent(tab: tab)
         }
+        .environment(\.mbTabBarTop, showsBar ? barTop : nil)
         .accessibilityAction(.escape) { store.returnToPreviousTab() }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if showsBar {
@@ -126,6 +128,7 @@ struct PhoneShell: View {
                         .ignoresSafeArea(edges: .bottom)
                         .allowsHitTesting(false)
                 }
+                .onGeometryChange(for: CGFloat.self) { (g: GeometryProxy) -> CGFloat in g.frame(in: .global).minY } action: { (y: CGFloat) in barTop = y }
                 .transition(.opacity)
             }
         }

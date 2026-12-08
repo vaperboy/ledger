@@ -4,10 +4,19 @@ private struct MBTabActiveKey: EnvironmentKey {
     static let defaultValue = true
 }
 
+private struct MBTabBarTopKey: EnvironmentKey {
+    static let defaultValue: CGFloat? = nil
+}
+
 extension EnvironmentValues {
     var mbTabActive: Bool {
         get { self[MBTabActiveKey.self] }
         set { self[MBTabActiveKey.self] = newValue }
+    }
+
+    var mbTabBarTop: CGFloat? {
+        get { self[MBTabBarTopKey.self] }
+        set { self[MBTabBarTopKey.self] = newValue }
     }
 }
 
