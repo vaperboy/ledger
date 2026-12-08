@@ -132,7 +132,24 @@ final class FeatureToursTests: FeatureTourCase {
     }
 
     func testT02_PhoneAppsA() {
+        phoneGridChecks()
         for t in ["Bank", "Inbox", "Profile", "Luxury", "Rankings"] { tourApp(t) }
+    }
+
+    private func phoneGridChecks() {
+        step("phone grid: the last row clears the tab bar") {
+            guard goTab("Phone"), gridUp(6) else { return .fail("no phone grid") }
+            if let text = find({ $0.type == .staticText && $0.label.localizedCaseInsensitiveContains("Unlocks at level") }) {
+                return .fail("the grid prints '\(text.label)' under a tile")
+            }
+            for _ in 0..<3 { dragPage(-320) }
+            let all: [Hit] = hits()
+            let tiles: [Hit] = all.filter { $0.id.hasPrefix("phone-app-") && $0.type == .button }
+            guard let last = tiles.max(by: { $0.frame.maxY < $1.frame.maxY }) else { return .fail("no tiles") }
+            let bar: CGFloat = all.filter { $0.id.hasPrefix("tab-") && $0.type == .button }.map { $0.frame.minY }.min() ?? win().maxY
+            return last.frame.maxY <= bar + 1 ? .pass("\(last.id) ends at \(Int(last.frame.maxY)), bar at \(Int(bar))")
+                                              : .fail("\(last.id) ends at \(Int(last.frame.maxY)) under the tab bar at \(Int(bar))")
+        }
     }
 
     func testT03_PhoneAppsB() {

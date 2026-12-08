@@ -58,7 +58,16 @@ enum TourWorld {
         seedDesk(store)
         seedCover(store)
         seedClaim(store)
+        seedLooks(store)
         if decisionsSeeded { seedDecisions(store) }
+    }
+
+    @MainActor private static func seedLooks(_ store: GameStore) {
+        SeasonModel.shared.grantOwned("screen.citynight")
+        SeasonModel.shared.equip("screen.citynight", replacing: true)
+        guard let e = store.engine, let gym = e.state.companies.first(where: { $0.type == "gym" && $0.status.isLive }), e.companyBackdrop(companyID: gym.id).isEmpty else { return }
+        SeasonModel.shared.own("gold.backdrop.brickloft")
+        _ = store.act { $0.setCompanyBackdrop(companyID: gym.id, id: "gold.backdrop.brickloft") }
     }
 
     @MainActor private static func seedClaim(_ store: GameStore) {

@@ -247,6 +247,19 @@ extension LookKit {
     static func companyBackdrop(_ e: GameEngine, _ companyID: Int) -> SeasonReward? {
         item(e.companyBackdrop(companyID: companyID))
     }
+
+    @MainActor static func ownedLooks(level: Int) -> Set<String> {
+        SeasonModel.shared.pass.owned.union(LevelRewards.skins(upTo: level))
+    }
+
+    static func fitsCompanyGround(_ r: SeasonReward) -> Bool {
+        (r.fitsCompany || r.kind == .screenBackground) && r.id != MBSkinCatalog.defaultBackground.id
+    }
+
+    @MainActor static func companyGround(_ e: GameEngine, _ companyID: Int) -> SeasonReward? {
+        guard let r = companyBackdrop(e, companyID), fitsCompanyGround(r), ownedLooks(level: e.playerLevel.level).contains(r.id) else { return nil }
+        return r
+    }
 }
 
 struct CardMotion: View {
