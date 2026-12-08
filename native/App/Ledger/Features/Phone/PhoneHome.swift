@@ -244,7 +244,7 @@ private struct PhoneIconTile: View {
         .mbGrowSource(.app(app))
         .overlay(alignment: .topTrailing) {
             if badge > 0, !locked {
-                MBBadge(count: badge).offset(x: 6, y: -6)
+                MBBadge(count: badge).mbCornerPin(MBAppIcon.corner(size) * 0.3)
             } else if dot, !locked {
                 MBNewDot().offset(x: 3, y: -3)
             }

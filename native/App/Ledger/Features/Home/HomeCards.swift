@@ -84,7 +84,7 @@ struct HomeTopBar: View, Equatable {
                 .frame(width: MB.Space.touch, height: MB.Space.touch)
                 .mbLiquidGlass(Circle(), interactive: true, fallback: MB.glassButtonFill)
             .overlay(alignment: .topTrailing) {
-                if unread > 0 { MBBadge(count: unread).offset(x: MB.Space.xs, y: -MB.Space.xs) }
+                if unread > 0 { MBBadge(count: unread).mbCornerPin(MB.Space.touch * 0.15) }
             }
         }
         .buttonStyle(MBScalePressStyle(scale: 0.94))

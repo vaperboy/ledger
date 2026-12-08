@@ -74,11 +74,11 @@ struct MBTabBar<Center: View>: View {
                     .symbolEffect(.bounce, value: motion.reduceMotion ? 0 : count)
                     .symbolEffect(.bounce, value: motion.reduceMotion || tab != .custom ? 0 : MBRewardFlight.shared.storeLandings)
                     .frame(width: 22, height: 22)
-                    .overlay(alignment: .top) {
+                    .overlay(alignment: .topTrailing) {
                         if count > 0 && type.isAccessibilitySize {
-                            Circle().fill(MB.loss).frame(width: 10, height: 10).offset(x: 12, y: -2)
+                            Circle().fill(MB.badge).frame(width: 10, height: 10).mbCornerPin(1)
                         } else if count > 0 {
-                            MBBadge(count: count).offset(x: 14, y: -2)
+                            MBBadge(count: count).mbCornerPin(1)
                         }
                     }
                 if !type.isAccessibilitySize {

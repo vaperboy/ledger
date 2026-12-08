@@ -221,12 +221,13 @@ struct MBBadge: View {
     var body: some View {
         let reduce = motion.reduceMotion
         Text(count > 9 ? "9+" : "\(count)")
-            .mbSmallText(12, 800, MB.lossInk)
+            .mbSmallText(12, 700, MB.badgeInk)
+            .monospacedDigit()
             .fixedSize()
             .padding(.horizontal, 5)
-            .frame(minWidth: 20, minHeight: 15)
-            .background(Capsule().fill(MB.loss))
-            .padding(2)
+            .frame(minWidth: 18, minHeight: 18)
+            .background(Capsule().fill(MB.badge))
+            .padding(1.5)
             .background(Capsule().fill(MB.ground))
             .keyframeAnimator(initialValue: Frame(), trigger: bumps) { view, f in
                 view.scaleEffect(f.scale).opacity(f.opacity)
@@ -245,6 +246,13 @@ struct MBBadge: View {
             }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("\(count) new")
+    }
+}
+
+extension View {
+    func mbCornerPin(_ inset: CGFloat) -> some View {
+        alignmentGuide(.trailing) { d in d[HorizontalAlignment.center] + inset }
+            .alignmentGuide(.top) { d in d[VerticalAlignment.center] - inset }
     }
 }
 

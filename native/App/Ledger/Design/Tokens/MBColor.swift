@@ -146,6 +146,8 @@ enum MB {
     static let series5 = Color(hex: 0x9B86C4)
 
     static let alarm = Color(hex: 0xE5463A)
+    static let badge = Color(hex: 0xFF3B30)
+    static let badgeInk = Color(hex: 0xFFFFFF)
     static let alarmHi = Color(hex: 0xFF7A68)
     static let alarmLo = Color(hex: 0x7A1810)
     static let alarmGround = Color(hex: 0x120605)

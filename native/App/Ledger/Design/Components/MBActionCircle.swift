@@ -18,7 +18,7 @@ struct MBActionCircle: View {
                     .frame(width: 58, height: 58)
                     .mbLiquidGlass(Circle(), interactive: true, fallback: MB.glassButtonFill)
                 .overlay(alignment: .topTrailing) {
-                    if badge > 0 { MBBadge(count: badge).offset(x: 6, y: -4) }
+                    if badge > 0 { MBBadge(count: badge).mbCornerPin(9) }
                 }
                 if !type.isAccessibilitySize {
                     Text(title)
