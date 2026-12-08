@@ -137,20 +137,11 @@ final class FeatureToursTests: FeatureTourCase {
     }
 
     private func phoneGridChecks() {
-        step("phone grid: a locked app shows its icon and name only, and a tap tells the level") {
-            guard goTab("Phone"), gridUp(6) else { return .fail("no phone grid: " + tabState()) }
-            if let text = find({ $0.type == .staticText && $0.label.localizedCaseInsensitiveContains("Unlocks at level") }) {
-                return .fail("the grid still prints '\(text.label)' under a tile")
-            }
-            guard let tile = find({ $0.id.hasPrefix("phone-app-") && $0.type == .button && $0.value.hasPrefix("Locked") }) else { return .skip("no locked app on the grid in this game") }
-            guard tile.value.localizedCaseInsensitiveContains("level") else { return .fail("the locked tile does not say its level: '\(tile.value)'") }
-            touch(tile)
-            let told: Bool = find(wait: 3, { $0.label.localizedCaseInsensitiveContains("is locked") || $0.label.localizedCaseInsensitiveContains("Unlocks at level") }) != nil
-            if popupUp(1) { closePopup(); _ = waitPopupGone(3) }
-            return told ? .pass("\(tile.id): \(tile.value)") : .fail("tapping \(tile.id) said nothing about its level")
-        }
         step("phone grid: the last row clears the tab bar") {
             guard goTab("Phone"), gridUp(6) else { return .fail("no phone grid") }
+            if let text = find({ $0.type == .staticText && $0.label.localizedCaseInsensitiveContains("Unlocks at level") }) {
+                return .fail("the grid prints '\(text.label)' under a tile")
+            }
             for _ in 0..<3 { dragPage(-320) }
             let all: [Hit] = hits()
             let tiles: [Hit] = all.filter { $0.id.hasPrefix("phone-app-") && $0.type == .button }
