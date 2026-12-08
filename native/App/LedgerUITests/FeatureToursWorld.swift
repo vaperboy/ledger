@@ -271,9 +271,7 @@ extension FeatureToursTests {
             guard goTab("Store") else { return .skip("no Store tab") }
             guard tapID("store-stock-free", wait: 4) else { return .skip("no free box card") }
             guard tapEnabled("box-open", wait: 4) else { return .skip("no free box in stock") }
-            guard let first = find(wait: 8, { (h: Hit) -> Bool in h.id == "box-skip" || h.id == "box-done" }) else { return .fail("the box stage did not open: \(signature().text)") }
-            if first.id == "box-skip" { touch(first) }
-            guard find(wait: 8, { (h: Hit) -> Bool in h.id == "box-done" }) != nil else { return .fail("the box did not land its prize: \(signature().text)") }
+            guard find(wait: 12, { (h: Hit) -> Bool in h.id == "box-done" }) != nil else { return .fail("the box did not land its prize: \(signature().text)") }
             snap("box-free-landed")
             if has("box-again", wait: 1) { return .fail("Open another is offered with no free box left") }
             if let keep = hit("box-keep") { touch(keep); pause(0.6) }
