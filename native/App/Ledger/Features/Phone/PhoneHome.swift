@@ -20,10 +20,8 @@ struct PhoneHome: View {
         }
     }
 
-    private func state(_ app: PhoneApp, _ s: PhoneHomeSummary?, _ badges: [PhoneApp: Int]) -> GateVisibility {
-        guard let s else { return .open }
-        let waiting: Bool = (badges[app] ?? 0) > 0 || (app == .desk && s.deskWaiting)
-        return (waiting && app != .admin) ? .open : (s.gates[app] ?? .open)
+    private func state(_ app: PhoneApp, _ s: PhoneHomeSummary?) -> GateVisibility {
+        s?.gates[app] ?? .open
     }
 
     private func sweep(_ open: Set<PhoneApp>) {
@@ -44,7 +42,7 @@ struct PhoneHome: View {
         _ = store.adminShown
         let s: PhoneHomeSummary? = store.summary("phone.home", PhoneHomeSummary.make)
         let badges: [PhoneApp: Int] = store.phoneBadges
-        let states: [PhoneApp: GateVisibility] = Dictionary(uniqueKeysWithValues: PhoneApp.launcher.map { (a: PhoneApp) in (a, state(a, s, badges)) })
+        let states: [PhoneApp: GateVisibility] = Dictionary(uniqueKeysWithValues: PhoneApp.launcher.map { (a: PhoneApp) in (a, state(a, s)) })
         let ordered: [PhoneApp] = order.filter { (a: PhoneApp) -> Bool in states[a] != .hidden }
         let openApps: Set<PhoneApp> = Set(ordered.filter { (a: PhoneApp) -> Bool in states[a] == .open })
         let rows: [[PhoneApp]] = stride(from: 0, to: ordered.count, by: PhoneHomeFit.columns).map { (i: Int) -> [PhoneApp] in
@@ -113,7 +111,7 @@ struct PhoneHome: View {
     private func cell(_ app: PhoneApp, fit: PhoneHomeFit, state: GateVisibility, badge: Int, s: PhoneHomeSummary?, ordered: [PhoneApp]) -> some View {
         let size: CGFloat = fit.icon
         let reason: String? = state.lockText
-        let dot: Bool = app == .desk && (s?.deskWaiting ?? false) && badge == 0
+        let dot: Bool = app == .desk && reason == nil && (s?.deskWaiting ?? false) && badge == 0
         return Button {
             if let reason {
                 shake[app, default: 0] += 1

@@ -4,6 +4,7 @@ struct MBActionCircle: View {
     let icon: MBIcon
     let title: String
     var badge: Int = 0
+    var locked: Bool = false
     let action: () -> Void
 
     @Environment(\.dynamicTypeSize) private var type
@@ -14,15 +15,18 @@ struct MBActionCircle: View {
             action()
         } label: {
             VStack(spacing: 8) {
-                MBIconView(icon, size: 22, color: MB.brassHi)
+                MBIconView(icon, size: 22, color: locked ? MB.inkFaint : MB.brassHi)
                     .frame(width: 58, height: 58)
                     .mbLiquidGlass(Circle(), interactive: true, fallback: MB.glassButtonFill)
                 .overlay(alignment: .topTrailing) {
-                    if badge > 0 { MBBadge(count: badge).mbCornerPin(9) }
+                    if !locked && badge > 0 { MBBadge(count: badge).mbCornerPin(9) }
+                }
+                .overlay(alignment: .bottomTrailing) {
+                    if locked { MBIconView(.lock, size: MB.Icon.s, color: MB.inkFaint).offset(x: 2, y: 2) }
                 }
                 if !type.isAccessibilitySize {
                     Text(title)
-                        .mbText(.caption, color: MB.ink)
+                        .mbText(.caption, color: locked ? MB.inkFaint : MB.ink)
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
                 }
@@ -32,7 +36,7 @@ struct MBActionCircle: View {
         }
         .buttonStyle(MBScalePressStyle(scale: 0.94))
         .accessibilityLabel(title)
-        .accessibilityValue(badge > 0 ? "\(badge) ready" : "")
+        .accessibilityValue(locked ? "Locked" : (badge > 0 ? "\(badge) ready" : ""))
         .accessibilityShowsLargeContentViewer {
             MBIconView(icon, size: 22, color: MB.brassHi)
             Text(title)

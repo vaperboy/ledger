@@ -193,14 +193,15 @@ extension PhoneApp {
         return feature.map { (f: LevelFeature) -> GateVisibility in FeatureUnlocks.visibility(f, e.state) } ?? .open
     }
 
+    func isOpen(_ e: GameEngine) -> Bool { visibility(e) == .open }
+
     var launcherFeature: LevelFeature? {
         ([feature] + tabs.map { (t: PhoneTab) -> LevelFeature? in t.feature }).compactMap { $0 }
             .min { (a: LevelFeature, b: LevelFeature) -> Bool in FeatureUnlocks.unlockLevel(a) < FeatureUnlocks.unlockLevel(b) }
     }
 
-    func launcherState(_ e: GameEngine, waiting: Bool) -> GateVisibility {
+    func launcherState(_ e: GameEngine) -> GateVisibility {
         if self == .admin { return visibility(e) }
-        if waiting { return .open }
         let shown: GateVisibility = visibility(e)
         guard shown == .hidden, let f = launcherFeature else { return shown }
         return FeatureUnlocks.launcherVisibility(f, e.state)

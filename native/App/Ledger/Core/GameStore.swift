@@ -908,7 +908,7 @@ final class GameStore {
 
     func openApp(_ app: PhoneApp, tab: PhoneTab? = nil, request: AppRequest? = nil) {
         let forCompany: Bool = request?.servesCompany ?? false
-        if !forCompany, let e = engine, app.visibility(e) != .open {
+        if !forCompany, !appOpen(app) {
             MBHaptics.play(.refuse)
             tellLocked(app, reason: app.feature.map { (f: LevelFeature) -> String in LevelGates.lockLine(f) } ?? "Not open yet")
             return
@@ -917,6 +917,8 @@ final class GameStore {
         appRequest = request
         push(tab.map { (t: PhoneTab) -> NavRoute in NavRoute.appTab(t) } ?? NavRoute.app(app), hereWhenLocked: forCompany)
     }
+
+    func appOpen(_ app: PhoneApp) -> Bool { engine.map { (e: GameEngine) -> Bool in app.isOpen(e) } ?? true }
 
     func open(_ link: PhoneLink) { openApp(link.app, tab: link.tab) }
 

@@ -59,20 +59,21 @@ final class AccessFixesTests: XCTestCase {
     func testEveryLevelGatedPhoneAppShowsLockedWithItsLevelInsteadOfHiding() throws {
         let e: GameEngine = try engine(level: 5)
         for app in PhoneApp.launcher where app != .admin {
-            let state: GateVisibility = app.launcherState(e, waiting: false)
+            let state: GateVisibility = app.launcherState(e)
             XCTAssertNotEqual(state, .hidden, app.rawValue)
+            XCTAssertEqual(state == .open, app.isOpen(e), app.rawValue)
             if let f = app.launcherFeature, !LevelGates.isOpen(f, e.state) {
                 XCTAssertEqual(state, .locked("Unlocks at level \(LevelGates.level(f))"), app.rawValue)
             }
         }
         XCTAssertEqual(PhoneApp.startups.launcherFeature, .ventures)
-        XCTAssertEqual(PhoneApp.startups.launcherState(e, waiting: false), .locked("Unlocks at level 21"))
+        XCTAssertEqual(PhoneApp.startups.launcherState(e), .locked("Unlocks at level 21"))
         let summary: PhoneHomeSummary = PhoneHomeSummary.make(e)
         let p: Double = try XCTUnwrap(summary.progress[.startups])
         XCTAssertGreaterThan(p, 0)
         XCTAssertLessThan(p, 1)
         let open: GameEngine = try engine(level: 21)
-        XCTAssertEqual(PhoneApp.startups.launcherState(open, waiting: false), .open)
+        XCTAssertEqual(PhoneApp.startups.launcherState(open), .open)
     }
 
     func testThePassScreenSaysWhatOpensPremiumAndThatProDoesNot() {

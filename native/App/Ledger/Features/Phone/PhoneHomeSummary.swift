@@ -57,7 +57,7 @@ struct PhoneHomeSummary: ScreenSummary {
         var gates: [PhoneApp: GateVisibility] = [:]
         var progress: [PhoneApp: Double] = [:]
         for app in PhoneApp.launcher {
-            let gate: GateVisibility = app.launcherState(e, waiting: false)
+            let gate: GateVisibility = app.launcherState(e)
             gates[app] = gate
             if gate.lockText != nil, let f = app.launcherFeature { progress[app] = LevelGates.progress(f, e.state).fraction }
         }
