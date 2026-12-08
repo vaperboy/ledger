@@ -159,7 +159,7 @@ enum PartnerShareText {
         case "low": return "25% of profit is paid out"
         case "mid": return "50% of profit is paid out"
         case "high": return "80% of profit is paid out"
-        default: return "Profit stays in the company"
+        default: return "No payout to partners"
         }
     }
 

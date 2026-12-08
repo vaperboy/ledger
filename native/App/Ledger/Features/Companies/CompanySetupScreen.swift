@@ -198,7 +198,7 @@ struct CompanySetupScreen: View {
         case .buy(let equipmentID):
             MBChip(title: "Buy in TechPro") { store.openTechPro(companyID: company.id, equipmentID: equipmentID) }
         case .loan(let amount):
-            MBChip(title: "Get a loan") { store.openBank(.personal, tab: .loans, applyLoan: amount > 0 ? amount : nil) }
+            MBChip(title: "Get a loan") { store.openBank(tab: .loans, applyLoan: amount > 0 ? amount : nil) }
         case .none:
             EmptyView()
         }

@@ -240,7 +240,7 @@ extension FeatureToursTests {
     }
 
     func testT23_Bank() {
-        step("bank: opens on the account chooser (no log-in)") {
+        step("bank: opens on your account (no log-in)") {
             guard openPhoneApp("Bank") else { return lastOpenWhy == "hidden" ? .skip("Bank locked by the unlock ladder") : .fail("no Bank tile: \(lastOpenWhy)") }
             let picks: [String] = ids(prefix: "bank-pick-")
             if picks.isEmpty { return .fail("no bank-pick-* rows: " + tabState()) }
@@ -262,12 +262,16 @@ extension FeatureToursTests {
                 return health("bank \(t)")
             }
         }
-        step("bank company account: tabs Account, Loans, Statements open") {
-            guard openPhoneApp("Bank"), tapPrefix("bank-pick-company", wait: 4) else { return .skip("no company account") }
-            var missing: [String] = []
-            for t in ["Loans", "Statements", "Account"] where !bankTab(t) { missing.append(t) }
-            let h: R = health("bank company account")
-            return missing.isEmpty ? h : .fail("missing tabs: " + missing.joined(separator: ","))
+        step("bank: one account for you and every company, no company accounts") {
+            guard openPhoneApp("Bank") else { return .skip("no Bank tile") }
+            let picks: [String] = ids(prefix: "bank-pick-")
+            if picks != ["bank-pick-personal"] { return .fail("expected only the one account, found: " + picks.joined(separator: ",")) }
+            guard openBankAccount("personal"), bankTab("Statements") else { return .fail("the account has no Statements tab: " + tabState()) }
+            pause(0.5)
+            let chips: [String] = ids(prefix: "bank-statement-account-")
+            if !chips.isEmpty { return .fail("statements still switch between accounts: " + chips.joined(separator: ",")) }
+            if onScreenText("Cash of ") || onScreenText("company account") { return .fail("the bank still talks about a company account: \(signature().text)") }
+            return health("bank one account")
         }
         step("market invest: Buy -> asset -> amount -> hold to buy fills the order") {
             guard openPhoneApp("Invest"), tapID("market-tab-Invest", wait: 4) else { return .skip("no Invest app") }

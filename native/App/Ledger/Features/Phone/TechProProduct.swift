@@ -493,7 +493,7 @@ struct TechProProduct: View {
         case .ok?:
             return .paid(receipt(s, lines: [MBReceiptLine(id: String(o.id), name: o.name, amount: o.cost)], total: o.cost, reference: o.producer))
         case .notEnoughCash?:
-            return .refused("Not enough cash in the company.")
+            return .refused("Not enough in your account.")
         default:
             return .refused("Not possible.")
         }

@@ -491,7 +491,7 @@ enum GalleryCatalog {
             ]),
             GallerySection(id: "statements", title: "Statements", entries: [
                 GalleryEntry(id: "gallery-statements-week", title: "Bank statements", note: "Every payment in and out.", changesGame: false,
-                             run: { s, _ in s.openBank(.personal, tab: .statements) }),
+                             run: { s, _ in s.openBank(tab: .statements) }),
             ]),
             GallerySection(id: "chat", title: "Chat", entries: [
                 chat("gallery-chat-decision", "Chat: decision", "A decision with three answers.", MBTalkSamples.decision),

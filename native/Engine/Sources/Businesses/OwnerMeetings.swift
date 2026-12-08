@@ -212,7 +212,7 @@ public enum OwnerMeetings {
     static func headline(_ c: Counterpart, _ co: Company, _ f: Facts) -> String? {
         switch c.position {
         case "ceo": return "Last month we took in \(f.cur.short(f.rev)) and \(f.profit >= 0 ? "made \(f.cur.short(f.profit))" : "lost \(f.cur.short(-f.profit))")."
-        case "fin": return "Cash in the company: \(money(f, f.cash)). Loans: \(f.debt > 0 ? f.cur.short(f.debt) : "none")."
+        case "fin": return "Cash in your account: \(money(f, f.cash)). Loans: \(f.debt > 0 ? f.cur.short(f.debt) : "none")."
         case "sales": return "We are at \(pct(f.util)) of capacity and \(Int(saturating: jsRound(f.awareness)))% known in the area."
         case "hr": return "We have \(f.staff) \(f.staff == 1 ? "person" : "people"), \(f.notice) working their notice. Mood is \(moodWord(f.mood))."
         case "ops": return "We use \(pct(f.util)) of capacity."

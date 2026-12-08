@@ -24,10 +24,9 @@ struct BankLoansSummary: ScreenSummary {
     let bankRateText: String
     let loans: [LoanCardSummary]
 
-    static func make(_ e: GameEngine, account: BankAccountID) -> BankLoansSummary {
+    static func make(_ e: GameEngine) -> BankLoansSummary {
         let s = e.state
-        let open: [Loan] = s.loans.filter { $0.balance > 0 && (account == .personal || $0.companyID == account.companyID) }
-        let accountCurrency: Currency = s.company(account.companyID).map { (c: Company) -> Currency in e.currency(for: c) } ?? e.homeCurrency
+        let open: [Loan] = s.loans.filter { $0.balance > 0 }
         let cards: [LoanCardSummary] = open.map { (l: Loan) -> LoanCardSummary in
             let cur: Currency = l.companyID == 0 ? e.homeCurrency : (s.company(l.companyID).map { e.currency(for: $0) } ?? e.homeCurrency)
             let p: LoanPayoff? = e.loanPayoff(loanID: l.id)
@@ -39,7 +38,7 @@ struct BankLoansSummary: ScreenSummary {
                                    line: "\(rate) · \(cur.short(l.monthlyPayment)) a month" + months,
                                    interestLine: interest, missed: l.int("miss"), currency: cur)
         }
-        return BankLoansSummary(currency: accountCurrency,
+        return BankLoansSummary(currency: e.homeCurrency,
                                 owed: open.reduce(0) { $0 + $1.balance },
                                 monthly: open.reduce(0) { $0 + $1.monthlyPayment },
                                 missed: open.reduce(0) { $0 + $1.int("miss") },
@@ -58,7 +57,6 @@ struct LoanApplyRequest: Hashable {
 }
 
 struct BankLoansTab: View {
-    var account: BankAccountID
     @Environment(GameStore.self) var store
 
     @State private var openLoan: LoanSheetItem?
@@ -66,17 +64,14 @@ struct BankLoansTab: View {
 
     var body: some View {
         Group {
-            if let s = store.summary("bank.loans." + account.id, { (e: GameEngine) -> BankLoansSummary in BankLoansSummary.make(e, account: account) }) {
+            if let s = store.summary("bank.loans", { (e: GameEngine) -> BankLoansSummary in BankLoansSummary.make(e) }) {
                 VStack(spacing: MB.Space.gutter) {
-                    if account == .personal {
-                        Button("Apply for a loan") { MBHaptics.play(.tick); applying = LoanApplyRequest(prefill: nil) }
-                            .buttonStyle(MBPrimaryButtonStyle(size: .large))
-                            .accessibilityIdentifier("bank-apply-loan")
-                    }
+                    Button("Apply for a loan") { MBHaptics.play(.tick); applying = LoanApplyRequest(prefill: nil) }
+                        .buttonStyle(MBPrimaryButtonStyle(size: .large))
+                        .accessibilityIdentifier("bank-apply-loan")
                     owedCard(s)
                     if s.loans.isEmpty {
-                        MBEmptyState(drawing: .emptyLoans, title: account == .personal ? "You owe nothing. Loans you take show here with what is left to pay."
-                                                                                       : "This company owes nothing. Its loans show here with what is left to pay.")
+                        MBEmptyState(drawing: .emptyLoans, title: "You owe nothing. Loans you take, for you or a company, show here with what is left to pay.")
                             .frame(maxWidth: .infinity)
                             .mbCard()
                             .accessibilityIdentifier("empty-loans")

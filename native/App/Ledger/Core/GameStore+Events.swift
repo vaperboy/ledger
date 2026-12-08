@@ -50,7 +50,7 @@ extension GameStore {
         case .route(let r): push(r)
         case .company(let id, let s): openCompany(id, section: s)
         case .groupEntity(let c, let s): openGroupEntity(companyID: c, section: s)
-        case .bank(let t): openBank(.personal, tab: t)
+        case .bank(let t): openBank(tab: t)
         case .message(let id): openMessage(id)
         case .app(let x): openApp(x)
         case .unlock(let p): goToUnlock(p)

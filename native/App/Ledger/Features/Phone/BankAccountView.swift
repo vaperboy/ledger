@@ -5,20 +5,14 @@ import Finance
 import Simulation
 
 struct BankAccountScreen: View {
-    @State private var account: BankAccountID
     @Environment(GameStore.self) var store
     @Environment(MBEventCenter.self) private var events
     @Binding var tab: BankTab
     @State private var givingOpen = false
     @State private var applying: LoanApplyRequest?
 
-    init(account: BankAccountID, tab: Binding<BankTab>) {
-        _account = State(initialValue: account)
-        _tab = tab
-    }
-
     var body: some View {
-        let s: BankHomeSummary? = store.summary("bank.home." + account.id, { (e: GameEngine) -> BankHomeSummary in BankHomeSummary.make(e, account: account) })
+        let s: BankHomeSummary? = store.summary("bank.home", { (e: GameEngine) -> BankHomeSummary in BankHomeSummary.make(e) })
         Group {
             if let s {
                 if s.isOpen {
@@ -29,7 +23,7 @@ struct BankAccountScreen: View {
                 }
             }
         }
-        .mbScreen(title: s?.title ?? "Bank", accent: PhoneApp.bank.mbAccent, showsBack: true, pinned: {
+        .mbScreen(title: "Your account", accent: PhoneApp.bank.mbAccent, showsBack: true, pinned: {
             MBSegmented(selection: $tab, items: BankTab.allCases, title: { (t: BankTab) -> String in t.rawValue },
                         style: .tabs, label: "Bank", identifier: { (t: BankTab) -> String in "bank-tab-\(t.rawValue)" })
                 .padding(.horizontal, MB.Space.page)
@@ -58,11 +52,11 @@ struct BankAccountScreen: View {
         case .account:
             hero(s)
         case .loans:
-            BankLoansTab(account: account, applying: $applying)
+            BankLoansTab(applying: $applying)
         case .statements:
             VStack(spacing: MB.Space.gutter) {
-                BankStatementsTab(account: $account)
-                if s.isPersonal { givingRow }
+                BankStatementsTab()
+                givingRow
             }
         }
     }
@@ -71,7 +65,7 @@ struct BankAccountScreen: View {
         VStack(spacing: MB.Space.gutter) {
             statement(s)
             MBGlowChart(points: s.chart, range: .month, labels: s.chartLabels, valueLabels: s.chartValueLabels,
-                        emptyText: s.isPersonal ? "Your chart starts tomorrow" : "Your chart starts next month", negativeFill: !s.isPersonal)
+                        emptyText: "Your chart starts tomorrow", negativeFill: false)
                 .padding(MB.Space.l)
                 .frame(maxWidth: .infinity)
                 .mbCard()
@@ -79,7 +73,7 @@ struct BankAccountScreen: View {
     }
 
     private func statement(_ s: BankHomeSummary) -> some View {
-        let shown: Double = (s.isPersonal ? BankDisplay.shared.heldBalance : nil) ?? s.balance
+        let shown: Double = BankDisplay.shared.heldBalance ?? s.balance
         return VStack(alignment: .leading, spacing: MB.Space.m) {
             HStack(alignment: .firstTextBaseline) {
                 MBHeadline(label: shown < 0 ? "Overdrawn" : "Balance",
@@ -89,7 +83,7 @@ struct BankAccountScreen: View {
                     MBMoney(amount: shown, currency: s.currency, role: .displayFigure)
                 }
                 .accessibilityIdentifier("bank-balance")
-                if s.isPersonal, s.overdraftUsed > 0 { MBStatusPill(text: "Overdraft", state: .bad) }
+                if s.overdraftUsed > 0 { MBStatusPill(text: "Overdraft", state: .bad) }
             }
             MBFigureList(rows: rows(s), more: more(s), identifier: "bank-figures")
             if let title = s.nextBillTitle {
@@ -97,24 +91,18 @@ struct BankAccountScreen: View {
                     .mbCard()
                     .accessibilityIdentifier("bank-next-bill")
             }
-            if s.isPersonal { investRow }
+            investRow
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func rows(_ s: BankHomeSummary) -> [MBFigureItem] {
-        var out: [MBFigureItem] = [MBFigureItem(label: "In this \(s.period)", value: s.currency.short(s.moneyIn, signed: true), tint: MB.gain),
-                                   MBFigureItem(label: "Out this \(s.period)", value: s.currency.short(-s.moneyOut), tint: s.moneyOut > 0 ? MB.loss : MB.ink)]
-        if s.isPersonal {
-            out.append(MBFigureItem(label: "Overdraft room", value: s.currency.short(max(0, s.overdraftLimit - s.overdraftUsed))))
-        } else {
-            out.append(MBFigureItem(label: s.heroLabel, value: s.currency.short(s.heroAmount, signed: true), tint: MB.change(s.heroAmount)))
-        }
-        return out
+        [MBFigureItem(label: "In this week", value: s.currency.short(s.moneyIn, signed: true), tint: MB.gain),
+         MBFigureItem(label: "Out this week", value: s.currency.short(-s.moneyOut), tint: s.moneyOut > 0 ? MB.loss : MB.ink),
+         MBFigureItem(label: "Overdraft room", value: s.currency.short(max(0, s.overdraftLimit - s.overdraftUsed)))]
     }
 
     private func more(_ s: BankHomeSummary) -> [MBFigureItem] {
-        guard s.isPersonal else { return [] }
         var out: [MBFigureItem] = [MBFigureItem(label: "Due in 30 days", value: s.currency.short(s.dueWithin30Days),
                                                 note: s.covered ? "Covered" : "Short", tint: s.covered ? MB.ink : MB.loss),
                                    MBFigureItem(label: "Investments", value: s.currency.short(s.investments))]
@@ -147,7 +135,7 @@ struct BankAccountScreen: View {
     }
 
     private func clearLoanDot() {
-        guard tab == .loans, account == .personal else { return }
+        guard tab == .loans else { return }
         for mid in store.loanMessageIDs() { store.markItemSeen(.bank, mid) }
     }
 }

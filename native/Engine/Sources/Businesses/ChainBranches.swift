@@ -201,7 +201,7 @@ public enum ChainBranches {
         let rev = h.reduce(0) { $0 + $1.revenue } * scale, prof = h.reduce(0) { $0 + $1.profit } * scale
         let assets = CompanyFigures.equipmentBookValue(co) + co.inventory + (prem["owned"].bool ? prem["val"].double : prem["dep"].double)
         let earns = co.monthlyHistory.suffix(3).reduce(0) { $0 + $1.profit } > 0
-        let customers = earns ? max(Valuation.goodwill(co, state: s, trades: data.catalog), rev * 0.03) : rev * 0.01
+        let customers = earns ? max(Valuation.earningsValue(co, state: s, trades: data.catalog), rev * 0.03) : rev * 0.01
         let cur = World(state: s, data: data).currency(co)
         let price = max(0, cur.roundedStep((earns ? assets : assets * 0.6) + customers, about: 1000))
         return SaleQuote(storeID: co.id, storeName: co.name, receiverID: to.id, receiverName: to.name, yearlyRevenue: jsRound(rev), yearlyProfit: jsRound(prof),

@@ -21,7 +21,7 @@ struct LuxuryView: View {
         }
         .mbScreen(title: PhoneApp.luxury.title, accent: accent) {
             if let e = store.engine {
-                MBCashPill(label: "Cash", amount: max(0, e.state.cash), currencyCode: e.homeCurrencyCode, spokenOwner: "you")
+                MBCashPill(label: "Cash", amount: max(0, e.state.cash), currencyCode: e.homeCurrencyCode)
             }
         }
         .mbSheet(item: $itemSheet, detent: .full) { (s: LuxuryID) in

@@ -171,6 +171,7 @@ public enum PlayerDeals {
         public var fromServer: Bool = false
         public var reportedValue: Double = 0
         public var share: Double = 1
+        public var tradeMultiple: Double = Valuation.standardMultiple
         public var isStake: Bool { share < 0.9999 }
 
         public init(id: String, ownerID: String, ownerName: String, profileCode: String, linkKey: String, isFriend: Bool = false, companyName: String, tradeID: String,
@@ -185,16 +186,15 @@ public enum PlayerDeals {
     }
 
     public static func value(_ l: CompanyListing) -> Double {
-        let profit = max(0, l.yearlyProfit)
-        let byTakings = min(max(0, l.yearlyRevenue) * 0.3, profit * 6)
-        let earnings = max(byTakings, profit * 3.5) * (0.8 + min(100, max(0, l.reputation)) / 250)
-        return jsRound(max(0, max(earnings, l.netAssets) - max(0, l.debt)))
+        Valuation.worth(yearlyProfit: l.yearlyProfit, multiple: Valuation.multiple(trade: l.tradeMultiple, reputation: l.reputation),
+                        assets: max(0, l.netAssets), debts: max(0, l.debt))
     }
 
-    public static func withBalanceSheet(_ l: CompanyListing, _ co: Company, state s: GameState) -> CompanyListing {
+    public static func withBalanceSheet(_ l: CompanyListing, _ co: Company, state s: GameState, trades: any TradeCatalogProviding) -> CompanyListing {
         var x = l
         x.debt = s.loans.filter { $0.companyID == co.id }.reduce(0) { $0 + $1.balance }
         x.netAssets = max(0, CompanyFigures.assets(co) - CompanyFigures.billsOwed(co))
+        x.tradeMultiple = trades.facts(for: co.type).map(Valuation.tradeMultiple) ?? Valuation.standardMultiple
         return x
     }
 
@@ -271,9 +271,9 @@ public enum PlayerDeals {
         guard let co = s.company(companyID), co.status.isLive, let until = playerListingUntil(s, companyID: companyID), until >= today(s) else { return nil }
         let rev = (co.books.year["rev"] ?? 0) > 0 ? co.books.year["rev"]! : co.lastWeekRevenue * 52
         let l = CompanyListing(id: "C\(co.id)", ownerID: ownerID, ownerName: ownerName, profileCode: profileCode, linkKey: linkKey, companyName: co.name, tradeID: co.type, cityID: co.cityID,
-                               countryCode: co.countryCode, size: co.size, yearlyRevenue: rev, yearlyProfit: CompanyFigures.yearlyProfitEstimate(co, currentWeek: s.week), staff: co.staff.count,
+                               countryCode: co.countryCode, size: co.size, yearlyRevenue: rev, yearlyProfit: Valuation.tradingProfit(co, week: s.week), staff: co.staff.count,
                                reputation: co.reputation, weeksTrading: max(0, s.week - (co.openedWeek ?? s.week)), askPrice: askPrice, expiresDay: until)
-        var x = withBalanceSheet(l, co, state: s)
+        var x = withBalanceSheet(l, co, state: s, trades: data.catalog)
         x.share = listedShare(s, co)
         return x
     }

@@ -144,7 +144,7 @@ enum TestHookRunner {
         case "bank":
             guard let tab = BankTab(rawValue: (extra ?? "account").capitalized) else { return false }
             store.selectTab(.phone)
-            store.openBank(.personal, tab: tab)
+            store.openBank(tab: tab)
         case "world":
             let section: WorldSection
             switch arg {

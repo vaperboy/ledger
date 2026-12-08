@@ -161,7 +161,7 @@ public enum Shareholders {
         } else if k == "div" {
             amt = (pr * 0.5 / 1000).rounded() * 1000
             title = "\(name) wants a dividend from \(co.name)"; body = "They want \(cur.display(amt)) paid out (half of last year's profit) and a policy of regular dividends."
-            opts = ["Pay it, and set 50% as policy", "Pay half now", "Refuse: the money stays in the company"]; kind = "div"
+            opts = ["Pay it, and set 50% as policy", "Pay half now", "Refuse: no payout"]; kind = "div"
         } else if k == "growth" {
             amt = (max(cur.scaledPrice(50000), co.lastWeekRevenue * 6) / 1000).rounded() * 1000
             title = "\(name) wants \(co.name) to grow faster"; body = "They want \(cur.display(amt)) spent on marketing over the next three months, or a second site."

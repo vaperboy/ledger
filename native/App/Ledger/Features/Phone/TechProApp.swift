@@ -362,7 +362,7 @@ struct TechProApp: View {
                     .accessibilityIdentifier("tp-checkout")
             }
             if let s = store.summary("tp.store.\(companyID)", { (e: GameEngine) -> TechProStoreSummary in TechProStoreSummary.make(e, companyID: companyID) }), !s.companyName.isEmpty {
-                MBCashPill(label: "Cash", amount: s.cash, currencyCode: s.currencyCode, spokenOwner: s.companyName)
+                MBCashPill(label: "Cash", amount: s.cash, currencyCode: s.currencyCode)
             }
         }
     }

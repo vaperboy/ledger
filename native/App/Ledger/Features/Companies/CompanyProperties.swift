@@ -179,7 +179,7 @@ struct CompanyProperties: View {
                 MBHaptics.play(.stamp)
                 MBSound.play(.stamp)
             }
-        case .notEnoughCash?: MBHaptics.play(.refuse); store.show("Not enough cash in the company.", tone: "warn")
+        case .notEnoughCash?: MBHaptics.play(.refuse); store.show("Not enough in your account.", tone: "warn")
         default: store.show("It cannot be renovated now.", tone: "warn")
         }
     }

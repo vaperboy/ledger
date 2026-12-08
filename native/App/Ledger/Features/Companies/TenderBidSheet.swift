@@ -225,7 +225,7 @@ struct TenderChatHost: View {
                 return step(base, [line("Received. The result comes on \(date).", .theirs)], options: [], status: .waiting)
             case .notEnoughCash?:
                 let cost = currency?.short(bid.bidCost) ?? "\(Int(saturating: bid.bidCost))"
-                return step(base, [line("Not enough cash in the company to write the bid (\(cost)).")],
+                return step(base, [line("Not enough in your account to write the bid (\(cost)).")],
                             options: MBTalkRouter.options(bid, higherQuality: quality, currency: currency), status: .needsAnswer)
             case .notQualified(let why)?:
                 return step(base, [line(why)], options: [], status: .closed)

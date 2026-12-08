@@ -9,11 +9,12 @@ struct MBGlossCardSummary: Equatable, Sendable {
     var change: Double?
     var changeShare: Double?
     var changeCaption: String
+    var cash: Double
     var digits: String
     var spoken: String
 
     static func == (a: MBGlossCardSummary, b: MBGlossCardSummary) -> Bool {
-        a.label == b.label && a.amount == b.amount
+        a.label == b.label && a.amount == b.amount && a.cash == b.cash
             && a.currency.country.currencyCode == b.currency.country.currencyCode && a.currency.rate == b.currency.rate
             && a.change == b.change && a.changeShare == b.changeShare && a.changeCaption == b.changeCaption
             && a.digits == b.digits && a.spoken == b.spoken
@@ -59,6 +60,13 @@ struct MBGlossCard: View {
                 MBMoney(amount: summary.amount, currency: summary.currency, role: .displayFigure, symbolColor: MB.inkBright)
                     .minimumScaleFactor(0.5)
                     .frame(maxWidth: .infinity, alignment: .leading)
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Text("Cash").mbText(.caption, color: MB.inkBright)
+                    MBMoney(amount: summary.cash, currency: summary.currency, role: .smallFigure, symbolColor: MB.inkBright)
+                        .minimumScaleFactor(0.7)
+                }
+                .lineLimit(1)
+                .accessibilityIdentifier("home-card-cash")
             }
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 8) {

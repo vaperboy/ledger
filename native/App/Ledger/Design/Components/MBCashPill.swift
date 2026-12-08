@@ -4,7 +4,6 @@ struct MBCashPill: View {
     let label: String
     let amount: Double
     let currencyCode: String
-    let spokenOwner: String
     @Environment(GameStore.self) private var store
 
     var body: some View {
@@ -21,7 +20,7 @@ struct MBCashPill: View {
         .mbGlass(Capsule())
         .overlay(Capsule().strokeBorder(MB.brassEdge, lineWidth: 1))
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Cash of " + spokenOwner)
+        .accessibilityLabel("Cash in your account")
         .accessibilityValue(currency.map { MBMoneyFormat.parts(amount, currency: $0, signed: false, short: false).spoken } ?? "")
         .accessibilityIdentifier("cash-pill")
     }

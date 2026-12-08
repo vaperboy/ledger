@@ -13,7 +13,7 @@ struct LoanApplyState {
 extension MBTalkRouter {
     static func lenderParty(_ officer: Persona?) -> MBTalkParty {
         guard let p = officer else { return MBTalkParty(name: "The bank", role: "Lender", icon: .bank) }
-        return MBTalkParty(name: p.name, role: "Loans at " + p.company, face: p.face)
+        return MBTalkParty(name: p.name, role: "Loan officer at your bank", face: p.face)
     }
 
     static func loanApplication(_ s: LoanApplyState) -> MBTalk {
@@ -375,7 +375,7 @@ struct BankLoanApplyFlow: View {
         switch p {
         case .none: return "None"
         case .registration: return "Registration certificate"
-        case .accounts: return "Company accounts"
+        case .accounts: return "Annual report"
         }
     }
 }

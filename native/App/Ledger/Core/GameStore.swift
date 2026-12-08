@@ -946,8 +946,8 @@ final class GameStore {
         appRequest = .ventures
     }
 
-    func openBank(_ account: BankAccountID, tab: BankTab = .account, applyLoan: Double? = nil) {
-        openApp(.bank, request: .bank(BankRequest(account: account, tab: tab, applyLoan: applyLoan)))
+    func openBank(tab: BankTab = .account, applyLoan: Double? = nil) {
+        openApp(.bank, request: .bank(BankRequest(tab: tab, applyLoan: applyLoan)))
     }
 
     var pendingLoanApply: Double?
@@ -1035,9 +1035,9 @@ final class GameStore {
         case .openCompany(let id, let key): openCompany(id, section: key.flatMap { CompanySection(key: $0) })
         case .openLoans:
             let short: Double = max(0, -(engine?.state.cash ?? 0))
-            openBank(.personal, tab: .loans, applyLoan: short > 0 ? (short / 100).rounded(.up) * 100 : nil)
+            openBank(tab: .loans, applyLoan: short > 0 ? (short / 100).rounded(.up) * 100 : nil)
         case .openInvest: openMarket(tab: .invest)
-        case .openTax: openBank(.personal, tab: .statements)
+        case .openTax: openBank(tab: .statements)
         case .newCompany: push(.newCompany)
         }
     }

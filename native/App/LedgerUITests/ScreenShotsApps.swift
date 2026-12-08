@@ -11,7 +11,6 @@ extension ScreenShotsTests {
         phoneApp("Profile", "app-stats")
         appPart("app-stats-tab", "profile-tab-Records", strip: "profile-tab-")
         page("app-stats-statements") { inApp("no stats-statements row") { tapMid("stats-statements") || seekText("Bank statements") } }
-        screen("app-statements-company") { inApp("no company account on the statements") { tapPrefix("bank-statement-account-company", wait: 3) } }
         phoneApp("Insurance", "app-insurance")
         phoneApp("Invest", "app-market")
         for part in ["Invest", "Exchange"] {

@@ -90,7 +90,7 @@ struct AuctionsApp: View {
         .environment(\.mbAccent, accent)
         .mbScreen(title: "Marketplace", accent: accent, pinned: { MarketplaceBar() }, trailing: {
             if let currency {
-                MBCashPill(label: "Cash", amount: Double(session.spendableCash) * rate, currencyCode: currency.country.currencyCode, spokenOwner: "you")
+                MBCashPill(label: "Cash", amount: Double(session.spendableCash) * rate, currencyCode: currency.country.currencyCode)
             }
         })
         .mbSheet(item: $listing, title: { _ in "Put it up for auction" }, detent: .fit) { (item: ArtifactItem) in
@@ -101,7 +101,7 @@ struct AuctionsApp: View {
         }
         .mbSheet(item: $opened, detent: .full) { (o: OpenAuction) in AuctionPopup(auctionID: o.id, onDone: { opened = nil }) }
         .mbSheet(isPresented: $rules, title: "Auction rules", detent: .fit) {
-            Text("Cash only, from and to your personal account. A sale carries a \(AuctionRules.feePercent)% fee from the seller. A bid in the last two minutes adds \(Int(AuctionRules.bidExtension)) seconds.")
+            Text("Cash only, from and to your account. A sale carries a \(AuctionRules.feePercent)% fee from the seller. A bid in the last two minutes adds \(Int(AuctionRules.bidExtension)) seconds.")
                 .mbText(.body, color: MB.inkSoft)
                 .fixedSize(horizontal: false, vertical: true)
         }

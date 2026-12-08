@@ -537,7 +537,7 @@ struct BoxStage: View {
             VStack(spacing: MB.Space.xxs) {
                 MBRollingFigure(value: Double(amount), format: { (v: Double) -> String in session.money(Int(v)) }, start: .zero, duration: 0.7)
                     .mbText(.cardFigure)
-                Text("Paid into your personal account.").mbText(.caption, color: MB.inkSoft)
+                Text("Paid into your account.").mbText(.caption, color: MB.inkSoft)
             }
         case .artifact, .cosmetic:
             EmptyView()
