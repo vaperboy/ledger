@@ -176,7 +176,7 @@ struct StatsPanel: View {
     private var statementsLink: some View {
         Button {
             MBHaptics.play(.tick)
-            store.openBank(.personal, tab: .statements)
+            store.openBank(tab: .statements)
         } label: {
             MBRow(title: "Bank statements", subtitle: "Every payment in and out, by company, week, month and year", chevron: true)
         }

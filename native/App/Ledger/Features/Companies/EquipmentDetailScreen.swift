@@ -303,7 +303,7 @@ struct EquipmentDetailScreen: View {
         let need: Double = max(0, cost - cash)
         pending = PendingAction(title: "Not enough cash", message: "The company needs about " + cur.short(need) + " more. Put money in or take a loan.", button: "Get a loan",
                                 alwaysAsk: true, icon: "banknote") {
-            store.openBank(.personal, tab: .loans, applyLoan: need > 0 ? (need / 100).rounded(.up) * 100 : nil)
+            store.openBank(tab: .loans, applyLoan: need > 0 ? (need / 100).rounded(.up) * 100 : nil)
         }
     }
 

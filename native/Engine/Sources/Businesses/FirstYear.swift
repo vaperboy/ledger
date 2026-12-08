@@ -55,7 +55,7 @@ public struct FirstYear: Sendable, Equatable {
     }
 
     public static let frozenAction = "bankfrz"
-    public static let frozenText = "The bank has frozen the account until the balance is back above zero."
+    public static let frozenText = "The bank has frozen your account until the balance is back above zero."
 
     public static func freezeSweep(_ s: inout GameState, balance: Balance) {
         let f = balance.firstYear
@@ -66,7 +66,7 @@ public struct FirstYear: Sendable, Equatable {
             if c.cash >= 0 { if c.raw["frz"] != nil { s.companies[i].raw.removeValue(forKey: "frz") }; continue }
             guard c.weeksNegative >= f.frozenAfterWeeks, c.raw["frz"] == nil else { continue }
             s.companies[i].set("frz", 1)
-            s.addMessage(kind: "ask", from: "Your bank", title: "Account frozen at \(c.name)", body: frozenText, companyID: c.id, tone: "bad", status: "open",
+            s.addMessage(kind: "ask", from: "Your bank", title: "Account frozen: \(c.name) on hold", body: frozenText, companyID: c.id, tone: "bad", status: "open",
                          options: [.option("Understood", "")], action: frozenAction)
         }
     }

@@ -55,7 +55,7 @@ struct FinancesSummary: ScreenSummary {
         if sup >= 2 {
             warnings.append(Warning(text: "Suppliers have stopped delivering stock until the overdue bills are paid.", tone: .loss))
         } else if sup == 1 {
-            warnings.append(Warning(text: "Suppliers only deliver stock against cash in the account.", tone: .caution))
+            warnings.append(Warning(text: "Suppliers only deliver stock against cash in your account.", tone: .caution))
         }
         if !warnings.isEmpty && billsOwed > 0 {
             warnings.append(Warning(text: "Rent and supplier bills waiting for month end: \(currency.short(billsOwed)).", tone: .info))
@@ -172,9 +172,9 @@ struct CompanyMoneySummary: View {
     private var statements: some View {
         Button {
             MBHaptics.play(.tick)
-            store.openBank(.company(company.id), tab: .statements)
+            store.openBank(tab: .statements)
         } label: {
-            MBRow(title: "Bank statements", subtitle: "Every payment in and out of \(company.name)", chevron: true)
+            MBRow(title: "Bank statements", subtitle: "Your account, with every payment for \(company.name)", chevron: true)
         }
         .buttonStyle(MBRowButtonStyle())
         .frame(maxWidth: .infinity)

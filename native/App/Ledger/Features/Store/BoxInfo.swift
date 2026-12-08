@@ -20,7 +20,7 @@ struct LootBoxInfoContent: View {
 
     static let rules: [String] = [
         "Boxes are opened with gold. Gold is bought with real money through the App Store: the price is shown and you confirm before anything is charged.",
-        "Gold has no cash value and cannot be cashed out. It can buy in-game money in the Store. A box can also hold a cash prize in the game's money, paid into your personal account, and numbered artifacts you can sell at once or at auction for cash.",
+        "Gold has no cash value and cannot be cashed out. It can buy in-game money in the Store. A box can also hold a cash prize in the game's money, paid into your account, and numbered artifacts you can sell at once or at auction for cash.",
         "These are the exact odds used for every opening, and they do not change with how much you spend. One rule works in your favour: when nine paid boxes in a row hold nothing rare or better, the tenth is guaranteed to.",
         "A cosmetic you already own is replaced by an artifact of the same rarity, so no opening is wasted.",
         "Card packs hold only profile cards and company cards. Cards are numbered like artifacts, can be sold at auction, and a company card is used by one company at a time. A pricier pack has a better chance of rare, epic and animated cards. The odds above are exact and do not change with how much you spend.",

@@ -334,7 +334,7 @@ struct CompanyDashboard: View {
                             sub: s.reviews == 0 ? "no reviews yet" : s.reviews.countText("review"), fraction: s.rating.map { $0 / 5 }, tint: accent))
         }
         out.append(Tile(id: "cash", label: "Cash", value: cur.short(s.cash),
-                        sub: s.cash < 0 ? "overdrawn" : (s.cashLastsWeeks.map { "lasts " + CompanyFigures.runwayText(weeks: Double($0)) } ?? "in the company"),
+                        sub: s.cash < 0 ? "overdrawn" : (s.cashLastsWeeks.map { "lasts " + CompanyFigures.runwayText(weeks: Double($0)) } ?? "in your account"),
                         fraction: nil, tint: s.cash < 0 ? MB.loss : accent))
         return out
     }

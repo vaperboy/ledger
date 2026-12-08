@@ -390,7 +390,7 @@ struct AirStayApp: View {
         let pid: Int = payerID != 0 ? payerID : focusCompany
         let c = store.summary("stay.cash.\(pid)") { AirStayCashSummary.make($0, preferred: pid) }
         if let c {
-            MBCashPill(label: "Cash", amount: c.cash, currencyCode: c.currency.country.currencyCode, spokenOwner: c.name)
+            MBCashPill(label: "Cash", amount: c.cash, currencyCode: c.currency.country.currencyCode)
         }
     }
 

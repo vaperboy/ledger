@@ -24,30 +24,60 @@ public extension GameState {
 }
 
 public enum Valuation {
+    public static let standardMultiple: Double = 4
+
     public static func companyValue(_ co: Company, state s: GameState, trades: any TradeCatalogProviding) -> Double {
-        if !co.status.isLive { return 0 }
-        guard let bd = trades.facts(for: co.type) else { return 0 }
-        let fm = co.value(CompanyKey.tradeModel)
-        if bd.family == "club", !fm.isNull, !fm["val"].isNull, fm["val"].double != 0 {
-            let owed = s.loans.filter { $0.companyID == co.id }.reduce(0) { $0 + $1.balance }
-            return jsRound(jsRound(fm["val"].double) - owed + fm["book"].double * 0.8)
-        }
-        let net = CompanyFigures.assets(co) - CompanyFigures.debts(co, loans: s.loans)
-        if bd.id == StartupModel.tradeID { return jsRound(max(0, StartupModel.value(co, state: s, net: net))) }
-        let goodwill = goodwill(co, state: s, trades: trades)
-        return max(0, jsRound(net + goodwill))
+        worth(co, state: s, trades: trades, loans: s.loans.filter { $0.companyID == co.id }.reduce(0) { $0 + $1.balance })
     }
 
     public static func valueBeforeLoans(_ co: Company, state s: GameState, trades: any TradeCatalogProviding) -> Double {
+        worth(co, state: s, trades: trades, loans: 0)
+    }
+
+    public static func worth(yearlyProfit: Double, multiple: Double, assets: Double, debts: Double) -> Double {
+        jsRound(max(0, assets + max(0, yearlyProfit) * multiple - debts))
+    }
+
+    public static func tradeMultiple(_ bd: TradeFacts) -> Double {
+        switch bd.family {
+        case "rent": return 0
+        case "fin": return 1
+        case "energy": return 5
+        default: return bd.margin > 0.2 ? 5 : standardMultiple
+        }
+    }
+
+    public static func multiple(trade: Double, reputation: Double) -> Double {
+        trade * (0.6 + clamp(reputation, 0, 100) / 200)
+    }
+
+    public static func recentYearlyProfit(_ co: Company, week: Int) -> Double {
+        if co.monthlyHistory.count >= 3 { return CompanyFigures.yearlyProfitEstimate(co, currentWeek: week) }
+        let last = week - 1
+        let opened = co.openedWeek ?? co.foundedWeek
+        let month = GameCalendar.monthIndex(week: last)
+        var weeks = 0
+        while last - weeks >= opened, GameCalendar.monthIndex(week: last - weeks) == month { weeks += 1 }
+        return weeks > 0 ? Books.profit(co.books.month) * 52 / Double(weeks) : 0
+    }
+
+    public static func earningsValue(_ co: Company, state s: GameState, trades: any TradeCatalogProviding) -> Double {
+        guard let bd = trades.facts(for: co.type) else { return 0 }
+        return worth(yearlyProfit: tradingProfit(co, week: s.week), multiple: multiple(trade: tradeMultiple(bd), reputation: co.reputation), assets: 0, debts: 0)
+    }
+
+    public static func tradingProfit(_ co: Company, week: Int) -> Double { co.status == .open ? recentYearlyProfit(co, week: week) : 0 }
+
+    static func worth(_ co: Company, state s: GameState, trades: any TradeCatalogProviding, loans: Double) -> Double {
         if !co.status.isLive { return 0 }
         guard let bd = trades.facts(for: co.type) else { return 0 }
         let fm = co.value(CompanyKey.tradeModel)
         if bd.family == "club", !fm.isNull, !fm["val"].isNull, fm["val"].double != 0 {
-            return max(0, jsRound(jsRound(fm["val"].double) + fm["book"].double * 0.8))
+            return max(0, jsRound(jsRound(fm["val"].double) - loans + fm["book"].double * 0.8))
         }
-        let net = CompanyFigures.assets(co) - CompanyFigures.billsOwed(co)
-        if bd.id == StartupModel.tradeID { return jsRound(max(0, StartupModel.value(co, state: s, net: net))) }
-        return max(0, jsRound(net + goodwill(co, state: s, trades: trades)))
+        let assets = CompanyFigures.assets(co), debts = CompanyFigures.billsOwed(co) + loans
+        if bd.id == StartupModel.tradeID { return jsRound(max(0, StartupModel.value(co, state: s, net: assets - debts))) }
+        return worth(yearlyProfit: tradingProfit(co, week: s.week), multiple: multiple(trade: tradeMultiple(bd), reputation: co.reputation), assets: assets, debts: debts)
     }
 
     public static func totalCompanyWorth(_ s: GameState, trades: any TradeCatalogProviding) -> Double {
@@ -60,16 +90,6 @@ public enum Valuation {
 
     public static func canCoverDebts(_ s: GameState, trades: any TradeCatalogProviding) -> Bool {
         totalCompanyWorth(s, trades: trades) > totalOwed(s)
-    }
-
-    public static func goodwill(_ co: Company, state s: GameState, trades: any TradeCatalogProviding) -> Double {
-        guard let bd = trades.facts(for: co.type) else { return 0 }
-        let mult: Double = bd.family == "fin" ? 1.0 : bd.family == "rent" ? 0.0 : bd.family == "energy" ? 5 : (bd.margin > 0.2 ? 5 : 4)
-        let ownerLabour = co.managerID == nil ? bd.ownerFTE * co.num("ownWage") * 12 : 0
-        let prof = max(0, CompanyFigures.yearlyProfitEstimate(co, currentWeek: s.week) - ownerLabour)
-        let trust = min(1, Double(co.monthlyHistory.count) / 24)
-        return (co.status == .open && (s.week - co.foundedWeek > 12))
-            ? prof * mult * (0.6 + co.reputation / 200) * (co.managerID != nil ? 0.85 : 1) * trust : 0
     }
 
     public static let youngCompanyWeeks = 8

@@ -87,7 +87,7 @@ final class UnlockGatesTests: XCTestCase {
         e.update { s, d, _ in FirstYear.freezeSweep(&s, balance: d.balance); FirstYear.freezeSweep(&s, balance: d.balance) }
         let items = e.state.inbox.filter { $0.title.hasPrefix("Account frozen") }
         XCTAssertEqual(items.count, 1)
-        XCTAssertEqual(items.first?.body, "The bank has frozen the account until the balance is back above zero.")
+        XCTAssertEqual(items.first?.body, FirstYear.frozenText)
         XCTAssertEqual(items.first?.options.count, 1)
         XCTAssertTrue(e.answer(messageID: try XCTUnwrap(items.first).id, option: 0))
         e.update { s, _, _ in s.week = 10; if let i = s.companyIndex(id) { s.companies[i].weeksNegative = 30; Ledger.set(&s, to: -5_000_000_000) } }

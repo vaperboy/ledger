@@ -103,7 +103,7 @@ struct FoundCompanySummary: ScreenSummary, @unchecked Sendable {
         let plan: NewCompanyPlan? = draft.plan(e)
         let costs: StartUpCostBreakdown? = draft.costs(e)
         let pct = Int(saturating: (country.corporateTax * 100).rounded())
-        let capital: String = (costs?.shareCapital ?? 0) > 0 ? " Share capital of \(currency.display(costs?.shareCapital ?? 0)) is locked in the company." : ""
+        let capital: String = (costs?.shareCapital ?? 0) > 0 ? " Share capital of \(currency.display(costs?.shareCapital ?? 0)) is registered as your investment and stays in your account." : ""
         return FoundCompanySummary(
             cash: cash, currency: currency, cities: cities,
             cityName: cities.first { $0.id == draft.cityID }?.name ?? "Home city",

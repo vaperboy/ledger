@@ -249,7 +249,7 @@ private struct DevelopmentList: View {
         let fin = financed
         switch store.act({ $0.startDevelopment(companyID: company.id, size: size, financed: fin) }) {
         case .started?: store.show("Development started. Zoning takes about six months.", tone: "good"); showStart = false
-        case .notEnoughCash?: MBHaptics.play(.refuse); store.show("Not enough cash in the company.", tone: "warn")
+        case .notEnoughCash?: MBHaptics.play(.refuse); store.show("Not enough in your account.", tone: "warn")
         case .loanRefused?: MBHaptics.play(.refuse); store.show("The bank will not lend that much. Try a smaller development or fund it with equity.", tone: "warn")
         default: MBHaptics.play(.refuse); store.show("The company must be open to start a development.", tone: "warn")
         }

@@ -101,8 +101,8 @@ struct AtlasApp: View {
     var body: some View {
         content
             .mbScreen(title: app.title, accent: app.mbAccent, pinned: { insureMenu }) {
-                if let s = summary, let name = payerName(s) {
-                    MBCashPill(label: "Cash", amount: s.cash, currencyCode: s.currencyCode, spokenOwner: name)
+                if let s = summary, payerName(s) != nil {
+                    MBCashPill(label: "Cash", amount: s.cash, currencyCode: s.currencyCode)
                 }
             }
             .mbSheet(item: $quoting, title: { (p: AtlasPolicy) -> String in p.name }, detent: .fit) { (p: AtlasPolicy) in quoteSheet(p) }

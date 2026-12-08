@@ -108,7 +108,7 @@ public enum CarRepairJobs {
         guard s.companies[di].status == .open else { return .refused("The buyer is not open.") }
         guard s.companies[gi].countryCode == s.companies[di].countryCode else { return .refused("The garage works in another country.") }
         guard let q = quote(s, garageID: garageID, kind: id, scale: scale, data: data) else { return .refused("The garage has no room for this job now.") }
-        guard s.companies[di].cash >= q.total else { return .refused("Not enough cash in \(s.companies[di].name).") }
+        guard s.companies[di].cash >= q.total else { return .refused("Not enough in your account.") }
         let w = World(state: s, data: data)
         let g = s.companies[gi], d = s.companies[di]
         let what = ref.isEmpty ? q.kind.name : "\(q.kind.name): \(ref)"

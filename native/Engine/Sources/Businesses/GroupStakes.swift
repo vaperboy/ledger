@@ -5,7 +5,7 @@ public enum GroupStakes {
     public static func profit(_ g: JSONValue, _ s: GameState) -> Double { g["rev"].double * g["m"].double - g["debt"].double * (s.economy.policyRate + 0.025) }
     public static func value(of g: JSONValue, _ s: GameState) -> Double {
         let mult: Double = g["strat"].string == "premium" ? 11 : g["strat"].string == "cautious" ? 10 : 8
-        return max(0, profit(g, s) * mult + g["cash"].double - g["debt"].double * 0.5)
+        return Valuation.worth(yearlyProfit: profit(g, s), multiple: mult, assets: g["cash"].double, debts: g["debt"].double * 0.5)
     }
     public static func group(_ s: GameState, id: String) -> JSONValue? {
         guard let g = s.rest[StateKey.rivalGroups]?["g"][id], !g.isNull else { return nil }

@@ -367,7 +367,7 @@ struct HomeRecentRow: View, Equatable {
 
     private func open() {
         switch item.target {
-        case .bank(let account): store.openBank(account)
+        case .bank: store.openBank()
         case .message(let id): store.openMessage(id)
         }
     }

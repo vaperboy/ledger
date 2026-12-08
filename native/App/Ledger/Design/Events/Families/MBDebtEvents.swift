@@ -173,7 +173,7 @@ enum MBDebtEvents {
         },
         sample(.yearEndTax, name: "yearEndTax", title: "Year-end tax bill", text: "Albion Ltd owes £9,500 in tax.", amount: 9500,
                choices: [bank("Open the bank", .primary, .loans), bank("Set money aside", .secondary, .statements)]),
-        sample(.accountFrozen, name: "accountFrozen", title: "Account frozen", text: "The bank has frozen the account of Albion Ltd.",
+        sample(.accountFrozen, name: "accountFrozen", title: "Account frozen", text: "The bank has frozen your account until the balance is back above zero.",
                choices: [MBEventChoice(title: "Pay the arrears", id: 0, style: .primary, action: .answer(messageID: 0, option: 0)), MBEventChoice(title: "Wait it out", id: 1, style: .secondary, action: .answer(messageID: 0, option: 1))]),
         sample(.payrollShort, name: "payrollShort", title: "Payroll is short", text: "Albion Ltd is short £4,100 for wages.", amount: 4100,
                choices: [bank("Open the bank", .primary, .loans), MBEventChoice(title: "Open the company", style: .secondary, action: .company(1, .finances))]),

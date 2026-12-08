@@ -179,7 +179,7 @@ final class NavigationRoutingTests: XCTestCase {
     func testAnAppRequestSurvivesTheOpening() {
         let store = GameStore()
         store.tab = .group
-        store.openBank(.personal)
+        store.openBank()
         XCTAssertEqual(store.tab, .group)
         XCTAssertNotNil(store.takeBankRequest())
         store.tab = .projects

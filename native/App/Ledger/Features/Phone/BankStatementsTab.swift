@@ -26,12 +26,12 @@ struct BankStatementSummary: ScreenSummary {
     let moreText: String?
     let hasStatement: Bool
 
-    static func make(_ e: GameEngine, account: BankAccountID, kind: ReportKind, back: Int) -> BankStatementSummary {
+    static func make(_ e: GameEngine, kind: ReportKind, back: Int) -> BankStatementSummary {
         let all: [PeriodReport] = e.reports(kind)
         let index: Int = max(0, all.count - 1 - back)
         let reportID: Int? = all.indices.contains(index) ? all[index].id : nil
-        let currency: Currency = e.state.company(account.companyID).map { (c: Company) -> Currency in e.currency(for: c) } ?? e.homeCurrency
-        guard let s = e.bankStatement(account, kind: kind, reportID: reportID) else {
+        let currency: Currency = e.homeCurrency
+        guard let s = e.bankStatement(.personal, kind: kind, reportID: reportID) else {
             return BankStatementSummary(count: all.count, title: "", range: "", opening: 0, moneyIn: 0, moneyOut: 0, closing: 0,
                                         currency: currency, lines: [], moreText: nil, hasStatement: false)
         }
@@ -67,7 +67,6 @@ struct BankCostsSummary: ScreenSummary {
 }
 
 struct BankStatementsTab: View {
-    @Binding var account: BankAccountID
     @Environment(GameStore.self) var store
     @State private var kind: ReportKind = .week
     @State private var back = 0
@@ -76,33 +75,15 @@ struct BankStatementsTab: View {
 
     var body: some View {
         VStack(spacing: MB.Space.gutter) {
-            if let c = store.summary("bank.chooser", { (e: GameEngine) -> BankChooserSummary in BankChooserSummary.make(e) }), c.rows.count > 1 {
-                accounts(c)
-            }
             MBSegmented(selection: $kind, items: ReportKind.allCases, title: { $0.title }, style: .tabs, label: "Statement period")
                 .onChange(of: kind) { _, _ in back = 0 }
-            if let s = store.summary("bank.statement.\(account.id).\(kind.rawValue).\(back)", { BankStatementSummary.make($0, account: account, kind: kind, back: back) }) {
+            if let s = store.summary("bank.statement.\(kind.rawValue).\(back)", { BankStatementSummary.make($0, kind: kind, back: back) }) {
                 statement(s)
             }
-            if account == .personal, let c = store.summary("bank.costs", { BankCostsSummary.make($0) }) {
+            if let c = store.summary("bank.costs", { BankCostsSummary.make($0) }) {
                 costs(c)
             }
         }
-    }
-
-    private func accounts(_ c: BankChooserSummary) -> some View {
-        MBHScroll {
-            ForEach(c.rows) { (r: BankChooserRow) in
-                MBChip(title: r.name, isSelected: r.id == account) {
-                    guard r.id != account else { return }
-                    back = 0
-                    withAnimation(MBMotion.enter) { account = r.id }
-                }
-                .accessibilityIdentifier("bank-statement-account-\(r.id.id)")
-            }
-        }
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel("Account")
     }
 
     @ViewBuilder private func statement(_ s: BankStatementSummary) -> some View {

@@ -379,7 +379,7 @@ struct MarketplaceApp: View {
     @ViewBuilder private func listingCash(_ r: MarketplaceRoute) -> some View {
         let cid: Int = companyID
         if case .listing = r, let s = store.summary("mk.cash.\(cid)", { MarketCashSummary.make($0, companyID: cid) }), s.hasCompany {
-            MBCashPill(label: "Cash", amount: s.companyCash, currencyCode: s.companyCode, spokenOwner: s.companyName)
+            MBCashPill(label: "Cash", amount: s.companyCash, currencyCode: s.companyCode)
         }
     }
 
@@ -388,9 +388,9 @@ struct MarketplaceApp: View {
         let s = store.summary("mk.cash.\(cid)") { MarketCashSummary.make($0, companyID: cid) }
         if let s {
             if s.hasCompany && mode == .buy && source == .nearby {
-                MBCashPill(label: "Cash", amount: s.companyCash, currencyCode: s.companyCode, spokenOwner: s.companyName)
+                MBCashPill(label: "Cash", amount: s.companyCash, currencyCode: s.companyCode)
             } else {
-                MBCashPill(label: "Cash", amount: s.personalCash, currencyCode: s.homeCode, spokenOwner: "you")
+                MBCashPill(label: "Cash", amount: s.personalCash, currencyCode: s.homeCode)
             }
         }
     }

@@ -174,8 +174,8 @@ public extension GameEngine {
         add("abroad", "Representative and counsel abroad", est.abroad, .fee, "")
         add("optEq", "Optional equipment and vehicles", choices.optionalEquipment ? optionalEquip : 0, .optional, "Chosen by you.")
         add("stock", choices.stock.title, stockChosen, .optional, "Bought when the last paper is approved, only in the share you chose.")
-        add("payroll", choices.team == .minimum ? "First month of the core team" : "First month of the whole standard team", payroll, .workingCapital, "Kept in the company to pay wages.")
-        add("buffer", "Working buffer", est.buffer, .workingCapital, "Kept in the company for the first weeks.")
+        add("payroll", choices.team == .minimum ? "First month of the core team" : "First month of the whole standard team", payroll, .workingCapital, "Keep this in your account to pay wages.")
+        add("buffer", "Working buffer", est.buffer, .workingCapital, "Keep this in your account for the first weeks.")
         if !choices.optionalEquipment && optionalEquip > 0 {
             notChosen.append(PlanLine(id: "optEq", title: "Optional equipment and vehicles", amount: optionalEquip, kind: .optional, note: "Not bought. Add it when the business can carry it."))
         }

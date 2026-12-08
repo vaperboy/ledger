@@ -293,10 +293,10 @@ struct FoundCompanyScreen: View {
             group(plan, "Deposits (come back when you leave)", [.deposit])
             group(plan, "Fees", [.fee])
             group(plan, "Optional, chosen by you", [.optional])
-            group(plan, "Working capital (stays in the company)", [.workingCapital])
+            group(plan, "Working capital (keep it in your account)", [.workingCapital])
             MBRow(title: "Needed now", subtitle: "Recommended investment: \(short(plan.recommendedInvestment)). Nothing is bought or hired for you.") { money(plan.neededNow, .bigFigure) }
             if plan.estimate.shareCapital > 0 {
-                MBRow(title: "Share capital", subtitle: "From your account; stays in the company.") { money(plan.estimate.shareCapital) }
+                MBRow(title: "Share capital", subtitle: "Registered as your investment; the money stays in your account.") { money(plan.estimate.shareCapital) }
             }
             Text(s.taxNote).mbText(.caption, color: MB.inkFaint)
             if plan.estimate.stock > 0 {

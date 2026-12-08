@@ -93,7 +93,7 @@ struct HomeProfitSummary: Equatable, Sendable {
 }
 
 enum HomeRecentTarget: Equatable, Sendable {
-    case bank(BankAccountID)
+    case bank
     case message(Int)
 }
 
@@ -146,7 +146,7 @@ struct HomeSummary: Equatable, Sendable {
     static let placeholder = HomeSummary(
         header: HomeHeaderSummary(name: "", level: 1, levelProgress: 0, dateText: "", avatar: nil),
         card: MBGlossCardSummary(label: "Net worth", amount: 0, currency: MBSample.currency, change: nil, changeShare: nil,
-                                 changeCaption: "", digits: "0000", spoken: "Net worth"),
+                                 changeCaption: "", cash: 0, digits: "0000", spoken: "Net worth"),
         goalsTile: GoalsTileSummary(ready: 0, seasonOnly: false),
         companies: [], canStartCompany: false,
         profit: HomeProfitSummary(currency: MBSample.currency, series: [:]),
@@ -197,8 +197,10 @@ struct HomeSummary: Equatable, Sendable {
         if let change, change != 0 {
             spoken += ", " + MBMoneyFormat.parts(change, currency: currency, signed: true, short: false).spoken + " in 30 days"
         }
+        let cash: Double = e.state.accountBalance
+        spoken += ", cash " + MBMoneyFormat.parts(cash, currency: currency, signed: false, short: false).spoken
         return MBGlossCardSummary(label: "Net worth", amount: last, currency: currency, change: change, changeShare: share,
-                                  changeCaption: "in 30 days", digits: cardDigits(e), spoken: spoken)
+                                  changeCaption: "in 30 days", cash: cash, digits: cardDigits(e), spoken: spoken)
     }
 
     @MainActor
@@ -291,13 +293,13 @@ struct HomeSummary: Equatable, Sendable {
             items.append(HomeRecentItem(
                 id: "money-" + t.id, icon: moneyIcon(kind, amount: t.amount), title: t.label,
                 subtitle: moneyCategory(kind, amount: t.amount) + " \u{00B7} " + when(t.week, now: now, date: t.dateText),
-                amount: t.amount, target: .bank(.personal), order: t.week * 100 + (t.day ?? 0) * 10 + 2 - min(i, 1)))
+                amount: t.amount, target: .bank, order: t.week * 100 + (t.day ?? 0) * 10 + 2 - min(i, 1)))
         }
         for m in e.companyMovements().prefix(maxRecent) {
             items.append(HomeRecentItem(
                 id: "company-" + m.id, icon: moneyIcon(m.kind, amount: m.amount), title: m.label + " \u{00B7} " + m.companyName,
                 subtitle: moneyCategory(m.kind, amount: m.amount) + " \u{00B7} " + when(m.week, now: now, date: GameCalendar.dateString(week: m.week)),
-                amount: m.amount, target: .bank(.company(m.companyID)), order: m.week * 100 + 1))
+                amount: m.amount, target: .bank, order: m.week * 100 + 1))
         }
         let messages: [Message] = e.state.inbox
             .filter { (m: Message) -> Bool in m.isOwnerAddressed && !(m.status == "open" && !m.options.isEmpty) && !m.title.isEmpty }

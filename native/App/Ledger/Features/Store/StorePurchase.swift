@@ -43,7 +43,7 @@ enum StorePurchase {
         case .username(let price):
             return GoldOffer(title: "Change your username?", effect: "Your username changes. The old one is never given to anyone else.", price: price, icon: MBIcon.edit.rawValue)
         case .moneyPack(let pack):
-            return GoldOffer(title: "Buy the \(pack.name) pack?", effect: "\(moneyText(pack)) goes into your personal account" + (pack.bonusPercent > 0 ? ", \(pack.bonusPercent)% more than the gold rate." : "."),
+            return GoldOffer(title: "Buy the \(pack.name) pack?", effect: "\(moneyText(pack)) goes into your account" + (pack.bonusPercent > 0 ? ", \(pack.bonusPercent)% more than the gold rate." : "."),
                              price: MoneyPacks.price(pack), icon: MBIcon.coinIn.rawValue)
         }
     }

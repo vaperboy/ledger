@@ -103,7 +103,7 @@ public enum SupplyTerms {
 
     static func lateEvent(_ s: inout GameState, _ inv: Invoice, buyerIndex bi: Int, data: GameData) {
         let co = s.companies[bi]
-        s.addDeskNotice("finance", company: co, data: data, title: "Late payment: \(inv.providerName)", body: "An invoice to \(inv.providerName) was not paid when due because the account of \(co.name) could not cover it. It now carries late interest.", sev: 2)
+        s.addDeskNotice("finance", company: co, data: data, title: "Late payment: \(inv.providerName)", body: "An invoice to \(inv.providerName) for \(co.name) was not paid when due because your account could not cover it. It now carries late interest.", sev: 2)
     }
 
     static func weekly(_ s: inout GameState, data: GameData, context: FinanceContext) {

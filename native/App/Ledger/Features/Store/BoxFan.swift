@@ -143,7 +143,7 @@ struct BoxHaulPanel: View {
             return e.rarity.title + ", " + ArtifactCatalog.label(item) + ". Market " + session.money(AuctionMarket.suggestedStart(e.rarity, priceLevel: session.priceLevel))
         case .cosmetic: return e.rarity.title + ". In your wardrobe."
         case .gold: return "Added to your gold."
-        case .cash: return "Paid into your personal account."
+        case .cash: return "Paid into your account."
         }
     }
 

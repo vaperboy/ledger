@@ -3,7 +3,7 @@ import SwiftUI
 extension PhoneApp {
     var helpText: String? {
         switch self {
-        case .bank: return "Your bank holds your money and your loans. Pick your own account or a company, check the balance, read statements and borrow when a company needs to grow."
+        case .bank: return "Your bank holds your one account and your loans. Every company you own pays and earns through it. Check the balance, read statements and borrow when a company needs to grow."
         case .market: return "Invest shows your customers and the wider economy, and the Exchange trades every stock, raw material and public company. Look here before you set prices or spend on a new idea."
         case .inbox: return "The Inbox holds every decision, offer and warning waiting for you. Answer here: the day cannot move on while a question is open. The News tab covers the world, other players, government and weather."
         case .rankings: return "Rankings shows the leaderboards and the Hall of Fame. The Reviews tab shows what customers say about your companies."

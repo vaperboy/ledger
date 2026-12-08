@@ -81,7 +81,7 @@ public enum EventRows {
         if fr == "Bank" && t.hasPrefix("Loan back on track at ") { return .loanOnTrack }
         if fr == "Your lenders" { return .lendersWantCash }
         if fr == "Tax office" && (t == "Your year-end tax settlement may be more than your cash" || t.hasPrefix("Tax bill of ")) { return .yearEndTax }
-        if fr == "Your bank" && t.hasPrefix("Account frozen at ") { return .accountFrozen }
+        if fr == "Your bank" && t.hasPrefix("Account frozen") { return .accountFrozen }
         if t.hasPrefix("Payroll short at ") { return .payrollShort }
         if t == "Your credit rating has been cut" { return .creditRatingCut }
         if fr == "Your broker" { return .marketCrashWarning }

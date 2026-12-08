@@ -154,7 +154,7 @@ struct BrandPayerMenu: View {
     private var list: some View {
         VStack(spacing: MB.Space.xs) {
             ForEach(choices) { (choice: BrandPayer) in
-                MBChoiceRow(title: choice.name, subtitle: subtitle(choice), trailing: cashText(choice), selected: choice.id == selected) {
+                MBChoiceRow(title: choice.name, subtitle: subtitle(choice), selected: choice.id == selected) {
                     pick(choice)
                 }
                 .opacity(choice.shortBy > 0 ? 0.5 : 1)
@@ -166,21 +166,17 @@ struct BrandPayerMenu: View {
         .padding(.horizontal, MB.Space.page)
     }
 
-    private func cashText(_ choice: BrandPayer) -> String {
-        MBReceiptMoney.currency(choice.currencyCode, store)?.short(choice.cash) ?? ""
-    }
-
     private func subtitle(_ choice: BrandPayer) -> String {
         guard let currency = MBReceiptMoney.currency(choice.currencyCode, store) else { return "" }
-        if choice.shortBy > 0 { return "Needs " + currency.short(choice.shortBy) + " more" }
-        return abs(choice.after - choice.cash) > 0.5 ? "After " + currency.short(choice.after) : ""
+        if choice.shortBy > 0 { return "Your account needs " + currency.short(choice.shortBy) + " more" }
+        return abs(choice.after - choice.cash) > 0.5 ? "Your account after: " + currency.short(choice.after) : ""
     }
 
     private func pick(_ choice: BrandPayer) {
         if choice.shortBy > 0 {
             MBSound.play(.refuse)
             if let currency = MBReceiptMoney.currency(choice.currencyCode, store) {
-                store.show(choice.name + " needs " + currency.short(choice.shortBy) + " more", tone: "warn")
+                store.show("Your account needs " + currency.short(choice.shortBy) + " more", tone: "warn")
             }
             return
         }

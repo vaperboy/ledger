@@ -86,7 +86,7 @@ struct GroupEntityMoney: View {
             HStack {
                 Text("Profit and loss").mbText(.cardTitle, color: MB.ink)
                 Spacer(minLength: MB.Space.s)
-                MBInfoButton(title: "Profit and loss", text: "Every cost and every sale goes through your own account. There is no separate company money.")
+                MBInfoButton(title: "Profit and loss", text: "Every cost and every sale goes through your one account. There is no separate company money.")
             }
             MBFigureGrid(items: [
                 MBFigureItem(label: "Profit this year", value: cur.short(s.profit, signed: true), tint: s.profit >= 0 ? MB.gain : MB.loss),
@@ -169,7 +169,7 @@ struct DividendPolicySheet: View {
 
     private func blurb(_ p: String) -> String {
         switch p {
-        case "none": return "Keep all profit in the company; no dividend."
+        case "none": return "No dividend: partners get no payout."
         case "low": return "Once a quarter, a quarter of the quarter's profit goes to the owners."
         case "mid": return "Once a quarter, half of the quarter's profit goes to the owners."
         default: return "Once a quarter, most of the quarter's profit goes to the owners."

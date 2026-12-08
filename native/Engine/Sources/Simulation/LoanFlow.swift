@@ -105,16 +105,11 @@ public extension GameEngine {
                 conditions.append("This loan is the company's: you are not personally liable unless you sign a guarantee.")
             }
         }
-        var accounts: [LoanPayoutAccount] = []
-        if let c = companyID.flatMap({ state.company($0) }) {
-            accounts.append(LoanPayoutAccount(id: .current, name: c.name + " account", balance: c.cash))
-        } else {
-            accounts.append(LoanPayoutAccount(id: .current, name: "Your account", balance: state.cash))
-        }
+        let accounts: [LoanPayoutAccount] = [LoanPayoutAccount(id: .current, name: "Your account", balance: state.cash)]
         return LoanAssessment(kind: kind, companyID: companyID, borrowerName: borrower, approved: approved, refusal: refusal, minimum: minimum, maximum: atMax,
                               creditBand: offer.creditBand, yearlyRate: probe.yearlyRate, feeRate: probe.feeRate, termOptions: terms, defaultTermMonths: defaultTerm,
                               examplesAtMaximum: examples, conditions: conditions, payoutAccounts: accounts, personalGuarantee: guarantee,
-                              requiredPapers: kind == "cons" ? ["Full name", "Proof of income"] : ["Full name", "Company papers (registration or accounts)"])
+                              requiredPapers: kind == "cons" ? ["Full name", "Proof of income"] : ["Full name", "Company papers (registration or annual report)"])
     }
 
     @discardableResult
