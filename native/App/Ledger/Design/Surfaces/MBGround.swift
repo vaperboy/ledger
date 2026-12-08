@@ -61,8 +61,8 @@ struct MBGround: View {
 
     private var screenArt: SeasonReward? {
         if background == nil, let companyBackdrop { return companyBackdrop }
-        let item = background ?? equippedBackground ?? EquippedCosmetics.screenBackground
-        guard let item, let r = SeasonRewards.item(item.id) else { return nil }
+        let item: MBSkinItem = background ?? equippedBackground ?? EquippedCosmetics.screenBackground
+        guard let r = SeasonRewards.item(item.id) else { return nil }
         #if canImport(UIKit)
         if item.id == MBSkinCatalog.defaultBackground.id && CosmeticArt.tallSource(r) == nil { return nil }
         #endif
