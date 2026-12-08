@@ -9,9 +9,11 @@ struct MBOrb: View {
     var ring: Double? = nil
     var segments: Int = 7
     var badge: Int = 0
+    var busy: Bool = false
     let action: () -> Void
 
     @Environment(\.dynamicTypeSize) private var type
+    @Environment(\.ledgerReduceMotion) private var reduceMotion
 
     var body: some View {
         Button(action: action) {
@@ -39,8 +41,8 @@ struct MBOrb: View {
         ZStack {
             Circle().fill(MB.orbFace)
             Circle().strokeBorder(MB.orbRim, lineWidth: 1.2)
-            if let ring { dial(ring) }
-            MBIconView(icon, size: 22, color: MB.orbFill)
+            if busy { spinner } else if let ring { dial(ring) }
+            MBIconView(busy ? .hourglass : icon, size: 22, color: MB.orbFill)
         }
         .frame(width: Self.size, height: Self.size)
         .mbLift(.action)
@@ -53,6 +55,21 @@ struct MBOrb: View {
                 }
             }
         }
+    }
+
+    private var spinner: some View {
+        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: reduceMotion)) { (context: TimelineViewDefaultContext) in
+            let turn: Double = context.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 1.1) / 1.1
+            ZStack {
+                Circle().stroke(MB.orbTrack, lineWidth: 3)
+                Circle().trim(from: 0, to: 0.28)
+                    .stroke(MB.orbFill, style: StrokeStyle(lineWidth: 3, lineCap: .round))
+                    .rotationEffect(.degrees(reduceMotion ? 0 : turn * 360))
+            }
+            .rotationEffect(.degrees(-90))
+            .padding(6)
+        }
+        .accessibilityHidden(true)
     }
 
     private func dial(_ value: Double) -> some View {

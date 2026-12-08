@@ -94,13 +94,14 @@ struct MBRecapStage: View {
                         MBRecapGrid(cards: summary.cards, currency: currency, onFlare: onFlare)
                     }
                     if cardsIn { chapters }
-                    foot
+                    if cardsIn, let day = summary.day { dayChapter(day) }
                 }
                 .padding(.horizontal, MB.Space.page)
                 .padding(.top, MB.Space.xxl)
-                .padding(.bottom, MB.Space.xxl)
+                .padding(.bottom, MB.Space.l)
             }
             .scrollIndicators(.hidden)
+            .safeAreaInset(edge: .bottom, spacing: 0) { foot }
             .onScrollGeometryChange(for: Bool.self) { (g: ScrollGeometry) -> Bool in
                 g.contentSize.height > g.containerSize.height && g.contentOffset.y > g.contentSize.height - g.containerSize.height + 80
             } action: { (_: Bool, over: Bool) in
@@ -173,6 +174,21 @@ struct MBRecapStage: View {
         if let annual = summary.annual {
             AnnualReportBook(summary: annual, currency: currency)
         }
+    }
+
+    private func dayChapter(_ day: DayReportSummary) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.m) {
+            heading(day.title)
+            Text(day.headline).mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+            VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                Text("Profit that day").mbText(.cardTitle, color: MB.ink)
+                MBMoney(amount: day.report.profit, currency: currency, role: .cardFigure, kind: .change)
+            }
+            .accessibilityElement(children: .combine)
+            DayReportSections(summary: day, currency: currency)
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("recap-day")
     }
 
     private func heading(_ text: String) -> some View {
@@ -275,7 +291,10 @@ struct MBRecapStage: View {
                 .accessibilityIdentifier("report-continue")
             Text("or swipe up to finish").mbText(.micro, color: MB.inkFaint)
         }
+        .padding(.horizontal, MB.Space.page)
+        .padding(.vertical, MB.Space.m)
         .frame(maxWidth: .infinity)
+        .background(MB.groundDeep.ignoresSafeArea())
         .opacity(cardsIn ? 1 : 0)
     }
 

@@ -37,9 +37,9 @@ struct DayResultBrief {
 
     static func key(_ e: GameEngine) -> String { GameStore.saveID(e.state) + ".\(e.state.week).\(e.state.day)" }
 
-    private static func shownDay(_ e: GameEngine) -> Int { e.state.day == 0 ? 7 : e.state.day }
+    static func shownDay(_ e: GameEngine) -> Int { e.state.day == 0 ? 7 : e.state.day }
 
-    private static func playedDate(_ e: GameEngine) -> String {
+    static func playedDate(_ e: GameEngine) -> String {
         let d = GameCalendar.date(week: e.state.week, dayOffset: e.state.day - 1)
         return "\(d.day) \(GameCalendar.monthNames[d.month])"
     }

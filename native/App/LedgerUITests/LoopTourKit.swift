@@ -270,6 +270,15 @@ class LoopTourCase: XCTestCase {
             record(false, "\(label): result closes", "still up after \(text(LoopBudget.resultGone))")
             return nil
         }
+        let report: XCUIElement = element("day-report")
+        if waitFor("\(label): the day report opens", within: LoopBudget.result, report: false, { report.exists }) != nil {
+            shot("\(label)-report")
+            app.buttons["report-continue"].tap()
+            let gone: Bool = waitFor("\(label): the day report closes", within: LoopBudget.result, report: false) { !report.exists } != nil
+            record(gone, "\(label): the day report closes back to Home", gone ? "" : "day-report still up")
+        } else {
+            note("\(label): no day report")
+        }
         let after: String = customersFigure(today) ?? ""
         record(today.exists && after.contains(where: { $0.isNumber }), "\(label): the day's result stays on Home", today.exists ? after : "no day-today card")
         let flashed: Bool = first.hasPrefix("0") && !(before?.hasPrefix("0") ?? false) && !after.hasPrefix("0")

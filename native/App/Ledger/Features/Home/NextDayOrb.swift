@@ -7,15 +7,17 @@ struct NextDayOrb: View {
 
     private var summary: NextDayBarSummary { model.summary }
     private var current: Int { max(1, min(7, summary.day)) }
+    private var running: Bool { store.isDayTurning || store.isAdvancing }
+    private var title: String { running ? "Day running" : summary.title }
 
     var body: some View {
-        MBOrb(icon: summary.hold == nil ? .play : .warning, title: summary.title,
-              ring: (Double(current - 1) + player.dialProgress) / 7, action: tap)
-            .disabled(store.isDayTurning || summary.gameOver)
+        MBOrb(icon: summary.hold == nil ? .play : .warning, title: title,
+              ring: (Double(current - 1) + player.dialProgress) / 7, busy: running, action: tap)
+            .disabled(running || summary.gameOver)
             .opacity(summary.gameOver ? 0.4 : 1)
             .coachAnchor(.nextDay)
-            .accessibilityLabel(summary.title)
-            .accessibilityValue(summary.subtitle)
+            .accessibilityLabel(title)
+            .accessibilityValue(running ? "Day \(current) of 7 in progress" : summary.subtitle)
             .accessibilityIdentifier("next-day")
             .dayTurnTracking(player: player, model: model)
     }

@@ -34,7 +34,7 @@ extension GameStore {
     }
 
     var shownDecision: DecisionPopupItem? {
-        guard !isAdvancing, !isDayTurning, recap == nil, awayReport == nil, events.stage == nil, let e = engine else { return nil }
+        guard !isAdvancing, !isDayTurning, recap == nil, dayReport == nil, awayReport == nil, events.stage == nil, let e = engine else { return nil }
         return decisionQueue.first { (item: DecisionPopupItem) -> Bool in
             switch item {
             case .offer: return e.dayOffer != nil
@@ -55,6 +55,6 @@ extension GameStore {
 
 extension GameStore {
     var popupOpen: Bool {
-        reportSheet != nil || dailySheet != nil || errorText != nil || events.stage != nil
+        reportSheet != nil || dailySheet != nil || dayReport != nil || errorText != nil || events.stage != nil
     }
 }
