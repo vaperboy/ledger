@@ -181,6 +181,7 @@ extension GameStore {
         }
         let showsRecap: Bool = recap != nil
         turnPayload = nil
+        queueDayDecisions()
         let work = idleWork
         idleWork = []
         for w in work { w() }
@@ -197,13 +198,9 @@ extension GameStore {
     }
 
     func settleDayOffer(take: Bool) {
-        guard let offer = engine?.dayOffer else {
-            dayResult.close()
-            return
-        }
+        guard let offer = engine?.dayOffer else { return }
         let line: String? = act { (e: inout GameEngine) -> String? in e.answerDayOffer(take: take) } ?? nil
         if let line { postSource(.notice(title: offer.title, text: line, tone: "good", link: nil)) }
-        dayResult.close()
     }
 
     func settleOpenOffer() {

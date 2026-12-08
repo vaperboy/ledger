@@ -11,6 +11,7 @@ struct PopupLayer: View {
         Color.clear
             .allowsHitTesting(false)
             .groupReviewPopup(store)
+            .decisionPopup(store)
     }
 }
 

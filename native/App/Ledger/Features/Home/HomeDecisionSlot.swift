@@ -18,7 +18,7 @@ struct HomeDecisionSlot: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            if let shown, !store.isDayTurning {
+            if let shown, !store.isDayTurning, store.shownDecision != .message(shown.id) {
                 HomeDecisionCard(summary: shown, board: board, currencyCode: store.engine?.homeCurrency.country.currencyCode ?? "",
                                  onOpen: { sheetID = shown.id })
             }
