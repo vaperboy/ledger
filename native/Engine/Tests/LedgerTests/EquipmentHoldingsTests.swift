@@ -51,10 +51,12 @@ final class EquipmentHoldingsTests: XCTestCase {
         var other = 0
         e.update { s, _, ctx in
             _ = ctx
-            let ref = s.holdings.used(by: id, kind: .equipment).first { $0.detail["line"]?.string == line }!.ref
-            try? s.holdings.unassign(ref)
+            let refs = s.holdings.used(by: id, kind: .equipment).filter { $0.detail["line"]?.string == line }.map(\.ref)
             other = s.makeID()
-            try? s.holdings.assign(ref, toBusiness: other)
+            for ref in refs {
+                try? s.holdings.unassign(ref)
+                try? s.holdings.assign(ref, toBusiness: other)
+            }
         }
         XCTAssertEqual(e.state.equipmentRecords(of: other)[line]["n"].double, Double(units))
         XCTAssertTrue(e.state.equipmentRecords(of: id)[line].isNull)

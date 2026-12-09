@@ -16,6 +16,13 @@ public enum MarketError: Error, Equatable, Sendable {
     case rentNotDue
     case evictionNotAllowed
     case leaseNotHeldBySeller
+    case notOwned
+    case assetNotIdle
+    case notEnoughStock
+    case securedAsset
+    case inTransit
+    case noValue
+    case unknownModel
 }
 
 public enum ListingProblem: Equatable, Sendable {

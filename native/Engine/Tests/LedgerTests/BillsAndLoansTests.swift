@@ -92,7 +92,7 @@ final class BillsAndLoansTests: XCTestCase {
         l.margin = 0.04; l.termMonths = 60; l.startWeek = s.week; l.monthlyPayment = 25_000
         if let businessID {
             let ref = AssetRef(kind: .equipment, id: s.makeID())
-            try? s.holdings.add(HoldingRecord(ref: ref, owner: s.playerOwner, usedBy: businessID, detail: ["rec": .object(["bv": .number(balance)])]))
+            try? s.holdings.add(HoldingRecord(ref: ref, owner: s.playerOwner, usedBy: businessID, detail: ["mbv": .number(balance)]))
             l.security = ref
         }
         s.loans.append(l)

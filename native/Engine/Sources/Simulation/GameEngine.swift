@@ -251,6 +251,7 @@ public struct GameEngine: Sendable {
         if let from = state.rest[StateKey.weekWorkedOutUntil], !from.isNull, state.week < from.int { return }
         let day = state.day
         state.transient.simulatingWeek = true
+        PlayerMarketWeek.arrive(&state)
         runCompanyModels(day: day)
         runWorldProcesses(day: day)
         state.transient.simulatingWeek = false
@@ -290,6 +291,7 @@ public struct GameEngine: Sendable {
             MarketEvents.weekly(&state, data: data)
             Marketplace.weekly(&state)
             PlayerInventory.weekly(&state)
+            PlayerMarketWeek.run(&state, data: data)
         case 1:
             WorldWeek.competitors(&state, data: data)
             FootballModel.leaguesWeek(&state, data: data)

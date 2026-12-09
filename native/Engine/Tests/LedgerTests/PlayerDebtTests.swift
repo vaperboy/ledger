@@ -38,7 +38,7 @@ final class PlayerDebtTests: XCTestCase {
 
     @discardableResult
     private func addIdleMachine(_ s: inout GameState, value: Double) -> AssetRef {
-        s.addHolding(.equipment, owner: s.playerOwner, detail: ["rec": .object(["bv": .number(value)])])
+        s.addHolding(.equipment, owner: s.playerOwner, detail: ["mbv": .number(value)])
     }
 
     @discardableResult

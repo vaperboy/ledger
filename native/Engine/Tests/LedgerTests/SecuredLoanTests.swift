@@ -14,7 +14,7 @@ final class SecuredLoanTests: XCTestCase {
         e.update { s, _, _ in
             s.loans.removeAll(); s.credit = 90
             try? s.holdings.add(HoldingRecord(ref: building, owner: s.playerOwner, detail: ["value": .number(2_000_000), "insured": .bool(true)]))
-            try? s.holdings.add(HoldingRecord(ref: machine, owner: s.playerOwner, usedBy: nil, detail: ["line": .string("oven"), "rec": .object(["bv": .number(100_000)])]))
+            try? s.holdings.add(HoldingRecord(ref: machine, owner: s.playerOwner, usedBy: nil, detail: ["line": .string("oven"), "mbv": .number(100_000)]))
             try? s.holdings.add(HoldingRecord(ref: van, owner: s.playerOwner, detail: ["bv": .number(50_000)]))
         }
         return e

@@ -2,6 +2,7 @@ public struct Holdings: Equatable, Sendable {
     public private(set) var records: [HoldingRecord] = []
     private var positions: [AssetRef: Int] = [:]
     private var usersByBusiness: [Int: [Int]] = [:]
+    private var positionsByOwner: [OwnerRef: [Int]] = [:]
 
     public init() {}
 
@@ -20,6 +21,10 @@ public struct Holdings: Equatable, Sendable {
         positions[ref] != nil
     }
 
+    func ownedRecords(by owner: OwnerRef) -> [HoldingRecord] {
+        (positionsByOwner[owner] ?? []).map { records[$0] }
+    }
+
     func usedRecords(by businessID: Int) -> [HoldingRecord] {
         (usersByBusiness[businessID] ?? []).map { records[$0] }
     }
@@ -28,6 +33,7 @@ public struct Holdings: Equatable, Sendable {
         guard !contains(record.ref) else { throw HoldingsError.alreadyHeld(record.ref) }
         records.append(record)
         positions[record.ref] = records.count - 1
+        positionsByOwner[record.owner, default: []].append(records.count - 1)
         if let business = record.usedBy { usersByBusiness[business, default: []].append(records.count - 1) }
     }
 
@@ -61,15 +67,18 @@ public struct Holdings: Equatable, Sendable {
     private mutating func update(_ ref: AssetRef, _ change: (inout HoldingRecord) -> Void) throws {
         guard let index = positions[ref] else { throw HoldingsError.unknownAsset(ref) }
         let before = records[index].usedBy
+        let owner = records[index].owner
         change(&records[index])
-        if records[index].usedBy != before { reindex() }
+        if records[index].usedBy != before || records[index].owner != owner { reindex() }
     }
 
     private mutating func reindex() {
         positions.removeAll(keepingCapacity: true)
         usersByBusiness.removeAll(keepingCapacity: true)
+        positionsByOwner.removeAll(keepingCapacity: true)
         for (i, r) in records.enumerated() {
             positions[r.ref] = i
+            positionsByOwner[r.owner, default: []].append(i)
             if let business = r.usedBy { usersByBusiness[business, default: []].append(i) }
         }
     }

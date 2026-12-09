@@ -21,13 +21,17 @@ public struct CountryMarketView: Equatable, Sendable {
     public var listings: [Listing]
     public var goods: [GoodID: GoodMarketInfo]
     public var kindReferencePrices: [ListingKind: Double]
+    public var listingReferences: [Int: Double]
+    public var assetReferences: [AssetRef: Double]
 
-    public init(countryCode: String, today: Int, listings: [Listing], goods: [GoodMarketInfo], kindReferencePrices: [ListingKind: Double] = [:]) {
+    public init(countryCode: String, today: Int, listings: [Listing], goods: [GoodMarketInfo], kindReferencePrices: [ListingKind: Double] = [:], listingReferences: [Int: Double] = [:], assetReferences: [AssetRef: Double] = [:]) {
         self.countryCode = countryCode
         self.today = today
         self.listings = listings
         self.goods = Dictionary(goods.map { ($0.good, $0) }, uniquingKeysWith: { first, _ in first })
         self.kindReferencePrices = kindReferencePrices
+        self.listingReferences = listingReferences
+        self.assetReferences = assetReferences
     }
 
     public var liveListings: [Listing] {
@@ -43,7 +47,12 @@ public struct CountryMarketView: Equatable, Sendable {
         return sortedGoods.filter { $0.isEssential && !offered.contains($0.good) }.map(\.good)
     }
 
+    public func reference(forAsset asset: AssetRef, kind: ListingKind) -> Double? {
+        assetReferences[asset] ?? kindReferencePrices[kind]
+    }
+
     public func reference(for listing: Listing) -> Double? {
+        if let own = listingReferences[listing.id] { return own }
         if listing.kind == .goods, let good = listing.good { return goods[good]?.referencePrice }
         return kindReferencePrices[listing.kind]
     }

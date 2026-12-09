@@ -593,7 +593,6 @@ public enum EquipmentMarket {
     @discardableResult
     public static func sellUnit(_ s: inout GameState, companyID: Int, equipmentID: String, unitID: Int) -> Double {
         guard let i = s.companyIndex(companyID) else { return 0 }
-        EquipmentUnits.ensureUnits(&s, companyIndex: i, equipmentID: equipmentID)
         var eq = s.equipmentRecords(of: s.companies[i].id)
         var list = s.equipmentUnits(of: s.companies[i].id)[equipmentID].array
         guard !eq[equipmentID].isNull, let at = list.firstIndex(where: { $0["u"].int == unitID }) else { return 0 }
@@ -610,7 +609,7 @@ public enum EquipmentMarket {
         var units = s.equipmentUnits(of: s.companies[i].id)
         if r["n"].double - 1 <= 0 { eq = .object(eq.object.filter { $0.key != equipmentID }); units = EquipmentUnits.removing(units, equipmentID) }
         else { units[equipmentID] = .array(list) }
-        s.setEquipmentRecords(eq, for: s.companies[i].id); s.setEquipmentUnits(units, for: s.companies[i].id)
+        s.setEquipmentUnits(units, for: s.companies[i].id); s.setEquipmentRecords(eq, for: s.companies[i].id)
         if r["n"].double - 1 > 0 { EquipmentUnits.syncCondition(&s, companyIndex: i, equipmentID: equipmentID) }
         if bvU > val { Payments.book(&s, companyID: companyID, category: "loss", amount: bvU - val) }
         if val > 0 { Payments.companyReceives(&s, companyID: companyID, amount: val, category: nil, label: "Sold used \(equipmentID)") }

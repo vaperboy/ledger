@@ -24,7 +24,6 @@ public enum EquipmentWarranty {
             list[k]["down"] = .number(days)
             s.setVehicles(list, for: s.companies[i].id)
         } else {
-            EquipmentUnits.ensureUnits(&s, companyIndex: i, equipmentID: spec.id)
             var units = s.equipmentUnits(of: s.companies[i].id)
             var list = units[spec.id].array
             guard let k = list.firstIndex(where: { $0["down"].double == 0 }), covered(list[k], s.week) else { return false }

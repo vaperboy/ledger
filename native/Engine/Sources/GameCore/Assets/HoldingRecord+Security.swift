@@ -12,7 +12,7 @@ extension HoldingRecord {
     public var securityValue: Double {
         switch ref.kind {
         case .building: return (detail["value"]?.double ?? 0).finiteOrZero
-        case .equipment: return (detail["rec"]?["bv"].double ?? 0).finiteOrZero
+        case .equipment: return (detail["mbv"]?.double ?? 0).finiteOrZero
         case .vehicle: return (detail["bv"]?.double ?? 0).finiteOrZero
         default: return 0
         }

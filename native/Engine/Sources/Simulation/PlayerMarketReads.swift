@@ -1,0 +1,116 @@
+import Foundation
+import GameCore
+import Businesses
+import PlayerMarket
+
+public struct MarketListingRow: Equatable, Sendable, Identifiable {
+    public var id: Int
+    public var kind: ListingKind
+    public var countryCode: String
+    public var title: String
+    public var isMine: Bool
+    public var sellerName: String
+    public var quantity: Int
+    public var unitPrice: Double
+    public var totalPrice: Double
+    public var referencePrice: Double
+    public var lowestPrice: Double
+    public var highestPrice: Double
+    public var daysLeft: Int
+    public var leaseTermMonths: Int?
+    public var ageYears: Int
+}
+
+public struct MarketReferenceBand: Equatable, Sendable {
+    public var referencePrice: Double
+    public var lowestPrice: Double
+    public var highestPrice: Double
+    public var fromTrades: Bool
+}
+
+public extension GameEngine {
+    func marketListings(kind: ListingKind, countryCode: String? = nil) -> [MarketListingRow] {
+        let catalog = MarketCatalog(state: state, data: data)
+        let world = state.marketWorld
+        let today = state.marketToday
+        return world.market.listings
+            .filter { $0.kind == kind && $0.isLive(on: today) && (countryCode == nil || $0.countryCode == countryCode) }
+            .compactMap { state.marketRow($0, world: world, catalog: catalog) }
+            .sorted { ($0.unitPrice, $0.id) < ($1.unitPrice, $1.id) }
+    }
+
+    func myMarketListings() -> [MarketListingRow] {
+        let catalog = MarketCatalog(state: state, data: data)
+        let world = state.marketWorld
+        let today = state.marketToday
+        return world.market.listings
+            .filter { $0.seller == state.playerOwner && $0.isLive(on: today) }
+            .compactMap { state.marketRow($0, world: world, catalog: catalog) }
+            .sorted { $0.id < $1.id }
+    }
+
+    func marketReference(good: GoodID, countryCode: String) -> MarketReferenceBand? {
+        guard let base = MarketCatalog(state: state, data: data).goodBase(good, countryCode: countryCode) else { return nil }
+        return state.referenceBand(.good(good), countryCode: countryCode, base: base, ageYears: 0)
+    }
+
+    func marketReference(machineModel: String, ageYears: Int, countryCode: String) -> MarketReferenceBand? {
+        guard let base = MarketCatalog(state: state, data: data).modelBase(machineModel, countryCode: countryCode) else { return nil }
+        return state.referenceBand(.model(machineModel), countryCode: countryCode, base: base, ageYears: ageYears)
+    }
+
+    func marketReference(asset: AssetRef, rent: Bool = false) -> MarketReferenceBand? {
+        let value = state.marketAssetValue(asset)
+        guard value > 0 else { return nil }
+        let base = rent ? CentRounding.cents(value * MarketCatalog.fairRentShare) : value
+        return MarketReferenceBand(referencePrice: base, lowestPrice: base * PriceBand.lowerFactor, highestPrice: base * PriceBand.upperFactor, fromTrades: false)
+    }
+
+    func marketTradeHistory(good: GoodID, countryCode: String) -> [TradeRecord] {
+        state.marketWorld.market.trades.filter { $0.countryCode == countryCode && $0.subject == .good(good) }
+    }
+
+    func marketNotices() -> [MarketNotice] {
+        state.marketWorld.notices.filter { $0.recipient == state.playerOwner }
+    }
+
+    var computerPlayerCount: Int { Set(state.holdings.records.compactMap { record -> String? in
+        if case .player(let id) = record.owner, id.hasPrefix("cp-") { return id }
+        return nil
+    }).count }
+}
+
+extension GameState {
+    func referenceBand(_ subject: ReferenceSubject, countryCode: String, base: Double, ageYears: Int) -> MarketReferenceBand {
+        let world = marketWorld
+        let reference = CentRounding.cents(world.market.referencePrice(countryCode: countryCode, subject: subject, basePrice: base, ageYears: ageYears))
+        let recent = world.market.trades.filter { $0.countryCode == countryCode && $0.subject == subject }.count
+        return MarketReferenceBand(referencePrice: reference, lowestPrice: reference * PriceBand.lowerFactor, highestPrice: reference * PriceBand.upperFactor, fromTrades: recent >= ReferencePrice.minimumTrades)
+    }
+
+    func marketRow(_ listing: Listing, world: MarketWorld, catalog: MarketCatalog) -> MarketListingRow? {
+        guard let base = marketBasePrice(of: listing, catalog: catalog) else { return nil }
+        let reference = world.market.bandReference(for: listing, basePrice: base)
+        let range = PriceBand.range(reference: reference)
+        return MarketListingRow(id: listing.id, kind: listing.kind, countryCode: listing.countryCode, title: marketTitle(listing, world: world, catalog: catalog), isMine: listing.seller == playerOwner,
+                                sellerName: marketSellerName(listing.seller, catalog: catalog), quantity: listing.quantity, unitPrice: listing.unitPrice, totalPrice: listing.totalPrice,
+                                referencePrice: reference, lowestPrice: range.lowerBound, highestPrice: range.upperBound, daysLeft: max(0, listing.expiresOnDay - marketToday),
+                                leaseTermMonths: listing.leaseTermMonths, ageYears: listing.ageYears)
+    }
+
+    private func marketTitle(_ listing: Listing, world: MarketWorld, catalog: MarketCatalog) -> String {
+        switch listing.kind {
+        case .goods: return listing.good.flatMap { catalog.production.good($0)?.name } ?? "Goods"
+        case .equipmentOrVehicle: return listing.good.map { catalog.modelName($0.rawValue) } ?? "Machine"
+        case .buildingForSale, .buildingForRent, .plot:
+            return listing.assets.first.flatMap { holdings.record($0)?.detail[BuildingDetail.title]?.string } ?? "Property"
+        case .wholeBusiness:
+            return world.businessListings[listing.id].flatMap { company($0)?.name } ?? "A business"
+        }
+    }
+
+    private func marketSellerName(_ owner: OwnerRef, catalog: MarketCatalog) -> String {
+        if owner == playerOwner { return player.name }
+        return ComputerLandlords.displayName(owner, countries: catalog.data.countries)
+    }
+}

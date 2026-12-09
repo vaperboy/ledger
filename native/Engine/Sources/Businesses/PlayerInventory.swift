@@ -344,8 +344,7 @@ public enum PlayerInventory {
     }
 
     public static func takeUnit(_ s: inout GameState, companyID: Int, equipmentID: String, unitID: Int, name: String, data: GameData) -> InventoryResult {
-        guard let i0 = s.companyIndex(companyID) else { return .refused("That company is gone.") }
-        EquipmentUnits.ensureUnits(&s, companyIndex: i0, equipmentID: equipmentID)
+        guard s.companyIndex(companyID) != nil else { return .refused("That company is gone.") }
         if let why = canMoveUnit(s, companyID: companyID, equipmentID: equipmentID, unitID: unitID) { return .refused(why) }
         guard items(s).count < maxItems else { return .refused("Your inventory is full.") }
         guard let co = s.company(companyID), let u = s.equipmentUnits(of: co.id)[equipmentID].array.first(where: { $0["u"].int == unitID }) else { return .refused("That machine is gone.") }

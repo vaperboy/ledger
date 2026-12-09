@@ -10,4 +10,5 @@ public struct Delivery: Equatable, Codable, Sendable {
     public var assets: [AssetRef]
     public var shippingCost: Double
     public var arrivesOnDay: Int
+    public var unitCost: Double = 0
 }
