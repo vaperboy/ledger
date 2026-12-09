@@ -32,7 +32,7 @@ public enum MarketResearch {
     public static func options(_ s: GameState, companyID: Int, data: GameData) -> [ResearchOption] {
         guard let co = s.company(companyID), co.status == .open, data.catalog[co.type] != nil else { return [] }
         let cur = World(state: s, data: data).currency(co)
-        let advisor = NewItemOptions.hasAdvisor(co)
+        let advisor = NewItemOptions.hasAdvisor(s, co)
         let scale = max(1, co.size.squareRoot())
         return catalog.map { c in
             let cost = (cur.scaledPrice(c.3 * 100) * scale).rounded()

@@ -100,10 +100,10 @@ public enum ChainBranches {
         for c in sis {
             guard let bd = data.catalog[c.type] else { continue }
             for r in CompanySetup.standardStaff(bd, size: c.size) { gap[c.id, default: [:]][r.role, default: 0] += r.count }
-            for m in c.staff { gap[c.id, default: [:]][m.role, default: 0] -= 1 }
+            for m in s.staff(of: c) { gap[c.id, default: [:]][m.role, default: 0] -= 1 }
         }
         var out: [Transfer] = []
-        for m in co.staff {
+        for m in s.staff(of: co) {
             guard let to = sis.first(where: { (gap[$0.id]?[m.role] ?? 0) > 0 }) else { continue }
             gap[to.id, default: [:]][m.role, default: 0] -= 1
             out.append(Transfer(staffID: m.id, name: s.people[m.id]?.name ?? "A team member", role: m.role, toStoreID: to.id, toStoreName: to.name))
@@ -117,11 +117,11 @@ public enum ChainBranches {
         let rented = prem["m2"].double > 0 && !prem["owned"].bool
         let moves = transfers(s, co, data: data)
         let moving = Set(moves.map { $0.staffID })
-        let going = co.staff.filter { !moving.contains($0.id) }
+        let going = s.staff(of: co).filter { !moving.contains($0.id) }
         var pay = going.reduce(0) { $0 + (Dismissal.quote(s, companyID: co.id, staffID: $1.id, reason: .redundancy, data: data)?.total ?? 0) }
         if let mid = co.managerID {
             let hired = co.value(CompanyKey.managerStartWeek).isNull ? Double(s.week - 52) : co.num(CompanyKey.managerStartWeek)
-            pay += Dismissal.quote(World(state: s, data: data), co, monthlyWage: co.managerMonthlyWage, tenureWeeks: Double(s.week) - hired, reason: .redundancy).total
+            pay += Dismissal.quote(World(state: s, data: data), co, monthlyWage: s.managerWage(ofBusiness: co.id), tenureWeeks: Double(s.week) - hired, reason: .redundancy).total
         }
         let eq = s.equipmentRecords(of: co.id).object
         return ClosurePlan(storeID: co.id, storeName: co.name, receiverID: to.id, receiverName: to.name,
@@ -144,7 +144,7 @@ public enum ChainBranches {
         if let r = refusal(s, co) { return .failure(r) }
         guard let plan = closurePlan(s, storeID: storeID, data: data), s.companyIndex(plan.receiverID) != nil else { return .failure(.notABranch) }
         for t in plan.transfers { _ = moveWorker(&s, staffID: t.staffID, from: storeID, to: t.toStoreID) }
-        for m in s.company(storeID)?.staff ?? [] { Dismissal.dismiss(&s, companyID: storeID, staffID: m.id, reason: .redundancy, data: data) }
+        for m in s.staff(ofBusiness: storeID) { Dismissal.dismiss(&s, companyID: storeID, staffID: m.id, reason: .redundancy, data: data) }
         for _ in 0..<3 where s.company(storeID)?.managerID != nil { Dismissal.dismissManager(&s, companyID: storeID, reason: .redundancy, data: data) }
         guard let i = s.companyIndex(storeID) else { return .failure(.notABranch) }
         let prem = s.companies[i].value(CompanyKey.premises)
@@ -173,9 +173,9 @@ public enum ChainBranches {
 
     @discardableResult
     static func moveWorker(_ s: inout GameState, staffID: Int, from a: Int, to b: Int) -> Bool {
-        guard let ia = s.companyIndex(a), let ib = s.companyIndex(b), let m = s.companies[ia].staff.first(where: { $0.id == staffID }) else { return false }
-        s.companies[ia].staff = s.companies[ia].staff.filter { $0.id != staffID }
-        s.companies[ib].staff = s.companies[ib].staff + [m]
+        guard let ia = s.companyIndex(a), let ib = s.companyIndex(b), let m = s[staffAt: ia].first(where: { $0.id == staffID }) else { return false }
+        s[staffAt: ia] = s[staffAt: ia].filter { $0.id != staffID }
+        s[staffAt: ib] = s[staffAt: ib] + [m]
         if var p = s.people[staffID] { p.employerID = b; s.people[staffID] = p }
         return true
     }
@@ -205,16 +205,15 @@ public enum ChainBranches {
         let cur = World(state: s, data: data).currency(co)
         let price = max(0, cur.roundedStep((earns ? assets : assets * 0.6) + customers, about: 1000))
         return SaleQuote(storeID: co.id, storeName: co.name, receiverID: to.id, receiverName: to.name, yearlyRevenue: jsRound(rev), yearlyProfit: jsRound(prof),
-                         assets: jsRound(assets), customers: jsRound(customers), price: price, staffGoing: co.staff.count + (co.managerID != nil ? 1 : 0))
+                         assets: jsRound(assets), customers: jsRound(customers), price: price, staffGoing: s.staff(of: co).count + (co.managerID != nil ? 1 : 0))
     }
 
     public static func sell(_ s: inout GameState, storeID: Int, data: GameData) -> Result<SaleQuote, Refusal> {
         guard let co = s.company(storeID) else { return .failure(.notABranch) }
         if let r = refusal(s, co) { return .failure(r) }
         guard let q = saleQuote(s, storeID: storeID, data: data), let i = s.companyIndex(storeID) else { return .failure(.notABranch) }
-        for m in s.companies[i].staff { if var p = s.people[m.id] { p.employerID = 0; s.people[m.id] = p } }
-        if let mid = s.companies[i].managerID, var p = s.people[mid] { p.employerID = 0; s.people[mid] = p }
-        s.companies[i].staff = []
+        s.moveContracts(from: storeID, to: q.receiverID)
+        s.endContracts(ofBusiness: storeID)
         ManagerModel.stepDown(&s, i)
         s.companies[i].set("prem", .null)
         s.releaseEquipmentAndVehicles(of: storeID)

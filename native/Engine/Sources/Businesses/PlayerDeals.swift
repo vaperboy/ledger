@@ -271,7 +271,7 @@ public enum PlayerDeals {
         guard let co = s.company(companyID), co.status.isLive, let until = playerListingUntil(s, companyID: companyID), until >= today(s) else { return nil }
         let rev = (co.activity.year["rev"] ?? 0) > 0 ? co.activity.year["rev"]! : co.lastWeekRevenue * 52
         let l = CompanyListing(id: "C\(co.id)", ownerID: ownerID, ownerName: ownerName, profileCode: profileCode, linkKey: linkKey, companyName: co.name, tradeID: co.type, cityID: co.cityID,
-                               countryCode: co.countryCode, size: co.size, yearlyRevenue: rev, yearlyProfit: Valuation.tradingProfit(co, week: s.week), staff: co.staff.count,
+                               countryCode: co.countryCode, size: co.size, yearlyRevenue: rev, yearlyProfit: Valuation.tradingProfit(co, week: s.week), staff: s.staff(of: co).count,
                                reputation: co.reputation, weeksTrading: max(0, s.week - (co.openedWeek ?? s.week)), askPrice: askPrice, expiresDay: until)
         var x = withBalanceSheet(l, co, state: s, trades: data.catalog)
         x.share = listedShare(s, co)

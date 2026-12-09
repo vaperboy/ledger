@@ -13,7 +13,7 @@ public extension GameEngine {
     }
     func hasOutgrownHome(companyID: Int) -> Bool {
         guard let co = state.company(companyID), let bd = data.catalog[co.type] else { return false }
-        return PremisesExtras.hasOutgrownHome(co, bd)
+        return PremisesExtras.hasOutgrownHome(state, co, bd)
     }
 
     func freeSpaceInYourBuildings(cityID: String, squareMetres: Double) -> [PremisesExtras.FreeSpace] {

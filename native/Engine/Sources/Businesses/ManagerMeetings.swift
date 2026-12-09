@@ -99,12 +99,12 @@ extension ManagerModel {
             var a = co.value(CompanyKey.assistant)
             if a["npc"].int != 0 { var d = a["duties"].array.map { $0.string }; if !d.contains("equip") { d = Array(d.suffix(1)) + ["equip"] }; a["duties"] = .array(d.map { .string($0) }); s.companies[i].set(CompanyKey.assistant, a) }
         case "course":
-            Payments.companyPays(&s, companyID: companyID, amount: cur.scaledPrice(4000) * Double(max(1, co.staff.count)), category: "oth", label: "Staff training")
+            Payments.companyPays(&s, companyID: companyID, amount: cur.scaledPrice(4000) * Double(max(1, s.staff(of: co).count)), category: "oth", label: "Staff training")
             s.companies[i].quality = min(100, s.companies[i].quality + 4)
         case "raise":
-            var staff = s.companies[i].staff
+            var staff = s[staffAt: i]
             for k in staff.indices { staff[k].monthlyWage = cur.roundedStep(staff[k].monthlyWage * 1.05, about: 100); staff[k].happyUntilWeek = s.week + 26 }
-            s.companies[i].staff = staff
+            s[staffAt: i] = staff
         default: break
         }
         return ""
@@ -116,10 +116,10 @@ extension ManagerModel {
         switch kind {
         case "drop": best = co.awareness < 40 ? 1 : 0
         case "cash": best = s.cash > abs(co.num("wkD")) * 8 ? 1 : 0
-        case "mgr": best = co.staff.count >= 3 ? 0 : 1
+        case "mgr": best = s.staff(of: co).count >= 3 ? 0 : 1
         case "loss": best = hist.suffix(6).filter { $0.profit < 0 }.count >= 5 ? 0 : 1
         case "stock": best = co.value(CompanyKey.assistant)["npc"].int != 0 ? 1 : 0
-        case "rating": best = co.staff.contains { $0.noticeWeeks > 0 } ? 1 : 0
+        case "rating": best = s.staff(of: co).contains { $0.noticeWeeks > 0 } ? 1 : 0
         default: break
         }
         if let n = lh, HashedRandom.first("lhp:\(co.id):\(kind):\(s.week)") > 0.5 + leadership(n) * 0.5 { best = (best + 1) % 2 }
@@ -223,8 +223,8 @@ extension ManagerModel {
             if wkD < 0 && s.cash > 0 && s.cash / -wkD < 4 {
                 emergency(&s, companyID: co.id, kind: "cash", why: "Cash \(cur.display(jsRound(s.cash))), and the company burns about \(cur.display(jsRound(-wkD))) a week. That is under four weeks left.", data: data)
             }
-            if !co.value("mgr12").isNull && co.managerID == nil && !co.staff.isEmpty {
-                emergency(&s, companyID: co.id, kind: "mgr", why: "\(s.people[co.value("mgr12").int]?.name ?? "The manager") is gone. \(co.staff.count) staff have no one in charge.", data: data)
+            if !co.value("mgr12").isNull && co.managerID == nil && !s.staff(of: co).isEmpty {
+                emergency(&s, companyID: co.id, kind: "mgr", why: "\(s.people[co.value("mgr12").int]?.name ?? "The manager") is gone. \(s.staff(of: co).count) staff have no one in charge.", data: data)
             }
             s.companies[i].set("mgr12", co.managerID.map { .number(Double($0)) } ?? .null)
             if GameCalendar.isMonthEnd(week: s.week) {

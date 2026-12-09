@@ -99,8 +99,8 @@ public enum IndustrialItems {
 
     public static func costShare(_ s: Spec, calibration k: Double) -> Double { k * rawCostShare(s) }
 
-    public static func wagePerHour(_ co: Company) -> Double {
-        let n = Double(co.staff.count)
+    public static func wagePerHour(_ state: GameState, _ co: Company) -> Double {
+        let n = Double(state.staff(of: co).count)
         return n > 0 ? co.lastWages / (n * fteHours) : 0
     }
 
@@ -323,7 +323,7 @@ public enum IndustrialItems {
         let rec = ItemModels.record(co, itemID: itemID)
         let cost = rec.map { ItemModels.unitCost($0, weeksHeld: $0.since.map { s.week - $0 } ?? 0) }
             ?? ItemModels.fallbackCost(market: row.marketPrice, bd)
-        let wage = wagePerHour(co)
+        let wage = wagePerHour(s, co)
         let perWeek = rate(co, bd, spec: sp, q: it.unitShare, qTotal: qTotal, row: row)
         let capacity = capacityPerWeek(co, bd, World(state: s, data: data))
         let maxWeek = maxPerWeek(sp, t, capacity: capacity)

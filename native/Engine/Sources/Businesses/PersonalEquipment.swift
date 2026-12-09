@@ -36,8 +36,8 @@ public enum PersonalEquipment {
 
     static func ownerWorks(_ co: Company) -> Bool { co.managerID == nil && co.ownerHours > 0 }
 
-    public static func people(_ co: Company, _ bd: Trade, roles: [String]) -> Int {
-        var n = co.staff.filter { (roles[0] == "*" || roles.contains($0.role)) && $0.noticeWeeks <= 0 }.count
+    public static func people(_ state: GameState, _ co: Company, _ bd: Trade, roles: [String]) -> Int {
+        var n = state.staff(of: co).filter { (roles[0] == "*" || roles.contains($0.role)) && $0.noticeWeeks <= 0 }.count
         if ownerWorks(co) && (roles[0] == "*" || (bd.standardStaff.first.map { roles.contains($0.role) } ?? false)) { n += 1 }
         return n
     }
@@ -45,9 +45,9 @@ public enum PersonalEquipment {
     public static func needed(_ s: GameState, _ co: Company, _ bd: Trade, _ e: EquipmentSpec, tables: TradeTables) -> Double {
         let std = CompanySetup.standardEquipment(bd, size: co.size)[e.id] ?? 0
         guard let rl = rule(bd, e, tables: tables) else { return e.isRequired ? max(1, std) : std }
-        var w = Double(people(co, bd, roles: rl.roles))
-        if co.staff.isEmpty && !ownerWorks(co) { return max(e.isRequired ? 1 : 0, std != 0 ? min(std, 1) : 0) }
-        if e.allowsOwnCar { w -= Double(co.staff.filter { $0.flag("ownCar") && rl.roles.contains($0.role) }.count) }
+        var w = Double(people(s, co, bd, roles: rl.roles))
+        if s.staff(of: co).isEmpty && !ownerWorks(co) { return max(e.isRequired ? 1 : 0, std != 0 ? min(std, 1) : 0) }
+        if e.allowsOwnCar { w -= Double(s.staff(of: co).filter { $0.flag("ownCar") && rl.roles.contains($0.role) }.count) }
         if bd.id == "courier" && e.id == "van", let bike = bd.equipment.first(where: { $0.id == "bike" }) { w -= min(w, CapacityModel.equipmentCount(s, co, bike)) }
         return w > 0 ? (w / rl.peoplePerUnit).rounded(.up) : 0
     }
@@ -101,7 +101,7 @@ public enum PersonalEquipment {
         let co = s.companies[i]
         let cur = World(state: s, data: data).currency(co)
         VehicleRunning.payCharges(&s, companyIndex: i, data: data)
-        let own = co.staff.filter { $0.flag("ownCar") }.count
+        let own = s.staff(of: co).filter { $0.flag("ownCar") }.count
         if own > 0 {
             let w = World(state: s, data: data)
             Payments.companyPays(&s, companyID: co.id, amount: mileagePerMonth(cur, country: w.country(co), bd, tables: data.catalog.tables) * 12 / 52 * Double(own), category: "oth", label: "Mileage for own cars")
@@ -148,11 +148,11 @@ public enum PersonalEquipment {
 
     @discardableResult
     public static func toggleOwnCar(_ s: inout GameState, companyID: Int, staffID: Int, set: Bool? = nil) -> Bool? {
-        guard let i = s.companyIndex(companyID), let k = s.companies[i].staff.firstIndex(where: { $0.id == staffID }) else { return nil }
-        var st = s.companies[i].staff
+        guard let i = s.companyIndex(companyID), let k = s[staffAt: i].firstIndex(where: { $0.id == staffID }) else { return nil }
+        var st = s[staffAt: i]
         let on = set ?? !st[k].flag("ownCar")
         st[k].set("ownCar", on ? 1 : 0)
-        s.companies[i].staff = st
+        s[staffAt: i] = st
         StaffPromises.noticeChange(&s, companyID: companyID)
         return on
     }

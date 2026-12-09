@@ -31,7 +31,7 @@ public enum Trophies {
         let live: [Company]
         let ever: [Company]
         var nw: Double { netWorth.total }
-        var jobs: Int { live.reduce(0) { $0 + $1.staff.count + ($1.managerID != nil ? 1 : 0) } }
+        var jobs: Int { live.reduce(0) { $0 + s.payrollMembers(of: $1).count } }
         var managers: Int { live.filter { $0.managerID != nil }.count }
         var open: Int { live.count }
         var types: Int { Set(ever.map { $0.type }).count }
@@ -55,7 +55,7 @@ public enum Trophies {
         var L: [Trophy] = []
         func one(_ id: String, _ name: String, _ group: String, _ t: @escaping (Facts) -> String?) { L.append(Trophy(id: id, name: name, group: group, test: t)) }
         one("cust", "A steady trade", "first") { f in f.live.first { $0.status == .open && f.age($0) >= 4 && $0.lastWeekUnits >= 10 }.map { "\($0.name) sells to ten or more customers a week, a month after opening." } }
-        one("emp", "A team that pays", "first") { f in f.live.first { !$0.staff.isEmpty && f.profitable($0) }.map { "\($0.name) pays its people and still makes money." } }
+        one("emp", "A team that pays", "first") { f in f.live.first { !f.s.staff(of: $0).isEmpty && f.profitable($0) }.map { "\($0.name) pays its people and still makes money." } }
         one("profit", "First profitable month", "first") { f in f.live.first { $0.activityHistory.contains { $0.profit > 0 } }.map { "\($0.name) made money for a whole month." } }
         one("year", "One year in business", "first") { f in f.years >= 1 && f.live.contains { $0.status == .open && f.profitable($0) } ? "A year in business, and still making money." : nil }
         one("mgr", "A manager who delivers", "first") { f in f.live.first { $0.managerID != nil && f.s.people[$0.managerID!] != nil && f.quarterProfit($0) }.map { "\(f.s.people[$0.managerID!]!.name) runs \($0.name) and it made money three months running." } }

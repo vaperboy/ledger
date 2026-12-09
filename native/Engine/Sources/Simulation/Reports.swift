@@ -52,7 +52,7 @@ public enum Reports {
         snap.companies = s.companies.map { co in
             CompanyMark(id: co.id, books: co.activity.total,                         reputation: co.reputation, quality: co.quality,
                         value: co.status.isLive ? Valuation.companyValue(co, state: s, trades: data.catalog) * co.ownership / 100 : 0,
-                        staff: co.staff.map { $0.id })
+                        staff: s.staff(of: co).map { $0.id })
         }
         return snap
     }
@@ -171,7 +171,7 @@ public enum Reports {
             row.pnl = pnl
             row.reputationStart = old?.reputation ?? co.reputation; row.reputationEnd = co.reputation
             row.qualityStart = old?.quality ?? co.quality; row.qualityEnd = co.quality
-            let ids = co.staff.map { $0.id }
+            let ids = s.staff(of: co).map { $0.id }
             let oldIDs = old?.staff ?? []
             row.hired = ids.filter { !oldIDs.contains($0) }.count
             row.left = oldIDs.filter { !ids.contains($0) }.count

@@ -71,7 +71,7 @@ final class ManagementTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(ask, post.ask * 0.5)
         guard case .agreed = e.contractPropose(companyID: id, personID: w.id, proposal: .init(.promotion, amount: max(ask, post.ask), choice: post.id)) else { return XCTFail("fair offer should be accepted") }
         XCTAssertEqual(e.state.company(id)?.managerID, w.id)
-        XCTAssertFalse(e.state.company(id)!.staff.contains { $0.id == w.id })
+        XCTAssertFalse(e.state.staff(ofBusiness: id).contains { $0.id == w.id })
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
     }
 }

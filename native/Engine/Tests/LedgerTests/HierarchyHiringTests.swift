@@ -19,7 +19,7 @@ final class HierarchyHiringTests: XCTestCase {
                 guard let i = s.companyIndex(sid) else { continue }
                 s.companies[i].status = .open
                 s.companies[i].ownerHours = 0
-                s.companies[i].managerID = nil
+                s.clearManager(ofBusiness: s.companies[i].id)
                 s.companies[i].activityHistory = (0..<12).map { ActivityMonth(monthIndex: $0, revenue: 400_000, profit: 90_000, retained: 0) }
                 Payments.injectCash(&s, companyID: sid, amount: 20_000_000)
             }
@@ -137,8 +137,8 @@ final class HierarchyHiringTests: XCTestCase {
     func testTheBossAboveAlsoHiresOrdinaryStaffWhileTheStoreHasNoManager() throws {
         var (e, cid, stores) = try chain(2)
         let sid = stores[1]
-        let role = try XCTUnwrap(e.state.company(sid)?.staff.first?.role)
-        let target = (e.state.company(sid)?.staff.count ?? 0) + 1
+        let role = try XCTUnwrap(e.state.staff(ofBusiness: sid).first?.role)
+        let target = (e.state.staff(ofBusiness: sid).count ?? 0) + 1
         var before = ManagerHiring.verdict(e.state, companyID: sid, role: role, target: target, data: e.data)
         if case .no(let why) = before { XCTAssertTrue(why.contains("Without a manager"), why) }
         _ = try hireExec(&e, .chainmgr, chain: cid, authority: 1)

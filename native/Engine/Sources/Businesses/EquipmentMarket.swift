@@ -301,10 +301,10 @@ public enum EquipmentMarket {
 
     public struct Plan: Equatable, Sendable { public var index: Int; public var name: String; public var maxUsers: Int; public var monthlyFee: Double; public var performance: Double; public var recommended: Bool }
 
-    public static func users(_ co: Company) -> Int { co.staff.count + 1 }
+    public static func users(_ state: GameState, _ co: Company) -> Int { state.staff(of: co).count + 1 }
 
     public static func plans(_ e: EquipmentSpec, company co: Company, _ w: World, factor f: Double) -> [Plan] {
-        let rec = users(co) <= 3 ? 0 : users(co) <= 15 ? 1 : 2
+        let rec = users(w.state, co) <= 3 ? 0 : users(w.state, co) <= 15 ? 1 : 2
         let unit = price(e, company: co, w, factor: f)
         return book["plans"].array.enumerated().map { (i, p) in
             let fee = max(w.currency(co).scaledPrice(90), (unit / max(1, e.lifeYears) / 12 * p["fee"].double / 10).rounded() * 10)

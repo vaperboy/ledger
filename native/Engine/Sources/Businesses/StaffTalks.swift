@@ -44,10 +44,10 @@ public enum StaffTalks {
     }
 
     public static func raise(_ s: inout GameState, companyIndex i: Int, staffID: Int, percent: Double, data: GameData) {
-        guard let k = s.companies[i].staff.firstIndex(where: { $0.id == staffID }), let n = s.people[staffID] else { return }
+        guard let k = s[staffAt: i].firstIndex(where: { $0.id == staffID }), let n = s.people[staffID] else { return }
         let w = World(state: s, data: data)
         let cur = w.currency(s.companies[i])
-        var staff = s.companies[i].staff
+        var staff = s[staffAt: i]
         var m = staff[k]
         let need = raiseNeeded(role: m.role, tables: data.catalog.tables)
         m.monthlyWage = (m.weeklyHours ?? 0) != 0 ? m.monthlyWage * (1 + percent) : cur.roundedStep(m.monthlyWage * (1 + percent), about: 100)
@@ -66,14 +66,14 @@ public enum StaffTalks {
             m.lastRaiseWeek = s.week - (percent >= need * 0.5 ? 26 : 39)
         }
         staff[k] = m
-        s.companies[i].staff = staff
+        s[staffAt: i] = staff
         StaffPromises.noticeChange(&s, companyID: s.companies[i].id)
     }
 
     static func setFixedPay(_ s: inout GameState, companyIndex i: Int, staffID: Int, data: GameData) {
-        guard let k = s.companies[i].staff.firstIndex(where: { $0.id == staffID }) else { return }
+        guard let k = s[staffAt: i].firstIndex(where: { $0.id == staffID }) else { return }
         let cur = World(state: s, data: data).currency(s.companies[i])
-        var staff = s.companies[i].staff
+        var staff = s[staffAt: i]
         var m = staff[k]
         if (m.weeklyHours ?? 0) != 0 || m.flag("seas") { return }
         let wh = m.num("wh")
@@ -83,16 +83,16 @@ public enum StaffTalks {
         }
         m.payBasis = "fix"
         staff[k] = m
-        s.companies[i].staff = staff
+        s[staffAt: i] = staff
     }
 
     public static func answer(_ s: inout GameState, message m: Message, option idx: Int, data: GameData) {
         guard let i = s.companyIndex(m.companyID) else { return }
         let d = m.value("data")
         let sid = d["sid"].int
-        guard s.companies[i].staff.contains(where: { $0.id == sid }) else { return }
+        guard s[staffAt: i].contains(where: { $0.id == sid }) else { return }
         if d["t"].string == "raise" {
-            if idx == 0, let k = s.companies[i].staff.first(where: { $0.id == sid }) { raise(&s, companyIndex: i, staffID: sid, percent: max(0, d["w"].double / k.monthlyWage - 1), data: data) }
+            if idx == 0, let k = s[staffAt: i].first(where: { $0.id == sid }) { raise(&s, companyIndex: i, staffID: sid, percent: max(0, d["w"].double / k.monthlyWage - 1), data: data) }
             else { markDenied(&s, companyIndex: i, staffID: sid) }
         } else if ["payask", "fixask", "promoask", "hoursask"].contains(d["t"].string) {
             ContractTalk.answerMessage(&s, message: m, option: idx, data: data)
@@ -100,7 +100,7 @@ public enum StaffTalks {
     }
 
     static func markDenied(_ s: inout GameState, companyIndex i: Int, staffID: Int) {
-        guard let k = s.companies[i].staff.firstIndex(where: { $0.id == staffID }) else { return }
-        var st = s.companies[i].staff; st[k].set("denied", max(1, s.week)); s.companies[i].staff = st
+        guard let k = s[staffAt: i].firstIndex(where: { $0.id == staffID }) else { return }
+        var st = s[staffAt: i]; st[k].set("denied", max(1, s.week)); s[staffAt: i] = st
     }
 }

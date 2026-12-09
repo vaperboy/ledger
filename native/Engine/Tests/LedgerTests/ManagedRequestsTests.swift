@@ -26,14 +26,14 @@ final class ManagedRequestsTests: XCTestCase {
         e.update { s, _, _ in
             let ci = s.companyIndex(id)!
             var f = s.companies[ci].value("flags"); f["noquit"] = 1; s.companies[ci].set("flags", f)
-            var st = s.companies[ci].staff; for k in st.indices { st[k].tiredness = 70 }; s.companies[ci].staff = st
+            var st = s[staffAt: ci]; for k in st.indices { st[k].tiredness = 70 }; s[staffAt: ci] = st
         }
         return (e, id, pid)
     }
 
     func testTheTriggerIsStillDeterministicAndOnlyHoursAndPromotionAreRaisedUnderAManager() throws {
         let (e, id, pid) = try managedShop(level: 2)
-        let co = e.state.company(id)!, m = co.staff.first { $0.id == pid }!, n = e.state.people[pid]!
+        let co = e.state.company(id)!, m = e.state.staff(of: co).first { $0.id == pid }!, n = e.state.people[pid]!
         XCTAssertEqual(StaffTalks.nextTalk(m, n, company: co, gap: 0.3, tenure: 400, week: e.state.week + 200, salesRoles: e.salesRoles), .hoursAsk(staffID: pid),
                        "a big pay gap raises no pay ask while a manager runs the company: their pay review does")
         let again = StaffTalks.nextTalk(m, n, company: co, gap: 0.3, tenure: 400, week: e.state.week + 200, salesRoles: e.salesRoles)
@@ -44,7 +44,7 @@ final class ManagedRequestsTests: XCTestCase {
         var (e, id, pid) = try managedShop(level: 2)
         let msgs0 = e.openDecisions.count
         e.update { s, d, _ in ContractTalk.employeeAsks(&s, companyIndex: s.companyIndex(id)!, staffID: pid, topic: .hours, data: d) }
-        XCTAssertLessThan(e.state.company(id)!.staff.first { $0.id == pid }!.weeklyHours ?? StaffModel.fullWeekHours, StaffModel.fullWeekHours)
+        XCTAssertLessThan(e.state.staff(ofBusiness: id).first { $0.id == pid }!.weeklyHours ?? StaffModel.fullWeekHours, StaffModel.fullWeekHours)
         XCTAssertEqual(e.openDecisions.count, msgs0, "nothing reaches the owner")
         XCTAssertNil(e.contractTalk(personID: pid))
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
@@ -53,13 +53,13 @@ final class ManagedRequestsTests: XCTestCase {
     func testAManagerWhoAsksYouFirstPassesItOnSayingWho() throws {
         var (e, id, pid) = try managedShop(level: 0)
         e.update { s, d, _ in ContractTalk.employeeAsks(&s, companyIndex: s.companyIndex(id)!, staffID: pid, topic: .hours, data: d) }
-        XCTAssertNil(e.state.company(id)!.staff.first { $0.id == pid }!.weeklyHours, "unchanged")
+        XCTAssertNil(e.state.staff(ofBusiness: id).first { $0.id == pid }!.weeklyHours, "unchanged")
         let msg = try XCTUnwrap(e.openDecisions.first { $0.actionID == "staffx" })
         let mgr = e.state.people[e.state.company(id)!.managerID!]!.name
         XCTAssertTrue(msg.str("body").contains(mgr), msg.str("body"))
         XCTAssertNotNil(e.contractTalk(personID: pid))
         XCTAssertTrue(e.answer(messageID: msg.id, option: 0))
-        XCTAssertNotNil(e.state.company(id)!.staff.first { $0.id == pid }!.weeklyHours)
+        XCTAssertNotNil(e.state.staff(ofBusiness: id).first { $0.id == pid }!.weeklyHours)
     }
 
     func testPayTalksStayWithTheManagersReviewAndNothingIsAskedOfTheOwner() throws {

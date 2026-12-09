@@ -169,14 +169,14 @@ struct CompanyManagement: View {
         let notice = company.value("mgrNotice")
         if !notice.isNull {
             return ManagementRow(name: m.name, role: title, scope: "store", line: "Leaves on \(GameCalendar.dateString(week: notice["w"].int, dayOffset: 0)). Find a successor.",
-                                 lineTint: MB.loss, wage: cur.short(company.managerMonthlyWage), face: m.faceKey)
+                                 lineTint: MB.loss, wage: cur.short(engine.state.managerWage(ofBusiness: company.id)), face: m.faceKey)
         }
         var line = ""
         if let card = engine.managerScorecard(companyID: company.id) { line += "scorecard: \(Self.scoreWord(card.score))" }
         line += (line.isEmpty ? "" : " · ") + "budget \(ManagerModel.budget(of: company).title.lowercased())"
-        if company.managerProfitBonus > 0 { line += " · \(Int(saturating: (company.managerProfitBonus * 100).rounded()))% profit share" }
+        if engine.state.managerProfitShare(ofBusiness: company.id) > 0 { line += " · \(Int(saturating: (engine.state.managerProfitShare(ofBusiness: company.id) * 100).rounded()))% profit share" }
         let weak = (engine.managerScorecard(companyID: company.id)?.score ?? 100) < 35
-        return ManagementRow(name: m.name, role: title, scope: "store", line: line, lineTint: weak ? MB.caution : MB.inkFaint, wage: cur.short(company.managerMonthlyWage), face: m.faceKey)
+        return ManagementRow(name: m.name, role: title, scope: "store", line: line, lineTint: weak ? MB.caution : MB.inkFaint, wage: cur.short(engine.state.managerWage(ofBusiness: company.id)), face: m.faceKey)
     }
 
     private func assistantRow(_ cur: Currency) -> ManagementRow {

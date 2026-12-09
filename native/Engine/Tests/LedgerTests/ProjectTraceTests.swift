@@ -34,12 +34,12 @@ final class ProjectTraceTests: XCTestCase {
                 let wd = World(state: e.state, data: e.data)
                 let d = DemandModel.compute(co, bd, wd), c = CapacityModel.compute(co, bd, wd)
                 print("PT demand", d.customers, d.parts.map { "\($0.name)=\(String(format: "%.3f", $0.value))" }, "normal", bd.normalDemand, bd.normalCapacity)
-                print("PT cap", c.capacity, c.parts.map { "\($0.key)=\(String(format: "%.3f", $0.capacity))" }, "staff", co.staff.map { $0.role })
+                print("PT cap", c.capacity, c.parts.map { "\($0.key)=\(String(format: "%.3f", $0.capacity))" }, "staff", e.state.staff(of: co).map { $0.role })
             }
             if w % 12 == 0 {
                 let fm = co.value("fm"), lw = co.value("lastW")
                 let b = co.activity
-                print("PT w\(w) \(co.status.rawValue) cash=\(Int(e.state.cash/1000))k staff=\(co.staff.count) D=\(String(format: "%.1f", lw["D"].double)) cap=\(String(format: "%.1f", lw["cap"].double)) util=\(String(format: "%.2f", lw["util"].double)) rev=\(Int(lw["rev"].double/1000))k cogs=\(Int(lw["cogs"].double/1000))k jobs=\(fm["jobs"].array.count) backH=\(fm["backlogH"].int) hw=\(Int(fm["hw41"].double)) hvl=\(Int(fm["hvl41"].double)) lost=\(fm["lost41"].array.map { $0.int }) done=\(fm["done"].int) rep=\(Int(co.reputation)) aw=\(Int(co.awareness)) proj=\(fm["proj"].array.map { $0["st"].string + ":" + String($0["sold"].int) }) yr=\(b.year.sorted { $0.key < $1.key }.map { "\($0.key)=\(Int($0.value/1000))" })")
+                print("PT w\(w) \(co.status.rawValue) cash=\(Int(e.state.cash/1000))k staff=\(e.state.staff(of: co).count) D=\(String(format: "%.1f", lw["D"].double)) cap=\(String(format: "%.1f", lw["cap"].double)) util=\(String(format: "%.2f", lw["util"].double)) rev=\(Int(lw["rev"].double/1000))k cogs=\(Int(lw["cogs"].double/1000))k jobs=\(fm["jobs"].array.count) backH=\(fm["backlogH"].int) hw=\(Int(fm["hw41"].double)) hvl=\(Int(fm["hvl41"].double)) lost=\(fm["lost41"].array.map { $0.int }) done=\(fm["done"].int) rep=\(Int(co.reputation)) aw=\(Int(co.awareness)) proj=\(fm["proj"].array.map { $0["st"].string + ":" + String($0["sold"].int) }) yr=\(b.year.sorted { $0.key < $1.key }.map { "\($0.key)=\(Int($0.value/1000))" })")
             }
         }
     }

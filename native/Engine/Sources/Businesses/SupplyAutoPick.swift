@@ -19,7 +19,7 @@ public enum SupplyAutoPick {
                   IntercompanySupply.link(s, buyer: companyID, kind: k.id) == nil,
                   SupplyDeals.governedBy(s, co, input: k.id) == nil else { continue }
             let own: [Company] = IntercompanySupply.suppliers(s, for: co, kind: k)
-            guard let best = own.max(by: { (a: Company, b: Company) -> Bool in a.staff.count != b.staff.count ? a.staff.count < b.staff.count : a.id > b.id }) else { continue }
+            guard let best = own.max(by: { (a: Company, b: Company) -> Bool in s.staff(of: a).count != s.staff(of: b).count ? s.staff(of: a).count < s.staff(of: b).count : a.id > b.id }) else { continue }
             IntercompanySupply.setSupplier(&s, buyer: companyID, kind: k.id, supplier: best.id, mode: "mkt")
         }
     }

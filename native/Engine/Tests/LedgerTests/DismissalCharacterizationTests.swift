@@ -22,7 +22,7 @@ final class DismissalCharacterizationTests: XCTestCase {
             var m = StaffMember(raw: [:])
             m.id = s.makeID(); m.role = "waiter"; m.monthlyWage = wage; m.hiredWeek = s.week - Int(years * 52)
             if warnings > 0 { m.set("warn", warnings) }
-            s.companies[i].staff.append(m)
+            s[staffAt: i].append(m)
             sid = m.id
         }
         return sid
@@ -67,7 +67,7 @@ final class DismissalCharacterizationTests: XCTestCase {
         var (e, id) = try cafe()
         addStaff(&e, id, years: 6, wage: 300_000)
         addStaff(&e, id, years: 1, wage: 200_000)
-        let all = try XCTUnwrap(e.state.company(id)).staff
+        let all = e.state.staff(ofBusiness: id)
         let expected = all.reduce(0.0) { $0 + owed(e, id, wage: $1.monthlyWage, tenureWeeks: Double(e.state.week - $1.hiredWeek), .redundancy) }
         XCTAssertGreaterThan(expected, 0)
         let preview = e.layoffPreview(companyID: id, count: all.count)
@@ -86,7 +86,7 @@ final class DismissalCharacterizationTests: XCTestCase {
         XCTAssertEqual(e.hireManager(personID: pick.id, companyID: id, monthlyWage: pick.askingMonthlyWage * 1.2), .ok)
         e.update { s, _, _ in s.companies[s.companyIndex(id)!].set("mgrW0", s.week - 260) }
         let co = try XCTUnwrap(e.state.company(id))
-        let expected = owed(e, id, wage: co.managerMonthlyWage, tenureWeeks: 260, .redundancy)
+        let expected = owed(e, id, wage: e.state.managerWage(ofBusiness: co.id), tenureWeeks: 260, .redundancy)
         XCTAssertGreaterThan(expected, 0)
         let before = cash(e, id)
         let sev = e.dismissManager(companyID: id)
@@ -119,7 +119,7 @@ final class DismissalCharacterizationTests: XCTestCase {
         let sid = addStaff(&e, id, years: 5)
         let before = cash(e, id)
         e.update { s, d, _ in StaffRoutine.handle(&s, companyIndex: s.companyIndex(id)!, .leave(staffID: sid), data: d) }
-        XCTAssertNil(e.state.company(id)?.staff.first { $0.id == sid })
+        XCTAssertNil(e.state.staff(ofBusiness: id).first { $0.id == sid })
         XCTAssertEqual(cash(e, id), before, accuracy: 0.5)
         XCTAssertEqual(e.state.people[sid]?.employerID ?? 0, 0)
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty)

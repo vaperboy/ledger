@@ -55,8 +55,8 @@ public enum FixedTerm {
 
     @discardableResult
     public static func set(_ s: inout GameState, companyID: Int, staffID: Int, weeks: Int?, labour: LabourRules? = nil, anyLength: Bool = false) -> Bool {
-        guard let ci = s.companyIndex(companyID), let k = s.companies[ci].staff.firstIndex(where: { $0.id == staffID }) else { return false }
-        var st = s.companies[ci].staff
+        guard let ci = s.companyIndex(companyID), let k = s[staffAt: ci].firstIndex(where: { $0.id == staffID }) else { return false }
+        var st = s[staffAt: ci]
         if let weeks {
             guard tables.weeks.contains(weeks) || (anyLength && Hiring.workingFixedTermWeeks.contains(weeks)) else { return false }
             if let labour, renewalBlock(labour, st[k], weeks: weeks, now: s.week) != nil { return false }
@@ -70,13 +70,13 @@ public enum FixedTerm {
         } else {
             for key in ["ft", "ftl", "ftn", "ftd", "fts", "ftr"] { st[k].raw.removeValue(forKey: key) }
         }
-        s.companies[ci].staff = st
+        s[staffAt: ci] = st
         return true
     }
 
     public static func weekly(_ s: inout GameState, data: GameData, labour: ((GameState, GameData, Company) -> LabourRules)? = nil) {
         for ci in s.companies.indices where s.companies[ci].status.isLive {
-            for m in s.companies[ci].staff where isFixed(m) {
+            for m in s[staffAt: ci] where isFixed(m) {
                 guard let end = endWeek(m), let n = s.people[m.id] else { continue }
                 let co = s.companies[ci]
                 let lab = labour?(s, data, co) ?? World(state: s, data: data).labour(co)
@@ -97,8 +97,8 @@ public enum FixedTerm {
                 }
                 let window = reviewWindow(lab)
                 guard s.week >= end - window, m.int("ftn") != end else { continue }
-                var st = s.companies[ci].staff
-                if let k = st.firstIndex(where: { $0.id == m.id }) { st[k].set("ftn", end); s.companies[ci].staff = st }
+                var st = s[staffAt: ci]
+                if let k = st.firstIndex(where: { $0.id == m.id }) { st[k].set("ftn", end); s[staffAt: ci] = st }
                 if let weeks = renew {
                     let seasonal = !m.value("seas").isNull
                     s.addMessage(kind: "ask", from: n.name, title: seasonal ? "\(n.name)'s season at \(co.name) ends in \(end - s.week) weeks" : "\(n.name)'s fixed term at \(co.name) ends in \(end - s.week) weeks",
@@ -117,15 +117,15 @@ public enum FixedTerm {
 
     public static func answer(_ s: inout GameState, message m: Message, option idx: Int) {
         let d = m.value("data"), sid = d["sid"].int
-        guard let ci = s.companyIndex(m.companyID), let k = s.companies[ci].staff.firstIndex(where: { $0.id == sid }), endWeek(s.companies[ci].staff[k]) == d["end"].int else { return }
+        guard let ci = s.companyIndex(m.companyID), let k = s[staffAt: ci].firstIndex(where: { $0.id == sid }), endWeek(s[staffAt: ci][k]) == d["end"].int else { return }
         if idx == 0 {
-            if d["perm"].int != 1, !s.companies[ci].staff[k].value("seas").isNull {
+            if d["perm"].int != 1, !s[staffAt: ci][k].value("seas").isNull {
                 _ = StaffTalks.renewSeason(&s, companyID: m.companyID, staffID: sid)
             } else {
                 _ = set(&s, companyID: m.companyID, staffID: sid, weeks: d["perm"].int == 1 ? nil : d["weeks"].int, anyLength: true)
             }
             ContractHistory.record(&s, companyID: m.companyID, staffID: sid, kind: "term", text: d["perm"].int == 1 ? "Contract made permanent." : "Contract renewed.")
         }
-        else { var st = s.companies[ci].staff; st[k].set("ftd", d["end"].int); s.companies[ci].staff = st }
+        else { var st = s[staffAt: ci]; st[k].set("ftd", d["end"].int); s[staffAt: ci] = st }
     }
 }

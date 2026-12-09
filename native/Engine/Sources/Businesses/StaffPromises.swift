@@ -116,14 +116,14 @@ public enum StaffPromises {
 
     static func unitWage(_ m: StaffMember) -> Double { m.monthlyWage / max(0.05, m.partTimeShare) }
 
-    static func conditions(_ co: Company, personID: Int) -> Int {
+    static func conditions(_ state: GameState, _ co: Company, personID: Int) -> Int {
         if co.managerID == personID { return StaffPerks.onPerks(co).filter { StaffPerks.coversManager(co, $0) }.count }
-        guard let m = co.staff.first(where: { $0.id == personID }) else { return 0 }
+        guard let m = state.staff(of: co).first(where: { $0.id == personID }) else { return 0 }
         return StaffPerks.perks(for: m, in: co).count + (WorkerBonus.level(of: m) == nil ? 0 : 1) + StaffExpenses.on(m).count + (m.flag("ownCar") ? 1 : 0)
     }
 
     static func isGroup(_ s: GameState, companyID: Int, personID: Int) -> Bool {
-        if let co = s.company(companyID), co.managerID == personID || co.staff.contains(where: { $0.id == personID }) { return false }
+        if let co = s.company(companyID), co.managerID == personID || s.staff(of: co).contains(where: { $0.id == personID }) { return false }
         return GroupPeople.isGroupPerson(s, personID)
     }
 
@@ -136,9 +136,9 @@ public enum StaffPromises {
             return b
         }
         guard let co = s.company(companyID) else { return b }
-        if let m = co.staff.first(where: { $0.id == personID }) { b.unitWage = unitWage(m); b.role = m.role; b.promo = m.int("promo"); b.courses = m.int("crsN") }
-        else if co.managerID == personID { b.unitWage = co.managerMonthlyWage }
-        b.conditions = conditions(co, personID: personID)
+        if let m = s.staff(of: co).first(where: { $0.id == personID }) { b.unitWage = unitWage(m); b.role = m.role; b.promo = m.int("promo"); b.courses = m.int("crsN") }
+        else if co.managerID == personID { b.unitWage = s.managerWage(ofBusiness: co.id) }
+        b.conditions = conditions(s, co, personID: personID)
         let k = s.people[personID]?.value("k11") ?? .null
         b.k11Week = k["w0"].int; b.duties = k["duties"].array.count
         return b
@@ -192,7 +192,7 @@ public enum StaffPromises {
             if d.kind == .futureBenefits, case .expense? = benefit(d.detail) {} else if d.kind == .futureBenefits { return nil }
         } else {
             guard let co = s.company(companyID),
-                  co.managerID == personID || co.staff.contains(where: { $0.id == personID }) || n.employerID == companyID || n.employerID == 0 else { return nil }
+                  co.managerID == personID || s.staff(of: co).contains(where: { $0.id == personID }) || n.employerID == companyID || n.employerID == 0 else { return nil }
         }
         var list = records(n)
         if list.contains(where: { $0.0.isOpen && $0.0.kind == d.kind && $0.0.detail == d.detail }) { return nil }
@@ -226,11 +226,11 @@ public enum StaffPromises {
     static func isKept(_ p: Promise, _ b: Baseline, _ s: GameState) -> Bool {
         if let n = s.people[p.personID], isGroup(s, companyID: p.companyID, personID: p.personID) { return isKeptForGroup(p, b, s, n) }
         guard let co = s.company(p.companyID), let n = s.people[p.personID] else { return false }
-        let m = co.staff.first(where: { $0.id == p.personID })
+        let m = s.staff(of: co).first(where: { $0.id == p.personID })
         let k11 = n.value("k11")
         switch p.kind {
         case .salaryReview:
-            let now = m.map { unitWage($0) } ?? (co.managerID == p.personID ? co.managerMonthlyWage : b.unitWage)
+            let now = m.map { unitWage($0) } ?? (co.managerID == p.personID ? s.managerWage(ofBusiness: co.id) : b.unitWage)
             return b.unitWage > 0 && now >= b.unitWage * 1.02
         case .promotion:
             return (m?.int("promo") ?? 0) > b.promo || (k11["w0"].int > b.k11Week && k11["w0"].int >= p.madeWeek) || (m != nil && m!.role != b.role && b.role != "" && m!.role == "lead")
@@ -240,7 +240,7 @@ public enum StaffPromises {
         case .training:
             return (m?.int("crsN") ?? 0) > b.courses
         case .betterConditions:
-            return conditions(co, personID: p.personID) > b.conditions
+            return conditions(s, co, personID: p.personID) > b.conditions
         case .futureBenefits:
             guard let ben = benefit(p.detail) else { return false }
             switch ben {
@@ -299,10 +299,10 @@ public enum StaffPromises {
         s.note("\(n.name) was promised \(p.kind.title.lowercased()) and got it.", tone: "good", companyID: p.companyID)
         MarketEvents.log(&s, .recognition, title: "\(n.name): promise kept", detail: "\(p.kind.title) was promised and delivered.", companyID: p.companyID, tone: "good", employeeID: p.personID)
         if let ci = s.companyIndex(p.companyID) {
-            if let k = s.companies[ci].staff.firstIndex(where: { $0.id == p.personID }) {
-                var st = s.companies[ci].staff
+            if let k = s[staffAt: ci].firstIndex(where: { $0.id == p.personID }) {
+                var st = s[staffAt: ci]
                 st[k].happyUntilWeek = max(st[k].happyUntilWeek, s.week + 26)
-                s.companies[ci].staff = st
+                s[staffAt: ci] = st
             }
             var t = s.companies[ci].value("ptr")
             var ks = t["k"].array; ks.append(.number(Double(s.week))); if ks.count > 8 { ks.removeFirst(ks.count - 8) }
@@ -314,12 +314,12 @@ public enum StaffPromises {
     static func broken(_ s: inout GameState, _ p: Promise, _ n: Person) {
         s.note("\(n.name) was promised \(p.kind.title.lowercased()) and feels let down.", tone: "bad", companyID: p.companyID)
         if let ci = s.companyIndex(p.companyID) {
-            if let k = s.companies[ci].staff.firstIndex(where: { $0.id == p.personID }) {
-                var st = s.companies[ci].staff
+            if let k = s[staffAt: ci].firstIndex(where: { $0.id == p.personID }) {
+                var st = s[staffAt: ci]
                 st[k].set("denied", max(1, s.week))
                 st[k].happyUntilWeek = 0
                 st[k].set("broke", s.week)
-                s.companies[ci].staff = st
+                s[staffAt: ci] = st
             } else if s.companies[ci].managerID == p.personID {
                 ManagerModel.declineManagerRaise(&s, companyIndex: ci)
             }
@@ -349,7 +349,7 @@ public enum StaffPromises {
         let t = Hiring.temperament(of: n)
         var likelihood = ["flexible": 0.1, "steady": 0.3, "stubborn": 0.6, "greedy": 0.55][t.id] ?? 0.3
         if old.status == .due { likelihood += 0.15 }
-        if let co = s.company(old.companyID), let m = co.staff.first(where: { $0.id == personID }), letDown(m, week: s.week) { likelihood += 0.2 }
+        if let co = s.company(old.companyID), let m = s.staff(of: co).first(where: { $0.id == personID }), letDown(m, week: s.week) { likelihood += 0.2 }
         if HashedRandom.first("renego:\(promiseID)") < likelihood {
             return .refused("\(ManagerModelNames.first(n.name)) wants it kept as promised and is not happy about the delay being asked for.")
         }
@@ -363,10 +363,10 @@ public enum StaffPromises {
         list[i] = (closed, b)
         list.append((renewed, b))
         store(list, &s, personID: personID)
-        if let ci = s.companyIndex(old.companyID), let k = s.companies[ci].staff.firstIndex(where: { $0.id == personID }) {
-            var st = s.companies[ci].staff
+        if let ci = s.companyIndex(old.companyID), let k = s[staffAt: ci].firstIndex(where: { $0.id == personID }) {
+            var st = s[staffAt: ci]
             st[k].happyUntilWeek = min(st[k].happyUntilWeek, s.week)
-            s.companies[ci].staff = st
+            s[staffAt: ci] = st
         }
         return .agreed("\(ManagerModelNames.first(n.name)) agrees to wait until \(GameCalendar.dateString(week: s.week + newDueInWeeks)).")
     }
@@ -383,7 +383,7 @@ public enum StaffPromises {
                     guard p.isOpen else { return false }
                     if isGroup(s, companyID: p.companyID, personID: id) { return n2.employerID == 0 || n2.employerID == Hiring.goneElsewhere }
                     guard let co = s.company(p.companyID) else { return false }
-                    let still = co.managerID == id || co.staff.contains { $0.id == id } || n2.employerID == p.companyID || n2.employerID == 0
+                    let still = co.managerID == id || s.staff(of: co).contains { $0.id == id } || n2.employerID == p.companyID || n2.employerID == 0
                     return !still
                 }
                 if list.count != before { store(list, &s, personID: id) }

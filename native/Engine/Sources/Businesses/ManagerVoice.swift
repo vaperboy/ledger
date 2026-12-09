@@ -302,7 +302,7 @@ public enum ManagerVoice {
         let st = n.value("stats")
         var rows: [(label: String, word: String)] = ManagerModel.skillKeys.map { ($0.label, word(st[$0.key].double)) }
         let going = ManagerModel.managerGoingRate(company: co, state: s, data: data)
-        let ratio = going > 0 ? co.managerMonthlyWage / going : 1
+        let ratio = going > 0 ? s.managerWage(ofBusiness: co.id) / going : 1
         rows.append(("Pay against the market", ratio < 0.85 ? "underpaid" : ratio < 1.1 ? "fair" : "generous"))
         let mood = co.value(CompanyKey.mood).isNull ? 60 : co.num(CompanyKey.mood)
         rows.append(("Morale", mood < 30 ? "ready to leave" : mood < 50 ? "restless" : mood < 75 ? "content" : "keen"))

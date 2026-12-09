@@ -77,11 +77,11 @@ extension EventEngine {
         if fx["pr"].double != 0 { s.companies[i].priceLevel = clamp(s.companies[i].priceLevel + fx["pr"].double, -3, 3) }
         if fx["fixeq"].double != 0 { repairWorstEquipment(&s, i, level: fx["fixeq"].double) }
         if fx["brk"].bool { breakEquipment(&s, i) }
-        if fx["quit"].bool && !s.companies[i].staff.isEmpty && !s.companies[i].value(CompanyKey.flags)["noquit"].bool {
-            let sorted = s.companies[i].staff.sorted { $0.monthlyWage > $1.monthlyWage }
+        if fx["quit"].bool && !s[staffAt: i].isEmpty && !s.companies[i].value(CompanyKey.flags)["noquit"].bool {
+            let sorted = s[staffAt: i].sorted { $0.monthlyWage > $1.monthlyWage }
             let leaver = sorted[s.random.int(0, sorted.count - 1)]
             s.note("\(s.people[leaver.id]?.name ?? "A team member") left \(s.companies[i].name).", tone: "bad", companyID: id)
-            s.companies[i].staff = s.companies[i].staff.filter { $0.id != leaver.id }
+            s[staffAt: i] = s[staffAt: i].filter { $0.id != leaver.id }
             if var p = s.people[leaver.id] { p.employerID = 0; s.people[leaver.id] = p }
         }
         if fx["raise"].double != 0 || !fx["stay"].isNull { giveRaise(&s, i, fx: fx, country: country, currency: currency) }
@@ -173,19 +173,19 @@ extension EventEngine {
 
     static func giveRaise(_ s: inout GameState, _ i: Int, fx: JSONValue, country: Country, currency: Currency) {
         let raise = fx["raise"].double
-        var staff = s.companies[i].staff
+        var staff = s[staffAt: i]
         var targets = Array(staff.indices)
         if !fx["stay"].isNull && !staff.isEmpty {
             targets = [staff.indices.max { (s.people[staff[$0].id]?.skill ?? 0) + staff[$0].skillGain < (s.people[staff[$1].id]?.skill ?? 0) + staff[$1].skillGain }!]
         }
         for k in targets where raise != 0 { staff[k].monthlyWage = currency.roundedStep(staff[k].monthlyWage * (1 + raise), about: 100) }
-        s.companies[i].staff = staff
+        s[staffAt: i] = staff
         if s.companies[i].managerID != nil && raise > 0.09 && fx["stay"].isNull {
-            s.companies[i].managerMonthlyWage = currency.roundedStep(s.companies[i].managerMonthlyWage * (1 + raise), about: 100)
+            s.setManagerWage(currency.roundedStep(s.managerWage(ofBusiness: s.companies[i].id) * (1 + raise), about: 100), ofBusiness: s.companies[i].id)
         }
         if !fx["stay"].isNull && !staff.isEmpty && !s.random.chance(fx["stay"].double) && !s.companies[i].value(CompanyKey.flags)["noquit"].bool {
             let leaver = staff[targets[0]]
-            s.companies[i].staff = s.companies[i].staff.filter { $0.id != leaver.id }
+            s[staffAt: i] = s[staffAt: i].filter { $0.id != leaver.id }
             if var p = s.people[leaver.id] { p.employerID = 0; s.people[leaver.id] = p }
             s.note("\(s.people[leaver.id]?.name ?? "A team member") left anyway.", tone: "bad", companyID: s.companies[i].id)
         }

@@ -15,7 +15,7 @@ final class MileageAndCommissionFloorTests: XCTestCase {
         var days = 0
         while e.state.company(id)?.status != .open, days < 60 * 7 { e.nextDay(); days += 1 }
         XCTAssertEqual(e.state.company(id)?.status, .open, "\(code) opens")
-        e.update { s, _, _ in if let i = s.companyIndex(id) { s.companies[i].managerID = 0 } }
+        e.update { s, _, _ in if let i = s.companyIndex(id) { s.appointManager(personID: 0, ofBusiness: s.companies[i].id, monthlyWage: 0) } }
         e.update { s, _, _ in if let i = s.companyIndex(id), s.companies[i].value("prem")["kind"].string == "office" || s.companies[i].value("prem")["kind"].isNull { var p = s.companies[i].value("prem"); if p.isNull { p = .object([:]) }; p["m2"] = .number(900); s.companies[i].set("prem", p) } }
         return (e, id)
     }
@@ -34,7 +34,7 @@ final class MileageAndCommissionFloorTests: XCTestCase {
         let pid = try hireAgent(&e, id)
         var withCar = e, without = e
         XCTAssertTrue(withCar.contractPropose(companyID: id, personID: pid, proposal: .init(.benefits, amount: 1, choice: "ownCar")).changedTerms)
-        XCTAssertFalse(without.state.company(id)!.staff.first { $0.id == pid }!.flag("ownCar"))
+        XCTAssertFalse(without.state.staff(ofBusiness: id).first { $0.id == pid }!.flag("ownCar"))
         let w0 = World(state: e.state, data: e.data), co0 = e.state.company(id)!
         let weekly = PersonalEquipment.mileagePerMonth(w0.currency(co0), country: w0.country(co0), e.data.catalog["estate"]!, tables: e.data.catalog.tables) * 12 / 52
         func mileage(_ g: GameEngine, since: Int) -> (n: Int, sum: Double) {
@@ -61,14 +61,14 @@ final class MileageAndCommissionFloorTests: XCTestCase {
         let pid = try hireAgent(&e, id, hours: hours)
         e.update { s, _, _ in
             s.people[pid]!.set("sec", 0.1); s.people[pid]!.set("pers", "loyal")
-            do { let ci = s.companyIndex(id)!; var st = s.companies[ci].staff; if let k = st.firstIndex(where: { $0.id == pid }) { st[k].happyUntilWeek = s.week + 60; s.companies[ci].staff = st } }
+            do { let ci = s.companyIndex(id)!; var st = s[staffAt: ci]; if let k = st.firstIndex(where: { $0.id == pid }) { st[k].happyUntilWeek = s.week + 60; s[staffAt: ci] = st } }
             var flags = s.company(id)!.value("flags"); flags["noquit"] = 1; s.companies[s.companyIndex(id)!].set("flags", flags)
         }
         XCTAssertTrue(e.contractPropose(companyID: id, personID: pid, proposal: .init(.payBasis, choice: mode)).changedTerms, code)
         func check(_ note: String) {
             let w = World(state: e.state, data: e.data)
             let co = e.state.company(id)!
-            guard let m = co.staff.first(where: { $0.id == pid }) else { return }
+            guard let m = e.state.staff(of: co).first(where: { $0.id == pid }) else { return }
             let floor = w.minimumWage(co, hours: m.weeklyHours ?? StaffModel.fullWeekHours)
             if mode == "com" {
                 XCTAssertEqual(m.monthlyWage, 0, "\(code) commission only \(note): base pay must be nothing, was \(m.monthlyWage)")
@@ -99,7 +99,7 @@ final class MileageAndCommissionFloorTests: XCTestCase {
         let pid = try hireAgent(&e, id)
         e.update { s, _, _ in
             s.people[pid]!.set("sec", 0.1); s.people[pid]!.set("pers", "loyal")
-            do { let ci = s.companyIndex(id)!; var st = s.companies[ci].staff; if let k = st.firstIndex(where: { $0.id == pid }) { st[k].happyUntilWeek = s.week + 60; s.companies[ci].staff = st } }
+            do { let ci = s.companyIndex(id)!; var st = s[staffAt: ci]; if let k = st.firstIndex(where: { $0.id == pid }) { st[k].happyUntilWeek = s.week + 60; s[staffAt: ci] = st } }
             var flags = s.company(id)!.value("flags"); flags["noquit"] = 1; s.companies[s.companyIndex(id)!].set("flags", flags)
             Ledger.moveRaw(&s, 5_000_000, businessID: id)
             s.companies[s.companyIndex(id)!].set("chose", 1)
@@ -108,12 +108,12 @@ final class MileageAndCommissionFloorTests: XCTestCase {
         var accrued = 0.0, weeks = 0
         for _ in 0..<(26 * 7) {
             e.nextDay()
-            guard let m = e.state.company(id)?.staff.first(where: { $0.id == pid }) else { break }
+            guard let m = e.state.staff(ofBusiness: id).first(where: { $0.id == pid }) else { break }
             weeks += 1
             accrued = max(accrued, m.num("commEma"))
         }
         let co = try XCTUnwrap(e.state.company(id))
-        let m = try XCTUnwrap(co.staff.first { $0.id == pid })
+        let m = try XCTUnwrap(e.state.staff(of: co).first { $0.id == pid })
         _ = co
         XCTAssertEqual(m.monthlyWage, 0, "commission only stays without a base after 26 weeks")
         XCTAssertGreaterThan(accrued, 0, "commission accrued: \(weeks) days, mode \(m.commissionMode ?? "-") rate \(m.commissionRate), role \(m.role), week \(e.state.week), last week's revenue \(co.lastWeekRevenue), books \(co.activity.total["rev"] ?? 0), lw \(m.value("lw")), status \(co.status)")

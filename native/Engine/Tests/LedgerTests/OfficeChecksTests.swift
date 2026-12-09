@@ -57,7 +57,7 @@ final class OfficeChecksTests: XCTestCase {
             var m = Hiring.generateCandidate(role: "manager", company: cafe, state: &s, data: data)
             m.employerID = id
             s.people[m.id] = m
-            s.companies[s.companyIndex(id)!].managerID = m.id
+            s.appointManager(personID: m.id, ofBusiness: s.companies[s.companyIndex(id)!].id, monthlyWage: 0)
         }
         let cash0 = e.state.cash
         guard case .ok(let card) = e.reviewManagerNow(companyID: id) else { return XCTFail("the review should work") }
@@ -67,12 +67,12 @@ final class OfficeChecksTests: XCTestCase {
         XCTAssertEqual(kept["score"].int, card.score)
         XCTAssertEqual(kept["w"].int, e.state.week)
 
-        e.update { s, _, _ in s.rest["office"] = .object(["staff": .array([.object(["role": "perf"])])]) }
+        e.update { s, _, _ in s.hireHeadOfficeStaff(personID: s.makeID(), role: "perf", name: "Analyst", monthlyWage: 0) }
         let cash1 = e.state.cash
         guard case .ok = e.reviewManagerNow(companyID: id) else { return XCTFail("the review should work") }
         XCTAssertEqual(e.state.cash, cash1)
 
-        e.update { s, _, _ in s.rest["office"] = .null; let c = s.cash; Ledger.move(&s, -c, why: "Spent") }
+        e.update { s, _, _ in s.endContract(ofPerson: s.headOfficeStaff().first!.id); let c = s.cash; Ledger.move(&s, -c, why: "Spent") }
         XCTAssertEqual(e.reviewManagerNow(companyID: id), .notEnoughCash)
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty, "\(Ledger.gaps(e.state))")
     }

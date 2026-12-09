@@ -211,7 +211,7 @@ public enum Marketing {
         if wom > 0.4 { gain += wom * 0.2; co.set(CompanyKey.wordOfMouth, wom * 0.88) } else { co.set(CompanyKey.wordOfMouth, 0) }
         if s.hasHeadOffice("mkt") { gain *= 1.1 }
         if co.value(CompanyKey.teamHeads)["mkt"].double > 0 { gain *= 1 + 0.14 * co.value(CompanyKey.teamHeads)["mkt"].double }
-        gain *= RoleEffects.awarenessFactor(co)
+        gain *= RoleEffects.awarenessFactor(s, co)
         if co.flag("brdMkt") { gain *= 1.05 }
         gain *= tables.ret.gain
         let ceiling = CityMarket.awarenessCeiling(co, bd, w)

@@ -127,7 +127,7 @@ struct EquipmentSummary {
             },
             machineItems: machineItems,
             machinePlans: machineOwned.filter { $0.subscription != nil || $0.licence != nil || $0.leasedCount > 0 }.map { plan($0) },
-            vehicleItems: vehicleItems, softwarePlans: softwarePlans, users: EquipmentMarket.users(co),
+            vehicleItems: vehicleItems, softwarePlans: softwarePlans, users: EquipmentMarket.users(e.state, co),
             running: run.total > 0 ? cur.short(run.total) : "", runningPeriod: "a week")
     }
 }

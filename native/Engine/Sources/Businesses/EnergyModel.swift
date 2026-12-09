@@ -72,7 +72,7 @@ public enum EnergyModel {
         let bought = turb.isNull ? 0 : turb["n"].double
         let cond = turb.isNull ? 1 : turb["cond"].double
         let tables = data.catalog.tables
-        let fte = StaffModel.fullTimeEquivalents(role: "windtech", staff: co.staff, people: s.people, week: s.week, salesRoles: tables.salesRoles)
+        let fte = StaffModel.fullTimeEquivalents(role: "windtech", staff: s.staff(of: co), people: s.people, week: s.week, salesRoles: tables.salesRoles)
         let noise = s.random.gauss()
         let r = powerWeek(megawattsBought: bought, building: building, month: GameCalendar.month(week: s.week), source: source(of: co),
                           hedge: co.value(CompanyKey.knobs)["hedge"].int, capacityFactor: bd.trait("cf") ?? 0.36, opexRate: bd.trait("opex") ?? 0.025,
@@ -144,7 +144,7 @@ public enum EnergyModel {
             co = s.companies[i]
         }
         let price = oilPrice(contracts: co.value(CompanyKey.knobs)["sell"].int == 1, economyOil: s.economy.oil, inflationIndex: s.economy.inflationIndex)
-        let fte = StaffModel.fullTimeEquivalents(role: "offshore", staff: co.staff, people: s.people, week: s.week, salesRoles: data.catalog.tables.salesRoles)
+        let fte = StaffModel.fullTimeEquivalents(role: "offshore", staff: s.staff(of: co), people: s.people, week: s.week, salesRoles: data.catalog.tables.salesRoles)
         let crew = min(1, fte / max(1, 10 * co.size))
         let capMod = DemandModel.modifier(co, "cap")
         var bbl = 0.0

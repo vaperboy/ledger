@@ -38,8 +38,8 @@ final class IntegrationBalanceTests: XCTestCase {
 
     func giveAdvisorDuty(_ e: inout GameEngine, _ id: Int) throws {
         e.update { s, _, _ in
-            guard let i = s.companyIndex(id), !s.companies[i].staff.isEmpty else { return }
-            s.companies[i].staff[0].set("duty", NewItemOptions.advisorRole)
+            guard let i = s.companyIndex(id), !s[staffAt: i].isEmpty else { return }
+            s[staffAt: i][0].set("duty", NewItemOptions.advisorRole)
         }
         guard e.hasMarketAdvisor(companyID: id) else { throw SetupFailure("no staff to give the duty") }
     }
@@ -56,7 +56,7 @@ final class IntegrationBalanceTests: XCTestCase {
         do {
             let s0 = e.state, co0 = s0.company(id)!, bd0 = e.data.catalog[co0.type]!, w0 = World(state: s0, data: e.data)
             demandAtEstimate = DemandModel.compute(co0, bd0, w0).customers
-            trace.append("before: week \(s0.week) demand \(DemandModel.compute(co0, bd0, w0).customers) cap \(CapacityModel.compute(co0, bd0, w0).capacity) ticket \(SalesItems.marketTicket(co0, bd0, w0)) lifts \(co0.value("lift27")) staff \(co0.staff.count)")
+            trace.append("before: week \(s0.week) demand \(DemandModel.compute(co0, bd0, w0).customers) cap \(CapacityModel.compute(co0, bd0, w0).capacity) ticket \(SalesItems.marketTicket(co0, bd0, w0)) lifts \(co0.value("lift27")) staff \(e.state.staff(of: co0).count)")
         }
         XCTAssertEqual(e.addNewItem(companyID: id, optionID: opt.id), .applied)
         var deltas: [Double] = []
@@ -75,7 +75,7 @@ final class IntegrationBalanceTests: XCTestCase {
             demandAfter.append(without)
             let cap = CapacityModel.compute(co, bd, w).capacity
             deltas.append((min(with, cap) - min(without, cap)) * SalesItems.marketTicket(co, bd, w) * (1 - bd.costOfSales))
-            trace.append("week \(s.week): with \(with) without \(without) cap \(cap) ticket \(SalesItems.marketTicket(co, bd, w)) lifts \(co.value("lift27")) staff \(co.staff.count)")
+            trace.append("week \(s.week): with \(with) without \(without) cap \(cap) ticket \(SalesItems.marketTicket(co, bd, w)) lifts \(co.value("lift27")) staff \(e.state.staff(of: co).count)")
         }
         let avg = deltas.reduce(0, +) / Double(deltas.count)
         let season: Double = demandAfter.reduce(0, +) / Double(max(1, demandAfter.count)) / max(1, demandAtEstimate)

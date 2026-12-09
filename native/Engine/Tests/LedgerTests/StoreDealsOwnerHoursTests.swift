@@ -117,7 +117,7 @@ final class StoreDealsOwnerHoursTests: XCTestCase {
         var e = try game()
         let a = try cafe(&e), b = try cafe(&e), c = try cafe(&e)
         e.update { s, d, _ in
-            for i in s.companies.indices { s.companies[i].status = .open; s.companies[i].staff = [] }
+            for i in s.companies.indices { s.companies[i].status = .open; s[staffAt: i] = [] }
             OwnerHours.adjustWeek(&s, data: d)
         }
         let hours = [a, b, c].map { e.state.company($0)?.ownerHours ?? -1 }
@@ -129,7 +129,7 @@ final class StoreDealsOwnerHoursTests: XCTestCase {
     func testStepOutAndInKeepsTheKeyOnlyWhenSet() throws {
         var e = try game()
         let id = try cafe(&e)
-        e.update { s, _, _ in if let i = s.companyIndex(id) { s.companies[i].staff = [] } }
+        e.update { s, _, _ in if let i = s.companyIndex(id) { s[staffAt: i] = [] } }
         XCTAssertNil(e.state.company(id)?.raw["ownOut"], "no key until the player steps out")
         _ = e.setWorksHere(companyID: id, works: false)
         XCTAssertEqual(e.state.company(id)?.ownerHours, 0)
@@ -151,10 +151,10 @@ final class StoreDealsOwnerHoursTests: XCTestCase {
         e.update { s, d, _ in
             guard let i = s.companyIndex(id) else { return }
             s.companies[i].status = .open
-            s.companies[i].staff = []
+            s[staffAt: i] = []
             s.companies[i].ownerHours = 40
             s.companies[i].set("crew", true)
-            s.companies[i].managerID = 999_999
+            s.appointManager(personID: 999_999, ofBusiness: s.companies[i].id, monthlyWage: 0)
             OwnerHours.adjustWeek(&s, data: d)
         }
         let co = try XCTUnwrap(e.state.company(id))
@@ -171,7 +171,7 @@ final class StoreDealsOwnerHoursTests: XCTestCase {
             guard let i = s.companyIndex(id), let bd = d.catalog["cafe"] else { return }
             s.companies[i].status = .open
             let roles = bd.standardStaff.flatMap { Array(repeating: $0.role, count: Int($0.count) * 4) }
-            s.companies[i].staff = roles.enumerated().map { (k, role) in StaffMember(raw: ["id": .number(Double(9000 + k)), "role": .string(role), "wage": .number(30000), "w0": .number(0)]) }
+            s[staffAt: i] = roles.enumerated().map { (k, role) in StaffMember(raw: ["id": .number(Double(9000 + k)), "role": .string(role), "wage": .number(30000), "w0": .number(0)]) }
             OwnerHours.adjustWeek(&s, data: d)
         }
         let covered = try XCTUnwrap(e.state.company(id))
@@ -180,7 +180,7 @@ final class StoreDealsOwnerHoursTests: XCTestCase {
         XCTAssertFalse(OwnerHours.works(covered))
         e.update { s, d, _ in
             guard let i = s.companyIndex(id) else { return }
-            s.companies[i].staff = []
+            s[staffAt: i] = []
             OwnerHours.adjustWeek(&s, data: d)
         }
         let alone = try XCTUnwrap(e.state.company(id))
@@ -195,7 +195,7 @@ final class StoreDealsOwnerHoursTests: XCTestCase {
         e.update { s, d, _ in
             guard let i = s.companyIndex(id), let bd = d.catalog["cafe"] else { return }
             s.companies[i].status = .open
-            s.companies[i].staff = []
+            s[staffAt: i] = []
             s.companies[i].ownerHours = 0
             s.companies[i].set("crew", true)
             Satisfaction.closeIfNobodyWorks(&s, i, bd)

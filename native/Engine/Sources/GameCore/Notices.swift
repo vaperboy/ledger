@@ -229,7 +229,4 @@ extension GameState {
         }
     }
 
-    public func hasHeadOffice(_ role: String) -> Bool {
-        (rest[StateKey.headOffice]?["staff"].array ?? []).contains { $0["role"].string == role }
-    }
 }

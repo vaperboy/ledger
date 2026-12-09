@@ -118,7 +118,7 @@ public enum ContractTalk {
     static func subject(_ s: GameState, companyID: Int, personID: Int) -> Subject? {
         guard let ci = s.companyIndex(companyID), let n = s.people[personID] else { return nil }
         if s.companies[ci].managerID == personID { return Subject(ci: ci, person: n, member: nil) }
-        guard let m = s.companies[ci].staff.first(where: { $0.id == personID }) else { return nil }
+        guard let m = s[staffAt: ci].first(where: { $0.id == personID }) else { return nil }
         return Subject(ci: ci, person: n, member: m)
     }
 
@@ -319,14 +319,14 @@ public enum ContractTalk {
     }
 
     static func quitYear(_ s: GameState, companyID: Int, personID: Int, data: GameData, declined: Bool = false) -> Double? {
-        guard let co = s.company(companyID), var m = co.staff.first(where: { $0.id == personID }), let n = s.people[personID], let bd = data.catalog[co.type] else { return nil }
+        guard let co = s.company(companyID), var m = s.staff(of: co).first(where: { $0.id == personID }), let n = s.people[personID], let bd = data.catalog[co.type] else { return nil }
         if declined { m.set("denied", max(1, s.week)); m.happyUntilWeek = 0 }
         let market = StaffProfile.marketPay(s, co, m, data: data)
         guard market > 0 else { return nil }
         let gap = StaffRoutine.payGap(market: market, person: n, member: m)
         let tenure = Double(s.week - (m.raw["w0"].map { $0.isNull ? s.week : $0.int } ?? s.week))
         let odds = StaffWeek.quitOdds(family: bd.family, tradeID: co.type, staff: m, person: n, payGap: gap, tenure: tenure, week: s.week,
-                                      hasHRManager: s.hasHeadOffice("hr"), hasTeamLead: co.staff.contains { $0.role == "lead" })
+                                      hasHRManager: s.hasHeadOffice("hr"), hasTeamLead: s.staff(of: co).contains { $0.role == "lead" })
         let p = min(1, max(0, StaffRoutine.quitChance(odds: odds, company: co, member: m)))
         return 1 - pow(1 - p, Double(rules.yearWeeks))
     }
@@ -354,13 +354,13 @@ public enum ContractTalk {
         if p.topic == .move, let to = Int(p.choice) { c.costBefore += otherCost; c.costAfter += otherCost; _ = to }
         c.quitRiskAfter = QuitRisk.band(quitYear(t, companyID: p.topic == .move ? (Int(p.choice) ?? companyID) : companyID, personID: personID, data: data))
         if asRequest { c.quitRiskIfDeclined = QuitRisk.band(quitYear(s, companyID: companyID, personID: personID, data: data, declined: true)) }
-        if p.topic != .move, let m2 = t.company(companyID)?.staff.first(where: { $0.id == personID }), let co2 = t.company(companyID) {
+        if p.topic != .move, let m2 = t.staff(ofBusiness: companyID).first(where: { $0.id == personID }), let co2 = t.company(companyID) {
             c.employerAfter = EmployerCosts.staff(m2, company: co2, state: t, data: data)
         }
 
         let after = subject(t, companyID: sub.isManager && p.topic == .move ? (Int(p.choice) ?? companyID) : companyID, personID: personID)
-        let wageBefore = sub.member?.monthlyWage ?? co.managerMonthlyWage
-        let wageAfter = after?.member?.monthlyWage ?? (after.map { t.companies[$0.ci].managerMonthlyWage } ?? wageBefore)
+        let wageBefore = sub.member?.monthlyWage ?? s.managerWage(ofBusiness: co.id)
+        let wageAfter = after?.member?.monthlyWage ?? (after.map { t.managerWage(ofBusiness: t.companies[$0.ci].id) } ?? wageBefore)
         if abs(wageAfter - wageBefore) > 0.5 { c.lines.append("Pay: \(cur.display(wageBefore)) -> \(cur.display(wageAfter)) a month (\(wageAfter >= wageBefore ? "+" : "")\(cur.display(wageAfter - wageBefore)))") }
         let hoursBefore = sub.member?.weeklyHours ?? StaffModel.fullWeekHours
         let hoursAfter = after?.member?.weeklyHours ?? StaffModel.fullWeekHours
@@ -413,7 +413,7 @@ public enum ContractTalk {
                 c.lines.append("Paid back every month against their work costs: \(cur.display(cur.scaledPrice(x.monthlyCost))). Booked as an expense, not wages" + (StaffExpenses.carriesEmployerCharge(w.country(co), item: x.id) ? ", with the employer's social charge because the country treats it as a taxable benefit." : "; the country's data gives no tax rule for it, so it is treated neutrally."))
                 if x.learnBoost > 0 { c.lines.append("They learn on the job about \(Int(saturating: (x.learnBoost * 100).rounded()))% faster while it is paid.") }
             } else if let (perk, group) = perkChoice(p.choice) {
-                let people = group.map { StaffPerks.people(co, group: $0) } ?? StaffPerks.eligibleCount(co, perk)
+                let people = group.map { StaffPerks.people(s, co, group: $0) } ?? StaffPerks.eligibleCount(s, co, perk)
                 c.peers.append("It covers \(group == nil ? "everyone it applies to" : "that group"): \(people) \(people == 1 ? "person" : "people"), not just \(first).")
                 if perk.quitFactor < 1 { c.peers.append("People are less inclined to leave while it is on.") }
                 if let m = after?.member {
@@ -443,7 +443,7 @@ public enum ContractTalk {
         case .move:
             if let to = Int(p.choice), let dest = s.company(to) {
                 c.lines.append("Moves to \(dest.name). Their pay is the same; it is paid there from now on.")
-                if let m = sub.member { let left = co.staff.filter { $0.role == m.role && $0.id != m.id }.count; c.peers.append("\(co.name) is left with \(left) other \(left == 1 ? "person" : "people") in that job.") }
+                if let m = sub.member { let left = s.staff(of: co).filter { $0.role == m.role && $0.id != m.id }.count; c.peers.append("\(co.name) is left with \(left) other \(left == 1 ? "person" : "people") in that job.") }
             }
         }
         if let m = sub.member, lab.hasMinimum {
@@ -509,15 +509,15 @@ public enum ContractTalk {
         let co = s.companies[sub.ci], id = sub.person.id, name = sub.person.name
         let cur = World(state: s, data: data).currency(co)
         func edit(_ f: (inout StaffMember) -> Void) {
-            guard let k = s.companies[sub.ci].staff.firstIndex(where: { $0.id == id }) else { return }
-            var st = s.companies[sub.ci].staff; f(&st[k]); s.companies[sub.ci].staff = st
+            guard let k = s[staffAt: sub.ci].firstIndex(where: { $0.id == id }) else { return }
+            var st = s[staffAt: sub.ci]; f(&st[k]); s[staffAt: sub.ci] = st
         }
         switch p.topic {
         case .payRise:
             guard p.amount > 0 else { return .notPossible("A raise has to be more than nothing.") }
-            if sub.isManager { ManagerModel.raiseManager(&s, companyID: co.id, percent: p.amount, data: data); return .ok("\(name) now earns \(cur.display(s.companies[sub.ci].managerMonthlyWage)) a month.") }
+            if sub.isManager { ManagerModel.raiseManager(&s, companyID: co.id, percent: p.amount, data: data); return .ok("\(name) now earns \(cur.display(s.managerWage(ofBusiness: s.companies[sub.ci].id))) a month.") }
             StaffTalks.raise(&s, companyIndex: sub.ci, staffID: id, percent: p.amount, data: data)
-            return .ok("\(name) now earns \(cur.display(s.companies[sub.ci].staff.first { $0.id == id }?.monthlyWage ?? 0)) a month.")
+            return .ok("\(name) now earns \(cur.display(s[staffAt: sub.ci].first { $0.id == id }?.monthlyWage ?? 0)) a month.")
         case .promotion:
             guard let c = ManagerModel.candidate(s, companyID: co.id, personID: id, data: data),
                   let post = ManagerModel.promotionPosts(s, companyID: co.id, personID: id, data: data).first(where: { $0.id == p.choice }) else { return .notPossible("This post is not open.") }
@@ -581,7 +581,7 @@ public enum ContractTalk {
             return .ok(l.isNone ? "\(name) is on no bonus plan." : "\(name) is on the \(l.name.lowercased()).")
         case .bonus:
             if sub.isManager {
-                guard p.amount >= s.companies[sub.ci].managerProfitBonus else { return .notPossible("A profit share is not cut in a contract talk.") }
+                guard p.amount >= s.managerProfitShare(ofBusiness: s.companies[sub.ci].id) else { return .notPossible("A profit share is not cut in a contract talk.") }
                 ManagerModel.setManagerProfitBonus(&s, companyID: co.id, share: p.amount)
                 return .ok("\(name) now gets \(Int(saturating: (min(0.3, p.amount) * 100).rounded()))% of each month's profit.")
             }
@@ -612,15 +612,15 @@ public enum ContractTalk {
             if p.choice.hasPrefix("seasons:"), let n = Int(p.choice.dropFirst(8)), n > 0 {
                 let months = m.value("seas").array.map { $0.int }
                 guard !months.isEmpty, let end = StaffTalks.seasonEnd(months: months, fromWeek: s.week, occurrences: n) else { return .notPossible("Only a seasonal worker can be hired for a number of seasons.") }
-                var st = s.companies[sub.ci].staff
-                if let k = st.firstIndex(where: { $0.id == id }) { st[k].set("ft", end); st[k].set("ftl", max(1, end - s.week)); st[k].set("fts", s.week); s.companies[sub.ci].staff = st }
+                var st = s[staffAt: sub.ci]
+                if let k = st.firstIndex(where: { $0.id == id }) { st[k].set("ft", end); st[k].set("ftl", max(1, end - s.week)); st[k].set("fts", s.week); s[staffAt: sub.ci] = st }
                 return .ok("\(name)'s seasonal contract runs for \(n) \(n == 1 ? "season" : "seasons"), until week \(end).")
             }
             guard p.choice.hasPrefix("fixed:"), let weeks = Int(p.choice.dropFirst(6)), Hiring.workingFixedTermWeeks.contains(weeks) else { return .notPossible("That is not a contract term you can agree.") }
             if !FixedTerm.isFixed(m), FixedTerm.wantsPermanent(sub.person) { return .unwilling("\(name) wants security and will not take a fixed-term job in place of a permanent one.") }
             if let why = FixedTerm.renewalBlock(World(state: s, data: data).labour(co), m, weeks: weeks, now: s.week) { return .notPossible(why) }
             _ = FixedTerm.set(&s, companyID: co.id, staffID: id, weeks: weeks, anyLength: true)
-            let end = s.companies[sub.ci].staff.first { $0.id == id }.flatMap { FixedTerm.endWeek($0) } ?? 0
+            let end = s[staffAt: sub.ci].first { $0.id == id }.flatMap { FixedTerm.endWeek($0) } ?? 0
             return .ok("\(name) is on a fixed term until week \(end).")
         case .notice:
             guard sub.member != nil else { return .notPossible("Not for a manager.") }
@@ -723,13 +723,13 @@ public enum ContractTalk {
     }
 
     static func employeeAsks(_ s: inout GameState, companyIndex i: Int, staffID: Int, topic: Topic, data: GameData) {
-        guard let k = s.companies[i].staff.firstIndex(where: { $0.id == staffID }), let n = s.people[staffID] else { return }
-        let co = s.companies[i], m = co.staff[k]
+        guard let k = s[staffAt: i].firstIndex(where: { $0.id == staffID }), let n = s.people[staffID] else { return }
+        let co = s.companies[i], m = s.staff(of: co)[k]
         let w = World(state: s, data: data), cur = w.currency(co)
         let roleName = data.catalog.tables.roles[m.role]?.name ?? m.role
         var talk: Talk
         var title = "", body = "", agree = "", kind = ""
-        var st = s.companies[i].staff
+        var st = s[staffAt: i]
         switch topic {
         case .payRise:
             st[k].set("askW", s.week)
@@ -749,7 +749,7 @@ public enum ContractTalk {
             agree = "\(cur.display(cur.roundedStep(m.monthlyWage, about: 100)))/month, a full week"; kind = "fixask"
         case .promotion:
             st[k].set("promAskW", s.week)
-            guard let post = ManagerModel.promotionPosts(s, companyID: co.id, personID: staffID, data: data).first(where: { $0.kind == "role" && $0.blocked.isEmpty }) else { s.companies[i].staff = st; return }
+            guard let post = ManagerModel.promotionPosts(s, companyID: co.id, personID: staffID, data: data).first(where: { $0.kind == "role" && $0.blocked.isEmpty }) else { s[staffAt: i] = st; return }
             talk = Talk(opener: .employee, proposal: Proposal(.promotion, amount: post.ask, choice: post.id), week: s.week); talk.ask = post.ask
             talk.reason = "I have grown in this job and I am ready for more. I would like to be \(post.title.lowercased())."
             title = "\(n.name) asks for a promotion at \(co.name)"; body = talk.reason + " I would ask about \(cur.display(post.ask)) a month for it."
@@ -758,14 +758,14 @@ public enum ContractTalk {
             st[k].set("hoursAskW", s.week)
             let now = m.weeklyHours ?? StaffModel.fullWeekHours
             let target = max(rules.minHours, (now * rules.keepShare).rounded())
-            guard target < now else { s.companies[i].staff = st; return }
+            guard target < now else { s[staffAt: i] = st; return }
             talk = Talk(opener: .employee, proposal: Proposal(.hours, amount: target, choice: "hours"), week: s.week); talk.ask = target
             talk.reason = "The long weeks are wearing me down. Could I work \(Int(target)) hours instead of \(Int(saturating: now.rounded()))?"
             title = "\(n.name) asks for shorter hours at \(co.name)"; body = talk.reason
             agree = "\(Int(target)) hours a week" + (m.payBasis == "fix" ? ", same pay" : ", pay follows the hours"); kind = "hoursask"
-        default: s.companies[i].staff = st; return
+        default: s[staffAt: i] = st; return
         }
-        s.companies[i].staff = st
+        s[staffAt: i] = st
         store(talk, &s, personID: staffID)
         if topic == .promotion || topic == .hours, let mid = s.companies[i].managerID, let boss = s.people[mid] {
             let r = leaveToManager(&s, companyID: co.id, personID: staffID, data: data)
@@ -822,8 +822,8 @@ public enum ContractTalk {
                 }
             }
             if out.changedTerms { close(&s, personID: id) }
-            if p.topic == .payRise || p.topic == .promotion, out.changedTerms, let k = s.companies[sub.ci].staff.firstIndex(where: { $0.id == id }) {
-                var st = s.companies[sub.ci].staff; st[k].happyUntilWeek = max(st[k].happyUntilWeek, s.week + 26); s.companies[sub.ci].staff = st
+            if p.topic == .payRise || p.topic == .promotion, out.changedTerms, let k = s[staffAt: sub.ci].firstIndex(where: { $0.id == id }) {
+                var st = s[staffAt: sub.ci]; st[k].happyUntilWeek = max(st[k].happyUntilWeek, s.week + 26); s[staffAt: sub.ci] = st
             }
             return out
         case .counter(let x):
@@ -851,8 +851,8 @@ public enum ContractTalk {
             return "\(first) is disappointed. The mood drops, and they may look for another job."
         }
         StaffTalks.markDenied(&s, companyIndex: sub.ci, staffID: sub.person.id)
-        if let k = s.companies[sub.ci].staff.firstIndex(where: { $0.id == sub.person.id }) {
-            var st = s.companies[sub.ci].staff; st[k].happyUntilWeek = 0; s.companies[sub.ci].staff = st
+        if let k = s[staffAt: sub.ci].firstIndex(where: { $0.id == sub.person.id }) {
+            var st = s[staffAt: sub.ci]; st[k].happyUntilWeek = 0; s[staffAt: sub.ci] = st
         }
         let after = QuitRisk.band(quitYear(s, companyID: s.companies[sub.ci].id, personID: sub.person.id, data: data))
         let reaction = StaffBehaviour.afterRefusal(&s, companyIndex: sub.ci, staffID: sub.person.id)
@@ -875,8 +875,8 @@ public enum ContractTalk {
         if Hiring.temperament(of: sub.person).id == "stubborn", HashedRandom.first("prom:\(sub.person.id):\(s.week)") < 0.35 {
             return .agreed("\(first) takes the promise, but says they will believe it when they see it.")
         }
-        if let k = s.companies[sub.ci].staff.firstIndex(where: { $0.id == sub.person.id }) {
-            var st = s.companies[sub.ci].staff; st[k].happyUntilWeek = max(st[k].happyUntilWeek, s.week + 13); s.companies[sub.ci].staff = st
+        if let k = s[staffAt: sub.ci].firstIndex(where: { $0.id == sub.person.id }) {
+            var st = s[staffAt: sub.ci]; st[k].happyUntilWeek = max(st[k].happyUntilWeek, s.week + 13); s[staffAt: sub.ci] = st
         }
         return .agreed("\(first) accepts your word: \(StaffPromises.text(for: d, now: s.week))")
     }
@@ -916,7 +916,7 @@ public enum ContractTalk {
 
     public static func weekly(_ s: inout GameState, data: GameData) {
         for ci in s.companies.indices where s.companies[ci].status.isLive {
-            var ids = s.companies[ci].staff.map { $0.id }
+            var ids = s[staffAt: ci].map { $0.id }
             if let mid = s.companies[ci].managerID { ids.append(mid) }
             for id in ids {
                 guard let n = s.people[id], let talk = talk(of: n) else { continue }

@@ -121,7 +121,7 @@ final class BudgetTests: XCTestCase {
         e.setManagerBudget(companyID: id, budget: .tight)
         XCTAssertFalse(ManagerModel.withinBudget(try XCTUnwrap(e.state.company(id)), amount: 1, e.state, data: e.data))
         var noManager = free
-        noManager.managerID = nil
+        noManager.raw["mgr"] = .null
         XCTAssertFalse(ManagerModel.withinBudget(noManager, amount: 0, e.state, data: e.data))
     }
 

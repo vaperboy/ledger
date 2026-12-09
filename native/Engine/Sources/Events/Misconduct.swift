@@ -312,7 +312,7 @@ extension StrategicDecisions {
                         Opt(label: "Show the accounts as they are", detail: "No gain, no risk.") { _, _ in }]))
 
         L.append(Def(id: "m_bribe", cls: "mis", stages: ["grow", "est"], w: 1, from: "An official", exp: 3, def: 2,
-                     cond: { _, co, data in (data.catalog[co.type]?.businessShare ?? 0) > 0.1 || co.staff.count >= 5 },
+                     cond: { s, co, data in (data.catalog[co.type]?.businessShare ?? 0) > 0.1 || s.staff(of: co).count >= 5 },
                      make: { s, i, data, fc in
                          let co = s.companies[i]
                          let rev = Misconduct.yearRevenue(s, i, data: data, context: fc)

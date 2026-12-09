@@ -72,7 +72,7 @@ final class MasteryProbe: XCTestCase {
         func tendStaff(_ cid: Int) {
             guard let co = e.state.company(cid), co.status == .open, hires < 30, let role = bd.standardStaff.first?.role, e.data.catalog.tables.roles[role] != nil else { return }
             let lw = co.value("lastW")
-            let empty = co.staff.isEmpty && (bd.standardStaff.first?.count ?? 0) >= 1
+            let empty = e.state.staff(of: co).isEmpty && (bd.standardStaff.first?.count ?? 0) >= 1
             guard empty || (env["LEDGER_HIRE"] != nil && lw["D"].double > lw["cap"].double * 1.05), e.state.cash > cur.scaledPrice(5_000) else { return }
             let found = e.searchWorkers(companyID: cid, role: role, mode: .network)
             if let c = found.max(by: { $0.skill / max(1, $0.askingMonthlyWage) < $1.skill / max(1, $1.askingMonthlyWage) }) {
@@ -118,7 +118,7 @@ final class MasteryProbe: XCTestCase {
             }
             if d % 28 == 0, env["LEDGER_DEBUG2"] != nil, let c = e.state.company(id) {
                 let m = c.activityHistory.last
-                print("MON d\(d) cash=\(Int(e.state.cash / idx / 1000))k me=\(Int(Payments.liquid(e.state) / idx / 1000))k rev=\(Int((m?.revenue ?? 0) / idx / 1000))k prof=\(Int((m?.profit ?? 0) / idx / 1000))k aware=\(Int(c.awareness)) util=\(String(format: "%.2f", c.value("lastW")["util"].double)) price=\(c.priceLevel) staff=\(c.staff.count) mkt=\(c.value("mkt").object.map { "\($0.key):\(Int($0.value["b"].double / idx))" }) st=\(c.status.rawValue) nw=\(Int(Valuation.netWorth(e.state, trades: e.data.catalog).total / idx / 1000))k")
+                print("MON d\(d) cash=\(Int(e.state.cash / idx / 1000))k me=\(Int(Payments.liquid(e.state) / idx / 1000))k rev=\(Int((m?.revenue ?? 0) / idx / 1000))k prof=\(Int((m?.profit ?? 0) / idx / 1000))k aware=\(Int(c.awareness)) util=\(String(format: "%.2f", c.value("lastW")["util"].double)) price=\(c.priceLevel) staff=\(e.state.staff(of: c).count) mkt=\(c.value("mkt").object.map { "\($0.key):\(Int($0.value["b"].double / idx))" }) st=\(c.status.rawValue) nw=\(Int(Valuation.netWorth(e.state, trades: e.data.catalog).total / idx / 1000))k")
             }
             if d % 364 == 0, env["LEDGER_DEBUG"] != nil {
                 for cid in ids {
@@ -126,7 +126,7 @@ final class MasteryProbe: XCTestCase {
                     let lw = c.value("lastW")
                     let yr = c.activityHistory.suffix(12)
                     let mk = c.value("mkt").object.map { "\($0.key):\(Int($0.value["b"].double))" }.joined(separator: ",")
-                    print("DIAG \(code) \(trade) \(policy) y\(d / 364) co\(cid) aware=\(Int(c.awareness)) rep=\(Int(c.reputation)) util=\(String(format: "%.2f", lw["util"].double)) D=\(Int(lw["D"].double)) cap=\(Int(lw["cap"].double)) rev12=\(Int(yr.reduce(0) { $0 + $1.revenue } / idx / 1000))k prof12=\(Int(yr.reduce(0) { $0 + $1.profit } / idx / 1000))k cash=\(Int(e.state.cash / idx / 1000))k price=\(c.priceLevel) staff=\(c.staff.count) mkt=[\(mk)] st=\(c.status.rawValue)")
+                    print("DIAG \(code) \(trade) \(policy) y\(d / 364) co\(cid) aware=\(Int(c.awareness)) rep=\(Int(c.reputation)) util=\(String(format: "%.2f", lw["util"].double)) D=\(Int(lw["D"].double)) cap=\(Int(lw["cap"].double)) rev12=\(Int(yr.reduce(0) { $0 + $1.revenue } / idx / 1000))k prof12=\(Int(yr.reduce(0) { $0 + $1.profit } / idx / 1000))k cash=\(Int(e.state.cash / idx / 1000))k price=\(c.priceLevel) staff=\(e.state.staff(of: c).count) mkt=[\(mk)] st=\(c.status.rawValue)")
                 }
             }
             if d % 364 == 0 && (d / 364 <= 3 || d / 364 == 5) { out.append(String(Int((Valuation.netWorth(e.state, trades: e.data.catalog).total - nw0) / idx / 1000))) }

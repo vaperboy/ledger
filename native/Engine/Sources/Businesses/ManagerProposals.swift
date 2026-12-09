@@ -114,7 +114,7 @@ extension ManagerModel {
                                            addedCost: nx - cur0, addedRevenue: (nx - cur0) * (1.1 + (70 - co.awareness) / 60) * (util < 0.9 ? 1 : 0.4), once: 0))
             }
         }
-        if util < 0.5 && co.staff.count > 1, let weak = co.staff.min(by: { (s.people[$0.id]?.skill ?? 0) < (s.people[$1.id]?.skill ?? 0) }) {
+        if util < 0.5 && s.staff(of: co).count > 1, let weak = s.staff(of: co).min(by: { (s.people[$0.id]?.skill ?? 0) < (s.people[$1.id]?.skill ?? 0) }) {
             out.append(ManagerProposal(kind: "cut", title: "Let one person go", why: "We have more people than work right now.", role: "", id: "", addedCost: -weak.monthlyWage * 1.14 * 12 / 52, addedRevenue: -rev * 0.04, once: 0))
         }
         if util > 0.9, let p = bottleneckProposal(s, co, bd, data: data), p.kind == "eq", let e = bd.equipment.first(where: { $0.id == p.id }) {
@@ -171,13 +171,13 @@ extension ManagerModel {
 
     public static func setManagerProfitBonus(_ s: inout GameState, companyID: Int, share: Double) {
         guard let i = s.companyIndex(companyID), s.companies[i].managerID != nil else { return }
-        s.companies[i].managerProfitBonus = clamp(share, 0, 0.3)
+        s.setManagerProfitShare(clamp(share, 0, 0.3), ofBusiness: s.companies[i].id)
     }
 
     static let homeTrades: Set<String> = ["plumber", "electrician", "construction", "mktg", "webdev", "acctfirm", "law", "cleaning", "estate", "engcons", "event", "drivsk", "staffing"]
     static func managerRentsPlace(_ s: inout GameState, companyIndex ci: Int, data: GameData) {
         let co = s.companies[ci]
-        guard co.status == .open, let mid = co.managerID, let n = s.people[mid], homeTrades.contains(co.type), !(co.value(CompanyKey.premises)["m2"].double > 0), !co.staff.isEmpty else { return }
+        guard co.status == .open, let mid = co.managerID, let n = s.people[mid], homeTrades.contains(co.type), !(co.value(CompanyKey.premises)["m2"].double > 0), !s.staff(of: co).isEmpty else { return }
         let w = World(state: s, data: data)
         guard let city = w.city(co), let P = data.catalog.tables.premises["office"] else { return }
         let m2 = 25.0

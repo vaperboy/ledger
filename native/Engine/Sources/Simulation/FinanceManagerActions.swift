@@ -31,7 +31,7 @@ public extension GameEngine {
     mutating func dismissFundManager() -> Bool { var ok = false; update { s, _, _ in ok = FinanceManager.fire(&s) }; return ok }
 
     func layoffCount(companyID: Int, preset: String) -> Int {
-        let n = state.company(companyID)?.staff.count ?? 0
+        let n = state.staff(ofBusiness: companyID).count
         return preset == "10" ? max(1, Int(saturating: (Double(n) * 0.1).rounded())) : min(n, Int(preset) ?? 1)
     }
 }

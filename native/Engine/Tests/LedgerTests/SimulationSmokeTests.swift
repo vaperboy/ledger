@@ -102,7 +102,7 @@ extension SimulationSmokeTests {
                 for _ in 0..<(26 * 7) { e.nextDay(); for m in e.openDecisions where m.actionID.hasPrefix("pay29") { e.answer(messageID: m.id, option: 0) } }
                 let co = try XCTUnwrap(e.state.company(id))
                 let lw = co.value("lastW")
-                print("DETAIL \(trade) D=\(Int(lw["D"].double)) cap=\(Int(lw["cap"].double)) units=\(Int(lw["units"].double)) rev=\(Int(lw["rev"].double)) staff=\(co.staff.map { $0.role }.joined(separator: ",")) aware=\(Int(co.awareness)) rep=\(Int(co.reputation)) q=\(Int(co.quality)) size=\(co.size) status=\(co.status.rawValue) veh=\(e.state.vehicles(of: co.id).count) eq=\(e.state.equipmentRecords(of: co.id).object.keys.sorted().joined(separator: ","))")
+                print("DETAIL \(trade) D=\(Int(lw["D"].double)) cap=\(Int(lw["cap"].double)) units=\(Int(lw["units"].double)) rev=\(Int(lw["rev"].double)) staff=\(e.state.staff(of: co).map { $0.role }.joined(separator: ",")) aware=\(Int(co.awareness)) rep=\(Int(co.reputation)) q=\(Int(co.quality)) size=\(co.size) status=\(co.status.rawValue) veh=\(e.state.vehicles(of: co.id).count) eq=\(e.state.equipmentRecords(of: co.id).object.keys.sorted().joined(separator: ","))")
             }
         }
     }
@@ -122,17 +122,17 @@ extension SimulationSmokeTests {
         }
         do {
             let co = e.state.company(id)!
-            let m = co.staff[0]; let n = e.state.people[m.id]!
+            let m = e.state.staff(of: co)[0]; let n = e.state.people[m.id]!
             let odds = StaffWeek.quitOdds(family: "venue", tradeID: "cafe", staff: m, person: n, payGap: 0, tenure: 1, week: 1, hasHRManager: false, hasTeamLead: false)
             print("DEBUG odds=\(odds) wage=\(m.monthlyWage) ask=\(n.askingMonthlyWage) pers=\(n.str("pers")) fit=\(StaffWeek.fit(staff: m, tradeID: "cafe")) tired=\(m.tiredness) happy=\(m.happyUntilWeek)")
         }
-        print("DEBUG log=\(log) staff=\(e.state.company(id)!.staff.count) people=\(e.state.people.count) size=\(e.state.company(id)!.size)")
+        print("DEBUG log=\(log) staff=\(e.state.staff(ofBusiness: id).count) people=\(e.state.people.count) size=\(e.state.company(id)!.size)")
         for d in 0..<(26 * 7) {
             e.nextDay()
             for m in e.openDecisions where m.actionID.hasPrefix("pay29") { e.answer(messageID: m.id, option: 0) }
             if d % 7 == 6 {
                 let co = e.state.company(id)!
-                print("DEBUG week \(d / 7) staff=\(co.staff.count) status=\(co.status.rawValue) cash=\(Int(e.state.cash)) aware=\(Int(co.awareness)) payGap=\(co.num("payGap")) notes=\((e.state.rest["rep"]?["ev"].array ?? []).map { $0["t"].string }.joined(separator: " | ").prefix(300))")
+                print("DEBUG week \(d / 7) staff=\(e.state.staff(of: co).count) status=\(co.status.rawValue) cash=\(Int(e.state.cash)) aware=\(Int(co.awareness)) payGap=\(co.num("payGap")) notes=\((e.state.rest["rep"]?["ev"].array ?? []).map { $0["t"].string }.joined(separator: " | ").prefix(300))")
             }
         }
     }
@@ -157,7 +157,7 @@ extension SimulationSmokeTests {
             }
             _ = sawLeave
             n += 1
-            if !(e.state.company(id)?.staff.isEmpty ?? true) { kept += 1 }
+            if !(e.state.staff(ofBusiness: id).isEmpty ?? true) { kept += 1 }
         }
         print("STAFFRATE kept=\(kept) of \(n) causes=\(causes.sorted { $0.value > $1.value }.prefix(6))")
     }
@@ -172,7 +172,7 @@ extension SimulationSmokeTests {
             let afterSetup = e.state.cash
             for _ in 0..<(26 * 7) { e.nextDay(); for m in e.openDecisions where m.actionID.hasPrefix("pay29") { e.answer(messageID: m.id, option: 0) } }
             let co = e.state.company(id)!
-            print("BOOKS \(trade) cashAfterSetup=\(Int(afterSetup)) cashEnd=\(Int(e.state.cash)) staff=\(co.staff.count) books=\(co.activity.total.mapValues { Int($0) }.sorted { $0.key < $1.key })")
+            print("BOOKS \(trade) cashAfterSetup=\(Int(afterSetup)) cashEnd=\(Int(e.state.cash)) staff=\(e.state.staff(of: co).count) books=\(co.activity.total.mapValues { Int($0) }.sorted { $0.key < $1.key })")
         }
     }
 }
@@ -227,7 +227,7 @@ extension SimulationSmokeTests {
                     if d % 7 == 6, d / 7 >= 12 {
                         let co = e.state.company(id)!; let lw = co.value("lastW")
                         acc["D", default: 0] += lw["D"].double; acc["cap", default: 0] += lw["cap"].double; acc["units", default: 0] += lw["units"].double
-                        acc["rev", default: 0] += lw["rev"].double; acc["staff", default: 0] += Double(co.staff.count); acc["rep", default: 0] += co.reputation
+                        acc["rev", default: 0] += lw["rev"].double; acc["staff", default: 0] += Double(e.state.staff(of: co).count); acc["rep", default: 0] += co.reputation
                         acc["q", default: 0] += co.quality; acc["aware", default: 0] += co.awareness; n += 1
                     }
                 }
@@ -243,10 +243,10 @@ extension SimulationSmokeTests {
         for k in 0..<8 {
             var e = try newEngine("UK", seed: 1000 + k * 37)
             let id = try startCompany(&e, trade: "gym")
-            var row = [e.state.company(id)!.staff.map { String($0.role.prefix(1)) }.joined()]
+            var row = [e.state.staff(ofBusiness: id).map { String($0.role.prefix(1)) }.joined()]
             for d in 0..<(26 * 7) {
                 e.nextDay(); for m in e.openDecisions where m.actionID.hasPrefix("pay29") { e.answer(messageID: m.id, option: 0) }
-                if d % 7 == 6, [3, 12, 25].contains(d / 7) { row.append(e.state.company(id)!.staff.map { String($0.role.prefix(1)) }.joined()) }
+                if d % 7 == 6, [3, 12, 25].contains(d / 7) { row.append(e.state.staff(ofBusiness: id).map { String($0.role.prefix(1)) }.joined()) }
             }
             print("GYMSTAFF " + row.joined(separator: " | "))
         }
@@ -346,7 +346,7 @@ extension SimulationSmokeTests {
             let id = try startCompany(&e, trade: "gym")
             let co = e.state.company(id)!
             let w = World(state: e.state, data: e.data)
-            for m in co.staff {
+            for m in e.state.staff(of: co) {
                 let p = e.state.people[m.id]!
                 let base = e.data.catalog.tables.roles[m.role]!.baseMonthlyWage
                 let mkt = Wages.market(baseMonthlyWage: base, country: w.country(co), city: w.city(co)!, economy: e.state.economy, rates: w.rates)
@@ -367,7 +367,7 @@ extension SimulationSmokeTests {
         guard case .success(let id) = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID) else { return }
         for d in 0..<(120 * 7) {
             e.nextDay(); for m in e.openDecisions where m.actionID.hasPrefix("pay29") { e.answer(messageID: m.id, option: 0) }
-            if d % (7 * 10) == 0 { let co = e.state.company(id)!; print("TALK wk=\(e.state.week) status=\(co.status) staff=\(co.staff.count) open=\(e.openDecisions.map { $0.title }.prefix(3)) cash=\(Int(e.state.cash))") }
+            if d % (7 * 10) == 0 { let co = e.state.company(id)!; print("TALK wk=\(e.state.week) status=\(co.status) staff=\(e.state.staff(of: co).count) open=\(e.openDecisions.map { $0.title }.prefix(3)) cash=\(Int(e.state.cash))") }
         }
     }
 }
@@ -405,7 +405,7 @@ extension SimulationSmokeTests {
         guard case .success(let id) = e.startCompany(tradeID: "restaurant", cityID: e.state.player.cityID) else { return }
         for d in 0..<(20 * 7) {
             e.nextDay()
-            if d % 14 == 0 { let c = e.state.company(id)!; print("PAYDBG wk=\(e.state.week) st=\(c.status) staff=\(c.staff.count) cash=\(Int(e.state.cash)) msgs=\(e.state.inbox.filter { $0.actionID.hasPrefix("pay") }.map { $0.actionID + ":" + $0.status })") }
+            if d % 14 == 0 { let c = e.state.company(id)!; print("PAYDBG wk=\(e.state.week) st=\(c.status) staff=\(e.state.staff(of: c).count) cash=\(Int(e.state.cash)) msgs=\(e.state.inbox.filter { $0.actionID.hasPrefix("pay") }.map { $0.actionID + ":" + $0.status })") }
         }
     }
 }

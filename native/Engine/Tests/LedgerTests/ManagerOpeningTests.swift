@@ -35,22 +35,22 @@ final class ManagerOpeningTests: XCTestCase {
         let bd = try XCTUnwrap(e.data.catalog["gym"])
         e.update { s, _, _ in let i = s.companyIndex(id)!; var eq = s.equipmentRecords(of: s.companies[i].id); eq[bd.equipment[0].id]["n"] = 2; s.setEquipmentRecords(eq, for: s.companies[i].id) }
         let before = CapacityModel.equipmentCount(e.state, try XCTUnwrap(e.state.company(id)), bd.equipment[0])
-        let staff0 = try XCTUnwrap(e.state.company(id)).staff.count
+        let staff0 = e.state.staff(ofBusiness: id).count
         var staffByDay: [Int] = []
-        for _ in 0..<14 { _ = e.nextDay(); staffByDay.append(e.state.company(id)?.staff.count ?? 0) }
+        for _ in 0..<14 { _ = e.nextDay(); staffByDay.append(e.state.staff(ofBusiness: id).count ?? 0) }
         let co = try XCTUnwrap(e.state.company(id))
-        XCTAssertGreaterThan(co.staff.count, staff0, "the manager filled vacancies of the plan")
+        XCTAssertGreaterThan(e.state.staff(of: co).count, staff0, "the manager filled vacancies of the plan")
         XCTAssertGreaterThan(CapacityModel.equipmentCount(e.state, co, bd.equipment[0]), before, "equipment was bought for the customers expected")
         XCTAssertTrue(staffByDay.last! - staffByDay.first! <= 14, "at most one hire a day")
     }
 
     func testATightBudgetManagerDoesNotActAlone() throws {
         var (e, id) = try openedWithManager("gym", budget: .tight)
-        let staff0 = try XCTUnwrap(e.state.company(id)).staff.count
+        let staff0 = e.state.staff(ofBusiness: id).count
         let n0 = CapacityModel.equipmentCount(e.state, try XCTUnwrap(e.state.company(id)), try XCTUnwrap(e.data.catalog["gym"]).equipment[0])
         for _ in 0..<7 { _ = e.nextDay() }
         let co = try XCTUnwrap(e.state.company(id))
-        XCTAssertEqual(co.staff.count, staff0)
+        XCTAssertEqual(e.state.staff(of: co).count, staff0)
         XCTAssertEqual(CapacityModel.equipmentCount(e.state, co, try XCTUnwrap(e.data.catalog["gym"]).equipment[0]), n0)
     }
 
@@ -66,9 +66,9 @@ final class ManagerOpeningTests: XCTestCase {
     func testTheManagerStopsBuildingAfterTheOpeningWindow() throws {
         var (e, id) = try openedWithManager("gym")
         e.update { s, _, _ in s.week += ManagerOpening.windowWeeks + 1 }
-        let n0 = e.state.company(id)?.staff.count ?? 0
+        let n0 = e.state.staff(ofBusiness: id).count ?? 0
         e.update { s, d, _ in ManagerOpening.runDay(&s, data: d) }
-        XCTAssertEqual(e.state.company(id)?.staff.count, n0)
+        XCTAssertEqual(e.state.staff(ofBusiness: id).count, n0)
     }
 }
 

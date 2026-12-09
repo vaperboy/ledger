@@ -37,7 +37,7 @@ extension BalanceCausesProbe {
             }
             if day % 56 == 55, let co = e.state.company(f0.companyID) {
                 let w = e.state.rest["founded"]?.array.first { $0["cid"].int == f0.companyID }?["sw16"]
-                print("ST w\(day / 7 + 1) \(co.status.rawValue) staff=\(co.staff.count) cash=\(Int(e.state.cash / 1000))k phase=\(w?["phase"].string ?? "-") prog=\(String(format: "%.2f", w?["prog"].double ?? 0)) cust=\(Int(w?["cust"].double ?? 0)) revW=\(Int((w?["revW"].double ?? 0) / 1000))k")
+                print("ST w\(day / 7 + 1) \(co.status.rawValue) staff=\(e.state.staff(of: co).count) cash=\(Int(e.state.cash / 1000))k phase=\(w?["phase"].string ?? "-") prog=\(String(format: "%.2f", w?["prog"].double ?? 0)) cust=\(Int(w?["cust"].double ?? 0)) revW=\(Int((w?["revW"].double ?? 0) / 1000))k")
             }
         }
         if let co = e.state.company(f0.companyID) { print("ST end launchedWeek=\(launched) status=\(co.status.rawValue) cash=\(Int(e.state.cash / 1000))k monthly profit k:", co.activityHistory.map { Int($0.profit / 1000) }) }

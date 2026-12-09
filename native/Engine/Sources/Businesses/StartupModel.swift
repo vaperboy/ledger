@@ -11,7 +11,7 @@ public enum StartupModel {
     }
 
     public static func developerOutput(_ s: GameState, _ co: Company) -> Double {
-        co.staff.filter { $0.noticeWeeks <= 0 }.reduce(0.0) { acc, m in
+        s.staff(of: co).filter { $0.noticeWeeks <= 0 }.reduce(0.0) { acc, m in
             let part = m.partTimeShare
             let skill = (s.people[m.id]?.skill ?? 50) / 100
             if m.role == "dev" { return acc + (0.5 + skill) * part }
@@ -19,17 +19,17 @@ public enum StartupModel {
             return acc
         }
     }
-    public static func developers(_ co: Company) -> Int { co.staff.filter { $0.role == "dev" }.count }
+    public static func developers(_ state: GameState, _ co: Company) -> Int { state.staff(of: co).filter { $0.role == "dev" }.count }
 
     public static func supportCapacity(_ s: GameState, _ co: Company, selfHours: Double) -> Double {
-        let staff = co.staff.filter { $0.noticeWeeks <= 0 }
+        let staff = s.staff(of: co).filter { $0.noticeWeeks <= 0 }
         let it = Double(staff.filter { $0.role == "ittech" || $0.role == "recept" }.count) * 150
         let dev = Double(staff.filter { $0.role == "dev" }.count) * 15
         return 25 + it + dev + selfHours * 1.5
     }
 
     public static func quality(_ s: GameState, _ co: Company, base q0: Double) -> Double {
-        let devs = co.staff.filter { $0.role == "dev" }
+        let devs = s.staff(of: co).filter { $0.role == "dev" }
         guard !devs.isEmpty else { return clamp(q0 * 0.8, 0.05, 0.95) }
         let avg = devs.reduce(0.0) { $0 + (s.people[$1.id]?.skill ?? 50) } / Double(devs.count) / 100
         return clamp(q0 * 0.55 + avg * 0.45, 0.05, 0.95)

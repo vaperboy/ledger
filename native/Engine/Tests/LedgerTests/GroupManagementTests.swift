@@ -25,7 +25,7 @@ final class GroupManagementTests: XCTestCase {
             guard let i = s.companyIndex(ids[0]) else { return }
             var p = Person(raw: [:]); p.id = s.makeID(); p.name = "Anna Reed"
             s.people[p.id] = p
-            s.companies[i].managerID = p.id
+            s.appointManager(personID: p.id, ofBusiness: s.companies[i].id, monthlyWage: 0)
         }
         e.setManagerBudget(companyID: ids[0], budget: .normal)
         let g1 = e.groupManagement()

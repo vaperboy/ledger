@@ -61,7 +61,7 @@ struct SaleSummary: ScreenSummary {
         return SaleSummary(companyID: companyID, name: co.name, currencyCode: e.currency(for: co).country.currencyCode, ownership: co.ownership,
                            yourPartWorth: worth, listing: line, isListedPublic: e.isListed(companyID: companyID),
                            crest: EmpireArt.company(companyID, in: e), stakeSale: stake,
-                           loansNotTakenOver: CompanySale.loansNotTakenOver(e.state, co, data: e.data), staffCount: co.staff.count)
+                           loansNotTakenOver: CompanySale.loansNotTakenOver(e.state, co, data: e.data), staffCount: e.state.staff(of: co).count)
     }
 }
 
@@ -353,7 +353,7 @@ struct BuyerTalkSummary: ScreenSummary {
         return BuyerTalkSummary(companyID: companyID, offerID: offerID, name: co.name, buyer: o.buyer, isPlayer: !o.serverID.isEmpty,
                                 ownership: co.ownership, stake: stake, wholePrice: o.price, priceMine: stake ? o.price : o.price * co.ownership / 100,
                                 note: o.note, expiresWeek: o.expiresWeek, patienceLeft: o.patience,
-                                loansNotTakenOver: CompanySale.loansNotTakenOver(e.state, co, data: e.data), staffCount: co.staff.count,
+                                loansNotTakenOver: CompanySale.loansNotTakenOver(e.state, co, data: e.data), staffCount: e.state.staff(of: co).count,
                                 lines: o.talk.map { Line(mine: $0.mine, system: $0.system, text: $0.text) })
     }
 }

@@ -201,7 +201,7 @@ extension UsedCarDealer {
             guard let r = records.first(where: { $0.id == who }) else { return own }
             return (own * 5 + r.rating * Double(r.deals)) / (5 + Double(r.deals))
         }
-        if let b = co.staff.first(where: { $0.role == "buyer" }) {
+        if let b = s.staff(of: co).first(where: { $0.role == "buyer" }) {
             let own = StaffModel.skill(b, person: s.people[b.id], salesRoles: [])
             return ("\(b.id)", blend(own, "\(b.id)"), buyerPerWeek)
         }

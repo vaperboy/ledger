@@ -62,7 +62,7 @@ struct TeamWallSummary: ScreenSummary {
         guard let co = e.state.company(companyID) else { return nil }
         let cur = e.currency(for: co)
         let metrics = e.teamMetrics(companyID: companyID)
-        let faces: [Face] = co.staff.map { m in
+        let faces: [Face] = e.state.staff(of: co).map { m in
             let person = e.state.people[m.id]
             let name = person?.name ?? roleLabel(m.role)
             let profile = e.workerProfile(companyID: companyID, employeeID: m.id)
@@ -73,7 +73,7 @@ struct TeamWallSummary: ScreenSummary {
         let ordered = faces.sorted { ($0.role, $0.name) < ($1.role, $1.name) }
         let everyone = ordered.filter { $0.issue == nil }
         var groups: [RoleGroup] = []
-        if co.staff.count > 12 {
+        if e.state.staff(of: co).count > 12 {
             groups = Dictionary(grouping: everyone, by: { $0.role }).map { key, members in
                 RoleGroup(id: key, name: members.first?.roleName ?? roleLabel(key), members: members, monthlyWage: members.reduce(0) { $0 + $1.monthlyWage })
             }.sorted { $0.members.count != $1.members.count ? $0.members.count > $1.members.count : $0.name < $1.name }
@@ -83,7 +83,7 @@ struct TeamWallSummary: ScreenSummary {
             let person = e.state.people[mid]
             let name = person?.name ?? "Manager"
             manager = Face(id: mid, name: name, firstName: name.split(separator: " ").first.map(String.init) ?? name, role: "manager", roleName: "Manager",
-                           face: person?.faceKey, mood: nil, moodWord: "", monthlyWage: co.managerMonthlyWage, onNotice: false, issue: nil)
+                           face: person?.faceKey, mood: nil, moodWord: "", monthlyWage: e.state.managerWage(ofBusiness: co.id), onNotice: false, issue: nil)
         }
         var wages = ""
         if let t = metrics, t.workers > 0 {
@@ -91,16 +91,16 @@ struct TeamWallSummary: ScreenSummary {
         }
         var places = ""
         if let w = e.workplaces(companyID: companyID), let cap = w.capacity, let free = w.free {
-            let taken = co.staff.isEmpty && co.managerID == nil && co.ownerHours > 0 && free < cap ? ", you work in one" : ""
+            let taken = e.state.staff(of: co).isEmpty && co.managerID == nil && co.ownerHours > 0 && free < cap ? ", you work in one" : ""
             places = (free == 1 ? "1 of \(cap) places is free" : "\(free) of \(cap) places are free") + taken
         }
         let perksOn = e.staffPerkOptions.filter { e.staffPerkIsOn(companyID: companyID, perk: $0.id) }.count
         return TeamWallSummary(
-            companyID: companyID, currencyCode: cur.country.currencyCode, headcount: co.staff.count, monthlyCost: metrics?.totalMonthlyCost ?? 0,
+            companyID: companyID, currencyCode: cur.country.currencyCode, headcount: e.state.staff(of: co).count, monthlyCost: metrics?.totalMonthlyCost ?? 0,
             wagesLine: wages, manager: manager, toCheck: ordered.filter { $0.issue != nil }, everyone: everyone, groups: groups,
             hireBlock: e.hireBlock(companyID: companyID), placesLine: places, perksOn: perksOn,
-            perksMonthly: e.staffPerksMonthlyTotal(companyID: companyID), canLayOff: co.staff.count > 1,
-            layoffCounts: [1, 2, 3, 5].filter { $0 < co.staff.count })
+            perksMonthly: e.staffPerksMonthlyTotal(companyID: companyID), canLayOff: e.state.staff(of: co).count > 1,
+            layoffCounts: [1, 2, 3, 5].filter { $0 < e.state.staff(of: co).count })
     }
 }
 

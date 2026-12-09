@@ -25,3 +25,7 @@ Starts when step 1a (books) is merged, because both touch `GameState` and `Compa
 
 ## Order
 2a first. Then 2b, 2c and 2d in parallel on separate branches, since they touch different keys; each rebases onto the latest engine/player-company before merging.
+
+## 2e. Delegation levels (branch engine/stage2-delegation)
+- Remove the board and group delegation levels above a business manager: ManagerBoards, ChainHierarchy, HierarchyHiring, CEO and director ranks, decisionChain, TeamOverview and their screens. One manager per business stays.
+- Their tests go together with the removed feature.

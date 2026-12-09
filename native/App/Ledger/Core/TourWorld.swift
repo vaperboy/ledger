@@ -129,7 +129,7 @@ enum TourWorld {
     }
 
     @MainActor private static func seedStaff(_ store: GameStore) {
-        guard let e = store.engine, let cafe = e.state.companies.first(where: { $0.type == "cafe" && $0.status == .open }), cafe.staff.isEmpty else { return }
+        guard let e = store.engine, let cafe = e.state.companies.first(where: { $0.type == "cafe" && $0.status == .open }), e.state.staff(of: cafe).isEmpty else { return }
         var personID: Int = 0
         _ = store.act { $0.update { s, d, _ in
             let p = Hiring.generateCandidate(role: "barista", company: s.company(cafe.id), tier: "mid", state: &s, data: d)

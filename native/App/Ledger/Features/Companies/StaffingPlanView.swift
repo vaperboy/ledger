@@ -47,7 +47,7 @@ struct StaffingPlanView: View {
         let rows: [StaffingPlan.Row] = e.staffingPlan(companyID: id)
         var seats: [String: [StaffingPlanSummary.Seat]] = [:]
         for r in rows {
-            seats[r.id] = co.staff.filter { (m) -> Bool in m.role == r.role }.prefix(seatLimit).map { (m) -> StaffingPlanSummary.Seat in
+            seats[r.id] = e.state.staff(of: co).filter { (m) -> Bool in m.role == r.role }.prefix(seatLimit).map { (m) -> StaffingPlanSummary.Seat in
                 StaffingPlanSummary.Seat(id: m.id, face: e.state.people[m.id]?.faceKey.map { MBArtKey.face($0) })
             }
         }

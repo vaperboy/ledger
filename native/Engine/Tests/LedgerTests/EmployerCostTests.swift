@@ -22,9 +22,7 @@ final class EmployerCostTests: XCTestCase {
                 let co = try XCTUnwrap(e.state.company(id))
                 let booked = e.employerCost(companyID: id, personID: pid)
                 XCTAssertEqual(booked?.totalMonthly ?? -1, preview.totalMonthly, accuracy: 0.5, "\(code) \(name): preview equals profile")
-                var solo = co
-                solo.staff = co.staff.filter { $0.id == pid }
-                solo.managerID = nil
+                let solo = e.state.staff(of: co).filter { $0.id == pid }
                 let weekly = Payroll.weeklyCost(solo, country: try XCTUnwrap(e.data.countries[code]), skipOffSeason: false)
                 XCTAssertEqual(weekly * 52 / 12, (booked?.totalMonthly ?? 0) - (booked?.benefits ?? 0), accuracy: 0.5, "\(code) \(name): payroll books the previewed cost")
                 XCTAssertEqual(preview.totalAnnual, preview.totalMonthly * 12, accuracy: 0.001)
@@ -32,7 +30,7 @@ final class EmployerCostTests: XCTestCase {
                 if name != "full" { XCTAssertLessThan(preview.workingPercentage, 1, "\(code) \(name)") }
             }
             let m = try XCTUnwrap(e.teamMetrics(companyID: id))
-            XCTAssertEqual(m.workers, (e.state.company(id)?.staff.count ?? 0) + (e.state.company(id)?.managerID == nil ? 0 : 1))
+            XCTAssertEqual(m.workers, (e.state.staff(ofBusiness: id).count ?? 0) + (e.state.company(id)?.managerID == nil ? 0 : 1))
             XCTAssertGreaterThan(m.averageHourlyRate, 0)
             XCTAssertEqual(m.totalMonthlyCost, e.companyEmployerCost(companyID: id)?.totalMonthly ?? -1, accuracy: 0.5)
         }

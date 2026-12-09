@@ -214,10 +214,10 @@ public extension GameEngine {
     func cyberInfo(_ co: Company) -> CyberInfo {
         let cur = currency(for: co)
         let st = Cyber.status(co)
-        return CyberInfo(status: st, yearOdds: Cyber.yearOdds(co, week: state.week, trade: data.catalog[co.type]),
-                         levelCosts: Cyber.levels.indices.map { Cyber.monthly(co, level: $0, backups: false, cur: cur) },
-                         backupsCost: Cyber.monthly(co, level: 0, backups: true, cur: cur), trainingCost: Cyber.trainingCost(co, cur: cur), insured: co.value(CompanyKey.insurance)["cyber"].bool,
-                         monthlyNow: Cyber.monthly(co, level: st.level, backups: st.backups, cur: cur), heads: Cyber.heads(co))
+        return CyberInfo(status: st, yearOdds: Cyber.yearOdds(state, co, week: state.week, trade: data.catalog[co.type]),
+                         levelCosts: Cyber.levels.indices.map { Cyber.monthly(state, co, level: $0, backups: false, cur: cur) },
+                         backupsCost: Cyber.monthly(state, co, level: 0, backups: true, cur: cur), trainingCost: Cyber.trainingCost(state, co, cur: cur), insured: co.value(CompanyKey.insurance)["cyber"].bool,
+                         monthlyNow: Cyber.monthly(state, co, level: st.level, backups: st.backups, cur: cur), heads: Cyber.heads(state, co))
     }
     @discardableResult
     mutating func setCyberLevel(companyID: Int, level: Int) -> SettingResult {

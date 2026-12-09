@@ -45,7 +45,7 @@ struct CompanyCloseForGood: View {
     private func open() {
         let id: Int = company.id
         let terms: GameEngine.WindUpTerms? = engine.windUpTerms(companyID: id)
-        ask = CloseAsk(companyID: id, name: company.name, tradeID: company.type, staff: company.staff.count, currency: engine.currency(for: company),
+        ask = CloseAsk(companyID: id, name: company.name, tradeID: company.type, staff: engine.state.staff(of: company).count, currency: engine.currency(for: company),
                        refusal: terms?.refusal, toOwner: terms?.toOwner ?? 0, fromAccount: terms?.fromAccount ?? 0,
                        alone: engine.boardVote(kind: "close", companyID: id).pushedThroughAlone)
     }

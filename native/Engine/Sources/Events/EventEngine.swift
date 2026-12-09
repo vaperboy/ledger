@@ -18,18 +18,18 @@ public enum EventEngine {
         let h = co.activityHistory.suffix(3)
         let wk: Double = !h.isEmpty ? max(h.reduce(0) { $0 + $1.revenue } / (Double(h.count) * 4.35), 1000 * costIndex)
                                     : (!co.hasLastWeek ? 3000 * costIndex : max(co.lastWeekRevenue, 1000 * costIndex))
-        let pay = Payroll.weeklyCost(co, country: country)
+        let pay = Payroll.weeklyCost(s.payrollMembers(of: co), country: country)
         let eqv = co.num("eqv") != 0 ? co.num("eqv") : (CompanyFigures.equipmentBookValue(co, in: s) != 0 ? CompanyFigures.equipmentBookValue(co, in: s) : 50000 * costIndex)
         let v: [String: Double] = ["wk": wk, "pay": pay, "eqv": eqv, "co.eqc": co.num("eqc", 1), "co.q": co.quality, "co.mgrQ": co.num("mgrQ"),
                                    "co.payGap": co.num("payGap"), "co.books": co.num("books", 0.5), "co.rep": co.reputation]
-        return Context(wk: wk, pay: pay, eqv: eqv, variables: v.merging(situation(co, cash: s.cash, wk: wk)) { (a: Double, _: Double) -> Double in a })
+        return Context(wk: wk, pay: pay, eqv: eqv, variables: v.merging(situation(s, co, cash: s.cash, wk: wk)) { (a: Double, _: Double) -> Double in a })
     }
 
-    static func situation(_ co: Company, cash: Double, wk: Double) -> [String: Double] {
+    static func situation(_ state: GameState, _ co: Company, cash: Double, wk: Double) -> [String: Double] {
         let mood: Double = co.value(CompanyKey.mood).isNull ? 60 : co.num(CompanyKey.mood)
         let cashWeeks: Double = clamp(cash / max(1, wk), -20, 52)
         let util: Double = co.lastWeek.reportedUtilization.map { clamp($0, 0, 1.5) } ?? 0.7
-        return ["co.mood": mood, "co.cashWk": cashWeeks, "co.util": util, "co.staffN": Double(co.staff.count)]
+        return ["co.mood": mood, "co.cashWk": cashWeeks, "co.util": util, "co.staffN": Double(state.staff(of: co).count)]
     }
 
     static let moneyKeys: Set<String> = ["cash", "fine", "loss", "bonus", "owner"]
@@ -69,8 +69,8 @@ public enum EventEngine {
             guard let e = library[id], e.appliesTo(bd) else { continue }
             if e.minimumCompanyAgeWeeks > 0 && s.week - co.foundedWeek < e.minimumCompanyAgeWeeks { continue }
             if (e.tone == "good" || id == "g_press" || id == "g_offer") && !(co.lastWeekUnits > 0.5 && co.openedWeek != nil && s.week - co.openedWeek! >= goodEventMinimumWeeks(s, companyIndex: i)) { continue }
-            if co.staff.isEmpty && mentionsStaff(e) { continue }
-            if co.staff.isEmpty && co.managerID == nil && !soloAllowed(id, co) { continue }
+            if s.staff(of: co).isEmpty && mentionsStaff(e) { continue }
+            if s.staff(of: co).isEmpty && co.managerID == nil && !soloAllowed(id, co) { continue }
             var p = e.weight * risk * 0.6 * (e.condition?.evaluate(c.variables) ?? 1)
             if e.tone == "bad" { p *= FairRules.eventRamp(data.balance, week: s.week) }
             if !(p > 0) { p = 0 }

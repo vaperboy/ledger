@@ -104,7 +104,7 @@ public enum Press {
         if a.key == "bold" { for i in live { s.companies[i].awareness = min(100, s.companies[i].awareness + 2) } }
         if a.key == "care" {
             for i in live {
-                if s.companies[i].managerID != nil || !s.companies[i].staff.isEmpty { s.companies[i].set(CompanyKey.mood, min(100, (s.companies[i].value(CompanyKey.mood).isNull ? 60 : s.companies[i].num(CompanyKey.mood)) + 2)) }
+                if s.companies[i].managerID != nil || !s[staffAt: i].isEmpty { s.companies[i].set(CompanyKey.mood, min(100, (s.companies[i].value(CompanyKey.mood).isNull ? 60 : s.companies[i].num(CompanyKey.mood)) + 2)) }
             }
         }
         if a.key == "trust" { s.credit = min(100, s.credit + 1) }

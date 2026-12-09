@@ -94,9 +94,9 @@ final class ReconciliationTests: XCTestCase {
         for _ in 0..<(5 * 7) { _ = e.nextDay() }
         balanced(e, "five weeks of payroll for every pay line")
         let leaver = hired[0]
-        if e.state.company(id)?.staff.contains(where: { $0.id == leaver }) == true {
+        if e.state.staff(ofBusiness: id).contains(where: { $0.id == leaver }) == true {
             XCTAssertNotNil(e.dismissStaff(companyID: id, staffID: leaver))
-            XCTAssertFalse(e.state.company(id)?.staff.contains { $0.id == leaver } ?? true)
+            XCTAssertFalse(e.state.staff(ofBusiness: id).contains { $0.id == leaver } ?? true)
         }
         balanced(e, "dismissal")
     }
@@ -121,7 +121,7 @@ final class ReconciliationTests: XCTestCase {
         guard case .success(let out) = e.startCompanyChoosingPremises(tradeID: "grocery", cityID: city, size: 1, name: nil, pick: nil, choices: SetupChoices(stock: .none)) else { return XCTFail("start") }
         let id = out.companyID
         let c = try XCTUnwrap(e.state.company(id))
-        XCTAssertTrue(c.staff.isEmpty, "no staff are hired for you at the start")
+        XCTAssertTrue(e.state.staff(of: c).isEmpty, "no staff are hired for you at the start")
         XCTAssertNotEqual(c.status, .open)
         for _ in 0..<10 { _ = e.changePrice(companyID: id, byShare: 0.3) }
         let range = try XCTUnwrap(e.data.balance.priceRangeByTrade["grocery"])
@@ -143,7 +143,7 @@ final class ReconciliationTests: XCTestCase {
 
     func testManagedCompanyDelegationAndSeverityGrowsWithSize() throws {
         var (e, id) = try firm(days: 7)
-        e.update { s, _, _ in if let i = s.companyIndex(id) { s.companies[i].managerID = 0 } }
+        e.update { s, _, _ in if let i = s.companyIndex(id) { s.appointManager(personID: 0, ofBusiness: s.companies[i].id, monthlyWage: 0) } }
         let line = try XCTUnwrap(e.delegationLines().first { $0.id == id })
         XCTAssertEqual(line.rehire, "Manager")
         func ask(_ amt: Double) -> Message {

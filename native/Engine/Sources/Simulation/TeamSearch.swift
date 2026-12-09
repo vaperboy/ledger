@@ -30,7 +30,7 @@ public extension GameEngine {
             if let mid = co.managerID, let p = state.people[mid] {
                 let leaving = !co.value(CompanyKey.managerNotice).isNull
                 all.append(.init(id: "m\(co.id)", name: p.name, role: tradeInfo(companyID: co.id).map { ManagerModel.title($0) } ?? "Manager", scope: "store", employer: co.name, companyID: co.id, chainID: nil,
-                                 monthlyWage: co.managerMonthlyWage, isManagement: true, note: leaving ? "working notice" : "steady", needsAttention: leaving, personID: mid))
+                                 monthlyWage: state.managerWage(ofBusiness: co.id), isManagement: true, note: leaving ? "working notice" : "steady", needsAttention: leaving, personID: mid))
             }
             for slot in teamSlots(companyID: co.id) {
                 if let pid = slot.personID, let p = state.people[pid] {
@@ -38,7 +38,7 @@ public extension GameEngine {
                                      monthlyWage: slot.monthlyWage, isManagement: true, note: "steady", personID: pid))
                 }
             }
-            for m in co.staff {
+            for m in state.staff(of: co) {
                 let role = m.role.prefix(1).uppercased() + m.role.dropFirst()
                 var note = "steady"
                 var attention = true

@@ -94,8 +94,8 @@ public enum StaffBehaviour {
     }
 
     static func afterRefusal(_ s: inout GameState, companyIndex ci: Int, staffID: Int) -> String? {
-        guard let k = s.companies[ci].staff.firstIndex(where: { $0.id == staffID }), let n = s.people[staffID] else { return nil }
-        var st = s.companies[ci].staff
+        guard let k = s[staffAt: ci].firstIndex(where: { $0.id == staffID }), let n = s.people[staffID] else { return nil }
+        var st = s[staffAt: ci]
         st[k].set("uw", min(40, st[k].int("uw") + 3))
         let reaction: String?
         switch style(of: n) {
@@ -104,7 +104,7 @@ public enum StaffBehaviour {
         case .flat: reaction = "shrugged it off and did less afterwards"
         case .professional: reaction = nil
         }
-        s.companies[ci].staff = st
+        s[staffAt: ci] = st
         return reaction
     }
 }

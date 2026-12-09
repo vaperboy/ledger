@@ -56,7 +56,7 @@ public enum VehicleRunning {
             let share = isElectric(model, tables: tables) ? (rules.benefitInKindEVShare ?? rules.benefitInKindShare) : rules.benefitInKindShare
             guard let share else { continue }
             let key = v["perk"].string
-            let wage = key == "m" ? co.managerMonthlyWage : (co.staff.first { "s\($0.id)" == key }?.monthlyWage ?? 0)
+            let wage = key == "m" ? s.managerWage(ofBusiness: co.id) : (s.staff(of: co).first { "s\($0.id)" == key }?.monthlyWage ?? 0)
             let rate = c.employerOnCost(monthlyWage: wage)
             out.benefitCharge += v["cost"].double * share / 52 * rate
         }

@@ -42,7 +42,7 @@ public enum Threat {
         for i in s.companies.indices where s.companies[i].status == .open && s.companies[i].type != "club" {
             let co = s.companies[i]
             guard s.week - co.int("rbid") >= bidCooldownWeeks else { continue }
-            guard co.staff.count >= 3, let place = marketRank(s, co, data: data) else { continue }
+            guard s.staff(of: co).count >= 3, let place = marketRank(s, co, data: data) else { continue }
             var h = HashedRandom("\(s.seed):rbid:\(s.week):\(co.id)")
             guard h.next() < bidChance(rank: place.rank, wealth: rich) else { continue }
             s.companies[i].set("rbid", .number(Double(s.week)))
@@ -53,14 +53,14 @@ public enum Threat {
 
     static func staffApproach(_ s: inout GameState, _ i: Int, rival: String, _ h: inout HashedRandom) {
         let co = s.companies[i]
-        guard !co.value(CompanyKey.flags)["noquit"].bool, let best = co.staff.max(by: { (s.people[$0.id]?.skill ?? 0) < (s.people[$1.id]?.skill ?? 0) }) else { return }
+        guard !co.value(CompanyKey.flags)["noquit"].bool, let best = s.staff(of: co).max(by: { (s.people[$0.id]?.skill ?? 0) < (s.people[$1.id]?.skill ?? 0) }) else { return }
         let who = s.people[best.id]?.name ?? "Your best employee"
         let stay = 0.5 + (co.managerID != nil ? 0.15 : 0) + clamp(co.reputation - 50, 0, 50) / 250
         if h.next() < stay {
             survived(&s, companyID: co.id, text: "\(rival) tried to hire \(who) away from \(co.name) and failed.")
             return
         }
-        s.companies[i].staff = co.staff.filter { $0.id != best.id }
+        s[staffAt: i] = s.staff(of: co).filter { $0.id != best.id }
         if var p = s.people[best.id] { p.employerID = 0; s.people[best.id] = p }
         s.note("\(who) left \(co.name) for \(rival), who made an offer.", tone: "bad", companyID: co.id)
     }

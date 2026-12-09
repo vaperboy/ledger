@@ -77,8 +77,8 @@ public enum Payday {
         return PayrollConfig(json: .null, defaultsFor: monthNumber(today), paidThisMonth: today >= pd)
     }
 
-    static func peopleOnPayroll(_ co: Company) -> Int { co.staff.count + (co.managerID != nil ? 1 : 0) }
-    static func hasPayroll(_ co: Company, bills: PlayerBills) -> Bool { peopleOnPayroll(co) > 0 || bills.owed("wages", by: co.id) > 1 }
+    static func peopleOnPayroll(_ state: GameState, _ co: Company) -> Int { state.staff(of: co).count + (co.managerID != nil ? 1 : 0) }
+    static func hasPayroll(_ state: GameState, _ co: Company, bills: PlayerBills) -> Bool { peopleOnPayroll(state, co) > 0 || bills.owed("wages", by: co.id) > 1 }
 
     public struct PayrollResult { public var paid: Double; public var short: Double }
 
@@ -273,10 +273,10 @@ public enum Payday {
         co.set(CompanyKey.mood, clamp(mood - 1.5, 0, 100))
         if n == 3 { s.note("Staff at \(co.name) are three days without full pay.", tone: "bad", companyID: co.id) }
         if n >= 3 {
-            for m in co.staff where !co.value(CompanyKey.flags)["noquit"].bool && s.random.chance(0.04) {
+            for m in s.staff(of: co) where !co.value(CompanyKey.flags)["noquit"].bool && s.random.chance(0.04) {
                 s.note("\(s.people[m.id]?.name ?? "A worker") quit \(co.name) over late wages.", tone: "bad", companyID: co.id)
                 if var p = s.people[m.id] { p.employerID = 0; s.people[m.id] = p }
-                co.staff = co.staff.filter { $0.id != m.id }
+                s.endContract(ofPerson: m.id)
             }
         }
         if n == 7 {
@@ -315,7 +315,7 @@ public enum Payday {
             let pd = payDate(year: c.year, month: c.month - 1)
             if cfg.paidMonth < mi && t >= pd && cfg.lateSince == nil,
                !waitsForCash(&s, i, due: payrollDue(s, i), today: t, data: data) {
-                if !hasPayroll(s.companies[i], bills: s.bills) {
+                if !hasPayroll(s, s.companies[i], bills: s.bills) {
                     cfg.paidMonth = mi
                     s.companies[i].set(CompanyKey.payroll, cfg.json)
                 } else {

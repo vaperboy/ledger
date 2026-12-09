@@ -52,7 +52,7 @@ public extension GameEngine {
             let runner = all.first(where: { $0.kind == "mgr" }).map(rung)
             let above = all.filter { $0.kind != "mgr" }.map(rung)
             lines.append(GroupManagement.Line(id: co.id, name: co.name, groupName: chain.map { $0["name"].string }, isChain: chain != nil,
-                                              runner: runner, above: above, staff: co.staff.count))
+                                              runner: runner, above: above, staff: state.staff(of: co).count))
         }
         return GroupManagement(lines: lines, groupOfficeEstablished: groupOfficeEstablished)
     }

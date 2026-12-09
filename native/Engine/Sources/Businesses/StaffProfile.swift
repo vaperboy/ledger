@@ -74,7 +74,7 @@ public enum StaffProfile {
     }
 
     public static func mood(_ s: GameState, companyID: Int, staffID: Int, data: GameData) -> Mood? {
-        guard let co = s.company(companyID), let m = co.staff.first(where: { $0.id == staffID }), let n = s.people[staffID] else { return nil }
+        guard let co = s.company(companyID), let m = s.staff(of: co).first(where: { $0.id == staffID }), let n = s.people[staffID] else { return nil }
         var good: [String] = [], bad: [String] = []
         let market = marketPay(s, co, m, data: data)
         let perkList = StaffPerks.perks(for: m, in: co)
@@ -104,7 +104,7 @@ public enum StaffProfile {
     }
 
     public static func profile(_ s: GameState, companyID: Int, staffID: Int, data: GameData) -> Profile? {
-        guard let co = s.company(companyID), let m = co.staff.first(where: { $0.id == staffID }), let n = s.people[staffID],
+        guard let co = s.company(companyID), let m = s.staff(of: co).first(where: { $0.id == staffID }), let n = s.people[staffID],
               let mood = mood(s, companyID: companyID, staffID: staffID, data: data) else { return nil }
         let t = data.catalog.tables
         let sev = Dismissal.quote(s, companyID: companyID, staffID: staffID, data: data)?.total ?? 0
@@ -130,7 +130,7 @@ public enum StaffProfile {
 
     public static func takeCourse(_ s: inout GameState, companyID: Int, staffID: Int?, courseID: String, data: GameData) -> CourseResult {
         guard let i = s.companyIndex(companyID), let c = courses(s.companies[i], data: data).first(where: { $0.id == courseID }) else { return .none }
-        if let id = staffID, !s.companies[i].staff.contains(where: { $0.id == id }) { return .none }
+        if let id = staffID, !s[staffAt: i].contains(where: { $0.id == id }) { return .none }
         if !Payments.companyPays(&s, companyID: companyID, amount: c.cost, category: "oth", label: "Course: \(c.name)") { return .cash }
         let roll = s.random.next()
         var gain = 0.0, msg = "No noticeable change"
@@ -140,8 +140,8 @@ public enum StaffProfile {
         else { gain = c.maxGain * 1.8; msg = "Great result" }
         let poach = staffID != nil && roll > 0.9 && s.random.chance(0.3)
         let name: String
-        if let id = staffID, let k = s.companies[i].staff.firstIndex(where: { $0.id == id }) {
-            var st = s.companies[i].staff; st[k].skillGain = clamp(st[k].skillGain + gain, -10, 70); st[k].set("crsN", st[k].int("crsN") + 1); s.companies[i].staff = st
+        if let id = staffID, let k = s[staffAt: i].firstIndex(where: { $0.id == id }) {
+            var st = s[staffAt: i]; st[k].skillGain = clamp(st[k].skillGain + gain, -10, 70); st[k].set("crsN", st[k].int("crsN") + 1); s[staffAt: i] = st
             StaffPromises.noticeChange(&s, companyID: companyID)
             name = s.people[id]?.name ?? "A team member"
             MarketEvents.log(&s, .recognition, title: "\(name) finished a course", detail: msg, companyID: companyID, tone: "good", employeeID: id)
@@ -158,22 +158,22 @@ public enum StaffProfile {
     }
 
     public static func talk(_ s: inout GameState, companyID: Int, staffID: Int) -> Bool? {
-        guard let i = s.companyIndex(companyID), let k = s.companies[i].staff.firstIndex(where: { $0.id == staffID }) else { return nil }
-        var st = s.companies[i].staff
+        guard let i = s.companyIndex(companyID), let k = s[staffAt: i].firstIndex(where: { $0.id == staffID }) else { return nil }
+        var st = s[staffAt: i]
         let ok = s.random.chance(0.5)
         if ok { st[k].set("flag", JSONValue.null) } else { st[k].set("warn", st[k].int("warn") + 1) }
-        s.companies[i].staff = st
+        s[staffAt: i] = st
         return ok
     }
 
     public static func warn(_ s: inout GameState, companyID: Int, staffID: Int) -> Bool? {
-        guard let i = s.companyIndex(companyID), let k = s.companies[i].staff.firstIndex(where: { $0.id == staffID }) else { return nil }
-        var st = s.companies[i].staff
+        guard let i = s.companyIndex(companyID), let k = s[staffAt: i].firstIndex(where: { $0.id == staffID }) else { return nil }
+        var st = s[staffAt: i]
         st[k].set("warn", st[k].int("warn") + 1)
         st[k].set("warnW", s.week)
         var worked = false
         if !st[k].value("flag").isNull && s.random.chance(0.35) { st[k].set("flag", JSONValue.null); worked = true }
-        s.companies[i].staff = st
+        s[staffAt: i] = st
         return worked
     }
 
@@ -187,9 +187,9 @@ public enum StaffProfile {
 
     @discardableResult
     public static func layOff(_ s: inout GameState, companyID: Int, count n: Int, data: GameData) -> [Int] {
-        guard let i = s.companyIndex(companyID), !s.companies[i].staff.isEmpty else { return [] }
+        guard let i = s.companyIndex(companyID), !s[staffAt: i].isEmpty else { return [] }
         let t = data.catalog.tables
-        let ranked = s.companies[i].staff.sorted { StaffModel.skill($0, person: s.people[$0.id], salesRoles: t.salesRoles) < StaffModel.skill($1, person: s.people[$1.id], salesRoles: t.salesRoles) }
+        let ranked = s[staffAt: i].sorted { StaffModel.skill($0, person: s.people[$0.id], salesRoles: t.salesRoles) < StaffModel.skill($1, person: s.people[$1.id], salesRoles: t.salesRoles) }
         let gone = ranked.prefix(max(0, n)).map { $0.id }
         for id in gone { Dismissal.dismiss(&s, companyID: companyID, staffID: id, reason: .redundancy, data: data) }
         s.companies[i].set(CompanyKey.mood, max(0, (s.companies[i].value(CompanyKey.mood).isNull ? 60 : s.companies[i].num(CompanyKey.mood)) - 6))
@@ -201,7 +201,7 @@ public enum StaffProfile {
         guard let co = s.company(companyID) else { return ([], 0, 0) }
         let t = data.catalog.tables
         let k = World(state: s, data: data).country(co)
-        let pick = co.staff.sorted { StaffModel.skill($0, person: s.people[$0.id], salesRoles: t.salesRoles) < StaffModel.skill($1, person: s.people[$1.id], salesRoles: t.salesRoles) }.prefix(max(0, n))
+        let pick = s.staff(of: co).sorted { StaffModel.skill($0, person: s.people[$0.id], salesRoles: t.salesRoles) < StaffModel.skill($1, person: s.people[$1.id], salesRoles: t.salesRoles) }.prefix(max(0, n))
         let saves = pick.reduce(0) { $0 + EmployerCost.monthly($1, country: k).totalMonthly }
         let sev = Dismissal.quote(s, companyID: companyID, staffIDs: pick.map { $0.id }, reason: .redundancy, data: data)
         return (pick.map { $0.id }.compactMap { s.people[$0]?.name }, saves, sev)
@@ -210,8 +210,8 @@ public enum StaffProfile {
     public enum PayResult: Equatable, Sendable { case changed, resigned, notSales, unknown }
 
     public static func setPayModel(_ s: inout GameState, companyID: Int, staffID: Int, mode: String, data: GameData) -> PayResult {
-        guard let i = s.companyIndex(companyID), let k = s.companies[i].staff.firstIndex(where: { $0.id == staffID }), let n = s.people[staffID] else { return .unknown }
-        let salesRoles = data.catalog.tables.salesRoles, role = s.companies[i].staff[k].role
+        guard let i = s.companyIndex(companyID), let k = s[staffAt: i].firstIndex(where: { $0.id == staffID }), let n = s.people[staffID] else { return .unknown }
+        let salesRoles = data.catalog.tables.salesRoles, role = s[staffAt: i][k].role
         guard PayPlans.eligible(role: role, trade: s.companies[i].type, salesRoles: salesRoles), ["fix", "mix", "com"].contains(mode) else { return .notSales }
         if mode == "com" && n.num("sec") > 0.65 && s.random.chance(0.6) && !s.companies[i].value(CompanyKey.flags)["noquit"].bool {
             s.note("\(n.name) will not work on commission only and resigns.", tone: "bad", companyID: companyID)
@@ -221,30 +221,30 @@ public enum StaffProfile {
         let rate = PayPlans.mode(mode)?.defaultRate ?? 0
         let co = s.companies[i]
         let cur = World(state: s, data: data).currency(co)
-        let mk = cur.roundedStep(marketPay(s, co, co.staff[k], data: data) * (0.7 + n.skill / 160), about: 100)
-        let floor = World(state: s, data: data).minimumWage(co, hours: co.staff[k].weeklyHours ?? StaffModel.fullWeekHours).rounded(.up)
-        var st = co.staff
+        let mk = cur.roundedStep(marketPay(s, co, s.staff(of: co)[k], data: data) * (0.7 + n.skill / 160), about: 100)
+        let floor = World(state: s, data: data).minimumWage(co, hours: s.staff(of: co)[k].weeklyHours ?? StaffModel.fullWeekHours).rounded(.up)
+        var st = s.staff(of: co)
         st[k].monthlyWage = mode == "com" ? 0 : max(floor, mode == "fix" ? max(st[k].monthlyWage, cur.roundedStep(mk * 0.95, about: 100)) : cur.roundedStep(mk * (PayPlans.mode("mix")?.baseShare ?? 0.6), about: 100))
         st[k].set("pay", .object(["m": .string(mode), "rate": .number(rate)]))
         if PayPlans.isExtra(role: role, trade: s.companies[i].type, salesRoles: salesRoles) { if mode == "fix" { st[k].raw.removeValue(forKey: "ppx") } else { st[k].set("ppx", 1) } }
         st[k].set("commEma", 0)
-        s.companies[i].staff = st
+        s[staffAt: i] = st
         return .changed
     }
 
     @discardableResult
     public static func setCommissionRate(_ s: inout GameState, companyID: Int, staffID: Int, rate: Double) -> Bool {
-        guard let i = s.companyIndex(companyID), let k = s.companies[i].staff.firstIndex(where: { $0.id == staffID }), s.companies[i].staff[k].commissionMode != nil else { return false }
-        var st = s.companies[i].staff
+        guard let i = s.companyIndex(companyID), let k = s[staffAt: i].firstIndex(where: { $0.id == staffID }), s[staffAt: i][k].commissionMode != nil else { return false }
+        var st = s[staffAt: i]
         var pay = st[k].value("pay"); pay["rate"] = .number(rate); st[k].set("pay", pay)
-        s.companies[i].staff = st
+        s[staffAt: i] = st
         return true
     }
 
     public static func trackWeek(_ s: inout GameState) {
         for i in s.companies.indices where s.companies[i].status == .open {
             let q4 = s.week / 13
-            var st = s.companies[i].staff
+            var st = s[staffAt: i]
             var changed = false
             for k in st.indices {
                 changed = true
@@ -257,7 +257,7 @@ public enum StaffProfile {
                     if let n = s.people[st[k].id] { s.note("\(n.name) has improved after the warning.", tone: "good", companyID: s.companies[i].id) }
                 }
             }
-            if changed { s.companies[i].staff = st }
+            if changed { s[staffAt: i] = st }
         }
     }
 }

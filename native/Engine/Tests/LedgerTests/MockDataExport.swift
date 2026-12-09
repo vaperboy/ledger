@@ -34,14 +34,14 @@ final class MockDataExport: XCTestCase {
             cos.append([
                 "name": co.name, "trade": e.tradeName(co), "city": e.cityName(co), "form": "Ltd",
                 "status": co.status.rawValue, "health": hh.label, "value": c(hh.value), "revenueTTM": c(hh.revenueTTM), "profitTTM": c(hh.profitTTM),
-                "margin": hh.marginTTM ?? 0, "growth": hh.revenueGrowth ?? NSNull(), "cash": c(e.state.cash), "debt": c(hh.debt), "staff": co.staff.count,
+                "margin": hh.marginTTM ?? 0, "growth": hh.revenueGrowth ?? NSNull(), "cash": c(e.state.cash), "debt": c(hh.debt), "staff": e.state.staff(of: co).count,
                 "weeklyCost": c(hh.weeklyCost), "weeksOfCash": hh.weeksOfCash, "runway": hh.runwayWeeks ?? NSNull(),
                 "capacityUse": hh.capacityUse, "demandCoverage": hh.demandCoverage, "rating": hh.rating, "reputation": co.reputation, "quality": co.quality,
                 "awareness": co.awareness, "bottleneck": hh.bottleneck ?? NSNull(), "served": hh.servedLastWeek, "capacity": hh.capacityLastWeek,
                 "revenueSeries": hh.revenueSeries.map(c), "profitSeries": hh.profitSeries.map(c), "cashSeries": hh.cashSeries.map(c),
                 "monthRevenue": c(co.activity.month["rev"] ?? 0), "monthProfit": c(PeriodTotals.profit(co.activity.month)),
                 "insights": e.insights(for: co, limit: 5).map { ["text": $0.text, "tone": $0.tone.rawValue, "section": $0.section ?? ""] },
-                "staffList": co.staff.prefix(8).map { ["name": e.state.people[$0.id]?.name ?? $0.role, "role": e.data.catalog.tables.roles[$0.role]?.name ?? $0.role, "wage": c($0.monthlyWage)] },
+                "staffList": e.state.staff(of: co).prefix(8).map { ["name": e.state.people[$0.id]?.name ?? $0.role, "role": e.data.catalog.tables.roles[$0.role]?.name ?? $0.role, "wage": c($0.monthlyWage)] },
                 "upcoming": e.financeOverview(companyID: co.id).upcoming.prefix(4).map { ["title": $0.title, "amount": p($0.amount), "date": $0.dateText, "days": $0.daysAway] },
             ])
         }

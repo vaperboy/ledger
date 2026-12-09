@@ -26,25 +26,25 @@ final class OtherActionsTests: XCTestCase {
         let a = candidate(&e, id), b = candidate(&e, id)
         let ask = e.state.people[a]!.askingMonthlyWage
         XCTAssertEqual(e.hire(personID: a, companyID: id, monthlyWage: ask * 1.3, terms: Hiring.Terms(hours: 20)), .ok)
-        var m = e.state.company(id)!.staff.first { $0.id == a }!
+        var m = e.state.staff(ofBusiness: id).first { $0.id == a }!
         XCTAssertEqual(m.partTimeShare, (m.weeklyHours ?? 0) / 37.5, accuracy: 1e-9)
         XCTAssertLessThanOrEqual(m.weeklyHours ?? 99, 30)
         let wage20 = m.monthlyWage
         if m.num("maxH", 60) >= 30 {
             XCTAssertTrue(e.contractPropose(companyID: id, personID: a, proposal: .init(.hours, amount: 30, choice: "hours")).changedTerms)
-            m = e.state.company(id)!.staff.first { $0.id == a }!
+            m = e.state.staff(ofBusiness: id).first { $0.id == a }!
             XCTAssertEqual(m.monthlyWage, wage20 * 30 / 20, accuracy: 1e-6)
         }
         let now = GameCalendar.month(week: e.state.week) + 1
         let other = (1...12).filter { $0 != now }.prefix(2).map { $0 }
         XCTAssertEqual(e.hire(personID: b, companyID: id, monthlyWage: e.state.people[b]!.askingMonthlyWage * 1.3, terms: Hiring.Terms(hours: 25, seasonMonths: Array(other))), .ok)
-        let s = e.state.company(id)!.staff.first { $0.id == b }!
+        let s = e.state.staff(ofBusiness: id).first { $0.id == b }!
         XCTAssertTrue(s.isOffSeason)
         XCTAssertFalse(StaffTalks.seasonText(Array(other)).isEmpty)
         XCTAssertTrue(e.contractPropose(companyID: id, personID: b, proposal: .init(.hours, choice: "season:summer")).changedTerms)
         let full = e.contractPropose(companyID: id, personID: a, proposal: .init(.hours, choice: "full"))
         switch full {
-        case .agreed: XCTAssertNil(e.state.company(id)!.staff.first { $0.id == a }!.weeklyHours)
+        case .agreed: XCTAssertNil(e.state.staff(ofBusiness: id).first { $0.id == a }!.weeklyHours)
         case .unwilling, .notPossible: break
         default: XCTFail("going full time is agreed, or the person is unwilling: \(full)")
         }

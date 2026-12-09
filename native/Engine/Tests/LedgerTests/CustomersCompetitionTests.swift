@@ -88,7 +88,7 @@ final class CustomersCompetitionTests: XCTestCase {
         var (e, id) = try engineWithCafe(weeks: 12)
         e.update { s, data, _ in
             guard let i = s.companyIndex(id) else { return }
-            s.companies[i].managerID = nil
+            s.clearManager(ofBusiness: s.companies[i].id)
             Lawsuits.begin(&s, companyIndex: i, weeklyRevenue: 20_000, data: data)
             Cyber.hit(&s, companyID: id, kind: "ransom", data: data)
             Cyber.hit(&s, companyID: id, kind: "leak", data: data)

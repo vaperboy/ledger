@@ -31,7 +31,7 @@ final class ManagerStoreTests: XCTestCase {
         XCTAssertEqual(e.managerOrders(companyID: id).map(\.key), [.direction, .budget, .headcount, .pay, .replace])
         XCTAssertEqual(e.managerOrders(companyID: id).map(\.title), ["Direction", "Budget", "Headcount", "Pay and bonus", "Replace"])
         var none = e
-        none.update { s, _, _ in s.companies[s.companyIndex(id)!].managerID = nil }
+        none.update { s, _, _ in s.clearManager(ofBusiness: s.companies[s.companyIndex(id)!].id) }
         XCTAssertTrue(none.managerOrders(companyID: id).isEmpty)
     }
 

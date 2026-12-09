@@ -23,7 +23,7 @@ final class MissionsReworkTests: XCTestCase {
             s.people[p.id] = p
             var m = StaffMember(raw: [:])
             m.id = p.id; m.role = "waiter"; m.monthlyWage = 300_000; m.hiredWeek = s.week
-            s.companies[i].staff.append(m)
+            s[staffAt: i].append(m)
         }
         if !ladder { e.update { s, _, _ in s.rest["ldr"] = nil } }
         XCTAssertNotEqual(id, 0)
@@ -56,11 +56,14 @@ final class MissionsReworkTests: XCTestCase {
         days(&e, 1)
         trophyCheck(&e)
         for t in ["q3", "emp", "mgr", "cust", "debt0"] { XCTAssertFalse(got(e, t), t) }
-        e.update { s, _, _ in
+        e.update { s, data, _ in
             let i = s.companyIndex(id)!
             s.companies[i].activityHistory = (1...3).map { ActivityMonth(monthIndex: $0, revenue: 100, profit: 10, retained: 0) }
             s.companies[i].status = .open
-            s.companies[i].managerID = s.companies[i].staff[0].id
+            var m = Hiring.generateCandidate(role: "manager", company: s.companies[i], state: &s, data: data)
+            m.employerID = id
+            s.people[m.id] = m
+            s.appointManager(personID: m.id, ofBusiness: s.companies[i].id, monthlyWage: 0)
             s.companies[i].set("lastW", .object(["units": 25, "rev": 100]))
             s.week += 8
         }

@@ -63,14 +63,14 @@ public enum CarDealer {
     public static func carsOnOrder(_ co: Company) -> Int { co.value(CompanyKey.carDealer)["orders"].array.count }
     public static func spacesFree(_ co: Company, _ bd: Trade) -> Int { max(0, spaces(co, bd) - carsInShowroom(co) - carsOnOrder(co)) }
 
-    public static func hasBuyer(_ co: Company) -> Bool {
-        co.staff.contains { $0.role == "buyer" } || (co.managerID != nil && co.status == .open)
+    public static func hasBuyer(_ state: GameState, _ co: Company) -> Bool {
+        state.staff(of: co).contains { $0.role == "buyer" } || (co.managerID != nil && co.status == .open)
     }
 
     static func buyerEdge(_ co: Company, _ s: GameState, _ data: GameData) -> Double {
         let roles = data.catalog.tables.salesRoles
         var best = co.managerID != nil ? 40.0 : 0
-        for m in co.staff where m.role == "buyer" { best = max(best, StaffModel.skill(m, person: s.people[m.id], salesRoles: roles)) }
+        for m in s.staff(of: co) where m.role == "buyer" { best = max(best, StaffModel.skill(m, person: s.people[m.id], salesRoles: roles)) }
         return best / 100 * 0.012
     }
 
@@ -161,7 +161,7 @@ public enum CarDealer {
         let cap = CapacityModel.compute(co, bd, w).capacity
         var rnd = HashedRandom("cdeal:\(s.seed):\(s.week):\(id)")
         CarBrandContract.week(&s, i, bd, data)
-        if co.status == .open, hasBuyer(s.companies[i]) { autoOrder(&s, i, bd, data, demand: D, random: &rnd) }
+        if co.status == .open, hasBuyer(s, s.companies[i]) { autoOrder(&s, i, bd, data, demand: D, random: &rnd) }
         deliver(&s, i)
         co = s.companies[i]
         var dd = co.value(CompanyKey.carDealer)

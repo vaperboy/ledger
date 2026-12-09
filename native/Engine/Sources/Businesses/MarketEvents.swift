@@ -147,11 +147,11 @@ public enum MarketEvents {
         guard let k = list.firstIndex(where: { $0["i"].int == eventID }), list[k]["k"].string == MarketEvent.Kind.recognition.rawValue, !list[k]["w"].isNull else { return "That is not a recognition event." }
         if list[k]["ack"].bool { return "You have already thanked them." }
         let pid = list[k]["w"].int
-        guard let ci = s.companies.firstIndex(where: { $0.status.isLive && $0.staff.contains { $0.id == pid } }),
-              let si = s.companies[ci].staff.firstIndex(where: { $0.id == pid }) else { return "They no longer work for you." }
-        var st = s.companies[ci].staff
+        guard let bid = s.contractBusiness(ofPerson: pid), let ci = s.companyIndex(bid), s.companies[ci].status.isLive,
+              let si = s[staffAt: ci].firstIndex(where: { $0.id == pid }) else { return "They no longer work for you." }
+        var st = s[staffAt: ci]
         st[si].happyUntilWeek = max(st[si].happyUntilWeek, s.week + thanksWeeks)
-        s.companies[ci].staff = st
+        s[staffAt: ci] = st
         list[k]["ack"] = .bool(true)
         m["log"] = .array(list)
         s.rest[StateKey.marketEvents] = m
@@ -225,7 +225,7 @@ public enum MarketEvents {
 
     static func sweepAnniversaries(_ s: inout GameState) {
         for co in s.companies where co.status.isLive {
-            for p in co.staff where p.hiredWeek > 0 && s.week > p.hiredWeek && (s.week - p.hiredWeek) % 52 == 0 {
+            for p in s.staff(of: co) where p.hiredWeek > 0 && s.week > p.hiredWeek && (s.week - p.hiredWeek) % 52 == 0 {
                 let years = (s.week - p.hiredWeek) / 52
                 let name = s.people[p.id]?.name ?? "A team member"
                 log(&s, .recognition, title: "\(name): \(years) year\(years == 1 ? "" : "s") with \(co.name)", detail: "A work anniversary worth a thank-you.", companyID: co.id, tone: "good", employeeID: p.id,

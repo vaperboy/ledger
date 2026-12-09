@@ -108,8 +108,8 @@ final class TaxRulesAuditTests: XCTestCase {
             e.update { s, data, _ in
                 let i = s.companyIndex(id)!
                 s.companies[i].status = .open
-                s.companies[i].staff = [StaffMember(raw: ["id": 9001, "role": "waiter", "wage": 1_000_000, "w0": 0])]
-                s.companies[i].managerID = nil
+                s[staffAt: i] = [StaffMember(raw: ["id": 9001, "role": "waiter", "wage": 1_000_000, "w0": 0])]
+                s.clearManager(ofBusiness: s.companies[i].id)
                 let bd = data.catalog[s.companies[i].type]!
                 let country = data.countries.resolve(code, orHome: code)
                 let labour = LabourRules(country: country)
@@ -117,7 +117,7 @@ final class TaxRulesAuditTests: XCTestCase {
                 _ = CompanyCosts.wages(&s, companyIndex: i, bd, data: data)
                 let healthy = s.companies[i].lastWages
                 XCTAssertEqual(healthy, weekly * (1 + labour.leaveWeeks / 52 * 0.3) * country.employerCostFactor, accuracy: 1e-6, "\(code) healthy week")
-                s.companies[i].staff[0].sickUntilWeek = s.week
+                s[staffAt: i][0].sickUntilWeek = s.week
                 _ = CompanyCosts.wages(&s, companyIndex: i, bd, data: data)
                 let sick = s.companies[i].lastWages
                 let paid = labour.employerSickPay(weeklyWage: weekly, rate: country.fx, capScale: World(state: s, data: data).inflationIndex)

@@ -110,7 +110,7 @@ struct ManagerSheet: View {
             "\(co.name) \u{00B7} age \(p.age) \u{00B7} \(String(format: "%g", p.num("exp"))) years of experience \u{00B7} \(months) month\(months == 1 ? "" : "s") in the job"
         } ?? ""
         return ManagerSheetSummary(exists: true, companyName: co.name, managerID: m?.id, managerName: m?.name ?? "", firstName: firstName(m?.name ?? ""),
-                                   face: m?.faceKey, typeLine: typeLine, role: role, wage: co.managerMonthlyWage,
+                                   face: m?.faceKey, typeLine: typeLine, role: role, wage: e.state.managerWage(ofBusiness: co.id),
                                    notice: notice.isNull ? nil : notice["w"].int, orders: orders, voice: voice, quality: e.managerQuality(companyID: id), score: score,
                                    wrongType: m.map { (p: Person) -> Bool in bd.map { p.str("mtype") != $0.managerType } ?? false } ?? false,
                                    digest: fresh.isEmpty ? reported : fresh, reportedWeek: fresh.isEmpty ? report?.week : nil,

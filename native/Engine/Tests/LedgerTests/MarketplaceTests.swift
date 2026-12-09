@@ -285,7 +285,7 @@ final class MarketplaceTests: XCTestCase {
             let invested = cash0 + injected
             let dm = DemandModel.compute(co, e.data.catalog["usedcar"]!, World(state: e.state, data: e.data)); let cm = CapacityModel.compute(co, e.data.catalog["usedcar"]!, World(state: e.state, data: e.data))
             report += "demand \(dm.parts.map { "\($0.name)=\(($0.value * 1000).rounded() / 1000)" }) cap \(cm.capacity) \(cm.parts.map { "\($0.key)=\($0.have)" }) rep \(co.reputation) aware \(co.awareness)\n"
-            report += "PROBE seed \(seed): setup \(est) invested \(invested) bought \(bought) lemons \(lemons) | year 3: sold \(sold) avg stock \(stockSum / Double(weeks)) profit y2 \(y2) y3 \(y3) -> return y3 \(y3 / invested * 100)% (y2 \(y2 / invested * 100)%) cars in yard \(e.usedCarStock(companyID: id).count) staff \(co.staff.count)\n"
+            report += "PROBE seed \(seed): setup \(est) invested \(invested) bought \(bought) lemons \(lemons) | year 3: sold \(sold) avg stock \(stockSum / Double(weeks)) profit y2 \(y2) y3 \(y3) -> return y3 \(y3 / invested * 100)% (y2 \(y2 / invested * 100)%) cars in yard \(e.usedCarStock(companyID: id).count) staff \(e.state.staff(of: co).count)\n"
         }
         print(report)
     }

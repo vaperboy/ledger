@@ -41,7 +41,7 @@ public enum PremisesProposals {
         guard co.hasLastWeek, lw.capacity > 0, lw.demand > lw.capacity * (1 + minUnmetShare) else { return nil }
         let w = World(state: s, data: data)
         let spaceLimits = CapacityModel.compute(co, bd, w).bottleneck?.kind == .space
-        let info = Workplaces.info(co, data: data)
+        let info = Workplaces.info(s, co, data: data)
         let placesFull = info.capacity != nil && (info.free ?? 1) <= 0
         guard spaceLimits || placesFull else { return nil }
         return lw.demand - lw.capacity
@@ -61,7 +61,7 @@ public enum PremisesProposals {
         guard units > 0 else { return nil }
         let margin = max(0, (lw.revenue - lw.cogs) / units) * marginKept
         let fromM2 = co.value(CompanyKey.premises)["m2"].double
-        let info = Workplaces.info(co, data: data)
+        let info = Workplaces.info(s, co, data: data)
         let kind = PremisesExtras.isHomeTrade(bd) ? PremisesExtras.placeKind(bd) : (co.value(CompanyKey.premises)["kind"].isNull ? (bd.premisesKind ?? "none") : co.value(CompanyKey.premises)["kind"].string)
         let base = CapacityModel.compute(co, bd, w).capacity
         let rentBefore = monthlyRent(co)

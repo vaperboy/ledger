@@ -11,9 +11,9 @@ public enum GroupPeople {
     }
 
     static func locate(_ s: GameState, _ id: Int) -> Loc? {
-        if let o = s.rest[StateKey.headOffice], let k = o["staff"].array.firstIndex(where: { $0["id"].int == id }) {
-            return Loc(read: { $0.rest[StateKey.headOffice]?["staff"][k] ?? .null },
-                       write: { s, f in var o = s.rest[StateKey.headOffice] ?? .null; var l = o["staff"].array; f(&l[k]); o["staff"] = .array(l); s.rest[StateKey.headOffice] = o })
+        if s.headOfficeStaff().contains(where: { $0.id == id }) {
+            return Loc(read: { st in st.headOfficeStaff().first { $0.id == id }.map { JSONValue.object($0.raw) } ?? .null },
+                       write: { st, f in st.updateHeadOfficeStaff(personID: id, f) })
         }
         if s.rest[StateKey.groupOrganisation]?["md"]["npc"].int == id {
             return Loc(read: { $0.rest[StateKey.groupOrganisation]?["md"] ?? .null }, write: { s, f in var o = s.rest[StateKey.groupOrganisation] ?? .null; f(&o["md"]); s.rest[StateKey.groupOrganisation] = o })

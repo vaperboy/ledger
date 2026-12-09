@@ -34,9 +34,9 @@ public struct TermsSummary: Equatable, Sendable {
 
 public extension GameEngine {
 
-    func workplaces(companyID: Int) -> WorkplaceInfo? { state.company(companyID).map { Workplaces.info($0, data: data) } }
+    func workplaces(companyID: Int) -> WorkplaceInfo? { state.company(companyID).map { Workplaces.info(state, $0, data: data) } }
 
-    func hireBlock(companyID: Int, role: String? = nil) -> String? { state.company(companyID).flatMap { Workplaces.hireBlock($0, role: role, data: data) } }
+    func hireBlock(companyID: Int, role: String? = nil) -> String? { state.company(companyID).flatMap { Workplaces.hireBlock(state, $0, role: role, data: data) } }
 
     func roomListing(companyID: Int) -> CompanySetup.Listing? { Workplaces.roomListing(state, companyID: companyID, data: data) }
 
@@ -72,7 +72,7 @@ public extension GameEngine {
 
     func jobAdFee(companyID: Int, role: String) -> Double { JobAds.fee(state, companyID: companyID, role: role, data: data) }
 
-    func recommendedRoles(companyID: Int) -> [RoleOption] { state.company(companyID).map { RoleEffects.catalog(for: $0, data: data) } ?? [] }
+    func recommendedRoles(companyID: Int) -> [RoleOption] { state.company(companyID).map { RoleEffects.catalog(state, for: $0, data: data) } ?? [] }
 
     @discardableResult
     mutating func postJobAd(companyID: Int, role: String) -> JobAds.PostResult {

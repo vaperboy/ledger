@@ -24,7 +24,7 @@ public extension GameEngine {
         return r
     }
 
-    func staffPerkPeople(companyID: Int, group: String) -> Int { state.company(companyID).map { StaffPerks.people($0, group: group) } ?? 0 }
+    func staffPerkPeople(companyID: Int, group: String) -> Int { state.company(companyID).map { StaffPerks.people(state, $0, group: group) } ?? 0 }
     func staffPerkMonthlyCost(companyID: Int, perk: String, group: String) -> Double {
         guard let co = state.company(companyID), let p = StaffPerks.perk(perk) else { return 0 }
         var only = p

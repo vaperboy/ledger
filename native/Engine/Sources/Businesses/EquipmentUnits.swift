@@ -172,7 +172,7 @@ public enum EquipmentUnits {
             if !rec["sub"].isNull {
                 Payments.companyPays(&s, companyID: s.companies[i].id, amount: rec["sub"]["fee"].double * 12 / 52, category: "oth")
                 let plan = EquipmentMarket.book["plans"][rec["sub"]["tier"].int]
-                rec["perf"] = .number(Double(EquipmentMarket.users(s.companies[i])) > plan["users"].double ? 0.85 : plan["perf"].double)
+                rec["perf"] = .number(Double(EquipmentMarket.users(s, s.companies[i])) > plan["users"].double ? 0.85 : plan["perf"].double)
                 rec["cond"] = 1; rec["_c"] = 1
                 SoftwareProducts.useWeek(&s, companyIndex: i, record: &rec)
                 var eq = s.equipmentRecords(of: s.companies[i].id); eq[id] = rec; s.setEquipmentRecords(eq, for: s.companies[i].id)

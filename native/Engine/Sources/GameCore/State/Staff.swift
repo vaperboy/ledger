@@ -43,3 +43,9 @@ public struct Person: JSONRecord, Identifiable {
     public var potential: Double? { get { value("pot").isNull ? nil : num("pot") } set { raw["pot"] = newValue.map { .number($0) } ?? .null } }
     public var trait: String? { value("trait").isNull ? nil : str("trait") }
 }
+
+extension StaffMember {
+    public static let managerRole = "manager"
+    public var isManager: Bool { role == Self.managerRole }
+    public var profitShare: Double { get { num("bonus") } set { set("bonus", newValue) } }
+}

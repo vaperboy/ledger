@@ -13,7 +13,7 @@ final class PerkTests: XCTestCase {
         e.update { s, _, _ in
             let i = s.companyIndex(id)!
             s.companies[i].status = .open
-            s.companies[i].staff = [
+            s[staffAt: i] = [
                 StaffMember(raw: ["id": 9001, "role": "waiter", "wage": 30000, "w0": 0, "tired": 20]),
                 StaffMember(raw: ["id": 9002, "role": "lead", "wage": 40000, "w0": 0, "tired": 10]),
             ]
@@ -30,14 +30,14 @@ final class PerkTests: XCTestCase {
         XCTAssertGreaterThan(e.staffPerksMonthlyTotal(companyID: id), 0)
         XCTAssertGreaterThan(e.staffPerksFewerLeavePercent(companyID: id), 5)
         let co0 = try XCTUnwrap(e.state.company(id))
-        let worker = co0.staff[0]
+        let worker = e.state.staff(of: co0)[0]
         XCTAssertEqual(StaffPerks.quitFactor(co0, worker), 0.95 * 0.94, accuracy: 1e-9)
         XCTAssertGreaterThan(StaffPerks.pull(co0), 0.3)
         let cash0 = e.state.cash
         e.update { s, d, _ in StaffPerks.weekly(&s, data: d) }
         let co1 = try XCTUnwrap(e.state.company(id))
         XCTAssertLessThan(e.state.cash, cash0, "perks are paid with the wages")
-        XCTAssertEqual(co1.staff[0].tiredness, 20 - 1.5, accuracy: 1e-9)
+        XCTAssertEqual(e.state.staff(of: co1)[0].tiredness, 20 - 1.5, accuracy: 1e-9)
         XCTAssertEqual(e.toggleStaffPerk(companyID: id, perk: "gym"), false)
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
     }
@@ -58,7 +58,7 @@ final class PerkTests: XCTestCase {
 
         e.update { s, _, _ in
             s.people[9100] = Person(raw: ["id": 9100, "name": "Anna Berg", "age": 40, "role": "mgr", "skill": 80])
-            s.companies[s.companyIndex(id)!].managerID = 9100
+            s.appointManager(personID: 9100, ofBusiness: s.companies[s.companyIndex(id)!].id, monthlyWage: 0)
             s.companies[s.companyIndex(id)!].set("mood", 60)
         }
         let car = try XCTUnwrap(e.lendablePieces.first { $0.item.id == "c15" })

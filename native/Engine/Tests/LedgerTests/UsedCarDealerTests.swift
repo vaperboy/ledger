@@ -36,7 +36,7 @@ final class UsedCarDealerTests: XCTestCase {
 
     func testSetUpHiresTheSalesTeamOfADealer() throws {
         let (e, id) = try game()
-        XCTAssertTrue(e.state.company(id)!.staff.contains { $0.role == "cardealer" }, "the yard has a salesperson")
+        XCTAssertTrue(e.state.staff(ofBusiness: id).contains { $0.role == "cardealer" }, "the yard has a salesperson")
     }
 
     func testNothingAppearsByItself() throws {
@@ -305,10 +305,10 @@ final class UsedCarDealerTests: XCTestCase {
 
     func testCommissionOnlySalespersonIsPaidFromTheProfitOfTheSale() throws {
         var (e, id) = try game()
-        let person = try XCTUnwrap(e.state.company(id)!.staff.first { $0.role == "cardealer" })
+        let person = try XCTUnwrap(e.state.staff(ofBusiness: id).first { $0.role == "cardealer" })
         e.update { s, _, _ in if let i = s.companyIndex(id) { var f = s.companies[i].value("flags"); f["noquit"] = .bool(true); s.companies[i].set("flags", f) } }
         e.update { s, d, _ in _ = StaffProfile.setPayModel(&s, companyID: id, staffID: person.id, mode: "com", data: d) }
-        let st = try XCTUnwrap(e.state.company(id)!.staff.first { $0.id == person.id })
+        let st = try XCTUnwrap(e.state.staff(ofBusiness: id).first { $0.id == person.id })
         guard st.commissionMode == "com" else { throw SetupFailure("the salesperson refused commission only") }
         XCTAssertEqual(st.monthlyWage, 0)
         buy(&e, id, try XCTUnwrap(cars(e, id).first))
@@ -320,7 +320,7 @@ final class UsedCarDealerTests: XCTestCase {
             gross = max(gross, e.state.company(id)!.num("ucg"))
         }
         XCTAssertGreaterThan(gross, 0, "the car sold at a profit")
-        let paid = try XCTUnwrap(e.state.company(id)!.staff.first { $0.id == person.id }).num("lastComm")
+        let paid = try XCTUnwrap(e.state.staff(ofBusiness: id).first { $0.id == person.id }).num("lastComm")
         XCTAssertGreaterThanOrEqual(paid, 0)
     }
 

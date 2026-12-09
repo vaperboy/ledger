@@ -32,7 +32,7 @@ public enum EmployerCosts {
         let country = w.country(co), cur = w.currency(co)
         var people: [Int: EmployerCost.Breakdown] = [:]
         var sum = 0.0
-        for m in co.staff {
+        for m in s.staff(of: co) {
             let b = EmployerCost.monthly(m, country: country, benefitsMonthly: jobBenefits(m, company: co, country: country, currency: cur, data: data))
             people[m.id] = b
             sum += b.totalMonthly
@@ -40,12 +40,12 @@ public enum EmployerCosts {
         var mgr: EmployerCost.Breakdown?
         var bonus = 0.0
         if co.managerID != nil {
-            let b = EmployerCost.monthly(wage: co.managerMonthlyWage, country: country)
+            let b = EmployerCost.monthly(wage: s.managerWage(ofBusiness: co.id), country: country)
             mgr = b
-            bonus = ManagerModel.bonusWorth(co, co.managerProfitBonus)
+            bonus = ManagerModel.bonusWorth(co, s.managerProfitShare(ofBusiness: co.id))
             sum += b.totalMonthly + bonus
         }
-        let other = StaffExpenses.monthlyCost(co, currency: cur) + StaffPerks.totalMonthlyCost(co, currency: cur, state: s)
+        let other = StaffExpenses.monthlyCost(s, co, currency: cur) + StaffPerks.totalMonthlyCost(co, currency: cur, state: s)
         return CompanyCost(people: people, manager: mgr, managerBonus: bonus, perksAndExpenses: other, totalMonthly: sum + other)
     }
 

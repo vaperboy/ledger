@@ -26,9 +26,7 @@ public struct Company: JSONRecord, Identifiable {
     public var quality: Double { get { num("q", 45) } set { set("q", newValue) } }
     public var awareness: Double { get { num("aware", 25) } set { set("aware", newValue) } }
     public var inventory: Double { get { num("inv") } set { set("inv", newValue) } }
-    public var managerID: Int? { get { value("mgr").isNull ? nil : int("mgr") } set { raw["mgr"] = newValue.map { .number(Double($0)) } ?? .null } }
-    public var managerMonthlyWage: Double { get { num("mgrWage") } set { set("mgrWage", newValue) } }
-    public var managerProfitBonus: Double { get { num("mgrBonus") } set { set("mgrBonus", newValue) } }
+    public internal(set) var managerID: Int? { get { value("mgr").isNull ? nil : int("mgr") } set { raw["mgr"] = newValue.map { .number(Double($0)) } ?? .null } }
     public var shareCapital: Double { get { num("capital") } set { set("capital", newValue) } }
     public var injectedCapital: Double { get { num("inj") } set { set("inj", newValue) } }
     public var ownerNetFlow: Double { get { num("ownNet") } set { set("ownNet", newValue) } }
@@ -46,10 +44,6 @@ public struct Company: JSONRecord, Identifiable {
         set { raw["act"] = newValue.json }
     }
 
-    public var staff: [StaffMember] {
-        get { records("staff") }
-        set { setRecords("staff", newValue) }
-    }
     public var activityHistory: [ActivityMonth] {
         get { activity.history }
         set { var a = activity; a.history = newValue; activity = a }

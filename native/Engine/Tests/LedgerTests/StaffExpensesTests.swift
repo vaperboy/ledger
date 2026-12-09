@@ -34,13 +34,13 @@ final class StaffExpensesTests: XCTestCase {
         let ids = e.contractChoices(companyID: id, personID: waiter, topic: .benefits).map { $0.id }
         XCTAssertTrue(ids.contains("exp:uniform") && ids.contains("exp:training"))
         XCTAssertFalse(ids.contains("exp:phone"), "a waiter has no work phone")
-        XCTAssertNil(e.state.company(id)?.staff.first { $0.id == waiter }?.raw["ex"])
+        XCTAssertNil(e.state.staff(ofBusiness: id).first { $0.id == waiter }?.raw["ex"])
         guard case .notPossible = e.contractPropose(companyID: id, personID: waiter, proposal: .init(.benefits, amount: 1, choice: "exp:phone")) else { return XCTFail("not for a waiter") }
         let pv = e.contractPreview(companyID: id, personID: waiter, proposal: .init(.benefits, amount: 1, choice: "exp:uniform"))
         XCTAssertGreaterThan(pv.costPerMonth, 0)
         guard case .agreed = e.contractPropose(companyID: id, personID: waiter, proposal: .init(.benefits, amount: 1, choice: "exp:uniform")) else { return XCTFail("on") }
         guard case .agreed = e.contractPropose(companyID: id, personID: waiter, proposal: .init(.benefits, amount: 0, choice: "exp:uniform")) else { return XCTFail("off") }
-        XCTAssertNil(e.state.company(id)?.staff.first { $0.id == waiter }?.raw["ex"], "back to nothing stored")
+        XCTAssertNil(e.state.staff(ofBusiness: id).first { $0.id == waiter }?.raw["ex"], "back to nothing stored")
     }
 
     func testReimbursementsAreAnExpenseNotWagesAndBooksBalance() throws {
@@ -72,13 +72,13 @@ final class StaffExpensesTests: XCTestCase {
         let a = hire(&e, id, role: "waiter"), b = hire(&e, id, role: "waiter")
         e.update { s, _, _ in for pid in [a, b] { var n = s.people[pid]!; n.skill = 40; n.potential = 80; n.set("age", 30); s.people[pid] = n } }
         _ = e.contractPropose(companyID: id, personID: a, proposal: .init(.benefits, amount: 1, choice: "exp:training"))
-        XCTAssertEqual(StaffExpenses.learnFactor(e.state.company(id)!.staff.first { $0.id == a }!), 1.3, accuracy: 1e-12)
+        XCTAssertEqual(StaffExpenses.learnFactor(e.state.staff(ofBusiness: id).first { $0.id == a }!), 1.3, accuracy: 1e-12)
         e.update { s, _, _ in
             let i = s.companyIndex(id)!
-            var st = s.companies[i].staff; for k in st.indices { st[k].skillGain = 0 }; s.companies[i].staff = st
+            var st = s[staffAt: i]; for k in st.indices { st[k].skillGain = 0 }; s[staffAt: i] = st
             for _ in 0..<10 { StaffRoutine.growSkills(&s, companyIndex: i) }
         }
-        let st = e.state.company(id)!.staff
+        let st = e.state.staff(ofBusiness: id)
         let ga = st.first { $0.id == a }!.skillGain, gb = st.first { $0.id == b }!.skillGain
         XCTAssertGreaterThan(ga, gb * 1.2, "trained: \(ga), not: \(gb)")
     }
@@ -90,7 +90,7 @@ final class StaffExpensesTests: XCTestCase {
             _ = e.contractPropose(companyID: id, personID: w, proposal: .init(.benefits, amount: 1, choice: "exp:training"))
             for _ in 0..<14 { e.nextDay() }
             let back = try JSONDecoder().decode(GameState.self, from: JSONEncoder().encode(e.state))
-            XCTAssertTrue(StaffExpenses.isOn(try XCTUnwrap(back.company(id)?.staff.first { $0.id == w }), "training"))
+            XCTAssertTrue(StaffExpenses.isOn(try XCTUnwrap(back.staff(ofBusiness: id).first { $0.id == w }), "training"))
             return e.state.cash
         }
         XCTAssertEqual(try run(), try run())
