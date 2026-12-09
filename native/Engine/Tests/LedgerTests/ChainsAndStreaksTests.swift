@@ -36,7 +36,7 @@ final class ChainsAndStreaksTests: XCTestCase {
 
     func fire(_ e: GameEvent, _ s: inout GameState, _ id: Int, data: GameData, ctx: FinanceContext) {
         let i = s.companyIndex(id)!
-        let c = EventEngine.context(for: s.companies[i], cash: s.cash, data: data, country: World(state: s, data: data).country(s.companies[i]))
+        let c = EventEngine.context(for: s.companies[i], state: s, data: data, country: World(state: s, data: data).country(s.companies[i]))
         EventEngine.fire(&s, companyIndex: i, e, ctx: c, data: data, context: ctx)
     }
 
@@ -80,7 +80,7 @@ final class ChainsAndStreaksTests: XCTestCase {
         var (e, id) = try engineWithCompany()
         e.update { s, data, ctx in
             let i = s.companyIndex(id)!
-            let c = EventEngine.context(for: s.companies[i], cash: s.cash, data: data, country: World(state: s, data: data).country(s.companies[i]))
+            let c = EventEngine.context(for: s.companies[i], state: s, data: data, country: World(state: s, data: data).country(s.companies[i]))
             EventEngine.apply(&s, companyIndex: i, .object(["cyberTarget": 1]), ctx: c, event: GameEvent(id: "aft_secreview", json: .object([:])), data: data, context: ctx)
             XCTAssertTrue(kinds(s, id).contains("breachclaim"))
             s.week += 20
@@ -128,7 +128,7 @@ final class ChainsAndStreaksTests: XCTestCase {
             s.companies[i].priceLevel = 0
             Aftermath.scanTriggers(&s)
             XCTAssertFalse(kinds(s, id).contains("pwreply"))
-            let c = EventEngine.context(for: s.companies[i], cash: s.cash, data: data, country: World(state: s, data: data).country(s.companies[i]))
+            let c = EventEngine.context(for: s.companies[i], state: s, data: data, country: World(state: s, data: data).country(s.companies[i]))
             EventEngine.apply(&s, companyIndex: i, .object(["pr": -1]), ctx: c, event: GameEvent(id: "r_priceWar", json: .object([:])), data: data, context: ctx)
             Aftermath.scanTriggers(&s)
             XCTAssertFalse(kinds(s, id).contains("pwreply"))

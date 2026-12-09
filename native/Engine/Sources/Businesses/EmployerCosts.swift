@@ -45,7 +45,7 @@ public enum EmployerCosts {
             bonus = ManagerModel.bonusWorth(co, co.managerProfitBonus)
             sum += b.totalMonthly + bonus
         }
-        let other = StaffExpenses.monthlyCost(co, currency: cur) + StaffPerks.totalMonthlyCost(co, currency: cur)
+        let other = StaffExpenses.monthlyCost(co, currency: cur) + StaffPerks.totalMonthlyCost(co, currency: cur, state: s)
         return CompanyCost(people: people, manager: mgr, managerBonus: bonus, perksAndExpenses: other, totalMonthly: sum + other)
     }
 

@@ -24,7 +24,7 @@ final class ModelRulesTests: XCTestCase {
             let perk = StaffPerks.all.first { $0.id != "car" && $0.monthlyCost > 0 && !$0.groups.isEmpty }!
             _ = StaffPerks.toggle(&s, companyID: id, perk: perk.id)
             let w = World(state: s, data: d), co = s.companies[i], k = w.country(co)
-            let monthly = StaffPerks.onPerks(co).filter { $0.id != "car" }.reduce(0) { $0 + StaffPerks.monthlyCost(co, $1, currency: w.currency(co)) }
+            let monthly = StaffPerks.onPerks(co).filter { $0.id != "car" }.reduce(0) { $0 + StaffPerks.monthlyCost(co, $1, currency: w.currency(co), state: w.state) }
             let cash = s.cash
             StaffPerks.weekly(&s, data: d)
             let paid = cash - s.cash
@@ -111,22 +111,22 @@ final class ModelRulesTests: XCTestCase {
         e.update { s, d, ctx in
             let i = s.companyIndex(id)!
             let bd = d.catalog["cafe"]!
-            s.companies[i].set("eqL", .object(["oven": .number(433)]))
-            s.companies[i].set("lease", .object(["oven": .number(1)]))
-            s.companies[i].set("veh", .array([.object(["mode": "lease", "lease": 520]), .object(["mode": "own"])]))
+            s.setEquipmentLeaseMonthly(.object(["oven": .number(433)]), for: s.companies[i].id)
+            s.setLeasedEquipment(.object(["oven": .number(1)]), for: s.companies[i].id)
+            s.setVehicles([.object(["mode": "lease", "lease": 520]), .object(["mode": "own"])], for: s.companies[i].id)
             var shut = s
             shut.companies[i].status = .closed
             shut.companies[i].set("closeW", .number(4)); shut.companies[i].set("closeTot", .number(4))
             var shutNoLease = shut
-            shutNoLease.companies[i].set("eqL", .object([:])); shutNoLease.companies[i].set("veh", .array([]))
+            shutNoLease.setEquipmentLeaseMonthly(.object([:]), for: shutNoLease.companies[i].id); shutNoLease.setVehicles([], for: shutNoLease.companies[i].id)
             CompanyWeek.closedWeek(&shut, i, bd, d)
             CompanyWeek.closedWeek(&shutNoLease, i, bd, d)
             let instalments = 433 / 4.33 + 520.0 * 12 / 52
             XCTAssertGreaterThan(shutNoLease.cash - shut.cash, instalments * 0.99, "equipment and vehicle instalments are still charged")
             Failure.bankrupt(&s, companyIndex: i, reason: "cash", data: d, context: ctx)
-            XCTAssertTrue(s.companies[i].value("eqL").object.isEmpty)
-            XCTAssertTrue(s.companies[i].value("lease").object.isEmpty)
-            XCTAssertEqual(s.companies[i].value("veh").array.count, 1, "only the owned vehicle stays")
+            XCTAssertTrue(s.equipmentLeaseMonthly(of: s.companies[i].id).object.isEmpty)
+            XCTAssertTrue(s.leasedEquipment(of: s.companies[i].id).object.isEmpty)
+            XCTAssertTrue(s.holdings.used(by: s.companies[i].id).isEmpty, "the creditors take the owned vehicle; nothing stays held by the failed business")
         }
     }
 

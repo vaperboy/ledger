@@ -125,20 +125,22 @@ final class DeterminismSavesDatesTests: XCTestCase {
 
     func testSumsOverDictionariesAreOrderStable() {
         let keys = (0..<60).map { "eq\($0)" }
-        func company(_ order: [String]) -> Company {
+        var state = try! GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 1).state
+        func company(_ order: [String], businessID: Int) -> Company {
             var eq: [String: JSONValue] = [:], mkt: [String: JSONValue] = [:]
             for (n, k) in order.enumerated() {
                 let v = 0.1 * Double(k.dropFirst(2).isEmpty ? 1 : Int(k.dropFirst(2))! + 1) + 1.0 / 3.0
                 eq[k] = .object(["bv": .number(v)]); mkt[k] = .object(["b": .number(v / 7 + Double(n % 1))])
             }
-            return Company(raw: ["eq": .object(eq), "mkt": .object(mkt), "veh": .array([])])
+            state.setEquipmentRecords(.object(eq), for: businessID)
+            return Company(raw: ["id": .number(Double(businessID)), "mkt": .object(mkt)])
         }
-        let a = company(keys), b = company(keys.reversed()), c = company(keys.shuffled())
-        XCTAssertEqual(CompanyFigures.equipmentBookValue(a), CompanyFigures.equipmentBookValue(b))
-        XCTAssertEqual(CompanyFigures.equipmentBookValue(a), CompanyFigures.equipmentBookValue(c))
+        let a = company(keys, businessID: 9001), b = company(keys.reversed(), businessID: 9002), c = company(keys.shuffled(), businessID: 9003)
+        XCTAssertEqual(CompanyFigures.equipmentBookValue(a, in: state), CompanyFigures.equipmentBookValue(b, in: state))
+        XCTAssertEqual(CompanyFigures.equipmentBookValue(a, in: state), CompanyFigures.equipmentBookValue(c, in: state))
         var sorted = 0.0
-        for k in keys.sorted() { sorted += a.value("eq")[k]["bv"].double }
-        XCTAssertEqual(CompanyFigures.equipmentBookValue(a), sorted, "equipment is added in key order")
+        for k in keys.sorted() { sorted += state.equipmentRecords(of: 9001)[k]["bv"].double }
+        XCTAssertEqual(CompanyFigures.equipmentBookValue(a, in: state), sorted, "equipment is added in key order")
         let k = GameData.bundledForTests.countries.resolve("GB", orHome: "GB")
         let fa = CompanyFigures.weeklyCostEstimate(a, fixedCost: 100, country: k)
         XCTAssertEqual(fa, CompanyFigures.weeklyCostEstimate(b, fixedCost: 100, country: k))

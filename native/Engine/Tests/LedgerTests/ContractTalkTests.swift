@@ -284,7 +284,7 @@ final class ContractTalkTests: XCTestCase {
         let pv = e.contractPreview(companyID: id, personID: a, proposal: .init(.benefits, amount: 1, choice: "perk:health"))
         let co = e.state.company(id)!
         let cur = World(state: e.state, data: e.data).currency(co)
-        XCTAssertEqual(pv.costPerMonth, StaffPerks.monthlyCost(co, StaffPerks.perk("health")!, currency: cur), accuracy: 0.01)
+        XCTAssertEqual(pv.costPerMonth, StaffPerks.monthlyCost(co, StaffPerks.perk("health")!, currency: cur, state: e.state), accuracy: 0.01)
         XCTAssertTrue(pv.peers.contains { $0.contains("everyone") }, "the peers are named: it covers all")
         guard case .agreed = e.contractPropose(companyID: id, personID: a, proposal: .init(.benefits, amount: 1, choice: "perk:health")) else { return XCTFail("on") }
         XCTAssertTrue(StaffPerks.isOn(e.state.company(id)!, "health"))

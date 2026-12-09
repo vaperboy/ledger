@@ -45,7 +45,7 @@ final class CompanyWorthTests: XCTestCase {
         XCTAssertGreaterThan(earnings, 104_000 * 2)
         let value = Valuation.companyValue(co, state: e.state, trades: e.data.catalog)
         XCTAssertGreaterThan(value, 0)
-        let things = CompanyFigures.assets(co, bills: e.state.bills) - CompanyFigures.debts(co, loans: e.state.loans, bills: e.state.bills)
+        let things = CompanyFigures.assets(co, in: e.state) - CompanyFigures.debts(co, loans: e.state.loans, bills: e.state.bills)
         XCTAssertEqual(value, (things + earnings).rounded(), accuracy: 1, "a profitable store is worth its things plus its earnings")
         XCTAssertEqual(CompanySale.estimatedValue(e.state, companyID: id, data: e.data), value, "the sale screen shows the same figure")
         XCTAssertEqual(e.netWorth.companies, Valuation.valueBeforeLoans(co, state: e.state, trades: e.data.catalog) * co.ownership / 100, accuracy: 1)
@@ -58,7 +58,7 @@ final class CompanyWorthTests: XCTestCase {
         let co = try XCTUnwrap(e.state.company(id))
         XCTAssertLessThan(Valuation.recentYearlyProfit(co, week: e.state.week), 0)
         XCTAssertEqual(Valuation.earningsValue(co, state: e.state, trades: e.data.catalog), 0)
-        let things = CompanyFigures.assets(co, bills: e.state.bills) - CompanyFigures.debts(co, loans: e.state.loans, bills: e.state.bills)
+        let things = CompanyFigures.assets(co, in: e.state) - CompanyFigures.debts(co, loans: e.state.loans, bills: e.state.bills)
         XCTAssertEqual(Valuation.companyValue(co, state: e.state, trades: e.data.catalog), max(0, things).rounded(), accuracy: 1)
     }
 

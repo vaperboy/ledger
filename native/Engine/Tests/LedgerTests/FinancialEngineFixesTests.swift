@@ -19,7 +19,7 @@ final class FinancialEngineFixesTests: XCTestCase {
         var (e, id) = try cafe()
         e.update { s, _, _ in
             let i = s.companyIndex(id)!
-            s.companies[i].set("eq", .object(["oven": .object(["n": .number(1), "bv": .number(10_000), "cost": .number(20_000)])]))
+            s.setEquipmentRecords(.object(["oven": .object(["n": .number(1), "bv": .number(10_000), "cost": .number(20_000)])]), for: s.companies[i].id)
             var b = s.companies[i].activity; b.year = [:]; b.month = [:]; s.companies[i].activity = b
         }
         let cash0 = e.state.cash

@@ -87,7 +87,7 @@ extension StrategicDecisions {
         L.append(Def(id: "st_contract", cls: "stake", w: 3, tone: "good", exp: 1, def: 0,
                      make: { s, i, data, fc in
                          let k = fc.country(of: s.companies[i], s)
-                         let wk = EventEngine.context(for: s.companies[i], cash: s.cash, data: data, country: k).wk
+                         let wk = EventEngine.context(for: s.companies[i], state: s, data: data, country: k).wk
                          return .object(["v": num(r1000(wk * 13 * 0.25))]) },
                      title: { co, _, _ in "A large customer offers \(co.name) a three-month contract" },
                      body: { _, d, cur in "The work is worth about \(cur.display(d["v"].double)) over three months. Late or short deliveries cost a penalty and they talk about it." },

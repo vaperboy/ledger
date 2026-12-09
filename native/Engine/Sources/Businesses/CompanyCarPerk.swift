@@ -29,17 +29,17 @@ public enum CompanyCarPerk {
 
     public static func recipients(_ s: GameState, companyID: Int) -> [Recipient] {
         guard let co = s.company(companyID), StaffPerks.isOn(co, "car") else { return [] }
-        let cars = co.value(CompanyKey.vehicles).array.filter { !$0["perk"].isNull }
+        let cars = s.vehicles(of: co.id).filter { !$0["perk"].isNull }
         return wanted(s, co).map { w in
             let car = cars.first { $0["perk"].string == w.key }
             return Recipient(id: w.key, name: w.name, role: w.role, carName: car.map { $0["name"].string }, monthlyLease: car?["lease"].double ?? 0)
         }
     }
 
-    public static func monthlyCost(_ co: Company, currency cur: Currency, country: Country? = nil, data: GameData? = nil, week: Int = 0, inflation: Double = 1,
+    public static func monthlyCost(_ s: GameState, _ co: Company, currency cur: Currency, country: Country? = nil, data: GameData? = nil, week: Int = 0, inflation: Double = 1,
                                    missing: Int = 0, fuelIndex: Double = 1) -> Double {
         var total = 0.0
-        for v in co.value(CompanyKey.vehicles).array where !v["perk"].isNull {
+        for v in s.vehicles(of: co.id) where !v["perk"].isNull {
             total += v["lease"].double
             if let data, let country { total += fuelMonthly(model: v["model"].string, tables: data.catalog.tables, country: country, cur: cur, fuelIndex: fuelIndex) }
         }
@@ -52,9 +52,9 @@ public enum CompanyCarPerk {
 
     public static func monthlyCost(_ s: GameState, _ co: Company, data: GameData) -> Double {
         let w = World(state: s, data: data)
-        let have = Set(co.value(CompanyKey.vehicles).array.compactMap { $0["perk"].isNull ? nil : $0["perk"].string })
+        let have = Set(s.vehicles(of: co.id).compactMap { $0["perk"].isNull ? nil : $0["perk"].string })
         let missing = wanted(s, co).filter { !have.contains($0.key) }.count
-        return monthlyCost(co, currency: w.currency(co), country: w.country(co), data: data, inflation: w.inflationIndex, missing: missing, fuelIndex: s.economy.fuel)
+        return monthlyCost(s, co, currency: w.currency(co), country: w.country(co), data: data, inflation: w.inflationIndex, missing: missing, fuelIndex: s.economy.fuel)
     }
 
     static func fuelMonthly(model: String, tables: TradeTables, country: Country, cur: Currency, fuelIndex: Double) -> Double {
@@ -63,10 +63,10 @@ public enum CompanyCarPerk {
     }
 
     public static func release(_ s: inout GameState, companyIndex i: Int) {
-        var veh = s.companies[i].value(CompanyKey.vehicles).array
+        var veh = s.vehicles(of: s.companies[i].id)
         let n = veh.count
         veh.removeAll { !$0["perk"].isNull }
-        if veh.count != n { s.companies[i].set(CompanyKey.vehicles, .array(veh)) }
+        if veh.count != n { s.setVehicles(veh, for: s.companies[i].id) }
     }
 
     public static func sync(_ s: inout GameState, companyIndex i: Int, data: GameData) {
@@ -74,20 +74,20 @@ public enum CompanyCarPerk {
         let on = StaffPerks.isOn(co, "car")
         let want = on ? wanted(s, co) : []
         let wantKeys = Set(want.map { $0.key })
-        var veh = co.value(CompanyKey.vehicles).array
+        var veh = s.vehicles(of: co.id)
         let before = veh.count
         veh.removeAll { !$0["perk"].isNull && !wantKeys.contains($0["perk"].string) }
-        if veh.count != before { s.companies[i].set(CompanyKey.vehicles, .array(veh)) }
+        if veh.count != before { s.setVehicles(veh, for: s.companies[i].id) }
         guard on, let v = data.catalog.tables.vehicles[model] else { return }
         let have = Set(veh.compactMap { $0["perk"].isNull ? nil : $0["perk"].string })
         let w = World(state: s, data: data)
         for r in want where !have.contains(r.key) {
             let price = jsRound(roundTo(v.price * w.inflationIndex, step: 1000))
             guard CompanySetup.addVehicle(&s, companyIndex: i, spec, model: model, modelName: v.name, price: price, mode: "lease", brand: nil, data: data) else { continue }
-            var list = s.companies[i].value(CompanyKey.vehicles).array
+            var list = s.vehicles(of: s.companies[i].id)
             list[list.count - 1]["perk"] = .string(r.key)
             list[list.count - 1]["driver"] = .string(r.name)
-            s.companies[i].set(CompanyKey.vehicles, .array(list))
+            s.setVehicles(list, for: s.companies[i].id)
         }
     }
 }

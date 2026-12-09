@@ -136,12 +136,12 @@ final class SalesItemsTests: XCTestCase {
         XCTAssertEqual(listing.price, item.price, accuracy: 1e-6)
         let sellerCash: Double = e.state.businessFlow(seller), buyerCash: Double = e.state.businessFlow(buyer)
         let sellerRev = e.state.company(seller)!.activity.month["rev"] ?? 0
-        let owned = e.state.company(buyer)!.value("eq")[listing.equipmentID]["n"].double
+        let owned = e.state.equipmentRecords(of: buyer)[listing.equipmentID]["n"].double
         XCTAssertEqual(e.buyFromOwnCompany(buyer: buyer, seller: seller, itemID: item.id, quantity: 1), .applied)
         XCTAssertLessThan(e.state.businessFlow(buyer), buyerCash - listing.price + 1)
         XCTAssertGreaterThan(e.state.businessFlow(seller), sellerCash)
         XCTAssertEqual((e.state.company(seller)!.activity.month["rev"] ?? 0) - sellerRev, listing.price.rounded(), accuracy: 1)
-        XCTAssertGreaterThan(e.state.company(buyer)!.value("eq")[listing.equipmentID]["n"].double, owned)
+        XCTAssertGreaterThan(e.state.equipmentRecords(of: buyer)[listing.equipmentID]["n"].double, owned)
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
         XCTAssertNotEqual(e.ownCompanyListings(forBuyer: buyer).first?.equipmentID, listing.equipmentID)
     }
@@ -158,9 +158,9 @@ final class SalesItemsTests: XCTestCase {
         e.update { s, _, _ in let i = s.companyIndex(seller)!; var lw = s.companies[i].value("lastW"); lw["cap"] = 100; s.companies[i].set("lastW", lw) }
         let listing = try XCTUnwrap(e.ownCompanyListings(forBuyer: buyer).first)
         let ratio = IntercompanySupply.varRatio(e.state.company(seller)!, data: e.data)
-        let before = e.state.company(buyer)!.value("eq")[listing.equipmentID]["bv"].double
+        let before = e.state.equipmentRecords(of: buyer)[listing.equipmentID]["bv"].double
         XCTAssertEqual(e.buyFromOwnCompany(buyer: buyer, seller: seller, itemID: item.id, quantity: 1), .applied)
-        let booked = e.state.company(buyer)!.value("eq")[listing.equipmentID]["bv"].double - before
+        let booked = e.state.equipmentRecords(of: buyer)[listing.equipmentID]["bv"].double - before
         XCTAssertEqual(booked, listing.price.rounded() * ratio, accuracy: 1, "the group's value does not include the seller's margin")
         XCTAssertLessThan(booked, listing.price.rounded())
     }

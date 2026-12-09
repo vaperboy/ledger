@@ -187,7 +187,7 @@ final class BillsAndLoansTests: XCTestCase {
         e.update { s, _, _ in
             let i = s.companyIndex(id)!
             s.bills.replaceOwed(by: s.companies[i].id, with: ["other": 40_000])
-            let things = CompanyFigures.assets(s.companies[i], bills: s.bills)
+            let things = CompanyFigures.assets(s.companies[i], in: s)
             loanID = addLoan(&s, company: id, balance: things * 10 + 1_000_000)
         }
         let cash0 = e.state.cash

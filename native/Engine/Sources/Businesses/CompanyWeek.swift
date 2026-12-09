@@ -66,7 +66,7 @@ public enum CompanyWeek {
         Payments.companyPays(&s, companyID: s.companies[i].id, amount: fixed, category: "oth")
         CompanyCosts.leaseInstalments(&s, companyIndex: i, data: data)
         if !s.companies[i].value("subPause").bool {
-            for (_, rec) in s.companies[i].value(CompanyKey.equipment).object.sorted(by: { $0.key < $1.key }) where !rec["sub"].isNull {
+            for (_, rec) in s.equipmentRecords(of: s.companies[i].id).object.sorted(by: { $0.key < $1.key }) where !rec["sub"].isNull {
                 Payments.companyPays(&s, companyID: s.companies[i].id, amount: rec["sub"]["fee"].double * 12 / 52, category: "oth", label: "Software plan")
             }
         }

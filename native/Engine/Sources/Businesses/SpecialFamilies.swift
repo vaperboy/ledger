@@ -26,7 +26,7 @@ public enum SpecialFamilies {
 
     static func checklist(_ co: Company, _ bd: Trade, _ w: World) -> [OpeningChecklist.Item] {
         if bd.hasTrait("power") {
-            let n = co.value(CompanyKey.equipment)["turb"]["n"].double
+            let n = w.state.equipmentRecords(of: co.id)["turb"]["n"].double
             return [OpeningChecklist.Item(id: "mw", title: "Order at least 1 MW of generation capacity (Equipment)", isDone: n >= 1, detail: "")]
         }
         if bd.id == "salmon" {
@@ -64,7 +64,7 @@ public enum SpecialFamilies {
         co.name = name
         co.cityID = cityID; co.size = size; co.status = .setup
         co.foundedWeek = s.week; co.openedWeek = nil; co.ownership = 100
-        co.set(CompanyKey.shareholders, .array([])); co.set(CompanyKey.documents, .object([:])); co.set(CompanyKey.equipment, .object([:])); co.set(CompanyKey.vehicles, .array([])); co.set(CompanyKey.leasedEquipment, .object([:]))
+        co.set(CompanyKey.shareholders, .array([])); co.set(CompanyKey.documents, .object([:]))
         co.set("staff", .array([])); co.set("mgrWage", 0); co.set("mgrBonus", 0)
         co.set(CompanyKey.authority, Budget.initialAuth)
         co.set(CompanyKey.region, 0); co.set(CompanyKey.marketing, .object([:])); co.awareness = 25

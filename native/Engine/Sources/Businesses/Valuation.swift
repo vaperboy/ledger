@@ -75,7 +75,7 @@ public enum Valuation {
         if bd.family == "club", !fm.isNull, !fm["val"].isNull, fm["val"].double != 0 {
             return max(0, jsRound(jsRound(fm["val"].double) - loans + fm["book"].double * 0.8))
         }
-        let assets = CompanyFigures.assets(co, bills: s.bills), debts = CompanyFigures.billsOwed(co, bills: s.bills) + loans
+        let assets = CompanyFigures.assets(co, in: s), debts = CompanyFigures.billsOwed(co, bills: s.bills) + loans
         if bd.id == StartupModel.tradeID { return jsRound(max(0, StartupModel.value(co, state: s, net: assets - debts))) }
         return worth(yearlyProfit: tradingProfit(co, week: s.week), multiple: multiple(trade: tradeMultiple(bd), reputation: co.reputation), assets: assets, debts: debts)
     }

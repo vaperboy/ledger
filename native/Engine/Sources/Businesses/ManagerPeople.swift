@@ -369,7 +369,7 @@ extension ManagerModel {
         let sk = (n.skill.isZero ? 55 : n.skill) / 100
         let duties = a["duties"].array.map { $0.string }
         if duties.contains("equip") {
-            var eq = s.companies[ci].value(CompanyKey.equipment)
+            var eq = s.equipmentRecords(of: s.companies[ci].id)
             for (id, r) in eq.object.sorted(by: { $0.key < $1.key }) where id != "fit" && r["sub"].isNull && !r["soft"].bool && !r["cond"].isNull {
                 let cost = r["cost"].double
                 if r["cond"].double < 0.55 + sk * 0.1 && s.cash > cost * 0.1 {
@@ -377,7 +377,7 @@ extension ManagerModel {
                     eq[id]["cond"] = .number(min(1, r["cond"].double + 0.3))
                 }
             }
-            s.companies[ci].set(CompanyKey.equipment, eq)
+            s.setEquipmentRecords(eq, for: s.companies[ci].id)
         }
     }
 

@@ -78,10 +78,10 @@ public enum OwnListings {
         s.companies[si].set("ownSup", .object(["w": .number(Double(s.week)), "n": .number(before + Double(q) * slotsPerUnit(price: listing.price, seller: sp, sbd, w))]))
         if !one && q < quantity { s.note("\(sp.name) could only supply \(q) of the \(quantity) \(listing.itemName) asked for; the rest was not ordered.", tone: "n", companyID: buyer) }
         if one {
-            var eq = s.companies[bi].value(CompanyKey.equipment)
+            var eq = s.equipmentRecords(of: s.companies[bi].id)
             eq[e.id]["soft"] = .string(k == "svc" ? "svc" : "once")
             eq[e.id]["ver"] = .number(Double(s.week)); eq[e.id]["upd"] = .number(0); eq[e.id]["cond"] = 1
-            s.companies[bi].set(CompanyKey.equipment, eq)
+            s.setEquipmentRecords(eq, for: s.companies[bi].id)
         }
         return nil
     }

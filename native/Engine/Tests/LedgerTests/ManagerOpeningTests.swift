@@ -33,25 +33,25 @@ final class ManagerOpeningTests: XCTestCase {
     func testTheManagerHiresTheTeamAndBuysEquipmentDayByDay() throws {
         var (e, id) = try openedWithManager("gym", budget: .free)
         let bd = try XCTUnwrap(e.data.catalog["gym"])
-        e.update { s, _, _ in let i = s.companyIndex(id)!; var eq = s.companies[i].value("eq"); eq[bd.equipment[0].id]["n"] = 2; s.companies[i].set("eq", eq) }
-        let before = CapacityModel.equipmentCount(try XCTUnwrap(e.state.company(id)), bd.equipment[0])
+        e.update { s, _, _ in let i = s.companyIndex(id)!; var eq = s.equipmentRecords(of: s.companies[i].id); eq[bd.equipment[0].id]["n"] = 2; s.setEquipmentRecords(eq, for: s.companies[i].id) }
+        let before = CapacityModel.equipmentCount(e.state, try XCTUnwrap(e.state.company(id)), bd.equipment[0])
         let staff0 = try XCTUnwrap(e.state.company(id)).staff.count
         var staffByDay: [Int] = []
         for _ in 0..<14 { _ = e.nextDay(); staffByDay.append(e.state.company(id)?.staff.count ?? 0) }
         let co = try XCTUnwrap(e.state.company(id))
         XCTAssertGreaterThan(co.staff.count, staff0, "the manager filled vacancies of the plan")
-        XCTAssertGreaterThan(CapacityModel.equipmentCount(co, bd.equipment[0]), before, "equipment was bought for the customers expected")
+        XCTAssertGreaterThan(CapacityModel.equipmentCount(e.state, co, bd.equipment[0]), before, "equipment was bought for the customers expected")
         XCTAssertTrue(staffByDay.last! - staffByDay.first! <= 14, "at most one hire a day")
     }
 
     func testATightBudgetManagerDoesNotActAlone() throws {
         var (e, id) = try openedWithManager("gym", budget: .tight)
         let staff0 = try XCTUnwrap(e.state.company(id)).staff.count
-        let n0 = CapacityModel.equipmentCount(try XCTUnwrap(e.state.company(id)), try XCTUnwrap(e.data.catalog["gym"]).equipment[0])
+        let n0 = CapacityModel.equipmentCount(e.state, try XCTUnwrap(e.state.company(id)), try XCTUnwrap(e.data.catalog["gym"]).equipment[0])
         for _ in 0..<7 { _ = e.nextDay() }
         let co = try XCTUnwrap(e.state.company(id))
         XCTAssertEqual(co.staff.count, staff0)
-        XCTAssertEqual(CapacityModel.equipmentCount(co, try XCTUnwrap(e.data.catalog["gym"]).equipment[0]), n0)
+        XCTAssertEqual(CapacityModel.equipmentCount(e.state, co, try XCTUnwrap(e.data.catalog["gym"]).equipment[0]), n0)
     }
 
     func testExpectationsGrowWithTheWeeksAndWithAGrowOrder() throws {
@@ -96,10 +96,10 @@ extension ManagerOpeningTests {
     func testAnItemAboveTheBudgetIsLeftToTheOwner() throws {
         var (e, id) = try openedWithManager("gym")
         let bd = try XCTUnwrap(e.data.catalog["gym"])
-        e.update { s, _, _ in let i = s.companyIndex(id)!; var eq = s.companies[i].value("eq"); eq[bd.equipment[0].id]["n"] = 2; s.companies[i].set("eq", eq) }
+        e.update { s, _, _ in let i = s.companyIndex(id)!; var eq = s.equipmentRecords(of: s.companies[i].id); eq[bd.equipment[0].id]["n"] = 2; s.setEquipmentRecords(eq, for: s.companies[i].id) }
         for _ in 0..<10 { _ = e.nextDay() }
         let co = try XCTUnwrap(e.state.company(id))
-        XCTAssertEqual(CapacityModel.equipmentCount(co, bd.equipment[0]), 2)
+        XCTAssertEqual(CapacityModel.equipmentCount(e.state, co, bd.equipment[0]), 2)
         XCTAssertFalse(co.value("flags")["opnAsk_\(bd.equipment[0].id)"].isNull)
     }
 }

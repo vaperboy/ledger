@@ -54,7 +54,7 @@ public enum RentalUnits {
         var total = co.lastWages + CompanyCosts.fixedOverhead(co, bd, w)
         let prem = co.value(CompanyKey.premises)
         if !prem.isNull, !prem["owned"].bool, prem["m2"].double > 0 { total += prem["rent"].double * prem["m2"].double / 52 }
-        let eq = co.value(CompanyKey.equipment)
+        let eq = w.state.equipmentRecords(of: co.id)
         for (id, r) in eq.object.sorted(by: { $0.key < $1.key }) where !pools.contains(id) && r["n"].double > 0 {
             if let spec = bd.allEquipment.first(where: { $0.id == id }) { total += r["cost"].double / max(1, spec.lifeYears) / 52 }
         }
@@ -97,7 +97,7 @@ public enum RentalUnits {
     }
 
     static func vehicleBases(_ s: GameState, _ co: Company, _ bd: Trade, _ spec: Spec, _ w: World) -> [UnitBase] {
-        let veh = co.value(CompanyKey.vehicles).array
+        let veh = s.vehicles(of: co.id)
         guard !veh.isEmpty else { return [] }
         let tables = w.catalog.tables
         let avg = veh.reduce(0.0) { $0 + $1["cost"].double } / Double(veh.count)
@@ -131,14 +131,14 @@ public enum RentalUnits {
 
     static func typeBases(_ s: GameState, _ co: Company, _ bd: Trade, _ spec: Spec, _ w: World) -> [UnitBase] {
         guard let main = spec.pools.first, let mainSpec = bd.allEquipment.first(where: { $0.id == main }) else { return [] }
-        let n = CapacityModel.equipmentCount(co, mainSpec)
+        let n = CapacityModel.equipmentCount(w.state, co, mainSpec)
         guard n > 0 else { return [] }
         let mc = upkeepRate
         var depPerUnit = 0.0, upkeepPerUnit = 0.0
         for id in spec.pools {
             guard let e = bd.allEquipment.first(where: { $0.id == id }) else { continue }
-            let count = max(1, CapacityModel.equipmentCount(co, e))
-            let rec = co.value(CompanyKey.equipment)[id]
+            let count = max(1, CapacityModel.equipmentCount(w.state, co, e))
+            let rec = s.equipmentRecords(of: co.id)[id]
             let total = rec["cost"].isNull ? e.cost * count : rec["cost"].double
             depPerUnit += total / count / max(1, e.lifeYears) / 52
             upkeepPerUnit += total / count * mc / 52

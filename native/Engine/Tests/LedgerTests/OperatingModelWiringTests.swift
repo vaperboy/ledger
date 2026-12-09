@@ -14,9 +14,9 @@ final class OperatingModelWiringTests: XCTestCase {
             guard case .success(let id) = CompanySetup.create(&s, tradeID: "airline", cityID: s.player.cityID, data: data, context: ctx),
                   let i = s.companyIndex(id), let bd = data.catalog["airline"] else { return XCTFail("no company") }
             Payments.injectCash(&s, companyID: id, amount: 5_000_000_000)
-            s.companies[i].set("eq", .object([:]))
-            s.companies[i].set("veh", .array([.object(["id": 1, "eq": "plane", "model": "plane_s", "cost": 180_000_000, "bv": 0, "cond": 1, "km": 0,
-                                                        "mode": .string(mode), "loan": 0, "rel": 1, "down": 0, "warr": 0])]))
+            s.setEquipmentRecords(.object([:]), for: s.companies[i].id)
+            s.setVehicles([.object(["id": 1, "eq": "plane", "model": "plane_s", "cost": 180_000_000, "bv": 0, "cond": 1, "km": 0,
+                                                        "mode": .string(mode), "loan": 0, "rel": 1, "down": 0, "warr": 0])], for: s.companies[i].id)
             let before = s.cash
             CompanyCosts.equipmentWeek(&s, companyIndex: i, utilisation: 0.7, bd, data: data)
             paid = before - s.cash

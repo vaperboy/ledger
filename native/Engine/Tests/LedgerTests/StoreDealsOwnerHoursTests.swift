@@ -67,9 +67,9 @@ final class StoreDealsOwnerHoursTests: XCTestCase {
         let cash0 = try XCTUnwrap(e.state.cash)
         guard case .placed = e.placeStoreOrder(companyID: id, lines: [line], delivery: .standard, receiptCompanyID: id) else { return XCTFail("not placed") }
         XCTAssertEqual(try XCTUnwrap(e.state.cash), cash0 - q.chargeNow, accuracy: 1)
-        let n0 = e.state.company(id)?.value("eq")[item.equipmentID]["n"].double ?? 0
+        let n0 = e.state.equipmentRecords(of: id)[item.equipmentID]["n"].double
         for _ in 0..<(q.days + 1) { _ = e.nextDay() }
-        XCTAssertGreaterThan(e.state.company(id)?.value("eq")[item.equipmentID]["n"].double ?? 0, n0)
+        XCTAssertGreaterThan(e.state.equipmentRecords(of: id)[item.equipmentID]["n"].double, n0)
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
     }
 

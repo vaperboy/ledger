@@ -85,7 +85,7 @@ enum DataDecisions {
     }
 
     static func context(_ s: GameState, _ co: Company, data: GameData, country: Country, currency cur: Currency, extra d: JSONValue) -> EventEngine.Context {
-        var c = EventEngine.context(for: co, cash: s.cash, data: data, country: country)
+        var c = EventEngine.context(for: co, state: s, data: data, country: country)
         c.variables["k"] = cur.scaledPrice(1000) / 1000
         c.variables["staff"] = Double(co.staff.count)
         c.variables["yr"] = c.wk * 52
@@ -104,12 +104,12 @@ enum DataDecisions {
         if co.staff.count < spec.minStaff { return false }
         if let m = spec.managerRule, m != (co.managerID != nil) { return false }
         if spec.needsPremises && !(co.value(CompanyKey.premises)["m2"].double > 0) { return false }
-        if spec.needsEquipment && co.value(CompanyKey.equipment).object.isEmpty && co.value(CompanyKey.vehicles).array.isEmpty { return false }
+        if spec.needsEquipment && s.equipmentRecords(of: co.id).object.isEmpty && s.vehicles(of: co.id).isEmpty { return false }
         if spec.minAgeWeeks > 0 && s.week - (co.openedWeek ?? co.foundedWeek) < spec.minAgeWeeks { return false }
         if !spec.months.isEmpty && !spec.months.contains(GameCalendar.month(week: s.week) + 1) { return false }
         if spec.minWeeklyRevenue > 0 {
             let cur = currency(s, co, data: data)
-            let wk = EventEngine.context(for: co, cash: s.cash, data: data, country: World(state: s, data: data).country(co)).wk
+            let wk = EventEngine.context(for: co, state: s, data: data, country: World(state: s, data: data).country(co)).wk
             if wk < cur.scaledPrice(spec.minWeeklyRevenue) { return false }
         }
         if spec.minNetWorth > 0 {

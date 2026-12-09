@@ -137,9 +137,9 @@ extension FinanceItems {
         let running = out > 0 ? lw.cogs / out : 0
         var depWeekly = 0.0
         for e in bd.allEquipment {
-            let n = CapacityModel.equipmentCount(co, e)
+            let n = CapacityModel.equipmentCount(w.state, co, e)
             guard n > 0 else { continue }
-            let rec = co.value(CompanyKey.equipment)[e.id]
+            let rec = s.equipmentRecords(of: co.id)[e.id]
             let cost = rec["cost"].isNull ? e.cost * n : rec["cost"].double
             depWeekly += cost / max(1, e.lifeYears) / 52
         }

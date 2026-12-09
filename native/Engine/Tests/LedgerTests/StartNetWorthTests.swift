@@ -50,7 +50,7 @@ final class StartNetWorthTests: XCTestCase {
             let bd = try XCTUnwrap(e.data.catalog[trade])
             var optional = 0
             for eq in bd.equipment where eq.vehicleModels == nil {
-                let n = CapacityModel.equipmentCount(co, eq)
+                let n = CapacityModel.equipmentCount(e.state, co, eq)
                 if eq.opensTheTrade { XCTAssertGreaterThanOrEqual(n, 1, "\(trade): \(eq.id) is needed to open") }
                 else { XCTAssertEqual(n, 0, "\(trade): \(eq.id) is optional and was bought at the start"); optional += 1 }
             }
@@ -66,8 +66,8 @@ final class StartNetWorthTests: XCTestCase {
             guard case .success(let id) = e.startCompany(tradeID: trade, cityID: e.state.player.cityID) else { XCTFail(trade); continue }
             let co = try XCTUnwrap(e.state.company(id))
             let bd = try XCTUnwrap(e.data.catalog[trade])
-            for eq in bd.equipment where !eq.opensTheTrade && eq.vehicleModels == nil { XCTAssertEqual(CapacityModel.equipmentCount(co, eq), 0, "\(trade): \(eq.id)") }
-            for eq in bd.equipment where eq.opensTheTrade && eq.vehicleModels == nil { XCTAssertGreaterThanOrEqual(CapacityModel.equipmentCount(co, eq), 1, "\(trade): \(eq.id)") }
+            for eq in bd.equipment where !eq.opensTheTrade && eq.vehicleModels == nil { XCTAssertEqual(CapacityModel.equipmentCount(e.state, co, eq), 0, "\(trade): \(eq.id)") }
+            for eq in bd.equipment where eq.opensTheTrade && eq.vehicleModels == nil { XCTAssertGreaterThanOrEqual(CapacityModel.equipmentCount(e.state, co, eq), 1, "\(trade): \(eq.id)") }
         }
     }
 }

@@ -51,7 +51,7 @@ final class VehiclesTravelTests: XCTestCase {
             _ = CompanySetup.quickSetup(&s, companyID: id, data: data)
         }
         let co = try XCTUnwrap(e.state.company(id))
-        XCTAssertTrue(co.value("veh").array.contains { $0["eq"].string == "rcar" }, "the sales cars are bought with the rest of the equipment")
+        XCTAssertTrue(e.state.vehicles(of: co.id).contains { $0["eq"].string == "rcar" }, "the sales cars are bought with the rest of the equipment")
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
     }
 
@@ -73,9 +73,9 @@ final class VehiclesTravelTests: XCTestCase {
         s.economy.fuel = fuelIndex
         let i = s.companyIndex(id)!
         let before = s.cash
-        let km0 = s.companies[i].value("veh").array.reduce(0) { $0 + $1["km"].double }
+        let km0 = s.vehicles(of: s.companies[i].id).reduce(0) { $0 + $1["km"].double }
         CompanyCosts.equipmentWeek(&s, companyIndex: i, utilisation: util, e.data.catalog[s.companies[i].type]!, data: e.data)
-        return (before - s.cash, s.companies[i].value("veh").array.reduce(0) { $0 + $1["km"].double } - km0)
+        return (before - s.cash, s.vehicles(of: s.companies[i].id).reduce(0) { $0 + $1["km"].double } - km0)
     }
 
     private func fuelBill(_ net: Double, _ c: Country) -> Double { jsRound(net) }
@@ -84,7 +84,7 @@ final class VehiclesTravelTests: XCTestCase {
         let (e, id) = try startedCompany("plumber")
         let co = try XCTUnwrap(e.state.company(id))
         let bd = try XCTUnwrap(e.data.catalog["plumber"])
-        let vans = co.value("veh").array
+        let vans = e.state.vehicles(of: co.id)
         XCTAssertFalse(vans.isEmpty)
         let util = 0.8
         let one = weekCost(e, id, fuelIndex: 1, util: util), two = weekCost(e, id, fuelIndex: 2, util: util)
@@ -99,7 +99,7 @@ final class VehiclesTravelTests: XCTestCase {
     func testTradesThatCarryFuelInTheirCostOfSalesOrLetTheCustomerPayGetNoSecondFuelLine() throws {
         for trade in ["taxi", "courier", "trucking", "carrental"] {
             let (e, id) = try startedCompany(trade, fund: 30_000_000)
-            XCTAssertFalse(try XCTUnwrap(e.state.company(id)).value("veh").array.isEmpty, trade)
+            XCTAssertFalse(e.state.vehicles(of: id).isEmpty, trade)
             let one = weekCost(e, id, fuelIndex: 1, util: 0.8), two = weekCost(e, id, fuelIndex: 2, util: 0.8)
             XCTAssertEqual(two.cash, one.cash, accuracy: 1e-6, "\(trade): fuel is not charged on a line of its own")
             XCTAssertGreaterThan(one.km, 0, trade)
@@ -108,7 +108,7 @@ final class VehiclesTravelTests: XCTestCase {
 
     func testATradeWithoutVehiclesPaysNoFuelAndTurnsNoOdometer() throws {
         let (e, id) = try startedCompany("barber")
-        XCTAssertTrue(try XCTUnwrap(e.state.company(id)).value("veh").array.isEmpty)
+        XCTAssertTrue(e.state.vehicles(of: id).isEmpty)
         let one = weekCost(e, id, fuelIndex: 1, util: 0.8), two = weekCost(e, id, fuelIndex: 2, util: 0.8)
         XCTAssertEqual(one.km, 0); XCTAssertEqual(two.cash, one.cash, accuracy: 1e-6)
     }
@@ -146,7 +146,7 @@ final class VehiclesTravelTests: XCTestCase {
         let rec = e.companyCarRecipients(companyID: id)
         XCTAssertEqual(rec.count, 1)
         XCTAssertNotNil(rec[0].carName, "the car is there at once")
-        let cars = e.state.company(id)!.value("veh").array.filter { !$0["perk"].isNull }
+        let cars = e.state.vehicles(of: id).filter { !$0["perk"].isNull }
         XCTAssertEqual(cars.count, 1)
         XCTAssertEqual(cars[0]["mode"].string, "lease")
         XCTAssertEqual(cars[0]["eq"].string, CompanyCarPerk.equipmentID)
@@ -167,7 +167,7 @@ final class VehiclesTravelTests: XCTestCase {
         StaffPerks.weekly(&s, data: e.data)
         XCTAssertEqual(s.cash, before, accuracy: 1e-6, "no flat 'Staff perks' charge for the car")
         XCTAssertEqual(e.toggleStaffPerk(companyID: id, perk: "car"), false)
-        XCTAssertTrue(e.state.company(id)!.value("veh").array.allSatisfy { $0["perk"].isNull })
+        XCTAssertTrue(e.state.vehicles(of: id).allSatisfy { $0["perk"].isNull })
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
     }
 
@@ -185,7 +185,7 @@ final class VehiclesTravelTests: XCTestCase {
             s.companies[i].staff.removeAll { $0.id == pid }
             StaffPerks.weekly(&s, data: d)
         }
-        XCTAssertTrue(e.state.company(id)!.value("veh").array.allSatisfy { $0["perk"].isNull })
+        XCTAssertTrue(e.state.vehicles(of: id).allSatisfy { $0["perk"].isNull })
     }
 
     func testASalesRepCanUseTheirOwnCarAndMileageFollowsTheCountryRateOtherwiseTheFlatFigure() throws {
@@ -200,10 +200,10 @@ final class VehiclesTravelTests: XCTestCase {
             for p in [rep, hr] { XCTAssertEqual(e.hire(personID: p, companyID: id, monthlyWage: e.state.people[p]!.askingMonthlyWage * 1.5), .ok) }
             XCTAssertTrue(e.offersOwnCar(companyID: id, role: "sales"), code)
             XCTAssertFalse(e.offersOwnCar(companyID: id, role: "hr"), code)
-            let before = PersonalEquipment.needed(e.state.company(id)!, e.data.catalog["staffing"]!, e.data.catalog["staffing"]!.equipment.first { $0.id == "rcar" }!, tables: e.data.catalog.tables)
+            let before = PersonalEquipment.needed(e.state, e.state.company(id)!, e.data.catalog["staffing"]!, e.data.catalog["staffing"]!.equipment.first { $0.id == "rcar" }!, tables: e.data.catalog.tables)
             XCTAssertTrue(e.contractPropose(companyID: id, personID: rep, proposal: .init(.benefits, amount: 1, choice: "ownCar")).changedTerms, code)
             guard case .notPossible = e.contractPropose(companyID: id, personID: hr, proposal: .init(.benefits, amount: 1, choice: "ownCar")) else { return XCTFail("an HR clerk has no car for work") }
-            let after = PersonalEquipment.needed(e.state.company(id)!, e.data.catalog["staffing"]!, e.data.catalog["staffing"]!.equipment.first { $0.id == "rcar" }!, tables: e.data.catalog.tables)
+            let after = PersonalEquipment.needed(e.state, e.state.company(id)!, e.data.catalog["staffing"]!, e.data.catalog["staffing"]!.equipment.first { $0.id == "rcar" }!, tables: e.data.catalog.tables)
             XCTAssertEqual(after, before - 1, "a rep on their own car needs no company car")
             let bd = e.data.catalog["staffing"]!
             let monthly = e.ownCarMileagePerMonth(companyID: id)
@@ -235,7 +235,7 @@ final class VehiclesTravelTests: XCTestCase {
         XCTAssertEqual(VehicleRunning.weeklyCharges(e.state, co, data: e.data), VehicleRunning.Charges(), "no sourced figures for DE: nothing is charged")
         let d2 = dataWith("DE", { $0.motorInsuranceShare = 0.04; $0.roadTaxPerYear = ["car": 52_000]; $0.benefitInKindShare = 0.1 }, from: e)
         let c = VehicleRunning.weeklyCharges(e.state, co, data: d2)
-        let car = try XCTUnwrap(co.value("veh").array.first { !$0["perk"].isNull }, "the perk car is leased at once")
+        let car = try XCTUnwrap(e.state.vehicles(of: co.id).first { !$0["perk"].isNull }, "the perk car is leased at once")
         XCTAssertEqual(c.insurance, car["cost"].double * 0.04 / 52, accuracy: 1e-6)
         XCTAssertEqual(c.vehicleTax, 1000, accuracy: 1e-6)
         XCTAssertGreaterThan(c.benefitCharge, 0)
@@ -266,7 +266,7 @@ final class VehiclesTravelTests: XCTestCase {
             for t in AccountingLedger.rows(e.state, businessID: id) where t.label == "Fuel" { seen.insert(t.week) }
             if e.state.isGameOver { break }
         }
-        return (seen.count, e.state.company(id)?.value("veh").array.count ?? 0, Ledger.gaps(e.state).count)
+        return (seen.count, e.state.vehicles(of: id).count, Ledger.gaps(e.state).count)
     }
 
     func testAYearOnSeveralSeedsFieldDeliveryAndNoVehicleTrades() throws {

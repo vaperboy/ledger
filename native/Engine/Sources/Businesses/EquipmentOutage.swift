@@ -38,7 +38,7 @@ public enum EquipmentOutage {
     static func unitsCounted(installed: Double, available: Double, need: Double) -> Double { min(installed, max(available, need)) }
 
     static func need(_ co: Company, _ bd: Trade, _ e: EquipmentSpec, _ w: World) -> Double {
-        if PersonalEquipment.rule(bd, e, tables: w.catalog.tables) != nil { return PersonalEquipment.needed(co, bd, e, tables: w.catalog.tables) }
+        if PersonalEquipment.rule(bd, e, tables: w.catalog.tables) != nil { return PersonalEquipment.needed(w.state, co, bd, e, tables: w.catalog.tables) }
         return max(1, jsRound(e.standardCount * co.size))
     }
 
@@ -51,18 +51,18 @@ public enum EquipmentOutage {
         return (otherRequiredShare, nil)
     }
 
-    static func unitsDown(_ co: Company, _ e: EquipmentSpec) -> Int {
-        if e.vehicleModels != nil { return co.value(CompanyKey.vehicles).array.filter { $0["eq"].string == e.id && $0["down"].double > 0 }.count }
-        return co.value(CompanyKey.equipmentUnits)[e.id].array.filter { $0["down"].double > 0 }.count
+    static func unitsDown(_ s: GameState, _ co: Company, _ e: EquipmentSpec) -> Int {
+        if e.vehicleModels != nil { return s.vehicles(of: co.id).filter { $0["eq"].string == e.id && $0["down"].double > 0 }.count }
+        return s.equipmentUnits(of: co.id)[e.id].array.filter { $0["down"].double > 0 }.count
     }
 
     public static func compute(_ co: Company, _ bd: Trade, _ w: World) -> Result {
         var r = Result()
         let tables = w.catalog.tables
         for e in bd.equipment where e.isRequired || e.limitsCapacity || PersonalEquipment.rule(bd, e, tables: tables) != nil {
-            let installed = CapacityModel.equipmentCount(co, e)
+            let installed = CapacityModel.equipmentCount(w.state, co, e)
             guard installed >= 0.01 else { continue }
-            let available = CapacityModel.equipmentAvailable(co, e)
+            let available = CapacityModel.equipmentAvailable(w.state, co, e)
             guard available < installed - 1e-9 else { continue }
             let n = need(co, bd, e, w)
             guard n > 0 else { continue }
@@ -71,7 +71,7 @@ public enum EquipmentOutage {
             let dep = dependentShare(bd, e, w)
             let lost = min(maxLoss, out * dep.share)
             guard lost > 0 else { continue }
-            r.machines.append(Machine(id: e.id, name: e.name, out: out, lost: lost, offSale: dep.off, unitsDown: unitsDown(co, e), units: Int(saturating: jsRound(installed))))
+            r.machines.append(Machine(id: e.id, name: e.name, out: out, lost: lost, offSale: dep.off, unitsDown: unitsDown(w.state, co, e), units: Int(saturating: jsRound(installed))))
         }
         return r
     }

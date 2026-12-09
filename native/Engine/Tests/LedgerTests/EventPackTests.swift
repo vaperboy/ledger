@@ -171,7 +171,7 @@ final class EventPackTests: XCTestCase {
                     s.companies[i].set("lastW", .object(["rev": .number(20_000), "units": .number(100)]))
                     s.companies[i].activityHistory = []
                     before = s.cash
-                    wk = EventEngine.context(for: s.companies[i], cash: s.cash, data: data, country: World(state: s, data: data).country(s.companies[i])).wk
+                    wk = EventEngine.context(for: s.companies[i], state: s, data: data, country: World(state: s, data: data).country(s.companies[i])).wk
                 }
                 e.update { s, data, ctx in
                     let top: Int = s.inbox.map { $0.id }.max() ?? 0

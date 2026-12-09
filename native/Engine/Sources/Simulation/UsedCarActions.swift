@@ -42,7 +42,7 @@ public extension GameEngine {
     func usedCarAutoRepair(companyID: Int) -> Bool { state.company(companyID).map { UsedCarDealer.autoRepair($0) } ?? true }
 
     func usedCarLot(companyID: Int) -> UsedCarLot? {
-        state.company(companyID).flatMap { $0.type == UsedCarDealer.tradeID ? UsedCarDealer.lot($0) : nil }
+        state.company(companyID).flatMap { $0.type == UsedCarDealer.tradeID ? UsedCarDealer.lot(state, $0) : nil }
     }
 
     func usedCarBuyers(companyID: Int) -> [UsedCarBuyerRecord] {

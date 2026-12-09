@@ -91,7 +91,7 @@ final class RentalUnitsTests: XCTestCase {
         let co = r.e.state.company(r.id)!, bd = r.e.data.catalog["hotel"]!
         let types = RentalUnits.allEconomics(r.e.state, companyID: r.id, data: r.e.data)
         XCTAssertEqual(types.count, 4)
-        let rooms = co.value("eq")["rooms"]["n"].double + co.value("lease")["rooms"].double
+        let rooms = r.e.state.equipmentRecords(of: co.id)["rooms"]["n"].double + r.e.state.leasedEquipment(of: co.id)["rooms"].double
         XCTAssertEqual(types.reduce(0.0) { $0 + $1.units }, rooms, accuracy: 1e-9)
         let items = SalesItems.items(co, bd)
         XCTAssertEqual(items.reduce(0.0) { $0 + $1.unitShare }, 1, accuracy: 1e-9)
@@ -105,7 +105,7 @@ final class RentalUnitsTests: XCTestCase {
         for _ in 0..<3 { Self.week(&r, withItems: true) }
         let co = r.e.state.company(r.id)!
         let cars = RentalUnits.allEconomics(r.e.state, companyID: r.id, data: r.e.data).filter { $0.itemID.hasPrefix("w8u:v") }
-        XCTAssertEqual(cars.count, co.value("veh").array.count)
+        XCTAssertEqual(cars.count, r.e.state.vehicles(of: co.id).count)
         XCTAssertTrue(cars.allSatisfy { $0.fixedParts.contains { $0.label == "Depreciation" && $0.weekly > 0 } })
         XCTAssertTrue(cars.allSatisfy { $0.per == "day" && $0.capacity == 7 })
     }

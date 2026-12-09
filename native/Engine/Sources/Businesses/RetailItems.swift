@@ -241,7 +241,7 @@ public enum RetailItems {
                 lines.append(f < 1 ? "Out of season: customers think it is worth \(Int(saturating: (f * 100).rounded()))% of the in-season price. Mark it down." : "In season: customers pay up to \(Int(saturating: (f * 100).rounded()))% of the average price.")
             }
             if !d.supplyKind.isEmpty, let line = tradeRef(d.supplyKind) { lines.append(line) }
-            if d.model == .rent { r.capacity = RetailItemsOwn.fleet(co, bd, d) }
+            if d.model == .rent { r.capacity = RetailItemsOwn.fleet(s, co, bd, d) }
             r.plans.removeAll { $0.kind == "w2" }
             r.plans.append(contentsOf: lines.map { ItemModels.Plan(kind: "w2", text: $0, week: week) })
             if r != r0 { ItemModels.put(&s, i, r) }
@@ -272,8 +272,8 @@ enum RetailItemsOwn {
         }
     }
 
-    static func fleet(_ co: Company, _ bd: Trade, _ d: RetailItems.Def) -> Double {
-        if bd.id == "pets", let e = bd.allEquipment.first(where: { $0.id == "kennel" }) { return CapacityModel.equipmentCount(co, e) * 7 }
+    static func fleet(_ s: GameState, _ co: Company, _ bd: Trade, _ d: RetailItems.Def) -> Double {
+        if bd.id == "pets", let e = bd.allEquipment.first(where: { $0.id == "kennel" }) { return CapacityModel.equipmentCount(s, co, e) * 7 }
         return (6 * max(1, co.size)).rounded() * 7
     }
 }

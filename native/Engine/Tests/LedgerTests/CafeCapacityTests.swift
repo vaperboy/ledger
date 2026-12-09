@@ -26,14 +26,14 @@ final class CafeCapacityTests: XCTestCase {
     private func breakDown(_ e: inout GameEngine, _ id: Int, _ equipmentIDs: [String], days: Double = 10) {
         e.update { s, _, _ in
             guard let i = s.companyIndex(id) else { return }
-            var units = s.companies[i].value("units")
+            var units = s.equipmentUnits(of: s.companies[i].id)
             for eq in equipmentIDs {
                 var list = units[eq].array
                 XCTAssertFalse(list.isEmpty, eq)
                 for n in list.indices { list[n]["down"] = .number(days) }
                 units[eq] = .array(list)
             }
-            s.companies[i].set("units", units)
+            s.setEquipmentUnits(units, for: s.companies[i].id)
         }
     }
 
@@ -107,8 +107,8 @@ final class CafeCapacityTests: XCTestCase {
         for _ in 0..<60 { e.nextDay() }
         e.update { s, _, _ in
             guard let i = s.companyIndex(id) else { return }
-            var eq = s.companies[i].value("eq"); eq["disp"]["n"] = 0; s.companies[i].set("eq", eq)
-            var units = s.companies[i].value("units"); units["disp"] = .array([]); s.companies[i].set("units", units)
+            var eq = s.equipmentRecords(of: s.companies[i].id); eq["disp"]["n"] = 0; s.setEquipmentRecords(eq, for: s.companies[i].id)
+            var units = s.equipmentUnits(of: s.companies[i].id); units["disp"] = .array([]); s.setEquipmentUnits(units, for: s.companies[i].id)
         }
         let r = try capacity(e, id)
         XCTAssertEqual(r.capacity, 0)
@@ -141,10 +141,10 @@ final class CafeCapacityTests: XCTestCase {
         XCTAssertGreaterThan(base, 0)
         e.update { s, _, _ in
             guard let i = s.companyIndex(id) else { return }
-            var vs = s.companies[i].value("veh").array
+            var vs = s.vehicles(of: s.companies[i].id)
             XCTAssertFalse(vs.isEmpty)
             for n in vs.indices { vs[n]["down"] = .number(10) }
-            s.companies[i].set("veh", .array(vs))
+            s.setVehicles(vs, for: s.companies[i].id)
         }
         let r = try capacity(e, id)
         XCTAssertEqual(r.capacity / base, 1 - EquipmentOutage.maxLoss, accuracy: 0.01)

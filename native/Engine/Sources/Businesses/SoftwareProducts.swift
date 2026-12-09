@@ -157,7 +157,7 @@ public enum SoftwareProducts {
         guard let i = s.companyIndex(companyID), let p = product(s, companyID: producerID), p.usable, let bd = data.catalog[s.companies[i].type],
               let e = bd.equipment.first(where: { $0.id == equipmentID }) else { return .notPossible }
         let cost = jsRound(p.price * 4 * Double(p.internalPercent) / 100)
-        var eq = s.companies[i].value(CompanyKey.equipment)
+        var eq = s.equipmentRecords(of: s.companies[i].id)
         let had = !eq[equipmentID].isNull
         let mods: JSONValue = .array([.object(["nm": .string(p.name), "n": 1, "rt": 4])])
         if p.model == "once" {
@@ -173,7 +173,7 @@ public enum SoftwareProducts {
                                        "sub": .object(["tier": 1, "fee": .number(cost), "nm": .string(p.name), "w0": .number(Double(s.week)), "c": -1]),
                                        "perf": 1, "rel": 1, "ownF": .number(Double(producerID)), "mods": mods])
         }
-        s.companies[i].set(CompanyKey.equipment, eq)
+        s.setEquipmentRecords(eq, for: s.companies[i].id)
         if !had { SpecialFamilies.afterBuy(&s, companyIndex: i, bd, equipmentID: equipmentID, quantity: 1) }
         s.note("\(s.companies[i].name) now uses \(p.name).", tone: "good", companyID: companyID)
         return .ok

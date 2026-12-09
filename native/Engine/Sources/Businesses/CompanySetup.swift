@@ -142,9 +142,9 @@ public enum CompanySetup {
         }
         if t.fitOut > 0 {
             Payments.companyPays(&s, companyID: companyID, amount: t.fitOut, category: nil, label: "Fit-out of premises")
-            var eq = s.companies[i].value(CompanyKey.equipment)
+            var eq = s.equipmentRecords(of: s.companies[i].id)
             eq["fit"] = .object(["n": 1, "cond": 1, "bv": .number(t.fitOut), "cost": .number(t.fitOut), "used": 0, "age": 0, "life": 10])
-            s.companies[i].set(CompanyKey.equipment, eq)
+            s.setEquipmentRecords(eq, for: s.companies[i].id)
         }
         return .ok
     }
@@ -197,7 +197,7 @@ public enum CompanySetup {
 
     static func addEquipment(_ s: inout GameState, companyIndex i: Int, _ e: EquipmentSpec, tradeID: String, quantity q: Double, totalPrice price: Double,
                              brand: EquipmentMarket.Brand?, used: EquipmentMarket.UsedOffer?, data: GameData) {
-        var eq = s.companies[i].value(CompanyKey.equipment)
+        var eq = s.equipmentRecords(of: s.companies[i].id)
         var rec = eq[e.id].isNull ? JSONValue.object(["n": 0, "cond": 1, "bv": 0, "cost": 0, "used": 0, "age": 0]) : eq[e.id]
         let before = rec["n"].double
         let total = before + q
@@ -216,7 +216,7 @@ public enum CompanySetup {
             rec["mods"] = .array(mods)
         }
         eq[e.id] = rec
-        s.companies[i].set(CompanyKey.equipment, eq)
+        s.setEquipmentRecords(eq, for: s.companies[i].id)
         EquipmentUnits.recordPurchase(&s, companyIndex: i, e, tradeID: tradeID, quantity: Int(q), unitPrice: price / max(1, q), brand: brand, used: used, data: data)
         if let bd = data.catalog[tradeID] { SpecialFamilies.afterBuy(&s, companyIndex: i, bd, equipmentID: e.id, quantity: q) }
     }
@@ -249,9 +249,9 @@ public enum CompanySetup {
                                       "warr": .number(Double(s.week) + (mode == "lease" ? 156 : warranty * 52))])
         if let b = brand { rec["rating"] = .number(b.rating) }
         if mode == "lease" { rec["lease"] = .number(lease) }
-        var list = s.companies[i].value(CompanyKey.vehicles).array
+        var list = s.vehicles(of: s.companies[i].id)
         list.append(rec)
-        s.companies[i].set(CompanyKey.vehicles, .array(list))
+        s.setVehicles(list, for: s.companies[i].id)
         return true
     }
 
@@ -273,7 +273,7 @@ public enum CompanySetup {
         co.name = name ?? generateName(country: country, family: bd.family, &s.random)
         co.cityID = city.id; co.size = chosenSize; co.status = .setup
         co.foundedWeek = s.week; co.openedWeek = nil; co.ownership = 100
-        co.set(CompanyKey.shareholders, .array([])); co.set(CompanyKey.documents, .object([:])); co.set(CompanyKey.equipment, .object([:])); co.set(CompanyKey.vehicles, .array([])); co.set(CompanyKey.leasedEquipment, .object([:]))
+        co.set(CompanyKey.shareholders, .array([])); co.set(CompanyKey.documents, .object([:]))
         co.set("staff", .array([])); co.set("mgrWage", 0); co.set("mgrBonus", 0)
         co.set(CompanyKey.authority, Budget.initialAuth)
         co.set(CompanyKey.region, 0); co.set(CompanyKey.marketing, .object([:])); co.awareness = 25

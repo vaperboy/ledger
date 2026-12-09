@@ -81,7 +81,7 @@ extension UsedCarDealer {
         return Int(saturating: (m2 * l.share / l.perCar).rounded(.down))
     }
 
-    public static func lot(_ co: Company) -> UsedCarLot { UsedCarLot(spaces: lotSpaces(co), used: co.value(CompanyKey.vehicleStock).array.count) }
+    public static func lot(_ s: GameState, _ co: Company) -> UsedCarLot { UsedCarLot(spaces: lotSpaces(co), used: s.vehicleStock(of: co.id).count) }
 
     static func repairNeed(fair: Double, wear: Double) -> Double { fair * 0.3 * max(0, wear - 0.15) }
     static func prep(fair: Double) -> Double { fair * 0.008 }
@@ -102,7 +102,7 @@ extension UsedCarDealer {
             guard jobsPerWeek > 0, ticket > 0 else { continue }
             var queued = 0.0
             for other in s.companies {
-                for c in other.value("stk").array where c["job"]["sup"].int == sup.id { queued += c["job"]["price"].double / ticket }
+                for c in s.vehicleStock(of: other.id) where c["job"]["sup"].int == sup.id { queued += c["job"]["price"].double / ticket }
             }
             let price = need * ownRepairFactor
             let weeks = max(1, Int(saturating: ceil((queued + price / ticket) / jobsPerWeek)))
@@ -112,7 +112,7 @@ extension UsedCarDealer {
     }
 
     public static func repairOffer(_ s: GameState, companyID: Int, carID: Int, data: GameData) -> UsedCarRepairOffer? {
-        guard let co = s.company(companyID), let c = co.value(CompanyKey.vehicleStock).array.first(where: { $0["id"].int == carID }), c["done"].bool, !c["fx"].bool, c["job"].isNull else { return nil }
+        guard let co = s.company(companyID), let c = s.vehicleStock(of: co.id).first(where: { $0["id"].int == carID }), c["done"].bool, !c["fx"].bool, c["job"].isNull else { return nil }
         return repairOffer(s, company: co, need: c["rq"].double, data: data)
     }
 
@@ -147,15 +147,15 @@ extension UsedCarDealer {
     }
 
     static func addStock(_ s: inout GameState, companyIndex i: Int, listing: MarketListing, hidden h: Marketplace.Hidden, price: Double, by: String = "me") -> Bool {
-        guard s.cash >= price, lot(s.companies[i]).free > 0 else { return false }
+        guard s.cash >= price, lot(s, s.companies[i]).free > 0 else { return false }
         let id = s.makeID()
         AccountingLedger.note(category: "cogs", label: "Used car bought: \(listing.title)")
         Ledger.moveRaw(&s, -price, businessID: s.companies[i].id)
         s.companies[i].inventory += price
-        var list = s.companies[i].value(CompanyKey.vehicleStock).array
+        var list = s.vehicleStock(of: s.companies[i].id)
         list.append(.object(["id": .number(Double(id)), "name": .string(listing.title), "fam": .string(listing.family), "cost": .number(price), "rep": 0,
                              "fair": .number(h.fair), "wear": .number(h.wear), "vis": .number(h.visWear), "wk": .number(Double(s.week)), "done": .bool(false), "km": .number(Double(h.km))]))
-        s.companies[i].set(CompanyKey.vehicleStock, .array(list))
+        s.setVehicleStock(list, for: s.companies[i].id)
         recordDeal(&s.companies[i], who: by, fair: h.fair, paid: price)
         return true
     }
@@ -228,7 +228,7 @@ extension UsedCarDealer {
         var skipped: Set<String> = []
         while bought < me.perWeek {
             let co = s.companies[i]
-            guard co.status == .open, lot(co).free > 0, co.value(CompanyKey.vehicleStock).array.count < max(3, Int(D * 3)) else { return }
+            guard co.status == .open, lot(s, co).free > 0, s.vehicleStock(of: co.id).count < max(3, Int(D * 3)) else { return }
             let cars = Marketplace.pool(s, companyID: co.id, data: data).filter { $0.h.vehicle && $0.h.equipmentID.isEmpty && !skipped.contains($0.l.id) }
             guard let pick = cars.min(by: { $0.l.askingPrice / $0.h.fair < $1.l.askingPrice / $1.h.fair }), pick.l.askingPrice / pick.h.fair <= 1.04 else { return }
             skipped.insert(pick.l.id)
@@ -250,8 +250,8 @@ extension UsedCarDealer {
         }
     }
 
-    public static func costRatio(_ co: Company) -> Double? {
-        let list = co.value(CompanyKey.vehicleStock).array
+    public static func costRatio(_ s: GameState, _ co: Company) -> Double? {
+        let list = s.vehicleStock(of: co.id)
         let fair = list.reduce(0) { $0 + $1["fair"].double }
         guard !list.isEmpty, fair > 0 else { return nil }
         return list.reduce(0) { $0 + $1["cost"].double + $1["rep"].double } / fair
@@ -262,8 +262,8 @@ extension UsedCarDealer {
         return DemandModel.compute(co, bd, World(state: s, data: data)).customers
     }
 
-    public static func weeklyOdds(_ co: Company, car c: JSONValue, price: Double, week: Int, shoppers: Double) -> Double {
-        let n = co.value(CompanyKey.vehicleStock).array.filter { $0["res"].isNull }.count
+    public static func weeklyOdds(_ s: GameState, _ co: Company, car c: JSONValue, price: Double, week: Int, shoppers: Double) -> Double {
+        let n = s.vehicleStock(of: co.id).filter { $0["res"].isNull }.count
         guard n > 0, shoppers > 0 else { return 0 }
         let seen = c["fair"].double * (1 - (looksWorn(c) ? 0.5 * c["wear"].double : 0))
         let p = accept(price / max(1, seen)) * freshness(weeks: week - c["wk"].int)
@@ -272,14 +272,14 @@ extension UsedCarDealer {
     }
 
     public static func quote(_ s: GameState, companyID: Int, carID: Int, price: Double, data: GameData) -> UsedCarQuote? {
-        guard let co = s.company(companyID), let c = co.value(CompanyKey.vehicleStock).array.first(where: { $0["id"].int == carID }) else { return nil }
+        guard let co = s.company(companyID), let c = s.vehicleStock(of: co.id).first(where: { $0["id"].int == carID }) else { return nil }
         let reserved = !c["res"].isNull
         let p = reserved ? c["res"].double : price
         let inspected = c["done"].bool
         let pending = !c["job"].isNull ? c["job"]["price"].double : (inspected && !c["fx"].bool && !c["skip"].bool ? c["rq"].double : 0)
         let repairs = c["rep"].double + pending
         let basis = c["cost"].double + c["rep"].double
-        let odds = reserved ? 1 : weeklyOdds(co, car: c, price: p, week: s.week, shoppers: weeklyShoppers(s, co, data: data))
+        let odds = reserved ? 1 : weeklyOdds(s, co, car: c, price: p, week: s.week, shoppers: weeklyShoppers(s, co, data: data))
         let weeks = 1 / max(odds, 1.0 / 520)
         let ahead = basis * holding * weeks
         let sofar = c["hold"].double
@@ -288,32 +288,32 @@ extension UsedCarDealer {
                             priceVsFair: fair > 0 ? p / fair : 0, weeklyOdds: odds, expectedWeeks: weeks, profit: p - c["cost"].double - repairs - sofar - ahead)
     }
 
-    static func carIndex(_ co: Company, _ carID: Int) -> Int? { co.value(CompanyKey.vehicleStock).array.firstIndex { $0["id"].int == carID } }
+    static func carIndex(_ s: GameState, _ co: Company, _ carID: Int) -> Int? { s.vehicleStock(of: co.id).firstIndex { $0["id"].int == carID } }
 
     public static func setPrice(_ s: inout GameState, companyID: Int, carID: Int, price: Double) -> Bool {
-        guard let i = s.companyIndex(companyID), s.companies[i].type == tradeID, price.isFinite, price > 0, let k = carIndex(s.companies[i], carID) else { return false }
-        var list = s.companies[i].value(CompanyKey.vehicleStock).array
+        guard let i = s.companyIndex(companyID), s.companies[i].type == tradeID, price.isFinite, price > 0, let k = carIndex(s, s.companies[i], carID) else { return false }
+        var list = s.vehicleStock(of: s.companies[i].id)
         list[k]["ask"] = .number(price)
-        s.companies[i].set(CompanyKey.vehicleStock, .array(list))
+        s.setVehicleStock(list, for: s.companies[i].id)
         return true
     }
 
     public static func sendToRepair(_ s: inout GameState, companyID: Int, carID: Int, data: GameData) -> Bool {
-        guard let i = s.companyIndex(companyID), s.companies[i].type == tradeID, let k = carIndex(s.companies[i], carID) else { return false }
-        var list = s.companies[i].value(CompanyKey.vehicleStock).array
+        guard let i = s.companyIndex(companyID), s.companies[i].type == tradeID, let k = carIndex(s, s.companies[i], carID) else { return false }
+        var list = s.vehicleStock(of: s.companies[i].id)
         guard list[k]["done"].bool, !list[k]["fx"].bool, list[k]["job"].isNull else { return false }
         list[k].removeKey("skip")
         startJob(s, s.companies[i], &list[k], data: data)
-        s.companies[i].set(CompanyKey.vehicleStock, .array(list))
+        s.setVehicleStock(list, for: s.companies[i].id)
         return true
     }
 
     public static func sellAsIs(_ s: inout GameState, companyID: Int, carID: Int) -> Bool {
-        guard let i = s.companyIndex(companyID), s.companies[i].type == tradeID, let k = carIndex(s.companies[i], carID) else { return false }
-        var list = s.companies[i].value(CompanyKey.vehicleStock).array
+        guard let i = s.companyIndex(companyID), s.companies[i].type == tradeID, let k = carIndex(s, s.companies[i], carID) else { return false }
+        var list = s.vehicleStock(of: s.companies[i].id)
         guard list[k]["done"].bool, !list[k]["fx"].bool, list[k]["job"].isNull else { return false }
         list[k]["skip"] = .bool(true)
-        s.companies[i].set(CompanyKey.vehicleStock, .array(list))
+        s.setVehicleStock(list, for: s.companies[i].id)
         return true
     }
 
@@ -334,7 +334,7 @@ extension UsedCarDealer {
     static func maybeOffer(_ s: inout GameState, _ i: Int, rnd: inout HashedRandom, data: GameData) {
         let co = s.companies[i]
         guard !s.inbox.contains(where: { $0.status == "open" && $0.actionID == offerAction && $0.companyID == co.id }) else { return }
-        let stuck = co.value(CompanyKey.vehicleStock).array.filter { s.week - $0["wk"].int >= staleAfter + 2 && $0["job"].isNull && $0["res"].isNull }
+        let stuck = s.vehicleStock(of: co.id).filter { s.week - $0["wk"].int >= staleAfter + 2 && $0["job"].isNull && $0["res"].isNull }
         guard let c = stuck.max(by: { s.week - $0["wk"].int < s.week - $1["wk"].int }), rnd.next() < 0.2 else { return }
         let price = jsRound(c["fair"].double * (offerShare + offerSpread * rnd.next()))
         let cur = World(state: s, data: data).currency(co)
@@ -348,12 +348,12 @@ extension UsedCarDealer {
     }
 
     public static func answerOffer(_ s: inout GameState, message m: Message, option idx: Int) {
-        guard idx == 0, let i = s.companyIndex(m.companyID), let k = carIndex(s.companies[i], m.value("data")["car"].int) else { return }
-        var list = s.companies[i].value(CompanyKey.vehicleStock).array
+        guard idx == 0, let i = s.companyIndex(m.companyID), let k = carIndex(s, s.companies[i], m.value("data")["car"].int) else { return }
+        var list = s.vehicleStock(of: s.companies[i].id)
         let c = list[k], price = m.value("data")["price"].double
         guard list[k]["job"].isNull, list[k]["res"].isNull, price > 0 else { return }
         list.remove(at: k)
-        s.companies[i].set(CompanyKey.vehicleStock, .array(list))
+        s.setVehicleStock(list, for: s.companies[i].id)
         let cost = c["cost"].double + c["rep"].double
         Payments.companyReceives(&s, companyID: m.companyID, amount: price, category: "rev", label: "Sold to a wholesaler: \(c["name"].string)")
         Payments.book(&s, companyID: m.companyID, category: "cogs", amount: cost)

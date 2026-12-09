@@ -47,6 +47,6 @@ public extension GameEngine {
     }
 
     func usedCarStock(companyID: Int) -> [UsedCarStockItem] {
-        state.company(companyID).map { UsedCarDealer.stockItems($0, week: state.week) } ?? []
+        state.company(companyID).map { UsedCarDealer.stockItems(state, $0, week: state.week) } ?? []
     }
 }

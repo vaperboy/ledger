@@ -68,7 +68,7 @@ public enum EnergyModel {
         let building = queue.filter { $0["ready"].double > Double(s.week) }.reduce(0) { $0 + $1["n"].double }
         let nextReady = queue.filter { $0["ready"].double > Double(s.week) }.map { $0["ready"].double }.min()
         fm["build"] = .array(queue.filter { $0["ready"].double > Double(s.week) })
-        let turb = co.value(CompanyKey.equipment)["turb"]
+        let turb = s.equipmentRecords(of: co.id)["turb"]
         let bought = turb.isNull ? 0 : turb["n"].double
         let cond = turb.isNull ? 1 : turb["cond"].double
         let tables = data.catalog.tables

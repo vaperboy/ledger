@@ -132,13 +132,13 @@ final class MarketplaceTests: XCTestCase {
         let cafePool = Marketplace.pool(e.state, companyID: id, data: e.data)
         let x = try XCTUnwrap(cafePool.first { !$0.h.vehicle && !$0.h.noTalk })
         let cash0 = e.state.cash
-        let before = e.state.company(id)!.value("eq")[x.h.equipmentID]["n"].double
+        let before = e.state.equipmentRecords(of: id)[x.h.equipmentID]["n"].double
         let r = e.buyListing(listingID: x.l.id, companyID: id, price: x.l.askingPrice)
         XCTAssertEqual(r, .applied)
         let co = e.state.company(id)!
         XCTAssertEqual(e.state.cash, cash0 - x.l.askingPrice, accuracy: 1)
-        XCTAssertEqual(co.value("eq")[x.h.equipmentID]["n"].double, before + 1)
-        XCTAssertEqual(co.value("eq")[x.h.equipmentID]["used"].int, 1)
+        XCTAssertEqual(e.state.equipmentRecords(of: co.id)[x.h.equipmentID]["n"].double, before + 1)
+        XCTAssertEqual(e.state.equipmentRecords(of: co.id)[x.h.equipmentID]["used"].int, 1)
         XCTAssertFalse(e.marketplaceListings(forCompany: id).contains { $0.id == x.l.id })
         XCTAssertNotNil(e.listingReveal(listingID: x.l.id, companyID: id))
         XCTAssertTrue(e.state.inbox.contains { $0.companyID == id && $0.title.hasPrefix("About the") })
@@ -162,7 +162,7 @@ final class MarketplaceTests: XCTestCase {
         XCTAssertEqual(e.buyListing(listingID: x.l.id, companyID: id, price: x.l.askingPrice), .applied)
         let text = try XCTUnwrap(e.listingReveal(listingID: x.l.id, companyID: id))
         XCTAssertTrue(text.contains("did not mention"), text)
-        XCTAssertEqual(e.state.company(id)!.value("eq")[x.h.equipmentID]["cond"].double, 1 - x.h.wear, accuracy: 0.3)
+        XCTAssertEqual(e.state.equipmentRecords(of: id)[x.h.equipmentID]["cond"].double, 1 - x.h.wear, accuracy: 0.3)
     }
 
     func testDealerBuysStockAndSellsWithMargin() throws {

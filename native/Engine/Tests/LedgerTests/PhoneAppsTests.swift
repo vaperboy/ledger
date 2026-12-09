@@ -33,17 +33,17 @@ final class PhoneAppsTests: XCTestCase {
         XCTAssertGreaterThan(quote.shipping, 0)
         XCTAssertEqual(quote.chargeNow, quote.goods + quote.shipping, accuracy: 0.5)
         let cash0 = try XCTUnwrap(e.state.cash)
-        let n0 = e.state.company(id)?.value("eq")[eq]["n"].double ?? 0
+        let n0 = e.state.equipmentRecords(of: id)[eq]["n"].double
         guard case .placed(let number, _, let total) = e.placeStoreOrder(companyID: id, lines: [line], delivery: .standard, receiptCompanyID: id) else { return XCTFail("not placed") }
         XCTAssertTrue(number.hasPrefix("TS-"))
         XCTAssertEqual(total, quote.chargeNow, accuracy: 0.5)
         XCTAssertEqual(try XCTUnwrap(e.state.cash), cash0 - quote.chargeNow, accuracy: 1, "paid at checkout, nothing more at delivery")
-        XCTAssertEqual(e.state.company(id)?.value("eq")[eq]["n"].double ?? 0, n0, "not delivered yet")
+        XCTAssertEqual(e.state.equipmentRecords(of: id)[eq]["n"].double, n0, "not delivered yet")
         XCTAssertEqual(e.storeOrders(companyID: id).first?.delivered, false)
         var delivered = false
         for day in 1...(quote.days + 1) {
             _ = e.nextDay()
-            let n = e.state.company(id)?.value("eq")[eq]["n"].double ?? 0
+            let n = e.state.equipmentRecords(of: id)[eq]["n"].double
             if n > n0 { delivered = true; XCTAssertEqual(day, quote.days, "arrives on the delivery date, not before"); break }
         }
         XCTAssertTrue(delivered, "the item arrived on its delivery day")
@@ -91,7 +91,7 @@ final class PhoneAppsTests: XCTestCase {
         XCTAssertFalse(quote.needsShipping)
         XCTAssertEqual(quote.carrier, "Digital delivery")
         guard case .placed(let number, _, _) = e.placeStoreOrder(companyID: id, lines: [line], delivery: .standard, receiptCompanyID: books) else { return XCTFail("not placed") }
-        XCTAssertGreaterThan(e.state.company(id)?.value("eq")[soft.equipmentID]["n"].double ?? 0, 0, "licence delivered at once")
+        XCTAssertGreaterThan(e.state.equipmentRecords(of: id)[soft.equipmentID]["n"].double, 0, "licence delivered at once")
         XCTAssertEqual(e.storeOrders(companyID: id).first?.delivered, true)
         XCTAssertTrue(e.receipts(companyID: books).contains { $0.number == number && $0.kind == "order" })
         XCTAssertFalse(e.receipts(companyID: id).contains { $0.number == number })
@@ -104,13 +104,13 @@ final class PhoneAppsTests: XCTestCase {
         let id = try cafe(&e, funds: 2_000_000)
         let (line, eq) = try machineLine(e, id, cls: 2)
         e.update { s, _, _ in if let i = s.companyIndex(id) { Ledger.set(&s, to: 10) } }
-        let n0 = e.state.company(id)?.value("eq")[eq]["n"].double ?? 0
+        let n0 = e.state.equipmentRecords(of: id)[eq]["n"].double
         let r = e.placeStoreOrder(companyID: id, lines: [line], delivery: .standard, receiptCompanyID: id)
         guard case .notEnoughCash(let missing) = r else { return XCTFail("expected a refusal, got \(r)") }
         XCTAssertGreaterThan(missing, 0)
         XCTAssertEqual(e.state.cash, 10)
         XCTAssertTrue(e.storeOrders(companyID: id).isEmpty)
-        XCTAssertEqual(e.state.company(id)?.value("eq")[eq]["n"].double ?? 0, n0)
+        XCTAssertEqual(e.state.equipmentRecords(of: id)[eq]["n"].double, n0)
     }
 
     func testNewKeysExistOnlyOnceUsedAndSavesRoundTrip() throws {

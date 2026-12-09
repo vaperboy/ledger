@@ -23,14 +23,14 @@ final class UsedCarDealerTests: XCTestCase {
         Marketplace.pool(e.state, companyID: id, data: e.data).filter { $0.h.vehicle && $0.h.equipmentID.isEmpty && (lemons || $0.h.kind != 2) }
     }
     @discardableResult private func buy(_ e: inout GameEngine, _ id: Int, _ x: Marketplace.Entry) -> SettingResult { e.buyListing(listingID: x.l.id, companyID: id, price: x.l.askingPrice) }
-    private func stock(_ e: GameEngine, _ id: Int) -> [JSONValue] { e.state.company(id)!.value("stk").array }
+    private func stock(_ e: GameEngine, _ id: Int) -> [JSONValue] { e.state.vehicleStock(of: id) }
     private func days(_ e: inout GameEngine, _ n: Int) { for _ in 0..<n { _ = e.nextDay() } }
     private func mutateCar(_ e: inout GameEngine, _ id: Int, _ carID: Int, _ f: @escaping (inout JSONValue) -> Void) {
         e.update { s, _, _ in
             guard let i = s.companyIndex(id) else { return }
-            var list = s.companies[i].value("stk").array
+            var list = s.vehicleStock(of: s.companies[i].id)
             if let k = list.firstIndex(where: { $0["id"].int == carID }) { f(&list[k]) }
-            s.companies[i].set("stk", .array(list))
+            s.setVehicleStock(list, for: s.companies[i].id)
         }
     }
 
@@ -143,7 +143,7 @@ final class UsedCarDealerTests: XCTestCase {
         let c = try XCTUnwrap(e.usedCarStock(companyID: id).first)
         XCTAssertEqual(c.status, "repair")
         XCTAssertEqual(c.repairSupplierID, rid, "the job order goes to your own mechanic company")
-        let need = try XCTUnwrap(e.state.company(id)!.value("stk").array.first)["rq"].double
+        let need = try XCTUnwrap(e.state.vehicleStock(of: id).first)["rq"].double
         XCTAssertEqual(c.repairQuote, need * UsedCarDealer.ownRepairFactor, accuracy: 0.01, "group price under the market price")
         var waited = 0
         while e.usedCarStock(companyID: id).first(where: { $0.id == c.id })?.status == "repair" && waited < 7 * (c.repairWeeksLeft + 4) { days(&e, 1); waited += 1 }
@@ -357,9 +357,9 @@ final class UsedCarDealerTests: XCTestCase {
         var (e, id) = try game()
         for x in cars(e, id).prefix(3) { buy(&e, id, x) }
         let co = e.state.company(id)!
-        let ratio = try XCTUnwrap(UsedCarDealer.costRatio(co))
-        let fair = co.value("stk").array.reduce(0) { $0 + $1["fair"].double }
-        let cost = co.value("stk").array.reduce(0) { $0 + $1["cost"].double + $1["rep"].double }
+        let ratio = try XCTUnwrap(UsedCarDealer.costRatio(e.state, co))
+        let fair = e.state.vehicleStock(of: co.id).reduce(0) { $0 + $1["fair"].double }
+        let cost = e.state.vehicleStock(of: co.id).reduce(0) { $0 + $1["cost"].double + $1["rep"].double }
         XCTAssertEqual(ratio, cost / fair, accuracy: 1e-9)
     }
 
@@ -384,9 +384,9 @@ final class UsedCarDealerTests: XCTestCase {
         buy(&e, id, try XCTUnwrap(cars(e, id).first))
         e.update { s, _, _ in
             let i = s.companyIndex(id)!
-            var list = s.companies[i].value("stk").array
+            var list = s.vehicleStock(of: s.companies[i].id)
             for k in list.indices { for key in ["ask", "rq", "job", "res", "fx", "skip", "hold"] { list[k].removeKey(key) } }
-            s.companies[i].set("stk", .array(list))
+            s.setVehicleStock(list, for: s.companies[i].id)
         }
         let item = try XCTUnwrap(e.usedCarStock(companyID: id).first)
         XCTAssertEqual(item.askingPrice, item.purchasePrice * (1 + UsedCarDealer.defaultMarkup / 100), accuracy: 0.01)

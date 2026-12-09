@@ -25,8 +25,8 @@ public extension GameEngine {
 
     func equipmentNeeds(companyID: Int) -> [EquipmentMarket.Need] {
         guard let co = state.company(companyID) else { return [] }
-        let eq: Double = co.value(CompanyKey.equipment).object.values.reduce(0) { $0 + $1["n"].double }
-        let key = "\(companyID)|\(state.week)|\(state.day)|\(state.cash)|\(eq)|\(co.value(CompanyKey.vehicles).array.count)|\(co.value(CompanyKey.leasedEquipment).object.count)|\(co.value(CompanyKey.equipmentUnits).object.count)|\(co.value("sub").object.count)|\(co.value("sw").object.count)"
+        let eq: Double = state.equipmentRecords(of: co.id).object.values.reduce(0) { $0 + $1["n"].double }
+        let key = "\(companyID)|\(state.week)|\(state.day)|\(state.cash)|\(eq)|\(state.vehicles(of: co.id).count)|\(state.leasedEquipment(of: co.id).object.count)|\(state.equipmentUnits(of: co.id).object.count)|\(co.value("sub").object.count)|\(co.value("sw").object.count)"
         if let hit = needsMemo.get(companyID, key) { return hit }
         let list = EquipmentMarket.needs(state, companyID: companyID, data: data)
         needsMemo.set(companyID, key, list)
@@ -39,9 +39,10 @@ public extension GameEngine {
         return veh ? EquipmentMarket.usedVehicles(state, companyID: companyID, equipmentID: equipmentID, data: data)
                    : EquipmentMarket.usedEquipment(state, companyID: companyID, equipmentID: equipmentID, data: data)
     }
+    func usesSubscriptionPlans(companyID: Int) -> Bool { state.equipmentRecords(of: companyID).object.values.contains { !$0["sub"].isNull } }
     func ownedEquipment(companyID: Int) -> [EquipmentMarket.Owned] { EquipmentMarket.owned(state, companyID: companyID, data: data) }
     func fleetRunningCosts(companyID: Int) -> VehicleRunning.FleetCosts { VehicleRunning.fleetCosts(state, companyID: companyID, data: data) }
-    func equipmentHealth(companyID: Int) -> Double? { state.company(companyID).flatMap { EquipmentMarket.health($0) } }
+    func equipmentHealth(companyID: Int) -> Double? { state.company(companyID).flatMap { EquipmentMarket.health(state, $0) } }
 
     func equipmentPrice(companyID: Int, equipmentID: String, factor: Double, vendorID: String? = nil) -> Double {
         guard let co = state.company(companyID), let e = data.catalog[co.type]?.allEquipment.first(where: { $0.id == equipmentID }) else { return 0 }
