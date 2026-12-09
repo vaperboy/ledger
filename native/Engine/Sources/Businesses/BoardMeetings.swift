@@ -231,9 +231,7 @@ extension ManagerModel {
                 out.append(BoardDecision(id: id, key: key, kind: kind, companyID: c.id, title: t.title, effect: t.effect, cost: 0, risk: t.risk,
                                          advisor: adviser, recommends: recommends, reason: reason))
             }
-            if !s.isBranch(c) {
-                add("close", recommends: false, reason: p3 < 0 ? "Losses over three months. Selling it from Money may bring more than closing." : "It is profitable. Selling it from Money is kinder than closing it.")
-            }
+            add("close", recommends: false, reason: p3 < 0 ? "Losses over three months. Selling it from Money may bring more than closing." : "It is profitable. Selling it from Money is kinder than closing it.")
             if c.str("dp27", "none") == "none", !c.value("holders").array.isEmpty {
                 add("dividend", recommends: p3 > 0 && s.cash > p3, reason: p3 > 0 ? "It made money over three months." : "There is no profit to pay out.")
             }

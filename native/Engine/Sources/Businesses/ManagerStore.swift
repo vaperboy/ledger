@@ -56,7 +56,7 @@ enum ManagerStore {
     static func marketing(_ s: inout GameState, _ ci: Int, _ bd: Trade, utilisation util: Double, data: GameData) {
         let co = s.companies[ci]
         let ch = bd.audience > 0.5 ? "google" : "meta"
-        guard FranchiseStandards.campaignRefusal(co, channel: ch) == nil, !Marketing.runByChain(co, channel: ch, state: s) else { return }
+        guard FranchiseStandards.campaignRefusal(co, channel: ch) == nil else { return }
         let cur = World(state: s, data: data).currency(co)
         var mkt = co.value(CompanyKey.marketing)
         let others = mkt.object.filter { $0.key != ch }.sorted(by: { $0.key < $1.key }).reduce(0.0) { $0 + $1.value["b"].double }

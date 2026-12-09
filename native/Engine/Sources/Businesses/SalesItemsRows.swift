@@ -14,7 +14,6 @@ public struct SalesItem: Equatable, Identifiable, Sendable {
     public var weeklyUnits: Double
     public var weeklyRevenue: Double
     public var demandChange: Double
-    public var listedForGroup: Bool
     public var revenueWeight: Double
     public var priceSetter: SalesItems.PriceSetter = .owner
     public var priceFloor: Double = SalesItems.priceFloor
@@ -29,18 +28,6 @@ public struct ItemForecast: Equatable, Sendable {
     public var profitChange: Double
     public var demandChange: Double
     public var marketPosition: Double = 0
-}
-
-public struct OwnListing: Equatable, Identifiable, Sendable {
-    public var id: String { "\(sellerID):\(itemID):\(equipmentID)" }
-    public var sellerID: Int
-    public var sellerName: String
-    public var itemID: String
-    public var itemName: String
-    public var price: Double
-    public var equipmentID: String
-    public var equipmentName: String
-    public var available: Int = 0
 }
 
 public extension SalesItems {
@@ -58,7 +45,7 @@ public extension SalesItems {
             let market = mt * it.ratio
             return SalesItem(id: it.id, name: it.name, isService: it.isService, price: market * it.priceMultiplier, marketPrice: market,
                              discountPercent: it.discountPercent, discountWeeksLeft: it.discountWeeks, weeklyUnits: u,
-                             weeklyRevenue: u * market * it.effectiveMultiplier, demandChange: dm - 1, listedForGroup: it.listedForGroup, revenueWeight: it.revenueWeight, priceSetter: setter,
+                             weeklyRevenue: u * market * it.effectiveMultiplier, demandChange: dm - 1, revenueWeight: it.revenueWeight, priceSetter: setter,
                              priceFloor: priceFloor, priceCeiling: top)
         }
     }
@@ -122,11 +109,6 @@ public extension SalesItems {
         }
     }
 
-    static func setListed(_ s: inout GameState, companyID: Int, itemID: String, listed: Bool, data: GameData) {
-        mutate(&s, companyID: companyID, data: data) { list in
-            if let k = list.firstIndex(where: { $0.id == itemID }) { list[k].listedForGroup = listed }
-        }
-    }
 
     static func remove(_ s: inout GameState, companyID: Int, itemID: String) {
         guard let i = s.companyIndex(companyID) else { return }
@@ -150,7 +132,7 @@ public extension SalesItems {
             for k in list.indices { list[k].unitShare *= 1 - qn }
             var n = 1
             while list.contains(where: { $0.id == "n\(n)" }) { n += 1 }
-            list.append(Item(id: "n\(n)", name: name, isService: svc, unitShare: qn, ratio: 1, priceMultiplier: 1, discountPercent: 0, discountWeeks: 0, listedForGroup: false))
+            list.append(Item(id: "n\(n)", name: name, isService: svc, unitShare: qn, ratio: 1, priceMultiplier: 1, discountPercent: 0, discountWeeks: 0))
         }
     }
 }

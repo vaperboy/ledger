@@ -99,7 +99,7 @@ final class ManagerTargetsTests: XCTestCase {
         XCTAssertGreaterThan(ManagerTargets.demandFactor(e.state, co, week: e.state.week), 1)
         XCTAssertTrue(WorkerBonus.hasTargets(co, week: e.state.week))
         XCTAssertNil(ManagerTargets.current(co, week: e.state.week + 20))
-        let plain = ChainsTests.start(&e, "cafe")
+        let plain = ScenarioTests.start(&e, "cafe")
         XCTAssertEqual(ManagerTargets.demandFactor(e.state, try XCTUnwrap(e.state.company(plain)), week: e.state.week), 1)
     }
 }

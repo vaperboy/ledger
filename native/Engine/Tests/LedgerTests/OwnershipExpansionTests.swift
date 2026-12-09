@@ -9,8 +9,8 @@ import Simulation
 final class OwnershipExpansionTests: XCTestCase {
 
     func testExpandingAbroadCostsMoneyAndLinksTheSubsidiary() throws {
-        var e = try ChainsTests.engine("UK")
-        let cafe = ChainsTests.start(&e, "cafe")
+        var e = try ScenarioTests.engine("UK")
+        let cafe = ScenarioTests.start(&e, "cafe")
         e.update { s, _, _ in s.companies[s.companyIndex(cafe)!].reputation = 60; s.companies[s.companyIndex(cafe)!].status = .open; PlayerLevel.award(&s, PlayerLevel.threshold(LevelGates.level(.abroad))) }
         let option = try XCTUnwrap(e.abroadOptions(companyID: cafe).first)
         let cash0 = e.state.cash
@@ -24,8 +24,8 @@ final class OwnershipExpansionTests: XCTestCase {
     }
 
     func testNewRestKeysRoundTripAndOldSavesLoadWithDefaults() throws {
-        var e = try ChainsTests.engine("UK")
-        let cafe = ChainsTests.start(&e, "cafe")
+        var e = try ScenarioTests.engine("UK")
+        let cafe = ScenarioTests.start(&e, "cafe")
         e.update { s, _, _ in
             s.rest["fm"] = .object(["npc": 7, "mandate": "balanced", "fee": 0.01, "bal": 1234.5, "cost": 1000, "warned": false])
             s.rest["fmPool"] = .array([1, 2, 3])

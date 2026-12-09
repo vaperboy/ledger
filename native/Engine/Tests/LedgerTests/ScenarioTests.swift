@@ -11,7 +11,7 @@ extension GameEngine {
     }
 }
 
-final class ChainsTests: XCTestCase {
+final class ScenarioTests: XCTestCase {
     static func engine(_ country: String = "NO", seed: Int = 11, ladder: Bool = false) throws -> GameEngine {
         var e = try GameEngine.newGame(countryCode: country, playerName: "T", seed: seed)
         e.update { s, _, _ in Ledger.move(&s, 20_000_000_000, why: "Test funds"); if !ladder { s.rest["ldr"] = nil } }
@@ -112,23 +112,6 @@ final class ChainsTests: XCTestCase {
         XCTAssertEqual(a.state.premises(ofBusiness: ida), b.state.premises(ofBusiness: outb.companyID))
     }
 
-    func testChainOpensStoresAndRunsOnSharedRules() throws {
-        var e = try Self.engine()
-        let first = Self.start(&e, "cafe")
-        Self.season(&e, first)
-        e.update { s, _, _ in if let i = s.companyIndex(first) { s.companies[i].set("mgr", 0) } }
-        let id = try XCTUnwrap(e.makeChain(companyID: first, name: "Test Cafe"))
-        e.setChainRule(chainID: id, rule: .price(1))
-        guard case .success(let second) = e.openLocation(chainID: id, cityID: e.state.player.cityID) else { return XCTFail("store not opened") }
-        XCTAssertEqual(e.state.company(second)?.priceLevel, 1)
-        XCTAssertTrue(e.state.company(second)?.name.hasPrefix("Test Cafe") ?? false)
-        Self.play(&e, days: 30 * 7)
-        let sum = try XCTUnwrap(e.chainSummary(id: id))
-        XCTAssertEqual(sum.stores.count, 2)
-        XCTAssertGreaterThanOrEqual(sum.reach.outlets, 2)
-        XCTAssertTrue(Ledger.gaps(e.state).isEmpty, "\(Ledger.gaps(e.state))")
-    }
-
     func testFranchisorGetsUnitsAndRoyalties() throws {
         var e = try Self.engine()
         let id = Self.start(&e, "cafe")
@@ -156,21 +139,5 @@ final class ChainsTests: XCTestCase {
         XCTAssertGreaterThan(e.franchiseSystem(companyID: id)["income"].double, 0)
         XCTAssertNotEqual(try e.state.cash, cash0)
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty, "\(Ledger.gaps(e.state))")
-    }
-
-    func testSupplyBetweenYourOwnCompaniesMovesMoneyAndBalances() throws {
-        var e = try Self.engine()
-        let hotel = Self.start(&e, "hotel")
-        let cleaning = Self.start(&e, "cleaning")
-        Self.play(&e, days: 10 * 7)
-        let k = try XCTUnwrap(e.supplyKinds(companyID: hotel).first { $0.id == "clean" })
-        XCTAssertTrue(e.possibleSuppliers(buyer: hotel, kind: k.id).contains { $0.id == cleaning })
-        XCTAssertEqual(e.switchSupplier(companyID: hotel, input: k.id, to: .ownCompany(cleaning, mode: "c10")), .ok)
-        Self.play(&e, days: 20 * 7)
-        let l = try XCTUnwrap(e.supplyLink(buyer: hotel, kind: k.id))
-        XCTAssertGreaterThan(l.lastSpend, 0)
-        XCTAssertTrue(Ledger.gaps(e.state).isEmpty, "\(Ledger.gaps(e.state))")
-        e.switchSupplier(companyID: hotel, input: k.id, to: .outside)
-        XCTAssertNil(e.supplyLink(buyer: hotel, kind: k.id))
     }
 }

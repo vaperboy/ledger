@@ -140,7 +140,7 @@ public enum CapacityModel {
             }
         }
         if let kind = bd.premisesKind, bd.premisesM2 > 0, tables.premises[kind] != nil, w.state.premises(of: co).hasPlace {
-            let m2 = w.state.premises(of: co).squareMetres
+            let m2 = w.state.totalSquareMetres(ofBusiness: co.id)
             parts.append(CapacityPart(key: "prem", label: "Space (\(Int(m2)) m2)", kind: .space, have: m2,
                                       need: jsRound(bd.premisesM2 * co.size), capacity: capD * m2 / bd.premisesM2 + (staff.isEmpty ? 0 : parts.first { $0.kind == .staff }?.capacityPerUnit ?? 0), capacityPerUnit: 0))
         }
@@ -150,7 +150,7 @@ public enum CapacityModel {
         for p in parts where p.capacity < cap { cap = p.capacity; bot = p }
         if !cap.isFinite { cap = capD }
         cap *= Knobs.effect(co, bd, "k", w, sum: false) * DemandModel.modifier(co, "cap") * (over > 0 ? 1 + over * 0.2 : 1)
-        return CapacityResult(capacity: max(0, cap - (cap.isFinite ? IntercompanySupply.heldBack(co) : 0)), parts: parts, bottleneck: bot, ownerFTE: ownerTotal)
+        return CapacityResult(capacity: max(0, cap), parts: parts, bottleneck: bot, ownerFTE: ownerTotal)
     }
 
     static func applyOutage(_ r: inout CapacityResult, _ co: Company, _ bd: Trade, _ w: World) {

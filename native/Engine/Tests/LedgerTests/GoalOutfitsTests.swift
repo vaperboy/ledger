@@ -5,7 +5,7 @@ import GameCore
 
 final class GoalOutfitsTests: XCTestCase {
     func testKeptOutfitsAreWearableAndTheEngineReadsThem() throws {
-        var s: GameState = try ChainsTests.engine("UK").state
+        var s: GameState = try ScenarioTests.engine("UK").state
         s.rest[GoalOutfits.goalOutfitsKey] = .array([.string("outfit.goal.regulars"), .string("outfit.goal.coinvest")])
         let (data, events, marketing) = try GameEngine.loadResources()
         let e = GameEngine(state: s, data: data, events: events, marketing: marketing)

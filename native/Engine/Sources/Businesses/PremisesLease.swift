@@ -8,20 +8,34 @@ public enum PremisesLease {
 
     public static func lease(_ s: GameState, businessID: Int) -> Lease? {
         guard let building = s.premisesRecord(ofBusiness: businessID)?.ref else { return nil }
-        return s.lease(on: building).flatMap { $0.tenant == s.playerOwner ? $0 : nil }
+        return lease(s, building: building)
+    }
+
+    public static func lease(_ s: GameState, building: AssetRef) -> Lease? {
+        s.lease(on: building).flatMap { $0.tenant == s.playerOwner ? $0 : nil }
+    }
+
+    public static func leases(_ s: GameState, businessID: Int) -> [Lease] {
+        s.locationRecords(ofBusiness: businessID).compactMap { lease(s, building: $0.ref) }
     }
 
     public static func accrue(_ s: inout GameState, companyIndex i: Int, data: GameData) {
         let id = s.companies[i].id
-        guard var lease = lease(s, businessID: id) else { return }
+        let held = leases(s, businessID: id)
+        guard !held.isEmpty else { return }
         let w = World(state: s, data: data)
-        if today(s) >= lease.termEndDay && lease.noticeGivenBy == nil {
-            lease.monthlyRent = w.currency(s.companies[i]).tidy(lease.monthlyRent * (1 + max(0, s.economy.inflation)))
-            lease.startDay = lease.termEndDay
-            s.replaceLease(lease)
+        var total = 0.0
+        for var lease in held {
+            if today(s) >= lease.termEndDay && lease.noticeGivenBy == nil {
+                lease.monthlyRent = w.currency(s.companies[i]).tidy(lease.monthlyRent * (1 + max(0, s.economy.inflation)))
+                lease.startDay = lease.termEndDay
+                s.replaceLease(lease)
+            }
+            total += lease.monthlyRent * 12 / 52
         }
+        guard total > 0 else { return }
         var co = s.companies[i]
-        var r = lease.monthlyRent * 12 / 52
+        var r = total
         let r27 = co.value(CompanyKey.flags)["rent27"]
         if !r27.isNull, s.week < r27["until"].int, r27["m"].double > 0 { r *= r27["m"].double }
         s.bills.add("rent", by: id, r)
@@ -31,22 +45,27 @@ public enum PremisesLease {
     }
 
     public static func settled(_ s: inout GameState, businessID: Int, due: Double, paid: Double) {
-        guard var lease = lease(s, businessID: businessID) else { return }
-        var market = MarketState()
-        var charged = lease
-        charged.arrears = 0
-        charged.monthlyRent = due
-        charged.nextRentDueDay = today(s)
-        market.leases = [charged]
-        guard case .success(let outcome) = LeaseActions.collectRent(state: market, leaseID: charged.id, today: today(s), tenantFunds: paid), let after = outcome.state.lease(charged.id) else { return }
-        lease.arrears = after.arrears
-        lease.missedPayments = after.missedPayments
-        lease.nextRentDueDay = today(s) + MarketCalendar.monthDays
-        s.replaceLease(lease)
+        let all = leases(s, businessID: businessID)
+        let rentTotal = all.reduce(0) { $0 + $1.monthlyRent }
+        guard rentTotal > 0 else { return }
+        for var lease in all {
+            let share = lease.monthlyRent / rentTotal
+            var market = MarketState()
+            var charged = lease
+            charged.arrears = 0
+            charged.monthlyRent = due * share
+            charged.nextRentDueDay = today(s)
+            market.leases = [charged]
+            guard case .success(let outcome) = LeaseActions.collectRent(state: market, leaseID: charged.id, today: today(s), tenantFunds: paid * share), let after = outcome.state.lease(charged.id) else { continue }
+            lease.arrears = after.arrears
+            lease.missedPayments = after.missedPayments
+            lease.nextRentDueDay = today(s) + MarketCalendar.monthDays
+            s.replaceLease(lease)
+        }
     }
 
-    public static func giveNotice(_ s: inout GameState, businessID: Int) -> Bool {
-        guard let lease = lease(s, businessID: businessID) else { return false }
+    public static func giveNotice(_ s: inout GameState, businessID: Int, building: AssetRef? = nil) -> Bool {
+        guard let lease = building.flatMap({ lease(s, building: $0) }) ?? lease(s, businessID: businessID) else { return false }
         var market = MarketState()
         market.leases = [lease]
         guard case .success(let outcome) = LeaseActions.giveNotice(state: market, leaseID: lease.id, by: s.playerOwner, today: today(s)), let after = outcome.state.lease(lease.id) else { return false }
@@ -54,8 +73,8 @@ public enum PremisesLease {
         return true
     }
 
-    public static func exitCost(_ s: GameState, businessID: Int) -> Double {
-        guard let lease = lease(s, businessID: businessID) else { return 0 }
+    public static func exitCost(_ s: GameState, businessID: Int, building: AssetRef? = nil) -> Double {
+        guard let lease = building.flatMap({ lease(s, building: $0) }) ?? lease(s, businessID: businessID) else { return 0 }
         let end = max(today(s) + MarketCalendar.noticeDays, lease.endsOnDay ?? lease.termEndDay)
         return jsRound(lease.monthlyRent * Double(end - today(s)) / Double(MarketCalendar.monthDays))
     }
@@ -82,7 +101,8 @@ public enum PremisesLease {
         s.endLease(on: lease.building)
         s.setBuildingDetail(lease.building, BuildingDetail.deposit, nil)
         guard let businessID, let name = s.company(businessID)?.name else { return }
-        s.stopUsingBuilding(ofBusiness: businessID)
+        s.stopUsingBuilding(lease.building)
+        s.refreshFlagship(ofBusiness: businessID)
         let place = record.detail[BuildingDetail.title]?.string ?? "the premises"
         s.addMessage(from: name, title: evicted ? "\(name) was evicted" : "The lease of \(name) has ended",
                      body: evicted ? "Two months of rent went unpaid, so the landlord ended the lease on \(place). The business has no premises." : "The lease on \(place) has run out. The business has no premises.",

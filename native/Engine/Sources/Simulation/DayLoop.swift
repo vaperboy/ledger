@@ -351,7 +351,7 @@ public enum DayOffers {
             return DayOffer(kind: kind, companyID: id, title: "Press story at \(co.name)", detail: "A reporter wants a story. Pay \(cur.display(fee)) for more customers on the next trading day.",
                             revenue: 0, cost: 0, fee: fee, saving: 0)
         case .cheapLease:
-            let weekly: Double = s.premises(of: co).weeklyRent
+            let weekly: Double = s.totalWeeklyRent(of: co)
             let fee: Double = max(1, jsRound(weekly))
             let saving: Double = jsRound(weekly * leaseCut * Double(leaseWeeks))
             return DayOffer(kind: kind, companyID: id, title: "Cheaper lease at \(co.name)", detail: "Rent \(Int(leaseCut * 100))% lower for \(leaseWeeks) weeks. Fee \(cur.display(fee)) now, saves \(cur.display(saving)).",

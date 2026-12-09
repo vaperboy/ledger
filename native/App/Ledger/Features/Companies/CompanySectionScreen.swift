@@ -43,7 +43,7 @@ struct CompanySectionScreen: View {
         case .energy: CompanyEnergy(engine: e, company: co)
         case .salmon: CompanySalmon(engine: e, company: co)
         case .club: CompanyClub(engine: e, company: co)
-        case .chain: EntityExpansionView(companyID: co.id)
+        case .growth: EntityExpansionView(companyID: co.id)
         default:
             MBEmptyState.nothingFound(title: "Nothing here", actionTitle: "Back") { dismiss() }
         }

@@ -74,8 +74,8 @@ final class BalanceAuditTests: XCTestCase {
     }
 
     func testAListingThatHasStoppedCannotBeSigned() throws {
-        var e = try ChainsTests.engine("UK", seed: 777)
-        let id = ChainsTests.start(&e, "grocery")
+        var e = try ScenarioTests.engine("UK", seed: 777)
+        let id = ScenarioTests.start(&e, "grocery")
         e.update { s, _, _ in
             guard let i = s.companyIndex(id) else { return }
             s.companies[i].status = .open
@@ -118,8 +118,8 @@ final class BalanceAuditTests: XCTestCase {
     }
 
     private func supplyGame() throws -> (GameEngine, Int) {
-        var e = try ChainsTests.engine("UK", seed: 777)
-        let id = ChainsTests.start(&e, "grocery")
+        var e = try ScenarioTests.engine("UK", seed: 777)
+        let id = ScenarioTests.start(&e, "grocery")
         e.update { s, _, _ in
             guard let i = s.companyIndex(id) else { return }
             s.companies[i].status = .open

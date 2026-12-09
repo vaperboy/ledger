@@ -20,8 +20,8 @@ final class LadderTests: XCTestCase {
     }
 
     func testOnlyTheOpenGoalCanFinishAndTheStoryNamesIt() throws {
-        var e = try ChainsTests.engine(ladder: true)
-        let id = ChainsTests.start(&e, "cafe")
+        var e = try ScenarioTests.engine(ladder: true)
+        let id = ScenarioTests.start(&e, "cafe")
         let cur = e.homeCurrency
         e.update { s, _, _ in
             guard let i = s.companyIndex(id) else { return }
@@ -29,7 +29,7 @@ final class LadderTests: XCTestCase {
             XCTAssertEqual(PlayerGoals.ladderSweep(&s, currency: cur), [])
         }
         XCTAssertEqual(PlayerGoals.currentLadderGoal(e.state)?.id, "M1")
-        ChainsTests.play(&e, days: 7)
+        ScenarioTests.play(&e, days: 7)
         let done = Gates.goalsDone(e.state)
         XCTAssertGreaterThanOrEqual(done, 1)
         let report = try XCTUnwrap(e.latestReport(.week))
@@ -38,8 +38,8 @@ final class LadderTests: XCTestCase {
     }
 
     func playCafe(country: String, seed: Int = 7, price: Double = 0) throws -> (reachedM7Week: Int?, done: Int) {
-        var e = try ChainsTests.engine(country, seed: seed, ladder: true)
-        let id = ChainsTests.start(&e, "cafe")
+        var e = try ScenarioTests.engine(country, seed: seed, ladder: true)
+        let id = ScenarioTests.start(&e, "cafe")
         let channels = ["google", "meta", "seo"].filter { e.marketing.channels[$0] != nil }
         _ = e.setPriceLevel(companyID: id, level: price)
         for k in channels { if let ch = e.marketing.channels[k], ch.budgetOptions.count > 1 { _ = e.setCampaign(companyID: id, channel: k, weeklyBudget: ch.budgetOptions[1]) } }
@@ -53,7 +53,7 @@ final class LadderTests: XCTestCase {
                 }
                 if let m = e.openDecisions.first(where: { $0.actionID == FirstYear.frozenAction }) { answered = e.answer(messageID: m.id, option: 0) }
             }
-            ChainsTests.play(&e, days: 1)
+            ScenarioTests.play(&e, days: 1)
             if !stoppedAds, Gates.goalDone(e.state, 5) { stoppedAds = true; for k in channels { _ = e.setCampaign(companyID: id, channel: k, weeklyBudget: 0) } }
             if !alone, Gates.goalDone(e.state, 3), let st = e.state.staff(ofBusiness: id).first { alone = true; e.dismissStaff(companyID: id, staffID: st.id) }
             if Gates.goalDone(e.state, 7) { return (e.state.week, Gates.goalsDone(e.state)) }
@@ -88,8 +88,8 @@ final class LadderTests: XCTestCase {
     }
 
     func testRewardsAreRealConsequencesNeverCash() throws {
-        var e = try ChainsTests.engine(ladder: true)
-        let id = ChainsTests.start(&e, "cafe")
+        var e = try ScenarioTests.engine(ladder: true)
+        let id = ScenarioTests.start(&e, "cafe")
         let cur = e.homeCurrency
         for g in PlayerGoals.ladder(e.state) ?? [] { XCTAssertFalse(g.reward.lowercased().contains("grant") || g.reward.lowercased().contains("refund") || g.reward.lowercased().contains("free"), g.id) }
         let cash = e.state.cash
@@ -110,8 +110,8 @@ final class LadderTests: XCTestCase {
     }
 
     func testBadWeekGoalFinishesOnItsOwnAfterQuietWeeksAndNeverShowsACard() throws {
-        var e = try ChainsTests.engine(ladder: true)
-        _ = ChainsTests.start(&e, "cafe")
+        var e = try ScenarioTests.engine(ladder: true)
+        _ = ScenarioTests.start(&e, "cafe")
         let cur = e.homeCurrency
         e.update { s, _, _ in
             s.rest["ldr"] = .object(["done": .object(Dictionary(uniqueKeysWithValues: (1...9).map { ("M\($0)", JSONValue.object(["w": .number(Double(s.week))])) }))])

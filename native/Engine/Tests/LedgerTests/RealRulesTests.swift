@@ -32,16 +32,6 @@ final class RealRulesTests: XCTestCase {
         e.update { s, _, _ in PlayerLevel.award(&s, PlayerLevel.threshold(LevelGates.level(f))) }
     }
 
-    func testStartingAChainWaitsForItsLevelAndNeedsNoPapers() throws {
-        var (e, id) = try game()
-        XCTAssertNil(e.startChain(companyID: id, name: "Brand"))
-        XCTAssertNil(e.chainOf(companyID: id))
-        reach(&e, .chain)
-        let chainID = try XCTUnwrap(e.startChain(companyID: id, name: "Brand"))
-        XCTAssertEqual(e.chainOf(companyID: id)?["id"].int, chainID)
-        XCTAssertEqual(e.state.company(id)!.value("docs")["chain"]["st"].string, "ok")
-        XCTAssertEqual(e.startChain(companyID: id, name: "Other"), chainID, "a second press returns the same chain")
-    }
 
     func testFranchisingWaitsForItsLevelAndNeedsNoPapers() throws {
         var (e, id) = try game(manager: true)

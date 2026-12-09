@@ -7,8 +7,8 @@ import Simulation
 
 final class UpsellOutcomeTests: XCTestCase {
     private func extra(seed: Int, quality: Double, reputation: Double) throws -> Double {
-        var e = try ChainsTests.engine(seed: seed)
-        let id = ChainsTests.start(&e, "barber")
+        var e = try ScenarioTests.engine(seed: seed)
+        let id = ScenarioTests.start(&e, "barber")
         var gained = 0.0
         e.update { s, d, _ in
             guard let i = s.companyIndex(id), let bd = d.catalog["barber"] else { return }

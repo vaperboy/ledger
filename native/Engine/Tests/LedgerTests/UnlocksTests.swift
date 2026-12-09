@@ -23,8 +23,8 @@ final class UnlocksTests: XCTestCase {
     }
 
     func testWithoutTheLadderEveryPageIsOpen() throws {
-        var e = try ChainsTests.engine()
-        let id = ChainsTests.start(&e, "cafe")
+        var e = try ScenarioTests.engine()
+        let id = ScenarioTests.start(&e, "cafe")
         Self.opened(&e, id, weeksAgo: 0)
         let items = e.unlockState(companyID: id)
         XCTAssertEqual(items.map { $0.id }, ["board", "research", "marketplace", "desk", "focus", "rivals"])
@@ -32,8 +32,8 @@ final class UnlocksTests: XCTestCase {
     }
 
     func testPagesOpenAtTheirLevelAndSayWhich() throws {
-        var e = try ChainsTests.engine(ladder: true)
-        let id = ChainsTests.start(&e, "cafe")
+        var e = try ScenarioTests.engine(ladder: true)
+        let id = ScenarioTests.start(&e, "cafe")
         Self.opened(&e, id, weeksAgo: 60)
         let research = try XCTUnwrap(e.unlockItem("research", companyID: id))
         XCTAssertFalse(research.unlocked, "company age alone opens nothing")
@@ -53,8 +53,8 @@ final class UnlocksTests: XCTestCase {
     }
 
     func testBoardNeedsTheManagerLevelAndASeat() throws {
-        var e = try ChainsTests.engine(ladder: true)
-        let id = ChainsTests.start(&e, "cafe")
+        var e = try ScenarioTests.engine(ladder: true)
+        let id = ScenarioTests.start(&e, "cafe")
         e.update { s, _, _ in if let i = s.companyIndex(id) { s.appointManager(personID: 999_999, ofBusiness: s.companies[i].id, monthlyWage: 0) } }
         XCTAssertFalse(try XCTUnwrap(e.unlockItem("board", companyID: id)).unlocked, "level 1 keeps the board shut")
         Self.level(&e, FeatureUnlocks.unlockLevel(.management))
@@ -64,10 +64,10 @@ final class UnlocksTests: XCTestCase {
     }
 
     func testOnlyTheBoardGetsItsOwnPopupBecauseLevelsAnnounceTheRest() throws {
-        var e = try ChainsTests.engine()
-        let id = ChainsTests.start(&e, "cafe")
+        var e = try ScenarioTests.engine()
+        let id = ScenarioTests.start(&e, "cafe")
         Self.opened(&e, id, weeksAgo: 0)
-        ChainsTests.play(&e, days: 14)
+        ScenarioTests.play(&e, days: 14)
         XCTAssertFalse(e.pendingUnlocks().contains { $0.id != "board" }, "\(e.pendingUnlocks().map { $0.id })")
         e.update { s, _, ctx in
             if let i = s.companyIndex(id) { s.appointManager(personID: 999_999, ofBusiness: s.companies[i].id, monthlyWage: 0) }
@@ -79,8 +79,8 @@ final class UnlocksTests: XCTestCase {
     }
 
     func testAPageASaveAlreadyOpenedStaysOpenBelowItsLevel() throws {
-        var e = try ChainsTests.engine(ladder: true)
-        let id = ChainsTests.start(&e, "cafe")
+        var e = try ScenarioTests.engine(ladder: true)
+        let id = ScenarioTests.start(&e, "cafe")
         e.update { s, _, _ in s.rest["unlkG"] = .object(["research": .object(["w": .number(3), "shown": .number(1), "c": .number(Double(id))])]) }
         XCTAssertTrue(try XCTUnwrap(e.unlockItem("research", companyID: id)).unlocked)
         XCTAssertTrue(FeatureUnlocks.isUnlocked(.research, e.state))
@@ -88,8 +88,8 @@ final class UnlocksTests: XCTestCase {
     }
 
     func testOlderPerCompanyRecordsMergeIntoThePlayersTable() throws {
-        var e = try ChainsTests.engine()
-        let a = ChainsTests.start(&e, "cafe")
+        var e = try ScenarioTests.engine()
+        let a = ScenarioTests.start(&e, "cafe")
         e.update { s, _, _ in
             s.rest.removeValue(forKey: "unlkG")
             s.rest["unlk"] = .object(["\(a)": .object(["research": .object(["w": .number(3), "shown": .number(0)])]),

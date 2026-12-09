@@ -10,7 +10,6 @@ extension ManagerModel {
             s.companies[i].set("drift56", attentionDrift(s.companies[i], week: s.week))
             managerRentsPlace(&s, companyIndex: i, data: data)
         }
-        priceRequestsWeekly(&s, data: data)
         assistantCoursesWeekly(&s, data: data)
         openingWait(&s, data: data)
         watchWeekly(&s, data: data)

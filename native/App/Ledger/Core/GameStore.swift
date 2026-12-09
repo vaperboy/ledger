@@ -848,7 +848,7 @@ final class GameStore {
 
     func openCompany(_ id: Int, section: CompanySection? = nil, part: String? = nil) {
         if section == .market { openMarket(companyID: id); return }
-        if section == .chain { openGroupEntity(companyID: id); return }
+        if section == .growth { openGroupEntity(companyID: id); return }
         let route = NavRoute.make(id, section, part)
         Task { @MainActor [weak self] in self?.push(route) }
     }

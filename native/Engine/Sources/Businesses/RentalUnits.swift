@@ -52,7 +52,7 @@ public enum RentalUnits {
 
     static func weeklyOverhead(_ co: Company, _ bd: Trade, _ w: World, pools: [String]) -> Double {
         var total = co.lastWages + CompanyCosts.fixedOverhead(co, bd, w)
-        total += w.state.premises(of: co).weeklyRent
+        total += w.state.totalWeeklyRent(of: co)
         let eq = w.state.equipmentRecords(of: co.id)
         for (id, r) in eq.object.sorted(by: { $0.key < $1.key }) where !pools.contains(id) && r["n"].double > 0 {
             if let spec = bd.allEquipment.first(where: { $0.id == id }) { total += r["cost"].double / max(1, spec.lifeYears) / 52 }
@@ -266,7 +266,7 @@ public enum RentalUnits {
         var managed: [SalesItems.Item] = []
         let svc = SalesItems.isService(bd)
         func fresh(_ id: String, _ name: String, svc: Bool) -> SalesItems.Item {
-            existing[id] ?? SalesItems.Item(id: id, name: name, isService: svc, unitShare: 0, ratio: 1, priceMultiplier: 1, discountPercent: 0, discountWeeks: 0, listedForGroup: false)
+            existing[id] ?? SalesItems.Item(id: id, name: name, isService: svc, unitShare: 0, ratio: 1, priceMultiplier: 1, discountPercent: 0, discountWeeks: 0)
         }
         for u in units {
             var it = fresh(u.itemID, u.name, svc: true)

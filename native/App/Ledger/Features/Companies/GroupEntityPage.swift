@@ -32,11 +32,11 @@ struct EntityOverviewSummary: ScreenSummary {
             revenue += f.monthRevenue
             profit += f.monthProfit
         }
-        let openText: String = entity.isChain ? "\(open) of \(cos.count)" : (open > 0 ? "Open" : "Closed")
+        let openText: String = open > 0 ? "Open" : "Closed"
         let waiting: Int = e.boardKey(companyID: entity.companyID).map { (k: String) -> Int in e.boardOpenDecisions(key: k) } ?? 0
         return EntityOverviewSummary(profit: profit, revenue: revenue, staff: staff, brand: e.brandValue(companyID: entity.companyID), isOpen: open > 0,
                                      openText: openText, franchised: franchised, waiting: waiting, currency: e.homeCurrency,
-                                     hero: entity.isChain ? nil : MBTradeHeroSummary.company(e, companyID: entity.companyID))
+                                     hero: MBTradeHeroSummary.company(e, companyID: entity.companyID))
     }
 }
 
@@ -65,24 +65,7 @@ struct GroupEntityPage: View {
     }
 
     @ViewBuilder private func hero(_ sum: EntityOverviewSummary) -> some View {
-        if let h = sum.hero {
-            MBTradeHero(summary: h)
-        } else if let chainID = entity.chainID {
-            VStack(spacing: MB.Space.m) {
-                MBHeroFigure(label: "Chain value", amount: entity.value, currency: sum.currency,
-                             delta: entity.hasChange ? entity.changeAmount : nil, deltaCaption: "in 30 days")
-                ChainNetworkCard(chainID: chainID)
-                Button { MBHaptics.play(.tick); store.push(.chain(chainID)) } label: {
-                    MBRow(title: "Open the chain", subtitle: "Locations, rules and suppliers", chevron: true,
-                          leading: { MBIconView(.store, size: 20, color: MB.brass) })
-                }
-                .buttonStyle(MBRowButtonStyle())
-                .accessibilityIdentifier("group-open-chain")
-            }
-            .padding(MB.Space.l)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .mbCard()
-        }
+        if let h = sum.hero { MBTradeHero(summary: h) }
     }
 
     @ViewBuilder private func content(_ e: GameEngine, _ s: GroupSection, _ sum: EntityOverviewSummary) -> some View {
@@ -91,6 +74,7 @@ struct GroupEntityPage: View {
             VStack(alignment: .leading, spacing: MB.Space.gutter) {
                 hero(sum)
                 GroupEntityOverview(summary: sum, entity: entity)
+                BusinessLocationsSection(companyID: entity.companyID)
                 GroupEntityActions(entity: entity, grow: $grow)
                 GroupEntityManagement(engine: e, entity: entity)
             }
@@ -132,7 +116,7 @@ struct GroupEntityOverview: View {
                             centre: "\(Int(summary.brand.rounded()))")
                     .mbGaugeSettle(summary.brand)
             }
-        case "open": fact(entity.isChain ? "Stores open" : "Open") { MBStatusPill(text: summary.openText, state: summary.isOpen ? .ok : .closed) }
+        case "open": fact("Open") { MBStatusPill(text: summary.openText, state: summary.isOpen ? .ok : .closed) }
         default: fact("Franchised out") { Text("\(summary.franchised)").mbText(.cardFigure, color: MB.inkBright) }
         }
     }

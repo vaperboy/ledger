@@ -11,8 +11,7 @@ struct BoardLinkRow: View {
     var body: some View {
         let waiting: Int = engine.boardOpenDecisions(key: key)
         let jobs: Int = engine.boardFollowUps(key: key).filter { $0.status.isEmpty }.count
-        let kind: String = key.hasPrefix("ch:") ? "Chain board" : "Company board"
-        let sub: String = kind + (waiting > 0 ? " \u{00B7} \(waiting) to decide" : "") + (jobs > 0 ? " \u{00B7} \(jobs) follow-up \(jobs == 1 ? "job" : "jobs")" : "")
+        let sub: String = "Company board" + (waiting > 0 ? " \u{00B7} \(waiting) to decide" : "") + (jobs > 0 ? " \u{00B7} \(jobs) follow-up \(jobs == 1 ? "job" : "jobs")" : "")
         MBRow(title: engine.boardName(key: key), subtitle: sub, chevron: true, leading: {
             MBIconView(.boardTable, size: MB.Icon.m, color: MB.brass)
                 .frame(width: 36, height: 36)
@@ -39,7 +38,7 @@ struct BoardView: View {
                     BoardroomContent(engine: engine, key: key, keys: [key], companies: Array(companies.prefix(1)))
                 }
                 .mbScreen(title: "Board of " + engine.boardName(key: key),
-                          subtitle: key.hasPrefix("ch:") ? "\(companies.count) \(companies.count == 1 ? "location" : "locations")" : "Board of the company",
+                          subtitle: "Board of the company",
                           showsBack: true)
             }
         } else {

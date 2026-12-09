@@ -11,14 +11,13 @@ struct ExpansionSummary: ScreenSummary {
     var open: [Bool]
 
     @MainActor static func make(_ e: GameEngine, co: Company) -> ExpansionSummary {
-        let chain: Chains.Summary? = e.chainSummary(containing: co.id)
+        let places: Int = e.state.locationCount(ofBusiness: co.id)
         let franchisee: Bool = !co.value("franchise").isNull
         let franchisor: Bool = e.isFranchisor(companyID: co.id)
         let units: Int = franchisor ? e.franchiseSystem(companyID: co.id)["units"].array.count : 0
-        var title: String = "One company, not a chain yet"
-        if let chain {
-            let n: Int = chain.stores.count
-            title = "Chain of \(n) \(n == 1 ? "store" : "stores")"
+        var title: String = "One location"
+        if places > 1 {
+            title = "\(places) locations"
             if franchisor { title += " \u{00B7} franchisor with \(units) \(units == 1 ? "franchisee" : "franchisees")" }
         } else if franchisee {
             title = "Franchisee of \(co.value("franchise")["brandName"].string)"
@@ -26,7 +25,7 @@ struct ExpansionSummary: ScreenSummary {
             title = "Franchisor with \(units) \(units == 1 ? "franchisee" : "franchisees")"
         }
         var current: Int = 0
-        if chain != nil { current = 1 }
+        if places > 1 { current = 1 }
         if franchisor { current = 2 }
         if !Abroad.foreignCountries(e.state).isEmpty { current = 3 }
         return ExpansionSummary(title: title, current: current, open: [true, e.levelOpen(.chain), e.levelOpen(.franchise), e.levelOpen(.abroad)])
@@ -37,7 +36,7 @@ private struct GrowthLadder: View {
     var summary: ExpansionSummary
     @State private var pulse = false
 
-    private let names: [String] = ["One company", "Chain", "Franchisor", "Abroad"]
+    private let names: [String] = ["One location", "Locations", "Franchisor", "Abroad"]
 
     var body: some View {
         HStack(alignment: .top, spacing: 0) {
@@ -102,10 +101,9 @@ struct EntityExpansionView: View {
     }
 
     @ViewBuilder private func content(_ e: GameEngine, _ co: Company, _ sum: ExpansionSummary?) -> some View {
-        let chain: Chains.Summary? = e.chainSummary(containing: co.id)
         let franchisee: Bool = !co.value("franchise").isNull
         let live: Bool = co.status == .open || co.status == .closed
-        let relevant: Bool = CompanyChain.isRelevant(co, e)
+        let relevant: Bool = co.type != "club" && live
         VStack(alignment: .leading, spacing: MB.Space.xl) {
             if let sum {
                 VStack(alignment: .leading, spacing: MB.Space.m) {
@@ -115,7 +113,7 @@ struct EntityExpansionView: View {
                 .accessibilityElement(children: .combine)
             }
             if relevant && live {
-                stage(e, co, chain: chain, franchisee: franchisee)
+                stage(e, co, franchisee: franchisee)
             } else {
                 Text("Not available for this company yet.").mbText(.caption, color: MB.inkFaint)
             }
@@ -123,23 +121,11 @@ struct EntityExpansionView: View {
         }
     }
 
-    @ViewBuilder private func stage(_ e: GameEngine, _ co: Company, chain: Chains.Summary?, franchisee: Bool) -> some View {
-        if let sum = chain {
-            StoreInChainCard(engine: e, company: co, summary: sum)
-            FranchisingEntry(companyID: sum.franchisingCompanyID ?? co.id)
-        } else if franchisee {
+    @ViewBuilder private func stage(_ e: GameEngine, _ co: Company, franchisee: Bool) -> some View {
+        if franchisee {
             FranchiseeCard(engine: e, company: co)
         } else {
-            GrowIntoChain(engine: e, company: co)
             FranchisingEntry(companyID: co.id)
         }
-        Button { MBHaptics.play(.tick); store.push(.suppliers) } label: {
-            MBRow(title: "Suppliers and own-company supply", subtitle: "Prices, terms and risks", chevron: true,
-                  leading: { MBIconView(.truck, size: 20, color: MB.brass) })
-        }
-        .buttonStyle(MBRowButtonStyle())
-        .padding(.horizontal, MB.Space.l)
-        .mbCard()
-        .accessibilityIdentifier("expansion-suppliers")
     }
 }

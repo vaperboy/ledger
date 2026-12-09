@@ -23,7 +23,7 @@ struct GroupBoardroom: View {
 
     var body: some View {
         BoardroomContent(engine: engine, key: engine.boardKey(companyID: entity.companyID) ?? "", keys: keys,
-                         companies: entity.isChain ? Array(companies.prefix(1)) : companies)
+                         companies: companies)
     }
 }
 

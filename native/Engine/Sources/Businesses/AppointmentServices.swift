@@ -152,7 +152,7 @@ public enum AppointmentServices {
             let svc = SalesItems.isService(bd)
             let list: [SalesItems.Item] = t.items.indices.map { k in
                 SalesItems.Item(id: "d\(k)", name: t.items[k].name, isService: svc && !t.items[k].isRetail, unitShare: m.q[k], ratio: m.ratio[k],
-                                priceMultiplier: 1, discountPercent: 0, discountWeeks: 0, listedForGroup: false)
+                                priceMultiplier: 1, discountPercent: 0, discountWeeks: 0)
             }
             SalesItems.store(&s, i, list)
         }

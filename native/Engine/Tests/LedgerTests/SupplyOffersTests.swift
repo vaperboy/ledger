@@ -14,8 +14,8 @@ final class SupplyOffersTests: XCTestCase {
     }
 
     private func engine() throws -> (GameEngine, Int) {
-        var e = try ChainsTests.engine("UK", seed: 777)
-        let id = ChainsTests.start(&e, "grocery")
+        var e = try ScenarioTests.engine("UK", seed: 777)
+        let id = ScenarioTests.start(&e, "grocery")
         e.update { s, _, _ in
             guard let i = s.companyIndex(id) else { return }
             s.companies[i].status = .open
@@ -184,45 +184,4 @@ final class SupplyOffersTests: XCTestCase {
         XCTAssertTrue(e.supplyOffers(companyID: id).isEmpty)
     }
 
-    func testOldSavesDropStockSettingsAndTheirContractsBecomeOpenEnded() throws {
-        var (e, id) = try engine()
-        XCTAssertTrue(sign(&e, id, listing("a"), .normal))
-        e.update { s, _, _ in
-            guard let i = s.companyIndex(id) else { return }
-            s.companies[i].set("stockPol", 2)
-            s.companies[i].set(CompanyKey.storeRules, .object(["price": 0, "mkt": 0, "pay": 0, "stock": 2]))
-            var rec = s.rest[StateKey.playerSupply] ?? .object([:])
-            var list = rec["c"].array
-            var x = list[0].object
-            x["ed"] = .number(Double(s.week * 7 + 21))
-            x.removeValue(forKey: "gn")
-            list[0] = .object(x)
-            rec["c"] = .array(list)
-            s.rest[StateKey.playerSupply] = rec
-            s.rest["sofr"] = .object(["o": .array([.object(["id": "old", "b": .number(Double(id)), "ln": "food", "li": "z", "st": "countered", "uf": 0.9, "wk": 8, "u": 30, "w0": 0])]),
-                                      "w": .array([.object(["id": "w", "b": .number(Double(id)), "ln": "food", "u": 50, "wk": 12, "st": "open", "w0": 0])])])
-            s.rest["desk"] = .object([String(id): .object(["reqs": .array([.object(["id": "q", "bk": "b", "bn": "Buyer", "p": "food", "q": 12, "o": 90, "wk": 8, "rw": 3, "end": 11, "st": "accepted"])]),
-                                                          "rules": .object(["f": 0.9, "pr": .array([]), "ms": 1])])])
-            s.rest["supmap"] = .number(3)
-        }
-        var s = e.state
-        XCTAssertTrue(SupplyMigration.needed(s))
-        SupplyMigration.run(&s)
-        XCTAssertFalse(SupplyMigration.needed(s))
-        let co = try XCTUnwrap(s.company(id))
-        XCTAssertNil(co.raw["stockPol"])
-        XCTAssertTrue(co.value(CompanyKey.storeRules)["stock"].isNull)
-        let c = try XCTUnwrap(PlayerSupply.contract(s, buyer: id, line: "food"))
-        XCTAssertEqual(c.base.generosity, .normal)
-        XCTAssertTrue(s.rest[StateKey.playerSupply]?["c"].array.first?["ed"].isNull ?? false)
-        XCTAssertEqual(SupplyOffers.offers(s).first?.status, .declined)
-        XCTAssertTrue(s.rest["sofr"]?["w"].isNull ?? true)
-        let req = try XCTUnwrap(SalesDesk.requests(s, companyID: id).first)
-        XCTAssertEqual(req.status, .accepted)
-        XCTAssertNil(req.endWeek)
-        XCTAssertEqual(req.startWeek, 3)
-        XCTAssertTrue(s.rest["desk"]?[String(id)]["rules"]["f"].isNull ?? false)
-        for _ in 0..<52 { s.week += 1; PlayerSupply.recordDelivery(&s, listingID: "a", promised: 10, delivered: 10); PlayerSupply.weekly(&s) }
-        XCTAssertEqual(PlayerSupply.contracts(s).count, 1, "the old end date no longer ends it")
-    }
 }

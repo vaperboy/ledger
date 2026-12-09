@@ -131,13 +131,6 @@ public struct GameState: Codable, Equatable, Sendable {
     public func company(_ id: Int) -> Company? { companies.first { $0.id == id } }
     public func companyIndex(_ id: Int) -> Int? { companies.firstIndex { $0.id == id } }
     public var liveCompanies: [Company] { companies.filter { $0.status.isLive } }
-    public func chainStores(of co: Company) -> [Company] {
-        let id = co.value("chain")
-        guard !id.isNull, (rest["chains"]?.array ?? []).contains(where: { $0["id"].int == id.int }) else { return [] }
-        return companies.filter { $0.status.isLive && !$0.value("chain").isNull && $0.value("chain").int == id.int }
-    }
-    public func isBranch(_ co: Company) -> Bool { chainStores(of: co).count >= 2 }
-
     public mutating func makeID() -> Int {
         nextID += 1
         return nextID

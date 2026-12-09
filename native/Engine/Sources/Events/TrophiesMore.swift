@@ -9,7 +9,7 @@ enum TrophiesMore {
         Trophies.ladder(pre, group, rungs, test: { f, v in value(f) >= v }, text: { _, v in text(v) })
     }
 
-    static func chainMax(_ s: GameState) -> Int { Chains.all(s).map { Chains.stores(s, $0).count }.max() ?? 0 }
+    static func mostLocations(_ s: GameState) -> Int { s.liveCompanies.map { s.locationCount(ofBusiness: $0.id) }.max() ?? 0 }
     static func franchiseUnits(_ f: Trophies.Facts) -> Int { f.live.reduce(0) { $0 + $1.value("fr")["units"].array.count } }
     static func owned(_ s: GameState, _ test: (Luxury.Piece) -> Bool) -> Bool { Luxury.pieces(s).contains(where: test) }
     static func tenure(_ f: Trophies.Facts) -> Int { f.live.flatMap { f.s.staff(of: $0) }.map { f.s.week - $0.hiredWeek }.max() ?? 0 }
@@ -55,7 +55,7 @@ enum TrophiesMore {
                              test: { f, v in Double(rankInCountry(f) ?? Int.max) <= v },
                              text: { f, v in v == 1 ? "No company in \(countryName(f)) sells more than you." : "Your group is among the \(Int(v)) biggest in \(countryName(f))." })
         L += ladder("ch", "trades", [("3", "A chain of three", 3), ("10", "A chain of ten", 10), ("25", "A chain of twenty-five", 25)],
-                    { Double(chainMax($0.s)) }, text: { "One of your chains has \(Int($0)) stores." })
+                    { Double(mostLocations($0.s)) }, text: { "One of your businesses has \(Int($0)) locations." })
         L += ladder("fr", "trades", [("1", "First franchisee", 1), ("5", "Five franchise units", 5), ("25", "Twenty-five franchise units", 25), ("100", "A hundred franchise units", 100)],
                     { Double(franchiseUnits($0)) }, text: { "\(Int($0)) \($0 == 1 ? "franchisee runs" : "franchise units run") under your name." })
         return L

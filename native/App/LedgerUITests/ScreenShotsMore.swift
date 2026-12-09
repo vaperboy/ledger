@@ -33,10 +33,10 @@ extension ScreenShotsTests {
 
     func testJ_Empire() {
         letter = "J"
-        screen("chain") {
+        screen("locations") {
             fromHome()
-            openTestRoute("company:cafe")
-            return ok(seekText("Open the chain"), "no chain card on the cafe")
+            openTestRoute("entity:trade:cafe")
+            return ok(seekText("ocation"), "no locations card on the cafe")
         }
         screen("franchise") {
             fromHome()

@@ -10,8 +10,8 @@ final class TenderInfoTests: XCTestCase {
     }
 
     func testCostEstimateIsListPriceTimesMaterialAndSubcontractShare() throws {
-        var e = try ChainsTests.engine()
-        let id = ChainsTests.start(&e, "construction")
+        var e = try ScenarioTests.engine()
+        let id = ScenarioTests.start(&e, "construction")
         var est: Double?
         var share = 0.0
         e.update { s, data, _ in

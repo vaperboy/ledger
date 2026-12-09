@@ -10,7 +10,7 @@ final class MarketAppTests: XCTestCase {
     private func position(_ e: GameEngine, _ id: String) throws -> PortfolioPosition { try XCTUnwrap(e.portfolio.positions.first { $0.id == id }, "no position \(id)") }
 
     func testFundBuyPriceMoveAndSellResults() throws {
-        var e = try ChainsTests.engine("UK")
+        var e = try ScenarioTests.engine("UK")
         let cur = e.homeCurrency
         let q = e.marketQuote(asset: "fund:idx", owner: .player, amount: 50_000)
         XCTAssertNil(q.refusal)
@@ -57,14 +57,14 @@ final class MarketAppTests: XCTestCase {
     }
 
     func testWeekResultCountsOnlyUnitsThatLivedThroughTheMove() throws {
-        var e = try ChainsTests.engine("UK")
+        var e = try ScenarioTests.engine("UK")
         XCTAssertTrue(e.marketBuy(asset: "fund:idx", owner: .player, amount: 80_000).done)
-        ChainsTests.play(&e, days: 7)
+        ScenarioTests.play(&e, days: 7)
         let h = Markets.fundHistory(e.state, "idx")
         XCTAssertGreaterThanOrEqual(h.count, 1)
         let p = try position(e, "me:fund:idx")
         if h.count >= 2 { XCTAssertEqual(p.pnlWeek, p.units * (h[h.count - 1] - h[h.count - 2]), accuracy: 1e-6) }
-        ChainsTests.play(&e, days: 7)
+        ScenarioTests.play(&e, days: 7)
         let h2 = Markets.fundHistory(e.state, "idx")
         XCTAssertGreaterThanOrEqual(h2.count, 2)
         let p1 = try position(e, "me:fund:idx")
@@ -76,13 +76,13 @@ final class MarketAppTests: XCTestCase {
         XCTAssertTrue(e.marketBuy(asset: "fund:idx", owner: .player, amount: 80_000).done)
         let p2 = try position(e, "me:fund:idx")
         XCTAssertEqual(p2.pnlWeek, p1.pnlWeek, accuracy: 1e-6)
-        ChainsTests.play(&e, days: 1)
+        ScenarioTests.play(&e, days: 1)
         XCTAssertEqual(try position(e, "me:fund:idx").pnlToday, 0, "no price move on other days")
         XCTAssertGreaterThanOrEqual(e.portfolio.history.count, 2)
     }
 
     func testCryptoSpreadAndFeeAreInTheResult() throws {
-        var e = try ChainsTests.engine("UK")
+        var e = try ScenarioTests.engine("UK")
         let q = e.marketQuote(asset: "crypto:BTC", owner: .player, amount: 100_000)
         XCTAssertNil(q.refusal)
         XCTAssertEqual(q.fee, 400, accuracy: 1e-9)
@@ -98,7 +98,7 @@ final class MarketAppTests: XCTestCase {
     }
 
     func testRefusals() throws {
-        var e = try ChainsTests.engine("UK")
+        var e = try ScenarioTests.engine("UK")
         XCTAssertNotNil(e.marketQuote(asset: "stock:TECH", owner: .player, amount: 10_000).refusal, "single-company shares are not offered")
         XCTAssertNotNil(e.marketQuote(asset: "fund:idx", owner: .player, amount: 1).refusal, "below the smallest order")
         XCTAssertNotNil(e.marketQuote(asset: "fund:nope", owner: .player, amount: 10_000).refusal)
@@ -109,7 +109,7 @@ final class MarketAppTests: XCTestCase {
     }
 
     func testOldSavesGetTheirCurrentValueAsCostBasis() throws {
-        var e = try ChainsTests.engine("UK")
+        var e = try ScenarioTests.engine("UK")
         XCTAssertTrue(e.marketBuy(asset: "fund:mm", owner: .player, amount: 30_000).done)
         e.update { s, _, _ in s.rest["inv"]?["funds"]["mm"]["cost"] = .null }
         let saved = try JSONDecoder().decode(GameState.self, from: JSONEncoder().encode(e.state))

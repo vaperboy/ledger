@@ -5,7 +5,7 @@ import Simulation
 import Countries
 
 enum GroupHomeTab: String, CaseIterable, Hashable {
-    case overview = "Overview", projects = "Work", people = "People", suppliers = "Suppliers"
+    case overview = "Overview", projects = "Work", people = "People"
 
     @MainActor static func shown(_ e: GameEngine) -> [GroupHomeTab] {
         allCases.filter { (t: GroupHomeTab) -> Bool in t != .projects || GroupProjectsTab.applies(e) }
@@ -72,7 +72,6 @@ struct GroupHome: View {
             if let sum { GroupOverviewTab(engine: engine, summary: sum, onAdd: onAdd, onPick: onPick) }
         case .projects: GroupProjectsTab(engine: engine)
         case .people: GroupPeopleTab(engine: engine)
-        case .suppliers: GroupSupplierDirectory(embedded: true)
         }
     }
 }
@@ -216,13 +215,13 @@ struct GroupPeopleSummary: ScreenSummary {
         let managers: Int = ov.companies.filter { (l: TeamOverview.CompanyLine) -> Bool in l.managerTitle != nil }.count
         let wages: Double = ov.companies.reduce(0) { (a: Double, l: TeamOverview.CompanyLine) -> Double in a + l.monthlyWages }
             + ov.members.reduce(0) { (a: Double, m: TeamOverview.Member) -> Double in a + m.monthlyWage }
-        let office: [Line] = ov.members.filter { (m: TeamOverview.Member) -> Bool in m.companyID == nil && m.chainID == nil }
+        let office: [Line] = ov.members.filter { (m: TeamOverview.Member) -> Bool in m.companyID == nil }
             .map { (m: TeamOverview.Member) -> Line in memberLine(m) }
         var issues: [Int: Int] = [:]
         for i in ov.issues where i.beyondAuthority { if let id = i.companyID { issues[id, default: 0] += 1 } }
         var blocks: [Block] = []
         for g in list {
-            let ids: Set<Int> = Set(g.isChain ? g.members : [g.companyID])
+            let ids: Set<Int> = Set([g.companyID])
             let companies: [TeamOverview.CompanyLine] = ov.companies.filter { (l: TeamOverview.CompanyLine) -> Bool in ids.contains(l.id) }
             guard !companies.isEmpty else { continue }
             var lines: [Line] = []

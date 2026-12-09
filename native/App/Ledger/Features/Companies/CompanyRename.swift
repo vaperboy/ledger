@@ -29,9 +29,7 @@ struct CompanyRenameHost: ViewModifier {
             let cur = e.currency(for: co)
             let cost: Double = e.renameCost(companyID: co.id)
             let clean: String = name.trimmingCharacters(in: .whitespaces)
-            if e.chainOf(companyID: co.id) != nil {
-                Text("This store carries its chain's name. Rebranding the whole chain is done from the chain.").mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
-            } else {
+            Group {
                 let note: String = left > 0 ? "The name can change again in \(left) \(left == 1 ? "week" : "weeks"). Costs \(cur.display(cost))."
                                             : "Costs \(cur.display(cost)); about a third of customers lose track of you. Then you wait \(GameEngine.renameCooldownWeeks) weeks."
                 VStack(alignment: .leading, spacing: MB.Space.s) {
@@ -91,7 +89,6 @@ struct CompanyRenameHost: ViewModifier {
         case .tooShort?: MBHaptics.play(.refuse); store.show("Choose a different name of at least two letters.", tone: "warn")
         case .nameTaken?: MBHaptics.play(.refuse); store.show("Another company already has that name.", tone: "warn")
         case .notEnoughCash?: MBHaptics.play(.refuse); store.show("The company does not have the cash for new signs.", tone: "warn")
-        case .partOfChain?: MBHaptics.play(.refuse); store.show("A chain store carries the chain's name.", tone: "warn")
         case .cooldown?: MBHaptics.play(.refuse); store.show("The name cannot change yet.", tone: "warn")
         case nil: break
         default: MBHaptics.play(.refuse); store.show("It cannot be renamed now.", tone: "warn")

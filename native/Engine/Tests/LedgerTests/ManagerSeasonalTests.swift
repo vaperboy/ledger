@@ -7,10 +7,10 @@ import Simulation
 
 final class ManagerSeasonalTests: XCTestCase {
     func testSeasonalCrewIsHiredPartTimeForTheSeasonAndTheBooksBalance() throws {
-        var e = try ChainsTests.engine()
-        let id = ChainsTests.start(&e, "cafe")
-        ChainsTests.hire(&e, id, role: "barista")
-        ChainsTests.play(&e, days: 14)
+        var e = try ScenarioTests.engine()
+        let id = ScenarioTests.start(&e, "cafe")
+        ScenarioTests.hire(&e, id, role: "barista")
+        ScenarioTests.play(&e, days: 14)
         let co0 = try XCTUnwrap(e.state.company(id))
         let role = try XCTUnwrap(e.state.staff(of: co0).first?.role, "the cafe has the barista it hired")
         let before = e.state.staff(of: co0).count
@@ -22,7 +22,7 @@ final class ManagerSeasonalTests: XCTestCase {
         let crew = e.state.staff(of: co).filter { !$0.value("seas").isNull }
         XCTAssertEqual(crew.count, got)
         XCTAssertTrue(crew.allSatisfy { ($0.weeklyHours ?? 0) > 0 && $0.value("seas").array.map { $0.int } == [6, 7, 8] })
-        ChainsTests.play(&e, days: 8 * 7)
+        ScenarioTests.play(&e, days: 8 * 7)
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty, "\(Ledger.gaps(e.state))")
     }
 

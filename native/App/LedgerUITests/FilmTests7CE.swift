@@ -37,8 +37,8 @@ final class FilmTests7CE: XCTestCase {
         hold(3)
     }
 
-    func testF7CE02_ChainEntity() {
-        launch(["-showcase-empire", "-ui-open", "entity:chain:overview"])
+    func testF7CE02_LocationsEntity() {
+        launch(["-showcase-empire", "-ui-open", "entity:locations:overview"])
         hold(3)
     }
 

@@ -5,7 +5,7 @@ import XCTest
 
 final class CommodityExchangeTests: XCTestCase {
     func testRawMaterialsAreListedOnTheExchange() throws {
-        let e = try ChainsTests.engine()
+        let e = try ScenarioTests.engine()
         let rows = e.exchangeMarket
         for c in CommodityMarket.listed {
             XCTAssertEqual(rows.first { $0.id == PublicExchange.commodityID(c.id) }?.kind, "com", c.id)
@@ -13,7 +13,7 @@ final class CommodityExchangeTests: XCTestCase {
     }
 
     func testThePriceIsTheQuoteTimesTheIndexAndInflation() throws {
-        let e = try ChainsTests.engine()
+        let e = try ScenarioTests.engine()
         let oil = try XCTUnwrap(CommodityMarket.def("oil"))
         let expected = oil.quote * e.state.economy.oil * e.state.economy.inflationIndex
         XCTAssertEqual(try XCTUnwrap(e.commodityPrice("oil")), expected, accuracy: 1e-9)
@@ -21,7 +21,7 @@ final class CommodityExchangeTests: XCTestCase {
     }
 
     func testSupplyAgainstDemandMovesTheTarget() throws {
-        let e = try ChainsTests.engine()
+        let e = try ScenarioTests.engine()
         let oil = try XCTUnwrap(CommodityMarket.def("oil"))
         let calm = CommodityMarket.flows(e.state, oil, shock: 0)
         XCTAssertEqual(CommodityMarket.target(demand: calm.demand, supply: calm.supply, band: oil.band), 1, accuracy: 0.05)
@@ -32,7 +32,7 @@ final class CommodityExchangeTests: XCTestCase {
     }
 
     func testTheExchangeKeepsPricingRawMaterialsThroughTheWeeks() throws {
-        var e = try ChainsTests.engine()
+        var e = try ScenarioTests.engine()
         for _ in 0..<56 { _ = e.nextDay() }
         let row = try XCTUnwrap(e.exchangeMarket.first { $0.id == "com:materials" })
         XCTAssertFalse(row.halted)

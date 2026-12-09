@@ -11,7 +11,6 @@ public enum MarketPrices {
     public static let backupShare = 0.6
     public static let backupElasticity = 1.5
     public static let playerCap = 0.25
-    public static let dealCap = 0.3
     public static let playersDemandStep = 0.01
     public static let playersDemandCap = 50.0
     public static let alertMove = 0.1
@@ -23,7 +22,6 @@ public enum MarketPrices {
         public var supply: Double
         public var playerOutlets: Int
         public var outsideCompanies: Int
-        public var dealVolume: Double
     }
 
     public static func marketKey(country: String, trade: String) -> String { country + "|" + trade }
@@ -89,16 +87,9 @@ public enum MarketPrices {
         let avg = demand / Double(max(1, country.cities.count)) / 4
         excess += Double(outsideCompanies) * avg
         excess = min(excess, demand * playerCap)
-        var deals = 0.0
-        let infl = max(0.01, s.economy.inflationIndex)
-        for l in IntercompanySupply.links(s) {
-            guard let sup = s.company(l.supplierID), sup.type == trade.id, sup.countryCode == code else { continue }
-            deals += l.lastSpend * l.lastShare / infl
-        }
-        deals = min(deals, demand * dealCap)
         let players = min(playersDemandCap, o["p"].double)
-        let d = max(0.0001, (demand - deals) * (1 + playersDemandStep * players))
-        return Totals(demand: d, supply: aiAndSeats + excess, playerOutlets: outletsCount, outsideCompanies: outsideCompanies, dealVolume: deals)
+        let d = max(0.0001, demand * (1 + playersDemandStep * players))
+        return Totals(demand: d, supply: aiAndSeats + excess, playerOutlets: outletsCount, outsideCompanies: outsideCompanies)
     }
 
     public static func target(_ s: GameState, data: GameData, country: String, trade: Trade) -> Double {

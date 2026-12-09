@@ -154,8 +154,7 @@ public enum ContractTalk {
             out.append(info(.benefits, true, ""))
             out.append(info(.term, true, ""))
             out.append(info(.notice, true, ""))
-            let sisters = Chains.chain(s, of: co).map { Chains.stores(s, $0).filter { $0.id != co.id && $0.status.isLive }.count } ?? 0
-            out.append(info(.move, sisters > 0, "There is no other store in this chain."))
+            out.append(info(.move, s.locationCount(ofBusiness: co.id) > 1, "The business has only one location."))
         } else {
             out.append(info(.hours, false, "A manager's hours are not set in a contract talk."))
             out.append(info(.payBasis, false, "A manager is paid a salary and a profit share."))
@@ -248,8 +247,11 @@ public enum ContractTalk {
             return out
         case .move:
             if sub.isManager { return freeCompanies(s, except: companyID, data: data).map { Choice(id: "\($0.id)", title: $0.name, detail: "Takes their pay and profit share with them.") } }
-            guard let ch = Chains.chain(s, of: co) else { return [] }
-            return Chains.stores(s, ch).filter { $0.id != co.id && $0.status.isLive }.map { Choice(id: "\($0.id)", title: $0.name, detail: "Same chain.") }
+            let current = sub.member?.locationBuildingID
+            return s.locationRecords(ofBusiness: co.id).filter { $0.ref.id != current }.map { r in
+                let name = r.detail[BuildingDetail.title]?.string ?? ""
+                return Choice(id: "\(r.ref.id)", title: name.isEmpty ? "A location of \(co.name)" : name, detail: "Another location of this business.")
+            }
         }
     }
 
@@ -635,8 +637,10 @@ public enum ContractTalk {
                 guard ManagerModel.move(&s, fromCompanyID: co.id, toCompanyID: to, data: data) else { return .notPossible("They cannot move there.") }
                 return .ok("\(name) now manages \(s.company(to)?.name ?? "the other company").")
             }
-            guard let m = sub.member, Chains.lendWorker(&s, from: co.id, to: to, role: m.role, staffID: id, data: data) else { return .notPossible("They cannot move there.") }
-            return .ok("\(name) moves to \(s.company(to)?.name ?? "the other store").")
+            let building = AssetRef(kind: .building, id: to)
+            guard sub.member != nil, s.locationRecords(ofBusiness: co.id).contains(where: { $0.ref == building }) else { return .notPossible("They cannot move there.") }
+            s.assignStaff(personID: id, toBuilding: building)
+            return .ok("\(name) now works at the other location.")
         }
     }
 

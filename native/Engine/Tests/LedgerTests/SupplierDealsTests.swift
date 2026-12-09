@@ -14,56 +14,12 @@ final class SupplierDealsTests: XCTestCase {
         XCTAssertNil(Suppliers.nextDiscountTier(100))
     }
 
-    func testNoOwnProviderSaysWhatKindOfCompanyWouldProvideItAndRefusesASwitch() throws {
-        var e = try ChainsTests.engine()
-        let hotel = ChainsTests.start(&e, "hotel")
-        ChainsTests.play(&e, days: 8 * 7)
-        let clean = try XCTUnwrap(e.supplierInputs(companyID: hotel).first { $0.id == "clean" })
-        XCTAssertNotNil(clean.noOwnProvider)
-        XCTAssertTrue(clean.noOwnProvider?.contains("cleaning") ?? false, clean.noOwnProvider ?? "")
-        XCTAssertEqual(clean.current?.kind, .outside)
-        XCTAssertEqual(clean.current?.name, "No supplier yet")
-        XCTAssertEqual(e.switchSupplier(companyID: hotel, input: "clean", to: .ownCompany(99999, mode: "mkt")), .notAllowed)
-        XCTAssertNil(e.supplyLink(buyer: hotel, kind: "clean"))
-    }
 
-    func testSwitchingToAnOwnCompanyAndBackShowsPricesAndSaving() throws {
-        var e = try ChainsTests.engine()
-        let hotel = ChainsTests.start(&e, "hotel")
-        let cleaning = ChainsTests.start(&e, "cleaning")
-        ChainsTests.play(&e, days: 10 * 7)
-        var clean = try XCTUnwrap(e.supplierInputs(companyID: hotel).first { $0.id == "clean" })
-        XCTAssertNil(clean.noOwnProvider)
-        let own = clean.options.filter { $0.kind == .ownCompany }
-        XCTAssertEqual(own.count, IntercompanySupply.modes.count)
-        for o in own {
-            let pf = try XCTUnwrap(o.priceFactor)
-            XCTAssertEqual(pf, e.supplyPriceFactor(supplier: cleaning, mode: IntercompanySupply.modes.first { o.id.hasSuffix(":" + $0.id) }!.id), accuracy: 1e-12)
-            XCTAssertLessThanOrEqual(pf, 1)
-            XCTAssertFalse(o.risks.isEmpty)
-            XCTAssertFalse(o.terms.isEmpty)
-        }
-        XCTAssertEqual(try XCTUnwrap(own.first { $0.id.hasSuffix(":mkt") }).yearlyVsMarket ?? 1, 0, accuracy: 1e-9)
-
-        XCTAssertEqual(e.switchSupplier(companyID: hotel, input: "clean", to: .ownCompany(cleaning, mode: "c10")), .ok)
-        XCTAssertEqual(e.supplyLink(buyer: hotel, kind: "clean")?.mode, "c10")
-        clean = try XCTUnwrap(e.supplierInputs(companyID: hotel).first { $0.id == "clean" })
-        XCTAssertEqual(clean.current?.kind, .ownCompany)
-        XCTAssertEqual(clean.current?.id, "o:\(cleaning):c10")
-        XCTAssertEqual(e.supplierCurrentProviders(companyID: hotel).first { $0.inputID == "clean" }?.provider, e.state.company(cleaning)?.name)
-        ChainsTests.play(&e, days: 6 * 7)
-        XCTAssertTrue(Ledger.gaps(e.state).isEmpty, "\(Ledger.gaps(e.state))")
-
-        XCTAssertEqual(e.switchSupplier(companyID: hotel, input: "clean", to: .outside), .ok)
-        XCTAssertNil(e.supplyLink(buyer: hotel, kind: "clean"))
-        XCTAssertEqual(try XCTUnwrap(e.supplierInputs(companyID: hotel).first { $0.id == "clean" }).current?.kind, .outside)
-        XCTAssertEqual(e.switchSupplier(companyID: hotel, input: "goods", to: .ownCompany(cleaning, mode: "mkt")), .notAllowed)
-    }
 
     func testALineWithNoSupplierSaysSoAndOffersNoWholesaleRow() throws {
-        var e = try ChainsTests.engine()
-        let cafe = ChainsTests.start(&e, "cafe")
-        ChainsTests.play(&e, days: 8 * 7)
+        var e = try ScenarioTests.engine()
+        let cafe = ScenarioTests.start(&e, "cafe")
+        ScenarioTests.play(&e, days: 8 * 7)
         let rows = e.supplyLines(companyID: cafe).flatMap { $0.rows }
         let food = try XCTUnwrap(rows.first { $0.id == "food" })
         XCTAssertEqual(food.current, "No supplier yet")
@@ -73,10 +29,10 @@ final class SupplierDealsTests: XCTestCase {
     }
 
     func testBusinessCustomerNeedsARelationshipAndRepairChoiceWorks() throws {
-        var e = try ChainsTests.engine()
-        let buyer = ChainsTests.start(&e, "cafe")
-        let owner = ChainsTests.start(&e, "cafe")
-        ChainsTests.play(&e, days: 8 * 7)
+        var e = try ScenarioTests.engine()
+        let buyer = ScenarioTests.start(&e, "cafe")
+        let owner = ScenarioTests.start(&e, "cafe")
+        ScenarioTests.play(&e, days: 8 * 7)
         e.update { s, _, _ in
             let o = s.companyIndex(owner)!
             s.companies[o].set("accts", .array([

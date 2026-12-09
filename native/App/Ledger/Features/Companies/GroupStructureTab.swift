@@ -52,17 +52,15 @@ struct StructureSummary: ScreenSummary {
         }
         var changeTexts: [String: String] = [:]
         for n in nodes {
-            let own: Bool = n.kind == .chain || n.kind == .company
+            let own: Bool = n.kind == .company
             var target: GroupEntity? = nil
-            if n.kind == .chain, let cid = Int(n.id.dropFirst("chain:".count)) {
-                target = list.first(where: { (g: GroupEntity) -> Bool in g.chainID == cid })
-            } else if let c = n.companyID {
+            if let c = n.companyID {
                 target = GroupEntities.find(list, companyID: c)
             }
             let companyID: Int? = target?.companyID ?? n.companyID
             let crest: MBArtKey = companyID.map { (id: Int) -> MBArtKey in EmpireArt.company(id, in: e) } ?? EmpireArt.trade("")
             var week: Double? = nil
-            if n.kind == .chain { week = weekChange(target?.members ?? []) } else if let c = n.companyID { week = weekChange([c]) }
+            if let c = n.companyID { week = weekChange([c]) }
             if let week { changeTexts[n.id] = (week >= 0 ? "+" : "-") + e.homeCurrency.short(abs(week)) + " this week" }
             items[n.id] = Item(node: n, crest: crest, valueText: e.homeCurrency.short(n.value), weekChange: week, entityID: own ? target?.id : nil, own: own)
         }
@@ -77,7 +75,7 @@ struct StructureSummary: ScreenSummary {
         var c: Double = 0
         var i: Double = 0
         var q: Double = 0
-        for n in nodes where n.kind != .you && n.kind != .chain {
+        for n in nodes where n.kind != .you {
             let w: Double = max(0, n.value)
             if n.ownerYouPercent > 50 { c += w } else if n.ownerYouPercent >= 20 { i += w } else { q += w }
         }

@@ -127,25 +127,16 @@ public extension GameEngine {
     }
 
     private func ownRows(_ co: Company, _ k: SupplierInput, line: String, lead: String, marketWeekly: Double?, shownNow: Double?) -> [SupplyOfferRow] {
-        k.options.filter { $0.kind == .ownCompany || ($0.kind == .businessCustomer && $0.isCurrent) }.map { (o: SupplierOption) -> SupplyOfferRow in
+        k.options.filter { $0.kind == .businessCustomer && $0.isCurrent }.map { (o: SupplierOption) -> SupplyOfferRow in
             var w: Double?
             if let m = marketWeekly { w = m * (o.priceFactor ?? 1) }
             var vs: Double?
             if let w, let n = shownNow { vs = w - n }
             let share: Int? = supplyOwnShare(o)
             var row = SupplyOfferRow(id: o.id, name: o.name, detail: o.subtitle, reliability: supplyOwnReliability(o), trust: share.map { Double($0) / 100 },
-                                     source: o.kind == .ownCompany ? "Yours" : "Player", lead: lead, weekly: w, weeklyVsNow: vs, isCurrent: o.isCurrent, blocked: o.blocked,
+                                     source: "Player", lead: lead, weekly: w, weeklyVsNow: vs, isCurrent: o.isCurrent, blocked: o.blocked,
                                      change: SupplyChange(input: k.id, to: o.change))
-            row.isOwn = o.kind == .ownCompany
             row.priceLevel = supplyPriceLevel(o.priceFactor ?? 1)
-            if case .ownCompany(let sid, _) = o.change, let sp = state.company(sid) {
-                row.companyID = sid
-                row.logoID = companyLogoID(companyID: sid)
-                row.backdropID = companyBackdrop(companyID: sid)
-                row.tradeID = sp.type
-                row.city = data.countries.resolve(sp.countryCode, orHome: state.homeCountryCode).city(sp.cityID)?.name ?? ""
-                row.staff = state.staff(of: sp).count
-            }
             if let n = share { row.fit = n >= 95 ? .fine : n >= 80 ? .mayFallShort : .cannot }
             return row
         }
@@ -157,8 +148,8 @@ public extension GameEngine {
         var weekly = spend?.now, before = spend?.before
         if (weekly ?? 0) <= 0, let y = (input ?? ownInput)?.yearlySpend, y > 0 { weekly = y / 52; before = nil }
         var kindInput: SupplierInput? = ownInput
-        if kindInput == nil, let i = input, IntercompanySupply.kind(i.id) != nil { kindInput = i }
-        let linked = kindInput?.current.map { $0.kind == .ownCompany || $0.kind == .businessCustomer } ?? false
+        if kindInput == nil, let i = input, SupplyKinds.kind(i.id) != nil { kindInput = i }
+        let linked = kindInput?.current.map { $0.kind == .businessCustomer } ?? false
         let contract = linked ? nil : SupplyCatalogue.contractOffer(state, co, line: line)
         let nowPF = linked ? (kindInput?.current?.priceFactor ?? 1) : (contract?.priceFactor ?? 1)
         let marketWeekly = weekly.map { $0 / max(0.01, nowPF) }

@@ -176,8 +176,8 @@ enum TestHookRunner {
             let list: [GroupEntity] = GroupEntities.cached(store) ?? GroupEntities.build(e)
             let section: String? = arg == "trade" ? (parts.count > 3 ? parts[3] : nil) : extra
             let found: GroupEntity?
-            if arg == "chain" {
-                found = list.first(where: { (g: GroupEntity) -> Bool in g.isChain })
+            if arg == "locations" {
+                found = list.first(where: { (g: GroupEntity) -> Bool in e.state.locationCount(ofBusiness: g.companyID) > 1 })
             } else if arg == "trade" {
                 found = extra.flatMap { (trade: String) -> GroupEntity? in list.first(where: { (g: GroupEntity) -> Bool in e.state.company(g.companyID)?.type == trade }) }
             } else {
@@ -186,10 +186,6 @@ enum TestHookRunner {
             guard let g = found else { return false }
             store.selectTab(.group)
             store.push(.entity(g.id, GroupSection.from(key: section ?? "overview")))
-        case "chain":
-            guard let e = store.engine, arg == "first", let s = e.chainSummaries.first else { return false }
-            store.selectTab(.group)
-            store.push(.chain(s.id))
         case "franchising":
             guard let e = store.engine, let arg,
                   let id = e.state.companies.first(where: { $0.type == arg && $0.status.isLive && e.isFranchisor(companyID: $0.id) })?.id else { return false }
@@ -207,7 +203,6 @@ enum TestHookRunner {
             } else {
                 store.push(.market)
             }
-        case "suppliers": store.push(.suppliers)
         case "cabinet": store.push(.cabinet)
         case "box":
             guard let arg, let kind = BoxKind(rawValue: arg) else { return false }

@@ -38,6 +38,12 @@ extension CompanySetup {
             .prefix(listingsShown).map { $0 }
     }
 
+    public static func locationListings(for co: Company, cityID: String, _ bd: Trade, _ w: World) -> [Listing] {
+        var probe = co
+        probe.cityID = cityID
+        return listings(for: probe, bd, w)
+    }
+
     public static func listings(for co: Company, _ bd: Trade, _ w: World) -> [Listing] {
         offeredBuildings(for: co, bd, w).enumerated().map { listing($1, index: $0, countries: w.countries) }
     }

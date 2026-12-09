@@ -20,11 +20,6 @@ extension FilmTests {
         hold(4)
     }
 
-    func testF7CG04_ChainHome() {
-        launch(["-showcase", "-showcase-empire", "-ui-calm", "-ui-slow", "1", "-ui-open", "chain:first"])
-        hold(3)
-    }
-
     func testF7CG05_NetworkReduced() {
         launch(["-showcase", "-ui-calm", "-ui-reduce-motion", "YES", "-ui-open", "galleryEmpire:network-ripple"])
         hold(1)

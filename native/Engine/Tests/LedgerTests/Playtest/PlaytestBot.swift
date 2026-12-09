@@ -474,20 +474,15 @@ final class PlayBot {
         switch job.scenario {
         case .chain where week == 30 && mainID != 0:
             guard e.state.company(mainID)?.status == .open else { return }
-            if let cid = e.makeChain(companyID: mainID, name: "Bot Chain") {
-                structural()
-                let cities = e.homeCountry.cities.map { $0.id }
-                var opened = 0
-                for c in cities.prefix(3) {
-                    switch e.openLocation(chainID: cid, cityID: c) {
-                    case .success: opened += 1
-                    case .failure(let err): find(3, "chain-store:\(err)", "openLocation failed: \(err)", "Chains.swift / ChainActions.swift", "city \(c)")
-                    }
-                }
-                if opened == 0 { find(2, "chain-no-store", "Chain made but no store could be opened in any city", "ChainLocationActions.openLocation", "") }
-            } else if week == 30 { find(2, "chain-make", "makeChain returned nil at week 30 for an open company after all chain papers were applied for", "Chains.make", "") }
+            structural()
+            var opened = 0
+            for c in e.homeCountry.cities.map({ $0.id }).prefix(3) {
+                guard let listing = e.locationListings(companyID: mainID, cityID: c).first else { continue }
+                if e.openLocation(companyID: mainID, cityID: c, listing: listing) == .ok { opened += 1 } else { find(3, "location-open", "openLocation failed", "BusinessLocations.swift", "city \(c)") }
+            }
+            if opened == 0 { find(2, "location-none", "No location could be opened in any city", "LocationActions.openLocation", "") }
         case .chain where week > 30 && week % 4 == 0:
-            for v in e.teamOverview().vacancies where v.needed && (v.chainID != nil || v.companyID != nil) {
+            for v in e.teamOverview().vacancies where v.needed && v.companyID != nil {
                 if let cands = e.searchVacancy(v), !cands.isEmpty, let route = e.vacancyRoute(v) {
                     let p = Hiring.bestValue(cands)
                     if let ask = e.hearTheirAsk(post: route.post, companyID: route.companyID, personID: p.id) {

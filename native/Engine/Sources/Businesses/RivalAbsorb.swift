@@ -4,7 +4,7 @@ import Countries
 import Finance
 
 public enum RivalAbsorb {
-    public enum How: String, Sendable, CaseIterable { case merge, shut, branch, franchiseOldOwner = "frold", franchiseNewOwner = "frnew" }
+    public enum How: String, Sendable, CaseIterable { case merge, shut, franchiseOldOwner = "frold", franchiseNewOwner = "frnew" }
 
     public enum Outcome: Equatable, Sendable {
         case ok(message: String, companyID: Int?, fine: Double)
@@ -36,18 +36,6 @@ public enum RivalAbsorb {
         guard let co = s.company(companyID), co.status == .open, let r = rivalOf(s, co, rivalID) else { return .failed("That rival is gone.") }
         switch how {
         case .merge, .shut: return merge(&s, co: co, rival: r, price: price, closing: how == .shut, data: data)
-        case .branch:
-            switch Rivals.acquire(&s, companyID: companyID, rivalID: rivalID, price: price, data: data, context: fc) {
-            case .notEnoughCash: return .notEnoughCash
-            case .failed(let m): return .failed(m)
-            case .ok(let id):
-                guard let i = s.companyIndex(id) else { return .failed("The new company could not be found.") }
-                s.companies[i].name = ChainLocations.branchName(s, of: co, newCompany: s.companies[i], data: data)
-                s.companies[i].set("branch", .object(["of": .number(Double(companyID))]))
-                s.companies[i].awareness = max(s.companies[i].awareness, co.awareness * 0.9)
-                s.companies[i].reputation = max(s.companies[i].reputation, co.reputation * 0.95)
-                return .ok(message: "\(r.name) is now \(s.companies[i].name).", companyID: id, fine: 0)
-            }
         case .franchiseOldOwner, .franchiseNewOwner:
             return franchiseOffice(&s, co: co, rival: r, price: price, oldOwner: how == .franchiseOldOwner, data: data)
         }
@@ -122,26 +110,6 @@ public enum RivalAbsorb {
         return .ok(message: text, companyID: nil, fine: 0)
     }
 
-    public enum BranchResult: Equatable, Sendable { case ok(companyID: Int), needsFranchisePapers, notEnoughCash, failed(String) }
-
-    public static func openBranchNextToRival(_ s: inout GameState, companyID: Int, rivalID: Int, data: GameData, context fc: FinanceContext) -> BranchResult {
-        guard let co = s.company(companyID), co.status == .open, rivalOf(s, co, rivalID) != nil else { return .failed("That rival is gone.") }
-        guard co.value(CompanyKey.documents)["fran"]["st"].string == "ok" else { return .needsFranchisePapers }
-        let place = ChainLocations.brand(s, co, data: data)
-        switch CompanySetup.create(&s, tradeID: co.type, cityID: co.cityID, name: LocationNames.locationName(s, brand: place, countryCode: co.countryCode, cityID: co.cityID, cityName: ChainLocations.cityName(co, data: data), data: data), countryCode: co.countryCode, data: data, context: fc) {
-        case .failure(.notEnoughCash): return .notEnoughCash
-        case .failure(let e): return .failed("Could not start the site: \(e)")
-        case .success(let id):
-            guard let i = s.companyIndex(id) else { return .failed("The new company could not be found.") }
-            s.companies[i].set("branch", .object(["of": .number(Double(companyID)), "r": .number(Double(rivalID))]))
-            s.companies[i].awareness = max(s.companies[i].awareness, co.awareness * 0.6)
-            s.companies[i].reputation = max(s.companies[i].reputation, co.reputation * 0.9)
-            var docs = s.companies[i].value(CompanyKey.documents); docs["fran"] = co.value(CompanyKey.documents)["fran"]; s.companies[i].set(CompanyKey.documents, docs)
-            return .ok(companyID: id)
-        }
-    }
-
-
     public enum Counter: String, Sendable, CaseIterable { case match, quality, brand }
     public enum CounterResult: Equatable, Sendable { case done(String), alreadyLowest, notEnoughCash, newCompany(Int), failed(String) }
 
@@ -201,14 +169,6 @@ public enum RivalAbsorb {
                 s.companies[i].priceLevel = flags["match27"]["prev"].double
                 var f = flags; f["match27"] = .null; s.companies[i].set(CompanyKey.flags, f)
                 s.note("\(s.companies[i].name) is back at its normal prices.", companyID: s.companies[i].id)
-            }
-            let br = s.companies[i].value("branch")
-            if s.companies[i].status == .open, !br["r"].isNull {
-                let co = s.companies[i]
-                if Rivals.rivals(s, for: co).contains(where: { $0.id == br["r"].int }) {
-                    Rivals.mutate(&s, key: Rivals.key(co), id: br["r"].int) { $0["size"] = .number(max(0.3, jsRound(($0["size"].double - 0.006) * 1000) / 1000)) }
-                    s.companies[i].awareness = min(100, s.companies[i].awareness + 0.2)
-                }
             }
         }
     }

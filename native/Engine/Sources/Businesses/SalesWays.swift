@@ -32,9 +32,9 @@ public enum SalesWays {
             case "platform":
                 detail = "About \(Int(saturating: jsRound((way.options["lift"] ?? 0.2) * 100)))% more customers, \(Int(saturating: jsRound((way.options["fee"] ?? 0.2) * 100)))% commission on them"
                 cost = "\(Int(saturating: jsRound((way.options["fee"] ?? 0.2) * 100)))% commission"
-                if (way.options["deliv"] ?? 0) > 0, let dk = IntercompanySupply.deliveryKind {
+                if (way.options["deliv"] ?? 0) > 0, let dk = SupplyKinds.deliveryKind {
                     let share = dk.buyers[co.type] ?? 0
-                    let fill = IntercompanySupply.deliveryFill(s, buyer: co, way: way)
+                    let fill = SupplyKinds.deliveryFill(buyer: co, way: way)
                     detail = "Up to \(Int(saturating: jsRound((way.options["lift"] ?? 0.2) * 100)))% more customers, only for the orders that get delivered (\(Int(saturating: jsRound(fill * 100)))% now). "
                         + "\(Int(saturating: jsRound(max(0, (way.options["fee"] ?? 0.2) - share) * 100)))% marketplace commission plus delivery at \(Int(saturating: jsRound(share * 100)))% of those orders; set the courier under Suppliers"
                     cost = "\(Int(saturating: jsRound(max(0, (way.options["fee"] ?? 0.2) - share) * 100)))% commission plus delivery at \(Int(saturating: jsRound(share * 100)))%"
@@ -102,20 +102,16 @@ public enum SalesWays {
             var lift = pl.options["lift"] ?? 0.2
             var fee = pl.options["fee"] ?? 0.2
             var delivery = 0.0
-            if let dk = IntercompanySupply.deliveryKind, (pl.options["deliv"] ?? 0) > 0 {
-                lift *= IntercompanySupply.deliveryFill(s, buyer: co, way: pl)
+            if let dk = SupplyKinds.deliveryKind, (pl.options["deliv"] ?? 0) > 0 {
+                lift *= SupplyKinds.deliveryFill(buyer: co, way: pl)
                 delivery = dk.buyers[co.type] ?? 0
                 fee = max(0, fee - delivery)
             }
             let brought = rev * lift / (1 + lift)
             Payments.companyPays(&s, companyID: id, amount: brought * fee, category: "oth")
-            if delivery > 0, let dk = IntercompanySupply.deliveryKind {
+            if delivery > 0, let dk = SupplyKinds.deliveryKind {
                 Payments.companyPays(&s, companyID: id, amount: brought * delivery, category: dk.category)
                 s.companies[i].set("dlvRev", brought)
-                let fee = brought * (pl.options["dfee"] ?? 0)
-                if fee > 0, IntercompanySupply.hasOwnDelivery(s, buyer: id) {
-                    Payments.companyReceives(&s, companyID: id, amount: fee, category: "rev", label: "Delivery fees from customers")
-                }
             }
         } else if s.companies[i].raw["dlvRev"] != nil {
             s.companies[i].raw.removeValue(forKey: "dlvRev")

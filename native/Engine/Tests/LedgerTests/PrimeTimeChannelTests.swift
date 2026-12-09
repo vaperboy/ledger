@@ -41,8 +41,8 @@ final class PrimeTimeChannelTests: XCTestCase {
     }
 
     func testPlayerCanBuyItAndItRunsLikeAnyCampaignWithTheMinimumLock() throws {
-        var e = try ChainsTests.engine()
-        let id = ChainsTests.start(&e, "cafe")
+        var e = try ScenarioTests.engine()
+        let id = ScenarioTests.start(&e, "cafe")
         let ch = try XCTUnwrap(e.marketingChannels(companyID: id).first { $0.isPrimeTime })
         XCTAssertEqual(e.marketingChannels(companyID: id).last?.id, "primetime", "listed last")
         XCTAssertEqual(ch.name, e.homeCountry.pack["media"]["prime"][0].string)
@@ -50,7 +50,7 @@ final class PrimeTimeChannelTests: XCTestCase {
         let b = try XCTUnwrap(ch.budgets(in: cur).dropFirst().first)
         XCTAssertEqual(e.setCampaign(companyID: id, channel: "primetime", weeklyBudget: b, weeks: 4), .done)
         if case .refused = e.setCampaign(companyID: id, channel: "primetime", weeklyBudget: 0) {} else { XCTFail("minimum 4 weeks") }
-        ChainsTests.play(&e, days: 7 * 6)
+        ScenarioTests.play(&e, days: 7 * 6)
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty, "\(Ledger.gaps(e.state))")
     }
 

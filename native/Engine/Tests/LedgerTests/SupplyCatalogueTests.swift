@@ -7,15 +7,15 @@ import Simulation
 
 final class SupplyCatalogueTests: XCTestCase {
     private func open(_ trade: String, seed: Int = 11) throws -> (GameEngine, Int) {
-        var e = try ChainsTests.engine("NO", seed: seed)
-        let id = ChainsTests.start(&e, trade)
-        ChainsTests.season(&e, id)
+        var e = try ScenarioTests.engine("NO", seed: seed)
+        let id = ScenarioTests.start(&e, trade)
+        ScenarioTests.season(&e, id)
         e.update { s, _, _ in
             guard let i = s.companyIndex(id) else { return }
             s.companies[i].status = .open
             _ = Payments.injectCash(&s, companyID: id, amount: 2_000_000)
         }
-        ChainsTests.play(&e, days: 5 * 7)
+        ScenarioTests.play(&e, days: 5 * 7)
         return (e, id)
     }
 
@@ -88,10 +88,10 @@ final class SupplyCatalogueTests: XCTestCase {
             XCTAssertNil(SupplyCatalogue.contractOffer(e.state, co, line: l), l.id)
         }
         XCTAssertTrue(SupplyCatalogue.lines(co, bd).contains { $0.id == "power" && $0.automatic })
-        ChainsTests.play(&e, days: 14)
+        ScenarioTests.play(&e, days: 14)
         XCTAssertNotNil(SupplyCatalogue.weeklySpend(try XCTUnwrap(e.state.company(id)), line: "power"))
-        for kind in IntercompanySupply.automaticKinds {
-            XCTAssertFalse(IntercompanySupply.kindsFor(co).contains { $0.id == kind }, kind)
+        for kind in SupplyKinds.automaticKinds {
+            XCTAssertFalse(SupplyKinds.kindsFor(co).contains { $0.id == kind }, kind)
             XCTAssertFalse(e.supplierInputs(companyID: id).contains { $0.id == kind }, kind)
         }
     }
@@ -125,7 +125,7 @@ final class SupplyCatalogueTests: XCTestCase {
     func testGymCafeShopAndFactoryTradeAQuarterWithBalancedBooks() throws {
         for trade in ["gym", "cafe", "boutique", "factory"] {
             var (e, id) = try open(trade)
-            ChainsTests.play(&e, days: 13 * 7)
+            ScenarioTests.play(&e, days: 13 * 7)
             XCTAssertTrue(Ledger.gaps(e.state).isEmpty, "\(trade): \(Ledger.gaps(e.state))")
             let co = try XCTUnwrap(e.state.company(id))
             if CustomerMix.consumerShare(try XCTUnwrap(e.data.catalog[trade])) > 0 {

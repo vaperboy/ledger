@@ -237,14 +237,6 @@ final class JointVentureCoordinator {
         }
     }
 
-    private func settingKey(_ x: JointVenture.Setting) -> String {
-        let name: String = x.rule == "knob" || x.rule == "knobFree" ? "knob." + x.text : x.rule
-        let clean: String = ("c\(x.chainID)." + name).lowercased().filter { (c: Character) -> Bool in
-            (c.isASCII && (c.isLetter || c.isNumber)) || c == "." || c == "_" || c == "-"
-        }
-        return String(clean.prefix(40))
-    }
-
     private func wire(_ it: JointVenture.Item, _ e: GameEngine, companyID id: Int) -> JSONValue {
         var p: [String: JSONValue] = ["ref": .string("\(it.id)")]
         switch it.kind {
@@ -255,14 +247,6 @@ final class JointVentureCoordinator {
             p["pct"] = .number(it.pct)
             p["price"] = .number(e.jvServerAmount(it.price, companyID: id))
         case .policy: p["policy"] = .string(it.policy ?? "none")
-        case .setting:
-            if let x = it.setting {
-                p["key"] = .string(settingKey(x))
-                if x.rule == "knobFree" { p["value"] = .string("free") }
-                else if x.rule == "marketing" { p["value"] = .string(x.text) }
-                else { p["value"] = .number(x.number) }
-                p["label"] = .string(String(x.label.prefix(120)))
-            }
         case .hire, .sell, .dissolve: break
         }
         return .object(p)

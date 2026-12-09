@@ -8,8 +8,8 @@ import Finance
 
 final class DecisionDeliveryTests: XCTestCase {
     private func cafe(seed: Int = 21) throws -> (GameEngine, Int) {
-        var e = try ChainsTests.engine(seed: seed, ladder: true)
-        let id = ChainsTests.start(&e, "cafe")
+        var e = try ScenarioTests.engine(seed: seed, ladder: true)
+        let id = ScenarioTests.start(&e, "cafe")
         UnlocksTests.opened(&e, id, weeksAgo: 10)
         return (e, id)
     }

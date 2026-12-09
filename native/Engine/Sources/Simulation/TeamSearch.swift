@@ -9,7 +9,6 @@ public struct TeamSearchResult: Identifiable, Equatable, Sendable {
     public var scope: String
     public var employer: String
     public var companyID: Int?
-    public var chainID: Int?
     public var monthlyWage: Double = 0
     public var isManagement: Bool = false
     public var note: String = ""
@@ -29,7 +28,7 @@ public extension GameEngine {
         for co in state.companies where co.status.isLive {
             if let mid = co.managerID, let p = state.people[mid] {
                 let leaving = !co.value(CompanyKey.managerNotice).isNull
-                all.append(.init(id: "m\(co.id)", name: p.name, role: tradeInfo(companyID: co.id).map { ManagerModel.title($0) } ?? "Manager", scope: "store", employer: co.name, companyID: co.id, chainID: nil,
+                all.append(.init(id: "m\(co.id)", name: p.name, role: tradeInfo(companyID: co.id).map { ManagerModel.title($0) } ?? "Manager", scope: "store", employer: co.name, companyID: co.id,
                                  monthlyWage: state.managerWage(ofBusiness: co.id), isManagement: true, note: leaving ? "working notice" : "steady", needsAttention: leaving, personID: mid))
             }
             for m in state.staff(of: co) {
@@ -40,12 +39,12 @@ public extension GameEngine {
                 else if (m.sickUntilWeek ?? -1) >= state.week { note = "off sick" }
                 else if m.tiredness > 75 { note = "worn out" }
                 else { attention = false }
-                all.append(.init(id: "s\(co.id)-\(m.id)", name: state.people[m.id]?.name ?? role, role: role, scope: "store", employer: co.name, companyID: co.id, chainID: nil,
+                all.append(.init(id: "s\(co.id)-\(m.id)", name: state.people[m.id]?.name ?? role, role: role, scope: "store", employer: co.name, companyID: co.id,
                                  monthlyWage: m.monthlyWage, note: note, needsAttention: attention, personID: m.id))
             }
         }
         for m in teamOverview().members {
-            all.append(.init(id: "o-\(m.id)", name: m.name, role: m.role, scope: m.scope, employer: m.employer, companyID: m.companyID, chainID: m.chainID,
+            all.append(.init(id: "o-\(m.id)", name: m.name, role: m.role, scope: m.scope, employer: m.employer, companyID: m.companyID,
                              monthlyWage: m.monthlyWage, isManagement: true, note: "steady", personID: m.personID))
         }
         return all

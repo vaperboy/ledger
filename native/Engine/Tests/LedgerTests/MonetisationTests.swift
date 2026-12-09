@@ -188,8 +188,8 @@ final class AdCapsTests: XCTestCase {
 
 final class AdRewardsTests: XCTestCase {
     func testLabelsMatchTheLadderGrants() throws {
-        var e = try ChainsTests.engine()
-        _ = ChainsTests.start(&e, "cafe")
+        var e = try ScenarioTests.engine()
+        _ = ScenarioTests.start(&e, "cafe")
         let cur = e.homeCurrency
         var seen: Set<String> = []
         e.update { s, _, _ in
@@ -203,8 +203,8 @@ final class AdRewardsTests: XCTestCase {
     }
 
     func testDoublePaysOnceCappedAndTheBooksBalance() throws {
-        var e = try ChainsTests.engine()
-        _ = ChainsTests.start(&e, "cafe")
+        var e = try ScenarioTests.engine()
+        _ = ScenarioTests.start(&e, "cafe")
         let cur = e.homeCurrency
         let grant = cur.scaledPrice(25_000)
         e.update { s, _, _ in s.week = 6; Ledger.move(&s, grant, why: "Start-up grant from the town") }

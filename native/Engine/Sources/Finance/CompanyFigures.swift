@@ -16,12 +16,12 @@ public enum CompanyFigures {
     }
 
     public static func assets(_ co: Company, in s: GameState) -> Double {
-        let prem = s.premises(of: co)
-        let owned = prem.owned ? prem.value : 0
+        let places = s.locations(ofBusiness: co.id)
+        let owned = places.filter { $0.owned }.reduce(0) { $0 + $1.value }
         let fm = co.value(CompanyKey.tradeModel)
         return s.bills.totalReceivable(of: co.id)
             + co.inventory
-            + prem.deposit
+            + places.reduce(0) { $0 + $1.deposit }
             + equipmentBookValue(co, in: s)
             + owned
             + propertyValue(co, in: s)
@@ -30,8 +30,8 @@ public enum CompanyFigures {
     }
 
     public static func fixedAssets(_ co: Company, in s: GameState) -> Double {
-        let prem = s.premises(of: co)
-        return equipmentBookValue(co, in: s) + (prem.owned ? prem.value : 0) + propertyValue(co, in: s) + co.inventory + co.num("luxBV")
+        let owned = s.locations(ofBusiness: co.id).filter { $0.owned }.reduce(0) { $0 + $1.value }
+        return equipmentBookValue(co, in: s) + owned + propertyValue(co, in: s) + co.inventory + co.num("luxBV")
     }
 
     public static func debts(_ co: Company, bills: PlayerBills) -> Double {

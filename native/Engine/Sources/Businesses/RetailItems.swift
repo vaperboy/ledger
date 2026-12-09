@@ -124,7 +124,7 @@ public enum RetailItems {
             let total = list.reduce(0.0) { $0 + $1.share }
             let items = list.map { d in
                 SalesItems.Item(id: "w2_\(d.id)", name: d.name, isService: d.isService, unitShare: d.share / total, ratio: d.price / nm,
-                                priceMultiplier: 1, discountPercent: 0, discountWeeks: 0, listedForGroup: false)
+                                priceMultiplier: 1, discountPercent: 0, discountWeeks: 0)
             }
             SalesItems.store(&s, i, items)
         }
@@ -264,13 +264,7 @@ public enum RetailItems {
 }
 
 enum RetailItemsOwn {
-    static func words(_ s: GameState, _ co: Company, _ bd: Trade) -> (String) -> String? {
-        let linked = Set(IntercompanySupply.links(s).filter { $0.buyerID == co.id }.map { $0.kindID })
-        return { kind in
-            guard let k = IntercompanySupply.kind(kind) else { return nil }
-            return linked.contains(kind) ? "Supplied by your own company (\(k.name.lowercased()))." : "One of your own companies could supply this (\(k.name.lowercased()))."
-        }
-    }
+    static func words(_ s: GameState, _ co: Company, _ bd: Trade) -> (String) -> String? { { _ in nil } }
 
     static func fleet(_ s: GameState, _ co: Company, _ bd: Trade, _ d: RetailItems.Def) -> Double {
         if bd.id == "pets", let e = bd.allEquipment.first(where: { $0.id == "kennel" }) { return CapacityModel.equipmentCount(s, co, e) * 7 }

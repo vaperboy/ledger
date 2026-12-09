@@ -35,21 +35,6 @@ public enum SupplyMigration {
         for i in s.companies.indices where s.companies[i].raw["stockPol"] != nil {
             s.companies[i].raw.removeValue(forKey: "stockPol"); changed += 1
         }
-        for i in s.companies.indices where !s.companies[i].value(CompanyKey.storeRules)["stock"].isNull {
-            var o = s.companies[i].value(CompanyKey.storeRules).object
-            o.removeValue(forKey: "stock")
-            s.companies[i].set(CompanyKey.storeRules, .object(o)); changed += 1
-        }
-        if let chains = s.rest[StateKey.chains]?.array {
-            s.rest[StateKey.chains] = .array(chains.map { (ch: JSONValue) -> JSONValue in
-                guard !ch["rules"]["stockPol"].isNull else { return ch }
-                var c = ch
-                var r = c["rules"].object
-                r.removeValue(forKey: "stockPol")
-                c["rules"] = .object(r)
-                return c
-            })
-        }
         if var rec = s.rest[StateKey.playerSupply] {
             rec["c"] = .array(rec["c"].array.map { (c: JSONValue) -> JSONValue in
                 var x = c.object
@@ -132,17 +117,6 @@ public enum SupplyMigration {
             for scope in retiredScopes { o.removeValue(forKey: scope) }
             a = .object(o)
             s.rest["agree"] = a
-        }
-        if let chains = s.rest[StateKey.chains]?.array {
-            s.rest[StateKey.chains] = .array(chains.map { (ch: JSONValue) -> JSONValue in
-                var c = ch
-                if !c["rules"]["sup"].isNull {
-                    var sup = c["rules"]["sup"].object
-                    for scope in retiredScopes { sup.removeValue(forKey: scope) }
-                    c["rules"]["sup"] = .object(sup)
-                }
-                return c
-            })
         }
         if var rec = s.rest[StateKey.playerSupply] {
             rec["c"] = .array(rec["c"].array.compactMap { (c: JSONValue) -> JSONValue? in

@@ -80,7 +80,7 @@ extension ManagerModel {
                 if !memo[id].isNull && memo[id].int > s.week { return }
                 out.append(BoardDecision(id: id, key: key, kind: kind, companyID: c.id, title: title, effect: effect, cost: cost, risk: risk, advisor: by ?? adviser, recommends: recommends, reason: reason))
             }
-            if loss6 && !s.isBranch(c) {
+            if loss6 {
                 let t = decisionText("close", c)
                 add("close", t.title, effect: t.effect,
                     risk: t.risk, recommends: deep6,
