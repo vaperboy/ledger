@@ -53,19 +53,13 @@ struct BackdropPicture: View {
 
     @ViewBuilder private func picture(_ size: CGSize) -> some View {
         #if canImport(UIKit)
-        ArtLoaded(source: source, size: CGSize(width: max(430, size.width), height: max(430, size.height))) { phase in
-            switch phase {
-            case .image(let img):
-                BackdropDrift(running: drifts) {
-                    img.resizable().interpolation(.high).scaledToFill().frame(width: size.width, height: size.height)
-                }
+        BackdropDrift(running: drifts) {
+            ArtPicture(source: source, size: CGSize(width: max(430, size.width), height: max(430, size.height)))
                 .frame(width: size.width, height: size.height)
-                .clipped()
-                .transition(.opacity)
-            case .loading: ArtPlaceholder(shape: .rounded(0))
-            case .missing: EmptyView()
-            }
         }
+        .frame(width: size.width, height: size.height)
+        .clipped()
+        .accessibilityHidden(true)
         #endif
     }
 

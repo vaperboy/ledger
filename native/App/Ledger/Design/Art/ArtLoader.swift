@@ -274,4 +274,66 @@ struct ArtImage<Fallback: View>: View {
         }
     }
 }
+
+struct ArtPicture: View {
+    var source: ArtSource?
+    var size: CGSize
+    @Environment(\.displayScale) private var scale
+    @State private var loaded: UIImage?
+    @State private var failed = false
+
+    private var pixels: Int { ArtLoader.bucket(points: size, scale: scale) }
+
+    private var image: UIImage? {
+        if let loaded { return loaded }
+        guard let source else { return nil }
+        return ArtLoader.shared.cached(source, pixels: pixels)
+    }
+
+    var body: some View {
+        Group {
+            if let image {
+                FilledPicture(image: image)
+                    .accessibilityHidden(true)
+                    .transition(.opacity)
+            } else if source != nil && !failed {
+                ArtPlaceholder(shape: .rounded(0))
+            }
+        }
+        .task(id: "\(String(describing: source))|\(pixels)") {
+            guard let source else { return }
+            if ArtLoader.shared.cached(source, pixels: pixels) != nil && loaded == nil && !failed { return }
+            let img = await ArtLoader.shared.image(source, pixels: pixels, scale: scale)
+            withAnimation(MBMotion.fade) {
+                loaded = img
+                failed = img == nil
+            }
+        }
+    }
+}
+
+private struct FilledPicture: UIViewRepresentable {
+    var image: UIImage
+
+    func makeUIView(context: Context) -> UIImageView {
+        let view = UIImageView(image: image)
+        view.contentMode = .scaleAspectFill
+        view.clipsToBounds = true
+        view.isAccessibilityElement = false
+        view.accessibilityElementsHidden = true
+        view.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        view.setContentCompressionResistancePriority(.defaultLow, for: .vertical)
+        view.setContentHuggingPriority(.defaultLow, for: .horizontal)
+        view.setContentHuggingPriority(.defaultLow, for: .vertical)
+        return view
+    }
+
+    func updateUIView(_ view: UIImageView, context: Context) {
+        if view.image !== image { view.image = image }
+    }
+
+    func sizeThatFits(_ proposal: ProposedViewSize, uiView: UIImageView, context: Context) -> CGSize? {
+        CGSize(width: proposal.width ?? 1, height: proposal.height ?? 1)
+    }
+}
 #endif
