@@ -8,7 +8,7 @@ public enum BuyAction {
         let quantity = request.quantity ?? listing.quantity
         let divisible = listing.kind == .goods
         guard quantity > 0, quantity <= listing.quantity, divisible || quantity == listing.quantity else { return .failure(.quantityUnavailable) }
-        let reference = state.referencePrice(countryCode: listing.countryCode, subject: listing.subject, basePrice: request.basePrice)
+        let reference = state.bandReference(for: listing, basePrice: request.basePrice)
         guard PriceBand.contains(listing.unitPrice, reference: reference) else { return .failure(.priceOutsideBand(reference: reference)) }
 
         let price = CentRounding.cents(listing.unitPrice * Double(quantity))
@@ -20,7 +20,7 @@ public enum BuyAction {
 
         var sold = listing
         sold.quantity -= quantity
-        var next = state.recording(TradeRecord(countryCode: listing.countryCode, subject: listing.subject, unitPrice: listing.unitPrice, day: request.today))
+        var next = state.recording(TradeRecord(countryCode: listing.countryCode, subject: listing.subject, unitPrice: listing.perAssetPrice, day: request.today))
         next = sold.quantity > 0 ? next.replacing(sold) : next.removingListing(listing.id)
 
         var effects = SaleEffects.money(listing: listing, buyer: request.buyer, price: price, shipping: shipping)

@@ -9,6 +9,8 @@ enum MarketFixtures {
     static let flour = GoodID(rawValue: "flour")
     static let bread = GoodID(rawValue: "bread")
     static let flourBase = 10.0
+    static let truckModel = GoodID(rawValue: ModelKey.vehicle(modelID: "truck"))
+    static let ovenModel = GoodID(rawValue: ModelKey.equipment(trade: "bakery", equipmentID: "oven"))
     static let regions = RegionTable(regionByCountry: ["NO": "Europe", "SE": "Europe", "AE": "Middle East", "US": "Americas", "CA": "Americas", "JP": "Asia and Pacific"])
 
     static func goodsRequest(seller: OwnerRef = alice, country: String = "NO", quantity: Int = 100, price: Double = 10) -> ListingRequest {
@@ -121,7 +123,7 @@ final class PlayerMarketPricingTests: XCTestCase {
         let building = AssetRef(kind: .building, id: 1)
         let requests: [ListingRequest] = [
             MarketFixtures.goodsRequest(),
-            ListingRequest(seller: MarketFixtures.alice, kind: .equipmentOrVehicle, countryCode: "NO", assets: [AssetRef(kind: .vehicle, id: 2)], unitPrice: 5000),
+            ListingRequest(seller: MarketFixtures.alice, kind: .equipmentOrVehicle, countryCode: "NO", good: MarketFixtures.truckModel, assets: [AssetRef(kind: .vehicle, id: 2)], unitPrice: 5000),
             ListingRequest(seller: MarketFixtures.alice, kind: .buildingForSale, countryCode: "NO", assets: [building], unitPrice: 500_000),
             ListingRequest(seller: MarketFixtures.alice, kind: .buildingForRent, countryCode: "NO", assets: [AssetRef(kind: .building, id: 3)], unitPrice: 2000, leaseTermMonths: 12),
             ListingRequest(seller: MarketFixtures.alice, kind: .plot, countryCode: "NO", assets: [AssetRef(kind: .plot, id: 4)], unitPrice: 90_000),

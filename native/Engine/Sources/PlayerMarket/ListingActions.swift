@@ -15,11 +15,12 @@ public enum ListingActions {
             listedOnDay: today,
             expiresOnDay: today + MarketCalendar.listingDurationDays,
             leaseTermMonths: request.leaseTermMonths,
-            bundle: request.bundle
+            bundle: request.bundle,
+            ageYears: request.ageYears
         )
         if candidate.allAssets.contains(where: state.isListed) { return .failure(.alreadyListed) }
         if let failure = leaseConflict(state: state, listing: candidate) { return .failure(failure) }
-        let reference = state.referencePrice(countryCode: candidate.countryCode, subject: candidate.subject, basePrice: basePrice)
+        let reference = state.bandReference(for: candidate, basePrice: basePrice)
         guard PriceBand.contains(candidate.unitPrice, reference: reference) else { return .failure(.priceOutsideBand(reference: reference)) }
         var next = state
         next.listings.append(candidate)

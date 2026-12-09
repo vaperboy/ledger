@@ -10,7 +10,8 @@ enum ListingValidation {
             if !request.assets.isEmpty || request.bundle != nil { return .wrongAssets }
         case .equipmentOrVehicle:
             let allowed = request.assets.allSatisfy { $0.kind == .equipment || $0.kind == .vehicle }
-            if request.assets.isEmpty || !allowed || request.quantity != 1 { return .wrongAssets }
+            if request.good == nil { return .missingGood }
+            if request.assets.isEmpty || !allowed || request.quantity != 1 || request.bundle != nil { return .wrongAssets }
         case .buildingForSale, .buildingForRent:
             if request.assets.count != 1 || request.assets[0].kind != .building || request.quantity != 1 { return .wrongAssets }
             if request.kind == .buildingForRent && (request.leaseTermMonths ?? 0) <= 0 { return .missingLeaseTerm }

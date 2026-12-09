@@ -19,8 +19,12 @@ public struct MarketState: Equatable, Codable, Sendable {
 
     public func isListed(_ asset: AssetRef) -> Bool { listings.contains { $0.allAssets.contains(asset) } }
 
-    public func referencePrice(countryCode: String, subject: ReferenceSubject, basePrice: Double) -> Double {
-        ReferencePrice.resolve(trades: trades, countryCode: countryCode, subject: subject, basePrice: basePrice)
+    public func referencePrice(countryCode: String, subject: ReferenceSubject, basePrice: Double, ageYears: Int = 0) -> Double {
+        ReferencePrice.resolve(trades: trades, countryCode: countryCode, subject: subject, basePrice: basePrice, ageYears: ageYears)
+    }
+
+    public func bandReference(for listing: Listing, basePrice: Double) -> Double {
+        referencePrice(countryCode: listing.countryCode, subject: listing.subject, basePrice: basePrice, ageYears: listing.ageYears) * Double(listing.bandAssetCount)
     }
 
     func recording(_ trade: TradeRecord) -> MarketState {

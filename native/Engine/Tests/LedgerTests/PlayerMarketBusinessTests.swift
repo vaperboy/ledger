@@ -68,7 +68,7 @@ final class PlayerMarketBusinessTests: XCTestCase {
 
     func testBundleAssetsAreLockedAgainstSeparateListing() {
         let (state, _) = listBusiness(bundle(), state: marketWithLease())
-        let plain = ListingRequest(seller: seller, kind: .equipmentOrVehicle, countryCode: "NO", assets: [ovenA], unitPrice: 1000)
+        let plain = ListingRequest(seller: seller, kind: .equipmentOrVehicle, countryCode: "NO", good: MarketFixtures.truckModel, assets: [ovenA], unitPrice: 1000)
         XCTAssertEqual(ListingActions.list(state: state, request: plain, today: 0, basePrice: 1000), .failure(.alreadyListed))
     }
 

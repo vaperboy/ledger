@@ -29,7 +29,7 @@ final class PlayerMarketBuyTests: XCTestCase {
         let (state, id) = MarketFixtures.listed(MarketFixtures.goodsRequest(quantity: 5))
         XCTAssertEqual(MarketFixtures.buy(state, id, quantity: 6).mapError { $0 }, .failure(.quantityUnavailable))
         XCTAssertEqual(MarketFixtures.buy(state, id, quantity: 0).mapError { $0 }, .failure(.quantityUnavailable))
-        let vehicle = ListingRequest(seller: alice, kind: .equipmentOrVehicle, countryCode: "NO", assets: [AssetRef(kind: .vehicle, id: 1), AssetRef(kind: .vehicle, id: 2)], unitPrice: 5000)
+        let vehicle = ListingRequest(seller: alice, kind: .equipmentOrVehicle, countryCode: "NO", good: MarketFixtures.truckModel, assets: [AssetRef(kind: .vehicle, id: 1), AssetRef(kind: .vehicle, id: 2)], unitPrice: 5000)
         let (vehicleState, vehicleID) = MarketFixtures.listed(vehicle, base: 5000)
         XCTAssertEqual(MarketFixtures.buy(vehicleState, vehicleID, quantity: 2, base: 5000).mapError { $0 }, .failure(.quantityUnavailable))
     }
@@ -96,7 +96,7 @@ final class PlayerMarketBuyTests: XCTestCase {
     }
 
     func testEquipmentAbroadShipsPerAsset() throws {
-        let request = ListingRequest(seller: alice, kind: .equipmentOrVehicle, countryCode: "SE", assets: [AssetRef(kind: .equipment, id: 1), AssetRef(kind: .vehicle, id: 2)], unitPrice: 8000)
+        let request = ListingRequest(seller: alice, kind: .equipmentOrVehicle, countryCode: "SE", good: MarketFixtures.truckModel, assets: [AssetRef(kind: .equipment, id: 1), AssetRef(kind: .vehicle, id: 2)], unitPrice: 8000)
         let (state, id) = MarketFixtures.listed(request, base: 8000)
         let outcome = try MarketFixtures.buy(state, id, today: 0, base: 8000).get()
         XCTAssertEqual(MarketFixtures.moves(outcome.effects, .shipping).first?.amount, 400)
