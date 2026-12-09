@@ -41,7 +41,7 @@ struct MarketingSummary {
             let levels: [Double] = ch.budgets(in: cur).filter { $0 > 0 }.sorted()
             let plan: CampaignPlan? = e.campaignPlan(companyID: companyID, channel: ch.id, weeklyBudget: 1, weeks: nil)
             let blockedText: String? = plan?.blocked.map { $0.prefix(1).uppercased() + $0.dropFirst() + "." }
-            let reason: String? = plan?.runByChain == true ? "Run by the chain." : blockedText
+            let reason: String? = blockedText
             var effect: String?
             var gain = true
             if let est = estimates[n] {

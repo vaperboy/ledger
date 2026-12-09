@@ -42,12 +42,10 @@ struct CompanyRouteDestination: View {
             case .app(let app): PhoneAppScreen(app: app)
             case .appTab(let tab): PhoneAppScreen(app: tab.app, tab: tab)
             case .entity(let id, let section): GroupEntityScreen(entityID: id, section: section)
-            case .suppliers: GroupSupplierDirectory()
             case .supplier(let id, let subject):
                 SupplierProfileScreen(companyID: id, subject: SupplierSubject(id: subject) ?? .line(subject))
             case .supplierOwner(let ref):
                 SupplierOwnerProfile(ref: ref)
-            case .chain(let id): ChainView(chainID: id)
             case .franchising(let id): FranchisingScreen(companyID: id)
             case .startup(let id): StartupPageView(startupID: id)
             case .galleryEmpire(let id): GalleryEmpireStage(sampleID: id)
@@ -111,7 +109,7 @@ struct CompanyPage: View {
         if let e = store.engine, let co = e.state.company(companyID) {
             if let tab = CompanyDetailView.tab(for: section, co, e) {
                 CompanyDetailView(companyID: companyID, initial: tab, part: part ?? CompanyDetailView.landing(section))
-            } else if section == .chain || CompanyDetailView.availableSections(co, e).contains(section) {
+            } else if section == .growth || CompanyDetailView.availableSections(co, e).contains(section) {
                 CompanySectionScreen(companyID: companyID, section: section)
             } else {
                 CompanyDetailView(companyID: companyID)

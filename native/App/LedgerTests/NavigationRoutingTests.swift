@@ -8,7 +8,7 @@ final class NavigationRoutingTests: XCTestCase {
         [
             .company(1), .newCompany, .market, .companyAt(1, .staff), .companyPart(1, .finances, "Ownership"), .ops(1, "Supply"),
             .companyCustomise(1), .dealerAddons(1), .companySettings(1), .hire(1), .app(.bank), .appTab(.news), .app(.profile),
-            .entity("co1", .overview), .suppliers, .supplier(1, "line"), .chain(1), .franchising(1), .startup("s1"),
+            .entity("co1", .overview), .supplier(1, "line"), .franchising(1), .startup("s1"),
             .galleryEmpire("e"), .cabinet, .customise, .gallery, .saves, .galleryStates,
             .abroad(1), .loanTalk(nil), .dealChat("d1", "Ada"), .box(.cabinet), .trophies, .storeShelf, .franchises, .companiesForSale
         ]

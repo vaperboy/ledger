@@ -26,7 +26,7 @@ jobs:
           ONLY: ${{ inputs.only }}
           REF: ${{ github.ref_name }}
           EVENT: ${{ github.event_name }}
-          FULL: '[{"shard":"a","tests":"testT01_TabsAndHome testT02_PhoneAppsA testT06_Startups"},{"shard":"b","tests":"testT03_PhoneAppsB testT04_Group testT07_Ownership testT16_GroupSuppliers"},{"shard":"c","tests":"testT10_CompanySections testT11_TeamHiring testT14_CompanyPopups testT15_FactorySalesDesk"},{"shard":"d","tests":"testT12_ManageAndSuppliers testT13_SalesItemAndMarketing testT20_DayAndReports testT21_Inbox"},{"shard":"e","tests":"testT05_SwipeBack testT22_ShopsAndInsurance testT23_Bank testT17_CompaniesForSale"},{"shard":"f","tests":"testT24_OtherPopups testT04_NewCompany testT18_StoreBoxes testT19_RankingsBots FeatureCoachTours/testT30_CoachBubbles"}]'
+          FULL: '[{"shard":"a","tests":"testT01_TabsAndHome testT02_PhoneAppsA testT06_Startups"},{"shard":"b","tests":"testT03_PhoneAppsB testT04_Group testT07_Ownership"},{"shard":"c","tests":"testT10_CompanySections testT11_TeamHiring testT14_CompanyPopups testT15_FactorySalesDesk"},{"shard":"d","tests":"testT12_ManageAndSuppliers testT13_SalesItemAndMarketing testT20_DayAndReports testT21_Inbox"},{"shard":"e","tests":"testT05_SwipeBack testT22_ShopsAndInsurance testT23_Bank testT17_CompaniesForSale"},{"shard":"f","tests":"testT24_OtherPopups testT04_NewCompany testT18_StoreBoxes testT19_RankingsBots FeatureCoachTours/testT30_CoachBubbles"}]'
         run: |
           if [ -z "$ONLY" ] && [ -f native/App/LedgerUITests/tour-only.txt ]; then ONLY=$(tr '\n' ' ' < native/App/LedgerUITests/tour-only.txt | sed -E 's/ +$//'); fi
           python3 native/tools/ci/level3_gate.py --event "$EVENT" --ref "$REF" --job tours --only "$ONLY"

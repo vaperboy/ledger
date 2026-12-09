@@ -28,8 +28,6 @@ struct SetupChecklistSummary: ScreenSummary {
     var done: Int
     var total: Int
     var toSpend: Double
-    var isChain: Bool
-    var hasManager: Bool
     var isFresh: Bool
 
     static func make(_ e: GameEngine, companyID: Int) -> SetupChecklistSummary {
@@ -64,8 +62,6 @@ struct SetupChecklistSummary: ScreenSummary {
         return SetupChecklistSummary(
             items: items, done: done, total: items.count,
             toSpend: items.filter { !$0.isDone }.reduce(0) { $0 + $1.cost },
-            isChain: e.chainOf(companyID: companyID) != nil,
-            hasManager: co?.managerID != nil,
             isFresh: fresh)
     }
 }
@@ -76,8 +72,6 @@ struct CompanySetupScreen: View {
     var company: Company
     @State private var summary: SetupChecklistSummary?
     @State private var signing: String?
-    @State private var appointing = false
-    @State private var managerCands: [Int] = []
     @State private var doneOpen = false
     @State private var sealShown = false
 
@@ -89,7 +83,6 @@ struct CompanySetupScreen: View {
                     missingCard(it)
                         .transition(.mbCard)
                 }
-                if s.isChain { managerCard(s) }
                 doneStrip(s)
             }
         }
@@ -97,10 +90,6 @@ struct CompanySetupScreen: View {
         .task(id: store.revision) { build() }
         .mbSheet(isPresented: Binding(get: { signing != nil }, set: { if !$0 { signing = nil } }), detent: .fit) {
             if let id = signing { DocumentSignSheet(companyID: company.id, documentID: id) { signing = nil }.presentationBackground(.clear) }
-        }
-        .mbSheet(isPresented: $appointing, detent: .fit) {
-            ManagerSheet(companyID: company.id, candidates: $managerCands).environment(store)
-                .presentationBackground(.clear)
         }
     }
 
@@ -202,16 +191,6 @@ struct CompanySetupScreen: View {
         case .none:
             EmptyView()
         }
-    }
-
-    private func managerCard(_ s: SetupChecklistSummary) -> some View {
-        MBRow(title: "Appoint a manager", subtitle: "The manager hires, orders stock and keeps to your budget (tight, normal or free). Without one, you do it all by hand.") {
-            MBPortrait(face: nil, mood: nil, size: .s, label: "Manager", ring: .none)
-        } trailing: {
-            MBChip(title: s.hasManager ? "Open orders" : "Choose") { appointing = true }
-        }
-        .padding(MB.Space.l)
-        .mbCard()
     }
 
     @ViewBuilder private func doneStrip(_ s: SetupChecklistSummary) -> some View {

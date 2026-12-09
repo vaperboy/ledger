@@ -153,7 +153,7 @@ extension FeatureToursTests {
         step("company: Settings opens from the header and Back keeps the section") {
             guard openCompany("Caf"), tapID("company-tab-team") else { return .skip("no company / Team section") }
             guard tapID("company-settings", wait: 3) else { return .fail("no company-settings button in the header") }
-            guard find(wait: 4, { ["settings-close", "settings-closed", "settings-wind-up", "settings-branch"].contains($0.id) }) != nil else {
+            guard find(wait: 4, { ["settings-close", "settings-closed", "settings-wind-up"] .contains($0.id) }) != nil else {
                 return .fail("the settings page did not open: \(signature().text)")
             }
             let h: R = health("company settings")

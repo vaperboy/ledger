@@ -125,7 +125,7 @@ testF7CC03_SellSheet 5 1
 testF7CD01_DividendSplit 6 4
 testF7CD02_Owners 3 1
 testF7CE01_OpenEntity 4 4
-testF7CE02_ChainEntity 3 1
+testF7CE02_LocationsEntity 3 1
 testF7CE03_TreeExpand 3 4
 testF7CE04_GroupRoot 1 1
 testF7CF01_JointVenture 3 1

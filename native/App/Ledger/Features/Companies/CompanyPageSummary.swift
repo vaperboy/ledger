@@ -50,7 +50,6 @@ struct CompanyPageSummary: ScreenSummary {
         case .bust: (status, statusText) = (.bad, "Shut down")
         }
         var parts: [String] = []
-        if let ch = e.chainOf(companyID: companyID) { parts.append("Store of " + (ch["name"].string.isEmpty ? "your chain" : ch["name"].string)) }
         let runner = CompanyRunner.of(co, e).short
         if !runner.isEmpty { parts.append(runner) }
         let tradeName: String = e.tradeName(co)

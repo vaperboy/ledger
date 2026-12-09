@@ -11,7 +11,7 @@ enum CompanySection: String, CaseIterable, Hashable {
     case marketing = "Marketing", customers = "Customers", market = "Market", setup = "Setup"
     case properties = "Properties"
     case energy = "Plant", salmon = "Fish", club = "Club"
-    case chain = "Chain"
+    case growth = "Growth"
 }
 
 extension CompanySection {
@@ -164,12 +164,8 @@ struct CompanyDetailView: View {
                 .buttonStyle(MBPressStyle())
                 .accessibilityIdentifier("company-open-group")
             }
-            if let family = peers.family, peers.familyIDs.count > 1 {
-                Text(family.isChain ? "Stores of \(family.name)" : family.name).mbText(.caption, color: MB.inkSoft)
-                ForEach(peers.familyIDs.filter { (x: Int) -> Bool in x != companyID }, id: \.self) { (id: Int) in companyRow(id, e) }
-            }
             if !peers.otherIDs.isEmpty {
-                Text(peers.family == nil ? "Your companies" : "Other companies").mbText(.caption, color: MB.inkSoft)
+                Text("Your companies").mbText(.caption, color: MB.inkSoft)
                 ForEach(peers.otherIDs, id: \.self) { (id: Int) in companyRow(id, e) }
             }
         }
@@ -288,7 +284,7 @@ struct CompanyDetailView: View {
 
     static func isLeaf(_ s: CompanySection) -> Bool {
         switch s {
-        case .market, .setup, .energy, .salmon, .club, .chain: return true
+        case .market, .setup, .energy, .salmon, .club, .growth: return true
         default: return false
         }
     }
@@ -340,7 +336,7 @@ struct CompanyDetailView: View {
         }
         if co.status == .setup { return own + [.setup, .overview, .finances] }
         if co.type == "club" { return [.overview] + own + [.finances] }
-        let extra: Set<CompanySection> = [.projects, .properties, .energy, .salmon, .club, .chain, .salesMarket]
+        let extra: Set<CompanySection> = [.projects, .properties, .energy, .salmon, .club, .growth, .salesMarket]
         var list = CompanySection.allCases.filter { $0 != .setup && !extra.contains($0) }
         if !own.isEmpty { list.insert(contentsOf: own, at: 1) }
         return list
@@ -350,28 +346,15 @@ struct CompanyDetailView: View {
 @MainActor
 struct GroupPeers {
     var entity: GroupEntity?
-    var family: GroupEntity?
-    var familyIDs: [Int]
     var otherIDs: [Int]
 
     static func make(_ store: GameStore, _ e: GameEngine, companyID: Int) -> GroupPeers {
         let list: [GroupEntity] = GroupEntities.cached(store) ?? GroupEntities.build(e)
-        let family: GroupEntity? = list.first(where: { (g: GroupEntity) -> Bool in g.isChain && g.members.contains(companyID) })
-        let familyIDs: [Int] = (family?.members ?? []).filter { (id: Int) -> Bool in e.state.company(id) != nil }
-        var others: [Int] = []
-        for g in list {
-            let ids: [Int] = g.isChain ? g.members : [g.companyID]
-            for id in ids where id != companyID && !familyIDs.contains(id) && !others.contains(id) && e.state.company(id) != nil {
-                others.append(id)
-            }
-        }
-        return GroupPeers(entity: GroupEntities.find(list, companyID: companyID), family: family, familyIDs: familyIDs, otherIDs: others)
+        let others: [Int] = list.map { (g: GroupEntity) -> Int in g.companyID }.filter { (id: Int) -> Bool in id != companyID && e.state.company(id) != nil }
+        return GroupPeers(entity: GroupEntities.find(list, companyID: companyID), otherIDs: others)
     }
 
     func context(companyID: Int) -> String {
-        if let family, let i = familyIDs.firstIndex(of: companyID) {
-            return "\(family.name) \u{00B7} \(family.isChain ? "store " : "")\(i + 1) of \(familyIDs.count)"
-        }
         let n: Int = otherIDs.count + 1
         return n > 1 ? "Your group \u{00B7} \(n) companies" : "Your group"
     }

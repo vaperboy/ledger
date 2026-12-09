@@ -26,7 +26,6 @@ enum GroupSection: String, CaseIterable, Hashable {
 struct GroupEntity: Identifiable, Equatable {
     var id: String
     var companyID: Int
-    var chainID: Int?
     var name: String
     var kind: String
     var value: Double
@@ -36,7 +35,6 @@ struct GroupEntity: Identifiable, Equatable {
     var members: [Int]
     var profit: Double = 0
     var trend: [Double] = []
-    var isChain: Bool { chainID != nil }
 }
 
 enum GroupEntities {
@@ -55,13 +53,13 @@ enum GroupEntities {
         return (amount, earlier > 1 ? amount / earlier : nil)
     }
 
-    private static func make(_ e: GameEngine, id: String, companyID: Int, chainID: Int?, name: String, kind: String, ids: [Int], members: [Int], values: [Int: Double], days: Int, hist: DayHistory) -> GroupEntity {
+    private static func make(_ e: GameEngine, id: String, companyID: Int, name: String, kind: String, ids: [Int], members: [Int], values: [Int: Double], days: Int, hist: DayHistory) -> GroupEntity {
         var total: Double = 0
         for i in ids { total += values[i] ?? 0 }
         let ch = change(e, ids: ids, values: values, days: days, hist: hist)
         var profit: Double = 0
         for i in ids { profit += e.financeOverview(companyID: i).monthProfit }
-        return GroupEntity(id: id, companyID: companyID, chainID: chainID, name: name, kind: kind, value: total,
+        return GroupEntity(id: id, companyID: companyID, name: name, kind: kind, value: total,
                            hasChange: ch != nil, changeAmount: ch?.amount ?? 0, changeShare: ch?.share, members: members,
                            profit: profit, trend: series(hist, ids: ids))
     }
@@ -84,20 +82,13 @@ enum GroupEntities {
         let live: [Company] = st.companies.filter { (c: Company) -> Bool in c.status.isLive }
         var values: [Int: Double] = [:]
         for c in live { values[c.id] = Valuation.companyValue(c, state: st, trades: e.data.catalog) }
-        let chains: [Chains.Summary] = e.chainSummaries
-        var inChain = Set<Int>()
-        for ch in chains { for s in ch.stores { inChain.insert(s.id) } }
         var top: [GroupEntity] = []
-        for ch in chains {
-            let ids: [Int] = ch.stores.filter { (s: Chains.StoreLine) -> Bool in s.status.isLive }.map { (s: Chains.StoreLine) -> Int in s.id }
-            guard let first = ids.first else { continue }
-            let kind: String = "Chain \u{00B7} \(ids.count) \(ids.count == 1 ? "store" : "stores")"
-            top.append(make(e, id: "ch\(ch.id)", companyID: first, chainID: ch.id, name: ch.name, kind: kind, ids: ids, members: ids, values: values, days: days, hist: hist))
-        }
-        for c in live where !inChain.contains(c.id) {
+        for c in live {
             let franchisee: Bool = !c.value("franchise").isNull
-            let kind: String = (franchisee ? "Franchise \u{00B7} " : "") + "\(e.tradeName(c)) \u{00B7} \(e.cityName(c))"
-            top.append(make(e, id: "co\(c.id)", companyID: c.id, chainID: nil, name: c.name, kind: kind, ids: [c.id], members: [c.id], values: values, days: days, hist: hist))
+            let places: Int = st.locationCount(ofBusiness: c.id)
+            var kind: String = (franchisee ? "Franchise \u{00B7} " : "") + "\(e.tradeName(c)) \u{00B7} \(e.cityName(c))"
+            if places > 1 { kind += " \u{00B7} \(places) locations" }
+            top.append(make(e, id: "co\(c.id)", companyID: c.id, name: c.name, kind: kind, ids: [c.id], members: [c.id], values: values, days: days, hist: hist))
         }
         top.sort { (a: GroupEntity, b: GroupEntity) -> Bool in a.value > b.value }
         return top

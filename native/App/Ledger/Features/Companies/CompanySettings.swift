@@ -109,65 +109,8 @@ struct CompanySettings: View {
     }
 
     @ViewBuilder private func windUp(_ cur: Currency) -> some View {
-        if company.status.isLive && engine.isBranch(companyID: company.id) {
-            branchExit(cur)
-        } else if company.status.isLive {
+        if company.status.isLive {
             CompanyCloseForGood(engine: engine, company: company)
-        }
-    }
-
-    @ViewBuilder private func branchExit(_ cur: Currency) -> some View {
-        let plan = engine.branchClosurePlan(storeID: company.id), quote = engine.branchSaleQuote(storeID: company.id)
-        VStack(alignment: .leading, spacing: MB.Space.s) {
-            Text("Close or sell this branch").mbText(.cardTitle, color: MB.ink)
-            Text("Close the branch or sell it with its site and staff; the money stays in the chain.")
-                .mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
-            MBRowStack {
-                if let p = plan {
-                    MBRow(title: "Closing: cash in less costs", trailing: { MBMoney(amount: p.net, currency: cur, role: .rowFigure, kind: .change) })
-                    MBRow(title: "Move to other branches / redundant", trailing: { Text("\(p.transfers.count) / \(p.redundancies)").mbText(.rowFigure, color: MB.ink) })
-                }
-                if let q = quote {
-                    MBRow(title: "A buyer pays", trailing: { MBMoney(amount: q.price, currency: cur, role: .rowFigure, kind: .change) })
-                }
-            }
-            if let p = plan {
-                Button("Close \(company.name)") { confirmBranch(close: true, amount: p.net, cur) }
-                    .buttonStyle(MBQuietButtonStyle())
-            }
-            if let q = quote {
-                Button("Sell \(company.name) as a going concern") { confirmBranch(close: false, amount: q.price, cur) }
-                    .buttonStyle(MBQuietButtonStyle())
-            }
-            if plan == nil && quote == nil {
-                Text("This branch cannot leave the chain now.").mbText(.caption, color: MB.inkFaint)
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .mbCard()
-        .accessibilityIdentifier("settings-branch")
-    }
-
-    private func confirmBranch(close: Bool, amount: Double, _ cur: Currency) {
-        let name = company.name, id = company.id
-        pending = PendingAction(title: close ? "Close \(name)?" : "Sell \(name)?",
-                                message: close ? "This is final. The branch is wound down into the chain (\(cur.display(amount)) net)." : "This is final. The buyer takes the site and the staff and pays the chain \(cur.display(amount)).",
-                                button: close ? "Close the branch" : "Sell the branch", destructive: true) {
-            let ok: Bool
-            if close {
-                switch store.act({ $0.closeBranch(storeID: id) }) {
-                case .success?: ok = true
-                case .failure(.votedDown(let pct))?:
-                    MBHaptics.play(.refuse)
-                    store.outcome(chosen: "Close the branch", result: "The co-owners voted it down: \(pct)% of the shares were for it. \(name) stays open.")
-                    return
-                default: ok = false
-                }
-            } else {
-                if case .success = store.act({ $0.sellBranch(storeID: id) }) { ok = true } else { ok = false }
-            }
-            MBHaptics.play(ok ? .sealThud : .refuse)
-            store.show(ok ? (close ? "\(name) is closed." : "\(name) is sold.") : "\(name) could not leave the chain.", tone: ok ? "n" : "warn")
         }
     }
 

@@ -12,7 +12,6 @@ struct StaffingPlanSummary: ScreenSummary {
     var exists: Bool
     var companyName: String
     var rows: [StaffingPlan.Row]
-    var chainID: Int?
     var hirer: String
     var seats: [String: [Seat]]
 }
@@ -21,7 +20,6 @@ struct StaffingPlanView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(GameStore.self) var store
     var companyID: Int
-    @State private var chainAsk: String?
 
     private static let maxTarget = 30.0
     private static let seatLimit = 8
@@ -42,7 +40,7 @@ struct StaffingPlanView: View {
 
     private static func build(_ e: GameEngine, _ id: Int) -> StaffingPlanSummary {
         guard let co = e.state.company(id) else {
-            return StaffingPlanSummary(exists: false, companyName: "", rows: [], chainID: nil, hirer: "", seats: [:])
+            return StaffingPlanSummary(exists: false, companyName: "", rows: [], hirer: "", seats: [:])
         }
         let rows: [StaffingPlan.Row] = e.staffingPlan(companyID: id)
         var seats: [String: [StaffingPlanSummary.Seat]] = [:]
@@ -51,7 +49,7 @@ struct StaffingPlanView: View {
                 StaffingPlanSummary.Seat(id: m.id, face: e.state.people[m.id]?.faceKey.map { MBArtKey.face($0) })
             }
         }
-        return StaffingPlanSummary(exists: true, companyName: co.name, rows: rows, chainID: co.value("chain").isNull ? nil : co.value("chain").int,
+        return StaffingPlanSummary(exists: true, companyName: co.name, rows: rows,
                                    hirer: rows.first(where: { (r: StaffingPlan.Row) -> Bool in !r.hirerName.isEmpty })?.hirerName ?? "", seats: seats)
     }
 
@@ -125,17 +123,9 @@ struct StaffingPlanView: View {
                     if r.ownerSet {
                         Button("Back to the usual") { resetTarget(r) }.buttonStyle(MBQuietButtonStyle())
                     }
-                    if s.chainID != nil, !r.seasonal {
-                        Button("Every store\u{2026}") { chainAsk = chainAsk == r.id ? nil : r.id }.buttonStyle(MBQuietButtonStyle())
-                    }
-                }
-                if let chainID = s.chainID, chainAsk == r.id {
-                    MBHoldButton(title: "Hold to set for every store", doneTitle: "Set", tone: .gold, duration: 0.8) { setChain(r, chainID) }
-                        .transition(.opacity)
                 }
             }
         }
-        .animation(MBMotion.fade, value: chainAsk)
     }
 
     private func setTarget(_ r: StaffingPlan.Row, _ value: Int) {
@@ -146,14 +136,5 @@ struct StaffingPlanView: View {
     private func resetTarget(_ r: StaffingPlan.Row) {
         let ok: Bool = store.act { $0.resetHeadcountTarget(companyID: companyID, role: r.role, seasonal: r.seasonal) } ?? false
         if ok { store.show("Back to the usual number.", tone: "n") } else { MBHaptics.play(.refuse); store.show("That post cannot be set here.", tone: "warn") }
-    }
-
-    private func setChain(_ r: StaffingPlan.Row, _ chainID: Int) {
-        let role: String = r.role
-        let aim: Int = r.target
-        let name: String = r.roleName.lowercased()
-        let n: Int = store.act { $0.setChainHeadcountTarget(chainID: chainID, role: role, target: aim) } ?? 0
-        chainAsk = nil
-        store.show(n == 1 ? "1 store now aims for \(aim) \(name)." : "\(n) stores now aim for \(aim) \(name).", tone: "good")
     }
 }

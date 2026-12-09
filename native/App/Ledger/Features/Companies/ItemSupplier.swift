@@ -27,7 +27,6 @@ fileprivate enum SupplierRank: Int, CaseIterable, Hashable {
 }
 
 private enum SupplierAction {
-    case ownCompany(SupplyOfferRow)
     case listing(SupplyListing)
 }
 
@@ -40,10 +39,8 @@ private struct SupplierChoice: Identifiable {
     var cost: Double
     var current: Bool
     var blocked: String?
-    var action: SupplierAction
+    var action: SupplierAction?
     var fit: SupplyFit = .fine
-    var modeName: String = ""
-    var modes: [SupplierChoice] = []
     var name: String { company.name }
 }
 
@@ -66,7 +63,6 @@ fileprivate struct SupplierSheet {
 private struct SupplierSheetSummary {
     var now: SupplierChoice?
     var noMatch: Bool
-    var own: [SupplierChoice]
     var players: [SupplierChoice]
     var unavailable: [SupplierChoice]
 
@@ -76,14 +72,12 @@ private struct SupplierSheetSummary {
         let others: [SupplierChoice] = all.filter { (c: SupplierChoice) -> Bool in matches(c, sheet, query) }
         let usable: [SupplierChoice] = ranked(others.filter { (c: SupplierChoice) -> Bool in c.blocked == nil }, rank)
         return SupplierSheetSummary(now: now, noMatch: others.isEmpty && !all.isEmpty,
-                                    own: usable.filter { (c: SupplierChoice) -> Bool in c.company.isOwn || c.company.isNone },
-                                    players: usable.filter { (c: SupplierChoice) -> Bool in !c.company.isOwn && !c.company.isNone },
+                                    players: usable,
                                     unavailable: others.filter { (c: SupplierChoice) -> Bool in c.blocked != nil })
     }
 
     private static func ranked(_ list: [SupplierChoice], _ rank: SupplierRank) -> [SupplierChoice] {
         list.sorted { (a: SupplierChoice, b: SupplierChoice) -> Bool in
-            if a.company.isOwn != b.company.isOwn { return a.company.isOwn }
             switch rank {
             case .cheapest: return a.cost != b.cost ? a.cost < b.cost : a.name < b.name
             case .reliable: return (a.trust ?? 0.5) != (b.trust ?? 0.5) ? (a.trust ?? 0.5) > (b.trust ?? 0.5) : a.name < b.name
@@ -200,7 +194,7 @@ struct SupplierPopup: View {
                     listView(sheet, summary)
                 }
             case .offer(let id):
-                if let c = sheet.choices.first(where: { (x: SupplierChoice) -> Bool in x.id == id }), case .listing(let l) = c.action {
+                if let c = sheet.choices.first(where: { (x: SupplierChoice) -> Bool in x.id == id }), case .listing(let l)? = c.action {
                     offerView(c, l, sheet)
                 } else {
                     listView(sheet, summary)
@@ -246,22 +240,14 @@ struct SupplierPopup: View {
         guard let row = e.supplyLines(companyID: companyID).flatMap({ $0.rows }).first(where: { $0.id == id }) else { return nil }
         let cur: Currency = e.currency(for: co)
         let contract: SupplyContract? = market.service.contract(buyerCompanyID: companyID, lineID: id)
-        var choices: [SupplierChoice] = Self.oneRowPerCompany(row.offers.filter { (o: SupplyOfferRow) -> Bool in o.isOwn || (o.isNone && o.change != nil) }.map { (o: SupplyOfferRow) -> SupplierChoice in
-            var cost: Double = 1
-            if let w = o.weekly, let base = row.weekly, base > 0 { cost = w / base }
-            var blocked: String? = o.blocked
-            if blocked == nil && !o.isCurrent && o.fit == .cannot { blocked = "Cannot supply what you need" }
-            return SupplierChoice(id: "o:" + o.id, company: SupplierCompany.from(o, engine: e), price: o.weekly.map { cur.short($0) + " a week" } ?? "Paid per job",
-                                  trust: o.trust, delivery: Self.leadText(o.lead), cost: cost, current: o.isCurrent && contract == nil, blocked: blocked,
-                                  action: .ownCompany(o), fit: o.fit, modeName: Self.modeWord(o.detail))
-        })
+        var choices: [SupplierChoice] = []
         if row.governed == nil && !SupplyMarketCatalogue.tradesSupplying(line: id).isEmpty {
             choices.append(contentsOf: listingChoices(e, row, cur, contract))
         }
         if contract != nil, !choices.contains(where: { (c: SupplierChoice) -> Bool in c.current }),
-           let o = row.offers.first(where: { (x: SupplyOfferRow) -> Bool in x.isCurrent && !x.isOwn && !x.isNone }) {
+           let o = row.offers.first(where: { (x: SupplyOfferRow) -> Bool in x.isCurrent }) {
             choices.append(SupplierChoice(id: "o:" + o.id, company: SupplierCompany.from(o, engine: e), price: o.weekly.map { cur.short($0) + " a week" } ?? "Paid per job",
-                                          trust: o.trust, delivery: Self.leadText(o.lead), cost: 1, current: true, blocked: nil, action: .ownCompany(o), fit: o.fit))
+                                          trust: o.trust, delivery: Self.leadText(o.lead), cost: 1, current: true, blocked: nil, action: nil, fit: o.fit))
         }
         let open: [SupplyOffers.Offer] = e.supplyOffers(companyID: companyID).filter { (o: SupplyOffers.Offer) -> Bool in o.lineID == id && o.isOpen }
         return SupplierSheet(title: "Who supplies \(row.title.lowercased())?", subtitle: "You need about \(DeskCrates.text(row.need)) a week. Ask a supplier to deliver at their price.",
@@ -295,20 +281,6 @@ struct SupplierPopup: View {
         }
     }
 
-    private static func oneRowPerCompany(_ list: [SupplierChoice]) -> [SupplierChoice] {
-        Suppliers.onePerCompany(list, company: { (c: SupplierChoice) -> Int? in c.company.companyID }, isCurrent: { (c: SupplierChoice) -> Bool in c.current },
-                                isOpen: { (c: SupplierChoice) -> Bool in c.blocked == nil }, cost: { (c: SupplierChoice) -> Double in c.cost })
-            .map { (m: (pick: SupplierChoice, modes: [SupplierChoice])) -> SupplierChoice in
-                var pick: SupplierChoice = m.pick
-                pick.modes = m.modes
-                return pick
-            }
-    }
-
-    private static func modeWord(_ detail: String) -> String {
-        detail.components(separatedBy: " \u{00B7} ").dropFirst().joined(separator: " \u{00B7} ")
-    }
-
     private static func short(_ text: String) -> String {
         let t: String = text.replacingOccurrences(of: "Not available: ", with: "")
         return t.prefix(1).uppercased() + String(t.dropFirst())
@@ -340,13 +312,12 @@ struct SupplierPopup: View {
             nowSection(s, sum)
             offersSection(s)
             if sum.noMatch { Text("No supplier matches that search.").mbText(.caption, color: MB.inkSoft) }
-            if sum.own.isEmpty && sum.players.isEmpty && sum.unavailable.isEmpty && !loading {
+            if sum.players.isEmpty && sum.unavailable.isEmpty && !loading {
                 Text("No company supplies this yet.").mbText(.caption, color: MB.inkSoft)
             }
-            if sum.own.count + sum.players.count > 1 {
+            if sum.players.count > 1 {
                 MBSegmented(selection: $rank, items: SupplierRank.allCases, title: { (r: SupplierRank) -> String in r.title }, style: .range, label: "Order suppliers")
             }
-            section("Your companies", sum.own, s)
             section("Other companies", sum.players, s)
             if loading {
                 MBSkeletonCard(kind: .strip)
@@ -435,7 +406,7 @@ struct SupplierPopup: View {
     }
 
     private func waiting(_ c: SupplierChoice) -> Bool {
-        guard case .listing(let l) = c.action, let s = sheet else { return false }
+        guard case .listing(let l)? = c.action, let s = sheet else { return false }
         return s.offers.contains { (o: SupplyOffers.Offer) -> Bool in o.listingID == l.id }
     }
 
@@ -453,8 +424,7 @@ struct SupplierPopup: View {
                 } label: {
                     MBRow(title: c.name, subtitle: subtitle(c), chevron: true, leading: { SupplierCrest(logoID: c.company.logoID, name: c.name, diameter: 36) }, trailing: {
                         HStack(spacing: MB.Space.xs) {
-                            if c.company.isOwn { YoursMark() }
-                            if asked { MBStatusPill(text: "Offer sent", state: .live) }
+                                            if asked { MBStatusPill(text: "Offer sent", state: .live) }
                             FitMark(fit: c.fit)
                             trust(c.trust)
                         }
@@ -497,25 +467,18 @@ struct SupplierPopup: View {
     }
 
     private func useTitle(_ c: SupplierChoice) -> String {
-        switch c.action {
-        case .listing: return "Ask for supply"
-        case .ownCompany(let o): return o.isNone ? "Go without a supplier" : "Use this company"
-        }
+        "Ask for supply"
     }
 
     private func choose(_ c: SupplierChoice) {
         message = nil
-        switch c.action {
-        case .listing:
-            generosity = sheet?.generosity ?? .normal
-            stage = .offer(c.id)
-        case .ownCompany(let o):
-            chooseOwn(o)
-        }
+        guard case .listing? = c.action else { return }
+        generosity = sheet?.generosity ?? .normal
+        stage = .offer(c.id)
     }
 
     private func ownerAction(_ c: SupplierChoice) -> (() -> Void)? {
-        guard !c.company.ownerCode.isEmpty, !c.company.isOwn else { return nil }
+        guard !c.company.ownerCode.isEmpty else { return nil }
         let ref: SupplierOwnerRef = c.company.ownerRef
         if let open = onOpenOwner { return { open(ref) } }
         return { onClose(); store.push(.supplierOwner(ref)) }
@@ -638,19 +601,5 @@ struct SupplierPopup: View {
         }
         store.saved("supply ended")
         onClose()
-    }
-
-    private func chooseOwn(_ o: SupplyOfferRow) {
-        guard let change = o.change else { return }
-        let id: Int = companyID
-        let result: SupplierSwitchResult? = store.act { $0.chooseSupply(companyID: id, change: change) }
-        switch result {
-        case .ok?:
-            store.saved(o.isNone ? "no supplier" : "supplied by " + o.name)
-            onClose()
-        case .notKnownWell?: MBHaptics.play(.refuse); message = "They do not know you well enough yet. Buy from them for a while first."
-        case .governed?: MBHaptics.play(.refuse); message = "A chain rule or your franchise agreement fixes this supplier."
-        default: MBHaptics.play(.refuse); message = "That supplier is not available for this company now."
-        }
     }
 }

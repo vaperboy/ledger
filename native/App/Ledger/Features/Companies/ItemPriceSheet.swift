@@ -78,7 +78,6 @@ struct ItemPriceSheet: View {
     @Environment(GameStore.self) var store
     var companyID: Int
     var itemID: String
-    var canList: Bool
     var onClose: () -> Void
     @State private var page: ItemPageData?
     @State private var cur: Currency?
@@ -343,7 +342,7 @@ struct ItemPriceSheet: View {
     }
 
     @ViewBuilder private func moreSection(_ pg: ItemPageData) -> some View {
-        if !discountOptions.isEmpty || canList || pg.item.listedForGroup {
+        if !discountOptions.isEmpty {
             Button { MBHaptics.play(.tick); withAnimation(MBMotion.enter) { showMore.toggle() } } label: {
                 HStack {
                     Text("More").mbText(.name)
@@ -358,7 +357,6 @@ struct ItemPriceSheet: View {
             if showMore {
                 VStack(alignment: .leading, spacing: MB.Space.l) {
                     promotion(discountOptions, pg.item).mbStagger(0)
-                    listToggle(pg.item).mbStagger(1)
                 }
             }
         }
@@ -428,25 +426,5 @@ struct ItemPriceSheet: View {
         guard r?.didChange == true else { return }
         draftPercent = nil
         store.show(percent > 0 ? "Promotion: \(Int(percent))% off for \(w.weeksText)" : "Promotion ended")
-    }
-
-    @ViewBuilder private func listToggle(_ it: SalesItem) -> some View {
-        if canList || it.listedForGroup {
-            let on = Binding<Bool>(get: { it.listedForGroup }, set: { (v: Bool) in setListed(v) })
-            HStack {
-                Text("List for my other companies").mbText(.name)
-                Spacer(minLength: MB.Space.s)
-                MBSwitch(isOn: on, label: "List for my other companies")
-            }
-            .frame(minHeight: MB.Space.touch)
-        }
-    }
-
-    private func setListed(_ v: Bool) {
-        let id: Int = companyID
-        let item: String = itemID
-        let r = store.act { $0.setItemListedForGroup(companyID: id, itemID: item, listed: v) }
-        if case .refused(let why)? = r { store.show(why, tone: "warn") }
-        else if r?.didChange == true { store.saved(v ? "listed for your companies" : "no longer listed") }
     }
 }

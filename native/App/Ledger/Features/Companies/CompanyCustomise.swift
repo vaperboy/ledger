@@ -151,19 +151,14 @@ struct CompanyCustomiseView: View {
         let left: Int = e.renameCooldownLeft(companyID: co.id)
         let cur: Currency = e.currency(for: co)
         let cost: Double = e.renameCost(companyID: co.id)
-        let inChain: Bool = e.chainOf(companyID: co.id) != nil
         return VStack(alignment: .leading, spacing: MB.Space.s) {
             Text(co.name).mbText(.screenTitle)
-            if inChain {
-                Text("This store carries its chain's name. Rebranding the whole chain is done from the chain.").mbText(.caption, color: MB.inkSoft)
-            } else {
-                Text(left > 0 ? "The name can change again in \(left) \(left == 1 ? "week" : "weeks"). Costs \(cur.display(cost))."
-                              : "Costs \(cur.display(cost)); about a third of customers lose track of you. Then you wait \(GameEngine.renameCooldownWeeks) weeks.")
-                    .mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
-                Button("Rename") { MBHaptics.play(.tick); renaming = true }
-                    .buttonStyle(MBPrimaryButtonStyle(size: .regular))
-                    .accessibilityIdentifier("company-rename")
-            }
+            Text(left > 0 ? "The name can change again in \(left) \(left == 1 ? "week" : "weeks"). Costs \(cur.display(cost))."
+                          : "Costs \(cur.display(cost)); about a third of customers lose track of you. Then you wait \(GameEngine.renameCooldownWeeks) weeks.")
+                .mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+            Button("Rename") { MBHaptics.play(.tick); renaming = true }
+                .buttonStyle(MBPrimaryButtonStyle(size: .regular))
+                .accessibilityIdentifier("company-rename")
         }
     }
 
