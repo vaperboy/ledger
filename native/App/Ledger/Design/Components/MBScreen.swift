@@ -232,12 +232,19 @@ private struct MBScreenModifier<Trailing: View, Pinned: View>: ViewModifier {
     let pinned: Pinned
     let trailing: Trailing
     @State private var scrolled = false
-    @State private var bottomEdge: CGFloat = 0
+    @State private var bottomEdge = ScreenBottom()
     @Environment(\.mbTrail) private var parentTrail
     @Environment(\.mbArea) private var area
     @Environment(\.mbTabBarTop) private var barTop
 
-    private var barOverlap: CGFloat { barTop.map { (top: CGFloat) -> CGFloat in max(0, bottomEdge - top) } ?? 0 }
+    private struct ScreenBottom: Equatable {
+        var edge: CGFloat = 0
+        var inset: CGFloat = 0
+    }
+
+    private var barOverlap: CGFloat {
+        barTop.map { (top: CGFloat) -> CGFloat in min(max(0, bottomEdge.edge - top), bottomEdge.inset + MBTabBarMetrics.height) } ?? 0
+    }
 
     private var tint: MBAccent { accent ?? area.accent }
 
@@ -253,7 +260,9 @@ private struct MBScreenModifier<Trailing: View, Pinned: View>: ViewModifier {
             page(content)
         }
         .safeAreaPadding(.bottom, barOverlap)
-        .onGeometryChange(for: CGFloat.self) { (g: GeometryProxy) -> CGFloat in g.frame(in: .global).maxY } action: { (y: CGFloat) in bottomEdge = y }
+        .onGeometryChange(for: ScreenBottom.self) { (g: GeometryProxy) -> ScreenBottom in
+            ScreenBottom(edge: g.frame(in: .global).maxY, inset: g.safeAreaInsets.bottom)
+        } action: { (b: ScreenBottom) in bottomEdge = b }
         .background { MBGround() }
         .environment(\.mbAccent, tint)
         .toolbar(.hidden, for: .navigationBar)
