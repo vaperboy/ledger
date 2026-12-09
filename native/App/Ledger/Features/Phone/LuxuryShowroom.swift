@@ -107,18 +107,16 @@ struct LuxuryPage: View {
 
     var body: some View {
         Button(action: { MBHaptics.play(.tick); onOpen() }) {
-            GeometryReader { g in
-                VStack(spacing: MB.Space.m) {
-                    picture
-                        .frame(height: max(140, g.size.height * 0.62))
-                    plate
-                        .padding(.horizontal, MB.Space.m)
-                    Spacer(minLength: 0)
-                }
-                .padding(.bottom, MB.Space.m)
-                .frame(width: g.size.width, height: g.size.height, alignment: .top)
-                .mbCard()
+            VStack(spacing: MB.Space.m) {
+                picture
+                    .containerRelativeFrame(.vertical) { (length: CGFloat, _) -> CGFloat in max(140, (length - MB.Space.xl) * 0.62) }
+                plate
+                    .padding(.horizontal, MB.Space.m)
+                Spacer(minLength: 0)
             }
+            .padding(.bottom, MB.Space.m)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            .mbCard()
             .padding(.vertical, MB.Space.xl / 2)
             .padding(.horizontal, MB.Space.page)
         }
