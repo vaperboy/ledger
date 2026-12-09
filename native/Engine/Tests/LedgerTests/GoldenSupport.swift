@@ -12,14 +12,27 @@ enum Golden {
         return try JSONDecoder().decode(JSONValue.self, from: Data(contentsOf: url))
     }
 
-    static func state(_ name: String) throws -> GameState {
+    static func state(_ name: String, oldBills: Bool = false) throws -> GameState {
         var root = try load(name).object
         LegacyIds.migrate(&root)
         root = NativeSaveFormat.upgrade(root, from: NativeSaveFormat.stateVersion(root))
         var state = try JSONDecoder().decode(GameState.self, from: JSONEncoder().encode(JSONValue.object(root)))
         Budget.migrate(&state)
+        if oldBills { seedBills(&state, fromOldCompanies: try load(name)["cos"].array) }
         state.adoptingGoldenEquipment()
         return state
+    }
+
+    static func seedBills(_ state: inout GameState, fromOldCompanies companies: [JSONValue]) {
+        for company in companies {
+            let id = company["id"].int
+            for (kind, amount) in company["pay"].object { state.bills.set(kind, by: id, amount.double) }
+            for line in company["recv"].array {
+                var receivable = Receivable(raw: line.object)
+                receivable.business = id
+                state.bills.receivables.append(receivable)
+            }
+        }
     }
 }
 

@@ -103,18 +103,18 @@ extension EventEngine {
             Payments.book(&s, companyID: id, category: "loss", amount: l)
         }
         if !fx["collect"].isNull { collectInvoice(&s, i, chance: fx["collect"].double, data: data) }
-        if fx["loseR"].double != 0, var r = s.companies[i].receivables.first {
+        if fx["loseR"].double != 0, var r = s.bills.receivables(of: s.companies[i].id).first {
             let cut = jsRound(r.amount * fx["loseR"].double)
             writeOffInvoice(&s, i, amount: cut, data: data)
             r.amount -= cut; r.willDefault = false; r.dueWeek = s.week
-            var list = s.companies[i].receivables
-            if !list.isEmpty { list[0] = r; s.companies[i].receivables = list }
+            var list = s.bills.receivables(of: s.companies[i].id)
+            if !list.isEmpty { list[0] = r; s.bills.setReceivables(list, of: s.companies[i].id) }
         }
         if fx["writeoff"].bool {
-            var list = s.companies[i].receivables
+            var list = s.bills.receivables(of: s.companies[i].id)
             if let k = list.firstIndex(where: { $0.willDefault }) ?? (list.isEmpty ? nil : 0) {
                 let r = list.remove(at: k)
-                s.companies[i].receivables = list
+                s.bills.setReceivables(list, of: s.companies[i].id)
                 writeOffInvoice(&s, i, amount: r.amount, data: data)
             }
         }
@@ -192,10 +192,10 @@ extension EventEngine {
     }
 
     static func collectInvoice(_ s: inout GameState, _ i: Int, chance p: Double, data: GameData) {
-        var list = s.companies[i].receivables
+        var list = s.bills.receivables(of: s.companies[i].id)
         guard let k = list.firstIndex(where: { $0.willDefault }) ?? list.indices.max(by: { list[$0].amount < list[$1].amount }) else { return }
         let r = list.remove(at: k)
-        s.companies[i].receivables = list
+        s.bills.setReceivables(list, of: s.companies[i].id)
         if s.random.chance(p) { Payments.companyReceives(&s, companyID: s.companies[i].id, amount: r.amount, category: nil, label: "Collected invoice") }
         else { writeOffInvoice(&s, i, amount: r.amount, data: data) }
     }

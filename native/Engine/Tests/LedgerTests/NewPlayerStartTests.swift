@@ -59,19 +59,19 @@ final class NewPlayerStartTests: XCTestCase {
         e.update { s, data, ctx in
             guard let i = s.companyIndex(id) else { return }
             Ledger.set(&s, to: 10)
-            s.companies[i].payables["other"] = 5000
-            s.companies[i].payables["rent"] = 0
+            s.bills.set("other", by: s.companies[i].id, 5000)
+            s.bills.set("rent", by: s.companies[i].id, 0)
             var cfg = Payday.config(s.companies[i], today: Payday.dayNumber(week: s.week, day: s.day))
             cfg.billsMonth = -5
             s.companies[i].set("pr29", cfg.json)
             Payday.onDay(&s, data: data, context: ctx)
-            XCTAssertEqual(s.companies[i].payables["other"] ?? 0, 5000, accuracy: 0.5, "nothing paid, nothing lost")
+            XCTAssertEqual(s.bills.owed("other", by: s.companies[i].id), 5000, accuracy: 0.5, "nothing paid, nothing lost")
             XCTAssertEqual(s.cash, 10, accuracy: 0.5, "no overdraft")
             XCTAssertNotNil(s.rest["tight"])
             Ledger.set(&s, to: 9000)
             Payday.onDay(&s, data: data, context: ctx)
             XCTAssertNil(s.rest["tight"], "paid the next day, banner gone")
-            XCTAssertEqual(s.companies[i].payables["other"] ?? 0, 0, accuracy: 1)
+            XCTAssertEqual(s.bills.owed("other", by: s.companies[i].id), 0, accuracy: 1)
             XCTAssertGreaterThanOrEqual(s.cash, 0)
         }
     }

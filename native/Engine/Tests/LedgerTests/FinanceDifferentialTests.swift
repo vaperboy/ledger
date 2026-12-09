@@ -9,6 +9,7 @@ final class FinanceDifferentialTests: XCTestCase {
     private func setup(_ name: String) throws -> (GameState, FinanceContext, TradeCatalog) {
         let url = try XCTUnwrap(Bundle.module.url(forResource: name, withExtension: "json", subdirectory: "Golden"))
         var s = try JSONDecoder().decode(GameState.self, from: Data(contentsOf: url))
+        Golden.seedBills(&s, fromOldCompanies: try Golden.load(name)["cos"].array)
         s.adoptingGoldenEquipment()
         let cat = try TradeCatalog.bundled()
         return (s, FinanceContext(countries: try CountryBook.bundled(), trades: cat), cat)
@@ -30,7 +31,9 @@ final class FinanceDifferentialTests: XCTestCase {
             let co = s.companies[0]
             XCTAssertEqual(Valuation.companyValue(co, state: s, trades: cat), g["cv"].double - coCash, accuracy: 1, "company value")
             assertClose(CompanyFigures.assets(co, in: s), g["assets"].double - coCash, tol: 1e-9, "assets")
-            assertClose(CompanyFigures.debts(co, loans: s.loans), g["debts"].double, tol: 1e-9, "debts")
+            assertClose(CompanyFigures.debts(co, loans: s.loans, bills: s.bills), g["debts"].double, tol: 1e-9, "debts")
+            assertClose(CompanyFigures.assets(co, in: s), g["assets"].double - coCash, tol: 1e-9, "assets")
+            assertClose(CompanyFigures.debts(co, loans: s.loans, bills: s.bills), g["debts"].double, tol: 1e-9, "debts")
             XCTAssertEqual(CompanyFigures.yearlyProfitEstimate(co, currentWeek: s.week), 0, accuracy: 1e-9, "profit figures start empty: an old company's books are not carried over")
             assertClose(CompanyFigures.fixedAssets(co, in: s), g["coAssets"].double, tol: 1e-9, "fixed assets")
             assertClose(CompanyFigures.equipmentBookValue(co, in: s), g["eqBook"].double, tol: 1e-9, "equipment")

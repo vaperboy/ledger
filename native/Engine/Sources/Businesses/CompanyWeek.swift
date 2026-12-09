@@ -302,7 +302,7 @@ public enum CompanyWeek {
         let hold = co.inventory * [0.0004, 0.0008, 0.0016][pol]
         books.add("cogs", hold)
         s.books.add("cogs", hold)
-        co.addPayable("other", hold)
+        s.bills.add("other", by: co.id, hold)
         if bd.hasTrait("floor") {
             let interest = co.inventory * (s.economy.policyRate + 0.025) / 52
             books.add("int", interest)
@@ -342,7 +342,7 @@ public enum CompanyWeek {
         let cashShare = 1 - invoiced
         let gross = rev
         co.activity = books
-        InvoiceBook.sendDrafts(&co, week: s.week)
+        InvoiceBook.sendDrafts(&s.bills, business: co.id, week: s.week)
         s.companies[i] = co
         var acctInvoices: [(id: Int, amount: Double, due: Int, late: Int, bad: Bool)] = []
         var acctInvoiced = 0.0
@@ -366,41 +366,39 @@ public enum CompanyWeek {
         co = s.companies[i]
         for (job, net) in ctx.retentionHeld.sorted(by: { $0.key < $1.key }) where net > 0 {
             let part = jsRound(net * cashShare + net * invoiced)
-            var recv = co.receivables
+            var recv = s.bills.receivables(of: co.id)
             if let k = recv.firstIndex(where: { $0.int("pj") == job && $0.flag("held") }) { recv[k].amount += part }
-            else { var r = Receivable(amount: part, dueWeek: s.week + 1000, willDefault: false); r.set("pj", job); r.set("held", true); recv.append(r) }
-            co.receivables = recv
+            else { var r = Receivable(amount: part, dueWeek: s.week + 1000, willDefault: false, business: co.id); r.set("pj", job); r.set("held", true); recv.append(r) }
+            s.bills.setReceivables(recv, of: co.id)
         }
         for job in ctx.retentionReleased {
-            var recv = co.receivables
+            var recv = s.bills.receivables(of: co.id)
             for k in recv.indices where recv[k].int("pj") == job && recv[k].flag("held") {
                 recv[k].raw.removeValue(forKey: "held")
                 recv[k].dueWeek = s.week + Self.defectWeeks
             }
-            co.receivables = recv
+            s.bills.setReceivables(recv, of: co.id)
         }
         for inv in acctInvoices where inv.amount > 0 {
-            var r = Receivable(amount: inv.amount, dueWeek: inv.due, willDefault: inv.bad)
+            var r = Receivable(amount: inv.amount, dueWeek: inv.due, willDefault: inv.bad, business: co.id)
             r.set("ac", inv.id); r.set("ld", inv.late)
             let who = co.value(CompanyKey.keyAccounts).array.first { $0["id"].int == inv.id }?["name"].string ?? ""
-            r.set("iv", InvoiceBook.issue(&co, week: s.week, customer: who.isEmpty ? "Business customer" : who, gross: inv.amount, tax: 0, dueWeek: inv.due,
+            r.set("iv", InvoiceBook.issue(&s.bills, business: co.id, week: s.week, customer: who.isEmpty ? "Business customer" : who, gross: inv.amount, tax: 0, dueWeek: inv.due,
                                           lines: [InvoiceBook.Line(description: "Goods and services supplied, week \(s.week + 1)", quantity: 1, net: inv.amount)]))
-            var recv = co.receivables; recv.append(r); co.receivables = recv
+            s.bills.receivables.append(r)
         }
         if invoiced > 0 && rev > 0 {
             let extra = s.random.chance(0.18) ? s.random.int(1, 4) : 0
             let t = bd.paymentTermsWeeks + extra
             let defaultOdds = 0.012 * (s.economy.demand < 0.97 ? 2 : 1)
-            var recv = co.receivables
-            var trade = Receivable(amount: max(0, jsRound(gross * invoiced - heldCredit)), dueWeek: s.week + t, willDefault: s.random.chance(defaultOdds))
+            var trade = Receivable(amount: max(0, jsRound(gross * invoiced - heldCredit)), dueWeek: s.week + t, willDefault: s.random.chance(defaultOdds), business: co.id)
             if trade.amount > 0 {
-                trade.set("iv", InvoiceBook.issue(&co, week: s.week, customer: "Trade customers", gross: trade.amount, tax: 0, dueWeek: trade.dueWeek,
+                trade.set("iv", InvoiceBook.issue(&s.bills, business: co.id, week: s.week, customer: "Trade customers", gross: trade.amount, tax: 0, dueWeek: trade.dueWeek,
                                                   lines: [InvoiceBook.Line(description: "Sales on account, week \(s.week + 1)", quantity: 1, net: trade.amount)]))
             }
-            recv.append(trade)
-            co.receivables = recv
+            s.bills.receivables.append(trade)
         }
-        if !ctx.cogsIsAccounting { co.addPayable("other", cogs) }
+        if !ctx.cogsIsAccounting { s.bills.add("other", by: co.id, cogs) }
         s.companies[i] = co
     }
 
@@ -412,11 +410,11 @@ public enum CompanyWeek {
         var lostNet = 0.0
         let w0 = World(state: s, data: data)
         var customersPaid: [(account: Int, late: Int, amount: Double)] = []
-        for r in co.receivables {
+        for r in s.bills.receivables(of: id) {
             if r.flag("held") { remaining.append(r); continue }
             if r.int("ic") != 0 { remaining.append(r); continue }
             if s.week >= r.dueWeek {
-                InvoiceBook.close(&co, number: r.str("iv"), paid: !r.willDefault, week: s.week)
+                InvoiceBook.close(&s.bills, number: r.str("iv"), paid: !r.willDefault, week: s.week)
                 if r.int("ac") != 0 && !r.willDefault { customersPaid.append((r.int("ac"), r.int("ld"), r.amount)) }
                 if !r.willDefault { received += r.amount }
                 else {
@@ -424,7 +422,7 @@ public enum CompanyWeek {
                 }
             } else { remaining.append(r) }
         }
-        co.receivables = remaining
+        s.bills.setReceivables(remaining, of: id)
         if lostNet > 0 { var b = co.activity; b.add("loss", lostNet); co.activity = b; s.books.add("loss", lostNet) }
         s.companies[i] = co
         if received != 0 { Payments.companyReceives(&s, companyID: id, amount: received, category: "rev", label: "Customer invoices paid", bookInPnL: false); MarketEvents.notePayment(&s, companyID: id, amount: received, from: "Invoiced customers") }
@@ -463,7 +461,6 @@ public enum CompanyWeek {
         StaffRoutine.weekly(&s, companyIndex: i, bd, data: data, utilisation: ctx.util)
         ManagerModel.weekly(&s, companyIndex: i, bd, data: data, revenue: ctx.rev, utilisation: ctx.util, demand: ctx.D, capacity: ctx.cap)
         co = s.companies[i]
-        co.weeksNegative = s.cash < 0 ? co.weeksNegative + 1 : 0
         co.set("unitsW", ctx.units)
         s.companies[i] = co
     }

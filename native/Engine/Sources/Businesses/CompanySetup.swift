@@ -281,8 +281,7 @@ public enum CompanySetup {
         for k in bd.knobs { knob[k.id] = .number(Double(k.defaultIndex)) }
         co.set(CompanyKey.knobs, .object(knob))
         co.priceLevel = 0; co.ownerHours = 40; co.reputation = 45; co.quality = 45; co.ownerSkill = 40
-        co.set("bid", 1); co.set(CompanyKey.premises, .null); co.set("recv", .array([]))
-        co.set("pay", .object(["wages": 0, "other": 0, "tax": 0, "rent": 0])); co.inventory = 0
+        co.set("bid", 1); co.set(CompanyKey.premises, .null); co.inventory = 0
         co.activity = ActivityFigures(); co.set(CompanyKey.modifiers, .array([]));
         co.set(CompanyKey.insurance, .object([:])); co.set(CompanyKey.flags, .object([:])); co.set(CompanyKey.tradeModel, .object([:]))
         co.set("lossCarry", 0); co.set("capital", 0); co.set("inj", 0)

@@ -129,7 +129,7 @@ public extension GameEngine {
         let sale: Double = max(0, CompanyFigures.assets(co, in: s)) * 0.55
         let loans = s.loans.filter { $0.companyID == co.id }
         let owedOnLoans: Double = loans.reduce(0.0) { $0 + $1.balance + Banking.accruedInterest(of: $1, state: s, context: ctx) }
-        let debts = owedOnLoans + CompanyFigures.billsOwed(co)
+        let debts = owedOnLoans + CompanyFigures.billsOwed(co, bills: s.bills)
         let fromAccount = jsRound(max(0, debts - sale))
         return WindUpTerms(saleValue: sale, debts: debts, fromAccount: fromAccount, toOwner: max(0, sale - debts) * co.ownership / 100,
                            refusal: fromAccount > ownerCanPay(s, ctx) + 0.5 ? insolventWindUp : nil)
@@ -152,7 +152,7 @@ public extension GameEngine {
             if interest > 0 { Payments.book(&s, companyID: co.id, category: "int", amount: interest) }
             if t.fromAccount > 0 { Payments.companyPays(&s, companyID: co.id, amount: t.fromAccount, category: nil, label: "Debts repaid at closing") }
             for l in s.loans.filter({ $0.companyID == co.id }) { Banking.close(loanID: l.id, repaid: l.balance, state: &s) }
-            s.companies[i].payables = [:]
+            s.bills.clear(business: co.id)
             if t.toOwner > 0 {
                 Payments.playerReceives(&s, t.toOwner, label: "Liquidation of \(co.name)", companyID: co.id)
             }

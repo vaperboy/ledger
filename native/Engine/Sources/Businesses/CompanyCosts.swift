@@ -44,7 +44,7 @@ public enum CompanyCosts {
         let cost = (Payroll.weeklyCost(co, country: country, sickWeek: s.week, capScale: w.inflationIndex) + commissionPay * factor) * f
         let bonus = co.num("bnPend") * factor
         if bonus != 0 { co.raw.removeValue(forKey: "bnPend") }
-        co.addPayable("wages", cost + bonus)
+        s.bills.add("wages", by: co.id, cost + bonus)
         var b = co.activity; b.add("wages", cost + bonus); co.activity = b
         s.books.add("wages", cost + bonus)
         co.lastWages = cost
@@ -67,7 +67,7 @@ public enum CompanyCosts {
         var r = co.value(CompanyKey.premises)["rent"].double * prem["m2"].double / 52
         let r27 = co.value(CompanyKey.flags)["rent27"]
         if !r27.isNull, s.week < r27["until"].int, r27["m"].double > 0 { r *= r27["m"].double }
-        co.addPayable("rent", r)
+        s.bills.add("rent", by: co.id, r)
         var b = co.activity; b.add("rent", r); co.activity = b
         s.books.add("rent", r)
         s.companies[i] = co

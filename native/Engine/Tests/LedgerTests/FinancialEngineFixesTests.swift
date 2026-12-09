@@ -39,12 +39,12 @@ final class FinancialEngineFixesTests: XCTestCase {
         var cfg = Payday.config(co, today: t)
         cfg.billShortMonths = 3
         var c1 = co; c1.set("pr29", cfg.json)
-        XCTAssertFalse(Payday.unpaidForMonths(c1, today: t), "three months short is not yet enough")
+        XCTAssertFalse(Payday.unpaidForMonths(c1, bills: e.state.bills, today: t), "three months short is not yet enough")
         cfg.billShortMonths = 4
         var c2 = co; c2.set("pr29", cfg.json)
-        XCTAssertTrue(Payday.unpaidForMonths(c2, today: t))
-        var c3 = co; c3.unpaidMonths = 6
-        XCTAssertTrue(Payday.unpaidForMonths(c3, today: t))
+        XCTAssertTrue(Payday.unpaidForMonths(c2, bills: e.state.bills, today: t))
+        var overdueBills = e.state.bills; overdueBills.unpaidMonths = 6
+        XCTAssertTrue(Payday.unpaidForMonths(co, bills: overdueBills, today: t))
     }
 
     func testProfitableButOutOfCash() throws {
@@ -57,13 +57,13 @@ final class FinancialEngineFixesTests: XCTestCase {
             b.month = [:]; b.year = [:]
             b.add("rev", 10_000_000); b.add("cogs", 2_000_000); b.add("wages", 1_000_000)
             s.companies[i].activity = b
-            s.companies[i].receivables = [Receivable(amount: 9_000_000, dueWeek: s.week + 6, willDefault: false)]
-            s.companies[i].payables = ["wages": 1e12, "other": 1e12, "rent": 1e12]
+            s.bills.setReceivables([Receivable(amount: 9_000_000, dueWeek: s.week + 6, willDefault: false, business: id)], of: id)
+            s.bills.replaceOwed(by: s.companies[i].id, with: ["wages": 1e12, "other": 1e12, "rent": 1e12])
             room = ctx.overdraftRoom(s.companies[i], s)
         }
         let before = try XCTUnwrap(e.state.company(id))
         XCTAssertGreaterThan(PeriodTotals.profit(before.activity.month), 0, "profitable on paper")
-        XCTAssertGreaterThan(before.receivables.reduce(0) { $0 + $1.amount }, 0)
+        XCTAssertGreaterThan(e.state.bills.totalReceivable(of: id), 0)
         XCTAssertEqual(e.state.cash, 0, accuracy: 1)
 
         e.update { s, data, ctx in
@@ -78,9 +78,9 @@ final class FinancialEngineFixesTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(e.state.cash, -room - 1, "never beyond the overdraft room")
         XCTAssertLessThan(e.state.cash, 0, "the account is overdrawn although the month was profitable")
         XCTAssertNotNil(Payday.config(after, today: t).lateSince, "wages are late")
-        XCTAssertGreaterThan(after.wageShortfall, 0)
-        XCTAssertGreaterThan(after.payables["wages"] ?? 0, 0, "wages are still owed")
-        XCTAssertEqual(after.receivables.count, 1, "the cash is still with the customers")
+        XCTAssertGreaterThan(e.state.bills.wageShortfall(of: id), 0)
+        XCTAssertGreaterThan(e.state.bills.owed("wages", by: id), 0, "wages are still owed")
+        XCTAssertEqual(e.state.bills.receivables(of: id).count, 1, "the cash is still with the customers")
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
     }
 }

@@ -31,7 +31,7 @@
 
 ## Decided by the owner (8 Dec 2026, follow-up)
 - Working: each stage starts straight away; the stage brief is sent as information. Stop only for a new design question.
-- Allowed without asking: tag build 18 as before-player-company, merge stage branches into engine/player-company, send TestFlight per stage, publish the same build to AltStore.
+- Allowed without asking: tag build 18 as before-player-company, merge stage branches into engine/player-company, send TestFlight per stage.
 - No tester builds during stage 1. The first tester build after stage 0 comes with stage 6.
 - Server steps are run on the owner's PC through the desktop app, not handed over as instructions.
 - Tax: tune the one income tax so a typical player pays about the same total as today. Wealth tax stays where the home country has it.
@@ -370,3 +370,6 @@ Whole project: about 130 to 190 working days of one agent. Several stages can ru
 - Insurance is optional, but required on any building that secures a loan.
 - Farms have seasons; perishable goods spoil unless stored cold.
 - Overnight helpers may commit, push and merge engine branches, start and restart helpers, run and cancel CI on engine branches, and clean the cloud workspace. Smaller points are decided within these rules and listed in the morning report.
+
+## Decided by the owner (9 Dec 2026, shipping)
+- Every time the app build is green, send it to TestFlight straight away; the screen tours, screenshots and tests run while the owner tests. Problems found go into the next build. This replaces "no tester builds until stage 6".

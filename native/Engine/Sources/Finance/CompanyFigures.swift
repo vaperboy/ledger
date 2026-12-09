@@ -19,7 +19,7 @@ public enum CompanyFigures {
         let prem = co.value(CompanyKey.premises)
         let owned = prem["owned"].bool ? prem["val"].double : 0
         let fm = co.value(CompanyKey.tradeModel)
-        return co.receivables.reduce(0) { $0 + $1.amount }
+        return s.bills.totalReceivable(of: co.id)
             + co.inventory
             + prem["dep"].double
             + equipmentBookValue(co, in: s)
@@ -34,13 +34,13 @@ public enum CompanyFigures {
         return equipmentBookValue(co, in: s) + (prem["owned"].bool ? prem["val"].double : 0) + propertyValue(co) + co.inventory + co.num("luxBV")
     }
 
-    public static func debts(_ co: Company, loans: [Loan]) -> Double {
+    public static func debts(_ co: Company, loans: [Loan], bills: PlayerBills) -> Double {
         let loanSum = loans.filter { $0.companyID == co.id }.reduce(0) { $0 + $1.balance }
-        return loanSum + billsOwed(co)
+        return loanSum + billsOwed(co, bills: bills)
     }
 
-    public static func billsOwed(_ co: Company) -> Double {
-        let p = co.payables
+    public static func billsOwed(_ co: Company, bills: PlayerBills) -> Double {
+        let p = bills.owed(by: co.id)
         let fm = co.value(CompanyKey.tradeModel)
         var total: Double = p["wages"] ?? 0
         total += p["other"] ?? 0

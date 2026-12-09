@@ -148,7 +148,7 @@ public extension GameEngine {
 
     func keyAccountInfo(_ co: Company) -> (allowed: Bool, limit: Int, accounts: [KeyAccounts.Account]) {
         guard let bd = data.catalog[co.type] else { return (false, 0, []) }
-        return (KeyAccounts.allowed(co, bd), KeyAccounts.maximum(co), KeyAccounts.accounts(co))
+        return (KeyAccounts.allowed(co, bd), KeyAccounts.maximum(co), KeyAccounts.accounts(co, bills: state.bills))
     }
 
     mutating func meetAccount(companyID: Int, accountID: Int) -> KeyAccounts.MeetResult {

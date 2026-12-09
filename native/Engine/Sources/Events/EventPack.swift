@@ -172,7 +172,7 @@ public enum EventPack {
         let kind = Weather.draw(country: co.countryCode, week: s.week, seed: s.seed, tables: data.balance.weather).kind
         let solo = co.staff.isEmpty && co.managerID == nil
         let trading = co.lastWeekUnits > 0.5 && age >= 8
-        let hasInvoices = !co.receivables.isEmpty
+        let hasInvoices = !s.bills.receivables(of: co.id).isEmpty
         let hasLoan = s.loans.contains { $0.companyID == co.id && $0.balance > 0 }
         let hasPremises = co.value(CompanyKey.premises)["m2"].double > 0
         let cooling = co.value(CompanyKey.flags)["evCool"].double > 0

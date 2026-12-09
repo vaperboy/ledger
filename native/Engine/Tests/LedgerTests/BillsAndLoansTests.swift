@@ -34,7 +34,7 @@ final class BillsAndLoansTests: XCTestCase {
         e.update { s, _, ctx in
             drain(&s, id, ctx)
             let i = s.companyIndex(id)!
-            s.companies[i].payables = ["other": 5_000_000]
+            s.bills.replaceOwed(by: s.companies[i].id, with: ["other": 5_000_000])
             cash0 = s.cash
             let t = Payday.dayNumber(week: s.week, day: s.day)
             _ = Payday.payBills(&s, i, today: t, context: ctx)
@@ -42,7 +42,7 @@ final class BillsAndLoansTests: XCTestCase {
         var co = try XCTUnwrap(e.state.company(id))
         var t = Payday.dayNumber(week: e.state.week, day: e.state.day)
         XCTAssertEqual(e.state.cash, cash0, accuracy: 1, "nothing could be paid")
-        XCTAssertEqual(co.payables["other"] ?? 0, 5_000_000, accuracy: 1, "no fee on the first miss")
+        XCTAssertEqual(e.state.bills.owed("other", by: co.id), 5_000_000, accuracy: 1, "no fee on the first miss")
         XCTAssertEqual(Payday.config(co, today: t).arrears["other"] ?? 0, 5_000_000, accuracy: 1)
         XCTAssertEqual(co.int("supCut"), 0)
 
@@ -51,7 +51,7 @@ final class BillsAndLoansTests: XCTestCase {
             _ = Payday.payBills(&s, i, today: t, context: ctx)
         }
         co = try XCTUnwrap(e.state.company(id))
-        XCTAssertEqual(co.payables["other"] ?? 0, 5_100_000, accuracy: 2, "2 % late interest on the 5 000 000 left over")
+        XCTAssertEqual(e.state.bills.owed("other", by: co.id), 5_100_000, accuracy: 2, "2 % late interest on the 5 000 000 left over")
         XCTAssertGreaterThan(co.activity.year["int"] ?? 0, 0)
         XCTAssertEqual(co.int("supCut"), 1, "second miss: stock only against cash")
         XCTAssertTrue(e.state.feedLines.contains { $0.text.hasPrefix("Late fees") }, "late fees are a report line, not a message")
@@ -70,7 +70,7 @@ final class BillsAndLoansTests: XCTestCase {
         }
         co = try XCTUnwrap(e.state.company(id))
         t = Payday.dayNumber(week: e.state.week, day: e.state.day)
-        XCTAssertLessThan(co.payables["other"] ?? 0, 1)
+        XCTAssertLessThan(e.state.bills.owed("other", by: co.id), 1)
         XCTAssertEqual(co.int("supCut"), 0)
         XCTAssertEqual(Payday.config(co, today: t).billShortMonths, 0)
         XCTAssertTrue(e.state.inbox.contains { $0.title.hasPrefix("Suppliers deliver normally") })
@@ -96,12 +96,12 @@ final class BillsAndLoansTests: XCTestCase {
             s.companies[li].status = .open
             s.companies[ti].set("prem", .object(["kind": "office", "m2": 50, "rent": 52_000, "owned": false, "val": 0, "loan": 0]))
             s.companies[ti].set("landlord", .object(["co": .number(Double(landlord)), "pid": 999]))
-            s.companies[ti].payables = [:]
+            s.bills.replaceOwed(by: s.companies[ti].id, with: [:])
             fund(&s, tenant, 50_000_000)
             let landlordCash = flow(s, landlord)
             for _ in 0..<4 { CompanyCosts.rent(&s, companyIndex: ti, data: data) }
             XCTAssertEqual(flow(s, landlord), landlordCash, accuracy: 0.5, "rent accrued, nothing received yet")
-            let owed = s.companies[ti].payables["rent"] ?? 0
+            let owed = s.bills.owed("rent", by: s.companies[ti].id)
             XCTAssertGreaterThan(owed, 0)
             let tenantCash = flow(s, tenant), account = s.cash
             let t = Payday.dayNumber(week: s.week, day: s.day)
@@ -124,11 +124,11 @@ final class BillsAndLoansTests: XCTestCase {
             s.companies[li].status = .open
             s.companies[ti].set("landlord", .object(["co": .number(Double(landlord)), "pid": 999]))
             drain(&s, tenant, ctx)
-            s.companies[ti].payables = ["rent": 2_000_000]
+            s.bills.replaceOwed(by: s.companies[ti].id, with: ["rent": 2_000_000])
             let before = flow(s, landlord)
             _ = Payday.payBills(&s, ti, today: Payday.dayNumber(week: s.week, day: s.day), context: ctx)
             XCTAssertEqual(flow(s, landlord), before, accuracy: 0.5)
-            XCTAssertEqual(s.companies[ti].payables["rent"] ?? 0, 2_000_000, accuracy: 1)
+            XCTAssertEqual(s.bills.owed("rent", by: s.companies[ti].id), 2_000_000, accuracy: 1)
         }
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
     }
@@ -186,7 +186,7 @@ final class BillsAndLoansTests: XCTestCase {
         var loanID = 0
         e.update { s, _, _ in
             let i = s.companyIndex(id)!
-            s.companies[i].payables = ["other": 40_000]
+            s.bills.replaceOwed(by: s.companies[i].id, with: ["other": 40_000])
             let things = CompanyFigures.assets(s.companies[i], in: s)
             loanID = addLoan(&s, company: id, balance: things * 10 + 1_000_000)
         }
@@ -200,7 +200,7 @@ final class BillsAndLoansTests: XCTestCase {
         XCTAssertFalse(e.state.loans.contains { $0.id == loanID }, "the loan is repaid at closing, not carried on")
         XCTAssertFalse(e.state.loans.contains { $0.name.contains("taken over") })
         XCTAssertEqual(e.state.cash, cash0 - t.fromAccount, accuracy: 1, "the account pays what the sale does not")
-        XCTAssertEqual(e.state.company(id)?.payables.values.reduce(0, +) ?? -1, 0, accuracy: 0.5, "its bills are paid too")
+        XCTAssertEqual(e.state.bills.totalOwed(by: id), 0, accuracy: 0.5, "its bills are paid too")
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
     }
 

@@ -19,11 +19,11 @@ enum Incidents {
             }
         }
         if wagesFirst, let k = s.companyIndex(companyID) {
-            let now = min(amt, LegalDebts.spare(s.companies[k], cash: s.cash))
+            let now = min(amt, LegalDebts.spare(s.companies[k], bills: s.bills, cash: s.cash))
             if now > 0 { Payments.companyPays(&s, companyID: companyID, amount: now, category: "loss", label: label) }
             let rest = jsRound(amt - now)
             if rest >= 1 {
-                s.companies[k].addPayable(LegalDebts.key, rest)
+                s.bills.add(LegalDebts.key, by: companyID, rest)
                 Payments.book(&s, companyID: companyID, category: "loss", amount: rest)
             }
             return
@@ -35,22 +35,19 @@ enum Incidents {
 public enum LegalDebts {
     public static let key = "legal"
 
-    public static func owed(_ co: Company) -> Double { co.payables[key] ?? 0 }
+    public static func owed(_ co: Company, bills: PlayerBills) -> Double { bills.owed(key, by: co.id) }
 
-    static func spare(_ co: Company, cash: Double) -> Double { max(0, cash - (co.payables["wages"] ?? 0)) }
+    static func spare(_ co: Company, bills: PlayerBills, cash: Double) -> Double { max(0, cash - bills.owed("wages", by: co.id)) }
 
     @discardableResult
     public static func settle(_ s: inout GameState, companyIndex i: Int) -> Double {
         let co = s.companies[i]
-        let owed = owed(co)
+        let owed = owed(co, bills: s.bills)
         guard owed >= 1, co.status.isLive else { return 0 }
-        let pay = jsRound(min(owed, spare(co, cash: s.cash)))
+        let pay = jsRound(min(owed, spare(co, bills: s.bills, cash: s.cash)))
         guard pay >= 1 else { return 0 }
         Payments.companyPays(&s, companyID: co.id, amount: pay, category: nil, label: "Court judgment paid")
-        var p = s.companies[i].payables
-        p[key] = max(0, owed - pay)
-        if (p[key] ?? 0) < 1 { p[key] = nil }
-        s.companies[i].payables = p
+        s.bills.settle(key, by: co.id, pay, below: 1)
         return pay
     }
 }

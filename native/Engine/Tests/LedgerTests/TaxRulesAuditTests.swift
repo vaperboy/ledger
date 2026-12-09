@@ -60,11 +60,11 @@ final class TaxRulesAuditTests: XCTestCase {
             e.update { s, data, ctx in
                 let i = s.companyIndex(id)!
                 s.companies[i].status = .open
-                s.companies[i].payables["tax"] = 1000
+                s.bills.set("tax", by: s.companies[i].id, 1000)
                 let cash0 = s.cash
                 MonthEnd.closeYear(&s, data: data, context: ctx)
                 XCTAssertEqual(s.companies[i].taxDueWeek, s.week, code)
-                XCTAssertEqual(s.companies[i].payables["tax"] ?? 0, 0, accuracy: 0.5, code)
+                XCTAssertEqual(s.bills.owed("tax", by: s.companies[i].id), 0, accuracy: 0.5, code)
                 XCTAssertFalse(s.companies[i].taxDue, code)
                 XCTAssertEqual(cash0 - s.cash, 1000, accuracy: 1, code)
             }
@@ -91,7 +91,7 @@ final class TaxRulesAuditTests: XCTestCase {
             let i = s.companyIndex(id)!
             s.companies[i].status = .open
             s.companies[i].lossCarryForward = 100_000_000
-            s.companies[i].payables["tax"] = 0
+            s.bills.set("tax", by: s.companies[i].id, 0)
             for _ in 0..<12 {
                 var bk = s.companies[i].activity; bk.month = ["rev": 20_000_000.0 / 12]; s.companies[i].activity = bk
                 MonthEnd.closeMonth(&s, companyIndex: i, data: data, context: ctx)

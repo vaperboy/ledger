@@ -11,11 +11,10 @@ public enum Failure {
         let co = s.companies[i]
         let cur = context.homeCurrency(s)
         let assets = max(0, CompanyFigures.assets(co, in: s)) * 0.45
-        let p = co.payables
         let ownLoans = s.loans.filter { $0.companyID == co.id }
         let loanBalance = ownLoans.reduce(0) { $0 + $1.balance }
         let borrowedHeld = ClawBack.borrowedStillHeld(s, co)
-        let debts: Double = loanBalance + CompanyFigures.billsOwed(co)
+        let debts: Double = loanBalance + CompanyFigures.billsOwed(co, bills: s.bills)
         var personalHit = 0.0
         var pool = assets
         var unpaid: [Int: Double] = [:]
@@ -61,6 +60,7 @@ public enum Failure {
         EquipmentMarket.endAllLeases(&s, companyIndex: i)
         s.releaseEquipmentAndVehicles(of: s.companies[i].id)
         s.companies[i].status = .bust
+        s.bills.clear(business: co.id)
         guard announce else { return personalHit }
         s.stats.bankruptcies += 1
         s.credit = clamp(s.credit - 14, 0, 100)
@@ -98,7 +98,7 @@ public enum Failure {
             let covered = Valuation.canCoverDebts(s, trades: data.catalog)
             var reason: String?
             if !covered && running.contains(where: { $0.int("loanCall") > 0 && s.week >= $0.int("loanCall") }) { reason = "loan" }
-            else if !covered && s.cash < 0 && running.contains(where: { Payday.unpaidForMonths($0, today: today) }) { reason = "unpaid" }
+            else if !covered && s.cash < 0 && running.contains(where: { Payday.unpaidForMonths($0, bills: s.bills, today: today) }) { reason = "unpaid" }
             else if L.contains(where: { insolvent.contains($0.id) }) { reason = "insolvent" }
             if let r = reason { chainBankrupt(&s, chainID: ch["id"].int, reason: r, data: data, context: context) }
         }

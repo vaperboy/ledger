@@ -8,7 +8,7 @@ public enum ClawBack {
     public static let repayMonths = 36
 
     static func mark(_ r: inout ActivityMonth, _ co: Company, state s: GameState) {
-        r.set("insol", CompanyFigures.debts(co, loans: s.loans) > max(0, CompanyFigures.assets(co, in: s)) + 0.5)
+        r.set("insol", CompanyFigures.debts(co, loans: s.loans, bills: s.bills) > max(0, CompanyFigures.assets(co, in: s)) + 0.5)
     }
 
     public static func takenOut(_ s: GameState, _ co: Company) -> Double {

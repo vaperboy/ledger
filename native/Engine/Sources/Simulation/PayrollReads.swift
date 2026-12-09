@@ -20,9 +20,9 @@ public extension GameEngine {
         let t = Payday.dayNumber(week: state.week, day: state.day)
         return state.liveCompanies.compactMap { co -> PayrollAlert? in
             let cfg = Payday.config(co, today: t)
-            let owed = co.payables["wages"] ?? 0
+            let owed = state.bills.owed("wages", by: co.id)
             guard cfg.lateSince != nil, owed >= 1 else { return nil }
-            return PayrollAlert(companyID: co.id, companyName: co.name, amount: max(owed, co.wageShortfall),
+            return PayrollAlert(companyID: co.id, companyName: co.name, amount: max(owed, state.bills.wageShortfall(of: co.id)),
                                 dateText: Payday.dateText(Payday.nextPay(co, config: cfg, today: t)),
                                 reason: "Your account did not cover it.", isLate: true)
         }

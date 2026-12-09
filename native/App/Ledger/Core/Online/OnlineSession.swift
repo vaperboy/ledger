@@ -473,7 +473,7 @@ final class OnlineSession {
         for m in e.marketPositions() { if let x = m.priceIndex { prices[m.companyID] = x } }
         return e.state.companies.filter { $0.status == .open }.prefix(12).map { (co: Company) -> OnlineCompany in
             let health: OnlineCompanyHealth
-            if co.weeksNegative >= 4 { health = .struggling }
+            if e.state.bills.weeksNegative >= 4 { health = .struggling }
             else if let opened = co.openedWeek, week - opened < 8 { health = .new }
             else if co.reputation >= 70 { health = .thriving }
             else if co.reputation >= 55 { health = .growing }

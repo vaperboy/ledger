@@ -28,8 +28,8 @@ final class EarlyPaymentTests: XCTestCase {
         XCTAssertEqual(paid, o.amount, accuracy: 1)
         let co = e.state.company(id)!
         XCTAssertEqual(e.state.cash, cash0 - paid, accuracy: 1, "charged once")
-        XCTAssertLessThan(co.payables["rent"] ?? 0, 1)
-        XCTAssertLessThan(co.payables["other"] ?? 0, 1)
+        XCTAssertLessThan(e.state.bills.owed("rent", by: co.id), 1)
+        XCTAssertLessThan(e.state.bills.owed("other", by: co.id), 1)
         XCTAssertGreaterThan(AccountingLedger.rows(e.state, businessID: id).count, tx0)
         XCTAssertNil(obligation(e, id, "bills"), "nothing left to pay on the date")
         var again = (paid: 1.0, short: 1.0)
@@ -52,7 +52,7 @@ final class EarlyPaymentTests: XCTestCase {
         XCTAssertEqual(e.payObligationNow(o), .paid(amount: 120_000))
         XCTAssertEqual(e.state.cash, cash0 - 120_000, accuracy: 0.01)
         XCTAssertTrue(SupplyTerms.invoices(e.state, buyer: id).isEmpty)
-        XCTAssertLessThan(e.state.company(id)!.payables["inv"] ?? 0, 1)
+        XCTAssertLessThan(e.state.bills.owed("inv", by: id), 1)
         let cash1 = e.state.cash
         e.update { s, d, ctx in s.week += 4; SupplyTerms.weekly(&s, data: d, context: ctx) }
         XCTAssertEqual(e.state.cash, cash1, accuracy: 0.01, "not charged a second time")
@@ -63,7 +63,7 @@ final class EarlyPaymentTests: XCTestCase {
         let amount = 800_000.0
         e.update { s, _, _ in
             let i = s.companyIndex(id)!
-            s.companies[i].payables["tax"] = amount
+            s.bills.set("tax", by: s.companies[i].id, amount)
             s.companies[i].taxPrevYear = amount
             s.companies[i].taxDue = true
             s.companies[i].taxDueWeek = s.week + 6
@@ -74,7 +74,7 @@ final class EarlyPaymentTests: XCTestCase {
         XCTAssertEqual(e.state.cash, cash0 - amount, accuracy: 0.01)
         XCTAssertEqual(e.state.stats.taxPaid, paid0 + amount, accuracy: 0.01)
         XCTAssertFalse(e.state.company(id)!.taxDue)
-        XCTAssertLessThan(e.state.company(id)!.payables["tax"] ?? 0, 1)
+        XCTAssertLessThan(e.state.bills.owed("tax", by: id), 1)
         XCTAssertNil(obligation(e, id, "ctax"))
         let cash1 = e.state.cash
         var left = -1.0

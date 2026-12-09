@@ -125,7 +125,7 @@ extension UsedCarDealer {
         books.add("cogs", hold)
         s.books.add("cogs", hold)
         co.activity = books
-        co.addPayable("other", hold)
+        s.bills.add("other", by: co.id, hold)
         co.set("ucg", .number(gross))
         s.companies[i] = co
         DealerAddons.weekly(&s, companyIndex: i, data: data)

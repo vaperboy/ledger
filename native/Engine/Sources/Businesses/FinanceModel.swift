@@ -110,7 +110,7 @@ public enum FinanceModel {
         fm["premW"] = .number(prem)
         fm["lossR"] = .number(lr)
         let annual = prem * 52 + 1
-        let sol = (s.cash - (co.payables["other"] ?? 0)) / (annual * 0.4)
+        let sol = (s.cash - s.bills.owed("other", by: co.id)) / (annual * 0.4)
         fm["sol"] = .number(sol)
         fm["assets"] = 0
         fm["cover"] = .number(cover)
