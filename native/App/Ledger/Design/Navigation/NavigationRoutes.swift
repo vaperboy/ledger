@@ -139,7 +139,7 @@ extension GameStore {
         let live: [Company] = e.state.companies.filter { $0.status.isLive }
         let pick: Company?
         switch link {
-        case "hire": pick = live.min { (a: Company, b: Company) -> Bool in a.staff.count < b.staff.count }
+        case "hire": pick = live.min { (a: Company, b: Company) -> Bool in e.state.staff(of: a).count < e.state.staff(of: b).count }
         case "marketing": pick = live.min { (a: Company, b: Company) -> Bool in a.awareness < b.awareness }
         case "money": pick = live.first
         case "sales", "customers", "management": pick = live.min { (a: Company, b: Company) -> Bool in a.reputation < b.reputation }

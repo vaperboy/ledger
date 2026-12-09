@@ -48,7 +48,8 @@ final class SaveRoundTripTests: XCTestCase {
     }
 
     func testTypedAccessors() throws {
-        let state = try JSONDecoder().decode(GameState.self, from: try loadRaw("save_cafe_week15"))
+        var state = try JSONDecoder().decode(GameState.self, from: try loadRaw("save_cafe_week15"))
+        state.adoptingGoldenStaff()
         let co = state.companies[0]
         XCTAssertEqual(co.name, "Test Cafe")
         XCTAssertEqual(co.status, .open)

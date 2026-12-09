@@ -25,7 +25,7 @@ struct EntityOverviewSummary: ScreenSummary {
         var revenue: Double = 0
         var profit: Double = 0
         for c in cos {
-            staff += c.staff.count + (c.managerID != nil ? 1 : 0)
+            staff += e.state.staff(of: c).count + (c.managerID != nil ? 1 : 0)
             if c.status == .open { open += 1 }
             if e.isFranchisor(companyID: c.id) { franchised += e.franchiseSystem(companyID: c.id)["units"].array.count }
             let f = e.financeOverview(companyID: c.id)

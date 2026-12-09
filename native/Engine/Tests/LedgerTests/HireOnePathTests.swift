@@ -123,7 +123,7 @@ final class HireOnePathTests: XCTestCase {
             if text.contains("StaffMember(raw") { creators.append(url.lastPathComponent) }
             if text.contains("mutating func hire(personID") { engineHires.append(url.lastPathComponent) }
         }
-        XCTAssertEqual(creators, ["Hiring.swift"], "a staff record from a candidate is made in Hiring.hire only")
+        XCTAssertEqual(creators, ["Hiring.swift", "GameState+StaffContracts.swift"], "a staff record from a candidate is made in Hiring.hire only; the contract store writes manager and main office records")
         XCTAssertEqual(engineHires, ["MiscActions.swift"], "GameEngine has one hire(personID:) and it passes terms through")
     }
 }

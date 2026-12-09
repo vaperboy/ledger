@@ -11,6 +11,7 @@ final class FinanceDifferentialTests: XCTestCase {
         var s = try JSONDecoder().decode(GameState.self, from: Data(contentsOf: url))
         Golden.seedBills(&s, fromOldCompanies: try Golden.load(name)["cos"].array)
         s.adoptingGoldenEquipment()
+        s.adoptingGoldenStaff()
         let cat = try TradeCatalog.bundled()
         return (s, FinanceContext(countries: try CountryBook.bundled(), trades: cat), cat)
     }

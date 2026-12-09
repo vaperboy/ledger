@@ -27,7 +27,7 @@ struct ContractTalkInput: Equatable {
         let talk = e.contractTalk(personID: personID)
         i.topic = startTopic ?? talk?.proposal.topic ?? .payRise
         if !e.staffTermsUnlocked(companyID: companyID), isExtra(i.topic), talk?.proposal.topic != i.topic { i.topic = .payRise }
-        if let m = co.staff.first(where: { $0.id == personID }) { i.hours = m.weeklyHours ?? 30 }
+        if let m = e.state.staff(of: co).first(where: { $0.id == personID }) { i.hours = m.weeklyHours ?? 30 }
         if let c = e.employmentContract(companyID: companyID, personID: personID) { i.workPercent = max(10, min(100, c.workingPercent.rounded())) }
         if let t = talk {
             if t.proposal.topic == .payRise { i.percent = max(0.005, t.proposal.amount) }
@@ -46,7 +46,7 @@ struct ContractTalkInput: Equatable {
         choice = options.first?.id ?? ""
         if t == .promotion, let ask = options.first?.amount { pay = ask }
         if t == .bonus, let co = e.state.company(companyID) {
-            rate = co.managerID == personID ? max(0.05, co.managerProfitBonus) : max(0.02, co.staff.first { $0.id == personID }?.commissionRate ?? 0.05)
+            rate = co.managerID == personID ? max(0.05, e.state.managerProfitShare(ofBusiness: co.id)) : max(0.02, e.state.staff(of: co).first { $0.id == personID }?.commissionRate ?? 0.05)
         }
     }
 
@@ -169,11 +169,11 @@ struct ContractTalkSummary: ScreenSummary {
         var r = ContractTalkSummary()
         r.input = input
         guard let co = e.state.company(companyID), let n = e.state.people[personID],
-              co.managerID == personID || co.staff.contains(where: { $0.id == personID }) else { return r }
+              co.managerID == personID || e.state.staff(of: co).contains(where: { $0.id == personID }) else { return r }
         r.isEmployee = true
         let cur = e.currency(for: co)
         let isManager = co.managerID == personID
-        let m = co.staff.first { $0.id == personID }
+        let m = e.state.staff(of: co).first { $0.id == personID }
         r.isManager = isManager
         r.name = n.name
         r.firstName = n.name.split(separator: " ").first.map(String.init) ?? n.name
@@ -183,7 +183,7 @@ struct ContractTalkSummary: ScreenSummary {
         r.currencyCode = cur.country.currencyCode
         r.symbol = cur.country.currencySymbol
         r.rate = cur.rate
-        r.pay = isManager ? co.managerMonthlyWage : (m?.monthlyWage ?? 0)
+        r.pay = isManager ? e.state.managerWage(ofBusiness: co.id) : (m?.monthlyWage ?? 0)
         r.payNow = cur.short(r.pay)
         r.hoursNow = m?.weeklyHours ?? 0
         r.hoursLine = m?.weeklyHours.map { "\(Int(saturating: $0.rounded())) h a week" } ?? ""

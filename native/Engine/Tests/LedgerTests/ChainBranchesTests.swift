@@ -65,7 +65,9 @@ final class ChainBranchesTests: XCTestCase {
         guard case .success(let done) = e.sellBranch(storeID: b) else { return XCTFail("not sold") }
         XCTAssertEqual(done.price, q.price)
         XCTAssertEqual(e.state.company(b).flatMap { ChainBranches.ending($0) }, "sold")
-        for id in staff { XCTAssertEqual(e.state.people[id]?.employerID, 0, "the staff go with the business") }
+        XCTAssertEqual(Set(e.state.staff(ofBusiness: a).map { $0.id }).intersection(staff), Set(staff), "the contracts move to the buyer")
+        XCTAssertTrue(e.state.staff(ofBusiness: b).isEmpty)
+        for id in staff { XCTAssertEqual(e.state.people[id]?.employerID, a, "the staff work for the buyer") }
         XCTAssertTrue(AccountingLedger.rows(e.state, businessID: a).contains { $0.label.hasPrefix("Sale of") && abs($0.amount - q.price) < 1 }, "the price goes to the chain")
         XCTAssertEqual(e.state.personalFlow, me0, accuracy: 0.5, "the owner is not paid personally")
         XCTAssertEqual(e.state.cash - cash0, q.price, accuracy: 1, "the price lands in the one account once")

@@ -300,7 +300,9 @@ final class ManagerHiringTests: XCTestCase {
         e.update { s, _, _ in
             guard let i = s.companyIndex(id) else { return }
             s.companies[i].activityHistory = (1...3).map { ActivityMonth(monthIndex: $0, revenue: 300_000, profit: 100_000, retained: 0) }
-            while s[staffAt: i].count < 4 { s[staffAt: i].append(s[staffAt: i][0]) }
+            var team = s[staffAt: i]
+            while team.count < 4 { var m = team[0]; m.id = 900_000 + team.count; team.append(m) }
+            s[staffAt: i] = team
         }
         XCTAssertNil(e.managerWarning(companyID: id), "a company with a team is not warned")
     }

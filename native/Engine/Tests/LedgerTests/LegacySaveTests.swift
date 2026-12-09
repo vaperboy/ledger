@@ -95,12 +95,13 @@ final class LegacySaveTests: XCTestCase {
     func testAnOldFinanceManagerInTheMainOfficeIsLetGo() throws {
         let e = try ChainsTests.engine("UK")
         let loaded = try oldSave(e) { o in
-            o["office"] = .object(["tier": "home", "since": 0, "staff": .array([
-                .object(["id": 5_001, "role": "fin", "name": "A", "wage": 100]),
-                .object(["id": 5_002, "role": "strat", "name": "B", "wage": 100])
-            ])])
+            o["office"] = .object(["tier": "home", "since": 0])
+            let owner = "p:" + e.state.player.name
+            o["hold"] = .array([
+                .object(["k": "employmentContract", "id": 5_001, "o": .string(owner), "d": .object(["id": 5_001, "role": "fin", "name": "A", "wage": 100])]),
+                .object(["k": "employmentContract", "id": 5_002, "o": .string(owner), "d": .object(["id": 5_002, "role": "strat", "name": "B", "wage": 100])])
+            ])
         }
-        let roles = (loaded.rest["office"]?["staff"].array ?? []).map { $0["role"].string }
-        XCTAssertEqual(roles, ["strat"])
+        XCTAssertEqual(loaded.headOfficeStaff().map { $0.role }, ["strat"])
     }
 }

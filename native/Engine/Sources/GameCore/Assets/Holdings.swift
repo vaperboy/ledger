@@ -1,31 +1,42 @@
 public struct Holdings: Equatable, Sendable {
     public private(set) var records: [HoldingRecord] = []
+    private var positions: [AssetRef: Int] = [:]
+    private var usersByBusiness: [Int: [Int]] = [:]
 
     public init() {}
 
     public init(records: [HoldingRecord]) {
         self.records = records
+        reindex()
     }
 
     public var isEmpty: Bool { records.isEmpty }
 
     public func record(_ ref: AssetRef) -> HoldingRecord? {
-        records.first { $0.ref == ref }
+        positions[ref].map { records[$0] }
     }
 
     public func contains(_ ref: AssetRef) -> Bool {
-        record(ref) != nil
+        positions[ref] != nil
+    }
+
+    func usedRecords(by businessID: Int) -> [HoldingRecord] {
+        (usersByBusiness[businessID] ?? []).map { records[$0] }
     }
 
     public mutating func add(_ record: HoldingRecord) throws {
         guard !contains(record.ref) else { throw HoldingsError.alreadyHeld(record.ref) }
         records.append(record)
+        positions[record.ref] = records.count - 1
+        if let business = record.usedBy { usersByBusiness[business, default: []].append(records.count - 1) }
     }
 
     @discardableResult
     public mutating func remove(_ ref: AssetRef) throws -> HoldingRecord {
-        guard let index = records.firstIndex(where: { $0.ref == ref }) else { throw HoldingsError.unknownAsset(ref) }
-        return records.remove(at: index)
+        guard let index = positions[ref] else { throw HoldingsError.unknownAsset(ref) }
+        let removed = records.remove(at: index)
+        reindex()
+        return removed
     }
 
     public mutating func transfer(_ ref: AssetRef, to owner: OwnerRef) throws {
@@ -48,7 +59,18 @@ public struct Holdings: Equatable, Sendable {
     }
 
     private mutating func update(_ ref: AssetRef, _ change: (inout HoldingRecord) -> Void) throws {
-        guard let index = records.firstIndex(where: { $0.ref == ref }) else { throw HoldingsError.unknownAsset(ref) }
+        guard let index = positions[ref] else { throw HoldingsError.unknownAsset(ref) }
+        let before = records[index].usedBy
         change(&records[index])
+        if records[index].usedBy != before { reindex() }
+    }
+
+    private mutating func reindex() {
+        positions.removeAll(keepingCapacity: true)
+        usersByBusiness.removeAll(keepingCapacity: true)
+        for (i, r) in records.enumerated() {
+            positions[r.ref] = i
+            if let business = r.usedBy { usersByBusiness[business, default: []].append(i) }
+        }
     }
 }

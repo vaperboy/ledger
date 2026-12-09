@@ -44,13 +44,13 @@ enum MBPeopleJoinEvents {
             faces.remove(at: i)
         }
         faces = Array(faces.prefix(5))
-        let countAfter = co.staff.count + (co.managerID == nil ? 0 : 1)
-        let wageAfter = co.staff.reduce(0) { $0 + $1.monthlyWage } + (co.managerID == nil ? 0 : co.managerMonthlyWage)
+        let countAfter = ctx.engine.state.staff(of: co).count + (co.managerID == nil ? 0 : 1)
+        let wageAfter = ctx.engine.state.staff(of: co).reduce(0) { $0 + $1.monthlyWage } + (co.managerID == nil ? 0 : ctx.engine.state.managerWage(ofBusiness: co.id))
         let newcomerWage: Double
         if let pid, pid == co.managerID {
-            newcomerWage = co.managerMonthlyWage
+            newcomerWage = ctx.engine.state.managerWage(ofBusiness: co.id)
         } else {
-            newcomerWage = co.staff.first { $0.id == pid }?.monthlyWage ?? 0
+            newcomerWage = ctx.engine.state.staff(of: co).first { $0.id == pid }?.monthlyWage ?? 0
         }
         return MBTeamStrip(
             faces: faces,

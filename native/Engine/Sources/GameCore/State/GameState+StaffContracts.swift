@@ -2,14 +2,11 @@ import Foundation
 
 extension GameState {
     private func contracts(ofBusiness businessID: Int?) -> [HoldingRecord] {
-        holdings.records.filter { $0.ref.kind == .employmentContract && $0.owner == playerOwner && $0.usedBy == businessID }
+        guard let businessID else { return holdings.records.filter { $0.ref.kind == .employmentContract && $0.owner == playerOwner && $0.usedBy == nil } }
+        return holdings.used(by: businessID, kind: .employmentContract).filter { $0.owner == playerOwner }
     }
 
-    private func member(_ record: HoldingRecord) -> StaffMember {
-        var m = StaffMember(raw: record.detail)
-        m.id = record.ref.id
-        return m
-    }
+    private func member(_ record: HoldingRecord) -> StaffMember { StaffMember(raw: record.detail) }
 
     public func staff(ofBusiness businessID: Int) -> [StaffMember] {
         contracts(ofBusiness: businessID).map(member).filter { !$0.isManager }

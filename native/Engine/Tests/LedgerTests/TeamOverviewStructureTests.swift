@@ -18,7 +18,7 @@ final class TeamOverviewStructureTests: XCTestCase {
         var done = false
         e.update { s, _, _ in
             guard let i = s.companyIndex(id), let first = s[staffAt: i].first else { return }
-            s[staffAt: i] = Array(repeating: first, count: n); done = true
+            s[staffAt: i] = (0..<n).map { k in var m = first; m.id = 800_000 + id * 100 + k; return m }; done = true
         }
         if !done { throw SetupFailure("trade starts with no staff") }
     }
