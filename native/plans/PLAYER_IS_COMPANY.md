@@ -356,3 +356,8 @@ Whole project: about 130 to 190 working days of one agent. Several stages can ru
 15. **Existing content.** Gold, cosmetics, season pass, store and auctions stay as they are? (This audit assumes yes: they do not touch company money.)
 16. **Fresh start.** One reset for everyone, one release, no old saves. Is any of the player's profile (level, gold, cosmetics) kept? (Account-level data is separate from the game save and can be kept.)
 17. **Launch size.** The audit estimates 130 to 190 days of one agent. Is it one big release at the end, or releases at the cut points in section E (after stage 6 and after stage 7)?
+
+## Decided by the owner (9 Dec 2026, working speed)
+- Run as many helpers at once as the work allows, provided no two of them code the same part.
+- Never queue CI runs: when a newer push contains everything an older run is checking, cancel the older run.
+- An hourly check restarts any helper that a server restart stopped.

@@ -5,7 +5,7 @@ let package = Package(
     name: "LedgerEngine",
     platforms: [.iOS(.v17), .macOS(.v14)],
     products: [
-        .library(name: "LedgerEngine", targets: ["GameCore", "Countries", "Employees", "Finance", "Businesses", "Investments", "Events", "SaveSystem", "Simulation", "OnlineLogic"]),
+        .library(name: "LedgerEngine", targets: ["GameCore", "Countries", "Employees", "Finance", "Businesses", "Investments", "Events", "SaveSystem", "Simulation", "OnlineLogic", "Property", "Production", "PlayerMarket"]),
     ],
     targets: [
         .target(name: "GameCore"),
@@ -17,10 +17,13 @@ let package = Package(
         .target(name: "Investments", dependencies: ["GameCore", "Countries", "Finance"]),
         .target(name: "Events", dependencies: ["GameCore", "Countries", "Finance", "Businesses"], resources: [.copy("Resources")]),
         .target(name: "SaveSystem", dependencies: ["GameCore", "Countries", "Finance", "Businesses"]),
+        .target(name: "Property", dependencies: ["GameCore", "Countries"]),
+        .target(name: "Production", dependencies: ["GameCore"]),
+        .target(name: "PlayerMarket", dependencies: ["GameCore", "Countries"]),
         .target(name: "Simulation", dependencies: ["GameCore", "Countries", "Employees", "Finance", "Businesses", "Investments", "Events", "SaveSystem"], resources: [.copy("Resources")]),
         .testTarget(
             name: "LedgerTests",
-            dependencies: ["GameCore", "Countries", "Employees", "Finance", "Businesses", "Investments", "Events", "SaveSystem", "Simulation", "OnlineLogic"],
+            dependencies: ["GameCore", "Countries", "Employees", "Finance", "Businesses", "Investments", "Events", "SaveSystem", "Simulation", "OnlineLogic", "Property", "Production", "PlayerMarket"],
             resources: [.copy("Golden")]
         ),
     ]
