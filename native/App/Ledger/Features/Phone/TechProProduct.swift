@@ -197,7 +197,7 @@ struct TechProItemSummary: ScreenSummary {
                                   name: need.name, kindLine: kind, ownedLine: ownedLine, ownedState: short ? .tight : (have > 0 ? .ok : .closed),
                                   dealLine: need.dealPercent > 0 ? "\(need.dealLabel): up to \(need.dealPercent)% off, already in the prices" : "",
                                   suppliers: suppliers, chosenKey: key, chosen: picked, modes: modes, mode: current, buyTitle: buyTitle, one: one, quantity: qty,
-                                  canFinance: canFinance, finance: finance && canFinance, plans: plans, plansNote: need.subscription ? "Priced by users: you have \(EquipmentMarket.users(co))." : "",
+                                  canFinance: canFinance, finance: finance && canFinance, plans: plans, plansNote: need.subscription ? "Priced by users: you have \(EquipmentMarket.users(e.state, co))." : "",
                                   facts: facts, listings: listings, softOffers: soft, purchase: purchase, addTitle: lease ? "Add lease" : "Add to basket",
                                   addBlocked: (purchase?.ok ?? true) ? nil : "Not on offer now.", equipmentID: equipmentID)
     }
