@@ -12,7 +12,7 @@ final class ProductionLineTests: XCTestCase {
         XCTAssertEqual(e.startProductionLine(building: house, recipeID: "extract-grain").failure, .notAProductionBuilding)
         let farm = BuildTestSupport.addBuilding(&e, kind: .farm)
         XCTAssertEqual(e.startProductionLine(building: farm, recipeID: "extract-grain").failure, .needsBusiness)
-        let company = ChainsTests.start(&e, "cafe")
+        let company = ScenarioTests.start(&e, "cafe")
         try e.assignBusiness(building: farm, businessID: company).get()
         XCTAssertEqual(e.startProductionLine(building: farm, recipeID: "no-such-recipe").failure, .unknownRecipe)
         let factory = BuildTestSupport.addBuilding(&e, kind: .factory)
@@ -131,5 +131,25 @@ final class ProductionLineTests: XCTestCase {
         XCTAssertFalse(bread.isEmpty)
         let flourPrice = BuildTestSupport.rules(e).production.good(GoodID(rawValue: "flour"))!.basePrice
         XCTAssertGreaterThan(bread[0].unitCost, flourPrice * 1000 / 1600 * 0.99, "bread costs at least its flour")
+    }
+}
+
+final class ProductionWorkerLeavesTests: XCTestCase {
+    func testWhenAWorkerLeavesTheLineKeepsRunningWithFewerAndThePlayerGetsANotice() throws {
+        var e = try BuildTestSupport.engine()
+        let setup = try ProductionTestSupport.setup(&e)
+        let line = try ProductionTestSupport.runLine(&e, recipe: "extract-grain", in: setup.farm, machine: .harvester, workers: 4, company: setup.company)
+        BuildTestSupport.week(&e)
+        let full = try XCTUnwrap(e.state.productionLine(line))
+        XCTAssertEqual(full.workerCount, 4)
+        let leaver = e.state.staff(ofBusiness: setup.company).first { $0.int("ln") == line }!.id
+        e.update { s, _, _ in s.endContract(ofPerson: leaver) }
+        let grain = ProductionTestSupport.stock(e, "grain", in: setup.farm)
+        BuildTestSupport.week(&e)
+        let after = try XCTUnwrap(e.state.productionLine(line))
+        XCTAssertEqual(after.workerCount, 3)
+        XCTAssertGreaterThan(after.lastBatches, 0, "still running")
+        XCTAssertGreaterThan(ProductionTestSupport.stock(e, "grain", in: setup.farm), grain * 0.9)
+        XCTAssertTrue((e.state.rest[StateKey.weekReport]?["ev"].array ?? []).contains { $0["t"].string.contains("A worker left the farm") })
     }
 }

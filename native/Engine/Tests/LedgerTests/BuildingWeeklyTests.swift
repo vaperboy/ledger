@@ -124,7 +124,7 @@ final class BuildingWeeklyTests: XCTestCase {
 
     func testABuildingOfAClosedBusinessIsEmptyAgainNextWeek() throws {
         var e = try BuildTestSupport.engine()
-        let company = ChainsTests.start(&e, "cafe")
+        let company = ScenarioTests.start(&e, "cafe")
         let farm = BuildTestSupport.addBuilding(&e, kind: .farm)
         try e.assignBusiness(building: farm, businessID: company).get()
         XCTAssertEqual(e.state.businessUsing(farm), company)

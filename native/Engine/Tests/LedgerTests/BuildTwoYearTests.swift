@@ -24,7 +24,7 @@ final class BuildTwoYearTests: XCTestCase {
 
     func testTwoYearsOfAHouseBuiltByYourselfAFactoryBuiltByAProjectManagerAndABreadChainWithTheMoneyAddingUp() throws {
         var e = try BuildTestSupport.engine(seed: 5)
-        let company = ChainsTests.start(&e, "cafe")
+        let company = ScenarioTests.start(&e, "cafe")
         let city = BuildTestSupport.cityID(e)
         let tuning = BuildTestSupport.rules(e).property
 
@@ -45,7 +45,7 @@ final class BuildTwoYearTests: XCTestCase {
         var maxStock = 0.0
 
         for _ in 0..<104 {
-            ChainsTests.play(&e, days: 7)
+            ScenarioTests.play(&e, days: 7)
             let built = e.state.buildingsOwned()
             if !houseHandled, let house = built.first(where: { $0.kind == .house }) {
                 houseHandled = true

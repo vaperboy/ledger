@@ -12,7 +12,7 @@ extension BuildRules {
         guard let recipe = production.recipe(recipeID) else { return .failure(.unknownRecipe) }
         guard !recipe.isExtraction || building.kind == .farm else { return .failure(.notAllowedHere) }
         let id = s.makeID()
-        s.productionLines += [ProductionLineRecord(id: id, building: buildingRef.id, recipeID: recipeID, lastBatches: 0, lastLimit: .noMachines)]
+        s.productionLines += [ProductionLineRecord(id: id, building: buildingRef.id, recipeID: recipeID, lastBatches: 0, lastLimit: .noMachines, workerCount: 0)]
         return .success(id)
     }
 
@@ -59,6 +59,8 @@ extension BuildRules {
         let sale = quantity.map { TownWholesale.buyLeftovers(good: good, quantity: $0, from: warehouse, catalogue: production) } ?? TownWholesale.buyAllLeftovers(good: good, from: warehouse, catalogue: production)
         s.store(sale.warehouse)
         Payments.playerReceives(&s, sale.revenue, label: "Leftovers sold to the town")
+        s.books.add("rev", sale.revenue)
+        s.books.add("cogs", sale.costOfGoods)
         return .success(sale.revenue)
     }
 

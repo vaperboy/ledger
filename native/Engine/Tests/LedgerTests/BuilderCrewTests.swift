@@ -18,7 +18,7 @@ final class BuilderCrewTests: XCTestCase {
     func testBuildersAreNotMovedToABusinessWithTheHeadOfficeStaff() throws {
         var e = try BuildTestSupport.engine()
         _ = BuildTestSupport.hireBuilders(&e, count: 2)
-        let company = ChainsTests.start(&e, "cafe")
+        let company = ScenarioTests.start(&e, "cafe")
         e.update { s, _, _ in s.moveHeadOfficeStaff(toBusiness: company) }
         XCTAssertEqual(e.state.builderCrew().count, 2)
         XCTAssertTrue(e.state.builderCrew().allSatisfy { e.state.contractBusiness(ofPerson: $0.id) == nil })

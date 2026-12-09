@@ -9,6 +9,7 @@ public struct ProductionLineRecord: Codable, Equatable, Sendable, Identifiable {
     public var recipeID: String
     public var lastBatches: Int
     public var lastLimit: ProductionLimit
+    public var workerCount: Int
 
     public var buildingRef: AssetRef { AssetRef(kind: .building, id: building) }
 }

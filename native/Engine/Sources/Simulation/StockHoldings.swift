@@ -5,8 +5,8 @@ import Production
 
 enum StockDetail {
     static let good = "sg"
-    static let quantity = "sq"
-    static let unitCost = "su"
+    static let quantity = "quantity"
+    static let unitCost = "unitCost"
     static let week = "sw"
     static let warehouse = "sh"
     static let value = BuildingDetail.value
@@ -55,6 +55,12 @@ extension GameState {
     func yardWarehouse() -> Warehouse {
         let ref = AssetRef(kind: .building, id: Self.yardID)
         return Warehouse(owner: playerOwner, building: ref, capacity: .infinity, lots: stockLots(in: ref), nextLotID: nextID + 1)
+    }
+
+    mutating func moveLotsToYard(from building: AssetRef) {
+        for r in holdings.held(by: playerOwner, kind: .stockLot) where stockLot(r)?.warehouse == building.id {
+            setBuildingDetail(r.ref, StockDetail.warehouse, .number(Double(Self.yardID)))
+        }
     }
 
     mutating func store(_ warehouse: Warehouse) {

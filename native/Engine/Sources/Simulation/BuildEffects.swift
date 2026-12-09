@@ -35,14 +35,27 @@ enum BuildEffects {
     static func apply(_ effects: [PropertyEffect], to s: inout GameState, name: String) {
         for effect in effects {
             switch effect {
-            case .pay(let amount, let category): Payments.playerPays(&s, amount, label: label(category))
-            case .receive(let amount, let category): Payments.playerReceives(&s, amount, label: label(category))
+            case .pay(let amount, let category):
+                Payments.playerPays(&s, amount, label: label(category))
+                book(&s, category, amount)
+            case .receive(let amount, let category):
+                Payments.playerReceives(&s, amount, label: label(category))
+                book(&s, category, -amount)
             case .purchaseGoods(_, _, let cost): Payments.playerPays(&s, cost, label: label(.constructionMaterials))
             case .needGoods: break
             case .notice(let notice):
                 let m = message(notice.kind, name: name)
                 s.note(m.text, tone: m.tone)
             }
+        }
+    }
+
+    static func book(_ s: inout GameState, _ category: PropertyMoneyCategory, _ amount: Double) {
+        switch category {
+        case .rentIncome: s.books.add("rev", -amount)
+        case .insurancePremium: s.books.add("ins", amount)
+        case .upkeep, .repair, .insuranceClaim: s.books.add("oth", amount)
+        case .plotPurchase, .permitFee, .constructionMaterials, .constructionCrew, .projectManagerFee: break
         }
     }
 

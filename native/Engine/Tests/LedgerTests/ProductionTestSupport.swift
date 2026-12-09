@@ -13,7 +13,7 @@ struct ProductionSetup {
 
 enum ProductionTestSupport {
     static func setup(_ e: inout GameEngine) throws -> ProductionSetup {
-        let company = ChainsTests.start(&e, "cafe")
+        let company = ScenarioTests.start(&e, "cafe")
         let farm = BuildTestSupport.addBuilding(&e, kind: .farm)
         try e.assignBusiness(building: farm, businessID: company).get()
         return ProductionSetup(company: company, farm: farm)

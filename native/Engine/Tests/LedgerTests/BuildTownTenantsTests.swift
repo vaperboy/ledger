@@ -75,7 +75,7 @@ final class BuildTownTenantsTests: XCTestCase {
         let factory = BuildTestSupport.addBuilding(&e, kind: .factory)
         XCTAssertEqual(e.setTownRent(building: factory).failure, .notRentable)
         let shop = BuildTestSupport.addBuilding(&e, kind: .shop)
-        let company = ChainsTests.start(&e, "cafe")
+        let company = ScenarioTests.start(&e, "cafe")
         try e.assignBusiness(building: shop, businessID: company).get()
         XCTAssertEqual(e.setTownRent(building: shop).failure, .inUseByBusiness)
         XCTAssertEqual(e.setTownRent(building: AssetRef(kind: .building, id: 4_040)).failure, .buildingNotOwned)

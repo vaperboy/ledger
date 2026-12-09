@@ -12,14 +12,18 @@ extension BuildRules {
         var results: [Int: ProductionLineRecord] = [:]
         for record in ordered {
             guard let building = s.storageBuilding(record.buildingRef), let business = s.businessUsing(record.buildingRef), s.company(business)?.status.isLive == true else { continue }
-            let line = ProductionLine(id: record.id, building: record.buildingRef, machines: s.machines(inLine: record.id),
-                                      workers: s.workers(inLine: record.id, business: business, wagePerHourBasis: production.workerHoursPerWeek), recipeID: record.recipeID)
+            let workers = s.workers(inLine: record.id, business: business, wagePerHourBasis: production.workerHoursPerWeek)
+            if workers.count < record.workerCount {
+                s.note("A worker left the \(building.kind.rawValue). The line carries on with \(workers.count).", tone: "bad")
+            }
+            let line = ProductionLine(id: record.id, building: record.buildingRef, machines: s.machines(inLine: record.id), workers: workers, recipeID: record.recipeID)
             let run = ProductionRun.week(line: line, warehouse: s.warehouse(of: building, tuning: property), week: s.week, catalogue: production)
             s.store(run.warehouse)
             s.store(machines: run.line.machines, catalogue: production)
             var updated = record
             updated.lastBatches = run.batches
             updated.lastLimit = run.limit
+            updated.workerCount = workers.count
             results[record.id] = updated
             for notice in run.effects.notices {
                 if case .machineWornOut = notice { s.note("A machine in the \(building.kind.rawValue) wore out.", tone: "bad") }
