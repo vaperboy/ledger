@@ -11,8 +11,8 @@ public struct AssociationStanding: Equatable, Sendable {
     public init(reputation: Double, weeksNegative: Int, wageShortfall: Double, taxDue: Bool) {
         self.reputation = reputation; self.weeksNegative = weeksNegative; self.wageShortfall = wageShortfall; self.taxDue = taxDue
     }
-    public init(_ co: Company, bills: PlayerBills) {
-        self.init(reputation: co.reputation, weeksNegative: bills.weeksNegative, wageShortfall: bills.wageShortfall(of: co.id), taxDue: co.taxDue)
+    public init(_ co: Company, bills: PlayerBills, taxDue: Bool) {
+        self.init(reputation: co.reputation, weeksNegative: bills.weeksNegative, wageShortfall: bills.wageShortfall(of: co.id), taxDue: taxDue)
     }
 }
 
@@ -277,7 +277,7 @@ public enum TradeAssociations {
             if AssociationEnforcement.isDue(joined: m.joinedWeek, week: s.week) {
                 _ = Payments.companyPays(&s, companyID: id, amount: m.club.monthlyFee, category: "oth", label: "Group dues: \(m.club.name)")
                 m.feesPaid += m.club.monthlyFee
-                let result = AssociationEnforcement.next(strikes: m.strikes, breaches: AssociationStandards.breaches(m.club, AssociationStanding(co, bills: s.bills)))
+                let result = AssociationEnforcement.next(strikes: m.strikes, breaches: AssociationStandards.breaches(m.club, AssociationStanding(co, bills: s.bills, taxDue: s.tax.pending > 0)))
                 m.strikes = result.strikes
                 m.checkedWeek = s.week
                 switch result.action {

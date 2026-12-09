@@ -6,7 +6,7 @@ public enum PersonalFinance {
     public static func taxEstimate(_ s: GameState, context: FinanceContext) -> Double {
         let c = context.homeCountry(s)
         let wage = s.tax.salary
-        let tax1 = Taxes.personalIncomeTax(wage, in: c)
+        let tax1 = Taxes.personalIncomeTax(wage, in: c) + ProfitTax.assess(s, context: context).tax
         let t = s.tax
         return max(0, max(0, tax1 - t.withheld) + (Taxes.capitalGainsTax(t.gains, in: c) - t.paidGains)
             + (Taxes.dividendTax(t.dividends, shield: t.dividendShield, in: c) - t.paidDividend) + (Taxes.savingsInterestTax(t.interest, in: c) - t.paidInterest))
@@ -54,6 +54,8 @@ public enum PersonalFinance {
     public struct TaxBreakdown: Equatable, Sendable {
         public var week = 0
         public var taxableIncome = 0.0
+        public var profitTaxable = 0.0
+        public var lossUsed = 0.0
         public var incomeTax = 0.0
         public var withheld = 0.0
         public var incomeDue = 0.0
@@ -76,14 +78,14 @@ public enum PersonalFinance {
         public var json: JSONValue {
             .object(["week": .number(Double(week)), "income": .number(incomeTax), "dividend": .number(dividendTax), "gains": .number(gainsTax),
                      "interest": .number(interestTax), "wealth": .number(wealthTax), "withheld": .number(withheld), "total": .number(total),
-                     "due": .number(incomeDue), "taxable": .number(taxableIncome), "dividends": .number(dividends), "shield": .number(shield),
+                     "due": .number(incomeDue), "taxable": .number(taxableIncome), "profit": .number(profitTaxable), "lossUsed": .number(lossUsed), "dividends": .number(dividends), "shield": .number(shield),
                      "pDiv": .number(paidDividend), "pGain": .number(paidGains), "pInt": .number(paidInterest), "pWealth": .number(paidWealth)])
         }
         public init?(json j: JSONValue?) {
             guard let j, !j.isNull else { return nil }
             week = j["week"].int; incomeTax = j["income"].double; dividendTax = j["dividend"].double; gainsTax = j["gains"].double
             interestTax = j["interest"].double; wealthTax = j["wealth"].double; withheld = j["withheld"].double; incomeDue = j["due"].double
-            taxableIncome = j["taxable"].double; dividends = j["dividends"].double; shield = j["shield"].double
+            taxableIncome = j["taxable"].double; profitTaxable = j["profit"].double; lossUsed = j["lossUsed"].double; dividends = j["dividends"].double; shield = j["shield"].double
             paidDividend = j["pDiv"].double; paidGains = j["pGain"].double; paidInterest = j["pInt"].double; paidWealth = j["pWealth"].double
         }
     }
@@ -94,8 +96,11 @@ public enum PersonalFinance {
         let wage = t.salary
         var b = TaxBreakdown()
         b.week = s.week
-        b.taxableIncome = wage
-        b.incomeTax = Taxes.personalIncomeTax(wage, in: c)
+        let profit = ProfitTax.assess(s, context: context)
+        b.taxableIncome = wage + profit.taxable
+        b.profitTaxable = profit.taxable
+        b.lossUsed = profit.lossUsed
+        b.incomeTax = Taxes.personalIncomeTax(wage, in: c) + profit.tax
         b.withheld = t.withheld
         b.incomeDue = b.incomeTax - t.withheld
         b.dividends = t.dividends
@@ -144,8 +149,9 @@ public enum PersonalFinance {
             booked += line
             if line != 0 { Payments.playerPays(&s, line, label: (l.early > 0 ? "Annual tax true-up: " : "Annual tax: ") + l.name) }
         }
-        s.stats.taxPaid += paid + b.withheld
+        s.stats.taxPaid += paid
         s.rest["taxLast"] = b.json
+        ProfitTax.rollYear(&s, context: context)
         s.note(assessmentNote(annual: b.annual, paidEarlier: b.paidSoFar, due: total, income: b.taxableIncome, incomeTax: b.incomeTax, withheld: b.withheld, gains: b.gainsTax,
                               dividends: b.dividends, shield: b.shield, dividendTax: b.dividendTax, interest: b.interestTax, wealth: b.wealthTax, currency: cur), tone: "n")
         s.tax = PersonalTaxYear(raw: ["wage": 0, "ytdDiv": 0, "withheld": 0, "gain": 0, "int": 0, "shield": 0])

@@ -58,31 +58,6 @@ final class EarlyPaymentTests: XCTestCase {
         XCTAssertEqual(e.state.cash, cash1, accuracy: 0.01, "not charged a second time")
     }
 
-    func testCorporateTaxPaidEarlyIsNotChargedOnTheDueDate() throws {
-        var (e, id) = try game()
-        let amount = 800_000.0
-        e.update { s, _, _ in
-            let i = s.companyIndex(id)!
-            s.bills.set("tax", by: s.companies[i].id, amount)
-            s.companies[i].taxPrevYear = amount
-            s.companies[i].taxDue = true
-            s.companies[i].taxDueWeek = s.week + 6
-        }
-        let o = try XCTUnwrap(obligation(e, id, "ctax"))
-        let cash0 = e.state.cash, paid0 = e.state.stats.taxPaid
-        XCTAssertEqual(e.payObligationNow(o), .paid(amount: amount))
-        XCTAssertEqual(e.state.cash, cash0 - amount, accuracy: 0.01)
-        XCTAssertEqual(e.state.stats.taxPaid, paid0 + amount, accuracy: 0.01)
-        XCTAssertFalse(e.state.company(id)!.taxDue)
-        XCTAssertLessThan(e.state.bills.owed("tax", by: id), 1)
-        XCTAssertNil(obligation(e, id, "ctax"))
-        let cash1 = e.state.cash
-        var left = -1.0
-        e.update { s, _, ctx in s.week += 7; left = MonthEnd.settleTax(&s, companyIndex: s.companyIndex(id)!, context: ctx) }
-        XCTAssertEqual(left, 0)
-        XCTAssertEqual(e.state.cash, cash1, accuracy: 0.01, "the due date charges nothing more")
-    }
-
     func testAddOnMonthlyCostIsTheWeeklyOverheadTimesFiftyTwoOverTwelve() throws {
         let (e, id) = try game()
         let co = try XCTUnwrap(e.state.company(id))

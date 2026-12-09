@@ -222,7 +222,7 @@ extension StrategicDecisions {
                      make: { s, i, data, fc in
                          let co = s.companies[i], profit = ebit12(co, s)
                          guard profit > scaledC(s, i, fc, 150_000) else { return nil }
-                         let rate = fc.country(of: co, s).corporateTax
+                         let rate = fc.country(of: co, s).profitTax
                          let conc = r1000(profit * 0.3), legal = r1000(profit * 0.12)
                          let save = conc * rate, lsave = legal * rate
                          return .object(["conc": num(conc), "save": num(save), "rate": num(rate), "legal": num(legal), "lsave": num(lsave),
@@ -230,7 +230,7 @@ extension StrategicDecisions {
                                          "fine": num(jsRound(save * (0.5 + 0.7 * Misconduct.enforcement(co.countryCode))))]) },
                      title: { co, _, _ in "Lower the tax bill of \(co.name)?" },
                      body: { _, d, cur in
-                         "Your accountant sees a way to cut this year's company tax. "
+                         "Your accountant sees a way to cut this year's income tax. "
                          + "1) Leave about \(cur.display(d["conc"].double)) of takings off the books: benefit about \(cur.display(d["save"].double)) less tax, felt at the next month end; cost nothing now; risk about \(Misconduct.pct(d["risk"].double)) a year of an investigation, rising with size and each repeat; if found you repay the tax with interest plus a penalty of about \(cur.display(d["fine"].double)), lose reputation and pay part of it yourself as director. "
                          + "2) Use legal deductions: fee \(cur.display(d["fee"].double)), benefit about \(cur.display(d["lsave"].double)) less tax, no risk, effect at the next month end. "
                          + "3) Do nothing." },

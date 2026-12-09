@@ -26,8 +26,17 @@ final class CompanyCountryRulesTests: XCTestCase {
         let co = try XCTUnwrap(e.state.company(id))
         XCTAssertEqual(w.country(co).code, code)
         let bd = try XCTUnwrap(e.data.catalog["cafe"])
-        XCTAssertEqual(MonthEnd.taxRate(co, bd, w.country(co)), w.country(co).corporateTax)
         XCTAssertEqual(Vat.rate(co, bd, w), 0)
+    }
+
+    func testBusinessAbroadIsTaxedAtHomeRates() throws {
+        var (e, _, code) = try abroad()
+        e.update { s, data, ctx in
+            s.books.add("rev", 1_000_000)
+            let home = data.countries.resolve(s.homeCountryCode, orHome: s.homeCountryCode)
+            XCTAssertNotEqual(code, s.homeCountryCode)
+            XCTAssertEqual(ProfitTax.assess(s, context: ctx).tax, 1_000_000 * home.profitTax, accuracy: 1)
+        }
     }
 
     func testSeveranceUsesCompanyCountrySocial() throws {

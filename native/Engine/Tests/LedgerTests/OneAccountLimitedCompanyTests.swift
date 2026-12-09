@@ -82,24 +82,25 @@ final class OneAccountLimitedCompanyTests: XCTestCase {
         }
     }
 
-    func testEveryCompanyPaysCorporateTaxOnItsProfit() throws {
+    func testNoCompanyOwesTaxOfItsOwnAndThePlayerPaysOneTaxOnAllProfit() throws {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 11)
-        e.update { s, _, _ in Ledger.move(&s, 900_000_000, why: "Test funds") }
-        guard case .success(let id) = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID) else { return XCTFail("start") }
-        let profit = 12_000_000.0
         e.update { s, data, ctx in
-            let i = s.companyIndex(id)!
-            s.companies[i].status = .open
-            s.bills.set("tax", by: s.companies[i].id, 0)
-            Ledger.moveRaw(&s, 100_000_000, businessID: id)
-            let rate = data.countries.resolve(s.companies[i].countryCode, orHome: s.homeCountryCode).corporateTax
+            Ledger.move(&s, 900_000_000, why: "Test funds")
+            guard case .success(let first) = CompanySetup.create(&s, tradeID: "cafe", cityID: s.player.cityID, data: data, context: ctx),
+                  case .success(let second) = CompanySetup.create(&s, tradeID: "bakery", cityID: s.player.cityID, data: data, context: ctx) else { return XCTFail("start") }
+            for id in [first, second] { s.companies[s.companyIndex(id)!].status = .open }
+            let rate = ctx.homeCountry(s).profitTax
             for _ in 0..<12 {
-                var b = s.companies[i].activity
-                b.month = ["rev": profit / 12]
-                s.companies[i].activity = b
-                MonthEnd.closeMonth(&s, companyIndex: i, data: data, context: ctx)
+                for i in s.companies.indices {
+                    var b = s.companies[i].activity
+                    b.month = ["rev": 500_000]
+                    s.companies[i].activity = b
+                    s.books.add("rev", 500_000)
+                }
+                MonthEnd.closeMonth(&s, data: data, context: ctx)
             }
-            XCTAssertEqual(s.companies[i].taxAccrued, profit * rate, accuracy: 1, "every company is a limited company: rate times profit")
+            XCTAssertEqual(s.tax.withheld, 12_000_000 * rate, accuracy: 2, "one tax on the profit of both companies")
+            for id in [first, second] { XCTAssertEqual(s.bills.owed("tax", by: id), 0) }
         }
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
     }

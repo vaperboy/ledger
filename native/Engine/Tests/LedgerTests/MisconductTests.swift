@@ -42,26 +42,21 @@ final class MisconductTests: XCTestCase {
         XCTAssertEqual(Misconduct.enforcement("ZZ"), 1, "a country without an entry is average")
     }
 
-    func testHiddenTakingsLowerTheTaxAccrualAndAreRecordedAsACase() throws {
+    func testHiddenTakingsLowerTheIncomeTaxAndAreRecordedAsACase() throws {
         var (e, id) = try engine()
         XCTAssertTrue(ask(&e, "m_tax", id, given: taxDecision(), option: 0))
         let co = try XCTUnwrap(e.state.company(id))
         XCTAssertEqual(Misconduct.cases(co).count, 1)
         XCTAssertEqual(Misconduct.cases(co)[0]["k"].string, "tax")
-        e.update { s, data, _ in
+        e.update { s, _, ctx in
             let i = s.companyIndex(id)!
-            let bd = data.catalog[s.companies[i].type]!
-            s.companies[i].yearProfitSoFar = 1_000_000
-            s.companies[i].lossCarryAtYearStart = 0
-            s.companies[i].taxAccrued = 0
-            var ev = s.companies[i].value("evade"); ev["c"] = 0; s.companies[i].set("evade", ev)
-            MonthEnd.accrueTax(&s, companyIndex: i, bd, data: data)
-            let honest = s.companies[i].taxAccrued
-            s.companies[i].taxAccrued = 0
+            s.books = PlayerBooks()
+            s.books.add("rev", 1_000_000)
+            var ev = s.companies[i].value("evade"); ev["c"] = 0; ev["l"] = 0; s.companies[i].set("evade", ev)
+            let honest = ProfitTax.assess(s, context: ctx).tax
             ev["c"] = 300_000; s.companies[i].set("evade", ev)
-            MonthEnd.accrueTax(&s, companyIndex: i, bd, data: data)
             let rate = honest / 1_000_000
-            XCTAssertEqual(honest - s.companies[i].taxAccrued, 300_000 * rate, accuracy: 1)
+            XCTAssertEqual(honest - ProfitTax.assess(s, context: ctx).tax, 300_000 * rate, accuracy: 1)
         }
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
     }

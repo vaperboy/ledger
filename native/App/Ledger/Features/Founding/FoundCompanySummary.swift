@@ -102,14 +102,13 @@ struct FoundCompanySummary: ScreenSummary, @unchecked Sendable {
         let suggested: [String] = ranked.count >= 3 ? StartEstimate.ranked(ranked).prefix(3).map { $0.facts.tradeID } : []
         let plan: NewCompanyPlan? = draft.plan(e)
         let costs: StartUpCostBreakdown? = draft.costs(e)
-        let pct = Int(saturating: (country.corporateTax * 100).rounded())
         let capital: String = (costs?.shareCapital ?? 0) > 0 ? " Share capital of \(currency.display(costs?.shareCapital ?? 0)) is registered as your investment and stays in your account." : ""
         return FoundCompanySummary(
             cash: cash, currency: currency, cities: cities,
             cityName: cities.first { $0.id == draft.cityID }?.name ?? "Home city",
             trades: trades, suggested: suggested, sectors: sectors, plan: plan, monthly: draft.monthly(e), costs: costs,
             brands: e.franchiseBrands().filter { $0.tradeID == draft.tradeID }.count,
-            taxNote: "The company pays \(pct)% corporation tax on profit." + capital)
+            taxNote: "All your profit is taxed once, at your home country's rate." + capital)
     }
 
     private static func reason(_ r: TradePickerRow, cash: Double, currency: Currency) -> String? {

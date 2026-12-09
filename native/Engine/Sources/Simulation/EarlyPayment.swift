@@ -36,12 +36,6 @@ public extension GameEngine {
                 guard owed > 0 else { result = .refused("That invoice is already paid."); return }
                 if short(owed) { return }
                 result = .paid(amount: SupplyTerms.payEarly(&s, buyer: co.id, providerName: name, dueWeek: week))
-            case .tax where o.id.hasPrefix("ctax"):
-                let due = s.bills.owed("tax", by: co.id)
-                guard co.taxDue, due > 1 else { result = .refused("No corporate tax is waiting to be paid."); return }
-                if short(due) { return }
-                let left = MonthEnd.settleTax(&s, companyIndex: i, context: ctx)
-                result = .paid(amount: due - left)
             case .tax, .payroll, .loan:
                 result = .refused("Payroll and loan instalments are paid with their own buttons.")
             }

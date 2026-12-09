@@ -80,23 +80,17 @@ final class TaxAtSourceTests: XCTestCase {
         }
     }
 
-    func testCorporateTaxIsPaidInTheMonthItArises() throws {
+    func testIncomeTaxOnProfitIsPaidInTheMonthItArises() throws {
         var e = try fresh()
-        guard case .success(let id) = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID) else { return XCTFail("cafe") }
         e.update { s, data, ctx in
-            let i = s.companyIndex(id)!
-            s.companies[i].status = .open
-            s.bills.set("tax", by: s.companies[i].id, 0)
-            Ledger.moveRaw(&s, 100_000_000, businessID: id)
-            let rate = data.countries.resolve(s.companies[i].countryCode, orHome: s.homeCountryCode).corporateTax
-            var b = s.companies[i].activity
-            b.month = ["rev": 3_000_000]
-            s.companies[i].activity = b
+            Ledger.move(&s, 100_000_000, why: "Test funds")
+            let rate = ctx.homeCountry(s).profitTax
+            s.books.add("rev", 3_000_000)
             let cash0 = s.cash
-            MonthEnd.closeMonth(&s, companyIndex: i, data: data, context: ctx)
+            ProfitTax.withholdMonthly(&s, context: ctx)
             XCTAssertEqual(cash0 - s.cash, 3_000_000 * rate, accuracy: 2, "the month's tax left the account in the month")
-            XCTAssertEqual(s.bills.owed("tax", by: s.companies[i].id), 0, accuracy: 1)
-            XCTAssertTrue(AccountingLedger.rows(s, businessID: s.companies[i].id).contains { $0.label == "Corporate tax" })
+            XCTAssertTrue(s.statement.contains { $0.label == ProfitTax.label && $0.amount < 0 })
+            _ = data
         }
     }
 }

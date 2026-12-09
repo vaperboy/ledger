@@ -74,7 +74,7 @@ public struct MarketCountry: Identifiable, Equatable, Sendable {
     public var populationMillions: Double
     public var marketStrength: Double
     public var priceLevel: Double, rentLevel: Double, wageLevel: Double
-    public var corporateTax: Double, vatStandard: Double, dividendTax: Double, employerSocial: Double
+    public var profitTax: Double, vatStandard: Double, dividendTax: Double, employerSocial: Double
     public var cities: Int
     public var yourCompanies: Int
     public var hasDesk: Bool
@@ -233,7 +233,7 @@ public extension GameEngine {
         let live = state.companies.filter { $0.status.isLive }
         let rows = data.countries.countries.map { c in
             MarketCountry(code: c.code, name: c.name, flag: c.flag, region: c.region, isHome: c.code == state.homeCountryCode, populationMillions: c.populationMillions,
-                          marketStrength: c.marketStrength, priceLevel: c.priceLevel, rentLevel: c.rentLevel, wageLevel: c.wageLevel, corporateTax: c.corporateTax,
+                          marketStrength: c.marketStrength, priceLevel: c.priceLevel, rentLevel: c.rentLevel, wageLevel: c.wageLevel, profitTax: c.profitTax,
                           vatStandard: c.vat.standard, dividendTax: c.dividendTax, employerSocial: c.employerSocial, cities: c.cities.count,
                           yourCompanies: live.filter { $0.countryCode == c.code }.count, hasDesk: Abroad.hasDesk(state, country: c.code))
         }

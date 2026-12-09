@@ -44,8 +44,4 @@ public enum Taxes {
         let p = max(0, profit)
         return min(p, c.lossFree) + c.lossShare * max(0, p - c.lossFree)
     }
-
-    public static func specialRate(_ kind: String, in c: Country, fallback: Double) -> Double {
-        c.specialTax[kind] ?? fallback
-    }
 }

@@ -70,8 +70,7 @@ public struct Country: Equatable, Sendable, Identifiable {
     public var wageLevel: Double
     public var startLoan: Double
     public var startLoanTermMonths: Int
-    public var corporateTax: Double
-    public var specialTax: [String: Double]
+    public var profitTax: Double
     public var dividendTax: Double
     public var dividendShield: Double
     public var capitalGainsTax: Double
@@ -169,8 +168,7 @@ extension Country {
         wageLevel = r2(B(eco["medianWage"].double) / ReferenceEconomy.medianWage)
         startLoan = B(p["start"]["loan"].double)
         startLoanTermMonths = Int(saturating: jsRound(p["start"]["loanYears"].double * 12))
-        corporateTax = tax["corporate"].double
-        specialTax = tax["special"].object.mapValues { $0.double }
+        profitTax = tax["corporate"].double
         dividendTax = tax["dividend"].double
         dividendShield = tax["dividendShield"].double
         capitalGainsTax = tax["capitalGains"].isNull ? tax["dividend"].double : tax["capitalGains"].double

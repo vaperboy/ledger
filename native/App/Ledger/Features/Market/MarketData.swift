@@ -189,7 +189,7 @@ enum MarketUI {
         var region: String
         var population: Double
         var currency: String
-        var corporateTax: Double
+        var profitTax: Double
         var demand: Double
         var wages: Double
         var rents: Double
@@ -381,7 +381,7 @@ enum MarketData {
     static func countries(_ e: GameEngine) -> [MarketUI.CountryLine] {
         let lines: [MarketUI.CountryLine] = e.marketCountries().map { (c: MarketCountry) -> MarketUI.CountryLine in
             MarketUI.CountryLine(id: c.code, name: c.name, flag: c.flag, region: c.region, population: c.populationMillions,
-                                 currency: e.data.countries[c.code]?.currencyCode ?? "", corporateTax: c.corporateTax, demand: c.marketStrength,
+                                 currency: e.data.countries[c.code]?.currencyCode ?? "", profitTax: c.profitTax, demand: c.marketStrength,
                                  wages: c.wageLevel, rents: c.rentLevel, rivalGroups: RivalGroups.groups(e.state, country: c.code).count,
                                  yourCompanies: c.yourCompanies, isHome: c.isHome)
         }

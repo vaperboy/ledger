@@ -72,7 +72,7 @@ final class AccountingReadsTests: XCTestCase {
         XCTAssertTrue(docs.contains { $0.kind == "legalForm" })
         XCTAssertEqual(docs.filter { $0.kind == "employment" }.count, co.staff.count + (co.managerID == nil ? 0 : 1), "one employment contract per person")
         XCTAssertEqual(docs.filter { $0.kind == "financing" }.count, 1, "the loan is a financing document")
-        XCTAssertTrue(docs.contains { $0.group == .tax } || co.taxAccrued == 0)
+        XCTAssertFalse(docs.contains { $0.title.contains("Corporate tax") })
         XCTAssertNotNil(e.supplierRecords(companyID: id))
         let lr = try XCTUnwrap(e.loanRecords().first { $0.security != nil })
         XCTAssertEqual(docs.first { $0.kind == "financing" }?.amount ?? 0, lr.balance, accuracy: 1)

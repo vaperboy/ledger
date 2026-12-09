@@ -57,7 +57,7 @@ public extension GameEngine {
     static let costLabels: [(key: String, label: String)] = [
         ("cogs", "Materials and goods"), ("wages", "Wages and employer contributions"), ("rent", "Rent and premises"), ("mkt", "Marketing"),
         ("ins", "Insurance"), ("oth", "Running costs and fees"), ("dep", "Depreciation of equipment"), ("int", "Interest"), ("fin", "Loan arrangement fees"), ("acc", "Accounting"),
-        ("fine", "Fines"), ("loss", "Refunds and losses"), ("tax", "Corporate tax"),
+        ("fine", "Fines"), ("loss", "Refunds and losses"), ("tax", "Back taxes"),
     ]
 
     private func dateText(_ day: Int) -> String {
@@ -92,20 +92,11 @@ public extension GameEngine {
         (o.costsThisMonth, o.costTotalThisMonth) = breakdown(cos.map { $0.activity.month })
         (o.costsThisYear, o.costTotalThisYear) = breakdown(cos.map { $0.activity.year })
 
-        for co in cos {
-            let country = context.country(of: co, s)
-            let bd = data.catalog[co.type]
-            let rate = bd.map { MonthEnd.taxRate(co, $0, country) } ?? country.corporateTax
-            let owed = s.bills.owed("tax", by: co.id)
-            o.taxes.append(FinanceLine(id: "ct\(co.id)", label: "Corporate tax · \(co.name)", amount: owed,
-                                       detail: "\(NumberStyle.home.percent(rate, decimals: 1)) of taxable profit; \(currency(for: co).display(co.taxAccrued)) charged so far this year, paid each month on the profit to date"))
-            o.taxesOwed += owed
-        }
         if companyID == nil {
             let est = PersonalFinance.storedEstimate(s)?.total ?? PersonalFinance.taxEstimate(s, context: context)
             if est > 0 || s.tax.pending > 0 {
-                o.taxes.append(FinanceLine(id: "personal", label: "Your personal tax", amount: max(est, s.tax.pending),
-                                           detail: "Year to date after what was already paid as it arose (income, dividends, gains, interest, wealth); only the difference is settled at year end"))
+                o.taxes.append(FinanceLine(id: "personal", label: "Your tax", amount: max(est, s.tax.pending),
+                                           detail: "Year to date after what was already paid as it arose (income tax on your profit, dividends, gains, interest, wealth); only the difference is settled at year end"))
                 o.taxesOwed += s.tax.pending
             }
         }
@@ -137,11 +128,6 @@ public extension GameEngine {
             }
             for (key, g) in groups.sorted(by: { $0.value.day != $1.value.day ? $0.value.day < $1.value.day : $0.key < $1.key }) {
                 add("inv\(co.id)|\(key)", "Invoice · \(g.name) · \(co.name)", g.late ? "Overdue: carries late interest until paid" : "Paid in full on the due date if the account can cover it", g.amount, g.day, kind: .invoice, essential: true, company: co.id)
-            }
-            let taxOwed = s.bills.owed("tax", by: co.id)
-            if co.taxDue, taxOwed > 1 {
-                let due = Payday.dayNumber(week: co.taxDueWeek, day: 0)
-                add("ctax\(co.id)", "Corporate tax · \(co.name)", "For last year", min(taxOwed, co.taxPrevYear), max(due, today), kind: .tax, essential: true, company: co.id)
             }
         }
         func loanRow(_ l: Loan, id: String) {
@@ -177,7 +163,7 @@ public extension GameEngine {
         o.countryName = country.name
         func pct(_ v: Double) -> String { let p = v * 100; return p == p.rounded() ? "\(Int(p))%" : NumberStyle.home.percentPoints(p, decimals: 1) }
         o.rules = [
-            RuleLine(label: "Company profit tax", value: pct(country.corporateTax)),
+            RuleLine(label: "Income tax on profit", value: pct(country.profitTax)),
             RuleLine(label: "Tax on dividends", value: pct(country.dividendTax)),
             RuleLine(label: "Tax on investment gains", value: pct(country.capitalGainsTax)),
             RuleLine(label: "Tax on savings interest", value: pct(country.savingsInterestTax)),

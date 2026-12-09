@@ -227,15 +227,12 @@ public enum ChainBranches {
     }
 
     static func handOver(_ s: inout GameState, storeID: Int, to r: Int, end: JSONValue) {
-        guard let i = s.companyIndex(storeID), let ri = s.companyIndex(r) else { return }
+        guard let i = s.companyIndex(storeID), s.companyIndex(r) != nil else { return }
         let owedToUs = s.bills.totalReceivable(of: storeID)
         if owedToUs > 0 { Payments.companyReceives(&s, companyID: storeID, amount: owedToUs, category: nil, label: "Customer invoices collected") }
         let bills = CompanyFigures.billsOwed(s.companies[i], bills: s.bills)
         if bills > 0 { Payments.companyPays(&s, companyID: storeID, amount: bills, category: nil, label: "Final bills settled") }
         s.bills.clear(business: storeID)
-        s.companies[ri].yearProfitSoFar += s.companies[i].yearProfitSoFar
-        s.companies[ri].taxAccrued += s.companies[i].taxAccrued
-        s.companies[i].yearProfitSoFar = 0; s.companies[i].taxAccrued = 0
         s.companies[i].status = .sold
         s.companies[i].set("open13", .null)
         s.companies[i].set("brEnd", end)

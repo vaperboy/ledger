@@ -45,6 +45,7 @@ public enum StateKey {
     public static let rivalStories = "rvs"
     public static let saleListings = "sales"
     public static let saveVersion = "sv"
+    public static let taxLossLots = "taxLoss"
     public static let startingStory = "start"
     public static let stocks = "stocks"
     public static let tightCash = "tight"

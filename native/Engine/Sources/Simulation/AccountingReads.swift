@@ -214,7 +214,6 @@ public extension GameEngine {
         for t in ledgerTransactions(co) where t.categoryID == "tax" && t.amount < 0 {
             add(.tax, "filing", "tax-" + t.id, t.label, t.counterparty, "Paid", week: t.week, amount: -t.amount)
         }
-        if state.bills.owed("tax", by: co.id) > 1 { add(.tax, "filing", "taxopen", "Corporate tax owed", "Unpaid: the account could not cover it", "Open", amount: state.bills.owed("tax", by: co.id)) }
         for m in co.staff {
             let name = state.people[m.id]?.name ?? "Employee"
             let ft = m.raw["ft"].map { $0.isNull ? nil : $0.int } ?? nil

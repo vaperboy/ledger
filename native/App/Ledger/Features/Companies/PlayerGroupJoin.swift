@@ -57,7 +57,7 @@ struct AssociationConsequencePopup: View {
 
     private func joinLines(_ e: GameEngine, _ co: Company, _ cur: Currency) -> [String] {
         let members: Int = AssociationStore.shared.pooledMembers(of: choice.club, includingYou: true)
-        var lines: [String] = TradeAssociations.joinPreview(choice.club, members: members, standing: AssociationStanding(co, bills: e.state.bills))
+        var lines: [String] = TradeAssociations.joinPreview(choice.club, members: members, standing: AssociationStanding(co, bills: e.state.bills, taxDue: e.state.tax.pending > 0))
         lines[0] = choice.club.monthlyFee > 0
             ? "The first dues, \(cur.short(choice.club.monthlyFee)), are taken from \(co.name) now, then every fourth week."
             : "There are no dues."

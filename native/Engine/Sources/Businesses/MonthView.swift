@@ -4,7 +4,7 @@ import Finance
 
 public enum MonthView {
     public static let costNames: [String: String] = ["cogs": "Materials and goods", "wages": "Wages and payroll", "rent": "Rent and power", "mkt": "Marketing", "ins": "Insurance",
-        "acc": "Accounting and payroll service", "dep": "Depreciation", "int": "Loan interest", "oth": "Leasing and other costs", "fine": "Fines", "loss": "Refunds and losses", "tax": "Company tax"]
+        "acc": "Accounting and payroll service", "dep": "Depreciation", "int": "Loan interest", "oth": "Leasing and other costs", "fine": "Fines", "loss": "Refunds and losses", "tax": "Back taxes"]
 
     public struct Month: Equatable, Sendable {
         public var monthIndex: Int

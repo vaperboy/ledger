@@ -80,7 +80,7 @@ struct WorldCountriesPage: View {
 
     private func countryRow(_ c: MarketUI.CountryLine) -> some View {
         let pop: String = c.population >= 10 ? String(format: "%.0f m", c.population) : String(format: "%.1f m", c.population)
-        let tax: String = "tax " + NumberStyle.home.percent(c.corporateTax, decimals: 0)
+        let tax: String = "tax " + NumberStyle.home.percent(c.profitTax, decimals: 0)
         let value: String = c.yourCompanies > 0 ? c.yourCompanies.countText("company", plural: "companies") : (c.isHome ? "Home" : "")
         return Button { open(.country(c.id)) } label: {
             MBRow(title: c.name + (c.isHome && c.yourCompanies > 0 ? " \u{00B7} home" : ""),
@@ -174,7 +174,7 @@ struct CountryPageSummary: ScreenSummary {
             Figure(label: "Demand", value: MarketWords.level(c.marketStrength)),
             Figure(label: "Wages", value: MarketWords.cost(c.wageLevel)),
             Figure(label: "Rents", value: MarketWords.cost(c.rentLevel)),
-            Figure(label: "Company tax", value: NumberStyle.home.percent(c.corporateTax, decimals: 0)),
+            Figure(label: "Tax on profit", value: NumberStyle.home.percent(c.profitTax, decimals: 0)),
             Figure(label: "Dividend tax", value: NumberStyle.home.percent(c.dividendTax, decimals: 0)),
             Figure(label: "Employer costs", value: NumberStyle.home.percent(c.employerSocial, decimals: 0)),
         ]

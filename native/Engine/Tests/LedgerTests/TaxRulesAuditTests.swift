@@ -52,25 +52,6 @@ final class TaxRulesAuditTests: XCTestCase {
         }
     }
 
-    func testUnpaidCorporateTaxIsArrearsDueAtOnceAtTheYearEnd() throws {
-        for code in ["UK", "US", "JP"] {
-            var e = try GameEngine.newGame(countryCode: code, playerName: "T", seed: 3)
-            e.update { s, _, _ in Ledger.move(&s, 900_000_000, why: "Test funds") }
-            guard case .success(let id) = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID) else { XCTFail(code); continue }
-            e.update { s, data, ctx in
-                let i = s.companyIndex(id)!
-                s.companies[i].status = .open
-                s.bills.set("tax", by: s.companies[i].id, 1000)
-                let cash0 = s.cash
-                MonthEnd.closeYear(&s, data: data, context: ctx)
-                XCTAssertEqual(s.companies[i].taxDueWeek, s.week, code)
-                XCTAssertEqual(s.bills.owed("tax", by: s.companies[i].id), 0, accuracy: 0.5, code)
-                XCTAssertFalse(s.companies[i].taxDue, code)
-                XCTAssertEqual(cash0 - s.cash, 1000, accuracy: 1, code)
-            }
-        }
-    }
-
     func testLossLimitsAndExpiry() throws {
         let b = try book()
         func c(_ code: String) -> Country { b.countries.first { $0.code == code }! }
@@ -84,43 +65,23 @@ final class TaxRulesAuditTests: XCTestCase {
         XCTAssertEqual(c("JP").lossYears, 10); XCTAssertEqual(c("MX").lossYears, 10); XCTAssertEqual(c("CA").lossYears, 20)
         XCTAssertEqual(no.lossYears, 0)
 
-        var e = try GameEngine.newGame(countryCode: "US", playerName: "T", seed: 4)
-        e.update { s, _, _ in Ledger.move(&s, 900_000_000, why: "Test funds") }
-        guard case .success(let id) = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID) else { return XCTFail("cafe") }
-        e.update { s, data, ctx in
-            let i = s.companyIndex(id)!
-            s.companies[i].status = .open
-            s.companies[i].lossCarryForward = 100_000_000
-            s.bills.set("tax", by: s.companies[i].id, 0)
-            for _ in 0..<12 {
-                var bk = s.companies[i].activity; bk.month = ["rev": 20_000_000.0 / 12]; s.companies[i].activity = bk
-                MonthEnd.closeMonth(&s, companyIndex: i, data: data, context: ctx)
-            }
-            let rate = data.countries.resolve("US", orHome: "US").corporateTax
-            XCTAssertEqual(s.companies[i].taxAccrued, 20_000_000 * 0.2 * rate, accuracy: 1)
-            XCTAssertEqual(s.companies[i].lossCarryForward, 100_000_000 - 16_000_000, accuracy: 1)
-        }
-
         let jp = c("JP")
-        var co = e.state.companies[e.state.companyIndex(id)!]
-        co.lossCarryAtYearStart = 300; co.lossCarryForward = 300; co.yearProfitSoFar = 0
-        co.set("lossLots", .array([.array([.number(1), .number(100)]), .array([.number(5), .number(200)])]))
-        var early = co
-        MonthEnd.rollLossLots(&early, country: jp, closingYear: 10)
-        XCTAssertEqual(early.lossCarryForward, 300, accuracy: 1e-9, "the year-1 loss can still be used in year 11")
-        MonthEnd.rollLossLots(&co, country: jp, closingYear: 11)
-        XCTAssertEqual(co.lossCarryForward, 200, accuracy: 1e-9, "the year-1 loss lapsed after ten years")
-        var co2 = e.state.companies[e.state.companyIndex(id)!]
-        co2.lossCarryAtYearStart = 300; co2.lossCarryForward = 300; co2.yearProfitSoFar = 0
-        co2.set("lossLots", .array([.array([.number(1), .number(300)])]))
-        MonthEnd.rollLossLots(&co2, country: no, closingYear: 40)
-        XCTAssertEqual(co2.lossCarryForward, 300, accuracy: 1e-9)
-        var co3 = e.state.companies[e.state.companyIndex(id)!]
-        co3.lossCarryAtYearStart = 300; co3.yearProfitSoFar = -50; co3.lossCarryForward = 350
-        co3.set("lossLots", .array([.array([.number(1), .number(300)])]))
-        MonthEnd.rollLossLots(&co3, country: no, closingYear: 3)
-        XCTAssertEqual(co3.lossCarryForward, 350, accuracy: 1e-9)
-        XCTAssertEqual(co3.value("lossLots").array.count, 2)
+        var early = LossCarry(lots: [.init(year: 1, amount: 100), .init(year: 5, amount: 200)])
+        early.roll(used: 0, newLoss: 0, year: 10, in: jp)
+        XCTAssertEqual(early.total, 300, accuracy: 1e-9, "the year-1 loss can still be used in year 10")
+        early.roll(used: 0, newLoss: 0, year: 11, in: jp)
+        XCTAssertEqual(early.total, 200, accuracy: 1e-9, "the year-1 loss lapsed after ten years")
+        var kept = LossCarry(lots: [.init(year: 1, amount: 300)])
+        kept.roll(used: 0, newLoss: 0, year: 40, in: no)
+        XCTAssertEqual(kept.total, 300, accuracy: 1e-9, "NO: losses never lapse")
+        var grown = LossCarry(lots: [.init(year: 1, amount: 300)])
+        grown.roll(used: 0, newLoss: 50, year: 3, in: no)
+        XCTAssertEqual(grown.total, 350, accuracy: 1e-9)
+        XCTAssertEqual(grown.lots.count, 2)
+        var used = LossCarry(lots: [.init(year: 2, amount: 100), .init(year: 1, amount: 100)])
+        used.roll(used: 150, newLoss: 0, year: 3, in: no)
+        XCTAssertEqual(used.lots, [.init(year: 2, amount: 50)], "the oldest loss is used first")
+        XCTAssertEqual(LossCarry(json: used.json), used)
     }
 
     func testStatutorySickPayByCountry() throws {

@@ -32,13 +32,6 @@ public struct Company: JSONRecord, Identifiable {
     public var shareCapital: Double { get { num("capital") } set { set("capital", newValue) } }
     public var injectedCapital: Double { get { num("inj") } set { set("inj", newValue) } }
     public var ownerNetFlow: Double { get { num("ownNet") } set { set("ownNet", newValue) } }
-    public var lossCarryForward: Double { get { num("lossCarry") } set { set("lossCarry", newValue) } }
-    public var lossCarryAtYearStart: Double? { get { value("lc0").isNull ? nil : num("lc0") } set { raw["lc0"] = newValue.map { .number($0) } ?? .null } }
-    public var yearProfitSoFar: Double { get { num("ytdP") } set { set("ytdP", newValue) } }
-    public var taxAccrued: Double { get { num("taxAcc") } set { set("taxAcc", newValue) } }
-    public var taxDue: Bool { get { flag("taxDue") } set { set("taxDue", newValue) } }
-    public var taxDueWeek: Int { get { int("taxDueW") } set { set("taxDueW", newValue) } }
-    public var taxPrevYear: Double { get { num("taxPrev") } set { set("taxPrev", newValue) } }
     public var lastWeek: WeekResult {
         get { WeekResult(raw: value(CompanyKey.lastWeek).object) }
         set { raw[CompanyKey.lastWeek] = .object(newValue.raw) }

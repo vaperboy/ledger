@@ -156,26 +156,6 @@ final class PlayerBillsTests: XCTestCase {
         }
     }
 
-    func testMissedTaxMonthsCountOnceForThePlayerWhateverTheNumberOfBusinesses() throws {
-        var (e, first, second) = try twoCafes()
-        e.update { s, data, ctx in
-            s.overdraftLimit = 0
-            for id in [first, second] {
-                let i = s.companyIndex(id)!
-                s.companies[i].status = .open
-                s.bills.set("tax", by: id, 90_000_000)
-            }
-            Ledger.set(&s, to: 0)
-            MonthEnd.closeMonth(&s, data: data, context: ctx)
-            XCTAssertEqual(s.bills.unpaidMonths, 1)
-            MonthEnd.closeMonth(&s, data: data, context: ctx)
-            XCTAssertEqual(s.bills.unpaidMonths, 2)
-            for id in [first, second] { s.bills.set("tax", by: id, 0) }
-            MonthEnd.closeMonth(&s, data: data, context: ctx)
-            XCTAssertEqual(s.bills.unpaidMonths, 0)
-        }
-    }
-
     func testBillsOfABankruptBusinessAreGoneButTheOthersStay() throws {
         var (e, first, second) = try twoCafes()
         e.update { s, data, ctx in
