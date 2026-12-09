@@ -187,7 +187,6 @@ extension NavRoute: Codable {
         guard let head = parts.first else { return nil }
         switch (head, parts.count) {
         case ("market", 1): return .market
-        case ("suppliers", 1): return .suppliers
         case ("newCompany", 1): return .newCompany
         case ("cabinet", 1): return .cabinet
         case ("customise", 1): return .customise
