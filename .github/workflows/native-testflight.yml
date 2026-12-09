@@ -49,6 +49,13 @@ jobs:
           mkdir -p ~/private_keys
           # The key can be pasted as plain .p8 text or base64.
           if [ -n "$T" ]; then printf '%s\n' "$T" > ~/private_keys/AuthKey_$K.p8; else echo "$P" | base64 --decode > ~/private_keys/AuthKey_$K.p8; fi
+      - name: Revoke development certificates left by earlier CI builds
+        env:
+          K: ${{ secrets.ASC_KEY_ID }}
+          I: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          python3 -m pip install --quiet --break-system-packages pyjwt cryptography || python3 -m pip install --quiet --user pyjwt cryptography
+          python3 native/tools/ci/revoke-ci-dev-certs.py "$K" "$I" ~/private_keys/AuthKey_$K.p8
       - name: Archive
         working-directory: native/App
         env:
