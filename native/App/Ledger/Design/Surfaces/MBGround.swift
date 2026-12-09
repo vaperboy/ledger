@@ -78,6 +78,7 @@ struct MBGround: View {
                 if let art = screenArt {
                     BackdropPicture(reward: art, tall: true)
                         .frame(width: w, height: h)
+                        .accessibilityHidden(true)
                         .id(art.id)
                     LinearGradient(stops: [.init(color: MB.ground.opacity(0.18), location: 0), .init(color: MB.ground.opacity(0.34), location: 0.45),
                                            .init(color: MB.ground.opacity(0.62), location: 1)], startPoint: .top, endPoint: .bottom)
@@ -89,6 +90,7 @@ struct MBGround: View {
                 if screenArt == nil {
                     Canvas { context, size in Self.drawSpecks(context, size) }
                         .frame(width: w, height: h)
+                        .accessibilityHidden(true)
                 }
                 if let hero {
                     BackdropHero(reward: hero, width: w, height: h)

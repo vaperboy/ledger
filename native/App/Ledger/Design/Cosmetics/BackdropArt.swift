@@ -49,6 +49,7 @@ struct BackdropPicture: View {
             .frame(width: g.size.width, height: g.size.height)
             .clipped()
         }
+        .accessibilityHidden(true)
     }
 
     @ViewBuilder private func picture(_ size: CGSize) -> some View {

@@ -15,10 +15,9 @@ private struct MBSpotlightReserveModifier: ViewModifier {
     private let reserve = MBSpotlightReserve.shared
 
     func body(content: Content) -> some View {
-        content.safeAreaInset(edge: .bottom, spacing: 0) {
-            Color.clear.frame(height: reserve.height).allowsHitTesting(false)
-        }
-        .animation(MBMotion.fade, value: reserve.height)
+        content
+            .padding(.bottom, reserve.height)
+            .animation(MBMotion.fade, value: reserve.height)
     }
 }
 
@@ -75,7 +74,7 @@ struct MBSpotlight: View {
         }
         .onAppear {
             withAnimation(MBMotion.enter) { shown = true }
-            MBSpotlightReserve.shared.height = docked ? MBTabBarMetrics.height + MB.Space.s + bubbleHeight + gap : 0
+            MBSpotlightReserve.shared.height = docked ? bubbleHeight + gap : 0
         }
         .onDisappear {
             shown = false

@@ -62,6 +62,7 @@ struct LuxuryShowroom: View {
                 }
                 .padding(.horizontal, MB.Space.page)
                 pager(s, e)
+                    .spotlightReserve()
                     .id(key)
                     .transition(.opacity)
             }
