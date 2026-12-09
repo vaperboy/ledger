@@ -91,8 +91,8 @@ final class BillsAndLoansTests: XCTestCase {
         l.id = s.makeID(); l.kind = businessID == nil ? "cons" : "secured"; l.name = "Loan"; l.balance = balance; l.originalAmount = balance
         l.margin = 0.04; l.termMonths = 60; l.startWeek = s.week; l.monthlyPayment = 25_000
         if let businessID {
-            let ref = AssetRef(kind: .building, id: s.makeID())
-            try? s.holdings.add(HoldingRecord(ref: ref, owner: s.playerOwner, usedBy: businessID, detail: ["value": .number(balance), "insured": .bool(true)]))
+            let ref = AssetRef(kind: .equipment, id: s.makeID())
+            try? s.holdings.add(HoldingRecord(ref: ref, owner: s.playerOwner, usedBy: businessID, detail: ["rec": .object(["bv": .number(balance)])]))
             l.security = ref
         }
         s.loans.append(l)
