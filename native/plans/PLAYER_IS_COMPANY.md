@@ -31,7 +31,7 @@
 
 ## Decided by the owner (8 Dec 2026, follow-up)
 - Working: each stage starts straight away; the stage brief is sent as information. Stop only for a new design question.
-- Allowed without asking: tag build 18 as before-player-company, merge stage branches into engine/player-company, send TestFlight per stage, publish the same build to AltStore.
+- Allowed without asking: tag build 18 as before-player-company, merge stage branches into engine/player-company, send TestFlight per stage.
 - No tester builds during stage 1. The first tester build after stage 0 comes with stage 6.
 - Server steps are run on the owner's PC through the desktop app, not handed over as instructions.
 - Tax: tune the one income tax so a typical player pays about the same total as today. Wealth tax stays where the home country has it.
