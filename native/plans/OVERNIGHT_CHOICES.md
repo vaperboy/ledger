@@ -6,3 +6,13 @@
 - Missed rent stays owed to the landlord; two missed months in a row allow eviction.
 - The first month's rent is paid when the lease is signed. The 3 percent fee applies to sales, not rent.
 - Delivery: same region 3 days, neighbouring regions 4 days, far 5 days. Owning trucks or a warehouse there cuts shipping cost by 30 percent and a day.
+
+## Build tab (property)
+- Build times, minimum size: house about 4 months, apartments about a year, mansion about 9 months, hotel about 15 months, factory about 1.5 years, casino about 2 years. More floors and luxury take longer.
+- Permit waits: from 2 months (house, restaurant, farm) to a year for a casino licence (fee 250,000). Slower in Germany, Norway and France, faster in Singapore and the Emirates.
+- Rough build costs before land: house 150,000 to 190,000; mansion 600,000; factory 1 million; casino from 1.6 million; hotel about 2.6 million.
+- Project manager: 18 percent of the build cost, paid at the start.
+- Fair rent is about 0.55 percent of building plus land per month; a fair-priced home is about 85 percent occupied.
+- Buildings lose condition slowly; upkeep restores it. Run-down buildings earn less rent and are worth less.
+- Insurance costs 0.15 percent of value a month. Claims have a deductible of 2 percent of value (at least 5,000).
+- Builder crews are hired as staff and paid through payroll.
