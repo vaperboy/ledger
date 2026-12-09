@@ -87,7 +87,7 @@ struct MBGround: View {
                     glow(bottom, width: 260, height: 160, x: w / 2, y: h * 0.83)
                 }
                 if screenArt == nil {
-                    Canvas { context, size in Self.drawSpecks(context, size) }
+                    StaticCanvas(key: "specks") { (context: inout GraphicsContext, size: CGSize) in Self.drawSpecks(context, size) }
                         .frame(width: w, height: h)
                 }
                 if let hero {

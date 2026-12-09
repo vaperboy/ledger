@@ -122,7 +122,7 @@ struct BackdropFallback: View {
     private var starry: Bool { MBRarity(reward.rarity ?? .common) >= .epic }
 
     var body: some View {
-        Canvas { (ctx: inout GraphicsContext, size: CGSize) in
+        StaticCanvas(key: "fallback-" + reward.id) { (ctx: inout GraphicsContext, size: CGSize) in
             let w: CGFloat = size.width
             let h: CGFloat = size.height
             let sky = Gradient(colors: [Color(hex: EmblemCatalog.mix(deep, 0x000000, 0.25)), Color(hex: EmblemCatalog.mix(deep, tint, 0.35)), Color(hex: EmblemCatalog.mix(tint, 0xFFFFFF, 0.15))])
@@ -158,6 +158,5 @@ struct BackdropFallback: View {
                 ctx.fill(p, with: .color(Color(hex: shade).opacity(0.75 + 0.08 * Double(layer))))
             }
         }
-        .accessibilityHidden(true)
     }
 }

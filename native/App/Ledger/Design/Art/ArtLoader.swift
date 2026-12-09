@@ -312,7 +312,7 @@ struct ArtPicture: View {
     }
 }
 
-private struct FilledPicture: UIViewRepresentable {
+struct FilledPicture: UIViewRepresentable {
     var image: UIImage
 
     func makeUIView(context: Context) -> UIImageView {
@@ -334,6 +334,38 @@ private struct FilledPicture: UIViewRepresentable {
 
     func sizeThatFits(_ proposal: ProposedViewSize, uiView: UIImageView, context: Context) -> CGSize? {
         CGSize(width: proposal.width ?? 1, height: proposal.height ?? 1)
+    }
+}
+
+struct StaticCanvas: View {
+    var key: String
+    var draw: (inout GraphicsContext, CGSize) -> Void
+    @Environment(\.displayScale) private var scale
+
+    @MainActor private static var cache: [String: UIImage] = [:]
+
+    var body: some View {
+        GeometryReader { (geo: GeometryProxy) in
+            if let image = rendered(geo.size) {
+                FilledPicture(image: image)
+                    .frame(width: geo.size.width, height: geo.size.height)
+            }
+        }
+        .accessibilityHidden(true)
+    }
+
+    @MainActor private func rendered(_ size: CGSize) -> UIImage? {
+        guard size.width > 1, size.height > 1 else { return nil }
+        let id = "\(key)|\(Int(size.width))x\(Int(size.height))|\(scale)"
+        if let hit = Self.cache[id] { return hit }
+        let canvas = Canvas { (ctx: inout GraphicsContext, s: CGSize) in draw(&ctx, s) }
+            .frame(width: size.width, height: size.height)
+            .environment(\.colorScheme, .dark)
+        let renderer = ImageRenderer(content: canvas)
+        renderer.scale = scale
+        guard let image = renderer.uiImage else { return nil }
+        Self.cache[id] = image
+        return image
     }
 }
 #endif
