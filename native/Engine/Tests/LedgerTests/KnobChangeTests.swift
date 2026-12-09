@@ -49,10 +49,11 @@ final class KnobChangeTests: XCTestCase {
             Payments.companyPays(&s, companyID: id, amount: max(0, s.cash - 10), category: nil)
         }
         let before = try XCTUnwrap(e.state.company(id))
+        let cashBefore = e.state.cash
         guard case .refused(let why) = e.changeKnob(companyID: id, knob: k.id, option: to) else { return XCTFail("should be refused") }
         XCTAssertTrue(why.contains("Not enough cash"), why)
         let after = try XCTUnwrap(e.state.company(id))
-        XCTAssertEqual(e.state.cash, e.state.cash)
+        XCTAssertEqual(e.state.cash, cashBefore)
         XCTAssertEqual(after.value("knob"), before.value("knob"))
         XCTAssertTrue(after.value("mods").array.isEmpty)
         XCTAssertTrue(after.value("hys56c").isNull)

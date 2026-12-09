@@ -76,8 +76,7 @@ final class DeliveryServiceTests: XCTestCase {
         openUp(&e, [r, courier])
         deliveryOn(&e, r)
         func fees() -> Double {
-            e.state.company(r)!.value("led").object.values.flatMap { $0.array }
-                .filter { $0.array.count > 3 && $0.array[3].string == "Delivery fees from customers" }.reduce(0.0) { $0 + $1.array[0].double }
+            AccountingLedger.rows(e.state, businessID: r).filter { $0.label == "Delivery fees from customers" }.reduce(0.0) { $0 + $1.amount }
         }
         ChainsTests.play(&e, days: 28)
         XCTAssertEqual(fees(), 0, "an outside courier takes the fee")

@@ -21,7 +21,7 @@ final class BillsAndLoansTests: XCTestCase {
         Ledger.moveRaw(&s, -(s.cash + room), businessID: id)
     }
 
-    private func flow(_ s: GameState, _ id: Int) -> Double { s.cashFlow["co\(id)"] ?? 0 }
+    private func flow(_ s: GameState, _ id: Int) -> Double { s.businessFlow(id) }
 
     private func fund(_ s: inout GameState, _ id: Int, _ amount: Double) {
         Ledger.moveRaw(&s, amount - s.cash, businessID: id)
@@ -148,7 +148,7 @@ final class BillsAndLoansTests: XCTestCase {
             loanID = addLoan(&s, company: id)
             drain(&s, id, ctx)
         }
-        let cash0 = e.state.cashFlow["co\(id)"] ?? 0
+        let cash0 = e.state.businessFlow(id)
         var balance = 1_000_000.0
         for n in 1...3 {
             e.update { s, _, ctx in Banking.collectMonthlyInstalments(state: &s, context: ctx) }
@@ -156,7 +156,7 @@ final class BillsAndLoansTests: XCTestCase {
             XCTAssertEqual(l.int("miss"), n)
             XCTAssertGreaterThan(l.balance, balance, "unpaid interest and a penalty are added")
             balance = l.balance
-            XCTAssertEqual(e.state.cashFlow["co\(id)"] ?? 0, cash0, accuracy: 1, "no cash moved")
+            XCTAssertEqual(e.state.businessFlow(id), cash0, accuracy: 1, "no cash moved")
         }
         var co = try XCTUnwrap(e.state.company(id))
         XCTAssertTrue(co.flag("loanFrozen"))

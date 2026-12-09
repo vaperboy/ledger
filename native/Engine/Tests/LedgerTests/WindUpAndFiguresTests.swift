@@ -32,9 +32,9 @@ final class WindUpAndFiguresTests: XCTestCase {
         XCTAssertEqual(co.status, .sold)
         XCTAssertEqual(e.state.cash, worth + payout, accuracy: 1, "winding up pays the quoted amount once")
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty, "gaps: \(Ledger.gaps(e.state))")
-        let flowAtEnd = e.state.cashFlow["co\(id)"] ?? 0
+        let flowAtEnd = e.state.businessFlow(id)
         for _ in 0..<8 { e.nextDay() }
-        XCTAssertEqual(e.state.cashFlow["co\(id)"] ?? 0, flowAtEnd, accuracy: 0.01, "nothing is paid or received by a dead company afterwards")
+        XCTAssertEqual(e.state.businessFlow(id), flowAtEnd, accuracy: 0.01, "nothing is paid or received by a dead company afterwards")
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
     }
 

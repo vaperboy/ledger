@@ -36,7 +36,7 @@ final class RentalFinanceProbeTests: XCTestCase {
         var drawn = 0.0
         for d in 0..<(years * 52 * 7) {
             e.nextDay()
-            drawn = max(drawn, -(e.state.cashFlow["co\(id)"] ?? 0))
+            drawn = max(drawn, -(e.state.businessFlow(id)))
             for m in e.openDecisions where m.actionID.hasPrefix("pay29") { e.answer(messageID: m.id, option: 0) }
             if d % 7 == 6, let co = e.state.company(id), co.status.isLive, co.openedWeek != nil, run.openedWeek < 0 { run.openedWeek = e.state.week }
         }

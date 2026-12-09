@@ -220,17 +220,18 @@ final class MisconductTests: XCTestCase {
     func testAFailedEffortChangesNothingAndABackfireIsFinedAndHurtsReputation() throws {
         var (e, id) = try engine()
         let c0 = try XCTUnwrap(e.state.company(id))
+        let cashStart = e.state.cash
         e.update { s, data, ctx in
             StrategicDecisions.followUp(&s, id: "pol_result", companyID: id, d: politicalDecision(ps: 0, pw: 0), data: data, context: ctx)
         }
         var co = try XCTUnwrap(e.state.company(id))
-        XCTAssertEqual(e.state.cash, e.state.cash)
+        XCTAssertEqual(e.state.cash, cashStart)
         XCTAssertFalse(co.value("mods").array.contains { $0["k"].string == "cogsup" })
         e.update { s, data, ctx in
             StrategicDecisions.followUp(&s, id: "pol_result", companyID: id, d: politicalDecision(ps: 1, pw: 1), data: data, context: ctx)
         }
         co = try XCTUnwrap(e.state.company(id))
-        XCTAssertEqual(e.state.cash, e.state.cash - 80_000, accuracy: 1)
+        XCTAssertEqual(e.state.cash, cashStart - 80_000, accuracy: 1)
         XCTAssertEqual(co.reputation, c0.reputation - 6, accuracy: 0.001)
         XCTAssertFalse(co.value("mods").array.contains { $0["k"].string == "cogsup" }, "a scandal gains nothing")
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty)

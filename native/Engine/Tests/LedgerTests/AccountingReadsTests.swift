@@ -27,7 +27,8 @@ final class AccountingReadsTests: XCTestCase {
         let (e, id) = try firm()
         let co = try XCTUnwrap(e.state.company(id))
         let rows = AccountingLedger.rows(e.state, businessID: id)
-        XCTAssertEqual(rows.reduce(0) { $0 + $1.amount }, e.state.cashFlow["co\(id)"] ?? 0, accuracy: 1, "every movement of company cash is a ledger row")
+        let statementTotal = e.state.statement.reduce(0) { $0 + $1.amount }
+        XCTAssertEqual(rows.reduce(0) { $0 + $1.amount } + statementTotal, e.state.cash - e.state.openingCash, accuracy: 5, "every movement of cash is a statement line or a ledger row")
         let page = try XCTUnwrap(e.companyTransactions(companyID: id))
         XCTAssertGreaterThan(page.entries.count, 40, "the 40-label cap is gone")
         XCTAssertTrue(page.entries.contains { $0.categoryID == "sales" && $0.isIncome }, "sales are recorded")

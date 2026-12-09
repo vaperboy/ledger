@@ -31,10 +31,10 @@ final class IntercompanyTaxTests: XCTestCase {
     private func settleOnce(_ e: inout GameEngine, hotel: Int, cleaning: Int) -> (cashSupplier: Double, cashBuyer: Double, revenueBooked: Double) {
         var out = (0.0, 0.0, 0.0)
         e.update { s, d, _ in
-            let c0 = (s.cash, s.cash)
+            let c0 = (s.businessFlow(cleaning), s.businessFlow(hotel))
             let r0 = s.company(cleaning)!.activity.week["rev"] ?? 0
             IntercompanySupply.weekly(&s, data: d)
-            out = (s.cash - c0.0, s.cash - c0.1,
+            out = (s.businessFlow(cleaning) - c0.0, s.businessFlow(hotel) - c0.1,
                    (s.company(cleaning)!.activity.week["rev"] ?? 0) - r0)
         }
         return out

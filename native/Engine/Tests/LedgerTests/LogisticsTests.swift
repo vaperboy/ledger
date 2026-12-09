@@ -152,9 +152,10 @@ final class LogisticsTests: XCTestCase {
         let premium = StockInsurance.weeklyPremium(co0)
         XCTAssertGreaterThan(premium, 0)
         let ins0 = co0.activity.total["ins"] ?? 0
+        let cashBefore = e.state.cash
         e.update { s, data, _ in StockInsurance.weekly(&s, data: data) }
         let co1 = try XCTUnwrap(e.state.company(id))
-        XCTAssertEqual(e.state.cash - e.state.cash, premium, accuracy: 0.01)
+        XCTAssertEqual(cashBefore - e.state.cash, premium, accuracy: 0.01)
         XCTAssertEqual((co1.activity.total["ins"] ?? 0) - ins0, premium, accuracy: 0.01)
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
         e.update { s, _, _ in Advisers.togglePolicy(&s, companyID: id, product: StockInsurance.product) }

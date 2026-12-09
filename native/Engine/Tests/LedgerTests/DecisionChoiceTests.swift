@@ -49,11 +49,12 @@ final class DecisionChoiceTests: XCTestCase {
             e.update { s, data, ctx in fire(ev, &s, id, data: data, ctx: ctx); asked = openEvent(s, "test_pick") }
             let m = try XCTUnwrap(asked)
             let before = try XCTUnwrap(e.state.company(id))
+            let cashBefore = e.state.cash
             XCTAssertTrue(e.answer(messageID: m.id, option: k))
             let after = try XCTUnwrap(e.state.company(id))
             XCTAssertEqual(after.reputation > before.reputation, k == 0, "option \(k): reputation")
             XCTAssertEqual(after.awareness > before.awareness, k == 1, "option \(k): awareness")
-            XCTAssertEqual(e.state.cash < e.state.cash - 1, k == 2, "option \(k): cash")
+            XCTAssertEqual(e.state.cash < cashBefore - 1, k == 2, "option \(k): cash")
             let done = e.state.inbox.first { $0.id == m.id }
             XCTAssertEqual(done?.status, "done")
             XCTAssertEqual(done?.value("pick").int, k)

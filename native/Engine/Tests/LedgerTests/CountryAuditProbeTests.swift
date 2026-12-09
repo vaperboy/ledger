@@ -30,10 +30,9 @@ final class CountryAuditProbeTests: XCTestCase {
         let gaps = Ledger.gaps(e.state)
         XCTAssertTrue(gaps.isEmpty, "\(code) ledger gaps: \(gaps)")
         guard let co = e.state.company(id), co.status.isLive else { return }
-        let equity = CompanyFigures.assets(co) - CompanyFigures.debts(co, loans: e.state.loans)
-        let profit = PeriodTotals.profit(co.activity.total) - (co.activity.total["tax"] ?? 0)
-        let funded = StartGrant.amount(e.state) - (e.state.cashFlow["co\(id)"] ?? 0)
-        XCTAssertEqual(equity, funded + profit, accuracy: max(60_000, abs(profit) * 0.02), "\(code) equity \(equity) vs funded \(funded) + profit \(profit)")
+        let businessProfit = PeriodTotals.profit(co.activity.total) - (co.activity.total["tax"] ?? 0)
+        let playerProfit = PeriodTotals.profit(e.state.books.total) - (e.state.books.total["tax"] ?? 0)
+        XCTAssertEqual(playerProfit, businessProfit, accuracy: max(1, abs(businessProfit) * 0.001), "\(code) player books \(playerProfit) vs business figures \(businessProfit)")
     }
 
     func testHalfYearSE() throws { try runHalfYear("SE") }

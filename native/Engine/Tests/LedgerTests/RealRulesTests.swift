@@ -90,7 +90,6 @@ final class RealRulesTests: XCTestCase {
         let down = e.state.company(id)!.value("units").object.values.flatMap { $0.array }.map { $0["down"].int }.filter { $0 > 0 }
         XCTAssertEqual(down.count, 1)
         XCTAssertTrue((1...2).contains(down[0]), "one or two days out of use")
-        XCTAssertEqual(e.state.cash, e.state.cash)
     }
 
     func testBreakdownOutOfWarrantyStillAsks() throws {

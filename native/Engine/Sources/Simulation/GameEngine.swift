@@ -205,6 +205,7 @@ public struct GameEngine: Sendable {
             openWeekReport()
             state.week += 1
             state.day = 0
+            state.books.startWeek()
             SaveGrowth.cap(&state)
             completed = true
         }

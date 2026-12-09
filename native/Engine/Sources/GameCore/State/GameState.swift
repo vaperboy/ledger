@@ -58,11 +58,19 @@ public struct GameState: Codable, Equatable, Sendable {
         cash = take("cash").double
         openingCash = take("cash0").double
         cashFlow = take("flow").object.mapValues { $0.double }
+        let hadBooks = o["books"] != nil
         books = PlayerBooks(json: take("books"))
         loans = take("loans").array.map { Loan(raw: $0.object) }
         credit = take("credit").double
         overdraftLimit = take("overdraftLimit").double
-        companies = take("cos").array.map { Company(raw: $0.object) }
+        let pooled = take("pool") == .bool(true)
+        var legacyCompanyCash = 0.0
+        companies = take("cos").array.map { entry in
+            var raw = entry.object
+            if !pooled { legacyCompanyCash += raw["cash"]?.double ?? 0 }
+            Self.moveLegacyMoneyToActivity(&raw)
+            return Company(raw: raw)
+        }
         var ppl: [Int: Person] = [:]
         for (k, v) in take("npcs").object { if let id = Int(k) { ppl[id] = Person(raw: v.object) } }
         people = ppl
@@ -77,6 +85,8 @@ public struct GameState: Codable, Equatable, Sendable {
         gameOver = take("over")
         rest = o
         if !histRest.isEmpty { rest["hist"] = .object(histRest) }
+        cash += legacyCompanyCash
+        if !hadBooks { for company in companies { books.totals.merge(company.activity.totals) } }
         if oldSavings > 0 { cash += oldSavings; openingCash += oldSavings }
         dissolveHoldings()
         retireStartupStakes()
@@ -117,6 +127,19 @@ public struct GameState: Codable, Equatable, Sendable {
         o["over"] = gameOver
         var c = encoder.singleValueContainer()
         try c.encode(o)
+    }
+
+    private static func moveLegacyMoneyToActivity(_ raw: inout [String: JSONValue]) {
+        let books = raw.removeValue(forKey: "bk")
+        let history = raw.removeValue(forKey: "hist")
+        let retained = max(0, raw["sur"]?.double ?? 0)
+        for key in ["cash", "sur", "tx", "led", "retainedCash"] { raw.removeValue(forKey: key) }
+        guard raw["act"] == nil, books != nil || history != nil || retained > 0 else { return }
+        var activity: [String: JSONValue] = [:]
+        if let books { activity["totals"] = books }
+        if let history { activity["history"] = history }
+        if retained > 0 { activity["retained"] = .number(retained) }
+        raw["act"] = .object(activity)
     }
 
     public func company(_ id: Int) -> Company? { companies.first { $0.id == id } }

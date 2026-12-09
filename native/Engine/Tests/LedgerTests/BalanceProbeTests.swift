@@ -63,7 +63,7 @@ final class BalanceProbeTests: XCTestCase {
             }
             BalanceProbeTests.drained {
                 e.nextDay()
-                drawn = max(drawn, -(e.state.cashFlow["co\(id)"] ?? 0))
+                drawn = max(drawn, -(e.state.businessFlow(id)))
                 for m in e.openDecisions where m.actionID.hasPrefix("pay29") { e.answer(messageID: m.id, option: 0) }
                 if ProcessInfo.processInfo.environment["LEDGER_APPROVE"] != nil {
                     for m in e.openDecisions where m.actionID == "prop" && ["hire", "eq", "veh", "space", "prem"].contains(m.value("data")["t"].string) { e.answer(messageID: m.id, option: 0) }

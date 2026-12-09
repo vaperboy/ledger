@@ -26,18 +26,25 @@ final class SaveRoundTripTests: XCTestCase {
             let account: Double = out["cash"]?.double ?? 0
             let companyCash: Double = original["cos"].array.reduce(0.0) { $0 + $1["cash"].double }
             XCTAssertEqual(account, original["cash"].double + companyCash + original["sav"]["bal"].double, accuracy: 0.01, "\(name): no money is lost on loading")
-            XCTAssertEqual(out["pool"], JSONValue.bool(true), "\(name) is marked as a one-account save")
+            XCTAssertNil(out["pool"], "\(name): no pool marker is written")
             XCTAssertNil(out["sav"], "\(name): no savings pocket is written")
-            for c in again["cos"].array { XCTAssertEqual(c["cash"].double, account, accuracy: 0.01, "\(name): a company shows the one account") }
+            for c in again["cos"].array {
+                for key in ["cash", "sur", "tx", "led", "bk", "hist"] { XCTAssertTrue(c[key].isNull, "\(name): a company carries no \(key)") }
+            }
             XCTAssertNil(out["startups"], "\(name): the invented startups are not written back")
-            out["cash"] = before["cash"]; out["pool"] = before["pool"]; out["sav"] = before["sav"]; out["startups"] = before["startups"]
-            out["cos"] = .array(zip(again["cos"].array, original["cos"].array).map { (mine: JSONValue, theirs: JSONValue) -> JSONValue in
+            out["cash"] = before["cash"]; out["books"] = nil; out["pool"] = before["pool"]; out["sav"] = before["sav"]; out["startups"] = before["startups"]
+            for (mine, theirs) in zip(again["cos"].array, original["cos"].array) {
                 var c = mine.object
-                c["cash"] = theirs["cash"]
-                return .object(c)
-            })
+                var t = theirs.object
+                if !theirs["bk"].isNull { XCTAssertEqual(mine["act"]["totals"], theirs["bk"], "\(name): company books move to its activity figures") }
+                c["act"] = nil
+                for key in ["cash", "sur", "tx", "led", "bk", "hist"] { t[key] = nil }
+                XCTAssertEqual(c, t, "\(name): a company changed while loading and saving")
+            }
+            out["cos"] = original["cos"]
             again = .object(out)
-            XCTAssertEqual(again, original, "\(name) changed while loading and saving")
+            let differing = Set(again.object.keys).union(original.object.keys).filter { again.object[$0] != original.object[$0] }.sorted()
+            XCTAssertTrue(differing.isEmpty, "\(name) changed while loading and saving: \(differing)")
             XCTAssertEqual(state.version, 5)
             XCTAssertEqual(state.homeCountryCode, "UK")
             XCTAssertEqual(state.companies.count, 1)

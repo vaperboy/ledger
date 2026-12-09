@@ -43,7 +43,7 @@ final class StartupLifecycleTests: XCTestCase {
         while (e.foundedStartups.first?.product?.phase ?? "") != "ready" && guardWeeks < 60 { days(&e, 7); guardWeeks += 1 }
         XCTAssertEqual(e.foundedStartups.first?.product?.phase, "ready", "built in \(guardWeeks) weeks")
         let before = try XCTUnwrap(e.foundedStartups.first)
-        func position() -> Double { (e.state.cashFlow["co\(sid)"] ?? 0) - (e.state.company(sid)?.payables["wages"] ?? 0) }
+        func position() -> Double { (e.state.businessFlow(sid)) - (e.state.company(sid)?.payables["wages"] ?? 0) }
         let flow0 = position()
         days(&e, 35)
         XCTAssertEqual(e.foundedStartups.first?.product?.customers ?? -1, before.product?.customers ?? -2, accuracy: 0.001, "nothing is sold before the launch")

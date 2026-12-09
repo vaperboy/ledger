@@ -44,7 +44,7 @@ final class OwnershipRoutingTests: XCTestCase {
                 s.companies[di].set("lastW", .object(["rev": 100_000, "cogs": 80_000]))
             }
         }
-        func flow(_ id: Int) -> Double { e.state.cashFlow["co\(id)"] ?? 0 }
+        func flow(_ id: Int) -> Double { e.state.businessFlow(id) }
         prep(plantCountry: "NO")
         var p0 = flow(plant)
         e.update { s, d, _ in Chains.reachWeek(&s, data: d) }

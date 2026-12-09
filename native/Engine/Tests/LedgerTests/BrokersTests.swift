@@ -98,7 +98,7 @@ final class BrokersTests: XCTestCase {
         e.update { s, data, _ in
             let i = s.companyIndex(id)!, ai = s.companyIndex(airline)!
             XCTAssertEqual(Brokers.ownSupplier(s, buyer: s.companies[i], trade: "airline"), airline)
-            func flow(_ id: Int) -> Double { s.cashFlow["co\(id)"] ?? 0 }
+            func flow(_ id: Int) -> Double { s.businessFlow(id) }
             let agency0 = flow(id), air0 = flow(airline), account = s.cash
             var b = Brokers.Book()
             b.deals = [Brokers.Deal(id: 1, line: "flt", due: s.week, cancelWeek: 0, value: 7_000, commission: 490, fee: 0, supplier: airline, procuration: 0, trail: 0, sold: 0)]

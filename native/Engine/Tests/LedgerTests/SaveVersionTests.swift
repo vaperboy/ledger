@@ -17,7 +17,7 @@ final class SaveVersionTests: XCTestCase {
 
     static func money(raw s: [String: JSONValue]) -> Money {
         var books: [String: Double] = [:]
-        for co in s["cos"]?.array ?? [] { for (k, v) in co["bk"]["t"].object { books[k, default: 0] += v.double } }
+        for co in s["cos"]?.array ?? [] { for (k, v) in (co["act"].isNull ? co["bk"]["t"] : co["act"]["totals"]["t"]).object { books[k, default: 0] += v.double } }
         return Money(cash: s["cash"]?.double ?? 0, openingCash: s["cash0"]?.double ?? 0,
                      loans: (s["loans"]?.array ?? []).reduce(0) { $0 + $1["bal"].double }, books: books,
                      statement: (s["log"]?.array ?? []).reduce(0) { $0 + $1["a"].double }, netWorth: s["hist"]?["nw"].array.map { $0.double } ?? [])

@@ -170,14 +170,14 @@ final class PhoneAppsTests: XCTestCase {
         XCTAssertEqual(targets.first?.monthlyRent ?? 0, active.monthlyRent, accuracy: 0.01)
         XCTAssertTrue(e.placeTargets(from: second).isEmpty || e.placeTargets(from: second).allSatisfy { $0.companyID != second })
         let deposit = e.state.company(first)?.value("prem")["dep"].double ?? 0
-        let secondCash: Double = e.state.cashFlow["co\(second)"] ?? 0
+        let secondCash: Double = e.state.businessFlow(second)
         let secondPrem = try XCTUnwrap(e.state.company(second)?.value("prem"))
         let secondBack: Double = (secondPrem["m2"].double > 0 && !secondPrem["owned"].bool) ? secondPrem["dep"].double : 0
-        let firstCash: Double = e.state.cashFlow["co\(first)"] ?? 0
+        let firstCash: Double = e.state.businessFlow(first)
         let move = e.reassignPlace(from: first, to: second)
         XCTAssertEqual(move, .ok)
-        XCTAssertEqual(e.state.cashFlow["co\(first)"] ?? 0, firstCash + deposit, accuracy: 1, "the deposit comes back")
-        XCTAssertEqual(e.state.cashFlow["co\(second)"] ?? 0, secondCash + secondBack - deposit, accuracy: 1, "the new tenant pays the deposit, its old one comes back")
+        XCTAssertEqual(e.state.businessFlow(first), firstCash + deposit, accuracy: 1, "the deposit comes back")
+        XCTAssertEqual(e.state.businessFlow(second), secondCash + secondBack - deposit, accuracy: 1, "the new tenant pays the deposit, its old one comes back")
         let movedRent: Double = try XCTUnwrap(e.state.company(second)?.value("prem")["rent"].double)
         XCTAssertEqual(movedRent, active.monthlyRent * 12 / active.squareMetres, accuracy: 0.01)
         XCTAssertEqual(e.state.company(first)?.value("prem")["m2"].double, 0)
