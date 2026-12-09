@@ -52,7 +52,7 @@ public enum ManagerOpening {
         for e in bd.equipment where CompanySetup.opensTheTrade(e, bd, tables: data.catalog.tables) {
             let full = std[e.id] ?? 1
             let want = e.isRequired && full * share < 1 ? 1 : (full * share).rounded(.up)
-            let missing = want - CapacityModel.equipmentCount(co, e)
+            let missing = want - CapacityModel.equipmentCount(s, co, e)
             guard missing > 0 else { continue }
             let unit = e.vehicleModels != nil ? (data.catalog.tables.vehicles[e.vehicleModels![0]]?.price ?? 0) * w.inflationIndex * 0.2 : CompanySetup.equipmentPrice(e, company: co, w)
             var q = missing

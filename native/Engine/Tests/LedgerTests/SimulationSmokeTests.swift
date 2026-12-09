@@ -102,7 +102,7 @@ extension SimulationSmokeTests {
                 for _ in 0..<(26 * 7) { e.nextDay(); for m in e.openDecisions where m.actionID.hasPrefix("pay29") { e.answer(messageID: m.id, option: 0) } }
                 let co = try XCTUnwrap(e.state.company(id))
                 let lw = co.value("lastW")
-                print("DETAIL \(trade) D=\(Int(lw["D"].double)) cap=\(Int(lw["cap"].double)) units=\(Int(lw["units"].double)) rev=\(Int(lw["rev"].double)) staff=\(co.staff.map { $0.role }.joined(separator: ",")) aware=\(Int(co.awareness)) rep=\(Int(co.reputation)) q=\(Int(co.quality)) size=\(co.size) status=\(co.status.rawValue) veh=\(co.value("veh").array.count) eq=\(co.value("eq").object.keys.sorted().joined(separator: ","))")
+                print("DETAIL \(trade) D=\(Int(lw["D"].double)) cap=\(Int(lw["cap"].double)) units=\(Int(lw["units"].double)) rev=\(Int(lw["rev"].double)) staff=\(co.staff.map { $0.role }.joined(separator: ",")) aware=\(Int(co.awareness)) rep=\(Int(co.reputation)) q=\(Int(co.quality)) size=\(co.size) status=\(co.status.rawValue) veh=\(e.state.vehicles(of: co.id).count) eq=\(e.state.equipmentRecords(of: co.id).object.keys.sorted().joined(separator: ","))")
             }
         }
     }
@@ -192,7 +192,7 @@ extension SimulationSmokeTests {
                 let before = s.cash
                 let log = CompanySetup.quickSetup(&s, companyID: id, data: data)
                 let co = s.company(id)!
-                print("SETUP \(trade) before=\(Int(before)) after=\(Int(s.cash)) log=\(log) eq=\(co.value("eq").object.mapValues { $0["n"].double * 0 + $0["cost"].double }.mapValues { Int($0) }) prem=\(co.value("prem")) inv=\(co.inventory)")
+                print("SETUP \(trade) before=\(Int(before)) after=\(Int(s.cash)) log=\(log) eq=\(s.equipmentRecords(of: co.id).object.mapValues { $0["n"].double * 0 + $0["cost"].double }.mapValues { Int($0) }) prem=\(co.value("prem")) inv=\(co.inventory)")
             }
         }
     }

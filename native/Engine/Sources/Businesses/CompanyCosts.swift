@@ -88,12 +88,12 @@ public enum CompanyCosts {
 
     static func leaseInstalments(_ s: inout GameState, companyIndex i: Int, data: GameData) {
         let id = s.companies[i].id
-        for (_, monthly) in s.companies[i].value(CompanyKey.equipmentFinance).object.sorted(by: { $0.key < $1.key }) where monthly.double > 0 {
+        for (_, monthly) in s.equipmentLeaseMonthly(of: s.companies[i].id).object.sorted(by: { $0.key < $1.key }) where monthly.double > 0 {
             let amount = monthly.double / 4.33
             Payments.companyPays(&s, companyID: id, amount: amount, category: "oth")
             Vat.input(&s, companyIndex: i, net: amount, data: data)
         }
-        for v in s.companies[i].value(CompanyKey.vehicles).array where v["mode"].string == "lease" {
+        for v in s.vehicles(of: s.companies[i].id) where v["mode"].string == "lease" {
             let amount = v["lease"].double * 12 / 52
             Payments.companyPays(&s, companyID: id, amount: amount, category: "oth")
             Vat.input(&s, companyIndex: i, net: amount, data: data)
@@ -109,7 +109,7 @@ public enum CompanyCosts {
         let base: Double
         if k == "prop" {
             let prem = co.value(CompanyKey.premises)
-            base = max(w.currency(co).scaledPrice(100000), CompanyFigures.equipmentBookValue(co) + co.inventory + (prem["owned"].bool ? prem["val"].double * 0.5 : 0))
+            base = max(w.currency(co).scaledPrice(100000), CompanyFigures.equipmentBookValue(co, in: w.state) + co.inventory + (prem["owned"].bool ? prem["val"].double * 0.5 : 0))
         } else {
             let yearRev = co.activity.year["rev"] ?? 0
             base = max(w.currency(co).scaledPrice(120000), yearRev != 0 ? yearRev : (co.lastWeek.revenue * 52))
@@ -125,7 +125,7 @@ public enum CompanyCosts {
         let mc = RentalUnits.upkeepRate
         var total = 0.0, weight = 0.0, eqv = 0.0
         var upkeep = 0.0
-        var eq = co.value(CompanyKey.equipment)
+        var eq = s.equipmentRecords(of: co.id)
         for (id, r) in eq.object.sorted(by: { $0.key < $1.key }) {
             if id == "fit" && r["bv"].double > 0 {
                 let d = min(r["bv"].double, r["cost"].double / ((r["life"].isNull ? 10 : r["life"].double) * 52))
@@ -149,7 +149,7 @@ public enum CompanyCosts {
             upkeep += r["cost"].double * mc / 52
             eq[id]["cond"] = .number(cond)
         }
-        var vehicles = co.value(CompanyKey.vehicles).array
+        var vehicles = s.vehicles(of: co.id)
         let runCountry = World(state: s, data: data).country(co), runCurrency = World(state: s, data: data).currency(co)
         var fuel = 0.0
         for (n, v) in vehicles.enumerated() {
@@ -169,8 +169,8 @@ public enum CompanyCosts {
             fuel += run.fuel
             if v["mode"].string != "lease" { upkeep += v["cost"].double * mc * 1.3 / 52 }
         }
-        co.set(CompanyKey.equipment, eq)
-        co.set(CompanyKey.vehicles, .array(vehicles))
+        s.setEquipmentRecords(eq, for: co.id)
+        s.setVehicles(vehicles, for: co.id)
         co.activity = books
         co.set("eqc", weight != 0 ? total / weight : 1)
         co.set("eqv", eqv)

@@ -94,8 +94,8 @@ public enum StaffPerks {
     }
     public static func eligibleCount(_ co: Company, _ p: Perk) -> Int { p.groups.reduce(0) { $0 + people(co, group: $1) } }
 
-    public static func monthlyCost(_ co: Company, _ p: Perk, currency cur: Currency) -> Double {
-        if p.id == "car" { return CompanyCarPerk.monthlyCost(co, currency: cur) }
+    public static func monthlyCost(_ co: Company, _ p: Perk, currency cur: Currency, state s: GameState) -> Double {
+        if p.id == "car" { return CompanyCarPerk.monthlyCost(s, co, currency: cur) }
         let on = p.groups.filter { covers(co, p, group: $0) }
         let groups = on.isEmpty ? p.groups : on
         let staff = co.staff.filter { groups.contains(group(ofRole: $0.role)) }
@@ -105,8 +105,8 @@ public enum StaffPerks {
         case .wage: return p.monthlyCost * (staff.reduce(0) { $0 + $1.monthlyWage } + (managerIn ? co.managerMonthlyWage : 0))
         }
     }
-    public static func totalMonthlyCost(_ co: Company, currency cur: Currency) -> Double {
-        onPerks(co).reduce(0) { $0 + monthlyCost(co, $1, currency: cur) }
+    public static func totalMonthlyCost(_ co: Company, currency cur: Currency, state s: GameState) -> Double {
+        onPerks(co).reduce(0) { $0 + monthlyCost(co, $1, currency: cur, state: s) }
     }
     public static func worthMonthly(_ co: Company, _ m: StaffMember, currency cur: Currency) -> Double {
         perks(for: m, in: co).reduce(0) { sum, p in
@@ -173,7 +173,7 @@ public enum StaffPerks {
             let co = s.companies[i]
             let on = onPerks(co)
             if on.isEmpty { continue }
-            let monthly = on.filter { $0.id != "car" }.reduce(0) { $0 + monthlyCost(co, $1, currency: w.currency(co)) }
+            let monthly = on.filter { $0.id != "car" }.reduce(0) { $0 + monthlyCost(co, $1, currency: w.currency(co), state: s) }
             let country = w.country(co)
             if monthly > 0 { Payments.companyPays(&s, companyID: co.id, amount: monthly * 12 / 52 * (1 + country.employerOnCost(monthlyWage: country.medianMonthlyWage)), category: "wages", label: "Staff perks") }
             if on.contains(where: { $0.tiredness > 0 }) {

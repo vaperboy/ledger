@@ -10,7 +10,7 @@ public enum Failure {
         guard s.companies[i].status.isLive else { return 0 }
         let co = s.companies[i]
         let cur = context.homeCurrency(s)
-        let assets = max(0, CompanyFigures.assets(co)) * 0.45
+        let assets = max(0, CompanyFigures.assets(co, in: s)) * 0.45
         let p = co.payables
         let ownLoans = s.loans.filter { $0.companyID == co.id }
         let loanBalance = ownLoans.reduce(0) { $0 + $1.balance }
@@ -59,6 +59,7 @@ public enum Failure {
         s.companies[i].staff = []
         s.companies[i].managerID = nil
         EquipmentMarket.endAllLeases(&s, companyIndex: i)
+        s.releaseEquipmentAndVehicles(of: s.companies[i].id)
         s.companies[i].status = .bust
         guard announce else { return personalHit }
         s.stats.bankruptcies += 1
@@ -150,6 +151,7 @@ public enum Failure {
         for l in s.loans.filter({ $0.companyID == s.companies[i].id }) { Banking.close(loanID: l.id, repaid: l.balance, state: &s) }
         for m in s.companies[i].staff { if var person = s.people[m.id] { person.employerID = 0; s.people[m.id] = person } }
         s.companies[i].staff = []
+        s.releaseEquipmentAndVehicles(of: s.companies[i].id)
         s.companies[i].status = .sold
     }
 

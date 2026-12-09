@@ -126,6 +126,7 @@ public enum CompanySale {
         for m in s.companies[i].staff { if var p = s.people[m.id] { p.employerID = 0; s.people[m.id] = p } }
         s.companies[i].staff = []
         if let mid = co.managerID, var p = s.people[mid] { p.employerID = 0; s.people[mid] = p }
+        s.releaseEquipmentAndVehicles(of: co.id)
         s.companies[i].status = .sold
         s.stats.companiesSold += 1
         for k in s.inbox.indices where s.inbox[k].companyID == co.id && s.inbox[k].status == "open" { s.inbox[k].set("status", "done") }

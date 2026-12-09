@@ -118,7 +118,7 @@ final class AuditFixesTests: XCTestCase {
         var (e, id) = try cafe()
         e.update { s, _, _ in
             let i = s.companyIndex(id)!
-            var eq = s.companies[i].value("eq"); eq["testsoft"] = .object(["sub": .object(["fee": 5200, "tier": 0])]); s.companies[i].set("eq", eq)
+            var eq = s.equipmentRecords(of: s.companies[i].id); eq["testsoft"] = .object(["sub": .object(["fee": 5200, "tier": 0])]); s.setEquipmentRecords(eq, for: s.companies[i].id)
             s.companies[i].status = .open
         }
         func closedWeekCost(pause: Bool) -> Double {

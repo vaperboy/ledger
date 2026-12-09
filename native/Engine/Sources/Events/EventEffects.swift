@@ -149,26 +149,26 @@ extension EventEngine {
     static func repairWorstEquipment(_ s: inout GameState, _ i: Int, level: Double) {
         var worst: (kind: String, key: String, index: Int)? = nil
         var worstCondition = 2.0
-        let eq = s.companies[i].value(CompanyKey.equipment)
+        let eq = s.equipmentRecords(of: s.companies[i].id)
         for (id, r) in eq.object.sorted(by: { $0.key < $1.key }) where id != "fit" && r["cond"].double < worstCondition { worstCondition = r["cond"].double; worst = ("eq", id, 0) }
-        for (n, v) in s.companies[i].value(CompanyKey.vehicles).array.enumerated() where v["cond"].double < worstCondition { worstCondition = v["cond"].double; worst = ("veh", "", n) }
+        for (n, v) in s.vehicles(of: s.companies[i].id).enumerated() where v["cond"].double < worstCondition { worstCondition = v["cond"].double; worst = ("veh", "", n) }
         guard let w = worst else { return }
         let newCondition = level >= 2 ? 1.0 : max(worstCondition, 0.75)
         if w.kind == "eq" {
-            var e = s.companies[i].value(CompanyKey.equipment); e[w.key]["cond"] = .number(newCondition); s.companies[i].set(CompanyKey.equipment, e)
+            var e = s.equipmentRecords(of: s.companies[i].id); e[w.key]["cond"] = .number(newCondition); s.setEquipmentRecords(e, for: s.companies[i].id)
         } else {
-            var v = s.companies[i].value(CompanyKey.vehicles).array; v[w.index]["cond"] = .number(newCondition); s.companies[i].set(CompanyKey.vehicles, .array(v))
+            var v = s.vehicles(of: s.companies[i].id); v[w.index]["cond"] = .number(newCondition); s.setVehicles(v, for: s.companies[i].id)
         }
     }
 
     static func breakEquipment(_ s: inout GameState, _ i: Int) {
         var keys: [(String, String, Int)] = []
-        for (id, _) in s.companies[i].value(CompanyKey.equipment).object.sorted(by: { $0.key < $1.key }) where id != "fit" { keys.append(("eq", id, 0)) }
-        for n in s.companies[i].value(CompanyKey.vehicles).array.indices { keys.append(("veh", "", n)) }
+        for (id, _) in s.equipmentRecords(of: s.companies[i].id).object.sorted(by: { $0.key < $1.key }) where id != "fit" { keys.append(("eq", id, 0)) }
+        for n in s.vehicles(of: s.companies[i].id).indices { keys.append(("veh", "", n)) }
         guard !keys.isEmpty else { return }
         let pick = s.random.pick(keys)
-        if pick.0 == "eq" { var e = s.companies[i].value(CompanyKey.equipment); e[pick.1]["cond"] = .number(e[pick.1]["cond"].double * 0.5); s.companies[i].set(CompanyKey.equipment, e) }
-        else { var v = s.companies[i].value(CompanyKey.vehicles).array; v[pick.2]["cond"] = .number(v[pick.2]["cond"].double * 0.5); s.companies[i].set(CompanyKey.vehicles, .array(v)) }
+        if pick.0 == "eq" { var e = s.equipmentRecords(of: s.companies[i].id); e[pick.1]["cond"] = .number(e[pick.1]["cond"].double * 0.5); s.setEquipmentRecords(e, for: s.companies[i].id) }
+        else { var v = s.vehicles(of: s.companies[i].id); v[pick.2]["cond"] = .number(v[pick.2]["cond"].double * 0.5); s.setVehicles(v, for: s.companies[i].id) }
     }
 
     static func giveRaise(_ s: inout GameState, _ i: Int, fx: JSONValue, country: Country, currency: Currency) {

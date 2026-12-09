@@ -51,7 +51,7 @@ final class CreationBudgetTests: XCTestCase {
         let co = try XCTUnwrap(e.state.company(out.companyID))
         let bd = try XCTUnwrap(e.data.catalog["cons"])
         XCTAssertTrue(co.staff.isEmpty, "nothing is hired for the player (owner decision, 2 Nov)")
-        for item in bd.equipment { XCTAssertEqual(co.value("eq")[item.id]["n"].double, 0, "\(item.id) was not bought") }
+        for item in bd.equipment { XCTAssertEqual(e.state.equipmentRecords(of: co.id)[item.id]["n"].double, 0, "\(item.id) was not bought") }
         XCTAssertTrue(out.skipped.isEmpty, "nothing is bought or hired, so nothing is left out")
         XCTAssertEqual(OpeningChecklist.openingStockShare(co), 0)
     }

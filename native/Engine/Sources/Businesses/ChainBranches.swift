@@ -123,13 +123,13 @@ public enum ChainBranches {
             let hired = co.value(CompanyKey.managerStartWeek).isNull ? Double(s.week - 52) : co.num(CompanyKey.managerStartWeek)
             pay += Dismissal.quote(World(state: s, data: data), co, monthlyWage: co.managerMonthlyWage, tenureWeeks: Double(s.week) - hired, reason: .redundancy).total
         }
-        let eq = co.value(CompanyKey.equipment).object
+        let eq = s.equipmentRecords(of: co.id).object
         return ClosurePlan(storeID: co.id, storeName: co.name, receiverID: to.id, receiverName: to.name,
                            leaseExit: rented ? jsRound(prem["rent"].double * prem["m2"].double / 12 * 3) : 0, depositBack: rented ? prem["dep"].double : 0,
                            premisesSale: prem["owned"].bool ? jsRound(prem["val"].double * 0.95) : 0,
                            transfers: moves, redundancies: going.count + (co.managerID != nil ? 1 : 0), redundancyPay: jsRound(pay),
                            equipmentSale: jsRound(eq.filter { $0.key != "fit" }.reduce(0) { $0 + $1.value["bv"].double } * 0.7), fitOutWrittenOff: eq["fit"]?["bv"].double ?? 0,
-                           stockMoved: co.inventory, vehiclesMoved: co.value(CompanyKey.vehicles).array.filter { $0["mode"].string != "lease" }.count)
+                           stockMoved: co.inventory, vehiclesMoved: s.vehicles(of: co.id).filter { $0["mode"].string != "lease" }.count)
     }
 
     public static func closeByVote(_ s: inout GameState, storeID: Int, data: GameData) -> Result<ClosurePlan, Refusal> {
@@ -155,15 +155,15 @@ public enum ChainBranches {
             if prem["val"].double > plan.premisesSale { Payments.book(&s, companyID: storeID, category: "loss", amount: prem["val"].double - plan.premisesSale) }
         }
         s.companies[i].set(CompanyKey.premises, .null)
-        for k in s.companies[i].value(CompanyKey.equipment).object.keys.sorted() where k != "fit" { EquipmentMarket.sellAll(&s, companyID: storeID, equipmentID: k) }
+        for k in s.equipmentRecords(of: s.companies[i].id).object.keys.sorted() where k != "fit" { EquipmentMarket.sellAll(&s, companyID: storeID, equipmentID: k) }
         if plan.fitOutWrittenOff > 0 { Payments.book(&s, companyID: storeID, category: "loss", amount: plan.fitOutWrittenOff) }
-        s.companies[i].set(CompanyKey.equipment, .object([:])); s.companies[i].set(CompanyKey.equipmentUnits, .object([:]))
-        let owned = s.companies[i].value(CompanyKey.vehicles).array.filter { $0["mode"].string != "lease" }
+        s.setEquipmentRecords(.object([:]), for: s.companies[i].id); s.setEquipmentUnits(.object([:]), for: s.companies[i].id)
+        let owned = s.vehicles(of: s.companies[i].id).filter { $0["mode"].string != "lease" }
         if let r = s.companyIndex(plan.receiverID) {
-            s.companies[r].set(CompanyKey.vehicles, .array(s.companies[r].value(CompanyKey.vehicles).array + owned))
+            s.setVehicles(s.vehicles(of: s.companies[r].id) + owned, for: s.companies[r].id)
             s.companies[r].inventory += s.companies[i].inventory
         }
-        s.companies[i].set(CompanyKey.vehicles, .array([]))
+        s.setVehicles([], for: s.companies[i].id)
         s.companies[i].inventory = 0
         EquipmentMarket.endAllLeases(&s, companyIndex: i)
         handOver(&s, storeID: storeID, to: plan.receiverID, end: .object(["k": "closed", "w": .number(Double(s.week)), "to": .number(Double(plan.receiverID))]))
@@ -199,7 +199,7 @@ public enum ChainBranches {
         let h = co.activityHistory.suffix(12)
         let scale = h.isEmpty ? 0 : 12 / Double(h.count)
         let rev = h.reduce(0) { $0 + $1.revenue } * scale, prof = h.reduce(0) { $0 + $1.profit } * scale
-        let assets = CompanyFigures.equipmentBookValue(co) + co.inventory + (prem["owned"].bool ? prem["val"].double : prem["dep"].double)
+        let assets = CompanyFigures.equipmentBookValue(co, in: s) + co.inventory + (prem["owned"].bool ? prem["val"].double : prem["dep"].double)
         let earns = co.activityHistory.suffix(3).reduce(0) { $0 + $1.profit } > 0
         let customers = earns ? max(Valuation.earningsValue(co, state: s, trades: data.catalog), rev * 0.03) : rev * 0.01
         let cur = World(state: s, data: data).currency(co)
@@ -216,7 +216,8 @@ public enum ChainBranches {
         if let mid = s.companies[i].managerID, var p = s.people[mid] { p.employerID = 0; s.people[mid] = p }
         s.companies[i].staff = []
         ManagerModel.stepDown(&s, i)
-        for k in ["prem", "eq", "units", "veh", "lease", "eqL"] { s.companies[i].set(k, .null) }
+        s.companies[i].set("prem", .null)
+        s.releaseEquipmentAndVehicles(of: storeID)
         s.companies[i].inventory = 0
         Payments.companyReceives(&s, companyID: q.receiverID, amount: q.price, category: nil, label: "Sale of \(q.storeName) as a going concern")
         if q.assets > q.price { Payments.book(&s, companyID: q.receiverID, category: "loss", amount: q.assets - q.price) }

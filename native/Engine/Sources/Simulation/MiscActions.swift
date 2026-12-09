@@ -126,7 +126,7 @@ public extension GameEngine {
     func windUpEstimate(companyID: Int) -> Double { windUpTerms(companyID: companyID)?.toOwner ?? 0 }
 
     private static func windUpTerms(_ co: Company, _ s: GameState, _ ctx: FinanceContext) -> WindUpTerms {
-        let sale: Double = max(0, CompanyFigures.assets(co)) * 0.55
+        let sale: Double = max(0, CompanyFigures.assets(co, in: s)) * 0.55
         let loans = s.loans.filter { $0.companyID == co.id }
         let owedOnLoans: Double = loans.reduce(0.0) { $0 + $1.balance + Banking.accruedInterest(of: $1, state: s, context: ctx) }
         let debts = owedOnLoans + CompanyFigures.billsOwed(co)
@@ -161,6 +161,7 @@ public extension GameEngine {
             s.companies[i].staff = []
             s.companies[i].managerID = nil
             EquipmentMarket.endAllLeases(&s, companyIndex: i)
+            s.releaseEquipmentAndVehicles(of: co.id)
             s.companies[i].status = .sold
             s.stats.companiesSold += 1
             for k in s.inbox.indices where s.inbox[k].companyID == co.id && s.inbox[k].status == "open" { s.inbox[k].set("status", "done") }

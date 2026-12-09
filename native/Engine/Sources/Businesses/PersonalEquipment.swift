@@ -42,13 +42,13 @@ public enum PersonalEquipment {
         return n
     }
 
-    public static func needed(_ co: Company, _ bd: Trade, _ e: EquipmentSpec, tables: TradeTables) -> Double {
+    public static func needed(_ s: GameState, _ co: Company, _ bd: Trade, _ e: EquipmentSpec, tables: TradeTables) -> Double {
         let std = CompanySetup.standardEquipment(bd, size: co.size)[e.id] ?? 0
         guard let rl = rule(bd, e, tables: tables) else { return e.isRequired ? max(1, std) : std }
         var w = Double(people(co, bd, roles: rl.roles))
         if co.staff.isEmpty && !ownerWorks(co) { return max(e.isRequired ? 1 : 0, std != 0 ? min(std, 1) : 0) }
         if e.allowsOwnCar { w -= Double(co.staff.filter { $0.flag("ownCar") && rl.roles.contains($0.role) }.count) }
-        if bd.id == "courier" && e.id == "van", let bike = bd.equipment.first(where: { $0.id == "bike" }) { w -= min(w, CapacityModel.equipmentCount(co, bike)) }
+        if bd.id == "courier" && e.id == "van", let bike = bd.equipment.first(where: { $0.id == "bike" }) { w -= min(w, CapacityModel.equipmentCount(s, co, bike)) }
         return w > 0 ? (w / rl.peoplePerUnit).rounded(.up) : 0
     }
 
@@ -57,9 +57,9 @@ public enum PersonalEquipment {
         return rl.peoplePerUnit == 1 ? "one per \(first)" : "one per \(Int(rl.peoplePerUnit)) \(first)\(first.hasSuffix("s") ? "" : "s") on a job"
     }
 
-    static func fleetEfficiency(_ co: Company, _ e: EquipmentSpec, tables: TradeTables) -> Double {
+    static func fleetEfficiency(_ s: GameState, _ co: Company, _ e: EquipmentSpec, tables: TradeTables) -> Double {
         let veh = tables.raw["VEH"]
-        let vs = co.value(CompanyKey.vehicles).array.filter { $0["eq"].string == e.id && !veh[$0["model"].string].isNull }
+        let vs = s.vehicles(of: co.id).filter { $0["eq"].string == e.id && !veh[$0["model"].string].isNull }
         guard !vs.isEmpty, let std = e.vehicleModels?.first, !veh[std].isNull else { return 1 }
         let mean = vs.reduce(0) { $0 + veh[$1["model"].string][5].double } / Double(vs.count)
         return clamp(mean / veh[std][5].double, 0.75, 1.5)
@@ -72,16 +72,16 @@ public enum PersonalEquipment {
             guard let rl = rule(bd, e, tables: tables) else { continue }
             let key = "eq:" + e.id
             let i = parts.firstIndex { $0.key == key }
-            let need = needed(co, bd, e, tables: tables)
+            let need = needed(w.state, co, bd, e, tables: tables)
             if need <= 0 { if let i = i { parts.remove(at: i); changed = true }; continue }
             let rp = parts.indices.filter { idx in parts[idx].kind == .staff && (rl.roles[0] == "*" || rl.roles.contains { parts[idx].key == "role:" + $0 }) }
             if rp.isEmpty { continue }
             let base = rp.map { parts[$0].capacity }.min() ?? 0
-            let installed = CapacityModel.equipmentCount(co, e), cond = CapacityModel.equipmentCondition(co, e)
-            let have = EquipmentOutage.unitsCounted(installed: installed, available: CapacityModel.equipmentAvailable(co, e), need: need)
+            let installed = CapacityModel.equipmentCount(w.state, co, e), cond = CapacityModel.equipmentCondition(w.state, co, e)
+            let have = EquipmentOutage.unitsCounted(installed: installed, available: CapacityModel.equipmentAvailable(w.state, co, e), need: need)
             let frac = min(1, have / need)
             let gate = e.isRequired && installed < 0.01
-            let eff = e.vehicleModels != nil && (bd.id == "courier" || bd.id == "trucking") ? fleetEfficiency(co, e, tables: tables) : 1
+            let eff = e.vehicleModels != nil && (bd.id == "courier" || bd.id == "trucking") ? fleetEfficiency(w.state, co, e, tables: tables) : 1
             let condF = cond >= 0.6 ? 1.002 : 0.7 + 0.5 * cond
             let cap = gate ? 0 : base * (frac + (1 - frac) * rl.workWithout) * condF * eff
             let part = CapacityPart(key: key, label: e.name + (gate ? " (required)" : ""), kind: gate ? .gate : .equip, have: jsRound(have * 10) / 10, need: need, capacity: cap, capacityPerUnit: base / need)
@@ -108,7 +108,7 @@ public enum PersonalEquipment {
         }
         if bd.id == "courier" || bd.id == "trucking" {
             let veh = data.catalog.tables.raw["VEH"]
-            for v in co.value(CompanyKey.vehicles).array {
+            for v in s.vehicles(of: co.id) {
                 guard let e = bd.equipment.first(where: { $0.id == v["eq"].string }), let std = e.vehicleModels?.first,
                       !veh[v["model"].string].isNull, !veh[std].isNull else { continue }
                 let x = veh[v["model"].string][4].double / max(0.05, veh[std][4].double) - 1
@@ -117,17 +117,17 @@ public enum PersonalEquipment {
         }
     }
 
-    public static func taxiClass(_ co: Company) -> Double {
+    public static func taxiClass(_ s: GameState, _ co: Company) -> Double {
         let cls: [String: Double] = ["car_s": 0, "car_ev": 0, "taxi_ev": 0, "taxi_cmf": 1, "taxi_xl": 1, "taxi_prm": 2, "car_lux": 2]
-        let vs = co.value(CompanyKey.vehicles).array.filter { $0["eq"].string == "car" }
+        let vs = s.vehicles(of: co.id).filter { $0["eq"].string == "car" }
         return vs.isEmpty ? 0 : vs.reduce(0) { $0 + (cls[$1["model"].string] ?? 0) } / Double(vs.count)
     }
 
     static func demandFactor(_ co: Company, _ bd: Trade, _ w: World) -> Double {
         var f = 1.0
-        let veh = co.value(CompanyKey.vehicles).array
+        let veh = w.state.vehicles(of: co.id)
         if bd.id == "taxi" && !veh.isEmpty {
-            let cls = taxiClass(co), pm = Pricing.priceIndex(co, w), a = 0.12 * cls
+            let cls = taxiClass(w.state, co), pm = Pricing.priceIndex(co, w), a = 0.12 * cls
             f = 1 + 0.07 * cls
             if pm > 1 {
                 f *= pow(min(pm, 1 + a), bd.elasticity * 0.8)

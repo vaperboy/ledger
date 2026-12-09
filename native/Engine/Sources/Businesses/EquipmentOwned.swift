@@ -68,15 +68,15 @@ public extension EquipmentMarket {
         }
         for e in bd.allEquipment where e.id != "fit" {
             if let _ = e.vehicleModels {
-                let rows = co.value(CompanyKey.vehicles).array.filter { $0["eq"].string == e.id }.map { row($0, perk: false) }
+                let rows = s.vehicles(of: co.id).filter { $0["eq"].string == e.id }.map { row($0, perk: false) }
                 if !rows.isEmpty { out.append(Owned(equipmentID: e.id, name: e.name, kind: "veh", count: Double(rows.count), leasedCount: 0, leaseMonthly: 0, units: [], vehicles: rows,
                                                     subscription: nil, licence: nil, subscriptionMonthly: 0, outdated: false, bookValue: rows.reduce(0) { $0 + $1.bookValue }, serviceCost: 0)) }
                 continue
             }
-            let rec = co.value(CompanyKey.equipment)[e.id]
-            let leased = co.value(CompanyKey.leasedEquipment)[e.id].double
+            let rec = s.equipmentRecords(of: co.id)[e.id]
+            let leased = s.leasedEquipment(of: co.id)[e.id].double
             if rec.isNull && leased == 0 { continue }
-            let units = rec.isNull || !rec["sub"].isNull || !rec["soft"].isNull ? [] : co.value(CompanyKey.equipmentUnits)[e.id].array.map { u in
+            let units = rec.isNull || !rec["sub"].isNull || !rec["soft"].isNull ? [] : s.equipmentUnits(of: co.id)[e.id].array.map { u in
                 UnitRow(id: u["u"].int, name: (u["nm"].string.isEmpty ? e.name : u["nm"].string), year: u["yr"].int, boughtUsed: u["src"].string == "used",
                         warranty: warrantyText(u, week: s.week), wear: wearWord(seen(u)), seenCondition: seen(u), daysInRepair: u["down"].int)
             }
@@ -88,11 +88,11 @@ public extension EquipmentMarket {
                 licence = rec["soft"].string == "svc" ? "Done" : rec["soft"].string == "upfront" ? "Licence with yearly updates" : "Licence owned"
             }
             out.append(Owned(equipmentID: e.id, name: e.name, kind: kind(e, tradeID: bd.id, tables: tables), count: rec["n"].double, leasedCount: leased,
-                             leaseMonthly: co.value(CompanyKey.equipmentFinance)[e.id].double, units: units, vehicles: [], subscription: sub, licence: licence,
+                             leaseMonthly: s.equipmentLeaseMonthly(of: co.id)[e.id].double, units: units, vehicles: [], subscription: sub, licence: licence,
                              subscriptionMonthly: rec["sub"]["fee"].double, outdated: (rec["perf"].isNull ? 1 : rec["perf"].double) < 0.95 && !rec["soft"].isNull,
                              bookValue: rec["bv"].double, serviceCost: jsRound(rec["cost"].double * 0.04 * (1 - Suppliers.repairDiscount(s, company: co, data: data)))))
         }
-        let perkRows = co.value(CompanyKey.vehicles).array.filter { !$0["perk"].isNull }.map { row($0, perk: true) }
+        let perkRows = s.vehicles(of: co.id).filter { !$0["perk"].isNull }.map { row($0, perk: true) }
         if !perkRows.isEmpty {
             out.append(Owned(equipmentID: CompanyCarPerk.equipmentID, name: "Company cars (perk)", kind: "veh", count: Double(perkRows.count), leasedCount: 0, leaseMonthly: 0, units: [], vehicles: perkRows,
                              subscription: nil, licence: nil, subscriptionMonthly: 0, outdated: false, bookValue: 0, serviceCost: 0))
@@ -103,15 +103,15 @@ public extension EquipmentMarket {
     @discardableResult
     static func serviceAll(_ s: inout GameState, companyID: Int, equipmentID: String, data: GameData) -> Result {
         guard let i = s.companyIndex(companyID) else { return .notPossible }
-        let rec = s.companies[i].value(CompanyKey.equipment)[equipmentID]
+        let rec = s.equipmentRecords(of: s.companies[i].id)[equipmentID]
         guard !rec.isNull else { return .notPossible }
         let c = jsRound(rec["cost"].double * 0.04 * (1 - Suppliers.repairDiscount(s, company: s.companies[i], data: data)))
         if s.cash < c { return .notEnoughCash }
         Payments.companyPays(&s, companyID: companyID, amount: c, category: "oth", label: "Equipment service")
         Vat.input(&s, companyIndex: i, net: c, data: data)
-        var eq = s.companies[i].value(CompanyKey.equipment)
+        var eq = s.equipmentRecords(of: s.companies[i].id)
         eq[equipmentID]["cond"] = .number(min(1, eq[equipmentID]["cond"].double + 0.3))
-        s.companies[i].set(CompanyKey.equipment, eq)
+        s.setEquipmentRecords(eq, for: s.companies[i].id)
         return .ok
     }
 }

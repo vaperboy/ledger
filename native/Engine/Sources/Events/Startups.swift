@@ -190,6 +190,7 @@ public enum Startups {
         guard let i = s.companyIndex(startupID), s.companies[i].status.isLive else { return false }
         for m in s.companies[i].staff { if var p = s.people[m.id] { p.employerID = 0; s.people[m.id] = p } }
         s.companies[i].staff = []
+        s.releaseEquipmentAndVehicles(of: startupID)
         s.companies[i].status = .sold
         edit(&s, startupID) { $0["st"] = "failed" }
         Funding.bump(&s, "fails")

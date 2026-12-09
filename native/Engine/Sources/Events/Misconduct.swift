@@ -41,7 +41,7 @@ public enum Misconduct {
 
     static func yearRevenue(_ s: GameState, _ i: Int, data: GameData, context fc: FinanceContext) -> Double {
         let co = s.companies[i], k = fc.country(of: co, s)
-        return EventEngine.context(for: co, cash: s.cash, data: data, country: k).wk * 52
+        return EventEngine.context(for: co, state: s, data: data, country: k).wk * 52
     }
 
     static func weeklyRisk(_ s: GameState, _ i: Int, data: GameData, context fc: FinanceContext, extraActs: Int = 0) -> Double {

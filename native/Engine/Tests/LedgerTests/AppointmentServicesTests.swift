@@ -167,7 +167,7 @@ final class AppointmentServicesTests: XCTestCase {
         XCTAssertEqual(f.noShowRate, f.remindersOn ? base * (1 - AppointmentServices.tradeSpec("physio")!.reminderCut) : base, accuracy: 1e-12)
         e.update { s, _, _ in
             let i = s.companyIndex(id)!
-            var eq = s.companies[i].value("eq"); eq["ehr"] = .object(["n": .number(1)]); s.companies[i].set("eq", eq)
+            var eq = s.equipmentRecords(of: s.companies[i].id); eq["ehr"] = .object(["n": .number(1)]); s.setEquipmentRecords(eq, for: s.companies[i].id)
         }
         f = try XCTUnwrap(AppointmentServices.facts(e.state, companyID: id, itemID: it.id, data: e.data))
         XCTAssertTrue(f.remindersOn)

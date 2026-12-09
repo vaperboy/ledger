@@ -49,23 +49,23 @@ public enum CapacityModel {
         return res
     }
 
-    static func equipmentCount(_ co: Company, _ e: EquipmentSpec) -> Double {
-        if e.vehicleModels != nil { return Double(co.value(CompanyKey.vehicles).array.filter { $0["eq"].string == e.id }.count) }
-        let own = co.value(CompanyKey.equipment)[e.id]["n"].double
-        let leased = co.value(CompanyKey.leasedEquipment)[e.id].double
+    static func equipmentCount(_ s: GameState, _ co: Company, _ e: EquipmentSpec) -> Double {
+        if e.vehicleModels != nil { return Double(s.vehicles(of: co.id).filter { $0["eq"].string == e.id }.count) }
+        let own = s.equipmentRecords(of: co.id)[e.id]["n"].double
+        let leased = s.leasedEquipment(of: co.id)[e.id].double
         return own + leased
     }
 
-    static func equipmentAvailable(_ co: Company, _ e: EquipmentSpec) -> Double {
-        EquipmentUnits.availableCount(co, equipmentID: e.id, vehicle: e.vehicleModels != nil, count: equipmentCount(co, e))
+    static func equipmentAvailable(_ s: GameState, _ co: Company, _ e: EquipmentSpec) -> Double {
+        EquipmentUnits.availableCount(s, co, equipmentID: e.id, vehicle: e.vehicleModels != nil, count: equipmentCount(s, co, e))
     }
 
-    static func equipmentCondition(_ co: Company, _ e: EquipmentSpec) -> Double {
+    static func equipmentCondition(_ s: GameState, _ co: Company, _ e: EquipmentSpec) -> Double {
         if e.vehicleModels != nil {
-            let vs = co.value(CompanyKey.vehicles).array.filter { $0["eq"].string == e.id }
+            let vs = s.vehicles(of: co.id).filter { $0["eq"].string == e.id }
             return vs.isEmpty ? 1 : vs.reduce(0) { $0 + $1["cond"].double } / Double(vs.count)
         }
-        let rec = co.value(CompanyKey.equipment)[e.id]
+        let rec = s.equipmentRecords(of: co.id)[e.id]
         if rec.isNull { return 1 }
         return min(1.15, rec["cond"].double * pow(rec["perf"].isNull ? 1 : rec["perf"].double, 1.5))
     }
@@ -128,15 +128,15 @@ public enum CapacityModel {
             left -= step
         }
         for e in bd.equipment {
-            let installed = equipmentCount(co, e)
+            let installed = equipmentCount(w.state, co, e)
             if e.isRequired && installed < 1 {
                 parts.append(CapacityPart(key: "eq:\(e.id)", label: e.name + " (required)", kind: .gate, have: installed, need: 1, capacity: 0, capacityPerUnit: 0))
             } else if e.limitsCapacity && e.standardCount > 0 {
                 let need = max(1, jsRound(e.standardCount * co.size))
-                let n = EquipmentOutage.unitsCounted(installed: installed, available: equipmentAvailable(co, e), need: need)
+                let n = EquipmentOutage.unitsCounted(installed: installed, available: equipmentAvailable(w.state, co, e), need: need)
                 let cp = capD / e.standardCount
                 parts.append(CapacityPart(key: "eq:\(e.id)", label: e.name, kind: .equip, have: n,
-                                          need: need, capacity: n * cp * (0.7 + 0.3 * equipmentCondition(co, e)), capacityPerUnit: cp))
+                                          need: need, capacity: n * cp * (0.7 + 0.3 * equipmentCondition(w.state, co, e)), capacityPerUnit: cp))
             }
         }
         if let kind = bd.premisesKind, bd.premisesM2 > 0, tables.premises[kind] != nil, co.value(CompanyKey.premises)["m2"].double > 0 {

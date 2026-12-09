@@ -51,7 +51,7 @@ public enum TransportItems {
             guard let e = bd.allEquipment.first(where: { $0.id == id }) else { continue }
             let life = max(1, e.lifeYears)
             if e.vehicleModels != nil {
-                for v in co.value(CompanyKey.vehicles).array where v["eq"].string == id {
+                for v in s.vehicles(of: co.id) where v["eq"].string == id {
                     let cost = v["cost"].double
                     switch v["mode"].string {
                     case "lease": p.lease += v["lease"].double
@@ -68,8 +68,8 @@ public enum TransportItems {
                     }
                 }
             } else {
-                let count = max(1, CapacityModel.equipmentCount(co, e))
-                let rec = co.value(CompanyKey.equipment)[id]
+                let count = max(1, CapacityModel.equipmentCount(w.state, co, e))
+                let rec = s.equipmentRecords(of: co.id)[id]
                 let total = rec["cost"].isNull ? e.cost * count : rec["cost"].double
                 p.depreciation += total / life / 52
                 p.upkeep += total * mc / 52
@@ -93,7 +93,7 @@ public enum TransportItems {
 
     static func bases(_ s: GameState, _ co: Company, _ bd: Trade, _ spec: Spec, _ w: World) -> [Base] {
         guard let main = spec.pools.first, let mainSpec = bd.allEquipment.first(where: { $0.id == main }) else { return [] }
-        let n = CapacityModel.equipmentCount(co, mainSpec)
+        let n = CapacityModel.equipmentCount(w.state, co, mainSpec)
         guard n > 0 else { return [] }
         let per = capacityPerUnit(bd, main: mainSpec)
         let p = poolCosts(s, co, bd, spec, w)

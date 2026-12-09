@@ -47,7 +47,7 @@ public enum VehicleRunning {
         let w = World(state: s, data: data)
         let c = w.country(co), rules = c.vehicleRules, tables = data.catalog.tables
         var out = Charges()
-        for v in co.value(CompanyKey.vehicles).array where isRoad(model: v["model"].string, tables: tables) {
+        for v in s.vehicles(of: co.id) where isRoad(model: v["model"].string, tables: tables) {
             let model = v["model"].string
             if let share = rules.motorInsuranceShare { out.insurance += v["cost"].double * share / 52 }
             else if let per = rules.motorInsurancePerVehicle { out.insurance += per / 52 }
@@ -81,7 +81,7 @@ public enum VehicleRunning {
         guard let co = s.company(companyID), let bd = data.catalog[co.type] else { return FleetCosts() }
         let w = World(state: s, data: data), tables = data.catalog.tables
         var out = FleetCosts()
-        for v in co.value(CompanyKey.vehicles).array {
+        for v in s.vehicles(of: co.id) {
             let perk = !v["perk"].isNull
             if perk { out.fuel += fuelPerKm(model: v["model"].string, tables: tables, country: w.country(co), currency: w.currency(co), fuelIndex: s.economy.fuel) * tables.raw["RUNNING"]["defaultKmPerWeek"].double }
             else { out.fuel += weeklyFuel(model: v["model"].string, bd: bd, util: 1, tables: tables, country: w.country(co), currency: w.currency(co), fuelIndex: s.economy.fuel) }

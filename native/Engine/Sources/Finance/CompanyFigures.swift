@@ -4,10 +4,10 @@ import Countries
 import Employees
 
 public enum CompanyFigures {
-    public static func equipmentBookValue(_ co: Company) -> Double {
+    public static func equipmentBookValue(_ co: Company, in s: GameState) -> Double {
         var t = 0.0
-        for (_, e) in co.value(CompanyKey.equipment).object.sorted(by: { $0.key < $1.key }) { t += e["bv"].double }
-        for v in co.value(CompanyKey.vehicles).array { t += v["bv"].double }
+        for (_, e) in s.equipmentRecords(of: co.id).object.sorted(by: { $0.key < $1.key }) { t += e["bv"].double }
+        for v in s.vehicles(of: co.id) { t += v["bv"].double }
         return t
     }
 
@@ -15,23 +15,23 @@ public enum CompanyFigures {
         co.value("props").array.reduce(0) { $0 + $1["val"].double }
     }
 
-    public static func assets(_ co: Company) -> Double {
+    public static func assets(_ co: Company, in s: GameState) -> Double {
         let prem = co.value(CompanyKey.premises)
         let owned = prem["owned"].bool ? prem["val"].double : 0
         let fm = co.value(CompanyKey.tradeModel)
         return co.receivables.reduce(0) { $0 + $1.amount }
             + co.inventory
             + prem["dep"].double
-            + equipmentBookValue(co)
+            + equipmentBookValue(co, in: s)
             + owned
             + propertyValue(co)
             + co.num("luxBV")
             + (fm["assets"].isNull ? 0 : fm["assets"].double)
     }
 
-    public static func fixedAssets(_ co: Company) -> Double {
+    public static func fixedAssets(_ co: Company, in s: GameState) -> Double {
         let prem = co.value(CompanyKey.premises)
-        return equipmentBookValue(co) + (prem["owned"].bool ? prem["val"].double : 0) + propertyValue(co) + co.inventory + co.num("luxBV")
+        return equipmentBookValue(co, in: s) + (prem["owned"].bool ? prem["val"].double : 0) + propertyValue(co) + co.inventory + co.num("luxBV")
     }
 
     public static func debts(_ co: Company, loans: [Loan]) -> Double {

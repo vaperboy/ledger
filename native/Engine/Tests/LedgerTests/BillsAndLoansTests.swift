@@ -187,7 +187,7 @@ final class BillsAndLoansTests: XCTestCase {
         e.update { s, _, _ in
             let i = s.companyIndex(id)!
             s.companies[i].payables = ["other": 40_000]
-            let things = CompanyFigures.assets(s.companies[i])
+            let things = CompanyFigures.assets(s.companies[i], in: s)
             loanID = addLoan(&s, company: id, balance: things * 10 + 1_000_000)
         }
         let cash0 = e.state.cash

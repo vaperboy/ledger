@@ -83,9 +83,9 @@ final class RentalFinanceDifferentialTests: XCTestCase {
             let kept = try originalCash(g["ids"][key].int)
             let vat = try savedVat(g["ids"][key].int)
             let assets = v["assets"].double - kept - max(0, -vat), debts = v["debts"].double - max(0, vat)
-            if !close(CompanyFigures.assets(co), assets, 1e-9) { bad.append("\(key) assets \(CompanyFigures.assets(co)) vs \(assets)") }
+            if !close(CompanyFigures.assets(co, in: s), assets, 1e-9) { bad.append("\(key) assets \(CompanyFigures.assets(co, in: s)) vs \(assets)") }
             if !close(CompanyFigures.debts(co, loans: s.loans), debts, 1e-9) { bad.append("\(key) debts \(CompanyFigures.debts(co, loans: s.loans)) vs \(debts)") }
-            if !close(CompanyFigures.fixedAssets(co), v["coAssets"].double, 1e-9) { bad.append("\(key) fixed assets") }
+            if !close(CompanyFigures.fixedAssets(co, in: s), v["coAssets"].double, 1e-9) { bad.append("\(key) fixed assets") }
             if key == "resrent" || key == "comrent" || key == "parking" {
                 let val = Valuation.companyValue(co, state: s, trades: data.catalog)
                 if abs(val - (v["value"].double - kept + vat)) > 1 { bad.append("\(key) value \(val) vs \(v["value"].double - kept + vat)") }

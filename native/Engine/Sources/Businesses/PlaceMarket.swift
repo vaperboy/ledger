@@ -211,13 +211,13 @@ public enum PlaceMarket {
         var moved = prem
         moved["kind"] = .string(tk)
         s.companies[ti].set(CompanyKey.premises, moved)
-        var fromEq = s.companies[fi].value(CompanyKey.equipment)
+        var fromEq = s.equipmentRecords(of: s.companies[fi].id)
         if !fromEq["fit"].isNull {
-            var toEq = s.companies[ti].value(CompanyKey.equipment)
+            var toEq = s.equipmentRecords(of: s.companies[ti].id)
             toEq["fit"] = fromEq["fit"]
-            s.companies[ti].set(CompanyKey.equipment, toEq)
+            s.setEquipmentRecords(toEq, for: s.companies[ti].id)
             fromEq = .object(fromEq.object.filter { $0.key != "fit" })
-            s.companies[fi].set(CompanyKey.equipment, fromEq)
+            s.setEquipmentRecords(fromEq, for: s.companies[fi].id)
         }
         let leftKind = fbd.premisesKind ?? "none"
         s.companies[fi].set(CompanyKey.premises, .object(["kind": .string(leftKind), "m2": 0, "rent": 0, "owned": false, "val": 0, "loan": 0]))

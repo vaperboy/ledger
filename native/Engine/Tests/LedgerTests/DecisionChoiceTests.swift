@@ -25,7 +25,7 @@ final class DecisionChoiceTests: XCTestCase {
 
     func fire(_ ev: GameEvent, _ s: inout GameState, _ id: Int, data: GameData, ctx: FinanceContext) {
         let i = s.companyIndex(id)!
-        let c = EventEngine.context(for: s.companies[i], cash: s.cash, data: data, country: World(state: s, data: data).country(s.companies[i]))
+        let c = EventEngine.context(for: s.companies[i], state: s, data: data, country: World(state: s, data: data).country(s.companies[i]))
         EventEngine.fire(&s, companyIndex: i, ev, ctx: c, data: data, context: ctx)
     }
 
@@ -75,7 +75,7 @@ final class DecisionChoiceTests: XCTestCase {
                 XCTAssertTrue(a.answer(messageID: m.id, option: k), "\(ev.id) option \(k)")
                 b.update { s, data, ctx in
                     let i = s.companyIndex(id)!
-                    let c = EventEngine.context(for: s.companies[i], cash: s.cash, data: data, country: World(state: s, data: data).country(s.companies[i]))
+                    let c = EventEngine.context(for: s.companies[i], state: s, data: data, country: World(state: s, data: data).country(s.companies[i]))
                     let e = GameEvent(id: m.str("ev"), json: .object(["cat": .string(m.str("cat", "none"))]))
                     EventEngine.apply(&s, companyIndex: i, m.options[k]["fx"], ctx: c, event: e, data: data, context: ctx)
                 }

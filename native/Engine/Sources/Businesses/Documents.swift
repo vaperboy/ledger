@@ -42,7 +42,7 @@ public enum Documents {
         let abroad = co.countryCode != w.state.homeCountryCode
         var c = dd.cost * country.bureaucracy * country.costIndex * (abroad ? 1.8 : 1)
         if let q = bd.documentQuantities[id] {
-            c *= q.string == "veh" ? max(1, Double(co.value(CompanyKey.vehicles).array.count)) : q.double
+            c *= q.string == "veh" ? max(1, Double(w.state.vehicles(of: co.id).count)) : q.double
         }
         let local = country.pack["documents"]["fees"][id]
         if !local.isNull && bd.documentQuantities[id] == nil {

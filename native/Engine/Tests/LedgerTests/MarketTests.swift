@@ -39,9 +39,9 @@ final class MarketTests: XCTestCase {
         let machines = e.equipmentNeeds(companyID: id).filter { !$0.isVehicle && !$0.isSoftware && $0.kind != "svc" }
         let item = try XCTUnwrap(machines.first)
         let premium = try XCTUnwrap(e.equipmentOffers(companyID: id, equipmentID: item.equipmentID).first { $0.cls == 2 })
-        let n0 = e.state.company(id)?.value("eq")[item.equipmentID]["n"].double ?? 0
+        let n0 = e.state.equipmentRecords(of: id)[item.equipmentID]["n"].double
         XCTAssertEqual(e.buyEquipmentItem(companyID: id, equipmentID: item.equipmentID, offer: premium, quantity: 2, payment: .cash), .ok)
-        let rec = try XCTUnwrap(e.state.company(id)?.value("eq")[item.equipmentID])
+        let rec = try XCTUnwrap(e.state.equipmentRecords(of: id)[item.equipmentID])
         XCTAssertEqual(rec["n"].double, n0 + 2)
         XCTAssertTrue(rec["mods"].array.contains { $0["nm"].string == premium.name })
 
@@ -67,10 +67,10 @@ final class MarketTests: XCTestCase {
         let car = try XCTUnwrap(needs.first { $0.isVehicle })
         let makes = e.vehicleOffers(companyID: id, equipmentID: car.equipmentID)
         XCTAssertFalse(makes.isEmpty)
-        let v0 = e.state.company(id)?.value("veh").array.count ?? 0
+        let v0 = e.state.vehicles(of: id).count
         XCTAssertEqual(e.buyVehicleItem(companyID: id, equipmentID: car.equipmentID, offer: makes[0], payment: .finance), .ok)
         XCTAssertEqual(e.buyVehicleItem(companyID: id, equipmentID: car.equipmentID, offer: makes[0], payment: .lease), .ok)
-        XCTAssertEqual(e.state.company(id)?.value("veh").array.count, v0 + 2)
+        XCTAssertEqual(e.state.vehicles(of: id).count, v0 + 2)
         XCTAssertFalse(e.usedListings(companyID: id, equipmentID: car.equipmentID).isEmpty)
         if let soft = needs.first(where: { $0.isSoftware && $0.subscription }), let o = e.equipmentOffers(companyID: id, equipmentID: soft.equipmentID).first(where: { $0.cls == 1 }) {
             XCTAssertEqual(e.subscribeSoftware(companyID: id, equipmentID: soft.equipmentID, plan: 1, offer: o), .ok)

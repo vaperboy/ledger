@@ -253,9 +253,9 @@ public enum AppointmentServices {
         public var weeksOfCover: Double?
     }
 
-    static func ownedCount(_ co: Company, _ equipmentID: String) -> Double {
+    static func ownedCount(_ s: GameState, _ co: Company, _ equipmentID: String) -> Double {
         guard !equipmentID.isEmpty else { return 0 }
-        return co.value(CompanyKey.equipment)[equipmentID]["n"].double + co.value(CompanyKey.leasedEquipment)[equipmentID].double
+        return s.equipmentRecords(of: co.id)[equipmentID]["n"].double + s.leasedEquipment(of: co.id)[equipmentID].double
     }
 
     public static func facts(_ s: GameState, companyID: Int, itemID: String, data: GameData, trades: Set<String> = ItemTradeGroups.appointments) -> Facts? {
@@ -267,7 +267,7 @@ public enum AppointmentServices {
             ?? ItemModels.fallbackCost(market: row.marketPrice, bd)
         let hours = Double(sp.minutes) / 60
         let perHour: Double? = sp.isRetail || hours <= 0 ? nil : (row.price - cost) * Double(sp.seats) / hours
-        let reminders = ownedCount(co, t.reminderEquipment) >= 1
+        let reminders = ownedCount(s, co, t.reminderEquipment) >= 1
         let ns = sp.isRetail ? 0 : t.noShow * (reminders ? 1 - t.reminderCut : 1)
         let served = row.weeklyUnits
         let noShows = ns < 1 ? served / (1 - ns) * ns : 0

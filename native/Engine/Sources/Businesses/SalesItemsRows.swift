@@ -85,7 +85,7 @@ public extension SalesItems {
         func servedShare(_ g: Double) -> Double { cap > 0 && atMarket * g > cap ? cap / (atMarket * g) : 1 }
         let unitsNew = atMarket * it.unitShare * dmNew * servedShare(gNew)
         let unitsNow = atMarket * it.unitShare * dmNow * servedShare(gNow)
-        let cost = market * (co.type == UsedCarDealer.tradeID ? (UsedCarDealer.costRatio(co) ?? bd.costOfSales) : bd.costOfSales)
+        let cost = market * (co.type == UsedCarDealer.tradeID ? (UsedCarDealer.costRatio(s, co) ?? bd.costOfSales) : bd.costOfSales)
         let revNew = unitsNew * market * mult, revNow = unitsNow * market * it.effectiveMultiplier
         return ItemForecast(units: unitsNew, revenue: revNew, profitChange: (revNew - unitsNew * cost) - (revNow - unitsNow * cost), demandChange: dmNew - 1,
                             marketPosition: position(priceRatio: mult, shape: sh))

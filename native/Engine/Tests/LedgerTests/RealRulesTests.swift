@@ -68,15 +68,15 @@ final class RealRulesTests: XCTestCase {
     private func setWarranty(_ e: inout GameEngine, _ id: Int, until: Int) {
         e.update { s, _, _ in
             guard let i = s.companyIndex(id) else { return }
-            var units = s.companies[i].value("units")
+            var units = s.equipmentUnits(of: s.companies[i].id)
             for (k, list) in units.object { units[k] = .array(list.array.map { var u = $0; u["warr"] = .number(Double(until)); u["down"] = 0; return u }) }
-            s.companies[i].set("units", units)
+            s.setEquipmentUnits(units, for: s.companies[i].id)
         }
     }
 
     func testBreakdownUnderWarrantyIsRepairedWithoutADecision() throws {
         var (e, id) = try game()
-        XCTAssertFalse(e.state.company(id)!.value("units").object.isEmpty)
+        XCTAssertFalse(e.state.equipmentUnits(of: id).object.isEmpty)
         setWarranty(&e, id, until: e.state.week + 100)
         var fired = true
         e.update { s, d, c in
@@ -87,7 +87,7 @@ final class RealRulesTests: XCTestCase {
         XCTAssertFalse(e.state.inbox.contains { $0.status == "open" && $0.title.contains("breaks down") })
         let info = try XCTUnwrap(e.state.inbox.first { $0.title.contains("repaired under warranty") })
         XCTAssertEqual(info.kind, "info")
-        let down = e.state.company(id)!.value("units").object.values.flatMap { $0.array }.map { $0["down"].int }.filter { $0 > 0 }
+        let down = e.state.equipmentUnits(of: id).object.values.flatMap { $0.array }.map { $0["down"].int }.filter { $0 > 0 }
         XCTAssertEqual(down.count, 1)
         XCTAssertTrue((1...2).contains(down[0]), "one or two days out of use")
     }

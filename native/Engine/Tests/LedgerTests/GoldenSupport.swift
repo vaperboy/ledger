@@ -18,6 +18,7 @@ enum Golden {
         root = NativeSaveFormat.upgrade(root, from: NativeSaveFormat.stateVersion(root))
         var state = try JSONDecoder().decode(GameState.self, from: JSONEncoder().encode(JSONValue.object(root)))
         Budget.migrate(&state)
+        state.adoptingGoldenEquipment()
         return state
     }
 }

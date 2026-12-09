@@ -127,7 +127,7 @@ public enum MonthEnd {
             var activity = co.activity
             activity.closeMonth(monthIndex: GameCalendar.monthIndex(week: s.week))
             if var last = activity.history.last {
-                ClawBack.mark(&last, co, loans: s.loans)
+                ClawBack.mark(&last, co, state: s)
                 activity.history[activity.history.count - 1] = last
             }
             co.activity = activity

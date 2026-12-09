@@ -65,7 +65,7 @@ struct CompanySettings: View {
 
     private func closeCard(_ cur: Currency) -> some View {
         let notice = engine.closeNoticeTerms(companyID: company.id)
-        let hasPlans = company.value("eq").object.values.contains(where: { !$0["sub"].isNull })
+        let hasPlans = engine.usesSubscriptionPlans(companyID: company.id)
         return VStack(alignment: .leading, spacing: MB.Space.m) {
             Text("Close for a while").mbText(.cardTitle, color: MB.ink)
             Text("Reopens by itself; rent continues, wages drop to 40% after two weeks.")

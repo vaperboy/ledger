@@ -139,7 +139,7 @@ final class StaffPerkCatalogueTests: XCTestCase {
         e.update { s, _, _ in _ = StaffPerks.set(&s, companyID: id, perk: "gym", on: true, group: "crew") }
         let co = try XCTUnwrap(e.state.company(id))
         let cur = World(state: e.state, data: e.data).currency(co)
-        XCTAssertEqual(StaffPerks.monthlyCost(co, p, currency: cur), 0.02 * (30000 + 31000), accuracy: 1e-6)
+        XCTAssertEqual(StaffPerks.monthlyCost(co, p, currency: cur, state: e.state), 0.02 * (30000 + 31000), accuracy: 1e-6)
     }
 
     func testPerksCountAsPayInTheMoodAndTheContractTalk() throws {

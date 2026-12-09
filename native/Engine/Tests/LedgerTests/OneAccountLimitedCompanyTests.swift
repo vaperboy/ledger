@@ -106,7 +106,7 @@ final class OneAccountLimitedCompanyTests: XCTestCase {
             let i = s.companyIndex(id)!
             s.companies[i].payables = [:]
             s.companies[i].activity.retained = 0
-            let value = CompanyFigures.assets(s.companies[i])
+            let value = CompanyFigures.assets(s.companies[i], in: s)
             _ = addLoan(&s, company: id, balance: value * 10 + 1_000_000)
             cashBefore = s.cash
             Failure.bankrupt(&s, companyIndex: i, reason: "cash", data: data, context: ctx)
@@ -138,7 +138,7 @@ final class OneAccountLimitedCompanyTests: XCTestCase {
         e.update { s, data, ctx in
             let i = s.companyIndex(id)!
             s.companies[i].payables = [:]
-            let value = CompanyFigures.assets(s.companies[i])
+            let value = CompanyFigures.assets(s.companies[i], in: s)
             _ = addLoan(&s, company: id, balance: value * 10 + 1_000_000, guaranteed: true)
             hit = Failure.bankrupt(&s, companyIndex: i, reason: "cash", data: data, context: ctx)
         }
@@ -150,7 +150,7 @@ final class OneAccountLimitedCompanyTests: XCTestCase {
     }
 
     private func ownerWealth(_ s: GameState, spent: Double, company id: Int) -> Double {
-        let things = s.company(id).map { $0.status.isLive ? max(0, CompanyFigures.assets($0)) * 0.45 : 0 } ?? 0
+        let things = s.company(id).map { $0.status.isLive ? max(0, CompanyFigures.assets($0, in: s)) * 0.45 : 0 } ?? 0
         return s.cash + spent - s.loans.filter { $0.companyID == 0 }.reduce(0) { $0 + $1.balance } + things
     }
 
@@ -161,7 +161,7 @@ final class OneAccountLimitedCompanyTests: XCTestCase {
             let i = s.companyIndex(id)!
             s.companies[i].payables = [:]
             wealth0 = ownerWealth(s, spent: 0, company: id)
-            borrowed = max(0, CompanyFigures.assets(s.companies[i])) * 20 + 50_000_000
+            borrowed = max(0, CompanyFigures.assets(s.companies[i], in: s)) * 20 + 50_000_000
             _ = addLoan(&s, company: id, balance: borrowed)
             Payments.companyReceives(&s, companyID: id, amount: borrowed, category: nil, label: "Loan drawn")
             spent = s.cash - 1_000
@@ -188,7 +188,7 @@ final class OneAccountLimitedCompanyTests: XCTestCase {
             let i = s.companyIndex(id)!
             s.companies[i].payables = [:]
             s.companies[i].activity.retained = 0
-            let things = max(0, CompanyFigures.assets(s.companies[i])) * 0.45
+            let things = max(0, CompanyFigures.assets(s.companies[i], in: s)) * 0.45
             let balance = things + handedOver * 5
             _ = addLoan(&s, company: id, balance: balance)
             loss = balance - things
@@ -238,7 +238,7 @@ final class OneAccountLimitedCompanyTests: XCTestCase {
     func testAnInsolventCompanyCannotBeWoundUpOnlyFiledBankrupt() throws {
         var (e, id) = try start()
         e.update { s, _, _ in
-            let things = CompanyFigures.assets(s.companies[s.companyIndex(id)!])
+            let things = CompanyFigures.assets(s.companies[s.companyIndex(id)!], in: s)
             _ = addLoan(&s, company: id, balance: things * 10 + 1_000_000)
             Ledger.set(&s, to: 1_000)
         }

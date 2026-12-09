@@ -180,7 +180,7 @@ final class PlayerInventoryTests: XCTestCase {
         XCTAssertEqual((e.state.personalFlow) - me0, 1_000_000, accuracy: 1, "the owner is paid what the car cost")
         XCTAssertEqual(co0 - flow(e, dealer), 1_000_000, accuracy: 1, "the dealer buys it at cost")
         XCTAssertEqual(e.state.cash, cash0, accuracy: 1, "moving a car between the owner and an own company leaves the one account unchanged")
-        let stock = try XCTUnwrap(e.state.company(dealer)).value("stk").array
+        let stock = e.state.vehicleStock(of: dealer)
         XCTAssertEqual(stock.count, 1)
         let car = try XCTUnwrap(stock.first)
         XCTAssertEqual(car["cost"].double, 1_000_000, accuracy: 0.01)
@@ -194,7 +194,7 @@ final class PlayerInventoryTests: XCTestCase {
         e.update { s, _, _ in PlayerInventory.add(&s, self.item("d3", cond: 0.4, seen: 0.4, paid: 500_000)) }
         XCTAssertEqual(e.stockInventoryItem(itemID: "d3", companyID: dealer), .applied)
         var wearBefore = 0.0, fairBefore = 0.0, wearAfter = 0.0, fairAfter = 0.0
-        let stocked = try XCTUnwrap(e.state.company(dealer)?.value("stk").array.first, "the car is on the lot")
+        let stocked = try XCTUnwrap(e.state.vehicleStock(of: dealer).first, "the car is on the lot")
         e.update { s, d, _ in
             guard let i = s.companyIndex(dealer) else { return XCTFail("no dealer") }
             var car = stocked

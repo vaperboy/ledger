@@ -25,7 +25,7 @@ final class DecisionAnswerToneTests: XCTestCase {
 
     func fire(_ ev: GameEvent, _ s: inout GameState, _ id: Int, data: GameData, ctx: FinanceContext) {
         let i = s.companyIndex(id)!
-        let c = EventEngine.context(for: s.companies[i], cash: s.cash, data: data, country: World(state: s, data: data).country(s.companies[i]))
+        let c = EventEngine.context(for: s.companies[i], state: s, data: data, country: World(state: s, data: data).country(s.companies[i]))
         EventEngine.fire(&s, companyIndex: i, ev, ctx: c, data: data, context: ctx)
     }
 

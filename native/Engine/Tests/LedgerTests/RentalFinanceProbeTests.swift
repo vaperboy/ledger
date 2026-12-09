@@ -95,14 +95,14 @@ final class RentalFinanceProbeTests: XCTestCase {
             setup(&co)
             s.companies[i] = co
         }
-        let eq0: Double = { let co = e.state.company(id)!; return CompanyFigures.assets(co) - CompanyFigures.debts(co, loans: e.state.loans) }()
+        let eq0: Double = { let co = e.state.company(id)!; return CompanyFigures.assets(co, in: e.state) - CompanyFigures.debts(co, loans: e.state.loans) }()
         for _ in 0..<(26 * 7) { e.nextDay() }
-        let eqMid: Double = { let co = e.state.company(id)!; return CompanyFigures.assets(co) - CompanyFigures.debts(co, loans: e.state.loans) }()
+        let eqMid: Double = { let co = e.state.company(id)!; return CompanyFigures.assets(co, in: e.state) - CompanyFigures.debts(co, loans: e.state.loans) }()
         for _ in 0..<(52 * 7) { e.nextDay() }
         let co = e.state.company(id)!
         let h = Array(co.activityHistory.suffix(12))
         let rev = h.reduce(0) { $0 + $1.revenue }, profit = h.reduce(0) { $0 + $1.profit }
-        let eq1 = CompanyFigures.assets(co) - CompanyFigures.debts(co, loans: e.state.loans)
+        let eq1 = CompanyFigures.assets(co, in: e.state) - CompanyFigures.debts(co, loans: e.state.loans)
         return (rev, rev - profit, profit, eqMid, eq1, co)
     }
 

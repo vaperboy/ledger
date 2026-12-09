@@ -67,7 +67,7 @@ public enum Banking {
             let f: Double = band == "A" ? 2 : band == "B" ? 1.4 : band == "C" ? 1 : band == "D" ? 0.4 : 0
             maxLoan = max(0, consumerBaseMonths * context.homeCountry(s).medianMonthlyWage + max(0, netWorth) * 0.15) * f
         case "biz":
-            let fromBooks: Double = co.map { max(0, CompanyFigures.yearlyProfitEstimate($0, currentWeek: s.week)) * 3 + CompanyFigures.fixedAssets($0) * 0.5 } ?? 0
+            let fromBooks: Double = co.map { max(0, CompanyFigures.yearlyProfitEstimate($0, currentWeek: s.week)) * 3 + CompanyFigures.fixedAssets($0, in: s) * 0.5 } ?? 0
             let base: Double = fromBooks + max(0, companyValue ?? 0) * 0.35
             maxLoan = (base + max(0, netWorth) * 0.25) * bandBiz
         case "mort":

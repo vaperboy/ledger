@@ -48,11 +48,11 @@ public enum UsedCarDealer {
 
     static func ask(_ c: JSONValue, markup m: Double) -> Double { c["ask"].isNull ? (c["cost"].double + c["rep"].double) * (1 + m / 100) : c["ask"].double }
 
-    public static func stock(_ co: Company) -> [UsedCarStockItem] { stockItems(co, week: 0) }
+    public static func stock(_ s: GameState, _ co: Company) -> [UsedCarStockItem] { stockItems(s, co, week: 0) }
 
-    public static func stockItems(_ co: Company, week: Int) -> [UsedCarStockItem] {
+    public static func stockItems(_ s: GameState, _ co: Company, week: Int) -> [UsedCarStockItem] {
         let m = markup(co)
-        return co.value(CompanyKey.vehicleStock).array.map { c in
+        return s.vehicleStock(of: co.id).map { c in
             let job = c["job"], fixed = c["fx"].bool
             let status = !job.isNull ? "repair" : !c["done"].bool ? "new" : (!fixed && c["rq"].double > 0 && !c["skip"].bool) ? "quoted" : "ready"
             let age = max(0, week - c["wk"].int)

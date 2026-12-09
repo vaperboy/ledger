@@ -10,7 +10,7 @@ public extension GameEngine {
     func staffPerkMonthlyCost(companyID: Int, perk: String) -> Double {
         guard let co = state.company(companyID), let p = StaffPerks.perk(perk) else { return 0 }
         if p.id == "car" { return CompanyCarPerk.monthlyCost(state, co, data: data) }
-        return StaffPerks.monthlyCost(co, p, currency: World(state: state, data: data).currency(co))
+        return StaffPerks.monthlyCost(co, p, currency: World(state: state, data: data).currency(co), state: state)
     }
     func staffPerksMonthlyTotal(companyID: Int) -> Double {
         guard let co = state.company(companyID) else { return 0 }
@@ -32,7 +32,7 @@ public extension GameEngine {
         var probe = co
         var f = probe.value("perks58"); if f.isNull { f = .object([:]) }
         f[perk] = .number(1); probe.set("perks58", f)
-        return StaffPerks.monthlyCost(probe, only, currency: World(state: state, data: data).currency(co))
+        return StaffPerks.monthlyCost(probe, only, currency: World(state: state, data: data).currency(co), state: state)
     }
     @discardableResult mutating func toggleStaffPerk(companyID: Int, perk: String, group: String) -> Bool? {
         var r: Bool?

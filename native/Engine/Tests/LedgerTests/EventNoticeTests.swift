@@ -32,7 +32,7 @@ final class EventNoticeTests: XCTestCase {
         e.update { s, data, ctx in
             let top: Int = s.inbox.map { $0.id }.max() ?? 0
             guard let i = s.companyIndex(id) else { return }
-            let c = EventEngine.context(for: s.companies[i], cash: s.cash, data: data, country: World(state: s, data: data).country(s.companies[i]))
+            let c = EventEngine.context(for: s.companies[i], state: s, data: data, country: World(state: s, data: data).country(s.companies[i]))
             EventEngine.fire(&s, companyIndex: i, ev, ctx: c, data: data, context: ctx)
             fresh = s.inbox.filter { $0.id > top }
         }

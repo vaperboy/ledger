@@ -307,7 +307,7 @@ public enum PlayerInventory {
     }
 
     public static func canMoveVehicle(_ s: GameState, companyID: Int, vehicleID: Int, data: GameData) -> String? {
-        guard let co = s.company(companyID), let v = co.value(CompanyKey.vehicles).array.first(where: { $0["id"].int == vehicleID }) else { return "That vehicle is gone." }
+        guard let co = s.company(companyID), let v = s.vehicles(of: co.id).first(where: { $0["id"].int == vehicleID }) else { return "That vehicle is gone." }
         if vehicleKind(v["model"].string, tables: data.catalog.tables) == nil { return "This kind of machine cannot be sold privately." }
         if v["mode"].string == "lease" { return "A leased vehicle goes back to the lessor." }
         if v["loan"].int != 0 { return "Pay off the loan on it first." }
@@ -318,7 +318,7 @@ public enum PlayerInventory {
 
     public static func takeVehicle(_ s: inout GameState, companyID: Int, vehicleID: Int, data: GameData) -> InventoryResult {
         if let why = canMoveVehicle(s, companyID: companyID, vehicleID: vehicleID, data: data) { return .refused(why) }
-        guard let co = s.company(companyID), let v = co.value(CompanyKey.vehicles).array.first(where: { $0["id"].int == vehicleID }),
+        guard let co = s.company(companyID), let v = s.vehicles(of: co.id).first(where: { $0["id"].int == vehicleID }),
               let kind = vehicleKind(v["model"].string, tables: data.catalog.tables) else { return .refused("That vehicle is gone.") }
         guard items(s).count < maxItems else { return .refused("Your inventory is full.") }
         let seen = EquipmentMarket.seen(v)
@@ -336,9 +336,9 @@ public enum PlayerInventory {
     }
 
     public static func canMoveUnit(_ s: GameState, companyID: Int, equipmentID: String, unitID: Int) -> String? {
-        guard let co = s.company(companyID), !co.value(CompanyKey.equipment)[equipmentID].isNull else { return "That machine is gone." }
-        if equipmentID == "fit" || !co.value(CompanyKey.equipment)[equipmentID]["sub"].isNull || !co.value(CompanyKey.equipment)[equipmentID]["soft"].isNull { return "Software and plans cannot be sold privately." }
-        guard let u = co.value(CompanyKey.equipmentUnits)[equipmentID].array.first(where: { $0["u"].int == unitID }) else { return "That machine is gone." }
+        guard let co = s.company(companyID), !s.equipmentRecords(of: co.id)[equipmentID].isNull else { return "That machine is gone." }
+        if equipmentID == "fit" || !s.equipmentRecords(of: co.id)[equipmentID]["sub"].isNull || !s.equipmentRecords(of: co.id)[equipmentID]["soft"].isNull { return "Software and plans cannot be sold privately." }
+        guard let u = s.equipmentUnits(of: co.id)[equipmentID].array.first(where: { $0["u"].int == unitID }) else { return "That machine is gone." }
         if u["down"].int > 0 { return "It is in repair now." }
         return nil
     }
@@ -348,8 +348,8 @@ public enum PlayerInventory {
         EquipmentUnits.ensureUnits(&s, companyIndex: i0, equipmentID: equipmentID)
         if let why = canMoveUnit(s, companyID: companyID, equipmentID: equipmentID, unitID: unitID) { return .refused(why) }
         guard items(s).count < maxItems else { return .refused("Your inventory is full.") }
-        guard let co = s.company(companyID), let u = co.value(CompanyKey.equipmentUnits)[equipmentID].array.first(where: { $0["u"].int == unitID }) else { return .refused("That machine is gone.") }
-        let rec = co.value(CompanyKey.equipment)[equipmentID]
+        guard let co = s.company(companyID), let u = s.equipmentUnits(of: co.id)[equipmentID].array.first(where: { $0["u"].int == unitID }) else { return .refused("That machine is gone.") }
+        let rec = s.equipmentRecords(of: co.id)[equipmentID]
         let n = max(1, rec["n"].double)
         let bvU = rec["bv"].double / n
         let seen = EquipmentMarket.seen(u)
@@ -415,7 +415,7 @@ public enum PlayerInventory {
         guard let co = s.company(companyID), co.type == UsedCarDealer.tradeID, co.status == .open else { return "Only an open used car dealer can stock it." }
         guard i.canMoveToCompany else { return "A used car dealer sells cars and vans only." }
         guard i.isFree else { return i.isListed ? "Take it off the market first." : "It is in repair." }
-        let lot = UsedCarDealer.lot(co)
+        let lot = UsedCarDealer.lot(s, co)
         if lot.free <= 0 { return lot.spaces == 0 ? "These premises have no lot spaces for cars." : "The lot is full." }
         if s.cash < i.paid { return "The company does not have the cash to buy it from you." }
         return nil
@@ -429,10 +429,10 @@ public enum PlayerInventory {
         Ledger.moveRaw(&s, -i.paid, businessID: companyID)
         s.companies[ci].inventory += i.paid
         Payments.playerReceives(&s, i.paid, label: "Sold \(i.title) to \(s.companies[ci].name)")
-        var stock = s.companies[ci].value(CompanyKey.vehicleStock).array
+        var stock = s.vehicleStock(of: s.companies[ci].id)
         stock.append(.object(["id": .number(Double(stockID)), "name": .string(i.title), "fam": .string(i.family), "cost": .number(i.paid), "rep": 0,
                               "fair": .number(i.value), "wear": .number(1 - i.cond), "vis": .number(1 - i.seen), "wk": .number(Double(s.week)), "done": .bool(false), "km": .number(Double(i.km))]))
-        s.companies[ci].set(CompanyKey.vehicleStock, .array(stock))
+        s.setVehicleStock(stock, for: s.companies[ci].id)
         UsedCarDealer.recordDeal(&s.companies[ci], who: "me", fair: i.value, paid: i.paid)
         remove(&s, id: id)
         return .ok
