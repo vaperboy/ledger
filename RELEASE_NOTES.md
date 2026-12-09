@@ -1,3 +1,2 @@
 # What's new
-- Luxury: tapping a piece in the showroom opens it again
-- The Luxury coach tip no longer covers the showroom
+- Screens no longer freeze at the largest text size (Luxury and other busy screens)
