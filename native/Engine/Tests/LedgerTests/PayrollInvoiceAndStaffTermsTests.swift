@@ -42,11 +42,11 @@ final class PayrollInvoiceAndStaffTermsTests: XCTestCase {
         guard case .success(let id) = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID) else { return XCTFail("start") }
         _ = e.quickSetup(companyID: id); _ = e.openCompany(companyID: id)
         for _ in 0..<100 { _ = e.nextDay() }
-        let a = e.loanAssessment(kind: "biz", companyID: id)
+        let a = e.loanAssessment(kind: "cons")
         if a.approved {
             let amount = (a.maximum / 2 / 1000).rounded() * 1000
             let int0 = e.state.company(id)?.activity.total["int"] ?? 0
-            if case .approved(_, let fee, _) = e.applyForLoan(kind: "biz", amount: amount, termMonths: 36, companyID: id, documents: LoanDocuments(fullName: e.state.player.name, companyPapers: .accounts), agreed: true), fee > 0 {
+            if case .approved(_, let fee, _) = e.applyForLoan(kind: "cons", amount: amount, termMonths: 36, documents: LoanDocuments(fullName: e.state.player.name), agreed: true), fee > 0 {
                 XCTAssertEqual(e.state.company(id)?.activity.total["fin"] ?? 0, fee, accuracy: 0.5)
                 XCTAssertEqual(e.state.company(id)?.activity.total["int"] ?? 0, int0, accuracy: 0.5)
                 XCTAssertEqual(PeriodTotals.expenses(["fin": 10]), 10, "it counts as a cost in the profit")

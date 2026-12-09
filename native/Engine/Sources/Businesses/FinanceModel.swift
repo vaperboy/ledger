@@ -238,7 +238,7 @@ public enum FinanceModel {
         guard !fm.isNull, !fm.object.isEmpty else { return }
         let dep = fm["dep"].double, book = fm["book"].double
         let eq = fm["equity"].isNull ? s.cash + book - dep : fm["equity"].double
-        let facility = s.loans.filter { $0.companyID == co.id && $0.flag("cb") }
+        let facility = s.loans.filter { $0.int("cb") == co.id }
         let have = facility.reduce(0) { $0 + $1.balance }
         let parked = s.cash < dep * 0.03 ? Valuation.netWorth(s, trades: data.catalog).investments : 0
         if s.cash + parked < dep * 0.03 && eq > 0 && !LoanChecks.lendingBlocked(s) {
@@ -246,11 +246,10 @@ public enum FinanceModel {
             let amt = jsRound(min(want, room) / 1e5) * 1e5
             if amt > 0 {
                 var l = Loan(raw: [:])
-                l.id = s.makeID(); l.kind = "biz"; l.name = "Central bank liquidity facility"
+                l.id = s.makeID(); l.kind = "cons"; l.name = "Central bank liquidity facility"
                 l.balance = amt; l.originalAmount = amt; l.margin = 0.01
-                l.termMonths = 12; l.companyID = co.id; l.startWeek = s.week + 26; l.graceUntilWeek = s.week + 26
-                l.isGuaranteed = LoanChecks.needsGuarantee(s, companyID: co.id, amount: amt)
-                l.set("cb", 1)
+                l.termMonths = 12; l.startWeek = s.week + 26; l.graceUntilWeek = s.week + 26
+                l.set("cb", co.id)
                 l.monthlyPayment = Loans.annuity(principal: amt, yearlyRate: s.economy.policyRate + 0.01, months: 12)
                 s.loans.append(l)
                 Payments.companyReceives(&s, companyID: co.id, amount: amt, category: nil, label: "Loan drawn")
@@ -398,7 +397,7 @@ public enum FinanceModel {
             var b = FinanceBook(kind: .bank)
             b.deposits = fm["dep"].double; b.loans = fm["book"].double; b.groupLoans = fm["gb"].double
             b.capitalRatio = fm["cr"].double; b.requiredRatio = bd.trait("capitalReq") ?? 0.16; b.equity = fm["equity"].double
-            b.centralBankLoan = s.loans.filter { $0.companyID == co.id && $0.flag("cb") }.reduce(0) { $0 + $1.balance }
+            b.centralBankLoan = s.loans.filter { $0.int("cb") == co.id }.reduce(0) { $0 + $1.balance }
             b.underRegulator = under
             return b
         }

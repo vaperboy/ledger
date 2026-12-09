@@ -173,16 +173,12 @@ public extension GameEngine {
         return out
     }
 
-    mutating func takeLoan(kind: String, amount: Double, termMonths: Int, companyID: Int?) -> Banking.LoanOfferResult {
+    mutating func takeLoan(kind: String, amount: Double, termMonths: Int, security: AssetRef? = nil) -> Banking.LoanOfferResult {
         var out = Banking.LoanOfferResult.declined
         update { s, data, ctx in
             let nw = Valuation.netWorth(s, trades: data.catalog).total
-            let co = companyID.flatMap { s.company($0) }
-            let value = co.map { Valuation.companyValue($0, state: s, trades: data.catalog) }
-            if let co, let v = value, amount > v * PublicRules.largeLoanShare, let why = PublicRules.restriction(s, companyID: co.id, change: .largeLoan) { s.note(why, tone: "n", companyID: co.id); return }
             let collateral = Luxury.collateral(s)
-            switch Banking.take(kind: kind, amount: amount, termMonths: termMonths, company: co, guaranteed: false, state: &s, netWorth: nw, collateral: collateral,
-                                companyValue: value, context: ctx) {
+            switch Banking.take(kind: kind, amount: amount, termMonths: termMonths, security: security, state: &s, netWorth: nw, collateral: collateral, context: ctx) {
             case .ok: out = .ok
             case .declined: out = .declined
             case .tooSmall: out = .tooSmall
@@ -191,9 +187,8 @@ public extension GameEngine {
         return out
     }
 
-    func loanOffer(kind: String, amount: Double, companyID: Int?) -> LoanOffer {
-        Banking.offer(kind: kind, amount: amount, company: companyID.flatMap { state.company($0) }, state: state, netWorth: netWorth.total, collateral: Luxury.collateral(state),
-                       companyValue: companyID.flatMap { state.company($0) }.map { Valuation.companyValue($0, state: state, trades: data.catalog) }, context: context)
+    func loanOffer(kind: String, amount: Double, security: AssetRef? = nil) -> LoanOffer {
+        Banking.offer(kind: kind, amount: amount, state: state, netWorth: netWorth.total, collateral: Luxury.collateral(state), security: security, context: context)
     }
 
     mutating func repayLoan(id: Int, amount: Double) -> Bool {

@@ -54,7 +54,7 @@ final class CareerSimHarness: XCTestCase {
             if shortfall > 0 {
                 guard allowLoan else { return 0 }
                 shortfall *= 1.05
-                if e.loanOffer(kind: "biz", amount: shortfall, companyID: nil).maximum < shortfall { return 0 }
+                if e.loanOffer(kind: "cons", amount: shortfall).maximum < shortfall { return 0 }
             }
             var id = 0
             e.update { s, data, ctx in
@@ -63,7 +63,7 @@ final class CareerSimHarness: XCTestCase {
             }
             if id == 0 { return 0 }
             if shortfall > 0 {
-                if e.takeLoan(kind: "biz", amount: shortfall, termMonths: 60, companyID: id) != .ok {
+                if e.takeLoan(kind: "cons", amount: shortfall, termMonths: 60) != .ok {
                     e.update { s, _, _ in if let i = s.companyIndex(id) { s.companies.remove(at: i) } }
                     return 0
                 }
@@ -286,7 +286,7 @@ final class CareerSimHarness: XCTestCase {
             var id = 0
             e2.update { s, data, ctx in if case .success(let i) = CompanySetup.create(&s, tradeID: "cons", cityID: s.player.cityID, data: data, context: ctx) { id = i } }
             for k in ["biz", "personal", "consumer"] {
-                let o = e2.loanOffer(kind: k, amount: 1_000_000, companyID: k == "biz" ? id : nil)
+                let o = e2.loanOffer(kind: k, amount: 1_000_000)
                 print("AFF \(cc) loan \(k): max=\(Int(o.maximum/1000))k margin=\(o.margin) \(o.creditBand)")
             }
         }

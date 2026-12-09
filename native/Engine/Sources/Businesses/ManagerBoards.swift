@@ -210,7 +210,7 @@ extension ManagerModel {
         let hist = co.activityHistory
         let h3 = hist.suffix(3), p3 = h3.reduce(0) { $0 + $1.profit }, r3 = h3.reduce(0) { $0 + $1.revenue }
         let yp = max(1, hist.suffix(12).reduce(0) { $0 + $1.profit })
-        let debt = s.loans.filter { $0.companyID == companyID }.reduce(0) { $0 + $1.balance }
+        let debt = s.debt(onAssetsOf: companyID)
         func line(_ v: Voter) -> VoteLine {
             var yes: Bool, why: String
             switch kind {

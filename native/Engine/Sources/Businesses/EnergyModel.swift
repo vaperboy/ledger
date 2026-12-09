@@ -261,18 +261,17 @@ public enum EnergyModel {
         let limit = f["res"].double * 1000 * 100 - f["rbl"].double
         let amt = min((need / 1e5).rounded(.up), (limit / 1e5).rounded(.down)) * 1e5
         if amt <= 0 { return }
-        guard LoanChecks.approves(s, companyID: co.id, amount: amt, security: amt, data: data) else {
+        guard LoanChecks.approves(s, amount: amt, security: amt, data: data) else {
             s.note("The bank will not lend against \(f["name"].string) now. Development waits for cash.", tone: "bad", companyID: co.id)
             return
         }
         var l = Loan(raw: [:])
-        l.id = s.makeID(); l.kind = "biz"; l.name = "Reserve-based loan: \(f["name"].string)"
+        l.id = s.makeID(); l.kind = "cons"; l.name = "Reserve-based loan: \(f["name"].string)"
         l.balance = amt; l.originalAmount = amt
         l.margin = Banking.creditMargin(s.credit) + 0.025
-        l.termMonths = 84; l.companyID = co.id
+        l.termMonths = 84
         l.startWeek = s.week + f["wl"].int
         l.graceUntilWeek = s.week + f["wl"].int + 13
-        l.isGuaranteed = LoanChecks.needsGuarantee(s, companyID: co.id, amount: amt)
         l.monthlyPayment = Loans.annuity(principal: amt, yearlyRate: s.economy.policyRate + l.margin, months: 84)
         s.loans.append(l)
         Payments.companyReceives(&s, companyID: co.id, amount: amt, category: nil, label: "Loan drawn")

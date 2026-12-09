@@ -202,7 +202,7 @@ final class PlayBot {
                 let buffer = wages * (reckless ? 0.2 : 2)
                 if e.state.cash < buffer {
                     let need = buffer * 2 - e.state.cash
-                    if !reckless, e.loanOffer(kind: "biz", amount: need, companyID: id).maximum >= need { applyLoan(id, need) }
+                    if !reckless, e.loanOffer(kind: "cons", amount: need).maximum >= need { applyLoan(id, need) }
                     else if !reckless, e.state.cash < 0 { rescues += 1; structural(); e.update { s, _, _ in Ledger.move(&s, need * 2, why: "Test rescue") } }
                 }
                 if !reckless, e.state.week % 2 == 0 { buyNeededEquipment(id) }
@@ -224,11 +224,11 @@ final class PlayBot {
     }
 
     func applyLoan(_ companyID: Int, _ amount: Double) {
-        let docs = LoanDocuments(fullName: e.state.player.name, incomeProof: .payslips, companyPapers: (e.state.company(companyID)?.activityHistory.count ?? 0) >= 3 ? .accounts : .registration)
-        switch e.applyForLoan(kind: "biz", amount: amount, termMonths: 36, companyID: companyID, documents: docs, agreed: true) {
+        let docs = LoanDocuments(fullName: e.state.player.name, incomeProof: .payslips)
+        switch e.applyForLoan(kind: "cons", amount: amount, termMonths: 36, documents: docs, agreed: true) {
         case .approved: structural()
         case .refused(let why):
-            if e.loanOffer(kind: "biz", amount: amount, companyID: companyID).maximum >= amount { find(3, "loan-refused-within-offer", "applyForLoan refused although loanOffer.maximum covers the amount: \(why.prefix(70))", "LoanApplication.swift:applyForLoan vs Banking.offer", "co=\(companyID)") }
+            if e.loanOffer(kind: "cons", amount: amount).maximum >= amount { find(3, "loan-refused-within-offer", "applyForLoan refused although loanOffer.maximum covers the amount: \(why.prefix(70))", "LoanApplication.swift:applyForLoan vs Banking.offer", "co=\(companyID)") }
         }
     }
 

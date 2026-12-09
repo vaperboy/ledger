@@ -244,7 +244,7 @@ public enum StrategicDecisions {
                          let co = s.companies[i], k = fc.country(of: co, s)
                          let wk = EventEngine.context(for: co, state: s, data: data, country: k).wk
                          let nw = Valuation.netWorth(s, trades: data.catalog).total
-                         let off = Banking.offer(kind: "biz", amount: 1000, company: co, state: s, netWorth: nw, context: fc)
+                         let off = Banking.offer(kind: "cons", amount: 1000, state: s, netWorth: nw, context: fc)
                          let a = r1000(min(off.maximum, wk * 52 * 0.4))
                          if a < fc.currency(co.countryCode, s).scaledPrice(100000) { return nil }
                          return .object(["a": num(a), "r": num(s.economy.policyRate + off.margin)]) },
@@ -325,10 +325,10 @@ public enum StrategicDecisions {
         L.append(Def(id: "e_refi", cls: "strat", stages: ["grow", "est"], w: 2, def: 2,
                      cond: { s, co, data in
                          let floor = Currency(country: data.countries.resolve(co.countryCode, orHome: s.homeCountryCode), rates: ExchangeRates(drift: s.exchangeRates.values)).scaledPrice(150_000)
-                         return s.loans.contains { $0.companyID == co.id && $0.kind != "start" && $0.balance > floor } },
+                         return s.loans.contains { $0.kind != "start" && $0.balance > floor } },
                      make: { s, i, _, fc in
                          let co = s.companies[i]
-                         let b = s.loans.filter { $0.companyID == co.id && $0.kind != "start" }.reduce(0) { $0 + $1.balance }
+                         let b = s.loans.filter { $0.kind != "start" }.reduce(0) { $0 + $1.balance }
                          if b < fc.currency(co.countryCode, s).scaledPrice(200000) { return nil }
                          return .object(["b": num(jsRound(b))]) },
                      title: { co, _, _ in "A lender offers to refinance \(co.name)'s debt" },
@@ -437,16 +437,15 @@ public enum StrategicDecisions {
     static func drawLoan(_ s: inout GameState, _ x: X, _ amount: Double) {
         let nw = Valuation.netWorth(s, trades: x.data.catalog).total
         let co = s.companies[x.i]
-        switch Banking.take(kind: "biz", amount: amount, termMonths: 60, company: co, state: &s, netWorth: nw, context: x.fc) {
+        switch Banking.take(kind: "cons", amount: amount, termMonths: 60, state: &s, netWorth: nw, context: x.fc) {
         case .ok: break
         default: s.note("The loan fell through.", tone: "bad", companyID: co.id)
         }
     }
 
     static func refinance(_ s: inout GameState, _ x: X, margin: Double, shorten: Bool) {
-        let id = s.companies[x.i].id
         pay(&s, x, x.d["b"].double * 0.01, "int", "Refinancing fee")
-        for k in s.loans.indices where s.loans[k].companyID == id && s.loans[k].kind != "start" {
+        for k in s.loans.indices where s.loans[k].kind != "start" {
             s.loans[k].margin = max(0.005, s.loans[k].margin - margin)
             if shorten { s.loans[k].termMonths = max(24, Int(saturating: (Double(s.loans[k].termMonths == 0 ? 120 : s.loans[k].termMonths) * 0.6).rounded())) }
             let rate = s.economy.policyRate + s.loans[k].margin
@@ -485,7 +484,7 @@ public enum StrategicDecisions {
                                  if e.wage > 0 { raiseAll(&s, k, e.wage) }
                                  if e.rate > 0 {
                                      var ids: [JSONValue] = []
-                                     for l in s.loans.indices where s.loans[l].companyID == s.companies[k].id && s.loans[l].kind != "start" { s.loans[l].margin += e.rate; ids.append(num(Double(s.loans[l].id))) }
+                                     for l in s.loans.indices where s.loans[l].kind != "start" { s.loans[l].margin += e.rate; ids.append(num(Double(s.loans[l].id))) }
                                      if !ids.isEmpty { later(&s, 39, "rate_back", k, .object(["ids": .array(ids), "add": num(e.rate)])) }
                                  }
                              } }))

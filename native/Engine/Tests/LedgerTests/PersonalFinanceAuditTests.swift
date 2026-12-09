@@ -20,9 +20,9 @@ final class PersonalFinanceAuditTests: XCTestCase {
         e.update { s, _, ctx in
             s.loans.removeAll()
             cash0 = s.cash
-            amt = Banking.offer(kind: "cons", amount: 0, company: nil, state: s, netWorth: 50_000_000, context: ctx).maximum
+            amt = Banking.offer(kind: "cons", amount: 0, state: s, netWorth: 50_000_000, context: ctx).maximum
             XCTAssertGreaterThan(amt, 50_000, "the bank offers something")
-            if case .ok(let l) = Banking.take(kind: "cons", amount: amt, termMonths: 12, company: nil, state: &s, netWorth: 50_000_000, context: ctx) { id = l.id }
+            if case .ok(let l) = Banking.take(kind: "cons", amount: amt, termMonths: 12, state: &s, netWorth: 50_000_000, context: ctx) { id = l.id }
             XCTAssertNotEqual(id, 0, "loan granted")
             XCTAssertEqual(s.cash, cash0 + amt, accuracy: 1)
         }
@@ -42,7 +42,7 @@ final class PersonalFinanceAuditTests: XCTestCase {
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
 
         e.update { s, _, ctx in
-            if case .ok(let l) = Banking.take(kind: "cons", amount: amt, termMonths: 24, company: nil, state: &s, netWorth: 50_000_000, context: ctx) { id = l.id }
+            if case .ok(let l) = Banking.take(kind: "cons", amount: amt, termMonths: 24, state: &s, netWorth: 50_000_000, context: ctx) { id = l.id }
             XCTAssertNotEqual(id, 0)
             let c = s.cash
             XCTAssertTrue(Banking.repay(loanID: id, amount: amt * 0.4, state: &s))

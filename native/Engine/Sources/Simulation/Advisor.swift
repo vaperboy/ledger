@@ -65,7 +65,7 @@ public extension GameEngine {
                                   detail: "Pick a trade you can afford; the next screen shows the full start-up cost before you commit.", tone: .good, action: .newCompany, actionLabel: "Choose a trade"))
         }
         let idle = s.cash - 0
-        if idle > cur.scaledPrice(150_000), s.loans.contains(where: { $0.balance > 0 && $0.companyID == 0 && $0.kind != "start" }) {
+        if idle > cur.scaledPrice(150_000), s.loans.contains(where: { $0.balance > 0 && $0.kind != "start" }) {
             out.append(Suggestion(id: "idle", symbol: "percent", title: "Idle cash while you owe money",
                                   detail: "Paying part of a loan back would cut your interest.", tone: .neutral, action: .openLoans, actionLabel: "Open bank"))
         }

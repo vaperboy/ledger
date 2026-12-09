@@ -66,7 +66,7 @@ public extension GameEngine {
     func luxuryFinanceQuote(itemID: String) -> LuxuryFinanceQuote? {
         guard let it = Luxury.item(itemID) else { return nil }
         let loan = (it.price * (1 - Self.luxuryDownShare)).rounded()
-        let q = loanApplicationQuote(kind: "cons", amount: loan, termMonths: Self.luxuryFinanceTermMonths, companyID: nil)
+        let q = loanApplicationQuote(kind: "cons", amount: loan, termMonths: Self.luxuryFinanceTermMonths)
         return LuxuryFinanceQuote(down: it.price - loan, loan: loan, fee: q.fee, monthlyPayment: q.monthlyPayment, yearlyRate: q.yearlyRate,
                                   termMonths: q.termMonths, refusal: q.refusal)
     }
@@ -79,7 +79,7 @@ public extension GameEngine {
         if let r = q.refusal { return .refused(r) }
         if state.cash < q.dueAtClosing { return .notEnoughCash }
         let docs = LoanDocuments(fullName: state.player.name, incomeProof: .bankStatements)
-        switch applyForLoan(kind: "cons", amount: q.loan, termMonths: q.termMonths, companyID: nil, documents: docs, agreed: true) {
+        switch applyForLoan(kind: "cons", amount: q.loan, termMonths: q.termMonths, documents: docs, agreed: true) {
         case .refused(let why): return .refused(why)
         case .approved: break
         }

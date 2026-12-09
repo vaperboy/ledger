@@ -110,13 +110,13 @@ struct BankLoanApplyFlow: View {
         .task(id: QuoteKey(amount: amount, term: term)) {
             try? await Task.sleep(nanoseconds: 50_000_000)
             guard !Task.isCancelled, step >= 2, let e = store.engine else { return }
-            quote = e.loanApplicationQuote(kind: kind, amount: amount, termMonths: term, companyID: nil)
+            quote = e.loanApplicationQuote(kind: kind, amount: amount, termMonths: term)
         }
     }
 
     private func build() {
         guard talk == nil, let e = store.engine else { return }
-        let a: LoanAssessment = e.loanAssessment(kind: kind, companyID: nil)
+        let a: LoanAssessment = e.loanAssessment(kind: kind)
         assessment = a
         name = e.state.player.name
         var t: MBTalk = MBTalkRouter.loanApplication(LoanApplyState(assessment: a, currency: e.homeCurrency, officer: e.loanOfficer()))
@@ -200,7 +200,7 @@ struct BankLoanApplyFlow: View {
     }
 
     private func chooseStep(_ a: LoanAssessment, _ e: GameEngine) -> MBTalkStep {
-        let q: LoanApplicationQuote = e.loanApplicationQuote(kind: kind, amount: amount, termMonths: term, companyID: nil)
+        let q: LoanApplicationQuote = e.loanApplicationQuote(kind: kind, amount: amount, termMonths: term)
         let cur: Currency = e.homeCurrency
         return MBTalkStep(messages: [
             their("How much would you like to borrow?"), amountTrack(a, cur),
@@ -210,7 +210,7 @@ struct BankLoanApplyFlow: View {
 
     private func currentQuote(_ e: GameEngine) -> LoanApplicationQuote {
         if let q = quote, q.amount == amount, q.termMonths == term { return q }
-        return e.loanApplicationQuote(kind: kind, amount: amount, termMonths: term, companyID: nil)
+        return e.loanApplicationQuote(kind: kind, amount: amount, termMonths: term)
     }
 
     private func answer(_ o: MBChatOption) -> MBTalkStep? {
@@ -233,7 +233,7 @@ struct BankLoanApplyFlow: View {
                 return MBTalkStep(messages: [their((q.refusal ?? "That amount is outside what the bank can lend."))], options: chooseOptions(a, q), status: .needsAnswer)
             }
             quote = q
-            clauses = e.loanAgreement(kind: kind, amount: amount, termMonths: term, companyID: nil)
+            clauses = e.loanAgreement(kind: kind, amount: amount, termMonths: term)
             step = 3
             return agreementStep(q, a, cur)
         case "schedule":
@@ -328,12 +328,12 @@ struct BankLoanApplyFlow: View {
         BankDisplay.shared.heldBalance = store.engine?.state.accountBalance
         let docs = LoanDocuments(fullName: name, incomeProof: proof, companyPapers: papers)
         let result: LoanApplicationOutcome? = store.act({ (e: inout GameEngine) -> LoanApplicationOutcome in
-            e.applyForLoan(kind: kind, amount: amount, termMonths: term, companyID: nil, documents: docs, agreed: true, payInto: payInto)
+            e.applyForLoan(kind: kind, amount: amount, termMonths: term, documents: docs, agreed: true, payInto: payInto)
         })
         let q: LoanApplicationQuote? = quote
         switch result {
         case .approved(let loanID, _, let disbursed)?:
-            let lender: String = store.engine?.loanRecords(companyID: nil).first(where: { $0.id == loanID })?.lender ?? "The bank"
+            let lender: String = store.engine?.loanRecords().first(where: { $0.id == loanID })?.lender ?? "The bank"
             let rate: String = NumberStyle.home.percent(q?.yearlyRate ?? a.yearlyRate, decimals: 2)
             let text: String = "\(lender) lent you \(cur.display(amount)) over \(term) months at \(rate) a year."
             let moment = MBEvent(id: "loan.approved.\(loanID)", level: .moment, family: .dealSigned, title: "Loan approved", text: text,

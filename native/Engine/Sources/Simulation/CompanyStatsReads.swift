@@ -25,7 +25,6 @@ public struct CompanyOverviewStats: Equatable, Sendable {
     public var taxBooked: Double
     public var expenses: [ExpenseLine]
     public var loansOwed: Double
-    public var guaranteedLoans: Double
     public var legalForm: String
     public var legalFormShort: String
     public var incorporatedSince: String?
@@ -55,7 +54,7 @@ public extension GameEngine {
         let country = data.countries[co.countryCode]
         let forms = country?.companyForms ?? [:]
         let weekly = context.weeklyCost(co, state)
-        let loans = state.loans.filter { $0.companyID == companyID }
+        let loansOwed = state.debt(onAssetsOf: companyID)
         let legal = co.value("legal")
         let holders = co.value(CompanyKey.shareholders).array.compactMap { h -> String? in
             let pct = h["pct"].double
@@ -66,12 +65,12 @@ public extension GameEngine {
         var stats = CompanyOverviewStats(companyID: companyID, name: co.name, cash: state.cash, runwayWeeks: weekly > 0 && state.cash > 0 ? state.cash / weekly : nil,
                                     period: periodName, revenue: revenue,
                                     operatingExpenses: total, profit: profit, margin: revenue > 0 ? profit / revenue : nil, taxBooked: b["tax"] ?? 0, expenses: lines,
-                                    loansOwed: loans.reduce(0) { $0 + $1.balance }, guaranteedLoans: loans.filter(\.isGuaranteed).reduce(0) { $0 + $1.balance },
+                                    loansOwed: loansOwed,
                                     legalForm: forms["limited"] ?? "Limited company",
                                     legalFormShort: forms["limitedShort"] ?? "",
                                     incorporatedSince: legal["since"].isNull ? nil : GameCalendar.dateString(week: legal["since"].int), ownershipPercent: co.ownership,
                                     otherShareholders: holders, shareCount: legal["shares"]["count"].isNull ? nil : legal["shares"]["count"].double, shareCapital: co.shareCapital,
-                                    equity: CompanyFigures.assets(co, in: state) - CompanyFigures.debts(co, loans: state.loans, bills: state.bills),
+                                    equity: CompanyFigures.assets(co, in: state) - CompanyFigures.debts(co, bills: state.bills),
                                     estimatedValue: Valuation.companyValue(co, state: state, trades: data.catalog))
         stats.localName = LocalFame.reading(state, co, data: data)
         return stats

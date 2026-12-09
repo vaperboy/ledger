@@ -106,23 +106,21 @@ public enum RentalModel {
         if s.cash < down + reserve { return .notEnoughCash }
         var loanID = 0
         if loan > 0 {
-            if !LoanChecks.approves(s, companyID: companyID, amount: loan, security: loan, data: data) { return .loanDeclined }
+            if !LoanChecks.approves(s, amount: loan, security: loan, data: data) { return .loanDeclined }
             if loan > price * 0.6 + 1 {
                 let nw = Valuation.netWorth(s, trades: data.catalog).total
                 let ctx = FinanceContext(countries: data.countries, trades: data.catalog)
-                let off = Banking.offer(kind: "biz", amount: loan, company: s.companies[i], state: s, netWorth: nw, context: ctx)
+                let off = Banking.offer(kind: "cons", amount: loan, state: s, netWorth: nw, context: ctx)
                 if loan > max(off.maximum, 0) { return .loanDeclined }
             }
             var l = Loan(raw: [:])
             l.id = s.makeID()
-            l.kind = "biz"
+            l.kind = "cons"
             l.name = "Property mortgage"
             l.balance = loan
             l.margin = max(0.012, Banking.creditMargin(s.credit) * 0.45) + 0.003
             l.termMonths = 240
-            l.companyID = companyID
             l.startWeek = s.week
-            l.isGuaranteed = true
             l.monthlyPayment = Loans.annuity(principal: loan, yearlyRate: s.economy.policyRate + l.margin, months: 240)
             s.loans.append(l)
             Ledger.moveRaw(&s, loan, businessID: companyID)

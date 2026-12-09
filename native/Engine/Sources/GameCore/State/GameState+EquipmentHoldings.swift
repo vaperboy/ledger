@@ -97,3 +97,9 @@ extension GameState {
         for r in holdings.used(by: businessID) where r.ref.kind == .equipment || r.ref.kind == .vehicle { try? holdings.unassign(r.ref) }
     }
 }
+
+extension GameState {
+    public func equipmentHoldingRef(of businessID: Int, line: String) -> AssetRef? {
+        holdings.used(by: businessID, kind: .equipment).first { $0.detail["line"]?.string == line }?.ref
+    }
+}

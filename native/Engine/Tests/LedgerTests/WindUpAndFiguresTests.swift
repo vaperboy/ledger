@@ -50,11 +50,11 @@ final class WindUpAndFiguresTests: XCTestCase {
 
     func testCompanyFiguresAgreeAcrossScreens() throws {
         var (e, id) = try game()
-        _ = e.takeLoan(kind: "biz", amount: 2_000_000, termMonths: 36, companyID: id)
+        _ = e.takeLoan(kind: "cons", amount: 2_000_000, termMonths: 36)
         for _ in 0..<(7 * 20) { e.nextDay() }
         let co = try XCTUnwrap(e.state.company(id))
         let health = e.companyHealth(co)
-        let debts = CompanyFigures.debts(co, loans: e.state.loans, bills: e.state.bills)
+        let debts = CompanyFigures.debts(co, bills: e.state.bills)
         XCTAssertEqual(health.debt, debts, accuracy: 0.5)
         XCTAssertEqual(health.value, Valuation.companyValue(co, state: e.state, trades: e.data.catalog), accuracy: 0.5)
         XCTAssertEqual(health.weeklyCost, e.context.weeklyCost(co, e.state), accuracy: 0.01)

@@ -10,13 +10,13 @@ final class AmbitionPerksAndSuccessorTests: XCTestCase {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 21)
         e.update { s, _, _ in Ledger.move(&s, 20_000_000, why: "Test funds") }
         guard case .success = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID) else { throw SetupFailure("no company") }
-        let plain = Banking.offer(kind: "cons", amount: 1000, company: nil, state: e.state, netWorth: 1_000_000, context: e.context).margin
+        let plain = Banking.offer(kind: "cons", amount: 1000, state: e.state, netWorth: 1_000_000, context: e.context).margin
         e.update { s, _, _ in
             s.rest["amb27"] = .object(["path": .string("financier"), "tier": .object(["financier": .number(1)]), "done": .object([:]), "score": 0, "since": 0, "settle": 0,
                                        "pkAll": .bool(false), "cnt": .object([:]), "hist": .array([]), "ask": 1])
         }
         XCTAssertEqual(Ambitions.loanMarginCut(e.state, e.data), 0.003, accuracy: 1e-9)
-        let perked = Banking.offer(kind: "cons", amount: 1000, company: nil, state: e.state, netWorth: 1_000_000, context: e.context).margin
+        let perked = Banking.offer(kind: "cons", amount: 1000, state: e.state, netWorth: 1_000_000, context: e.context).margin
         XCTAssertEqual(plain - perked, 0.003, accuracy: 1e-9, "the engine's lending hook applies the perk")
         e.update { s, _, _ in for i in s.companies.indices { s.companies[i].status = .open } }
         let rank = try XCTUnwrap(e.yourRanking(scope: .country, metric: .revenue))

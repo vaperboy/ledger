@@ -12,9 +12,14 @@ public struct Loan: JSONRecord, Identifiable {
     public var margin: Double { get { num("margin") } set { set("margin", newValue) } }
     public var monthlyPayment: Double { get { num("pay") } set { set("pay", newValue) } }
     public var termMonths: Int { get { int("termM") } set { set("termM", newValue) } }
-    public var companyID: Int { get { int("co") } set { set("co", newValue) } }
     public var startWeek: Int { get { int("w0") } set { set("w0", newValue) } }
-    public var isGuaranteed: Bool { get { flag("guar") } set { set("guar", newValue) } }
+    public var security: AssetRef? {
+        get { raw["secK"].flatMap { AssetKind(rawValue: $0.string) }.map { AssetRef(kind: $0, id: int("secId")) } }
+        set {
+            raw["secK"] = newValue.map { .string($0.kind.rawValue) }
+            raw["secId"] = newValue.map { .number(Double($0.id)) }
+        }
+    }
     public var graceUntilWeek: Int { get { int("graceW") } set { set("graceW", newValue) } }
 }
 

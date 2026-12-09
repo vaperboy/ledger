@@ -424,26 +424,23 @@ public enum EquipmentMarket {
     }
 
     @discardableResult
-    static func openLoan(_ s: inout GameState, companyID: Int, name: String, amount: Double, months: Int, extraMargin: Double) -> Int {
-        guard let i = s.companyIndex(companyID) else { return 0 }
+    static func openLoan(_ s: inout GameState, name: String, amount: Double, months: Int, extraMargin: Double) -> Int {
         var loan = Loan(raw: [:])
         loan.id = s.makeID()
-        loan.kind = "biz"
+        loan.kind = "secured"
         loan.name = name
         loan.balance = amount
         loan.originalAmount = amount
         loan.margin = Banking.creditMargin(s.credit) + extraMargin
         loan.termMonths = months
-        loan.companyID = companyID
         loan.startWeek = s.week
-        loan.isGuaranteed = LoanChecks.needsGuarantee(s, companyID: companyID, amount: amount)
         loan.monthlyPayment = Loans.annuity(principal: amount, yearlyRate: s.economy.policyRate + loan.margin, months: Double(months))
         s.loans.append(loan)
         return loan.id
     }
 
-    public static func financeApproved(_ s: GameState, companyID: Int, price: Double, data: GameData) -> Bool {
-        LoanChecks.approves(s, companyID: companyID, amount: price * 0.8, security: price * 0.5, data: data)
+    public static func financeApproved(_ s: GameState, price: Double, data: GameData) -> Bool {
+        LoanChecks.approves(s, amount: price * 0.8, security: price * 0.5, data: data)
     }
 
     static func linkLoan(_ s: inout GameState, companyIndex i: Int, equipmentID: String, loanID: Int) {
@@ -454,6 +451,11 @@ public enum EquipmentMarket {
         ids.append(.number(Double(loanID)))
         eq[equipmentID]["fl"] = .array(ids)
         s.setEquipmentRecords(eq, for: s.companies[i].id)
+        if let ref = s.equipmentHoldingRef(of: s.companies[i].id, line: equipmentID) { s.secureLoan(loanID, on: ref) }
+    }
+
+    static func secureVehicleLoans(_ s: inout GameState, businessID: Int) {
+        for v in s.vehicles(of: businessID) where v["loan"].int != 0 { s.secureLoan(v["loan"].int, on: AssetRef(kind: .vehicle, id: v["id"].int)) }
     }
 
     @discardableResult
@@ -489,7 +491,7 @@ public enum EquipmentMarket {
         var pay = payment
         if !prepaid, one || (pay == .lease && !canLease(e, tradeID: c.bd.id, unitPrice: unit, company: c.co, c.w, tables: c.tables)) { pay = .cash }
         if !prepaid, pay == .finance && !canFinance(e, tradeID: c.bd.id, total: total, company: c.co, c.w, tables: c.tables) { pay = .cash }
-        if !prepaid, pay == .finance && !financeApproved(s, companyID: companyID, price: total, data: data) { pay = .cash }
+        if !prepaid, pay == .finance && !financeApproved(s, price: total, data: data) { pay = .cash }
         let brand = Brand(name: offer.name, cls: offer.cls, reliability: offer.reliability, performance: offer.performance, rating: offer.rating)
         if pay == .lease {
             var lease = s.leasedEquipment(of: s.companies[i].id)
@@ -515,7 +517,7 @@ public enum EquipmentMarket {
             let down = total * 0.2
             if !prepaid && s.cash < down { return .notEnoughCash }
             if !prepaid { Payments.companyPays(&s, companyID: companyID, amount: down, category: nil, label: "Down payment: \(e.name)") }
-            loanID = openLoan(&s, companyID: companyID, name: "Equipment loan: \(e.name)", amount: total - down, months: 48, extraMargin: 0.02)
+            loanID = openLoan(&s, name: "Equipment loan: \(e.name)", amount: total - down, months: 48, extraMargin: 0.02)
         } else {
             if !prepaid && s.cash < total { return .notEnoughCash }
             if !prepaid { Payments.companyPays(&s, companyID: companyID, amount: total, category: nil, label: "\(e.name) x\(q)") }
@@ -536,13 +538,13 @@ public enum EquipmentMarket {
     @discardableResult
     public static func buyUsed(_ s: inout GameState, companyID: Int, equipmentID: String, listing L: UsedOffer, payment: Payment, prepaid: Bool = false, data: GameData) -> Result {
         guard let i = s.companyIndex(companyID), let c = ctx(s, s.companies[i], data: data), let e = c.bd.allEquipment.first(where: { $0.id == equipmentID }) else { return .notPossible }
-        let pay: Payment = payment == .finance && !prepaid && !financeApproved(s, companyID: companyID, price: L.price, data: data) ? .cash : payment
+        let pay: Payment = payment == .finance && !prepaid && !financeApproved(s, price: L.price, data: data) ? .cash : payment
         if e.vehicleModels != nil { return buyUsedVehicle(&s, companyIndex: i, e, L, payment: pay, prepaid: prepaid, data: data) }
         var loanID = 0
         if pay == .finance {
             if !prepaid && s.cash < L.price * 0.2 { return .notEnoughCash }
             if !prepaid { Payments.companyPays(&s, companyID: companyID, amount: L.price * 0.2, category: nil, label: "Down payment: used \(L.name)") }
-            loanID = openLoan(&s, companyID: companyID, name: "Equipment loan: \(L.name)", amount: L.price * 0.8, months: 36, extraMargin: 0.025)
+            loanID = openLoan(&s, name: "Equipment loan: \(L.name)", amount: L.price * 0.8, months: 36, extraMargin: 0.025)
         } else {
             if !prepaid && s.cash < L.price { return .notEnoughCash }
             if !prepaid { Payments.companyPays(&s, companyID: companyID, amount: L.price, category: nil, label: "Used \(L.name) (\(L.year))") }
@@ -560,7 +562,7 @@ public enum EquipmentMarket {
         if payment == .finance {
             if !prepaid && s.cash < L.price * 0.2 { return .notEnoughCash }
             if !prepaid { Payments.companyPays(&s, companyID: id, amount: L.price * 0.2, category: nil, label: "Down payment: used \(L.name)") }
-            loan = openLoan(&s, companyID: id, name: "Vehicle loan: \(L.name)", amount: L.price * 0.8, months: 48, extraMargin: 0.02)
+            loan = openLoan(&s, name: "Vehicle loan: \(L.name)", amount: L.price * 0.8, months: 48, extraMargin: 0.02)
         } else {
             if !prepaid && s.cash < L.price { return .notEnoughCash }
             if !prepaid { Payments.companyPays(&s, companyID: id, amount: L.price, category: nil, label: "Used \(L.name) (\(L.year))") }
@@ -571,6 +573,7 @@ public enum EquipmentMarket {
                              "rel": .number(L.reliability), "rating": .number(L.rating), "yr": .number(Double(L.year)), "src": "used", "vis": .number(L.visibleCondition),
                              "c0": .number(L.trueCondition), "warr": 0, "down": 0, "kr": .bool(L.knownToLast)]))
         s.setVehicles(list, for: s.companies[i].id)
+        secureVehicleLoans(&s, businessID: s.companies[i].id)
         markTaken(&s, i, L)
         return .ok
     }
@@ -580,7 +583,7 @@ public enum EquipmentMarket {
         guard let i = s.companyIndex(companyID), let c = ctx(s, s.companies[i], data: data), let e = c.bd.allEquipment.first(where: { $0.id == equipmentID }),
               let vm = c.tables.vehicles[offer.modelID] else { return .notPossible }
         let base = vehiclePrice(vm, factor: offer.priceFactor, c.w, dealWeek: dealWeek)
-        let financeOK = prepaid || payment != .finance || financeApproved(s, companyID: companyID, price: base, data: data)
+        let financeOK = prepaid || payment != .finance || financeApproved(s, price: base, data: data)
         let mode = payment == .lease ? "lease" : payment == .finance && financeOK ? "fin" : "own"
         if !prepaid && mode == "fin" && s.cash < base * 0.2 { return .notEnoughCash }
         if !prepaid && mode == "own" && s.cash < base { return .notEnoughCash }

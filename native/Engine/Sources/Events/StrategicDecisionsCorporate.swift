@@ -244,7 +244,7 @@ extension StrategicDecisions {
                             let c = s.companies[x.i], k = x.fc.country(of: c, s)
                             let wk = EventEngine.context(for: c, state: s, data: x.data, country: k).wk
                             let nw = Valuation.netWorth(s, trades: x.data.catalog).total
-                            _ = Banking.take(kind: "biz", amount: (wk * 52 * 0.2 / 1000).rounded() * 1000, termMonths: 60, company: c, state: &s, netWorth: nw, context: x.fc) },
+                            _ = Banking.take(kind: "cons", amount: (wk * 52 * 0.2 / 1000).rounded() * 1000, termMonths: 60, state: &s, netWorth: nw, context: x.fc) },
                         Opt(label: "Grow on your own profits", detail: "") { _, _ in }]))
         return L
     }

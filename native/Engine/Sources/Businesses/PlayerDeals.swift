@@ -192,7 +192,7 @@ public enum PlayerDeals {
 
     public static func withBalanceSheet(_ l: CompanyListing, _ co: Company, state s: GameState, trades: any TradeCatalogProviding) -> CompanyListing {
         var x = l
-        x.debt = s.loans.filter { $0.companyID == co.id }.reduce(0) { $0 + $1.balance }
+        x.debt = s.debt(onAssetsOf: co.id)
         x.netAssets = max(0, CompanyFigures.assets(co, in: s) - CompanyFigures.billsOwed(co, bills: s.bills))
         x.tradeMultiple = trades.facts(for: co.type).map(Valuation.tradeMultiple) ?? Valuation.standardMultiple
         return x

@@ -122,7 +122,7 @@ public enum CompanySale {
         let gain = max(0, proceeds - shortfall - max(0, co.injectedCapital) * mine)
         Payments.ownerReceivesSale(&s, from: co, amount: proceeds, gain: gain, label: "Sold \(co.name) (\(buyer))")
         if shortfall > 0 { Payments.playerPays(&s, shortfall, label: "Loans of \(co.name) repaid on sale", companyID: co.id) }
-        for l in s.loans.filter({ $0.companyID == co.id }) { Banking.close(loanID: l.id, repaid: l.balance, state: &s) }
+        for l in s.loans(onAssetsOf: co.id) { Banking.close(loanID: l.id, repaid: l.balance, state: &s) }
         for m in s.companies[i].staff { if var p = s.people[m.id] { p.employerID = 0; s.people[m.id] = p } }
         s.companies[i].staff = []
         if let mid = co.managerID, var p = s.people[mid] { p.employerID = 0; s.people[mid] = p }
@@ -136,7 +136,7 @@ public enum CompanySale {
     }
 
     public static func loansNotTakenOver(_ s: GameState, _ co: Company, data: GameData) -> Double {
-        let owed = s.loans.filter { $0.companyID == co.id }.reduce(0) { $0 + $1.balance }
+        let owed = s.debt(onAssetsOf: co.id)
         guard owed > 0 else { return 0 }
         return jsRound(max(0, owed - Valuation.valueBeforeLoans(co, state: s, trades: data.catalog)))
     }

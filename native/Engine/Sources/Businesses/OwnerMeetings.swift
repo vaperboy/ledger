@@ -122,7 +122,7 @@ public enum OwnerMeetings {
         if h.count >= 6 { f.prevP3 = h.dropLast(3).suffix(3).reduce(0) { $0 + $1.profit } }
         f.util = co.lastWeek.utilization
         f.cash = s.cash
-        f.debt = s.loans.filter { $0.companyID == co.id }.reduce(0) { $0 + $1.balance }
+        f.debt = s.debt(onAssetsOf: co.id)
         f.mood = ManagerModel.mood(co)
         f.awareness = co.awareness
         f.staff = co.staff.count

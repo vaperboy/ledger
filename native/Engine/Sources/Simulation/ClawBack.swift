@@ -8,7 +8,7 @@ public enum ClawBack {
     public static let repayMonths = 36
 
     static func mark(_ r: inout ActivityMonth, _ co: Company, state s: GameState) {
-        r.set("insol", CompanyFigures.debts(co, loans: s.loans, bills: s.bills) > max(0, CompanyFigures.assets(co, in: s)) + 0.5)
+        r.set("insol", CompanyFigures.debts(co, bills: s.bills) > max(0, CompanyFigures.assets(co, in: s)) + 0.5)
     }
 
     public static func takenOut(_ s: GameState, _ co: Company) -> Double {
@@ -25,7 +25,7 @@ public enum ClawBack {
     }
 
     public static func borrowedStillHeld(_ s: GameState, _ co: Company) -> Double {
-        let owed = s.loans.filter { $0.companyID == co.id && !$0.isGuaranteed }.reduce(0) { $0 + $1.balance }
+        let owed = s.debt(onAssetsOf: co.id)
         return max(0, min(co.activity.retained, owed))
     }
 
@@ -40,7 +40,7 @@ public enum ClawBack {
             var l = Loan(raw: [:])
             l.id = s.makeID(); l.kind = "cons"; l.name = "Owed to the estate of \(co.name)"
             l.balance = owed; l.originalAmount = owed; l.margin = Banking.creditMargin(s.credit)
-            l.termMonths = repayMonths; l.companyID = 0; l.startWeek = s.week; l.isGuaranteed = false
+            l.termMonths = repayMonths; l.startWeek = s.week
             l.monthlyPayment = Loans.annuity(principal: owed, yearlyRate: s.economy.policyRate + l.margin, months: Double(repayMonths))
             s.loans.append(l)
         }

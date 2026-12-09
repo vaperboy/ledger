@@ -156,7 +156,7 @@ final class ReportsTests: XCTestCase {
         play(&e, weeks: 26)
         let y = e.reports(.year)[0]
         print("YEAR", y.title, y.range, y.summary)
-        for c in y.companies { print("CO", c.name, c.pnl.revenue, c.pnl.costs, c.pnl.tax, c.customers, c.capacityUse as Any, c.hired, c.left, c.reputationStart, c.reputationEnd, c.loansTaken, c.valueStart, c.valueEnd) }
+        for c in y.companies { print("CO", c.name, c.pnl.revenue, c.pnl.costs, c.pnl.tax, c.customers, c.capacityUse as Any, c.hired, c.left, c.reputationStart, c.reputationEnd, c.valueStart, c.valueEnd) }
         print("G", y.group.taxPaid, y.group.dividendsReceived, y.group.personalTax, y.group.events.map { $0.text }, y.group.breakdowns, y.group.complaints, y.group.decisionsAnswered, y.group.accountFlows.map { "\($0.label)=\($0.amount)" })
         let m = e.reports(.month)[2]
         print("MONTH", m.title, m.range, m.summary, m.previous?.title as Any)

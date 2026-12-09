@@ -104,7 +104,7 @@ final class MasteryProbe: XCTestCase {
                         if env["LEDGER_DEBUG"] != nil { print("EXPAND d\(d) need=\(Int(rd.cashNeeded / idx / 1000))k liquid=\(Int(Payments.liquid(e.state) / idx / 1000))k  md=\(cos.map { Int(e.maximumDividend(companyID: $0.id) / idx / 1000) })") }
                         if policy == "expert", Payments.liquid(e.state) < rd.cashNeeded {
                             let short = (rd.cashNeeded - Payments.liquid(e.state)) * 1.05
-                            if e.loanOffer(kind: "biz", amount: short, companyID: nil).maximum >= short { _ = e.takeLoan(kind: "biz", amount: short, termMonths: 60, companyID: nil) }
+                            if e.loanOffer(kind: "cons", amount: short).maximum >= short { _ = e.takeLoan(kind: "cons", amount: short, termMonths: 60) }
                         }
                         if Payments.liquid(e.state) >= rd.cashNeeded {
                             if case .success(let nid) = e.startCompany(tradeID: trade, cityID: cities[min(ids.count - 1, cities.count - 1)], name: "T\(d)") {

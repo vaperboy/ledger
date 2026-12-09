@@ -148,17 +148,17 @@ final class PlaytestToursTests: XCTestCase {
         var (e, id) = try fixture()
         weeks(&e, 10)
         let amount = cur.scaledPrice(200_000)
-        let offer = e.loanOffer(kind: "biz", amount: amount, companyID: id)
+        let offer = e.loanOffer(kind: "cons", amount: amount)
         ex(offer.maximum > 0, "a trading company is offered some business loan (max \(Int(offer.maximum)))", sev: 3)
-        let a = e.loanAssessment(kind: "biz", companyID: id)
+        let a = e.loanAssessment(kind: "cons")
         _ = a
         let loansBefore = e.state.loans.count, cashBefore = e.state.cash
         let amt = min(amount, offer.maximum)
         guard amt > 0 else { return }
-        let docs = LoanDocuments(fullName: e.state.player.name, incomeProof: .payslips, companyPapers: (e.state.company(id)?.activityHistory.count ?? 0) >= 3 ? .accounts : .registration)
-        let q = e.loanApplicationQuote(kind: "biz", amount: amt, termMonths: 36, companyID: id)
+        let docs = LoanDocuments(fullName: e.state.player.name, incomeProof: .payslips)
+        let q = e.loanApplicationQuote(kind: "cons", amount: amt, termMonths: 36)
         ex(q.refusal == nil, "loan quote for an amount within the offered maximum has no refusal (\(q.refusal ?? ""))")
-        let r = e.applyForLoan(kind: "biz", amount: amt, termMonths: 36, companyID: id, documents: docs, agreed: true)
+        let r = e.applyForLoan(kind: "cons", amount: amt, termMonths: 36, documents: docs, agreed: true)
         var approved = false; if case .approved = r { approved = true }
         ex(approved, "applyForLoan approved within the stated maximum (got \(r))")
         if approved {

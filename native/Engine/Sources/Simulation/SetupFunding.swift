@@ -15,7 +15,7 @@ public extension GameEngine {
     func setupFunding(companyID: Int) -> SetupFunding? {
         guard let co = state.company(companyID), co.status == .setup, let bd = data.catalog[co.type] else { return nil }
         let missing = OpeningChecklist.missingCash(co, bd, World(state: state, data: data))
-        let loan = missing > 0 ? loanOffer(kind: "biz", amount: missing, companyID: companyID).maximum : 0
+        let loan = missing > 0 ? loanOffer(kind: "cons", amount: missing).maximum : 0
         return SetupFunding(missing: missing, loanMaximum: loan)
     }
 
@@ -23,7 +23,7 @@ public extension GameEngine {
     mutating func fundSetup(companyID: Int) -> SetupFunding? {
         guard let f = setupFunding(companyID: companyID), f.missing > 0 else { return setupFunding(companyID: companyID) }
         let amount = min(f.loanMaximum, (f.missing / 1000).rounded(.up) * 1000)
-        if amount >= 1000 { _ = takeLoan(kind: "biz", amount: amount, termMonths: 60, companyID: companyID) }
+        if amount >= 1000 { _ = takeLoan(kind: "cons", amount: amount, termMonths: 60) }
         return setupFunding(companyID: companyID)
     }
 }

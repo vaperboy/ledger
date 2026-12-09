@@ -45,7 +45,7 @@ final class CompanyWorthTests: XCTestCase {
         XCTAssertGreaterThan(earnings, 104_000 * 2)
         let value = Valuation.companyValue(co, state: e.state, trades: e.data.catalog)
         XCTAssertGreaterThan(value, 0)
-        let things = CompanyFigures.assets(co, in: e.state) - CompanyFigures.debts(co, loans: e.state.loans, bills: e.state.bills)
+        let things = CompanyFigures.assets(co, in: e.state) - CompanyFigures.debts(co, bills: e.state.bills)
         XCTAssertEqual(value, (things + earnings).rounded(), accuracy: 1, "a profitable store is worth its things plus its earnings")
         XCTAssertEqual(CompanySale.estimatedValue(e.state, companyID: id, data: e.data), value, "the sale screen shows the same figure")
         XCTAssertEqual(e.netWorth.companies, Valuation.valueBeforeLoans(co, state: e.state, trades: e.data.catalog) * co.ownership / 100, accuracy: 1)
@@ -58,7 +58,7 @@ final class CompanyWorthTests: XCTestCase {
         let co = try XCTUnwrap(e.state.company(id))
         XCTAssertLessThan(Valuation.recentYearlyProfit(co, week: e.state.week), 0)
         XCTAssertEqual(Valuation.earningsValue(co, state: e.state, trades: e.data.catalog), 0)
-        let things = CompanyFigures.assets(co, in: e.state) - CompanyFigures.debts(co, loans: e.state.loans, bills: e.state.bills)
+        let things = CompanyFigures.assets(co, in: e.state) - CompanyFigures.debts(co, bills: e.state.bills)
         XCTAssertEqual(Valuation.companyValue(co, state: e.state, trades: e.data.catalog), max(0, things).rounded(), accuracy: 1)
     }
 
@@ -68,8 +68,8 @@ final class CompanyWorthTests: XCTestCase {
         setMonth(&e, id, profitPerWeek: 2_000)
         let before = Valuation.companyValue(try XCTUnwrap(e.state.company(id)), state: e.state, trades: e.data.catalog)
         let beforeLoans = Valuation.valueBeforeLoans(try XCTUnwrap(e.state.company(id)), state: e.state, trades: e.data.catalog)
-        _ = e.takeLoan(kind: "biz", amount: 100_000, termMonths: 36, companyID: id)
-        let owed = e.state.loans.filter { $0.companyID == id }.reduce(0) { $0 + $1.balance }
+        _ = e.takeLoan(kind: "cons", amount: 100_000, termMonths: 36)
+        let owed = e.state.debt(onAssetsOf: id)
         XCTAssertGreaterThan(owed, 0, "the loan was taken")
         let co = try XCTUnwrap(e.state.company(id))
         let after = Valuation.companyValue(co, state: e.state, trades: e.data.catalog)

@@ -223,8 +223,8 @@ public extension GameEngine {
         }
         if let mid = co.managerID { add(.contracts, "employment", "emp\(mid)", "Employment contract: \(state.people[mid]?.name ?? "Manager")", "Manager", "In force", amount: co.managerMonthlyWage) }
         for a in co.value(CompanyKey.keyAccounts).array { add(.contracts, "customer", "cus\(a["id"].int)", "Business customer: \(a["name"].string)", "Supplied on trade terms", "Active") }
-        for l in loanRecords(companyID: companyID) {
-            add(.contracts, "financing", "loan\(l.id)", "\(l.name) \(l.number)", "\(l.lender), \(l.termMonths) months at \(NumberStyle.home.percentPoints(l.yearlyRate * 100, decimals: 2))" + (l.personallyGuaranteed ? ", personally guaranteed" : ""),
+        for l in loanRecords().filter({ record in record.security.flatMap { state.holdings.record($0)?.usedBy } == companyID }) {
+            add(.contracts, "financing", "loan\(l.id)", "\(l.name) \(l.number)", "\(l.lender), \(l.termMonths) months at \(NumberStyle.home.percentPoints(l.yearlyRate * 100, decimals: 2))",
                 "Balance outstanding", week: l.startWeek, amount: l.balance)
         }
         for r in Receipts.rows(co) {

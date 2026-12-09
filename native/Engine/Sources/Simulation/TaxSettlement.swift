@@ -73,14 +73,14 @@ public enum TaxSettlement {
         case 1:
             let nw = Valuation.netWorth(s, trades: data.catalog).total
             let collateral = ownedCompanyValue(s, data: data) * 0.5
-            let off = Banking.offer(kind: "lomb", amount: need, company: nil, state: s, netWorth: nw, collateral: collateral, context: context)
+            let off = Banking.offer(kind: "lomb", amount: need, state: s, netWorth: nw, collateral: collateral, context: context)
             let amount = need.rounded(.up)
             guard amount <= off.maximum else {
                 s.note("The bank would lend \(cur.display(off.maximum)) against your companies, less than the \(cur.display(amount)) needed. Choose another way.", tone: "bad")
                 return false
             }
             if amount > 0 {
-                guard case .ok(let loan) = Banking.take(kind: "lomb", amount: max(amount, cur.scaledPrice(5000)), termMonths: 60, company: nil, state: &s, netWorth: nw,
+                guard case .ok(let loan) = Banking.take(kind: "lomb", amount: max(amount, cur.scaledPrice(5000)), termMonths: 60, state: &s, netWorth: nw,
                                                         collateral: collateral, context: context) else {
                     s.note("The bank declined the loan. Choose another way.", tone: "bad")
                     return false
@@ -97,7 +97,6 @@ public enum TaxSettlement {
             plan.originalAmount = owed
             plan.margin = planMargin
             plan.termMonths = planMonths
-            plan.companyID = 0
             plan.startWeek = s.week
             plan.monthlyPayment = Loans.annuity(principal: owed, yearlyRate: s.economy.policyRate + planMargin, months: Double(planMonths))
             s.loans.append(plan)

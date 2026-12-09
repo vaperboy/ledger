@@ -18,7 +18,7 @@ final class MoneyScalingTests: XCTestCase {
             let loanPerPriceLevel = c.startLoan / c.costIndex
             XCTAssertTrue((100_000...260_000).contains(loanPerPriceLevel), "\(c.code): start-up loan is \(loanPerPriceLevel) at the reference price level")
             e.update { s, _, _ in s.loans.removeAll() }
-            let offer = e.loanOffer(kind: "cons", amount: 0, companyID: nil)
+            let offer = e.loanOffer(kind: "cons", amount: 0)
             let months = offer.maximum / wage
             XCTAssertTrue((0.3...8).contains(months), "\(c.code): consumer loan offer is \(months) median wages (\(e.homeCurrency.display(offer.maximum)))")
             let od = e.state.overdraftLimit / wage
@@ -36,8 +36,8 @@ final class MoneyScalingTests: XCTestCase {
             XCTAssertEqual(c.medianMonthlyWage, ReferenceEconomy.medianWage * c.wageLevel, accuracy: 1e-9)
         }
         let poor = try newGame("PL"), rich = try newGame("CH")
-        let a = poor.loanOffer(kind: "cons", amount: 0, companyID: nil).maximum / (try CountryBook.bundled()["PL"]!.medianMonthlyWage)
-        let b = rich.loanOffer(kind: "cons", amount: 0, companyID: nil).maximum / (try CountryBook.bundled()["CH"]!.medianMonthlyWage)
+        let a = poor.loanOffer(kind: "cons", amount: 0).maximum / (try CountryBook.bundled()["PL"]!.medianMonthlyWage)
+        let b = rich.loanOffer(kind: "cons", amount: 0).maximum / (try CountryBook.bundled()["CH"]!.medianMonthlyWage)
         XCTAssertEqual(a, b, accuracy: 0.6 * max(a, b), "offers should be comparable in months of wages: PL \(a), CH \(b)")
     }
 

@@ -26,19 +26,19 @@ final class NewLookEngineReadsTests: XCTestCase {
 
     func testLoansAndStatementsAreListedOnTheOneAccount() throws {
         var e = try game()
-        let id = try cafe(&e)
-        let biz = e.loanOffer(kind: "biz", amount: 1, companyID: id).maximum / 2, cons = e.loanOffer(kind: "cons", amount: 1, companyID: nil).maximum / 2
-        XCTAssertGreaterThan(biz, 0); XCTAssertGreaterThan(cons, 0)
-        XCTAssertEqual(e.takeLoan(kind: "biz", amount: biz, termMonths: 36, companyID: id), .ok)
-        XCTAssertEqual(e.takeLoan(kind: "cons", amount: cons, termMonths: 24, companyID: nil), .ok)
+        _ = try cafe(&e)
+        let first = e.loanOffer(kind: "cons", amount: 1).maximum / 4, second = e.loanOffer(kind: "cons", amount: 1).maximum / 4
+        XCTAssertGreaterThan(first, 0); XCTAssertGreaterThan(second, 0)
+        XCTAssertEqual(e.takeLoan(kind: "cons", amount: first, termMonths: 36), .ok)
+        XCTAssertEqual(e.takeLoan(kind: "cons", amount: second, termMonths: 24), .ok)
         let bank = e.bankAccounts()
         XCTAssertEqual(bank.rows.first { $0.id == .personal }?.loanCount, e.state.loans.filter { $0.balance > 0 }.count)
         XCTAssertEqual(bank.rows.first { $0.id == .investments }?.loanCount, 0)
         XCTAssertEqual(bank.rows.map(\.id), [.personal, .investments])
         let me = try XCTUnwrap(e.bankAccount(.personal))
         XCTAssertTrue(me.loans.map(\.kind).contains("cons"))
-        XCTAssertTrue(me.loans.map(\.kind).contains("biz"))
-        XCTAssertGreaterThan(me.loans.first { $0.kind == "biz" }?.yearlyRate ?? 0, 0)
+        XCTAssertEqual(me.loans.filter { $0.kind == "cons" }.count, 2, "every loan sits on the one book")
+        XCTAssertGreaterThan(me.loans.first { $0.kind == "cons" }?.yearlyRate ?? 0, 0)
         XCTAssertTrue(me.upcoming.contains { $0.kind == .loan })
         XCTAssertFalse(me.recent.isEmpty)
         XCTAssertEqual(me.statements.map(\.kind), ReportKind.allCases)
@@ -46,22 +46,18 @@ final class NewLookEngineReadsTests: XCTestCase {
         XCTAssertEqual(bank.total, bank.rows.reduce(0) { $0 + $1.balance }, accuracy: 0.01)
     }
 
-    func testEachCompanyHasItsOwnBankView() throws {
+    func testTheBankHasOneAccountAndNoCompanyAccounts() throws {
         var e = try game()
-        let id = try cafe(&e)
-        let biz = e.loanOffer(kind: "biz", amount: 1, companyID: id).maximum / 2
-        XCTAssertEqual(e.takeLoan(kind: "biz", amount: biz, termMonths: 36, companyID: id), .ok)
+        _ = try cafe(&e)
+        let amount = e.loanOffer(kind: "cons", amount: 1).maximum / 2
+        XCTAssertEqual(e.takeLoan(kind: "cons", amount: amount, termMonths: 36), .ok)
         for _ in 0..<15 { e.nextDay() }
-        let row = try XCTUnwrap(e.bankCompanyAccounts().first { $0.id == .company(id) })
-        XCTAssertEqual(row.kind, .company)
-        XCTAssertEqual(row.loanCount, 1)
-        let detail = try XCTUnwrap(e.bankAccount(.company(id)))
-        XCTAssertEqual(detail.loans.map(\.kind), ["biz"])
-        XCTAssertEqual(detail.balance, e.state.cash)
-        XCTAssertEqual(e.bankTransactions(.company(id)).count, e.companyMovements(companyID: id).count)
-        XCTAssertNil(e.bankAccount(.company(id + 999)))
-        XCTAssertEqual(e.bankTransactions(.personal, limit: 4000).count, e.state.statement.count, "the personal account lists only its own lines")
-        let statement = try XCTUnwrap(e.bankStatement(.company(id), kind: .week))
+        let bank = e.bankAccounts()
+        XCTAssertEqual(bank.rows.map(\.id), [.personal, .investments])
+        XCTAssertEqual(bank.rows.first { $0.id == .personal }?.loanCount, 1)
+        XCTAssertEqual(try XCTUnwrap(e.bankAccount(.personal)).loans.count, 1)
+        XCTAssertEqual(e.bankTransactions(.personal, limit: 4000).count, e.state.statement.count, "the one account lists every line")
+        let statement = try XCTUnwrap(e.bankStatement(.personal, kind: .week))
         XCTAssertEqual(statement.opening + statement.moneyIn - statement.moneyOut, statement.closing, accuracy: 0.01)
     }
 

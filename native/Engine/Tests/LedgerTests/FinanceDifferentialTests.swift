@@ -31,9 +31,9 @@ final class FinanceDifferentialTests: XCTestCase {
             let co = s.companies[0]
             XCTAssertEqual(Valuation.companyValue(co, state: s, trades: cat), g["cv"].double - coCash, accuracy: 1, "company value")
             assertClose(CompanyFigures.assets(co, in: s), g["assets"].double - coCash, tol: 1e-9, "assets")
-            assertClose(CompanyFigures.debts(co, loans: s.loans, bills: s.bills), g["debts"].double, tol: 1e-9, "debts")
+            assertClose(CompanyFigures.debts(co, bills: s.bills), g["debts"].double, tol: 1e-9, "debts")
             assertClose(CompanyFigures.assets(co, in: s), g["assets"].double - coCash, tol: 1e-9, "assets")
-            assertClose(CompanyFigures.debts(co, loans: s.loans, bills: s.bills), g["debts"].double, tol: 1e-9, "debts")
+            assertClose(CompanyFigures.debts(co, bills: s.bills), g["debts"].double, tol: 1e-9, "debts")
             XCTAssertEqual(CompanyFigures.yearlyProfitEstimate(co, currentWeek: s.week), 0, accuracy: 1e-9, "profit figures start empty: an old company's books are not carried over")
             assertClose(CompanyFigures.fixedAssets(co, in: s), g["coAssets"].double, tol: 1e-9, "fixed assets")
             assertClose(CompanyFigures.equipmentBookValue(co, in: s), g["eqBook"].double, tol: 1e-9, "equipment")
@@ -52,7 +52,7 @@ final class FinanceDifferentialTests: XCTestCase {
             let g = try Golden.load("nw_cafe_week\(w)")
             let nw = Valuation.netWorth(s, trades: cat).total
             for kind in ["cons", "mort"] {
-                let o = Banking.offer(kind: kind, amount: 10000, company: nil, state: s, netWorth: nw, context: ctx)
+                let o = Banking.offer(kind: kind, amount: 10000, state: s, netWorth: nw, context: ctx)
                 let e = g["offer"][kind]
                 assertClose(o.maximum, e["max"].double, tol: 1e-12, "week \(w) \(kind) max")
                 assertClose(o.margin, e["margin"].double, tol: 1e-12, "week \(w) \(kind) margin")

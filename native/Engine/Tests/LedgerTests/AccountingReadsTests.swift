@@ -18,7 +18,7 @@ final class AccountingReadsTests: XCTestCase {
         }
         XCTAssertEqual(e.hire(personID: pid, companyID: id, monthlyWage: e.state.people[pid]!.askingMonthlyWage * 1.2), .ok)
         _ = e.openCompany(companyID: id)
-        _ = e.takeLoan(kind: "biz", amount: 3_000_000, termMonths: 36, companyID: id)
+        _ = e.takeLoan(kind: "cons", amount: 3_000_000, termMonths: 36)
         for _ in 0..<days { _ = e.nextDay() }
         return (e, id)
     }
@@ -68,7 +68,7 @@ final class AccountingReadsTests: XCTestCase {
         XCTAssertEqual(docs.filter { $0.kind == "financing" }.count, 1, "the loan is a financing document")
         XCTAssertTrue(docs.contains { $0.group == .tax } || co.taxAccrued == 0)
         XCTAssertNotNil(e.supplierRecords(companyID: id))
-        let lr = try XCTUnwrap(e.loanRecords(companyID: id).first)
+        let lr = try XCTUnwrap(e.loanRecords().first)
         XCTAssertEqual(docs.first { $0.kind == "financing" }?.amount ?? 0, lr.balance, accuracy: 1)
     }
 

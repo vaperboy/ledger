@@ -5,50 +5,18 @@ import Finance
 import Businesses
 
 public enum Failure {
-    @discardableResult
-    public static func bankrupt(_ s: inout GameState, companyIndex i: Int, reason: String, data: GameData, context: FinanceContext, announce: Bool = true) -> Double {
-        guard s.companies[i].status.isLive else { return 0 }
+    public static func bankrupt(_ s: inout GameState, companyIndex i: Int, reason: String, data: GameData, context: FinanceContext, announce: Bool = true) {
+        guard s.companies[i].status.isLive else { return }
         let co = s.companies[i]
-        let cur = context.homeCurrency(s)
         let assets = max(0, CompanyFigures.assets(co, in: s)) * 0.45
-        let ownLoans = s.loans.filter { $0.companyID == co.id }
-        let loanBalance = ownLoans.reduce(0) { $0 + $1.balance }
+        let billsDue = CompanyFigures.billsOwed(co, bills: s.bills)
         let borrowedHeld = ClawBack.borrowedStillHeld(s, co)
-        let debts: Double = loanBalance + CompanyFigures.billsOwed(co, bills: s.bills)
-        var personalHit = 0.0
-        var pool = assets
-        var unpaid: [Int: Double] = [:]
-        for l in ownLoans {
-            let cut = min(pool, l.balance)
-            pool -= cut
-            unpaid[l.id] = l.balance - cut
-        }
-        let billsDue = max(0, debts - loanBalance)
-        var spare = max(0, pool - billsDue)
-        var repaidToLoans = 0.0
-        var lendersLost = 0.0
-        for l in ownLoans {
-            guard let li = s.loans.firstIndex(where: { $0.id == l.id }) else { continue }
-            let more = min(unpaid[l.id] ?? 0, spare)
-            spare -= more
-            let left = (unpaid[l.id] ?? 0) - more
-            repaidToLoans += l.balance - left
-            if l.isGuaranteed {
-                s.loans[li].balance = left
-                s.loans[li].companyID = 0
-                s.loans[li].name += " (taken over by you)"
-                personalHit += left
-                if left < 1 { s.loans.remove(at: li) }
-            } else {
-                lendersLost += left
-                Banking.close(loanID: l.id, repaid: l.balance - left, state: &s)
-            }
-        }
-        let rest = assets - billsDue - repaidToLoans
-        let billsLost = max(0, billsDue - max(0, assets - repaidToLoans))
+        let rest = assets - billsDue
+        let billsLost = max(0, billsDue - assets)
         if rest > 0 && co.ownership > 0 { Payments.playerReceives(&s, rest * co.ownership / 100 * 0.2, label: "Remaining value from \(co.name)") }
-        let claw = jsRound(min(max(ClawBack.takenOut(s, co), borrowedHeld), lendersLost + billsLost))
+        let claw = jsRound(min(max(ClawBack.takenOut(s, co), borrowedHeld), billsLost))
         let back = ClawBack.collect(&s, amount: claw, from: co)
+        let cur = context.homeCurrency(s)
         s.companies[i].set("clawBk", claw)
         var closing = s.companies[i].activity
         closing.retained = 0
@@ -61,25 +29,19 @@ public enum Failure {
         s.releaseEquipmentAndVehicles(of: s.companies[i].id)
         s.companies[i].status = .bust
         s.bills.clear(business: co.id)
-        guard announce else { return personalHit }
+        guard announce else { return }
         s.stats.bankruptcies += 1
         s.credit = clamp(s.credit - 14, 0, 100)
         Banking.recordBankruptcy(&s)
         s.addMessage(from: co.name, title: "\(co.name) has gone bankrupt",
-                     body: why(reason) + liability(personalHit, cur) + clawBackText(claw, owed: back.owed, cur) + "Credit score hit. " + banText,
+                     body: why(reason) + "As a limited company, your loss is limited to what you put in. " + clawBackText(claw, owed: back.owed, cur) + "Credit score hit. " + banText,
                      companyID: co.id, tone: "bad")
         s.news("\(co.name) files for bankruptcy.", tone: "bad", companyID: co.id)
-        return personalHit
     }
 
     static func why(_ reason: String) -> String {
-        reason == "unpaid" ? "Bills went unpaid for months. " : reason == "insolvent" ? "The regulator closed it: its capital was gone. " : reason == "loan" ? "The bank called its loan after missed instalments. "
+        reason == "unpaid" ? "Bills went unpaid for months. " : reason == "insolvent" ? "The regulator closed it: its capital was gone. "
             : reason == "filed" ? "You filed for bankruptcy: it owed more than it had. " : "Cash ran out. "
-    }
-    static func liability(_ personalHit: Double, _ cur: Currency) -> String {
-        personalHit > 0
-            ? "About \(cur.display(personalHit)) lands on you personally (guarantees you signed). "
-            : "As a limited company, your loss is limited to what you put in. "
     }
     static func clawBackText(_ claw: Double, owed: Double, _ cur: Currency) -> String {
         guard claw >= 1 else { return "" }
@@ -97,8 +59,7 @@ public enum Failure {
             if running.isEmpty { continue }
             let covered = Valuation.canCoverDebts(s, trades: data.catalog)
             var reason: String?
-            if !covered && running.contains(where: { $0.int("loanCall") > 0 && s.week >= $0.int("loanCall") }) { reason = "loan" }
-            else if !covered && s.cash < 0 && running.contains(where: { Payday.unpaidForMonths($0, bills: s.bills, today: today) }) { reason = "unpaid" }
+            if !covered && s.cash < 0 && running.contains(where: { Payday.unpaidForMonths($0, bills: s.bills, today: today) }) { reason = "unpaid" }
             else if L.contains(where: { insolvent.contains($0.id) }) { reason = "insolvent" }
             if let r = reason { chainBankrupt(&s, chainID: ch["id"].int, reason: r, data: data, context: context) }
         }
@@ -108,8 +69,7 @@ public enum Failure {
         guard let ch = Chains.chain(s, id: chainID) else { return }
         let L = Chains.stores(s, ch)
         guard let head = L.first else { return }
-        var hit = 0.0
-        for c in L { if let i = s.companyIndex(c.id) { hit += bankrupt(&s, companyIndex: i, reason: reason, data: data, context: context, announce: false) } }
+        for c in L { if let i = s.companyIndex(c.id) { bankrupt(&s, companyIndex: i, reason: reason, data: data, context: context, announce: false) } }
         let name = ch["name"].string
         s.stats.bankruptcies += 1
         s.credit = clamp(s.credit - 14, 0, 100)
@@ -117,7 +77,7 @@ public enum Failure {
         let claw = L.reduce(0.0) { $0 + (s.company($1.id)?.num("clawBk") ?? 0) }
         let cur = context.homeCurrency(s)
         s.addMessage(from: name, title: "\(name) has gone bankrupt",
-                     body: why(reason) + "All \(L.count) branches close with the chain. " + liability(hit, cur) + clawBackText(claw, owed: 0, cur) + "Credit score hit. " + banText,
+                     body: why(reason) + "All \(L.count) branches close with the chain. As a limited company, your loss is limited to what you put in. " + clawBackText(claw, owed: 0, cur) + "Credit score hit. " + banText,
                      companyID: head.id, tone: "bad")
         s.news("\(name) files for bankruptcy and closes its \(L.count) branches.", tone: "bad", companyID: head.id)
     }
@@ -148,7 +108,6 @@ public enum Failure {
                      companyID: co.id, tone: "bad")
     }
     static func sellToCreditors(_ s: inout GameState, companyIndex i: Int) {
-        for l in s.loans.filter({ $0.companyID == s.companies[i].id }) { Banking.close(loanID: l.id, repaid: l.balance, state: &s) }
         for m in s.companies[i].staff { if var person = s.people[m.id] { person.employerID = 0; s.people[m.id] = person } }
         s.companies[i].staff = []
         s.releaseEquipmentAndVehicles(of: s.companies[i].id)
