@@ -14,7 +14,7 @@ final class FranchiseStepsTests: XCTestCase {
     private func states(_ e: GameEngine, _ b: FranchiseBrands.Brand) -> [FranchiseBrands.StepState] { e.franchiseeSteps(b).map { $0.state } }
 
     func testStepsFollowTheApplicationToTheOpening() throws {
-        var e = try ChainsTests.engine()
+        var e = try ScenarioTests.engine()
         let b = try openBrand(e)
         XCTAssertEqual(e.franchiseeSteps(b).map { $0.key }, ["eligibility", "fee", "approval", "opening"])
         XCTAssertEqual(states(e, b), [.done, .done, .current, .todo])
@@ -29,7 +29,7 @@ final class FranchiseStepsTests: XCTestCase {
     }
 
     func testClosedBrandBlocksAndShortCashShowsInTheFeeStep() throws {
-        var e = try ChainsTests.engine()
+        var e = try ScenarioTests.engine()
         let w = World(state: e.state, data: e.data)
         let closed = try XCTUnwrap(["cafe", "gym", "barber", "bakery", "restaurant"].lazy.compactMap { FranchiseBrands.brands($0, country: "NO", w).first { $0.openness == "closed" } }.first)
         XCTAssertEqual(states(e, closed)[0], .blocked)

@@ -92,8 +92,8 @@ public enum CompanyCosts {
     public static func insurancePremium(_ co: Company, product k: String, rate: Double, _ w: World) -> Double {
         let base: Double
         if k == "prop" {
-            let prem = w.state.premises(of: co)
-            base = max(w.currency(co).scaledPrice(100000), CompanyFigures.equipmentBookValue(co, in: w.state) + co.inventory + (prem.owned ? prem.value * 0.5 : 0))
+            let ownedValue = w.state.locations(ofBusiness: co.id).filter { $0.owned }.reduce(0) { $0 + $1.value }
+            base = max(w.currency(co).scaledPrice(100000), CompanyFigures.equipmentBookValue(co, in: w.state) + co.inventory + ownedValue * 0.5)
         } else {
             let yearRev = co.activity.year["rev"] ?? 0
             base = max(w.currency(co).scaledPrice(120000), yearRev != 0 ? yearRev : (co.lastWeek.revenue * 52))
@@ -170,15 +170,16 @@ public enum CompanyCosts {
 
     public static func premisesValue(_ s: inout GameState, companyIndex i: Int, data: GameData) {
         let id = s.companies[i].id
-        let prem = s.premises(ofBusiness: id)
-        guard prem.owned, prem.value > 0, let building = prem.building else { return }
-        let housing = s.economy.housing
-        let h0 = prem.housingAtValuation == 0 ? housing : prem.housingAtValuation
-        let value = prem.value * housing / h0
-        s.setBuildingDetail(building, BuildingDetail.value, .number(value))
-        s.setBuildingDetail(building, BuildingDetail.housing, .number(housing))
-        let upkeep = value * 0.01 / 52
-        Payments.companyPays(&s, companyID: id, amount: upkeep, category: "oth")
-        Vat.input(&s, companyIndex: i, net: upkeep, data: data)
+        for prem in s.locations(ofBusiness: id) {
+            guard prem.owned, prem.value > 0, let building = prem.building else { continue }
+            let housing = s.economy.housing
+            let h0 = prem.housingAtValuation == 0 ? housing : prem.housingAtValuation
+            let value = prem.value * housing / h0
+            s.setBuildingDetail(building, BuildingDetail.value, .number(value))
+            s.setBuildingDetail(building, BuildingDetail.housing, .number(housing))
+            let upkeep = value * 0.01 / 52
+            Payments.companyPays(&s, companyID: id, amount: upkeep, category: "oth")
+            Vat.input(&s, companyIndex: i, net: upkeep, data: data)
+        }
     }
 }

@@ -54,23 +54,12 @@ public enum JointVenture {
         public var applied: Bool = false
         public var chairUsedBefore: Bool = false
         public var policy: String? = nil
-        public var setting: Setting? = nil
         public var targetID: Int? = nil
         public var remoteID: String? = nil
         public var remoteMeeting: String? = nil
         public var remoteYes: Double? = nil
         public var remoteNo: Double? = nil
         public var remoteTotal: Double? = nil
-    }
-    public struct Setting: Codable, Equatable, Sendable {
-        public var chainID: Int
-        public var rule: String
-        public var number: Double
-        public var text: String
-        public var label: String
-        public init(chainID: Int, rule: String, number: Double = 0, text: String = "", label: String) {
-            self.chainID = chainID; self.rule = rule; self.number = number; self.text = text; self.label = label
-        }
     }
     public struct Buyback: Codable, Equatable, Identifiable, Sendable {
         public var id: Int
@@ -140,14 +129,8 @@ public enum JointVenture {
     public static func isRemote(_ st: State) -> Bool { partners(st).contains { !$0.mock } }
 
     public static func boardCompany(_ s: GameState, companyID: Int) -> Company? {
-        guard let co = s.company(companyID) else { return nil }
-        if isShared(co) { return co }
-        guard let ch = Chains.chain(s, of: co) else { return nil }
-        return Chains.stores(s, ch).first { isShared($0) }
-    }
-    public static func boardCompany(_ s: GameState, chainID: Int) -> Company? {
-        guard let ch = Chains.chain(s, id: chainID) else { return nil }
-        return Chains.stores(s, ch).first { isShared($0) }
+        guard let co = s.company(companyID), isShared(co) else { return nil }
+        return co
     }
 
     public struct Stake: Identifiable, Equatable, Sendable {
@@ -214,11 +197,6 @@ public enum JointVenture {
         guard let co = boardCompany(s, companyID: companyID) else { return nil }
         return "\(co.name) has partners. Its dividend policy changes only by a vote of the owners."
     }
-    public static func settingBlock(_ s: GameState, chainID: Int) -> String? {
-        guard let co = boardCompany(s, chainID: chainID) else { return nil }
-        return "\(co.name) has partners. Group rules change only by a vote of the owners."
-    }
-
     public struct Terms: Equatable, Sendable {
         public var companyName: String
         public var pct: Double
@@ -255,7 +233,6 @@ public enum JointVenture {
 
     static func inviteProblem(_ s: GameState, _ co: Company, _ st: State, linkKey: String, pct: Double, price: Double, mock: Bool, myLinkKeys: Set<String>, data: GameData) -> String? {
         if !co.status.isLive || co.status == .setup { return "\(co.name) is not open yet." }
-        if s.isBranch(co) { return "Only an ordinary limited company can have partners." }
         if let why = JVRules.linkProblem(candidate: linkKey, mine: myLinkKeys, partners: Set(st.members.map { $0.linkKey })) { return why }
         if st.invites.contains(where: { $0.linkKey == linkKey && $0.status == "sent" }) { return "That player has been invited already." }
         let others: [Bool] = partners(st).map { $0.mock } + st.invites.filter { $0.status == "sent" }.map { $0.mock }
@@ -345,7 +322,7 @@ public enum JointVenture {
             }
         case .dissolve: break
         case .partner: return (nil, "Invite a friend from the Partners section.")
-        case .policy, .setting: return (nil, "Change that where it is set; it then goes to the board.")
+        case .policy: return (nil, "Change that where it is set; it then goes to the board.")
         }
         it.effect = JVRules.effect(kind, amount: it.amount, steps: it.steps, money: { cur.display($0) })
         return (it, nil)
@@ -657,7 +634,6 @@ public enum JointVenture {
 
     public enum Change: Equatable, Sendable {
         case policy(String)
-        case setting(Setting)
     }
     public enum ProposeResult: Equatable, Sendable {
         case applied
@@ -672,17 +648,6 @@ public enum JointVenture {
             guard s.company(companyID) != nil, Shareholders.policies.contains(p) else { return (false, "The company is no longer there.") }
             Shareholders.setPolicy(&s, companyID: companyID, policy: p)
             return (true, "The dividend policy is now: \((Shareholders.policyNames[p] ?? p).lowercased()).")
-        case .setting(let x):
-            guard Chains.chain(s, id: x.chainID) != nil else { return (false, "That chain no longer exists.") }
-            switch x.rule {
-            case "price": Chains.setRule(&s, chainID: x.chainID, rule: .price(x.number))
-            case "pay": Chains.setRule(&s, chainID: x.chainID, rule: .pay(x.number))
-            case "marketing": Chains.setRule(&s, chainID: x.chainID, rule: .marketing(x.text))
-            case "knob": _ = Chains.setKnobStandard(&s, chainID: x.chainID, knob: x.text, value: Int(x.number), data: data)
-            case "knobFree": Chains.releaseKnobStandard(&s, chainID: x.chainID, knob: x.text)
-            default: return (false, "That rule is not known.")
-            }
-            return (true, x.label + ".")
         }
     }
 
@@ -700,13 +665,6 @@ public enum JointVenture {
             item.policy = p
             item.title = "Dividend policy: \(name)"
             item.effect = JVRules.effect(.policy, name: name, money: { fc.currency(target.countryCode, s).display($0) })
-        case .setting(let x):
-            guard Chains.chain(s, id: x.chainID) != nil else { return .refused("That chain no longer exists.") }
-            owners = boardCompany(s, chainID: x.chainID)
-            item.kind = .setting
-            item.setting = x
-            item.title = x.label
-            item.effect = JVRules.effect(.setting, name: x.label, money: { fc.currency(target.countryCode, s).display($0) })
         }
         guard let board = owners, let i = s.companyIndex(board.id), var st = state(board) else {
             let r = applyChange(&s, companyID: companyID, change: change, data: data)
@@ -757,9 +715,6 @@ public enum JointVenture {
         case .policy:
             guard let p = it.policy else { return (false, "There was nothing to change.") }
             return applyChange(&s, companyID: it.targetID ?? co.id, change: .policy(p), data: data)
-        case .setting:
-            guard let x = it.setting else { return (false, "There was nothing to change.") }
-            return applyChange(&s, companyID: co.id, change: .setting(x), data: data)
         case .dissolve:
             let value = companyValue(s, s.companies[i], data: data)
             let shares = shareMap(s.companies[i], st)

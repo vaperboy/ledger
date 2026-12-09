@@ -57,10 +57,6 @@ final class DeterminismSavesDatesTests: XCTestCase {
         XCTAssertNotEqual(cafe, 0); XCTAssertNotEqual(barber, 0); XCTAssertNotEqual(bakery, 0)
         season(&e, cafe); season(&e, barber)
         e.update { s, _, _ in if let i = s.companyIndex(cafe) { s.companies[i].set("mgr", 0) } }
-        if let chain = e.makeChain(companyID: cafe, name: "Rich Cafe") {
-            e.setChainRule(chainID: chain, rule: .price(1))
-            _ = e.openLocation(chainID: chain, cityID: e.state.player.cityID)
-        }
         e.update { s, _, _ in
             if let i = s.companyIndex(barber) {
                 s.companies[i].set("fr", .object(["on": 1, "fee": 150_000, "roy": 0.06, "supp": 0, "share": 0.45, "brand": 30, "mkt": 0.02, "units": .array([]), "app": .array([]), "w0": .number(Double(s.week))]))

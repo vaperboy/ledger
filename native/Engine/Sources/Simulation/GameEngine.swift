@@ -317,8 +317,7 @@ public struct GameEngine: Sendable {
             Ventures.weekly(&state, data: data, context: context)
             Awards.weekly(&state, data: data, context: context)
             SpecialFamilies.weeklyAfter(&state, data: data, context: context)
-            Chains.weekly(&state, data: data, context: context, marketing: marketing)
-            ChainBranches.weekly(&state, data: data)
+            BrandWeek.run(&state, data: data, context: context)
         case 5:
             MiscWeekly.run(&state, data: data, context: context)
             if !GameCalendar.isMonthEnd(week: state.week) { ManagerTargets.weekly(&state, data: data) }

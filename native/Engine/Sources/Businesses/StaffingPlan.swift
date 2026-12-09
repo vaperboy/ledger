@@ -138,14 +138,6 @@ public enum StaffingPlan {
         return true
     }
 
-    @discardableResult
-    public static func setChainTarget(_ s: inout GameState, chainID: Int, role: String, target: Int, data: GameData) -> Int {
-        guard let ch = Chains.chain(s, id: chainID) else { return 0 }
-        var n = 0
-        for id in Chains.stores(s, ch).filter({ $0.status.isLive }).map({ $0.id }) where setTarget(&s, companyID: id, role: role, target: target, data: data) { n += 1 }
-        return n
-    }
-
     static func searchDone(_ s: GameState, _ co: Company, role: String) -> Bool {
         let p = co.value(CompanyKey.staffingPlan)
         if !p["h"].isNull, p["h"].int == s.week { return false }

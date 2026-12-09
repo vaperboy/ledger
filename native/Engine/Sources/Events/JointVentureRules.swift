@@ -115,7 +115,7 @@ public enum JVRules {
     }
 
     public enum Kind: String, Codable, CaseIterable, Sendable {
-        case dividend, price, hire, sell, partner, dissolve, policy, setting
+        case dividend, price, hire, sell, partner, dissolve, policy
         public var title: String {
             switch self {
             case .dividend: return "Pay a dividend"
@@ -125,7 +125,6 @@ public enum JVRules {
             case .partner: return "Bring in a new partner"
             case .dissolve: return "Dissolve the joint venture"
             case .policy: return "Change the dividend policy"
-            case .setting: return "Change a group rule"
             }
         }
         public var takesMoneyOut: Bool { self == .dividend || self == .dissolve }
@@ -140,7 +139,6 @@ public enum JVRules {
         case .partner: return "\(name) is invited to join for \(Int(pct.rounded()))% of the company, paying \(money(price)). New shares are made, so every owner's share becomes a little smaller."
         case .dissolve: return "The company is closed. Its real value is paid out to the owners by their shares. Nobody gets a premium."
         case .policy: return "The dividend policy becomes: \(name). From then on it is paid each quarter to all owners by their shares."
-        case .setting: return "\(name). It then holds for every store in the group."
         }
     }
 
@@ -155,7 +153,6 @@ public enum JVRules {
         case .partner: yes = profitable
         case .dissolve: yes = !profitable && cashTight
         case .policy: yes = raises ? (profitable && !cashTight) : (cashTight || !profitable || roll > 0.5)
-        case .setting: yes = roll >= 0.3
         }
         if roll < 0.12 { return .abstain }
         if roll < 0.2 { yes.toggle() }

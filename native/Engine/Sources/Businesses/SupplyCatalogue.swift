@@ -29,7 +29,7 @@ public enum SupplyCatalogue {
     }
 
     static func input(_ need: SupplyMap.Need, _ spec: SupplyMap.LineSpec) -> String? {
-        if !spec.automatic, need.salesShare != nil, IntercompanySupply.kind(need.line) != nil { return need.line }
+        if !spec.automatic, need.salesShare != nil, SupplyKinds.kind(need.line) != nil { return need.line }
         return nil
     }
 
@@ -69,7 +69,7 @@ public enum SupplyCatalogue {
 
     public static func contractOffer(_ s: GameState, _ co: Company, line: Line) -> Offer? {
         guard !line.automatic else { return nil }
-        if let k = line.input, IntercompanySupply.link(s, buyer: co.id, kind: k) != nil || AccountSupply.link(s, buyer: co.id, kind: k) != nil { return nil }
+        if let k = line.input, AccountSupply.link(s, buyer: co.id, kind: k) != nil { return nil }
         return PlayerSupply.contract(s, buyer: co.id, line: line.id).map { PlayerSupply.offer($0, line: line) }
     }
 

@@ -32,7 +32,6 @@ public enum PublicCompany {
 
     public static func problem(_ s: GameState, companyID: Int, pct: Int, data: GameData, context fc: FinanceContext) -> String? {
         guard let co = s.company(companyID) else { return "No such company." }
-        if s.isBranch(co) { return SaleListings.branchNote }
         if co.status != .open { return "The company must be open to go public." }
         if PublicExchange.isRegistered(s, companyID: companyID) { return "It is already on the exchange." }
         if SaleListings.isListed(s, companyID: companyID) { return "It is already on the market: withdraw that first." }

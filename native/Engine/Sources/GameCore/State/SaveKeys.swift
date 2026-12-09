@@ -2,7 +2,6 @@ import Foundation
 
 public enum StateKey {
     public static let bigOffer = "bigOff"
-    public static let chains = "chains"
     public static let cityMarkets = "mk"
     public static let contacts = "net31"
     public static let crypto = "crypto"
@@ -16,7 +15,6 @@ public enum StateKey {
     public static let foundedStartups = "founded"
     public static let franchiseApplications = "fbApps"
     public static let giving = "give28"
-    public static let groupSupply = "supAll"
     public static let headOffice = "office"
     public static let accountingLedger = "led"
     public static let history = "hist"
@@ -58,7 +56,6 @@ public enum CompanyKey {
     public static let authority = "auth"
     public static let campaign = "camp16"
     public static let carDealer = "cd"
-    public static let chain = "chain"
     public static let closedWeeksLeft = "closeW"
     public static let complaints = "compl"
     public static let cyber = "cy56"
@@ -96,7 +93,6 @@ public enum CompanyKey {
     public static let softwareProducts = "swp"
     public static let staffingPlan = "stfPlan"
     public static let orderGenerosity = "supGen"
-    public static let storeRules = "off"
     public static let successors = "succ"
     public static let supplierCutoff = "supCut"
     public static let tradeModel = "fm"

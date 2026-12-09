@@ -7,8 +7,8 @@ import Finance
 
 final class SalesChannelTests: XCTestCase {
     private func openBrewery(_ e: inout GameEngine, channel: SalesChannel?) throws -> Int {
-        let id = ChainsTests.start(&e, "brewery")
-        for _ in 0..<70 where e.state.company(id)?.status != .open { ChainsTests.play(&e, days: 1) }
+        let id = ScenarioTests.start(&e, "brewery")
+        for _ in 0..<70 where e.state.company(id)?.status != .open { ScenarioTests.play(&e, days: 1) }
         guard e.state.company(id)?.status == .open else { throw SetupFailure("the brewery did not open") }
         if let channel { setChannel(&e, id, channel) }
         return id
@@ -19,7 +19,7 @@ final class SalesChannelTests: XCTestCase {
     }
 
     private func deliverRequest(_ e: inout GameEngine, _ id: Int, fromPlayer: Bool = false) -> Message? {
-        ChainsTests.play(&e, days: 56)
+        ScenarioTests.play(&e, days: 56)
         let request = DeskIncoming(id: "r1", kind: .volume, buyerKey: "r1", buyerName: fromPlayer ? "Ann Foods" : "Bright Offices", buyerIsPlayer: fromPlayer, units: 6, discount: 0.05,
                                    weeks: 8, paymentWeeks: 0, reliability: 0.9)
         guard e.receiveDeskRequest(companyID: id, request: request) != nil else { return nil }
@@ -27,8 +27,8 @@ final class SalesChannelTests: XCTestCase {
     }
 
     func testAnOldCompanyReadsAsPrivateButNothingIsChosen() throws {
-        var e = try ChainsTests.engine()
-        let id = ChainsTests.start(&e, "brewery")
+        var e = try ScenarioTests.engine()
+        let id = ScenarioTests.start(&e, "brewery")
         let co = try XCTUnwrap(e.state.company(id))
         XCTAssertEqual(co.channel, .consumers)
         XCTAssertNil(co.chosenChannel)
@@ -45,7 +45,7 @@ final class SalesChannelTests: XCTestCase {
     }
 
     func testTheChoiceIsMadeAtStartAndNeverChangedAfterwards() throws {
-        var e = try ChainsTests.engine()
+        var e = try ScenarioTests.engine()
         guard case .success(let out) = e.startCompanyChoosingPremises(tradeID: "brewery", cityID: e.state.player.cityID, size: 1, name: nil, pick: nil, choices: SetupChoices(channel: .business)) else { return XCTFail("start") }
         XCTAssertEqual(e.state.company(out.companyID)?.chosenChannel, .business)
         guard case .refused = e.chooseSalesChannel(companyID: out.companyID, channel: .consumers) else { return XCTFail("a chosen channel cannot change") }
@@ -54,7 +54,7 @@ final class SalesChannelTests: XCTestCase {
     }
 
     func testAStartWithoutAChoiceStaysUnchosenAndCannotChooseLater() throws {
-        var e = try ChainsTests.engine()
+        var e = try ScenarioTests.engine()
         guard case .success(let out) = e.startCompanyChoosingPremises(tradeID: "brewery", cityID: e.state.player.cityID, size: 1, name: nil, pick: nil) else { return XCTFail("start") }
         XCTAssertNil(e.state.company(out.companyID)?.chosenChannel)
         e.update { s, _, _ in if let i = s.companyIndex(out.companyID) { s.companies[i].status = .open } }
@@ -62,7 +62,7 @@ final class SalesChannelTests: XCTestCase {
     }
 
     func testABusinessChoiceIsRefusedForATradeWithNothingToSupply() throws {
-        var e = try ChainsTests.engine()
+        var e = try ScenarioTests.engine()
         let before = e.state.companies.count
         guard case .failure = e.startCompanyChoosingPremises(tradeID: "cafe", cityID: e.state.player.cityID, size: 1, name: nil, pick: nil, choices: SetupChoices(channel: .business)) else { return XCTFail("a cafe cannot sell to business customers") }
         XCTAssertEqual(e.state.companies.count, before)
@@ -80,8 +80,8 @@ final class SalesChannelTests: XCTestCase {
     }
 
     func testPrivateCustomersMeanMoreDemandAtLowerPricesAndBusinessTheOpposite() throws {
-        var e = try ChainsTests.engine()
-        let id = ChainsTests.start(&e, "brewery")
+        var e = try ScenarioTests.engine()
+        let id = ScenarioTests.start(&e, "brewery")
         let bd = try XCTUnwrap(e.data.catalog["brewery"])
         func read(_ channel: SalesChannel?) throws -> (price: Double, demand: Double?) {
             var s = e.state
@@ -102,8 +102,8 @@ final class SalesChannelTests: XCTestCase {
     }
 
     func testBusinessDemandIsLumpyFromWeekToWeekAndRepeatable() throws {
-        var e = try ChainsTests.engine()
-        let id = ChainsTests.start(&e, "brewery")
+        var e = try ScenarioTests.engine()
+        let id = ScenarioTests.start(&e, "brewery")
         setChannel(&e, id, .business)
         let bd = try XCTUnwrap(e.data.catalog["brewery"])
         func factor(week: Int) throws -> Double {
@@ -120,7 +120,7 @@ final class SalesChannelTests: XCTestCase {
     }
 
     func testBusinessOffersArriveAsADecisionAndAnAcceptedOneRuns() throws {
-        var e = try ChainsTests.engine()
+        var e = try ScenarioTests.engine()
         let id = try openBrewery(&e, channel: .business)
         let offer = try XCTUnwrap(deliverRequest(&e, id), "the request was not taken")
         XCTAssertEqual(offer.options.count, 2)
@@ -133,12 +133,12 @@ final class SalesChannelTests: XCTestCase {
         XCTAssertGreaterThan(list[0].units, 0)
         XCTAssertFalse(list[0].buyerIsPlayer)
         let rev0 = try XCTUnwrap(e.state.company(id)).activity.total["rev"] ?? 0
-        ChainsTests.play(&e, days: 14)
+        ScenarioTests.play(&e, days: 14)
         XCTAssertGreaterThan(try XCTUnwrap(e.state.company(id)).activity.total["rev"] ?? 0, rev0)
     }
 
     func testADeclinedOfferSignsNothing() throws {
-        var e = try ChainsTests.engine()
+        var e = try ScenarioTests.engine()
         let id = try openBrewery(&e, channel: .business)
         let offer = try XCTUnwrap(deliverRequest(&e, id))
         e.answer(messageID: offer.id, option: 1)
@@ -148,13 +148,13 @@ final class SalesChannelTests: XCTestCase {
     }
 
     func testPrivateCompaniesNeverGetContractOffers() throws {
-        var e = try ChainsTests.engine()
+        var e = try ScenarioTests.engine()
         let id = try openBrewery(&e, channel: .consumers)
         XCTAssertNil(deliverRequest(&e, id))
     }
 
     func testARequestFromAPlayersCompanyIsOfferedAndSignsAsAPlayerBuyer() throws {
-        var e = try ChainsTests.engine()
+        var e = try ScenarioTests.engine()
         let id = try openBrewery(&e, channel: .business)
         let offer = try XCTUnwrap(deliverRequest(&e, id, fromPlayer: true), "the request was not taken")
         XCTAssertTrue(offer.title.contains("Ann Foods"), offer.title)
@@ -170,17 +170,17 @@ final class SalesChannelTests: XCTestCase {
     }
 
     func testNothingInTheEngineMakesContractOffers() throws {
-        var e = try ChainsTests.engine()
+        var e = try ScenarioTests.engine()
         let id = try openBrewery(&e, channel: .business)
         for _ in 0..<(60 * 7) {
-            ChainsTests.play(&e, days: 1)
+            ScenarioTests.play(&e, days: 1)
             XCTAssertTrue(e.openDecisions.filter { $0.actionID == VolumeContracts.action && $0.companyID == id }.isEmpty)
         }
     }
 
     func testShortWeeksWarnTheSupplierAndOnlyBusinessSellersLoseTheirName() throws {
         func shortWeeks(_ channel: SalesChannel) throws -> (warnings: Double, lost: Double) {
-            var e = try ChainsTests.engine()
+            var e = try ScenarioTests.engine()
             let id = try openBrewery(&e, channel: channel)
             let terms = VolumeContracts.Terms(name: "Supply contract", customer: "Big Buyer", units: 10, discount: 0, weeks: 30, paymentWeeks: 0, reliability: 0.9)
             XCTAssertNotNil(e.signContract(companyID: id, terms: terms))
@@ -208,10 +208,10 @@ final class SalesChannelTests: XCTestCase {
 
     func testAnIdleBusinessCompanyDoesNotBeatAPrivateOneByMuchAndPrivateStaysNearTheOldEconomy() throws {
         func revenue(_ channel: SalesChannel?) throws -> Double {
-            var e = try ChainsTests.engine(seed: 23)
+            var e = try ScenarioTests.engine(seed: 23)
             let id = try openBrewery(&e, channel: channel)
             for _ in 0..<(40 * 7) {
-                ChainsTests.play(&e, days: 1)
+                ScenarioTests.play(&e, days: 1)
             }
             return try XCTUnwrap(e.state.company(id)).activity.total["rev"] ?? 0
         }

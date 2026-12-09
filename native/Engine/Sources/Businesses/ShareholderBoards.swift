@@ -8,51 +8,24 @@ extension ManagerModel {
 
     static let maxBoard = 7
 
-    public static func boardParent(_ s: GameState, _ co: Company) -> Company? {
-        func parent(_ c: Company) -> Company? {
-            let b = c.value("branch")
-            guard c.value("chain").isNull, !b.isNull, !b["of"].isNull, b["of"].int != c.id, let p = s.company(b["of"].int),
-                  p.status.isLive, p.status != .setup, p.countryCode == c.countryCode else { return nil }
-            return p
-        }
-        var cur = co, hops = 0
-        while hops < 4, let p = parent(cur) { cur = p; hops += 1 }
-        return cur.id == co.id ? nil : cur
-    }
-    static func boardBranches(_ s: GameState, root: Company) -> [Company] {
-        s.companies.filter { $0.status.isLive && $0.id != root.id && boardParent(s, $0)?.id == root.id }
-    }
-    public static func boardKey(_ s: GameState, _ co: Company) -> String {
-        let root = boardParent(s, co) ?? co
-        return Chains.chain(s, of: root) != nil ? "ch:\(root.value("chain").int)" : "co:\(root.id)"
-    }
-    static func isChainKey(_ k: String) -> Bool { k.hasPrefix("ch:") }
+    public static func boardKey(_ s: GameState, _ co: Company) -> String { "co:\(co.id)" }
     static func keyID(_ k: String) -> Int { Int(k.dropFirst(3)) ?? 0 }
     static func emptyBoard() -> JSONValue { .object(["last": -99]) }
 
     public static func board(_ s: GameState, key: String) -> JSONValue {
-        let b: JSONValue = isChainKey(key) ? (Chains.chain(s, id: keyID(key))?["brd"] ?? .null) : (s.company(keyID(key))?.value("brd") ?? .null)
+        let b: JSONValue = s.company(keyID(key))?.value("brd") ?? .null
         return b.isNull ? emptyBoard() : b
     }
     static func writeBoard(_ s: inout GameState, key: String, _ b: JSONValue) {
-        if isChainKey(key) { if var ch = Chains.chain(s, id: keyID(key)) { ch["brd"] = b; Chains.save(&s, ch) } }
-        else if let i = s.companyIndex(keyID(key)) { s.companies[i].set("brd", b) }
+        if let i = s.companyIndex(keyID(key)) { s.companies[i].set("brd", b) }
     }
     public static func boardKeys(_ s: GameState) -> [String] {
-        Chains.list(s).filter { !Chains.stores(s, $0).isEmpty }.map { "ch:\($0["id"].int)" }
-            + s.companies.filter { $0.status.isLive && $0.status != .setup && $0.value("chain").isNull && boardParent(s, $0) == nil }.map { "co:\($0.id)" }
+        s.companies.filter { $0.status.isLive && $0.status != .setup }.map { "co:\($0.id)" }
     }
     public static func boardCompanies(_ s: GameState, key: String) -> [Company] {
-        if isChainKey(key) {
-            let stores = Chains.chain(s, id: keyID(key)).map { Chains.stores(s, $0) } ?? []
-            let ids = Set(stores.map { $0.id })
-            return stores + stores.flatMap { boardBranches(s, root: $0) }.filter { !ids.contains($0.id) }
-        }
-        return s.company(keyID(key)).map { $0.status.isLive ? [$0] + boardBranches(s, root: $0) : [] } ?? []
+        s.company(keyID(key)).map { $0.status.isLive ? [$0] : [] } ?? []
     }
-    public static func boardName(_ s: GameState, key: String) -> String {
-        isChainKey(key) ? Chains.chain(s, id: keyID(key))?["name"].string ?? "Chain" : s.company(keyID(key))?.name ?? "Company"
-    }
+    public static func boardName(_ s: GameState, key: String) -> String { s.company(keyID(key))?.name ?? "Company" }
     static func holders(_ s: GameState, key: String) -> [(h: JSONValue, co: Company)] {
         boardCompanies(s, key: key).flatMap { c in c.value("holders").array.filter { $0["pct"].double > 0 }.map { ($0, c) } }
     }

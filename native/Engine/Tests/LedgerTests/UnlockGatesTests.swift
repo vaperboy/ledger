@@ -62,8 +62,8 @@ final class UnlockGatesTests: XCTestCase {
     }
 
     func testFirstYearDemandIsHigherEarlyOnAndTheAuthorityWaitsForAYear() throws {
-        var e = try ChainsTests.engine(ladder: true)
-        let id = ChainsTests.start(&e, "cafe")
+        var e = try ScenarioTests.engine(ladder: true)
+        let id = ScenarioTests.start(&e, "cafe")
         let f = e.data.balance.firstYear
         XCTAssertFalse(f.competitionAuthorityActive(e.state))
         e.update { s, _, _ in s.week = 52 }
@@ -77,8 +77,8 @@ final class UnlockGatesTests: XCTestCase {
     }
 
     func testAccountInTheRedBeforeWeek27IsFrozenNotBankrupt() throws {
-        var e = try ChainsTests.engine()
-        let id = ChainsTests.start(&e, "cafe")
+        var e = try ScenarioTests.engine()
+        let id = ScenarioTests.start(&e, "cafe")
         UnlocksTests.opened(&e, id, weeksAgo: 0)
         e.update { s, _, _ in
             guard let i = s.companyIndex(id) else { return }

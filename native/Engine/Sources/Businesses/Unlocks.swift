@@ -51,7 +51,7 @@ public enum FeatureUnlocks {
         Row(feature: .weeklyPlan, level: 17, title: "Weekly plan", gives: "pick one thing each company focuses on this week", hint: "Pick this week's focus for a company."),
         Row(feature: .desk, level: 18, title: "Notebook", gives: "answer one small question a day that shapes a company's story", hint: "Answer today's question."),
         Row(feature: .exchange, level: 19, title: "Stock exchange", gives: "list a company, sell shares in it and open big trades such as hotels, store chains and factories", hint: "List a company to sell shares."),
-        Row(feature: .chain, level: 20, title: "Start a chain", gives: "turn a company into a chain of stores under one name", hint: "Pick a company to grow into a chain."),
+        Row(feature: .chain, level: 20, title: "More locations", gives: "use several buildings for one business, one per location", hint: "Open the Locations list of a business."),
         Row(feature: .ventures, level: 21, title: "Startups", gives: "open startups other players can back, and back theirs", hint: "Open a startup or back one."),
         Row(feature: .franchise, level: 22, title: "Franchise this company", gives: "let other owners open units under your name", hint: "Set the fee and open for owners."),
         Row(feature: .jointVentures, level: 23, title: "Joint ventures", gives: "start a company together with a friend", hint: "Pick a friend to start one with."),

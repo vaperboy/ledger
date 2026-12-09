@@ -185,7 +185,7 @@ public enum TransportItems {
         var kept: [SalesItems.Item] = old.filter { !isManaged($0.id) && !(first && $0.id.hasPrefix("d")) }
         var managed: [SalesItems.Item] = []
         func fresh(_ id: String, _ name: String) -> SalesItems.Item {
-            existing[id] ?? SalesItems.Item(id: id, name: name, isService: true, unitShare: 0, ratio: 1, priceMultiplier: 1, discountPercent: 0, discountWeeks: 0, listedForGroup: false)
+            existing[id] ?? SalesItems.Item(id: id, name: name, isService: true, unitShare: 0, ratio: 1, priceMultiplier: 1, discountPercent: 0, discountWeeks: 0)
         }
         for b in list {
             var it = fresh(b.itemID, b.spec.name)

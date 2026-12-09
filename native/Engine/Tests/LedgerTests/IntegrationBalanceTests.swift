@@ -174,23 +174,6 @@ final class IntegrationBalanceTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(BrandValues.openingAwareness(flagshipAwareness: 0, score: 0), 10)
     }
 
-    func testNewStoresOfAKnownBrandOpenWithAHeadStart() throws {
-        var (e, id) = try cafe()
-        e.update { s, _, _ in
-            let i = s.companyIndex(id)!
-            s.companies[i].awareness = 90; s.companies[i].reputation = 90
-            s.rest["aw56"] = .object(["won": .array((0..<10).map { _ in .object(["k": "boty"]) })])
-        }
-        var newID: Int?
-        e.update { s, d, ctx in
-            var docs = s.companies[s.companyIndex(id)!].value("docs"); docs["chain"] = .object(["st": "ok"]); s.companies[s.companyIndex(id)!].set("docs", docs)
-            guard let chainID = Chains.make(&s, companyID: id, name: "Test Chain") else { return }
-            if case .success(let n) = Chains.openStore(&s, chainID: chainID, cityID: s.company(id)!.cityID, size: 1, data: d, context: ctx) { newID = n }
-        }
-        guard let n = newID else { throw SetupFailure("could not open a store") }
-        XCTAssertGreaterThan(e.state.company(n)!.awareness, 10, "a brand-new name starts at 10; a known brand's store starts higher")
-        XCTAssertLessThanOrEqual(e.state.company(n)!.awareness, 45)
-    }
 
     func testResearchIsBoughtDeliveredAndHalvedByAnAdvisor() throws {
         var (e, id) = try engine()
@@ -230,39 +213,6 @@ final class IntegrationBalanceTests: XCTestCase {
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
     }
 
-    func testSellerCanOnlySupplyWhatItsCapacityAllows() throws {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 7)
-        e.update { s, _, _ in Ledger.move(&s, 90_000_000, why: "Test funds") }
-        let city = e.state.player.cityID
-        guard case .success(let seller) = e.startCompany(tradeID: "webdev", cityID: city),
-              case .success(let buyer) = e.startCompany(tradeID: "cons", cityID: city) else { throw SetupFailure("could not start") }
-        for _ in 0..<14 { _ = e.nextDay() }
-        let item = e.salesItems(companyID: seller)[0]
-        XCTAssertEqual(e.setItemListedForGroup(companyID: seller, itemID: item.id, listed: true), .applied)
-        e.update { s, _, _ in let i = s.companyIndex(seller)!; var lw = s.companies[i].value("lastW"); lw["cap"] = 10; lw["units"] = 10; s.companies[i].set("lastW", lw) }
-        XCTAssertEqual(e.ownCompanyListings(forBuyer: buyer).first?.available, 0)
-        if case .refused(let why) = e.buyFromOwnCompany(buyer: buyer, seller: seller, itemID: item.id, quantity: 1) { XCTAssertTrue(why.contains("capacity")) } else { XCTFail("no capacity, no sale") }
-        e.update { s, d, _ in
-            let i = s.companyIndex(seller)!
-            let co = s.companies[i], bd = d.catalog[co.type]!
-            let w = World(state: s, data: d)
-            let per = OwnListings.slotsPerUnit(price: item.price, seller: co, bd, w)
-            var lw = co.value("lastW"); lw["cap"] = .number(10 + per * 1.5); lw["units"] = 10; s.companies[i].set("lastW", lw)
-        }
-        let listing = try XCTUnwrap(e.ownCompanyListings(forBuyer: buyer).first)
-        XCTAssertEqual(listing.available, 1)
-        let sellerRev = e.state.company(seller)!.activity.month["rev"] ?? 0
-        let sellerCogs = e.state.company(seller)!.activity.month["cogs"] ?? 0
-        XCTAssertEqual(e.buyFromOwnCompany(buyer: buyer, seller: seller, itemID: item.id, quantity: 3), .applied)
-        let sold = (e.state.company(seller)!.activity.month["rev"] ?? 0) - sellerRev
-        XCTAssertEqual(sold, listing.price.rounded(), accuracy: 1, "one unit supplied, not three")
-        let cogs = (e.state.company(seller)!.activity.month["cogs"] ?? 0) - sellerCogs
-        XCTAssertEqual(cogs, sold * IntercompanySupply.varRatio(e.state.company(seller)!, data: e.data), accuracy: 1, "cost of sales on what was supplied")
-        XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
-        XCTAssertEqual(e.ownCompanyListings(forBuyer: buyer).first?.available ?? 0, 0)
-        e.update { s, _, _ in s.week += 1 }
-        XCTAssertEqual(e.ownCompanyListings(forBuyer: buyer).first?.available, 1)
-    }
 
     func testPressureLiftAndResearchSurviveSaveAndStayDeterministic() throws {
         var (a, id) = try engine()

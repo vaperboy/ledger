@@ -34,11 +34,11 @@ final class EnergyMarketTests: XCTestCase {
     }
 
     func testPlantAndConsumersChangeTheTotals() throws {
-        var e = try ChainsTests.engine("NO", seed: 21)
+        var e = try ScenarioTests.engine("NO", seed: 21)
         let base = EnergyMarket.totals(e.state, data: e.data)
         XCTAssertEqual(base.supply, EnergyMarket.worldSupply, accuracy: 1e-6)
-        let gym = ChainsTests.start(&e, "gym")
-        let plant = ChainsTests.start(&e, "power")
+        let gym = ScenarioTests.start(&e, "gym")
+        let plant = ScenarioTests.start(&e, "power")
         e.update { st, _, _ in
             for id in [gym, plant] { if let i = st.companyIndex(id) { st.companies[i].status = .open } }
             if let i = st.companyIndex(plant) {
@@ -52,7 +52,7 @@ final class EnergyMarketTests: XCTestCase {
     }
 
     func testBoomRaisesTheGlobalPriceAndTheSnapshotSaysSo() throws {
-        var e = try ChainsTests.engine("NO", seed: 5)
+        var e = try ScenarioTests.engine("NO", seed: 5)
         e.update { st, _, _ in st.economy.demand = 1.12; st.economy.phase = "boom"; st.economy.weeksLeftInPhase = 80 }
         for _ in 0..<8 * 7 { e.nextDay() }
         let snap = EnergyMarket.snapshot(e.state)
@@ -70,8 +70,8 @@ final class EnergyMarketTests: XCTestCase {
 
     func testUtilityCostFollowsTheGlobalPrice() throws {
         func powerSpend(_ index: Double) throws -> Double {
-            var e = try ChainsTests.engine("NO", seed: 31)
-            let id = ChainsTests.start(&e, "gym")
+            var e = try ScenarioTests.engine("NO", seed: 31)
+            let id = ScenarioTests.start(&e, "gym")
             e.update { st, _, _ in
                 if let i = st.companyIndex(id) { st.companies[i].status = .open }
                 _ = Payments.injectCash(&st, companyID: id, amount: 5_000_000)
@@ -95,7 +95,7 @@ final class EnergyMarketTests: XCTestCase {
     }
 
     func testRetiredTradesAreNotOfferedButOwnedOnesStayOpen() throws {
-        var e = try ChainsTests.engine("UK", seed: 3)
+        var e = try ScenarioTests.engine("UK", seed: 3)
         let ids = Set(e.tradePickerRows().map { $0.tradeID })
         for t in ["bank", "insco", "fund", "casino", "club"] { XCTAssertFalse(ids.contains(t), t) }
         XCTAssertTrue(ids.contains("power") && ids.contains("gym"))
@@ -103,15 +103,15 @@ final class EnergyMarketTests: XCTestCase {
             if case .success = e.startCompany(tradeID: t, cityID: e.state.player.cityID) { XCTFail("\(t) could be started") }
         }
         XCTAssertEqual(e.foundClub(countryCode: "UK"), .notAvailable)
-        let casino = ChainsTests.start(&e, "casino")
+        let casino = ScenarioTests.start(&e, "casino")
         XCTAssertNotEqual(casino, 0)
-        ChainsTests.play(&e, days: 14)
+        ScenarioTests.play(&e, days: 14)
         XCTAssertEqual(e.state.company(casino)?.type, "casino")
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
     }
 
     func testABigMoveOfThePriceGoesInTheNewsOnceAQuarter() throws {
-        var e = try ChainsTests.engine("NO", seed: 6)
+        var e = try ScenarioTests.engine("NO", seed: 6)
         e.update { st, _, _ in
             st.economy.power = 1.3
             st.rest["emkt"] = .object(["h": .array(Array(repeating: JSONValue.number(1), count: 12))])

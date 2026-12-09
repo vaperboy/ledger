@@ -16,10 +16,9 @@ public extension GameEngine {
     var jvMeetingsWaiting: Int { JointVenture.waitingForYou(state) }
     func jvCanStart(companyID: Int) -> Bool {
         guard let co = state.company(companyID) else { return false }
-        return co.status == .open && !state.isBranch(co)
+        return co.status == .open
     }
     func jvBoardCompany(companyID: Int) -> Company? { JointVenture.boardCompany(state, companyID: companyID) }
-    func jvBoardCompany(chainID: Int) -> Company? { JointVenture.boardCompany(state, chainID: chainID) }
     func jvNextMeeting(now: Date = Date()) -> Date { Date(timeIntervalSince1970: JVRules.nextMeeting(after: now.timeIntervalSince1970)) }
     func jvBuyBackOffers(companyID: Int) -> [JointVenture.Buyback] { jointVenture(companyID: companyID).map { JointVenture.buyBackOffers($0) } ?? [] }
 

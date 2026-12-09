@@ -10,9 +10,20 @@ final class CampaignDurationTests: XCTestCase {
         try XCTUnwrap(e.marketing.channels.filter { $0.value.onlyInCountry == nil && !$0.value.isPrimeTime && (minimum ? $0.value.minimumWeeks > 0 : $0.value.minimumWeeks == 0) }.keys.sorted().first)
     }
 
+    func testPlanShowsCostAndLockButNoCustomerNumber() throws {
+        var e = try ScenarioTests.engine()
+        let id = ScenarioTests.start(&e, "cafe")
+        let ch = try channel(e, minimum: true)
+        let mw = try XCTUnwrap(e.marketing.channels[ch]).minimumWeeks
+        let p = try XCTUnwrap(e.campaignPlan(companyID: id, channel: ch, weeklyBudget: 10_000, weeks: 12))
+        XCTAssertEqual(p.totalCost, 120_000)
+        XCTAssertEqual(p.lockedWeeks, mw)
+        XCTAssertNil(try XCTUnwrap(e.campaignPlan(companyID: id, channel: ch, weeklyBudget: 10_000, weeks: nil)).totalCost, "no end date, no total")
+    }
+
     func testDefaultCallIsUnchangedAndHasNoEndDate() throws {
-        var e = try ChainsTests.engine()
-        let id = ChainsTests.start(&e, "cafe")
+        var e = try ScenarioTests.engine()
+        let id = ScenarioTests.start(&e, "cafe")
         let ch = try channel(e, minimum: false)
         XCTAssertEqual(e.setCampaign(companyID: id, channel: ch, weeklyBudget: 40_000), .done)
         let co = try XCTUnwrap(e.state.company(id))
@@ -21,15 +32,15 @@ final class CampaignDurationTests: XCTestCase {
     }
 
     func testALengthSetsTheEndDateAndTheCampaignStopsThere() throws {
-        var e = try ChainsTests.engine()
-        let id = ChainsTests.start(&e, "cafe")
+        var e = try ScenarioTests.engine()
+        let id = ScenarioTests.start(&e, "cafe")
         let ch = try channel(e, minimum: false)
         let start = e.state.week
         XCTAssertEqual(e.setCampaign(companyID: id, channel: ch, weeklyBudget: 40_000, weeks: 4), .done)
         XCTAssertEqual(e.state.company(id)?.value("mktEnd")[ch].int, start + 4)
-        ChainsTests.play(&e, days: 7 * 3)
+        ScenarioTests.play(&e, days: 7 * 3)
         XCTAssertFalse(try XCTUnwrap(e.state.company(id)).value("mkt")[ch].isNull, "still running before its end week")
-        ChainsTests.play(&e, days: 7 * 2)
+        ScenarioTests.play(&e, days: 7 * 2)
         let co = try XCTUnwrap(e.state.company(id))
         XCTAssertTrue(co.value("mkt")[ch].isNull, "campaign has stopped")
         XCTAssertTrue(co.value("mktEnd")[ch].isNull, "and its date is gone")
@@ -37,8 +48,8 @@ final class CampaignDurationTests: XCTestCase {
     }
 
     func testTooShortALengthIsRefusedWithNoChange() throws {
-        var e = try ChainsTests.engine()
-        let id = ChainsTests.start(&e, "cafe")
+        var e = try ScenarioTests.engine()
+        let id = ScenarioTests.start(&e, "cafe")
         let ch = try channel(e, minimum: true)
         let mw = try XCTUnwrap(e.marketing.channels[ch]).minimumWeeks
         let before = e.state.company(id)?.value("mkt")
@@ -49,8 +60,8 @@ final class CampaignDurationTests: XCTestCase {
     }
 
     func testTheLockStillBlocksCuttingEarlyAndCancelRemovesTheDate() throws {
-        var e = try ChainsTests.engine()
-        let id = ChainsTests.start(&e, "cafe")
+        var e = try ScenarioTests.engine()
+        let id = ScenarioTests.start(&e, "cafe")
         let locked = try channel(e, minimum: true)
         XCTAssertEqual(e.setCampaign(companyID: id, channel: locked, weeklyBudget: 40_000, weeks: 12), .done)
         if case .refused = e.setCampaign(companyID: id, channel: locked, weeklyBudget: 0) {} else { XCTFail("cut inside the minimum") }
@@ -67,8 +78,8 @@ final class CampaignDurationTests: XCTestCase {
     }
 
     func testAStaleDateNeverEndsALaterCampaign() throws {
-        var e = try ChainsTests.engine()
-        let id = ChainsTests.start(&e, "cafe")
+        var e = try ScenarioTests.engine()
+        let id = ScenarioTests.start(&e, "cafe")
         let ch = try channel(e, minimum: false)
         e.update { s, _, _ in
             guard let i = s.companyIndex(id) else { return }
@@ -78,33 +89,5 @@ final class CampaignDurationTests: XCTestCase {
         XCTAssertTrue(try XCTUnwrap(e.state.company(id)).value("mktEnd")[ch].isNull, "a new open-ended campaign drops any old date")
     }
 
-    func testPlanShowsCostAndLockButNoCustomerNumber() throws {
-        var e = try ChainsTests.engine()
-        let id = ChainsTests.start(&e, "cafe")
-        let ch = try channel(e, minimum: true)
-        let mw = try XCTUnwrap(e.marketing.channels[ch]).minimumWeeks
-        let p = try XCTUnwrap(e.campaignPlan(companyID: id, channel: ch, weeklyBudget: 10_000, weeks: 12))
-        XCTAssertEqual(p.totalCost, 120_000)
-        XCTAssertEqual(p.lockedWeeks, mw)
-        XCTAssertNil(try XCTUnwrap(e.campaignPlan(companyID: id, channel: ch, weeklyBudget: 10_000, weeks: nil)).totalCost, "no end date, no total")
-        XCTAssertFalse(p.runByChain)
-    }
 
-    func testAStoreCannotCutMarketingTheChainRuns() throws {
-        var e = try ChainsTests.engine()
-        let id = ChainsTests.start(&e, "cafe")
-        ChainsTests.season(&e, id)
-        e.update { s, _, _ in if let i = s.companyIndex(id) { s.companies[i].status = .open } }
-        var chainID = 0
-        e.update { s, _, _ in chainID = Chains.make(&s, companyID: id, name: "Beans") ?? 0 }
-        XCTAssertNotEqual(chainID, 0)
-        e.setChainRule(chainID: chainID, rule: .marketing("normal"))
-        ChainsTests.play(&e, days: 14)
-        let co = try XCTUnwrap(e.state.company(id))
-        let run = try XCTUnwrap(co.value("mk12").array.first?.string)
-        if case .refused = e.setCampaign(companyID: id, channel: run, weeklyBudget: 0) {} else { XCTFail("chain-run channel") }
-        let taken = Set(co.value("mk12").array.map { $0.string })
-        let own = try XCTUnwrap(e.marketing.channels.filter { !taken.contains($0.key) && $0.value.onlyInCountry == nil && $0.value.minimumWeeks == 0 }.keys.sorted().first)
-        XCTAssertEqual(e.setCampaign(companyID: id, channel: own, weeklyBudget: 20_000, weeks: 4), .done)
-    }
 }

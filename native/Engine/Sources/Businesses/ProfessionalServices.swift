@@ -205,7 +205,7 @@ public enum ProfessionalServices {
         guard total > 0, mean > 0 else { return }
         let list = start.map { sp in
             SalesItems.Item(id: sp.itemID, name: sp.name, isService: sp.isService, unitShare: sp.share / total, ratio: sp.rate / mean, priceMultiplier: 1,
-                            discountPercent: 0, discountWeeks: 0, listedForGroup: false)
+                            discountPercent: 0, discountWeeks: 0)
         }
         SalesItems.store(&s, i, list)
         let old = s.companies[i].value(ItemModels.key)

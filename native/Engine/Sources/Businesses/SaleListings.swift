@@ -6,7 +6,6 @@ public enum SaleListings {
         guard let co = s.company(companyID) else { return false }
         return (co.status == .open || co.status == .closed) && s.companies.filter { $0.status.isLive }.count > 0
     }
-    public static let branchNote = "A branch has no shares of its own: sell it as a going concern or close it from the chain."
     public static func isListed(_ s: GameState, companyID: Int) -> Bool { (s.rest[StateKey.saleListings]?.array ?? []).contains { $0["co"].int == companyID } }
 
     public static func boardBlock(_ s: GameState, companyID: Int) -> String? {
@@ -21,7 +20,6 @@ public enum SaleListings {
     }
 
     public static func routeProblem(_ s: GameState, companyID: Int, route: String, pct: Int, board: Bool = false) -> String? {
-        if let co = s.company(companyID), s.isBranch(co) { return branchNote }
         if pct >= 100, !board, let why = boardBlock(s, companyID: companyID) { return why }
         guard let co = s.company(companyID), canSell(s, companyID: companyID) else { return "This company cannot be sold now." }
         if isListed(s, companyID: companyID) { return "It is already on the market." }

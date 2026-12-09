@@ -19,7 +19,7 @@ final class MarketPricesTests: XCTestCase {
     }
 
     func testOneCompanyLeavesTheMarketPriceNearTheGoingPrice() throws {
-        var e = try ChainsTests.engine()
+        var e = try ScenarioTests.engine()
         let id = DeterminismSavesDatesTests.start(&e, "cafe")
         let co = try XCTUnwrap(e.state.company(id))
         weeks(&e, 3)
@@ -28,7 +28,7 @@ final class MarketPricesTests: XCTestCase {
     }
 
     func testOutsideCompaniesSellingTheSameTradePushThePriceDown() throws {
-        var e = try ChainsTests.engine()
+        var e = try ScenarioTests.engine()
         let id = DeterminismSavesDatesTests.start(&e, "cafe")
         let co = try XCTUnwrap(e.state.company(id))
         e.setOutsideSuppliers(countryCode: co.countryCode, players: 5, companies: ["cafe": 200])
@@ -40,7 +40,7 @@ final class MarketPricesTests: XCTestCase {
     }
 
     func testTheTradePriceFollowsTheGoingPrice() throws {
-        var e = try ChainsTests.engine()
+        var e = try ScenarioTests.engine()
         let id = DeterminismSavesDatesTests.start(&e, "cafe")
         let co = try XCTUnwrap(e.state.company(id))
         let before = try XCTUnwrap(e.marketPrice(tradeID: "cafe", countryCode: co.countryCode))

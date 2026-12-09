@@ -85,7 +85,7 @@ public enum VenueItems {
 
     static func fallbackOverhead(_ co: Company, _ bd: Trade, _ w: World) -> Double {
         var total = co.lastWages + CompanyCosts.fixedOverhead(co, bd, w)
-        total += w.state.premises(of: co).weeklyRent
+        total += w.state.totalWeeklyRent(of: co)
         for (id, r) in w.state.equipmentRecords(of: co.id).object.sorted(by: { $0.key < $1.key }) where r["n"].double > 0 {
             if let spec = bd.allEquipment.first(where: { $0.id == id }) { total += r["cost"].double / max(1, spec.lifeYears) / 52 }
         }
@@ -260,7 +260,7 @@ public enum VenueItems {
         let svc = SalesItems.isService(bd)
         for d in spec.items {
             let id = prefix + d.id
-            var it = existing[id] ?? SalesItems.Item(id: id, name: d.name, isService: svc, unitShare: 0, ratio: 1, priceMultiplier: 1, discountPercent: 0, discountWeeks: 0, listedForGroup: false)
+            var it = existing[id] ?? SalesItems.Item(id: id, name: d.name, isService: svc, unitShare: 0, ratio: 1, priceMultiplier: 1, discountPercent: 0, discountWeeks: 0)
             it.unitShare = d.share; it.ratio = d.ratio
             managed.append(it)
         }

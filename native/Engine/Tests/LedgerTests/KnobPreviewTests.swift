@@ -18,9 +18,9 @@ final class KnobPreviewTests: XCTestCase {
     private static let seeds = [5, 11, 29, 57]
 
     private func open(_ e: inout GameEngine, _ trade: String) -> Int {
-        let id = ChainsTests.start(&e, trade)
+        let id = ScenarioTests.start(&e, trade)
         e.update { s, _, _ in if let i = s.companyIndex(id) { s.companies[i].status = .open } }
-        ChainsTests.play(&e, days: 7 * 6)
+        ScenarioTests.play(&e, days: 7 * 6)
         return id
     }
 
@@ -48,7 +48,7 @@ final class KnobPreviewTests: XCTestCase {
         defer { XCTAssertGreaterThanOrEqual(checked, 8, "the comparison actually ran for several seeds and trades") }
         for seed in Self.seeds {
             for trade in ["cafe", "barber", "restaurant"] {
-                var e = try ChainsTests.engine(seed: seed)
+                var e = try ScenarioTests.engine(seed: seed)
                 let id = open(&e, trade)
                 guard let (k, to) = try? target(e, trade, id) else { continue }
                 checked += 1
@@ -66,7 +66,7 @@ final class KnobPreviewTests: XCTestCase {
     }
 
     func testThePreviewChangesNothingAndNeverPromises() throws {
-        var e = try ChainsTests.engine()
+        var e = try ScenarioTests.engine()
         let id = open(&e, "cafe")
         let (k, to) = try target(e, "cafe", id)
         let before = try XCTUnwrap(e.state.company(id))
@@ -82,7 +82,7 @@ final class KnobPreviewTests: XCTestCase {
     }
 
     func testTheCurrentChoiceAgainstItselfIsNoChange() throws {
-        var e = try ChainsTests.engine()
+        var e = try ScenarioTests.engine()
         let id = open(&e, "cafe")
         let (k, _) = try target(e, "cafe", id)
         let cur = KnobChange.currentValue(try XCTUnwrap(e.state.company(id)), k)
@@ -95,15 +95,15 @@ final class KnobPreviewTests: XCTestCase {
     func testWhatTheShopThenSellsFallsInsideThePreviewedRangeAcrossSeeds() throws {
         let tolerance = 0.35
         for seed in Self.seeds {
-            var e = try ChainsTests.engine(seed: seed)
+            var e = try ScenarioTests.engine(seed: seed)
             let id = open(&e, "cafe")
             let (k, to) = try target(e, "cafe", id)
             let pv = try XCTUnwrap(e.knobChangePreview(companyID: id, knob: k.id, option: to))
             guard case .done(let q) = e.changeKnob(companyID: id, knob: k.id, option: to) else { return XCTFail("refused") }
-            ChainsTests.play(&e, days: 7 * q.transitionWeeks)
+            ScenarioTests.play(&e, days: 7 * q.transitionWeeks)
             var revenue: [Double] = []
             for _ in 0..<KnobChange.previewHorizon {
-                ChainsTests.play(&e, days: 7)
+                ScenarioTests.play(&e, days: 7)
                 revenue.append(try XCTUnwrap(e.state.company(id)).value("lastW")["rev"].double)
             }
             let mean = revenue.reduce(0, +) / Double(revenue.count)
@@ -113,7 +113,7 @@ final class KnobPreviewTests: XCTestCase {
     }
 
     func testALicenceOptionIsPreviewedAsIfApprovedAndSaysSo() throws {
-        var e = try ChainsTests.engine()
+        var e = try ScenarioTests.engine()
         let id = open(&e, "cafe")
         let k = try XCTUnwrap(e.data.catalog["cafe"]?.knobs.first { $0.id == "alc" })
         let pv = try XCTUnwrap(e.knobTogglePreview(companyID: id, knob: k.id, option: 0, on: true))
@@ -122,7 +122,7 @@ final class KnobPreviewTests: XCTestCase {
     }
 
     func testTradesWithoutAnOrdinaryWeeklySalesModelGetNoPreview() throws {
-        var e = try ChainsTests.engine()
+        var e = try ScenarioTests.engine()
         let trade = try XCTUnwrap(e.data.catalog.trades.values.first { RentalFinance.handles($0) && !$0.knobs.isEmpty })
         let id = open(&e, trade.id)
         let k = trade.knobs[0]

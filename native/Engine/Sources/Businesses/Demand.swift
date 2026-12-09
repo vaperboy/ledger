@@ -34,6 +34,8 @@ public enum DemandModel {
         let prem = w.state.premises(of: co)
         if let loc = prem.location, loc != 0, Competition.isFootTraffic(prem.kind ?? "") { D *= loc }
         parts.append(("price", pe))
+        let spread = LocationDemand.factor(co, w)
+        if spread != 1 { apply("locations", spread) }
         apply("choices", Knobs.effect(co, bd, "d", w))
         let channel = SalesChannel.demandFactor(co, week: w.week, seed: w.state.seed)
         if channel != 1 { apply("channel", channel) }
@@ -156,7 +158,7 @@ public enum DemandModel {
         var f = 1.0
         func way(_ k: String) -> Balance.SalesWay? { ways.first { $0.kind == k } }
         if let p = way("platform"), on["platform"].bool {
-            let fill = (p.options["deliv"] ?? 0) > 0 ? IntercompanySupply.deliveryFill(w.state, buyer: co, way: p) : 1
+            let fill = (p.options["deliv"] ?? 0) > 0 ? SupplyKinds.deliveryFill(buyer: co, way: p) : 1
             f *= 1 + (p.options["lift"] ?? 0.2) * fill
         }
         if way("members") != nil, on["members"].bool {

@@ -39,11 +39,10 @@ extension ManagerModel {
     static func doEmergency(_ s: inout GameState, companyID: Int, code: String, data: GameData) -> String {
         guard let i = s.companyIndex(companyID) else { return "" }
         let co = s.companies[i]
-        let chain = Chains.chain(s, of: co)
         let cur = World(state: s, data: data).currency(co)
         switch code {
         case "price-":
-            if chain != nil { Chains.setStoreRule(&s, companyID: companyID, rule: .priceSteps(max(-1, co.value(CompanyKey.storeRules)["price"].double - 1))) } else { s.companies[i].priceLevel = max(-3, co.priceLevel - 1) }
+            s.companies[i].priceLevel = max(-3, co.priceLevel - 1)
         case "mkt+":
             var m = co.value(CompanyKey.marketing)
             for (k, v) in m.object { m[k]["b"] = .number(jsRound(v["b"].double * 1.5)) }
@@ -88,7 +87,6 @@ extension ManagerModel {
         case "emg37":
             if let E = emergencyKinds[d["kind"].string], E.options.indices.contains(idx) { doEmergency(&s, companyID: m.companyID, code: E.options[idx].1, data: data) }
         case "mprop": answerProposal(&s, message: m, option: idx, data: data, marketing: marketing)
-        case "cpx56": if idx == 0, s.company(d["co"].int) != nil { Chains.setStoreRule(&s, companyID: d["co"].int, rule: .priceSteps(d["v"].double)) }
         default: break
         }
     }

@@ -35,8 +35,8 @@ public enum AccountSupply {
     public static func link(_ s: GameState, buyer: Int, kind: String) -> Link? { links(s).first { $0.buyerID == buyer && $0.kindID == kind } }
 
     public static func candidates(_ s: GameState, buyer: Int, kind kid: String, data: GameData) -> [Candidate] {
-        guard let b = s.company(buyer), let k = IntercompanySupply.kind(kid), k.buyers[b.type] != nil else { return [] }
-        let spend = IntercompanySupply.yearlySpend(b, k)
+        guard let b = s.company(buyer), let k = SupplyKinds.kind(kid), k.buyers[b.type] != nil else { return [] }
+        let spend = SupplyKinds.yearlySpend(b, k)
         var out: [Candidate] = []
         for c in s.companies where c.status == .open && c.id != b.id && c.countryCode == b.countryCode && (!k.local || c.cityID == b.cityID) {
             for a in KeyAccounts.accounts(c, bills: s.bills) where k.suppliers.contains(a.tradeID) {
@@ -59,10 +59,9 @@ public enum AccountSupply {
 
     @discardableResult
     public static func set(_ s: inout GameState, buyer: Int, kind kid: String, accountID: Int, data: GameData) -> SetResult {
-        guard let b = s.company(buyer), b.status.isLive, IntercompanySupply.kind(kid) != nil else { return .notAllowed }
+        guard let b = s.company(buyer), b.status.isLive, SupplyKinds.kind(kid) != nil else { return .notAllowed }
         guard let c = candidates(s, buyer: buyer, kind: kid, data: data).first(where: { $0.accountID == accountID }) else { return .unknownAccount }
         guard c.canBuy else { return .notKnownWell }
-        IntercompanySupply.clearSupplier(&s, buyer: buyer, kind: kid)
         var L = rawLinks(s).filter { !($0["b"].int == buyer && $0["k"].string == kid) }
         L.append(.object(["id": .number(Double(s.makeID())), "k": .string(kid), "b": .number(Double(buyer)), "a": .number(Double(accountID)), "w0": .number(Double(s.week)), "save": 0]))
         s.rest["l39"] = .array(L)
@@ -79,7 +78,7 @@ public enum AccountSupply {
         var kept: [JSONValue] = []
         for l0 in rawLinks(s) {
             var l = l0
-            guard let bi = s.companyIndex(l["b"].int), s.companies[bi].status.isLive, let K = IntercompanySupply.kind(l["k"].string) else { continue }
+            guard let bi = s.companyIndex(l["b"].int), s.companies[bi].status.isLive, let K = SupplyKinds.kind(l["k"].string) else { continue }
             let b = s.companies[bi]
             guard let at = find(s, accountID: l["a"].int) else {
                 s.addMessage(kind: "info", from: b.name, title: "A business customer stopped supplying \(b.name)",
@@ -92,7 +91,7 @@ public enum AccountSupply {
             var accts = s.companies[ci].value(CompanyKey.keyAccounts).array
             let rel = accts[ai]["rel"].double
             let pf = priceFactor(relationship: rel, discountPercent: accts[ai]["disc"].int)
-            let sv = IntercompanySupply.weeklySpend(b, K) * (1 - pf)
+            let sv = SupplyKinds.weeklySpend(b, K) * (1 - pf)
             if sv > 0 {
                 Payments.companyReceives(&s, companyID: b.id, amount: sv, category: nil, label: nil)
                 Payments.book(&s, companyID: b.id, category: K.category, amount: -jsRound(sv))

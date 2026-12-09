@@ -7,8 +7,8 @@ import Finance
 
 final class SaleRoutesTests: XCTestCase {
     private func shop(seed: Int = 21, revenue: Double = 60_000, profit: Double = 9_000) throws -> (GameEngine, Int) {
-        var e = try ChainsTests.engine("UK", seed: seed)
-        let id = ChainsTests.start(&e, "cafe")
+        var e = try ScenarioTests.engine("UK", seed: seed)
+        let id = ScenarioTests.start(&e, "cafe")
         e.update { s, _, _ in
             guard let i = s.companyIndex(id) else { return }
             s.companies[i].status = .open

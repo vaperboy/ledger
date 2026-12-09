@@ -7,75 +7,12 @@ import Events
 
 public extension GameEngine {
 
-    func chainOf(companyID: Int) -> JSONValue? { state.company(companyID).flatMap { Chains.chain(state, of: $0) } }
-    var chainSummaries: [Chains.Summary] { Chains.summaries(state, data: data) }
-    func chainSummary(id: Int) -> Chains.Summary? { chainSummaries.first { $0.id == id } }
-    func chainSummary(containing companyID: Int) -> Chains.Summary? { chainSummaries.first { $0.stores.contains { $0.id == companyID } } }
-    var looseStoreGroups: [Chains.LooseGroup] { Chains.looseGroups(state, data: data) }
-    func chainRules(chainID: Int) -> JSONValue { Chains.chain(state, id: chainID)?["rules"] ?? .null }
-    func reach(companyID: Int) -> Chains.Reach? { state.company(companyID).map { Chains.reach(state, $0, data: data) } }
-    func companiesThatCanJoin(chainID: Int) -> [Company] {
-        guard let ch = Chains.chain(state, id: chainID) else { return [] }
-        return state.companies.filter { $0.status.isLive && $0.type == ch["type"].string && $0.value("chain").isNull }
-    }
+    func reach(companyID: Int) -> BrandReach.Reach? { state.company(companyID).map { BrandReach.reach(state, $0, data: data) } }
 
     func documentState(companyID: Int, document: String) -> (status: String, weeksLeft: Int) {
         guard let co = state.company(companyID) else { return ("", 0) }
         let d = co.value(CompanyKey.documents)[document]
         return (d["st"].string, max(0, d["done"].int - state.week))
-    }
-
-    @discardableResult
-    mutating func makeChain(companyID: Int, name: String) -> Int? {
-        var id: Int?
-        update { s, d, _ in id = Chains.make(&s, companyID: companyID, name: name, data: d) }
-        return id
-    }
-
-    @discardableResult
-    mutating func startChain(companyID: Int, name: String) -> Int? {
-        guard levelOpen(.chain) else { return nil }
-        return makeChain(companyID: companyID, name: name)
-    }
-
-    mutating func joinChain(chainID: Int, companyID: Int, rename: Bool) {
-        update { s, d, _ in Chains.join(&s, chainID: chainID, companyID: companyID, rename: rename, data: d) }
-    }
-
-    func chainTrade(chainID: Int) -> Trade? { Chains.chain(state, id: chainID).flatMap { data.catalog[$0["type"].string] } }
-
-    func chainKnobPlan(chainID: Int, knob: String, value: Int) -> Chains.KnobStandardPlan? { Chains.knobStandardPlan(state, chainID: chainID, knob: knob, value: value, data: data) }
-
-    @discardableResult
-    mutating func setChainKnob(chainID: Int, knob: String, value: Int) -> Chains.KnobStandardPlan {
-        var out = Chains.KnobStandardPlan(lines: [])
-        if JointVenture.settingBlock(state, chainID: chainID) != nil { return out }
-        update { s, d, _ in out = Chains.setKnobStandard(&s, chainID: chainID, knob: knob, value: value, data: d) }
-        return out
-    }
-
-    func chainKnobStandard(chainID: Int, knob: String) -> Int? { Chains.knobStandard(state, chainID: chainID, knob: knob) }
-
-    func chainKnobExceptions(chainID: Int, knob: String) -> [(storeID: Int, storeName: String, value: Int)] { Chains.knobExceptions(state, chainID: chainID, knob: knob, data: data) }
-
-    @discardableResult
-    mutating func releaseChainKnob(chainID: Int, knob: String) -> SettingResult {
-        applySetting(refuse: { Chains.chain($0, id: chainID) == nil ? "That chain no longer exists." : JointVenture.settingBlock($0, chainID: chainID) }, probe: { Chains.chain($0, id: chainID) ?? .null }) { s, _, _ in Chains.releaseKnobStandard(&s, chainID: chainID, knob: knob) }
-    }
-
-    @discardableResult
-    mutating func setChainRule(chainID: Int, rule: Chains.Rule) -> SettingResult {
-        applySetting(refuse: { Chains.chain($0, id: chainID) == nil ? "That chain no longer exists." : JointVenture.settingBlock($0, chainID: chainID) }, probe: { Chains.chain($0, id: chainID) ?? .null }) { s, d, _ in
-            if case .knob(let id, let o) = rule { Chains.setKnobStandard(&s, chainID: chainID, knob: id, value: o, data: d) }
-            else { Chains.setRule(&s, chainID: chainID, rule: rule) }
-        }
-    }
-    @discardableResult
-    mutating func setStoreRule(companyID: Int, rule: Chains.StoreRule) -> SettingResult {
-        applySetting(refuse: { s in
-            guard let co = s.company(companyID) else { return "That store no longer exists." }
-            return Chains.chain(s, of: co) == nil ? "That store is not part of a chain." : nil
-        }, probe: { $0.companySnapshot(companyID) }) { s, _, _ in Chains.setStoreRule(&s, companyID: companyID, rule: rule) }
     }
 
     func isFranchisor(companyID: Int) -> Bool { state.company(companyID)?.value("fr")["on"].bool ?? false }
@@ -212,16 +149,5 @@ public extension GameEngine {
         var ok = false
         update { s, _, c in ok = Franchising.leaveFranchise(&s, companyID: companyID, context: c) }
         return ok
-    }
-
-    func supplyKinds(companyID: Int) -> [IntercompanySupply.Kind] { state.company(companyID).map { IntercompanySupply.kindsFor($0) } ?? [] }
-    func supplyLinks() -> [IntercompanySupply.Link] { IntercompanySupply.links(state) }
-    func supplyLink(buyer: Int, kind: String) -> IntercompanySupply.Link? { IntercompanySupply.link(state, buyer: buyer, kind: kind) }
-    func possibleSuppliers(buyer: Int, kind: String) -> [Company] {
-        guard let co = state.company(buyer), let k = IntercompanySupply.kind(kind) else { return [] }
-        return IntercompanySupply.suppliers(state, for: co, kind: k)
-    }
-    func supplyPriceFactor(supplier: Int, mode: String) -> Double {
-        state.company(supplier).map { IntercompanySupply.priceFactor(mode: mode, supplier: $0, data: data, perkCut: Ambitions.supplyCostCut(state, data)) } ?? 1
     }
 }
