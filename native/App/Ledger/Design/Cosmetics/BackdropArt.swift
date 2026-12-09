@@ -49,7 +49,6 @@ struct BackdropPicture: View {
             .frame(width: g.size.width, height: g.size.height)
             .clipped()
         }
-        .accessibilityHidden(true)
     }
 
     @ViewBuilder private func picture(_ size: CGSize) -> some View {
@@ -58,7 +57,7 @@ struct BackdropPicture: View {
             switch phase {
             case .image(let img):
                 BackdropDrift(running: drifts) {
-                    img.resizable().interpolation(.high).scaledToFill().frame(width: size.width, height: size.height).accessibilityHidden(true)
+                    img.resizable().interpolation(.high).scaledToFill().frame(width: size.width, height: size.height)
                 }
                 .frame(width: size.width, height: size.height)
                 .clipped()
