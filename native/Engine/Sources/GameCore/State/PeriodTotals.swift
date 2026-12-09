@@ -33,12 +33,6 @@ public struct PeriodTotals: Equatable, Sendable {
         }
     }
 
-    public mutating func merge(_ other: PeriodTotals) {
-        func sum(_ a: [String: Double], _ b: [String: Double]) -> [String: Double] { a.merging(b, uniquingKeysWith: +) }
-        week = sum(week, other.week); month = sum(month, other.month); year = sum(year, other.year)
-        lastYear = sum(lastYear, other.lastYear); total = sum(total, other.total)
-    }
-
     public mutating func add(_ category: String, _ amount: Double) {
         week[category, default: 0] += amount
         month[category, default: 0] += amount
