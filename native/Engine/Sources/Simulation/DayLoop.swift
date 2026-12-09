@@ -328,9 +328,9 @@ public enum DayOffers {
                         fee: v["f"].double, saving: v["sv"].double, itemID: v["it"].string, product: v["pn"].string, quantity: v["qn"].int, unitPrice: v["up"].double)
     }
 
-    static func rented(_ co: Company) -> Bool {
-        let prem: JSONValue = co.value(CompanyKey.premises)
-        return !prem.isNull && !prem["owned"].bool && prem["m2"].double > 0 && prem["rent"].double > 0
+    static func rented(_ s: GameState, _ co: Company) -> Bool {
+        let prem: BusinessPremises = s.premises(of: co)
+        return prem.isRented && prem.monthlyRent > 0
     }
 
     static func make(_ s: inout GameState, data: GameData, figures: [Int: DayFigures], random r: inout HashedRandom) -> DayOffer? {
@@ -340,7 +340,7 @@ public enum DayOffers {
         guard let co = s.company(id), data.catalog[co.type] != nil else { return nil }
         let cur: Currency = World(state: s, data: data).currency(co)
         let dayRevenue: Double = max(figures[id]?.revenue ?? 0, co.lastWeekRevenue / 7)
-        let roll: Double = r.next() * (rented(co) ? 100 : 70)
+        let roll: Double = r.next() * (rented(s, co) ? 100 : 70)
         let kind: DayOffer.Kind
         if roll < 45 { kind = .bulkOrder } else if roll < 70 { kind = .pressStory } else { kind = .cheapLease }
         switch kind {
@@ -351,8 +351,7 @@ public enum DayOffers {
             return DayOffer(kind: kind, companyID: id, title: "Press story at \(co.name)", detail: "A reporter wants a story. Pay \(cur.display(fee)) for more customers on the next trading day.",
                             revenue: 0, cost: 0, fee: fee, saving: 0)
         case .cheapLease:
-            let prem: JSONValue = co.value(CompanyKey.premises)
-            let weekly: Double = prem["rent"].double * prem["m2"].double / 52
+            let weekly: Double = s.premises(of: co).weeklyRent
             let fee: Double = max(1, jsRound(weekly))
             let saving: Double = jsRound(weekly * leaseCut * Double(leaseWeeks))
             return DayOffer(kind: kind, companyID: id, title: "Cheaper lease at \(co.name)", detail: "Rent \(Int(leaseCut * 100))% lower for \(leaseWeeks) weeks. Fee \(cur.display(fee)) now, saves \(cur.display(saving)).",

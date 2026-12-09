@@ -111,7 +111,7 @@ final class CarDealerTests: XCTestCase {
             let i = s.companyIndex(id)!
             var co = s.companies[i]
             co.reputation = 95
-            var prem = co.value("prem"); prem["m2"] = .number(60 * 40); co.set("prem", prem)
+            s.growPremises(businessID: id, toSquareMetres: 60 * 40)
             var staff = s.staff(of: co)
             for k in 0..<3 where staff.filter({ $0.role == "cardealer" }).count < 3 {
                 var m = staff.first ?? StaffMember(raw: [:]); m.set("id", 9000 + k); m.set("role", "cardealer"); staff.append(m)
@@ -216,7 +216,7 @@ final class CarDealerTests: XCTestCase {
         let co = e.state.company(id)!
         let d0 = e.data
         XCTAssertTrue(co.value("cd")["cars"].array.count + co.value("cd")["orders"].array.count > 0 || co.activity.total["rev"] ?? 0 > 0, "the buyer ordered cars")
-        XCTAssertLessThanOrEqual(CarDealer.carsInShowroom(co) + CarDealer.carsOnOrder(co), CarDealer.spaces(co, d0.catalog["cardealer"]!))
+        XCTAssertLessThanOrEqual(CarDealer.carsInShowroom(co) + CarDealer.carsOnOrder(co), CarDealer.spaces(e.state, co, d0.catalog["cardealer"]!))
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty, "\(Ledger.gaps(e.state))")
         print("CARDEALER 20 weeks: revenue \(co.activity.total["rev"] ?? 0) cogs \(co.activity.total["cogs"] ?? 0) stock \(CarDealer.carsInShowroom(co)) orders \(CarDealer.carsOnOrder(co)) cash \(e.state.cash)")
     }

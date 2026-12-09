@@ -79,7 +79,7 @@ extension UsedCarDealer {
             if let k = list.firstIndex(where: { $0["id"].int == carID }), !sell(k, at: list[k]["res"].double, forced: "") { list[k].removeKey("res") }
         }
 
-        let spaces = lotSpaces(co)
+        let spaces = lotSpaces(s, co)
         while list.count > spaces, let k = oldest() {
             let price = jsRound(list[k]["fair"].double * (auctionShare + auctionSpread * rnd.next()))
             told.append(("\(list[k]["name"].string) sent to auction", "The lot has \(spaces) spaces and held \(list.count) cars. It went for \(cur.short(price)), under what it was worth."))

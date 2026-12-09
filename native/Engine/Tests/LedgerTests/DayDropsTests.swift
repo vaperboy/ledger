@@ -383,10 +383,9 @@ final class DayDropsTests: XCTestCase {
     func testCheapLeaseTakenCutsTheRentAndChargesTheFee() throws {
         var (e, id) = try world(51)
         e.update { s, _, _ in
-            guard let i = s.companyIndex(id) else { return }
-            s.companies[i].set("prem", .object(["owned": .bool(false), "m2": 40, "rent": 520]))
+            s.arrangePremises(businessID: id, squareMetres: 40, monthlyRent: 520 * 52 / 12)
         }
-        XCTAssertTrue(DayOffers.rented(try XCTUnwrap(e.state.company(id))))
+        XCTAssertTrue(DayOffers.rented(e.state, try XCTUnwrap(e.state.company(id))))
         setOffer(&e, DayOffer(kind: .cheapLease, companyID: id, title: "t", detail: "d", revenue: 0, cost: 0, fee: 50, saving: 300))
         XCTAssertEqual(e.dayOffer?.gain, 250)
         let before = try e.state.cash

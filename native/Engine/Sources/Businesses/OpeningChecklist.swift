@@ -57,7 +57,7 @@ public enum OpeningChecklist {
         }
         if !["rent", "fin", "energy"].contains(bd.family) {
             if let kind = bd.premisesKind, kind != "none", kind != "home" {
-                let m2 = co.value(CompanyKey.premises)["m2"].double
+                let m2 = w.state.premises(of: co).squareMetres
                 let cheapest = m2 > 0 ? nil : cheapestPremisesCost(co, bd, w)
                 out.append(Item(id: "prem", title: "Premises", isDone: m2 > 0, detail: m2 > 0 ? "\(Int(m2)) m²" : (cheapest.map { "From \(w.currency(co).display($0)) up front" } ?? "Not chosen"), cost: cheapest ?? 0))
             }

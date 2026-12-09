@@ -174,7 +174,7 @@ public enum EventPack {
         let trading = co.lastWeekUnits > 0.5 && age >= 8
         let hasInvoices = !s.bills.receivables(of: co.id).isEmpty
         let hasLoan = s.debt(onAssetsOf: co.id) > 0
-        let hasPremises = co.value(CompanyKey.premises)["m2"].double > 0
+        let hasPremises = s.premises(of: co).hasPlace
         let cooling = co.value(CompanyKey.flags)["evCool"].double > 0
         for e in events {
             if age < e.minimumAgeWeeks || !appliesTo(e, trade: bd, country: co.countryCode) { continue }

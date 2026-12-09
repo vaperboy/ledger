@@ -61,11 +61,10 @@ final class UsedCarDealerTests: XCTestCase {
         var (e, id) = try game()
         let lot = try XCTUnwrap(e.usedCarLot(companyID: id))
         XCTAssertGreaterThan(lot.spaces, 5)
-        let prem = e.state.company(id)!.value("prem")
-        XCTAssertEqual(lot.spaces, Int((prem["m2"].double * 0.85 / 22).rounded(.down)), "yard: 85 percent of the area, 22 m2 a car")
+        let area = e.state.premises(ofBusiness: id).squareMetres
+        XCTAssertEqual(lot.spaces, Int((area * 0.85 / 22).rounded(.down)), "yard: 85 percent of the area, 22 m2 a car")
         e.update { s, _, _ in
-            let i = s.companyIndex(id)!
-            var p = s.companies[i].value("prem"); p["m2"] = .number(3 * 22 / 0.85 + 1); s.companies[i].set("prem", p)
+            s.setPremisesSquareMetres(3 * 22 / 0.85 + 1, ofBusiness: id)
         }
         XCTAssertEqual(e.usedCarLot(companyID: id)?.spaces, 3)
         let list = cars(e, id)
@@ -76,8 +75,7 @@ final class UsedCarDealerTests: XCTestCase {
         XCTAssertEqual(e.state.cash, cash)
         XCTAssertEqual(e.usedCarLot(companyID: id)?.free, 0)
         e.update { s, _, _ in
-            let i = s.companyIndex(id)!
-            var p = s.companies[i].value("prem"); p["m2"] = .number(0); s.companies[i].set("prem", p)
+            s.setPremisesSquareMetres(0, ofBusiness: id)
         }
         XCTAssertEqual(e.usedCarLot(companyID: id)?.spaces, 0)
         balanced(e, "lot")
@@ -236,8 +234,7 @@ final class UsedCarDealerTests: XCTestCase {
         for x in cars(e, id).prefix(4) { buy(&e, id, x) }
         for cid in stock(e, id).map({ $0["id"].int }) { mutateCar(&e, id, cid) { c in c["done"] = .bool(true); c["fx"] = .bool(true); c["ask"] = .number(c["fair"].double * 5) } }
         e.update { s, _, _ in
-            let i = s.companyIndex(id)!
-            var p = s.companies[i].value("prem"); p["m2"] = .number(2 * 22 / 0.85 + 1); s.companies[i].set("prem", p)
+            s.setPremisesSquareMetres(2 * 22 / 0.85 + 1, ofBusiness: id)
         }
         days(&e, 15)
         XCTAssertEqual(stock(e, id).count, 2, "two cars had to go")

@@ -69,7 +69,7 @@ public enum SpecialFamilies {
         co.set(CompanyKey.region, 0); co.set(CompanyKey.marketing, .object([:])); co.awareness = 25
         co.set(CompanyKey.knobs, .object([:]))
         co.priceLevel = 0; co.ownerHours = 0; co.reputation = 45; co.quality = 45; co.ownerSkill = 40
-        co.set("bid", 1); co.set(CompanyKey.premises, .null); co.inventory = 0
+        co.set("bid", 1); co.inventory = 0
         co.activity = ActivityFigures(); co.set(CompanyKey.modifiers, .array([]));
         co.set(CompanyKey.insurance, .object([:])); co.set(CompanyKey.flags, .object([:])); co.set(CompanyKey.tradeModel, .object([:]))
         co.set("capital", 0); co.set("inj", 0)

@@ -34,15 +34,14 @@ public enum Workplaces {
         }
     }
 
-    static func kind(_ co: Company, _ bd: Trade?) -> String {
-        let k = co.value(CompanyKey.premises)["kind"]
-        if let bd, PremisesExtras.isHomeTrade(bd) { return PremisesExtras.isAtHome(co, bd) ? "home" : PremisesExtras.placeKind(bd) }
-        if !k.isNull { return k.string }
+    static func kind(_ s: GameState, _ co: Company, _ bd: Trade?) -> String {
+        if let bd, PremisesExtras.isHomeTrade(bd) { return PremisesExtras.isAtHome(s, co, bd) ? "home" : PremisesExtras.placeKind(bd) }
+        if let k = s.premises(of: co).kind { return k }
         return bd?.premisesKind ?? "none"
     }
 
-    static func area(_ co: Company, _ bd: Trade?) -> Double {
-        let m2 = co.value(CompanyKey.premises)["m2"].double
+    static func area(_ s: GameState, _ co: Company, _ bd: Trade?) -> Double {
+        let m2 = s.premises(of: co).squareMetres
         if m2 > 0 { return m2 }
         guard let bd else { return 0 }
         return max(10, jsRound(bd.premisesM2 * co.size))
@@ -50,9 +49,9 @@ public enum Workplaces {
 
     public static func info(_ state: GameState, _ co: Company, data: GameData) -> WorkplaceInfo {
         let bd = data.catalog[co.type]
-        let k = kind(co, bd)
+        let k = kind(state, co, bd)
         let used = PremisesExtras.onSiteHeads(state, co)
-        guard let cap = places(kind: k, squareMetres: area(co, bd)) else {
+        guard let cap = places(kind: k, squareMetres: area(state, co, bd)) else {
             return WorkplaceInfo(capacity: nil, used: used, free: nil, placeKind: k, note: "No limit on how many people work here.")
         }
         let word = k == "home" ? "places at home" : "office places"
@@ -68,12 +67,12 @@ public enum Workplaces {
     }
 
     public static func roomListing(_ s: GameState, companyID: Int, data: GameData) -> CompanySetup.Listing? {
-        guard let co = s.company(companyID), let bd = data.catalog[co.type], !co.value(CompanyKey.premises)["owned"].bool else { return nil }
-        let after = PremisesExtras.isHomeTrade(bd) ? PremisesExtras.placeKind(bd) : kind(co, bd)
+        guard let co = s.company(companyID), let bd = data.catalog[co.type], !s.premises(of: co).owned else { return nil }
+        let after = PremisesExtras.isHomeTrade(bd) ? PremisesExtras.placeKind(bd) : kind(s, co, bd)
         let need = PremisesExtras.onSiteHeads(s, co) + 1
         let fits = CompanySetup.listings(for: co, bd, World(state: s, data: data)).filter { l in
             guard let n = places(kind: after, squareMetres: l.squareMetres) else { return true }
-            return n >= need && l.squareMetres > co.value(CompanyKey.premises)["m2"].double
+            return n >= need && l.squareMetres > s.premises(of: co).squareMetres
         }
         return fits.min { $0.squareMetres * $0.rentFactor < $1.squareMetres * $1.rentFactor }
     }

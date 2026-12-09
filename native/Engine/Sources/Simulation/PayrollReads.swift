@@ -30,13 +30,12 @@ public extension GameEngine {
 
     func moveHomeQuote(companyID: Int) -> (isOwned: Bool, proceeds: Double, shortfall: Double)? {
         guard let co = state.company(companyID), let bd = data.catalog[co.type], PremisesExtras.isHomeTrade(bd) else { return nil }
-        let prem = co.value(CompanyKey.premises)
-        guard prem["m2"].double > 0 else { return nil }
-        if prem["owned"].bool {
-            let debt = state.loans.first { $0.id == prem["loan"].int }?.balance ?? 0
-            let value = prem["val"].double
-            return (true, max(0, value - debt), max(0, debt - value))
+        let prem = state.premises(of: co)
+        guard prem.hasPlace else { return nil }
+        if prem.owned {
+            let debt = state.loans.first { $0.id == prem.loanID }?.balance ?? 0
+            return (true, max(0, prem.value - debt), max(0, debt - prem.value))
         }
-        return (false, prem["dep"].double, 0)
+        return (false, prem.deposit, 0)
     }
 }

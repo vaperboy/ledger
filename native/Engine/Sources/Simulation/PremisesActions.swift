@@ -9,7 +9,7 @@ public extension GameEngine {
     func isHomeTrade(companyID: Int) -> Bool { state.company(companyID).flatMap { data.catalog[$0.type] }.map { PremisesExtras.isHomeTrade($0) } ?? false }
     func isWorkingFromHome(companyID: Int) -> Bool {
         guard let co = state.company(companyID), let bd = data.catalog[co.type] else { return false }
-        return PremisesExtras.isAtHome(co, bd)
+        return PremisesExtras.isAtHome(state, co, bd)
     }
     func hasOutgrownHome(companyID: Int) -> Bool {
         guard let co = state.company(companyID), let bd = data.catalog[co.type] else { return false }

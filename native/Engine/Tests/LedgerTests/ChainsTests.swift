@@ -102,14 +102,14 @@ final class ChainsTests: XCTestCase {
             XCTAssertEqual(out.premises, .ok)
             let co = try XCTUnwrap(e.state.company(out.companyID))
             XCTAssertEqual(co.value("franchise")["brandId"].string, brand.id)
-            XCTAssertEqual(co.value("prem")["owned"].bool, buy)
-            XCTAssertEqual(co.value("prem")["m2"].double, other.squareMetres, accuracy: 0.5)
+            XCTAssertEqual(e.state.premises(of: co).owned, buy)
+            XCTAssertEqual(e.state.premises(of: co).squareMetres, other.squareMetres, accuracy: 0.5)
             XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
         }
         var (a, _) = try prepared(), (b, _) = try prepared()
         guard case .success(let ida) = a.startFranchisedCompany(brandID: brand.id, cityID: city, name: "U"),
               case .success(let outb) = b.startFranchisedCompanyChoosingPremises(brandID: brand.id, cityID: city, name: "U", pick: nil) else { return XCTFail("start") }
-        XCTAssertEqual(a.state.company(ida)?.value("prem"), b.state.company(outb.companyID)?.value("prem"))
+        XCTAssertEqual(a.state.premises(ofBusiness: ida), b.state.premises(ofBusiness: outb.companyID))
     }
 
     func testChainOpensStoresAndRunsOnSharedRules() throws {

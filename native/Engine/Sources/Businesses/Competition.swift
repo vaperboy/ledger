@@ -36,11 +36,11 @@ public enum Competition {
         var ov = clamp(0.25 * (300 / (pop == 0 ? 100 : pop)).squareRoot(), 0.12, 0.8) * w.balance.mastery.overlapScale
         let tiers = w.catalog.tables.raw["PL_TIERS"].array.map { $0[0].string }
         func tier(_ c: Company) -> Int {
-            let n = c.value("prem")["lname"]
-            return n.isNull ? -1 : (tiers.firstIndex(of: n.string) ?? -1)
+            let n = w.state.premises(of: c).tierName
+            return n.isEmpty ? -1 : (tiers.firstIndex(of: n) ?? -1)
         }
-        let prem = a.value("prem")
-        if !prem.isNull, isFootTraffic(prem["kind"].string) {
+        let prem = w.state.premises(of: a)
+        if let kind = prem.kind, isFootTraffic(kind) {
             let x = tier(a), y = tier(b)
             if x >= 3 && y >= 3 { ov *= 1.6 }
             else if (x >= 0 && x <= 1) || (y >= 0 && y <= 1) { ov *= 0.6 }

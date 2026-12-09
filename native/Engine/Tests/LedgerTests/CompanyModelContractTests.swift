@@ -6,14 +6,14 @@ import Simulation
 
 final class CompanyModelContractTests: XCTestCase {
     private static let moneyKeys: Set<String> = [
-        "cash", "bk", "hist", "tx", "pay", "recv", "lossCarry", "lc0", "ytdP", "taxAcc", "taxDue", "taxDueW", "taxPrev",
+        "cash", "bk", "hist", "tx", "pay", "recv", "prem", "lossCarry", "lc0", "ytdP", "taxAcc", "taxDue", "taxDueW", "taxPrev",
         "capital", "inj", "sur", "ownNet", "negW", "unpaid", "wageShort", "mgrWage", "mgrBonus", "own",
         "led", CompanyKey.dividendPolicy, "invb", "f30",
         "eqL", "loanCall"
     ]
 
     private static let ownedAssetKeys: Set<String> = [
-        CompanyKey.premises, "eq", "units", "lease", "veh", "stk", "staff"
+        "prem", "eq", "units", "lease", "veh", "stk", "staff"
     ]
 
     private static let removedKeys: Set<String> = [

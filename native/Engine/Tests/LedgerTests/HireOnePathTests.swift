@@ -9,7 +9,7 @@ final class HireOnePathTests: XCTestCase {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: seed)
         e.update { s, _, _ in Ledger.move(&s, 80_000_000, why: "Test funds") }
         guard case .success(let id) = e.startCompany(tradeID: trade, cityID: e.state.player.cityID) else { XCTFail("start"); throw CocoaError(.fileReadUnknown) }
-        e.update { s, _, _ in if let i = s.companyIndex(id) { var p = s.companies[i].value("prem"); if p.isNull { p = .object([:]) }; p["m2"] = .number(900); s.companies[i].set("prem", p) } }
+        e.update { s, _, _ in if s.companyIndex(id) != nil { s.growPremises(businessID: id, toSquareMetres: 900) } }
         return (e, id)
     }
 

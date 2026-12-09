@@ -112,8 +112,8 @@ public enum Satisfaction {
         let served = ref > 0 ? min(1, co.lastWeekUnits / ref) : 0
         let qf = clamp((co.quality - 40) / 35, 0, 1.4)
         var g = 0.45 * served * qf
-        let prem = co.value(CompanyKey.premises)
-        if !prem.isNull, prem["m2"].double != 0, Competition.isFootTraffic(prem["kind"].string) { g += 0.35 * (prem["loc"].isNull ? 1 : prem["loc"].double) }
+        let prem = s.premises(of: co)
+        if prem.squareMetres != 0, Competition.isFootTraffic(prem.kind ?? "") { g += 0.35 * (prem.location ?? 1) }
         s.companies[i].awareness = clamp(co.awareness + g, 0, 100)
     }
 

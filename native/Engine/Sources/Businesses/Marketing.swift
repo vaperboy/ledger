@@ -117,14 +117,13 @@ public enum Marketing {
 
     public static func organicAwareness(_ co: Company, _ bd: Trade, _ w: World) -> Double {
         if bd.normalDemand == 0 || ["fin", "energy", "club", "rent"].contains(bd.family) { return 0 }
-        let prem = co.value(CompanyKey.premises)
-        let kind = prem["kind"].string
-        let foot = !prem.isNull && Competition.isFootTraffic(kind)
+        let prem = w.state.premises(of: co)
+        let foot = prem.kind.map { Competition.isFootTraffic($0) } ?? false
         let destinations: [String: Double] = ["skires": 38, "indoorski": 30, "fun": 24, "airline": 30, "hotel": 24, "shipping": 24, "vineyard": 22]
         let online: Set<String> = ["webshop", "webdev", "mktg", "tutor"]
         let neighbourhood: [String: Double] = ["grocery": 48, "kiosk": 44, "bakery": 40, "pharmacy": 44, "hardware": 38, "cafe": 32]
         var base = destinations[bd.id] ?? (foot ? (neighbourhood[bd.id] ?? 20) : online.contains(bd.id) ? 9 : (bd.family == "project" || bd.family == "prod") ? 10 : bd.family == "logi" ? 11 : 12)
-        if foot, prem["loc"].double != 0 { base *= clamp(prem["loc"].double, 0.8, 1.25) }
+        if foot, let loc = prem.location, loc != 0 { base *= clamp(loc, 0.8, 1.25) }
         let pop = w.city(co)?.population ?? 150
         base *= clamp(1.25 - log10(max(20, pop)) * 0.12, 0.85, 1.15)
         let rt = Pricing.rating(co)

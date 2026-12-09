@@ -103,7 +103,7 @@ enum DataDecisions {
         if spec.minBusinessShare > 0 && bd.businessShare <= spec.minBusinessShare { return false }
         if s.staff(of: co).count < spec.minStaff { return false }
         if let m = spec.managerRule, m != (co.managerID != nil) { return false }
-        if spec.needsPremises && !(co.value(CompanyKey.premises)["m2"].double > 0) { return false }
+        if spec.needsPremises && !s.premises(of: co).hasPlace { return false }
         if spec.needsEquipment && s.equipmentRecords(of: co.id).object.isEmpty && s.vehicles(of: co.id).isEmpty { return false }
         if spec.minAgeWeeks > 0 && s.week - (co.openedWeek ?? co.foundedWeek) < spec.minAgeWeeks { return false }
         if !spec.months.isEmpty && !spec.months.contains(GameCalendar.month(week: s.week) + 1) { return false }

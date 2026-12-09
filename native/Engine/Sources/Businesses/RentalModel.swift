@@ -21,10 +21,10 @@ public struct Property: JSONRecord, Identifiable {
     public var condition: Double { get { num("cond") } set { set("cond", newValue) } }
     public var boughtWeek: Int { get { int("w0") } set { set("w0", newValue) } }
     public var leasedUnits: Double { get { num("lu") } set { set("lu", newValue) } }
-    public var leases: [Lease] { get { records("leases") } set { setRecords("leases", newValue) } }
+    public var leases: [TenantLease] { get { records("leases") } set { setRecords("leases", newValue) } }
 }
 
-public struct Lease: JSONRecord {
+public struct TenantLease: JSONRecord {
     public var raw: [String: JSONValue]
     public init(raw: [String: JSONValue]) { self.raw = raw }
     public var name: String { get { str("name") } set { set("name", newValue) } }
@@ -211,7 +211,7 @@ public enum RentalModel {
         if list[k].units - list[k].leasedUnits < o.squareMetres { return false }
         list[k].leasedUnits += o.squareMetres
         var ls = list[k].leases
-        var l = Lease(raw: [:])
+        var l = TenantLease(raw: [:])
         l.name = o.name; l.squareMetres = o.squareMetres; l.weeklyRentPerM2 = o.weeklyRentPerM2; l.untilWeek = s.week + o.years * 52
         ls.append(l)
         list[k].leases = ls
@@ -232,11 +232,10 @@ public enum RentalModel {
     }
 
     static func expireLeases(_ s: inout GameState, _ i: Int) {
-        PremisesExtras.cleanLeases(&s, landlordIndex: i)
         var changed = false
         var list = s.companies[i].properties
         for k in list.indices where !list[k].leases.isEmpty {
-            var keep: [Lease] = []
+            var keep: [TenantLease] = []
             for l in list[k].leases {
                 if l.companyID == 0, s.week >= l.untilWeek {
                     list[k].leasedUnits = max(0, list[k].leasedUnits - l.squareMetres)

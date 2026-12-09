@@ -158,7 +158,8 @@ public enum CompanyWeek {
         }
         var cogs = (acctOrders.units > 0 ? walkInRev + acctOrders.units * price : rev) * costRate / Pricing.markup(co, bd, w)
         if acctOrders.units > 0 { cogs *= 1 - 0.05 * acctOrders.units / max(1, units) }
-        if let loc = co.value(CompanyKey.premises)["loc"].isNull ? nil : co.value(CompanyKey.premises)["loc"].double, loc < 1, !Competition.isFootTraffic(co.value(CompanyKey.premises)["kind"].string) {
+        let weekPremises = s.premises(of: co)
+        if let loc = weekPremises.location, loc < 1, !Competition.isFootTraffic(weekPremises.kind ?? "") {
             cogs += rev * (1 - loc) * 0.6
         }
         if let perish = bd.trait("perish"), !Shelf.bakesDaily(bd) { cogs += rev * perish * (1 + max(0, 0.85 - util) * 2.2) * (co.managerID != nil ? 1.2 - 0.5 * managerQ : 1) }

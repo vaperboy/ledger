@@ -16,7 +16,7 @@ final class MileageAndCommissionFloorTests: XCTestCase {
         while e.state.company(id)?.status != .open, days < 60 * 7 { e.nextDay(); days += 1 }
         XCTAssertEqual(e.state.company(id)?.status, .open, "\(code) opens")
         e.update { s, _, _ in if let i = s.companyIndex(id) { s.appointManager(personID: 0, ofBusiness: s.companies[i].id, monthlyWage: 0) } }
-        e.update { s, _, _ in if let i = s.companyIndex(id), s.companies[i].value("prem")["kind"].string == "office" || s.companies[i].value("prem")["kind"].isNull { var p = s.companies[i].value("prem"); if p.isNull { p = .object([:]) }; p["m2"] = .number(900); s.companies[i].set("prem", p) } }
+        e.update { s, _, _ in if s.companyIndex(id) != nil, [nil, "office"].contains(s.premises(ofBusiness: id).kind) { s.growPremises(businessID: id, toSquareMetres: 900) } }
         return (e, id)
     }
 

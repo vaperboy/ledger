@@ -73,15 +73,15 @@ extension UsedCarDealer {
         "yard": (0.85, 22), "industrial": (0.6, 28), "warehouse": (0.7, 26), "shop": (0.5, 30), "office": (0.25, 30), "home": (0, 30),
     ]
 
-    public static func lotSpaces(_ co: Company) -> Int {
-        let prem = co.value(CompanyKey.premises)
-        let m2 = prem["m2"].double
+    public static func lotSpaces(_ s: GameState, _ co: Company) -> Int {
+        let prem = s.premises(of: co)
+        let m2 = prem.squareMetres
         guard m2 > 0 else { return 0 }
-        let l = lotLayout[prem["kind"].string] ?? (0.3, 30)
+        let l = lotLayout[prem.kind ?? ""] ?? (0.3, 30)
         return Int(saturating: (m2 * l.share / l.perCar).rounded(.down))
     }
 
-    public static func lot(_ s: GameState, _ co: Company) -> UsedCarLot { UsedCarLot(spaces: lotSpaces(co), used: s.vehicleStock(of: co.id).count) }
+    public static func lot(_ s: GameState, _ co: Company) -> UsedCarLot { UsedCarLot(spaces: lotSpaces(s, co), used: s.vehicleStock(of: co.id).count) }
 
     static func repairNeed(fair: Double, wear: Double) -> Double { fair * 0.3 * max(0, wear - 0.15) }
     static func prep(fair: Double) -> Double { fair * 0.008 }

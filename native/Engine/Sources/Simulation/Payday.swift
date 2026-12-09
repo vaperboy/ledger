@@ -195,8 +195,8 @@ public enum Payday {
                 AccountingLedger.note(category: k == "rent" ? "rent" : "cogs", label: k == "rent" ? "Rent" : "Supplier and monthly bills")
                 Ledger.moveRaw(&s, -p, businessID: co.id)
                 co = s.companies[i]
-                if k == "rent" { s.companies[i] = co; PremisesExtras.payLandlord(&s, tenantIndex: i, paid: p); co = s.companies[i] }
             }
+            if k == "rent" { s.companies[i] = co; PremisesLease.settled(&s, businessID: co.id, due: due, paid: p); co = s.companies[i] }
             cfg.arrears[k] = jsRound(due - p) < 1 ? nil : jsRound(due - p)
             s.bills.set(k, by: co.id, due - p)
             left -= p
@@ -243,7 +243,7 @@ public enum Payday {
             AccountingLedger.note(category: k == "rent" ? "rent" : "cogs", label: k == "rent" ? "Rent" : "Supplier and monthly bills")
             Ledger.moveRaw(&s, -due, businessID: co.id)
             co = s.companies[i]
-            if k == "rent" { s.companies[i] = co; PremisesExtras.payLandlord(&s, tenantIndex: i, paid: due); co = s.companies[i] }
+            if k == "rent" { s.companies[i] = co; PremisesLease.settled(&s, businessID: co.id, due: due, paid: due); co = s.companies[i] }
             cfg.arrears[k] = nil
             s.bills.set(k, by: co.id, 0)
             paid += due

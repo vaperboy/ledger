@@ -31,8 +31,8 @@ public enum DemandModel {
         if fame != 1 { apply("local name", fame) }
         let pe = Pricing.demandEffect(co, bd, w)
         D *= pe
-        let prem = co.value(CompanyKey.premises)
-        if !prem.isNull, prem["loc"].double != 0, Competition.isFootTraffic(prem["kind"].string) { D *= prem["loc"].double }
+        let prem = w.state.premises(of: co)
+        if let loc = prem.location, loc != 0, Competition.isFootTraffic(prem.kind ?? "") { D *= loc }
         parts.append(("price", pe))
         apply("choices", Knobs.effect(co, bd, "d", w))
         let channel = SalesChannel.demandFactor(co, week: w.week, seed: w.state.seed)
@@ -123,12 +123,12 @@ public enum DemandModel {
         let chase = ManagerTargets.demandFactor(w.state, co, week: w.week)
         if chase != 1 && r.customers != 0 { r.customers *= chase }
         let homeKind = bd.premisesKind == "home"
-        if homeKind && (co.value(CompanyKey.premises)["m2"].double > 0) && bd.businessShare >= 0.4 && r.customers != 0 { r.customers *= 1.06 }
+        if homeKind && w.state.premises(of: co).hasPlace && bd.businessShare >= 0.4 && r.customers != 0 { r.customers *= 1.06 }
         if r.customers != 0, !w.state.rest[StateKey.foundedStartups].isNullOrEmpty {
             let x = StartupProducts.effectNow(co, w.state, trade: bd)
             if x.d != 0 { r.customers *= 1 + x.d; r.parts.append(("own product", 1 + x.d)) }
         }
-        if homeKind && !(co.value(CompanyKey.premises)["m2"].double > 0) && r.customers != 0 {
+        if homeKind && !w.state.premises(of: co).hasPlace && r.customers != 0 {
             r.customers *= max(0.72, min(0.95, 0.72 + co.awareness * 0.005))
         }
         let kept = EquipmentOutage.compute(co, bd, w).kept

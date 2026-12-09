@@ -16,8 +16,9 @@ extension ManagerModel {
             if let vm = e.vehicleModels?.first, let v = data.catalog.tables.vehicles[vm] { return Proposal(kind: "veh", cost: EquipmentMarket.vehiclePrice(v, factor: 1, w) * 0.5, id: key) }
             return Proposal(kind: "eq", cost: EquipmentMarket.price(e, company: co, w), id: key)
         case .space:
-            guard dutyKept(co, "prem"), let kind = co.value(CompanyKey.premises)["kind"].isNull ? nil : co.value(CompanyKey.premises)["kind"].string, let P = data.catalog.tables.premises[kind], let city = w.city(co) else { return nil }
-            return Proposal(kind: "space", cost: P.rentPerM2Year * city.rent * co.value(CompanyKey.premises)["m2"].double * 0.25 / 12 * w.inflationIndex)
+            let prem = w.state.premises(of: co)
+            guard dutyKept(co, "prem"), let kind = prem.kind, let P = data.catalog.tables.premises[kind], let city = w.city(co) else { return nil }
+            return Proposal(kind: "space", cost: P.rentPerM2Year * city.rent * prem.squareMetres * 0.25 / 12 * w.inflationIndex)
         case .gate: return nil
         }
     }
@@ -63,16 +64,15 @@ extension ManagerModel {
             guard let o = EquipmentMarket.vehicleOffers(s, companyID: co.id, equipmentID: dp.id, data: data).min(by: { $0.priceFactor < $1.priceFactor }) else { return }
             if EquipmentMarket.buyNewVehicle(&s, companyID: co.id, equipmentID: dp.id, offer: o, payment: .finance, data: data) == .ok { s.note("\(n.name) financed a vehicle for \(co.name).", tone: "n", companyID: co.id) }
         case "space":
-            var prem = co.value(CompanyKey.premises)
-            guard let kind = prem["kind"].isNull ? nil : prem["kind"].string, let P = data.catalog.tables.premises[kind], let city = w.city(co) else { return }
-            let add = jsRound(prem["m2"].double * 0.25)
-            prem["m2"] = .number(prem["m2"].double + add)
-            if prem["owned"].bool {
+            let prem = s.premises(of: co)
+            guard let kind = prem.kind, let P = data.catalog.tables.premises[kind], let city = w.city(co) else { return }
+            let add = jsRound(prem.squareMetres * 0.25)
+            s.setPremisesSquareMetres(prem.squareMetres + add, ofBusiness: co.id)
+            if prem.owned {
                 let dv = add * P.pricePerM2 * city.rent
                 Payments.companyPays(&s, companyID: co.id, amount: dv, category: nil, label: "Extension of the premises")
-                prem["val"] = .number(prem["val"].double + dv)
+                s.setPremisesValue(prem.value + dv, ofBusiness: co.id)
             } else { Payments.companyPays(&s, companyID: co.id, amount: dp.cost * 0.5, category: "oth", label: "Fit-out of the extra space") }
-            if let k = s.companyIndex(co.id) { s.companies[k].set(CompanyKey.premises, prem) }
             s.note("\(n.name) expanded the premises of \(co.name) by \(Int(add)) m2.", tone: "n", companyID: co.id)
         default: break
         }
@@ -177,15 +177,9 @@ extension ManagerModel {
     static let homeTrades: Set<String> = ["plumber", "electrician", "construction", "mktg", "webdev", "acctfirm", "law", "cleaning", "estate", "engcons", "event", "drivsk", "staffing"]
     static func managerRentsPlace(_ s: inout GameState, companyIndex ci: Int, data: GameData) {
         let co = s.companies[ci]
-        guard co.status == .open, let mid = co.managerID, let n = s.people[mid], homeTrades.contains(co.type), !(co.value(CompanyKey.premises)["m2"].double > 0), !s.staff(of: co).isEmpty else { return }
-        let w = World(state: s, data: data)
-        guard let city = w.city(co), let P = data.catalog.tables.premises["office"] else { return }
-        let m2 = 25.0
-        let rent = w.currency(co).tidy(P.rentPerM2Year * city.rent * w.inflationIndex)
-        let deposit = rent * m2 / 12 * 3
-        guard s.cash >= deposit else { return }
-        Payments.companyPays(&s, companyID: co.id, amount: deposit, category: nil, label: "Lease deposit (3 months)")
-        s.companies[ci].set(CompanyKey.premises, .object(["kind": "office", "m2": .number(m2), "rent": .number(rent), "owned": false, "val": 0, "loan": 0, "dep": .number(deposit), "loc": 1, "lname": "Small office", "landlord": "Local landlord"]))
-        s.note("\(n.name) rented a small office of \(Int(m2)) m² for \(co.name): staff need somewhere to work.", tone: "n", companyID: co.id)
+        guard co.status == .open, let mid = co.managerID, let n = s.people[mid], homeTrades.contains(co.type), !s.premises(of: co).hasPlace, !s.staff(of: co).isEmpty,
+              let bd = data.catalog[co.type], let listing = CompanySetup.listings(for: co, bd, World(state: s, data: data)).first else { return }
+        guard CompanySetup.setPremises(&s, companyID: co.id, listing: listing, data: data) == .ok else { return }
+        s.note("\(n.name) rented a small office of \(Int(listing.squareMetres)) m² for \(co.name): staff need somewhere to work.", tone: "n", companyID: co.id)
     }
 }

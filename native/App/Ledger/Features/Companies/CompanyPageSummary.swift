@@ -36,9 +36,9 @@ struct CompanyPageSummary: ScreenSummary {
         }
         let gauge = e.tradeGauge(companyID: companyID)
         let trade = e.tradeInfo(companyID: companyID)
-        let prem = co.value("prem")
-        let kind: String? = prem["kind"].isNull ? trade?.premisesKind : prem["kind"].string
-        let m2: Double = prem["m2"].double > 0 ? prem["m2"].double : (trade?.premisesM2 ?? 0)
+        let prem = e.state.premises(of: co)
+        let kind: String? = prem.kind ?? trade?.premisesKind
+        let m2: Double = prem.squareMetres > 0 ? prem.squareMetres : (trade?.premisesM2 ?? 0)
         let status: MBStatusPill.State
         let statusText: String
         switch gauge?.status ?? .open {

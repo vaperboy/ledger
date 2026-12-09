@@ -18,6 +18,7 @@ public struct GameState: Codable, Equatable, Sendable {
     public var bills: PlayerBills
     public var loans: [Loan]
     public var holdings: Holdings
+    public var leases: [Lease]
     public var credit: Double
     public var overdraftLimit: Double
     public var companies: [Company]
@@ -64,6 +65,7 @@ public struct GameState: Codable, Equatable, Sendable {
         bills = PlayerBills(json: take("bills"))
         loans = take("loans").array.map { Loan(raw: $0.object) }
         holdings = Holdings(json: take(StateKey.holdings))
+        leases = take(StateKey.leases).array.compactMap { Lease(json: $0) }
         credit = take("credit").double
         overdraftLimit = take("overdraftLimit").double
         companies = take("cos").array.map { Company(raw: $0.object) }
@@ -109,6 +111,7 @@ public struct GameState: Codable, Equatable, Sendable {
         o["loans"] = .array(loans.map { .object($0.raw) })
         o["credit"] = .number(credit)
         if holdings.isEmpty { o[StateKey.holdings] = nil } else { o[StateKey.holdings] = holdings.json }
+        if leases.isEmpty { o[StateKey.leases] = nil } else { o[StateKey.leases] = .array(leases.map { $0.json }) }
         o["overdraftLimit"] = .number(overdraftLimit)
         o["cos"] = .array(companies.map { .object($0.raw) })
         var ppl: [String: JSONValue] = [:]

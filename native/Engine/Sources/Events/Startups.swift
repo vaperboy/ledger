@@ -41,7 +41,7 @@ public enum Startups {
         let co = s.company(f["cid"].int)
         let cash = s.cash ?? 0
         let payroll = (co.map { c in s.staff(of: c).reduce(0.0) { $0 + $1.monthlyWage * $1.partTimeShare } } ?? 0) * 12 / 52
-        let burn = payroll * 1.12 + (co.map { $0.value("prem")["rent"].double * 12 / 52 } ?? 0)
+        let burn = payroll * 1.12 + (co.map { s.premises(of: $0).weeklyRent } ?? 0)
         let status = co?.status
         let live = status?.isLive ?? false
         let exited = status == .sold && f["st"].string == "exit"

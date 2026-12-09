@@ -81,11 +81,11 @@ public extension GameEngine {
             guard let i = s.companyIndex(companyID) else { return }
             guard s.companies[i].status == .open else { r = .notOpen; return }
             if let why = PublicRules.restriction(s, companyID: companyID, change: .close) { r = .restricted(why); return }
-            let prem = s.companies[i].value(CompanyKey.premises)
-            if giveUpRent, prem["m2"].double > 0, !prem["owned"].bool {
-                _ = Payments.companyPays(&s, companyID: companyID, amount: prem["rent"].double * prem["m2"].double / 12 * 3, category: "rent", label: "Notice period")
-                if prem["dep"].double > 0 { Payments.companyReceives(&s, companyID: companyID, amount: prem["dep"].double, category: nil, label: "Lease deposit returned") }
-                s.companies[i].set(CompanyKey.premises, .null)
+            let prem = s.premises(ofBusiness: companyID)
+            if giveUpRent, prem.isRented {
+                _ = Payments.companyPays(&s, companyID: companyID, amount: PremisesLease.exitCost(s, businessID: companyID), category: "rent", label: "Notice period")
+                CompanySetup.returnDeposit(&s, companyID: companyID)
+                s.releasePremises(ofBusiness: companyID)
             }
             s.companies[i].status = .closed
             s.companies[i].set(CompanyKey.closedWeeksLeft, max(1, weeks)); s.companies[i].set("closeTot", max(1, weeks))

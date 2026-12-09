@@ -86,53 +86,6 @@ final class BillsAndLoansTests: XCTestCase {
         XCTAssertEqual(Payday.PayrollConfig(json: withArrears.json).arrears["rent"], 120)
     }
 
-    func testLandlordIsPaidWhenTenantPaysNotWeekly() throws {
-        var (e, tenant) = try cafe(seed: 31)
-        guard case .success(let landlord) = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID) else {
-            throw SetupFailure("no second company")
-        }
-        e.update { s, data, ctx in
-            let ti = s.companyIndex(tenant)!, li = s.companyIndex(landlord)!
-            s.companies[li].status = .open
-            s.companies[ti].set("prem", .object(["kind": "office", "m2": 50, "rent": 52_000, "owned": false, "val": 0, "loan": 0]))
-            s.companies[ti].set("landlord", .object(["co": .number(Double(landlord)), "pid": 999]))
-            s.bills.replaceOwed(by: s.companies[ti].id, with: [:])
-            fund(&s, tenant, 50_000_000)
-            let landlordCash = flow(s, landlord)
-            for _ in 0..<4 { CompanyCosts.rent(&s, companyIndex: ti, data: data) }
-            XCTAssertEqual(flow(s, landlord), landlordCash, accuracy: 0.5, "rent accrued, nothing received yet")
-            let owed = s.bills.owed("rent", by: s.companies[ti].id)
-            XCTAssertGreaterThan(owed, 0)
-            let tenantCash = flow(s, tenant), account = s.cash
-            let t = Payday.dayNumber(week: s.week, day: s.day)
-            _ = Payday.payBills(&s, ti, today: t, context: ctx)
-            let paid = tenantCash - flow(s, tenant)
-            XCTAssertGreaterThanOrEqual(paid, owed - 1)
-            XCTAssertEqual(flow(s, landlord) - landlordCash, owed * 0.97, accuracy: 2, "landlord gets 97 % of what was paid, in the same month")
-            XCTAssertEqual(account - s.cash, paid - (flow(s, landlord) - landlordCash), accuracy: 0.5, "the account loses only what left the group")
-        }
-        XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
-    }
-
-    func testLandlordGetsNothingWhileTenantCannotPay() throws {
-        var (e, tenant) = try cafe(seed: 32)
-        guard case .success(let landlord) = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID) else {
-            throw SetupFailure("no second company")
-        }
-        e.update { s, _, ctx in
-            let ti = s.companyIndex(tenant)!, li = s.companyIndex(landlord)!
-            s.companies[li].status = .open
-            s.companies[ti].set("landlord", .object(["co": .number(Double(landlord)), "pid": 999]))
-            drain(&s, tenant, ctx)
-            s.bills.replaceOwed(by: s.companies[ti].id, with: ["rent": 2_000_000])
-            let before = flow(s, landlord)
-            _ = Payday.payBills(&s, ti, today: Payday.dayNumber(week: s.week, day: s.day), context: ctx)
-            XCTAssertEqual(flow(s, landlord), before, accuracy: 0.5)
-            XCTAssertEqual(s.bills.owed("rent", by: s.companies[ti].id), 2_000_000, accuracy: 1)
-        }
-        XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
-    }
-
     private func addLoan(_ s: inout GameState, balance: Double = 1_000_000, securedOnAssetsOf businessID: Int? = nil) -> Int {
         var l = Loan(raw: [:])
         l.id = s.makeID(); l.kind = businessID == nil ? "cons" : "secured"; l.name = "Loan"; l.balance = balance; l.originalAmount = balance
