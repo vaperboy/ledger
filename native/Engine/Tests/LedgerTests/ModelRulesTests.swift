@@ -126,7 +126,7 @@ final class ModelRulesTests: XCTestCase {
             Failure.bankrupt(&s, companyIndex: i, reason: "cash", data: d, context: ctx)
             XCTAssertTrue(s.equipmentLeaseMonthly(of: s.companies[i].id).object.isEmpty)
             XCTAssertTrue(s.leasedEquipment(of: s.companies[i].id).object.isEmpty)
-            XCTAssertEqual(s.vehicles(of: s.companies[i].id).count, 1, "only the owned vehicle stays")
+            XCTAssertTrue(s.holdings.used(by: s.companies[i].id).isEmpty, "the creditors take the owned vehicle; nothing stays held by the failed business")
         }
     }
 

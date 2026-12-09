@@ -40,9 +40,9 @@ extension GameState {
     }
 
     private func equipmentLineRef(businessID: Int, line: String) -> AssetRef {
-        var hash: UInt64 = 14_695_981_039_346_656_037
-        for byte in line.utf8 { hash = (hash ^ UInt64(byte)) &* 1_099_511_628_211 }
-        var id = businessID << 32 | Int(hash & 0x7fff_ffff)
+        var hash = 7
+        for byte in line.utf8 { hash = (hash &* 31 &+ Int(byte)) & 0x7fff_ffff }
+        var id = businessID << 32 | hash
         while holdings.contains(AssetRef(kind: .equipment, id: id)) { id += 1 }
         return AssetRef(kind: .equipment, id: id)
     }
