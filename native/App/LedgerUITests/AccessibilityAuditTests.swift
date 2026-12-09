@@ -141,16 +141,6 @@ final class AccessibilityAuditTests: XCTestCase {
         return issue.auditType == .contrast && element.identifier.hasPrefix("states-")
     }
 
-    static func chain(_ node: any XCUIElementSnapshot, _ target: CGRect, _ path: [String]) -> [String]? {
-        let here: String = "\(node.elementType.rawValue):\(node.identifier):\(String(node.label.prefix(20)))"
-        let f: CGRect = node.frame
-        if abs(f.minX - target.minX) < 0.01 && abs(f.width - target.width) < 0.01 && abs(f.height - target.height) < 0.01 && node.children.isEmpty { return path + [here] }
-        for child in node.children {
-            if let found = chain(child, target, path + [here]) { return found }
-        }
-        return nil
-    }
-
     func line(_ issue: XCUIAccessibilityAuditIssue) -> String {
         let element = issue.element.flatMap { (e: XCUIElement) -> XCUIElement? in e.exists ? e : nil }
         let frame = element.map { NSCoder.string(for: $0.frame) } ?? ""
@@ -175,10 +165,6 @@ final class AccessibilityAuditTests: XCTestCase {
                         clipped += 1
                     } else {
                         failing.append(text)
-                        if let element = issue.element, element.exists, element.frame.height > 800, let root = try? self.app.snapshot(),
-                           let path = Self.chain(root, element.frame, []) {
-                            failing[failing.count - 1] += " path " + path.joined(separator: ">")
-                        }
                     }
                     return true
                 }
