@@ -53,7 +53,7 @@ final class PlayerMarketLeaseTests: XCTestCase {
 
     func testMissedRentCountsAndNotifiesLandlord() throws {
         let state = try rented()
-        let outcome = try LeaseActions.collectRent(state: state, leaseID: 1, today: 30, tenantFunds: 10).get()
+        let outcome = try LeaseActions.collectRent(state: state, leaseID: 1, today: 30, tenantFunds: 0).get()
         XCTAssertEqual(outcome.state.lease(1)?.missedPayments, 1)
         XCTAssertTrue(MarketFixtures.moves(outcome.effects, .rent).isEmpty)
         XCTAssertTrue(outcome.effects.contains(.notice(MarketNotice(recipient: landlord, kind: .rentMissed, listingID: nil, leaseID: 1))))
@@ -69,6 +69,28 @@ final class PlayerMarketLeaseTests: XCTestCase {
         let evicted = try LeaseActions.evict(state: state, leaseID: 1, by: landlord).get()
         XCTAssertTrue(evicted.state.leases.isEmpty)
         XCTAssertTrue(evicted.effects.contains { if case .leaseEnded(_, .evicted) = $0 { return true } else { return false } })
+    }
+
+    func testMissedRentIsCarriedAsArrearsAndPaidFirst() throws {
+        var state = try rented()
+        state = try LeaseActions.collectRent(state: state, leaseID: 1, today: 30, tenantFunds: 0).get().state
+        XCTAssertEqual(state.lease(1)?.arrears, 2000)
+        state = try LeaseActions.collectRent(state: state, leaseID: 1, today: 60, tenantFunds: 0).get().state
+        XCTAssertEqual(state.lease(1)?.arrears, 4000)
+        XCTAssertEqual(state.lease(1)?.missedPayments, 2)
+        let paid = try LeaseActions.collectRent(state: state, leaseID: 1, today: 90, tenantFunds: 7000).get()
+        XCTAssertEqual(MarketFixtures.moves(paid.effects, .rent), [MoneyMove(from: tenant, to: landlord, amount: 6000, category: .rent)])
+        XCTAssertEqual(paid.state.lease(1)?.arrears, 0)
+        XCTAssertEqual(paid.state.lease(1)?.missedPayments, 0)
+    }
+
+    func testPartialPaymentSettlesArrearsBeforeCurrentRent() throws {
+        var state = try rented()
+        state = try LeaseActions.collectRent(state: state, leaseID: 1, today: 30, tenantFunds: 0).get().state
+        let partial = try LeaseActions.collectRent(state: state, leaseID: 1, today: 60, tenantFunds: 3000).get()
+        XCTAssertEqual(partial.state.lease(1)?.arrears, 1000)
+        XCTAssertEqual(partial.state.lease(1)?.missedPayments, 2)
+        XCTAssertEqual(MarketFixtures.moves(partial.effects, .rent).first?.amount, 3000)
     }
 
     func testPaymentResetsMissedCounter() throws {

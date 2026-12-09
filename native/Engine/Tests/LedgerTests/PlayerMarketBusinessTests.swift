@@ -76,7 +76,7 @@ final class PlayerMarketBusinessTests: XCTestCase {
         let empty = ListingRequest(seller: seller, kind: .wholeBusiness, countryCode: "NO", unitPrice: 10, bundle: BusinessBundle())
         XCTAssertEqual(ListingActions.list(state: MarketState(), request: empty, today: 0, basePrice: 10), .failure(.invalidListing(.wrongAssets)))
         let (state, id) = listBusiness(bundle(), state: marketWithLease())
-        let outcome = try MarketFixtures.buy(state, id, buyer: buyer, country: "SE", distance: .far, base: 200_000).get()
+        let outcome = try MarketFixtures.buy(state, id, buyer: buyer, country: "SE", base: 200_000).get()
         XCTAssertFalse(outcome.effects.contains { if case .deliveryScheduled = $0 { return true } else { return false } })
     }
 

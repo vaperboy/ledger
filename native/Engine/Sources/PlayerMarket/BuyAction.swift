@@ -13,7 +13,7 @@ public enum BuyAction {
 
         let price = CentRounding.cents(listing.unitPrice * Double(quantity))
         let units = divisible ? quantity : max(1, listing.assets.count)
-        let quote = DeliveryPlanner.quote(kind: listing.kind, units: units, fromCountryCode: listing.countryCode, toCountryCode: request.buyerCountryCode, distance: request.distance, logistics: request.logistics, tariff: request.tariff)
+        let quote = DeliveryPlanner.quote(kind: listing.kind, units: units, fromCountryCode: listing.countryCode, toCountryCode: request.buyerCountryCode, distance: request.regions.distance(from: listing.countryCode, to: request.buyerCountryCode), logistics: request.logistics, tariff: request.tariff)
         let shipping = quote?.shippingCost ?? 0
         let needed = CentRounding.cents(price + shipping)
         guard request.buyerFunds >= needed else { return .failure(.insufficientFunds(needed: needed)) }

@@ -20,6 +20,7 @@ public struct Lease: Equatable, Codable, Sendable, Identifiable {
     public var startDay: Int
     public var nextRentDueDay: Int
     public var missedPayments: Int
+    public var arrears: Double = 0
     public var noticeGivenBy: LeaseSide?
     public var endsOnDay: Int?
 

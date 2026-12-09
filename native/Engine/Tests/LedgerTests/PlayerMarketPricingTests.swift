@@ -9,6 +9,7 @@ enum MarketFixtures {
     static let flour = GoodID(rawValue: "flour")
     static let bread = GoodID(rawValue: "bread")
     static let flourBase = 10.0
+    static let regions = RegionTable(regionByCountry: ["NO": "Europe", "SE": "Europe", "AE": "Middle East", "US": "Americas", "CA": "Americas", "JP": "Asia and Pacific"])
 
     static func goodsRequest(seller: OwnerRef = alice, country: String = "NO", quantity: Int = 100, price: Double = 10) -> ListingRequest {
         ListingRequest(seller: seller, kind: .goods, countryCode: country, good: flour, quantity: quantity, unitPrice: price)
@@ -22,8 +23,8 @@ enum MarketFixtures {
         return (outcome.state, id)
     }
 
-    static func buy(_ state: MarketState, _ id: Int, buyer: OwnerRef = bob, quantity: Int? = nil, funds: Double = 10_000_000, today: Int = 1, country: String = "NO", distance: DistanceGroup = .near, logistics: BuyerLogistics = BuyerLogistics(), base: Double = flourBase) -> Result<MarketOutcome, MarketError> {
-        BuyAction.buy(state: state, request: BuyRequest(listingID: id, buyer: buyer, quantity: quantity, buyerFunds: funds, today: today, buyerCountryCode: country, distance: distance, logistics: logistics, basePrice: base))
+    static func buy(_ state: MarketState, _ id: Int, buyer: OwnerRef = bob, quantity: Int? = nil, funds: Double = 10_000_000, today: Int = 1, country: String = "NO", logistics: BuyerLogistics = BuyerLogistics(), base: Double = flourBase) -> Result<MarketOutcome, MarketError> {
+        BuyAction.buy(state: state, request: BuyRequest(listingID: id, buyer: buyer, quantity: quantity, buyerFunds: funds, today: today, buyerCountryCode: country, regions: regions, logistics: logistics, basePrice: base))
     }
 
     static func moves(_ effects: [MarketEffect], _ category: MoneyCategory) -> [MoneyMove] {

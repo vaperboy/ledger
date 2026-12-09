@@ -16,9 +16,14 @@ public enum LeaseActions {
         guard var lease = state.lease(leaseID) else { return .failure(.leaseNotFound) }
         guard today >= lease.nextRentDueDay else { return .failure(.rentNotDue) }
         var effects: [MarketEffect] = []
-        if tenantFunds >= lease.monthlyRent {
+        let owed = CentRounding.cents(lease.arrears + lease.monthlyRent)
+        let paid = CentRounding.cents(min(max(tenantFunds, 0), owed))
+        if paid > 0 {
+            effects.append(.money(MoneyMove(from: lease.tenant, to: lease.landlord, amount: paid, category: .rent)))
+        }
+        lease.arrears = CentRounding.cents(owed - paid)
+        if lease.arrears == 0 {
             lease.missedPayments = 0
-            effects.append(.money(MoneyMove(from: lease.tenant, to: lease.landlord, amount: lease.monthlyRent, category: .rent)))
         } else {
             lease.missedPayments += 1
             effects.append(.notice(MarketNotice(recipient: lease.landlord, kind: .rentMissed, listingID: nil, leaseID: lease.id)))

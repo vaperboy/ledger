@@ -1,5 +1,6 @@
 import XCTest
 import GameCore
+import Countries
 @testable import PlayerMarket
 
 final class PlayerMarketBuyTests: XCTestCase {
@@ -62,26 +63,27 @@ final class PlayerMarketBuyTests: XCTestCase {
     }
 
     func testAbroadDeliveryDaysByDistanceGroup() throws {
-        let (state, id) = MarketFixtures.listed(MarketFixtures.goodsRequest(country: "SE", quantity: 10))
-        for (group, days) in [(DistanceGroup.near, 3), (.regional, 4), (.far, 5)] {
-            let outcome = try MarketFixtures.buy(state, id, today: 10, distance: group).get()
+        for (country, days) in [("SE", 3), ("AE", 4), ("JP", 5)] {
+            let (state, id) = MarketFixtures.listed(MarketFixtures.goodsRequest(country: country, quantity: 10))
+            let outcome = try MarketFixtures.buy(state, id, today: 10).get()
             XCTAssertEqual(deliveries(outcome).first?.arrivesOnDay, 10 + days)
         }
     }
 
     func testAbroadShippingCostScalesWithDistanceAndQuantity() throws {
         let (state, id) = MarketFixtures.listed(MarketFixtures.goodsRequest(country: "SE", quantity: 100))
-        let near = try MarketFixtures.buy(state, id, quantity: 100, distance: .near).get()
-        let far = try MarketFixtures.buy(state, id, quantity: 100, distance: .far).get()
+        let (farState, farID) = MarketFixtures.listed(MarketFixtures.goodsRequest(country: "JP", quantity: 100))
+        let near = try MarketFixtures.buy(state, id, quantity: 100).get()
+        let far = try MarketFixtures.buy(farState, farID, quantity: 100).get()
         XCTAssertEqual(MarketFixtures.moves(near.effects, .shipping).first?.amount, 100)
         XCTAssertEqual(MarketFixtures.moves(far.effects, .shipping).first?.amount, 200)
         XCTAssertEqual(MarketFixtures.moves(far.effects, .shipping).first?.from, bob)
     }
 
     func testLogisticsPresenceCutsCostAndOneDay() throws {
-        let (state, id) = MarketFixtures.listed(MarketFixtures.goodsRequest(country: "SE", quantity: 100))
+        let (state, id) = MarketFixtures.listed(MarketFixtures.goodsRequest(country: "AE", quantity: 100))
         for logistics in [BuyerLogistics(ownsTrucksInDestination: true), BuyerLogistics(ownsWarehouseInDestination: true)] {
-            let outcome = try MarketFixtures.buy(state, id, today: 10, distance: .regional, logistics: logistics).get()
+            let outcome = try MarketFixtures.buy(state, id, today: 10, logistics: logistics).get()
             XCTAssertEqual(MarketFixtures.moves(outcome.effects, .shipping).first?.amount, 105)
             XCTAssertEqual(deliveries(outcome).first?.arrivesOnDay, 13)
         }
@@ -106,7 +108,7 @@ final class PlayerMarketBuyTests: XCTestCase {
         let plot = ListingRequest(seller: alice, kind: .plot, countryCode: "SE", assets: [AssetRef(kind: .plot, id: 2)], unitPrice: 90_000)
         for (request, base) in [(building, 500_000.0), (plot, 90_000.0)] {
             let (state, id) = MarketFixtures.listed(request, base: base)
-            let outcome = try MarketFixtures.buy(state, id, country: "NO", distance: .far, base: base).get()
+            let outcome = try MarketFixtures.buy(state, id, country: "NO", base: base).get()
             XCTAssertTrue(deliveries(outcome).isEmpty)
             XCTAssertTrue(MarketFixtures.moves(outcome.effects, .shipping).isEmpty)
             XCTAssertTrue(outcome.effects.contains(.assetsTransferred(AssetsTransfer(assets: request.assets, from: alice, to: bob))))
@@ -125,5 +127,30 @@ final class PlayerMarketBuyTests: XCTestCase {
 
     private func deliveries(_ outcome: MarketOutcome) -> [Delivery] {
         outcome.effects.compactMap { if case .deliveryScheduled(let delivery) = $0 { return delivery } else { return nil } }
+    }
+}
+
+final class PlayerMarketRegionTests: XCTestCase {
+    private let table = MarketFixtures.regions
+
+    func testGroupsFollowRegions() {
+        XCTAssertEqual(table.distance(from: "NO", to: "SE"), .near)
+        XCTAssertEqual(table.distance(from: "US", to: "CA"), .near)
+        XCTAssertEqual(table.distance(from: "NO", to: "AE"), .regional)
+        XCTAssertEqual(table.distance(from: "AE", to: "NO"), .regional)
+        XCTAssertEqual(table.distance(from: "US", to: "JP"), .regional)
+        XCTAssertEqual(table.distance(from: "NO", to: "US"), .far)
+        XCTAssertEqual(table.distance(from: "NO", to: "JP"), .far)
+        XCTAssertEqual(table.distance(from: "AE", to: "JP"), .far)
+        XCTAssertEqual(table.distance(from: "AE", to: "US"), .far)
+        XCTAssertEqual(table.distance(from: "NO", to: "XX"), .far)
+    }
+
+    func testBundledCountriesProduceAllGroups() throws {
+        let book = try CountryBook.bundled()
+        let bundled = RegionTable(book: book)
+        XCTAssertEqual(bundled.regionByCountry.count, book.countries.count)
+        let groups = Set(book.countries.flatMap { a in book.countries.map { bundled.distance(from: a.code, to: $0.code) } })
+        XCTAssertEqual(groups, Set(DistanceGroup.allCases))
     }
 }
