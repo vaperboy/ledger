@@ -8,8 +8,8 @@ import Simulation
 
 final class FirstYearNoticesTests: XCTestCase {
     func testDemandRampFollowsTheCompanysAgeNotTheGameWeek() throws {
-        var e = try ChainsTests.engine()
-        let id = ChainsTests.start(&e, "cafe")
+        var e = try ScenarioTests.engine()
+        let id = ScenarioTests.start(&e, "cafe")
         e.update { s, _, _ in
             s.week = 150
             s.rest["ldr"] = .object(["done": .object(["M2": .object(["w": 0])])])
@@ -29,8 +29,8 @@ final class FirstYearNoticesTests: XCTestCase {
     }
 
     func testEachProtectionEndsWithOneInboxNotice() throws {
-        var e = try ChainsTests.engine()
-        let id = ChainsTests.start(&e, "cafe")
+        var e = try ScenarioTests.engine()
+        let id = ScenarioTests.start(&e, "cafe")
         func titles() -> [String] { e.state.inbox.map { $0.title } }
         e.update { s, d, _ in
             s.rest["ldr"] = .object([:])
@@ -51,8 +51,8 @@ final class FirstYearNoticesTests: XCTestCase {
     }
 
     func testALaterCompanyGetsItsOwnAnniversaryNotice() throws {
-        var e = try ChainsTests.engine()
-        let id = ChainsTests.start(&e, "cafe")
+        var e = try ScenarioTests.engine()
+        let id = ScenarioTests.start(&e, "cafe")
         e.update { s, d, _ in
             s.week = 200
             if let i = s.companyIndex(id) { s.companies[i].status = .open; s.companies[i].openedWeek = 148 }

@@ -29,7 +29,7 @@ public enum Franchising {
         return ((eq + pm + bd.openingCost) / 1000).rounded() * 1000
     }
 
-    public typealias Requirement = Chains.Requirement
+    public typealias Requirement = BrandPapers.Requirement
 
     public static let standardEntryFee = 150_000.0
     public static let standardRoyalty = 0.06
@@ -41,7 +41,7 @@ public enum Franchising {
         let co = s.companies[i]
         guard FranchiseBrands.isFranchisable(co.type) else { return .notFranchisable }
         if co.value(CompanyKey.franchisor)["on"].bool { return .already }
-        Chains.grantPapers(&s, i, ["trademark", "ops_manual", "fran"])
+        BrandPapers.grantPapers(&s, i, ["trademark", "ops_manual", "fran"])
         s.companies[i].set(CompanyKey.franchisor, .object(["on": 1, "fee": .number(fee), "roy": .number(royalty), "supp": .number(Double(support)), "share": 0.45, "brand": 15, "mkt": 0.02,
                                           "units": .array([]), "app": .array([]), "w0": .number(Double(s.week))]))
         return .ok

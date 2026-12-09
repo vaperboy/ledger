@@ -5,7 +5,7 @@ import Finance
 import Businesses
 
 public extension GameEngine {
-    enum RenameResult: Equatable, Sendable { case ok, tooShort, nameTaken, notEnoughCash, partOfChain, cooldown, unknown }
+    enum RenameResult: Equatable, Sendable { case ok, tooShort, nameTaken, notEnoughCash, cooldown, unknown }
     static let renameCooldownWeeks = 26
     enum CloseResult: Equatable, Sendable { case ok, unknown, notOpen, restricted(String) }
 
@@ -26,7 +26,6 @@ public extension GameEngine {
         let cost = renameCost(companyID: companyID)
         update { s, _, _ in
             guard let i = s.companyIndex(companyID) else { return }
-            if Chains.chain(s, of: s.companies[i]) != nil { r = .partOfChain; return }
             if !skipCooldown, let last = s.companies[i].value("nameLog").array.last, last["w"].int + Self.renameCooldownWeeks > s.week { r = .cooldown; return }
             if n.count < 2 || n == s.companies[i].name { r = .tooShort; return }
             if s.companies.contains(where: { $0.status.isLive && $0.id != companyID && $0.name.lowercased() == n.lowercased() }) { r = .nameTaken; return }
@@ -38,38 +37,6 @@ public extension GameEngine {
             log.append(.object(["w": .number(Double(s.week)), "from": .string(old)]))
             s.companies[i].set("nameLog", .array(log))
             s.note("\(old) is now called \(n).", companyID: companyID)
-            r = .ok
-        }
-        return r
-    }
-
-    @discardableResult mutating func renameChain(chainID: Int, to newName: String) -> RenameResult {
-        let n = newName.trimmingCharacters(in: .whitespaces)
-        var r = RenameResult.unknown
-        update { s, d, ctx in
-            guard var ch = Chains.chain(s, id: chainID) else { return }
-            if n.count < 2 || n == ch["name"].string { r = .tooShort; return }
-            if Chains.all(s).contains(where: { $0["id"].int != chainID && $0["name"].string.lowercased() == n.lowercased() }) { r = .nameTaken; return }
-            let stores = Chains.stores(s, ch)
-            func cost(_ c: Company) -> Double { jsRound(ctx.currency(c.countryCode, s).scaledPrice(40000) * c.size / 1000) * 1000 }
-            if stores.contains(where: { s.cash < cost($0) }) { r = .notEnoughCash; return }
-            let old = ch["name"].string
-            ch["name"] = .string(n)
-            var log = ch["nameLog"].array ?? []
-            log.append(.object(["w": .number(Double(s.week)), "from": .string(old)]))
-            ch["nameLog"] = .array(log)
-            var all = s.rest[StateKey.chains]?.array ?? []
-            if let k = all.firstIndex(where: { $0["id"].int == chainID }) { all[k] = ch }
-            s.rest[StateKey.chains] = .array(all)
-            for c in stores {
-                guard let i = s.companyIndex(c.id) else { continue }
-                _ = Payments.companyPays(&s, companyID: c.id, amount: cost(c), category: "oth", label: "Rebranding to \(n)")
-                s.companies[i].name = Chains.storeName(s, chain: ch, c, data: d)
-                s.companies[i].awareness = jsRound(s.companies[i].awareness * 0.75 * 10) / 10
-                s.companies[i].set(CompanyKey.hype, min(100, s.companies[i].num(CompanyKey.hype) + 12))
-                s.companies[i].reputation = jsRound((s.companies[i].reputation + (55 - s.companies[i].reputation) * 0.35) * 10) / 10
-            }
-            s.note("\(old) is now \(n). All \(stores.count) stores carry the new name.", tone: "good")
             r = .ok
         }
         return r
@@ -116,7 +83,7 @@ public extension GameEngine {
     }
 
     func windUpTerms(companyID: Int) -> WindUpTerms? {
-        guard let co = state.company(companyID), co.status.isLive, !state.isBranch(co) else { return nil }
+        guard let co = state.company(companyID), co.status.isLive else { return nil }
         return Self.windUpTerms(co, state, context)
     }
 
@@ -139,7 +106,6 @@ public extension GameEngine {
     }
 
     @discardableResult mutating func windUpCompany(companyID: Int) -> Bool {
-        if isBranch(companyID: companyID) { if case .success = closeBranch(storeID: companyID) { return true }; return false }
         var done = false
         update { s, _, ctx in
             guard let i = s.companyIndex(companyID), s.companies[i].status.isLive else { return }
@@ -192,13 +158,6 @@ public extension GameEngine {
         return r
     }
     var salesRoles: Set<String> { data.catalog.tables.salesRoles }
-
-    @discardableResult mutating func lendWorker(from: Int, to: Int, role: String) -> Bool {
-        var r = false
-        update { s, d, _ in r = Chains.lendWorker(&s, from: from, to: to, role: role, data: d) }
-        return r
-    }
-    func staffShortages(chainID: Int) -> [Chains.Shortage] { Chains.staffShortages(state, chainID: chainID, data: data) }
 
     func openComplaints(companyID: Int) -> [JSONValue] { state.company(companyID).map(Satisfaction.openComplaints) ?? [] }
 

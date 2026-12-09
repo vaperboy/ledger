@@ -12,7 +12,7 @@ final class FranchiseStandardsTests: XCTestCase {
     }
 
     private func franchisee(_ e: inout GameEngine, _ b: FranchiseBrands.Brand) -> Int {
-        let id = ChainsTests.start(&e, b.tradeID)
+        let id = ScenarioTests.start(&e, b.tradeID)
         e.update { s, d, _ in
             guard let i = s.companyIndex(id) else { return }
             s.companies[i].status = .open
@@ -25,7 +25,7 @@ final class FranchiseStandardsTests: XCTestCase {
     func testBrandsDictateTheirFormatAtGrantAcrossSeedsAndTiers() throws {
         var checked = 0, locked = 0
         for seed in [3, 11, 29, 57] {
-            var e = try ChainsTests.engine(seed: seed)
+            var e = try ScenarioTests.engine(seed: seed)
             for tier in 1...4 {
                 for b in brands(e, tier: tier) {
                     let id = franchisee(&e, b)
@@ -56,7 +56,7 @@ final class FranchiseStandardsTests: XCTestCase {
     }
 
     func testTheSameBrandAlwaysDictatesTheSameChoiceAndLocalBrandsDictateNothing() throws {
-        var e = try ChainsTests.engine()
+        var e = try ScenarioTests.engine()
         let b = try XCTUnwrap(brands(e, tier: 3, trades: ["cafe", "gym", "barber", "restaurant", "bakery"]).first)
         let bd = try XCTUnwrap(e.data.catalog[b.tradeID])
         XCTAssertEqual(FranchiseStandards.knobStandards(brand: b, trade: bd), FranchiseStandards.knobStandards(brand: b, trade: bd))
@@ -67,7 +67,7 @@ final class FranchiseStandardsTests: XCTestCase {
     }
 
     func testLocalCampaignsFollowTheAgreement() throws {
-        var e = try ChainsTests.engine()
+        var e = try ScenarioTests.engine()
         let free = franchisee(&e, try XCTUnwrap(brands(e, tier: 1).first))
         let budget = try XCTUnwrap(e.marketing.channels["flyer"]).budgets(in: e.currency(for: try XCTUnwrap(e.state.company(free)))).first { $0 > 0 }!
         XCTAssertEqual(e.setCampaign(companyID: free, channel: "tiktok", weeklyBudget: budget), .done)
@@ -81,35 +81,14 @@ final class FranchiseStandardsTests: XCTestCase {
         let c4 = franchisee(&e, b4)
         if case .refused(let why) = e.setCampaign(companyID: c4, channel: "google", weeklyBudget: budget) { XCTAssertTrue(why.contains("reserves local marketing"), why) } else { XCTFail("global brand reserves marketing") }
         XCTAssertEqual(e.setCampaign(companyID: c4, channel: "google", weeklyBudget: 0), .done)
-        let indep = ChainsTests.start(&e, "cafe")
+        let indep = ScenarioTests.start(&e, "cafe")
         XCTAssertEqual(e.setCampaign(companyID: indep, channel: "tiktok", weeklyBudget: budget), .done)
     }
 
-    func testChainBrandMarketingRespectsTheFranchiseAgreement() throws {
-        for tier in [3, 4] {
-            var e = try ChainsTests.engine()
-            let b = try XCTUnwrap(brands(e, tier: tier).first)
-            let id = franchisee(&e, b)
-            ChainsTests.season(&e, id)
-            e.update { s, _, _ in if let i = s.companyIndex(id) { s.companies[i].status = .open } }
-            var chainID = 0
-            e.update { s, _, _ in chainID = Chains.make(&s, companyID: id, name: "Mixed") ?? 0 }
-            XCTAssertNotEqual(chainID, 0)
-            e.setChainRule(chainID: chainID, rule: .marketing("heavy"))
-            ChainsTests.play(&e, days: 21)
-            let co = try XCTUnwrap(e.state.company(id))
-            for ch in co.value("mk12").array { XCTAssertNil(FranchiseStandards.campaignRefusal(co, channel: ch.string), "tier \(tier): chain bought \(ch.string)") }
-            for (ch, _) in co.value("mkt").object { XCTAssertNil(FranchiseStandards.campaignRefusal(co, channel: ch), "tier \(tier): running \(ch)") }
-            if tier == 4 { XCTAssertTrue(co.value("mk12").array.isEmpty); XCTAssertTrue(co.value("mkt").object.isEmpty) }
-            let forbidden = try XCTUnwrap(e.marketing.channels.keys.sorted().first { FranchiseStandards.campaignRefusal(co, channel: $0) != nil })
-            if case .refused(let why) = e.setCampaign(companyID: id, channel: forbidden, weeklyBudget: 20_000) { XCTAssertTrue(why.contains(b.name), why) } else { XCTFail("forbidden") }
-            XCTAssertNotNil(e.campaignPlan(companyID: id, channel: forbidden, weeklyBudget: 20_000, weeks: nil)?.blocked)
-        }
-    }
 
     func testRequiredLocalMarketingTopsUpTheBrandFundAndTheBooksBalance() throws {
         for seed in [3, 11, 29] {
-            var e = try ChainsTests.engine(seed: seed)
+            var e = try ScenarioTests.engine(seed: seed)
             let b = try XCTUnwrap(brands(e, tier: 3).first)
             let id = franchisee(&e, b)
             let share = FranchiseStandards.requiredShare(try XCTUnwrap(e.state.company(id)))
@@ -131,13 +110,13 @@ final class FranchiseStandardsTests: XCTestCase {
             XCTAssertEqual(paid(spend: 0), base + rev * share, accuracy: 1, "nothing spent locally: the whole requirement goes to the fund")
             XCTAssertEqual(paid(spend: rev * share / 2), base + rev * share / 2, accuracy: 1, "half spent: the rest goes to the fund")
             XCTAssertEqual(paid(spend: rev * share * 2), base, accuracy: 1, "requirement met: nothing extra")
-            ChainsTests.play(&e, days: 7 * 8)
+            ScenarioTests.play(&e, days: 7 * 8)
             XCTAssertTrue(Ledger.gaps(e.state).isEmpty, "\(Ledger.gaps(e.state))")
         }
     }
 
     func testManagersDoNotBreakTheAgreement() throws {
-        var e = try ChainsTests.engine()
+        var e = try ScenarioTests.engine()
         let b4 = try XCTUnwrap(brands(e, tier: 4).first)
         let id = franchisee(&e, b4)
         let co = try XCTUnwrap(e.state.company(id))

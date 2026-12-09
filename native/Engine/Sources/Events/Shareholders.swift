@@ -58,7 +58,6 @@ public enum Shareholders {
     public static func setPolicy(_ s: inout GameState, companyID: Int, policy p: String) {
         guard let i = s.companyIndex(companyID), policies.contains(p) else { return }
         s.companies[i].set(CompanyKey.dividendPolicy, p)
-        for c in s.chainStores(of: s.companies[i]) { if let k = s.companyIndex(c.id) { s.companies[k].set(CompanyKey.dividendPolicy, p) } }
     }
 
     @discardableResult
@@ -92,9 +91,7 @@ public enum Shareholders {
     static func quarter(_ s: inout GameState, _ i: Int, data: GameData, context fc: FinanceContext) {
         let co = s.companies[i]
         guard co.status == .open, !PublicRules.isListed(s, companyID: co.id) else { return }
-        let br = s.chainStores(of: co)
-        if br.count >= 2 && br[0].id != co.id { return }
-        let pol = policy(co), pr = br.count >= 2 ? br.reduce(0) { $0 + quarterProfit($1) } : quarterProfit(co)
+        let pol = policy(co), pr = quarterProfit(co)
         var paid = 0.0
         if (payout[pol] ?? 0) > 0 && pr > 0 {
             let amt = (pr * payout[pol]! / 1000).rounded() * 1000

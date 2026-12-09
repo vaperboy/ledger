@@ -6,6 +6,25 @@ extension GameState {
         return holdings.used(by: businessID, kind: .employmentContract).filter { $0.owner == playerOwner }
     }
 
+    func staffContractRecords(ofBusiness businessID: Int) -> [HoldingRecord] { contracts(ofBusiness: businessID) }
+
+    public func staff(ofBusiness businessID: Int, atBuilding building: AssetRef) -> [StaffMember] {
+        staff(ofBusiness: businessID).filter { $0.locationBuildingID == building.id }
+    }
+
+    public func staffWithoutLocation(ofBusiness businessID: Int) -> [StaffMember] {
+        staff(ofBusiness: businessID).filter { $0.locationBuildingID == nil }
+    }
+
+    public mutating func assignStaff(personID: Int, toBuilding building: AssetRef?) {
+        let ref = AssetRef(kind: .employmentContract, id: personID)
+        guard let r = holdings.record(ref), let businessID = r.usedBy else { return }
+        if let building, holdings.record(building)?.usedBy != businessID { return }
+        var m = member(r)
+        m.locationBuildingID = building?.id
+        writeContract(m, businessID: businessID)
+    }
+
     private func member(_ record: HoldingRecord) -> StaffMember { StaffMember(raw: record.detail) }
 
     public func staff(ofBusiness businessID: Int) -> [StaffMember] {

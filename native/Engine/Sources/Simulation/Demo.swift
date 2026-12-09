@@ -59,7 +59,6 @@ public extension GameEngine {
         var missing: [String] = []
         let city = state.player.cityID
         if let cafe = state.companies.first(where: { $0.type == "cafe" })?.id {
-            if startChain(companyID: cafe, name: "Alex Coffee") == nil { missing.append("chain") }
             let terms = VolumeContracts.Terms(name: "Office coffee", customer: "Northgate Offices", units: 3, discount: 0.1, weeks: 13, paymentWeeks: 4, reliability: 0.95)
             if signContract(companyID: cafe, terms: terms) == nil { missing.append("contract") }
         } else {

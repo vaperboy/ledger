@@ -54,7 +54,7 @@ public enum Ambitions {
         func c100(_ c: Company) -> Double { c.ownership == 0 ? 100 : c.ownership }
         var jobs: Double { Double(s.allStaffContracts.count) }
         var nw: Double { Valuation.netWorth(s, trades: data.catalog).total }
-        var links: Double { Double(IntercompanySupply.links(s).count) }
+        var links: Double { Double(AccountSupply.links(s).count) }
         var fams: Double { Double(Set(live.compactMap { data.catalog[$0.type]?.family }).count) }
         var prodOwn: Bool { live.contains { ["prod", "project"].contains(data.catalog[$0.type]?.family ?? "") } }
         var full: Double { Double(live.filter { c100($0) >= 99.9 && ebit($0) > 0 }.count) }

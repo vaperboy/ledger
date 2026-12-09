@@ -118,7 +118,7 @@ extension GameEngine {
 
 extension GameStore {
     func openHiring() {
-        let posts = (engine?.teamOverview().vacancies ?? []).filter { $0.companyID != nil && $0.scope != "chain" }
+        let posts = (engine?.teamOverview().vacancies ?? []).filter { $0.companyID != nil }
         if let id = (posts.first(where: { $0.needed }) ?? posts.first)?.companyID {
             push(.companyAt(id, .staff))
         } else if let id = engine?.state.companies.first(where: { $0.status.isLive })?.id {

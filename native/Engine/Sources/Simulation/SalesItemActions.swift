@@ -122,23 +122,4 @@ public extension GameEngine {
         }
         return addSalesItem(companyID: companyID, name: o.name, isService: o.isService)
     }
-
-    @discardableResult
-    mutating func setItemListedForGroup(companyID: Int, itemID: String, listed: Bool) -> SettingResult {
-        let data = self.data
-        return applySetting(refuse: { SalesItems.refusal($0, companyID: companyID, itemID: itemID, data: data) }, probe: { $0.companySnapshot(companyID) }) { s, d, _ in
-            SalesItems.setListed(&s, companyID: companyID, itemID: itemID, listed: listed, data: d)
-        }
-    }
-
-    func ownCompanyListings(forBuyer companyID: Int) -> [OwnListing] { OwnListings.listings(state, buyer: companyID, data: data) }
-
-    @discardableResult
-    mutating func buyFromOwnCompany(buyer: Int, seller: Int, itemID: String, quantity: Int) -> SettingResult {
-        var why: String?
-        let before = state.cash
-        update { s, d, _ in why = OwnListings.buy(&s, buyer: buyer, seller: seller, itemID: itemID, quantity: quantity, data: d) }
-        if let why { return .refused(why) }
-        return state.cash == before ? .unchanged : .applied
-    }
 }

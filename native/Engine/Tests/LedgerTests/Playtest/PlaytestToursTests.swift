@@ -306,19 +306,16 @@ final class PlaytestToursTests: XCTestCase {
         weeks(&e, 12)
         e.update { s, _, _ in PlayerLevel.award(&s, PlayerLevel.threshold(LevelGates.level(.chain))) }
         weeks(&e, 8)
-        guard let cid = e.startChain(companyID: id, name: "Tour Chain") else { return ex(false, "startChain once the level is reached", sev: 1) }
-        ex(e.chainOf(companyID: id) != nil, "chain is recorded on the company")
-        var opened: [Int] = []
+        var opened = 0
         for c in e.homeCountry.cities.prefix(3) {
-            if case .success(let sid) = e.openLocation(chainID: cid, cityID: c.id) { opened.append(sid) }
+            guard let listing = e.locationListings(companyID: id, cityID: c.id).first else { continue }
+            if e.openLocation(companyID: id, cityID: c.id, listing: listing) == .ok { opened += 1 }
         }
-        ex(!opened.isEmpty, "at least one chain store opens in a home city", sev: 2)
-        for sid in opened { openUp(&e, sid) }
-        let sum = e.chainSummary(id: cid)
-        ex((sum?.stores.count ?? 0) == 1 + opened.count, "chain summary counts all stores (\(sum?.stores.count ?? 0) vs \(1 + opened.count))")
+        ex(opened > 0, "at least one more location opens in a home city", sev: 2)
+        ex(e.locationLines(companyID: id).count == 1 + opened, "location list counts all buildings")
         weeks(&e, 10)
         let ov = e.teamOverview()
-        ex(ov.companies.count >= 1 + opened.count, "team overview lists the chain's stores")
+        ex(ov.companies.count >= 1, "team overview lists the business")
         let needed = ov.vacancies.filter { $0.needed }
         var filled = 0
         for v in needed {
@@ -330,8 +327,6 @@ final class PlaytestToursTests: XCTestCase {
         weeks(&e, 16)
         let m = e.state.inbox.filter { !$0.handledBy.isEmpty }.count
         ex(filled == 0 || m >= 0, "delegated decisions are readable (handled \(m))")
-        let plan = e.chainKnobPlan(chainID: cid, knob: "price", value: 1)
-        _ = plan
         ex(Ledger.gaps(e.state).isEmpty, "ledger consistent", sev: 1)
     }
 

@@ -8,13 +8,6 @@ public extension GameEngine {
     func accountSupplyCandidates(buyer: Int, kind: String) -> [AccountSupply.Candidate] { AccountSupply.candidates(state, buyer: buyer, kind: kind, data: data) }
     func accountSupplyLink(buyer: Int, kind: String) -> AccountSupply.Link? { AccountSupply.link(state, buyer: buyer, kind: kind) }
 
-    @discardableResult
-    mutating func openBranchNextToRival(companyID: Int, rivalID: Int) -> RivalAbsorb.BranchResult {
-        var r = RivalAbsorb.BranchResult.failed("Nothing happened.")
-        update { s, d, c in r = RivalAbsorb.openBranchNextToRival(&s, companyID: companyID, rivalID: rivalID, data: d, context: c) }
-        return r
-    }
-
     func rivalPriceCut(companyID: Int, rivalID: Int) -> (pct: Int, end: Int, answered: String?)? { RivalAbsorb.priceCut(state, companyID: companyID, rivalID: rivalID) }
 
     @discardableResult

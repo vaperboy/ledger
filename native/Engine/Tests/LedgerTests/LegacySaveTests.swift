@@ -20,8 +20,8 @@ final class LegacySaveTests: XCTestCase {
     }
 
     func testCompanyMoneyInAnOldSaveIsNotPaidIntoYourAccount() throws {
-        var e = try ChainsTests.engine("UK")
-        _ = ChainsTests.start(&e, "cafe")
+        var e = try ScenarioTests.engine("UK")
+        _ = ScenarioTests.start(&e, "cafe")
         let own = e.state.cash
         let loaded = try oldSave(e) { o in editCompany(&o, at: 0) { $0["cash"] = .number(7_000) } }
         XCTAssertEqual(loaded.cash, own, accuracy: 0.01, "a company has no cash of its own: the old figure is dropped, not converted")
@@ -30,8 +30,8 @@ final class LegacySaveTests: XCTestCase {
     }
 
     func testAnOldSaveWithItsOwnPoolEntryAndSavingsKeepsOnlyTheSavingsMoney() throws {
-        var e = try ChainsTests.engine("UK")
-        _ = ChainsTests.start(&e, "cafe")
+        var e = try ScenarioTests.engine("UK")
+        _ = ScenarioTests.start(&e, "cafe")
         let own = e.state.cash
         var o = try JSONDecoder().decode([String: JSONValue].self, from: JSONEncoder().encode(e.state))
         o["pool"] = .object(["acc": .array([])])
@@ -44,7 +44,7 @@ final class LegacySaveTests: XCTestCase {
     }
 
     func testAnOldSaveGetsItsMoneyBackFromTheInventedStartups() throws {
-        let e = try ChainsTests.engine("UK")
+        let e = try ScenarioTests.engine("UK")
         let own = e.state.cash
         let loaded = try oldSave(e) { o in
             o["startups"] = .array([
@@ -60,8 +60,8 @@ final class LegacySaveTests: XCTestCase {
     }
 
     func testAnOldHoldingCompanyDisappearsAndItsStakesComeBackToYou() throws {
-        var e = try ChainsTests.engine("UK")
-        let id = ChainsTests.start(&e, "cafe")
+        var e = try ScenarioTests.engine("UK")
+        let id = ScenarioTests.start(&e, "cafe")
         let own = e.state.cash
         let quote = e.state.rest["fundPx"]?["idx"] ?? .null
         let unit = quote.isNull ? 100 : quote.double
@@ -93,7 +93,7 @@ final class LegacySaveTests: XCTestCase {
     }
 
     func testAnOldFinanceManagerInTheMainOfficeIsLetGo() throws {
-        let e = try ChainsTests.engine("UK")
+        let e = try ScenarioTests.engine("UK")
         let loaded = try oldSave(e) { o in
             o["office"] = .object(["tier": "home", "since": 0])
             let owner = "p:" + e.state.player.name

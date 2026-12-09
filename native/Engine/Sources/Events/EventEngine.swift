@@ -75,13 +75,6 @@ public enum EventEngine {
             if e.tone == "bad" { p *= FairRules.eventRamp(data.balance, week: s.week) }
             if !(p > 0) { p = 0 }
             if p <= 0 || !s.random.chance(p) { continue }
-            if Sourcing.shields(s, companyID: co.id, eventID: id) {
-                if e.tone == "bad" {
-                    Threat.survived(&s, companyID: co.id, text: "supplier trouble at \(co.name) never reached it: its own supply chain absorbed it.")
-                    s.addMessage(from: co.name, title: "Supplier trouble did not reach \(co.name)", body: "Its own supply chain absorbed it. Nothing needs doing.", companyID: co.id, tone: "good")
-                }
-                continue
-            }
             if !e.options.isEmpty && s.companies[i].value(CompanyKey.flags)["evCool"].double > 0 { continue }
             if !e.options.isEmpty && !decisionRoom(s) { continue }
             if e.tone == "bad" && !takeBadSlot(&s, companyID: co.id, eventID: id) { continue }

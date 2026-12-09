@@ -15,9 +15,7 @@ public struct TeamOverview: Sendable {
         public var authority: Int
         public var staff: Int
         public var monthlyWages: Double
-        public var chainID: Int?
         public var issues: Int
-        public var chainName: String?
         public var score: Int?
         public var managerQuality: Double?
         public var managerLeaving: Bool
@@ -30,7 +28,6 @@ public struct TeamOverview: Sendable {
         public var place: String
         public var detail: String
         public var companyID: Int?
-        public var chainID: Int?
         public var needed: Bool
         public var employer: String = ""
         public var post: String = ""
@@ -45,7 +42,6 @@ public struct TeamOverview: Sendable {
         public var employer: String
         public var monthlyWage: Double
         public var companyID: Int?
-        public var chainID: Int?
         public var personID: Int? = nil
     }
 
@@ -60,7 +56,6 @@ public struct TeamOverview: Sendable {
         public var id: String
         public var kind: Kind
         public var companyID: Int?
-        public var chainID: Int?
         public var messageID: Int?
         public var title: String
         public var detail: String
@@ -91,17 +86,15 @@ public extension GameEngine {
         var vacancies: [TeamOverview.Vacancy] = []
         var cards: [Headquarters.Scorecard] = []
         var members: [TeamOverview.Member] = []
-        let chains = s.rest[StateKey.chains]?.array ?? []
 
         for co in s.companies where co.status.isLive {
             let trade = data.catalog[co.type]
             let runner = co.managerID.flatMap { s.people[$0]?.name } ?? TeamOverview.you
             let delegated = co.managerID != nil
             let wages = state.staff(of: co).reduce(0) { $0 + $1.monthlyWage } + (co.managerID != nil ? state.managerWage(ofBusiness: co.id) : 0)
-            let chainID = co.value(CompanyKey.chain).isNull ? nil : co.value(CompanyKey.chain).int
             var mine: [TeamOverview.Issue] = []
             func add(_ kind: TeamOverview.Issue.Kind, _ title: String, _ detail: String, _ sev: Int, by: String, msg: Int? = nil) {
-                mine.append(.init(id: "\(kind.rawValue)-\(co.id)-\(msg ?? 0)", kind: kind, companyID: co.id, chainID: chainID, messageID: msg,
+                mine.append(.init(id: "\(kind.rawValue)-\(co.id)-\(msg ?? 0)", kind: kind, companyID: co.id, messageID: msg,
                                   title: title, detail: detail, severity: sev, handledBy: by))
             }
 
@@ -133,18 +126,16 @@ public extension GameEngine {
             if tired > 0 { add(.tired, "\(tired) worn out at \(co.name)", "Long hours raise mistakes and resignations.", 1, by: staffBoss) }
 
             for m in s.inbox where m.status == "open" && m.companyID == co.id {
-                mine.append(.init(id: "decision-\(m.id)", kind: .decision, companyID: co.id, chainID: chainID, messageID: m.id,
+                mine.append(.init(id: "decision-\(m.id)", kind: .decision, companyID: co.id, messageID: m.id,
                                   title: m.title, detail: m.from, severity: 3, handledBy: TeamOverview.you, beyondAuthority: TeamOverview.escalations.contains(m.actionID)))
             }
 
             let card = co.managerID == nil ? nil : Headquarters.review(s, companyID: co.id)
             if let card { cards.append(card) }
-            let chainName: String? = chainID.flatMap { cid in chains.first { $0["id"].int == cid } }.map { $0["name"].string.isEmpty ? "Your chain" : $0["name"].string }
             lines.append(.init(id: co.id, name: co.name, managedBy: runner, managerTitle: co.managerID == nil ? nil : ManagerModel.managerTitle(co, data: data),
                                delegated: delegated, authority: co.managerID == nil ? -1 : ManagerModel.budget(of: co).rawValue,
-                               staff: state.staff(of: co).count, monthlyWages: wages, chainID: chainID,
+                               staff: state.staff(of: co).count, monthlyWages: wages,
                                issues: mine.filter { $0.needsOwner }.count,
-                               chainName: chainName,
                                score: card?.score,
                                managerQuality: co.managerID == nil ? nil : trade.map { ManagerModel.quality(co, $0, people: s.people) },
                                managerLeaving: co.managerID != nil && !co.value(CompanyKey.managerNotice).isNull))
@@ -154,12 +145,12 @@ public extension GameEngine {
                 let title = trade.map { ManagerModel.title($0) } ?? "Manager"
                 if co.managerID == nil && !someoneRunsIt && !state.staff(of: co).isEmpty {
                     var v = TeamOverview.Vacancy(id: "mgr-\(co.id)", title: title, scope: "store", place: co.name,
-                                                 detail: "No one runs it day to day.", companyID: co.id, chainID: chainID, needed: true, employer: co.name)
+                                                 detail: "No one runs it day to day.", companyID: co.id, needed: true, employer: co.name)
                     v.post = "mgr"
                     vacancies.append(v)
                 } else if co.managerID != nil && !co.value(CompanyKey.managerNotice).isNull {
                     var v = TeamOverview.Vacancy(id: "mgr-\(co.id)", title: title, scope: "store", place: co.name,
-                                                 detail: "The manager is working their notice; a successor hired now can hand over.", companyID: co.id, chainID: chainID, needed: true, employer: co.name)
+                                                 detail: "The manager is working their notice; a successor hired now can hand over.", companyID: co.id, needed: true, employer: co.name)
                     v.post = "mgr"
                     vacancies.append(v)
                 }
@@ -172,17 +163,17 @@ public extension GameEngine {
             let roles = Headquarters.roles(data)
             for x in Headquarters.staff(s) where s.people[x["id"].int] != nil {
                 members.append(.init(id: "hq-\(x["id"].int)", name: x["name"].string, role: roles.first { $0.id == x["role"].string }?.title ?? x["role"].string, scope: "group",
-                                     employer: groupEmployer, monthlyWage: x["wage"].double, companyID: nil, chainID: nil, personID: x["id"].int))
+                                     employer: groupEmployer, monthlyWage: x["wage"].double, companyID: nil, personID: x["id"].int))
             }
             for r in roles where Headquarters.room(s, role: r.id, data: data) == .ok {
-                var v = TeamOverview.Vacancy(id: "hq-\(r.id)", title: r.title, scope: "group", place: "Your group office", detail: r.text, companyID: nil, chainID: nil, needed: false, employer: groupEmployer)
+                var v = TeamOverview.Vacancy(id: "hq-\(r.id)", title: r.title, scope: "group", place: "Your group office", detail: r.text, companyID: nil, needed: false, employer: groupEmployer)
                 v.post = "hq"; v.key = r.id
                 vacancies.append(v)
             }
         }
 
         for m in s.inbox where m.status == "open" && (m.companyID == 0 || s.company(m.companyID) == nil) {
-            issues.append(.init(id: "decision-\(m.id)", kind: .decision, companyID: nil, chainID: nil, messageID: m.id, title: m.title, detail: m.from, severity: 3,
+            issues.append(.init(id: "decision-\(m.id)", kind: .decision, companyID: nil, messageID: m.id, title: m.title, detail: m.from, severity: 3,
                                 handledBy: TeamOverview.you, beyondAuthority: TeamOverview.escalations.contains(m.actionID)))
         }
 

@@ -203,7 +203,7 @@ public extension GameEngine {
         add(.company, "ownership", "own", "Ownership", "You hold \(Int(saturating: co.ownership.rounded()))%" + (holders.isEmpty ? "" : "; others: " + holders.map { "\($0["name"].string) \(Int(saturating: $0["pct"].double.rounded()))%" }.joined(separator: ", ")), "Current")
         if co.shareCapital > 0 { add(.company, "ownership", "capital", "Share capital", legal["shares"]["count"].isNull ? "" : "\(Int(legal["shares"]["count"].double)) shares", "Paid in", amount: co.shareCapital) }
         let w = World(state: state, data: data)
-        for (id, d) in co.value(CompanyKey.documents).object.sorted(by: { $0.key < $1.key }) where !["chain", "fran", "trademark", "ops_manual"].contains(id) {
+        for (id, d) in co.value(CompanyKey.documents).object.sorted(by: { $0.key < $1.key }) where !["fran", "trademark", "ops_manual"].contains(id) {
             guard let def = Documents.definition(id, country: country, tables: data.catalog.tables) else { continue }
             let st = d["st"].string
             let isTax = id == "tax"
@@ -229,7 +229,8 @@ public extension GameEngine {
         for r in Receipts.rows(co) {
             add(.contracts, "receipt", "rcpt-" + r.number, r.title, r.detail + " \u{00B7} " + r.number, "Paid", week: r.week, amount: r.amount)
         }
-        if !co.value(CompanyKey.chain).isNull { add(.contracts, "chain", "chain", "Chain membership", "Store of a chain", "Active") }
+        let places = state.locationCount(ofBusiness: companyID)
+        if places >= 2 { add(.contracts, "chain", "locations", "Locations", "\(places) buildings used by this business", "Active") }
         if co.value(CompanyKey.franchisor)["on"].bool { add(.contracts, "chain", "franchise", "Franchise", "Franchise agreements held by this company", "Active") }
         if let cover = coverageOverview(companyID: companyID) {
             let cur = currency(for: co)
@@ -239,14 +240,14 @@ public extension GameEngine {
                 add(.insurance, "insurance", "ins-" + p.id, p.name, who + cur.short(p.weeklyPremium) + " a week" + number, "In force", amount: p.weeklyPremium)
             }
         }
-        for id in ["trademark", "ops_manual", "chain", "fran"] {
+        for id in ["trademark", "ops_manual", "fran"] {
             let d = co.value(CompanyKey.documents)[id]
             guard !d.isNull, let def = Documents.definition(id, country: country, tables: data.catalog.tables) else { continue }
             let st = d["st"].string
             let status: String = st == "ok" ? "Approved" : (st == "applied" ? "Under review" : (st.isEmpty ? "Not applied" : st.capitalized))
             var detail: String = def.issuer
             if st == "applied" { detail += " \u{00B7} decision due " + GameCalendar.dateString(week: d["done"].int) }
-            add(.applications, "chain", "app-" + id, ["trademark": "Trademark registration", "ops_manual": "Operations manual", "chain": "Chain registration"][id] ?? "Franchise disclosure document", detail, status, week: d["w0"].isNull ? nil : d["w0"].int)
+            add(.applications, "chain", "app-" + id, ["trademark": "Trademark registration", "ops_manual": "Operations manual"][id] ?? "Franchise disclosure document", detail, status, week: d["w0"].isNull ? nil : d["w0"].int)
         }
         if let apps = state.rest[StateKey.franchiseApplications]?.object, !apps.isEmpty {
             let world = World(state: state, data: data)

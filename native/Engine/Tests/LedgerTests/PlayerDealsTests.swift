@@ -8,8 +8,8 @@ import Simulation
 
 final class PlayerDealsTests: XCTestCase {
     private func franchisor() throws -> (GameEngine, Int) {
-        var e = try ChainsTests.engine("UK", seed: 4242)
-        let id = ChainsTests.start(&e, "cafe", name: "Corner Cafe")
+        var e = try ScenarioTests.engine("UK", seed: 4242)
+        let id = ScenarioTests.start(&e, "cafe", name: "Corner Cafe")
         e.update { s, _, _ in
             guard let i = s.companyIndex(id) else { return }
             s.companies[i].status = .open
@@ -50,8 +50,8 @@ final class PlayerDealsTests: XCTestCase {
     }
 
     func testAnUnlaunchedFranchiseCannotBeOpenedOrClosed() throws {
-        var e = try ChainsTests.engine("UK", seed: 4243)
-        let id = ChainsTests.start(&e, "cafe")
+        var e = try ScenarioTests.engine("UK", seed: 4243)
+        let id = ScenarioTests.start(&e, "cafe")
         XCTAssertFalse(e.setFranchiseApplications(companyID: id, open: false))
         XCTAssertFalse(e.franchiseApplicationsOpen(companyID: id))
         XCTAssertNil(e.franchiseListing(companyID: id, ownerID: "me", ownerName: "Me", profileCode: "P1", linkKey: "me"))
@@ -137,7 +137,7 @@ final class PlayerDealsTests: XCTestCase {
     }
 
     func testTheSellerAcceptsCountersOrRefuses() throws {
-        let e = try ChainsTests.engine("UK", seed: 1)
+        let e = try ScenarioTests.engine("UK", seed: 1)
         let l = asked(forSale(e))
         let v = PlayerDeals.value(l)
         XCTAssertGreaterThan(v, 0)
@@ -154,7 +154,7 @@ final class PlayerDealsTests: XCTestCase {
     }
 
     func testBuyingACompanyOpensItAndPaysTheSeller() throws {
-        var e = try ChainsTests.engine("UK", seed: 7)
+        var e = try ScenarioTests.engine("UK", seed: 7)
         let l = asked(forSale(e))
         let before = e.state.companies.count
         let cash = Payments.liquid(e.state)
@@ -172,7 +172,7 @@ final class PlayerDealsTests: XCTestCase {
     }
 
     func testBuyingIsRefusedForLinkedAccountsEndedListingsAndLowOffers() throws {
-        var e = try ChainsTests.engine("UK", seed: 8)
+        var e = try ScenarioTests.engine("UK", seed: 8)
         let l = asked(forSale(e))
         let before = e.state.companies.count
         XCTAssertEqual(e.buyPlayerCompany(l, price: l.askPrice, buyerLinkKeys: ["key-seller"]), .notAllowed("Not available: linked account"))

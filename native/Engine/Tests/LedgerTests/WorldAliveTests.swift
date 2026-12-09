@@ -15,8 +15,8 @@ final class WorldAliveTests: XCTestCase {
     }
 
     private func engine(trade: String = "grocery") throws -> (GameEngine, Int) {
-        var e = try ChainsTests.engine("UK", seed: 777)
-        let id = ChainsTests.start(&e, trade)
+        var e = try ScenarioTests.engine("UK", seed: 777)
+        let id = ScenarioTests.start(&e, trade)
         e.update { s, _, _ in
             guard let i = s.companyIndex(id) else { return }
             s.companies[i].status = .open
@@ -77,8 +77,8 @@ final class WorldAliveTests: XCTestCase {
     }
 
     func testSettlingWithAFriendTakesTheLoyaltyDiscountOnBothSides() throws {
-        var e = try ChainsTests.engine("UK", seed: 31)
-        let seller = ChainsTests.start(&e, "bakery"), buyer = ChainsTests.start(&e, "grocery")
+        var e = try ScenarioTests.engine("UK", seed: 31)
+        let seller = ScenarioTests.start(&e, "bakery"), buyer = ScenarioTests.start(&e, "grocery")
         var plain: Double?, friend: Double?
         e.update { s, _, _ in
             for id in [seller, buyer] { if let i = s.companyIndex(id) { s.companies[i].status = .open } }
@@ -183,8 +183,8 @@ final class WorldAliveTests: XCTestCase {
     }
 
     func testTheCityShareReachesTheDemandModelAndCountsOwnOutlets() throws {
-        var e = try ChainsTests.engine("UK", seed: 777)
-        let first = ChainsTests.start(&e, "cafe"), second = ChainsTests.start(&e, "cafe")
+        var e = try ScenarioTests.engine("UK", seed: 777)
+        let first = ScenarioTests.start(&e, "cafe"), second = ScenarioTests.start(&e, "cafe")
         e.update { s, _, _ in for id in [first, second] { if let i = s.companyIndex(id) { s.companies[i].status = .open } } }
         market(&e, first, rivals: 2)
         e.update { s, _, _ in

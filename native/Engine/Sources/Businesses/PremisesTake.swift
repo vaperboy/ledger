@@ -7,28 +7,34 @@ extension CompanySetup {
     public static let leaseTermMonths = 12
     static let purchaseDownShare = 0.35
 
-    public static func setPremises(_ s: inout GameState, companyID: Int, listing lst: Listing?, buy: Bool = false, data: GameData) -> PremisesResult {
+    public static func setPremises(_ s: inout GameState, companyID: Int, listing lst: Listing?, buy: Bool = false, data: GameData, additionalLocationIn locationCityID: String? = nil) -> PremisesResult {
         guard let i = s.companyIndex(companyID), let bd = data.catalog[s.companies[i].type], let kind0 = bd.premisesKind,
               case let kind = (PremisesExtras.isHomeTrade(bd) && lst != nil) ? PremisesExtras.placeKind(bd) : kind0,
               data.catalog.tables.premises[kind] != nil else { return .bad }
+        let additional = locationCityID != nil
+        var probe = s.companies[i]
+        if let locationCityID { probe.cityID = locationCityID }
+        if additional && (kind == "home" || kind == "none") { return .bad }
         if kind == "home" || kind == "none" {
             returnDeposit(&s, companyID: companyID)
             s.releasePremises(ofBusiness: companyID)
             return .ok
         }
         let w = World(state: s, data: data)
-        guard let lst, let t0 = premisesTerms(s.companies[i], lst, data: data, world: w),
-              let record = s.holdings.record(lst.building) ?? offeredBuildings(for: s.companies[i], bd, w).first(where: { $0.ref == lst.building }), record.usedBy == nil, record.owner != s.playerOwner, s.lease(on: record.ref) == nil else { return .bad }
+        guard let lst, let t0 = premisesTerms(probe, lst, data: data, world: w),
+              let record = s.holdings.record(lst.building) ?? offeredBuildings(for: probe, bd, w).first(where: { $0.ref == lst.building }), record.usedBy == nil, record.owner != s.playerOwner, s.lease(on: record.ref) == nil else { return .bad }
         let old = s.premises(ofBusiness: companyID)
-        let refund = old.hasPlace && !old.owned ? old.deposit : 0
+        let refund = !additional && old.hasPlace && !old.owned ? old.deposit : 0
         let co = s.companies[i]
         let franchiseBuilding = !buy && co.value(CompanyKey.franchisee)["bld"].bool
         var t = t0
         if franchiseBuilding { t.rentPerM2Year *= 0.85; t.monthlyRent *= 0.85; t.deposit = 0 }
         if s.cash + refund < (buy ? t.downPayment : t.deposit) + t.fitOut { return .notEnoughCash }
         if buy, !LoanChecks.approves(s, amount: t.purchasePrice - t.downPayment, security: t.purchasePrice - t.downPayment, data: data) { return .bad }
-        returnDeposit(&s, companyID: companyID)
-        s.releasePremises(ofBusiness: companyID)
+        if !additional {
+            returnDeposit(&s, companyID: companyID)
+            s.releasePremises(ofBusiness: companyID)
+        }
         if !s.holdings.contains(record.ref) { try? s.holdings.add(record) }
         if buy {
             Payments.companyPays(&s, companyID: companyID, amount: t.downPayment, category: nil, label: "Premises purchase (equity)")
@@ -47,11 +53,12 @@ extension CompanySetup {
             docs["lease_agreement"] = .object(["st": "ok", "done": .number(Double(s.week)), "ok": .number(Double(s.week))])
             s.companies[i].set(CompanyKey.documents, docs)
         }
-        s.useBuilding(record.ref, forBusiness: companyID)
+        if additional { s.addLocation(record.ref, toBusiness: companyID) } else { s.useBuilding(record.ref, forBusiness: companyID) }
         if t.fitOut > 0 {
             Payments.companyPays(&s, companyID: companyID, amount: t.fitOut, category: nil, label: "Fit-out of premises")
             var eq = s.equipmentRecords(of: companyID)
-            eq["fit"] = .object(["n": 1, "cond": 1, "bv": .number(t.fitOut), "cost": .number(t.fitOut), "used": 0, "age": 0, "life": 10])
+            let earlier = additional ? eq["fit"] : .null
+            eq["fit"] = .object(["n": .number(earlier["n"].double + 1), "cond": 1, "bv": .number(earlier["bv"].double + t.fitOut), "cost": .number(earlier["cost"].double + t.fitOut), "used": 0, "age": 0, "life": 10])
             s.setEquipmentRecords(eq, for: companyID)
         }
         return .ok

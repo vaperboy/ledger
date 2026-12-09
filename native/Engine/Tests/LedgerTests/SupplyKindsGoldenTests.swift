@@ -4,7 +4,7 @@ import Businesses
 
 final class SupplyKindsGoldenTests: XCTestCase {
     static func snapshot() -> JSONValue {
-        .array(IntercompanySupply.kinds.map { k in
+        .array(SupplyKinds.kinds.map { k in
             .object(["id": .string(k.id), "name": .string(k.name), "suppliers": .array(k.suppliers.map { .string($0) }), "local": .bool(k.local),
                      "category": .string(k.category), "noCapacity": .bool(k.noCapacity), "delivered": .bool(k.delivered),
                      "buyers": .object(k.buyers.mapValues { .number($0) })])
@@ -14,7 +14,7 @@ final class SupplyKindsGoldenTests: XCTestCase {
     func testKindsAreExactlyTheGoldenList() throws {
         let golden = try Golden.load("supply_kinds")
         XCTAssertEqual(Self.snapshot(), golden)
-        XCTAssertEqual(IntercompanySupply.kinds.count, golden.array.count)
-        XCTAssertEqual(IntercompanySupply.kinds.map(\.id), golden.array.map { $0["id"].string }, "order is part of the behaviour (first matching supplier kind wins)")
+        XCTAssertEqual(SupplyKinds.kinds.count, golden.array.count)
+        XCTAssertEqual(SupplyKinds.kinds.map(\.id), golden.array.map { $0["id"].string }, "order is part of the behaviour (first matching supplier kind wins)")
     }
 }

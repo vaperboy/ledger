@@ -23,16 +23,14 @@ struct SalesSummary: ScreenSummary {
     var caption: String
     var marketing: Double
     var supportsAddons: Bool
-    var canList: Bool
     var service: Bool
     var hasDesk: Bool
     var items: [ItemRowSummary]
 
-    private static let listingTrades: Set<String> = ["webdev", "gamestudio", "startup", "mktg", "furniture", "factory", "hardware", "electrician", "plumber", "handy"]
 
     static func make(_ e: GameEngine, companyID: Int) -> SalesSummary {
         guard let co = e.state.company(companyID) else {
-            return SalesSummary(week: 0, revenue: [], caption: "", marketing: 0, supportsAddons: false, canList: false, service: false, hasDesk: false, items: [])
+            return SalesSummary(week: 0, revenue: [], caption: "", marketing: 0, supportsAddons: false, service: false, hasDesk: false, items: [])
         }
         let cur: Currency = e.currency(for: co)
         let sales: [SalesItem] = e.salesItems(companyID: companyID)
@@ -58,7 +56,7 @@ struct SalesSummary: ScreenSummary {
                                   price: it.price, note: reading.text, tone: reading.tone)
         }
         return SalesSummary(week: co.lastWeekRevenue, revenue: Array(health.revenueSeries.suffix(12)), caption: caption, marketing: spend,
-                            supportsAddons: DealerAddons.supports(co), canList: listingTrades.contains(co.type),
+                            supportsAddons: DealerAddons.supports(co),
                             service: !sales.isEmpty && sales.allSatisfy { (i: SalesItem) -> Bool in i.isService },
                             hasDesk: e.salesDesk(companyID: companyID) != nil, items: rows)
     }
@@ -122,7 +120,7 @@ struct CompanySales: View {
                                  if let id { sheet = .price(id) }
                              })
             case .price(let id):
-                ItemPriceSheet(companyID: company.id, itemID: id, canList: s.canList, onClose: { sheet = nil })
+                ItemPriceSheet(companyID: company.id, itemID: id, onClose: { sheet = nil })
             }
         }
         .navigationDestination(isPresented: $showHire) { HireWorkersView(companyID: company.id, startRole: "advisor") }

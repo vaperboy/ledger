@@ -15,8 +15,8 @@ final class PlayerSupplyTests: XCTestCase {
     }
 
     private func engine(trade: String = "grocery") throws -> (GameEngine, Int) {
-        var e = try ChainsTests.engine("UK", seed: 777)
-        let id = ChainsTests.start(&e, trade)
+        var e = try ScenarioTests.engine("UK", seed: 777)
+        let id = ScenarioTests.start(&e, trade)
         e.update { s, _, _ in
             guard let i = s.companyIndex(id) else { return }
             s.companies[i].status = .open

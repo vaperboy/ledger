@@ -11,3 +11,4 @@
 - Businesses can't go bankrupt on their own any more. If your account drops below your overdraft limit you get 4 weeks to fix it; then the bank sells unused things first, and running businesses last, at 75% of their value.
 - Each business runs in a building you own or rent from another owner. Closing a business keeps your building; renting follows monthly rent with one month's notice.
 - One manager per business. The board, director and regional manager levels are gone; bigger decisions come to you.
+- A chain is now one business with several locations. Open a new location by taking another building; staff can be placed per location.

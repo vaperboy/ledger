@@ -47,7 +47,7 @@ struct GroupEntityOwnership: View {
 
     var body: some View {
         let cos: [Company] = live
-        let list: [Company] = cos.filter { (c: Company) -> Bool in !engine.isBranch(companyID: c.id) }
+        let list: [Company] = cos
         VStack(alignment: .leading, spacing: MB.Space.xl) {
             ForEach(list) { (c: Company) in
                 CompanyOwnershipSection(engine: engine, company: c)
@@ -55,16 +55,7 @@ struct GroupEntityOwnership: View {
             ForEach(list) { (c: Company) in
                 CompanySaleSection(engine: engine, company: c)
             }
-            branchNote(cos)
             if let s = summary { offers(s) }
-        }
-    }
-
-    @ViewBuilder private func branchNote(_ cos: [Company]) -> some View {
-        let n: Int = cos.filter { (c: Company) -> Bool in engine.isBranch(companyID: c.id) }.count
-        if n > 0 {
-            Text(n == cos.count ? "A branch has no shares: close or sell it on the chain page." : "\(n) \(n == 1 ? "branch has" : "branches have") no shares: close or sell on the chain page.")
-                .mbText(.caption, color: MB.inkFaint).fixedSize(horizontal: false, vertical: true)
         }
     }
 

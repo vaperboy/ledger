@@ -7,7 +7,7 @@ import Simulation
 
 final class KnobChangeTests: XCTestCase {
     private func open(_ e: inout GameEngine, _ trade: String) -> Int {
-        let id = ChainsTests.start(&e, trade)
+        let id = ScenarioTests.start(&e, trade)
         e.update { s, _, _ in if let i = s.companyIndex(id) { s.companies[i].status = .open } }
         return id
     }
@@ -18,7 +18,7 @@ final class KnobChangeTests: XCTestCase {
     }
 
     func testAChangeoverCostsMoneyBooksItAndReducesCapacityForAFewWeeks() throws {
-        var e = try ChainsTests.engine()
+        var e = try ScenarioTests.engine()
         let id = open(&e, "cafe")
         let (k, from, to) = try singleKnob(e, "cafe")
         e.update { s, _, _ in if let i = s.companyIndex(id) { var kn = s.companies[i].value("knob"); kn[k.id] = .number(Double(from)); s.companies[i].set("knob", kn) } }
@@ -35,12 +35,12 @@ final class KnobChangeTests: XCTestCase {
         XCTAssertTrue(co.value("mods").array.contains { $0["k"].string == "cap" && $0["m"].double == 0.75 })
         XCTAssertEqual(co.value("hys56c")["n"].int, q.transitionWeeks)
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty, "\(Ledger.gaps(e.state))")
-        ChainsTests.play(&e, days: 7 * (q.transitionWeeks + 2))
+        ScenarioTests.play(&e, days: 7 * (q.transitionWeeks + 2))
         XCTAssertFalse(try XCTUnwrap(e.state.company(id)).value("mods").array.contains { $0["k"].string == "cap" && $0["m"].double == 0.75 })
     }
 
     func testNotEnoughCashRefusesAndChangesNothing() throws {
-        var e = try ChainsTests.engine()
+        var e = try ScenarioTests.engine()
         let id = open(&e, "cafe")
         let (k, from, to) = try singleKnob(e, "cafe")
         e.update { s, _, _ in
@@ -60,7 +60,7 @@ final class KnobChangeTests: XCTestCase {
     }
 
     func testChangingTheSameThingTwiceInTheTransitionIsRefusedAndAnUnchangedChoiceCostsNothing() throws {
-        var e = try ChainsTests.engine()
+        var e = try ScenarioTests.engine()
         let id = open(&e, "cafe")
         let (k, from, to) = try singleKnob(e, "cafe")
         e.update { s, _, _ in if let i = s.companyIndex(id) { var kn = s.companies[i].value("knob"); kn[k.id] = .number(Double(from)); s.companies[i].set("knob", kn) } }
@@ -72,7 +72,7 @@ final class KnobChangeTests: XCTestCase {
     }
 
     func testAnOptionThatNeedsALicenceAppliesForItAndPaysTheFee() throws {
-        var e = try ChainsTests.engine()
+        var e = try ScenarioTests.engine()
         let id = open(&e, "cafe")
         let k = try XCTUnwrap(e.data.catalog["cafe"]?.knobs.first { $0.id == "alc" })
         let q = try XCTUnwrap(e.knobToggleQuote(companyID: id, knob: k.id, option: 0, on: true))
@@ -86,66 +86,10 @@ final class KnobChangeTests: XCTestCase {
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
     }
 
-    func testAddOnsAreFreeToSwitchButNotWhileTheChainFixesThem() throws {
-        var e = try ChainsTests.engine()
-        let first = open(&e, "barber")
-        ChainsTests.season(&e, first)
-        e.update { s, _, _ in if let i = s.companyIndex(first) { s.companies[i].set("mgr", 0) } }
-        let k = try XCTUnwrap(e.data.catalog["barber"]?.knobs.first { $0.isMulti })
-        let cash = try e.state.cash
-        XCTAssertEqual(e.toggleKnobOption(companyID: first, knob: k.id, option: 1, on: true), .done)
-        XCTAssertEqual(try e.state.cash, cash, "an add-on without a licence costs nothing")
-        let chain = try XCTUnwrap(e.makeChain(companyID: first, name: "Crew"))
-        XCTAssertNotNil(e.knobGovernedBy(companyID: first, knob: k.id), "joining a chain makes its rules the standard")
-        if case .refused(let why) = e.toggleKnobOption(companyID: first, knob: k.id, option: 0, on: true) { XCTAssertTrue(why.contains("Crew"), why) } else { XCTFail("chain standard") }
-        e.releaseChainKnob(chainID: chain, knob: k.id)
-        XCTAssertNil(e.knobGovernedBy(companyID: first, knob: k.id))
-        XCTAssertEqual(e.toggleKnobOption(companyID: first, knob: k.id, option: 0, on: true), .done)
-    }
 
-    func testAChainWideChangeIsQuotedPerStoreThenAppliedWithExceptionsReported() throws {
-        var e = try ChainsTests.engine()
-        let first = open(&e, "cafe")
-        ChainsTests.season(&e, first)
-        e.update { s, _, _ in if let i = s.companyIndex(first) { s.companies[i].set("mgr", 0) } }
-        let chain = try XCTUnwrap(e.makeChain(companyID: first, name: "Beans"))
-        guard case .success(let second) = e.openLocation(chainID: chain, cityID: e.state.player.cityID) else { return XCTFail("store") }
-        e.update { s, _, _ in if let i = s.companyIndex(second) { s.companies[i].status = .open } }
-        let (k, from, to) = try singleKnob(e, "cafe")
-        e.releaseChainKnob(chainID: chain, knob: k.id)
-        e.update { s, _, _ in
-            for id in [first, second] { if let i = s.companyIndex(id) { var kn = s.companies[i].value("knob"); kn[k.id] = .number(Double(from)); s.companies[i].set("knob", kn) } }
-            if let i = s.companyIndex(second) { Payments.companyPays(&s, companyID: second, amount: max(0, s.cash - 10), category: nil) }
-        }
-        let empty = try XCTUnwrap(e.chainKnobPlan(chainID: chain, knob: k.id, value: to))
-        XCTAssertEqual(empty.lines.count, 2)
-        XCTAssertEqual(empty.totalCost, 0, accuracy: 1)
-        XCTAssertEqual(empty.exceptions, 2)
-        let firstQuote = try XCTUnwrap(e.knobChangeQuote(companyID: first, knob: k.id, option: to))
-        XCTAssertGreaterThan(firstQuote.totalCost, 10)
-        e.update { s, _, _ in Ledger.move(&s, firstQuote.totalCost, why: "Test funds") }
-        let plan = try XCTUnwrap(e.chainKnobPlan(chainID: chain, knob: k.id, value: to))
-        XCTAssertEqual(plan.lines.count, 2)
-        XCTAssertEqual(plan.changing, 1, "only the store that can change is charged")
-        XCTAssertEqual(plan.exceptions, 1)
-        let cash0 = e.state.cash
-        let done = e.setChainKnob(chainID: chain, knob: k.id, value: to)
-        XCTAssertEqual(done.exceptions, 1)
-        XCTAssertEqual(done.totalCost, plan.totalCost, accuracy: 1, "what was quoted for the chain is what is charged")
-        XCTAssertEqual(cash0 - e.state.cash, plan.totalCost, accuracy: 1)
-        let changed = [first, second].filter { e.state.company($0)?.value("knob")[k.id].int == to }
-        XCTAssertEqual(changed.count, 1, "the store that could not change keeps its choice")
-        XCTAssertEqual(Set(plan.lines.filter { $0.changes && $0.reason == nil }.map { $0.storeID }), Set(changed), "the plan named the store that changed")
-        let kept = try XCTUnwrap([first, second].first { !changed.contains($0) })
-        XCTAssertEqual(try XCTUnwrap(e.state.company(kept)).value("knob")[k.id].int, from)
-        ChainsTests.play(&e, days: 14)
-        XCTAssertEqual(try XCTUnwrap(e.state.company(kept)).value("knob")[k.id].int, from)
-        XCTAssertNotNil(e.knobGovernedBy(companyID: first, knob: k.id))
-        XCTAssertTrue(Ledger.gaps(e.state).isEmpty, "\(Ledger.gaps(e.state))")
-    }
 
     func testAFranchiseAgreementThatFixesAChoiceLocksItAndNoAgreementLeavesItFree() throws {
-        var e = try ChainsTests.engine()
+        var e = try ScenarioTests.engine()
         let id = open(&e, "cafe")
         let (k, _, to) = try singleKnob(e, "cafe")
         XCTAssertNil(e.knobGovernedBy(companyID: id, knob: k.id), "an independent decides")
@@ -157,8 +101,8 @@ final class KnobChangeTests: XCTestCase {
     }
 
     func testABusinessNotYetOpenChangesFreeAndOldSavesWithoutTheRecordLoad() throws {
-        var e = try ChainsTests.engine()
-        let id = ChainsTests.start(&e, "cafe")
+        var e = try ScenarioTests.engine()
+        let id = ScenarioTests.start(&e, "cafe")
         e.update { s, _, _ in if let i = s.companyIndex(id) { s.companies[i].status = .setup } }
         let (k, _, to) = try singleKnob(e, "cafe")
         let cash = try e.state.cash

@@ -51,16 +51,6 @@ struct TechPlan: Equatable, Identifiable, Sendable {
     var id: Int { index }
 }
 
-struct TechListing: Equatable, Identifiable, Sendable {
-    var id: String
-    var itemID: String
-    var itemName: String
-    var sellerID: Int
-    var sellerName: String
-    var price: Double
-    var priceText: String
-}
-
 struct TechSoftOffer: Equatable, Identifiable, Sendable {
     var id: Int
     var name: String
@@ -103,7 +93,6 @@ struct TechProItemSummary: ScreenSummary {
     var plans: [TechPlan]
     var plansNote: String
     var facts: [TechFact]
-    var listings: [TechListing]
     var softOffers: [TechSoftOffer]
     var purchase: TechPurchase?
     var addTitle: String
@@ -113,7 +102,7 @@ struct TechProItemSummary: ScreenSummary {
     static func missing(_ id: String) -> TechProItemSummary {
         TechProItemSummary(found: false, companyID: 0, companyName: "", currencyCode: "", askBelow: 0, dateText: "", name: "", kindLine: "", ownedLine: "", ownedState: .closed, dealLine: "",
                            suppliers: [], chosenKey: "", chosen: nil, modes: [.buy], mode: .buy, buyTitle: "Buy", one: false, quantity: 1, canFinance: false, finance: false, plans: [],
-                           plansNote: "", facts: [], listings: [], softOffers: [], purchase: nil, addTitle: "Add to basket", addBlocked: nil, equipmentID: id)
+                           plansNote: "", facts: [], softOffers: [], purchase: nil, addTitle: "Add to basket", addBlocked: nil, equipmentID: id)
     }
 
     static func make(_ e: GameEngine, companyID: Int, equipmentID: String, supplierKey: String, mode: TechProMode, quantity: Int, finance: Bool) -> TechProItemSummary {
@@ -123,12 +112,11 @@ struct TechProItemSummary: ScreenSummary {
         let offers: [EquipmentMarket.Offer] = e.equipmentOffers(companyID: companyID, equipmentID: equipmentID)
         let vehicles: [EquipmentMarket.VehicleOffer] = need.isVehicle ? e.vehicleOffers(companyID: companyID, equipmentID: equipmentID) : []
         let ownSoft: [SoftwareProducts.Offer] = need.kind == "soft" ? e.ownSoftwareOffers(buyerID: companyID, equipmentName: need.name) : []
-        let mine: [OwnListing] = e.ownCompanyListings(forBuyer: companyID).filter { (l: OwnListing) -> Bool in l.equipmentID == equipmentID }
-        let suppliers: [TechSupplier] = rows(e, co, need, cur, offers, vehicles, ownSoft, mine)
-        let picked: TechSupplier? = suppliers.first { (s: TechSupplier) -> Bool in s.key == supplierKey } ?? suppliers.first { (s: TechSupplier) -> Bool in s.key != "mk" && s.key != "own" && s.key != "co" } ?? suppliers.first
+        let suppliers: [TechSupplier] = rows(e, co, need, cur, offers, vehicles, ownSoft)
+        let picked: TechSupplier? = suppliers.first { (s: TechSupplier) -> Bool in s.key == supplierKey } ?? suppliers.first { (s: TechSupplier) -> Bool in s.key != "mk" && s.key != "own" } ?? suppliers.first
         let key: String = picked?.key ?? ""
         let one: Bool = need.kind == "soft" || need.kind == "svc"
-        let isOwn: Bool = key == "own" || key == "co"
+        let isOwn: Bool = key == "own"
         let modes: [TechProMode] = [.buy] + (need.canLease && !isOwn && key != "mk" ? [TechProMode.lease] : [])
         let current: TechProMode = modes.contains(mode) ? mode : .buy
         let qty: Int = one ? 1 : (quantity > 0 ? quantity : max(1, Int(need.need - need.have - need.leased)))
@@ -180,9 +168,6 @@ struct TechProItemSummary: ScreenSummary {
                 purchase = TechPurchase(line: line, value: value, caption: caption, ok: e.storeQuote(companyID: companyID, lines: [line], delivery: .standard) != nil)
             }
         }
-        let listings: [TechListing] = key == "co" ? mine.map { (l: OwnListing) -> TechListing in
-            TechListing(id: l.id, itemID: l.itemID, itemName: l.itemName, sellerID: l.sellerID, sellerName: l.sellerName, price: l.price, priceText: cur.short(l.price))
-        } : []
         let soft: [TechSoftOffer] = key == "own" ? ownSoft.map { (o: SoftwareProducts.Offer) -> TechSoftOffer in
             let producer: String = e.state.company(o.producerID)?.name ?? "your company"
             return TechSoftOffer(id: o.producerID, name: o.name, producer: producer,
@@ -198,7 +183,7 @@ struct TechProItemSummary: ScreenSummary {
                                   dealLine: need.dealPercent > 0 ? "\(need.dealLabel): up to \(need.dealPercent)% off, already in the prices" : "",
                                   suppliers: suppliers, chosenKey: key, chosen: picked, modes: modes, mode: current, buyTitle: buyTitle, one: one, quantity: qty,
                                   canFinance: canFinance, finance: finance && canFinance, plans: plans, plansNote: need.subscription ? "Priced by users: you have \(EquipmentMarket.users(e.state, co))." : "",
-                                  facts: facts, listings: listings, softOffers: soft, purchase: purchase, addTitle: lease ? "Add lease" : "Add to basket",
+                                  facts: facts, softOffers: soft, purchase: purchase, addTitle: lease ? "Add lease" : "Add to basket",
                                   addBlocked: (purchase?.ok ?? true) ? nil : "Not on offer now.", equipmentID: equipmentID)
     }
 
@@ -207,7 +192,7 @@ struct TechProItemSummary: ScreenSummary {
     private static func reliabilityWord(_ r: Double) -> String { r < 0.85 ? "excellent" : r < 1.05 ? "good" : r < 1.25 ? "fair" : "poor" }
 
     private static func rows(_ e: GameEngine, _ co: Company, _ need: EquipmentMarket.Need, _ cur: Currency, _ offers: [EquipmentMarket.Offer], _ vehicles: [EquipmentMarket.VehicleOffer],
-                             _ ownSoft: [SoftwareProducts.Offer], _ mine: [OwnListing]) -> [TechSupplier] {
+                             _ ownSoft: [SoftwareProducts.Offer]) -> [TechSupplier] {
         var out: [TechSupplier] = []
         let icon: MBIcon = TechCategory.of(need).mbIcon
         let photo: ArtSource? = ArtAsset.source(ArtAsset.equipment(need.equipmentID, trade: co.type))
@@ -243,11 +228,6 @@ struct TechProItemSummary: ScreenSummary {
             out.append(TechSupplier(key: "own", title: "Your own companies", sub: ownSoft.count == 1 ? "1 product" : "\(ownSoft.count) products", price: low,
                                     priceText: low == 0 ? "free" : "from " + cur.short(low), deal: 0, rating: 5, reviews: 0, reliability: "", photo: photo, icon: icon))
         }
-        if !mine.isEmpty {
-            let low: Double = mine.map { (l: OwnListing) -> Double in l.price }.min() ?? 0
-            out.append(TechSupplier(key: "co", title: "Your companies", sub: mine.count == 1 ? "1 item, profit stays in the group" : "\(mine.count) items, profit stays in the group", price: low,
-                                    priceText: "from " + cur.short(low), deal: 0, rating: 5, reviews: 0, reliability: "", photo: photo, icon: icon))
-        }
         return out
     }
 }
@@ -263,7 +243,6 @@ struct TechProProduct: View {
     var onBack: () -> Void
 
     @State private var ownPick = ""
-    @State private var ownQty = 1
     @Namespace private var wash
 
     var body: some View {
@@ -349,9 +328,7 @@ struct TechProProduct: View {
 
     @ViewBuilder private func options(_ s: TechProItemSummary) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.m) {
-            if s.chosenKey == "co" {
-                listingsCard(s)
-            } else if s.chosenKey == "own" {
+            if s.chosenKey == "own" {
                 softCard(s)
             } else if !s.plans.isEmpty {
                 plansCard(s)
@@ -396,32 +373,6 @@ struct TechProProduct: View {
         }
     }
 
-    private func listingsCard(_ s: TechProItemSummary) -> some View {
-        let pick: String = s.listings.contains { (l: TechListing) -> Bool in l.id == ownPick } ? ownPick : (s.listings.first?.id ?? "")
-        return VStack(alignment: .leading, spacing: MB.Space.s) {
-            Text("Sold by your companies").mbText(.cardTitle)
-            Text("You pay the selling company; the profit stays in your group.").mbText(.caption)
-            VStack(spacing: 0) {
-                MBRow(title: "Quantity", trailing: {
-                    MBStepper(value: Binding<Double>(get: { Double(ownQty) }, set: { (v: Double) in ownQty = Int(v) }), range: 1...99, label: "Quantity")
-                })
-                ForEach(s.listings) { (l: TechListing) in
-                    Button { ownPick = l.id } label: {
-                        MBRow(title: l.itemName, subtitle: "Sold by \(l.sellerName)", trailing: {
-                            HStack(spacing: MB.Space.s) {
-                                Text(l.priceText).mbText(.rowFigure)
-                                if l.id == pick { MBIconView(.check, size: 16, color: MB.brass) }
-                            }
-                        })
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityIdentifier("tp-listing-\(l.id)")
-                }
-            }
-            .mbCard()
-        }
-    }
-
     private func softCard(_ s: TechProItemSummary) -> some View {
         let pick: Int? = s.softOffers.contains { (o: TechSoftOffer) -> Bool in String(o.id) == ownPick } ? Int(ownPick) : s.softOffers.first?.id
         return VStack(alignment: .leading, spacing: MB.Space.s) {
@@ -445,10 +396,7 @@ struct TechProProduct: View {
     }
 
     @ViewBuilder private func bottomBar(_ s: TechProItemSummary) -> some View {
-        if s.chosenKey == "co", let l = s.listings.first(where: { (x: TechListing) -> Bool in x.id == ownPick }) ?? s.listings.first {
-            BrandPayBar(total: l.price * Double(ownQty), currencyCode: s.currencyCode, caption: "From \(l.sellerName)", holdTitle: "Hold to buy", blockedReason: nil,
-                        askBelow: s.askBelow, identifier: "tp-pay-own") { await payListing(s, l) }
-        } else if s.chosenKey == "own", let o = s.softOffers.first(where: { (x: TechSoftOffer) -> Bool in String(x.id) == ownPick }) ?? s.softOffers.first {
+        if s.chosenKey == "own", let o = s.softOffers.first(where: { (x: TechSoftOffer) -> Bool in String(x.id) == ownPick }) ?? s.softOffers.first {
             BrandPayBar(total: o.cost, currencyCode: s.currencyCode, caption: "From \(o.producer)", holdTitle: "Hold to buy", blockedReason: nil,
                         askBelow: s.askBelow, identifier: "tp-pay-own") { await paySoft(s, o) }
         } else if let p = s.purchase {
@@ -472,17 +420,6 @@ struct TechProProduct: View {
     private func receipt(_ s: TechProItemSummary, lines: [MBReceiptLine], total: Double, reference: String) -> MBReceiptSummary {
         MBReceiptSummary(id: reference + s.dateText, app: .techPro, brand: "TechPro", lines: lines, total: total, totalCaption: "Paid now", currencyCode: s.currencyCode,
                          dateText: s.dateText, reference: reference, targetID: "tp-tab-owned")
-    }
-
-    @MainActor private func payListing(_ s: TechProItemSummary, _ l: TechListing) async -> BrandPayResult {
-        let q: Int = ownQty
-        let buyer: Int = s.companyID
-        guard let r = store.act({ (e: inout GameEngine) -> SettingResult in e.buyFromOwnCompany(buyer: buyer, seller: l.sellerID, itemID: l.itemID, quantity: q) }) else {
-            return .refused("Not possible right now.")
-        }
-        if case .refused(let why) = r { return .refused(why) }
-        let total: Double = l.price * Double(q)
-        return .paid(receipt(s, lines: [MBReceiptLine(id: l.id, name: "\(l.itemName) \u{00D7} \(q)", amount: total)], total: total, reference: l.sellerName))
     }
 
     @MainActor private func paySoft(_ s: TechProItemSummary, _ o: TechSoftOffer) async -> BrandPayResult {

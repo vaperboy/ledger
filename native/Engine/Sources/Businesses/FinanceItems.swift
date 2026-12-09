@@ -141,7 +141,7 @@ public enum FinanceItems {
         let totalUnits = list.reduce(0.0) { $0 + max(0, $1.units) }
         let sumPrice = list.reduce(0.0) { $0 + (totalUnits > 0 ? max(0, $1.units) / totalUnits : 1 / Double(list.count)) * $1.price }
         var managed: [SalesItems.Item] = list.map { b in
-            var it = existing[b.id] ?? SalesItems.Item(id: b.id, name: b.name, isService: true, unitShare: 0, ratio: 1, priceMultiplier: 1, discountPercent: 0, discountWeeks: 0, listedForGroup: false)
+            var it = existing[b.id] ?? SalesItems.Item(id: b.id, name: b.name, isService: true, unitShare: 0, ratio: 1, priceMultiplier: 1, discountPercent: 0, discountWeeks: 0)
             it.name = b.name
             it.isService = true
             it.unitShare = totalUnits > 0 ? max(0, b.units) / totalUnits : 1 / Double(list.count)

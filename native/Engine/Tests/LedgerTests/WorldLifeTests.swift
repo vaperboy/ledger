@@ -7,8 +7,8 @@ import Simulation
 
 final class WorldLifeTests: XCTestCase {
     private func trading(seed: Int = 777) throws -> (GameEngine, Int) {
-        var e = try ChainsTests.engine("UK", seed: seed)
-        let id = ChainsTests.start(&e, "grocery")
+        var e = try ScenarioTests.engine("UK", seed: seed)
+        let id = ScenarioTests.start(&e, "grocery")
         e.update { s, _, _ in
             guard let i = s.companyIndex(id) else { return }
             s.companies[i].status = .open
@@ -100,7 +100,7 @@ final class WorldLifeTests: XCTestCase {
                       RichRival(id: "r2", name: "Fake", netWorth: 400, isReal: false, visible: true),
                       RichRival(id: "r3", name: "Hidden Person", netWorth: 200, isReal: true, visible: false),
                       RichRival(id: "r4", name: "Above", netWorth: 900, isReal: true, visible: true)]
-        var e = try ChainsTests.engine("UK", seed: 5)
+        var e = try ScenarioTests.engine("UK", seed: 5)
         XCTAssertTrue(e.notePassedPlayers(rivals, netWorth: 100).isEmpty, "the first look only sets the baseline")
         let found = e.notePassedPlayers(rivals, netWorth: 500)
         XCTAssertEqual(found.map(\.id), ["r1", "r3"])
@@ -122,7 +122,7 @@ final class WorldLifeTests: XCTestCase {
         XCTAssertEqual(LocalFame.target(reputations: [100], fined: 0), 100)
         XCTAssertLessThan(LocalFame.target(reputations: [50], fined: 1), 0)
         XCTAssertEqual(LocalFame.target(reputations: [], fined: 3), 0)
-        var s = try ChainsTests.engine("UK", seed: 5).state
+        var s = try ScenarioTests.engine("UK", seed: 5).state
         s.rest["fame"] = .object(["leeds": .number(100), "hull": .number(-100), "bath": .number(900)])
         XCTAssertEqual(LocalFame.demandFactor(s, city: "leeds"), 1.05, accuracy: 1e-12)
         XCTAssertEqual(LocalFame.demandFactor(s, city: "hull"), 0.95, accuracy: 1e-12)

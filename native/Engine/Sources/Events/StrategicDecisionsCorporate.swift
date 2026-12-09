@@ -76,18 +76,15 @@ extension StrategicDecisions {
                          let c = cs[s.random.int(0, cs.count - 1)]
                          return .object(["city": .string(c.id), "cn": .string(c.name), "disc": .number(Double(s.random.int(10, 25)))]) },
                      title: { co, d, _ in "A good site for a second \(co.name) in \(d["cn"].string)" },
-                     body: { co, d, _ in "A landlord in \(d["cn"].string) offers a site \(d["disc"].int)% below normal rent for the first two years if you sign soon. A second \(co.name) would share your brand, but it ties up money and management time." },
+                     body: { co, d, _ in "A landlord in \(d["cn"].string) offers a site \(d["disc"].int)% below normal rent for the first two years if you sign soon. A second location would share your brand, but it ties up money and management time." },
                      opts: [
-                        Opt(label: "Sign now", detail: "A new company is registered there; you set it up like any new business.") { s, x in
-                            let co = s.companies[x.i], nm = "\(co.name) \(x.d["cn"].string)"
-                            switch CompanySetup.create(&s, tradeID: co.type, cityID: x.d["city"].string, name: nm, countryCode: co.countryCode, data: x.data, context: x.fc) {
-                            case .success(let id):
-                                if let n = s.companyIndex(id) {
-                                    var f = s.companies[n].value(CompanyKey.flags); f["rent27"] = .object(["m": .number(1 - x.d["disc"].double / 100), "until": .number(Double(s.week + 104))]); s.companies[n].set(CompanyKey.flags, f)
-                                    s.companies[n].set("branch", .object(["of": .number(Double(co.id))]))
-                                    s.note("\(nm) is registered. Set it up in Companies.", tone: "good", companyID: id)
-                                }
-                            case .failure: s.note("Could not start \(nm): the money or the permits are not there.", tone: "bad", companyID: co.id)
+                        Opt(label: "Sign now", detail: "The site becomes another location of the same business.") { s, x in
+                            let co = s.companies[x.i], cityName = x.d["cn"].string
+                            let listing = BusinessLocations.listings(s, businessID: co.id, cityID: x.d["city"].string, data: x.data).first
+                            if let listing, BusinessLocations.open(&s, businessID: co.id, cityID: x.d["city"].string, listing: listing, data: x.data) == .ok {
+                                s.note("\(co.name) now also trades in \(cityName).", tone: "good", companyID: co.id)
+                            } else {
+                                s.note("Could not open in \(cityName): the money or the permits are not there.", tone: "bad", companyID: co.id)
                             } },
                         Opt(label: "Negotiate an even better rent", detail: "They may give more, or rent it to someone else.") { s, x in later(&s, 3, "g_location_neg", x.i, x.d) },
                         Opt(label: "Wait until you have more cash", detail: "The site goes to someone else, maybe a rival.") { _, _ in }]))
@@ -101,7 +98,7 @@ extension StrategicDecisions {
                             Opt(label: "Not yet", detail: "Standardise first.") { _, _ in }]))
 
         L.append(Def(id: "e_merger", cls: "opp", stages: ["est", "grow"], w: 1, def: 2,
-                     cond: { s, co, data in isLocalTrade(co, data) && !s.isBranch(co) && rivals(s, co).contains { independent($0) && $0["size"].double < co.size * 1.4 } },
+                     cond: { s, co, data in isLocalTrade(co, data) && rivals(s, co).contains { independent($0) && $0["size"].double < co.size * 1.4 } },
                      make: { s, i, _, _ in
                          guard let r = rivals(s, s.companies[i]).filter({ independent($0) }).max(by: { $0["size"].double < $1["size"].double }) else { return nil }
                          return .object(["r": r["id"], "n": r["name"], "o": r["owner"]]) },
@@ -229,7 +226,7 @@ extension StrategicDecisions {
                          let k = Currency(country: data.countries.resolve(co.countryCode, orHome: s.homeCountryCode), rates: ExchangeRates(drift: s.exchangeRates.values))
                          let c = data.countries.resolve(co.countryCode, orHome: s.homeCountryCode)
                          let wk = EventEngine.context(for: co, state: s, data: data, country: c).wk
-                         return !s.isBranch(co) && co.ownership > 80 && s.week - co.foundedWeek < 156 && wk * 52 > k.scaledPrice(2e6) },
+                         return co.ownership > 80 && s.week - co.foundedWeek < 156 && wk * 52 > k.scaledPrice(2e6) },
                      make: { s, i, data, _ in .object(["v": .number((value(s.companies[i], s, data) * 1.6 / 1000).rounded() * 1000)]) },
                      title: { co, _, _ in "Venture capital wants to invest in \(co.name)" },
                      body: { co, d, cur in "A fund values \(co.name) at \(cur.display(d["v"].double)) and wants 20% in new shares. Money to grow fast, a board seat for them, and less of the company for you." },
@@ -250,7 +247,7 @@ extension StrategicDecisions {
     }
 
     static func peTarget(_ s: GameState, _ data: GameData) -> Company? {
-        liveCompanies(s, data).map { s.companies[$0] }.filter { !s.isBranch($0) && ebit12($0, s) > scaled(s, $0, data, 1e6) && $0.ownership >= 90 }
+        liveCompanies(s, data).map { s.companies[$0] }.filter { ebit12($0, s) > scaled(s, $0, data, 1e6) && $0.ownership >= 90 }
             .max { value($0, s, data) < value($1, s, data) }
     }
     static func activistTarget(_ s: GameState, _ data: GameData) -> Company? {

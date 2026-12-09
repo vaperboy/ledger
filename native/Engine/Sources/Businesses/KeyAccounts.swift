@@ -37,7 +37,7 @@ public enum KeyAccounts {
     }
 
     public static func profile(_ a: Account, data: GameData) -> Profile {
-        let kind = IntercompanySupply.kinds.first { $0.suppliers.contains(a.tradeID) }
+        let kind = SupplyKinds.kinds.first { $0.suppliers.contains(a.tradeID) }
         return Profile(tradeID: a.tradeID, tradeName: data.catalog[a.tradeID]?.name ?? "Business", inputName: kind?.name, canBuy: a.relationship >= 22)
     }
 

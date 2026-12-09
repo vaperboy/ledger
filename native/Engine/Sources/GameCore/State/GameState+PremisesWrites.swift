@@ -26,6 +26,10 @@ extension GameState {
         return true
     }
 
+    public mutating func stopUsingBuilding(_ ref: AssetRef) {
+        try? holdings.unassign(ref)
+    }
+
     public mutating func stopUsingBuilding(ofBusiness businessID: Int) {
         guard let r = premisesRecord(ofBusiness: businessID) else { return }
         try? holdings.unassign(r.ref)

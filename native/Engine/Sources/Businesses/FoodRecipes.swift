@@ -202,7 +202,7 @@ public enum FoodRecipes {
             let norm = spec.products.reduce(0.0) { $0 + $1.customers / sq * $1.ratio }
             let list = spec.products.map { p in
                 SalesItems.Item(id: prefix + p.id, name: p.name, isService: false, unitShare: p.customers / sq, ratio: p.ratio / norm,
-                                priceMultiplier: 1, discountPercent: 0, discountWeeks: 0, listedForGroup: false)
+                                priceMultiplier: 1, discountPercent: 0, discountWeeks: 0)
             }
             SalesItems.store(&s, i, list)
             dropRecords(&s, i, except: Set(list.map { $0.id }))

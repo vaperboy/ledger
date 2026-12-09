@@ -7,15 +7,15 @@ import Simulation
 
 final class KnobTransitionTests: XCTestCase {
     private func open(_ e: inout GameEngine, _ trade: String) -> Int {
-        let id = ChainsTests.start(&e, trade)
+        let id = ScenarioTests.start(&e, trade)
         e.update { s, _, _ in s.rest["ownHrsFixed"] = true; if let i = s.companyIndex(id) { s.companies[i].status = .open } }
-        ChainsTests.play(&e, days: 7 * 3)
+        ScenarioTests.play(&e, days: 7 * 3)
         return id
     }
 
     private func nextWeek(_ e: inout GameEngine) {
         let w = e.state.week
-        while e.state.week == w { ChainsTests.play(&e, days: 1) }
+        while e.state.week == w { ScenarioTests.play(&e, days: 1) }
     }
 
     private func slowdown(_ e: GameEngine, _ id: Int) -> Bool {
@@ -29,7 +29,7 @@ final class KnobTransitionTests: XCTestCase {
     func testTheSlowdownLastsExactlyTheQuotedWeeksForEveryLengthAndSeed() throws {
         var lengthsSeen = Set<Int>()
         for seed in [3, 11, 29] {
-            var e = try ChainsTests.engine(seed: seed)
+            var e = try ScenarioTests.engine(seed: seed)
             let id = open(&e, "cafe")
             let k = try singleKnob(e, "cafe")
             for to in k.options.indices {
@@ -50,7 +50,7 @@ final class KnobTransitionTests: XCTestCase {
     }
 
     func testTheCapacityServedIsReducedOnlyDuringThoseWeeks() throws {
-        var e = try ChainsTests.engine(seed: 11)
+        var e = try ScenarioTests.engine(seed: 11)
         let id = open(&e, "cafe")
         let k = try singleKnob(e, "cafe")
         let to = try XCTUnwrap(k.options.indices.first { (e.knobChangeQuote(companyID: id, knob: k.id, option: $0)?.transitionWeeks ?? 0) >= 2 })
@@ -78,7 +78,7 @@ final class KnobTransitionTests: XCTestCase {
     }
 
     func testALicenceBoughtWithAnOptionIsApprovedAtOnce() throws {
-        var e = try ChainsTests.engine()
+        var e = try ScenarioTests.engine()
         let id = open(&e, "cafe")
         let k = try XCTUnwrap(e.data.catalog["cafe"]?.knobs.first { $0.id == "alc" })
         let q = try XCTUnwrap(e.knobToggleQuote(companyID: id, knob: k.id, option: 0, on: true))

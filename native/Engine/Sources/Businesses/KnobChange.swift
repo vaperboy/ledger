@@ -40,9 +40,6 @@ public enum KnobChange {
     }
 
     public static func governedBy(_ s: GameState, _ co: Company, knob id: String) -> String? {
-        if let ch = Chains.chain(s, of: co), !ch["rules"]["knob"][id].isNull {
-            return "\(ch["name"].string) sets this for all its stores."
-        }
         let f = co.value(CompanyKey.franchisee)
         if f["fran"].bool, !f["knobStd"][id].isNull {
             return "Your franchise agreement with \(f["brandName"].isNull ? "the franchisor" : f["brandName"].string) fixes this: the brand dictates how its units sell."
@@ -59,7 +56,7 @@ public enum KnobChange {
         return weekly * 52 / 12
     }
 
-    public static func quote(_ s: GameState, _ data: GameData, companyID: Int, knob knobID: String, value: Int, byChain: Bool = false) -> KnobChangeQuote? {
+    public static func quote(_ s: GameState, _ data: GameData, companyID: Int, knob knobID: String, value: Int) -> KnobChangeQuote? {
         guard let i = s.companyIndex(companyID), let bd = data.catalog[s.companies[i].type], let k = bd.knobs.first(where: { $0.id == knobID }) else { return nil }
         let co = s.companies[i]
         let valid = k.isMulti ? (value >= 0 && value < (1 << k.options.count)) : k.options.indices.contains(value)
@@ -104,7 +101,7 @@ public enum KnobChange {
             }
         }
         if value == old { q.blocked = "That is already the way you sell." }
-        else if !byChain, let why = governedBy(s, co, knob: knobID) { q.blocked = why }
+        else if let why = governedBy(s, co, knob: knobID) { q.blocked = why }
         else if !k.isMulti, isOpen, !co.value("hys56c").isNull, co.value("hys56c")["k"].string == knobID, Double(s.week) < co.value("hys56c")["end"].double {
             q.blocked = "Still changing over: wait until week \(co.value("hys56c")["end"].int) before changing this again."
         }
@@ -129,8 +126,8 @@ public enum KnobChange {
         return out
     }
 
-    public static func apply(_ s: inout GameState, _ data: GameData, companyID: Int, knob knobID: String, value: Int, byChain: Bool = false) -> KnobChangeOutcome {
-        guard let q = quote(s, data, companyID: companyID, knob: knobID, value: value, byChain: byChain), let i = s.companyIndex(companyID) else { return .refused("not a choice of this business") }
+    public static func apply(_ s: inout GameState, _ data: GameData, companyID: Int, knob knobID: String, value: Int) -> KnobChangeOutcome {
+        guard let q = quote(s, data, companyID: companyID, knob: knobID, value: value), let i = s.companyIndex(companyID) else { return .refused("not a choice of this business") }
         if let why = q.blocked { return .refused(why) }
         var t = s
         let name = q.optionName

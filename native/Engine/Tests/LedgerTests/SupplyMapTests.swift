@@ -7,15 +7,15 @@ import Simulation
 
 final class SupplyMapTests: XCTestCase {
     private func open(_ trade: String, seed: Int = 11) throws -> (GameEngine, Int) {
-        var e = try ChainsTests.engine("NO", seed: seed)
-        let id = ChainsTests.start(&e, trade)
-        ChainsTests.season(&e, id)
+        var e = try ScenarioTests.engine("NO", seed: seed)
+        let id = ScenarioTests.start(&e, trade)
+        ScenarioTests.season(&e, id)
         e.update { s, _, _ in
             guard let i = s.companyIndex(id) else { return }
             s.companies[i].status = .open
             _ = Payments.injectCash(&s, companyID: id, amount: 2_000_000)
         }
-        ChainsTests.play(&e, days: 5 * 7)
+        ScenarioTests.play(&e, days: 5 * 7)
         return (e, id)
     }
 
@@ -32,7 +32,7 @@ final class SupplyMapTests: XCTestCase {
         var fromMap: [String: Set<String>] = [:]
         for p in SupplyMap.supplyPairs { fromMap[p.trade, default: []].insert(p.line) }
         XCTAssertEqual(SupplyMarketCatalogue.supplies.mapValues { Set($0) }, fromMap, "what players may list is the map")
-        for k in IntercompanySupply.kinds {
+        for k in SupplyKinds.kinds {
             let spec = try XCTUnwrap(SupplyMap.line(k.id), k.id)
             XCTAssertEqual(k.suppliers, spec.suppliers, k.id)
             for (buyer, share) in k.buyers { XCTAssertEqual(SupplyMap.need(buyer, line: k.id)?.salesShare, share, "\(buyer) \(k.id)") }
@@ -94,24 +94,6 @@ final class SupplyMapTests: XCTestCase {
         }
     }
 
-    func testOwnCompaniesCanSupplyAnyLineTheyMake() throws {
-        var e = try ChainsTests.engine("NO", seed: 31)
-        let cafe = ChainsTests.start(&e, "cafe")
-        let wholesaler = ChainsTests.start(&e, "wholesale")
-        ChainsTests.play(&e, days: 10 * 7)
-        let rows = e.supplyLines(companyID: cafe).flatMap { $0.rows }
-        let food = try XCTUnwrap(rows.first { $0.id == "food" })
-        let own = try XCTUnwrap(food.offers.first { $0.isOwn }, "the player's own wholesaler is offered for the café's stock")
-        XCTAssertEqual(own.tradeID, "wholesale")
-        XCTAssertEqual(e.chooseSupply(companyID: cafe, change: try XCTUnwrap(own.change)), .ok)
-        XCTAssertNotNil(e.supplyLink(buyer: cafe, kind: "food"), "it runs on the own-company supply links")
-        ChainsTests.play(&e, days: 4 * 7)
-        XCTAssertTrue(Ledger.gaps(e.state).isEmpty, "\(Ledger.gaps(e.state))")
-        let back = try XCTUnwrap(e.supplyLines(companyID: cafe).flatMap { $0.rows }.first { $0.id == "food" }?.offers.first { !$0.isOwn })
-        XCTAssertEqual(e.chooseSupply(companyID: cafe, change: try XCTUnwrap(back.change)), .ok)
-        XCTAssertNil(e.supplyLink(buyer: cafe, kind: "food"), "picking another supplier ends the own supply")
-        _ = wholesaler
-    }
 
     func testTheNeedIsComputedAndListingsAreMarked() throws {
         let (e, id) = try open("grocery")
@@ -132,9 +114,9 @@ final class SupplyMapTests: XCTestCase {
     }
 
     func testOldSavesDropVendorsTiersAndShipmentsAndKeepPlayerSuppliers() throws {
-        var e = try ChainsTests.engine("UK", seed: 9)
-        let cafe = ChainsTests.start(&e, "cafe")
-        ChainsTests.play(&e, days: 14)
+        var e = try ScenarioTests.engine("UK", seed: 9)
+        let cafe = ScenarioTests.start(&e, "cafe")
+        ScenarioTests.play(&e, days: 14)
         var s = e.state
         let i = try XCTUnwrap(s.companyIndex(cafe))
         s.companies[i].set("sc", .object(["laundry": "V-UK-2", "supplies": "P:x"]))
@@ -193,10 +175,10 @@ final class SupplyMapTests: XCTestCase {
         XCTAssertFalse(SupplyMap.uses(buyerTrade: "cleaning", line: "care", supplierTrade: "cleaning"), "cleaners supply cleaning, not materials")
         XCTAssertTrue(SupplyMap.linesSupplied(by: "cleaning") == ["clean"])
         for t in ["wholesale", "fuelstation", "laundry"] {
-            var e = try ChainsTests.engine("NO", seed: 21)
-            let id = ChainsTests.start(&e, t)
+            var e = try ScenarioTests.engine("NO", seed: 21)
+            let id = ScenarioTests.start(&e, t)
             XCTAssertNotEqual(id, 0, t)
-            ChainsTests.play(&e, days: 13 * 7)
+            ScenarioTests.play(&e, days: 13 * 7)
             XCTAssertTrue(e.state.company(id)?.status.isLive ?? false, t)
             XCTAssertTrue(Ledger.gaps(e.state).isEmpty, "\(t): \(Ledger.gaps(e.state))")
             XCTAssertFalse(e.supplyLines(companyID: id).isEmpty, t)

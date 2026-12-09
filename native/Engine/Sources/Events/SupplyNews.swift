@@ -48,14 +48,5 @@ public enum SupplyNews {
             changed = true
         }
         if changed { s.companies[i].set("snl", seen) }
-        for link in IntercompanySupply.links(s) where link.supplierID == co.id && link.lastShare < 0.9 {
-            let key = "g\(link.id)"
-            guard s.week - lastWeek(s.companies[i], key) >= linkWarnWeeks, let buyer = s.company(link.buyerID) else { continue }
-            remember(&s, i, key)
-            let what = IntercompanySupply.kind(link.kindID)?.name.lowercased() ?? "supplies"
-            s.addMessage(kind: "info", from: co.name, title: "\(co.name) is short on capacity",
-                         body: "\(co.name) could cover only \(Int(saturating: (link.lastShare * 100).rounded()))% of the \(what) that \(buyer.name) needs. \(buyer.name) bought the rest outside at higher prices.",
-                         companyID: co.id, tone: "bad")
-        }
     }
 }

@@ -63,32 +63,4 @@ final class AccountSupplyTests: XCTestCase {
         XCTAssertNil(e.accountSupplyLink(buyer: buyer, kind: "clean"))
     }
 
-    func testTheLinkEndsWhenTheAccountLeavesAndAnOwnSupplierReplacesIt() throws {
-        var (e, buyer, owner) = try twoCafes()
-        e.update { s, _, _ in
-            let o = s.companyIndex(owner)!
-            s.companies[o].set("accts", .array([.object(["id": 9001, "name": "Bright Cleaners", "f": 0.1, "rel": 40, "w0": .number(Double(s.week)), "disc": 0, "t": "cleaning"])]))
-            let b = s.companyIndex(buyer)!
-            s.companies[b].set("lastW", .object(["rev": 100_000]))
-        }
-        XCTAssertEqual(e.switchSupplier(companyID: buyer, input: "clean", to: .businessCustomer(9001)), .ok)
-        let mails = e.state.inbox.count
-        e.dropAccount(companyID: owner, accountID: 9001)
-        e.update { s, _, _ in AccountSupply.weekly(&s) }
-        XCTAssertNil(e.accountSupplyLink(buyer: buyer, kind: "clean"))
-        XCTAssertGreaterThan(e.state.inbox.count, mails)
-
-        e.update { s, _, _ in
-            let o = s.companyIndex(owner)!
-            s.companies[o].set("accts", .array([.object(["id": 9003, "name": "Bright Cleaners", "f": 0.1, "rel": 40, "w0": .number(Double(s.week)), "disc": 0, "t": "cleaning"])]))
-        }
-        XCTAssertEqual(e.switchSupplier(companyID: buyer, input: "clean", to: .businessCustomer(9003)), .ok)
-        e.update { s, _, _ in
-            let o = s.companyIndex(owner)!
-            s.companies[o].type = "cleaning"
-        }
-        XCTAssertEqual(e.switchSupplier(companyID: buyer, input: "clean", to: .ownCompany(owner, mode: "mkt")), .ok)
-        XCTAssertNil(e.accountSupplyLink(buyer: buyer, kind: "clean"), "a new own supplier ends the deal with the business customer")
-        XCTAssertNotNil(e.supplyLink(buyer: buyer, kind: "clean"))
-    }
 }

@@ -18,11 +18,4 @@ public extension GameEngine {
         update { s, _, _ in ok = StaffingPlan.resetTarget(&s, companyID: companyID, role: role, seasonal: seasonal) }
         return ok
     }
-
-    @discardableResult
-    mutating func setChainHeadcountTarget(chainID: Int, role: String, target: Int) -> Int {
-        var n = 0
-        update { s, data, _ in n = StaffingPlan.setChainTarget(&s, chainID: chainID, role: role, target: target, data: data) }
-        return n
-    }
 }

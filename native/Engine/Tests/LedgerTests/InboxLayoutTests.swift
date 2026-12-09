@@ -9,7 +9,7 @@ final class InboxLayoutTests: XCTestCase {
     }
 
     func testEveryNoticeLandsInExactlyOneGroup() throws {
-        var e = try ChainsTests.engine()
+        var e = try ScenarioTests.engine()
         e.update { s, _, _ in
             s.week = 10
             let opts = [JSONValue.option("A", "", effects: [:]), JSONValue.option("B", "", effects: [:])]
@@ -35,7 +35,7 @@ final class InboxLayoutTests: XCTestCase {
     }
 
     func testTheMostUrgentQuestionComesFirst() throws {
-        var e = try ChainsTests.engine()
+        var e = try ScenarioTests.engine()
         e.update { s, _, _ in
             let opts = [JSONValue.option("A", "", effects: [:]), JSONValue.option("B", "", effects: [:])]
             _ = s.addMessage(kind: "decision", from: "Co", title: "Later", body: "b", status: "open", options: opts, expiresWeek: s.week + 3)
@@ -49,8 +49,8 @@ final class InboxLayoutTests: XCTestCase {
     }
 
     func testActionsOpenTheRightPlace() throws {
-        var e = try ChainsTests.engine()
-        let id = ChainsTests.start(&e, "cafe")
+        var e = try ScenarioTests.engine()
+        let id = ScenarioTests.start(&e, "cafe")
         var staff = 0, prop = 0, plain = 0, bank = 0, accounting = 0, none = 0, club = 0
         e.update { s, _, _ in
             staff = s.addMessage(from: "Co", title: "Staff", body: "b", companyID: id, action: "staffx")
@@ -75,7 +75,7 @@ final class InboxLayoutTests: XCTestCase {
     }
 
     func testAMessageAboutAGoneCompanyFallsBackToItsApp() throws {
-        var e = try ChainsTests.engine()
+        var e = try ScenarioTests.engine()
         var mid = 0
         e.update { s, _, _ in mid = s.addMessage(from: "Your insurer", title: "Cover", body: "b", companyID: 987_654, app: "atlas") }
         let m = try XCTUnwrap(e.state.inbox.first { $0.id == mid })
@@ -83,7 +83,7 @@ final class InboxLayoutTests: XCTestCase {
     }
 
     func testTrophyNoticesOpenTheProfile() throws {
-        var e = try ChainsTests.engine()
+        var e = try ScenarioTests.engine()
         var mid = 0
         e.update { s, _, _ in mid = s.addMessage(from: "Trophy wall", title: "Trophy", body: "b", route: .inbox) }
         let m = try XCTUnwrap(e.state.inbox.first { $0.id == mid })

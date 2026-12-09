@@ -336,30 +336,7 @@ final class JointVentureTests: XCTestCase {
         XCTAssertEqual(e.dividendPolicy(companyID: id), "mid")
     }
 
-    func testGroupRulesNeedTheBoardWhenAStoreHasCoOwners() throws {
-        var (e, id) = try threeOwners(seed: 63)
-        guard let chain = e.makeChain(companyID: id, name: "Test Cafe") else { throw SetupFailure("chain not made") }
-        XCTAssertNotNil(e.jvBoardCompany(chainID: chain))
-        let before = e.chainRules(chainID: chain)["price"].double
-        guard case .refused = e.setChainRule(chainID: chain, rule: .price(before + 1)) else { return XCTFail("nobody changes a group rule alone") }
-        let change = JointVenture.Change.setting(JointVenture.Setting(chainID: chain, rule: "price", number: before + 1, label: "Chain price rule: one step up"))
-        guard case .called(let mid) = e.jvPropose(companyID: id, change: change, urgent: true, now: t0) else { return XCTFail("no emergency meeting") }
-        XCTAssertEqual(e.chainRules(chainID: chain)["price"].double, before)
-        let m = try meeting(e, id, mid)
-        XCTAssertEqual(m.items[0].title, "Chain price rule: one step up")
-        XCTAssertTrue(e.jvVote(companyID: id, meetingID: mid, itemID: m.items[0].id, member: member(friendA), choice: .yes, now: hours(1)))
-        XCTAssertEqual(e.chainRules(chainID: chain)["price"].double, before + 1, "carried out once it passed")
-    }
 
-    func testASoleOwnersGroupRuleAppliesDirectly() throws {
-        var (e, id) = try makeCompany(seed: 64)
-        guard let chain = e.makeChain(companyID: id, name: "Test Cafe") else { throw SetupFailure("chain not made") }
-        XCTAssertNil(e.jvBoardCompany(chainID: chain))
-        let before = e.chainRules(chainID: chain)["price"].double
-        let change = JointVenture.Change.setting(JointVenture.Setting(chainID: chain, rule: "price", number: before + 1, label: "Chain price rule: one step up"))
-        XCTAssertEqual(e.jvPropose(companyID: id, change: change, urgent: true, now: t0), .applied)
-        XCTAssertEqual(e.chainRules(chainID: chain)["price"].double, before + 1)
-    }
 
     func testNewPartnerNeedsAVoteOnceThereArePartnersAndGuardRailsStillApply() throws {
         var (e, id) = try threeOwners(seed: 77)

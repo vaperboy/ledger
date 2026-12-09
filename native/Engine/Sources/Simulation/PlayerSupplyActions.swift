@@ -81,8 +81,7 @@ public extension GameEngine {
         guard !l.stopped, !l.paused, l.stopsDay == nil, contract.unitsPerWeek > 0, contract.unitsPerWeek >= l.minOrder,
               playerSupplyAllowed(companyID: contract.buyerCompanyID, listing: l), let co = state.company(contract.buyerCompanyID), let bd = data.catalog[co.type],
               let line = SupplyCatalogue.lines(co, bd).first(where: { $0.id == contract.lineID }) else { return false }
-        if let k = line.input, IntercompanySupply.kind(k) != nil,
-           IntercompanySupply.link(state, buyer: co.id, kind: k) != nil || AccountSupply.link(state, buyer: co.id, kind: k) != nil {
+        if let k = line.input, SupplyKinds.kind(k) != nil, AccountSupply.link(state, buyer: co.id, kind: k) != nil {
             if switchSupplier(companyID: co.id, input: k, to: .outside) != .ok { return false }
         }
         var ok = false

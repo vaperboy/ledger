@@ -4,7 +4,7 @@ import Businesses
 
 public enum NativeSaveFormat {
     public static let formatName = "ledger-native"
-    public static let baseVersion = 13
+    public static let baseVersion = 14
     public static let unversioned = 0
     public static var currentVersion: Int { baseVersion + SaveMigrations.steps.count }
 }

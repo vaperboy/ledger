@@ -77,15 +77,12 @@ struct SupplierFacts: Identifiable, Equatable {
         if let next = option?.nextLevel { terms.append(Line(label: "Next level", value: next)) }
         if let l = listing {
             terms.append(Line(label: "Payment", value: l.termsDays <= 0 ? "On delivery" : "\(l.termsDays) days after delivery"))
-        } else if let t = input?.paymentTerms.first(where: { (p: PaymentTermChoice) -> Bool in p.isCurrent }) {
-            terms.append(Line(label: "Payment", value: t.name))
         }
         if let fee { terms.append(Line(label: "Ending it", value: "about " + cur.short(fee))) }
         let canChange: Bool = r.governed == nil && (r.canSwitch || !SupplyMarketCatalogue.tradesSupplying(line: id).isEmpty)
         let waiting: [SupplyOffers.Offer] = e.supplyOffers(companyID: co.id).filter { (o: SupplyOffers.Offer) -> Bool in o.lineID == id && o.isOpen }
         let offerStatus: String? = waiting.isEmpty ? nil : "Offer sent, waiting for an answer"
-        let paying: String = input?.paymentTerms.first(where: { (p: PaymentTermChoice) -> Bool in p.isCurrent })?.name ?? ""
-        let termsLine: String = listing.map { (l: SupplyListing) -> String in l.termsDays <= 0 ? "Pay on delivery" : "Pay \(l.termsDays) days after delivery" } ?? (paying.isEmpty ? r.scale : "Payment: " + paying.lowercased())
+        let termsLine: String = listing.map { (l: SupplyListing) -> String in l.termsDays <= 0 ? "Pay on delivery" : "Pay \(l.termsDays) days after delivery" } ?? r.scale
         let company: SupplierCompany? = listing.map { (l: SupplyListing) -> SupplierCompany in SupplierCompany.from(l, engine: e) } ?? now.map { (o: SupplyOfferRow) -> SupplierCompany in SupplierCompany.from(o, engine: e) }
         return SupplierFacts(subject: .line(id), what: r.title, kind: r.group, supplier: listing?.companyName ?? contract?.supplierName ?? r.current,
                              logoID: company?.logoID ?? "", ownerName: company?.owner ?? "", ownerCode: company?.ownerCode ?? "", chosen: true, price: price,

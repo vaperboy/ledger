@@ -94,19 +94,13 @@ public struct CampaignPlan: Equatable, Sendable {
     public var weeks: Int?
     public var totalCost: Double?
     public var nearCapacity: Bool
-    public var runByChain: Bool
     public var blocked: String?
-    public init(lockedWeeks: Int, weeks: Int?, totalCost: Double?, nearCapacity: Bool, runByChain: Bool, blocked: String? = nil) {
-        self.lockedWeeks = lockedWeeks; self.weeks = weeks; self.totalCost = totalCost; self.nearCapacity = nearCapacity; self.runByChain = runByChain; self.blocked = blocked
+    public init(lockedWeeks: Int, weeks: Int?, totalCost: Double?, nearCapacity: Bool, blocked: String? = nil) {
+        self.lockedWeeks = lockedWeeks; self.weeks = weeks; self.totalCost = totalCost; self.nearCapacity = nearCapacity; self.blocked = blocked
     }
 }
 
 public enum Marketing {
-    public static func runByChain(_ co: Company, channel: String, state s: GameState) -> Bool {
-        guard let ch = Chains.chain(s, of: co), ch["rules"]["mkt"].string != "own" else { return false }
-        return co.value("mk12").array.contains { $0.string == channel }
-    }
-
     public static func lengthChoices(_ c: MarketingChannel) -> [Int] { [4, 12, 26, 52].filter { $0 >= c.minimumWeeks } }
 
     public static func decay(_ co: Company) -> Double {

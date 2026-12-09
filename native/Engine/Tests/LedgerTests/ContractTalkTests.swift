@@ -323,37 +323,6 @@ final class ContractTalkTests: XCTestCase {
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
     }
 
-    func testMoveToAnotherStoreOfTheChainAndAManagerToACompanyWithoutOne() throws {
-        for seed in 5..<45 { if try moveScenario(seed: seed) { return } }
-        XCTFail("no seed in which both the worker and the manager agree to move")
-    }
-
-    private func moveScenario(seed: Int) throws -> Bool {
-        var (e, a) = try shop(seed: seed)
-        guard case .success(let b) = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID) else { XCTFail("second store"); return false }
-        e.update { s, d, _ in
-            for id in [a, b] { var docs = s.company(id)!.value("docs"); docs["chain"] = .object(["st": "ok", "done": 0, "ok": 0]); s.companies[s.companyIndex(id)!].set("docs", docs) }
-            let chain = Chains.make(&s, companyID: a, name: "Beans") ?? 0
-            Chains.join(&s, chainID: chain, companyID: b, rename: false, data: d)
-        }
-        let pid = hire(&e, a)
-        let topics = e.contractTopics(companyID: a, personID: pid)
-        XCTAssertTrue(topics.first { $0.topic == .move }?.available == true)
-        XCTAssertEqual(e.contractChoices(companyID: a, personID: pid, topic: .move).map { $0.id }, ["\(b)"])
-        let pv = e.contractPreview(companyID: a, personID: pid, proposal: .init(.move, choice: "\(b)"))
-        XCTAssertTrue(pv.blocked.isEmpty)
-        XCTAssertEqual(pv.costPerMonth, 0, accuracy: 0.01, "the move shifts the cost, it does not add any")
-        guard case .agreed = e.contractPropose(companyID: a, personID: pid, proposal: .init(.move, choice: "\(b)")) else { return false }
-        XCTAssertNil(member(e, a, pid)); XCTAssertNotNil(member(e, b, pid))
-        XCTAssertEqual(e.state.people[pid]?.employerID, b)
-        let cands = try XCTUnwrap(e.searchManagers(companyID: a))
-        XCTAssertEqual(e.hireManager(personID: cands[0].id, companyID: a, monthlyWage: cands[0].askingMonthlyWage * 1.3), .ok)
-        guard case .agreed = e.contractPropose(companyID: a, personID: cands[0].id, proposal: .init(.move, choice: "\(b)")) else { return false }
-        XCTAssertEqual(e.state.company(b)?.managerID, cands[0].id)
-        XCTAssertNil(e.state.company(a)?.managerID)
-        XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
-        return true
-    }
 
     func testTopicsListWhatCanReallyBeDiscussed() throws {
         var (e, id) = try shop()
