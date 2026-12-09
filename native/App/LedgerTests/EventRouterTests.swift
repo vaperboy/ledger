@@ -73,7 +73,7 @@ final class EventRouterTests: XCTestCase {
         let ctx = context(await makeStore(), phase: .restore)
         let good = message(title: "A good day", from: "Market", body: "Sales rose.", ev: "g_boom")
         XCTAssertNil(MBEventRouter.event(for: .message(good), ctx))
-        let sale = message(title: "Albion Ltd is about to be sold", from: "Creditors", body: "The creditors will sell it.")
+        let sale = message(title: PlayerDebt.forcedSaleTitle, from: "Bank", body: "The bank sold unused stock.")
         XCTAssertEqual(MBEventRouter.event(for: .message(sale), ctx)?.level, .alarm)
     }
 

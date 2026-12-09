@@ -113,10 +113,7 @@ public extension GameEngine {
         public var debts: Double
         public var fromAccount: Double
         public var toOwner: Double
-        public var refusal: String?
     }
-
-    static let insolventWindUp = "The company owes more than it has; it cannot be closed, only declared bankrupt or rescued. Rescue it by paying down its debts or selling it, or file for bankruptcy."
 
     func windUpTerms(companyID: Int) -> WindUpTerms? {
         guard let co = state.company(companyID), co.status.isLive, !state.isBranch(co) else { return nil }
@@ -131,13 +128,7 @@ public extension GameEngine {
         let owedOnLoans: Double = loans.reduce(0.0) { $0 + $1.balance + Banking.accruedInterest(of: $1, state: s, context: ctx) }
         let debts = owedOnLoans + CompanyFigures.billsOwed(co, bills: s.bills)
         let fromAccount = jsRound(max(0, debts - sale))
-        return WindUpTerms(saleValue: sale, debts: debts, fromAccount: fromAccount, toOwner: max(0, sale - debts) * co.ownership / 100,
-                           refusal: fromAccount > ownerCanPay(s, ctx) + 0.5 ? insolventWindUp : nil)
-    }
-
-    static func ownerCanPay(_ s: GameState, _ ctx: FinanceContext) -> Double {
-        let nw = Valuation.netWorth(s, trades: ctx.trades)
-        return max(0, nw.personal) + nw.investments + nw.luxury
+        return WindUpTerms(saleValue: sale, debts: debts, fromAccount: fromAccount, toOwner: max(0, sale - debts) * co.ownership / 100)
     }
 
     @discardableResult mutating func windUpCompany(companyID: Int) -> Bool {
@@ -147,7 +138,6 @@ public extension GameEngine {
             guard let i = s.companyIndex(companyID), s.companies[i].status.isLive else { return }
             let co = s.companies[i]
             let t = Self.windUpTerms(co, s, ctx)
-            guard t.refusal == nil else { return }
             let interest = s.loans(onAssetsOf: co.id).reduce(0.0) { $0 + Banking.accruedInterest(of: $1, state: s, context: ctx) }
             if interest > 0 { Payments.book(&s, companyID: co.id, category: "int", amount: interest) }
             if t.fromAccount > 0 { Payments.companyPays(&s, companyID: co.id, amount: t.fromAccount, category: nil, label: "Debts repaid at closing") }
@@ -167,18 +157,6 @@ public extension GameEngine {
         }
         return done
     }
-
-    @discardableResult mutating func fileForBankruptcy(companyID: Int) -> Bool {
-        guard windUpTerms(companyID: companyID)?.refusal != nil else { return false }
-        var done = false
-        update { s, d, ctx in
-            guard let i = s.companyIndex(companyID) else { return }
-            Failure.bankrupt(&s, companyIndex: i, reason: "filed", data: d, context: ctx)
-            done = s.companies[i].status == .bust
-        }
-        return done
-    }
-
 
     mutating func setInflationHold(companyID: Int, hold: Bool) {
         update { s, _, _ in

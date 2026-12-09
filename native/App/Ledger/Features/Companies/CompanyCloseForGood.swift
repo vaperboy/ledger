@@ -12,7 +12,6 @@ struct CloseAsk: Identifiable {
     var tradeID: String
     var staff: Int
     var currency: Currency
-    var refusal: String?
     var toOwner: Double
     var fromAccount: Double
     var alone: Bool
@@ -46,12 +45,11 @@ struct CompanyCloseForGood: View {
         let id: Int = company.id
         let terms: GameEngine.WindUpTerms? = engine.windUpTerms(companyID: id)
         ask = CloseAsk(companyID: id, name: company.name, tradeID: company.type, staff: engine.state.staff(of: company).count, currency: engine.currency(for: company),
-                       refusal: terms?.refusal, toOwner: terms?.toOwner ?? 0, fromAccount: terms?.fromAccount ?? 0,
+                       toOwner: terms?.toOwner ?? 0, fromAccount: terms?.fromAccount ?? 0,
                        alone: engine.boardVote(kind: "close", companyID: id).pushedThroughAlone)
     }
 
     private func commit(_ a: CloseAsk) -> Bool {
-        if a.refusal != nil { return store.act({ $0.fileForBankruptcy(companyID: a.companyID) }) == true }
         guard store.act({ $0.windUpCompany(companyID: a.companyID) }) == true else { return false }
         if a.alone { store.act { $0.recordPushedThrough(companyID: a.companyID) } }
         return true
@@ -63,7 +61,6 @@ struct CompanyCloseForGood: View {
             store.show("\(a.name) could not be closed.", tone: "warn")
             return
         }
-        guard a.refusal == nil else { return }
         Task { @MainActor in
             try? await Task.sleep(for: .milliseconds(80))
             store.show("\(a.name) is closed down, its things sold and its debts paid." + (a.alone ? " The other owners did not want this." : ""), tone: "n")
@@ -87,33 +84,29 @@ struct CompanyCloseSheet: View {
             ZStack {
                 top
                 if sealed {
-                    MBSeal(text: ask.refusal == nil ? "Closed" : "Bankrupt", tone: ask.refusal == nil ? .gold : .alarm, feel: nil, cue: nil)
+                    MBSeal(text: "Closed", tone: .gold, feel: nil, cue: nil)
                         .transition(.scale(scale: 1.4).combined(with: .opacity))
                 }
             }
             .frame(height: 64)
-            Text(ask.refusal == nil ? "Close \(ask.name) for good?" : "It cannot be closed")
+            Text("Close \(ask.name) for good?")
                 .mbText(.cardTitle)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
-            if let refusal = ask.refusal {
-                Text(refusal).mbText(.caption, color: MB.inkSoft).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
-            } else {
-                MBMoney(amount: ask.toOwner, currency: ask.currency, role: .bigFigure, kind: .amount)
-                Text("you receive about").mbText(.caption, color: MB.inkSoft)
-                Text(staffLine).mbText(.caption, color: MB.inkSoft).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
-                if ask.fromAccount > 0 {
-                    Text("Its debts take \(ask.currency.display(ask.fromAccount)) from your account.")
-                        .mbText(.caption, color: MB.loss)
-                        .multilineTextAlignment(.center)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
+            MBMoney(amount: ask.toOwner, currency: ask.currency, role: .bigFigure, kind: .amount)
+            Text("you receive about").mbText(.caption, color: MB.inkSoft)
+            Text(staffLine).mbText(.caption, color: MB.inkSoft).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+            if ask.fromAccount > 0 {
+                Text("Its debts take \(ask.currency.display(ask.fromAccount)) from your account.")
+                    .mbText(.caption, color: MB.loss)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
         .frame(maxWidth: .infinity)
         .padding(.top, MB.Space.s)
         .mbSheetFooter {
-            MBHoldButton(title: ask.refusal == nil ? "Hold to close" : "Hold to file for bankruptcy", doneTitle: ask.refusal == nil ? "Closed" : "Filed",
+            MBHoldButton(title: "Hold to close", doneTitle: "Closed",
                          tone: .danger, duration: 2.0, identifier: "company-close-hold") { land() }
             Button("Cancel", role: .cancel) { cancel() }
                 .buttonStyle(MBQuietButtonStyle(role: .cancel))
@@ -121,16 +114,10 @@ struct CompanyCloseSheet: View {
         }
     }
 
-    @ViewBuilder private var top: some View {
-        if ask.refusal == nil {
-            MBArt(TradeArt.hero(tradeID: ask.tradeID, premisesKind: nil, squareMetres: 0, companyID: ask.companyID))
-                .frame(width: 64, height: 64)
-                .clipShape(RoundedRectangle(cornerRadius: MB.Radius.slot, style: .continuous))
-        } else {
-            MBIconView(.warning, size: 28, color: MB.caution)
-                .frame(width: 64, height: 64)
-                .mbWell(radius: 32)
-        }
+    private var top: some View {
+        MBArt(TradeArt.hero(tradeID: ask.tradeID, premisesKind: nil, squareMetres: 0, companyID: ask.companyID))
+            .frame(width: 64, height: 64)
+            .clipShape(RoundedRectangle(cornerRadius: MB.Radius.slot, style: .continuous))
     }
 
     private func land() {

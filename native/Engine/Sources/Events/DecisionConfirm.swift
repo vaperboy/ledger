@@ -1,5 +1,6 @@
 import Foundation
 import GameCore
+import Countries
 
 public struct DecisionConfirmation: Equatable, Sendable {
     public var amount: Double?
@@ -46,6 +47,8 @@ public enum DecisionConfirm {
 }
 
 public enum ConfirmRule {
+    public static func largeLimit(currency: Currency) -> Double { currency.scaledPrice(10_000) }
+
     public static func asks(irreversible: Bool, amount: Double?, limit: Double?) -> Bool {
         if irreversible { return true }
         guard let amount, amount > 0 else { return false }

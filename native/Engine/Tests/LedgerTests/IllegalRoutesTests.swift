@@ -309,7 +309,7 @@ final class IllegalRoutesTests: XCTestCase {
             XCTAssertFalse(w.justice.barred("me", .vote, week: 51))
             let pf = conv[0].fine
             XCTAssertEqual(pf, 10_000, "half of what was taken")
-            let lost = cashMe - s.cash - s.companies[i].num("clawBk")
+            let lost = cashMe - s.cash
             XCTAssertEqual(w.government?.treasury.balance ?? 0, lost, accuracy: 1.5, "what was taken went to the treasury")
             XCTAssertNotNil(Banking.loanBanUntil(s), "a closure bans new bank loans like any bankruptcy")
             XCTAssertGreaterThan(lost, pf, "the takings and the audit fine come on top of the conviction fine")

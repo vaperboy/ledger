@@ -32,21 +32,6 @@ final class FinancialEngineFixesTests: XCTestCase {
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
     }
 
-    func testLongUnpaidBillsAreDetected() throws {
-        let (e, id) = try cafe(seed: 9)
-        let co = try XCTUnwrap(e.state.company(id))
-        let t = Payday.dayNumber(week: e.state.week, day: e.state.day)
-        var cfg = Payday.config(co, today: t)
-        cfg.billShortMonths = 3
-        var c1 = co; c1.set("pr29", cfg.json)
-        XCTAssertFalse(Payday.unpaidForMonths(c1, bills: e.state.bills, today: t), "three months short is not yet enough")
-        cfg.billShortMonths = 4
-        var c2 = co; c2.set("pr29", cfg.json)
-        XCTAssertTrue(Payday.unpaidForMonths(c2, bills: e.state.bills, today: t))
-        var overdueBills = e.state.bills; overdueBills.unpaidMonths = 6
-        XCTAssertTrue(Payday.unpaidForMonths(co, bills: overdueBills, today: t))
-    }
-
     func testProfitableButOutOfCash() throws {
         var (e, id) = try cafe(seed: 5)
         var room = 0.0

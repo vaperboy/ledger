@@ -23,9 +23,7 @@ final class OwnCompanyLatenessTests: XCTestCase {
         for _ in 0..<(9 * 7) {
             e.update { s, _, _ in
                 Ledger.set(&s, to: -1_000_000_000_000)
-                var flags: JSONValue = s.rest["flags"] ?? .object([:])
-                flags["od"] = 0
-                s.rest["flags"] = flags
+                Banking.endGrace(&s)
             }
             e.nextDay()
         }

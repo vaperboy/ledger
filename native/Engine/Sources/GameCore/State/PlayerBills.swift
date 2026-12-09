@@ -18,7 +18,6 @@ public struct PlayerBills: Equatable, Sendable {
     public var invoices: [JSONValue] = []
     public var invoiceCount = 0
     public var wageShortfalls: [Int: Double] = [:]
-    public var unpaidMonths = 0
     public var weeksNegative = 0
 
     public init() {}
@@ -29,7 +28,6 @@ public struct PlayerBills: Equatable, Sendable {
         invoices = json["inv"].array
         invoiceCount = json["invN"].int
         for line in json["short"].array { wageShortfalls[line["b"].int] = line["a"].double }
-        unpaidMonths = json["unpaid"].int
         weeksNegative = json["negW"].int
     }
 
@@ -37,7 +35,7 @@ public struct PlayerBills: Equatable, Sendable {
         let owedLines: [JSONValue] = owed.keys.sorted().map { .object(["k": .string($0.kind), "b": .number(Double($0.business)), "a": .number(owed[$0] ?? 0)]) }
         let shortLines: [JSONValue] = wageShortfalls.keys.sorted().map { .object(["b": .number(Double($0)), "a": .number(wageShortfalls[$0] ?? 0)]) }
         return .object(["owed": .array(owedLines), "recv": .array(receivables.map { .object($0.raw) }), "inv": .array(invoices),
-                        "invN": .number(Double(invoiceCount)), "short": .array(shortLines), "unpaid": .number(Double(unpaidMonths)), "negW": .number(Double(weeksNegative))])
+                        "invN": .number(Double(invoiceCount)), "short": .array(shortLines), "negW": .number(Double(weeksNegative))])
     }
 
     public func owed(_ kind: String, by business: Int) -> Double { owed[BillKey(kind, business: business)] ?? 0 }

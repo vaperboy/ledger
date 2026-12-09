@@ -333,23 +333,9 @@ public struct GameEngine: Sendable {
 
     mutating func runFailureChecks() {
         FirstYear.freezeSweep(&state, balance: data.balance)
-        let bankruptcyOn = data.balance.firstYear.bankruptcyActive(week: state.week)
-        for i in state.companies.indices where bankruptcyOn {
-            let c = state.companies[i]
-            if state.isBranch(c) { continue }
-            if (c.status == .open || c.status == .closed) && state.cash < 0 && Payday.unpaidForMonths(c, bills: state.bills, today: Payday.dayNumber(week: state.week, day: state.day)) && !Valuation.canCoverDebts(state, trades: data.catalog) {
-                Failure.bankrupt(&state, companyIndex: i, reason: "unpaid", data: data, context: context)
-            }
-        }
-        let insolvent = FinanceModel.insolventCompanies(&state, data: data)
-        for id in insolvent where bankruptcyOn {
-            if let i = state.companyIndex(id), !state.isBranch(state.companies[i]) { Failure.bankrupt(&state, companyIndex: i, reason: "insolvent", data: data, context: context) }
-        }
-        if bankruptcyOn { Failure.chainChecks(&state, data: data, context: context, insolvent: Set(insolvent)) }
         FaceBook.sweep(&state, data: data)
         snapshot()
-        let ctx = context
-        Failure.checkOver(&state, data: data, context: ctx, liquidate: { s, need in Brokerage.liquidate(&s, need: need, currency: ctx.homeCurrency(s)); FinanceManager.cashIn(&s, need: need) })
+        PlayerDebt.weekly(&state, data: data, context: context)
     }
 
     mutating func runMonthEnd() {

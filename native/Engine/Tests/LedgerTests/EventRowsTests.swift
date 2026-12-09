@@ -35,8 +35,7 @@ final class EventRowsTests: XCTestCase {
         (.loanOnTrack, fx("Bank", "Loan back on track at Orbit")),
         (.lendersWantCash, fx("Your lenders", "Lenders want cash")),
         (.overdraftExceeded, fx("Bank", "Overdraft limit exceeded")),
-        (.aboutToBeSold, fx("Creditors", "Orbit is about to be sold")),
-        (.companyBankrupt, fx("Orbit", "Orbit has gone bankrupt")),
+        (.forcedSale, fx("Bank", PlayerDebt.forcedSaleTitle)),
         (.creditRatingCut, fx("Bank", "Your credit rating has been cut")),
         (.yearEndTax, fx("Tax office", "Tax bill of 100")),
         (.accountFrozen, fx("Your bank", "Account frozen at Orbit")),
@@ -134,7 +133,6 @@ final class EventRowsTests: XCTestCase {
     func testRivalBankruptcyIsNotYours() throws {
         let s = try GameEngine.showcase(days: 45).state
         XCTAssertEqual(EventRows.row(Self.fx("Market", "Northline has gone bankrupt"), state: s), .rivalBust)
-        XCTAssertEqual(EventRows.row(Self.fx("Albion Ltd", "Northline has gone bankrupt"), state: s), .companyBankrupt)
     }
 
     func testUnknownNoteIsSilentAndUnknownMessageIsNews() throws {

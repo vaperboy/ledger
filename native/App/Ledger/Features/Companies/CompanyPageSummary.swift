@@ -47,7 +47,7 @@ struct CompanyPageSummary: ScreenSummary {
         case .closed: (status, statusText) = (.closed, "Closed")
         case .setup: (status, statusText) = (.live, "Setting up")
         case .sold: (status, statusText) = (.closed, "Sold")
-        case .bust: (status, statusText) = (.bad, "Bankrupt")
+        case .bust: (status, statusText) = (.bad, "Shut down")
         }
         var parts: [String] = []
         if let ch = e.chainOf(companyID: companyID) { parts.append("Store of " + (ch["name"].string.isEmpty ? "your chain" : ch["name"].string)) }

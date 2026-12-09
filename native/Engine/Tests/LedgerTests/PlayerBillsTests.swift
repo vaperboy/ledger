@@ -90,7 +90,6 @@ final class PlayerBillsTests: XCTestCase {
         receivable.set("ic", 88)
         bills.setReceivables([receivable], of: 4)
         bills.setWageShortfall(20, of: 4)
-        bills.unpaidMonths = 2
         bills.weeksNegative = 3
         _ = InvoiceBook.issue(&bills, business: 4, week: 2, customer: "Acme", gross: 70, tax: 0, dueWeek: 5, lines: [])
         var state = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 5).state
@@ -156,12 +155,12 @@ final class PlayerBillsTests: XCTestCase {
         }
     }
 
-    func testBillsOfABankruptBusinessAreGoneButTheOthersStay() throws {
+    func testBillsOfASeizedBusinessAreGoneButTheOthersStay() throws {
         var (e, first, second) = try twoCafes()
         e.update { s, data, ctx in
             s.bills.replaceOwed(by: first, with: ["other": 1_000])
             s.bills.replaceOwed(by: second, with: ["other": 2_000])
-            Failure.bankrupt(&s, companyIndex: s.companyIndex(first)!, reason: "cash", data: data, context: ctx)
+            CompanySeizure.seize(&s, companyIndex: s.companyIndex(first)!)
             XCTAssertEqual(s.bills.totalOwed(by: first), 0)
             XCTAssertEqual(s.bills.owed("other", by: second), 2_000)
         }
