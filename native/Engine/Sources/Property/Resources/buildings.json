@@ -1,0 +1,515 @@
+{
+  "materialPrices": {
+    "cement": 280,
+    "steel": 2300,
+    "glass": 780,
+    "timber": 950,
+    "bricks": 190,
+    "wiring": 480,
+    "pipes": 360
+  },
+  "crewWeeklyWage": 900,
+  "luxuryCostMultiplier": [
+    1.0,
+    1.5,
+    2.2
+  ],
+  "luxuryWeeksMultiplier": [
+    1.0,
+    1.1,
+    1.25
+  ],
+  "luxuryRentMultiplier": [
+    1.0,
+    1.35,
+    1.9
+  ],
+  "luxuryValuePremium": [
+    0.0,
+    0.1,
+    0.25
+  ],
+  "plot": {
+    "basePricePerM2": 350,
+    "cityPriceFloor": 0.3
+  },
+  "projectManager": {
+    "feeShare": 0.18
+  },
+  "permits": {
+    "defaultCountryMultiplier": 1.0,
+    "countryMultiplier": {
+      "NO": 1.4,
+      "DE": 1.5,
+      "GB": 1.2,
+      "FR": 1.4,
+      "SE": 1.3,
+      "DK": 1.2,
+      "US": 1.0,
+      "AE": 0.5,
+      "SG": 0.6
+    },
+    "licenceKinds": [
+      "casino"
+    ]
+  },
+  "upgrades": {
+    "roomFloorEquivalent": 0.15,
+    "luxuryStepFloorShare": 0.35,
+    "minimumWeeks": 2
+  },
+  "district": {
+    "minIndex": 0.4,
+    "maxIndex": 3.0,
+    "pullToEconomy": 0.04,
+    "goodBuildingBoost": 0.004,
+    "goodBuildingMinCondition": 70,
+    "emptyBuildingDrag": 0.003,
+    "runDownDrag": 0.004,
+    "runDownBelow": 40,
+    "maxWeeklyMove": 0.03
+  },
+  "condition": {
+    "weeklyDecay": 0.35,
+    "restorePerFullUpkeep": 1.25,
+    "newBuildingCondition": 100,
+    "rentBase": 0.55,
+    "rentSpan": 0.5,
+    "guestBase": 0.4,
+    "guestSpan": 0.6,
+    "valueBase": 0.45,
+    "valueSpan": 0.55
+  },
+  "valuation": {
+    "districtExponent": 0.8
+  },
+  "insurance": {
+    "monthlyPremiumShare": 0.0015,
+    "fireChanceWeekly": 0.0012,
+    "stormChanceWeekly": 0.002,
+    "conditionRiskSpan": 1.0,
+    "fireDamageMin": 0.15,
+    "fireDamageMax": 0.6,
+    "stormDamageMin": 0.03,
+    "stormDamageMax": 0.25,
+    "conditionLossPerDamageShare": 15
+  },
+  "tenants": {
+    "maxOccupancy": 0.97,
+    "steepness": 6.0,
+    "shift": 0.35,
+    "weeklyAdjust": 0.25,
+    "districtAppealExponent": 0.2,
+    "luxuryAppeal": [
+      1.0,
+      1.08,
+      1.18
+    ],
+    "minimumRentShare": 0.05
+  },
+  "kinds": {
+    "house": {
+      "plotSizeM2": 250,
+      "floorsMin": 1,
+      "floorsMax": 2,
+      "fixedWeeks": 10,
+      "weeksPerFloor": 7,
+      "crewSize": 4,
+      "permit": {
+        "kind": "building",
+        "baseWeeks": 8,
+        "fee": 2000
+      },
+      "upkeepPerFloorWeekly": 60,
+      "capacity": {
+        "unit": "homes",
+        "base": 1,
+        "perFloor": 0
+      },
+      "materialsPerFloor": {
+        "cement": 25,
+        "steel": 2,
+        "glass": 6,
+        "timber": 18,
+        "bricks": 250,
+        "wiring": 8,
+        "pipes": 6
+      },
+      "fairRentPerUnitMonthly": 1300.0,
+      "landPriceFactor": 1.0,
+      "rentable": true
+    },
+    "apartments": {
+      "plotSizeM2": 600,
+      "floorsMin": 3,
+      "floorsMax": 12,
+      "fixedWeeks": 20,
+      "weeksPerFloor": 5,
+      "crewSize": 10,
+      "permit": {
+        "kind": "building",
+        "baseWeeks": 14,
+        "fee": 8000
+      },
+      "upkeepPerFloorWeekly": 350,
+      "capacity": {
+        "unit": "homes",
+        "base": 0,
+        "perFloor": 4
+      },
+      "materialsPerFloor": {
+        "cement": 90,
+        "steel": 25,
+        "glass": 30,
+        "timber": 12,
+        "bricks": 400,
+        "wiring": 30,
+        "pipes": 28
+      },
+      "fairRentPerUnitMonthly": 450.0,
+      "landPriceFactor": 1.0,
+      "rentable": true
+    },
+    "mansion": {
+      "plotSizeM2": 1200,
+      "floorsMin": 1,
+      "floorsMax": 3,
+      "fixedWeeks": 16,
+      "weeksPerFloor": 12,
+      "crewSize": 8,
+      "permit": {
+        "kind": "building",
+        "baseWeeks": 12,
+        "fee": 6000
+      },
+      "upkeepPerFloorWeekly": 400,
+      "capacity": {
+        "unit": "homes",
+        "base": 1,
+        "perFloor": 0
+      },
+      "materialsPerFloor": {
+        "cement": 60,
+        "steel": 8,
+        "glass": 30,
+        "timber": 40,
+        "bricks": 300,
+        "wiring": 20,
+        "pipes": 18
+      },
+      "fairRentPerUnitMonthly": 5760.0,
+      "landPriceFactor": 1.0,
+      "rentable": true
+    },
+    "hotel": {
+      "plotSizeM2": 1500,
+      "floorsMin": 3,
+      "floorsMax": 15,
+      "fixedWeeks": 30,
+      "weeksPerFloor": 7,
+      "crewSize": 14,
+      "permit": {
+        "kind": "building",
+        "baseWeeks": 26,
+        "fee": 15000
+      },
+      "upkeepPerFloorWeekly": 900,
+      "capacity": {
+        "unit": "rooms",
+        "base": 0,
+        "perFloor": 12
+      },
+      "materialsPerFloor": {
+        "cement": 100,
+        "steel": 35,
+        "glass": 45,
+        "timber": 15,
+        "bricks": 300,
+        "wiring": 45,
+        "pipes": 40
+      },
+      "fairRentPerUnitMonthly": 0,
+      "landPriceFactor": 1.0,
+      "rentable": false
+    },
+    "casino": {
+      "plotSizeM2": 2500,
+      "floorsMin": 1,
+      "floorsMax": 4,
+      "fixedWeeks": 60,
+      "weeksPerFloor": 22,
+      "crewSize": 18,
+      "permit": {
+        "kind": "licence",
+        "baseWeeks": 52,
+        "fee": 250000
+      },
+      "upkeepPerFloorWeekly": 2500,
+      "capacity": {
+        "unit": "squareMetres",
+        "base": 0,
+        "perFloor": 800
+      },
+      "materialsPerFloor": {
+        "cement": 120,
+        "steel": 50,
+        "glass": 70,
+        "timber": 20,
+        "bricks": 200,
+        "wiring": 90,
+        "pipes": 40
+      },
+      "fairRentPerUnitMonthly": 0,
+      "landPriceFactor": 1.0,
+      "rentable": false
+    },
+    "restaurant": {
+      "plotSizeM2": 300,
+      "floorsMin": 1,
+      "floorsMax": 2,
+      "fixedWeeks": 12,
+      "weeksPerFloor": 10,
+      "crewSize": 6,
+      "permit": {
+        "kind": "building",
+        "baseWeeks": 8,
+        "fee": 3000
+      },
+      "upkeepPerFloorWeekly": 250,
+      "capacity": {
+        "unit": "squareMetres",
+        "base": 0,
+        "perFloor": 150
+      },
+      "materialsPerFloor": {
+        "cement": 30,
+        "steel": 4,
+        "glass": 14,
+        "timber": 14,
+        "bricks": 160,
+        "wiring": 16,
+        "pipes": 20
+      },
+      "fairRentPerUnitMonthly": 0,
+      "landPriceFactor": 1.0,
+      "rentable": false
+    },
+    "factory": {
+      "plotSizeM2": 3000,
+      "floorsMin": 1,
+      "floorsMax": 3,
+      "fixedWeeks": 40,
+      "weeksPerFloor": 18,
+      "crewSize": 12,
+      "permit": {
+        "kind": "building",
+        "baseWeeks": 26,
+        "fee": 10000
+      },
+      "upkeepPerFloorWeekly": 700,
+      "capacity": {
+        "unit": "squareMetres",
+        "base": 0,
+        "perFloor": 1200
+      },
+      "materialsPerFloor": {
+        "cement": 140,
+        "steel": 90,
+        "glass": 10,
+        "timber": 6,
+        "bricks": 80,
+        "wiring": 40,
+        "pipes": 50
+      },
+      "fairRentPerUnitMonthly": 0,
+      "landPriceFactor": 0.5,
+      "rentable": false
+    },
+    "warehouse": {
+      "plotSizeM2": 2500,
+      "floorsMin": 1,
+      "floorsMax": 2,
+      "fixedWeeks": 20,
+      "weeksPerFloor": 15,
+      "crewSize": 8,
+      "permit": {
+        "kind": "building",
+        "baseWeeks": 14,
+        "fee": 6000
+      },
+      "upkeepPerFloorWeekly": 300,
+      "capacity": {
+        "unit": "squareMetres",
+        "base": 0,
+        "perFloor": 1500
+      },
+      "materialsPerFloor": {
+        "cement": 110,
+        "steel": 70,
+        "glass": 4,
+        "timber": 8,
+        "bricks": 30,
+        "wiring": 12,
+        "pipes": 6
+      },
+      "fairRentPerUnitMonthly": 0,
+      "landPriceFactor": 0.5,
+      "rentable": false
+    },
+    "farm": {
+      "plotSizeM2": 20000,
+      "floorsMin": 1,
+      "floorsMax": 2,
+      "fixedWeeks": 10,
+      "weeksPerFloor": 8,
+      "crewSize": 5,
+      "permit": {
+        "kind": "building",
+        "baseWeeks": 8,
+        "fee": 2500
+      },
+      "upkeepPerFloorWeekly": 200,
+      "capacity": {
+        "unit": "squareMetres",
+        "base": 0,
+        "perFloor": 800
+      },
+      "materialsPerFloor": {
+        "cement": 40,
+        "steel": 12,
+        "glass": 2,
+        "timber": 40,
+        "bricks": 60,
+        "wiring": 8,
+        "pipes": 14
+      },
+      "fairRentPerUnitMonthly": 0,
+      "landPriceFactor": 0.05,
+      "rentable": false
+    },
+    "shop": {
+      "plotSizeM2": 250,
+      "floorsMin": 1,
+      "floorsMax": 3,
+      "fixedWeeks": 10,
+      "weeksPerFloor": 8,
+      "crewSize": 5,
+      "permit": {
+        "kind": "building",
+        "baseWeeks": 10,
+        "fee": 3000
+      },
+      "upkeepPerFloorWeekly": 150,
+      "capacity": {
+        "unit": "squareMetres",
+        "base": 0,
+        "perFloor": 120
+      },
+      "materialsPerFloor": {
+        "cement": 30,
+        "steel": 5,
+        "glass": 25,
+        "timber": 8,
+        "bricks": 140,
+        "wiring": 14,
+        "pipes": 8
+      },
+      "fairRentPerUnitMonthly": 8.5,
+      "landPriceFactor": 1.0,
+      "rentable": true
+    },
+    "office": {
+      "plotSizeM2": 500,
+      "floorsMin": 2,
+      "floorsMax": 25,
+      "fixedWeeks": 20,
+      "weeksPerFloor": 7,
+      "crewSize": 10,
+      "permit": {
+        "kind": "building",
+        "baseWeeks": 20,
+        "fee": 12000
+      },
+      "upkeepPerFloorWeekly": 600,
+      "capacity": {
+        "unit": "squareMetres",
+        "base": 0,
+        "perFloor": 400
+      },
+      "materialsPerFloor": {
+        "cement": 80,
+        "steel": 40,
+        "glass": 60,
+        "timber": 8,
+        "bricks": 120,
+        "wiring": 50,
+        "pipes": 22
+      },
+      "fairRentPerUnitMonthly": 4.5,
+      "landPriceFactor": 1.0,
+      "rentable": true
+    },
+    "parking": {
+      "plotSizeM2": 800,
+      "floorsMin": 1,
+      "floorsMax": 8,
+      "fixedWeeks": 14,
+      "weeksPerFloor": 8,
+      "crewSize": 6,
+      "permit": {
+        "kind": "building",
+        "baseWeeks": 12,
+        "fee": 4000
+      },
+      "upkeepPerFloorWeekly": 250,
+      "capacity": {
+        "unit": "parkingSpaces",
+        "base": 0,
+        "perFloor": 40
+      },
+      "materialsPerFloor": {
+        "cement": 110,
+        "steel": 30,
+        "glass": 1,
+        "timber": 2,
+        "bricks": 10,
+        "wiring": 10,
+        "pipes": 4
+      },
+      "fairRentPerUnitMonthly": 35.0,
+      "landPriceFactor": 0.8,
+      "rentable": true
+    },
+    "dataCentre": {
+      "plotSizeM2": 2000,
+      "floorsMin": 1,
+      "floorsMax": 4,
+      "fixedWeeks": 28,
+      "weeksPerFloor": 16,
+      "crewSize": 12,
+      "permit": {
+        "kind": "building",
+        "baseWeeks": 20,
+        "fee": 20000
+      },
+      "upkeepPerFloorWeekly": 3000,
+      "capacity": {
+        "unit": "racks",
+        "base": 0,
+        "perFloor": 60
+      },
+      "materialsPerFloor": {
+        "cement": 90,
+        "steel": 60,
+        "glass": 8,
+        "timber": 4,
+        "bricks": 40,
+        "wiring": 160,
+        "pipes": 70
+      },
+      "fairRentPerUnitMonthly": 0,
+      "landPriceFactor": 0.7,
+      "rentable": false
+    }
+  }
+}
