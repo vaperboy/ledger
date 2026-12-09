@@ -33,7 +33,7 @@ final class ReconciliationTests: XCTestCase {
 
     func testLoanTakenAndRepaidKeepsTheBooksBalanced() throws {
         var (e, id) = try firm()
-        XCTAssertEqual(e.takeLoan(kind: "cons", amount: 3_000_000, termMonths: 24), .ok)
+        XCTAssertEqual(e.takeLoan(kind: "cons", amount: e.loanOffer(kind: "cons", amount: 1).maximum / 2, termMonths: 24), .ok)
         balanced(e, "loan taken")
         let loanID = try XCTUnwrap(e.state.loans.last).id
         for _ in 0..<40 { _ = e.nextDay() }

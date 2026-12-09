@@ -20,7 +20,7 @@ final class MoneyScalingTests: XCTestCase {
             e.update { s, _, _ in s.loans.removeAll() }
             let offer = e.loanOffer(kind: "cons", amount: 0)
             let months = offer.maximum / wage
-            XCTAssertTrue((0.3...8).contains(months), "\(c.code): consumer loan offer is \(months) median wages (\(e.homeCurrency.display(offer.maximum)))")
+            XCTAssertTrue((30...80).contains(months), "\(c.code): the unsecured loan offer is five times a median yearly income, here \(months) median monthly wages (\(e.homeCurrency.display(offer.maximum)))")
             let od = e.state.overdraftLimit / wage
             XCTAssertTrue((0.2...6).contains(od), "\(c.code): overdraft limit is \(od) median wages")
             let big = e.state.rest["group"]?["big"].double ?? 0

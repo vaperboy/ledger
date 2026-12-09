@@ -24,11 +24,6 @@ public enum ClawBack {
         return max(0, taken)
     }
 
-    public static func borrowedStillHeld(_ s: GameState, _ co: Company) -> Double {
-        let owed = s.debt(onAssetsOf: co.id)
-        return max(0, min(co.activity.retained, owed))
-    }
-
     @discardableResult
     static func collect(_ s: inout GameState, amount: Double, from co: Company) -> (paid: Double, owed: Double) {
         let amt = jsRound(amount)

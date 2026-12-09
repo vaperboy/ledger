@@ -98,7 +98,6 @@ struct CompanyLegalCard: View {
         var rows: [Line] = []
         if let f = s.localName { rows.append(Line(label: "Name in \(f.city)", value: f.word, sub: f.note)) }
         if s.taxBooked > 0.5 { rows.append(Line(label: "Company tax booked", value: currency.short(s.taxBooked), sub: "not in the profit above")) }
-        if s.guaranteedLoans > 0.5 { rows.append(Line(label: "Loans you guarantee", value: currency.short(s.guaranteedLoans), sub: "you pay these if the company cannot")) }
         if !s.otherShareholders.isEmpty { rows.append(Line(label: "Other shareholders", value: s.otherShareholders.joined(separator: ", "))) }
         if let since = s.incorporatedSince { rows.append(Line(label: "Registered since", value: since)) }
         if s.shareCapital > 0.5 {

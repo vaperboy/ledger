@@ -13,7 +13,7 @@ extension NavRoute {
         case .startup:
             return .projects
         case .market, .gallery, .galleryStates, .galleryEmpire, .saves, .cabinet, .customise, .trophies,
-             .bankerTalk, .loanTalk, .app, .appTab:
+             .loanTalk, .app, .appTab:
             return .phone
         case .box, .storeShelf:
             return .custom
@@ -24,7 +24,7 @@ extension NavRoute {
         switch self {
         case .app(let app): return PhoneApp.everyday.contains(app)
         case .appTab(let tab): return PhoneApp.everyday.contains(tab.app)
-        case .cabinet, .customise, .trophies, .saves, .loanTalk, .bankerTalk: return true
+        case .cabinet, .customise, .trophies, .saves, .loanTalk: return true
         default: return false
         }
     }
@@ -34,7 +34,7 @@ extension NavRoute {
         case .cabinet, .customise, .trophies: return [.app(.profile)]
         case .saves, .gallery: return [.app(.settings)]
         case .galleryStates, .galleryEmpire: return [.app(.settings), .gallery]
-        case .loanTalk, .bankerTalk: return [.app(.bank)]
+        case .loanTalk: return [.app(.bank)]
         default: return []
         }
     }
@@ -56,7 +56,7 @@ extension NavRoute {
         switch canonical {
         case .app(let app): return app.area
         case .appTab(let tab): return tab.app.area
-        case .bankerTalk, .loanTalk: return .finance
+        case .loanTalk: return .finance
         default: return canonical.homeTab.area
         }
     }

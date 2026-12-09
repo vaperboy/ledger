@@ -28,7 +28,7 @@ struct BankLoansSummary: ScreenSummary {
         let s = e.state
         let open: [Loan] = s.loans.filter { $0.balance > 0 }
         let cards: [LoanCardSummary] = open.map { (l: Loan) -> LoanCardSummary in
-            let cur: Currency = l.companyID == 0 ? e.homeCurrency : (s.company(l.companyID).map { e.currency(for: $0) } ?? e.homeCurrency)
+            let cur: Currency = e.homeCurrency
             let p: LoanPayoff? = e.loanPayoff(loanID: l.id)
             let rate: String = NumberStyle.home.percent(p?.yearlyRate ?? Banking.rate(of: l, state: s), decimals: 2)
             let months: String = p?.monthsLeft.map { " · \($0) months to go" } ?? ""

@@ -27,6 +27,7 @@ final class NewLookEngineReadsTests: XCTestCase {
     func testLoansAndStatementsAreListedOnTheOneAccount() throws {
         var e = try game()
         _ = try cafe(&e)
+        e.update { s, _, _ in s.loans.removeAll() }
         let first = e.loanOffer(kind: "cons", amount: 1).maximum / 4, second = e.loanOffer(kind: "cons", amount: 1).maximum / 4
         XCTAssertGreaterThan(first, 0); XCTAssertGreaterThan(second, 0)
         XCTAssertEqual(e.takeLoan(kind: "cons", amount: first, termMonths: 36), .ok)
@@ -54,8 +55,8 @@ final class NewLookEngineReadsTests: XCTestCase {
         for _ in 0..<15 { e.nextDay() }
         let bank = e.bankAccounts()
         XCTAssertEqual(bank.rows.map(\.id), [.personal, .investments])
-        XCTAssertEqual(bank.rows.first { $0.id == .personal }?.loanCount, 1)
-        XCTAssertEqual(try XCTUnwrap(e.bankAccount(.personal)).loans.count, 1)
+        XCTAssertEqual(bank.rows.first { $0.id == .personal }?.loanCount, 2)
+        XCTAssertEqual(try XCTUnwrap(e.bankAccount(.personal)).loans.count, 2)
         XCTAssertEqual(e.bankTransactions(.personal, limit: 4000).count, e.state.statement.count, "the one account lists every line")
         let statement = try XCTUnwrap(e.bankStatement(.personal, kind: .week))
         XCTAssertEqual(statement.opening + statement.moneyIn - statement.moneyOut, statement.closing, accuracy: 0.01)

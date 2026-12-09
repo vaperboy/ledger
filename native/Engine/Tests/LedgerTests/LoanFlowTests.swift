@@ -6,7 +6,7 @@ import Businesses
 import Simulation
 
 final class LoanFlowTests: XCTestCase {
-    private func world(seed: Int = 21, loanAmount: Double = 3_000_000) throws -> (GameEngine, Int, Int) {
+    private func world(seed: Int = 21, loanAmount: Double = 150_000) throws -> (GameEngine, Int, Int) {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: seed)
         e.update { s, _, _ in Ledger.move(&s, 400_000_000, why: "Test funds") }
         guard case .success(let id) = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID) else {
@@ -21,19 +21,19 @@ final class LoanFlowTests: XCTestCase {
     }
 
     private func installments(_ e: GameEngine, _ id: Int) -> [Double] {
-        AccountingLedger.rows(e.state, businessID: id).filter { $0.label.hasPrefix("Loan payment") }.map { -$0.amount }
+        e.state.statement.filter { $0.label.hasPrefix("Loan payment") }.map { -$0.amount }
     }
 
     func testEarlyInstalmentIsNotChargedAgainAtMonthEnd() throws {
         var (e, id, loanID) = try world()
         var control = e
-        let rec = try XCTUnwrap(e.loanRecords().first)
+        let rec = try XCTUnwrap(e.loanRecords().first { $0.id == loanID })
         XCTAssertFalse(rec.thisMonthSettled)
         guard case .paid(let paid) = e.payLoanInstalmentNow(loanID: loanID) else { return XCTFail("early payment") }
         XCTAssertEqual(paid, rec.instalment, accuracy: 1, "what is shown is what is taken")
         XCTAssertEqual(e.payLoanInstalmentNow(loanID: loanID), .alreadySettled)
-        XCTAssertTrue(e.loanRecords().first?.thisMonthSettled ?? false)
-        let upcoming = e.financeOverview(companyID: id).upcoming.filter { $0.id == "loan\(loanID)" }
+        XCTAssertTrue(e.loanRecords().first { $0.id == loanID }?.thisMonthSettled ?? false)
+        let upcoming = e.financeOverview().upcoming.filter { $0.id == "loan\(loanID)" }
         XCTAssertTrue(upcoming.allSatisfy { $0.daysAway > 25 }, "the next month's is shown, not this month's")
         for _ in 0..<75 { _ = e.nextDay(); _ = control.nextDay() }
         let early = installments(e, id), ctl = installments(control, id)
@@ -63,10 +63,10 @@ final class LoanFlowTests: XCTestCase {
     }
 
     func testDisplayedInstalmentAfterPartRepaymentIsTheOneCollected() throws {
-        var (e, id, loanID) = try world(loanAmount: 4_000_000)
-        XCTAssertTrue(e.repayLoan(id: loanID, amount: 3_200_000))
-        let shown = try XCTUnwrap(e.loanRecords().first).instalment
-        let listed = try XCTUnwrap(e.financeOverview(companyID: id).upcoming.first { $0.id == "loan\(loanID)" }).amount
+        var (e, id, loanID) = try world(loanAmount: 200_000)
+        XCTAssertTrue(e.repayLoan(id: loanID, amount: 80_000))
+        let shown = try XCTUnwrap(e.loanRecords().first { $0.id == loanID }).instalment
+        let listed = try XCTUnwrap(e.financeOverview().upcoming.first { $0.id == "loan\(loanID)" }).amount
         XCTAssertEqual(listed, shown, accuracy: 1)
         let before = installments(e, id).count
         for _ in 0..<45 { _ = e.nextDay() }
@@ -77,7 +77,7 @@ final class LoanFlowTests: XCTestCase {
 
     func testScheduleFromTheLiveLoan() throws {
         var (e, id, loanID) = try world()
-        XCTAssertTrue(e.repayLoan(id: loanID, amount: 500_000))
+        XCTAssertTrue(e.repayLoan(id: loanID, amount: 50_000))
         let rows = e.loanSchedule(loanID: loanID)
         let l = try XCTUnwrap(e.state.loans.first { $0.id == loanID })
         XCTAssertFalse(rows.isEmpty)

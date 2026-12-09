@@ -10,7 +10,7 @@ final class NavigationRoutingTests: XCTestCase {
             .companyCustomise(1), .dealerAddons(1), .companySettings(1), .hire(1), .app(.bank), .appTab(.news), .app(.profile),
             .entity("co1", .overview), .suppliers, .supplier(1, "line"), .chain(1), .franchising(1), .startup("s1"),
             .galleryEmpire("e"), .cabinet, .customise, .gallery, .saves, .galleryStates,
-            .abroad(1), .loanTalk(nil), .bankerTalk(1), .dealChat("d1", "Ada"), .box(.cabinet), .trophies, .storeShelf, .franchises, .companiesForSale
+            .abroad(1), .loanTalk(nil), .dealChat("d1", "Ada"), .box(.cabinet), .trophies, .storeShelf, .franchises, .companiesForSale
         ]
     }
 
@@ -112,10 +112,8 @@ final class NavigationRoutingTests: XCTestCase {
         store.setPath([.app(.bank)], for: .phone)
         store.push(.loanTalk(nil))
         XCTAssertEqual(store.phonePath, [.app(.bank), .loanTalk(nil)])
-        store.push(.bankerTalk(4))
-        XCTAssertEqual(store.phonePath, [.app(.bank), .loanTalk(nil), .bankerTalk(4)])
         store.push(.cabinet)
-        XCTAssertEqual(store.phonePath, [.app(.bank), .loanTalk(nil), .bankerTalk(4), .cabinet], "back from another app's page returns to this one")
+        XCTAssertEqual(store.phonePath, [.app(.bank), .loanTalk(nil), .cabinet], "back from another app's page returns to this one")
     }
 
     func testPhoneHomeGoesToTheAppGridFromAnyTab() {

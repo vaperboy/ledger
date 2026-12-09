@@ -38,20 +38,11 @@ struct FinancesSummary: ScreenSummary {
     static func make(_ engine: GameEngine, company: Company, period: CompanyStatsPeriod, currency: Currency) -> FinancesSummary {
         let o = engine.financeOverview(companyID: company.id)
         let stats = engine.companyOverviewStats(companyID: company.id, period: period.kind)
-        let allLoans = engine.state.loans.filter { $0.companyID == company.id }
+        let allLoans = engine.state.loans(onAssetsOf: company.id)
         let live = allLoans.filter { $0.balance > 0 }
-        let missed = allLoans.reduce(0) { $0 + $1.int("miss") }
-        let called = company.int("loanCall")
-        let weeksLeft = called - engine.state.week
         let sup = company.int("supCut")
         let billsOwed = engine.state.bills.owed("rent", by: company.id) + engine.state.bills.owed("other", by: company.id)
         var warnings: [Warning] = []
-        if called != 0 {
-            warnings.append(Warning(text: "The bank has called the loan: pay the next instalment within \(max(0, weeksLeft).weeksText) or the company is wound up.", tone: .loss))
-        } else if missed > 0 {
-            warnings.append(Warning(text: "\(missed) loan instalment\(missed == 1 ? "" : "s") missed. Unpaid interest and a penalty were added to the loan.", tone: .loss))
-        }
-        if company.flag("loanFrozen") { warnings.append(Warning(text: "Credit restricted: no new loans until the instalments are back on track.", tone: .caution)) }
         if sup >= 2 {
             warnings.append(Warning(text: "Suppliers have stopped delivering stock until the overdue bills are paid.", tone: .loss))
         } else if sup == 1 {

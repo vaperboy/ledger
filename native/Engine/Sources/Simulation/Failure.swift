@@ -10,11 +10,10 @@ public enum Failure {
         let co = s.companies[i]
         let assets = max(0, CompanyFigures.assets(co, in: s)) * 0.45
         let billsDue = CompanyFigures.billsOwed(co, bills: s.bills)
-        let borrowedHeld = ClawBack.borrowedStillHeld(s, co)
         let rest = assets - billsDue
         let billsLost = max(0, billsDue - assets)
         if rest > 0 && co.ownership > 0 { Payments.playerReceives(&s, rest * co.ownership / 100 * 0.2, label: "Remaining value from \(co.name)") }
-        let claw = jsRound(min(max(ClawBack.takenOut(s, co), borrowedHeld), billsLost))
+        let claw = jsRound(min(ClawBack.takenOut(s, co), billsLost))
         let back = ClawBack.collect(&s, amount: claw, from: co)
         let cur = context.homeCurrency(s)
         s.companies[i].set("clawBk", claw)

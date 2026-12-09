@@ -51,13 +51,14 @@ final class FinanceDifferentialTests: XCTestCase {
             let (s, ctx, cat) = try setup("save_cafe_week\(w)")
             let g = try Golden.load("nw_cafe_week\(w)")
             let nw = Valuation.netWorth(s, trades: cat).total
-            for kind in ["cons", "mort"] {
-                let o = Banking.offer(kind: kind, amount: 10000, state: s, netWorth: nw, context: ctx)
-                let e = g["offer"][kind]
-                assertClose(o.maximum, e["max"].double, tol: 1e-12, "week \(w) \(kind) max")
-                assertClose(o.margin, e["margin"].double, tol: 1e-12, "week \(w) \(kind) margin")
-                XCTAssertEqual(o.creditBand, e["band"].string)
-            }
+            let o = Banking.offer(kind: "cons", amount: 10000, state: s, netWorth: nw, context: ctx)
+            let e = g["offer"]["cons"]
+            let owed = s.loans.filter { $0.security == nil && $0.kind != "lomb" }.reduce(0) { $0 + $1.balance }
+            let limit = max(0, Banking.yearlyIncome(s, context: ctx) * Banking.incomeMultiple - owed)
+            assertClose(o.maximum, (limit / 1000).rounded(.down) * 1000, tol: 1e-12, "week \(w) unsecured limit is five times the yearly income")
+            assertClose(o.margin, e["margin"].double, tol: 1e-12, "week \(w) cons margin")
+            XCTAssertEqual(o.creditBand, e["band"].string)
+            XCTAssertEqual(Banking.offer(kind: "mort", amount: 10000, state: s, netWorth: nw, context: ctx).maximum, 0, "the old mortgage kind is gone")
             assertClose(Banking.rate(of: s.loans[0], state: s), g["rate"].double, tol: 1e-12, "loan rate")
             assertClose(PersonalFinance.taxEstimate(s, context: ctx), g["tax"].double, tol: 1e-9, "tax estimate")
         }

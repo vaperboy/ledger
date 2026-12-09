@@ -69,6 +69,11 @@ final class CompanyWorthTests: XCTestCase {
         let before = Valuation.companyValue(try XCTUnwrap(e.state.company(id)), state: e.state, trades: e.data.catalog)
         let beforeLoans = Valuation.valueBeforeLoans(try XCTUnwrap(e.state.company(id)), state: e.state, trades: e.data.catalog)
         _ = e.takeLoan(kind: "cons", amount: 100_000, termMonths: 36)
+        e.update { s, _, _ in
+            let ref = AssetRef(kind: .building, id: s.makeID())
+            try? s.holdings.add(HoldingRecord(ref: ref, owner: s.playerOwner, usedBy: id, detail: ["value": .number(1_000_000), "insured": .bool(true)]))
+            if let loan = s.loans.last { s.secureLoan(loan.id, on: ref) }
+        }
         let owed = e.state.debt(onAssetsOf: id)
         XCTAssertGreaterThan(owed, 0, "the loan was taken")
         let co = try XCTUnwrap(e.state.company(id))

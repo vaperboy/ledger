@@ -22,8 +22,8 @@ final class OneAccountLimitedCompanyTests: XCTestCase {
         l.id = 9001; l.kind = businessID == nil ? "cons" : "secured"; l.name = "Test loan"; l.balance = balance; l.originalAmount = balance
         l.monthlyPayment = 1000; l.termMonths = 36
         if let businessID {
-            let ref = AssetRef(kind: .equipment, id: 9002)
-            try? s.holdings.add(HoldingRecord(ref: ref, owner: s.playerOwner, usedBy: businessID, detail: ["line": .string("test-line"), "rec": .object(["bv": .number(balance)])]))
+            let ref = AssetRef(kind: .building, id: 9002)
+            try? s.holdings.add(HoldingRecord(ref: ref, owner: s.playerOwner, usedBy: businessID, detail: ["value": .number(balance), "insured": .bool(true)]))
             l.security = ref
         }
         s.loans.append(l)
@@ -223,7 +223,7 @@ final class OneAccountLimitedCompanyTests: XCTestCase {
         XCTAssertGreaterThan(t.debts, 5_030_000 - 1)
         XCTAssertTrue(e.windUpCompany(companyID: id))
         XCTAssertFalse(e.state.loans.contains { $0.id == 9001 }, "repaid at closing")
-        XCTAssertTrue(e.state.loans.isEmpty, "nothing passes to the owner")
+        XCTAssertFalse(e.state.loans.contains { $0.name == "Test loan" }, "nothing passes to the owner")
         XCTAssertEqual(e.state.cash, cash0 - t.fromAccount + t.toOwner, accuracy: 1)
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
     }

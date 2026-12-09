@@ -199,7 +199,6 @@ extension NavRoute: Codable {
         case ("buyerTalk", 3):
             guard let c = Int(parts[1]), let o = Int(parts[2]) else { return nil }
             return .buyerTalk(c, o)
-        case ("bankerTalk", 2): return Int(parts[1]).map { NavRoute.bankerTalk($0) }
         case ("hire", 2): return Int(parts[1]).map { NavRoute.hire($0) }
         case ("app", 2): return PhoneLink(key: parts[1]).map { $0.route }
         default: return nil

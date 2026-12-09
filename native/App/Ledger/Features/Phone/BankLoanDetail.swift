@@ -7,13 +7,6 @@ import Simulation
 
 enum LoanSheetStep { case overview, instalment, payPart, payOff }
 
-struct GuaranteeLine: Equatable, Sendable {
-    let guaranteed: Bool
-    let unavailable: String?
-    let counter: Double?
-    let lastOffer: Double
-}
-
 struct LoanDetailSummary: ScreenSummary {
     let name: String
     let number: String
@@ -28,11 +21,8 @@ struct LoanDetailSummary: ScreenSummary {
     let lender: String
     let borrowerName: String
     let arrangementFee: Double
-    let personallyGuaranteed: Bool
-    let missedInstalments: Int
     let currency: Currency
     let accountBalance: Double
-    let guarantee: GuaranteeLine?
 
     private struct Box: ScreenSummary {
         let value: LoanDetailSummary?
@@ -43,14 +33,8 @@ struct LoanDetailSummary: ScreenSummary {
     }
 
     private static func build(_ e: GameEngine, _ loanID: Int) -> LoanDetailSummary? {
-        guard let l = e.state.loans.first(where: { $0.id == loanID }) else { return nil }
-        let owner: Int? = l.companyID == 0 ? nil : l.companyID
-        guard let rec = e.loanRecords(companyID: owner).first(where: { $0.id == loanID }) else { return nil }
-        let cur: Currency = rec.companyID == 0 ? e.homeCurrency : (e.state.company(rec.companyID).map { e.currency(for: $0) } ?? e.homeCurrency)
-        var line: GuaranteeLine?
-        if rec.personallyGuaranteed, let t = e.guaranteeTerms(loanID: loanID) {
-            line = GuaranteeLine(guaranteed: t.guaranteed, unavailable: t.unavailable, counter: t.counter, lastOffer: t.lastOffer)
-        }
+        guard let rec = e.loanRecords().first(where: { $0.id == loanID }) else { return nil }
+        let cur: Currency = e.homeCurrency
         return LoanDetailSummary(
             name: rec.name, number: rec.number, balance: rec.balance, principal: rec.principal,
             repaid: rec.principal > 0 ? max(0, min(1, 1 - rec.balance / rec.principal)) : 0,
@@ -58,8 +42,7 @@ struct LoanDetailSummary: ScreenSummary {
             periodText: "\(rec.termMonths) months (\(rec.monthsLeft) left)",
             instalment: rec.instalment, thisMonthSettled: rec.thisMonthSettled, nextInstalmentText: rec.nextInstalmentText,
             lender: rec.lender, borrowerName: rec.borrowerName, arrangementFee: rec.arrangementFee,
-            personallyGuaranteed: rec.personallyGuaranteed, missedInstalments: rec.missedInstalments,
-            currency: cur, accountBalance: e.state.cash, guarantee: line)
+            currency: cur, accountBalance: e.state.cash)
     }
 }
 
@@ -123,7 +106,7 @@ struct LoanDetailSheet: View {
         VStack(alignment: .leading, spacing: MB.Space.gutter) {
             VStack(spacing: MB.Space.s) {
                 ZStack {
-                    MBRingGauge(value: paidOff ? 1 : s.repaid, label: "Repaid", tone: s.missedInstalments > 0 ? .loss : .brass, size: .s96)
+                    MBRingGauge(value: paidOff ? 1 : s.repaid, label: "Repaid", tone: .brass, size: .s96)
                         .mbGaugeSettle(paidOff ? 1 : s.repaid)
                     if paidOff {
                         MBSeal(text: "Paid", feel: nil, cue: nil)
@@ -145,7 +128,6 @@ struct LoanDetailSheet: View {
             }
             terms(s)
             scheduleBlock(s)
-            if let g = s.guarantee { guaranteeCard(s, g) }
         }
         .mbSheetFooter {
             if !s.thisMonthSettled {
@@ -177,14 +159,6 @@ struct LoanDetailSheet: View {
             term("Borrower", s.borrowerName)
             MBHairline()
             term("Paid out into", "Your account", subtitle: s.arrangementFee > 0.5 ? "Arrangement fee " + s.currency.short(s.arrangementFee) : nil)
-            if s.personallyGuaranteed {
-                MBHairline()
-                term("Guarantee", "You are personally liable", color: MB.caution)
-            }
-            if s.missedInstalments > 0 {
-                MBHairline()
-                term("Missed instalments", "\(s.missedInstalments)", color: MB.loss)
-            }
         }
         .frame(maxWidth: .infinity)
         .mbCard(lift: .flat)
@@ -223,26 +197,6 @@ struct LoanDetailSheet: View {
         } else {
             withAnimation(MBMotion.enter) { schedule = nil }
         }
-    }
-
-    private func guaranteeCard(_ s: LoanDetailSummary, _ g: GuaranteeLine) -> some View {
-        VStack(alignment: .leading, spacing: MB.Space.s) {
-            Text("Personal guarantee").mbText(.cardTitle)
-            Text(MBTalkRouter.guaranteeExplanation).mbText(.body)
-            if let why = g.unavailable {
-                Text(why).mbText(.caption, color: MB.caution)
-                    .accessibilityIdentifier("loan-guarantee-unavailable")
-            } else {
-                Button("Talk to the bank about it") {
-                    close()
-                    store.push(.bankerTalk(loanID))
-                }
-                .buttonStyle(MBSecondaryButtonStyle(size: .regular))
-                .accessibilityIdentifier("loan-guarantee-talk")
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .mbCard(lift: .flat)
     }
 
     private func tile(_ title: String, _ value: Double, _ s: LoanDetailSummary, kind: MBMoneyKind, feedback: Bool, tint: Color? = nil, short: Bool = false) -> some View {
@@ -385,7 +339,7 @@ enum BankPay {
             store.show("That loan is already paid off.", tone: "n")
             return false
         }
-        let cur: Currency = l.companyID == 0 ? e.homeCurrency : (e.state.company(l.companyID).map { e.currency(for: $0) } ?? e.homeCurrency)
+        let cur: Currency = e.homeCurrency
         let result: Banking.EarlyInstalment? = store.act({ (g: inout GameEngine) -> Banking.EarlyInstalment in g.payLoanInstalmentNow(loanID: loanID) })
         switch result {
         case .paid(let amount)?:
@@ -401,109 +355,5 @@ enum BankPay {
             break
         }
         return false
-    }
-}
-
-extension MBTalkRouter {
-    static let guaranteeExplanation: String = "You guaranteed this loan personally. The guarantee stays with you until the bank agrees to release it for a higher margin."
-
-    static func guaranteeOptions(_ margin: Double) -> [MBChatOption] {
-        [
-            MBChatOption(id: "offer", title: "Offer \(NumberStyle.home.percent(margin, decimals: 1)) a year", role: .positive, holds: true),
-            MBChatOption(id: "later", title: "Not now", role: .postpone),
-        ]
-    }
-
-    static func guaranteeTrack(_ margin: Double, counter: Double?, id: String) -> MBChatMessage {
-        MBChatMessage(id: id, kind: .payTrack, payTrack: MBPayTrackModel(
-            theirAsk: counter ?? margin, yourOffer: margin, range: 0.001...0.05,
-            marks: counter.map { [MBPayTrackModel.Mark(label: "Their counter", value: $0)] } ?? [], asPercent: true))
-    }
-
-    static func guaranteeTalk(_ s: LoanDetailSummary) -> MBTalk {
-        let party = MBTalkParty(name: s.lender, role: "Lender", icon: .bank)
-        let raw: Double = s.guarantee?.counter ?? s.guarantee?.lastOffer ?? 0
-        let margin: Double = raw >= 0.001 ? min(raw, 0.05) : 0.01
-        let id = "guarantee.\(s.number)"
-        return MBTalk(
-            id: id, kind: .advisor, party: party, title: "Personal guarantee", status: .needsAnswer,
-            messages: [
-                MBChatMessage(id: id + ".0", kind: .theirs, sender: party, text: guaranteeExplanation),
-                guaranteeTrack(margin, counter: s.guarantee?.counter, id: id + ".1"),
-            ],
-            options: guaranteeOptions(margin))
-    }
-}
-
-struct BankerTalkHost: View {
-    let loanID: Int
-
-    @Environment(GameStore.self) private var store
-    @Environment(\.dismiss) private var dismiss
-    @State private var talk: MBTalk?
-    @State private var party: MBTalkParty?
-    @State private var offer: Double = 0.01
-    @State private var turn = 0
-
-    var body: some View {
-        Group {
-            if let talk {
-                MBChatScreen(talk: talk, onAnswer: { (o: MBChatOption) -> MBTalkStep? in answer(o) },
-                             onPayChange: { (_: String, v: Double) -> Void in offer = v })
-            } else {
-                Color.clear
-            }
-        }
-        .onAppear(perform: build)
-    }
-
-    private func build() {
-        guard talk == nil, let s = LoanDetailSummary.make(store, loanID), s.guarantee?.unavailable == nil else { return }
-        let t: MBTalk = MBTalkRouter.guaranteeTalk(s)
-        party = t.party
-        let raw: Double = s.guarantee?.counter ?? s.guarantee?.lastOffer ?? 0
-        offer = raw >= 0.001 ? min(raw, 0.05) : 0.01
-        talk = t
-    }
-
-    private func answer(_ option: MBChatOption) -> MBTalkStep? {
-        guard let party else { return nil }
-        if option.role == .postpone {
-            dismiss()
-            return nil
-        }
-        let id: Int = loanID
-        let margin: Double = offer
-        turn += 1
-        let base = "guarantee.\(id).r\(turn)"
-        func line(_ text: String) -> MBChatMessage { MBChatMessage(id: base, kind: .theirs, sender: party, text: text) }
-        func card(_ title: String, _ m: Double, _ decision: MBChatOffer.Decision?) -> MBChatMessage {
-            MBChatMessage(id: base + ".card", kind: .offer, offer: MBChatOffer(kindLine: title, amount: m * 100, unit: "% a year extra", decision: decision))
-        }
-        let result: LoanGuarantee.Answer? = store.act({ (g: inout GameEngine) -> LoanGuarantee.Answer in
-            g.offerGuaranteeRelease(loanID: id, extraMargin: margin)
-        })
-        switch result {
-        case .released(let m)?:
-            let pct: String = NumberStyle.home.percent(m, decimals: 2)
-            return MBTalkStep(messages: [line("The bank agreed: the guarantee is released for \(pct) a year extra."), card("Guarantee released", m, .signed)],
-                              options: [], status: .resolved)
-        case .counter(let m, let isFinal)?:
-            offer = m
-            let pct: String = NumberStyle.home.percent(m, decimals: 2)
-            let text: String = "The bank would do it for \(pct) a year extra" + (isFinal ? " and will not go lower." : ".")
-            var messages: [MBChatMessage] = [line(text), card("Bank counter", m, nil)]
-            if !isFinal { messages.append(MBTalkRouter.guaranteeTrack(m, counter: m, id: base + ".track")) }
-            return MBTalkStep(messages: messages, options: isFinal ? [] : MBTalkRouter.guaranteeOptions(m), status: isFinal ? .closed : .needsAnswer)
-        case .refused?:
-            return MBTalkStep(messages: [line("The bank refused that offer.")], options: MBTalkRouter.guaranteeOptions(margin), status: .needsAnswer)
-        case .walkedAway?:
-            return MBTalkStep(messages: [line("The bank ended the talk. It will not discuss this again for now.")], options: [], status: .closed)
-        case .notPossible(let why)?:
-            return MBTalkStep(messages: [line(why)], options: [], status: .closed)
-        case nil:
-            return MBTalkStep(messages: [MBChatMessage(id: base, kind: .system, text: "That offer could not be made right now.")],
-                              options: MBTalkRouter.guaranteeOptions(margin), status: .needsAnswer)
-        }
     }
 }
