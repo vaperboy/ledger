@@ -41,13 +41,13 @@
     "countryMultiplier": {
       "NO": 1.4,
       "DE": 1.5,
-      "GB": 1.2,
       "FR": 1.4,
       "SE": 1.3,
       "DK": 1.2,
       "US": 1.0,
       "AE": 0.5,
-      "SG": 0.6
+      "SG": 0.6,
+      "UK": 1.2
     },
     "licenceKinds": [
       "casino"
@@ -92,7 +92,9 @@
     "fireDamageMax": 0.6,
     "stormDamageMin": 0.03,
     "stormDamageMax": 0.25,
-    "conditionLossPerDamageShare": 15
+    "conditionLossPerDamageShare": 15,
+    "deductibleShareOfValue": 0.02,
+    "deductibleMinimum": 5000
   },
   "tenants": {
     "maxOccupancy": 0.97,

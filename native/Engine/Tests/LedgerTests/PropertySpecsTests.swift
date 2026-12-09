@@ -1,5 +1,6 @@
 import XCTest
 import GameCore
+import Countries
 @testable import Property
 
 final class PropertySpecsTests: XCTestCase {
@@ -103,5 +104,12 @@ final class PropertySpecsTests: XCTestCase {
         XCTAssertNil(ConstructionCompletion.newProject(id: 1, owner: .player("me"), plot: small, kind: .house, floors: 5, luxury: 1, mode: .selfManaged))
         XCTAssertNil(ConstructionCompletion.newProject(id: 1, owner: .player("me"), plot: small, kind: .house, floors: 1, luxury: 4, mode: .selfManaged))
         XCTAssertNotNil(ConstructionCompletion.newProject(id: 1, owner: .player("me"), plot: small, kind: .house, floors: 2, luxury: 2, mode: .selfManaged))
+    }
+
+    func testEveryCountryCodeInTheBuildingDataExistsInTheCountryData() throws {
+        let book = try CountryBook.bundled()
+        for code in tuning.permits.countryMultiplier.keys {
+            XCTAssertNotNil(book[code], code)
+        }
     }
 }

@@ -53,7 +53,7 @@ final class PropertyInsuranceTests: XCTestCase {
         let damage = PropertyDamage(kind: .fire, share: 0.3)
         let (after, effects) = PropertyInsurance.apply(damage, to: hotel(insured: true), tuning: tuning)
         XCTAssertEqual(effects.total(paid: .repair), 600_000, accuracy: 0.01)
-        XCTAssertEqual(effects.total(received: .insuranceClaim), 600_000, accuracy: 0.01)
+        XCTAssertEqual(effects.total(received: .insuranceClaim), 600_000 - 40_000, accuracy: 0.01)
         XCTAssertTrue(effects.hasNotice(.fire))
         XCTAssertTrue(effects.hasNotice(.claimPaid))
         XCTAssertLessThan(after.condition, 100)
@@ -73,7 +73,7 @@ final class PropertyInsuranceTests: XCTestCase {
             let (_, effects) = PropertyInsurance.weekly(hotel(insured: true), week: week, seed: 7, tuning: tuning)
             if !effects.isEmpty {
                 hits += 1
-                XCTAssertEqual(effects.total(paid: .repair), effects.total(received: .insuranceClaim), accuracy: 0.01)
+                XCTAssertEqual(effects.total(paid: .repair) - effects.total(received: .insuranceClaim), PropertyInsurance.deductible(value: 2_000_000, repair: effects.total(paid: .repair), tuning: tuning), accuracy: 0.01)
             }
         }
         XCTAssertGreaterThan(hits, 0)
@@ -92,5 +92,13 @@ final class PropertyInsuranceTests: XCTestCase {
         XCTAssertNil(PropertyLoanRule.setInsured(hotel(insured: true), to: false, securingLoan: true))
         XCTAssertEqual(PropertyLoanRule.setInsured(hotel(insured: true), to: false, securingLoan: false)?.insured, false)
         XCTAssertEqual(PropertyLoanRule.setInsured(hotel(insured: false), to: true, securingLoan: true)?.insured, true)
+    }
+
+    func testDeductibleIsTwoPercentOfValueWithAFloorAndNeverAboveTheRepair() {
+        XCTAssertEqual(PropertyInsurance.deductible(value: 2_000_000, repair: 500_000, tuning: tuning), 40_000, accuracy: 0.01)
+        XCTAssertEqual(PropertyInsurance.deductible(value: 100_000, repair: 50_000, tuning: tuning), 5_000, accuracy: 0.01)
+        XCTAssertEqual(PropertyInsurance.deductible(value: 2_000_000, repair: 3_000, tuning: tuning), 3_000, accuracy: 0.01)
+        let (_, effects) = PropertyInsurance.apply(PropertyDamage(kind: .storm, share: 0.1), to: hotel(insured: true), value: 3_000_000, tuning: tuning)
+        XCTAssertEqual(effects.total(received: .insuranceClaim), 200_000 - 60_000, accuracy: 0.01)
     }
 }

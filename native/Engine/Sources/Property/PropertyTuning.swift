@@ -60,6 +60,8 @@ public struct PropertyTuning: Codable, Equatable, Sendable {
         public var stormDamageMin: Double
         public var stormDamageMax: Double
         public var conditionLossPerDamageShare: Double
+        public var deductibleShareOfValue: Double
+        public var deductibleMinimum: Double
     }
 
     public struct TenantRules: Codable, Equatable, Sendable {
