@@ -47,9 +47,7 @@ public enum DecisionConfirm {
 }
 
 public enum ConfirmRule {
-    public static let largeAmount = 10_000.0
-
-    public static func largeLimit(currency: Currency) -> Double { currency.scaledPrice(largeAmount) }
+    public static func largeLimit(currency: Currency) -> Double { currency.scaledPrice(10_000) }
 
     public static func asks(irreversible: Bool, amount: Double?, limit: Double?) -> Bool {
         if irreversible { return true }
