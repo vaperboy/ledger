@@ -9,7 +9,7 @@ final class InboxAndReportReadsTests: XCTestCase {
         XCTAssertEqual(GameEngine.movementKind("Payroll · 3 payslips"), .payroll)
         XCTAssertEqual(GameEngine.movementKind("Rent"), .bills)
         XCTAssertEqual(GameEngine.movementKind("Monthly bills: suppliers, insurance, leasing, fees"), .bills)
-        XCTAssertEqual(GameEngine.movementKind("Corporate tax"), .tax)
+        XCTAssertEqual(GameEngine.movementKind("Income tax on profit"), .tax)
         XCTAssertEqual(GameEngine.movementKind("Dividend"), .owner)
         XCTAssertEqual(GameEngine.movementKind("Loan to franchisee X"), .other)
     }
