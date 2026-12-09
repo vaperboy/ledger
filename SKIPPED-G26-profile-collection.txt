@@ -1,0 +1,1 @@
+SKIPPED G26-profile-collection: the Profile app did not open

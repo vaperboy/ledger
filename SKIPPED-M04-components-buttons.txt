@@ -1,0 +1,1 @@
+SKIPPED M04-components-buttons: no buttons block

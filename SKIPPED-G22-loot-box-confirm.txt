@@ -1,0 +1,1 @@
+SKIPPED G22-loot-box-confirm: the box page did not open

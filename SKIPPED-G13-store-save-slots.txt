@@ -1,0 +1,1 @@
+SKIPPED G13-store-save-slots: no Store tab

@@ -1,0 +1,1 @@
+SKIPPED Z06-states-gallery-6: tapping it did not open a page

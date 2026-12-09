@@ -1,0 +1,1 @@
+SKIPPED A12-setup-6-sign: Next is not enabled on the company step

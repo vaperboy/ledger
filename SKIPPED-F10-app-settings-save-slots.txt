@@ -1,0 +1,1 @@
+SKIPPED F10-app-settings-save-slots: no Save slots row

@@ -1,0 +1,1 @@
+SKIPPED G14-app-goals: no Goals tile on the Phone grid

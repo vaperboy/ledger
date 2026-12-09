@@ -1,0 +1,1 @@
+SKIPPED G25-loot-box-not-enough-gold: not shown: gold was enough, or no box could be tried

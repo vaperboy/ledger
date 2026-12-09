@@ -1,0 +1,1 @@
+SKIPPED S02-S11-chat-pending: no chat entry

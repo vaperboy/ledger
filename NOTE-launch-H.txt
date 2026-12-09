@@ -1,0 +1,1 @@
+launch call 21 s, Home shown after 26 s

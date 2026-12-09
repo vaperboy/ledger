@@ -1,0 +1,1 @@
+SKIPPED Z01-empty-rentals: populated in the showcase

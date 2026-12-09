@@ -1,0 +1,1 @@
+SKIPPED C16-company-sales-item: no sales-item row
