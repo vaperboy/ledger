@@ -23,6 +23,7 @@ public enum StateKey {
     public static let hierarchyHiring = "hier"
     public static let accountingLedger = "led"
     public static let history = "hist"
+    public static let holdings = "hold"
     public static let investments = "inv"
     public static let leagues = "lg"
     public static let luxury = "lux"
