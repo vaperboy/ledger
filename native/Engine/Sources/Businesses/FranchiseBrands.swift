@@ -506,7 +506,6 @@ public enum FranchiseBrands {
             if let lm = FranchiseStandards.localMarketing(brand: b) { f["localMkt"] = lm }
             s.companies[i].set(CompanyKey.franchisee, f)
         }
-        if let p = t.premises { s.companies[i].set("landlord", .object(["co": .number(Double(p.companyID)), "pid": .number(Double(p.propertyID))])) }
         s.companies[i].reputation = max(s.companies[i].reputation, 38 + Double(b.tier) * 6)
         s.companies[i].awareness = max(s.companies[i].awareness, 25 + b.strength * 0.55)
         var docs = s.companies[i].value(CompanyKey.documents)

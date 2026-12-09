@@ -169,18 +169,18 @@ final class PhoneAppsTests: XCTestCase {
         XCTAssertEqual(targets.map { $0.companyID }, [second], "the other company of the same kind in the same city can take it")
         XCTAssertEqual(targets.first?.monthlyRent ?? 0, active.monthlyRent, accuracy: 0.01)
         XCTAssertTrue(e.placeTargets(from: second).isEmpty || e.placeTargets(from: second).allSatisfy { $0.companyID != second })
-        let deposit = e.state.company(first)?.value("prem")["dep"].double ?? 0
+        let deposit = e.state.premises(ofBusiness: first).deposit
         let secondCash: Double = e.state.businessFlow(second)
-        let secondPrem = try XCTUnwrap(e.state.company(second)?.value("prem"))
-        let secondBack: Double = (secondPrem["m2"].double > 0 && !secondPrem["owned"].bool) ? secondPrem["dep"].double : 0
+        let secondPrem = e.state.premises(ofBusiness: second)
+        let secondBack: Double = (secondPrem.squareMetres > 0 && !secondPrem.owned) ? secondPrem.deposit : 0
         let firstCash: Double = e.state.businessFlow(first)
         let move = e.reassignPlace(from: first, to: second)
         XCTAssertEqual(move, .ok)
         XCTAssertEqual(e.state.businessFlow(first), firstCash + deposit, accuracy: 1, "the deposit comes back")
         XCTAssertEqual(e.state.businessFlow(second), secondCash + secondBack - deposit, accuracy: 1, "the new tenant pays the deposit, its old one comes back")
-        let movedRent: Double = try XCTUnwrap(e.state.company(second)?.value("prem")["rent"].double)
+        let movedRent = e.state.premises(ofBusiness: second).rentPerM2Year
         XCTAssertEqual(movedRent, active.monthlyRent * 12 / active.squareMetres, accuracy: 0.01)
-        XCTAssertEqual(e.state.company(first)?.value("prem")["m2"].double, 0)
+        XCTAssertEqual(e.state.premises(ofBusiness: first).squareMetres, 0)
         XCTAssertNil(e.rentedPlaces().first { $0.companyID == first && !$0.atHome && $0.squareMetres > 0 })
         XCTAssertEqual(e.reassignPlace(from: first, to: second), .notRented)
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty)

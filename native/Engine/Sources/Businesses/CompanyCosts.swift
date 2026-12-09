@@ -55,24 +55,7 @@ public enum CompanyCosts {
     }
 
     public static func rent(_ s: inout GameState, companyIndex i: Int, data: GameData) {
-        var co = s.companies[i]
-        let prem = co.value(CompanyKey.premises)
-        if prem.isNull || prem["owned"].bool || prem["m2"].double <= 0 { return }
-        let w = World(state: s, data: data)
-        let currency = w.currency(co)
-        if s.week > 0 && s.week % 52 == 0 {
-            var p = prem
-            p["rent"] = .number(currency.tidy(prem["rent"].double * (1 + max(0, s.economy.inflation))))
-            co.set(CompanyKey.premises, p)
-        }
-        var r = co.value(CompanyKey.premises)["rent"].double * prem["m2"].double / 52
-        let r27 = co.value(CompanyKey.flags)["rent27"]
-        if !r27.isNull, s.week < r27["until"].int, r27["m"].double > 0 { r *= r27["m"].double }
-        s.bills.add("rent", by: co.id, r)
-        var b = co.activity; b.add("rent", r); co.activity = b
-        s.books.add("rent", r)
-        s.companies[i] = co
-        PremisesExtras.rentToLandlord(&s, tenantIndex: i, rent: r)
+        PremisesLease.accrue(&s, companyIndex: i, data: data)
     }
 
     public static func fixedOverhead(_ co: Company, _ bd: Trade, _ w: World) -> Double {
@@ -109,8 +92,8 @@ public enum CompanyCosts {
     public static func insurancePremium(_ co: Company, product k: String, rate: Double, _ w: World) -> Double {
         let base: Double
         if k == "prop" {
-            let prem = co.value(CompanyKey.premises)
-            base = max(w.currency(co).scaledPrice(100000), CompanyFigures.equipmentBookValue(co, in: w.state) + co.inventory + (prem["owned"].bool ? prem["val"].double * 0.5 : 0))
+            let prem = w.state.premises(of: co)
+            base = max(w.currency(co).scaledPrice(100000), CompanyFigures.equipmentBookValue(co, in: w.state) + co.inventory + (prem.owned ? prem.value * 0.5 : 0))
         } else {
             let yearRev = co.activity.year["rev"] ?? 0
             base = max(w.currency(co).scaledPrice(120000), yearRev != 0 ? yearRev : (co.lastWeek.revenue * 52))
@@ -186,17 +169,16 @@ public enum CompanyCosts {
     }
 
     public static func premisesValue(_ s: inout GameState, companyIndex i: Int, data: GameData) {
-        var co = s.companies[i]
-        var prem = co.value(CompanyKey.premises)
-        guard prem["owned"].bool, prem["val"].double > 0 else { return }
+        let id = s.companies[i].id
+        let prem = s.premises(ofBusiness: id)
+        guard prem.owned, prem.value > 0, let building = prem.building else { return }
         let housing = s.economy.housing
-        let h0 = prem["hw"].isNull || prem["hw"].double == 0 ? housing : prem["hw"].double
-        prem["val"] = .number(prem["val"].double * housing / h0)
-        prem["hw"] = .number(housing)
-        co.set(CompanyKey.premises, prem)
-        s.companies[i] = co
-        let upkeep = prem["val"].double * 0.01 / 52
-        Payments.companyPays(&s, companyID: co.id, amount: upkeep, category: "oth")
+        let h0 = prem.housingAtValuation == 0 ? housing : prem.housingAtValuation
+        let value = prem.value * housing / h0
+        s.setBuildingDetail(building, BuildingDetail.value, .number(value))
+        s.setBuildingDetail(building, BuildingDetail.housing, .number(housing))
+        let upkeep = value * 0.01 / 52
+        Payments.companyPays(&s, companyID: id, amount: upkeep, category: "oth")
         Vat.input(&s, companyIndex: i, net: upkeep, data: data)
     }
 }

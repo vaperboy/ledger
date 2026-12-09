@@ -5,19 +5,6 @@ import Employees
 import Finance
 
 public enum CompanySetup {
-    public struct Listing: Equatable, Identifiable, Sendable {
-        public var id: Int { index }
-        public var index: Int
-        public var name: String
-        public var squareMetres: Double
-        public var rentFactor: Double
-        public var location: Double
-        public var landlord: String
-        public init(index: Int, name: String, squareMetres: Double, rentFactor: Double, location: Double, landlord: String) {
-            self.index = index; self.name = name; self.squareMetres = squareMetres; self.rentFactor = rentFactor; self.location = location; self.landlord = landlord
-        }
-    }
-
     public enum StartError: Error, Equatable { case banned(String), notEnoughCash, notAllowedHere, notYetAvailable }
 
     public static func recommendedSize(_ bd: Trade, city: Country.City, brandStrength: Double = 0) -> Double {
@@ -60,26 +47,6 @@ public enum CompanySetup {
         return root + tail
     }
 
-    static let premisesWords = ["Properties", "Estates", "Commercial", "Real Estate", "Holdings", "Property Group"]
-
-    public static func listings(for co: Company, _ bd: Trade, _ w: World) -> [Listing] {
-        if PremisesExtras.isHomeTrade(bd) { return PremisesExtras.listings(co, bd, w) }
-        guard let kind = bd.premisesKind, kind != "none", kind != "home" else { return [] }
-        var r = HashedRandom("\(w.state.seed):pl:\(co.type):\(co.cityID):\(w.week / 26)")
-        let country = w.country(co)
-        let rec = max(10, jsRound(bd.premisesM2 * co.size))
-        let tiers = w.catalog.tables.raw["PL_TIERS"].array
-        let tiersB = w.catalog.tables.raw["PL_TIERS_B"].array
-        let foot = Competition.isFootTraffic(co.value(CompanyKey.premises)["kind"].isNull ? kind : co.value(CompanyKey.premises)["kind"].string)
-        return tiers.enumerated().map { (i, t) in
-            let m2 = max(10, jsRound(rec * t[1].double * (0.92 + r.next() * 0.16) / 5) * 5)
-            let rentF = t[2].double * (0.94 + r.next() * 0.12)
-            let landlord = country.companyNameStarts.isEmpty ? "Nova" : country.companyNameStarts[Int(saturating: (r.next() * Double(country.companyNameStarts.count)).rounded(.down))]
-            let word = premisesWords[Int(saturating: (r.next() * Double(premisesWords.count)).rounded(.down))]
-            return Listing(index: i, name: foot ? t[0].string : tiersB[i].string, squareMetres: m2, rentFactor: rentF, location: t[3].double, landlord: landlord + " " + word)
-        }
-    }
-
     public enum PremisesResult: Equatable { case ok, notEnoughCash, bad }
 
     public struct PremisesTerms: Equatable {
@@ -103,49 +70,6 @@ public enum CompanySetup {
         let fit = (catalog.tables.fitOut[kind] ?? 0) * m2
         let price = jsRound(P.pricePerM2 * listing.rentFactor * pow(city.rent, 0.9) * m2 * w.economy.housing)
         return PremisesTerms(rentPerM2Year: rent, monthlyRent: rent * m2 / 12, deposit: rent * m2 / 12 * 3, fitOut: fit, purchasePrice: price, downPayment: price * 0.35, squareMetres: m2)
-    }
-
-    public static func setPremises(_ s: inout GameState, companyID: Int, listing lst: Listing?, buy: Bool = false, data: GameData) -> PremisesResult {
-        guard let i = s.companyIndex(companyID), let bd = data.catalog[s.companies[i].type], let kind0 = bd.premisesKind,
-              case let kind = (PremisesExtras.isHomeTrade(bd) && lst != nil) ? PremisesExtras.placeKind(bd) : kind0,
-              data.catalog.tables.premises[kind] != nil else { return .bad }
-        if kind == "home" || kind == "none" {
-            s.companies[i].set(CompanyKey.premises, .object(["kind": .string(kind), "m2": 0, "rent": 0, "owned": false, "val": 0, "loan": 0]))
-            return .ok
-        }
-        let w = World(state: s, data: data)
-        guard let lst = lst, let t0 = premisesTerms(s.companies[i], lst, data: data, world: w) else { return .bad }
-        let old = s.companies[i].value(CompanyKey.premises)
-        let refund = old["dep"].double > 0 && !old["owned"].bool ? old["dep"].double : 0
-        let co = s.companies[i]
-        let franchiseBuilding = !buy && co.value(CompanyKey.franchisee)["bld"].bool
-        var t = t0
-        if franchiseBuilding { t.rentPerM2Year *= 0.85; t.monthlyRent *= 0.85; t.deposit = 0 }
-        if s.cash + refund < (buy ? t.downPayment : t.deposit) + t.fitOut { return .notEnoughCash }
-        if buy, !LoanChecks.approves(s, amount: t.purchasePrice - t.downPayment, security: t.purchasePrice - t.downPayment, data: data) { return .bad }
-        if refund > 0 { Payments.companyReceives(&s, companyID: companyID, amount: refund, category: nil, label: "Lease deposit returned") }
-        let m2 = lst.squareMetres
-        if buy {
-            Payments.companyPays(&s, companyID: companyID, amount: t.downPayment, category: nil, label: "Premises purchase (equity)")
-            let loanID = EquipmentMarket.openLoan(&s, name: "Commercial mortgage", amount: t.purchasePrice - t.downPayment, months: 180,
-                                                  extraMargin: max(0.012, Banking.creditMargin(s.credit) * 0.45) + 0.004 - Banking.creditMargin(s.credit))
-            s.companies[i].set(CompanyKey.premises, .object(["kind": .string(kind), "m2": .number(m2), "rent": 0, "owned": true, "val": .number(t.purchasePrice), "loan": .number(Double(loanID)), "cost": .number(t.purchasePrice),
-                                                "loc": .number(lst.location), "lname": .string(lst.name), "landlord": .string(lst.landlord)]))
-        } else {
-            if t.deposit > 0 { Payments.companyPays(&s, companyID: companyID, amount: t.deposit, category: nil, label: "Lease deposit (3 months)") }
-            s.companies[i].set(CompanyKey.premises, .object(["kind": .string(kind), "m2": .number(m2), "rent": .number(t.rentPerM2Year), "owned": false, "val": 0, "loan": 0, "dep": .number(t.deposit),
-                                                "loc": .number(lst.location), "lname": .string(lst.name), "landlord": .string(lst.landlord)]))
-            var docs = s.companies[i].value(CompanyKey.documents)
-            docs["lease_agreement"] = .object(["st": "ok", "done": .number(Double(s.week)), "ok": .number(Double(s.week))])
-            s.companies[i].set(CompanyKey.documents, docs)
-        }
-        if t.fitOut > 0 {
-            Payments.companyPays(&s, companyID: companyID, amount: t.fitOut, category: nil, label: "Fit-out of premises")
-            var eq = s.equipmentRecords(of: s.companies[i].id)
-            eq["fit"] = .object(["n": 1, "cond": 1, "bv": .number(t.fitOut), "cost": .number(t.fitOut), "used": 0, "age": 0, "life": 10])
-            s.setEquipmentRecords(eq, for: s.companies[i].id)
-        }
-        return .ok
     }
 
     public static func equipmentPrice(_ e: EquipmentSpec, company co: Company, _ w: World) -> Double {
@@ -280,7 +204,7 @@ public enum CompanySetup {
         for k in bd.knobs { knob[k.id] = .number(Double(k.defaultIndex)) }
         co.set(CompanyKey.knobs, .object(knob))
         co.priceLevel = 0; co.ownerHours = 40; co.reputation = 45; co.quality = 45; co.ownerSkill = 40
-        co.set("bid", 1); co.set(CompanyKey.premises, .null); co.inventory = 0
+        co.set("bid", 1); co.inventory = 0
         co.activity = ActivityFigures(); co.set(CompanyKey.modifiers, .array([]));
         co.set(CompanyKey.insurance, .object([:])); co.set(CompanyKey.flags, .object([:])); co.set(CompanyKey.tradeModel, .object([:]))
         co.set("capital", 0); co.set("inj", 0)
@@ -301,24 +225,6 @@ public enum CompanySetup {
         s.companies[i].ownerHours = hours
         SupplyAutoPick.assign(&s, companyID: id, data: data)
         return .success(id)
-    }
-
-    public static func giveUpPremises(_ s: inout GameState, companyID: Int, data: GameData) -> Bool {
-        guard let i = s.companyIndex(companyID), let bd = data.catalog[s.companies[i].type], bd.premisesKind == "home" else { return false }
-        let prem = s.companies[i].value(CompanyKey.premises)
-        guard !prem.isNull, prem["m2"].double > 0 else { return false }
-        if prem["owned"].bool {
-            let loanID = prem["loan"].int
-            let debt = s.loans.first { $0.id == loanID }?.balance ?? 0
-            s.loans.removeAll { $0.id == loanID }
-            let value = prem["val"].double
-            Payments.companyReceives(&s, companyID: companyID, amount: max(0, value - debt), category: nil, label: "Office sold")
-            if debt > value { Payments.companyPays(&s, companyID: companyID, amount: debt - value, category: nil, label: "Mortgage shortfall") }
-        } else if prem["dep"].double > 0 {
-            Payments.companyReceives(&s, companyID: companyID, amount: prem["dep"].double, category: nil, label: "Lease deposit returned")
-        }
-        s.companies[i].set(CompanyKey.premises, .object(["kind": "home", "m2": 0, "rent": 0, "owned": false, "val": 0, "loan": 0]))
-        return true
     }
 
     public struct Estimate: Equatable {
@@ -447,7 +353,7 @@ public enum CompanySetup {
             let r = Documents.apply(d, companyID: companyID, state: &s, data: data)
             if r != .ok && r != .alreadyHeld { rep.log.append("document \(d): \(r)") }
         }
-        if options.autoPremises, let kind = bd.premisesKind, kind != "none", kind != "home", s.companies[i].value(CompanyKey.premises).isNull {
+        if options.autoPremises, let kind = bd.premisesKind, kind != "none", kind != "home", !s.premises(of: s.companies[i]).hasPlace {
             let ls = listings(for: s.companies[i], bd, World(state: s, data: data))
             if ls.count > 2 {
                 let r = setPremises(&s, companyID: companyID, listing: ls[2], data: data)
@@ -505,7 +411,7 @@ public enum CompanySetup {
 
     private static func carries(_ state: GameState, _ co: Company, cash: Double, extraMonthly extra: Double, months: Double, instalments: Double) -> Bool {
         let payroll = state.staff(of: co).reduce(0.0) { $0 + $1.monthlyWage * $1.partTimeShare }
-        let rent = co.value(CompanyKey.premises)["rent"].double
+        let rent = state.premises(of: co).rentPerM2Year
         return cash >= (payroll * 1.12 + extra + rent) * months + rent + instalments
     }
 

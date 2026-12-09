@@ -142,9 +142,9 @@ final class DeterminismSavesDatesTests: XCTestCase {
         for k in keys.sorted() { sorted += state.equipmentRecords(of: 9001)[k]["bv"].double }
         XCTAssertEqual(CompanyFigures.equipmentBookValue(a, in: state), sorted, "equipment is added in key order")
         let k = GameData.bundledForTests.countries.resolve("GB", orHome: "GB")
-        let fa = CompanyFigures.weeklyCostEstimate(a, staff: [], fixedCost: 100, country: k)
-        XCTAssertEqual(fa, CompanyFigures.weeklyCostEstimate(b, staff: [], fixedCost: 100, country: k))
-        XCTAssertEqual(fa, CompanyFigures.weeklyCostEstimate(c, staff: [], fixedCost: 100, country: k))
+        let fa = CompanyFigures.weeklyCostEstimate(a, staff: [], fixedCost: 100, country: k, weeklyRent: 0)
+        XCTAssertEqual(fa, CompanyFigures.weeklyCostEstimate(b, staff: [], fixedCost: 100, country: k, weeklyRent: 0))
+        XCTAssertEqual(fa, CompanyFigures.weeklyCostEstimate(c, staff: [], fixedCost: 100, country: k, weeklyRent: 0))
     }
 
     func testRichGameSavesLoadsAndPlaysOnIdentically() throws {
@@ -435,15 +435,17 @@ final class DeterminismSavesDatesTests: XCTestCase {
         let pid = try XCTUnwrap(e.propertyPortfolio(companyID: id)?.rows.first?.id)
         XCTAssertFalse(e.tenantOffers(companyID: id, propertyID: pid).isEmpty)
         XCTAssertTrue(e.leaseSpace(companyID: id, propertyID: pid, offerIndex: 0))
-        func leases() -> Int { e.state.company(id)?.properties.first { $0.id == pid }?.leases.count ?? -1 }
-        func leased() -> Double { e.state.company(id)?.properties.first { $0.id == pid }?.leasedUnits ?? -1 }
+        func leases() -> Int { e.state.properties(ofBusiness: id).first { $0.id == pid }?.leases.count ?? -1 }
+        func leased() -> Double { e.state.properties(ofBusiness: id).first { $0.id == pid }?.leasedUnits ?? -1 }
         XCTAssertEqual(leases(), 1)
         XCTAssertGreaterThan(leased(), 0)
         let until = e.state.week + 3
         e.update { s, _, _ in
-            guard let i = s.companyIndex(id), let k = s.companies[i].properties.firstIndex(where: { $0.id == pid }) else { return }
-            var ls = s.companies[i].properties[k].leases; ls[0].untilWeek = until
-            s.companies[i].properties[k].leases = ls
+            var list = s.properties(ofBusiness: id)
+            guard let k = list.firstIndex(where: { $0.id == pid }) else { return }
+            var ls = list[k].leases; ls[0].untilWeek = until
+            list[k].leases = ls
+            s.setProperties(list, ofBusiness: id)
         }
         var leftIn: Int?
         for _ in 0..<(6 * 7) {

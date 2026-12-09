@@ -52,8 +52,7 @@ public enum RentalUnits {
 
     static func weeklyOverhead(_ co: Company, _ bd: Trade, _ w: World, pools: [String]) -> Double {
         var total = co.lastWages + CompanyCosts.fixedOverhead(co, bd, w)
-        let prem = co.value(CompanyKey.premises)
-        if !prem.isNull, !prem["owned"].bool, prem["m2"].double > 0 { total += prem["rent"].double * prem["m2"].double / 52 }
+        total += w.state.premises(of: co).weeklyRent
         let eq = w.state.equipmentRecords(of: co.id)
         for (id, r) in eq.object.sorted(by: { $0.key < $1.key }) where !pools.contains(id) && r["n"].double > 0 {
             if let spec = bd.allEquipment.first(where: { $0.id == id }) { total += r["cost"].double / max(1, spec.lifeYears) / 52 }
@@ -81,7 +80,7 @@ public enum RentalUnits {
         let pr = (1 + 0.08 * co.priceLevel) * Knobs.effect(co, bd, "t", w)
         let housing = w.economy.housing
         let label = "Building"
-        return co.properties.map { p in
+        return s.properties(of: co).map { p in
             let lu = min(p.leasedUnits, p.units), fu = p.units - lu
             let occupied = lu + fu * (1 - p.vacancy)
             let idx0 = p.housingAtPurchase == 0 ? housing : p.housingAtPurchase

@@ -139,8 +139,8 @@ public enum CapacityModel {
                                           need: need, capacity: n * cp * (0.7 + 0.3 * equipmentCondition(w.state, co, e)), capacityPerUnit: cp))
             }
         }
-        if let kind = bd.premisesKind, bd.premisesM2 > 0, tables.premises[kind] != nil, co.value(CompanyKey.premises)["m2"].double > 0 {
-            let m2 = co.value(CompanyKey.premises)["m2"].double
+        if let kind = bd.premisesKind, bd.premisesM2 > 0, tables.premises[kind] != nil, w.state.premises(of: co).hasPlace {
+            let m2 = w.state.premises(of: co).squareMetres
             parts.append(CapacityPart(key: "prem", label: "Space (\(Int(m2)) m2)", kind: .space, have: m2,
                                       need: jsRound(bd.premisesM2 * co.size), capacity: capD * m2 / bd.premisesM2 + (staff.isEmpty ? 0 : parts.first { $0.kind == .staff }?.capacityPerUnit ?? 0), capacityPerUnit: 0))
         }
@@ -227,7 +227,7 @@ public enum CapacityModel {
             let k = StartupProducts.effectNow(co, w.state, trade: bd).k
             if k != 0 { r.capacity *= 1 + k }
         }
-        if mobileTrades.contains(co.type) && bd.premisesKind == "home" && co.value(CompanyKey.premises)["m2"].double > 0 { r.capacity *= 1.08 }
+        if mobileTrades.contains(co.type) && bd.premisesKind == "home" && w.state.premises(of: co).hasPlace { r.capacity *= 1.08 }
         let c = Weather.effect(for: co, trade: bd, week: w.week, seed: w.state.seed, tables: w.balance.weather).capacity
         if r.capacity != 0 && c != 1 { r.capacity *= c }
     }

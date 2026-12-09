@@ -43,7 +43,7 @@ public enum WeatherEvents {
                 let w = Weather.draw(country: cc, week: s.week + i, seed: s.seed, tables: t)
                 let kind = w.kind == "storm" ? "storm" : w.kind == "heat" ? "heat" : (w.kind == "rain" && w.rainyDays >= 6) ? "flood" : ""
                 guard !kind.isEmpty else { continue }
-                let hit = open.filter { $0.countryCode == cc && (kind == "heat" || physical($0, data)) }
+                let hit = open.filter { $0.countryCode == cc && (kind == "heat" || physical(s, $0, data)) }
                 guard !hit.isEmpty else { continue }
                 let name = kind == "storm" ? cap(stormName(cc)) : kind == "heat" ? "A heatwave" : "Flooding"
                 let when = i == 0 ? "this week" : i == 1 ? "next week" : "in two weeks"
@@ -67,8 +67,8 @@ public enum WeatherEvents {
         return (e.demand, tf, e.capacity, Weather.draw(country: co.countryCode, week: s.week, seed: s.seed, tables: data.balance.weather).kind)
     }
 
-    static func physical(_ co: Company, _ data: GameData) -> Bool {
-        co.value(CompanyKey.premises)["m2"].double > 0 && !["fin", "club"].contains(data.catalog[co.type]?.family ?? "")
+    static func physical(_ s: GameState, _ co: Company, _ data: GameData) -> Bool {
+        s.premises(of: co).hasPlace && !["fin", "club"].contains(data.catalog[co.type]?.family ?? "")
     }
 
     public static func weekly(_ s: inout GameState, data: GameData) {
@@ -82,7 +82,7 @@ public enum WeatherEvents {
             if now.kind == "storm" {
                 let prep = state(s)["prep"][key].bool
                 var hit = 0
-                for co in L where physical(co, data) {
+                for co in L where physical(s, co, data) {
                     guard s.random.chance(prep ? 0.04 : 0.22) else { continue }
                     let amt = roundTo(cur.scaledPrice(8000 + s.random.range(0, 1) * 52000) * pow(max(0.5, co.size), 0.7), step: 500)
                     loss(&s, companyID: co.id, amount: amt, data: data)
@@ -96,9 +96,9 @@ public enum WeatherEvents {
             let nkey = "\(cc):\(s.week + 1)"
             if state(s)["sent"][nkey].bool { continue }
             let countryName = data.countries[cc]?.name ?? cc
-            if nx.kind == "storm" && L.contains(where: { physical($0, data) }) {
+            if nx.kind == "storm" && L.contains(where: { physical(s, $0, data) }) {
                 var st = state(s); var sent = st["sent"]; sent[nkey] = true; st["sent"] = sent; s.rest[StateKey.weatherEvents] = st
-                let P = L.filter { physical($0, data) }
+                let P = L.filter { physical(s, $0, data) }
                 let cost = roundTo(P.reduce(0) { $0 + cur.scaledPrice(3500) * pow(max(0.5, $1.size), 0.7) }, step: 500)
                 s.addMessage(kind: "ask", from: "Weather service", title: "\(cap(stormName(cc))) is coming to \(countryName) next week",
                              body: "Strong winds and heavy rain are forecast. Places that are not secured can be damaged: roofs, windows, signs, stock and equipment. Securing \(P.count) \(P.count > 1 ? "places" : "place") (shutters, sandbags, moving stock and equipment) costs about \(cur.display(cost)). Outdoor work and travel will slow down either way.",

@@ -514,7 +514,7 @@ public enum StrategicDecisions {
                opts: [Opt(label: "Accept for the volume", detail: "") { s, x in cost(&s, x, 1.05, 52) },
                       Opt(label: "Negotiate service levels", detail: "") { s, x in if s.random.chance(0.5) { cost(&s, x, 1.02, 52) } else { dem(&s, x, 0.9, 26) } },
                       Opt(label: "Diversify to smaller customers", detail: "") { s, x in dem(&s, x, 0.88, 26); pay(&s, x, x.wk(s) * 0.4, "mkt", "Finding new customers") }])
-        choice("UK_rent", def: 2, cond: { _, co, data in data.catalog[co.type]?.premisesKind != nil && !co.value(CompanyKey.premises)["owned"].bool }, title: { co, _, _ in "The landlord of \(co.name) wants 20% more rent" },
+        choice("UK_rent", def: 2, cond: { s, co, data in data.catalog[co.type]?.premisesKind != nil && !s.premises(of: co).owned }, title: { co, _, _ in "The landlord of \(co.name) wants 20% more rent" },
                body: { _, _, _ in "The lease is up for renewal." },
                opts: [Opt(label: "Negotiate", detail: "You may get 8%.") { s, x in cost(&s, x, s.random.chance(0.6) ? 1.02 : 1.05, 260) },
                       Opt(label: "Move somewhere cheaper", detail: "A month of disruption, and some regulars lose track of you.") { s, x in cap(&s, x, 0.75, 3); dem(&s, x, 0.95, 26) },

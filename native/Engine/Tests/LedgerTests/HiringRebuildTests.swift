@@ -42,8 +42,7 @@ final class HiringRebuildTests: XCTestCase {
         let used = e.workplaces(companyID: id)!.used
         e.update { s, _, _ in
             guard let i = s.companyIndex(id) else { return }
-            var prem = s.companies[i].value("prem"); prem["kind"] = .string("office"); prem["m2"] = .number(Double(9 * (used + 1)))
-            s.companies[i].set("prem", prem)
+            s.arrangePremises(businessID: id, kind: "office", squareMetres: Double(9 * (used + 1)), owned: true)
             s.clearManager(ofBusiness: s.companies[i].id)
         }
         var w = e.workplaces(companyID: id)!
@@ -65,7 +64,7 @@ final class HiringRebuildTests: XCTestCase {
         let desk = ManagerHiring.verdict(e.state, companyID: id, role: "recept", target: 9, data: e.data)
         if case .no(let why) = desk { XCTAssertFalse(why.isEmpty) }
         if case .no(let why) = ManagerHiring.verdict(e.state, companyID: id, role: "dev", target: 9, data: e.data) { XCTAssertFalse(why.contains("No free desk")) }
-        let listing = CompanySetup.Listing(index: 0, name: "x", squareMetres: 45, rentFactor: 1, location: 1, landlord: "y")
+        let listing = CompanySetup.Listing(index: 0, name: "x", squareMetres: 45, rentFactor: 1, location: 1, landlord: "y", building: AssetRef(kind: .building, id: 1))
         XCTAssertEqual(e.officeCapacity(forListing: listing, companyID: id), 5)
         let (shop, sid) = try company(2, trade: "cafe")
         XCTAssertNil(shop.workplaces(companyID: sid)!.capacity)

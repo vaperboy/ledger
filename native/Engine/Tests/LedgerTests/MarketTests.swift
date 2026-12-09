@@ -28,7 +28,7 @@ final class MarketTests: XCTestCase {
         let listings = e.premisesListings(companyID: id)
         XCTAssertEqual(listings.count, 5)
         XCTAssertEqual(e.takePremises(companyID: id, listing: listings[1]), .ok)
-        XCTAssertEqual(e.state.company(id)?.value("prem")["lname"].string, listings[1].name)
+        XCTAssertEqual(e.state.premises(ofBusiness: id).building, listings[1].building)
         XCTAssertEqual(e.takePremises(companyID: id, listing: listings[3]), .ok, "moving returns the old deposit")
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
     }

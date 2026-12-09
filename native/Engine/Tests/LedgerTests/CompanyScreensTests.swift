@@ -42,15 +42,16 @@ final class CompanyScreensTests: XCTestCase {
         let city = e.state.player.cityID
         guard case .success(let rented) = e.startCompanyChoosingPremises(tradeID: "cafe", cityID: city, size: 1, name: nil, pick: .init(listingIndex: 4, buy: false)) else { return XCTFail("not started") }
         XCTAssertEqual(rented.premises, .ok)
-        let p1 = e.state.company(rented.companyID)!.value("prem")
-        XCTAssertFalse(p1["owned"].bool)
-        XCTAssertGreaterThan(p1["m2"].double, 0)
+        let p1 = e.state.premises(ofBusiness: rented.companyID)
+        XCTAssertFalse(p1.owned)
+        XCTAssertGreaterThan(p1.squareMetres, 0)
+        XCTAssertNotNil(e.state.lease(on: try XCTUnwrap(p1.building)))
         guard case .success(let bought) = e.startCompanyChoosingPremises(tradeID: "cafe", cityID: city, size: 1, name: nil, pick: .init(listingIndex: 1, buy: true)) else { return XCTFail("not started") }
         XCTAssertEqual(bought.premises, .ok)
-        XCTAssertTrue(e.state.company(bought.companyID)!.value("prem")["owned"].bool)
+        XCTAssertTrue(e.state.premises(ofBusiness: bought.companyID).owned)
         guard case .success(let std) = e.startCompanyChoosingPremises(tradeID: "cafe", cityID: city, size: 1, name: nil, pick: nil) else { return XCTFail("not started") }
         XCTAssertNil(std.premises)
-        XCTAssertTrue(e.state.company(std.companyID)!.value("prem").isNull)
+        XCTAssertFalse(e.state.premises(ofBusiness: std.companyID).hasPlace)
     }
 
     func testInsuranceNeedsAnInsurerAndAdvisersCanBeHired() throws {

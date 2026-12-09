@@ -67,7 +67,7 @@ final class BalanceTraceTests: XCTestCase {
             }
             let c = e2.state.company(id)!
             let eqc = e2.state.equipmentRecords(of: c.id).object.values.reduce(0) { $0 + $1["cost"].double }
-            print("SETUPC \(t) size=\(c.size) before=\(Int(before)) after=\(Int(e2.state.cash)) spent=\(Int(before - e2.state.cash)) eqc=\(Int(eqc)) veh=\(e2.state.vehicles(of: c.id).map { $0["model"].string + ":" + $0["mode"].string + ":" + String(Int($0["cost"].double)) }) eq=\(e2.state.equipmentRecords(of: c.id).object.mapValues { Int($0["cost"].double) }) prem=\(c.value("prem")["m2"].double)/\(Int(c.value("prem")["rent"].double)) staff=\(e.state.staff(of: c).map { $0.role + ":" + String(Int($0.monthlyWage)) })")
+            print("SETUPC \(t) size=\(c.size) before=\(Int(before)) after=\(Int(e2.state.cash)) spent=\(Int(before - e2.state.cash)) eqc=\(Int(eqc)) veh=\(e2.state.vehicles(of: c.id).map { $0["model"].string + ":" + $0["mode"].string + ":" + String(Int($0["cost"].double)) }) eq=\(e2.state.equipmentRecords(of: c.id).object.mapValues { Int($0["cost"].double) }) prem=\(e2.state.premises(of: c).squareMetres)/\(Int(e2.state.premises(of: c).monthlyRent)) staff=\(e.state.staff(of: c).map { $0.role + ":" + String(Int($0.monthlyWage)) })")
             print("INJ \(t) total=\(Int(est.total)) x1.6=\(Int(est.total * 1.6)) \(est)")
         }
     }

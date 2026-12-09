@@ -21,6 +21,7 @@ enum Golden {
         if oldBills { seedBills(&state, fromOldCompanies: try load(name)["cos"].array) }
         state.adoptingGoldenEquipment()
         state.adoptingGoldenStaff()
+        state.adoptingGoldenPremises()
         return state
     }
 

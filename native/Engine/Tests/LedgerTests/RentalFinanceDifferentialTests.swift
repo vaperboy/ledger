@@ -69,7 +69,7 @@ final class RentalFinanceDifferentialTests: XCTestCase {
                 let co = s.companies[i]
                 bad += compareNumbers(co.value("fm"), row["state"]["fm"], "\(tag).fm", skip: ["prods"])
                 for (k, p) in row["state"]["props"].array.enumerated() {
-                    let mine = co.properties[k]
+                    let mine = s.properties(of: co)[k]
                     for f in ["val", "vac", "cond", "cost", "rentU", "units"] where !close(mine.num(f), p[f].double) { bad.append("\(tag).props[\(k)].\(f) \(mine.num(f)) vs \(p[f].double)") }
                 }
                 if !close(co.num("reval"), row["state"]["reval"].double, 1e-9) { bad.append("\(tag) reval \(co.num("reval")) vs \(row["state"]["reval"].double)") }
@@ -130,7 +130,7 @@ final class RentalFinanceDifferentialTests: XCTestCase {
             XCTAssertEqual(RentalModel.buy(&s, companyID: id, listing: ls[0], loanToValue: 0.5, data: data), .ok, key)
             XCTAssertEqual(s.loans.count - loansBefore, o["loanCount"].int, key)
             var bad = compareNumbers(s.companies[i].value("fm"), o["afterBuy"]["fm"], key + ".fm")
-            let p = s.companies[i].properties.last!
+            let p = s.properties(ofBusiness: id).last!
             let q = o["afterBuy"]["props"].array.last!
             for f in ["cost", "val", "loan", "units", "rentU", "vac", "cond", "idx0"] where f != "loan" && !close(p.num(f), q[f].double) { bad.append("\(key) prop.\(f) \(p.num(f)) vs \(q[f].double)") }
             XCTAssertTrue(close(s.cash + shift, o["afterBuy"]["cash"].double, 1e-9), "\(key) cash after buy \(s.cash + shift) vs \(o["afterBuy"]["cash"].double)")
@@ -142,11 +142,11 @@ final class RentalFinanceDifferentialTests: XCTestCase {
             XCTAssertTrue(bigResult == .ok || bigResult == .loanDeclined, "\(key) 90% loan is decided by the one loan book")
             XCTAssertEqual(bigLoan.loans.count - loansOnTheBook, bigResult == .ok ? 1 : 0, "\(key) an approved loan joins the one book, a declined one leaves it untouched")
             XCTAssertEqual(RentalModel.buy(&s, companyID: id, listing: ls[1], loanToValue: 0, data: data), .ok, key)
-            XCTAssertEqual(RentalModel.renovate(&s, companyID: id, propertyID: s.companies[i].properties[0].id, data: data), .ok)
+            XCTAssertEqual(RentalModel.renovate(&s, companyID: id, propertyID: s.properties(ofBusiness: id)[0].id, data: data), .ok)
             bad += compareNumbers(s.companies[i].value("fm"), o["afterReno"]["fm"], key + ".reno")
-            XCTAssertTrue(close(s.companies[i].properties[0].condition, o["afterReno"]["props"][0]["cond"].double) && close(s.companies[i].properties[0].value, o["afterReno"]["props"][0]["val"].double), "\(key) renovation")
+            XCTAssertTrue(close(s.properties(ofBusiness: id)[0].condition, o["afterReno"]["props"][0]["cond"].double) && close(s.properties(ofBusiness: id)[0].value, o["afterReno"]["props"][0]["val"].double), "\(key) renovation")
             XCTAssertTrue(close(s.cash + shift, o["afterReno"]["cash"].double, 1e-9), "\(key) cash after renovation")
-            let net = RentalModel.sell(&s, companyID: id, propertyID: s.companies[i].properties.last!.id)
+            let net = RentalModel.sell(&s, companyID: id, propertyID: s.properties(ofBusiness: id).last!.id)
             XCTAssertTrue(close(net, o["sellNet"].double), "\(key) sale \(net) vs \(o["sellNet"].double)")
             XCTAssertTrue(close(s.cash + shift, o["afterSell"]["cash"].double, 1e-9), "\(key) cash after sale")
             XCTAssertTrue(close(s.companies[i].activity.week["loss"] ?? 0, o["afterSell"]["books"]["loss"].double), "\(key) loss booked")
@@ -161,10 +161,10 @@ final class RentalFinanceDifferentialTests: XCTestCase {
         let id = g["ids"]["comrent"].int
         let i = s.companyIndex(id)!
         let o = g["ops"]["lease"]
-        let p = s.companies[i].properties[0]
+        let p = s.properties(ofBusiness: id)[0]
         let offer = TenantOffer(index: 0, name: "Test tenant", squareMetres: 100, weeklyRentPerM2: p.rentPerUnit * 1.05, years: 5, buyMultiple: 1.07)
         XCTAssertTrue(RentalModel.lease(&s, companyID: id, propertyID: p.id, offer: offer))
-        XCTAssertTrue(close(s.companies[i].properties[0].leasedUnits, o["afterLease"]["lu"].double))
+        XCTAssertTrue(close(s.properties(ofBusiness: id)[0].leasedUnits, o["afterLease"]["lu"].double))
         s.week += 1
         let bd = data.catalog[s.companies[i].type]!
         let ctx = RentalFinance.week(&s, i, bd, data: data)

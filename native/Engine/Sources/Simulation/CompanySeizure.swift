@@ -12,6 +12,8 @@ enum CompanySeizure {
         s.endContracts(ofBusiness: id)
         EquipmentMarket.endAllLeases(&s, companyIndex: i)
         s.releaseEquipmentAndVehicles(of: id)
+        s.removeOwnedBuildings(of: id)
+        s.endLeasedBuildings(of: id)
         s.companies[i].status = .bust
         s.bills.clear(business: id)
     }

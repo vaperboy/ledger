@@ -39,8 +39,8 @@ public enum CarDealer {
     static let depreciation = 0.003
     static let looks = 3
 
-    public static func spaces(_ co: Company, _ bd: Trade) -> Int {
-        let m2 = co.value(CompanyKey.premises)["m2"].double
+    public static func spaces(_ s: GameState, _ co: Company, _ bd: Trade) -> Int {
+        let m2 = s.premises(of: co).squareMetres
         let base = m2 > 0 ? m2 : bd.premisesM2 * co.size
         return max(1, Int(base / m2PerSpace))
     }
@@ -49,19 +49,19 @@ public enum CarDealer {
         Pricing.ticket(co, bd, World(state: s, data: data), withItems: false)
     }
 
-    static func wantedCars(_ co: Company, _ bd: Trade, demand D: Double) -> Int {
-        max(3, min(Int(Double(spaces(co, bd)) * 0.75), Int(saturating: (D * 6).rounded(.up))))
+    static func wantedCars(_ s: GameState, _ co: Company, _ bd: Trade, demand D: Double) -> Int {
+        max(3, min(Int(Double(spaces(s, co, bd)) * 0.75), Int(saturating: (D * 6).rounded(.up))))
     }
 
     public static func stockBudget(_ co: Company, _ bd: Trade, _ s: GameState, _ data: GameData) -> Double {
         let w = World(state: s, data: data)
-        let cars = wantedCars(co, bd, demand: DemandModel.compute(co, bd, w).customers)
+        let cars = wantedCars(s, co, bd, demand: DemandModel.compute(co, bd, w).customers)
         return jsRound(Double(cars) * listTicket(co, bd, s, data) * (1 - CarBrands.distributorMargin))
     }
 
     public static func carsInShowroom(_ co: Company) -> Int { co.value(CompanyKey.carDealer)["cars"].array.count }
     public static func carsOnOrder(_ co: Company) -> Int { co.value(CompanyKey.carDealer)["orders"].array.count }
-    public static func spacesFree(_ co: Company, _ bd: Trade) -> Int { max(0, spaces(co, bd) - carsInShowroom(co) - carsOnOrder(co)) }
+    public static func spacesFree(_ s: GameState, _ co: Company, _ bd: Trade) -> Int { max(0, spaces(s, co, bd) - carsInShowroom(co) - carsOnOrder(co)) }
 
     public static func hasBuyer(_ state: GameState, _ co: Company) -> Bool {
         state.staff(of: co).contains { $0.role == "buyer" } || (co.managerID != nil && co.status == .open)
@@ -120,7 +120,7 @@ public enum CarDealer {
         guard let i = s.companyIndex(companyID), s.companies[i].type == tradeID, let bd = data.catalog[tradeID] else { return "Only a vehicle dealership orders cars." }
         let co = s.companies[i]
         guard co.status == .open else { return "The dealership is not open." }
-        guard spacesFree(co, bd) > 0 else { return "No free space: the showroom and lot are full (\(spaces(co, bd)) spaces, cars on order count)." }
+        guard spacesFree(s, co, bd) > 0 else { return "No free space: the showroom and lot are full (\(spaces(s, co, bd)) spaces, cars on order count)." }
         if let b = CarBrandContract.brandID(co), b != brandID { return "Your brand contract with \(CarBrands.brand(b)?.name ?? b) means cars can only be ordered from the brand." }
         guard let offer = offers(co, s, data).first(where: { $0.brandID == brandID && $0.modelID == modelID }) else { return "That car is not on offer." }
         placeOrder(&s, i, offer)
@@ -250,14 +250,14 @@ public enum CarDealer {
 
     static func autoOrder(_ s: inout GameState, _ i: Int, _ bd: Trade, _ data: GameData, demand D: Double, random rnd: inout HashedRandom) {
         let co = s.companies[i]
-        let want = wantedCars(co, bd, demand: D)
+        let want = wantedCars(s, co, bd, demand: D)
         let have = carsInShowroom(co) + carsOnOrder(co)
         guard have < want else { return }
         let menu = offers(co, s, data)
         guard !menu.isEmpty else { return }
         for _ in 0..<min(2, want - have) {
             let cur = s.companies[i]
-            guard spacesFree(cur, bd) > 0 else { return }
+            guard spacesFree(s, cur, bd) > 0 else { return }
             let pick = menu[min(menu.count - 1, Int(rnd.next() * Double(menu.count)))]
             guard s.cash > pick.cost * 2 else { return }
             placeOrder(&s, i, pick)

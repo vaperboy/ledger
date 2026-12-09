@@ -192,7 +192,7 @@ extension SimulationSmokeTests {
                 let before = s.cash
                 let log = CompanySetup.quickSetup(&s, companyID: id, data: data)
                 let co = s.company(id)!
-                print("SETUP \(trade) before=\(Int(before)) after=\(Int(s.cash)) log=\(log) eq=\(s.equipmentRecords(of: co.id).object.mapValues { $0["n"].double * 0 + $0["cost"].double }.mapValues { Int($0) }) prem=\(co.value("prem")) inv=\(co.inventory)")
+                print("SETUP \(trade) before=\(Int(before)) after=\(Int(s.cash)) log=\(log) eq=\(s.equipmentRecords(of: co.id).object.mapValues { $0["n"].double * 0 + $0["cost"].double }.mapValues { Int($0) }) prem=\(s.premises(of: co)) inv=\(co.inventory)")
             }
         }
     }

@@ -1,4 +1,3 @@
-import GameCore
 
 public enum LeaseSide: String, Codable, Sendable {
     case landlord, tenant
@@ -23,6 +22,22 @@ public struct Lease: Equatable, Codable, Sendable, Identifiable {
     public var arrears: Double = 0
     public var noticeGivenBy: LeaseSide?
     public var endsOnDay: Int?
+
+    public init(id: Int, building: AssetRef, landlord: OwnerRef, tenant: OwnerRef, monthlyRent: Double, termMonths: Int, startDay: Int, nextRentDueDay: Int,
+                missedPayments: Int = 0, arrears: Double = 0, noticeGivenBy: LeaseSide? = nil, endsOnDay: Int? = nil) {
+        self.id = id
+        self.building = building
+        self.landlord = landlord
+        self.tenant = tenant
+        self.monthlyRent = monthlyRent
+        self.termMonths = termMonths
+        self.startDay = startDay
+        self.nextRentDueDay = nextRentDueDay
+        self.missedPayments = missedPayments
+        self.arrears = arrears
+        self.noticeGivenBy = noticeGivenBy
+        self.endsOnDay = endsOnDay
+    }
 
     public var termEndDay: Int { startDay + termMonths * MarketCalendar.monthDays }
 

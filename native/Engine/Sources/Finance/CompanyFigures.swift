@@ -11,27 +11,27 @@ public enum CompanyFigures {
         return t
     }
 
-    static func propertyValue(_ co: Company) -> Double {
-        co.value("props").array.reduce(0) { $0 + $1["val"].double }
+    static func propertyValue(_ co: Company, in s: GameState) -> Double {
+        s.holdings.used(by: co.id, kind: .building).filter { $0.detail[BuildingDetail.placeKind] == nil }.reduce(0) { $0 + ($1.detail["val"]?.double ?? 0) }
     }
 
     public static func assets(_ co: Company, in s: GameState) -> Double {
-        let prem = co.value(CompanyKey.premises)
-        let owned = prem["owned"].bool ? prem["val"].double : 0
+        let prem = s.premises(of: co)
+        let owned = prem.owned ? prem.value : 0
         let fm = co.value(CompanyKey.tradeModel)
         return s.bills.totalReceivable(of: co.id)
             + co.inventory
-            + prem["dep"].double
+            + prem.deposit
             + equipmentBookValue(co, in: s)
             + owned
-            + propertyValue(co)
+            + propertyValue(co, in: s)
             + co.num("luxBV")
             + (fm["assets"].isNull ? 0 : fm["assets"].double)
     }
 
     public static func fixedAssets(_ co: Company, in s: GameState) -> Double {
-        let prem = co.value(CompanyKey.premises)
-        return equipmentBookValue(co, in: s) + (prem["owned"].bool ? prem["val"].double : 0) + propertyValue(co) + co.inventory + co.num("luxBV")
+        let prem = s.premises(of: co)
+        return equipmentBookValue(co, in: s) + (prem.owned ? prem.value : 0) + propertyValue(co, in: s) + co.inventory + co.num("luxBV")
     }
 
     public static func debts(_ co: Company, bills: PlayerBills) -> Double {
@@ -62,12 +62,10 @@ public enum CompanyFigures {
         return h.reduce(0) { $0 + $1.profit } * (12 / Double(h.count))
     }
 
-    public static func weeklyCostEstimate(_ co: Company, staff: [StaffMember], fixedCost: Double, country: Country) -> Double {
+    public static func weeklyCostEstimate(_ co: Company, staff: [StaffMember], fixedCost: Double, country: Country, weeklyRent: Double) -> Double {
         let payroll = Payroll.weeklyCost(staff, country: country)
-        let prem = co.value(CompanyKey.premises)
-        let rent = (!prem.isNull && !prem["owned"].bool && prem["m2"].double > 0) ? prem["rent"].double * prem["m2"].double / 52 : 0
         let marketing = co.value(CompanyKey.marketing).object.sorted(by: { $0.key < $1.key }).reduce(0) { $0 + $1.value["b"].double }
-        return payroll + rent + fixedCost * pow(co.size, 0.6) + marketing + co.lastWeek.cogs * 0.5
+        return payroll + weeklyRent + fixedCost * pow(co.size, 0.6) + marketing + co.lastWeek.cogs * 0.5
     }
 
     public static let runwayCapWeeks = 260.0

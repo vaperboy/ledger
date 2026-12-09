@@ -9,7 +9,7 @@ public extension GameEngine {
 
     func carDealerSpaces(companyID: Int) -> (total: Int, used: Int) {
         guard let co = state.company(companyID), let bd = data.catalog[CarDealer.tradeID] else { return (0, 0) }
-        return (CarDealer.spaces(co, bd), CarDealer.carsInShowroom(co) + CarDealer.carsOnOrder(co))
+        return (CarDealer.spaces(state, co, bd), CarDealer.carsInShowroom(co) + CarDealer.carsOnOrder(co))
     }
 
     func carDealerOffers(companyID: Int) -> [CarDealerOffer] {

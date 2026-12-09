@@ -81,11 +81,11 @@ public extension GameEngine {
             guard let i = s.companyIndex(companyID) else { return }
             guard s.companies[i].status == .open else { r = .notOpen; return }
             if let why = PublicRules.restriction(s, companyID: companyID, change: .close) { r = .restricted(why); return }
-            let prem = s.companies[i].value(CompanyKey.premises)
-            if giveUpRent, prem["m2"].double > 0, !prem["owned"].bool {
-                _ = Payments.companyPays(&s, companyID: companyID, amount: prem["rent"].double * prem["m2"].double / 12 * 3, category: "rent", label: "Notice period")
-                if prem["dep"].double > 0 { Payments.companyReceives(&s, companyID: companyID, amount: prem["dep"].double, category: nil, label: "Lease deposit returned") }
-                s.companies[i].set(CompanyKey.premises, .null)
+            let prem = s.premises(ofBusiness: companyID)
+            if giveUpRent, prem.isRented {
+                _ = Payments.companyPays(&s, companyID: companyID, amount: PremisesLease.exitCost(s, businessID: companyID), category: "rent", label: "Notice period")
+                CompanySetup.returnDeposit(&s, companyID: companyID)
+                s.releasePremises(ofBusiness: companyID)
             }
             s.companies[i].status = .closed
             s.companies[i].set(CompanyKey.closedWeeksLeft, max(1, weeks)); s.companies[i].set("closeTot", max(1, weeks))
@@ -120,9 +120,16 @@ public extension GameEngine {
         return Self.windUpTerms(co, state, context)
     }
 
+    private static func withoutOwnedBuildings(_ s: GameState, _ co: Company) -> GameState {
+        var view = s
+        view.idleOwnedBuildings(of: co.id)
+        return view
+    }
+
     func windUpEstimate(companyID: Int) -> Double { windUpTerms(companyID: companyID)?.toOwner ?? 0 }
 
-    private static func windUpTerms(_ co: Company, _ s: GameState, _ ctx: FinanceContext) -> WindUpTerms {
+    private static func windUpTerms(_ co: Company, _ state: GameState, _ ctx: FinanceContext) -> WindUpTerms {
+        let s = withoutOwnedBuildings(state, co)
         let sale: Double = max(0, CompanyFigures.assets(co, in: s)) * 0.55
         let loans = s.loans(onAssetsOf: co.id)
         let owedOnLoans: Double = loans.reduce(0.0) { $0 + $1.balance + Banking.accruedInterest(of: $1, state: s, context: ctx) }
@@ -138,6 +145,7 @@ public extension GameEngine {
             guard let i = s.companyIndex(companyID), s.companies[i].status.isLive else { return }
             let co = s.companies[i]
             let t = Self.windUpTerms(co, s, ctx)
+            s.idleOwnedBuildings(of: co.id)
             let interest = s.loans(onAssetsOf: co.id).reduce(0.0) { $0 + Banking.accruedInterest(of: $1, state: s, context: ctx) }
             if interest > 0 { Payments.book(&s, companyID: co.id, category: "int", amount: interest) }
             if t.fromAccount > 0 { Payments.companyPays(&s, companyID: co.id, amount: t.fromAccount, category: nil, label: "Debts repaid at closing") }
@@ -149,6 +157,7 @@ public extension GameEngine {
             s.endContracts(ofBusiness: co.id)
             EquipmentMarket.endAllLeases(&s, companyIndex: i)
             s.releaseEquipmentAndVehicles(of: co.id)
+            s.endLeasedBuildings(of: co.id)
             s.companies[i].status = .sold
             s.stats.companiesSold += 1
             for k in s.inbox.indices where s.inbox[k].companyID == co.id && s.inbox[k].status == "open" { s.inbox[k].set("status", "done") }

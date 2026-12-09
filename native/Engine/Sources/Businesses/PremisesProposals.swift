@@ -47,31 +47,31 @@ public enum PremisesProposals {
         return lw.demand - lw.capacity
     }
 
-    static func monthlyRent(_ co: Company) -> Double {
-        let p = co.value(CompanyKey.premises)
-        return p["owned"].bool ? 0 : p["rent"].double * p["m2"].double / 12
+    static func monthlyRent(_ s: GameState, _ co: Company) -> Double {
+        let p = s.premises(of: co)
+        return p.owned ? 0 : p.monthlyRent
     }
 
     public static func plan(_ s: GameState, companyID: Int, data: GameData) -> Plan? {
-        guard let unmet = unmetDemand(s, companyID: companyID, data: data), let co = s.company(companyID), let bd = data.catalog[co.type], !co.value(CompanyKey.premises)["owned"].bool else { return nil }
+        guard let unmet = unmetDemand(s, companyID: companyID, data: data), let co = s.company(companyID), let bd = data.catalog[co.type], !s.premises(of: co).owned else { return nil }
         let w = World(state: s, data: data)
         let cur = w.currency(co)
         let lw = co.lastWeek
         let units = lw.units, cap = lw.capacity
         guard units > 0 else { return nil }
         let margin = max(0, (lw.revenue - lw.cogs) / units) * marginKept
-        let fromM2 = co.value(CompanyKey.premises)["m2"].double
+        let fromM2 = s.premises(of: co).squareMetres
         let info = Workplaces.info(s, co, data: data)
-        let kind = PremisesExtras.isHomeTrade(bd) ? PremisesExtras.placeKind(bd) : (co.value(CompanyKey.premises)["kind"].isNull ? (bd.premisesKind ?? "none") : co.value(CompanyKey.premises)["kind"].string)
+        let kind = PremisesExtras.isHomeTrade(bd) ? PremisesExtras.placeKind(bd) : (s.premises(of: co).kind ?? bd.premisesKind ?? "none")
         let base = CapacityModel.compute(co, bd, w).capacity
-        let rentBefore = monthlyRent(co)
-        let refund = co.value(CompanyKey.premises)["dep"].double > 0 ? co.value(CompanyKey.premises)["dep"].double : 0
+        let rentBefore = monthlyRent(s, co)
+        let refund = s.premises(of: co).deposit
         var best: Plan?
         for l in CompanySetup.listings(for: co, bd, w) where l.squareMetres > fromM2 * 1.15 {
             guard let t = CompanySetup.premisesTerms(co, l, data: data, world: w) else { continue }
-            var c2 = co
-            var prem = c2.value("prem"); prem["m2"] = .number(l.squareMetres); c2.set("prem", prem)
-            let spaceGain = fromM2 > 0 ? max(0, CapacityModel.compute(c2, bd, w).capacity - base) : 0
+            var larger = w
+            larger.state.setPremisesSquareMetres(l.squareMetres, ofBusiness: co.id)
+            let spaceGain = fromM2 > 0 ? max(0, CapacityModel.compute(co, bd, larger).capacity - base) : 0
             let toPlaces = Workplaces.places(kind: kind, squareMetres: l.squareMetres)
             var placeGain = 0.0
             if let from = info.capacity, let to = toPlaces, to > from, (info.free ?? 1) <= 0 { placeGain = cap * Double(to - from) / Double(max(1, info.used)) }
@@ -116,7 +116,7 @@ public enum PremisesProposals {
                      options: [.option("Approve the move", "About \(cur.display(p.oneOffCost)) once; \(rent)."), .option("Not now", "I will not ask again for a year.")],
                      action: "prop",
                      data: .object(["t": .string(kind), "kind": .string(kind), "co": .number(Double(co.id)), "amt": .number(p.oneOffCost), "li": .number(Double(l.index)), "ln": .string(l.name),
-                                    "lm": .number(l.squareMetres), "lr": .number(l.rentFactor), "ll": .number(l.location), "ld": .string(l.landlord),
+                                    "lm": .number(l.squareMetres), "lr": .number(l.rentFactor), "ll": .number(l.location), "ld": .string(l.landlord), "lb": .number(Double(l.building.id)),
                                     "unmet": .number(p.unmetUnitsPerWeek), "extra": .number(p.extraUnitsPerWeek), "up": .number(p.projectedWeeklyProfitUplift)]),
                      expiresWeek: s.week + 4)
     }
@@ -142,7 +142,8 @@ public enum PremisesProposals {
     @discardableResult
     static func accept(_ s: inout GameState, message m: Message, data: GameData) -> Bool {
         let d = m.value("data")
-        let l = CompanySetup.Listing(index: d["li"].int, name: d["ln"].string, squareMetres: d["lm"].double, rentFactor: d["lr"].double, location: d["ll"].double, landlord: d["ld"].string)
+        let l = CompanySetup.Listing(index: d["li"].int, name: d["ln"].string, squareMetres: d["lm"].double, rentFactor: d["lr"].double, location: d["ll"].double, landlord: d["ld"].string,
+                                     building: AssetRef(kind: .building, id: d["lb"].int))
         return move(&s, companyID: m.companyID, listing: l, data: data)
     }
 
@@ -158,14 +159,15 @@ public enum PremisesProposals {
         let co = s.companies[ci]
         guard let t = CompanySetup.premisesTerms(co, l, data: data, world: w) else { return false }
         let cur = w.currency(co)
-        let moving = cur.scaledPrice(1500) + cur.scaledPrice(12) * co.value(CompanyKey.premises)["m2"].double
-        let refund = co.value(CompanyKey.premises)["dep"].double > 0 && !co.value(CompanyKey.premises)["owned"].bool ? co.value(CompanyKey.premises)["dep"].double : 0
+        let current = s.premises(of: co)
+        let moving = cur.scaledPrice(1500) + cur.scaledPrice(12) * current.squareMetres
+        let refund = current.isRented ? current.deposit : 0
         let need = max(0, t.deposit + t.fitOut + moving - refund)
         if Payments.liquid(s) < need {
             s.note("\(co.name) could not move: \(cur.display(need)) is needed and you do not have it.", tone: "bad", companyID: companyID)
             return false
         }
-        let fromM2 = co.value(CompanyKey.premises)["m2"].double
+        let fromM2 = current.squareMetres
         guard CompanySetup.setPremises(&s, companyID: companyID, listing: l, data: data) == .ok else { return false }
         Payments.companyPays(&s, companyID: companyID, amount: moving, category: "oth", label: "Moving to \(l.name)")
         guard let k = s.companyIndex(companyID) else { return false }

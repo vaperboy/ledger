@@ -13,12 +13,12 @@ final class CompanyModelContractTests: XCTestCase {
     ]
 
     private static let ownedAssetKeys: Set<String> = [
-        CompanyKey.premises, "eq", "units", "lease", "veh", "stk", "staff"
+        "prem", "eq", "units", "lease", "veh", "stk", "staff"
     ]
 
     private static let removedKeys: Set<String> = [
         "cash", "sur", "tx", "led", "bk", "hist", "pay", "recv", "f30", "invb", "wageShort", "unpaid", "negW",
-        "eq", "units", "lease", "veh", "stk", "eqL", "loanCall", "staff", "mgrWage", "mgrBonus",
+        "prem", "eq", "units", "lease", "veh", "stk", "eqL", "loanCall", "staff", "mgrWage", "mgrBonus",
         "lossCarry", "lc0", "ytdP", "taxAcc", "taxDue", "taxDueW", "taxPrev"
     ]
 

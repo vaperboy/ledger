@@ -232,7 +232,8 @@ final class PlayerDebtTests: XCTestCase {
             let i = s.companyIndex(id)!
             s.releaseEquipmentAndVehicles(of: id)
             s.companies[i].inventory = 0
-            s.companies[i].set(CompanyKey.premises, .null)
+            s.removeOwnedBuildings(of: id)
+            s.endLeasedBuildings(of: id)
             s.bills.receivables.removeAll()
             sinkBelowLimit(&s, by: 5_000_000)
         }

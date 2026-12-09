@@ -82,9 +82,7 @@ final class ManagerHiringTests: XCTestCase {
         _ = removeOne(&e, id)
         e.update { s, _, _ in
             guard let i = s.companyIndex(id) else { return }
-            var prem = s.companies[i].value("prem"); prem["kind"] = "office"
-            prem["m2"] = .number(Double(max(Workplaces.smallestOffice, PremisesExtras.heads(s, s.companies[i])) * 9))
-            s.companies[i].set("prem", prem)
+            s.arrangePremises(businessID: id, kind: "office", squareMetres: Double(max(Workplaces.smallestOffice, PremisesExtras.heads(s, s.companies[i])) * 9), owned: true)
         }
         let r = e.state.staff(ofBusiness: id).isEmpty ? role : e.state.staff(ofBusiness: id)[0].role
         let want = target(e, id, r) + 1
@@ -162,13 +160,12 @@ final class ManagerHiringTests: XCTestCase {
         var (e, id) = try managed(seed, trade: trade)
         e.update { s, _, _ in
             guard let i = s.companyIndex(id) else { return }
-            var prem = s.companies[i].value("prem")
-            guard prem["m2"].double > 0 else { return }
-            prem["m2"] = .number((prem["m2"].double * 0.35 / 5).rounded() * 5)
-            s.companies[i].set("prem", prem)
+            let area = s.premises(ofBusiness: id).squareMetres
+            guard area > 0 else { return }
+            s.setPremisesSquareMetres((area * 0.35 / 5).rounded() * 5, ofBusiness: id)
             s.companies[i].awareness = 90
         }
-        guard e.state.company(id)!.value("prem")["m2"].double > 0 else { throw XCTSkip("trade has no premises area") }
+        guard e.state.premises(ofBusiness: id).squareMetres > 0 else { throw XCTSkip("trade has no premises area") }
         for _ in 0..<(7 * 14) where premisesMessage(e, id) == nil { e.nextDay() }
         return (e, id)
     }
@@ -191,11 +188,11 @@ final class ManagerHiringTests: XCTestCase {
         XCTAssertEqual(m.options.count, 2)
         var keep = e, move = e
         let capBefore = move.state.company(id)!.value("lastW")["cap"].double
-        let rent0 = move.state.company(id)!.value("prem")["rent"].double * move.state.company(id)!.value("prem")["m2"].double
+        let rent0 = move.state.premises(ofBusiness: id).monthlyRent
         XCTAssertTrue(move.answer(messageID: m.id, option: 0))
         let after = move.state.company(id)!
-        XCTAssertGreaterThan(after.value("prem")["m2"].double, plan.fromSquareMetres)
-        XCTAssertGreaterThan(after.value("prem")["rent"].double * after.value("prem")["m2"].double, rent0 * 0.99, "bigger place, more rent")
+        XCTAssertGreaterThan(move.state.premises(of: after).squareMetres, plan.fromSquareMetres)
+        XCTAssertGreaterThan(move.state.premises(of: after).monthlyRent, rent0 * 0.99, "bigger place, more rent")
         XCTAssertTrue(Ledger.gaps(move.state).isEmpty, "\(Ledger.gaps(move.state))")
         XCTAssertTrue(keep.answer(messageID: m.id, option: 1))
         var revMove = 0.0, revKeep = 0.0
@@ -216,7 +213,7 @@ final class ManagerHiringTests: XCTestCase {
         XCTAssertTrue(e.answer(messageID: m.id, option: 1))
         XCTAssertGreaterThan(PremisesProposals.cooldownWeeks(e.state, companyID: id), 40)
         for _ in 0..<(7 * 30) { e.nextDay(); XCTAssertNil(premisesMessage(e, id), "no new proposal during the cooldown") }
-        XCTAssertEqual(e.state.company(id)!.value("prem")["m2"].double, e.state.company(id)!.value("prem")["m2"].double)
+        XCTAssertEqual(e.state.premises(ofBusiness: id).squareMetres, e.state.premises(ofBusiness: id).squareMetres)
     }
 
     func testGrowthPathReadinessPromotionAndSuccession() throws {

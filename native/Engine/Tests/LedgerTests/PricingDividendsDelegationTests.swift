@@ -105,7 +105,7 @@ final class PricingDividendsDelegationTests: XCTestCase {
         let co = try XCTUnwrap(e.state.company(out.companyID))
         let docs = co.value("docs").object
         XCTAssertTrue(docs.isEmpty, "no document is applied for the player: \(docs.keys.sorted())")
-        XCTAssertTrue(co.value("prem").isNull, "no place is rented by itself")
+        XCTAssertFalse(e.state.premises(of: co).hasPlace, "no place is rented by itself")
         XCTAssertTrue(e.state.staff(of: co).isEmpty)
     }
 

@@ -118,7 +118,7 @@ public enum CarBrandContract {
     public static func target(_ b: CarBrand, size: Double) -> Int { max(1, Int(saturating: (b.target * max(0.4, size)).rounded())) }
 
     static func standards(_ state: GameState, _ b: CarBrand, minSpaces: Int, minSales: Int, minSat: Double, _ co: Company, _ bd: Trade) -> [Standard] {
-        let spaces = CarDealer.spaces(co, bd)
+        let spaces = CarDealer.spaces(state, co, bd)
         let sales = state.staff(of: co).filter { $0.role == "cardealer" }.count
         let sat = co.reputation
         return [

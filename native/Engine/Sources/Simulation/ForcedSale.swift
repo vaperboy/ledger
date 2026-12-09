@@ -53,6 +53,8 @@ enum ForcedSale {
         s.endContracts(ofBusiness: id)
         EquipmentMarket.endAllLeases(&s, companyIndex: i)
         s.releaseEquipmentAndVehicles(of: id)
+        s.removeOwnedBuildings(of: id)
+        s.endLeasedBuildings(of: id)
         s.bills.receivables.removeAll { $0.business == id }
         s.companies[i].status = .sold
         s.stats.companiesSold += 1

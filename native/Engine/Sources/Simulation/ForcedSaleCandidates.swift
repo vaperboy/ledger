@@ -66,15 +66,9 @@ enum ForcedSaleCandidates {
             out.append(ForcedSaleCandidate(tier: .idleStock, item: .businessStock(co.id), name: "the stock of \(co.name)", value: co.inventory))
             out.append(ForcedSaleCandidate(tier: .idleEquipment, item: .businessEquipment(co.id), name: "the machines and vehicles of \(co.name)",
                                            value: CompanyFigures.equipmentBookValue(co, in: s)))
-            out.append(ForcedSaleCandidate(tier: .emptyBuilding, item: .businessBuilding(co.id), name: "the building of \(co.name)", value: buildingValue(co)))
+            out.append(ForcedSaleCandidate(tier: .emptyBuilding, item: .businessBuilding(co.id), name: "the building of \(co.name)", value: s.ownedBuildingValue(ofBusiness: co.id)))
         }
         return out
-    }
-
-    static func buildingValue(_ co: Company) -> Double {
-        let premises = co.value(CompanyKey.premises)
-        let owned = premises["owned"].bool ? premises["val"].double : 0
-        return owned + co.value("props").array.reduce(0) { $0 + $1["val"].double }
     }
 
     private static func runningBusinesses(_ s: GameState) -> [ForcedSaleCandidate] {

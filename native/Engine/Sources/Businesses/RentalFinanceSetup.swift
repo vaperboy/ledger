@@ -13,7 +13,7 @@ public enum RentalFinance {
 
     static func checklist(_ co: Company, _ bd: Trade, _ w: World) -> [OpeningChecklist.Item] {
         if bd.family == "rent" {
-            let ok = !co.properties.isEmpty
+            let ok = !w.state.properties(of: co).isEmpty
             return [OpeningChecklist.Item(id: "prop", title: "At least one property bought", isDone: ok, detail: "See the Properties section")]
         }
         guard bd.hasTrait("ins") else { return [] }
@@ -26,7 +26,7 @@ public enum RentalFinance {
     }
 
     static func buyFirstProperty(_ s: inout GameState, companyID: Int, data: GameData, log: inout [String]) {
-        guard let i = s.companyIndex(companyID), let bd = data.catalog[s.companies[i].type], bd.family == "rent", s.companies[i].properties.isEmpty else { return }
+        guard let i = s.companyIndex(companyID), let bd = data.catalog[s.companies[i].type], bd.family == "rent", s.properties(ofBusiness: companyID).isEmpty else { return }
         let w = World(state: s, data: data)
         let ls = RentalModel.listings(s.companies[i], bd, w)
         let ltv = s.economy.policyRate > 0.09 ? 0.2 : 0.55

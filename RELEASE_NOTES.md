@@ -9,3 +9,5 @@
 - Machines and vehicles belong to you; each business uses the ones you give it.
 - Staff work for you on contracts; each business has at most one manager. Selling a business moves its staff to the buyer.
 - Businesses can't go bankrupt on their own any more. If your account drops below your overdraft limit you get 4 weeks to fix it; then the bank sells unused things first, and running businesses last, at 75% of their value.
+- Each business runs in a building you own or rent from another owner. Closing a business keeps your building; renting follows monthly rent with one month's notice.
+- One manager per business. The board, director and regional manager levels are gone; bigger decisions come to you.
