@@ -27,7 +27,7 @@ struct StructureSummary: ScreenSummary {
 
     @MainActor static func make(_ e: GameEngine, list: [GroupEntity]) -> StructureSummary {
         let nodes: [StructureNode] = e.structureTree()
-        let mgmt: GroupManagement = e.groupManagement()
+        let running: [Company] = e.state.companies.filter { (c: Company) -> Bool in c.status.isLive && c.status != .setup }
         var items: [String: Item] = [:]
         var kids: [String: [String]] = [:]
         var parents = Set<String>()
@@ -82,8 +82,8 @@ struct StructureSummary: ScreenSummary {
             if n.ownerYouPercent > 50 { c += w } else if n.ownerYouPercent >= 20 { i += w } else { q += w }
         }
         let total: Double = c + i + q
-        let managers: Int = mgmt.managerCount
-        let byYou: Int = mgmt.runByYou.count
+        let managers: Int = running.filter { (c: Company) -> Bool in c.managerID != nil }.count
+        let byYou: Int = running.count - managers
         let waiting: Int = e.pendingDecisionCount
         let line: String = "\(managers) \(managers == 1 ? "manager" : "managers") \u{00B7} you run \(byYou) yourself \u{00B7} \(waiting) \(waiting == 1 ? "decision" : "decisions") waiting"
         return StructureSummary(items: items, children: kids, hasKids: parents, autoExpanded: auto,

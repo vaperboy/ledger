@@ -7,7 +7,6 @@ import Simulation
 
 struct OpenPostSummary: ScreenSummary {
     var route: VacancyRoute?
-    var hirerLine: String
 }
 
 struct OpenPostRow: View {
@@ -22,13 +21,10 @@ struct OpenPostRow: View {
         let cur: Currency = engine.homeCurrency
         let v: TeamOverview.Vacancy = vacancy
         let s: OpenPostSummary? = store.summary("vacancy.\(vacancy.id)") { (e: GameEngine) -> OpenPostSummary in
-            OpenPostSummary(route: e.vacancyRoute(v), hirerLine: e.vacancyHirerLine(v))
+            OpenPostSummary(route: e.vacancyRoute(v))
         }
         VStack(alignment: .leading, spacing: MB.Space.s) {
             header
-            if let line = s?.hirerLine, !line.isEmpty {
-                Text(line).mbText(.caption).fixedSize(horizontal: false, vertical: true)
-            }
             if let route = s?.route {
                 actions(route, cur)
             }
@@ -61,11 +57,11 @@ struct OpenPostRow: View {
         let fee: String = cur.short(route.searchFee)
         let people: [Person] = candidates.compactMap { (id: Int) -> Person? in engine.state.people[id] }.filter { (p: Person) -> Bool in p.employerID == 0 }
         if candidates.isEmpty {
-            Button((vacancy.hirerName == nil ? "Find candidates" : "Search yourself") + " \u{00B7} \(fee)") { askToSearch(route, cur) }
+            Button("Find candidates \u{00B7} \(fee)") { askToSearch(route, cur) }
                 .buttonStyle(MBSecondaryButtonStyle(size: .small))
         } else {
             CandidateHireList(people: people, emptyText: "Everyone on the list has taken another job. Search again.") { (p: Person) in
-                let request = HireRequest(post: route.post, companyID: route.companyID, chainID: route.chainID, city: route.city, personID: p.id, roleTitle: route.roleTitle,
+                let request = HireRequest(post: route.post, companyID: route.companyID, personID: p.id, roleTitle: route.roleTitle,
                                           joinsInPlace: false, onHired: { candidates = [] })
                 CandidateHireRow(person: p, currency: cur, subtitle: CandidateClaims.line(engine, p),
                                  market: engine.goingRate(for: route.post, companyID: route.companyID), request: request)

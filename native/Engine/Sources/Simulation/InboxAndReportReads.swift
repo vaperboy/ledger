@@ -36,7 +36,7 @@ public struct InboxSection: Equatable, Sendable {
 public enum InboxLayout {
     public static let appKeys: Set<String> = ["bank", "stats", "atlas", "market", "luxury", "marketplace", "airStay", "techPro", "store", "competition", "rankings",
                                               "world", "inbox", "news", "desk", "profile", "season", "settings"]
-    static let staffActions: Set<String> = ["staffx", "mgrraise", "mgrpoach", "g27poach", "mfind11"]
+    static let staffActions: Set<String> = ["staffx", "mgrraise", "mgrpoach", "g27poach"]
     static let premisesActions: Set<String> = ["prop", "mprop"]
     static let clubActions: Set<String> = ["club24", "fb24"]
 

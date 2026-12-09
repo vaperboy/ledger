@@ -24,9 +24,6 @@ final class BudgetTests: XCTestCase {
             XCTAssertEqual(Budget.free.spendLimit(cur), Budget.unlimited, c.code)
             XCTAssertLessThan(Budget.tight.payLimit(cur), Budget.normal.payLimit(cur), c.code)
             XCTAssertLessThan(Budget.normal.payLimit(cur), Budget.normal.spendLimit(cur), c.code)
-            XCTAssertLessThan(Budget.normal.spendLimit(cur, kind: "region"), Budget.normal.spendLimit(cur, kind: "chainmgr"), c.code)
-            XCTAssertLessThan(Budget.normal.spendLimit(cur, kind: "chainmgr"), Budget.normal.spendLimit(cur, kind: "ceo56"), c.code)
-            XCTAssertLessThan(Budget.normal.spendLimit(cur, kind: "ceo56"), Budget.normal.spendLimit(cur, kind: "md"), c.code)
         }
         let ch = Currency(country: book["CH"]!, rates: ExchangeRates()), br = Currency(country: book["BR"]!, rates: ExchangeRates())
         XCTAssertGreaterThan(book["CH"]!.costIndex, book["BR"]!.costIndex)
@@ -62,12 +59,11 @@ final class BudgetTests: XCTestCase {
         XCTAssertEqual(Budget.of(.object(["bud": 2, "lvl": 0])), .free, "a stored budget wins over the old fields")
     }
 
-    func testMigrationRewritesManagersAndExecutivesAndIsRepeatable() throws {
+    func testMigrationRewritesManagersAndIsRepeatable() throws {
         var (e, id) = try gameWithManager()
         e.update { s, _, _ in
             let i = s.companyIndex(id)!
             s.companies[i].set("auth", .object(["lvl": 2, "buy": 1000, "hire": 5, "ad": 2, "set22": true]))
-            s.rest["group"] = .object(["ceo": .null, "big": 1, "regional": .array([.object(["id": 7, "npc": 9, "lvl": 1, "buy": 5000, "wage": 100])])])
             Budget.migrate(&s)
         }
         let a = try XCTUnwrap(e.state.company(id)).value("auth")
@@ -75,13 +71,7 @@ final class BudgetTests: XCTestCase {
         XCTAssertTrue(a["hire"].isNull && a["ad"].isNull && a["set22"].isNull, "the old limits are gone")
         XCTAssertTrue(a["chosen"].bool, "a budget the owner set stays chosen")
         XCTAssertEqual(ManagerModel.budget(of: try XCTUnwrap(e.state.company(id))), .free)
-        let rec = e.state.rest["group"]?["regional"][0] ?? .null
-        XCTAssertEqual(rec["bud"].int, 1)
-        XCTAssertTrue(rec["lvl"].isNull && rec["buy"].isNull)
-        XCTAssertEqual(rec["wage"].int, 100, "nothing else on the record changes")
-        let once = e.state.rest["group"]
         e.update { s, _, _ in Budget.migrate(&s) }
-        XCTAssertEqual(e.state.rest["group"], once)
         XCTAssertEqual(try XCTUnwrap(e.state.company(id)).value("auth"), a)
     }
 
@@ -123,16 +113,5 @@ final class BudgetTests: XCTestCase {
         var noManager = free
         noManager.raw["mgr"] = .null
         XCTAssertFalse(ManagerModel.withinBudget(noManager, amount: 0, e.state, data: e.data))
-    }
-
-    func testABossAboveReadsItsBudgetFromTheSamePresets() throws {
-        let cur = Currency(country: try CountryBook.bundled()["UK"]!, rates: ExchangeRates())
-        var boss = ManagerModel.Boss(kind: "chainmgr", personID: 1, level: Budget.normal.rawValue, buy: Budget.normal.spendLimit(cur, kind: "chainmgr"), regionalID: nil, name: "A")
-        XCTAssertTrue(boss.decides(boss.buy))
-        XCTAssertFalse(boss.decides(boss.buy * 2), "above the budget it goes up")
-        boss.level = Budget.tight.rawValue; boss.buy = 0
-        XCTAssertFalse(boss.decides(1))
-        boss.level = Budget.free.rawValue; boss.buy = Budget.unlimited
-        XCTAssertTrue(boss.decides(1e9))
     }
 }

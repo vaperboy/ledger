@@ -15,11 +15,10 @@ struct CompanyManagement: View {
     @State private var showVacant = false
     @State private var managerCands: [Int] = []
     @State private var assistantCands: [Int] = []
-    @State private var slotCands: [String: [Int]] = [:]
 
     enum Sheet: Identifiable, Hashable {
-        case manager, assistant, slot(String)
-        var id: String { switch self { case .manager: return "m"; case .assistant: return "a"; case .slot(let s): return "s:" + s } }
+        case manager, assistant
+        var id: String { switch self { case .manager: return "m"; case .assistant: return "a" } }
     }
 
     static func showsRoster(_ co: Company) -> Bool { co.type != "club" }
@@ -33,7 +32,6 @@ struct CompanyManagement: View {
                 switch s {
                 case .manager: ManagerSheet(companyID: company.id, candidates: $managerCands)
                 case .assistant: AssistantSheet(companyID: company.id, candidates: $assistantCands)
-                case .slot(let id): TeamSlotSheet(companyID: company.id, slotID: id, candidates: Binding(get: { slotCands[id] ?? [] }, set: { slotCands[id] = $0 }))
                 }
             }
             .environment(store)
@@ -46,7 +44,6 @@ struct CompanyManagement: View {
         var shown: [OrgNode] = []
         var hidden: [OrgNode] = []
         for n in orgNodes(cur) {
-            if n.id.hasPrefix("b:") && !showAll { continue }
             if showAll || n.id == "you" || n.id == "m" || !isOpenPost(n) { shown.append(n) } else { hidden.append(n) }
         }
         return (shown, hidden)
@@ -115,18 +112,6 @@ struct CompanyManagement: View {
         var toggleWorks: (() -> Void)? = nil
     }
 
-    private var chainAbove: [ManagerModel.Boss] {
-        engine.decisionChain(companyID: company.id).filter { $0.kind != "mgr" && $0.kind != "mdir" }
-    }
-
-    private static func scope(_ kind: String) -> String {
-        switch kind {
-        case "region": return "region"
-        case "chainmgr", "ceo56": return "chain"
-        default: return "group"
-        }
-    }
-
     private func orgNodes(_ cur: Currency) -> [OrgNode] {
         var out: [OrgNode] = []
         let managerName: String? = company.managerID.flatMap { (id: Int) -> String? in engine.state.people[id]?.name }
@@ -142,20 +127,9 @@ struct CompanyManagement: View {
         }
         out.append(OrgNode(id: "you", row: ManagementRow(name: ProfileLocal.shared.shown(engine.state.player.name), role: "Owner", scope: "company", line: youLine), level: nil, sheet: nil, isOwner: true,
                            ownerNote: ownerNote, works: canWork ? working : nil, toggleWorks: canWork ? toggle : nil))
-        for b in chainAbove.reversed() {
-            let title: String = GameEngine.bossTitle(b.kind, trade: nil)
-            let budget: Budget = Budget(rawValue: min(2, max(0, b.level))) ?? .tight
-            let row = ManagementRow(name: b.name, role: title, scope: Self.scope(b.kind), line: "Budget \u{00B7} " + budget.title, wage: nil,
-                                    face: engine.state.people[b.personID]?.faceKey)
-            out.append(OrgNode(id: "b:" + b.kind + ":\(b.personID)", row: row, level: b.level, sheet: nil))
-        }
         let mgrLevel: Int? = company.managerID != nil ? ManagerModel.budget(of: company).rawValue : nil
         out.append(OrgNode(id: "m", row: managerRow(cur), level: mgrLevel, sheet: .manager))
         out.append(OrgNode(id: "a", row: assistantRow(cur), level: nil, sheet: .assistant))
-        for slot in engine.teamSlots(companyID: company.id) {
-            let row: ManagementRow = TeamSlotSheet.row(slot, company: company, engine: engine, cur: cur)
-            out.append(OrgNode(id: "s:" + slot.id, row: row, level: slot.personID != nil ? slot.level : nil, sheet: .slot(slot.id)))
-        }
         return out
     }
 
@@ -374,13 +348,13 @@ struct AssistantSheet: View {
         }.buttonStyle(MBQuietButtonStyle(textOnly: true))
         let people = candidates.compactMap { e.state.people[$0] }.filter { $0.employerID == 0 }
         let auth: AppointmentAuthority = e.appointmentAuthority(companyID: co.id, role: "assistant manager")
-        if let above = auth.needsConfirmationFrom {
-            Text(above == .ceo ? "Needs confirmation from the CEO" : "Needs your confirmation")
+        if auth.needsConfirmationFrom != nil {
+            Text("Needs your confirmation")
                 .mbText(.caption, color: MB.brass)
         }
         CandidateHireList(people: people, emptyText: candidates.isEmpty ? "Place a job ad to see applicants." : "Everyone has taken another job. Place a new ad.") { p in
-            if let above = auth.needsConfirmationFrom {
-                proposeRow(e, co, cur, p, above)
+            if auth.needsConfirmationFrom != nil {
+                proposeRow(e, co, cur, p)
             } else {
                 let request = HireRequest(post: .assistant, companyID: co.id, personID: p.id, roleTitle: "Assistant manager", onHired: { candidates = [] })
                 CandidateHireRow(person: p, currency: cur, subtitle: CandidateClaims.line(e, p), market: e.goingRate(for: .assistant, companyID: co.id), request: request, roleKey: "assistant-manager")
@@ -388,11 +362,11 @@ struct AssistantSheet: View {
         }
     }
 
-    private func proposeRow(_ e: GameEngine, _ co: Company, _ cur: Currency, _ p: Person, _ above: Delegation.Rank) -> some View {
+    private func proposeRow(_ e: GameEngine, _ co: Company, _ cur: Currency, _ p: Person) -> some View {
         let wage: Double = e.goingRate(for: .assistant, companyID: co.id)
         let pid: Int = p.id
         let cid: Int = co.id
-        let who: String = above == .ceo ? "the CEO" : "you"
+        let who: String = "you"
         return VStack(alignment: .leading, spacing: MB.Space.s) {
             HStack(alignment: .center, spacing: MB.Space.m) {
                 MBThumbnail(kind: .person, key: "assistant-manager", size: 36, initials: p.name, face: p.faceKey)

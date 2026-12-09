@@ -15,28 +15,6 @@ public enum GroupPeople {
             return Loc(read: { st in st.headOfficeStaff().first { $0.id == id }.map { JSONValue.object($0.raw) } ?? .null },
                        write: { st, f in st.updateHeadOfficeStaff(personID: id, f) })
         }
-        if s.rest[StateKey.groupOrganisation]?["md"]["npc"].int == id {
-            return Loc(read: { $0.rest[StateKey.groupOrganisation]?["md"] ?? .null }, write: { s, f in var o = s.rest[StateKey.groupOrganisation] ?? .null; f(&o["md"]); s.rest[StateKey.groupOrganisation] = o })
-        }
-        let chains = s.rest[StateKey.chains]?.array ?? []
-        if let k = chains.firstIndex(where: { $0["ceo56"]["npc"].int == id }) {
-            return Loc(read: { $0.rest[StateKey.chains]?[k]["ceo56"] ?? .null },
-                       write: { s, f in var l = s.rest[StateKey.chains]?.array ?? []; f(&l[k]["ceo56"]); s.rest[StateKey.chains] = .array(l) })
-        }
-        let regional = s.rest[StateKey.groupLeadership]?["regional"].array ?? []
-        if let k = regional.firstIndex(where: { $0["npc"].int == id }) {
-            return Loc(read: { $0.rest[StateKey.groupLeadership]?["regional"][k] ?? .null },
-                       write: { s, f in var g = s.rest[StateKey.groupLeadership] ?? .null; var l = g["regional"].array; f(&l[k]); g["regional"] = .array(l); s.rest[StateKey.groupLeadership] = g })
-        }
-        for (ci, co) in s.companies.enumerated() {
-            let team = co.value(CompanyKey.team)
-            if team["ceo"]["npc"].int == id {
-                return Loc(read: { $0.companies[ci].value(CompanyKey.team)["ceo"] }, write: { s, f in var t = s.companies[ci].value(CompanyKey.team); f(&t["ceo"]); s.companies[ci].set(CompanyKey.team, t) })
-            }
-            if let key = team["heads"].object.first(where: { $0.value["npc"].int == id })?.key {
-                return Loc(read: { $0.companies[ci].value(CompanyKey.team)["heads"][key] }, write: { s, f in var t = s.companies[ci].value(CompanyKey.team); var h = t["heads"]; f(&h[key]); t["heads"] = h; s.companies[ci].set(CompanyKey.team, t) })
-            }
-        }
         return nil
     }
 

@@ -44,32 +44,12 @@ public enum OwnerMeetings {
     }
 
     public static func counterparts(_ s: GameState, companyID: Int) -> [Counterpart] {
-        guard let co = s.company(companyID), co.status.isLive else { return [] }
-        var out: [Counterpart] = []
-        var seen = Set<Int>()
-        let t = ManagerModel.team(co)
-        if let n = ManagerModel.person(s, t["ceo"]), seen.insert(n.id).inserted { out.append(Counterpart(id: n.id, name: n.name, title: "CEO", position: "ceo", companyID: companyID)) }
-        if let mid = co.managerID, let n = s.people[mid], seen.insert(n.id).inserted { out.append(Counterpart(id: n.id, name: n.name, title: "Manager", position: "ceo", companyID: companyID)) }
-        for r in ManagerModel.teamRoles {
-            if let n = ManagerModel.person(s, t["heads"][r.key]), seen.insert(n.id).inserted { out.append(Counterpart(id: n.id, name: n.name, title: r.title, position: r.key, companyID: companyID)) }
-        }
-        for seat in ManagerModel.seats(s, key: ManagerModel.boardKey(s, co)) {
-            if let n = s.people[seat.id], seen.insert(n.id).inserted {
-                out.append(Counterpart(id: n.id, name: n.name, title: seat.title, position: seatPosition(seat.role), companyID: companyID))
-            }
-        }
-        return out
-    }
-
-    static func seatPosition(_ role: String) -> String {
-        switch role {
-        case "cfo", "analyst", "chair", "director": return "fin"
-        default: return "ops"
-        }
+        guard let co = s.company(companyID), co.status.isLive, let mid = co.managerID, let n = s.people[mid] else { return [] }
+        return [Counterpart(id: n.id, name: n.name, title: "Manager", position: "manager", companyID: companyID)]
     }
 
     public static let topicTable: [String: [(String, String, String)]] = [
-        "ceo": [(reviewTopic, "Quarterly review", "The quarter so far, your direction and their budget")],
+        "manager": [(reviewTopic, "Quarterly review", "The quarter so far, your direction and their budget")],
     ]
 
     public static func topics(_ s: GameState, companyID: Int, personID: Int) -> [Topic] {
@@ -100,10 +80,6 @@ public enum OwnerMeetings {
                                                "quality": ["quality", "eq", "hire"], "cash": ["save", "cut", "price_up"]]
         let against: [String: Set<String>] = ["growth": ["cut", "save"], "lean": ["hire", "mkt_more", "eq"], "quality": ["cut", "save"], "cash": ["eq", "hire", "mkt_more"]]
         return favoured[d]?.contains(kind) == true ? 0.8 : against[d]?.contains(kind) == true ? -0.5 : 0
-    }
-
-    static func budget(_ s: GameState, _ co: Company, personID: Int) -> Budget {
-        co.managerID == personID ? ManagerModel.budget(of: co) : Budget.of(ManagerModel.team(co)["ceo"])
     }
 
     struct Facts {
@@ -152,14 +128,14 @@ public enum OwnerMeetings {
     }
 
     public static func scene(_ s: GameState, companyID: Int, personID: Int, topic: String, data: GameData) -> Scene? {
-        guard topic == reviewTopic, let co = s.company(companyID), let c = counterparts(s, companyID: companyID).first(where: { $0.id == personID }), c.position == "ceo" else { return nil }
+        guard topic == reviewTopic, let co = s.company(companyID), let c = counterparts(s, companyID: companyID).first(where: { $0.id == personID }), c.position == "manager" else { return nil }
         let f = facts(s, co, data: data)
         let trend: String = {
             guard let p = f.prevP3 else { return "" }
             return f.p3 >= p ? " That is better than the quarter before." : " That is worse than the quarter before."
         }()
         let dir = directive(co)
-        let now = budget(s, co, personID: personID)
+        let now = ManagerModel.budget(of: co)
         var L: [String] = ["Over three months we took in \(f.cur.short(f.r3)) and \(f.p3 >= 0 ? "made \(f.cur.short(f.p3))" : "lost \(f.cur.short(-f.p3))").\(trend)"]
         if f.util > 0 { L.append("We are using about \(pct(f.util)) of what we can deliver and \(Int(saturating: jsRound(f.awareness)))% of the area knows us.") }
         L.append(f.cash + f.avgProfit * 3 < 0 ? "At this pace cash runs short within three months (cash now \(money(f, f.cash)))."
@@ -192,42 +168,8 @@ public enum OwnerMeetings {
             return Outcome(text: "Direction set: \(directiveLabel(key).lowercased()). \(sc.speaker) will lean that way and decide the small things alone.", tone: "good", resigned: false)
         }
         let b = Budget(rawValue: Int(key) ?? Budget.normal.rawValue) ?? .normal
-        if s.companies[ci].managerID == personID { ManagerModel.setBudget(&s, companyID: companyID, budget: b, data: data) }
-        else { ManagerModel.setTeamBudget(&s, companyID: companyID, budget: b) }
+        ManagerModel.setBudget(&s, companyID: companyID, budget: b, data: data)
         bump(b == .free ? 3 : b == .tight ? -3 : 0)
         return Outcome(text: "Budget \(b.title.lowercased()): \(sc.speaker) \(b.text).", tone: b == .tight ? "n" : "good", resigned: false)
-    }
-
-    public struct RoundLine: Identifiable, Equatable, Sendable {
-        public var id: Int
-        public var name: String
-        public var title: String
-        public var text: String
-    }
-    public static func isAdvisory(_ s: GameState, companyID: Int) -> Bool {
-        guard let co = s.company(companyID) else { return true }
-        return !ManagerModel.boardActive(s, key: ManagerModel.boardKey(s, co))
-    }
-
-    static func headline(_ c: Counterpart, _ co: Company, _ f: Facts) -> String? {
-        switch c.position {
-        case "ceo": return "Last month we took in \(f.cur.short(f.rev)) and \(f.profit >= 0 ? "made \(f.cur.short(f.profit))" : "lost \(f.cur.short(-f.profit))")."
-        case "fin": return "Cash in your account: \(money(f, f.cash)). Loans: \(f.debt > 0 ? f.cur.short(f.debt) : "none")."
-        case "sales": return "We are at \(pct(f.util)) of capacity and \(Int(saturating: jsRound(f.awareness)))% known in the area."
-        case "hr": return "We have \(f.staff) \(f.staff == 1 ? "person" : "people"), \(f.notice) working their notice. Mood is \(moodWord(f.mood))."
-        case "ops": return "We use \(pct(f.util)) of capacity."
-        case "mkt":
-            let spend = co.value(CompanyKey.marketing).object.sorted(by: { $0.key < $1.key }).reduce(0.0) { $0 + $1.value["b"].double }
-            return "\(Int(saturating: jsRound(f.awareness)))% of the area knows us. We spend \(f.cur.short(spend)) a week on marketing."
-        default: return nil
-        }
-    }
-
-    public static func boardRound(_ s: GameState, companyID: Int, data: GameData) -> [RoundLine] {
-        guard let co = s.company(companyID) else { return [] }
-        let f = facts(s, co, data: data)
-        return counterparts(s, companyID: companyID).compactMap { c in
-            headline(c, co, f).map { RoundLine(id: c.id, name: c.name, title: c.title, text: $0) }
-        }
     }
 }

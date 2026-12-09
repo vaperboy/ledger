@@ -205,7 +205,7 @@ enum ArtLibrary {
         "fam": "t12", "oil": "t14", "club": "t35", "listed": "t08", "su1": "t02", "sux": "t08", "pe1": "t25", "pe2": "t30",
         "boty": "t03", "acq": "t06", "give": "t09", "g10": "t09", "stars": "t19", "st48": "t19", "tyall": "t01",
         "ten10": "t10", "mgr10": "t10", "hq5": "t24", "abr50": "t12", "lx1": "t28", "lxj": "t13", "lxy": "t15", "lxe": "t09", "lxi": "t01",
-        "lxm": "t03", "lxw": "t30", "lxc5": "t27", "no1": "t01", "top10": "t11", "team56": "t29",
+        "lxm": "t03", "lxw": "t30", "lxc5": "t27", "no1": "t01", "top10": "t11",
         "yr5": "t27", "yr10": "t10", "yr25": "t34", "yr50": "t34", "rk50": "t32", "rk3": "t11", "rk1": "t01",
         "nw5b": "t28", "nw10b": "t28", "nw50b": "t28",
     ]

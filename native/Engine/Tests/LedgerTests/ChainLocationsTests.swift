@@ -61,7 +61,6 @@ final class ChainLocationsTests: XCTestCase {
         let q = try XCTUnwrap(e.locationQuote(chainID: id, cityID: city))
         XCTAssertEqual(q.total, Chains.newStoreCost(e.state, chainID: id, cityID: city, size: 1, data: e.data))
         XCTAssertGreaterThan(q.fitOut, 0); XCTAssertGreaterThan(q.total, q.fitOut)
-        XCTAssertFalse(q.managerFromChain)
         guard case .success(let new) = e.openLocation(chainID: id, cityID: city) else { return XCTFail("not opened") }
         let co = try XCTUnwrap(e.state.company(new))
         XCTAssertEqual(co.name, q.name)
@@ -69,33 +68,5 @@ final class ChainLocationsTests: XCTestCase {
         XCTAssertEqual(co.status, .setup)
         let other = try XCTUnwrap(e.locationQuote(chainID: id, cityID: city))
         XCTAssertNotEqual(other.name, q.name, "the next quote names a different place")
-    }
-
-    func testChainManagerAppointsManagersForEveryLocationAndNewOnes() throws {
-        var (e, id, stores) = try chain(stores: 2)
-        e.update { s, _, _ in
-            for sid in stores {
-                guard let i = s.companyIndex(sid) else { continue }
-                s.companies[i].status = .open; s.companies[i].ownerHours = 0; s.clearManager(ofBusiness: s.companies[i].id)
-                Payments.injectCash(&s, companyID: sid, amount: 20_000_000)
-            }
-        }
-        let cand = try XCTUnwrap(e.searchExecutive(.chainmgr)?.first)
-        XCTAssertEqual(e.hireExecutive(.chainmgr, personID: cand.id, monthlyWage: cand.askingMonthlyWage * 1.3, chainID: id), .ok)
-        XCTAssertNotNil(ChainLocations.chainLead(e.state, chainID: id))
-        var filled = 0
-        e.update { s, d, _ in filled = ChainLocations.fillManagers(&s, chainID: id, data: d) }
-        XCTAssertEqual(filled, 2)
-        for sid in stores { XCTAssertNotNil(e.state.company(sid)?.managerID, "store \(sid) has no manager") }
-        guard case .success(let third) = e.openLocation(chainID: id, cityID: e.state.player.cityID) else { return XCTFail("not opened") }
-        XCTAssertNotNil(e.state.company(third)?.managerID)
-    }
-
-    func testNoChainLeadMeansNoAutomaticManager() throws {
-        var (e, id, _) = try chain(stores: 1)
-        guard case .success(let second) = e.openLocation(chainID: id, cityID: e.state.player.cityID) else { return XCTFail("not opened") }
-        XCTAssertNil(ChainLocations.chainLead(e.state, chainID: id))
-        XCTAssertNil(e.state.company(second)?.managerID)
-        XCTAssertEqual(e.chainHeadOffice(chainID: id)?.services.first { $0.id == "management" }?.active, false)
     }
 }

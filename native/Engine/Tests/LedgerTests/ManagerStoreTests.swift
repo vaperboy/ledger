@@ -23,7 +23,7 @@ final class ManagerStoreTests: XCTestCase {
     }
 
     private func review(_ e: inout GameEngine, _ id: Int) {
-        e.update { s, d, _ in ManagerStore.pricing(&s, s.companyIndex(id)!, by: "", data: d) }
+        e.update { s, d, _ in ManagerStore.pricing(&s, s.companyIndex(id)!, data: d) }
     }
 
     func testTheFiveOrdersNeedAManager() throws {

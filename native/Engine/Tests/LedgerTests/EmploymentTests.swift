@@ -277,13 +277,6 @@ final class EmploymentTests: XCTestCase {
         let aAsk = try XCTUnwrap(e.hearTheirAsk(post: .analyst, companyID: nil, personID: analyst))
         let ar = e.hireOffer(post: .analyst, companyID: nil, personID: analyst, monthlyWage: aAsk * 1.3)
         XCTAssertTrue(ar == .hired || ar == .blocked("The head office already has a data analyst."), "\(ar)")
-        var exec = 0
-        e.update { s, d, _ in exec = ManagerModel.searchExecutive(&s, level: .md, data: d)?.first?.id ?? 0 }
-        if exec != 0 {
-            XCTAssertNil(try XCTUnwrap(e.hireSalaryTalk(post: .executive(.md), companyID: nil, personID: exec, terms: Hiring.Terms())).theirAsk)
-            let xAsk = try XCTUnwrap(e.hearTheirAsk(post: .executive(.md), companyID: nil, personID: exec))
-            XCTAssertGreaterThan(xAsk, 0)
-        }
     }
 
     func testPromiseLifecycleDueFulfilledBrokenRenegotiated() throws {

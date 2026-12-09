@@ -275,7 +275,7 @@ public enum CompanySetup {
         co.foundedWeek = s.week; co.openedWeek = nil; co.ownership = 100
         co.set(CompanyKey.shareholders, .array([])); co.set(CompanyKey.documents, .object([:]))
                 co.set(CompanyKey.authority, Budget.initialAuth)
-        co.set(CompanyKey.region, 0); co.set(CompanyKey.marketing, .object([:])); co.awareness = 25
+        co.set(CompanyKey.marketing, .object([:])); co.awareness = 25
         var knob: [String: JSONValue] = [:]
         for k in bd.knobs { knob[k.id] = .number(Double(k.defaultIndex)) }
         co.set(CompanyKey.knobs, .object(knob))

@@ -18,8 +18,6 @@ public enum ChainIdentity {
         public var locations: Int
         public var cities: Int
         public var brandScore: Double
-        public var ceoName: String?
-        public var chainManagerName: String?
         public var services: [Service]
     }
 
@@ -28,17 +26,14 @@ public enum ChainIdentity {
         let L = Chains.stores(s, ch)
         guard let first = L.first else { return nil }
         let reach = Chains.reach(s, first, data: data)
-        let ceo = ch["ceo56"].isNull ? nil : s.people[ch["ceo56"]["npc"].int]?.name
-        let cm = ManagerModel.regionals(s).first { $0["scope"].string == "chain:\(chainID)" }.flatMap { s.people[$0["npc"].int]?.name }
         let std = ch["rules"]["knob"].object.count
         let papers = ["trademark", "ops_manual"].allSatisfy { first.value("docs")[$0]["st"].string == "ok" }
         let services = [
             Service(id: "brand", title: "Brand and trademark", detail: papers ? "One registered name and one operations manual for every location." : "Trademark or operations manual missing.", active: papers),
             Service(id: "standards", title: "Standards", detail: std == 0 ? "Each location decides how it sells." : "\(std) way\(std == 1 ? "" : "s") of selling fixed for every location.", active: std > 0),
             Service(id: "buying", title: "Shared buying", detail: reach.rebate > 0 ? "Suppliers give about \(Int(saturating: (reach.rebate * 100).rounded()))% back on what the chain buys together." : "Buying power grows with the number of locations.", active: reach.rebate > 0),
-            Service(id: "management", title: "Chain management", detail: ceo != nil || cm != nil ? "Appoints and backs the managers of the locations." : "Hire a chain manager or CEO to run the locations for you.", active: ceo != nil || cm != nil),
         ]
         return HeadOffice(chainID: chainID, brand: ch["name"].string, title: "\(ch["name"].string) head office", tradeID: ch["type"].string, locations: L.count,
-                          cities: Set(L.map { $0.cityID }).count, brandScore: BrandValues.company(s, first).score, ceoName: ceo, chainManagerName: cm, services: services)
+                          cities: Set(L.map { $0.cityID }).count, brandScore: BrandValues.company(s, first).score, services: services)
     }
 }

@@ -4,13 +4,11 @@ import Finance
 
 public enum Delegation {
     public enum Rank: Int, Sendable, CaseIterable {
-        case assistantManager = 1, manager, director, ceo, owner
+        case assistantManager = 1, manager, owner = 5
         public var title: String {
             switch self {
             case .assistantManager: return "Assistant manager"
             case .manager: return "Manager"
-            case .director: return "Director"
-            case .ceo: return "CEO"
             case .owner: return "You"
             }
         }
@@ -23,9 +21,6 @@ public enum Delegation {
     public static let cashReserveWeeks = 2.0
 
     public static func topRank(_ s: GameState, _ co: Company, data: GameData) -> Rank {
-        let chain = ManagerModel.decisionChain(s, co, data: data)
-        if chain.contains(where: { $0.kind == "ceo56" || $0.kind == "md" }) { return .ceo }
-        if chain.contains(where: { $0.kind == "mdir" || $0.kind == "region" || $0.kind == "chainmgr" || $0.kind == "mdir" }) { return .director }
         if hasManager(co) { return .manager }
         if ManagerModel.assistantSkill(co, duty: "comp", people: s.people) != nil { return .assistantManager }
         return .owner
@@ -44,8 +39,7 @@ public enum Delegation {
         if m.actionID.hasPrefix("pay29") { return 1 }
         if m.actionID == "staffx" || m.actionID == PromiseReminders.action || m.actionID == "mgrraise" || m.actionID == "mgrpoach" { base = 2 }
         else if kind == "exit" || kind == PremisesProposals.kind { return 5 }
-        else if m.actionID == HierarchyHiring.action { return 5 }
-        else if kind == Appointments.kind { return max(3, m.value("data")["lvl"].int) }
+        else if kind == Appointments.kind { return 5 }
         else if kind == "divq" || kind == "div" || kind == "rofr" { base = 4 }
         else { base = m.tone == "bad" ? 4 : 3 }
         guard nw > 0 else { return base }
@@ -67,6 +61,8 @@ public enum Delegation {
     public static func managerMayTake(_ m: Message, _ co: Company, _ s: GameState, data: GameData) -> Bool {
         ManagerModel.budget(of: co).actsAlone && ManagerModel.withinBudget(co, amount: amount(of: m), s, data: data)
     }
+
+    public static func ownerOnlyAbove(_ s: GameState, data: GameData) -> Double { ManagerModel.playerCurrency(s, data).scaledPrice(5_000_000) }
 
     public static let spendShareOfNetWorth = 0.005
 

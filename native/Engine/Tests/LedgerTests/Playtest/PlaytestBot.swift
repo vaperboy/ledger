@@ -301,10 +301,10 @@ final class PlayBot {
                 continue
             }
             let p = Hiring.bestValue(cands)
-            guard var offer = e.hearTheirAsk(post: route.post, companyID: route.companyID, chainID: route.chainID, personID: p.id) else { continue }
+            guard var offer = e.hearTheirAsk(post: route.post, companyID: route.companyID, personID: p.id) else { continue }
             var hired = false
             for _ in 0..<4 {
-                let r = e.hireOffer(post: route.post, companyID: route.companyID, chainID: route.chainID, city: route.city, personID: p.id, monthlyWage: offer * 1.05)
+                let r = e.hireOffer(post: route.post, companyID: route.companyID, personID: p.id, monthlyWage: offer * 1.05)
                 if r == .hired { hired = true; break }
                 if case .countered(let a, _) = r { offer = a } else { break }
             }
@@ -490,8 +490,8 @@ final class PlayBot {
             for v in e.teamOverview().vacancies where v.needed && (v.chainID != nil || v.companyID != nil) {
                 if let cands = e.searchVacancy(v), !cands.isEmpty, let route = e.vacancyRoute(v) {
                     let p = Hiring.bestValue(cands)
-                    if let ask = e.hearTheirAsk(post: route.post, companyID: route.companyID, chainID: route.chainID, personID: p.id) {
-                        _ = e.hireOffer(post: route.post, companyID: route.companyID, chainID: route.chainID, city: route.city, personID: p.id, monthlyWage: ask * 1.1)
+                    if let ask = e.hearTheirAsk(post: route.post, companyID: route.companyID, personID: p.id) {
+                        _ = e.hireOffer(post: route.post, companyID: route.companyID, personID: p.id, monthlyWage: ask * 1.1)
                     }
                 }
             }
@@ -519,7 +519,7 @@ final class PlayBot {
         }
         if w == 32, job.seed % 2 == 0, co.managerID != nil {
             let r = e.proposeCEOChange(companyID: mainID)
-            if r != .dismissed { find(2, "ceo-change-solo", "A sole owner's CEO replacement was not carried out: \(r)", "ManagerBoards.proposeCEOChange", "") }
+            if r != .dismissed { find(2, "ceo-change-solo", "A sole owner's CEO replacement was not carried out: \(r)", "ShareholderBoards.proposeCEOChange", "") }
             structural()
         }
         if w == 40 {

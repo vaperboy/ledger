@@ -10,8 +10,8 @@ public enum Threat {
         s.note("Survived it: " + text, tone: "good", companyID: companyID)
     }
 
-    public static func wealth(_ s: GameState) -> Double {
-        let big = s.rest[StateKey.groupLeadership]?["big"].double ?? 0
+    public static func wealth(_ s: GameState, data: GameData) -> Double {
+        let big = Delegation.ownerOnlyAbove(s, data: data)
         guard big > 0, let nw = s.netWorthHistory.last, nw > big else { return 0 }
         return clamp(log2(nw / big) / 3, 0, 1)
     }
@@ -38,7 +38,7 @@ public enum Threat {
 
     static func leaderBids(_ s: inout GameState, data: GameData) {
         guard s.week >= firstBidWeek else { return }
-        let rich = wealth(s)
+        let rich = wealth(s, data: data)
         for i in s.companies.indices where s.companies[i].status == .open && s.companies[i].type != "club" {
             let co = s.companies[i]
             guard s.week - co.int("rbid") >= bidCooldownWeeks else { continue }

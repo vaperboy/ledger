@@ -94,7 +94,7 @@ final class HireOnePathTests: XCTestCase {
 
     func testEveryKindOfHireAnswersThroughTheSharedNegotiation() throws {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("Sources/Businesses")
-        for file in ["ManagerPeople.swift", "ManagerTeam.swift", "Headquarters.swift", "MarketMap.swift"] {
+        for file in ["ManagerPeople.swift", "Headquarters.swift", "MarketMap.swift"] {
             let text = try String(contentsOf: root.appendingPathComponent(file), encoding: .utf8)
             XCTAssertTrue(text.contains("Hiring.answer("), "\(file) asks the candidate through Hiring.answer")
             XCTAssertFalse(text.contains("/ 0.14, 0, 1)") || text.contains("/ 0.18, 0, 1)"), "\(file) has its own acceptance ramp")

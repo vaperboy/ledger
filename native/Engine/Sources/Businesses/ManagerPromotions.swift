@@ -75,17 +75,6 @@ extension ManagerModel {
             let base = managerBase(s, x, data: data)
             out.append(PromotionPost(id: "mgr@\(x.id)", title: title(t), place: x.name, kind: "mgr", companyID: x.id, base: base, ask: ask(base)))
         }
-        if let ch = Chains.chain(s, of: co) {
-            let L = Chains.stores(s, ch), id = ch["id"].int, regs = regionals(s)
-            if !regs.contains(where: { $0["scope"].string == "chain:\(id)" }) && L.count >= 2 {
-                let base = managerBase(s, co, data: data) * 1.5
-                out.append(PromotionPost(id: "chain:\(id)", title: "Chain manager", place: "\(ch["name"].string) · \(L.count) stores", kind: "exec", companyID: co.id, base: base, ask: ask(base)))
-            }
-            if L.count >= 8 { for city in Set(L.map { $0.cityID }).sorted() where !regs.contains(where: { $0["scope"].string == "chain:\(id):\(city)" }) {
-                let base = managerBase(s, co, data: data) * 1.5
-                out.append(PromotionPost(id: "chain:\(id):\(city)", title: "Regional manager", place: "\(ch["name"].string) · \(cityName(s, city, data))", kind: "exec", companyID: co.id, base: base, ask: ask(base)))
-            } }
-        }
         let hk = c.isManager ? hqForManager : (hqForRole[c.role].map { [$0] } ?? [])
         for k in hk {
             guard let r = Headquarters.role(k, data) else { continue }
@@ -193,17 +182,7 @@ extension ManagerModel {
         let had = c.isManager ? co.name : nil
         leaveJob(&s, c)
         var ok = false
-        if post.id.hasPrefix("chain:") {
-            let parts = post.id.dropFirst(6).split(separator: ":").map(String.init)
-            if let chainID = Int(parts[0]) {
-                let rec: JSONValue = .object(["id": .number(Double(s.makeID())), "npc": .number(Double(n.id)), "scope": .string("chain:\(post.id.dropFirst(6))"), "wage": .number(w), "bud": .number(Double(u.budget.rawValue)),
-                                              "payCo": "chain", "w0": .number(Double(s.week))])
-                updateGroup(&s) { g in var l = g["regional"].array; l.append(rec); g["regional"] = .array(l) }
-                var nn = s.people[n.id]!; nn.employerID = -1; s.people[n.id] = nn
-                assignRegions(&s, chainID: chainID)
-                ok = true
-            }
-        } else if post.id.hasPrefix("hq:") {
+        if post.id.hasPrefix("hq:") {
             let role = String(post.id.dropFirst(3))
             if Headquarters.room(s, role: role, data: data) == .ok {
                 var nn = s.people[n.id]!; nn.employerID = -3; s.people[n.id] = nn
@@ -217,7 +196,7 @@ extension ManagerModel {
         }
         var tail = ""
         if let had = had {
-            if GrowthPaths.installSuccessor(&s, companyID: co.id, data: data) {  } else if fillManager(&s, companyID: co.id, by: n.name, why: "\(first) moved up to \(post.title.lowercased())", boss: n, data: data) == nil { s.note("\(had) has no manager now. Find one, or run it yourself.", tone: "bad", companyID: co.id) }
+            if GrowthPaths.installSuccessor(&s, companyID: co.id, data: data) {  } else if fillManager(&s, companyID: co.id, by: n.name, why: "\(first) moved up to \(post.title.lowercased())", data: data) == nil { s.note("\(had) has no manager now. Find one, or run it yourself.", tone: "bad", companyID: co.id) }
         }
         if shares { tail = giveShares(&s, companyID: co.id, personID: n.id, percent: u.sharesPercent) }
         return "\(first) is now \(post.title)." + tail
@@ -275,49 +254,5 @@ extension ManagerModel {
             verdict = score >= 72 ? "Ready for a bigger job. Strong across the board." : score >= 58 ? "Could grow into a bigger job with support." : score >= 45 ? "Better kept where they are for now." : "Not ready. Results and skills point the other way."
         }
         return PersonReport(preparedByAnalyst: ana, sections: sections.map { ($0.0, $0.1.map { (label: $0.0, value: $0.1) }) }, verdict: verdict)
-    }
-
-    static func scopeCompanies(_ s: GameState, person n: Person, data: GameData) -> [Company] {
-        if let rg = regionals(s).first(where: { $0["npc"].int == n.id }) {
-            return s.companies.filter { $0.status.isLive && ((!$0.value("region").isNull && $0.value("region").int == rg["id"].int) || rg["scope"].string == "all" || data.catalog[$0.type]?.category == rg["scope"].string) }
-        }
-        if s.rest[StateKey.groupLeadership]?["ceo"]["npc"].int == n.id { return s.companies.filter { $0.status.isLive } }
-        return []
-    }
-
-    @discardableResult
-    static func offerManagerCandidate(_ s: inout GameState, need: Company, bd: Trade, from n: Person, data: GameData) -> Bool {
-        var found = (0..<3).map { _ in generateCandidate(company: need, type: bd.managerType, faces: false, state: &s, data: data) }
-        found.append(generateCandidate(company: need, type: "gen", faces: false, state: &s, data: data))
-        guard let deal = AutoHire.bestManagerDeal(candidates: found, companyID: need.id, hirer: AutoHire.hirer(person: n), state: &s, data: data) else { return false }
-        let m = deal.person
-        let cur = World(state: s, data: data).currency(need)
-        s.addMessage(kind: "ask", from: n.name, title: "I found a manager for \(need.name)", body: "\(m.name), \(m.age), \(String(format: "%g", m.num("exp"))) years of experience. I talked pay through and we agreed \(cur.display(deal.price)) a month. I checked the references.",
-                     companyID: need.id, tone: "n", status: "open", options: [.option("Hire at \(cur.short(deal.price))"), .option("No thanks")], action: "mfind11", data: .object(["n": .number(Double(m.id)), "w": .number(deal.price)]), expiresWeek: s.week + 3)
-        return true
-    }
-
-    static func executivesWeekly(_ s: inout GameState, data: GameData) {
-        var ex: [Int] = []
-        if let g = s.rest[StateKey.groupLeadership]?["ceo"], !g.isNull { ex.append(g["npc"].int) }
-        for r in regionals(s) { ex.append(r["npc"].int) }
-        for id in ex {
-            guard let n = s.people[id], !n.value("k11").isNull else { continue }
-            let q = leadership(n), L = scopeCompanies(s, person: n, data: data).filter { $0.status == .open }
-            for c in L {
-                guard let i = s.companyIndex(c.id) else { continue }
-                s.companies[i].quality = clamp(c.quality + 0.4 * q, 0, 100)
-                if c.managerID != nil { s.companies[i].set(CompanyKey.mood, min(85, max(mood(c), mood(c) + 0.5 * q))) }
-            }
-            if let need = L.first(where: { $0.managerID == nil && s.staff(of: $0).count >= 2 && !(Double(s.week) - $0.value("flags")["f11"].double < 8 && !$0.value("flags")["f11"].isNull) }), let bd = data.catalog[need.type] {
-                var f = need.value("flags"); f["f11"] = .number(Double(s.week)); if let i = s.companyIndex(need.id) { s.companies[i].set(CompanyKey.flags, f) }
-                offerManagerCandidate(&s, need: need, bd: bd, from: n, data: data)
-            }
-            guard GameCalendar.isMonthEnd(week: s.week) else { continue }
-            let bad = L.filter { ($0.activityHistory.last?.profit ?? 0) < 0 }
-            let lines = L.prefix(8).map { c -> String in let h = c.activityHistory.last; let cu = World(state: s, data: data).currency(c)
-                return "\(c.name): revenue \(cu.short(h?.revenue ?? 0)), profit \(cu.short(h?.profit ?? 0))" + (c.managerID == nil ? " (no manager)" : "") }
-            s.addMessage(kind: "info", from: n.name, title: "Monthly report from your \(n.value("k11")["t"].string.isEmpty ? "manager" : n.value("k11")["t"].string.lowercased())", body: lines.isEmpty ? "Nothing to report." : lines.joined(separator: "\n"), tone: bad.isEmpty ? "n" : "bad", status: "done", sev: 1)
-        }
     }
 }

@@ -105,18 +105,10 @@ final class RealRulesTests: XCTestCase {
         XCTAssertEqual(e.state.cash, cash0, "nothing is paid until the owner chooses")
     }
 
-    func testOwnerAppointsManagerAndCEOWhenThereIsOne() throws {
+    func testOwnerAppointsTheManagerWhenThereIsOne() throws {
         let (e, id) = try game(manager: true)
         let gm = e.appointmentAuthority(companyID: id, role: "general manager")
         XCTAssertEqual(gm.decidedBy, .owner); XCTAssertNil(gm.needsConfirmationFrom)
-        var e2 = e
-        e2.update { s, data, _ in
-            guard let co = s.company(id), let bd = data.catalog[co.type] else { return }
-            let md = ManagerModel.generateCandidate(company: co, type: bd.managerType, state: &s, data: data)
-            s.rest["org56"] = .object(["md": .object(["npc": .number(Double(md.id))])])
-        }
-        XCTAssertEqual(e2.appointmentAuthority(companyID: id, role: "general manager").decidedBy, .ceo)
-        XCTAssertEqual(e2.appointmentAuthority(companyID: id, role: "assistant manager").needsConfirmationFrom, .ceo)
     }
 
     func testManagerCannotHireAssistantAloneButHiresStaff() throws {

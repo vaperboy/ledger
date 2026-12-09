@@ -227,8 +227,6 @@ public enum CapacityModel {
             let k = StartupProducts.effectNow(co, w.state, trade: bd).k
             if k != 0 { r.capacity *= 1 + k }
         }
-        let opsHead = co.value(CompanyKey.teamHeads)["ops"].double
-        if opsHead > 0 && r.capacity.isFinite && r.capacity != 0 { r.capacity *= 1 + 0.09 * opsHead }
         if mobileTrades.contains(co.type) && bd.premisesKind == "home" && co.value(CompanyKey.premises)["m2"].double > 0 { r.capacity *= 1.08 }
         let c = Weather.effect(for: co, trade: bd, week: w.week, seed: w.state.seed, tables: w.balance.weather).capacity
         if r.capacity != 0 && c != 1 { r.capacity *= c }

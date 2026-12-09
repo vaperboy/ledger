@@ -68,7 +68,6 @@ public struct GameEngine: Sendable {
         json["tax"] = .object(["ytd": 0, "paid": 0, "wage": 0, "div": 0, "ytdDiv": 0, "bank": 0])
         json["office"] = .object(["tier": "home", "city": .string(cityID ?? country.cities[0].id), "since": 0,
                                   "rep": .object(["freq": 4, "detail": "short", "only": "managed"])])
-        json["group"] = .object(["ceo": .null, "regional": .array([]), "big": .number(currency.scaledPrice(5_000_000))])
         json["deals"] = .array([]); json["fundHold"] = .array([]); json["wealthPaid"] = 0
         json["stats"] = .object(["peak": 0, "bankrupt": 0, "firstWeek": 0, "years": 0, "sold": 0, "dividends": 0, "taxPaid": 0, "wagesPaid": 0])
         json["over"] = .null; json["settings"] = .object(["adv": 1, "confirm": 1]); json["flags"] = .object([:])
@@ -139,7 +138,6 @@ public struct GameEngine: Sendable {
             if ManagerModel.handlesAnswer(m.actionID) { ManagerModel.answerGroup(&s, message: m, option: idx, data: d, context: c, marketing: mk); return true }
             if m.actionID == PromiseReminders.action { PromiseReminders.answer(&s, message: m, option: idx, data: d); return true }
             if m.actionID == Appointments.kind { Appointments.answer(&s, message: m, option: idx); return true }
-            if m.actionID == HierarchyHiring.action { HierarchyHiring.answer(&s, message: m, option: idx, data: d); return true }
             if m.actionID == "staffx" { StaffTalks.answer(&s, message: m, option: idx, data: d); return true }
             if m.actionID == FixedTerm.action { FixedTerm.answer(&s, message: m, option: idx); return true }
             if m.actionID == PersonalFinance.dueAction { return TaxSettlement.answer(&s, message: m, option: idx, data: d, context: c) }

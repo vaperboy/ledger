@@ -77,17 +77,8 @@ extension CoOwnership {
         public var isChair: Bool
     }
 
-    public struct Invitee: Identifiable, Equatable, Sendable {
-        public var id: String { name }
-        public var name: String
-        public var percent: Double
-    }
-
     public struct Room: Equatable, Sendable {
         public var members: [Member]
-        public var capacity: Int
-        public var empty: Int
-        public var invitees: [Invitee]
         public var rule: String
         public var shared: Bool
         public var youRun: Bool
@@ -110,22 +101,6 @@ extension CoOwnership {
             members.append(Member(id: x.id, personID: pid, name: x.name, title: leads ? "Chair" : (x.isYou ? "Owner" : "Co-owner"),
                                   percent: percent(x, in: list), isYou: x.isYou, isChair: leads))
         }
-        let seats = ManagerModel.seats(s, key: key)
-        let ownerSeats = Set(seats.filter { $0.isOwner }.map { $0.id })
-        for v in ManagerModel.voters(s, key: key) {
-            if v.type == "owner" { continue }
-            if let pid = v.personID, ownerSeats.contains(pid) { continue }
-            members.append(Member(id: v.id, personID: v.personID, name: v.name, title: v.title, percent: nil, isYou: false, isChair: false))
-        }
-        let capacity = ManagerModel.maxBoard - 2
-        let empty = max(0, capacity - seats.count)
-        var invitees: [Invitee] = []
-        if empty > 0 {
-            for x in ordered where !x.isYou && x.shares > 0 && percent(x, in: list) < seatFromPercent {
-                invitees.append(Invitee(name: x.name, percent: percent(x, in: list)))
-            }
-        }
-        return Room(members: members, capacity: capacity, empty: empty, invitees: Array(invitees.prefix(3)), rule: rule(list),
-                    shared: isShared(list), youRun: youRunOperations(list))
+        return Room(members: members, rule: rule(list), shared: isShared(list), youRun: youRunOperations(list))
     }
 }

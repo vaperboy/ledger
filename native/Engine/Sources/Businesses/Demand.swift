@@ -118,8 +118,6 @@ public enum DemandModel {
         if tf != 1 { r.parts.append(("tourists", jsRound(tf * 100) / 100)) }
         let drift = managerDrift(co, bd, w)
         if drift != 0 && r.customers != 0 { r.customers *= 1 - drift * 0.5 }
-        let salesHead = co.value(CompanyKey.teamHeads)["sales"].double
-        if salesHead > 0 && r.customers != 0 { r.customers *= 1 + (0.035 + 0.055 * bd.businessShare) * salesHead }
         let chase = ManagerTargets.demandFactor(w.state, co, week: w.week)
         if chase != 1 && r.customers != 0 { r.customers *= chase }
         let homeKind = bd.premisesKind == "home"
@@ -146,7 +144,7 @@ public enum DemandModel {
         let since = Double(w.week) - max(lastMeeting, started)
         let weeks = since - 8
         if weeks <= 0 { return 0 }
-        return min(0.12, weeks * 0.005 * (co.flag("boss56") ? 0.5 : 1))
+        return min(0.12, weeks * 0.005)
     }
 
     static func applyWaysToSell(_ r: inout DemandResult, _ co: Company, _ bd: Trade, _ w: World) {

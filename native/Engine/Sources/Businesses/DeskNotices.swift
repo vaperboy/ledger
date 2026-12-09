@@ -16,11 +16,7 @@ public extension Delegation {
         if audience == "finance" {
             if let emp = s.staff(of: co).first(where: { $0.role == "acct" }) { return Desk(name: s.people[emp.id]?.name ?? "The accountant", title: "accountant") }
         }
-        let title: [String: String] = ["mgr": "manager", "region": "regional manager", "chainmgr": "chain manager", "ceo56": "CEO", "mdir": "director", "md": "managing director"]
-        let chain = ManagerModel.decisionChain(s, co, data: data)
-        if let b = chain.first(where: { $0.kind == "mgr" && $0.level >= 1 }) ?? chain.first(where: { $0.kind != "mgr" }) {
-            return Desk(name: b.name, title: title[b.kind] ?? "manager")
-        }
+        if let mid = co.managerID, let n = s.people[mid], ManagerModel.budget(of: co).actsAlone { return Desk(name: n.name, title: "manager") }
         return nil
     }
 

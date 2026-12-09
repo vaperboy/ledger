@@ -15,25 +15,19 @@ public enum Appointments {
     static func classify(_ role: String) -> RoleClass {
         let r = role.lowercased()
         if r.contains("assistant") || r.contains("deputy") || r == "asst" { return .assistant }
-        if r.contains("manager") || r == "mgr" || r == "gm" || r.contains("director") { return .manager }
+        if r.contains("manager") || r == "mgr" || r == "gm" { return .manager }
         return .staff
     }
 
     public static func authority(_ s: GameState, companyID: Int, role: String, data: GameData) -> AppointmentAuthority {
         guard let co = s.company(companyID) else { return AppointmentAuthority(decidedBy: .owner, needsConfirmationFrom: nil, reason: "The owner decides.") }
-        let top = Delegation.topRank(s, co, data: data)
-        let hasCEO = top.rawValue >= Delegation.Rank.ceo.rawValue && top != .owner
         switch classify(role) {
         case .manager:
-            return hasCEO ? AppointmentAuthority(decidedBy: .ceo, needsConfirmationFrom: nil, reason: "The CEO appoints the general manager.")
-                          : AppointmentAuthority(decidedBy: .owner, needsConfirmationFrom: nil, reason: "The owner appoints the general manager when there is no CEO or managing director.")
+            return AppointmentAuthority(decidedBy: .owner, needsConfirmationFrom: nil, reason: "The owner appoints the manager.")
         case .assistant:
-            let above: Delegation.Rank = hasCEO ? .ceo : .owner
             return AppointmentAuthority(decidedBy: Delegation.hasManager(co) ? .manager : .owner,
-                                        needsConfirmationFrom: Delegation.hasManager(co) ? above : nil,
-                                        reason: Delegation.hasManager(co)
-                                            ? "A general manager cannot hire an assistant manager alone: \(above == .ceo ? "the CEO" : "the owner") confirms."
-                                            : "Without a manager the owner hires the assistant manager.")
+                                        needsConfirmationFrom: Delegation.hasManager(co) ? .owner : nil,
+                                        reason: Delegation.hasManager(co) ? "A manager cannot hire an assistant manager alone: the owner confirms." : "Without a manager the owner hires the assistant manager.")
         case .staff:
             return Delegation.hasManager(co) ? AppointmentAuthority(decidedBy: .manager, needsConfirmationFrom: nil, reason: "The manager hires ordinary staff.")
                                              : AppointmentAuthority(decidedBy: .owner, needsConfirmationFrom: nil, reason: "Without a manager the owner hires.")
@@ -46,15 +40,15 @@ public enum Appointments {
               s.companies[ci].value(CompanyKey.assistant)["npc"].int == 0,
               !s.inbox.contains(where: { $0.companyID == companyID && $0.status == "open" && $0.actionID == kind }) else { return false }
         let auth = authority(s, companyID: companyID, role: "assistant manager", data: data)
-        guard let above = auth.needsConfirmationFrom else { return false }
+        guard auth.needsConfirmationFrom != nil else { return false }
         let co = s.companies[ci]
         let cur = World(state: s, data: data).currency(co)
         s.addMessage(kind: "ask", from: mgr.name, title: "Hire \(p.name) as assistant manager of \(co.name)?",
-                     body: "\(mgr.name) wants \(p.name) as assistant manager at \(cur.display(w)) a month. A manager cannot make this hire alone: it needs the confirmation of \(above == .ceo ? "the CEO" : "the owner").",
+                     body: "\(mgr.name) wants \(p.name) as assistant manager at \(cur.display(w)) a month. A manager cannot make this hire alone: it needs your confirmation.",
                      companyID: companyID, tone: "n", status: "open",
                      options: [.option("Confirm the hire", "\(cur.display(w)) a month."), .option("Decline", "No assistant for now.")],
                      action: kind, data: .object(["t": .string(kind), "kind": .string(kind), "co": .number(Double(companyID)), "npc": .number(Double(personID)),
-                                                  "wage": .number(w), "lvl": .number(Double(above.rawValue))]), expiresWeek: s.week + 3)
+                                                  "wage": .number(w)]), expiresWeek: s.week + 3)
         return true
     }
 

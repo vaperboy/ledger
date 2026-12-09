@@ -71,7 +71,7 @@ struct GroupHome: View {
         case .overview:
             if let sum { GroupOverviewTab(engine: engine, summary: sum, onAdd: onAdd, onPick: onPick) }
         case .projects: GroupProjectsTab(engine: engine)
-        case .people: GroupPeopleTab(engine: engine, onPick: onPick)
+        case .people: GroupPeopleTab(engine: engine)
         case .suppliers: GroupSupplierDirectory(embedded: true)
         }
     }
@@ -164,8 +164,6 @@ struct GroupPeopleSummary: ScreenSummary {
     enum Open: Equatable, Sendable {
         case none
         case manager(Int)
-        case slot(Int, String)
-        case entity(GroupEntity, GroupSection)
     }
 
     struct Line: Equatable, Sendable, Identifiable {
@@ -190,7 +188,6 @@ struct GroupPeopleSummary: ScreenSummary {
     var managers: Int
     var wages: String
     var office: [Line]
-    var showPosts: Bool
     var blocks: [Block]
 
     @MainActor static func make(_ e: GameEngine, list: [GroupEntity]) -> GroupPeopleSummary {
@@ -212,32 +209,23 @@ struct GroupPeopleSummary: ScreenSummary {
             default: return nil
             }
         }
-        func memberLine(_ m: TeamOverview.Member, _ g: GroupEntity?) -> Line {
-            var open: Open = .none
-            if let g {
-                if let c = m.companyID, m.id.hasPrefix("slot-\(c)-") { open = .slot(c, String(m.id.dropFirst("slot-\(c)-".count))) } else { open = .entity(g, .overview) }
-            }
-            return Line(id: "group-staff-\(m.id)", name: m.name, title: m.role, wage: m.monthlyWage > 0 ? short(m.monthlyWage) : nil, face: face(m.personID), open: open)
+        func memberLine(_ m: TeamOverview.Member) -> Line {
+            Line(id: "group-staff-\(m.id)", name: m.name, title: m.role, wage: m.monthlyWage > 0 ? short(m.monthlyWage) : nil, face: face(m.personID), open: .none)
         }
         let staff: Int = ov.companies.reduce(0) { (a: Int, l: TeamOverview.CompanyLine) -> Int in a + l.staff }
-        let managers: Int = ov.companies.filter { (l: TeamOverview.CompanyLine) -> Bool in l.managerTitle != nil }.count + ov.members.count
+        let managers: Int = ov.companies.filter { (l: TeamOverview.CompanyLine) -> Bool in l.managerTitle != nil }.count
         let wages: Double = ov.companies.reduce(0) { (a: Double, l: TeamOverview.CompanyLine) -> Double in a + l.monthlyWages }
             + ov.members.reduce(0) { (a: Double, m: TeamOverview.Member) -> Double in a + m.monthlyWage }
-        let office: [Line] = ov.members.filter { (m: TeamOverview.Member) -> Bool in m.companyID == nil && m.chainID == nil && m.id != "md" }
-            .map { (m: TeamOverview.Member) -> Line in memberLine(m, nil) }
+        let office: [Line] = ov.members.filter { (m: TeamOverview.Member) -> Bool in m.companyID == nil && m.chainID == nil }
+            .map { (m: TeamOverview.Member) -> Line in memberLine(m) }
         var issues: [Int: Int] = [:]
         for i in ov.issues where i.beyondAuthority { if let id = i.companyID { issues[id, default: 0] += 1 } }
         var blocks: [Block] = []
         for g in list {
             let ids: Set<Int> = Set(g.isChain ? g.members : [g.companyID])
             let companies: [TeamOverview.CompanyLine] = ov.companies.filter { (l: TeamOverview.CompanyLine) -> Bool in ids.contains(l.id) }
-            let execs: [TeamOverview.Member] = ov.members.filter { (m: TeamOverview.Member) -> Bool in
-                if m.id.hasPrefix("slot-") { return m.companyID.map { (c: Int) -> Bool in ids.contains(c) } ?? false }
-                return g.chainID != nil && m.chainID == g.chainID
-            }
-            let seats: [ManagerModel.Seat] = e.boardKey(companyID: g.companyID).map { (k: String) -> [ManagerModel.Seat] in e.boardSeats(key: k) } ?? []
-            guard !companies.isEmpty || !execs.isEmpty || !seats.isEmpty else { continue }
-            var lines: [Line] = execs.map { (m: TeamOverview.Member) -> Line in memberLine(m, g) }
+            guard !companies.isEmpty else { continue }
+            var lines: [Line] = []
             for l in companies {
                 let managerID: Int? = e.state.company(l.id)?.managerID
                 let boss: String? = managerID == nil && l.managerTitle != nil ? byName[l.managedBy] : nil
@@ -247,36 +235,28 @@ struct GroupPeopleSummary: ScreenSummary {
                                   title: parts.joined(separator: " \u{00B7} "), wage: l.staff > 0 ? "\(l.staff) staff" : nil, face: face(managerID) ?? boss,
                                   open: managerID.map { (m: Int) -> Open in .manager(l.id) } ?? .none))
             }
-            for s in seats {
-                let p = e.state.people[s.id]
-                lines.append(Line(id: "group-seat-\(g.id)-\(s.id)", name: p?.name ?? s.title, title: s.title + " \u{00B7} board", wage: nil, face: p?.faceKey, open: .entity(g, .board)))
-            }
             let blockStaff: Int = companies.reduce(0) { (a: Int, l: TeamOverview.CompanyLine) -> Int in a + l.staff }
             let blockWages: Double = companies.reduce(0) { (a: Double, l: TeamOverview.CompanyLine) -> Double in a + l.monthlyWages }
-                + execs.reduce(0) { (a: Double, m: TeamOverview.Member) -> Double in a + m.monthlyWage }
-            let alone: Bool = blockStaff == 0 && companies.allSatisfy { (l: TeamOverview.CompanyLine) -> Bool in l.managerTitle == nil } && execs.isEmpty
+            let alone: Bool = blockStaff == 0 && companies.allSatisfy { (l: TeamOverview.CompanyLine) -> Bool in l.managerTitle == nil }
             let crew: String = alone ? "You run it alone" : "\(blockStaff) staff"
             blocks.append(Block(entity: g, staff: blockStaff, wages: short(blockWages), crew: crew, lines: lines))
         }
-        return GroupPeopleSummary(staff: staff, managers: managers, wages: short(wages), office: office,
-                                  showPosts: ov.groupOffice.established || !e.groupManagingDirector.isNull, blocks: blocks)
+        return GroupPeopleSummary(staff: staff, managers: managers, wages: short(wages), office: office, blocks: blocks)
     }
 }
 
 struct GroupPeopleTab: View {
     @Environment(GameStore.self) var store
     var engine: GameEngine
-    var onPick: (GroupEntity, GroupSection) -> Void
     @State private var sheet: StaffSheet?
     @State private var candidates: [String: [Int]] = [:]
     @State private var spread: Set<String> = []
 
     enum StaffSheet: Identifiable, Hashable {
-        case manager(Int), slot(Int, String)
+        case manager(Int)
         var id: String {
             switch self {
             case .manager(let c): return "m\(c)"
-            case .slot(let c, let s): return "s\(c):\(s)"
             }
         }
     }
@@ -295,7 +275,6 @@ struct GroupPeopleTab: View {
                         MBFigureItem(label: "Wages a month", value: sum.wages),
                     ], identifier: "group-people-figures")
                 }
-                if sum.showPosts { ExecutivePosts(engine: engine, chainID: nil) }
                 if !sum.office.isEmpty {
                     block(title: "Group office", trailing: nil, lines: sum.office, strip: nil)
                 }
@@ -309,8 +288,6 @@ struct GroupPeopleTab: View {
                 switch s {
                 case .manager(let c):
                     ManagerSheet(companyID: c, candidates: binding(s.id))
-                case .slot(let c, let slot):
-                    TeamSlotSheet(companyID: c, slotID: slot, candidates: binding(s.id))
                 }
             }
             .environment(store)
@@ -378,8 +355,6 @@ struct GroupPeopleTab: View {
         switch o {
         case .none: break
         case .manager(let c): sheet = .manager(c)
-        case .slot(let c, let s): sheet = .slot(c, s)
-        case .entity(let g, let s): onPick(g, s)
         }
     }
 }

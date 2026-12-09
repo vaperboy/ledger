@@ -271,9 +271,10 @@ public enum ContractTalk {
     public struct Handler: Equatable, Sendable { public var name: String; public var level: Int; public var payLimit: Double }
 
     public static func handler(_ s: GameState, companyID: Int, data: GameData) -> Handler? {
-        guard let co = s.company(companyID), let boss = ManagerModel.decisionChain(s, co, data: data).first(where: { $0.kind == "mgr" }), boss.level >= 1 else { return nil }
-        let payLimit = ManagerModel.budget(of: co).payLimit(World(state: s, data: data).currency(co), monthlyRevenue: ManagerModel.recentMonthlyRevenue(co))
-        return Handler(name: boss.name, level: boss.level, payLimit: payLimit)
+        guard let co = s.company(companyID), let mid = co.managerID, let boss = s.people[mid], ManagerModel.budget(of: co).actsAlone else { return nil }
+        let budget = ManagerModel.budget(of: co)
+        let payLimit = budget.payLimit(World(state: s, data: data).currency(co), monthlyRevenue: ManagerModel.recentMonthlyRevenue(co))
+        return Handler(name: boss.name, level: budget.rawValue, payLimit: payLimit)
     }
 
     public struct Consequences: Equatable, Sendable {

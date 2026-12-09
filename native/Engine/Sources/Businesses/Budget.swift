@@ -19,29 +19,21 @@ public enum Budget: Int, CaseIterable, Comparable, Sendable {
 
     public var actsAlone: Bool { self != .tight }
 
-    public func spendLimit(_ cur: Currency, kind: String = "mgr", monthlyRevenue: Double = 0) -> Double {
+    public func spendLimit(_ cur: Currency, monthlyRevenue: Double = 0) -> Double {
         switch self {
         case .tight: return 0
         case .free: return Budget.unlimited
-        case .normal:
-            switch kind {
-            case "region": return cur.scaledPrice(80000)
-            case "chainmgr": return cur.scaledPrice(250000)
-            case "ceo56": return cur.scaledPrice(600000)
-            case "mdir": return cur.scaledPrice(100000)
-            case "md": return cur.scaledPrice(2000000)
-            default: return max(cur.scaledPrice(25000), cur.roundedStep(monthlyRevenue * 0.08, about: 1000))
-            }
+        case .normal: return max(cur.scaledPrice(25000), cur.roundedStep(monthlyRevenue * 0.08, about: 1000))
         }
     }
 
-    public func payLimit(_ cur: Currency, kind: String = "mgr", monthlyRevenue: Double = 0) -> Double {
-        let spend = spendLimit(cur, kind: kind, monthlyRevenue: monthlyRevenue)
+    public func payLimit(_ cur: Currency, monthlyRevenue: Double = 0) -> Double {
+        let spend = spendLimit(cur, monthlyRevenue: monthlyRevenue)
         return self == .free ? spend : cur.tidy(spend / 3)
     }
 
-    public func covers(_ amount: Double, monthly: Bool = false, _ cur: Currency, kind: String = "mgr", monthlyRevenue: Double = 0) -> Bool {
-        amount <= (monthly ? payLimit(cur, kind: kind, monthlyRevenue: monthlyRevenue) : spendLimit(cur, kind: kind, monthlyRevenue: monthlyRevenue))
+    public func covers(_ amount: Double, monthly: Bool = false, _ cur: Currency, monthlyRevenue: Double = 0) -> Bool {
+        amount <= (monthly ? payLimit(cur, monthlyRevenue: monthlyRevenue) : spendLimit(cur, monthlyRevenue: monthlyRevenue))
     }
 
     public static func of(_ rec: JSONValue) -> Budget {
@@ -72,12 +64,6 @@ public enum Budget: Int, CaseIterable, Comparable, Sendable {
     static var initialAuth: JSONValue { authRecord(.tight, spend: 0, chosen: false) }
 
     public static func migrate(_ s: inout GameState) {
-        func fix(_ rec: JSONValue) -> JSONValue {
-            guard rec["bud"].isNull, !(rec["lvl"].isNull && rec["buy"].isNull) else { return rec }
-            var r = rec
-            write(of(rec), into: &r)
-            return r
-        }
         ManagerModel.retireLegacyProposals(&s)
         for i in s.companies.indices {
             var a = s.companies[i].value(CompanyKey.authority)
@@ -86,27 +72,6 @@ public enum Budget: Int, CaseIterable, Comparable, Sendable {
                 a = authRecord(b, spend: b == .normal ? a["buy"].double : b == .free ? unlimited : 0, chosen: isChosen(a))
                 s.companies[i].set(CompanyKey.authority, a)
             }
-            var t = s.companies[i].value(CompanyKey.team)
-            if !t.isNull {
-                if !t["ceo"].isNull { t["ceo"] = fix(t["ceo"]) }
-                var h = t["heads"]
-                for (k, v) in h.object { h[k] = fix(v) }
-                if !h.isNull { t["heads"] = h }
-                s.companies[i].set(CompanyKey.team, t)
-            }
-        }
-        if var g = s.rest[StateKey.groupLeadership] {
-            g["regional"] = .array(g["regional"].array.map(fix))
-            if !g["ceo"].isNull { g["ceo"] = fix(g["ceo"]) }
-            s.rest[StateKey.groupLeadership] = g
-        }
-        if var o = s.rest[StateKey.groupOrganisation], !o["md"].isNull { o["md"] = fix(o["md"]); s.rest[StateKey.groupOrganisation] = o }
-        if let chains = s.rest[StateKey.chains] {
-            s.rest[StateKey.chains] = .array(chains.array.map { (chain: JSONValue) -> JSONValue in
-                var c = chain
-                if !c["ceo56"].isNull { c["ceo56"] = fix(c["ceo56"]) }
-                return c
-            })
         }
     }
 }
@@ -133,31 +98,5 @@ public extension ManagerModel {
         let co = s.companies[ci]
         let spend = budget.spendLimit(World(state: s, data: data).currency(co), monthlyRevenue: recentMonthlyRevenue(co))
         s.companies[ci].set(CompanyKey.authority, Budget.authRecord(budget, spend: spend, chosen: true))
-    }
-
-    static func setTeamBudget(_ s: inout GameState, companyID: Int, budget: Budget) {
-        guard let ci = s.companyIndex(companyID) else { return }
-        var t = team(s.companies[ci])
-        guard !t["ceo"].isNull else { return }
-        Budget.write(budget, into: &t["ceo"])
-        s.companies[ci].set(CompanyKey.team, t)
-    }
-
-    static func setExecutiveBudget(_ s: inout GameState, level: ExecLevel, chainID: Int? = nil, regionalID: Int? = nil, budget: Budget) {
-        switch level {
-        case .md:
-            var m = s.rest[StateKey.groupOrganisation]?["md"] ?? .null
-            guard !m.isNull else { return }
-            Budget.write(budget, into: &m)
-            s.rest[StateKey.groupOrganisation] = (s.rest[StateKey.groupOrganisation] ?? .object([:])).with("md", m)
-        case .ceo56:
-            guard let id = chainID, var ch = Chains.chain(s, id: id), !ch["ceo56"].isNull else { return }
-            var c = ch["ceo56"]; Budget.write(budget, into: &c); ch["ceo56"] = c; Chains.save(&s, ch)
-        default:
-            updateGroup(&s) { g in
-                var l = g["regional"].array
-                if let k = l.firstIndex(where: { $0["id"].int == regionalID }) { Budget.write(budget, into: &l[k]); g["regional"] = .array(l) }
-            }
-        }
     }
 }

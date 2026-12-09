@@ -93,7 +93,7 @@ struct HireTalkSummary: ScreenSummary {
             yours = t.yourOffer
             counters = t.counterOptions.map { (o: TermsCounterOption) -> Double in o.monthlyWage }
         } else {
-            guard let t = e.hireSalaryTalk(post: request.post, companyID: request.companyID, chainID: request.chainID, personID: request.personID, terms: terms, offer: nil) else { return gone }
+            guard let t = e.hireSalaryTalk(post: request.post, companyID: request.companyID, personID: request.personID, terms: terms, offer: nil) else { return gone }
             ask = t.theirAsk
             market = t.marketPay
             yours = t.yourOffer
@@ -105,7 +105,7 @@ struct HireTalkSummary: ScreenSummary {
         let askNow: Double = ask ?? market
         let low: Double = max(step, min(askNow, market) * 0.5)
         let high: Double = max(max(askNow, market) * 1.6, low + step * 4)
-        let talk: HireSalaryTalk? = e.hireSalaryTalk(post: request.post, companyID: request.companyID, chainID: request.chainID, personID: request.personID, terms: terms, offer: shown)
+        let talk: HireSalaryTalk? = e.hireSalaryTalk(post: request.post, companyID: request.companyID, personID: request.personID, terms: terms, offer: shown)
         var known: [KnownFact] = []
         if worker, let cid = request.companyID, let a = e.applicants(companyID: cid).first(where: { (x: Applicant) -> Bool in x.personID == request.personID }) {
             known.append(KnownFact(label: "CV", value: a.cvImpression))
@@ -494,7 +494,7 @@ struct HireTalkHost: View {
             return settle(mainStep([], req))
         case "ask":
             let terms: Hiring.Terms = s.terms(input)
-            let amount: Double? = store.act { $0.hearTheirAsk(post: req.post, companyID: req.companyID, chainID: req.chainID, personID: req.personID, terms: terms) } ?? nil
+            let amount: Double? = store.act { $0.hearTheirAsk(post: req.post, companyID: req.companyID, personID: req.personID, terms: terms) } ?? nil
             input.acts += 1
             var lines: [MBChatMessage] = []
             if let amount {
@@ -541,7 +541,7 @@ struct HireTalkHost: View {
 
     private func send(_ wage: Double, _ req: HireRequest, _ s: HireTalkSummary, _ base: String, _ party: MBTalkParty) -> MBTalkStep {
         let terms: Hiring.Terms = s.terms(input)
-        let result: HireOutcome? = store.act { $0.hireOffer(post: req.post, companyID: req.companyID, chainID: req.chainID, city: req.city, personID: req.personID, monthlyWage: wage, terms: terms) }
+        let result: HireOutcome? = store.act { $0.hireOffer(post: req.post, companyID: req.companyID, personID: req.personID, monthlyWage: wage, terms: terms) }
         guard let result else {
             store.show("No game is loaded.", tone: "warn")
             return MBTalkStep(messages: [], options: MBTalkRouter.hireOptions(s), status: .needsAnswer)

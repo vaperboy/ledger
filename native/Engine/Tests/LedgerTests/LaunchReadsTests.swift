@@ -19,11 +19,10 @@ final class LaunchReadsTests: XCTestCase {
             _ = e.companyDocuments(companyID: co.id, group: .applications)
             _ = e.companyHealth(co)
             _ = e.tradeName(co); _ = e.cityName(co)
-            _ = e.decisionChain(companyID: co.id)
             _ = e.projectBoard(companyID: co.id)
             _ = e.financeOverview(companyID: co.id)
             _ = e.supplierInputs(companyID: co.id)
-            if let k = e.boardKey(companyID: co.id) { _ = e.boardOpenDecisions(key: k); _ = e.boardSeats(key: k); _ = e.boardIsActive(key: k) }
+            if let k = e.boardKey(companyID: co.id) { _ = e.boardOpenDecisions(key: k); _ = e.boardIsActive(key: k) }
             _ = e.brandValue(companyID: co.id)
             _ = e.reviewSummary(co)
         }
@@ -31,7 +30,7 @@ final class LaunchReadsTests: XCTestCase {
         _ = Unlocks.unlockedFeatures(e.state)
         for co in e.state.companies { _ = e.unlockState(companyID: co.id) }
         _ = e.suggestions(limit: 8)
-        _ = e.chainSummaries; _ = e.groupManagement(); _ = e.boardDecisionsWaiting
+        _ = e.chainSummaries; _ = e.boardDecisionsWaiting
         _ = e.foundedStartups
         _ = e.privateEquityOffersOnTable; _ = e.privateEquityFunds; _ = e.bigMeetingOffer; _ = e.bigMeetingStakes; _ = e.groupStakes
         _ = e.delegationLines()

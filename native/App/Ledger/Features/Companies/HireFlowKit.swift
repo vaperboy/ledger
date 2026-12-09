@@ -9,8 +9,6 @@ struct HireRequest: Identifiable {
     let id = UUID()
     var post: HirePost
     var companyID: Int?
-    var chainID: Int? = nil
-    var city: String? = nil
     var personID: Int
     var roleTitle: String
     var joinsInPlace: Bool = false

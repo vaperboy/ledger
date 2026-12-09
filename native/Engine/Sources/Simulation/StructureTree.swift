@@ -65,7 +65,6 @@ public struct BranchPosition: Equatable, Sendable {
 public extension GameEngine {
     func structureTree() -> [StructureNode] {
         let s = state
-        let mgmt = Dictionary(groupManagement().lines.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
         var healthCache: [Int: CompanyHealth] = [:]
         func health(_ c: Company) -> CompanyHealth {
             if let h = healthCache[c.id] { return h }
@@ -88,13 +87,17 @@ public extension GameEngine {
             }
         }
         func tradeName(_ c: Company) -> String { data.catalog[c.type]?.name ?? "Company" }
+        func runner(_ c: Company) -> (name: String, title: String, personID: Int, authority: String)? {
+            guard let mid = c.managerID, let n = s.people[mid] else { return nil }
+            return (n.name, ManagerModel.managerTitle(c, data: data), n.id, GameEngine.authorityText(level: ManagerModel.budget(of: c).rawValue))
+        }
 
         var nodes: [StructureNode] = []
         var placed = Set<Int>()
 
         func companyNode(_ c: Company, id: String, kind: StructureNode.Kind, parent: String?, role: String, decisions: Bool) -> StructureNode {
             let h = health(c)
-            let line = mgmt[c.id]
+            let run = runner(c)
             let owner = ownerLine(companyID: c.id)
             let hl = label(c)
             var waiting = 0
@@ -102,11 +105,11 @@ public extension GameEngine {
             var action = StructureNode.Action.open
             if waiting > 0 { action = .decide(waiting) }
             else if hl == .struggling { action = .fix(capacityToFix(c) ?? (state.cash < 0 ? "The account is overdrawn." : "Cash is running out.")) }
-            else if c.status == .open, kind != .branch, line?.runner == nil, line?.above.isEmpty ?? true { action = .appointManager }
+            else if c.status == .open, kind != .branch, run == nil { action = .appointManager }
             return StructureNode(id: id, kind: kind, parentID: parent, companyID: c.id, name: c.name, roleLabel: role,
                                  ownerYouPercent: owner.youPercent,
-                                 runnerName: line?.runner?.name, runnerTitle: line?.runner?.title, runnerPersonID: line?.runner?.personID,
-                                 authority: line?.runner?.authorityText, health: hl, value: h.value, change: h.revenueGrowth,
+                                 runnerName: run?.name, runnerTitle: run?.title, runnerPersonID: run?.personID,
+                                 authority: run?.authority, health: hl, value: h.value, change: h.revenueGrowth,
                                  waitingDecisions: waiting, primaryAction: action)
         }
 
@@ -123,7 +126,6 @@ public extension GameEngine {
             let key = "ch:\(ch["id"].int)"
             let waiting = boardOpenDecisions(key: key)
             let hl = Self.worstHealth(stores.map(label))
-            let boss = mgmt[head.id]?.above.first
             var action = StructureNode.Action.open
             if waiting > 0 { action = .decide(waiting) }
             else if hl == .struggling { action = .fix(stores.filter { label($0) == .struggling }.compactMap { capacityToFix($0) }.first ?? "A location is losing money.") }
@@ -131,7 +133,7 @@ public extension GameEngine {
             nodes.append(StructureNode(id: cid, kind: .chain, parentID: parent, companyID: nil, name: ch["name"].string,
                                        roleLabel: "\(tradeName(head)) chain, \(stores.count) locations",
                                        ownerYouPercent: owner.youPercent,
-                                       runnerName: boss?.name, runnerTitle: boss?.title, runnerPersonID: boss?.personID, authority: boss?.authorityText,
+                                       runnerName: nil, runnerTitle: nil, runnerPersonID: nil, authority: nil,
                                        health: hl, value: stores.reduce(0) { $0 + health($1).value }, change: nil, waitingDecisions: waiting, primaryAction: action))
             for (i, st) in stores.enumerated() {
                 placed.insert(st.id)

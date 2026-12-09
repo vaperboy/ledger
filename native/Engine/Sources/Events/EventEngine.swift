@@ -284,7 +284,7 @@ public enum EventEngine {
     static func decider(_ co: Company, options: [JSONValue], state s: GameState, data: GameData) -> Decider {
         guard co.managerID != nil, s.people[co.managerID!] != nil else { return .owner }
         let cost = options.map { max(abs($0["fx"]["cash"].double), abs($0["fx"]["loss"].double), $0["fx"]["fine"].double) }.max() ?? 0
-        let big = s.rest[StateKey.groupLeadership]?["big"].double ?? 5_000_000
+        let big = Delegation.ownerOnlyAbove(s, data: data)
         if cost > big { return .owner }
         return ManagerModel.withinBudget(co, amount: cost, s, data: data) ? .manager : .owner
     }

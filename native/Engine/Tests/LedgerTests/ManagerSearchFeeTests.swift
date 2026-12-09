@@ -26,22 +26,6 @@ final class ManagerSearchFeeTests: XCTestCase {
         }
     }
 
-    func testSearchTeamChargesTheSameFee() throws {
-        var (e, id) = try game()
-        let before = companyCash(e, id)
-        XCTAssertNotNil(e.searchTeam(companyID: id, key: "ceo"))
-        XCTAssertEqual(before - companyCash(e, id), jsRound(ManagerModel.searchFee(currency: e.homeCurrency)), accuracy: 0.5)
-        XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
-    }
-
-    func testSearchExecutiveChargesThePlayerTheSameFee() throws {
-        var (e, _) = try game()
-        let before = e.state.cash
-        XCTAssertNotNil(e.searchExecutive(.md))
-        XCTAssertEqual(before - e.state.cash, jsRound(ManagerModel.searchFee(currency: e.homeCurrency)), accuracy: 0.5)
-        XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
-    }
-
     func testNoSecondCopyOfTheFeeLiteral() throws {
         let native = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         var hits: [String] = []

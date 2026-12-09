@@ -35,16 +35,16 @@ final class OwnerMeetingsTests: XCTestCase {
         let (e, id, mgr) = try setup(seed: 41)
         let who = e.ownerCounterparts(companyID: id)
         XCTAssertEqual(who.first?.id, mgr)
-        XCTAssertEqual(who.first?.position, "ceo")
+        XCTAssertEqual(who.first?.position, "manager")
         XCTAssertEqual(e.ownerTopics(companyID: id, personID: mgr).map { $0.id }, ["review"])
-        XCTAssertEqual(Array(OwnerMeetings.topicTable.keys), ["ceo"])
+        XCTAssertEqual(Array(OwnerMeetings.topicTable.keys), ["manager"])
         let sc = try XCTUnwrap(e.ownerScene(companyID: id, personID: mgr, topic: "review"))
         XCTAssertFalse(sc.lines.isEmpty)
         XCTAssertEqual(Set(sc.choices.map { $0.group }), ["direction", "budget"])
         XCTAssertEqual(sc.choices.filter { $0.group == "direction" }.map { $0.id }, OwnerMeetings.directives.map { "dir:" + $0.key })
         XCTAssertEqual(sc.choices.filter { $0.group == "budget" }.count, Budget.allCases.count)
         XCTAssertNil(e.ownerScene(companyID: id, personID: mgr, topic: "results"), "the old talks are gone")
-        for c in who where c.position != "ceo" { XCTAssertTrue(e.ownerTopics(companyID: id, personID: c.id).isEmpty, c.title) }
+        for c in who where c.position != "manager" { XCTAssertTrue(e.ownerTopics(companyID: id, personID: c.id).isEmpty, c.title) }
     }
 
     func testReviewChoicesMoveMoodAndEachHasAQuarterlyCooldown() throws {
@@ -86,33 +86,6 @@ final class OwnerMeetingsTests: XCTestCase {
         XCTAssertGreaterThan(OwnerMeetings.bias(directive: "lean", kind: "cut"), 0)
         XCTAssertLessThan(OwnerMeetings.bias(directive: "lean", kind: "hire"), 0)
         XCTAssertEqual(OwnerMeetings.bias(directive: "growth", kind: "quality"), 0)
-    }
-
-    func testSoleOwnerBoardIsAdvisoryAndEveryoneSpeaks() throws {
-        let (e, id, _) = try setup(seed: 45)
-        XCTAssertTrue(e.boardIsAdvisory(companyID: id))
-        XCTAssertFalse(e.boardRound(companyID: id).isEmpty)
-        let v = e.advisoryVote(kind: "sell", companyID: id)
-        XCTAssertFalse(v.active)
-        XCTAssertTrue(v.passes, "the sole owner decides alone")
-        XCTAssertFalse(v.advice.isEmpty)
-        XCTAssertFalse(e.ceoVote(companyID: id).active)
-    }
-
-    func testBoardSeatHoldersSpeakInTheRoundButHoldNoReview() throws {
-        var (e, id, mgr) = try setup(seed: 47)
-        let pick = try XCTUnwrap(try XCTUnwrap(e.searchManagers(companyID: id)).first { $0.id != mgr })
-        e.update { s, _, _ in
-            guard let i = s.companyIndex(id), var p = s.people[pick.id] else { return }
-            p.employerID = -4; s.people[pick.id] = p
-            s.companies[i].set("brd", .object(["seats": .array([.object(["id": .number(Double(pick.id)), "kind": "adv", "r": "director", "t": "Director", "w0": 0])]),
-                                               "last": -99, "mts": .array([])]))
-        }
-        let c = try XCTUnwrap(e.ownerCounterparts(companyID: id).first { $0.id == pick.id }, "a director is someone at the table")
-        XCTAssertEqual(c.position, "fin")
-        XCTAssertTrue(e.ownerTopics(companyID: id, personID: pick.id).isEmpty, "only the CEO holds the review")
-        XCTAssertNil(e.ownerScene(companyID: id, personID: pick.id, topic: "review"))
-        XCTAssertTrue(e.boardRound(companyID: id).contains { $0.id == pick.id }, "the director speaks in the board round")
     }
 
     func testSoleOwnerReplacesTheCEOAtOnce() throws {

@@ -14,9 +14,8 @@ enum ChainWords {
 
     static func lowered(_ s: String) -> String { s.prefix(1).lowercased() + s.dropFirst() }
 
-    static func runnerName(_ gm: GroupManagement?, companyID: Int) -> String {
-        guard let line = gm?.lines.first(where: { (l: GroupManagement.Line) -> Bool in l.id == companyID }) else { return "you" }
-        return line.runner?.name ?? line.above.first?.name ?? "you"
+    static func runnerName(_ e: GameEngine, companyID: Int) -> String {
+        e.state.company(companyID)?.managerID.flatMap { (id: Int) -> String? in e.state.people[id]?.name } ?? "you"
     }
 
     static func place(_ s: Chains.StoreLine, brand: String) -> String {
@@ -270,7 +269,7 @@ struct ChainAddLocation: View {
             tile("Total now", currency.short(q.total), role: .bigFigure)
             tile("You have available", store.money(available))
         }
-        Text(q.managerFromChain ? "The chain team appoints its manager." : "Without a chain manager or CEO you appoint its manager yourself.")
+        Text("You appoint its manager yourself.")
             .mbText(.caption, color: MB.inkFaint)
         if let pct = vote {
             Text("The co-owners would vote this down (\(pct)% for it).").mbText(.caption, color: MB.caution)

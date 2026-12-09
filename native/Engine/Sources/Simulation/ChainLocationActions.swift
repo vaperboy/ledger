@@ -15,8 +15,6 @@ public extension GameEngine {
         return r
     }
 
-    func locationProposals(chainID: Int) -> [ChainLocations.LocationProposal] { ChainLocations.proposals(state, chainID: chainID) }
-
     func chainHeadOffice(chainID: Int) -> ChainIdentity.HeadOffice? { ChainIdentity.headOffice(state, chainID: chainID, data: data) }
 
     func chainStandards(chainID: Int) -> Chains.StoreStandards? { Chains.chainStandards(state, chainID: chainID) }

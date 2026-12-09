@@ -17,7 +17,6 @@ public enum ChainBranches {
             let L = Chains.stores(s, ch)
             if L.isEmpty { continue }
             mergeStoreBoards(&s, chainID: id)
-            ChainLocations.leadProposals(&s, chainID: id, data: data)
         }
     }
 

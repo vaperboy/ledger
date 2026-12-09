@@ -29,7 +29,7 @@ public enum ManagerHiring {
 
     public static func verdict(_ s: GameState, companyID: Int, role: String, target: Int, data: GameData) -> Verdict {
         guard let co = s.company(companyID), co.status == .open else { return .no("The company is not open.") }
-        guard Delegation.hasManager(co) || HierarchyHiring.staffBoss(s, co, data: data) != nil else { return .no("Without a manager nobody hires: the owner decides.") }
+        guard Delegation.hasManager(co) else { return .no("Without a manager nobody hires: the owner decides.") }
         if Appointments.classify(role) == .assistant { return .no(Appointments.authority(s, companyID: companyID, role: role, data: data).reason + " Use a proposal (Appointments.propose).") }
         if let why = Workplaces.hireBlock(s, co, role: role, data: data) { return .no(why) }
         let all = heads(s, co, role: role)
@@ -46,7 +46,7 @@ public enum ManagerHiring {
         guard v.allowed, let ci = s.companyIndex(companyID), StaffingPlan.searchDone(s, s.companies[ci], role: role) else { return nil }
         let cands = given ?? Hiring.search(role: role, company: s.companies[ci], mode: .network, faces: false, state: &s, data: data)
         guard !cands.isEmpty else { return nil }
-        let mgr = s.companies[ci].managerID.flatMap { s.people[$0] } ?? HierarchyHiring.staffBoss(s, s.companies[ci], data: data).flatMap { s.people[$0.personID] }
+        let mgr = s.companies[ci].managerID.flatMap { s.people[$0] }
         guard let p = AutoHire.hireWorker(role: role, companyID: companyID, candidates: cands, hirer: AutoHire.hirer(person: mgr), state: &s, data: data) else { return nil }
         StaffingPlan.hired(&s, companyIndex: ci, role: role, data: data)
         return (p, v)

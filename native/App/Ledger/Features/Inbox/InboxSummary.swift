@@ -41,7 +41,7 @@ struct InboxRowSummary: Equatable, Sendable, Identifiable {
         let words: String = (m.title + " " + m.body).lowercased()
         if m.actionID.hasPrefix("pay29") || bank.contains(where: { words.contains($0) }) { return .bank }
         if ["staffx", "mgrraise", "mgrpoach"].contains(m.actionID) || team.contains(where: { words.contains($0) }) { return .team }
-        if ["prop", "mprop", "mfind11"].contains(m.actionID) || home.contains(where: { words.contains($0) }) { return .home }
+        if ["prop", "mprop"].contains(m.actionID) || home.contains(where: { words.contains($0) }) { return .home }
         if market.contains(where: { words.contains($0) }) { return .chartUp }
         if m.actionID == "ctv" || m.actionID == "acct" || people.contains(where: { words.contains($0) }) { return .person }
         return .newspaper

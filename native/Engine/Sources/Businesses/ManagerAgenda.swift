@@ -5,8 +5,8 @@ import Employees
 import Finance
 
 extension ManagerModel {
-    static let declinedQuietWeeks = 12, approvedQuietWeeks = 8, locationQuietWeeks = 26
-    static let keptMeetings = 24, keptFollowUps = 20
+    static let declinedQuietWeeks = 12, approvedQuietWeeks = 8
+    static let keptFollowUps = 20
 
     public struct BoardDecision: Identifiable, Equatable, Sendable {
         public var id: String
@@ -20,8 +20,6 @@ extension ManagerModel {
         public var advisor: String
         public var recommends: Bool
         public var reason: String
-        public var proposalID: Int = 0
-        public var target: String = ""
     }
 
     public enum BoardDecisionResult: Equatable, Sendable {
@@ -51,11 +49,11 @@ extension ManagerModel {
 
     static func advisor(_ s: GameState, _ co: Company) -> String {
         if let mid = co.managerID, let n = s.people[mid] { return "\(n.name), Manager" }
-        return "Your board"
+        return "Co-owners"
     }
 
     public static func openDecisionCount(_ s: GameState, key: String, data: GameData) -> Int {
-        boardDecisions(s, key: key, data: data).count + meetings(s, key: key).filter { $0.isEmergency && $0.status.isEmpty }.count
+        boardDecisions(s, key: key, data: data).count
     }
 
     public static func boardDecisions(_ s: GameState, data: GameData) -> [BoardDecision] {
@@ -95,22 +93,10 @@ extension ManagerModel {
                     reason: "It made \(cur.short(p3)) over three months and pays its owners nothing." + (s.cash > p3 ? "" : " Cash is thin, so I would wait."))
             }
             if let mid = c.managerID, let n = s.people[mid], loss3, s.week - c.int("mgrW0") >= 13, c.int("ceoBlk") <= s.week {
-                let director = seats(s, key: key).first { $0.role == "director" }.flatMap { s.people[$0.id] }
                 let t = decisionText("ceo", c, manager: n.name)
                 add("ceo", t.title, effect: t.effect,
-                    risk: t.risk, advisor: director.map { "\($0.name), Director" } ?? "Your board", recommends: deep3,
+                    risk: t.risk, recommends: deep3,
                     reason: deep3 ? "Three losing months in a row, \(cur.short(-p3)) in all. A new leader may turn it." : "Three losing months, but small ones. Give them time.")
-            }
-        }
-        if isChainKey(key) {
-            for p in ChainLocations.proposals(s, chainID: keyID(key)) {
-                let open = p.kind == "open"
-                out.append(BoardDecision(id: "\(p.kind):\(p.chainID):\(p.id)", key: key, kind: p.kind, companyID: p.storeID,
-                                         title: open ? "Open a location in \(p.cityName)" : "Close \(p.storeName)",
-                                         effect: open ? "A new location opens in \(p.cityName), built to the chain's standards and running about three weeks after it is set up."
-                                                      : "\(p.storeName) is closed: its stock and people move to sister locations as far as they fit, the rest are made redundant and the lease is given up.",
-                                         cost: p.cost, risk: open ? "The money is paid at once and the rent stays." : "It cannot be undone, and redundancy pay is due.",
-                                         advisor: p.by, recommends: true, reason: p.why, proposalID: p.id, target: p.target))
             }
         }
         return out
@@ -120,7 +106,6 @@ extension ManagerModel {
         switch kind {
         case "close", "shut": return "close"
         case "dividend": return "dividend"
-        case "open": return "open"
         default: return nil
         }
     }
@@ -151,12 +136,7 @@ extension ManagerModel {
         var b = board(s, key: d.key)
         var memo = b["memo"].isNull ? JSONValue.object([:]) : b["memo"]
         for (k, v) in memo.object where v.int <= s.week { memo[k] = .null }
-        if d.proposalID != 0 {
-            b["locp"] = .array(b["locp"].array.filter { $0["id"].int != d.proposalID })
-            memo[ChainLocations.memoKey(kind: d.kind, target: d.target)] = .number(Double(s.week + locationQuietWeeks))
-        } else {
-            memo[d.id] = .number(Double(s.week + (approved ? approvedQuietWeeks : declinedQuietWeeks)))
-        }
+        memo[d.id] = .number(Double(s.week + (approved ? approvedQuietWeeks : declinedQuietWeeks)))
         b["memo"] = .object(memo.object.filter { !$0.value.isNull })
         writeBoard(&s, key: d.key, b)
     }
@@ -178,8 +158,6 @@ extension ManagerModel {
             case .blocked(let w): return .refused("Replacing the manager was put to the owners lately. Try again in \(w) \(w == 1 ? "week" : "weeks").")
             case .refused(let why): return .refused(why)
             }
-        case "open", "shut":
-            return ChainLocations.carryOut(&s, d, data: data, context: fc)
         default:
             return .refused("There is nothing the board can do about that.")
         }

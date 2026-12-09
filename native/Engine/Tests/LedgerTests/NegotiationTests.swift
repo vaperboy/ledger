@@ -165,7 +165,7 @@ final class NegotiationTests: XCTestCase {
         XCTAssertFalse(st.isOpen)
     }
 
-    func testEveryKindOfHireCountersAndHigherPostsAreMorePatient() throws {
+    func testEveryKindOfHireCounters() throws {
         var (e, id) = try game()
         var rounds: [String: Int] = [:]
         guard let m = e.searchManagers(companyID: id)?.first else { return XCTFail("managers") }
@@ -173,22 +173,13 @@ final class NegotiationTests: XCTestCase {
         var n = 0
         while n < 40 { let r = e.hireManager(personID: m.id, companyID: id, monthlyWage: 1000); if r == .walkedAway { break }; XCTAssertEqual(r, .refused); n += 1 }
         rounds["manager"] = n
-        XCTAssertEqual(e.rentOffice(tier: "home"), .ok)
-        guard let md = e.searchExecutive(.md)?.first else { return XCTFail("exec") }
-        e.update { s, _, _ in var p = s.people[md.id]!; p.set("pers", "steady"); p.askingMonthlyWage = 10_000_000; s.people[p.id] = p }
-        n = 0
-        while n < 40 { let r = e.hireExecutive(.md, personID: md.id, monthlyWage: 1000); if r == .walkedAway { break }; XCTAssertEqual(r, .refused); n += 1 }
-        rounds["md"] = n
         let w = worker(&e, id, ask: 10_000_000)
         n = 0
         while n < 40 { let r = e.hire(personID: w, companyID: id, monthlyWage: 1000); if r == .walkedAway { break }; XCTAssertEqual(r, .refused); n += 1 }
         rounds["worker"] = n
         XCTAssertLessThan(rounds["worker"]!, rounds["manager"]!)
-        XCTAssertLessThan(rounds["manager"]!, rounds["md"]!)
         guard let a = e.searchAssistants(companyID: id)?.first else { return XCTFail("assistants") }
         if case .countered = e.hireAssistant(personID: a.id, companyID: id, monthlyWage: a.askingMonthlyWage * 0.8) {} else { XCTFail("assistant counter") }
-        guard let t = e.searchTeam(companyID: id, key: "ceo")?.first else { return XCTFail("team") }
-        if case .countered = e.hireTeam(companyID: id, key: "ceo", personID: t.id, monthlyWage: t.askingMonthlyWage * 0.8) {} else { XCTFail("team counter") }
         XCTAssertEqual(e.rentOffice(tier: "small"), .ok)
         guard let o = e.searchOffice(role: "pa", mode: .agency)?.first else { return XCTFail("office") }
         if case .countered = e.hireOffice(role: "pa", personID: o.id, monthlyWage: o.askingMonthlyWage * 0.8) {} else { XCTFail("office counter") }
@@ -199,9 +190,8 @@ final class NegotiationTests: XCTestCase {
 
     func testGoingRateReadModelForEveryPost() throws {
         let (e, id) = try game()
-        let posts: [HirePost] = [.worker(role: "barista"), .manager, .assistant, .team(key: "ops"), .team(key: "ceo"), .executive(.md), .executive(.region), .office(role: "pa"), .analyst]
+        let posts: [HirePost] = [.worker(role: "barista"), .manager, .assistant, .office(role: "pa"), .analyst]
         for p in posts { XCTAssertGreaterThan(e.goingRate(for: p, companyID: id), 0, "\(p)") }
-        XCTAssertGreaterThan(e.goingRate(for: .team(key: "ceo"), companyID: id), e.goingRate(for: .manager, companyID: id))
         XCTAssertGreaterThan(e.goingRate(for: .manager, companyID: id), e.goingRate(for: .assistant, companyID: id))
     }
 }

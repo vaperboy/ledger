@@ -6,8 +6,6 @@ import Businesses
 public struct VacancyRoute: Equatable, Sendable {
     public var post: HirePost
     public var companyID: Int?
-    public var chainID: Int?
-    public var city: String?
     public var roleTitle: String
     public var searchFee: Double
 }
@@ -15,37 +13,13 @@ public struct VacancyRoute: Equatable, Sendable {
 public extension GameEngine {
     func vacancyRoute(_ v: TeamOverview.Vacancy) -> VacancyRoute? {
         let fee = ManagerModel.searchFee(currency: homeCurrency)
-        switch v.post {
-        case "mgr": return v.companyID.map { VacancyRoute(post: .manager, companyID: $0, chainID: nil, city: nil, roleTitle: v.title, searchFee: fee) }
-        case "team": return v.companyID.map { VacancyRoute(post: .team(key: v.key), companyID: $0, chainID: nil, city: nil, roleTitle: v.title, searchFee: fee) }
-        case "chainmgr": return VacancyRoute(post: .executive(.chainmgr), companyID: nil, chainID: v.chainID, city: nil, roleTitle: v.title, searchFee: fee)
-        case "ceo56": return VacancyRoute(post: .executive(.ceo56), companyID: nil, chainID: v.chainID, city: nil, roleTitle: v.title, searchFee: fee)
-        case "region": return VacancyRoute(post: .executive(.region), companyID: nil, chainID: v.chainID, city: v.key, roleTitle: v.title, searchFee: fee)
-        case "md": return VacancyRoute(post: .executive(.md), companyID: nil, chainID: nil, city: nil, roleTitle: v.title, searchFee: fee)
-        default: return nil
-        }
+        guard v.post == "mgr" else { return nil }
+        return v.companyID.map { VacancyRoute(post: .manager, companyID: $0, roleTitle: v.title, searchFee: fee) }
     }
 
     mutating func searchVacancy(_ v: TeamOverview.Vacancy) -> [Person]? {
-        guard let route = vacancyRoute(v) else { return nil }
-        switch route.post {
-        case .manager:
-            guard let id = route.companyID else { return nil }
-            if let co = state.company(id), !co.value(CompanyKey.managerNotice).isNull { return findSuccessor(companyID: id) }
-            return searchManagers(companyID: id)
-        case .team(let key): return route.companyID.flatMap { searchTeam(companyID: $0, key: key) }
-        case .executive(let level): return searchExecutive(level)
-        default: return nil
-        }
-    }
-
-    func vacancyHirerLine(_ v: TeamOverview.Vacancy) -> String {
-        guard let name = v.hirerName else { return "" }
-        let title = (v.hirerTitle ?? "boss").lowercased()
-        switch v.hirerAuthority {
-        case ...0: return "\(name), the \(title), looks for someone and asks you before every hire."
-        case 1: return "\(name), the \(title), hires within the limit you set and asks you above it."
-        default: return "\(name), the \(title), hires on their own and tells you."
-        }
+        guard let route = vacancyRoute(v), route.post == .manager, let id = route.companyID else { return nil }
+        if let co = state.company(id), !co.value(CompanyKey.managerNotice).isNull { return findSuccessor(companyID: id) }
+        return searchManagers(companyID: id)
     }
 }

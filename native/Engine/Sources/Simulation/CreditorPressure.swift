@@ -14,7 +14,7 @@ public enum CreditorPressure {
     }
 
     static func weekly(_ s: inout GameState, data: GameData) {
-        let wealth = Threat.wealth(s)
+        let wealth = Threat.wealth(s, data: data)
         guard wealth >= startWealth, !paysOut(s) else { return }
         if s.credit > floor { s.credit = max(floor, s.credit - 0.08 * wealth * FairRules.threatScale) }
         guard s.week % 4 == 0, s.credit < askBelow, s.week - (s.rest["credAt"]?.int ?? -askEveryWeeks) >= askEveryWeeks else { return }

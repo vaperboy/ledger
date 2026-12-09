@@ -108,4 +108,45 @@ final class PricingDividendsDelegationTests: XCTestCase {
         XCTAssertTrue(co.value("prem").isNull, "no place is rented by itself")
         XCTAssertTrue(e.state.staff(of: co).isEmpty)
     }
+
+    func testABusinessHasAtMostOneManager() throws {
+        var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 28)
+        let id = try open(&e, "webdev")
+        var hired = 0
+        e.update { s, d, _ in
+            guard let co = s.company(id), let bd = d.catalog[co.type] else { return }
+            for _ in 0..<3 {
+                let c = ManagerModel.generateCandidate(company: co, type: bd.managerType, state: &s, data: d)
+                if ManagerModel.hire(&s, personID: c.id, companyID: id, monthlyWage: c.askingMonthlyWage * 1.4, data: d) == .ok { hired += 1 }
+            }
+        }
+        XCTAssertGreaterThanOrEqual(hired, 1)
+        XCTAssertEqual(e.state.payrollMembers(ofBusiness: id).filter { $0.isManager }.count, 1)
+        XCTAssertNotNil(e.state.managerContract(ofBusiness: id))
+        XCTAssertNotNil(e.state.company(id)?.managerID)
+        XCTAssertEqual(e.state.companies.filter { $0.id == id }.count, 1)
+    }
+
+    func testADecisionAboveTheManagersBudgetGoesToThePlayer() throws {
+        var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 29)
+        let id = try open(&e, "webdev")
+        e.update { s, _, _ in
+            Ledger.move(&s, 900_000_000, why: "Test funds")
+            if let i = s.companyIndex(id) { s.appointManager(personID: 0, ofBusiness: s.companies[i].id, monthlyWage: 0) }
+        }
+        e.setManagerBudget(companyID: id, budget: .normal)
+        func post(_ title: String, cost: Double) -> [Message] {
+            e.update { s, _, _ in
+                s.addMessage(kind: "decision", from: "Staff", title: title, body: "Needs a call.", companyID: id, tone: "n", status: "open",
+                             options: [.option("Do it", "", effects: ["cash": .number(-cost)]), .option("Leave it", "", effects: [:])])
+            }
+            return e.state.inbox.filter { $0.status == "open" && $0.title == title }
+        }
+        let limit = Budget.normal.spendLimit(e.homeCurrency)
+        let small = post("Small spend", cost: limit * 0.1)
+        XCTAssertEqual(e.routeFreshDecisions(small), 1, "within the budget the manager decides")
+        let big = post("Big spend", cost: limit * 20)
+        XCTAssertEqual(e.routeFreshDecisions(big), 0, "above the budget the manager does not decide")
+        XCTAssertTrue(e.ownerDecisions.contains { $0.title == "Big spend" }, "it waits in the player's inbox")
+    }
 }

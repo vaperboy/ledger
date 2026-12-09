@@ -49,11 +49,6 @@ enum TrophiesMore {
                     : "Nobody sells more \(MarketMap.label(m, data: f.data, withCity: false).lowercased()) in \(f.data.countries.city(m.cityID, preferring: m.countryCode)?.city.name ?? m.cityID) than you." } }
         one("top10", "Top 10 in your country", "market") { f in
             rankInCountry(f).flatMap { $0 <= 10 ? "Only \($0 - 1) \($0 == 2 ? "company" : "companies") in \(countryName(f)) sell more than you." : nil } }
-        one("team56", "A management team", "people") { f in
-            f.live.contains { c in
-                let slots = ManagerModel.teamSlots(f.s, companyID: c.id, data: f.data).filter { $0.personID != nil }
-                return slots.contains { $0.key == "ceo" } && slots.filter { sl in ManagerModel.teamRoles.contains(where: { r in r.key == sl.key }) }.count >= 2
-            } ? "A company with a managing director and its own department heads." : nil }
         L += ladder("n1", "market", [("3", "No. 1 in three markets", 3), ("10", "No. 1 in ten markets", 10)],
                     { Double(Ambitions.marketsLed($0.s, $0.data).count) }, text: { "Nobody sells more than you in \(Int($0)) markets." })
         L += Trophies.ladder("rk", "market", [("50", "Top 50 in the country", 50), ("3", "Top 3 in the country", 3), ("1", "The biggest in the country", 1)],

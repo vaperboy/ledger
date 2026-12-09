@@ -187,8 +187,7 @@ public enum Unlocks {
     }
 
     static func boardPossible(_ s: GameState, _ co: Company) -> Bool {
-        if ManagerModel.boardActive(s, key: ManagerModel.boardKey(s, co)) { return true }
-        return co.managerID != nil
+        co.managerID != nil
     }
 
     static func alreadyUses(_ id: String, _ s: GameState, _ co: Company) -> Bool {

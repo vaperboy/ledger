@@ -74,23 +74,19 @@ public extension GameEngine {
         var company: Company?
     }
 
-    internal func postContext(_ post: HirePost, companyID: Int?, chainID: Int? = nil) -> PostContext? {
+    internal func postContext(_ post: HirePost, companyID: Int?) -> PostContext? {
         let w = World(state: state, data: data)
         switch post {
-        case .worker, .manager, .assistant, .team:
+        case .worker, .manager, .assistant:
             guard let id = companyID, let co = state.company(id) else { return nil }
             let rank: String, about: Double
             switch post {
             case .worker: rank = "worker"; about = 100
             case .manager: rank = "manager"; about = 500
             case .assistant: rank = "assistant"; about = 500
-            case .team(let key): rank = ManagerModel.teamRank(key); about = 500
             default: rank = "worker"; about = 100
             }
             return PostContext(employer: id, rank: rank, about: about, currency: w.currency(co), country: w.country(co), company: co)
-        case .executive(let level):
-            return PostContext(employer: chainID ?? 0, rank: ManagerModel.execRank(level), about: 500, currency: ManagerModel.playerCurrency(state, data),
-                               country: w.countries[state.homeCountryCode]!, company: nil)
         case .office:
             return PostContext(employer: -3, rank: "headOffice", about: 100, currency: ManagerModel.playerCurrency(state, data), country: w.countries[state.homeCountryCode]!, company: nil)
         case .analyst:
@@ -112,8 +108,8 @@ public extension GameEngine {
     private func fields(for post: HirePost) -> [String] {
         switch post {
         case .worker: return ["contractType", "percent", "duration", "benefits", "vehicle", "promises", "expectations"]
-        case .manager, .assistant, .team: return ["benefits", "promises", "expectations"]
-        case .executive, .office, .analyst: return ["promises", "expectations"]
+        case .manager, .assistant: return ["benefits", "promises", "expectations"]
+        case .office, .analyst: return ["promises", "expectations"]
         }
     }
 
@@ -138,7 +134,7 @@ public extension GameEngine {
         if isWorker, let co, let bd = data.catalog[co.type] { ownCar = PersonalEquipment.canUseOwnCar(role: role, bd, tables: data.catalog.tables) }
         var promiseKinds: [HireOption] = []
         if fields(for: post).contains("promises") {
-            let group: Bool = { switch post { case .executive, .office, .analyst: return true; default: return false } }()
+            let group: Bool = { switch post { case .office, .analyst: return true; default: return false } }()
             promiseKinds = StaffPromises.Kind.allCases.map { HireOption(id: $0.rawValue, title: $0.title, detail: group ? $0.fulfilledByForGroup : $0.fulfilledBy) }
         }
         let expectations = [HireOption(id: "responsibility", title: "Responsibility", detail: "You expect them to take on responsibility as the business grows."),
@@ -166,8 +162,8 @@ public extension GameEngine {
         return left >= 2 ? "Still open to talking." : left == 1 ? "Patience is wearing thin." : "This is their last word."
     }
 
-    func hireSalaryTalk(post: HirePost, companyID: Int?, chainID: Int? = nil, personID: Int, terms: Hiring.Terms, offer: Double? = nil) -> HireSalaryTalk? {
-        guard let n = state.people[personID], n.employerID == 0, let ctx = postContext(post, companyID: companyID, chainID: chainID) else { return nil }
+    func hireSalaryTalk(post: HirePost, companyID: Int?, personID: Int, terms: Hiring.Terms, offer: Double? = nil) -> HireSalaryTalk? {
+        guard let n = state.people[personID], n.employerID == 0, let ctx = postContext(post, companyID: companyID) else { return nil }
         let market = goingRate(for: post, companyID: companyID)
         let talk = Negotiation.State.resume(n, party: ctx.employer, week: state.week)
         let sig = Hiring.termsSignature(terms)
@@ -197,8 +193,8 @@ public extension GameEngine {
     }
 
     @discardableResult
-    mutating func hearTheirAsk(post: HirePost, companyID: Int?, chainID: Int? = nil, personID: Int, terms: Hiring.Terms = Hiring.Terms()) -> Double? {
-        guard let n = state.people[personID], n.employerID == 0, let ctx = postContext(post, companyID: companyID, chainID: chainID) else { return nil }
+    mutating func hearTheirAsk(post: HirePost, companyID: Int?, personID: Int, terms: Hiring.Terms = Hiring.Terms()) -> Double? {
+        guard let n = state.people[personID], n.employerID == 0, let ctx = postContext(post, companyID: companyID) else { return nil }
         let f = hireTalkFactor(post, person: n, terms: terms, ctx: ctx)
         let amount = Self.rounded(Hiring.position(for: n, factor: f).opening, ctx.currency, ctx.about)
         let sig = Hiring.termsSignature(terms)
@@ -213,9 +209,9 @@ public extension GameEngine {
     }
 
     @discardableResult
-    mutating func hireOffer(post: HirePost, companyID: Int?, chainID: Int? = nil, city: String? = nil, personID: Int, monthlyWage: Double, terms: Hiring.Terms = Hiring.Terms(),
+    mutating func hireOffer(post: HirePost, companyID: Int?, personID: Int, monthlyWage: Double, terms: Hiring.Terms = Hiring.Terms(),
                             profitBonus: Double = 0) -> HireOutcome {
-        guard let n0 = state.people[personID], let ctx = postContext(post, companyID: companyID, chainID: chainID) else { return .refused }
+        guard let n0 = state.people[personID], let ctx = postContext(post, companyID: companyID) else { return .refused }
         if n0.employerID != 0 { return .taken }
         if case .worker(let role) = post, let id = companyID, let co = state.company(id), let why = Workplaces.hireBlock(state, co, role: role, data: data) { return .termsRefused(why) }
         if let why = hireTermsProblem(post: post, companyID: companyID, personID: personID, terms: terms) { return .termsRefused(why) }
@@ -247,16 +243,8 @@ public extension GameEngine {
                     case .countered(let c): outcome = counter(c)
                     case .walkedAway: outcome = .walkedAway
                     }
-                case .assistant, .team, .executive:
-                    let r: ManagerModel.OfferResult
-                    switch post {
-                    case .assistant: r = ManagerModel.hireAssistant(&s, personID: personID, companyID: companyID ?? 0, monthlyWage: monthlyWage, data: d)
-                    case .team(let key): r = ManagerModel.hireTeam(&s, companyID: companyID ?? 0, key: key, personID: personID, monthlyWage: monthlyWage, data: d)
-                    case .executive(let level): r = ManagerModel.hireExecutive(&s, level: level, personID: personID, monthlyWage: monthlyWage, chainID: chainID, city: city, data: d)
-                        if r == .ok, level == .ceo56 || level == .chainmgr, let cid = chainID { ChainLocations.fillManagers(&s, chainID: cid, data: d) }
-                    default: r = .refused
-                    }
-                    switch r {
+                case .assistant:
+                    switch ManagerModel.hireAssistant(&s, personID: personID, companyID: companyID ?? 0, monthlyWage: monthlyWage, data: d) {
                     case .ok: outcome = .hired
                     case .refused: outcome = .refused
                     case .taken: outcome = .taken

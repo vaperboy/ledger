@@ -81,7 +81,7 @@ final class FairRulesTests: XCTestCase {
         func run(weeks: Int) throws -> Double {
             let e = try fresh()
             var s = e.state
-            let big = s.rest["group"]?["big"].double ?? 0
+            let big = Delegation.ownerOnlyAbove(s, data: e.data)
             XCTAssertGreaterThan(big, 0)
             s.netWorthHistory = [big * 8]
             s.credit = 70

@@ -37,10 +37,6 @@ enum CompanyRunner {
     struct Reading { var short: String; var line: String; var nobody: Bool; var title: String; var why: String }
 
     static func of(_ co: Company, _ e: GameEngine) -> Reading {
-        if let boss = e.decisionChain(companyID: co.id).first {
-            let role: String = GameEngine.bossTitle(boss.kind, trade: e.tradeInfo(companyID: co.id)).lowercased()
-            return Reading(short: "Run by \(boss.name), \(role)", line: "Run by \(boss.name)", nobody: false, title: "", why: "")
-        }
         if co.status != .open { return Reading(short: "", line: "", nobody: false, title: "", why: "") }
         if let mid = co.managerID {
             let name: String = e.state.people[mid]?.name ?? "its manager"

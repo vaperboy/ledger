@@ -15,9 +15,6 @@ public enum ManagerModel {
         let fit: Double = type == bd.managerType ? 1 : type == "gen" ? 0.85 : (fitTable[type] ?? 0.6) * 0.9
         let mood = co.value(CompanyKey.mood).isNull ? 60 : co.num(CompanyKey.mood)
         var v = clamp(q * fit * (0.88 + 0.24 * mood / 100), 0.05, 1)
-        let coach = co.num("mdCoach")
-        if coach > 0 { v = min(1, v + coach) }
-        if !co.value("mgrLift").isNull { v = clamp(v * co.num("mgrLift"), 0.05, 1) }
         let drift = co.num("drift56")
         if drift > 0 { v *= 1 - drift }
         return clamp(v, 0.05, 1)

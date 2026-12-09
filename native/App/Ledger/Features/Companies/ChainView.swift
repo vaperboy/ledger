@@ -30,7 +30,6 @@ struct ChainView: View {
             ChainStoreComparison(engine: e, summary: sum, currency: cur, sort: $storeSort, pending: $pending)
         case .people:
             ChainStaffShortages(engine: e, chainID: sum.id)
-            ExecutivePosts(engine: e, chainID: sum.id)
             NavigationLink { ChainRulesScreen(chainID: sum.id) } label: {
                 MBRow(title: "Chain rules", subtitle: "Prices, pay and marketing for every store", chevron: true) {
                     MBIconView(.settings, size: 20, color: MB.brass).frame(width: 36, height: 36).mbWell()

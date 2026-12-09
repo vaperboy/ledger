@@ -40,9 +40,6 @@ extension ManagerModel {
         let country = co.map { w.country($0) } ?? w.countries[s.homeCountryCode]!
         return Currency(country: country, rates: w.rates).roundedStep(managerGoingRate(company: co, state: s, data: data) * assistantPayShare, about: 500)
     }
-    static func teamPayFactor(_ key: String) -> Double {
-        key == "ceo" ? 2.4 : key == "reg" ? 1.6 : teamRoles.first { $0.key == key }?.payFactor ?? 1
-    }
 
     @discardableResult
     public static func generateCandidate(company co: Company?, type: String, faces: Bool = true, state s: inout GameState, data: GameData) -> Person {

@@ -114,7 +114,7 @@ struct ManagerSheet: View {
                                    notice: notice.isNull ? nil : notice["w"].int, orders: orders, voice: voice, quality: e.managerQuality(companyID: id), score: score,
                                    wrongType: m.map { (p: Person) -> Bool in bd.map { p.str("mtype") != $0.managerType } ?? false } ?? false,
                                    digest: fresh.isEmpty ? reported : fresh, reportedWeek: fresh.isEmpty ? report?.week : nil,
-                                   advisory: e.boardIsAdvisory(companyID: id), fee: ManagerModel.searchFee(currency: cur), levelOpen: levelOpen)
+                                   advisory: !(e.boardKey(companyID: id).map { (k: String) -> Bool in e.boardIsActive(key: k) } ?? false), fee: ManagerModel.searchFee(currency: cur), levelOpen: levelOpen)
     }
 
     @ViewBuilder private var ordersPage: some View {
@@ -305,7 +305,7 @@ struct ManagerSheet: View {
                     if let w = s.reportedWeek { Text("Reported " + GameCalendar.dateString(week: w, dayOffset: 0)).mbText(.caption) }
                 }
                 if s.digest.isEmpty {
-                    Text(s.advisory ? "Nothing to report yet." : "Nothing to report yet.").mbText(.body, color: MB.inkSoft).padding(.top, MB.Space.s)
+                    Text("Nothing to report yet.").mbText(.body, color: MB.inkSoft).padding(.top, MB.Space.s)
                 } else {
                     ForEach(Array(s.digest.prefix(6).enumerated()), id: \.offset) { _, line in
                         MBRow(title: line, leading: { MBPortrait(face: s.face.map { MBArtKey.face($0) }, name: s.managerName, mood: nil, size: .xs, label: s.managerName) })

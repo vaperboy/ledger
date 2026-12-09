@@ -105,9 +105,8 @@ struct StoreInChainCard: View {
 
     @ViewBuilder private var placeLine: some View {
         if let pos = engine.branchParent(companyID: company.id) {
-            let gm: GroupManagement? = store.memo("groupMgmt") { (e: GameEngine) -> GroupManagement in e.groupManagement() }
             let place: String = pos.index == 1 ? "Head-office store of " + summary.name : "Branch \(pos.index) of \(pos.count) of " + summary.name
-            let runner: String = ChainWords.runnerName(gm, companyID: company.id)
+            let runner: String = ChainWords.runnerName(engine, companyID: company.id)
             let owner: String = ChainWords.lowered(ChainWords.ownerText(engine, companyID: company.id))
             Text(place + ", run by " + runner + ", " + owner)
                 .mbText(.caption, color: MB.inkSoft)

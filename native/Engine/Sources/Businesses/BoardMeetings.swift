@@ -93,8 +93,8 @@ extension ManagerModel {
 
     static func meetingKind(_ kind: String) -> String? {
         switch kind {
-        case "dividend", "open", "ceo": return kind
-        case "close", "shut": return "close"
+        case "dividend", "ceo": return kind
+        case "close": return "close"
         default: return nil
         }
     }
@@ -104,7 +104,7 @@ extension ManagerModel {
     public static func meetingStakes(_ s: GameState, _ d: BoardDecision) -> [Attendee] {
         guard let kind = meetingKind(d.kind), let co = s.company(d.companyID) else { return [] }
         let vote = boardVote(s, kind: kind, companyID: d.companyID, advisory: true)
-        guard !vote.directorsDecide, vote.owners.contains(where: { !$0.isYou }) else { return [] }
+        guard vote.owners.contains(where: { !$0.isYou }) else { return [] }
         let held = co.value(CompanyKey.shareholders).array
         return vote.owners.map { (l: VoteLine) -> Attendee in
             let match: JSONValue? = held.first(where: { $0["name"].string == l.name })
@@ -171,8 +171,7 @@ extension ManagerModel {
         case "dividend": return "dividend set"
         case "close": return "wound up"
         case "ceo": return "manager replaced"
-        case "open": return "location opening"
-        default: return "location closed"
+        default: return "done"
         }
     }
 

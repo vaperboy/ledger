@@ -92,7 +92,7 @@ enum MBBoardEvents {
         e.text = text
         e.companyID = m.companyID
         e.crest = MBEventKit.companyCrest(ctx, m.companyID)
-        e.alarm = MBAlarmContent(glyph: .boardTable, paragraph: text, ring: MBAlarmContent.Ring(fraction: 1.0, label: "24 hours to vote"), votes: votes(m, ctx))
+        e.alarm = MBAlarmContent(glyph: .boardTable, paragraph: text, ring: MBAlarmContent.Ring(fraction: 1.0, label: "24 hours to vote"))
         if isOpenQuestion(m) {
             e.choices = MBEventKit.choices(of: m, ctx)
         } else {
@@ -102,13 +102,6 @@ enum MBBoardEvents {
             ]
         }
         return e
-    }
-
-    private static func votes(_ m: Message, _ ctx: MBEventContext) -> [MBAlarmContent.Vote] {
-        let data = m.value("data")
-        guard let meeting = ctx.engine.boardMeetings(key: data["k"].string).first(where: { (x: ManagerModel.BoardMeeting) -> Bool in x.id == data["id"].int }),
-              !meeting.votes.isEmpty else { return [] }
-        return zip(meeting.options, meeting.tally).map { (p: (String, Int)) -> MBAlarmContent.Vote in MBAlarmContent.Vote(label: p.0, count: p.1) }
     }
 
     private static func meeting(_ m: Message, _ row: EventRow, tone: MBEvent.Tone, _ ctx: MBEventContext) -> MBEvent {

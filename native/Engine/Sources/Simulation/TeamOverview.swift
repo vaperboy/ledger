@@ -35,9 +35,6 @@ public struct TeamOverview: Sendable {
         public var employer: String = ""
         public var post: String = ""
         public var key: String = ""
-        public var hirerName: String? = nil
-        public var hirerTitle: String? = nil
-        public var hirerAuthority: Int = -1
     }
 
     public struct Member: Identifiable, Sendable {
@@ -59,7 +56,7 @@ public struct TeamOverview: Sendable {
     }
 
     public struct Issue: Identifiable, Sendable {
-        public enum Kind: String, Sendable { case decision, payroll, cash, vacancy, managerLeaving, managerWeak, staffSick, staffLeaving, tired, chainVacancy }
+        public enum Kind: String, Sendable { case decision, payroll, cash, vacancy, managerLeaving, managerWeak, staffSick, staffLeaving, tired }
         public var id: String
         public var kind: Kind
         public var companyID: Int?
@@ -74,7 +71,7 @@ public struct TeamOverview: Sendable {
     }
 
     public static let you = "You"
-    public static let escalations: Set<String> = ["prop", "org56", "cpx56"]
+    public static let escalations: Set<String> = ["prop", "cpx56"]
 
     public var companies: [CompanyLine]
     public var issues: [Issue]
@@ -85,17 +82,6 @@ public struct TeamOverview: Sendable {
 }
 
 public extension GameEngine {
-    static func bossTitle(_ kind: String, trade: Trade?) -> String {
-        switch kind {
-        case "mgr": return trade.map { ManagerModel.title($0) } ?? "Manager"
-        case "region": return "Regional manager"
-        case "chainmgr": return "Chain manager"
-        case "ceo56": return "Chain CEO"
-        case "mdir": return "Managing director"
-        default: return "Group managing director"
-        }
-    }
-
     static func authorityText(level: Int) -> String { (Budget(rawValue: min(2, max(0, level))) ?? .tight).text }
 
     func teamOverview() -> TeamOverview {
@@ -109,10 +95,8 @@ public extension GameEngine {
 
         for co in s.companies where co.status.isLive {
             let trade = data.catalog[co.type]
-            let bosses = ManagerModel.decisionChain(s, co, data: data)
-            let first = bosses.first
-            let runner = first?.name ?? TeamOverview.you
-            let delegated = first != nil
+            let runner = co.managerID.flatMap { s.people[$0]?.name } ?? TeamOverview.you
+            let delegated = co.managerID != nil
             let wages = state.staff(of: co).reduce(0) { $0 + $1.monthlyWage } + (co.managerID != nil ? state.managerWage(ofBusiness: co.id) : 0)
             let chainID = co.value(CompanyKey.chain).isNull ? nil : co.value(CompanyKey.chain).int
             var mine: [TeamOverview.Issue] = []
@@ -126,16 +110,15 @@ public extension GameEngine {
 
             let someoneRunsIt = (co.ownerHours > 0 || OwnerHours.crewRuns(co))
             if co.managerID == nil && !someoneRunsIt && co.status == .open && !state.staff(of: co).isEmpty {
-                add(.vacancy, "No one runs \(co.name)", bosses.isEmpty ? "You do not work there and it has no manager." : "No store manager; \(runner) oversees it from above.", bosses.isEmpty ? 3 : 2, by: TeamOverview.you)
+                add(.vacancy, "No one runs \(co.name)", "You do not work there and it has no manager.", 3, by: TeamOverview.you)
             }
             if co.managerID != nil {
-                let above = bosses.dropFirst().first?.name ?? TeamOverview.you
                 if !co.value(CompanyKey.managerNotice).isNull {
-                    add(.managerLeaving, "The manager of \(co.name) is leaving", "Hire a successor before the notice ends so they can hand over.", 3, by: above)
+                    add(.managerLeaving, "The manager of \(co.name) is leaving", "Hire a successor before the notice ends so they can hand over.", 3, by: TeamOverview.you)
                 } else {
                     let started = co.value(CompanyKey.managerStartWeek).isNull ? s.week : co.int(CompanyKey.managerStartWeek)
                     if s.week - started >= 13, let tr = trade, ManagerModel.quality(co, tr, people: s.people) < 0.35 {
-                        add(.managerWeak, "The manager of \(co.name) is struggling", "Results are weak after three months. Coach, replace or limit their authority.", 2, by: above)
+                        add(.managerWeak, "The manager of \(co.name) is struggling", "Results are weak after three months. Coach, replace or limit their authority.", 2, by: TeamOverview.you)
                     }
                 }
             }
@@ -150,19 +133,14 @@ public extension GameEngine {
             if tired > 0 { add(.tired, "\(tired) worn out at \(co.name)", "Long hours raise mistakes and resignations.", 1, by: staffBoss) }
 
             for m in s.inbox where m.status == "open" && m.companyID == co.id {
-                let escalated = TeamOverview.escalations.contains(m.actionID)
-                var detail = m.from
-                if escalated, let b = bosses.first(where: { $0.name == m.from }) {
-                    detail = "\(m.from), \(GameEngine.bossTitle(b.kind, trade: trade).lowercased()), \(GameEngine.authorityText(level: b.level))"
-                }
                 mine.append(.init(id: "decision-\(m.id)", kind: .decision, companyID: co.id, chainID: chainID, messageID: m.id,
-                                  title: m.title, detail: detail, severity: 3, handledBy: TeamOverview.you, beyondAuthority: escalated))
+                                  title: m.title, detail: m.from, severity: 3, handledBy: TeamOverview.you, beyondAuthority: TeamOverview.escalations.contains(m.actionID)))
             }
 
             let card = co.managerID == nil ? nil : Headquarters.review(s, companyID: co.id)
             if let card { cards.append(card) }
             let chainName: String? = chainID.flatMap { cid in chains.first { $0["id"].int == cid } }.map { $0["name"].string.isEmpty ? "Your chain" : $0["name"].string }
-            lines.append(.init(id: co.id, name: co.name, managedBy: runner, managerTitle: first.map { GameEngine.bossTitle($0.kind, trade: trade) },
+            lines.append(.init(id: co.id, name: co.name, managedBy: runner, managerTitle: co.managerID == nil ? nil : ManagerModel.managerTitle(co, data: data),
                                delegated: delegated, authority: co.managerID == nil ? -1 : ManagerModel.budget(of: co).rawValue,
                                staff: state.staff(of: co).count, monthlyWages: wages, chainID: chainID,
                                issues: mine.filter { $0.needsOwner }.count,
@@ -176,10 +154,8 @@ public extension GameEngine {
                 let title = trade.map { ManagerModel.title($0) } ?? "Manager"
                 if co.managerID == nil && !someoneRunsIt && !state.staff(of: co).isEmpty {
                     var v = TeamOverview.Vacancy(id: "mgr-\(co.id)", title: title, scope: "store", place: co.name,
-                                                 detail: bosses.isEmpty ? "No one runs it day to day." : "\(runner) oversees it from above, with no one on site.",
-                                                 companyID: co.id, chainID: chainID, needed: bosses.isEmpty, employer: co.name)
+                                                 detail: "No one runs it day to day.", companyID: co.id, chainID: chainID, needed: true, employer: co.name)
                     v.post = "mgr"
-                    if let a = HierarchyHiring.appointer(s, post: .storeManager(companyID: co.id), data: data) { v.hirerName = a.name; v.hirerTitle = a.title; v.hirerAuthority = a.level }
                     vacancies.append(v)
                 } else if co.managerID != nil && !co.value(CompanyKey.managerNotice).isNull {
                     var v = TeamOverview.Vacancy(id: "mgr-\(co.id)", title: title, scope: "store", place: co.name,
@@ -188,86 +164,10 @@ public extension GameEngine {
                     vacancies.append(v)
                 }
             }
-            for slot in ManagerModel.teamSlots(s, companyID: co.id, data: data) {
-                let scope = slot.key == "reg" ? "region" : "company"
-                if let pid = slot.personID, let p = s.people[pid] {
-                    members.append(.init(id: "slot-\(co.id)-\(slot.id)", name: p.name, role: slot.title, scope: scope, employer: co.name,
-                                         monthlyWage: slot.monthlyWage, companyID: co.id, chainID: chainID, personID: pid))
-                } else {
-                    var v = TeamOverview.Vacancy(id: "slot-\(co.id)-\(slot.id)", title: slot.title, scope: scope, place: co.name, detail: slot.detail,
-                                                 companyID: co.id, chainID: chainID, needed: false, employer: co.name)
-                    v.post = "team"; v.key = slot.key
-                    vacancies.append(v)
-                }
-            }
-        }
-
-        let regs = ManagerModel.regionals(s)
-        for ch in chains {
-            let id = ch["id"].int
-            let stores = s.companies.filter { $0.status.isLive && !$0.value("chain").isNull && $0.value("chain").int == id }
-            guard !stores.isEmpty else { continue }
-            let name = ch["name"].string.isEmpty ? "Your chain" : ch["name"].string
-            let hasChainManager = regs.contains { $0["scope"].string == "chain:\(id)" }
-            let hasCEO = !ch["ceo56"].isNull && s.people[ch["ceo56"]["npc"].int] != nil
-            let short = stores.count >= 5 && !hasChainManager && ch["ceo56"].isNull
-            if short {
-                issues.append(.init(id: "chainVacancy-\(id)", kind: .chainVacancy, companyID: stores.first?.id, chainID: id, messageID: nil,
-                                    title: "\(name) has \(stores.count) stores and no chain manager", detail: "Every store reports straight to you.", severity: 1, handledBy: TeamOverview.you))
-            }
-            if hasCEO, let p = s.people[ch["ceo56"]["npc"].int] {
-                members.append(.init(id: "cc\(id)", name: p.name, role: "Chain CEO", scope: "chain", employer: name, monthlyWage: ch["ceo56"]["wage"].double,
-                                     companyID: stores.first?.id, chainID: id, personID: p.id))
-            }
-            for r in regs where r["scope"].string == "chain:\(id)" || r["scope"].string.hasPrefix("chain:\(id):") {
-                guard let p = s.people[r["npc"].int] else { continue }
-                let isRegion = r["scope"].string.split(separator: ":").count >= 3
-                members.append(.init(id: "rm\(r["id"].int)", name: p.name, role: isRegion ? "Regional manager" : "Chain manager", scope: isRegion ? "region" : "chain",
-                                     employer: name, monthlyWage: r["wage"].double, companyID: stores.first?.id, chainID: id, personID: p.id))
-            }
-            if !hasChainManager && stores.count >= 2 {
-                var v = TeamOverview.Vacancy(id: "chainmgr-\(id)", title: "Chain manager", scope: "chain", place: name,
-                                             detail: "Oversees the \(stores.count) stores so the store managers do not all report to you.",
-                                             companyID: stores.first?.id, chainID: id, needed: short, employer: name)
-                v.post = "chainmgr"
-                if let a = HierarchyHiring.appointer(s, post: .chainManager(chainID: id), data: data) { v.hirerName = a.name; v.hirerTitle = a.title; v.hirerAuthority = a.level }
-                vacancies.append(v)
-            }
-            if !hasCEO && stores.count >= 5 {
-                var v = TeamOverview.Vacancy(id: "ceo56-\(id)", title: "Chain CEO", scope: "chain", place: name, detail: "Runs the whole chain above the chain and store managers.",
-                                             companyID: stores.first?.id, chainID: id, needed: false, employer: name)
-                v.post = "ceo56"
-                vacancies.append(v)
-            }
-            let byCity = Dictionary(grouping: stores.filter { $0.status == .open }, by: { $0.cityID })
-            for city in byCity.keys.sorted() where (byCity[city]?.count ?? 0) >= HierarchyHiring.regionalMinStores && !regs.contains(where: { $0["scope"].string == "chain:\(id):\(city)" }) {
-                let place = ManagerModel.cityName(s, city, data)
-                var v = TeamOverview.Vacancy(id: "region-\(id)-\(city)", title: "Regional manager", scope: "region", place: "\(name), \(place)",
-                                             detail: "Runs the \(byCity[city]?.count ?? 0) stores in \(place) and hires their managers.", companyID: byCity[city]?.first?.id, chainID: id, needed: false, employer: name)
-                v.post = "region"; v.key = city
-                if let a = HierarchyHiring.appointer(s, post: .regional(chainID: id, cityID: city), data: data) { v.hirerName = a.name; v.hirerTitle = a.title; v.hirerAuthority = a.level }
-                vacancies.append(v)
-            }
         }
 
         let established = Headquarters.established(s)
         let groupEmployer = Headquarters.employerName(s, data)
-        let md = s.rest[StateKey.groupOrganisation]?["md"] ?? .null
-        if !md.isNull, let p = s.people[md["npc"].int] {
-            members.append(.init(id: "md", name: p.name, role: "Group managing director", scope: "group", employer: groupEmployer, monthlyWage: md["wage"].double, companyID: nil, chainID: nil, personID: p.id))
-        } else if established && s.companies.filter({ $0.status.isLive }).count >= 2 {
-            var v = TeamOverview.Vacancy(id: "md", title: "Group managing director", scope: "group", place: "Your group office",
-                                         detail: "Runs the group under you; deals above the limit you set still come to you.", companyID: nil, chainID: nil, needed: false, employer: groupEmployer)
-            v.post = "md"
-            vacancies.append(v)
-        }
-        if let c = s.rest[StateKey.groupLeadership]?["ceo"], !c.isNull, let p = s.people[c["npc"].int] {
-            members.append(.init(id: "gceo", name: p.name, role: "Group CEO", scope: "group", employer: groupEmployer, monthlyWage: c["wage"].double, companyID: nil, chainID: nil, personID: p.id))
-        }
-        for r in regs where r["payCo"].isNull {
-            guard let p = s.people[r["npc"].int] else { continue }
-            members.append(.init(id: "rm\(r["id"].int)", name: p.name, role: "Regional manager", scope: "region", employer: groupEmployer, monthlyWage: r["wage"].double, companyID: nil, chainID: nil, personID: p.id))
-        }
         if established {
             let roles = Headquarters.roles(data)
             for x in Headquarters.staff(s) where s.people[x["id"].int] != nil {

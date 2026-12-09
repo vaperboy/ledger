@@ -88,24 +88,6 @@ final class CoOwnershipTests: XCTestCase {
         XCTAssertTrue(room.youRun)
         XCTAssertEqual(room.members.filter { $0.isChair }.count, 1)
         XCTAssertEqual(room.members.first { $0.isChair }?.name, "T")
-        XCTAssertEqual(room.capacity, 5)
-        XCTAssertEqual(room.empty, 5, "nobody sits yet")
         XCTAssertEqual(room.members.map { $0.name }, ["T"], "a 10% holder has no seat yet")
-        XCTAssertEqual(room.invitees.map { $0.name }, ["Ann"], "10% is short of the 20% a seat needs")
-    }
-
-    func testAHolderBelowTheSeatLineIsInvitedNotSeated() throws {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 5)
-        var id = 0
-        e.update { s, d, c in
-            Ledger.move(&s, 900_000_000, why: "funds")
-            if case .success(let i) = CompanySetup.create(&s, tradeID: "cafe", cityID: s.player.cityID, data: d, context: c) { id = i }
-            let i = s.companyIndex(id)!
-            CapTable.issue(&s, i, newShares: CapTable.sharesForPercent(15, total: CapTable.table(s.companies[i]).total), to: "Ann", paid: 1000)
-        }
-        let key = ManagerModel.boardKey(e.state, e.state.company(id)!)
-        let room = CoOwnership.room(e.state, key: key)
-        XCTAssertEqual(room.invitees.map { $0.name }, ["Ann"])
-        XCTAssertFalse(room.members.contains { $0.name == "Ann" })
     }
 }

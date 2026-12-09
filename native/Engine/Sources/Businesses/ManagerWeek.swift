@@ -44,7 +44,6 @@ extension ManagerModel {
         staffWork(&s, ci, bd, n, q, data: data, revenue: rev)
         PremisesProposals.managerWeek(&s, ci, n, data: data)
         ManagerStore.week(&s, ci, manager: n, quality: q, bd, utilisation: util, data: data)
-        ManagerHeads.week(&s, ci, bd, manager: n, quality: q, utilisation: util, demand: D, capacity: cap, data: data)
         ManagerVoice.digestWeek(&s, companyIndex: ci, manager: n, bd: bd, utilisation: util)
         guard s.week % 3 == 0, s.companies[ci].value(CompanyKey.flags)["mgrCool"].double <= 0 else { return }
         if let dp = decideProposal(s, ci, bd, data: data, quality: q, utilisation: util, demand: D, capacity: cap) { propose(&s, ci, dp, n, q, data: data) }
@@ -77,8 +76,6 @@ extension ManagerModel {
             }
         }
         guard s.week % 4 == 0 else { return }
-        let rv = ManagerHeads.reviewer(s, co, manager: n)
-        let rq = ManagerHeads.reviewQuality(s, co, manager: q)
         let salesRoles = data.catalog.tables.salesRoles
         for m in s[staffAt: ci] {
             guard let nn = s.people[m.id] else { continue }
@@ -91,7 +88,7 @@ extension ManagerModel {
                StaffTalks.wantsFixedSalary(nn), actsAlone {
                 StaffTalks.setFixedPay(&s, companyIndex: ci, staffID: m.id, data: data)
                 if let k = s[staffAt: ci].firstIndex(where: { $0.id == m.id }) { var st = s[staffAt: ci]; st[k].happyUntilWeek = max(st[k].happyUntilWeek, s.week + 26); s[staffAt: ci] = st }
-                s.note("\(rv.name) moved \(nn.name) to a fixed salary at \(co.name).", tone: "n", companyID: co.id)
+                s.note("\(n.name) moved \(nn.name) to a fixed salary at \(co.name).", tone: "n", companyID: co.id)
             }
             let paid = m.monthlyWage + StaffPerks.worthMonthly(co, m, currency: cur)
             let why: String? = m.noticeWeeks > 0 ? "has handed in notice" : (mk0 > paid * 1.25 ? "is paid far below market and may leave"
@@ -101,18 +98,18 @@ extension ManagerModel {
             let askW = m.raw["askW"].flatMap { $0.isNull ? nil : $0.int }
             guard let reason = why, yearOn || mk0 > paid * 1.03, askW == nil || askW == 0 || s.week - askW! >= 12 else { continue }
             let felt = StaffTalks.raiseNeeded(role: m.role, tables: data.catalog.tables)
-            let target = yearOn && mk0 <= m.monthlyWage * (1 + felt) ? cur.roundedStep(m.monthlyWage * (1 + felt + (1 - rq) * 0.01), about: 100)
-                : max(m.monthlyWage + 100, cur.roundedStep(m.monthlyWage + (mk0 - m.monthlyWage) * (1 - 0.55 * rq), about: 100))
+            let target = yearOn && mk0 <= m.monthlyWage * (1 + felt) ? cur.roundedStep(m.monthlyWage * (1 + felt + (1 - q) * 0.01), about: 100)
+                : max(m.monthlyWage + 100, cur.roundedStep(m.monthlyWage + (mk0 - m.monthlyWage) * (1 - 0.55 * q), about: 100))
             let d = target - m.monthlyWage
             if ContractTalk.managerMayDecide(co, extraMonthly: d, s, data: data) {
                 let had = m.noticeWeeks > 0
                 StaffTalks.raise(&s, companyIndex: ci, staffID: m.id, percent: target / m.monthlyWage - 1, data: data)
                 if had { s.note("\(nn.name) withdrew the notice after the raise.", tone: "good", companyID: co.id) }
-                s.note("\(rv.name) raised \(nn.name)'s pay at \(co.name) to \(cur.display(target)).", tone: "n", companyID: co.id)
+                s.note("\(n.name) raised \(nn.name)'s pay at \(co.name) to \(cur.display(target)).", tone: "n", companyID: co.id)
             } else if let k = s[staffAt: ci].firstIndex(where: { $0.id == m.id }) {
                 var st = s[staffAt: ci]; st[k].set("askW", s.week); s[staffAt: ci] = st
                 let roleName = data.catalog.tables.roles[m.role]?.name ?? m.role
-                s.addMessage(kind: "ask", from: rv.name, title: "Pay review: \(nn.name) at \(co.name)",
+                s.addMessage(kind: "ask", from: n.name, title: "Pay review: \(nn.name) at \(co.name)",
                              body: "\(nn.name) (\(roleName)) \(reason). I negotiated it down to \(cur.display(target)) per month (+\(cur.display(d))).",
                              companyID: co.id, tone: "n", status: "open",
                              options: [.option("Approve", "+\(cur.display(d))/month"), .option("Not now", "May leave")],
@@ -128,7 +125,7 @@ extension ManagerModel {
         guard cap > 0, util > 0 else { return nil }
         let sense = 1 + (HashedRandom.first("sense:\(co.id):\(s.week)") - 0.5) * 0.5 * (1 - q)
         let cur = World(state: s, data: data).currency(co)
-        if D * sense > cap * 1.12 && util > 0.9, ManagerHeads.head(s, co, "ops") == nil, let p = bottleneckProposal(s, co, bd, data: data) { return p }
+        if D * sense > cap * 1.12 && util > 0.9, let p = bottleneckProposal(s, co, bd, data: data) { return p }
         if util < 0.5 && s.staff(of: co).count > 2 && s.cash > 0 && D < cap * 0.62 { return Proposal(kind: "cut") }
         let wk = weekCost(s, co, data: data)
         if co.awareness < 26 && s.cash > wk * 6 { return Proposal(kind: "ad", cost: cur.scaledPrice(2500)) }
@@ -161,14 +158,12 @@ extension ManagerModel {
             ManagerVoice.record(&s, companyIndex: ci, "\(dp.kind == "veh" ? "Added a vehicle" : dp.kind == "space" ? "Took more space" : "Bought equipment") within the budget because customers were being turned away.")
             return
         }
-        var view = ""
-        if hierarchyDecide(&s, ci, dp, n, affordable: affordable, view: &view, data: data) { return }
         let title: String, body: String, opts: [JSONValue]
         switch dp.kind {
         case "eq", "veh", "space":
             let eqName = data.catalog[co.type]?.equipment.first { $0.id == dp.id }?.name ?? "equipment"
             title = dp.kind == "eq" ? "Buy \(eqName) for \(co.name)" : dp.kind == "veh" ? "Add a vehicle at \(co.name)" : "Expand the premises of \(co.name)"
-            body = ManagerVoice.say(&s, companyIndex: ci, manager: n, bd: bd, situation: .equip, vars: ["role": dp.kind == "space" ? "space" : eqName.lowercased(), "util": utilText, "cost": cur.display(dp.cost)]) + (view.isEmpty ? "" : " " + view)
+            body = ManagerVoice.say(&s, companyIndex: ci, manager: n, bd: bd, situation: .equip, vars: ["role": dp.kind == "space" ? "space" : eqName.lowercased(), "util": utilText, "cost": cur.display(dp.cost)])
             opts = [.option("Approve", "About \(cur.display(dp.cost))"), .option("Decline")]
         case "cut":
             title = "Reduce staffing at \(co.name)"; body = ManagerVoice.say(&s, companyIndex: ci, manager: n, bd: bd, situation: .cut, vars: ["util": utilText])

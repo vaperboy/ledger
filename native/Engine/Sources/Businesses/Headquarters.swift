@@ -39,9 +39,7 @@ public enum Headquarters {
     public static func established(_ s: GameState) -> Bool {
         let o = office(s)
         if o.isNull { return false }
-        if !o["set"].isNull || o["tier"].string != "home" || !s.headOfficeStaff().isEmpty { return true }
-        let md = s.rest[StateKey.groupOrganisation]?["md"] ?? .null
-        return !md.isNull && s.people[md["npc"].int] != nil
+        return !o["set"].isNull || o["tier"].string != "home" || !s.headOfficeStaff().isEmpty
     }
 
     public static func monthlyCost(_ s: GameState, _ data: GameData) -> Double {
@@ -77,7 +75,7 @@ public enum Headquarters {
     }
 
     public static func desksUsed(_ s: GameState) -> Int {
-        staff(s).count + ManagerModel.regionals(s).filter { $0["payCo"].isNull }.count + ((s.rest[StateKey.groupLeadership]?["ceo"].isNull ?? true) ? 0 : 1)
+        staff(s).count
     }
 
     public enum RentResult: Equatable, Sendable { case ok, bad, desks, notEnoughCash }
@@ -201,7 +199,6 @@ public enum Headquarters {
         guard s.headOfficeStaff().contains(where: { $0.id == personID }) else { return false }
         if var n = s.people[personID] { n.employerID = 0; s.people[personID] = n }
         s.endContract(ofPerson: personID)
-        ManagerModel.removeSeat(&s, personID: personID)
         return true
     }
 

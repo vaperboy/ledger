@@ -51,12 +51,6 @@ struct BoardView: View {
 }
 
 struct BoardAgendaSummary: ScreenSummary {
-    struct EmergencyLine: Equatable, Identifiable, Sendable {
-        var key: String
-        var meeting: ManagerModel.BoardMeeting
-        var id: String { key + ":\(meeting.id)" }
-    }
-
     struct KeyedJob: Equatable, Identifiable, Sendable {
         var key: String
         var job: ManagerModel.FollowUp
@@ -64,20 +58,16 @@ struct BoardAgendaSummary: ScreenSummary {
     }
 
     var points: [ManagerModel.BoardDecision]
-    var emergencies: [EmergencyLine]
     var jobs: [KeyedJob]
     var agendaCount: Int
 
     static func make(_ e: GameEngine, keys: [String]) -> BoardAgendaSummary {
         let list: [ManagerModel.BoardDecision] = keys.flatMap { (k: String) -> [ManagerModel.BoardDecision] in e.boardDecisionList(key: k) }
         let sorted: [ManagerModel.BoardDecision] = list.filter { $0.recommends } + list.filter { !$0.recommends }
-        let emergencies: [EmergencyLine] = keys.flatMap { (k: String) -> [EmergencyLine] in
-            e.boardMeetings(key: k).filter { $0.isOpen && $0.isEmergency }.map { (m: ManagerModel.BoardMeeting) -> EmergencyLine in EmergencyLine(key: k, meeting: m) }
-        }
         let jobs: [KeyedJob] = keys.flatMap { (k: String) -> [KeyedJob] in
             e.boardFollowUps(key: k).filter { $0.status.isEmpty }.map { (f: ManagerModel.FollowUp) -> KeyedJob in KeyedJob(key: k, job: f) }
         }
-        return BoardAgendaSummary(points: sorted, emergencies: emergencies, jobs: jobs, agendaCount: e.boardMeetingAgenda(keys: keys).count)
+        return BoardAgendaSummary(points: sorted, jobs: jobs, agendaCount: e.boardMeetingAgenda(keys: keys).count)
     }
 }
 
@@ -86,11 +76,10 @@ struct BoardDecisions: View {
     var engine: GameEngine
     var keys: [String]
     @Binding var meetingOpen: Bool
-    @State private var pending: PendingAction?
 
     var body: some View {
         if let s = store.summary("boardAgenda." + keys.joined(separator: ","), { (e: GameEngine) -> BoardAgendaSummary in BoardAgendaSummary.make(e, keys: keys) }) {
-            let n: Int = s.points.count + s.emergencies.count
+            let n: Int = s.points.count
             VStack(alignment: .leading, spacing: MB.Space.m) {
                 HStack(spacing: MB.Space.s) {
                     Text("To decide").mbText(.cardTitle, color: MB.ink)
@@ -100,12 +89,10 @@ struct BoardDecisions: View {
                 if n == 0 {
                     Text("Nothing waits for the board.").mbText(.caption, color: MB.inkSoft)
                 }
-                ForEach(s.emergencies) { (line: BoardAgendaSummary.EmergencyLine) in emergency(line) }
                 ForEach(s.points) { (d: ManagerModel.BoardDecision) in decisionCard(d) }
                 callMeeting(s.agendaCount)
                 if !s.jobs.isEmpty { followUps(s.jobs) }
             }
-            .mbConfirm($pending)
         }
     }
 
@@ -155,47 +142,6 @@ struct BoardDecisions: View {
                 Text(label).mbText(.caption, color: MB.inkFaint).frame(width: 92, alignment: .leading)
                 Text(value).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
             }
-        }
-    }
-
-    private func emergency(_ line: BoardAgendaSummary.EmergencyLine) -> some View {
-        let m: ManagerModel.BoardMeeting = line.meeting
-        return VStack(alignment: .leading, spacing: MB.Space.m) {
-            HStack(alignment: .top, spacing: MB.Space.m) {
-                MBIconView(.warning, size: MB.Icon.m, color: MB.caution)
-                    .frame(width: 36, height: 36)
-                    .mbWell(radius: 18)
-                VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                    Text(m.title).mbText(.name, color: MB.ink).fixedSize(horizontal: false, vertical: true)
-                    Text(GameCalendar.dateString(week: m.week)).mbText(.caption, color: MB.inkSoft)
-                    if !m.why.isEmpty { Text(m.why).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true) }
-                }
-            }
-            HStack(spacing: MB.Space.s) {
-                ForEach(Array(m.options.enumerated()), id: \.offset) { (choice: (offset: Int, element: String)) in
-                    MBChip(title: choice.element) { pick(line, choice.offset, choice.element) }
-                        .accessibilityIdentifier("board-emergency-\(choice.offset)")
-                }
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.leading, MB.Space.s)
-        .overlay(alignment: .leading) {
-            Rectangle().fill(MB.caution).frame(width: 2)
-        }
-        .mbCard()
-    }
-
-    private func pick(_ line: BoardAgendaSummary.EmergencyLine, _ i: Int, _ o: String) {
-        let k: String = line.key
-        let meetingID: Int = line.meeting.id
-        let message: String = "Decide: \(o)?"
-        pending = PendingAction(title: message, message: message, button: "Hold to decide", destructive: true) {
-            let r: String? = store.act { $0.pickEmergency(key: k, meetingID: meetingID, option: i) } ?? nil
-            let said: String = r == "hire" ? "Decided. Pick a new manager in the company's Team." : "Decided: \(o)."
-            MBHaptics.play(.sealThud)
-            MBSound.play(.stamp)
-            store.show(said, tone: "good")
         }
     }
 

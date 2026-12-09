@@ -116,7 +116,7 @@ public enum StaffRoutine {
     }
 
     static func quitChance(odds: Double, company co: Company, member m: StaffMember) -> Double {
-        odds * StaffPerks.quitFactor(co, m) * (1 - 0.13 * co.value(CompanyKey.teamHeads)["hr"].double)
+        odds * StaffPerks.quitFactor(co, m)
     }
 
     static func applyExtras(_ s: inout GameState, companyIndex i: Int, _ list: [StaffExtras.Outcome], currency cur: Currency) {

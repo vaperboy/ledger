@@ -53,11 +53,6 @@ public enum ManagerTargets {
     static func now3(_ co: Company, _ k: String) -> Double { k == "rating" ? Reviews.rating(co) : k == "util" ? utilNow(co) : co.awareness }
 
     public static func setter(_ s: GameState, _ co: Company, data: GameData) -> Setter {
-        if co.managerID != nil, let up = ManagerModel.decisionChain(s, co, data: data).first(where: { $0.kind != "mgr" }), let n = s.people[up.personID] {
-            let sales = n.value("stats")["sales"].double
-            let skill = sales != 0 ? sales : (n.num("skill") != 0 ? n.num("skill") : 55)
-            return Setter(kind: up.kind, name: up.name, title: ManagerModel.titleFor(co, kind: up.kind, data: data, state: s), quality: clamp(skill / 100, 0.2, 1))
-        }
         return Setter(kind: "you", name: "You", title: "Owner", quality: 1)
     }
 

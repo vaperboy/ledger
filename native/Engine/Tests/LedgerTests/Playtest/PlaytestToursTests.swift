@@ -323,8 +323,8 @@ final class PlaytestToursTests: XCTestCase {
         var filled = 0
         for v in needed {
             guard let route = e.vacancyRoute(v), let cands = e.searchVacancy(v), let p = cands.first else { continue }
-            let ask = e.hearTheirAsk(post: route.post, companyID: route.companyID, chainID: route.chainID, personID: p.id) ?? 5000
-            if e.hireOffer(post: route.post, companyID: route.companyID, chainID: route.chainID, city: route.city, personID: p.id, monthlyWage: ask * 1.1) == .hired { filled += 1 }
+            let ask = e.hearTheirAsk(post: route.post, companyID: route.companyID, personID: p.id) ?? 5000
+            if e.hireOffer(post: route.post, companyID: route.companyID, personID: p.id, monthlyWage: ask * 1.1) == .hired { filled += 1 }
         }
         ex(needed.isEmpty || filled > 0, "at least one needed vacancy (\(needed.count)) can be filled by the owner", sev: 1)
         weeks(&e, 16)

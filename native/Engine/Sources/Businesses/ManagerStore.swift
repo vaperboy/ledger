@@ -21,11 +21,11 @@ enum ManagerStore {
         }
         let co = s.companies[ci]
         guard ManagerModel.budget(of: co).actsAlone, (s.week + co.id) % reviewWeeks == 0 else { return }
-        pricing(&s, ci, by: ManagerHeads.actor(s, co, "mkt", manager: n).tag, data: data)
-        marketing(&s, ci, by: ManagerHeads.actor(s, co, "sales", manager: n).tag, bd, utilisation: util, data: data)
+        pricing(&s, ci, data: data)
+        marketing(&s, ci, bd, utilisation: util, data: data)
     }
 
-    static func pricing(_ s: inout GameState, _ ci: Int, by tag: String, data: GameData) {
+    static func pricing(_ s: inout GameState, _ ci: Int, data: GameData) {
         let co = s.companies[ci]
         guard case .manager = SalesItems.priceSetter(s, co) else { return }
         let dir = ManagerModel.direction(of: co)
@@ -40,8 +40,8 @@ enum ManagerStore {
             if next > now { raised.append(row.name) } else { lowered.append(row.name) }
         }
         let why = dir?.priceReason ?? "to stay at the market price"
-        if !raised.isEmpty { ManagerVoice.record(&s, companyIndex: ci, "Raised the price of \(list(raised)) one step \(why)\(tag).") }
-        if !lowered.isEmpty { ManagerVoice.record(&s, companyIndex: ci, "Lowered the price of \(list(lowered)) one step \(why)\(tag).") }
+        if !raised.isEmpty { ManagerVoice.record(&s, companyIndex: ci, "Raised the price of \(list(raised)) one step \(why).") }
+        if !lowered.isEmpty { ManagerVoice.record(&s, companyIndex: ci, "Lowered the price of \(list(lowered)) one step \(why).") }
     }
 
     static func list(_ names: [String]) -> String {
@@ -53,7 +53,7 @@ enum ManagerStore {
     }
     static func marketingShare(_ co: Company) -> Double { ManagerModel.direction(of: co)?.marketingShare ?? ManagerModel.Direction.steadyMarketingShare }
 
-    static func marketing(_ s: inout GameState, _ ci: Int, by tag: String, _ bd: Trade, utilisation util: Double, data: GameData) {
+    static func marketing(_ s: inout GameState, _ ci: Int, _ bd: Trade, utilisation util: Double, data: GameData) {
         let co = s.companies[ci]
         let ch = bd.audience > 0.5 ? "google" : "meta"
         guard FranchiseStandards.campaignRefusal(co, channel: ch) == nil, !Marketing.runByChain(co, channel: ch, state: s) else { return }
@@ -69,10 +69,10 @@ enum ManagerStore {
             guard Double(s.week) >= (mkt[ch]["lock"].isNull ? 0 : mkt[ch]["lock"].double) else { return }
             if let lower = steps.last(where: { $0 <= room }) {
                 mkt[ch]["b"] = .number(lower)
-                ManagerVoice.record(&s, companyIndex: ci, "Cut \(name) ads to \(cur.display(lower)) a week to stay under \(share)% of revenue\(tag).")
+                ManagerVoice.record(&s, companyIndex: ci, "Cut \(name) ads to \(cur.display(lower)) a week to stay under \(share)% of revenue.")
             } else {
                 mkt = Marketing.removing(mkt, ch)
-                ManagerVoice.record(&s, companyIndex: ci, "Stopped the \(name) ads to stay under \(share)% of revenue\(tag).")
+                ManagerVoice.record(&s, companyIndex: ci, "Stopped the \(name) ads to stay under \(share)% of revenue.")
             }
             s.companies[ci].set(CompanyKey.marketing, mkt)
             return
@@ -81,6 +81,6 @@ enum ManagerStore {
         guard co.awareness < awarenessGoal(co), util < 0.95, s.cash > ManagerModel.weekCost(s, co, data: data) * 6, let next = steps.first(where: { $0 > now }), next <= room, next <= top else { return }
         if mkt[ch].isNull { mkt[ch] = .object(["b": .number(next), "since": .number(Double(s.week)), "lock": .number(Double(s.week + 4))]) } else { mkt[ch]["b"] = .number(next) }
         s.companies[ci].set(CompanyKey.marketing, mkt)
-        ManagerVoice.record(&s, companyIndex: ci, "\(now > 0 ? "Raised" : "Started") \(name) ads\(now > 0 ? " to" : " at") \(cur.display(next)) a week because only \(Int(co.awareness))% of people know us and the ceiling is \(share)% of revenue\(tag).")
+        ManagerVoice.record(&s, companyIndex: ci, "\(now > 0 ? "Raised" : "Started") \(name) ads\(now > 0 ? " to" : " at") \(cur.display(next)) a week because only \(Int(co.awareness))% of people know us and the ceiling is \(share)% of revenue.")
     }
 }

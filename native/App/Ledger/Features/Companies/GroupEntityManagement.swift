@@ -55,7 +55,6 @@ struct GroupEntityManagement: View {
                     .accessibilityIdentifier("management-delegation")
             }
             CompanyManagement(engine: engine, company: co, showAll: true)
-            CompanyTeamRoster(engine: engine, company: co)
             hireRow(co)
             openPosts(co)
         }
@@ -93,10 +92,9 @@ struct GroupDelegationSummary: ScreenSummary {
     var sentences: [Int: String]
 
     static func make(_ e: GameEngine) -> GroupDelegationSummary {
-        let lines: [GroupManagement.Line] = e.groupManagement().lines
         var out: [Int: String] = [:]
         for d in e.delegationLines() {
-            let runner: String? = lines.first(where: { (l: GroupManagement.Line) -> Bool in l.id == d.id })?.runner?.name
+            let runner: String? = e.state.company(d.id)?.managerID.flatMap { (id: Int) -> String? in e.state.people[id]?.name }
             func who(_ role: String) -> String {
                 switch role {
                 case "Manager": return runner ?? "the manager"

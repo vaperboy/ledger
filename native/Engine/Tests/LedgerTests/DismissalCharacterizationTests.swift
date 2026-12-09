@@ -124,20 +124,4 @@ final class DismissalCharacterizationTests: XCTestCase {
         XCTAssertEqual(e.state.people[sid]?.employerID ?? 0, 0)
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
     }
-
-    func testTeamSlotReleaseIsAMonthOfPay() throws {
-        var (e, id) = try cafe()
-        let cands = try XCTUnwrap(e.searchManagers(companyID: id))
-        e.update { s, _, _ in
-            let i = s.companyIndex(id)!
-            s.companies[i].set("team", .object(["ceo": .object(["npc": .number(Double(cands[2].id)), "wage": .number(500_000)]), "heads": .object([:])]))
-            var p = s.people[cands[2].id]!; p.employerID = id; s.people[p.id] = p
-        }
-        let social = World(state: e.state, data: e.data).country(try XCTUnwrap(e.state.company(id))).employerOnCost(monthlyWage: 500_000)
-        let before = cash(e, id)
-        XCTAssertTrue(e.releaseTeam(companyID: id, key: "ceo"))
-        XCTAssertEqual(before - cash(e, id), 500_000 * (1 + social), accuracy: 2)
-        XCTAssertTrue(labels(e, id).contains { $0.hasPrefix("Severance: ") })
-        XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
-    }
 }

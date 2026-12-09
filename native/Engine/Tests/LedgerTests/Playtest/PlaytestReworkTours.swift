@@ -58,14 +58,6 @@ final class PlaytestReworkTours: XCTestCase {
         return p.id
     }
 
-    @discardableResult
-    func hireHead(_ e: inout GameEngine, _ id: Int, _ key: String) -> Int? {
-        guard let c = e.searchTeam(companyID: id, key: key), let p = c.first else { find(3, "team search \(key) empty"); return nil }
-        let r = e.hireTeam(companyID: id, key: key, personID: p.id, monthlyWage: p.askingMonthlyWage * 1.3)
-        if r != .ok { find(3, "hireTeam \(key) refused: \(r)"); return nil }
-        return p.id
-    }
-
     func coOwn(_ e: inout GameEngine, _ id: Int, owner pct: Double) {
         e.update { s, _, _ in
             guard let i = s.companyIndex(id) else { return }
@@ -149,14 +141,12 @@ final class PlaytestReworkTours: XCTestCase {
     func testOwnerMeetings() throws {
         tour = "OwnerMeetings"
         var (e, id) = try fixture(manager: true, accountant: true, weeks: 12)
-        for k in ["fin", "sales", "hr", "ops"] { hireHead(&e, id, k) }
         run(&e, weeks: 2)
         let who = e.ownerCounterparts(companyID: id)
         let positions = Set(who.map { $0.position })
-        ex(positions.contains("ceo"), "a hired manager shows as the CEO counterpart")
-        for k in ["fin", "sales", "hr", "ops"] where !positions.contains(k) { find(2, "hired \(k) head is not a meeting counterpart") }
-        for c in who where c.position != "ceo" { ex(e.ownerTopics(companyID: id, personID: c.id).isEmpty, "\(c.position) holds no talk of their own") }
-        guard let ceo = who.first(where: { $0.position == "ceo" }), let sc = e.ownerScene(companyID: id, personID: ceo.id, topic: "review") else { return find(1, "the CEO has no review scene") }
+        ex(positions == ["manager"], "the manager is the only counterpart")
+        for c in who where c.position != "manager" { ex(e.ownerTopics(companyID: id, personID: c.id).isEmpty, "\(c.position) holds no talk of their own") }
+        guard let ceo = who.first(where: { $0.position == "manager" }), let sc = e.ownerScene(companyID: id, personID: ceo.id, topic: "review") else { return find(1, "the CEO has no review scene") }
         ex(!sc.lines.isEmpty, "the review has lines")
         for l in sc.lines where l.isEmpty || l.contains("{") || l.contains("NaN") || l.contains("inf ") || l.contains("nil") || l.contains("Optional") { find(2, "review has unclean text", l) }
         ex(sc.choices.allSatisfy { !$0.preview.isEmpty && !$0.label.isEmpty }, "review choices show a preview")
@@ -181,27 +171,6 @@ final class PlaytestReworkTours: XCTestCase {
         ex(e.ownerTopics(companyID: id, personID: ceo.id).allSatisfy { $0.waitWeeks == 0 }, "the review opens again after \(OwnerMeetings.cooldownWeeks) weeks")
         ex(e.ownerChoose(companyID: id, personID: 999_999, topic: "review", choice: "dir:lean") == nil, "a person who is not at the company cannot be met")
         saves(e, "after meetings")
-    }
-
-    func testSoleOwnerAdvisoryRound() throws {
-        tour = "AdvisoryRound"
-        var (e, id) = try fixture(manager: true, accountant: true, weeks: 12)
-        for k in ["fin", "sales", "hr", "ops"] { hireHead(&e, id, k) }
-        run(&e, weeks: 1)
-        ex(e.boardIsAdvisory(companyID: id), "a sole owner's board is advisory")
-        let round = e.boardRound(companyID: id)
-        let who = e.ownerCounterparts(companyID: id)
-        ex(round.count == who.count, "every position speaks in the round (\(round.count) of \(who.count))")
-        ex(round.allSatisfy { !$0.text.isEmpty }, "round lines are not empty")
-        for kind in ["sell", "close", "loan", "ceo"] {
-            let v = e.advisoryVote(kind: kind, companyID: id, amount: cur.scaledPrice(100_000))
-            ex(!v.active && v.passes, "sole owner decides alone on \(kind) (active=\(v.active) passes=\(v.passes))")
-            ex(!v.advice.isEmpty, "advice is given on \(kind)")
-            ex(v.board.isEmpty, "no binding board lines for a sole owner on \(kind)")
-            let titles = Set(v.advice.map { $0.title })
-            ex(titles.count >= 3, "advice on \(kind) comes from several positions (\(titles.count))", sev: 3)
-        }
-        ex(e.ceoVote(companyID: id).owners.count == 1, "only the owner is in the owners column for a sole-owner company")
     }
 
     func testCeoVoteSoleOwner() throws {

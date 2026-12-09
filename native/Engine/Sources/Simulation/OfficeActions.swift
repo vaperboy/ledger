@@ -6,45 +6,6 @@ import Businesses
 
 public extension GameEngine {
 
-    func teamSlots(companyID: Int) -> [ManagerModel.TeamSlot] { ManagerModel.teamSlots(state, companyID: companyID, data: data) }
-    mutating func searchTeam(companyID: Int, key: String) -> [Person]? {
-        var r: [Person]?; update { s, d, _ in r = ManagerModel.searchTeam(&s, companyID: companyID, key: key, data: d) }; return r
-    }
-    mutating func hireTeam(companyID: Int, key: String, personID: Int, monthlyWage: Double) -> ManagerModel.OfferResult {
-        var r = ManagerModel.OfferResult.refused; update { s, d, _ in r = ManagerModel.hireTeam(&s, companyID: companyID, key: key, personID: personID, monthlyWage: monthlyWage, data: d) }; return r
-    }
-    @discardableResult
-    mutating func releaseTeam(companyID: Int, key: String, regionalID: Int? = nil) -> Bool {
-        var r = false; update { s, d, _ in r = ManagerModel.releaseTeam(&s, companyID: companyID, key: key, regionalID: regionalID, data: d) }; return r
-    }
-    @discardableResult
-    mutating func setTeamBudget(companyID: Int, budget: Budget) -> SettingResult {
-        applySetting(refuse: { $0.company(companyID) == nil ? "That company no longer exists." : nil }, probe: { $0.companySnapshot(companyID) }) { s, _, _ in ManagerModel.setTeamBudget(&s, companyID: companyID, budget: budget) }
-    }
-    func decisionChain(companyID: Int) -> [ManagerModel.Boss] { state.company(companyID).map { ManagerModel.decisionChain(state, $0, data: data) } ?? [] }
-
-    mutating func searchExecutive(_ level: ManagerModel.ExecLevel) -> [Person]? {
-        var r: [Person]?; update { s, d, _ in r = ManagerModel.searchExecutive(&s, level: level, data: d) }; return r
-    }
-    mutating func hireExecutive(_ level: ManagerModel.ExecLevel, personID: Int, monthlyWage: Double, chainID: Int? = nil, city: String? = nil) -> ManagerModel.OfferResult {
-        var r = ManagerModel.OfferResult.refused; update { s, d, _ in r = ManagerModel.hireExecutive(&s, level: level, personID: personID, monthlyWage: monthlyWage, chainID: chainID, city: city, data: d) }; return r
-    }
-    @discardableResult
-    mutating func releaseExecutive(_ level: ManagerModel.ExecLevel, chainID: Int? = nil, regionalID: Int? = nil) -> Bool {
-        var r = false; update { s, d, _ in r = ManagerModel.releaseExecutive(&s, level: level, chainID: chainID, regionalID: regionalID, data: d) }; return r
-    }
-    @discardableResult
-    mutating func setExecutiveBudget(_ level: ManagerModel.ExecLevel, chainID: Int? = nil, regionalID: Int? = nil, budget: Budget) -> SettingResult {
-        applySetting(probe: { s in .array([.object(s.rest), Chains.chain(s, id: chainID ?? -1) ?? .null]) }) { s, _, _ in
-            ManagerModel.setExecutiveBudget(&s, level: level, chainID: chainID, regionalID: regionalID, budget: budget)
-        }
-    }
-    @discardableResult
-    mutating func setGroupLimit(_ amount: Double) -> SettingResult {
-        applySetting(probe: { .object($0.rest) }) { s, _, _ in ManagerModel.setGroupLimit(&s, amount: amount) }
-    }
-    var regionalManagers: [JSONValue] { ManagerModel.regionals(state) }
-    var groupManagingDirector: JSONValue { state.rest[StateKey.groupOrganisation]?["md"] ?? .null }
     var groupOfficeEstablished: Bool { Headquarters.established(state) }
     var groupOfficeEmployer: String { Headquarters.employerName(state, data) }
     var groupOfficeMonthlyCost: Double { Headquarters.monthlyCost(state, data) }
@@ -53,9 +14,6 @@ public extension GameEngine {
     func boardKey(companyID: Int) -> String? { state.company(companyID).map { ManagerModel.boardKey(state, $0) } }
     func boardName(key: String) -> String { ManagerModel.boardName(state, key: key) }
     func boardIsActive(key: String) -> Bool { ManagerModel.boardActive(state, key: key) }
-    func boardSeats(key: String) -> [ManagerModel.Seat] { ManagerModel.seats(state, key: key) }
-    func boardVoters(key: String) -> [ManagerModel.Voter] { ManagerModel.voters(state, key: key) }
-    func boardMeetings(key: String) -> [ManagerModel.BoardMeeting] { ManagerModel.meetings(state, key: key) }
     func boardDecisionList() -> [ManagerModel.BoardDecision] { ManagerModel.boardDecisions(state, data: data) }
     func boardDecisionList(key: String) -> [ManagerModel.BoardDecision] { ManagerModel.boardDecisions(state, key: key, data: data) }
     @discardableResult
@@ -102,7 +60,7 @@ public extension GameEngine {
         case .done: return ruling(.carried, ManagerModel.meetingDone(d.kind))
         case .refused(let why): return ruling(.refused, why)
         case .voteFailed(let pct):
-            return ruling(.votedDown, line: "\(subject) rejected by the directors: \(pct)% for.")
+            return ruling(.votedDown, line: "\(subject) rejected by the owners: \(pct)% for.")
         case .declined, .gone: return nil
         }
     }
@@ -112,9 +70,7 @@ public extension GameEngine {
     func boardFollowUps(key: String) -> [ManagerModel.FollowUp] { ManagerModel.followUps(state, key: key) }
     @discardableResult
     mutating func completeBoardFollowUp(key: String, id: Int) -> Bool { var ok = false; update { s, _, _ in ok = ManagerModel.completeFollowUp(&s, key: key, id: id) }; return ok }
-    @discardableResult
-    mutating func pickEmergency(key: String, meetingID: Int, option: Int) -> String? { var r: String?; update { s, d, _ in r = ManagerModel.pickEmergency(&s, key: key, meetingID: meetingID, option: option, data: d) }; return r }
-    func boardVote(kind: String, companyID: Int, amount: Double = 0) -> ManagerModel.BoardVote { ManagerModel.boardVote(state, kind: kind, companyID: companyID, amount: amount) }
+    func boardVote(kind: String, companyID: Int) -> ManagerModel.BoardVote { ManagerModel.boardVote(state, kind: kind, companyID: companyID) }
     mutating func recordPushedThrough(companyID: Int) { update { s, _, _ in ManagerModel.recordPushedThrough(&s, companyID: companyID) } }
 
     var rightHand: Headquarters.RightHand? { Headquarters.rightHand(state) }

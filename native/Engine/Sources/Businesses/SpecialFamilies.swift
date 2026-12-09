@@ -66,7 +66,7 @@ public enum SpecialFamilies {
         co.foundedWeek = s.week; co.openedWeek = nil; co.ownership = 100
         co.set(CompanyKey.shareholders, .array([])); co.set(CompanyKey.documents, .object([:]))
                 co.set(CompanyKey.authority, Budget.initialAuth)
-        co.set(CompanyKey.region, 0); co.set(CompanyKey.marketing, .object([:])); co.awareness = 25
+        co.set(CompanyKey.marketing, .object([:])); co.awareness = 25
         co.set(CompanyKey.knobs, .object([:]))
         co.priceLevel = 0; co.ownerHours = 0; co.reputation = 45; co.quality = 45; co.ownerSkill = 40
         co.set("bid", 1); co.set(CompanyKey.premises, .null); co.inventory = 0

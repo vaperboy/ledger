@@ -23,7 +23,7 @@ final class MoneyScalingTests: XCTestCase {
             XCTAssertTrue((30...80).contains(months), "\(c.code): the unsecured loan offer is five times a median yearly income, here \(months) median monthly wages (\(e.homeCurrency.display(offer.maximum)))")
             let od = e.state.overdraftLimit / wage
             XCTAssertTrue((0.2...6).contains(od), "\(c.code): overdraft limit is \(od) median wages")
-            let big = e.state.rest["group"]?["big"].double ?? 0
+            let big = Delegation.ownerOnlyAbove(e.state, data: e.data)
             let ref = 5_000_000.0
             XCTAssertEqual(big / ref, c.costIndex, accuracy: 0.05 * c.costIndex, "\(c.code): group threshold \(big)")
         }
@@ -132,7 +132,6 @@ final class MoneyLiteralLintTests: XCTestCase {
         "MarketMap.swift": ["450_000": "per-capita market sizes multiplied by price level; fallback HQ wage; rounding and hash", "14_000": "per-capita market sizes multiplied by price level; fallback HQ wage; rounding and hash", "300_000": "per-capita market sizes multiplied by price level; fallback HQ wage; rounding and hash", "100_000": "per-capita market sizes multiplied by price level; fallback HQ wage; rounding and hash", "1_000_000_000": "per-capita market sizes multiplied by price level; fallback HQ wage; rounding and hash", "1000": "per-capita market sizes multiplied by price level; fallback HQ wage; rounding and hash", "10000": "per-capita market sizes multiplied by price level; fallback HQ wage; rounding and hash", "64000": "per-capita market sizes multiplied by price level; fallback HQ wage; rounding and hash", "160_000": "per-capita market sizes multiplied by price level; fallback HQ wage; rounding and hash"],
         "Stories.swift": ["40000": "fallback role wage at the reference level / en dash escape", "2013": "fallback role wage at the reference level / en dash escape"],
         "KeyAccounts.swift": ["1_000_000_000": "hash / seed arithmetic, not money"],
-        "ChainHierarchy.swift": ["1000": "dust threshold: amounts under 1000 accounting units are ignored"],
         "Chains.swift": ["4200": "document cost at the reference level (scaled by Documents/country): trademark fee", "6000": "document cost at the reference level (scaled by Documents/country): chain registration fee", "18000":"document cost at the reference level (scaled by Documents/country) / rounding step of a displayed price (to the nearest thousand), not an amount", "25000": "document cost at the reference level (scaled by Documents/country) / rounding step of a displayed price (to the nearest thousand), not an amount", "1000": "document cost at the reference level (scaled by Documents/country) / rounding step of a displayed price (to the nearest thousand), not an amount"],
         "VolumeContracts.swift": ["1_000_000_000": "hash / seed arithmetic, not money"],
         "VentureQuotes.swift": ["10000": "rounding step of an investment amount (the minimum is scaled with scaledPrice), not an amount", "1000": "rounding step of a displayed price (to the nearest thousand), not an amount"],

@@ -15,7 +15,6 @@ public enum Payments {
             if s.companies[i].flag("brdLaw") { amt *= 0.9 }
             if amt > 0, s.rest[StateKey.contacts]?["fineCut"].double ?? 0 != 0 { amt *= 0.5; s.rest[StateKey.contacts]?["fineCut"] = 0 }
         }
-        if category == "fine" || category == "acc", s.companies[i].value(CompanyKey.teamHeads)["fin"].double > 0 { amt *= 1 - 0.15 * s.companies[i].value(CompanyKey.teamHeads)["fin"].double }
         if s.transient.simulatingWeek && s.dayMode && label == nil, let cat = category, monthlyCategories.contains(cat), s.companies[i].status.isLive {
             let a = jsRound(amt)
             if a <= 0 { return true }
