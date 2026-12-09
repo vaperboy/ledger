@@ -51,6 +51,7 @@ extension BuildRules {
             building.use = .empty
         }
         s.writeBuilding(building, value: s.buildingValue(buildingRef))
+        if let businessID { s.ensureMainLocation(ofBusiness: businessID) }
         return .success(())
     }
 

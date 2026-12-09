@@ -30,6 +30,8 @@ public struct BusinessPremises: Equatable, Sendable {
 
 public enum BuildingDetail {
     public static let placeKind = "pk"
+    public static let main = "main"
+    public static let builtKind = "bk"
     public static let squareMetres = "m2"
     public static let value = "value"
     public static let cost = "cost"
