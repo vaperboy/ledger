@@ -44,7 +44,7 @@ extension GameState {
 
 extension GameState {
     public func loans(onAssetsOf businessID: Int) -> [Loan] {
-        loans.filter { loan in loan.security.flatMap { holdings.record($0)?.usedBy } == businessID }
+        loans.filter { loan in loan.int("pb") == businessID || loan.security.flatMap { holdings.record($0)?.usedBy } == businessID }
     }
 
     public func debt(onAssetsOf businessID: Int) -> Double {
