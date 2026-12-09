@@ -59,3 +59,12 @@ begin
   perform public.player_market_create('equipmentOrVehicle', 'NO', 'veh.van_s', '[{"kind":"vehicle","id":62}]', 1, 200000, null, null, 1);
   perform pg_temp.expect_error(format('select public.player_market_create(%L, %L, %L, %L, 1, 200001, null, null, 1)', 'equipmentOrVehicle', 'NO', 'veh.van_s', '[{"kind":"vehicle","id":63}]'), 'outside_band');
 end $$;
+
+do $$
+begin
+  perform pg_temp.as_user(pg_temp.id('seller'));
+  perform pg_temp.expect_error(format('select public.player_market_create(%L, %L, %L, %L, 1, 218399, null, null, 1)', 'equipmentOrVehicle', 'NO', 'veh.van_l', '[{"kind":"vehicle","id":70}]'), 'outside_band');
+  perform public.player_market_create('equipmentOrVehicle', 'NO', 'veh.van_l', '[{"kind":"vehicle","id":71}]', 1, 218400, null, null, 1);
+  perform pg_temp.expect_error(format('select public.player_market_create(%L, %L, %L, %L, 1, 873601, null, null, 1)', 'equipmentOrVehicle', 'NO', 'veh.van_l', '[{"kind":"vehicle","id":72}]'), 'outside_band');
+  perform public.player_market_create('equipmentOrVehicle', 'NO', 'veh.van_l', '[{"kind":"vehicle","id":73}]', 1, 873600, null, '{"ageYears":0}', 1);
+end $$;

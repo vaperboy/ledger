@@ -59,8 +59,8 @@ begin
   perform pg_temp.expect_error(format('select public.player_market_create(%L, %L, %L, %L, 1, 100000, null, null, 100000)', 'equipmentOrVehicle', 'NO', 'veh.van_s', '[{"kind":"vehicle","id":1}]'), 'outside_band');
   perform pg_temp.expect_error(format('select public.player_market_create(%L, %L, %L, %L, 1, 700000, null, null, 700000)', 'equipmentOrVehicle', 'NO', 'veh.van_s', '[{"kind":"vehicle","id":1}]'), 'outside_band');
   perform public.player_market_create('equipmentOrVehicle', 'NO', 'veh.van_s', '[{"kind":"vehicle","id":1}]', 1, 165000, null, null, 1);
-  perform public.player_market_create('equipmentOrVehicle', 'NO', 'veh.van_s', '[{"kind":"vehicle","id":2},{"kind":"vehicle","id":3}]', 1, 1320000, null, null, 1);
-  perform pg_temp.expect_error(format('select public.player_market_create(%L, %L, %L, %L, 1, 1320001, null, null, 1)', 'equipmentOrVehicle', 'NO', 'veh.van_s', '[{"kind":"vehicle","id":4},{"kind":"vehicle","id":5}]'), 'outside_band');
+  perform public.player_market_create('equipmentOrVehicle', 'NO', 'veh.van_s', '[{"kind":"vehicle","id":2},{"kind":"vehicle","id":3}]', 1, 1000000, null, null, 1);
+  perform pg_temp.expect_error(format('select public.player_market_create(%L, %L, %L, %L, 1, 1029601, null, null, 1)', 'equipmentOrVehicle', 'NO', 'veh.van_s', '[{"kind":"vehicle","id":4},{"kind":"vehicle","id":5}]'), 'outside_band');
 
   l := public.player_market_create('buildingForSale', 'NO', null, '[{"kind":"building","id":90}]', 1, 777777, null, null, 777777);
   if (select base_price from public.player_market_listings where id = (l ->> 'id')::uuid) <> 777777 then raise exception 'buildings keep the declared value'; end if;

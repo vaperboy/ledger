@@ -10,8 +10,8 @@ begin
   if n >= need then return med; end if;
   select price into base from public.player_market_base_prices where country_code = cc and subject = subj;
   if base is null then raise exception 'no_reference_price' using errcode = 'P0001'; end if;
-  if subj like 'model:%' and coalesce(age, 0) > 0 then
-    return base * private.pm_num('used.base_factor') * power(private.pm_num('used.yearly_factor'), least(30, age));
+  if subj like 'model:%' then
+    return base * private.pm_num('used.base_factor') * power(private.pm_num('used.yearly_factor'), least(30, coalesce(age, 0)));
   end if;
   return base;
 end $$;
