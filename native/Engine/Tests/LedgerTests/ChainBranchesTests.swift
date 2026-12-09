@@ -27,15 +27,15 @@ final class ChainBranchesTests: XCTestCase {
     func testClosingABranchWindsItDownIntoTheChain() throws {
         var (e, chainID, a, b) = try chain()
         e.update { s, _, _ in Payments.injectCash(&s, companyID: b, amount: 5_000_000) }
-        let gone = try XCTUnwrap(e.state.company(a)?.staff.first(where: { m in e.state.company(b)?.staff.contains { $0.role == m.role } ?? false }))
+        let gone = try XCTUnwrap(e.state.staff(ofBusiness: a).first(where: { m in e.state.staff(ofBusiness: b).contains { $0.role == m.role } ?? false }))
         e.update { s, _, _ in
-            if let i = s.companyIndex(a) { s.companies[i].staff = s.companies[i].staff.filter { $0.id != gone.id } }
+            if let i = s.companyIndex(a) { s[staffAt: i] = s[staffAt: i].filter { $0.id != gone.id } }
             if var p = s.people[gone.id] { p.employerID = 0; s.people[gone.id] = p }
         }
         let plan = try XCTUnwrap(e.branchClosurePlan(storeID: b))
         XCTAssertEqual(plan.receiverID, a)
         XCTAssertTrue(plan.transfers.contains { $0.role == gone.role && $0.toStoreID == a })
-        let bStaff = e.state.company(b)!.staff.map { $0.id }
+        let bStaff = e.state.staff(ofBusiness: b).map { $0.id }
         let inv0 = e.state.company(a)!.inventory, me0 = e.state.personalFlow, cash0 = e.state.cash
         let stores0 = (e.state.businessFlow(a)) + (e.state.businessFlow(b))
         guard case .success = e.closeBranch(storeID: b) else { return XCTFail("not closed") }
@@ -60,7 +60,7 @@ final class ChainBranchesTests: XCTestCase {
         let q = try XCTUnwrap(e.branchSaleQuote(storeID: b))
         XCTAssertGreaterThan(q.price, 0)
         XCTAssertGreaterThan(q.yearlyRevenue, 0)
-        let staff = e.state.company(b)!.staff.map { $0.id }
+        let staff = e.state.staff(ofBusiness: b).map { $0.id }
         let me0 = e.state.personalFlow, cash0 = e.state.cash
         guard case .success(let done) = e.sellBranch(storeID: b) else { return XCTFail("not sold") }
         XCTAssertEqual(done.price, q.price)

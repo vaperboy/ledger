@@ -22,8 +22,8 @@ final class NewItemOptionsTests: XCTestCase {
 
     func giveAdvisorDuty(_ e: inout GameEngine, _ id: Int) throws {
         e.update { s, _, _ in
-            guard let i = s.companyIndex(id), !s.companies[i].staff.isEmpty else { return }
-            s.companies[i].staff[0].set("duty", NewItemOptions.advisorRole)
+            guard let i = s.companyIndex(id), !s[staffAt: i].isEmpty else { return }
+            s[staffAt: i][0].set("duty", NewItemOptions.advisorRole)
         }
         guard e.hasMarketAdvisor(companyID: id) else { throw SetupFailure("no staff to give the duty") }
     }

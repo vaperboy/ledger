@@ -137,7 +137,7 @@ public enum Awards {
         }
         if let best = live.max(by: { $0.lastWeekRevenue < $1.lastWeekRevenue }) {
             add("boty", best.name, "one of the biggest in the country", rk <= 10 ? 0.6 : rk <= 50 ? 0.25 : rk <= 300 ? 0.05 : 0)
-            if let big = live.filter({ $0.staff.count >= 15 }).max(by: { ($0.value("mood").isNull ? 60 : $0.num("mood")) < ($1.value("mood").isNull ? 60 : $1.num("mood")) }) {
+            if let big = live.filter({ s.staff(of: $0).count >= 15 }).max(by: { ($0.value("mood").isNull ? 60 : $0.num("mood")) < ($1.value("mood").isNull ? 60 : $1.num("mood")) }) {
                 let m = big.value("mood").isNull ? 60 : big.num("mood")
                 add("emp", big.name, "staff who stay and like their work", clamp((m - 62) / 40, 0, 0.6))
             }

@@ -144,7 +144,7 @@ public extension GameEngine {
                 row.backdropID = companyBackdrop(companyID: sid)
                 row.tradeID = sp.type
                 row.city = data.countries.resolve(sp.countryCode, orHome: state.homeCountryCode).city(sp.cityID)?.name ?? ""
-                row.staff = sp.staff.count
+                row.staff = state.staff(of: sp).count
             }
             if let n = share { row.fit = n >= 95 ? .fine : n >= 80 ? .mayFallShort : .cannot }
             return row

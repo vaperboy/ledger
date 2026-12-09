@@ -181,9 +181,9 @@ final class RentalFinanceDifferentialTests: XCTestCase {
         XCTAssertTrue(FinanceModel.isOffered(s.companies[i], "life"))
         let shift = try cashShift(s0, companyID: id)
         XCTAssertTrue(close(s.cash + shift, o["afterProd"]["cash"].double, 1e-9), "approval fee")
-        let ag = s.companies[i].staff.first { $0.role == "agent" }!
+        let ag = s[staffAt: i].first { $0.role == "agent" }!
         XCTAssertEqual(FinanceModel.verifyAgent(&s, companyID: id, staffID: ag.id, product: "life", data: data), .ok)
-        let done = s.companies[i].staff.first { $0.id == ag.id }!.value("ver")["life"]["done"].double
+        let done = s[staffAt: i].first { $0.id == ag.id }!.value("ver")["life"]["done"].double
         XCTAssertEqual(done, o["afterVerify"]["ver"]["life"]["done"].double)
         XCTAssertEqual(FinanceModel.setProduct(&s, companyID: id, product: "life", on: false, data: data), .ok)
         XCTAssertFalse(FinanceModel.isOffered(s.companies[i], "life"))

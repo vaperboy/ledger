@@ -156,10 +156,7 @@ public extension GameEngine {
             if t.toOwner > 0 {
                 Payments.playerReceives(&s, t.toOwner, label: "Liquidation of \(co.name)", companyID: co.id)
             }
-            for m in s.companies[i].staff { if var person = s.people[m.id] { person.employerID = 0; s.people[m.id] = person } }
-            if let mid = s.companies[i].managerID, var mgr = s.people[mid] { mgr.employerID = 0; s.people[mid] = mgr }
-            s.companies[i].staff = []
-            s.companies[i].managerID = nil
+            s.endContracts(ofBusiness: co.id)
             EquipmentMarket.endAllLeases(&s, companyIndex: i)
             s.releaseEquipmentAndVehicles(of: co.id)
             s.companies[i].status = .sold
@@ -202,7 +199,7 @@ public extension GameEngine {
     @discardableResult
     mutating func hire(personID: Int, companyID: Int, monthlyWage: Double, terms: Hiring.Terms = Hiring.Terms()) -> Hiring.HireResult {
         var r = Hiring.HireResult.refused
-        if let co = state.company(companyID), Workplaces.hireBlock(co, role: state.people[personID]?.role, data: data) != nil { return .refused }
+        if let co = state.company(companyID), Workplaces.hireBlock(state, co, role: state.people[personID]?.role, data: data) != nil { return .refused }
         update { s, data, _ in r = Hiring.hire(personID, into: companyID, monthlyWage: monthlyWage, state: &s, data: data, terms: terms) }
         return r
     }

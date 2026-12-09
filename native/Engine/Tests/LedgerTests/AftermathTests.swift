@@ -113,7 +113,7 @@ final class AftermathTests: XCTestCase {
             XCTAssertEqual(kinds(s, id), ["hire", "headhunt"])
             fireDue(&s, data: data, ctx: ctx)
             XCTAssertNotNil(openAft(s, id, "hire"))
-            if !s.company(id)!.staff.isEmpty {
+            if !s.staff(ofBusiness: id).isEmpty {
                 let m = openAft(s, id, "headhunt")
                 XCTAssertNotNil(m)
                 XCTAssertEqual(m?.options.count, 3)

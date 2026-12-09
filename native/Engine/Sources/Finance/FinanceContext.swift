@@ -23,7 +23,7 @@ public struct FinanceContext: Sendable {
 
     public func weeklyCost(_ co: Company, _ s: GameState) -> Double {
         let fixed = trades.facts(for: co.type)?.fixedWeekly ?? 0
-        return CompanyFigures.weeklyCostEstimate(co, fixedCost: fixed, country: country(of: co, s))
+        return CompanyFigures.weeklyCostEstimate(co, staff: s.payrollMembers(of: co), fixedCost: fixed, country: country(of: co, s))
     }
 
     public func overdraftRoom(_ co: Company, _ s: GameState) -> Double {

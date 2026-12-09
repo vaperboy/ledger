@@ -23,7 +23,7 @@ struct ShopTending {
         busyWeeks = lw.capacity > 0 && lw.demand >= lw.capacity * Self.busyShare ? busyWeeks + 1 : 0
         if levers.contains("p") { Self.price(&e, co, bd) }
         if levers.contains("s") { Self.stock(&e, co, bd) }
-        if levers.contains("h"), busyWeeks >= 2, co.staff.count < staffCap, Self.hire(&e, co, bd) { busyWeeks = 0 }
+        if levers.contains("h"), busyWeeks >= 2, e.state.staff(of: co).count < staffCap, Self.hire(&e, co, bd) { busyWeeks = 0 }
         if levers.contains("a"), e.state.week % 4 == 0 { Self.ads(&e, co) }
         if levers.contains("k"), e.state.week % 8 == 0 { Self.hours(&e, co, bd) }
     }
@@ -33,9 +33,10 @@ struct ShopTending {
             guard let bd = data.catalog[s.companies[0].type] else { return }
             let kept = s.companies[0].value(CompanyKey.modifiers).array.filter { $0["pin"].isNull }
             var solo = s.companies[0]
-            solo.staff = []
+            var bare = s
+            bare[staffAt: 0] = []
             solo.ownerHours = OwnerHours.steadyWeek
-            let target = share * CapacityModel.compute(solo, bd, World(state: s, data: data)).capacity
+            let target = share * CapacityModel.compute(solo, bd, World(state: bare, data: data)).capacity
             var m = 1.0
             for _ in 0..<4 {
                 s.companies[0].set(CompanyKey.modifiers, .array(kept + [.object(["k": .string("dem"), "m": .number(m), "w": .number(2), "pin": .bool(true)])]))
@@ -81,13 +82,14 @@ struct ShopTending {
 
     static func hire(_ e: inout GameEngine, _ co: Company, _ bd: Trade) -> Bool {
         guard (co.activityHistory.last?.profit ?? 0) > 0 else { return false }
-        guard co.staff.allSatisfy({ StaffModel.rampFactor($0, week: e.state.week, person: e.state.people[$0.id]) >= 1 }) else { return false }
+        guard e.state.staff(of: co).allSatisfy({ StaffModel.rampFactor($0, week: e.state.week, person: e.state.people[$0.id]) >= 1 }) else { return false }
         let cap = CapacityModel.compute(co, bd, World(state: e.state, data: e.data))
         guard let neck = cap.bottleneck, neck.kind == .staff, neck.key.hasPrefix("role:") else { return false }
         var trial = e
         guard hireBest(&trial, companyID: co.id, role: String(neck.key.dropFirst(5))), var settled = trial.state.company(co.id) else { return false }
-        settled.staff = settled.staff.map { var m = $0; m.hiredWeek -= settledWeeks; return m }
-        guard CapacityModel.compute(settled, bd, World(state: trial.state, data: trial.data)).capacity >= cap.capacity * growRoom else { return false }
+        var settledState = trial.state
+        if let k = settledState.companyIndex(co.id) { settledState[staffAt: k] = settledState.staff(of: settled).map { var m = $0; m.hiredWeek -= settledWeeks; return m } }
+        guard CapacityModel.compute(settled, bd, World(state: settledState, data: trial.data)).capacity >= cap.capacity * growRoom else { return false }
         e = trial
         return true
     }
@@ -98,14 +100,14 @@ struct ShopTending {
         let p = Hiring.bestValue(cands)
         let post = HirePost.worker(role: role)
         guard var offer = e.hearTheirAsk(post: post, companyID: companyID, personID: p.id) else { return false }
-        let staff = e.state.company(companyID)?.staff.count ?? 0
+        let staff = e.state.staff(ofBusiness: companyID).count ?? 0
         for _ in 0..<4 {
             switch e.hireOffer(post: post, companyID: companyID, personID: p.id, monthlyWage: offer) {
             case .countered(let a, _): offer = a
-            default: return (e.state.company(companyID)?.staff.count ?? 0) > staff
+            default: return (e.state.staff(ofBusiness: companyID).count ?? 0) > staff
             }
         }
-        return (e.state.company(companyID)?.staff.count ?? 0) > staff
+        return (e.state.staff(ofBusiness: companyID).count ?? 0) > staff
     }
 
     static func ads(_ e: inout GameEngine, _ co: Company) {

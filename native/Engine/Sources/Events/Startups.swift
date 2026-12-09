@@ -40,7 +40,7 @@ public enum Startups {
     static func read(_ f: JSONValue, _ s: GameState) -> Founded {
         let co = s.company(f["cid"].int)
         let cash = s.cash ?? 0
-        let payroll = (co?.staff.reduce(0.0) { $0 + $1.monthlyWage * $1.partTimeShare } ?? 0) * 12 / 52
+        let payroll = (co.map { c in s.staff(of: c).reduce(0.0) { $0 + $1.monthlyWage * $1.partTimeShare } } ?? 0) * 12 / 52
         let burn = payroll * 1.12 + (co.map { $0.value("prem")["rent"].double * 12 / 52 } ?? 0)
         let status = co?.status
         let live = status?.isLive ?? false
@@ -50,7 +50,7 @@ public enum Startups {
                        live: live, exited: exited, stage: stageIndex(f), ownership: co?.ownership ?? f["pct"].double, valuation: val,
                        cash: cash, burn: burn, invested: co?.injectedCapital ?? f["in"].double, exitValue: f["exitV"].double, quality: f["q"].double, traction: f["tr"].double,
                        runwayWeeks: CompanyFigures.runwayWeeks(cash: cash, weeklyLoss: max(0, burn - f["sw16"]["revW"].double)).map { Int(saturating: $0) } ?? 0,
-                       product: product(f["sw16"]), companyID: f["cid"].int, teamSize: co?.staff.count ?? 0, developers: co.map { StartupModel.developers($0) } ?? 0,
+                       product: product(f["sw16"]), companyID: f["cid"].int, teamSize: co.map { s.staff(of: $0).count } ?? 0, developers: co.map { StartupModel.developers(s, $0) } ?? 0,
                        teamWanted: f["wantTeam"].int, price: f["sw16"]["price"].double, listPrice: f["sw16"]["list"].isNull ? f["sw16"]["price"].double : f["sw16"]["list"].double)
     }
     static func stageIndex(_ f: JSONValue) -> Int {
@@ -127,7 +127,7 @@ public enum Startups {
         var hired = 0
         for _ in 0..<wanted {
             guard let co = s.company(id) else { break }
-            let payroll: Double = co.staff.reduce(0.0) { $0 + $1.monthlyWage }
+            let payroll: Double = s.staff(of: co).reduce(0.0) { $0 + $1.monthlyWage }
             let next: Double = Hiring.marketWage(role: "dev", company: co, state: s, data: data)
             if s.cash < (payroll + next) * 1.12 * 3 { break }
             let cands = Hiring.search(role: "dev", company: co, mode: .network, faces: false, state: &s, data: data)
@@ -135,7 +135,7 @@ public enum Startups {
         }
         var support = 0
         if let co = s.company(id) {
-            let payroll: Double = co.staff.reduce(0.0) { $0 + $1.monthlyWage }
+            let payroll: Double = s.staff(of: co).reduce(0.0) { $0 + $1.monthlyWage }
             let next: Double = Hiring.marketWage(role: "ittech", company: co, state: s, data: data)
             if s.cash >= (payroll + next) * 1.12 * 3 {
                 let cands = Hiring.search(role: "ittech", company: co, mode: .network, faces: false, state: &s, data: data)
@@ -188,8 +188,7 @@ public enum Startups {
     @discardableResult
     public static func shutDown(_ s: inout GameState, startupID: Int) -> Bool {
         guard let i = s.companyIndex(startupID), s.companies[i].status.isLive else { return false }
-        for m in s.companies[i].staff { if var p = s.people[m.id] { p.employerID = 0; s.people[m.id] = p } }
-        s.companies[i].staff = []
+        s.endContracts(ofBusiness: startupID)
         s.releaseEquipmentAndVehicles(of: startupID)
         s.companies[i].status = .sold
         edit(&s, startupID) { $0["st"] = "failed" }
@@ -211,7 +210,7 @@ public enum Startups {
             }
         } else if delta < 0 {
             for _ in 0..<(-delta) {
-                guard let co = s.company(startupID), let m = co.staff.filter({ $0.role == "dev" }).max(by: { $0.hiredWeek < $1.hiredWeek }) else { return }
+                guard let co = s.company(startupID), let m = s.staff(of: co).filter({ $0.role == "dev" }).max(by: { $0.hiredWeek < $1.hiredWeek }) else { return }
                 _ = Dismissal.dismiss(&s, companyID: startupID, staffID: m.id, reason: .redundancy, data: data)
             }
         }
@@ -343,12 +342,12 @@ public enum Startups {
             f["val"] = .number(Valuation.companyValue(co, state: s, trades: data.catalog))
             f["pct"] = .number(co.ownership)
             f["in"] = .number(co.injectedCapital)
-            f["sw16"]["devs"] = .number(Double(StartupModel.developers(co)))
+            f["sw16"]["devs"] = .number(Double(StartupModel.developers(s, co)))
             f["stage"] = .number(Double(stageIndex(f)))
             if !f["sw16"].isNull && f["sw16"]["list"].isNull {
                 f["sw16"]["list"] = .number(listPrice(f["sw16"]["cat"].string, model: f["sw16"]["model"].string, fc.currency(co.countryCode, s)))
             }
-            let payroll = co.staff.reduce(0.0) { $0 + $1.monthlyWage * $1.partTimeShare } * 12 / 52 * 1.12
+            let payroll = s.staff(of: co).reduce(0.0) { $0 + $1.monthlyWage * $1.partTimeShare } * 12 / 52 * 1.12
             let net = payroll + fc.weeklyCost(co, s) - f["sw16"]["revW"].double
             let runway = CompanyFigures.runwayWeeks(cash: s.cash, weeklyLoss: max(0, net))
             if let r = runway, r < 6, !f["warn"].bool {

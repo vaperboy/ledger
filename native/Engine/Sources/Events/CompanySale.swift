@@ -123,9 +123,7 @@ public enum CompanySale {
         Payments.ownerReceivesSale(&s, from: co, amount: proceeds, gain: gain, label: "Sold \(co.name) (\(buyer))")
         if shortfall > 0 { Payments.playerPays(&s, shortfall, label: "Loans of \(co.name) repaid on sale", companyID: co.id) }
         for l in s.loans.filter({ $0.companyID == co.id }) { Banking.close(loanID: l.id, repaid: l.balance, state: &s) }
-        for m in s.companies[i].staff { if var p = s.people[m.id] { p.employerID = 0; s.people[m.id] = p } }
-        s.companies[i].staff = []
-        if let mid = co.managerID, var p = s.people[mid] { p.employerID = 0; s.people[mid] = p }
+        s.endContracts(ofBusiness: co.id)
         s.releaseEquipmentAndVehicles(of: co.id)
         s.companies[i].status = .sold
         s.stats.companiesSold += 1

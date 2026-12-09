@@ -49,12 +49,12 @@ public enum FinanceModel {
     }
 
     static func fte(_ co: Company, _ role: String, _ w: World, _ people: [Int: Person]) -> Double {
-        StaffModel.fullTimeEquivalents(role: role, staff: co.staff, people: people, week: w.week, salesRoles: w.catalog.tables.salesRoles)
+        StaffModel.fullTimeEquivalents(role: role, staff: w.state.staff(of: co), people: people, week: w.week, salesRoles: w.catalog.tables.salesRoles)
     }
 
-    public static func verifiedAgents(_ co: Company, product k: String, week: Int, people: [Int: Person], salesRoles: Set<String>) -> Double {
+    public static func verifiedAgents(_ state: GameState, _ co: Company, product k: String, week: Int, people: [Int: Person], salesRoles: Set<String>) -> Double {
         var t = 0.0
-        for s in co.staff where s.role == "agent" {
+        for s in state.staff(of: co) where s.role == "agent" {
             let v = s.value("ver")[k]
             if !v.isNull && v["done"].double <= Double(week) { t += 0.92 * (0.75 + 0.5 * StaffModel.skill(s, person: people[s.id], salesRoles: salesRoles) / 100) }
         }
@@ -83,7 +83,7 @@ public enum FinanceModel {
         var W = 0.0, Wp = 0.0, Wl = 0.0
         for p in products(tables) {
             guard fm["prods"][p.id].bool, Knobs.documentOK(co, p.documentID) else { continue }
-            let cv = clamp(verifiedAgents(co, product: p.id, week: w.week, people: people, salesRoles: tables.salesRoles) / max(0.8, 1.2 * co.size), 0, 1)
+            let cv = clamp(verifiedAgents(s, co, product: p.id, week: w.week, people: people, salesRoles: tables.salesRoles) / max(0.8, 1.2 * co.size), 0, 1)
             let wt = p.volume * (0.15 + 0.85 * cv)
             W += wt; Wp += wt * p.premium; Wl += wt * p.lossFactor
         }
@@ -301,23 +301,23 @@ public enum FinanceModel {
     @discardableResult
     public static func verifyAgent(_ s: inout GameState, companyID: Int, staffID: Int, product k: String, data: GameData) -> ProductResult {
         guard let i = s.companyIndex(companyID), let p = products(data.catalog.tables).first(where: { $0.id == k }),
-              let n = s.companies[i].staff.firstIndex(where: { $0.id == staffID }) else { return .unknown }
+              let n = s[staffAt: i].firstIndex(where: { $0.id == staffID }) else { return .unknown }
         if s.cash < p.verificationCost { return .notEnoughCash }
         Payments.companyPays(&s, companyID: companyID, amount: p.verificationCost, category: "oth", label: "Verification: \(p.name)")
-        var staff = s.companies[i].staff
+        var staff = s[staffAt: i]
         var ver = staff[n].value("ver")
         ver[k] = .object(["done": .number(Double(s.week + s.random.int(2, 4)))])
         staff[n].set("ver", ver)
-        s.companies[i].staff = staff
+        s[staffAt: i] = staff
         return .ok
     }
 
     static func startInsurer(_ s: inout GameState, companyID: Int, data: GameData) {
         for k in starterProducts { setProduct(&s, companyID: companyID, product: k, on: true, data: data) }
         guard let i = s.companyIndex(companyID) else { return }
-        for m in s.companies[i].staff where m.role == "agent" {
+        for m in s[staffAt: i] where m.role == "agent" {
             for k in starterProducts {
-                let cur = s.company(companyID)?.staff.first(where: { $0.id == m.id })
+                let cur = s.staff(ofBusiness: companyID).first(where: { $0.id == m.id })
                 if cur?.value("ver")[k].isNull ?? true { verifyAgent(&s, companyID: companyID, staffID: m.id, product: k, data: data) }
             }
         }

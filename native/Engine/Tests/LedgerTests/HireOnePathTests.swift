@@ -31,8 +31,8 @@ final class HireOnePathTests: XCTestCase {
 
     private func outcome(_ e: GameEngine, _ id: Int, _ pid: Int, _ r: Hiring.HireResult) -> Outcome {
         let co = e.state.company(id)!
-        let m = co.staff.first { $0.id == pid }
-        return Outcome(result: r, randomState: e.state.random.state, staffCount: co.staff.count, wage: m?.monthlyWage, basis: m?.payBasis,
+        let m = e.state.staff(of: co).first { $0.id == pid }
+        return Outcome(result: r, randomState: e.state.random.state, staffCount: e.state.staff(of: co).count, wage: m?.monthlyWage, basis: m?.payBasis,
                        ownCar: m?.flag("ownCar") ?? false, gaps: Ledger.gaps(e.state).count)
     }
 
@@ -59,7 +59,7 @@ final class HireOnePathTests: XCTestCase {
         let p = candidate(&e, id, role: "barista")
         e.update { s, _, _ in s.people[p]!.askingMonthlyWage = minimum * 0.9 }
         XCTAssertEqual(e.hire(personID: p, companyID: id, monthlyWage: 1), .ok, "an offer of 1 is raised to the minimum")
-        XCTAssertGreaterThanOrEqual(e.state.company(id)!.staff.first { $0.id == p }!.monthlyWage, minimum - 0.5)
+        XCTAssertGreaterThanOrEqual(e.state.staff(ofBusiness: id).first { $0.id == p }!.monthlyWage, minimum - 0.5)
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
     }
 
@@ -67,7 +67,7 @@ final class HireOnePathTests: XCTestCase {
         var (e, id) = try shop("cafe")
         let pid = candidate(&e, id, role: "barista")
         XCTAssertEqual(e.hire(personID: pid, companyID: id, monthlyWage: e.state.people[pid]!.askingMonthlyWage * 1.5), .ok)
-        let m = try XCTUnwrap(e.state.company(id)!.staff.first { $0.id == pid })
+        let m = try XCTUnwrap(e.state.staff(ofBusiness: id).first { $0.id == pid })
         XCTAssertEqual(m.hiredWeek, e.state.week)
         XCTAssertEqual(e.state.people[pid]!.employerID, id)
     }
@@ -76,20 +76,20 @@ final class HireOnePathTests: XCTestCase {
         var (e, id) = try shop("estate")
         let agent = candidate(&e, id, role: "estate")
         XCTAssertEqual(e.hire(personID: agent, companyID: id, monthlyWage: e.state.people[agent]!.askingMonthlyWage * 1.5, terms: Hiring.Terms(ownCar: true)), .ok)
-        XCTAssertTrue(e.state.company(id)!.staff.first { $0.id == agent }!.flag("ownCar"))
+        XCTAssertTrue(e.state.staff(ofBusiness: id).first { $0.id == agent }!.flag("ownCar"))
         let other = candidate(&e, id, role: "barista")
         XCTAssertEqual(e.hire(personID: other, companyID: id, monthlyWage: e.state.people[other]!.askingMonthlyWage * 1.5, terms: Hiring.Terms(ownCar: true)), .ok)
-        XCTAssertFalse(e.state.company(id)!.staff.first { $0.id == other }!.flag("ownCar"))
+        XCTAssertFalse(e.state.staff(ofBusiness: id).first { $0.id == other }!.flag("ownCar"))
     }
 
     func testPartTimeAndSeasonalTermsAreApplied() throws {
         var (e, id) = try shop("cafe")
         let a = candidate(&e, id, role: "barista"), b = candidate(&e, id, role: "barista")
         XCTAssertEqual(e.hire(personID: a, companyID: id, monthlyWage: e.state.people[a]!.askingMonthlyWage * 1.4, terms: Hiring.Terms(hours: 20)), .ok)
-        XCTAssertNotNil(e.state.company(id)!.staff.first { $0.id == a }!.weeklyHours)
-        XCTAssertEqual(e.state.company(id)!.staff.first { $0.id == a }!.payBasis, "hour")
+        XCTAssertNotNil(e.state.staff(ofBusiness: id).first { $0.id == a }!.weeklyHours)
+        XCTAssertEqual(e.state.staff(ofBusiness: id).first { $0.id == a }!.payBasis, "hour")
         XCTAssertEqual(e.hire(personID: b, companyID: id, monthlyWage: e.state.people[b]!.askingMonthlyWage * 1.4, terms: Hiring.Terms(hours: 25, seasonMonths: [6, 7])), .ok)
-        XCTAssertFalse(e.state.company(id)!.staff.first { $0.id == b }!.value("seas").isNull)
+        XCTAssertFalse(e.state.staff(ofBusiness: id).first { $0.id == b }!.value("seas").isNull)
     }
 
     func testEveryKindOfHireAnswersThroughTheSharedNegotiation() throws {

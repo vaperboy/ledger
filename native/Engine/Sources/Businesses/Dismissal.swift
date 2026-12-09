@@ -41,7 +41,7 @@ public enum Dismissal {
     }
 
     public static func quote(_ s: GameState, companyID: Int, staffID: Int, reason: Reason? = nil, noticeServed: Bool = false, data: GameData) -> Quote? {
-        guard let co = s.company(companyID), let m = co.staff.first(where: { $0.id == staffID }) else { return nil }
+        guard let co = s.company(companyID), let m = s.staff(of: co).first(where: { $0.id == staffID }) else { return nil }
         let world = World(state: s, data: data), why = reason ?? reasonForDismissing(m), onNotice = noticeServed || m.noticeWeeks > 0
         var q = quote(world, co, monthlyWage: m.monthlyWage, tenureWeeks: Double(s.week - m.hiredWeek), reason: why, onNotice: onNotice)
         let extra = Double(m.int("nx"))
@@ -57,14 +57,14 @@ public enum Dismissal {
 
     @discardableResult
     public static func dismiss(_ s: inout GameState, companyID: Int, staffID: Int, reason: Reason? = nil, noticeServed: Bool = false, data: GameData) -> Outcome? {
-        guard let ci = s.companyIndex(companyID), let k = s.companies[ci].staff.firstIndex(where: { $0.id == staffID }) else { return nil }
-        let m = s.companies[ci].staff[k]
+        guard let ci = s.companyIndex(companyID), let k = s[staffAt: ci].firstIndex(where: { $0.id == staffID }) else { return nil }
+        let m = s[staffAt: ci][k]
         let why = reason ?? reasonForDismissing(m)
         if why == .resignation && s.companies[ci].value(CompanyKey.flags)["noquit"].bool { return nil }
         guard let q = quote(s, companyID: companyID, staffID: staffID, reason: why, noticeServed: noticeServed, data: data) else { return nil }
         let claims = why == .unjustified && q.canClaimUnfairDismissal && s.random.chance(!m.value("flag").isNull ? 0.35 : 0.55)
         let name = s.people[staffID]?.name ?? "A team member"
-        s.companies[ci].staff.remove(at: k)
+        s[staffAt: ci].remove(at: k)
         if var p = s.people[staffID] { p.employerID = 0; s.people[staffID] = p }
         book(&s, payer: .company(companyID), notice: q.notice, severance: q.severance, fine: q.fine)
         var comp = 0.0
@@ -79,11 +79,11 @@ public enum Dismissal {
 
     @discardableResult
     public static func expire(_ s: inout GameState, companyID: Int, staffID: Int, noticeGiven: Bool, data: GameData) -> Quote? {
-        guard let ci = s.companyIndex(companyID), let k = s.companies[ci].staff.firstIndex(where: { $0.id == staffID }) else { return nil }
-        let m = s.companies[ci].staff[k]
+        guard let ci = s.companyIndex(companyID), let k = s[staffAt: ci].firstIndex(where: { $0.id == staffID }) else { return nil }
+        let m = s[staffAt: ci][k]
         var q = quote(World(state: s, data: data), s.companies[ci], monthlyWage: m.monthlyWage, tenureWeeks: Double(s.week - m.hiredWeek), reason: .expiry)
         if noticeGiven { q.notice = 0 }
-        s.companies[ci].staff.remove(at: k)
+        s[staffAt: ci].remove(at: k)
         if var p = s.people[staffID] { p.employerID = 0; s.people[staffID] = p }
         book(&s, payer: .company(companyID), notice: q.notice, severance: q.severance, fine: q.fine)
         return q
@@ -93,7 +93,7 @@ public enum Dismissal {
     public static func dismissManager(_ s: inout GameState, companyID: Int, reason: Reason = .redundancy, noticeServed: Bool = false, data: GameData) -> Quote? {
         guard let ci = s.companyIndex(companyID), let mid = s.companies[ci].managerID else { return nil }
         let hired = s.companies[ci].value(CompanyKey.managerStartWeek).isNull ? Double(s.week - 52) : s.companies[ci].num(CompanyKey.managerStartWeek)
-        let q = quote(World(state: s, data: data), s.companies[ci], monthlyWage: s.companies[ci].managerMonthlyWage, tenureWeeks: Double(s.week) - hired, reason: reason,
+        let q = quote(World(state: s, data: data), s.companies[ci], monthlyWage: s.managerWage(ofBusiness: s.companies[ci].id), tenureWeeks: Double(s.week) - hired, reason: reason,
                       onNotice: noticeServed)
         if var n = s.people[mid] { n.employerID = 0; s.people[mid] = n }
         book(&s, payer: .company(companyID), notice: q.notice, severance: q.severance, fine: q.fine, labels: .manager)

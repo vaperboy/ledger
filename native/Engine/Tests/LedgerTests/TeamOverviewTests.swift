@@ -53,8 +53,8 @@ final class TeamOverviewTests: XCTestCase {
         e.update { s, _, _ in
             for id in [mine, theirs] {
                 let i = s.companyIndex(id)!
-                guard !s.companies[i].staff.isEmpty else { continue }
-                s.companies[i].staff[0].sickUntilWeek = s.week + 2
+                guard !s[staffAt: i].isEmpty else { continue }
+                s[staffAt: i][0].sickUntilWeek = s.week + 2
             }
         }
         let o = e.teamOverview()
@@ -127,7 +127,7 @@ final class TeamOverviewTests: XCTestCase {
         open(&e, a, ownerHours: 0); open(&e, b, ownerHours: 40)
         let o = e.teamOverview()
         let store = o.vacancies.first { $0.id == "mgr-\(a)" }
-        if e.state.company(a)?.staff.isEmpty == false {
+        if e.state.staff(ofBusiness: a).isEmpty == false {
             XCTAssertEqual(store?.scope, "store")
             XCTAssertEqual(store?.needed, true, "no one runs it")
             XCTAssertEqual(o.vacancies.first?.needed, true, "needed posts come first")

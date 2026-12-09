@@ -31,7 +31,7 @@ final class StaffPayYearTests: XCTestCase {
 
     private func estateYear(seed: Int, plans: Bool) throws -> Year {
         var (e, id) = try open("estate", seed: seed)
-        e.update { s, _, _ in if let i = s.companyIndex(id) { s.companies[i].managerID = 0 } }
+        e.update { s, _, _ in if let i = s.companyIndex(id) { s.appointManager(personID: 0, ofBusiness: s.companies[i].id, monthlyWage: 0) } }
         let a = hire(&e, id, role: "estate", terms: plans ? Hiring.Terms(payPlan: "mix", commissionRate: 0.05) : Hiring.Terms())
         _ = hire(&e, id, role: "estate", terms: plans ? Hiring.Terms(payPlan: "com") : Hiring.Terms())
         _ = hire(&e, id, role: "estate")

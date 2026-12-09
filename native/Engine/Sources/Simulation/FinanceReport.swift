@@ -120,9 +120,9 @@ public extension GameEngine {
         for co in cos {
             let cfg = Payday.config(co, today: today)
             let country = context.country(of: co, s)
-            if Payday.hasPayroll(co, bills: s.bills) {
+            if Payday.hasPayroll(state, co, bills: s.bills) {
                 let np = Payday.nextPay(co, config: cfg, today: today)
-                let est = s.bills.owed("wages", by: co.id) + Payroll.weeklyCost(co, country: country) * Double(max(0, (np - today) / 7))
+                let est = s.bills.owed("wages", by: co.id) + Payroll.weeklyCost(s.payrollMembers(of: co), country: country) * Double(max(0, (np - today) / 7))
                 add("pay\(co.id)", "Payroll · \(co.name)", "Paid on the 15th", est, np, kind: .payroll, essential: true, company: co.id)
             }
             let bills = s.bills.owed("rent", by: co.id) + s.bills.owed("other", by: co.id)

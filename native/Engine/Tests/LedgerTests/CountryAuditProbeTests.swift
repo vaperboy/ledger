@@ -67,11 +67,11 @@ final class CountryAuditProbeTests: XCTestCase {
             XCTAssertGreaterThan(minimum, 0, c.code)
             guard let pid = hireOne(&e, id, wage: 1) ?? hireOne(&e, id, wage: minimum) ?? hireOne(&e, id, wage: nil) else { continue }
             tested += 1
-            let m = try XCTUnwrap(e.state.company(id)?.staff.first { $0.id == pid }, c.code)
+            let m = try XCTUnwrap(e.state.staff(ofBusiness: id).first { $0.id == pid }, c.code)
             let asked = e.state.people[pid]?.askingMonthlyWage ?? 0
             print("AUDIT4A \(c.code) minimum \(Int(minimum)) cheapest candidate asks \(Int(asked)) (\(Int(asked / minimum * 100))% of minimum) paid \(Int(m.monthlyWage))")
             XCTAssertGreaterThanOrEqual(m.monthlyWage, minimum - 0.5, "\(c.code) cheapest job paid under the minimum")
-            for other in e.state.company(id)!.staff { XCTAssertGreaterThanOrEqual(other.monthlyWage, minimum - 0.5, "\(c.code) staff under the minimum") }
+            for other in e.state.staff(ofBusiness: id) { XCTAssertGreaterThanOrEqual(other.monthlyWage, minimum - 0.5, "\(c.code) staff under the minimum") }
         }
     }
 
@@ -83,11 +83,11 @@ final class CountryAuditProbeTests: XCTestCase {
             guard let pid = hireOne(&e, id, wage: nil) else { continue }
             tested += 1
             e.update { s, _, _ in
-                let i = s.companyIndex(id)!, k = s.companies[i].staff.firstIndex { $0.id == pid }!
-                s.companies[i].staff[k].hiredWeek = s.week - 5 * 52
+                let i = s.companyIndex(id)!, k = s[staffAt: i].firstIndex { $0.id == pid }!
+                s[staffAt: i][k].hiredWeek = s.week - 5 * 52
             }
             let quote = try XCTUnwrap(Dismissal.quote(e.state, companyID: id, staffID: pid, reason: .redundancy, data: e.data), c.code)
-            let m = try XCTUnwrap(e.state.company(id)?.staff.first { $0.id == pid })
+            let m = try XCTUnwrap(e.state.staff(ofBusiness: id).first { $0.id == pid })
             let rules = LabourRules(country: c)
             let t = rules.termination(tenureWeeks: 5 * 52, reason: .redundancy)
             let onCost = 1 + c.employerOnCost(monthlyWage: m.monthlyWage)

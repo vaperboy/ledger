@@ -52,7 +52,7 @@ public enum Ambitions {
         func ebit(_ c: Company) -> Double { CompanyFigures.yearlyProfitEstimate(c, currentWeek: s.week) }
         var rev: Double { live.reduce(0) { $0 + ann($1) * c100($1) / 100 } }
         func c100(_ c: Company) -> Double { c.ownership == 0 ? 100 : c.ownership }
-        var jobs: Double { live.reduce(0) { $0 + Double($1.staff.count + ($1.managerID != nil ? 1 : 0)) } + Double((s.rest[StateKey.headOffice]?["staff"].array ?? []).count) }
+        var jobs: Double { Double(s.allStaffContracts.count) }
         var nw: Double { Valuation.netWorth(s, trades: data.catalog).total }
         var links: Double { Double(IntercompanySupply.links(s).count) }
         var fams: Double { Double(Set(live.compactMap { data.catalog[$0.type]?.family }).count) }

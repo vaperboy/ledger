@@ -23,7 +23,7 @@ final class StartGrantTests: XCTestCase {
                 let own = start["own"].double, grant = start["grant"].double
                 owns.insert(own)
                 let instalments = e.state.loans.filter { $0.companyID == co.id }.reduce(0) { $0 + $1.monthlyPayment }
-                let overheads = e.context.weeklyCost(co, e.state) - Payroll.weeklyCost(co, country: e.context.country(of: co, e.state))
+                let overheads = e.context.weeklyCost(co, e.state) - Payroll.weeklyCost(e.state.payrollMembers(of: co), country: e.context.country(of: co, e.state))
                 let weekly = overheads + instalments * 12 / 52
                 XCTAssertGreaterThan(weekly, 0, t.id)
                 XCTAssertEqual(grant, min(own * fy.startGrantCapShare, weekly * Double(fy.startRunwayWeeks)), accuracy: 100, "\(code) \(t.id): the grant is a short runway of the running costs besides wages, capped at part of the savings")

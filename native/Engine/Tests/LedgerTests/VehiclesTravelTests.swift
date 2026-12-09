@@ -182,7 +182,7 @@ final class VehiclesTravelTests: XCTestCase {
         XCTAssertEqual(e.companyCarRecipients(companyID: id).compactMap { $0.carName }.count, 1)
         e.update { s, d, _ in
             let i = s.companyIndex(id)!
-            s.companies[i].staff.removeAll { $0.id == pid }
+            s[staffAt: i].removeAll { $0.id == pid }
             StaffPerks.weekly(&s, data: d)
         }
         XCTAssertTrue(e.state.vehicles(of: id).allSatisfy { $0["perk"].isNull })
@@ -212,7 +212,7 @@ final class VehiclesTravelTests: XCTestCase {
             else { XCTAssertEqual(monthly, w.currency(co).scaledPrice(4500), accuracy: 0.01, "\(code) has no mileage rate in its data: the game's flat figure") }
             var with = e.state, without = e.state
             let i = with.companyIndex(id)!
-            without.companies[i].staff = without.companies[i].staff.map { var m = $0; m.set("ownCar", 0); return m }
+            without[staffAt: i] = without[staffAt: i].map { var m = $0; m.set("ownCar", 0); return m }
             let a = with.cash, b = without.cash
             PersonalEquipment.weeklyCosts(&with, companyIndex: i, bd, data: e.data)
             PersonalEquipment.weeklyCosts(&without, companyIndex: i, bd, data: e.data)

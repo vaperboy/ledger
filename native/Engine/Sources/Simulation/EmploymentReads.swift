@@ -27,11 +27,11 @@ public extension GameEngine {
     }
 
     func contractHistory(companyID: Int, personID: Int) -> [ContractHistory.Entry] {
-        state.company(companyID)?.staff.first { $0.id == personID }.map { ContractHistory.entries($0) } ?? []
+        state.staff(ofBusiness: companyID).first { $0.id == personID }.map { ContractHistory.entries($0) } ?? []
     }
 
     func performanceFeedback(companyID: Int, personID: Int) -> WorkLog.Feedback? {
-        state.company(companyID)?.staff.first { $0.id == personID }.map { WorkLog.feedback($0, week: state.week) }
+        state.staff(ofBusiness: companyID).first { $0.id == personID }.map { WorkLog.feedback($0, week: state.week) }
     }
 
     func promises(companyID: Int) -> [PromiseRow] {

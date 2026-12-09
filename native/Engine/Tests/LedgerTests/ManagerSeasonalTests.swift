@@ -12,14 +12,14 @@ final class ManagerSeasonalTests: XCTestCase {
         ChainsTests.hire(&e, id, role: "barista")
         ChainsTests.play(&e, days: 14)
         let co0 = try XCTUnwrap(e.state.company(id))
-        let role = try XCTUnwrap(co0.staff.first?.role, "the cafe has the barista it hired")
-        let before = co0.staff.count
+        let role = try XCTUnwrap(e.state.staff(of: co0).first?.role, "the cafe has the barista it hired")
+        let before = e.state.staff(of: co0).count
         var got = 0
         e.update { s, d, _ in got = ManagerModel.hireSeasonalCrew(&s, companyID: id, role: role, months: [6, 7, 8], count: 2, data: d) }
         XCTAssertGreaterThan(got, 0)
         let co = try XCTUnwrap(e.state.company(id))
-        XCTAssertEqual(co.staff.count, before + got)
-        let crew = co.staff.filter { !$0.value("seas").isNull }
+        XCTAssertEqual(e.state.staff(of: co).count, before + got)
+        let crew = e.state.staff(of: co).filter { !$0.value("seas").isNull }
         XCTAssertEqual(crew.count, got)
         XCTAssertTrue(crew.allSatisfy { ($0.weeklyHours ?? 0) > 0 && $0.value("seas").array.map { $0.int } == [6, 7, 8] })
         ChainsTests.play(&e, days: 8 * 7)

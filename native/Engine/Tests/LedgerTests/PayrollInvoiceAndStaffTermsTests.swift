@@ -19,19 +19,19 @@ final class PayrollInvoiceAndStaffTermsTests: XCTestCase {
         XCTAssertFalse(e.staffTermsUnlocked(companyID: 999))
         e.update { s, _, _ in
             let i = s.companyIndex(id)!
-            s.companies[i].staff = []
-            s.companies[i].managerID = nil
+            s[staffAt: i] = []
+            s.clearManager(ofBusiness: s.companies[i].id)
         }
         XCTAssertFalse(e.staffTermsUnlocked(companyID: id))
         e.update { s, _, _ in
             let i = s.companyIndex(id)!
-            s.companies[i].staff = (1...5).map { StaffMember(raw: ["id": .number(Double($0))]) }
+            s[staffAt: i] = (1...5).map { StaffMember(raw: ["id": .number(Double($0))]) }
         }
         XCTAssertTrue(e.staffTermsUnlocked(companyID: id))
         e.update { s, _, _ in
             let i = s.companyIndex(id)!
-            s.companies[i].staff = []
-            s.companies[i].managerID = 0
+            s[staffAt: i] = []
+            s.appointManager(personID: 0, ofBusiness: s.companies[i].id, monthlyWage: 0)
         }
         XCTAssertTrue(e.staffTermsUnlocked(companyID: id))
     }
@@ -89,11 +89,11 @@ final class PayrollInvoiceAndStaffTermsTests: XCTestCase {
             return (g, i)
         }()
         let co = try XCTUnwrap(e.state.company(id))
-        XCTAssertEqual(co.staff.count, 2)
+        XCTAssertEqual(e.state.staff(of: co).count, 2)
         let country = try XCTUnwrap(e.data.countries["UK"])
-        let f = Payroll.averageFactor(co, country: country)
-        let wages = co.staff.reduce(0) { $0 + $1.monthlyWage }
-        let cost = co.staff.reduce(0) { $0 + $1.monthlyWage * country.payrollFactor(monthlyWage: $1.monthlyWage) }
+        let f = Payroll.averageFactor(e.state.payrollMembers(of: co), country: country)
+        let wages = e.state.staff(of: co).reduce(0) { $0 + $1.monthlyWage }
+        let cost = e.state.staff(of: co).reduce(0) { $0 + $1.monthlyWage * country.payrollFactor(monthlyWage: $1.monthlyWage) }
         XCTAssertEqual(f, cost / wages, accuracy: 1e-9, "wage-weighted, from the real people")
     }
 }

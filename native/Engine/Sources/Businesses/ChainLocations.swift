@@ -167,7 +167,7 @@ public enum ChainLocations {
 
     static func promoteWorker(_ s: inout GameState, storeID: Int, data: GameData) -> Bool {
         guard let co = s.company(storeID) else { return false }
-        let ranked = co.staff.compactMap { m -> (id: Int, skill: Double)? in
+        let ranked = s.staff(of: co).compactMap { m -> (id: Int, skill: Double)? in
             s.people[m.id].map { (id: m.id, skill: ManagerModel.skillOf(s, m, $0, data: data)) }
         }.sorted { $0.skill != $1.skill ? $0.skill > $1.skill : $0.id < $1.id }
         guard let top = ranked.first, top.skill >= promotionSkill,

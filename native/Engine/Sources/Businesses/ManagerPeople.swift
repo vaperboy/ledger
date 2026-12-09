@@ -32,7 +32,7 @@ extension ManagerModel {
         let country = co.map { w.country($0) } ?? w.countries[s.homeCountryCode]!
         let cityWage = (co.flatMap { w.city($0) }?.wage) ?? 1
         let cur = Currency(country: country, rates: w.rates)
-        return cur.roundedStep(payBase(heads: Double(co?.staff.count ?? 3)) * cityWage * w.inflationIndex, about: 500)
+        return cur.roundedStep(payBase(heads: Double(co.map { s.staff(of: $0).count } ?? 3)) * cityWage * w.inflationIndex, about: 500)
     }
     static let assistantPayShare = 0.5
     public static func assistantGoingRate(company co: Company?, state s: GameState, data: GameData) -> Double {
@@ -58,7 +58,7 @@ extension ManagerModel {
         let exp = jsRound(s.random.range(T.exp.0, T.exp.1) * 2) / 2
         let country = co.map { w.country($0) } ?? w.countries[s.homeCountryCode]!
         let cityWage = (co.flatMap { w.city($0) }?.wage) ?? 1
-        let heads = Double(co?.staff.count ?? 3)
+        let heads = Double(co.map { s.staff(of: $0).count } ?? 3)
         let skill = (st["ops"]! + st["people"]! + st["sales"]! + st["fin"]!) / 4
         let pay = askingPay(heads: heads, skill: skill, tier: tier, experience: exp, cityWage: cityWage, inflation: w.inflationIndex)
         let cur = Currency(country: country, rates: w.rates)
@@ -151,14 +151,12 @@ extension ManagerModel {
         var co = s.companies[ci]
         if let old = co.managerID, old != n.id, var o = s.people[old] { o.employerID = 0; s.people[old] = o }
         var roles: [String: JSONValue] = [:]
-        for m in co.staff where m.noticeWeeks <= 0 && !m.flag("seas") { roles[m.role] = .number((roles[m.role]?.double ?? 0) + 1) }
+        for m in s.staff(of: co) where m.noticeWeeks <= 0 && !m.flag("seas") { roles[m.role] = .number((roles[m.role]?.double ?? 0) + 1) }
         let hist = co.activityHistory.suffix(3)
         let rev = hist.isEmpty ? 0 : hist.reduce(0) { $0 + $1.revenue } / Double(hist.count)
         let prof = hist.isEmpty ? 0 : hist.reduce(0) { $0 + $1.profit } / Double(hist.count)
         co.set("mgrBase", .object(["roles": .object(roles), "rev": .number(rev), "prof": .number(prof), "w": .number(Double(s.week))]))
         co.set(CompanyKey.managerNotice, .null)
-        co.managerID = n.id
-        co.managerMonthlyWage = wage
         co.set(CompanyKey.managerStartWeek, s.week)
         co.ownerHours = 0
         co.set(CompanyKey.mood, 60)
@@ -169,6 +167,7 @@ extension ManagerModel {
         co.set(CompanyKey.authority, Budget.authRecord(b, spend: b.spendLimit(cur, monthlyRevenue: rev), chosen: chosen))
         if co.status == .closed, co.flag(CompanyKey.idle) { co.status = .open; co.set(CompanyKey.idle, 0); co.set(CompanyKey.closedWeeksLeft, 0) }
         s.companies[ci] = co
+        s.appointManager(personID: n.id, ofBusiness: co.id, monthlyWage: wage)
         var p = n; p.employerID = co.id; s.people[n.id] = p
     }
 
@@ -194,7 +193,7 @@ extension ManagerModel {
         }
         guard let n = s.people[personID] else { return .refused }
         appoint(&s, companyIndex: ci, person: n, wage: wage, data: data)
-        s.companies[ci].managerProfitBonus = share
+        s.setManagerProfitShare(share, ofBusiness: s.companies[ci].id)
         s.note("\(n.name) is now \(title(bd).lowercased()) of \(s.companies[ci].name).", tone: "good", companyID: companyID)
         return .ok
     }
@@ -205,10 +204,8 @@ extension ManagerModel {
     }
 
     static func stepDown(_ s: inout GameState, _ ci: Int) {
-        s.companies[ci].managerID = nil
-        s.companies[ci].managerMonthlyWage = 0
+        s.clearManager(ofBusiness: s.companies[ci].id)
         s.companies[ci].set(CompanyKey.managerNotice, .null)
-        s.companies[ci].managerProfitBonus = 0
         s.companies[ci].raw[OwnerHours.crewKey] = nil
         s.companies[ci].ownerHours = 40
     }
@@ -216,7 +213,7 @@ extension ManagerModel {
     public static func raiseManager(_ s: inout GameState, companyID: Int, percent: Double = 0.08, data: GameData) {
         guard let ci = s.companyIndex(companyID), s.companies[ci].managerID != nil, percent > 0 else { return }
         let cur = World(state: s, data: data).currency(s.companies[ci])
-        s.companies[ci].managerMonthlyWage = cur.roundedStep(s.companies[ci].managerMonthlyWage * (1 + percent), about: 100)
+        s.setManagerWage(cur.roundedStep(s.managerWage(ofBusiness: s.companies[ci].id) * (1 + percent), about: 100), ofBusiness: s.companies[ci].id)
         s.companies[ci].set(CompanyKey.mood, min(100, mood(s.companies[ci]) + 8 * min(1, percent / 0.08)))
     }
 
@@ -233,10 +230,10 @@ extension ManagerModel {
         let f = moveFactor(from: s.companies[ai], to: s.companies[bi], data: data)
         n.set("exp", jsRound(n.num("exp") * f * 2) / 2)
         s.people[mid] = n
-        let wage = s.companies[ai].managerMonthlyWage, md = mood(s.companies[ai]), bonus = s.companies[ai].managerProfitBonus
+        let wage = s.managerWage(ofBusiness: s.companies[ai].id), md = mood(s.companies[ai]), bonus = s.managerProfitShare(ofBusiness: s.companies[ai].id)
         stepDown(&s, ai)
         appoint(&s, companyIndex: bi, person: n, wage: wage, data: data)
-        s.companies[bi].managerProfitBonus = bonus
+        s.setManagerProfitShare(bonus, ofBusiness: s.companies[bi].id)
         s.companies[bi].set(CompanyKey.mood, md)
         s.note("\(n.name) now manages \(s.companies[bi].name).", tone: "n", companyID: b)
         GrowthPaths.installSuccessor(&s, companyID: a, data: data)
@@ -273,11 +270,11 @@ extension ManagerModel {
         let co = s.companies[ci]
         guard let mid = co.managerID, let n = s.people[mid], co.value(CompanyKey.managerNotice).isNull, s.week - co.int(CompanyKey.managerStartWeek) > 26 else { return }
         let open = s.inbox.contains { $0.companyID == co.id && $0.status == "open" && $0.actionID == "mgrpoach" }
-        let underpaid = co.managerMonthlyWage < managerGoingRate(company: co, state: s, data: data) * 0.9
+        let underpaid = s.managerWage(ofBusiness: co.id) < managerGoingRate(company: co, state: s, data: data) * 0.9
         guard !open, s.random.chance(0.0015 + (mood(co) < 45 ? 0.003 : 0) + (overall(n) > 70 ? 0.0015 : 0) + (underpaid ? 0.004 : 0)) else { return }
         let cur = World(state: s, data: data).currency(co)
-        let up = cur.roundedStep(co.managerMonthlyWage * 0.15, about: 100)
-        let pitch = ManagerVoice.say(&s, companyIndex: ci, manager: n, bd: data.catalog[co.type], situation: .poach, vars: ["up": cur.display(up)]) + (co.managerMonthlyWage < managerGoingRate(company: co, state: s, data: data) * 0.9 ? " I am paid under the going rate." : "")
+        let up = cur.roundedStep(s.managerWage(ofBusiness: co.id) * 0.15, about: 100)
+        let pitch = ManagerVoice.say(&s, companyIndex: ci, manager: n, bd: data.catalog[co.type], situation: .poach, vars: ["up": cur.display(up)]) + (s.managerWage(ofBusiness: co.id) < managerGoingRate(company: co, state: s, data: data) * 0.9 ? " I am paid under the going rate." : "")
         s.addMessage(kind: "ask", from: n.name, title: "A rival wants to hire \(n.name) away from \(co.name)",
                      body: pitch, companyID: co.id, tone: "bad", status: "open",
                      options: [.option("Match it", "+\(cur.display(up))/month. Most stay."), .option("Let them go", "They work their notice.")],
@@ -399,7 +396,7 @@ extension ManagerModel {
 
 extension ManagerModel {
     public static func managerWarning(_ s: GameState, companyID: Int, data: GameData) -> String? {
-        guard let co = s.company(companyID), co.managerID == nil, co.staff.count <= 1 else { return nil }
+        guard let co = s.company(companyID), co.managerID == nil, s.staff(of: co).count <= 1 else { return nil }
         let h = co.activityHistory.suffix(3)
         guard !h.isEmpty else { return nil }
         let profit = h.reduce(0) { $0 + $1.profit } / Double(h.count)

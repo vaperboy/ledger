@@ -22,7 +22,7 @@ final class ManagerHiringTests: XCTestCase {
                 }
             }
         }
-        guard id != 0, e.state.company(id)?.staff.isEmpty == false else { throw SetupFailure("no company") }
+        guard id != 0, e.state.staff(ofBusiness: id).isEmpty == false else { throw SetupFailure("no company") }
         if manager { guard e.state.company(id)?.managerID != nil else { throw SetupFailure("no manager hired") } }
         return (e, id)
     }
@@ -30,9 +30,9 @@ final class ManagerHiringTests: XCTestCase {
     private func removeOne(_ e: inout GameEngine, _ id: Int) -> String {
         var role = ""
         e.update { s, _, _ in
-            guard let i = s.companyIndex(id), let m = s.companies[i].staff.last else { return }
+            guard let i = s.companyIndex(id), let m = s[staffAt: i].last else { return }
             role = m.role
-            s.companies[i].staff.removeLast()
+            s[staffAt: i].removeLast()
             if var p = s.people[m.id] { p.employerID = 0; s.people[m.id] = p }
         }
         return role
@@ -60,71 +60,71 @@ final class ManagerHiringTests: XCTestCase {
     func testNoHireWithoutAManager() throws {
         var (e, id) = try managed(1, manager: false)
         let role = removeOne(&e, id)
-        let before = e.state.company(id)!.staff.count
+        let before = e.state.staff(ofBusiness: id).count
         XCTAssertFalse(e.managerMayHire(companyID: id, role: role, target: target(e, id, role)).allowed)
         weeks(&e, 8)
-        XCTAssertEqual(e.state.company(id)!.staff.count, before, "nobody is hired automatically without a manager")
+        XCTAssertEqual(e.state.staff(ofBusiness: id).count, before, "nobody is hired automatically without a manager")
         var (m, mid) = try managed(1)
         let r = removeOne(&m, mid)
         XCTAssertEqual(m.managerMayHire(companyID: mid, role: r, target: target(m, mid, r)), .replace)
-        let n = m.state.company(mid)!.staff.count
+        let n = m.state.staff(ofBusiness: mid).count
         weeks(&m, 1)
-        XCTAssertEqual(m.state.company(mid)!.staff.count, n, "the search takes weeks: nobody is offered the job in the week the post falls empty")
+        XCTAssertEqual(m.state.staff(ofBusiness: mid).count, n, "the search takes weeks: nobody is offered the job in the week the post falls empty")
         weeks(&m, 6)
-        XCTAssertEqual(m.state.company(mid)!.staff.count, n + 1)
+        XCTAssertEqual(m.state.staff(ofBusiness: mid).count, n + 1)
     }
 
     func testNoOverfillOfAnOfficeAndNoHireWhenTheTeamIsComplete() throws {
         guard let office = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 2).data.catalog.all.first(where: { $0.premisesKind == "office" && $0.family == "svc" && !$0.standardStaff.isEmpty }) else { throw SetupFailure("no office trade") }
         var (e, id) = try managed(2, trade: office.id)
-        let role = e.state.company(id)!.staff[0].role
+        let role = e.state.staff(ofBusiness: id)[0].role
         XCTAssertFalse(e.managerMayHire(companyID: id, role: role, target: target(e, id, role)).allowed)
         _ = removeOne(&e, id)
         e.update { s, _, _ in
             guard let i = s.companyIndex(id) else { return }
             var prem = s.companies[i].value("prem"); prem["kind"] = "office"
-            prem["m2"] = .number(Double(max(Workplaces.smallestOffice, PremisesExtras.heads(s.companies[i])) * 9))
+            prem["m2"] = .number(Double(max(Workplaces.smallestOffice, PremisesExtras.heads(s, s.companies[i])) * 9))
             s.companies[i].set("prem", prem)
         }
-        let r = e.state.company(id)!.staff.isEmpty ? role : e.state.company(id)!.staff[0].role
+        let r = e.state.staff(ofBusiness: id).isEmpty ? role : e.state.staff(ofBusiness: id)[0].role
         let want = target(e, id, r) + 1
         let v = e.managerMayHire(companyID: id, role: r, target: want)
         if e.workplaces(companyID: id)?.free == 0 {
             XCTAssertFalse(v.allowed, "a manager does not hire into a full office")
-            let n = e.state.company(id)!.staff.count
+            let n = e.state.staff(ofBusiness: id).count
             weeks(&e, 6)
-            XCTAssertLessThanOrEqual(e.state.company(id)!.staff.count, n)
+            XCTAssertLessThanOrEqual(e.state.staff(ofBusiness: id).count, n)
         }
     }
 
     func testReplacementIsSoughtWhileTheLeaverWorksTheirNotice() throws {
         var (e, id) = try managed(3)
-        let first = e.state.company(id)!.staff[0]
+        let first = e.state.staff(ofBusiness: id)[0]
         let role = first.role, want = target(e, id, role)
-        let have = e.state.company(id)!.staff.filter { $0.role == role }.count
+        let have = e.state.staff(ofBusiness: id).filter { $0.role == role }.count
         guard have == want else { throw SetupFailure("team incomplete") }
         setLoad(&e, id, util: 0.4)
         XCTAssertFalse(e.managerMayHire(companyID: id, role: role, target: want).allowed)
         XCTAssertEqual(e.staffingPlan(companyID: id).first { $0.role == role }?.vacancies, 0)
-        e.update { s, _, _ in if let i = s.companyIndex(id), let k = s.companies[i].staff.firstIndex(where: { $0.id == first.id }) { var st = s.companies[i].staff; st[k].noticeWeeks = 8; s.companies[i].staff = st } }
+        e.update { s, _, _ in if let i = s.companyIndex(id), let k = s[staffAt: i].firstIndex(where: { $0.id == first.id }) { var st = s[staffAt: i]; st[k].noticeWeeks = 8; s[staffAt: i] = st } }
         guard case .early = e.managerMayHire(companyID: id, role: role, target: want) else { return XCTFail("expected an early hire") }
         let row = try XCTUnwrap(e.staffingPlan(companyID: id).first { $0.role == role })
         XCTAssertEqual(row.leaving, 1); XCTAssertEqual(row.vacancies, 1)
-        let n = e.state.company(id)!.staff.count
+        let n = e.state.staff(ofBusiness: id).count
         weeks(&e, 6)
-        XCTAssertEqual(e.state.company(id)!.staff.count, n + 1, "hired before the leaver went")
-        XCTAssertTrue(e.state.company(id)!.staff.contains { $0.id == first.id }, "the leaver is still on the payroll")
+        XCTAssertEqual(e.state.staff(ofBusiness: id).count, n + 1, "hired before the leaver went")
+        XCTAssertTrue(e.state.staff(ofBusiness: id).contains { $0.id == first.id }, "the leaver is still on the payroll")
         XCTAssertEqual(e.staffingPlan(companyID: id).first { $0.role == role }?.vacancies, 0)
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
         var (f, fid) = try managed(3)
-        f.update { s, _, _ in if let i = s.companyIndex(fid) { var st = s.companies[i].staff; st[0].set("ft", s.week + 3); s.companies[i].staff = st } }
-        XCTAssertEqual(f.staffingPlan(companyID: fid).first { $0.role == f.state.company(fid)!.staff[0].role }?.leaving, 1)
+        f.update { s, _, _ in if let i = s.companyIndex(fid) { var st = s[staffAt: i]; st[0].set("ft", s.week + 3); s[staffAt: i] = st } }
+        XCTAssertEqual(f.staffingPlan(companyID: fid).first { $0.role == f.state.staff(ofBusiness: fid)[0].role }?.leaving, 1)
     }
 
     func testAVacancyWaitsCostsAFeeAndShowsHowLongItHasBeenOpen() throws {
         var (e, id) = try managed(6)
         let role = removeOne(&e, id)
-        let n = e.state.company(id)!.staff.count
+        let n = e.state.staff(ofBusiness: id).count
         let cash0 = e.state.cash
         weeks(&e, 1)
         var row = try XCTUnwrap(e.staffingPlan(companyID: id).first { $0.role == role })
@@ -132,9 +132,9 @@ final class ManagerHiringTests: XCTestCase {
         weeks(&e, 1)
         row = try XCTUnwrap(e.staffingPlan(companyID: id).first { $0.role == role })
         XCTAssertEqual(row.weeksOpen, 1)
-        XCTAssertEqual(e.state.company(id)!.staff.count, n, "still searching")
+        XCTAssertEqual(e.state.staff(ofBusiness: id).count, n, "still searching")
         weeks(&e, 6)
-        XCTAssertEqual(e.state.company(id)!.staff.count, n + 1)
+        XCTAssertEqual(e.state.staff(ofBusiness: id).count, n + 1)
         XCTAssertLessThan(e.state.cash, cash0, "recruiting costs money")
         XCTAssertEqual(e.staffingPlan(companyID: id).first { $0.role == role }?.vacancies, 0)
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
@@ -142,16 +142,16 @@ final class ManagerHiringTests: XCTestCase {
 
     func testTheOwnersTargetIsFilledAndCanBeReset() throws {
         var (e, id) = try managed(7)
-        let role = e.state.company(id)!.staff[0].role
+        let role = e.state.staff(ofBusiness: id)[0].role
         if e.workplaces(companyID: id)?.free == 0 { throw SetupFailure("no free place") }
         let have = e.staffingPlan(companyID: id).first { $0.role == role }?.filled ?? 0
         XCTAssertTrue(e.setHeadcountTarget(companyID: id, role: role, target: have + 1))
         var row = try XCTUnwrap(e.staffingPlan(companyID: id).first { $0.role == role })
         XCTAssertEqual(row.target, have + 1); XCTAssertTrue(row.ownerSet); XCTAssertEqual(row.vacancies, 1)
         XCTAssertFalse(e.setHeadcountTarget(companyID: id, role: "no-such-role", target: 2))
-        let n = e.state.company(id)!.staff.count
+        let n = e.state.staff(ofBusiness: id).count
         weeks(&e, 8)
-        XCTAssertEqual(e.state.company(id)!.staff.count, n + 1, "the manager fills the owner's target without asking again")
+        XCTAssertEqual(e.state.staff(ofBusiness: id).count, n + 1, "the manager fills the owner's target without asking again")
         XCTAssertTrue(e.resetHeadcountTarget(companyID: id, role: role))
         row = try XCTUnwrap(e.staffingPlan(companyID: id).first { $0.role == role })
         XCTAssertFalse(row.ownerSet)
@@ -221,7 +221,7 @@ final class ManagerHiringTests: XCTestCase {
 
     func testGrowthPathReadinessPromotionAndSuccession() throws {
         var (e, id) = try managed(5)
-        let staff = e.state.company(id)!.staff
+        let staff = e.state.staff(ofBusiness: id)
         let who = staff[0].id
         let p0 = try XCTUnwrap(e.growthPath(companyID: id, employeeID: who))
         XCTAssertNotNil(p0.nextRole)
@@ -230,24 +230,24 @@ final class ManagerHiringTests: XCTestCase {
         XCTAssertGreaterThan(p0.yearsToReady, 0)
         guard case .notReady = e.promote(companyID: id, employeeID: who) else { return XCTFail("a new hire is not ready") }
         e.update { s, _, _ in
-            guard let i = s.companyIndex(id), let k = s.companies[i].staff.firstIndex(where: { $0.id == who }) else { return }
-            var st = s.companies[i].staff
+            guard let i = s.companyIndex(id), let k = s[staffAt: i].firstIndex(where: { $0.id == who }) else { return }
+            var st = s[staffAt: i]
             st[k].set("w0", s.week - 52 * 5); st[k].skillGain = 40; st[k].set("crsN", 3); st[k].happyUntilWeek = s.week + 20
-            s.companies[i].staff = st
+            s[staffAt: i] = st
             if var n = s.people[who] { n.skill = 75; s.people[who] = n }
         }
         let p1 = try XCTUnwrap(e.growthPath(companyID: id, employeeID: who))
         XCTAssertGreaterThan(p1.readiness, p0.readiness)
-        let wage0 = e.state.company(id)!.staff.first { $0.id == who }!.monthlyWage
+        let wage0 = e.state.staff(ofBusiness: id).first { $0.id == who }!.monthlyWage
         guard p1.isReady else { throw SetupFailure("not ready: \(p1.missing)") }
         guard case .promoted = e.promote(companyID: id, employeeID: who) else { return XCTFail("a ready employee is promoted") }
         let co = e.state.company(id)!
-        let m = co.staff.first { $0.id == who }
+        let m = e.state.staff(of: co).first { $0.id == who }
         let asst = co.value("asst")["npc"].int == who
         XCTAssertTrue(m != nil || asst, "still in the company")
         if let m = m { XCTAssertGreaterThan(m.monthlyWage, wage0, "a promotion costs a raise") }
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
-        let succ = co.staff.first { $0.id != who }?.id ?? who
+        let succ = e.state.staff(of: co).first { $0.id != who }?.id ?? who
         let mgr = try XCTUnwrap(co.managerID)
         XCTAssertFalse(e.setSuccessor(companyID: id, employeeID: 999_999, successorID: succ), "only the manager can have a successor")
         XCTAssertTrue(e.setSuccessor(companyID: id, employeeID: mgr, successorID: succ))
@@ -255,7 +255,7 @@ final class ManagerHiringTests: XCTestCase {
         e.update { s, d, _ in _ = Dismissal.dismissManager(&s, companyID: id, data: d) }
         let after = e.state.company(id)!
         XCTAssertEqual(after.managerID, succ, "the successor is installed when the manager leaves")
-        XCTAssertFalse(after.staff.contains { $0.id == succ })
+        XCTAssertFalse(e.state.staff(of: after).contains { $0.id == succ })
         XCTAssertNil(e.successor(companyID: id))
         XCTAssertTrue(e.state.inbox.contains { $0.companyID == id && $0.title.contains("takes over") }, "with a transition message")
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
@@ -265,7 +265,7 @@ final class ManagerHiringTests: XCTestCase {
         func run() throws -> GameEngine {
             var (e, id) = try cramped(4)
             if let m = premisesMessage(e, id) { _ = e.answer(messageID: m.id, option: 0) }
-            _ = e.setSuccessor(companyID: id, employeeID: e.state.company(id)!.managerID ?? 0, successorID: e.state.company(id)!.staff.first?.id)
+            _ = e.setSuccessor(companyID: id, employeeID: e.state.company(id)!.managerID ?? 0, successorID: e.state.staff(ofBusiness: id).first?.id)
             for _ in 0..<(7 * 6) { e.nextDay() }
             return e
         }
@@ -287,7 +287,7 @@ final class ManagerHiringTests: XCTestCase {
         func setSmall(_ profit: Double) {
             e.update { s, _, _ in
                 guard let i = s.companyIndex(id) else { return }
-                s.companies[i].staff = Array(s.companies[i].staff.prefix(1))
+                s[staffAt: i] = Array(s[staffAt: i].prefix(1))
                 s.companies[i].activityHistory = (1...3).map { ActivityMonth(monthIndex: $0, revenue: profit * 3, profit: profit, retained: 0) }
             }
         }
@@ -300,7 +300,7 @@ final class ManagerHiringTests: XCTestCase {
         e.update { s, _, _ in
             guard let i = s.companyIndex(id) else { return }
             s.companies[i].activityHistory = (1...3).map { ActivityMonth(monthIndex: $0, revenue: 300_000, profit: 100_000, retained: 0) }
-            while s.companies[i].staff.count < 4 { s.companies[i].staff.append(s.companies[i].staff[0]) }
+            while s[staffAt: i].count < 4 { s[staffAt: i].append(s[staffAt: i][0]) }
         }
         XCTAssertNil(e.managerWarning(companyID: id), "a company with a team is not warned")
     }

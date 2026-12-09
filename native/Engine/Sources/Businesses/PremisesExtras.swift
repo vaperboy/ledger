@@ -8,22 +8,22 @@ public enum PremisesExtras {
     public static func isHomeTrade(_ bd: Trade) -> Bool { bd.premisesKind == "home" }
     public static func placeKind(_ bd: Trade) -> String { bd.raw["prem45"].isNull ? "office" : bd.raw["prem45"][0].string }
     public static func placeWord(_ bd: Trade) -> String { ["office": "office", "industrial": "workshop", "warehouse": "warehouse", "retail": "shop", "clinic": "clinic"][placeKind(bd)] ?? "place" }
-    public static func heads(_ co: Company) -> Int { co.staff.count + (co.managerID != nil ? 1 : 0) + (co.managerID == nil && co.ownerHours > 0 ? 1 : 0) }
-    public static func onSiteHeads(_ co: Company) -> Int {
-        co.staff.filter { Workplaces.needsPlace(role: $0.role) }.count + (co.managerID != nil ? 1 : 0) + (co.managerID == nil && co.ownerHours > 0 ? 1 : 0)
+    public static func heads(_ state: GameState, _ co: Company) -> Int { state.staff(of: co).count + (co.managerID != nil ? 1 : 0) + (co.managerID == nil && co.ownerHours > 0 ? 1 : 0) }
+    public static func onSiteHeads(_ state: GameState, _ co: Company) -> Int {
+        state.staff(of: co).filter { Workplaces.needsPlace(role: $0.role) }.count + (co.managerID != nil ? 1 : 0) + (co.managerID == nil && co.ownerHours > 0 ? 1 : 0)
     }
-    public static func wantedSquareMetres(_ co: Company, _ bd: Trade) -> Double {
-        let o = max(20, (Double(max(3, onSiteHeads(co) + 1)) * 9 / 5).rounded() * 5)
+    public static func wantedSquareMetres(_ state: GameState, _ co: Company, _ bd: Trade) -> Double {
+        let o = max(20, (Double(max(3, onSiteHeads(state, co) + 1)) * 9 / 5).rounded() * 5)
         if !bd.raw["prem45"].isNull && bd.raw["prem45"][0].string != "office" {
             return max(o, (bd.raw["prem45"][1].double * max(0.3, min(1, co.size)) * 0.6 / 5).rounded() * 5)
         }
         return o
     }
     public static func isAtHome(_ co: Company, _ bd: Trade) -> Bool { isHomeTrade(bd) && !(co.value(CompanyKey.premises)["m2"].double > 0) }
-    public static func hasOutgrownHome(_ co: Company, _ bd: Trade) -> Bool { isAtHome(co, bd) && onSiteHeads(co) >= 4 }
+    public static func hasOutgrownHome(_ state: GameState, _ co: Company, _ bd: Trade) -> Bool { isAtHome(co, bd) && onSiteHeads(state, co) >= 4 }
 
     static func listings(_ co: Company, _ bd: Trade, _ w: World) -> [CompanySetup.Listing] {
-        let want = wantedSquareMetres(co, bd)
+        let want = wantedSquareMetres(w.state, co, bd)
         var r = HashedRandom("\(w.state.seed):pl37:\(co.type):\(co.cityID):\(Int(want)):\(w.week / 26)")
         let country = w.country(co)
         let tiers = w.catalog.tables.raw["PL_TIERS"].array
@@ -40,8 +40,8 @@ public enum PremisesExtras {
 
     public static func weekly(_ s: inout GameState, data: GameData) {
         for i in s.companies.indices where s.companies[i].status == .open {
-            guard let bd = data.catalog[s.companies[i].type], hasOutgrownHome(s.companies[i], bd) else { continue }
-            let k = onSiteHeads(s.companies[i]) >= 6 ? 2.0 : 1.0
+            guard let bd = data.catalog[s.companies[i].type], hasOutgrownHome(s, s.companies[i], bd) else { continue }
+            let k = onSiteHeads(s, s.companies[i]) >= 6 ? 2.0 : 1.0
             s.companies[i].set(CompanyKey.mood, max(25, (s.companies[i].value(CompanyKey.mood).isNull ? 60 : s.companies[i].num(CompanyKey.mood)) - k))
             s.companies[i].quality = max(35, s.companies[i].quality - 0.3 * k)
         }

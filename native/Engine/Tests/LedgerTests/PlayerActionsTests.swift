@@ -120,14 +120,14 @@ final class StaffTalksTests: XCTestCase {
                     if m.value("data")["t"].string == "payask" { asked = m; break }
                     e.answer(messageID: m.id, option: 0)
                     let sid = m.value("data")["sid"].int
-                    XCTAssertEqual(e.state.company(id)?.staff.first { $0.id == sid }?.payBasis, "fix")
+                    XCTAssertEqual(e.state.staff(ofBusiness: id).first { $0.id == sid }?.payBasis, "fix")
                 }
             }
             guard let m = asked else { continue }
             let sid = m.value("data")["sid"].int
-            let before = try XCTUnwrap(e.state.company(id)?.staff.first { $0.id == sid }).monthlyWage
+            let before = try XCTUnwrap(e.state.staff(ofBusiness: id).first { $0.id == sid }).monthlyWage
             XCTAssertTrue(e.answer(messageID: m.id, option: 0))
-            let after = try XCTUnwrap(e.state.company(id)?.staff.first { $0.id == sid })
+            let after = try XCTUnwrap(e.state.staff(ofBusiness: id).first { $0.id == sid })
             XCTAssertGreaterThan(after.monthlyWage, before)
             XCTAssertGreaterThan(after.happyUntilWeek, e.state.week, "a real raise makes them content for a while")
             XCTAssertTrue(Ledger.gaps(e.state).isEmpty)

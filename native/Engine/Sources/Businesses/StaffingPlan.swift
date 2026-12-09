@@ -59,7 +59,7 @@ public enum StaffingPlan {
         for (role, want) in co.value("mgrBase")["roles"].object where isStaffRole(role, data: data) { out[role] = max(out[role] ?? 0, want.int) }
         let owner = ownerTargets(co)
         if let h = h, ManagerHiring.demandLimited(co), let role = ManagerModel.bottleneckRole(s, co, bd, data: data),
-           isStaffRole(role, data: data), owner[role] == nil, ManagerHiring.heads(co, role: role).count >= (out[role] ?? 0) {
+           isStaffRole(role, data: data), owner[role] == nil, ManagerHiring.heads(s, co, role: role).count >= (out[role] ?? 0) {
             let wage = ManagerModel.marketWage(s, co, role: role, data: data)
             if h.mayGrow(monthly: wage), ManagerModel.hireShort(s, co, cost: wage * 12, data: data) <= 0 { out[role] = (out[role] ?? 0) + 1 }
         }
@@ -71,7 +71,7 @@ public enum StaffingPlan {
         let tgt = targets(s, co, bd, h, data: data)
         let p = co.value(CompanyKey.staffingPlan)
         return tgt.keys.sorted().compactMap { role in
-            let all = ManagerHiring.heads(co, role: role)
+            let all = ManagerHiring.heads(s, co, role: role)
             let leaving = all.filter { ManagerHiring.departure(s, $0) != nil }.count
             let filled = all.count - leaving
             let target = tgt[role] ?? 0
@@ -87,7 +87,7 @@ public enum StaffingPlan {
         let cap = co.lastWeek.capacity
         let plan = ManagerModel.seasonalPlan(s, companyID: co.id, capacity: cap, data: data)
         let now = StaffTalks.month1(s.week), ahead = StaffTalks.month1(s.week + 3)
-        let crew = co.staff.filter { m in m.value("seas").array.contains { $0.int == ahead || $0.int == now } }
+        let crew = s.staff(of: co).filter { m in m.value("seas").array.contains { $0.int == ahead || $0.int == now } }
         guard plan != nil || !crew.isEmpty, let role = plan?.role ?? crew.first?.role else { return nil }
         let set = co.value(CompanyKey.staffingPlan)["t"][seasonalKey]
         let target = plan.map { p in set.isNull ? ((h?.mayGrow(monthly: p.monthlyCost) ?? false) ? p.count : 0) : set.int } ?? crew.count
@@ -181,7 +181,7 @@ public enum StaffingPlan {
             if trimOne(&s, i, rows, boss, data: data) { continue }
             let owner = ownerTargets(co)
             let standing = Delegation.autoRehire(s, co) || (s.policy.autoRehire && boss.isBoss)
-            guard standing || !owner.isEmpty, !co.staff.isEmpty || !owner.isEmpty else { continue }
+            guard standing || !owner.isEmpty, !s.staff(of: co).isEmpty || !owner.isEmpty else { continue }
             if !fillOne(&s, i, rows, boss, standing: standing, context: context, data: data) { seasonalStep(&s, i, boss, data: data) }
         }
     }
@@ -199,7 +199,7 @@ public enum StaffingPlan {
         let weeks = idle ? before + 1 : 0
         if weeks != before { write(&s, ci) { d in d[idleKey] = weeks > 0 ? JSONValue.number(Double(weeks)) : nil } }
         guard weeks >= idleWeeksBeforeTrim, let row = rows.filter({ $0.filled > $0.target }).max(by: { ($0.filled - $0.target, $1.role) < ($1.filled - $1.target, $0.role) }) else { return false }
-        let crew = ManagerHiring.heads(co, role: row.role).filter { $0.noticeWeeks <= 0 }
+        let crew = ManagerHiring.heads(s, co, role: row.role).filter { $0.noticeWeeks <= 0 }
         guard let leaver = crew.min(by: { (s.people[$0.id]?.skill ?? 0) < (s.people[$1.id]?.skill ?? 0) }),
               let quote = Dismissal.quote(s, companyID: co.id, staffID: leaver.id, reason: .redundancy, data: data),
               s.cash > quote.total * 2 else { return false }

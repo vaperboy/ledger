@@ -27,7 +27,7 @@ public extension GameEngine {
     }
 
     func employerCost(companyID: Int, personID: Int) -> EmployerCost.Breakdown? {
-        guard let co = state.company(companyID), let m = co.staff.first(where: { $0.id == personID }) else { return nil }
+        guard let co = state.company(companyID), let m = state.staff(of: co).first(where: { $0.id == personID }) else { return nil }
         return EmployerCosts.staff(m, company: co, state: state, data: data)
     }
 

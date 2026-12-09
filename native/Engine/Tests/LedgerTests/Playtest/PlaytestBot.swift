@@ -174,7 +174,7 @@ final class PlayBot {
         return false
     }
 
-    func staffCounts(_ co: Company) -> [String: Int] { Dictionary(co.staff.map { ($0.role, 1) }, uniquingKeysWith: +) }
+    func staffCounts(_ co: Company) -> [String: Int] { Dictionary(e.state.staff(of: co).map { ($0.role, 1) }, uniquingKeysWith: +) }
 
     func tend() {
         guard job.policy != .passive else { return }
@@ -372,7 +372,7 @@ final class PlayBot {
         let s = e.state
         let w = s.week
         if PT.env["LEDGER_PT_DEBUG"] != nil {
-            for co in s.companies { print("DBG w\(w) \(co.type) \(co.status.rawValue) cash=\(Int(s.cash)) rev=\(Int(co.lastWeekRevenue)) units=\(Int(co.lastWeekUnits)) staff=\(co.staff.count) inv=\(Int(co.inventory)) price=\(co.priceLevel) setup=\(co.status == .setup ? e.openingChecklist(companyID: co.id).filter { !$0.isDone }.map { $0.id }.joined(separator: ",") : "") notes=\(noteLog.suffix(1))") }
+            for co in s.companies { print("DBG w\(w) \(co.type) \(co.status.rawValue) cash=\(Int(s.cash)) rev=\(Int(co.lastWeekRevenue)) units=\(Int(co.lastWeekUnits)) staff=\(e.state.staff(of: co).count) inv=\(Int(co.inventory)) price=\(co.priceLevel) setup=\(co.status == .setup ? e.openingChecklist(companyID: co.id).filter { !$0.isDone }.map { $0.id }.joined(separator: ",") : "") notes=\(noteLog.suffix(1))") }
         }
         if weekMsgs >= 30 { find(2, "spam-total", "\(weekMsgs) new messages in a single week", "Events / Simulation weekly message sources (see titles file)", "") }
         if weekBad >= 8 { find(2, "spam-bad", "\(weekBad) warn/bad-tone messages in a single week (notice/popup load)", "see titles file for the sources", "") }
@@ -386,7 +386,7 @@ final class PlayBot {
             if s.cash < -e.context.overdraftRoom(co, s) * 1.2 - 1 { find(3, "cash-below-room:\(co.type)", "Company cash \(Int(s.cash)) is below its overdraft room (money spent that the account could not cover)", "Payments.companyPays / payBills", "co=\(co.id)") }
             if s.cash < -s.overdraftLimit * 1.5 - 1 { find(2, "personal-negative", "Personal cash below the personal overdraft limit (\(Int(s.cash)) vs \(Int(-s.overdraftLimit)))", "Payments / personal spending", "") }
             if co.inventory < -0.01 { find(1, "neg-inventory:\(co.type)", "Negative inventory (\(Int(co.inventory)))", "Businesses/CompanyWeek (stock handling)", "co=\(co.id)") }
-            for st in co.staff where st.monthlyWage < 0 { find(1, "neg-wage", "Negative wage on staff \(st.role)", "Employees/Payroll", "co=\(co.id)") }
+            for st in e.state.staff(of: co) where st.monthlyWage < 0 { find(1, "neg-wage", "Negative wage on staff \(st.role)", "Employees/Payroll", "co=\(co.id)") }
             for (k, v) in [("reputation", co.reputation), ("quality", co.quality), ("awareness", co.awareness)] where v < -1 || v > 101 {
                 find(2, "range:\(k)", "\(k) outside 0..100 (\(Int(v)))", "CompanyWeek", "co=\(co.id) \(co.type)")
             }

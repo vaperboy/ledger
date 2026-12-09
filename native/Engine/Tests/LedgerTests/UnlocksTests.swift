@@ -55,11 +55,11 @@ final class UnlocksTests: XCTestCase {
     func testBoardNeedsTheManagerLevelAndASeat() throws {
         var e = try ChainsTests.engine(ladder: true)
         let id = ChainsTests.start(&e, "cafe")
-        e.update { s, _, _ in if let i = s.companyIndex(id) { s.companies[i].managerID = 999_999 } }
+        e.update { s, _, _ in if let i = s.companyIndex(id) { s.appointManager(personID: 999_999, ofBusiness: s.companies[i].id, monthlyWage: 0) } }
         XCTAssertFalse(try XCTUnwrap(e.unlockItem("board", companyID: id)).unlocked, "level 1 keeps the board shut")
         Self.level(&e, FeatureUnlocks.unlockLevel(.management))
         XCTAssertTrue(try XCTUnwrap(e.unlockItem("board", companyID: id)).unlocked)
-        e.update { s, _, _ in if let i = s.companyIndex(id) { s.companies[i].managerID = nil } }
+        e.update { s, _, _ in if let i = s.companyIndex(id) { s.clearManager(ofBusiness: s.companies[i].id) } }
         XCTAssertFalse(try XCTUnwrap(e.unlockItem("board", companyID: id)).unlocked, "no one to take a seat")
     }
 
@@ -70,7 +70,7 @@ final class UnlocksTests: XCTestCase {
         ChainsTests.play(&e, days: 14)
         XCTAssertFalse(e.pendingUnlocks().contains { $0.id != "board" }, "\(e.pendingUnlocks().map { $0.id })")
         e.update { s, _, ctx in
-            if let i = s.companyIndex(id) { s.companies[i].managerID = 999_999 }
+            if let i = s.companyIndex(id) { s.appointManager(personID: 999_999, ofBusiness: s.companies[i].id, monthlyWage: 0) }
             Unlocks.weekly(&s, context: ctx)
         }
         XCTAssertEqual(e.pendingUnlocks().map { $0.id }, ["board"])

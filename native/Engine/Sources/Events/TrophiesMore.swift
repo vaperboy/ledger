@@ -12,7 +12,7 @@ enum TrophiesMore {
     static func chainMax(_ s: GameState) -> Int { Chains.all(s).map { Chains.stores(s, $0).count }.max() ?? 0 }
     static func franchiseUnits(_ f: Trophies.Facts) -> Int { f.live.reduce(0) { $0 + $1.value("fr")["units"].array.count } }
     static func owned(_ s: GameState, _ test: (Luxury.Piece) -> Bool) -> Bool { Luxury.pieces(s).contains(where: test) }
-    static func tenure(_ f: Trophies.Facts) -> Int { f.live.flatMap { $0.staff }.map { f.s.week - $0.hiredWeek }.max() ?? 0 }
+    static func tenure(_ f: Trophies.Facts) -> Int { f.live.flatMap { f.s.staff(of: $0) }.map { f.s.week - $0.hiredWeek }.max() ?? 0 }
     static func reviewed(_ f: Trophies.Facts, reviews: Int, stars: Double) -> Company? {
         f.live.first { $0.int("rvN") >= reviews && Reviews.rating($0) >= stars }
     }
@@ -33,7 +33,7 @@ enum TrophiesMore {
         one("mgr10", "A manager for ten years", "people") { f in
             f.live.first { $0.managerID != nil && !$0.value("mgrW0").isNull && f.s.week - $0.int("mgrW0") >= 520 }
                 .map { c in "\(f.s.people[c.managerID!]?.name ?? "Your manager") has run \(c.name) for ten years." } }
-        one("hq5", "A real main office", "people") { f in (f.s.rest[StateKey.headOffice]?["staff"].array.count ?? 0) >= 5 ? "Five people work at your main office." : nil }
+        one("hq5", "A real main office", "people") { f in f.s.headOfficeStaff().count >= 5 ? "Five people work at your main office." : nil }
         one("abr50", "More abroad than at home", "world") { f in Ambitions.abroadShare(f.s, f.data) >= 0.5 ? "Half your sales now come from abroad." : nil }
         one("lx1", "Something beautiful", "legacy") { f in owned(f.s) { _ in true } ? "Your first piece from Aurum." : nil }
         one("lxj", "Wheels up", "legacy") { f in owned(f.s) { $0.item.category == "jets" } ? "You have your own jet." : nil }

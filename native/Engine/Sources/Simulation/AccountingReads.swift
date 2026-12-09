@@ -215,13 +215,13 @@ public extension GameEngine {
             add(.tax, "filing", "tax-" + t.id, t.label, t.counterparty, "Paid", week: t.week, amount: -t.amount)
         }
         if state.bills.owed("tax", by: co.id) > 1 { add(.tax, "filing", "taxopen", "Corporate tax owed", "Unpaid: the account could not cover it", "Open", amount: state.bills.owed("tax", by: co.id)) }
-        for m in co.staff {
+        for m in state.staff(of: co) {
             let name = state.people[m.id]?.name ?? "Employee"
             let ft = m.raw["ft"].map { $0.isNull ? nil : $0.int } ?? nil
             add(.contracts, "employment", "emp\(m.id)", "Employment contract: \(name)", "\(m.role), \(Int(saturating: (m.weeklyHours ?? StaffModel.fullWeekHours).rounded())) h a week" + (ft.map { ", fixed term to \(GameCalendar.dateString(week: $0))" } ?? ""),
                 "In force", week: m.hiredWeek, amount: m.monthlyWage)
         }
-        if let mid = co.managerID { add(.contracts, "employment", "emp\(mid)", "Employment contract: \(state.people[mid]?.name ?? "Manager")", "Manager", "In force", amount: co.managerMonthlyWage) }
+        if let mid = co.managerID { add(.contracts, "employment", "emp\(mid)", "Employment contract: \(state.people[mid]?.name ?? "Manager")", "Manager", "In force", amount: state.managerWage(ofBusiness: co.id)) }
         for a in co.value(CompanyKey.keyAccounts).array { add(.contracts, "customer", "cus\(a["id"].int)", "Business customer: \(a["name"].string)", "Supplied on trade terms", "Active") }
         for l in loanRecords(companyID: companyID) {
             add(.contracts, "financing", "loan\(l.id)", "\(l.name) \(l.number)", "\(l.lender), \(l.termMonths) months at \(NumberStyle.home.percentPoints(l.yearlyRate * 100, decimals: 2))" + (l.personallyGuaranteed ? ", personally guaranteed" : ""),

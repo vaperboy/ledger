@@ -274,8 +274,7 @@ public enum CompanySetup {
         co.cityID = city.id; co.size = chosenSize; co.status = .setup
         co.foundedWeek = s.week; co.openedWeek = nil; co.ownership = 100
         co.set(CompanyKey.shareholders, .array([])); co.set(CompanyKey.documents, .object([:]))
-        co.set("staff", .array([])); co.set("mgrWage", 0); co.set("mgrBonus", 0)
-        co.set(CompanyKey.authority, Budget.initialAuth)
+                co.set(CompanyKey.authority, Budget.initialAuth)
         co.set(CompanyKey.region, 0); co.set(CompanyKey.marketing, .object([:])); co.awareness = 25
         var knob: [String: JSONValue] = [:]
         for k in bd.knobs { knob[k.id] = .number(Double(k.defaultIndex)) }
@@ -500,12 +499,12 @@ public enum CompanySetup {
         guard let i = s.companyIndex(companyID), let bd = data.catalog[s.companies[i].type] else { return (0, 0) }
         var rep = SetupReport()
         hireStandardTeam(&s, companyID: companyID, bd: bd, data: data, faithfulHiring: false, options: SetupOptions(), report: &rep)
-        let staff = s.companies[i].staff
+        let staff = s[staffAt: i]
         return (staff.count, staff.reduce(0) { $0 + $1.monthlyWage })
     }
 
-    private static func carries(_ co: Company, cash: Double, extraMonthly extra: Double, months: Double, loans: [Loan]) -> Bool {
-        let payroll = co.staff.reduce(0.0) { $0 + $1.monthlyWage * $1.partTimeShare }
+    private static func carries(_ state: GameState, _ co: Company, cash: Double, extraMonthly extra: Double, months: Double, loans: [Loan]) -> Bool {
+        let payroll = state.staff(of: co).reduce(0.0) { $0 + $1.monthlyWage * $1.partTimeShare }
         let rent = co.value(CompanyKey.premises)["rent"].double
         let instalments = loans.filter { $0.companyID == co.id }.reduce(0.0) { $0 + $1.monthlyPayment }
         return cash >= (payroll * 1.12 + extra + rent) * months + rent + instalments
@@ -516,7 +515,7 @@ public enum CompanySetup {
         let w = World(state: s, data: data)
         let factor = w.country(s.companies[i]).employerCostFactor
         for (idx, st) in standardStaff(bd, size: s.companies[i].size).enumerated() {
-            let have = s.companies[i].staff.filter { $0.role == st.role }.count
+            let have = s[staffAt: i].filter { $0.role == st.role }.count
             var n = st.count - have
             if idx == 0 && bd.ownerFillsFirstPost && s.companies[i].managerID == nil && s.companies[i].ownerHours >= 20 { n = max(0, n - 1) }
             let roleName = data.catalog.tables.roles[st.role]?.name ?? st.role
@@ -527,7 +526,7 @@ public enum CompanySetup {
             }
             var attempts = 0; let allowed = faithfulHiring ? max(0, n) : 6
             while n > 0 && attempts < allowed {
-                if let months = options.payrollMonthsReserve, !carries(s.companies[i], cash: s.cash, extraMonthly: wage, months: months, loans: s.loans) {
+                if let months = options.payrollMonthsReserve, !carries(s, s.companies[i], cash: s.cash, extraMonthly: wage, months: months, loans: s.loans) {
                     rep.skipped.append(SetupSkipped(id: "staff:\(st.role)", kind: .staff, title: roleName, count: n, cost: wage * Double(n),
                                                     reason: "Your account does not yet cover \(Int(months)) months of this wage."))
                     n = 0

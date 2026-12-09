@@ -52,7 +52,7 @@ final class SaveRoundTripTests: XCTestCase {
         let co = state.companies[0]
         XCTAssertEqual(co.name, "Test Cafe")
         XCTAssertEqual(co.status, .open)
-        XCTAssertGreaterThanOrEqual(co.staff.count, 1)
+        XCTAssertGreaterThanOrEqual(state.staff(of: co).count, 1)
         XCTAssertEqual(state.week, 15)
         XCTAssertEqual(state.loans.first?.kind, "start")
         XCTAssertEqual(state.random.state, 15751624)

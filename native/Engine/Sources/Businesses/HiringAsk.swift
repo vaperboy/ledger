@@ -32,7 +32,7 @@ public extension Hiring {
             } else if runwayMonths >= 6 && (lately.isEmpty || profit > 0) {
                 f -= 0.01; why.append("The company looks financially safe.")
             }
-            let heads = co.staff.count + (co.managerID != nil ? 1 : 0)
+            let heads = s.staff(of: co).count + (co.managerID != nil ? 1 : 0)
             let weeksOld = max(0, s.week - co.foundedWeek)
             let startup = weeksOld < 26
             let established = weeksOld >= 156 && heads >= 8

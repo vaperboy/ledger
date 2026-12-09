@@ -170,7 +170,7 @@ public enum EventPack {
         let risk = Knobs.effect(co, bd, "r", w)
         let month = GameCalendar.month(week: s.week) + 1
         let kind = Weather.draw(country: co.countryCode, week: s.week, seed: s.seed, tables: data.balance.weather).kind
-        let solo = co.staff.isEmpty && co.managerID == nil
+        let solo = s.staff(of: co).isEmpty && co.managerID == nil
         let trading = co.lastWeekUnits > 0.5 && age >= 8
         let hasInvoices = !s.bills.receivables(of: co.id).isEmpty
         let hasLoan = s.loans.contains { $0.companyID == co.id && $0.balance > 0 }
@@ -180,7 +180,7 @@ public enum EventPack {
             if age < e.minimumAgeWeeks || !appliesTo(e, trade: bd, country: co.countryCode) { continue }
             if !e.weather.isEmpty && !e.weather.contains(kind) { continue }
             if !e.months.isEmpty && !e.months.contains(month) { continue }
-            if e.needsStaff && co.staff.isEmpty { continue }
+            if e.needsStaff && s.staff(of: co).isEmpty { continue }
             if solo && EventEngine.mentionsStaff(e.event) { continue }
             if e.needsInvoices && !hasInvoices { continue }
             if e.needsLoan && !hasLoan { continue }

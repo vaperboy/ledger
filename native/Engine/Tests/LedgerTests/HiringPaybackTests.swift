@@ -15,7 +15,7 @@ final class HiringPaybackTests: XCTestCase {
         var weekly: [Double] = []
         var hiredWeek: Int? = nil
         var e = try GameEngine.newGame(countryCode: country, playerName: "Sim", seed: seed, story: .fresh, tradeID: trade, companyName: "Sim", tutorial: false)
-        let startStaff = e.state.companies.first?.staff.count ?? 0
+        let startStaff = e.state.staff(ofBusiness: e.state.companies.first?.id ?? 0).count
         var tending = ShopTending(levers: hires ? "h" : "")
         tending.staffCap = startStaff + 1
         for day in 0..<(weeks * 7) {
@@ -29,11 +29,11 @@ final class HiringPaybackTests: XCTestCase {
             let r = e.nextDay()
             if day % 7 == 6 {
                 weekly.append(money(e))
-                if hiredWeek == nil, (e.state.companies.first?.staff.count ?? 0) > startStaff { hiredWeek = day / 7 }
+                if hiredWeek == nil, (e.state.staff(ofBusiness: e.state.companies.first?.id ?? 0).count) > startStaff { hiredWeek = day / 7 }
             }
             if r.gameOver || e.state.isGameOver { break }
         }
-        return (money(e), e.state.companies.first?.staff.count ?? 0, weekly, hiredWeek)
+        return (money(e), e.state.staff(ofBusiness: e.state.companies.first?.id ?? 0).count, weekly, hiredWeek)
     }
 
     private func payback(_ hired: [Double], _ alone: [Double], from week: Int) -> Int? {

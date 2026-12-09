@@ -47,7 +47,7 @@ final class SaveVersionTests: XCTestCase {
     }
 
     func testVersionsRunFromTheBaseToTheCurrentOne() throws {
-        XCTAssertEqual(NativeSaveFormat.baseVersion, 7)
+        XCTAssertEqual(NativeSaveFormat.baseVersion, 8)
         XCTAssertEqual(NativeSaveFormat.currentVersion, NativeSaveFormat.baseVersion + SaveMigrations.steps.count)
         XCTAssertEqual(try NativeSaveFormat.check(["version": .number(Double(NativeSaveFormat.baseVersion))]), NativeSaveFormat.baseVersion)
         XCTAssertEqual(try NativeSaveFormat.check(["version": .number(Double(NativeSaveFormat.currentVersion))]), NativeSaveFormat.currentVersion)

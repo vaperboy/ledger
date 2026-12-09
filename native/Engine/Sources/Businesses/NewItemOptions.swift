@@ -42,13 +42,13 @@ public enum NewItemOptions {
         return fallback.goods.map { Entry(name: $0, isService: false, brand: false) } + fallback.service.map { Entry(name: $0, isService: true, brand: false) }
     }
 
-    public static func hasAdvisor(_ co: Company) -> Bool { RoleEffects.filled(co, advisorRole) }
+    public static func hasAdvisor(_ state: GameState, _ co: Company) -> Bool { RoleEffects.filled(state, co, advisorRole) }
 
     static func slug(_ s: String) -> String { s.lowercased().filter { $0.isLetter || $0.isNumber } }
 
     public static func list(_ s: GameState, companyID: Int, isService svc: Bool, data: GameData) -> NewItemOptionList {
         guard let co = s.company(companyID), let bd = data.catalog[co.type] else { return NewItemOptionList(options: [], hasMarketAdvisor: false) }
-        let advisor = hasAdvisor(co)
+        let advisor = hasAdvisor(s, co)
         guard svc == SalesItems.isService(bd) else { return NewItemOptionList(options: [], hasMarketAdvisor: advisor) }
         let pool = entries(for: bd).filter { $0.isService == svc }
         let existing = SalesItems.onSaleNames(co, bd)

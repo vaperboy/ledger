@@ -87,11 +87,11 @@ public enum MonthEnd {
         guard let bd = data.catalog[co0.type] else { return false }
         let w = World(state: s, data: data)
         let country = w.country(co0)
-        if co0.managerID != nil, co0.managerProfitBonus > 0, s.people[co0.managerID!] != nil, co0.status == .open {
+        if co0.managerID != nil, s.managerProfitShare(ofBusiness: co0.id) > 0, s.people[co0.managerID!] != nil, co0.status == .open {
             let b = co0.activity.month
             let p0 = (b["rev"] ?? 0) - PeriodTotals.expenses(b)
             if p0 > 0 {
-                let x = p0 * co0.managerProfitBonus * country.payrollFactor(monthlyWage: co0.managerMonthlyWage)
+                let x = p0 * s.managerProfitShare(ofBusiness: co0.id) * country.payrollFactor(monthlyWage: s.managerWage(ofBusiness: co0.id))
                 s.bills.add("wages", by: co0.id, x)
                 Payments.book(&s, companyID: co0.id, category: "wages", amount: x)
                 s.companies[i].set("mgrBonusLast", jsRound(x))

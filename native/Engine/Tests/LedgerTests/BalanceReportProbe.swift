@@ -99,8 +99,8 @@ final class BalanceReportProbe: XCTestCase {
                     let h = co.activityHistory
                     let rev = h.suffix(12).reduce(0) { $0 + $1.revenue }
                     profitY.append(h.suffix(12).reduce(0) { $0 + $1.profit })
-                    staffY.append(co.staff.count)
-                    wageShare.append(rev > 0 ? co.staff.reduce(0) { $0 + $1.monthlyWage } * 12 / rev : 0)
+                    staffY.append(e.state.staff(of: co).count)
+                    wageShare.append(rev > 0 ? e.state.staff(of: co).reduce(0) { $0 + $1.monthlyWage } * 12 / rev : 0)
                 }
                 if premWeek >= 0, day / 7 == premWeek + 26 { revAfter = co.activityHistory.suffix(3).reduce(0) { $0 + $1.revenue } / 3 }
             }

@@ -37,7 +37,7 @@ final class CompanyCountryRulesTests: XCTestCase {
             let i = s.companyIndex(id)!
             var m = StaffMember(raw: [:])
             m.id = s.makeID(); m.role = "waiter"; m.monthlyWage = 300_000; m.hiredWeek = s.week - 60
-            s.companies[i].staff.append(m)
+            s[staffAt: i].append(m)
             wage = m.monthlyWage
             social = World(state: s, data: data).country(s.companies[i]).employerOnCost(monthlyWage: 300_000)
             sev = Dismissal.dismiss(&s, companyID: id, staffID: m.id, reason: .redundancy, data: data)?.paid ?? 0

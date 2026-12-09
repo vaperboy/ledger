@@ -19,7 +19,7 @@ extension FinanceItems {
         var wts: [Double] = [], on: [Bool] = []
         for p in prods {
             let ok = FinanceModel.isOffered(co, p.id) && Knobs.documentOK(co, p.documentID)
-            let cv = clamp(FinanceModel.verifiedAgents(co, product: p.id, week: w.week, people: s.people, salesRoles: tables.salesRoles) / max(0.8, 1.2 * co.size), 0, 1)
+            let cv = clamp(FinanceModel.verifiedAgents(s, co, product: p.id, week: w.week, people: s.people, salesRoles: tables.salesRoles) / max(0.8, 1.2 * co.size), 0, 1)
             on.append(ok)
             wts.append(ok ? p.volume * (0.15 + 0.85 * cv) : 0)
         }

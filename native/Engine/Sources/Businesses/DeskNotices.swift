@@ -14,7 +14,7 @@ public extension Delegation {
     static func desk(_ audience: String, in co: Company, state s: GameState, data: GameData) -> Desk? {
         guard desks.contains(audience) else { return nil }
         if audience == "finance" {
-            if let emp = co.staff.first(where: { $0.role == "acct" }) { return Desk(name: s.people[emp.id]?.name ?? "The accountant", title: "accountant") }
+            if let emp = s.staff(of: co).first(where: { $0.role == "acct" }) { return Desk(name: s.people[emp.id]?.name ?? "The accountant", title: "accountant") }
         }
         let title: [String: String] = ["mgr": "manager", "region": "regional manager", "chainmgr": "chain manager", "ceo56": "CEO", "mdir": "director", "md": "managing director"]
         let chain = ManagerModel.decisionChain(s, co, data: data)

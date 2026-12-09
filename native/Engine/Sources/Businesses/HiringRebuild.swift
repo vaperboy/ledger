@@ -48,10 +48,10 @@ public enum Workplaces {
         return max(10, jsRound(bd.premisesM2 * co.size))
     }
 
-    public static func info(_ co: Company, data: GameData) -> WorkplaceInfo {
+    public static func info(_ state: GameState, _ co: Company, data: GameData) -> WorkplaceInfo {
         let bd = data.catalog[co.type]
         let k = kind(co, bd)
-        let used = PremisesExtras.onSiteHeads(co)
+        let used = PremisesExtras.onSiteHeads(state, co)
         guard let cap = places(kind: k, squareMetres: area(co, bd)) else {
             return WorkplaceInfo(capacity: nil, used: used, free: nil, placeKind: k, note: "No limit on how many people work here.")
         }
@@ -59,9 +59,9 @@ public enum Workplaces {
         return WorkplaceInfo(capacity: cap, used: used, free: max(0, cap - used), placeKind: k, note: "\(cap) \(word), \(used) in use.")
     }
 
-    public static func hireBlock(_ co: Company, role: String? = nil, data: GameData) -> String? {
+    public static func hireBlock(_ state: GameState, _ co: Company, role: String? = nil, data: GameData) -> String? {
         if let role, !needsPlace(role: role) { return nil }
-        let i = info(co, data: data)
+        let i = info(state, co, data: data)
         guard let free = i.free, free <= 0 else { return nil }
         let at = i.placeKind == "home" ? "the home" : "the office"
         return "No free desk: \(at) seats \(i.capacity ?? 0) and all are taken. Move to bigger premises, or hire for a role that works at customers' sites or remotely."
@@ -70,7 +70,7 @@ public enum Workplaces {
     public static func roomListing(_ s: GameState, companyID: Int, data: GameData) -> CompanySetup.Listing? {
         guard let co = s.company(companyID), let bd = data.catalog[co.type], !co.value(CompanyKey.premises)["owned"].bool else { return nil }
         let after = PremisesExtras.isHomeTrade(bd) ? PremisesExtras.placeKind(bd) : kind(co, bd)
-        let need = PremisesExtras.onSiteHeads(co) + 1
+        let need = PremisesExtras.onSiteHeads(s, co) + 1
         let fits = CompanySetup.listings(for: co, bd, World(state: s, data: data)).filter { l in
             guard let n = places(kind: after, squareMetres: l.squareMetres) else { return true }
             return n >= need && l.squareMetres > co.value(CompanyKey.premises)["m2"].double
@@ -119,7 +119,7 @@ public enum PromiseReminders {
                 let tag = "\(p.id):\(p.dueWeek)"
                 guard !seen.contains(tag), let co = s.company(p.companyID), (co.status == .open || co.status == .setup),
                       !StaffPromises.isGroup(s, companyID: p.companyID, personID: id),
-                      co.managerID == id || co.staff.contains(where: { $0.id == id }) else { continue }
+                      co.managerID == id || s.staff(of: co).contains(where: { $0.id == id }) else { continue }
                 fresh.append(tag)
                 let left = max(0, maxWaits - p.renegotiations)
                 let first = ManagerModelNames.first(n.name)
@@ -154,7 +154,7 @@ public enum PromiseReminders {
     public static func keepNow(_ s: inout GameState, personID: Int, promiseID: Int, data: GameData) -> Outcome {
         guard let n = s.people[personID], let rec = StaffPromises.records(n).first(where: { $0.0.id == promiseID && $0.0.isOpen }) else { return .notPossible("That promise is not open.") }
         let p = rec.0
-        if let ci = s.companyIndex(p.companyID), s.companies[ci].staff.contains(where: { $0.id == personID }) {
+        if let ci = s.companyIndex(p.companyID), s[staffAt: ci].contains(where: { $0.id == personID }) {
             switch p.kind {
             case .salaryReview: StaffTalks.keptPromiseRaise(&s, companyIndex: ci, staffID: personID, percent: 0.05, data: data)
             case .promotion, .responsibility: StaffTalks.keptPromiseRaise(&s, companyIndex: ci, staffID: personID, percent: 0.04, data: data)
@@ -191,11 +191,11 @@ public enum PromiseReminders {
         list[i].0 = p
         StaffPromises.store(list, &s, personID: personID)
         let left = maxWaits - p.renegotiations
-        if let ci = s.companyIndex(p.companyID), let k = s.companies[ci].staff.firstIndex(where: { $0.id == personID }) {
-            var st = s.companies[ci].staff
+        if let ci = s.companyIndex(p.companyID), let k = s[staffAt: ci].firstIndex(where: { $0.id == personID }) {
+            var st = s[staffAt: ci]
             st[k].happyUntilWeek = min(st[k].happyUntilWeek, s.week)
             if left == 0 { st[k].set("denied", max(1, s.week)) }
-            s.companies[ci].staff = st
+            s[staffAt: ci] = st
             if left == 0 {
                 s.note("\(n.name) has run out of patience with the promise made to them.", tone: "bad", companyID: p.companyID)
                 maybeQuit(&s, companyIndex: ci, personID: personID, promiseID: promiseID, data: data)
@@ -219,7 +219,7 @@ public enum PromiseReminders {
     }
 
     static func maybeQuit(_ s: inout GameState, companyIndex ci: Int, personID: Int, promiseID: Int, data: GameData) {
-        guard s.companies[ci].staff.contains(where: { $0.id == personID && $0.noticeWeeks == 0 }) else { return }
+        guard s[staffAt: ci].contains(where: { $0.id == personID && $0.noticeWeeks == 0 }) else { return }
         if HashedRandom.first("prq:\(promiseID):\(personID)") < quitChance { StaffRoutine.handle(&s, companyIndex: ci, .quit(staffID: personID), data: data) }
     }
 }
@@ -265,45 +265,45 @@ public enum RoleEffects {
         return out
     }
 
-    public static func filled(_ co: Company, _ roleID: String) -> Bool {
-        co.staff.contains { $0.noticeWeeks == 0 && ($0.role == roleID || $0.str("duty") == roleID) }
+    public static func filled(_ state: GameState, _ co: Company, _ roleID: String) -> Bool {
+        state.staff(of: co).contains { $0.noticeWeeks == 0 && ($0.role == roleID || $0.str("duty") == roleID) }
     }
 
-    public static func catalog(for co: Company, data: GameData) -> [RoleOption] {
+    public static func catalog(_ state: GameState, for co: Company, data: GameData) -> [RoleOption] {
         guard let bd = data.catalog[co.type] else { return [] }
         let t = data.catalog.tables.roles
         var seen = Set<String>()
         var out: [RoleOption] = []
         for (r, _) in bd.standardStaff where seen.insert(r).inserted {
-            out.append(RoleOption(id: r, name: t[r]?.name ?? r, isCore: true, effect: "", filled: co.staff.contains { $0.role == r }))
+            out.append(RoleOption(id: r, name: t[r]?.name ?? r, isCore: true, effect: "", filled: state.staff(of: co).contains { $0.role == r }))
         }
         for r in extraIDs(forTrade: bd) where seen.insert(r).inserted {
-            out.append(RoleOption(id: r, name: t[r]?.name ?? r, isCore: false, effect: table[r]?.effect ?? "", filled: filled(co, r)))
+            out.append(RoleOption(id: r, name: t[r]?.name ?? r, isCore: false, effect: table[r]?.effect ?? "", filled: filled(state, co, r)))
         }
         return out
     }
 
-    public static func shrinkFactor(_ co: Company) -> Double { filled(co, "guard") ? guardLossFactor : 1 }
-    public static func awarenessFactor(_ co: Company) -> Double {
+    public static func shrinkFactor(_ state: GameState, _ co: Company) -> Double { filled(state, co, "guard") ? guardLossFactor : 1 }
+    public static func awarenessFactor(_ state: GameState, _ co: Company) -> Double {
         var f = 1.0
-        if filled(co, "marketer") { f += co.ownerHours < ownerAwayHours ? marketingGainOwnerAway : marketingGain }
-        if filled(co, "recept") { f += receptionistGain }
+        if filled(state, co, "marketer") { f += co.ownerHours < ownerAwayHours ? marketingGainOwnerAway : marketingGain }
+        if filled(state, co, "recept") { f += receptionistGain }
         return f
     }
-    public static func inspectionRelief(_ co: Company) -> Double { (filled(co, "acct") ? accountantInspection : 0) + (filled(co, "cleaner") ? cleanerInspection : 0) }
-    public static func theftGrowthFactor(_ co: Company) -> Double { filled(co, "guard") ? 0.5 : 1 }
+    public static func inspectionRelief(_ state: GameState, _ co: Company) -> Double { (filled(state, co, "acct") ? accountantInspection : 0) + (filled(state, co, "cleaner") ? cleanerInspection : 0) }
+    public static func theftGrowthFactor(_ state: GameState, _ co: Company) -> Double { filled(state, co, "guard") ? 0.5 : 1 }
 
     @discardableResult
     public static func setDuty(_ s: inout GameState, companyID: Int, employeeID: Int, duty: String?, data: GameData) -> Bool {
-        guard let ci = s.companyIndex(companyID), let k = s.companies[ci].staff.firstIndex(where: { $0.id == employeeID }) else { return false }
-        var st = s.companies[ci].staff
+        guard let ci = s.companyIndex(companyID), let k = s[staffAt: ci].firstIndex(where: { $0.id == employeeID }) else { return false }
+        var st = s[staffAt: ci]
         if let d = duty, !d.isEmpty {
-            guard catalog(for: s.companies[ci], data: data).contains(where: { $0.id == d }) else { return false }
+            guard catalog(s, for: s.companies[ci], data: data).contains(where: { $0.id == d }) else { return false }
             st[k].set("duty", d)
         } else {
             st[k].set("duty", .null)
         }
-        s.companies[ci].staff = st
+        s[staffAt: ci] = st
         return true
     }
 }
@@ -334,7 +334,7 @@ public enum WorkerProfiles {
     public static func expected(wage: Double, market: Double) -> Double { clamp(55 * wage / max(1, market), 20, 90) }
 
     public static func profile(_ s: GameState, companyID: Int, employeeID: Int, data: GameData) -> WorkerProfile? {
-        guard let co = s.company(companyID), let m = co.staff.first(where: { $0.id == employeeID }), let n = s.people[employeeID] else { return nil }
+        guard let co = s.company(companyID), let m = s.staff(of: co).first(where: { $0.id == employeeID }), let n = s.people[employeeID] else { return nil }
         let mood = StaffProfile.mood(s, companyID: companyID, staffID: employeeID, data: data)
         let hours = m.weeklyHours ?? StaffModel.fullWeekHours
         let weeks = max(0, s.week - m.hiredWeek)

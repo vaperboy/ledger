@@ -260,7 +260,7 @@ public enum RentalModel {
         let tables = w.catalog.tables
         let people = s.people
         func fte(_ role: String) -> Double {
-            StaffModel.fullTimeEquivalents(role: role, staff: co.staff, people: people, week: w.week, salesRoles: tables.salesRoles)
+            StaffModel.fullTimeEquivalents(role: role, staff: s.staff(of: co), people: people, week: w.week, salesRoles: tables.salesRoles)
         }
         let totalUnits = props.reduce(0) { $0 + $1.units }
         let need = k == "res" ? totalUnits / 60 : k == "com" ? totalUnits / 4000 : totalUnits / 450

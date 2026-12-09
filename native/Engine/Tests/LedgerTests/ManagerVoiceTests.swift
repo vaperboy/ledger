@@ -93,7 +93,7 @@ final class ManagerVoiceTests: XCTestCase {
         var got: Message?
         e.update { s, d, _ in
             let ci = s.companyIndex(id)!
-            s.companies[ci].managerMonthlyWage = 1000
+            s.setManagerWage(1000, ofBusiness: s.companies[ci].id)
             s.companies[ci].set("mgrW0", -100)
             for k in 0..<6000 where got == nil {
                 s.week = 60 + k
@@ -103,9 +103,9 @@ final class ManagerVoiceTests: XCTestCase {
         }
         let m = try XCTUnwrap(got, "an underpaid manager gets an offer")
         XCTAssertFalse(m.body.isEmpty)
-        let before = e.state.company(id)!.managerMonthlyWage
+        let before = e.state.managerWage(ofBusiness: id)
         e.update { s, d, _ in ManagerModel.answer(&s, message: m, option: 0, data: d) }
-        XCTAssertGreaterThan(e.state.company(id)!.managerMonthlyWage, before)
+        XCTAssertGreaterThan(e.state.managerWage(ofBusiness: id), before)
         e.update { s, d, _ in ManagerModel.answer(&s, message: m, option: 1, data: d) }
         XCTAssertFalse(e.state.company(id)!.value("mgrNotice").isNull, "letting them go starts a notice")
         let resign = e.state.inbox.last { $0.title.contains("has resigned") }

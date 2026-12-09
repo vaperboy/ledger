@@ -57,7 +57,7 @@ final class OfficeChecksTests: XCTestCase {
             var m = Hiring.generateCandidate(role: "manager", company: cafe, state: &s, data: data)
             m.employerID = id
             s.people[m.id] = m
-            s.companies[s.companyIndex(id)!].managerID = m.id
+            s.appointManager(personID: m.id, ofBusiness: s.companies[s.companyIndex(id)!].id, monthlyWage: 0)
         }
         let cash0 = e.state.cash
         guard case .ok(let card) = e.reviewManagerNow(companyID: id) else { return XCTFail("the review should work") }

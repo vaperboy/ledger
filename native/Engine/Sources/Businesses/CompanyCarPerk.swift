@@ -23,7 +23,7 @@ public enum CompanyCarPerk {
     static func wanted(_ s: GameState, _ co: Company) -> [(key: String, name: String, role: String)] {
         var out: [(String, String, String)] = []
         if let m = co.managerID { out.append(("m", s.people[m]?.name ?? "Manager", "Manager")) }
-        for st in co.staff where st.role == "lead" && st.noticeWeeks <= 0 { out.append((key(forStaff: st.id), s.people[st.id]?.name ?? "Team lead", st.role)) }
+        for st in s.staff(of: co) where st.role == "lead" && st.noticeWeeks <= 0 { out.append((key(forStaff: st.id), s.people[st.id]?.name ?? "Team lead", st.role)) }
         return out
     }
 

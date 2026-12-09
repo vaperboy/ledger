@@ -113,7 +113,7 @@ public extension GameEngine {
             let first = bosses.first
             let runner = first?.name ?? TeamOverview.you
             let delegated = first != nil
-            let wages = co.staff.reduce(0) { $0 + $1.monthlyWage } + (co.managerID != nil ? co.managerMonthlyWage : 0)
+            let wages = state.staff(of: co).reduce(0) { $0 + $1.monthlyWage } + (co.managerID != nil ? state.managerWage(ofBusiness: co.id) : 0)
             let chainID = co.value(CompanyKey.chain).isNull ? nil : co.value(CompanyKey.chain).int
             var mine: [TeamOverview.Issue] = []
             func add(_ kind: TeamOverview.Issue.Kind, _ title: String, _ detail: String, _ sev: Int, by: String, msg: Int? = nil) {
@@ -125,7 +125,7 @@ public extension GameEngine {
             else if wages > 0 && state.cash < wages && co.status == .open { add(.cash, "\(co.name) has less cash than a month of wages", "Next payday may not be covered. Move money in or cut costs.", 2, by: TeamOverview.you) }
 
             let someoneRunsIt = (co.ownerHours > 0 || OwnerHours.crewRuns(co))
-            if co.managerID == nil && !someoneRunsIt && co.status == .open && !co.staff.isEmpty {
+            if co.managerID == nil && !someoneRunsIt && co.status == .open && !state.staff(of: co).isEmpty {
                 add(.vacancy, "No one runs \(co.name)", bosses.isEmpty ? "You do not work there and it has no manager." : "No store manager; \(runner) oversees it from above.", bosses.isEmpty ? 3 : 2, by: TeamOverview.you)
             }
             if co.managerID != nil {
@@ -140,11 +140,11 @@ public extension GameEngine {
                 }
             }
 
-            let sick = co.staff.filter { ($0.sickUntilWeek ?? -1) >= s.week }.count
-            let leaving = co.staff.filter { $0.noticeWeeks > 0 }.count
-            let tired = co.staff.filter { $0.tiredness > 75 }.count
+            let sick = state.staff(of: co).filter { ($0.sickUntilWeek ?? -1) >= s.week }.count
+            let leaving = state.staff(of: co).filter { $0.noticeWeeks > 0 }.count
+            let tired = state.staff(of: co).filter { $0.tiredness > 75 }.count
             let staffBoss = co.managerID.flatMap { s.people[$0]?.name } ?? TeamOverview.you
-            let n = co.staff.count
+            let n = state.staff(of: co).count
             if sick > 0 { add(.staffSick, "\(sick) off sick at \(co.name)", "Capacity is down until they are back.", n > 0 && sick * 4 >= n ? 2 : 1, by: staffBoss) }
             if leaving > 0 { add(.staffLeaving, "\(leaving) working their notice at \(co.name)", "Replace them before they go.", 1, by: staffBoss) }
             if tired > 0 { add(.tired, "\(tired) worn out at \(co.name)", "Long hours raise mistakes and resignations.", 1, by: staffBoss) }
@@ -164,7 +164,7 @@ public extension GameEngine {
             let chainName: String? = chainID.flatMap { cid in chains.first { $0["id"].int == cid } }.map { $0["name"].string.isEmpty ? "Your chain" : $0["name"].string }
             lines.append(.init(id: co.id, name: co.name, managedBy: runner, managerTitle: first.map { GameEngine.bossTitle($0.kind, trade: trade) },
                                delegated: delegated, authority: co.managerID == nil ? -1 : ManagerModel.budget(of: co).rawValue,
-                               staff: co.staff.count, monthlyWages: wages, chainID: chainID,
+                               staff: state.staff(of: co).count, monthlyWages: wages, chainID: chainID,
                                issues: mine.filter { $0.needsOwner }.count,
                                chainName: chainName,
                                score: card?.score,
@@ -174,7 +174,7 @@ public extension GameEngine {
 
             if co.status == .open && trade?.family != "club" {
                 let title = trade.map { ManagerModel.title($0) } ?? "Manager"
-                if co.managerID == nil && !someoneRunsIt && !co.staff.isEmpty {
+                if co.managerID == nil && !someoneRunsIt && !state.staff(of: co).isEmpty {
                     var v = TeamOverview.Vacancy(id: "mgr-\(co.id)", title: title, scope: "store", place: co.name,
                                                  detail: bosses.isEmpty ? "No one runs it day to day." : "\(runner) oversees it from above, with no one on site.",
                                                  companyID: co.id, chainID: chainID, needed: bosses.isEmpty, employer: co.name)
@@ -305,9 +305,9 @@ public extension GameEngine {
         guard let co = state.company(companyID), co.managerID != nil else { return nil }
         let h = co.activityHistory.suffix(3)
         let avg = max(0, h.reduce(0) { $0 + $1.profit } / Double(max(1, h.count)))
-        let factor = World(state: state, data: data).country(co).payrollFactor(monthlyWage: co.managerMonthlyWage)
+        let factor = World(state: state, data: data).country(co).payrollFactor(monthlyWage: state.managerWage(ofBusiness: co.id))
         let x = min(0.3, max(0, share))
-        return ProfitBonusPreview(current: co.managerProfitBonus, averageMonthlyProfit: avg, monthlyCost: avg * x * factor, lastPaid: co.num("mgrBonusLast"))
+        return ProfitBonusPreview(current: state.managerProfitShare(ofBusiness: co.id), averageMonthlyProfit: avg, monthlyCost: avg * x * factor, lastPaid: co.num("mgrBonusLast"))
     }
 
     struct ManagerDuty: Equatable, Sendable, Identifiable {

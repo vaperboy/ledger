@@ -35,14 +35,14 @@ public enum Stories {
         m.set("st28", .array(l))
     }
     static func addStory(_ s: inout GameState, company ci: Int, staff id: Int, _ text: String) {
-        guard let k = s.companies[ci].staff.firstIndex(where: { $0.id == id }) else { return }
-        var m = s.companies[ci].staff[k]
+        guard let k = s[staffAt: ci].firstIndex(where: { $0.id == id }) else { return }
+        var m = s[staffAt: ci][k]
         addStory(&m, week: s.week, text)
-        s.companies[ci].staff[k] = m
+        s[staffAt: ci][k] = m
     }
 
     public static func story(_ s: GameState, companyID: Int, staffID: Int) -> [(week: Int, text: String)] {
-        guard let m = s.company(companyID)?.staff.first(where: { $0.id == staffID }) else { return [] }
+        guard let m = s.staff(ofBusiness: companyID).first(where: { $0.id == staffID }) else { return [] }
         return m.value("st28").array.reversed().map { ($0["w"].int, $0["t"].string) }
     }
     public static func hall(_ s: GameState) -> [(name: String, text: String, week: Int)] {
@@ -60,10 +60,10 @@ public enum Stories {
         let w = World(state: s, data: data)
         let cur = w.currency(co0)
         var fresh = s.week - (co0.value("sl28").isNull ? -99 : co0.int("sl28")) >= 6
-        let teamSize = co0.staff.count
-        for id in co0.staff.map({ $0.id }) {
-            guard let n = s.people[id], let k = s.companies[ci].staff.firstIndex(where: { $0.id == id }) else { continue }
-            var m = s.companies[ci].staff[k]
+        let teamSize = s.staff(of: co0).count
+        for id in s.staff(of: co0).map({ $0.id }) {
+            guard let n = s.people[id], let k = s[staffAt: ci].firstIndex(where: { $0.id == id }) else { continue }
+            var m = s[staffAt: ci][k]
             let co = s.companies[ci]
             let hired = m.value("w0").isNull ? s.week : m.hiredWeek
             let role = roleName(s, data, m.role)
@@ -123,7 +123,7 @@ public enum Stories {
                              options: [.option("Send a gift from the company", "\(cur.display(cur.scaledPrice(1500)))."), .option("Congratulate them", "")],
                              action: lifeAction, data: .object(["co": .number(Double(co.id)), "s": .number(Double(id)), "t": .string(e.1)]), expiresWeek: s.week + 2)
             }
-            if let k2 = s.companies[ci].staff.firstIndex(where: { $0.id == id }) { s.companies[ci].staff[k2] = m }
+            if let k2 = s[staffAt: ci].firstIndex(where: { $0.id == id }) { s[staffAt: ci][k2] = m }
         }
         let co = s.companies[ci]
         if let mid = co.managerID, let mn = s.people[mid], !co.value(CompanyKey.managerStartWeek).isNull {
@@ -139,17 +139,17 @@ public enum Stories {
 
     public static func answer(_ s: inout GameState, message m: Message, option idx: Int, data: GameData) {
         let d = m.value("data")
-        guard let ci = s.companyIndex(d["co"].int), let k = s.companies[ci].staff.firstIndex(where: { $0.id == d["s"].int }) else { return }
-        let co = s.companies[ci], st = co.staff[k], id = st.id
+        guard let ci = s.companyIndex(d["co"].int), let k = s[staffAt: ci].firstIndex(where: { $0.id == d["s"].int }) else { return }
+        let co = s.companies[ci], st = s.staff(of: co)[k], id = st.id
         let cur = World(state: s, data: data).currency(co)
         func pay(_ amount: Double, _ cat: String, _ label: String) { Payments.companyPays(&s, companyID: co.id, amount: amount, category: cat, label: label) }
         func loyal(_ weeks: Int) {
-            if let k2 = s.companies[ci].staff.firstIndex(where: { $0.id == id }) { s.companies[ci].staff[k2].happyUntilWeek = max(s.companies[ci].staff[k2].happyUntilWeek, s.week + weeks) }
+            if let k2 = s[staffAt: ci].firstIndex(where: { $0.id == id }) { s[staffAt: ci][k2].happyUntilWeek = max(s[staffAt: ci][k2].happyUntilWeek, s.week + weeks) }
         }
         switch m.actionID {
         case annAction:
             let y = d["y"].int
-            if idx == 0 { pay(cur.scaledPrice(4000) + Double(co.staff.count) * cur.scaledPrice(400), "oth", "Anniversary party"); bumpMood(&s, ci, 6); loyal(26); addStory(&s, company: ci, staff: id, "\(y) years: a party with the whole team") }
+            if idx == 0 { pay(cur.scaledPrice(4000) + Double(s.staff(of: co).count) * cur.scaledPrice(400), "oth", "Anniversary party"); bumpMood(&s, ci, 6); loyal(26); addStory(&s, company: ci, staff: id, "\(y) years: a party with the whole team") }
             else if idx == 1 { pay(st.monthlyWage, "wages", "Anniversary bonus"); bumpMood(&s, ci, 3); loyal(26); addStory(&s, company: ci, staff: id, "\(y) years: a bonus") }
             else { bumpMood(&s, ci, 1); addStory(&s, company: ci, staff: id, "\(y) years: a card") }
         case proAction:
@@ -157,13 +157,13 @@ public enum Stories {
             guard juniorRoles.contains(st.role), data.catalog.tables.roles[to] != nil else { break }
             if idx == 0 {
                 let from = roleName(s, data, st.role)
-                s.companies[ci].staff[k].set("role", to); s.companies[ci].staff[k].monthlyWage = d["wage"].double
-                s.companies[ci].staff[k].skillGain += 5; s.companies[ci].staff[k].noticeWeeks = 0; s.companies[ci].staff[k].lastRaiseWeek = s.week
+                s[staffAt: ci][k].set("role", to); s[staffAt: ci][k].monthlyWage = d["wage"].double
+                s[staffAt: ci][k].skillGain += 5; s[staffAt: ci][k].noticeWeeks = 0; s[staffAt: ci][k].lastRaiseWeek = s.week
                 s.people[id]?.role = to
                 addStory(&s, company: ci, staff: id, "Promoted from \(from) to \(roleName(s, data, to))")
                 bumpMood(&s, ci, 4)
                 s.note("\(s.people[id]?.name ?? "A colleague") is now \(roleName(s, data, to)) at \(co.name).", tone: "good", companyID: co.id)
-            } else if roll(s, "prono:\(id)") < 0.25 { s.companies[ci].staff[k].noticeWeeks = 4 }
+            } else if roll(s, "prono:\(id)") < 0.25 { s[staffAt: ci][k].noticeWeeks = 4 }
         case lifeAction:
             if idx == 0 { pay(cur.scaledPrice(1500), "oth", "Gift to \(s.people[id]?.name ?? "a colleague")"); bumpMood(&s, ci, 1.5); loyal(13); addStory(&s, company: ci, staff: id, "\(d["t"].string) (the company sent a gift)") }
             else { addStory(&s, company: ci, staff: id, d["t"].string) }

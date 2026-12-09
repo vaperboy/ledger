@@ -34,7 +34,7 @@ final class BalanceTraceTests: XCTestCase {
                     if d % 7 == 6, let co = e.state.company(id) {
                         let lw = co.value("lastW"); let k = d / 7
                         for (n, v) in [("D", lw["D"].double), ("cap", lw["cap"].double), ("units", lw["units"].double), ("rev", lw["rev"].double), ("cogs", lw["cogs"].double),
-                                       ("aware", co.awareness), ("rep", co.reputation), ("q", co.quality), ("staff", Double(co.staff.count)), ("cash", e.state.cash)] {
+                                       ("aware", co.awareness), ("rep", co.reputation), ("q", co.quality), ("staff", Double(e.state.staff(of: co).count)), ("cash", e.state.cash)] {
                             W[k][n, default: 0] += v
                         }
                         cnt[k] += 1
@@ -67,7 +67,7 @@ final class BalanceTraceTests: XCTestCase {
             }
             let c = e2.state.company(id)!
             let eqc = e2.state.equipmentRecords(of: c.id).object.values.reduce(0) { $0 + $1["cost"].double }
-            print("SETUPC \(t) size=\(c.size) before=\(Int(before)) after=\(Int(e2.state.cash)) spent=\(Int(before - e2.state.cash)) eqc=\(Int(eqc)) veh=\(e2.state.vehicles(of: c.id).map { $0["model"].string + ":" + $0["mode"].string + ":" + String(Int($0["cost"].double)) }) eq=\(e2.state.equipmentRecords(of: c.id).object.mapValues { Int($0["cost"].double) }) prem=\(c.value("prem")["m2"].double)/\(Int(c.value("prem")["rent"].double)) staff=\(c.staff.map { $0.role + ":" + String(Int($0.monthlyWage)) })")
+            print("SETUPC \(t) size=\(c.size) before=\(Int(before)) after=\(Int(e2.state.cash)) spent=\(Int(before - e2.state.cash)) eqc=\(Int(eqc)) veh=\(e2.state.vehicles(of: c.id).map { $0["model"].string + ":" + $0["mode"].string + ":" + String(Int($0["cost"].double)) }) eq=\(e2.state.equipmentRecords(of: c.id).object.mapValues { Int($0["cost"].double) }) prem=\(c.value("prem")["m2"].double)/\(Int(c.value("prem")["rent"].double)) staff=\(e.state.staff(of: c).map { $0.role + ":" + String(Int($0.monthlyWage)) })")
             print("INJ \(t) total=\(Int(est.total)) x1.6=\(Int(est.total * 1.6)) \(est)")
         }
     }
@@ -89,10 +89,10 @@ final class BalanceTraceTests: XCTestCase {
             let co = e.state.company(id)!
             let bd = e.data.catalog[t]!
             let w = World(state: e.state, data: e.data)
-            let sk = co.staff.map { (StaffModel.skill($0, person: e.state.people[$0.id], salesRoles: e.data.catalog.tables.salesRoles) * 10).rounded() / 10 }
+            let sk = e.state.staff(of: co).map { (StaffModel.skill($0, person: e.state.people[$0.id], salesRoles: e.data.catalog.tables.salesRoles) * 10).rounded() / 10 }
             let eq = bd.equipment.filter { $0.affectsQuality }.map { "\($0.id):\(String(format: "%.3f", CapacityModel.equipmentCondition(e.state, co, $0)))" }
             let qt = QualityModel.target(co, bd, utilisation: 0.7, w)
-            print("QPARTS seed=\(seed) week=\(e.state.week) q=\(String(format: "%.1f", co.quality)) rep=\(String(format: "%.1f", co.reputation)) oskill=\(String(format: "%.1f", co.ownerSkill)) ohrs=\(co.ownerHours) sk=\(sk) eq=\(eq) qt=\(String(format: "%.1f", qt)) staff=\(co.staff.count)")
+            print("QPARTS seed=\(seed) week=\(e.state.week) q=\(String(format: "%.1f", co.quality)) rep=\(String(format: "%.1f", co.reputation)) oskill=\(String(format: "%.1f", co.ownerSkill)) ohrs=\(co.ownerHours) sk=\(sk) eq=\(eq) qt=\(String(format: "%.1f", qt)) staff=\(e.state.staff(of: co).count)")
         }
     }
 

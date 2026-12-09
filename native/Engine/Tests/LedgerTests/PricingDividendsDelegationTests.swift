@@ -46,7 +46,7 @@ final class PricingDividendsDelegationTests: XCTestCase {
         let id = try open(&e, "webdev")
         var line = try XCTUnwrap(e.delegationLines().first { $0.id == id })
         XCTAssertEqual(line.rehire, "You")
-        e.update { s, _, _ in if let i = s.companyIndex(id) { s.companies[i].managerID = 0 } }
+        e.update { s, _, _ in if let i = s.companyIndex(id) { s.appointManager(personID: 0, ofBusiness: s.companies[i].id, monthlyWage: 0) } }
         line = try XCTUnwrap(e.delegationLines().first { $0.id == id })
         XCTAssertEqual(line.rehire, "Manager")
         XCTAssertEqual(line.payroll, "Manager")
@@ -76,7 +76,7 @@ final class PricingDividendsDelegationTests: XCTestCase {
         XCTAssertFalse(e.openDecisions.isEmpty)
         e.update { s, _, _ in
             Ledger.move(&s, 900_000_000, why: "Test funds")
-            if let i = s.companyIndex(id) { s.companies[i].managerID = 0 }
+            if let i = s.companyIndex(id) { s.appointManager(personID: 0, ofBusiness: s.companies[i].id, monthlyWage: 0) }
         }
         e.setManagerBudget(companyID: id, budget: .normal)
         let fresh = Array(post().suffix(1))
@@ -106,6 +106,6 @@ final class PricingDividendsDelegationTests: XCTestCase {
         let docs = co.value("docs").object
         XCTAssertTrue(docs.isEmpty, "no document is applied for the player: \(docs.keys.sorted())")
         XCTAssertTrue(co.value("prem").isNull, "no place is rented by itself")
-        XCTAssertTrue(co.staff.isEmpty)
+        XCTAssertTrue(e.state.staff(of: co).isEmpty)
     }
 }

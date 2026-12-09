@@ -108,7 +108,7 @@ public enum Aftermath {
                 Lawsuits.begin(&s, companyIndex: i, weeklyRevenue: ctx.wk, data: data)
                 continue
             }
-            if item.kind == "headhunt" && co.staff.isEmpty { continue }
+            if item.kind == "headhunt" && s.staff(of: co).isEmpty { continue }
             guard let e = event(item.kind) else { continue }
             EventEngine.fire(&s, companyIndex: i, e, ctx: ctx, data: data, context: fc)
         }

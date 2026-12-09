@@ -32,7 +32,7 @@ public enum OwnerHours {
     }
 
     public static func staffCovers(_ co: Company, _ bd: Trade, _ w: World) -> Bool {
-        guard co.staff.contains(where: { (m: StaffMember) -> Bool in m.noticeWeeks <= 0 }) else { return false }
+        guard w.state.staff(of: co).contains(where: { (m: StaffMember) -> Bool in m.noticeWeeks <= 0 }) else { return false }
         var c = co
         c.ownerHours = 0
         return CapacityModel.compute(c, bd, w).capacity >= demand(co, bd, w)

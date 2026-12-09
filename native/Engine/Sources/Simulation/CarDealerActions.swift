@@ -17,7 +17,7 @@ public extension GameEngine {
     }
 
     func carDealerSupplier(companyID: Int) -> String { state.company(companyID).map { CarDealer.supplierName($0) } ?? "" }
-    func carDealerHasBuyer(companyID: Int) -> Bool { state.company(companyID).map { CarDealer.hasBuyer($0) } ?? false }
+    func carDealerHasBuyer(companyID: Int) -> Bool { state.company(companyID).map { CarDealer.hasBuyer(state, $0) } ?? false }
 
     @discardableResult
     mutating func carDealerOrder(companyID: Int, brandID: String, modelID: String) -> SettingResult {

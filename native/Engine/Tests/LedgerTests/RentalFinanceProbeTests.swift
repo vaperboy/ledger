@@ -49,7 +49,7 @@ final class RentalFinanceProbeTests: XCTestCase {
         }
         run.years[years - 1].value = Valuation.companyValue(co, state: e.state, trades: e.data.catalog)
         run.status = co.status.rawValue
-        run.staff = co.staff.count
+        run.staff = e.state.staff(of: co).count
         run.propertyValue = co.properties.reduce(0) { $0 + $1.value }
         run.loanBalance = e.state.loans.filter { $0.companyID == id }.reduce(0) { $0 + $1.balance }
         run.book = FinanceModel.book(co, bd, state: e.state)

@@ -44,7 +44,7 @@ final class PlaytestReworkTours: XCTestCase {
             for m in e.openDecisions where m.actionID.hasPrefix("pay29") { e.answer(messageID: m.id, option: 0) }
             e.nextDay()
         }
-        if !accountant { e.update { s, _, _ in if let i = s.companyIndex(id) { s.companies[i].staff.removeAll { $0.role == "acct" } } } }
+        if !accountant { e.update { s, _, _ in if let i = s.companyIndex(id) { s[staffAt: i].removeAll { $0.role == "acct" } } } }
         if manager { hireManager(&e, id) }
         run(&e, weeks: weeks)
         return (e, id)

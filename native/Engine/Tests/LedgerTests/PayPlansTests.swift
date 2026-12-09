@@ -65,13 +65,13 @@ final class PayPlansTests: XCTestCase {
         XCTAssertEqual(e.contractTopics(companyID: id, personID: pid).first { $0.topic == .payBasis }?.available, true)
         let reply = agreeing(&e, id, pid, .init(.payBasis, amount: 0.05, choice: "com"))
         guard case .agreed = reply else { return XCTFail("com: \(reply)") }
-        let m = e.state.company(id)!.staff.first { $0.id == pid }!
+        let m = e.state.staff(ofBusiness: id).first { $0.id == pid }!
         XCTAssertEqual(m.monthlyWage, 0, "commission only means no base")
         XCTAssertEqual(m.commissionMode, "com"); XCTAssertEqual(m.commissionRate, 0.05, accuracy: 1e-12)
         XCTAssertTrue(m.flag("ppx"), "counts as a seller while on a plan")
         _ = e.contractPropose(companyID: id, personID: pid, proposal: .init(.payBasis, choice: "fix"))
-        XCTAssertFalse(e.state.company(id)!.staff.first { $0.id == pid }!.flag("ppx"))
-        XCTAssertGreaterThan(e.state.company(id)!.staff.first { $0.id == pid }!.monthlyWage, 0)
+        XCTAssertFalse(e.state.staff(ofBusiness: id).first { $0.id == pid }!.flag("ppx"))
+        XCTAssertGreaterThan(e.state.staff(ofBusiness: id).first { $0.id == pid }!.monthlyWage, 0)
     }
 
     func testCommissionIsPaidOnTheRevenueAttributedToAnExtraSeller() throws {
@@ -80,7 +80,7 @@ final class PayPlansTests: XCTestCase {
         XCTAssertEqual(e.hire(personID: pid, companyID: id, monthlyWage: e.state.people[pid]!.askingMonthlyWage * 1.5, terms: Hiring.Terms(payPlan: "com", commissionRate: 0.08)), .ok)
         e.update { s, _, _ in if let i = s.companyIndex(id) { var f = s.companies[i].value("flags"); f["noquit"] = .bool(true); s.companies[i].set("flags", f) } }
         for _ in 0..<28 { e.nextDay() }
-        let m = try XCTUnwrap(e.state.company(id)?.staff.first { $0.id == pid })
+        let m = try XCTUnwrap(e.state.staff(ofBusiness: id).first { $0.id == pid })
         XCTAssertEqual(m.commissionMode, "com")
         XCTAssertGreaterThan(m.num("lastComm"), 0, "commission accrues on what they sold")
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
@@ -93,7 +93,7 @@ final class PayPlansTests: XCTestCase {
         XCTAssertEqual(e.hire(personID: a, companyID: id, monthlyWage: wage, terms: Hiring.Terms(payPlan: "mix", commissionRate: 0.05)), .ok)
         XCTAssertEqual(e.hire(personID: b, companyID: id, monthlyWage: e.state.people[b]!.askingMonthlyWage * 1.5, terms: Hiring.Terms(payPlan: "com")), .ok)
         XCTAssertEqual(e.hire(personID: c, companyID: id, monthlyWage: e.state.people[c]!.askingMonthlyWage * 1.5), .ok)
-        let st = e.state.company(id)!.staff
+        let st = e.state.staff(ofBusiness: id)
         let ma = st.first { $0.id == a }!, mb = st.first { $0.id == b }!, mc = st.first { $0.id == c }!
         XCTAssertEqual(ma.commissionMode, "mix"); XCTAssertEqual(ma.commissionRate, 0.05, accuracy: 1e-12); XCTAssertEqual(ma.monthlyWage, wage, "the offer is the base salary")
         XCTAssertEqual(mb.commissionMode, "com"); XCTAssertEqual(mb.commissionRate, 0.06, accuracy: 1e-12, "the plan's usual rate"); XCTAssertEqual(mb.monthlyWage, 0)
@@ -101,7 +101,7 @@ final class PayPlansTests: XCTestCase {
         var (e2, id2) = try shop("cafe")
         let w = candidate(&e2, id2, role: "waiter")
         XCTAssertEqual(e2.hire(personID: w, companyID: id2, monthlyWage: e2.state.people[w]!.askingMonthlyWage * 1.5, terms: Hiring.Terms(payPlan: "com")), .ok)
-        XCTAssertNil(e2.state.company(id2)!.staff.first { $0.id == w }!.commissionMode)
+        XCTAssertNil(e2.state.staff(ofBusiness: id2).first { $0.id == w }!.commissionMode)
     }
 
     func testSomeoneWhoWantsSecurityMayRefuseCommissionOnlyAndStaysOnTheMarket() throws {

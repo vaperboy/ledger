@@ -29,10 +29,10 @@ public enum JobAds {
     public static func fee(_ s: GameState, companyID: Int, role: String, data: GameData) -> Double {
         guard let co = s.company(companyID) else { return 0 }
         let cur = World(state: s, data: data).currency(co)
-        return jsRound(cur.scaledPrice(800) * sizeFactor(co) * roleFactor(role, data: data))
+        return jsRound(cur.scaledPrice(800) * sizeFactor(s, co) * roleFactor(role, data: data))
     }
 
-    static func sizeFactor(_ co: Company) -> Double { 1 + 0.05 * Double(min(40, PremisesExtras.heads(co))) }
+    static func sizeFactor(_ state: GameState, _ co: Company) -> Double { 1 + 0.05 * Double(min(40, PremisesExtras.heads(state, co))) }
     static func roleFactor(_ role: String, data: GameData) -> Double {
         let t = data.catalog.tables.roles
         let ref = max(1, t["helper"]?.baseMonthlyWage ?? 1)
@@ -41,7 +41,7 @@ public enum JobAds {
 
     public static func expectedApplicants(_ s: GameState, _ co: Company, data: GameData, salt: String = "") -> Int {
         let cur = World(state: s, data: data).currency(co)
-        let heads = Double(min(40, PremisesExtras.heads(co)))
+        let heads = Double(min(40, PremisesExtras.heads(s, co)))
         let revenue = co.lastWeekRevenue > 0 ? log10(1 + co.lastWeekRevenue / max(1, cur.scaledPrice(1000))) * 1.2 : 0
         var r = HashedRandom("\(s.seed):adn:\(co.id):\(s.week):\(salt)")
         let jitter = Int(r.next() * 3) - 1
@@ -182,7 +182,7 @@ public enum Agency {
 
     public static func monthly(_ s: inout GameState, data: GameData) {
         for ci in s.companies.indices where (s.companies[ci].status == .open || s.companies[ci].status == .setup) {
-            let due = s.companies[ci].staff.filter { $0.num("agPct") > 0 && s.week < $0.int("agEnd") }
+            let due = s[staffAt: ci].filter { $0.num("agPct") > 0 && s.week < $0.int("agEnd") }
             for m in due {
                 let amount = jsRound(m.monthlyWage * m.num("agPct"))
                 guard amount > 0 else { continue }

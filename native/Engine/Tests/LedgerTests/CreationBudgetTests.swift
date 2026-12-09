@@ -50,7 +50,7 @@ final class CreationBudgetTests: XCTestCase {
         guard case .success(let out) = e.startCompanyChoosingPremises(tradeID: "cons", cityID: city, size: 1, name: nil, pick: nil, choices: SetupChoices(stock: .none)) else { return XCTFail("start") }
         let co = try XCTUnwrap(e.state.company(out.companyID))
         let bd = try XCTUnwrap(e.data.catalog["cons"])
-        XCTAssertTrue(co.staff.isEmpty, "nothing is hired for the player (owner decision, 2 Nov)")
+        XCTAssertTrue(e.state.staff(of: co).isEmpty, "nothing is hired for the player (owner decision, 2 Nov)")
         for item in bd.equipment { XCTAssertEqual(e.state.equipmentRecords(of: co.id)[item.id]["n"].double, 0, "\(item.id) was not bought") }
         XCTAssertTrue(out.skipped.isEmpty, "nothing is bought or hired, so nothing is left out")
         XCTAssertEqual(OpeningChecklist.openingStockShare(co), 0)
@@ -81,12 +81,12 @@ final class CreationBudgetTests: XCTestCase {
         let city = e.state.player.cityID
         guard case .success(let out) = e.startCompanyChoosingPremises(tradeID: "restaurant", cityID: city, size: 1, name: nil, pick: nil, choices: SetupChoices(team: .standard)) else { return XCTFail("start") }
         let co = try XCTUnwrap(e.state.company(out.companyID))
-        let payroll = co.staff.reduce(0.0) { $0 + $1.monthlyWage }
+        let payroll = e.state.staff(of: co).reduce(0.0) { $0 + $1.monthlyWage }
         XCTAssertLessThanOrEqual(payroll * 2, max(e.state.cash + payroll * 2, 1) * 1.0 + 1)
-        XCTAssertTrue(co.staff.isEmpty, "nobody is hired for the player")
+        XCTAssertTrue(e.state.staff(of: co).isEmpty, "nobody is hired for the player")
         var legacy = try game(extra: 200_000_000)
         guard case .success(let lid) = legacy.startCompany(tradeID: "restaurant", cityID: city, size: 1) else { return XCTFail("start legacy") }
-        let legacyPayroll = legacy.state.company(lid)!.staff.reduce(0.0) { $0 + $1.monthlyWage }
+        let legacyPayroll = legacy.state.staff(ofBusiness: lid).reduce(0.0) { $0 + $1.monthlyWage }
         XCTAssertGreaterThanOrEqual(legacyPayroll, payroll)
     }
 
@@ -112,7 +112,7 @@ final class CreationBudgetTests: XCTestCase {
             id = i
         }
         cell.started = true
-        cell.hired = e.state.company(id)?.staff.count ?? 0
+        cell.hired = e.state.staff(ofBusiness: id).count ?? 0
         for _ in 0..<days {
             _ = e.nextDay()
             if e.state.cash < 0 || e.state.cash < -1 { cell.accountNegative = true }

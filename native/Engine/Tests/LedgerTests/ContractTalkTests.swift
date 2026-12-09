@@ -37,7 +37,7 @@ final class ContractTalkTests: XCTestCase {
         return pid
     }
 
-    private func member(_ e: GameEngine, _ id: Int, _ pid: Int) -> StaffMember? { e.state.company(id)?.staff.first { $0.id == pid } }
+    private func member(_ e: GameEngine, _ id: Int, _ pid: Int) -> StaffMember? { e.state.staff(ofBusiness: id).first { $0.id == pid } }
     private func wage(_ e: GameEngine, _ id: Int, _ pid: Int) -> Double { member(e, id, pid)?.monthlyWage ?? 0 }
 
     private func ask(_ e: inout GameEngine, _ id: Int, _ pid: Int, _ topic: ContractTalk.Topic) {
@@ -189,8 +189,8 @@ final class ContractTalkTests: XCTestCase {
         switch f { case .agreed, .unwilling, .notPossible: break; default: XCTFail("\(f)") }
         let b = hire(&e, id, hours: 25)
         e.update { s, _, _ in
-            let k = s.companies[s.companyIndex(id)!].staff.firstIndex { $0.id == b }!
-            var st = s.companies[s.companyIndex(id)!].staff; st[k].set("seas", .array([.number(6), .number(7)])); s.companies[s.companyIndex(id)!].staff = st
+            let k = s[staffAt: s.companyIndex(id)!].firstIndex { $0.id == b }!
+            var st = s[staffAt: s.companyIndex(id)!]; st[k].set("seas", .array([.number(6), .number(7)])); s[staffAt: s.companyIndex(id)!] = st
         }
         guard case .agreed = e.contractPropose(companyID: id, personID: b, proposal: .init(.hours, choice: "season:autumn")) else { return XCTFail("season") }
         XCTAssertTrue(member(e, id, b)!.value("seas").array.map { $0.int }.contains(9))
@@ -205,8 +205,8 @@ final class ContractTalkTests: XCTestCase {
         let pid = hire(&e, id)
         e.update { s, _, _ in
             let ci = s.companyIndex(id)!
-            let k = s.companies[ci].staff.firstIndex { $0.id == pid }!
-            var st = s.companies[ci].staff; st[k].tiredness = 70; s.companies[ci].staff = st
+            let k = s[staffAt: ci].firstIndex { $0.id == pid }!
+            var st = s[staffAt: ci]; st[k].tiredness = 70; s[staffAt: ci] = st
         }
         let m = member(e, id, pid)!
         XCTAssertEqual(ContractTalk.requestTrigger(m, e.state.people[pid]!, company: e.state.company(id)!, week: e.state.week, salesRoles: e.salesRoles, tenure: 0), .hoursAsk(staffID: pid))
@@ -264,14 +264,14 @@ final class ContractTalkTests: XCTestCase {
         XCTAssertEqual(e.hireManager(personID: cands[0].id, companyID: id, monthlyWage: cands[0].askingMonthlyWage * 1.3), .ok)
         let mgr = cands[0].id
         guard case .agreed = e.contractPropose(companyID: id, personID: mgr, proposal: .init(.bonus, amount: 0.1)) else { return XCTFail("share") }
-        XCTAssertEqual(e.state.company(id)?.managerProfitBonus ?? 0, 0.1, accuracy: 1e-9)
+        XCTAssertEqual(e.state.managerProfitShare(ofBusiness: id), 0.1, accuracy: 1e-9)
         guard case .notPossible = e.contractPropose(companyID: id, personID: mgr, proposal: .init(.bonus, amount: 0.05)) else { return XCTFail("no cut here") }
         let agent = hire(&e, id, role: "estate")
         guard case .notPossible = e.contractPropose(companyID: id, personID: agent, proposal: .init(.bonus, amount: 0.05)) else { return XCTFail("fixed pay has no plan") }
         e.update { s, _, _ in
             var p = s.people[agent]!; p.set("pers", "loyal"); s.people[agent] = p
-            let ci = s.companyIndex(id)!, k = s.companies[ci].staff.firstIndex { $0.id == agent }!
-            var st = s.companies[ci].staff; st[k].happyUntilWeek = s.week + 40; s.companies[ci].staff = st
+            let ci = s.companyIndex(id)!, k = s[staffAt: ci].firstIndex { $0.id == agent }!
+            var st = s[staffAt: ci]; st[k].happyUntilWeek = s.week + 40; s[staffAt: ci] = st
         }
         _ = e.contractPropose(companyID: id, personID: agent, proposal: .init(.payBasis, choice: "mix"))
         guard case .agreed = e.contractPropose(companyID: id, personID: agent, proposal: .init(.bonus, amount: 0.08)) else { return XCTFail("rate") }
@@ -305,8 +305,8 @@ final class ContractTalkTests: XCTestCase {
         let pid = hire(&e, id)
         e.update { s, _, _ in
             let ci = s.companyIndex(id)!
-            let k = s.companies[ci].staff.firstIndex { $0.id == pid }!
-            var st = s.companies[ci].staff; st[k].hiredWeek = s.week - 200; s.companies[ci].staff = st
+            let k = s[staffAt: ci].firstIndex { $0.id == pid }!
+            var st = s[staffAt: ci]; st[k].hiredWeek = s.week - 200; s[staffAt: ci] = st
         }
         let q0 = try XCTUnwrap(Dismissal.quote(e.state, companyID: id, staffID: pid, reason: .unjustified, data: e.data))
         let pv = e.contractPreview(companyID: id, personID: pid, proposal: .init(.notice, amount: 8))
@@ -463,8 +463,8 @@ final class ContractTalkTests: XCTestCase {
         let pid = hire(&e, id, pers: "driven")
         e.update { s, _, _ in
             let ci = s.companyIndex(id)!
-            let k = s.companies[ci].staff.firstIndex { $0.id == pid }!
-            var st = s.companies[ci].staff; st[k].skillGain = 40; s.companies[ci].staff = st
+            let k = s[staffAt: ci].firstIndex { $0.id == pid }!
+            var st = s[staffAt: ci]; st[k].skillGain = 40; s[staffAt: ci] = st
             var n = s.people[pid]!; n.skill = max(n.skill, 70); s.people[pid] = n
         }
         let ev = ContractTalk.requestTrigger(member(e, id, pid)!, e.state.people[pid]!, company: e.state.company(id)!, week: e.state.week, salesRoles: e.salesRoles, tenure: 60)
@@ -603,7 +603,7 @@ final class ContractTalkTests: XCTestCase {
         for _ in 0..<5 { ids.append(hire(&e, id)) }
         e.update { s, d, _ in
             let i = s.companyIndex(id)!
-            s.companies[i].managerID = nil
+            s.clearManager(ofBusiness: s.companies[i].id)
             for sid in ids { StaffRoutine.handle(&s, companyIndex: i, .payAsk(staffID: sid), data: d) }
         }
         let wk = e.state.week

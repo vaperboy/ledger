@@ -83,11 +83,11 @@ final class AuditFixesTests: XCTestCase {
         guard case .success(let id) = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID) else { return XCTFail("start") }
         hireOne(&e, id, wage: med * 10)
         let co = e.state.company(id)!
-        let est = Payroll.weeklyCost(co, country: mx)
+        let est = Payroll.weeklyCost(e.state.payrollMembers(of: co), country: mx)
         let holiday: Double = 1 + LabourRules(country: mx).leaveWeeks / 52 * 0.3
         var expected = 0.0
-        for m in co.staff { expected += m.monthlyWage * 12 / 52 * holiday * mx.payrollFactor(monthlyWage: m.monthlyWage) }
-        XCTAssertTrue(co.staff.contains { $0.monthlyWage > med * 5 })
+        for m in e.state.staff(of: co) { expected += m.monthlyWage * 12 / 52 * holiday * mx.payrollFactor(monthlyWage: m.monthlyWage) }
+        XCTAssertTrue(e.state.staff(of: co).contains { $0.monthlyWage > med * 5 })
         XCTAssertEqual(est, expected, accuracy: 1e-6)
     }
 
@@ -97,7 +97,7 @@ final class AuditFixesTests: XCTestCase {
         e.update { s, d, _ in
             let i = s.companyIndex(id)!
             let country = World(state: s, data: d).country(s.companies[i])
-            let est = Payroll.weeklyCost(s.companies[i], country: country)
+            let est = Payroll.weeklyCost(s.payrollMembers(of: s.companies[i]), country: country)
             let booked = CompanyCosts.wages(&s, companyIndex: i, d.catalog[s.companies[i].type]!, data: d)
             XCTAssertGreaterThan(est, 0)
             XCTAssertEqual(est, booked, accuracy: 1e-6, "the estimate and the accrual are the same function")

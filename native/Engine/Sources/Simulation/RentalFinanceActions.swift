@@ -105,13 +105,13 @@ public extension GameEngine {
             else { status = "Needs approval" }
             let fee = Documents.cost(p.documentID, company: co, bd, w)
             return ProductRow(id: p.id, name: p.name, isOffered: on, status: status, approvalFee: fee,
-                              verifiedSellers: on ? FinanceModel.verifiedAgents(co, product: p.id, week: state.week, people: state.people, salesRoles: tables.salesRoles) : 0)
+                              verifiedSellers: on ? FinanceModel.verifiedAgents(state, co, product: p.id, week: state.week, people: state.people, salesRoles: tables.salesRoles) : 0)
         }
     }
 
     func salespeople(companyID: Int) -> [SalespersonRow] {
         guard let co = state.company(companyID) else { return [] }
-        return co.staff.filter { $0.role == "agent" }.map { m in
+        return state.staff(of: co).filter { $0.role == "agent" }.map { m in
             var v: [String: Int] = [:]
             for (k, x) in m.value("ver").object { v[k] = x["done"].int }
             return SalespersonRow(id: m.id, name: state.people[m.id]?.name ?? "Salesperson", verified: v)

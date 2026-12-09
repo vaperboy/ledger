@@ -223,7 +223,7 @@ extension ManagerModel {
                 let done: Bool
                 switch fu[i]["chk"].string {
                 case "mgr": done = co?.managerID != nil
-                case "notice": done = co.map { c in !c.staff.contains { $0.noticeWeeks > 0 } } ?? true
+                case "notice": done = co.map { c in !s.staff(of: c).contains { $0.noticeWeeks > 0 } } ?? true
                 default: done = false
                 }
                 if co == nil || !(co!.status.isLive) { fu[i]["st"] = "lapsed"; fu[i]["note"] = "The company is gone."; changed = true }

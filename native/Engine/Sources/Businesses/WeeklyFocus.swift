@@ -91,7 +91,7 @@ public enum WeeklyFocus {
 
     static func offer(_ s: inout GameState, data: GameData) {
         guard let co = Engagement.mainCompany(s), !s.inbox.contains(where: { $0.status == "open" && $0.actionID == action }) else { return }
-        let opts = all.filter { $0.id != "train" || !co.staff.isEmpty }
+        let opts = all.filter { $0.id != "train" || !s.staff(of: co).isEmpty }
         let strong = strength(s.rest[StateKey.weeklyFocus]?["n"].int ?? 0)
         var options: [JSONValue] = []
         for o in opts {

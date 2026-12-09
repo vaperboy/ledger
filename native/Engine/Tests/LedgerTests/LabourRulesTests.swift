@@ -80,14 +80,14 @@ final class LabourRulesTests: XCTestCase {
         let minimum = w.minimumWage(co)
         XCTAssertGreaterThan(minimum, 0)
         var hired = 0
-        let startingStaff = co.staff.count
+        let startingStaff = e.state.staff(of: co).count
         for _ in 0..<40 {
             var pid = 0
             e.update { s, d, _ in let co = s.company(id); pid = Hiring.generateCandidate(role: "barista", company: co, tier: "mid", state: &s, data: d).id }
             if e.hire(personID: pid, companyID: id, monthlyWage: 1) == .ok { hired += 1 }
         }
         if hired == 0 { throw XCTSkip("nobody took the minimum") }
-        let staff = try XCTUnwrap(e.state.company(id)).staff
+        let staff = e.state.staff(ofBusiness: id)
         XCTAssertEqual(staff.count, startingStaff + hired, "a new cafe opens with its first hand already on the books")
         for m in staff { XCTAssertGreaterThanOrEqual(m.monthlyWage, minimum - 0.5) }
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
@@ -100,14 +100,14 @@ final class LabourRulesTests: XCTestCase {
         guard e.hire(personID: pid, companyID: id, monthlyWage: e.state.people[pid]!.askingMonthlyWage * 1.5) == .ok else { throw SetupFailure("refused") }
         e.update { s, _, _ in
             let i = s.companyIndex(id)!
-            var st = s.companies[i].staff
+            var st = s[staffAt: i]
             st[0].monthlyWage = 1
-            s.companies[i].staff = st
+            s[staffAt: i] = st
         }
         for _ in 0..<14 { e.nextDay() }
         let w = World(state: e.state, data: e.data)
         let co = try XCTUnwrap(e.state.company(id))
-        let m = try XCTUnwrap(co.staff.first { $0.id == pid })
+        let m = try XCTUnwrap(e.state.staff(of: co).first { $0.id == pid })
         XCTAssertGreaterThanOrEqual(m.monthlyWage, w.minimumWage(co, hours: m.weeklyHours ?? 37.5) * 0.99, "pay under the minimum is lifted")
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
     }
@@ -119,18 +119,18 @@ final class LabourRulesTests: XCTestCase {
         guard e.hire(personID: pid, companyID: id, monthlyWage: e.state.people[pid]!.askingMonthlyWage * 1.5) == .ok else { throw SetupFailure("refused") }
         let w = World(state: e.state, data: e.data)
         let co = try XCTUnwrap(e.state.company(id))
-        let m = try XCTUnwrap(co.staff.first { $0.id == pid })
+        let m = try XCTUnwrap(e.state.staff(of: co).first { $0.id == pid })
         e.update { s, _, _ in
             let i = s.companyIndex(id)!
-            var st = s.companies[i].staff
+            var st = s[staffAt: i]
             let k = st.firstIndex { $0.id == pid }!
             st[k].hiredWeek = s.week - 5 * 52
-            s.companies[i].staff = st
+            s[staffAt: i] = st
         }
-        let senior = try XCTUnwrap(e.state.company(id)).staff.first { $0.id == pid }!
+        let senior = e.state.staff(ofBusiness: id).first { $0.id == pid }!
         let expected = w.terminationCost(co, monthlyWage: senior.monthlyWage, tenureWeeks: 5 * 52)
         XCTAssertGreaterThan(expected, w.terminationCost(co, monthlyWage: m.monthlyWage, tenureWeeks: 1), "more tenure, more pay")
-        let all = try XCTUnwrap(e.state.company(id)).staff
+        let all = e.state.staff(ofBusiness: id)
         let preview = e.layoffPreview(companyID: id, count: all.count)
         let each = all.reduce(0.0) { $0 + w.terminationCost(co, monthlyWage: $1.monthlyWage, tenureWeeks: Double(e.state.week - $1.hiredWeek), onNotice: $1.noticeWeeks > 0) }
         XCTAssertEqual(preview.severance, each, accuracy: 1, "the layoff preview uses the same helper")

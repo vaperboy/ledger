@@ -102,7 +102,7 @@ final class DealerWiringTests: XCTestCase {
                     }
                     if let i = s.companyIndex(id) {
                         var m = StaffMember(raw: [:]); m.set("id", 9100); m.set("role", "buyer"); m.set("wage", 4000)
-                        var co = s.companies[i]; var st = co.staff; st.append(m); co.staff = st; s.companies[i] = co
+                        var st = s.staff(of: s.companies[i]); st.append(m); s[staffAt: i] = st
                     }
                 }
                 let cash0 = e.state.cash

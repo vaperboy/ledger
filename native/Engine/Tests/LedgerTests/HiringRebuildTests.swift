@@ -44,7 +44,7 @@ final class HiringRebuildTests: XCTestCase {
             guard let i = s.companyIndex(id) else { return }
             var prem = s.companies[i].value("prem"); prem["kind"] = .string("office"); prem["m2"] = .number(Double(9 * (used + 1)))
             s.companies[i].set("prem", prem)
-            s.companies[i].managerID = nil
+            s.clearManager(ofBusiness: s.companies[i].id)
         }
         var w = e.workplaces(companyID: id)!
         XCTAssertEqual(w.capacity, used + 1)
@@ -53,9 +53,9 @@ final class HiringRebuildTests: XCTestCase {
         w = e.workplaces(companyID: id)!
         XCTAssertEqual(w.free, 0)
         let p = candidate(&e, id, role: "recept")
-        let before = e.state.company(id)!.staff.count
+        let before = e.state.staff(ofBusiness: id).count
         XCTAssertEqual(e.hire(personID: p.id, companyID: id, monthlyWage: p.askingMonthlyWage * 2), .refused)
-        XCTAssertEqual(e.state.company(id)!.staff.count, before)
+        XCTAssertEqual(e.state.staff(ofBusiness: id).count, before)
         XCTAssertNotNil(e.hireBlock(companyID: id))
         XCTAssertTrue(e.hireBlock(companyID: id)!.contains("No free desk"))
         XCTAssertTrue(e.hireBlock(companyID: id)!.contains("Move to bigger premises"))
@@ -85,7 +85,7 @@ final class HiringRebuildTests: XCTestCase {
             let m = candidate(&e, id, role: "manager")
             e.update { s, _, _ in
                 s.people[m.id]?.employerID = id
-                if let i = s.companyIndex(id) { s.companies[i].managerID = m.id }
+                if let i = s.companyIndex(id) { s.appointManager(personID: m.id, ofBusiness: s.companies[i].id, monthlyWage: 0) }
             }
             e.setManagerBudget(companyID: id, budget: .normal)
         }
@@ -133,12 +133,12 @@ final class HiringRebuildTests: XCTestCase {
     func testKeepItNowFulfilsAndAskToWaitMovesTheDateUntilPatienceRunsOut() throws {
         var (e, id, pid, prid) = try promiseSetup(manager: false)
         e.update { s, d, _ in PromiseReminders.weekly(&s, data: d) }
-        let wageBefore = e.state.company(id)!.staff.first { $0.id == pid }!.monthlyWage
+        let wageBefore = e.state.staff(ofBusiness: id).first { $0.id == pid }!.monthlyWage
         var msg = e.state.inbox.first { $0.actionID == PromiseReminders.action }!
         XCTAssertEqual(msg.options.count, 2)
         XCTAssertTrue(e.answer(messageID: msg.id, option: 0))
         XCTAssertEqual(e.promises(of: pid, companyID: id).first { $0.id == prid }?.status, "Fulfilled")
-        XCTAssertGreaterThan(e.state.company(id)!.staff.first { $0.id == pid }!.monthlyWage, wageBefore)
+        XCTAssertGreaterThan(e.state.staff(ofBusiness: id).first { $0.id == pid }!.monthlyWage, wageBefore)
 
         (e, id, pid, prid) = try promiseSetup(manager: false)
         e.update { s, d, _ in PromiseReminders.weekly(&s, data: d) }
@@ -149,14 +149,14 @@ final class HiringRebuildTests: XCTestCase {
         XCTAssertEqual(p.dueWeek, due0 + PromiseReminders.waitWeeks)
         XCTAssertEqual(p.patienceLeft, 1)
         XCTAssertEqual(p.status, "Pending")
-        XCTAssertEqual(e.state.company(id)!.staff.first { $0.id == pid }!.int("denied"), 0)
+        XCTAssertEqual(e.state.staff(ofBusiness: id).first { $0.id == pid }!.int("denied"), 0)
         for _ in 0..<(7 * 3) { e.nextDay() }
         let again = e.state.inbox.filter { $0.actionID == PromiseReminders.action && $0.status == "open" }
         XCTAssertEqual(again.count, 1)
         XCTAssertTrue(e.answer(messageID: again[0].id, option: 1))
         p = e.promises(of: pid, companyID: id).first { $0.isOpen }!
         XCTAssertEqual(p.patienceLeft, 0)
-        let m = e.state.company(id)?.staff.first { $0.id == pid }
+        let m = e.state.staff(ofBusiness: id).first { $0.id == pid }
         XCTAssertTrue(m == nil || m!.int("denied") > 0 || m!.noticeWeeks > 0)
         if m != nil {
             let r = e.askToWait(employeeID: pid, promiseID: p.id)
@@ -216,7 +216,7 @@ final class HiringRebuildTests: XCTestCase {
                     var p = Hiring.generateCandidate(role: "barista", company: s.companies[i], faces: false, state: &s, data: d)
                     p.employerID = id; s.people[p.id] = p
                     var m = StaffMember(raw: [:]); m.id = p.id; m.set("role", "barista"); m.monthlyWage = 1; m.hiredWeek = s.week - k
-                    var st = s.companies[i].staff; st.append(m); s.companies[i].staff = st
+                    var st = s[staffAt: i]; st.append(m); s[staffAt: i] = st
                 }
                 s.companies[i].reputation = 80
             }
@@ -245,14 +245,14 @@ final class HiringRebuildTests: XCTestCase {
             if e.hire(personID: a.personID, companyID: id, monthlyWage: e.state.people[a.personID]!.askingMonthlyWage * 1.8) == .ok { hired = a.personID }
         }
         guard hired != 0 else { throw SetupFailure("no agency hire") }
-        let m = e.state.company(id)!.staff.first { $0.id == hired }!
+        let m = e.state.staff(ofBusiness: id).first { $0.id == hired }!
         XCTAssertEqual(m.num("agPct"), Agency.salaryShare)
         XCTAssertEqual(Agency.salaryShare, 0.08)
         XCTAssertEqual(Agency.months, 24)
         for _ in 0..<(7 * 9) { e.nextDay() }
         let fees = AccountingLedger.rows(e.state, businessID: id).filter { $0.label.hasPrefix("Agency fee") }
         XCTAssertGreaterThanOrEqual(fees.count, 1)
-        let wage = e.state.company(id)!.staff.first { $0.id == hired }?.monthlyWage ?? m.monthlyWage
+        let wage = e.state.staff(ofBusiness: id).first { $0.id == hired }?.monthlyWage ?? m.monthlyWage
         XCTAssertEqual(abs(fees[0].amount), wage * 0.08, accuracy: 1)
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
     }
@@ -263,15 +263,15 @@ final class HiringRebuildTests: XCTestCase {
         var (e, id) = try company(7, trade: shrinkTrade.id)
         e.update { s, _, _ in if let i = s.companyIndex(id) { s.companies[i].status = .open } }
         let pid = try hireOne(&e, id, role: shrinkTrade.standardStaff.first?.role ?? "cashier")
-        XCTAssertEqual(RoleEffects.shrinkFactor(e.state.company(id)!), 1)
+        XCTAssertEqual(RoleEffects.shrinkFactor(e.state, e.state.company(id)!), 1)
         XCTAssertFalse(e.setDuty(companyID: id, employeeID: pid, duty: "notARole"))
         XCTAssertTrue(e.setDuty(companyID: id, employeeID: pid, duty: "guard"))
         XCTAssertEqual(e.workerProfile(companyID: id, employeeID: pid)?.duty, "guard")
-        XCTAssertEqual(RoleEffects.shrinkFactor(e.state.company(id)!), RoleEffects.guardLossFactor)
-        XCTAssertEqual(RoleEffects.theftGrowthFactor(e.state.company(id)!), 0.5)
+        XCTAssertEqual(RoleEffects.shrinkFactor(e.state, e.state.company(id)!), RoleEffects.guardLossFactor)
+        XCTAssertEqual(RoleEffects.theftGrowthFactor(e.state, e.state.company(id)!), 0.5)
         XCTAssertTrue(e.recommendedRoles(companyID: id).first { $0.id == "guard" }?.filled ?? false)
         var without = e
-        without.update { s, _, _ in if let i = s.companyIndex(id), let k = s.companies[i].staff.firstIndex(where: { $0.id == pid }) { var st = s.companies[i].staff; st[k].set("duty", .null); s.companies[i].staff = st } }
+        without.update { s, _, _ in if let i = s.companyIndex(id), let k = s[staffAt: i].firstIndex(where: { $0.id == pid }) { var st = s[staffAt: i]; st[k].set("duty", .null); s[staffAt: i] = st } }
         var with = e
         for _ in 0..<(7 * 4) { with.nextDay(); without.nextDay() }
         let a = with.state.cash, b = without.state.cash
@@ -285,16 +285,16 @@ final class HiringRebuildTests: XCTestCase {
         var (e, id) = try company(8, trade: "cafe")
         let pid = try hireOne(&e, id, role: "barista")
         let co0 = e.state.company(id)!
-        XCTAssertEqual(RoleEffects.awarenessFactor(co0), 1)
-        XCTAssertEqual(RoleEffects.inspectionRelief(co0), 0)
+        XCTAssertEqual(RoleEffects.awarenessFactor(e.state, co0), 1)
+        XCTAssertEqual(RoleEffects.inspectionRelief(e.state, co0), 0)
         XCTAssertTrue(e.setDuty(companyID: id, employeeID: pid, duty: "marketer"))
         var co = e.state.company(id)!
-        XCTAssertEqual(RoleEffects.awarenessFactor(co), 1 + RoleEffects.marketingGain + (co.ownerHours < RoleEffects.ownerAwayHours ? RoleEffects.marketingGainOwnerAway - RoleEffects.marketingGain : 0))
+        XCTAssertEqual(RoleEffects.awarenessFactor(e.state, co), 1 + RoleEffects.marketingGain + (co.ownerHours < RoleEffects.ownerAwayHours ? RoleEffects.marketingGainOwnerAway - RoleEffects.marketingGain : 0))
         e.update { s, _, _ in if let i = s.companyIndex(id) { s.companies[i].ownerHours = 5 } }
         co = e.state.company(id)!
-        XCTAssertEqual(RoleEffects.awarenessFactor(co), 1 + RoleEffects.marketingGainOwnerAway, "more while the owner works elsewhere")
+        XCTAssertEqual(RoleEffects.awarenessFactor(e.state, co), 1 + RoleEffects.marketingGainOwnerAway, "more while the owner works elsewhere")
         XCTAssertTrue(e.setDuty(companyID: id, employeeID: pid, duty: "cleaner"))
-        XCTAssertEqual(RoleEffects.inspectionRelief(e.state.company(id)!), RoleEffects.cleanerInspection)
+        XCTAssertEqual(RoleEffects.inspectionRelief(e.state, e.state.company(id)!), RoleEffects.cleanerInspection)
     }
 
     func testTermsSummaryGivesTheWholePage() throws {
