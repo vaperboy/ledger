@@ -22,8 +22,8 @@ final class OneAccountLimitedCompanyTests: XCTestCase {
         l.id = 9001; l.kind = businessID == nil ? "cons" : "secured"; l.name = "Test loan"; l.balance = balance; l.originalAmount = balance
         l.monthlyPayment = 1000; l.termMonths = 36
         if let businessID {
-            let ref = AssetRef(kind: .building, id: 9002)
-            try? s.holdings.add(HoldingRecord(ref: ref, owner: s.playerOwner, usedBy: businessID, detail: ["value": .number(balance), "insured": .bool(true)]))
+            let ref = AssetRef(kind: .equipment, id: 9002)
+            try? s.holdings.add(HoldingRecord(ref: ref, owner: s.playerOwner, usedBy: businessID, detail: ["rec": .object(["bv": .number(balance)])]))
             l.security = ref
         }
         s.loans.append(l)
