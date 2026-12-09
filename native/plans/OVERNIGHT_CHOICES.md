@@ -43,3 +43,7 @@
 - All marketplace rules are also checked on the server, so no game can cheat the price limits, the fee or the rent rules.
 - Goods, equipment and vehicles use the server's own price list; buildings, plots and whole businesses use the game's value of that item, within the price limits.
 - A seller can have at most 60 live listings.
+
+## To fix when the marketplace is wired (stage 4)
+- Machines are stored as one record per equipment line per business. Selling single machines on the marketplace needs one record per machine with its own age; switch then.
+- Equipment line ids are made from the business id; when per-machine records arrive they must use the normal id counter, and tests that depend on exact id numbers must be made independent of it.
