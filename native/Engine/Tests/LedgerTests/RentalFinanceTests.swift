@@ -149,7 +149,7 @@ final class RentalFinanceTests: XCTestCase {
         for _ in 0..<(8 * 7) { e.nextDay() }
         let co = try XCTUnwrap(e.state.company(id))
         XCTAssertGreaterThan(e.netWorth.companies, before)
-        let assets = CompanyFigures.assets(co)
+        let assets = CompanyFigures.assets(co, bills: e.state.bills)
         XCTAssertGreaterThan(assets, 0, "the property is an asset")
     }
 

@@ -56,7 +56,7 @@ public extension GameEngine {
         let hist = co.activityHistory
         h.revenueTTM = hist.suffix(12).reduce(0) { $0 + $1.revenue }
         h.profitTTM = hist.suffix(12).reduce(0) { $0 + $1.profit }
-        h.debt = CompanyFigures.debts(co, loans: state.loans)
+        h.debt = CompanyFigures.debts(co, loans: state.loans, bills: state.bills)
         h.revenueSeries = hist.suffix(24).map { $0.revenue }
         h.profitSeries = hist.suffix(24).map { $0.profit }
         h.cashSeries = state.books.history.suffix(24).map { $0.cash }

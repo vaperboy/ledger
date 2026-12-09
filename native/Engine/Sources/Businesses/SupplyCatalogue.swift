@@ -119,12 +119,9 @@ public enum SupplyCatalogue {
         if immediate > 0 { Payments.companyPays(&s, companyID: co.id, amount: immediate, category: "oth", label: "Supplies paid on delivery") }
         if invoiced > 0 {
             let a = jsRound(invoiced)
-            var c = s.companies[i]
-            c.addPayable("other", a)
-            var b = c.activity; b.add("oth", a); c.activity = b
+            s.bills.add("other", by: co.id, a)
+            var b = s.companies[i].activity; b.add("oth", a); s.companies[i].activity = b
             s.books.add("oth", a)
-            var f30 = c.value("f30"); f30["oth"] = .number(f30["oth"].double + a); c.set("f30", f30)
-            s.companies[i] = c
         }
         let cogsWeek = s.companies[i].lastWeek.cogs
         let cl = all.filter { $0.isCogs }

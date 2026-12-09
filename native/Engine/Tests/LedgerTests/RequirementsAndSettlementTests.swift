@@ -33,14 +33,14 @@ final class RequirementsAndSettlementTests: XCTestCase {
         var (e, id) = try cafeGame()
         e.update { s, d, _ in
             guard let i = s.companyIndex(id) else { return }
-            s.companies[i].payables["wages"] = 20_000
+            s.bills.set("wages", by: s.companies[i].id, 20_000)
             Ledger.set(&s, to: 30_000)
             _ = Lawsuits.resolve(&s, companyIndex: i, d: suit(100_000), choice: 0, data: d)
         }
         let co = try XCTUnwrap(e.state.company(id))
         XCTAssertEqual(e.state.cash, 20_000, "the wages owed stay covered")
-        XCTAssertEqual(co.payables["wages"], 20_000)
-        XCTAssertEqual(co.payables["legal"], 40_000, "settlement of 50,000 less 10,000 spare")
+        XCTAssertEqual(e.state.bills.owed("wages", by: id), 20_000)
+        XCTAssertEqual(e.state.bills.owed("legal", by: id), 40_000, "settlement of 50,000 less 10,000 spare")
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
     }
 
@@ -48,16 +48,16 @@ final class RequirementsAndSettlementTests: XCTestCase {
         var (e, id) = try cafeGame()
         e.update { s, d, _ in
             guard let i = s.companyIndex(id) else { return }
-            s.companies[i].payables["wages"] = 0
+            s.bills.set("wages", by: s.companies[i].id, 0)
             Ledger.set(&s, to: 0)
             Lawsuits.lose(&s, id, suit(40_000), extra: 0, data: d)
         }
-        XCTAssertEqual(e.state.company(id)?.payables["legal"], 40_000)
+        XCTAssertEqual(e.state.bills.owed("legal", by: id), 40_000)
         e.update { s, _, _ in
             Ledger.set(&s, to: 500_000)
             if let i = s.companyIndex(id) { LegalDebts.settle(&s, companyIndex: i) }
         }
-        XCTAssertNil(e.state.company(id)?.payables["legal"])
+        XCTAssertEqual(e.state.bills.owed("legal", by: id), 0)
         XCTAssertFalse(e.payrollAlerts().contains { $0.companyID == id && $0.isLate }, "no stale salary alert")
     }
 }

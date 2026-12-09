@@ -27,7 +27,8 @@ final class SaveRoundTripTests: XCTestCase {
             XCTAssertEqual(account, original["cash"].double + original["sav"]["bal"].double, accuracy: 0.01, "\(name): the player's own money and savings are kept, the old company cash is not converted")
             XCTAssertNil(out["sav"], "\(name): no savings pocket is written")
             XCTAssertNil(out["startups"], "\(name): the invented startups are not written back")
-            out["cash"] = before["cash"]; out["books"] = nil; out["pool"] = before["pool"]; out["sav"] = before["sav"]; out["startups"] = before["startups"]
+            XCTAssertTrue(state.bills.owed.isEmpty && state.bills.receivables.isEmpty, "\(name): old company bills and money owed are not carried to the player")
+            out["cash"] = before["cash"]; out["books"] = nil; out["bills"] = nil; out["pool"] = before["pool"]; out["sav"] = before["sav"]; out["startups"] = before["startups"]
             for (mine, theirs) in zip(again["cos"].array, original["cos"].array) {
                 var c = mine.object
                 var t = theirs.object

@@ -41,8 +41,8 @@ public enum KeyAccounts {
         return Profile(tradeID: a.tradeID, tradeName: data.catalog[a.tradeID]?.name ?? "Business", inputName: kind?.name, canBuy: a.relationship >= 22)
     }
 
-    public static func accounts(_ co: Company) -> [Account] {
-        let owing = co.receivables
+    public static func accounts(_ co: Company, bills: PlayerBills) -> [Account] {
+        let owing = bills.receivables(of: co.id)
         return co.value(CompanyKey.keyAccounts).array.map { a -> Account in
             Account(id: a["id"].int, name: a["name"].string, share: a["f"].double, relationship: a["rel"].double, sinceWeek: a["w0"].int,
                     discount: a["disc"].int, lastMeeting: a["meet"].isNull ? nil : a["meet"].int, lastUnits: a["lastU"].double,

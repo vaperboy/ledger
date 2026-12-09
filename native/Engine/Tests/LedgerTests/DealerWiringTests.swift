@@ -27,11 +27,11 @@ final class DealerWiringTests: XCTestCase {
 
     func testWarrantyReserveIsADebtAndNeverPaidAsABill() throws {
         var (e, id) = try game(trade: "usedcar")
-        let before = CompanyFigures.billsOwed(e.state.company(id)!)
-        e.update { s, _, _ in if let i = s.companyIndex(id) { s.companies[i].payables["warr"] = 50_000 } }
-        XCTAssertEqual(CompanyFigures.billsOwed(e.state.company(id)!) - before, 50_000, accuracy: 0.01)
+        let before = CompanyFigures.billsOwed(e.state.company(id)!, bills: e.state.bills)
+        e.update { s, _, _ in if let i = s.companyIndex(id) { s.bills.set("warr", by: s.companies[i].id, 50_000) } }
+        XCTAssertEqual(CompanyFigures.billsOwed(e.state.company(id)!, bills: e.state.bills) - before, 50_000, accuracy: 0.01)
         days(&e, 70)
-        XCTAssertEqual(e.state.company(id)!.payables["warr"] ?? 0, 50_000, accuracy: 0.01, "paydays and month ends never pay the reserve")
+        XCTAssertEqual(e.state.bills.owed("warr", by: id), 50_000, accuracy: 0.01, "paydays and month ends never pay the reserve")
     }
 
     func testUsedCarSalesRunTheAddOnsAndTheBooksBalance() throws {
@@ -132,7 +132,7 @@ final class DealerWiringTests: XCTestCase {
                 let co = e.state.company(id)!, h = co.activityHistory
                 let profit = h.suffix(24).reduce(0) { $0 + $1.profit }, invested = cash0 + injected
                 let t = e.dealerAddonTotals(companyID: id)
-                report += "PROBE \(trade) addons=\(addons): invested \(invested) profit 2y \(profit) (\(profit / invested * 100)%) rev \(co.activity.total["rev"] ?? 0) addon: wty \(t?.warrantiesSold ?? 0) loans \(t?.financedSales ?? 0) declined \(t?.financeDeclined ?? 0) pol \(t?.policies ?? 0) reserve \(co.payables["warr"] ?? 0) gaps \(Ledger.gaps(e.state).count)\n"
+                report += "PROBE \(trade) addons=\(addons): invested \(invested) profit 2y \(profit) (\(profit / invested * 100)%) rev \(co.activity.total["rev"] ?? 0) addon: wty \(t?.warrantiesSold ?? 0) loans \(t?.financedSales ?? 0) declined \(t?.financeDeclined ?? 0) pol \(t?.policies ?? 0) reserve \(e.state.bills.owed("warr", by: co.id)) gaps \(Ledger.gaps(e.state).count)\n"
             }
         }
         print(report)

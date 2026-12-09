@@ -22,7 +22,7 @@ final class SourcingContractsTests: XCTestCase {
         XCTAssertGreaterThan(after.activity.total["rev"] ?? 0, revBefore)
         XCTAssertGreaterThan(after.value("lastW")["D"].double, 0)
         if (e.data.catalog["cafe"]?.businessShare ?? 1) < 1 {
-            XCTAssertTrue(after.receivables.contains { $0.int("ct") == cid }, "the contract's money should be invoiced")
+            XCTAssertTrue(e.state.bills.receivables(of: id).contains { $0.int("ct") == cid }, "the contract's money should be invoiced")
         }
         let d = try XCTUnwrap(e.contractDetail(companyID: id, contractID: cid))
         XCTAssertGreaterThan(d.price, 0)

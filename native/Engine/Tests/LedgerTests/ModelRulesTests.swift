@@ -88,19 +88,19 @@ final class ModelRulesTests: XCTestCase {
             XCTAssertEqual(bd.trait("retention"), 0.05)
             XCTAssertEqual(d.catalog["plumber"]!.trait("retention") ?? 0, 0)
             let share = 1 - bd.businessShare
-            s.companies[i].receivables = []
+            s.bills.setReceivables([], of: id)
             var ctx = CompanyWeek.WeekContext(units: 1, rev: 1000, cogs: 0, D: 1, cap: 1, util: 0.5, price: 1000, paidDuringWeek: 950 * share)
             ctx.retentionHeld = [77: 50]
             let cash = s.cash
             CompanyWeek.book(&s, i, bd, ctx, data: d)
             XCTAssertEqual(s.cash - cash, 0, accuracy: 2, "the held-back share is not received")
-            let held = s.companies[i].receivables.first { $0.flag("held") }
+            let held = s.bills.receivables(of: id).first { $0.flag("held") }
             XCTAssertNotNil(held)
             XCTAssertEqual(held?.amount ?? 0, 50, accuracy: 1.5)
             var done = CompanyWeek.WeekContext(units: 0, rev: 0, cogs: 0, D: 1, cap: 1, util: 0.5, price: 1, paidDuringWeek: 0)
             done.retentionReleased = [77]
             CompanyWeek.book(&s, i, bd, done, data: d)
-            let r = s.companies[i].receivables.first { $0.int("pj") == 77 }!
+            let r = s.bills.receivables(of: id).first { $0.int("pj") == 77 }!
             XCTAssertFalse(r.flag("held"))
             XCTAssertEqual(r.dueWeek, s.week + 26)
         }
@@ -138,12 +138,12 @@ final class ModelRulesTests: XCTestCase {
         var held: [Int: Double] = [:]
         var released: [Int: Int] = [:]
         var paidOut: Set<Int> = []
-        for r in e.state.company(id)?.receivables ?? [] where r.int("pj") > 0 && !r.flag("held") { released[r.int("pj")] = r.dueWeek }
+        for r in e.state.bills.receivables(of: id) where r.int("pj") > 0 && !r.flag("held") { released[r.int("pj")] = r.dueWeek }
         for _ in 0..<(26 * 7 * 3) {
             e.nextDay()
             for m in e.openDecisions { e.answer(messageID: m.id, option: 0) }
             guard let co = e.state.company(id) else { break }
-            for r in co.receivables where r.int("pj") > 0 {
+            for r in e.state.bills.receivables(of: id) where r.int("pj") > 0 {
                 let job = r.int("pj")
                 if r.flag("held") { held[job] = r.amount }
                 else if released[job] == nil {
@@ -152,7 +152,7 @@ final class ModelRulesTests: XCTestCase {
                     XCTAssertLessThanOrEqual(r.dueWeek, e.state.week + CompanyWeek.defectWeeks)
                 }
             }
-            for job in released.keys where held[job] != nil && !paidOut.contains(job) && !co.receivables.contains(where: { $0.int("pj") == job }) { paidOut.insert(job) }
+            for job in released.keys where held[job] != nil && !paidOut.contains(job) && !e.state.bills.receivables(of: id).contains(where: { $0.int("pj") == job }) { paidOut.insert(job) }
             if !paidOut.isEmpty { break }
         }
         XCTAssertFalse(held.isEmpty, "retention was withheld on a real job")

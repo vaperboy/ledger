@@ -55,7 +55,7 @@ final class AccountSupplyTests: XCTestCase {
         e.update { s, _, _ in AccountSupply.weekly(&s) }
         XCTAssertEqual(try e.state.cash - cash0, 60, accuracy: 1.01)
         XCTAssertEqual(try XCTUnwrap(e.accountSupplyLink(buyer: buyer, kind: "clean")).savedSoFar, 60, accuracy: 0.01)
-        let rel1 = try XCTUnwrap(KeyAccounts.accounts(try XCTUnwrap(e.state.company(owner))).first { $0.id == 9001 }).relationship
+        let rel1 = try XCTUnwrap(KeyAccounts.accounts(try XCTUnwrap(e.state.company(owner)), bills: e.state.bills).first { $0.id == 9001 }).relationship
         XCTAssertGreaterThan(rel1, rel0)
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty, "\(Ledger.gaps(e.state))")
 

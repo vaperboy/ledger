@@ -52,7 +52,7 @@ final class PayrollInvoiceAndStaffTermsTests: XCTestCase {
                 XCTAssertEqual(PeriodTotals.expenses(["fin": 10]), 10, "it counts as a cost in the profit")
             }
         }
-        func records(_ id: Int) -> [InvoiceBook.Record] { e.state.company(id).map { InvoiceBook.records($0) } ?? [] }
+        func records(_ id: Int) -> [InvoiceBook.Record] { InvoiceBook.records(e.state.bills, business: id) }
         var checkedDraft = false
         defer { XCTAssertTrue(checkedDraft, "some trade with business customers raised invoices") }
         for trade in ["cons", "print", "logistics", "construction", "carclean", "handy", "photo"] {

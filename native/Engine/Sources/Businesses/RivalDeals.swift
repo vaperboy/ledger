@@ -60,7 +60,7 @@ extension Rivals {
         var h = HashedRandom("\(s.seed):hidden:\(s.week):\(rivalID)")
         if troubled, h.next() < 0.35, let i = s.companyIndex(id) {
             let bill = jsRound(price * (0.08 + 0.17 * h.next()))
-            s.companies[i].addPayable("other", bill)
+            s.bills.add("other", by: id, bill)
             s.addMessage(from: s.companies[i].name, title: "Surprise in the books of \(s.companies[i].name)",
                          body: "Unpaid supplier bills and a tax claim from before you bought it: \(cur.display(bill)). It is yours to pay now.", companyID: id, tone: "bad")
         }

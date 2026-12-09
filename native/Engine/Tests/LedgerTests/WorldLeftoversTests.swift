@@ -65,7 +65,7 @@ final class WorldLeftoversTests: XCTestCase {
             guard let i = s.companyIndex(id) else { return }
             s.companies[i].set("accts", .array([.object(["id": 5, "name": "Acme", "f": 0.2, "rel": 30, "w0": .number(Double(s.week)), "disc": 0])]))
         }
-        let a = try XCTUnwrap(KeyAccounts.accounts(try XCTUnwrap(e.state.company(id))).first)
+        let a = try XCTUnwrap(KeyAccounts.accounts(try XCTUnwrap(e.state.company(id)), bills: e.state.bills).first)
         let p = e.keyAccountProfile(a)
         XCTAssertTrue(p.canBuy)
         XCTAssertFalse(p.tradeName.isEmpty)

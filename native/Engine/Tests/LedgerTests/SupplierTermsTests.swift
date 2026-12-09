@@ -134,8 +134,8 @@ final class SupplierTermsTests: XCTestCase {
         let open = e.supplierInvoices(companyID: hotel)
         XCTAssertFalse(open.isEmpty)
         let owed = open.reduce(0) { $0 + $1.amount }
-        XCTAssertEqual(e.state.company(hotel)?.payables["inv"] ?? 0, owed, accuracy: 1)
-        let recv = e.state.company(cleaning)?.receivables.filter { $0.int("ic") != 0 }.reduce(0) { $0 + $1.amount } ?? 0
+        XCTAssertEqual(e.state.bills.owed("inv", by: hotel), owed, accuracy: 1)
+        let recv: Double = e.state.bills.receivables(of: cleaning).filter { $0.int("ic") != 0 }.reduce(0) { $0 + $1.amount }
         XCTAssertEqual(recv, owed, accuracy: 1, "the supplier holds exactly what the buyer owes")
         XCTAssertEqual(open.first?.providerName, e.state.company(cleaning)?.name)
         let rows = e.financeOverview(companyID: hotel).upcoming.filter { $0.title.hasPrefix("Invoice") }
@@ -147,7 +147,7 @@ final class SupplierTermsTests: XCTestCase {
         let later = e.supplierInvoices(companyID: hotel)
         XCTAssertTrue(later.allSatisfy { $0.dueWeek >= e.state.week - 1 }, "everything due was paid on time: \(later)")
         XCTAssertLessThanOrEqual(later.count, 7)
-        XCTAssertEqual(e.state.company(hotel)?.payables["inv"] ?? 0, later.reduce(0) { $0 + $1.amount }, accuracy: 1)
+        XCTAssertEqual(e.state.bills.owed("inv", by: hotel), later.reduce(0) { $0 + $1.amount }, accuracy: 1)
         XCTAssertTrue(later.allSatisfy { $0.lateWeeks == 0 })
         XCTAssertTrue(e.setSupplyPaymentTerms(companyID: hotel, input: "clean", term: nil))
         XCTAssertNil(e.supplyLink(buyer: hotel, kind: "clean")?.termsID)
@@ -174,9 +174,10 @@ final class SupplierTermsTests: XCTestCase {
         XCTAssertGreaterThan(e.state.company(hotel)?.activity.year["int"] ?? 0, intBuyer0, "the buyer books the interest as a cost")
         XCTAssertGreaterThan(late.reduce(0) { $0 + $1.amount - $1.face }, 0, "late interest is added to what is owed")
         _ = intSupplier0
-        XCTAssertEqual(e.state.company(hotel)?.payables["inv"] ?? 0, e.supplierInvoices(companyID: hotel).reduce(0) { $0 + $1.amount }, accuracy: 1)
-        XCTAssertEqual(e.state.company(cleaning)?.receivables.filter { $0.int("ic") != 0 }.reduce(0) { $0 + $1.amount } ?? 0,
-                       e.supplierInvoices(companyID: hotel).reduce(0) { $0 + $1.amount }, accuracy: 1)
+        XCTAssertEqual(e.state.bills.owed("inv", by: hotel), e.supplierInvoices(companyID: hotel).reduce(0) { $0 + $1.amount }, accuracy: 1)
+        let heldBySupplier: Double = e.state.bills.receivables(of: cleaning).filter { $0.int("ic") != 0 }.reduce(0) { $0 + $1.amount }
+        let stillOwed: Double = e.supplierInvoices(companyID: hotel).reduce(0) { $0 + $1.amount }
+        XCTAssertEqual(heldBySupplier, stillOwed, accuracy: 1)
         setCash(&e, hotel, to: 50_000_000_000)
         ChainsTests.play(&e, days: 2 * 7)
         XCTAssertTrue(e.supplierInvoices(companyID: hotel).allSatisfy { $0.lateWeeks == 0 })
@@ -206,10 +207,10 @@ final class SupplierTermsTests: XCTestCase {
         let cash0 = try e.state.cash
         ChainsTests.play(&e, days: 20 * 7)
         let co = try XCTUnwrap(e.state.company(owner))
-        let theirs = co.receivables.filter { $0.int("ac") == 9101 }
+        let theirs = e.state.bills.receivables(of: owner).filter { $0.int("ac") == 9101 }
         XCTAssertFalse(theirs.isEmpty, "the customer's orders are invoiced, not paid at the till")
         XCTAssertGreaterThan(theirs.reduce(0) { $0 + $1.amount }, 0)
-        let account = try XCTUnwrap(KeyAccounts.accounts(co).first { $0.id == 9101 })
+        let account = try XCTUnwrap(KeyAccounts.accounts(co, bills: e.state.bills).first { $0.id == 9101 })
         XCTAssertGreaterThan(account.totalPaid, 0)
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty, "\(Ledger.gaps(e.state))")
         _ = cash0
@@ -231,7 +232,8 @@ final class SupplierTermsTests: XCTestCase {
         let data = try JSONEncoder().encode(e.state)
         let back = try JSONDecoder().decode(GameState.self, from: data)
         XCTAssertEqual(SupplyTerms.invoices(back, buyer: hotel), e.supplierInvoices(companyID: hotel))
-        XCTAssertEqual(back.company(hotel)?.payables["inv"], e.state.company(hotel)?.payables["inv"])
+        XCTAssertEqual(back.bills, e.state.bills)
+        XCTAssertEqual(back.bills.owed("inv", by: hotel), e.state.bills.owed("inv", by: hotel))
         XCTAssertEqual(IntercompanySupply.link(back, buyer: hotel, kind: "clean")?.termsID, "net30")
         XCTAssertEqual(try JSONDecoder().decode(JSONValue.self, from: JSONEncoder().encode(back)), try JSONDecoder().decode(JSONValue.self, from: data))
     }
@@ -243,7 +245,7 @@ final class SupplierTermsTests: XCTestCase {
         let co = try XCTUnwrap(e.state.company(cafe))
         for key in ["pterm", "lt", "sdl", "supCutI", "supCutB"] { XCTAssertNil(co.raw[key], key) }
         XCTAssertNil(e.state.rest["sinv"])
-        XCTAssertNil(co.payables["inv"])
+        XCTAssertEqual(e.state.bills.owed("inv", by: cafe), 0)
         XCTAssertNil(co.raw["neg"])
     }
 

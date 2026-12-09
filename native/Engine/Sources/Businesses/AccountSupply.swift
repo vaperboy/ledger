@@ -39,7 +39,7 @@ public enum AccountSupply {
         let spend = IntercompanySupply.yearlySpend(b, k)
         var out: [Candidate] = []
         for c in s.companies where c.status == .open && c.id != b.id && c.countryCode == b.countryCode && (!k.local || c.cityID == b.cityID) {
-            for a in KeyAccounts.accounts(c) where k.suppliers.contains(a.tradeID) {
+            for a in KeyAccounts.accounts(c, bills: s.bills) where k.suppliers.contains(a.tradeID) {
                 let pf = priceFactor(relationship: a.relationship, discountPercent: a.discount)
                 out.append(Candidate(accountID: a.id, accountName: a.name, ownerCompanyID: c.id, ownerCompanyName: c.name, relationship: a.relationship,
                                      canBuy: KeyAccounts.profile(a, data: data).canBuy, priceFactor: pf, yearlySaving: spend * (1 - pf)))
