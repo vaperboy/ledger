@@ -18,7 +18,7 @@ let package = Package(
         .target(name: "Events", dependencies: ["GameCore", "Countries", "Finance", "Businesses"], resources: [.copy("Resources")]),
         .target(name: "SaveSystem", dependencies: ["GameCore", "Countries", "Finance", "Businesses"]),
         .target(name: "Property", dependencies: ["GameCore", "Countries"]),
-        .target(name: "Production", dependencies: ["GameCore"]),
+        .target(name: "Production", dependencies: ["GameCore"], resources: [.copy("Resources")]),
         .target(name: "PlayerMarket", dependencies: ["GameCore", "Countries"]),
         .target(name: "Simulation", dependencies: ["GameCore", "Countries", "Employees", "Finance", "Businesses", "Investments", "Events", "SaveSystem"], resources: [.copy("Resources")]),
         .testTarget(
