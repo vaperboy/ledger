@@ -58,7 +58,7 @@ public enum EmploymentContract {
     }
 
     public static func summary(_ s: GameState, companyID: Int, personID: Int, data: GameData) -> Summary? {
-        guard let co = s.company(companyID), let m = co.staff.first(where: { $0.id == personID }) else { return nil }
+        guard let co = s.company(companyID), let m = s.staff(of: co).first(where: { $0.id == personID }) else { return nil }
         let lab = World(state: s, data: data).labour(co)
         let labels = typeLabels(m)
         let h = hours(m)
@@ -107,10 +107,10 @@ public enum ContractHistory {
     }
 
     public static func record(_ s: inout GameState, companyID: Int, staffID: Int, kind: String, text: String) {
-        guard let ci = s.companyIndex(companyID), let k = s.companies[ci].staff.firstIndex(where: { $0.id == staffID }) else { return }
-        var st = s.companies[ci].staff
+        guard let ci = s.companyIndex(companyID), let k = s[staffAt: ci].firstIndex(where: { $0.id == staffID }) else { return }
+        var st = s[staffAt: ci]
         append(&st[k], week: s.week, kind: kind, text: text)
-        s.companies[ci].staff = st
+        s[staffAt: ci] = st
     }
 
     struct Snapshot: Equatable {
@@ -142,16 +142,16 @@ public enum ContractHistory {
     static func fmt(_ x: Double) -> String { String(format: "%g", (x * 10).rounded() / 10) }
 
     static func recordChange(_ s: inout GameState, companyID: Int, staffID: Int, before: Snapshot?, extra: String? = nil, data: GameData) {
-        guard let ci = s.companyIndex(companyID), let k = s.companies[ci].staff.firstIndex(where: { $0.id == staffID }) else { return }
+        guard let ci = s.companyIndex(companyID), let k = s[staffAt: ci].firstIndex(where: { $0.id == staffID }) else { return }
         let cur = World(state: s, data: data).currency(s.companies[ci])
-        var st = s.companies[ci].staff
+        var st = s[staffAt: ci]
         var wrote = false
         if let before {
             for (kind, text) in describe(before, snapshot(st[k]), currency: cur) { append(&st[k], week: s.week, kind: kind, text: text); wrote = true }
         }
         if let extra { append(&st[k], week: s.week, kind: "role", text: extra); wrote = true }
         _ = wrote
-        s.companies[ci].staff = st
+        s[staffAt: ci] = st
     }
 }
 
@@ -187,31 +187,31 @@ extension StaffTalks {
 
     @discardableResult
     static func renewSeason(_ s: inout GameState, companyID: Int, staffID: Int) -> Bool {
-        guard let ci = s.companyIndex(companyID), let k = s.companies[ci].staff.firstIndex(where: { $0.id == staffID }), FixedTerm.isFixed(s.companies[ci].staff[k]) else { return false }
-        let months = s.companies[ci].staff[k].value("seas").array.map { $0.int }
-        guard let end = FixedTerm.endWeek(s.companies[ci].staff[k]), let newEnd = seasonEnd(months: months, fromWeek: end + 1, occurrences: 1) ?? seasonEnd(months: months, fromWeek: end + 1, occurrences: 2) else { return false }
-        var st = s.companies[ci].staff
+        guard let ci = s.companyIndex(companyID), let k = s[staffAt: ci].firstIndex(where: { $0.id == staffID }), FixedTerm.isFixed(s[staffAt: ci][k]) else { return false }
+        let months = s[staffAt: ci][k].value("seas").array.map { $0.int }
+        guard let end = FixedTerm.endWeek(s[staffAt: ci][k]), let newEnd = seasonEnd(months: months, fromWeek: end + 1, occurrences: 1) ?? seasonEnd(months: months, fromWeek: end + 1, occurrences: 2) else { return false }
+        var st = s[staffAt: ci]
         let renewed = FixedTerm.renewals(st[k]) + 1
         st[k].set("ft", newEnd); st[k].set("ftl", max(1, newEnd - end)); st[k].set("ftr", renewed)
         st[k].raw.removeValue(forKey: "ftn"); st[k].raw.removeValue(forKey: "ftd")
-        s.companies[ci].staff = st
+        s[staffAt: ci] = st
         return true
     }
 
     @discardableResult
     public static func setWorkingPercentage(_ s: inout GameState, companyID: Int, staffID: Int, percent: Double) -> OfferResult {
-        guard let ci = s.companyIndex(companyID), let k = s.companies[ci].staff.firstIndex(where: { $0.id == staffID }) else { return .unknown }
+        guard let ci = s.companyIndex(companyID), let k = s[staffAt: ci].firstIndex(where: { $0.id == staffID }) else { return .unknown }
         guard Hiring.workingPercentRange.contains(percent) else { return .refused }
         let hours = percent / 100 * StaffModel.fullWeekHours
-        if hours > s.companies[ci].staff[k].num("maxH", 999) + 1e-9 { return .student }
-        var st = s.companies[ci].staff
+        if hours > s[staffAt: ci][k].num("maxH", 999) + 1e-9 { return .student }
+        var st = s[staffAt: ci]
         if percent >= 100 - 1e-9 {
             if payFollowsHours(st[k]), let h = st[k].weeklyHours { st[k].monthlyWage = st[k].monthlyWage * StaffModel.fullWeekHours / h }
             for key in ["hrs", "pt"] { st[k].raw.removeValue(forKey: key) }
         } else {
             setHours(&st[k], hours)
         }
-        s.companies[ci].staff = st
+        s[staffAt: ci] = st
         StaffPromises.noticeChange(&s, companyID: companyID)
         return .ok
     }

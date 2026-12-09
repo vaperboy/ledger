@@ -132,7 +132,7 @@ final class NegotiationTests: XCTestCase {
         XCTAssertNotNil(e.state.people[pid]!.value("neg").object["n"], "the open talk is kept on the person")
         XCTAssertEqual(e.hire(personID: pid, companyID: id, monthlyWage: c.amount), .ok)
         XCTAssertTrue(e.state.people[pid]!.value("neg").isNull, "a finished talk leaves no key")
-        XCTAssertEqual(e.state.company(id)!.staff.first { $0.id == pid }?.monthlyWage, c.amount)
+        XCTAssertEqual(e.state.staff(ofBusiness: id).first { $0.id == pid }?.monthlyWage, c.amount)
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
     }
 

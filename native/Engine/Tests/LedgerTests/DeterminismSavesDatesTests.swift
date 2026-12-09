@@ -142,9 +142,9 @@ final class DeterminismSavesDatesTests: XCTestCase {
         for k in keys.sorted() { sorted += state.equipmentRecords(of: 9001)[k]["bv"].double }
         XCTAssertEqual(CompanyFigures.equipmentBookValue(a, in: state), sorted, "equipment is added in key order")
         let k = GameData.bundledForTests.countries.resolve("GB", orHome: "GB")
-        let fa = CompanyFigures.weeklyCostEstimate(a, fixedCost: 100, country: k)
-        XCTAssertEqual(fa, CompanyFigures.weeklyCostEstimate(b, fixedCost: 100, country: k))
-        XCTAssertEqual(fa, CompanyFigures.weeklyCostEstimate(c, fixedCost: 100, country: k))
+        let fa = CompanyFigures.weeklyCostEstimate(a, staff: [], fixedCost: 100, country: k)
+        XCTAssertEqual(fa, CompanyFigures.weeklyCostEstimate(b, staff: [], fixedCost: 100, country: k))
+        XCTAssertEqual(fa, CompanyFigures.weeklyCostEstimate(c, staff: [], fixedCost: 100, country: k))
     }
 
     func testRichGameSavesLoadsAndPlaysOnIdentically() throws {
@@ -255,7 +255,7 @@ final class DeterminismSavesDatesTests: XCTestCase {
         e.update { s, _, _ in
             for id in ids {
                 guard let i = s.companyIndex(id) else { continue }
-                s.companies[i].managerID = 0
+                s.appointManager(personID: 0, ofBusiness: s.companies[i].id, monthlyWage: 0)
             }
         }
         let loan = e.takeLoan(kind: "cons", amount: e.homeCurrency.scaledPrice(300_000), termMonths: 36)
@@ -265,11 +265,11 @@ final class DeterminismSavesDatesTests: XCTestCase {
         let fixedEnd = min(6, max(5, weeks / 2))
         var fixedStaff = 0
         e.update { s, _, _ in
-            guard let i = s.companyIndex(ids[1]), let k = s.companies[i].staff.indices.first else { return }
-            var st = s.companies[i].staff
+            guard let i = s.companyIndex(ids[1]), let k = s[staffAt: i].indices.first else { return }
+            var st = s[staffAt: i]
             fixedStaff = st[k].id
             st[k].set("ft", fixedEnd); st[k].set("ftl", fixedEnd)
-            s.companies[i].staff = st
+            s[staffAt: i] = st
             var flags = s.companies[i].value("flags"); flags["noquit"] = .bool(true); s.companies[i].set("flags", flags)
         }
         XCTAssertNotEqual(fixedStaff, 0, "\(country): the barber has somebody to put on a fixed term")
@@ -335,7 +335,7 @@ final class DeterminismSavesDatesTests: XCTestCase {
             let nd = e.state.rest["inv"]?["deposits"].array.count ?? 0
             if nd < deposits { out.events.append(Ev(kind: "depositMatured", co: 0, week: w, day: d)) }
             deposits = nd
-            if !fixedGone, let co = e.state.company(ids[1]), !co.staff.contains(where: { $0.id == fixedStaff }) {
+            if !fixedGone, let co = e.state.company(ids[1]), !e.state.staff(of: co).contains(where: { $0.id == fixedStaff }) {
                 fixedGone = true; out.events.append(Ev(kind: "fixedEnded", co: ids[1], week: w, day: d))
             }
             if e.state.isGameOver { XCTFail("\(country): game over during the dates run"); break }

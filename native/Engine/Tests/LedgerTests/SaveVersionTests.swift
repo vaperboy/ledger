@@ -47,7 +47,7 @@ final class SaveVersionTests: XCTestCase {
     }
 
     func testVersionsRunFromTheBaseToTheCurrentOne() throws {
-        XCTAssertEqual(NativeSaveFormat.baseVersion, 8)
+        XCTAssertEqual(NativeSaveFormat.baseVersion, 9)
         XCTAssertEqual(NativeSaveFormat.currentVersion, NativeSaveFormat.baseVersion + SaveMigrations.steps.count)
         XCTAssertEqual(try NativeSaveFormat.check(["version": .number(Double(NativeSaveFormat.baseVersion))]), NativeSaveFormat.baseVersion)
         XCTAssertEqual(try NativeSaveFormat.check(["version": .number(Double(NativeSaveFormat.currentVersion))]), NativeSaveFormat.currentVersion)
@@ -77,7 +77,7 @@ final class SaveVersionTests: XCTestCase {
     }
 
     func testCurrentFormatGoldenSaveLoadsAndRoundTripsMoney() throws {
-        let name = "save_native_v8_cafe"
+        let name = "save_native_v9_cafe"
         let env = try Self.fixture(name)
         XCTAssertEqual(env["version"]?.int, NativeSaveFormat.currentVersion, name)
         let raw = try XCTUnwrap(env["state"]?.object)
@@ -101,7 +101,7 @@ final class SaveVersionTests: XCTestCase {
     }
 
     func testSavesFromBeforeTheOneLoanBookAreRefusedAndLeftUntouched() throws {
-        let cases: [(String, Int)] = [("save_native_v2_cafe", 2), ("save_native_v4_held_cafe", 4), ("save_native_v6_cafe", 6), ("save_native_v7_cafe", 7), ("save_native_unversioned_barber", NativeSaveFormat.unversioned)]
+        let cases: [(String, Int)] = [("save_native_v2_cafe", 2), ("save_native_v4_held_cafe", 4), ("save_native_v6_cafe", 6), ("save_native_v7_cafe", 7), ("save_native_v8_cafe", 8), ("save_native_unversioned_barber", NativeSaveFormat.unversioned)]
         for (name, version) in cases {
             let env = try Self.fixture(name)
             let (store, dir) = try Self.store()
@@ -125,7 +125,7 @@ final class SaveVersionTests: XCTestCase {
     }
 
     func testTextImportRefusesOlderAndNewerStampedSaves() throws {
-        let raw = try XCTUnwrap(Self.fixture("save_native_v8_cafe")["state"]?.object)
+        let raw = try XCTUnwrap(Self.fixture("save_native_v9_cafe")["state"]?.object)
         func text(stamped version: Int) throws -> String {
             var stamped = raw
             stamped[StateKey.saveVersion] = .number(Double(version))
@@ -158,7 +158,7 @@ final class SaveVersionTests: XCTestCase {
     }
 
     func testGrowingListsAreCappedOnWriteAndInTheWeeklyTrim() throws {
-        let env = try Self.fixture("save_native_v8_cafe")
+        let env = try Self.fixture("save_native_v9_cafe")
         let (store, dir) = try Self.store()
         defer { try? FileManager.default.removeItem(at: dir) }
         try Self.place(env, in: dir)

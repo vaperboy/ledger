@@ -27,7 +27,7 @@ extension ManagerModel {
         let cur = World(state: s, data: data).currency(co)
         if (s.week - started) % 52 == 51 && s.random.chance(0.7) {
             let pct = q > 0.7 ? 0.08 : q < 0.4 ? 0.04 : 0.06
-            let ask = cur.roundedStep(co.managerMonthlyWage * pct, about: 100)
+            let ask = cur.roundedStep(s.managerWage(ofBusiness: co.id) * pct, about: 100)
             var request = ContractTalk.Talk(opener: .employee, proposal: ContractTalk.Proposal(.payRise, amount: pct), week: s.week)
             request.ask = pct; request.reason = "A year in the role."
             let raiseSay = ManagerVoice.say(&s, companyIndex: ci, manager: n, bd: bd, situation: .raise, vars: ["up": cur.display(ask), "pct": "\(Int(pct * 100))%"])
@@ -80,7 +80,7 @@ extension ManagerModel {
         let rv = ManagerHeads.reviewer(s, co, manager: n)
         let rq = ManagerHeads.reviewQuality(s, co, manager: q)
         let salesRoles = data.catalog.tables.salesRoles
-        for m in s.companies[ci].staff {
+        for m in s[staffAt: ci] {
             guard let nn = s.people[m.id] else { continue }
             co = s.companies[ci]
             let mk0 = cur.roundedStep(marketWage(s, co, role: m.role, data: data) * m.partTimeShare * (0.7 + nn.skill / 160), about: 100)
@@ -90,7 +90,7 @@ extension ManagerModel {
             if m.payBasis == "hour", (m.weeklyHours ?? 0) == 0, !m.flag("seas"), ten >= 26, sk >= 60, m.raw["flag"] == nil || m.raw["flag"]!.isNull,
                StaffTalks.wantsFixedSalary(nn), actsAlone {
                 StaffTalks.setFixedPay(&s, companyIndex: ci, staffID: m.id, data: data)
-                if let k = s.companies[ci].staff.firstIndex(where: { $0.id == m.id }) { var st = s.companies[ci].staff; st[k].happyUntilWeek = max(st[k].happyUntilWeek, s.week + 26); s.companies[ci].staff = st }
+                if let k = s[staffAt: ci].firstIndex(where: { $0.id == m.id }) { var st = s[staffAt: ci]; st[k].happyUntilWeek = max(st[k].happyUntilWeek, s.week + 26); s[staffAt: ci] = st }
                 s.note("\(rv.name) moved \(nn.name) to a fixed salary at \(co.name).", tone: "n", companyID: co.id)
             }
             let paid = m.monthlyWage + StaffPerks.worthMonthly(co, m, currency: cur)
@@ -109,8 +109,8 @@ extension ManagerModel {
                 StaffTalks.raise(&s, companyIndex: ci, staffID: m.id, percent: target / m.monthlyWage - 1, data: data)
                 if had { s.note("\(nn.name) withdrew the notice after the raise.", tone: "good", companyID: co.id) }
                 s.note("\(rv.name) raised \(nn.name)'s pay at \(co.name) to \(cur.display(target)).", tone: "n", companyID: co.id)
-            } else if let k = s.companies[ci].staff.firstIndex(where: { $0.id == m.id }) {
-                var st = s.companies[ci].staff; st[k].set("askW", s.week); s.companies[ci].staff = st
+            } else if let k = s[staffAt: ci].firstIndex(where: { $0.id == m.id }) {
+                var st = s[staffAt: ci]; st[k].set("askW", s.week); s[staffAt: ci] = st
                 let roleName = data.catalog.tables.roles[m.role]?.name ?? m.role
                 s.addMessage(kind: "ask", from: rv.name, title: "Pay review: \(nn.name) at \(co.name)",
                              body: "\(nn.name) (\(roleName)) \(reason). I negotiated it down to \(cur.display(target)) per month (+\(cur.display(d))).",
@@ -129,7 +129,7 @@ extension ManagerModel {
         let sense = 1 + (HashedRandom.first("sense:\(co.id):\(s.week)") - 0.5) * 0.5 * (1 - q)
         let cur = World(state: s, data: data).currency(co)
         if D * sense > cap * 1.12 && util > 0.9, ManagerHeads.head(s, co, "ops") == nil, let p = bottleneckProposal(s, co, bd, data: data) { return p }
-        if util < 0.5 && co.staff.count > 2 && s.cash > 0 && D < cap * 0.62 { return Proposal(kind: "cut") }
+        if util < 0.5 && s.staff(of: co).count > 2 && s.cash > 0 && D < cap * 0.62 { return Proposal(kind: "cut") }
         let wk = weekCost(s, co, data: data)
         if co.awareness < 26 && s.cash > wk * 6 { return Proposal(kind: "ad", cost: cur.scaledPrice(2500)) }
         return nil
@@ -187,7 +187,7 @@ extension ManagerModel {
         switch dp.kind {
         case "eq", "veh", "space": buyForProposal(&s, ci, dp, n, data: data)
         case "cut":
-            let weakest = co.staff.min { (s.people[$0.id]?.skill ?? 0) + $0.skillGain < (s.people[$1.id]?.skill ?? 0) + $1.skillGain }
+            let weakest = s.staff(of: co).min { (s.people[$0.id]?.skill ?? 0) + $0.skillGain < (s.people[$1.id]?.skill ?? 0) + $1.skillGain }
             if let w = weakest { Dismissal.dismiss(&s, companyID: co.id, staffID: w.id, reason: .redundancy, data: data); s.note("\(n.name) reduced staffing at \(co.name).", tone: "n", companyID: co.id); ManagerVoice.record(&s, companyIndex: ci, "Let one person go because the load was under half.") }
         case "ad":
             let ch = (data.catalog[co.type]?.audience ?? 0) > 0.5 ? "google" : "meta"
@@ -210,7 +210,7 @@ extension ManagerModel {
         switch m.actionID {
         case "mgrraise":
             if idx == 0 {
-                s.companies[ci].managerMonthlyWage = co.managerMonthlyWage + d["ask"].double
+                s.setManagerWage(s.managerWage(ofBusiness: co.id) + d["ask"].double, ofBusiness: s.companies[ci].id)
                 s.companies[ci].set(CompanyKey.mood, min(100, mood(co) + 8))
                 if let mid = co.managerID { ContractTalk.close(&s, personID: mid) }
             } else if idx == 1 {
@@ -221,7 +221,7 @@ extension ManagerModel {
             }
         case "mgrpoach":
             if idx == 0 {
-                s.companies[ci].managerMonthlyWage = co.managerMonthlyWage + d["up"].double
+                s.setManagerWage(s.managerWage(ofBusiness: co.id) + d["up"].double, ofBusiness: s.companies[ci].id)
                 s.companies[ci].set(CompanyKey.mood, min(100, mood(co) + 6))
             } else { resign(&s, companyIndex: ci, why: "a rival made me an offer", to: "a rival group") }
         default:
@@ -258,7 +258,7 @@ extension ManagerModel {
                 if co.priceLevel <= -3 { say = "We are already the cheapest around. Going lower only eats the margin." }
                 else { PriceMoves.managerStep(&s, ci, up: false, balance: data.balance); say = "Done. We should see more customers." }
             case "cut":
-                if co.staff.count <= 1 { say = "We are down to the bone already." }
+                if s.staff(of: co).count <= 1 { say = "We are down to the bone already." }
                 else { exec(&s, ci, Proposal(kind: "cut"), n, q, data: data); say = "I let one person go. Expect a little less capacity." }
             case "mkt_more":
                 let ch = bd.audience > 0.5 ? "google" : "meta"

@@ -35,7 +35,7 @@ final class EmploymentTests: XCTestCase {
         for _ in 0..<7 { _ = e.nextDay() }
     }
 
-    private func member(_ e: GameEngine, _ id: Int, _ pid: Int) -> StaffMember? { e.state.company(id)?.staff.first { $0.id == pid } }
+    private func member(_ e: GameEngine, _ id: Int, _ pid: Int) -> StaffMember? { e.state.staff(ofBusiness: id).first { $0.id == pid } }
 
     func testWorkingPercentagesDriveHoursWagesCostAndMetricsInSixCountries() throws {
         for code in Self.countries {
@@ -55,7 +55,7 @@ final class EmploymentTests: XCTestCase {
                 XCTAssertEqual(booked.workingPercentage, pct / 100, accuracy: 0.004)
             }
             let tm = try XCTUnwrap(e.teamMetrics(companyID: id))
-            let hours = e.state.company(id)!.staff.reduce(0) { $0 + EmploymentContract.hours($1) }
+            let hours = e.state.staff(ofBusiness: id).reduce(0) { $0 + EmploymentContract.hours($1) }
             XCTAssertEqual(tm.totalHoursPerWeek, hours, accuracy: 1e-6, "\(code): team hours follow the percentages")
             XCTAssertGreaterThan(tm.averageHourlyRate, 0)
             XCTAssertEqual(tm.averageHourlyRate, tm.grossMonthlyWages / tm.totalHoursPerMonth, accuracy: 1e-6, "\(code): average hourly rate follows the hours")
@@ -104,11 +104,11 @@ final class EmploymentTests: XCTestCase {
         let pid = candidate(&e, id)
         XCTAssertEqual(e.hire(personID: pid, companyID: id, monthlyWage: e.marketWage(role: "cook", companyID: id) * 2, terms: Hiring.Terms(hours: 20)), .ok)
         e.update { s, _, _ in
-            let ci = s.companyIndex(id)!, k = s.companies[ci].staff.firstIndex { $0.id == pid }!
-            var st = s.companies[ci].staff
+            let ci = s.companyIndex(id)!, k = s[staffAt: ci].firstIndex { $0.id == pid }!
+            var st = s[staffAt: ci]
             st[k].weeklyHours = 20; st[k].partTimeShare = 20 / 37.5
             st[k].set("seas", .array([6, 7, 8].map { .number(Double($0)) }))
-            s.companies[ci].staff = st
+            s[staffAt: ci] = st
         }
         let c = try XCTUnwrap(e.employmentContract(companyID: id, personID: pid))
         XCTAssertEqual(c.workingPercent, 53.33, accuracy: 0.01)
@@ -494,12 +494,12 @@ final class EmploymentTests: XCTestCase {
         XCTAssertEqual(e.hire(personID: pid, companyID: id, monthlyWage: e.marketWage(role: "cook", companyID: id) * 2), .ok)
         let ci = e.state.companyIndex(id)!
         e.update { s, _, _ in
-            var st = s.companies[ci].staff; st[0].monthlyWage = 100; st[0].set("denied", s.week); s.companies[ci].staff = st
+            var st = s[staffAt: ci]; st[0].monthlyWage = 100; st[0].set("denied", s.week); s[staffAt: ci] = st
             var f = s.companies[ci].value("flags"); f["noquit"] = 1; s.companies[ci].set("flags", f)
         }
         var voiced = false, disengaged = false
         for _ in 0..<40 {
-            e.update { s, _, _ in var st = s.companies[ci].staff; if !st.isEmpty { st[0].set("denied", s.week); s.companies[ci].staff = st } }
+            e.update { s, _, _ in var st = s[staffAt: ci]; if !st.isEmpty { st[0].set("denied", s.week); s[staffAt: ci] = st } }
             week(&e)
             voiced = voiced || e.state.inbox.contains { $0.title.contains("mentions other options") || $0.title.contains("would like a word") || $0.title.contains("has a complaint") || $0.title.contains("is not happy") }
             disengaged = disengaged || e.state.inbox.contains { $0.title.contains("lost interest") }
@@ -509,10 +509,10 @@ final class EmploymentTests: XCTestCase {
         var e3 = e
         e3.update { s, _, _ in
             let ci = s.companyIndex(id)!
-            var st = s.companies[ci].staff
+            var st = s[staffAt: ci]
             if !st.contains(where: { $0.id == pid }) { st.append(StaffMember(raw: ["id": .number(Double(pid)), "role": .string("cook"), "wage": .number(1000), "w0": .number(0)])) }
             let k = st.firstIndex { $0.id == pid }!
-            st[k].set("dis", s.week); s.companies[ci].staff = st
+            st[k].set("dis", s.week); s[staffAt: ci] = st
         }
         XCTAssertTrue(StaffProfile.mood(e3.state, companyID: id, staffID: pid, data: e3.data)?.bad.contains { $0.contains("lost interest") } ?? false)
         var young = e.state.people[pid]!, old = young
@@ -590,7 +590,7 @@ final class EmploymentTests: XCTestCase {
         let back = try JSONDecoder().decode(GameState.self, from: data)
         XCTAssertTrue(back == e.state)
         XCTAssertEqual(StaffPromises.promises(back, personID: pid).count, 1)
-        XCTAssertFalse(WorkLog.weeks(back.company(id)!.staff.first { $0.id == pid }!).isEmpty)
+        XCTAssertFalse(WorkLog.weeks(back.staff(ofBusiness: id).first { $0.id == pid }!).isEmpty)
     }
 }
 

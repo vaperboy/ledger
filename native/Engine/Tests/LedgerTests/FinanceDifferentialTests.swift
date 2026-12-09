@@ -11,6 +11,7 @@ final class FinanceDifferentialTests: XCTestCase {
         var s = try JSONDecoder().decode(GameState.self, from: Data(contentsOf: url))
         Golden.seedBills(&s, fromOldCompanies: try Golden.load(name)["cos"].array)
         s.adoptingGoldenEquipment()
+        s.adoptingGoldenStaff()
         let cat = try TradeCatalog.bundled()
         return (s, FinanceContext(countries: try CountryBook.bundled(), trades: cat), cat)
     }
@@ -39,7 +40,7 @@ final class FinanceDifferentialTests: XCTestCase {
             assertClose(CompanyFigures.equipmentBookValue(co, in: s), g["eqBook"].double, tol: 1e-9, "equipment")
             let country = ctx.country(of: co, s)
             let cover = LabourRules(country: country).leaveWeeks / 52 * 0.3
-            let leaveCover = co.staff.filter { !$0.isOffSeason }.reduce(0.0) { $0 + $1.monthlyWage * 12 / 52 * country.payrollFactor(monthlyWage: $1.monthlyWage) * cover }
+            let leaveCover = s.staff(of: co).filter { !$0.isOffSeason }.reduce(0.0) { $0 + $1.monthlyWage * 12 / 52 * country.payrollFactor(monthlyWage: $1.monthlyWage) * cover }
             XCTAssertGreaterThan(leaveCover, 0)
             assertClose(ctx.weeklyCost(co, s), g["weekCost"].double + leaveCover, tol: 1e-9, "week cost")
             assertClose(ctx.overdraftRoom(co, s), max(0, s.overdraftLimit), tol: 1e-9, "the only overdraft is the one on the account")

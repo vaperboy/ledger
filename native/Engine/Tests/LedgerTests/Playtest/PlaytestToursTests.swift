@@ -67,7 +67,7 @@ final class PlaytestToursTests: XCTestCase {
         _ = e.openCompany(companyID: id)
         openUp(&e, id)
         ex(e.state.company(id)?.status == .open, "company opens within 40 weeks of quick setup + open", sev: 1)
-        let staff0 = e.state.company(id)?.staff.count ?? 0
+        let staff0 = e.state.staff(ofBusiness: id).count ?? 0
         ex(staff0 > 0, "quick setup hires a starting team (\(staff0))")
         weeks(&e, 8)
         let co = e.state.company(id)!
@@ -81,7 +81,7 @@ final class PlaytestToursTests: XCTestCase {
         let roles = e.hireableRoles(companyID: id)
         ex(!roles.isEmpty, "hireableRoles is not empty for a cafe")
         guard let role = roles.first else { return }
-        let before = e.state.company(id)!.staff.count
+        let before = e.state.staff(ofBusiness: id).count
         let cands = e.searchWorkers(companyID: id, role: role, mode: .ads)
         ex(!cands.isEmpty, "search brings candidates", sev: 1)
         guard let p = cands.first else { return }
@@ -98,8 +98,8 @@ final class PlaytestToursTests: XCTestCase {
             if case .countered = out { continue }; break
         }
         ex(out == .hired, "offering their ask hires them (got \(out))", sev: 1)
-        ex(e.state.company(id)!.staff.count == before + 1, "staff count +1 after hiring")
-        if let st = e.state.company(id)!.staff.first(where: { $0.id == p.id }) {
+        ex(e.state.staff(ofBusiness: id).count == before + 1, "staff count +1 after hiring")
+        if let st = e.state.staff(ofBusiness: id).first(where: { $0.id == p.id }) {
             ex(st.monthlyWage > 0, "hired wage positive")
             weeks(&e, 6)
             let tk = e.talkToStaff(companyID: id, staffID: p.id)
@@ -108,15 +108,15 @@ final class PlaytestToursTests: XCTestCase {
             if gp != nil { let pr = e.promote(companyID: id, employeeID: p.id); if case .blocked(let w) = pr { ex(false, "promotion blocked unexpectedly: \(w)", sev: 3) } }
             let wn = e.warnStaff(companyID: id, staffID: p.id)
             ex(wn != nil, "warnStaff returns a result")
-            let before2 = e.state.company(id)!.staff.count
+            let before2 = e.state.staff(ofBusiness: id).count
             let d = e.dismissStaff(companyID: id, staffID: p.id)
             ex(d != nil, "dismissStaff returns a result")
-            ex(e.state.company(id)!.staff.count == before2 - 1 || e.state.company(id)!.staff.first(where: { $0.id == p.id }) != nil, "dismissal removes the person or leaves them on notice")
+            ex(e.state.staff(ofBusiness: id).count == before2 - 1 || e.state.staff(ofBusiness: id).first(where: { $0.id == p.id }) != nil, "dismissal removes the person or leaves them on notice")
         } else { ex(false, "hired person is on the company staff list", sev: 1) }
         let lp = e.layoffPreview(companyID: id, count: 1)
         let laid = e.layOffStaff(companyID: id, count: 1)
         ex(laid.count <= 1 && (laid.isEmpty || !lp.names.isEmpty), "layoff preview and layoff agree")
-        _ = e.sendOnCourse(companyID: id, staffID: e.state.company(id)?.staff.first?.id, courseID: "x")
+        _ = e.sendOnCourse(companyID: id, staffID: e.state.staff(ofBusiness: id).first?.id, courseID: "x")
         ex(Ledger.gaps(e.state).isEmpty, "ledger consistent after hiring tour", sev: 1)
     }
 

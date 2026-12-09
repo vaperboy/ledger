@@ -120,7 +120,7 @@ public enum MarketMap {
 
     public static func knowledge(_ s: GameState, _ m: Market) -> Knowledge {
         for id in m.companyIDs {
-            if let co = s.company(id), let st = co.staff.first(where: { $0.role == "mktan" }) {
+            if let co = s.company(id), let st = s.staff(of: co).first(where: { $0.role == "mktan" }) {
                 let p = s.people[st.id]
                 return Knowledge(level: .marketAnalyst, skill: clamp((p?.value("skill").double ?? 55) / 100, 0.2, 0.98), name: p?.name ?? "Your market analyst", id: String(st.id))
             }
@@ -129,9 +129,9 @@ public enum MarketMap {
     }
 
     public static func dataAnalyst(_ s: GameState) -> Knowledge? {
-        guard let st = (s.rest[StateKey.headOffice]?["staff"].array ?? []).first(where: { $0["role"].string == "ana" }) else { return nil }
-        let p = s.people[st["id"].int]
-        return Knowledge(level: .dataAnalyst, skill: clamp((p?.value("skill").double ?? 55) / 100 + (p?.value("exp").double ?? 0) * 0.01, 0.2, 0.98), name: p?.name ?? "Your data analyst", id: String(st["id"].int))
+        guard let st = s.headOfficeStaff().first(where: { $0.role == "ana" }) else { return nil }
+        let p = s.people[st.id]
+        return Knowledge(level: .dataAnalyst, skill: clamp((p?.value("skill").double ?? 55) / 100 + (p?.value("exp").double ?? 0) * 0.01, 0.2, 0.98), name: p?.name ?? "Your data analyst", id: String(st.id))
     }
 
     public struct Estimate: Equatable {
@@ -238,7 +238,7 @@ public enum MarketMap {
     public static func analystHireVerdict(_ s: GameState, companyID: Int, data: GameData) -> HireVerdict {
         guard let co = s.company(companyID) else { return HireVerdict(ok: false, title: "Nothing to measure here", text: "") }
         let m = market(of: co, s, data: data)
-        let has = co.staff.contains { $0.role == "mktan" }
+        let has = s.staff(of: co).contains { $0.role == "mktan" }
         return HireVerdict(ok: m != nil && !has,
                            title: has ? "You already have a market analyst here" : m == nil ? "Nothing to measure here" : "Measures where you stand",
                            text: has ? "A second one adds cost, not insight." : m == nil ? "This kind of business has no market share to track."
@@ -285,37 +285,33 @@ public enum MarketMap {
         guard var n = s.people[personID] else { return .refused }
         n.employerID = -3
         s.people[personID] = n
-        var office = s.rest[StateKey.headOffice] ?? .object(["tier": "home", "since": .number(Double(s.week)), "staff": .array([])])
-        var staff = office["staff"].array
-        staff.append(.object(["id": .number(Double(personID)), "role": .string(dataAnalystRole), "name": .string(n.name), "wage": .number(wage),
-                              "w0": .number(Double(s.week)), "by": "mm"]))
-        office["staff"] = .array(staff)
-        s.rest[StateKey.headOffice] = office
+        if s.rest[StateKey.headOffice] == nil { s.rest[StateKey.headOffice] = .object(["tier": "home", "since": .number(Double(s.week))]) }
+        s.hireHeadOfficeStaff(personID: personID, role: dataAnalystRole, name: n.name, monthlyWage: wage, tag: "mm")
         return .ok
     }
 
     @discardableResult
     public static func fireDataAnalyst(_ s: inout GameState) -> Bool {
-        guard var office = s.rest[StateKey.headOffice], office["staff"].array.contains(where: { $0["role"].string == dataAnalystRole }) else { return false }
-        for st in office["staff"].array where st["role"].string == dataAnalystRole {
-            if var p = s.people[st["id"].int] { p.employerID = 0; s.people[p.id] = p }
+        let analysts = s.headOfficeStaff().filter { $0.role == dataAnalystRole }
+        guard !analysts.isEmpty else { return false }
+        for st in analysts {
+            if var p = s.people[st.id] { p.employerID = 0; s.people[p.id] = p }
+            s.endContract(ofPerson: st.id)
         }
-        office["staff"] = .array(office["staff"].array.filter { $0["role"].string != dataAnalystRole })
-        s.rest[StateKey.headOffice] = office
         return true
     }
 
     static func payAnalysts(_ s: inout GameState, data: GameData) {
         let home = data.countries.resolve(s.homeCountryCode, orHome: s.homeCountryCode)
-        for st in s.rest[StateKey.headOffice]?["staff"].array ?? [] where st["by"].string == "mm" {
-            Payments.playerPays(&s, jsRound(st["wage"].double * home.employerCostFactor), label: "Head office: data analyst")
+        for st in s.headOfficeStaff() where st.str("by") == "mm" {
+            Payments.playerPays(&s, jsRound(st.monthlyWage * home.employerCostFactor), label: "Head office: data analyst")
         }
     }
 
     public static func orderMarketReport(_ s: inout GameState, marketKey: String, data: GameData) -> String? {
         guard let m = markets(s, data: data).first(where: { $0.id == marketKey }) else { return "You are no longer in this market." }
         let k = knowledge(s, m)
-        guard k.level == .marketAnalyst, let cid = m.companyIDs.first(where: { s.company($0)?.staff.contains { $0.role == "mktan" } ?? false }) ?? m.companyIDs.first,
+        guard k.level == .marketAnalyst, let cid = m.companyIDs.first(where: { s.company($0).map { c in s.staff(of: c).contains { $0.role == "mktan" } } ?? false }) ?? m.companyIDs.first,
               let i = s.companyIndex(cid) else { return "Only a market analyst writes these." }
         if s.week - (s.companies[i].value("mq26").isNull ? -99 : s.companies[i].int("mq26")) < 2 { return "Your analyst sent one last week. Give it a little time." }
         s.companies[i].set("mq26", s.week)
@@ -358,7 +354,8 @@ public enum MarketMap {
 
     public static func weight(_ s: GameState, data: GameData) -> Weight {
         let live = s.companies.filter { $0.status == .open || $0.status == .closed }
-        let jobs = live.reduce(0) { $0 + $1.staff.count + ($1.managerID != nil ? 1 : 0) + ($1.value("asst")["npc"].int != 0 ? 1 : 0) } + (s.rest[StateKey.headOffice]?["staff"].array.count ?? 0)
+        let assistants = live.filter { $0.value("asst")["npc"].int != 0 }.count
+        let jobs = s.allStaffContracts.count + assistants
         let debt = s.loans.reduce(0) { $0 + $1.balance }
         let c = data.countries.resolve(s.homeCountryCode, orHome: s.homeCountryCode)
         let nat = max(1, c.populationMillions * 1e6 * 160_000 * pow(c.marketStrength, 2) * c.priceLevel)

@@ -31,7 +31,7 @@ final class WorkerBonusTests: XCTestCase {
     func testThePlanIsSetInTheContractTalkAndWritesNothingElse() throws {
         var (e, id) = try shop()
         let pid = hire(&e, id)
-        XCTAssertNil(e.state.company(id)?.staff.first { $0.id == pid }?.raw["bp"], "no key until a plan is set")
+        XCTAssertNil(e.state.staff(ofBusiness: id).first { $0.id == pid }?.raw["bp"], "no key until a plan is set")
         let t = e.contractTopics(companyID: id, personID: pid).first { $0.topic == .bonus }
         XCTAssertEqual(t?.available, true)
         let choices = e.contractChoices(companyID: id, personID: pid, topic: .bonus)
@@ -44,19 +44,19 @@ final class WorkerBonusTests: XCTestCase {
         let prof = try XCTUnwrap(e.staffProfile(companyID: id, staffID: pid))
         XCTAssertEqual(prof.bonusPlan, "Standard plan")
         guard case .agreed = e.contractPropose(companyID: id, personID: pid, proposal: .init(.bonus, choice: "plan:none")) else { return XCTFail("off") }
-        XCTAssertNil(e.state.company(id)?.staff.first { $0.id == pid }?.raw["bp"])
+        XCTAssertNil(e.state.staff(ofBusiness: id).first { $0.id == pid }?.raw["bp"])
     }
 
     func testTargetsMetPayThroughPayrollWithEmployerChargesAndMissedPayNothing() throws {
         var (e, id) = try shop()
         let a = hire(&e, id), b = hire(&e, id)
         _ = e.contractPropose(companyID: id, personID: a, proposal: .init(.bonus, choice: "plan:standard"))
-        let wageA = e.state.company(id)!.staff.first { $0.id == a }!.monthlyWage
+        let wageA = e.state.staff(ofBusiness: id).first { $0.id == a }!.monthlyWage
         e.update { s, _, _ in WorkerBonus.monthEnd(&s, s.companyIndex(id)!, hits: 2) }
         let co = e.state.company(id)!
         XCTAssertEqual(co.num("bnPend"), wageA * 0.04, accuracy: 1e-6, "2 targets of 2% each; no month on record yet, so no performance reward")
         XCTAssertGreaterThan(co.num("bnPend"), 0)
-        XCTAssertEqual(co.staff.first { $0.id == b }?.num("bnM") ?? 0, 0)
+        XCTAssertEqual(e.state.staff(of: co).first { $0.id == b }?.num("bnM") ?? 0, 0)
         let pend = co.num("bnPend")
         let country = World(state: e.state, data: e.data).country(co)
         let wages0 = co.activity.week["wages"] ?? 0
@@ -68,7 +68,7 @@ final class WorkerBonusTests: XCTestCase {
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
         e.update { s, _, _ in WorkerBonus.monthEnd(&s, s.companyIndex(id)!, hits: 0) }
         XCTAssertLessThan(e.state.company(id)!.num("bnPend"), pend, "no target bonus when none was met")
-        XCTAssertGreaterThan(e.state.company(id)!.staff.first { $0.id == a }!.num("bnEma"), 0)
+        XCTAssertGreaterThan(e.state.staff(ofBusiness: id).first { $0.id == a }!.num("bnEma"), 0)
     }
 
     func testNoPerformanceRewardInAMonthWithALoss() throws {
@@ -87,10 +87,10 @@ final class WorkerBonusTests: XCTestCase {
         var (e, id) = try shop()
         let a = hire(&e, id)
         _ = e.contractPropose(companyID: id, personID: a, proposal: .init(.bonus, choice: "plan:high"))
-        let wage = e.state.company(id)!.staff.first { $0.id == a }!.monthlyWage
+        let wage = e.state.staff(ofBusiness: id).first { $0.id == a }!.monthlyWage
         e.update { s, _, _ in
             let i = s.companyIndex(id)!
-            var st = s.companies[i].staff; let k = st.firstIndex { $0.id == a }!; st[k].hiredWeek = s.week - 26; s.companies[i].staff = st
+            var st = s[staffAt: i]; let k = st.firstIndex { $0.id == a }!; st[k].hiredWeek = s.week - 26; s[staffAt: i] = st
             WorkerBonus.yearEnd(&s, i, budgetMet: false)
         }
         XCTAssertNil(e.state.company(id)!.raw["bnPend"], "budget missed: nothing")
@@ -105,6 +105,6 @@ final class WorkerBonusTests: XCTestCase {
         e.update { s, _, _ in WorkerBonus.monthEnd(&s, s.companyIndex(id)!, hits: 3) }
         let back = try JSONDecoder().decode(GameState.self, from: JSONEncoder().encode(e.state))
         XCTAssertEqual(back.company(id)?.num("bnPend"), e.state.company(id)?.num("bnPend"))
-        XCTAssertEqual(back.company(id)?.staff.first { $0.id == a }.flatMap { WorkerBonus.level(of: $0)?.id }, "standard")
+        XCTAssertEqual(back.staff(ofBusiness: id).first { $0.id == a }.flatMap { WorkerBonus.level(of: $0)?.id }, "standard")
     }
 }

@@ -100,7 +100,7 @@ extension StrategicDecisions {
                             dem(&s, x, 1.12, 13)
                             later(&s, 2, "st_contract_go", x.i, .object(["m": "half", "v": num(x.d["v"].double)])) }]))
         L.append(Def(id: "st_poach", cls: "stake", w: 3, tone: "bad", exp: 1, def: 0,
-                     cond: { _, co, _ in co.staff.count >= 2 },
+                     cond: { s, co, _ in s.staff(of: co).count >= 2 },
                      make: { s, i, _, _ in
                          guard let m = bestPaid(s, i, 1).first else { return nil }
                          return .object(["sid": num(Double(m.id)), "n": .string(s.people[m.id]?.name ?? "Your best worker")]) },
@@ -113,17 +113,17 @@ extension StrategicDecisions {
                             raiseOne(&s, x.i, staffID: x.d["sid"].int, by: 1.15)
                             later(&s, 1, "st_poach_go", x.i, .object(["m": "match", "sid": num(x.d["sid"].double)])) },
                         Opt(label: "Pay a one-off bonus", detail: "A month's pay now. It helps, but it is not a raise.") { s, x in
-                            let wage: Double = s.companies[x.i].staff.first { (m: StaffMember) -> Bool in m.id == x.d["sid"].int }?.monthlyWage ?? 0
+                            let wage: Double = s[staffAt: x.i].first { (m: StaffMember) -> Bool in m.id == x.d["sid"].int }?.monthlyWage ?? 0
                             pay(&s, x, wage, "wages", "Retention bonus")
                             later(&s, 1, "st_poach_go", x.i, .object(["m": "bonus", "sid": num(x.d["sid"].double)])) }]))
         return L
     }
 
     static func raiseOne(_ s: inout GameState, _ i: Int, staffID: Int, by f: Double) {
-        var st: [StaffMember] = s.companies[i].staff
+        var st: [StaffMember] = s[staffAt: i]
         guard let k = st.firstIndex(where: { (m: StaffMember) -> Bool in m.id == staffID }) else { return }
         st[k].monthlyWage = jsRound(st[k].monthlyWage * f)
-        s.companies[i].staff = st
+        s[staffAt: i] = st
     }
 
     static func followUpStake(_ s: inout GameState, id: String, index k: Int, d: JSONValue, x: X) -> Bool {
@@ -175,7 +175,7 @@ extension StrategicDecisions {
         case "st_poach_go":
             let sid: Int = d["sid"].int
             let name: String = s.people[sid]?.name ?? "Your worker"
-            guard s.companies[k].staff.contains(where: { (m: StaffMember) -> Bool in m.id == sid }) else { return true }
+            guard s[staffAt: k].contains(where: { (m: StaffMember) -> Bool in m.id == sid }) else { return true }
             let m: String = d["m"].string
             if m == "match" {
                 mood(&s, k, -3)

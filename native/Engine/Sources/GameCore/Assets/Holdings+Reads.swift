@@ -8,11 +8,11 @@ extension Holdings {
     }
 
     public func used(by businessID: Int) -> [HoldingRecord] {
-        records.filter { $0.usedBy == businessID }
+        usedRecords(by: businessID)
     }
 
     public func used(by businessID: Int, kind: AssetKind) -> [HoldingRecord] {
-        records.filter { $0.usedBy == businessID && $0.ref.kind == kind }
+        usedRecords(by: businessID).filter { $0.ref.kind == kind }
     }
 
     public func idle(of owner: OwnerRef) -> [HoldingRecord] {

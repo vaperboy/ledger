@@ -27,7 +27,7 @@ final class FixedTermTests: XCTestCase {
         e.update { s, _, _ in var f = s.company(id)!.value("flags"); f["noquit"] = 1; s.companies[s.companyIndex(id)!].set("flags", f) }
         return (pid, r)
     }
-    private func member(_ e: GameEngine, _ id: Int, _ pid: Int) -> StaffMember? { e.state.company(id)?.staff.first { $0.id == pid } }
+    private func member(_ e: GameEngine, _ id: Int, _ pid: Int) -> StaffMember? { e.state.staff(ofBusiness: id).first { $0.id == pid } }
 
     func testTheTermIsATopicForWorkersOnlyAndNothingIsStoredForPermanent() throws {
         var (e, id) = try shop()
@@ -71,7 +71,7 @@ final class FixedTermTests: XCTestCase {
         _ = e.contractPropose(companyID: id, personID: pid, proposal: .init(.term, choice: "fixed:26"))
         e.update { s, _, _ in
             let ci = s.companyIndex(id)!
-            var st = s.companies[ci].staff; let k = st.firstIndex { $0.id == pid }!; st[k].set("ft", s.week + 3); s.companies[ci].staff = st
+            var st = s[staffAt: ci]; let k = st.firstIndex { $0.id == pid }!; st[k].set("ft", s.week + 3); s[staffAt: ci] = st
             FixedTerm.weekly(&s, data: GameData.bundledForTests)
         }
         let msg = try XCTUnwrap(e.openDecisions.first { $0.actionID == FixedTerm.action })
@@ -89,7 +89,7 @@ final class FixedTermTests: XCTestCase {
         _ = e.contractPropose(companyID: id, personID: pid, proposal: .init(.term, choice: "fixed:26"))
         e.update { s, _, _ in
             let ci = s.companyIndex(id)!
-            var st = s.companies[ci].staff; let k = st.firstIndex { $0.id == pid }!; st[k].set("ft", s.week + 2); s.companies[ci].staff = st
+            var st = s[staffAt: ci]; let k = st.firstIndex { $0.id == pid }!; st[k].set("ft", s.week + 2); s[staffAt: ci] = st
         }
         let msgs = e.openDecisions.count
         e.update { s, d, _ in FixedTerm.weekly(&s, data: d) }
@@ -130,7 +130,7 @@ final class FixedTermTests: XCTestCase {
         XCTAssertNil(FixedTerm.renewalBlock(lab, try XCTUnwrap(member(e, id, pid)), weeks: 104, now: e.state.week))
         e.update { s, d, _ in
             let ci = s.companyIndex(id)!
-            var st = s.companies[ci].staff; let k = st.firstIndex { $0.id == pid }!; st[k].set("ft", s.week); s.companies[ci].staff = st
+            var st = s[staffAt: ci]; let k = st.firstIndex { $0.id == pid }!; st[k].set("ft", s.week); s[staffAt: ci] = st
             FixedTerm.weekly(&s, data: d)
         }
         XCTAssertNil(member(e, id, pid))
@@ -146,7 +146,7 @@ final class FixedTermTests: XCTestCase {
         XCTAssertNotNil(FixedTerm.renewalBlock(lab, m, weeks: 104, now: e.state.week), "52 + 104 is over")
         e.update { s, _, _ in
             let ci = s.companyIndex(id)!
-            var st = s.companies[ci].staff; let k = st.firstIndex { $0.id == pid }!; st[k].raw.removeValue(forKey: "ft"); st[k].raw.removeValue(forKey: "ftl"); st[k].raw.removeValue(forKey: "fts"); s.companies[ci].staff = st
+            var st = s[staffAt: ci]; let k = st.firstIndex { $0.id == pid }!; st[k].raw.removeValue(forKey: "ft"); st[k].raw.removeValue(forKey: "ftl"); st[k].raw.removeValue(forKey: "fts"); s[staffAt: ci] = st
         }
         m = try XCTUnwrap(member(e, id, pid))
         XCTAssertNotNil(FixedTerm.renewalBlock(limited(weeks: 26)(e.state, e.data, e.state.company(id)!), m, weeks: 52, now: e.state.week))
@@ -160,8 +160,8 @@ final class FixedTermTests: XCTestCase {
         let lab = limited(weeks: 104)
         e.update { s, d, _ in
             let ci = s.companyIndex(id)!
-            var st = s.companies[ci].staff; let k = st.firstIndex { $0.id == pid }!
-            st[k].set("fts", s.week - 100); st[k].set("ft", s.week + 4); st[k].set("ftl", 52); s.companies[ci].staff = st
+            var st = s[staffAt: ci]; let k = st.firstIndex { $0.id == pid }!
+            st[k].set("fts", s.week - 100); st[k].set("ft", s.week + 4); st[k].set("ftl", 52); s[staffAt: ci] = st
             FixedTerm.weekly(&s, data: d, labour: lab)
         }
         let msg = try XCTUnwrap(e.openDecisions.first { $0.actionID == FixedTerm.action })
@@ -180,8 +180,8 @@ final class FixedTermTests: XCTestCase {
             let lab = limited(renewals: 1)
             e.update { s, d, _ in
                 let ci = s.companyIndex(id)!
-                var st = s.companies[ci].staff; let k = st.firstIndex { $0.id == pid }!
-                st[k].set("ftr", 1); st[k].set("ft", s.week + 3); s.companies[ci].staff = st
+                var st = s[staffAt: ci]; let k = st.firstIndex { $0.id == pid }!
+                st[k].set("ftr", 1); st[k].set("ft", s.week + 3); s[staffAt: ci] = st
                 FixedTerm.weekly(&s, data: d, labour: lab)
             }
             let msg = try XCTUnwrap(e.openDecisions.first { $0.actionID == FixedTerm.action })
@@ -196,7 +196,7 @@ final class FixedTermTests: XCTestCase {
         var (e, id) = try shop()
         let (pid, _) = hire(&e, id, terms: Hiring.Terms(fixedTermWeeks: 52))
         let back = try JSONDecoder().decode(GameState.self, from: JSONEncoder().encode(e.state))
-        XCTAssertEqual(back.company(id)?.staff.first { $0.id == pid }.flatMap { FixedTerm.endWeek($0) }, e.state.week + 52)
+        XCTAssertEqual(back.staff(ofBusiness: id).first { $0.id == pid }.flatMap { FixedTerm.endWeek($0) }, e.state.week + 52)
     }
 }
 

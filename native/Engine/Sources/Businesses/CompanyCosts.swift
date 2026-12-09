@@ -6,9 +6,10 @@ import Finance
 
 public enum CompanyCosts {
 
-    static func commission(_ co: inout Company, _ bd: Trade, _ w: World) -> Double {
+    static func commission(_ s: inout GameState, companyIndex ci: Int, _ bd: Trade, _ w: World) -> Double {
+        let co = s.companies[ci]
         let salesRoles = w.catalog.tables.salesRoles
-        var staff = co.staff
+        var staff = s.staff(of: co)
         let sellerIdx = staff.indices.filter { PayPlans.sells(staff[$0], salesRoles: salesRoles) }
         if sellerIdx.isEmpty { return 0 }
         let usedCar = bd.id == UsedCarDealer.tradeID
@@ -30,7 +31,7 @@ public enum CompanyCosts {
             staff[i] = s
             c += own
         }
-        co.staff = staff
+        s[staffAt: ci] = staff
         return c
     }
 
@@ -39,9 +40,9 @@ public enum CompanyCosts {
         var co = s.companies[i]
         let w = World(state: s, data: data)
         let country = w.country(co)
-        let commissionPay = co.status == .closed ? 0 : commission(&co, bd, w)
-        let factor = Payroll.averageFactor(co, country: country)
-        let cost = (Payroll.weeklyCost(co, country: country, sickWeek: s.week, capScale: w.inflationIndex) + commissionPay * factor) * f
+        let commissionPay = co.status == .closed ? 0 : commission(&s, companyIndex: i, bd, w)
+        let factor = Payroll.averageFactor(s.payrollMembers(of: co), country: country)
+        let cost = (Payroll.weeklyCost(s.payrollMembers(of: co), country: country, sickWeek: s.week, capScale: w.inflationIndex) + commissionPay * factor) * f
         let bonus = co.num("bnPend") * factor
         if bonus != 0 { co.raw.removeValue(forKey: "bnPend") }
         s.bills.add("wages", by: co.id, cost + bonus)

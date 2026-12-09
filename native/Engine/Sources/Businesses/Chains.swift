@@ -178,7 +178,7 @@ public enum Chains {
             guard let bd = data.catalog[c.type] else { return 0 }
             return CompanySetup.standardStaff(bd, size: c.size).filter { $0.role == role }.reduce(0) { $0 + $1.count }
         }
-        func have(_ c: Company, _ role: String) -> Int { c.staff.filter { $0.role == role }.count }
+        func have(_ c: Company, _ role: String) -> Int { s.staff(of: c).filter { $0.role == role }.count }
         var out: [Shortage] = []
         for c in chainStores {
             guard let bd = data.catalog[c.type] else { continue }
@@ -194,11 +194,11 @@ public enum Chains {
         guard let a = s.companyIndex(fromID), let b = s.companyIndex(toID), a != b,
               let ca = chain(s, of: s.companies[a]), let cb = chain(s, of: s.companies[b]), ca["id"].int == cb["id"].int else { return false }
         let tables = data.catalog.tables
-        let pick = s.companies[a].staff.filter { staffID == nil ? $0.role == role : $0.id == staffID }
+        let pick = s[staffAt: a].filter { staffID == nil ? $0.role == role : $0.id == staffID }
             .min { StaffModel.skill($0, person: s.people[$0.id], salesRoles: tables.salesRoles) < StaffModel.skill($1, person: s.people[$1.id], salesRoles: tables.salesRoles) }
         guard let m = pick else { return false }
-        s.companies[a].staff = s.companies[a].staff.filter { $0.id != m.id }
-        s.companies[b].staff = s.companies[b].staff + [m]
+        s[staffAt: a] = s[staffAt: a].filter { $0.id != m.id }
+        s[staffAt: b] = s[staffAt: b] + [m]
         if var p = s.people[m.id] { p.employerID = toID; s.people[m.id] = p }
         s.note("\(s.people[m.id]?.name ?? "A worker") moves to \(s.companies[b].name).", companyID: toID)
         return true
@@ -388,7 +388,7 @@ public enum Chains {
                 let o = c.value("off")
                 let own = (o["price"].double != 0 ? 1 : 0) + (o["mkt"].double != 0 ? 1 : 0) + (o["pay"].double != 0 ? 1 : 0)
                 return StoreLine(id: c.id, name: c.name, cityName: data.countries.city(c.cityID, preferring: c.countryCode)?.city.name ?? "", status: c.status,
-                                 revenue: m?.revenue ?? 0, profit: m?.profit ?? 0, staff: c.staff.count + (c.managerID != nil ? 1 : 0),
+                                 revenue: m?.revenue ?? 0, profit: m?.profit ?? 0, staff: s.staff(of: c).count + (c.managerID != nil ? 1 : 0),
                                  managerName: c.managerID.flatMap { s.people[$0]?.name }, ownRules: own)
             }
             let flag = L.first { $0.value("fr")["on"].bool } ?? first
@@ -460,7 +460,7 @@ public enum Chains {
         for c in stores(s, ch) {
             guard let i = s.companyIndex(c.id), let country = data.countries[c.countryCode], let city = country.city(c.cityID) ?? country.cities.first else { continue }
             let rates = ExchangeRates(drift: s.exchangeRates.values)
-            var staff = s.companies[i].staff
+            var staff = s[staffAt: i]
             var changed = false
             for k in staff.indices {
                 guard let base = data.catalog.tables.roles[staff[k].role]?.baseMonthlyWage, let person = s.people[staff[k].id] else { continue }
@@ -468,7 +468,7 @@ public enum Chains {
                 let tgt = market * staff[k].partTimeShare * (0.7 + person.skill / 160) * (1 + ch["rules"]["pay"].double + c.value("off")["pay"].double)
                 if staff[k].monthlyWage < tgt * 0.97 { staff[k].monthlyWage = (tgt / 100).rounded() * 100; changed = true }
             }
-            if changed { s.companies[i].staff = staff }
+            if changed { s[staffAt: i] = staff }
         }
     }
 

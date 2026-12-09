@@ -128,24 +128,26 @@ public enum DailyTrade {
 
     struct Run {
         var company: Company
+        var staff: [StaffMember]
         var log: Log
         var result: (sold: Double, cash: Double, writeOff: Double)
         var random: DeterministicRandom
         var figures: DayFigures
     }
 
-    static func simulate(_ co0: Company, _ bd: Trade, _ log0: Log, cycle: Int, day d: Int, setup u: Setup, mods: DayMods,
+    static func simulate(_ co0: Company, staff staff0: [StaffMember], _ bd: Trade, _ log0: Log, cycle: Int, day d: Int, setup u: Setup, mods: DayMods,
                          random r0: DeterministicRandom) -> Run {
         var co = co0
+        var staff = staff0
         var log = log0
         var r = r0
-        let result = tradeDay(&co, bd, &log, week: cycle, day: d, demand: u.demand.customers, capacity: u.capacity.capacity, price: u.price, vat: u.vat,
+        let result = tradeDay(&co, &staff, bd, &log, week: cycle, day: d, demand: u.demand.customers, capacity: u.capacity.capacity, price: u.price, vat: u.vat,
                               stockFactor: u.stockFactor, salesRoles: u.salesRoles, people: u.people, mods: mods, random: &r)
         let sold: JSONValue = log.days[String(d)] ?? .null
         let units: Double = sold["u"].double
         let revenue: Double = sold["r"].double
         let figures = DayFigures(units: units, revenue: revenue, gross: revenue - units * u.unitCost, lost: max(0, log.lost - log0.lost))
-        return Run(company: co, log: log, result: result, random: r, figures: figures)
+        return Run(company: co, staff: staff, log: log, result: result, random: r, figures: figures)
     }
 
     @discardableResult
@@ -161,12 +163,13 @@ public enum DailyTrade {
             let u = setup(s, co0, bd, data: data)
             let plan: DayPlan? = trades(bd, week: cycle, day: d) ? plans[co0.id] : nil
             let mods: DayMods = plan.map { $0.move.adding($0.visit) } ?? .none
-            let run = simulate(co0, bd, log, cycle: cycle, day: d, setup: u, mods: mods, random: s.random)
+            let staff0 = s.staff(of: co0)
+            let run = simulate(co0, staff: staff0, bd, log, cycle: cycle, day: d, setup: u, mods: mods, random: s.random)
             if let plan {
-                let base = simulate(co0, bd, log, cycle: cycle, day: d, setup: u, mods: .none, random: s.random).figures
-                let moved = simulate(co0, bd, log, cycle: cycle, day: d, setup: u, mods: plan.move, random: s.random).figures
+                let base = simulate(co0, staff: staff0, bd, log, cycle: cycle, day: d, setup: u, mods: .none, random: s.random).figures
+                let moved = simulate(co0, staff: staff0, bd, log, cycle: cycle, day: d, setup: u, mods: plan.move, random: s.random).figures
                 var options: [String: DayFigures] = [:]
-                for o in plan.options { options[o.id] = simulate(co0, bd, log, cycle: cycle, day: d, setup: u, mods: o.mods, random: s.random).figures }
+                for o in plan.options { options[o.id] = simulate(co0, staff: staff0, bd, log, cycle: cycle, day: d, setup: u, mods: o.mods, random: s.random).figures }
                 day.reports[co0.id] = TradeDayReport(base: base, withMove: moved, actual: run.figures, options: options)
             }
             s.random = run.random
@@ -174,6 +177,7 @@ public enum DailyTrade {
             var co = run.company
             co.set(CompanyKey.dayLog, run.log.json)
             s.companies[i] = co
+            s[staffAt: i] = run.staff
             let result = run.result
             if result.cash != 0 { Payments.companyReceives(&s, companyID: co.id, amount: result.cash, category: nil, label: "Sales at the till"); MarketEvents.notePayment(&s, companyID: co.id, amount: result.cash, from: "Customers") }
             if result.writeOff > 0 { Payments.companyPays(&s, companyID: co.id, amount: result.writeOff, category: "loss", label: nil) }
@@ -199,7 +203,7 @@ public enum DailyTrade {
         return clamp(StockHandling.unitsAvailable(co, bd, demand: D, capacity: cap, units: base, w: w) / base, 0, 1)
     }
 
-    static func tradeDay(_ co: inout Company, _ bd: Trade, _ L: inout Log, week wk: Int, day d: Int, demand D: Double, capacity cap: Double,
+    static func tradeDay(_ co: inout Company, _ staff: inout [StaffMember], _ bd: Trade, _ L: inout Log, week wk: Int, day d: Int, demand D: Double, capacity cap: Double,
                          price basePrice: Double, vat vr: Double, stockFactor: Double, salesRoles: Set<String>, people: [Int: Person],
                          mods: DayMods = .none, random r: inout DeterministicRandom) -> (sold: Double, cash: Double, writeOff: Double) {
         let wd = weekday(week: wk, day: d)
@@ -243,14 +247,13 @@ public enum DailyTrade {
         L.units += sold
         L.revenue += sold * price
         L.paid += cash
-        attributeSales(&co, bd, units: sold, price: price, week: wk, salesRoles: salesRoles, people: people, random: &r)
+        attributeSales(&co, &staff, bd, units: sold, price: price, week: wk, salesRoles: salesRoles, people: people, random: &r)
         return (sold, cash, writeOff)
     }
 
-    static func attributeSales(_ co: inout Company, _ bd: Trade, units n: Double, price: Double, week wk: Int, salesRoles: Set<String>,
+    static func attributeSales(_ co: inout Company, _ staff: inout [StaffMember], _ bd: Trade, units n: Double, price: Double, week wk: Int, salesRoles: Set<String>,
                                people: [Int: Person], random r: inout DeterministicRandom) {
         if n <= 0 { return }
-        var staff = co.staff
         var weights: [(index: Int?, weight: Double)] = []
         for (i, m) in staff.enumerated() where PayPlans.sells(m, salesRoles: salesRoles) {
             weights.append((i, StaffModel.skill(m, person: people[m.id], salesRoles: salesRoles) + 10))
@@ -294,7 +297,6 @@ public enum DailyTrade {
                 co.set(CompanyKey.ownerWeekSales, ows)
             }
         }
-        co.staff = staff
     }
 
     public struct WeekClose {
@@ -317,8 +319,10 @@ public enum DailyTrade {
                 let vat = Vat.rate(co, bd, w)
                 let salesRoles = w.catalog.tables.salesRoles
                 let people = s.people
+                var roster = s.staff(of: co)
+                defer { s[staffAt: i] = roster }
                 for d in 0..<7 {
-                    let r = tradeDay(&co, bd, &L, week: wk, day: d, demand: D, capacity: cap, price: price, vat: vat, stockFactor: sf,
+                    let r = tradeDay(&co, &roster, bd, &L, week: wk, day: d, demand: D, capacity: cap, price: price, vat: vat, stockFactor: sf,
                                      salesRoles: salesRoles, people: people, random: &s.random)
                     if r.cash != 0 { s.companies[i] = co; Payments.companyReceives(&s, companyID: co.id, amount: r.cash, category: nil, label: "Sales at the till"); MarketEvents.notePayment(&s, companyID: co.id, amount: r.cash, from: "Customers"); co = s.companies[i] }
                 }
@@ -336,22 +340,22 @@ public enum DailyTrade {
                 if wpu > 0 { overtimePay = overtime * wpu * 1.5 }
             } else if L.units > cap * 1.2 {
                 co.quality = max(0, co.quality - min(6, (L.units / cap - 1.2) * 12))
-                var staff = co.staff
+                var staff = s.staff(of: co)
                 for k in staff.indices where s.random.next() < 0.02 * (L.units / cap - 1.2) * 5 { staff[k].happyUntilWeek = 0 }
-                co.staff = staff
+                s[staffAt: i] = staff
             }
         }
         co.set(CompanyKey.lastDayLog, .object(["w": .number(Double(cycle)), "days": .object(L.days), "u": .number(L.units), "ot": .number(overtime), "lost": .number(L.lost), "so": .number(L.soldOutDays)]))
         co.set(CompanyKey.dayLog, .object(["w": -1, "days": .object([:]), "u": .number(L.units), "r": 0, "paid": 0, "q": .number(L.queue), "ca": .number(L.carry), "cap": .number(L.capacity ?? cap)]))
         let salesRoles = data.catalog.tables.salesRoles
-        var staff = co.staff
+        var staff = s.staff(of: co)
         for k in staff.indices where PayPlans.sells(staff[k], salesRoles: salesRoles) {
             let ws = staff[k].value("ws")
             let mine = (!ws.isNull && ws["w"].int == cycle) ? ws : .object(["u": 0, "r": 0])
             staff[k].set("lw", .object(["w": .number(Double(s.week)), "u": .number(mine["u"].double), "r": .number(mine["r"].double)]))
             staff[k].raw["ws"] = .null
         }
-        co.staff = staff
+        s[staffAt: i] = staff
         co.raw[CompanyKey.ownerWeekSales] = .null
         s.companies[i] = co
         if overtimePay > 0 { Payments.companyPays(&s, companyID: co.id, amount: overtimePay, category: "wages") }

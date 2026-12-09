@@ -82,27 +82,27 @@ public enum StaffPerks {
 
     public static func perks(for m: StaffMember, in co: Company) -> [Perk] { all.filter { covers(co, $0, member: m) } }
 
-    public static func keyPeople(_ co: Company) -> Int { (co.managerID != nil ? 1 : 0) + co.staff.filter { $0.role == "lead" }.count }
-    public static func headcount(_ co: Company) -> Int { co.staff.count + (co.managerID != nil ? 1 : 0) }
-    public static func people(_ co: Company, group: String) -> Int {
-        co.staff.filter { self.group(ofRole: $0.role) == group }.count + (coversManagerGroup(group) && co.managerID != nil ? 1 : 0)
+    public static func keyPeople(_ state: GameState, _ co: Company) -> Int { (co.managerID != nil ? 1 : 0) + state.staff(of: co).filter { $0.role == "lead" }.count }
+    public static func headcount(_ state: GameState, _ co: Company) -> Int { state.staff(of: co).count + (co.managerID != nil ? 1 : 0) }
+    public static func people(_ state: GameState, _ co: Company, group: String) -> Int {
+        state.staff(of: co).filter { self.group(ofRole: $0.role) == group }.count + (coversManagerGroup(group) && co.managerID != nil ? 1 : 0)
     }
     static func coversManagerGroup(_ g: String) -> Bool { roleGroup(g)?.includesManager ?? false }
 
-    public static func covered(_ co: Company, _ p: Perk) -> Int {
-        p.groups.filter { covers(co, p, group: $0) }.reduce(0) { $0 + people(co, group: $1) }
+    public static func covered(_ state: GameState, _ co: Company, _ p: Perk) -> Int {
+        p.groups.filter { covers(co, p, group: $0) }.reduce(0) { $0 + people(state, co, group: $1) }
     }
-    public static func eligibleCount(_ co: Company, _ p: Perk) -> Int { p.groups.reduce(0) { $0 + people(co, group: $1) } }
+    public static func eligibleCount(_ state: GameState, _ co: Company, _ p: Perk) -> Int { p.groups.reduce(0) { $0 + people(state, co, group: $1) } }
 
     public static func monthlyCost(_ co: Company, _ p: Perk, currency cur: Currency, state s: GameState) -> Double {
         if p.id == "car" { return CompanyCarPerk.monthlyCost(s, co, currency: cur) }
         let on = p.groups.filter { covers(co, p, group: $0) }
         let groups = on.isEmpty ? p.groups : on
-        let staff = co.staff.filter { groups.contains(group(ofRole: $0.role)) }
+        let staff = s.staff(of: co).filter { groups.contains(group(ofRole: $0.role)) }
         let managerIn = co.managerID != nil && groups.contains(group(ofRole: "", isManager: true))
         switch p.costBasis {
         case .person: return cur.scaledPrice(p.monthlyCost) * Double(staff.count + (managerIn ? 1 : 0))
-        case .wage: return p.monthlyCost * (staff.reduce(0) { $0 + $1.monthlyWage } + (managerIn ? co.managerMonthlyWage : 0))
+        case .wage: return p.monthlyCost * (staff.reduce(0) { $0 + $1.monthlyWage } + (managerIn ? s.managerWage(ofBusiness: co.id) : 0))
         }
     }
     public static func totalMonthlyCost(_ co: Company, currency cur: Currency, state s: GameState) -> Double {
@@ -177,19 +177,19 @@ public enum StaffPerks {
             let country = w.country(co)
             if monthly > 0 { Payments.companyPays(&s, companyID: co.id, amount: monthly * 12 / 52 * (1 + country.employerOnCost(monthlyWage: country.medianMonthlyWage)), category: "wages", label: "Staff perks") }
             if on.contains(where: { $0.tiredness > 0 }) {
-                var staff = s.companies[i].staff
+                var staff = s[staffAt: i]
                 for k in staff.indices where staff[k].tiredness > 0 {
                     let ease = perks(for: staff[k], in: co).reduce(0) { $0 + $1.tiredness }
                     if ease > 0 { staff[k].tiredness = max(0, staff[k].tiredness - ease) }
                 }
-                s.companies[i].staff = staff
+                s[staffAt: i] = staff
             }
             let lift = on.filter { coversManager(co, $0) }.reduce(0) { $0 + $1.managerMood }
             if co.managerID != nil && lift > 0 {
                 let mood = co.value(CompanyKey.mood).isNull ? 60 : co.num(CompanyKey.mood)
                 s.companies[i].set(CompanyKey.mood, clamp(mood + lift * max(0, 1 - mood / 85), 0, 100))
             }
-            if isOn(co, "trips") && (s.week + co.id) % 52 == 30 && headcount(co) >= 2 {
+            if isOn(co, "trips") && (s.week + co.id) % 52 == 30 && headcount(s, co) >= 2 {
                 s.note("The team at \(co.name) is away on its yearly trip.", tone: "good", companyID: co.id)
             }
         }
@@ -331,7 +331,7 @@ public enum StaffPerks {
             if let mid = co.managerID, let n = s.people[mid] {
                 out.append(Reward(companyID: co.id, staffID: nil, personID: mid, name: n.name, companyName: co.name, isManager: true, note: "Runs the business", rewardedLately: lately(n, s)))
             }
-            for m in co.staff { if let n = s.people[m.id], n.skill >= 75 || n.flag("super") {
+            for m in s.staff(of: co) { if let n = s.people[m.id], n.skill >= 75 || n.flag("super") {
                 out.append(Reward(companyID: co.id, staffID: m.id, personID: m.id, name: n.name, companyName: co.name, isManager: false, note: "Stands out in their work", rewardedLately: lately(n, s)))
             } }
         }
@@ -348,7 +348,7 @@ public enum StaffPerks {
               let L = lendTable[it.category], let ci = s.companyIndex(companyID) else { return .none }
         let pid = staffID ?? s.companies[ci].managerID ?? 0
         guard var n = s.people[pid] else { return .none }
-        if staffID != nil && !s.companies[ci].staff.contains(where: { $0.id == pid }) { return .none }
+        if staffID != nil && !s[staffAt: ci].contains(where: { $0.id == pid }) { return .none }
         let f = lately(n, s) ? 0.5 : 1.0
         n.set("rw58", Double(s.week))
         list[at]["lent58"] = .object(["npc": .number(Double(pid)), "name": .string(n.name), "until": .number(Double(s.week + L.weeks))])
@@ -358,11 +358,11 @@ public enum StaffPerks {
             let mood = s.companies[ci].value(CompanyKey.mood).isNull ? 60 : s.companies[ci].num(CompanyKey.mood)
             s.companies[ci].set(CompanyKey.mood, clamp(mood + L.mood * f, 0, 100))
             n.set("ret27", Double(max(Int(n.num("ret27")), s.week + L.loyal)))
-        } else if let k = s.companies[ci].staff.firstIndex(where: { $0.id == pid }) {
-            var m = s.companies[ci].staff[k]
+        } else if let k = s[staffAt: ci].firstIndex(where: { $0.id == pid }) {
+            var m = s[staffAt: ci][k]
             m.happyUntilWeek = max(m.happyUntilWeek, s.week + Int(saturating: jsRound(Double(L.loyal) * f)))
             m.tiredness = max(0, m.tiredness - 20 * f)
-            s.companies[ci].staff[k] = m
+            s[staffAt: ci][k] = m
         }
         s.people[pid] = n
         return .ok(name: n.name)

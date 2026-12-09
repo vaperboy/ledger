@@ -74,16 +74,16 @@ extension StaffTalks {
 
     @discardableResult
     private static func edit(_ s: inout GameState, _ ci: Int, _ id: Int, _ f: (inout StaffMember) -> Void) -> Bool {
-        guard let k = s.companies[ci].staff.firstIndex(where: { $0.id == id }) else { return false }
-        var st = s.companies[ci].staff
+        guard let k = s[staffAt: ci].firstIndex(where: { $0.id == id }) else { return false }
+        var st = s[staffAt: ci]
         f(&st[k])
-        s.companies[ci].staff = st
+        s[staffAt: ci] = st
         return true
     }
 
     @discardableResult
     public static func setStaffHours(_ s: inout GameState, companyID: Int, staffID: Int, hours: Double) -> OfferResult {
-        guard let ci = s.companyIndex(companyID), let m = s.companies[ci].staff.first(where: { $0.id == staffID }) else { return .unknown }
+        guard let ci = s.companyIndex(companyID), let m = s[staffAt: ci].first(where: { $0.id == staffID }) else { return .unknown }
         if hours > m.num("maxH", 999) { return .student }
         edit(&s, ci, staffID) { setHours(&$0, hours) }
         StaffPromises.noticeChange(&s, companyID: companyID)
@@ -91,7 +91,7 @@ extension StaffTalks {
     }
 
     public static func offerFullTime(_ s: inout GameState, companyID: Int, staffID: Int, data: GameData) -> OfferResult {
-        guard let ci = s.companyIndex(companyID), let m0 = s.companies[ci].staff.first(where: { $0.id == staffID }) else { return .unknown }
+        guard let ci = s.companyIndex(companyID), let m0 = s[staffAt: ci].first(where: { $0.id == staffID }) else { return .unknown }
         guard (m0.weeklyHours ?? 0) != 0 else { return .already }
         if m0.num("maxH", 999) < StaffModel.fullWeekHours { return .student }
         let cur = World(state: s, data: data).currency(s.companies[ci])
@@ -106,7 +106,7 @@ extension StaffTalks {
     }
 
     public static func offerPartTime(_ s: inout GameState, companyID: Int, staffID: Int, hours: Double = 20) -> OfferResult {
-        guard let ci = s.companyIndex(companyID), let m0 = s.companies[ci].staff.first(where: { $0.id == staffID }) else { return .unknown }
+        guard let ci = s.companyIndex(companyID), let m0 = s[staffAt: ci].first(where: { $0.id == staffID }) else { return .unknown }
         guard !m0.value("seas").isNull else { return .already }
         if (hours > 0 ? hours : (m0.weeklyHours ?? 20)) > m0.num("maxH", 999) { return .student }
         var result = OfferResult.ok
@@ -133,7 +133,7 @@ extension StaffTalks {
 
     @discardableResult
     public static func toggleSeason(_ s: inout GameState, companyID: Int, staffID: Int, season id: String) -> Bool {
-        guard let ci = s.companyIndex(companyID), let m = s.companies[ci].staff.first(where: { $0.id == staffID }),
+        guard let ci = s.companyIndex(companyID), let m = s[staffAt: ci].first(where: { $0.id == staffID }),
               let sea = seasons.first(where: { $0.id == id }) else { return false }
         var ms = m.value("seas").array.map { $0.int }
         let all = sea.months.allSatisfy(ms.contains)
@@ -143,7 +143,7 @@ extension StaffTalks {
 
     @discardableResult
     public static func offerFixedSalary(_ s: inout GameState, companyID: Int, staffID: Int, data: GameData) -> Bool {
-        guard let ci = s.companyIndex(companyID), s.companies[ci].staff.contains(where: { $0.id == staffID }) else { return false }
+        guard let ci = s.companyIndex(companyID), s[staffAt: ci].contains(where: { $0.id == staffID }) else { return false }
         setFixedPay(&s, companyIndex: ci, staffID: staffID, data: data)
         let w = s.week
         return edit(&s, ci, staffID) { $0.happyUntilWeek = max($0.happyUntilWeek, w + 26) }
@@ -163,7 +163,7 @@ extension StaffTalks {
     static func seasonsTurn(_ s: inout GameState, companyIndex i: Int) {
         let m1 = month1(s.week)
         var back: [Int] = [], gone: [Int] = []
-        var staff = s.companies[i].staff
+        var staff = s[staffAt: i]
         for k in staff.indices {
             guard !staff[k].value("seas").isNull else { continue }
             let ms = staff[k].value("seas").array.map { $0.int }
@@ -172,7 +172,7 @@ extension StaffTalks {
             else if !on && !off { staff[k].set("off", true); gone.append(staff[k].id) }
         }
         guard !back.isEmpty || !gone.isEmpty else { return }
-        s.companies[i].staff = staff
+        s[staffAt: i] = staff
         let co = s.companies[i]
         func nm(_ id: Int) -> String { s.people[id]?.name ?? "A seasonal worker" }
         if !back.isEmpty { s.note((back.count == 1 ? "\(nm(back[0])) is" : "\(back.count) seasonal workers are") + " back at \(co.name) for the season.", companyID: co.id) }

@@ -117,9 +117,9 @@ public enum CarBrandContract {
 
     public static func target(_ b: CarBrand, size: Double) -> Int { max(1, Int(saturating: (b.target * max(0.4, size)).rounded())) }
 
-    static func standards(_ b: CarBrand, minSpaces: Int, minSales: Int, minSat: Double, _ co: Company, _ bd: Trade) -> [Standard] {
+    static func standards(_ state: GameState, _ b: CarBrand, minSpaces: Int, minSales: Int, minSat: Double, _ co: Company, _ bd: Trade) -> [Standard] {
         let spaces = CarDealer.spaces(co, bd)
-        let sales = co.staff.filter { $0.role == "cardealer" }.count
+        let sales = state.staff(of: co).filter { $0.role == "cardealer" }.count
         let sat = co.reputation
         return [
             Standard(id: "spaces", title: "Showroom and lot", need: "\(minSpaces) car spaces", have: "\(spaces)", ok: spaces >= minSpaces),
@@ -137,7 +137,7 @@ public enum CarBrandContract {
         let t = target(b, size: co.size)
         let list = CarDealer.listTicket(co, bd, s, data)
         return Terms(brand: b, years: b.termYears, margin: b.margin, bonus: b.bonus, target: t,
-                     standards: standards(b, minSpaces: b.minSpaces, minSales: b.minSales, minSat: b.minSatisfaction, co, bd),
+                     standards: standards(s, b, minSpaces: b.minSpaces, minSales: b.minSales, minSat: b.minSatisfaction, co, bd),
                      exitPenalty: penalty(b, margin: b.margin, target: t, weeksLeft: b.termYears * 52, listPrice: list))
     }
 
@@ -152,7 +152,7 @@ public enum CarBrandContract {
         let l = c["last"]
         return Active(brand: b, start: c["start"].int, end: c["end"].int, margin: c["margin"].double, bonus: c["bonus"].double, target: target,
                       yearStart: c["yr"].int, sold: c["sold"].int, warnings: c["warn"].int,
-                      standards: standards(b, minSpaces: c["minSpaces"].int, minSales: c["minSales"].int, minSat: c["minSat"].double, co, bd),
+                      standards: standards(s, b, minSpaces: c["minSpaces"].int, minSales: c["minSales"].int, minSat: c["minSat"].double, co, bd),
                       exitPenalty: penalty(b, margin: c["margin"].double, target: target, weeksLeft: left, listPrice: CarDealer.listTicket(co, bd, s, data)),
                       weeksLeft: left, pace: pace,
                       offer: o.isNull ? nil : Offer(years: o["years"].int, margin: o["margin"].double, bonus: o["bonus"].double, target: o["target"].int, until: o["until"].int),

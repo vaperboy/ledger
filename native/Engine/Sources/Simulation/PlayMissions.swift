@@ -119,7 +119,7 @@ public enum PlayMissions {
         case "rev": return scoped(s, data, scope).reduce(0) { (n: Double, c: Company) -> Double in n + (c.activity.total["rev"] ?? 0) }
         case "profit": return scoped(s, data, scope).reduce(0) { (n: Double, c: Company) -> Double in n + PeriodTotals.profit(c.activity.total) }
         case "mkt": return scoped(s, data, scope).reduce(0) { (n: Double, c: Company) -> Double in n + (c.activity.total["mkt"] ?? 0) }
-        case "hire": return Double(scoped(s, data, scope).reduce(0) { (n: Int, c: Company) -> Int in n + c.staff.count })
+        case "hire": return Double(scoped(s, data, scope).reduce(0) { (n: Int, c: Company) -> Int in n + s.staff(of: c).count })
         case "mgr": return Double(openCompanies(s).filter { (c: Company) -> Bool in c.managerID != nil }.count)
         case "cos": return Double(openCompanies(s).count)
         case "loans": return Double(s.loans.count)

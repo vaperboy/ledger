@@ -32,8 +32,8 @@ public enum GrowthPaths {
 
     static func rungKey(_ nextRole: String) -> String { nextRole == "assistant" || nextRole == "manager" ? nextRole : "role" }
 
-    static func member(_ co: Company, _ id: Int) -> (role: String, wage: Double, hired: Int, isAssistant: Bool)? {
-        if let m = co.staff.first(where: { $0.id == id }) { return (m.role, m.monthlyWage, m.hiredWeek, false) }
+    static func member(_ state: GameState, _ co: Company, _ id: Int) -> (role: String, wage: Double, hired: Int, isAssistant: Bool)? {
+        if let m = state.staff(of: co).first(where: { $0.id == id }) { return (m.role, m.monthlyWage, m.hiredWeek, false) }
         let a = co.value(CompanyKey.assistant)
         if a["npc"].int == id && id != 0 { return ("assistant", a["wage"].double, a["w0"].int, true) }
         return nil
@@ -48,14 +48,14 @@ public enum GrowthPaths {
             return GrowthPath(companyID: companyID, employeeID: employeeID, currentRole: "manager", currentRoleName: "Manager", nextRole: nil, nextRoleName: "", readiness: 1,
                               missing: [], yearsToReady: 0, suggestedTrainingID: nil, suggestedTraining: nil, isSuccessor: false)
         }
-        guard let me = member(co, employeeID) else { return nil }
+        guard let me = member(s, co, employeeID) else { return nil }
         var next: String
         if me.isAssistant { next = "manager" }
         else if let post = ManagerModel.promotionPosts(s, companyID: companyID, personID: employeeID, data: data).filter({ $0.kind == "role" }).min(by: { $0.ask < $1.ask }) { next = String(post.id.dropFirst(5)) }
         else if co.value(CompanyKey.assistant)["npc"].int == 0 { next = "assistant" }
         else { next = "manager" }
         let req = requirements[rungKey(next)]!
-        let m = co.staff.first { $0.id == employeeID }
+        let m = s.staff(of: co).first { $0.id == employeeID }
         let years = Double(max(0, s.week - me.hired)) / 52
         let skill: Double = m.map { ManagerModel.skillOf(s, $0, n, data: data) } ?? (n.skill.isZero ? 55 : n.skill)
         let courses = m?.int("crsN") ?? n.int("crsN")
@@ -88,10 +88,10 @@ public enum GrowthPaths {
         let first = ManagerModel.firstName(cand.n.name)
         switch next {
         case "assistant":
-            guard co.value(CompanyKey.assistant)["npc"].int == 0, let k = co.staff.firstIndex(where: { $0.id == employeeID }) else { return .blocked("The company already has an assistant manager.") }
+            guard co.value(CompanyKey.assistant)["npc"].int == 0, let k = s.staff(of: co).firstIndex(where: { $0.id == employeeID }) else { return .blocked("The company already has an assistant manager.") }
             var n = cand.n
             let wage = World(state: s, data: data).currency(co).roundedStep(max(cand.pay * 1.15, ManagerModel.assistantGoingRate(company: co, state: s, data: data) * 0.9), about: 500)
-            var staff = co.staff; staff.remove(at: k); s.companies[ci].staff = staff
+            var staff = s.staff(of: co); staff.remove(at: k); s[staffAt: ci] = staff
             n.set("asst", true); n.set("promoW", s.week); s.people[n.id] = n
             s.companies[ci].set(CompanyKey.assistant, .object(["npc": .number(Double(n.id)), "wage": .number(wage), "duties": .array([]), "w0": .number(Double(s.week))]))
             s.note("\(first) is now assistant manager of \(co.name).", tone: "good", companyID: companyID)
@@ -106,10 +106,10 @@ public enum GrowthPaths {
         default:
             guard let post = ManagerModel.promotionPosts(s, companyID: companyID, personID: employeeID, data: data).first(where: { $0.id == "role:\(next)" }) else { return .blocked("That post is not open.") }
             let msg = ManagerModel.applyPromotion(&s, cand, post: post, wage: post.ask, terms: ManagerModel.PromotionTerms(), data: data)
-            if let ci2 = s.companyIndex(companyID), let k = s.companies[ci2].staff.firstIndex(where: { $0.id == employeeID }) {
-                var staff = s.companies[ci2].staff
+            if let ci2 = s.companyIndex(companyID), let k = s[staffAt: ci2].firstIndex(where: { $0.id == employeeID }) {
+                var staff = s[staffAt: ci2]
                 staff[k].happyUntilWeek = max(staff[k].happyUntilWeek, s.week + 52)
-                s.companies[ci2].staff = staff
+                s[staffAt: ci2] = staff
             }
             return .promoted(msg)
         }
@@ -119,7 +119,7 @@ public enum GrowthPaths {
     public static func setSuccessor(_ s: inout GameState, companyID: Int, employeeID: Int, successorID: Int?) -> Bool {
         guard let ci = s.companyIndex(companyID), s.companies[ci].managerID == employeeID, employeeID != 0 else { return false }
         guard let sid = successorID else { s.companies[ci].set(CompanyKey.successors, .null); return true }
-        guard sid != employeeID, member(s.companies[ci], sid) != nil, s.companies[ci].staff.first(where: { $0.id == sid })?.noticeWeeks ?? 0 <= 0 else { return false }
+        guard sid != employeeID, member(s, s.companies[ci], sid) != nil, s[staffAt: ci].first(where: { $0.id == sid })?.noticeWeeks ?? 0 <= 0 else { return false }
         s.companies[ci].set(CompanyKey.successors, .object(["mgr": .number(Double(employeeID)), "id": .number(Double(sid)), "w": .number(Double(s.week))]))
         return true
     }
@@ -136,12 +136,12 @@ public enum GrowthPaths {
         guard !rec.isNull else { return false }
         s.companies[ci].set(CompanyKey.successors, .null)
         let co = s.companies[ci], sid = rec["id"].int
-        guard var n = s.people[sid], let me = member(co, sid) else {
+        guard var n = s.people[sid], let me = member(s, co, sid) else {
             s.note("The successor named for \(co.name) is no longer with the company.", tone: "bad", companyID: companyID)
             return false
         }
         if me.isAssistant { s.companies[ci].set(CompanyKey.assistant, .null) }
-        else { s.companies[ci].staff = co.staff.filter { $0.id != sid } }
+        else { s[staffAt: ci] = s.staff(of: co).filter { $0.id != sid } }
         let first = ManagerModel.firstName(n.name)
         if n.value("stats").isNull { ManagerModel.ensureStats(&n, role: me.role) }
         n.role = "manager"

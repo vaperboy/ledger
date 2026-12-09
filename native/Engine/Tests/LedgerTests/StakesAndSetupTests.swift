@@ -22,7 +22,7 @@ final class StakesAndSetupTests: XCTestCase {
         XCTAssertEqual(co.ownership, 60, accuracy: 0.01)
         XCTAssertEqual(co.value("holders").array.reduce(0) { $0 + $1["pct"].double } + co.ownership, 100, accuracy: 1e-6)
         XCTAssertGreaterThan(e.state.cash, 3_000_000)
-        XCTAssertGreaterThan(co.staff.count, 0)
+        XCTAssertGreaterThan(e.state.staff(of: co).count, 0)
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty, "\(Ledger.gaps(e.state))")
     }
 
@@ -102,7 +102,7 @@ final class StakesAndSetupTests: XCTestCase {
         let cash0 = e.state.cash
         guard case .ok(let sid) = e.foundStartup(name: "Regco", sector: "saas", product: "crm", model: "sub", who: "c2", seedMultiple: 4) else { return XCTFail("found") }
         let co = try XCTUnwrap(e.state.company(sid))
-        XCTAssertTrue(co.staff.contains { $0.role == "ittech" }, "the first support hire is part of the founding team")
+        XCTAssertTrue(e.state.staff(of: co).contains { $0.role == "ittech" }, "the first support hire is part of the founding team")
         let fee = e.homeCountry.registrationFee
         XCTAssertGreaterThan(fee, 0)
         XCTAssertLessThanOrEqual(e.state.cash, cash0 - fee + 1)

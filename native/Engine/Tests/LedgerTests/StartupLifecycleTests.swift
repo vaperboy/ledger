@@ -19,7 +19,7 @@ final class StartupLifecycleTests: XCTestCase {
         let co = try XCTUnwrap(e.state.company(sid))
         XCTAssertEqual(co.type, "startup")
         XCTAssertEqual(co.status, .open)
-        XCTAssertEqual(co.staff.filter { $0.role == "dev" }.count, 2, "two builders hired through the ordinary hiring")
+        XCTAssertEqual(e.state.staff(of: co).filter { $0.role == "dev" }.count, 2, "two builders hired through the ordinary hiring")
         XCTAssertGreaterThan(e.state.cash, 0)
         XCTAssertEqual(CapTable.table(co).total, CapTable.initialShares)
         let cash0 = e.state.cash
@@ -29,11 +29,11 @@ final class StartupLifecycleTests: XCTestCase {
         let f = try XCTUnwrap(e.foundedStartups.first)
         XCTAssertEqual(f.companyID, sid)
         XCTAssertGreaterThan(try XCTUnwrap(f.product).progress, 0)
-        let n0 = try XCTUnwrap(e.state.company(sid)).staff.count
+        let n0 = e.state.staff(ofBusiness: sid).count
         e.changeBuilders(startupID: sid, by: 1)
-        XCTAssertEqual(try XCTUnwrap(e.state.company(sid)).staff.count, n0 + 1)
+        XCTAssertEqual(e.state.staff(ofBusiness: sid).count, n0 + 1)
         e.changeBuilders(startupID: sid, by: -1)
-        XCTAssertEqual(try XCTUnwrap(e.state.company(sid)).staff.count, n0)
+        XCTAssertEqual(e.state.staff(ofBusiness: sid).count, n0)
     }
 
     func testFinishedProductWaitsForALaunchDecisionThenPriceAndMarketingDriveCustomers() throws {

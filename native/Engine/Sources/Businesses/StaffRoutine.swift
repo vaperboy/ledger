@@ -30,7 +30,7 @@ public enum StaffRoutine {
         let tables = data.catalog.tables
         var events: [StaffEvent] = []
         var payGap = 0.0
-        var staff = co.staff
+        var staff = s.staff(of: co)
         let bottleneckIsPeople: Bool = {
             let bo = co.value("dbg")["botObj"]
             return bo.isNull || bo["kind"].string == "staff" || bo["kind"].string.isEmpty
@@ -95,7 +95,7 @@ public enum StaffRoutine {
             }
             staff[idx] = m
         }
-        co.staff = staff.filter { !goneIDs.contains($0.id) }
+        s[staffAt: i] = staff.filter { !goneIDs.contains($0.id) }
         co.set("payGap", payGap)
         s.companies[i] = co
         for (id, p) in changedPeople { s.people[id] = p }
@@ -138,11 +138,11 @@ public enum StaffRoutine {
         func role(_ m: StaffMember) -> String { m.role }
         switch e {
         case .quit(let id):
-            guard var m = co.staff.first(where: { $0.id == id }), m.noticeWeeks == 0 else { return }
+            guard var m = s.staff(of: co).first(where: { $0.id == id }), m.noticeWeeks == 0 else { return }
             let standard = (m.hiredWeek < s.week - 52 ? 8 : 4) + m.int("nx")
             let quit = s.people[id].map { StaffBehaviour.resignationNotice(m, person: $0, week: s.week, standardNotice: standard) } ?? (weeks: standard, abrupt: false)
             m.noticeWeeks = quit.weeks
-            co.staff = co.staff.map { $0.id == id ? m : $0 }
+            s[staffAt: i] = s.staff(of: co).map { $0.id == id ? m : $0 }
             s.companies[i] = co
             s.note(quit.abrupt ? "\(name(id)) left \(co.name) with almost no notice." : "\(name(id)) handed in notice at \(co.name) and leaves in \(m.noticeWeeks) weeks.", tone: "bad", companyID: co.id)
         case .sick(let id):
@@ -157,7 +157,7 @@ public enum StaffRoutine {
                           "sick": "has high sick leave", "theft": "is suspected of stealing"]
             s.note("PROBLEM at \(co.name): \(name(id)) \(labels[trait] ?? "is a concern"). See the team list.", tone: "bad", companyID: co.id)
             if trait == "theft" {
-                var flags = co.value(CompanyKey.flags); flags["shrinkUp"] = .number(flags["shrinkUp"].double + 0.4 * RoleEffects.theftGrowthFactor(co))
+                var flags = co.value(CompanyKey.flags); flags["shrinkUp"] = .number(flags["shrinkUp"].double + 0.4 * RoleEffects.theftGrowthFactor(s, co))
                 co.set(CompanyKey.flags, flags); s.companies[i] = co
             }
         case .payAsk(let id):
@@ -175,7 +175,7 @@ public enum StaffRoutine {
 
     static func growSkills(_ s: inout GameState, companyIndex i: Int) {
         var co = s.companies[i]
-        var staff = co.staff
+        var staff = s.staff(of: co)
         for idx in staff.indices {
             var m = staff[idx]
             guard var n = s.people[m.id] else { continue }
@@ -188,7 +188,7 @@ public enum StaffRoutine {
             m.skillGain = clamp(m.skillGain + max(0, (n.potential ?? n.skill) - cur) * 0.0065 * StaffExpenses.learnFactor(m), -10, max(30, (n.potential ?? n.skill) - n.skill))
             staff[idx] = m
         }
-        co.staff = staff
+        s[staffAt: i] = staff
         s.companies[i] = co
     }
 }

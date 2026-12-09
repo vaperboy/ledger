@@ -76,7 +76,7 @@ final class ChainLocationsTests: XCTestCase {
         e.update { s, _, _ in
             for sid in stores {
                 guard let i = s.companyIndex(sid) else { continue }
-                s.companies[i].status = .open; s.companies[i].ownerHours = 0; s.companies[i].managerID = nil
+                s.companies[i].status = .open; s.companies[i].ownerHours = 0; s.clearManager(ofBusiness: s.companies[i].id)
                 Payments.injectCash(&s, companyID: sid, amount: 20_000_000)
             }
         }

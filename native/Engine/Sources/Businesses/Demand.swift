@@ -120,7 +120,7 @@ public enum DemandModel {
         if drift != 0 && r.customers != 0 { r.customers *= 1 - drift * 0.5 }
         let salesHead = co.value(CompanyKey.teamHeads)["sales"].double
         if salesHead > 0 && r.customers != 0 { r.customers *= 1 + (0.035 + 0.055 * bd.businessShare) * salesHead }
-        let chase = ManagerTargets.demandFactor(co, week: w.week)
+        let chase = ManagerTargets.demandFactor(w.state, co, week: w.week)
         if chase != 1 && r.customers != 0 { r.customers *= chase }
         let homeKind = bd.premisesKind == "home"
         if homeKind && (co.value(CompanyKey.premises)["m2"].double > 0) && bd.businessShare >= 0.4 && r.customers != 0 { r.customers *= 1.06 }
@@ -181,7 +181,7 @@ public enum DemandModel {
         if fr.isEmpty { return 0.5 * co.size + 0.5 * clamp(co.size, 0.2, 2.5) }
         let ownF = (bd.standardStaff.first.map { face.contains($0.role) } ?? false) ? bd.ownerFTE : 0
         let heads = fr.reduce(0) { $0 + $1.count } + ownF
-        let have = Double(co.staff.filter { face.contains($0.role) }.count)
+        let have = Double(w.state.staff(of: co).filter { face.contains($0.role) }.count)
             + (co.managerID != nil ? 0.5 : min(1, co.ownerHours / 40) * ownF)
         return 0.5 * co.size + 0.5 * clamp(have / max(1, heads), 0.2, 2.5)
     }

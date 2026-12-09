@@ -76,7 +76,7 @@ public enum CapacityModel {
         let hist = Array(co.activityHistory.suffix(3))
         let monthProfit = hist.isEmpty ? 0 : hist.reduce(0) { $0 + $1.profit } / Double(hist.count)
         let m = co.managerID.flatMap { w.state.people[$0] }
-        if n >= 10, m != nil, monthProfit > (co.managerMonthlyWage != 0 ? co.managerMonthlyWage : (m?.askingMonthlyWage ?? 50000 * w.country(co).wageLevel)) * 4 { base = 0 }
+        if n >= 10, m != nil, monthProfit > (w.state.managerWage(ofBusiness: co.id) != 0 ? w.state.managerWage(ofBusiness: co.id) : (m?.askingMonthlyWage ?? 50000 * w.country(co).wageLevel)) * 4 { base = 0 }
         let h = co.value("wh22").array.suffix(3).filter { !$0["d"].isNull }
         var pressure: Double
         if h.isEmpty {
@@ -94,7 +94,7 @@ public enum CapacityModel {
         var parts: [CapacityPart] = []
         let capD = bd.normalCapacity
         let tables = w.catalog.tables
-        let staff = co.staff
+        let staff = w.state.staff(of: co)
         let ownerF = co.managerID != nil ? managerHandsOn(co, bd, w) : co.ownerHours / 40
         let over = max(0, (co.ownerHours - 40) / 40)
         let people = w.state.people
@@ -142,7 +142,7 @@ public enum CapacityModel {
         if let kind = bd.premisesKind, bd.premisesM2 > 0, tables.premises[kind] != nil, co.value(CompanyKey.premises)["m2"].double > 0 {
             let m2 = co.value(CompanyKey.premises)["m2"].double
             parts.append(CapacityPart(key: "prem", label: "Space (\(Int(m2)) m2)", kind: .space, have: m2,
-                                      need: jsRound(bd.premisesM2 * co.size), capacity: capD * m2 / bd.premisesM2 + (co.staff.isEmpty ? 0 : parts.first { $0.kind == .staff }?.capacityPerUnit ?? 0), capacityPerUnit: 0))
+                                      need: jsRound(bd.premisesM2 * co.size), capacity: capD * m2 / bd.premisesM2 + (staff.isEmpty ? 0 : parts.first { $0.kind == .staff }?.capacityPerUnit ?? 0), capacityPerUnit: 0))
         }
         _ = PersonalEquipment.adjustCapacity(&parts, co, bd, w)
         var cap = Double.infinity
@@ -178,7 +178,7 @@ public enum CapacityModel {
             let mult: Double? = minOld > 0 ? r.capacity / minOld : 1
             var changed = false
             for (i, s) in bd.standardStaff.enumerated() where i > 0 {
-                guard let pi = r.parts.firstIndex(where: { $0.key == "role:\(s.role)" }), !co.staff.contains(where: { $0.role == s.role }) else { continue }
+                guard let pi = r.parts.firstIndex(where: { $0.key == "role:\(s.role)" }), !w.state.staff(of: co).contains(where: { $0.role == s.role }) else { continue }
                 let cover = r.parts[pi].capacityPerUnit * 0.45 * (co.size <= 0.6 ? 1 : 0.4)
                 if cover > r.parts[pi].capacity { r.parts[pi].capacity = cover; changed = true }
             }
@@ -208,7 +208,7 @@ public enum CapacityModel {
                             ? max(0, p.have - p.ownerFTE) * p.capacityPerUnit * R + (ownFTE > 0 ? ownUnits * p.ownerFTE / ownFTE : 0)
                             : p.have * p.capacityPerUnit * R
                     case .equip:
-                        r.parts[i].capacity = max(r.parts[i].capacity * R, max(r.parts[i].have, min(headcount(co), r.parts[i].have + 1)) * 60 * t.productiveShare / t.hours)
+                        r.parts[i].capacity = max(r.parts[i].capacity * R, max(r.parts[i].have, min(headcount(co, w), r.parts[i].have + 1)) * 60 * t.productiveShare / t.hours)
                     case .space:
                         r.parts[i].capacity *= R
                     case .gate: break
@@ -222,7 +222,7 @@ public enum CapacityModel {
                 }
             }
         }
-        smallTeamCoversSupportJobs(&r, co, bd)
+        smallTeamCoversSupportJobs(&r, co, bd, w)
         if r.capacity != 0, !w.state.rest[StateKey.foundedStartups].isNullOrEmpty {
             let k = StartupProducts.effectNow(co, w.state, trade: bd).k
             if k != 0 { r.capacity *= 1 + k }
@@ -236,7 +236,7 @@ public enum CapacityModel {
 
     static let mobileTrades: Set<String> = ["plumber", "electrician", "construction", "cleaning", "handy", "carclean", "event"]
 
-    static func headcount(_ co: Company) -> Double { Double(co.staff.count) + (co.managerID == nil && co.ownerHours > 0 ? 1 : 0) }
+    static func headcount(_ co: Company, _ w: World) -> Double { Double(w.state.staff(of: co).count) + (co.managerID == nil && co.ownerHours > 0 ? 1 : 0) }
 
     static let hoursPerUnit: [String: (hours: Double, productiveShare: Double)] = [
         "cons": (1, 0.7), "law": (1, 0.7), "acctfirm": (1, 0.75), "mktg": (1, 0.7), "webdev": (0.45, 0.75), "tutor": (1, 0.8), "cleaning": (1, 0.9),
@@ -244,12 +244,12 @@ public enum CapacityModel {
         "physio": (0.75, 0.8), "pets": (0.5, 0.85), "estate": (50, 0.6), "dental": (0.75, 0.8), "gamestudio": (1, 0.75), "security": (1, 0.9),
     ]
 
-    static func smallTeamCoversSupportJobs(_ r: inout CapacityResult, _ co: Company, _ bd: Trade) {
+    static func smallTeamCoversSupportJobs(_ r: inout CapacityResult, _ co: Company, _ bd: Trade, _ w: World) {
         if co.managerID != nil || !r.capacity.isFinite { return }
         let sp = r.parts.indices.filter { r.parts[$0].kind == .staff }
         if sp.count < 2 { return }
         let ownFTE = sp.reduce(0) { $0 + r.parts[$1].ownerFTE }
-        let heads = co.staff.count + (co.ownerHours > 0 ? 1 : 0)
+        let heads = w.state.staff(of: co).count + (co.ownerHours > 0 ? 1 : 0)
         if heads > 3 || heads < 1 { return }
         let minOld = r.parts.map { $0.capacity.isFinite ? $0.capacity : Double.infinity }.min() ?? 0
         let mult = minOld > 0 ? r.capacity / minOld : 1

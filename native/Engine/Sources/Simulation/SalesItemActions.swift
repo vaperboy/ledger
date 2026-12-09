@@ -112,7 +112,7 @@ public extension GameEngine {
         }
     }
 
-    func hasMarketAdvisor(companyID: Int) -> Bool { state.company(companyID).map(NewItemOptions.hasAdvisor) ?? false }
+    func hasMarketAdvisor(companyID: Int) -> Bool { state.company(companyID).map { NewItemOptions.hasAdvisor(state, $0) } ?? false }
 
     @discardableResult
     mutating func addNewItem(companyID: Int, optionID: String) -> SettingResult {

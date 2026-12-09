@@ -15,7 +15,7 @@ public enum PlayerGoals {
         let L = stepsLive(s)
         switch id {
         case "co": return !L.isEmpty
-        case "staff": return L.contains { !$0.staff.isEmpty }
+        case "staff": return L.contains { !s.staff(of: $0).isEmpty }
         case "open": return L.contains { $0.status == .open }
         case "week": return !((s.rest[StateKey.reports]?[ReportKind.week.storeKey] ?? .null).array.isEmpty)
         case "sell": return L.contains { $0.value("chose").int != 0 || SalesItems.hasOwnPrices($0) }
@@ -132,7 +132,7 @@ public enum PlayerGoals {
             if let i = s.companies.firstIndex(where: { $0.status.isLive }) { s.companies[i].awareness = min(100, s.companies[i].awareness + 8); name = s.companies[i].name }
             return "The local paper writes about \(name): more people know the name."
         case "M3":
-            if let i = s.companies.firstIndex(where: { $0.status.isLive && !$0.staff.isEmpty }) { s.companies[i].reputation = min(100, s.companies[i].reputation + 2) }
+            if let i = s.companies.firstIndex(where: { $0.status.isLive && !s.staff(of: $0).isEmpty }) { s.companies[i].reputation = min(100, s.companies[i].reputation + 2) }
             return "Word gets round that you hire fairly: your reputation as an employer is a little better."
         case "M4": each { $0.reputation = min(100, $0.reputation + 1) }; return "People learn they can count on you: a little better reputation."
         case "M7":

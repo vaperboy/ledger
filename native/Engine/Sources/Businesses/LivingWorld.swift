@@ -80,7 +80,7 @@ public enum LivingWorld {
         var staffByHour = Array(repeating: 0, count: 24)
         var total = 0
         if !closed {
-            let crew = co.staff.filter { ($0.sickUntilWeek ?? 0) <= s.week && !$0.isOffSeason }
+            let crew = s.staff(of: co).filter { ($0.sickUntilWeek ?? 0) <= s.week && !$0.isOffSeason }
             for (i, m) in crew.enumerated() {
                 let weekly = m.weeklyHours ?? 40 * m.partTimeShare
                 let length = Int(min(span, max(3, (weekly / tradingDays).rounded())))

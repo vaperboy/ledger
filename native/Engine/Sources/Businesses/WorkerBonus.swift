@@ -40,10 +40,10 @@ public enum WorkerBonus {
 
     @discardableResult
     public static func set(_ s: inout GameState, companyID: Int, staffID: Int, level id: String) -> Bool {
-        guard let ci = s.companyIndex(companyID), let k = s.companies[ci].staff.firstIndex(where: { $0.id == staffID }), let l = level(id) else { return false }
-        var st = s.companies[ci].staff
+        guard let ci = s.companyIndex(companyID), let k = s[staffAt: ci].firstIndex(where: { $0.id == staffID }), let l = level(id) else { return false }
+        var st = s[staffAt: ci]
         if l.isNone { st[k].raw.removeValue(forKey: "bp") } else { st[k].set("bp", l.id) }
-        s.companies[ci].staff = st
+        s[staffAt: ci] = st
         StaffPromises.noticeChange(&s, companyID: companyID)
         return true
     }
@@ -52,48 +52,48 @@ public enum WorkerBonus {
 
     static func accrue(_ s: inout GameState, _ ci: Int, _ k: Int, _ amount: Double, _ lines: inout [String: Double]) {
         guard amount > 0 else { return }
-        var st = s.companies[ci].staff
+        var st = s[staffAt: ci]
         st[k].set("bnM", st[k].num("bnM") + amount)
         st[k].set("bnYtd", st[k].num("bnYtd") + amount)
         st[k].happyUntilWeek = max(st[k].happyUntilWeek, s.week + tables.happyWeeks)
-        s.companies[ci].staff = st
+        s[staffAt: ci] = st
         s.companies[ci].set("bnPend", s.companies[ci].num("bnPend") + amount)
         lines[st[k].str("role"), default: 0] += amount
     }
 
     static func yearEnd(_ s: inout GameState, _ ci: Int, budgetMet: Bool) {
         var paid: [String: Double] = [:]
-        for k in s.companies[ci].staff.indices {
-            let m = s.companies[ci].staff[k]
+        for k in s[staffAt: ci].indices {
+            let m = s[staffAt: ci][k]
             if budgetMet, let l = level(of: m), l.yearEndMonths > 0, !m.isOffSeason || m.flag("seas") {
                 let served = min(52, Double(max(0, s.week - m.hiredWeek))) / 52
                 accrue(&s, ci, k, m.monthlyWage * l.yearEndMonths * served, &paid)
             }
-            var st = s.companies[ci].staff; st[k].raw.removeValue(forKey: "bnYtd"); s.companies[ci].staff = st
+            var st = s[staffAt: ci]; st[k].raw.removeValue(forKey: "bnYtd"); s[staffAt: ci] = st
         }
     }
 
     static func monthEnd(_ s: inout GameState, _ ci: Int, hits: Int?) {
         let co = s.companies[ci]
-        guard co.staff.contains(where: { level(of: $0) != nil }) else { return }
+        guard s.staff(of: co).contains(where: { level(of: $0) != nil }) else { return }
         let profitOK = !tables.performanceNeedsProfit || (co.activityHistory.last.map { $0.profit >= 0 } ?? false)
         var mean = 0.0
         var scores: [Int: Double] = [:]
-        for m in co.staff { if let n = s.people[m.id] { scores[m.id] = n.skill + m.skillGain } }
+        for m in s.staff(of: co) { if let n = s.people[m.id] { scores[m.id] = n.skill + m.skillGain } }
         if !scores.isEmpty { mean = scores.keys.sorted().reduce(0) { $0 + scores[$1]! } / Double(scores.count) }
         var paid: [String: Double] = [:]
-        for k in s.companies[ci].staff.indices {
-            let m = s.companies[ci].staff[k]
+        for k in s[staffAt: ci].indices {
+            let m = s[staffAt: ci][k]
             guard let l = level(of: m) else { continue }
             if !m.isOffSeason {
                 if let hits, hits > 0, l.targetRate > 0 { accrue(&s, ci, k, m.monthlyWage * l.targetRate * Double(hits), &paid) }
                 if profitOK, l.performanceRate > 0, scores.count >= 2, (scores[m.id] ?? 0) >= mean { accrue(&s, ci, k, m.monthlyWage * l.performanceRate, &paid) }
             }
-            var st = s.companies[ci].staff
+            var st = s[staffAt: ci]
             let got = st[k].num("bnM")
             st[k].set("bnEma", st[k].num("bnEma") * (1 - tables.smoothing) + got * tables.smoothing)
             st[k].raw.removeValue(forKey: "bnM")
-            s.companies[ci].staff = st
+            s[staffAt: ci] = st
         }
     }
 }

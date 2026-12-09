@@ -8,7 +8,7 @@ import Businesses
 
 func giveFinanceDesk(_ s: inout GameState, _ id: Int) {
     guard let i = s.companyIndex(id) else { return }
-    s.companies[i].staff.append(StaffMember(raw: ["id": .number(900_000 + Double(id)), "role": .string("acct")]))
+    s[staffAt: i].append(StaffMember(raw: ["id": .number(900_000 + Double(id)), "role": .string("acct")]))
 }
 
 final class DeskNoticesTests: XCTestCase {
@@ -50,7 +50,7 @@ final class DeskNoticesTests: XCTestCase {
 
     func testPayrollShortReachesTheOwnerWhenSeriousOrUnattended() throws {
         var (e, a, _) = try game()
-        e.update { s, _, _ in if let i = s.companyIndex(a) { s.companies[i].staff.removeAll { $0.role == "acct" } } }
+        e.update { s, _, _ in if let i = s.companyIndex(a) { s[staffAt: i].removeAll { $0.role == "acct" } } }
         e.update { s, d, c in Payday.reportShort(&s, s.company(a)!, due: 5000, short: 1000, serious: false, data: d, context: c) }
         var m = try XCTUnwrap(e.state.inbox.first { $0.actionID == "pay29s" })
         XCTAssertEqual(m.status, "open", "nobody answers for the desk")
@@ -79,7 +79,7 @@ final class DeskNoticesTests: XCTestCase {
         XCTAssertTrue(m.handledBy.isEmpty)
         XCTAssertEqual(m.value("data")["kind"].string, "applicant", "the applicant link survives")
         e.update { s, d, _ in
-            if let i = s.companyIndex(a) { s.companies[i].managerID = s.people.keys.sorted().first }
+            if let i = s.companyIndex(a) { s.appointManager(personID: s.people.keys.sorted().first!, ofBusiness: s.companies[i].id, monthlyWage: 0) }
             _ = d
         }
         e.update { s, d, _ in JobAds.arrive(&s, companyIndex: s.companyIndex(a)!, role: "waiter", agency: false, boost: 0, data: d) }

@@ -112,11 +112,11 @@ final class CarDealerTests: XCTestCase {
             var co = s.companies[i]
             co.reputation = 95
             var prem = co.value("prem"); prem["m2"] = .number(60 * 40); co.set("prem", prem)
-            var staff = co.staff
+            var staff = s.staff(of: co)
             for k in 0..<3 where staff.filter({ $0.role == "cardealer" }).count < 3 {
                 var m = staff.first ?? StaffMember(raw: [:]); m.set("id", 9000 + k); m.set("role", "cardealer"); staff.append(m)
             }
-            co.staff = staff
+            s[staffAt: i] = staff
             s.companies[i] = co
         }
         XCTAssertEqual(e.carBrandSign(companyID: id, brandID: brand), .applied)
@@ -206,9 +206,9 @@ final class CarDealerTests: XCTestCase {
         e.update { s, _, _ in
             let i = s.companyIndex(id)!
             var co = s.companies[i]
-            var staff = co.staff
+            var staff = s.staff(of: co)
             var m = staff.first ?? StaffMember(raw: [:]); m.set("id", 9100); m.set("role", "buyer"); m.set("wage", 4000)
-            staff.append(m); co.staff = staff
+            staff.append(m); s[staffAt: i] = staff
             s.companies[i] = co
         }
         XCTAssertTrue(e.carDealerHasBuyer(companyID: id))

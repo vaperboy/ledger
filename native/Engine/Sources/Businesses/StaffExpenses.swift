@@ -31,18 +31,18 @@ public enum StaffExpenses {
 
     @discardableResult
     public static func set(_ s: inout GameState, companyID: Int, staffID: Int, item id: String, on: Bool) -> Bool {
-        guard let ci = s.companyIndex(companyID), let k = s.companies[ci].staff.firstIndex(where: { $0.id == staffID }), let it = item(id),
-              it.roles.isEmpty || it.roles.contains(s.companies[ci].staff[k].role) else { return false }
-        var st = s.companies[ci].staff
+        guard let ci = s.companyIndex(companyID), let k = s[staffAt: ci].firstIndex(where: { $0.id == staffID }), let it = item(id),
+              it.roles.isEmpty || it.roles.contains(s[staffAt: ci][k].role) else { return false }
+        var st = s[staffAt: ci]
         var ex = st[k].value("ex"); if ex.isNull { ex = .object([:]) }
         if on { ex[id] = .number(1) } else if case .object(var o) = ex { o.removeValue(forKey: id); ex = .object(o) }
         if case .object(let o) = ex, o.isEmpty { st[k].raw.removeValue(forKey: "ex") } else { st[k].set("ex", ex) }
-        s.companies[ci].staff = st
+        s[staffAt: ci] = st
         return true
     }
 
     public static func monthlyCost(_ m: StaffMember, currency cur: Currency) -> Double { on(m).reduce(0) { $0 + cur.scaledPrice($1.monthlyCost) } }
-    public static func monthlyCost(_ co: Company, currency cur: Currency) -> Double { co.staff.reduce(0) { $0 + monthlyCost($1, currency: cur) } }
+    public static func monthlyCost(_ state: GameState, _ co: Company, currency cur: Currency) -> Double { state.staff(of: co).reduce(0) { $0 + monthlyCost($1, currency: cur) } }
 
     public static func carriesEmployerCharge(_ country: Country, item id: String) -> Bool { country.pack["staffExpenses"][id]["employerCharge"].bool }
 
@@ -53,11 +53,11 @@ public enum StaffExpenses {
 
     public static func weekly(_ s: inout GameState, data: GameData) {
         let w = World(state: s, data: data)
-        for i in s.companies.indices where s.companies[i].status == .open && s.companies[i].staff.contains(where: { !$0.value("ex").isNull }) {
+        for i in s.companies.indices where s.companies[i].status == .open && s[staffAt: i].contains(where: { !$0.value("ex").isNull }) {
             let co = s.companies[i]
             let cur = w.currency(co), country = w.country(co)
             var byItem: [String: Double] = [:]
-            for m in co.staff where !m.isOffSeason { for it in on(m) { byItem[it.id, default: 0] += cur.scaledPrice(it.monthlyCost) * 12 / 52 } }
+            for m in s.staff(of: co) where !m.isOffSeason { for it in on(m) { byItem[it.id, default: 0] += cur.scaledPrice(it.monthlyCost) * 12 / 52 } }
             for it in items {
                 guard let amount = byItem[it.id], amount > 0 else { continue }
                 Payments.companyPays(&s, companyID: co.id, amount: amount, category: "oth", label: "Staff expenses: \(it.name.lowercased())")

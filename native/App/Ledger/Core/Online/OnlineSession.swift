@@ -481,7 +481,7 @@ final class OnlineSession {
             let gap: Double = (prices[co.id] ?? 1) - 1
             let level: Int = gap < -0.08 ? -1 : (gap > 0.08 ? 1 : 0)
             return OnlineCompany(id: "own.\(co.id)", name: co.name, trade: e.tradeName(co), city: e.cityName(co), countryCode: co.countryCode, health: health,
-                                 priceLevel: level, staff: min(99_999, co.staff.count))
+                                 priceLevel: level, staff: min(99_999, e.state.staff(of: co).count))
         }
     }
 

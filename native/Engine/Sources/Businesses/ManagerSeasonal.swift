@@ -40,10 +40,10 @@ extension ManagerModel {
         let ms = seasonalBusyMonths(co, data: data)
         let now = StaffTalks.month1(s.week), ahead = StaffTalks.month1(s.week + 3)
         guard ms.contains(ahead), !ms.contains(now) else { return nil }
-        if co.staff.contains(where: { $0.value("seas").array.contains { $0.int == ahead } }) { return nil }
+        if s.staff(of: co).contains(where: { $0.value("seas").array.contains { $0.int == ahead } }) { return nil }
         guard let role = seasonalRole(s, co, bd, data: data) else { return nil }
         let lift = monthFactor(co, bd, month: ahead, data: data) / max(0.2, monthFactor(co, bd, month: now, data: data)) - 1
-        let permanent = co.staff.filter { $0.value("seas").isNull }.count
+        let permanent = s.staff(of: co).filter { $0.value("seas").isNull }.count
         let need = Int(saturating: jsRound(Double(permanent) * max(0, lift)))
         guard need >= 1 else { return nil }
         let n = min(4, need)

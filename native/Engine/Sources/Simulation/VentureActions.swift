@@ -59,11 +59,11 @@ public extension GameEngine {
     mutating func changeBuilders(startupID: Int, by delta: Int) -> SettingResult {
         applySetting(refuse: { s in
             guard let f = (s.rest[StateKey.foundedStartups]?.array ?? []).first(where: { $0["id"].int == startupID }), !f["sw16"].isNull else { return "This startup has no product to build." }
-            let n = (s.company(startupID).map { StartupModel.developers($0) } ?? f["sw16"]["devs"].int) + delta
+            let n = (s.company(startupID).map { StartupModel.developers(s, $0) } ?? f["sw16"]["devs"].int) + delta
             if n > 10 { return "Ten builders is the most." }
             if n < 0 { return "No builders left to let go." }
             return nil
-        }, probe: { .object(["n": .number(Double($0.company(startupID)?.staff.count ?? 0))]) }) { s, d, _ in Startups.setBuilders(&s, startupID: startupID, delta: delta, data: d) }
+        }, probe: { .object(["n": .number(Double($0.staff(ofBusiness: startupID).count))]) }) { s, d, _ in Startups.setBuilders(&s, startupID: startupID, delta: delta, data: d) }
     }
 
     @discardableResult

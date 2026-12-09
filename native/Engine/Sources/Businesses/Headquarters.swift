@@ -32,14 +32,14 @@ public enum Headquarters {
     public static func role(_ id: String, _ data: GameData) -> Role? { roles(data).first { $0.id == id } }
 
     static func office(_ s: GameState) -> JSONValue { s.rest[StateKey.headOffice] ?? .null }
-    public static func staff(_ s: GameState) -> [JSONValue] { office(s)["staff"].array }
+    public static func staff(_ s: GameState) -> [JSONValue] { s.headOfficeStaff().map { JSONValue.object($0.raw) } }
     public static func tier(_ s: GameState, _ data: GameData) -> Tier? { tiers(data).first { $0.id == office(s)["tier"].string } }
     public static func has(_ s: GameState, _ role: String) -> Bool { s.hasHeadOffice(role) }
 
     public static func established(_ s: GameState) -> Bool {
         let o = office(s)
         if o.isNull { return false }
-        if !o["set"].isNull || o["tier"].string != "home" || !o["staff"].array.isEmpty { return true }
+        if !o["set"].isNull || o["tier"].string != "home" || !s.headOfficeStaff().isEmpty { return true }
         let md = s.rest[StateKey.groupOrganisation]?["md"] ?? .null
         return !md.isNull && s.people[md["npc"].int] != nil
     }
@@ -92,7 +92,7 @@ public enum Headquarters {
             if Payments.liquid(s) < cost { return .notEnoughCash }
             Payments.playerPays(&s, cost, label: "Office move: first month deposit")
         }
-        s.rest[StateKey.headOffice] = .object(["tier": .string(id), "city": .string(city), "since": .number(Double(s.week)), "staff": old["staff"].isNull ? .array([]) : old["staff"],
+        s.rest[StateKey.headOffice] = .object(["tier": .string(id), "city": .string(city), "since": .number(Double(s.week)),
                                     "perfAuto": old["perfAuto"], "set": .number(Double(s.week))])
         return .ok
     }
@@ -102,7 +102,7 @@ public enum Headquarters {
 
     public static func unlocked(_ s: GameState, _ role: String, _ data: GameData) -> Bool {
         let live = s.liveCompanies
-        let n = live.count, mgrs = live.filter { $0.managerID != nil }.count, staffN = live.reduce(0) { $0 + $1.staff.count }
+        let n = live.count, mgrs = live.filter { $0.managerID != nil }.count, staffN = live.reduce(0) { $0 + s.staff(of: $1).count }
         switch role {
         case "pa": return true
         case "hr": return n >= 2 || staffN >= 8
@@ -134,7 +134,7 @@ public enum Headquarters {
         let cos = s.liveCompanies.filter { $0.status == .open }
         switch role {
         case "pa": return "Your right hand: every decision waits one more week, and they sit on every board."
-        case "hr": return "Fewer quits and problem workers among \(cos.reduce(0) { $0 + $1.staff.count }) staff in \(cos.count) companies."
+        case "hr": return "Fewer quits and problem workers among \(cos.reduce(0) { $0 + s.staff(of: $1).count }) staff in \(cos.count) companies."
         case "acc": return "Accountant fees x0.8 in all companies."
         case "law": return "Fines and legal fees x0.85 or less in all companies."
         case "ana": return "Detailed reports on sales, capacity and outlook."
@@ -191,21 +191,16 @@ public enum Headquarters {
         guard var n = s.people[personID] else { return .refuse }
         n.employerID = -3
         s.people[personID] = n
-        var o = office(s)
-        var l = o["staff"].array
-        l.append(.object(["id": .number(Double(personID)), "role": .string(role), "name": .string(n.name), "wage": .number(wage), "w0": .number(Double(s.week))]))
-        o["staff"] = .array(l)
-        s.rest[StateKey.headOffice] = o
+        s.hireHeadOfficeStaff(personID: personID, role: role, name: n.name, monthlyWage: wage)
         s.note("\(n.name) joins your main office as \(self.role(role, data)?.title.lowercased() ?? role).", tone: "good")
         return .ok
     }
 
     @discardableResult
     public static func fire(_ s: inout GameState, personID: Int) -> Bool {
-        guard var o = s.rest[StateKey.headOffice], o["staff"].array.contains(where: { $0["id"].int == personID }) else { return false }
+        guard s.headOfficeStaff().contains(where: { $0.id == personID }) else { return false }
         if var n = s.people[personID] { n.employerID = 0; s.people[personID] = n }
-        o["staff"] = .array(o["staff"].array.filter { $0["id"].int != personID })
-        s.rest[StateKey.headOffice] = o
+        s.endContract(ofPerson: personID)
         ManagerModel.removeSeat(&s, personID: personID)
         return true
     }
@@ -220,7 +215,7 @@ public enum Headquarters {
         guard let t = tier(s, data) else { return }
         let o = office(s)
         var cost = rent(s, tier: t, cityID: o["city"].string, data: data) * 1.02
-        for x in o["staff"].array { cost += x["wage"].double * 1.14 }
+        for x in staff(s) { cost += x["wage"].double * 1.14 }
         if cost > 0 { payHeadOffice(&s, cost, label: "Main office and its staff") }
         if GameCalendar.monthIndex(week: s.week) % 3 == 2 && has(s, "strat") { strategyMemo(&s, data: data) }
         let auto = o["perfAuto"].isNull ? true : o["perfAuto"].bool
@@ -281,7 +276,7 @@ public enum Headquarters {
             if s.cash < wc * 8 { l.append("Cash is thin. Hold off on new spending.") }
             if s.cash > wc * 40 && pr > 0 { l.append("Idle cash. Pay a dividend or expand.") }
             if co.reputation < 45 { l.append("Reputation is weak. Fix service quality before spending on ads.") }
-            if co.managerID == nil && co.staff.count >= 6 { l.append("The team is large enough to justify a manager.") }
+            if co.managerID == nil && s.staff(of: co).count >= 6 { l.append("The team is large enough to justify a manager.") }
             if !l.isEmpty { out.append("\(co.name): " + l.prefix(3).joined(separator: " ")) }
         }
         s.addMessage(kind: "info", from: staff(s).first { $0["role"].string == "strat" }?["name"].string ?? "Strategy analyst", title: "Quarterly strategy memo",

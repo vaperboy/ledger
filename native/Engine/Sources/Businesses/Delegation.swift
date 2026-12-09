@@ -19,7 +19,7 @@ public enum Delegation {
     public static func hasManager(_ co: Company) -> Bool { co.managerID != nil }
 
     public static func autoRehire(_ s: GameState, _ co: Company) -> Bool { hasManager(co) }
-    public static func staffAnswerComplaints(_ s: GameState, _ co: Company) -> Bool { !co.staff.isEmpty }
+    public static func staffAnswerComplaints(_ s: GameState, _ co: Company) -> Bool { !s.staff(of: co).isEmpty }
     public static let cashReserveWeeks = 2.0
 
     public static func topRank(_ s: GameState, _ co: Company, data: GameData) -> Rank {

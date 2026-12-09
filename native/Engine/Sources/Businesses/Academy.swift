@@ -36,7 +36,7 @@ public enum Academy {
     public static func send(_ s: inout GameState, companyID: Int, staffID: Int, course cid: String, data: GameData) -> Outcome {
         guard let ci = s.companyIndex(companyID), let c = courses(forTrade: s.companies[ci].type).first(where: { $0.id == cid }) else { return .unavailable }
         let co = s.companies[ci]
-        if staffID != 0 && !co.staff.contains(where: { $0.id == staffID }) { return .unavailable }
+        if staffID != 0 && !s.staff(of: co).contains(where: { $0.id == staffID }) { return .unavailable }
         if staffID == 0 && co.managerID != nil { return .unavailable }
         let cost = Academy.cost(c, company: co, data: data, state: s)
         guard s.cash >= cost || Payments.liquid(s) >= cost else { return .notEnoughCash }
@@ -52,8 +52,8 @@ public enum Academy {
         let poach = staffID != 0 && roll > 0.9 && s.random.chance(0.3)
         if staffID == 0 {
             s.companies[ci].ownerSkill = clamp(s.companies[ci].ownerSkill + gain, 0, 100)
-        } else if let k = s.companies[ci].staff.firstIndex(where: { $0.id == staffID }) {
-            s.companies[ci].staff[k].skillGain = clamp(s.companies[ci].staff[k].skillGain + gain, -10, 70)
+        } else if let k = s[staffAt: ci].firstIndex(where: { $0.id == staffID }) {
+            s[staffAt: ci][k].skillGain = clamp(s[staffAt: ci][k].skillGain + gain, -10, 70)
         }
         s.note("\(name) attended \"\(c.name)\" at \(co.name): \(msg).", tone: gain > 0 ? "good" : "n", companyID: companyID)
         if poach {

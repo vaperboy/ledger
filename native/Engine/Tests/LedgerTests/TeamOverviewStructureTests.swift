@@ -17,8 +17,8 @@ final class TeamOverviewStructureTests: XCTestCase {
     private func scale(_ e: inout GameEngine, _ id: Int, to n: Int) throws {
         var done = false
         e.update { s, _, _ in
-            guard let i = s.companyIndex(id), let first = s.companies[i].staff.first else { return }
-            s.companies[i].staff = Array(repeating: first, count: n); done = true
+            guard let i = s.companyIndex(id), let first = s[staffAt: i].first else { return }
+            s[staffAt: i] = (0..<n).map { k in var m = first; m.id = 800_000 + id * 100 + k; return m }; done = true
         }
         if !done { throw SetupFailure("trade starts with no staff") }
     }
@@ -139,7 +139,7 @@ final class TeamOverviewStructureTests: XCTestCase {
         XCTAssertTrue(e.teamPeopleSearch(query: "group office").contains { $0.name == cand.name }, "searchable by employer label")
         let ids = e.teamPeopleSearch(query: "a").map { $0.id }
         XCTAssertEqual(ids.count, Set(ids).count)
-        let staffer = try XCTUnwrap(e.state.company(a)?.staff.first)
+        let staffer = try XCTUnwrap(e.state.staff(ofBusiness: a).first)
         let sName = try XCTUnwrap(e.state.people[staffer.id]?.name)
         XCTAssertTrue(e.teamPeopleSearch(query: sName).contains { $0.companyID == a && $0.employer == e.state.company(a)?.name })
     }

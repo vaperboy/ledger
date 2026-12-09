@@ -43,18 +43,18 @@ final class WageShareProbeTests: XCTestCase {
         }
         if v == .all || v == .lunchOnly { _ = e.toggleStaffPerk(companyID: id, perk: "lunch", group: "crew") }
         var y = Year(), prev = 0.0
-        var seen = Set(e.state.company(id)?.staff.map { $0.id } ?? [])
+        var seen = Set(e.state.staff(ofBusiness: id).map { $0.id } ?? [])
         for _ in 0..<(52 * 7) {
             e.nextDay()
             let pend = e.state.company(id)?.num("bnPend") ?? 0
             if pend > prev { y.bonus += pend - prev }
             prev = pend
-            for m in e.state.company(id)?.staff ?? [] { seen.insert(m.id) }
-            y.avgHeads += Double(e.state.company(id)?.staff.count ?? 0) / Double(52 * 7)
+            for m in e.state.staff(ofBusiness: id) { seen.insert(m.id) }
+            y.avgHeads += Double(e.state.staff(ofBusiness: id).count ?? 0) / Double(52 * 7)
         }
         let co = try XCTUnwrap(e.state.company(id))
         y.wages = co.activity.total["wages"] ?? 0; y.oth = co.activity.total["oth"] ?? 0; y.rev = co.activity.total["rev"] ?? 0
-        y.crewWage = co.staff.reduce(0) { $0 + $1.monthlyWage }; y.heads = co.staff.count; y.everHired = seen.count; y.managerWage = co.managerMonthlyWage
+        y.crewWage = e.state.staff(of: co).reduce(0) { $0 + $1.monthlyWage }; y.heads = e.state.staff(of: co).count; y.everHired = seen.count; y.managerWage = e.state.managerWage(ofBusiness: co.id)
         return y
     }
 

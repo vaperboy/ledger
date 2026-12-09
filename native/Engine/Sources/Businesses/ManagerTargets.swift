@@ -314,12 +314,12 @@ public enum ManagerTargets {
         }
     }
 
-    public static func demandFactor(_ co: Company, week: Int) -> Double {
+    public static func demandFactor(_ state: GameState, _ co: Company, week: Int) -> Double {
         guard co.managerID != nil, current(co, week: week) != nil else { return 1 }
-        return 1 + (co.managerProfitBonus > 0 ? 0.012 + co.managerProfitBonus * 0.12 : 0.005)
+        return 1 + (state.managerProfitShare(ofBusiness: co.id) > 0 ? 0.012 + state.managerProfitShare(ofBusiness: co.id) * 0.12 : 0.005)
     }
-    public static func qualityCare(_ co: Company, week: Int) -> Double {
+    public static func qualityCare(_ state: GameState, _ co: Company, week: Int) -> Double {
         guard co.managerID != nil, let m = current(co, week: week), m["k3"].string == "rating", m["T"]["rating"].double > m["from3"].double else { return 0 }
-        return co.managerProfitBonus > 0 ? 3 : 2
+        return state.managerProfitShare(ofBusiness: co.id) > 0 ? 3 : 2
     }
 }

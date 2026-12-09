@@ -37,13 +37,10 @@ extension GameState {
     }
 
     mutating func dropFinanceManagers() {
-        guard var o = rest[StateKey.headOffice], o["staff"].array.contains(where: { $0["role"].string == "fin" }) else { return }
-        for x in o["staff"].array where x["role"].string == "fin" {
-            let id = x["id"].int
-            if var n = people[id] { n.employerID = 0; people[id] = n }
+        for x in headOfficeStaff() where x.role == "fin" {
+            if var n = people[x.id] { n.employerID = 0; people[x.id] = n }
+            endContract(ofPerson: x.id)
         }
-        o["staff"] = .array(o["staff"].array.filter { $0["role"].string != "fin" })
-        rest[StateKey.headOffice] = o
     }
 
     private static func legacyFundPrice(_ prices: JSONValue, _ symbol: String) -> Double {

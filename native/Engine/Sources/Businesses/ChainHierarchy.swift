@@ -171,7 +171,7 @@ extension ManagerModel {
         guard s.week % 4 == 1 else { return }
         for co in s.companies where co.status == .open && co.value(CompanyKey.assistant)["npc"].int != 0 && s.people[co.value(CompanyKey.assistant)["npc"].int] != nil && co.quality < 60 && Double(s.week) - (co.value("org56c").isNull ? -99 : co.num("org56c")) >= 26 {
             let cur = World(state: s, data: data).currency(co)
-            let cost = cur.roundedStep(cur.scaledPrice(450) * Double(max(1, co.staff.count)), about: 100)
+            let cost = cur.roundedStep(cur.scaledPrice(450) * Double(max(1, s.staff(of: co).count)), about: 100)
             if s.cash < cost * 3 { continue }
             if let i = s.companyIndex(co.id) { s.companies[i].set("org56c", s.week) }
             if co.managerID != nil, withinBudget(co, amount: cost, s, data: data) {

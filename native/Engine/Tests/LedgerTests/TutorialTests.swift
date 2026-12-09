@@ -122,7 +122,7 @@ final class TutorialTests: XCTestCase {
     func testNothingToPricePassesThePriceStep() throws {
         var e = try fresh()
         let id = try companyID(e)
-        e.update { s, _, _ in if let i = s.companyIndex(id) { s.companies[i].managerID = 999_999 } }
+        e.update { s, _, _ in if let i = s.companyIndex(id) { s.appointManager(personID: 999_999, ofBusiness: s.companies[i].id, monthlyWage: 0) } }
         e.settleTutorial()
         XCTAssertEqual(e.tutorialStep, .hire, "a manager sets the prices, so there is nothing for the player to set")
     }

@@ -274,7 +274,7 @@ public enum Marketplace {
         if price < floor - 0.005 { return .refused("The seller will not sell for less than the agreed price.") }
         if s.cash < price { return .refused("The company does not have the cash.") }
         let h = e.h, co = s.companies[i]
-        let mech = co.value("staff").array.contains { $0["role"].string == "mech" }
+        let mech = s.staff(of: co).contains { $0.role == "mech" }
         var ok = false
         if co.type == UsedCarDealer.tradeID && h.vehicle && h.equipmentID.isEmpty {
             let lot = UsedCarDealer.lot(s, co)

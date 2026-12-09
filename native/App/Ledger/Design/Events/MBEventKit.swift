@@ -117,7 +117,7 @@ enum MBEventKit {
         guard let co = ctx.engine.state.company(companyID) else { return [] }
         var ids: [Int] = []
         if let m = co.managerID { ids.append(m) }
-        ids.append(contentsOf: co.staff.map { $0.id })
+        ids.append(contentsOf: ctx.engine.state.staff(of: co).map { $0.id })
         return ids.prefix(limit).map { id in ctx.engine.state.people[id]?.faceKey.map { MBArtKey.face($0) } }
     }
 

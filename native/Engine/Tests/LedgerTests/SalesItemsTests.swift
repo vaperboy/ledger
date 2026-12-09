@@ -186,7 +186,7 @@ final class SalesItemsTests: XCTestCase {
         b.update { s, _, _ in
             let i = s.companyIndex(id)!
             var m = StaffMember(raw: [:]); m.id = 9_999; m.role = NewItemOptions.advisorRole
-            s.companies[i].staff = s.companies[i].staff + [m]
+            s[staffAt: i] = s[staffAt: i] + [m]
         }
         XCTAssertTrue(b.salesItems(companyID: id).allSatisfy { $0.priceSetter == .advisor })
         let it = b.salesItems(companyID: id)[0]
@@ -199,7 +199,7 @@ final class SalesItemsTests: XCTestCase {
         e.update { s, _, _ in
             let i = s.companyIndex(id)!
             var m = StaffMember(raw: [:]); m.id = 9_998; m.role = NewItemOptions.advisorRole
-            s.companies[i].staff = s.companies[i].staff + [m]
+            s[staffAt: i] = s[staffAt: i] + [m]
         }
         XCTAssertEqual(e.priceHelper(companyID: id), .advisor)
         XCTAssertTrue(e.handPricesBack(companyID: id).isRefused, "nothing to hand back yet")

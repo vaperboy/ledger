@@ -19,7 +19,7 @@ public enum RentalFinance {
         guard bd.hasTrait("ins") else { return [] }
         let any = FinanceModel.products(w.catalog.tables).contains { FinanceModel.isOffered(co, $0.id) }
         let verified = FinanceModel.products(w.catalog.tables).contains {
-            FinanceModel.isOffered(co, $0.id) && FinanceModel.verifiedAgents(co, product: $0.id, week: w.week, people: w.state.people, salesRoles: w.catalog.tables.salesRoles) > 0
+            FinanceModel.isOffered(co, $0.id) && FinanceModel.verifiedAgents(w.state, co, product: $0.id, week: w.week, people: w.state.people, salesRoles: w.catalog.tables.salesRoles) > 0
         }
         return [OpeningChecklist.Item(id: "prod", title: "Choose at least one insurance product", isDone: any, detail: any ? "" : "See the Insurance section"),
                 OpeningChecklist.Item(id: "ver", title: "At least one verified salesperson", isDone: verified, detail: "Each salesperson is verified per product")]

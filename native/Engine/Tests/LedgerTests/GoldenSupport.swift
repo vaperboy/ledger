@@ -20,6 +20,7 @@ enum Golden {
         Budget.migrate(&state)
         if oldBills { seedBills(&state, fromOldCompanies: try load(name)["cos"].array) }
         state.adoptingGoldenEquipment()
+        state.adoptingGoldenStaff()
         return state
     }
 

@@ -30,7 +30,7 @@ final class AutoHireTests: XCTestCase {
                 e.update { s, d, _ in
                     market = Hiring.marketWage(role: "barista", company: s.company(id), state: s, data: d)
                     got = AutoHire.hireWorker(role: "barista", companyID: id, candidates: pool, hirer: hirer, state: &s, data: d)
-                    wage = s.company(id)?.staff.first { $0.id == got?.id }?.monthlyWage ?? 0
+                    wage = s.staff(ofBusiness: id).first { $0.id == got?.id }?.monthlyWage ?? 0
                 }
                 guard let p = got else { continue }
                 let skill = e.state.people[p.id]!.skill
@@ -53,7 +53,7 @@ final class AutoHireTests: XCTestCase {
             e.update { s, d, _ in
                 let pool = Hiring.search(role: "barista", company: s.company(id)!, mode: .ads, state: &s, data: d)
                 guard let p = AutoHire.hireWorker(role: "barista", companyID: id, candidates: pool, hirer: self.strong, state: &s, data: d),
-                      let m = s.company(id)?.staff.first(where: { $0.id == p.id }) else { return }
+                      let m = s.staff(ofBusiness: id).first(where: { $0.id == p.id }) else { return }
                 let market = Hiring.marketWage(role: "barista", company: s.company(id), state: s, data: d)
                 let worth = market * 1.2 * (0.55 + max(p.skill, p.claimedSkill) / 110) * 1.25
                 XCTAssertLessThanOrEqual(m.monthlyWage, max(worth, World(state: s, data: d).minimumWage(s.company(id)!)) + 100, "seed \(seed)")
@@ -100,18 +100,18 @@ final class AutoHireTests: XCTestCase {
                 _ = CompanySetup.quickSetup(&s, companyID: id, data: data)
                 let i = s.companyIndex(id)!
                 s.companies[i].status = .open
-                s.companies[i].managerID = 0
-                if let m = s.companies[i].staff.last {
+                s.appointManager(personID: 0, ofBusiness: s.companies[i].id, monthlyWage: 0)
+                if let m = s[staffAt: i].last {
                     role = m.role
-                    s.companies[i].staff.removeLast()
+                    s[staffAt: i].removeLast()
                     if var p = s.people[m.id] { p.employerID = 0; s.people[m.id] = p }
                 }
             }
-            let before = e.state.company(id)!.staff.count
-            let inRole = e.state.company(id)!.staff.filter { $0.role == role }.count
+            let before = e.state.staff(ofBusiness: id).count
+            let inRole = e.state.staff(ofBusiness: id).filter { $0.role == role }.count
             e.update { s, d, _ in for _ in 0..<6 { s.week += 1; StaffingPlan.weekly(&s, data: d) } }
             gaps += 1
-            let after = e.state.company(id)!.staff
+            let after = e.state.staff(ofBusiness: id)
             if after.filter({ $0.role == role }).count > inRole, (before + 1...before + 2).contains(after.count) { filled += 1 } else { unfilled.append("seed \(seed): \(before) -> \(after.count)") }
             XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
         }
@@ -131,16 +131,16 @@ final class AutoHireTests: XCTestCase {
                     let est = CompanySetup.estimate(tradeID: trade, cityID: s.player.cityID, size: 1, state: s, data: data)
                     Payments.injectCash(&s, companyID: id, amount: (est?.total ?? 1_000_000) * 3)
                     _ = CompanySetup.quickSetup(&s, companyID: id, data: data, faithfulHiring: false)
-                    if let i = s.companyIndex(id) { s.companies[i].managerID = 0; s.companies[i].set("chose", 1) }
+                    if let i = s.companyIndex(id) { s.appointManager(personID: 0, ofBusiness: s.companies[i].id, monthlyWage: 0); s.companies[i].set("chose", 1) }
                 }
-                var seen = Set(e.state.company(id)!.staff.map { $0.id })
+                var seen = Set(e.state.staff(ofBusiness: id).map { $0.id })
                 let startStaff: Int = seen.count
                 var own: Int = 0
                 for _ in 0..<(104 * 7) {
                     e.nextDay()
-                    for m in e.state.company(id)?.staff ?? [] where !seen.contains(m.id) { seen.insert(m.id); hires += 1; own += 1 }
+                    for m in e.state.staff(ofBusiness: id) where !seen.contains(m.id) { seen.insert(m.id); hires += 1; own += 1 }
                 }
-                games.append("\(trade) \(seed): \(startStaff) staff, \(own) hires, \(e.state.company(id)?.staff.count ?? 0) at the end, \(e.state.company(id)?.status.rawValue ?? "-")")
+                games.append("\(trade) \(seed): \(startStaff) staff, \(own) hires, \(e.state.staff(ofBusiness: id).count ?? 0) at the end, \(e.state.company(id)?.status.rawValue ?? "-")")
                 XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
             }
         }

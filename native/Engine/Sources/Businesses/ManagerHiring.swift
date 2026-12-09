@@ -19,7 +19,7 @@ public enum ManagerHiring {
         return nil
     }
 
-    static func heads(_ co: Company, role: String) -> [StaffMember] { co.staff.filter { $0.role == role && $0.value("seas").isNull } }
+    static func heads(_ state: GameState, _ co: Company, role: String) -> [StaffMember] { state.staff(of: co).filter { $0.role == role && $0.value("seas").isNull } }
 
     public static func demandLimited(_ co: Company) -> Bool {
         let lw = co.lastWeek
@@ -31,8 +31,8 @@ public enum ManagerHiring {
         guard let co = s.company(companyID), co.status == .open else { return .no("The company is not open.") }
         guard Delegation.hasManager(co) || HierarchyHiring.staffBoss(s, co, data: data) != nil else { return .no("Without a manager nobody hires: the owner decides.") }
         if Appointments.classify(role) == .assistant { return .no(Appointments.authority(s, companyID: companyID, role: role, data: data).reason + " Use a proposal (Appointments.propose).") }
-        if let why = Workplaces.hireBlock(co, role: role, data: data) { return .no(why) }
-        let all = heads(co, role: role)
+        if let why = Workplaces.hireBlock(s, co, role: role, data: data) { return .no(why) }
+        let all = heads(s, co, role: role)
         let leaving = all.compactMap { m in departure(s, m).map { (m, $0) } }
         guard all.count - leaving.count < target else { return .no("The team for this role is complete.") }
         if all.count < target { return .replace }

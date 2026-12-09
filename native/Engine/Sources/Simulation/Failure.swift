@@ -20,10 +20,7 @@ public enum Failure {
         var closing = s.companies[i].activity
         closing.retained = 0
         s.companies[i].activity = closing
-        for m in s.companies[i].staff { if var person = s.people[m.id] { person.employerID = 0; s.people[m.id] = person } }
-        if let mid = s.companies[i].managerID, var mgr = s.people[mid] { mgr.employerID = 0; s.people[mid] = mgr }
-        s.companies[i].staff = []
-        s.companies[i].managerID = nil
+        s.endContracts(ofBusiness: s.companies[i].id)
         EquipmentMarket.endAllLeases(&s, companyIndex: i)
         s.releaseEquipmentAndVehicles(of: s.companies[i].id)
         s.companies[i].status = .bust
@@ -107,8 +104,7 @@ public enum Failure {
                      companyID: co.id, tone: "bad")
     }
     static func sellToCreditors(_ s: inout GameState, companyIndex i: Int) {
-        for m in s.companies[i].staff { if var person = s.people[m.id] { person.employerID = 0; s.people[m.id] = person } }
-        s.companies[i].staff = []
+        s.endContracts(ofBusiness: s.companies[i].id)
         s.releaseEquipmentAndVehicles(of: s.companies[i].id)
         s.companies[i].status = .sold
     }

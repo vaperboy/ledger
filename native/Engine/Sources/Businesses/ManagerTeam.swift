@@ -46,7 +46,7 @@ extension ManagerModel {
         s.rest[StateKey.groupLeadership] = g
     }
     public static func regionals(_ s: GameState) -> [JSONValue] { (s.rest[StateKey.groupLeadership]?["regional"].array ?? []).filter { s.people[$0["npc"].int] != nil } }
-    static func headCount(_ co: Company) -> Int { co.staff.count + (co.managerID != nil ? 1 : 0) }
+    static func headCount(_ state: GameState, _ co: Company) -> Int { state.staff(of: co).count + (co.managerID != nil ? 1 : 0) }
     static func branchesOf(_ s: GameState, _ co: Company) -> [Company] {
         s.companies.filter { $0.status.isLive && $0.value("branch")["of"].int == co.id && !$0.value("branch").isNull }
     }
@@ -66,11 +66,11 @@ extension ManagerModel {
         }
     }
 
-    static func headsOK(_ co: Company, _ r: TeamRole) -> Bool {
-        Double(headCount(co)) >= r.fromPeople * (bigTrades.contains(co.type) ? 0.5 : 1)
+    static func headsOK(_ state: GameState, _ co: Company, _ r: TeamRole) -> Bool {
+        Double(headCount(state, co)) >= r.fromPeople * (bigTrades.contains(co.type) ? 0.5 : 1)
     }
     static func mdOK(_ s: GameState, _ co: Company) -> Bool {
-        headCount(co) >= 20 || (bigTrades.contains(co.type) && headCount(co) >= 8)
+        headCount(s, co) >= 20 || (bigTrades.contains(co.type) && headCount(s, co) >= 8)
     }
     static func headSkill(_ s: GameState, _ co: Company, _ key: String) -> Double {
         guard let r = teamRoles.first(where: { $0.key == key }) else { return 0 }
@@ -102,9 +102,9 @@ extension ManagerModel {
         let hr = headSkill(s, co, "hr")
         if hr > 0 {
             if co.managerID != nil { s.companies[ci].set(CompanyKey.mood, clamp(mood(co) + (72 - mood(co)) * 0.03 * hr, 0, 100)) }
-            var staff = s.companies[ci].staff
+            var staff = s[staffAt: ci]
             for k in staff.indices where staff[k].tiredness > 0 { staff[k].tiredness = max(0, staff[k].tiredness - 2 * hr) }
-            s.companies[ci].staff = staff
+            s[staffAt: ci] = staff
         }
         if md != nil && co.managerID != nil { s.companies[ci].set(CompanyKey.mood, clamp(mood(s.companies[ci]) + 0.15 * skill01(md, "people"), 0, 100)) }
         var lift = 1.0
@@ -183,7 +183,7 @@ extension ManagerModel {
         if person(s, md) != nil || mdOK(s, co) { out.append(slot("ceo", rec: md)) }
         for r in teamRoles {
             let rec = t["heads"][r.key]
-            if person(s, rec) != nil || headsOK(co, r) { out.append(slot(r.key, rec: rec)) }
+            if person(s, rec) != nil || headsOK(s, co, r) { out.append(slot(r.key, rec: rec)) }
         }
         let mine = regionals(s).filter { $0["payCo"].int == co.id && $0["payCo"].string != "chain" }
         for r in mine { out.append(slot("reg", rec: r, rg: r["id"].int)) }

@@ -125,8 +125,8 @@ public enum OwnerMeetings {
         f.debt = s.debt(onAssetsOf: co.id)
         f.mood = ManagerModel.mood(co)
         f.awareness = co.awareness
-        f.staff = co.staff.count
-        f.notice = co.staff.filter { $0.noticeWeeks > 0 }.count
+        f.staff = s.staff(of: co).count
+        f.notice = s.staff(of: co).filter { $0.noticeWeeks > 0 }.count
         return f
     }
     static func pct(_ v: Double) -> String { "\(Int(saturating: jsRound(v * 100)))%" }

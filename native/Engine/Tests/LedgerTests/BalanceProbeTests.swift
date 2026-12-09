@@ -70,7 +70,7 @@ final class BalanceProbeTests: XCTestCase {
                 }
                 if ProcessInfo.processInfo.environment["LEDGER_PLAYTRACE"] != nil, day % 56 == 55, let co = e.state.company(id) {
                     let lw = co.value("lastW")
-                    print("PT \(trade) w\(day / 7 + 1) \(co.status.rawValue) staff=\(co.staff.map { $0.role }) mgr=\(co.managerID != nil) wages/mo=\(Int(co.staff.reduce(0) { $0 + $1.monthlyWage } / 1000))k mgrwage=\(Int(co.managerMonthlyWage / 1000))k size=\(co.size) cash=\(Int(e.state.cash / 1000))k rev/wk=\(Int(co.lastWeekRevenue / 1000))k units=\(Int(co.lastWeekUnits)) cap=\(Int(lw["cap"].double)) D=\(Int(lw["D"].double)) rep=\(Int(co.reputation)) q=\(Int(co.quality))")
+                    print("PT \(trade) w\(day / 7 + 1) \(co.status.rawValue) staff=\(e.state.staff(of: co).map { $0.role }) mgr=\(co.managerID != nil) wages/mo=\(Int(e.state.staff(of: co).reduce(0) { $0 + $1.monthlyWage } / 1000))k mgrwage=\(Int(e.state.managerWage(ofBusiness: co.id) / 1000))k size=\(co.size) cash=\(Int(e.state.cash / 1000))k rev/wk=\(Int(co.lastWeekRevenue / 1000))k units=\(Int(co.lastWeekUnits)) cap=\(Int(lw["cap"].double)) D=\(Int(lw["D"].double)) rep=\(Int(co.reputation)) q=\(Int(co.quality))")
                     if let bd = e.data.catalog[co.type], day % 112 == 111 {
                         let r = CapacityModel.compute(co, bd, World(state: e.state, data: e.data))
                         print("PT   parts: \(r.parts.map { "\($0.key) have=\(String(format: "%.2f", $0.have)) cap=\(Int($0.capacity.isFinite ? $0.capacity : -1))" })")
@@ -101,7 +101,7 @@ final class BalanceProbeTests: XCTestCase {
             print("PT \(trade) monthly profit k:", h.map { Int($0.profit / 1000) })
             print("PT \(trade) notes:", e.state.inbox.filter { $0.companyID == id }.reversed().prefix(60).map { "w\($0.week) \($0.title)" })
         }
-        return Outcome(trade: trade, invested: invested, profitY1: y1, profitY3: y3, value: v, cash: e.state.cash, status: co.status.rawValue, staff: co.staff.count)
+        return Outcome(trade: trade, invested: invested, profitY1: y1, profitY3: y3, value: v, cash: e.state.cash, status: co.status.rawValue, staff: e.state.staff(of: co).count)
     }
 
     func testPrintWealthSpeedOfEveryTrade() throws {
@@ -156,8 +156,8 @@ extension BalanceProbeTests {
                     print("TRACE   std=\(bd.standardStaff.map { "\($0.role)x\($0.count)" }) ownerFTE=\(bd.ownerFTE) cap=\(Int(r.capacity)) parts=\(r.parts.map { "\($0.key) have=\($0.have) cap=\(Int($0.capacity.isFinite ? $0.capacity : -1))" })")
                 }
                 let b = co.activityHistory.last
-                print("TRACE month rev=\(Int((b?.revenue ?? 0)/1000))k profit=\(Int((b?.profit ?? 0)/1000))k wages/mo=\(Int(co.staff.reduce(0) { $0 + $1.monthlyWage }/1000))k")
-                print("TRACE w\(w) \(co.status.rawValue) staff=\(co.staff.map { $0.role }) cash=\(Int(e.state.cash/1000))k rev=\(Int(co.lastWeekRevenue/1000))k units=\(Int(co.lastWeekUnits)) cap=\(Int(lw["cap"].double)) D=\(Int(lw["D"].double)) aw=\(Int(co.awareness)) rep=\(Int(co.reputation)) q=\(Int(co.quality)) sat=\(Int(co.num("sat")))")
+                print("TRACE month rev=\(Int((b?.revenue ?? 0)/1000))k profit=\(Int((b?.profit ?? 0)/1000))k wages/mo=\(Int(e.state.staff(of: co).reduce(0) { $0 + $1.monthlyWage }/1000))k")
+                print("TRACE w\(w) \(co.status.rawValue) staff=\(e.state.staff(of: co).map { $0.role }) cash=\(Int(e.state.cash/1000))k rev=\(Int(co.lastWeekRevenue/1000))k units=\(Int(co.lastWeekUnits)) cap=\(Int(lw["cap"].double)) D=\(Int(lw["D"].double)) aw=\(Int(co.awareness)) rep=\(Int(co.reputation)) q=\(Int(co.quality)) sat=\(Int(co.num("sat")))")
                 if co.status == .setup { print("TRACE   checklist:", e.openingChecklist(companyID: id).filter { !$0.isDone }.map { "\($0.title): \($0.detail)" }) }
             }
         }
@@ -244,7 +244,7 @@ final class BalanceGuardTests: XCTestCase {
         for _ in 0..<(6 * 7) { e.nextDay() }
         let co = try XCTUnwrap(e.state.company(id))
         XCTAssertGreaterThan(co.lastWeekUnits, 0)
-        XCTAssertFalse(co.staff.isEmpty)
+        XCTAssertFalse(e.state.staff(of: co).isEmpty)
     }
 }
 

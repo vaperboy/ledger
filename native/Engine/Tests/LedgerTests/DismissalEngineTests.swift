@@ -22,7 +22,7 @@ final class DismissalEngineTests: XCTestCase {
             var m = StaffMember(raw: [:])
             m.id = s.makeID(); m.role = "waiter"; m.monthlyWage = wage; m.hiredWeek = s.week - Int(years * 52)
             if warnings > 0 { m.set("warn", warnings) }
-            s.companies[i].staff.append(m)
+            s[staffAt: i].append(m)
             sid = m.id
         }
         return sid
@@ -38,7 +38,7 @@ final class DismissalEngineTests: XCTestCase {
             let sid = addStaff(&e, id, years: 5)
             let quote = try XCTUnwrap(Dismissal.quote(e.state, companyID: id, staffID: sid, reason: way == .profile ? nil : .redundancy, data: e.data))
             XCTAssertGreaterThan(quote.severance, 0, "\(way)")
-            e.update { s, _, _ in let i = s.companyIndex(id)!; s.companies[i].staff = s.companies[i].staff.filter { $0.id == sid } }
+            e.update { s, _, _ in let i = s.companyIndex(id)!; s[staffAt: i] = s[staffAt: i].filter { $0.id == sid } }
             let before = cash(e, id)
             var extra = 0.0
             switch way {
@@ -48,7 +48,7 @@ final class DismissalEngineTests: XCTestCase {
             case .direct: e.update { s, d, _ in Dismissal.dismiss(&s, companyID: id, staffID: sid, reason: .redundancy, data: d) }
             }
             XCTAssertEqual(before - cash(e, id), quote.total + extra, accuracy: 2, "\(way): cash change equals the quote")
-            XCTAssertNil(e.state.company(id)?.staff.first { $0.id == sid })
+            XCTAssertNil(e.state.staff(ofBusiness: id).first { $0.id == sid })
             XCTAssertTrue(Ledger.gaps(e.state).isEmpty, "\(way)")
         }
     }
@@ -59,7 +59,7 @@ final class DismissalEngineTests: XCTestCase {
         XCTAssertEqual(e.hireManager(personID: cands[0].id, companyID: id, monthlyWage: cands[0].askingMonthlyWage * 1.2), .ok)
         e.update { s, _, _ in s.companies[s.companyIndex(id)!].set("mgrW0", s.week - 300) }
         let co = try XCTUnwrap(e.state.company(id))
-        let q = Dismissal.quote(World(state: e.state, data: e.data), co, monthlyWage: co.managerMonthlyWage, tenureWeeks: 300, reason: .redundancy)
+        let q = Dismissal.quote(World(state: e.state, data: e.data), co, monthlyWage: e.state.managerWage(ofBusiness: co.id), tenureWeeks: 300, reason: .redundancy)
         XCTAssertGreaterThan(q.severance, 0)
         let before = cash(e, id)
         XCTAssertEqual(e.dismissManager(companyID: id), q.total, accuracy: 1)
@@ -116,7 +116,7 @@ final class DismissalEngineTests: XCTestCase {
                 var m = StaffMember(raw: [:])
                 m.id = pid; m.role = "waiter"; m.monthlyWage = 300_000; m.hiredWeek = s.week - 260
                 if warn > 0 { m.set("warn", warn) }
-                s.companies[i].staff.append(m)
+                s[staffAt: i].append(m)
             }
         }
         let a = try XCTUnwrap(StaffProfile.profile(e.state, companyID: id, staffID: warned, data: e.data))

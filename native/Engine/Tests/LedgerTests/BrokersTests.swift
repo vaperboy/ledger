@@ -192,7 +192,7 @@ final class BrokersTests: XCTestCase {
                          e.state.cash, sum.placed, sum.cancelled, sum.declined, sum.inForce, sum.bookValue, sum.recurringYearly, sum.pendingCommission, sum.clawedBack))
             let lw = co.value("lastW")
             print(String(format: "BROKERS %@ last week: demand %.1f capacity %.1f units %.1f revenue %.0f; staff %d; weekly fixed costs calibrated %.0f", trade, lw["D"].double, lw["cap"].double, lw["units"].double, lw["rev"].double,
-                         co.staff.count, e.data.catalog[trade]?.weeklyFixedCosts ?? 0))
+                         e.state.staff(of: co).count, e.data.catalog[trade]?.weeklyFixedCosts ?? 0))
             XCTAssertTrue(co.status == .open, "\(trade) survives: \(co.status)")
             XCTAssertGreaterThan(sum.placed, 100, "\(trade) placed business")
             XCTAssertGreaterThan(sum.commissionEarned, 0)

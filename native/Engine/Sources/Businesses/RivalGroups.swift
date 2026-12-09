@@ -371,10 +371,10 @@ public enum RivalGroups {
                   let n = s.people[s.companies[ci].managerID ?? 0] else { return false }
             let co = s.companies[ci]
             let cur = World(state: s, data: data).currency(co)
-            let offer = cur.roundedStep((co.managerMonthlyWage > 0 ? co.managerMonthlyWage : n.askingMonthlyWage) * (1.18 + h.next() * 0.17), about: 500)
+            let offer = cur.roundedStep((s.managerWage(ofBusiness: co.id) > 0 ? s.managerWage(ofBusiness: co.id) : n.askingMonthlyWage) * (1.18 + h.next() * 0.17), about: 500)
             logMove(&g, week: week, "Tried to hire \(n.name) from \(co.name)"); save()
             s.addMessage(kind: "ask", from: n.name, title: "\(name) wants to hire your manager",
-                         body: "\(n.name), who runs \(co.name), has an offer from \(name): \(cur.display(offer)) a month, against \(cur.display(co.managerMonthlyWage)) now. \(n.name.split(separator: " ").first.map(String.init) ?? n.name) likes it here, but the money is good.",
+                         body: "\(n.name), who runs \(co.name), has an offer from \(name): \(cur.display(offer)) a month, against \(cur.display(s.managerWage(ofBusiness: co.id))) now. \(n.name.split(separator: " ").first.map(String.init) ?? n.name) likes it here, but the money is good.",
                          companyID: co.id, tone: "bad", status: "open",
                          options: [.option("Match it", "Pay \(cur.display(offer)) a month from now on."),
                                    .option("A retention bonus", "Three months' pay now. Most stay for at least a year; some still go."),
@@ -392,12 +392,12 @@ public enum RivalGroups {
         let gid = d["g"].string
         switch idx {
         case 0:
-            s.companies[ci].managerMonthlyWage = d["offer"].double
+            s.setManagerWage(d["offer"].double, ofBusiness: s.companies[ci].id)
             n.set("ret27", Double(s.week + 78)); s.people[mid] = n
             s.companies[ci].set(CompanyKey.mood, min(100, ManagerModel.mood(co) + 6))
             s.note("\(n.name) stays at \(co.name) on the new pay.", tone: "good", companyID: co.id)
         case 1:
-            Payments.companyPays(&s, companyID: co.id, amount: co.managerMonthlyWage * 3, category: "wages", label: "Retention bonus for \(n.name)")
+            Payments.companyPays(&s, companyID: co.id, amount: s.managerWage(ofBusiness: co.id) * 3, category: "wages", label: "Retention bonus for \(n.name)")
             if s.random.chance(0.72) {
                 n.set("ret27", Double(s.week + 52)); s.people[mid] = n
                 s.note("\(n.name) takes the bonus and stays.", tone: "good", companyID: co.id)

@@ -18,7 +18,7 @@ public enum StrategicDecisions {
             return EventEngine.context(for: c, state: s, data: data, country: k).wk
         }
         func yr(_ s: GameState) -> Double { wk(s) * 52 }
-        func payroll(_ s: GameState) -> Double { s.companies[i].staff.reduce(0) { $0 + $1.monthlyWage } }
+        func payroll(_ s: GameState) -> Double { s[staffAt: i].reduce(0) { $0 + $1.monthlyWage } }
         func kc(_ v: Double) -> Double { cur.scaledPrice(v) }
     }
     typealias Run = (inout GameState, X) -> Void
@@ -62,17 +62,17 @@ public enum StrategicDecisions {
         s.companies[i].set(CompanyKey.mood, clamp(m + d, 0, 100))
     }
     static func raiseAll(_ s: inout GameState, _ i: Int, _ f: Double) {
-        var st = s.companies[i].staff
+        var st = s[staffAt: i]
         for k in st.indices { st[k].monthlyWage = jsRound(st[k].monthlyWage * f) }
-        s.companies[i].staff = st
+        s[staffAt: i] = st
     }
     static func removeStaff(_ s: inout GameState, _ i: Int, id: Int) {
         guard !s.companies[i].value(CompanyKey.flags)["noquit"].bool else { return }
-        s.companies[i].staff = s.companies[i].staff.filter { $0.id != id }
+        s[staffAt: i] = s[staffAt: i].filter { $0.id != id }
         if var p = s.people[id] { p.employerID = 0; s.people[id] = p }
     }
     static func bestPaid(_ s: GameState, _ i: Int, _ n: Int) -> [StaffMember] {
-        Array(s.companies[i].staff.sorted { $0.monthlyWage > $1.monthlyWage }.prefix(n))
+        Array(s[staffAt: i].sorted { $0.monthlyWage > $1.monthlyWage }.prefix(n))
     }
     static func trade(_ x: X, _ s: GameState) -> Trade? { x.data.catalog[s.companies[x.i].type] }
     static func ebit12(_ co: Company, _ s: GameState) -> Double { CompanyFigures.yearlyProfitEstimate(co, currentWeek: s.week) }
@@ -80,7 +80,7 @@ public enum StrategicDecisions {
     static func hasGoods(_ bd: Trade) -> Bool { bd.costOfSales > 0.08 }
 
     static func stage(_ s: GameState, _ co: Company, _ data: GameData, _ fc: FinanceContext) -> String {
-        let n = co.staff.count, age = s.week - (co.openedWeek ?? co.foundedWeek)
+        let n = s.staff(of: co).count, age = s.week - (co.openedWeek ?? co.foundedWeek)
         if age < 52 || (n <= 3 && co.managerID == nil) { return "start" }
         let k = fc.country(of: co, s)
         let wk = EventEngine.context(for: co, state: s, data: data, country: k).wk
@@ -140,7 +140,7 @@ public enum StrategicDecisions {
                         Opt(label: "Keep going", detail: "No cost now. Slower service, more mistakes.") { s, x in
                             cap(&s, x, 0.9, 8); rep(&s, x, -2); s.companies[x.i].ownerSkill = max(0, s.companies[x.i].ownerSkill - 1) }]))
         L.append(Def(id: "s_quit", cls: "strat", stages: ["start", "grow"], w: 2, def: 2,
-                     cond: { _, co, _ in co.staff.count >= 2 },
+                     cond: { s, co, _ in s.staff(of: co).count >= 2 },
                      make: { s, i, _, _ in
                          guard let m = bestPaid(s, i, 1).first, let p = s.people[m.id] else { return nil }
                          return .object(["s": num(Double(m.id)), "n": .string(p.name), "r": .string(m.role)]) },
@@ -151,7 +151,7 @@ public enum StrategicDecisions {
                             pay(&s, x, x.kc(12000), "oth", "Recruiting"); removeStaff(&s, x.i, id: x.d["s"].int); cap(&s, x, 0.92, 3) },
                         Opt(label: "Promote someone from the team", detail: "A raise for them, and one person short.") { s, x in
                             removeStaff(&s, x.i, id: x.d["s"].int)
-                            if !s.companies[x.i].staff.isEmpty { var st = s.companies[x.i].staff; st[0].monthlyWage = jsRound(st[0].monthlyWage * 1.1); s.companies[x.i].staff = st }
+                            if !s[staffAt: x.i].isEmpty { var st = s[staffAt: x.i]; st[0].monthlyWage = jsRound(st[0].monthlyWage * 1.1); s[staffAt: x.i] = st }
                             cap(&s, x, 0.9, 6) },
                         Opt(label: "Run short-handed", detail: "Saves the wage. Slower and more tired staff.") { s, x in removeStaff(&s, x.i, id: x.d["s"].int); mood(&s, x.i, -5) }]))
         L.append(Def(id: "s_supprice", cls: "strat", stages: ["start", "grow", "est"], w: 3, def: 3,
@@ -204,14 +204,14 @@ public enum StrategicDecisions {
                      cond: { s, co, _ in co.managerID != nil && s.people[co.managerID!] != nil && s.week - co.foundedWeek > 40 },
                      make: { s, i, _, _ in
                          guard let id = s.companies[i].managerID, let p = s.people[id] else { return nil }
-                         return .object(["n": .string(p.name), "w": num(s.companies[i].managerMonthlyWage)]) },
+                         return .object(["n": .string(p.name), "w": num(s.managerWage(ofBusiness: s.companies[i].id))]) },
                      title: { _, d, _ in "\(d["n"].string) asks for a raise" },
                      body: { co, d, cur in "\(d["n"].string), who runs \(co.name), wants 12% more: \(cur.display(d["w"].double * 1.12)) a month. Good managers are hard to find." },
                      opts: [
-                        Opt(label: "Approve it", detail: "") { s, x in s.companies[x.i].managerMonthlyWage = jsRound(s.companies[x.i].managerMonthlyWage * 1.12); mood(&s, x.i, 6) },
+                        Opt(label: "Approve it", detail: "") { s, x in s.setManagerWage(jsRound(s.managerWage(ofBusiness: s.companies[x.i].id) * 1.12), ofBusiness: s.companies[x.i].id); mood(&s, x.i, 6) },
                         Opt(label: "Offer pay for results", detail: "5% more, plus a bonus if profit grows.") { s, x in
-                            s.companies[x.i].managerMonthlyWage = jsRound(s.companies[x.i].managerMonthlyWage * 1.05)
-                            s.companies[x.i].managerProfitBonus = max(s.companies[x.i].managerProfitBonus, 0.05); mood(&s, x.i, 2) },
+                            s.setManagerWage(jsRound(s.managerWage(ofBusiness: s.companies[x.i].id) * 1.05), ofBusiness: s.companies[x.i].id)
+                            s.setManagerProfitShare(max(s.managerProfitShare(ofBusiness: s.companies[x.i].id), 0.05), ofBusiness: s.companies[x.i].id); mood(&s, x.i, 2) },
                         Opt(label: "Refuse", detail: "They may look elsewhere.") { s, x in
                             mood(&s, x.i, -10)
                             if s.random.chance(0.3) { managerResigns(&s, x.i, "refused the raise") } }]))
@@ -235,7 +235,7 @@ public enum StrategicDecisions {
                      opts: [
                         Opt(label: "Fix the work and refund", detail: "Costs now, protects reviews.") { s, x in pay(&s, x, x.wk(s) * 0.4, "oth", "Corrective work and refunds"); rep(&s, x, 1) },
                         Opt(label: "Retrain the team", detail: "A week of lower output, better quality afterwards.") { s, x in
-                            cap(&s, x, 0.85, 1); pay(&s, x, Double(s.companies[x.i].staff.count) * x.kc(3000), "oth", "Training")
+                            cap(&s, x, 0.85, 1); pay(&s, x, Double(s[staffAt: x.i].count) * x.kc(3000), "oth", "Training")
                             s.companies[x.i].quality = min(100, s.companies[x.i].quality + 5) },
                         Opt(label: "Ignore it", detail: "No cost. Reviews will get worse.") { s, x in later(&s, 4, "g_quality_bad", x.i, .null) }]))
         L.append(Def(id: "g_loan", cls: "strat", stages: ["grow", "est"], w: 2, def: 2,
@@ -255,8 +255,8 @@ public enum StrategicDecisions {
                         Opt(label: "Take half", detail: "") { s, x in drawLoan(&s, x, (x.d["a"].double / 2000).rounded() * 1000) },
                         Opt(label: "No thanks", detail: "Grow from your own profits, or sell shares instead.") { _, _ in }]))
         L.append(Def(id: "g_teampoach", cls: "strat", stages: ["grow", "est"], w: 2, def: 2,
-                     cond: { _, co, _ in co.staff.count >= 5 },
-                     make: { s, i, _, _ in .object(["n": num(Double(min(3, s.companies[i].staff.count / 4 + 1)))]) },
+                     cond: { s, co, _ in s.staff(of: co).count >= 5 },
+                     make: { s, i, _, _ in .object(["n": num(Double(min(3, s[staffAt: i].count / 4 + 1)))]) },
                      title: { _, _, _ in "A competitor is hiring away your people" },
                      body: { co, d, _ in "\(Int(d["n"].double)) experienced people at \(co.name) have offers from a competitor." },
                      opts: [
@@ -287,16 +287,16 @@ public enum StrategicDecisions {
                      body: { _, d, _ in "\(d["n"].string) has accepted a job elsewhere and leaves at the end of the month." },
                      opts: [
                         Opt(label: "Promote from inside", detail: "Cheaper and knows the place, but untested.") { s, x in
-                            s.companies[x.i].managerMonthlyWage = jsRound(s.companies[x.i].managerMonthlyWage * 0.9); cap(&s, x, 0.95, 8); mood(&s, x.i, 2) },
+                            s.setManagerWage(jsRound(s.managerWage(ofBusiness: s.companies[x.i].id) * 0.9), ofBusiness: s.companies[x.i].id); cap(&s, x, 0.95, 8); mood(&s, x.i, 2) },
                         Opt(label: "Hire an outside executive", detail: "Expensive, experienced, needs time to settle.") { s, x in
-                            pay(&s, x, s.companies[x.i].managerMonthlyWage * 3, "oth", "Executive search")
-                            s.companies[x.i].managerMonthlyWage = jsRound(s.companies[x.i].managerMonthlyWage * 1.2); cap(&s, x, 0.95, 4) },
+                            pay(&s, x, s.managerWage(ofBusiness: s.companies[x.i].id) * 3, "oth", "Executive search")
+                            s.setManagerWage(jsRound(s.managerWage(ofBusiness: s.companies[x.i].id) * 1.2), ofBusiness: s.companies[x.i].id); cap(&s, x, 0.95, 4) },
                         Opt(label: "Run it yourself for now", detail: "Your hours, your time.") { s, x in
                             if let id = s.companies[x.i].managerID, var p = s.people[id] { p.employerID = 0; s.people[id] = p }
-                            s.companies[x.i].managerID = nil; s.companies[x.i].managerMonthlyWage = 0; s.companies[x.i].ownerHours = 45 }]))
+                            s.clearManager(ofBusiness: s.companies[x.i].id); s.companies[x.i].ownerHours = 45 }]))
         L.append(Def(id: "e_automation", cls: "strat", stages: ["est", "grow"], w: 2, def: 2,
-                     cond: { _, co, data in ["prod", "retail", "logi"].contains(data.catalog[co.type]?.family ?? "") && co.staff.count >= 6 },
-                     make: { s, i, _, _ in .object(["c": num(r1000(s.companies[i].staff.reduce(0) { $0 + $1.monthlyWage } * 10))]) },
+                     cond: { s, co, data in ["prod", "retail", "logi"].contains(data.catalog[co.type]?.family ?? "") && s.staff(of: co).count >= 6 },
+                     make: { s, i, _, _ in .object(["c": num(r1000(s[staffAt: i].reduce(0) { $0 + $1.monthlyWage } * 10))]) },
                      title: { co, _, _ in "Automation could cut costs at \(co.name)" },
                      body: { _, d, cur in "New equipment for about \(cur.display(d["c"].double)) would do the work of two people and speed things up. Training takes a month." },
                      opts: [
@@ -347,7 +347,7 @@ public enum StrategicDecisions {
                         Opt(label: "Say nothing", detail: "It may blow over. Or not.") { s, x in
                             if s.random.chance(0.5) { rep(&s, x, -1) } else { rep(&s, x, -8); dem(&s, x, 0.9, 12) } }]))
         L.append(Def(id: "e_wages", cls: "strat", stages: ["est", "grow"], w: 2, def: 1,
-                     cond: { _, co, _ in co.staff.count >= 8 },
+                     cond: { s, co, _ in s.staff(of: co).count >= 8 },
                      title: { co, _, _ in "Wage talks at \(co.name)" },
                      body: { _, _, _ in "The staff want 6% more and a better pension." },
                      opts: [
@@ -371,7 +371,7 @@ public enum StrategicDecisions {
                                 _ = CompanySale.complete(&s, companyIndex: w, buyer: "Quick buyer", price: jsRound(v * 0.6), data: x.data, context: x.fc)
                             } },
                         Opt(label: "New management where there is a manager", detail: "") { s, x in
-                            for id in x.d["L"].array.map({ $0.int }) { if let k = s.companyIndex(id), s.companies[k].managerID != nil { s.companies[k].managerMonthlyWage = jsRound(s.companies[k].managerMonthlyWage * 1.15); cap(&s, X(i: k, d: .null, data: x.data, fc: x.fc, cur: x.cur), 0.95, 4) } } },
+                            for id in x.d["L"].array.map({ $0.int }) { if let k = s.companyIndex(id), s.companies[k].managerID != nil { s.setManagerWage(jsRound(s.managerWage(ofBusiness: s.companies[k].id) * 1.15), ofBusiness: s.companies[k].id); cap(&s, X(i: k, d: .null, data: x.data, fc: x.fc, cur: x.cur), 0.95, 4) } } },
                         Opt(label: "Keep funding them", detail: "They may support the rest of the group.") { _, _ in }]))
         L.append(Def(id: "t_downgrade", cls: "crisis", w: 2, tone: "bad", global: true,
                      make: { s, _, data, fc in
@@ -458,7 +458,7 @@ public enum StrategicDecisions {
         guard let id = s.companies[i].managerID else { return }
         let name = s.people[id]?.name ?? "The manager"
         if var p = s.people[id] { p.employerID = 0; s.people[id] = p }
-        s.companies[i].managerID = nil; s.companies[i].managerMonthlyWage = 0; s.companies[i].ownerHours = 45
+        s.clearManager(ofBusiness: s.companies[i].id); s.companies[i].ownerHours = 45
         s.addMessage(from: name, title: "\(name) resigns from \(s.companies[i].name)", body: "I \(why), so I am taking another job.", companyID: s.companies[i].id, tone: "bad")
     }
 
@@ -492,13 +492,13 @@ public enum StrategicDecisions {
         func choice(_ id: String, w: Double = 2, def: Int, cond: @escaping (GameState, Company, GameData) -> Bool, make: ((inout GameState, Int, GameData, FinanceContext) -> JSONValue?)? = nil, title: @escaping Txt, body: @escaping Txt, opts: [Opt], from: String? = nil) {
             L.append(Def(id: "c_\(id)", cls: "cty", cc: CountryEvents.country(ofDecision: id), w: w, from: from, def: def, cond: cond, make: make, title: title, body: body, opts: opts))
         }
-        choice("NO_wage", def: 2, cond: { _, co, _ in co.staff.count >= 4 }, title: { co, _, _ in "A tight labour market squeezes \(co.name)" },
+        choice("NO_wage", def: 2, cond: { s, co, _ in s.staff(of: co).count >= 4 }, title: { co, _, _ in "A tight labour market squeezes \(co.name)" },
                body: { _, _, _ in "Norwegian employers compete hard for people. Your staff hear about better offers every week." },
                opts: [Opt(label: "Raise pay 4%", detail: "") { s, x in raiseAll(&s, x.i, 1.04); mood(&s, x.i, 5) },
                       Opt(label: "Invest in productivity", detail: "Better tools so fewer people do more.") { s, x in pay(&s, x, x.payroll(s) * 1.5, nil, "Productivity tools"); cap(&s, x, 1.06, 52) },
                       Opt(label: "Hire less and accept vacancies", detail: "Slower growth.") { s, x in
                           mood(&s, x.i, -6)
-                          if s.random.chance(0.3), s.companies[x.i].staff.count > 1, let last = s.companies[x.i].staff.last { removeStaff(&s, x.i, id: last.id) } }])
+                          if s.random.chance(0.3), s[staffAt: x.i].count > 1, let last = s[staffAt: x.i].last { removeStaff(&s, x.i, id: last.id) } }])
         choice("LT_eu", def: 2, cond: { _, _, _ in true }, title: { co, _, _ in "EU money for modernising \(co.name)" },
                body: { _, _, _ in "An EU programme co-finances new equipment and technology. Applying takes work and there is no guarantee." },
                opts: [Opt(label: "Apply", detail: "Paperwork costs now; about half of applicants get support.") { s, x in pay(&s, x, x.kc(8000), "oth", "EU application"); later(&s, 10, "c_LT_eu_res", x.i, .null) },
@@ -519,7 +519,7 @@ public enum StrategicDecisions {
                opts: [Opt(label: "Negotiate", detail: "You may get 8%.") { s, x in cost(&s, x, s.random.chance(0.6) ? 1.02 : 1.05, 260) },
                       Opt(label: "Move somewhere cheaper", detail: "A month of disruption, and some regulars lose track of you.") { s, x in cap(&s, x, 0.75, 3); dem(&s, x, 0.95, 26) },
                       Opt(label: "Accept", detail: "The location is worth it.") { s, x in cost(&s, x, 1.05, 260) }])
-        choice("US_fed", def: 2, cond: { _, co, data in (data.catalog[co.type]?.businessShare ?? 0) > 0.2 && co.staff.count >= 5 }, title: { co, _, _ in "A federal contract that fits \(co.name)" },
+        choice("US_fed", def: 2, cond: { s, co, data in (data.catalog[co.type]?.businessShare ?? 0) > 0.2 && s.staff(of: co).count >= 5 }, title: { co, _, _ in "A federal contract that fits \(co.name)" },
                body: { _, _, _ in "Steady work for years, with heavy compliance requirements." },
                opts: [Opt(label: "Bid", detail: "") { s, x in
                           pay(&s, x, x.kc(20000), "oth", "Federal bid")
@@ -541,7 +541,7 @@ public enum StrategicDecisions {
                opts: [Opt(label: "Consolidate deliveries", detail: "Fewer, bigger loads; sometimes slower.") { s, x in cost(&s, x, 1.01, 26); dem(&s, x, 0.98, 13) },
                       Opt(label: "Buy more locally", detail: "") { s, x in cost(&s, x, 1.015, 26) },
                       Opt(label: "Raise prices", detail: "") { s, x in cost(&s, x, 1.03, 26); dem(&s, x, 0.97, 26) }])
-        choice("SE_wage", def: 0, cond: { _, co, _ in co.staff.count >= 5 }, title: { _, _, _ in "Industry-wide wage talks in Sweden" },
+        choice("SE_wage", def: 0, cond: { s, co, _ in s.staff(of: co).count >= 5 }, title: { _, _, _ in "Industry-wide wage talks in Sweden" },
                body: { _, _, _ in "The unions and employers negotiate a new collective agreement. Labour costs will rise; how much is uncertain." },
                opts: [Opt(label: "Plan for a 4% rise", detail: "") { s, x in raiseAll(&s, x.i, 1.04) },
                       Opt(label: "Plan productivity gains", detail: "Training and tools, then a smaller rise.") { s, x in pay(&s, x, x.payroll(s) * 0.8, "oth", "Training"); raiseAll(&s, x.i, 1.025) },
@@ -583,8 +583,8 @@ public enum StrategicDecisions {
         case "e_auto_done":
             let n = max(1, d["n"].int)
             for _ in 0..<n {
-                let pool = s.companies[k].staff.filter { ["fworker", "helper", "cashier", "operator", "labour"].contains($0.role) }.sorted { $0.monthlyWage < $1.monthlyWage }
-                if let w = pool.first, s.companies[k].staff.count > 2 { removeStaff(&s, k, id: w.id) }
+                let pool = s[staffAt: k].filter { ["fworker", "helper", "cashier", "operator", "labour"].contains($0.role) }.sorted { $0.monthlyWage < $1.monthlyWage }
+                if let w = pool.first, s[staffAt: k].count > 2 { removeStaff(&s, k, id: w.id) }
             }
             cap(&s, x, 1 + 0.06 * Double(n), 260)
             s.note("The new equipment at \(name) is running.", tone: "good", companyID: companyID)

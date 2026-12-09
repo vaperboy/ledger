@@ -24,7 +24,7 @@ final class RoleTuningTests: XCTestCase {
                 s.companies[i].set("mkt", mkt)
             }
         }
-        guard id != 0, e.state.company(id)?.staff.isEmpty == false else { throw SetupFailure("no company") }
+        guard id != 0, e.state.staff(ofBusiness: id).isEmpty == false else { throw SetupFailure("no company") }
         return (e, id)
     }
 
@@ -34,8 +34,8 @@ final class RoleTuningTests: XCTestCase {
             guard let (base, id) = try? settled(seed, trade: trade, size: size) else { continue }
             var with = base, without = base
             with.update { s, _, _ in
-                guard let i = s.companyIndex(id), let k = s.companies[i].staff.indices.first else { return }
-                var st = s.companies[i].staff; st[k].set("duty", role); s.companies[i].staff = st
+                guard let i = s.companyIndex(id), let k = s[staffAt: i].indices.first else { return }
+                var st = s[staffAt: i]; st[k].set("duty", role); s[staffAt: i] = st
             }
             for _ in 0..<(7 * weeks) { with.nextDay(); without.nextDay() }
             v += with.state.cash - without.state.cash
