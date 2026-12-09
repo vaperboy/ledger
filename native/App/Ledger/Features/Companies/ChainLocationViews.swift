@@ -55,11 +55,6 @@ struct ChainHeadOffice: View {
                     Spacer(minLength: 0)
                     if let health = locations?.chainHealth { MBStatusPill(text: health.title, state: ChainHealthState.of(health)) }
                 }
-                HStack(alignment: .top, spacing: MB.Space.l) {
-                    post("CEO", h.ceoName, headID: head.id)
-                    post("Chain manager", h.chainManagerName, headID: head.id)
-                    Spacer(minLength: 0)
-                }
                 VStack(alignment: .leading, spacing: 0) {
                     ForEach(h.services) { sv in
                         MBRow(title: sv.title, subtitle: sv.detail) {
@@ -73,28 +68,6 @@ struct ChainHeadOffice: View {
         }
     }
 
-    @ViewBuilder private func post(_ title: String, _ name: String?, headID: Int) -> some View {
-        if let name {
-            VStack(spacing: MB.Space.xs) {
-                MBPortrait(face: nil, name: name, mood: nil, size: .s, label: name, ring: .none)
-                Text(title).mbText(.micro, color: MB.inkSoft)
-            }
-            .accessibilityElement(children: .combine)
-        } else {
-            Button { store.push(.hire(headID)) } label: {
-                VStack(spacing: MB.Space.xs) {
-                    Circle()
-                        .strokeBorder(MB.brass, style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
-                        .frame(width: 36, height: 36)
-                        .overlay { MBIconView(.plus, size: 14, color: MB.brass) }
-                    Text("Hire").mbText(.micro, color: MB.brass)
-                    Text(title).mbText(.micro, color: MB.inkSoft)
-                }
-            }
-            .buttonStyle(MBPressStyle())
-            .accessibilityLabel("Hire a \(title.lowercased())")
-        }
-    }
 }
 
 struct ChainLocationCard: View {
