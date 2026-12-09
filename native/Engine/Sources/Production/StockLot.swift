@@ -8,6 +8,15 @@ public struct StockLot: Codable, Sendable, Equatable {
     public var owner: OwnerRef
     public var receivedWeek: Int
 
+    public init(id: Int, good: GoodID, quantity: Double, unitCost: Double, owner: OwnerRef, receivedWeek: Int) {
+        self.id = id
+        self.good = good
+        self.quantity = quantity
+        self.unitCost = unitCost
+        self.owner = owner
+        self.receivedWeek = receivedWeek
+    }
+
     public var assetRef: AssetRef { AssetRef(kind: .stockLot, id: id) }
     public var value: Double { quantity * unitCost }
 }
@@ -16,6 +25,12 @@ public struct StockMovement: Codable, Sendable, Equatable {
     public var good: GoodID
     public var quantity: Double
     public var unitCost: Double
+
+    public init(good: GoodID, quantity: Double, unitCost: Double) {
+        self.good = good
+        self.quantity = quantity
+        self.unitCost = unitCost
+    }
 
     public var value: Double { quantity * unitCost }
 }

@@ -82,6 +82,7 @@ public struct GameEngine: Sendable {
             state.loans.append(l)
         }
         state.economy.set("rate0", state.economy.policyRate)
+        state.ensureDistricts(country: country.code, city: state.player.cityID)
         state.rest["gameID"] = .string("g\(seed)")
         PlayerGoals.startLadder(&state)
         Markets.initialize(&state, country: country)
@@ -290,6 +291,7 @@ public struct GameEngine: Sendable {
             MarketEvents.weekly(&state, data: data)
             Marketplace.weekly(&state)
             PlayerInventory.weekly(&state)
+            BuildWeek.run(&state, data: data)
         case 1:
             WorldWeek.competitors(&state, data: data)
             FootballModel.leaguesWeek(&state, data: data)
@@ -340,6 +342,7 @@ public struct GameEngine: Sendable {
         state.transient.simulatingWeek = true
         defer { state.transient.simulatingWeek = false }
         MiscWeekly.monthly(&state, data: data, context: context)
+        BuildWeek.monthly(&state, data: data)
         MonthEnd.closeMonth(&state, data: data, context: context)
         if GameCalendar.isYearEnd(week: state.week, day: state.day) { MonthEnd.closeYear(&state, data: data, context: context) }
         ManagerTargets.weekly(&state, data: data)

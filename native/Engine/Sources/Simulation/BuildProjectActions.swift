@@ -1,0 +1,112 @@
+import Foundation
+import GameCore
+import Finance
+import Property
+
+extension BuildRules {
+    func startBuild(_ s: inout GameState, plotRef: AssetRef, kind: BuildingKind, floors: Int, luxury: Int, mode: ConstructionMode) -> Result<Int, BuildRefusal> {
+        guard let plot = s.plot(plotRef) else { return .failure(.plotNotOwned) }
+        guard s.buildProject(onPlot: plot) == nil else { return .failure(.plotBusy) }
+        guard plot.fits(kind, tuning: property) else { return .failure(.plotTooSmall) }
+        guard property.spec(for: kind).allows(floors: floors), (1...3).contains(luxury) else { return .failure(.wrongFloors) }
+        let intended = s.intendedKind(ofPlot: plotRef) ?? kind
+        guard property.spec(for: kind).landPriceFactor <= property.spec(for: intended).landPriceFactor else { return .failure(.landTypeMismatch) }
+        guard let project = ConstructionCompletion.newProject(id: s.makeID(), owner: s.playerOwner, plot: plot, kind: kind, floors: floors, luxury: luxury, mode: mode, tuning: property) else { return .failure(.notAllowedHere) }
+        return begin(&s, project: project)
+    }
+
+    func upgradeBuilding(_ s: inout GameState, buildingRef: AssetRef, scope: ConstructionScope, luxury: Int?, mode: ConstructionMode) -> Result<Int, BuildRefusal> {
+        guard let building = s.building(buildingRef) else { return .failure(.buildingNotOwned) }
+        guard s.buildProject(upgrading: building.id) == nil else { return .failure(.projectBusy) }
+        let target = luxury ?? building.luxury
+        guard let project = ConstructionCompletion.upgradeProject(id: s.makeID(), for: building, scope: scope, luxury: target, mode: mode, tuning: property) else { return .failure(.notAllowedHere) }
+        return begin(&s, project: project)
+    }
+
+    private func begin(_ s: inout GameState, project: ConstructionProject) -> Result<Int, BuildRefusal> {
+        let (started, effects) = ConstructionRules.start(project)
+        guard s.cash >= BuildEffects.upfrontCost(effects) else { return .failure(.notEnoughCash) }
+        BuildEffects.apply(effects, to: &s, name: BuildProjectNames.name(started))
+        s.save(BuildProjectRecord(project: started, crewIDs: []))
+        return .success(started.id)
+    }
+
+    func assignBuildCrew(_ s: inout GameState, projectID: Int, personIDs: [Int]) -> Result<Void, BuildRefusal> {
+        guard var record = s.buildProject(projectID) else { return .failure(.projectNotFound) }
+        let taken = s.crewIDsInUse(except: projectID)
+        for id in personIDs {
+            guard s.builder(personID: id) != nil else { return .failure(.notABuilder) }
+            guard !taken.contains(id) else { return .failure(.crewTaken) }
+        }
+        record.crewIDs = Array(Set(personIDs)).sorted()
+        s.save(record)
+        return .success(())
+    }
+}
+
+enum BuildProjectNames {
+    static func name(_ project: ConstructionProject) -> String {
+        let kind = project.kind.rawValue
+        switch project.scope {
+        case .newBuilding: return "the new \(kind) in \(project.plot.district)"
+        default: return "the \(kind) upgrade in \(project.plot.district)"
+        }
+    }
+}
+
+public extension GameEngine {
+    @discardableResult
+    mutating func startBuild(plot: AssetRef, kind: BuildingKind, floors: Int, luxury: Int = 1, mode: ConstructionMode) -> Result<Int, BuildRefusal> {
+        let rules = BuildRules(state: state, data: data)
+        return holdingBigPurchaseDuringGrace(refused: .failure(.graceHold)) { engine in
+            var result: Result<Int, BuildRefusal> = .failure(.plotNotOwned)
+            engine.update { s, _, _ in result = rules.startBuild(&s, plotRef: plot, kind: kind, floors: floors, luxury: luxury, mode: mode) }
+            return result
+        }
+    }
+
+    @discardableResult
+    mutating func upgradeBuilding(_ building: AssetRef, scope: ConstructionScope, luxury: Int? = nil, mode: ConstructionMode) -> Result<Int, BuildRefusal> {
+        let rules = BuildRules(state: state, data: data)
+        return holdingBigPurchaseDuringGrace(refused: .failure(.graceHold)) { engine in
+            var result: Result<Int, BuildRefusal> = .failure(.buildingNotOwned)
+            engine.update { s, _, _ in result = rules.upgradeBuilding(&s, buildingRef: building, scope: scope, luxury: luxury, mode: mode) }
+            return result
+        }
+    }
+
+    @discardableResult
+    mutating func assignBuildCrew(projectID: Int, personIDs: [Int]) -> Result<Void, BuildRefusal> {
+        let rules = BuildRules(state: state, data: data)
+        var result: Result<Void, BuildRefusal> = .failure(.projectNotFound)
+        update { s, _, _ in result = rules.assignBuildCrew(&s, projectID: projectID, personIDs: personIDs) }
+        return result
+    }
+
+    @discardableResult
+    mutating func hireBuilder(name: String, monthlyWage: Double? = nil) -> Int {
+        let rules = BuildRules(state: state, data: data)
+        var id = 0
+        update { s, _, _ in
+            id = s.makeID()
+            let wage = monthlyWage ?? rules.property.crewWeeklyWage * 52 / 12
+            s.hireBuilder(personID: id, name: name, monthlyWage: wage)
+        }
+        return id
+    }
+
+    @discardableResult
+    mutating func dismissBuilder(personID: Int) -> Bool {
+        var done = false
+        update { s, _, _ in
+            done = s.dismissBuilder(personID: personID)
+            if done {
+                for var record in s.buildProjects where record.crewIDs.contains(personID) {
+                    record.crewIDs.removeAll { $0 == personID }
+                    s.save(record)
+                }
+            }
+        }
+        return done
+    }
+}

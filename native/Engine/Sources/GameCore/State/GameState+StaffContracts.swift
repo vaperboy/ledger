@@ -2,7 +2,7 @@ import Foundation
 
 extension GameState {
     private func contracts(ofBusiness businessID: Int?) -> [HoldingRecord] {
-        guard let businessID else { return holdings.records.filter { $0.ref.kind == .employmentContract && $0.owner == playerOwner && $0.usedBy == nil } }
+        guard let businessID else { return holdings.records.filter { $0.ref.kind == .employmentContract && $0.owner == playerOwner && $0.usedBy == nil && !member($0).isBuilder } }
         return holdings.used(by: businessID, kind: .employmentContract).filter { $0.owner == playerOwner }
     }
 
@@ -134,5 +134,41 @@ extension GameState {
 
     public mutating func moveHeadOfficeStaff(toBusiness businessID: Int) {
         for r in contracts(ofBusiness: nil) { try? holdings.assign(r.ref, toBusiness: businessID) }
+    }
+}
+
+extension GameState {
+    public func builderCrew() -> [StaffMember] {
+        holdings.records
+            .filter { $0.ref.kind == .employmentContract && $0.owner == playerOwner && $0.usedBy == nil }
+            .map { StaffMember(raw: $0.detail) }
+            .filter(\.isBuilder)
+            .sorted { $0.id < $1.id }
+    }
+
+    public func builder(personID: Int) -> StaffMember? {
+        builderCrew().first { $0.id == personID }
+    }
+
+    public var builderWeeklyPay: Double {
+        builderCrew().reduce(0) { $0 + $1.monthlyWage * 12 / 52 }
+    }
+
+    @discardableResult
+    public mutating func hireBuilder(personID: Int, name: String, monthlyWage: Double) -> Bool {
+        let ref = AssetRef(kind: .employmentContract, id: personID)
+        guard !holdings.contains(ref) else { return false }
+        var m = StaffMember(raw: ["name": .string(name)])
+        m.id = personID
+        m.role = StaffMember.builderRole
+        m.monthlyWage = monthlyWage
+        m.hiredWeek = week
+        return (try? holdings.add(HoldingRecord(ref: ref, owner: playerOwner, usedBy: nil, detail: m.raw))) != nil
+    }
+
+    @discardableResult
+    public mutating func dismissBuilder(personID: Int) -> Bool {
+        guard builder(personID: personID) != nil else { return false }
+        return (try? holdings.remove(AssetRef(kind: .employmentContract, id: personID))) != nil
     }
 }
