@@ -27,6 +27,14 @@ create temp table cast_ids (k text primary key, id uuid);
 insert into cast_ids values ('seller', pg_temp.mk_player('Paula78')), ('buyer', pg_temp.mk_player('Kari Nord')), ('other', pg_temp.mk_player('Ola Berg'));
 create function pg_temp.id(k text) returns uuid language sql as $$ select id from cast_ids where k = $1 $$;
 
+insert into public.player_market_base_prices (country_code, subject, price)
+select c, s, p from (values ('NO'), ('DE'), ('FR'), ('US')) cc (c)
+cross join (values ('good:flour', 10), ('good:bread', 3), ('good:milk', 3), ('good:salt', 2), ('model:eq.oven', 1500)) b (s, p)
+on conflict (country_code, subject) do update set price = excluded.price;
+insert into public.player_market_base_prices (country_code, subject, price)
+select 'FR', 'good:g' || g, 1 from generate_series(1, 60) g
+on conflict (country_code, subject) do update set price = excluded.price;
+
 do $$
 declare sid uuid := pg_temp.id('seller'); bid uuid := pg_temp.id('buyer'); l jsonb; lid uuid; r jsonb; r2 jsonb; req uuid := gen_random_uuid(); n numeric;
 begin
@@ -64,7 +72,7 @@ declare sid uuid := pg_temp.id('seller'); bid uuid := pg_temp.id('buyer'); l jso
 begin
   perform pg_temp.as_user(sid);
   perform pg_temp.as_user(bid);
-  if public.player_market_reference_price('NO', 'good:flour', 999) <> 999 then raise exception 'two trades should still use the base price'; end if;
+  if public.player_market_reference_price('NO', 'good:flour', 999) <> 10 then raise exception 'two trades should still use the base price'; end if;
   perform pg_temp.as_user(sid);
   l := public.player_market_create('goods', 'NO', 'flour', '[]', 100, 10, null, null, 10);
   lid := (l ->> 'id')::uuid;
@@ -80,8 +88,8 @@ begin
   perform public.player_market_create('goods', 'NO', 'flour', '[]', 5, 7, null, null, 10);
   perform public.player_market_create('goods', 'NO', 'flour', '[]', 5, 28, null, null, 10);
   perform pg_temp.expect_error(format('select public.player_market_create(%L, %L, %L, %L, 5, 28.01, null, null, 10)', 'goods', 'NO', 'flour', '[]'), 'outside_band');
-  if public.player_market_reference_price('SE', 'good:flour', 5) <> 5 then raise exception 'other countries keep their own price'; end if;
-  insert into public.player_market_base_prices values ('SE', 'good:flour', 8);
+  if public.player_market_reference_price('SE', 'good:flour', 5) <> 0.55 then raise exception 'other countries keep their own price'; end if;
+  update public.player_market_base_prices set price = 8 where country_code = 'SE' and subject = 'good:flour';
   if public.player_market_reference_price('SE', 'good:flour', 5) <> 8 then raise exception 'server base price should win over declared'; end if;
 end $$;
 
@@ -89,7 +97,7 @@ do $$
 declare sid uuid := pg_temp.id('seller'); bid uuid := pg_temp.id('buyer'); oid uuid := pg_temp.id('other'); l jsonb; lid uuid; r jsonb; req uuid := gen_random_uuid();
 begin
   perform pg_temp.as_user(sid);
-  l := public.player_market_create('equipmentOrVehicle', 'NO', null, '[{"kind":"equipment","id":5}]', 1, 2000, null, null, 2000);
+  l := public.player_market_create('equipmentOrVehicle', 'NO', 'eq.oven', '[{"kind":"equipment","id":5}]', 1, 2000, null, null, 2000);
   lid := (l ->> 'id')::uuid;
   perform pg_temp.as_user(bid);
   perform pg_temp.expect_error(format('select public.player_market_buy(%L, %L, 2)', lid, gen_random_uuid()), 'quantity_unavailable');

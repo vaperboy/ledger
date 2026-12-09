@@ -27,6 +27,14 @@ create temp table cast_ids (k text primary key, id uuid);
 insert into cast_ids values ('seller', pg_temp.mk_player('Paula78')), ('buyer', pg_temp.mk_player('Kari Nord')), ('other', pg_temp.mk_player('Ola Berg'));
 create function pg_temp.id(k text) returns uuid language sql as $$ select id from cast_ids where k = $1 $$;
 
+insert into public.player_market_base_prices (country_code, subject, price)
+select c, s, p from (values ('NO'), ('DE'), ('FR'), ('US')) cc (c)
+cross join (values ('good:flour', 10), ('good:bread', 3), ('good:milk', 3), ('good:salt', 2), ('model:eq.oven', 1500)) b (s, p)
+on conflict (country_code, subject) do update set price = excluded.price;
+insert into public.player_market_base_prices (country_code, subject, price)
+select 'FR', 'good:g' || g, 1 from generate_series(1, 60) g
+on conflict (country_code, subject) do update set price = excluded.price;
+
 do $$
 declare n int; f record;
 begin

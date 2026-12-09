@@ -27,6 +27,14 @@ create temp table cast_ids (k text primary key, id uuid);
 insert into cast_ids values ('seller', pg_temp.mk_player('Paula78')), ('buyer', pg_temp.mk_player('Kari Nord')), ('other', pg_temp.mk_player('Ola Berg'));
 create function pg_temp.id(k text) returns uuid language sql as $$ select id from cast_ids where k = $1 $$;
 
+insert into public.player_market_base_prices (country_code, subject, price)
+select c, s, p from (values ('NO'), ('DE'), ('FR'), ('US')) cc (c)
+cross join (values ('good:flour', 10), ('good:bread', 3), ('good:milk', 3), ('good:salt', 2), ('model:eq.oven', 1500)) b (s, p)
+on conflict (country_code, subject) do update set price = excluded.price;
+insert into public.player_market_base_prices (country_code, subject, price)
+select 'FR', 'good:g' || g, 1 from generate_series(1, 60) g
+on conflict (country_code, subject) do update set price = excluded.price;
+
 do $$
 declare l jsonb; l2 jsonb; lid uuid; req uuid := gen_random_uuid();
 begin
@@ -42,7 +50,7 @@ begin
   perform pg_temp.expect_error(format('select public.player_market_create(%L, %L, %L, %L, 5, 20.01, null, null, 10)', 'goods', 'NO', 'flour', '[]'), 'outside_band');
   perform public.player_market_create('goods', 'NO', 'flour', '[]', 5, 5, null, null, 10);
   perform public.player_market_create('goods', 'NO', 'flour', '[]', 5, 20, null, null, 10);
-  perform pg_temp.expect_error(format('select public.player_market_create(%L, %L, %L, %L, 5, 10, null, null, null)', 'goods', 'NO', 'sugar', '[]'), 'no_reference_price');
+  perform pg_temp.expect_error(format('select public.player_market_create(%L, %L, %L, %L, 5, 10, null, null, 10)', 'goods', 'NO', 'sugar', '[]'), 'no_reference_price');
   perform pg_temp.expect_error(format('select public.player_market_create(%L, %L, null, %L, 5, 10, null, null, 10)', 'goods', 'NO', '[]'), 'invalid_listing');
   perform pg_temp.expect_error(format('select public.player_market_create(%L, %L, %L, %L, 0, 10, null, null, 10)', 'goods', 'NO', 'flour', '[]'), 'invalid_quantity');
   perform pg_temp.expect_error(format('select public.player_market_create(%L, %L, %L, %L, 5, 0, null, null, 10)', 'goods', 'NO', 'flour', '[]'), 'invalid_price');
@@ -55,11 +63,11 @@ do $$
 declare l jsonb; sid uuid := pg_temp.id('seller');
 begin
   perform pg_temp.as_user(sid);
-  l := public.player_market_create('equipmentOrVehicle', 'NO', null, '[{"kind":"equipment","id":7},{"kind":"vehicle","id":8}]', 1, 1000, null, null, 1000);
-  perform pg_temp.expect_error(format('select public.player_market_create(%L, %L, null, %L, 1, 1000, null, null, 1000)', 'equipmentOrVehicle', 'NO', '[{"kind":"vehicle","id":8}]'), 'already_listed');
-  perform pg_temp.expect_error(format('select public.player_market_create(%L, %L, null, %L, 1, 1000, null, null, 1000)', 'equipmentOrVehicle', 'NO', '[{"kind":"building","id":8}]'), 'invalid_listing');
-  perform pg_temp.expect_error(format('select public.player_market_create(%L, %L, null, %L, 2, 1000, null, null, 1000)', 'equipmentOrVehicle', 'NO', '[{"kind":"equipment","id":9}]'), 'invalid_listing');
-  perform pg_temp.expect_error(format('select public.player_market_create(%L, %L, null, %L, 1, 1000, null, null, 1000)', 'equipmentOrVehicle', 'NO', '[]'), 'invalid_listing');
+  l := public.player_market_create('equipmentOrVehicle', 'NO', 'eq.oven', '[{"kind":"equipment","id":7},{"kind":"vehicle","id":8}]', 1, 3000, null, null, 3000);
+  perform pg_temp.expect_error(format('select public.player_market_create(%L, %L, ''eq.oven'', %L, 1, 1000, null, null, 1000)', 'equipmentOrVehicle', 'NO', '[{"kind":"vehicle","id":8}]'), 'already_listed');
+  perform pg_temp.expect_error(format('select public.player_market_create(%L, %L, ''eq.oven'', %L, 1, 1000, null, null, 1000)', 'equipmentOrVehicle', 'NO', '[{"kind":"building","id":8}]'), 'invalid_listing');
+  perform pg_temp.expect_error(format('select public.player_market_create(%L, %L, ''eq.oven'', %L, 2, 1000, null, null, 1000)', 'equipmentOrVehicle', 'NO', '[{"kind":"equipment","id":9}]'), 'invalid_listing');
+  perform pg_temp.expect_error(format('select public.player_market_create(%L, %L, ''eq.oven'', %L, 1, 1000, null, null, 1000)', 'equipmentOrVehicle', 'NO', '[]'), 'invalid_listing');
 
   perform public.player_market_create('buildingForSale', 'NO', null, '[{"kind":"building","id":1}]', 1, 500000, null, null, 500000);
   perform pg_temp.expect_error(format('select public.player_market_create(%L, %L, null, %L, 1, 500000, 12, null, 500000)', 'buildingForRent', 'NO', '[{"kind":"building","id":1}]'), 'already_listed');
