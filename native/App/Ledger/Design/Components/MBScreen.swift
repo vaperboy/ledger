@@ -167,10 +167,9 @@ struct MBHeader: View {
                         Text(caption).mbText(.caption, color: MB.inkSoft).lineLimit(2)
                     }
                 }
-                .layoutPriority(2)
                 .opacity(titleVisible ? 1 : 0)
                 .animation(MBMotion.fade, value: titleVisible)
-                Spacer(minLength: MB.Space.xxs)
+                Spacer(minLength: MB.Space.s)
                 if let help { MBHeaderHelpButton(help: help) }
                 trailing
                 if showsBack, let phoneHome {
