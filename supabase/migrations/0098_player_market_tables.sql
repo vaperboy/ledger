@@ -9,6 +9,7 @@ create table public.player_market_listings (
   assets jsonb not null default '[]'::jsonb check (jsonb_typeof(assets) = 'array' and jsonb_array_length(assets) <= 200 and pg_column_size(assets) <= 8000),
   bundle jsonb check (bundle is null or (jsonb_typeof(bundle) = 'object' and pg_column_size(bundle) <= 40000)),
   asset_keys text[] not null default '{}',
+  base_price numeric(18, 2) check (base_price is null or base_price > 0),
   quantity_listed int not null check (quantity_listed > 0 and quantity_listed <= 1000000000),
   quantity int not null check (quantity >= 0 and quantity <= quantity_listed),
   unit_price numeric(18, 2) not null check (unit_price > 0 and unit_price <= 1000000000000),

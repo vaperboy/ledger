@@ -64,8 +64,8 @@ begin
   subj := private.pm_subject(p_kind, p_good);
   reference := private.pm_reference(p_country, subj, p_base_price);
   if not private.pm_in_band(price, reference) then raise exception 'outside_band' using errcode = 'P0001', detail = round(reference, 2)::text; end if;
-  insert into public.player_market_listings (seller_id, request_id, kind, country_code, currency, good, assets, bundle, asset_keys, quantity_listed, quantity, unit_price, lease_term_months, expires_at)
-    values (uid, p_request_id, p_kind, p_country, cur, p_good, assets, p_bundle, keys, qty, qty, price,
+  insert into public.player_market_listings (seller_id, request_id, kind, country_code, currency, good, assets, bundle, asset_keys, base_price, quantity_listed, quantity, unit_price, lease_term_months, expires_at)
+    values (uid, p_request_id, p_kind, p_country, cur, p_good, assets, p_bundle, keys, case when p_base_price > 0 then round(p_base_price, 2) end, qty, qty, price,
             case when p_kind = 'buildingForRent' then p_lease_term_months end, now() + make_interval(days => private.pm_num('listing.days')::int))
     returning * into l;
   return private.pm_listing_json(l);
