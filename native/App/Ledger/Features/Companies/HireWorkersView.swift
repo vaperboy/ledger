@@ -278,7 +278,7 @@ struct HireWorkersView: View {
         if pick == nil { why = "Pick a role first." } else if method == .ad && !s.formOK { why = "This company cannot advertise now." }
         let title: String = (method == .ad ? "Post the ad" : "Engage the agency") + (role.isEmpty ? "" : " \u{00B7} " + cur.short(fee))
         return VStack(spacing: MB.Space.s) {
-            if let why { Text(why).mbText(.caption, color: MB.inkSoft) }
+            if let why { Text(why).mbText(.caption, color: MB.inkSoft).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true) }
             Button(title) {
                 guard let pick, why == nil else { return }
                 if method == .ad { askAd(pick, fee, cur, s.formWho) } else { askAgency(pick, fee, cur) }
@@ -288,6 +288,8 @@ struct HireWorkersView: View {
             .accessibilityIdentifier(method == .ad ? "hire-post-ad" : "hire-engage-agency")
         }
         .padding(.horizontal, MB.Space.page).padding(.vertical, MB.Space.m)
+        .frame(maxWidth: .infinity)
+        .background(MB.ground.ignoresSafeArea(edges: .bottom))
     }
 
     private func askAd(_ chosen: (id: String, name: String), _ fee: Double, _ cur: Currency, _ who: String) {

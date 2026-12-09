@@ -116,17 +116,18 @@ enum MBRewardEvents {
 
     private static func newRank(_ c: Celebration, _ ctx: MBEventContext) -> MBEvent {
         var e = MBEventKit.base(.newRank, id: "cele-\(c.id)", ctx)
+        let rank: String = c.title.hasPrefix("Title: ") ? String(c.title.dropFirst(7)) : c.title
+        let next: String = c.detail.hasPrefix("Next: ") ? String(c.detail.dropFirst(6)) : c.detail
         e.title = c.title
         e.text = c.detail
         var m = MBMomentContent()
         m.tag = MBEventKit.tag("Rank", ctx)
-        m.headline = c.title
-        m.centerText = nil
-        m.figure = .none
+        m.headline = "New rank"
+        m.figureLabel = "You are now"
+        m.figure = .title(rank)
         m.perLine = c.reward
-        m.wellLeft = "Next"
-        m.wellRight = c.detail
-        m.copy = c.detail
+        m.wellLeft = "Next rank"
+        m.wellRight = next
         m.landFeel = .rewardRise
         m.landSounds = [.reward]
         e.moment = m

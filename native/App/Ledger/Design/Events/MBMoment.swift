@@ -125,6 +125,7 @@ struct MBMomentCard: View {
         case .rank(let n): return "Number \(n)"
         case .count(let n, let unit): return "\(n) \(unit)"
         case .level(let n): return "Level \(n)"
+        case .title(let t): return t
         case .none: return ""
         }
     }
@@ -336,6 +337,8 @@ struct MBMomentCard: View {
                 case .level(let n):
                     MBMomentCount(to: n, from: 0, settled: settled) { "\($0)" }
                         .mbText(.displayFigure)
+                case .title(let t):
+                    Text(t).mbText(.displayFigure).minimumScaleFactor(0.5)
                 case .none:
                     EmptyView()
                 }

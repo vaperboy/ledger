@@ -82,6 +82,7 @@ enum MBMomentFigure: Equatable, Sendable {
     case rank(Int)
     case count(Int, unit: String)
     case level(Int)
+    case title(String)
     case none
 }
 

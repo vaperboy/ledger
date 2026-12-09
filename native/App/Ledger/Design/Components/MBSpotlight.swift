@@ -5,6 +5,27 @@ struct MBSpotlightStep {
     var action: () -> Void
 }
 
+@MainActor @Observable
+final class MBSpotlightReserve {
+    static let shared = MBSpotlightReserve()
+    var height: CGFloat = 0
+}
+
+private struct MBSpotlightReserveModifier: ViewModifier {
+    private let reserve = MBSpotlightReserve.shared
+
+    func body(content: Content) -> some View {
+        content.safeAreaInset(edge: .bottom, spacing: 0) {
+            Color.clear.frame(height: reserve.height).allowsHitTesting(false)
+        }
+        .animation(MBMotion.fade, value: reserve.height)
+    }
+}
+
+extension View {
+    func spotlightReserve() -> some View { modifier(MBSpotlightReserveModifier()) }
+}
+
 struct MBSpotlight: View {
     var hole: CGRect
     var advice: String
@@ -52,8 +73,14 @@ struct MBSpotlight: View {
             }
             .animation(MBMotion.enter, value: hole)
         }
-        .onAppear { withAnimation(MBMotion.enter) { shown = true } }
-        .onDisappear { shown = false }
+        .onAppear {
+            withAnimation(MBMotion.enter) { shown = true }
+            MBSpotlightReserve.shared.height = docked ? MBTabBarMetrics.height + MB.Space.s + bubbleHeight + gap : 0
+        }
+        .onDisappear {
+            shown = false
+            MBSpotlightReserve.shared.height = 0
+        }
         .onChange(of: idle) { _, _ in restartBreathing() }
         .onChange(of: advice) { _, new in AccessibilityNotification.Announcement(new).post() }
     }

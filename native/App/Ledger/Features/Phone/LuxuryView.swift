@@ -57,6 +57,7 @@ struct LuxuryView: View {
                 }
             }
         }
+        .spotlightReserve()
     }
 }
 

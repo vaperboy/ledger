@@ -8,13 +8,11 @@ struct MBCashPill: View {
 
     var body: some View {
         let currency = MBReceiptMoney.currency(currencyCode, store)
-        HStack(spacing: MB.Space.xs) {
-            Text(label).mbText(.micro)
-            if let currency {
-                MBRollingFigure(value: amount, currency: currency, role: .smallFigure, kind: .amount, feedback: false)
-            }
+        ViewThatFits(in: .horizontal) {
+            content(currency, showsLabel: true)
+            content(currency, showsLabel: false)
         }
-        .fixedSize(horizontal: true, vertical: false)
+        .layoutPriority(0)
         .padding(.horizontal, MB.Space.m)
         .frame(minHeight: 36)
         .mbGlass(Capsule())
@@ -23,5 +21,15 @@ struct MBCashPill: View {
         .accessibilityLabel("Cash in your account")
         .accessibilityValue(currency.map { MBMoneyFormat.parts(amount, currency: $0, signed: false, short: false).spoken } ?? "")
         .accessibilityIdentifier("cash-pill")
+    }
+
+    private func content(_ currency: Currency?, showsLabel: Bool) -> some View {
+        HStack(spacing: MB.Space.xs) {
+            if showsLabel { Text(label).mbText(.micro) }
+            if let currency {
+                MBRollingFigure(value: amount, currency: currency, role: .smallFigure, kind: .amount, feedback: false)
+            }
+        }
+        .fixedSize(horizontal: true, vertical: false)
     }
 }
