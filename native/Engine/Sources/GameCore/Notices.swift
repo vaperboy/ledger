@@ -49,7 +49,7 @@ public struct JournalEntry: Equatable, Sendable {
 }
 
 public enum MessageRoutes {
-    static let alertSenders: Set<String> = ["Bank", "Creditors", "Your lenders", "Tax office", "Lawyer for the staff",
+    static let alertSenders: Set<String> = ["Bank", "Your lenders", "Tax office", "Lawyer for the staff",
                                             "Competition authority", "Consumer authority", "Authorities", "Your broker"]
     static let reportPrefixes: [String] = ["Monthly report from your", "Targets in ", "New booking: ", "Delivered: ",
                                            "Award: ", "Not awarded: ", "Supplier gone: ", "Late fees at ", "Late payment: ", "Last week's plan", "Rival call handled by "]
@@ -65,8 +65,7 @@ public enum MessageRoutes {
         if dropSenders.contains(from) || (from == "Payroll" && title.hasPrefix("Payday: ")) || title == "Supplier lists changed"
             || (from == "Ambition" && title.hasPrefix("Milestone: ")) { return .drop }
         if ownerAddressed && (from == "Your broker" || from == "Your lenders" || from == "Tax office") { return .alert }
-        if ownerAddressed && tone == "bad" && (sev >= 3 || alertSenders.contains(from) || title.hasPrefix("Investigation at ") || title.hasSuffix(" has gone bankrupt")
-                                               || title.hasSuffix(" was sold by creditors") || title.hasSuffix(" is about to be sold")) { return .alert }
+        if ownerAddressed && tone == "bad" && (sev >= 3 || alertSenders.contains(from) || title.hasPrefix("Investigation at ")) { return .alert }
         if kind == "doc" { return .inbox }
         if reportSenders.contains(from) || reportTitles.contains(title) { return .report }
         if reportPrefixes.contains(where: { (p: String) -> Bool in title.hasPrefix(p) }) { return .report }

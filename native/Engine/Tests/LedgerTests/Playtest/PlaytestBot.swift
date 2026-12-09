@@ -417,7 +417,7 @@ final class PlayBot {
         }
         if s.isGameOver {
             let sev = job.policy == .competent ? 1 : 3
-            find(sev, "gameover-\(job.policy.rawValue)", "Game over reached by \(job.policy.rawValue) bot: \(s.gameOver["reason"].string)", "GameOver / Failure.swift / bank checks", "")
+            find(sev, "gameover-\(job.policy.rawValue)", "Game over reached by \(job.policy.rawValue) bot: \(s.gameOver["reason"].string)", "GameOver / PlayerDebt.swift / bank checks", "")
         }
         if job.policy == .passive {
             for co in s.companies where co.status == .setup && w - (setupSince[co.id] ?? w) >= 12 { find(3, "passive-setup:\(co.type)", "Company left in setup is never nudged or auto-opened (12 weeks)", "CompanySetup / OpeningChecklist", "co=\(co.id)"); setupSince[co.id] = w }

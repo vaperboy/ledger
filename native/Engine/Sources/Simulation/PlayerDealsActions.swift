@@ -108,8 +108,10 @@ public extension GameEngine {
 
     @discardableResult
     mutating func buyPlayerCompany(_ l: PlayerDeals.CompanyListing, price: Double, buyerLinkKeys: Set<String>) -> PlayerDeals.BuyResult {
-        var r = PlayerDeals.BuyResult.notAllowed("")
-        update { s, d, ctx in r = PlayerDeals.buy(&s, listing: l, price: price, buyerLinkKeys: buyerLinkKeys, data: d, context: ctx) }
-        return r
+        holdingBigPurchaseDuringGrace(refused: .notAllowed(GraceRules.bigPurchaseRefusal)) { engine in
+            var r = PlayerDeals.BuyResult.notAllowed("")
+            engine.update { s, d, ctx in r = PlayerDeals.buy(&s, listing: l, price: price, buyerLinkKeys: buyerLinkKeys, data: d, context: ctx) }
+            return r
+        }
     }
 }

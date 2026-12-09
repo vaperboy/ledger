@@ -81,5 +81,4 @@ public struct ActivityMonth: JSONRecord {
         get { value("cats").object.mapValues { $0.double } }
         set { set("cats", .object(newValue.mapValues { .number($0) })) }
     }
-    public var insolvent: Bool { get { flag("insol") } set { set("insol", newValue) } }
 }

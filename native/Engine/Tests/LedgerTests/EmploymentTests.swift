@@ -238,7 +238,7 @@ final class EmploymentTests: XCTestCase {
         XCTAssertGreaterThan(temp, perm)
         let risky = e.state.people[pid]!
         _ = risky
-        e.update { s, _, _ in s.bills.unpaidMonths = 2 }
+        e.update { s, _, _ in s.bills.weeksNegative = 3 }
         let late = try XCTUnwrap(e.hearTheirAsk(post: post, companyID: id, personID: pid, terms: Hiring.Terms()))
         XCTAssertGreaterThan(late, perm)
         let reasons = try XCTUnwrap(e.hireSalaryTalk(post: post, companyID: id, personID: pid, terms: Hiring.Terms())).reasons

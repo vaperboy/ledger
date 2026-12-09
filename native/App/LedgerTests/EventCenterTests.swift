@@ -58,7 +58,7 @@ final class EventCenterTests: XCTestCase {
     func testAlarmDropsToastsAndTakesStage() {
         let c = MBEventCenter()
         c.post(toast("one"))
-        c.post(ev(.companyBankrupt, .alarm, "a"))
+        c.post(ev(.forcedSale, .alarm, "a"))
         XCTAssertTrue(c.toasts.isEmpty)
         XCTAssertEqual(c.stage?.id, "a")
     }
@@ -66,7 +66,7 @@ final class EventCenterTests: XCTestCase {
     func testAlarmWaitsForTask() {
         let c = MBEventCenter()
         c.beginTask("sheet")
-        c.post(ev(.companyBankrupt, .alarm, "a"))
+        c.post(ev(.forcedSale, .alarm, "a"))
         XCTAssertNil(c.stage)
         c.endTask("sheet")
         XCTAssertEqual(c.stage?.id, "a")
@@ -99,7 +99,7 @@ final class EventCenterTests: XCTestCase {
     func testAlarmWaitsBehindMomentOnStage() {
         let c = MBEventCenter()
         c.post(ev(.companySold, .moment, "m"))
-        c.post(ev(.companyBankrupt, .alarm, "a"))
+        c.post(ev(.forcedSale, .alarm, "a"))
         XCTAssertEqual(c.stage?.id, "m")
         XCTAssertEqual(c.waitingAlarms.map { $0.id }, ["a"])
         c.resolve("m")
@@ -139,7 +139,7 @@ final class EventCenterTests: XCTestCase {
     func testGameOverClearsAndBlocks() {
         let c = MBEventCenter()
         c.post(toast("one"))
-        c.post(ev(.companyBankrupt, .alarm, "a"))
+        c.post(ev(.forcedSale, .alarm, "a"))
         c.beginGameOver()
         XCTAssertTrue(c.toasts.isEmpty)
         XCTAssertNil(c.stage)

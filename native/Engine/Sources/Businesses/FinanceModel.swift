@@ -365,24 +365,6 @@ public enum FinanceModel {
         }
     }
 
-    public static func insolventCompanies(_ s: inout GameState, data: GameData) -> [Int] {
-        var out: [Int] = []
-        for i in s.companies.indices {
-            let co = s.companies[i]
-            guard co.status == .open, let bd = data.catalog[co.type], bd.family == "fin", bd.hasTrait("bank") || bd.hasTrait("ins") else { continue }
-            let fm = co.value(CompanyKey.tradeModel)
-            if fm.isNull || fm.object.isEmpty { continue }
-            let broke: Bool
-            if bd.hasTrait("bank") { broke = fm["equity"].double < 0 && fm["cr"].double < 0 }
-            else { broke = !fm["sol"].isNull && fm["sol"].double < 0.05 && s.cash < 0 }
-            var weeks = co.int("insolvW")
-            weeks = broke ? weeks + 1 : 0
-            s.companies[i].set("insolvW", weeks)
-            if weeks >= 8 { out.append(co.id) }
-        }
-        return out
-    }
-
     public static func book(_ co: Company, _ bd: Trade, state s: GameState) -> FinanceBook? {
         guard bd.family == "fin" else { return nil }
         let fm = co.value(CompanyKey.tradeModel)

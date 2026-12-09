@@ -26,10 +26,6 @@ public enum MonthEnd {
         if co.status != .bust {
             var activity = co.activity
             activity.closeMonth(monthIndex: GameCalendar.monthIndex(week: s.week))
-            if var last = activity.history.last {
-                ClawBack.mark(&last, co, state: s)
-                activity.history[activity.history.count - 1] = last
-            }
             co.activity = activity
         }
         if co.managerID != nil {

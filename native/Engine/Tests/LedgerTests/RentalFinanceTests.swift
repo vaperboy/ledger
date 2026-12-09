@@ -124,23 +124,6 @@ final class RentalFinanceTests: XCTestCase {
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
     }
 
-    func testBankWithNoCapitalLeftIsClosedByTheRegulator() throws {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 12)
-        e.update { s, _, _ in Ledger.move(&s, 5_000_000_000, why: "Test funds") }
-        guard case .success(let id) = e.startCompany(tradeID: "bank", cityID: e.state.player.cityID, allowRetired: true) else { return XCTFail() }
-        for _ in 0..<(60 * 7) { e.nextDay() }
-        XCTAssertEqual(e.state.company(id)?.status, .open)
-        e.update { s, _, _ in
-            let i = s.companyIndex(id)!
-            var fm = s.companies[i].value("fm")
-            fm["book"] = 1_000_000; fm["dep"] = 900_000_000; fm["depPrev"] = 900_000_000
-            s.companies[i].set("fm", fm)
-        }
-        for _ in 0..<(12 * 7) { e.update { s, _, _ in Ledger.set(&s, to: 0) }; e.nextDay() }
-        XCTAssertEqual(e.state.company(id)?.status, .bust, "capital gone for eight weeks: the regulator closes the bank")
-        XCTAssertFalse(e.state.inbox.filter { $0.companyID == id && $0.title.contains("bankrupt") }.isEmpty)
-    }
-
     func testRentalAndFinanceCompaniesCountInNetWorth() throws {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 13)
         e.update { s, _, _ in Ledger.move(&s, 5_000_000_000, why: "Test funds") }

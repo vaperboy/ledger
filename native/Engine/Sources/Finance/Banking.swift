@@ -91,6 +91,7 @@ public enum Banking {
 
     public static let graceWeeks = 4
     public static let bankruptcyLoanBanWeeks = 104
+    public static let loanBanText = "No new bank loans for two years."
 
     public static func graceUntil(_ s: GameState) -> Int? {
         guard let w = s.rest[StateKey.flags]?["graceW"], !w.isNull, s.week < w.int else { return nil }
@@ -99,6 +100,19 @@ public enum Banking {
     public static func startGrace(_ s: inout GameState) {
         var f = s.rest[StateKey.flags] ?? .object([:])
         f["graceW"] = .number(Double(s.week + graceWeeks))
+        s.rest[StateKey.flags] = f
+    }
+    public static func graceEnded(_ s: GameState) -> Bool {
+        guard let w = s.rest[StateKey.flags]?["graceW"], !w.isNull else { return false }
+        return s.week >= w.int
+    }
+    public static func graceStarted(_ s: GameState) -> Bool {
+        guard let w = s.rest[StateKey.flags]?["graceW"] else { return false }
+        return !w.isNull
+    }
+    public static func endGrace(_ s: inout GameState) {
+        guard var f = s.rest[StateKey.flags] else { return }
+        f["graceW"] = .null
         s.rest[StateKey.flags] = f
     }
     public static func lendingPaused(_ s: GameState) -> Bool { loanBanUntil(s) != nil || graceUntil(s) != nil }

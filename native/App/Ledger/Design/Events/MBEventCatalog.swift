@@ -142,10 +142,8 @@ enum MBEventCatalog {
             return MBEventSpec(level: .toast, family: .debt, drawn: .toast, feel: .outcomeGood, sound: .outcomeGood, painting: nil, sizedMoney: false, layout: nil, seal: nil, glyph: nil)
         case .overdraftExceeded:
             return MBEventSpec(level: .alarm, family: .debt, drawn: .alarm, feel: .alarm, sound: .alarm, painting: "moment.debt", sizedMoney: false, layout: nil, seal: nil, glyph: .hourglass)
-        case .aboutToBeSold:
+        case .forcedSale:
             return MBEventSpec(level: .alarm, family: .debt, drawn: .alarm, feel: .alarm, sound: .alarm, painting: "moment.debt", sizedMoney: false, layout: nil, seal: nil, glyph: .forSale)
-        case .companyBankrupt:
-            return MBEventSpec(level: .alarm, family: .debt, drawn: .alarm, feel: .alarm, sound: .alarm, painting: "moment.bankrupt", sizedMoney: false, layout: nil, seal: nil, glyph: nil)
         case .creditRatingCut:
             return MBEventSpec(level: .card, family: .debt, drawn: .eventCard, feel: .outcomeBad, sound: .outcomeBad, painting: nil, sizedMoney: false, layout: nil, seal: nil, glyph: nil)
         case .yearEndTax:

@@ -125,6 +125,8 @@ public enum CompanySale {
         for l in s.loans(onAssetsOf: co.id) { Banking.close(loanID: l.id, repaid: l.balance, state: &s) }
         s.endContracts(ofBusiness: co.id)
         s.releaseEquipmentAndVehicles(of: co.id)
+        s.removeOwnedBuildings(of: co.id)
+        s.endLeasedBuildings(of: co.id)
         s.companies[i].status = .sold
         s.stats.companiesSold += 1
         for k in s.inbox.indices where s.inbox[k].companyID == co.id && s.inbox[k].status == "open" { s.inbox[k].set("status", "done") }

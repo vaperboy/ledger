@@ -23,10 +23,12 @@ public extension GameEngine {
 
     @discardableResult
     mutating func buyListing(listingID: String, companyID: Int, price: Double) -> SettingResult {
-        var result: Marketplace.BuyResult = .refused("That listing is gone.")
-        update { s, d, _ in result = Marketplace.buy(&s, listingID: listingID, companyID: companyID, price: price, data: d) }
-        if case .refused(let why) = result { return .refused(why) }
-        return .applied
+        holdingBigPurchaseDuringGrace(refused: .refused(GraceRules.bigPurchaseRefusal)) { engine in
+            var result: Marketplace.BuyResult = .refused("That listing is gone.")
+            engine.update { s, d, _ in result = Marketplace.buy(&s, listingID: listingID, companyID: companyID, price: price, data: d) }
+            if case .refused(let why) = result { return .refused(why) }
+            return .applied
+        }
     }
 
     func listingReveal(listingID: String, companyID: Int) -> String? {

@@ -48,8 +48,6 @@ public struct FirstYear: Sendable, Equatable {
     public func bankruptcyActive(week: Int) -> Bool { bankruptcyEnabled || week >= bankruptcyWeek }
     public func heldStrikes(_ strikes: Int, week: Int, cap: Int) -> Int { bankruptcyActive(week: week) ? strikes : min(strikes, cap) }
     public static let heldBillMonths = 2
-    public static let heldUnpaidMonths = 3
-    public static let heldOverdraftWeeks = 2
     public func competitionAuthorityActive(_ s: GameState) -> Bool {
         competitionAuthorityEnabled || s.week >= competitionAuthorityWeek
     }

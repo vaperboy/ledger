@@ -57,7 +57,7 @@ testS5_Still_alarmStorm 4 1
 testS5_Still_alarmCrash 4 1
 testS5_Still_alarmOutvoted 4 1
 testS5_Still_momentRichlist 4 1
-testS5_Still_alarmBankrupt 4 1
+testS5_Still_alarmForcedSale 4 1
 testS5_Still_alarmOverdraft 4 1
 testS5_Still_saveError 4 1
 testS5_Still_momentAwards 4 1

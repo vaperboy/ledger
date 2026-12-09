@@ -113,31 +113,29 @@ public extension GameEngine {
         public var debts: Double
         public var fromAccount: Double
         public var toOwner: Double
-        public var refusal: String?
     }
-
-    static let insolventWindUp = "The company owes more than it has; it cannot be closed, only declared bankrupt or rescued. Rescue it by paying down its debts or selling it, or file for bankruptcy."
 
     func windUpTerms(companyID: Int) -> WindUpTerms? {
         guard let co = state.company(companyID), co.status.isLive, !state.isBranch(co) else { return nil }
         return Self.windUpTerms(co, state, context)
     }
 
+    private static func withoutOwnedBuildings(_ s: GameState, _ co: Company) -> GameState {
+        var view = s
+        view.idleOwnedBuildings(of: co.id)
+        return view
+    }
+
     func windUpEstimate(companyID: Int) -> Double { windUpTerms(companyID: companyID)?.toOwner ?? 0 }
 
-    private static func windUpTerms(_ co: Company, _ s: GameState, _ ctx: FinanceContext) -> WindUpTerms {
+    private static func windUpTerms(_ co: Company, _ state: GameState, _ ctx: FinanceContext) -> WindUpTerms {
+        let s = withoutOwnedBuildings(state, co)
         let sale: Double = max(0, CompanyFigures.assets(co, in: s)) * 0.55
         let loans = s.loans(onAssetsOf: co.id)
         let owedOnLoans: Double = loans.reduce(0.0) { $0 + $1.balance + Banking.accruedInterest(of: $1, state: s, context: ctx) }
         let debts = owedOnLoans + CompanyFigures.billsOwed(co, bills: s.bills)
         let fromAccount = jsRound(max(0, debts - sale))
-        return WindUpTerms(saleValue: sale, debts: debts, fromAccount: fromAccount, toOwner: max(0, sale - debts) * co.ownership / 100,
-                           refusal: fromAccount > ownerCanPay(s, ctx) + 0.5 ? insolventWindUp : nil)
-    }
-
-    static func ownerCanPay(_ s: GameState, _ ctx: FinanceContext) -> Double {
-        let nw = Valuation.netWorth(s, trades: ctx.trades)
-        return max(0, nw.personal) + nw.investments + nw.luxury
+        return WindUpTerms(saleValue: sale, debts: debts, fromAccount: fromAccount, toOwner: max(0, sale - debts) * co.ownership / 100)
     }
 
     @discardableResult mutating func windUpCompany(companyID: Int) -> Bool {
@@ -147,7 +145,7 @@ public extension GameEngine {
             guard let i = s.companyIndex(companyID), s.companies[i].status.isLive else { return }
             let co = s.companies[i]
             let t = Self.windUpTerms(co, s, ctx)
-            guard t.refusal == nil else { return }
+            s.idleOwnedBuildings(of: co.id)
             let interest = s.loans(onAssetsOf: co.id).reduce(0.0) { $0 + Banking.accruedInterest(of: $1, state: s, context: ctx) }
             if interest > 0 { Payments.book(&s, companyID: co.id, category: "int", amount: interest) }
             if t.fromAccount > 0 { Payments.companyPays(&s, companyID: co.id, amount: t.fromAccount, category: nil, label: "Debts repaid at closing") }
@@ -159,6 +157,7 @@ public extension GameEngine {
             s.endContracts(ofBusiness: co.id)
             EquipmentMarket.endAllLeases(&s, companyIndex: i)
             s.releaseEquipmentAndVehicles(of: co.id)
+            s.endLeasedBuildings(of: co.id)
             s.companies[i].status = .sold
             s.stats.companiesSold += 1
             for k in s.inbox.indices where s.inbox[k].companyID == co.id && s.inbox[k].status == "open" { s.inbox[k].set("status", "done") }
@@ -167,18 +166,6 @@ public extension GameEngine {
         }
         return done
     }
-
-    @discardableResult mutating func fileForBankruptcy(companyID: Int) -> Bool {
-        guard windUpTerms(companyID: companyID)?.refusal != nil else { return false }
-        var done = false
-        update { s, d, ctx in
-            guard let i = s.companyIndex(companyID) else { return }
-            Failure.bankrupt(&s, companyIndex: i, reason: "filed", data: d, context: ctx)
-            done = s.companies[i].status == .bust
-        }
-        return done
-    }
-
 
     mutating func setInflationHold(companyID: Int, hold: Bool) {
         update { s, _, _ in

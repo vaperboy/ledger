@@ -25,7 +25,7 @@ public extension Hiring {
             let runwayMonths = monthlyPeople > 0 ? s.cash / monthlyPeople : 6
             let lately = co.activityHistory.suffix(3)
             let profit = lately.reduce(0) { $0 + $1.profit }
-            if s.bills.unpaidMonths > 0 || s.bills.wageShortfall(of: co.id) > 0 || s.bills.weeksNegative > 2 {
+            if s.bills.wageShortfall(of: co.id) > 0 || s.bills.weeksNegative > 2 {
                 f += 0.04; why.append("The company has been late with its bills, which makes the job look risky.")
             } else if runwayMonths < 1.5 && !lately.isEmpty {
                 f += 0.02; why.append("The company has little cash in hand.")

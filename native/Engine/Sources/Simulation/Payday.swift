@@ -253,10 +253,6 @@ public enum Payday {
         return jsRound(paid)
     }
 
-    static func unpaidForMonths(_ co: Company, bills: PlayerBills, today t: Int) -> Bool {
-        config(co, today: t).billShortMonths >= 4 || bills.unpaidMonths >= 6
-    }
-
     static func lateDay(_ s: inout GameState, _ i: Int, today t: Int, data: GameData, context: FinanceContext) {
         var co = s.companies[i]
         var cfg = config(co, today: t)

@@ -60,15 +60,27 @@ extension GameState {
         return useBuilding(ref, forBusiness: businessID)
     }
 
-    public mutating func releaseBuildings(of businessID: Int) {
-        for r in holdings.used(by: businessID, kind: .building) {
-            if r.owner == playerOwner {
-                _ = try? holdings.remove(r.ref)
-            } else {
-                endLease(on: r.ref)
-                setBuildingDetail(r.ref, BuildingDetail.deposit, nil)
-                try? holdings.unassign(r.ref)
-            }
+    public mutating func idleOwnedBuildings(of businessID: Int) {
+        for r in holdings.used(by: businessID, kind: .building) where r.owner == playerOwner { try? holdings.unassign(r.ref) }
+    }
+
+    public mutating func endLeasedBuildings(of businessID: Int) {
+        for r in holdings.used(by: businessID, kind: .building) where r.owner != playerOwner {
+            endLease(on: r.ref)
+            setBuildingDetail(r.ref, BuildingDetail.deposit, nil)
+            try? holdings.unassign(r.ref)
         }
+    }
+
+    public mutating func removeOwnedBuildings(of businessID: Int) {
+        for r in holdings.used(by: businessID, kind: .building) where r.owner == playerOwner {
+            for i in loans.indices where loans[i].security == r.ref { loans[i].security = nil }
+            _ = try? holdings.remove(r.ref)
+        }
+    }
+
+    public func ownedBuildingValue(ofBusiness businessID: Int) -> Double {
+        holdings.used(by: businessID, kind: .building).filter { $0.owner == playerOwner }
+            .reduce(0) { $0 + ($1.detail[BuildingDetail.value]?.double ?? $1.detail["val"]?.double ?? 0) }
     }
 }

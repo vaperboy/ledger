@@ -87,7 +87,6 @@ extension GameState {
 
     public mutating func releaseEquipmentAndVehicles(of businessID: Int) {
         for r in holdings.used(by: businessID) where r.ref.kind == .equipment || r.ref.kind == .vehicle { try? holdings.remove(r.ref) }
-        releaseBuildings(of: businessID)
     }
 
     public mutating func moveEquipmentAndVehicles(from sourceID: Int, to targetID: Int) {

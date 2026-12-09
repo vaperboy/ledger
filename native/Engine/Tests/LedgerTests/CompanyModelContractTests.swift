@@ -6,7 +6,7 @@ import Simulation
 
 final class CompanyModelContractTests: XCTestCase {
     private static let moneyKeys: Set<String> = [
-        "cash", "bk", "hist", "tx", "pay", "recv", "prem", "lossCarry", "lc0", "ytdP", "taxAcc", "taxDue", "taxDueW", "taxPrev",
+        "cash", "bk", "hist", "tx", "pay", "recv", "lossCarry", "lc0", "ytdP", "taxAcc", "taxDue", "taxDueW", "taxPrev",
         "capital", "inj", "sur", "ownNet", "negW", "unpaid", "wageShort", "mgrWage", "mgrBonus", "own",
         "led", CompanyKey.dividendPolicy, "invb", "f30",
         "eqL", "loanCall"
@@ -18,7 +18,7 @@ final class CompanyModelContractTests: XCTestCase {
 
     private static let removedKeys: Set<String> = [
         "cash", "sur", "tx", "led", "bk", "hist", "pay", "recv", "f30", "invb", "wageShort", "unpaid", "negW",
-        "eq", "units", "lease", "veh", "stk", "eqL", "loanCall", "staff", "mgrWage", "mgrBonus",
+        "prem", "eq", "units", "lease", "veh", "stk", "eqL", "loanCall", "staff", "mgrWage", "mgrBonus",
         "lossCarry", "lc0", "ytdP", "taxAcc", "taxDue", "taxDueW", "taxPrev"
     ]
 

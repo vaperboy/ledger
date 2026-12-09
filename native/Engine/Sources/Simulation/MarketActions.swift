@@ -72,21 +72,27 @@ public extension GameEngine {
 
     @discardableResult
     mutating func buyEquipmentItem(companyID: Int, equipmentID: String, offer: EquipmentMarket.Offer, quantity: Int, payment: EquipmentMarket.Payment) -> EquipmentMarket.Result {
-        var r = EquipmentMarket.Result.notPossible
-        update { s, d, _ in r = EquipmentMarket.buyNew(&s, companyID: companyID, equipmentID: equipmentID, offer: offer, quantity: quantity, payment: payment, data: d) }
-        return r
+        holdingBigPurchaseDuringGrace(refused: .notPossible) { engine in
+            var r = EquipmentMarket.Result.notPossible
+            engine.update { s, d, _ in r = EquipmentMarket.buyNew(&s, companyID: companyID, equipmentID: equipmentID, offer: offer, quantity: quantity, payment: payment, data: d) }
+            return r
+        }
     }
     @discardableResult
     mutating func buyVehicleItem(companyID: Int, equipmentID: String, offer: EquipmentMarket.VehicleOffer, payment: EquipmentMarket.Payment) -> EquipmentMarket.Result {
-        var r = EquipmentMarket.Result.notPossible
-        update { s, d, _ in r = EquipmentMarket.buyNewVehicle(&s, companyID: companyID, equipmentID: equipmentID, offer: offer, payment: payment, data: d) }
-        return r
+        holdingBigPurchaseDuringGrace(refused: .notPossible) { engine in
+            var r = EquipmentMarket.Result.notPossible
+            engine.update { s, d, _ in r = EquipmentMarket.buyNewVehicle(&s, companyID: companyID, equipmentID: equipmentID, offer: offer, payment: payment, data: d) }
+            return r
+        }
     }
     @discardableResult
     mutating func buyUsedItem(companyID: Int, equipmentID: String, listing: EquipmentMarket.UsedOffer, payment: EquipmentMarket.Payment) -> EquipmentMarket.Result {
-        var r = EquipmentMarket.Result.notPossible
-        update { s, d, _ in r = EquipmentMarket.buyUsed(&s, companyID: companyID, equipmentID: equipmentID, listing: listing, payment: payment, data: d) }
-        return r
+        holdingBigPurchaseDuringGrace(refused: .notPossible) { engine in
+            var r = EquipmentMarket.Result.notPossible
+            engine.update { s, d, _ in r = EquipmentMarket.buyUsed(&s, companyID: companyID, equipmentID: equipmentID, listing: listing, payment: payment, data: d) }
+            return r
+        }
     }
     @discardableResult
     mutating func subscribeSoftware(companyID: Int, equipmentID: String, plan: Int, offer: EquipmentMarket.Offer?) -> EquipmentMarket.Result {
@@ -139,15 +145,19 @@ public extension GameEngine {
 
     @discardableResult
     mutating func buyLuxury(itemID: String) -> Luxury.Result {
-        var r = Luxury.Result.unknownItem
-        update { s, _, _ in r = Luxury.buy(&s, itemID: itemID) }
-        return r
+        holdingBigPurchaseDuringGrace(refused: .notPossible) { engine in
+            var r = Luxury.Result.unknownItem
+            engine.update { s, _, _ in r = Luxury.buy(&s, itemID: itemID) }
+            return r
+        }
     }
     @discardableResult
     mutating func buyLuxury(itemID: String, throughCompany companyID: Int) -> Luxury.Result {
-        var r = Luxury.Result.notPossible
-        update { s, _, _ in r = Luxury.buyThroughCompany(&s, itemID: itemID, companyID: companyID) }
-        return r
+        holdingBigPurchaseDuringGrace(refused: .notPossible) { engine in
+            var r = Luxury.Result.notPossible
+            engine.update { s, _, _ in r = Luxury.buyThroughCompany(&s, itemID: itemID, companyID: companyID) }
+            return r
+        }
     }
     @discardableResult
     mutating func sellLuxury(pieceID: Int) -> Double {
