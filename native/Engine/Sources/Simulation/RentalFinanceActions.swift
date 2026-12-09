@@ -60,7 +60,7 @@ public extension GameEngine {
 
     func propertyPortfolio(companyID: Int) -> PropertyPortfolio? {
         guard let co = state.company(companyID), let bd = data.catalog[co.type], bd.family == "rent" else { return nil }
-        let rows = co.properties.map { p -> PropertyRow in
+        let rows = state.properties(of: co).map { p -> PropertyRow in
             let mortgage = state.loans.first { $0.id == p.loanID }?.balance ?? 0
             let leases = p.leases.map { LeaseRow(tenant: $0.name.isEmpty ? "Your company" : $0.name, squareMetres: $0.squareMetres,
                                                  weeklyRent: $0.squareMetres * $0.weeklyRentPerM2, weeksLeft: max(0, $0.untilWeek - state.week)) }
@@ -82,7 +82,7 @@ public extension GameEngine {
     }
 
     func tenantOffers(companyID: Int, propertyID: Int) -> [TenantOffer] {
-        guard let co = state.company(companyID), let p = co.properties.first(where: { $0.id == propertyID }), p.kind == "com" else { return [] }
+        guard let co = state.company(companyID), let p = state.properties(of: co).first(where: { $0.id == propertyID }), p.kind == "com" else { return [] }
         return RentalModel.tenants(co, property: p, World(state: state, data: data))
     }
 
@@ -141,7 +141,7 @@ public extension GameEngine {
 
     func renovationCost(companyID: Int, propertyID: Int) -> Double? {
         guard let co = state.company(companyID) else { return nil }
-        return RentalModel.renovationCost(co, propertyID: propertyID, data: data)
+        return RentalModel.renovationCost(state, co, propertyID: propertyID, data: data)
     }
 
     @discardableResult
@@ -154,7 +154,7 @@ public extension GameEngine {
     mutating func leaseSpace(companyID: Int, propertyID: Int, offerIndex: Int) -> Bool {
         var ok = false
         update { s, data, _ in
-            guard let co = s.company(companyID), let p = co.properties.first(where: { $0.id == propertyID }) else { return }
+            guard let co = s.company(companyID), let p = s.properties(of: co).first(where: { $0.id == propertyID }) else { return }
             let offers = RentalModel.tenants(co, property: p, World(state: s, data: data))
             guard offers.indices.contains(offerIndex) else { return }
             ok = RentalModel.lease(&s, companyID: companyID, propertyID: propertyID, offer: offers[offerIndex])
@@ -165,7 +165,7 @@ public extension GameEngine {
     mutating func sellBuilding(companyID: Int, propertyID: Int, offerIndex: Int) -> Double {
         var net = 0.0
         update { s, data, _ in
-            guard let co = s.company(companyID), let p = co.properties.first(where: { $0.id == propertyID }) else { return }
+            guard let co = s.company(companyID), let p = s.properties(of: co).first(where: { $0.id == propertyID }) else { return }
             let offers = RentalModel.tenants(co, property: p, World(state: s, data: data))
             guard offers.indices.contains(offerIndex) else { return }
             net = RentalModel.sell(&s, companyID: companyID, propertyID: propertyID, to: offers[offerIndex])

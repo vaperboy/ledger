@@ -32,7 +32,7 @@ final class RentalUnitsTests: XCTestCase {
         for _ in 0..<40 where r.e.state.company(id)?.status != .open { week(&r, withItems: false) }
         let rid = r.id
         r.e.update { s, data, _ in
-            if let co = s.company(rid), let bd = data.catalog[co.type], bd.family == "rent", co.properties.isEmpty,
+            if let co = s.company(rid), let bd = data.catalog[co.type], bd.family == "rent", s.properties(of: co).isEmpty,
                let l = RentalModel.listings(co, bd, World(state: s, data: data)).sorted(by: { $0.grossYield > $1.grossYield }).first {
                 Payments.injectCash(&s, companyID: rid, amount: l.price * 0.5)
                 _ = RentalModel.buy(&s, companyID: rid, listing: l, loanToValue: 0.6, data: data)
@@ -113,13 +113,13 @@ final class RentalUnitsTests: XCTestCase {
     func testBuildingItemRateMovesRentAndVacancy() throws {
         var a = try Self.start("resrent"), b = try Self.start("resrent")
         for _ in 0..<2 { Self.week(&a, withItems: true); Self.week(&b, withItems: true) }
-        let pid = a.e.state.company(a.id)!.properties.first!.id
+        let pid = a.e.state.properties(ofBusiness: a.id).first!.id
         let item = "w8u:p\(pid)"
         let market = SalesItems.rows(a.e.state, companyID: a.id, data: a.e.data).first { $0.id == item }!.marketPrice
         b.e.update { s, d, _ in SalesItems.setPrice(&s, companyID: b.id, itemID: item, price: market * 1.4, data: d) }
         XCTAssertEqual(RentalUnits.rateMultiplier(b.e.state.company(b.id)!, b.e.data.catalog["resrent"]!, propertyID: pid), 1.4, accuracy: 1e-9)
         for _ in 0..<26 { Self.week(&a, withItems: true); Self.week(&b, withItems: true) }
-        let va = a.e.state.company(a.id)!.properties.first!.vacancy, vb = b.e.state.company(b.id)!.properties.first!.vacancy
+        let va = a.e.state.properties(ofBusiness: a.id).first!.vacancy, vb = b.e.state.properties(ofBusiness: b.id).first!.vacancy
         XCTAssertGreaterThan(vb, va, "a dearer rate fills fewer flats")
         let ea = RentalUnits.economics(a.e.state, companyID: a.id, itemID: item, data: a.e.data)!, eb = RentalUnits.economics(b.e.state, companyID: b.id, itemID: item, data: b.e.data)!
         XCTAssertEqual(eb.rate / ea.rate, 1.4, accuracy: 0.05, "the rate shown is the rent charged")

@@ -232,4 +232,30 @@ final class PremisesLeaseTests: XCTestCase {
         XCTAssertEqual(Valuation.netWorth(e.state, trades: e.data.catalog).total - before, 5_000_000, accuracy: 1)
         XCTAssertNotNil(e.state.company(id))
     }
+
+    func testInvestmentPropertiesAreBuildingsOfThePlayerUsedByTheRentalBusiness() throws {
+        var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 8)
+        e.update { s, _, _ in Ledger.move(&s, 5_000_000_000, why: "Test funds") }
+        guard case .success(let id) = e.startCompany(tradeID: "comrent", cityID: e.state.player.cityID) else { return XCTFail("rental company") }
+        let list = e.state.properties(ofBusiness: id)
+        XCTAssertFalse(list.isEmpty)
+        for p in list {
+            let record = try XCTUnwrap(e.state.holdings.record(AssetRef(kind: .building, id: p.id)))
+            XCTAssertEqual(record.owner, e.state.playerOwner)
+            XCTAssertEqual(record.usedBy, id)
+            XCTAssertNil(record.detail[BuildingDetail.placeKind], "an investment property is not the premises of the business")
+        }
+        XCTAssertFalse(e.state.premises(ofBusiness: id).hasPlace)
+        XCTAssertNil(e.state.company(id)?.value("props").array.first)
+    }
+
+    func testSellingAPropertyRemovesItsBuilding() throws {
+        var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 8)
+        e.update { s, _, _ in Ledger.move(&s, 5_000_000_000, why: "Test funds") }
+        guard case .success(let id) = e.startCompany(tradeID: "comrent", cityID: e.state.player.cityID) else { return XCTFail("rental company") }
+        let pid = try XCTUnwrap(e.state.properties(ofBusiness: id).first?.id)
+        e.update { s, _, _ in _ = RentalModel.sell(&s, companyID: id, propertyID: pid) }
+        XCTAssertNil(e.state.holdings.record(AssetRef(kind: .building, id: pid)))
+        XCTAssertTrue(e.state.properties(ofBusiness: id).isEmpty)
+    }
 }

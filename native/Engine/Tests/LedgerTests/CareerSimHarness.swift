@@ -125,7 +125,7 @@ final class CareerSimHarness: XCTestCase {
                 if ProcessInfo.processInfo.environment["LEDGER_DEBUG"] != nil {
                     let nw = e.netWorth
                     var line = "DBG \(career) d\(day) cash=\(Dk(e.state.cash))k idx=\(Dk(idxValue))k funds=\(Dk(nw.funds))k crypto=\(Dk(nw.crypto))k debt=\(Dk(nw.debt))k tax=\(Dk(nw.pendingTax))k nw=\(Dk(nw.total))k |"
-                    for c in e.state.companies { line += " \(c.type):\(c.status.rawValue) cash=\(Dk(e.state.cash))k mo=\(c.activityHistory.last.map { "\(Dk($0.revenue))/\(Dk($0.profit))" } ?? "-") props=\(c.properties.count)" }
+                    for c in e.state.companies { line += " \(c.type):\(c.status.rawValue) cash=\(Dk(e.state.cash))k mo=\(c.activityHistory.last.map { "\(Dk($0.revenue))/\(Dk($0.profit))" } ?? "-") props=\(e.state.properties(of: c).count)" }
                     print(line)
                 }
             }

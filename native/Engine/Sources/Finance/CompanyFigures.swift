@@ -11,8 +11,8 @@ public enum CompanyFigures {
         return t
     }
 
-    static func propertyValue(_ co: Company) -> Double {
-        co.value("props").array.reduce(0) { $0 + $1["val"].double }
+    static func propertyValue(_ co: Company, in s: GameState) -> Double {
+        s.holdings.used(by: co.id, kind: .building).filter { $0.detail[BuildingDetail.placeKind] == nil }.reduce(0) { $0 + ($1.detail["val"]?.double ?? 0) }
     }
 
     public static func assets(_ co: Company, in s: GameState) -> Double {
@@ -24,14 +24,14 @@ public enum CompanyFigures {
             + prem.deposit
             + equipmentBookValue(co, in: s)
             + owned
-            + propertyValue(co)
+            + propertyValue(co, in: s)
             + co.num("luxBV")
             + (fm["assets"].isNull ? 0 : fm["assets"].double)
     }
 
     public static func fixedAssets(_ co: Company, in s: GameState) -> Double {
         let prem = s.premises(of: co)
-        return equipmentBookValue(co, in: s) + (prem.owned ? prem.value : 0) + propertyValue(co) + co.inventory + co.num("luxBV")
+        return equipmentBookValue(co, in: s) + (prem.owned ? prem.value : 0) + propertyValue(co, in: s) + co.inventory + co.num("luxBV")
     }
 
     public static func debts(_ co: Company, bills: PlayerBills) -> Double {

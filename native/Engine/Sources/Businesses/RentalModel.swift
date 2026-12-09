@@ -34,13 +34,6 @@ public struct TenantLease: JSONRecord {
     public var companyID: Int { get { int("co") } set { set("co", newValue) } }
 }
 
-public extension Company {
-    var properties: [Property] {
-        get { records("props") }
-        set { setRecords("props", newValue) }
-    }
-}
-
 public struct PropertyListing: Identifiable, Equatable, Sendable {
     public var id: Int { index }
     public var index: Int
@@ -135,18 +128,18 @@ public enum RentalModel {
         p.housingAtPurchase = s.economy.housing
         p.loanID = loanID; p.rentPerUnit = L.rentPerUnit; p.vacancy = 0.18; p.condition = L.condition
         p.set("city", s.companies[i].cityID); p.boughtWeek = s.week
-        var list = s.companies[i].properties
+        var list = s.properties(ofBusiness: companyID)
         list.append(p)
-        s.companies[i].properties = list
+        s.setProperties(list, ofBusiness: companyID)
         return .ok
     }
 
     @discardableResult
     public static func sell(_ s: inout GameState, companyID: Int, propertyID: Int) -> Double {
-        guard let i = s.companyIndex(companyID), let k = s.companies[i].properties.firstIndex(where: { $0.id == propertyID }) else { return 0 }
-        var list = s.companies[i].properties
+        var list = s.properties(ofBusiness: companyID)
+        guard s.companyIndex(companyID) != nil, let k = list.firstIndex(where: { $0.id == propertyID }) else { return 0 }
         let p = list.remove(at: k)
-        s.companies[i].properties = list
+        s.setProperties(list, ofBusiness: companyID)
         let net = jsRound(p.value * 0.975)
         settle(&s, companyID: companyID, property: p, net: net, label: "Property sold", gainBase: p.value)
         return net
@@ -163,23 +156,23 @@ public enum RentalModel {
         Payments.book(&s, companyID: companyID, category: gain > 0 ? "rev" : "loss", amount: gain > 0 ? gain : -gain)
     }
 
-    public static func renovationCost(_ co: Company, propertyID: Int, data: GameData) -> Double? {
-        guard let bd = data.catalog[co.type], let p = co.properties.first(where: { $0.id == propertyID }) else { return nil }
+    public static func renovationCost(_ s: GameState, _ co: Company, propertyID: Int, data: GameData) -> Double? {
+        guard let bd = data.catalog[co.type], let p = s.properties(of: co).first(where: { $0.id == propertyID }) else { return nil }
         return jsRound(p.units * ((bd.trait("price") ?? 0) * 0.02))
     }
 
     @discardableResult
     public static func renovate(_ s: inout GameState, companyID: Int, propertyID: Int, data: GameData) -> BuyResult {
+        var list = s.properties(ofBusiness: companyID)
         guard let i = s.companyIndex(companyID), let bd = data.catalog[s.companies[i].type],
-              let k = s.companies[i].properties.firstIndex(where: { $0.id == propertyID }) else { return .unknown }
-        var list = s.companies[i].properties
+              let k = list.firstIndex(where: { $0.id == propertyID }) else { return .unknown }
         let cost = jsRound(list[k].units * ((bd.trait("price") ?? 0) * 0.02))
         if s.cash < cost { return .notEnoughCash }
         Payments.companyPays(&s, companyID: companyID, amount: cost, category: "oth", label: "Renovation")
         list[k].condition = min(1, list[k].condition + 0.25)
         s.companies[i].add("reval", list[k].value * 0.015)
         list[k].value *= 1.015
-        s.companies[i].properties = list
+        s.setProperties(list, ofBusiness: companyID)
         return .ok
     }
 
@@ -206,8 +199,8 @@ public enum RentalModel {
 
     @discardableResult
     public static func lease(_ s: inout GameState, companyID: Int, propertyID: Int, offer o: TenantOffer) -> Bool {
-        guard let i = s.companyIndex(companyID), let k = s.companies[i].properties.firstIndex(where: { $0.id == propertyID }) else { return false }
-        var list = s.companies[i].properties
+        var list = s.properties(ofBusiness: companyID)
+        guard s.companyIndex(companyID) != nil, let k = list.firstIndex(where: { $0.id == propertyID }) else { return false }
         if list[k].units - list[k].leasedUnits < o.squareMetres { return false }
         list[k].leasedUnits += o.squareMetres
         var ls = list[k].leases
@@ -215,17 +208,17 @@ public enum RentalModel {
         l.name = o.name; l.squareMetres = o.squareMetres; l.weeklyRentPerM2 = o.weeklyRentPerM2; l.untilWeek = s.week + o.years * 52
         ls.append(l)
         list[k].leases = ls
-        s.companies[i].properties = list
+        s.setProperties(list, ofBusiness: companyID)
         return true
     }
 
     @discardableResult
     public static func sell(_ s: inout GameState, companyID: Int, propertyID: Int, to o: TenantOffer) -> Double {
-        guard let i = s.companyIndex(companyID), let k = s.companies[i].properties.firstIndex(where: { $0.id == propertyID }) else { return 0 }
-        if s.companies[i].properties[k].leases.contains(where: { $0.companyID != 0 }) { return -1 }
-        var list = s.companies[i].properties
+        var list = s.properties(ofBusiness: companyID)
+        guard s.companyIndex(companyID) != nil, let k = list.firstIndex(where: { $0.id == propertyID }) else { return 0 }
+        if list[k].leases.contains(where: { $0.companyID != 0 }) { return -1 }
         let p = list.remove(at: k)
-        s.companies[i].properties = list
+        s.setProperties(list, ofBusiness: companyID)
         let net = jsRound(p.value * o.buyMultiple)
         settle(&s, companyID: companyID, property: p, net: net, label: "Property sold to \(o.name)", gainBase: p.cost)
         return net
@@ -233,7 +226,7 @@ public enum RentalModel {
 
     static func expireLeases(_ s: inout GameState, _ i: Int) {
         var changed = false
-        var list = s.companies[i].properties
+        var list = s.properties(ofBusiness: s.companies[i].id)
         for k in list.indices where !list[k].leases.isEmpty {
             var keep: [TenantLease] = []
             for l in list[k].leases {
@@ -245,7 +238,7 @@ public enum RentalModel {
             }
             if keep.count != list[k].leases.count { list[k].leases = keep }
         }
-        if changed { s.companies[i].properties = list }
+        if changed { s.setProperties(list, ofBusiness: s.companies[i].id) }
     }
 
     static func weekly(_ s: inout GameState, _ i: Int, _ bd: Trade, data: GameData) -> CompanyWeek.WeekContext {
@@ -254,7 +247,7 @@ public enum RentalModel {
         let w = World(state: s, data: data)
         let k = kind(bd)
         let maint = bd.trait("maint") ?? 0.008, ptaxRate = bd.trait("ptax") ?? 0.0025
-        var props = co.properties
+        var props = s.properties(of: co)
         let tables = w.catalog.tables
         let people = s.people
         func fte(_ role: String) -> Double {
@@ -295,22 +288,22 @@ public enum RentalModel {
             props[n] = p
         }
         let outsourced = cover < 0.8 && need > 0 ? rent * 0.07 : 0
-        co.properties = props
         var fm = co.value(CompanyKey.tradeModel)
         fm["assets"] = 0
         fm["cover"] = .number(cover)
         co.set(CompanyKey.tradeModel, fm)
         s.companies[i] = co
+        s.setProperties(props, ofBusiness: co.id)
         let util = units > 0 ? occU / units : 0
         return CompanyWeek.WeekContext(units: occU, rev: rent, cogs: upkeep + ptax + outsourced, D: units, cap: units, util: util, price: bd.ticket, paidDuringWeek: 0)
     }
 
     public static func applyEffects(_ s: inout GameState, _ i: Int, fx: JSONValue, data: GameData) {
-        var list = s.companies[i].properties
+        var list = s.properties(ofBusiness: s.companies[i].id)
         if list.isEmpty { return }
         if fx["vacAdd"].double != 0 { for n in list.indices { list[n].vacancy = clamp(list[n].vacancy + fx["vacAdd"].double * 0.02, 0, 0.9) } }
         if fx["vac"].double != 0 { for n in list.indices { list[n].vacancy = clamp(list[n].vacancy + 0.08, 0, 0.9) } }
-        s.companies[i].properties = list
+        s.setProperties(list, ofBusiness: s.companies[i].id)
         let tenant = fx["tenant"].string
         if !tenant.isEmpty {
             let id = s.companies[i].id

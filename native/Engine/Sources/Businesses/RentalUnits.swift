@@ -80,7 +80,7 @@ public enum RentalUnits {
         let pr = (1 + 0.08 * co.priceLevel) * Knobs.effect(co, bd, "t", w)
         let housing = w.economy.housing
         let label = "Building"
-        return co.properties.map { p in
+        return s.properties(of: co).map { p in
             let lu = min(p.leasedUnits, p.units), fu = p.units - lu
             let occupied = lu + fu * (1 - p.vacancy)
             let idx0 = p.housingAtPurchase == 0 ? housing : p.housingAtPurchase
