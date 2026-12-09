@@ -127,7 +127,7 @@ public extension GameEngine {
 
     private static func windUpTerms(_ co: Company, _ s: GameState, _ ctx: FinanceContext) -> WindUpTerms {
         let sale: Double = max(0, CompanyFigures.assets(co, in: s)) * 0.55
-        let loans = s.loans.filter { $0.companyID == co.id }
+        let loans = s.loans(onAssetsOf: co.id)
         let owedOnLoans: Double = loans.reduce(0.0) { $0 + $1.balance + Banking.accruedInterest(of: $1, state: s, context: ctx) }
         let debts = owedOnLoans + CompanyFigures.billsOwed(co, bills: s.bills)
         let fromAccount = jsRound(max(0, debts - sale))
@@ -148,10 +148,10 @@ public extension GameEngine {
             let co = s.companies[i]
             let t = Self.windUpTerms(co, s, ctx)
             guard t.refusal == nil else { return }
-            let interest = s.loans.filter { $0.companyID == co.id }.reduce(0.0) { $0 + Banking.accruedInterest(of: $1, state: s, context: ctx) }
+            let interest = s.loans(onAssetsOf: co.id).reduce(0.0) { $0 + Banking.accruedInterest(of: $1, state: s, context: ctx) }
             if interest > 0 { Payments.book(&s, companyID: co.id, category: "int", amount: interest) }
             if t.fromAccount > 0 { Payments.companyPays(&s, companyID: co.id, amount: t.fromAccount, category: nil, label: "Debts repaid at closing") }
-            for l in s.loans.filter({ $0.companyID == co.id }) { Banking.close(loanID: l.id, repaid: l.balance, state: &s) }
+            for l in s.loans(onAssetsOf: co.id) { Banking.close(loanID: l.id, repaid: l.balance, state: &s) }
             s.bills.clear(business: co.id)
             if t.toOwner > 0 {
                 Payments.playerReceives(&s, t.toOwner, label: "Liquidation of \(co.name)", companyID: co.id)
@@ -177,14 +177,6 @@ public extension GameEngine {
             done = s.companies[i].status == .bust
         }
         return done
-    }
-
-    func guaranteeTerms(loanID: Int) -> LoanGuarantee.Terms? { LoanGuarantee.terms(state, loanID: loanID) }
-
-    @discardableResult mutating func offerGuaranteeRelease(loanID: Int, extraMargin: Double) -> LoanGuarantee.Answer {
-        var r = LoanGuarantee.Answer.notPossible("That loan no longer exists.")
-        update { s, _, _ in r = LoanGuarantee.offer(&s, loanID: loanID, extraMargin: extraMargin) }
-        return r
     }
 
 

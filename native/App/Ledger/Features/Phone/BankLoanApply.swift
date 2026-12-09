@@ -45,9 +45,6 @@ extension MBTalkRouter {
         details.append(MBChatOffer.Detail(label: "Your credit band", value: a.creditBand))
         messages.append(MBChatMessage(id: "loan.a\(messages.count)", kind: .offer,
                                       offer: MBChatOffer(kindLine: "Maximum approved amount", amount: a.maximum / cur.rate, symbol: symbol, details: details)))
-        if a.personalGuarantee {
-            messages.append(MBChatMessage(id: "loan.a\(messages.count)", kind: .system, text: "You would be personally liable"))
-        }
         for c in a.conditions { their(c) }
         return MBTalk(id: "loan.application", kind: .advisor, party: lender, title: "Loan application", status: .needsAnswer, messages: messages,
                       options: [MBChatOption(id: "choose", title: "Choose an amount", role: .positive)])
@@ -80,7 +77,6 @@ struct BankLoanApplyFlow: View {
     @State private var payInto: LoanPayout = .current
     @State private var name = ""
     @State private var proof: LoanDocuments.IncomeProof = .none
-    @State private var papers: LoanDocuments.CompanyPapers = .none
     @State private var refusal: String?
     @State private var assessment: LoanAssessment?
     @State private var quote: LoanApplicationQuote?
@@ -95,7 +91,7 @@ struct BankLoanApplyFlow: View {
         var term: Int
     }
 
-    private enum PaperStage { case name, proof, company, final }
+    private enum PaperStage { case name, proof, final }
 
     var body: some View {
         Group {
@@ -110,13 +106,13 @@ struct BankLoanApplyFlow: View {
         .task(id: QuoteKey(amount: amount, term: term)) {
             try? await Task.sleep(nanoseconds: 50_000_000)
             guard !Task.isCancelled, step >= 2, let e = store.engine else { return }
-            quote = e.loanApplicationQuote(kind: kind, amount: amount, termMonths: term, companyID: nil)
+            quote = e.loanApplicationQuote(kind: kind, amount: amount, termMonths: term)
         }
     }
 
     private func build() {
         guard talk == nil, let e = store.engine else { return }
-        let a: LoanAssessment = e.loanAssessment(kind: kind, companyID: nil)
+        let a: LoanAssessment = e.loanAssessment(kind: kind)
         assessment = a
         name = e.state.player.name
         var t: MBTalk = MBTalkRouter.loanApplication(LoanApplyState(assessment: a, currency: e.homeCurrency, officer: e.loanOfficer()))
@@ -200,7 +196,7 @@ struct BankLoanApplyFlow: View {
     }
 
     private func chooseStep(_ a: LoanAssessment, _ e: GameEngine) -> MBTalkStep {
-        let q: LoanApplicationQuote = e.loanApplicationQuote(kind: kind, amount: amount, termMonths: term, companyID: nil)
+        let q: LoanApplicationQuote = e.loanApplicationQuote(kind: kind, amount: amount, termMonths: term)
         let cur: Currency = e.homeCurrency
         return MBTalkStep(messages: [
             their("How much would you like to borrow?"), amountTrack(a, cur),
@@ -210,7 +206,7 @@ struct BankLoanApplyFlow: View {
 
     private func currentQuote(_ e: GameEngine) -> LoanApplicationQuote {
         if let q = quote, q.amount == amount, q.termMonths == term { return q }
-        return e.loanApplicationQuote(kind: kind, amount: amount, termMonths: term, companyID: nil)
+        return e.loanApplicationQuote(kind: kind, amount: amount, termMonths: term)
     }
 
     private func answer(_ o: MBChatOption) -> MBTalkStep? {
@@ -233,7 +229,7 @@ struct BankLoanApplyFlow: View {
                 return MBTalkStep(messages: [their((q.refusal ?? "That amount is outside what the bank can lend."))], options: chooseOptions(a, q), status: .needsAnswer)
             }
             quote = q
-            clauses = e.loanAgreement(kind: kind, amount: amount, termMonths: term, companyID: nil)
+            clauses = e.loanAgreement(kind: kind, amount: amount, termMonths: term)
             step = 3
             return agreementStep(q, a, cur)
         case "schedule":
@@ -258,10 +254,6 @@ struct BankLoanApplyFlow: View {
             proof = p
             return paperStep(after: .proof, q)
         }
-        if o.id.hasPrefix("papers."), let p = LoanDocuments.CompanyPapers(rawValue: String(o.id.dropFirst(7))) {
-            papers = p
-            return paperStep(after: .company, q)
-        }
         return nil
     }
 
@@ -280,14 +272,12 @@ struct BankLoanApplyFlow: View {
     private func paperStep(after stage: PaperStage, _ q: LoanApplicationQuote) -> MBTalkStep {
         var next: PaperStage = .final
         switch stage {
-        case .name: next = q.needsIncomeProof ? .proof : (q.needsCompanyPapers ? .company : .final)
-        case .proof: next = q.needsCompanyPapers ? .company : .final
+        case .name: next = q.needsIncomeProof ? .proof : .final
         default: next = .final
         }
         let prompt: String
         switch next {
         case .proof: prompt = "What proof of income can you show?"
-        case .company: prompt = "Which company papers can you show?"
         default: prompt = "That is everything. Sign when you are ready."
         }
         return MBTalkStep(messages: [their(prompt)], options: papersOptions(next, q), status: .needsAnswer)
@@ -300,10 +290,6 @@ struct BankLoanApplyFlow: View {
         case .proof:
             return LoanDocuments.IncomeProof.allCases.map { (p: LoanDocuments.IncomeProof) -> MBChatOption in
                 MBChatOption(id: "proof.\(p.rawValue)", title: Self.label(p))
-            }
-        case .company:
-            return LoanDocuments.CompanyPapers.allCases.map { (p: LoanDocuments.CompanyPapers) -> MBChatOption in
-                MBChatOption(id: "papers.\(p.rawValue)", title: Self.label(p))
             }
         case .final:
             var options: [MBChatOption] = []
@@ -326,14 +312,14 @@ struct BankLoanApplyFlow: View {
 
     private func apply(_ a: LoanAssessment, _ cur: Currency) -> MBTalkStep {
         BankDisplay.shared.heldBalance = store.engine?.state.accountBalance
-        let docs = LoanDocuments(fullName: name, incomeProof: proof, companyPapers: papers)
+        let docs = LoanDocuments(fullName: name, incomeProof: proof)
         let result: LoanApplicationOutcome? = store.act({ (e: inout GameEngine) -> LoanApplicationOutcome in
-            e.applyForLoan(kind: kind, amount: amount, termMonths: term, companyID: nil, documents: docs, agreed: true, payInto: payInto)
+            e.applyForLoan(kind: kind, amount: amount, termMonths: term, documents: docs, agreed: true, payInto: payInto)
         })
         let q: LoanApplicationQuote? = quote
         switch result {
         case .approved(let loanID, _, let disbursed)?:
-            let lender: String = store.engine?.loanRecords(companyID: nil).first(where: { $0.id == loanID })?.lender ?? "The bank"
+            let lender: String = store.engine?.loanRecords().first(where: { $0.id == loanID })?.lender ?? "The bank"
             let rate: String = NumberStyle.home.percent(q?.yearlyRate ?? a.yearlyRate, decimals: 2)
             let text: String = "\(lender) lent you \(cur.display(amount)) over \(term) months at \(rate) a year."
             let moment = MBEvent(id: "loan.approved.\(loanID)", level: .moment, family: .dealSigned, title: "Loan approved", text: text,
@@ -359,7 +345,7 @@ struct BankLoanApplyFlow: View {
         quote ?? LoanApplicationQuote(kind: kind, amount: amount, termMonths: term, minimum: 0, maximum: 0, minTermMonths: term, maxTermMonths: term,
                                       creditBand: "", yearlyRate: 0, feeRate: 0, fee: 0, disbursal: 0, monthlyPayment: 0, totalRepaid: 0,
                                       totalInterest: 0, firstPaymentText: "", paymentDayText: "", schedule: [], refusal: nil,
-                                      needsIncomeProof: false, needsCompanyPapers: false)
+                                      needsIncomeProof: false)
     }
 
     private static func label(_ p: LoanDocuments.IncomeProof) -> String {
@@ -371,11 +357,4 @@ struct BankLoanApplyFlow: View {
         }
     }
 
-    private static func label(_ p: LoanDocuments.CompanyPapers) -> String {
-        switch p {
-        case .none: return "None"
-        case .registration: return "Registration certificate"
-        case .accounts: return "Annual report"
-        }
-    }
 }

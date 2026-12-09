@@ -87,15 +87,6 @@ public enum Payments {
     }
 
     @discardableResult
-    static func companyPaysLoanInstalment(_ s: inout GameState, companyID: Int, interest: Double, principal: Double, loanName: String, loanID: Int = 0, context: FinanceContext) -> Bool {
-        guard s.companyIndex(companyID) != nil else { return false }
-        AccountingLedger.note(category: "loan", label: "Loan payment: \(loanName)", ref: loanID == 0 ? "" : "loan:\(loanID)")
-        Ledger.moveRaw(&s, -jsRound(interest + principal), businessID: companyID)
-        book(&s, companyID: companyID, category: "int", amount: interest)
-        return s.cash >= -s.overdraftLimit
-    }
-
-    @discardableResult
     static func playerPaysLoanInstalment(_ s: inout GameState, interest: Double, principal: Double, loanName: String) -> Bool {
         let total = interest + principal
         Ledger.move(&s, -jsRound(total), why: "Loan payment: \(loanName)")

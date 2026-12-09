@@ -17,7 +17,6 @@ public enum Reports {
 
     struct LoanMark: Codable, Equatable {
         var id: Int
-        var companyID: Int
         var balance: Double
     }
 
@@ -49,7 +48,7 @@ public enum Reports {
         r.cash = nw.personal; r.investments = nw.investments; r.companies = nw.companies + nw.heldInBids; r.luxury = nw.luxury
         r.debt = nw.debt + nw.pendingTax; r.total = nw.total
         snap.nw = r
-        snap.loans = s.loans.map { LoanMark(id: $0.id, companyID: $0.companyID, balance: $0.balance) }
+        snap.loans = s.loans.map { LoanMark(id: $0.id, balance: $0.balance) }
         snap.companies = s.companies.map { co in
             CompanyMark(id: co.id, books: co.activity.total,                         reputation: co.reputation, quality: co.quality,
                         value: co.status.isLive ? Valuation.companyValue(co, state: s, trades: data.catalog) * co.ownership / 100 : 0,
@@ -150,17 +149,16 @@ public enum Reports {
         let baseLoans = Dictionary(b.loans.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
         var rows: [ReportCompany] = []
         var groupPnL = ReportPnL()
-        var loansTaken = 0.0, loansRepaid = 0.0
-        func loanFlows(for companyID: Int) -> (taken: Double, repaid: Double) {
+        func loanFlows() -> (taken: Double, repaid: Double) {
             var taken = 0.0, repaid = 0.0
-            for l in s.loans where l.companyID == companyID {
+            for l in s.loans {
                 if let old = baseLoans[l.id] { repaid += max(0, old.balance - l.balance) }
                 else {
                     let amt = l.originalAmount > 0 ? l.originalAmount : l.balance
                     taken += amt; repaid += max(0, amt - l.balance)
                 }
             }
-            for old in b.loans where old.companyID == companyID && !s.loans.contains(where: { $0.id == old.id }) { repaid += old.balance }
+            for old in b.loans where !s.loans.contains(where: { $0.id == old.id }) { repaid += old.balance }
             return (taken, repaid)
         }
         for co in s.companies {
@@ -169,11 +167,8 @@ public enum Reports {
             for (k, v) in co.activity.total { delta[k] = v - (old?.books[k] ?? 0) }
             let pnl = ReportPnL(booksDelta: delta)
             groupPnL = groupPnL + pnl
-            let lf = loanFlows(for: co.id)
             var row = ReportCompany(id: co.id, name: co.name, tradeID: co.type, status: co.status.rawValue)
             row.pnl = pnl
-            row.loansTaken = lf.taken; row.loansRepaid = lf.repaid
-            loansTaken += lf.taken; loansRepaid += lf.repaid
             row.reputationStart = old?.reputation ?? co.reputation; row.reputationEnd = co.reputation
             row.qualityStart = old?.quality ?? co.quality; row.qualityEnd = co.quality
             let ids = s.staff(of: co).map { $0.id }
@@ -195,7 +190,7 @@ public enum Reports {
         }
         let shown = rows.filter { row in
             let alive = !(row.status == "sold" || row.status == "bust")
-            let active = !row.pnl.isEmpty || row.loansTaken != 0 || row.loansRepaid != 0
+            let active = !row.pnl.isEmpty
             return alive || active
         }
         r.companies = shown
@@ -203,7 +198,8 @@ public enum Reports {
         var g = ReportGroup()
         g.pnl = groupPnL
         g.accountStart = b.cash; g.accountEnd = now.cash
-        g.loansTaken = loansTaken; g.loansRepaid = loansRepaid
+        let loanFlow = loanFlows()
+        g.loansTaken = loanFlow.taken; g.loansRepaid = loanFlow.repaid
         func cum(_ k: String) -> Double { (now.cum[k] ?? 0) - (b.cum[k] ?? 0) }
         func stat(_ k: String) -> Double { (now.stats[k] ?? 0) - (b.stats[k] ?? 0) }
         g.taxPaid = stat("taxPaid"); g.dividendsReceived = stat("dividends"); g.wagesPaid = stat("wagesPaid"); g.interestPaid = stat("interest")

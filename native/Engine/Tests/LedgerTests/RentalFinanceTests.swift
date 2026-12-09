@@ -31,7 +31,7 @@ final class RentalFinanceTests: XCTestCase {
         let pf = try XCTUnwrap(e.propertyPortfolio(companyID: id))
         XCTAssertEqual(pf.rows.count, 1, "the standard set-up buys the first property")
         XCTAssertGreaterThan(pf.mortgages, 0)
-        XCTAssertEqual(e.state.loans.filter { $0.companyID == id }.count, 1)
+        XCTAssertEqual(e.state.loans.filter { $0.kind != "start" }.count, 1)
         XCTAssertTrue(e.openingChecklist(companyID: id).filter { !$0.isDone }.allSatisfy { $0.id.hasPrefix("doc:") })
         for _ in 0..<(8 * 7) { e.nextDay() }
         let co = try XCTUnwrap(e.state.company(id))
@@ -119,7 +119,7 @@ final class RentalFinanceTests: XCTestCase {
             Ledger.moveRaw(&s, -take, businessID: id)
         }
         for _ in 0..<(2 * 7) { e.nextDay() }
-        let facility = e.state.loans.filter { $0.companyID == id && $0.flag("cb") }
+        let facility = e.state.loans.filter { $0.int("cb") == id }
         XCTAssertFalse(facility.isEmpty, "a solvent bank short of cash borrows from the central bank")
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
     }

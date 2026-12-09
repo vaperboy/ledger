@@ -16,7 +16,7 @@ final class NewPlayerStartTests: XCTestCase {
             let co = try XCTUnwrap(e.state.companies.first)
             XCTAssertEqual(co.status, .open, code)
             XCTAssertEqual(co.name, "Test Café")
-            XCTAssertTrue(e.state.loans.allSatisfy { $0.companyID == co.id }, "\(code): no personal start-up loan")
+            XCTAssertTrue(e.state.loans.allSatisfy { $0.kind != "start" }, "\(code): no start-up loan")
             XCTAssertLessThanOrEqual(e.state.loans.reduce(0) { $0 + $1.balance }, CompanyFigures.fixedAssets(co, in: e.state) + co.value("prem")["dep"].double + 100, "\(code): borrowing never exceeds the kit it paid for; start \(e.state.rest["start"] ?? .null), cash \(e.state.cash), spent \(AccountingLedger.rows(e.state, businessID: co.id).map { "\($0.label) \($0.amount)" }.joined(separator: "; "))")
             XCTAssertEqual(e.state.week, 0)
             XCTAssertGreaterThan(e.state.cash, 0, code)

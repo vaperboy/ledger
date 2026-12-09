@@ -68,7 +68,7 @@ public extension Luxury {
                 }
             }
         }
-        let loans = s.loans.indices.filter { s.loans[$0].companyID == 0 && s.loans[$0].kind == "lomb" }
+        let loans = s.loans.indices.filter { s.loans[$0].kind == "lomb" }
         if !loans.isEmpty {
             let owed = loans.reduce(0) { $0 + s.loans[$1].balance }
             let cap = collateral(s) * 1.1

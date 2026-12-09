@@ -98,8 +98,6 @@ public struct ReportCompany: Codable, Equatable, Sendable, Identifiable {
     public var tradeID: String
     public var status: String
     public var pnl = ReportPnL()
-    public var loansTaken = 0.0
-    public var loansRepaid = 0.0
     public var customers = 0.0
     public var capacityUse: Double? = nil
     public var tradingWeeks = 0
@@ -204,7 +202,6 @@ public struct PeriodReport: Codable, Equatable, Sendable, Identifiable {
         r.companies = [c]
         var g = ReportGroup()
         g.pnl = c.pnl
-        g.loansTaken = c.loansTaken; g.loansRepaid = c.loansRepaid
         g.customers = c.customers; g.capacityUse = c.capacityUse
         g.reputationStart = c.reputationStart; g.reputationEnd = c.reputationEnd
         g.hired = c.hired; g.left = c.left

@@ -71,12 +71,12 @@ public enum ProjectDeveloper {
         if s.cash < down + q.fee { return .notEnoughCash }
         var loanID = 0
         if financed {
-            let offer = Banking.offer(kind: "biz", amount: q.loanAmount, company: co, state: s, netWorth: Valuation.netWorth(s, trades: data.catalog).total, context: context)
+            let offer = Banking.offer(kind: "cons", amount: q.loanAmount, state: s, netWorth: Valuation.netWorth(s, trades: data.catalog).total, context: context)
             if q.loanAmount > offer.maximum { return .loanRefused }
             var l = Loan(raw: [:])
-            l.id = s.makeID(); l.kind = "biz"; l.name = "Construction loan"; l.balance = q.loanAmount; l.originalAmount = q.loanAmount
+            l.id = s.makeID(); l.kind = "cons"; l.name = "Construction loan"; l.balance = q.loanAmount; l.originalAmount = q.loanAmount
             l.margin = Banking.creditMargin(s.credit) + 0.018
-            l.monthlyPayment = 0; l.termMonths = 36; l.companyID = companyID; l.startWeek = s.week; l.isGuaranteed = true
+            l.monthlyPayment = 0; l.termMonths = 36; l.startWeek = s.week
             Payments.companyPays(&s, companyID: companyID, amount: down, category: nil, label: "Land purchase")
             Payments.companyPays(&s, companyID: companyID, amount: q.fee, category: "oth", label: "Zoning work")
             s.loans.append(l)

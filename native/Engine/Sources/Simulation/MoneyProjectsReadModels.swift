@@ -55,14 +55,13 @@ public extension GameEngine {
     static let loanTermChoices = [12, 24, 36, 60, 84, 120]
     static let depositTermChoices = [13, 26, 52]
 
-    func loanQuote(kind: String, amount: Double, termMonths: Int, companyID: Int?) -> LoanQuote {
-        let off = loanOffer(kind: kind, amount: amount, companyID: companyID)
-        let co = companyID.flatMap { state.company($0) }
-        let rate = state.economy.policyRate + Banking.countryRateShift(companyID: co?.id ?? 0, state: state, context: context) + off.margin
+    func loanQuote(kind: String, amount: Double, termMonths: Int, security: AssetRef? = nil) -> LoanQuote {
+        let off = loanOffer(kind: kind, amount: amount, security: security)
+        let rate = state.economy.policyRate + off.margin
         let months = max(1, termMonths)
         let monthly = amount > 0 ? Loans.annuity(principal: amount, yearlyRate: rate, months: Double(months)) : 0
         let total = monthly * Double(months)
-        let cur = context.currency(co?.countryCode ?? state.homeCountryCode, state)
+        let cur = context.currency(state.homeCountryCode, state)
         return LoanQuote(amount: amount, termMonths: months, maximum: off.maximum, yearlyRate: rate, monthlyPayment: monthly,
                          totalInterest: max(0, total - amount), totalRepaid: total, creditBand: off.creditBand,
                          tooSmall: amount < cur.scaledPrice(5000))
@@ -75,7 +74,7 @@ public extension GameEngine {
 
     func loanPayoff(loanID: Int) -> LoanPayoff? {
         guard let l = state.loans.first(where: { $0.id == loanID }) else { return nil }
-        let rate = Banking.rate(of: l, state: state, countryShift: Banking.countryRateShift(companyID: l.companyID, state: state, context: context))
+        let rate = Banking.rate(of: l, state: state)
         let i = rate / 12, b = l.balance, p = l.monthlyPayment
         guard b > 0, p > 0 else { return LoanPayoff(monthsLeft: b > 0 ? nil : 0, interestLeft: 0, yearlyRate: rate) }
         let n: Double

@@ -6,7 +6,7 @@ import Businesses
 import Simulation
 
 final class LoanFlowTests: XCTestCase {
-    private func world(seed: Int = 21, loanAmount: Double = 3_000_000) throws -> (GameEngine, Int, Int) {
+    private func world(seed: Int = 21, loanAmount: Double = 150_000) throws -> (GameEngine, Int, Int) {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: seed)
         e.update { s, _, _ in Ledger.move(&s, 400_000_000, why: "Test funds") }
         guard case .success(let id) = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID) else {
@@ -15,25 +15,25 @@ final class LoanFlowTests: XCTestCase {
         _ = e.quickSetup(companyID: id)
         _ = e.openCompany(companyID: id)
         for _ in 0..<12 { _ = e.nextDay() }
-        XCTAssertEqual(e.takeLoan(kind: "biz", amount: loanAmount, termMonths: 36, companyID: id), .ok)
-        let loanID = try XCTUnwrap(e.state.loans.last { $0.companyID == id }).id
+        XCTAssertEqual(e.takeLoan(kind: "cons", amount: loanAmount, termMonths: 36), .ok)
+        let loanID = try XCTUnwrap(e.state.loans.last).id
         return (e, id, loanID)
     }
 
     private func installments(_ e: GameEngine, _ id: Int) -> [Double] {
-        AccountingLedger.rows(e.state, businessID: id).filter { $0.label.hasPrefix("Loan payment") }.map { -$0.amount }
+        e.state.statement.filter { $0.label.hasPrefix("Loan payment") }.map { -$0.amount }
     }
 
     func testEarlyInstalmentIsNotChargedAgainAtMonthEnd() throws {
         var (e, id, loanID) = try world()
         var control = e
-        let rec = try XCTUnwrap(e.loanRecords(companyID: id).first)
+        let rec = try XCTUnwrap(e.loanRecords().first { $0.id == loanID })
         XCTAssertFalse(rec.thisMonthSettled)
         guard case .paid(let paid) = e.payLoanInstalmentNow(loanID: loanID) else { return XCTFail("early payment") }
         XCTAssertEqual(paid, rec.instalment, accuracy: 1, "what is shown is what is taken")
         XCTAssertEqual(e.payLoanInstalmentNow(loanID: loanID), .alreadySettled)
-        XCTAssertTrue(e.loanRecords(companyID: id).first?.thisMonthSettled ?? false)
-        let upcoming = e.financeOverview(companyID: id).upcoming.filter { $0.id == "loan\(loanID)" }
+        XCTAssertTrue(e.loanRecords().first { $0.id == loanID }?.thisMonthSettled ?? false)
+        let upcoming = e.financeOverview().upcoming.filter { $0.id == "loan\(loanID)" }
         XCTAssertTrue(upcoming.allSatisfy { $0.daysAway > 25 }, "the next month's is shown, not this month's")
         for _ in 0..<75 { _ = e.nextDay(); _ = control.nextDay() }
         let early = installments(e, id), ctl = installments(control, id)
@@ -63,10 +63,10 @@ final class LoanFlowTests: XCTestCase {
     }
 
     func testDisplayedInstalmentAfterPartRepaymentIsTheOneCollected() throws {
-        var (e, id, loanID) = try world(loanAmount: 4_000_000)
-        XCTAssertTrue(e.repayLoan(id: loanID, amount: 3_200_000))
-        let shown = try XCTUnwrap(e.loanRecords(companyID: id).first).instalment
-        let listed = try XCTUnwrap(e.financeOverview(companyID: id).upcoming.first { $0.id == "loan\(loanID)" }).amount
+        var (e, id, loanID) = try world(loanAmount: 200_000)
+        XCTAssertTrue(e.repayLoan(id: loanID, amount: 80_000))
+        let shown = try XCTUnwrap(e.loanRecords().first { $0.id == loanID }).instalment
+        let listed = try XCTUnwrap(e.financeOverview().upcoming.first { $0.id == "loan\(loanID)" }).amount
         XCTAssertEqual(listed, shown, accuracy: 1)
         let before = installments(e, id).count
         for _ in 0..<45 { _ = e.nextDay() }
@@ -77,7 +77,7 @@ final class LoanFlowTests: XCTestCase {
 
     func testScheduleFromTheLiveLoan() throws {
         var (e, id, loanID) = try world()
-        XCTAssertTrue(e.repayLoan(id: loanID, amount: 500_000))
+        XCTAssertTrue(e.repayLoan(id: loanID, amount: 50_000))
         let rows = e.loanSchedule(loanID: loanID)
         let l = try XCTUnwrap(e.state.loans.first { $0.id == loanID })
         XCTAssertFalse(rows.isEmpty)
@@ -93,7 +93,7 @@ final class LoanFlowTests: XCTestCase {
     func testTwoStageFlowAssessmentThenAgreement() throws {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 5)
         e.update { s, _, _ in s.credit = 90; s.loans.removeAll(); Ledger.move(&s, 50_000_000, why: "Test funds") }
-        let a = e.loanAssessment(kind: "cons", companyID: nil)
+        let a = e.loanAssessment(kind: "cons")
         XCTAssertTrue(a.approved)
         XCTAssertGreaterThan(a.maximum, a.minimum)
         XCTAssertEqual(a.payoutAccounts.map(\.id), [.current])
@@ -101,13 +101,13 @@ final class LoanFlowTests: XCTestCase {
         XCTAssertTrue(a.conditions.count >= 3)
         let docs = LoanDocuments(fullName: e.state.player.name, incomeProof: .payslips)
         let cash0 = e.state.cash
-        if case .approved = e.applyForLoan(kind: "cons", amount: a.maximum + 100_000, termMonths: 36, companyID: nil, documents: docs, agreed: true) { XCTFail("above the maximum") }
+        if case .approved = e.applyForLoan(kind: "cons", amount: a.maximum + 100_000, termMonths: 36, documents: docs, agreed: true) { XCTFail("above the maximum") }
         XCTAssertEqual(e.state.cash, cash0)
         let amount = (a.maximum / 2 / 1000).rounded() * 1000
-        guard case .approved(let loanID, let fee, let net) = e.applyForLoan(kind: "cons", amount: amount, termMonths: 36, companyID: nil, documents: docs, agreed: true) else { return XCTFail("approved") }
+        guard case .approved(let loanID, let fee, let net) = e.applyForLoan(kind: "cons", amount: amount, termMonths: 36, documents: docs, agreed: true) else { return XCTFail("approved") }
         XCTAssertEqual(net, amount - fee, accuracy: 1)
         XCTAssertEqual(e.state.cash - cash0, net, accuracy: 2, "the money went into the account")
-        let rec = try XCTUnwrap(e.loanRecords(companyID: 0).first { $0.id == loanID })
+        let rec = try XCTUnwrap(e.loanRecords().first { $0.id == loanID })
         XCTAssertEqual(rec.payoutAccount, "current")
         XCTAssertEqual(rec.arrangementFee, fee, accuracy: 0.5)
         XCTAssertTrue(rec.number.hasPrefix("LN-"))

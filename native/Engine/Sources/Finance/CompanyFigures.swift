@@ -34,9 +34,8 @@ public enum CompanyFigures {
         return equipmentBookValue(co, in: s) + (prem["owned"].bool ? prem["val"].double : 0) + propertyValue(co) + co.inventory + co.num("luxBV")
     }
 
-    public static func debts(_ co: Company, loans: [Loan], bills: PlayerBills) -> Double {
-        let loanSum = loans.filter { $0.companyID == co.id }.reduce(0) { $0 + $1.balance }
-        return loanSum + billsOwed(co, bills: bills)
+    public static func debts(_ co: Company, bills: PlayerBills) -> Double {
+        billsOwed(co, bills: bills)
     }
 
     public static func billsOwed(_ co: Company, bills: PlayerBills) -> Double {

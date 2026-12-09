@@ -88,7 +88,7 @@ final class LegacySaveTests: XCTestCase {
         XCTAssertEqual(co.ownership, 100, accuracy: 0.001, "the stake held by the holding is yours again")
         XCTAssertTrue(co.value("holders").array.isEmpty)
         XCTAssertTrue(co.value("hold").isNull)
-        XCTAssertEqual(loaded.loans.first { $0.id == 777 }?.companyID, 0, "its loans are yours")
+        XCTAssertNotNil(loaded.loans.first { $0.id == 777 }, "its loans stay on your one loan book")
         XCTAssertEqual(loaded.cash, own + 10 * unit, accuracy: 0.01, "its fund units are paid into your account, its company cash is not")
     }
 

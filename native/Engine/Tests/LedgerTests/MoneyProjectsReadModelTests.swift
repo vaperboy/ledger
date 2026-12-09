@@ -13,15 +13,15 @@ final class MoneyProjectsReadModelTests: XCTestCase {
 
     func testLoanQuoteMatchesTheLoanTaken() throws {
         var e = try rich()
-        let room = e.loanQuote(kind: "cons", amount: 0, termMonths: 60, companyID: nil).maximum
+        let room = e.loanQuote(kind: "cons", amount: 0, termMonths: 60).maximum
         let amount = ((room * 0.3) / 1000).rounded(.down) * 1000
         XCTAssertGreaterThan(amount, 0)
         for term in [24, 84] {
-            let q = e.loanQuote(kind: "cons", amount: amount, termMonths: term, companyID: nil)
+            let q = e.loanQuote(kind: "cons", amount: amount, termMonths: term)
             XCTAssertTrue(q.withinLimit, "the test player should be able to borrow")
             XCTAssertFalse(q.tooSmall)
             let before = Set(e.state.loans.map { $0.id })
-            XCTAssertEqual(e.takeLoan(kind: "cons", amount: amount, termMonths: term, companyID: nil), .ok)
+            XCTAssertEqual(e.takeLoan(kind: "cons", amount: amount, termMonths: term), .ok)
             let l = try XCTUnwrap(e.state.loans.first { !before.contains($0.id) })
             XCTAssertEqual(l.termMonths, term)
             XCTAssertEqual(q.monthlyPayment, l.monthlyPayment, accuracy: 0.01)
@@ -29,11 +29,11 @@ final class MoneyProjectsReadModelTests: XCTestCase {
             XCTAssertEqual(q.totalInterest, q.totalRepaid - amount, accuracy: 1)
             XCTAssertGreaterThan(q.totalInterest, 0)
         }
-        let short = e.loanQuote(kind: "cons", amount: amount, termMonths: 12, companyID: nil)
-        let long = e.loanQuote(kind: "cons", amount: amount, termMonths: 120, companyID: nil)
+        let short = e.loanQuote(kind: "cons", amount: amount, termMonths: 12)
+        let long = e.loanQuote(kind: "cons", amount: amount, termMonths: 120)
         XCTAssertLessThan(long.monthlyPayment, short.monthlyPayment)
         XCTAssertGreaterThan(long.totalInterest, short.totalInterest)
-        XCTAssertTrue(e.loanQuote(kind: "cons", amount: 10, termMonths: 60, companyID: nil).tooSmall)
+        XCTAssertTrue(e.loanQuote(kind: "cons", amount: 10, termMonths: 60).tooSmall)
     }
 
     func testDepositQuoteMatchesTheDepositOpened() throws {
@@ -49,10 +49,10 @@ final class MoneyProjectsReadModelTests: XCTestCase {
 
     func testLoanPayoffRunsToTheEndOfTheTerm() throws {
         var e = try rich()
-        let room = e.loanQuote(kind: "cons", amount: 0, termMonths: 60, companyID: nil).maximum
+        let room = e.loanQuote(kind: "cons", amount: 0, termMonths: 60).maximum
         let amount = ((room * 0.3) / 1000).rounded(.down) * 1000
         let before = Set(e.state.loans.map { $0.id })
-        XCTAssertEqual(e.takeLoan(kind: "cons", amount: amount, termMonths: 60, companyID: nil), .ok)
+        XCTAssertEqual(e.takeLoan(kind: "cons", amount: amount, termMonths: 60), .ok)
         let l = try XCTUnwrap(e.state.loans.first { !before.contains($0.id) })
         let p = try XCTUnwrap(e.loanPayoff(loanID: l.id))
         XCTAssertEqual(p.monthsLeft, 60)

@@ -27,7 +27,7 @@ public enum Valuation {
     public static let standardMultiple: Double = 4
 
     public static func companyValue(_ co: Company, state s: GameState, trades: any TradeCatalogProviding) -> Double {
-        worth(co, state: s, trades: trades, loans: s.loans.filter { $0.companyID == co.id }.reduce(0) { $0 + $1.balance })
+        worth(co, state: s, trades: trades, loans: s.debt(onAssetsOf: co.id))
     }
 
     public static func valueBeforeLoans(_ co: Company, state s: GameState, trades: any TradeCatalogProviding) -> Double {

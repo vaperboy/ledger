@@ -244,7 +244,7 @@ public extension GameEngine {
     }
 
     func personalReserve() -> Double {
-        let instalments = state.loans.filter { $0.companyID == 0 }.reduce(0.0) { $0 + $1.monthlyPayment }
+        let instalments = state.loans.reduce(0.0) { $0 + $1.monthlyPayment }
         return jsRound(instalments * 3 + homeCurrency.scaledPrice(2500))
     }
 

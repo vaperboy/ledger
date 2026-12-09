@@ -235,8 +235,6 @@ public enum ChainBranches {
         s.companies[ri].yearProfitSoFar += s.companies[i].yearProfitSoFar
         s.companies[ri].taxAccrued += s.companies[i].taxAccrued
         s.companies[i].yearProfitSoFar = 0; s.companies[i].taxAccrued = 0
-        for k in s.loans.indices where s.loans[k].companyID == storeID { s.loans[k].companyID = r }
-        if s.companies[i].int(CompanyKey.loanCallWeek) > 0 && s.companies[ri].int(CompanyKey.loanCallWeek) == 0 { s.companies[ri].set(CompanyKey.loanCallWeek, s.companies[i].int(CompanyKey.loanCallWeek)) }
         s.companies[i].status = .sold
         s.companies[i].set("open13", .null)
         s.companies[i].set("brEnd", end)

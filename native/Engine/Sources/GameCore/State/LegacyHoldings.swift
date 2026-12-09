@@ -20,7 +20,6 @@ extension GameState {
             companies[i].ownership = min(100, companies[i].ownership + moved.reduce(0) { $0 + $1["pct"].double })
             companies[i].set(CompanyKey.shareholders, .array(lines.filter { !ids.contains($0["hid"].int) }))
         }
-        for k in loans.indices where ids.contains(loans[k].companyID) { loans[k].companyID = 0 }
         companies.removeAll { ids.contains($0.id) }
         if credit > 0 {
             cash += credit

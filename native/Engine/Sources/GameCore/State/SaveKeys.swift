@@ -82,7 +82,6 @@ public enum CompanyKey {
     public static let lastMeetingWeek = "meetW"
     public static let lastWeek = "lastW"
     public static let lawyer = "law"
-    public static let loanCallWeek = "loanCall"
     public static let managerNotice = "mgrNotice"
     public static let managerStartWeek = "mgrW0"
     public static let marketing = "mkt"

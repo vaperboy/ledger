@@ -300,7 +300,7 @@ final class IllegalRoutesTests: XCTestCase {
         try audited(level: 4) { s, w, cashCo, cashMe, i in
             XCTAssertEqual(s.companies[i].status, .bust)
             XCTAssertLessThanOrEqual(s.cash, cashMe, "the owner receives nothing from the closure")
-            XCTAssertTrue(s.loans.allSatisfy { $0.companyID != s.companies[i].id }, "the company's things and debts are gone with it")
+            XCTAssertTrue(s.holdings.used(by: s.companies[i].id).isEmpty, "the company's things are gone with it")
             let conv = w.justice.convictions
             XCTAssertEqual(conv.count, 1)
             XCTAssertTrue(w.justice.watchlist.isEmpty, "not grave enough to be public")

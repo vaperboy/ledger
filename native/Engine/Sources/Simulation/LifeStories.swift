@@ -130,11 +130,11 @@ public enum OpeningLoan {
 
     @discardableResult
     static func open(_ s: inout GameState, companyID: Int, amount: Double) -> Double {
-        guard amount > 0, let i = s.companyIndex(companyID) else { return 0 }
+        guard amount > 0, s.companyIndex(companyID) != nil else { return 0 }
         var l = Loan(raw: [:])
-        l.id = s.makeID(); l.kind = "biz"; l.name = label
+        l.id = s.makeID(); l.kind = "cons"; l.name = label
         l.balance = amount; l.originalAmount = amount; l.margin = margin
-        l.termMonths = months; l.companyID = companyID; l.startWeek = s.week; l.isGuaranteed = false
+        l.termMonths = months; l.startWeek = s.week
         l.monthlyPayment = Loans.annuity(principal: amount, yearlyRate: s.economy.policyRate + margin, months: Double(months))
         s.loans.append(l)
         Payments.companyReceives(&s, companyID: companyID, amount: amount, category: nil, label: label, bookInPnL: false)

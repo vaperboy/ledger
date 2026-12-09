@@ -113,7 +113,6 @@ final class PublicCompanyTests: XCTestCase {
         XCTAssertEqual(e.startSale(companyID: id, percent: 30, method: .ipo), .started)
         XCTAssertNotNil(PublicRules.restriction(e.state, companyID: id, change: .close))
         XCTAssertNotNil(PublicRules.restriction(e.state, companyID: id, change: .sellAssets))
-        XCTAssertNotNil(PublicRules.restriction(e.state, companyID: id, change: .largeLoan))
         guard case .restricted = e.closeCompany(companyID: id, weeks: 4) else { return XCTFail("a listed company cannot be closed") }
         XCTAssertEqual(e.state.company(id)?.status, .open)
     }

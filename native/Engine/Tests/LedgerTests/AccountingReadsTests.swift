@@ -18,7 +18,12 @@ final class AccountingReadsTests: XCTestCase {
         }
         XCTAssertEqual(e.hire(personID: pid, companyID: id, monthlyWage: e.state.people[pid]!.askingMonthlyWage * 1.2), .ok)
         _ = e.openCompany(companyID: id)
-        _ = e.takeLoan(kind: "biz", amount: 3_000_000, termMonths: 36, companyID: id)
+        _ = e.takeLoan(kind: "cons", amount: 150_000, termMonths: 36)
+        e.update { s, _, _ in
+            let ref = AssetRef(kind: .building, id: s.makeID())
+            try? s.holdings.add(HoldingRecord(ref: ref, owner: s.playerOwner, usedBy: id, detail: ["value": .number(1_000_000), "insured": .bool(true)]))
+            if let loan = s.loans.last { s.secureLoan(loan.id, on: ref) }
+        }
         for _ in 0..<days { _ = e.nextDay() }
         return (e, id)
     }
@@ -34,7 +39,8 @@ final class AccountingReadsTests: XCTestCase {
         XCTAssertTrue(page.entries.contains { $0.categoryID == "sales" && $0.isIncome }, "sales are recorded")
         XCTAssertTrue(page.entries.contains { $0.categoryID == "purchases" && !$0.isIncome }, "supplier purchases are recorded")
         XCTAssertTrue(page.entries.contains { $0.categoryID == "payroll" })
-        XCTAssertTrue(page.entries.contains { $0.categoryID == "loans" && $0.link?.kind == "loan" }, "loan payments link to the loan")
+        XCTAssertFalse(page.entries.contains { $0.categoryID == "loans" }, "loan payments are the player's, on the one account, not the business's")
+        XCTAssertTrue(e.state.statement.contains { $0.label.hasPrefix("Loan payment") }, "the instalments are on the one account's statement")
         let inc = try XCTUnwrap(e.companyTransactions(companyID: id, kind: .income))
         XCTAssertTrue(inc.entries.allSatisfy { $0.isIncome })
         let exp = try XCTUnwrap(e.companyTransactions(companyID: id, kind: .expenses))
@@ -68,7 +74,7 @@ final class AccountingReadsTests: XCTestCase {
         XCTAssertEqual(docs.filter { $0.kind == "financing" }.count, 1, "the loan is a financing document")
         XCTAssertTrue(docs.contains { $0.group == .tax } || co.taxAccrued == 0)
         XCTAssertNotNil(e.supplierRecords(companyID: id))
-        let lr = try XCTUnwrap(e.loanRecords(companyID: id).first)
+        let lr = try XCTUnwrap(e.loanRecords().first { $0.security != nil })
         XCTAssertEqual(docs.first { $0.kind == "financing" }?.amount ?? 0, lr.balance, accuracy: 1)
     }
 

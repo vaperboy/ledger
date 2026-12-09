@@ -372,10 +372,10 @@ public enum FootballModel {
         guard let id = makeClubCompany(&s, club: club, division: 1, country: country, data: data) else { return .notAvailable }
         if debt > 0 {
             var l = Loan(raw: [:])
-            l.id = s.makeID(); l.kind = "biz"; l.name = "Club debt taken over"
+            l.id = s.makeID(); l.kind = "cons"; l.name = "Club debt taken over"
             l.balance = debt; l.originalAmount = debt
             l.margin = Banking.creditMargin(s.credit) + 0.015
-            l.termMonths = 240; l.companyID = id; l.startWeek = s.week; l.isGuaranteed = LoanChecks.needsGuarantee(s, companyID: id, amount: debt)
+            l.termMonths = 240; l.startWeek = s.week
             l.monthlyPayment = Loans.annuity(principal: debt, yearlyRate: s.economy.policyRate + l.margin, months: 240)
             s.loans.append(l)
             setClub(&s, country.code, id: clubID) { $0["debt"] = 0 }
@@ -758,7 +758,7 @@ public enum FootballModel {
         r.form = fm["last"].array.map { $0.string }
         r.fill = fm["fill"].double
         r.weekly = fm["wk"].object.mapValues { $0.double }
-        r.debt = s.loans.filter { $0.companyID == co.id }.reduce(0) { $0 + $1.balance }
+        r.debt = s.debt(onAssetsOf: co.id)
         r.coach = Coach(fm["coach"]); r.assistant = Coach(fm["asst"])
         r.tradedIn = fm["tin"].double; r.tradedOut = fm["tout"].double
         r.seasons = fm["hist"].array.map { ($0["season"].int, $0["rank"].int, $0["div"].int) }

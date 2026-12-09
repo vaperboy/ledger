@@ -23,10 +23,10 @@ final class PlaytestFixesTests: XCTestCase {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 7)
         e.update { s, _, _ in Ledger.move(&s, 60_000_000, why: "Test funds"); s.credit = 85 }
         guard case .success(let id) = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID) else { throw SetupFailure("could not start") }
-        let most = e.loanOffer(kind: "biz", amount: 0, companyID: id).maximum
+        let most = e.loanOffer(kind: "cons", amount: 0).maximum
         XCTAssertGreaterThan(most, 0)
-        let docs = LoanDocuments(fullName: "T", incomeProof: .payslips, companyPapers: .registration)
-        let r = e.applyForLoan(kind: "biz", amount: most, termMonths: 36, companyID: id, documents: docs, agreed: true)
+        let docs = LoanDocuments(fullName: "T", incomeProof: .payslips)
+        let r = e.applyForLoan(kind: "cons", amount: most, termMonths: 36, documents: docs, agreed: true)
         guard case .approved = r else { return XCTFail("offered \(most) but \(r)") }
     }
 

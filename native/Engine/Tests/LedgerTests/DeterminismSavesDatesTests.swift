@@ -82,7 +82,7 @@ final class DeterminismSavesDatesTests: XCTestCase {
                 _ = CompanySetup.buyEquipment(&s, companyID: id, equipmentID: eq.id, quantity: 1, data: data)
             }
         }
-        _ = e.takeLoan(kind: "biz", amount: e.homeCurrency.scaledPrice(500_000), termMonths: 36, companyID: bakery)
+        _ = e.takeLoan(kind: "cons", amount: e.homeCurrency.scaledPrice(500_000), termMonths: 36)
         e.update { s, _, _ in _ = Brokerage.openDeposit(&s, amount: s.cash * 0.01, weeks: 30) }
         play(&e, days: 60 * 7)
         return e
@@ -258,7 +258,7 @@ final class DeterminismSavesDatesTests: XCTestCase {
                 s.appointManager(personID: 0, ofBusiness: s.companies[i].id, monthlyWage: 0)
             }
         }
-        let loan = e.takeLoan(kind: "biz", amount: e.homeCurrency.scaledPrice(300_000), termMonths: 36, companyID: ids[0])
+        let loan = e.takeLoan(kind: "cons", amount: e.homeCurrency.scaledPrice(300_000), termMonths: 36)
         XCTAssertEqual(loan, .ok, "\(country): the business loan is granted")
         let depositWeeks = min(30, max(4, weeks / 3))
         e.update { s, _, _ in _ = Brokerage.openDeposit(&s, amount: s.cash * 0.01, weeks: depositWeeks) }
@@ -323,8 +323,8 @@ final class DeterminismSavesDatesTests: XCTestCase {
             }
             for l in e.state.loans {
                 if let before = loanBalances[l.id] {
-                    if l.balance < before - 0.005 { out.events.append(Ev(kind: "instalment", co: l.companyID, week: w, day: d, month: l.id)) }
-                    if l.balance > before + 0.005 { out.events.append(Ev(kind: "missedInstalment", co: l.companyID, week: w, day: d, month: l.id)) }
+                    if l.balance < before - 0.005 { out.events.append(Ev(kind: "instalment", co: 0, week: w, day: d, month: l.id)) }
+                    if l.balance > before + 0.005 { out.events.append(Ev(kind: "missedInstalment", co: 0, week: w, day: d, month: l.id)) }
                 }
                 loanBalances[l.id] = l.balance
             }

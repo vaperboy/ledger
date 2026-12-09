@@ -133,143 +133,104 @@ final class BillsAndLoansTests: XCTestCase {
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
     }
 
-    private func addLoan(_ s: inout GameState, company id: Int, balance: Double = 1_000_000) -> Int {
+    private func addLoan(_ s: inout GameState, balance: Double = 1_000_000, securedOnAssetsOf businessID: Int? = nil) -> Int {
         var l = Loan(raw: [:])
-        l.id = s.makeID(); l.kind = "biz"; l.name = "Business loan"; l.balance = balance; l.originalAmount = balance
-        l.margin = 0.04; l.termMonths = 60; l.companyID = id; l.startWeek = s.week; l.monthlyPayment = 25_000
+        l.id = s.makeID(); l.kind = businessID == nil ? "cons" : "secured"; l.name = "Loan"; l.balance = balance; l.originalAmount = balance
+        l.margin = 0.04; l.termMonths = 60; l.startWeek = s.week; l.monthlyPayment = 25_000
+        if let businessID {
+            let ref = AssetRef(kind: .building, id: s.makeID())
+            try? s.holdings.add(HoldingRecord(ref: ref, owner: s.playerOwner, usedBy: businessID, detail: ["value": .number(balance), "insured": .bool(true)]))
+            l.security = ref
+        }
         s.loans.append(l)
         return l.id
     }
 
-    func testMissedInstalmentEscalatesAndRecovers() throws {
-        var (e, id) = try cafe(seed: 41)
+    func testInstalmentIsTakenFromTheOneAccountEvenWhenItIsEmpty() throws {
+        var (e, _) = try cafe(seed: 41)
         var loanID = 0
-        e.update { s, _, ctx in
-            loanID = addLoan(&s, company: id)
-            drain(&s, id, ctx)
+        e.update { s, _, _ in
+            loanID = addLoan(&s)
+            Ledger.move(&s, -(s.cash + s.overdraftLimit * 2), why: "Test drain")
         }
-        let cash0 = e.state.businessFlow(id)
-        var balance = 1_000_000.0
-        for n in 1...3 {
-            e.update { s, _, ctx in Banking.collectMonthlyInstalments(state: &s, context: ctx) }
-            let l = try XCTUnwrap(e.state.loans.first { $0.id == loanID })
-            XCTAssertEqual(l.int("miss"), n)
-            XCTAssertGreaterThan(l.balance, balance, "unpaid interest and a penalty are added")
-            balance = l.balance
-            XCTAssertEqual(e.state.businessFlow(id), cash0, accuracy: 1, "no cash moved")
-        }
-        var co = try XCTUnwrap(e.state.company(id))
-        XCTAssertTrue(co.flag("loanFrozen"))
-        XCTAssertGreaterThan(co.int("loanCall"), e.state.week - 1)
-        XCTAssertGreaterThan(co.activity.year["int"] ?? 0, 0)
-        e.update { s, _, ctx in
-            let off = Banking.offer(kind: "biz", amount: 10_000, company: s.companies[s.companyIndex(id)!], state: s, netWorth: 1e9, context: ctx)
-            XCTAssertEqual(off.maximum, 0, "the bank lends nothing more")
-        }
-        XCTAssertTrue(e.state.inbox.contains { $0.title.hasPrefix("Bank calls the loan") })
-
-        e.update { s, _, ctx in
-            fund(&s, id, 100_000_000)
-            Banking.collectMonthlyInstalments(state: &s, context: ctx)
-        }
-        co = try XCTUnwrap(e.state.company(id))
+        let creditBefore = e.state.credit
+        let cashBefore = e.state.cash
+        e.update { s, _, ctx in Banking.collectMonthlyInstalments(state: &s, context: ctx) }
         let l = try XCTUnwrap(e.state.loans.first { $0.id == loanID })
-        XCTAssertEqual(l.int("miss"), 0)
-        XCTAssertFalse(co.flag("loanFrozen"))
-        XCTAssertEqual(co.int("loanCall"), 0)
-        XCTAssertLessThan(e.state.cash, 100_000_000, "the instalment left the account")
+        XCTAssertLessThan(l.balance, 1_000_000, "the instalment is taken from the one account")
+        XCTAssertLessThan(e.state.cash, cashBefore)
+        XCTAssertLessThan(e.state.credit, creditBefore, "an instalment beyond the overdraft hurts the credit score")
+        XCTAssertEqual(l.int("miss"), 0, "there is no per-loan miss ladder, only the player's grace period")
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
     }
 
-    func testWindingUpRepaysEveryLoanInFullFromTheSaleAndTheAccount() throws {
+    func testWindingUpRepaysTheLoansOnItsAssetsAndLeavesTheRestOfTheBook() throws {
         var (e, id) = try cafe(seed: 44)
-        var loanID = 0
+        var securedID = 0, plainID = 0
         e.update { s, _, _ in
             let i = s.companyIndex(id)!
             s.bills.replaceOwed(by: s.companies[i].id, with: ["other": 40_000])
             let things = CompanyFigures.assets(s.companies[i], in: s)
-            loanID = addLoan(&s, company: id, balance: things * 10 + 1_000_000)
+            securedID = addLoan(&s, balance: things * 10 + 1_000_000, securedOnAssetsOf: id)
+            plainID = addLoan(&s, balance: 700_000)
         }
-        let cash0 = e.state.cash
         let t = try XCTUnwrap(e.windUpTerms(companyID: id))
         XCTAssertNil(t.refusal, "the account covers what the sale of its things does not")
         XCTAssertGreaterThan(t.fromAccount, 0)
         XCTAssertEqual(t.toOwner, 0, "nothing is left for the owner while debts exceed the sale")
         XCTAssertTrue(e.windUpCompany(companyID: id))
         XCTAssertEqual(e.state.company(id)?.status, .sold)
-        XCTAssertFalse(e.state.loans.contains { $0.id == loanID }, "the loan is repaid at closing, not carried on")
-        XCTAssertFalse(e.state.loans.contains { $0.name.contains("taken over") })
-        XCTAssertEqual(e.state.cash, cash0 - t.fromAccount, accuracy: 1, "the account pays what the sale does not")
+        XCTAssertFalse(e.state.loans.contains { $0.id == securedID }, "the loan on its machines is repaid at closing, not carried on")
+        XCTAssertNotNil(e.state.loans.first { $0.id == plainID }, "the player's own loan stays on the one loan book")
         XCTAssertEqual(e.state.bills.totalOwed(by: id), 0, accuracy: 0.5, "its bills are paid too")
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
     }
 
-    func testCalledLoanOnlyBustsACompanyWhenDebtsExceedWhatCompaniesAreWorth() throws {
-        for (huge, seed) in [(false, 61), (true, 62)] {
-            var (e, id) = try cafe(seed: seed)
-            e.update { s, data, _ in
-                s.week += 60
-                s.companies[s.companyIndex(id)!].status = .open
-                let worth = Valuation.totalCompanyWorth(s, trades: data.catalog)
-                let i = s.companyIndex(id)!
-                _ = addLoan(&s, company: id, balance: huge ? worth * 3 + 1_000_000 : 1)
-                s.companies[i].set("loanCall", s.week)
-                XCTAssertEqual(Valuation.canCoverDebts(s, trades: data.catalog), !huge)
-            }
-            e.runFailureChecks()
-            XCTAssertEqual(e.state.company(id)?.status == .bust, huge, huge ? "debts above worth: the call ends in bankruptcy" : "worth covers the debt: no bankruptcy")
+    func testALoanAloneNeverBustsACompany() throws {
+        var (e, id) = try cafe(seed: 61)
+        e.update { s, data, _ in
+            s.week += 60
+            s.companies[s.companyIndex(id)!].status = .open
+            let worth = Valuation.totalCompanyWorth(s, trades: data.catalog)
+            _ = addLoan(&s, balance: worth * 3 + 1_000_000)
         }
+        e.runFailureChecks()
+        XCTAssertNotEqual(e.state.company(id)?.status, .bust, "the loan is the player's, so the company does not fail on it")
     }
 
-    func testCalledLoanEndsInBankruptcy() throws {
+    func testBankruptcyLeavesEveryLoanOnThePlayer() throws {
         var (e, id) = try cafe(seed: 42)
+        var loanID = 0
         e.update { s, data, ctx in
-            _ = addLoan(&s, company: id)
-            Failure.bankrupt(&s, companyIndex: s.companyIndex(id)!, reason: "loan", data: data, context: ctx)
+            loanID = addLoan(&s)
+            Failure.bankrupt(&s, companyIndex: s.companyIndex(id)!, reason: "cash", data: data, context: ctx)
         }
         XCTAssertEqual(e.state.company(id)?.status, .bust)
-        XCTAssertTrue(e.state.inbox.contains { $0.body.contains("called its loan") })
+        XCTAssertNotNil(e.state.loans.first { $0.id == loanID })
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
     }
 
     func testPaidInstalmentIsUnchangedWhenCashAllows() throws {
-        var (e, id) = try cafe(seed: 43)
+        var (e, _) = try cafe(seed: 43)
         var loanID = 0
-        e.update { s, _, _ in loanID = addLoan(&s, company: id); fund(&s, id, 50_000_000) }
+        e.update { s, _, _ in loanID = addLoan(&s) }
+        let before = e.state.cash
         e.update { s, _, ctx in Banking.collectMonthlyInstalments(state: &s, context: ctx) }
         let l = try XCTUnwrap(e.state.loans.first { $0.id == loanID })
         XCTAssertEqual(l.int("miss"), 0)
         XCTAssertLessThan(l.balance, 1_000_000)
-        XCTAssertLessThan(try e.state.cash, 50_000_000)
+        XCTAssertLessThan(e.state.cash, before)
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
     }
 
-    func testCompanyLoanRateUsesItsOwnCountry() throws {
-        var (e, id) = try cafe(seed: 61)
-        var shift = 0.0, homeShift = 1.0
-        e.update { s, data, ctx in
-            homeShift = Banking.countryRateShift(companyID: id, state: s, context: ctx)
-            let i = s.companyIndex(id)!
-            s.companies[i].countryCode = "BR"
-            shift = Banking.countryRateShift(companyID: id, state: s, context: ctx)
-            let expected = (data.countries["BR"]?.startingPolicyRate ?? 0) - (data.countries[s.homeCountryCode]?.startingPolicyRate ?? 0)
-            XCTAssertEqual(shift, expected, accuracy: 1e-9)
-        }
-        XCTAssertEqual(homeShift, 0, accuracy: 1e-12, "a company at home pays the home rate")
-        XCTAssertGreaterThan(shift, 0.05, "Brazil's policy rate is far above the UK's")
+    func testLoanInterestIsTheCentralBankRatePlusTheMargin() throws {
+        var (e, _) = try cafe(seed: 61)
         var loanID = 0
-        e.update { s, _, _ in
-            loanID = addLoan(&s, company: id)
-            fund(&s, id, 50_000_000)
-            var b = s.companies[s.companyIndex(id)!].activity; b.month = [:]; b.year = [:]; s.companies[s.companyIndex(id)!].activity = b
-        }
+        e.update { s, _, _ in loanID = addLoan(&s) }
+        let l = try XCTUnwrap(e.state.loans.first { $0.id == loanID })
         let policy = e.state.economy.policyRate
-        e.update { s, _, ctx in Banking.collectMonthlyInstalments(state: &s, context: ctx) }
-        let b = try XCTUnwrap(e.state.company(id)).activity
-        let interest = b.year["int"] ?? 0
-        let expected = 1_000_000 * (policy + shift + 0.04) / 12
-        XCTAssertEqual(interest, expected, accuracy: expected * 0.01 + 1)
-        XCTAssertNotNil(e.state.loans.first { $0.id == loanID })
-        XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
+        let inst = Banking.instalment(of: l, state: e.state, context: e.context)
+        XCTAssertEqual(inst.yearlyRate, policy + 0.04, accuracy: 1e-9)
+        XCTAssertEqual(inst.interest, 1_000_000 * (policy + 0.04) / 12, accuracy: 1)
     }
 }

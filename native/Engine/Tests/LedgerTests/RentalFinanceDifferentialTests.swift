@@ -30,6 +30,10 @@ final class RentalFinanceDifferentialTests: XCTestCase {
         return try XCTUnwrap(cos.first { $0["id"].int == id }, "company \(id) is in the save")["vatAcc"].double
     }
 
+    func originalLoanBalance(_ id: Int) throws -> Double {
+        try Golden.load("rf_save")["loans"].array.filter { $0["co"].int == id }.reduce(0) { $0 + $1["bal"].double }
+    }
+
     func close(_ a: Double, _ b: Double, _ tol: Double = 1e-9) -> Bool { abs(a - b) <= tol * max(1, abs(b)) }
 
     func compareNumbers(_ mine: JSONValue, _ theirs: JSONValue, _ tag: String, skip: Set<String> = []) -> [String] {
@@ -82,13 +86,14 @@ final class RentalFinanceDifferentialTests: XCTestCase {
             let co = s.companies[index(s, g, key)]
             let kept = try originalCash(g["ids"][key].int)
             let vat = try savedVat(g["ids"][key].int)
-            let assets = v["assets"].double - kept - max(0, -vat), debts = v["debts"].double - max(0, vat)
+            let companyLoans = try originalLoanBalance(g["ids"][key].int)
+            let assets = v["assets"].double - kept - max(0, -vat), debts = v["debts"].double - max(0, vat) - companyLoans
             if !close(CompanyFigures.assets(co, in: s), assets, 1e-9) { bad.append("\(key) assets \(CompanyFigures.assets(co, in: s)) vs \(assets)") }
-            if !close(CompanyFigures.debts(co, loans: s.loans, bills: s.bills), debts, 1e-9) { bad.append("\(key) debts \(CompanyFigures.debts(co, loans: s.loans, bills: s.bills)) vs \(debts)") }
+            if !close(CompanyFigures.debts(co, bills: s.bills), debts, 1e-9) { bad.append("\(key) debts \(CompanyFigures.debts(co, bills: s.bills)) vs \(debts)") }
             if !close(CompanyFigures.fixedAssets(co, in: s), v["coAssets"].double, 1e-9) { bad.append("\(key) fixed assets") }
             if key == "resrent" || key == "comrent" || key == "parking" {
                 let val = Valuation.companyValue(co, state: s, trades: data.catalog)
-                if abs(val - (v["value"].double - kept + vat)) > 1 { bad.append("\(key) value \(val) vs \(v["value"].double - kept + vat)") }
+                if abs(val - (v["value"].double - kept + vat + companyLoans)) > 1 { bad.append("\(key) value \(val) vs \(v["value"].double - kept + vat + companyLoans)") }
             }
         }
         XCTAssertTrue(bad.isEmpty, "\n" + bad.joined(separator: "\n"))

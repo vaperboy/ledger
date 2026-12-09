@@ -50,9 +50,9 @@ public enum BigMeeting {
         if f.borrow > 0 {
             let rate = s.economy.policyRate + 0.02
             var l = Loan(raw: [:])
-            l.id = s.makeID(); l.kind = "mort"; l.name = "Acquisition loan: \(o.target)"
+            l.id = s.makeID(); l.kind = "cons"; l.name = "Acquisition loan: \(o.target)"
             l.balance = f.borrow; l.originalAmount = f.borrow; l.margin = 0.02; l.monthlyPayment = Loans.annuity(principal: f.borrow, yearlyRate: rate, months: 120)
-            l.termMonths = 120; l.companyID = 0; l.startWeek = s.week; l.isGuaranteed = false
+            l.termMonths = 120; l.startWeek = s.week
             s.loans.append(l)
             Payments.playerReceives(&s, f.borrow, label: "Acquisition loan")
         }

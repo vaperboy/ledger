@@ -58,7 +58,7 @@ final class MockDataExport: XCTestCase {
             "suggestions": e.suggestions(limit: 4).map { ["title": $0.title, "detail": $0.detail, "tone": $0.tone.rawValue] },
             "economy": e.state.economy.phase, "policyRate": e.state.economy.policyRate, "inflation": e.state.economy.inflation,
             "cashAccount": p(e.state.cash), "credit": Banking.creditWord(e.state.credit),
-            "loans": e.state.loans.filter { $0.companyID == 0 }.map { ["name": $0.name, "balance": p($0.balance), "payment": p($0.monthlyPayment)] },
+            "loans": e.state.loans.map { ["name": $0.name, "balance": p($0.balance), "payment": p($0.monthlyPayment)] },
             "statement": e.state.statement.prefix(8).map { ["label": $0.label, "amount": p($0.amount)] },
             "holdings": e.quotes(.fund).filter { $0.value > 0 }.map { ["symbol": $0.symbol, "name": $0.name, "value": p($0.value), "week": $0.weekChange ?? 0] },
         ]

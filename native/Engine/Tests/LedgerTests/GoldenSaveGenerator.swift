@@ -6,7 +6,7 @@ import Businesses
 
 enum GoldenSaveGenerator {
     static let outputDirectoryVariable = "LEDGER_GOLDEN_OUT"
-    static let fileName = "save_native_v7_cafe.ledgersave"
+    static let fileName = "save_native_v9_cafe.ledgersave"
     static let weeksPlayed = 12
     static let savedAt = Date(timeIntervalSinceReferenceDate: 811_692_800)
 
@@ -41,7 +41,7 @@ final class GoldenSaveGeneratorTests: XCTestCase {
             try? FileManager.default.removeItem(at: target)
             try FileManager.default.copyItem(at: generated, to: target)
         }
-        let fixture = try SaveVersionTests.fixture("save_native_v7_cafe")
+        let fixture = try SaveVersionTests.fixture("save_native_v9_cafe")
         let fresh = try JSONDecoder().decode(JSONValue.self, from: Data(contentsOf: generated))
         XCTAssertEqual(JSONValue.object(fixture), fresh, "regenerate with \(GoldenSaveGenerator.outputDirectoryVariable)=<Golden directory>")
     }

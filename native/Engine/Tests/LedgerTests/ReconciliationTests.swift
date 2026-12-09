@@ -33,9 +33,9 @@ final class ReconciliationTests: XCTestCase {
 
     func testLoanTakenAndRepaidKeepsTheBooksBalanced() throws {
         var (e, id) = try firm()
-        XCTAssertEqual(e.takeLoan(kind: "biz", amount: 3_000_000, termMonths: 24, companyID: id), .ok)
+        XCTAssertEqual(e.takeLoan(kind: "cons", amount: e.loanOffer(kind: "cons", amount: 1).maximum / 2, termMonths: 24), .ok)
         balanced(e, "loan taken")
-        let loanID = try XCTUnwrap(e.state.loans.last { $0.companyID == id }).id
+        let loanID = try XCTUnwrap(e.state.loans.last).id
         for _ in 0..<40 { _ = e.nextDay() }
         balanced(e, "instalment month end")
         e.update { s, _, _ in Payments.injectCash(&s, companyID: id, amount: 20_000_000) }
@@ -162,7 +162,7 @@ final class ReconciliationTests: XCTestCase {
 
     func testSaveReloadThenSevenDaysEqualsTheUnsavedRun() throws {
         var (e, id) = try firm(days: 21)
-        _ = e.takeLoan(kind: "biz", amount: 2_000_000, termMonths: 24, companyID: id)
+        _ = e.takeLoan(kind: "cons", amount: 2_000_000, termMonths: 24)
         let pid = candidate(&e, id)
         _ = e.hire(personID: pid, companyID: id, monthlyWage: e.marketWage(role: "cook", companyID: id) * 2, terms: Hiring.Terms(percent: 50))
         for _ in 0..<10 { _ = e.nextDay() }
