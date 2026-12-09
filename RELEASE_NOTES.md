@@ -1,11 +1,6 @@
 # What's new
-- After every Next day a full day report shows profit, money in and out, sales, costs, each company's result, news and what needs you; the last day of the week shows the weekly report instead
-- The round button shows "Day running" while the day turns, so the game never looks frozen
-- Decisions pop up one at a time after the report, on a solid card over a dimmed screen
-- Home shows the cash you can spend under your net worth
-- Company worth is based on profit: a profitable store is never worth nothing
-- One bank account for you and every company; no more per-company accounts
-- Company screens use the backdrop you picked for them, otherwise your equipped background
-- Locked phone apps show a lock and their name; tap one to see which level unlocks it
-- TechPro, AirStay, Insurance and Luxury look like they used to
-- Bottom buttons on inner screens sit above the tab bar
+- Rank-up shows your new rank, its reward and the next rank
+- Taking a loan: when the bank says no, the answer now shows in the chat
+- Hire: the "Pick a role first" hint no longer overlaps the ad text
+- Phone app headers keep their title readable on small phones
+- Coach tips no longer cover the Luxury showroom
