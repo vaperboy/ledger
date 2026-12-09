@@ -361,3 +361,12 @@ Whole project: about 130 to 190 working days of one agent. Several stages can ru
 - Run as many helpers at once as the work allows, provided no two of them code the same part.
 - Never queue CI runs: when a newer push contains everything an older run is checking, cancel the older run.
 - An hourly check restarts any helper that a server restart stopped.
+
+## Decided by the owner (9 Dec 2026, small rules)
+- Loans like a real bank: normal loans up to about 5 times yearly income; buildings and machines can be mortgaged up to 70 percent of their value; a start loan for new players. Rate is the central bank rate plus a margin by credit score.
+- Forced sale after the grace period: 75 percent of value, offered to players first, the bank buys the rest. During grace, new loans and big purchases are blocked.
+- Factories and farms sell to players first; the simulated town always buys leftovers at a low price.
+- Construction takes realistic time (house about 4 months, hotel 1 to 2 years).
+- Insurance is optional, but required on any building that secures a loan.
+- Farms have seasons; perishable goods spoil unless stored cold.
+- Overnight helpers may commit, push and merge engine branches, start and restart helpers, run and cancel CI on engine branches, and clean the cloud workspace. Smaller points are decided within these rules and listed in the morning report.
