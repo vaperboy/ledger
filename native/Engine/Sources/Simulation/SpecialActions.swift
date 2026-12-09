@@ -73,8 +73,10 @@ public extension GameEngine {
     mutating func buyClub(clubID: String, price: Double, allowRetired: Bool = false) -> FootballModel.BuyResult {
         var r = FootballModel.BuyResult.notAvailable
         guard allowRetired || !SpecialFamilies.retiredTrades.contains("club") else { return r }
-        update { s, d, c in r = FootballModel.buy(&s, clubID: clubID, price: price, data: d, context: c) }
-        return r
+        return holdingBigPurchaseDuringGrace(refused: .notAvailable) { engine in
+            engine.update { s, d, c in r = FootballModel.buy(&s, clubID: clubID, price: price, data: d, context: c) }
+            return r
+        }
     }
     mutating func foundClub(countryCode: String, allowRetired: Bool = false) -> FootballModel.BuyResult {
         var r = FootballModel.BuyResult.notAvailable

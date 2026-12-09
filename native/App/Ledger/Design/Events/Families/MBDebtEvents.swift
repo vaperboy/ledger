@@ -8,7 +8,7 @@ enum MBDebtEvents {
     static func build(_ row: EventRow, _ src: MBEventSource, _ ctx: MBEventContext) -> MBEvent? {
         guard case .message(let m) = src else { return nil }
         switch row {
-        case .loanTrouble, .lendersWantCash, .overdraftExceeded, .aboutToBeSold, .companyBankrupt,
+        case .loanTrouble, .lendersWantCash, .overdraftExceeded, .forcedSale,
              .yearEndTax, .accountFrozen, .payrollShort:
             return alarm(row, m, ctx)
         case .loanOnTrack:
@@ -62,21 +62,14 @@ enum MBDebtEvents {
             choices = [bank("Open the bank", .primary, .loans)]
             if id != 0 { choices.append(MBEventChoice(title: "Open the company", style: .secondary, action: .company(id, nil))) }
         case .overdraftExceeded:
-            if title.contains("Final warning") {
-                content.ring = MBAlarmContent.Ring(fraction: 0.34, label: "Forced sale in 3 weeks")
+            if title == PlayerDebt.finalWarningTitle {
+                content.ring = MBAlarmContent.Ring(fraction: 0.25, label: "The bank sells in 1 week")
             } else {
-                content.ring = MBAlarmContent.Ring(fraction: 1.0, label: "3 weeks left")
+                content.ring = MBAlarmContent.Ring(fraction: 1.0, label: "4 weeks left")
             }
             choices = [bank("Open the bank", .primary, .loans)]
-        case .aboutToBeSold:
-            content.picture = MBEventKit.picture(ctx, companyID: id)
-            choices = [
-                MBEventChoice(title: "Open the company", style: .primary, action: .company(id, nil)),
-                MBEventChoice(title: "Understood", style: .secondary, action: .dismiss)
-            ]
-        case .companyBankrupt:
-            content.seal = title.hasSuffix(" has gone bankrupt") ? "Bankrupt" : "Seized"
-            choices = [MBEventChoice(title: "Understood", style: .primary, action: .dismiss)]
+        case .forcedSale:
+            choices = [bank("Open the bank", .primary, .loans), MBEventChoice(title: "Understood", style: .secondary, action: .dismiss)]
         case .yearEndTax:
             choices = [bank("Open the bank", .primary, .loans), bank("Set money aside", .secondary, .statements)]
         case .accountFrozen:
@@ -100,7 +93,7 @@ enum MBDebtEvents {
     private static func glyph(_ row: EventRow) -> MBIcon {
         switch row {
         case .overdraftExceeded: return .hourglass
-        case .aboutToBeSold, .companyBankrupt: return .forSale
+        case .forcedSale: return .forSale
         case .yearEndTax: return .gavel
         case .payrollShort: return .coinOut
         default: return .bank
@@ -152,14 +145,11 @@ enum MBDebtEvents {
             e.lead = .glyph(spec.glyph ?? spec.family.glyph)
             return e
         },
-        sample(.overdraftExceeded, name: "overdraftExceeded", title: "Overdraft limit exceeded", text: "Albion Ltd is over its overdraft limit by £3,200.", amount: 3200,
-               configure: { $0.ring = MBAlarmContent.Ring(fraction: 1.0, label: "3 weeks left") },
+        sample(.overdraftExceeded, name: "overdraftExceeded", title: "Overdraft limit exceeded", text: "Your account is over its overdraft limit by £3,200.", amount: 3200,
+               configure: { $0.ring = MBAlarmContent.Ring(fraction: 1.0, label: "4 weeks left") },
                choices: [bank("Open the bank", .primary, .loans)]),
-        sample(.aboutToBeSold, name: "aboutToBeSold", title: "Albion Ltd is about to be sold", text: "The bank will sell Albion Ltd to recover what it is owed.",
-               choices: [MBEventChoice(title: "Open the company", style: .primary, action: .company(1, nil)), MBEventChoice(title: "Understood", style: .secondary, action: .dismiss)]),
-        sample(.companyBankrupt, name: "companyBankrupt", title: "Albion Ltd has gone bankrupt", text: "Albion Ltd could not pay its debts and has closed.",
-               configure: { $0.seal = "Bankrupt" },
-               choices: [MBEventChoice(title: "Understood", style: .primary, action: .dismiss)]),
+        sample(.forcedSale, name: "forcedSale", title: PlayerDebt.forcedSaleTitle, text: "You could not pay what you owe. The bank sold unused stock at 75% of its value.",
+               choices: [bank("Open the bank", .primary, .loans), MBEventChoice(title: "Understood", style: .secondary, action: .dismiss)]),
         MBEventSample(row: .creditRatingCut, name: "creditRatingCut") {
             let spec = MBEventCatalog.spec(.creditRatingCut)
             var e = MBEvent(id: "sample-creditRatingCut", level: spec.level, family: spec.family, title: "Credit rating cut", text: "Late payments have lowered your rating.")

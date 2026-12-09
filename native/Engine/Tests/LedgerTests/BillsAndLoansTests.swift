@@ -175,7 +175,6 @@ final class BillsAndLoansTests: XCTestCase {
             plainID = addLoan(&s, balance: 700_000)
         }
         let t = try XCTUnwrap(e.windUpTerms(companyID: id))
-        XCTAssertNil(t.refusal, "the account covers what the sale of its things does not")
         XCTAssertGreaterThan(t.fromAccount, 0)
         XCTAssertEqual(t.toOwner, 0, "nothing is left for the owner while debts exceed the sale")
         XCTAssertTrue(e.windUpCompany(companyID: id))
@@ -196,18 +195,6 @@ final class BillsAndLoansTests: XCTestCase {
         }
         e.runFailureChecks()
         XCTAssertNotEqual(e.state.company(id)?.status, .bust, "the loan is the player's, so the company does not fail on it")
-    }
-
-    func testBankruptcyLeavesEveryLoanOnThePlayer() throws {
-        var (e, id) = try cafe(seed: 42)
-        var loanID = 0
-        e.update { s, data, ctx in
-            loanID = addLoan(&s)
-            Failure.bankrupt(&s, companyIndex: s.companyIndex(id)!, reason: "cash", data: data, context: ctx)
-        }
-        XCTAssertEqual(e.state.company(id)?.status, .bust)
-        XCTAssertNotNil(e.state.loans.first { $0.id == loanID })
-        XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
     }
 
     func testPaidInstalmentIsUnchangedWhenCashAllows() throws {

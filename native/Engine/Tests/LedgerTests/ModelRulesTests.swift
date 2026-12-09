@@ -123,10 +123,10 @@ final class ModelRulesTests: XCTestCase {
             CompanyWeek.closedWeek(&shutNoLease, i, bd, d)
             let instalments = 433 / 4.33 + 520.0 * 12 / 52
             XCTAssertGreaterThan(shutNoLease.cash - shut.cash, instalments * 0.99, "equipment and vehicle instalments are still charged")
-            Failure.bankrupt(&s, companyIndex: i, reason: "cash", data: d, context: ctx)
+            CompanySeizure.seize(&s, companyIndex: i)
             XCTAssertTrue(s.equipmentLeaseMonthly(of: s.companies[i].id).object.isEmpty)
             XCTAssertTrue(s.leasedEquipment(of: s.companies[i].id).object.isEmpty)
-            XCTAssertTrue(s.holdings.used(by: s.companies[i].id).isEmpty, "the creditors take the owned vehicle; nothing stays held by the failed business")
+            XCTAssertTrue(s.holdings.used(by: s.companies[i].id).isEmpty, "the owned vehicle goes with the closed business; nothing stays held by it")
         }
     }
 

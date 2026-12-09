@@ -289,14 +289,14 @@ final class FilmTests: XCTestCase {
     func testS5_F_Alarm() {
         launch(["-ui-slow", "4"])
         hold(1.5)
-        url("event?name=ev.aboutToBeSold")
+        url("event?name=ev.forcedSale")
         hold(10)
     }
 
     func testS5_F_AlarmReduced() {
         launch(["-ui-slow", "1", "-ui-reduce-motion", "YES"])
         hold(1.5)
-        url("event?name=ev.aboutToBeSold")
+        url("event?name=ev.forcedSale")
         hold(4)
     }
 
@@ -479,10 +479,10 @@ final class FilmTests: XCTestCase {
         hold(4)
     }
 
-    func testS5_Still_alarmBankrupt() {
+    func testS5_Still_alarmForcedSale() {
         launch(["-ui-slow", "1"])
         hold(1.5)
-        url("event?name=ev.companyBankrupt")
+        url("event?name=ev.forcedSale")
         hold(4)
     }
 

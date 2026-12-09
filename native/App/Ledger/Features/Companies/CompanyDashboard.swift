@@ -177,7 +177,7 @@ struct CompanyDashboardSummary: ScreenSummary {
         case .setup: return "Not open yet: finish the setup to start trading"
         case .closed: return "Closed for now: rent and part of the wages still run"
         case .sold: return "No longer yours"
-        case .bust: return "Bankrupt"
+        case .bust: return "Shut down"
         default: return ""
         }
     }

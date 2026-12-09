@@ -5,7 +5,7 @@ public enum EventRow: String, CaseIterable, Sendable {
     case decisionCompany, decisionPack, decisionFiller, decisionStrategic, decisionMisconduct, decisionFollowUp, decisionAnswered, decisionExpired, managerHandled
     case daySales, bigPayment, goodAutoEvent, dividendIn, quarterlyResults, companySold, startupExit, fundClosed, deferredSaleMoney, prizeClaimed
     case badAutoEvent, taxAudit, inspectionFine, deliveryTrouble, stockLoss, supplierChange, supplierEnded, payrollShort
-    case loanTrouble, loanOnTrack, lendersWantCash, overdraftExceeded, aboutToBeSold, companyBankrupt, creditRatingCut, yearEndTax, accountFrozen, gameOver
+    case loanTrouble, loanOnTrack, lendersWantCash, overdraftExceeded, forcedSale, creditRatingCut, yearEndTax, accountFrozen, gameOver
     case workerQuit, poachAttempt, managerResigns, appointed, serviceStory, retirement, strike, partnerJoins, partnerLeaves
     case offerReceived, buyerWalked, bigMeetingOffer, stakeBought, contractOffer, contractSigned, contractRenewed, contractPenalty, contractLost, tenderWon, tenderLost, listed
     case breakdown, ransomware, fire, healthScare, dataLeak, premisesDamage
@@ -73,10 +73,9 @@ public enum EventRows {
         if f.source == .note { return noteRow(f, t: t, company: company != nil, name: name) }
 
         if f.hasOptions && !open { return .managerHandled }
-        if fr == "Creditors" && t.hasSuffix(" is about to be sold") { return .aboutToBeSold }
-        if (t.hasSuffix(" has gone bankrupt") && fr != "Market") || (fr == "Bank" && t.hasSuffix(" was sold by creditors")) { return .companyBankrupt }
+        if fr == "Bank" && t == PlayerDebt.forcedSaleTitle { return .forcedSale }
         if fr == "Market" && (t.hasSuffix(" has gone bankrupt") || t.hasSuffix(" has run out of money")) { return .rivalBust }
-        if fr == "Bank" && (t == "Overdraft limit exceeded" || t == "Final warning: forced sale in 3 weeks") { return .overdraftExceeded }
+        if fr == "Bank" && (t == PlayerDebt.graceTitle || t == PlayerDebt.finalWarningTitle) { return .overdraftExceeded }
         if fr == "Bank" && (t.hasPrefix("Missed loan payment at ") || t.hasPrefix("Loan covenant breached at ") || t.hasPrefix("Bank calls the loan at ")) { return .loanTrouble }
         if fr == "Bank" && t.hasPrefix("Loan back on track at ") { return .loanOnTrack }
         if fr == "Your lenders" { return .lendersWantCash }
