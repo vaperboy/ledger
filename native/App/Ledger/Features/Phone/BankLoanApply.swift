@@ -337,7 +337,8 @@ struct BankLoanApplyFlow: View {
         case nil:
             BankDisplay.shared.heldBalance = nil
             store.show("The bank could not be reached.", tone: "bad")
-            return MBTalkStep(messages: [], options: papersOptions(.final, q ?? currentQuoteFallback()), status: .needsAnswer)
+            return MBTalkStep(messages: [their("The bank could not take your signature just now. Sign again in a moment."), line(.system, text: "Not signed")],
+                              options: papersOptions(.final, q ?? currentQuoteFallback()), status: .needsAnswer)
         }
     }
 

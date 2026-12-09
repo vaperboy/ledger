@@ -321,8 +321,11 @@ extension FeatureToursTests {
             _ = hold(sign, 1.6)
             var n = 0
             while popupUp(n == 0 ? 4 : 1) && n < 3 { closePopup(); n += 1 }
-            if onScreenText("Turned down") { return .pass("the bank turned the papers down and said so") }
-            guard has("bank-apply-loan", wait: 4) || find(wait: 1, { $0.id.hasPrefix("bank-loan-") }) != nil else { return .fail("signing left the loan chat open: \(signature().text)") }
+            if find(wait: 5, { $0.label.localizedCaseInsensitiveContains("Turned down") }) != nil { return .pass("the bank turned the papers down and said so") }
+            guard has("bank-apply-loan", wait: 4) || find(wait: 1, { $0.id.hasPrefix("bank-loan-") }) != nil else {
+                let chat: String = allTexts().map { $0.text }.filter { $0.count > 12 && $0.count < 200 }.prefix(14).joined(separator: " | ")
+                return .fail("signing left the loan chat open: \(chat)")
+            }
             return problems.isEmpty ? .pass("ended on \(signature().text)") : .fail(problems.prefix(3).joined(separator: "; "))
         }
     }
