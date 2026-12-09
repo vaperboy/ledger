@@ -24,7 +24,7 @@ public extension GameEngine {
             }
             switch o.kind {
             case .bills:
-                let owed = (co.payables["rent"] ?? 0) + (co.payables["other"] ?? 0)
+                let owed = s.bills.owed("rent", by: co.id) + s.bills.owed("other", by: co.id)
                 guard owed > 1 else { result = .refused("Nothing is owed on rent or supplier bills."); return }
                 if short(owed) { return }
                 if let paid = Payday.payBillsEarly(&s, i, today: today, context: ctx) { result = .paid(amount: paid) }
@@ -37,7 +37,7 @@ public extension GameEngine {
                 if short(owed) { return }
                 result = .paid(amount: SupplyTerms.payEarly(&s, buyer: co.id, providerName: name, dueWeek: week))
             case .tax where o.id.hasPrefix("ctax"):
-                let due = co.payables["tax"] ?? 0
+                let due = s.bills.owed("tax", by: co.id)
                 guard co.taxDue, due > 1 else { result = .refused("No corporate tax is waiting to be paid."); return }
                 if short(due) { return }
                 let left = MonthEnd.settleTax(&s, companyIndex: i, context: ctx)

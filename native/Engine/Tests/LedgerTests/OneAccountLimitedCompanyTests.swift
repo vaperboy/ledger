@@ -52,15 +52,15 @@ final class OneAccountLimitedCompanyTests: XCTestCase {
         var (e, id) = try start()
         e.update { s, data, ctx in
             guard let i = s.companyIndex(id) else { return }
-            s.companies[i].addPayable("wages", 50_000_000_000)
+            s.bills.add("wages", by: s.companies[i].id, 50_000_000_000)
             Ledger.set(&s, to: 10_000)
             let t = Payday.dayNumber(week: s.week, day: s.day)
             Payday.runPayroll(&s, i, today: t, data: data, context: ctx)
-            XCTAssertGreaterThan(s.companies[i].payables["wages"] ?? 0, 1, "not paid in full")
+            XCTAssertGreaterThan(s.bills.owed("wages", by: s.companies[i].id), 1, "not paid in full")
             XCTAssertNotNil(Payday.config(s.companies[i], today: t).lateSince)
             Ledger.set(&s, to: 60_000_000_000)
             Payday.backPay(&s, i, today: t)
-            XCTAssertLessThan(s.companies[i].payables["wages"] ?? 0, 1, "paid back")
+            XCTAssertLessThan(s.bills.owed("wages", by: s.companies[i].id), 1, "paid back")
             XCTAssertNil(Payday.config(s.companies[i], today: t).lateSince)
         }
     }
@@ -85,7 +85,7 @@ final class OneAccountLimitedCompanyTests: XCTestCase {
         e.update { s, data, ctx in
             let i = s.companyIndex(id)!
             s.companies[i].status = .open
-            s.companies[i].payables["tax"] = 0
+            s.bills.set("tax", by: s.companies[i].id, 0)
             Ledger.moveRaw(&s, 100_000_000, businessID: id)
             let rate = data.countries.resolve(s.companies[i].countryCode, orHome: s.homeCountryCode).corporateTax
             for _ in 0..<12 {
@@ -104,9 +104,9 @@ final class OneAccountLimitedCompanyTests: XCTestCase {
         var cashBefore = 0.0
         e.update { s, data, ctx in
             let i = s.companyIndex(id)!
-            s.companies[i].payables = [:]
+            s.bills.replaceOwed(by: s.companies[i].id, with: [:])
             s.companies[i].activity.retained = 0
-            let value = CompanyFigures.assets(s.companies[i])
+            let value = CompanyFigures.assets(s.companies[i], bills: s.bills)
             _ = addLoan(&s, company: id, balance: value * 10 + 1_000_000)
             cashBefore = s.cash
             Failure.bankrupt(&s, companyIndex: i, reason: "cash", data: data, context: ctx)
@@ -122,7 +122,7 @@ final class OneAccountLimitedCompanyTests: XCTestCase {
         var cashBefore = 0.0
         e.update { s, data, ctx in
             let i = s.companyIndex(id)!
-            s.companies[i].payables = [:]
+            s.bills.replaceOwed(by: s.companies[i].id, with: [:])
             _ = addLoan(&s, company: id, balance: 100)
             cashBefore = s.cash
             Failure.bankrupt(&s, companyIndex: i, reason: "cash", data: data, context: ctx)
@@ -137,8 +137,8 @@ final class OneAccountLimitedCompanyTests: XCTestCase {
         var hit = 0.0
         e.update { s, data, ctx in
             let i = s.companyIndex(id)!
-            s.companies[i].payables = [:]
-            let value = CompanyFigures.assets(s.companies[i])
+            s.bills.replaceOwed(by: s.companies[i].id, with: [:])
+            let value = CompanyFigures.assets(s.companies[i], bills: s.bills)
             _ = addLoan(&s, company: id, balance: value * 10 + 1_000_000, guaranteed: true)
             hit = Failure.bankrupt(&s, companyIndex: i, reason: "cash", data: data, context: ctx)
         }
@@ -150,7 +150,7 @@ final class OneAccountLimitedCompanyTests: XCTestCase {
     }
 
     private func ownerWealth(_ s: GameState, spent: Double, company id: Int) -> Double {
-        let things = s.company(id).map { $0.status.isLive ? max(0, CompanyFigures.assets($0)) * 0.45 : 0 } ?? 0
+        let things = s.company(id).map { $0.status.isLive ? max(0, CompanyFigures.assets($0, bills: s.bills)) * 0.45 : 0 } ?? 0
         return s.cash + spent - s.loans.filter { $0.companyID == 0 }.reduce(0) { $0 + $1.balance } + things
     }
 
@@ -159,9 +159,9 @@ final class OneAccountLimitedCompanyTests: XCTestCase {
         var wealth0 = 0.0, spent = 0.0, claw = 0.0, borrowed = 0.0
         e.update { s, data, ctx in
             let i = s.companyIndex(id)!
-            s.companies[i].payables = [:]
+            s.bills.replaceOwed(by: s.companies[i].id, with: [:])
             wealth0 = ownerWealth(s, spent: 0, company: id)
-            borrowed = max(0, CompanyFigures.assets(s.companies[i])) * 20 + 50_000_000
+            borrowed = max(0, CompanyFigures.assets(s.companies[i], bills: s.bills)) * 20 + 50_000_000
             _ = addLoan(&s, company: id, balance: borrowed)
             Payments.companyReceives(&s, companyID: id, amount: borrowed, category: nil, label: "Loan drawn")
             spent = s.cash - 1_000
@@ -186,9 +186,9 @@ final class OneAccountLimitedCompanyTests: XCTestCase {
         let handedOver = 2_000_000.0
         e.update { s, data, ctx in
             let i = s.companyIndex(id)!
-            s.companies[i].payables = [:]
+            s.bills.replaceOwed(by: s.companies[i].id, with: [:])
             s.companies[i].activity.retained = 0
-            let things = max(0, CompanyFigures.assets(s.companies[i])) * 0.45
+            let things = max(0, CompanyFigures.assets(s.companies[i], bills: s.bills)) * 0.45
             let balance = things + handedOver * 5
             _ = addLoan(&s, company: id, balance: balance)
             loss = balance - things
@@ -221,7 +221,7 @@ final class OneAccountLimitedCompanyTests: XCTestCase {
     func testASolventCompanyIsWoundUpWithEveryLoanRepaid() throws {
         var (e, id) = try start()
         e.update { s, _, _ in
-            s.companies[s.companyIndex(id)!].payables = ["wages": 30_000]
+            s.bills.replaceOwed(by: s.companies[s.companyIndex(id)!].id, with: ["wages": 30_000])
             _ = addLoan(&s, company: id, balance: 5_000_000)
         }
         let cash0 = e.state.cash
@@ -238,7 +238,7 @@ final class OneAccountLimitedCompanyTests: XCTestCase {
     func testAnInsolventCompanyCannotBeWoundUpOnlyFiledBankrupt() throws {
         var (e, id) = try start()
         e.update { s, _, _ in
-            let things = CompanyFigures.assets(s.companies[s.companyIndex(id)!])
+            let things = CompanyFigures.assets(s.companies[s.companyIndex(id)!], bills: s.bills)
             _ = addLoan(&s, company: id, balance: things * 10 + 1_000_000)
             Ledger.set(&s, to: 1_000)
         }

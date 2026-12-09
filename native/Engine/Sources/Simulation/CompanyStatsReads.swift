@@ -70,7 +70,7 @@ public extension GameEngine {
                                     legalFormShort: forms["limitedShort"] ?? "",
                                     incorporatedSince: legal["since"].isNull ? nil : GameCalendar.dateString(week: legal["since"].int), ownershipPercent: co.ownership,
                                     otherShareholders: holders, shareCount: legal["shares"]["count"].isNull ? nil : legal["shares"]["count"].double, shareCapital: co.shareCapital,
-                                    equity: CompanyFigures.assets(co) - CompanyFigures.debts(co, loans: state.loans),
+                                    equity: CompanyFigures.assets(co, bills: state.bills) - CompanyFigures.debts(co, loans: state.loans, bills: state.bills),
                                     estimatedValue: Valuation.companyValue(co, state: state, trades: data.catalog))
         stats.localName = LocalFame.reading(state, co, data: data)
         return stats

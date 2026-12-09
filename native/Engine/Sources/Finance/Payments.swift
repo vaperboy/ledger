@@ -19,11 +19,8 @@ public enum Payments {
         if s.transient.simulatingWeek && s.dayMode && label == nil, let cat = category, monthlyCategories.contains(cat), s.companies[i].status.isLive {
             let a = jsRound(amt)
             if a <= 0 { return true }
-            s.companies[i].addPayable("other", a)
+            s.bills.add("other", by: companyID, a)
             book(&s, companyID: companyID, category: cat, amount: a)
-            var f30 = s.companies[i].value("f30")
-            f30[cat] = .number(f30[cat].double + a)
-            s.companies[i].set("f30", f30)
             return true
         }
         amt = jsRound(amt)

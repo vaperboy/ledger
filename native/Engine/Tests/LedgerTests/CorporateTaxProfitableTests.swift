@@ -20,7 +20,7 @@ final class CorporateTaxProfitableTests: XCTestCase {
                 let i = s.companyIndex(id)!
                 s.companies[i].status = .open
                 s.companies[i].lossCarryForward = carry
-                s.companies[i].payables["tax"] = 0
+                s.bills.set("tax", by: s.companies[i].id, 0)
                 Ledger.moveRaw(&s, 100_000_000, businessID: id)
                 let rate = data.countries.resolve(s.companies[i].countryCode, orHome: s.homeCountryCode).corporateTax
                 XCTAssertGreaterThan(rate, 0.05, code); XCTAssertLessThan(rate, 0.5, code)
@@ -34,7 +34,7 @@ final class CorporateTaxProfitableTests: XCTestCase {
                 let expected = (profit - carry) * rate
                 let co = s.companies[i]
                 XCTAssertEqual(co.taxAccrued, expected, accuracy: 1, "\(code) accrual")
-                XCTAssertEqual(co.payables["tax"] ?? 0, 0, accuracy: 1, "\(code) nothing left owing: paid as it arose")
+                XCTAssertEqual(s.bills.owed("tax", by: co.id), 0, accuracy: 1, "\(code) nothing left owing: paid as it arose")
                 XCTAssertEqual(cash0 - s.cash, expected, accuracy: 2, "\(code) tax paid out of the account during the year")
                 XCTAssertEqual(s.stats.taxPaid - paid0, expected, accuracy: 2, "\(code) counted as tax paid")
                 XCTAssertEqual(co.lossCarryForward, 0, accuracy: 1e-6, "\(code) loss used up")
@@ -58,7 +58,7 @@ final class CorporateTaxProfitableTests: XCTestCase {
         e.update { s, data, ctx in
             let i = s.companyIndex(id)!
             s.companies[i].status = .open
-            s.companies[i].payables["tax"] = 0
+            s.bills.set("tax", by: s.companies[i].id, 0)
             Ledger.moveRaw(&s, 100_000_000, businessID: id)
             let cash0 = s.cash
             for m in 0..<12 {

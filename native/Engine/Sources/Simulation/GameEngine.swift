@@ -326,6 +326,7 @@ public struct GameEngine: Sendable {
             if !GameCalendar.isMonthEnd(week: state.week) { ManagerTargets.weekly(&state, data: data) }
             GovernmentBridge.weekly(&state, data: data, context: context)
         default:
+            state.bills.closeWeek(cashBelowZero: state.cash < 0)
             runFailureChecks()
         }
     }
@@ -340,7 +341,7 @@ public struct GameEngine: Sendable {
             if (c.status == .open || c.status == .closed) && c.int("loanCall") > 0 && state.week >= c.int("loanCall") && !Valuation.canCoverDebts(state, trades: data.catalog) {
                 Failure.bankrupt(&state, companyIndex: i, reason: "loan", data: data, context: context)
             }
-            else if (c.status == .open || c.status == .closed) && state.cash < 0 && Payday.unpaidForMonths(c, today: Payday.dayNumber(week: state.week, day: state.day)) && !Valuation.canCoverDebts(state, trades: data.catalog) {
+            else if (c.status == .open || c.status == .closed) && state.cash < 0 && Payday.unpaidForMonths(c, bills: state.bills, today: Payday.dayNumber(week: state.week, day: state.day)) && !Valuation.canCoverDebts(state, trades: data.catalog) {
                 Failure.bankrupt(&state, companyIndex: i, reason: "unpaid", data: data, context: context)
             }
         }

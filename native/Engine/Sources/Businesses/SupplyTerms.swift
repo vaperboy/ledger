@@ -84,19 +84,17 @@ public enum SupplyTerms {
     @discardableResult
     static func issue(_ s: inout GameState, buyer: Int, provider: Int, name: String, kind: String, amount: Double, weeks: Int) -> Int? {
         let a = jsRound(amount)
-        guard a > 0, let bi = s.companyIndex(buyer) else { return nil }
+        guard a > 0, s.companyIndex(buyer) != nil else { return nil }
         let id = s.makeID()
         var list = raw(s)
         list.append(.object(["id": .number(Double(id)), "b": .number(Double(buyer)), "p": .number(Double(provider)), "n": .string(name), "k": .string(kind),
                              "a": .number(a), "f": .number(a), "w0": .number(Double(s.week)), "d": .number(Double(s.week + weeks)), "l": 0]))
         save(&s, list)
-        s.companies[bi].addPayable("inv", a)
-        if provider != 0, let si = s.companyIndex(provider) {
-            var r = Receivable(amount: a, dueWeek: s.week + weeks, willDefault: false)
+        s.bills.add("inv", by: buyer, a)
+        if provider != 0, s.companyIndex(provider) != nil {
+            var r = Receivable(amount: a, dueWeek: s.week + weeks, willDefault: false, business: provider)
             r.set("ic", id)
-            var recv = s.companies[si].receivables
-            recv.append(r)
-            s.companies[si].receivables = recv
+            s.bills.receivables.append(r)
         }
         return id
     }
@@ -141,12 +139,11 @@ public enum SupplyTerms {
                     }
                     if interest > 0 {
                         j["a"] = .number(amount + interest)
-                        s.companies[bi].addPayable("inv", interest)
+                        s.bills.add("inv", by: bid, interest)
                         Payments.book(&s, companyID: bid, category: "int", amount: interest)
-                        if pid != 0, supplierLive, let si = s.companyIndex(pid) {
+                        if pid != 0, supplierLive {
                             Payments.book(&s, companyID: pid, category: "int", amount: -interest)
-                            var recv = s.companies[si].receivables
-                            if let r = recv.firstIndex(where: { $0.int("ic") == j["id"].int }) { recv[r].amount += interest; s.companies[si].receivables = recv }
+                            if let r = s.bills.receivables.firstIndex(where: { $0.business == pid && $0.int("ic") == j["id"].int }) { s.bills.receivables[r].amount += interest }
                         }
                     }
                     list[k] = j
@@ -190,14 +187,9 @@ public enum SupplyTerms {
 
     static func closeOut(_ s: inout GameState, _ j: JSONValue, paid: Bool = false) {
         let a = j["a"].double
-        if let bi = s.companyIndex(j["b"].int) {
-            var p = s.companies[bi].payables
-            p["inv"] = max(0, (p["inv"] ?? 0) - a)
-            if (p["inv"] ?? 0) < 0.5 { p.removeValue(forKey: "sinv") }
-            s.companies[bi].payables = p
-        }
-        if j["p"].int != 0, let si = s.companyIndex(j["p"].int) {
-            s.companies[si].receivables = s.companies[si].receivables.filter { $0.int("ic") != j["id"].int }
+        if s.companyIndex(j["b"].int) != nil { s.bills.settle("inv", by: j["b"].int, a) }
+        if j["p"].int != 0, s.companyIndex(j["p"].int) != nil {
+            s.bills.receivables.removeAll { $0.business == j["p"].int && $0.int("ic") == j["id"].int }
         }
     }
 

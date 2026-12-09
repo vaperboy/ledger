@@ -15,6 +15,7 @@ public struct GameState: Codable, Equatable, Sendable {
     public var openingCash: Double
     public var cashFlow: [String: Double]
     public var books: PlayerBooks
+    public var bills: PlayerBills
     public var loans: [Loan]
     public var credit: Double
     public var overdraftLimit: Double
@@ -59,6 +60,7 @@ public struct GameState: Codable, Equatable, Sendable {
         openingCash = take("cash0").double
         cashFlow = take("flow").object.mapValues { $0.double }
         books = PlayerBooks(json: take("books"))
+        bills = PlayerBills(json: take("bills"))
         loans = take("loans").array.map { Loan(raw: $0.object) }
         credit = take("credit").double
         overdraftLimit = take("overdraftLimit").double
@@ -101,6 +103,7 @@ public struct GameState: Codable, Equatable, Sendable {
         o["cash0"] = .number(openingCash)
         o["flow"] = .object(cashFlow.mapValues { .number($0) })
         o["books"] = books.json
+        o["bills"] = bills.json
         o["loans"] = .array(loans.map { .object($0.raw) })
         o["credit"] = .number(credit)
         o["overdraftLimit"] = .number(overdraftLimit)

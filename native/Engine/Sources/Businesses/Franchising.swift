@@ -540,7 +540,7 @@ public enum Franchising {
         let f = s.companies[i].value(CompanyKey.franchisee)
         guard !f.isNull else { return }
         let co = s.companies[i]
-        if f["owed"].double > 0.5 { s.companies[i].addPayable("other", f["owed"].double) }
+        if f["owed"].double > 0.5 { s.bills.add("other", by: co.id, f["owed"].double) }
         pay(&s, co.id, fc.currency(co.countryCode, s).scaledPrice(8000) * max(1, co.size), "oth", "New signs and rebranding")
         s.companies[i].awareness = max(5, s.companies[i].awareness * 0.55)
         s.companies[i].set(CompanyKey.franchisee, .null)

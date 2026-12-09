@@ -81,7 +81,7 @@ final class CustomerMixTests: XCTestCase {
         XCTAssertFalse(weeks.isEmpty)
         XCTAssertGreaterThan(weeks.reduce(0) { $0 + $1.consumers }, 0)
         XCTAssertEqual(weeks.reduce(0) { $0 + $1.businesses }, 0, accuracy: 1e-9)
-        XCTAssertTrue(co.receivables.allSatisfy { $0.int("ac") != 0 || $0.int("ct") != 0 }, "no invented trade customers owe the shop")
+        XCTAssertTrue(e.state.bills.receivables(of: id).allSatisfy { $0.int("ac") != 0 || $0.int("ct") != 0 }, "no invented trade customers owe the shop")
     }
 
     func testBusinessSalesFromRealCompaniesLandInTheBusinessSeries() throws {
@@ -95,7 +95,7 @@ final class CustomerMixTests: XCTestCase {
         XCTAssertGreaterThan(weeks.reduce(0) { $0 + $1.businesses }, 0)
         XCTAssertGreaterThan(weeks.reduce(0) { $0 + $1.consumers }, 0)
         let last = try XCTUnwrap(e.state.company(id))
-        XCTAssertGreaterThan(last.receivables.filter { $0.int("ac") == 1 }.count, 0, "an account is invoiced")
+        XCTAssertGreaterThan(e.state.bills.receivables(of: id).filter { $0.int("ac") == 1 }.count, 0, "an account is invoiced")
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty, "\(Ledger.gaps(e.state))")
     }
 

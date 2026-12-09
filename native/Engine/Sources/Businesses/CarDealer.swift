@@ -216,7 +216,7 @@ public enum CarDealer {
         books.add("cogs", hold)
         s.books.add("cogs", hold)
         co.activity = books
-        co.addPayable("other", hold)
+        s.bills.add("other", by: co.id, hold)
         s.companies[i] = co
         DealerAddons.weekly(&s, companyIndex: i, data: data)
         let util = cap > 0 ? units / cap : 0

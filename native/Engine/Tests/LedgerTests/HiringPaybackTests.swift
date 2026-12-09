@@ -9,7 +9,7 @@ final class HiringPaybackTests: XCTestCase {
     private let turnedAway = 1.6
     private let paybackWeeks = 4...16
 
-    private func money(_ e: GameEngine) -> Double { e.netWorth.total - e.netWorth.companies + e.state.companies.reduce(0) { $0 + CompanyFigures.assets($1) - CompanyFigures.billsOwed($1) } }
+    private func money(_ e: GameEngine) -> Double { e.netWorth.total - e.netWorth.companies + e.state.companies.reduce(0) { $0 + CompanyFigures.assets($1, bills: e.state.bills) - CompanyFigures.billsOwed($1, bills: e.state.bills) } }
 
     private func run(trade: String, country: String, seed: Int, hires: Bool) throws -> (money: Double, staff: Int, weekly: [Double], hiredWeek: Int?) {
         var weekly: [Double] = []

@@ -78,7 +78,7 @@ public enum Payday {
     }
 
     static func peopleOnPayroll(_ co: Company) -> Int { co.staff.count + (co.managerID != nil ? 1 : 0) }
-    static func hasPayroll(_ co: Company) -> Bool { peopleOnPayroll(co) > 0 || (co.payables["wages"] ?? 0) > 1 }
+    static func hasPayroll(_ co: Company, bills: PlayerBills) -> Bool { peopleOnPayroll(co) > 0 || bills.owed("wages", by: co.id) > 1 }
 
     public struct PayrollResult { public var paid: Double; public var short: Double }
 
@@ -89,7 +89,7 @@ public enum Payday {
         let mi = monthNumber(t)
         let payMonth = cfg.lateSince != nil ? cfg.lateMonth : mi
         co = s.companies[i]
-        let due = co.payables["wages"] ?? 0
+        let due = s.bills.owed("wages", by: co.id)
         let room = context.overdraftRoom(co, s)
         let spare = max(0, s.cash + room)
         let p = min(due, spare)
@@ -97,13 +97,13 @@ public enum Payday {
             AccountingLedger.note(category: "wages", label: "Payroll", ref: "payroll:\(mi)")
             Ledger.moveRaw(&s, -p, businessID: co.id)
             co = s.companies[i]
-            co.payables["wages"] = due - p
+            s.bills.set("wages", by: co.id, due - p)
         }
         let short = max(0, due - p)
         cfg.paidMonth = max(cfg.paidMonth, payMonth)
         let c = civil(t)
         if t >= payDate(year: c.year, month: c.month - 1) { cfg.paidMonth = max(cfg.paidMonth, mi) }
-        co.wageShortfall = short
+        s.bills.setWageShortfall(short, of: co.id)
         if short > 1 {
             let repeated = cfg.lateSince != nil && mi > payMonth
             cfg.lateSince = cfg.lateSince ?? t
@@ -147,19 +147,19 @@ public enum Payday {
         var co = s.companies[i]
         var cfg = config(co, today: t)
         guard cfg.lateSince != nil, cfg.lateWhy == "cash" else { return }
-        let wagesOwed = co.payables["wages"] ?? 0
+        let wagesOwed = s.bills.owed("wages", by: co.id)
         let p = min(cfg.lateOwed, wagesOwed, max(0, s.cash))
         if p < 1 && wagesOwed >= 1 { return }
         if p >= 1 {
             AccountingLedger.note(category: "wages", label: "Back pay to staff")
             Ledger.moveRaw(&s, -p, businessID: co.id)
             co = s.companies[i]
-            co.payables["wages"] = (co.payables["wages"] ?? 0) - p
+            s.bills.set("wages", by: co.id, s.bills.owed("wages", by: co.id) - p)
             cfg.lateOwed -= p
         }
-        let stillOwed = co.payables["wages"] ?? 0
+        let stillOwed = s.bills.owed("wages", by: co.id)
         if cfg.lateOwed < 1 || stillOwed < 1 {
-            cfg.lateSince = nil; cfg.lateWhy = ""; cfg.lateOwed = 0; co.wageShortfall = 0
+            cfg.lateSince = nil; cfg.lateWhy = ""; cfg.lateOwed = 0; s.bills.setWageShortfall(0, of: co.id)
             co.set(CompanyKey.payroll, cfg.json)
             s.companies[i] = co
             s.note("Back pay sent at \(co.name). Everyone is paid in full.", tone: "good", companyID: co.id)
@@ -176,10 +176,10 @@ public enum Payday {
         var short = 0.0, paid = 0.0
         var cfg = config(co, today: t)
         let overdue = (cfg.arrears["rent"] ?? 0) + (cfg.arrears["other"] ?? 0)
-        let carried = min(overdue, (co.payables["rent"] ?? 0) + (co.payables["other"] ?? 0))
+        let carried = min(overdue, s.bills.owed("rent", by: co.id) + s.bills.owed("other", by: co.id))
         let lateFee = jsRound(carried * SupplyTerms.lateMonthlyRate(country: context.country(of: co, s), policyRate: s.economy.policyRate))
         if lateFee > 0 {
-            co.addPayable("other", lateFee)
+            s.bills.add("other", by: co.id, lateFee)
             var b = co.activity; b.add("int", lateFee); co.activity = b
             s.books.add("int", lateFee)
             s.companies[i] = co
@@ -187,7 +187,7 @@ public enum Payday {
                             body: "Rent and supplier bills left unpaid last month now carry late interest of \(context.currency(co.countryCode, s).display(lateFee)).")
         }
         for k in ["rent", "other"] {
-            let due = co.payables[k] ?? 0
+            let due = s.bills.owed(k, by: co.id)
             if due <= 0 { cfg.arrears[k] = nil; continue }
             let p = min(due, left)
             if p > 0 {
@@ -195,16 +195,14 @@ public enum Payday {
                 AccountingLedger.note(category: k == "rent" ? "rent" : "cogs", label: k == "rent" ? "Rent" : "Supplier and monthly bills")
                 Ledger.moveRaw(&s, -p, businessID: co.id)
                 co = s.companies[i]
-                let used = !co.value(CompanyKey.supplierFloat).object.isEmpty
                 if k == "rent" { s.companies[i] = co; PremisesExtras.payLandlord(&s, tenantIndex: i, paid: p); co = s.companies[i] }
             }
             cfg.arrears[k] = jsRound(due - p) < 1 ? nil : jsRound(due - p)
-            co.payables[k] = due - p
+            s.bills.set(k, by: co.id, due - p)
             left -= p
             short += due - p
             paid += p
         }
-        if (co.payables["other"] ?? 0) < 1 { co.set(CompanyKey.supplierFloat, .object([:])) }
         s.companies[i] = co
         let wasCut = co.int(CompanyKey.supplierCutoff)
         if short > context.currency(co.countryCode, s).scaledPrice(1500) {
@@ -234,31 +232,29 @@ public enum Payday {
 
     static func payBillsEarly(_ s: inout GameState, _ i: Int, today t: Int, context: FinanceContext) -> Double? {
         var co = s.companies[i]
-        let owed = (co.payables["rent"] ?? 0) + (co.payables["other"] ?? 0)
+        let owed = s.bills.owed("rent", by: co.id) + s.bills.owed("other", by: co.id)
         guard owed > 0, s.cash + context.overdraftRoom(co, s) >= owed else { return nil }
         var cfg = config(co, today: t)
         var paid = 0.0
         for k in ["rent", "other"] {
-            let due = co.payables[k] ?? 0
+            let due = s.bills.owed(k, by: co.id)
             if due <= 0 { continue }
             s.companies[i] = co
             AccountingLedger.note(category: k == "rent" ? "rent" : "cogs", label: k == "rent" ? "Rent" : "Supplier and monthly bills")
             Ledger.moveRaw(&s, -due, businessID: co.id)
             co = s.companies[i]
-            let used = !co.value(CompanyKey.supplierFloat).object.isEmpty
             if k == "rent" { s.companies[i] = co; PremisesExtras.payLandlord(&s, tenantIndex: i, paid: due); co = s.companies[i] }
             cfg.arrears[k] = nil
-            co.payables[k] = 0
+            s.bills.set(k, by: co.id, 0)
             paid += due
         }
-        co.set(CompanyKey.supplierFloat, .object([:]))
         co.set(CompanyKey.payroll, cfg.json)
         s.companies[i] = co
         return jsRound(paid)
     }
 
-    static func unpaidForMonths(_ co: Company, today t: Int) -> Bool {
-        config(co, today: t).billShortMonths >= 4 || co.unpaidMonths >= 6
+    static func unpaidForMonths(_ co: Company, bills: PlayerBills, today t: Int) -> Bool {
+        config(co, today: t).billShortMonths >= 4 || bills.unpaidMonths >= 6
     }
 
     static func lateDay(_ s: inout GameState, _ i: Int, today t: Int, data: GameData, context: FinanceContext) {
@@ -304,7 +300,7 @@ public enum Payday {
         return true
     }
 
-    static func payrollDue(_ s: GameState, _ i: Int) -> Double { s.companies[i].payables["wages"] ?? 0 }
+    static func payrollDue(_ s: GameState, _ i: Int) -> Double { s.bills.owed("wages", by: s.companies[i].id) }
 
     public static func onDay(_ s: inout GameState, data: GameData, context: FinanceContext) {
         if !s.dayMode || s.isGameOver { return }
@@ -319,7 +315,7 @@ public enum Payday {
             let pd = payDate(year: c.year, month: c.month - 1)
             if cfg.paidMonth < mi && t >= pd && cfg.lateSince == nil,
                !waitsForCash(&s, i, due: payrollDue(s, i), today: t, data: data) {
-                if !hasPayroll(s.companies[i]) {
+                if !hasPayroll(s.companies[i], bills: s.bills) {
                     cfg.paidMonth = mi
                     s.companies[i].set(CompanyKey.payroll, cfg.json)
                 } else {
@@ -331,7 +327,7 @@ public enum Payday {
             if cfg.lateSince != nil { lateDay(&s, i, today: t, data: data, context: context) }
             let bd2 = billDate(year: c.year, month: c.month - 1)
             cfg = config(s.companies[i], today: t)
-            let billsOwed: Double = (s.companies[i].payables["rent"] ?? 0) + (s.companies[i].payables["other"] ?? 0)
+            let billsOwed: Double = s.bills.owed("rent", by: s.companies[i].id) + s.bills.owed("other", by: s.companies[i].id)
             let billsWait: Bool = (cfg.billsMonth < mi - 1 || (cfg.billsMonth < mi && t >= bd2)) && waitsForCash(&s, i, due: billsOwed, today: t, data: data)
             if !billsWait && cfg.billsMonth < mi - 1 {
                 cfg.billsMonth = mi - 1

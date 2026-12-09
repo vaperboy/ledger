@@ -324,7 +324,7 @@ public enum DealerAddons {
         return (price, DealerCar(title: "Typical car", ageYears: t["age"].double, wear: t["wear"].double))
     }
 
-    public static func reserve(_ co: Company) -> Double { co.payables[reserveKey] ?? 0 }
+    public static func reserve(_ co: Company, bills: PlayerBills) -> Double { bills.owed(reserveKey, by: co.id) }
     public static func totals(_ co: Company) -> DealerAddonTotals {
         let t = co.value(CompanyKey.dealerAddons)["st"]
         var r = DealerAddonTotals()
@@ -395,7 +395,7 @@ public enum DealerAddons {
                 let reserve = jsRound(expectedClaims(price: sale.price, car: sale.car, months: months))
                 if reserve > 0 {
                     Payments.book(&s, companyID: companyID, category: "oth", amount: reserve)
-                    s.companies[i].addPayable(reserveKey, reserve)
+                    s.bills.add(reserveKey, by: companyID, reserve)
                 }
                 let until = s.week + Int(saturating: (Double(months) * 52 / 12).rounded(.up))
                 var list = s.companies[i].value(CompanyKey.dealerAddons)["wty"].array
@@ -470,10 +470,7 @@ public enum DealerAddons {
             if s.week >= w["until"].int {
                 let left = w["left"].double
                 if left > 0 {
-                    var p = s.companies[i].payables
-                    p[reserveKey] = max(0, (p[reserveKey] ?? 0) - left)
-                    if (p[reserveKey] ?? 0) < 0.5 { p[reserveKey] = nil }
-                    s.companies[i].payables = p
+                    s.bills.settle(reserveKey, by: id, left, below: 0.5)
                     Payments.book(&s, companyID: id, category: "oth", amount: -left)
                     bump(&s, i, "rl", left)
                 }
@@ -486,10 +483,7 @@ public enum DealerAddons {
                 let fromReserve = min(cost, w["left"].double)
                 if fromReserve > 0 {
                     Payments.companyPays(&s, companyID: id, amount: fromReserve, category: nil, label: "Warranty repair: \(w["car"].string)")
-                    var p = s.companies[i].payables
-                    p[reserveKey] = max(0, (p[reserveKey] ?? 0) - fromReserve)
-                    if (p[reserveKey] ?? 0) < 0.5 { p[reserveKey] = nil }
-                    s.companies[i].payables = p
+                    s.bills.settle(reserveKey, by: id, fromReserve, below: 0.5)
                     w["left"] = .number(w["left"].double - fromReserve)
                 }
                 if cost > fromReserve { Payments.companyPays(&s, companyID: id, amount: cost - fromReserve, category: "oth", label: "Warranty repair above the reserve: \(w["car"].string)") }

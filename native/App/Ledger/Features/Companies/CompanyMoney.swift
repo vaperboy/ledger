@@ -44,7 +44,7 @@ struct FinancesSummary: ScreenSummary {
         let called = company.int("loanCall")
         let weeksLeft = called - engine.state.week
         let sup = company.int("supCut")
-        let billsOwed = (company.payables["rent"] ?? 0) + (company.payables["other"] ?? 0)
+        let billsOwed = engine.state.bills.owed("rent", by: company.id) + engine.state.bills.owed("other", by: company.id)
         var warnings: [Warning] = []
         if called != 0 {
             warnings.append(Warning(text: "The bank has called the loan: pay the next instalment within \(max(0, weeksLeft).weeksText) or the company is wound up.", tone: .loss))
@@ -71,7 +71,7 @@ struct FinancesSummary: ScreenSummary {
             loansTotal: live.reduce(0) { $0 + $1.balance },
             loansMonthly: live.reduce(0) { $0 + $1.monthlyPayment },
             loanCount: live.count,
-            payables: company.payables.values.reduce(0, +),
+            payables: engine.state.bills.totalOwed(by: company.id),
             dueWithin30Days: o.dueWithin30Days,
             recordCount: engine.supplierRecords(companyID: company.id)?.count ?? 0,
             ownsAll: company.ownership >= 99.5 && SaleListings.canSell(engine.state, companyID: company.id)

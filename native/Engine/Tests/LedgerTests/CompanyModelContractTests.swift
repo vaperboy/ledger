@@ -8,7 +8,7 @@ final class CompanyModelContractTests: XCTestCase {
     private static let moneyKeys: Set<String> = [
         "cash", "bk", "hist", "tx", "pay", "recv", "lossCarry", "lc0", "ytdP", "taxAcc", "taxDue", "taxDueW", "taxPrev",
         "capital", "inj", "sur", "ownNet", "negW", "unpaid", "wageShort", "mgrWage", "mgrBonus", "own",
-        "led", CompanyKey.dividendPolicy, CompanyKey.invoiceBook, CompanyKey.supplierFloat,
+        "led", CompanyKey.dividendPolicy, "invb", "f30",
         CompanyKey.equipmentFinance, CompanyKey.loanCallWeek
     ]
 
@@ -17,7 +17,7 @@ final class CompanyModelContractTests: XCTestCase {
         CompanyKey.vehicles, CompanyKey.vehicleStock, "staff"
     ]
 
-    private static let removedKeys: Set<String> = ["cash", "sur", "tx", "led", "bk", "hist"]
+    private static let removedKeys: Set<String> = ["cash", "sur", "tx", "led", "bk", "hist", "pay", "recv", "f30", "invb", "wageShort", "unpaid", "negW"]
 
     private static let legacyKeysStillAllowed: Set<String> = moneyKeys.union(ownedAssetKeys).subtracting(removedKeys)
 

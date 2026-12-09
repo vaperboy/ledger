@@ -268,7 +268,7 @@ final class InboxReportsGoalsTests: XCTestCase {
 
     func payablesAndCash(_ e: GameEngine, _ id: Int) -> (cash: Double, wages: Double, legal: Double) {
         let co = e.state.company(id)!
-        return (e.state.cash, co.payables["wages"] ?? 0, co.payables["legal"] ?? 0)
+        return (e.state.cash, e.state.bills.owed("wages", by: co.id), e.state.bills.owed("legal", by: co.id))
     }
 
     func testLostCaseWithEnoughCashIsPaidAtOnce() throws {
@@ -287,7 +287,7 @@ final class InboxReportsGoalsTests: XCTestCase {
         var (e, id) = try cafeGame(weeks: 3)
         e.update { s, d, _ in
             guard let i = s.companyIndex(id) else { return }
-            s.companies[i].payables["wages"] = 30_000
+            s.bills.set("wages", by: s.companies[i].id, 30_000)
             Ledger.set(&s, to: 40_000)
             Lawsuits.lose(&s, id, lawsuit(claim: 50_000, fee: 10_000), extra: 0, data: d)
         }
@@ -297,14 +297,14 @@ final class InboxReportsGoalsTests: XCTestCase {
         XCTAssertEqual(r.legal, 40_000, "the rest is a recorded liability, not a negative account")
         XCTAssertGreaterThanOrEqual(r.cash, r.wages, "the staff can still be paid in full")
         let co = try XCTUnwrap(e.state.company(id))
-        XCTAssertGreaterThanOrEqual(CompanyFigures.billsOwed(co), 70_000)
+        XCTAssertGreaterThanOrEqual(CompanyFigures.billsOwed(co, bills: e.state.bills), 70_000)
     }
 
     func testPartialSettlementThenFullSettlementClearsTheLiability() throws {
         var (e, id) = try cafeGame(weeks: 3)
         e.update { s, d, _ in
             guard let i = s.companyIndex(id) else { return }
-            s.companies[i].payables["wages"] = 0
+            s.bills.set("wages", by: s.companies[i].id, 0)
             Ledger.set(&s, to: 10_000)
             Lawsuits.lose(&s, id, lawsuit(claim: 60_000, fee: 0), extra: 0, data: d)
         }
@@ -321,7 +321,7 @@ final class InboxReportsGoalsTests: XCTestCase {
         }
         let r = payablesAndCash(e, id)
         XCTAssertEqual(r.legal, 0)
-        XCTAssertNil(e.state.company(id)?.payables["legal"], "a settled liability leaves no record")
+        XCTAssertEqual(e.state.bills.owed.keys.filter { $0.business == id && $0.kind == "legal" }.count, 0, "a settled liability leaves no record")
         XCTAssertEqual(r.cash, 70_000)
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty, "\(Ledger.gaps(e.state))")
     }
@@ -330,9 +330,9 @@ final class InboxReportsGoalsTests: XCTestCase {
         var (e, id) = try cafeGame(weeks: 3)
         e.update { s, d, _ in
             guard let i = s.companyIndex(id) else { return }
-            s.companies[i].payables["wages"] = 25_000
+            s.bills.set("wages", by: s.companies[i].id, 25_000)
             Ledger.set(&s, to: 25_000)
-            s.companies[i].addPayable("legal", 10_000)
+            s.bills.add("legal", by: s.companies[i].id, 10_000)
             XCTAssertEqual(LegalDebts.settle(&s, companyIndex: i), 0, "no cash beyond the wages")
             _ = d
         }
@@ -356,7 +356,7 @@ final class InboxReportsGoalsTests: XCTestCase {
         var (e, id) = try cafeGame(weeks: 3)
         e.update { s, _, _ in
             guard let i = s.companyIndex(id) else { return }
-            s.companies[i].payables["wages"] = 20_000
+            s.bills.set("wages", by: s.companies[i].id, 20_000)
             Ledger.set(&s, to: 25_000)
             s.rest["court16"] = .array([.object(["id": 902, "co": .number(Double(id)), "w": .number(Double(s.week)), "d": lawsuit(claim: 60_000, fee: 10_000, p: 0.0, big: true)])])
         }

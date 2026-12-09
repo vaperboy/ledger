@@ -407,7 +407,7 @@ final class PlaytestReworkTours: XCTestCase {
             let room = e.context.overdraftRoom(e.state.company(id)!, e.state)
             e.update { s, _, _ in
                 guard let i = s.companyIndex(id) else { return }
-                let due = max(s.companies[i].payables["wages"] ?? 0, 1)
+                let due = max(s.bills.owed("wages", by: s.companies[i].id), 1)
                 let target = -room + due * fraction
                 if s.cash > target { Ledger.moveRaw(&s, target - s.cash, businessID: id) }
             }

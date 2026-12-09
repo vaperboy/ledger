@@ -32,9 +32,6 @@ public struct Company: JSONRecord, Identifiable {
     public var shareCapital: Double { get { num("capital") } set { set("capital", newValue) } }
     public var injectedCapital: Double { get { num("inj") } set { set("inj", newValue) } }
     public var ownerNetFlow: Double { get { num("ownNet") } set { set("ownNet", newValue) } }
-    public var weeksNegative: Int { get { int("negW") } set { set("negW", newValue) } }
-    public var unpaidMonths: Int { get { int("unpaid") } set { set("unpaid", newValue) } }
-    public var wageShortfall: Double { get { num("wageShort") } set { set("wageShort", newValue) } }
     public var lossCarryForward: Double { get { num("lossCarry") } set { set("lossCarry", newValue) } }
     public var lossCarryAtYearStart: Double? { get { value("lc0").isNull ? nil : num("lc0") } set { raw["lc0"] = newValue.map { .number($0) } ?? .null } }
     public var yearProfitSoFar: Double { get { num("ytdP") } set { set("ytdP", newValue) } }
@@ -51,16 +48,6 @@ public struct Company: JSONRecord, Identifiable {
     public var lastWeekRevenue: Double { lastWeek.revenue }
     public var lastWages: Double { get { num("lastWages") } set { set("lastWages", newValue) } }
 
-    public var payables: [String: Double] {
-        get { value("pay").object.mapValues { $0.double } }
-        set { raw["pay"] = .object(newValue.mapValues { .number($0) }) }
-    }
-    public mutating func addPayable(_ key: String, _ amount: Double) {
-        var p = payables
-        p[key, default: 0] += amount
-        payables = p
-    }
-
     public var activity: ActivityFigures {
         get { ActivityFigures(json: value("act")) }
         set { raw["act"] = newValue.json }
@@ -69,10 +56,6 @@ public struct Company: JSONRecord, Identifiable {
     public var staff: [StaffMember] {
         get { records("staff") }
         set { setRecords("staff", newValue) }
-    }
-    public var receivables: [Receivable] {
-        get { records("recv") }
-        set { setRecords("recv", newValue) }
     }
     public var activityHistory: [ActivityMonth] {
         get { activity.history }
@@ -102,15 +85,4 @@ public struct WeekResult: JSONRecord {
     public var reportedUtilization: Double? { value("util").isNull ? nil : utilization }
     public var bottleneck: String { value("bot").string }
     public var outage: String { get { value("out").string } set { set("out", newValue) } }
-}
-
-public struct Receivable: JSONRecord {
-    public var raw: [String: JSONValue]
-    public init(raw: [String: JSONValue]) { self.raw = raw }
-    public init(amount: Double, dueWeek: Int, willDefault: Bool) {
-        self.raw = ["a": .number(amount), "due": .number(Double(dueWeek)), "bad": .bool(willDefault)]
-    }
-    public var amount: Double { get { num("a") } set { set("a", newValue) } }
-    public var dueWeek: Int { get { int("due") } set { set("due", newValue) } }
-    public var willDefault: Bool { get { flag("bad") } set { set("bad", newValue) } }
 }

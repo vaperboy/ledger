@@ -87,7 +87,7 @@ public enum VolumeContracts {
               let k = contracts(co).firstIndex(where: { $0.id == contractID }) else { return nil }
         let c = contracts(co)[k]
         let price = Pricing.ticket(co, bd, World(state: s, data: data)) * (1 - c.discount)
-        let open = co.receivables.filter { $0.int("ct") == contractID }.reduce(0) { $0 + $1.amount }
+        let open = s.bills.receivables(of: co.id).filter { $0.int("ct") == contractID }.reduce(0) { $0 + $1.amount }
         return Detail(contract: c, price: price, worthAYear: price * c.units * 52, weeksLeft: max(0, c.endWeek - s.week), outstanding: open)
     }
 
@@ -198,11 +198,11 @@ public enum VolumeContracts {
             let pay = c["pay"].int
             if x != 0 { Payments.book(&s, companyID: co.id, category: "rev", amount: -x) }
             if x != 0, bs > 0 {
-                var recv = s.companies[i].receivables
+                var recv = s.bills.receivables(of: co.id)
                 if let last = recv.lastIndex(where: { $0.value("ct").isNull }) {
                     let cut = x > 0 ? min(recv[last].amount, x * bs * (1 + vr)) : x * bs * (1 + vr)
                     recv[last].amount -= cut
-                    s.companies[i].receivables = recv
+                    s.bills.setReceivables(recv, of: co.id)
                 }
             }
             let cashList = listValue * cs * (1 + vr)
@@ -212,11 +212,9 @@ public enum VolumeContracts {
                 let reliability = c["cr"].isNull ? 0.8 : c["cr"].double
                 var h = HashedRandom("\(s.seed):vctp:\(s.week):\(c["id"].int)")
                 let odds = (0.004 + 0.03 * (1 - reliability)) * (1 + Double(pay) / 8) * (slump ? 2 : 1)
-                var r = Receivable(amount: jsRound(cashNet), dueWeek: s.week + pay, willDefault: h.next() < odds)
+                var r = Receivable(amount: jsRound(cashNet), dueWeek: s.week + pay, willDefault: h.next() < odds, business: co.id)
                 r.set("ct", c["id"].int)
-                var recv = s.companies[i].receivables
-                recv.append(r)
-                s.companies[i].receivables = recv
+                s.bills.receivables.append(r)
             } else if cashList != 0 || x != 0 {
                 let cut = x * cs * (1 + vr)
                 if cut > 0 { Payments.companyPays(&s, companyID: co.id, amount: cut, category: nil) }
@@ -265,10 +263,10 @@ public enum VolumeContracts {
             if !gone && !c["pub"].bool {
                 let reliability = c["cr"].isNull ? 0.8 : c["cr"].double
                 if h.next() < (0.0004 + 0.0016 * (1 - reliability)) * (slump ? 2 : 1) {
-                    var recv = co.receivables
+                    var recv = s.bills.receivables(of: co.id)
                     var owed = 0.0
                     for k in recv.indices where recv[k].int("ct") == c["id"].int { recv[k].willDefault = true; owed += recv[k].amount }
-                    co.receivables = recv
+                    s.bills.setReceivables(recv, of: co.id)
                     var body = "The \(name.lowercased()) ends with it."
                     if owed > 0 {
                         let shown = World(state: s, data: data).currency(co).display(owed)

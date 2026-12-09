@@ -66,7 +66,7 @@ final class FairRulesTests: XCTestCase {
     func testComplaintDebtAndLateWagesWearReputationButCarefulPlayIsUntouched() throws {
         var careful = try fresh().state, late = careful
         let rep0 = careful.companies[0].reputation
-        late.companies[0].wageShortfall = 1
+        late.bills.setWageShortfall(1, of: late.companies[0].id)
         for _ in 0..<10 {
             careful.week += 1; late.week += 1
             Threat.reputationDebt(&careful)

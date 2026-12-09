@@ -64,7 +64,7 @@ public struct FirstYear: Sendable, Equatable {
         for i in s.companies.indices where s.companies[i].status == .open {
             let c = s.companies[i]
             if s.cash >= 0 { if c.raw["frz"] != nil { s.companies[i].raw.removeValue(forKey: "frz") }; continue }
-            guard c.weeksNegative >= f.frozenAfterWeeks, c.raw["frz"] == nil else { continue }
+            guard s.bills.weeksNegative >= f.frozenAfterWeeks, c.raw["frz"] == nil else { continue }
             s.companies[i].set("frz", 1)
             s.addMessage(kind: "ask", from: "Your bank", title: "Account frozen: \(c.name) on hold", body: frozenText, companyID: c.id, tone: "bad", status: "open",
                          options: [.option("Understood", "")], action: frozenAction)

@@ -123,7 +123,7 @@ public enum PlayMissions {
         case "mgr": return Double(openCompanies(s).filter { (c: Company) -> Bool in c.managerID != nil }.count)
         case "cos": return Double(openCompanies(s).count)
         case "loans": return Double(s.loans.count)
-        case "recv": return Double(openCompanies(s).reduce(0) { (n: Int, c: Company) -> Int in n + c.receivables.count })
+        case "recv": return Double(openCompanies(s).reduce(0) { (n: Int, c: Company) -> Int in n + s.bills.receivables(of: c.id).count })
         case "cmp": return Double(PlayerGoals.openComplaints(s))
         case "nw": return Valuation.netWorth(s, trades: data.catalog).total
         default: return 0

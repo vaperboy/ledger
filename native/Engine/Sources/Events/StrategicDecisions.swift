@@ -179,9 +179,9 @@ public enum StrategicDecisions {
                             for (k, v) in m.object where v["b"].double > 0 { m[k]["b"] = num(0) }
                             s.companies[x.i].set(CompanyKey.marketing, m) }]))
         L.append(Def(id: "s_latepay", cls: "strat", stages: ["start", "grow"], w: 2, def: 2,
-                     cond: { _, co, data in (data.catalog[co.type]?.businessShare ?? 0) > 0.25 && !co.receivables.isEmpty },
+                     cond: { s, co, data in (data.catalog[co.type]?.businessShare ?? 0) > 0.25 && !s.bills.receivables(of: co.id).isEmpty },
                      make: { s, i, _, _ in
-                         guard let r = s.companies[i].receivables.max(by: { $0.amount < $1.amount }) else { return nil }
+                         guard let r = s.bills.receivables(of: s.companies[i].id).max(by: { $0.amount < $1.amount }) else { return nil }
                          return .object(["a": num(r.amount)]) },
                      title: { co, _, _ in "A customer of \(co.name) has not paid" },
                      body: { _, d, cur in "An invoice of \(cur.display(d["a"].double)) is past due. The customer says it is coming." },
@@ -427,11 +427,11 @@ public enum StrategicDecisions {
     }
 
     static func chaseInvoice(_ s: inout GameState, _ x: X, due: Int, bad: Bool, keepBad: Bool = false) {
-        var list = s.companies[x.i].receivables
+        var list = s.bills.receivables(of: s.companies[x.i].id)
         guard let k = list.firstIndex(where: { abs($0.amount - x.d["a"].double) < 1 }) else { return }
         list[k].dueWeek = s.week + due
         list[k].willDefault = keepBad ? (list[k].willDefault || bad) : bad
-        s.companies[x.i].receivables = list
+        s.bills.setReceivables(list, of: s.companies[x.i].id)
     }
 
     static func drawLoan(_ s: inout GameState, _ x: X, _ amount: Double) {

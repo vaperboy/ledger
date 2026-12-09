@@ -75,17 +75,17 @@ public enum Valuation {
         if bd.family == "club", !fm.isNull, !fm["val"].isNull, fm["val"].double != 0 {
             return max(0, jsRound(jsRound(fm["val"].double) - loans + fm["book"].double * 0.8))
         }
-        let assets = CompanyFigures.assets(co), debts = CompanyFigures.billsOwed(co) + loans
+        let assets = CompanyFigures.assets(co, bills: s.bills), debts = CompanyFigures.billsOwed(co, bills: s.bills) + loans
         if bd.id == StartupModel.tradeID { return jsRound(max(0, StartupModel.value(co, state: s, net: assets - debts))) }
         return worth(yearlyProfit: tradingProfit(co, week: s.week), multiple: multiple(trade: tradeMultiple(bd), reputation: co.reputation), assets: assets, debts: debts)
     }
 
     public static func totalCompanyWorth(_ s: GameState, trades: any TradeCatalogProviding) -> Double {
-        s.companies.filter { $0.status.isLive }.reduce(0) { $0 + (valueBeforeLoans($1, state: s, trades: trades) + CompanyFigures.billsOwed($1)) * $1.ownership / 100 }
+        s.companies.filter { $0.status.isLive }.reduce(0) { $0 + (valueBeforeLoans($1, state: s, trades: trades) + CompanyFigures.billsOwed($1, bills: s.bills)) * $1.ownership / 100 }
     }
 
     public static func totalOwed(_ s: GameState) -> Double {
-        max(0, -s.accountBalance) + s.loans.reduce(0) { $0 + $1.balance } + s.companies.filter { $0.status.isLive }.reduce(0) { $0 + CompanyFigures.billsOwed($1) }
+        max(0, -s.accountBalance) + s.loans.reduce(0) { $0 + $1.balance } + s.companies.filter { $0.status.isLive }.reduce(0) { $0 + CompanyFigures.billsOwed($1, bills: s.bills) }
     }
 
     public static func canCoverDebts(_ s: GameState, trades: any TradeCatalogProviding) -> Bool {

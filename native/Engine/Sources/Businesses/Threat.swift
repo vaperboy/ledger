@@ -70,7 +70,7 @@ public enum Threat {
         for i in s.companies.indices where s.companies[i].status == .open {
             let co = s.companies[i]
             let waiting = co.value(CompanyKey.complaints).array.filter { $0["st"].string == "open" && s.week - $0["w"].int >= 2 }.count
-            let load = Double(waiting) * 0.25 + (co.wageShortfall > 0 ? 1 : 0)
+            let load = Double(waiting) * 0.25 + (s.bills.wageShortfall(of: co.id) > 0 ? 1 : 0)
             let debt = co.num("rdebt") * 0.8 + load
             s.companies[i].set("rdebt", .number(debt))
             guard debt > debtThreshold else {

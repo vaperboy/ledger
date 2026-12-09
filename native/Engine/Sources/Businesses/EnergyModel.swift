@@ -326,7 +326,7 @@ public enum EnergyModel {
                 let share = data.countries.resolve(co.countryCode, orHome: s.homeCountryCode).pack["oilRefund"].double
                 guard co.type == "oilgas", share > 0, co.status != .bust, co.value(CompanyKey.tradeModel)["expl"].double > 0 else { continue }
                 let ref = jsRound(co.value(CompanyKey.tradeModel)["expl"].double * share)
-                if (co.payables["tax"] ?? 0) < 1 {
+                if s.bills.owed("tax", by: co.id) < 1 {
                     Payments.companyReceives(&s, companyID: co.id, amount: ref, category: nil, label: "Exploration cost refund (78%)")
                     s.note("\(co.name) gets \(currency(s, co, data).short(ref)) back from the state for last year's exploration.", tone: "good", companyID: co.id)
                 }

@@ -95,7 +95,7 @@ public extension GameEngine {
             let country = context.country(of: co, s)
             let bd = data.catalog[co.type]
             let rate = bd.map { MonthEnd.taxRate(co, $0, country) } ?? country.corporateTax
-            let owed = co.payables["tax"] ?? 0
+            let owed = s.bills.owed("tax", by: co.id)
             o.taxes.append(FinanceLine(id: "ct\(co.id)", label: "Corporate tax · \(co.name)", amount: owed,
                                        detail: "\(NumberStyle.home.percent(rate, decimals: 1)) of taxable profit; \(currency(for: co).display(co.taxAccrued)) charged so far this year, paid each month on the profit to date"))
             o.taxesOwed += owed
@@ -119,12 +119,12 @@ public extension GameEngine {
         for co in cos {
             let cfg = Payday.config(co, today: today)
             let country = context.country(of: co, s)
-            if Payday.hasPayroll(co) {
+            if Payday.hasPayroll(co, bills: s.bills) {
                 let np = Payday.nextPay(co, config: cfg, today: today)
-                let est = (co.payables["wages"] ?? 0) + Payroll.weeklyCost(co, country: country) * Double(max(0, (np - today) / 7))
+                let est = s.bills.owed("wages", by: co.id) + Payroll.weeklyCost(co, country: country) * Double(max(0, (np - today) / 7))
                 add("pay\(co.id)", "Payroll · \(co.name)", "Paid on the 15th", est, np, kind: .payroll, essential: true, company: co.id)
             }
-            let bills = (co.payables["rent"] ?? 0) + (co.payables["other"] ?? 0)
+            let bills = s.bills.owed("rent", by: co.id) + s.bills.owed("other", by: co.id)
             add("bills\(co.id)", "Rent and supplier bills · \(co.name)", "Paid on the last day of the month", bills, monthEnd, kind: .bills, essential: true, company: co.id)
             let weekStart = Payday.dayNumber(week: s.week, day: 0)
             var groups: [String: (name: String, day: Int, amount: Double, late: Bool)] = [:]
@@ -137,7 +137,7 @@ public extension GameEngine {
             for (key, g) in groups.sorted(by: { $0.value.day != $1.value.day ? $0.value.day < $1.value.day : $0.key < $1.key }) {
                 add("inv\(co.id)|\(key)", "Invoice · \(g.name) · \(co.name)", g.late ? "Overdue: carries late interest until paid" : "Paid in full on the due date if the account can cover it", g.amount, g.day, kind: .invoice, essential: true, company: co.id)
             }
-            let taxOwed = co.payables["tax"] ?? 0
+            let taxOwed = s.bills.owed("tax", by: co.id)
             if co.taxDue, taxOwed > 1 {
                 let due = Payday.dayNumber(week: co.taxDueWeek, day: 0)
                 add("ctax\(co.id)", "Corporate tax · \(co.name)", "For last year", min(taxOwed, co.taxPrevYear), max(due, today), kind: .tax, essential: true, company: co.id)
