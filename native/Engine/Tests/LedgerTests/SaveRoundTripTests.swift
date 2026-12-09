@@ -24,21 +24,15 @@ final class SaveRoundTripTests: XCTestCase {
             var out = again.object
             let before = original.object
             let account: Double = out["cash"]?.double ?? 0
-            let companyCash: Double = original["cos"].array.reduce(0.0) { $0 + $1["cash"].double }
-            XCTAssertEqual(account, original["cash"].double + companyCash + original["sav"]["bal"].double, accuracy: 0.01, "\(name): no money is lost on loading")
-            XCTAssertNil(out["pool"], "\(name): no pool marker is written")
+            XCTAssertEqual(account, original["cash"].double + original["sav"]["bal"].double, accuracy: 0.01, "\(name): the player's own money and savings are kept, the old company cash is not converted")
             XCTAssertNil(out["sav"], "\(name): no savings pocket is written")
-            for c in again["cos"].array {
-                for key in ["cash", "sur", "tx", "led", "bk", "hist"] { XCTAssertTrue(c[key].isNull, "\(name): a company carries no \(key)") }
-            }
             XCTAssertNil(out["startups"], "\(name): the invented startups are not written back")
             out["cash"] = before["cash"]; out["books"] = nil; out["pool"] = before["pool"]; out["sav"] = before["sav"]; out["startups"] = before["startups"]
             for (mine, theirs) in zip(again["cos"].array, original["cos"].array) {
                 var c = mine.object
                 var t = theirs.object
-                if !theirs["bk"].isNull { XCTAssertEqual(mine["act"]["totals"], theirs["bk"], "\(name): company books move to its activity figures") }
+                XCTAssertTrue(mine["act"]["totals"].isNull || mine["act"]["totals"]["t"].object.isEmpty, "\(name): old company books are not carried into the new figures")
                 c["act"] = nil
-                for key in ["cash", "sur", "tx", "led", "bk", "hist"] { t[key] = nil }
                 XCTAssertEqual(c, t, "\(name): a company changed while loading and saving")
             }
             out["cos"] = original["cos"]

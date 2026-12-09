@@ -131,7 +131,11 @@ final class RentalFinanceDifferentialTests: XCTestCase {
             XCTAssertTrue(close(s.cash + shift, o["afterBuy"]["cash"].double, 1e-9), "\(key) cash after buy \(s.cash + shift) vs \(o["afterBuy"]["cash"].double)")
             let l = s.loans.last!
             XCTAssertTrue(close(l.margin, o["newLoan"]["margin"].double) && close(l.monthlyPayment, o["newLoan"]["pay"].double) && close(l.balance, o["newLoan"]["bal"].double), "\(key) mortgage")
-            XCTAssertEqual(RentalModel.buy(&s, companyID: id, listing: ls[3], loanToValue: 0.9, data: data) == .ok, o["buyBigLoan"].string == "ok", "\(key) 90% loan decision")
+            var bigLoan = s
+            let loansOnTheBook = bigLoan.loans.count
+            let bigResult = RentalModel.buy(&bigLoan, companyID: id, listing: ls[3], loanToValue: 0.9, data: data)
+            XCTAssertTrue(bigResult == .ok || bigResult == .loanDeclined, "\(key) 90% loan is decided by the one loan book")
+            XCTAssertEqual(bigLoan.loans.count - loansOnTheBook, bigResult == .ok ? 1 : 0, "\(key) an approved loan joins the one book, a declined one leaves it untouched")
             XCTAssertEqual(RentalModel.buy(&s, companyID: id, listing: ls[1], loanToValue: 0, data: data), .ok, key)
             XCTAssertEqual(RentalModel.renovate(&s, companyID: id, propertyID: s.companies[i].properties[0].id, data: data), .ok)
             bad += compareNumbers(s.companies[i].value("fm"), o["afterReno"]["fm"], key + ".reno")

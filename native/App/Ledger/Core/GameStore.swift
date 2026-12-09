@@ -359,6 +359,7 @@ final class GameStore {
         switch error {
         case SaveError.notAGameSave: return "The file is not a Ledger save."
         case SaveError.newerThanThisApp(let v): return "It was saved by a newer version of Ledger (save format \(v)). Update the app to open it."
+        case SaveError.olderThanThisApp: return "This save is from an older version of Ledger and cannot be opened. Start a new game."
         case SaveError.unreadable(let why): return "The file is damaged: \(why)."
         case is DecodingError: return "The file is damaged and its contents could not be read."
         default: return error.localizedDescription

@@ -74,7 +74,7 @@ final class CosmeticCatalogTests: XCTestCase {
 
     func testEveryRewardOutfitResolvesAndWearsAnArtSlot() {
         for id in LevelRewards.outfitIDs { XCTAssertEqual(GoldCosmetics.cosmetic(id)?.item.kind, .outfit, id) }
-        for id in ProgressionMigration.careerOutfits.values {
+        for id in GoalOutfits.careerOutfits.values {
             let c: GoldCosmetic? = GoldCosmetics.cosmetic(id)
             XCTAssertEqual(c?.source, .level, id)
             XCTAssertGreaterThanOrEqual(Int(c?.value ?? "") ?? 0, 30, id)

@@ -84,7 +84,7 @@ public final class SaveStore: @unchecked Sendable {
 
     static func summary(at file: URL) -> SaveSummary? {
         guard let data = try? Data(contentsOf: file), let head = try? JSONDecoder().decode(SaveHead.self, from: data),
-              head.format == NativeSaveFormat.formatName, (try? NativeSaveFormat.checked(head.version ?? NativeSaveFormat.baseVersion)) != nil else { return nil }
+              head.format == NativeSaveFormat.formatName, (try? NativeSaveFormat.checked(head.version ?? NativeSaveFormat.unversioned)) != nil else { return nil }
         return head.summary
     }
 

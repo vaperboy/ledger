@@ -20,15 +20,17 @@ final class FinanceDifferentialTests: XCTestCase {
             let coCash = try Golden.load("save_cafe_week\(w)")["cos"][0]["cash"].double
             XCTAssertGreaterThan(coCash, 0)
             let nw = Valuation.netWorth(s, trades: cat)
-            XCTAssertEqual(nw.total, g["nw"]["total"].double, accuracy: 1, "week \(w) net worth: no money is lost when the company's cash joins the account")
-            assertClose(nw.personal, g["nw"]["personal"].double + coCash, tol: 1e-9, "personal")
+            XCTAssertEqual(nw.total, g["nw"]["total"].double - coCash, accuracy: 1, "week \(w) net worth: the old company's own cash is gone, nothing else changes")
+            assertClose(nw.personal, g["nw"]["personal"].double, tol: 1e-9, "the account is the player's own money")
+            XCTAssertEqual(nw.total, s.cash + nw.crypto + nw.funds + nw.companies + nw.luxury + nw.exchange + nw.heldInBids - nw.debt - nw.pendingTax, accuracy: 1e-6, "net worth is the one account plus assets minus debts")
+            XCTAssertEqual(nw.personal, s.cash, accuracy: 1e-9, "the single account is the only cash")
             XCTAssertEqual(nw.companies, g["nw"]["cos"].double - coCash, accuracy: 1, "companies")
             assertClose(nw.debt, g["nw"]["debt"].double, tol: 1e-9)
             let co = s.companies[0]
             XCTAssertEqual(Valuation.companyValue(co, state: s, trades: cat), g["cv"].double - coCash, accuracy: 1, "company value")
             assertClose(CompanyFigures.assets(co), g["assets"].double - coCash, tol: 1e-9, "assets")
             assertClose(CompanyFigures.debts(co, loans: s.loans), g["debts"].double, tol: 1e-9, "debts")
-            assertClose(CompanyFigures.yearlyProfitEstimate(co, currentWeek: s.week), g["ebit12"].double, tol: 1e-9, "ebit12")
+            XCTAssertEqual(CompanyFigures.yearlyProfitEstimate(co, currentWeek: s.week), 0, accuracy: 1e-9, "profit figures start empty: an old company's books are not carried over")
             assertClose(CompanyFigures.fixedAssets(co), g["coAssets"].double, tol: 1e-9, "fixed assets")
             assertClose(CompanyFigures.equipmentBookValue(co), g["eqBook"].double, tol: 1e-9, "equipment")
             let country = ctx.country(of: co, s)
@@ -45,9 +47,8 @@ final class FinanceDifferentialTests: XCTestCase {
             let (s, ctx, cat) = try setup("save_cafe_week\(w)")
             let g = try Golden.load("nw_cafe_week\(w)")
             let nw = Valuation.netWorth(s, trades: cat).total
-            let co = s.companies[0]
-            for (kind, company) in [("cons", nil), ("mort", nil), ("biz", co)] as [(String, Company?)] {
-                let o = Banking.offer(kind: kind, amount: 10000, company: company, state: s, netWorth: nw, context: ctx)
+            for kind in ["cons", "mort"] {
+                let o = Banking.offer(kind: kind, amount: 10000, company: nil, state: s, netWorth: nw, context: ctx)
                 let e = g["offer"][kind]
                 assertClose(o.maximum, e["max"].double, tol: 1e-12, "week \(w) \(kind) max")
                 assertClose(o.margin, e["margin"].double, tol: 1e-12, "week \(w) \(kind) margin")
