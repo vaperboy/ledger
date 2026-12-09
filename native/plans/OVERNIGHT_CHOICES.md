@@ -31,3 +31,15 @@
 - A business moved in earns its owner new shares at its book value. Taking it back out needs a vote and payment.
 - Ventures pay the same income tax as players in their home country, with losses carried forward.
 - Closing down: assets are sold or handed out, debts are paid first, the rest is shared out by shares.
+
+## Factories and farms
+- 13 production chains: bread, beer, windows, furniture, cement, bricks, steel pipes, wiring, wine, cheese, clothes, olive oil, chocolate.
+- Building materials cost the same in factories and in the Build tab (one price list, checked by a test).
+- Workers cost 22.5 an hour. A machine runs 80 hours a week, a worker 40. Machines wear out after about 1,500 batches.
+- Farms follow the seasons; food without cold storage spoils.
+- The town buys leftovers at 40 percent of the base price.
+
+## Server marketplace
+- All marketplace rules are also checked on the server, so no game can cheat the price limits, the fee or the rent rules.
+- Goods, equipment and vehicles use the server's own price list; buildings, plots and whole businesses use the game's value of that item, within the price limits.
+- A seller can have at most 60 live listings.
