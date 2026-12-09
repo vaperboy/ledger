@@ -370,3 +370,6 @@ Whole project: about 130 to 190 working days of one agent. Several stages can ru
 - Insurance is optional, but required on any building that secures a loan.
 - Farms have seasons; perishable goods spoil unless stored cold.
 - Overnight helpers may commit, push and merge engine branches, start and restart helpers, run and cancel CI on engine branches, and clean the cloud workspace. Smaller points are decided within these rules and listed in the morning report.
+
+## Decided by the owner (9 Dec 2026, shipping)
+- Every time the app build is green, send it to TestFlight straight away; the screen tours, screenshots and tests run while the owner tests. Problems found go into the next build. This replaces "no tester builds until stage 6".
