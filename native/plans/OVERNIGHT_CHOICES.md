@@ -47,3 +47,10 @@
 ## To fix when the marketplace is wired (stage 4)
 - Machines are stored as one record per equipment line per business. Selling single machines on the marketplace needs one record per machine with its own age; switch then.
 - Equipment line ids are made from the business id; when per-machine records arrive they must use the normal id counter, and tests that depend on exact id numbers must be made independent of it.
+
+## Chains (stage 3a)
+- Opening a location from the "expand" decision no longer gives a rent discount.
+- Demand per location uses its city; rivals and fame are still worked out for the first location. Staff and machine capacity are shared across the business.
+- Moving, upgrading and lease notice still act on the first location; per-location versions come with the Build tab screens.
+- Buying a rival "as a branch" was removed; merging stays.
+- Left to clean up in stage 4: TechPro own-company software offers, own-company shipping in StoreOrders, and a few unused own-supplier helpers.
