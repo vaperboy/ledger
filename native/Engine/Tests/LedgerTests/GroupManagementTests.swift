@@ -8,7 +8,7 @@ import Simulation
 final class GroupManagementTests: XCTestCase {
     func testOwnerRunsEverythingUntilSomeoneIsAppointed() throws {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 61)
-        e.update { s, _, _ in Ledger.move(&s, .me, 90_000_000, why: "Test funds") }
+        e.update { s, _, _ in Ledger.move(&s, 90_000_000, why: "Test funds") }
         var ids: [Int] = []
         for _ in 0..<2 {
             guard case .success(let id) = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID) else { return XCTFail("start") }

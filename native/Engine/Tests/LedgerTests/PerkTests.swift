@@ -7,7 +7,7 @@ import Simulation
 
 final class PerkTests: XCTestCase {
     private func openCafe(_ e: inout GameEngine) throws -> Int {
-        e.update { s, _, _ in Ledger.move(&s, .me, 800_000_000, why: "Test funds") }
+        e.update { s, _, _ in Ledger.move(&s, 800_000_000, why: "Test funds") }
         let res = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID)
         guard case .success(let id) = res else { throw SetupFailure("could not start: \(res)") }
         e.update { s, _, _ in
@@ -33,10 +33,10 @@ final class PerkTests: XCTestCase {
         let worker = co0.staff[0]
         XCTAssertEqual(StaffPerks.quitFactor(co0, worker), 0.95 * 0.94, accuracy: 1e-9)
         XCTAssertGreaterThan(StaffPerks.pull(co0), 0.3)
-        let cash0 = co0.cash
+        let cash0 = e.state.cash
         e.update { s, d, _ in StaffPerks.weekly(&s, data: d) }
         let co1 = try XCTUnwrap(e.state.company(id))
-        XCTAssertLessThan(co1.cash, cash0, "perks are paid with the wages")
+        XCTAssertLessThan(e.state.cash, cash0, "perks are paid with the wages")
         XCTAssertEqual(co1.staff[0].tiredness, 20 - 1.5, accuracy: 1e-9)
         XCTAssertEqual(e.toggleStaffPerk(companyID: id, perk: "gym"), false)
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty)

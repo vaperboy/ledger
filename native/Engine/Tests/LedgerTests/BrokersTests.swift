@@ -13,7 +13,7 @@ final class BrokersTests: XCTestCase {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: seed)
         var id = 0
         e.update { s, data, ctx in
-            Ledger.move(&s, .me, 900_000_000, why: "Test funds")
+            Ledger.move(&s, 900_000_000, why: "Test funds")
             guard case .success(let i) = CompanySetup.create(&s, tradeID: trade, cityID: s.player.cityID, data: data, context: ctx) else { return }
             id = i
             _ = Payments.injectCash(&s, companyID: id, amount: 6_000_000)
@@ -98,7 +98,7 @@ final class BrokersTests: XCTestCase {
         e.update { s, data, _ in
             let i = s.companyIndex(id)!, ai = s.companyIndex(airline)!
             XCTAssertEqual(Brokers.ownSupplier(s, buyer: s.companies[i], trade: "airline"), airline)
-            func flow(_ id: Int) -> Double { s.cashFlow["co\(id)"] ?? 0 }
+            func flow(_ id: Int) -> Double { s.businessFlow(id) }
             let agency0 = flow(id), air0 = flow(airline), account = s.cash
             var b = Brokers.Book()
             b.deals = [Brokers.Deal(id: 1, line: "flt", due: s.week, cancelWeek: 0, value: 7_000, commission: 490, fee: 0, supplier: airline, procuration: 0, trail: 0, sold: 0)]
@@ -119,12 +119,12 @@ final class BrokersTests: XCTestCase {
             let bd = data.catalog["insbroker"]!
             var b = Brokers.Book()
             b.cohorts = [Brokers.Cohort(line: "motor", start: s.week - 26, count: 100, premium: 700_000, first: 84_000, recurring: 42_000, index: s.economy.inflationIndex)]
-            let cash0 = s.companies[i].cash
+            let cash0 = s.cash
             let rev = Brokers.settleInsurance(&s, i, cfg, &b, quality: 0.5, active: [])
             XCTAssertEqual(rev, 0)
             let f = 0.07 / 52
             XCTAssertEqual(b.cohorts[0].count, 100 * (1 - f), accuracy: 1e-9)
-            XCTAssertEqual(cash0 - s.companies[i].cash, 84_000 * f * 0.5, accuracy: 1.0, "unearned half of the commission on the cancelled share is clawed back")
+            XCTAssertEqual(cash0 - s.cash, 84_000 * f * 0.5, accuracy: 1.0, "unearned half of the commission on the cancelled share is clawed back")
             XCTAssertGreaterThan(b.stat["claw"] ?? 0, 0)
             b.cohorts = [Brokers.Cohort(line: "motor", start: s.week - 52, count: 100, premium: 700_000, first: 0, recurring: 42_000, index: s.economy.inflationIndex)]
             let renewed = Brokers.settleInsurance(&s, i, cfg, &b, quality: 0.5, active: [])
@@ -142,11 +142,11 @@ final class BrokersTests: XCTestCase {
             let cfg = Brokers.config["trades"]["finbroker"]
             var b = Brokers.Book()
             b.cohorts = [Brokers.Cohort(line: "mort", start: s.week - 13, count: 10, premium: 30_000_000, first: 200_000, recurring: 60_000, index: 1)]
-            let cash0 = s.companies[i].cash
+            let cash0 = s.cash
             let rev = Brokers.settleLoans(&s, i, cfg, &b)
             XCTAssertGreaterThan(rev, 14_000, "a quarter of the yearly trail")
             XCTAssertLessThan(rev, 15_100)
-            XCTAssertGreaterThan(cash0 - s.companies[i].cash, 0, "early repayment claws back")
+            XCTAssertGreaterThan(cash0 - s.cash, 0, "early repayment claws back")
             XCTAssertLessThan(b.cohorts[0].count, 10)
         }
         noGaps(e, "loan book")
@@ -180,16 +180,16 @@ final class BrokersTests: XCTestCase {
             for _ in 0..<(2 * 52 * 7) {
                 e.nextDay()
                 for m in e.openDecisions where m.actionID.hasPrefix("pay29") || ["prop", "mgrraise", "mgrpoach", "staffx"].contains(m.actionID) { e.answer(messageID: m.id, option: 0) }
-                if let co = e.state.company(id), co.status.isLive, co.cash < -50_000 { e.update { s, _, _ in _ = Payments.injectCash(&s, companyID: id, amount: -co.cash + 100_000) } }
+                if let co = e.state.company(id), co.status.isLive, e.state.cash < -50_000 { e.update { s, _, _ in let top = -s.cash + 100_000; _ = Payments.injectCash(&s, companyID: id, amount: top) } }
             }
             let co = try XCTUnwrap(e.state.company(id))
-            let h = co.monthlyHistory
+            let h = co.activityHistory
             let y1 = h.prefix(12), y2 = h.suffix(12)
             let sum = Brokers.summary(co, week: e.state.week)
             print(String(format: "BROKERS seed %d ", seed), terminator: "")
             print(String(format: "BROKERS %@ status=%@ year1 revenue %.0f profit %.0f | year2 revenue %.0f profit %.0f | cash %.0f | placed %.0f cancelled %.0f declined %.0f | in force %.0f book %.0f recurring/yr %.0f pending %.0f clawed back %.0f",
                          trade, co.status.rawValue, y1.reduce(0) { $0 + $1.revenue }, y1.reduce(0) { $0 + $1.profit }, y2.reduce(0) { $0 + $1.revenue }, y2.reduce(0) { $0 + $1.profit },
-                         co.cash, sum.placed, sum.cancelled, sum.declined, sum.inForce, sum.bookValue, sum.recurringYearly, sum.pendingCommission, sum.clawedBack))
+                         e.state.cash, sum.placed, sum.cancelled, sum.declined, sum.inForce, sum.bookValue, sum.recurringYearly, sum.pendingCommission, sum.clawedBack))
             let lw = co.value("lastW")
             print(String(format: "BROKERS %@ last week: demand %.1f capacity %.1f units %.1f revenue %.0f; staff %d; weekly fixed costs calibrated %.0f", trade, lw["D"].double, lw["cap"].double, lw["units"].double, lw["rev"].double,
                          co.staff.count, e.data.catalog[trade]?.weeklyFixedCosts ?? 0))

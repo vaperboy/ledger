@@ -171,7 +171,7 @@ public enum RivalAbsorb {
             return .done("Prices lowered at \(co.name) until the cut ends.")
         case .quality:
             let q = Rivals.roundTo(co.lastWeekRevenue * 0.03 * Double(min(6, left)), 1)
-            guard co.cash >= q else { return .notEnoughCash }
+            guard s.cash >= q else { return .notEnoughCash }
             Payments.companyPays(&s, companyID: companyID, amount: q, category: "mkt", label: "Campaign: why we are better")
             soften(&s) { 1 - (1 - $0) * 0.5 }
             s.companies[ci].reputation = min(100, s.companies[ci].reputation + 2)

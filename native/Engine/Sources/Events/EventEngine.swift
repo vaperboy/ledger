@@ -13,21 +13,21 @@ public enum EventEngine {
         var variables: [String: Double]
     }
 
-    static func context(for co: Company, data: GameData, country: Country) -> Context {
+    static func context(for co: Company, cash: Double, data: GameData, country: Country) -> Context {
         let costIndex = country.costIndex
-        let h = co.monthlyHistory.suffix(3)
+        let h = co.activityHistory.suffix(3)
         let wk: Double = !h.isEmpty ? max(h.reduce(0) { $0 + $1.revenue } / (Double(h.count) * 4.35), 1000 * costIndex)
                                     : (!co.hasLastWeek ? 3000 * costIndex : max(co.lastWeekRevenue, 1000 * costIndex))
         let pay = Payroll.weeklyCost(co, country: country)
         let eqv = co.num("eqv") != 0 ? co.num("eqv") : (CompanyFigures.equipmentBookValue(co) != 0 ? CompanyFigures.equipmentBookValue(co) : 50000 * costIndex)
         let v: [String: Double] = ["wk": wk, "pay": pay, "eqv": eqv, "co.eqc": co.num("eqc", 1), "co.q": co.quality, "co.mgrQ": co.num("mgrQ"),
                                    "co.payGap": co.num("payGap"), "co.books": co.num("books", 0.5), "co.rep": co.reputation]
-        return Context(wk: wk, pay: pay, eqv: eqv, variables: v.merging(situation(co, wk: wk)) { (a: Double, _: Double) -> Double in a })
+        return Context(wk: wk, pay: pay, eqv: eqv, variables: v.merging(situation(co, cash: cash, wk: wk)) { (a: Double, _: Double) -> Double in a })
     }
 
-    static func situation(_ co: Company, wk: Double) -> [String: Double] {
+    static func situation(_ co: Company, cash: Double, wk: Double) -> [String: Double] {
         let mood: Double = co.value(CompanyKey.mood).isNull ? 60 : co.num(CompanyKey.mood)
-        let cashWeeks: Double = clamp(co.cash / max(1, wk), -20, 52)
+        let cashWeeks: Double = clamp(cash / max(1, wk), -20, 52)
         let util: Double = co.lastWeek.reportedUtilization.map { clamp($0, 0, 1.5) } ?? 0.7
         return ["co.mood": mood, "co.cashWk": cashWeeks, "co.util": util, "co.staffN": Double(co.staff.count)]
     }
@@ -63,7 +63,7 @@ public enum EventEngine {
         fireDeferred(&s, companyIndex: i, library: library, data: data, context: fc)
         let w = World(state: s, data: data)
         let risk = Knobs.effect(s.companies[i], bd, "r", w)
-        let c = context(for: s.companies[i], data: data, country: w.country(s.companies[i]))
+        let c = context(for: s.companies[i], cash: s.cash, data: data, country: w.country(s.companies[i]))
         for id in bd.eventIDs {
             let co = s.companies[i]
             guard let e = library[id], e.appliesTo(bd) else { continue }
@@ -131,7 +131,7 @@ public enum EventEngine {
         if !takeBadSlot(&s, companyID: id, eventID: evID) { return }
         st = s.rest["evBad"] ?? st
         var l = st["later"].array; l.removeAll(where: { $0["c"].int == id && $0["e"].string == evID }); st["later"] = .array(l); s.rest["evBad"] = st
-        let c = context(for: s.companies[i], data: data, country: World(state: s, data: data).country(s.companies[i]))
+        let c = context(for: s.companies[i], cash: s.cash, data: data, country: World(state: s, data: data).country(s.companies[i]))
         fire(&s, companyIndex: i, e, ctx: c, data: data, context: fc)
     }
 
@@ -323,7 +323,7 @@ public enum EventEngine {
         let m = s.inbox[k]
         guard m.options.indices.contains(idx) else { return false }
         if m.kind == "decision", let i = s.companyIndex(m.companyID) {
-            let ctx = context(for: s.companies[i], data: data, country: fc.country(of: s.companies[i], s))
+            let ctx = context(for: s.companies[i], cash: s.cash, data: data, country: fc.country(of: s.companies[i], s))
             let e = GameEvent(id: m.str("ev"), json: .object(["cat": .string(m.str("cat", "none"))]))
             applyAnswer(&s, companyIndex: i, message: m, option: idx, ctx: ctx, event: e, data: data, context: fc)
         } else if !m.actionID.isEmpty {
@@ -342,7 +342,7 @@ public enum EventEngine {
             let i = s.companyIndex(m.companyID)
             if m.kind == "decision" {
                 guard let ci = i else { s.inbox[k].set("status", "done"); continue }
-                let ctx = context(for: s.companies[ci], data: data, country: fc.country(of: s.companies[ci], s))
+                let ctx = context(for: s.companies[ci], cash: s.cash, data: data, country: fc.country(of: s.companies[ci], s))
                 let bestIndex = passiveOption(m.options, ctx)
                 let e = GameEvent(id: m.str("ev"), json: .object(["cat": .string(m.str("cat", "none"))]))
                 apply(&s, companyIndex: ci, m.options[bestIndex]["fx"], ctx: ctx, event: e, data: data, context: fc)
@@ -366,7 +366,7 @@ public enum EventEngine {
 
     public static func passiveOption(of m: Message, _ s: GameState, data: GameData, context fc: FinanceContext) -> Int {
         guard let co = s.company(m.companyID) else { return 0 }
-        return passiveOption(m.options, context(for: co, data: data, country: fc.country(of: co, s)))
+        return passiveOption(m.options, context(for: co, cash: s.cash, data: data, country: fc.country(of: co, s)))
     }
 
     static func passiveOption(_ options: [JSONValue], _ ctx: Context) -> Int {

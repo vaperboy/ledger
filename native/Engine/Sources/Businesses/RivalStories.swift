@@ -54,7 +54,7 @@ public enum RivalStories {
 
     static func standing(_ s: GameState, _ co: Company, _ r: Rivals.Rival, _ bd: Trade, _ w: World) -> String {
         let theirs = Rivals.yearlyRevenue(bd, r, w, co)
-        let months = co.monthlyHistory.suffix(12)
+        let months = co.activityHistory.suffix(12)
         let yours = months.count >= 3 ? months.reduce(0.0) { $0 + $1.revenue } / Double(months.count) * 12 : Engagement.lastWeekRevenue(co) * 52
         guard yours > 0 else { return "Too early to compare" }
         let ratio = theirs / yours

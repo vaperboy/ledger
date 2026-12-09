@@ -247,11 +247,11 @@ struct HomeSummary: Equatable, Sendable {
             let current: Double = live.reduce(0) { (sum: Double, co: Company) -> Double in
                 let books: [String: Double]
                 switch range {
-                case .week: books = co.books.week
-                case .month: books = co.books.month
-                case .year: books = co.books.year
+                case .week: books = co.activity.week
+                case .month: books = co.activity.month
+                case .year: books = co.activity.year
                 }
-                return sum + Books.profit(books) + takings(co, e)
+                return sum + PeriodTotals.profit(books) + takings(co, e)
             }
             let closed: [Double] = e.reports(range.kind).suffix(range.shown - 1).map { (r: PeriodReport) -> Double in r.group.pnl.profitBeforeTax }
             let points: [Double] = closed + [current]
@@ -325,7 +325,7 @@ struct HomeSummary: Equatable, Sendable {
     static func makeCompany(_ co: Company, _ e: GameEngine, cards: [MBEvent]) -> CompanyCardSummary {
         let health: CompanyHealth = e.companyHealth(co)
         let currency: Currency = e.currency(for: co)
-        let weekProfit: Double = Books.profit(co.books.week) + takings(co, e)
+        let weekProfit: Double = PeriodTotals.profit(co.activity.week) + takings(co, e)
         let history: [Double] = e.dayHistory.perCompany[co.id] ?? []
         let logo: String = e.companyLogoID(companyID: co.id)
         let status: (String, MBStatusPill.State)
@@ -333,7 +333,7 @@ struct HomeSummary: Equatable, Sendable {
             status = ("Setting up", .closed)
         } else if co.status != .open {
             status = ("Closed", .closed)
-        } else if co.cash < 0 {
+        } else if e.state.cash < 0 {
             status = ("Out of cash", .bad)
         } else if health.label == "Struggling" {
             status = (health.label, .bad)
@@ -345,12 +345,12 @@ struct HomeSummary: Equatable, Sendable {
         let alert: Bool = e.state.inbox.contains { (m: Message) -> Bool in m.isAlert && m.status == "open" && m.companyID == co.id }
         let tail: [Double] = Array(history.suffix(4))
         let falling: Bool = tail.count == 4 && tail[0] > tail[1] && tail[1] > tail[2] && tail[2] > tail[3]
-        let trouble: Bool = co.cash < 0 || falling
+        let trouble: Bool = e.state.cash < 0 || falling
         let tight: Bool = health.label == "Tight" || (health.cashLastsWeeks ?? 99) < 8
         let named: Bool = cards.contains { (ev: MBEvent) -> Bool in ev.companyID == co.id }
         let attention: Int = alert ? 100 : trouble ? 60 : tight ? 30 : named ? 10 : 0
         var reason: String = ""
-        if co.cash < 0 {
+        if e.state.cash < 0 {
             reason = "Out of cash"
         } else if falling {
             reason = "Falling three days running"

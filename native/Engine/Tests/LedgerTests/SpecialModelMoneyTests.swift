@@ -10,7 +10,7 @@ final class SpecialModelMoneyTests: XCTestCase {
         var frozen: [Int: [String: Double]] = [:]
         for _ in 0..<weeks {
             while e.state.day != 6 && !e.state.isGameOver { e.nextDay(); answer(&e) }
-            frozen = Dictionary(e.state.companies.map { ($0.id, $0.books.total) }, uniquingKeysWith: { a, _ in a })
+            frozen = Dictionary(e.state.companies.map { ($0.id, $0.activity.total) }, uniquingKeysWith: { a, _ in a })
             e.nextDay(); answer(&e)
             if e.state.isGameOver { break }
         }
@@ -32,7 +32,7 @@ final class SpecialModelMoneyTests: XCTestCase {
         for (id, b) in frozen {
             let mine = weeks.compactMap { $0.company(id) }.reduce(ReportPnL()) { $0 + $1.pnl }
             XCTAssertEqual(mine.revenue, b["rev"] ?? 0, accuracy: 0.5, "\(name) company \(id) revenue")
-            XCTAssertEqual(mine.profitBeforeTax, Books.profit(b), accuracy: 0.5, "\(name) company \(id) profit")
+            XCTAssertEqual(mine.profitBeforeTax, PeriodTotals.profit(b), accuracy: 0.5, "\(name) company \(id) profit")
         }
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty, "\(name) after 26 weeks: \(Ledger.gaps(e.state))")
         _ = play(&e, weeks: 26)

@@ -40,7 +40,7 @@ final class VolumeTendersTests: XCTestCase {
         let rows = e.waysToSell(companyID: id)
         XCTAssertTrue(rows.contains { $0.kind == "platform" && $0.canSwitch })
         XCTAssertTrue(rows.contains { $0.kind == "members" && $0.canSwitch })
-        let oth0 = try XCTUnwrap(e.state.company(id)).books.total["oth"] ?? 0
+        let oth0 = try XCTUnwrap(e.state.company(id)).activity.total["oth"] ?? 0
         XCTAssertEqual(e.setWayToSell(companyID: id, kind: "platform", on: true), .changed)
         XCTAssertEqual(e.setWayToSell(companyID: id, kind: "members", on: true), .changed)
         XCTAssertEqual(e.setWayToSell(companyID: id, kind: "contract", on: true), .notSwitchable)
@@ -48,7 +48,7 @@ final class VolumeTendersTests: XCTestCase {
         ChainsTests.play(&e, days: 8 * 7)
         let co = try XCTUnwrap(e.state.company(id))
         try XCTSkipUnless(co.value("lastW")["rev"].double > 0, "the cafe did not trade in the test run")
-        XCTAssertGreaterThan(co.books.total["oth"] ?? 0, oth0, "commission and perks are costs")
+        XCTAssertGreaterThan(co.activity.total["oth"] ?? 0, oth0, "commission and perks are costs")
         XCTAssertGreaterThan(co.value("sw33")["mem"].double, 0, "members build up")
         XCTAssertTrue(e.waysToSell(companyID: id).first { $0.kind == "platform" }?.isOn ?? false)
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty, "\(Ledger.gaps(e.state))")

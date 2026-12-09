@@ -33,7 +33,7 @@ final class SetupAffordabilityTests: XCTestCase {
             if r.isFunded { XCTAssertLessThanOrEqual(r.minimum ?? 0, r.available + 0.5) }
         }
         var rich = e
-        rich.update { s, _, _ in Ledger.move(&s, .me, 1e11, why: "Test funds") }
+        rich.update { s, _, _ in Ledger.move(&s, 1e11, why: "Test funds") }
         for r in rich.tradeAffordability() where r.blocked == nil { XCTAssertFalse(r.isScaledDown, r.tradeID) }
         let row = try XCTUnwrap(e.tradePickerRows().first { $0.isFunded })
         XCTAssertEqual(e.affordableStartSize(tradeID: row.tradeID, cityID: e.state.player.cityID), rows.first { $0.tradeID == row.tradeID }?.size)
@@ -69,6 +69,6 @@ final class SetupAffordabilityTests: XCTestCase {
         XCTAssertFalse(eq.isEmpty)
         for i in eq { XCTAssertGreaterThan(i.cost, 0, i.id); XCTAssertFalse(i.detail.isEmpty, i.id) }
         let f = try XCTUnwrap(e.setupFunding(companyID: id))
-        XCTAssertEqual(f.missing, max(0, items.filter { !$0.isDone }.reduce(0) { $0 + $1.cost } - max(0, try XCTUnwrap(e.state.company(id)).cash)), accuracy: 0.5)
+        XCTAssertEqual(f.missing, max(0, items.filter { !$0.isDone }.reduce(0) { $0 + $1.cost } - max(0, try e.state.cash)), accuracy: 0.5)
     }
 }

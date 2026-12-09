@@ -27,7 +27,6 @@ public struct LedgerTransaction: Equatable, Sendable, Identifiable {
     public var counterparty: String
     public var link: LedgerLink?
     public var note: String?
-    public var isLegacy: Bool
 }
 
 public struct TransactionCategoryTotal: Equatable, Sendable, Identifiable {
@@ -118,8 +117,7 @@ public extension GameEngine {
     private func ledgerTransactions(_ co: Company) -> [LedgerTransaction] {
         let notes = co.value("lednotes")
         var out: [LedgerTransaction] = []
-        let rows = AccountingLedger.rows(co)
-        let from = co.raw["ledFrom"].map { $0.int } ?? Int.max
+        let rows = AccountingLedger.rows(state, businessID: co.id)
         for r in rows {
             let cat = Self.ledgerCategory(code: r.category, label: r.label)
             var link: LedgerLink?
@@ -136,15 +134,7 @@ public extension GameEngine {
             let id = r.id
             out.append(LedgerTransaction(id: id, week: r.week, day: r.day, dateText: GameCalendar.dateString(week: r.week, dayOffset: r.day), amount: r.amount, count: r.count,
                                          categoryID: cat, category: Self.categoryNames.first { $0.id == cat }?.name ?? "Other", isIncome: r.amount > 0, label: r.label,
-                                         counterparty: party, link: link, note: notes[id].isNull ? nil : notes[id].string, isLegacy: false))
-        }
-        for (k, t) in co.transactions.enumerated() where t["w"].int < from {
-            let label = t["l"].string, amount = t["a"].double
-            let cat = Self.ledgerCategory(code: "-", label: label)
-            let id = "t\(t["w"].int).\(k)"
-            out.append(LedgerTransaction(id: id, week: t["w"].int, day: 0, dateText: GameCalendar.dateString(week: t["w"].int), amount: amount, count: 1, categoryID: cat,
-                                         category: Self.categoryNames.first { $0.id == cat }?.name ?? "Other", isIncome: amount > 0, label: label, counterparty: "", link: nil,
-                                         note: notes[id].isNull ? nil : notes[id].string, isLegacy: true))
+                                         counterparty: party, link: link, note: notes[id].isNull ? nil : notes[id].string))
         }
         return out.sorted { $0.week != $1.week ? $0.week > $1.week : ($0.day != $1.day ? $0.day > $1.day : $0.id > $1.id) }
     }
@@ -162,7 +152,7 @@ public extension GameEngine {
         for t in all { var v = totals[t.categoryID] ?? (0, 0); if t.isIncome { v.0 += t.amount } else { v.1 -= t.amount }; totals[t.categoryID] = v }
         let cats = Self.categoryNames.compactMap { c in totals[c.id].map { TransactionCategoryTotal(id: c.id, name: c.name, income: $0.0, expenses: $0.1) } }
         return TransactionPage(entries: shown, income: all.filter(\.isIncome).reduce(0) { $0 + $1.amount }, expenses: -all.filter { !$0.isIncome }.reduce(0) { $0 + $1.amount },
-                               categories: cats, ledgerFromWeek: co.raw["ledFrom"].map { $0.int })
+                               categories: cats, ledgerFromWeek: AccountingLedger.rows(state, businessID: co.id).map(\.week).min())
     }
 
     func transactionDetail(companyID: Int, id: String) -> TransactionDetail? {
@@ -172,7 +162,6 @@ public extension GameEngine {
         if t.count > 1 { f.append(("Movements in the week", "\(t.count)")) }
         if !t.counterparty.isEmpty { f.append(("Counterparty", t.counterparty)) }
         if let l = t.link { f.append(("Linked record", l.title)) }
-        if t.isLegacy { f.append(("Source", "Old transaction list, before the full ledger")) }
         return TransactionDetail(transaction: t, account: co.name + " account", fields: f)
     }
 

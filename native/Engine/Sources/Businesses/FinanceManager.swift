@@ -81,7 +81,7 @@ public enum FinanceManager {
         let amt = jsRound(amount)
         if amt < 1 { return .tooSmall }
         if Payments.liquid(s) < amt { return .notEnoughCash }
-        Ledger.move(&s, .me, -amt, why: "To \(n.name), your fund manager")
+        Ledger.move(&s, -amt, why: "To \(n.name), your fund manager")
         s.rest[StateKey.financeManager] = .object(["npc": .number(Double(personID)), "mandate": .string(mandate.rawValue), "fee": .number(n.num("fee")),
                                 "bal": .number(amt), "cost": .number(amt), "skill": .number(n.skill), "ret": .number(0), "feesPaid": .number(0)])
         var p = n
@@ -95,7 +95,7 @@ public enum FinanceManager {
     public static func add(_ s: inout GameState, amount: Double) -> Bool {
         let amt = jsRound(amount)
         guard var f = s.rest[StateKey.financeManager], !f.isNull, amt > 0, s.cash >= amt else { return false }
-        Ledger.move(&s, .me, -amt, why: "To your fund manager")
+        Ledger.move(&s, -amt, why: "To your fund manager")
         f["bal"] = .number(f["bal"].double + amt)
         f["cost"] = .number(f["cost"].double + amt)
         s.rest[StateKey.financeManager] = f
@@ -112,7 +112,7 @@ public enum FinanceManager {
         f["bal"] = .number(bal - amt)
         f["cost"] = .number(f["cost"].double * (1 - frac))
         s.rest[StateKey.financeManager] = f
-        Ledger.move(&s, .me, amt, why: "From your fund manager")
+        Ledger.move(&s, amt, why: "From your fund manager")
         s.tax.gains += amt - costPart
         return true
     }
@@ -122,7 +122,7 @@ public enum FinanceManager {
         guard let a = account(s) else { return false }
         s.rest[StateKey.financeManager] = .null
         s.rest["fmPool"] = .null
-        if a.balance > 0 { Ledger.move(&s, .me, a.balance, why: "Fund manager let go: money back") }
+        if a.balance > 0 { Ledger.move(&s, a.balance, why: "Fund manager let go: money back") }
         s.tax.gains += a.balance - a.cost
         if var p = s.people[a.personID] { p.employerID = 0; s.people[a.personID] = p }
         s.note("You let \(a.name) go. The managed money is back in your account.", tone: "n")
@@ -136,7 +136,7 @@ public enum FinanceManager {
         f["bal"] = .number(0)
         f["cost"] = .number(0)
         s.rest[StateKey.financeManager] = f
-        Ledger.move(&s, .me, bal, why: "Fund manager account cashed in to cover debts")
+        Ledger.move(&s, bal, why: "Fund manager account cashed in to cover debts")
     }
 
     static func weeklyManaged(_ s: inout GameState) {

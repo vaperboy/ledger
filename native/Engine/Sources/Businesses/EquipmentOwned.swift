@@ -106,7 +106,7 @@ public extension EquipmentMarket {
         let rec = s.companies[i].value(CompanyKey.equipment)[equipmentID]
         guard !rec.isNull else { return .notPossible }
         let c = jsRound(rec["cost"].double * 0.04 * (1 - Suppliers.repairDiscount(s, company: s.companies[i], data: data)))
-        if s.companies[i].cash < c { return .notEnoughCash }
+        if s.cash < c { return .notEnoughCash }
         Payments.companyPays(&s, companyID: companyID, amount: c, category: "oth", label: "Equipment service")
         Vat.input(&s, companyIndex: i, net: c, data: data)
         var eq = s.companies[i].value(CompanyKey.equipment)

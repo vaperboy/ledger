@@ -13,7 +13,7 @@ final class SaleRoutesTests: XCTestCase {
             guard let i = s.companyIndex(id) else { return }
             s.companies[i].status = .open
             s.companies[i].foundedWeek = s.week - 200
-            s.companies[i].monthlyHistory = (0..<12).map { MonthRecord(monthIndex: $0, revenue: revenue, profit: profit, cash: 20_000) }
+            s.companies[i].activityHistory = (0..<12).map { ActivityMonth(monthIndex: $0, revenue: revenue, profit: profit, retained: 0) }
         }
         return (e, id)
     }

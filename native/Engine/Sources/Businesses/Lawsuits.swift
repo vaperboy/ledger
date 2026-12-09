@@ -19,7 +19,7 @@ enum Incidents {
             }
         }
         if wagesFirst, let k = s.companyIndex(companyID) {
-            let now = min(amt, LegalDebts.spare(s.companies[k]))
+            let now = min(amt, LegalDebts.spare(s.companies[k], cash: s.cash))
             if now > 0 { Payments.companyPays(&s, companyID: companyID, amount: now, category: "loss", label: label) }
             let rest = jsRound(amt - now)
             if rest >= 1 {
@@ -37,14 +37,14 @@ public enum LegalDebts {
 
     public static func owed(_ co: Company) -> Double { co.payables[key] ?? 0 }
 
-    static func spare(_ co: Company) -> Double { max(0, co.cash - (co.payables["wages"] ?? 0)) }
+    static func spare(_ co: Company, cash: Double) -> Double { max(0, cash - (co.payables["wages"] ?? 0)) }
 
     @discardableResult
     public static func settle(_ s: inout GameState, companyIndex i: Int) -> Double {
         let co = s.companies[i]
         let owed = owed(co)
         guard owed >= 1, co.status.isLive else { return 0 }
-        let pay = jsRound(min(owed, spare(co)))
+        let pay = jsRound(min(owed, spare(co, cash: s.cash)))
         guard pay >= 1 else { return 0 }
         Payments.companyPays(&s, companyID: co.id, amount: pay, category: nil, label: "Court judgment paid")
         var p = s.companies[i].payables

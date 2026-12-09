@@ -281,8 +281,8 @@ final class JointVentureCoordinator {
         for mid in venture.openMeetings ?? [] {
             if let info = try? await api.ventureMeeting(id: mid) { cache[mid] = info }
         }
-        let p3: Double = co.monthlyHistory.suffix(3).reduce(0) { $0 + $1.profit }
-        let tight: Bool = co.cash < 0
+        let p3: Double = co.activityHistory.suffix(3).reduce(0) { $0 + $1.profit }
+        let tight: Bool = e.state.cash < 0
         for m in open {
             for it in m.items where it.outcome == nil {
                 cache = await followItem(store, api, id, venture, meetingID: m.id, urgent: m.urgent, item: it, profitable: p3 >= 0, cashTight: tight, cache: cache)
@@ -458,8 +458,8 @@ final class JointVentureCoordinator {
         guard let e = store.engine, let co = e.state.company(companyID), let st = e.jointVenture(companyID: companyID) else { return }
         guard !st.meetings.contains(where: { !$0.closed && $0.urgent }) else { return }
         let mocks: [JVVoteQuery.Partner] = st.members.filter { $0.mock && $0.id != JointVenture.Member.me }.map { JVVoteQuery.Partner(memberID: $0.id, name: $0.name) }
-        let p3: Double = co.monthlyHistory.suffix(3).reduce(0) { $0 + $1.profit }
-        guard let call = await sample.emergency(companyID: companyID, week: e.state.week, profitable: p3 >= 0, cashTight: co.cash < 0, partners: mocks),
+        let p3: Double = co.activityHistory.suffix(3).reduce(0) { $0 + $1.profit }
+        guard let call = await sample.emergency(companyID: companyID, week: e.state.week, profitable: p3 >= 0, cashTight: e.state.cash < 0, partners: mocks),
               let partner = st.members.first(where: { $0.id == call.memberID }) else { return }
         let made = store.act { (g: inout GameEngine) -> (item: JointVenture.Item?, problem: String?) in
             switch call.kind {
@@ -479,8 +479,8 @@ final class JointVentureCoordinator {
     private func votes(_ store: GameStore, companyID: Int) async {
         guard let e = store.engine, let co = e.state.company(companyID), let st = e.jointVenture(companyID: companyID) else { return }
         let now: Double = Date().timeIntervalSince1970
-        let p3: Double = co.monthlyHistory.suffix(3).reduce(0) { $0 + $1.profit }
-        let tight: Bool = co.cash < 0
+        let p3: Double = co.activityHistory.suffix(3).reduce(0) { $0 + $1.profit }
+        let tight: Bool = e.state.cash < 0
         let policy: String = e.dividendPolicy(companyID: companyID)
         let mocks: [JointVenture.Member] = st.members.filter { $0.mock && $0.id != JointVenture.Member.me }
         guard !mocks.isEmpty else { return }

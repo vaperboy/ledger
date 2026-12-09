@@ -249,7 +249,7 @@ public enum PublicExchange {
             let dy = s.rest[StateKey.stocks]?["BANK"]["dy"].double ?? 0
             let d = jsRound(Double(pos.shares) * inst.close * dy / 4)
             if d > 0 {
-                Ledger.move(&s, .me, d, why: "Dividend: \(inst.name)")
+                Ledger.move(&s, d, why: "Dividend: \(inst.name)")
                 s.tax.dividends += d
                 s.stats.dividendsReceived += d
                 withhold = true
@@ -267,7 +267,7 @@ public enum PublicExchange {
         case .buy:
             if Double(pos.shares + o.shares) * price > ExchangeRules.serverPositionLimit(cur) { s.note("Your order for \(inst.name) was cancelled: it is over the position limit.", tone: "n"); return false }
             if Payments.liquid(s) < gross + fee { s.note("Your order for \(inst.name) was cancelled: not enough money at the close.", tone: "n"); return false }
-            Ledger.move(&s, .me, -(gross + fee), why: "Bought \(o.shares) \(inst.name)")
+            Ledger.move(&s, -(gross + fee), why: "Bought \(o.shares) \(inst.name)")
             pos.shares += o.shares; pos.cost += gross + fee; pos.since = now
             book.positions[inst.id] = pos
             s.note("Closing auction: bought \(o.shares) \(inst.name) at \(price).", tone: "good")
@@ -275,7 +275,7 @@ public enum PublicExchange {
         case .sell:
             guard pos.shares >= o.shares, pos.shares > 0 else { s.note("Your sell order for \(inst.name) was cancelled: you no longer hold the shares.", tone: "n"); return false }
             let basis = pos.cost * Double(o.shares) / Double(pos.shares)
-            Ledger.move(&s, .me, gross - fee, why: "Sold \(o.shares) \(inst.name)")
+            Ledger.move(&s, gross - fee, why: "Sold \(o.shares) \(inst.name)")
             s.tax.gains += gross - fee - basis
             book.realised += gross - fee - basis
             pos.shares -= o.shares; pos.cost -= basis

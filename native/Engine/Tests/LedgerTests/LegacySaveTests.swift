@@ -19,28 +19,26 @@ final class LegacySaveTests: XCTestCase {
         o["cos"] = .array(cos)
     }
 
-    func testCompanyMoneyInAnOldSaveJoinsYourAccountOnce() throws {
+    func testCompanyMoneyInAnOldSaveIsNotPaidIntoYourAccount() throws {
         var e = try ChainsTests.engine("UK")
-        let id = ChainsTests.start(&e, "cafe")
+        _ = ChainsTests.start(&e, "cafe")
         let own = e.state.cash
         let loaded = try oldSave(e) { o in editCompany(&o, at: 0) { $0["cash"] = .number(7_000) } }
-        XCTAssertEqual(loaded.cash, own + 7_000, accuracy: 0.01)
-        XCTAssertEqual(loaded.company(id)?.cash ?? -1, loaded.cash, accuracy: 0.01)
+        XCTAssertEqual(loaded.cash, own, accuracy: 0.01, "a company has no cash of its own: the old figure is dropped, not converted")
         let again = try JSONDecoder().decode(GameState.self, from: JSONEncoder().encode(loaded))
-        XCTAssertEqual(again.cash, loaded.cash, accuracy: 0.01, "a save that already has one account is not folded twice")
+        XCTAssertEqual(again.cash, loaded.cash, accuracy: 0.01)
     }
 
-    func testAnOldSaveWithItsOwnPoolEntryAndSavingsLosesNoMoney() throws {
+    func testAnOldSaveWithItsOwnPoolEntryAndSavingsKeepsOnlyTheSavingsMoney() throws {
         var e = try ChainsTests.engine("UK")
-        let id = ChainsTests.start(&e, "cafe")
+        _ = ChainsTests.start(&e, "cafe")
         let own = e.state.cash
         var o = try JSONDecoder().decode([String: JSONValue].self, from: JSONEncoder().encode(e.state))
         o["pool"] = .object(["acc": .array([])])
         o["sav"] = .object(["bal": .number(3_000)])
         editCompany(&o, at: 0) { $0["cash"] = .number(7_000) }
         let loaded = try JSONDecoder().decode(GameState.self, from: JSONEncoder().encode(o))
-        XCTAssertEqual(loaded.cash, own + 7_000 + 3_000, accuracy: 0.01, "the company's cash and the savings are paid into the account")
-        XCTAssertEqual(loaded.company(id)?.cash ?? -1, loaded.cash, accuracy: 0.01)
+        XCTAssertEqual(loaded.cash, own + 3_000, accuracy: 0.01, "the savings are paid into the account, the company's cash is not")
         let again = try JSONDecoder().decode(GameState.self, from: JSONEncoder().encode(loaded))
         XCTAssertEqual(again.cash, loaded.cash, accuracy: 0.01, "nothing is paid in a second time")
     }
@@ -91,7 +89,7 @@ final class LegacySaveTests: XCTestCase {
         XCTAssertTrue(co.value("holders").array.isEmpty)
         XCTAssertTrue(co.value("hold").isNull)
         XCTAssertEqual(loaded.loans.first { $0.id == 777 }?.companyID, 0, "its loans are yours")
-        XCTAssertEqual(loaded.cash, own + 50_000 + 10 * unit, accuracy: 0.01, "its cash and its fund units are paid into your account")
+        XCTAssertEqual(loaded.cash, own + 10 * unit, accuracy: 0.01, "its fund units are paid into your account, its company cash is not")
     }
 
     func testAnOldFinanceManagerInTheMainOfficeIsLetGo() throws {

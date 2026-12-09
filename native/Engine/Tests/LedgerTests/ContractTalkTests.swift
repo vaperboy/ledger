@@ -9,7 +9,7 @@ import Simulation
 final class ContractTalkTests: XCTestCase {
     private func shop(_ trade: String = "cafe", country: String = "UK", seed: Int = 5) throws -> (GameEngine, Int) {
         var e = try GameEngine.newGame(countryCode: country, playerName: "Tester", seed: seed)
-        e.update { s, _, _ in Ledger.move(&s, .me, 80_000_000, why: "Test funds") }
+        e.update { s, _, _ in Ledger.move(&s, 80_000_000, why: "Test funds") }
         guard case .success(let id) = e.startCompany(tradeID: trade, cityID: e.state.player.cityID) else { throw SetupFailure("no company") }
         var days = 0
         while e.state.company(id)?.status != .open, days < 60 * 7 { e.nextDay(); days += 1 }

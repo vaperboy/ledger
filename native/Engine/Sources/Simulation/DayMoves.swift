@@ -260,7 +260,7 @@ public enum DayMoves {
         let last: Int? = s.rest[cadenceKey]?.int
         if let last, today - last < minGap { return }
         let mine = eligible(s, data: data).filter { (e: (company: Company, trade: Trade, outlook: DayOutlook)) -> Bool in
-            ownerRun(s, e.company, data: data) && worthAsking(e.outlook, cash: e.company.cash)
+            ownerRun(s, e.company, data: data) && worthAsking(e.outlook, cash: s.cash)
         }
         guard !mine.isEmpty else { return }
         let pick = mine[today % mine.count]
@@ -269,7 +269,7 @@ public enum DayMoves {
         let situation: DaySituation = DaySituation.of(o)
         var h = HashedRandom("\(s.seed):dmove:\(s.week):\(s.day)")
         let cur: Currency = World(state: s, data: data).currency(co)
-        let chosen: [DayMove] = pair(o, cash: co.cash, last: lastPair(s))
+        let chosen: [DayMove] = pair(o, cash: s.cash, last: lastPair(s))
         guard chosen.count == 2 else { return }
         let moves: [DayMove] = h.shuffle(chosen)
         let expected: String = customers(Int(saturating: o.arrivals.rounded()))

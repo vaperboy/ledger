@@ -38,8 +38,7 @@ public enum MonthEnd {
             let refund = jsRound(-delta - unpaid)
             if refund > 0 {
                 AccountingLedger.note(category: "tax", label: "Corporate tax refund")
-                Ledger.moveRaw(&s, .company(co.id), refund)
-                s.companies[i].addTransaction(week: s.week, amount: refund, label: "Corporate tax refund")
+                Ledger.moveRaw(&s, refund, businessID: co.id)
                 s.stats.taxPaid -= refund
             }
         }
@@ -68,13 +67,12 @@ public enum MonthEnd {
     static func settleTax(_ s: inout GameState, companyIndex i: Int, context: FinanceContext) -> Double {
         var co = s.companies[i]
         let owed = co.payables["tax"] ?? 0
-        let paid = max(0, min(owed, max(0, co.cash + context.overdraftRoom(co, s))))
+        let paid = max(0, min(owed, max(0, s.cash + context.overdraftRoom(co, s))))
         if paid > 0 {
             AccountingLedger.note(category: "tax", label: "Corporate tax")
-            Ledger.moveRaw(&s, .company(co.id), -paid)
+            Ledger.moveRaw(&s, -paid, businessID: co.id)
             co = s.companies[i]
             co.payables["tax"] = max(0, owed - paid)
-            co.addTransaction(week: s.week, amount: -jsRound(paid), label: "Corporate tax")
             s.stats.taxPaid += paid
         }
         co.taxPrevYear = min(co.taxPrevYear, co.payables["tax"] ?? 0)
@@ -89,8 +87,8 @@ public enum MonthEnd {
         let w = World(state: s, data: data)
         let country = w.country(co0)
         if co0.managerID != nil, co0.managerProfitBonus > 0, s.people[co0.managerID!] != nil, co0.status == .open {
-            let b = co0.books.month
-            let p0 = (b["rev"] ?? 0) - Books.expenses(b)
+            let b = co0.activity.month
+            let p0 = (b["rev"] ?? 0) - PeriodTotals.expenses(b)
             if p0 > 0 {
                 let x = p0 * co0.managerProfitBonus * country.payrollFactor(monthlyWage: co0.managerMonthlyWage)
                 s.companies[i].addPayable("wages", x)
@@ -99,8 +97,8 @@ public enum MonthEnd {
             } else { s.companies[i].set("mgrBonusLast", 0) }
         }
         var co = s.companies[i]
-        let month = co.books.month
-        let profit = (month["rev"] ?? 0) - Books.expenses(month)
+        let month = co.activity.month
+        let profit = (month["rev"] ?? 0) - PeriodTotals.expenses(month)
         if co.status != .setup {
             if co.lossCarryAtYearStart == nil {
                 co.lossCarryAtYearStart = co.lossCarryForward
@@ -126,27 +124,28 @@ public enum MonthEnd {
         } else { co.unpaidMonths = 0; s.companies[i] = co }
         co = s.companies[i]
         if co.status != .bust {
-            var hist = co.monthlyHistory
-            hist.append(MonthRecord(monthIndex: GameCalendar.monthIndex(week: s.week), revenue: month["rev"] ?? 0, profit: profit, cash: co.cash))
-            if hist.count > 60 { hist.removeFirst() }
-            co.monthlyHistory = hist
-            var h = co.monthlyHistory
-            if var last = h.last {
-                last.set("bk", .object(month.mapValues { .number($0) }))
+            var activity = co.activity
+            activity.closeMonth(monthIndex: GameCalendar.monthIndex(week: s.week))
+            if var last = activity.history.last {
                 ClawBack.mark(&last, co, loans: s.loans)
-                h[h.count - 1] = last; co.monthlyHistory = h
+                activity.history[activity.history.count - 1] = last
             }
+            co.activity = activity
         }
         if co.managerID != nil {
             let mood = co.value(CompanyKey.mood).isNull ? 60 : co.num(CompanyKey.mood)
             co.set(CompanyKey.mood, clamp(mood + (profit > 0 ? 1.5 : -2) + (60 - mood) * 0.05, 0, 100))
         }
-        var b = co.books; b.month = [:]; co.books = b
+        var monthFigures = co.activity
+        monthFigures.startMonth()
+        co.activity = monthFigures
         s.companies[i] = co
     }
 
     public static func closeMonth(_ s: inout GameState, data: GameData, context: FinanceContext) {
         for i in s.companies.indices where s.companies[i].status.isLive { closeMonth(&s, companyIndex: i, data: data, context: context) }
+        s.books.closeMonth(monthIndex: GameCalendar.monthIndex(week: s.week), cash: s.cash)
+        s.books.startMonth()
         FootballModel.monthly(&s)
         PersonalFinance.monthly(&s, context: context)
         PersonalFinance.withholdNow(&s, context: context)
@@ -183,11 +182,12 @@ public enum MonthEnd {
         let owned = s.companies.filter { $0.status != .sold }.reduce(0) { $0 + Valuation.companyValue($1, state: s, trades: data.catalog) * $1.ownership / 100 }
         PersonalFinance.yearEnd(&s, context: context, netWorth: nw.total, ownedCompanyValue: owned)
         for i in s.companies.indices where s.companies[i].status.isLive {
-            var b = s.companies[i].books
-            b.lastYear = b.year; b.year = [:]
-            s.companies[i].books = b
+            var yearFigures = s.companies[i].activity
+            yearFigures.startYear()
+            s.companies[i].activity = yearFigures
             settleTax(&s, companyIndex: i, context: context)
         }
+        s.books.startYear()
         s.note("New year. Annual accounts closed for all companies.", tone: "n")
         s.news("A new year begins.", tone: "n")
     }

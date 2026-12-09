@@ -2,6 +2,7 @@ import SwiftUI
 import UIKit
 import Observation
 import GameCore
+import Finance
 import Simulation
 import OnlineLogic
 
@@ -518,7 +519,8 @@ enum GalleryCatalog {
                              run: { s, _ in
                                  _ = s.act { (e: inout GameEngine) -> Void in
                                      e.update { (st: inout GameState, _, _) -> Void in
-                                         if let i = st.companies.indices.first(where: { st.companies[$0].status.isLive }) { st.companies[i].raw["cash"] = .number(-500) }
+                                         let overdraw: Double = st.cash + 500
+                                         if st.companies.contains(where: { $0.status.isLive }) { Payments.playerPays(&st, overdraw, label: "Gallery") }
                                      }
                                  }
                              }),

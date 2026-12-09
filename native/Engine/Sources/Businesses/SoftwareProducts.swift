@@ -161,7 +161,7 @@ public enum SoftwareProducts {
         let had = !eq[equipmentID].isNull
         let mods: JSONValue = .array([.object(["nm": .string(p.name), "n": 1, "rt": 4])])
         if p.model == "once" {
-            if cost > 0 && s.companies[i].cash < cost { return .notEnoughCash }
+            if cost > 0 && s.cash < cost { return .notEnoughCash }
             if cost > 0 {
                 Payments.companyPays(&s, companyID: companyID, amount: cost, category: nil, label: "Licence: \(p.name)")
                 Payments.companyReceives(&s, companyID: producerID, amount: cost, category: "rev", label: "Licence: \(s.companies[i].name)")

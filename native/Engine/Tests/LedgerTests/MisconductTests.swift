@@ -11,7 +11,7 @@ final class MisconductTests: XCTestCase {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 4242)
         var id = 0
         e.update { s, data, ctx in
-            Ledger.move(&s, .me, 50_000_000, why: "Test funds")
+            Ledger.move(&s, 50_000_000, why: "Test funds")
             if case .success(let i) = CompanySetup.create(&s, tradeID: "cafe", cityID: s.player.cityID, data: data, context: ctx) { id = i }
             let est = CompanySetup.estimate(tradeID: "cafe", cityID: s.player.cityID, size: 1, state: s, data: data)
             Payments.injectCash(&s, companyID: id, amount: (est?.total ?? 1_000_000) * 1.6)
@@ -68,21 +68,21 @@ final class MisconductTests: XCTestCase {
 
     func testTheLegalRouteCostsAFeeAndCreatesNoCase() throws {
         var (e, id) = try engine()
-        let cash0 = try XCTUnwrap(e.state.company(id)).cash
+        let cash0 = try e.state.cash
         XCTAssertTrue(ask(&e, "m_tax", id, given: taxDecision(), option: 1))
         let co = try XCTUnwrap(e.state.company(id))
         XCTAssertTrue(Misconduct.cases(co).isEmpty)
         XCTAssertEqual(co.value("evade")["l"].double, 120_000)
-        XCTAssertLessThan(co.cash, cash0)
+        XCTAssertLessThan(e.state.cash, cash0)
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
     }
 
     func testDecliningChangesNothing() throws {
         var (e, id) = try engine()
-        let before = try XCTUnwrap(e.state.company(id)).cash
+        let before = try e.state.cash
         XCTAssertTrue(ask(&e, "m_tax", id, given: taxDecision(), option: 2))
         let co = try XCTUnwrap(e.state.company(id))
-        XCTAssertEqual(co.cash, before)
+        XCTAssertEqual(e.state.cash, before)
         XCTAssertTrue(Misconduct.cases(co).isEmpty)
         XCTAssertTrue(co.value("evade").isNull)
     }
@@ -96,7 +96,7 @@ final class MisconductTests: XCTestCase {
             var st = s.companies[i].value("mis")
             var list = st["cases"].array; list[0]["y"] = .number(Double(GameCalendar.year(week: s.week) - 1)); list[0]["w"] = .number(Double(s.week - 40))
             st["cases"] = .array(list); s.companies[i].set("mis", st)
-            cashBefore = s.companies[i].cash; repBefore = s.companies[i].reputation; personalBefore = s.cash
+            cashBefore = s.cash; repBefore = s.companies[i].reputation; personalBefore = s.cash
             paid = Misconduct.investigate(&s, i, data: data, context: ctx, cause: "Test")
             let again = Misconduct.investigate(&s, i, data: data, context: ctx, cause: "Test")
             XCTAssertEqual(again, 0, "a case is settled once")
@@ -104,7 +104,7 @@ final class MisconductTests: XCTestCase {
         let co = try XCTUnwrap(e.state.company(id))
         let back = 300_000 * 0.22
         XCTAssertGreaterThan(paid, back + 66_000 * 0.5, "back taxes plus a penalty above half the gain")
-        XCTAssertLessThan(co.cash, cashBefore - back, "the company paid back tax, interest and penalty")
+        XCTAssertLessThan(e.state.cash, cashBefore - back, "the company paid back tax, interest and penalty")
         XCTAssertLessThan(co.reputation, repBefore)
         XCTAssertLessThan(e.state.cash, personalBefore, "the director pays part of it personally")
         XCTAssertTrue(Misconduct.cases(co).isEmpty)
@@ -129,7 +129,7 @@ final class MisconductTests: XCTestCase {
         var (e, id) = try engine()
         e.update { s, data, ctx in
             let i = s.companyIndex(id)!
-            s.companies[i].monthlyHistory = []
+            s.companies[i].activityHistory = []
             s.companies[i].set("lastW", .object(["rev": 1000]))
             let r0 = Misconduct.weeklyRisk(s, i, data: data, context: ctx, extraActs: 1)
             let r1 = Misconduct.weeklyRisk(s, i, data: data, context: ctx, extraActs: 2)
@@ -174,10 +174,10 @@ final class MisconductTests: XCTestCase {
 
     func testABribeCostsMoneyEvenIfNothingComesOfIt() throws {
         var (e, id) = try engine()
-        let cash0 = try XCTUnwrap(e.state.company(id)).cash
+        let cash0 = try e.state.cash
         XCTAssertTrue(ask(&e, "m_bribe", id, given: .object(["cost": 25_000, "gain": 90_000, "p": 0.2, "risk": 0.1, "fine": 150_000]), option: 0))
         let co = try XCTUnwrap(e.state.company(id))
-        XCTAssertLessThanOrEqual(co.cash, cash0 - 25_000 + 1, "the fee is gone whatever happens")
+        XCTAssertLessThanOrEqual(e.state.cash, cash0 - 25_000 + 1, "the fee is gone whatever happens")
         XCTAssertEqual(Misconduct.cases(co)[0]["k"].string, "bribe")
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
     }
@@ -189,9 +189,9 @@ final class MisconductTests: XCTestCase {
 
     func testADonationCostsRealMoneyNowAndQueuesAnUncertainResult() throws {
         var (e, id) = try engine()
-        let cash0 = try XCTUnwrap(e.state.company(id)).cash
+        let cash0 = try e.state.cash
         XCTAssertTrue(ask(&e, "m_pol_donate", id, given: politicalDecision(ps: 0, pw: 1), option: 0))
-        XCTAssertEqual(try XCTUnwrap(e.state.company(id)).cash, cash0 - 40_000, accuracy: 1)
+        XCTAssertEqual(try e.state.cash, cash0 - 40_000, accuracy: 1)
         let queued = e.state.rest["e27"]?["q"].array.filter { $0["id"].string == "pol_result" } ?? []
         XCTAssertEqual(queued.count, 1)
         XCTAssertGreaterThanOrEqual(queued[0]["w"].int, e.state.week + 8)
@@ -200,9 +200,9 @@ final class MisconductTests: XCTestCase {
 
     func testStayingOutCostsNothing() throws {
         var (e, id) = try engine()
-        let cash0 = try XCTUnwrap(e.state.company(id)).cash
+        let cash0 = try e.state.cash
         XCTAssertTrue(ask(&e, "m_pol_lobby", id, given: politicalDecision(ps: 0, pw: 1), option: 1))
-        XCTAssertEqual(try XCTUnwrap(e.state.company(id)).cash, cash0)
+        XCTAssertEqual(try e.state.cash, cash0)
         XCTAssertNil(e.state.rest["e27"]?["q"].array.first { $0["id"].string == "pol_result" })
     }
 
@@ -220,17 +220,18 @@ final class MisconductTests: XCTestCase {
     func testAFailedEffortChangesNothingAndABackfireIsFinedAndHurtsReputation() throws {
         var (e, id) = try engine()
         let c0 = try XCTUnwrap(e.state.company(id))
+        let cashStart = e.state.cash
         e.update { s, data, ctx in
             StrategicDecisions.followUp(&s, id: "pol_result", companyID: id, d: politicalDecision(ps: 0, pw: 0), data: data, context: ctx)
         }
         var co = try XCTUnwrap(e.state.company(id))
-        XCTAssertEqual(co.cash, c0.cash)
+        XCTAssertEqual(e.state.cash, cashStart)
         XCTAssertFalse(co.value("mods").array.contains { $0["k"].string == "cogsup" })
         e.update { s, data, ctx in
             StrategicDecisions.followUp(&s, id: "pol_result", companyID: id, d: politicalDecision(ps: 1, pw: 1), data: data, context: ctx)
         }
         co = try XCTUnwrap(e.state.company(id))
-        XCTAssertEqual(co.cash, c0.cash - 80_000, accuracy: 1)
+        XCTAssertEqual(e.state.cash, cashStart - 80_000, accuracy: 1)
         XCTAssertEqual(co.reputation, c0.reputation - 6, accuracy: 0.001)
         XCTAssertFalse(co.value("mods").array.contains { $0["k"].string == "cogsup" }, "a scandal gains nothing")
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty)

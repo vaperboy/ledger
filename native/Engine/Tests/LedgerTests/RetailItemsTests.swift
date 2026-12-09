@@ -18,7 +18,7 @@ final class RetailItemsTests: XCTestCase {
 
     func engine(_ trade: String, weeks: Int = 4, fund: Double = 20_000_000) throws -> (GameEngine, Int) {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 7)
-        e.update { s, _, _ in Ledger.move(&s, .me, 200_000_000, why: "Test funds") }
+        e.update { s, _, _ in Ledger.move(&s, 200_000_000, why: "Test funds") }
         guard case .success(let id) = e.startCompany(tradeID: trade, cityID: e.state.player.cityID) else { throw SetupFailure("could not start \(trade)") }
         var waited = 0
         while e.state.company(id)?.status != .open && waited < 40 { e.retailWeek(id); waited += 1 }
@@ -152,14 +152,15 @@ final class RetailItemsTests: XCTestCase {
             if let i = s.companyIndex(garage) { var lw = s.companies[i].value("lastW"); lw["units"] = lw["cap"]; s.companies[i].set("lastW", lw) }
         }
         gBefore = e.state.company(garage)!
+        let garageFlowBefore = e.state.businessFlow(garage)
         XCTAssertNil(e.carRepairQuote(garageID: garage, kind: "mechanical"))
         if case .ordered = e.orderCarRepair(garageID: garage, dealerID: dealer, kind: "mechanical") { XCTFail("fully booked") }
-        XCTAssertEqual(e.state.company(garage)!.cash, gBefore.cash, accuracy: 1e-9)
+        XCTAssertEqual(e.state.businessFlow(garage), garageFlowBefore, accuracy: 1e-9)
         e.update { s, _, _ in
             if let i = s.companyIndex(garage) { var lw = s.companies[i].value("lastW"); lw["cap"] = .number(60); s.companies[i].set("lastW", lw) }
         }
         gBefore = e.state.company(garage)!; dBefore = e.state.company(dealer)!
-        let gFlow0: Double = e.state.cashFlow["co\(garage)"] ?? 0, dFlow0: Double = e.state.cashFlow["co\(dealer)"] ?? 0
+        let gFlow0: Double = e.state.businessFlow(garage), dFlow0: Double = e.state.businessFlow(dealer)
         let q = try XCTUnwrap(e.carRepairQuote(garageID: garage, kind: "mechanical"))
         XCTAssertGreaterThan(q.price, 0)
         XCTAssertGreaterThanOrEqual(q.weeks, 1)
@@ -168,10 +169,10 @@ final class RetailItemsTests: XCTestCase {
         XCTAssertEqual(big.labour, q.labour * 2, accuracy: 1e-6)
         guard case .ordered(let o) = e.orderCarRepair(garageID: garage, dealerID: dealer, kind: "mechanical", ref: "Golf") else { return XCTFail("refused") }
         let g = e.state.company(garage)!, d = e.state.company(dealer)!
-        XCTAssertEqual((e.state.cashFlow["co\(garage)"] ?? 0) - gFlow0, o.price - o.partsCost, accuracy: 1.5)
-        XCTAssertEqual(dFlow0 - (e.state.cashFlow["co\(dealer)"] ?? 0), o.price, accuracy: 1.5)
-        XCTAssertGreaterThan((g.books.total["rev", default: 0]) - (gBefore.books.total["rev", default: 0]), o.price - 1.5)
-        XCTAssertGreaterThan((d.books.total["cogs", default: 0]) - (dBefore.books.total["cogs", default: 0]), o.price - 1.5)
+        XCTAssertEqual((e.state.businessFlow(garage)) - gFlow0, o.price - o.partsCost, accuracy: 1.5)
+        XCTAssertEqual(dFlow0 - (e.state.businessFlow(dealer)), o.price, accuracy: 1.5)
+        XCTAssertGreaterThan((g.activity.total["rev", default: 0]) - (gBefore.activity.total["rev", default: 0]), o.price - 1.5)
+        XCTAssertGreaterThan((d.activity.total["cogs", default: 0]) - (dBefore.activity.total["cogs", default: 0]), o.price - 1.5)
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty, "\(Ledger.gaps(e.state))")
         XCTAssertEqual(CarRepairJobs.open(e.state, garageID: garage).count, 1)
         let q2 = try XCTUnwrap(e.carRepairQuote(garageID: garage, kind: "mechanical"))
@@ -186,7 +187,7 @@ final class RetailItemsTests: XCTestCase {
 
     func testOldCompaniesAndOtherTradesGetNoRecords() throws {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 7)
-        e.update { s, _, _ in Ledger.move(&s, .me, 60_000_000, why: "Test funds") }
+        e.update { s, _, _ in Ledger.move(&s, 60_000_000, why: "Test funds") }
         guard case .success(let id) = e.startCompany(tradeID: "estate", cityID: e.state.player.cityID) else { throw SetupFailure("no") }
         for _ in 0..<3 { e.retailWeek(id) }
         XCTAssertTrue(e.state.company(id)!.value("itemsv2").isNull)
@@ -196,7 +197,7 @@ final class RetailItemsTests: XCTestCase {
     func testTwoYearProbePerTrade() throws {
         for t in Self.all {
             var (e, id) = try engine(t, weeks: 0, fund: 40_000_000)
-            let start = e.state.company(id)!.cash
+            let start = e.state.cash
             var revenue = 0.0, cogs = 0.0
             for _ in 0..<104 {
                 e.retailWeek(id)
@@ -204,7 +205,7 @@ final class RetailItemsTests: XCTestCase {
                 revenue += lw["rev"].double; cogs += lw["cogs"].double
             }
             let co = e.state.company(id)!
-            print("RETAIL PROBE \(t): status \(co.status) revenue \(Int(revenue)) cogs \(Int(cogs)) gross \(revenue > 0 ? Int((1 - cogs / revenue) * 1000) : 0)/1000 cash \(Int(start)) -> \(Int(co.cash)) items \(ItemModels.records(co).count)")
+            print("RETAIL PROBE \(t): status \(co.status) revenue \(Int(revenue)) cogs \(Int(cogs)) gross \(revenue > 0 ? Int((1 - cogs / revenue) * 1000) : 0)/1000 cash \(Int(start)) -> \(Int(e.state.cash)) items \(ItemModels.records(co).count)")
             XCTAssertTrue(Ledger.gaps(e.state).isEmpty, "\(t) ledger gaps")
             XCTAssertFalse(ItemModels.records(co).isEmpty, t)
         }

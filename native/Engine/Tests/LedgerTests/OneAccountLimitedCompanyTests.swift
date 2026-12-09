@@ -8,7 +8,7 @@ import Businesses
 final class OneAccountLimitedCompanyTests: XCTestCase {
     private func start(seed: Int = 17) throws -> (GameEngine, Int) {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: seed)
-        e.update { s, _, _ in Ledger.move(&s, .me, 600_000_000, why: "Test funds") }
+        e.update { s, _, _ in Ledger.move(&s, 600_000_000, why: "Test funds") }
         guard case .success(let id) = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID) else { XCTFail("start"); throw SetupFailure("none") }
         _ = e.quickSetup(companyID: id); _ = e.openCompany(companyID: id)
         var days = 0
@@ -79,19 +79,19 @@ final class OneAccountLimitedCompanyTests: XCTestCase {
 
     func testEveryCompanyPaysCorporateTaxOnItsProfit() throws {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 11)
-        e.update { s, _, _ in Ledger.move(&s, .me, 900_000_000, why: "Test funds") }
+        e.update { s, _, _ in Ledger.move(&s, 900_000_000, why: "Test funds") }
         guard case .success(let id) = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID) else { return XCTFail("start") }
         let profit = 12_000_000.0
         e.update { s, data, ctx in
             let i = s.companyIndex(id)!
             s.companies[i].status = .open
             s.companies[i].payables["tax"] = 0
-            Ledger.moveRaw(&s, .company(id), 100_000_000)
+            Ledger.moveRaw(&s, 100_000_000, businessID: id)
             let rate = data.countries.resolve(s.companies[i].countryCode, orHome: s.homeCountryCode).corporateTax
             for _ in 0..<12 {
-                var b = s.companies[i].books
+                var b = s.companies[i].activity
                 b.month = ["rev": profit / 12]
-                s.companies[i].books = b
+                s.companies[i].activity = b
                 MonthEnd.closeMonth(&s, companyIndex: i, data: data, context: ctx)
             }
             XCTAssertEqual(s.companies[i].taxAccrued, profit * rate, accuracy: 1, "every company is a limited company: rate times profit")
@@ -105,7 +105,7 @@ final class OneAccountLimitedCompanyTests: XCTestCase {
         e.update { s, data, ctx in
             let i = s.companyIndex(id)!
             s.companies[i].payables = [:]
-            s.companies[i].retainedCash = 0
+            s.companies[i].activity.retained = 0
             let value = CompanyFigures.assets(s.companies[i])
             _ = addLoan(&s, company: id, balance: value * 10 + 1_000_000)
             cashBefore = s.cash
@@ -187,7 +187,7 @@ final class OneAccountLimitedCompanyTests: XCTestCase {
         e.update { s, data, ctx in
             let i = s.companyIndex(id)!
             s.companies[i].payables = [:]
-            s.companies[i].retainedCash = 0
+            s.companies[i].activity.retained = 0
             let things = max(0, CompanyFigures.assets(s.companies[i])) * 0.45
             let balance = things + handedOver * 5
             _ = addLoan(&s, company: id, balance: balance)
@@ -208,13 +208,13 @@ final class OneAccountLimitedCompanyTests: XCTestCase {
         let (e, id) = try start()
         var co = try XCTUnwrap(e.state.company(id))
         let now = GameCalendar.monthIndex(week: e.state.week)
-        func month(_ m: Int, _ sur: Double, insolvent: Bool) -> MonthRecord {
-            var r = MonthRecord(monthIndex: m, revenue: 0, profit: 0, cash: 0)
-            r.set("sur", sur); r.set("insol", insolvent)
+        func month(_ m: Int, _ sur: Double, insolvent: Bool) -> ActivityMonth {
+            var r = ActivityMonth(monthIndex: m, revenue: 0, profit: 0, retained: 0)
+            r.retained = sur; r.insolvent = insolvent
             return r
         }
-        co.monthlyHistory = [month(now - 14, 500, insolvent: true), month(now - 3, 800, insolvent: false), month(now - 1, 1_000, insolvent: true)]
-        co.retainedCash = 1_600
+        co.activityHistory = [month(now - 14, 500, insolvent: true), month(now - 3, 800, insolvent: false), month(now - 1, 1_000, insolvent: true)]
+        co.activity.retained = 1_600
         XCTAssertEqual(ClawBack.takenOut(e.state, co), 800, accuracy: 0.01)
     }
 

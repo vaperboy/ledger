@@ -304,7 +304,7 @@ struct AirStayCashSummary: ScreenSummary {
         guard let co = live.first(where: { (c: Company) -> Bool in c.id == preferred }) ?? live.first else {
             return AirStayCashSummary(name: "", cash: 0, currency: e.homeCurrency)
         }
-        return AirStayCashSummary(name: co.name, cash: co.cash, currency: e.currency(for: co))
+        return AirStayCashSummary(name: co.name, cash: e.state.cash, currency: e.currency(for: co))
     }
 }
 

@@ -17,7 +17,7 @@ public enum BoxMoney {
         seen.append(.string(claimID))
         if seen.count > rememberLimit { seen.removeFirst(seen.count - rememberLimit) }
         s.rest["boxm"] = .array(seen)
-        Ledger.move(&s, .me, cash, why: label)
+        Ledger.move(&s, cash, why: label)
         return cash
     }
 }
@@ -50,7 +50,7 @@ public enum AuctionCash {
         seen.append(.string(claimID))
         if seen.count > rememberLimit { seen.removeFirst(seen.count - rememberLimit) }
         s.rest["aucm"] = .array(seen)
-        Ledger.move(&s, .me, cash, why: label)
+        Ledger.move(&s, cash, why: label)
         return cash
     }
 }
@@ -62,7 +62,7 @@ extension AuctionCash {
         let target: Double = jsRound(Double(max(0, units)) * cur.rate)
         let diff: Double = target - held(s)
         guard diff != 0 else { return }
-        Ledger.moveRaw(&s, .me, -diff)
+        Ledger.moveRaw(&s, -diff)
         if target > 0 { s.rest["aucHold"] = .number(target) } else { s.rest["aucHold"] = nil }
     }
 }

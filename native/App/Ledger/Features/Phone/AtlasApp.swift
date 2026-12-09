@@ -33,7 +33,7 @@ struct AtlasSummary: ScreenSummary {
     static func make(_ e: GameEngine, companyID: Int) -> AtlasSummary {
         let companies: [Company] = e.state.companies.filter { (c: Company) -> Bool in c.status.isLive }
         let live: [BrandPayer] = companies.map { (c: Company) -> BrandPayer in
-            BrandPayer(id: c.id, name: c.name, cash: c.cash, after: c.cash, currencyCode: e.currency(for: c).country.currencyCode,
+            BrandPayer(id: c.id, name: c.name, cash: e.state.cash, after: e.state.cash, currencyCode: e.currency(for: c).country.currencyCode,
                        shortBy: 0)
         }
         let co: Company? = e.state.company(companyID)
@@ -48,7 +48,7 @@ struct AtlasSummary: ScreenSummary {
         }
         return AtlasSummary(live: live, policies: policies, activeCount: o?.activeCount ?? 0, count: rows.count,
                             yearlyTotal: (o?.weeklyPremiums ?? 0) * 52, insurerName: o?.insurer?.name, deductible: cur.scaledPrice(10000),
-                            startText: date, cash: co?.cash ?? 0, currencyCode: cur.country.currencyCode,
+                            startText: date, cash: e.state.cash, currencyCode: cur.country.currencyCode,
                             askBelow: ConfirmThreshold.limit(step: ConfirmThreshold.step, currency: cur), dateText: date, hasOverview: o != nil)
     }
 }

@@ -8,7 +8,7 @@ import Simulation
 final class WorkplaceModeTests: XCTestCase {
     private func start(_ trade: String, seed: Int) throws -> (GameEngine, Int) {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: seed)
-        e.update { s, _, _ in Ledger.move(&s, .me, 300_000_000, why: "Test funds") }
+        e.update { s, _, _ in Ledger.move(&s, 300_000_000, why: "Test funds") }
         guard case .success(let id) = e.startCompany(tradeID: trade, cityID: e.state.player.cityID) else { throw SetupFailure("start") }
         return (e, id)
     }

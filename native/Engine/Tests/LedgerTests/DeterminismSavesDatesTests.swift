@@ -12,7 +12,7 @@ final class DeterminismSavesDatesTests: XCTestCase {
 
     static func fund(_ e: inout GameEngine, _ amount: Double = 100_000_000) {
         let a = e.homeCurrency.scaledPrice(amount)
-        e.update { s, _, _ in Ledger.move(&s, .me, a, why: "Test funds") }
+        e.update { s, _, _ in Ledger.move(&s, a, why: "Test funds") }
     }
 
     @discardableResult
@@ -33,7 +33,7 @@ final class DeterminismSavesDatesTests: XCTestCase {
             guard let i = s.companyIndex(id) else { return }
             s.companies[i].openedWeek = s.week - 200
             s.companies[i].reputation = 70
-            s.companies[i].monthlyHistory = (0..<12).map { MonthRecord(monthIndex: $0, revenue: 400_000, profit: 90_000, cash: 0) }
+            s.companies[i].activityHistory = (0..<12).map { ActivityMonth(monthIndex: $0, revenue: 400_000, profit: 90_000, retained: 0) }
             var docs = s.companies[i].value("docs")
             docs["chain"] = .object(["st": "ok", "done": 0, "ok": 0])
             docs["fran"] = .object(["st": "ok", "done": 0, "ok": 0])
@@ -272,18 +272,22 @@ final class DeterminismSavesDatesTests: XCTestCase {
         }
         XCTAssertNotEqual(fixedStaff, 0, "\(country): the barber has somebody to put on a fixed term")
 
-        struct Snap { var pm = -99, bm = -99, lastMonth = -99, txHead = "" }
+        struct Snap { var pm = -99, bm = -99, lastMonth = -99, ledgerCounts: [String: Int] = [:] }
         var snaps: [Int: Snap] = [:]
         var loanBalances: [Int: Double] = [:]
         var years = e.state.stats.yearsPlayed
         var deposits = e.state.rest["inv"]?["deposits"].array.count ?? 0
         let floor = e.homeCurrency.scaledPrice(3_000_000)
-        func key(_ t: JSONValue) -> String { "\(t["w"].int):\(t["a"].double):\(t["l"].string)" }
+        func ledgerCounts(_ id: Int) -> [String: Int] {
+            var counts: [String: Int] = [:]
+            for row in AccountingLedger.rows(e.state, businessID: id) { counts[row.label, default: 0] += row.count }
+            return counts
+        }
         for id in ids {
             let co = e.state.company(id)!
             let t = Payday.dayNumber(week: 0, day: 0)
             let cfg = Payday.config(co, today: t)
-            snaps[id] = Snap(pm: cfg.paidMonth, bm: cfg.billsMonth, lastMonth: co.monthlyHistory.last?.monthIndex ?? -99, txHead: co.transactions.first.map(key) ?? "")
+            snaps[id] = Snap(pm: cfg.paidMonth, bm: cfg.billsMonth, lastMonth: co.activityHistory.last?.monthIndex ?? -99, ledgerCounts: ledgerCounts(id))
         }
         for l in e.state.loans { loanBalances[l.id] = l.balance }
         var fixedGone = false
@@ -305,16 +309,15 @@ final class DeterminismSavesDatesTests: XCTestCase {
                 if cfg.paidMonth != sn.pm { out.events.append(Ev(kind: "payroll", co: id, week: w, day: d, month: cfg.paidMonth)); sn.pm = cfg.paidMonth }
                 if cfg.billsMonth != sn.bm { out.events.append(Ev(kind: "bills", co: id, week: w, day: d, month: cfg.billsMonth)); sn.bm = cfg.billsMonth }
                 if cfg.lateSince != nil { out.events.append(Ev(kind: "latePayroll", co: id, week: w, day: d, note: cfg.lateWhy)) }
-                if let last = co.monthlyHistory.last?.monthIndex, last != sn.lastMonth { out.events.append(Ev(kind: "monthClose", co: id, week: w, day: d, month: last)); sn.lastMonth = last }
-                for tx in co.transactions {
-                    if key(tx) == sn.txHead { break }
-                    let l = tx["l"].string
-                    if l == "Payroll", !out.payrollPaidDays.contains(t) { out.payrollPaidDays.append(t) }
-                    if l == "Corporate tax" { out.events.append(Ev(kind: "corpTax", co: id, week: w, day: d)) }
+                if let last = co.activityHistory.last?.monthIndex, last != sn.lastMonth { out.events.append(Ev(kind: "monthClose", co: id, week: w, day: d, month: last)); sn.lastMonth = last }
+                let counts = ledgerCounts(id)
+                for (label, count) in counts.sorted(by: { $0.key < $1.key }) where count > (sn.ledgerCounts[label] ?? 0) {
+                    if label == "Payroll", !out.payrollPaidDays.contains(t) { out.payrollPaidDays.append(t) }
+                    if label == "Corporate tax" { out.events.append(Ev(kind: "corpTax", co: id, week: w, day: d)) }
                 }
-                sn.txHead = co.transactions.first.map(key) ?? sn.txHead
+                sn.ledgerCounts = counts
                 snaps[id] = sn
-                if co.cash < floor { e.update { s, _, _ in Payments.injectCash(&s, companyID: id, amount: floor * 2) } }
+                if e.state.cash < floor { e.update { s, _, _ in Payments.injectCash(&s, companyID: id, amount: floor * 2) } }
             }
             for l in e.state.loans {
                 if let before = loanBalances[l.id] {

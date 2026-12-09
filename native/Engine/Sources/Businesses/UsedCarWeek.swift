@@ -45,7 +45,7 @@ extension UsedCarDealer {
         for k in list.indices where !list[k]["done"].bool && week - list[k]["wk"].int >= 1 {
             let fair = list[k]["fair"].double
             let cost = prep(fair: fair)
-            guard co.cash - spent >= cost else { continue }
+            guard s.cash - spent >= cost else { continue }
             spent += cost
             list[k]["rep"] = .number(list[k]["rep"].double + cost)
             list[k]["done"] = .bool(true)
@@ -59,7 +59,7 @@ extension UsedCarDealer {
         }
         if spent > 0 {
             AccountingLedger.note(category: "cogs", label: "Cleaning and preparation of cars")
-            Ledger.moveRaw(&s, .company(id), -spent)
+            Ledger.moveRaw(&s, -spent, businessID: id)
             co = s.companies[i]
             co.inventory += spent
         }
@@ -85,7 +85,7 @@ extension UsedCarDealer {
             told.append(("\(list[k]["name"].string) sent to auction", "The lot has \(spaces) spaces and held \(list.count) cars. It went for \(cur.short(price)), under what it was worth."))
             sell(k, at: price, forced: "lot full")
         }
-        if co.cash < 0, let k = oldest() {
+        if s.cash < 0, let k = oldest() {
             let price = jsRound(list[k]["fair"].double * (auctionShare + auctionSpread * rnd.next()))
             told.append(("\(list[k]["name"].string) sold to cover the overdraft", "The account was overdrawn, so the oldest car went to auction for \(cur.short(price))."))
             sell(k, at: price, forced: "overdrawn")
@@ -121,9 +121,10 @@ extension UsedCarDealer {
         }
         co.inventory = max(0, co.inventory - cogs)
         co.set(CompanyKey.vehicleStock, .array(list))
-        var books = co.books
+        var books = co.activity
         books.add("cogs", hold)
-        co.books = books
+        s.books.add("cogs", hold)
+        co.activity = books
         co.addPayable("other", hold)
         co.set("ucg", .number(gross))
         s.companies[i] = co

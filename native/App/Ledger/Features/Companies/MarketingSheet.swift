@@ -159,7 +159,7 @@ struct MarketingSheet: View {
         let cur: Currency = s.currency
         let newTotal: Double = s.total - r.value + new
         let weekRevenue: Double = store.engine?.state.company(companyID).map { (co: Company) -> Double in
-            max(co.lastWeekRevenue, (co.monthlyHistory.last?.revenue ?? 0) / 4.33) } ?? 0
+            max(co.lastWeekRevenue, (co.activityHistory.last?.revenue ?? 0) / 4.33) } ?? 0
         let big: Bool = new > r.value && ((s.total > 0 && newTotal > s.total * 2) || (weekRevenue > 0 && newTotal > weekRevenue * 0.25))
         if big {
             pending = PendingAction(title: "Spend \(cur.display(newTotal)) a week on marketing?",

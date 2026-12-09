@@ -16,7 +16,7 @@ final class ChainsAndStreaksTests: XCTestCase {
         var ids: [Int] = []
         for (n, trade) in trades.enumerated() {
             e.update { s, data, ctx in
-                Ledger.move(&s, .me, 50_000_000, why: "Test funds")
+                Ledger.move(&s, 50_000_000, why: "Test funds")
                 var id = 0
                 if case .success(let i) = CompanySetup.create(&s, tradeID: trade, cityID: s.player.cityID, data: data, context: ctx) { id = i }
                 let est = CompanySetup.estimate(tradeID: trade, cityID: s.player.cityID, size: 1, state: s, data: data)
@@ -36,7 +36,7 @@ final class ChainsAndStreaksTests: XCTestCase {
 
     func fire(_ e: GameEvent, _ s: inout GameState, _ id: Int, data: GameData, ctx: FinanceContext) {
         let i = s.companyIndex(id)!
-        let c = EventEngine.context(for: s.companies[i], data: data, country: World(state: s, data: data).country(s.companies[i]))
+        let c = EventEngine.context(for: s.companies[i], cash: s.cash, data: data, country: World(state: s, data: data).country(s.companies[i]))
         EventEngine.fire(&s, companyIndex: i, e, ctx: c, data: data, context: ctx)
     }
 
@@ -80,7 +80,7 @@ final class ChainsAndStreaksTests: XCTestCase {
         var (e, id) = try engineWithCompany()
         e.update { s, data, ctx in
             let i = s.companyIndex(id)!
-            let c = EventEngine.context(for: s.companies[i], data: data, country: World(state: s, data: data).country(s.companies[i]))
+            let c = EventEngine.context(for: s.companies[i], cash: s.cash, data: data, country: World(state: s, data: data).country(s.companies[i]))
             EventEngine.apply(&s, companyIndex: i, .object(["cyberTarget": 1]), ctx: c, event: GameEvent(id: "aft_secreview", json: .object([:])), data: data, context: ctx)
             XCTAssertTrue(kinds(s, id).contains("breachclaim"))
             s.week += 20
@@ -128,7 +128,7 @@ final class ChainsAndStreaksTests: XCTestCase {
             s.companies[i].priceLevel = 0
             Aftermath.scanTriggers(&s)
             XCTAssertFalse(kinds(s, id).contains("pwreply"))
-            let c = EventEngine.context(for: s.companies[i], data: data, country: World(state: s, data: data).country(s.companies[i]))
+            let c = EventEngine.context(for: s.companies[i], cash: s.cash, data: data, country: World(state: s, data: data).country(s.companies[i]))
             EventEngine.apply(&s, companyIndex: i, .object(["pr": -1]), ctx: c, event: GameEvent(id: "r_priceWar", json: .object([:])), data: data, context: ctx)
             Aftermath.scanTriggers(&s)
             XCTAssertFalse(kinds(s, id).contains("pwreply"))
@@ -165,9 +165,9 @@ final class ChainsAndStreaksTests: XCTestCase {
             XCTAssertEqual(m?.options.last?["fx"]["tier"].int, 4)
         }
         let m = try XCTUnwrap(late.state.inbox.first { $0.status == "open" && $0.str("ev") == "g_late" && $0.companyID == lid })
-        let cash = late.state.company(lid)!.cash
+        let cash = late.state.cash
         XCTAssertTrue(late.answer(messageID: m.id, option: m.options.count - 1))
-        XCTAssertLessThan(late.state.company(lid)!.cash, cash, "the extra answer costs money")
+        XCTAssertLessThan(late.state.cash, cash, "the extra answer costs money")
         XCTAssertTrue(Ledger.gaps(late.state).isEmpty)
         late.update { s, data, ctx in
             fire(ev, &s, lid, data: data, ctx: ctx)

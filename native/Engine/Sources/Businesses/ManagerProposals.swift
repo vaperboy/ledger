@@ -183,7 +183,7 @@ extension ManagerModel {
         let m2 = 25.0
         let rent = w.currency(co).tidy(P.rentPerM2Year * city.rent * w.inflationIndex)
         let deposit = rent * m2 / 12 * 3
-        guard co.cash >= deposit else { return }
+        guard s.cash >= deposit else { return }
         Payments.companyPays(&s, companyID: co.id, amount: deposit, category: nil, label: "Lease deposit (3 months)")
         s.companies[ci].set(CompanyKey.premises, .object(["kind": "office", "m2": .number(m2), "rent": .number(rent), "owned": false, "val": 0, "loan": 0, "dep": .number(deposit), "loc": 1, "lname": "Small office", "landlord": "Local landlord"]))
         s.note("\(n.name) rented a small office of \(Int(m2)) m² for \(co.name): staff need somewhere to work.", tone: "n", companyID: co.id)

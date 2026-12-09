@@ -96,7 +96,7 @@ public enum PlayMissions {
         var sum: Double = 0
         for c in scoped(s, data, scope) {
             let d: Double = daysTrading(s, c)
-            let rev: Double = c.books.total["rev"] ?? 0
+            let rev: Double = c.activity.total["rev"] ?? 0
             if d >= 7, rev > 0 { sum += rev / d } else { sum += (data.catalog[c.type]?.ticket ?? 0) * 6 }
         }
         return sum
@@ -106,7 +106,7 @@ public enum PlayMissions {
         var sum: Double = 0
         for c in scoped(s, data, scope) {
             let d: Double = daysTrading(s, c)
-            if d >= 7 { sum += Books.profit(c.books.total) / d }
+            if d >= 7 { sum += PeriodTotals.profit(c.activity.total) / d }
         }
         return sum
     }
@@ -116,9 +116,9 @@ public enum PlayMissions {
         let metric: String = parts.first ?? ""
         let scope: String = parts.count > 1 ? parts[1] : "all"
         switch metric {
-        case "rev": return scoped(s, data, scope).reduce(0) { (n: Double, c: Company) -> Double in n + (c.books.total["rev"] ?? 0) }
-        case "profit": return scoped(s, data, scope).reduce(0) { (n: Double, c: Company) -> Double in n + Books.profit(c.books.total) }
-        case "mkt": return scoped(s, data, scope).reduce(0) { (n: Double, c: Company) -> Double in n + (c.books.total["mkt"] ?? 0) }
+        case "rev": return scoped(s, data, scope).reduce(0) { (n: Double, c: Company) -> Double in n + (c.activity.total["rev"] ?? 0) }
+        case "profit": return scoped(s, data, scope).reduce(0) { (n: Double, c: Company) -> Double in n + PeriodTotals.profit(c.activity.total) }
+        case "mkt": return scoped(s, data, scope).reduce(0) { (n: Double, c: Company) -> Double in n + (c.activity.total["mkt"] ?? 0) }
         case "hire": return Double(scoped(s, data, scope).reduce(0) { (n: Int, c: Company) -> Int in n + c.staff.count })
         case "mgr": return Double(openCompanies(s).filter { (c: Company) -> Bool in c.managerID != nil }.count)
         case "cos": return Double(openCompanies(s).count)

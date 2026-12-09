@@ -224,7 +224,7 @@ public enum Cyber {
         }
         s.companies[i].set(CompanyKey.cyber, c)
         let tc = trainingCost(co, cur: cur)
-        if !trained(co, week: s.week), heads(co) >= 3, co.cash > tc * 3 + co.lastWeekRevenue * 0.5 * 4 {
+        if !trained(co, week: s.week), heads(co) >= 3, s.cash > tc * 3 + co.lastWeekRevenue * 0.5 * 4 {
             Payments.companyPays(&s, companyID: co.id, amount: tc, category: "oth", label: "Security training")
             if let j = s.companyIndex(co.id) { var cc = s.companies[j].value(CompanyKey.cyber); cc["tr"] = .number(Double(s.week)); s.companies[j].set(CompanyKey.cyber, cc) }
             notes.append("booked security training for the team")
@@ -237,7 +237,7 @@ public enum Cyber {
         let co = s.companies[i]
         if trained(co, week: s.week) { return "The team is already trained." }
         let cost = trainingCost(co, cur: World(state: s, data: data).currency(co))
-        if co.cash < cost { return "Not enough cash in \(co.name)." }
+        if s.cash < cost { return "Not enough cash in \(co.name)." }
         Payments.companyPays(&s, companyID: co.id, amount: cost, category: "oth", label: "Security training")
         if let j = s.companyIndex(companyID) { var c = s.companies[j].value(CompanyKey.cyber); c["tr"] = .number(Double(s.week)); s.companies[j].set(CompanyKey.cyber, c) }
         return nil

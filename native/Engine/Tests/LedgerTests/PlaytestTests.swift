@@ -32,7 +32,7 @@ final class PlaytestTests: XCTestCase {
         guard let co = e.state.companies.first, co.status == .open else { return }
         if co.lastWeek.utilization >= 0.95, co.priceLevel < 1 { _ = e.setPriceLevel(companyID: co.id, level: co.priceLevel + 0.5) }
         guard let ch = e.marketing.channels["google"], ch.budgetOptions.count > 1 else { return }
-        let want = co.cash > ch.budgetOptions[1] * 12 ? ch.budgetOptions[1] : 0
+        let want = e.state.cash > ch.budgetOptions[1] * 12 ? ch.budgetOptions[1] : 0
         if (co.value(CompanyKey.marketing)["google"]["b"].double > 0) != (want > 0) { _ = e.setCampaign(companyID: co.id, channel: "google", weeklyBudget: want) }
     }
 
@@ -108,7 +108,7 @@ final class PlaytestTests: XCTestCase {
             }
             if Gates.goalDone(e.state, 8), !second, Gates.companiesOwned(e.state) < 2 {
                 second = true
-                e.update { s, _, _ in Ledger.move(&s, .me, cur.scaledPrice(400_000), why: "Test funds") }
+                e.update { s, _, _ in Ledger.move(&s, cur.scaledPrice(400_000), why: "Test funds") }
                 _ = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID, name: "Second Cafe")
             }
             if m10 == nil, Gates.goalDone(e.state, 10) { m10 = e.state.week; break }

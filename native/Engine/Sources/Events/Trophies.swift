@@ -38,8 +38,8 @@ public enum Trophies {
         var families: Int { Set(ever.compactMap { data.catalog[$0.type]?.family }).count }
         var countries: Int { Set(live.map { $0.countryCode }).count }
         var years: Double { s.companies.isEmpty ? 0 : Double(s.week - (s.companies.map { $0.foundedWeek }.min() ?? s.week)) / 52 }
-        func profitable(_ c: Company) -> Bool { c.monthlyHistory.contains { $0.profit > 0 } }
-        func quarterProfit(_ c: Company) -> Bool { let h = c.monthlyHistory.suffix(3); return h.count == 3 && h.allSatisfy { $0.profit > 0 } }
+        func profitable(_ c: Company) -> Bool { c.activityHistory.contains { $0.profit > 0 } }
+        func quarterProfit(_ c: Company) -> Bool { let h = c.activityHistory.suffix(3); return h.count == 3 && h.allSatisfy { $0.profit > 0 } }
         func age(_ c: Company) -> Int { s.week - (c.openedWeek ?? c.foundedWeek) }
         var portfolio: Double { netWorth.crypto + netWorth.funds }
         func money(_ v: Double) -> Double { cur.scaledPrice(v) }
@@ -56,7 +56,7 @@ public enum Trophies {
         func one(_ id: String, _ name: String, _ group: String, _ t: @escaping (Facts) -> String?) { L.append(Trophy(id: id, name: name, group: group, test: t)) }
         one("cust", "A steady trade", "first") { f in f.live.first { $0.status == .open && f.age($0) >= 4 && $0.lastWeekUnits >= 10 }.map { "\($0.name) sells to ten or more customers a week, a month after opening." } }
         one("emp", "A team that pays", "first") { f in f.live.first { !$0.staff.isEmpty && f.profitable($0) }.map { "\($0.name) pays its people and still makes money." } }
-        one("profit", "First profitable month", "first") { f in f.live.first { $0.monthlyHistory.contains { $0.profit > 0 } }.map { "\($0.name) made money for a whole month." } }
+        one("profit", "First profitable month", "first") { f in f.live.first { $0.activityHistory.contains { $0.profit > 0 } }.map { "\($0.name) made money for a whole month." } }
         one("year", "One year in business", "first") { f in f.years >= 1 && f.live.contains { $0.status == .open && f.profitable($0) } ? "A year in business, and still making money." : nil }
         one("mgr", "A manager who delivers", "first") { f in f.live.first { $0.managerID != nil && f.s.people[$0.managerID!] != nil && f.quarterProfit($0) }.map { "\(f.s.people[$0.managerID!]!.name) runs \($0.name) and it made money three months running." } }
         one("branch", "An expansion that pays", "first") { f in

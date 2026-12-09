@@ -65,7 +65,7 @@ public enum ChainBranches {
     static func receiver(_ s: GameState, _ co: Company) -> Company? {
         let sis = s.chainStores(of: co).filter { $0.id != co.id }
         let open = sis.filter { $0.status == .open }
-        return (open.isEmpty ? sis : open).max { $0.cash != $1.cash ? $0.cash < $1.cash : $0.id > $1.id }
+        return (open.isEmpty ? sis : open).max { $0.id > $1.id }
     }
 
     public struct Transfer: Equatable, Sendable {
@@ -196,11 +196,11 @@ public enum ChainBranches {
     public static func saleQuote(_ s: GameState, storeID: Int, data: GameData) -> SaleQuote? {
         guard let co = s.company(storeID), refusal(s, co) == nil, let to = receiver(s, co) else { return nil }
         let prem = co.value(CompanyKey.premises)
-        let h = co.monthlyHistory.suffix(12)
+        let h = co.activityHistory.suffix(12)
         let scale = h.isEmpty ? 0 : 12 / Double(h.count)
         let rev = h.reduce(0) { $0 + $1.revenue } * scale, prof = h.reduce(0) { $0 + $1.profit } * scale
         let assets = CompanyFigures.equipmentBookValue(co) + co.inventory + (prem["owned"].bool ? prem["val"].double : prem["dep"].double)
-        let earns = co.monthlyHistory.suffix(3).reduce(0) { $0 + $1.profit } > 0
+        let earns = co.activityHistory.suffix(3).reduce(0) { $0 + $1.profit } > 0
         let customers = earns ? max(Valuation.earningsValue(co, state: s, trades: data.catalog), rev * 0.03) : rev * 0.01
         let cur = World(state: s, data: data).currency(co)
         let price = max(0, cur.roundedStep((earns ? assets : assets * 0.6) + customers, about: 1000))

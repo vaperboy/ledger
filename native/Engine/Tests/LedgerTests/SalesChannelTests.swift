@@ -132,9 +132,9 @@ final class SalesChannelTests: XCTestCase {
         XCTAssertEqual(list.count, 1)
         XCTAssertGreaterThan(list[0].units, 0)
         XCTAssertFalse(list[0].buyerIsPlayer)
-        let rev0 = try XCTUnwrap(e.state.company(id)).books.total["rev"] ?? 0
+        let rev0 = try XCTUnwrap(e.state.company(id)).activity.total["rev"] ?? 0
         ChainsTests.play(&e, days: 14)
-        XCTAssertGreaterThan(try XCTUnwrap(e.state.company(id)).books.total["rev"] ?? 0, rev0)
+        XCTAssertGreaterThan(try XCTUnwrap(e.state.company(id)).activity.total["rev"] ?? 0, rev0)
     }
 
     func testADeclinedOfferSignsNothing() throws {
@@ -213,7 +213,7 @@ final class SalesChannelTests: XCTestCase {
             for _ in 0..<(40 * 7) {
                 ChainsTests.play(&e, days: 1)
             }
-            return try XCTUnwrap(e.state.company(id)).books.total["rev"] ?? 0
+            return try XCTUnwrap(e.state.company(id)).activity.total["rev"] ?? 0
         }
         let old = try revenue(nil), consumers = try revenue(.consumers), business = try revenue(.business)
         XCTAssertGreaterThan(old, 0)

@@ -11,7 +11,7 @@ final class CapTableTests: XCTestCase {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 5)
         var id = 0
         e.update { s, d, c in
-            Ledger.move(&s, .me, 900_000_000, why: "funds")
+            Ledger.move(&s, 900_000_000, why: "funds")
             if case .success(let i) = CompanySetup.create(&s, tradeID: "cafe", cityID: s.player.cityID, data: d, context: c) { id = i }
             _ = Payments.injectCash(&s, companyID: id, amount: 50_000_000)
         }

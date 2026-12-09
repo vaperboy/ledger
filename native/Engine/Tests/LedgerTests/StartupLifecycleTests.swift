@@ -8,7 +8,7 @@ import Businesses
 final class StartupLifecycleTests: XCTestCase {
     private func game(seed: Int, funds: Double = 5_000_000_000) throws -> GameEngine {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: seed)
-        e.update { s, _, _ in Ledger.move(&s, .me, funds, why: "Test funds") }
+        e.update { s, _, _ in Ledger.move(&s, funds, why: "Test funds") }
         return e
     }
     private func days(_ e: inout GameEngine, _ n: Int) { for _ in 0..<n { _ = e.nextDay() } }
@@ -20,11 +20,11 @@ final class StartupLifecycleTests: XCTestCase {
         XCTAssertEqual(co.type, "startup")
         XCTAssertEqual(co.status, .open)
         XCTAssertEqual(co.staff.filter { $0.role == "dev" }.count, 2, "two builders hired through the ordinary hiring")
-        XCTAssertGreaterThan(co.cash, 0)
+        XCTAssertGreaterThan(e.state.cash, 0)
         XCTAssertEqual(CapTable.table(co).total, CapTable.initialShares)
-        let cash0 = co.cash
+        let cash0 = e.state.cash
         days(&e, 7 * 6)
-        XCTAssertLessThan(try XCTUnwrap(e.state.company(sid)).cash, cash0, "wages and costs are real company costs")
+        XCTAssertLessThan(try e.state.cash, cash0, "wages and costs are real company costs")
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty, "\(Ledger.gaps(e.state))")
         let f = try XCTUnwrap(e.foundedStartups.first)
         XCTAssertEqual(f.companyID, sid)
@@ -43,7 +43,7 @@ final class StartupLifecycleTests: XCTestCase {
         while (e.foundedStartups.first?.product?.phase ?? "") != "ready" && guardWeeks < 60 { days(&e, 7); guardWeeks += 1 }
         XCTAssertEqual(e.foundedStartups.first?.product?.phase, "ready", "built in \(guardWeeks) weeks")
         let before = try XCTUnwrap(e.foundedStartups.first)
-        func position() -> Double { (e.state.cashFlow["co\(sid)"] ?? 0) - (e.state.company(sid)?.payables["wages"] ?? 0) }
+        func position() -> Double { (e.state.businessFlow(sid)) - (e.state.company(sid)?.payables["wages"] ?? 0) }
         let flow0 = position()
         days(&e, 35)
         XCTAssertEqual(e.foundedStartups.first?.product?.customers ?? -1, before.product?.customers ?? -2, accuracy: 0.001, "nothing is sold before the launch")

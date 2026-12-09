@@ -245,7 +245,7 @@ public enum AdRewards {
     public static func payDouble(_ s: inout GameState, currency: Currency, doubledThrough: Int?) -> Double {
         let amount: Double = doubleExtra(s, currency: currency, doubledThrough: doubledThrough)
         guard amount > 0 else { return 0 }
-        Ledger.move(&s, .me, amount, why: doubleLabel)
+        Ledger.move(&s, amount, why: doubleLabel)
         return amount
     }
 }

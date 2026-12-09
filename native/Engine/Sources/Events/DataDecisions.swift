@@ -85,7 +85,7 @@ enum DataDecisions {
     }
 
     static func context(_ s: GameState, _ co: Company, data: GameData, country: Country, currency cur: Currency, extra d: JSONValue) -> EventEngine.Context {
-        var c = EventEngine.context(for: co, data: data, country: country)
+        var c = EventEngine.context(for: co, cash: s.cash, data: data, country: country)
         c.variables["k"] = cur.scaledPrice(1000) / 1000
         c.variables["staff"] = Double(co.staff.count)
         c.variables["yr"] = c.wk * 52
@@ -109,7 +109,7 @@ enum DataDecisions {
         if !spec.months.isEmpty && !spec.months.contains(GameCalendar.month(week: s.week) + 1) { return false }
         if spec.minWeeklyRevenue > 0 {
             let cur = currency(s, co, data: data)
-            let wk = EventEngine.context(for: co, data: data, country: World(state: s, data: data).country(co)).wk
+            let wk = EventEngine.context(for: co, cash: s.cash, data: data, country: World(state: s, data: data).country(co)).wk
             if wk < cur.scaledPrice(spec.minWeeklyRevenue) { return false }
         }
         if spec.minNetWorth > 0 {
@@ -169,7 +169,7 @@ enum DataDecisions {
                     if !prose.isEmpty { parts.append(prose) }
                     let lines = EffectPreview.lines(fx, currency: cur)
                     if !lines.isEmpty { parts.append(lines.joined(separator: ". ") + ".") }
-                    if outflow(fx) > max(0, co.cash) { parts.append("You do not have enough cash for this now.") }
+                    if outflow(fx) > max(0, s.cash) { parts.append("You do not have enough cash for this now.") }
                     return (c.label, parts.joined(separator: " "))
                 }
             })
@@ -180,7 +180,7 @@ enum DataDecisions {
         let country = x.fc.country(of: co, s)
         let ctx = context(s, co, data: x.data, country: country, currency: x.cur, extra: x.d)
         let resolved = EventEngine.resolve(fx, ctx, currency: x.cur)
-        if outflow(resolved) > max(0, co.cash) {
+        if outflow(resolved) > max(0, s.cash) {
             s.note("You did not have the cash for it, so nothing was done.", tone: "n", companyID: co.id)
             return
         }
@@ -200,7 +200,7 @@ enum DataDecisions {
         let country = x.fc.country(of: co, s)
         let ctx = context(s, co, data: x.data, country: country, currency: x.cur, extra: .null)
         let resolved = x.d["fx"]
-        if outflow(resolved) > max(0, co.cash) {
+        if outflow(resolved) > max(0, s.cash) {
             s.note("\(co.name) could not pay a later instalment in full, so it was dropped.", tone: "bad", companyID: co.id)
             return
         }

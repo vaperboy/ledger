@@ -28,7 +28,7 @@ final class BalanceReportProbe: XCTestCase {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: seed)
         var id = 0, invested = 0.0
         e.update { s, data, ctx in
-            Ledger.move(&s, .me, 20_000_000_000, why: "Test funds")
+            Ledger.move(&s, 20_000_000_000, why: "Test funds")
             guard case .success(let i) = CompanySetup.create(&s, tradeID: trade, cityID: s.player.cityID, data: data, context: ctx) else { return }
             id = i
             let est = CompanySetup.estimate(tradeID: trade, cityID: s.player.cityID, size: 1, state: s, data: data)
@@ -43,7 +43,7 @@ final class BalanceReportProbe: XCTestCase {
             }
         }
         var nw: [Double] = [], profitY: [Double] = [], staffY: [Int] = [], wageShare: [Double] = []
-        var hiringSpend = 0.0, prevTx: [JSONValue] = []
+        var hiringSpend = 0.0, prevHiring = 0.0
         var eventIDs = Set<Int>(), marketWide = 0, maxWeekMW = 0, weekMW: [Int: Int] = [:]
         var warWeeks = 0, openWeeks = 0, premAccepted = 0, itemsAdded = 0, managerWeek = -1
         var revBefore = 0.0, premWeek = -1, revAfter = 0.0
@@ -54,16 +54,14 @@ final class BalanceReportProbe: XCTestCase {
                 e.nextDay()
                 for m in e.openDecisions where m.actionID.hasPrefix("pay29") { e.answer(messageID: m.id, option: 0) }
                 guard let co = e.state.company(id) else { return }
-                if co.status.isLive, co.cash < -50_000 {
-                    let top = -co.cash + 100_000
+                if co.status.isLive, e.state.cash < -50_000 {
+                    let top = -e.state.cash + 100_000
                     e.update { s, _, _ in Payments.injectCash(&s, companyID: id, amount: top) }
                     invested += top
                 }
-                let tx = co.transactions
-                var k = tx.count
-                for c in 0...tx.count { if Array(tx[c...]) == Array(prevTx.prefix(tx.count - c)) { k = c; break } }
-                for x in tx.prefix(k) { let l = x["l"].string; if l.hasPrefix("Job ad") || l.hasPrefix("Agency") { hiringSpend += -x["a"].double } }
-                prevTx = tx
+                let hiringTotal = AccountingLedger.rows(e.state, businessID: co.id).filter { $0.label.hasPrefix("Job ad") || $0.label.hasPrefix("Agency") }.reduce(0) { $0 - $1.amount }
+                hiringSpend += hiringTotal - prevHiring
+                prevHiring = hiringTotal
                 if day % 7 == 0 {
                     for ev in MarketEvents.events(e.state, limit: 60) where !eventIDs.contains(ev.id) {
                         eventIDs.insert(ev.id)
@@ -79,7 +77,7 @@ final class BalanceReportProbe: XCTestCase {
                             e.update { s, data, _ in
                                 guard let c = s.company(id), let bd = data.catalog[c.type] else { return }
                                 let cand = ManagerModel.generateCandidate(company: c, type: bd.managerType, state: &s, data: data)
-                                if (s.company(id)?.cash ?? 0) > cand.askingMonthlyWage * 8 {
+                                if (s.cash ?? 0) > cand.askingMonthlyWage * 8 {
                                     if ManagerModel.hire(&s, personID: cand.id, companyID: id, monthlyWage: cand.askingMonthlyWage * 1.2, data: data) == .ok { managerWeek = w }
                                 }
                             }
@@ -92,25 +90,25 @@ final class BalanceReportProbe: XCTestCase {
                 }
                 if competent {
                     for m in e.openDecisions where m.actionID == "prop" && m.value("data")["t"].string == "prem" {
-                        let rev13 = co.monthlyHistory.suffix(3).reduce(0) { $0 + $1.revenue } / 3
+                        let rev13 = co.activityHistory.suffix(3).reduce(0) { $0 + $1.revenue } / 3
                         if e.answer(messageID: m.id, option: 0) { premAccepted += 1; if premWeek < 0 { premWeek = day / 7; revBefore = rev13 } }
                     }
                 }
                 if day > 0 && day % (52 * 7) == 0 {
                     nw.append(Valuation.companyValue(co, state: e.state, trades: e.data.catalog))
-                    let h = co.monthlyHistory
+                    let h = co.activityHistory
                     let rev = h.suffix(12).reduce(0) { $0 + $1.revenue }
                     profitY.append(h.suffix(12).reduce(0) { $0 + $1.profit })
                     staffY.append(co.staff.count)
                     wageShare.append(rev > 0 ? co.staff.reduce(0) { $0 + $1.monthlyWage } * 12 / rev : 0)
                 }
-                if premWeek >= 0, day / 7 == premWeek + 26 { revAfter = co.monthlyHistory.suffix(3).reduce(0) { $0 + $1.revenue } / 3 }
+                if premWeek >= 0, day / 7 == premWeek + 26 { revAfter = co.activityHistory.suffix(3).reduce(0) { $0 + $1.revenue } / 3 }
             }
             if let co = e.state.company(id), !co.status.isLive { bust = true; break }
         }
         maxWeekMW = weekMW.values.max() ?? 0
         let co = e.state.company(id)
-        let totRev = (co?.monthlyHistory ?? []).reduce(0) { $0 + $1.revenue }
+        let totRev = (co?.activityHistory ?? []).reduce(0) { $0 + $1.revenue }
         let value = co.map { Valuation.companyValue($0, state: e.state, trades: e.data.catalog) } ?? 0
         func f(_ a: [Double]) -> String { a.map { String(format: "%.0f", $0 / 1000) }.joined(separator: "/") }
         let roiY = profitY.map { String(format: "%.0f%%", $0 / max(1, invested) * 100) }.joined(separator: "/")

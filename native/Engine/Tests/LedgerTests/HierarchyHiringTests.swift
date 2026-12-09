@@ -20,7 +20,7 @@ final class HierarchyHiringTests: XCTestCase {
                 s.companies[i].status = .open
                 s.companies[i].ownerHours = 0
                 s.companies[i].managerID = nil
-                s.companies[i].monthlyHistory = (0..<12).map { MonthRecord(monthIndex: $0, revenue: 400_000, profit: 90_000, cash: 0) }
+                s.companies[i].activityHistory = (0..<12).map { ActivityMonth(monthIndex: $0, revenue: 400_000, profit: 90_000, retained: 0) }
                 Payments.injectCash(&s, companyID: sid, amount: 20_000_000)
             }
         }

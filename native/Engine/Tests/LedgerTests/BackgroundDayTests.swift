@@ -39,7 +39,7 @@ final class BackgroundDayTests: XCTestCase {
             var p = preview
             p.update { s, _, _ in
                 AccountingLedger.note(category: "test", label: "preview")
-                Ledger.move(&s, .company(firstCompanyID), 1, why: "preview")
+                Ledger.moveRaw(&s, 1, businessID: firstCompanyID)
             }
         }
         var expected = e

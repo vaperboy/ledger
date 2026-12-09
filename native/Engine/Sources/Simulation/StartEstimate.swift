@@ -77,15 +77,15 @@ public struct StartSimulationJob: @unchecked Sendable {
             e.update { s, d, ctx in
                 s.companies.removeAll()
                 s.random = DeterministicRandom(seed: seed)
-                Ledger.move(&s, .me, 20_000_000_000, why: "Trial run")
+                Ledger.move(&s, 20_000_000_000, why: "Trial run")
                 guard case .success(let i) = CompanySetup.create(&s, tradeID: trade, cityID: city, size: sz, data: d, context: ctx) else { return }
                 id = i
                 s.cash = cash
                 _ = CompanySetup.quickSetup(&s, companyID: i, data: d)
             }
-            guard id != 0, let start = e.state.company(id) else { continue }
+            guard id != 0, e.state.company(id) != nil else { continue }
             if k == 0 { closeReturn = e.windUpEstimate(companyID: id) }
-            let cash0 = start.cash
+            let cash0 = e.state.cash
             var path: [Double] = [cash0]
             var ranOut = false
             for _ in 0..<Self.weeks {
@@ -94,7 +94,7 @@ public struct StartSimulationJob: @unchecked Sendable {
                     for m in e.openDecisions where m.actionID.hasPrefix("pay29") { e.answer(messageID: m.id, option: 0) }
                 }
                 guard let co = e.state.company(id), co.status.isLive else { ranOut = true; break }
-                path.append(co.cash)
+                path.append(e.state.cash)
             }
             let n = path.count - 1
             let window = min(8, n)

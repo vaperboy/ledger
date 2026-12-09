@@ -54,12 +54,12 @@ enum LifeStories {
         let currency = context.currency(country.code, s)
         let floor: Double = country.shareCapitalMinimum + country.registrationFee
         let savings: Double = max(floor, currency.tidy(currency.scaledPrice(fy.startSavings)))
-        Ledger.move(&s, .me, savings, why: "Starting money")
+        Ledger.move(&s, savings, why: "Starting money")
         let bridge: Double = 1e9
-        Ledger.moveRaw(&s, .me, bridge)
+        Ledger.moveRaw(&s, bridge)
         guard let id = build(&s, data: data, context: context, tradeID: tradeID, cityID: city.id, size: size, name: name),
               let i = s.companyIndex(id) else { return false }
-        Ledger.moveRaw(&s, .me, -bridge)
+        Ledger.moveRaw(&s, -bridge)
         let keep: Double = savings * fy.startKeepShare
         let loan: Double = StartGrant.roundUp(max(0, keep - s.cash))
         let monthly: Double = OpeningLoan.open(&s, companyID: id, amount: loan)
@@ -100,7 +100,7 @@ enum LifeStories {
         var probe = s; probe.cash += Double(Int32.max)
         guard let est = CompanySetup.estimate(tradeID: "cafe", cityID: city.id, size: size, state: probe, data: data) else { return false }
         let put = currency.tidy(est.total * 1.3)
-        Ledger.move(&s, .me, put + savings + est.personalOutlay, why: "Inheritance: the family café and cash")
+        Ledger.move(&s, put + savings + est.personalOutlay, why: "Inheritance: the family café and cash")
         let last = country.lastNames.isEmpty ? "Family" : s.random.pick(country.lastNames)
         guard case .success(let id) = CompanySetup.create(&s, tradeID: "cafe", cityID: city.id, size: size, name: "\(last) Café", data: data, context: context) else { return false }
         _ = CompanySetup.quickSetupReport(&s, companyID: id, data: data, options: CompanySetup.SetupOptions(optionalEquipment: true))
@@ -138,7 +138,6 @@ public enum OpeningLoan {
         l.monthlyPayment = Loans.annuity(principal: amount, yearlyRate: s.economy.policyRate + margin, months: Double(months))
         s.loans.append(l)
         Payments.companyReceives(&s, companyID: companyID, amount: amount, category: nil, label: label, bookInPnL: false)
-        s.companies[i].addTransaction(week: s.week, amount: jsRound(amount), label: label)
         return l.monthlyPayment
     }
 
@@ -153,7 +152,6 @@ public enum StartGrant {
     static func pay(_ s: inout GameState, companyID: Int, amount: Double) {
         guard amount > 0, let i = s.companyIndex(companyID) else { return }
         Payments.companyReceives(&s, companyID: companyID, amount: amount, category: nil, label: label, bookInPnL: false)
-        s.companies[i].addTransaction(week: s.week, amount: jsRound(amount), label: label)
     }
 
     public static func amount(_ s: GameState) -> Double { s.rest[StateKey.startingStory]?["grant"].double ?? 0 }

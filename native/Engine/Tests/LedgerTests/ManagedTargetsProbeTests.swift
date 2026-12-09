@@ -18,7 +18,7 @@ final class ManagedTargetsProbeTests: XCTestCase {
                 var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: seed)
                 var id = 0
                 e.update { s, data, ctx in
-                    Ledger.move(&s, .me, 60_000_000_000, why: "Test funds")
+                    Ledger.move(&s, 60_000_000_000, why: "Test funds")
                     guard case .success(let i) = CompanySetup.create(&s, tradeID: trade, cityID: s.player.cityID, data: data, context: ctx) else { return }
                     id = i
                     let est = CompanySetup.estimate(tradeID: trade, cityID: s.player.cityID, size: 1, state: s, data: data)
@@ -32,10 +32,10 @@ final class ManagedTargetsProbeTests: XCTestCase {
                     e.nextDay()
                     for m in e.openDecisions where m.actionID.hasPrefix("pay29") || ManagerTargets.handlesAnswer(m.actionID) || ["prop", "mgrraise", "mgrpoach", "staffx"].contains(m.actionID) { e.answer(messageID: m.id, option: 0) }
                     if day % 7 == 0, let co = e.state.company(id), co.managerID != nil, ManagerTargets.current(co, week: e.state.week) != nil { weeksWithTargets += 1 }
-                    if let co = e.state.company(id), co.status.isLive, co.cash < -50_000 { e.update { s, _, _ in Payments.injectCash(&s, companyID: id, amount: -co.cash + 100_000) } }
+                    if let co = e.state.company(id), co.status.isLive, e.state.cash < -50_000 { let top = -e.state.cash + 100_000; e.update { s, _, _ in Payments.injectCash(&s, companyID: id, amount: top) } }
                 }
                 guard let co = e.state.company(id) else { continue }
-                let h = co.monthlyHistory.suffix(12)
+                let h = co.activityHistory.suffix(12)
                 t.rev += h.reduce(0) { $0 + $1.revenue }; t.profit += h.reduce(0) { $0 + $1.profit }
                 t.rating += Reviews.rating(co); t.aware += co.awareness; t.tw += weeksWithTargets; t.n += 1
             }

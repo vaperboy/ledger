@@ -13,7 +13,7 @@ final class TaxAtSourceTests: XCTestCase {
             Ledger.set(&s, to: 0)
             s.loans.removeAll()
             s.tax = PersonalTaxYear(raw: ["ytd": 0, "paid": 0, "wage": 0, "div": 0, "ytdDiv": 0, "withheld": 0, "gain": 0, "int": 0, "shield": 0])
-            Ledger.move(&s, .me, 500_000_000, why: "Test funds")
+            Ledger.move(&s, 500_000_000, why: "Test funds")
         }
         return e
     }
@@ -41,7 +41,7 @@ final class TaxAtSourceTests: XCTestCase {
         var e = try fresh(code)
         e.update { s, data, ctx in
             let c = ctx.homeCountry(s)
-            Ledger.move(&s, .me, c.wealthThreshold * 3, why: "Test funds")
+            Ledger.move(&s, c.wealthThreshold * 3, why: "Test funds")
             let months = Double(GameCalendar.monthIndex(week: s.week) % 12 + 1)
             let nw = Valuation.netWorth(s, trades: data.catalog).total
             let annual = PersonalFinance.breakdown(s, context: ctx, netWorth: nw, ownedCompanyValue: 0).wealthTax
@@ -87,16 +87,16 @@ final class TaxAtSourceTests: XCTestCase {
             let i = s.companyIndex(id)!
             s.companies[i].status = .open
             s.companies[i].payables["tax"] = 0
-            Ledger.moveRaw(&s, .company(id), 100_000_000)
+            Ledger.moveRaw(&s, 100_000_000, businessID: id)
             let rate = data.countries.resolve(s.companies[i].countryCode, orHome: s.homeCountryCode).corporateTax
-            var b = s.companies[i].books
+            var b = s.companies[i].activity
             b.month = ["rev": 3_000_000]
-            s.companies[i].books = b
-            let cash0 = s.companies[i].cash
+            s.companies[i].activity = b
+            let cash0 = s.cash
             MonthEnd.closeMonth(&s, companyIndex: i, data: data, context: ctx)
-            XCTAssertEqual(cash0 - s.companies[i].cash, 3_000_000 * rate, accuracy: 2, "the month's tax left the account in the month")
+            XCTAssertEqual(cash0 - s.cash, 3_000_000 * rate, accuracy: 2, "the month's tax left the account in the month")
             XCTAssertEqual(s.companies[i].payables["tax"] ?? 0, 0, accuracy: 1)
-            XCTAssertTrue(s.companies[i].transactions.contains { $0["l"].string == "Corporate tax" })
+            XCTAssertTrue(AccountingLedger.rows(s, businessID: s.companies[i].id).contains { $0.label == "Corporate tax" })
         }
     }
 }

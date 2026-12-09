@@ -10,7 +10,7 @@ import Finance
 final class AuditFixesTests: XCTestCase {
     private func cafe(seed: Int = 11) throws -> (GameEngine, Int) {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: seed)
-        e.update { s, _, _ in Ledger.move(&s, .me, 80_000_000, why: "Test funds") }
+        e.update { s, _, _ in Ledger.move(&s, 80_000_000, why: "Test funds") }
         guard case .success(let id) = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID) else { XCTFail("start"); throw CocoaError(.fileReadUnknown) }
         return (e, id)
     }
@@ -50,7 +50,7 @@ final class AuditFixesTests: XCTestCase {
         XCTAssertFalse(done("inbox"), "an expired decision is not an answered one")
         e.update { s, _, _ in let k = s.inbox.firstIndex { $0.id == mid }!; s.inbox[k].set("pick", 0); s.inbox[k].set("auto", 0) }
         claim("inbox")
-        e.update { s, _, _ in var c = s.companies[s.companyIndex(id)!]; c.monthlyHistory = [MonthRecord(monthIndex: 1, revenue: 10, profit: 5, cash: 10)]; s.companies[s.companyIndex(id)!] = c }
+        e.update { s, _, _ in var c = s.companies[s.companyIndex(id)!]; c.activityHistory = [ActivityMonth(monthIndex: 1, revenue: 10, profit: 5, retained: 0)]; s.companies[s.companyIndex(id)!] = c }
         claim("profit")
         e.update { s, _, _ in s.companies[s.companyIndex(id)!].set("asst", .object(["npc": 1])) }
         claim("mgr")
@@ -79,7 +79,7 @@ final class AuditFixesTests: XCTestCase {
         XCTAssertEqual(mx.payrollFactor(monthlyWage: med), mx.employerCostFactor, accuracy: 1e-9)
         XCTAssertLessThan(mx.payrollFactor(monthlyWage: med * 10), mx.employerCostFactor - 0.05, "capped contributions cost less on a high wage")
         var e = try GameEngine.newGame(countryCode: "MX", playerName: "T", seed: 5)
-        e.update { s, _, _ in Ledger.move(&s, .me, 900_000_000, why: "Test funds") }
+        e.update { s, _, _ in Ledger.move(&s, 900_000_000, why: "Test funds") }
         guard case .success(let id) = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID) else { return XCTFail("start") }
         hireOne(&e, id, wage: med * 10)
         let co = e.state.company(id)!
@@ -127,9 +127,9 @@ final class AuditFixesTests: XCTestCase {
             var cost = 0.0
             g.update { s, d, _ in
                 let i = s.companyIndex(id)!
-                let before = s.companies[i].books.total["oth"] ?? 0
+                let before = s.companies[i].activity.total["oth"] ?? 0
                 CompanyWeek.closedWeek(&s, i, d.catalog[s.companies[i].type]!, d)
-                cost = (s.companies[i].books.total["oth"] ?? 0) - before
+                cost = (s.companies[i].activity.total["oth"] ?? 0) - before
             }
             return cost
         }

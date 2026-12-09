@@ -169,8 +169,8 @@ public extension GameEngine {
         if kind == "biz" {
             guard let co = companyID.flatMap({ state.company($0) }) else { return .refused("That company is no longer trading.") }
             if documents.companyPapers == .none { return .refused("The bank needs the company's papers for a business loan.") }
-            if documents.companyPapers == .registration, co.monthlyHistory.count >= 3 {
-                return .refused("\(co.name) has been trading for \(co.monthlyHistory.count) months. The bank wants its accounts, not only the registration certificate.")
+            if documents.companyPapers == .registration, co.activityHistory.count >= 3 {
+                return .refused("\(co.name) has been trading for \(co.activityHistory.count) months. The bank wants its accounts, not only the registration certificate.")
             }
         }
         let quote = loanApplicationQuote(kind: kind, amount: amount, termMonths: termMonths, companyID: companyID)

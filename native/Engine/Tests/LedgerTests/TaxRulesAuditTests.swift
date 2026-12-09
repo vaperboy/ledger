@@ -44,7 +44,7 @@ final class TaxRulesAuditTests: XCTestCase {
                 let k = data.countries.resolve(code, orHome: code)
                 s.tax = PersonalTaxYear(raw: ["ytd": 0, "paid": 0, "wage": 0, "div": 0, "ytdDiv": 0, "withheld": 0, "gain": 0, "int": 0, "shield": 0])
                 s.tax.gains = 2_000_000; s.tax.interest = 100_000
-                Ledger.move(&s, .me, 100_000_000, why: "Test funds")
+                Ledger.move(&s, 100_000_000, why: "Test funds")
                 let before = s.cash
                 PersonalFinance.yearEnd(&s, context: ctx, netWorth: 0, ownedCompanyValue: 0)
                 XCTAssertEqual(before - (s.cash), 2_000_000 * k.capitalGainsTax + 100_000 * k.savingsInterestTax, accuracy: 3, code)
@@ -55,18 +55,18 @@ final class TaxRulesAuditTests: XCTestCase {
     func testUnpaidCorporateTaxIsArrearsDueAtOnceAtTheYearEnd() throws {
         for code in ["UK", "US", "JP"] {
             var e = try GameEngine.newGame(countryCode: code, playerName: "T", seed: 3)
-            e.update { s, _, _ in Ledger.move(&s, .me, 900_000_000, why: "Test funds") }
+            e.update { s, _, _ in Ledger.move(&s, 900_000_000, why: "Test funds") }
             guard case .success(let id) = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID) else { XCTFail(code); continue }
             e.update { s, data, ctx in
                 let i = s.companyIndex(id)!
                 s.companies[i].status = .open
                 s.companies[i].payables["tax"] = 1000
-                let cash0 = s.companies[i].cash
+                let cash0 = s.cash
                 MonthEnd.closeYear(&s, data: data, context: ctx)
                 XCTAssertEqual(s.companies[i].taxDueWeek, s.week, code)
                 XCTAssertEqual(s.companies[i].payables["tax"] ?? 0, 0, accuracy: 0.5, code)
                 XCTAssertFalse(s.companies[i].taxDue, code)
-                XCTAssertEqual(cash0 - s.companies[i].cash, 1000, accuracy: 1, code)
+                XCTAssertEqual(cash0 - s.cash, 1000, accuracy: 1, code)
             }
         }
     }
@@ -85,7 +85,7 @@ final class TaxRulesAuditTests: XCTestCase {
         XCTAssertEqual(no.lossYears, 0)
 
         var e = try GameEngine.newGame(countryCode: "US", playerName: "T", seed: 4)
-        e.update { s, _, _ in Ledger.move(&s, .me, 900_000_000, why: "Test funds") }
+        e.update { s, _, _ in Ledger.move(&s, 900_000_000, why: "Test funds") }
         guard case .success(let id) = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID) else { return XCTFail("cafe") }
         e.update { s, data, ctx in
             let i = s.companyIndex(id)!
@@ -93,7 +93,7 @@ final class TaxRulesAuditTests: XCTestCase {
             s.companies[i].lossCarryForward = 100_000_000
             s.companies[i].payables["tax"] = 0
             for _ in 0..<12 {
-                var bk = s.companies[i].books; bk.month = ["rev": 20_000_000.0 / 12]; s.companies[i].books = bk
+                var bk = s.companies[i].activity; bk.month = ["rev": 20_000_000.0 / 12]; s.companies[i].activity = bk
                 MonthEnd.closeMonth(&s, companyIndex: i, data: data, context: ctx)
             }
             let rate = data.countries.resolve("US", orHome: "US").corporateTax
@@ -142,7 +142,7 @@ final class TaxRulesAuditTests: XCTestCase {
     func testSickWeekCostsWhatTheLawSaysInThePayroll() throws {
         for code in ["UK", "DE", "FR", "US", "JP", "SE"] {
             var e = try GameEngine.newGame(countryCode: code, playerName: "T", seed: 6)
-            e.update { s, _, _ in Ledger.move(&s, .me, 900_000_000, why: "Test funds") }
+            e.update { s, _, _ in Ledger.move(&s, 900_000_000, why: "Test funds") }
             guard case .success(let id) = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID) else { XCTFail(code); continue }
             e.update { s, data, _ in
                 let i = s.companyIndex(id)!

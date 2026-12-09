@@ -121,7 +121,8 @@ public enum SupplyCatalogue {
             let a = jsRound(invoiced)
             var c = s.companies[i]
             c.addPayable("other", a)
-            var b = c.books; b.add("oth", a); c.books = b
+            var b = c.activity; b.add("oth", a); c.activity = b
+            s.books.add("oth", a)
             var f30 = c.value("f30"); f30["oth"] = .number(f30["oth"].double + a); c.set("f30", f30)
             s.companies[i] = c
         }

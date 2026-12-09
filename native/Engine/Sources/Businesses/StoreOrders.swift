@@ -233,7 +233,7 @@ public enum StoreOrders {
     public static func place(_ s: inout GameState, companyID: Int, lines: [Line], delivery: Delivery, receiptCompanyID: Int, data: GameData) -> PlaceOutcome {
         guard let q = quote(s, companyID: companyID, lines: lines, delivery: delivery, data: data),
               let i = s.companyIndex(companyID), s.companyIndex(receiptCompanyID) != nil else { return .notPossible }
-        let cash = s.companies[i].cash
+        let cash = s.cash
         if cash < q.chargeNow { return .notEnoughCash(missing: q.chargeNow - cash) }
         let storeName = s.companies[i].name
         let id = s.makeID()

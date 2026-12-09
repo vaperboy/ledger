@@ -112,7 +112,7 @@ public enum PlayerSupply {
         if bySupplier {
             Payments.companyReceives(&s, companyID: buyer, amount: fee, category: "oth", label: "Fee from \(c.base.supplierName) for ending the supply")
         } else {
-            if co.cash < fee { return "Not enough cash for the cancellation fee." }
+            if s.cash < fee { return "Not enough cash for the cancellation fee." }
             Payments.companyPays(&s, companyID: buyer, amount: fee, category: "oth", label: "Fee to \(c.base.supplierName) for ending the supply")
         }
         end(&s, buyer: buyer, line: line)

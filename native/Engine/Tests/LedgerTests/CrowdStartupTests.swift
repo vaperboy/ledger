@@ -15,7 +15,7 @@ final class CrowdStartupTests: XCTestCase {
     }
     private func game(seed: Int = 5) throws -> GameEngine {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: seed)
-        e.update { s, _, _ in Ledger.move(&s, .me, 5_000_000_000, why: "Test funds") }
+        e.update { s, _, _ in Ledger.move(&s, 5_000_000_000, why: "Test funds") }
         return e
     }
     private func checkOK(_ r: R.InvestResult, file: StaticString = #filePath, line: UInt = #line) -> R.Quote? {
@@ -148,13 +148,13 @@ final class CrowdStartupTests: XCTestCase {
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty, "\(Ledger.gaps(e.state))")
         st.investments.append(.init(id: "m", investorID: "mock", linkKey: "mock", stage: 0, amount: 100_000, percent: R.percent(for: 100_000, plan: st.plan, stage: 0), day: 3))
         let cid = try XCTUnwrap(st.companyID)
-        let before = try XCTUnwrap(e.state.company(cid)).cash
+        let before = try e.state.cash
         var released = 0.0
         let value0 = Startups.founded(e.state, id: cid)?.valuation ?? 0
         e.update { s, _, _ in released = CrowdStartups.reachMilestone(&s, startup: &st, today: 40) }
         XCTAssertEqual(released, 100_000)
         XCTAssertEqual((Startups.founded(e.state, id: cid)?.valuation ?? 0) - value0, 100_000, accuracy: 1, "the valuation follows the released money at once")
-        XCTAssertEqual(try XCTUnwrap(e.state.company(cid)).cash - before, 100_000, accuracy: 1)
+        XCTAssertEqual(try e.state.cash - before, 100_000, accuracy: 1)
         XCTAssertLessThan(try XCTUnwrap(e.state.company(cid)).ownership, 100)
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty, "\(Ledger.gaps(e.state))")
         var refused = false

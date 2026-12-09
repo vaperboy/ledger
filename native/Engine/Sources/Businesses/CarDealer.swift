@@ -212,9 +212,10 @@ public enum CarDealer {
         dd["orders"] = .array(orders)
         co.set(CompanyKey.carDealer, dd)
         let hold = co.inventory * holding
-        var books = co.books
+        var books = co.activity
         books.add("cogs", hold)
-        co.books = books
+        s.books.add("cogs", hold)
+        co.activity = books
         co.addPayable("other", hold)
         s.companies[i] = co
         DealerAddons.weekly(&s, companyIndex: i, data: data)
@@ -232,9 +233,9 @@ public enum CarDealer {
         var k = 0
         while k < orders.count {
             let o = orders[k]
-            if o["due"].int <= s.week, s.companies[i].cash >= o["cost"].double {
+            if o["due"].int <= s.week, s.cash >= o["cost"].double {
                 AccountingLedger.note(category: "cogs", label: "New car delivered: \(o["name"].string)")
-                Ledger.moveRaw(&s, .company(id), -o["cost"].double)
+                Ledger.moveRaw(&s, -o["cost"].double, businessID: id)
                 s.companies[i].inventory += o["cost"].double
                 var car: [String: JSONValue] = ["id": o["id"], "b": o["b"], "m": o["m"], "name": o["name"], "list": o["list"], "cost": o["cost"], "wk": .number(Double(s.week)), "fair": o["list"]]
                 if o["res"].bool { car["rsv"] = .bool(true) }
@@ -258,7 +259,7 @@ public enum CarDealer {
             let cur = s.companies[i]
             guard spacesFree(cur, bd) > 0 else { return }
             let pick = menu[min(menu.count - 1, Int(rnd.next() * Double(menu.count)))]
-            guard cur.cash > pick.cost * 2 else { return }
+            guard s.cash > pick.cost * 2 else { return }
             placeOrder(&s, i, pick)
         }
     }

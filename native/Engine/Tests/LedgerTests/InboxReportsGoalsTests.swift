@@ -12,7 +12,7 @@ final class InboxReportsGoalsTests: XCTestCase {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: seed)
         var id = 0
         e.update { s, data, ctx in
-            Ledger.move(&s, .me, 80_000_000, why: "Test funds")
+            Ledger.move(&s, 80_000_000, why: "Test funds")
             if case .success(let i) = CompanySetup.create(&s, tradeID: "cafe", cityID: s.player.cityID, data: data, context: ctx) { id = i }
             let est = CompanySetup.estimate(tradeID: "cafe", cityID: s.player.cityID, size: 1, state: s, data: data)
             Payments.injectCash(&s, companyID: id, amount: (est?.total ?? 1_000_000) * 1.6 + 3_000_000)
@@ -222,7 +222,7 @@ final class InboxReportsGoalsTests: XCTestCase {
     func testFinishedLadderGoalIsCelebratedOnceAndItsRewardWaitsForTheClaim() throws {
         var (e, id) = try cafeGame(weeks: 0)
         let cur = e.homeCurrency
-        e.update { s, _, _ in var c = s.companies[s.companyIndex(id)!]; c.monthlyHistory = [MonthRecord(monthIndex: 1, revenue: 10, profit: 5, cash: 10)]; s.companies[s.companyIndex(id)!] = c }
+        e.update { s, _, _ in var c = s.companies[s.companyIndex(id)!]; c.activityHistory = [ActivityMonth(monthIndex: 1, revenue: 10, profit: 5, retained: 0)]; s.companies[s.companyIndex(id)!] = c }
         let cash = e.state.cash
         let credit = e.state.credit
         e.update { s, _, _ in
@@ -268,7 +268,7 @@ final class InboxReportsGoalsTests: XCTestCase {
 
     func payablesAndCash(_ e: GameEngine, _ id: Int) -> (cash: Double, wages: Double, legal: Double) {
         let co = e.state.company(id)!
-        return (co.cash, co.payables["wages"] ?? 0, co.payables["legal"] ?? 0)
+        return (e.state.cash, co.payables["wages"] ?? 0, co.payables["legal"] ?? 0)
     }
 
     func testLostCaseWithEnoughCashIsPaidAtOnce() throws {

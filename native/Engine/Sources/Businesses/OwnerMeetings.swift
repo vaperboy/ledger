@@ -114,14 +114,14 @@ public enum OwnerMeetings {
     }
     static func facts(_ s: GameState, _ co: Company, data: GameData) -> Facts {
         var f = Facts(cur: World(state: s, data: data).currency(co))
-        let h = co.monthlyHistory
+        let h = co.activityHistory
         f.rev = h.last?.revenue ?? 0; f.profit = h.last?.profit ?? 0
         let last3 = h.suffix(3)
         f.p3 = last3.reduce(0) { $0 + $1.profit }; f.r3 = last3.reduce(0) { $0 + $1.revenue }
         f.avgProfit = last3.isEmpty ? 0 : f.p3 / Double(last3.count)
         if h.count >= 6 { f.prevP3 = h.dropLast(3).suffix(3).reduce(0) { $0 + $1.profit } }
         f.util = co.lastWeek.utilization
-        f.cash = co.cash
+        f.cash = s.cash
         f.debt = s.loans.filter { $0.companyID == co.id }.reduce(0) { $0 + $1.balance }
         f.mood = ManagerModel.mood(co)
         f.awareness = co.awareness

@@ -53,7 +53,7 @@ struct SetupChecklistSummary: ScreenSummary {
                 } else if it.id.hasPrefix("eq:") {
                     action = .buy(equipmentID: String(it.id.dropFirst(3)))
                 } else if it.id == "stockcash" {
-                    let gap: Double = max(0, it.cost - (co?.cash ?? 0))
+                    let gap: Double = max(0, it.cost - e.state.cash)
                     action = .loan(amount: gap > 0 ? (gap / 100).rounded(.up) * 100 : 0)
                 }
             }

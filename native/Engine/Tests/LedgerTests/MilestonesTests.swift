@@ -9,7 +9,7 @@ final class MilestonesTests: XCTestCase {
     private func game(_ seed: Int = 5) throws -> GameEngine { try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: seed) }
     private func give(_ e: inout GameEngine, _ amount: Double) {
         let a = e.homeCurrency.scaledPrice(amount)
-        e.update { s, _, _ in Ledger.move(&s, .me, a, why: "Test funds") }
+        e.update { s, _, _ in Ledger.move(&s, a, why: "Test funds") }
     }
     private func week(_ e: inout GameEngine) { for _ in 0..<7 { _ = e.nextDay() } }
     private func milestoneTitles(_ e: GameEngine) -> [Celebration] { e.pendingCelebrations.filter { $0.title.hasPrefix("Net worth passed") } }

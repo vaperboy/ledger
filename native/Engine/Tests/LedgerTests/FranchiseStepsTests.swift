@@ -35,7 +35,7 @@ final class FranchiseStepsTests: XCTestCase {
         XCTAssertEqual(states(e, closed)[0], .blocked)
         XCTAssertEqual(states(e, closed)[3], .blocked)
         let b = try openBrand(e)
-        e.update { s, _, _ in Ledger.move(&s, .me, -s.cash, why: "Spent") }
+        e.update { s, _, _ in Ledger.move(&s, -s.cash, why: "Spent") }
         let fee = try XCTUnwrap(e.franchiseeSteps(b).first { $0.key == "fee" })
         XCTAssertEqual(fee.state, .current)
         XCTAssertTrue(fee.detail.contains("short"))
@@ -43,7 +43,7 @@ final class FranchiseStepsTests: XCTestCase {
 
     func testBuyoutDoesNotBlowUpEarlyInGameWeekModuloFiftyTwo() throws {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 3)
-        e.update { s, _, _ in Ledger.move(&s, .me, 50_000_000, why: "Test funds") }
+        e.update { s, _, _ in Ledger.move(&s, 50_000_000, why: "Test funds") }
         guard case .success(let id) = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID) else { throw SetupFailure("no company") }
         func price(week: Int) -> Double {
             var out = 0.0
@@ -52,9 +52,9 @@ final class FranchiseStepsTests: XCTestCase {
                 s.week = week
                 s.companies[i].openedWeek = 0
                 s.companies[i].set("franchise", .object(["end": .number(Double(week + 156)), "roy": 0.06, "mkt": 0.02, "fee": 100_000, "owed": 0]))
-                var b = s.companies[i].books
+                var b = s.companies[i].activity
                 b.year["rev"] = 10_000 * Double(GameCalendar.weeksIntoYear(week: week))
-                s.companies[i].books = b
+                s.companies[i].activity = b
                 out = Franchising.buyout(s.companies[i], week: week)
             }
             return out

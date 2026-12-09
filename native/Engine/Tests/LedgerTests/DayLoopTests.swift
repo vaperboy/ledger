@@ -10,7 +10,7 @@ final class DayLoopTests: XCTestCase {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: seed)
         var ids: [Int] = []
         e.update { s, data, ctx in
-            Ledger.move(&s, .me, 500_000_000, why: "Test funds")
+            Ledger.move(&s, 500_000_000, why: "Test funds")
             for n in 0..<companies {
                 guard case .success(let id) = CompanySetup.create(&s, tradeID: trade, cityID: s.player.cityID, data: data, context: ctx) else { continue }
                 ids.append(id)

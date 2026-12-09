@@ -11,7 +11,7 @@ final class JointVentureRemoteTests: XCTestCase {
 
     private func makeCompany(seed: Int) throws -> (engine: GameEngine, id: Int) {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: seed)
-        e.update { s, _, _ in Ledger.move(&s, .me, 300_000_000, why: "Test funds") }
+        e.update { s, _, _ in Ledger.move(&s, 300_000_000, why: "Test funds") }
         guard case .success(let id) = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID) else { throw SetupFailure("could not start a company") }
         e.update { s, _, _ in if let i = s.companyIndex(id) { s.companies[i].status = .open } }
         return (e, id)
@@ -26,13 +26,13 @@ final class JointVentureRemoteTests: XCTestCase {
 
     func testARealPartnerJoinsOnceAndThePriceGoesToTheCompany() throws {
         var (e, id) = try makeCompany(seed: 801)
-        let before = try XCTUnwrap(e.state.company(id)).cash
+        let before = try e.state.cash
         let price = e.jvFairPrice(companyID: id, pct: 20)
         XCTAssertNil(e.jvRemoteJoin(companyID: id, playerID: friend.id, name: friend.name, pct: 20, price: price))
-        let after = try XCTUnwrap(e.state.company(id)).cash
+        let after = try e.state.cash
         XCTAssertGreaterThan(after, before, "the partner's price is in the company")
         XCTAssertNil(e.jvRemoteJoin(companyID: id, playerID: friend.id, name: friend.name, pct: 20, price: price), "a second report of the same join changes nothing")
-        XCTAssertEqual(try XCTUnwrap(e.state.company(id)).cash, after)
+        XCTAssertEqual(try e.state.cash, after)
         XCTAssertEqual(e.jvStakes(companyID: id).count, 2)
         XCTAssertTrue(e.jvIsRemote(companyID: id))
         XCTAssertEqual(e.jointVenture(companyID: id)?.members.last?.mock, false)
@@ -196,7 +196,7 @@ final class JointVentureRemoteTests: XCTestCase {
         var (e, id) = try withRealPartner(seed: 810)
         let cur = e.homeCurrencyCode
         let cash = e.state.cash
-        let company = try XCTUnwrap(e.state.company(id)).cash
+        let company = try e.state.cash
         let meta: JSONValue = .object(["ventureID": "ven-1", "companyKey": .string("own.\(id)")])
         let rows = [
             OnlineSettlement(id: "c1", amount: 90_000, currency: cur, kind: "venture_capital", label: "New partner in Cafe", companyKey: "own.\(id)", meta: meta),
@@ -205,7 +205,7 @@ final class JointVentureRemoteTests: XCTestCase {
         ]
         XCTAssertEqual(e.bookOnlineSettlements(rows).count, 3)
         XCTAssertEqual(e.state.cash, cash, "the board itself books these when it follows the server")
-        XCTAssertEqual(try XCTUnwrap(e.state.company(id)).cash, company)
+        XCTAssertEqual(try e.state.cash, company)
     }
 
     func testAPartnerHearsWhatTheBoardDecided() throws {

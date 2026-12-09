@@ -69,7 +69,7 @@ public enum HierarchyHiring {
 
     static func recentProfit(_ list: [Company]) -> Double {
         list.reduce(0) { acc, c in
-            let h = c.monthlyHistory.suffix(3)
+            let h = c.activityHistory.suffix(3)
             return acc + (h.count == 3 ? h.reduce(0) { $0 + $1.profit } / 3 : 0)
         }
     }
@@ -181,7 +181,7 @@ public enum HierarchyHiring {
             return
         }
         if case .storeManager(let id) = post, let co = s.company(id) {
-            if co.cash < wage * 3 {
+            if s.cash < wage * 3 {
                 s.note("\(boss.name) (\(boss.title.lowercased())) put off hiring a \(d.what): \(co.name) cannot yet pay a manager.", tone: "n", companyID: d.companyID)
                 return
             }

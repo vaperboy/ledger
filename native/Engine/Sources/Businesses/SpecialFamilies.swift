@@ -31,7 +31,7 @@ public enum SpecialFamilies {
         }
         if bd.id == "salmon" {
             let need = SalmonModel.firstStockingCash(bd)
-            return [OpeningChecklist.Item(id: "cash", title: "Cash for first smolt stocking (about \(w.currency(co).short(jsRound(need))))", isDone: co.cash > need, detail: "")]
+            return [OpeningChecklist.Item(id: "cash", title: "Cash for first smolt stocking (about \(w.currency(co).short(jsRound(need))))", isDone: w.state.cash > need, detail: "")]
         }
         return []
     }
@@ -72,13 +72,12 @@ public enum SpecialFamilies {
         co.priceLevel = 0; co.ownerHours = 0; co.reputation = 45; co.quality = 45; co.ownerSkill = 40
         co.set("bid", 1); co.set(CompanyKey.premises, .null); co.set("recv", .array([]))
         co.set("pay", .object(["wages": 0, "other": 0, "tax": 0, "rent": 0])); co.inventory = 0
-        co.books = Books(); co.set("hist", .array([])); co.set(CompanyKey.modifiers, .array([])); co.set(CompanyKey.transactions, .array([]))
+        co.activity = ActivityFigures(); co.set(CompanyKey.modifiers, .array([]));
         co.set(CompanyKey.insurance, .object([:])); co.set(CompanyKey.flags, .object([:])); co.set(CompanyKey.tradeModel, .object([:]))
         co.set("lossCarry", 0); co.set("capital", 0); co.set("inj", 0)
         co.set("unitsW", 0); co.set("mgrQ", 0); co.set("eqc", 1); co.set("books", 0.5); co.set("group", 0)
         _ = bd
         s.companies.append(co)
-        s.mirrorCash()
         return co.id
     }
 }

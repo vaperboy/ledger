@@ -9,7 +9,7 @@ import Simulation
 final class StaffExpensesTests: XCTestCase {
     private func shop(seed: Int = 5, trade: String = "cafe") throws -> (GameEngine, Int) {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: seed)
-        e.update { s, _, _ in Ledger.move(&s, .me, 80_000_000, why: "Test funds") }
+        e.update { s, _, _ in Ledger.move(&s, 80_000_000, why: "Test funds") }
         guard case .success(let id) = e.startCompany(tradeID: trade, cityID: e.state.player.cityID) else { throw SetupFailure("no company") }
         var days = 0
         while e.state.company(id)?.status != .open, days < 60 * 7 { e.nextDay(); days += 1 }
@@ -49,11 +49,11 @@ final class StaffExpensesTests: XCTestCase {
         _ = e.contractPropose(companyID: id, personID: waiter, proposal: .init(.benefits, amount: 1, choice: "exp:uniform"))
         let co0 = e.state.company(id)!
         let cur = World(state: e.state, data: e.data).currency(co0)
-        let oth0 = co0.books.week["oth"] ?? 0, wages0 = co0.books.week["wages"] ?? 0
+        let oth0 = co0.activity.week["oth"] ?? 0, wages0 = co0.activity.week["wages"] ?? 0
         e.update { s, d, _ in StaffExpenses.weekly(&s, data: d) }
         let co = e.state.company(id)!
-        XCTAssertEqual((co.books.week["oth"] ?? 0) - oth0, cur.scaledPrice(300) * 12 / 52, accuracy: 1)
-        XCTAssertEqual(co.books.week["wages"] ?? 0, wages0, accuracy: 1e-9, "no wages, no employer charge: neutral without country data")
+        XCTAssertEqual((co.activity.week["oth"] ?? 0) - oth0, cur.scaledPrice(300) * 12 / 52, accuracy: 1)
+        XCTAssertEqual(co.activity.week["wages"] ?? 0, wages0, accuracy: 1e-9, "no wages, no employer charge: neutral without country data")
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
     }
 

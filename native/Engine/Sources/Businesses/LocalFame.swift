@@ -67,7 +67,7 @@ public enum LocalFame {
         for id in known.sorted() {
             let old = book[id].double
             let here = cities[id] ?? []
-            let fined = here.filter { ($0.books.week["fine"] ?? 0) > 0 }.count
+            let fined = here.filter { ($0.activity.week["fine"] ?? 0) > 0 }.count
             let goal = here.isEmpty ? 0 : target(reputations: here.map { $0.reputation }, fined: fined)
             let new = step(old, toward: goal)
             if new == 0 && book[id].isNull { continue }

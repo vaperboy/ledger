@@ -101,7 +101,7 @@ public extension GameEngine {
             if decisions, let key = boardKey(companyID: c.id) { waiting = boardOpenDecisions(key: key) }
             var action = StructureNode.Action.open
             if waiting > 0 { action = .decide(waiting) }
-            else if hl == .struggling { action = .fix(capacityToFix(c) ?? (c.cash < 0 ? "The account is overdrawn." : "Cash is running out.")) }
+            else if hl == .struggling { action = .fix(capacityToFix(c) ?? (state.cash < 0 ? "The account is overdrawn." : "Cash is running out.")) }
             else if c.status == .open, kind != .branch, line?.runner == nil, line?.above.isEmpty ?? true { action = .appointManager }
             return StructureNode(id: id, kind: kind, parentID: parent, companyID: c.id, name: c.name, roleLabel: role,
                                  ownerYouPercent: owner.youPercent,

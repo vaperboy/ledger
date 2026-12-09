@@ -18,8 +18,7 @@ public enum CreditorPressure {
         guard wealth >= startWealth, !paysOut(s) else { return }
         if s.credit > floor { s.credit = max(floor, s.credit - 0.08 * wealth * FairRules.threatScale) }
         guard s.week % 4 == 0, s.credit < askBelow, s.week - (s.rest["credAt"]?.int ?? -askEveryWeeks) >= askEveryWeeks else { return }
-        let rich = s.companies.indices.filter { s.companies[$0].status == .open && s.companies[$0].cash > 0 }
-            .max { s.companies[$0].cash < s.companies[$1].cash }
+        let rich = s.companies.indices.first { s.companies[$0].status == .open && s.cash > 0 }
         guard let i = rich else { return }
         let co = s.companies[i]
         Shareholders.setPolicy(&s, companyID: co.id, policy: "low")

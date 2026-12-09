@@ -8,7 +8,7 @@ import Businesses
 final class FinancialEngineFixesTests: XCTestCase {
     private func cafe(seed: Int = 7) throws -> (GameEngine, Int) {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: seed)
-        e.update { s, _, _ in Ledger.move(&s, .me, 500_000_000, why: "Test funds") }
+        e.update { s, _, _ in Ledger.move(&s, 500_000_000, why: "Test funds") }
         guard case .success(let id) = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID) else {
             XCTFail("cafe could not be started"); throw SetupFailure("no cafe")
         }
@@ -20,15 +20,15 @@ final class FinancialEngineFixesTests: XCTestCase {
         e.update { s, _, _ in
             let i = s.companyIndex(id)!
             s.companies[i].set("eq", .object(["oven": .object(["n": .number(1), "bv": .number(10_000), "cost": .number(20_000)])]))
-            var b = s.companies[i].books; b.year = [:]; b.month = [:]; s.companies[i].books = b
+            var b = s.companies[i].activity; b.year = [:]; b.month = [:]; s.companies[i].activity = b
         }
-        let cash0 = e.state.company(id)!.cash
+        let cash0 = e.state.cash
         var got = 0.0
         e.update { s, _, _ in got = EquipmentMarket.sellAll(&s, companyID: id, equipmentID: "oven") }
         XCTAssertEqual(got, 7_000, accuracy: 1)
         let co = try XCTUnwrap(e.state.company(id))
-        XCTAssertEqual(co.cash - cash0, 7_000, accuracy: 1)
-        XCTAssertEqual(co.books.year["loss"] ?? 0, 3_000, accuracy: 1, "book value 10000 sold for 7000")
+        XCTAssertEqual(e.state.cash - cash0, 7_000, accuracy: 1)
+        XCTAssertEqual(co.activity.year["loss"] ?? 0, 3_000, accuracy: 1, "book value 10000 sold for 7000")
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
     }
 
@@ -52,19 +52,19 @@ final class FinancialEngineFixesTests: XCTestCase {
         var room = 0.0
         e.update { s, _, ctx in
             let i = s.companyIndex(id)!
-            Ledger.moveRaw(&s, .company(id), -s.companies[i].cash)
-            var b = s.companies[i].books
+            Ledger.moveRaw(&s, -s.cash, businessID: id)
+            var b = s.companies[i].activity
             b.month = [:]; b.year = [:]
             b.add("rev", 10_000_000); b.add("cogs", 2_000_000); b.add("wages", 1_000_000)
-            s.companies[i].books = b
+            s.companies[i].activity = b
             s.companies[i].receivables = [Receivable(amount: 9_000_000, dueWeek: s.week + 6, willDefault: false)]
             s.companies[i].payables = ["wages": 1e12, "other": 1e12, "rent": 1e12]
             room = ctx.overdraftRoom(s.companies[i], s)
         }
         let before = try XCTUnwrap(e.state.company(id))
-        XCTAssertGreaterThan(Books.profit(before.books.month), 0, "profitable on paper")
+        XCTAssertGreaterThan(PeriodTotals.profit(before.activity.month), 0, "profitable on paper")
         XCTAssertGreaterThan(before.receivables.reduce(0) { $0 + $1.amount }, 0)
-        XCTAssertEqual(before.cash, 0, accuracy: 1)
+        XCTAssertEqual(e.state.cash, 0, accuracy: 1)
 
         e.update { s, data, ctx in
             let i = s.companyIndex(id)!
@@ -75,8 +75,8 @@ final class FinancialEngineFixesTests: XCTestCase {
         }
         let after = try XCTUnwrap(e.state.company(id))
         let t = Payday.dayNumber(week: e.state.week, day: e.state.day)
-        XCTAssertGreaterThanOrEqual(after.cash, -room - 1, "never beyond the overdraft room")
-        XCTAssertLessThan(after.cash, 0, "the account is overdrawn although the month was profitable")
+        XCTAssertGreaterThanOrEqual(e.state.cash, -room - 1, "never beyond the overdraft room")
+        XCTAssertLessThan(e.state.cash, 0, "the account is overdrawn although the month was profitable")
         XCTAssertNotNil(Payday.config(after, today: t).lateSince, "wages are late")
         XCTAssertGreaterThan(after.wageShortfall, 0)
         XCTAssertGreaterThan(after.payables["wages"] ?? 0, 0, "wages are still owed")

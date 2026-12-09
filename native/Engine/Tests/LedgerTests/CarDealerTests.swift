@@ -9,7 +9,7 @@ import Businesses
 final class CarDealerTests: XCTestCase {
     private func game(seed: Int = 7, country: String = "UK", cash: Double = 900_000_000) throws -> (GameEngine, Int) {
         var e = try GameEngine.newGame(countryCode: country, playerName: "Tester", seed: seed)
-        e.update { s, _, _ in Ledger.move(&s, .me, 2_000_000_000, why: "Test funds") }
+        e.update { s, _, _ in Ledger.move(&s, 2_000_000_000, why: "Test funds") }
         guard case .success(let id) = e.startCompany(tradeID: "cardealer", cityID: e.state.player.cityID) else { throw SetupFailure("no company") }
         _ = e.quickSetup(companyID: id)
         _ = e.openCompany(companyID: id)
@@ -44,9 +44,9 @@ final class CarDealerTests: XCTestCase {
         XCTAssertGreaterThan(offers.count, 10)
         let o = offers[3]
         XCTAssertEqual(o.cost, (o.listPrice * (1 - CarBrands.distributorMargin)).rounded(), accuracy: 1)
-        let cash0 = e.state.company(id)!.cash
+        let cash0 = e.state.cash
         XCTAssertEqual(e.carDealerOrder(companyID: id, brandID: o.brandID, modelID: o.modelID), .applied)
-        XCTAssertEqual(e.state.company(id)!.cash, cash0, accuracy: 0.01, "paid on delivery, not on order")
+        XCTAssertEqual(e.state.cash, cash0, accuracy: 0.01, "paid on delivery, not on order")
         XCTAssertEqual(e.carDealerRows(companyID: id).first?.status, .onOrder)
         weeks(&e, 5)
         let rows = e.carDealerRows(companyID: id)
@@ -158,9 +158,9 @@ final class CarDealerTests: XCTestCase {
         var (e, id) = try game()
         signed(&e, id)
         let a = e.carBrandContract(companyID: id)!
-        let cash = e.state.company(id)!.cash
+        let cash = e.state.cash
         XCTAssertEqual(e.carBrandLeave(companyID: id), .applied)
-        XCTAssertEqual(e.state.company(id)!.cash, cash - a.exitPenalty, accuracy: 1)
+        XCTAssertEqual(e.state.cash, cash - a.exitPenalty, accuracy: 1)
         XCTAssertNil(e.carBrandContract(companyID: id))
         signed(&e, id)
         e.update { s, d, _ in
@@ -215,10 +215,10 @@ final class CarDealerTests: XCTestCase {
         weeks(&e, 20)
         let co = e.state.company(id)!
         let d0 = e.data
-        XCTAssertTrue(co.value("cd")["cars"].array.count + co.value("cd")["orders"].array.count > 0 || co.books.total["rev"] ?? 0 > 0, "the buyer ordered cars")
+        XCTAssertTrue(co.value("cd")["cars"].array.count + co.value("cd")["orders"].array.count > 0 || co.activity.total["rev"] ?? 0 > 0, "the buyer ordered cars")
         XCTAssertLessThanOrEqual(CarDealer.carsInShowroom(co) + CarDealer.carsOnOrder(co), CarDealer.spaces(co, d0.catalog["cardealer"]!))
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty, "\(Ledger.gaps(e.state))")
-        print("CARDEALER 20 weeks: revenue \(co.books.total["rev"] ?? 0) cogs \(co.books.total["cogs"] ?? 0) stock \(CarDealer.carsInShowroom(co)) orders \(CarDealer.carsOnOrder(co)) cash \(co.cash)")
+        print("CARDEALER 20 weeks: revenue \(co.activity.total["rev"] ?? 0) cogs \(co.activity.total["cogs"] ?? 0) stock \(CarDealer.carsInShowroom(co)) orders \(CarDealer.carsOnOrder(co)) cash \(e.state.cash)")
     }
 
     func testSpacesLimitOrders() throws {

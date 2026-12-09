@@ -13,7 +13,7 @@ private extension GameEngine {
 final class IntegrationBalanceTests: XCTestCase {
     func engine(_ trade: String = "bakery", weeks: Int = 3, seed: Int = 7) throws -> (GameEngine, Int) {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: seed)
-        e.update { s, _, _ in Ledger.move(&s, .me, 200_000_000, why: "Test funds") }
+        e.update { s, _, _ in Ledger.move(&s, 200_000_000, why: "Test funds") }
         guard case .success(let id) = e.startCompany(tradeID: trade, cityID: e.state.player.cityID, quickSetup: false) else { throw SetupFailure("could not start") }
         e.update { s, d, _ in _ = CompanySetup.quickSetupReport(&s, companyID: id, data: d, options: CompanySetup.SetupOptions(optionalEquipment: true)) }
         for _ in 0..<weeks { e.week() }
@@ -26,7 +26,7 @@ final class IntegrationBalanceTests: XCTestCase {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 777)
         var id = 0
         e.update { s, data, ctx in
-            Ledger.move(&s, .me, 400_000_000, why: "Test funds")
+            Ledger.move(&s, 400_000_000, why: "Test funds")
             if case .success(let i) = CompanySetup.create(&s, tradeID: "cafe", cityID: s.player.cityID, data: data, context: ctx) { id = i }
             let est = CompanySetup.estimate(tradeID: "cafe", cityID: s.player.cityID, size: 1, state: s, data: data)
             _ = Payments.injectCash(&s, companyID: id, amount: (est?.total ?? 1_000_000) * 1.6 + 3_000_000)
@@ -198,9 +198,9 @@ final class IntegrationBalanceTests: XCTestCase {
         XCTAssertEqual(Set(opts.map { $0.id }), ["forecast", "rivals", "benchmark", "product"])
         XCTAssertTrue(opts.allSatisfy { $0.cost > 0 && $0.weeks >= 1 })
         let forecast = try XCTUnwrap(opts.first { $0.id == "forecast" })
-        let cash = e.state.company(id)!.cash
+        let cash = e.state.cash
         XCTAssertEqual(e.buyResearch(companyID: id, optionID: "forecast"), .applied)
-        XCTAssertEqual(e.state.company(id)!.cash, cash - forecast.cost, accuracy: 0.5)
+        XCTAssertEqual(e.state.cash, cash - forecast.cost, accuracy: 0.5)
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
         if case .refused = e.buyResearch(companyID: id, optionID: "forecast") {} else { XCTFail("already on its way") }
         if case .refused = e.buyResearch(companyID: id, optionID: "nope") {} else { XCTFail("unknown report") }
@@ -232,7 +232,7 @@ final class IntegrationBalanceTests: XCTestCase {
 
     func testSellerCanOnlySupplyWhatItsCapacityAllows() throws {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 7)
-        e.update { s, _, _ in Ledger.move(&s, .me, 90_000_000, why: "Test funds") }
+        e.update { s, _, _ in Ledger.move(&s, 90_000_000, why: "Test funds") }
         let city = e.state.player.cityID
         guard case .success(let seller) = e.startCompany(tradeID: "webdev", cityID: city),
               case .success(let buyer) = e.startCompany(tradeID: "cons", cityID: city) else { throw SetupFailure("could not start") }
@@ -251,12 +251,12 @@ final class IntegrationBalanceTests: XCTestCase {
         }
         let listing = try XCTUnwrap(e.ownCompanyListings(forBuyer: buyer).first)
         XCTAssertEqual(listing.available, 1)
-        let sellerRev = e.state.company(seller)!.books.month["rev"] ?? 0
-        let sellerCogs = e.state.company(seller)!.books.month["cogs"] ?? 0
+        let sellerRev = e.state.company(seller)!.activity.month["rev"] ?? 0
+        let sellerCogs = e.state.company(seller)!.activity.month["cogs"] ?? 0
         XCTAssertEqual(e.buyFromOwnCompany(buyer: buyer, seller: seller, itemID: item.id, quantity: 3), .applied)
-        let sold = (e.state.company(seller)!.books.month["rev"] ?? 0) - sellerRev
+        let sold = (e.state.company(seller)!.activity.month["rev"] ?? 0) - sellerRev
         XCTAssertEqual(sold, listing.price.rounded(), accuracy: 1, "one unit supplied, not three")
-        let cogs = (e.state.company(seller)!.books.month["cogs"] ?? 0) - sellerCogs
+        let cogs = (e.state.company(seller)!.activity.month["cogs"] ?? 0) - sellerCogs
         XCTAssertEqual(cogs, sold * IntercompanySupply.varRatio(e.state.company(seller)!, data: e.data), accuracy: 1, "cost of sales on what was supplied")
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
         XCTAssertEqual(e.ownCompanyListings(forBuyer: buyer).first?.available ?? 0, 0)

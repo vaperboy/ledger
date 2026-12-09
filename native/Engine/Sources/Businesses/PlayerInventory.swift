@@ -417,7 +417,7 @@ public enum PlayerInventory {
         guard i.isFree else { return i.isListed ? "Take it off the market first." : "It is in repair." }
         let lot = UsedCarDealer.lot(co)
         if lot.free <= 0 { return lot.spaces == 0 ? "These premises have no lot spaces for cars." : "The lot is full." }
-        if co.cash < i.paid { return "The company does not have the cash to buy it from you." }
+        if s.cash < i.paid { return "The company does not have the cash to buy it from you." }
         return nil
     }
 
@@ -426,7 +426,7 @@ public enum PlayerInventory {
         guard let i = item(s, id: id), let ci = s.companyIndex(companyID) else { return .refused("That item is gone.") }
         let stockID = s.makeID()
         AccountingLedger.note(category: "cogs", label: "Used car bought: \(i.title)")
-        Ledger.moveRaw(&s, .company(companyID), -i.paid)
+        Ledger.moveRaw(&s, -i.paid, businessID: companyID)
         s.companies[ci].inventory += i.paid
         Payments.playerReceives(&s, i.paid, label: "Sold \(i.title) to \(s.companies[ci].name)")
         var stock = s.companies[ci].value(CompanyKey.vehicleStock).array

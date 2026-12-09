@@ -8,7 +8,7 @@ import Businesses
 final class CreationBudgetTests: XCTestCase {
     private func game(_ code: String = "UK", seed: Int = 7, extra: Double = 0) throws -> GameEngine {
         var e = try GameEngine.newGame(countryCode: code, playerName: "T", seed: seed)
-        if extra > 0 { e.update { s, _, _ in Ledger.move(&s, .me, extra, why: "Test funds") } }
+        if extra > 0 { e.update { s, _, _ in Ledger.move(&s, extra, why: "Test funds") } }
         return e
     }
 
@@ -82,7 +82,7 @@ final class CreationBudgetTests: XCTestCase {
         guard case .success(let out) = e.startCompanyChoosingPremises(tradeID: "restaurant", cityID: city, size: 1, name: nil, pick: nil, choices: SetupChoices(team: .standard)) else { return XCTFail("start") }
         let co = try XCTUnwrap(e.state.company(out.companyID))
         let payroll = co.staff.reduce(0.0) { $0 + $1.monthlyWage }
-        XCTAssertLessThanOrEqual(payroll * 2, max(co.cash + payroll * 2, 1) * 1.0 + 1)
+        XCTAssertLessThanOrEqual(payroll * 2, max(e.state.cash + payroll * 2, 1) * 1.0 + 1)
         XCTAssertTrue(co.staff.isEmpty, "nobody is hired for the player")
         var legacy = try game(extra: 200_000_000)
         guard case .success(let lid) = legacy.startCompany(tradeID: "restaurant", cityID: city, size: 1) else { return XCTFail("start legacy") }
@@ -117,7 +117,7 @@ final class CreationBudgetTests: XCTestCase {
             _ = e.nextDay()
             if e.state.cash < 0 || e.state.cash < -1 { cell.accountNegative = true }
             if let co = e.state.company(id) {
-                if co.cash < -1 { cell.companyNegative = true }
+                if e.state.cash < -1 { cell.companyNegative = true }
                 if co.status == .bust { cell.companyBust = true }
             }
             if e.state.isGameOver { cell.gameOver = true; break }

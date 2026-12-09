@@ -662,7 +662,7 @@ public enum FootballModel {
         guard let i = s.companyIndex(companyID), tier >= 0, tier < tiers.count, let lg = readLeague(s, s.companies[i].countryCode) else { return .closed }
         if transferWindow(s, lg) == nil { return .closed }
         let fee = signingFee(s, companyID: companyID, tier: tier)
-        if s.companies[i].cash < fee { return .cash }
+        if s.cash < fee { return .cash }
         Payments.companyPays(&s, companyID: companyID, amount: fee, category: nil, label: "Transfer fee: \(tiers[tier].name.lowercased())")
         var fm = s.companies[i].value(CompanyKey.tradeModel)
         let T = tiers[tier]

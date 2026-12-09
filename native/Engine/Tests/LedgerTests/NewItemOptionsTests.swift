@@ -12,7 +12,7 @@ private extension GameEngine {
 final class NewItemOptionsTests: XCTestCase {
     func engine(_ trade: String = "bakery", weeks: Int = 3) throws -> (GameEngine, Int) {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 7)
-        e.update { s, _, _ in Ledger.move(&s, .me, 200_000_000, why: "Test funds") }
+        e.update { s, _, _ in Ledger.move(&s, 200_000_000, why: "Test funds") }
         guard case .success(let id) = e.startCompany(tradeID: trade, cityID: e.state.player.cityID) else { throw SetupFailure("could not start") }
         for _ in 0..<weeks { e.week() }
         var extra = 0
@@ -78,10 +78,10 @@ final class NewItemOptionsTests: XCTestCase {
     func testVariantIsAddedAtOnce() throws {
         var (e, id) = try engine()
         let o = e.newItemOptions(companyID: id, isService: false).options[0]
-        let cash = e.state.company(id)!.cash
+        let cash = e.state.cash
         XCTAssertEqual(e.addNewItem(companyID: id, optionID: o.id), .applied)
         XCTAssertTrue(e.salesItems(companyID: id).contains { $0.name == o.name })
-        XCTAssertEqual(e.state.company(id)!.cash, cash)
+        XCTAssertEqual(e.state.cash, cash)
         XCTAssertFalse(e.newItemOptions(companyID: id, isService: false).options.contains { $0.name == o.name })
     }
 

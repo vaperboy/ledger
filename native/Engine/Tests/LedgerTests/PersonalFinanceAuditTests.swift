@@ -8,7 +8,7 @@ import Investments
 final class PersonalFinanceAuditTests: XCTestCase {
     private func game(_ code: String = "UK", seed: Int = 5) throws -> GameEngine {
         var e = try GameEngine.newGame(countryCode: code, playerName: "T", seed: seed)
-        e.update { s, _, _ in Ledger.move(&s, .me, 100_000_000, why: "Test funds") }
+        e.update { s, _, _ in Ledger.move(&s, 100_000_000, why: "Test funds") }
         return e
     }
 

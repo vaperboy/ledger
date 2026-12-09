@@ -10,11 +10,11 @@ final class PublicCompanyTests: XCTestCase {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 5, story: .fresh, tradeID: "kiosk")
         let id = e.state.companies[0].id
         e.update { s, _, _ in
-            Ledger.move(&s, .me, 5_000_000, why: "Test funds")
+            Ledger.move(&s, 5_000_000, why: "Test funds")
             guard let i = s.companyIndex(id) else { return }
             s.companies[i].status = .open
             s.companies[i].foundedWeek = s.week - 200
-            s.companies[i].monthlyHistory = (0..<12).map { MonthRecord(monthIndex: $0, revenue: 40_000_000, profit: 12_000_000, cash: 0) }
+            s.companies[i].activityHistory = (0..<12).map { ActivityMonth(monthIndex: $0, revenue: 40_000_000, profit: 12_000_000, retained: 0) }
         }
         return (e, id)
     }
@@ -59,9 +59,9 @@ final class PublicCompanyTests: XCTestCase {
         XCTAssertEqual(e.startSale(companyID: id, percent: 30, method: .ipo), .started)
         e.update { s, _, _ in
             let i = s.companyIndex(id)!
-            let good = (0..<9).map { MonthRecord(monthIndex: $0, revenue: 40_000_000, profit: 12_000_000, cash: 0) }
-            let bad = (9..<12).map { MonthRecord(monthIndex: $0, revenue: 10_000_000, profit: -1_000_000, cash: 0) }
-            s.companies[i].monthlyHistory = good + bad
+            let good = (0..<9).map { ActivityMonth(monthIndex: $0, revenue: 40_000_000, profit: 12_000_000, retained: 0) }
+            let bad = (9..<12).map { ActivityMonth(monthIndex: $0, revenue: 10_000_000, profit: -1_000_000, retained: 0) }
+            s.companies[i].activityHistory = good + bad
         }
         let before = try XCTUnwrap(ExchangeBook(e.state).instruments[PublicExchange.id(of: id)]).sentiment
         quarterDay(&e, id: id)
@@ -76,9 +76,9 @@ final class PublicCompanyTests: XCTestCase {
         XCTAssertEqual(e.startSale(companyID: id, percent: 30, method: .ipo), .started)
         e.update { s, _, _ in
             let i = s.companyIndex(id)!
-            let old = (0..<9).map { MonthRecord(monthIndex: $0, revenue: 20_000_000, profit: 3_000_000, cash: 0) }
-            let new = (9..<12).map { MonthRecord(monthIndex: $0, revenue: 40_000_000, profit: 12_000_000, cash: 0) }
-            s.companies[i].monthlyHistory = old + new
+            let old = (0..<9).map { ActivityMonth(monthIndex: $0, revenue: 20_000_000, profit: 3_000_000, retained: 0) }
+            let new = (9..<12).map { ActivityMonth(monthIndex: $0, revenue: 40_000_000, profit: 12_000_000, retained: 0) }
+            s.companies[i].activityHistory = old + new
         }
         let before = try XCTUnwrap(ExchangeBook(e.state).instruments[PublicExchange.id(of: id)]).sentiment
         quarterDay(&e, id: id)

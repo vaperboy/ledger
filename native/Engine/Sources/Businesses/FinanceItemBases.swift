@@ -30,7 +30,7 @@ extension FinanceItems {
         let prem = prods.indices.map { pols[$0] * k * prods[$0].premium }
         let premSum = prem.reduce(0, +)
         let lossNorm = premSum > 0 ? prods.indices.reduce(0.0) { $0 + prem[$1] * prods[$1].lossFactor } / premSum : 1
-        let invInc = min(max(0, co.cash), premW * 52 * 2.5) * max(0, s.economy.policyRate - 0.008) / 52
+        let invInc = min(max(0, s.cash), premW * 52 * 2.5) * max(0, s.economy.policyRate - 0.008) / 52
         let creditShare = premW > 0 ? invInc / premW : 0
         let catW = co.value(CompanyKey.flags)["catW"].double > 0
         return prods.indices.map { n in

@@ -8,7 +8,7 @@ import Simulation
 final class DealerAddonsTests: XCTestCase {
     private func game(trade: String = "usedcar", seed: Int = 7) throws -> (GameEngine, Int) {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: seed)
-        e.update { s, _, _ in Ledger.move(&s, .me, 900_000_000, why: "Test funds") }
+        e.update { s, _, _ in Ledger.move(&s, 900_000_000, why: "Test funds") }
         guard case .success(let id) = e.startCompany(tradeID: trade, cityID: e.state.player.cityID) else { throw SetupFailure("no company") }
         _ = e.quickSetup(companyID: id)
         _ = e.openCompany(companyID: id)
@@ -33,7 +33,7 @@ final class DealerAddonsTests: XCTestCase {
         e.update { s, d, _ in r = DealerAddons.apply(&s, companyID: id, sale: sale, data: d) }
         return r
     }
-    private func cash(_ e: GameEngine, _ id: Int) -> Double { e.state.company(id)?.cash ?? 0 }
+    private func cash(_ e: GameEngine, _ id: Int) -> Double { e.state.cash ?? 0 }
     private func sale(_ e: GameEngine, _ id: Int, _ k: Int, factor: Double = 1) -> DealerSale {
         let co = e.state.company(id)!
         let t = DealerAddons.typicalSale(company: co, state: e.state, data: e.data)
@@ -110,7 +110,7 @@ final class DealerAddonsTests: XCTestCase {
         XCTAssertEqual(DealerAddons.reserve(co), reserve, accuracy: 1)
         XCTAssertEqual(DealerAddons.warranties(co).reduce(0) { $0 + $1.reserveLeft }, DealerAddons.reserve(co), accuracy: 1)
         XCTAssertEqual(co.payables[DealerAddons.reserveKey] ?? 0, reserve, accuracy: 1)
-        let booked = co.books.total["oth"] ?? 0
+        let booked = co.activity.total["oth"] ?? 0
         XCTAssertGreaterThan(booked, reserve - 1, "the reserve is an expense in the accounts")
         balanced(e, "after sales")
         week(&e, id, by: 120)

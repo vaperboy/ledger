@@ -160,7 +160,7 @@ extension ManagerModel {
         guard boardActive(s, key: key), co.ownership > PublicRules.controlAbove else { return none }
         let dirs = seats(s, key: key).filter { $0.role == "director" }
         guard dirs.contains(where: { $0.isOwner }) else { return none }
-        let p3 = co.monthlyHistory.suffix(3).reduce(0) { $0 + $1.profit }
+        let p3 = co.activityHistory.suffix(3).reduce(0) { $0 + $1.profit }
         var lines = [VoteLine(id: "you", name: "\(s.player.name) (you)", title: "Owner", yes: true, reason: "", percent: co.ownership, isYou: true)]
         for d in dirs {
             let n = s.people[d.id]
@@ -180,7 +180,7 @@ extension ManagerModel {
         return DirectorsDecision(decide: true, yes: lines.filter { $0.yes }.count, total: lines.count, lines: lines)
     }
     static func ceoOpinion(_ co: Company, holder h: JSONValue) -> (yes: Bool, why: String) {
-        let hist = co.monthlyHistory
+        let hist = co.activityHistory
         let p3 = hist.suffix(3).reduce(0) { $0 + $1.profit }
         let r3 = hist.suffix(3).reduce(0) { $0 + $1.revenue }
         let rPrev = hist.count >= 6 ? hist.dropLast(3).suffix(3).reduce(0) { $0 + $1.revenue } : r3
@@ -197,7 +197,7 @@ extension ManagerModel {
             let base = ceoOpinion(co, holder: h).yes
             return HashedRandom.first("ov13:\(h["name"].string):\(kind):\(s.week)") < 0.9 ? base : !base
         }
-        let p3 = co.monthlyHistory.suffix(3).reduce(0) { $0 + $1.profit }
+        let p3 = co.activityHistory.suffix(3).reduce(0) { $0 + $1.profit }
         let base = kind == "sell" || kind == "close" ? p3 < 0 : p3 > 0
         return HashedRandom.first("ov13:\(h["name"].string):\(kind):\(s.week)") < 0.85 ? base : !base
     }
@@ -207,7 +207,7 @@ extension ManagerModel {
         let key = boardKey(s, co)
         guard boardActive(s, key: key) || advisory else { return none }
         let active = boardActive(s, key: key)
-        let hist = co.monthlyHistory
+        let hist = co.activityHistory
         let h3 = hist.suffix(3), p3 = h3.reduce(0) { $0 + $1.profit }, r3 = h3.reduce(0) { $0 + $1.revenue }
         let yp = max(1, hist.suffix(12).reduce(0) { $0 + $1.profit })
         let debt = s.loans.filter { $0.companyID == companyID }.reduce(0) { $0 + $1.balance }

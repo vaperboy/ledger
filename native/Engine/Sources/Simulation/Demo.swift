@@ -18,11 +18,11 @@ public extension GameEngine {
     static func showcase(seed: Int = 2026, days: Int = 120, wealthy: Bool = false, board: Bool = false, extraTrades: [String] = []) throws -> GameEngine {
         guard debugToolsEnabled else { throw DebugError.debugToolsOff }
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "Alex", seed: seed)
-        e.update { s, _, _ in Ledger.move(&s, .me, 60_000_000, why: "Showcase funds") }
+        e.update { s, _, _ in Ledger.move(&s, 60_000_000, why: "Showcase funds") }
         for trade in ["cafe", "gym"] + extraTrades {
             _ = e.startCompany(tradeID: trade, cityID: e.state.player.cityID)
         }
-        if wealthy { let extra = e.luxuryGateThreshold * 1.5; e.update { s, _, _ in Ledger.move(&s, .me, extra, why: "Showcase funds") } }
+        if wealthy { let extra = e.luxuryGateThreshold * 1.5; e.update { s, _, _ in Ledger.move(&s, extra, why: "Showcase funds") } }
         e.resetHistory()
         for _ in 0..<days {
             e.nextDay()
@@ -49,8 +49,7 @@ public extension GameEngine {
             guard let i = s.companyIndex(id) else { return }
             s.companies[i].set(CompanyKey.shareholders, .array([.object(["name": "Ann Partner", "pct": 15, "in": 0, "k27": "quiet", "sat": 60, "w0": 0])]))
             s.companies[i].ownership = 85
-            let cash = max(1, s.companies[i].cash)
-            s.companies[i].monthlyHistory = (0..<3).map { MonthRecord(monthIndex: $0, revenue: 3_400, profit: 180, cash: cash) }
+            s.companies[i].activityHistory = (0..<3).map { ActivityMonth(monthIndex: $0, revenue: 3_400, profit: 180, retained: 0) }
         }
     }
 

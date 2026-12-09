@@ -12,7 +12,7 @@ final class ReportsTests: XCTestCase {
     func startCompany(_ e: inout GameEngine, trade: String, fund: Double = 0) throws -> Int {
         var id = 0
         e.update { s, data, ctx in
-            Ledger.move(&s, .me, 50_000_000, why: "Test funds")
+            Ledger.move(&s, 50_000_000, why: "Test funds")
             if case .success(let i) = CompanySetup.create(&s, tradeID: trade, cityID: s.player.cityID, data: data, context: ctx) { id = i }
             let est = CompanySetup.estimate(tradeID: trade, cityID: s.player.cityID, size: 1, state: s, data: data)
             Payments.injectCash(&s, companyID: id, amount: (est?.total ?? 1_000_000) * 1.6 + fund)
@@ -33,7 +33,7 @@ final class ReportsTests: XCTestCase {
         var f = Frozen()
         for _ in 0..<weeks {
             while e.state.day != 6 && !e.state.isGameOver { e.nextDay(); answerPayroll(&e) }
-            f = Frozen(booksTotal: Dictionary(e.state.companies.map { ($0.id, $0.books.total) }, uniquingKeysWith: { a, _ in a }),
+            f = Frozen(booksTotal: Dictionary(e.state.companies.map { ($0.id, $0.activity.total) }, uniquingKeysWith: { a, _ in a }),
                        cash: e.state.cash, netWorth: e.netWorth.total, week: e.state.week)
             e.nextDay()
             answerPayroll(&e)
@@ -70,12 +70,12 @@ final class ReportsTests: XCTestCase {
         XCTAssertEqual(sum.tax, books.tax, accuracy: 0.01)
         XCTAssertEqual(sum.netProfit, books.netProfit, accuracy: 0.01)
         XCTAssertGreaterThan(sum.revenue, 0, "the companies should have traded")
-        let own = f.booksTotal.values.reduce(0) { $0 + Books.profit($1) }
+        let own = f.booksTotal.values.reduce(0) { $0 + PeriodTotals.profit($1) }
         XCTAssertEqual(sum.profitBeforeTax, own, accuracy: 0.01)
         for (id, b) in f.booksTotal {
             let mine = weeks.compactMap { $0.company(id) }.reduce(ReportPnL()) { $0 + $1.pnl }
             XCTAssertEqual(mine.revenue, b["rev"] ?? 0, accuracy: 0.01)
-            XCTAssertEqual(mine.profitBeforeTax, Books.profit(b), accuracy: 0.01)
+            XCTAssertEqual(mine.profitBeforeTax, PeriodTotals.profit(b), accuracy: 0.01)
         }
         for w in weeks {
             let parts = w.companies.reduce(ReportPnL()) { $0 + $1.pnl }

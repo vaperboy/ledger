@@ -10,7 +10,7 @@ final class ManagerHiringTests: XCTestCase {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: seed)
         var id = 0
         e.update { s, data, ctx in
-            Ledger.move(&s, .me, 500_000_000, why: "Test funds")
+            Ledger.move(&s, 500_000_000, why: "Test funds")
             if case .success(let i) = CompanySetup.create(&s, tradeID: trade, cityID: s.player.cityID, data: data, context: ctx) { id = i }
             Payments.injectCash(&s, companyID: id, amount: cash)
             _ = CompanySetup.quickSetup(&s, companyID: id, data: data, faithfulHiring: false)
@@ -125,7 +125,7 @@ final class ManagerHiringTests: XCTestCase {
         var (e, id) = try managed(6)
         let role = removeOne(&e, id)
         let n = e.state.company(id)!.staff.count
-        let cash0 = e.state.company(id)!.cash
+        let cash0 = e.state.cash
         weeks(&e, 1)
         var row = try XCTUnwrap(e.staffingPlan(companyID: id).first { $0.role == role })
         XCTAssertEqual(row.vacancies, 1); XCTAssertEqual(row.weeksOpen, 0); XCTAssertFalse(row.ownerSet)
@@ -135,7 +135,7 @@ final class ManagerHiringTests: XCTestCase {
         XCTAssertEqual(e.state.company(id)!.staff.count, n, "still searching")
         weeks(&e, 6)
         XCTAssertEqual(e.state.company(id)!.staff.count, n + 1)
-        XCTAssertLessThan(e.state.company(id)!.cash, cash0, "recruiting costs money")
+        XCTAssertLessThan(e.state.cash, cash0, "recruiting costs money")
         XCTAssertEqual(e.staffingPlan(companyID: id).first { $0.role == role }?.vacancies, 0)
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
     }
@@ -200,8 +200,8 @@ final class ManagerHiringTests: XCTestCase {
         XCTAssertTrue(keep.answer(messageID: m.id, option: 1))
         var revMove = 0.0, revKeep = 0.0
         for _ in 0..<(7 * 12) { move.nextDay(); keep.nextDay() }
-        revMove = move.state.company(id)!.monthlyHistory.suffix(2).reduce(0) { $0 + $1.revenue }
-        revKeep = keep.state.company(id)!.monthlyHistory.suffix(2).reduce(0) { $0 + $1.revenue }
+        revMove = move.state.company(id)!.activityHistory.suffix(2).reduce(0) { $0 + $1.revenue }
+        revKeep = keep.state.company(id)!.activityHistory.suffix(2).reduce(0) { $0 + $1.revenue }
         let capAfter = move.state.company(id)!.value("lastW")["cap"].double
         print("PREM cap \(capBefore) -> \(capAfter), revenue 2 months keep \(revKeep) move \(revMove), plan uplift/week \(plan.projectedWeeklyProfitUplift)")
         XCTAssertGreaterThan(capAfter, capBefore, "the capacity limit is higher")
@@ -288,7 +288,7 @@ final class ManagerHiringTests: XCTestCase {
             e.update { s, _, _ in
                 guard let i = s.companyIndex(id) else { return }
                 s.companies[i].staff = Array(s.companies[i].staff.prefix(1))
-                s.companies[i].monthlyHistory = (1...3).map { MonthRecord(monthIndex: $0, revenue: profit * 3, profit: profit, cash: 1_000_000) }
+                s.companies[i].activityHistory = (1...3).map { ActivityMonth(monthIndex: $0, revenue: profit * 3, profit: profit, retained: 0) }
             }
         }
         setSmall(1_000)
@@ -299,7 +299,7 @@ final class ManagerHiringTests: XCTestCase {
         XCTAssertNil(e.managerWarning(companyID: id), "a rich small company is not warned")
         e.update { s, _, _ in
             guard let i = s.companyIndex(id) else { return }
-            s.companies[i].monthlyHistory = (1...3).map { MonthRecord(monthIndex: $0, revenue: 300_000, profit: 100_000, cash: 1_000_000) }
+            s.companies[i].activityHistory = (1...3).map { ActivityMonth(monthIndex: $0, revenue: 300_000, profit: 100_000, retained: 0) }
             while s.companies[i].staff.count < 4 { s.companies[i].staff.append(s.companies[i].staff[0]) }
         }
         XCTAssertNil(e.managerWarning(companyID: id), "a company with a team is not warned")

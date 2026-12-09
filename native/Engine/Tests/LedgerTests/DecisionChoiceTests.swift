@@ -11,7 +11,7 @@ final class DecisionChoiceTests: XCTestCase {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: seed)
         var id = 0
         e.update { s, data, ctx in
-            Ledger.move(&s, .me, 50_000_000, why: "Test funds")
+            Ledger.move(&s, 50_000_000, why: "Test funds")
             if case .success(let i) = CompanySetup.create(&s, tradeID: trade, cityID: s.player.cityID, data: data, context: ctx) { id = i }
             let est = CompanySetup.estimate(tradeID: trade, cityID: s.player.cityID, size: 1, state: s, data: data)
             Payments.injectCash(&s, companyID: id, amount: (est?.total ?? 1_000_000) * 1.6)
@@ -25,7 +25,7 @@ final class DecisionChoiceTests: XCTestCase {
 
     func fire(_ ev: GameEvent, _ s: inout GameState, _ id: Int, data: GameData, ctx: FinanceContext) {
         let i = s.companyIndex(id)!
-        let c = EventEngine.context(for: s.companies[i], data: data, country: World(state: s, data: data).country(s.companies[i]))
+        let c = EventEngine.context(for: s.companies[i], cash: s.cash, data: data, country: World(state: s, data: data).country(s.companies[i]))
         EventEngine.fire(&s, companyIndex: i, ev, ctx: c, data: data, context: ctx)
     }
 
@@ -49,11 +49,12 @@ final class DecisionChoiceTests: XCTestCase {
             e.update { s, data, ctx in fire(ev, &s, id, data: data, ctx: ctx); asked = openEvent(s, "test_pick") }
             let m = try XCTUnwrap(asked)
             let before = try XCTUnwrap(e.state.company(id))
+            let cashBefore = e.state.cash
             XCTAssertTrue(e.answer(messageID: m.id, option: k))
             let after = try XCTUnwrap(e.state.company(id))
             XCTAssertEqual(after.reputation > before.reputation, k == 0, "option \(k): reputation")
             XCTAssertEqual(after.awareness > before.awareness, k == 1, "option \(k): awareness")
-            XCTAssertEqual(after.cash < before.cash - 1, k == 2, "option \(k): cash")
+            XCTAssertEqual(e.state.cash < cashBefore - 1, k == 2, "option \(k): cash")
             let done = e.state.inbox.first { $0.id == m.id }
             XCTAssertEqual(done?.status, "done")
             XCTAssertEqual(done?.value("pick").int, k)
@@ -74,7 +75,7 @@ final class DecisionChoiceTests: XCTestCase {
                 XCTAssertTrue(a.answer(messageID: m.id, option: k), "\(ev.id) option \(k)")
                 b.update { s, data, ctx in
                     let i = s.companyIndex(id)!
-                    let c = EventEngine.context(for: s.companies[i], data: data, country: World(state: s, data: data).country(s.companies[i]))
+                    let c = EventEngine.context(for: s.companies[i], cash: s.cash, data: data, country: World(state: s, data: data).country(s.companies[i]))
                     let e = GameEvent(id: m.str("ev"), json: .object(["cat": .string(m.str("cat", "none"))]))
                     EventEngine.apply(&s, companyIndex: i, m.options[k]["fx"], ctx: c, event: e, data: data, context: ctx)
                 }

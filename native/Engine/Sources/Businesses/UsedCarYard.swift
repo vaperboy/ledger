@@ -124,10 +124,10 @@ extension UsedCarDealer {
 
     static func finishJob(_ s: inout GameState, _ i: Int, _ c: inout JSONValue, data: GameData) -> Bool {
         let job = c["job"], price = job["price"].double
-        guard s.companies[i].cash >= price else { return false }
+        guard s.cash >= price else { return false }
         let id = s.companies[i].id, dealer = s.companies[i].name
         AccountingLedger.note(category: "cogs", label: "Repairs: \(c["name"].string)")
-        Ledger.moveRaw(&s, .company(id), -price)
+        Ledger.moveRaw(&s, -price, businessID: id)
         s.companies[i].inventory += price
         let sup = job["sup"].int
         if sup != 0, let si = s.companyIndex(sup), s.companies[si].status.isLive {
@@ -147,10 +147,10 @@ extension UsedCarDealer {
     }
 
     static func addStock(_ s: inout GameState, companyIndex i: Int, listing: MarketListing, hidden h: Marketplace.Hidden, price: Double, by: String = "me") -> Bool {
-        guard s.companies[i].cash >= price, lot(s.companies[i]).free > 0 else { return false }
+        guard s.cash >= price, lot(s.companies[i]).free > 0 else { return false }
         let id = s.makeID()
         AccountingLedger.note(category: "cogs", label: "Used car bought: \(listing.title)")
-        Ledger.moveRaw(&s, .company(s.companies[i].id), -price)
+        Ledger.moveRaw(&s, -price, businessID: s.companies[i].id)
         s.companies[i].inventory += price
         var list = s.companies[i].value(CompanyKey.vehicleStock).array
         list.append(.object(["id": .number(Double(id)), "name": .string(listing.title), "fam": .string(listing.family), "cost": .number(price), "rep": 0,
@@ -241,7 +241,7 @@ extension UsedCarDealer {
                     if n.patienceLeft <= 0 || !n.canDiscuss || price / pick.h.fair <= 0.88 { break }
                 }
             }
-            guard price / pick.h.fair <= 0.98, s.companies[i].cash > price * 1.4 else { continue }
+            guard price / pick.h.fair <= 0.98, s.cash > price * 1.4 else { continue }
             if case .ok = Marketplace.buy(&s, listingID: pick.l.id, companyID: co.id, price: price, data: data, by: me.who, quiet: true) {
                 bought += 1
                 lines.append("\(pick.l.title): paid \(World(state: s, data: data).currency(s.companies[i]).display(price)), about \(Int(saturating: ((1 - price / pick.h.fair) * 100).rounded())) percent under what it is worth. Check it in the yard.")

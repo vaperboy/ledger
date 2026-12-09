@@ -51,7 +51,7 @@ public enum Reports {
         snap.nw = r
         snap.loans = s.loans.map { LoanMark(id: $0.id, companyID: $0.companyID, balance: $0.balance) }
         snap.companies = s.companies.map { co in
-            CompanyMark(id: co.id, books: co.books.total,                         reputation: co.reputation, quality: co.quality,
+            CompanyMark(id: co.id, books: co.activity.total,                         reputation: co.reputation, quality: co.quality,
                         value: co.status.isLive ? Valuation.companyValue(co, state: s, trades: data.catalog) * co.ownership / 100 : 0,
                         staff: co.staff.map { $0.id })
         }
@@ -166,7 +166,7 @@ public enum Reports {
         for co in s.companies {
             let old = bases[co.id]
             var delta: [String: Double] = [:]
-            for (k, v) in co.books.total { delta[k] = v - (old?.books[k] ?? 0) }
+            for (k, v) in co.activity.total { delta[k] = v - (old?.books[k] ?? 0) }
             let pnl = ReportPnL(booksDelta: delta)
             groupPnL = groupPnL + pnl
             let lf = loanFlows(for: co.id)

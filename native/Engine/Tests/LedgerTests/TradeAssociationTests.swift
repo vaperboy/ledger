@@ -54,7 +54,7 @@ final class TradeAssociationTests: XCTestCase {
     private func openBakery(_ e: inout GameEngine) throws -> Int {
         var id = 0
         e.update { s, data, ctx in
-            Ledger.move(&s, .me, 160_000_000, why: "Test funds")
+            Ledger.move(&s, 160_000_000, why: "Test funds")
             guard case .success(let i) = CompanySetup.create(&s, tradeID: "bakery", cityID: s.player.cityID, data: data, context: ctx) else { return }
             let est = CompanySetup.estimate(tradeID: "bakery", cityID: s.player.cityID, size: 1, state: s, data: data)
             _ = Payments.injectCash(&s, companyID: i, amount: (est?.total ?? 1_000_000) * 1.6 + 3_000_000)
@@ -72,11 +72,11 @@ final class TradeAssociationTests: XCTestCase {
         let trade = e.tradeName(co)
         let region = co.countryCode
         let c = AssociationCatalogue.tradeClub(tradeName: trade, region: region)
-        let cash0 = co.cash
+        let cash0 = e.state.cash
         var result: JoinResult = .joined
         e.update { s, _, _ in result = TradeAssociations.join(&s, companyID: id, club: c, members: 20, tradeName: trade) }
         XCTAssertEqual(result, .joined)
-        XCTAssertEqual(try XCTUnwrap(e.state.company(id)).cash, cash0 - c.monthlyFee, accuracy: 1.01)
+        XCTAssertEqual(try e.state.cash, cash0 - c.monthlyFee, accuracy: 1.01)
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty, "\(Ledger.gaps(e.state))")
         e.update { s, _, _ in result = TradeAssociations.join(&s, companyID: id, club: c, members: 20, tradeName: trade) }
         XCTAssertEqual(result, .refused("This company already belongs to a group. Leave it first."))
@@ -119,11 +119,11 @@ final class TradeAssociationTests: XCTestCase {
     func testGroupSavingBooksBalanced() throws {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 4242)
         let id = try openBakery(&e)
-        let cash0 = try XCTUnwrap(e.state.company(id)).cash
+        let cash0 = try e.state.cash
         let saving = GroupPurchasing.saving(spend: 2000, rate: GroupPurchasing.rate(members: 20, cap: 0.06))
         XCTAssertEqual(saving, 60, accuracy: 0.001)
         e.update { s, _, _ in SupplyMarketBooks.bookPurchaseDifference(&s, buyerCompanyID: id, saving: saving) }
-        XCTAssertEqual(try XCTUnwrap(e.state.company(id)).cash, cash0 + 60, accuracy: 1.01)
+        XCTAssertEqual(try e.state.cash, cash0 + 60, accuracy: 1.01)
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
     }
 

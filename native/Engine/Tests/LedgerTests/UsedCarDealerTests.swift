@@ -9,7 +9,7 @@ import Businesses
 final class UsedCarDealerTests: XCTestCase {
     private func game(seed: Int = 7, trade: String = "usedcar", cash: Double = 400_000_000, open: Bool = true) throws -> (GameEngine, Int) {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: seed)
-        e.update { s, _, _ in Ledger.move(&s, .me, 900_000_000, why: "Test funds"); s.rest["ldr"] = nil }
+        e.update { s, _, _ in Ledger.move(&s, 900_000_000, why: "Test funds"); s.rest["ldr"] = nil }
         guard case .success(let id) = e.startCompany(tradeID: trade, cityID: e.state.player.cityID) else { throw SetupFailure("no company") }
         _ = e.quickSetup(companyID: id)
         if open {
@@ -70,10 +70,10 @@ final class UsedCarDealerTests: XCTestCase {
         XCTAssertEqual(e.usedCarLot(companyID: id)?.spaces, 3)
         let list = cars(e, id)
         for x in list.prefix(3) { XCTAssertEqual(buy(&e, id, x), .applied) }
-        let cash = e.state.company(id)!.cash
+        let cash = e.state.cash
         let r = buy(&e, id, list[3])
         XCTAssertTrue(r.isRefused)
-        XCTAssertEqual(e.state.company(id)!.cash, cash)
+        XCTAssertEqual(e.state.cash, cash)
         XCTAssertEqual(e.usedCarLot(companyID: id)?.free, 0)
         e.update { s, _, _ in
             let i = s.companyIndex(id)!
@@ -148,7 +148,7 @@ final class UsedCarDealerTests: XCTestCase {
         var waited = 0
         while e.usedCarStock(companyID: id).first(where: { $0.id == c.id })?.status == "repair" && waited < 7 * (c.repairWeeksLeft + 4) { days(&e, 1); waited += 1 }
         let after = e.state.company(rid)!
-        let billed = AccountingLedger.rows(after).filter { $0.label.hasPrefix("Repairs for") && $0.amount > 0 }.reduce(0) { $0 + $1.amount }
+        let billed = AccountingLedger.rows(e.state, businessID: rid).filter { $0.label.hasPrefix("Repairs for") && $0.amount > 0 }.reduce(0) { $0 + $1.amount }
         XCTAssertEqual(billed, c.repairQuote, accuracy: 1, "the mechanic company bills the dealer the job price")
         let d = try XCTUnwrap(e.usedCarStock(companyID: id).first { $0.id == c.id })
         XCTAssertEqual(d.status, "ready")
@@ -208,10 +208,10 @@ final class UsedCarDealerTests: XCTestCase {
         let price = m.value("data")["price"].double
         let car = try XCTUnwrap(stock(e, id).first)
         XCTAssertLessThan(price, car["fair"].double * 0.85, "a wholesaler pays under fair value")
-        let cash = e.state.company(id)!.cash
+        let cash = e.state.cash
         XCTAssertTrue(e.answer(messageID: m.id, option: 0))
         XCTAssertEqual(stock(e, id).count, 0)
-        XCTAssertEqual(e.state.company(id)!.cash, cash + price, accuracy: 1)
+        XCTAssertEqual(e.state.cash, cash + price, accuracy: 1)
         XCTAssertEqual(e.usedCarSales(companyID: id).last?.forced, "wholesaler")
         XCTAssertEqual(e.state.company(id)!.inventory, 0, accuracy: 1)
         balanced(e, "wholesaler")
@@ -331,7 +331,7 @@ final class UsedCarDealerTests: XCTestCase {
         mutateCar(&e, id, carID) { c in c["done"] = .bool(true); c["fx"] = .bool(true); c["fair"] = .number(c["cost"].double * 1.6); c["ask"] = .number(c["cost"].double * 1.5) }
         let bought = stock(e, id)[0]["cost"].double
         let co0 = e.state.company(id)!
-        let rev0 = co0.books.month["rev"] ?? 0, cogs0 = co0.books.month["cogs"] ?? 0
+        let rev0 = co0.activity.month["rev"] ?? 0, cogs0 = co0.activity.month["cogs"] ?? 0
         var soldWeek = false
         for _ in 0..<(7 * 3) {
             _ = e.nextDay()
@@ -339,8 +339,8 @@ final class UsedCarDealerTests: XCTestCase {
         }
         XCTAssertTrue(soldWeek, "the car sold within three weeks at 50 percent over cost")
         let co = e.state.company(id)!
-        let rev = (co.books.month["rev"] ?? 0) - rev0, cogs = (co.books.month["cogs"] ?? 0) - cogs0
-        if co.books.month["rev"] != nil && rev > 0 {
+        let rev = (co.activity.month["rev"] ?? 0) - rev0, cogs = (co.activity.month["cogs"] ?? 0) - cogs0
+        if co.activity.month["rev"] != nil && rev > 0 {
             XCTAssertEqual(rev, bought * 1.5, accuracy: 2)
             XCTAssertEqual(cogs, bought, accuracy: bought * 0.03)
             XCTAssertGreaterThan(rev - cogs, bought * 0.4)

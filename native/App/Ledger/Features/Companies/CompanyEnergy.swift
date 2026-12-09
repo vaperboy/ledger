@@ -181,7 +181,7 @@ struct CompanyEnergy: View {
                     MBHoldButton(title: "Hold to order \(Int(mw)) MW", doneTitle: "Ordered") { order(mw, cost: cost, cur) }
                 } else {
                     Button("Order \(Int(mw)) MW") {
-                        pending = PendingAction(title: "Order \(Int(mw)) MW?", message: "About \(cur.display(cost)) is paid from your account (it has \(cur.short(company.cash))). Nothing is produced for \(buildWeeks) weeks, and output then follows the weather and the power price.", button: "Order", amount: cost, currency: cur, tone: .investment, icon: "bolt") {
+                        pending = PendingAction(title: "Order \(Int(mw)) MW?", message: "About \(cur.display(cost)) is paid from your account (it has \(cur.short(engine.state.cash))). Nothing is produced for \(buildWeeks) weeks, and output then follows the weather and the power price.", button: "Order", amount: cost, currency: cur, tone: .investment, icon: "bolt") {
                             order(mw, cost: cost, cur)
                         }
                     }
@@ -287,7 +287,7 @@ struct CompanyEnergy: View {
                 } else {
                     Button("Buy stake") {
                         let k = stakeKbbl
-                        pending = PendingAction(title: "Buy a stake with \(Int(k / 1000)) M barrels left?", message: "\(cur.display(stakeCost)) from your account (it has \(cur.short(company.cash))). The field produces right away, and the barrels run out over time.", button: "Buy stake", amount: stakeCost, currency: cur, tone: .investment, icon: "drop") {
+                        pending = PendingAction(title: "Buy a stake with \(Int(k / 1000)) M barrels left?", message: "\(cur.display(stakeCost)) from your account (it has \(cur.short(engine.state.cash))). The field produces right away, and the barrels run out over time.", button: "Buy stake", amount: stakeCost, currency: cur, tone: .investment, icon: "drop") {
                             buyStake(k, cost: stakeCost, cur)
                         }
                     }

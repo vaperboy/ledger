@@ -42,7 +42,7 @@ public enum WorldAround {
         let live = liveCompanies(s), cos = live.filter { $0.status == .open }
         func avg(_ a: [Double], _ d: Double) -> Double { a.isEmpty ? d : a.reduce(0, +) / Double(a.count) }
         let give = Double(s.rest[StateKey.press]?["give"].array.count ?? 0)
-        let fines = min(5.0, Double(live.filter { ($0.books.year["fine"] ?? 0) > 0 }.count))
+        let fines = min(5.0, Double(live.filter { ($0.activity.year["fine"] ?? 0) > 0 }.count))
         let late = 0.0
         let known = knownRivals(s)
         let pw = Double(cos.filter { !$0.value("flags")["pw"].isNull }.count)

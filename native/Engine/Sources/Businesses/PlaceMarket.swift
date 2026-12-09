@@ -113,8 +113,8 @@ public enum PlaceMarket {
             let buyUp = t.downPayment + t.fitOut
             let prem = co.value(CompanyKey.premises)
             let refund = prem["dep"].double > 0 && !prem["owned"].bool ? prem["dep"].double : 0
-            out.append(Candidate(companyID: co.id, name: co.name, cash: co.cash, monthlyRent: t.monthlyRent, upfrontRent: rentUp, upfrontBuy: buyUp,
-                                 canRent: co.cash + refund >= rentUp, canBuy: offer.canBuy && co.cash + refund >= buyUp, hasPlace: prem["m2"].double > 0))
+            out.append(Candidate(companyID: co.id, name: co.name, cash: s.cash, monthlyRent: t.monthlyRent, upfrontRent: rentUp, upfrontBuy: buyUp,
+                                 canRent: s.cash + refund >= rentUp, canBuy: offer.canBuy && s.cash + refund >= buyUp, hasPlace: prem["m2"].double > 0))
         }
         return out
     }
@@ -152,8 +152,8 @@ public enum PlaceMarket {
             let own = co.value(CompanyKey.premises)
             if own["owned"].bool { continue }
             let back = own["m2"].double > 0 && own["dep"].double > 0 ? own["dep"].double : 0
-            out.append(Candidate(companyID: co.id, name: co.name, cash: co.cash, monthlyRent: rent, upfrontRent: deposit, upfrontBuy: 0,
-                                 canRent: co.cash + back >= deposit, canBuy: false, hasPlace: own["m2"].double > 0))
+            out.append(Candidate(companyID: co.id, name: co.name, cash: s.cash, monthlyRent: rent, upfrontRent: deposit, upfrontBuy: 0,
+                                 canRent: s.cash + back >= deposit, canBuy: false, hasPlace: own["m2"].double > 0))
         }
         return out
     }
@@ -202,7 +202,7 @@ public enum PlaceMarket {
         if toPrem["owned"].bool { return .notPossible }
         let deposit = prem["dep"].double
         let refundTo = toPrem["m2"].double > 0 && toPrem["dep"].double > 0 ? toPrem["dep"].double : 0
-        if s.companies[ti].cash + refundTo < deposit { return .notEnoughCash }
+        if s.cash + refundTo < deposit { return .notEnoughCash }
         if refundTo > 0 { Payments.companyReceives(&s, companyID: to, amount: refundTo, category: nil, label: "Lease deposit returned") }
         if deposit > 0 {
             Payments.companyReceives(&s, companyID: from, amount: deposit, category: nil, label: "Lease deposit returned")

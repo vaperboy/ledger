@@ -24,7 +24,7 @@ public enum PlayerRanks {
     public static func next(afterLevel level: Int) -> Rank? { all.first { (r: Rank) -> Bool in r.level > level } }
 
     public static func goalOutfits(_ s: GameState) -> [String] {
-        (s.rest[ProgressionMigration.goalOutfitsKey] ?? .null).array.map { (v: JSONValue) -> String in v.string }
+        (s.rest[GoalOutfits.goalOutfitsKey] ?? .null).array.map { (v: JSONValue) -> String in v.string }
     }
 }
 

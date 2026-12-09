@@ -8,7 +8,7 @@ import Simulation
 final class MileageAndCommissionFloorTests: XCTestCase {
     private func estate(_ code: String, seed: Int = 11) throws -> (GameEngine, Int) {
         var e = try GameEngine.newGame(countryCode: code, playerName: "Tester", seed: seed)
-        e.update { s, _, _ in Ledger.move(&s, .me, 80_000_000, why: "Test funds") }
+        e.update { s, _, _ in Ledger.move(&s, 80_000_000, why: "Test funds") }
         guard case .success(let id) = e.startCompany(tradeID: "estate", cityID: e.state.player.cityID) else {
             XCTFail("could not start an estate company in \(code)"); throw CocoaError(.fileReadUnknown)
         }
@@ -38,8 +38,8 @@ final class MileageAndCommissionFloorTests: XCTestCase {
         let w0 = World(state: e.state, data: e.data), co0 = e.state.company(id)!
         let weekly = PersonalEquipment.mileagePerMonth(w0.currency(co0), country: w0.country(co0), e.data.catalog["estate"]!, tables: e.data.catalog.tables) * 12 / 52
         func mileage(_ g: GameEngine, since: Int) -> (n: Int, sum: Double) {
-            let t = g.state.company(id)!.transactions.filter { $0["l"].string == "Mileage for own cars" && $0["w"].int > since }
-            return (t.count, t.reduce(0) { $0 + abs($1["a"].double) })
+            let t = AccountingLedger.rows(g.state, businessID: id).filter { $0.label == "Mileage for own cars" && $0.week > since }
+            return (t.count, t.reduce(0) { $0 + abs($1.amount) })
         }
         let start = withCar.state.week
         var measured = 0
@@ -101,7 +101,7 @@ final class MileageAndCommissionFloorTests: XCTestCase {
             s.people[pid]!.set("sec", 0.1); s.people[pid]!.set("pers", "loyal")
             do { let ci = s.companyIndex(id)!; var st = s.companies[ci].staff; if let k = st.firstIndex(where: { $0.id == pid }) { st[k].happyUntilWeek = s.week + 60; s.companies[ci].staff = st } }
             var flags = s.company(id)!.value("flags"); flags["noquit"] = 1; s.companies[s.companyIndex(id)!].set("flags", flags)
-            Ledger.move(&s, .company(id), 5_000_000, why: "Test funds")
+            Ledger.moveRaw(&s, 5_000_000, businessID: id)
             s.companies[s.companyIndex(id)!].set("chose", 1)
         }
         XCTAssertTrue(e.contractPropose(companyID: id, personID: pid, proposal: .init(.payBasis, choice: "com")).changedTerms)
@@ -116,7 +116,7 @@ final class MileageAndCommissionFloorTests: XCTestCase {
         let m = try XCTUnwrap(co.staff.first { $0.id == pid })
         _ = co
         XCTAssertEqual(m.monthlyWage, 0, "commission only stays without a base after 26 weeks")
-        XCTAssertGreaterThan(accrued, 0, "commission accrued: \(weeks) days, mode \(m.commissionMode ?? "-") rate \(m.commissionRate), role \(m.role), week \(e.state.week), last week's revenue \(co.lastWeekRevenue), books \(co.books.total["rev"] ?? 0), lw \(m.value("lw")), status \(co.status)")
+        XCTAssertGreaterThan(accrued, 0, "commission accrued: \(weeks) days, mode \(m.commissionMode ?? "-") rate \(m.commissionRate), role \(m.role), week \(e.state.week), last week's revenue \(co.lastWeekRevenue), books \(co.activity.total["rev"] ?? 0), lw \(m.value("lw")), status \(co.status)")
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
     }
 }

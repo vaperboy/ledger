@@ -340,7 +340,7 @@ public enum SupplyMarketBooks {
         }
         if let bid = buyerCompanyID {
             guard let b = s.company(bid), b.status == .open else { return nil }
-            if supplierCompanyID != nil, b.cash < Double(units) * unitPrice { return nil }
+            if supplierCompanyID != nil, s.cash < Double(units) * unitPrice { return nil }
         }
         var revenue = 0.0
         if let sid = supplierCompanyID {

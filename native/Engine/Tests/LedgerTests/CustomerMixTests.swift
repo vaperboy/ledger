@@ -10,7 +10,7 @@ final class CustomerMixTests: XCTestCase {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 777)
         var id = 0
         e.update { s, data, ctx in
-            Ledger.move(&s, .me, 80_000_000, why: "Test funds")
+            Ledger.move(&s, 80_000_000, why: "Test funds")
             if case .success(let i) = CompanySetup.create(&s, tradeID: trade, cityID: s.player.cityID, data: data, context: ctx) { id = i }
             let est = CompanySetup.estimate(tradeID: trade, cityID: s.player.cityID, size: 1, state: s, data: data)
             Payments.injectCash(&s, companyID: id, amount: (est?.total ?? 1_000_000) * 1.6 + 3_000_000)
@@ -60,7 +60,7 @@ final class CustomerMixTests: XCTestCase {
         XCTAssertEqual(d.customers, 0, accuracy: 1e-9)
         XCTAssertGreaterThan(d.potential, 0)
         XCTAssertEqual(co.value("lastW")["units"].double, 0, accuracy: 1e-9)
-        XCTAssertEqual(co.books.total["rev"] ?? 0, 0, accuracy: 1)
+        XCTAssertEqual(co.activity.total["rev"] ?? 0, 0, accuracy: 1)
         XCTAssertTrue(CustomerMix.weeks(co).allSatisfy { $0.consumers == 0 })
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty, "\(Ledger.gaps(e.state))")
     }

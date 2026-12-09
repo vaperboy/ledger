@@ -88,7 +88,7 @@ final class ExchangeRulesTests: XCTestCase {
 final class PublicExchangeTests: XCTestCase {
     func game() throws -> GameEngine {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 5, story: .fresh, tradeID: "kiosk")
-        e.update { s, _, _ in Ledger.move(&s, .me, 5_000_000, why: "Test funds") }
+        e.update { s, _, _ in Ledger.move(&s, 5_000_000, why: "Test funds") }
         return e
     }
 
@@ -102,13 +102,13 @@ final class PublicExchangeTests: XCTestCase {
 
     func testAServerStockTradesAtTheCloseAndTheBooksStayBalanced() throws {
         var e = try game()
-        let mine0 = e.state.cashFlow["me"] ?? 0
+        let mine0 = e.state.personalFlow
         let r = e.placeExchangeOrder(instrument: PublicExchange.worldIndex, side: .buy, shares: 100, limit: 120)
         guard case .placed = r else { return XCTFail("\(r)") }
         for _ in 0..<8 { e.nextDay() }
         let pos = try XCTUnwrap(ExchangeBook(e.state).positions[PublicExchange.worldIndex])
         XCTAssertEqual(pos.shares, 100)
-        XCTAssertLessThan(e.state.cashFlow["me"] ?? 0, mine0, "the shares were paid for")
+        XCTAssertLessThan(e.state.personalFlow, mine0, "the shares were paid for")
         XCTAssertTrue(ExchangeBook(e.state).orders.isEmpty)
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty, "\(Ledger.gaps(e.state))")
         let close = try XCTUnwrap(ExchangeBook(e.state).instruments[PublicExchange.worldIndex]).close

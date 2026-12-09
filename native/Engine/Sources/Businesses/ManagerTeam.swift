@@ -210,7 +210,7 @@ extension ManagerModel {
         guard let ci = s.companyIndex(companyID), key == "ceo" || key == "reg" || teamRoles.contains(where: { $0.key == key }) else { return nil }
         let cur = World(state: s, data: data).currency(s.companies[ci])
         let fee = searchFee(currency: cur)
-        guard s.companies[ci].cash >= fee || Payments.liquid(s) >= fee else { return nil }
+        guard s.cash >= fee || Payments.liquid(s) >= fee else { return nil }
         Payments.companyPays(&s, companyID: companyID, amount: fee, category: "oth", label: "Executive search: \(slotTitle(s, s.companies[ci], key, data: data))")
         let f = teamPayFactor(key)
         return (0..<3).map { _ in

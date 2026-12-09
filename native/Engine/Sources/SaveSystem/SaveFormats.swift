@@ -4,7 +4,8 @@ import Businesses
 
 public enum NativeSaveFormat {
     public static let formatName = "ledger-native"
-    public static let baseVersion = 2
+    public static let baseVersion = 6
+    public static let unversioned = 0
     public static var currentVersion: Int { baseVersion + SaveMigrations.steps.count }
 }
 
@@ -23,29 +24,30 @@ public struct SaveSummary: Codable, Equatable, Sendable {
 public enum SaveError: Error, Equatable {
     case unreadable(String)
     case newerThanThisApp(Int)
+    case olderThanThisApp(Int)
     case notAGameSave
 }
 
 public extension NativeSaveFormat {
     @discardableResult
     static func check(_ envelope: [String: JSONValue]) throws -> Int {
-        try checked(envelope["version"].map { $0.int } ?? baseVersion)
+        try checked(envelope["version"].map { $0.int } ?? unversioned)
     }
 
     @discardableResult
     static func checked(_ version: Int) throws -> Int {
         if version > currentVersion { throw SaveError.newerThanThisApp(version) }
-        if version < baseVersion { throw SaveError.unreadable("saved by an older version of the game") }
+        if version < baseVersion { throw SaveError.olderThanThisApp(version) }
         return version
     }
 
     static func stateVersion(_ state: [String: JSONValue]) -> Int {
-        state[StateKey.saveVersion].map { $0.int } ?? baseVersion
+        state[StateKey.saveVersion].map { $0.int } ?? unversioned
     }
 
-    static func upgrade(_ state: [String: JSONValue], from version: Int) -> [String: JSONValue] {
+    static func upgrade(_ state: [String: JSONValue], from version: Int, steps: [SaveMigration] = SaveMigrations.steps) -> [String: JSONValue] {
         var s = state
-        for (i, step) in SaveMigrations.steps.enumerated() where baseVersion + i >= version { s = step.apply(s) }
+        for (i, step) in steps.enumerated() where baseVersion + i >= version { s = step.apply(s) }
         s[StateKey.saveVersion] = .number(Double(currentVersion))
         return s
     }
@@ -82,7 +84,7 @@ public enum LegacyImporter {
         upgrade(&root)
         LegacyIds.migrate(&root)
         root[StateKey.dayMode] = 1
-        let version = try NativeSaveFormat.checked(NativeSaveFormat.stateVersion(root))
+        let version = try NativeSaveFormat.checked(root[StateKey.saveVersion].map { $0.int } ?? NativeSaveFormat.baseVersion)
         let patched = try JSONEncoder().encode(JSONValue.object(NativeSaveFormat.upgrade(root, from: version)))
         do {
             var state = try JSONDecoder().decode(GameState.self, from: patched)

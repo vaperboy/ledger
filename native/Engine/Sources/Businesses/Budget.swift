@@ -113,7 +113,7 @@ public enum Budget: Int, CaseIterable, Comparable, Sendable {
 
 public extension ManagerModel {
     static func recentMonthlyRevenue(_ co: Company) -> Double {
-        let h = co.monthlyHistory.suffix(3)
+        let h = co.activityHistory.suffix(3)
         return h.isEmpty ? 0 : h.reduce(0) { $0 + $1.revenue } / Double(h.count)
     }
 

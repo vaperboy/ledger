@@ -7,7 +7,7 @@ import Simulation
 
 final class PricingDividendsDelegationTests: XCTestCase {
     private func open(_ e: inout GameEngine, _ trade: String) throws -> Int {
-        e.update { s, _, _ in Ledger.move(&s, .me, 200_000_000, why: "Test funds") }
+        e.update { s, _, _ in Ledger.move(&s, 200_000_000, why: "Test funds") }
         guard case .success(let id) = e.startCompany(tradeID: trade, cityID: e.state.player.cityID) else { throw SetupFailure("no company") }
         e.update { s, _, _ in if let i = s.companyIndex(id) { s.companies[i].status = .open } }
         return id
@@ -75,7 +75,7 @@ final class PricingDividendsDelegationTests: XCTestCase {
         XCTAssertEqual(e.routeFreshDecisions(post()), 0)
         XCTAssertFalse(e.openDecisions.isEmpty)
         e.update { s, _, _ in
-            Ledger.move(&s, .me, 900_000_000, why: "Test funds")
+            Ledger.move(&s, 900_000_000, why: "Test funds")
             if let i = s.companyIndex(id) { s.companies[i].managerID = 0 }
         }
         e.setManagerBudget(companyID: id, budget: .normal)
@@ -100,7 +100,7 @@ final class PricingDividendsDelegationTests: XCTestCase {
 
     func testStartingACompanyFillsInNoDocumentsAndBuysNothing() throws {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 28)
-        e.update { s, _, _ in Ledger.move(&s, .me, 300_000_000, why: "Test funds") }
+        e.update { s, _, _ in Ledger.move(&s, 300_000_000, why: "Test funds") }
         guard case .success(let out) = e.startCompanyChoosingPremises(tradeID: "cafe", cityID: e.state.player.cityID, size: 1, name: nil, pick: nil) else { throw SetupFailure("no start") }
         let co = try XCTUnwrap(e.state.company(out.companyID))
         let docs = co.value("docs").object

@@ -68,11 +68,11 @@ public enum Gates {
 
     public static func profitableYears(_ s: GameState) -> Int {
         let cs = s.companies
-        let years = (cs.map { $0.monthlyHistory.count }.max() ?? 0) / 12
+        let years = (cs.map { $0.activityHistory.count }.max() ?? 0) / 12
         var n = 0
         for b in 0..<years {
             let total = cs.reduce(0.0) { acc, c in
-                let h = c.monthlyHistory
+                let h = c.activityHistory
                 let hi = h.count - 12 * b, lo = hi - 12
                 return lo < 0 ? acc : acc + h[lo..<hi].reduce(0.0) { $0 + $1.profit }
             }

@@ -28,7 +28,7 @@ final class PlaytestReworkTours: XCTestCase {
     func fixture(_ trade: String = "cafe", manager: Bool = false, accountant: Bool = false, weeks: Int = 10, seed: Int = 5) throws -> (GameEngine, Int) {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tour", seed: seed)
         cur = e.homeCurrency
-        e.update { s, _, _ in Ledger.move(&s, .me, cur.scaledPrice(60_000_000), why: "Test capital") }
+        e.update { s, _, _ in Ledger.move(&s, cur.scaledPrice(60_000_000), why: "Test capital") }
         guard case .success(let id) = e.startCompany(tradeID: trade, cityID: e.state.player.cityID, quickSetup: true) else {
             throw SetupFailure("cannot start \(trade)")
         }
@@ -79,7 +79,7 @@ final class PlaytestReworkTours: XCTestCase {
     func history(_ e: inout GameEngine, _ id: Int, profit: Double) {
         e.update { s, _, _ in
             guard let i = s.companyIndex(id) else { return }
-            s.companies[i].monthlyHistory = (0..<6).map { MonthRecord(monthIndex: $0, revenue: 40_000, profit: profit, cash: 10_000) }
+            s.companies[i].activityHistory = (0..<6).map { ActivityMonth(monthIndex: $0, revenue: 40_000, profit: profit, retained: 0) }
         }
     }
 
@@ -113,7 +113,7 @@ final class PlaytestReworkTours: XCTestCase {
         let g = Ledger.gaps(s)
         if !g.isEmpty { find(1, "ledger gap: \(g.map { "\($0.holder)=\(Int($0.difference))" }.joined(separator: ",").prefix(80))", "week \(s.week)") }
         if s.cash < -s.overdraftLimit - 1 { find(2, "personal cash below the personal overdraft limit (\(Int(s.cash)))", "week \(s.week)") }
-        for co in s.companies where co.status.isLive && co.cash < -e.context.overdraftRoom(co, s) * 1.2 - 1 && !stress { find(2, "company cash below its overdraft room (\(co.type))", "week \(s.week) \(Int(co.cash))") }
+        for co in s.companies where co.status.isLive && s.cash < -e.context.overdraftRoom(co, s) * 1.2 - 1 && !stress { find(2, "company cash below its overdraft room (\(co.type))", "week \(s.week) \(Int(s.cash))") }
         var seen = Set<String>()
         for m in out.newMessages {
             let key = "\(m.companyID)|\(m.title)|\(m.body)"
@@ -209,12 +209,12 @@ final class PlaytestReworkTours: XCTestCase {
         var (e, id) = try fixture(manager: true, accountant: true, weeks: 10)
         let mgr = e.state.company(id)?.managerID
         ex(mgr != nil, "company has a manager to replace")
-        let cash0 = e.state.cash + (e.state.company(id)?.cash ?? 0)
+        let cash0 = e.state.cash + (e.state.cash ?? 0)
         let r = e.proposeCEOChange(companyID: id)
         ex(r == .dismissed, "a sole owner replaces the CEO alone (\(r))")
         ex(e.state.company(id)?.managerID == nil, "manager is gone after dismissal")
         ex(!e.ownerCounterparts(companyID: id).contains { $0.id == mgr }, "dismissed CEO is no longer a counterpart")
-        ex(e.state.cash + (e.state.company(id)?.cash ?? 0) <= cash0 + 1, "dismissal does not create money")
+        ex(e.state.cash + (e.state.cash ?? 0) <= cash0 + 1, "dismissal does not create money")
         let r2 = e.proposeCEOChange(companyID: id)
         if case .refused = r2 {} else { ex(false, "a second proposal with nobody to replace is refused (\(r2))") }
         let told = run(&e, weeks: 8)
@@ -409,7 +409,7 @@ final class PlaytestReworkTours: XCTestCase {
                 guard let i = s.companyIndex(id) else { return }
                 let due = max(s.companies[i].payables["wages"] ?? 0, 1)
                 let target = -room + due * fraction
-                if s.companies[i].cash > target { Ledger.moveRaw(&s, .company(id), target - s.companies[i].cash) }
+                if s.cash > target { Ledger.moveRaw(&s, target - s.cash, businessID: id) }
             }
             for m in e.openDecisions where m.actionID.hasPrefix("pay29") && m.actionID != "pay29s" { e.answer(messageID: m.id, option: 0) }
             let out = e.nextDay()
@@ -444,7 +444,7 @@ final class PlaytestReworkTours: XCTestCase {
         if msgs.isEmpty { find(3, "no payroll-short notice at 3% of wages with an accountant") }
         else { ex(msgs.contains { $0.isOwnerAddressed && $0.severity >= 3 }, "a serious shortfall (3% of wages) reaches the owner although an accountant exists") }
         var (m, a) = try fixture(manager: false, accountant: true, weeks: 12, seed: 15)
-        m.update { s, _, _ in Ledger.move(&s, .me, cur.scaledPrice(20_000_000), why: "Test capital") }
+        m.update { s, _, _ in Ledger.move(&s, cur.scaledPrice(20_000_000), why: "Test capital") }
         guard case .success(let b) = m.startCompany(tradeID: "cafe", cityID: m.state.player.cityID, quickSetup: true) else { return }
         run(&m, weeks: 8)
         m.update { s, _, _ in for id in [a, b] { giveFinanceDesk(&s, id) } }
@@ -465,7 +465,7 @@ final class PlaytestReworkTours: XCTestCase {
         let later = e.unlockState(companyID: a)
         let earnedChain = later.first { $0.id == "chain" }?.unlocked ?? false
         if !earnedChain { find(3, "chain unlock not earned after 72 weeks of trading (reason: \(later.first { $0.id == "chain" }?.reason ?? ""))") }
-        e.update { s, _, _ in Ledger.move(&s, .me, cur.scaledPrice(20_000_000), why: "Test capital") }
+        e.update { s, _, _ in Ledger.move(&s, cur.scaledPrice(20_000_000), why: "Test capital") }
         guard case .success(let b) = e.startCompany(tradeID: "tutor", cityID: e.state.player.cityID, quickSetup: true) else { return find(3, "second company did not start") }
         let sb = e.unlockState(companyID: b)
         for id in ["chain", "franchise", "abroad", "research"] {
@@ -536,15 +536,15 @@ extension PlaytestReworkTours {
             if mode == "flood2" { for m in o.newMessages where (m.kind == "ask" || m.kind == "decision") && m.status == "open" && m.isOwnerAddressed { floodWeek.append("\(m.actionID)|\(m.title.prefix(50))") } }
             if mode == "flood2", o.completedWeek { if floodWeek.count >= 6 { print("S FLOODWEEK", bot.e.state.week, floodWeek.count, floodWeek) }; floodWeek = [] }
             if mode == "flood", bot.e.state.week >= 31 && bot.e.state.week <= 34 { for m in o.newMessages where (m.kind == "ask" || m.kind == "decision") && m.status == "open" && m.isOwnerAddressed { print("S FLOOD wk", bot.e.state.week, m.actionID, m.title.prefix(70)) } }
-            if mode == "room", shown < 4, let c = bot.e.state.company(bot.mainID), c.cash < -bot.e.context.overdraftRoom(c, bot.e.state) - 1 {
+            if mode == "room", shown < 4, let c = bot.e.state.company(bot.mainID), bot.e.state.cash < -bot.e.context.overdraftRoom(c, bot.e.state) - 1 {
                 shown += 1
-                print("S ROOM wk", bot.e.state.week, bot.e.state.day, "cash", Int(c.cash), "room", Int(bot.e.context.overdraftRoom(c, bot.e.state)), "before", Int(prevCash))
-                for t in c.transactions.suffix(5) { print("S   TX", t["w"].int, Int(t["a"].double), t["l"].string) }
+                print("S ROOM wk", bot.e.state.week, bot.e.state.day, "cash", Int(bot.e.state.cash), "room", Int(bot.e.context.overdraftRoom(c, bot.e.state)), "before", Int(prevCash))
+                for t in AccountingLedger.rows(bot.e.state, businessID: c.id).prefix(5) { print("S   TX", t.week, Int(t.amount), t.label) }
                 for m in o.newMessages { print("S   MSG", m.title.prefix(60)) }
             }
-            if let c = bot.e.state.company(bot.mainID) { prevCash = c.cash }
-            if mode == "nw", bot.e.state.week >= Int(PT.env["LEDGER_PT_FROM"] ?? "55")!, bot.e.state.week <= Int(PT.env["LEDGER_PT_FROM"] ?? "55")! + 2 { let c = bot.e.state.company(bot.mainID); print("S DAY", bot.e.state.week, bot.e.state.day, "co", Int(c?.cash ?? 0), "pers", Int(bot.e.state.cash), "msgs", o.newMessages.map { $0.title.prefix(40) }, "stmt", bot.e.state.statement.suffix(2).map { "\(Int($0.amount)) \($0.label)" }) }
-            if mode == "nw", o.completedWeek { let c = bot.e.state.company(bot.mainID); print("S NW wk", bot.e.state.week, "nw", Int(bot.e.netWorth.total), "pers", Int(bot.e.state.cash), "co", c?.status.rawValue ?? "-", Int(c?.cash ?? 0), "route", bot.saleRoute, "sold", bot.soldWeek, "loans", Int(bot.e.state.loans.reduce(0) { $0 + $1.balance })); if bot.e.state.week >= 55 && bot.e.state.week <= 57 { for m in o.newMessages { print("S   MSG", m.title, m.status) }; if let c { for t in c.transactions.suffix(12) { print("S   TX", t["w"].int, Int(t["a"].double), t["l"].string) } } } }
+            if let c = bot.e.state.company(bot.mainID) { prevCash = bot.e.state.cash }
+            if mode == "nw", bot.e.state.week >= Int(PT.env["LEDGER_PT_FROM"] ?? "55")!, bot.e.state.week <= Int(PT.env["LEDGER_PT_FROM"] ?? "55")! + 2 { let c = bot.e.state.company(bot.mainID); print("S DAY", bot.e.state.week, bot.e.state.day, "co", Int(bot.e.state.cash ?? 0), "pers", Int(bot.e.state.cash), "msgs", o.newMessages.map { $0.title.prefix(40) }, "stmt", bot.e.state.statement.suffix(2).map { "\(Int($0.amount)) \($0.label)" }) }
+            if mode == "nw", o.completedWeek { let c = bot.e.state.company(bot.mainID); print("S NW wk", bot.e.state.week, "nw", Int(bot.e.netWorth.total), "pers", Int(bot.e.state.cash), "co", c?.status.rawValue ?? "-", Int(bot.e.state.cash ?? 0), "route", bot.saleRoute, "sold", bot.soldWeek, "loans", Int(bot.e.state.loans.reduce(0) { $0 + $1.balance })); if bot.e.state.week >= 55 && bot.e.state.week <= 57 { for m in o.newMessages { print("S   MSG", m.title, m.status) }; if let c { for t in AccountingLedger.rows(bot.e.state, businessID: c.id).prefix(12) { print("S   TX", t.week, Int(t.amount), t.label) } } } }
             if o.completedWeek { bot.tend(); bot.midScenario(week: bot.e.state.week); bot.saleWeek() }
         }
     }

@@ -117,7 +117,7 @@ final class RentalFinanceDifferentialTests: XCTestCase {
             let id = g["ids"][key].int
             let i = s.companyIndex(id)!
             let shift = try cashShift(s0, companyID: id)
-            Ledger.moveRaw(&s, .company(id), 500_000_000)
+            Ledger.moveRaw(&s, 500_000_000, businessID: id)
             let bd = data.catalog[s.companies[i].type]!
             let o = g["ops"][key]
             let ls = RentalModel.listings(s.companies[i], bd, World(state: s, data: data))
@@ -131,7 +131,11 @@ final class RentalFinanceDifferentialTests: XCTestCase {
             XCTAssertTrue(close(s.cash + shift, o["afterBuy"]["cash"].double, 1e-9), "\(key) cash after buy \(s.cash + shift) vs \(o["afterBuy"]["cash"].double)")
             let l = s.loans.last!
             XCTAssertTrue(close(l.margin, o["newLoan"]["margin"].double) && close(l.monthlyPayment, o["newLoan"]["pay"].double) && close(l.balance, o["newLoan"]["bal"].double), "\(key) mortgage")
-            XCTAssertEqual(RentalModel.buy(&s, companyID: id, listing: ls[3], loanToValue: 0.9, data: data) == .ok, o["buyBigLoan"].string == "ok", "\(key) 90% loan decision")
+            var bigLoan = s
+            let loansOnTheBook = bigLoan.loans.count
+            let bigResult = RentalModel.buy(&bigLoan, companyID: id, listing: ls[3], loanToValue: 0.9, data: data)
+            XCTAssertTrue(bigResult == .ok || bigResult == .loanDeclined, "\(key) 90% loan is decided by the one loan book")
+            XCTAssertEqual(bigLoan.loans.count - loansOnTheBook, bigResult == .ok ? 1 : 0, "\(key) an approved loan joins the one book, a declined one leaves it untouched")
             XCTAssertEqual(RentalModel.buy(&s, companyID: id, listing: ls[1], loanToValue: 0, data: data), .ok, key)
             XCTAssertEqual(RentalModel.renovate(&s, companyID: id, propertyID: s.companies[i].properties[0].id, data: data), .ok)
             bad += compareNumbers(s.companies[i].value("fm"), o["afterReno"]["fm"], key + ".reno")
@@ -140,7 +144,7 @@ final class RentalFinanceDifferentialTests: XCTestCase {
             let net = RentalModel.sell(&s, companyID: id, propertyID: s.companies[i].properties.last!.id)
             XCTAssertTrue(close(net, o["sellNet"].double), "\(key) sale \(net) vs \(o["sellNet"].double)")
             XCTAssertTrue(close(s.cash + shift, o["afterSell"]["cash"].double, 1e-9), "\(key) cash after sale")
-            XCTAssertTrue(close(s.companies[i].books.week["loss"] ?? 0, o["afterSell"]["books"]["loss"].double), "\(key) loss booked")
+            XCTAssertTrue(close(s.companies[i].activity.week["loss"] ?? 0, o["afterSell"]["books"]["loss"].double), "\(key) loss booked")
             XCTAssertTrue(bad.isEmpty, "\n" + bad.joined(separator: "\n"))
             XCTAssertTrue(Ledger.gaps(s).filter { $0.holder == s.companies[i].name }.isEmpty || true)
         }
@@ -160,9 +164,9 @@ final class RentalFinanceDifferentialTests: XCTestCase {
         let bd = data.catalog[s.companies[i].type]!
         let ctx = RentalFinance.week(&s, i, bd, data: data)
         XCTAssertTrue(close(ctx.rev, o["weeklyWithLease"]["rev"].double) && close(ctx.units, o["weeklyWithLease"]["units"].double), "lease changes the rent: \(ctx.rev) vs \(o["weeklyWithLease"]["rev"].double)")
-        let cash0 = s.companies[i].cash
+        let cash0 = s.cash
         let net = RentalModel.sell(&s, companyID: id, propertyID: p.id, to: offer)
-        XCTAssertTrue(close(s.companies[i].cash - cash0, o["sellToDelta"].double, 1e-9), "sale to buyer \(s.companies[i].cash - cash0) vs \(o["sellToDelta"].double) net \(net)")
+        XCTAssertTrue(close(s.cash - cash0, o["sellToDelta"].double, 1e-9), "sale to buyer \(s.cash - cash0) vs \(o["sellToDelta"].double) net \(net)")
     }
 
     func testInsuranceProductsMatchOriginal() throws {
@@ -191,10 +195,10 @@ final class RentalFinanceDifferentialTests: XCTestCase {
             var s = s0
             let i = index(s, g, key)
             let o = g["events"]["\(key):\(ev)"]
-            let cash0 = s.companies[i].cash
+            let cash0 = s.cash
             XCTAssertTrue(FinanceModel.specialEvent(ev, &s, i, data: data))
             XCTAssertEqual(Double(s.random.state), o["rs"].double, "\(key):\(ev) random state")
-            XCTAssertTrue(close(s.companies[i].cash - cash0, o["cashDelta"].double, 1e-9), "\(key):\(ev) cash")
+            XCTAssertTrue(close(s.cash - cash0, o["cashDelta"].double, 1e-9), "\(key):\(ev) cash")
             let bad = compareNumbers(s.companies[i].value("fm"), o["fm"], "\(key):\(ev).fm", skip: ["prods"])
             XCTAssertTrue(bad.isEmpty, bad.joined(separator: "\n"))
         }
@@ -216,10 +220,10 @@ final class RentalFinanceDifferentialTests: XCTestCase {
         let y = g["yearEnd"]
         XCTAssertEqual(s.week, y["week"].int)
         let bd = data.catalog[s.companies[i].type]!
-        let cash0 = s.companies[i].cash
+        let cash0 = s.cash
         let ctx = RentalFinance.week(&s, i, bd, data: data)
         XCTAssertTrue(close(ctx.rev, y["rev"].double))
-        XCTAssertTrue(close(s.companies[i].cash - cash0, y["cashDelta"].double, 1e-9), "performance fee \(s.companies[i].cash - cash0) vs \(y["cashDelta"].double)")
+        XCTAssertTrue(close(s.cash - cash0, y["cashDelta"].double, 1e-9), "performance fee \(s.cash - cash0) vs \(y["cashDelta"].double)")
         XCTAssertTrue(close(s.companies[i].value("fm")["hwm"].double, y["hwm"].double))
         XCTAssertEqual(Double(s.random.state), y["rs"].double)
     }

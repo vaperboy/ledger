@@ -8,7 +8,7 @@ import Simulation
 final class SpecialTradesTests: XCTestCase {
     static func engine(_ country: String = "NO", seed: Int = 7) throws -> GameEngine {
         var e = try GameEngine.newGame(countryCode: country, playerName: "T", seed: seed)
-        e.update { s, _, _ in Ledger.move(&s, .me, 20_000_000_000, why: "Test funds") }
+        e.update { s, _, _ in Ledger.move(&s, 20_000_000_000, why: "Test funds") }
         return e
     }
 
@@ -39,22 +39,22 @@ final class SpecialTradesTests: XCTestCase {
             XCTAssertTrue(Ledger.gaps(e.state).isEmpty, "\(trade): \(Ledger.gaps(e.state))")
             let co = try XCTUnwrap(e.state.company(id))
             XCTAssertEqual(co.status, .open, trade)
-            XCTAssertFalse(co.cash.isNaN)
+            XCTAssertFalse(e.state.cash.isNaN)
         }
     }
 
     func testOilDiscoveryIsADecisionAndCanBeSold() throws {
         var e = try Self.engine()
-        e.update { s, _, _ in Ledger.move(&s, .me, 200_000_000_000, why: "More test funds") }
+        e.update { s, _, _ in Ledger.move(&s, 200_000_000_000, why: "More test funds") }
         let id = Self.start(&e, "oilgas", extra: 100_000_000_000)
         e.setKnob(companyID: id, knob: "risk", option: 2)
         var hit = false
         for _ in 0..<40 where !hit { hit = e.exploreForOil(companyID: id) == .hit }
         XCTAssertTrue(hit, "a frontier strategy should find something in 60 wells")
         let m = try XCTUnwrap(e.openDecisions.first { $0.actionID == "oil24" })
-        let before = try XCTUnwrap(e.state.company(id)).cash
+        let before = try e.state.cash
         XCTAssertTrue(e.answer(messageID: m.id, option: 2))
-        XCTAssertGreaterThan(try XCTUnwrap(e.state.company(id)).cash, before)
+        XCTAssertGreaterThan(try e.state.cash, before)
         XCTAssertTrue(e.oilFields(companyID: id).filter { $0.state == "dev" }.count < 60)
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
     }
@@ -114,16 +114,16 @@ final class SpecialTradesTests: XCTestCase {
                 for _ in 0..<(3 * 52 * 7) {
                     e.nextDay()
                     for m in e.openDecisions where m.actionID.hasPrefix("pay29") { e.answer(messageID: m.id, option: 0) }
-                    if let co = e.state.company(id), co.status.isLive, co.cash < -1_000_000 { let t = -co.cash + 5_000_000; e.update { s, _, _ in Payments.injectCash(&s, companyID: id, amount: t) }; extra += t }
+                    if let co = e.state.company(id), co.status.isLive, e.state.cash < -1_000_000 { let t = -e.state.cash + 5_000_000; e.update { s, _, _ in Payments.injectCash(&s, companyID: id, amount: t) }; extra += t }
                 }
                 guard let co = e.state.company(id) else { continue }
-                let h = co.monthlyHistory
+                let h = co.activityHistory
                 let y = (0..<3).map { k -> (Double, Double) in
                     let part = h.dropFirst(12 * k).prefix(12)
                     return (part.reduce(0) { $0 + $1.revenue }, part.reduce(0) { $0 + $1.profit })
                 }
                 let cur = e.homeCurrency
-                let wr = co.books.total["wages"] ?? 0, rv = co.books.total["rev"] ?? 0
+                let wr = co.activity.total["wages"] ?? 0, rv = co.activity.total["rev"] ?? 0
                 lines.append("seed \(seed): invested \(cur.short(invested)) (+\(cur.short(extra))), rev/profit y1 \(cur.short(y[0].0))/\(cur.short(y[0].1)) y2 \(cur.short(y[1].0))/\(cur.short(y[1].1)) y3 \(cur.short(y[2].0))/\(cur.short(y[2].1)), value \(cur.short(Valuation.companyValue(co, state: e.state, trades: e.data.catalog))), wages/rev \(rv > 0 ? Int(wr / rv * 100) : 0)%, \(co.status.rawValue)")
                 XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
             }

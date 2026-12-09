@@ -187,7 +187,7 @@ public extension GameEngine {
         var out = NewCompanyOutcome(companyID: id, premises: nil, setupNotes: [])
         update { s, d, _ in
             guard let i = s.companyIndex(id) else { return }
-            if s.companies[i].cash >= t.fee {
+            if s.cash >= t.fee {
                 Payments.companyPays(&s, companyID: id, amount: t.fee, category: "oth", label: "Franchise entry fee: \(b.name)")
                 FranchiseBrands.applyToCompany(&s, companyIndex: i, brand: b, terms: t, data: d)
                 var m = s.rest[StateKey.franchiseApplications]?.object ?? [:]; m[brandID] = nil; s.rest[StateKey.franchiseApplications] = .object(m)

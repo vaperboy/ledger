@@ -9,7 +9,7 @@ import Businesses
 final class DealerWiringTests: XCTestCase {
     private func game(trade: String, seed: Int = 7, cash: Double = 900_000_000) throws -> (GameEngine, Int) {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: seed)
-        e.update { s, _, _ in Ledger.move(&s, .me, 2_000_000_000, why: "Test funds") }
+        e.update { s, _, _ in Ledger.move(&s, 2_000_000_000, why: "Test funds") }
         guard case .success(let id) = e.startCompany(tradeID: trade, cityID: e.state.player.cityID) else { throw SetupFailure("no company") }
         _ = e.quickSetup(companyID: id)
         _ = e.openCompany(companyID: id)
@@ -88,7 +88,7 @@ final class DealerWiringTests: XCTestCase {
                 var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 12)
                 var id = 0, est = 0.0
                 e.update { s, data, ctx in
-                    Ledger.move(&s, .me, 20_000_000_000, why: "Test funds")
+                    Ledger.move(&s, 20_000_000_000, why: "Test funds")
                     guard case .success(let i) = CompanySetup.create(&s, tradeID: trade, cityID: s.player.cityID, data: data, context: ctx) else { return }
                     id = i
                     est = CompanySetup.estimate(tradeID: trade, cityID: s.player.cityID, size: 1, state: s, data: data)?.total ?? 0
@@ -105,7 +105,7 @@ final class DealerWiringTests: XCTestCase {
                         var co = s.companies[i]; var st = co.staff; st.append(m); co.staff = st; s.companies[i] = co
                     }
                 }
-                let cash0 = e.state.company(id)!.cash
+                let cash0 = e.state.cash
                 _ = e.openCompany(companyID: id)
                 e.update { s, _, _ in if let i = s.companyIndex(id) { s.companies[i].status = .open } }
                 for (k, n) in [("google", 1), ("meta", 1), ("seo", 1)] {
@@ -119,20 +119,20 @@ final class DealerWiringTests: XCTestCase {
                         while e.usedCarStock(companyID: id).count < 20 && n < 4 {
                             let list = Marketplace.pool(e.state, companyID: id, data: e.data).filter { $0.h.vehicle && $0.h.equipmentID.isEmpty && !$0.h.noTalk }
                             guard let x = list.min(by: { $0.l.askingPrice / $0.h.fair < $1.l.askingPrice / $1.h.fair }), x.l.askingPrice / x.h.fair < 0.98 else { break }
-                            guard e.state.company(id)!.cash > x.l.askingPrice * 1.1, e.buyListing(listingID: x.l.id, companyID: id, price: x.l.askingPrice) == .applied else { break }
+                            guard e.state.cash > x.l.askingPrice * 1.1, e.buyListing(listingID: x.l.id, companyID: id, price: x.l.askingPrice) == .applied else { break }
                             n += 1
                         }
                     }
                     for _ in 0..<7 {
                         _ = e.nextDay()
                         for m in e.openDecisions where m.actionID.hasPrefix("pay29") { e.answer(messageID: m.id, option: 0) }
-                        if let co = e.state.company(id), co.cash < -50_000 { let top = -co.cash + 100_000; e.update { s, _, _ in Payments.injectCash(&s, companyID: id, amount: top) }; injected += top }
+                        if let co = e.state.company(id), e.state.cash < -50_000 { let top = -e.state.cash + 100_000; e.update { s, _, _ in Payments.injectCash(&s, companyID: id, amount: top) }; injected += top }
                     }
                 }
-                let co = e.state.company(id)!, h = co.monthlyHistory
+                let co = e.state.company(id)!, h = co.activityHistory
                 let profit = h.suffix(24).reduce(0) { $0 + $1.profit }, invested = cash0 + injected
                 let t = e.dealerAddonTotals(companyID: id)
-                report += "PROBE \(trade) addons=\(addons): invested \(invested) profit 2y \(profit) (\(profit / invested * 100)%) rev \(co.books.total["rev"] ?? 0) addon: wty \(t?.warrantiesSold ?? 0) loans \(t?.financedSales ?? 0) declined \(t?.financeDeclined ?? 0) pol \(t?.policies ?? 0) reserve \(co.payables["warr"] ?? 0) gaps \(Ledger.gaps(e.state).count)\n"
+                report += "PROBE \(trade) addons=\(addons): invested \(invested) profit 2y \(profit) (\(profit / invested * 100)%) rev \(co.activity.total["rev"] ?? 0) addon: wty \(t?.warrantiesSold ?? 0) loans \(t?.financedSales ?? 0) declined \(t?.financeDeclined ?? 0) pol \(t?.policies ?? 0) reserve \(co.payables["warr"] ?? 0) gaps \(Ledger.gaps(e.state).count)\n"
             }
         }
         print(report)

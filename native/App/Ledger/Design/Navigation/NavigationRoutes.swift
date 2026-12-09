@@ -141,7 +141,7 @@ extension GameStore {
         switch link {
         case "hire": pick = live.min { (a: Company, b: Company) -> Bool in a.staff.count < b.staff.count }
         case "marketing": pick = live.min { (a: Company, b: Company) -> Bool in a.awareness < b.awareness }
-        case "money": pick = live.min { (a: Company, b: Company) -> Bool in a.cash < b.cash }
+        case "money": pick = live.first
         case "sales", "customers", "management": pick = live.min { (a: Company, b: Company) -> Bool in a.reputation < b.reputation }
         default: pick = live.first
         }

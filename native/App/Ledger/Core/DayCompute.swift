@@ -24,7 +24,7 @@ struct DayResult: Sendable {
 
 enum DayCompute {
     private static func lifetimeRevenue(_ e: GameEngine) -> Double {
-        e.state.companies.reduce(0) { (sum: Double, co: Company) -> Double in sum + (co.books.total["rev"] ?? 0) }
+        e.state.companies.reduce(0) { (sum: Double, co: Company) -> Double in sum + (co.activity.total["rev"] ?? 0) }
     }
 
     static func run(_ start: GameEngine, paysDrops: Bool) -> DayResult {

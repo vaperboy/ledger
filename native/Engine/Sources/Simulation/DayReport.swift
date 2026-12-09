@@ -54,9 +54,9 @@ public extension GameEngine {
             let past: Company? = earlier[co.id]
             guard co.status.isLive || past != nil else { continue }
             var delta: [String: Double] = [:]
-            for (k, v) in co.books.total { delta[k] = v - (past?.books.total[k] ?? 0) }
+            for (k, v) in co.activity.total { delta[k] = v - (past?.activity.total[k] ?? 0) }
             let booked = ReportPnL(booksDelta: delta)
-            let cashChange: Double = co.cash - (past?.cash ?? co.cash)
+            let cashChange: Double = state.cash - before.state.cash
             let sold: JSONValue = DailyTrade.soldOn(co, week: state.week, day: state.day)
             let units: Int = sold.isNull ? 0 : Int(saturating: sold["u"].double.rounded())
             let revenue: Double = sold.isNull ? 0 : sold["r"].double

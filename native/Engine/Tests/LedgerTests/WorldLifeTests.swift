@@ -188,12 +188,12 @@ final class WorldLifeTests: XCTestCase {
         let mb = try XCTUnwrap(b.openDecisions.first { $0.actionID == DailyOrders.action })
         XCTAssertEqual(ma.title, mb.title)
         XCTAssertEqual(ma.body, mb.body)
-        let cash = try XCTUnwrap(a.state.company(id)).cash
+        let cash = try a.state.cash
         a.update { s, data, _ in
             s.week += 3
             DailyOrders.runDay(&s, data: data)
         }
-        XCTAssertEqual(try XCTUnwrap(a.state.company(id)).cash, cash)
+        XCTAssertEqual(try a.state.cash, cash)
         XCTAssertNil(DailyOrders.active(a.state))
     }
 
@@ -208,7 +208,7 @@ final class WorldLifeTests: XCTestCase {
         let bonus = act["bonus"].double
         XCTAssertGreaterThan(bonus, 0)
         let due = act["week"].int
-        let before = try XCTUnwrap(e.state.company(id)).cash
+        let before = try e.state.cash
         e.update { s, data, _ in
             guard let i = s.companyIndex(id) else { return }
             s.week = due
@@ -216,14 +216,14 @@ final class WorldLifeTests: XCTestCase {
             s.companies[i].set("lastW", .object(["units": .number(act["target"].double + 5), "rev": .number(5000), "cogs": .number(2000)]))
             DailyOrders.runDay(&s, data: data)
         }
-        XCTAssertEqual(try XCTUnwrap(e.state.company(id)).cash - before, bonus, accuracy: 1)
+        XCTAssertEqual(try e.state.cash - before, bonus, accuracy: 1)
         XCTAssertNil(DailyOrders.active(e.state))
 
         XCTAssertTrue(offerOne(&e))
         m = try XCTUnwrap(e.openDecisions.first { $0.actionID == DailyOrders.action })
         XCTAssertTrue(e.answer(messageID: m.id, option: 0))
         let act2 = try XCTUnwrap(DailyOrders.active(e.state))
-        let before2 = try XCTUnwrap(e.state.company(id)).cash
+        let before2 = try e.state.cash
         e.update { s, data, _ in
             guard let i = s.companyIndex(id) else { return }
             s.week = act2["week"].int
@@ -231,7 +231,7 @@ final class WorldLifeTests: XCTestCase {
             s.companies[i].set("lastW", .object(["units": .number(1), "rev": .number(50), "cogs": .number(20)]))
             DailyOrders.runDay(&s, data: data)
         }
-        XCTAssertEqual(try XCTUnwrap(e.state.company(id)).cash, before2, accuracy: 1e-6)
+        XCTAssertEqual(try e.state.cash, before2, accuracy: 1e-6)
         XCTAssertNil(DailyOrders.active(e.state))
     }
 

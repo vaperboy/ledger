@@ -11,7 +11,7 @@ final class RequirementsAndSettlementTests: XCTestCase {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 4242)
         var id = 0
         e.update { s, data, ctx in
-            Ledger.move(&s, .me, 80_000_000, why: "Test funds")
+            Ledger.move(&s, 80_000_000, why: "Test funds")
             if case .success(let i) = CompanySetup.create(&s, tradeID: "cafe", cityID: s.player.cityID, data: data, context: ctx) { id = i }
             let est = CompanySetup.estimate(tradeID: "cafe", cityID: s.player.cityID, size: 1, state: s, data: data)
             Payments.injectCash(&s, companyID: id, amount: (est?.total ?? 1_000_000) * 1.6 + 3_000_000)
@@ -38,7 +38,7 @@ final class RequirementsAndSettlementTests: XCTestCase {
             _ = Lawsuits.resolve(&s, companyIndex: i, d: suit(100_000), choice: 0, data: d)
         }
         let co = try XCTUnwrap(e.state.company(id))
-        XCTAssertEqual(co.cash, 20_000, "the wages owed stay covered")
+        XCTAssertEqual(e.state.cash, 20_000, "the wages owed stay covered")
         XCTAssertEqual(co.payables["wages"], 20_000)
         XCTAssertEqual(co.payables["legal"], 40_000, "settlement of 50,000 less 10,000 spare")
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty)

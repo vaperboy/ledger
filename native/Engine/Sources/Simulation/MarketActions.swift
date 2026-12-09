@@ -26,7 +26,7 @@ public extension GameEngine {
     func equipmentNeeds(companyID: Int) -> [EquipmentMarket.Need] {
         guard let co = state.company(companyID) else { return [] }
         let eq: Double = co.value(CompanyKey.equipment).object.values.reduce(0) { $0 + $1["n"].double }
-        let key = "\(companyID)|\(state.week)|\(state.day)|\(co.cash)|\(eq)|\(co.value(CompanyKey.vehicles).array.count)|\(co.value(CompanyKey.leasedEquipment).object.count)|\(co.value(CompanyKey.equipmentUnits).object.count)|\(co.value("sub").object.count)|\(co.value("sw").object.count)"
+        let key = "\(companyID)|\(state.week)|\(state.day)|\(state.cash)|\(eq)|\(co.value(CompanyKey.vehicles).array.count)|\(co.value(CompanyKey.leasedEquipment).object.count)|\(co.value(CompanyKey.equipmentUnits).object.count)|\(co.value("sub").object.count)|\(co.value("sw").object.count)"
         if let hit = needsMemo.get(companyID, key) { return hit }
         let list = EquipmentMarket.needs(state, companyID: companyID, data: data)
         needsMemo.set(companyID, key, list)

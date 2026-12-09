@@ -177,13 +177,11 @@ public enum CarBrandContract {
     }
 
     public static func exitEarly(_ s: inout GameState, companyID: Int, data: GameData) -> Double? {
-        guard let i = s.companyIndex(companyID), let a = active(s.companies[i], s, data), s.companies[i].cash >= a.exitPenalty else { return nil }
+        guard let i = s.companyIndex(companyID), let a = active(s.companies[i], s, data), s.cash >= a.exitPenalty else { return nil }
         if a.exitPenalty > 0 {
             AccountingLedger.note(category: "fine", label: "Early exit penalty: \(a.brand.name) dealer contract")
-            Ledger.moveRaw(&s, .company(companyID), -a.exitPenalty)
-            var books = s.companies[i].books
-            books.add("fine", a.exitPenalty)
-            s.companies[i].books = books
+            Ledger.moveRaw(&s, -a.exitPenalty, businessID: companyID)
+            Payments.book(&s, companyID: companyID, category: "fine", amount: a.exitPenalty)
         }
         end(&s, i, note: "\(s.companies[i].name) left the \(a.brand.name) dealer contract early.", tone: "warn")
         return a.exitPenalty
@@ -247,10 +245,8 @@ public enum CarBrandContract {
             if bonus > 0 {
                 bonus = jsRound(bonus)
                 AccountingLedger.note(category: "rev", label: "\(a.brand.name) volume bonus")
-                Ledger.moveRaw(&s, .company(id), bonus)
-                var books = s.companies[i].books
-                books.add("rev", bonus)
-                s.companies[i].books = books
+                Ledger.moveRaw(&s, bonus, businessID: id)
+                Payments.book(&s, companyID: id, category: "rev", amount: bonus)
             }
             c["last"] = .object(["w": .number(Double(s.week)), "ratio": .number(ratio), "sat": .number(sat), "outcome": .string(outcome), "bonus": .number(bonus)])
             c["yr"] = .number(Double(s.week)); c["sold"] = 0; c["soldList"] = 0

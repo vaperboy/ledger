@@ -12,7 +12,7 @@ private extension GameEngine {
 final class SalesItemsTests: XCTestCase {
     func engine(_ trade: String = "bakery", weeks: Int = 3, opened: Bool = false) throws -> (GameEngine, Int) {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 7)
-        e.update { s, _, _ in Ledger.move(&s, .me, 60_000_000, why: "Test funds") }
+        e.update { s, _, _ in Ledger.move(&s, 60_000_000, why: "Test funds") }
         guard case .success(let id) = e.startCompany(tradeID: trade, cityID: e.state.player.cityID) else { throw SetupFailure("could not start") }
         for _ in 0..<weeks { e.week() }
         if opened {
@@ -122,7 +122,7 @@ final class SalesItemsTests: XCTestCase {
 
     func testOwnCompanySaleMovesCashAndProfitToTheSeller() throws {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 7)
-        e.update { s, _, _ in Ledger.move(&s, .me, 90_000_000, why: "Test funds") }
+        e.update { s, _, _ in Ledger.move(&s, 90_000_000, why: "Test funds") }
         let city = e.state.player.cityID
         guard case .success(let seller) = e.startCompany(tradeID: "webdev", cityID: city),
               case .success(let buyer) = e.startCompany(tradeID: "cons", cityID: city) else { throw SetupFailure("could not start") }
@@ -134,13 +134,13 @@ final class SalesItemsTests: XCTestCase {
         let listing = try XCTUnwrap(e.ownCompanyListings(forBuyer: buyer).first)
         XCTAssertEqual(listing.sellerID, seller)
         XCTAssertEqual(listing.price, item.price, accuracy: 1e-6)
-        let sellerCash: Double = e.state.cashFlow["co\(seller)"] ?? 0, buyerCash: Double = e.state.cashFlow["co\(buyer)"] ?? 0
-        let sellerRev = e.state.company(seller)!.books.month["rev"] ?? 0
+        let sellerCash: Double = e.state.businessFlow(seller), buyerCash: Double = e.state.businessFlow(buyer)
+        let sellerRev = e.state.company(seller)!.activity.month["rev"] ?? 0
         let owned = e.state.company(buyer)!.value("eq")[listing.equipmentID]["n"].double
         XCTAssertEqual(e.buyFromOwnCompany(buyer: buyer, seller: seller, itemID: item.id, quantity: 1), .applied)
-        XCTAssertLessThan(e.state.cashFlow["co\(buyer)"] ?? 0, buyerCash - listing.price + 1)
-        XCTAssertGreaterThan(e.state.cashFlow["co\(seller)"] ?? 0, sellerCash)
-        XCTAssertEqual((e.state.company(seller)!.books.month["rev"] ?? 0) - sellerRev, listing.price.rounded(), accuracy: 1)
+        XCTAssertLessThan(e.state.businessFlow(buyer), buyerCash - listing.price + 1)
+        XCTAssertGreaterThan(e.state.businessFlow(seller), sellerCash)
+        XCTAssertEqual((e.state.company(seller)!.activity.month["rev"] ?? 0) - sellerRev, listing.price.rounded(), accuracy: 1)
         XCTAssertGreaterThan(e.state.company(buyer)!.value("eq")[listing.equipmentID]["n"].double, owned)
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
         XCTAssertNotEqual(e.ownCompanyListings(forBuyer: buyer).first?.equipmentID, listing.equipmentID)
@@ -148,7 +148,7 @@ final class SalesItemsTests: XCTestCase {
 
     func testOwnCompanySaleCapitalisesTheBuyersLicenceAtTheSellersCost() throws {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 7)
-        e.update { s, _, _ in Ledger.move(&s, .me, 90_000_000, why: "Test funds") }
+        e.update { s, _, _ in Ledger.move(&s, 90_000_000, why: "Test funds") }
         let city = e.state.player.cityID
         guard case .success(let seller) = e.startCompany(tradeID: "webdev", cityID: city),
               case .success(let buyer) = e.startCompany(tradeID: "cons", cityID: city) else { throw SetupFailure("could not start") }

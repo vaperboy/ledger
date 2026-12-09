@@ -9,7 +9,7 @@ import Simulation
 final class StaffPayYearTests: XCTestCase {
     private func open(_ trade: String, seed: Int) throws -> (GameEngine, Int) {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: seed)
-        e.update { s, _, _ in Ledger.move(&s, .me, 200_000_000, why: "Test funds") }
+        e.update { s, _, _ in Ledger.move(&s, 200_000_000, why: "Test funds") }
         guard case .success(let id) = e.startCompany(tradeID: trade, cityID: e.state.player.cityID) else { throw SetupFailure("no company") }
         var days = 0
         while e.state.company(id)?.status != .open, days < 60 * 7 { e.nextDay(); days += 1 }
@@ -38,7 +38,7 @@ final class StaffPayYearTests: XCTestCase {
         if plans, let a { _ = e.contractPropose(companyID: id, personID: a, proposal: .init(.bonus, choice: "plan:standard")) }
         for _ in 0..<(52 * 7) { e.nextDay() }
         let co = try XCTUnwrap(e.state.company(id))
-        return Year(rev: co.books.total["rev"] ?? 0, wages: co.books.total["wages"] ?? 0, oth: co.books.total["oth"] ?? 0, cash: co.cash, gaps: Ledger.gaps(e.state).count)
+        return Year(rev: co.activity.total["rev"] ?? 0, wages: co.activity.total["wages"] ?? 0, oth: co.activity.total["oth"] ?? 0, cash: e.state.cash, gaps: Ledger.gaps(e.state).count)
     }
 
     func testASalesTradeWithCommissionPlansForAYear() throws {
@@ -71,7 +71,7 @@ final class StaffPayYearTests: XCTestCase {
             if (e.state.company(id)?.num("bnPend") ?? 0) > 0 { y.bonusSeen = true }
         }
         let co = try XCTUnwrap(e.state.company(id))
-        y.rev = co.books.total["rev"] ?? 0; y.wages = co.books.total["wages"] ?? 0; y.oth = co.books.total["oth"] ?? 0; y.cash = co.cash; y.gaps = Ledger.gaps(e.state).count
+        y.rev = co.activity.total["rev"] ?? 0; y.wages = co.activity.total["wages"] ?? 0; y.oth = co.activity.total["oth"] ?? 0; y.cash = e.state.cash; y.gaps = Ledger.gaps(e.state).count
         return y
     }
 

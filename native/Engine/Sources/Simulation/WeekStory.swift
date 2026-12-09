@@ -294,7 +294,7 @@ public extension GameEngine {
 public extension GameEngine {
     func cashByEntity() -> [Int: Double] {
         var out: [Int: Double] = [-1: state.cash]
-        for co in state.companies { out[co.id] = co.cash }
+        for co in state.companies { out[co.id] = state.cash }
         return out
     }
 

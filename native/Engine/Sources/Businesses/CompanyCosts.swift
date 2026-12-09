@@ -45,7 +45,8 @@ public enum CompanyCosts {
         let bonus = co.num("bnPend") * factor
         if bonus != 0 { co.raw.removeValue(forKey: "bnPend") }
         co.addPayable("wages", cost + bonus)
-        var b = co.books; b.add("wages", cost + bonus); co.books = b
+        var b = co.activity; b.add("wages", cost + bonus); co.activity = b
+        s.books.add("wages", cost + bonus)
         co.lastWages = cost
         s.companies[i] = co
         s.stats.wagesPaid += cost + bonus
@@ -67,7 +68,8 @@ public enum CompanyCosts {
         let r27 = co.value(CompanyKey.flags)["rent27"]
         if !r27.isNull, s.week < r27["until"].int, r27["m"].double > 0 { r *= r27["m"].double }
         co.addPayable("rent", r)
-        var b = co.books; b.add("rent", r); co.books = b
+        var b = co.activity; b.add("rent", r); co.activity = b
+        s.books.add("rent", r)
         s.companies[i] = co
         PremisesExtras.rentToLandlord(&s, tenantIndex: i, rent: r)
     }
@@ -109,7 +111,7 @@ public enum CompanyCosts {
             let prem = co.value(CompanyKey.premises)
             base = max(w.currency(co).scaledPrice(100000), CompanyFigures.equipmentBookValue(co) + co.inventory + (prem["owned"].bool ? prem["val"].double * 0.5 : 0))
         } else {
-            let yearRev = co.books.year["rev"] ?? 0
+            let yearRev = co.activity.year["rev"] ?? 0
             base = max(w.currency(co).scaledPrice(120000), yearRev != 0 ? yearRev : (co.lastWeek.revenue * 52))
         }
         let riskUp = co.value(CompanyKey.flags)["riskUp"].bool ? 0.4 : 0
@@ -118,7 +120,7 @@ public enum CompanyCosts {
 
     public static func equipmentWeek(_ s: inout GameState, companyIndex i: Int, utilisation util: Double, _ bd: Trade, data: GameData) {
         var co = s.companies[i]
-        var books = co.books
+        var books = co.activity
         let mm = 1.0
         let mc = RentalUnits.upkeepRate
         var total = 0.0, weight = 0.0, eqv = 0.0
@@ -129,6 +131,7 @@ public enum CompanyCosts {
                 let d = min(r["bv"].double, r["cost"].double / ((r["life"].isNull ? 10 : r["life"].double) * 52))
                 eq[id]["bv"] = .number(r["bv"].double - d)
                 books.add("dep", d)
+                s.books.add("dep", d)
                 continue
             }
             guard let spec = bd.allEquipment.first(where: { $0.id == id }), r["n"].double > 0 else { continue }
@@ -137,6 +140,7 @@ public enum CompanyCosts {
             let d = min(r["bv"].double, dep)
             eq[id]["bv"] = .number(r["bv"].double - d)
             books.add("dep", d)
+            s.books.add("dep", d)
             let rel = r["rel"].isNull ? 1 : r["rel"].double
             var cond = clamp(r["cond"].double - 0.0012 * mm * rel * (0.4 + util), 0.05, 1)
             total += cond * r["cost"].double
@@ -154,6 +158,7 @@ public enum CompanyCosts {
             let d = min(v["bv"].double, v["cost"].double * depRate / 52)
             vehicles[n]["bv"] = .number(v["bv"].double - d)
             books.add("dep", d)
+            s.books.add("dep", d)
             let rel = v["rel"].isNull ? 1 : v["rel"].double
             vehicles[n]["cond"] = .number(clamp(v["cond"].double - 0.0014 * mm * rel * (0.4 + util), 0.05, 1))
             total += vehicles[n]["cond"].double * v["cost"].double
@@ -166,7 +171,7 @@ public enum CompanyCosts {
         }
         co.set(CompanyKey.equipment, eq)
         co.set(CompanyKey.vehicles, .array(vehicles))
-        co.books = books
+        co.activity = books
         co.set("eqc", weight != 0 ? total / weight : 1)
         co.set("eqv", eqv)
         s.companies[i] = co

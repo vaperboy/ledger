@@ -9,7 +9,7 @@ final class OfficeChecksTests: XCTestCase {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 31)
         var pid = 0
         e.update { s, data, _ in
-            Ledger.move(&s, .me, 5_000_000, why: "Test funds")
+            Ledger.move(&s, 5_000_000, why: "Test funds")
             var p = Hiring.generateCandidate(role: "waiter", company: nil, state: &s, data: data)
             p.skill = 40; p.claimedSkill = 70
             s.people[p.id] = p
@@ -34,7 +34,7 @@ final class OfficeChecksTests: XCTestCase {
         var pid = 0
         e.update { s, data, _ in
             pid = Hiring.generateCandidate(role: "waiter", company: nil, state: &s, data: data).id
-            let c = s.cash; Ledger.move(&s, .me, -c, why: "Spent")
+            let c = s.cash; Ledger.move(&s, -c, why: "Spent")
         }
         XCTAssertEqual(e.referenceCheckCandidate(personID: pid), .notEnoughCash)
         XCTAssertFalse(e.state.people[pid]?.flag("checked") ?? true)
@@ -44,7 +44,7 @@ final class OfficeChecksTests: XCTestCase {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 33)
         var id = 0
         e.update { s, data, ctx in
-            Ledger.move(&s, .me, 200_000_000, why: "Test funds")
+            Ledger.move(&s, 200_000_000, why: "Test funds")
             if case .success(let i) = CompanySetup.create(&s, tradeID: "cafe", cityID: s.player.cityID, data: data, context: ctx) { id = i }
             let est = CompanySetup.estimate(tradeID: "cafe", cityID: s.player.cityID, size: 1, state: s, data: data)
             _ = Payments.injectCash(&s, companyID: id, amount: (est?.total ?? 1_000_000) * 1.6 + 3_000_000)
@@ -72,7 +72,7 @@ final class OfficeChecksTests: XCTestCase {
         guard case .ok = e.reviewManagerNow(companyID: id) else { return XCTFail("the review should work") }
         XCTAssertEqual(e.state.cash, cash1)
 
-        e.update { s, _, _ in s.rest["office"] = .null; let c = s.cash; Ledger.move(&s, .me, -c, why: "Spent") }
+        e.update { s, _, _ in s.rest["office"] = .null; let c = s.cash; Ledger.move(&s, -c, why: "Spent") }
         XCTAssertEqual(e.reviewManagerNow(companyID: id), .notEnoughCash)
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty, "\(Ledger.gaps(e.state))")
     }

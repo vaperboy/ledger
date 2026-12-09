@@ -9,7 +9,7 @@ import Businesses
 final class MarketplaceTests: XCTestCase {
     private func game(seed: Int = 7, trade: String = "usedcar", cash: Double = 400_000_000, open: Bool = true) throws -> (GameEngine, Int) {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: seed)
-        e.update { s, _, _ in Ledger.move(&s, .me, 900_000_000, why: "Test funds"); s.rest["ldr"] = nil }
+        e.update { s, _, _ in Ledger.move(&s, 900_000_000, why: "Test funds"); s.rest["ldr"] = nil }
         guard case .success(let id) = e.startCompany(tradeID: trade, cityID: e.state.player.cityID) else { throw SetupFailure("no company") }
         _ = e.quickSetup(companyID: id)
         if open { _ = e.openCompany(companyID: id) }
@@ -131,12 +131,12 @@ final class MarketplaceTests: XCTestCase {
         var (e, id) = try game(trade: "cafe")
         let cafePool = Marketplace.pool(e.state, companyID: id, data: e.data)
         let x = try XCTUnwrap(cafePool.first { !$0.h.vehicle && !$0.h.noTalk })
-        let cash0 = e.state.company(id)!.cash
+        let cash0 = e.state.cash
         let before = e.state.company(id)!.value("eq")[x.h.equipmentID]["n"].double
         let r = e.buyListing(listingID: x.l.id, companyID: id, price: x.l.askingPrice)
         XCTAssertEqual(r, .applied)
         let co = e.state.company(id)!
-        XCTAssertEqual(co.cash, cash0 - x.l.askingPrice, accuracy: 1)
+        XCTAssertEqual(e.state.cash, cash0 - x.l.askingPrice, accuracy: 1)
         XCTAssertEqual(co.value("eq")[x.h.equipmentID]["n"].double, before + 1)
         XCTAssertEqual(co.value("eq")[x.h.equipmentID]["used"].int, 1)
         XCTAssertFalse(e.marketplaceListings(forCompany: id).contains { $0.id == x.l.id })
@@ -144,7 +144,7 @@ final class MarketplaceTests: XCTestCase {
         XCTAssertTrue(e.state.inbox.contains { $0.companyID == id && $0.title.hasPrefix("About the") })
         XCTAssertTrue(e.buyListing(listingID: x.l.id, companyID: id, price: x.l.askingPrice).isRefused)
         balanced(e, "after buying equipment")
-        e.update { s, _, _ in if let i = s.companyIndex(id) { Ledger.moveRaw(&s, .company(id), -s.companies[i].cash + 1) } }
+        e.update { s, _, _ in if let i = s.companyIndex(id) { Ledger.moveRaw(&s, -s.cash + 1, businessID: id) } }
         let y = try XCTUnwrap(Marketplace.pool(e.state, companyID: id, data: e.data).first { !$0.h.vehicle })
         XCTAssertTrue(e.buyListing(listingID: y.l.id, companyID: id, price: y.l.askingPrice).isRefused)
         XCTAssertNil(e.listingReveal(listingID: y.l.id, companyID: id))
@@ -170,11 +170,11 @@ final class MarketplaceTests: XCTestCase {
         e.update { s, _, _ in if let i = s.companyIndex(id) { s.companies[i].status = .open } }
         let cars = Marketplace.pool(e.state, companyID: id, data: e.data).filter { $0.h.vehicle && $0.h.equipmentID.isEmpty && $0.h.kind != 2 }.prefix(5)
         XCTAssertEqual(cars.count, 5)
-        let cash0 = e.state.company(id)!.cash
+        let cash0 = e.state.cash
         var paid = 0.0
         for x in cars { XCTAssertEqual(e.buyListing(listingID: x.l.id, companyID: id, price: x.l.askingPrice), .applied); paid += x.l.askingPrice }
         var co = e.state.company(id)!
-        XCTAssertEqual(co.cash, cash0 - paid, accuracy: 5)
+        XCTAssertEqual(e.state.cash, cash0 - paid, accuracy: 5)
         XCTAssertEqual(co.inventory, paid, accuracy: 5)
         XCTAssertEqual(e.usedCarStock(companyID: id).count, 5)
         balanced(e, "after stocking")
@@ -223,7 +223,7 @@ final class MarketplaceTests: XCTestCase {
             }
             for _ in 0..<(7 * 10) { _ = e.nextDay() }
             let co = e.state.company(id)!
-            return (co.cash, co.inventory, e.usedCarStock(companyID: id))
+            return (e.state.cash, co.inventory, e.usedCarStock(companyID: id))
         }
         let a = try run(), b = try run()
         XCTAssertEqual(a.0, b.0); XCTAssertEqual(a.1, b.1); XCTAssertEqual(a.2, b.2)
@@ -239,7 +239,7 @@ final class MarketplaceTests: XCTestCase {
             var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: seed)
             var id = 0, est = 0.0
             e.update { s, data, ctx in
-                Ledger.move(&s, .me, 20_000_000_000, why: "Test funds")
+                Ledger.move(&s, 20_000_000_000, why: "Test funds")
                 guard case .success(let i) = CompanySetup.create(&s, tradeID: "usedcar", cityID: s.player.cityID, data: data, context: ctx) else { return }
                 id = i
                 est = CompanySetup.estimate(tradeID: "usedcar", cityID: s.player.cityID, size: 1, state: s, data: data)?.total ?? 0
@@ -253,7 +253,7 @@ final class MarketplaceTests: XCTestCase {
                 }
             }
             XCTAssertNotEqual(id, 0)
-            let cash0 = e.state.company(id)!.cash
+            let cash0 = e.state.cash
             _ = e.openCompany(companyID: id)
             _ = e.setUsedCarMarkup(companyID: id, percent: markup)
             for (k, n) in [("google", 1), ("meta", 1), ("seo", 1)] {
@@ -268,19 +268,19 @@ final class MarketplaceTests: XCTestCase {
                     _ = e.beginNegotiation(listingID: x.l.id, companyID: id)
                     var neg = pushes > 0 ? e.pushPrice(listingID: x.l.id, companyID: id) : MarketNegotiation(listingID: x.l.id, price: x.l.askingPrice, canDiscuss: false, patienceLeft: 0, mood: .open, lastMessage: "")
                     if pushes > 1, neg.canDiscuss { neg = e.pushPrice(listingID: x.l.id, companyID: id) }
-                    guard e.state.company(id)!.cash > neg.price * 1.1, e.buyListing(listingID: x.l.id, companyID: id, price: neg.price) == .applied else { break }
+                    guard e.state.cash > neg.price * 1.1, e.buyListing(listingID: x.l.id, companyID: id, price: neg.price) == .applied else { break }
                     bought += 1; n += 1; if x.h.kind == 2 { lemons += 1 }
                 }
                 for _ in 0..<7 {
                     _ = e.nextDay()
                     for m in e.openDecisions where m.actionID.hasPrefix("pay29") { e.answer(messageID: m.id, option: 0) }
-                    if let co = e.state.company(id), co.cash < -50_000 { let top = -co.cash + 100_000; e.update { s, _, _ in Payments.injectCash(&s, companyID: id, amount: top) }; injected += top }
+                    if let co = e.state.company(id), e.state.cash < -50_000 { let top = -e.state.cash + 100_000; e.update { s, _, _ in Payments.injectCash(&s, companyID: id, amount: top) }; injected += top }
                 }
                 let co = e.state.company(id)!
                 if week >= 104 { sold += co.value("lastW")["units"].double; stockSum += co.inventory; weeks += 1 }
             }
             let co = e.state.company(id)!
-            let h = co.monthlyHistory
+            let h = co.activityHistory
             let y3 = h.suffix(12).reduce(0) { $0 + $1.profit }, y2 = h.dropLast(12).suffix(12).reduce(0) { $0 + $1.profit }
             let invested = cash0 + injected
             let dm = DemandModel.compute(co, e.data.catalog["usedcar"]!, World(state: e.state, data: e.data)); let cm = CapacityModel.compute(co, e.data.catalog["usedcar"]!, World(state: e.state, data: e.data))

@@ -76,9 +76,9 @@ public enum Shareholders {
         return true
     }
 
-    static func quarterProfit(_ co: Company) -> Double { co.monthlyHistory.suffix(3).reduce(0) { $0 + $1.profit } }
+    static func quarterProfit(_ co: Company) -> Double { co.activityHistory.suffix(3).reduce(0) { $0 + $1.profit } }
     static func yearOnYear(_ co: Company) -> Double? {
-        let h = co.monthlyHistory
+        let h = co.activityHistory
         if h.count < 15 { return nil }
         let a = h.suffix(3).reduce(0) { $0 + $1.revenue }, b = h[(h.count - 15)..<(h.count - 12)].reduce(0) { $0 + $1.revenue }
         return b > 0 ? a / b - 1 : nil
@@ -145,14 +145,14 @@ public enum Shareholders {
         s.companies[i].set("dm27", s.week + 26)
         let k = profile(&unhappy, seed: s.seed, week: s.week)
         let cur = fc.currency(co.countryCode, s)
-        let pr = max(0, co.monthlyHistory.suffix(12).reduce(0) { $0 + $1.profit }), v0 = max(0, Valuation.companyValue(co, state: s, trades: data.catalog))
+        let pr = max(0, co.activityHistory.suffix(12).reduce(0) { $0 + $1.profit }), v0 = max(0, Valuation.companyValue(co, state: s, trades: data.catalog))
         let pw = power(co), o = outside(co)
         let tail = pw.kind == .control ? " Outside owners hold \(Int(saturating: o.rounded()))%, so they can push this through without you."
             : pw.kind == .block ? " They hold \(Int(saturating: o.rounded()))% between them and can block your big moves if you refuse."
             : " They hold \(Int(saturating: o.rounded()))%. If you refuse, they may sell their stake to someone else."
         let name = unhappy["name"].string
         var title = "", body = "", opts: [String] = [], kind = "", amt = 0.0
-        let hist3 = co.monthlyHistory.suffix(3)
+        let hist3 = co.activityHistory.suffix(3)
         let lostThree = co.managerID != nil && hist3.count == 3 && hist3.allSatisfy { $0.profit < 0 }
         if lostThree && (k == "div" || k == "growth") && HashedRandom.first("mgr27:\(name):\(s.week)") < 0.5 {
             title = "\(name) wants a new manager at \(co.name)"
@@ -210,7 +210,7 @@ public enum Shareholders {
         case "growth":
             if idx == 0 {
                 let a = d["amt"].double
-                if Payments.companyPays(&s, companyID: id, amount: a, category: "mkt", label: "Marketing push agreed with the owners") || s.companies[i].cash > -fc.overdraftRoom(s.companies[i], s) {
+                if Payments.companyPays(&s, companyID: id, amount: a, category: "mkt", label: "Marketing push agreed with the owners") || s.cash > -fc.overdraftRoom(s.companies[i], s) {
                     s.companies[i].awareness = min(100, s.companies[i].awareness + 8)
                     EventEngine.addModifier(&s, i, key: "dem", multiplier: 1.06, weeks: 13)
                     bump(&s, i, 15)

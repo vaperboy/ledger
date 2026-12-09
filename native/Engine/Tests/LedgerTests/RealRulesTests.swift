@@ -11,7 +11,7 @@ final class RealRulesTests: XCTestCase {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: seed)
         var id = 0
         e.update { s, data, ctx in
-            Ledger.move(&s, .me, 500_000_000, why: "Test funds")
+            Ledger.move(&s, 500_000_000, why: "Test funds")
             if case .success(let i) = CompanySetup.create(&s, tradeID: "cafe", cityID: s.player.cityID, data: data, context: ctx) { id = i }
             Payments.injectCash(&s, companyID: id, amount: 300_000_000)
             _ = CompanySetup.quickSetup(&s, companyID: id, data: data, faithfulHiring: false)
@@ -90,20 +90,19 @@ final class RealRulesTests: XCTestCase {
         let down = e.state.company(id)!.value("units").object.values.flatMap { $0.array }.map { $0["down"].int }.filter { $0 > 0 }
         XCTAssertEqual(down.count, 1)
         XCTAssertTrue((1...2).contains(down[0]), "one or two days out of use")
-        XCTAssertEqual(e.state.company(id)!.cash, e.state.company(id)!.cash)
     }
 
     func testBreakdownOutOfWarrantyStillAsks() throws {
         var (e, id) = try game()
         setWarranty(&e, id, until: 0)
-        let cash0 = e.state.company(id)!.cash
+        let cash0 = e.state.cash
         e.update { s, d, c in
             guard let i = s.companyIndex(id), let def = StrategicDecisions.byID["s_breakdown"] else { return }
             XCTAssertTrue(StrategicDecisions.fire(&s, def, companyIndex: i, data: d, context: c))
         }
         XCTAssertTrue(e.state.inbox.contains { $0.status == "open" && $0.title.contains("breaks down") })
         XCTAssertFalse(e.state.inbox.contains { $0.title.contains("under warranty") })
-        XCTAssertEqual(e.state.company(id)!.cash, cash0, "nothing is paid until the owner chooses")
+        XCTAssertEqual(e.state.cash, cash0, "nothing is paid until the owner chooses")
     }
 
     func testOwnerAppointsManagerAndCEOWhenThereIsOne() throws {

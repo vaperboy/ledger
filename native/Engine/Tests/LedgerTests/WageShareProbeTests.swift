@@ -9,7 +9,7 @@ import Simulation
 final class WageShareProbeTests: XCTestCase {
     private func open(seed: Int) throws -> (GameEngine, Int) {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: seed)
-        e.update { s, _, _ in Ledger.move(&s, .me, 200_000_000, why: "Test funds") }
+        e.update { s, _, _ in Ledger.move(&s, 200_000_000, why: "Test funds") }
         guard case .success(let id) = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID) else { throw SetupFailure("no company") }
         var days = 0
         while e.state.company(id)?.status != .open, days < 60 * 7 { e.nextDay(); days += 1 }
@@ -53,7 +53,7 @@ final class WageShareProbeTests: XCTestCase {
             y.avgHeads += Double(e.state.company(id)?.staff.count ?? 0) / Double(52 * 7)
         }
         let co = try XCTUnwrap(e.state.company(id))
-        y.wages = co.books.total["wages"] ?? 0; y.oth = co.books.total["oth"] ?? 0; y.rev = co.books.total["rev"] ?? 0
+        y.wages = co.activity.total["wages"] ?? 0; y.oth = co.activity.total["oth"] ?? 0; y.rev = co.activity.total["rev"] ?? 0
         y.crewWage = co.staff.reduce(0) { $0 + $1.monthlyWage }; y.heads = co.staff.count; y.everHired = seen.count; y.managerWage = co.managerMonthlyWage
         return y
     }

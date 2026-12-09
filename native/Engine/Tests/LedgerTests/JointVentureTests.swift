@@ -113,7 +113,7 @@ final class JointVentureTests: XCTestCase {
 
     private func makeCompany(seed: Int) throws -> (engine: GameEngine, id: Int) {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: seed)
-        e.update { s, _, _ in Ledger.move(&s, .me, 300_000_000, why: "Test funds") }
+        e.update { s, _, _ in Ledger.move(&s, 300_000_000, why: "Test funds") }
         guard case .success(let id) = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID) else { throw SetupFailure("could not start a company") }
         e.update { s, _, _ in if let i = s.companyIndex(id) { s.companies[i].status = .open } }
         return (e, id)
@@ -185,7 +185,7 @@ final class JointVentureTests: XCTestCase {
 
     func testAcceptedInviteIssuesSharesWithLockUpAndKeepsBooksBalanced() throws {
         var (e, id) = try makeCompany(seed: 72)
-        let before = e.state.company(id)!.cash
+        let before = e.state.cash
         try join(&e, id, friendA, pct: 20)
         let co = e.state.company(id)!
         let stakes = e.jvStakes(companyID: id)
@@ -195,7 +195,7 @@ final class JointVentureTests: XCTestCase {
         XCTAssertTrue(a.locked)
         XCTAssertEqual(a.lockUntil, e.state.week + JVRules.lockUpWeeks)
         XCTAssertEqual(co.ownership, 80, accuracy: 0.01)
-        XCTAssertGreaterThan(co.cash, before, "the friend's price went to the company")
+        XCTAssertGreaterThan(e.state.cash, before, "the friend's price went to the company")
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty, "\(Ledger.gaps(e.state))")
         XCTAssertTrue(e.state.inbox.contains { $0.title.contains("joined") })
     }
@@ -212,14 +212,14 @@ final class JointVentureTests: XCTestCase {
         XCTAssertTrue(t.lines[0].contains("15.0%"), "the invitee reads the share: \(t.lines[0])")
         XCTAssertTrue(t.lines[1].contains("pay"), "and the price: \(t.lines[1])")
         XCTAssertEqual(t.price, asked)
-        let cash = e.state.company(id)!.cash
+        let cash = e.state.cash
         XCTAssertNil(e.jvRespond(companyID: id, inviteID: i1, accept: false))
         XCTAssertEqual(e.jvStakes(companyID: id).filter { !$0.isYou }.count, 0, "declined: nobody joined")
-        XCTAssertEqual(e.state.company(id)!.cash, cash, "and nothing was paid")
+        XCTAssertEqual(e.state.cash, cash, "and nothing was paid")
         XCTAssertEqual(e.state.company(id)!.ownership, 100, accuracy: 0.01)
         guard case .sent(let i2) = e.jvInvite(companyID: id, playerID: friendA.id, name: friendA.name, linkKey: friendA.key, pct: 15, price: asked, myLinkKeys: []) else { return XCTFail("a new offer can follow a no") }
         XCTAssertNil(e.jvRespond(companyID: id, inviteID: i2, accept: true))
-        XCTAssertEqual(e.state.company(id)!.cash - cash, asked, accuracy: 1, "accepted: exactly the price the inviter set")
+        XCTAssertEqual(e.state.cash - cash, asked, accuracy: 1, "accepted: exactly the price the inviter set")
         XCTAssertEqual(e.state.company(id)!.ownership, 85, accuracy: 0.01)
     }
 
@@ -386,7 +386,7 @@ final class JointVentureTests: XCTestCase {
     func testPassedDividendIsAppliedByTheGameAndBooksStayBalanced() throws {
         var (e, id) = try makeCompany(seed: 79)
         try join(&e, id, friendA, pct: 20)
-        e.update { s, _, _ in Ledger.moveRaw(&s, .company(id), 4_000_000); if let i = s.companyIndex(id) { s.companies[i].shareCapital = 0; s.companies[i].monthlyHistory = [MonthRecord(monthIndex: 0, revenue: 2_000_000, profit: 600_000, cash: 4_000_000)] } }
+        e.update { s, _, _ in Ledger.moveRaw(&s, 4_000_000, businessID: id); if let i = s.companyIndex(id) { s.companies[i].shareCapital = 0; s.companies[i].activityHistory = [ActivityMonth(monthIndex: 0, revenue: 2_000_000, profit: 600_000, retained: 0)] } }
         let top = e.maximumDividend(companyID: id)
         XCTAssertGreaterThan(top, 0)
         let made = e.jvMakeItem(companyID: id, kind: .dividend, amount: top)

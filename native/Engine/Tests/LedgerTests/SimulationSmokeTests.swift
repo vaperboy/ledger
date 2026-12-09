@@ -14,7 +14,7 @@ final class SimulationSmokeTests: XCTestCase {
     func startCompany(_ e: inout GameEngine, trade: String, fund: Double = 0) throws -> Int {
         var id = 0
         e.update { s, data, ctx in
-            Ledger.move(&s, .me, 50_000_000, why: "Test funds")
+            Ledger.move(&s, 50_000_000, why: "Test funds")
             let r = CompanySetup.create(&s, tradeID: trade, cityID: s.player.cityID, data: data, context: ctx)
             if case .success(let i) = r { id = i }
             let est = CompanySetup.estimate(tradeID: trade, cityID: s.player.cityID, size: 1, state: s, data: data)
@@ -50,9 +50,9 @@ final class SimulationSmokeTests: XCTestCase {
         let gaps = Ledger.gaps(e.state)
         XCTAssertTrue(gaps.isEmpty, "cash must equal what was booked: \(gaps)")
         let co = try XCTUnwrap(e.state.company(id))
-        XCTAssertFalse(co.cash.isNaN)
-        XCTAssertGreaterThan(co.monthlyHistory.count, 3)
-        XCTAssertGreaterThan(co.monthlyHistory.map { $0.revenue }.reduce(0, +), 0)
+        XCTAssertFalse(e.state.cash.isNaN)
+        XCTAssertGreaterThan(co.activityHistory.count, 3)
+        XCTAssertGreaterThan(co.activityHistory.map { $0.revenue }.reduce(0, +), 0)
         XCTAssertEqual(e.state.week, 26)
     }
 
@@ -64,7 +64,7 @@ final class SimulationSmokeTests: XCTestCase {
             let gaps = Ledger.gaps(e.state)
             XCTAssertTrue(gaps.isEmpty, "\(trade): ledger gaps \(gaps)")
             let co = try XCTUnwrap(e.state.company(id), trade)
-            XCTAssertFalse(co.cash.isNaN, trade)
+            XCTAssertFalse(e.state.cash.isNaN, trade)
             XCTAssertTrue([.open, .setup, .closed, .bust].contains(co.status), trade)
         }
     }
@@ -84,8 +84,8 @@ extension SimulationSmokeTests {
                 let co = try XCTUnwrap(e.state.company(id))
                 if co.status == .bust { bust += 1 }
                 if co.openedWeek != nil { opened += 1 }
-                for h in co.monthlyHistory.suffix(5) { rev += h.revenue; n += 1 }
-                cashEnd += co.cash
+                for h in co.activityHistory.suffix(5) { rev += h.revenue; n += 1 }
+                cashEnd += e.state.cash
             }
             print("STAT \(trade) revPerMonth=\(Int(rev / max(1, n))) cashEnd=\(Int(cashEnd / Double(seeds.count))) bust=\(bust) opened=\(opened) months=\(Int(n))")
         }
@@ -115,7 +115,7 @@ extension SimulationSmokeTests {
         var id = 0
         var log: [String] = []
         e.update { s, data, ctx in
-            Ledger.move(&s, .me, 50_000_000, why: "Test funds")
+            Ledger.move(&s, 50_000_000, why: "Test funds")
             if case .success(let i) = CompanySetup.create(&s, tradeID: "cafe", cityID: s.player.cityID, data: data, context: ctx) { id = i }
             Payments.injectCash(&s, companyID: id, amount: 3_000_000)
             log = CompanySetup.quickSetup(&s, companyID: id, data: data)
@@ -132,7 +132,7 @@ extension SimulationSmokeTests {
             for m in e.openDecisions where m.actionID.hasPrefix("pay29") { e.answer(messageID: m.id, option: 0) }
             if d % 7 == 6 {
                 let co = e.state.company(id)!
-                print("DEBUG week \(d / 7) staff=\(co.staff.count) status=\(co.status.rawValue) cash=\(Int(co.cash)) aware=\(Int(co.awareness)) payGap=\(co.num("payGap")) notes=\((e.state.rest["rep"]?["ev"].array ?? []).map { $0["t"].string }.joined(separator: " | ").prefix(300))")
+                print("DEBUG week \(d / 7) staff=\(co.staff.count) status=\(co.status.rawValue) cash=\(Int(e.state.cash)) aware=\(Int(co.awareness)) payGap=\(co.num("payGap")) notes=\((e.state.rest["rep"]?["ev"].array ?? []).map { $0["t"].string }.joined(separator: " | ").prefix(300))")
             }
         }
     }
@@ -169,10 +169,10 @@ extension SimulationSmokeTests {
         for trade in ["cafe", "gym", "restaurant"] {
             var e = try newEngine("UK", seed: 1000)
             let id = try startCompany(&e, trade: trade)
-            let afterSetup = e.state.company(id)!.cash
+            let afterSetup = e.state.cash
             for _ in 0..<(26 * 7) { e.nextDay(); for m in e.openDecisions where m.actionID.hasPrefix("pay29") { e.answer(messageID: m.id, option: 0) } }
             let co = e.state.company(id)!
-            print("BOOKS \(trade) cashAfterSetup=\(Int(afterSetup)) cashEnd=\(Int(co.cash)) staff=\(co.staff.count) books=\(co.books.total.mapValues { Int($0) }.sorted { $0.key < $1.key })")
+            print("BOOKS \(trade) cashAfterSetup=\(Int(afterSetup)) cashEnd=\(Int(e.state.cash)) staff=\(co.staff.count) books=\(co.activity.total.mapValues { Int($0) }.sorted { $0.key < $1.key })")
         }
     }
 }
@@ -184,15 +184,15 @@ extension SimulationSmokeTests {
             var e = try newEngine("UK", seed: 1000)
             var id = 0
             e.update { s, data, ctx in
-                Ledger.move(&s, .me, 50_000_000, why: "Test funds")
+                Ledger.move(&s, 50_000_000, why: "Test funds")
                 if case .success(let i) = CompanySetup.create(&s, tradeID: trade, cityID: s.player.cityID, data: data, context: ctx) { id = i }
                 let est = CompanySetup.estimate(tradeID: trade, cityID: s.player.cityID, size: s.company(id)!.size, state: s, data: data)!
                 print("SETUP \(trade) size=\(s.company(id)!.size) est=\(est)")
                 Payments.injectCash(&s, companyID: id, amount: est.total * 1.6)
-                let before = s.company(id)!.cash
+                let before = s.cash
                 let log = CompanySetup.quickSetup(&s, companyID: id, data: data)
                 let co = s.company(id)!
-                print("SETUP \(trade) before=\(Int(before)) after=\(Int(co.cash)) log=\(log) eq=\(co.value("eq").object.mapValues { $0["n"].double * 0 + $0["cost"].double }.mapValues { Int($0) }) prem=\(co.value("prem")) inv=\(co.inventory)")
+                print("SETUP \(trade) before=\(Int(before)) after=\(Int(s.cash)) log=\(log) eq=\(co.value("eq").object.mapValues { $0["n"].double * 0 + $0["cost"].double }.mapValues { Int($0) }) prem=\(co.value("prem")) inv=\(co.inventory)")
             }
         }
     }
@@ -317,7 +317,7 @@ extension SimulationSmokeTests {
         var e = try newEngine("UK", seed: 5)
         var id = 0
         e.update { s, data, ctx in
-            Ledger.move(&s, .me, 50_000_000, why: "Test funds")
+            Ledger.move(&s, 50_000_000, why: "Test funds")
             if case .success(let i) = CompanySetup.create(&s, tradeID: "gym", cityID: s.player.cityID, data: data, context: ctx) { id = i }
         }
         for role in ["trainer", "recept"] {
@@ -363,11 +363,11 @@ extension SimulationSmokeTests {
     func testPrintTalkDebug() throws {
         guard ProcessInfo.processInfo.environment["LEDGER_STATS"] != nil else { return }
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 21)
-        e.update { s, _, _ in Ledger.move(&s, .me, 40_000_000, why: "Test funds") }
+        e.update { s, _, _ in Ledger.move(&s, 40_000_000, why: "Test funds") }
         guard case .success(let id) = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID) else { return }
         for d in 0..<(120 * 7) {
             e.nextDay(); for m in e.openDecisions where m.actionID.hasPrefix("pay29") { e.answer(messageID: m.id, option: 0) }
-            if d % (7 * 10) == 0 { let co = e.state.company(id)!; print("TALK wk=\(e.state.week) status=\(co.status) staff=\(co.staff.count) open=\(e.openDecisions.map { $0.title }.prefix(3)) cash=\(Int(co.cash))") }
+            if d % (7 * 10) == 0 { let co = e.state.company(id)!; print("TALK wk=\(e.state.week) status=\(co.status) staff=\(co.staff.count) open=\(e.openDecisions.map { $0.title }.prefix(3)) cash=\(Int(e.state.cash))") }
         }
     }
 }
@@ -387,11 +387,11 @@ extension SimulationSmokeTests {
                 var revs: [Double] = []
                 for d in 0..<(104 * 7) {
                     e.nextDay(); for m in e.openDecisions where m.actionID.hasPrefix("pay29") { e.answer(messageID: m.id, option: 0) }
-                    if d % 7 == 6, (d / 7 + 1) % 13 == 0 { revs.append(e.state.company(id)?.monthlyHistory.suffix(1).first?.revenue ?? 0) }
+                    if d % 7 == 6, (d / 7 + 1) % 13 == 0 { revs.append(e.state.company(id)?.activityHistory.suffix(1).first?.revenue ?? 0) }
                 }
                 let co = e.state.company(id)!
                 let v = Valuation.companyValue(co, state: e.state, trades: e.data.catalog)
-                print("GROWTH \(trade) \(aggressive ? "aggr" : "norm") revenue/month by quarter: \(revs.map { Int($0 / 1000) }) k  cash=\(Int(co.cash / 1000))k value=\(Int(v / 1000))k status=\(co.status.rawValue)")
+                print("GROWTH \(trade) \(aggressive ? "aggr" : "norm") revenue/month by quarter: \(revs.map { Int($0 / 1000) }) k  cash=\(Int(e.state.cash / 1000))k value=\(Int(v / 1000))k status=\(co.status.rawValue)")
             }
         }
     }
@@ -401,11 +401,11 @@ extension SimulationSmokeTests {
     func testPrintPayrollDebug() throws {
         guard ProcessInfo.processInfo.environment["LEDGER_STATS"] != nil else { return }
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 8)
-        e.update { s, _, _ in Ledger.move(&s, .me, 30_000_000, why: "Test funds") }
+        e.update { s, _, _ in Ledger.move(&s, 30_000_000, why: "Test funds") }
         guard case .success(let id) = e.startCompany(tradeID: "restaurant", cityID: e.state.player.cityID) else { return }
         for d in 0..<(20 * 7) {
             e.nextDay()
-            if d % 14 == 0 { let c = e.state.company(id)!; print("PAYDBG wk=\(e.state.week) st=\(c.status) staff=\(c.staff.count) cash=\(Int(c.cash)) msgs=\(e.state.inbox.filter { $0.actionID.hasPrefix("pay") }.map { $0.actionID + ":" + $0.status })") }
+            if d % 14 == 0 { let c = e.state.company(id)!; print("PAYDBG wk=\(e.state.week) st=\(c.status) staff=\(c.staff.count) cash=\(Int(e.state.cash)) msgs=\(e.state.inbox.filter { $0.actionID.hasPrefix("pay") }.map { $0.actionID + ":" + $0.status })") }
         }
     }
 }

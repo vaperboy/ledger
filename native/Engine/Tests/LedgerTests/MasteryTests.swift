@@ -16,8 +16,8 @@ final class MasteryTests: XCTestCase {
         var (b, idb) = try game()
         let ch = try XCTUnwrap(a.marketing.channels["google"])
         let budget = ch.budgets(in: a.homeCurrency)[1]
-        a.update { s, _, _ in Ledger.move(&s, .me, 500_000, why: "Test funds") }
-        b.update { s, _, _ in Ledger.move(&s, .me, 500_000, why: "Test funds") }
+        a.update { s, _, _ in Ledger.move(&s, 500_000, why: "Test funds") }
+        b.update { s, _, _ in Ledger.move(&s, 500_000, why: "Test funds") }
         _ = b.setCampaign(companyID: idb, channel: "google", weeklyBudget: budget)
         for _ in 0..<(30 * 7) { a.nextDay(); b.nextDay() }
         let plain = try XCTUnwrap(a.state.company(ida)).awareness, ads = try XCTUnwrap(b.state.company(idb)).awareness

@@ -17,7 +17,7 @@ final class BoardStructureTests: XCTestCase {
     }
     private func twoCafes(seed: Int) throws -> (GameEngine, Int, Int) {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: seed)
-        e.update { s, _, _ in Ledger.move(&s, .me, 80_000_000, why: "Test funds") }
+        e.update { s, _, _ in Ledger.move(&s, 80_000_000, why: "Test funds") }
         let a = try startCafe(&e), b = try startCafe(&e)
         return (e, a, b)
     }
@@ -54,7 +54,7 @@ final class BoardStructureTests: XCTestCase {
             p.employerID = -4; s.people[pick.id] = p
             s.companies[i].ownership = 70
             s.companies[i].set("holders", .array([.object(["name": .string(p.name), "pct": 30, "in": 0, "k27": "div", "sat": 60, "w0": 0, "npc": .number(Double(pick.id))])]))
-            s.companies[i].monthlyHistory = (0..<6).map { MonthRecord(monthIndex: $0, revenue: 50_000, profit: 9_000, cash: 10_000) }
+            s.companies[i].activityHistory = (0..<6).map { ActivityMonth(monthIndex: $0, revenue: 50_000, profit: 9_000, retained: 0) }
             s.companies[i].set("brd", .object(["seats": .array([.object(["id": .number(Double(pick.id)), "kind": "adv", "r": "director", "t": "Director", "owner": true,
                                                                          "w0": 0])]),
                                                "last": -99, "mts": .array([])]))

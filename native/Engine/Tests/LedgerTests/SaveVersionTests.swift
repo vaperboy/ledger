@@ -17,17 +17,15 @@ final class SaveVersionTests: XCTestCase {
 
     static func money(raw s: [String: JSONValue]) -> Money {
         var books: [String: Double] = [:]
-        for co in s["cos"]?.array ?? [] { for (k, v) in co["bk"]["t"].object { books[k, default: 0] += v.double } }
+        for (k, v) in (s["books"]?["totals"]["t"].object ?? [:]) { books[k] = v.double }
         return Money(cash: s["cash"]?.double ?? 0, openingCash: s["cash0"]?.double ?? 0,
                      loans: (s["loans"]?.array ?? []).reduce(0) { $0 + $1["bal"].double }, books: books,
                      statement: (s["log"]?.array ?? []).reduce(0) { $0 + $1["a"].double }, netWorth: s["hist"]?["nw"].array.map { $0.double } ?? [])
     }
 
     static func money(_ s: GameState) -> Money {
-        var books: [String: Double] = [:]
-        for co in s.companies { for (k, v) in co.books.total { books[k, default: 0] += v } }
-        return Money(cash: s.cash, openingCash: s.openingCash, loans: s.loans.reduce(0) { $0 + $1.balance }, books: books,
-                     statement: s.statement.reduce(0) { $0 + $1.amount }, netWorth: s.netWorthHistory)
+        Money(cash: s.cash, openingCash: s.openingCash, loans: s.loans.reduce(0) { $0 + $1.balance }, books: s.books.total,
+              statement: s.statement.reduce(0) { $0 + $1.amount }, netWorth: s.netWorthHistory)
     }
 
     static func fixture(_ name: String) throws -> [String: JSONValue] {
@@ -49,34 +47,41 @@ final class SaveVersionTests: XCTestCase {
     }
 
     func testVersionsRunFromTheBaseToTheCurrentOne() throws {
-        XCTAssertEqual(NativeSaveFormat.baseVersion, 2)
+        XCTAssertEqual(NativeSaveFormat.baseVersion, 6)
         XCTAssertEqual(NativeSaveFormat.currentVersion, NativeSaveFormat.baseVersion + SaveMigrations.steps.count)
-        XCTAssertEqual(try NativeSaveFormat.check([:]), NativeSaveFormat.baseVersion)
         XCTAssertEqual(try NativeSaveFormat.check(["version": .number(Double(NativeSaveFormat.baseVersion))]), NativeSaveFormat.baseVersion)
         XCTAssertEqual(try NativeSaveFormat.check(["version": .number(Double(NativeSaveFormat.currentVersion))]), NativeSaveFormat.currentVersion)
-        XCTAssertThrowsError(try NativeSaveFormat.check(["version": .number(Double(NativeSaveFormat.baseVersion - 1))]))
+        XCTAssertThrowsError(try NativeSaveFormat.check([:])) { XCTAssertEqual($0 as? SaveError, .olderThanThisApp(NativeSaveFormat.unversioned)) }
+        XCTAssertThrowsError(try NativeSaveFormat.check(["version": .number(Double(NativeSaveFormat.baseVersion - 1))])) {
+            XCTAssertEqual($0 as? SaveError, .olderThanThisApp(NativeSaveFormat.baseVersion - 1))
+        }
         XCTAssertThrowsError(try NativeSaveFormat.check(["version": .number(Double(NativeSaveFormat.currentVersion + 1))])) {
             XCTAssertEqual($0 as? SaveError, .newerThanThisApp(NativeSaveFormat.currentVersion + 1))
         }
-        XCTAssertEqual(NativeSaveFormat.stateVersion([:]), NativeSaveFormat.baseVersion)
+        XCTAssertEqual(NativeSaveFormat.stateVersion([:]), NativeSaveFormat.unversioned)
     }
 
     func testOnlyStepsNewerThanTheSaveRunAndTheResultIsStamped() {
-        let ended: JSONValue = .object(["ev": .array([.object(["cc": "UK", "end": 3])])])
-        let old: [String: JSONValue] = ["week": 10, StateKey.weatherEvents: ended]
-        let fromBase = NativeSaveFormat.upgrade(old, from: NativeSaveFormat.baseVersion)
-        XCTAssertEqual(fromBase[StateKey.weatherEvents]?["ev"].array.count, 0)
-        XCTAssertEqual(fromBase[StateKey.saveVersion]?.int, NativeSaveFormat.currentVersion)
-        let fromCurrent = NativeSaveFormat.upgrade(old, from: NativeSaveFormat.currentVersion)
-        XCTAssertEqual(fromCurrent[StateKey.weatherEvents], ended)
-        XCTAssertEqual(fromCurrent[StateKey.saveVersion]?.int, NativeSaveFormat.currentVersion)
+        let step = SaveMigration("mark") { state in
+            var s = state
+            s["marks"] = .number((s["marks"]?.double ?? 0) + 1)
+            return s
+        }
+        let old: [String: JSONValue] = ["week": 10]
+        let fromBase = NativeSaveFormat.upgrade(old, from: NativeSaveFormat.baseVersion, steps: [step])
+        XCTAssertEqual(fromBase["marks"]?.int, 1)
+        let fromNext = NativeSaveFormat.upgrade(old, from: NativeSaveFormat.baseVersion + 1, steps: [step])
+        XCTAssertNil(fromNext["marks"])
+        XCTAssertEqual(fromNext[StateKey.saveVersion]?.int, NativeSaveFormat.currentVersion)
+        XCTAssertEqual(NativeSaveFormat.upgrade(old, from: NativeSaveFormat.currentVersion)[StateKey.saveVersion]?.int, NativeSaveFormat.currentVersion)
     }
 
-    func assertGoldenRoundTrip(_ name: String, versioned: Bool) throws {
+    func testCurrentFormatGoldenSaveLoadsAndRoundTripsMoney() throws {
+        let name = "save_native_v6_cafe"
         let env = try Self.fixture(name)
-        XCTAssertEqual(env["version"] != nil, versioned, name)
+        XCTAssertEqual(env["version"]?.int, NativeSaveFormat.currentVersion, name)
         let raw = try XCTUnwrap(env["state"]?.object)
-        XCTAssertNil(raw[StateKey.saveVersion], name)
+        XCTAssertEqual(raw[StateKey.saveVersion]?.int, NativeSaveFormat.currentVersion, name)
         let (store, dir) = try Self.store()
         defer { try? FileManager.default.removeItem(at: dir) }
         try Self.place(env, in: dir)
@@ -85,11 +90,9 @@ final class SaveVersionTests: XCTestCase {
         XCTAssertEqual(Self.money(loaded), Self.money(raw: raw), name)
         XCTAssertGreaterThan(Self.money(loaded).cash, 0, name)
         XCTAssertFalse(Self.money(loaded).books.isEmpty, name)
-        XCTAssertEqual(loaded.rest[StateKey.saveVersion]?.int, NativeSaveFormat.currentVersion, name)
         try store.save(loaded, summary: store.summary(of: loaded, trades: try TradeCatalog.bundled()))
         let file = try Self.written(dir)
         XCTAssertEqual(file["version"]?.int, NativeSaveFormat.currentVersion, name)
-        XCTAssertEqual(file["state"]?[StateKey.saveVersion].int, NativeSaveFormat.currentVersion, name)
         XCTAssertEqual(Self.money(raw: try XCTUnwrap(file["state"]?.object)), Self.money(raw: raw), name)
         let again = try store.load()
         XCTAssertEqual(again, loaded, name)
@@ -97,24 +100,46 @@ final class SaveVersionTests: XCTestCase {
         XCTAssertTrue(Ledger.gaps(again).map(\.holder) == Ledger.gaps(loaded).map(\.holder), name)
     }
 
-    func testCurrentFormatGoldenSaveLoadsAndRoundTripsMoney() throws {
-        try assertGoldenRoundTrip("save_native_v2_cafe", versioned: true)
+    func testSavesFromBeforeTheOneAccountAreRefusedAndLeftUntouched() throws {
+        let cases: [(String, Int)] = [("save_native_v2_cafe", 2), ("save_native_v4_held_cafe", 4), ("save_native_unversioned_barber", NativeSaveFormat.unversioned)]
+        for (name, version) in cases {
+            let env = try Self.fixture(name)
+            let (store, dir) = try Self.store()
+            defer { try? FileManager.default.removeItem(at: dir) }
+            try Self.place(env, in: dir)
+            let before = try Data(contentsOf: dir.appendingPathComponent("current.ledgersave"))
+            XCTAssertThrowsError(try store.load(), name) { XCTAssertEqual($0 as? SaveError, .olderThanThisApp(version), name) }
+            XCTAssertNil(store.slots().first?.summary, name)
+            XCTAssertEqual(try Data(contentsOf: dir.appendingPathComponent("current.ledgersave")), before, "\(name): a refused save is not rewritten")
+            XCTAssertTrue(store.keepUnreadable(), name)
+        }
     }
 
-    func testVersionlessGoldenSaveLoadsAsTheBaseVersionAndRoundTripsMoney() throws {
-        try assertGoldenRoundTrip("save_native_unversioned_barber", versioned: false)
+    func testAnOldSaveIsRefusedWhenItsPreviousCopyIsOldToo() throws {
+        let env = try Self.fixture("save_native_v2_cafe")
+        let (store, dir) = try Self.store()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        try Self.place(env, in: dir)
+        try Self.place(env, in: dir, slot: "current.previous")
+        XCTAssertThrowsError(try store.load()) { XCTAssertEqual($0 as? SaveError, .olderThanThisApp(2)) }
     }
 
-    func testVersionlessStateTextImportsThroughThePipeline() throws {
-        let raw = try XCTUnwrap(Self.fixture("save_native_v2_cafe")["state"]?.object)
-        let text = try XCTUnwrap(String(data: JSONEncoder().encode(JSONValue.object(raw)), encoding: .utf8))
-        let state = try LegacyImporter.importText(text)
+    func testTextImportRefusesOlderAndNewerStampedSaves() throws {
+        let raw = try XCTUnwrap(Self.fixture("save_native_v6_cafe")["state"]?.object)
+        func text(stamped version: Int) throws -> String {
+            var stamped = raw
+            stamped[StateKey.saveVersion] = .number(Double(version))
+            return try XCTUnwrap(String(data: JSONEncoder().encode(JSONValue.object(stamped)), encoding: .utf8))
+        }
+        let state = try LegacyImporter.importText(try text(stamped: NativeSaveFormat.currentVersion))
         XCTAssertEqual(Self.money(state), Self.money(raw: raw))
         XCTAssertEqual(state.rest[StateKey.saveVersion]?.int, NativeSaveFormat.currentVersion)
-        var newer = raw
-        newer[StateKey.saveVersion] = .number(Double(NativeSaveFormat.currentVersion + 1))
-        let newerText = try XCTUnwrap(String(data: JSONEncoder().encode(JSONValue.object(newer)), encoding: .utf8))
-        XCTAssertThrowsError(try LegacyImporter.importText(newerText)) { XCTAssertEqual($0 as? SaveError, .newerThanThisApp(NativeSaveFormat.currentVersion + 1)) }
+        XCTAssertThrowsError(try LegacyImporter.importText(try text(stamped: NativeSaveFormat.baseVersion - 1))) {
+            XCTAssertEqual($0 as? SaveError, .olderThanThisApp(NativeSaveFormat.baseVersion - 1))
+        }
+        XCTAssertThrowsError(try LegacyImporter.importText(try text(stamped: NativeSaveFormat.currentVersion + 1))) {
+            XCTAssertEqual($0 as? SaveError, .newerThanThisApp(NativeSaveFormat.currentVersion + 1))
+        }
     }
 
     static func grow(_ s: inout [String: JSONValue]) {
@@ -124,43 +149,16 @@ final class SaveVersionTests: XCTestCase {
             .object(["cc": "UK", "t": "storm", "f": 0.8, "w0": .number(Double(week - 2)), "end": .number(Double(week + 3))]),
         ]), "prep": .object([:]), "sent": .object([:])])
         s[StateKey.richListAwards] = .object(["won": .array([]), "years": .array((0..<45).map { .object(["y": .number(Double(1990 + $0))]) })])
-        var cos = s["cos"]?.array ?? []
-        var sold = cos[0]
-        sold["id"] = 999_001
-        sold["st"] = "sold"
-        sold[CompanyKey.ledger] = .object(Dictionary(uniqueKeysWithValues: (0..<200).map { ("w\(week - 199 + $0)", JSONValue.array([.array([1, 1, "rev", "Sale", "", 0])])) }))
-        cos.append(sold)
-        s["cos"] = .array(cos)
     }
 
     static func assertCapped(_ s: [String: JSONValue], file: StaticString = #filePath, line: UInt = #line) {
-        let week = s["week"]?.int ?? 0
         XCTAssertEqual(s[StateKey.weatherEvents]?["ev"].array.map { $0["t"].string }, ["storm"], file: file, line: line)
         XCTAssertEqual(s[StateKey.richListAwards]?["years"].array.count, SaveGrowth.awardYearsKept, file: file, line: line)
         XCTAssertEqual(s[StateKey.richListAwards]?["years"].array.last?["y"].int, 2034, file: file, line: line)
-        let sold = s["cos"]?.array.first { $0["id"].int == 999_001 }
-        XCTAssertEqual(sold?[CompanyKey.ledger].object.count, AccountingLedger.keepWeeks, file: file, line: line)
-        XCTAssertNotNil(sold?[CompanyKey.ledger]["w\(week)"].array.first, file: file, line: line)
-        let live = s["cos"]?.array.first { $0["st"].string == "open" }
-        XCTAssertFalse(live?[CompanyKey.ledger].object.isEmpty ?? true, file: file, line: line)
-    }
-
-    func testGrowingListsAreCappedByTheMigration() throws {
-        var env = try Self.fixture("save_native_v2_cafe")
-        var raw = try XCTUnwrap(env["state"]?.object)
-        Self.grow(&raw)
-        env["state"] = .object(raw)
-        let (store, dir) = try Self.store()
-        defer { try? FileManager.default.removeItem(at: dir) }
-        try Self.place(env, in: dir)
-        let loaded = try store.load()
-        Self.assertCapped(try JSONDecoder().decode(JSONValue.self, from: JSONEncoder().encode(loaded)).object)
-        XCTAssertEqual(Self.money(loaded).cash, Self.money(raw: raw).cash)
-        XCTAssertEqual(Self.money(loaded).loans, Self.money(raw: raw).loans)
     }
 
     func testGrowingListsAreCappedOnWriteAndInTheWeeklyTrim() throws {
-        let env = try Self.fixture("save_native_v2_cafe")
+        let env = try Self.fixture("save_native_v6_cafe")
         let (store, dir) = try Self.store()
         defer { try? FileManager.default.removeItem(at: dir) }
         try Self.place(env, in: dir)

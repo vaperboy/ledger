@@ -67,7 +67,7 @@ public enum OwnListings {
         guard room >= 1 else { return "\(sp.name) has no spare capacity this week." }
         let q = min(one ? 1 : quantity, room)
         let total = (listing.price * Double(q)).rounded()
-        guard b.cash >= total else { return "Not enough cash in \(b.name)." }
+        guard s.cash >= total else { return "Not enough cash in \(b.name)." }
         let costRatio = IntercompanySupply.varRatio(sp, data: data)
         Payments.companyPays(&s, companyID: buyer, amount: total, category: nil, label: "\(listing.itemName) from \(sp.name)")
         Payments.companyReceives(&s, companyID: seller, amount: total, category: "rev", label: "Sale to \(b.name): \(listing.itemName)")

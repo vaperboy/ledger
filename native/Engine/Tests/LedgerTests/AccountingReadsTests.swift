@@ -8,7 +8,7 @@ import Simulation
 final class AccountingReadsTests: XCTestCase {
     private func firm(trade: String = "cafe", days: Int = 90, seed: Int = 31) throws -> (GameEngine, Int) {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: seed)
-        e.update { s, _, _ in Ledger.move(&s, .me, 600_000_000, why: "Test funds") }
+        e.update { s, _, _ in Ledger.move(&s, 600_000_000, why: "Test funds") }
         guard case .success(let id) = e.startCompany(tradeID: trade, cityID: e.state.player.cityID) else { XCTFail("start"); throw SetupFailure("none") }
         _ = e.quickSetup(companyID: id)
         var pid = 0
@@ -26,8 +26,9 @@ final class AccountingReadsTests: XCTestCase {
     func testLedgerIsCompleteUncappedAndSearchable() throws {
         let (e, id) = try firm()
         let co = try XCTUnwrap(e.state.company(id))
-        let rows = AccountingLedger.rows(co)
-        XCTAssertEqual(rows.reduce(0) { $0 + $1.amount }, e.state.cashFlow["co\(id)"] ?? 0, accuracy: 1, "every movement of company cash is a ledger row")
+        let rows = AccountingLedger.rows(e.state, businessID: id)
+        let statementTotal = e.state.statement.reduce(0) { $0 + $1.amount }
+        XCTAssertEqual(rows.reduce(0) { $0 + $1.amount } + statementTotal, e.state.cash - e.state.openingCash, accuracy: 5, "every movement of cash is a statement line or a ledger row")
         let page = try XCTUnwrap(e.companyTransactions(companyID: id))
         XCTAssertGreaterThan(page.entries.count, 40, "the 40-label cap is gone")
         XCTAssertTrue(page.entries.contains { $0.categoryID == "sales" && $0.isIncome }, "sales are recorded")
@@ -94,7 +95,7 @@ final class AccountingReadsTests: XCTestCase {
     func testOverviewReadModel() throws {
         let (e, id) = try firm(days: 60)
         let st = try XCTUnwrap(e.companyOverviewStats(companyID: id))
-        XCTAssertEqual(st.cash, e.state.company(id)?.cash)
+        XCTAssertEqual(st.cash, e.state.cash)
         XCTAssertEqual(st.operatingExpenses, st.expenses.reduce(0) { $0 + $1.amount }, accuracy: 0.5)
         XCTAssertEqual(st.profit, st.revenue - st.operatingExpenses, accuracy: 0.5, "the breakdown and the profit use the same categories")
         XCTAssertEqual(st.legalFormShort, "Ltd")

@@ -64,7 +64,7 @@ final class MasteryProbe: XCTestCase {
             let lw = co.value("lastW")
             let util = lw["util"].double
             var p = co.priceLevel
-            let h = co.monthlyHistory.suffix(3).map { $0.profit }
+            let h = co.activityHistory.suffix(3).map { $0.profit }
             let falling = h.count == 3 && h[2] < h[1] && h[1] < h[0]
             if falling && p > 0 { p -= step } else if util > 0.95 && p < 1.25 && !falling { p += step } else if util < 0.7 && p > -1 { p -= step } else { return }
             _ = e.setPriceLevel(companyID: cid, level: p)
@@ -73,7 +73,7 @@ final class MasteryProbe: XCTestCase {
             guard let co = e.state.company(cid), co.status == .open, hires < 30, let role = bd.standardStaff.first?.role, e.data.catalog.tables.roles[role] != nil else { return }
             let lw = co.value("lastW")
             let empty = co.staff.isEmpty && (bd.standardStaff.first?.count ?? 0) >= 1
-            guard empty || (env["LEDGER_HIRE"] != nil && lw["D"].double > lw["cap"].double * 1.05), co.cash > cur.scaledPrice(5_000) else { return }
+            guard empty || (env["LEDGER_HIRE"] != nil && lw["D"].double > lw["cap"].double * 1.05), e.state.cash > cur.scaledPrice(5_000) else { return }
             let found = e.searchWorkers(companyID: cid, role: role, mode: .network)
             if let c = found.max(by: { $0.skill / max(1, $0.askingMonthlyWage) < $1.skill / max(1, $1.askingMonthlyWage) }) {
                 if e.hire(personID: c.id, companyID: cid, monthlyWage: c.askingMonthlyWage) == .ok { hires += 1 }
@@ -98,10 +98,10 @@ final class MasteryProbe: XCTestCase {
                 if env["LEDGER_HIRE"] != nil, d % 14 == 0 && d > 20 { for c in live { tendStaff(c) } }
                 if d % 28 == 0, !off.contains("exp"), ids.count < maxStores, d - lastStoreDay > (policy == "expert" ? 112 : 180) {
                     let cos = live.compactMap { e.state.company($0) }
-                    let ok = !cos.isEmpty && cos.allSatisfy { $0.monthlyHistory.count >= 6 && $0.monthlyHistory.suffix(6).reduce(0) { $0 + $1.profit } > 0 }
-                    let yearRev = (cos.first?.monthlyHistory.suffix(12).reduce(0) { $0 + $1.revenue } ?? 0) / idx
+                    let ok = !cos.isEmpty && cos.allSatisfy { $0.activityHistory.count >= 6 && $0.activityHistory.suffix(6).reduce(0) { $0 + $1.profit } > 0 }
+                    let yearRev = (cos.first?.activityHistory.suffix(12).reduce(0) { $0 + $1.revenue } ?? 0) / idx
                     if ok, yearRev > 2_500_000, let rd = Expansion.readiness(e.state, data: e.data, companyID: id, cityID: cities[min(ids.count - 1, cities.count - 1)]) {
-                        if env["LEDGER_DEBUG"] != nil { print("EXPAND d\(d) need=\(Int(rd.cashNeeded / idx / 1000))k liquid=\(Int(Payments.liquid(e.state) / idx / 1000))k co=\(cos.map { Int($0.cash / idx / 1000) }) md=\(cos.map { Int(e.maximumDividend(companyID: $0.id) / idx / 1000) })") }
+                        if env["LEDGER_DEBUG"] != nil { print("EXPAND d\(d) need=\(Int(rd.cashNeeded / idx / 1000))k liquid=\(Int(Payments.liquid(e.state) / idx / 1000))k  md=\(cos.map { Int(e.maximumDividend(companyID: $0.id) / idx / 1000) })") }
                         if policy == "expert", Payments.liquid(e.state) < rd.cashNeeded {
                             let short = (rd.cashNeeded - Payments.liquid(e.state)) * 1.05
                             if e.loanOffer(kind: "biz", amount: short, companyID: nil).maximum >= short { _ = e.takeLoan(kind: "biz", amount: short, termMonths: 60, companyID: nil) }
@@ -117,16 +117,16 @@ final class MasteryProbe: XCTestCase {
                 }
             }
             if d % 28 == 0, env["LEDGER_DEBUG2"] != nil, let c = e.state.company(id) {
-                let m = c.monthlyHistory.last
-                print("MON d\(d) cash=\(Int(c.cash / idx / 1000))k me=\(Int(Payments.liquid(e.state) / idx / 1000))k rev=\(Int((m?.revenue ?? 0) / idx / 1000))k prof=\(Int((m?.profit ?? 0) / idx / 1000))k aware=\(Int(c.awareness)) util=\(String(format: "%.2f", c.value("lastW")["util"].double)) price=\(c.priceLevel) staff=\(c.staff.count) mkt=\(c.value("mkt").object.map { "\($0.key):\(Int($0.value["b"].double / idx))" }) st=\(c.status.rawValue) nw=\(Int(Valuation.netWorth(e.state, trades: e.data.catalog).total / idx / 1000))k")
+                let m = c.activityHistory.last
+                print("MON d\(d) cash=\(Int(e.state.cash / idx / 1000))k me=\(Int(Payments.liquid(e.state) / idx / 1000))k rev=\(Int((m?.revenue ?? 0) / idx / 1000))k prof=\(Int((m?.profit ?? 0) / idx / 1000))k aware=\(Int(c.awareness)) util=\(String(format: "%.2f", c.value("lastW")["util"].double)) price=\(c.priceLevel) staff=\(c.staff.count) mkt=\(c.value("mkt").object.map { "\($0.key):\(Int($0.value["b"].double / idx))" }) st=\(c.status.rawValue) nw=\(Int(Valuation.netWorth(e.state, trades: e.data.catalog).total / idx / 1000))k")
             }
             if d % 364 == 0, env["LEDGER_DEBUG"] != nil {
                 for cid in ids {
                     guard let c = e.state.company(cid) else { continue }
                     let lw = c.value("lastW")
-                    let yr = c.monthlyHistory.suffix(12)
+                    let yr = c.activityHistory.suffix(12)
                     let mk = c.value("mkt").object.map { "\($0.key):\(Int($0.value["b"].double))" }.joined(separator: ",")
-                    print("DIAG \(code) \(trade) \(policy) y\(d / 364) co\(cid) aware=\(Int(c.awareness)) rep=\(Int(c.reputation)) util=\(String(format: "%.2f", lw["util"].double)) D=\(Int(lw["D"].double)) cap=\(Int(lw["cap"].double)) rev12=\(Int(yr.reduce(0) { $0 + $1.revenue } / idx / 1000))k prof12=\(Int(yr.reduce(0) { $0 + $1.profit } / idx / 1000))k cash=\(Int(c.cash / idx / 1000))k price=\(c.priceLevel) staff=\(c.staff.count) mkt=[\(mk)] st=\(c.status.rawValue)")
+                    print("DIAG \(code) \(trade) \(policy) y\(d / 364) co\(cid) aware=\(Int(c.awareness)) rep=\(Int(c.reputation)) util=\(String(format: "%.2f", lw["util"].double)) D=\(Int(lw["D"].double)) cap=\(Int(lw["cap"].double)) rev12=\(Int(yr.reduce(0) { $0 + $1.revenue } / idx / 1000))k prof12=\(Int(yr.reduce(0) { $0 + $1.profit } / idx / 1000))k cash=\(Int(e.state.cash / idx / 1000))k price=\(c.priceLevel) staff=\(c.staff.count) mkt=[\(mk)] st=\(c.status.rawValue)")
                 }
             }
             if d % 364 == 0 && (d / 364 <= 3 || d / 364 == 5) { out.append(String(Int((Valuation.netWorth(e.state, trades: e.data.catalog).total - nw0) / idx / 1000))) }

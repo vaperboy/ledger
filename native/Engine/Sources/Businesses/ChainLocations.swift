@@ -143,7 +143,7 @@ public enum ChainLocations {
     static func leadProposals(_ s: inout GameState, chainID: Int, data: GameData) {
         guard GameCalendar.isMonthEnd(week: s.week), let ch = Chains.chain(s, id: chainID), let label = leadLabel(s, chainID: chainID) else { return }
         for st in Chains.stores(s, ch) where st.status == .open {
-            let h = Array(st.monthlyHistory.suffix(6))
+            let h = Array(st.activityHistory.suffix(6))
             guard h.count == 6, h.allSatisfy({ $0.profit < 0 }) else { continue }
             let loss = -h.reduce(0.0) { $0 + $1.profit }
             proposeClosure(&s, storeID: st.id, by: label, why: "\(st.name) has lost money six months in a row, \(World(state: s, data: data).currency(st).short(loss)) in all.", data: data)

@@ -216,9 +216,9 @@ public enum CompanySale {
 
     static func traction(_ co: Company, _ s: GameState) -> Double {
         let e = CompanyFigures.yearlyProfitEstimate(co, currentWeek: s.week)
-        let rev = (co.books.year["rev"] ?? 0) > 0 ? co.books.year["rev"]! : co.lastWeekRevenue * 52
+        let rev = (co.activity.year["rev"] ?? 0) > 0 ? co.activity.year["rev"]! : co.lastWeekRevenue * 52
         let mg = rev > 0 ? e / rev : -0.2
-        let h = co.monthlyHistory.suffix(6).map { $0.revenue }
+        let h = co.activityHistory.suffix(6).map { $0.revenue }
         let g = h.count >= 2 && h[0] > 0 ? h[h.count - 1] / h[0] - 1 : 0
         return clamp(0.25 + mg * 1.5 + clamp(g, -0.5, 1) * 0.6 + (co.reputation - 50) / 150 + min(0.2, Double(s.week - co.foundedWeek) / 260), 0, 1)
     }

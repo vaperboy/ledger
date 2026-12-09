@@ -8,7 +8,7 @@ import Finance
 final class EarlyPaymentTests: XCTestCase {
     private func game() throws -> (GameEngine, Int) {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 7)
-        e.update { s, _, _ in Ledger.move(&s, .me, 500_000_000, why: "Test funds") }
+        e.update { s, _, _ in Ledger.move(&s, 500_000_000, why: "Test funds") }
         guard case .success(let id) = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID) else { throw SetupFailure("no company") }
         return (e, id)
     }
@@ -22,23 +22,23 @@ final class EarlyPaymentTests: XCTestCase {
         var days = 0
         while obligation(e, id, "bills") == nil, days < 90 { e.nextDay(); days += 1 }
         let o = try XCTUnwrap(obligation(e, id, "bills"), "rent and supplier bills build up")
-        let cash0 = e.state.company(id)!.cash
-        let tx0 = e.state.company(id)!.transactions.count
+        let cash0 = e.state.cash
+        let tx0 = AccountingLedger.rows(e.state, businessID: id).count
         guard case .paid(let paid) = e.payObligationNow(o) else { return XCTFail("should be paid") }
         XCTAssertEqual(paid, o.amount, accuracy: 1)
         let co = e.state.company(id)!
-        XCTAssertEqual(co.cash, cash0 - paid, accuracy: 1, "charged once")
+        XCTAssertEqual(e.state.cash, cash0 - paid, accuracy: 1, "charged once")
         XCTAssertLessThan(co.payables["rent"] ?? 0, 1)
         XCTAssertLessThan(co.payables["other"] ?? 0, 1)
-        XCTAssertGreaterThan(co.transactions.count, tx0)
+        XCTAssertGreaterThan(AccountingLedger.rows(e.state, businessID: id).count, tx0)
         XCTAssertNil(obligation(e, id, "bills"), "nothing left to pay on the date")
         var again = (paid: 1.0, short: 1.0)
         let day = Payday.dayNumber(week: e.state.week, day: e.state.day)
-        let cashBefore = e.state.company(id)!.cash
+        let cashBefore = e.state.cash
         e.update { s, d, ctx in again = Payday.payBills(&s, s.companyIndex(id)!, today: day, context: ctx, data: d) }
         XCTAssertEqual(again.paid, 0)
         XCTAssertEqual(again.short, 0)
-        XCTAssertEqual(e.state.company(id)!.cash, cashBefore, accuracy: 0.01)
+        XCTAssertEqual(e.state.cash, cashBefore, accuracy: 0.01)
         XCTAssertEqual(e.payObligationNow(o), .refused("Nothing is owed on rent or supplier bills."))
     }
 
@@ -48,14 +48,14 @@ final class EarlyPaymentTests: XCTestCase {
         e.update { s, _, _ in invoiceID = SupplyTerms.issue(&s, buyer: id, provider: 0, name: "Test Wholesale", kind: "goods", amount: 120_000, weeks: 3) ?? 0 }
         XCTAssertNotEqual(invoiceID, 0)
         let o = try XCTUnwrap(obligation(e, id, "inv"))
-        let cash0 = e.state.company(id)!.cash
+        let cash0 = e.state.cash
         XCTAssertEqual(e.payObligationNow(o), .paid(amount: 120_000))
-        XCTAssertEqual(e.state.company(id)!.cash, cash0 - 120_000, accuracy: 0.01)
+        XCTAssertEqual(e.state.cash, cash0 - 120_000, accuracy: 0.01)
         XCTAssertTrue(SupplyTerms.invoices(e.state, buyer: id).isEmpty)
         XCTAssertLessThan(e.state.company(id)!.payables["inv"] ?? 0, 1)
-        let cash1 = e.state.company(id)!.cash
+        let cash1 = e.state.cash
         e.update { s, d, ctx in s.week += 4; SupplyTerms.weekly(&s, data: d, context: ctx) }
-        XCTAssertEqual(e.state.company(id)!.cash, cash1, accuracy: 0.01, "not charged a second time")
+        XCTAssertEqual(e.state.cash, cash1, accuracy: 0.01, "not charged a second time")
     }
 
     func testCorporateTaxPaidEarlyIsNotChargedOnTheDueDate() throws {
@@ -69,18 +69,18 @@ final class EarlyPaymentTests: XCTestCase {
             s.companies[i].taxDueWeek = s.week + 6
         }
         let o = try XCTUnwrap(obligation(e, id, "ctax"))
-        let cash0 = e.state.company(id)!.cash, paid0 = e.state.stats.taxPaid
+        let cash0 = e.state.cash, paid0 = e.state.stats.taxPaid
         XCTAssertEqual(e.payObligationNow(o), .paid(amount: amount))
-        XCTAssertEqual(e.state.company(id)!.cash, cash0 - amount, accuracy: 0.01)
+        XCTAssertEqual(e.state.cash, cash0 - amount, accuracy: 0.01)
         XCTAssertEqual(e.state.stats.taxPaid, paid0 + amount, accuracy: 0.01)
         XCTAssertFalse(e.state.company(id)!.taxDue)
         XCTAssertLessThan(e.state.company(id)!.payables["tax"] ?? 0, 1)
         XCTAssertNil(obligation(e, id, "ctax"))
-        let cash1 = e.state.company(id)!.cash
+        let cash1 = e.state.cash
         var left = -1.0
         e.update { s, _, ctx in s.week += 7; left = MonthEnd.settleTax(&s, companyIndex: s.companyIndex(id)!, context: ctx) }
         XCTAssertEqual(left, 0)
-        XCTAssertEqual(e.state.company(id)!.cash, cash1, accuracy: 0.01, "the due date charges nothing more")
+        XCTAssertEqual(e.state.cash, cash1, accuracy: 0.01, "the due date charges nothing more")
     }
 
     func testAddOnMonthlyCostIsTheWeeklyOverheadTimesFiftyTwoOverTwelve() throws {

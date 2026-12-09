@@ -16,9 +16,9 @@ final class LuxuryAccessTests: XCTestCase {
         e.update { s, _, _ in s.week = w + 1 }
         XCTAssertTrue(e.luxuryGateCanApply)
         let th = e.luxuryGateThreshold
-        e.update { s, _, _ in Ledger.move(&s, .me, th * 2, why: "Test funds") }
+        e.update { s, _, _ in Ledger.move(&s, th * 2, why: "Test funds") }
         XCTAssertEqual(e.applyForLuxuryAccess(), .accepted)
-        e.update { s, _, _ in Ledger.move(&s, .me, -th * 2, why: "Test spend") }
+        e.update { s, _, _ in Ledger.move(&s, -th * 2, why: "Test spend") }
         XCTAssertEqual(e.applyForLuxuryAccess(), .accepted)
         XCTAssertEqual(e.luxuryGate, .accepted)
     }
@@ -26,7 +26,7 @@ final class LuxuryAccessTests: XCTestCase {
     func testFinancedPurchaseTakesLoanAndPiece() throws {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 3)
         let id = try XCTUnwrap(Luxury.categories.first?.items.first?.id)
-        e.update { s, _, _ in Ledger.move(&s, .me, Luxury.item(id)!.price * 40, why: "Test funds") }
+        e.update { s, _, _ in Ledger.move(&s, Luxury.item(id)!.price * 40, why: "Test funds") }
         let q = try XCTUnwrap(e.luxuryFinanceQuote(itemID: id))
         XCTAssertEqual(q.down + q.loan, Luxury.item(id)!.price, accuracy: 1)
         let loans0 = e.state.loans.count

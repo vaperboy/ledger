@@ -53,13 +53,13 @@ public extension GameEngine {
     func companyHealth(_ co: Company) -> CompanyHealth {
         var h = CompanyHealth()
         h.value = Valuation.companyValue(co, state: state, trades: data.catalog)
-        let hist = co.monthlyHistory
+        let hist = co.activityHistory
         h.revenueTTM = hist.suffix(12).reduce(0) { $0 + $1.revenue }
         h.profitTTM = hist.suffix(12).reduce(0) { $0 + $1.profit }
         h.debt = CompanyFigures.debts(co, loans: state.loans)
         h.revenueSeries = hist.suffix(24).map { $0.revenue }
         h.profitSeries = hist.suffix(24).map { $0.profit }
-        h.cashSeries = hist.suffix(24).map { $0.cash }
+        h.cashSeries = state.books.history.suffix(24).map { $0.cash }
         if hist.count >= 6 {
             let a = hist.suffix(3).reduce(0) { $0 + $1.revenue }, b = hist.suffix(6).prefix(3).reduce(0) { $0 + $1.revenue }
             if b > homeCurrency.scaledPrice(1000) { h.revenueGrowth = a / b - 1 }
@@ -71,10 +71,10 @@ public extension GameEngine {
         }
         h.rating = Pricing.rating(co)
         h.weeklyCost = weeklyCost(co)
-        h.weeksOfCash = CompanyFigures.weeksOfCash(cash: co.cash, weeklyCost: h.weeklyCost)
+        h.weeksOfCash = CompanyFigures.weeksOfCash(cash: state.cash, weeklyCost: h.weeklyCost)
         let recent = hist.suffix(3)
         let monthlyProfit = recent.isEmpty ? 0 : recent.reduce(0) { $0 + $1.profit } / Double(recent.count)
-        h.runwayWeeks = CompanyFigures.runwayWeeks(cash: co.cash, weeklyLoss: -monthlyProfit * 12 / 52)
+        h.runwayWeeks = CompanyFigures.runwayWeeks(cash: state.cash, weeklyLoss: -monthlyProfit * 12 / 52)
         if co.hasLastWeek { h.servedLastWeek = lw.units; h.capacityLastWeek = lw.capacity }
         if co.status == .open, let bd = data.catalog[co.type], !SpecialFamilies.handles(bd) {
             h.bottleneck = weakestLink(co, bd)
@@ -82,8 +82,8 @@ public extension GameEngine {
         }
         let months = hist.count
         if months < 3 { h.label = co.status == .open ? "New" : "Setting up" }
-        else if co.cash < 0 || h.profitTTM < 0 && co.cash < weeklyCost(co) * 4 { h.label = "Struggling" }
-        else if h.profitTTM < 0 || co.cash < weeklyCost(co) * 6 { h.label = "Tight" }
+        else if state.cash < 0 || h.profitTTM < 0 && state.cash < weeklyCost(co) * 4 { h.label = "Struggling" }
+        else if h.profitTTM < 0 || state.cash < weeklyCost(co) * 6 { h.label = "Tight" }
         else if h.profitTTM > 0, (h.revenueGrowth ?? 0) > 0.05 { h.label = "Thriving" }
         else { h.label = "Healthy" }
         return h
@@ -150,14 +150,14 @@ public extension GameEngine {
                 else { out.append(Insight(id: "slack", symbol: "person.3", text: used + "Demand is the limit: price, marketing and reputation matter more than hiring.", tone: .neutral)) }
             }
         }
-        let rev = co.books.month["rev"] ?? 0, wages = co.books.month["wages"] ?? 0, rent = co.books.month["rent"] ?? 0
+        let rev = co.activity.month["rev"] ?? 0, wages = co.activity.month["wages"] ?? 0, rent = co.activity.month["rent"] ?? 0
         if rev > 0, wages / rev > 0.55 { out.append(Insight(id: "wages", symbol: "banknote", text: "Wages are \(Int(saturating: jsRound(wages / rev * 100)))% of this month's revenue, which leaves little for profit.", tone: .warn)) }
         if rev > 0, rent / rev > 0.2 { out.append(Insight(id: "rent", symbol: "building", text: "Rent takes \(Int(saturating: jsRound(rent / rev * 100)))% of revenue this month.", tone: .warn)) }
-        let hist = co.monthlyHistory
-        if hist.count >= 3, co.cash < (hist[hist.count - 3].cash) * 0.8, co.cash > 0, hist.last!.revenue > 0 {
-            out.append(Insight(id: "cash", symbol: "arrow.down.right", text: "Cash has fallen over the last three months, from \(cur.short(hist[hist.count - 3].cash)) to \(cur.short(co.cash)).", tone: .warn))
+        let hist = co.activityHistory
+        if hist.count >= 3, let before = state.books.cash(atMonth: hist[hist.count - 3].monthIndex), state.cash < before * 0.8, state.cash > 0, hist.last!.revenue > 0 {
+            out.append(Insight(id: "cash", symbol: "arrow.down.right", text: "Cash has fallen over the last three months, from \(cur.short(before)) to \(cur.short(state.cash)).", tone: .warn))
         }
-        if co.cash < 0 { out.append(Insight(id: "overdrawn", symbol: "exclamationmark.triangle", text: "The account is overdrawn. Put money in before the next payday.", tone: .bad)) }
+        if state.cash < 0 { out.append(Insight(id: "overdrawn", symbol: "exclamationmark.triangle", text: "The account is overdrawn. Put money in before the next payday.", tone: .bad)) }
         if let g = companyHealth(co).revenueGrowth, abs(g) > 0.08 {
             out.append(Insight(id: "growth", symbol: g > 0 ? "chart.line.uptrend.xyaxis" : "chart.line.downtrend.xyaxis", text: "Revenue is \(g > 0 ? "up" : "down") \(Int(saturating: jsRound(abs(g) * 100)))% on the previous three months.", tone: g > 0 ? .good : .warn))
         }
@@ -179,13 +179,13 @@ public extension GameEngine {
                 out.append(Insight(id: "margin", symbol: "arrow.down.forward.and.arrow.up.backward", text: "Revenue is growing, but the profit margin fell from \(Int(saturating: jsRound(mb * 100)))% to \(Int(saturating: jsRound(ma * 100)))%: costs are rising faster than sales.", tone: .warn))
             }
             let profit3 = a.reduce(0) { $0 + $1.profit }
-            if profit3 > 0, let c0 = b.last?.cash, co.cash < c0 * 0.85 {
-                out.append(Insight(id: "cashprofit", symbol: "arrow.left.arrow.right", text: "The company made \(cur.short(profit3)) in three months, yet cash fell from \(cur.short(c0)) to \(cur.short(co.cash)): repayments, purchases or payouts exceed earnings.", tone: .warn))
+            if profit3 > 0, let c0 = b.last.flatMap({ state.books.cash(atMonth: $0.monthIndex) }), state.cash < c0 * 0.85 {
+                out.append(Insight(id: "cashprofit", symbol: "arrow.left.arrow.right", text: "The company made \(cur.short(profit3)) in three months, yet cash fell from \(cur.short(c0)) to \(cur.short(state.cash)): repayments, purchases or payouts exceed earnings.", tone: .warn))
             }
         }
         if co.status.isLive, let big = financeOverview(companyID: co.id).upcoming.filter({ $0.daysAway <= 31 && $0.essential }).max(by: { $0.amount < $1.amount }),
-           big.amount > max(0, co.cash) * 0.6, big.amount > weeklyCost(co) {
-            out.append(Insight(id: "bigpay", symbol: "calendar.badge.exclamationmark", text: "\(big.title) of \(cur.short(big.amount)) is due \(big.daysAway <= 0 ? "today" : "in \(big.daysAway) days"); the account holds \(cur.short(max(0, co.cash))).", tone: big.amount > co.cash ? .bad : .warn))
+           big.amount > max(0, state.cash) * 0.6, big.amount > weeklyCost(co) {
+            out.append(Insight(id: "bigpay", symbol: "calendar.badge.exclamationmark", text: "\(big.title) of \(cur.short(big.amount)) is due \(big.daysAway <= 0 ? "today" : "in \(big.daysAway) days"); the account holds \(cur.short(max(0, state.cash))).", tone: big.amount > state.cash ? .bad : .warn))
         }
         out += rentalFinanceInsights(for: co)
         out += projectInsights(for: co)
@@ -231,7 +231,7 @@ public extension GameEngine {
     func operationsFigures(companyID: Int) -> OperationsFigures? {
         guard let co = state.company(companyID) else { return nil }
         let lw = co.lastWeek
-        let hist = co.monthlyHistory
+        let hist = co.activityHistory
         var f = OperationsFigures(capacityUse: nil, limit: salesLimit(co), profitPerWeek: nil, profitChangePerWeek: nil, weeks: [])
         if co.hasLastWeek, lw.capacity > 0 { f.capacityUse = lw.units / lw.capacity }
         if let last = hist.last {

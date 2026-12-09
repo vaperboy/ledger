@@ -51,7 +51,9 @@ public enum Failure {
         let claw = jsRound(min(max(ClawBack.takenOut(s, co), borrowedHeld), lendersLost + billsLost))
         let back = ClawBack.collect(&s, amount: claw, from: co)
         s.companies[i].set("clawBk", claw)
-        s.companies[i].retainedCash = 0
+        var closing = s.companies[i].activity
+        closing.retained = 0
+        s.companies[i].activity = closing
         for m in s.companies[i].staff { if var person = s.people[m.id] { person.employerID = 0; s.people[m.id] = person } }
         if let mid = s.companies[i].managerID, var mgr = s.people[mid] { mgr.employerID = 0; s.people[mid] = mgr }
         s.companies[i].staff = []
@@ -127,7 +129,7 @@ public enum Failure {
             if v <= 0 { chainBankrupt(&s, chainID: chainID, reason: "cash", data: data, context: context); return }
             for (c, _) in parts { if let k = s.companyIndex(c.id) { sellToCreditors(&s, companyIndex: k) } }
             let name = Chains.chain(s, id: chainID)?["name"].string ?? br[0].name
-            Ledger.move(&s, .me, v, why: "Forced sale of \(name)")
+            Ledger.move(&s, v, why: "Forced sale of \(name)")
             s.stats.companiesSold += 1
             s.addMessage(from: "Bank", title: "\(name) was sold by creditors",
                          body: "You could not cover your overdraft. The bank forced a sale of the whole chain (\(br.count) branches) at a discount: \(context.homeCurrency(s).display(v)).",
@@ -138,7 +140,7 @@ public enum Failure {
         let v = jsRound(Valuation.companyValue(co, state: s, trades: data.catalog) * co.ownership / 100 * 0.6)
         if v <= 0 { bankrupt(&s, companyIndex: i, reason: "cash", data: data, context: context); return }
         sellToCreditors(&s, companyIndex: i)
-        Ledger.move(&s, .me, v, why: "Forced sale of \(co.name)")
+        Ledger.move(&s, v, why: "Forced sale of \(co.name)")
         s.stats.companiesSold += 1
         s.addMessage(from: "Bank", title: "\(co.name) was sold by creditors",
                      body: "You could not cover your overdraft. The bank forced a sale at a discount: \(context.homeCurrency(s).display(v)).",

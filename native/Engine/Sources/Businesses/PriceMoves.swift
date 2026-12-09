@@ -136,7 +136,7 @@ public enum PriceMoves {
         let D2 = DemandModel.compute(co, bd, w).customers
         let u0 = min(D0, cap), u1 = min(D1, cap), u2 = min(D2, cap)
         var m0: Double? = nil, m1: Double? = nil
-        if let h = co0.monthlyHistory.last, h.revenue > 0, u0 > 0 {
+        if let h = co0.activityHistory.last, h.revenue > 0, u0 > 0 {
             let lw = co0.lastWeek
             let v = lw.revenue > 0 ? clamp(lw.cogs / lw.revenue, 0, 0.95) : bd.costOfSales
             let ur = (cp > 0 ? u1 : u2) / u0, pr = e1 / max(0.0001, e0)

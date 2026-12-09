@@ -299,7 +299,7 @@ struct EquipmentDetailScreen: View {
     private func artIcon() -> String { "art:" + ArtAsset.equipment(target.equipmentID, trade: summary?.tradeID ?? "") }
 
     private func short(of cost: Double, _ cur: Currency) {
-        let cash: Double = store.engine?.state.company(companyID)?.cash ?? 0
+        let cash: Double = store.engine?.state.cash ?? 0
         let need: Double = max(0, cost - cash)
         pending = PendingAction(title: "Not enough cash", message: "The company needs about " + cur.short(need) + " more. Put money in or take a loan.", button: "Get a loan",
                                 alwaysAsk: true, icon: "banknote") {

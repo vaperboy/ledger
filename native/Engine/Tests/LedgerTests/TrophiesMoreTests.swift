@@ -15,7 +15,7 @@ final class TrophiesMoreTests: XCTestCase {
         }
         XCTAssertEqual(ids.count, Trophies.all.count, "trophy ids are unique")
         e.update { s, data, ctx in
-            Ledger.move(&s, .me, 500_000_000, why: "Test funds")
+            Ledger.move(&s, 500_000_000, why: "Test funds")
             Ambitions.countEvent(&s, "buy")
             _ = Luxury.buy(&s, itemID: "e2")
             Trophies.check(&s, data: data, context: ctx)

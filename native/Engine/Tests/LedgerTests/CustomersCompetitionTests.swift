@@ -12,7 +12,7 @@ final class CustomersCompetitionTests: XCTestCase {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 777)
         var id = 0
         e.update { s, data, ctx in
-            Ledger.move(&s, .me, 80_000_000, why: "Test funds")
+            Ledger.move(&s, 80_000_000, why: "Test funds")
             if case .success(let i) = CompanySetup.create(&s, tradeID: trade, cityID: s.player.cityID, data: data, context: ctx) { id = i }
             let est = CompanySetup.estimate(tradeID: trade, cityID: s.player.cityID, size: 1, state: s, data: data)
             Payments.injectCash(&s, companyID: id, amount: (est?.total ?? 1_000_000) * 1.6 + 3_000_000)
@@ -29,13 +29,13 @@ final class CustomersCompetitionTests: XCTestCase {
             s.companies[i].set("accts", .array([.object(["id": 1, "name": "Acme Catering", "f": 0.2, "rel": 20, "w0": .number(Double(s.week)), "disc": 10])]))
             s.companies[i].reputation = 70
         }
-        let before = e.state.company(id)?.books.total["rev"] ?? 0
+        let before = e.state.company(id)?.activity.total["rev"] ?? 0
         for _ in 0..<(8 * 7) { e.nextDay() }
         let co = try XCTUnwrap(e.state.company(id))
         let info = e.keyAccountInfo(co)
         XCTAssertTrue(info.allowed)
         XCTAssertGreaterThan(info.limit, 1)
-        XCTAssertGreaterThan((co.books.total["rev"] ?? 0), before)
+        XCTAssertGreaterThan((co.activity.total["rev"] ?? 0), before)
         if let a = info.accounts.first { XCTAssertGreaterThan(a.totalUnits, 0, "the account bought something") }
         XCTAssertEqual(e.meetAccount(companyID: id, accountID: 1) == .ok || e.meetAccount(companyID: id, accountID: 1) == .wait || e.keyAccountInfo(co).accounts.isEmpty, true)
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty, "\(Ledger.gaps(e.state))")

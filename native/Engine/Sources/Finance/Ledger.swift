@@ -1,40 +1,26 @@
 import Foundation
 import GameCore
 
-public enum CashHolder: Equatable, Sendable {
-    case me
-    case company(Int)
-
-    var flowKey: String {
-        switch self {
-        case .me: return "me"
-        case .company(let id): return "co\(id)"
-        }
-    }
-}
-
 public enum Ledger {
     public static let statementLimit = 600
 
-    nonisolated(unsafe) package static var observer: ((CashHolder, Double) -> Void)?
+    nonisolated(unsafe) package static var observer: ((Double, Int?) -> Void)?
     nonisolated(unsafe) package static var cause: String?
 
-    package static func moveRaw(_ s: inout GameState, _ holder: CashHolder, _ amount: Double) {
-        if let o = observer { o(holder, amount); cause = nil }
-        switch holder {
-        case .me: s.cash += amount; AccountingLedger.pending = nil
-        case .company(let id):
-            if let i = s.companyIndex(id) {
-                AccountingLedger.record(&s, companyIndex: i, amount: amount); s.cash += amount
-                s.companies[i].retainedCash = max(0, s.companies[i].retainedCash + amount)
-            }
-        }
-        s.cashFlow[holder.flowKey, default: 0] += amount
+    package static func moveRaw(_ s: inout GameState, _ amount: Double, businessID: Int? = nil) {
+        if let o = observer { o(amount, businessID); cause = nil }
+        s.cash += amount
+        s.cashFlow["me", default: 0] += amount
+        guard let id = businessID, let i = s.companyIndex(id) else { AccountingLedger.pending = nil; return }
+        AccountingLedger.record(&s, businessID: id, amount: amount)
+        var activity = s.companies[i].activity
+        activity.moveRetained(amount)
+        s.companies[i].activity = activity
     }
 
-    package static func move(_ s: inout GameState, _ holder: CashHolder, _ amount: Double, why: String? = nil, companyID: Int = 0) {
-        moveRaw(&s, holder, amount)
-        guard holder == .me, amount != 0 else { return }
+    package static func move(_ s: inout GameState, _ amount: Double, why: String? = nil, companyID: Int = 0) {
+        moveRaw(&s, amount)
+        guard amount != 0 else { return }
         ReportCounters.recordPersonal(&s, label: why, amount: amount)
         addStatementLine(&s, amount: amount, label: why ?? "Other", companyID: companyID)
     }

@@ -14,7 +14,7 @@ final class VenueItemsTests: XCTestCase {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: seed)
         var id = 0, invested = 0.0
         e.update { s, data, ctx in
-            Ledger.move(&s, .me, 20_000_000_000, why: "Test funds")
+            Ledger.move(&s, 20_000_000_000, why: "Test funds")
             if trade == "club" {
                 let c = data.countries.resolve("UK", orHome: s.homeCountryCode)
                 if case .ok(let i) = FootballModel.found(&s, country: c, cityID: nil, data: data) { id = i }
@@ -44,8 +44,8 @@ final class VenueItemsTests: XCTestCase {
             for m in r.e.openDecisions where m.actionID.hasPrefix("pay29") { r.e.answer(messageID: m.id, option: 0) }
         }
         let id = r.id
-        if let co = r.e.state.company(id), co.status.isLive, co.cash < -50_000 {
-            let top = -co.cash + 100_000
+        if let co = r.e.state.company(id), co.status.isLive, r.e.state.cash < -50_000 {
+            let top = -r.e.state.cash + 100_000
             r.e.update { s, _, _ in Payments.injectCash(&s, companyID: id, amount: top) }
             r.invested += top
         }
@@ -155,8 +155,8 @@ final class VenueItemsTests: XCTestCase {
             guard base.id != 0, withItems.id != 0 else { throw SetupFailure("could not start \(t)") }
             for _ in 0..<104 { Self.week(&base, withItems: false); Self.week(&withItems, withItems: true) }
             func profit(_ r: Run) -> (Double, Double, Double) {
-                let h = r.e.state.company(r.id)!.monthlyHistory
-                return (h.prefix(12).reduce(0) { $0 + $1.profit }, h.suffix(12).reduce(0) { $0 + $1.profit }, r.e.state.company(r.id)!.cash)
+                let h = r.e.state.company(r.id)!.activityHistory
+                return (h.prefix(12).reduce(0) { $0 + $1.profit }, h.suffix(12).reduce(0) { $0 + $1.profit }, r.e.state.cash)
             }
             let b = profit(base), w = profit(withItems)
             print(String(format: "VENUEPROBE %@ | before y1 %.0f y2 %.0f cash %.0f | after y1 %.0f y2 %.0f cash %.0f | invested %.0f", t, b.0 / 1000, b.1 / 1000, b.2 / 1000, w.0 / 1000, w.1 / 1000, w.2 / 1000, withItems.invested / 1000))

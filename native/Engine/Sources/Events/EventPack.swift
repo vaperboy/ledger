@@ -153,7 +153,7 @@ public enum EventPack {
     }
 
     static func extendedContext(_ s: GameState, _ co: Company, data: GameData, country: Country, currency: Currency) -> EventEngine.Context {
-        var c = EventEngine.context(for: co, data: data, country: country)
+        var c = EventEngine.context(for: co, cash: s.cash, data: data, country: country)
         c.variables["k"] = currency.scaledPrice(1000) / 1000
         return c
     }

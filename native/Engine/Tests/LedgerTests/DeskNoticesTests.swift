@@ -14,7 +14,7 @@ func giveFinanceDesk(_ s: inout GameState, _ id: Int) {
 final class DeskNoticesTests: XCTestCase {
     private func game() throws -> (GameEngine, Int, Int) {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 7)
-        e.update { s, _, _ in Ledger.move(&s, .me, 500_000_000, why: "Test funds") }
+        e.update { s, _, _ in Ledger.move(&s, 500_000_000, why: "Test funds") }
         guard case .success(let a) = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID),
               case .success(let b) = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID) else { throw SetupFailure("no cafes") }
         return (e, a, b)
@@ -56,11 +56,11 @@ final class DeskNoticesTests: XCTestCase {
         XCTAssertEqual(m.status, "open", "nobody answers for the desk")
         XCTAssertTrue(m.isOwnerAddressed)
         XCTAssertEqual(m.severity, 3)
-        let before = e.state.company(a)!.cash
+        let before = e.state.cash
         XCTAssertTrue(e.answer(messageID: m.id, option: 0))
         m = try XCTUnwrap(e.state.inbox.first { $0.id == m.id })
         XCTAssertEqual(m.status, "done")
-        XCTAssertEqual(e.state.company(a)!.cash, before, "acknowledging moves no money")
+        XCTAssertEqual(e.state.cash, before, "acknowledging moves no money")
     }
 
     func testDeskResolverFindsAnAccountant() throws {

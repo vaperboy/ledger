@@ -46,7 +46,7 @@ public enum Ambitions {
         let s: GameState, data: GameData, live: [Company], w: World
         init(_ s: GameState, _ data: GameData) { self.s = s; self.data = data; live = s.companies.filter { $0.status == .open || $0.status == .closed }; w = World(state: s, data: data) }
         func ann(_ c: Company) -> Double {
-            let h = c.monthlyHistory.suffix(3)
+            let h = c.activityHistory.suffix(3)
             return h.isEmpty ? c.lastWeekRevenue * 52 : h.reduce(0) { $0 + $1.revenue } / Double(h.count) * 12
         }
         func ebit(_ c: Company) -> Double { CompanyFigures.yearlyProfitEstimate(c, currentWeek: s.week) }

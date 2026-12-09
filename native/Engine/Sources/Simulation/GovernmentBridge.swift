@@ -209,16 +209,16 @@ public enum GovernmentBridge {
         guard !target.isEmpty else { throw GovError.badAmount("Name the target.") }
         if let own = Int(target), s.companyIndex(own) != nil { throw GovError.notEligible("A trick must be against someone else, not one of your own companies.") }
         let cost = trickCost(s, kind: kind, companyID: companyID, context: context)
-        guard s.companies[i].cash >= cost else { throw GovError.cannotAfford("The company cannot pay for it.") }
+        guard s.cash >= cost else { throw GovError.cannotAfford("The company cannot pay for it.") }
         let out = try w.routes.useTrick(kind, account: w.account, companyID: companyID, target: target, token: token, confirmed: confirmed, week: s.week)
         _ = Payments.companyPays(&s, companyID: companyID, amount: cost, category: "oth", label: kind.title)
         if let rid = rivalID { _ = Rivals.hurt(&s, rivalID: rid, points: out.effect) }
         if out.detected {
             let cc = s.companies[i].countryCode
             let want = jsRound(cost * DirtyTrick.fineMultiple)
-            let cash0 = s.companies[i].cash
+            let cash0 = s.cash
             _ = Payments.companyPays(&s, companyID: companyID, amount: want, category: "fine", label: "Fine: \(kind.title)")
-            let paid = max(0, cash0 - s.companies[i].cash)
+            let paid = max(0, cash0 - s.cash)
             var g = currentGovernment(w, s, context)
             g.receive(toHome(s, context, paid, from: cc), kind: "conviction_fine", ref: kind.rawValue, week: s.week)
             _ = w.justice.record(account: w.account, name: w.name, kind: kind.convictionKind, summary: "\(kind.title) traced back to you", fine: paid,
@@ -246,7 +246,7 @@ public enum GovernmentBridge {
             for i in s.companies.indices where s.companies[i].status == .open {
                 let cc = s.companies[i].countryCode
                 let rate = context.currency(cc, s).rate / max(home.rate, 0.000001)
-                let rev = (s.companies[i].books.week["rev"] ?? 0) * rate
+                let rev = (s.companies[i].activity.week["rev"] ?? 0) * rate
                 let amt = g.supportPayout(account: w.account, tradeID: s.companies[i].type, weekRevenue: rev, week: week)
                 if amt > 0 { Payments.companyReceives(&s, companyID: s.companies[i].id, amount: amt / max(rate, 0.000001), category: "rev", label: "Price support") }
             }
@@ -254,7 +254,7 @@ public enum GovernmentBridge {
         }
         for risk in w.routes.risks {
             guard let i = s.companyIndex(risk.companyID), s.companies[i].status.isLive else { w.routes.drop(companyID: risk.companyID); continue }
-            let base = s.companies[i].books.week["rev"] ?? 0
+            let base = s.companies[i].activity.week["rev"] ?? 0
             let res = w.routes.step(companyID: risk.companyID, week: week, base: base, open: s.companies[i].status == .open)
             if res.gain > 0 { Payments.companyReceives(&s, companyID: risk.companyID, amount: res.gain, category: "rev", label: "Takings") }
             if let a = res.audit { settle(&s, &w, audit: a, companyIndex: i, data: data, context: context) }
@@ -268,9 +268,9 @@ public enum GovernmentBridge {
         let cur = context.currency(cc, s)
         var g = currentGovernment(w, s, context)
         let owed = jsRound(a.liability * (RouteRules.backMultiple + RouteRules.fineMultiple(level: a.level)))
-        let cash0 = s.companies[i].cash
+        let cash0 = s.cash
         _ = Payments.companyPays(&s, companyID: id, amount: owed, category: "fine", label: "Audit: illegal takings")
-        let paid = max(0, cash0 - s.companies[i].cash)
+        let paid = max(0, cash0 - s.cash)
         var body = "An audit of \(name) found \(a.route.title.lowercased()). It must hand back and pay \(cur.display(paid))."
         if a.suspends, s.companies[i].status == .open {
             s.companies[i].status = .closed

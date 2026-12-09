@@ -272,7 +272,7 @@ public enum Marketplace {
         let neg = read(s, negKey(companyID, listingID))
         let floor = neg?.price ?? e.l.askingPrice
         if price < floor - 0.005 { return .refused("The seller will not sell for less than the agreed price.") }
-        if s.companies[i].cash < price { return .refused("The company does not have the cash.") }
+        if s.cash < price { return .refused("The company does not have the cash.") }
         let h = e.h, co = s.companies[i]
         let mech = co.value("staff").array.contains { $0["role"].string == "mech" }
         var ok = false

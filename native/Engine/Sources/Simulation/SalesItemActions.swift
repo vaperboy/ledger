@@ -136,9 +136,9 @@ public extension GameEngine {
     @discardableResult
     mutating func buyFromOwnCompany(buyer: Int, seller: Int, itemID: String, quantity: Int) -> SettingResult {
         var why: String?
-        let before = state.company(buyer)?.cash
+        let before = state.cash
         update { s, d, _ in why = OwnListings.buy(&s, buyer: buyer, seller: seller, itemID: itemID, quantity: quantity, data: d) }
         if let why { return .refused(why) }
-        return state.company(buyer)?.cash == before ? .unchanged : .applied
+        return state.cash == before ? .unchanged : .applied
     }
 }

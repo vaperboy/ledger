@@ -133,7 +133,7 @@ final class IllegalRoutesTests: XCTestCase {
     }
 
     private func openCompany(_ e: inout GameEngine) throws -> Int {
-        e.update { s, _, _ in Ledger.move(&s, .me, 900_000_000, why: "Test funds") }
+        e.update { s, _, _ in Ledger.move(&s, 900_000_000, why: "Test funds") }
         guard case .success(let id) = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID) else {
             XCTFail("start"); throw SetupFailure("no company")
         }
@@ -182,7 +182,7 @@ final class IllegalRoutesTests: XCTestCase {
         var e = try engine()
         try e.updateThrowing { s, _, _ in
             GovernmentBridge.ensure(&s, admins: ["boss"], startingSupply: 5_000_000)
-            Ledger.move(&s, .me, 10_000_000, why: "Test funds")
+            Ledger.move(&s, 10_000_000, why: "Test funds")
             let cash0 = s.cash
             XCTAssertNoThrow(try GovernmentBridge.donate(&s, amount: 250_000))
             XCTAssertEqual(cash0 - s.cash, 250_000)
@@ -203,7 +203,7 @@ final class IllegalRoutesTests: XCTestCase {
         try e.updateThrowing { s, _, c in
             let fee = GovernmentBridge.candidacyFee(s, context: c)
             XCTAssertGreaterThan(fee, 100_000, "very high")
-            Ledger.move(&s, .me, fee * 3, why: "Test funds")
+            Ledger.move(&s, fee * 3, why: "Test funds")
             let cash0 = s.cash
             XCTAssertThrowsError(try GovernmentBridge.stand(&s, manifesto: "m", promises: [CampaignPromise(kind: .gainsTax, value: 0.05)], context: c), "unrealistic")
             XCTAssertEqual(s.cash, cash0, "a refused candidacy costs nothing")
@@ -241,20 +241,20 @@ final class IllegalRoutesTests: XCTestCase {
         try e.updateThrowing { s, d, c in
             let i = s.companyIndex(id)!
             GovernmentBridge.ensure(&s, admins: ["boss"], startingSupply: 5_000_000)
-            Ledger.move(&s, .me, 5_000_000, why: "Test funds")
+            Ledger.move(&s, 5_000_000, why: "Test funds")
             XCTAssertNoThrow(try GovernmentBridge.donate(&s, amount: 1_000_000))
             var w = GovernmentBridge.world(s)
             var g = w.government!
             g.supports.append(GovPriceSupport(id: 900, tradeID: s.companies[i].type, percent: 0.05, weeklyBudget: 40_000, weeks: 4, startWeek: 40, status: .active, proposer: "x"))
             w.government = g
             s.governmentWorld = w
-            var b = s.companies[i].books
+            var b = s.companies[i].activity
             b.week["rev"] = 100_000
-            s.companies[i].books = b
+            s.companies[i].activity = b
             s.week = 41
-            let co0 = s.companies[i].cash, tr0 = g.treasury.balance
+            let co0 = s.cash, tr0 = g.treasury.balance
             GovernmentBridge.weekly(&s, data: d, context: c)
-            let paid = s.companies[i].cash - co0
+            let paid = s.cash - co0
             XCTAssertEqual(paid, 5_000)
             XCTAssertEqual(tr0 - (GovernmentBridge.world(s).government?.treasury.balance ?? 0), paid, "what the company gets is what the treasury loses")
             XCTAssertTrue(Ledger.gaps(s).isEmpty, "\(Ledger.gaps(s))")
@@ -267,10 +267,10 @@ final class IllegalRoutesTests: XCTestCase {
         e.update { s, d, c in
             let i = s.companyIndex(id)!
             GovernmentBridge.ensure(&s, admins: ["me"], startingSupply: 5_000_000)
-            Ledger.move(&s, .company(id), 100_000_000, why: nil)
+            Ledger.moveRaw(&s, 100_000_000, businessID: id)
             s.week = 50
             var w = GovernmentBridge.world(s)
-            let cashCo = s.companies[i].cash, cashMe = s.cash
+            let cashCo = s.cash, cashMe = s.cash
             GovernmentBridge.settle(&s, &w, audit: RouteAudit(level: level, liability: 20_000, route: level >= 5 ? .counterfeitLabels : .cashInHand), companyIndex: i, data: d, context: c)
             s.governmentWorld = w
             body(s, w, cashCo, cashMe, i)
@@ -279,7 +279,7 @@ final class IllegalRoutesTests: XCTestCase {
 
     func testFineGoesToTheTreasuryAndNothingIsLost() throws {
         try audited(level: 2) { s, w, cashCo, _, i in
-            let drop = cashCo - s.companies[i].cash
+            let drop = cashCo - s.cash
             XCTAssertEqual(drop, 80_000, "20 000 handed back and a fine of three times that")
             XCTAssertEqual(w.government?.treasury.balance, drop)
             XCTAssertEqual(w.government?.treasury.gap, 0)
@@ -336,7 +336,7 @@ final class IllegalRoutesTests: XCTestCase {
         try e.updateThrowing { s, d, c in
             let i = s.companyIndex(id)!
             GovernmentBridge.ensure(&s, admins: ["me"], startingSupply: 5_000_000)
-            Ledger.move(&s, .company(id), 100_000_000, why: nil)
+            Ledger.moveRaw(&s, 100_000_000, businessID: id)
             s.week = 50
             var w = GovernmentBridge.world(s)
             GovernmentBridge.settle(&s, &w, audit: RouteAudit(level: 5, liability: 20_000, route: .counterfeitLabels), companyIndex: i, data: d, context: c)

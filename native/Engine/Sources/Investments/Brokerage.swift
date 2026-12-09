@@ -26,7 +26,7 @@ public enum Brokerage {
         let fee = kind == .crypto ? amt * 0.004 : brokerFee(amt, currency: currency)
         if s.cash < amt + fee { return .notEnoughCash }
         if kind == .crypto && s.rest[StateKey.crypto]?[sym]["dead"].bool == true { return .delisted }
-        Ledger.move(&s, .me, -(amt + fee), why: "Bought \(sym)")
+        Ledger.move(&s, -(amt + fee), why: "Bought \(sym)")
         var inv = s.rest[StateKey.investments] ?? .object([:])
         var bag = inv[bagKey(kind)]
         var pos = bag[sym].isNull ? JSONValue.object(["q": 0, "cost": 0]) : bag[sym]
@@ -57,7 +57,7 @@ public enum Brokerage {
         if pos["q"].double < 1e-9 { var o = bag.object; o.removeValue(forKey: sym); bag = .object(o) } else { bag[sym] = pos }
         inv[bagKey(kind)] = bag
         s.rest[StateKey.investments] = inv
-        Ledger.move(&s, .me, v - fee, why: "Sold \(sym)")
+        Ledger.move(&s, v - fee, why: "Sold \(sym)")
         s.tax.gains += v - fee - cost
         return v
     }
@@ -71,7 +71,7 @@ public enum Brokerage {
         let weeks = min(max(1, requested), 52)
         if s.cash < amount { return false }
         let rate = max(0.01, s.economy.policyRate - 0.002 + Double(weeks) / 52 * 0.004)
-        Ledger.move(&s, .me, -amount, why: "Fixed deposit opened")
+        Ledger.move(&s, -amount, why: "Fixed deposit opened")
         var inv = s.rest[StateKey.investments] ?? .object([:])
         var deposits = inv["deposits"].array
         deposits.append(.object(["id": .number(Double(s.makeID())), "bal": .number(amount), "rate": .number(rate), "wEnd": .number(Double(s.week + weeks)), "w0": .number(Double(s.week))]))
@@ -86,7 +86,7 @@ public enum Brokerage {
         for d in inv["deposits"].array {
             if Double(s.week) >= d["wEnd"].double {
                 let interest = d["bal"].double * d["rate"].double * (d["wEnd"].double - d["w0"].double) / 52
-                Ledger.move(&s, .me, d["bal"].double + interest, why: "Deposit matured")
+                Ledger.move(&s, d["bal"].double + interest, why: "Deposit matured")
                 s.tax.interest += interest
             } else { kept.append(d) }
         }
@@ -98,7 +98,7 @@ public enum Brokerage {
     public static func liquidate(_ s: inout GameState, need: Double, currency: Currency? = nil) {
         if s.cash >= need { return }
         var inv = s.rest[StateKey.investments] ?? .object([:])
-        for d in inv["deposits"].array { Ledger.move(&s, .me, d["bal"].double, why: "Fixed deposit broken to cover debts") }
+        for d in inv["deposits"].array { Ledger.move(&s, d["bal"].double, why: "Fixed deposit broken to cover debts") }
         inv["deposits"] = .array([])
         s.rest[StateKey.investments] = inv
         if s.cash >= need { return }

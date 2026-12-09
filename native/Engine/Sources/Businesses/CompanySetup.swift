@@ -121,7 +121,7 @@ public enum CompanySetup {
         let franchiseBuilding = !buy && co.value(CompanyKey.franchisee)["bld"].bool
         var t = t0
         if franchiseBuilding { t.rentPerM2Year *= 0.85; t.monthlyRent *= 0.85; t.deposit = 0 }
-        if co.cash + refund < (buy ? t.downPayment : t.deposit) + t.fitOut { return .notEnoughCash }
+        if s.cash + refund < (buy ? t.downPayment : t.deposit) + t.fitOut { return .notEnoughCash }
         if buy, !LoanChecks.approves(s, companyID: companyID, amount: t.purchasePrice - t.downPayment, security: t.purchasePrice - t.downPayment, data: data) { return .bad }
         if refund > 0 { Payments.companyReceives(&s, companyID: companyID, amount: refund, category: nil, label: "Lease deposit returned") }
         let m2 = lst.squareMetres
@@ -181,7 +181,7 @@ public enum CompanySetup {
         if let model = e.vehicleModels?.first, let v = data.catalog.tables.vehicles[model] {
             for _ in 0..<Int(q) {
                 let price = jsRound(roundTo(v.price * w.inflationIndex, step: 1000))
-                let cash = s.companies[i].cash
+                let cash = s.cash
                 let mode = cash >= price && !forceFinancing && !(preferFinancing && cash < price * 3) ? "own" : cash >= price * 0.2 ? "fin" : "lease"
                 _ = addVehicle(&s, companyIndex: i, e, model: model, modelName: v.name, price: price, mode: mode, brand: nil, data: data)
             }
@@ -189,7 +189,7 @@ public enum CompanySetup {
         }
         let unit = equipmentPrice(e, company: co, w)
         let price = unit * q
-        if co.cash < price { return false }
+        if s.cash < price { return false }
         Payments.companyPays(&s, companyID: companyID, amount: price, category: nil, label: "\(e.name) x\(Int(q))")
         addEquipment(&s, companyIndex: i, e, tradeID: bd.id, quantity: q, totalPrice: price, brand: nil, used: nil, data: data)
         return true
@@ -227,15 +227,15 @@ public enum CompanySetup {
         var loanID = 0, lease = 0.0, bookValue = price
         var mode = mode
         if mode == "fin" && !prepaid && !EquipmentMarket.financeApproved(s, companyID: companyID, price: price, data: data) {
-            mode = s.companies[i].cash >= price ? "own" : "lease"
+            mode = s.cash >= price ? "own" : "lease"
         }
         let name = brand?.name ?? modelName
         switch mode {
         case "own":
-            if !prepaid && s.companies[i].cash < price { return false }
+            if !prepaid && s.cash < price { return false }
             if !prepaid { Payments.companyPays(&s, companyID: companyID, amount: price, category: nil, label: name) }
         case "fin":
-            if !prepaid && s.companies[i].cash < price * 0.2 { return false }
+            if !prepaid && s.cash < price * 0.2 { return false }
             if !prepaid { Payments.companyPays(&s, companyID: companyID, amount: price * 0.2, category: nil, label: "Down payment: \(name)") }
             loanID = EquipmentMarket.openLoan(&s, companyID: companyID, name: "Vehicle loan: \(name)", amount: price * 0.8, months: 60, extraMargin: 0.015)
         default:
@@ -283,7 +283,7 @@ public enum CompanySetup {
         co.priceLevel = 0; co.ownerHours = 40; co.reputation = 45; co.quality = 45; co.ownerSkill = 40
         co.set("bid", 1); co.set(CompanyKey.premises, .null); co.set("recv", .array([]))
         co.set("pay", .object(["wages": 0, "other": 0, "tax": 0, "rent": 0])); co.inventory = 0
-        co.books = Books(); co.set("hist", .array([])); co.set(CompanyKey.modifiers, .array([])); co.set(CompanyKey.transactions, .array([]))
+        co.activity = ActivityFigures(); co.set(CompanyKey.modifiers, .array([]));
         co.set(CompanyKey.insurance, .object([:])); co.set(CompanyKey.flags, .object([:])); co.set(CompanyKey.tradeModel, .object([:]))
         co.set("lossCarry", 0); co.set("capital", 0); co.set("inj", 0)
         co.set("unitsW", 0); co.set("mgrQ", 0); co.set("eqc", 1); co.set("books", 0.5); co.set("group", 0)
@@ -292,13 +292,11 @@ public enum CompanySetup {
         }
         co.awareness = min(co.awareness, 10)
         s.companies.append(co)
-        s.mirrorCash()
         let i = s.companies.count - 1
         let id = co.id
         Payments.playerPays(&s, country.registrationFee, label: "Registration of \(co.name)", companyID: id)
         Payments.recordInvestment(&s, companyID: id, amount: country.shareCapitalMinimum)
         s.companies[i].shareCapital = country.shareCapitalMinimum
-        s.companies[i].addTransaction(week: s.week, amount: country.shareCapitalMinimum, label: "Share capital paid in")
         if abroad { Payments.playerPays(&s, abroadFee, label: "Local representative, travel and legal counsel abroad", companyID: id) }
         let used = CapacityModel.ownerHoursCommitted(s, except: id)
         let hours = max(0, (min(s.companies[i].ownerHours, 80 - used, max(10, 55 - used)) / 5).rounded(.down) * 5)
@@ -507,11 +505,11 @@ public enum CompanySetup {
         return (staff.count, staff.reduce(0) { $0 + $1.monthlyWage })
     }
 
-    private static func carries(_ co: Company, extraMonthly extra: Double, months: Double, loans: [Loan]) -> Bool {
+    private static func carries(_ co: Company, cash: Double, extraMonthly extra: Double, months: Double, loans: [Loan]) -> Bool {
         let payroll = co.staff.reduce(0.0) { $0 + $1.monthlyWage * $1.partTimeShare }
         let rent = co.value(CompanyKey.premises)["rent"].double
         let instalments = loans.filter { $0.companyID == co.id }.reduce(0.0) { $0 + $1.monthlyPayment }
-        return co.cash >= (payroll * 1.12 + extra + rent) * months + rent + instalments
+        return cash >= (payroll * 1.12 + extra + rent) * months + rent + instalments
     }
 
     private static func hireStandardTeam(_ s: inout GameState, companyID: Int, bd: Trade, data: GameData, faithfulHiring: Bool, options: SetupOptions, report rep: inout SetupReport) {
@@ -530,7 +528,7 @@ public enum CompanySetup {
             }
             var attempts = 0; let allowed = faithfulHiring ? max(0, n) : 6
             while n > 0 && attempts < allowed {
-                if let months = options.payrollMonthsReserve, !carries(s.companies[i], extraMonthly: wage, months: months, loans: s.loans) {
+                if let months = options.payrollMonthsReserve, !carries(s.companies[i], cash: s.cash, extraMonthly: wage, months: months, loans: s.loans) {
                     rep.skipped.append(SetupSkipped(id: "staff:\(st.role)", kind: .staff, title: roleName, count: n, cost: wage * Double(n),
                                                     reason: "Your account does not yet cover \(Int(months)) months of this wage."))
                     n = 0

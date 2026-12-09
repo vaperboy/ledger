@@ -10,7 +10,7 @@ final class ProjectTraceTests: XCTestCase {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: Int(ProcessInfo.processInfo.environment["LEDGER_SEED"] ?? "11") ?? 11)
         var id = 0
         e.update { s, data, ctx in
-            Ledger.move(&s, .me, 2_000_000_000, why: "Test funds")
+            Ledger.move(&s, 2_000_000_000, why: "Test funds")
             guard case .success(let i) = CompanySetup.create(&s, tradeID: trade, cityID: s.player.cityID, data: data, context: ctx) else { return }
             id = i
             let est = CompanySetup.estimate(tradeID: trade, cityID: s.player.cityID, size: 1, state: s, data: data)
@@ -23,7 +23,7 @@ final class ProjectTraceTests: XCTestCase {
             }
         }
         for w in 0..<156 {
-            if let co = e.state.company(id), co.status.isLive, co.cash < -50_000 { e.update { s, _, _ in Payments.injectCash(&s, companyID: id, amount: -co.cash + 100_000) } }
+            if let co = e.state.company(id), co.status.isLive, e.state.cash < -50_000 { e.update { s, _, _ in let top = -s.cash + 100_000; Payments.injectCash(&s, companyID: id, amount: top) } }
             for _ in 0..<7 {
                 e.nextDay()
                 for m in e.openDecisions { e.answer(messageID: m.id, option: 0) }
@@ -38,8 +38,8 @@ final class ProjectTraceTests: XCTestCase {
             }
             if w % 12 == 0 {
                 let fm = co.value("fm"), lw = co.value("lastW")
-                let b = co.books
-                print("PT w\(w) \(co.status.rawValue) cash=\(Int(co.cash/1000))k staff=\(co.staff.count) D=\(String(format: "%.1f", lw["D"].double)) cap=\(String(format: "%.1f", lw["cap"].double)) util=\(String(format: "%.2f", lw["util"].double)) rev=\(Int(lw["rev"].double/1000))k cogs=\(Int(lw["cogs"].double/1000))k jobs=\(fm["jobs"].array.count) backH=\(fm["backlogH"].int) hw=\(Int(fm["hw41"].double)) hvl=\(Int(fm["hvl41"].double)) lost=\(fm["lost41"].array.map { $0.int }) done=\(fm["done"].int) rep=\(Int(co.reputation)) aw=\(Int(co.awareness)) proj=\(fm["proj"].array.map { $0["st"].string + ":" + String($0["sold"].int) }) yr=\(b.year.sorted { $0.key < $1.key }.map { "\($0.key)=\(Int($0.value/1000))" })")
+                let b = co.activity
+                print("PT w\(w) \(co.status.rawValue) cash=\(Int(e.state.cash/1000))k staff=\(co.staff.count) D=\(String(format: "%.1f", lw["D"].double)) cap=\(String(format: "%.1f", lw["cap"].double)) util=\(String(format: "%.2f", lw["util"].double)) rev=\(Int(lw["rev"].double/1000))k cogs=\(Int(lw["cogs"].double/1000))k jobs=\(fm["jobs"].array.count) backH=\(fm["backlogH"].int) hw=\(Int(fm["hw41"].double)) hvl=\(Int(fm["hvl41"].double)) lost=\(fm["lost41"].array.map { $0.int }) done=\(fm["done"].int) rep=\(Int(co.reputation)) aw=\(Int(co.awareness)) proj=\(fm["proj"].array.map { $0["st"].string + ":" + String($0["sold"].int) }) yr=\(b.year.sorted { $0.key < $1.key }.map { "\($0.key)=\(Int($0.value/1000))" })")
             }
         }
     }

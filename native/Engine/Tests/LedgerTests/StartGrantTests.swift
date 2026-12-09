@@ -47,8 +47,7 @@ final class StartGrantTests: XCTestCase {
             XCTAssertLessThanOrEqual(own, e.homeCurrency.tidy(e.homeCurrency.scaledPrice(e.data.balance.firstYear.startSavings)) + 1, trade)
             XCTAssertTrue(e.state.statement.contains { $0.label == "Starting money" && abs($0.amount - own) < 1 }, trade)
             if grant > 0 {
-                XCTAssertTrue(co.transactions.contains { $0["l"].string == StartGrant.label && abs($0["a"].double - grant) < 1 }, "\(trade): the grant shows in the company's account")
-                XCTAssertTrue(AccountingLedger.rows(co).contains { $0.label == StartGrant.label && abs($0.amount - grant) < 1 }, "\(trade): the grant is in the books")
+                XCTAssertTrue(AccountingLedger.rows(e.state, businessID: co.id).contains { $0.label == StartGrant.label && abs($0.amount - grant) < 1 }, "\(trade): the grant is in the books")
             }
         }
         XCTAssertGreaterThan(grants["bakery"] ?? 0, grants["carclean"] ?? 0, "a company with higher running costs gets a longer-lasting grant")

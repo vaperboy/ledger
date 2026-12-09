@@ -22,11 +22,11 @@ public enum MonthView {
 
     public static func summary(_ s: GameState, companyID: Int) -> Summary? {
         guard let co = s.company(companyID) else { return nil }
-        let bm = co.books.month
-        let now = Month(monthIndex: GameCalendar.monthIndex(week: s.week), income: bm["rev"] ?? 0, expenses: Books.expenses(bm), costs: lines(bm))
-        let hist = Array(co.monthlyHistory.suffix(12).reversed())
+        let bm = co.activity.month
+        let now = Month(monthIndex: GameCalendar.monthIndex(week: s.week), income: bm["rev"] ?? 0, expenses: PeriodTotals.expenses(bm), costs: lines(bm))
+        let hist = Array(co.activityHistory.suffix(12).reversed())
         let months = hist.map { h -> Month in
-            let bk = h.value("bk").object.mapValues { $0.double }
+            let bk = h.categories
             return Month(monthIndex: h.monthIndex, income: h.revenue, expenses: h.revenue - h.profit, costs: lines(bk))
         }
         let year = GameCalendar.monthIndex(week: s.week) / 12

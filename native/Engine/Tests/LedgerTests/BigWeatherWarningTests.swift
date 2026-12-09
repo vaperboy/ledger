@@ -8,7 +8,7 @@ final class BigWeatherWarningTests: XCTestCase {
     func testBigWarningsNameOnlyOpenCompaniesInThatCountry() throws {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 11)
         XCTAssertTrue(e.bigWeatherWarnings().isEmpty, "no company, no warning")
-        e.update { s, _, _ in Ledger.move(&s, .me, 900_000_000, why: "Test funds") }
+        e.update { s, _, _ in Ledger.move(&s, 900_000_000, why: "Test funds") }
         guard case .success(let id) = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID) else { return XCTFail("start") }
         e.update { s, _, _ in if let i = s.companyIndex(id) { s.companies[i].status = .open } }
         var seen = Set<String>()

@@ -319,7 +319,7 @@ public enum EquipmentMarket {
         let all = offers(for: e, tradeID: c.bd.id, family: c.bd.family, brands: c.brands, countryCode: c.co.countryCode, seed: s.seed, countries: c.countries, tables: c.tables)
         guard let o = offer ?? all.first(where: { $0.cls == 1 }) ?? all.first, plan >= 0, plan < 3 else { return .notPossible }
         let p = plans(e, company: c.co, c.w, factor: o.priceFactor)[plan]
-        if !prepaid && c.co.cash < p.monthlyFee { return .notEnoughCash }
+        if !prepaid && s.cash < p.monthlyFee { return .notEnoughCash }
         if !prepaid { Payments.companyPays(&s, companyID: companyID, amount: p.monthlyFee, category: "oth", label: "Subscription: \(o.brand) \(p.name)") }
         var eq = s.companies[i].value(CompanyKey.equipment)
         let old = eq[e.id]
@@ -485,7 +485,7 @@ public enum EquipmentMarket {
         let q = one ? 1 : max(1, quantity)
         let unit = price(e, company: c.co, c.w, factor: offer.priceFactor, vendor: offer.vendorID, dealWeek: dealWeek)
         let total = unit * Double(q)
-        if prepaid || c.co.cash >= total * (payment == .finance ? 0.2 : payment == .lease ? 0 : 1) { Suppliers.recordPurchase(&s, vendorID: offer.vendorID, amount: total, priceIndex: c.w.country(c.co).costIndex, big: true) }
+        if prepaid || s.cash >= total * (payment == .finance ? 0.2 : payment == .lease ? 0 : 1) { Suppliers.recordPurchase(&s, vendorID: offer.vendorID, amount: total, priceIndex: c.w.country(c.co).costIndex, big: true) }
         var pay = payment
         if !prepaid, one || (pay == .lease && !canLease(e, tradeID: c.bd.id, unitPrice: unit, company: c.co, c.w, tables: c.tables)) { pay = .cash }
         if !prepaid, pay == .finance && !canFinance(e, tradeID: c.bd.id, total: total, company: c.co, c.w, tables: c.tables) { pay = .cash }
@@ -501,7 +501,7 @@ public enum EquipmentMarket {
             return .ok
         }
         if one, case let eq = s.companies[i].value(CompanyKey.equipment), !eq[e.id].isNull, eq[e.id]["sub"].isNull {
-            if !prepaid && c.co.cash < total { return .notEnoughCash }
+            if !prepaid && s.cash < total { return .notEnoughCash }
             if !prepaid { Payments.companyPays(&s, companyID: companyID, amount: total, category: nil, label: "New version: \(offer.name)") }
             var rec = s.companies[i].value(CompanyKey.equipment)
             rec[e.id]["ver"] = .number(Double(s.week)); rec[e.id]["perf"] = .number(offer.performance)
@@ -513,11 +513,11 @@ public enum EquipmentMarket {
         var loanID = 0
         if pay == .finance {
             let down = total * 0.2
-            if !prepaid && c.co.cash < down { return .notEnoughCash }
+            if !prepaid && s.cash < down { return .notEnoughCash }
             if !prepaid { Payments.companyPays(&s, companyID: companyID, amount: down, category: nil, label: "Down payment: \(e.name)") }
             loanID = openLoan(&s, companyID: companyID, name: "Equipment loan: \(e.name)", amount: total - down, months: 48, extraMargin: 0.02)
         } else {
-            if !prepaid && c.co.cash < total { return .notEnoughCash }
+            if !prepaid && s.cash < total { return .notEnoughCash }
             if !prepaid { Payments.companyPays(&s, companyID: companyID, amount: total, category: nil, label: "\(e.name) x\(q)") }
         }
         CompanySetup.addEquipment(&s, companyIndex: i, e, tradeID: c.bd.id, quantity: Double(q), totalPrice: total, brand: brand, used: nil, data: data)
@@ -540,11 +540,11 @@ public enum EquipmentMarket {
         if e.vehicleModels != nil { return buyUsedVehicle(&s, companyIndex: i, e, L, payment: pay, prepaid: prepaid, data: data) }
         var loanID = 0
         if pay == .finance {
-            if !prepaid && c.co.cash < L.price * 0.2 { return .notEnoughCash }
+            if !prepaid && s.cash < L.price * 0.2 { return .notEnoughCash }
             if !prepaid { Payments.companyPays(&s, companyID: companyID, amount: L.price * 0.2, category: nil, label: "Down payment: used \(L.name)") }
             loanID = openLoan(&s, companyID: companyID, name: "Equipment loan: \(L.name)", amount: L.price * 0.8, months: 36, extraMargin: 0.025)
         } else {
-            if !prepaid && c.co.cash < L.price { return .notEnoughCash }
+            if !prepaid && s.cash < L.price { return .notEnoughCash }
             if !prepaid { Payments.companyPays(&s, companyID: companyID, amount: L.price, category: nil, label: "Used \(L.name) (\(L.year))") }
         }
         let brand = Brand(name: L.name, cls: L.cls, reliability: L.reliability, performance: L.performance, rating: L.rating)
@@ -558,11 +558,11 @@ public enum EquipmentMarket {
         let id = s.companies[i].id
         var loan = 0
         if payment == .finance {
-            if !prepaid && s.companies[i].cash < L.price * 0.2 { return .notEnoughCash }
+            if !prepaid && s.cash < L.price * 0.2 { return .notEnoughCash }
             if !prepaid { Payments.companyPays(&s, companyID: id, amount: L.price * 0.2, category: nil, label: "Down payment: used \(L.name)") }
             loan = openLoan(&s, companyID: id, name: "Vehicle loan: \(L.name)", amount: L.price * 0.8, months: 48, extraMargin: 0.02)
         } else {
-            if !prepaid && s.companies[i].cash < L.price { return .notEnoughCash }
+            if !prepaid && s.cash < L.price { return .notEnoughCash }
             if !prepaid { Payments.companyPays(&s, companyID: id, amount: L.price, category: nil, label: "Used \(L.name) (\(L.year))") }
         }
         var list = s.companies[i].value(CompanyKey.vehicles).array
@@ -582,8 +582,8 @@ public enum EquipmentMarket {
         let base = vehiclePrice(vm, factor: offer.priceFactor, c.w, dealWeek: dealWeek)
         let financeOK = prepaid || payment != .finance || financeApproved(s, companyID: companyID, price: base, data: data)
         let mode = payment == .lease ? "lease" : payment == .finance && financeOK ? "fin" : "own"
-        if !prepaid && mode == "fin" && c.co.cash < base * 0.2 { return .notEnoughCash }
-        if !prepaid && mode == "own" && c.co.cash < base { return .notEnoughCash }
+        if !prepaid && mode == "fin" && s.cash < base * 0.2 { return .notEnoughCash }
+        if !prepaid && mode == "own" && s.cash < base { return .notEnoughCash }
         return CompanySetup.addVehicle(&s, companyIndex: i, e, model: offer.modelID, modelName: vm.name, price: base, mode: mode, brand: Brand(name: offer.name, cls: 1, reliability: offer.reliability, performance: 1, rating: offer.rating), prepaid: prepaid, data: data) ? .ok : .notEnoughCash
     }
 

@@ -41,7 +41,7 @@ public enum Misconduct {
 
     static func yearRevenue(_ s: GameState, _ i: Int, data: GameData, context fc: FinanceContext) -> Double {
         let co = s.companies[i], k = fc.country(of: co, s)
-        return EventEngine.context(for: co, data: data, country: k).wk * 52
+        return EventEngine.context(for: co, cash: s.cash, data: data, country: k).wk * 52
     }
 
     static func weeklyRisk(_ s: GameState, _ i: Int, data: GameData, context fc: FinanceContext, extraActs: Int = 0) -> Double {
@@ -125,11 +125,11 @@ public enum Misconduct {
         fine = jsRound(fine * repeat0)
         back = jsRound(back); interest = jsRound(interest)
         let id = co0.id
-        let cash0 = s.companies[i].cash
+        let cash0 = s.cash
         if back > 0 { _ = Payments.companyPays(&s, companyID: id, amount: back, category: "tax", label: "Back taxes") }
         if interest > 0 { _ = Payments.companyPays(&s, companyID: id, amount: interest, category: "int", label: "Interest on back taxes") }
         if fine > 0 { _ = Payments.companyPays(&s, companyID: id, amount: fine, category: "fine", label: "Penalty: misconduct") }
-        let paidNow = max(0, cash0 - s.companies[i].cash)
+        let paidNow = max(0, cash0 - s.cash)
         fine = max(0, paidNow - back - interest)
         s.companies[i].reputation = clamp(s.companies[i].reputation - repLoss, 0, 100)
         if bank {

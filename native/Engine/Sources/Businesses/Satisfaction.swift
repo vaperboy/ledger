@@ -66,7 +66,7 @@ public enum Satisfaction {
         let co = s.companies[i]
         let cur = w.currency(co)
         let amt = refundAmount(ticket: Pricing.ticket(co, bd, w), severity: sev, cur)
-        let h = co.monthlyHistory.suffix(4)
+        let h = co.activityHistory.suffix(4)
         let weekly = h.isEmpty ? co.lastWeek.revenue : h.reduce(0) { $0 + $1.revenue } / Double(h.count) / 4.33
         if amt > max(cur.scaledPrice(500), weekly * 0.15) {
             return sev >= 3 && amt < weekly * 0.4 && s.random.chance(0.5)

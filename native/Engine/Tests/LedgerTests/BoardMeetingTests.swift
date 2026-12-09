@@ -92,7 +92,7 @@ final class BoardMeetingTests: XCTestCase {
 
     private func table(seed: Int, ownership: Double, holders: [JSONValue]) throws -> (engine: GameEngine, id: Int, key: String) {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: seed)
-        e.update { s, _, _ in Ledger.move(&s, .me, 300_000_000, why: "Test funds") }
+        e.update { s, _, _ in Ledger.move(&s, 300_000_000, why: "Test funds") }
         guard case .success(let id) = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID) else { throw SetupFailure("could not start a company") }
         e.update { s, _, _ in
             if let i = s.companyIndex(id) {
@@ -174,7 +174,7 @@ final class BoardMeetingTests: XCTestCase {
 
     func testAgendaIsCappedAtFourPoints() throws {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 68)
-        e.update { s, _, _ in Ledger.move(&s, .me, 900_000_000, why: "Test funds") }
+        e.update { s, _, _ in Ledger.move(&s, 900_000_000, why: "Test funds") }
         var keys: [String] = []
         for _ in 0..<3 {
             guard case .success(let id) = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID) else { throw SetupFailure("could not start a company") }
@@ -183,7 +183,7 @@ final class BoardMeetingTests: XCTestCase {
                     s.companies[i].status = .open
                     s.companies[i].ownership = 40
                     s.companies[i].set("holders", .array([ann(60)]))
-                    s.companies[i].monthlyHistory = (0..<3).map { MonthRecord(monthIndex: $0, revenue: 40_000, profit: 9_000, cash: 10_000) }
+                    s.companies[i].activityHistory = (0..<3).map { ActivityMonth(monthIndex: $0, revenue: 40_000, profit: 9_000, retained: 0) }
                 }
             }
             keys.append(try XCTUnwrap(e.boardKey(companyID: id)))

@@ -7,7 +7,7 @@ import Simulation
 final class OtherActionsTests: XCTestCase {
     private func cafe() throws -> (GameEngine, Int) {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 11)
-        e.update { s, _, _ in Ledger.move(&s, .me, 80_000_000, why: "Test funds") }
+        e.update { s, _, _ in Ledger.move(&s, 80_000_000, why: "Test funds") }
         guard case .success(let id) = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID) else { XCTFail("start"); throw CocoaError(.fileReadUnknown) }
         return (e, id)
     }
@@ -54,10 +54,10 @@ final class OtherActionsTests: XCTestCase {
     func testTrialWeekPaysAndReveals() throws {
         var (e, id) = try cafe()
         let p = candidate(&e, id)
-        let before = e.state.company(id)!.cash
+        let before = e.state.cash
         let seen = e.startTrialWeek(personID: p, companyID: id)
         XCTAssertNotNil(seen)
-        XCTAssertLessThan(e.state.company(id)!.cash, before)
+        XCTAssertLessThan(e.state.cash, before)
         XCTAssertEqual(e.state.people[p]?.value("trial").double, 1)
     }
 

@@ -127,13 +127,15 @@ public enum EnergyModel {
         let infl = s.economy.inflationIndex
         if let mid = co.managerID, s.people[mid] != nil, co.status == .open, Double(s.week) - (fm["autoW"].isNull ? -99 : fm["autoW"].double) >= 26,
            Double(fields.filter { $0["st"].string != "depleted" }.count) < 2 + co.size {
-            let k = [10000.0, 5000, 2000, 1000].first { co.cash > $0 * 1000 * 190 * pow(s.economy.oil, 0.5) + 60e6 * infl + co.lastWages * 26 }
+            let spareCash = s.cash - 60e6 * infl - co.lastWages * 26
+            let oilPower = pow(s.economy.oil, 0.5)
+            let k = [10000.0, 5000, 2000, 1000].first { spareCash > $0 * 1000 * 190 * oilPower }
             s.companies[i].set(CompanyKey.tradeModel, fm)
             if let k = k, acquire(&s, i, kbbl: k, data: data) == .ok {
                 fm = s.companies[i].value(CompanyKey.tradeModel); fm["autoW"] = .number(Double(s.week)); fields = fm["fields"].array
                 s.companies[i].set(CompanyKey.tradeModel, fm)
                 s.note("\(s.people[mid]?.name ?? "The manager") bought a stake in a producing field.", tone: "good", companyID: id)
-            } else if risk == 2, co.cash > 2.5e9 * infl, s.random.chance(0.3) {
+            } else if risk == 2, s.cash > 2.5e9 * infl, s.random.chance(0.3) {
                 fm = s.companies[i].value(CompanyKey.tradeModel); fm["autoW"] = .number(Double(s.week))
                 s.companies[i].set(CompanyKey.tradeModel, fm)
                 _ = explore(&s, i, data: data)
@@ -194,7 +196,7 @@ public enum EnergyModel {
     public static func acquire(_ s: inout GameState, _ i: Int, kbbl: Double, data: GameData) -> DealResult {
         let co = s.companies[i]
         let price = stakePrice(kbbl: kbbl, economyOil: s.economy.oil)
-        if co.cash < price { return .cash }
+        if s.cash < price { return .cash }
         Payments.companyPays(&s, companyID: co.id, amount: price, category: nil, label: "Stake in producing field")
         let names = data.countries.resolve(co.countryCode, orHome: s.homeCountryCode).pack["flavour"]["oilFields"].array.map { $0.string }
         let name = s.random.pick(names.isEmpty ? neutralFields : names) + " " + s.random.pick(["A", "B", "North", "West", "East"]) + " (stake)"
@@ -211,10 +213,10 @@ public enum EnergyModel {
         let co = s.companies[i]
         let id = co.id
         let c = explorationCost(inflationIndex: s.economy.inflationIndex)
-        if co.cash < c { return .cash }
-        let before = s.companies[i].cash
+        if s.cash < c { return .cash }
+        let before = s.cash
         Payments.companyPays(&s, companyID: id, amount: c, category: "oth", label: "Exploration well")
-        let spent = before - s.companies[i].cash
+        let spent = before - s.cash
         let risk = co.value(CompanyKey.knobs)["risk"].isNull ? 1 : co.value(CompanyKey.knobs)["risk"].int
         let ok = s.random.chance([0.14, 0.2, 0.28][min(2, max(0, risk))])
         var fm = s.companies[i].value(CompanyKey.tradeModel)
@@ -236,7 +238,7 @@ public enum EnergyModel {
             s.news("A new oil discovery is announced.", tone: "good")
             let sell = jsRound(res * 1000 * 25 * pow(s.economy.oil, 0.5) / 1e5) * 1e5
             let cur = currency(s, co, data)
-            let cash = s.companies[i].cash
+            let cash = s.cash
             s.addMessage(kind: "ask", from: co.name, title: "Discovery: \(name)",
                          body: "About \(Int(saturating: jsRound(res / 1000))) million barrels. Developing it costs about \(cur.display(capex)) over three years before any oil flows. You have \(cur.display(cash)) in the company.",
                          companyID: id, tone: "good", status: "open",
@@ -254,8 +256,8 @@ public enum EnergyModel {
 
     static func developmentCash(_ s: inout GameState, _ i: Int, field f: inout JSONValue, _ c: Double, data: GameData) {
         let co = s.companies[i]
-        if co.cash >= c { return }
-        let need = max(c - co.cash, c * min(13, max(1, f["wl"].double)))
+        if s.cash >= c { return }
+        let need = max(c - s.cash, c * min(13, max(1, f["wl"].double)))
         let limit = f["res"].double * 1000 * 100 - f["rbl"].double
         let amt = min((need / 1e5).rounded(.up), (limit / 1e5).rounded(.down)) * 1e5
         if amt <= 0 { return }
@@ -314,7 +316,7 @@ public enum EnergyModel {
             var d = m.value("data"); d["done"] = 1; s.inbox[k].set("data", d)
             let fields = s.companies[i].value(CompanyKey.tradeModel)["fields"].array
             guard let f = fields.first(where: { $0["id"].int == d["f"].int }) else { continue }
-            let opt = s.companies[i].cash < f["capex"].double * 1.1 ? 1 : 0
+            let opt = s.cash < f["capex"].double * 1.1 ? 1 : 0
             choose(&s, companyIndex: i, field: d["f"].int, option: opt, sell: d["sell"].double)
             s.note("No answer on the discovery, so \(opt == 1 ? "a partner was brought in for half." : "development goes ahead.")", tone: "n", companyID: s.companies[i].id)
         }

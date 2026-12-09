@@ -10,7 +10,7 @@ final class DaySlicesTests: XCTestCase {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: seed)
         var ids: [Int] = []
         e.update { s, data, ctx in
-            Ledger.move(&s, .me, 400_000_000, why: "Test funds")
+            Ledger.move(&s, 400_000_000, why: "Test funds")
             for _ in 0..<count {
                 guard case .success(let i) = CompanySetup.create(&s, tradeID: "cafe", cityID: s.player.cityID, data: data, context: ctx) else { continue }
                 let est = CompanySetup.estimate(tradeID: "cafe", cityID: s.player.cityID, size: 1, state: s, data: data)
@@ -133,11 +133,11 @@ final class DaySlicesTests: XCTestCase {
     func testAMonthClosesOnItsRealLastDay() throws {
         var (e, ids) = try engine(cafes: 1)
         let id = try XCTUnwrap(ids.first)
-        var count = e.state.company(id)?.monthlyHistory.count ?? 0
+        var count = e.state.company(id)?.activityHistory.count ?? 0
         var closes = 0
         for _ in 0..<(14 * 7) {
             e.nextDay()
-            let n = e.state.company(id)?.monthlyHistory.count ?? 0
+            let n = e.state.company(id)?.activityHistory.count ?? 0
             if n != count {
                 closes += 1
                 XCTAssertTrue(GameCalendar.isMonthEnd(week: e.state.week, day: e.state.day), "closed on week \(e.state.week) day \(e.state.day)")

@@ -19,9 +19,9 @@ final class AbroadComplianceTests: XCTestCase {
 
     func testMissingCountryDeskLeadsToComplianceFinesOnTheForeignCompany() throws {
         var (e, id) = try abroadEngine()
-        let fine0 = e.state.company(id)?.books.year["fine"] ?? 0
+        let fine0 = e.state.company(id)?.activity.year["fine"] ?? 0
         e.update { s, d, _ in for _ in 0..<400 { Abroad.regulationMonth(&s, data: d) } }
-        XCTAssertGreaterThan(e.state.company(id)?.books.year["fine"] ?? 0, fine0)
+        XCTAssertGreaterThan(e.state.company(id)?.activity.year["fine"] ?? 0, fine0)
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
     }
 

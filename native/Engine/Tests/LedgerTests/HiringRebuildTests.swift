@@ -8,7 +8,7 @@ import Simulation
 final class HiringRebuildTests: XCTestCase {
     private func company(_ seed: Int, trade: String) throws -> (GameEngine, Int) {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: seed)
-        e.update { s, _, _ in Ledger.move(&s, .me, 200_000_000, why: "Test funds") }
+        e.update { s, _, _ in Ledger.move(&s, 200_000_000, why: "Test funds") }
         guard case .success(let id) = e.startCompany(tradeID: trade, cityID: e.state.player.cityID) else { throw SetupFailure("start") }
         return (e, id)
     }
@@ -176,11 +176,11 @@ final class HiringRebuildTests: XCTestCase {
         let fee = e.jobAdFee(companyID: id, role: "barista")
         XCTAssertGreaterThan(fee, 0)
         XCTAssertGreaterThan(e.jobAdFee(companyID: id, role: "lawyer"), fee, "a better-paid role costs more")
-        let cash = e.state.company(id)!.cash
+        let cash = e.state.cash
         let msgs = e.state.inbox.count
         guard case .posted(let paid, let expected) = e.postJobAd(companyID: id, role: "barista") else { return XCTFail("not posted") }
         XCTAssertEqual(paid, fee)
-        XCTAssertEqual(cash - e.state.company(id)!.cash, fee, accuracy: 0.5)
+        XCTAssertEqual(cash - e.state.cash, fee, accuracy: 0.5)
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
         XCTAssertEqual(e.applicants(companyID: id).count, 0, "nobody at once")
         XCTAssertEqual(e.state.inbox.count, msgs)
@@ -232,10 +232,10 @@ final class HiringRebuildTests: XCTestCase {
         let agencyFee = e.agencyFee(companyID: id, role: "barista")
         XCTAssertGreaterThanOrEqual(agencyFee, adFee * 7)
         XCTAssertEqual(e.hiringSearchOptions().map(\.mode), [.ads, .agency], "no network option for the player")
-        let cash = e.state.company(id)!.cash
+        let cash = e.state.cash
         guard case .engaged(let fee, let ids) = e.engageAgency(companyID: id, role: "barista") else { return XCTFail("not engaged") }
         XCTAssertEqual(fee, agencyFee)
-        XCTAssertEqual(cash - e.state.company(id)!.cash, fee, accuracy: 0.5)
+        XCTAssertEqual(cash - e.state.cash, fee, accuracy: 0.5)
         XCTAssertEqual(ids.count, Agency.immediate)
         XCTAssertEqual(e.applicants(companyID: id).count, Agency.immediate)
         for _ in 0..<(7 * 4) { e.nextDay() }
@@ -250,10 +250,10 @@ final class HiringRebuildTests: XCTestCase {
         XCTAssertEqual(Agency.salaryShare, 0.08)
         XCTAssertEqual(Agency.months, 24)
         for _ in 0..<(7 * 9) { e.nextDay() }
-        let fees = e.state.company(id)!.transactions.filter { $0["l"].string.hasPrefix("Agency fee") }
+        let fees = AccountingLedger.rows(e.state, businessID: id).filter { $0.label.hasPrefix("Agency fee") }
         XCTAssertGreaterThanOrEqual(fees.count, 1)
         let wage = e.state.company(id)!.staff.first { $0.id == hired }?.monthlyWage ?? m.monthlyWage
-        XCTAssertEqual(abs(fees[0]["a"].double), wage * 0.08, accuracy: 1)
+        XCTAssertEqual(abs(fees[0].amount), wage * 0.08, accuracy: 1)
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
     }
 
@@ -274,7 +274,7 @@ final class HiringRebuildTests: XCTestCase {
         without.update { s, _, _ in if let i = s.companyIndex(id), let k = s.companies[i].staff.firstIndex(where: { $0.id == pid }) { var st = s.companies[i].staff; st[k].set("duty", .null); s.companies[i].staff = st } }
         var with = e
         for _ in 0..<(7 * 4) { with.nextDay(); without.nextDay() }
-        let a = with.state.company(id)!.cash, b = without.state.company(id)!.cash
+        let a = with.state.cash, b = without.state.cash
         print("ROLE guard cash with \(a) without \(b)")
         XCTAssertGreaterThan(a, b)
         XCTAssertTrue(e.setDuty(companyID: id, employeeID: pid, duty: nil))
