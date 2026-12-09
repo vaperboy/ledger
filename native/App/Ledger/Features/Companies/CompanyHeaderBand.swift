@@ -63,7 +63,7 @@ struct CompanyHeaderBand: View, Equatable {
         if let banner = LookKit.item(header.bannerID) {
             BackdropStill(reward: banner, scrim: 0)
         } else {
-            MBArt(header.picture, contentMode: .fill)
+            ArtPicture(source: MBArt.source(header.picture), size: CGSize(width: 400, height: 240))
         }
     }
 }
