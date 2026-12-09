@@ -7,6 +7,7 @@ public struct ProductionCatalogue: Codable, Sendable {
     public var machines: [ProductionMachineSpec]
     public var machineHoursPerWeek: Double
     public var workerHoursPerWeek: Double
+    public var wagePerHour: Double
 
     public func good(_ id: GoodID) -> ProductionGood? { goods.first { $0.id == id } }
     public func recipe(_ id: String) -> ProductionRecipe? { recipes.first { $0.id == id } }

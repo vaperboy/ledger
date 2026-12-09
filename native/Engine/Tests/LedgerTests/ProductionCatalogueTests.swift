@@ -52,7 +52,7 @@ final class ProductionCatalogueTests: XCTestCase {
         for recipe in catalogue.recipes {
             let inputs = recipe.inputs.reduce(0) { $0 + $1.quantity * catalogue.good($1.good)!.basePrice }
             let outputs = recipe.outputs.reduce(0) { $0 + $1.quantity * catalogue.good($1.good)!.basePrice }
-            let wages = Double(recipe.workers) * recipe.hoursPerBatch * 15
+            let wages = Double(recipe.workers) * recipe.hoursPerBatch * catalogue.wagePerHour
             let wear = catalogue.machineSpec(recipe.machine)!.wearCostPerBatch
             XCTAssertGreaterThan(outputs, inputs + wages + wear, recipe.id)
         }

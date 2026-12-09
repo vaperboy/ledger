@@ -167,7 +167,7 @@
    "name": "Bread",
    "kind": "finished",
    "unit": "piece",
-   "basePrice": 0.7,
+   "basePrice": 0.85,
    "volume": 0.002,
    "construction": false,
    "shelfLifeWeeks": 1,
@@ -198,7 +198,7 @@
    "name": "Cheese",
    "kind": "finished",
    "unit": "kilogram",
-   "basePrice": 8,
+   "basePrice": 9,
    "volume": 0.002,
    "construction": false,
    "shelfLifeWeeks": 8,
@@ -229,7 +229,7 @@
    "name": "Furniture",
    "kind": "finished",
    "unit": "piece",
-   "basePrice": 40,
+   "basePrice": 45,
    "volume": 0.8,
    "construction": false
   },
@@ -246,8 +246,8 @@
    "id": "cement",
    "name": "Cement",
    "kind": "intermediate",
-   "unit": "tonne",
-   "basePrice": 40,
+   "unit": "buildUnit",
+   "basePrice": 280,
    "volume": 0.7,
    "construction": true
   },
@@ -255,8 +255,8 @@
    "id": "steel",
    "name": "Steel",
    "kind": "intermediate",
-   "unit": "tonne",
-   "basePrice": 120,
+   "unit": "buildUnit",
+   "basePrice": 2300,
    "volume": 0.3,
    "construction": true
   },
@@ -264,8 +264,8 @@
    "id": "glass",
    "name": "Glass",
    "kind": "intermediate",
-   "unit": "tonne",
-   "basePrice": 55,
+   "unit": "buildUnit",
+   "basePrice": 780,
    "volume": 0.5,
    "construction": true
   },
@@ -273,8 +273,8 @@
    "id": "timber",
    "name": "Timber",
    "kind": "intermediate",
-   "unit": "cubicMetre",
-   "basePrice": 70,
+   "unit": "buildUnit",
+   "basePrice": 950,
    "volume": 1.0,
    "construction": true
   },
@@ -282,8 +282,8 @@
    "id": "bricks",
    "name": "Bricks",
    "kind": "intermediate",
-   "unit": "piece",
-   "basePrice": 0.08,
+   "unit": "buildUnit",
+   "basePrice": 190,
    "volume": 0.002,
    "construction": true
   },
@@ -291,8 +291,8 @@
    "id": "wiring",
    "name": "Wiring",
    "kind": "intermediate",
-   "unit": "metre",
-   "basePrice": 0.45,
+   "unit": "buildUnit",
+   "basePrice": 480,
    "volume": 0.0002,
    "construction": true
   },
@@ -300,8 +300,8 @@
    "id": "pipes",
    "name": "Pipes",
    "kind": "intermediate",
-   "unit": "metre",
-   "basePrice": 4.5,
+   "unit": "buildUnit",
+   "basePrice": 360,
    "volume": 0.004,
    "construction": true
   }
@@ -620,7 +620,7 @@
    "outputs": [
     {
      "good": "glass",
-     "quantity": 24
+     "quantity": 1.6923
     }
    ],
    "machine": "furnace",
@@ -634,11 +634,11 @@
    "inputs": [
     {
      "good": "glass",
-     "quantity": 10
+     "quantity": 0.7051
     },
     {
      "good": "timber",
-     "quantity": 4
+     "quantity": 0.2947
     }
    ],
    "outputs": [
@@ -664,7 +664,7 @@
    "outputs": [
     {
      "good": "timber",
-     "quantity": 28
+     "quantity": 2.3
     }
    ],
    "machine": "sawmill",
@@ -678,7 +678,7 @@
    "inputs": [
     {
      "good": "timber",
-     "quantity": 15
+     "quantity": 1.1053
     }
    ],
    "outputs": [
@@ -708,7 +708,7 @@
    "outputs": [
     {
      "good": "cement",
-     "quantity": 80
+     "quantity": 11.4286
     }
    ],
    "machine": "kiln",
@@ -728,7 +728,7 @@
    "outputs": [
     {
      "good": "bricks",
-     "quantity": 20000
+     "quantity": 8.4211
     }
    ],
    "machine": "kiln",
@@ -748,7 +748,7 @@
    "outputs": [
     {
      "good": "steel",
-     "quantity": 35
+     "quantity": 1.8261
     }
    ],
    "machine": "furnace",
@@ -762,13 +762,13 @@
    "inputs": [
     {
      "good": "steel",
-     "quantity": 10
+     "quantity": 0.5217
     }
    ],
    "outputs": [
     {
      "good": "pipes",
-     "quantity": 400
+     "quantity": 5.5
     }
    ],
    "machine": "press",
@@ -788,7 +788,7 @@
    "outputs": [
     {
      "good": "wiring",
-     "quantity": 5000
+     "quantity": 4.6875
     }
    ],
    "machine": "wireDrawer",
@@ -979,5 +979,6 @@
   }
  ],
  "machineHoursPerWeek": 80,
- "workerHoursPerWeek": 40
+ "workerHoursPerWeek": 40,
+ "wagePerHour": 22.5
 }

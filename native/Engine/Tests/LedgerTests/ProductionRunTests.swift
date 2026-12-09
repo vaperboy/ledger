@@ -14,7 +14,7 @@ final class ProductionRunTests: XCTestCase {
         return w
     }
 
-    func line(_ recipe: String, machines: Int, workers: Int, kind: ProductionMachineKind, wage: Double = 15) -> ProductionLine {
+    func line(_ recipe: String, machines: Int, workers: Int, kind: ProductionMachineKind, wage: Double = 22.5) -> ProductionLine {
         ProductionLine(id: 1, building: building,
                        machines: (0..<machines).map { ProductionMachine(id: $0, kind: kind) },
                        workers: (0..<workers).map { ProductionWorker(id: $0, hourlyWage: wage) },
@@ -26,12 +26,12 @@ final class ProductionRunTests: XCTestCase {
         XCTAssertEqual(result.batches, 10)
         XCTAssertEqual(result.limit, .machines)
         XCTAssertEqual(result.effects.inputCost, 5000, accuracy: 0.001)
-        XCTAssertEqual(result.effects.totalWages, 3 * 8 * 10 * 15, accuracy: 0.001)
+        XCTAssertEqual(result.effects.totalWages, 3 * 8 * 10 * 22.5, accuracy: 0.001)
         let wear = catalogue.machineSpec(.oven)!.wearCostPerBatch * 10
         XCTAssertEqual(result.effects.wearCost, wear, accuracy: 0.001)
         let produced = result.effects.produced[0]
         XCTAssertEqual(produced.quantity, 1600 * 10 * (0.8 + 0.2), accuracy: 0.001)
-        XCTAssertEqual(produced.unitCost * produced.quantity, 5000 + 3600 + wear, accuracy: 0.01)
+        XCTAssertEqual(produced.unitCost * produced.quantity, 5000 + 5400 + wear, accuracy: 0.01)
         XCTAssertEqual(result.warehouse.quantity(of: good("flour")), 0, accuracy: 0.001)
         XCTAssertEqual(result.warehouse.quantity(of: good("bread")), produced.quantity, accuracy: 0.001)
     }

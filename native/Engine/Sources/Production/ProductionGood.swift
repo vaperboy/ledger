@@ -5,7 +5,7 @@ public enum GoodKind: String, Codable, Sendable, CaseIterable {
 }
 
 public enum GoodUnit: String, Codable, Sendable, CaseIterable {
-    case kilogram, tonne, litre, cubicMetre, metre, piece
+    case kilogram, tonne, litre, cubicMetre, metre, piece, buildUnit
 }
 
 public struct ProductionGood: Codable, Sendable, Equatable {
