@@ -22,7 +22,7 @@ final class MoneyConservationTests: XCTestCase {
         init(_ e: GameEngine) {
             week = e.state.week
             cash = e.state.cash
-            statement = e.state.statement
+            statement = e.state.statement.filter { !$0.isBusinessFlow }
             ledgers = [e.state.week - 1: MoneyConservationTests.ledgerWeek(e.state, week: e.state.week - 1), e.state.week: MoneyConservationTests.ledgerWeek(e.state, week: e.state.week)]
             worth = e.netWorth
         }

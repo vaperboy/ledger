@@ -233,7 +233,7 @@ public enum AdRewards {
     public static func grantCash(_ s: GameState, doubledThrough: Int?) -> Double {
         let from: Int = max(s.week - 1, (doubledThrough ?? -1) + 1)
         return s.statement.reduce(0) { (sum: Double, l: StatementLine) -> Double in
-            l.week >= from && l.amount > 0 && grantLabels.contains(l.label) ? sum + l.amount : sum
+            l.week >= from && l.amount > 0 && grantLabels.contains(l.baseLabel) ? sum + l.amount : sum
         }
     }
 

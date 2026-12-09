@@ -145,7 +145,7 @@ public extension GameEngine {
             return Array(accountLines(weeks: nil).prefix(limit))
         case .investments:
             let prefixes = ["Bought ", "Sold ", "Dividend ", "Fixed deposit", "Deposit matured"]
-            return state.statement.enumerated().filter { l in prefixes.contains { l.element.label.hasPrefix($0) } }.prefix(limit).map { transaction($0.element, index: $0.offset) }
+            return state.statement.enumerated().filter { l in !l.element.isBusinessFlow && prefixes.contains { l.element.label.hasPrefix($0) } }.prefix(limit).map { transaction($0.element, index: $0.offset) }
         case .company(let companyID):
             return companyMovements(companyID: companyID).prefix(limit).map { companyTransaction($0) }
         }
@@ -184,7 +184,7 @@ public extension GameEngine {
 
     private func transaction(_ l: StatementLine, index: Int) -> BankTransaction {
         BankTransaction(id: "me-\(index)", week: l.week, day: l.day, dateText: GameCalendar.dateString(week: l.week, dayOffset: l.day), amount: l.amount, label: l.label,
-                        category: Self.movementKind(l.label).rawValue)
+                        category: Self.movementKind(l.baseLabel).rawValue)
     }
 
     private func companyTransaction(_ m: CompanyMovement) -> BankTransaction {

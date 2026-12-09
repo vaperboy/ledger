@@ -232,14 +232,6 @@ struct HomeSummary: Equatable, Sendable {
         return GoalsTileSummary(ready: ready, seasonOnly: seasonReady > 0 && seasonReady == ready)
     }
 
-    private static func takings(_ co: Company, _ e: GameEngine) -> Double {
-        e.data.catalog[co.type].map { (bd: Trade) -> Double in
-            guard DailyTrade.tradesDaily(co, bd) else { return 0 }
-            let log = co.value("dl")
-            return !log["w"].isNull && log["w"].int == GameCalendar.cycle(companyID: co.id, week: e.state.week, day: e.state.day) ? log["r"].double : 0
-        } ?? 0
-    }
-
     private static func makeProfit(_ e: GameEngine, live: [Company]) -> HomeProfitSummary {
         let currency: Currency = e.homeCurrency
         var out: [HomeProfitRange: HomeProfitSeries] = [:]
@@ -251,7 +243,7 @@ struct HomeSummary: Equatable, Sendable {
                 case .month: books = co.activity.month
                 case .year: books = co.activity.year
                 }
-                return sum + PeriodTotals.profit(books) + takings(co, e)
+                return sum + PeriodTotals.profit(books) + e.unbookedTakings(co)
             }
             let closed: [Double] = e.reports(range.kind).suffix(range.shown - 1).map { (r: PeriodReport) -> Double in r.group.pnl.profitBeforeTax }
             let points: [Double] = closed + [current]
@@ -295,12 +287,6 @@ struct HomeSummary: Equatable, Sendable {
                 subtitle: moneyCategory(kind, amount: t.amount) + " \u{00B7} " + when(t.week, now: now, date: t.dateText),
                 amount: t.amount, target: .bank, order: t.week * 100 + (t.day ?? 0) * 10 + 2 - min(i, 1)))
         }
-        for m in e.companyMovements().prefix(maxRecent) {
-            items.append(HomeRecentItem(
-                id: "company-" + m.id, icon: moneyIcon(m.kind, amount: m.amount), title: m.label + " \u{00B7} " + m.companyName,
-                subtitle: moneyCategory(m.kind, amount: m.amount) + " \u{00B7} " + when(m.week, now: now, date: GameCalendar.dateString(week: m.week)),
-                amount: m.amount, target: .bank, order: m.week * 100 + 1))
-        }
         let messages: [Message] = e.state.inbox
             .filter { (m: Message) -> Bool in m.isOwnerAddressed && !(m.status == "open" && !m.options.isEmpty) && !m.title.isEmpty }
             .sorted { (a: Message, b: Message) -> Bool in a.id > b.id }
@@ -325,7 +311,7 @@ struct HomeSummary: Equatable, Sendable {
     static func makeCompany(_ co: Company, _ e: GameEngine, cards: [MBEvent]) -> CompanyCardSummary {
         let health: CompanyHealth = e.companyHealth(co)
         let currency: Currency = e.currency(for: co)
-        let weekProfit: Double = PeriodTotals.profit(co.activity.week) + takings(co, e)
+        let weekProfit: Double = PeriodTotals.profit(co.activity.week) + e.unbookedTakings(co)
         let history: [Double] = e.dayHistory.perCompany[co.id] ?? []
         let logo: String = e.companyLogoID(companyID: co.id)
         let status: (String, MBStatusPill.State)
