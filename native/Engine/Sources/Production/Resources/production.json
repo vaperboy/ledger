@@ -1,0 +1,984 @@
+{
+ "goods": [
+  {
+   "id": "grain",
+   "name": "Grain",
+   "kind": "raw",
+   "unit": "kilogram",
+   "basePrice": 0.3,
+   "volume": 0.002,
+   "construction": false,
+   "shelfLifeWeeks": 520,
+   "weeklySpoilage": 0.002
+  },
+  {
+   "id": "grapes",
+   "name": "Grapes",
+   "kind": "raw",
+   "unit": "kilogram",
+   "basePrice": 1.2,
+   "volume": 0.002,
+   "construction": false,
+   "shelfLifeWeeks": 3,
+   "weeklySpoilage": 0.08
+  },
+  {
+   "id": "milk",
+   "name": "Milk",
+   "kind": "raw",
+   "unit": "litre",
+   "basePrice": 0.6,
+   "volume": 0.001,
+   "construction": false,
+   "shelfLifeWeeks": 1,
+   "weeklySpoilage": 0.2
+  },
+  {
+   "id": "cotton",
+   "name": "Cotton",
+   "kind": "raw",
+   "unit": "kilogram",
+   "basePrice": 1.5,
+   "volume": 0.004,
+   "construction": false,
+   "shelfLifeWeeks": 104,
+   "weeklySpoilage": 0.0
+  },
+  {
+   "id": "logs",
+   "name": "Logs",
+   "kind": "raw",
+   "unit": "cubicMetre",
+   "basePrice": 40,
+   "volume": 1.0,
+   "construction": false
+  },
+  {
+   "id": "olives",
+   "name": "Olives",
+   "kind": "raw",
+   "unit": "kilogram",
+   "basePrice": 1.0,
+   "volume": 0.002,
+   "construction": false,
+   "shelfLifeWeeks": 4,
+   "weeklySpoilage": 0.06
+  },
+  {
+   "id": "cocoa",
+   "name": "Cocoa beans",
+   "kind": "raw",
+   "unit": "kilogram",
+   "basePrice": 3.0,
+   "volume": 0.002,
+   "construction": false,
+   "shelfLifeWeeks": 104,
+   "weeklySpoilage": 0.0
+  },
+  {
+   "id": "sand",
+   "name": "Sand",
+   "kind": "raw",
+   "unit": "tonne",
+   "basePrice": 12,
+   "volume": 0.7,
+   "construction": false
+  },
+  {
+   "id": "clay",
+   "name": "Clay",
+   "kind": "raw",
+   "unit": "tonne",
+   "basePrice": 15,
+   "volume": 0.7,
+   "construction": false
+  },
+  {
+   "id": "limestone",
+   "name": "Limestone",
+   "kind": "raw",
+   "unit": "tonne",
+   "basePrice": 18,
+   "volume": 0.5,
+   "construction": false
+  },
+  {
+   "id": "ironOre",
+   "name": "Iron ore",
+   "kind": "raw",
+   "unit": "tonne",
+   "basePrice": 60,
+   "volume": 0.4,
+   "construction": false
+  },
+  {
+   "id": "copper",
+   "name": "Copper",
+   "kind": "raw",
+   "unit": "kilogram",
+   "basePrice": 8,
+   "volume": 0.0002,
+   "construction": false
+  },
+  {
+   "id": "flour",
+   "name": "Flour",
+   "kind": "intermediate",
+   "unit": "kilogram",
+   "basePrice": 0.55,
+   "volume": 0.002,
+   "construction": false,
+   "shelfLifeWeeks": 26,
+   "weeklySpoilage": 0.01
+  },
+  {
+   "id": "malt",
+   "name": "Malt",
+   "kind": "intermediate",
+   "unit": "kilogram",
+   "basePrice": 0.65,
+   "volume": 0.002,
+   "construction": false,
+   "shelfLifeWeeks": 26,
+   "weeklySpoilage": 0.01
+  },
+  {
+   "id": "fabric",
+   "name": "Fabric",
+   "kind": "intermediate",
+   "unit": "metre",
+   "basePrice": 0.6,
+   "volume": 0.0005,
+   "construction": false
+  },
+  {
+   "id": "oliveOil",
+   "name": "Olive oil",
+   "kind": "finished",
+   "unit": "litre",
+   "basePrice": 7,
+   "volume": 0.001,
+   "construction": false,
+   "shelfLifeWeeks": 104,
+   "weeklySpoilage": 0.0
+  },
+  {
+   "id": "bread",
+   "name": "Bread",
+   "kind": "finished",
+   "unit": "piece",
+   "basePrice": 0.85,
+   "volume": 0.002,
+   "construction": false,
+   "shelfLifeWeeks": 1,
+   "weeklySpoilage": 0.3
+  },
+  {
+   "id": "beer",
+   "name": "Beer",
+   "kind": "finished",
+   "unit": "litre",
+   "basePrice": 0.6,
+   "volume": 0.001,
+   "construction": false,
+   "shelfLifeWeeks": 12,
+   "weeklySpoilage": 0.02
+  },
+  {
+   "id": "wine",
+   "name": "Wine",
+   "kind": "finished",
+   "unit": "piece",
+   "basePrice": 3.0,
+   "volume": 0.001,
+   "construction": false
+  },
+  {
+   "id": "cheese",
+   "name": "Cheese",
+   "kind": "finished",
+   "unit": "kilogram",
+   "basePrice": 9,
+   "volume": 0.002,
+   "construction": false,
+   "shelfLifeWeeks": 8,
+   "weeklySpoilage": 0.03
+  },
+  {
+   "id": "chocolate",
+   "name": "Chocolate",
+   "kind": "finished",
+   "unit": "kilogram",
+   "basePrice": 4.2,
+   "volume": 0.002,
+   "construction": false,
+   "shelfLifeWeeks": 52,
+   "weeklySpoilage": 0.002
+  },
+  {
+   "id": "clothes",
+   "name": "Clothes",
+   "kind": "finished",
+   "unit": "piece",
+   "basePrice": 4.0,
+   "volume": 0.003,
+   "construction": false
+  },
+  {
+   "id": "furniture",
+   "name": "Furniture",
+   "kind": "finished",
+   "unit": "piece",
+   "basePrice": 45,
+   "volume": 0.8,
+   "construction": false
+  },
+  {
+   "id": "windows",
+   "name": "Windows",
+   "kind": "finished",
+   "unit": "piece",
+   "basePrice": 20,
+   "volume": 0.05,
+   "construction": false
+  },
+  {
+   "id": "cement",
+   "name": "Cement",
+   "kind": "intermediate",
+   "unit": "buildUnit",
+   "basePrice": 280,
+   "volume": 0.7,
+   "construction": true
+  },
+  {
+   "id": "steel",
+   "name": "Steel",
+   "kind": "intermediate",
+   "unit": "buildUnit",
+   "basePrice": 2300,
+   "volume": 0.3,
+   "construction": true
+  },
+  {
+   "id": "glass",
+   "name": "Glass",
+   "kind": "intermediate",
+   "unit": "buildUnit",
+   "basePrice": 780,
+   "volume": 0.5,
+   "construction": true
+  },
+  {
+   "id": "timber",
+   "name": "Timber",
+   "kind": "intermediate",
+   "unit": "buildUnit",
+   "basePrice": 950,
+   "volume": 1.0,
+   "construction": true
+  },
+  {
+   "id": "bricks",
+   "name": "Bricks",
+   "kind": "intermediate",
+   "unit": "buildUnit",
+   "basePrice": 190,
+   "volume": 0.002,
+   "construction": true
+  },
+  {
+   "id": "wiring",
+   "name": "Wiring",
+   "kind": "intermediate",
+   "unit": "buildUnit",
+   "basePrice": 480,
+   "volume": 0.0002,
+   "construction": true
+  },
+  {
+   "id": "pipes",
+   "name": "Pipes",
+   "kind": "intermediate",
+   "unit": "buildUnit",
+   "basePrice": 360,
+   "volume": 0.004,
+   "construction": true
+  }
+ ],
+ "recipes": [
+  {
+   "id": "extract-grain",
+   "chain": "bread",
+   "step": 0,
+   "inputs": [],
+   "outputs": [
+    {
+     "good": "grain",
+     "quantity": 4000
+    }
+   ],
+   "machine": "harvester",
+   "workers": 2,
+   "hoursPerBatch": 8,
+   "seasonalYield": [
+    0.4,
+    0.8,
+    2.4,
+    0.4
+   ]
+  },
+  {
+   "id": "extract-grapes",
+   "chain": "wine",
+   "step": 0,
+   "inputs": [],
+   "outputs": [
+    {
+     "good": "grapes",
+     "quantity": 2000
+    }
+   ],
+   "machine": "harvester",
+   "workers": 2,
+   "hoursPerBatch": 8,
+   "seasonalYield": [
+    0.2,
+    1.0,
+    2.6,
+    0.2
+   ]
+  },
+  {
+   "id": "extract-milk",
+   "chain": "cheese",
+   "step": 0,
+   "inputs": [],
+   "outputs": [
+    {
+     "good": "milk",
+     "quantity": 3000
+    }
+   ],
+   "machine": "harvester",
+   "workers": 2,
+   "hoursPerBatch": 8,
+   "seasonalYield": [
+    1.1,
+    1.2,
+    0.9,
+    0.8
+   ]
+  },
+  {
+   "id": "extract-cotton",
+   "chain": "clothes",
+   "step": 0,
+   "inputs": [],
+   "outputs": [
+    {
+     "good": "cotton",
+     "quantity": 1500
+    }
+   ],
+   "machine": "harvester",
+   "workers": 3,
+   "hoursPerBatch": 8,
+   "seasonalYield": [
+    0.3,
+    1.0,
+    2.4,
+    0.3
+   ]
+  },
+  {
+   "id": "extract-logs",
+   "chain": "furniture",
+   "step": 0,
+   "inputs": [],
+   "outputs": [
+    {
+     "good": "logs",
+     "quantity": 60
+    }
+   ],
+   "machine": "harvester",
+   "workers": 3,
+   "hoursPerBatch": 8,
+   "seasonalYield": [
+    0.9,
+    1.1,
+    1.1,
+    0.9
+   ]
+  },
+  {
+   "id": "extract-olives",
+   "chain": "oliveOil",
+   "step": 0,
+   "inputs": [],
+   "outputs": [
+    {
+     "good": "olives",
+     "quantity": 1500
+    }
+   ],
+   "machine": "harvester",
+   "workers": 2,
+   "hoursPerBatch": 8,
+   "seasonalYield": [
+    0.2,
+    0.4,
+    1.0,
+    2.4
+   ]
+  },
+  {
+   "id": "extract-cocoa",
+   "chain": "chocolate",
+   "step": 0,
+   "inputs": [],
+   "outputs": [
+    {
+     "good": "cocoa",
+     "quantity": 600
+    }
+   ],
+   "machine": "harvester",
+   "workers": 2,
+   "hoursPerBatch": 8
+  },
+  {
+   "id": "extract-sand",
+   "chain": "windows",
+   "step": 0,
+   "inputs": [],
+   "outputs": [
+    {
+     "good": "sand",
+     "quantity": 200
+    }
+   ],
+   "machine": "harvester",
+   "workers": 2,
+   "hoursPerBatch": 8
+  },
+  {
+   "id": "extract-clay",
+   "chain": "bricks",
+   "step": 0,
+   "inputs": [],
+   "outputs": [
+    {
+     "good": "clay",
+     "quantity": 160
+    }
+   ],
+   "machine": "harvester",
+   "workers": 2,
+   "hoursPerBatch": 8
+  },
+  {
+   "id": "extract-limestone",
+   "chain": "cement",
+   "step": 0,
+   "inputs": [],
+   "outputs": [
+    {
+     "good": "limestone",
+     "quantity": 150
+    }
+   ],
+   "machine": "harvester",
+   "workers": 2,
+   "hoursPerBatch": 8
+  },
+  {
+   "id": "extract-ironOre",
+   "chain": "pipes",
+   "step": 0,
+   "inputs": [],
+   "outputs": [
+    {
+     "good": "ironOre",
+     "quantity": 60
+    }
+   ],
+   "machine": "harvester",
+   "workers": 3,
+   "hoursPerBatch": 8
+  },
+  {
+   "id": "extract-copper",
+   "chain": "wiring",
+   "step": 0,
+   "inputs": [],
+   "outputs": [
+    {
+     "good": "copper",
+     "quantity": 300
+    }
+   ],
+   "machine": "harvester",
+   "workers": 3,
+   "hoursPerBatch": 8
+  },
+  {
+   "id": "mill-flour",
+   "chain": "bread",
+   "step": 1,
+   "inputs": [
+    {
+     "good": "grain",
+     "quantity": 3000
+    }
+   ],
+   "outputs": [
+    {
+     "good": "flour",
+     "quantity": 2400
+    }
+   ],
+   "machine": "mill",
+   "workers": 2,
+   "hoursPerBatch": 6
+  },
+  {
+   "id": "bake-bread",
+   "chain": "bread",
+   "step": 2,
+   "inputs": [
+    {
+     "good": "flour",
+     "quantity": 1000
+    }
+   ],
+   "outputs": [
+    {
+     "good": "bread",
+     "quantity": 1600
+    }
+   ],
+   "machine": "oven",
+   "workers": 3,
+   "hoursPerBatch": 8
+  },
+  {
+   "id": "malt-grain",
+   "chain": "beer",
+   "step": 1,
+   "inputs": [
+    {
+     "good": "grain",
+     "quantity": 2000
+    }
+   ],
+   "outputs": [
+    {
+     "good": "malt",
+     "quantity": 1600
+    }
+   ],
+   "machine": "mill",
+   "workers": 2,
+   "hoursPerBatch": 6
+  },
+  {
+   "id": "brew-beer",
+   "chain": "beer",
+   "step": 2,
+   "inputs": [
+    {
+     "good": "malt",
+     "quantity": 800
+    }
+   ],
+   "outputs": [
+    {
+     "good": "beer",
+     "quantity": 2400
+    }
+   ],
+   "machine": "still",
+   "workers": 3,
+   "hoursPerBatch": 10
+  },
+  {
+   "id": "smelt-glass",
+   "chain": "windows",
+   "step": 1,
+   "inputs": [
+    {
+     "good": "sand",
+     "quantity": 30
+    },
+    {
+     "good": "limestone",
+     "quantity": 3
+    }
+   ],
+   "outputs": [
+    {
+     "good": "glass",
+     "quantity": 1.6923
+    }
+   ],
+   "machine": "furnace",
+   "workers": 3,
+   "hoursPerBatch": 10
+  },
+  {
+   "id": "make-windows",
+   "chain": "windows",
+   "step": 2,
+   "inputs": [
+    {
+     "good": "glass",
+     "quantity": 0.7051
+    },
+    {
+     "good": "timber",
+     "quantity": 0.2947
+    }
+   ],
+   "outputs": [
+    {
+     "good": "windows",
+     "quantity": 100
+    }
+   ],
+   "machine": "workshop",
+   "workers": 3,
+   "hoursPerBatch": 8
+  },
+  {
+   "id": "saw-timber",
+   "chain": "furniture",
+   "step": 1,
+   "inputs": [
+    {
+     "good": "logs",
+     "quantity": 40
+    }
+   ],
+   "outputs": [
+    {
+     "good": "timber",
+     "quantity": 2.3
+    }
+   ],
+   "machine": "sawmill",
+   "workers": 2,
+   "hoursPerBatch": 8
+  },
+  {
+   "id": "make-furniture",
+   "chain": "furniture",
+   "step": 2,
+   "inputs": [
+    {
+     "good": "timber",
+     "quantity": 1.1053
+    }
+   ],
+   "outputs": [
+    {
+     "good": "furniture",
+     "quantity": 45
+    }
+   ],
+   "machine": "workshop",
+   "workers": 3,
+   "hoursPerBatch": 10
+  },
+  {
+   "id": "burn-cement",
+   "chain": "cement",
+   "step": 1,
+   "inputs": [
+    {
+     "good": "limestone",
+     "quantity": 100
+    },
+    {
+     "good": "clay",
+     "quantity": 20
+    }
+   ],
+   "outputs": [
+    {
+     "good": "cement",
+     "quantity": 11.4286
+    }
+   ],
+   "machine": "kiln",
+   "workers": 3,
+   "hoursPerBatch": 10
+  },
+  {
+   "id": "fire-bricks",
+   "chain": "bricks",
+   "step": 1,
+   "inputs": [
+    {
+     "good": "clay",
+     "quantity": 60
+    }
+   ],
+   "outputs": [
+    {
+     "good": "bricks",
+     "quantity": 8.4211
+    }
+   ],
+   "machine": "kiln",
+   "workers": 2,
+   "hoursPerBatch": 10
+  },
+  {
+   "id": "smelt-steel",
+   "chain": "pipes",
+   "step": 1,
+   "inputs": [
+    {
+     "good": "ironOre",
+     "quantity": 50
+    }
+   ],
+   "outputs": [
+    {
+     "good": "steel",
+     "quantity": 1.8261
+    }
+   ],
+   "machine": "furnace",
+   "workers": 4,
+   "hoursPerBatch": 10
+  },
+  {
+   "id": "press-pipes",
+   "chain": "pipes",
+   "step": 2,
+   "inputs": [
+    {
+     "good": "steel",
+     "quantity": 0.5217
+    }
+   ],
+   "outputs": [
+    {
+     "good": "pipes",
+     "quantity": 5.5
+    }
+   ],
+   "machine": "press",
+   "workers": 3,
+   "hoursPerBatch": 8
+  },
+  {
+   "id": "draw-wire",
+   "chain": "wiring",
+   "step": 1,
+   "inputs": [
+    {
+     "good": "copper",
+     "quantity": 200
+    }
+   ],
+   "outputs": [
+    {
+     "good": "wiring",
+     "quantity": 4.6875
+    }
+   ],
+   "machine": "wireDrawer",
+   "workers": 2,
+   "hoursPerBatch": 8
+  },
+  {
+   "id": "press-wine",
+   "chain": "wine",
+   "step": 1,
+   "inputs": [
+    {
+     "good": "grapes",
+     "quantity": 1500
+    }
+   ],
+   "outputs": [
+    {
+     "good": "wine",
+     "quantity": 1000
+    }
+   ],
+   "machine": "still",
+   "workers": 3,
+   "hoursPerBatch": 10
+  },
+  {
+   "id": "make-cheese",
+   "chain": "cheese",
+   "step": 1,
+   "inputs": [
+    {
+     "good": "milk",
+     "quantity": 2000
+    }
+   ],
+   "outputs": [
+    {
+     "good": "cheese",
+     "quantity": 200
+    }
+   ],
+   "machine": "dairy",
+   "workers": 2,
+   "hoursPerBatch": 8
+  },
+  {
+   "id": "weave-fabric",
+   "chain": "clothes",
+   "step": 1,
+   "inputs": [
+    {
+     "good": "cotton",
+     "quantity": 800
+    }
+   ],
+   "outputs": [
+    {
+     "good": "fabric",
+     "quantity": 3000
+    }
+   ],
+   "machine": "loom",
+   "workers": 2,
+   "hoursPerBatch": 8
+  },
+  {
+   "id": "sew-clothes",
+   "chain": "clothes",
+   "step": 2,
+   "inputs": [
+    {
+     "good": "fabric",
+     "quantity": 1500
+    }
+   ],
+   "outputs": [
+    {
+     "good": "clothes",
+     "quantity": 500
+    }
+   ],
+   "machine": "workshop",
+   "workers": 4,
+   "hoursPerBatch": 10
+  },
+  {
+   "id": "press-oil",
+   "chain": "oliveOil",
+   "step": 1,
+   "inputs": [
+    {
+     "good": "olives",
+     "quantity": 1500
+    }
+   ],
+   "outputs": [
+    {
+     "good": "oliveOil",
+     "quantity": 300
+    }
+   ],
+   "machine": "press",
+   "workers": 2,
+   "hoursPerBatch": 8
+  },
+  {
+   "id": "make-chocolate",
+   "chain": "chocolate",
+   "step": 1,
+   "inputs": [
+    {
+     "good": "cocoa",
+     "quantity": 400
+    }
+   ],
+   "outputs": [
+    {
+     "good": "chocolate",
+     "quantity": 500
+    }
+   ],
+   "machine": "oven",
+   "workers": 3,
+   "hoursPerBatch": 8
+  }
+ ],
+ "machines": [
+  {
+   "kind": "harvester",
+   "purchasePrice": 120000,
+   "lifeBatches": 1500
+  },
+  {
+   "kind": "mill",
+   "purchasePrice": 60000,
+   "lifeBatches": 1500
+  },
+  {
+   "kind": "oven",
+   "purchasePrice": 50000,
+   "lifeBatches": 1500
+  },
+  {
+   "kind": "kiln",
+   "purchasePrice": 90000,
+   "lifeBatches": 1500
+  },
+  {
+   "kind": "furnace",
+   "purchasePrice": 150000,
+   "lifeBatches": 1500
+  },
+  {
+   "kind": "sawmill",
+   "purchasePrice": 80000,
+   "lifeBatches": 1500
+  },
+  {
+   "kind": "press",
+   "purchasePrice": 70000,
+   "lifeBatches": 1500
+  },
+  {
+   "kind": "loom",
+   "purchasePrice": 90000,
+   "lifeBatches": 1500
+  },
+  {
+   "kind": "workshop",
+   "purchasePrice": 40000,
+   "lifeBatches": 1500
+  },
+  {
+   "kind": "still",
+   "purchasePrice": 80000,
+   "lifeBatches": 1500
+  },
+  {
+   "kind": "dairy",
+   "purchasePrice": 70000,
+   "lifeBatches": 1500
+  },
+  {
+   "kind": "wireDrawer",
+   "purchasePrice": 85000,
+   "lifeBatches": 1500
+  }
+ ],
+ "machineHoursPerWeek": 80,
+ "workerHoursPerWeek": 40,
+ "wagePerHour": 22.5
+}
