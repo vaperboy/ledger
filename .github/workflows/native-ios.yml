@@ -468,7 +468,7 @@ jobs:
                   test = node.get("testIdentifier", test)
                   name = node.get("suggestedHumanReadableName", "")
                   file = node.get("exportedFileName")
-                  if file and name.startswith("ax-"):
+                  if file and name.startswith(("ax-", "Spindump")):
                       suite = test.split("/")[-1].replace("()", "") if test else "audit"
                       shutil.copy(os.path.join(src, file), os.path.join(dst, suite + "-" + name))
                   for v in node.values(): walk(v, test)
