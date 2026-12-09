@@ -23,3 +23,11 @@
 - Stale or overpriced listings are taken down and relisted; listings near expiry are renewed.
 - Cautious players rent out on 12-month terms, bold ones on 6-month terms.
 - To wire later: a building's fair price and rent must come from that building's own value, not one price per kind.
+
+## Shared companies (ventures)
+- Founders get shares in proportion to what they put in (cash or things), 1,000,000 shares to start.
+- Outside the stock exchange, shares trade within half to double of their book value.
+- The board is the chosen director, or the largest holder. Only the board proposes dividends; any holder can propose a sale, a loan, moving a business in or out, a new director or closing down. More than half of all shares decides.
+- A business moved in earns its owner new shares at its book value. Taking it back out needs a vote and payment.
+- Ventures pay the same income tax as players in their home country, with losses carried forward.
+- Closing down: assets are sold or handed out, debts are paid first, the rest is shared out by shares.
