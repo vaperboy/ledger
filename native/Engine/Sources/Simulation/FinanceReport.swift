@@ -83,8 +83,9 @@ public extension GameEngine {
         let cos = s.liveCompanies.filter { companyID == nil || $0.id == companyID }
         for co in cos {
             let b = co.activity
-            o.monthRevenue += b.month["rev"] ?? 0; o.monthProfit += PeriodTotals.profit(b.month)
-            o.yearRevenue += b.year["rev"] ?? 0; o.yearProfit += PeriodTotals.profit(b.year)
+            let takings = unbookedTakings(co)
+            o.monthRevenue += (b.month["rev"] ?? 0) + takings; o.monthProfit += PeriodTotals.profit(b.month) + takings
+            o.yearRevenue += (b.year["rev"] ?? 0) + takings; o.yearProfit += PeriodTotals.profit(b.year) + takings
             o.lastYearProfit += PeriodTotals.profit(b.lastYear)
         }
         o.cashAvailable = max(0, s.cash)

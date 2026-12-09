@@ -12,6 +12,7 @@ public enum Ledger {
         s.cash += amount
         s.cashFlow["me", default: 0] += amount
         guard let id = businessID, let i = s.companyIndex(id) else { AccountingLedger.pending = nil; return }
+        addBusinessStatementLine(&s, amount: amount, annotation: AccountingLedger.pending, companyIndex: i)
         AccountingLedger.record(&s, businessID: id, amount: amount)
         var activity = s.companies[i].activity
         activity.moveRetained(amount)

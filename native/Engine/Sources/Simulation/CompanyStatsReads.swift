@@ -49,8 +49,9 @@ public extension GameEngine {
             let v = b[c.key] ?? 0
             return v > 0 ? ExpenseLine(id: c.key, label: c.label, amount: v, share: total > 0 ? v / total : 0) : nil
         }.sorted { $0.amount > $1.amount }
-        let revenue = b["rev"] ?? 0
-        let profit = PeriodTotals.profit(b)
+        let takings = unbookedTakings(co)
+        let revenue = (b["rev"] ?? 0) + takings
+        let profit = PeriodTotals.profit(b) + takings
         let country = data.countries[co.countryCode]
         let forms = country?.companyForms ?? [:]
         let weekly = context.weeklyCost(co, state)

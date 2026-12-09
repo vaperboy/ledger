@@ -88,6 +88,8 @@ public struct StatementLine: JSONRecord {
     public var label: String { str("l") }
     public var companyID: Int { int("co") }
     public var balanceAfter: Double { num("bal") }
+    public var isBusinessFlow: Bool { flag("biz") }
+    public var baseLabel: String { raw["bl"] == nil ? label : str("bl") }
 }
 
 public struct Message: JSONRecord, Identifiable {
