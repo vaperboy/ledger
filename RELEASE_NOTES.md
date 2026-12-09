@@ -8,3 +8,4 @@
 - One list of loans: borrow up to about 5 times your yearly income, or up to 70% of a building or machine you own (buildings must be insured).
 - Machines and vehicles belong to you; each business uses the ones you give it.
 - Staff work for you on contracts; each business has at most one manager. Selling a business moves its staff to the buyer.
+- Businesses can't go bankrupt on their own any more. If your account drops below your overdraft limit you get 4 weeks to fix it; then the bank sells unused things first, and running businesses last, at 75% of their value.
