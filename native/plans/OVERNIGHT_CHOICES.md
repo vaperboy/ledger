@@ -16,3 +16,10 @@
 - Buildings lose condition slowly; upkeep restores it. Run-down buildings earn less rent and are worth less.
 - Insurance costs 0.15 percent of value a month. Claims have a deductible of 2 percent of value (at least 5,000).
 - Builder crews are hired as staff and paid through payroll.
+
+## Computer players
+- Two per country (46), ids only for now; names come later. Both sell goods and equipment, rent out buildings and run businesses; one of them also produces.
+- Each keeps every essential good it holds listed at about the market price, restocks below the market price, and lists surplus slightly cheaper.
+- Stale or overpriced listings are taken down and relisted; listings near expiry are renewed.
+- Cautious players rent out on 12-month terms, bold ones on 6-month terms.
+- To wire later: a building's fair price and rent must come from that building's own value, not one price per kind.
