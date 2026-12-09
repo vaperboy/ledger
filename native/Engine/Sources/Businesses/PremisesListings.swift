@@ -31,14 +31,14 @@ extension CompanySetup {
                        title: d[BuildingDetail.title]?.string ?? "", photoSlot: d[BuildingDetail.photoSlot]?.int ?? 0)
     }
 
-    public static func listings(for co: Company, _ bd: Trade, _ w: World) -> [Listing] {
+    public static func offeredBuildings(for co: Company, _ bd: Trade, _ w: World) -> [HoldingRecord] {
         guard let kind = PremisesExtras.wantedPlaceKind(bd) else { return [] }
-        let want = PremisesExtras.wantedPremisesSquareMetres(w.state, co, bd)
-        func size(_ r: HoldingRecord) -> Double { max(1, r.detail[BuildingDetail.squareMetres]?.double ?? 1) }
-        let nearest = ComputerLandlords.idle(w.state, cityID: co.cityID, countryCode: co.countryCode, kind: kind)
-            .sorted { (abs(log(size($0) / want)), $0.ref.id) < (abs(log(size($1) / want)), $1.ref.id) }
-            .prefix(listingsShown)
-            .sorted { (size($0), $0.ref.id) < (size($1), $1.ref.id) }
-        return nearest.enumerated().map { listing($1, index: $0, countries: w.countries) }
+        return ComputerLandlords.offers(w.state, cityID: co.cityID, countryCode: co.countryCode, kind: kind,
+                                        wantedSquareMetres: PremisesExtras.wantedPremisesSquareMetres(w.state, co, bd), tables: w.catalog.tables, country: w.country(co))
+            .prefix(listingsShown).map { $0 }
+    }
+
+    public static func listings(for co: Company, _ bd: Trade, _ w: World) -> [Listing] {
+        offeredBuildings(for: co, bd, w).enumerated().map { listing($1, index: $0, countries: w.countries) }
     }
 }

@@ -4,7 +4,6 @@ import Countries
 import ComputerPlayers
 
 public enum ComputerLandlords {
-    public static let sizeLadder: [Double] = [0.3, 0.45, 0.6, 0.8, 1.0, 1.3, 1.7, 2.2, 3.0]
     static let idMarker = 1 << 52
     static let slotBits = 20
 
@@ -39,39 +38,41 @@ public enum ComputerLandlords {
         }
     }
 
-    static let bucketsPerDoubling = 3.0
-
-    public static func sizeBucket(_ squareMetres: Double) -> Int { Int((log2(max(1, squareMetres)) * bucketsPerDoubling).rounded()) }
-
-    public static func ensureListings(_ s: inout GameState, cityID: String, countryCode: String, kind: String, wantedSquareMetres: Double, data: GameData) {
-        guard kind != "none", kind != "home", data.catalog.tables.premises[kind] != nil, let country = data.countries[countryCode] else { return }
-        let bucket = sizeBucket(wantedSquareMetres)
-        let base = pow(2, Double(bucket) / bucketsPerDoubling)
-        let present = Set(idle(s, cityID: cityID, countryCode: countryCode, kind: kind).filter { $0.detail["bucket"]?.int == bucket }.compactMap { $0.detail["step"]?.int })
-        let tiers = data.catalog.tables.raw["PL_TIERS"].array
-        let tierNames = data.catalog.tables.raw["PL_TIERS_B"].array
+    public static func offers(_ s: GameState, cityID: String, countryCode: String, kind: String, wantedSquareMetres: Double, tables: TradeTables, country: Country) -> [HoldingRecord] {
+        guard kind != "none", kind != "home", tables.premises[kind] != nil else { return [] }
+        let wanted = Int(wantedSquareMetres.rounded())
+        let tiers = tables.raw["PL_TIERS"].array
         let landlords = owners(countryCode: countryCode, seed: s.seed)
-        guard !landlords.isEmpty, !tiers.isEmpty else { return }
-        let cityName = country.city(cityID)?.name ?? cityID
-        let foot = Competition.isFootTraffic(kind)
-        let prefix = stablePrefix("\(countryCode):\(cityID):\(kind)")
-        for step in sizeLadder.indices where !present.contains(step) {
-            let slot = nextSlot(s, prefix: prefix)
-            var r = HashedRandom("\(s.seed):cpl:\(countryCode):\(cityID):\(kind):\(slot)")
-            let tier = min(tiers.count - 1, Int(r.next() * Double(tiers.count)))
-            let m2 = max(10, jsRound(base * sizeLadder[step] * (0.92 + r.next() * 0.16) / 5) * 5)
-            let rentFactor = tiers[tier][2].double * (0.94 + r.next() * 0.12)
-            let title = PlaceNames.title(seed: s.seed, country: country, cityID: cityID, cityName: cityName, tier: tier, group: "\(kind):\(slot)", week: 0, kind: kind)
-            let detail: [String: JSONValue] = [
-                BuildingDetail.placeKind: .string(kind), BuildingDetail.squareMetres: .number(m2), BuildingDetail.city: .string(cityID),
-                BuildingDetail.country: .string(countryCode), BuildingDetail.location: .number(tiers[tier][3].double),
-                BuildingDetail.tierName: .string(foot ? tiers[tier][0].string : tierNames[tier].string), BuildingDetail.tierIndex: .number(Double(tier)),
-                BuildingDetail.title: .string(title), BuildingDetail.photoSlot: .number(Double(PlaceNames.photoSlot(seed: s.seed, group: "\(kind):\(cityID):\(slot)", index: tier))),
-                "rf": .number(rentFactor), "step": .number(Double(step)), "bucket": .number(Double(bucket))
-            ]
-            let ref = AssetRef(kind: .building, id: idMarker | prefix << slotBits | slot)
-            try? s.holdings.add(HoldingRecord(ref: ref, owner: landlords[slot % landlords.count], usedBy: nil, detail: detail))
+        guard !landlords.isEmpty, !tiers.isEmpty else { return [] }
+        let idleHere = idle(s, cityID: cityID, countryCode: countryCode, kind: kind).filter { $0.detail[BuildingDetail.wanted]?.int == wanted }
+        return tiers.indices.map { tier in
+            if let existing = idleHere.filter({ $0.detail[BuildingDetail.tierIndex]?.int == tier }).min(by: { $0.ref.id < $1.ref.id }) { return existing }
+            return fresh(s, cityID: cityID, countryCode: countryCode, kind: kind, wanted: wanted, tier: tier, tables: tables, country: country, landlords: landlords)
         }
+    }
+
+    private static func fresh(_ s: GameState, cityID: String, countryCode: String, kind: String, wanted: Int, tier: Int, tables: TradeTables, country: Country, landlords: [OwnerRef]) -> HoldingRecord {
+        let tiers = tables.raw["PL_TIERS"].array
+        let tierNames = tables.raw["PL_TIERS_B"].array
+        let key = "\(countryCode):\(cityID):\(kind):\(wanted):\(tier)"
+        var generation = 0
+        while s.holdings.contains(AssetRef(kind: .building, id: idMarker | stablePrefix("\(key):\(generation)") << slotBits)) { generation += 1 }
+        let group = "\(key):\(generation)"
+        let ref = AssetRef(kind: .building, id: idMarker | stablePrefix(group) << slotBits)
+        var r = HashedRandom("\(s.seed):cpl:\(group)")
+        let m2 = max(10, (Double(wanted) * tiers[tier][1].double * (1 + r.next() * 0.08) / 5).rounded(.up) * 5)
+        let rentFactor = tiers[tier][2].double * (0.94 + r.next() * 0.12)
+        let cityName = country.city(cityID)?.name ?? cityID
+        let title = PlaceNames.title(seed: s.seed, country: country, cityID: cityID, cityName: cityName, tier: tier, group: group, week: 0, kind: kind)
+        let detail: [String: JSONValue] = [
+            BuildingDetail.placeKind: .string(kind), BuildingDetail.squareMetres: .number(m2), BuildingDetail.city: .string(cityID),
+            BuildingDetail.country: .string(countryCode), BuildingDetail.location: .number(tiers[tier][3].double),
+            BuildingDetail.tierName: .string(Competition.isFootTraffic(kind) ? tiers[tier][0].string : tierNames[tier].string), BuildingDetail.tierIndex: .number(Double(tier)),
+            BuildingDetail.title: .string(title), BuildingDetail.photoSlot: .number(Double(PlaceNames.photoSlot(seed: s.seed, group: group, index: tier))),
+            "rf": .number(rentFactor), BuildingDetail.wanted: .number(Double(wanted))
+        ]
+        var pick = HashedRandom("\(s.seed):cpo:\(group)")
+        return HoldingRecord(ref: ref, owner: landlords[Int(pick.next() * Double(landlords.count)) % landlords.count], usedBy: nil, detail: detail)
     }
 
     public static func takeOver(_ s: inout GameState, building: AssetRef, countryCode: String) {
@@ -87,12 +88,6 @@ public enum ComputerLandlords {
         var hash: UInt32 = 2166136261
         for unit in text.utf16 { hash ^= UInt32(unit); hash = hash &* 16777619 }
         return Int(hash & 0x0FFF_FFFF)
-    }
-
-    private static func nextSlot(_ s: GameState, prefix: Int) -> Int {
-        var slot = 0
-        while s.holdings.contains(AssetRef(kind: .building, id: idMarker | prefix << slotBits | slot)) { slot += 1 }
-        return slot
     }
 
     private static func pick(_ list: [String], _ r: inout HashedRandom) -> String {

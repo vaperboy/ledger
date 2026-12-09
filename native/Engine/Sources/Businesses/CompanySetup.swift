@@ -216,7 +216,6 @@ public enum CompanySetup {
         s.companies.append(co)
         let i = s.companies.count - 1
         let id = co.id
-        if let kind = PremisesExtras.wantedPlaceKind(bd) { ComputerLandlords.ensureListings(&s, cityID: city.id, countryCode: code, kind: kind, wantedSquareMetres: PremisesExtras.wantedPremisesSquareMetres(s, s.companies[i], bd), data: data) }
         Payments.playerPays(&s, country.registrationFee, label: "Registration of \(co.name)", companyID: id)
         Payments.recordInvestment(&s, companyID: id, amount: country.shareCapitalMinimum)
         s.companies[i].shareCapital = country.shareCapitalMinimum

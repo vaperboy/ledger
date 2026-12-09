@@ -43,6 +43,7 @@ public enum BuildingDetail {
     public static let housing = "hw"
     public static let city = "city"
     public static let country = "cc"
+    public static let wanted = "want"
     public static let receipt = "ref"
     public static let receiptCompany = "rc"
 }

@@ -18,7 +18,7 @@ extension CompanySetup {
         }
         let w = World(state: s, data: data)
         guard let lst, let t0 = premisesTerms(s.companies[i], lst, data: data, world: w),
-              let record = s.holdings.record(lst.building), record.usedBy == nil, record.owner != s.playerOwner, s.lease(on: record.ref) == nil else { return .bad }
+              let record = s.holdings.record(lst.building) ?? offeredBuildings(for: s.companies[i], bd, w).first(where: { $0.ref == lst.building }), record.usedBy == nil, record.owner != s.playerOwner, s.lease(on: record.ref) == nil else { return .bad }
         let old = s.premises(ofBusiness: companyID)
         let refund = old.hasPlace && !old.owned ? old.deposit : 0
         let co = s.companies[i]
@@ -29,6 +29,7 @@ extension CompanySetup {
         if buy, !LoanChecks.approves(s, amount: t.purchasePrice - t.downPayment, security: t.purchasePrice - t.downPayment, data: data) { return .bad }
         returnDeposit(&s, companyID: companyID)
         s.releasePremises(ofBusiness: companyID)
+        if !s.holdings.contains(record.ref) { try? s.holdings.add(record) }
         if buy {
             Payments.companyPays(&s, companyID: companyID, amount: t.downPayment, category: nil, label: "Premises purchase (equity)")
             let loanID = EquipmentMarket.openLoan(&s, name: "Commercial mortgage", amount: t.purchasePrice - t.downPayment, months: 180,
@@ -53,7 +54,6 @@ extension CompanySetup {
             eq["fit"] = .object(["n": 1, "cond": 1, "bv": .number(t.fitOut), "cost": .number(t.fitOut), "used": 0, "age": 0, "life": 10])
             s.setEquipmentRecords(eq, for: companyID)
         }
-        ComputerLandlords.ensureListings(&s, cityID: s.companies[i].cityID, countryCode: s.companies[i].countryCode, kind: kind, wantedSquareMetres: PremisesExtras.wantedPremisesSquareMetres(s, s.companies[i], bd), data: data)
         return .ok
     }
 

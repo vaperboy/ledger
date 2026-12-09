@@ -12,6 +12,7 @@ final class FinanceDifferentialTests: XCTestCase {
         Golden.seedBills(&s, fromOldCompanies: try Golden.load(name)["cos"].array)
         s.adoptingGoldenEquipment()
         s.adoptingGoldenStaff()
+        s.adoptingGoldenPremises()
         let cat = try TradeCatalog.bundled()
         return (s, FinanceContext(countries: try CountryBook.bundled(), trades: cat), cat)
     }

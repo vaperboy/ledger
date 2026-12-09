@@ -20,18 +20,46 @@ final class PremisesLeaseTests: XCTestCase {
         return out.companyID
     }
 
-    func testNewBusinessesSeeFiveComputerPlayerListingsNearTheWantedSize() throws {
+    private func offered(_ e: GameEngine, _ id: Int) throws -> [HoldingRecord] {
+        let co = try XCTUnwrap(e.state.company(id))
+        return CompanySetup.offeredBuildings(for: co, try XCTUnwrap(e.data.catalog[co.type]), World(state: e.state, data: e.data))
+    }
+
+    func testNewBusinessesSeeFiveComputerPlayerListingsOnePerTier() throws {
         var e = try game()
         let id = try leasedCafe(&e)
-        let listings = e.premisesListings(companyID: id)
-        XCTAssertEqual(listings.count, 5)
-        XCTAssertEqual(listings.map(\.squareMetres), listings.map(\.squareMetres).sorted())
-        for l in listings {
-            let record = try XCTUnwrap(e.state.holdings.record(l.building))
-            XCTAssertTrue(ComputerLandlords.isComputerPlayer(record.owner))
-            XCTAssertNil(record.usedBy)
-            XCTAssertNil(e.state.lease(on: l.building))
+        let records = try offered(e, id)
+        XCTAssertEqual(records.count, 5)
+        XCTAssertEqual(records.map { $0.detail[BuildingDetail.tierIndex]?.int }, [0, 1, 2, 3, 4])
+        for r in records {
+            XCTAssertTrue(ComputerLandlords.isComputerPlayer(r.owner))
+            XCTAssertNil(r.usedBy)
+            XCTAssertNil(e.state.lease(on: r.ref))
         }
+        XCTAssertEqual(e.premisesListings(companyID: id).map(\.building), records.map(\.ref))
+    }
+
+    func testUnleasedListingsAreNotInHoldingsUntilTaken() throws {
+        var e = try game()
+        let id = try leasedCafe(&e)
+        for r in try offered(e, id) { XCTAssertNil(e.state.holdings.record(r.ref)) }
+        XCTAssertNotNil(e.state.holdings.record(try XCTUnwrap(e.state.premises(ofBusiness: id).building)))
+    }
+
+    func testListingsAreTheSameEveryTimeTheyAreLookedAt() throws {
+        var e = try game()
+        let id = try leasedCafe(&e)
+        XCTAssertEqual(try offered(e, id), try offered(e, id))
+    }
+
+    func testTheStandardListingNeverFallsShortOfTheTradesRecommendedSize() throws {
+        var e = try game()
+        let id = try leasedCafe(&e)
+        let co = try XCTUnwrap(e.state.company(id))
+        let wanted = max(10, (try XCTUnwrap(e.data.catalog[co.type]).premisesM2 * co.size).rounded())
+        let listings = e.premisesListings(companyID: id)
+        XCTAssertGreaterThanOrEqual(listings[2].squareMetres, wanted)
+        XCTAssertLessThan(listings[0].squareMetres, listings[4].squareMetres, "bigger tiers are bigger places")
     }
 
     func testLandlordsAreTheSeededComputerPlayersOfTheCountry() throws {
@@ -39,9 +67,7 @@ final class PremisesLeaseTests: XCTestCase {
         let id = try leasedCafe(&e)
         let seeded = Set(ComputerLandlords.owners(countryCode: "UK", seed: e.state.seed))
         XCTAssertFalse(seeded.isEmpty)
-        for l in e.premisesListings(companyID: id) {
-            XCTAssertTrue(seeded.contains(try XCTUnwrap(e.state.holdings.record(l.building)).owner))
-        }
+        for r in try offered(e, id) { XCTAssertTrue(seeded.contains(r.owner)) }
     }
 
     func testLeasingMakesTheBuildingUsedByTheBusinessWithALeaseToThePlayer() throws {

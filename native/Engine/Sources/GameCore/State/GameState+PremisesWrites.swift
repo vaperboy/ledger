@@ -59,4 +59,16 @@ extension GameState {
         if let user = r.usedBy, user != businessID { return false }
         return useBuilding(ref, forBusiness: businessID)
     }
+
+    public mutating func releaseBuildings(of businessID: Int) {
+        for r in holdings.used(by: businessID, kind: .building) {
+            if r.owner == playerOwner {
+                _ = try? holdings.remove(r.ref)
+            } else {
+                endLease(on: r.ref)
+                setBuildingDetail(r.ref, BuildingDetail.deposit, nil)
+                try? holdings.unassign(r.ref)
+            }
+        }
+    }
 }
