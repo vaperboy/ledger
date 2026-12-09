@@ -16,3 +16,30 @@
 - Buildings lose condition slowly; upkeep restores it. Run-down buildings earn less rent and are worth less.
 - Insurance costs 0.15 percent of value a month. Claims have a deductible of 2 percent of value (at least 5,000).
 - Builder crews are hired as staff and paid through payroll.
+
+## Computer players
+- Two per country (46), ids only for now; names come later. Both sell goods and equipment, rent out buildings and run businesses; one of them also produces.
+- Each keeps every essential good it holds listed at about the market price, restocks below the market price, and lists surplus slightly cheaper.
+- Stale or overpriced listings are taken down and relisted; listings near expiry are renewed.
+- Cautious players rent out on 12-month terms, bold ones on 6-month terms.
+- To wire later: a building's fair price and rent must come from that building's own value, not one price per kind.
+
+## Shared companies (ventures)
+- Founders get shares in proportion to what they put in (cash or things), 1,000,000 shares to start.
+- Outside the stock exchange, shares trade within half to double of their book value.
+- The board is the chosen director, or the largest holder. Only the board proposes dividends; any holder can propose a sale, a loan, moving a business in or out, a new director or closing down. More than half of all shares decides.
+- A business moved in earns its owner new shares at its book value. Taking it back out needs a vote and payment.
+- Ventures pay the same income tax as players in their home country, with losses carried forward.
+- Closing down: assets are sold or handed out, debts are paid first, the rest is shared out by shares.
+
+## Factories and farms
+- 13 production chains: bread, beer, windows, furniture, cement, bricks, steel pipes, wiring, wine, cheese, clothes, olive oil, chocolate.
+- Building materials cost the same in factories and in the Build tab (one price list, checked by a test).
+- Workers cost 22.5 an hour. A machine runs 80 hours a week, a worker 40. Machines wear out after about 1,500 batches.
+- Farms follow the seasons; food without cold storage spoils.
+- The town buys leftovers at 40 percent of the base price.
+
+## Server marketplace
+- All marketplace rules are also checked on the server, so no game can cheat the price limits, the fee or the rent rules.
+- Goods, equipment and vehicles use the server's own price list; buildings, plots and whole businesses use the game's value of that item, within the price limits.
+- A seller can have at most 60 live listings.

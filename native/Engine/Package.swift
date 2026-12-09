@@ -5,7 +5,7 @@ let package = Package(
     name: "LedgerEngine",
     platforms: [.iOS(.v17), .macOS(.v14)],
     products: [
-        .library(name: "LedgerEngine", targets: ["GameCore", "Countries", "Employees", "Finance", "Businesses", "Investments", "Events", "SaveSystem", "Simulation", "OnlineLogic", "Property", "Production", "PlayerMarket", "ComputerPlayers"]),
+        .library(name: "LedgerEngine", targets: ["GameCore", "Countries", "Employees", "Finance", "Businesses", "Investments", "Events", "SaveSystem", "Simulation", "OnlineLogic", "Property", "Production", "PlayerMarket", "ComputerPlayers", "Ventures"]),
     ],
     targets: [
         .target(name: "GameCore"),
@@ -18,13 +18,14 @@ let package = Package(
         .target(name: "Events", dependencies: ["GameCore", "Countries", "Finance", "Businesses"], resources: [.copy("Resources")]),
         .target(name: "SaveSystem", dependencies: ["GameCore", "Countries", "Finance", "Businesses"]),
         .target(name: "Property", dependencies: ["GameCore", "Countries"], resources: [.copy("Resources")]),
-        .target(name: "Production", dependencies: ["GameCore"]),
+        .target(name: "Production", dependencies: ["GameCore"], resources: [.copy("Resources")]),
         .target(name: "PlayerMarket", dependencies: ["GameCore", "Countries"]),
         .target(name: "ComputerPlayers", dependencies: ["GameCore", "Countries", "PlayerMarket", "Production", "Property"]),
+        .target(name: "Ventures", dependencies: ["GameCore", "Countries"]),
         .target(name: "Simulation", dependencies: ["GameCore", "Countries", "Employees", "Finance", "Businesses", "Investments", "Events", "SaveSystem"], resources: [.copy("Resources")]),
         .testTarget(
             name: "LedgerTests",
-            dependencies: ["GameCore", "Countries", "Employees", "Finance", "Businesses", "Investments", "Events", "SaveSystem", "Simulation", "OnlineLogic", "Property", "Production", "PlayerMarket", "ComputerPlayers"],
+            dependencies: ["GameCore", "Countries", "Employees", "Finance", "Businesses", "Investments", "Events", "SaveSystem", "Simulation", "OnlineLogic", "Property", "Production", "PlayerMarket", "ComputerPlayers", "Ventures"],
             resources: [.copy("Golden")]
         ),
     ]
