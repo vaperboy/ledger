@@ -48,7 +48,7 @@ extension GameState {
     }
 }
 
-extension GameEngine {
+public extension GameEngine {
     @discardableResult
     mutating func attachToBusiness(_ asset: AssetRef, companyID: Int) -> MarketActionResult {
         var result = MarketActionResult.done(listingID: nil)
