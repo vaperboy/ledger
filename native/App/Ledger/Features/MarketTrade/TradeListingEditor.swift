@@ -55,7 +55,7 @@ struct TradeListingEditor: View {
         case .business(let id):
             return s.businesses.first { $0.companyID == id }.map {
                 TradeEditorSpec(title: $0.name, detail: "\($0.buildingCount) buildings, \($0.machineCount) machines, \($0.staffCount) staff", band: $0.band, maxQuantity: 1, unitName: "", isRent: false, isBusiness: true, block: $0.block,
-                                loanNote: $0.loanCount > 0 ? "Loans of \(store.short($0.loanBalance)) stay with you." : nil)
+                                loanNote: $0.loanCount > 0 ? "Loans of \(store.priced($0.loanBalance)) stay with you." : nil)
             }
         }
     }
@@ -79,7 +79,7 @@ struct TradeListingEditor: View {
                 Text(spec.detail).mbText(.caption, color: MB.inkSoft)
             }
             VStack(alignment: .leading, spacing: MB.Space.s) {
-                Text("Market price \(store.short(spec.band.referencePrice)). You can ask \(store.short(range.lowerBound)) to \(store.short(range.upperBound)).").mbText(.caption, color: MB.inkSoft)
+                Text("Market price \(store.priced(spec.band.referencePrice)). You can ask \(store.priced(range.lowerBound)) to \(store.priced(range.upperBound)).").mbText(.caption, color: MB.inkSoft)
                     .fixedSize(horizontal: false, vertical: true)
                 TradeBand(band: spec.band, price: each)
                 MBSlider(value: Binding(get: { each }, set: { (v: Double) in price = min(max((v * 100).rounded() / 100, range.lowerBound), range.upperBound) }), range: range,
@@ -104,7 +104,7 @@ struct TradeListingEditor: View {
             if let reason { Text(reason).mbText(.caption, color: MB.caution).fixedSize(horizontal: false, vertical: true).accessibilityIdentifier("trade-why-not") }
         }
         .mbSheetFooter {
-            Button(spec.isRent ? "List for \(store.short(each)) a month" : "List for \(store.short(total))") { submit(spec, each: each, count: count) }
+            Button(spec.isRent ? "List for \(store.priced(each)) a month" : "List for \(store.priced(total))") { submit(spec, each: each, count: count) }
                 .buttonStyle(MBPrimaryButtonStyle(size: .regular))
                 .disabled(spec.block != nil)
                 .accessibilityIdentifier("trade-list")
@@ -126,14 +126,14 @@ struct TradeListingEditor: View {
 
     private func figures(spec: TradeEditorSpec, each: Double, count: Int, total: Double, fee: Double) -> some View {
         VStack(spacing: MB.Space.s) {
-            if spec.maxQuantity > 1 { TradeFigure(label: "Price each", value: store.short(each)) }
-            TradeFigure(label: spec.isRent ? "Rent a month" : "Buyer pays", value: store.short(total))
+            if spec.maxQuantity > 1 { TradeFigure(label: "Price each", value: store.priced(each)) }
+            TradeFigure(label: spec.isRent ? "Rent a month" : "Buyer pays", value: store.priced(total))
             if spec.isRent {
                 TradeFigure(label: "Fee", value: "None on rent")
             } else {
-                TradeFigure(label: "Sales fee \(Int((store.engine?.marketFeeRate ?? 0) * 100)) percent", value: "\u{2212}" + store.short(fee))
+                TradeFigure(label: "Sales fee \(Int((store.engine?.marketFeeRate ?? 0) * 100)) percent", value: "\u{2212}" + store.priced(fee))
             }
-            TradeFigure(label: spec.isRent ? "You get each month" : "You get", value: store.short(total - fee), tint: MB.gain)
+            TradeFigure(label: spec.isRent ? "You get each month" : "You get", value: store.priced(total - fee), tint: MB.gain)
             Text("The listing stays up for \(store.engine?.marketListingDays ?? 28) days. Renew it or withdraw it from My listings.").mbText(.caption, color: MB.inkSoft)
                 .fixedSize(horizontal: false, vertical: true)
         }

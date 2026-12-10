@@ -10,9 +10,9 @@ struct TradeListingCard: View {
 
     private var priceLine: String {
         switch row.kind {
-        case .goods: return store.short(row.unitPrice) + (row.unitName.isEmpty ? "" : " per " + row.unitName)
-        case .buildingForRent: return store.short(row.unitPrice) + " a month"
-        default: return store.short(row.unitPrice)
+        case .goods: return store.priced(row.unitPrice) + (row.unitName.isEmpty ? "" : " per " + row.unitName)
+        case .buildingForRent: return store.priced(row.unitPrice) + " a month"
+        default: return store.priced(row.unitPrice)
         }
     }
 
@@ -27,7 +27,7 @@ struct TradeListingCard: View {
 
     private var deliveryLine: String {
         guard row.kind == .goods || row.kind == .equipmentOrVehicle else { return "" }
-        let ship: String = row.shippingPerUnit > 0 ? " \u{00B7} shipping from " + store.short(row.shippingPerUnit) : ""
+        let ship: String = row.shippingPerUnit > 0 ? " \u{00B7} shipping from " + store.priced(row.shippingPerUnit) : ""
         return TradeWords.arrival(days: row.deliveryDays) + ship
     }
 

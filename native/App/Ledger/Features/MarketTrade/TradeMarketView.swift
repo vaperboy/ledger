@@ -41,7 +41,7 @@ struct TradeMarketView: View {
 
     private var controls: some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
-            MBHScroll {
+            WrapRow(spacing: MB.Space.s) {
                 ForEach(TradeTab.allCases, id: \.self) { (t: TradeTab) in
                     MBChip(title: t.rawValue, isSelected: t == tab) { tab = t }
                         .accessibilityIdentifier("trade-tab-" + t.slug)

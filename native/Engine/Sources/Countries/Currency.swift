@@ -95,6 +95,14 @@ public struct Currency: Sendable {
         return place(shortBody(abs(x)), negative: jsRound(x) < 0 && abs(x) >= 0.5, sign: signed && jsRound(x) > 0 ? "+" : "")
     }
 
+    public func priced(_ n: Double, signed: Bool = false) -> String {
+        let x = (n.isFinite ? n : 0) / rate
+        guard abs(x) < 100 else { return short(n, signed: signed) }
+        let fixed = numbers.number(abs(x), decimals: 2)
+        let isZero = (Double(String(format: "%.2f", abs(x))) ?? 0) == 0
+        return place(fixed, negative: x < 0 && !isZero, sign: signed && x > 0 && !isZero ? "+" : "")
+    }
+
     private func shortBody(_ a: Double) -> String {
         if a >= 1e9 { return numbers.trimmed(a / 1e9, 2) + "bn" }
         if a >= 1e6 { return numbers.trimmed(a / 1e6, a >= 1e7 ? 1 : 2) + "M" }

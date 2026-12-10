@@ -67,11 +67,11 @@ struct TradeBuySheet: View {
 
     private func figures(row: MarketListingRow, quote: MarketBuyQuote) -> some View {
         VStack(spacing: MB.Space.s) {
-            TradeFigure(label: row.kind == .buildingForRent ? "Rent a month" : (row.kind == .goods ? "Price each" : "Price"), value: store.short(row.unitPrice))
-            if row.kind == .goods { TradeFigure(label: "Goods", value: store.short(quote.goodsPrice)) }
-            if quote.shipping > 0 { TradeFigure(label: "Shipping", value: store.short(quote.shipping)) }
+            TradeFigure(label: row.kind == .buildingForRent ? "Rent a month" : (row.kind == .goods ? "Price each" : "Price"), value: store.priced(row.unitPrice))
+            if row.kind == .goods { TradeFigure(label: "Goods", value: store.priced(quote.goodsPrice)) }
+            if quote.shipping > 0 { TradeFigure(label: "Shipping", value: store.priced(quote.shipping)) }
             if row.kind == .goods || row.kind == .equipmentOrVehicle { TradeFigure(label: "Delivery", value: TradeWords.arrival(days: quote.deliveryDays)) }
-            TradeFigure(label: quote.isRent ? "First month, paid now" : "You pay", value: store.short(quote.total), tint: quote.refusal == nil ? MB.inkBright : MB.caution)
+            TradeFigure(label: quote.isRent ? "First month, paid now" : "You pay", value: store.priced(quote.total), tint: quote.refusal == nil ? MB.inkBright : MB.caution)
         }
     }
 
@@ -86,9 +86,9 @@ struct TradeBuySheet: View {
 
     private func buttonTitle(_ row: MarketListingRow, _ quote: MarketBuyQuote) -> String {
         switch row.kind {
-        case .buildingForRent: return "Rent for \(store.short(quote.total)) a month"
-        case .wholeBusiness: return "Buy the business for \(store.short(quote.total))"
-        default: return "Buy for \(store.short(quote.total))"
+        case .buildingForRent: return "Rent for \(store.priced(quote.total)) a month"
+        case .wholeBusiness: return "Buy the business for \(store.priced(quote.total))"
+        default: return "Buy for \(store.priced(quote.total))"
         }
     }
 
@@ -169,7 +169,7 @@ struct TradeMovesList: View {
             group("Machines and vehicles", moves.machines)
             if moves.staffCount > 0 { TradeFigure(label: "Staff", value: "\(moves.staffCount)") }
             if moves.loanCount > 0 {
-                Text("Loans of \(store.short(moves.loanBalance)) stay with the seller.").mbText(.caption, color: MB.inkSoft)
+                Text("Loans of \(store.priced(moves.loanBalance)) stay with the seller.").mbText(.caption, color: MB.inkSoft)
             } else {
                 Text("No loans are tied to it.").mbText(.caption, color: MB.inkSoft)
             }

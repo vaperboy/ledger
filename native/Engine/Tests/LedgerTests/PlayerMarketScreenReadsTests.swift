@@ -118,6 +118,15 @@ final class PlayerMarketScreenReadsTests: XCTestCase {
         XCTAssertNil(e.marketListingRow(-1))
     }
 
+    func testSmallPricesKeepTheirPence() throws {
+        let e = try MarketTestSupport.engine(country: "UK")
+        let currency = e.homeCurrency
+        XCTAssertEqual(currency.priced(0.6 * currency.rate), "\u{00A3}0.60")
+        XCTAssertEqual(currency.priced(12.345 * currency.rate), "\u{00A3}12.35")
+        XCTAssertEqual(currency.priced(1234 * currency.rate), currency.short(1234 * currency.rate))
+        XCTAssertEqual(currency.priced(0), "\u{00A3}0.00")
+    }
+
     func testCountryChoicesAreNamed() throws {
         let e = try MarketTestSupport.engine()
         XCTAssertTrue(e.marketCountryChoices.contains { $0.code == "NO" && !$0.name.isEmpty })

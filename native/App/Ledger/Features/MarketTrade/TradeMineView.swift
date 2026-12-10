@@ -44,7 +44,7 @@ struct TradeMineView: View {
                     Text(TradeWords.title(of: row.kind) + (row.kind == .goods ? " \u{00B7} " + TradeWords.quantity(row.quantity, unit: row.unitName) : "")).mbText(.caption, color: MB.inkSoft)
                 }
                 Spacer(minLength: MB.Space.s)
-                Text(row.kind == .buildingForRent ? store.short(row.unitPrice) + " a month" : store.short(row.unitPrice) + (row.kind == .goods ? " each" : "")).mbText(.rowFigure, color: MB.inkBright)
+                Text(row.kind == .buildingForRent ? store.priced(row.unitPrice) + " a month" : store.priced(row.unitPrice) + (row.kind == .goods ? " each" : "")).mbText(.rowFigure, color: MB.inkBright)
             }
             TradeBand(band: row.band, price: row.unitPrice)
             Text(TradeWords.daysLeft(row.daysLeft)).mbText(.caption, color: row.daysLeft <= 5 ? MB.caution : MB.inkSoft)
@@ -76,7 +76,7 @@ struct TradeMineView: View {
         TradePanel(title: "Leases") {
             ForEach(rows) { (l: MarketLeaseRow) in
                 VStack(alignment: .leading, spacing: MB.Space.s) {
-                    TradeFigure(label: l.title, value: store.short(l.monthlyRent) + " a month")
+                    TradeFigure(label: l.title, value: store.priced(l.monthlyRent) + " a month")
                     Text((l.iAmTenant ? "You rent from " : "You let to ") + l.counterpartName + ". " + leaseState(l)).mbText(.caption, color: l.missedPayments > 0 ? MB.caution : MB.inkSoft)
                         .fixedSize(horizontal: false, vertical: true)
                     if !l.noticeGiven {

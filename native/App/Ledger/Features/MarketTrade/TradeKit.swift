@@ -5,7 +5,7 @@ import Simulation
 
 enum TradeTab: String, CaseIterable, Hashable {
     case goods = "Goods"
-    case machines = "Machines and vehicles"
+    case machines = "Machines & vehicles"
     case buildings = "Buildings"
     case plots = "Plots"
     case businesses = "Businesses"
@@ -85,7 +85,7 @@ enum TradeWords {
 
     static func months(_ n: Int) -> String { n == 1 ? "1 month" : "\(n) months" }
 
-    static func quantity(_ n: Int, unit: String) -> String { unit.isEmpty ? "\(n)" : "\(n) \(unit)" }
+    static func quantity(_ n: Int, unit: String) -> String { unit.isEmpty ? n.formatted() : "\(n.formatted()) \(unit)" }
 
     static func title(of kind: ListingKind) -> String {
         switch kind {
@@ -137,12 +137,14 @@ struct TradeBand: View {
 
     var body: some View {
         MarketBandBar(low: band.lowestPrice, high: band.highestPrice, dayLow: band.referencePrice, dayHigh: band.referencePrice, close: min(max(price, band.lowestPrice), band.highestPrice),
-                      lowText: store.short(band.lowestPrice), highText: store.short(band.highestPrice),
-                      spoken: "Price \(store.short(price)). Market price \(store.short(band.referencePrice)), allowed from \(store.short(band.lowestPrice)) to \(store.short(band.highestPrice)).")
+                      lowText: store.priced(band.lowestPrice), highText: store.priced(band.highestPrice),
+                      spoken: "Price \(store.priced(price)). Market price \(store.priced(band.referencePrice)), allowed from \(store.priced(band.lowestPrice)) to \(store.priced(band.highestPrice)).")
     }
 }
 
 extension GameStore {
+    func priced(_ v: Double) -> String { engine?.homeCurrency.priced(v) ?? String(Int(saturating: v)) }
+
     @discardableResult
     func tradeAct(_ done: String, _ body: (inout GameEngine) -> MarketActionResult, then: (MarketActionResult) -> Void = { _ in }) -> String? {
         guard let result = act(body) else { return nil }

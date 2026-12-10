@@ -18,13 +18,16 @@ extension FeatureToursTests {
             return health("trade goods")
         }
         step("market: Goods shows offers with a seller and a price band") {
-            guard openTrade(), tapID("trade-tab-goods", wait: 2) else { return .skip("no Trade page") }
+            guard openTrade() else { return .skip("no Trade page: \(signature().text)") }
+            guard tapID("trade-tab-goods", wait: 3) else { return .skip("no Goods tab: \(signature().text)") }
             guard find(wait: 6, { (h: Hit) -> Bool in h.id.hasPrefix("trade-listing-") }) != nil else { return .fail("no goods offer in the home country: \(signature().text)") }
             snap("market-goods")
             return .pass()
         }
         step("market: buying goods asks for a quantity, shows shipping and delivery, and confirms") {
-            guard openTrade(), tapID("trade-tab-goods", wait: 2), tapPrefix("trade-listing-", wait: 6) else { return .skip("no goods offer") }
+            guard openTrade() else { return .skip("no Trade page: \(signature().text)") }
+            guard tapID("trade-tab-goods", wait: 3) else { return .skip("no Goods tab: \(signature().text)") }
+            guard tapPrefix("trade-listing-", wait: 6) else { return .skip("no goods offer to tap: \(signature().text)") }
             guard has("trade-buy", wait: 4) else { return .fail("the offer sheet has no Buy button: \(signature().text)") }
             snap("market-buy-sheet")
             guard tapEnabled("trade-buy", wait: 3) else {
@@ -37,7 +40,8 @@ extension FeatureToursTests {
             return tapID("trade-done", wait: 3) ? .pass() : .fail("no Done on the confirmation")
         }
         step("market: a machine of yours can be listed inside the price band") {
-            guard openTrade(), tapID("trade-tab-machines", wait: 2) else { return .skip("no Trade page") }
+            guard openTrade() else { return .skip("no Trade page: \(signature().text)") }
+            guard tapID("trade-tab-machines", wait: 3) else { return .skip("no Machines tab: \(signature().text)") }
             guard find(wait: 4, { (h: Hit) -> Bool in h.id.hasPrefix("trade-machine-sell-") }) != nil else { return .skip("no machine of yours in this game") }
             snap("market-machines")
             guard tapPrefix("trade-machine-sell-", wait: 3), has("trade-list", wait: 4) else { return .fail("no listing editor: \(signature().text)") }
@@ -48,7 +52,8 @@ extension FeatureToursTests {
             return .pass()
         }
         step("market: My listings shows the listing with Renew and Withdraw") {
-            guard openTrade(), tapID("trade-tab-mine", wait: 2) else { return .skip("no Trade page") }
+            guard openTrade() else { return .skip("no Trade page: \(signature().text)") }
+            guard tapID("trade-tab-mine", wait: 3) else { return .skip("no My listings tab: \(signature().text)") }
             guard find(wait: 5, { (h: Hit) -> Bool in h.id.hasPrefix("trade-mine-listing-") }) != nil else { return .skip("nothing listed in this run") }
             guard find(wait: 2, { (h: Hit) -> Bool in h.id.hasPrefix("trade-renew-") }) != nil, find(wait: 1, { (h: Hit) -> Bool in h.id.hasPrefix("trade-withdraw-") }) != nil else { return .fail("no Renew or Withdraw") }
             snap("market-mine")
