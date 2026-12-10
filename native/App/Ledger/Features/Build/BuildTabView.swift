@@ -27,25 +27,32 @@ struct BuildTabView: View {
     }
 }
 
+enum BuildRootSheet: String, Identifiable {
+    case buyPlot, crew
+
+    var id: String { rawValue }
+    var title: String { self == .buyPlot ? "Buy a plot" : "Builder crew" }
+}
+
 struct BuildRootScreen: View {
     @Environment(GameStore.self) private var store
-    @State private var buyingPlot = false
-    @State private var showingCrew = false
+    @State private var sheet: BuildRootSheet?
 
     var body: some View {
         let summary: BuildRootSummary? = store.summary("build.root", BuildRootSummary.make)
         MBScroll {
             if let overview = summary?.overview {
                 if overview.isEmpty {
-                    BuildEmptyState(buy: { buyingPlot = true })
+                    BuildEmptyState(buy: { sheet = .buyPlot })
                 } else {
-                    BuildPortfolio(overview: overview, buy: { buyingPlot = true }, crew: { showingCrew = true })
+                    BuildPortfolio(overview: overview, buy: { sheet = .buyPlot }, crew: { sheet = .crew })
                 }
             }
         }
         .mbScreen(title: "Build", showsBack: false)
-        .mbSheet(isPresented: $buyingPlot, title: "Buy a plot", detent: .full) { BuyPlotSheet() }
-        .mbSheet(isPresented: $showingCrew, title: "Builder crew", detent: .full) { BuilderCrewSheet() }
+        .mbSheet(item: $sheet, title: { (s: BuildRootSheet) -> String in s.title }, detent: .full) { (s: BuildRootSheet) in
+            if s == .buyPlot { BuyPlotSheet() } else { BuilderCrewSheet() }
+        }
     }
 }
 

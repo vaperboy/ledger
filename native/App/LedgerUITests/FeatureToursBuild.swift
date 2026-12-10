@@ -15,7 +15,7 @@ extension FeatureToursTests {
         }
         step("build: Buy a plot lists the districts and buys the plot with a hold") {
             guard openBuildTab(), tapID("build-buy-plot", wait: 4), popupUp(3) else { return .fail("the plot sheet did not open") }
-            guard find(wait: 3, { (h: Hit) -> Bool in h.id == "plot-district-Outskirts" }) != nil else { closePopup(); return .fail("no districts in the plot sheet") }
+            guard find(wait: 3, { (h: Hit) -> Bool in h.id == "plot-district-Outskirts" }) != nil else { return .fail("no districts in the plot sheet: " + signature().text) }
             _ = tapID("plot-district-Outskirts")
             closePopup(prefer: ["confirm-go"])
             guard find(wait: 8, { (h: Hit) -> Bool in h.id == "plot-build" }) != nil else { return .fail("the plot page did not open after buying: " + signature().text) }
