@@ -1,7 +1,7 @@
 import GameCore
 
 public enum ListingActions {
-    public static func list(state: MarketState, request: ListingRequest, today: Int, basePrice: Double) -> Result<MarketOutcome, MarketError> {
+    public static func add(to state: inout MarketState, request: ListingRequest, today: Int, basePrice: Double) -> Result<Int, MarketError> {
         if let problem = ListingValidation.problem(in: request) { return .failure(.invalidListing(problem)) }
         let candidate = Listing(
             id: state.nextListingID,
@@ -22,10 +22,17 @@ public enum ListingActions {
         if let failure = leaseConflict(state: state, listing: candidate) { return .failure(failure) }
         let reference = state.bandReference(for: candidate, basePrice: basePrice)
         guard PriceBand.contains(candidate.unitPrice, reference: reference) else { return .failure(.priceOutsideBand(reference: reference)) }
+        state.listings.append(candidate)
+        state.nextListingID += 1
+        return .success(candidate.id)
+    }
+
+    public static func list(state: MarketState, request: ListingRequest, today: Int, basePrice: Double) -> Result<MarketOutcome, MarketError> {
         var next = state
-        next.listings.append(candidate)
-        next.nextListingID += 1
-        return .success(MarketOutcome(state: next, listingID: candidate.id))
+        switch add(to: &next, request: request, today: today, basePrice: basePrice) {
+        case .failure(let error): return .failure(error)
+        case .success(let id): return .success(MarketOutcome(state: next, listingID: id))
+        }
     }
 
     public static func renew(state: MarketState, listingID: Int, by party: OwnerRef, today: Int) -> Result<MarketOutcome, MarketError> {

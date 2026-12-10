@@ -10,7 +10,7 @@ extension GameState {
         let code = profile.homeCountryCode
         switch planned.action {
         case .listGoods(let good, let quantity, let price):
-            return marketList(ListingRequest(seller: owner, kind: .goods, countryCode: code, good: good, quantity: quantity, unitPrice: price), world: &world, catalog: catalog).isSuccess
+            return marketList(ListingRequest(seller: owner, kind: .goods, countryCode: code, good: good, quantity: quantity, unitPrice: price), world: &world, catalog: catalog, countsListedGoods: false).isSuccess
         case .listEquipment(let asset, let price):
             return marketList(ListingRequest(seller: owner, kind: .equipmentOrVehicle, countryCode: code, assets: [asset], unitPrice: price), world: &world, catalog: catalog).isSuccess
         case .listBuildingForRent(let asset, let rent, let term):

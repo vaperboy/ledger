@@ -15,11 +15,15 @@ extension GameState {
         nextID = max(nextID, market.nextLeaseID - 1)
     }
 
-    private func validateListing(_ request: ListingRequest, world: MarketWorld, today: Int) -> MarketError? {
+    private func validateListing(_ request: ListingRequest, world: MarketWorld, today: Int, countsListedGoods: Bool) -> MarketError? {
         let seller = request.seller
         let isFiller = seller == MarketFiller.owner
         if request.kind == .goods, let good = request.good, !isFiller {
-            let listed = world.market.listings.filter { $0.seller == seller && $0.kind == .goods && $0.good == good && $0.countryCode == request.countryCode && $0.isLive(on: today) }.reduce(0) { $0 + $1.quantity }
+            var listed = 0
+            let listings = world.market.listings
+            if countsListedGoods { for index in listings.indices where listings[index].seller == seller && listings[index].good == good && listings[index].kind == .goods && listings[index].countryCode == request.countryCode && listings[index].isLive(on: today) {
+                listed += listings[index].quantity
+            } }
             if marketStock(of: seller, good: good, countryCode: request.countryCode) - listed < request.quantity { return .notEnoughStock }
         }
         for ref in request.assets + (request.bundle?.movingAssets ?? []) {
@@ -31,10 +35,10 @@ extension GameState {
         return nil
     }
 
-    mutating func marketList(_ request: ListingRequest, world: inout MarketWorld, catalog: MarketCatalog, soldCompanyID: Int? = nil) -> Result<Int, MarketError> {
+    mutating func marketList(_ request: ListingRequest, world: inout MarketWorld, catalog: MarketCatalog, soldCompanyID: Int? = nil, countsListedGoods: Bool = true) -> Result<Int, MarketError> {
         let today = marketToday
         var request = request
-        if let problem = validateListing(request, world: world, today: today) { return .failure(problem) }
+        if let problem = validateListing(request, world: world, today: today, countsListedGoods: countsListedGoods) { return .failure(problem) }
         if request.kind == .equipmentOrVehicle {
             guard let ref = request.assets.first, tagMachineModel(ref) != nil else { return .failure(.unknownModel) }
             request.good = tagMachineModel(ref)
@@ -43,16 +47,15 @@ extension GameState {
         guard let base = marketBasePrice(kind: request.kind, good: request.good, assets: request.assets, bundle: request.bundle, countryCode: request.countryCode, catalog: catalog) else {
             return .failure(request.kind == .equipmentOrVehicle ? .unknownModel : .noValue)
         }
-        var market = marketState(world)
-        switch ListingActions.list(state: market, request: request, today: today, basePrice: base) {
+        world.market.leases = leases
+        world.market.nextLeaseID = max(world.market.nextLeaseID, nextID + 1)
+        defer { world.market.leases = [] }
+        switch ListingActions.add(to: &world.market, request: request, today: today, basePrice: base) {
         case .failure(let error):
             return .failure(error)
-        case .success(let outcome):
-            market = outcome.state
-            claimLeaseIDs(market)
-            let id = outcome.listingID ?? 0
+        case .success(let id):
+            claimLeaseIDs(world.market)
             if let soldCompanyID { world.businessListings[id] = soldCompanyID }
-            applyMarketOutcome(outcome, world: &world)
             return .success(id)
         }
     }

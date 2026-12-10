@@ -23,7 +23,8 @@ enum PlayerMarketWeek {
     }
 
     static func arrive(_ state: inout GameState) {
-        guard var world = state.rest[StateKey.playerMarket]?.decoded(as: MarketWorld.self), !world.deliveries.isEmpty else { return }
+        guard case .number(let next)? = state.rest[StateKey.playerMarketNextDelivery], Int(next) <= state.marketToday else { return }
+        var world = state.marketWorld
         let before = world.deliveries.count
         state.arriveMarketDeliveries(world: &world)
         if world.deliveries.count != before { state.marketWorld = world }
