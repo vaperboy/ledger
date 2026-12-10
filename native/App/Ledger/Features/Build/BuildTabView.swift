@@ -75,6 +75,7 @@ struct BuildEmptyState: View {
         .frame(maxWidth: .infinity)
         .padding(MB.Space.l)
         .mbGlassPanel(radius: MB.Radius.card)
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("build-empty")
     }
 }

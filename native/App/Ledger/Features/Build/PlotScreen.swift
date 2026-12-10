@@ -124,6 +124,7 @@ struct StartBuildSheet: View {
                 .fixedSize(horizontal: false, vertical: true)
         }
         .mbCard()
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("build-quote")
     }
 

@@ -85,6 +85,7 @@ struct BuildingScreen: View {
             BuildFigureLine(label: "Room for", value: "\(building.units) \(building.unitLabel)")
         }
         .mbCard()
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("building-overview")
     }
 
