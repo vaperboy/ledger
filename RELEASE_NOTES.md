@@ -15,3 +15,6 @@
 - A chain is now one business with several locations. Open a new location by taking another building; staff can be placed per location.
 - New Build tab (replaces Companies): buy plots, build houses, apartments, hotels, factories, farms and more yourself or with a project manager, upgrade, rent to the town, insure, and run factory and farm production. Your businesses are listed on Home.
 - The world now has computer players who sell goods, machines and vehicles, and rent out buildings, from day one. What you sell on the market is taxed like other profit.
+- Home shows your account, net worth, this month's profit, a warning if you're overdrawn, and each business's sales and estimated profit.
+- The Bank has a Tax tab and shows how much it will lend you, secured and unsecured.
+- Business pages show Results (sales and estimated profit) instead of money of their own.

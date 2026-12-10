@@ -59,3 +59,4 @@
 - The world of 46 computer players runs from the first day of every game. Engine tests start without them unless they test the market, to keep test runs fast.
 - Market sales, fees, shipping and rent go into your books and are taxed.
 - Open item for balancing (stage 10): the hiring payback test only passes for one fixed id seed; it needs to average over several games instead.
+- To clean up: the engine reads financeBook and financeOverview have no screen any more and should be deleted.
