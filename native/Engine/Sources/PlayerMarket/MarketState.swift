@@ -11,7 +11,19 @@ public struct MarketState: Equatable, Codable, Sendable {
 
     public init() {}
 
-    public func listing(_ id: Int) -> Listing? { listings.first { $0.id == id } }
+    public func listingIndex(_ id: Int) -> Int? {
+        var low = 0
+        var high = listings.count - 1
+        while low <= high {
+            let mid = (low + high) / 2
+            let found = listings[mid].id
+            if found == id { return mid }
+            if found < id { low = mid + 1 } else { high = mid - 1 }
+        }
+        return nil
+    }
+
+    public func listing(_ id: Int) -> Listing? { listingIndex(id).map { listings[$0] } }
 
     public func lease(_ id: Int) -> Lease? { leases.first { $0.id == id } }
 
@@ -41,7 +53,7 @@ public struct MarketState: Equatable, Codable, Sendable {
 
     func replacing(_ listing: Listing) -> MarketState {
         var next = self
-        if let index = next.listings.firstIndex(where: { $0.id == listing.id }) {
+        if let index = next.listingIndex(listing.id) {
             next.listings[index] = listing
         }
         return next
@@ -49,7 +61,7 @@ public struct MarketState: Equatable, Codable, Sendable {
 
     func removingListing(_ id: Int) -> MarketState {
         var next = self
-        next.listings.removeAll { $0.id == id }
+        if let index = next.listingIndex(id) { next.listings.remove(at: index) }
         return next
     }
 

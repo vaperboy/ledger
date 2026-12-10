@@ -35,6 +35,14 @@ public enum ListingActions {
         }
     }
 
+    public static func renewInPlace(_ state: inout MarketState, listingID: Int, by party: OwnerRef, today: Int) -> MarketError? {
+        guard let index = state.listingIndex(listingID) else { return .listingNotFound }
+        guard state.listings[index].seller == party else { return .notTheSeller }
+        guard today < state.listings[index].expiresOnDay else { return .listingExpired }
+        state.listings[index].expiresOnDay = today + MarketCalendar.listingDurationDays
+        return nil
+    }
+
     public static func renew(state: MarketState, listingID: Int, by party: OwnerRef, today: Int) -> Result<MarketOutcome, MarketError> {
         guard var listing = state.listing(listingID) else { return .failure(.listingNotFound) }
         guard listing.seller == party else { return .failure(.notTheSeller) }
@@ -49,13 +57,20 @@ public enum ListingActions {
         return .success(MarketOutcome(state: state.removingListing(listingID), listingID: listingID))
     }
 
+    public static func withdrawInPlace(_ state: inout MarketState, listingID: Int, by party: OwnerRef) -> MarketError? {
+        guard let index = state.listingIndex(listingID) else { return .listingNotFound }
+        guard state.listings[index].seller == party else { return .notTheSeller }
+        state.listings.remove(at: index)
+        return nil
+    }
+
     public static func expire(state: MarketState, today: Int) -> MarketOutcome {
         var next = state
         var effects: [MarketEffect] = []
         for listing in state.listings where today >= listing.expiresOnDay {
-            next = next.removingListing(listing.id)
             effects.append(.notice(MarketNotice(recipient: listing.seller, kind: .listingExpired, listingID: listing.id, leaseID: nil)))
         }
+        next.listings.removeAll { today >= $0.expiresOnDay }
         return MarketOutcome(state: next, effects: effects)
     }
 

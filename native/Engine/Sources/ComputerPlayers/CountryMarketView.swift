@@ -18,7 +18,9 @@ public struct GoodMarketInfo: Equatable, Sendable {
 public struct CountryMarketView: Equatable, Sendable {
     public var countryCode: String
     public var today: Int
-    public var listings: [Listing]
+    public var listings: [Listing] { didSet { rebuildLiveListings() } }
+    public private(set) var liveListings: [Listing] = []
+    private var liveGoodListings: [GoodID: [Listing]] = [:]
     public var goods: [GoodID: GoodMarketInfo]
     public var kindReferencePrices: [ListingKind: Double]
     public var listingReferences: [Int: Double]
@@ -32,10 +34,15 @@ public struct CountryMarketView: Equatable, Sendable {
         self.kindReferencePrices = kindReferencePrices
         self.listingReferences = listingReferences
         self.assetReferences = assetReferences
+        rebuildLiveListings()
     }
 
-    public var liveListings: [Listing] {
-        listings.filter { $0.countryCode == countryCode && $0.isLive(on: today) }
+    private mutating func rebuildLiveListings() {
+        liveListings = listings.filter { $0.countryCode == countryCode && $0.isLive(on: today) }
+        liveGoodListings = [:]
+        for listing in liveListings where listing.kind == .goods {
+            if let good = listing.good { liveGoodListings[good, default: []].append(listing) }
+        }
     }
 
     public var sortedGoods: [GoodMarketInfo] {
@@ -43,8 +50,7 @@ public struct CountryMarketView: Equatable, Sendable {
     }
 
     public var missingEssentialGoods: [GoodID] {
-        let offered = Set(liveListings.filter { $0.kind == .goods }.compactMap(\.good))
-        return sortedGoods.filter { $0.isEssential && !offered.contains($0.good) }.map(\.good)
+        sortedGoods.filter { $0.isEssential && liveGoodListings[$0.good] == nil }.map(\.good)
     }
 
     public func reference(forAsset asset: AssetRef, kind: ListingKind) -> Double? {
@@ -58,10 +64,7 @@ public struct CountryMarketView: Equatable, Sendable {
     }
 
     public func lowestRivalPrice(for good: GoodID, excluding owner: OwnerRef) -> Double? {
-        liveListings
-            .filter { $0.kind == .goods && $0.good == good && $0.seller != owner }
-            .map(\.unitPrice)
-            .min()
+        (liveGoodListings[good] ?? []).filter { $0.seller != owner }.map(\.unitPrice).min()
     }
 }
 

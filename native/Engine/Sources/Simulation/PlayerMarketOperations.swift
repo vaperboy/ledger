@@ -78,20 +78,14 @@ extension GameState {
     }
 
     mutating func marketRenew(listingID: Int, by party: OwnerRef, world: inout MarketWorld) -> Result<Void, MarketError> {
-        switch ListingActions.renew(state: marketState(world), listingID: listingID, by: party, today: marketToday) {
-        case .failure(let error): return .failure(error)
-        case .success(let outcome): applyMarketOutcome(outcome, world: &world); return .success(())
-        }
+        if let error = ListingActions.renewInPlace(&world.market, listingID: listingID, by: party, today: marketToday) { return .failure(error) }
+        return .success(())
     }
 
     mutating func marketWithdraw(listingID: Int, by party: OwnerRef, world: inout MarketWorld) -> Result<Void, MarketError> {
-        switch ListingActions.withdraw(state: marketState(world), listingID: listingID, by: party) {
-        case .failure(let error): return .failure(error)
-        case .success(let outcome):
-            world.businessListings[listingID] = nil
-            applyMarketOutcome(outcome, world: &world)
-            return .success(())
-        }
+        if let error = ListingActions.withdrawInPlace(&world.market, listingID: listingID, by: party) { return .failure(error) }
+        world.businessListings[listingID] = nil
+        return .success(())
     }
 
     func buyerLogistics(_ buyer: OwnerRef, countryCode: String, catalog: MarketCatalog) -> BuyerLogistics {

@@ -33,6 +33,21 @@ extension GameState {
                 break
             }
         }
+        var listedUnits: [GoodID: Int] = [:]
+        let today = marketToday
+        let listings = world.market.listings
+        for index in listings.indices where listings[index].seller == owner && listings[index].kind == .goods && listings[index].countryCode == code && listings[index].isLive(on: today) {
+            if let good = listings[index].good { listedUnits[good, default: 0] += listings[index].quantity }
+        }
+        if !listedUnits.isEmpty {
+            lots = lots.compactMap { lot in
+                let listed = listedUnits[lot.good] ?? 0
+                guard listed > 0 else { return lot }
+                let taken = min(listed, lot.quantity)
+                listedUnits[lot.good] = listed - taken
+                return lot.quantity > taken ? StockLot(good: lot.good, quantity: lot.quantity - taken, unitCost: lot.unitCost) : nil
+            }
+        }
         let myLeases = leases.filter { $0.landlord == owner && $0.tenant != playerOwner }
         let result = ComputerPlayerHoldings(cash: marketCash(of: owner, world: world), stockLots: lots, equipment: equipment, buildings: buildings, leases: myLeases,
                                             incoming: marketGoodsInTransit(to: owner, world: world))
