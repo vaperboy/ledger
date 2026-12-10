@@ -38,10 +38,10 @@ struct CompanyHeaderBand: View, Equatable {
         .padding(.horizontal, MB.Space.m)
         .padding(.vertical, MB.Space.s)
         .frame(maxWidth: .infinity, minHeight: 64, alignment: .leading)
-        .background { Color.clear.overlay { picture }.allowsHitTesting(false) }
+        .background { Color.clear.overlay { picture }.allowsHitTesting(false).accessibilityHidden(true) }
         .clipShape(shape)
         .contentShape(shape)
-        .overlay(shape.strokeBorder(MB.cardHair, lineWidth: MB.Stroke.hair))
+        .overlay(shape.strokeBorder(MB.cardHair, lineWidth: MB.Stroke.hair).accessibilityHidden(true))
         .animation(MBMotion.fade, value: header.statusText)
         .animation(MBMotion.dim, value: header.lightsOff)
     }
