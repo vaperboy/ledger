@@ -1,6 +1,7 @@
 import Foundation
 import GameCore
 import Businesses
+import Production
 import PlayerMarket
 
 public struct MarketListingRow: Equatable, Sendable, Identifiable {
@@ -19,6 +20,12 @@ public struct MarketListingRow: Equatable, Sendable, Identifiable {
     public var daysLeft: Int
     public var leaseTermMonths: Int?
     public var ageYears: Int
+    public var good: GoodID?
+    public var unitName: String
+    public var assets: [AssetRef]
+    public var deliveryDays: Int
+    public var shippingPerUnit: Double
+    public var businessCompanyID: Int?
 }
 
 public struct MarketReferenceBand: Equatable, Sendable {
@@ -33,9 +40,10 @@ public extension GameEngine {
         let catalog = MarketCatalog(state: state, data: data)
         let world = state.marketWorld
         let today = state.marketToday
+        let logistics = state.buyerLogistics(state.playerOwner, countryCode: state.homeCountryCode, catalog: catalog)
         return world.market.listings
             .filter { $0.kind == kind && $0.isLive(on: today) && (countryCode == nil || $0.countryCode == countryCode) }
-            .compactMap { state.marketRow($0, world: world, catalog: catalog) }
+            .compactMap { state.marketRow($0, world: world, catalog: catalog, logistics: logistics) }
             .sorted { ($0.unitPrice, $0.id) < ($1.unitPrice, $1.id) }
     }
 
@@ -43,9 +51,10 @@ public extension GameEngine {
         let catalog = MarketCatalog(state: state, data: data)
         let world = state.marketWorld
         let today = state.marketToday
+        let logistics = state.buyerLogistics(state.playerOwner, countryCode: state.homeCountryCode, catalog: catalog)
         return world.market.listings
             .filter { $0.seller == state.playerOwner && $0.isLive(on: today) }
-            .compactMap { state.marketRow($0, world: world, catalog: catalog) }
+            .compactMap { state.marketRow($0, world: world, catalog: catalog, logistics: logistics) }
             .sorted { $0.id < $1.id }
     }
 
@@ -88,29 +97,57 @@ extension GameState {
         return MarketReferenceBand(referencePrice: reference, lowestPrice: reference * PriceBand.lowerFactor, highestPrice: reference * PriceBand.upperFactor, fromTrades: recent >= ReferencePrice.minimumTrades)
     }
 
-    func marketRow(_ listing: Listing, world: MarketWorld, catalog: MarketCatalog) -> MarketListingRow? {
+    func marketRow(_ listing: Listing, world: MarketWorld, catalog: MarketCatalog, logistics: BuyerLogistics) -> MarketListingRow? {
         guard let base = marketBasePrice(of: listing, catalog: catalog) else { return nil }
         let reference = world.market.bandReference(for: listing, basePrice: base)
         let range = PriceBand.range(reference: reference)
+        let quote = DeliveryPlanner.quote(kind: listing.kind, units: 1, fromCountryCode: listing.countryCode, toCountryCode: homeCountryCode,
+                                          distance: catalog.regions.distance(from: listing.countryCode, to: homeCountryCode), logistics: logistics, tariff: catalog.tariff)
         return MarketListingRow(id: listing.id, kind: listing.kind, countryCode: listing.countryCode, title: marketTitle(listing, world: world, catalog: catalog), isMine: listing.seller == playerOwner,
                                 sellerName: marketSellerName(listing.seller, catalog: catalog), quantity: listing.quantity, unitPrice: listing.unitPrice, totalPrice: listing.totalPrice,
                                 referencePrice: reference, lowestPrice: range.lowerBound, highestPrice: range.upperBound, daysLeft: max(0, listing.expiresOnDay - marketToday),
-                                leaseTermMonths: listing.leaseTermMonths, ageYears: listing.ageYears)
+                                leaseTermMonths: listing.leaseTermMonths, ageYears: listing.ageYears,
+                                good: listing.good, unitName: listing.kind == .goods ? listing.good.flatMap { catalog.production.good($0) }.map { $0.unit.marketName } ?? "" : "",
+                                assets: listing.assets, deliveryDays: quote?.days ?? 0, shippingPerUnit: quote?.shippingCost ?? 0, businessCompanyID: world.businessListings[listing.id])
     }
 
-    private func marketTitle(_ listing: Listing, world: MarketWorld, catalog: MarketCatalog) -> String {
+    func marketTitle(_ listing: Listing, world: MarketWorld, catalog: MarketCatalog) -> String {
         switch listing.kind {
         case .goods: return listing.good.flatMap { catalog.production.good($0)?.name } ?? "Goods"
         case .equipmentOrVehicle: return listing.good.map { catalog.modelName($0.rawValue) } ?? "Machine"
         case .buildingForSale, .buildingForRent, .plot:
-            return listing.assets.first.flatMap { holdings.record($0)?.detail[BuildingDetail.title]?.string } ?? "Property"
+            return listing.assets.first.flatMap { holdings.record($0) }.map(marketPropertyTitle) ?? "Property"
         case .wholeBusiness:
             return world.businessListings[listing.id].flatMap { company($0)?.name } ?? "A business"
         }
     }
 
-    private func marketSellerName(_ owner: OwnerRef, catalog: MarketCatalog) -> String {
+    func marketSellerName(_ owner: OwnerRef, catalog: MarketCatalog) -> String {
         if owner == playerOwner { return player.name }
         return ComputerLandlords.displayName(owner, countries: catalog.data.countries)
+    }
+}
+
+
+extension GoodUnit {
+    var marketName: String {
+        switch self {
+        case .kilogram: return "kg"
+        case .tonne: return "t"
+        case .litre: return "l"
+        case .cubicMetre: return "m3"
+        case .metre: return "m"
+        case .piece: return "pcs"
+        case .buildUnit: return "units"
+        }
+    }
+}
+
+extension GameState {
+    func marketPropertyTitle(_ record: HoldingRecord) -> String {
+        if let title = record.detail[BuildingDetail.title]?.string, !title.isEmpty { return title }
+        if let building = building(record) { return "\(building.kind.rawValue.capitalized) in \(building.plot.district)" }
+        if let plot = plot(record) { return "Plot in \(plot.district)" }
+        return "Property"
     }
 }

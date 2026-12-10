@@ -1,0 +1,168 @@
+import SwiftUI
+import GameCore
+import PlayerMarket
+import Simulation
+
+struct TradeEditorSpec: Equatable {
+    var title: String
+    var detail: String
+    var band: MarketReferenceBand
+    var maxQuantity: Int
+    var unitName: String
+    var isRent: Bool
+    var isBusiness: Bool
+    var block: String?
+    var loanNote: String?
+}
+
+struct TradeListingEditor: View {
+    let target: TradeSellTarget
+    var listed: () -> Void
+    @Environment(GameStore.self) private var store
+    @Environment(\.popupClose) private var popupClose
+    @State private var price: Double?
+    @State private var quantity: Double?
+    @State private var term = 12
+    @State private var refusal: String?
+
+    private static let terms: [Int] = [6, 12, 24, 36]
+
+    var body: some View {
+        let summary = store.summary("trade.sell") { TradeSellSummary.make($0) }
+        if let summary, let spec = spec(summary) {
+            form(spec)
+        } else {
+            MBEmptyState.nothingFound(title: "That is no longer yours to sell.", actionTitle: "Close", action: { popupClose?() })
+        }
+    }
+
+    private func spec(_ s: TradeSellSummary) -> TradeEditorSpec? {
+        switch target {
+        case .good(let id):
+            return s.goods.first { $0.id == id }.map {
+                TradeEditorSpec(title: $0.name, detail: "\(TradeWords.quantity($0.quantity, unit: $0.unitName)) in stock in \(store.engine?.marketCountryName($0.countryCode) ?? $0.countryCode)", band: $0.band,
+                                maxQuantity: $0.quantity, unitName: $0.unitName, isRent: false, isBusiness: false, block: $0.block, loanNote: nil)
+            }
+        case .machine(let ref):
+            return s.machines.first { $0.ref == ref }.flatMap { machine in
+                machine.band.map { TradeEditorSpec(title: machine.name, detail: TradeWords.age(machine.ageYears), band: $0, maxQuantity: 1, unitName: "", isRent: false, isBusiness: false, block: machine.block, loanNote: nil) }
+            }
+        case .property(let ref, let rent):
+            return s.properties.first { $0.ref == ref }.flatMap { property in
+                let band: MarketReferenceBand? = rent ? property.rentBand : property.saleBand
+                return band.map { TradeEditorSpec(title: property.title, detail: property.usage, band: $0, maxQuantity: 1, unitName: "", isRent: rent, isBusiness: false, block: rent ? property.rentBlock : property.saleBlock, loanNote: nil) }
+            }
+        case .business(let id):
+            return s.businesses.first { $0.companyID == id }.map {
+                TradeEditorSpec(title: $0.name, detail: "\($0.buildingCount) buildings, \($0.machineCount) machines, \($0.staffCount) staff", band: $0.band, maxQuantity: 1, unitName: "", isRent: false, isBusiness: true, block: $0.block,
+                                loanNote: $0.loanCount > 0 ? "Loans of \(store.short($0.loanBalance)) stay with you." : nil)
+            }
+        }
+    }
+
+    private func bounds(_ band: MarketReferenceBand) -> ClosedRange<Double> {
+        let low: Double = (band.lowestPrice * 100).rounded(.up) / 100
+        let high: Double = max(low, (band.highestPrice * 100).rounded(.down) / 100)
+        return low...high
+    }
+
+    private func form(_ spec: TradeEditorSpec) -> some View {
+        let range: ClosedRange<Double> = bounds(spec.band)
+        let each: Double = min(max(price ?? spec.band.referencePrice, range.lowerBound), range.upperBound)
+        let count: Int = spec.maxQuantity > 1 ? min(Int(quantity ?? Double(spec.maxQuantity)), spec.maxQuantity) : 1
+        let total: Double = (each * Double(count) * 100).rounded() / 100
+        let fee: Double = spec.isRent ? 0 : (store.engine?.marketSaleFee(on: total) ?? 0)
+        let reason: String? = refusal ?? spec.block
+        return VStack(alignment: .leading, spacing: MB.Space.l) {
+            VStack(alignment: .leading, spacing: MB.Space.xs) {
+                Text(spec.title).mbText(.cardTitle)
+                Text(spec.detail).mbText(.caption, color: MB.inkSoft)
+            }
+            VStack(alignment: .leading, spacing: MB.Space.s) {
+                Text("Market price \(store.short(spec.band.referencePrice)). You can ask \(store.short(range.lowerBound)) to \(store.short(range.upperBound)).").mbText(.caption, color: MB.inkSoft)
+                    .fixedSize(horizontal: false, vertical: true)
+                TradeBand(band: spec.band, price: each)
+                MBSlider(value: Binding(get: { each }, set: { (v: Double) in price = min(max((v * 100).rounded() / 100, range.lowerBound), range.upperBound) }), range: range,
+                         step: max(0.01, (range.upperBound - range.lowerBound) / 200), marks: [], label: spec.isRent ? "Monthly rent" : "Asking price")
+                    .accessibilityIdentifier("trade-price")
+                HStack(spacing: MB.Space.s) {
+                    MBChip(title: "Market price", isSelected: abs(each - spec.band.referencePrice) < 0.005) { price = min(max(spec.band.referencePrice, range.lowerBound), range.upperBound) }
+                        .accessibilityIdentifier("trade-price-market")
+                }
+            }
+            if spec.maxQuantity > 1 {
+                VStack(alignment: .leading, spacing: MB.Space.s) {
+                    Text("Selling \(TradeWords.quantity(count, unit: spec.unitName)) of \(spec.maxQuantity)").mbText(.name)
+                    MBSlider(value: Binding(get: { Double(count) }, set: { (v: Double) in quantity = v.rounded() }), range: 1...Double(spec.maxQuantity), step: 1, marks: [], label: "Quantity to sell")
+                        .accessibilityIdentifier("trade-sell-quantity")
+                }
+            }
+            if spec.isRent { termPicker }
+            if let moves = businessMoves() { TradeMovesList(moves: moves, forBuyer: false) }
+            if let note = spec.loanNote { Text(note).mbText(.caption, color: MB.caution).fixedSize(horizontal: false, vertical: true) }
+            figures(spec: spec, each: each, count: count, total: total, fee: fee)
+            if let reason { Text(reason).mbText(.caption, color: MB.caution).fixedSize(horizontal: false, vertical: true).accessibilityIdentifier("trade-why-not") }
+        }
+        .mbSheetFooter {
+            Button(spec.isRent ? "List for \(store.short(each)) a month" : "List for \(store.short(total))") { submit(spec, each: each, count: count) }
+                .buttonStyle(MBPrimaryButtonStyle(size: .regular))
+                .disabled(spec.block != nil)
+                .accessibilityIdentifier("trade-list")
+        }
+    }
+
+    private var termPicker: some View {
+        VStack(alignment: .leading, spacing: MB.Space.s) {
+            Text("Lease term").mbText(.overline, color: MB.inkFaint)
+            HStack(spacing: MB.Space.s) {
+                ForEach(Self.terms, id: \.self) { (months: Int) in
+                    MBChip(title: "\(months) months", isSelected: months == term) { term = months }
+                }
+            }
+            Text("Paid monthly, fixed term, one month of notice. The tenant pays the first month when they sign.").mbText(.caption, color: MB.inkSoft)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private func figures(spec: TradeEditorSpec, each: Double, count: Int, total: Double, fee: Double) -> some View {
+        VStack(spacing: MB.Space.s) {
+            if spec.maxQuantity > 1 { TradeFigure(label: "Price each", value: store.short(each)) }
+            TradeFigure(label: spec.isRent ? "Rent a month" : "Buyer pays", value: store.short(total))
+            if spec.isRent {
+                TradeFigure(label: "Fee", value: "None on rent")
+            } else {
+                TradeFigure(label: "Sales fee \(Int((store.engine?.marketFeeRate ?? 0) * 100)) percent", value: "\u{2212}" + store.short(fee))
+            }
+            TradeFigure(label: spec.isRent ? "You get each month" : "You get", value: store.short(total - fee), tint: MB.gain)
+            Text("The listing stays up for \(store.engine?.marketListingDays ?? 28) days. Renew it or withdraw it from My listings.").mbText(.caption, color: MB.inkSoft)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private func businessMoves() -> MarketBusinessMoves? {
+        guard case .business(let id) = target else { return nil }
+        return store.engine?.marketSellMoves(companyID: id)
+    }
+
+    private func submit(_ spec: TradeEditorSpec, each: Double, count: Int) {
+        let chosen: TradeSellTarget = target
+        let months: Int = term
+        let sellable: MarketSellableGood? = {
+            if case .good(let id) = chosen { return store.summary("trade.sell") { TradeSellSummary.make($0) }?.goods.first { $0.id == id } }
+            return nil
+        }()
+        refusal = store.tradeAct("Listed.", { (e: inout GameEngine) -> MarketActionResult in
+            switch chosen {
+            case .good: return sellable.map { e.listGoodsForSale(good: $0.good, quantity: count, unitPrice: each, countryCode: $0.countryCode) } ?? .refused("That is gone.")
+            case .machine(let ref): return e.listMachineForSale(asset: ref, unitPrice: each)
+            case .property(let ref, let rent):
+                if rent { return e.listBuildingForRent(building: ref, monthlyRent: each, termMonths: months) }
+                return ref.kind == .plot ? e.listPlotForSale(plot: ref, price: each) : e.listBuildingForSale(building: ref, price: each)
+            case .business(let id): return e.listBusinessForSale(companyID: id, price: each)
+            }
+        }, then: { (_: MarketActionResult) in
+            popupClose?()
+            listed()
+        })
+    }
+}

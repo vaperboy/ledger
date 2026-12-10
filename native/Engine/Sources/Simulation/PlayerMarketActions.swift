@@ -149,7 +149,9 @@ public extension GameEngine {
 
 extension GameState {
     func marketCountry(of building: AssetRef) -> String {
-        holdings.record(building)?.detail[BuildingDetail.country]?.string ?? homeCountryCode
+        guard let record = holdings.record(building) else { return homeCountryCode }
+        if let code = record.detail[BuildingDetail.country]?.string { return code }
+        return self.building(record)?.plot.country ?? plot(record)?.country ?? homeCountryCode
     }
 
     func businessBundle(_ companyID: Int) -> BusinessBundle {
