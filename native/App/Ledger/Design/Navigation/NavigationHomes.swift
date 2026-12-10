@@ -74,7 +74,8 @@ extension NavRoute {
 extension AppTab {
     var area: MBArea {
         switch self {
-        case .company, .build: return .company
+        case .company: return .company
+        case .build: return .build
         case .group: return .group
         case .projects: return .ventures
         case .phone: return .phone
