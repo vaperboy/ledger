@@ -40,19 +40,34 @@ struct CompanyHeaderBand: View, Equatable {
         .frame(maxWidth: .infinity, minHeight: 64, alignment: .leading)
         .background { Color.clear.overlay { picture }.allowsHitTesting(false).accessibilityHidden(true) }
         .clipShape(shape)
-        .overlay(shape.strokeBorder(MB.cardHair, lineWidth: MB.Stroke.hair).accessibilityHidden(true))
+        .overlay { rim }
         .animation(MBMotion.fade, value: header.statusText)
         .animation(MBMotion.dim, value: header.lightsOff)
     }
 
+    private var rim: some View {
+        StaticCanvas(key: "band-rim") { (ctx: inout GraphicsContext, size: CGSize) in
+            let path = Path(roundedRect: CGRect(origin: .zero, size: size).insetBy(dx: MB.Stroke.hair / 2, dy: MB.Stroke.hair / 2),
+                            cornerRadius: MB.Radius.card, style: .continuous)
+            ctx.stroke(path, with: .color(MB.cardHair), lineWidth: MB.Stroke.hair)
+        }
+        .allowsHitTesting(false)
+    }
+
     private var picture: some View {
-        ZStack {
-            MB.ground
+        let dim: Double = header.lightsOff ? 0.45 : 0.3
+        return ZStack {
+            StaticCanvas(key: "band-ground") { (ctx: inout GraphicsContext, size: CGSize) in
+                ctx.fill(Path(CGRect(origin: .zero, size: size)), with: .color(MB.ground))
+            }
             art
-            MB.shadowInk.opacity(header.lightsOff ? 0.45 : 0.3)
-            LinearGradient(stops: [.init(color: MB.ground, location: 0.2), .init(color: MB.ground.opacity(0), location: 1)], startPoint: .leading, endPoint: .trailing)
-            LinearGradient(stops: [.init(color: MB.pictureShade, location: 0), .init(color: .clear, location: 1)], startPoint: .leading, endPoint: .trailing)
-                .accessibilityHidden(true)
+            StaticCanvas(key: "band-shade-\(dim)") { (ctx: inout GraphicsContext, size: CGSize) in
+                let rect = Path(CGRect(origin: .zero, size: size))
+                let end = CGPoint(x: size.width, y: 0)
+                ctx.fill(rect, with: .color(MB.shadowInk.opacity(dim)))
+                ctx.fill(rect, with: .linearGradient(Gradient(stops: [.init(color: MB.ground, location: 0.2), .init(color: MB.ground.opacity(0), location: 1)]), startPoint: .zero, endPoint: end))
+                ctx.fill(rect, with: .linearGradient(Gradient(stops: [.init(color: MB.pictureShade, location: 0), .init(color: .clear, location: 1)]), startPoint: .zero, endPoint: end))
+            }
         }
     }
 
