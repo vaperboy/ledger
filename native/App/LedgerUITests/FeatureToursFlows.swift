@@ -278,8 +278,16 @@ extension FeatureToursTests {
             guard tapID("invest-buy", wait: 4) else { return .fail("no Buy on Invest: \(signature().text)") }
             guard tapPrefix("trade-asset-", wait: 4) else { return .fail("no asset to buy: \(signature().text)") }
             guard let field = find(wait: 3, { $0.id == "ticket-amount" || $0.type == .textField }) else { return .fail("the ticket has no amount field") }
-            touch(field)
-            pause(0.6)
+            var focused: Bool = false
+            var attempts: Int = 0
+            while !focused && attempts < 3 {
+                if attempts == 0 { _ = touch(field) } else { app.textFields.firstMatch.tap() }
+                let end: Date = Date().addingTimeInterval(2.5)
+                while app.keyboards.count == 0 && Date() < end { pause(0.2) }
+                focused = app.keyboards.count > 0
+                attempts += 1
+            }
+            guard focused else { return .fail("tapping the amount field did not raise the keyboard: \(signature().text)") }
             app.typeText("500")
             guard let typing = find(wait: 2, { (h: Hit) -> Bool in h.type == .textField }),
                   tapWhere(wait: 2, { (h: Hit) -> Bool in h.type == .button && (h.label == "Done" || h.id == "field-done") && abs(h.frame.midY - typing.frame.midY) < 40 }) else { return .fail("the amount field offers no Done to close the keyboard: \(signature().text)") }
