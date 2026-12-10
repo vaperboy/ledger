@@ -1,0 +1,67 @@
+import SwiftUI
+import GameCore
+import Property
+import Simulation
+
+struct BuyPlotSheet: View {
+    @Environment(GameStore.self) private var store
+    @Environment(\.popupClose) private var popupClose
+    @State private var cityID: String = ""
+    @State private var kind: BuildingKind = .house
+    @State private var district: String = "Outskirts"
+
+    var body: some View {
+        let engine: GameEngine? = store.engine
+        let city: String = cityID.isEmpty ? (engine?.homeBuildCityID ?? "") : cityID
+        let offers: [PlotOfferRead] = engine?.plotOffers(cityID: city, kind: kind) ?? []
+        let offer: PlotOfferRead? = offers.first { (o: PlotOfferRead) -> Bool in o.district == district }
+        let why: BuildRefusal? = engine?.buyPlotRefusal(cityID: city, district: district, kind: kind)
+        VStack(alignment: .leading, spacing: MB.Space.l) {
+            Text("Land is sold in the size the building needs. The plot stays yours until you build on it or sell it.")
+                .mbText(.caption, color: MB.inkSoft)
+                .fixedSize(horizontal: false, vertical: true)
+            VStack(alignment: .leading, spacing: MB.Space.s) {
+                Text("What will you build?").mbText(.overline, color: MB.inkFaint)
+                WrapRow(spacing: MB.Space.s) {
+                    ForEach(BuildingKind.allCases, id: \.self) { (k: BuildingKind) in
+                        MBChip(title: k.title, icon: k.icon, isSelected: k == kind) { kind = k }
+                    }
+                }
+            }
+            VStack(alignment: .leading, spacing: MB.Space.s) {
+                Text("City").mbText(.overline, color: MB.inkFaint)
+                WrapRow(spacing: MB.Space.s) {
+                    ForEach(engine?.buildCities() ?? [], id: \.id) { (c: BuildCityRead) in
+                        MBChip(title: c.name, isSelected: c.id == city) { cityID = c.id }
+                    }
+                }
+            }
+            VStack(alignment: .leading, spacing: MB.Space.s) {
+                Text("District").mbText(.overline, color: MB.inkFaint)
+                ForEach(offers) { (o: PlotOfferRead) in
+                    MBChoiceRow(
+                        title: o.district, subtitle: "\(Int(saturating: o.sizeM2.rounded())) m\u{00B2} \u{00B7} land value index \(o.valueIndex.formatted(.number.precision(.fractionLength(2))))",
+                        trailing: store.short(o.price), selected: o.district == district
+                    ) { district = o.district }
+                    .accessibilityIdentifier("plot-district-\(o.district)")
+                }
+            }
+        }
+        .mbSheetFooter {
+            BuildHoldFooter(title: "Hold to buy \(offer.map { store.short($0.price) } ?? "")", doneTitle: "Bought", whyNot: why?.message) {
+                buy(city)
+            }
+        }
+    }
+
+    private func buy(_ city: String) {
+        let chosenKind: BuildingKind = kind
+        let chosenDistrict: String = district
+        store.buildAction("Plot bought.", { (e: inout GameEngine) -> Result<AssetRef, BuildRefusal> in
+            e.buyPlot(cityID: city, district: chosenDistrict, intendedKind: chosenKind)
+        }, then: { (ref: AssetRef) in
+            popupClose?()
+            store.push(.plot(ref.id))
+        })
+    }
+}

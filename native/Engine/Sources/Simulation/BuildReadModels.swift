@@ -116,6 +116,8 @@ public struct BuildBuildingRead: Equatable, Sendable, Identifiable {
     public var weeklyUpkeep: Double
     public var rentable: Bool
     public var upgradeProjectID: Int?
+    public var floorsMax: Int
+    public var canAddRooms: Bool
     public var isStorage: Bool
     public var isProduction: Bool
     public var isCold: Bool
@@ -142,6 +144,7 @@ public struct BuildOverview: Equatable, Sendable {
     public var builders: [BuilderRead]
     public var yardStock: [BuildStockRead]
     public var crewWeeklyPay: Double
+    public var newBuilderMonthlyWage: Double
 
     public var isEmpty: Bool { plots.isEmpty && projects.isEmpty && buildings.isEmpty }
 }
@@ -231,7 +234,8 @@ extension BuildRules {
             occupancy: occupancy, monthlyRent: rent * Double(units) * occupancy, insured: building.insured,
             monthlyPremium: value * property.insurance.monthlyPremiumShare,
             weeklyUpkeep: BuildingCondition.fullUpkeepWeekly(kind: building.kind, floors: building.floors, luxury: building.luxury, tuning: property),
-            rentable: spec.rentable, upgradeProjectID: s.buildProject(upgrading: building.id)?.id, isStorage: storage,
+            rentable: spec.rentable, upgradeProjectID: s.buildProject(upgrading: building.id)?.id, floorsMax: spec.floorsMax,
+            canAddRooms: [.hotel, .apartments].contains(building.kind), isStorage: storage,
             isProduction: [.factory, .farm].contains(building.kind), isCold: s.isCold(building.assetRef),
             coldStorageFee: building.buildCost * Self.coldStorageShareOfBuildCost,
             stockCapacity: warehouse?.capacity ?? 0, stockUsed: warehouse?.usedSpace(production) ?? 0,
@@ -258,7 +262,8 @@ extension BuildRules {
             buildings: s.buildingsOwned().map { buildingRead($0, state: s, data: data) },
             builders: builders,
             yardStock: stockReads(s.yardWarehouse().lots),
-            crewWeeklyPay: s.builderWeeklyPay
+            crewWeeklyPay: s.builderWeeklyPay,
+            newBuilderMonthlyWage: property.crewWeeklyWage * 52 / 12
         )
     }
 }
@@ -280,5 +285,18 @@ public extension GameEngine {
 
     func buildPlot(_ id: Int) -> BuildPlotRead? {
         buildOverview().plots.first { $0.id == id }
+    }
+}
+
+public extension GameEngine {
+    mutating func runBuildWeeks(_ weeks: Int) {
+        update { s, d, _ in
+            let start = s.week
+            for _ in 0..<max(weeks, 0) {
+                s.week += 1
+                BuildWeek.run(&s, data: d)
+            }
+            s.week = start
+        }
     }
 }

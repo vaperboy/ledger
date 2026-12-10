@@ -4,6 +4,7 @@ import Businesses
 import Simulation
 import Events
 import Finance
+import Property
 
 enum TourWorld {
     struct Bot {
@@ -17,6 +18,10 @@ enum TourWorld {
         let a: [String] = ProcessInfo.processInfo.arguments
         return a.contains("-showcase") && a.contains("-ui-tour-world")
     }()
+
+    static let buildFunded: Bool = enabled && ProcessInfo.processInfo.arguments.contains("-ui-tour-build-funds")
+
+    static let buildSeeded: Bool = enabled && ProcessInfo.processInfo.arguments.contains("-ui-tour-build")
 
     static let decisionsSeeded: Bool = enabled && ProcessInfo.processInfo.arguments.contains("-ui-tour-decisions")
 
@@ -58,6 +63,8 @@ enum TourWorld {
         seedDesk(store)
         seedCover(store)
         seedClaim(store)
+        if buildFunded { seedBuildFunds(store) }
+        if buildSeeded { seedBuilding(store) }
         seedLooks(store)
         if decisionsSeeded { seedDecisions(store) }
     }
@@ -68,6 +75,21 @@ enum TourWorld {
         guard let e = store.engine, let gym = e.state.companies.first(where: { $0.type == "gym" && $0.status.isLive }), e.companyBackdrop(companyID: gym.id).isEmpty else { return }
         SeasonModel.shared.own("gold.backdrop.brickloft")
         _ = store.act { $0.setCompanyBackdrop(companyID: gym.id, id: "gold.backdrop.brickloft") }
+    }
+
+    @MainActor private static func seedBuildFunds(_ store: GameStore) {
+        guard let e = store.engine, e.buildOverview().isEmpty, e.state.cash < 1_500_000 else { return }
+        _ = store.act { $0.update { s, _, _ in Payments.playerReceives(&s, 2_000_000, label: "Tour funds") } }
+    }
+
+    @MainActor private static func seedBuilding(_ store: GameStore) {
+        guard let e = store.engine, e.buildOverview().isEmpty else { return }
+        _ = store.act { (engine: inout GameEngine) -> Bool in
+            guard case .success(let plot) = engine.buyPlot(cityID: engine.homeBuildCityID, district: "Outskirts", intendedKind: .house),
+                  case .success(let project) = engine.startBuild(plot: plot, kind: .house, floors: 1, mode: .projectManager) else { return false }
+            engine.runBuildWeeks((engine.buildProject(project)?.weeksLeft ?? 40) + 2)
+            return true
+        }
     }
 
     @MainActor private static func seedClaim(_ store: GameStore) {

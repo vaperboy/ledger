@@ -99,6 +99,12 @@ final class BuildReadModelTests: XCTestCase {
         XCTAssertEqual(read.rentPerUnit, read.fairRentPerUnit, accuracy: 0.01)
         XCTAssertTrue(read.insured)
         XCTAssertGreaterThan(read.monthlyPremium, 0)
+        let fair = read.fairRentPerUnit
+        let cheap = try XCTUnwrap(e.rentForecast(building: house, rentPerUnit: fair * 0.6))
+        let dear = try XCTUnwrap(e.rentForecast(building: house, rentPerUnit: fair * 1.6))
+        XCTAssertGreaterThan(cheap.occupancy, dear.occupancy)
+        XCTAssertGreaterThan(read.floorsMax, 0)
+        XCTAssertFalse(read.canAddRooms)
         try e.stopTownRent(building: house).get()
         let company = ScenarioTests.start(&e, "cafe")
         try e.assignBusiness(building: house, businessID: company).get()
@@ -145,5 +151,19 @@ final class BuildReadModelTests: XCTestCase {
         XCTAssertNil(overview.builders.first { $0.id == ids[1] }?.projectID)
         XCTAssertEqual(e.buildProject(project)?.crewAssigned, 1)
         XCTAssertGreaterThan(overview.crewWeeklyPay, 0)
+        XCTAssertEqual(overview.crewWeeklyPay, overview.newBuilderMonthlyWage * 12 / 52 * 2, accuracy: 0.01)
+    }
+
+    func testRunBuildWeeksFinishesABuildWithoutMovingTheCalendar() throws {
+        var e = try BuildTestSupport.engine()
+        let city = BuildTestSupport.cityID(e)
+        let plot = try e.buyPlot(cityID: city, district: "Outskirts", intendedKind: .house).get()
+        let project = try e.startBuild(plot: plot, kind: .house, floors: 1, mode: .projectManager).get()
+        let weeks = try XCTUnwrap(e.buildProject(project)).weeksLeft
+        let week = e.state.week
+        e.runBuildWeeks(weeks + 2)
+        XCTAssertEqual(e.state.week, week)
+        XCTAssertEqual(e.buildOverview().buildings.count, 1)
+        XCTAssertTrue(e.buildOverview().projects.isEmpty)
     }
 }

@@ -55,6 +55,16 @@ public struct RecipeRead: Equatable, Sendable, Identifiable {
     public var isExtraction: Bool
 }
 
+public struct BuildBusinessChoice: Equatable, Sendable, Identifiable {
+    public var id: Int
+    public var name: String
+}
+
+public struct RentForecastRead: Equatable, Sendable {
+    public var occupancy: Double
+    public var monthlyIncome: Double
+}
+
 public struct ProductionWorkerRead: Equatable, Sendable, Identifiable {
     public var id: Int
     public var name: String
@@ -130,6 +140,15 @@ public extension GameEngine {
         }
     }
 
+    func rentForecast(building ref: AssetRef, rentPerUnit: Double) -> RentForecastRead? {
+        let rules = BuildRules(state: state, data: data)
+        guard let building = state.building(ref), rules.property.spec(for: building.kind).rentable else { return nil }
+        let index = rules.districtIndex(of: building, state: state)
+        let level = rules.cityRentLevel(country: building.plot.country, city: building.plot.city, data: data)
+        let occupancy = TownTenants.targetOccupancy(building, rentPerUnit: rentPerUnit, districtIndex: index, cityRentLevel: level, tuning: rules.property)
+        return RentForecastRead(occupancy: occupancy, monthlyIncome: rentPerUnit * Double(TownTenants.units(building, tuning: rules.property)) * occupancy)
+    }
+
     func buyPlotRefusal(cityID: String, district: String, kind: BuildingKind) -> BuildRefusal? {
         var copy = self
         if case .failure(let why) = copy.buyPlot(cityID: cityID, district: district, intendedKind: kind) { return why }
@@ -164,7 +183,7 @@ public extension GameEngine {
         }
     }
 
-    func buildBusinessChoices() -> [(id: Int, name: String)] {
-        state.liveCompanies.map { (id: $0.id, name: $0.name) }
+    func buildBusinessChoices() -> [BuildBusinessChoice] {
+        state.liveCompanies.map { BuildBusinessChoice(id: $0.id, name: $0.name) }
     }
 }

@@ -10,6 +10,8 @@ extension NavRoute {
             return .company
         case .entity, .reviewTalk, .franchises, .companiesForSale:
             return .group
+        case .plot, .buildProject, .building:
+            return .build
         case .startup:
             return .projects
         case .market, .gallery, .galleryStates, .galleryEmpire, .saves, .cabinet, .customise, .trophies,
@@ -72,7 +74,7 @@ extension NavRoute {
 extension AppTab {
     var area: MBArea {
         switch self {
-        case .company, .companies: return .company
+        case .company, .build: return .company
         case .group: return .group
         case .projects: return .ventures
         case .phone: return .phone
