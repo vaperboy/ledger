@@ -102,7 +102,7 @@ final class PlayerMarketScopeTests: XCTestCase {
     func testTheWorldSizeIsChosenAtNewGame() throws {
         var none = try GameEngine.newTestGame(countryCode: "NO", playerName: "T", seed: 11, computerPlayers: .none)
         var home = try GameEngine.newTestGame(countryCode: "NO", playerName: "T", seed: 11, computerPlayers: .homeCountry)
-        var full = try GameEngine.newTestGame(countryCode: "NO", playerName: "T", seed: 11)
+        var full = try GameEngine.newTestGame(countryCode: "NO", playerName: "T", seed: 11, computerPlayers: .full)
         for _ in 0..<7 { none.nextDay(); home.nextDay(); full.nextDay() }
         XCTAssertFalse(none.state.marketWorld.seeded)
         XCTAssertTrue(home.state.marketWorld.seeded)
