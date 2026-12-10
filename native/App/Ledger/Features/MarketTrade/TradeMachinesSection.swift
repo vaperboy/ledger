@@ -22,7 +22,6 @@ struct TradeMachinesSection: View {
                     if m.id != summary.machines.last?.id { MBHairline() }
                 }
             }
-            .accessibilityIdentifier("trade-your-machines")
         }
     }
 

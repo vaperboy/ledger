@@ -20,7 +20,6 @@ struct TradeMineView: View {
                 if !summary.leases.isEmpty { leases(summary.leases) }
             }
         }
-        .accessibilityIdentifier("trade-mine")
     }
 
     @ViewBuilder private func listings(_ rows: [MarketListingRow]) -> some View {
@@ -59,7 +58,6 @@ struct TradeMineView: View {
             if let why = refusals[row.id] { Text(why).mbText(.caption, color: MB.caution) }
         }
         .padding(.vertical, MB.Space.xs)
-        .accessibilityIdentifier("trade-mine-listing-\(row.id)")
     }
 
     private func deliveries(_ rows: [MarketDeliveryRow]) -> some View {
@@ -69,7 +67,6 @@ struct TradeMineView: View {
                             value: d.daysLeft <= 1 ? "Tomorrow" : "\(d.daysLeft) days")
             }
         }
-        .accessibilityIdentifier("trade-deliveries")
     }
 
     private func leases(_ rows: [MarketLeaseRow]) -> some View {

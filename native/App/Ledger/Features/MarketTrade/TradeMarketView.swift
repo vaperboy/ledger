@@ -18,7 +18,6 @@ struct TradeMarketView: View {
             page
         }
         .mbSheet(item: $sheet, title: sheetTitle, detent: .full) { (item: TradeSheet) in sheetBody(item) }
-        .accessibilityIdentifier("trade-market")
     }
 
     private func sheetTitle(_ item: TradeSheet) -> String {
@@ -47,15 +46,9 @@ struct TradeMarketView: View {
                         .accessibilityIdentifier("trade-tab-" + t.slug)
                 }
             }
-            if tab != .mine {
-                HStack(spacing: MB.Space.s) {
-                    MBChip(title: "In " + (store.engine?.marketCountryName(countryCode) ?? countryCode), icon: .globe) { sheet = .country }
-                        .accessibilityIdentifier("trade-country")
-                    if tab == .buildings {
-                        MBSegmented(selection: $buildingMode, items: TradeBuildingMode.allCases, title: { (m: TradeBuildingMode) -> String in m.rawValue }, style: .range,
-                                    label: "Buildings", identifier: { (m: TradeBuildingMode) -> String in "trade-buildings-" + (m == .sale ? "sale" : "rent") })
-                    }
-                }
+            if tab == .buildings {
+                MBSegmented(selection: $buildingMode, items: TradeBuildingMode.allCases, title: { (m: TradeBuildingMode) -> String in m.rawValue }, style: .range,
+                            label: "Buildings", identifier: { (m: TradeBuildingMode) -> String in "trade-buildings-" + (m == .sale ? "sale" : "rent") })
             }
         }
         .padding(.horizontal, MB.Space.page)
@@ -80,10 +73,10 @@ struct TradeMarketView: View {
         return MBScroll {
             extra()
             if let summary {
+                countryBar(summary)
                 if summary.rows.isEmpty {
                     MBEmptyState.nothingFound(title: empty + " Try another country.", actionTitle: "Choose a country", action: { sheet = .country })
                 } else {
-                    Text(summary.rows.count == 1 ? "1 offer in \(summary.countryName)" : "\(summary.rows.count) offers in \(summary.countryName)").mbText(.cardTitle)
                     ForEach(summary.rows) { (row: MarketListingRow) in
                         TradeListingCard(row: row) { sheet = .buy(row.id) }
                     }
@@ -92,7 +85,15 @@ struct TradeMarketView: View {
                 MBSkeletonCard(kind: .wide)
             }
         }
-        .accessibilityIdentifier("trade-browse-" + tab.slug)
+    }
+
+    private func countryBar(_ summary: TradeBrowseSummary) -> some View {
+        HStack(spacing: MB.Space.s) {
+            Text(summary.rows.count == 1 ? "1 offer in \(summary.countryName)" : "\(summary.rows.count) offers in \(summary.countryName)").mbText(.cardTitle)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            MBChip(title: "Country", icon: .globe) { sheet = .country }
+                .accessibilityIdentifier("trade-country")
+        }
     }
 
     private var countrySheet: some View {

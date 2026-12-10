@@ -174,7 +174,6 @@ struct TradeMovesList: View {
                 Text("No loans are tied to it.").mbText(.caption, color: MB.inkSoft)
             }
         }
-        .accessibilityIdentifier("trade-moves")
     }
 
     @ViewBuilder private func group(_ title: String, _ names: [String]) -> some View {

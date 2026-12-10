@@ -4,9 +4,9 @@ extension FeatureToursTests {
 
     private func openTrade() -> Bool {
         guard openPhoneApp("Marketplace") else { return false }
-        if has("trade-market", wait: 4) { return true }
+        if has("trade-tab-goods", wait: 4) { return true }
         _ = tapID("phone-tab-Trade", wait: 3)
-        return has("trade-market", wait: 4)
+        return has("trade-tab-goods", wait: 4)
     }
 
     func testT33_PlayerMarket() {
@@ -48,13 +48,13 @@ extension FeatureToursTests {
             guard has("trade-price", wait: 2) else { return .fail("no price control") }
             snap("market-editor")
             guard tapEnabled("trade-list", wait: 3) else { closePopup(); return .fail("List is not tappable") }
-            guard has("trade-mine", wait: 5) else { return .fail("listing did not land on My listings: \(signature().text)") }
+            guard has("trade-new-listing", wait: 5) else { return .fail("listing did not land on My listings: \(signature().text)") }
             return .pass()
         }
         step("market: My listings shows the listing with Renew and Withdraw") {
             guard openTrade() else { return .skip("no Trade page: \(signature().text)") }
             guard tapID("trade-tab-mine", wait: 3) else { return .skip("no My listings tab: \(signature().text)") }
-            guard find(wait: 5, { (h: Hit) -> Bool in h.id.hasPrefix("trade-mine-listing-") }) != nil else { return .skip("nothing listed in this run") }
+            guard find(wait: 5, { (h: Hit) -> Bool in h.id.hasPrefix("trade-renew-") }) != nil else { return .skip("nothing listed in this run") }
             guard find(wait: 2, { (h: Hit) -> Bool in h.id.hasPrefix("trade-renew-") }) != nil, find(wait: 1, { (h: Hit) -> Bool in h.id.hasPrefix("trade-withdraw-") }) != nil else { return .fail("no Renew or Withdraw") }
             snap("market-mine")
             return health("my listings")
