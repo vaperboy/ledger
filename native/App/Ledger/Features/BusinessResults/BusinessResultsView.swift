@@ -37,6 +37,7 @@ struct BusinessResultsView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .mbCard()
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("business-results")
     }
 

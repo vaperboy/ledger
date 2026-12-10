@@ -41,7 +41,6 @@ struct BankTaxTab: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .accessibilityIdentifier("bank-tax")
         }
     }
 

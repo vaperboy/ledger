@@ -8,6 +8,15 @@ extension FeatureToursTests {
     }
 
     func testT31_BusinessResults() {
+        step("home: each business shows sales, staff and whether it is open") {
+            guard goTab("Home"), bringIn({ (h: Hit) -> Bool in h.id.hasPrefix("home-company-") }, wait: 6, search: true) != nil else { return .skip("no business on Home") }
+            guard let row = find(wait: 2, { (h: Hit) -> Bool in h.id.hasPrefix("home-company-") && h.type == .button }) else { return .fail("no business row button") }
+            let text: String = row.label.lowercased()
+            guard text.contains("sales"), text.contains("estimated profit"), text.contains("staff"), text.contains("open") || text.contains("closed") else {
+                return .fail("the row does not read sales, estimated profit, staff and open state: \(row.label)")
+            }
+            return .pass()
+        }
         var opened = false
         step("business page: opens") {
             opened = openCompany("Caf")
@@ -43,6 +52,7 @@ extension FeatureToursTests {
         step("home: the warning opens the bank on the loans tab") {
             guard goTab("Home"), tapID("home-debt-bank", wait: 4, search: true) else { return .skip("no bank button on the warning") }
             guard find(wait: 5, { $0.id == "bank-debt-warning" }) != nil else { return .fail("the bank does not repeat the grace warning: \(signature().text)") }
+            pause(1)
             return health("bank grace warning")
         }
     }
