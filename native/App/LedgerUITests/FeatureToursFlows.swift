@@ -28,7 +28,7 @@ extension FeatureToursTests {
         return (seen, problems)
     }
 
-    func testT20_DayAndReports() {
+    func testT20a_NextDayCover() {
         step("home: Next day shows the cover at once") {
             guard goTab("Home") else { return .fail("no Home tab") }
             guard tapID("next-day") else { return .fail("no next-day button") }
@@ -57,6 +57,9 @@ extension FeatureToursTests {
             guard tapID("report-continue", wait: 3) else { return .fail("no Back to Home button") }
             return homeVisible(4) ? .pass() : .fail("Home is not back: \(signature().text)")
         }
+    }
+
+    func testT20_DayAndReports() {
         for day in 1...3 {
             step("home: Next day #\(day): report popups close and Home stays") {
                 guard goTab("Home") else { return .fail("no Home tab") }
