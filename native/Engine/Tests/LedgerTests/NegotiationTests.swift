@@ -107,7 +107,7 @@ final class NegotiationTests: XCTestCase {
     }
 
     private func game(_ seed: Int = 31) throws -> (GameEngine, Int) {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: seed)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: seed)
         e.update { s, _, _ in Ledger.move(&s, 80_000_000, why: "Test funds") }
         guard case .success(let id) = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID) else { throw SetupFailure("start") }
         return (e, id)

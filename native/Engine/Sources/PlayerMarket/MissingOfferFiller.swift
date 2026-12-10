@@ -2,9 +2,11 @@ import GameCore
 
 public enum MissingOfferFiller {
     public static func goodsWithoutOffer(state: MarketState, countryCode: String, essentialGoods: [GoodID], today: Int) -> [GoodID] {
-        essentialGoods.filter { good in
-            !state.listings.contains { $0.kind == .goods && $0.good == good && $0.countryCode == countryCode && $0.isLive(on: today) }
+        var offered = Set<GoodID>()
+        for index in state.listings.indices where state.listings[index].kind == .goods && state.listings[index].countryCode == countryCode && state.listings[index].isLive(on: today) {
+            if let good = state.listings[index].good { offered.insert(good) }
         }
+        return essentialGoods.filter { !offered.contains($0) }
     }
 
     public static func fill(state: MarketState, countryCode: String, essentialGoods: [GoodID], basePrices: [GoodID: Double], filler: OwnerRef, quantity: Int, today: Int) -> MarketOutcome {

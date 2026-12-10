@@ -14,7 +14,7 @@ public struct ProductionLineRecord: Codable, Equatable, Sendable, Identifiable {
     public var buildingRef: AssetRef { AssetRef(kind: .building, id: building) }
 }
 
-enum MachineDetail {
+enum ProductionMachineDetail {
     static let kind = "pm"
     static let condition = "pc"
     static let building = "at"
@@ -37,27 +37,27 @@ extension GameState {
     }
 
     func machineRecords(inLine lineID: Int) -> [HoldingRecord] {
-        holdings.held(by: playerOwner, kind: .equipment).filter { $0.detail[MachineDetail.line]?.int == lineID && $0.detail[MachineDetail.kind] != nil }.sorted { $0.ref.id < $1.ref.id }
+        holdings.held(by: playerOwner, kind: .equipment).filter { $0.detail[ProductionMachineDetail.line]?.int == lineID && $0.detail[ProductionMachineDetail.kind] != nil }.sorted { $0.ref.id < $1.ref.id }
     }
 
     public func machineCount(inLine lineID: Int) -> Int { machineRecords(inLine: lineID).count }
 
     func machines(inLine lineID: Int) -> [ProductionMachine] {
         machineRecords(inLine: lineID).compactMap { record in
-            ProductionMachineKind(rawValue: record.detail[MachineDetail.kind]?.string ?? "").map {
-                ProductionMachine(id: record.ref.id, kind: $0, condition: record.detail[MachineDetail.condition]?.double ?? 1)
+            ProductionMachineKind(rawValue: record.detail[ProductionMachineDetail.kind]?.string ?? "").map {
+                ProductionMachine(id: record.ref.id, kind: $0, condition: record.detail[ProductionMachineDetail.condition]?.double ?? 1)
             }
         }
     }
 
     public func machineCondition(_ id: Int) -> Double? {
-        holdings.record(AssetRef(kind: .equipment, id: id))?.detail[MachineDetail.condition]?.double
+        holdings.record(AssetRef(kind: .equipment, id: id))?.detail[ProductionMachineDetail.condition]?.double
     }
 
     mutating func addMachine(kind: ProductionMachineKind, lineID: Int, buildingID: Int, value: Double) -> AssetRef {
         let ref = AssetRef(kind: .equipment, id: makeID())
-        let detail: [String: JSONValue] = [MachineDetail.kind: .string(kind.rawValue), MachineDetail.condition: .number(1), MachineDetail.building: .number(Double(buildingID)),
-                                           MachineDetail.line: .number(Double(lineID)), MachineDetail.value: .number(value)]
+        let detail: [String: JSONValue] = [ProductionMachineDetail.kind: .string(kind.rawValue), ProductionMachineDetail.condition: .number(1), ProductionMachineDetail.building: .number(Double(buildingID)),
+                                           ProductionMachineDetail.line: .number(Double(lineID)), ProductionMachineDetail.value: .number(value)]
         try? holdings.add(HoldingRecord(ref: ref, owner: playerOwner, detail: detail))
         return ref
     }
@@ -65,8 +65,8 @@ extension GameState {
     mutating func store(machines: [ProductionMachine], catalogue: ProductionCatalogue) {
         for machine in machines {
             let ref = AssetRef(kind: .equipment, id: machine.id)
-            setBuildingDetail(ref, MachineDetail.condition, .number(machine.condition))
-            setBuildingDetail(ref, MachineDetail.value, .number((catalogue.machineSpec(machine.kind)?.purchasePrice ?? 0) * machine.condition))
+            setBuildingDetail(ref, ProductionMachineDetail.condition, .number(machine.condition))
+            setBuildingDetail(ref, ProductionMachineDetail.value, .number((catalogue.machineSpec(machine.kind)?.purchasePrice ?? 0) * machine.condition))
         }
     }
 

@@ -13,7 +13,7 @@ final class DayAccrualTests: XCTestCase {
     }
 
     private func play(_ trade: String, country: String, days: Int) throws -> [Day] {
-        var e = try GameEngine.newGame(countryCode: country, playerName: "T", seed: 5, story: .fresh, tradeID: trade, companyName: "C", tutorial: false)
+        var e = try GameEngine.newTestGame(countryCode: country, playerName: "T", seed: 5, story: .fresh, tradeID: trade, companyName: "C", tutorial: false)
         let id = try XCTUnwrap(e.state.companies.first?.id)
         var out: [Day] = []
         for _ in 0..<days {
@@ -46,7 +46,7 @@ final class DayAccrualTests: XCTestCase {
     }
 
     func testEachCompanyKeepsItsLastDaysProfit() throws {
-        var e = try GameEngine.newGame(countryCode: "NO", playerName: "T", seed: 5, story: .fresh, tradeID: "bakery", companyName: "C", tutorial: false)
+        var e = try GameEngine.newTestGame(countryCode: "NO", playerName: "T", seed: 5, story: .fresh, tradeID: "bakery", companyName: "C", tutorial: false)
         let id = try XCTUnwrap(e.state.companies.first?.id)
         var shown: [Double] = []
         for _ in 0..<12 {
@@ -59,7 +59,7 @@ final class DayAccrualTests: XCTestCase {
     }
 
     func testEachCompanyKeepsTodayAndYesterdaysResult() throws {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 5, story: .fresh, tradeID: "cafe", companyName: "C", tutorial: false)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 5, story: .fresh, tradeID: "cafe", companyName: "C", tutorial: false)
         let id = try XCTUnwrap(e.state.companies.first?.id)
         var before = 0.0
         for _ in 0..<10 {

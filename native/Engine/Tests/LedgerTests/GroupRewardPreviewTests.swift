@@ -7,7 +7,7 @@ import Simulation
 
 final class GroupRewardPreviewTests: XCTestCase {
     func testTrainingCostsOnceAndBenefitCostsEveryMonth() throws {
-        let e = try GameEngine.newGame(countryCode: "UK", playerName: "Alex", seed: 5)
+        let e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Alex", seed: 5)
         let course = e.groupRewardPreview(personID: -1, kind: .training)
         XCTAssertGreaterThan(course.oneOffCost, 0)
         XCTAssertEqual(course.wageAfter, course.wageBefore)

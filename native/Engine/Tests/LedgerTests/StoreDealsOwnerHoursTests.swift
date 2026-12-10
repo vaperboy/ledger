@@ -7,7 +7,7 @@ import Finance
 
 final class StoreDealsOwnerHoursTests: XCTestCase {
     private func game(seed: Int = 7) throws -> GameEngine {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: seed)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: seed)
         e.update { s, _, _ in Ledger.move(&s, 500_000_000, why: "Test funds") }
         return e
     }
@@ -96,7 +96,7 @@ final class StoreDealsOwnerHoursTests: XCTestCase {
         XCTAssertGreaterThan(Set(offers.map { $0.photoSlot }).count, 1, "not the same picture for all")
         XCTAssertEqual(offers.map { $0.title }, e.placeOffers().map { $0.title }, "stable")
         XCTAssertEqual(offers.map { $0.photoSlot }, e.placeOffers().map { $0.photoSlot })
-        let de = try GameEngine.newGame(countryCode: "DE", playerName: "T", seed: 7)
+        let de = try GameEngine.newTestGame(countryCode: "DE", playerName: "T", seed: 7)
         var d2 = de
         d2.update { s, _, _ in Ledger.move(&s, 500_000_000, why: "Test funds") }
         let id2 = try cafe(&d2)

@@ -72,23 +72,6 @@ public enum EquipmentUnits {
                         "warr": .number(Double(s.week) + years * 52), "price": .number(price), "down": 0, "rel": .number(brand?.reliability ?? 1), "cls": .number(Double(brand?.cls ?? 1))])
     }
 
-    static func ensureUnits(_ s: inout GameState, companyIndex i: Int, equipmentID id: String) {
-        var units = s.equipmentUnits(of: s.companies[i].id)
-        let rec = s.equipmentRecords(of: s.companies[i].id)[id]
-        if rec.isNull || !rec["sub"].isNull { if !units[id].isNull { units = removing(units, id); s.setEquipmentUnits(units, for: s.companies[i].id) }; return }
-        var list = units[id].array
-        let n = max(0, Int(saturating: jsRound(rec["n"].double)))
-        while list.count < n {
-            let name = rec["mods"].array.first?["nm"].string ?? ""
-            list.append(.object(["u": .number(Double(s.makeID())), "src": "old", "nm": .string(name), "yr": .number(Double(gameYear(s.week) - 1)), "tc": .number(rec["cond"].double),
-                                 "vis": .number(rec["cond"].double), "c0": .number(rec["cond"].double), "warr": 0,
-                                 "price": .number(jsRound(rec["cost"].double / max(1, rec["n"].double))), "down": 0, "rel": .number(rec["rel"].isNull ? 1 : rec["rel"].double)]))
-        }
-        if list.count > n { list.removeLast(list.count - n) }
-        units[id] = .array(list)
-        s.setEquipmentUnits(units, for: s.companies[i].id)
-    }
-
     static func removing(_ v: JSONValue, _ key: String) -> JSONValue { var o = v.object; o.removeValue(forKey: key); return .object(o) }
 
     static func recordPurchase(_ s: inout GameState, companyIndex i: Int, _ e: EquipmentSpec, tradeID: String, quantity q: Int, unitPrice: Double,
@@ -96,18 +79,13 @@ public enum EquipmentUnits {
         let k = kind(tradeID: tradeID, equipmentID: e.id, tables: data.catalog.tables)
         guard k != "soft", k != "svc" else { return }
         let businessID = s.companies[i].id
-        let original = s.equipmentRecords(of: businessID)
-        var prior = original
-        prior[e.id]["n"] = .number(original[e.id]["n"].double - Double(q))
-        s.setEquipmentRecords(prior, for: businessID)
-        ensureUnits(&s, companyIndex: i, equipmentID: e.id)
-        s.setEquipmentRecords(original, for: businessID)
         let years = warrantyYears(kind: k, vehicleModel: nil, class: Double(brand?.cls ?? 1), price: unitPrice, tables: data.catalog.tables, currency: World(state: s, data: data).currency(s.companies[i]))
-        var units = s.equipmentUnits(of: s.companies[i].id)
+        var units = s.equipmentUnits(of: businessID)
         var list = units[e.id].array
+        list.removeLast(min(q, list.count))
         for _ in 0..<q { list.append(newUnit(&s, kind: k, name: e.name, price: unitPrice, years: years, brand: brand, used: used)) }
         units[e.id] = .array(list)
-        s.setEquipmentUnits(units, for: s.companies[i].id)
+        s.setEquipmentUnits(units, for: businessID)
         syncCondition(&s, companyIndex: i, equipmentID: e.id)
     }
 
@@ -145,7 +123,6 @@ public enum EquipmentUnits {
             }
             rec = s.equipmentRecords(of: s.companies[i].id)[id]
             if !rec["sub"].isNull || !rec["soft"].isNull { continue }
-            ensureUnits(&s, companyIndex: i, equipmentID: id)
             var list = s.equipmentUnits(of: s.companies[i].id)[id].array
             if !rec["_c"].isNull, !list.isEmpty {
                 let d = rec["cond"].double - rec["_c"].double

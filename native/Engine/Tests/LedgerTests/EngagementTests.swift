@@ -7,7 +7,7 @@ import Simulation
 
 final class EngagementTests: XCTestCase {
     func game(seed: Int = 4242, weeks: Int = 6, open: Bool = true) throws -> (GameEngine, Int) {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: seed)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: seed)
         var id = 0
         e.update { s, data, ctx in
             Ledger.move(&s, 80_000_000, why: "Test funds")

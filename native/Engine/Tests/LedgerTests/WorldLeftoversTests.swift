@@ -8,7 +8,7 @@ import Simulation
 
 final class WorldLeftoversTests: XCTestCase {
     func engineWith(trade: String, weeks: Int) throws -> (GameEngine, Int) {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 4242)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: 4242)
         var id = 0
         e.update { s, data, ctx in
             Ledger.move(&s, 80_000_000, why: "Test funds")

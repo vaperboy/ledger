@@ -21,7 +21,7 @@ extension BalanceCausesProbe {
     func testFoundedStartupProbe() throws {
         guard let spec = ProcessInfo.processInfo.environment["LEDGER_STARTUP"] else { return }
         let a = spec.split(separator: ",").map(String.init)
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: Int(ProcessInfo.processInfo.environment["LEDGER_SEED"] ?? "11")!)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: Int(ProcessInfo.processInfo.environment["LEDGER_SEED"] ?? "11")!)
         e.update { s, _, _ in Ledger.move(&s, 20_000_000_000, why: "Test funds") }
         let r = e.foundStartup(name: nil, sector: a[0], product: a[1], model: a[2], who: a[3], seedMultiple: Double(a[4])!)
         print("ST found:", r)

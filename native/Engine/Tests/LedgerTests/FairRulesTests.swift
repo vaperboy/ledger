@@ -8,7 +8,7 @@ import Finance
 
 final class FairRulesTests: XCTestCase {
     func fresh() throws -> GameEngine {
-        try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 7, story: .fresh, tradeID: "cafe", companyName: "Test Co", tutorial: true)
+        try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 7, story: .fresh, tradeID: "cafe", companyName: "Test Co", tutorial: true)
     }
 
     func testANewGameWritesNoModeAndAnOldModeIsIgnored() throws {

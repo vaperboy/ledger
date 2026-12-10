@@ -9,7 +9,7 @@ final class DayDropsTests: XCTestCase {
     private let rolls = 20_000
 
     private func world(_ seed: Int, trade: String = "cafe") throws -> (GameEngine, Int) {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: seed)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: seed)
         var id = 0
         e.update { s, data, ctx in
             Ledger.move(&s, 500_000_000, why: "Test funds")
@@ -176,7 +176,7 @@ final class DayDropsTests: XCTestCase {
     }
 
     func testAGameWithoutACompanyNeverPlaysADay() throws {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 33)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: 33)
         for _ in 0..<14 {
             e.nextDay()
             XCTAssertFalse(try XCTUnwrap(e.dayResult).played)
@@ -314,7 +314,7 @@ final class DayDropsTests: XCTestCase {
     func testABulkOrderNamesAListedProductAndItsMoneyFollowsFromPriceAndCost() throws {
         var checked = 0
         for (seed, trade, country) in [(60, "bakery", "SE"), (61, "cafe", "UK"), (62, "boutique", "DE"), (63, "barber", "NO")] {
-            var e = try GameEngine.newGame(countryCode: country, playerName: "Tester", seed: seed)
+            var e = try GameEngine.newTestGame(countryCode: country, playerName: "Tester", seed: seed)
             var id = 0
             e.update { s, data, ctx in
                 Ledger.move(&s, 500_000_000, why: "Test funds")

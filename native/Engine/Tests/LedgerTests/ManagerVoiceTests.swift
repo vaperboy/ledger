@@ -7,7 +7,7 @@ import Simulation
 
 final class ManagerVoiceTests: XCTestCase {
     private func managedCafe(seed: Int, extraCafe: Bool = false) throws -> (GameEngine, Int, Int?) {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: seed)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: seed)
         e.update { s, _, _ in Ledger.move(&s, 90_000_000, why: "Test funds") }
         guard case .success(let id) = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID) else { throw SetupFailure("no company") }
         let cands = try XCTUnwrap(e.searchManagers(companyID: id))

@@ -13,7 +13,7 @@ func giveFinanceDesk(_ s: inout GameState, _ id: Int) {
 
 final class DeskNoticesTests: XCTestCase {
     private func game() throws -> (GameEngine, Int, Int) {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 7)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 7)
         e.update { s, _, _ in Ledger.move(&s, 500_000_000, why: "Test funds") }
         guard case .success(let a) = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID),
               case .success(let b) = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID) else { throw SetupFailure("no cafes") }
@@ -21,7 +21,7 @@ final class DeskNoticesTests: XCTestCase {
     }
 
     func testSeverityIsStoredOrDerived() throws {
-        var s = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 7).state
+        var s = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 7).state
         let id = s.addMessage(from: "X", title: "t", body: "b", tone: "bad", sev: 3, aud: "finance")
         XCTAssertEqual(s.inbox.first { $0.id == id }?.severity, 3)
         XCTAssertFalse(s.inbox[0].isOwnerAddressed)

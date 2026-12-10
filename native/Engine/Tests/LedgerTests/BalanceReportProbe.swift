@@ -25,7 +25,7 @@ final class BalanceReportProbe: XCTestCase {
     }
 
     static func run(trade: String, seed: Int, years: Int, competent: Bool) throws -> String {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: seed)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: seed)
         var id = 0, invested = 0.0
         e.update { s, data, ctx in
             Ledger.move(&s, 20_000_000_000, why: "Test funds")

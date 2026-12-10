@@ -11,7 +11,7 @@ final class ProjectTradeTests: XCTestCase {
     struct Result { var revenue = 0.0, profit = 0.0, invested = 0.0, value = 0.0, cash = 0.0, status = "", done = 0.0, won = 0.0, y3rev = 0.0, y3profit = 0.0, util = 0.0, demandRatio = 0.0, cogsShare = 0.0, wageShare = 0.0 }
 
     static func play(_ trade: String, seed: Int, years: Int = 3, country: String = "UK") throws -> (Result, GameEngine, Int) {
-        var e = try GameEngine.newGame(countryCode: country, playerName: "T", seed: seed)
+        var e = try GameEngine.newTestGame(countryCode: country, playerName: "T", seed: seed)
         var id = 0
         var invested = 0.0
         e.update { s, data, ctx in
@@ -97,7 +97,7 @@ final class ProjectTradeTests: XCTestCase {
     }
 
     func testTendersAreBidAndAwarded() throws {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 31)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 31)
         var id = 0
         e.update { s, data, ctx in
             Ledger.move(&s, 500_000_000, why: "Test funds")
@@ -125,7 +125,7 @@ final class ProjectTradeTests: XCTestCase {
 
     func testStarvedProjectCompanyGoesBankrupt() throws {
         for t in ["plumber", "realdev"] {
-            var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 5)
+            var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 5)
             var id = 0
             e.update { s, data, ctx in
                 Ledger.move(&s, 500_000_000, why: "Test funds")

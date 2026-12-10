@@ -73,8 +73,8 @@ final class CountryNeutralityTests: XCTestCase {
             XCTAssertFalse(c.pack["authorities"]["tax"].string.isEmpty, "\(c.code): tax authority")
             XCTAssertFalse(c.companyForms["limited"]?.isEmpty ?? true, "\(c.code): limited form")
         }
-        let uk = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 4)
-        let de = try GameEngine.newGame(countryCode: "DE", playerName: "T", seed: 4)
+        let uk = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 4)
+        let de = try GameEngine.newTestGame(countryCode: "DE", playerName: "T", seed: 4)
         func names(_ e: GameEngine) -> [String] { (e.state.rest["stocks"]?.object ?? [:]).sorted { $0.key < $1.key }.map { $0.value["n"].string } }
         XCTAssertNotEqual(names(uk), names(de))
     }
@@ -90,7 +90,7 @@ final class CountryNeutralityTests: XCTestCase {
 
     func testCompanyNamesUseTheCountrysOwnEndings() throws {
         for code in ["UK", "DE", "JP", "BR"] {
-            var e = try GameEngine.newGame(countryCode: code, playerName: "T", seed: 11)
+            var e = try GameEngine.newTestGame(countryCode: code, playerName: "T", seed: 11)
             let endings = try XCTUnwrap(e.homeCountry.pack["names"]["coinEnd"].array.map { $0.string })
             e.update { s, _, _ in Ledger_noop(&s) }
             XCTAssertFalse(endings.isEmpty)

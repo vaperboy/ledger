@@ -23,7 +23,7 @@ final class CareerSimHarness: XCTestCase {
     }
 
     static func run(career: String, country: String, seed: Int, years: Int) throws -> Result {
-        var e = try GameEngine.newGame(countryCode: country, playerName: "T", seed: seed)
+        var e = try GameEngine.newTestGame(countryCode: country, playerName: "T", seed: seed)
         var r = Result(); r.career = career; r.country = country; r.seed = seed
         let cur = e.homeCurrency
         r.idx = cur.scaledPrice(1_000_000) / 1_000_000; r.rate = cur.rate
@@ -192,7 +192,7 @@ final class CareerSimHarness: XCTestCase {
     }
 
     static func sweepOne(trade: String, country: String, seed: Int, years: Int) -> String? {
-        guard var e = try? GameEngine.newGame(countryCode: country, playerName: "T", seed: seed) else { return nil }
+        guard var e = try? GameEngine.newTestGame(countryCode: country, playerName: "T", seed: seed) else { return nil }
         var id = 0, invested = 0.0
         e.update { s, data, ctx in
             Ledger.move(&s, 1e12, why: "Test funds")
@@ -228,7 +228,7 @@ final class CareerSimHarness: XCTestCase {
         let countries = (env["LEDGER_COUNTRIES"] ?? "CH,UK,MX,JP").split(separator: ",").map(String.init)
         let seeds = (env["LEDGER_SEEDS"] ?? "1,2").split(separator: ",").compactMap { Int($0) }
         let years = Int(env["LEDGER_YEARS"] ?? "3") ?? 3
-        let probe = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 1)
+        let probe = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 1)
         var trades = probe.data.catalog.all.filter { SpecialFamilies.isStartable($0) }.map { $0.id }.sorted()
         if let only = env["LEDGER_TRADES"]?.split(separator: ",").map(String.init) { trades = trades.filter { only.contains($0) } }
         var jobs: [(String, String, Int)] = []
@@ -245,7 +245,7 @@ final class CareerSimHarness: XCTestCase {
     func testMarket() throws {
         guard ProcessInfo.processInfo.environment["LEDGER_MARKET"] != nil else { return }
         for seed in 1...8 {
-            var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: seed)
+            var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: seed)
             e.update { s, _, _ in Ledger.move(&s, 5_000_000, why: "x") }
             var line = "MKT seed \(seed) idx/yr:"
             for d in 0..<(10 * 364) {
@@ -261,7 +261,7 @@ final class CareerSimHarness: XCTestCase {
     func testAffordable() throws {
         guard ProcessInfo.processInfo.environment["LEDGER_AFF"] != nil else { return }
         for cc in ["CH", "UK", "MX", "JP"] {
-            let e = try GameEngine.newGame(countryCode: cc, playerName: "T", seed: 1)
+            let e = try GameEngine.newTestGame(countryCode: cc, playerName: "T", seed: 1)
             for t in ["tutor", "carclean", "cons", "handy", "photo", "foodtruck", "barber"] {
                 do {
                     if let r = CompanySetup.estimate(tradeID: t, cityID: e.state.player.cityID, size: 1, state: e.state, data: e.data) {
@@ -271,7 +271,7 @@ final class CareerSimHarness: XCTestCase {
             }
         }
         for cc in ["CH", "UK", "MX", "JP"] {
-            let e = try GameEngine.newGame(countryCode: cc, playerName: "T", seed: 1)
+            let e = try GameEngine.newTestGame(countryCode: cc, playerName: "T", seed: 1)
             var line = "AFF \(cc) cash=\(Int(e.state.cash/1000))k city=\(e.state.player.cityID):"
             for t in e.data.catalog.all.filter({ SpecialFamilies.isStartable($0) }) {
                 do {

@@ -9,7 +9,7 @@ import Events
 final class InboxReportsGoalsTests: XCTestCase {
 
     func cafeGame(seed: Int = 4242, weeks: Int = 0) throws -> (GameEngine, Int) {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: seed)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: seed)
         var id = 0
         e.update { s, data, ctx in
             Ledger.move(&s, 80_000_000, why: "Test funds")
@@ -142,12 +142,12 @@ final class InboxReportsGoalsTests: XCTestCase {
     }
 
     func testAmbitionChosenAtSetupIsStored() throws {
-        let e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 3, ambition: "champion")
+        let e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 3, ambition: "champion")
         XCTAssertEqual(e.currentAmbition, "champion")
         XCTAssertEqual(Ambitions.perk(e.state, e.data, "champion"), 0, "the perk is active at once: nothing was switched from")
-        let none = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 3)
+        let none = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 3)
         XCTAssertNil(none.currentAmbition)
-        let bad = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 3, ambition: "nonsense")
+        let bad = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 3, ambition: "nonsense")
         XCTAssertNil(bad.currentAmbition)
         let data = try JSONEncoder().encode(e.state)
         let back = try JSONDecoder().decode(GameState.self, from: data)
@@ -177,12 +177,12 @@ final class InboxReportsGoalsTests: XCTestCase {
     }
 
     func testSkippedPromptIsNotAskedAgainAndAKeyIsWrittenOnlyThen() throws {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 13)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 13)
         XCTAssertNil(e.state.rest["ambPrompt"])
         e.markAmbitionPromptShown()
         XCTAssertFalse(e.ambitionCardPending)
         XCTAssertNil(e.currentAmbition, "Decide later leaves it open")
-        let with = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 13, ambition: "titan")
+        let with = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 13, ambition: "titan")
         XCTAssertFalse(with.ambitionCardPending, "already chosen")
     }
 
@@ -194,7 +194,7 @@ final class InboxReportsGoalsTests: XCTestCase {
     }
 
     func testCelebrationsQueueDedupeAndClear() throws {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 5)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 5)
         XCTAssertTrue(e.pendingCelebrations.isEmpty)
         XCTAssertNil(e.state.rest["cele"], "the key exists only once something is earned")
         e.update { s, _, _ in
@@ -211,7 +211,7 @@ final class InboxReportsGoalsTests: XCTestCase {
     }
 
     func testQueueSurvivesASaveAndIsCapped() throws {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 6)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 6)
         e.update { s, _, _ in for n in 0..<20 { Celebrations.add(&s, kind: "goal", title: "Goal \(n)") } }
         XCTAssertEqual(e.pendingCelebrations.count, Celebrations.limit)
         let back = try JSONDecoder().decode(GameState.self, from: JSONEncoder().encode(e.state))
@@ -250,7 +250,7 @@ final class InboxReportsGoalsTests: XCTestCase {
     }
 
     func testHomeShortcutsAreStoredPerGameAndWrittenOnlyWhenSet() throws {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 9)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 9)
         XCTAssertNil(e.homeShortcutIDs)
         XCTAssertNil(e.state.rest["homeBoxes"], "no key until the player chooses")
         let kept = e.setHomeShortcutIDs(["goals", "bank", "goals", " ", "news", "inbox", "stats"])

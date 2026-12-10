@@ -10,7 +10,7 @@ final class AutoHireTests: XCTestCase {
     private let strong = AutoHire.Hirer(reading: 0.95, push: 0.95, breadth: 0.95)
 
     private func shop(_ seed: Int, trade: String = "cafe") throws -> (GameEngine, Int) {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: seed)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: seed)
         e.update { s, _, _ in Ledger.move(&s, 80_000_000, why: "Test funds") }
         guard case .success(let id) = e.startCompany(tradeID: trade, cityID: e.state.player.cityID) else { throw SetupFailure("start") }
         return (e, id)
@@ -91,7 +91,7 @@ final class AutoHireTests: XCTestCase {
         var unfilled: [String] = []
         for seed in 1...60 {
             var role = ""
-            var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: seed)
+            var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: seed)
             var id = 0
             e.update { s, data, ctx in
                 Ledger.move(&s, 80_000_000, why: "Test funds")
@@ -123,7 +123,7 @@ final class AutoHireTests: XCTestCase {
         var games: [String] = []
         for trade in ["restaurant", "grocery"] {
             for seed in 1...5 {
-                var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: seed)
+                var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: seed)
                 var id = 0
                 e.update { s, data, ctx in
                     Ledger.move(&s, 80_000_000, why: "Test funds")

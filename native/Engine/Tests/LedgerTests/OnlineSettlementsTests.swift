@@ -6,7 +6,7 @@ import Simulation
 
 final class OnlineSettlementsTests: XCTestCase {
     private func game() throws -> (engine: GameEngine, company: Int) {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 4242)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: 4242)
         var id = 0
         e.update { s, data, ctx in
             Ledger.move(&s, 160_000_000, why: "Test funds")

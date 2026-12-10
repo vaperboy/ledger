@@ -6,7 +6,7 @@ import Simulation
 
 final class CounterpartMeetingTests: XCTestCase {
     private func game(_ country: String = "UK", seed: Int = 7) throws -> (GameEngine, Int) {
-        var e = try GameEngine.newGame(countryCode: country, playerName: "T", seed: seed)
+        var e = try GameEngine.newTestGame(countryCode: country, playerName: "T", seed: seed)
         e.update { s, _, _ in Ledger.move(&s, 500_000_000, why: "Test funds") }
         guard case .success(let id) = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID) else { throw SetupFailure("no cafe") }
         return (e, id)

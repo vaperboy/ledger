@@ -9,7 +9,7 @@ import Simulation
 
 final class StaffContractsTests: XCTestCase {
     private func game() throws -> (GameEngine, Int) {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 4)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: 4)
         e.update { s, _, _ in Ledger.move(&s, 60_000_000, why: "Test funds") }
         guard case .success(let id) = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID) else { throw SetupFailure("no company") }
         return (e, id)

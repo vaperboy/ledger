@@ -7,7 +7,7 @@ import Businesses
 
 final class NewPlayerStartTests: XCTestCase {
     private func fresh(_ country: String = "NO", trade: String = "cafe", seed: Int = 1) throws -> GameEngine {
-        try GameEngine.newGame(countryCode: country, playerName: "T", seed: seed, story: .fresh, tradeID: trade, companyName: "Test Café")
+        try GameEngine.newTestGame(countryCode: country, playerName: "T", seed: seed, story: .fresh, tradeID: trade, companyName: "Test Café")
     }
 
     func testCompanyIsOpenOnDayOneAndOnlyTheKitIsBorrowed() throws {

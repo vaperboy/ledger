@@ -9,7 +9,7 @@ import Production
 
 enum BuildTestSupport {
     static func engine(seed: Int = 7, cash: Double = 20_000_000_000) throws -> GameEngine {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: seed)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: seed)
         e.update { s, _, _ in
             Ledger.move(&s, cash, why: "Test funds")
             s.rest["ldr"] = nil

@@ -66,7 +66,7 @@ final class TradeAssociationTests: XCTestCase {
     }
 
     func testJoinBooksFeeBalancedSavesAndChecksStandards() throws {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 4242)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: 4242)
         let id = try openBakery(&e)
         let co = try XCTUnwrap(e.state.company(id))
         let trade = e.tradeName(co)
@@ -117,7 +117,7 @@ final class TradeAssociationTests: XCTestCase {
     }
 
     func testGroupSavingBooksBalanced() throws {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 4242)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: 4242)
         let id = try openBakery(&e)
         let cash0 = try e.state.cash
         let saving = GroupPurchasing.saving(spend: 2000, rate: GroupPurchasing.rate(members: 20, cap: 0.06))
@@ -128,7 +128,7 @@ final class TradeAssociationTests: XCTestCase {
     }
 
     func testASoldCompanyLeavesItsClubAndTheMemberCountNeverDropsBelowOne() throws {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 4243)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: 4243)
         let id = try openBakery(&e)
         let co = try XCTUnwrap(e.state.company(id))
         let trade = e.tradeName(co)

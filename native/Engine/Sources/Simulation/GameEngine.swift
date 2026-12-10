@@ -41,7 +41,7 @@ public struct GameEngine: Sendable {
 
     public static func newGame(countryCode: String, playerName: String, cityID: String? = nil, seed: Int? = nil, story: LifeStory = .loan, ambition: String? = nil,
                                tradeID: String? = nil, companyName: String? = nil, tutorial: Bool = false, channel: SalesChannel? = nil,
-                               admins: Set<String>? = nil, worldRules: WorldRules? = nil) throws -> GameEngine {
+                               admins: Set<String>? = nil, worldRules: WorldRules? = nil, computerPlayers: ComputerPlayerScope = .full) throws -> GameEngine {
         let (data, events, marketing) = try loadResources()
         guard let country = data.countries[countryCode] ?? data.countries.countries.first else { throw CocoaError(.fileReadUnknown) }
         NumberStyle.home = NumberStyle(home: country)
@@ -110,6 +110,7 @@ public struct GameEngine: Sendable {
         engine.ensureDayCard()
         if let ambition, Ambitions.path(ambition) != nil { engine.chooseAmbition(path: ambition) }
         if let worldRules { engine.state.worldRules = worldRules }
+        engine.state.computerPlayerScope = computerPlayers
         if let admins { engine.update { s, _, ctx in GovernmentBridge.ensureHome(&s, admins: admins, context: ctx) } }
         return engine
     }
@@ -252,6 +253,7 @@ public struct GameEngine: Sendable {
         if let from = state.rest[StateKey.weekWorkedOutUntil], !from.isNull, state.week < from.int { return }
         let day = state.day
         state.transient.simulatingWeek = true
+        PlayerMarketWeek.arrive(&state)
         runCompanyModels(day: day)
         runWorldProcesses(day: day)
         state.transient.simulatingWeek = false
@@ -291,6 +293,7 @@ public struct GameEngine: Sendable {
             MarketEvents.weekly(&state, data: data)
             Marketplace.weekly(&state)
             PlayerInventory.weekly(&state)
+            if state.computerPlayerScope != .none { PlayerMarketWeek.run(&state, data: data) }
             BuildWeek.run(&state, data: data)
         case 1:
             WorldWeek.competitors(&state, data: data)

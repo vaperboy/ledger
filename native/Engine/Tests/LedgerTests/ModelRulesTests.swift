@@ -7,7 +7,7 @@ import Finance
 
 final class ModelRulesTests: XCTestCase {
     private func cafe(seed: Int = 11) throws -> (GameEngine, Int) {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: seed)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: seed)
         e.update { s, _, _ in Ledger.move(&s, 80_000_000, why: "Test funds") }
         guard case .success(let id) = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID) else { XCTFail("start"); throw CocoaError(.fileReadUnknown) }
         return (e, id)
@@ -34,7 +34,7 @@ final class ModelRulesTests: XCTestCase {
     }
 
     func testInflationIndexGrowsByTheWeeksRate() throws {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 3)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 3)
         XCTAssertEqual(e.state.economy.inflationIndex, 1, "the reference economy starts at 1")
         e.update { s, d, _ in
             for _ in 0..<5 {

@@ -7,7 +7,7 @@ import Simulation
 
 final class DaySlicesTests: XCTestCase {
     private func engine(cafes count: Int, seed: Int = 4242) throws -> (GameEngine, [Int]) {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: seed)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: seed)
         var ids: [Int] = []
         e.update { s, data, ctx in
             Ledger.move(&s, 400_000_000, why: "Test funds")

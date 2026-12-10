@@ -28,7 +28,7 @@ final class PassPacingTests: XCTestCase {
     }
 
     private func simulate(_ h: Habit) throws -> Run {
-        var e = try GameEngine.newGame(countryCode: "NO", playerName: "T", seed: 3)
+        var e = try GameEngine.newTestGame(countryCode: "NO", playerName: "T", seed: 3)
         var pass = SeasonPass(today: start)
         var gameDay: Int = 0
         var held: Bool = true
@@ -86,7 +86,7 @@ final class PassPacingTests: XCTestCase {
     }
 
     func testTheDayLoopCountsLevelXPInFullButPassXPOnlyUpToTheDailyCap() throws {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 34)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: 34)
         var id = 0
         e.update { s, data, ctx in
             Ledger.move(&s, 500_000_000, why: "Test funds")

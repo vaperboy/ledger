@@ -200,7 +200,7 @@ final class WorldAliveTests: XCTestCase {
         XCTAssertEqual(r.part("city share") ?? 1, pool.factor, accuracy: 1e-12)
     }
 
-    private func newState() throws -> GameEngine { try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 5) }
+    private func newState() throws -> GameEngine { try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 5) }
 
     func testTheRecapIsEmptyUntilSomethingHappens() throws {
         let e = try newState()

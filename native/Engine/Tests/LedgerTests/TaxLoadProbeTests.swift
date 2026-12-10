@@ -11,7 +11,7 @@ final class TaxLoadProbeTests: XCTestCase {
     struct Run { var tax: Double; var profit: Double }
 
     static func play(trades: [String], country: String, seed: Int) throws -> Run {
-        var e = try GameEngine.newGame(countryCode: country, playerName: "T", seed: seed)
+        var e = try GameEngine.newTestGame(countryCode: country, playerName: "T", seed: seed)
         var ids: [Int] = []
         e.update { s, data, ctx in
             Ledger.move(&s, 200_000_000, why: "Test funds")

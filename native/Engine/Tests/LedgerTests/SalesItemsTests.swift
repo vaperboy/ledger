@@ -11,7 +11,7 @@ private extension GameEngine {
 
 final class SalesItemsTests: XCTestCase {
     func engine(_ trade: String = "bakery", weeks: Int = 3, opened: Bool = false) throws -> (GameEngine, Int) {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 7)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: 7)
         e.update { s, _, _ in Ledger.move(&s, 60_000_000, why: "Test funds") }
         guard case .success(let id) = e.startCompany(tradeID: trade, cityID: e.state.player.cityID) else { throw SetupFailure("could not start") }
         for _ in 0..<weeks { e.week() }
@@ -168,7 +168,7 @@ final class SalesItemsTests: XCTestCase {
     }
 
     func testPriceCeilingVariesByTrade() throws {
-        let e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 7)
+        let e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: 7)
         let cat = e.data.catalog
         let bakery = try XCTUnwrap(cat["bakery"]), cons = try XCTUnwrap(cat["cons"])
         XCTAssertLessThan(SalesItems.ceiling(for: bakery), SalesItems.priceCeiling)

@@ -22,7 +22,7 @@ final class PerkTests: XCTestCase {
     }
 
     func testPerksCostMoneyEaseTirednessAndKeepPeople() throws {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 7)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 7)
         let id = try openCafe(&e)
         XCTAssertEqual(e.toggleStaffPerk(companyID: id, perk: "gym"), true)
         XCTAssertEqual(e.toggleStaffPerk(companyID: id, perk: "lunch"), true)
@@ -43,7 +43,7 @@ final class PerkTests: XCTestCase {
     }
 
     func testHostingCostsMoneyAndLendingWearsThePiece() throws {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 7)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 7)
         let id = try openCafe(&e)
         XCTAssertEqual(e.buyLuxury(itemID: "e2"), .ok)
         XCTAssertEqual(e.buyLuxury(itemID: "c15"), .ok)

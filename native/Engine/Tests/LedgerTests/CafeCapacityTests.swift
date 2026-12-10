@@ -6,7 +6,7 @@ import Simulation
 
 final class CafeCapacityTests: XCTestCase {
     private func newCafe() throws -> (GameEngine, Int) {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 2026)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: 2026)
         e.update { s, _, _ in Ledger.move(&s, 20_000_000, why: "Test funds") }
         guard case .success(let id) = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID, quickSetup: false) else { throw SetupFailure("could not start a company") }
         e.update { s, d, _ in _ = CompanySetup.quickSetupReport(&s, companyID: id, data: d, options: CompanySetup.SetupOptions(optionalEquipment: true)) }
@@ -125,7 +125,7 @@ final class CafeCapacityTests: XCTestCase {
     }
 
     func testOnlyVanInRepairCutsButDoesNotStopTheRound() throws {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 5)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 5)
         var id = 0
         e.update { s, data, ctx in
             Ledger.move(&s, 50_000_000, why: "Test funds")

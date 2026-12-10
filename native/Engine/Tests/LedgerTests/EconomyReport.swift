@@ -53,7 +53,7 @@ final class EconomyReport: XCTestCase {
     }
 
     private func play(trade: String, country: String, seed: Int, weeks: Int, strategy: String, probes: inout [CardProbe]) throws -> Run? {
-        guard var e = try? GameEngine.newGame(countryCode: country, playerName: "Sim", seed: seed, story: .fresh, tradeID: trade, companyName: "Sim", tutorial: false) else { return nil }
+        guard var e = try? GameEngine.newTestGame(countryCode: country, playerName: "Sim", seed: seed, story: .fresh, tradeID: trade, companyName: "Sim", tutorial: false) else { return nil }
         var worth: [Double] = []
         let start = e.dayHistory.netWorth.last ?? 0
         var revenue = 0.0, cards = 0

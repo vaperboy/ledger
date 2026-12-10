@@ -27,7 +27,7 @@ final class CompanyModelContractTests: XCTestCase {
     private static let weeksPlayed = 8
 
     private func newGameWithOpenCafe() throws -> GameEngine {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 2026)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: 2026)
         e.update { s, _, _ in Ledger.move(&s, 20_000_000, why: "Test funds") }
         guard case .success(let id) = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID, quickSetup: false) else { throw SetupFailure("could not start a company") }
         e.update { s, d, _ in _ = CompanySetup.quickSetupReport(&s, companyID: id, data: d, options: CompanySetup.SetupOptions(optionalEquipment: true)) }

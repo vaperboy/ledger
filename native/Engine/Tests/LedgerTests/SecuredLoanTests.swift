@@ -10,11 +10,11 @@ final class SecuredLoanTests: XCTestCase {
     private let van = AssetRef(kind: .vehicle, id: 503)
 
     private func player() throws -> GameEngine {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 5)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: 5)
         e.update { s, _, _ in
             s.loans.removeAll(); s.credit = 90
             try? s.holdings.add(HoldingRecord(ref: building, owner: s.playerOwner, detail: ["value": .number(2_000_000), "insured": .bool(true)]))
-            try? s.holdings.add(HoldingRecord(ref: machine, owner: s.playerOwner, usedBy: nil, detail: ["line": .string("oven"), "rec": .object(["bv": .number(100_000)])]))
+            try? s.holdings.add(HoldingRecord(ref: machine, owner: s.playerOwner, usedBy: nil, detail: ["line": .string("oven"), "mbv": .number(100_000)]))
             try? s.holdings.add(HoldingRecord(ref: van, owner: s.playerOwner, detail: ["bv": .number(50_000)]))
         }
         return e
@@ -87,7 +87,7 @@ final class SecuredLoanTests: XCTestCase {
     }
 
     func testEquipmentFinanceIsALoanSecuredOnTheMachine() throws {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 7)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 7)
         e.update { s, _, _ in Ledger.move(&s, 60_000_000, why: "Test funds") }
         guard case .success(let id) = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID) else { return XCTFail("start") }
         let machine = try XCTUnwrap(e.equipmentNeeds(companyID: id).first { !$0.isVehicle && !$0.isSoftware && $0.kind != "svc" })

@@ -8,7 +8,7 @@ import Businesses
 
 final class DealerWiringTests: XCTestCase {
     private func game(trade: String, seed: Int = 7, cash: Double = 900_000_000) throws -> (GameEngine, Int) {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: seed)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: seed)
         e.update { s, _, _ in Ledger.move(&s, 2_000_000_000, why: "Test funds") }
         guard case .success(let id) = e.startCompany(tradeID: trade, cityID: e.state.player.cityID) else { throw SetupFailure("no company") }
         _ = e.quickSetup(companyID: id)
@@ -76,7 +76,7 @@ final class DealerWiringTests: XCTestCase {
     }
 
     func testCardealerToolsAreCleaningAndCrmOnly() throws {
-        let d = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 1).data
+        let d = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 1).data
         XCTAssertEqual(d.catalog["cardealer"]?.equipment.map { $0.id }.sorted(), ["clean", "crm"])
     }
 
@@ -85,7 +85,7 @@ final class DealerWiringTests: XCTestCase {
         var report = ""
         for trade in ["usedcar", "cardealer"] {
             for addons in [false, true] {
-                var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 12)
+                var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 12)
                 var id = 0, est = 0.0
                 e.update { s, data, ctx in
                     Ledger.move(&s, 20_000_000_000, why: "Test funds")

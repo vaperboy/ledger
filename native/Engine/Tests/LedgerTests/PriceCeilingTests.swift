@@ -9,7 +9,7 @@ final class PriceCeilingTests: XCTestCase {
     private let yearlyCap = 0.5
 
     private func play(_ trade: String, _ country: String, seed: Int, weeks: Int, levers: String) throws -> (engine: GameEngine, start: Double) {
-        var e = try GameEngine.newGame(countryCode: country, playerName: "Sim", seed: seed, story: .fresh, tradeID: trade, companyName: "Sim", tutorial: false)
+        var e = try GameEngine.newTestGame(countryCode: country, playerName: "Sim", seed: seed, story: .fresh, tradeID: trade, companyName: "Sim", tutorial: false)
         let start = e.netWorth.total
         var tending = ShopTending(levers: levers)
         for day in 0..<(weeks * 7) {

@@ -7,7 +7,7 @@ import Finance
 
 final class ManagerOpeningTests: XCTestCase {
     private func openedWithManager(_ trade: String, budget: Budget = .normal) throws -> (GameEngine, Int) {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 4)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 4)
         var id = 0
         e.update { s, data, ctx in
             Ledger.move(&s, 500_000_000, why: "Test funds")
@@ -74,7 +74,7 @@ final class ManagerOpeningTests: XCTestCase {
 
 extension ManagerOpeningTests {
     func testAManagerBuysACarOnFinanceNotOutright() throws {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 4)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 4)
         var id = 0
         e.update { s, data, ctx in
             Ledger.move(&s, 500_000_000, why: "Test funds")

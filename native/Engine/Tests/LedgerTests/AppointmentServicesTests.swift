@@ -13,7 +13,7 @@ final class AppointmentServicesTests: XCTestCase {
     let trades = ["barber", "drivsk", "physio", "dental", "carclean", "cleaning"]
 
     func start(_ trade: String, weeks: Int = 2, seed: Int = 7, setup: Bool = false) throws -> (GameEngine, Int) {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: seed)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: seed)
         e.update { s, _, _ in Ledger.move(&s, 60_000_000, why: "Test funds") }
         guard case .success(let id) = e.startCompany(tradeID: trade, cityID: e.state.player.cityID) else { throw SetupFailure("could not start \(trade)") }
         if setup { e.update { s, d, _ in _ = CompanySetup.quickSetup(&s, companyID: id, data: d) } }
@@ -34,7 +34,7 @@ final class AppointmentServicesTests: XCTestCase {
     }
 
     func testSpecsAreConsistentWithTheBooks() throws {
-        let e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 1)
+        let e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 1)
         for t in trades {
             let ts = try XCTUnwrap(AppointmentServices.tradeSpec(t), t)
             let bd = try XCTUnwrap(e.data.catalog[t], t)
@@ -208,7 +208,7 @@ final class AppointmentServicesTests: XCTestCase {
     struct Result { var y1: Double; var y2: Double; var status: String }
 
     static func play(_ trade: String, withItems: Bool, seed: Int, years: Int = 2) throws -> Result? {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: seed)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: seed)
         var id = 0
         e.update { s, data, ctx in
             Ledger.move(&s, 20_000_000_000, why: "Test funds")

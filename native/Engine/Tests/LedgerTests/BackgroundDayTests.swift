@@ -7,7 +7,7 @@ import Businesses
 final class BackgroundDayTests: XCTestCase {
 
     private static func started() throws -> (GameEngine, Int) {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "Test", seed: 4242)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Test", seed: 4242)
         DeterminismSavesDatesTests.fund(&e)
         let id = DeterminismSavesDatesTests.start(&e, "cafe")
         return (e, id)

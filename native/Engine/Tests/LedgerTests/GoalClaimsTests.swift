@@ -7,7 +7,7 @@ import Businesses
 
 final class GoalClaimsTests: XCTestCase {
     private func game() throws -> GameEngine {
-        try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 7, story: .fresh, tradeID: "cafe", companyName: "Test")
+        try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 7, story: .fresh, tradeID: "cafe", companyName: "Test")
     }
 
     func testLadderGoalWaitsThenPaysOnceWithAPerkAndNoCash() throws {

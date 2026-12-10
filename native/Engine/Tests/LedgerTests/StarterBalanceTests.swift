@@ -20,7 +20,7 @@ final class StarterBalanceTests: XCTestCase {
     static let seeds = [1, 2, 3]
 
     static func play(_ code: String, _ trade: String, seed: Int) throws -> Row {
-        var e = try GameEngine.newGame(countryCode: code, playerName: "T", seed: seed, story: .fresh, tradeID: trade, companyName: "Test Co")
+        var e = try GameEngine.newTestGame(countryCode: code, playerName: "T", seed: seed, story: .fresh, tradeID: trade, companyName: "Test Co")
         var r = Row(trade: trade, seed: seed)
         let start = e.state.rest["start"] ?? .null
         r.own = start["own"].double; r.grant = start["grant"].double
@@ -48,7 +48,7 @@ final class StarterBalanceTests: XCTestCase {
                     do { rows.append(try Self.play(code, trade, seed: seed)) } catch { XCTFail("\(code) \(trade) seed \(seed) did not start: \(error)") }
                 }
             }
-            let plain = try GameEngine.newGame(countryCode: code, playerName: "T", seed: Self.seeds[0])
+            let plain = try GameEngine.newTestGame(countryCode: code, playerName: "T", seed: Self.seeds[0])
             let cur = plain.homeCurrency
             let cap = plain.data.balance.firstYear.startGrantCapShare
             func k(_ v: Double) -> String { String(Int((v / cur.rate).rounded())) }
@@ -80,7 +80,7 @@ final class StarterBalanceTests: XCTestCase {
     }
 
     func testTheGrantCountsForNoGoal() throws {
-        let e = try GameEngine.newGame(countryCode: "NO", playerName: "T", seed: 7, story: .fresh, tradeID: "cafe", companyName: "Test Co")
+        let e = try GameEngine.newTestGame(countryCode: "NO", playerName: "T", seed: 7, story: .fresh, tradeID: "cafe", companyName: "Test Co")
         let grant = StartGrant.amount(e.state)
         XCTAssertGreaterThan(grant, 0)
         let plain = Valuation.netWorth(e.state, trades: e.data.catalog)
@@ -90,7 +90,7 @@ final class StarterBalanceTests: XCTestCase {
 
     func testTheGymWaitsForTheSecondCompanyLevel() throws {
         XCTAssertFalse(TradeUnlocks.isStarter("gym"))
-        XCTAssertThrowsError(try GameEngine.newGame(countryCode: "NO", playerName: "T", seed: 7, story: .fresh, tradeID: "gym", companyName: "Test Co"))
+        XCTAssertThrowsError(try GameEngine.newTestGame(countryCode: "NO", playerName: "T", seed: 7, story: .fresh, tradeID: "gym", companyName: "Test Co"))
         let gym = try XCTUnwrap(try TradeCatalog.bundled()["gym"])
         XCTAssertEqual(TradeUnlocks.feature(for: gym), .newCompany)
     }

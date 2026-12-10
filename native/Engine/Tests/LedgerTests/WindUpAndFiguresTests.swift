@@ -6,7 +6,7 @@ import Simulation
 
 final class WindUpAndFiguresTests: XCTestCase {
     private func game() throws -> (GameEngine, Int) {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 21)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: 21)
         e.update { s, _, _ in Ledger.move(&s, 40_000_000, why: "Test funds") }
         guard case .success(let id) = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID) else {
             XCTFail("start"); throw SetupFailure("no company")

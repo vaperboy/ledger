@@ -6,7 +6,7 @@ import Businesses
 import Simulation
 
 final class FaceBookTests: XCTestCase {
-    private func engine() throws -> GameEngine { try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 5) }
+    private func engine() throws -> GameEngine { try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: 5) }
 
     private func person(_ id: Int, role: String = "cashier", age: Int = 30, name: String = "Emma Berg", hired: Int = 0) -> Person {
         var p = Person(raw: ["id": .number(Double(id)), "name": .string(name), "age": .number(Double(age)), "role": .string(role)])

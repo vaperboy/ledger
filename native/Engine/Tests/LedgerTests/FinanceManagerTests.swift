@@ -6,7 +6,7 @@ import Simulation
 
 final class FinanceManagerTests: XCTestCase {
     func testFundManagerLifecycleKeepsBooksBalanced() throws {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 11)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: 11)
         e.update { s, _, _ in Ledger.move(&s, 5_000_000, why: "Test funds") }
         let cands = e.fundManagerCandidates()
         XCTAssertEqual(cands.count, 3)
@@ -29,7 +29,7 @@ final class FinanceManagerTests: XCTestCase {
     }
 
     func testLayoffCountForAnUnknownCompany() throws {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 12)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: 12)
         XCTAssertEqual(e.layoffCount(companyID: 99, preset: "10"), 1)
         XCTAssertEqual(e.layoffCount(companyID: 99, preset: "3"), 0, "no such company: nobody to lay off")
     }

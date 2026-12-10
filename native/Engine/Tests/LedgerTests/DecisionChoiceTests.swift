@@ -8,7 +8,7 @@ import Finance
 
 final class DecisionChoiceTests: XCTestCase {
     func engineWithCompany(trade: String = "cafe", weeks: Int = 3, seed: Int = 4242) throws -> (GameEngine, Int) {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: seed)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: seed)
         var id = 0
         e.update { s, data, ctx in
             Ledger.move(&s, 50_000_000, why: "Test funds")
@@ -243,7 +243,7 @@ final class DecisionChoiceTests: XCTestCase {
     }
 
     func testStoryLinesHaveNoNumbers() throws {
-        let cur = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 7).homeCurrency
+        let cur = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: 7).homeCurrency
         let fx: JSONValue = .object(["rep": 3, "aware": -2, "q": 1, "dem": .array([0.9, 4]), "cap": .array([1.1, 2]), "pr": 1, "raise": 0.05, "warn": true])
         let lines = EffectPreview.story(fx, currency: cur)
         XCTAssertFalse(lines.isEmpty)

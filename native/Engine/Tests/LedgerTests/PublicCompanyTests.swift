@@ -7,7 +7,7 @@ import Finance
 
 final class PublicCompanyTests: XCTestCase {
     private func bigCompany() throws -> (GameEngine, Int) {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 5, story: .fresh, tradeID: "kiosk")
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 5, story: .fresh, tradeID: "kiosk")
         let id = e.state.companies[0].id
         e.update { s, _, _ in
             Ledger.move(&s, 5_000_000, why: "Test funds")

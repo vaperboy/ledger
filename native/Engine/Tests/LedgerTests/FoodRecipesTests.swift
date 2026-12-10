@@ -13,7 +13,7 @@ final class FoodRecipesTests: XCTestCase {
     static let all = ["bakery", "cafe", "restaurant", "foodtruck", "brewery", "vineyard", "farm"]
 
     func engine(_ trade: String, weeks: Int = 6) throws -> (GameEngine, Int) {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 7)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: 7)
         e.update { s, _, _ in Ledger.move(&s, 600_000_000, why: "Test funds") }
         guard case .success(let id) = e.startCompany(tradeID: trade, cityID: e.state.player.cityID) else { throw SetupFailure("could not start \(trade)") }
         _ = e.quickSetup(companyID: id); _ = e.openCompany(companyID: id)

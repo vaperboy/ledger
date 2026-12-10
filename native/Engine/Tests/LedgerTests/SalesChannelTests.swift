@@ -73,9 +73,9 @@ final class SalesChannelTests: XCTestCase {
     func testANewGameCarriesTheChoiceOfItsFirstCompany() throws {
         let (data, _, _) = try GameEngine.loadResources()
         let oslo = data.countries["NO"]?.cities.first { $0.name == "Oslo" }?.id
-        let e = try GameEngine.newGame(countryCode: "NO", playerName: "T", cityID: oslo, seed: 11, story: .fresh, tradeID: "cleaning", companyName: "C", channel: .business)
+        let e = try GameEngine.newTestGame(countryCode: "NO", playerName: "T", cityID: oslo, seed: 11, story: .fresh, tradeID: "cleaning", companyName: "C", channel: .business)
         XCTAssertEqual(e.state.companies.first?.chosenChannel, .business)
-        let cafe = try GameEngine.newGame(countryCode: "NO", playerName: "T", seed: 7, story: .fresh, tradeID: "cafe", companyName: "C", channel: .business)
+        let cafe = try GameEngine.newTestGame(countryCode: "NO", playerName: "T", seed: 7, story: .fresh, tradeID: "cafe", companyName: "C", channel: .business)
         XCTAssertNil(cafe.state.companies.first?.chosenChannel)
     }
 

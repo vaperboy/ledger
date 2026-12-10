@@ -8,7 +8,7 @@ import Finance
 
 final class DecisionAnswerToneTests: XCTestCase {
     func engineWithCompany(trade: String = "cafe", weeks: Int = 3, seed: Int = 4242) throws -> (GameEngine, Int) {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: seed)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: seed)
         var id = 0
         e.update { s, data, ctx in
             Ledger.move(&s, 50_000_000, why: "Test funds")

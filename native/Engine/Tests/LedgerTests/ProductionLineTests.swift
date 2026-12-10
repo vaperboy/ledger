@@ -36,8 +36,8 @@ final class ProductionLineTests: XCTestCase {
         XCTAssertEqual(e.state.machineCount(inLine: line), 2)
         XCTAssertEqual(e.netWorth.total - worth, 0, accuracy: 2, "paid at price, worth the price when new")
         e.update { s, _, _ in
-            s.setBuildingDetail(refs[0], MachineDetail.condition, .number(0.5))
-            s.setBuildingDetail(refs[0], MachineDetail.value, .number(price * 0.5))
+            s.setBuildingDetail(refs[0], ProductionMachineDetail.condition, .number(0.5))
+            s.setBuildingDetail(refs[0], ProductionMachineDetail.value, .number(price * 0.5))
         }
         XCTAssertEqual(worth - e.netWorth.total, price * 0.5, accuracy: 2)
         XCTAssertEqual(e.buyProductionMachine(line: 99_999, kind: .mill).failure, .lineNotFound)

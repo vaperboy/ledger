@@ -6,7 +6,7 @@ import Finance
 @testable import Simulation
 
 final class MilestonesTests: XCTestCase {
-    private func game(_ seed: Int = 5) throws -> GameEngine { try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: seed) }
+    private func game(_ seed: Int = 5) throws -> GameEngine { try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: seed) }
     private func give(_ e: inout GameEngine, _ amount: Double) {
         let a = e.homeCurrency.scaledPrice(amount)
         e.update { s, _, _ in Ledger.move(&s, a, why: "Test funds") }

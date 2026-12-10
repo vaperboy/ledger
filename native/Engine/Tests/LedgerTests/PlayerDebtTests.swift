@@ -7,7 +7,7 @@ import Businesses
 
 final class PlayerDebtTests: XCTestCase {
     private func player() throws -> GameEngine {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 5)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: 5)
         e.update { s, _, _ in
             s.week = 60
             s.loans.removeAll()
@@ -38,7 +38,7 @@ final class PlayerDebtTests: XCTestCase {
 
     @discardableResult
     private func addIdleMachine(_ s: inout GameState, value: Double) -> AssetRef {
-        s.addHolding(.equipment, owner: s.playerOwner, detail: ["rec": .object(["bv": .number(value)])])
+        s.addHolding(.equipment, owner: s.playerOwner, detail: ["mbv": .number(value)])
     }
 
     @discardableResult

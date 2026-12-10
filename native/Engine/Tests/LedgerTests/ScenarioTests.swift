@@ -13,7 +13,7 @@ extension GameEngine {
 
 final class ScenarioTests: XCTestCase {
     static func engine(_ country: String = "NO", seed: Int = 11, ladder: Bool = false) throws -> GameEngine {
-        var e = try GameEngine.newGame(countryCode: country, playerName: "T", seed: seed)
+        var e = try GameEngine.newTestGame(countryCode: country, playerName: "T", seed: seed)
         e.update { s, _, _ in Ledger.move(&s, 20_000_000_000, why: "Test funds"); if !ladder { s.rest["ldr"] = nil } }
         return e
     }

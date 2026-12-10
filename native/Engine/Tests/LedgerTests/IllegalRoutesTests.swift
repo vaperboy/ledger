@@ -143,7 +143,7 @@ final class IllegalRoutesTests: XCTestCase {
         return id
     }
 
-    private func engine() throws -> GameEngine { try GameEngine.newGame(countryCode: "NO", playerName: "Tester", seed: 5) }
+    private func engine() throws -> GameEngine { try GameEngine.newTestGame(countryCode: "NO", playerName: "Tester", seed: 5) }
 
     func testAGameThatNeverUsesGovernmentIsUnchanged() throws {
         var e = try engine()

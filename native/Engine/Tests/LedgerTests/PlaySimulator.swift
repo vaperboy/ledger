@@ -15,7 +15,7 @@ final class PlaySimulator: XCTestCase {
         let pick = env["LEDGER_PICK"] ?? "first"
         let (data, _, _) = try GameEngine.loadResources()
         let city = env["LEDGER_CITY"].flatMap { n in data.countries[country]?.cities.first { $0.name == n }?.id }
-        var e = try GameEngine.newGame(countryCode: country, playerName: "Player", cityID: city, seed: Int(env["LEDGER_SEED"] ?? "") ?? 11, story: .fresh, tradeID: trade, companyName: "First", tutorial: true)
+        var e = try GameEngine.newTestGame(countryCode: country, playerName: "Player", cityID: city, seed: Int(env["LEDGER_SEED"] ?? "") ?? 11, story: .fresh, tradeID: trade, companyName: "First", tutorial: true)
         var out = ""
         func say(_ s: String) { out += s + "\n" }
         func money(_ v: Double) -> String { String(Int(v.rounded())) }

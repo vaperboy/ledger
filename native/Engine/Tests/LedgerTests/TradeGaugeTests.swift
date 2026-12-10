@@ -5,7 +5,7 @@ import Simulation
 
 final class TradeGaugeTests: XCTestCase {
     func testEveryTradeHasAFamily() throws {
-        let e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 3)
+        let e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 3)
         for t in e.data.catalog.all {
             XCTAssertEqual(e.tradeFamily(t.id).rawValue, t.family, t.id)
         }

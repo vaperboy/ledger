@@ -51,7 +51,7 @@ final class StaffPerkCatalogueTests: XCTestCase {
     }
 
     func testCostsQuitOddsPullAndEffectsAreUnchanged() throws {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 7)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 7)
         let id = try cafe(&e)
         for g in Self.golden { XCTAssertEqual(e.toggleStaffPerk(companyID: id, perk: g.0), true) }
         let co = try XCTUnwrap(e.state.company(id))
@@ -86,7 +86,7 @@ final class StaffPerkCatalogueTests: XCTestCase {
     }
 
     func testTheOriginalFlagIsKeptForTheWholeCompany() throws {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 7)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 7)
         let id = try cafe(&e)
         XCTAssertEqual(e.toggleStaffPerk(companyID: id, perk: "gym"), true)
         XCTAssertEqual(e.state.company(id)?.value("perks58")["gym"].double, 1, "the plain flag of the original, so an old save reads the same")
@@ -95,7 +95,7 @@ final class StaffPerkCatalogueTests: XCTestCase {
     }
 
     func testAPerkCanGoToOneRoleGroupOnly() throws {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 7)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 7)
         let id = try cafe(&e)
         XCTAssertNil(e.toggleStaffPerk(companyID: id, perk: "car", group: "crew"), "a company car may not go to the crew")
         XCTAssertNil(e.toggleStaffPerk(companyID: id, perk: "gym", group: "nobody"))
@@ -121,7 +121,7 @@ final class StaffPerkCatalogueTests: XCTestCase {
     }
 
     func testAGroupChoiceSurvivesASave() throws {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 7)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 7)
         let id = try cafe(&e)
         XCTAssertEqual(e.toggleStaffPerk(companyID: id, perk: "health", group: "keys"), true)
         let data = try JSONEncoder().encode(e.state)
@@ -132,7 +132,7 @@ final class StaffPerkCatalogueTests: XCTestCase {
     }
 
     func testAPerkCostedOnPayIsAShareOfTheCoveredPay() throws {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 7)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 7)
         let id = try cafe(&e)
         var p = try XCTUnwrap(StaffPerks.perk("gym"))
         p.costBasis = .wage; p.monthlyCost = 0.02
@@ -143,7 +143,7 @@ final class StaffPerkCatalogueTests: XCTestCase {
     }
 
     func testPerksCountAsPayInTheMoodAndTheContractTalk() throws {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 7)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 7)
         let id = try cafe(&e)
         let co0 = try XCTUnwrap(e.state.company(id))
         let cur = World(state: e.state, data: e.data).currency(co0)

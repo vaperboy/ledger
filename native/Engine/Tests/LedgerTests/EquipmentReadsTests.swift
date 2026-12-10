@@ -6,7 +6,7 @@ import Simulation
 
 final class EquipmentReadsTests: XCTestCase {
     private func start(_ tradeID: String) throws -> (GameEngine, Int) {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 7)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 7)
         e.update { s, _, _ in Ledger.move(&s, 60_000_000, why: "Test funds") }
         guard case .success(let id) = e.startCompany(tradeID: tradeID, cityID: e.state.player.cityID) else { throw SetupFailure("could not start") }
         return (e, id)
@@ -28,7 +28,7 @@ final class EquipmentReadsTests: XCTestCase {
     }
 
     func testUnknownCompanyHasNothing() throws {
-        let e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 7)
+        let e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 7)
         let r = e.equipmentRelevance(companyID: -1)
         XCTAssertFalse(r.machines || r.vehicles || r.software)
     }

@@ -58,7 +58,7 @@ final class CoOwnershipTests: XCTestCase {
     }
 
     func testStakesReadTheCapTableAndTheBoardVoteUsesThem() throws {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 5)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 5)
         var id = 0
         e.update { s, d, c in
             Ledger.move(&s, 900_000_000, why: "funds")
@@ -74,7 +74,7 @@ final class CoOwnershipTests: XCTestCase {
     }
 
     func testTheRoomListsOwnersWithTheChairAndFreeSeats() throws {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 5)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 5)
         var id = 0
         e.update { s, d, c in
             Ledger.move(&s, 900_000_000, why: "funds")

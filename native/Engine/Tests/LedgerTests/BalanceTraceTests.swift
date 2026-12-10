@@ -19,7 +19,7 @@ final class BalanceTraceTests: XCTestCase {
             var books: [String: Double] = [:]
             var nb = 0.0, inv = 0.0
             for sd in seeds {
-                var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: sd)
+                var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: sd)
                 var id = 0
                 e.update { s, data, ctx in
                     Ledger.move(&s, 50_000_000, why: "Test funds")
@@ -54,7 +54,7 @@ final class BalanceTraceTests: XCTestCase {
     func testPrintInjected() throws {
         guard ProcessInfo.processInfo.environment["LEDGER_STATS"] != nil else { return }
         for t in ["cafe", "gym", "restaurant", "bakery", "courier", "barber", "boutique", "webdev"] {
-            let e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 1000)
+            let e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: 1000)
             let est = CompanySetup.estimate(tradeID: t, cityID: e.state.player.cityID, size: 1, state: e.state, data: e.data)!
             var e2 = e
             var id = 0; var before = 0.0
@@ -76,7 +76,7 @@ final class BalanceTraceTests: XCTestCase {
         guard ProcessInfo.processInfo.environment["LEDGER_STATS"] != nil else { return }
         let t = ProcessInfo.processInfo.environment["LEDGER_TRADE"] ?? "gym"
         for seed in [1000, 1037, 1074, 1111] {
-            var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: seed)
+            var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: seed)
             var id = 0
             e.update { s, data, ctx in
                 Ledger.move(&s, 50_000_000, why: "Test funds")
@@ -100,7 +100,7 @@ final class BalanceTraceTests: XCTestCase {
         guard ProcessInfo.processInfo.environment["LEDGER_STATS"] != nil else { return }
         let t = ProcessInfo.processInfo.environment["LEDGER_TRADE"] ?? "boutique"
         let seed = Int(ProcessInfo.processInfo.environment["LEDGER_SEED"] ?? "1000")!
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: seed)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: seed)
         var id = 0
         e.update { s, data, ctx in
             Ledger.move(&s, 50_000_000, why: "Test funds")
@@ -122,7 +122,7 @@ final class BalanceTraceTests: XCTestCase {
     func testPrintCashByCause() throws {
         guard ProcessInfo.processInfo.environment["LEDGER_STATS"] != nil else { return }
         let t = ProcessInfo.processInfo.environment["LEDGER_TRADE"] ?? "boutique"
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 1000)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: 1000)
         var id = 0
         e.update { s, data, ctx in
             Ledger.move(&s, 50_000_000, why: "Test funds")

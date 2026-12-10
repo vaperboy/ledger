@@ -10,7 +10,7 @@ final class StartNetWorthTests: XCTestCase {
 
     func testStartingACompanyKeepsNetWorthWithinTwoPercentOfTheMoneyPutIn() throws {
         for trade in Self.trades {
-            var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 5)
+            var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 5)
             e.update { s, _, _ in Ledger.move(&s, 60_000_000, why: "Test funds") }
             let put = 30_000_000.0
             let before = e.netWorth.total
@@ -24,7 +24,7 @@ final class StartNetWorthTests: XCTestCase {
 
     func testNoNetWorthTrophyOrMilestoneIsQueuedInTheFirstFourWeeks() throws {
         for trade in TradeUnlocks.starterIDs {
-            var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 5, story: .fresh, tradeID: trade)
+            var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 5, story: .fresh, tradeID: trade)
             for _ in 0..<28 { _ = e.nextDay() }
             let nwWords = e.pendingCelebrations.filter { $0.title.hasPrefix("Net worth") || $0.title == "First million" }
             XCTAssertTrue(nwWords.isEmpty, "\(trade): \(nwWords.map(\.title))")
@@ -32,7 +32,7 @@ final class StartNetWorthTests: XCTestCase {
     }
 
     func testAYoungCompanyCountsAtWhatWasPutInForGoals() throws {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 5, story: .fresh, tradeID: "kiosk")
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 5, story: .fresh, tradeID: "kiosk")
         let paid = e.state.companies[0].ownerNetFlow
         e.update { s, _, _ in Ledger.set(&s, to: s.cash + (paid * 5)) }
         let plain = Valuation.netWorth(e.state, trades: e.data.catalog).companies
@@ -45,7 +45,7 @@ final class StartNetWorthTests: XCTestCase {
 
     func testAFreshStartBuysOnlyWhatTheTradeNeedsToOpen() throws {
         for trade in ["cafe", "barber", "kiosk"] {
-            let e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 5, story: .fresh, tradeID: trade)
+            let e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 5, story: .fresh, tradeID: trade)
             let co = e.state.companies[0]
             let bd = try XCTUnwrap(e.data.catalog[trade])
             var optional = 0
@@ -61,7 +61,7 @@ final class StartNetWorthTests: XCTestCase {
 
     func testQuickSetupBuysNoOptionalEquipmentByDefault() throws {
         for trade in ["gym", "cafe", "hotel"] {
-            var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 5)
+            var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 5)
             e.update { s, _, _ in Ledger.move(&s, 90_000_000, why: "Test funds") }
             guard case .success(let id) = e.startCompany(tradeID: trade, cityID: e.state.player.cityID) else { XCTFail(trade); continue }
             let co = try XCTUnwrap(e.state.company(id))

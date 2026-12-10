@@ -14,7 +14,7 @@ final class CrowdStartupTests: XCTestCase {
         R.Startup(id: "S1", name: "Nova", trade: "Software", founderID: "f1", founderName: "Fay", founderLinkKey: linkKey, plan: plan(), createdDay: 0)
     }
     private func game(seed: Int = 5) throws -> GameEngine {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: seed)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: seed)
         e.update { s, _, _ in Ledger.move(&s, 5_000_000_000, why: "Test funds") }
         return e
     }

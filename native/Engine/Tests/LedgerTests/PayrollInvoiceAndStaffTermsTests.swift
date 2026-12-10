@@ -8,7 +8,7 @@ import Businesses
 
 final class PayrollInvoiceAndStaffTermsTests: XCTestCase {
     private func start(trade: String = "cafe", seed: Int = 17) throws -> (GameEngine, Int) {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: seed)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: seed)
         e.update { s, _, _ in Ledger.move(&s, 600_000_000, why: "Test funds") }
         guard case .success(let id) = e.startCompany(tradeID: trade, cityID: e.state.player.cityID) else { XCTFail("start"); throw SetupFailure("none") }
         return (e, id)
@@ -37,7 +37,7 @@ final class PayrollInvoiceAndStaffTermsTests: XCTestCase {
     }
 
     func testFinancingFeeIsItsOwnCategoryAndDraftInvoicesBecomeSent() throws {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 8)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: 8)
         e.update { s, _, _ in Ledger.move(&s, 600_000_000, why: "Test funds") }
         guard case .success(let id) = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID) else { return XCTFail("start") }
         _ = e.quickSetup(companyID: id); _ = e.openCompany(companyID: id)

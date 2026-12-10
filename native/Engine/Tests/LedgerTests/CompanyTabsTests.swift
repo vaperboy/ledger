@@ -6,7 +6,7 @@ import Simulation
 
 final class CompanyTabsTests: XCTestCase {
     func testActionsRunAndBooksBalance() throws {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester Smith", seed: 11)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester Smith", seed: 11)
         e.update { s, _, _ in Ledger.move(&s, 900_000_000, why: "Test funds") }
         guard case .success(let id) = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID) else { return XCTFail("start") }
         let law = e.adviserOffers(companyID: id, kind: .law)

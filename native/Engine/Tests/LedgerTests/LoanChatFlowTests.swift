@@ -12,7 +12,7 @@ final class LoanChatFlowTests: XCTestCase {
 
     func testNewPlayerCanTakeHalfTheOfferedMaximumThroughTheChatSteps() throws {
         for code in ["UK", "US", "NO"] {
-            var e = try GameEngine.newGame(countryCode: code, playerName: "Tester", seed: 21)
+            var e = try GameEngine.newTestGame(countryCode: code, playerName: "Tester", seed: 21)
             let assessment = e.loanAssessment(kind: "cons")
             XCTAssertTrue(assessment.approved, "\(code): \(assessment.refusal ?? "")")
             let amount = halfOfMaximum(assessment)
@@ -30,7 +30,7 @@ final class LoanChatFlowTests: XCTestCase {
     }
 
     func testPlayerWhoLetDaysPassCanStillTakeTheOffer() throws {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "Oliver Wilson", seed: 7)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Oliver Wilson", seed: 7)
         for _ in 0..<45 { _ = e.nextDay() }
         let assessment = e.loanAssessment(kind: "cons")
         XCTAssertTrue(assessment.approved, assessment.refusal ?? "")
@@ -51,7 +51,7 @@ final class LoanChatFlowTests: XCTestCase {
     }
 
     func testRefusalNamesItsReason() throws {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 21)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: 21)
         let a = e.loanAssessment(kind: "cons")
         let outcome = e.applyForLoan(kind: "cons", amount: a.maximum * 10, termMonths: 36,
                                      documents: LoanDocuments(fullName: "Tester", incomeProof: .payslips), agreed: true)

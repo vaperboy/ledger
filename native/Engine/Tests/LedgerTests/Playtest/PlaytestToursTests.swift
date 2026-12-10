@@ -22,7 +22,7 @@ final class PlaytestToursTests: XCTestCase {
     }
 
     func fixture(_ trade: String = "cafe", country: String = "UK", seed: Int = 5, quick: Bool = true) throws -> (GameEngine, Int) {
-        var e = try GameEngine.newGame(countryCode: country, playerName: "Tour", seed: seed)
+        var e = try GameEngine.newTestGame(countryCode: country, playerName: "Tour", seed: seed)
         cur = e.homeCurrency
         e.update { s, _, _ in Ledger.move(&s, cur.scaledPrice(30_000_000), why: "Test capital") }
         guard case .success(let id) = e.startCompany(tradeID: trade, cityID: e.state.player.cityID, quickSetup: quick) else {
@@ -53,7 +53,7 @@ final class PlaytestToursTests: XCTestCase {
 
     func testSetupAndOpen() throws {
         tour = "SetupAndOpen"
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tour", seed: 5); cur = e.homeCurrency
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tour", seed: 5); cur = e.homeCurrency
         e.update { s, _, _ in Ledger.move(&s, cur.scaledPrice(30_000_000), why: "Test capital") }
         guard case .success(let id) = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID, quickSetup: false) else { return XCTFail("start") }
         ex(e.state.company(id)?.status == .setup, "a new company starts in setup")
@@ -343,7 +343,7 @@ final class PlaytestToursTests: XCTestCase {
 
     func testLuxuryAndRewards() throws {
         tour = "LuxuryAndRewards"
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tour", seed: 5); cur = e.homeCurrency
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tour", seed: 5); cur = e.homeCurrency
         e.update { s, _, _ in Ledger.move(&s, cur.scaledPrice(60_000_000), why: "Test capital") }
         let gate = e.applyForLuxuryAccess()
         _ = gate
@@ -384,7 +384,7 @@ final class PlaytestToursTests: XCTestCase {
 
     func testInvestments() throws {
         tour = "Investments"
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tour", seed: 5); cur = e.homeCurrency
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tour", seed: 5); cur = e.homeCurrency
         e.update { s, _, _ in Ledger.move(&s, cur.scaledPrice(2_000_000), why: "Test capital") }
         let cash0 = e.state.cash
         let sym = e.quotes(.fund).first?.symbol ?? "idx"
@@ -431,9 +431,9 @@ final class PlaytestToursTests: XCTestCase {
 
     func testEveryCountryStarts() throws {
         tour = "EveryCountryStarts"
-        let probe = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 1)
+        let probe = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 1)
         for c in probe.data.countries.countries.map({ $0.code }) {
-            guard var e = try? GameEngine.newGame(countryCode: c, playerName: "T", seed: 3) else { ex(false, "newGame(\(c)) throws", sev: 1); continue }
+            guard var e = try? GameEngine.newTestGame(countryCode: c, playerName: "T", seed: 3) else { ex(false, "newGame(\(c)) throws", sev: 1); continue }
             for _ in 0..<(8 * 7) { e.nextDay() }
             ex(Ledger.gaps(e.state).isEmpty, "\(c): ledger consistent after 8 weeks", sev: 1)
             ex(e.netWorth.total.isFinite, "\(c): net worth finite", sev: 1)

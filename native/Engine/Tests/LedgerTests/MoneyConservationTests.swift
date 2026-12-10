@@ -59,7 +59,7 @@ final class MoneyConservationTests: XCTestCase {
     }
 
     private func play(_ p: Plan) throws -> (start: Books, end: Books, tally: Tally) {
-        var e = try GameEngine.newGame(countryCode: p.country, playerName: "Sim", seed: p.seed, story: .fresh, tradeID: p.trade, companyName: "Sim", tutorial: false)
+        var e = try GameEngine.newTestGame(countryCode: p.country, playerName: "Sim", seed: p.seed, story: .fresh, tradeID: p.trade, companyName: "Sim", tutorial: false)
         let start = Books(e)
         var t = Tally()
         var before = start

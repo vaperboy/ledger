@@ -9,7 +9,7 @@ import Finance
 
 final class MissionsReworkTests: XCTestCase {
     private func setupGame(seed: Int = 4242, ladder: Bool = true) throws -> (GameEngine, Int) {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: seed)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: seed)
         var id = 0
         e.update { s, data, ctx in
             Ledger.move(&s, 80_000_000, why: "Test funds")
@@ -96,9 +96,9 @@ final class MissionsReworkTests: XCTestCase {
     }
 
     func testANewGameFormatsItsOpeningNewsInItsOwnCountryStyleWhateverGameCameBefore() throws {
-        let fresh = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 1)
-        _ = try GameEngine.newGame(countryCode: "NO", playerName: "T", seed: 1)
-        let afterNorway = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 1)
+        let fresh = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 1)
+        _ = try GameEngine.newTestGame(countryCode: "NO", playerName: "T", seed: 1)
+        let afterNorway = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 1)
         XCTAssertEqual(afterNorway.state.rest["news"]?.array.first?["t"].string, fresh.state.rest["news"]?.array.first?["t"].string)
         XCTAssertFalse(afterNorway.state.rest["news"]?.array.first?["t"].string.contains("\u{00A0}%") ?? true)
     }

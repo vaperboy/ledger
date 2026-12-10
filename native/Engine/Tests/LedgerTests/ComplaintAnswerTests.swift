@@ -6,7 +6,7 @@ import Simulation
 
 final class ComplaintAnswerTests: XCTestCase {
     private func run(_ answer: Satisfaction.Answer) throws -> (result: Bool?, again: Bool?, open: Int, gaps: Int) {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 7)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 7)
         e.update { s, _, _ in Ledger.move(&s, 500_000_000, why: "Test funds") }
         guard case .success(let id) = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID) else { throw SetupFailure("no cafe") }
         e.update { s, _, _ in
@@ -34,7 +34,7 @@ final class ComplaintAnswerTests: XCTestCase {
         XCTAssertNotNil(r.result); XCTAssertNil(r.again); XCTAssertEqual(r.open, 0); XCTAssertEqual(r.gaps, 0)
     }
     func testUnknownComplaintIsNil() throws {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 7)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 7)
         XCTAssertNil(e.answerComplaint(companyID: 999, complaintID: 1, answer: .refund))
     }
 }

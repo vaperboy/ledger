@@ -7,7 +7,7 @@ final class FirstWeekPlaysTests: XCTestCase {
     private func play(_ trade: String, country: String, city: String?, channel: SalesChannel?) throws -> (customers: Double, revenue: Double, cards: Int, closeCalls: Int) {
         let (data, _, _) = try GameEngine.loadResources()
         let cityID = city.flatMap { n in data.countries[country]?.cities.first { $0.name == n }?.id }
-        var e = try GameEngine.newGame(countryCode: country, playerName: "T", cityID: cityID, seed: 11, story: .fresh, tradeID: trade, companyName: "First", tutorial: true, channel: channel)
+        var e = try GameEngine.newTestGame(countryCode: country, playerName: "T", cityID: cityID, seed: 11, story: .fresh, tradeID: trade, companyName: "First", tutorial: true, channel: channel)
         var customers = 0.0, revenue = 0.0, cards = 0, closeCalls = 0
         for _ in 0..<14 {
             if DayMoves.eligible(e.state, data: e.data).contains(where: { DayMoves.worthAsking($0.outlook) }) { closeCalls += 1 }

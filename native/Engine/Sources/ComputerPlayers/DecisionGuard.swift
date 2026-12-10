@@ -48,10 +48,10 @@ public enum DecisionGuard {
                 checkBand(index, price: price, reference: market.goods[good]?.referencePrice)
             case .listEquipment(let asset, let price):
                 checkAsset(asset, index: index, owned: ownedAssets, listed: &listedAssets, flag: flag)
-                checkBand(index, price: price, reference: market.kindReferencePrices[.equipmentOrVehicle])
+                checkBand(index, price: price, reference: market.reference(forAsset: asset, kind: .equipmentOrVehicle))
             case .listBuildingForRent(let asset, let rent, _):
                 checkAsset(asset, index: index, owned: ownedAssets, listed: &listedAssets, flag: flag)
-                checkBand(index, price: rent, reference: market.kindReferencePrices[.buildingForRent])
+                checkBand(index, price: rent, reference: market.reference(forAsset: asset, kind: .buildingForRent))
             case .renewListing(let id):
                 guard let listing = market.listing(id) else { flag(index, .touchesForeignListing); break }
                 if listing.seller != profile.owner || withdrawn.contains(id) { flag(index, .touchesForeignListing) }

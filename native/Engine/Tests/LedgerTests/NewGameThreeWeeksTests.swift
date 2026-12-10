@@ -9,7 +9,7 @@ final class NewGameThreeWeeksTests: XCTestCase {
     private func play(country: String, cityName: String?) throws {
         let (data, _, _) = try GameEngine.loadResources()
         let cityID: String? = cityName.flatMap { n in data.countries[country]?.cities.first { $0.name == n }?.id }
-        var e = try GameEngine.newGame(countryCode: country, playerName: "Tester", cityID: cityID, seed: 11, story: .fresh, tradeID: "kiosk", companyName: "MD Butikk")
+        var e = try GameEngine.newTestGame(countryCode: country, playerName: "Tester", cityID: cityID, seed: 11, story: .fresh, tradeID: "kiosk", companyName: "MD Butikk")
         let id = try XCTUnwrap(e.state.companies.first).id
         var lastSeen = e.gameDayNumber
         for day in 0..<28 {

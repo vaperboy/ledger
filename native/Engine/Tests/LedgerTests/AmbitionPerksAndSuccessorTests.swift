@@ -7,7 +7,7 @@ import Simulation
 
 final class AmbitionPerksAndSuccessorTests: XCTestCase {
     func testFinancierPerkCutsTheLoanMarginAndRanksAreReal() throws {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 21)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: 21)
         e.update { s, _, _ in Ledger.move(&s, 20_000_000, why: "Test funds") }
         guard case .success = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID) else { throw SetupFailure("no company") }
         let plain = Banking.offer(kind: "cons", amount: 1000, state: e.state, netWorth: 1_000_000, context: e.context).margin
@@ -26,7 +26,7 @@ final class AmbitionPerksAndSuccessorTests: XCTestCase {
     }
 
     func testSuccessorSearchAndFinanceManagerRaise() throws {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 7)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: 7)
         e.update { s, _, _ in Ledger.move(&s, 60_000_000, why: "Test funds") }
         guard case .success(let id) = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID) else { throw SetupFailure("no company") }
         let cands = try XCTUnwrap(e.searchManagers(companyID: id))

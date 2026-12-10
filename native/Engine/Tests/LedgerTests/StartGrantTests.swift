@@ -15,7 +15,7 @@ final class StartGrantTests: XCTestCase {
             var owns: Set<Double> = []
             for t in trades {
                 let e: GameEngine
-                do { e = try GameEngine.newGame(countryCode: code, playerName: "T", seed: 3, story: .fresh, tradeID: t.id, companyName: "Test Co") }
+                do { e = try GameEngine.newTestGame(countryCode: code, playerName: "T", seed: 3, story: .fresh, tradeID: t.id, companyName: "Test Co") }
                 catch { XCTFail("\(code) \(t.id) did not start: \(error)"); continue }
                 let co = try XCTUnwrap(e.state.companies.first, t.id)
                 let fy = e.data.balance.firstYear
@@ -39,7 +39,7 @@ final class StartGrantTests: XCTestCase {
     func testTheGrantIsAVisibleLineSizedPerCompanyType() throws {
         var grants: [String: Double] = [:]
         for trade in ["cafe", "bakery", "carclean"] {
-            let e = try GameEngine.newGame(countryCode: "NO", playerName: "T", seed: 3, story: .fresh, tradeID: trade, companyName: "Test Co")
+            let e = try GameEngine.newTestGame(countryCode: "NO", playerName: "T", seed: 3, story: .fresh, tradeID: trade, companyName: "Test Co")
             let co = try XCTUnwrap(e.state.companies.first)
             let grant = StartGrant.amount(e.state)
             grants[trade] = grant
@@ -56,9 +56,9 @@ final class StartGrantTests: XCTestCase {
 
     func testTheStartGrantNeverFundsABigTrade() throws {
         for trade in ["hotel", "airline", "oilgas", "shipping", "restaurant", "gym"] {
-            XCTAssertThrowsError(try GameEngine.newGame(countryCode: "NO", playerName: "T", seed: 3, story: .fresh, tradeID: trade, companyName: "Test Co"), trade)
+            XCTAssertThrowsError(try GameEngine.newTestGame(countryCode: "NO", playerName: "T", seed: 3, story: .fresh, tradeID: trade, companyName: "Test Co"), trade)
         }
-        let e = try GameEngine.newGame(countryCode: "NO", playerName: "T", seed: 3)
+        let e = try GameEngine.newTestGame(countryCode: "NO", playerName: "T", seed: 3)
         for id in TradeUnlocks.starterIDs {
             let cost = try XCTUnwrap(e.data.catalog[id]).openingCost
             XCTAssertLessThanOrEqual(cost, 100_000, "\(id) is inside the starter range")
@@ -66,7 +66,7 @@ final class StartGrantTests: XCTestCase {
     }
 
     func testBigTradesWaitForTheirLevel() throws {
-        var e = try GameEngine.newGame(countryCode: "NO", playerName: "T", seed: 3)
+        var e = try GameEngine.newTestGame(countryCode: "NO", playerName: "T", seed: 3)
         let locked: [String] = ["airline", "oilgas", "shipping", "hotel", "grocery", "factory"]
         let before = Dictionary(uniqueKeysWithValues: e.tradePickerRows().map { ($0.tradeID, $0.blocked) })
         for id in locked { XCTAssertNotNil(before[id].flatMap { $0 }, "\(id) is locked for a new player") }

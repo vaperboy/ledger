@@ -10,7 +10,7 @@ final class EmploymentTests: XCTestCase {
     static let countries = ["UK", "US", "DE", "PL", "MX", "JP"]
 
     private func shop(_ code: String = "UK", trade: String = "cafe", seed: Int = 9) throws -> (GameEngine, Int) {
-        var e = try GameEngine.newGame(countryCode: code, playerName: "Tester", seed: seed)
+        var e = try GameEngine.newTestGame(countryCode: code, playerName: "Tester", seed: seed)
         e.update { s, _, _ in Ledger.move(&s, 900_000_000, why: "Test funds") }
         guard case .success(let id) = e.startCompany(tradeID: trade, cityID: e.state.player.cityID) else { XCTFail("start \(code)"); throw CocoaError(.fileReadUnknown) }
         var days = 0

@@ -14,7 +14,7 @@ final class MarketTests: XCTestCase {
     }
 
     func testBrandsAreDataAndStableAndPremisesCanBeChosen() throws {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 7)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 7)
         let id = try cafe(&e)
         let needs = e.equipmentNeeds(companyID: id)
         XCTAssertFalse(needs.isEmpty)
@@ -34,7 +34,7 @@ final class MarketTests: XCTestCase {
     }
 
     func testBuyNewUsedAndLeaseItemByItem() throws {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 7)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 7)
         let id = try cafe(&e)
         let machines = e.equipmentNeeds(companyID: id).filter { !$0.isVehicle && !$0.isSoftware && $0.kind != "svc" }
         let item = try XCTUnwrap(machines.first)
@@ -60,7 +60,7 @@ final class MarketTests: XCTestCase {
     }
 
     func testSubscriptionLeaseAndVehicleOfferWork() throws {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 9)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 9)
         e.update { s, _, _ in Ledger.move(&s, 80_000_000, why: "Test funds") }
         guard case .success(let id) = e.startCompany(tradeID: "taxi", cityID: e.state.player.cityID) else { throw SetupFailure("no taxi") }
         let needs = e.equipmentNeeds(companyID: id)
@@ -81,7 +81,7 @@ final class MarketTests: XCTestCase {
     }
 
     func testLuxuryBuyHoldEarnAndSell() throws {
-        var e = try GameEngine.newGame(countryCode: "NO", playerName: "T", seed: 4)
+        var e = try GameEngine.newTestGame(countryCode: "NO", playerName: "T", seed: 4)
         e.update { s, _, _ in Ledger.move(&s, 600_000_000, why: "Test funds") }
         let nw0 = e.netWorth.total
         XCTAssertEqual(e.buyLuxury(itemID: "j1"), .ok)
@@ -102,7 +102,7 @@ final class MarketTests: XCTestCase {
     }
 
     func testCompanyCarCountsInTheCompanyNotInPersonalWorth() throws {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 7)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 7)
         let id = try cafe(&e)
         e.update { s, _, _ in Ledger.moveRaw(&s, 20_000_000, businessID: id) ; Ledger.moveRaw(&s, -20_000_000) }
         e.update { s, _, _ in s.companies[s.companyIndex(id)!].status = .open }

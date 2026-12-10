@@ -7,7 +7,7 @@ import Businesses
 
 final class CreationBudgetTests: XCTestCase {
     private func game(_ code: String = "UK", seed: Int = 7, extra: Double = 0) throws -> GameEngine {
-        var e = try GameEngine.newGame(countryCode: code, playerName: "T", seed: seed)
+        var e = try GameEngine.newTestGame(countryCode: code, playerName: "T", seed: seed)
         if extra > 0 { e.update { s, _, _ in Ledger.move(&s, extra, why: "Test funds") } }
         return e
     }
@@ -93,7 +93,7 @@ final class CreationBudgetTests: XCTestCase {
     struct Cell { var accountNegative = false, companyNegative = false, companyBust = false, gameOver = false, started = false, hired = 0 }
 
     private func run(code: String, trade: String, budgeted: Bool, days: Int) throws -> Cell {
-        var e = try GameEngine.newGame(countryCode: code, playerName: "T", seed: 11)
+        var e = try GameEngine.newTestGame(countryCode: code, playerName: "T", seed: 11)
         let city = e.state.player.cityID
         guard let bd = e.data.catalog[trade] else { return Cell() }
         let country = e.homeCountry

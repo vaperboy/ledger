@@ -11,7 +11,7 @@ final class EventNoticeTests: XCTestCase {
                                                "g_lawsuit", "f_storm", "f_run", "f_default", "e_price", "e_geo"]
 
     private func engineWithCompany() throws -> (GameEngine, Int) {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 4242)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: 4242)
         var id = 0
         e.update { s, data, ctx in
             Ledger.move(&s, 50_000_000, why: "Test funds")
@@ -109,7 +109,7 @@ final class EventNoticeTests: XCTestCase {
     }
 
     func testWaitingDecisionsAreCapped() throws {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 3)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: 3)
         e.update { s, _, _ in
             XCTAssertTrue(EventEngine.decisionRoom(s))
             var added = 0

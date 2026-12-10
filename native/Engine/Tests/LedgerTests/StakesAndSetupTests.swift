@@ -7,7 +7,7 @@ import Businesses
 
 final class StakesAndSetupTests: XCTestCase {
     func testLegacyStartupBlobBecomesARealCompanyWithoutLosingMoneyOrShare() throws {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 4)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 4)
         e.update { s, _, _ in
             Ledger.move(&s, 2_000_000_000, why: "funds")
             let f: JSONValue = .object(["id": 777, "name": "Oldco", "sec": "saas", "secn": "CRM", "ck": 1, "stage": 0, "pct": 60, "val": 3_000_000, "cash": 4_000_000, "burn": 20_000,
@@ -27,7 +27,7 @@ final class StakesAndSetupTests: XCTestCase {
     }
 
     func testQuickSetupWithinBudgetNeverHiresPastTheCash() throws {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 9)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 9)
         var id = 0
         e.update { s, d, c in
             Ledger.move(&s, 500_000_000, why: "funds")
@@ -42,7 +42,7 @@ final class StakesAndSetupTests: XCTestCase {
     }
 
     func testClubPurchasePlanShowsDebtAndCashLeft() throws {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 2)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 2)
         guard let country = e.leagueCountries().first else { return }
         e.update { s, d, _ in FootballModel.ensureClubs(&s, country) }
         guard let club = e.clubsForSale(countryCode: country.code).first(where: { $0.owner != "you" }) else { return }
@@ -53,7 +53,7 @@ final class StakesAndSetupTests: XCTestCase {
     }
 
     private func holderGame() throws -> (GameEngine, Int) {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 6)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 6)
         var id = 0
         e.update { s, d, c in
             Ledger.move(&s, 900_000_000, why: "funds")
@@ -97,7 +97,7 @@ final class StakesAndSetupTests: XCTestCase {
     }
 
     func testFoundedStartupIsRegisteredAndHasASupportHire() throws {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 3)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 3)
         e.update { s, _, _ in Ledger.move(&s, 5_000_000_000, why: "funds") }
         let cash0 = e.state.cash
         guard case .ok(let sid) = e.foundStartup(name: "Regco", sector: "saas", product: "crm", model: "sub", who: "c2", seedMultiple: 4) else { return XCTFail("found") }

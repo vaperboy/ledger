@@ -9,7 +9,7 @@ import Events
 
 final class PlayerActionsTests: XCTestCase {
     func testSuggestionsOpenTheSectionThatNeedsThePlayer() throws {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 7)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: 7)
         e.update { s, _, _ in Ledger.move(&s, 30_000_000, why: "Test funds") }
         guard case .success(let id) = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID) else { return XCTFail("could not start") }
         e.update { s, _, _ in if let i = s.companyIndex(id) { s.companies[i].status = .setup } }
@@ -17,7 +17,7 @@ final class PlayerActionsTests: XCTestCase {
     }
 
     func testStartCompanySetPricesCampaignAndHire() throws {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 7)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: 7)
         e.update { s, _, _ in Ledger.move(&s, 30_000_000, why: "Test funds") }
         let res = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID)
         guard case .success(let id) = res else { return XCTFail("could not start: \(res)") }
@@ -36,7 +36,7 @@ final class PlayerActionsTests: XCTestCase {
     }
 
     func testLoanRepaymentAndInvestingKeepCashConsistent() throws {
-        var e = try GameEngine.newGame(countryCode: "NO", playerName: "Tester", seed: 11)
+        var e = try GameEngine.newTestGame(countryCode: "NO", playerName: "Tester", seed: 11)
         let loan = try XCTUnwrap(e.state.loans.first)
         XCTAssertTrue(e.repayLoan(id: loan.id, amount: 50_000))
         XCTAssertEqual(e.state.loans.first?.balance ?? 0, loan.balance - 50_000, accuracy: 1)
@@ -46,7 +46,7 @@ final class PlayerActionsTests: XCTestCase {
 
 final class PreviewAndAdvisorTests: XCTestCase {
     func testEffectPreviewDescribesOnlyWhatTheDataDoes() throws {
-        let e = try GameEngine.newGame(countryCode: "NO", playerName: "T", seed: 3)
+        let e = try GameEngine.newTestGame(countryCode: "NO", playerName: "T", seed: 3)
         let fx: JSONValue = .object(["cash": -5000, "rep": 3, "dem": .array([0.9, 4])])
         let lines = EffectPreview.lines(fx, currency: e.homeCurrency)
         XCTAssertEqual(lines.count, 3)
@@ -57,7 +57,7 @@ final class PreviewAndAdvisorTests: XCTestCase {
     }
 
     func testLadderFactsAndSuggestionsFollowTheGame() throws {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 5)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 5)
         XCTAssertFalse(PlayerGoals.stepDone("co", e.state))
         XCTAssertTrue(e.suggestions().contains { $0.action == .newCompany })
         e.update { s, _, _ in Ledger.move(&s, 30_000_000, why: "Test funds") }
@@ -72,8 +72,8 @@ final class PreviewAndAdvisorTests: XCTestCase {
 
 final class TextTokenTests: XCTestCase {
     func testAuthorityAndAmountTokensAreResolvedPerCountry() throws {
-        let uk = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 1)
-        let no = try GameEngine.newGame(countryCode: "NO", playerName: "T", seed: 1)
+        let uk = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 1)
+        let no = try GameEngine.newTestGame(countryCode: "NO", playerName: "T", seed: 1)
         let text = "{auth:food} says: fine of {m:10000}. Unknown {auth:nope}."
         let a = uk.localized(text), b = no.localized(text)
         XCTAssertNotEqual(a, b)
@@ -87,11 +87,11 @@ final class TextTokenTests: XCTestCase {
 
 final class DisplayMoneyTests: XCTestCase {
     func testScreenAmountsUseTheSymbol() throws {
-        let uk = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 1)
+        let uk = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 1)
         let s = uk.homeCurrency.display(3_482_600 * uk.homeCurrency.rate)
         XCTAssertEqual(s, "£3,482,600")
         XCTAssertTrue(uk.homeCurrency.display(-1500 * uk.homeCurrency.rate).hasPrefix("\u{2212}£"))
-        let no = try GameEngine.newGame(countryCode: "NO", playerName: "T", seed: 1)
+        let no = try GameEngine.newTestGame(countryCode: "NO", playerName: "T", seed: 1)
         XCTAssertTrue(no.homeCurrency.display(1234 * no.homeCurrency.rate).hasSuffix("\u{00A0}kr"))
     }
 }
@@ -109,7 +109,7 @@ final class ShowcaseTests: XCTestCase {
 final class StaffTalksTests: XCTestCase {
     func testPeopleAskForRaisesAndAnswersChangeWagesAndMood() throws {
         for seed in [21, 22, 23, 24, 25] {
-            var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: seed)
+            var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: seed)
             e.update { s, _, _ in Ledger.move(&s, 60_000_000, why: "Test funds") }
             guard case .success(let id) = e.startCompany(tradeID: "restaurant", cityID: e.state.player.cityID) else { return XCTFail() }
             var asked: Message?
@@ -156,7 +156,7 @@ final class FinanceOverviewTests: XCTestCase {
     }
 
     func testMarketingPausesInsteadOfRunningUpDebt() throws {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 5)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 5)
         e.update { s, _, _ in Ledger.move(&s, 30_000_000, why: "Test funds") }
         guard case .success(let id) = e.startCompany(tradeID: "webdev", cityID: e.state.player.cityID) else { return XCTFail() }
         for (k, ch) in e.marketing.channels.sorted(by: { $0.key < $1.key }) where ch.onlyInCountry == nil { _ = e.setCampaign(companyID: id, channel: k, weeklyBudget: ch.budgetOptions.last ?? 0) }
@@ -168,7 +168,7 @@ final class FinanceOverviewTests: XCTestCase {
 
     func testPayrollRunsByItselfOnTheFifteenthOnItsOwn() throws {
         func run() throws -> (asks: Int, paidThisMonth: Bool, late: Bool) {
-            var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 8)
+            var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 8)
             e.update { s, _, _ in Ledger.move(&s, 30_000_000, why: "Test funds") }
             guard case .success(let cid) = e.startCompany(tradeID: "restaurant", cityID: e.state.player.cityID) else { XCTFail(); return (0, false, true) }
             for _ in 0..<(16 * 7) { e.nextDay() }
@@ -187,7 +187,7 @@ final class FinanceOverviewTests: XCTestCase {
 
 final class AutoDividendTests: XCTestCase {
     func testDividendsAreNeverAutomatic() throws {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 9)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 9)
         e.update { s, _, _ in Ledger.move(&s, 60_000_000, why: "Test funds") }
         guard case .success = e.startCompany(tradeID: "webdev", cityID: e.state.player.cityID) else { XCTFail(); return }
         for _ in 0..<(20 * 7) { e.nextDay(); for m in e.openDecisions where m.actionID.hasPrefix("pay29") { e.answer(messageID: m.id, option: 0) } }

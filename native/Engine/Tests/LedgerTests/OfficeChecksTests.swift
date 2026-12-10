@@ -6,7 +6,7 @@ import Simulation
 
 final class OfficeChecksTests: XCTestCase {
     func testReferenceCheckShowsTheRealLevelAndIsPaidOnce() throws {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 31)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: 31)
         var pid = 0
         e.update { s, data, _ in
             Ledger.move(&s, 5_000_000, why: "Test funds")
@@ -30,7 +30,7 @@ final class OfficeChecksTests: XCTestCase {
     }
 
     func testReferenceCheckNeedsCash() throws {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 32)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: 32)
         var pid = 0
         e.update { s, data, _ in
             pid = Hiring.generateCandidate(role: "waiter", company: nil, state: &s, data: data).id
@@ -41,7 +41,7 @@ final class OfficeChecksTests: XCTestCase {
     }
 
     func testManagerReviewIsExternalAndPaidWithoutAnAnalyst() throws {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 33)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: 33)
         var id = 0
         e.update { s, data, ctx in
             Ledger.move(&s, 200_000_000, why: "Test funds")

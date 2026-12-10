@@ -6,7 +6,7 @@ import Businesses
 import Simulation
 
 final class SetupAffordabilityTests: XCTestCase {
-    private func game(seed: Int = 11) throws -> GameEngine { try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: seed) }
+    private func game(seed: Int = 11) throws -> GameEngine { try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: seed) }
 
     func testMinimumToOpenIncludesRequiredEquipmentAndVehicles() throws {
         let e = try game(seed: 3)

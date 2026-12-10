@@ -66,7 +66,7 @@ final class ProductArtTests: XCTestCase {
             checked += 1
             if picture(ProductArt.keys(tradeID: trade, name: name, brand: ""), m) == nil { missing.insert(trade + ": " + name) }
         }
-        let base = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 7)
+        let base = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: 7)
         for tid in base.data.catalog.trades.keys.sorted() {
             let bd = try XCTUnwrap(base.data.catalog[tid])
             for noun in ProductArt.defaultNouns(tradeID: tid, family: bd.family) {

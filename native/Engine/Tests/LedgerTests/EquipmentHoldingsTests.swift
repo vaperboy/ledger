@@ -6,7 +6,7 @@ import Simulation
 
 final class EquipmentHoldingsTests: XCTestCase {
     private func engineWithCafe(seed: Int = 7) throws -> (GameEngine, Int) {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: seed)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: seed)
         e.update { s, _, _ in Ledger.move(&s, 60_000_000, why: "Test funds") }
         guard case .success(let id) = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID) else { throw SetupFailure("no cafe") }
         e.update { s, d, _ in _ = CompanySetup.quickSetupReport(&s, companyID: id, data: d, options: CompanySetup.SetupOptions(optionalEquipment: true)) }
@@ -51,10 +51,12 @@ final class EquipmentHoldingsTests: XCTestCase {
         var other = 0
         e.update { s, _, ctx in
             _ = ctx
-            let ref = s.holdings.used(by: id, kind: .equipment).first { $0.detail["line"]?.string == line }!.ref
-            try? s.holdings.unassign(ref)
+            let refs = s.holdings.used(by: id, kind: .equipment).filter { $0.detail["line"]?.string == line }.map(\.ref)
             other = s.makeID()
-            try? s.holdings.assign(ref, toBusiness: other)
+            for ref in refs {
+                try? s.holdings.unassign(ref)
+                try? s.holdings.assign(ref, toBusiness: other)
+            }
         }
         XCTAssertEqual(e.state.equipmentRecords(of: other)[line]["n"].double, Double(units))
         XCTAssertTrue(e.state.equipmentRecords(of: id)[line].isNull)
@@ -75,7 +77,7 @@ final class EquipmentHoldingsTests: XCTestCase {
     }
 
     func testBuyingAndSellingAVehicleMovesItInAndOutOfHoldings() throws {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 9)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 9)
         e.update { s, _, _ in Ledger.move(&s, 80_000_000, why: "Test funds") }
         guard case .success(let id) = e.startCompany(tradeID: "taxi", cityID: e.state.player.cityID) else { throw SetupFailure("no taxi") }
         let car = try XCTUnwrap(e.equipmentNeeds(companyID: id).first { $0.isVehicle })

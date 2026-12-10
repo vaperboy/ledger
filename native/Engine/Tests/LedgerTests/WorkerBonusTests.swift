@@ -8,7 +8,7 @@ import Simulation
 
 final class WorkerBonusTests: XCTestCase {
     private func shop(seed: Int = 5, trade: String = "cafe", country: String = "UK") throws -> (GameEngine, Int) {
-        var e = try GameEngine.newGame(countryCode: country, playerName: "Tester", seed: seed)
+        var e = try GameEngine.newTestGame(countryCode: country, playerName: "Tester", seed: seed)
         e.update { s, _, _ in Ledger.move(&s, 80_000_000, why: "Test funds") }
         guard case .success(let id) = e.startCompany(tradeID: trade, cityID: e.state.player.cityID) else { throw SetupFailure("no company") }
         var days = 0

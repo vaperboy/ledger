@@ -7,7 +7,7 @@ import Businesses
 import SaveSystem
 
 final class GroupReviewTests: XCTestCase {
-    func newEngine(seed: Int = 4242) throws -> GameEngine { try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: seed) }
+    func newEngine(seed: Int = 4242) throws -> GameEngine { try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: seed) }
 
     func startCompany(_ e: inout GameEngine, trade: String, fund: Double = 0) throws {
         var id = 0

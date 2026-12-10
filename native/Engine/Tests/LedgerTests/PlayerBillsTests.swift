@@ -6,7 +6,7 @@ import Finance
 
 final class PlayerBillsTests: XCTestCase {
     private func twoCafes() throws -> (GameEngine, Int, Int) {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 31)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 31)
         e.update { s, _, _ in Ledger.move(&s, 900_000_000, why: "Test funds") }
         guard case .success(let first) = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID),
               case .success(let second) = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID) else { throw SetupFailure("two cafes") }
@@ -92,7 +92,7 @@ final class PlayerBillsTests: XCTestCase {
         bills.setWageShortfall(20, of: 4)
         bills.weeksNegative = 3
         _ = InvoiceBook.issue(&bills, business: 4, week: 2, customer: "Acme", gross: 70, tax: 0, dueWeek: 5, lines: [])
-        var state = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 5).state
+        var state = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 5).state
         state.bills = bills
         let back = try JSONDecoder().decode(GameState.self, from: JSONEncoder().encode(state))
         XCTAssertEqual(back.bills, bills)
@@ -167,7 +167,7 @@ final class PlayerBillsTests: XCTestCase {
     }
 
     func testAnOldCompanyRecordWithBillKeysIsNotConverted() throws {
-        let e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 5)
+        let e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 5)
         var raw = try XCTUnwrap(JSONDecoder().decode(JSONValue.self, from: JSONEncoder().encode(e.state)).object)
         raw["cos"] = .array([.object(["id": 3, "type": "cafe", "pay": .object(["wages": 500]), "recv": .array([.object(["a": 90, "due": 4, "bad": false])])])])
         let loaded = try JSONDecoder().decode(GameState.self, from: JSONEncoder().encode(JSONValue.object(raw)))

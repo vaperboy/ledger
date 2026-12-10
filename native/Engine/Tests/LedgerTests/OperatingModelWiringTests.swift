@@ -7,7 +7,7 @@ import Simulation
 
 final class OperatingModelWiringTests: XCTestCase {
     private func upkeepPaid(mode: String) throws -> Double {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 11)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 11)
         var paid = 0.0
         e.update { s, data, ctx in
             Ledger.move(&s, 20_000_000_000, why: "Test funds")

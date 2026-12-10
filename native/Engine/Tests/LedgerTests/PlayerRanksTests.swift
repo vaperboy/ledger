@@ -19,7 +19,7 @@ final class PlayerRanksTests: XCTestCase {
     }
 
     func testCrossingARankLevelCelebratesTheNewTitleAndNamesTheNextOne() throws {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 5)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 5)
         _ = e.takeCelebrations()
         e.update { s, _, _ in PlayerLevel.award(&s, PlayerLevel.threshold(40) - PlayerLevel.info(s).xp) }
         XCTAssertEqual(e.playerLevel.level, 40)

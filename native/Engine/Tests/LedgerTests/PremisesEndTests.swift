@@ -8,7 +8,7 @@ import Businesses
 
 final class PremisesEndTests: XCTestCase {
     private func game(seed: Int = 7) throws -> GameEngine {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: seed)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: seed)
         e.update { s, _, _ in Ledger.move(&s, 900_000_000, why: "Test funds") }
         return e
     }
@@ -65,6 +65,7 @@ final class PremisesEndTests: XCTestCase {
             s.companies[s.companyIndex(id)!].status = .closed
             s.companies[s.companyIndex(id)!].inventory = 0
             for r in s.holdings.used(by: id) where r.ref.kind != .building { _ = try? s.holdings.remove(r.ref) }
+            s.clearEquipmentLines(of: id)
             Ledger.set(&s, to: -1_000)
         }
         var raised = 0.0
