@@ -65,6 +65,7 @@ final class PremisesEndTests: XCTestCase {
             s.companies[s.companyIndex(id)!].status = .closed
             s.companies[s.companyIndex(id)!].inventory = 0
             for r in s.holdings.used(by: id) where r.ref.kind != .building { _ = try? s.holdings.remove(r.ref) }
+            s.clearEquipmentLines(of: id)
             Ledger.set(&s, to: -1_000)
         }
         var raised = 0.0
