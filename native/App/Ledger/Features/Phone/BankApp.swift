@@ -4,7 +4,7 @@ import Countries
 import Simulation
 
 enum BankTab: String, CaseIterable, Hashable {
-    case account = "Account", loans = "Loans", statements = "Statements"
+    case account = "Account", loans = "Loans", tax = "Tax", statements = "Statements"
 }
 
 struct BankRequest: Equatable {
@@ -66,7 +66,7 @@ struct BankChooser: View {
             if let s = store.summary("bank.chooser", { (e: GameEngine) -> BankChooserSummary in BankChooserSummary.make(e) }) {
                 MBScroll {
                     row(s)
-                    Text("One account for you and every company you own. Sales come in here and every cost goes out from here.")
+                    Text("One account for you and everything you run. Sales come in here and every cost goes out from here.")
                         .mbText(.caption, color: MB.inkFaint)
                         .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity, alignment: .leading)

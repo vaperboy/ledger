@@ -1037,7 +1037,7 @@ final class GameStore {
             let short: Double = max(0, -(engine?.state.cash ?? 0))
             openBank(tab: .loans, applyLoan: short > 0 ? (short / 100).rounded(.up) * 100 : nil)
         case .openInvest: openMarket(tab: .invest)
-        case .openTax: openBank(tab: .statements)
+        case .openTax: openBank(tab: .tax)
         case .newCompany: push(.newCompany)
         }
     }

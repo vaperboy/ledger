@@ -6,7 +6,7 @@ import Businesses
 import Simulation
 
 enum CompanySection: String, CaseIterable, Hashable {
-    case overview = "Overview", projects = "Work", staff = "Team", finances = "Finances", operations = "Manage"
+    case overview = "Overview", projects = "Work", staff = "Team", results = "Results", operations = "Manage"
     case salesMarket = "Sales"
     case marketing = "Marketing", customers = "Customers", market = "Market", setup = "Setup"
     case properties = "Properties"
@@ -22,14 +22,14 @@ extension CompanySection {
 }
 
 enum CompanyTab: String, CaseIterable, Hashable {
-    case dashboard = "Dashboard", team = "Team", manage = "Manage", sales = "Sales", finances = "Finances"
+    case dashboard = "Dashboard", team = "Team", manage = "Manage", sales = "Sales", results = "Results"
     var id: String { rawValue.lowercased() }
 }
 
 enum SalesPart: String, CaseIterable, Hashable { case sales, work, customers }
 
 enum CompanyLanding: String, Hashable, Identifiable {
-    case sales = "Sales", run = "Run the place", finances = "Finances", customers = "Customers", work = "Work"
+    case sales = "Sales", run = "Run the place", results = "Results", customers = "Customers", work = "Work"
     var id: String { rawValue }
 }
 
@@ -215,9 +215,8 @@ struct CompanyDetailView: View {
                 }
             case .sales:
                 salesContent(co, e, summary)
-            case .finances:
-                CompanyMoneySummary(engine: e, company: co)
-                if summary.hasBook { CompanyFinanceBook(engine: e, company: co) }
+            case .results:
+                BusinessResultsView(engine: e, company: co)
             }
         }
     }
@@ -226,7 +225,7 @@ struct CompanyDetailView: View {
         switch p {
         case .sales: salesPart = .sales; show(.sales)
         case .run: show(.manage)
-        case .finances: show(.finances)
+        case .results: show(.results)
         case .customers: salesPart = .customers; show(.sales)
         case .work: salesPart = .work; show(.sales)
         }
@@ -278,7 +277,7 @@ struct CompanyDetailView: View {
         if a.contains(.staff) { out.append(.team) }
         if a.contains(.operations) || a.contains(.club) { out.append(.manage) }
         if a.contains(.operations) { out.append(.sales) }
-        out.append(.finances)
+        out.append(.results)
         return out
     }
 
@@ -297,7 +296,7 @@ struct CompanyDetailView: View {
         case .operations, .properties: return (a.contains(.operations) || a.contains(.club)) ? .manage : .dashboard
         case .club: return a.contains(.operations) ? nil : (a.contains(.club) ? .manage : .dashboard)
         case .salesMarket, .projects, .marketing, .customers: return a.contains(.operations) ? .sales : .dashboard
-        case .finances: return .finances
+        case .results: return .results
         default: return nil
         }
     }
@@ -305,7 +304,7 @@ struct CompanyDetailView: View {
     static func landing(_ section: CompanySection) -> String? {
         switch section {
         case .customers: return CompanyLanding.customers.rawValue
-        case .finances: return CompanyLanding.finances.rawValue
+        case .results: return CompanyLanding.results.rawValue
         case .operations: return CompanyLanding.run.rawValue
         case .marketing: return CompanyLanding.sales.rawValue
         case .projects: return CompanyLanding.work.rawValue
@@ -315,10 +314,6 @@ struct CompanyDetailView: View {
 
     static func hasProjects(_ co: Company, _ e: GameEngine) -> Bool {
         availableSections(co, e).contains(.projects)
-    }
-
-    static func hasBook(_ co: Company, _ e: GameEngine) -> Bool {
-        e.tradeInfo(companyID: co.id)?.family == "fin"
     }
 
     static func workTitle(_ co: Company, _ e: GameEngine) -> String {
@@ -334,8 +329,8 @@ struct CompanyDetailView: View {
         case "club": own = [.club]
         default: break
         }
-        if co.status == .setup { return own + [.setup, .overview, .finances] }
-        if co.type == "club" { return [.overview] + own + [.finances] }
+        if co.status == .setup { return own + [.setup, .overview, .results] }
+        if co.type == "club" { return [.overview] + own + [.results] }
         let extra: Set<CompanySection> = [.projects, .properties, .energy, .salmon, .club, .growth, .salesMarket]
         var list = CompanySection.allCases.filter { $0 != .setup && !extra.contains($0) }
         if !own.isEmpty { list.insert(contentsOf: own, at: 1) }

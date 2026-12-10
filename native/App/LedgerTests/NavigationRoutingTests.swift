@@ -6,7 +6,7 @@ final class NavigationRoutingTests: XCTestCase {
 
     private var sampleRoutes: [NavRoute] {
         [
-            .company(1), .newCompany, .market, .companyAt(1, .staff), .companyPart(1, .finances, "Ownership"), .ops(1, "Supply"),
+            .company(1), .newCompany, .market, .companyAt(1, .staff), .companyPart(1, .results, "Ownership"), .ops(1, "Supply"),
             .companyCustomise(1), .dealerAddons(1), .companySettings(1), .hire(1), .app(.bank), .appTab(.news), .app(.profile),
             .entity("co1", .overview), .supplier(1, "line"), .franchising(1), .startup("s1"),
             .galleryEmpire("e"), .cabinet, .customise, .gallery, .saves, .galleryStates,

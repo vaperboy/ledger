@@ -14,7 +14,7 @@ struct HomeScreen: View {
     @State private var summary = HomeSummary.placeholder
     @State private var flashes: [Int: HomeCompanyRow.Flash] = [:]
     @State private var showAll = false
-    @State private var range: HomeProfitRange = .week
+    @State private var range: HomeProfitRange = .month
     @State private var greeting: String = HomeTopBar.greeting(at: Date())
 
     private var cardSkin: MBBankCardSkin { MBSkinCatalog.skin(season.pass.equipped[SeasonReward.Kind.bankCard.rawValue]) }
@@ -28,6 +28,7 @@ struct HomeScreen: View {
                 HomeBalanceCard(summary: summary.card, skin: cardSkin).equatable()
                 if summary.isReady {
                     HomeActionRow(goals: summary.goalsTile)
+                    if let debt = summary.debt { HomeDebtCard(summary: debt) }
                     HomeProfitCard(summary: summary.profit, range: $range)
                     HomeCompaniesSection(rows: Array(summary.companies.prefix(HomeSummary.maxCompanies)), total: summary.companies.count,
                                          canStart: summary.canStartCompany, flashes: flashes, showAll: { showAll = true })
@@ -37,7 +38,7 @@ struct HomeScreen: View {
             }
         }
         .background(EquippedBackground())
-        .mbSheet(isPresented: $showAll, title: "All companies", detent: .full, bleed: true) {
+        .mbSheet(isPresented: $showAll, title: "All businesses", detent: .full, bleed: true) {
             AllCompaniesList(companies: summary.companies, canStart: summary.canStartCompany, open: { (id: Int) in
                 showAll = false
                 store.push(.company(id))

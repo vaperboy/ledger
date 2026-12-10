@@ -1,0 +1,59 @@
+import XCTest
+
+extension FeatureToursTests {
+
+    private func cashLine(_ h: Hit) -> Bool {
+        h.id == "company-kpi-cash" || h.label == "Cash" || h.label.hasPrefix("Cash,") || h.label.hasPrefix("Balance") || h.label.hasPrefix("Loans owed")
+            || h.label.hasPrefix("Bank account") || h.label.hasPrefix("Overdrawn")
+    }
+
+    func testT31_BusinessResults() {
+        step("home: each business shows sales, staff and whether it is open") {
+            guard goTab("Home"), bringIn({ (h: Hit) -> Bool in h.id.hasPrefix("home-company-") }, wait: 6, search: true) != nil else { return .skip("no business on Home") }
+            guard let row = find(wait: 2, { (h: Hit) -> Bool in h.id.hasPrefix("home-company-") && h.type == .button }) else { return .fail("no business row button") }
+            let text: String = row.label.lowercased()
+            guard text.contains("sales"), text.contains("estimated profit"), text.contains("staff"), text.contains("open") || text.contains("closed") else {
+                return .fail("the row does not read sales, estimated profit, staff and open state: \(row.label)")
+            }
+            return .pass()
+        }
+        var opened = false
+        step("business page: opens") {
+            opened = openCompany("Caf")
+            return opened ? .pass() : .skip("no Cafe on Home")
+        }
+        step("business page: Results shows sales and estimated profit for week, month and year") {
+            guard opened, tapID("company-tab-results") else { return .skip("no company / Results section") }
+            for period in ["week", "month", "year"] {
+                guard bringIn({ (h: Hit) -> Bool in h.id == "business-results-" + period }, wait: 4, search: true) != nil else { return .fail("no \(period) row on Results: \(signature().text)") }
+            }
+            guard let week = find(wait: 1, { $0.id == "business-results-week" }), week.label.localizedCaseInsensitiveContains("sales"), week.label.localizedCaseInsensitiveContains("estimated profit") else {
+                return .fail("the week row does not read sales and estimated profit")
+            }
+            return health("business results")
+        }
+        for section in ["dashboard", "team", "manage", "sales", "results"] {
+            step("business page: \(section) has no cash, balance, loan or bank line") {
+                guard opened, tapID("company-tab-\(section)") else { return .skip("no \(section) section") }
+                pause(0.5)
+                guard let line = find({ self.cashLine($0) }) else { return .pass() }
+                return .fail("a money line of its own on \(section): \(line.label)")
+            }
+        }
+    }
+
+    func testT32_HomeDebtWarning() {
+        step("home: the debt warning shows while the account is in its grace period") {
+            guard goTab("Home") else { return .fail("no Home") }
+            guard find(wait: 6, { $0.id == "home-debt-warning" }) != nil else { return .fail("no debt warning on Home: \(signature().text)") }
+            guard onScreenText("weeks left") || onScreenText("week left") else { return .fail("the warning does not say how many weeks are left") }
+            return health("home debt warning")
+        }
+        step("home: the warning opens the bank on the loans tab") {
+            guard goTab("Home"), tapID("home-debt-bank", wait: 4, search: true) else { return .skip("no bank button on the warning") }
+            guard find(wait: 5, { $0.id == "bank-debt-warning" }) != nil else { return .fail("the bank does not repeat the grace warning: \(signature().text)") }
+            pause(1)
+            return health("bank grace warning")
+        }
+    }
+}

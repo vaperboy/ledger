@@ -102,7 +102,7 @@ struct StatsPanel: View {
         if !s.companies.isEmpty {
             MBRowStack {
                 ForEach(s.companies.prefix(14)) { (c: CompanyCardSummary) in
-                    StatsCompanyRow(summary: c, profit: profitText(c)) { store.openCompany(c.id, section: .finances) }
+                    StatsCompanyRow(summary: c, profit: profitText(c)) { store.openCompany(c.id, section: .results) }
                 }
             }
             .frame(maxWidth: .infinity)

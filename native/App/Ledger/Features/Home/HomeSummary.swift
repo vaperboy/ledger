@@ -31,13 +31,14 @@ struct CompanyCardSummary: Equatable, Sendable, Identifiable {
     var status: MBStatusPill.State
     var statusText: String
     var weekProfit: Double
+    var weekSales: Double
+    var staffCount: Int
+    var weekSpoken: String
     var weekProfitSpoken: String
     var currency: Currency
     var spark: [Double]
     var attention: Int
     var isOpen: Bool
-    var reason: String
-    var world: WorldScene? = nil
 }
 
 struct GoalsTileSummary: Equatable, Sendable {
@@ -50,6 +51,13 @@ enum HomeProfitRange: String, CaseIterable, Sendable, Identifiable {
     var id: String { rawValue }
     var title: String { rawValue.capitalized }
     var caption: String { "This " + rawValue }
+    var period: BookPeriod {
+        switch self {
+        case .week: return .week
+        case .month: return .month
+        case .year: return .year
+        }
+    }
     var kind: ReportKind {
         switch self {
         case .week: return .week
@@ -136,6 +144,7 @@ struct HomeSummary: Equatable, Sendable {
     var companies: [CompanyCardSummary]
     var canStartCompany: Bool
     var profit: HomeProfitSummary
+    var debt: HomeDebtSummary?
     var recent: [HomeRecentItem]
 
     static let maxCompanies = 4
@@ -150,7 +159,7 @@ struct HomeSummary: Equatable, Sendable {
         goalsTile: GoalsTileSummary(ready: 0, seasonOnly: false),
         companies: [], canStartCompany: false,
         profit: HomeProfitSummary(currency: MBSample.currency, series: [:]),
-        recent: [])
+        debt: nil, recent: [])
 
     @MainActor
     static func make(_ e: GameEngine, cards: [MBEvent], seasonReady: Int) -> HomeSummary {
@@ -167,7 +176,7 @@ struct HomeSummary: Equatable, Sendable {
             }
         return HomeSummary(
             header: makeHeader(e, local: local), card: makeCard(e), goalsTile: makeGoalsTile(e, seasonReady: seasonReady),
-            companies: companies, canStartCompany: e.canStartCompany, profit: makeProfit(e, live: live), recent: makeRecent(e))
+            companies: companies, canStartCompany: e.canStartCompany, profit: makeProfit(e), debt: HomeDebtSummary.make(e), recent: makeRecent(e))
     }
 
     private static func makeHeader(_ e: GameEngine, local: HomeLocal) -> HomeHeaderSummary {
@@ -232,19 +241,11 @@ struct HomeSummary: Equatable, Sendable {
         return GoalsTileSummary(ready: ready, seasonOnly: seasonReady > 0 && seasonReady == ready)
     }
 
-    private static func makeProfit(_ e: GameEngine, live: [Company]) -> HomeProfitSummary {
+    private static func makeProfit(_ e: GameEngine) -> HomeProfitSummary {
         let currency: Currency = e.homeCurrency
         var out: [HomeProfitRange: HomeProfitSeries] = [:]
         for range in HomeProfitRange.allCases {
-            let current: Double = live.reduce(0) { (sum: Double, co: Company) -> Double in
-                let books: [String: Double]
-                switch range {
-                case .week: books = co.activity.week
-                case .month: books = co.activity.month
-                case .year: books = co.activity.year
-                }
-                return sum + PeriodTotals.profit(books) + e.unbookedTakings(co)
-            }
+            let current: Double = e.state.books.profit(range.period)
             let closed: [Double] = e.reports(range.kind).suffix(range.shown - 1).map { (r: PeriodReport) -> Double in r.group.pnl.profitBeforeTax }
             let points: [Double] = closed + [current]
             let spoken: String = range.caption + ", " + MBMoneyFormat.parts(current, currency: currency, signed: true, short: false).spoken
@@ -309,9 +310,11 @@ struct HomeSummary: Equatable, Sendable {
     }
 
     static func makeCompany(_ co: Company, _ e: GameEngine, cards: [MBEvent]) -> CompanyCardSummary {
-        let health: CompanyHealth = e.companyHealth(co)
         let currency: Currency = e.currency(for: co)
-        let weekProfit: Double = PeriodTotals.profit(co.activity.week) + e.unbookedTakings(co)
+        let results: BusinessResults? = e.businessResults(companyID: co.id)
+        let weekProfit: Double = results?.week.estimatedProfit ?? 0
+        let weekSales: Double = results?.week.sales ?? 0
+        let staffCount: Int = results?.staffCount ?? 0
         let history: [Double] = e.dayHistory.perCompany[co.id] ?? []
         let logo: String = e.companyLogoID(companyID: co.id)
         let status: (String, MBStatusPill.State)
@@ -319,37 +322,24 @@ struct HomeSummary: Equatable, Sendable {
             status = ("Setting up", .closed)
         } else if co.status != .open {
             status = ("Closed", .closed)
-        } else if e.state.cash < 0 {
-            status = ("Out of cash", .bad)
-        } else if health.label == "Struggling" {
-            status = (health.label, .bad)
-        } else if health.label == "Tight" {
-            status = (health.label, .tight)
         } else {
-            status = (health.label, .ok)
+            status = ("Open", .ok)
         }
         let alert: Bool = e.state.inbox.contains { (m: Message) -> Bool in m.isAlert && m.status == "open" && m.companyID == co.id }
         let tail: [Double] = Array(history.suffix(4))
         let falling: Bool = tail.count == 4 && tail[0] > tail[1] && tail[1] > tail[2] && tail[2] > tail[3]
-        let trouble: Bool = e.state.cash < 0 || falling
-        let tight: Bool = health.label == "Tight" || (health.cashLastsWeeks ?? 99) < 8
         let named: Bool = cards.contains { (ev: MBEvent) -> Bool in ev.companyID == co.id }
-        let attention: Int = alert ? 100 : trouble ? 60 : tight ? 30 : named ? 10 : 0
-        var reason: String = ""
-        if e.state.cash < 0 {
-            reason = "Out of cash"
-        } else if falling {
-            reason = "Falling three days running"
-        } else if let weeks = health.cashLastsWeeks {
-            reason = "Cash lasts " + CompanyFigures.runwayText(weeks: Double(weeks))
-        }
+        let attention: Int = alert ? 100 : falling ? 60 : named ? 10 : 0
+        let staffText: String = staffCount == 1 ? "1 staff" : "\(staffCount) staff"
+        let sales: String = MBMoneyFormat.parts(weekSales, currency: currency, signed: false, short: false).spoken
+        let profit: String = MBMoneyFormat.parts(weekProfit, currency: currency, signed: true, short: false).spoken
         return CompanyCardSummary(
             id: co.id, name: co.name, kindLine: kindLine(co, e),
             picture: .cell(sheet: "premises", cell: ArtLibrary.premisesKey(kind: e.data.catalog[co.type]?.premisesKind, squareMetres: nil, variant: co.id)),
             crest: TradeArt.crest(logoID: logo, tradeID: co.type),
-            status: status.1, statusText: status.0, weekProfit: weekProfit,
-            weekProfitSpoken: MBMoneyFormat.parts(weekProfit, currency: currency, signed: true, short: false).spoken + " this week",
-            currency: currency, spark: Array(history.suffix(14)), attention: attention,
-            isOpen: co.status == .open, reason: reason, world: e.worldScene(companyID: co.id))
+            status: status.1, statusText: status.0, weekProfit: weekProfit, weekSales: weekSales, staffCount: staffCount,
+            weekSpoken: "sales \(sales) this week, estimated profit \(profit), \(staffText)",
+            weekProfitSpoken: profit + " estimated profit this week",
+            currency: currency, spark: Array(history.suffix(14)), attention: attention, isOpen: co.status == .open)
     }
 }
