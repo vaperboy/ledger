@@ -61,7 +61,8 @@ struct ProjectScreen: View {
             if project.wait == .materials { Text("Work stops where the delivered materials run out. Buy the missing ones below.").mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true) }
             if project.wait == .crew { Text("With fewer builders than the job needs, the work goes slower. Assign builders below.").mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true) }
         }
-        .mbCard()
+        .padding(MB.Space.l)
+        .mbGlassPanel(radius: MB.Radius.card)
     }
 
     private func managerCard(_ project: BuildProjectRead) -> some View {

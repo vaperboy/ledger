@@ -129,7 +129,14 @@ struct BuildSection<Content: View>: View {
     @ViewBuilder var content: () -> Content
 
     var body: some View {
-        MBCardSection(title) { content() }
+        VStack(alignment: .leading, spacing: MB.Space.s) {
+            Text(title).mbText(.overline, color: MB.inkFaint).padding(.horizontal, MB.Space.xxs)
+            VStack(alignment: .leading, spacing: MB.Space.s) { content() }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(MB.Space.l)
+                .mbGlassPanel(radius: MB.Radius.card)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 

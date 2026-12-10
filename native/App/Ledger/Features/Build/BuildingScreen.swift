@@ -84,7 +84,8 @@ struct BuildingScreen: View {
             BuildFigureLine(label: "Finish", value: building.luxury == 1 ? "Basic" : (building.luxury == 2 ? "Comfort" : "Luxury"))
             BuildFigureLine(label: "Room for", value: "\(building.units) \(building.unitLabel)")
         }
-        .mbCard()
+        .padding(MB.Space.l)
+        .mbGlassPanel(radius: MB.Radius.card)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("building-overview")
     }

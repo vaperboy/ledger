@@ -65,7 +65,8 @@ struct UpgradeSheet: View {
             BuildFigureLine(label: "Paid now", value: store.short(quote.upfront), tint: MB.inkBright)
             BuildFigureLine(label: "Time", value: "\(quote.permitWeeks + quote.weeks) weeks")
         }
-        .mbCard()
+        .padding(MB.Space.l)
+        .mbGlassPanel(radius: MB.Radius.card)
     }
 
     private func title(_ kind: Kind) -> String {

@@ -123,7 +123,8 @@ struct StartBuildSheet: View {
                 .mbText(.caption, color: MB.inkSoft)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .mbCard()
+        .padding(MB.Space.l)
+        .mbGlassPanel(radius: MB.Radius.card)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("build-quote")
     }
