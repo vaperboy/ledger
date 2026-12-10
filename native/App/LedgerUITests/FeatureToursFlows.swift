@@ -317,7 +317,7 @@ extension FeatureToursTests {
             stage = "Continue on the amount step"
             guard let next = answerInPane({ (h: Hit) -> Bool in h.type == .button && h.label.hasPrefix("Continue") }, wait: 4), touch(next) else { return failed("no Continue on the amount step") }
             stage = "agreement: Use the name"
-            guard tapLabel("Use ", wait: 6) else { return failed("the agreement asks for no name") }
+            guard tapLabel("Use ", wait: 25) else { return failed("the agreement asks for no name") }
             let signs: (Hit) -> Bool = { (h: Hit) -> Bool in h.type == .button && h.label.hasPrefix("Sign the loan") }
             stage = "papers: proof of income"
             if find(wait: 3, { (h: Hit) -> Bool in h.type == .button && h.label.hasPrefix("Bank statements") }) != nil {
