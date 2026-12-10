@@ -75,7 +75,7 @@ enum TourWorld {
     @MainActor private static func seedGrace(_ store: GameStore) {
         _ = store.act { (e: inout GameEngine) -> Void in
             e.update { s, _, _ in
-                Ledger.set(&s, to: -s.overdraftLimit - 5_000)
+                Payments.playerPays(&s, max(0, s.cash + s.overdraftLimit) + 5_000, label: "Tour debt")
                 Banking.startGrace(&s)
             }
         }
