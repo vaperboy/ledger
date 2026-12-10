@@ -18,7 +18,7 @@ struct RentSheet: View {
             let ref: AssetRef = AssetRef(kind: .building, id: buildingID)
             let forecast: RentForecastRead? = engine?.rentForecast(building: ref, rentPerUnit: current)
             VStack(alignment: .leading, spacing: MB.Space.l) {
-                Text("The town rents \(building.units) \(building.unitLabel) here. A fair rent fills most of them. Ask more and fewer move in. Ask less and you earn less from each.")
+                Text("The town rents \(building.unitCountText) here. A fair rent fills most of them. Ask more and fewer move in. Ask less and you earn less from each.")
                     .mbText(.caption, color: MB.inkSoft)
                     .fixedSize(horizontal: false, vertical: true)
                 VStack(alignment: .leading, spacing: MB.Space.s) {

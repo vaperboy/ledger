@@ -82,7 +82,7 @@ struct BuildingScreen: View {
             Text("Upkeep is paid every week and keeps the condition up. A run-down building earns less rent and is worth less.").mbText(.micro, color: MB.inkFaint).fixedSize(horizontal: false, vertical: true)
             BuildFigureLine(label: "Size", value: "\(building.floors) \(building.floors == 1 ? "floor" : "floors") on \(Int(saturating: building.sizeM2.rounded())) m\u{00B2}")
             BuildFigureLine(label: "Finish", value: building.luxury == 1 ? "Basic" : (building.luxury == 2 ? "Comfort" : "Luxury"))
-            BuildFigureLine(label: "Room for", value: "\(building.units) \(building.units == 1 ? building.unitSingular : building.unitLabel)")
+            BuildFigureLine(label: "Room for", value: building.unitCountText)
         }
         .padding(MB.Space.l)
         .mbGlassPanel(radius: MB.Radius.card)

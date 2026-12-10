@@ -225,6 +225,8 @@ extension BuildBuildingRead {
         }
     }
 
+    var unitCountText: String { "\(units) \(units == 1 ? unitSingular : unitLabel)" }
+
     var unitSingular: String {
         switch unitName {
         case "squareMetres": return "m\u{00B2}"
