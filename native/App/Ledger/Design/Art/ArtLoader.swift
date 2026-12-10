@@ -233,15 +233,15 @@ struct ArtPlaceholder: View {
     var shape: Shape = .rounded(0.22)
 
     var body: some View {
-        GeometryReader { geo in
-            let fill = LinearGradient(colors: [MB.brass.opacity(0.14), MB.brass.opacity(0.05)], startPoint: .top, endPoint: .bottom)
+        StaticCanvas(key: "placeholder-\(String(describing: shape))") { (ctx: inout GraphicsContext, size: CGSize) in
+            let rect = CGRect(origin: .zero, size: size)
+            let path: Path
             switch shape {
-            case .round:
-                Circle().fill(fill).overlay(Circle().strokeBorder(MB.brass.opacity(0.22), lineWidth: 1))
-            case .rounded(let factor):
-                let box = RoundedRectangle(cornerRadius: factor * geo.size.height, style: .continuous)
-                box.fill(fill).overlay(box.strokeBorder(MB.brass.opacity(0.22), lineWidth: 1))
+            case .round: path = Path(ellipseIn: rect.insetBy(dx: 0.5, dy: 0.5))
+            case .rounded(let factor): path = Path(roundedRect: rect.insetBy(dx: 0.5, dy: 0.5), cornerRadius: factor * size.height, style: .continuous)
             }
+            ctx.fill(path, with: .linearGradient(Gradient(colors: [MB.brass.opacity(0.14), MB.brass.opacity(0.05)]), startPoint: .zero, endPoint: CGPoint(x: 0, y: size.height)))
+            ctx.stroke(path, with: .color(MB.brass.opacity(0.22)), lineWidth: 1)
         }
     }
 }
