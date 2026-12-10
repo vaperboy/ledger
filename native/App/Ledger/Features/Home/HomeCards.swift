@@ -157,7 +157,7 @@ struct HomeProfitCard: View {
                     toggle
                 }
             }
-            MBGlowLine(points: series.points, emptyText: range.emptyText, label: "Profit by " + range.rawValue + ", all companies",
+            MBGlowLine(points: series.points, emptyText: range.emptyText, label: "Profit by " + range.rawValue,
                        spoken: series.spoken)
                 .id(range)
         }
@@ -202,9 +202,10 @@ struct HomeCompanyRow: View, Equatable {
         }
     }
 
-    private var subtitle: (text: String, color: Color) {
-        if summary.status == .bad, !summary.reason.isEmpty { return (summary.reason, MB.loss) }
-        return (summary.kindLine, MB.inkSoft)
+    private var salesLine: String {
+        let sales: String = MBMoneyFormat.parts(summary.weekSales, currency: summary.currency, signed: false, short: true).text
+        let staff: String = summary.staffCount == 1 ? "1 staff" : "\(summary.staffCount) staff"
+        return "Sales " + sales + " \u{00B7} " + staff
     }
 
     var body: some View {
@@ -217,7 +218,12 @@ struct HomeCompanyRow: View, Equatable {
                     .mbBreathe(enabled: summary.isOpen)
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
                     Text(summary.name).mbText(.name, color: MB.ink).lineLimit(2)
-                    Text(subtitle.text).mbText(.caption, color: subtitle.color).lineLimit(2)
+                    Text(summary.kindLine).mbText(.caption, color: MB.inkSoft).lineLimit(1)
+                    HStack(spacing: MB.Space.xs) {
+                        Circle().fill(summary.isOpen ? MB.gain : MB.inkFaint).frame(width: 6, height: 6)
+                        Text(summary.statusText + " \u{00B7} " + salesLine).mbText(.caption, color: MB.inkSoft).lineLimit(1)
+                    }
+                    .accessibilityHidden(true)
                 }
                 Spacer(minLength: MB.Space.xs)
                 VStack(alignment: .trailing, spacing: 0) {
@@ -227,7 +233,7 @@ struct HomeCompanyRow: View, Equatable {
                         .mbText(.rowFigure)
                         .lineLimit(1)
                         .minimumScaleFactor(0.6)
-                    Text("this week").mbText(.micro, color: MB.inkSoft)
+                    Text("est. profit this week").mbText(.micro, color: MB.inkSoft).lineLimit(1).minimumScaleFactor(0.7)
                 }
             }
             .padding(.horizontal, MB.Space.m)
@@ -241,8 +247,8 @@ struct HomeCompanyRow: View, Equatable {
         .foundingArrival(companyID: summary.id)
         .coachAnchor(.homeCompany, enabled: first)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(summary.name), \(summary.kindLine), \(summary.statusText), \(summary.weekProfitSpoken)")
-        .accessibilityHint("Opens the company")
+        .accessibilityLabel("\(summary.name), \(summary.kindLine), \(summary.statusText), \(summary.weekSpoken)")
+        .accessibilityHint("Opens the business")
         .accessibilityIdentifier("home-company-\(summary.id)")
     }
 }
@@ -262,7 +268,7 @@ struct HomeCompaniesSection: View, Equatable {
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
             HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
-                Text("Your companies").mbText(.cardTitle).accessibilityAddTraits(.isHeader)
+                Text("Your businesses").mbText(.cardTitle).accessibilityAddTraits(.isHeader)
                 Spacer(minLength: MB.Space.s)
                 if total > rows.count {
                     Button {
@@ -293,7 +299,7 @@ struct HomeCompaniesSection: View, Equatable {
                 .accessibilityElement(children: .contain)
                 .accessibilityIdentifier("home-companies-box")
                 if canStart {
-                    Button("Start a company") {
+                    Button("Start a business") {
                         store.push(.newCompany)
                     }
                     .buttonStyle(MBSecondaryButtonStyle(size: .regular))
@@ -309,7 +315,7 @@ struct StartCompanyCard: View {
 
     var body: some View {
         MBEmptyState(drawing: .emptyHome, title: "Pick a trade, see the full start-up cost, then decide.",
-                     actionTitle: "Choose a trade", action: { store.push(.newCompany) })
+                     actionTitle: "Start a business", action: { store.push(.newCompany) })
             .frame(maxWidth: .infinity)
             .padding(MB.Space.l)
             .mbGlassPanel(radius: MB.Radius.card)
@@ -426,7 +432,7 @@ struct AllCompaniesList: View {
                     .accessibilityIdentifier("all-company-\(c.id)")
                 }
                 if canStart {
-                    Button("Start a company", action: start)
+                    Button("Start a business", action: start)
                         .buttonStyle(MBSecondaryButtonStyle(size: .regular))
                         .padding(.top, MB.Space.l)
                         .accessibilityIdentifier("all-new-company")

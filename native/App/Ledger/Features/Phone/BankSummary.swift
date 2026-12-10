@@ -16,9 +16,7 @@ struct BankChooserSummary: ScreenSummary {
     static func make(_ e: GameEngine) -> BankChooserSummary {
         let detail = e.bankAccount(.personal)
         let loans: Int = e.state.loans.filter { (l: Loan) -> Bool in l.balance > 0 }.count
-        let companies: Int = e.state.liveCompanies.count
         var parts: [String] = [e.state.player.name]
-        if companies > 0 { parts.append(companies == 1 ? "1 company" : "\(companies) companies") }
         if loans > 0 { parts.append(loans == 1 ? "1 loan" : "\(loans) loans") }
         return BankChooserSummary(balance: detail?.balance ?? e.state.accountBalance, currency: e.homeCurrency, subtitle: parts.joined(separator: " \u{00B7} "))
     }
@@ -43,6 +41,7 @@ struct BankHomeSummary: ScreenSummary {
     var nextBillTitle: String?
     var nextBillAmount: Double
     var nextBillDate: String
+    var debt: HomeDebtSummary?
 
     static func == (a: BankHomeSummary, b: BankHomeSummary) -> Bool {
         a.isOpen == b.isOpen
@@ -52,7 +51,7 @@ struct BankHomeSummary: ScreenSummary {
             && a.chart == b.chart && a.chartLabels == b.chartLabels && a.chartValueLabels == b.chartValueLabels
             && a.dueWithin30Days == b.dueWithin30Days && a.covered == b.covered && a.investments == b.investments
             && a.fundBalance == b.fundBalance && a.moneyIn == b.moneyIn && a.moneyOut == b.moneyOut
-            && a.nextBillTitle == b.nextBillTitle && a.nextBillAmount == b.nextBillAmount && a.nextBillDate == b.nextBillDate
+            && a.debt == b.debt && a.nextBillTitle == b.nextBillTitle && a.nextBillAmount == b.nextBillAmount && a.nextBillDate == b.nextBillDate
     }
 
     static func make(_ e: GameEngine) -> BankHomeSummary {
@@ -64,7 +63,7 @@ struct BankHomeSummary: ScreenSummary {
             balance: detail?.balance ?? 0, balanceChange: detail?.monthChange, overdraftLimit: detail?.overdraftLimit ?? 0, overdraftUsed: detail?.overdraftUsed ?? 0,
             chart: [], chartLabels: [], chartValueLabels: [], dueWithin30Days: accounts.dueWithin30Days, covered: accounts.isCovered,
             investments: investments, fundBalance: e.fundManager?.balance, moneyIn: 0, moneyOut: 0,
-            nextBillTitle: nil, nextBillAmount: 0, nextBillDate: "")
+            nextBillTitle: nil, nextBillAmount: 0, nextBillDate: "", debt: HomeDebtSummary.make(e))
         summary.fill(e)
         return summary
     }

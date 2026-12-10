@@ -206,7 +206,7 @@ final class FeatureToursTests: FeatureTourCase {
             if !has(Self.backID) && find(wait: 3, { $0.id.hasPrefix("group-entity-") }) != nil { return h }
             return .fail("Back did not return to the picker: \(signature().text)")
         }
-        for name in ["Overview", "Boardroom", "Money"] {
+        for name in ["Overview", "Boardroom", "Owners"] {
             step("group entity page: \(name) tab opens, is selected and is clean") {
                 guard openEntityTab(entity, name) else { return .skip("no \(name) tab on the entity page") }
                 if !isSelected("group-tab-\(name)") { return .fail("tapped but not selected") }
@@ -218,7 +218,7 @@ final class FeatureToursTests: FeatureTourCase {
             let cut: [String] = hits().filter { $0.id.hasPrefix("group-tab-") && $0.type == .button && !$0.hScroll && ($0.frame.minX < win().minX - 1 || $0.frame.maxX > win().maxX + 1) }.map { $0.id }
             return cut.isEmpty ? .pass() : .fail("cut: " + cut.joined(separator: ","))
         }
-        roundTrip("group money: Policy popup closes and keeps the page", prepare: { openEntityTab(entity, "Money") }) { tapWhere(wait: 3, search: true) { (h: Hit) -> Bool in h.type == .button && h.label.hasPrefix("Policy") } }
+        roundTrip("group owners: Policy popup closes and keeps the page", prepare: { openEntityTab(entity, "Owners") }) { tapWhere(wait: 3, search: true) { (h: Hit) -> Bool in h.type == .button && h.label.hasPrefix("Policy") } }
         roundTrip("group: Add menu opens and closes back to Overview", prepare: { goGroup("Overview") }) { tapID("group-add", search: true) }
         var board: String = ""
         step("boardroom: the quarterly review opens and Back returns to the Boardroom") {
@@ -254,18 +254,18 @@ final class FeatureToursTests: FeatureTourCase {
     }
 
     private func openSellSection() -> Bool {
-        guard openEntityTab(groupEntity(), "Money") else { return false }
+        guard openEntityTab(groupEntity(), "Owners") else { return false }
         return bringIn({ (h: Hit) -> Bool in h.id == "sell-open" || h.label == "Take it off the market" }, wait: 4, search: true) != nil
     }
 
     func testT07_Ownership() {
-        step("ownership: Owners and sales sits on the Money tab and is clean") {
-            guard openEntityTab(groupEntity(), "Money") else { return .skip("no Money tab on the entity page") }
-            guard bringIn({ (h: Hit) -> Bool in h.label.localizedCaseInsensitiveContains("Owners and sales") }, wait: 4) != nil else { return .fail("no 'Owners and sales' section on Money") }
+        step("ownership: Owners and sales sits on the Owners tab and is clean") {
+            guard openEntityTab(groupEntity(), "Owners") else { return .skip("no Owners tab on the entity page") }
+            guard bringIn({ (h: Hit) -> Bool in h.label.localizedCaseInsensitiveContains("Owners and sales") }, wait: 4) != nil else { return .fail("no 'Owners and sales' section on Owners") }
             return health("ownership", title: false)
         }
         step("ownership: Sell company is offered") {
-            guard openSellSection() else { return .skip("no Sell company button on Money") }
+            guard openSellSection() else { return .skip("no Sell company button on Owners") }
             return has("sell-open", wait: 2) ? .pass() : .fail("the company is already listed: no sell-open")
         }
         roundTrip("ownership: the Sell company sheet opens and closes back to Money", prepare: { openSellSection() && has("sell-open") }) { tapID("sell-open") }

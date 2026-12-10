@@ -33,6 +33,6 @@ struct CompanyLabourCard: View {
                 .mbText(.body, color: MB.inkSoft)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .accessibilityIdentifier("finances-rules")
+        .accessibilityIdentifier("business-rules")
     }
 }

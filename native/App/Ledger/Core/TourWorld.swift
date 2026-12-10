@@ -25,6 +25,8 @@ enum TourWorld {
 
     static let decisionsSeeded: Bool = enabled && ProcessInfo.processInfo.arguments.contains("-ui-tour-decisions")
 
+    static let graceSeeded: Bool = enabled && ProcessInfo.processInfo.arguments.contains("-ui-tour-grace")
+
     static let bots: [Bot] = [
         Bot(id: "bot-1", name: "Mara Ito", worth: 91_000_000, trading: 1_450_000),
         Bot(id: "bot-2", name: "Tomas Reyes", worth: 74_500_000, trading: -380_000),
@@ -67,6 +69,16 @@ enum TourWorld {
         if buildSeeded { seedBuilding(store) }
         seedLooks(store)
         if decisionsSeeded { seedDecisions(store) }
+        if graceSeeded { seedGrace(store) }
+    }
+
+    @MainActor private static func seedGrace(_ store: GameStore) {
+        _ = store.act { (e: inout GameEngine) -> Void in
+            e.update { s, _, _ in
+                Ledger.set(&s, to: -s.overdraftLimit - 5_000)
+                Banking.startGrace(&s)
+            }
+        }
     }
 
     @MainActor private static func seedLooks(_ store: GameStore) {

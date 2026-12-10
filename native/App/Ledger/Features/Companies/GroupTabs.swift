@@ -5,19 +5,19 @@ import Businesses
 import Simulation
 
 enum GroupSection: String, CaseIterable, Hashable {
-    case overview = "Overview", board = "Boardroom", money = "Money"
+    case overview = "Overview", board = "Boardroom", owners = "Owners"
     var key: String {
         switch self {
         case .overview: return "overview"
         case .board: return "boardroom"
-        case .money: return "money"
+        case .owners: return "owners"
         }
     }
 
     static func from(key: String) -> GroupSection {
         switch key {
         case "boardroom", "board": return .board
-        case "money", "ownership": return .money
+        case "owners", "ownership", "money": return .owners
         default: return .overview
         }
     }
@@ -58,7 +58,7 @@ enum GroupEntities {
         for i in ids { total += values[i] ?? 0 }
         let ch = change(e, ids: ids, values: values, days: days, hist: hist)
         var profit: Double = 0
-        for i in ids { profit += e.financeOverview(companyID: i).monthProfit }
+        for i in ids { profit += e.businessResults(companyID: i)?.month.estimatedProfit ?? 0 }
         return GroupEntity(id: id, companyID: companyID, name: name, kind: kind, value: total,
                            hasChange: ch != nil, changeAmount: ch?.amount ?? 0, changeShare: ch?.share, members: members,
                            profit: profit, trend: series(hist, ids: ids))

@@ -28,9 +28,9 @@ struct EntityOverviewSummary: ScreenSummary {
             staff += e.state.staff(of: c).count + (c.managerID != nil ? 1 : 0)
             if c.status == .open { open += 1 }
             if e.isFranchisor(companyID: c.id) { franchised += e.franchiseSystem(companyID: c.id)["units"].array.count }
-            let f = e.financeOverview(companyID: c.id)
-            revenue += f.monthRevenue
-            profit += f.monthProfit
+            let f = e.businessResults(companyID: c.id)
+            revenue += f?.month.sales ?? 0
+            profit += f?.month.estimatedProfit ?? 0
         }
         let openText: String = open > 0 ? "Open" : "Closed"
         let waiting: Int = e.boardKey(companyID: entity.companyID).map { (k: String) -> Int in e.boardOpenDecisions(key: k) } ?? 0
@@ -79,9 +79,9 @@ struct GroupEntityPage: View {
                 GroupEntityManagement(engine: e, entity: entity)
             }
         case .board: GroupBoardroom(engine: e, entity: entity)
-        case .money:
+        case .owners:
             VStack(alignment: .leading, spacing: MB.Space.gutter) {
-                GroupEntityMoney(engine: e, entity: entity)
+                GroupEntityOwners(engine: e, entity: entity)
                 VStack(alignment: .leading, spacing: MB.Space.m) {
                     Text("Owners and sales").mbText(.cardTitle, color: MB.inkBright)
                     GroupEntityOwnership(engine: e, entity: entity)
@@ -107,8 +107,8 @@ struct GroupEntityOverview: View {
 
     @ViewBuilder private func tile(_ id: String) -> some View {
         switch id {
-        case "profit": fact("Profit this month") { MBMoney(amount: summary.profit, currency: summary.currency, role: .cardFigure, kind: .change) }
-        case "revenue": fact("Revenue this month") { MBMoney(amount: summary.revenue, currency: summary.currency, role: .cardFigure) }
+        case "profit": fact("Estimated profit this month") { MBMoney(amount: summary.profit, currency: summary.currency, role: .cardFigure, kind: .change) }
+        case "revenue": fact("Sales this month") { MBMoney(amount: summary.revenue, currency: summary.currency, role: .cardFigure) }
         case "staff": fact("Staff") { Text("\(summary.staff)").mbText(.cardFigure, color: MB.inkBright) }
         case "brand":
             fact("Brand") {

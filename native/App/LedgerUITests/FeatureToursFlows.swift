@@ -254,7 +254,7 @@ extension FeatureToursTests {
                 return has("bank-pick-\(acc)", wait: 3) ? h : .fail("Back did not return to the chooser: \(signature().text)")
             }
         }
-        for t in ["Account", "Loans", "Statements"] {
+        for t in ["Account", "Loans", "Tax", "Statements"] {
             step("bank personal: \(t) tab opens and is clean") {
                 guard openBankAccount("personal") else { return .skip("no personal account") }
                 guard bankTab(t) else { return .fail("no '\(t)' tab: " + tabState()) }
@@ -262,7 +262,7 @@ extension FeatureToursTests {
                 return health("bank \(t)")
             }
         }
-        step("bank: one account for you and every company, no company accounts") {
+        step("bank: one account for you and everything you run, no company accounts") {
             guard openPhoneApp("Bank") else { return .skip("no Bank tile") }
             let picks: [String] = ids(prefix: "bank-pick-")
             if picks != ["bank-pick-personal"] { return .fail("expected only the one account, found: " + picks.joined(separator: ",")) }
@@ -272,6 +272,17 @@ extension FeatureToursTests {
             if !chips.isEmpty { return .fail("statements still switch between accounts: " + chips.joined(separator: ",")) }
             if onScreenText("Cash of ") || onScreenText("company account") { return .fail("the bank still talks about a company account: \(signature().text)") }
             return health("bank one account")
+        }
+        step("bank: Loans shows what the bank offers, secured and unsecured") {
+            guard openBankAccount("personal"), bankTab("Loans") else { return .skip("no Loans tab") }
+            guard find(wait: 4, { $0.id == "bank-offer-unsecured" }) != nil, find(wait: 2, { $0.id == "bank-offer-secured" }) != nil else { return .fail("the loan list does not show both offers: \(signature().text)") }
+            return health("bank loan offers")
+        }
+        step("bank: Tax shows what is due, the profit rate and losses carried over") {
+            guard openBankAccount("personal"), bankTab("Tax") else { return .skip("no Tax tab") }
+            guard find(wait: 4, { $0.id == "bank-tax-due" }) != nil, find(wait: 2, { $0.id == "bank-tax-figures" }) != nil else { return .fail("no tax page: \(signature().text)") }
+            guard onScreenText("Losses carried over") else { return .fail("the tax page does not show carried-over losses") }
+            return health("bank tax")
         }
         step("market invest: Buy -> asset -> amount -> hold to buy fills the order") {
             guard openPhoneApp("Invest"), tapID("market-tab-Invest", wait: 4) else { return .skip("no Invest app") }

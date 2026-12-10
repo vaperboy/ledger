@@ -118,7 +118,7 @@ struct MessageDetail: View {
         case "staff": store.openCompany(id, section: .staff)
         case "properties": store.openCompany(id, section: .properties)
         case "sales": store.openCompany(id, section: .salesMarket)
-        case "finances": store.openCompany(id, section: .finances)
+        case "finances": store.openCompany(id, section: .results)
         case "club": store.openCompany(id, section: .club)
         default: store.openCompany(id)
         }

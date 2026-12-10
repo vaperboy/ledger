@@ -530,7 +530,7 @@ final class ScreenShotsTests: FeatureTourCase {
             entity = has("back-button", wait: 4)
             return ok(entity, "the group company page did not open")
         }
-        for part in ["Overview", "Management", "Boardroom", "Money"] {
+        for part in ["Overview", "Management", "Boardroom", "Owners"] {
             screen("group-company-" + part.lowercased()) {
                 when(entity, off: "the group company page did not open", "no group-tab-\(part)") { tapInStrip("group-tab-" + part, stripPrefix: "group-tab-") }
             }

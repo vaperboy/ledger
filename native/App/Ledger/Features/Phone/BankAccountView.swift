@@ -53,6 +53,8 @@ struct BankAccountScreen: View {
             hero(s)
         case .loans:
             BankLoansTab(applying: $applying)
+        case .tax:
+            BankTaxTab()
         case .statements:
             VStack(spacing: MB.Space.gutter) {
                 BankStatementsTab()
@@ -63,6 +65,7 @@ struct BankAccountScreen: View {
 
     private func hero(_ s: BankHomeSummary) -> some View {
         VStack(spacing: MB.Space.gutter) {
+            if let debt = s.debt { BankDebtNotice(summary: debt) }
             statement(s)
             MBGlowChart(points: s.chart, range: .month, labels: s.chartLabels, valueLabels: s.chartValueLabels,
                         emptyText: "Your chart starts tomorrow", negativeFill: false)

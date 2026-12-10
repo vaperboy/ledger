@@ -2,7 +2,7 @@ import XCTest
 
 extension FeatureToursTests {
 
-    private var sections: [String] { ["dashboard", "team", "manage", "sales", "finances"] }
+    private var sections: [String] { ["dashboard", "team", "manage", "sales", "results"] }
 
     func testT10_CompanySections() {
         for (part, label) in [("Caf", "Cafe"), ("Gym", "Gym")] {
@@ -29,10 +29,10 @@ extension FeatureToursTests {
                     return health("company \(label) sales \(p)")
                 }
             }
-            step("company \(label): Finances links to the bank statements") {
+            step("company \(label): Results shows sales and estimated profit") {
                 guard opened else { return .skip("company not opened") }
-                guard tapID("company-tab-finances") else { return .fail("no company-tab-finances button") }
-                guard bringIn({ (h: Hit) -> Bool in h.id == "finances-statements" }, wait: 4, search: true) != nil else { return .fail("no finances-statements row on Finances") }
+                guard tapID("company-tab-results") else { return .fail("no company-tab-results button") }
+                guard bringIn({ (h: Hit) -> Bool in h.id == "business-results-week" }, wait: 4, search: true) != nil else { return .fail("no business-results-week row on Results") }
                 return .pass()
             }
             step("company \(label): one Back returns to Home from any section") {
@@ -160,9 +160,9 @@ extension FeatureToursTests {
             guard tapBack() else { return .fail("no Back on Settings") }
             return isSelected("company-tab-team") ? h : .fail("Back did not return to Team: \(signature().text)")
         }
-        step("company: Finances no longer hides the settings") {
-            guard openCompany("Caf"), tapID("company-tab-finances") else { return .skip("no company / Finances section") }
-            return has("finances-settings", wait: 2) ? .fail("a settings strip is still inside Finances") : .pass()
+        step("company: Results does not hide the settings") {
+            guard openCompany("Caf"), tapID("company-tab-results") else { return .skip("no company / Results section") }
+            return has("results-settings", wait: 2) ? .fail("a settings strip is still inside Results") : .pass()
         }
         step("manage: no close button on Manage") {
             guard openManage() else { return .skip("no company / Manage section") }

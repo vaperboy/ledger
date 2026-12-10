@@ -22,7 +22,6 @@ struct CompanyPageSummary: ScreenSummary {
     var tabs: [CompanyTab]
     var hasProjects: Bool
     var workTitle: String
-    var hasBook: Bool
     var isSetup: Bool
     var exists: Bool
     var title: String
@@ -32,7 +31,7 @@ struct CompanyPageSummary: ScreenSummary {
         guard let co = e.state.company(companyID) else {
             let empty = CompanyHeaderSummary(routeKey: routeKey, name: "", kindLine: "", context: "", picture: .file("premises.none-small.1"), bannerID: "",
                                              crest: .file("trade.cafe"), status: .closed, statusText: "Closed", lightsOff: true)
-            return CompanyPageSummary(header: empty, tabs: [.dashboard], hasProjects: false, workTitle: "", hasBook: false, isSetup: false, exists: false, title: "")
+            return CompanyPageSummary(header: empty, tabs: [.dashboard], hasProjects: false, workTitle: "", isSetup: false, exists: false, title: "")
         }
         let gauge = e.tradeGauge(companyID: companyID)
         let trade = e.tradeInfo(companyID: companyID)
@@ -70,7 +69,6 @@ struct CompanyPageSummary: ScreenSummary {
             tabs: CompanyDetailView.tabs(co, e),
             hasProjects: CompanyDetailView.hasProjects(co, e),
             workTitle: CompanyDetailView.workTitle(co, e),
-            hasBook: CompanyDetailView.hasBook(co, e),
             isSetup: co.status == .setup,
             exists: true,
             title: co.name)

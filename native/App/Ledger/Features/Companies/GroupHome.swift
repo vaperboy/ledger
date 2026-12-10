@@ -104,8 +104,7 @@ struct GroupOverviewTab: View {
             MBHeadline(label: "Group value", amount: value, currency: currency, change: change)
                 .accessibilityIdentifier("group-value")
             MBFigureList(rows: [
-                MBFigureItem(label: "Profit this month", value: currency.short(summary.profit, signed: true), tint: MB.change(summary.profit)),
-                MBFigureItem(label: "Your account", value: currency.short(engine.state.accountBalance)),
+                MBFigureItem(label: "Estimated profit this month", value: currency.short(summary.profit, signed: true), tint: MB.change(summary.profit)),
                 MBFigureItem(label: "Companies", value: "\(summary.companies)"),
             ], more: more(currency), identifier: "group-figures")
             if trend.count >= 2 { valueChart(currency) }

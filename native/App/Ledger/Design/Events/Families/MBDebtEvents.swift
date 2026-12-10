@@ -77,7 +77,7 @@ enum MBDebtEvents {
         default:
             choices = [
                 bank("Open the bank", .primary, .loans),
-                MBEventChoice(title: "Open the company", style: .secondary, action: .company(id, .finances))
+                MBEventChoice(title: "Open the business", style: .secondary, action: .company(id, .results))
             ]
         }
         let question = m.status == "open" && !m.options.isEmpty
@@ -166,7 +166,7 @@ enum MBDebtEvents {
         sample(.accountFrozen, name: "accountFrozen", title: "Account frozen", text: "The bank has frozen your account until the balance is back above zero.",
                choices: [MBEventChoice(title: "Pay the arrears", id: 0, style: .primary, action: .answer(messageID: 0, option: 0)), MBEventChoice(title: "Wait it out", id: 1, style: .secondary, action: .answer(messageID: 0, option: 1))]),
         sample(.payrollShort, name: "payrollShort", title: "Payroll is short", text: "Albion Ltd is short £4,100 for wages.", amount: 4100,
-               choices: [bank("Open the bank", .primary, .loans), MBEventChoice(title: "Open the company", style: .secondary, action: .company(1, .finances))]),
+               choices: [bank("Open the bank", .primary, .loans), MBEventChoice(title: "Open the business", style: .secondary, action: .company(1, .results))]),
         sample(.gameOver, name: "gameOver", title: "Game over", text: "Albion Ltd has run out of road.")
     ]
 }
