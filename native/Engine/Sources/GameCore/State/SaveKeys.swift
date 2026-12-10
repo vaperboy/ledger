@@ -33,6 +33,7 @@ public enum StateKey {
     public static let heldMoney = "pend"
     public static let playerSupply = "psup"
     public static let playerMarket = "pmk"
+    public static let playerMarketActive = "pmka"
     public static let playerMarketNextDelivery = "pmkd"
     public static let press = "pr28"
     public static let privateEquity = "pe56"

@@ -44,6 +44,17 @@ extension MarketError {
 
 public extension GameEngine {
     @discardableResult
+    mutating func openMarket() {
+        guard state.rest[StateKey.playerMarketActive]?.bool != true else { return }
+        update { s, d, _ in
+            let catalog = MarketCatalog(state: s, data: d)
+            var world = s.marketWorld
+            s.ensureComputerPlayers(world: &world, catalog: catalog)
+            s.fillMissingOffers(world: &world, catalog: catalog)
+            s.marketWorld = world
+        }
+    }
+
     mutating func listGoodsForSale(good: GoodID, quantity: Int, unitPrice: Double, countryCode: String? = nil) -> MarketActionResult {
         list { s in ListingRequest(seller: s.playerOwner, kind: .goods, countryCode: countryCode ?? s.homeCountryCode, good: good, quantity: quantity, unitPrice: unitPrice) }
     }

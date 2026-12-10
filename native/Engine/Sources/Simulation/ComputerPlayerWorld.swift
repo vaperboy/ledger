@@ -11,6 +11,7 @@ extension GameState {
     }
 
     mutating func ensureComputerPlayers(world: inout MarketWorld, catalog: MarketCatalog) {
+        rest[StateKey.playerMarketActive] = .bool(true)
         guard !world.seeded else { return }
         world.seeded = true
         for profile in computerProfiles(catalog: catalog) {

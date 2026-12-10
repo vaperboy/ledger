@@ -291,7 +291,7 @@ public struct GameEngine: Sendable {
             MarketEvents.weekly(&state, data: data)
             Marketplace.weekly(&state)
             PlayerInventory.weekly(&state)
-            PlayerMarketWeek.run(&state, data: data)
+            if state.rest[StateKey.playerMarketActive]?.bool == true { PlayerMarketWeek.run(&state, data: data) }
         case 1:
             WorldWeek.competitors(&state, data: data)
             FootballModel.leaguesWeek(&state, data: data)

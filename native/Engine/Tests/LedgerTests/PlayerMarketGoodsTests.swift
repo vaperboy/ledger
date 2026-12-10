@@ -97,3 +97,18 @@ final class PlayerMarketGoodsTests: XCTestCase {
         XCTAssertEqual(e.myMarketListings().first?.quantity, 20)
     }
 }
+
+final class PlayerMarketActivationTests: XCTestCase {
+    func testTheWorldStaysDormantUntilTheMarketIsOpened() throws {
+        var e = try GameEngine.newGame(countryCode: "NO", playerName: "T", seed: 11)
+        for _ in 0..<14 { e.nextDay() }
+        XCTAssertFalse(e.state.marketWorld.seeded)
+        e.openMarket()
+        XCTAssertTrue(e.state.marketWorld.seeded)
+        XCTAssertFalse(e.state.marketWorld.market.listings.isEmpty)
+        let before = e.state.marketWorld.market.nextListingID
+        for _ in 0..<14 { e.nextDay() }
+        XCTAssertGreaterThanOrEqual(e.state.marketWorld.market.nextListingID, before)
+        XCTAssertTrue(e.state.rest[StateKey.playerMarketActive]?.bool == true)
+    }
+}
