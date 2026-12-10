@@ -40,7 +40,6 @@ struct CompanyHeaderBand: View, Equatable {
         .frame(maxWidth: .infinity, minHeight: 64, alignment: .leading)
         .background { Color.clear.overlay { picture }.allowsHitTesting(false).accessibilityHidden(true) }
         .clipShape(shape)
-        .contentShape(shape)
         .overlay(shape.strokeBorder(MB.cardHair, lineWidth: MB.Stroke.hair).accessibilityHidden(true))
         .animation(MBMotion.fade, value: header.statusText)
         .animation(MBMotion.dim, value: header.lightsOff)

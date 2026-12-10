@@ -83,6 +83,11 @@ final class AccessibilityAuditTests: XCTestCase {
         "\(node.elementType.rawValue)|\(node.identifier)|\(node.label)|\(String(describing: node.value))|\(String(format: "%.1f,%.1f,%.1f,%.1f", node.frame.minX, node.frame.minY, node.frame.width, node.frame.height))[" + node.children.map { describe($0) }.joined(separator: ",") + "]"
     }
 
+    static func outline(_ node: any XCUIElementSnapshot, _ depth: Int = 0) -> String {
+        let line = String(repeating: " ", count: depth) + "\(node.elementType.rawValue)|\(node.identifier)|\(node.label)|\(NSCoder.string(for: node.frame))"
+        return ([line] + node.children.map { outline($0, depth + 1) }).joined(separator: "\n")
+    }
+
     static func flatten(_ node: any XCUIElementSnapshot) -> [any XCUIElementSnapshot] {
         [node] + node.children.flatMap { flatten($0) }
     }
@@ -191,6 +196,12 @@ final class AccessibilityAuditTests: XCTestCase {
                 for text in found.failing where !failing.contains(text) { failing.append(text) }
                 page += 1
                 if found.clipped == 0 || page >= Self.pageLimit || !turnPage(route) { break }
+            }
+            if !failing.isEmpty, let root = try? app.snapshot() {
+                let tree = XCTAttachment(string: Self.outline(root))
+                tree.name = "ax-tree-\(route).txt"
+                tree.lifetime = .keepAlways
+                add(tree)
             }
             let attachment = XCTAttachment(string: lines.joined(separator: "\n"))
             attachment.name = "ax-\(route).txt"
