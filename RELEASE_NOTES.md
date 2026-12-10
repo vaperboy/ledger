@@ -12,3 +12,4 @@
 - Each business runs in a building you own or rent from another owner. Closing a business keeps your building; renting follows monthly rent with one month's notice.
 - One manager per business. The board, director and regional manager levels are gone; bigger decisions come to you.
 - A chain is now one business with several locations. Open a new location by taking another building; staff can be placed per location.
+- New Build tab (replaces Companies): buy plots, build houses, apartments, hotels, factories, farms and more yourself or with a project manager, upgrade, rent to the town, insure, and run factory and farm production. Your businesses are listed on Home.
