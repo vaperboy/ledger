@@ -50,10 +50,8 @@ struct CompanyHeaderBand: View, Equatable {
         ZStack {
             MB.ground
             art
-                .saturation(header.lightsOff ? 0 : 0.9)
-                .brightness(header.lightsOff ? -0.45 : -0.3)
-                .mask(LinearGradient(stops: [.init(color: .clear, location: 0.2), .init(color: MB.ink, location: 1)], startPoint: .leading, endPoint: .trailing))
-                .accessibilityHidden(true)
+            MB.shadowInk.opacity(header.lightsOff ? 0.45 : 0.3)
+            LinearGradient(stops: [.init(color: MB.ground, location: 0.2), .init(color: MB.ground.opacity(0), location: 1)], startPoint: .leading, endPoint: .trailing)
             LinearGradient(stops: [.init(color: MB.pictureShade, location: 0), .init(color: .clear, location: 1)], startPoint: .leading, endPoint: .trailing)
                 .accessibilityHidden(true)
         }
