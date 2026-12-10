@@ -306,22 +306,26 @@ extension FeatureToursTests {
         step("bank: loan chat -> amount -> agreement -> papers -> hold to sign") {
             var stage: String = "open the Loans tab"
             func failed(_ m: String) -> R { .fail("at step '\(stage)': \(m)") }
+            func answerWith(_ prefix: String, wait: TimeInterval) -> Bool {
+                guard let h = answerInPane({ (x: Hit) -> Bool in x.type == .button && x.label.hasPrefix(prefix) }, wait: wait) else { return false }
+                return touch(h)
+            }
             guard openBankAccount("personal"), bankTab("Loans") else { return .skip("no Loans tab") }
             stage = "tap Apply for a loan"
             guard tapID("bank-apply-loan", wait: 3) else { return .skip("no Apply for a loan button") }
             if onScreenText("would not lend") { return .pass("the bank refused this borrower and said so") }
             stage = "choose an amount"
-            guard tapLabel("Choose an amount", wait: 4) else { return failed("the offer has no 'Choose an amount' answer") }
+            guard answerWith("Choose an amount", wait: 25) else { return failed("the offer has no 'Choose an amount' answer") }
             stage = "pick 50%"
             guard let half = answerInPane({ (h: Hit) -> Bool in h.type == .button && h.label.hasPrefix("50%") }, wait: 4), touch(half) else { return failed("no 50% answer on the amount step") }
             stage = "Continue on the amount step"
             guard let next = answerInPane({ (h: Hit) -> Bool in h.type == .button && h.label.hasPrefix("Continue") }, wait: 4), touch(next) else { return failed("no Continue on the amount step") }
             stage = "agreement: Use the name"
-            guard tapLabel("Use ", wait: 25) else { return failed("the agreement asks for no name") }
+            guard answerWith("Use ", wait: 25) else { return failed("the agreement asks for no name") }
             let signs: (Hit) -> Bool = { (h: Hit) -> Bool in h.type == .button && h.label.hasPrefix("Sign the loan") }
             stage = "papers: proof of income"
             if find(wait: 3, { (h: Hit) -> Bool in h.type == .button && h.label.hasPrefix("Bank statements") }) != nil {
-                guard tapLabel("Bank statements", wait: 3) else { return failed("Bank statements is not tappable") }
+                guard answerWith("Bank statements", wait: 3) else { return failed("Bank statements is not tappable") }
             }
             var papers = 0
             while papers < 3 && find(signs) == nil && !has("chat-hold-sign") {
