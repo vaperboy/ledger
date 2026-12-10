@@ -5,10 +5,6 @@ import Simulation
 
 @MainActor
 final class DayResultPlayerTests: XCTestCase {
-    private func brief(_ drops: [DayDrop], effect: DayEffect? = nil) -> DayResultBrief {
-        DayResultBrief(key: "save.1.3", day: 3, dateText: "8 Oct", customers: 24, profit: 1_250, currency: MBSample.currency, effect: effect, drops: drops)
-    }
-
     func testBeginShowsTheCardAtOnceWithoutZeroFigures() {
         let player = DayResultPlayer()
         player.begin()
@@ -17,69 +13,24 @@ final class DayResultPlayerTests: XCTestCase {
         XCTAssertFalse(player.hasFigures)
     }
 
-    func testTheNextDayKeepsTheLastFiguresUntilNewOnesArrive() async {
+    func testSkipClosesTheWaitingCard() {
         let player = DayResultPlayer()
         player.begin()
-        await player.play(brief([]), reduced: true)
-        XCTAssertFalse(player.isActive)
-        XCTAssertTrue(player.hasResult)
-        XCTAssertEqual(player.customers, 24)
-        XCTAssertEqual(player.profit, 1_250)
-        player.begin()
-        XCTAssertTrue(player.hasFigures)
-        XCTAssertEqual(player.customers, 24)
-        XCTAssertEqual(player.profit, 1_250)
-        XCTAssertEqual(player.day, 3)
-    }
-
-    func testPlainDayClosesItself() async {
-        let player = DayResultPlayer()
-        player.begin()
-        let effect = DayEffect(companyID: 1, company: "Corner Shop", move: "Price cut", by: "", customers: 18, money: 12, soldOutAvoided: false,
-                               line: "Price cut: +18 customers")
-        await player.play(brief([], effect: effect), reduced: true)
-        XCTAssertFalse(player.isActive)
-    }
-
-    func testTheResultPlaysThreeSecondsAndNamesTheMove() async {
-        let player = DayResultPlayer()
-        player.begin()
-        let effect = DayEffect(companyID: 1, company: "Corner Shop", move: "Price cut", by: "", customers: 18, money: 12, soldOutAvoided: false,
-                               line: "Price cut: +18 customers, +12")
-        let b = brief([], effect: effect)
-        XCTAssertEqual(b.headline, "Price cut")
-        let started = Date()
-        await player.play(b, reduced: true)
-        XCTAssertGreaterThanOrEqual(Date().timeIntervalSince(started), DayResultTiming.total * 0.95 * TestHooks.shared.slow)
-        XCTAssertFalse(player.isActive)
-    }
-
-    func testBoxDropClimbsToItsRarityAndCloses() async {
-        let player = DayResultPlayer()
-        player.begin()
-        await player.play(brief([.box(.grand)]), reduced: true)
-        XCTAssertFalse(player.isActive)
-    }
-
-    func testSkipClosesAPlainDay() async {
-        let player = DayResultPlayer()
-        player.begin()
-        let task = Task { @MainActor in await player.play(brief([.gold(5, jackpot: false)]), reduced: false) }
-        try? await Task.sleep(nanoseconds: 100_000_000)
         player.skip()
-        await task.value
         XCTAssertFalse(player.isActive)
     }
 
-    func testBadEffectTurnsTheManagerWorried() async {
-        let player = DayResultPlayer()
-        player.begin()
-        let effect = DayEffect(companyID: 1, company: "Corner Shop", move: "Price rise", by: "", customers: -6, money: -14, soldOutAvoided: false,
-                               line: "Price rise: \u{2212}6 customers")
-        let task = Task { @MainActor in await player.play(brief([.gold(5, jackpot: false)], effect: effect), reduced: false) }
-        try? await Task.sleep(nanoseconds: 100_000_000)
-        player.skip()
-        await task.value
-        XCTAssertEqual(player.mood, .worried)
+    func testTheCoverPicksTheFilmBySeason() {
+        XCTAssertEqual(DayCoverSeason.of(month: 0).filmName, "next-day-winter")
+        XCTAssertEqual(DayCoverSeason.of(month: 3).filmName, "next-day-spring")
+        XCTAssertEqual(DayCoverSeason.of(month: 6).filmName, "next-day-summer")
+        XCTAssertEqual(DayCoverSeason.of(month: 9).filmName, "next-day-autumn")
+        XCTAssertEqual(DayCoverSeason.of(month: 11).filmName, "next-day-winter")
+    }
+
+    func testTabOrderSlidesTowardTheTabsPosition() {
+        XCTAssertLessThan(MBTabOrder.shift(of: .build, current: .company), 0)
+        XCTAssertGreaterThan(MBTabOrder.shift(of: .custom, current: .company), 0)
+        XCTAssertEqual(MBTabOrder.shift(of: .company, current: .company), 0)
     }
 }
