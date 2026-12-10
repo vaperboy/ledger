@@ -36,24 +36,46 @@ extension FeatureToursTests {
                 return .pass()
             }
             if label == "Cafe" {
-                step("sheets: the manager sheet closes with the X") {
+                step("sheets: the Perks sheet closes with the X") {
                     guard opened else { return .skip("company not opened") }
                     guard tapID("company-tab-team") else { return .fail("no company-tab-team button") }
-                    guard tapID("mgmt-row-m", wait: 3, search: true) else { return .skip("no manager row") }
-                    guard has("popup-card", wait: 4) else { return .fail("the manager sheet did not open") }
-                    guard tapID("popup-close", wait: 2) else { return .fail("no X on the manager sheet") }
-                    return waitPopupGone(3) ? .pass() : .fail("the manager sheet stays open after the X")
+                    guard tapID("team-perks", wait: 3, search: true) else { return .fail("no Perks row on Team") }
+                    guard has("popup-card", wait: 4) else { return .fail("the Perks sheet did not open") }
+                    guard tapID("popup-close", wait: 2) else { return .fail("no X on the Perks sheet") }
+                    return waitPopupGone(3) ? .pass() : .fail("the Perks sheet stays open after the X")
                 }
-                step("sheets: Your prices closes with a swipe down") {
+                step("sheets: the Perks sheet closes with a swipe down") {
                     guard opened else { return .skip("company not opened") }
-                    guard tapID("company-tab-manage") else { return .fail("no company-tab-manage button") }
-                    guard tapID("manage-prices", wait: 3, search: true) else { return .skip("no prices card") }
-                    guard let card = hit("popup-card", wait: 4) else { return .fail("the prices sheet did not open") }
-                    let from: XCUICoordinate = screenPoint(card.frame.midX, card.frame.minY + 30)
-                    let to: XCUICoordinate = screenPoint(card.frame.midX, min(win().maxY - 2, card.frame.minY + 520))
-                    from.press(forDuration: 0.05, thenDragTo: to, withVelocity: .fast, thenHoldForDuration: 0)
-                    if waitPopupGone(3) { return .pass() }
-                    return .fail("the prices sheet stays open after a swipe down")
+                    guard tapID("team-perks", wait: 3, search: true) else { return .fail("no Perks row on Team") }
+                    guard let card = hit("popup-card", wait: 4) else { return .fail("the Perks sheet did not open") }
+                    swipeSheetDown(card)
+                    return waitPopupGone(3) ? .pass() : .fail("the Perks sheet stays open after a swipe down")
+                }
+                step("sheets: the Perks sheet closes with a tap outside") {
+                    guard opened else { return .skip("company not opened") }
+                    guard tapID("team-perks", wait: 3, search: true) else { return .fail("no Perks row on Team") }
+                    guard let card = hit("popup-card", wait: 4) else { return .fail("the Perks sheet did not open") }
+                    screenPoint(win().midX, max(win().minY + 60, card.frame.minY / 2)).tap()
+                    return waitPopupGone(3) ? .pass() : .fail("the Perks sheet stays open after a tap outside")
+                }
+                do {
+                    step("sheets: the manager and prices sheets close when present") {
+                        var closed: [String] = []
+                        if tapID("company-tab-team"), let row = hit("mgmt-row-m", wait: 2) {
+                            _ = tapCenter(row)
+                            guard has("popup-card", wait: 4) else { return .fail("the manager sheet did not open") }
+                            guard tapID("popup-close", wait: 2), waitPopupGone(3) else { return .fail("the manager sheet stays open after the X") }
+                            closed.append("manager")
+                        }
+                        if tapID("company-tab-manage"), let prices = hit("manage-prices", wait: 2) {
+                            _ = tapCenter(prices)
+                            guard let card = hit("popup-card", wait: 4) else { return .fail("the prices sheet did not open") }
+                            swipeSheetDown(card)
+                            guard waitPopupGone(3) else { return .fail("the prices sheet stays open after a swipe down") }
+                            closed.append("prices")
+                        }
+                        return .pass(closed.isEmpty ? "neither sheet exists on this company" : closed.joined(separator: ","))
+                    }
                 }
             }
             step("company \(label): one Back returns to Home from any section") {
@@ -63,6 +85,12 @@ extension FeatureToursTests {
                 return homeVisible(4) ? .pass() : .fail("Back did not land on Home: \(signature().text)")
             }
         }
+    }
+
+    func swipeSheetDown(_ card: Hit) {
+        let from: XCUICoordinate = screenPoint(card.frame.midX, card.frame.minY + 30)
+        let to: XCUICoordinate = screenPoint(card.frame.midX, min(win().maxY - 2, card.frame.minY + 520))
+        from.press(forDuration: 0.05, thenDragTo: to, withVelocity: .fast, thenHoldForDuration: 0)
     }
 
     private func openHiring() -> Bool {
