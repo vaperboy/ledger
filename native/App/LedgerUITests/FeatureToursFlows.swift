@@ -296,15 +296,26 @@ extension FeatureToursTests {
             return problems.isEmpty ? .pass("now \(signature().text)") : .fail(problems.prefix(3).joined(separator: "; "))
         }
         step("bank: loan chat -> amount -> agreement -> papers -> hold to sign") {
+            var stage: String = "open the Loans tab"
+            func failed(_ m: String) -> R { .fail("at step '\(stage)': \(m)") }
             guard openBankAccount("personal"), bankTab("Loans") else { return .skip("no Loans tab") }
+            stage = "tap Apply for a loan"
             guard tapID("bank-apply-loan", wait: 3) else { return .skip("no Apply for a loan button") }
             if onScreenText("would not lend") { return .pass("the bank refused this borrower and said so") }
-            guard tapLabel("Choose an amount", wait: 4) else { return .fail("the offer has no 'Choose an amount' answer") }
-            guard let half = answerInPane({ (h: Hit) -> Bool in h.type == .button && h.label.hasPrefix("50%") }, wait: 4), touch(half) else { return .fail("no 50% answer on the amount step") }
-            guard let next = answerInPane({ (h: Hit) -> Bool in h.type == .button && h.label.hasPrefix("Continue") }, wait: 4), touch(next) else { return .fail("no Continue on the amount step") }
-            guard tapLabel("Use ", wait: 6) else { return .fail("the agreement asks for no name") }
-            var papers = 0
+            stage = "choose an amount"
+            guard tapLabel("Choose an amount", wait: 4) else { return failed("the offer has no 'Choose an amount' answer") }
+            stage = "pick 50%"
+            guard let half = answerInPane({ (h: Hit) -> Bool in h.type == .button && h.label.hasPrefix("50%") }, wait: 4), touch(half) else { return failed("no 50% answer on the amount step") }
+            stage = "Continue on the amount step"
+            guard let next = answerInPane({ (h: Hit) -> Bool in h.type == .button && h.label.hasPrefix("Continue") }, wait: 4), touch(next) else { return failed("no Continue on the amount step") }
+            stage = "agreement: Use the name"
+            guard tapLabel("Use ", wait: 6) else { return failed("the agreement asks for no name") }
             let signs: (Hit) -> Bool = { (h: Hit) -> Bool in h.type == .button && h.label.hasPrefix("Sign the loan") }
+            stage = "papers: proof of income"
+            if find(wait: 3, { (h: Hit) -> Bool in h.type == .button && h.label.hasPrefix("Bank statements") }) != nil {
+                guard tapLabel("Bank statements", wait: 3) else { return failed("Bank statements is not tappable") }
+            }
+            var papers = 0
             while papers < 3 && find(signs) == nil && !has("chat-hold-sign") {
                 guard find(wait: 3, { $0.id.hasPrefix("chat-answer-") && $0.type == .button }) != nil else { break }
                 let answers: [Hit] = hits().filter { $0.id.hasPrefix("chat-answer-") && $0.type == .button && !signs($0) }
@@ -314,17 +325,22 @@ extension FeatureToursTests {
                 pause(0.5)
             }
             var problems: [String] = rawProblems("loan chat")
-            guard has("chat-hold-sign") || tapLabel("Sign the loan", wait: 4) else { return .fail("no 'Sign the loan' after the papers") }
+            stage = "papers: Sign the loan"
+            guard has("chat-hold-sign") || tapLabel("Sign the loan", wait: 4) else { return failed("no 'Sign the loan' after the papers; answers: " + ids(prefix: "chat-answer-").joined(separator: ",")) }
             let isSign: (Hit) -> Bool = { (h: Hit) -> Bool in h.id == "chat-hold-sign" }
-            guard bringIn(isSign, wait: 3) != nil, let sign = settled(isSign) else { return .fail("Sign the loan shows no hold button") }
+            guard bringIn(isSign, wait: 3) != nil, let sign = settled(isSign) else { return failed("Sign the loan shows no hold button") }
             if case .fail(let m) = primaryInView("chat-hold-sign") { problems.append(m) }
+            stage = "hold to sign"
             _ = hold(sign, 1.6)
             var n = 0
             while popupUp(n == 0 ? 4 : 1) && n < 3 { closePopup(); n += 1 }
-            if find(wait: 5, { $0.label.localizedCaseInsensitiveContains("Turned down") }) != nil { return .pass("the bank turned the papers down and said so") }
+            if find(wait: 5, { $0.label.localizedCaseInsensitiveContains("Turned down") }) != nil {
+                let said: String = allTexts().map { $0.text }.filter { $0.count > 12 && $0.count < 200 }.suffix(4).joined(separator: " | ")
+                return failed("the bank turned down valid papers: \(said)")
+            }
             guard has("bank-apply-loan", wait: 4) || find(wait: 1, { $0.id.hasPrefix("bank-loan-") }) != nil else {
-                let chat: String = allTexts().map { $0.text }.filter { $0.count > 12 && $0.count < 200 }.prefix(14).joined(separator: " | ")
-                return .fail("signing left the loan chat open: \(chat)")
+                let chat: String = allTexts().map { $0.text }.filter { $0.count > 12 && $0.count < 200 }.suffix(10).joined(separator: " | ")
+                return failed("signing left the loan chat open; answers: \(ids(prefix: "chat-answer-").joined(separator: ",")); last texts: \(chat)")
             }
             return problems.isEmpty ? .pass("ended on \(signature().text)") : .fail(problems.prefix(3).joined(separator: "; "))
         }

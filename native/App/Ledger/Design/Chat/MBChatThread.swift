@@ -52,10 +52,10 @@ struct MBChatThread: View {
                 .padding(.horizontal, MB.Space.page)
             }
             .scrollIndicators(.hidden)
-            .onScrollGeometryChange(for: Bool.self) { (g: ScrollGeometry) -> Bool in
-                g.contentSize.height - (g.contentOffset.y + g.containerSize.height) > 80
-            } action: { _, away in
-                awayFromEnd = away
+            .onScrollPhaseChange { (_: ScrollPhase, phase: ScrollPhase, context: ScrollPhaseChangeContext) -> Void in
+                guard phase == .idle else { return }
+                let g: ScrollGeometry = context.geometry
+                awayFromEnd = g.contentSize.height - (g.contentOffset.y + g.containerSize.height) > 80
             }
             .mask {
                 VStack(spacing: 0) {
