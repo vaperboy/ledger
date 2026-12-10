@@ -33,6 +33,10 @@ extension GameState {
         return out.mapValues { $0.sorted { $0.ref.id < $1.ref.id } }
     }
 
+    public func equipmentMeta(of businessID: Int) -> [String: JSONValue] { companyObject(businessID, LineKey.meta) }
+
+    public mutating func storeEquipmentMeta(_ meta: [String: JSONValue], of businessID: Int) { storeCompanyObject(businessID, LineKey.meta, meta) }
+
     private func companyObject(_ businessID: Int, _ key: String) -> [String: JSONValue] {
         companyIndex(businessID).map { companies[$0].raw[key]?.object ?? [:] } ?? [:]
     }
