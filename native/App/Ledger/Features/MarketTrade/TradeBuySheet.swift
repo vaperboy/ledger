@@ -42,7 +42,7 @@ struct TradeBuySheet: View {
                 Text(row.title).mbText(.cardTitle)
                 Text("\(row.sellerName) \u{00B7} \(store.engine?.marketCountryName(row.countryCode) ?? row.countryCode)").mbText(.caption, color: MB.inkSoft)
             }
-            TradeBand(band: MarketReferenceBand(referencePrice: row.referencePrice, lowestPrice: row.lowestPrice, highestPrice: row.highestPrice, fromTrades: true), price: row.unitPrice)
+            TradeBand(band: row.band, price: row.unitPrice)
             if row.kind == .goods && row.quantity > 1 {
                 VStack(alignment: .leading, spacing: MB.Space.s) {
                     Text(TradeWords.quantity(quote.quantity, unit: row.unitName) + " of " + TradeWords.quantity(row.quantity, unit: row.unitName)).mbText(.name)

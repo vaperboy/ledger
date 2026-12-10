@@ -43,7 +43,7 @@ struct TradeListingCard: View {
                     Text(priceLine).mbText(.rowFigure, color: MB.inkBright).multilineTextAlignment(.trailing)
                 }
                 Text(detailLine).mbText(.caption, color: MB.inkSoft)
-                TradeBand(band: MarketReferenceBand(referencePrice: row.referencePrice, lowestPrice: row.lowestPrice, highestPrice: row.highestPrice, fromTrades: true), price: row.unitPrice)
+                TradeBand(band: row.band, price: row.unitPrice)
                 if !deliveryLine.isEmpty { Text(deliveryLine).mbText(.caption, color: MB.inkSoft) }
             }
             .frame(maxWidth: .infinity, alignment: .leading)

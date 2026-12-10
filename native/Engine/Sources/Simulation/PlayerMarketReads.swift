@@ -26,6 +26,8 @@ public struct MarketListingRow: Equatable, Sendable, Identifiable {
     public var deliveryDays: Int
     public var shippingPerUnit: Double
     public var businessCompanyID: Int?
+
+    public var band: MarketReferenceBand { MarketReferenceBand(referencePrice: referencePrice, lowestPrice: lowestPrice, highestPrice: highestPrice, fromTrades: true) }
 }
 
 public struct MarketReferenceBand: Equatable, Sendable {
