@@ -219,9 +219,9 @@ struct HomeCompanyRow: View, Equatable {
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
                     Text(summary.name).mbText(.name, color: MB.ink).lineLimit(2)
                     Text(summary.kindLine).mbText(.caption, color: MB.inkSoft).lineLimit(1)
-                    HStack(spacing: MB.Space.xs) {
+                    HStack(alignment: .firstTextBaseline, spacing: MB.Space.xs) {
                         Circle().fill(summary.isOpen ? MB.gain : MB.inkFaint).frame(width: 6, height: 6)
-                        Text(summary.statusText + " \u{00B7} " + salesLine).mbText(.caption, color: MB.inkSoft).lineLimit(1)
+                        Text(summary.statusText + " \u{00B7} " + salesLine).mbText(.caption, color: MB.inkSoft).lineLimit(2)
                     }
                     .accessibilityHidden(true)
                 }
