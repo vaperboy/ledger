@@ -10,7 +10,7 @@ import Investments
 final class MockDataExport: XCTestCase {
     func testExportMockData() throws {
         guard let path = ProcessInfo.processInfo.environment["LEDGER_MOCKDATA"] else { return }
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "Alex Carter", seed: 2027)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Alex Carter", seed: 2027)
         e.update { s, _, _ in Ledger.move(&s, 45_000_000, why: "Demo funds") }
         func start(_ t: String, _ city: String, _ fund: Double) { _ = e.startCompany(tradeID: t, cityID: city) }
         func play(_ days: Int) { for _ in 0..<days { e.nextDay(); for m in e.openDecisions where m.actionID.hasPrefix("pay29") { e.answer(messageID: m.id, option: 0) }; if e.state.isGameOver { break } } }

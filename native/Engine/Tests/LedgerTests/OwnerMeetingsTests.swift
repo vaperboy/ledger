@@ -10,7 +10,7 @@ import Businesses
 final class OwnerMeetingsTests: XCTestCase {
     private func mood(_ e: GameEngine, _ id: Int) -> Double { let v = e.state.company(id)!.value("mood"); return v.isNull ? 60 : v.double }
     private func setup(seed: Int, holders: Bool = false) throws -> (GameEngine, Int, Int) {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: seed)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: seed)
         e.update { s, _, _ in Ledger.move(&s, 80_000_000, why: "Test funds") }
         guard case .success(let id) = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID) else { throw SetupFailure("start") }
         e.update { s, d, _ in _ = CompanySetup.quickSetup(&s, companyID: id, data: d) }

@@ -5,7 +5,7 @@ import GameCore
 
 final class AccessUnlockTests: XCTestCase {
     private func engine(level: Int) throws -> GameEngine {
-        var e: GameEngine = try GameEngine.newGame(countryCode: "NO", playerName: "T", seed: 5, story: .fresh, tradeID: "cafe")
+        var e: GameEngine = try GameEngine.newTestGame(countryCode: "NO", playerName: "T", seed: 5, story: .fresh, tradeID: "cafe")
         e.update { s, _, _ in
             var v: JSONValue = s.rest["lvl"] ?? .object([:])
             v["xp"] = .number(Double(PlayerLevel.threshold(level)))

@@ -6,7 +6,7 @@ import Simulation
 
 final class MoneyProjectsReadModelTests: XCTestCase {
     private func rich(seed: Int = 4242) throws -> GameEngine {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: seed)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: seed)
         e.update { s, _, _ in Ledger.move(&s, 50_000_000, why: "Test funds"); s.credit = 85 }
         return e
     }

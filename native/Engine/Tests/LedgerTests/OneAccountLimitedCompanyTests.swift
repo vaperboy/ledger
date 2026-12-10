@@ -7,7 +7,7 @@ import Businesses
 
 final class OneAccountLimitedCompanyTests: XCTestCase {
     private func start(seed: Int = 17) throws -> (GameEngine, Int) {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: seed)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: seed)
         e.update { s, _, _ in Ledger.move(&s, 600_000_000, why: "Test funds") }
         guard case .success(let id) = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID) else { XCTFail("start"); throw SetupFailure("none") }
         _ = e.quickSetup(companyID: id); _ = e.openCompany(companyID: id)
@@ -83,7 +83,7 @@ final class OneAccountLimitedCompanyTests: XCTestCase {
     }
 
     func testNoCompanyOwesTaxOfItsOwnAndThePlayerPaysOneTaxOnAllProfit() throws {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 11)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 11)
         e.update { s, data, ctx in
             Ledger.move(&s, 900_000_000, why: "Test funds")
             guard case .success(let first) = CompanySetup.create(&s, tradeID: "cafe", cityID: s.player.cityID, data: data, context: ctx),

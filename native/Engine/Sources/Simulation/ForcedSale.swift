@@ -29,6 +29,7 @@ enum ForcedSale {
         switch candidate.item {
         case .idleHolding(let ref):
             securedLoans = s.loans.filter { $0.security == ref }.map(\.id)
+            if ref.kind == .building { s.moveLotsToYard(from: ref) }
             try? s.holdings.remove(ref)
         case .businessStock(let id):
             guard let i = s.companyIndex(id) else { return 0 }

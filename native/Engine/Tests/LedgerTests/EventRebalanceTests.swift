@@ -19,7 +19,7 @@ final class EventRebalanceTests: XCTestCase {
     }
 
     func testNoBadEventFiresInTheFirstFourWeeks() throws {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 91)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: 91)
         var id = 0
         e.update { s, data, ctx in
             Ledger.move(&s, 50_000_000, why: "Test funds")
@@ -37,7 +37,7 @@ final class EventRebalanceTests: XCTestCase {
     }
 
     func testOnlyOneBadEventAWeekInTheFirstTwelveWeeksTheSecondWaits() throws {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 5)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: 5)
         e.update { s, _, _ in
             s.week = 6
             XCTAssertTrue(EventEngine.takeBadSlot(&s, companyID: 1, eventID: "g_theft"))
@@ -54,7 +54,7 @@ final class EventRebalanceTests: XCTestCase {
     }
 
     func testADeferredBadEventFiresNextWeek() throws {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 12)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: 12)
         var id = 0
         e.update { s, data, ctx in
             Ledger.move(&s, 50_000_000, why: "Test funds")
@@ -95,7 +95,7 @@ final class EventRebalanceTests: XCTestCase {
     }
 
     func testHasBlockingDecisionFollowsTheOpenInbox() throws {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 3)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: 3)
         XCTAssertFalse(e.hasBlockingDecision)
         var plain = 0, blocking = 0
         e.update { s, _, _ in
@@ -155,7 +155,7 @@ final class EventRebalanceTests: XCTestCase {
     }
 
     func testNewStateSurvivesSaveAndReload() throws {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 44)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: 44)
         e.update { s, _, _ in
             s.week = 6
             _ = EventEngine.takeBadSlot(&s, companyID: 1, eventID: "g_theft")
@@ -176,7 +176,7 @@ final class EventRebalanceTests: XCTestCase {
 
     func testSameSeedSameEventsIncludingTheCap() throws {
         func run() throws -> GameState {
-            var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 2024)
+            var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: 2024)
             e.update { s, data, ctx in
                 Ledger.move(&s, 50_000_000, why: "Test funds")
                 if case .success(let i) = CompanySetup.create(&s, tradeID: "cafe", cityID: s.player.cityID, data: data, context: ctx) {

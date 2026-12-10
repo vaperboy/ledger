@@ -6,7 +6,7 @@ import Finance
 
 final class TaxSettlementTests: XCTestCase {
     private func game() throws -> GameEngine {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 7)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 7)
         e.update { s, _, _ in
             Ledger.set(&s, to: 0)
             s.loans.removeAll()

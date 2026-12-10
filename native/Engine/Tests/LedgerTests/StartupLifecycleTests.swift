@@ -7,7 +7,7 @@ import Businesses
 
 final class StartupLifecycleTests: XCTestCase {
     private func game(seed: Int, funds: Double = 5_000_000_000) throws -> GameEngine {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: seed)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: seed)
         e.update { s, _, _ in Ledger.move(&s, funds, why: "Test funds") }
         return e
     }

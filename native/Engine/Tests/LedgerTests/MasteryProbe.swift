@@ -9,7 +9,7 @@ final class MasteryProbe: XCTestCase {
     static let channelIDs = ["google", "meta", "seo", "flyer", "local", "tiktok", "b2b", "ref", "bill"]
 
     func play(_ code: String, _ trade: String, _ policy: String, years: Int, seed: Int = 7) throws -> String {
-        var e = try GameEngine.newGame(countryCode: code, playerName: "T", seed: seed, story: .fresh, tradeID: trade, companyName: "T")
+        var e = try GameEngine.newTestGame(countryCode: code, playerName: "T", seed: seed, story: .fresh, tradeID: trade, companyName: "T")
         let id = e.state.companies[0].id
         let cur = e.homeCurrency
         let idx = cur.scaledPrice(1_000_000) / 1_000_000

@@ -39,7 +39,7 @@ final class TaxRulesAuditTests: XCTestCase {
         XCTAssertEqual(c("NO").savingsInterestTax, 0.22, accuracy: 1e-12)
         XCTAssertNotEqual(c("UK").capitalGainsTax, c("UK").dividendTax)
         for code in ["CH", "UK", "US", "DE", "KR"] {
-            var e = try GameEngine.newGame(countryCode: code, playerName: "T", seed: 5)
+            var e = try GameEngine.newTestGame(countryCode: code, playerName: "T", seed: 5)
             e.update { s, data, ctx in
                 let k = data.countries.resolve(code, orHome: code)
                 s.tax = PersonalTaxYear(raw: ["ytd": 0, "paid": 0, "wage": 0, "div": 0, "ytdDiv": 0, "withheld": 0, "gain": 0, "int": 0, "shield": 0])
@@ -102,7 +102,7 @@ final class TaxRulesAuditTests: XCTestCase {
 
     func testSickWeekCostsWhatTheLawSaysInThePayroll() throws {
         for code in ["UK", "DE", "FR", "US", "JP", "SE"] {
-            var e = try GameEngine.newGame(countryCode: code, playerName: "T", seed: 6)
+            var e = try GameEngine.newTestGame(countryCode: code, playerName: "T", seed: 6)
             e.update { s, _, _ in Ledger.move(&s, 900_000_000, why: "Test funds") }
             guard case .success(let id) = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID) else { XCTFail(code); continue }
             e.update { s, data, _ in
@@ -143,7 +143,7 @@ final class TaxRulesAuditTests: XCTestCase {
         XCTAssertNotEqual(Brokerage.minimumPurchase(Currency(country: ch, rates: ExchangeRates())), Brokerage.minimumPurchase(Currency(country: ke, rates: ExchangeRates())))
         XCTAssertEqual(Brokerage.minimumPurchase(nil), 100)
         XCTAssertEqual(Brokerage.brokerFee(1), 29)
-        var e = try GameEngine.newGame(countryCode: "CH", playerName: "T", seed: 8)
+        var e = try GameEngine.newTestGame(countryCode: "CH", playerName: "T", seed: 8)
         e.update { s, _, _ in
             let cur = Currency(country: ch, rates: ExchangeRates(drift: s.exchangeRates.values))
             let min = Brokerage.minimumPurchase(cur)

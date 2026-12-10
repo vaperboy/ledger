@@ -9,7 +9,7 @@ enum MarketTestSupport {
     static let cement = GoodID(rawValue: "cement")
 
     static func engine(country: String = "NO", seed: Int = 11, funds: Double = 500_000_000) throws -> GameEngine {
-        var e = try GameEngine.newGame(countryCode: country, playerName: "T", seed: seed)
+        var e = try GameEngine.newTestGame(countryCode: country, playerName: "T", seed: seed, computerPlayers: .full)
         e.update { s, _, _ in Ledger.move(&s, funds, why: "Test funds") }
         e.seedMarket()
         return e

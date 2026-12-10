@@ -14,7 +14,7 @@ final class HiringPaybackTests: XCTestCase {
     private func run(trade: String, country: String, seed: Int, hires: Bool) throws -> (money: Double, staff: Int, weekly: [Double], hiredWeek: Int?) {
         var weekly: [Double] = []
         var hiredWeek: Int? = nil
-        var e = try GameEngine.newGame(countryCode: country, playerName: "Sim", seed: seed, story: .fresh, tradeID: trade, companyName: "Sim", tutorial: false)
+        var e = try GameEngine.newTestGame(countryCode: country, playerName: "Sim", seed: seed, story: .fresh, tradeID: trade, companyName: "Sim", tutorial: false)
         let startStaff = e.state.staff(ofBusiness: e.state.companies.first?.id ?? 0).count
         var tending = ShopTending(levers: hires ? "h" : "")
         tending.staffCap = startStaff + 1

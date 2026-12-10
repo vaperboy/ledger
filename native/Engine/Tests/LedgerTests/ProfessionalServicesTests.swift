@@ -9,7 +9,7 @@ final class ProfessionalServicesTests: XCTestCase {
     static let trades = ["cons", "tutor", "photo", "law", "acctfirm", "mktg"]
 
     private func start(_ trade: String, seed: Int = 7) throws -> (GameEngine, Int) {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: seed)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: seed)
         var id = 0
         e.update { s, data, ctx in
             Ledger.move(&s, 20_000_000_000, why: "Test funds")

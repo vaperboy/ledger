@@ -7,7 +7,7 @@ import Businesses
 
 final class PlaytestFixesTests: XCTestCase {
     func testSeveralNetWorthRungsInOneWeekAreOneMessage() throws {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 11)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 11)
         e.update { s, data, ctx in
             Ledger.move(&s, 900_000_000, why: "Test funds")
             Trophies.check(&s, data: data, context: ctx)
@@ -20,7 +20,7 @@ final class PlaytestFixesTests: XCTestCase {
     }
 
     func testBusinessLoanDecisionAgreesWithOffer() throws {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 7)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 7)
         e.update { s, _, _ in Ledger.move(&s, 60_000_000, why: "Test funds"); s.credit = 85 }
         guard case .success(let id) = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID) else { throw SetupFailure("could not start") }
         let most = e.loanOffer(kind: "cons", amount: 0).maximum
@@ -31,7 +31,7 @@ final class PlaytestFixesTests: XCTestCase {
     }
 
     func testNobodyIsBrokeWhileHoldingMoneyForAFirstCompany() throws {
-        var e = try GameEngine.newGame(countryCode: "NO", playerName: "T", seed: 1)
+        var e = try GameEngine.newTestGame(countryCode: "NO", playerName: "T", seed: 1)
         for _ in 0..<(3 * 7 + 2) { e.nextDay() }
         XCTAssertFalse(e.state.isGameOver, "three weeks without a company but with start-up money is not game over")
     }

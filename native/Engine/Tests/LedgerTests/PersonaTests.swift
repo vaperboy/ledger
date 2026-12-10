@@ -10,7 +10,7 @@ final class PersonaTests: XCTestCase {
                                           "An independent garage", "The bank", "A large buyer", "Market"]
 
     private func game(_ trade: String, seed: Int = 7) throws -> (GameEngine, Int) {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: seed)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: seed)
         e.update { s, _, _ in Ledger.move(&s, 900_000_000, why: "Test funds"); s.rest["ldr"] = nil }
         guard case .success(let id) = e.startCompany(tradeID: trade, cityID: e.state.player.cityID) else { throw SetupFailure("no company") }
         _ = e.quickSetup(companyID: id)
@@ -49,7 +49,7 @@ final class PersonaTests: XCTestCase {
     }
 
     func testBulkOrdersNameTheBuyer() throws {
-        let country = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 3).personaCountry()
+        let country = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: 3).personaCountry()
         let local = DeskIncoming(kind: .volume, buyerKey: "b1:own.1", buyerName: "Harbour Foods", buyerIsPlayer: false)
         assertNamed(local.persona(country), "bulk order without a server person")
         XCTAssertEqual(local.persona(country).company, "Harbour Foods")

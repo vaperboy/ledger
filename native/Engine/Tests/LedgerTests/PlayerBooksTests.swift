@@ -6,7 +6,7 @@ import Simulation
 
 final class PlayerBooksTests: XCTestCase {
     private func gameWithCafe() throws -> (GameEngine, Int) {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 7)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: 7)
         e.update { s, _, _ in Ledger.move(&s, 5_000_000, why: "Test funds") }
         guard case .success(let id) = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID, quickSetup: false) else { throw SetupFailure("could not start a company") }
         return (e, id)
@@ -56,7 +56,7 @@ final class PlayerBooksTests: XCTestCase {
     }
 
     func testPlayerBooksSurviveSaveAndLoad() throws {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 7)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: 7)
         e.update { s, _, _ in s.books.add("rev", 123); s.books.closeMonth(monthIndex: 3, cash: 456) }
         let loaded = try JSONDecoder().decode(GameState.self, from: JSONEncoder().encode(e.state))
         XCTAssertEqual(loaded.books.sales(.week), 123)

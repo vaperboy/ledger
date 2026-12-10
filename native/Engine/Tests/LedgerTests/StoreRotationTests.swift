@@ -35,7 +35,7 @@ final class StoreRotationTests: XCTestCase {
     }
 
     func testAllOpenOpensEveryLevelGateAndCanBeTakenBack() throws {
-        var e = try GameEngine.newGame(countryCode: "NO", playerName: "T", seed: 5)
+        var e = try GameEngine.newTestGame(countryCode: "NO", playerName: "T", seed: 5)
         XCTAssertFalse(FeatureUnlocks.isUnlocked(.luxury, e.state))
         e.update { s, _, _ in FeatureUnlocks.setAllOpen(&s, true) }
         XCTAssertTrue(FeatureUnlocks.allOpen(e.state))

@@ -8,8 +8,8 @@ final class LifeStoriesTests: XCTestCase {
     private func json(_ s: GameState) throws -> JSONValue { try JSONDecoder().decode(JSONValue.self, from: JSONEncoder().encode(s)) }
 
     func testDefaultStoryIsTheStartUpLoanAndUnchanged() throws {
-        let a = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 5)
-        let b = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 5, story: .loan)
+        let a = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 5)
+        let b = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 5, story: .loan)
         XCTAssertEqual(try json(a.state), try json(b.state))
         XCTAssertEqual(a.lifeStory, .loan)
         XCTAssertNil(a.state.rest["start"], "the default start writes nothing new, so older saves and goldens are unchanged")
@@ -23,7 +23,7 @@ final class LifeStoriesTests: XCTestCase {
 
     func testHeirInSeveralCountries() throws {
         for cc in ["UK", "US", "NO", "MX", "PL"] {
-            let e = try GameEngine.newGame(countryCode: cc, playerName: "T", seed: 3, story: .heir)
+            let e = try GameEngine.newTestGame(countryCode: cc, playerName: "T", seed: 3, story: .heir)
             XCTAssertEqual(e.lifeStory, .heir, cc)
             XCTAssertTrue(e.state.loans.isEmpty, "\(cc): no start-up loan record at all")
             XCTAssertEqual(e.state.companies.count, 1, cc)
@@ -40,16 +40,16 @@ final class LifeStoriesTests: XCTestCase {
     }
 
     func testHeirChoosesTheCafeCity() throws {
-        let country = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 3).homeCountry
+        let country = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 3).homeCountry
         let other = try XCTUnwrap(country.cities.last)
-        let e = try GameEngine.newGame(countryCode: "UK", playerName: "T", cityID: other.id, seed: 3, story: .heir)
+        let e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", cityID: other.id, seed: 3, story: .heir)
         XCTAssertEqual(e.state.companies[0].cityID, other.id)
         XCTAssertEqual(e.state.player.cityID, other.id)
     }
 
     func testPreviewComesFromTheEngine() throws {
         let loan = try XCTUnwrap(GameEngine.storyPreview(.loan, countryCode: "UK"))
-        let ref = try GameEngine.newGame(countryCode: "UK", playerName: "x", seed: 1)
+        let ref = try GameEngine.newTestGame(countryCode: "UK", playerName: "x", seed: 1)
         XCTAssertEqual(loan.cash, ref.state.cash); XCTAssertEqual(loan.debt, ref.state.loans[0].balance)
         XCTAssertGreaterThan(loan.monthlyRepayment, 0); XCTAssertNil(loan.companyName)
         let heir = try XCTUnwrap(GameEngine.storyPreview(.heir, countryCode: "UK"))
@@ -58,7 +58,7 @@ final class LifeStoriesTests: XCTestCase {
     }
 
     func testSaveRoundTripAndPlayingOn() throws {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 9, story: .heir)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 9, story: .heir)
         let data = try JSONEncoder().encode(e.state)
         let back = try JSONDecoder().decode(GameState.self, from: data)
         XCTAssertEqual(try json(back), try JSONDecoder().decode(JSONValue.self, from: data))
@@ -70,7 +70,7 @@ final class LifeStoriesTests: XCTestCase {
     }
 
     func testAffordabilityListBlocksNothing() throws {
-        let e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 1)
+        let e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 1)
         let rows = e.tradeAffordability()
         XCTAssertEqual(rows.count, e.data.catalog.all.filter { !SpecialFamilies.isRetired($0) }.count, "every trade is listed except the retired ones")
         let funded = rows.filter { $0.isFunded }
@@ -98,7 +98,7 @@ final class LifeStoriesTests: XCTestCase {
             for trade in ["cafe", "barber", "bakery"] {
                 let e: GameEngine
                 do {
-                    e = try GameEngine.newGame(countryCode: cc, playerName: "T", seed: 7, story: .fresh, tradeID: trade, companyName: "Test Co")
+                    e = try GameEngine.newTestGame(countryCode: cc, playerName: "T", seed: 7, story: .fresh, tradeID: trade, companyName: "Test Co")
                 } catch {
                     XCTFail("\(cc) \(trade): could not start a fresh game: \(error)")
                     continue
@@ -117,7 +117,7 @@ final class LifeStoriesTests: XCTestCase {
             for story in LifeStory.allCases {
                 let e: GameEngine
                 do {
-                    e = try GameEngine.newGame(countryCode: cc, playerName: "T", seed: 11, story: story, tradeID: story == .fresh ? "cafe" : nil, companyName: story == .fresh ? "Test Co" : nil)
+                    e = try GameEngine.newTestGame(countryCode: cc, playerName: "T", seed: 11, story: story, tradeID: story == .fresh ? "cafe" : nil, companyName: story == .fresh ? "Test Co" : nil)
                 } catch {
                     XCTFail("\(cc) \(story): could not start a game: \(error)")
                     continue

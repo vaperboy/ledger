@@ -8,7 +8,7 @@ import Simulation
 
 final class VenturesTests: XCTestCase {
     func engine() throws -> (GameEngine, Int) {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 91)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: 91)
         var id = 0
         e.update { s, data, ctx in
             Ledger.move(&s, 80_000_000, why: "Test funds")

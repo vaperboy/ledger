@@ -12,7 +12,7 @@ final class EventPackTests: XCTestCase {
                                            "fixeq", "brk", "collect", "loseR", "writeoff", "gamble"]
 
     func engineWithCompany(trade: String = "cafe", seed: Int = 4242, weeks: Int = 3) throws -> (GameEngine, Int) {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: seed)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: seed)
         var id = 0
         e.update { s, data, ctx in
             Ledger.move(&s, 50_000_000, why: "Test funds")
@@ -252,7 +252,7 @@ final class EventPackTests: XCTestCase {
     }
 
     func testBadNewsDoesNotArriveInTheFirstFourWeeks() throws {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 91)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: 91)
         var id = 0
         e.update { s, data, ctx in
             Ledger.move(&s, 50_000_000, why: "Test funds")

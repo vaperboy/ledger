@@ -7,7 +7,7 @@ import Simulation
 
 final class LuxuryAccessTests: XCTestCase {
     func testGateAcceptsRichDeclinesPoorAndRemembers() throws {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 3)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 3)
         XCTAssertEqual(e.luxuryGate, .notApplied)
         XCTAssertTrue(e.luxuryGatePasses(netWorth: e.luxuryGateThreshold))
         XCTAssertFalse(e.luxuryGatePasses(netWorth: e.luxuryGateThreshold - 1))
@@ -24,7 +24,7 @@ final class LuxuryAccessTests: XCTestCase {
     }
 
     func testFinancedPurchaseTakesLoanAndPiece() throws {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 3)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 3)
         let id = try XCTUnwrap(Luxury.categories.first?.items.first?.id)
         e.update { s, _, _ in Ledger.move(&s, Luxury.item(id)!.price * 40, why: "Test funds") }
         let q = try XCTUnwrap(e.luxuryFinanceQuote(itemID: id))

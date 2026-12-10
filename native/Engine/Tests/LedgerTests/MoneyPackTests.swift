@@ -7,7 +7,7 @@ import Businesses
 
 final class MoneyPackTests: XCTestCase {
     private func game(_ code: String = "UK") throws -> GameEngine {
-        try GameEngine.newGame(countryCode: code, playerName: "T", seed: 7)
+        try GameEngine.newTestGame(countryCode: code, playerName: "T", seed: 7)
     }
 
     func testThePacksAndBonusesAreTheOnesTheStoreSells() {

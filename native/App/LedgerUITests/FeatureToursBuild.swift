@@ -1,0 +1,70 @@
+import XCTest
+
+extension FeatureToursTests {
+
+    private func openBuildTab() -> Bool {
+        guard goTab("Build") else { return false }
+        return find(wait: 6, { (h: Hit) -> Bool in h.id == "build-buy-plot" }) != nil
+    }
+
+    func testT25_Build() {
+        step("build: the tab lists the property and offers Buy a plot") {
+            guard openBuildTab() else { return .fail("the Build tab did not open on its list: " + tabState()) }
+            guard find(wait: 4, { (h: Hit) -> Bool in h.id.hasPrefix("build-building-") }) != nil else { return .fail("no finished building in the list: " + signature().text) }
+            return health("build tab")
+        }
+        step("build: Buy a plot lists the districts and buys the plot with a hold") {
+            guard openBuildTab(), tapID("build-buy-plot", wait: 4), popupUp(3) else { return .fail("the plot sheet did not open") }
+            guard bringIn({ (h: Hit) -> Bool in h.id == "plot-district-Outskirts" }, wait: 3, search: true) != nil else { return .fail("no districts in the plot sheet: " + signature().text) }
+            _ = tapID("plot-district-Outskirts", search: true)
+            closePopup(prefer: ["confirm-go"])
+            guard find(wait: 8, { (h: Hit) -> Bool in h.id == "plot-build" }) != nil else { return .fail("the plot page did not open after buying: " + signature().text) }
+            return health("plot page")
+        }
+        step("build: a project-manager build shows the 18% fee and starts") {
+            guard has("plot-build", wait: 2) || (openBuildTab() && tapWhere(wait: 3, { (h: Hit) -> Bool in h.id.hasPrefix("build-plot-") }) && has("plot-build", wait: 4)) else { return .fail("no plot to build on") }
+            guard tapID("plot-build"), popupUp(3) else { return .fail("the build sheet did not open") }
+            guard tapID("build-mode-projectManager", wait: 3) else { closePopup(); return .fail("no project manager choice") }
+            guard find(wait: 3, { (h: Hit) -> Bool in h.label.contains("18%") }) != nil else { closePopup(); return .fail("the project manager fee of 18% is not shown before confirming") }
+            closePopup(prefer: ["confirm-go"])
+            guard let status = find(wait: 8, { (h: Hit) -> Bool in h.id == "project-status" }) else { return .fail("the project page did not open after starting: " + signature().text) }
+            if !status.label.localizedCaseInsensitiveContains("permit") { return .fail("the project does not say it waits for the permit: " + status.label) }
+            return health("project page")
+        }
+        step("build: the project appears under construction in the list") {
+            guard openBuildTab() else { return .fail("no Build list") }
+            return find(wait: 4, { (h: Hit) -> Bool in h.id.hasPrefix("build-project-") }) != nil ? .pass() : .fail("no project row in the Build list")
+        }
+        step("build: a building opens with its use, rent, insurance and upgrade") {
+            guard openBuildTab(), tapWhere(wait: 4, { (h: Hit) -> Bool in h.id.hasPrefix("build-building-") }) else { return .fail("no building row to open") }
+            guard find(wait: 5, { (h: Hit) -> Bool in h.id == "building-overview" }) != nil else { return .fail("the building page did not open: " + signature().text) }
+            for id in ["building-usage", "building-insured", "building-upgrade"] where find(wait: 2, { (h: Hit) -> Bool in h.id == id }) == nil && bringIn({ (h: Hit) -> Bool in h.id == id }, wait: 2, search: true) == nil {
+                return .fail("missing \(id) on the building page")
+            }
+            return health("building page")
+        }
+        step("build: Rent to the town sets a rent and the building says it is rented") {
+            guard tapID("building-rent", wait: 3, search: true), popupUp(3) else { return .skip("no rent button on the building page") }
+            guard find(wait: 3, { (h: Hit) -> Bool in h.id == "rent-slider" }) != nil else { closePopup(); return .fail("no rent slider") }
+            guard tapID("rent-apply", wait: 3) else { closePopup(); return .fail("no apply button on the rent sheet") }
+            _ = waitPopupGone(4)
+            guard let usage = find(wait: 4, { (h: Hit) -> Bool in h.id == "building-usage" }) else { return .fail("the usage line is gone") }
+            return usage.label.contains("Rented to the town") ? .pass() : .fail("usage says: " + usage.label)
+        }
+        step("build: Back returns to the Build list") {
+            guard tapBack() else { return .fail("no Back button") }
+            return find(wait: 4, { (h: Hit) -> Bool in h.id == "build-buy-plot" }) != nil ? .pass() : .fail("Back did not land on Build: " + signature().text)
+        }
+    }
+
+    func testT26_BuildEmpty() {
+        step("build: a new player is told what a plot is and can buy one") {
+            guard goTab("Build") else { return .fail("no Build tab") }
+            guard find(wait: 6, { (h: Hit) -> Bool in h.id == "build-empty" }) != nil else { return .fail("no empty state on the Build tab: " + signature().text) }
+            guard tapID("build-buy-plot", wait: 3), popupUp(3) else { return .fail("Buy a plot did not open the sheet") }
+            let sheet: R = health("buy plot sheet", clip: false)
+            closePopup()
+            return sheet
+        }
+    }
+}

@@ -6,7 +6,7 @@ import Finance
 
 final class RenameHoldTests: XCTestCase {
     private func game() throws -> GameEngine {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 11)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: 11)
         e.update { s, _, _ in Ledger.move(&s, 900_000_000, why: "Test funds") }
         return e
     }

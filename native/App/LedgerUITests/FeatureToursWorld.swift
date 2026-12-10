@@ -110,8 +110,8 @@ extension FeatureToursTests {
 
     func testT15_FactorySalesDesk() {
         var opened = false
-        step("factory: opens from Companies") {
-            guard openCompany("Fact") else { return .skip("no factory with a sales desk in Companies (\(companyRows().count) company rows)") }
+        step("factory: opens from Home") {
+            guard openCompany("Fact") else { return .skip("no factory with a sales desk on Home (\(companyRows().count) company rows)") }
             opened = true
             return .pass(signature().text)
         }
@@ -168,10 +168,10 @@ extension FeatureToursTests {
             guard bringIn({ (h: Hit) -> Bool in h.id == "customer-sales" }, wait: 4, search: true) != nil else { return .fail("no customer-sales split on the factory Customers part") }
             return health("factory customers")
         }
-        step("factory: Back returns to Companies") {
+        step("factory: Back returns to Home") {
             guard openFactorySales() else { return .skip("factory Sales not reachable") }
             guard tapBack() else { return .fail("no Back button") }
-            return find(wait: 4, { (h: Hit) -> Bool in h.id.hasPrefix("home-company-") }) != nil ? .pass() : .fail("Back did not land on Companies: \(signature().text)")
+            return find(wait: 4, { (h: Hit) -> Bool in h.id.hasPrefix("home-company-") }) != nil ? .pass() : .fail("Back did not land on Home: \(signature().text)")
         }
     }
 

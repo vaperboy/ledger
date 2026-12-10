@@ -210,7 +210,11 @@ class FeatureTourCase: XCTestCase {
 
     static let decisionTours: [String] = ["testT01_", "testT21_"]
 
-    var seedFlags: [String] { Self.decisionTours.contains { name.contains($0) } ? ["-ui-tour-decisions"] : [] }
+    var seedFlags: [String] {
+        if name.contains("testT25_") { return ["-ui-tour-build", "-ui-tour-build-funds"] }
+        if name.contains("testT26_") { return ["-ui-tour-build-funds"] }
+        return Self.decisionTours.contains { name.contains($0) } ? ["-ui-tour-decisions"] : []
+    }
 
     var launchFlags: [String] { Self.baseFlags + ["-ui-coach-off"] + seedFlags }
 
@@ -855,7 +859,7 @@ class FeatureTourCase: XCTestCase {
     @discardableResult
     func openCompany(_ part: String, probe: (() -> Bool)? = nil) -> Bool {
         if Self.companyMisses >= 3 { return false }
-        guard goTab("Companies") else { return false }
+        guard goTab("Home") else { return false }
         _ = find(wait: 6) { $0.id.hasPrefix("home-company-") }
         var order: [String] = companyRows().map { (h: Hit) -> String in h.id }
         if let rank = Self.companyRank[part], !order.isEmpty {
@@ -870,7 +874,7 @@ class FeatureTourCase: XCTestCase {
             guard tapWhere(wait: 1.5, search: true, { (h: Hit) -> Bool in h.id == id }) else { continue }
             if find(wait: 5, { (h: Hit) -> Bool in h.id == "company-tab-dashboard" }) != nil, check() { return true }
             _ = tapBack()
-            _ = goTab("Companies")
+            _ = goTab("Home")
         }
         Self.companyMisses += 1
         log.note("no company row \(part): rows \(order)")

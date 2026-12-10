@@ -8,7 +8,7 @@ import Businesses
 
 final class UsedCarDealerTests: XCTestCase {
     private func game(seed: Int = 7, trade: String = "usedcar", cash: Double = 400_000_000, open: Bool = true) throws -> (GameEngine, Int) {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: seed)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: seed)
         e.update { s, _, _ in Ledger.move(&s, 900_000_000, why: "Test funds"); s.rest["ldr"] = nil }
         guard case .success(let id) = e.startCompany(tradeID: trade, cityID: e.state.player.cityID) else { throw SetupFailure("no company") }
         _ = e.quickSetup(companyID: id)
@@ -51,7 +51,7 @@ final class UsedCarDealerTests: XCTestCase {
     }
 
     func testToolsAreOnlyCleaningAndCRM() throws {
-        let e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 3)
+        let e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 3)
         let bd = try XCTUnwrap(e.data.catalog["usedcar"])
         XCTAssertEqual(bd.equipment.map { $0.id }.sorted(), ["clean", "crm"])
         XCTAssertEqual(EquipmentMarket.kind(bd.equipment.first { $0.id == "crm" }!, tradeID: "usedcar", tables: e.data.catalog.tables), "soft")

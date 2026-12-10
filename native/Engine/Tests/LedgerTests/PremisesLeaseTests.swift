@@ -8,7 +8,7 @@ import ComputerPlayers
 
 final class PremisesLeaseTests: XCTestCase {
     private func game(seed: Int = 7) throws -> GameEngine {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: seed)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: seed)
         e.update { s, _, _ in Ledger.move(&s, 500_000_000, why: "Test funds") }
         return e
     }
@@ -260,7 +260,7 @@ final class PremisesLeaseTests: XCTestCase {
     }
 
     func testInvestmentPropertiesAreBuildingsOfThePlayerUsedByTheRentalBusiness() throws {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 8)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 8)
         e.update { s, _, _ in Ledger.move(&s, 5_000_000_000, why: "Test funds") }
         guard case .success(let id) = e.startCompany(tradeID: "comrent", cityID: e.state.player.cityID) else { return XCTFail("rental company") }
         let list = e.state.properties(ofBusiness: id)
@@ -276,7 +276,7 @@ final class PremisesLeaseTests: XCTestCase {
     }
 
     func testSellingAPropertyRemovesItsBuilding() throws {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 8)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 8)
         e.update { s, _, _ in Ledger.move(&s, 5_000_000_000, why: "Test funds") }
         guard case .success(let id) = e.startCompany(tradeID: "comrent", cityID: e.state.player.cityID) else { return XCTFail("rental company") }
         let pid = try XCTUnwrap(e.state.properties(ofBusiness: id).first?.id)

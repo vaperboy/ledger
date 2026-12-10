@@ -6,7 +6,7 @@ import Businesses
 import Simulation
 
 final class DailyDigestTests: XCTestCase {
-    func newEngine() throws -> GameEngine { try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 4242) }
+    func newEngine() throws -> GameEngine { try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: 4242) }
 
     func testTheDayCarriesReportLinesNotTheTextOfMessagesOrDecisions() throws {
         var e = try newEngine()

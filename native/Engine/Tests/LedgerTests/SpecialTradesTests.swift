@@ -7,7 +7,7 @@ import Simulation
 
 final class SpecialTradesTests: XCTestCase {
     static func engine(_ country: String = "NO", seed: Int = 7) throws -> GameEngine {
-        var e = try GameEngine.newGame(countryCode: country, playerName: "T", seed: seed)
+        var e = try GameEngine.newTestGame(countryCode: country, playerName: "T", seed: seed)
         e.update { s, _, _ in Ledger.move(&s, 20_000_000_000, why: "Test funds") }
         return e
     }

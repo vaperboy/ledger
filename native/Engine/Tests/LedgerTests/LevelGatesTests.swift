@@ -4,7 +4,7 @@ import GameCore
 import Simulation
 
 final class LevelGatesTests: XCTestCase {
-    private func fresh() throws -> GameEngine { try GameEngine.newGame(countryCode: "NO", playerName: "T", seed: 5) }
+    private func fresh() throws -> GameEngine { try GameEngine.newTestGame(countryCode: "NO", playerName: "T", seed: 5) }
 
     private func give(_ e: inout GameEngine, xp: Int) {
         e.update { s, _, _ in

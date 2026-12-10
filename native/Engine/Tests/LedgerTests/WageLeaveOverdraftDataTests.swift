@@ -9,7 +9,7 @@ final class WageLeaveOverdraftDataTests: XCTestCase {
     func testOverdraftRateFollowsPolicyRate() throws {
         let book = try CountryBook.bundled()
         let no = try XCTUnwrap(book.countries.first { $0.code == "NO" })
-        var s = try GameEngine.newGame(countryCode: "NO", playerName: "T", seed: 7).state
+        var s = try GameEngine.newTestGame(countryCode: "NO", playerName: "T", seed: 7).state
         s.economy.policyRate = no.startingPolicyRate
         XCTAssertEqual(Banking.overdraftRate(state: s, country: no, home: no), 0.14, accuracy: 1e-9, "reference economy keeps the original 14%")
         XCTAssertEqual(Banking.overdraftRate(state: s, country: no, home: no, personal: true), 0.16, accuracy: 1e-9)

@@ -8,7 +8,7 @@ import Businesses
 
 final class PremisesEndTests: XCTestCase {
     private func game(seed: Int = 7) throws -> GameEngine {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: seed)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: seed)
         e.update { s, _, _ in Ledger.move(&s, 900_000_000, why: "Test funds") }
         return e
     }

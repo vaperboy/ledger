@@ -6,7 +6,7 @@ import Finance
 
 final class CompanyValueChangeTests: XCTestCase {
     func testCompanyValueChangeFollowsItsOwnHistory() throws {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 7)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 7)
         e.update { s, _, _ in Ledger.move(&s, 500_000_000, why: "Test funds") }
         guard case .success(let id) = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID) else { return XCTFail("no company") }
         for _ in 0..<5 { e.nextDay() }

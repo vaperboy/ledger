@@ -8,7 +8,7 @@ import Simulation
 
 final class ReconciliationTests: XCTestCase {
     private func firm(_ code: String = "UK", trade: String = "cafe", seed: Int = 31, days: Int = 14) throws -> (GameEngine, Int) {
-        var e = try GameEngine.newGame(countryCode: code, playerName: "Tester", seed: seed)
+        var e = try GameEngine.newTestGame(countryCode: code, playerName: "Tester", seed: seed)
         e.update { s, _, _ in Ledger.move(&s, 400_000_000, why: "Test funds") }
         guard case .success(let id) = e.startCompany(tradeID: trade, cityID: e.state.player.cityID) else { throw SetupFailure("no company") }
         _ = e.quickSetup(companyID: id)
@@ -114,7 +114,7 @@ final class ReconciliationTests: XCTestCase {
     }
 
     func testANewCompanyStartsEmptyAndPricingStaysInRange() throws {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 41)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 41)
         e.update { s, _, _ in Ledger.move(&s, 800_000_000, why: "Test funds") }
         let city = e.state.player.cityID
         let plan = try XCTUnwrap(e.newCompanyPlan(tradeID: "grocery", cityID: city, size: 1))
@@ -130,7 +130,7 @@ final class ReconciliationTests: XCTestCase {
     }
 
     func testFranchiseApplyAndSignKeepTheBooksBalanced() throws {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 43)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 43)
         e.update { s, _, _ in Ledger.move(&s, 500_000_000, why: "Test funds") }
         guard let b = e.franchiseBrands().first else { throw SetupFailure("no brand") }
         _ = e.applyToFranchiseBrand(b.id)

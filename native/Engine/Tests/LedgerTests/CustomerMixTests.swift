@@ -7,7 +7,7 @@ import Simulation
 
 final class CustomerMixTests: XCTestCase {
     func engine(trade: String, weeks: Int) throws -> (GameEngine, Int) {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 777)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: 777)
         var id = 0
         e.update { s, data, ctx in
             Ledger.move(&s, 80_000_000, why: "Test funds")
@@ -21,7 +21,7 @@ final class CustomerMixTests: XCTestCase {
     }
 
     func testEveryTradeHasOneCustomerMix() throws {
-        let e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 1)
+        let e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: 1)
         for id in ["cafe", "grocery", "boutique", "kiosk"] { XCTAssertEqual(CustomerMix.kind(try XCTUnwrap(e.data.catalog[id])), .consumers, id) }
         for id in ["factory", "farm", "salmon", "wholesale"] { XCTAssertEqual(CustomerMix.kind(try XCTUnwrap(e.data.catalog[id])), .businesses, id) }
         for id in ["cardealer", "hardware", "hotel", "carrepair"] {

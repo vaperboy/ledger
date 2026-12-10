@@ -42,7 +42,7 @@ final class VehiclesTravelTests: XCTestCase {
     }
 
     func testANewSalesRepCompanyBuysItsCarsAndTheirNumberLimitsTheReps() throws {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 5)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: 5)
         var id = 0
         e.update { s, data, ctx in
             Ledger.move(&s, 50_000_000, why: "Test funds")
@@ -56,7 +56,7 @@ final class VehiclesTravelTests: XCTestCase {
     }
 
     func startedCompany(_ trade: String, country: String = "UK", seed: Int = 5, fund: Double = 8_000_000) throws -> (GameEngine, Int) {
-        var e = try GameEngine.newGame(countryCode: country, playerName: "Tester", seed: seed)
+        var e = try GameEngine.newTestGame(countryCode: country, playerName: "Tester", seed: seed)
         var id = 0
         e.update { s, data, ctx in
             Ledger.move(&s, 80_000_000, why: "Test funds")
@@ -114,7 +114,7 @@ final class VehiclesTravelTests: XCTestCase {
     }
 
     func testACountryFuelPriceInTheDataReplacesTheReferencePrice() throws {
-        let e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 1)
+        let e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 1)
         let uk = e.data.countries["UK"]!
         let tables = e.data.catalog.tables
         let cur = Currency(country: uk, rates: ExchangeRates(drift: [:]))
@@ -250,7 +250,7 @@ final class VehiclesTravelTests: XCTestCase {
     }
 
     func testUKRoadTaxAndMileageComeFromTheCountryData() throws {
-        let e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 1)
+        let e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 1)
         let rules = e.data.countries["UK"]!.vehicleRules
         XCTAssertEqual(rules.mileagePerKm ?? 0, 0.55 / 1.609344 * e.data.countries["UK"]!.fx, accuracy: 1e-3)
         XCTAssertEqual(rules.roadTaxPerYear["car"] ?? 0, 200 * e.data.countries["UK"]!.fx, accuracy: 1e-3)

@@ -7,10 +7,10 @@ import Businesses
 
 final class IncomeTaxOnProfitTests: XCTestCase {
     func testProfitIsTaxedAtTheHomeRateAfterLossCarryInEveryCountry() throws {
-        let codes = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 1).data.countries.countries.map { $0.code }
+        let codes = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 1).data.countries.countries.map { $0.code }
         XCTAssertEqual(codes.count, 23)
         for code in codes {
-            var e = try GameEngine.newGame(countryCode: code, playerName: "T", seed: 11)
+            var e = try GameEngine.newTestGame(countryCode: code, playerName: "T", seed: 11)
             let profit = 12_000_000.0, carry = 3_000_000.0
             e.update { s, _, ctx in
                 Ledger.move(&s, 900_000_000, why: "Test funds")
@@ -40,7 +40,7 @@ final class IncomeTaxOnProfitTests: XCTestCase {
     }
 
     func testTaxPaidOnProfitSoFarIsRefundedWhenTheYearTurnsToALoss() throws {
-        var e = try GameEngine.newGame(countryCode: "US", playerName: "T", seed: 12)
+        var e = try GameEngine.newTestGame(countryCode: "US", playerName: "T", seed: 12)
         e.update { s, _, ctx in
             Ledger.move(&s, 900_000_000, why: "Test funds")
             let cash0 = s.cash
@@ -57,7 +57,7 @@ final class IncomeTaxOnProfitTests: XCTestCase {
     }
 
     func testALossInOneBusinessIsSetAgainstTheProfitOfAnother() throws {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 13)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 13)
         e.update { s, _, ctx in
             Ledger.move(&s, 900_000_000, why: "Test funds")
             s.books.add("rev", 10_000_000)

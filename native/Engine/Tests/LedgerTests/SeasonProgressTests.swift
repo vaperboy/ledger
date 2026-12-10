@@ -9,7 +9,7 @@ final class SeasonProgressTests: XCTestCase {
 
     override func tearDown() { TrustedClock.reset() }
 
-    private func state() throws -> GameEngine { try GameEngine.newGame(countryCode: "NO", playerName: "T", seed: 3) }
+    private func state() throws -> GameEngine { try GameEngine.newTestGame(countryCode: "NO", playerName: "T", seed: 3) }
 
     private func award(_ e: inout GameEngine, _ points: Int, day: Int) {
         e.update { s, _, _ in PlayerLevel.award(&s, points, today: day) }

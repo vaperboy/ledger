@@ -7,7 +7,7 @@ import Investments
 
 final class PersonalFinanceAuditTests: XCTestCase {
     private func game(_ code: String = "UK", seed: Int = 5) throws -> GameEngine {
-        var e = try GameEngine.newGame(countryCode: code, playerName: "T", seed: seed)
+        var e = try GameEngine.newTestGame(countryCode: code, playerName: "T", seed: seed)
         e.update { s, _, _ in Ledger.move(&s, 100_000_000, why: "Test funds") }
         return e
     }
@@ -80,7 +80,7 @@ final class PersonalFinanceAuditTests: XCTestCase {
     }
 
     func testYearEndPersonalTaxMatchesCountryRulesInAll23Countries() throws {
-        let codes = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 1).data.countries.countries.map { $0.code }
+        let codes = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 1).data.countries.countries.map { $0.code }
         for code in codes {
             var e = try game(code, seed: 9)
             e.update { s, data, ctx in

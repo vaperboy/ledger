@@ -28,7 +28,7 @@ final class GoldValueTests: XCTestCase {
 
     func testAuctionPricesUseTheExchangeRateOnly() throws {
         for code in ["NO", "US", "JP"] {
-            let e = try GameEngine.newGame(countryCode: code, playerName: "T", seed: 3)
+            let e = try GameEngine.newTestGame(countryCode: code, playerName: "T", seed: 3)
             XCTAssertEqual(e.auctionPriceLevel, 1 / e.homeCurrency.rate, accuracy: 1e-12, code)
             let local = AuctionMarket.suggestedStart(.epic, priceLevel: e.auctionPriceLevel)
             XCTAssertEqual(Double(local) * e.homeCurrency.rate, GoldValue.gameMoney(gold: GoldPrices.artifactValue(.epic)), accuracy: GoldValue.gameMoney(gold: GoldPrices.artifactValue(.epic)) * 0.1, code)

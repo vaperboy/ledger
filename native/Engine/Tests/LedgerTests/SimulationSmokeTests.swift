@@ -8,7 +8,7 @@ import Employees
 
 final class SimulationSmokeTests: XCTestCase {
     func newEngine(_ country: String = "UK", seed: Int = 4242) throws -> GameEngine {
-        try GameEngine.newGame(countryCode: country, playerName: "Tester", seed: seed)
+        try GameEngine.newTestGame(countryCode: country, playerName: "Tester", seed: seed)
     }
 
     func startCompany(_ e: inout GameEngine, trade: String, fund: Double = 0) throws -> Int {
@@ -362,7 +362,7 @@ extension SimulationSmokeTests {
 extension SimulationSmokeTests {
     func testPrintTalkDebug() throws {
         guard ProcessInfo.processInfo.environment["LEDGER_STATS"] != nil else { return }
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 21)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 21)
         e.update { s, _, _ in Ledger.move(&s, 40_000_000, why: "Test funds") }
         guard case .success(let id) = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID) else { return }
         for d in 0..<(120 * 7) {
@@ -400,7 +400,7 @@ extension SimulationSmokeTests {
 extension SimulationSmokeTests {
     func testPrintPayrollDebug() throws {
         guard ProcessInfo.processInfo.environment["LEDGER_STATS"] != nil else { return }
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 8)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 8)
         e.update { s, _, _ in Ledger.move(&s, 30_000_000, why: "Test funds") }
         guard case .success(let id) = e.startCompany(tradeID: "restaurant", cityID: e.state.player.cityID) else { return }
         for d in 0..<(20 * 7) {

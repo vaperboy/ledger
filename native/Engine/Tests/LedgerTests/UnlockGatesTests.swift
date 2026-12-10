@@ -6,7 +6,7 @@ import Finance
 import Simulation
 
 final class UnlockGatesTests: XCTestCase {
-    static func fresh() throws -> GameEngine { try GameEngine.newGame(countryCode: "NO", playerName: "T", seed: 5) }
+    static func fresh() throws -> GameEngine { try GameEngine.newTestGame(countryCode: "NO", playerName: "T", seed: 5) }
 
     static func doneUpTo(_ e: inout GameEngine, _ n: Int) {
         e.update { s, _, _ in

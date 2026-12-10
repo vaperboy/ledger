@@ -8,7 +8,7 @@ import Simulation
 
 final class TrophiesMoreTests: XCTestCase {
     func testAcquisitionGiftAndLuxuryTrophies() throws {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 4242)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: 4242)
         let ids = Set(Trophies.all.map { $0.id })
         for id in ["acq", "give", "g10", "stars", "st48", "ten10", "mgr10", "hq5", "abr50", "lx1", "lxj", "lxi", "ch3", "fr1", "fr100", "tyall"] {
             XCTAssertTrue(ids.contains(id), id)
@@ -30,7 +30,7 @@ final class TrophiesMoreTests: XCTestCase {
     }
 
     func testMarketRankAndTeamTrophiesExistAndDepositShareReadsMarket() throws {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 4242)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: 4242)
         let ids = Set(Trophies.all.map { $0.id })
         for id in ["no1", "top10", "n13", "n110", "rk50", "rk3", "rk1"] { XCTAssertTrue(ids.contains(id), id) }
         XCTAssertEqual(Ambitions.marketsLed(e.state, e.data).count, 0)

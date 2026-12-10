@@ -33,7 +33,7 @@ final class SalesDeskTests: XCTestCase {
     }
 
     private func factory() throws -> (GameEngine, Int) {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 777)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: 777)
         var id = 0
         e.update { s, data, ctx in
             Ledger.move(&s, 400_000_000, why: "Test funds")
@@ -251,7 +251,7 @@ final class SalesDeskTests: XCTestCase {
     }
 
     func testLastWeeksSalesCountOnlyContractsRunningThen() throws {
-        var s = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 3).state
+        var s = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 3).state
         s.week = 10
         var a = request("a", buyer: "x", qty: 10, price: 8)
         a.status = .accepted

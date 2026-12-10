@@ -7,7 +7,7 @@ import Simulation
 final class ProjectTraceTests: XCTestCase {
     func testTrace() throws {
         guard let trade = ProcessInfo.processInfo.environment["LEDGER_PTRACE"] else { return }
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: Int(ProcessInfo.processInfo.environment["LEDGER_SEED"] ?? "11") ?? 11)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: Int(ProcessInfo.processInfo.environment["LEDGER_SEED"] ?? "11") ?? 11)
         var id = 0
         e.update { s, data, ctx in
             Ledger.move(&s, 2_000_000_000, why: "Test funds")

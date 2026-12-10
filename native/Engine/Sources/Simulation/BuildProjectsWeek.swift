@@ -1,0 +1,65 @@
+import Foundation
+import GameCore
+import Finance
+import Property
+import Production
+
+extension BuildRules {
+    func payCrew(_ s: inout GameState) {
+        let pay = s.builderWeeklyPay
+        if pay > 0 { Payments.playerPays(&s, pay, label: BuildEffects.label(.constructionCrew)) }
+    }
+
+    func runProjects(_ s: inout GameState) {
+        for record in s.buildProjects.sorted(by: { $0.id < $1.id }) {
+            step(record, &s)
+        }
+    }
+
+    private func step(_ record: BuildProjectRecord, _ s: inout GameState) {
+        var current = record
+        var project = record.project
+        let plotRef = AssetRef(kind: .plot, id: project.plot.id)
+        let targetRef = project.targetBuildingID.map { AssetRef(kind: .building, id: $0) }
+        let stillValid = project.scope.isNewBuilding ? s.plot(plotRef) != nil : targetRef.flatMap { s.building($0) } != nil
+        guard stillValid else {
+            s.removeBuildProject(record.id)
+            return
+        }
+        if project.mode == .selfManaged {
+            current.crewIDs = current.crewIDs.filter { s.builder(personID: $0) != nil }
+            project = ConstructionRules.assignCrew(current.crewIDs.count, to: project)
+            if project.state == .waitingForMaterials || project.state == .building { project = deliverHeldMaterials(project, &s) }
+        }
+        let (next, effects) = ConstructionRules.weeklyStep(project, tuning: property)
+        BuildEffects.apply(effects, to: &s, name: BuildProjectNames.name(next))
+        guard next.state == .done else {
+            current.project = next
+            s.save(current)
+            return
+        }
+        complete(next, plotRef: plotRef, &s)
+        s.removeBuildProject(record.id)
+    }
+
+    private func deliverHeldMaterials(_ project: ConstructionProject, _ s: inout GameState) -> ConstructionProject {
+        var delivering = project
+        for (good, missing) in project.missingMaterials().sorted(by: { $0.key.rawValue < $1.key.rawValue }) {
+            let available = Int(s.stockHeld(of: good).rounded(.down))
+            let amount = min(missing, available)
+            guard amount > 0 else { continue }
+            let taken = s.consumeStock(good: good, quantity: Double(amount))
+            let whole = Int(taken.taken.reduce(0) { $0 + $1.quantity }.rounded(.down))
+            delivering = ConstructionRules.deliver([good: whole], to: delivering).project
+        }
+        return delivering
+    }
+
+    private func complete(_ project: ConstructionProject, plotRef: AssetRef, _ s: inout GameState) {
+        let existing = project.targetBuildingID.flatMap { s.building(AssetRef(kind: .building, id: $0)) }
+        guard let built = ConstructionCompletion.finish(project, existing: existing, newBuildingID: s.makeID(), tuning: property) else { return }
+        if project.scope.isNewBuilding { s.removePlot(plotRef) }
+        let index = s.districtIndex(country: built.plot.country, city: built.plot.city, name: built.plot.district)
+        s.writeBuilding(built, value: BuildingValuation.value(built, districtIndex: index, tuning: property).total)
+    }
+}

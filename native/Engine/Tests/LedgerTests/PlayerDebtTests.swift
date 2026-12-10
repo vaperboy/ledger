@@ -7,7 +7,7 @@ import Businesses
 
 final class PlayerDebtTests: XCTestCase {
     private func player() throws -> GameEngine {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 5)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: 5)
         e.update { s, _, _ in
             s.week = 60
             s.loans.removeAll()

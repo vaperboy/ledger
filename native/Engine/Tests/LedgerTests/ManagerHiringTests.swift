@@ -7,7 +7,7 @@ import Businesses
 
 final class ManagerHiringTests: XCTestCase {
     private func managed(_ seed: Int, trade: String = "grocery", manager: Bool = true, cash: Double = 300_000_000) throws -> (GameEngine, Int) {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: seed)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: seed)
         var id = 0
         e.update { s, data, ctx in
             Ledger.move(&s, 500_000_000, why: "Test funds")
@@ -75,7 +75,7 @@ final class ManagerHiringTests: XCTestCase {
     }
 
     func testNoOverfillOfAnOfficeAndNoHireWhenTheTeamIsComplete() throws {
-        guard let office = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 2).data.catalog.all.first(where: { $0.premisesKind == "office" && $0.family == "svc" && !$0.standardStaff.isEmpty }) else { throw SetupFailure("no office trade") }
+        guard let office = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 2).data.catalog.all.first(where: { $0.premisesKind == "office" && $0.family == "svc" && !$0.standardStaff.isEmpty }) else { throw SetupFailure("no office trade") }
         var (e, id) = try managed(2, trade: office.id)
         let role = e.state.staff(ofBusiness: id)[0].role
         XCTAssertFalse(e.managerMayHire(companyID: id, role: role, target: target(e, id, role)).allowed)

@@ -4,7 +4,7 @@ import Simulation
 
 final class NewsLinkTests: XCTestCase {
     func testNewsKeepsTheCompanyItIsAbout() throws {
-        var e = try GameEngine.newGame(countryCode: "DE", playerName: "T", seed: 21)
+        var e = try GameEngine.newTestGame(countryCode: "DE", playerName: "T", seed: 21)
         e.update { s, _, _ in
             s.news("A rival opens nearby.")
             s.news("Your shop is in the paper.", tone: "good", companyID: 7)

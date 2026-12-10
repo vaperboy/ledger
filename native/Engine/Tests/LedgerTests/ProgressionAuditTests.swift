@@ -6,7 +6,7 @@ import Finance
 @testable import Simulation
 
 final class ProgressionAuditTests: XCTestCase {
-    private func fresh() throws -> GameEngine { try GameEngine.newGame(countryCode: "NO", playerName: "T", seed: 5) }
+    private func fresh() throws -> GameEngine { try GameEngine.newTestGame(countryCode: "NO", playerName: "T", seed: 5) }
 
     func testTheFeaturesTheLadderAsksForOpenBeforeItAsks() {
         XCTAssertLessThanOrEqual(PlayerLevel.threshold(LevelGates.level(.marketing)), PlayerLevel.ladderXP, "an ad is goal M5; one goal opens marketing")

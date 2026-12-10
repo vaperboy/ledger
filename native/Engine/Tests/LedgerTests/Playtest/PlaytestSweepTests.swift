@@ -7,7 +7,7 @@ import Simulation
 
 final class PlaytestSweepTests: XCTestCase {
     static var allTrades: [String] {
-        guard let e = try? GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 1) else { return [] }
+        guard let e = try? GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 1) else { return [] }
         return e.data.catalog.all.filter { SpecialFamilies.isStartable($0) }.map { $0.id }.sorted()
     }
 

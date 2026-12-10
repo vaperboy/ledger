@@ -67,6 +67,9 @@ struct CompanyRouteDestination: View {
             case .storeShelf: StoreShelfView()
             case .franchises: FranchisesView()
             case .companiesForSale: CompaniesForSaleView()
+            case .plot(let id): PlotScreen(plotID: id)
+            case .buildProject(let id): ProjectScreen(projectID: id)
+            case .building(let id): BuildingScreen(buildingID: id)
             }
         }
         .onAppear { ScreenOpenTimer.end(route.key) }

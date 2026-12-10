@@ -7,7 +7,7 @@ import Simulation
 
 final class MasteryTests: XCTestCase {
     private func game(trade: String = "cafe", seed: Int = 7) throws -> (GameEngine, Int) {
-        let e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: seed, story: .fresh, tradeID: trade, companyName: "T")
+        let e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: seed, story: .fresh, tradeID: trade, companyName: "T")
         return (e, e.state.companies[0].id)
     }
 

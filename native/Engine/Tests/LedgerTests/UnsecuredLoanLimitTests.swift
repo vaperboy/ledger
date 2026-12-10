@@ -7,7 +7,7 @@ import Businesses
 
 final class UnsecuredLoanLimitTests: XCTestCase {
     private func newPlayer(credit: Double = 90) throws -> GameEngine {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 5)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: 5)
         e.update { s, _, _ in s.loans.removeAll(); s.credit = credit }
         return e
     }
@@ -67,7 +67,7 @@ final class UnsecuredLoanLimitTests: XCTestCase {
     func testTheStartLoanForNewPlayersStaysOnTheBook() throws {
         var found = 0
         for code in ["UK", "NO", "US"] {
-            let e = try GameEngine.newGame(countryCode: code, playerName: "Tester", seed: 7)
+            let e = try GameEngine.newTestGame(countryCode: code, playerName: "Tester", seed: 7)
             found += e.state.loans.filter { $0.kind == "start" }.count
         }
         XCTAssertGreaterThan(found, 0)

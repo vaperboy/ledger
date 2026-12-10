@@ -42,7 +42,7 @@ final class FranchiseStepsTests: XCTestCase {
     }
 
     func testBuyoutDoesNotBlowUpEarlyInGameWeekModuloFiftyTwo() throws {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 3)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 3)
         e.update { s, _, _ in Ledger.move(&s, 50_000_000, why: "Test funds") }
         guard case .success(let id) = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID) else { throw SetupFailure("no company") }
         func price(week: Int) -> Double {

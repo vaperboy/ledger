@@ -8,7 +8,7 @@ import Finance
 
 final class BalanceAuditTests: XCTestCase {
     private func exchangeGame() throws -> GameEngine {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 5, story: .fresh, tradeID: "kiosk")
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 5, story: .fresh, tradeID: "kiosk")
         e.update { s, _, _ in
             Ledger.move(&s, 5_000_000, why: "Test funds")
             var b = ExchangeBook(s)
@@ -103,7 +103,7 @@ final class BalanceAuditTests: XCTestCase {
     }
 
     func testABoxCashPrizeIsPaidOncePerOpeningThroughTheLedger() throws {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 3, story: .fresh, tradeID: "kiosk")
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 3, story: .fresh, tradeID: "kiosk")
         let cash0 = e.state.cash
         XCTAssertNotNil(e.claimBoxMoney(1_000, claimID: "open-1"))
         XCTAssertNil(e.claimBoxMoney(1_000, claimID: "open-1"))
@@ -180,7 +180,7 @@ final class BalanceAuditTests: XCTestCase {
     }
 
     func testAShopLeftOnItsDefaultsGetsTheFullFirstYearDemand() throws {
-        let e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 7, story: .fresh, tradeID: "cafe", companyName: "C")
+        let e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 7, story: .fresh, tradeID: "cafe", companyName: "C")
         let co = try XCTUnwrap(e.state.companies.first)
         let bd = try XCTUnwrap(e.data.catalog[co.type])
         let demand = DemandModel.compute(co, bd, World(state: e.state, data: e.data))

@@ -11,7 +11,7 @@ final class FinanceItemsTests: XCTestCase {
     struct Run { var e: GameEngine; var id: Int; var invested: Double }
 
     static func start(_ trade: String, seed: Int = 11) throws -> Run {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: seed)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: seed)
         var id = 0, invested = 0.0
         e.update { s, data, ctx in
             Ledger.move(&s, 20_000_000_000, why: "Test funds")

@@ -41,7 +41,7 @@ public struct GameEngine: Sendable {
 
     public static func newGame(countryCode: String, playerName: String, cityID: String? = nil, seed: Int? = nil, story: LifeStory = .loan, ambition: String? = nil,
                                tradeID: String? = nil, companyName: String? = nil, tutorial: Bool = false, channel: SalesChannel? = nil,
-                               admins: Set<String>? = nil, worldRules: WorldRules? = nil) throws -> GameEngine {
+                               admins: Set<String>? = nil, worldRules: WorldRules? = nil, computerPlayers: ComputerPlayerScope = .full) throws -> GameEngine {
         let (data, events, marketing) = try loadResources()
         guard let country = data.countries[countryCode] ?? data.countries.countries.first else { throw CocoaError(.fileReadUnknown) }
         NumberStyle.home = NumberStyle(home: country)
@@ -82,6 +82,7 @@ public struct GameEngine: Sendable {
             state.loans.append(l)
         }
         state.economy.set("rate0", state.economy.policyRate)
+        state.ensureDistricts(country: country.code, city: state.player.cityID)
         state.rest["gameID"] = .string("g\(seed)")
         PlayerGoals.startLadder(&state)
         Markets.initialize(&state, country: country)
@@ -109,6 +110,7 @@ public struct GameEngine: Sendable {
         engine.ensureDayCard()
         if let ambition, Ambitions.path(ambition) != nil { engine.chooseAmbition(path: ambition) }
         if let worldRules { engine.state.worldRules = worldRules }
+        engine.state.computerPlayerScope = computerPlayers
         if let admins { engine.update { s, _, ctx in GovernmentBridge.ensureHome(&s, admins: admins, context: ctx) } }
         return engine
     }
@@ -291,7 +293,8 @@ public struct GameEngine: Sendable {
             MarketEvents.weekly(&state, data: data)
             Marketplace.weekly(&state)
             PlayerInventory.weekly(&state)
-            if state.rest[StateKey.playerMarketActive]?.bool == true { PlayerMarketWeek.run(&state, data: data) }
+            if state.computerPlayerScope != .none { PlayerMarketWeek.run(&state, data: data) }
+            BuildWeek.run(&state, data: data)
         case 1:
             WorldWeek.competitors(&state, data: data)
             FootballModel.leaguesWeek(&state, data: data)
@@ -341,6 +344,7 @@ public struct GameEngine: Sendable {
         state.transient.simulatingWeek = true
         defer { state.transient.simulatingWeek = false }
         MiscWeekly.monthly(&state, data: data, context: context)
+        BuildWeek.monthly(&state, data: data)
         MonthEnd.closeMonth(&state, data: data, context: context)
         if GameCalendar.isYearEnd(week: state.week, day: state.day) { MonthEnd.closeYear(&state, data: data, context: context) }
         ManagerTargets.weekly(&state, data: data)

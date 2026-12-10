@@ -6,7 +6,7 @@ import Simulation
 
 final class BigWeatherWarningTests: XCTestCase {
     func testBigWarningsNameOnlyOpenCompaniesInThatCountry() throws {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 11)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 11)
         XCTAssertTrue(e.bigWeatherWarnings().isEmpty, "no company, no warning")
         e.update { s, _, _ in Ledger.move(&s, 900_000_000, why: "Test funds") }
         guard case .success(let id) = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID) else { return XCTFail("start") }

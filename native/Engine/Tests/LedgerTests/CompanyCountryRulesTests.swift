@@ -8,7 +8,7 @@ import Businesses
 
 final class CompanyCountryRulesTests: XCTestCase {
     private func abroad() throws -> (GameEngine, Int, String) {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 11)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 11)
         let other = "DE"
         var made = 0
         e.update { s, data, ctx in

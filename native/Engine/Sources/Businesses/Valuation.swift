@@ -96,6 +96,10 @@ public enum Valuation {
 
     public static func startGrant(_ s: GameState) -> Double { s.rest[StateKey.startingStory]?["grant"].double ?? 0 }
 
+    static func isBuildAsset(_ record: HoldingRecord) -> Bool {
+        record.ref.kind == .plot || record.ref.kind == .stockLot || (record.ref.kind == .equipment && record.detail["pm"] != nil)
+    }
+
     public static func netWorth(_ s: GameState, trades: any TradeCatalogProviding, forGoals: Bool = false) -> NetWorth {
         var crypto = 0.0, funds = 0.0
         let cryptoPrices = s.rest[StateKey.crypto]?.object ?? [:]
@@ -116,6 +120,7 @@ public enum Valuation {
             companies += v * co.ownership / 100
         }
         companies += s.holdings.idle(of: s.playerOwner, kind: .building).reduce(0) { $0 + ($1.detail[BuildingDetail.value]?.double ?? $1.detail["val"]?.double ?? 0) }
+        companies += s.holdings.held(by: s.playerOwner).filter { isBuildAsset($0) }.reduce(0) { $0 + ($1.detail[BuildingDetail.value]?.double ?? 0) }
         let lux = (s.rest[StateKey.luxury]?.array ?? []).filter { $0["co"].isNull || $0["co"].double == 0 }.reduce(0) { $0 + $1["val"].double }
         let debt = s.loans.reduce(0) { $0 + $1.balance }
         let given: Double = forGoals ? startGrant(s) : 0

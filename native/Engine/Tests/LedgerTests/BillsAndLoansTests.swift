@@ -7,7 +7,7 @@ import Businesses
 
 final class BillsAndLoansTests: XCTestCase {
     private func cafe(seed: Int = 7) throws -> (GameEngine, Int) {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: seed)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: seed)
         e.update { s, _, _ in Ledger.move(&s, 500_000_000, why: "Test funds") }
         guard case .success(let id) = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID) else {
             XCTFail("cafe could not be started"); throw SetupFailure("no cafe")

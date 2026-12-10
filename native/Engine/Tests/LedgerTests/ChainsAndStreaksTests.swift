@@ -11,7 +11,7 @@ final class ChainsAndStreaksTests: XCTestCase {
     static let packTrades = ["cons", "tutor", "carclean", "photo", "handy", "cleaning", "webdev", "mktg", "law", "acctfirm", "staffing", "barber"]
 
     func engineWithCompany(trades: [String] = ["cafe"], weeks: Int = 3) throws -> (GameEngine, Int) {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 4242)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: 4242)
         var first = 0
         var ids: [Int] = []
         for (n, trade) in trades.enumerated() {
@@ -190,7 +190,7 @@ final class ChainsAndStreaksTests: XCTestCase {
     }
 
     func testCooldownVariesByToneAndStaysInRange() throws {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 3)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 3)
         e.update { s, _, _ in
             var seen = Set<Double>()
             for w in 1...30 {

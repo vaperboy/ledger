@@ -50,3 +50,8 @@ extension StaffMember {
     public var isManager: Bool { role == Self.managerRole }
     public var profitShare: Double { get { num("bonus") } set { set("bonus", newValue) } }
 }
+
+extension StaffMember {
+    public static let builderRole = "builder"
+    public var isBuilder: Bool { role == Self.builderRole }
+}

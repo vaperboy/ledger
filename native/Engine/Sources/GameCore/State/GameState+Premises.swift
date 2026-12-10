@@ -2,7 +2,8 @@ import Foundation
 
 extension GameState {
     public func premisesRecord(ofBusiness businessID: Int) -> HoldingRecord? {
-        holdings.used(by: businessID, kind: .building).first { $0.detail[BuildingDetail.placeKind] != nil }
+        let places = holdings.used(by: businessID, kind: .building).filter { $0.detail[BuildingDetail.placeKind] != nil }
+        return places.first { $0.detail[BuildingDetail.main]?.bool == true } ?? places.first { $0.detail[BuildingDetail.builtKind] == nil } ?? places.first
     }
 
     public func lease(on building: AssetRef) -> Lease? { leases.first { $0.building == building } }

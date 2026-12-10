@@ -20,7 +20,7 @@ final class RentalFinanceProbeTests: XCTestCase {
     }
 
     static func play(_ trade: String, seed: Int, years: Int = 3, country: String = "UK", fundFactor: Double = 1.6, tweak: ((inout GameEngine, Int) -> Void)? = nil) throws -> Run {
-        var e = try GameEngine.newGame(countryCode: country, playerName: "T", seed: seed)
+        var e = try GameEngine.newTestGame(countryCode: country, playerName: "T", seed: seed)
         var run = Run(trade: trade, seed: seed)
         var id = 0
         e.update { s, data, ctx in
@@ -78,7 +78,7 @@ final class RentalFinanceProbeTests: XCTestCase {
     }
 
     static func mature(_ trade: String, seed: Int, setup: (inout Company) -> Void) throws -> (revenue: Double, expenses: Double, profit: Double, equity0: Double, equity1: Double, company: Company) {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: seed)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: seed)
         var id = 0
         e.update { s, data, ctx in
             Ledger.move(&s, 20_000_000_000, why: "Test funds")

@@ -68,7 +68,7 @@ final class PlayerSupplyTests: XCTestCase {
     }
 
     func testEveryCatalogueLineHasABuyer() throws {
-        let e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 11)
+        let e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: 11)
         for (trade, lines) in SupplyMarketCatalogue.supplies {
             for line in lines {
                 let buyers = e.data.catalog.trades.filter { SupplyNeeds.uses(buyerTrade: $0.key, buyerFamily: $0.value.family, line: line, supplierTrade: trade) }

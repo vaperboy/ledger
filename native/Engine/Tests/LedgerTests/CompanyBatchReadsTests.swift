@@ -45,7 +45,7 @@ final class CompanyBatchReadsTests: XCTestCase {
     }
 
     private func engineWith(_ trades: [String]) throws -> (GameEngine, [String: Int]) {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 11)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: 11)
         e.update { s, _, _ in Ledger.move(&s, 900_000_000, why: "Test funds") }
         var ids: [String: Int] = [:]
         for t in trades {
@@ -55,7 +55,7 @@ final class CompanyBatchReadsTests: XCTestCase {
     }
 
     func testEverySwitchableWayToSellStatesItsCost() throws {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 11)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: 11)
         e.update { s, _, _ in Ledger.move(&s, 900_000_000, why: "Test funds") }
         var checked = 0
         for trade in e.data.balance.salesWays.keys.sorted() {

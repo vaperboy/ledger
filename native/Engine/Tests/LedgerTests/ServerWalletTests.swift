@@ -61,7 +61,7 @@ final class MoneyPackLimitTests: XCTestCase {
     }
 
     func testAServerConfirmedPackPaysTheGameOnceThroughTheLedger() throws {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 7, story: .fresh, tradeID: "cafe", companyName: "Test")
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 7, story: .fresh, tradeID: "cafe", companyName: "Test")
         let before: Double = e.state.cash
         let paid: Double? = e.claimMoneyPack("mountain", claimID: "server-request-1")
         XCTAssertEqual(paid, MoneyPacks.gameMoney(try XCTUnwrap(MoneyPacks.pack("mountain"))))

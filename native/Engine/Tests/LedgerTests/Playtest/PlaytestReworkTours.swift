@@ -26,7 +26,7 @@ final class PlaytestReworkTours: XCTestCase {
     }
 
     func fixture(_ trade: String = "cafe", manager: Bool = false, accountant: Bool = false, weeks: Int = 10, seed: Int = 5) throws -> (GameEngine, Int) {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tour", seed: seed)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tour", seed: seed)
         cur = e.homeCurrency
         e.update { s, _, _ in Ledger.move(&s, cur.scaledPrice(60_000_000), why: "Test capital") }
         guard case .success(let id) = e.startCompany(tradeID: trade, cityID: e.state.player.cityID, quickSetup: true) else {

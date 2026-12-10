@@ -8,7 +8,7 @@ final class LevelRewardsTests: XCTestCase {
         XCTAssertEqual(PlayerLevel.maxLevel, 100)
         XCTAssertEqual(PlayerLevel.level(forXP: PlayerLevel.threshold(100)), 100)
         XCTAssertEqual(PlayerLevel.level(forXP: PlayerLevel.threshold(100) * 10), 100)
-        var e = try GameEngine.newGame(countryCode: "NO", playerName: "T", seed: 1)
+        var e = try GameEngine.newTestGame(countryCode: "NO", playerName: "T", seed: 1)
         e.update { s, _, _ in s.rest["lvl"] = .object(["xp": .number(Double(PlayerLevel.threshold(100) * 3))]) }
         let info: PlayerLevel.Info = PlayerLevel.info(e.state)
         XCTAssertEqual(info.level, 100)
@@ -17,7 +17,7 @@ final class LevelRewardsTests: XCTestCase {
     }
 
     func testVenturesNeedALevelAndTheMapShowsIt() throws {
-        var e = try GameEngine.newGame(countryCode: "NO", playerName: "T", seed: 5)
+        var e = try GameEngine.newTestGame(countryCode: "NO", playerName: "T", seed: 5)
         let l: Int = LevelGates.level(.ventures)
         XCTAssertGreaterThan(l, 1)
         XCTAssertFalse(LevelGates.isOpen(.ventures, e.state))

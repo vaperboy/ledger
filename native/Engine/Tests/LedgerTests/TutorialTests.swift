@@ -6,7 +6,7 @@ import Simulation
 
 final class TutorialTests: XCTestCase {
     private func fresh(_ trade: String = "cafe", seed: Int = 11) throws -> GameEngine {
-        try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: seed, story: .fresh, tradeID: trade, tutorial: true)
+        try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: seed, story: .fresh, tradeID: trade, tutorial: true)
     }
 
     private func companyID(_ e: GameEngine) throws -> Int { try XCTUnwrap(e.state.companies.first?.id) }
@@ -57,7 +57,7 @@ final class TutorialTests: XCTestCase {
         let e = try fresh()
         XCTAssertEqual(e.tutorialStep, .setPrice)
         XCTAssertEqual(e.tutorialPosition, 1)
-        let loan = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 11)
+        let loan = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: 11)
         XCTAssertTrue(loan.tutorialComplete)
     }
 

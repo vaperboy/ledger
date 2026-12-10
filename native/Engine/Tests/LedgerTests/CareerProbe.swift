@@ -7,7 +7,7 @@ import Countries
 
 final class CareerProbe: XCTestCase {
     func run(_ code: String, _ trade: String, ads: Int, price: Double, expand: Bool) throws -> String {
-        var e = try GameEngine.newGame(countryCode: code, playerName: "T", seed: 7, story: .fresh, tradeID: trade, companyName: "T")
+        var e = try GameEngine.newTestGame(countryCode: code, playerName: "T", seed: 7, story: .fresh, tradeID: trade, companyName: "T")
         let id = e.state.companies[0].id
         let cur = e.homeCurrency
         _ = e.setPriceLevel(companyID: id, level: price)

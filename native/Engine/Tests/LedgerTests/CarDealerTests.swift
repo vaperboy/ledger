@@ -8,7 +8,7 @@ import Businesses
 
 final class CarDealerTests: XCTestCase {
     private func game(seed: Int = 7, country: String = "UK", cash: Double = 900_000_000) throws -> (GameEngine, Int) {
-        var e = try GameEngine.newGame(countryCode: country, playerName: "Tester", seed: seed)
+        var e = try GameEngine.newTestGame(countryCode: country, playerName: "Tester", seed: seed)
         e.update { s, _, _ in Ledger.move(&s, 2_000_000_000, why: "Test funds") }
         guard case .success(let id) = e.startCompany(tradeID: "cardealer", cityID: e.state.player.cityID) else { throw SetupFailure("no company") }
         _ = e.quickSetup(companyID: id)

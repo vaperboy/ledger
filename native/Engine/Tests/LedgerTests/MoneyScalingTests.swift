@@ -6,7 +6,7 @@ import Businesses
 import Simulation
 
 final class MoneyScalingTests: XCTestCase {
-    func newGame(_ code: String) throws -> GameEngine { try GameEngine.newGame(countryCode: code, playerName: "T", seed: 7) }
+    func newGame(_ code: String) throws -> GameEngine { try GameEngine.newTestGame(countryCode: code, playerName: "T", seed: 7) }
 
     func testLimitsAreSensibleMultiplesOfTheLocalWageInEveryCountry() throws {
         let book = try CountryBook.bundled()

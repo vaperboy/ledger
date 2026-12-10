@@ -14,7 +14,7 @@ final class DelegationRulesTests: XCTestCase {
     }
 
     func testNothingIsDelegatedWithoutAManager() throws {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 3)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 3)
         _ = try company(&e)
         XCTAssertEqual(Delegation.spendLimit(e.state, data: e.data), 0, "no manager: every spend is the owner's")
         XCTAssertFalse(Delegation.autoRehire(e.state, e.state.companies[0]))
@@ -23,7 +23,7 @@ final class DelegationRulesTests: XCTestCase {
 
 final class DocumentReviewTests: XCTestCase {
     func testAnApplicationIsApprovedAtOnceAndAnOldRefusalCanBeReapplied() throws {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 5)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 5)
         e.update { s, _, _ in Ledger.move(&s, 60_000_000, why: "Test funds") }
         guard case .success(let id) = e.startCompany(tradeID: "webdev", cityID: e.state.player.cityID, quickSetup: false) else { throw SetupFailure("no company") }
         let form = try XCTUnwrap(e.documentForm(companyID: id, documentID: "registration"))

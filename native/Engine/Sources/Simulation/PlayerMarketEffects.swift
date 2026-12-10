@@ -15,16 +15,20 @@ extension GameState {
         for case .deliveryScheduled(let delivery) in outcome.effects {
             for asset in delivery.assets { arrivals[asset] = delivery.arrivesOnDay }
             world.deliveries.append(delivery)
+            if delivery.buyer == playerOwner, !delivery.assets.isEmpty { books.add("oth", CentRounding.cents(delivery.shippingCost)) }
         }
         for effect in outcome.effects {
             switch effect {
             case .money(let move):
                 applyMarketMove(move, world: &world)
+                bookMarketMove(move)
             case .goodsTransferred(let transfer):
                 if transfer.from != MarketFiller.owner {
-                    takeMarketStock(owner: transfer.from, good: transfer.good, quantity: transfer.quantity, countryCode: transfer.countryCode)
+                    let cost = takeMarketStock(owner: transfer.from, good: transfer.good, quantity: transfer.quantity, countryCode: transfer.countryCode)
+                    if transfer.from == playerOwner { books.add("cogs", cost) }
                 }
             case .assetsTransferred(let transfer):
+                if transfer.from == playerOwner { books.add("cogs", transfer.assets.reduce(0) { $0 + marketAssetValue($1) }) }
                 moveMarketAssets(transfer, arrivals: arrivals, soldCompanyID: soldCompanyID)
             case .notice(let notice):
                 world.addNotices([notice])
@@ -32,6 +36,19 @@ extension GameState {
             case .deliveryScheduled, .leaseStarted, .leaseChanged, .leaseEnded, .loansRetained:
                 break
             }
+        }
+    }
+
+    private mutating func bookMarketMove(_ move: MoneyMove) {
+        let amount = CentRounding.cents(move.amount)
+        if move.to == playerOwner {
+            books.add("rev", amount)
+        }
+        guard move.from == playerOwner else { return }
+        switch move.category {
+        case .rent: books.add("rent", amount)
+        case .saleFee: books.add("oth", amount)
+        case .purchase, .shipping: break
         }
     }
 

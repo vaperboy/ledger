@@ -15,7 +15,7 @@ final class ManagedTargetsProbeTests: XCTestCase {
         for trade in trades {
             var t = (rev: 0.0, profit: 0.0, rating: 0.0, aware: 0.0, tw: 0.0, n: 0.0)
             for seed in seeds {
-                var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: seed)
+                var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: seed)
                 var id = 0
                 e.update { s, data, ctx in
                     Ledger.move(&s, 60_000_000_000, why: "Test funds")

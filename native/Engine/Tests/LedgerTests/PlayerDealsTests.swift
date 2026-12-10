@@ -184,7 +184,7 @@ final class PlayerDealsTests: XCTestCase {
     }
 
     func testBuyingNeedsTheMoney() throws {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "Poor", seed: 9)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Poor", seed: 9)
         var big = forSale(e)
         big.yearlyRevenue = 40_000_000_000
         let l = asked(big)

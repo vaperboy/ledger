@@ -7,7 +7,7 @@ import Finance
 
 final class DayLoopTests: XCTestCase {
     private func world(_ seed: Int, trade: String = "cafe", manager: Bool = false, companies: Int = 1) throws -> (GameEngine, [Int]) {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: seed)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: seed)
         var ids: [Int] = []
         e.update { s, data, ctx in
             Ledger.move(&s, 500_000_000, why: "Test funds")
@@ -81,7 +81,7 @@ final class DayLoopTests: XCTestCase {
         XCTAssertNotEqual(second.id, first)
         XCTAssertEqual(cards(e).count, 1)
         XCTAssertTrue(e.state.inbox.filter { $0.actionID == DayMoves.action }.count == 1, "answered cards leave the Inbox")
-        var empty = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 5)
+        var empty = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: 5)
         empty.ensureDayCard()
         empty.nextDay()
         XCTAssertNil(empty.dayCard)
@@ -185,7 +185,7 @@ final class DayLoopTests: XCTestCase {
     }
 
     func testTheLineFormatsTheTwoShapesTheDesignNames() throws {
-        let cur = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 1).homeCurrency
+        let cur = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: 1).homeCurrency
         XCTAssertEqual(DayLoop.line(move: "Price cut", by: "", customers: 18, money: 0, soldOutAvoided: false, currency: cur), "Price cut: +18 customers")
         let stock = DayLoop.line(move: "Extra stock", by: "", customers: 3, money: 240, soldOutAvoided: true, currency: cur)
         XCTAssertTrue(stock.hasPrefix("Extra stock: no sell-out, +"), stock)
@@ -267,7 +267,7 @@ final class DayLoopTests: XCTestCase {
         XCTAssertEqual(DayMoves.customers(1, more: true), "1 more customer")
         XCTAssertEqual(DayMoves.customers(3, more: true), "3 more customers")
         XCTAssertEqual(DayMoves.customers(1, more: false), "1 fewer customer")
-        let cur = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 1).homeCurrency
+        let cur = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: 1).homeCurrency
         XCTAssertEqual(DayLoop.line(move: "Flyers", by: "", customers: 1, money: 0, soldOutAvoided: false, currency: cur), "Flyers: +1 customer")
         for (seed, trade) in [(11, "cafe"), (12, "barber"), (13, "bakery"), (14, "cleaning")] {
             let (e, _) = try world(seed, trade: trade)

@@ -6,7 +6,7 @@ import Simulation
 
 final class MarketEventsTests: XCTestCase {
     private func engineWithCafe(weeks: Int = 6, seed: Int = 777) throws -> (GameEngine, Int) {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: seed)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: seed)
         var id = 0
         e.update { s, data, ctx in
             Ledger.move(&s, 400_000_000, why: "Test funds")
@@ -22,7 +22,7 @@ final class MarketEventsTests: XCTestCase {
     private func kinds(_ e: GameEngine) -> Set<MarketEvent.Kind> { Set(e.marketEvents(limit: 100).map { $0.kind }) }
 
     func testLoggingHelperKindsAndNewestFirst() throws {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 5)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 5)
         e.update { s, _, _ in
             for (n, k) in MarketEvent.Kind.allCases.enumerated() { s.week = 10 + n; MarketEvents.log(&s, k, title: k.rawValue, detail: "d", companyID: 3, amount: 1.5, tone: "good") }
         }
@@ -57,7 +57,7 @@ final class MarketEventsTests: XCTestCase {
     }
 
     func testRecognitionCarriesEmployeeID() throws {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 5)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 5)
         e.update { s, _, _ in
             MarketEvents.log(&s, .recognition, title: "Anna: promise kept", detail: "x", tone: "good", employeeID: 42)
             MarketEvents.log(&s, .majorContract, title: "c", detail: "x")
@@ -94,7 +94,7 @@ final class MarketEventsTests: XCTestCase {
     }
 
     func testCompetitorLaunchAndRecognitionAreLoggedByTheirHelperOnly() throws {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 9)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 9)
         e.update { s, _, _ in
             MarketEvents.log(&s, .competitorLaunch, title: "Rival launches 10% off", detail: "x", companyID: 1, amount: 10, tone: "bad")
             MarketEvents.log(&s, .recognition, title: "Anna: promise kept", detail: "x", tone: "good")
@@ -103,7 +103,7 @@ final class MarketEventsTests: XCTestCase {
     }
 
     func testCapDropsTheOldest() throws {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 5)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 5)
         e.update { s, _, _ in for n in 0..<75 { s.week = 100 + n; MarketEvents.log(&s, .recognition, title: "e\(n)", detail: "") } }
         let ev = e.marketEvents(limit: 500)
         XCTAssertEqual(ev.count, 60)

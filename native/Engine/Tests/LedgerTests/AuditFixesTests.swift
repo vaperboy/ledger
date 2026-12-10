@@ -9,7 +9,7 @@ import Finance
 
 final class AuditFixesTests: XCTestCase {
     private func cafe(seed: Int = 11) throws -> (GameEngine, Int) {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: seed)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: seed)
         e.update { s, _, _ in Ledger.move(&s, 80_000_000, why: "Test funds") }
         guard case .success(let id) = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID) else { XCTFail("start"); throw CocoaError(.fileReadUnknown) }
         return (e, id)
@@ -78,7 +78,7 @@ final class AuditFixesTests: XCTestCase {
         let med = mx.medianMonthlyWage
         XCTAssertEqual(mx.payrollFactor(monthlyWage: med), mx.employerCostFactor, accuracy: 1e-9)
         XCTAssertLessThan(mx.payrollFactor(monthlyWage: med * 10), mx.employerCostFactor - 0.05, "capped contributions cost less on a high wage")
-        var e = try GameEngine.newGame(countryCode: "MX", playerName: "T", seed: 5)
+        var e = try GameEngine.newTestGame(countryCode: "MX", playerName: "T", seed: 5)
         e.update { s, _, _ in Ledger.move(&s, 900_000_000, why: "Test funds") }
         guard case .success(let id) = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID) else { return XCTFail("start") }
         hireOne(&e, id, wage: med * 10)

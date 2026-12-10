@@ -18,7 +18,7 @@ final class BalanceProbeTests: XCTestCase {
     }
 
     static func play(trade: String, country: String = "UK", seed: Int, years: Int = 3, aggressive: Bool = false) throws -> Outcome? {
-        var e = try GameEngine.newGame(countryCode: country, playerName: "T", seed: seed)
+        var e = try GameEngine.newTestGame(countryCode: country, playerName: "T", seed: seed)
         var id = 0, invested = 0.0
         e.update { s, data, ctx in
             Ledger.move(&s, 20_000_000_000, why: "Test funds")
@@ -106,7 +106,7 @@ final class BalanceProbeTests: XCTestCase {
 
     func testPrintWealthSpeedOfEveryTrade() throws {
         guard ProcessInfo.processInfo.environment["LEDGER_BALANCE"] != nil else { return }
-        let e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 1)
+        let e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 1)
         let trades = e.data.catalog.all.filter { SpecialFamilies.isStartable($0) }.map { $0.id }.sorted()
         let only = ProcessInfo.processInfo.environment["LEDGER_TRADES"]?.split(separator: ",").map(String.init)
         let country = ProcessInfo.processInfo.environment["LEDGER_COUNTRY"] ?? "UK"
@@ -129,7 +129,7 @@ final class BalanceProbeTests: XCTestCase {
 extension BalanceProbeTests {
     func testPrintTrace() throws {
         guard let trade = ProcessInfo.processInfo.environment["LEDGER_TRACE"] else { return }
-        var e = try GameEngine.newGame(countryCode: ProcessInfo.processInfo.environment["LEDGER_COUNTRY"] ?? "UK", playerName: "T", seed: Int(ProcessInfo.processInfo.environment["LEDGER_SEED"] ?? "11")!)
+        var e = try GameEngine.newTestGame(countryCode: ProcessInfo.processInfo.environment["LEDGER_COUNTRY"] ?? "UK", playerName: "T", seed: Int(ProcessInfo.processInfo.environment["LEDGER_SEED"] ?? "11")!)
         var id = 0
         e.update { s, data, ctx in
             Ledger.move(&s, 20_000_000_000, why: "Test funds")
@@ -214,7 +214,7 @@ final class BalanceGuardTests: XCTestCase {
 
     func testVehicleTradesOpen() throws {
         for t in ["carclean", "handy", "foodtruck", "carrental"] {
-            var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 5)
+            var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 5)
             var id = 0
             e.update { s, data, ctx in
                 Ledger.move(&s, 50_000_000, why: "Test funds")
@@ -231,7 +231,7 @@ final class BalanceGuardTests: XCTestCase {
     }
 
     func testHiredTeamWithoutOwnerHasCapacity() throws {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 6)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 6)
         var id = 0
         e.update { s, data, ctx in
             Ledger.move(&s, 50_000_000, why: "Test funds")
@@ -254,7 +254,7 @@ extension BalanceProbeTests {
         for kind in [Brokerage.Kind.crypto, .fund] {
             var multiples: [Double] = []
             for seed in [31, 32, 33, 34, 35] {
-                var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: seed)
+                var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: seed)
                 e.update { s, _, _ in Ledger.move(&s, 100_000_000, why: "Test funds") }
                 let syms = e.quotes(kind).map { $0.symbol }
                 for sym in syms { _ = e.buyInvestment(kind, symbol: sym, amount: 1_000_000) }

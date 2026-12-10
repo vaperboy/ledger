@@ -49,7 +49,7 @@ final class DeterminismSavesDatesTests: XCTestCase {
     }
 
     static func richGame(seed: Int) throws -> GameEngine {
-        var e = try GameEngine.newGame(countryCode: "NO", playerName: "Rich", seed: seed)
+        var e = try GameEngine.newTestGame(countryCode: "NO", playerName: "Rich", seed: seed)
         fund(&e, 2_000_000_000)
         let cafe = start(&e, "cafe", name: "Rich Cafe")
         let barber = start(&e, "barber")
@@ -121,7 +121,7 @@ final class DeterminismSavesDatesTests: XCTestCase {
 
     func testSumsOverDictionariesAreOrderStable() {
         let keys = (0..<60).map { "eq\($0)" }
-        var state = try! GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 1).state
+        var state = try! GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 1).state
         func company(_ order: [String], businessID: Int) -> Company {
             var eq: [String: JSONValue] = [:], mkt: [String: JSONValue] = [:]
             for (n, k) in order.enumerated() {
@@ -242,7 +242,7 @@ final class DeterminismSavesDatesTests: XCTestCase {
     }
 
     func playDated(country: String, weeks: Int) throws -> Dated {
-        var e = try GameEngine.newGame(countryCode: country, playerName: "Dates", seed: 2026)
+        var e = try GameEngine.newTestGame(countryCode: country, playerName: "Dates", seed: 2026)
         Self.fund(&e, 200_000_000)
         var out = Dated(weeks: weeks)
         let ids = [Self.start(&e, "cafe"), Self.start(&e, "barber"), Self.start(&e, "bakery")]
@@ -425,7 +425,7 @@ final class DeterminismSavesDatesTests: XCTestCase {
     }
 
     func testTenantLeaseEndsExactlyOnTheDateItRunsOut() throws {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 8)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 8)
         Self.fund(&e, 5_000_000_000)
         guard case .success(let id) = e.startCompany(tradeID: "comrent", cityID: e.state.player.cityID) else { return XCTFail("rental company") }
         let pid = try XCTUnwrap(e.propertyPortfolio(companyID: id)?.rows.first?.id)
@@ -455,7 +455,7 @@ final class DeterminismSavesDatesTests: XCTestCase {
     }
 
     func testFranchiseUnitTermEndAsksOnTheDateAndSilenceEndsTheBrand() throws {
-        var e = try GameEngine.newGame(countryCode: "NO", playerName: "T", seed: 12)
+        var e = try GameEngine.newTestGame(countryCode: "NO", playerName: "T", seed: 12)
         Self.fund(&e, 3_000_000_000)
         let brand = try XCTUnwrap(["cafe", "gym", "barber", "bakery", "carclean"].lazy.compactMap { t in
             FranchiseBrands.brands(t, country: "NO", World(state: e.state, data: e.data)).first { $0.openness == "open" }

@@ -6,7 +6,7 @@ import Simulation
 
 final class ProjectMilestonesTests: XCTestCase {
     func testNoProjectCompaniesGivesNothing() throws {
-        let e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 11)
+        let e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 11)
         XCTAssertTrue(e.projectTimelines().isEmpty)
     }
 

@@ -14,7 +14,7 @@ final class PricingDividendsDelegationTests: XCTestCase {
     }
 
     func testAPriceCannotLeaveTheTradesOwnRange() throws {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 21)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 21)
         let id = try open(&e, "grocery")
         let range = try XCTUnwrap(e.data.balance.priceRangeByTrade["grocery"])
         for _ in 0..<12 { _ = e.changePrice(companyID: id, byShare: 0.2) }
@@ -26,7 +26,7 @@ final class PricingDividendsDelegationTests: XCTestCase {
     }
 
     func testAnItemOfAnotherTradeCanBeBoughtOwnedAndSold() throws {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 22)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 22)
         let id = try open(&e, "cafe")
         let bd = try XCTUnwrap(e.data.catalog["cafe"])
         XCTAssertFalse(bd.foreignItems.isEmpty, "the catalogue carries the other trades' items")
@@ -42,7 +42,7 @@ final class PricingDividendsDelegationTests: XCTestCase {
     }
 
     func testDelegationLinesFollowWhoIsHired() throws {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 24)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 24)
         let id = try open(&e, "webdev")
         var line = try XCTUnwrap(e.delegationLines().first { $0.id == id })
         XCTAssertEqual(line.rehire, "You")
@@ -63,7 +63,7 @@ final class PricingDividendsDelegationTests: XCTestCase {
     }
 
     func testAManagerTakesASmallDecisionAndTheOwnerKeepsTheRest() throws {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 26)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 26)
         let id = try open(&e, "webdev")
         func post() -> [Message] {
             e.update { s, _, _ in
@@ -88,7 +88,7 @@ final class PricingDividendsDelegationTests: XCTestCase {
     }
 
     func testAtlasTakesEveryPolicyWithoutChoosingAnInsurerFirst() throws {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 27)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 27)
         let id = try open(&e, "webdev")
         e.update { s, _, _ in if let i = s.companyIndex(id) { s.companies[i].raw["insr"] = .null } }
         let cover = try XCTUnwrap(e.coverageOverview(companyID: id))
@@ -99,7 +99,7 @@ final class PricingDividendsDelegationTests: XCTestCase {
     }
 
     func testStartingACompanyFillsInNoDocumentsAndBuysNothing() throws {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 28)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 28)
         e.update { s, _, _ in Ledger.move(&s, 300_000_000, why: "Test funds") }
         guard case .success(let out) = e.startCompanyChoosingPremises(tradeID: "cafe", cityID: e.state.player.cityID, size: 1, name: nil, pick: nil) else { throw SetupFailure("no start") }
         let co = try XCTUnwrap(e.state.company(out.companyID))
@@ -110,7 +110,7 @@ final class PricingDividendsDelegationTests: XCTestCase {
     }
 
     func testABusinessHasAtMostOneManager() throws {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 28)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 28)
         let id = try open(&e, "webdev")
         var hired = 0
         e.update { s, d, _ in
@@ -128,7 +128,7 @@ final class PricingDividendsDelegationTests: XCTestCase {
     }
 
     func testADecisionAboveTheManagersBudgetGoesToThePlayer() throws {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 29)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 29)
         let id = try open(&e, "webdev")
         e.update { s, _, _ in
             Ledger.move(&s, 900_000_000, why: "Test funds")

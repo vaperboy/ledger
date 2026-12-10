@@ -6,7 +6,7 @@ import Investments
 
 final class LoanApplicationTests: XCTestCase {
     private func game() throws -> GameEngine {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 4242)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: 4242)
         e.update { s, _, _ in Ledger.move(&s, 50_000_000, why: "Test funds"); s.credit = 85 }
         return e
     }
@@ -49,7 +49,7 @@ final class LoanApplicationTests: XCTestCase {
 
 final class TradeQuoteTests: XCTestCase {
     func testQuotesMatchTheTrades() throws {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 11)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: 11)
         e.update { s, _, _ in Ledger.move(&s, 5_000_000, why: "Test funds") }
         for kind in [Brokerage.Kind.crypto, .fund] {
             let sym = try XCTUnwrap(e.quotes(kind).first { !$0.isDelisted }).symbol

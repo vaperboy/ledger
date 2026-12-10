@@ -98,17 +98,16 @@ final class PlayerMarketGoodsTests: XCTestCase {
     }
 }
 
-final class PlayerMarketActivationTests: XCTestCase {
-    func testTheWorldStaysDormantUntilTheMarketIsOpened() throws {
-        var e = try GameEngine.newGame(countryCode: "NO", playerName: "T", seed: 11)
-        for _ in 0..<14 { e.nextDay() }
-        XCTAssertFalse(e.state.marketWorld.seeded)
-        e.openMarket()
-        XCTAssertTrue(e.state.marketWorld.seeded)
-        XCTAssertFalse(e.state.marketWorld.market.listings.isEmpty)
-        let before = e.state.marketWorld.market.nextListingID
-        for _ in 0..<14 { e.nextDay() }
-        XCTAssertGreaterThanOrEqual(e.state.marketWorld.market.nextListingID, before)
-        XCTAssertTrue(e.state.rest[StateKey.playerMarketActive]?.bool == true)
+final class PlayerMarketScopeTests: XCTestCase {
+    func testTheWorldSizeIsChosenAtNewGame() throws {
+        var none = try GameEngine.newTestGame(countryCode: "NO", playerName: "T", seed: 11, computerPlayers: .none)
+        var home = try GameEngine.newTestGame(countryCode: "NO", playerName: "T", seed: 11, computerPlayers: .homeCountry)
+        var full = try GameEngine.newTestGame(countryCode: "NO", playerName: "T", seed: 11)
+        for _ in 0..<7 { none.nextDay(); home.nextDay(); full.nextDay() }
+        XCTAssertFalse(none.state.marketWorld.seeded)
+        XCTAssertTrue(home.state.marketWorld.seeded)
+        XCTAssertTrue(full.state.marketWorld.seeded)
+        XCTAssertLessThan(home.computerPlayerCount, full.computerPlayerCount)
+        XCTAssertEqual(none.computerPlayerCount, 0)
     }
 }

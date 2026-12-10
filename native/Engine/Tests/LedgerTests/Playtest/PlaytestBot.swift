@@ -60,7 +60,7 @@ final class PlayBot {
 
     init(_ job: Job) throws {
         self.job = job
-        e = try GameEngine.newGame(countryCode: job.country, playerName: "Bot", seed: job.seed)
+        e = try GameEngine.newTestGame(countryCode: job.country, playerName: "Bot", seed: job.seed)
         cur = e.homeCurrency
     }
 

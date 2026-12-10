@@ -5,13 +5,28 @@ import Businesses
 import ComputerPlayers
 import PlayerMarket
 
+public enum ComputerPlayerScope: String, Sendable {
+    case full
+    case homeCountry
+    case none
+}
+
 extension GameState {
+    var computerPlayerScope: ComputerPlayerScope {
+        get { rest[StateKey.computerPlayerScope].flatMap { ComputerPlayerScope(rawValue: $0.string) } ?? .full }
+        set { rest[StateKey.computerPlayerScope] = .string(newValue.rawValue) }
+    }
+
     func computerProfiles(catalog: MarketCatalog) -> [ComputerPlayerProfile] {
-        ComputerPlayerSeeder.profiles(countryCodes: catalog.countryCodes, seed: seed)
+        let all = ComputerPlayerSeeder.profiles(countryCodes: catalog.countryCodes, seed: seed)
+        switch computerPlayerScope {
+        case .full: return all
+        case .homeCountry: return all.filter { $0.homeCountryCode == homeCountryCode }
+        case .none: return []
+        }
     }
 
     mutating func ensureComputerPlayers(world: inout MarketWorld, catalog: MarketCatalog) {
-        rest[StateKey.playerMarketActive] = .bool(true)
         guard !world.seeded else { return }
         world.seeded = true
         for profile in computerProfiles(catalog: catalog) {

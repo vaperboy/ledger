@@ -44,12 +44,21 @@ extension GameState {
             try? holdings.setDetail(contract.ref, d)
         }
         if r.owner != playerOwner { endLease(on: ref) }
+        setBuildingDetail(ref, BuildingDetail.main, nil)
         try? holdings.unassign(ref)
         refreshFlagship(ofBusiness: businessID)
     }
 
+    public mutating func ensureMainLocation(ofBusiness businessID: Int) {
+        let places = locationRecords(ofBusiness: businessID)
+        guard !places.isEmpty, !places.contains(where: { $0.detail[BuildingDetail.main]?.bool == true }) else { return }
+        guard let chosen = places.first(where: { $0.detail[BuildingDetail.builtKind] == nil }) ?? places.first else { return }
+        setBuildingDetail(chosen.ref, BuildingDetail.main, .bool(true))
+    }
+
     public mutating func refreshFlagship(ofBusiness businessID: Int) {
-        guard let ci = companyIndex(businessID), let first = locationRecords(ofBusiness: businessID).first else { return }
+        ensureMainLocation(ofBusiness: businessID)
+        guard let ci = companyIndex(businessID), let first = premisesRecord(ofBusiness: businessID) else { return }
         if let city = first.detail[BuildingDetail.city]?.string { companies[ci].cityID = city }
         if let country = first.detail[BuildingDetail.country]?.string { companies[ci].countryCode = country }
     }

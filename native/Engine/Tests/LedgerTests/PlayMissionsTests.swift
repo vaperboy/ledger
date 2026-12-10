@@ -7,7 +7,7 @@ import Finance
 
 final class PlayMissionsTests: XCTestCase {
     private func game(seed: Int = 77, ladder: Bool = true) throws -> (GameEngine, Int) {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: seed)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: seed)
         var id = 0
         e.update { s, data, ctx in
             Ledger.move(&s, 80_000_000, why: "Test funds")
@@ -101,7 +101,7 @@ final class PlayMissionsTests: XCTestCase {
     }
 
     func testNothingIsDrawnWithoutAnOpenCompany() throws {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 5)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: 5)
         e.update { s, d, c in PlayMissions.sync(&s, data: d, currency: c.homeCurrency(s), today: day0) }
         XCTAssertTrue(PlayMissions.entries(e.state, .day, today: day0).isEmpty)
     }

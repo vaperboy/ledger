@@ -8,7 +8,7 @@ import Businesses
 
 final class MarketplaceTests: XCTestCase {
     private func game(seed: Int = 7, trade: String = "usedcar", cash: Double = 400_000_000, open: Bool = true) throws -> (GameEngine, Int) {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: seed)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: seed)
         e.update { s, _, _ in Ledger.move(&s, 900_000_000, why: "Test funds"); s.rest["ldr"] = nil }
         guard case .success(let id) = e.startCompany(tradeID: trade, cityID: e.state.player.cityID) else { throw SetupFailure("no company") }
         _ = e.quickSetup(companyID: id)
@@ -236,7 +236,7 @@ final class MarketplaceTests: XCTestCase {
         let ratioMax = Double(env["LEDGER_RATIO"] ?? "0.98") ?? 0.98, pushes = Int(env["LEDGER_PUSH"] ?? "2") ?? 2
         var report = ""
         for seed in [11, 12, 13] {
-            var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: seed)
+            var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: seed)
             var id = 0, est = 0.0
             e.update { s, data, ctx in
                 Ledger.move(&s, 20_000_000_000, why: "Test funds")

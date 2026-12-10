@@ -11,7 +11,7 @@ final class PlaytestTests: XCTestCase {
     private func codes() throws -> [String] { try CountryBook.bundled().countries.map { $0.code } }
 
     private func fresh(_ code: String, seed: Int) throws -> GameEngine {
-        try GameEngine.newGame(countryCode: code, playerName: "T", seed: seed, story: .fresh, tradeID: "cafe", companyName: "Test Cafe")
+        try GameEngine.newTestGame(countryCode: code, playerName: "T", seed: seed, story: .fresh, tradeID: "cafe", companyName: "Test Cafe")
     }
 
     private func answerFirst(_ e: inout GameEngine) {

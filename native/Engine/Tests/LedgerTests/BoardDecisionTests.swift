@@ -6,7 +6,7 @@ import Simulation
 
 final class BoardDecisionTests: XCTestCase {
     private func makeBoards(seed: Int, count: Int) throws -> (engine: GameEngine, ids: [Int], keys: [String]) {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: seed)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: seed)
         e.update { s, _, _ in Ledger.move(&s, 300_000_000, why: "Test funds") }
         var ids: [Int] = [], keys: [String] = []
         for _ in 0..<count {

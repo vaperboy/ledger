@@ -28,7 +28,7 @@ final class InboxAndReportReadsTests: XCTestCase {
     }
 
     func testExpiryAndAnsweredOutcome() throws {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 3)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: 3)
         var id = 0
         e.update { s, _, _ in
             id = s.addMessage(kind: "ask", from: "X", title: "Offer", body: "", status: "open", options: [.option("Accept"), .option("Decline")],
@@ -44,7 +44,7 @@ final class InboxAndReportReadsTests: XCTestCase {
     }
 
     func testYachtDinnerQuoteMatchesWhatIsCharged() throws {
-        var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 5)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: 5)
         XCTAssertNil(e.yachtDinnerQuote())
         e.update { s, _, _ in Ledger.move(&s, 900_000_000, why: "Test funds") }
         guard let yacht = Luxury.categories.first(where: { $0.id == "yachts" })?.items.first else { return XCTFail("no yachts") }
