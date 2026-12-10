@@ -379,3 +379,4 @@ Whole project: about 130 to 190 working days of one agent. Several stages can ru
 - Every bottom sheet closes with its X, a swipe down or a tap outside.
 - The round middle button is Home on inner screens and Next day only on Home. Tabs slide in the direction of the tab order. Group rows show an arrow.
 - Next day: a 2-second full-screen city film (one per season, made with OpenArt) while the day runs, then a one-screen day report with one line per business.
+- Sales match real life: products and services sell in whole units (only goods sold by measure, like litres or kilos, can be fractional), and money earned always equals units sold times the price charged. Product lists show units sold and money earned for the same period.
