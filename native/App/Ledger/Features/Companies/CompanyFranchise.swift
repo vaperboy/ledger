@@ -499,7 +499,7 @@ struct FranchisingBody: View {
     private func sellMaster() {
         guard let list = GroupEntities.cached(store), let entity = GroupEntities.find(list, companyID: companyID) else { return }
         MBHaptics.play(.tick)
-        store.push(.entity(entity.id, .money))
+        store.push(.entity(entity.id, .owners))
     }
 }
 
