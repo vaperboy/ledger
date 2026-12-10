@@ -97,6 +97,7 @@ final class GameStore {
     var isDayTurning = false
     var recap: RecapSummary?
     var dayReport: DayReportSummary?
+    var dayCover: DayCover?
     var awayReport: WelcomeBackSummary?
     var decisionQueue: [DecisionPopupItem] = []
     @ObservationIgnored var decisionsBefore: Set<Int> = []

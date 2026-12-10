@@ -177,7 +177,7 @@ struct GroupStructureTab: View {
         let target: GroupEntity? = item.entityID.flatMap { (id: String) -> GroupEntity? in list.first(where: { (g: GroupEntity) -> Bool in g.id == id }) }
         return HStack(spacing: 0) {
             Button { MBHaptics.play(.tick); perform(n, own: item.own, target: target) } label: {
-                MBRow(title: n.name, subtitle: n.roleLabel,
+                MBRow(title: n.name, subtitle: n.roleLabel, chevron: !sum.hasKids.contains(n.id),
                       leading: { MBCrestWell(art: item.crest, size: .s44, label: n.name) },
                       trailing: {
                           VStack(alignment: .trailing, spacing: MB.Space.xs) {

@@ -246,48 +246,28 @@ class LoopTourCase: XCTestCase {
         guard answerDecision(label) else { return nil }
         let nextDay: XCUIElement = app.buttons["next-day"]
         guard waitFor("\(label): Next day is ready", within: LoopBudget.comprehension, { nextDay.exists && nextDay.isEnabled }) != nil else { return nil }
-        let card: XCUIElement = element("day-result")
-        let today: XCUIElement = element("day-today")
-        let before: String? = today.exists ? customersFigure(today) : nil
-        let begin: Date = Date()
-        tapWithFeedback("\(label): Next day tap", tap: { nextDay.tap() }, feedback: { !nextDay.isEnabled || card.exists })
-        guard let shown = waitFor("\(label): live result", within: LoopBudget.result, since: begin, { card.exists }) else { return nil }
-        let first: String = customersFigure(card) ?? ""
-        record(resultLooksAlive(card), "\(label): customers and cash tick live", "the result card changes between frames")
-        let effectLine: XCUIElement = element("day-effect")
-        guard waitFor("\(label): the move's effect is named", within: LoopBudget.result, since: begin, { effectLine.exists }) != nil else { return nil }
-        let effect: String = effectLine.label
-        record(!effect.isEmpty && !effect.localizedCaseInsensitiveContains("nothing"), "\(label): effect line says something", effect)
-        record(!answeredMove.isEmpty && effect.localizedCaseInsensitiveContains(answeredMove), "\(label): the result names the move", "move '\(answeredMove)', result '\(effect)'")
-        let baseHeight: CGFloat = card.frame.height
-        var dropAt: TimeInterval?
-        let closed: TimeInterval? = waitFor("\(label): result closes", within: LoopBudget.resultGone, since: begin, report: false) {
-            if dropAt == nil, dropRevealed(card: card, baseHeight: baseHeight) { dropAt = seconds(since: begin) }
-            if element("day-event-skip").exists { app.buttons["day-event-skip"].tap() }
-            return !card.exists
-        }
-        guard let closed else {
-            record(false, "\(label): result closes", "still up after \(text(LoopBudget.resultGone))")
-            return nil
-        }
+        let cover: XCUIElement = element("next-day-cover")
         let report: XCUIElement = element("day-report")
-        if waitFor("\(label): the day report opens", within: LoopBudget.result, report: false, { report.exists }) != nil {
-            shot("\(label)-report")
-            app.buttons["report-continue"].tap()
-            let gone: Bool = waitFor("\(label): the day report closes", within: LoopBudget.result, report: false) { !report.exists } != nil
-            record(gone, "\(label): the day report closes back to Home", gone ? "" : "day-report still up")
-        } else {
-            note("\(label): no day report")
-        }
-        let after: String = customersFigure(today) ?? ""
-        record(today.exists && after.contains(where: { $0.isNumber }), "\(label): the day's result stays on Home", today.exists ? after : "no day-today card")
-        let flashed: Bool = first.hasPrefix("0") && !(before?.hasPrefix("0") ?? false) && !after.hasPrefix("0")
-        record(!flashed, "\(label): the result never flashes zero figures", "before '\(before ?? "none")', first '\(first)', after '\(after)'")
-        let played: TimeInterval = closed - shown
-        record(played >= LoopBudget.resultShortest && played <= LoopBudget.resultLongest, "\(label): result plays about 3 seconds", text(played))
-        if let dropAt { record(dropAt <= LoopBudget.drop, "\(label): drop reveal", "\(text(dropAt)) after the tap") } else { note("\(label): no drop") }
-        note("\(label): \(effect)")
+        let begin: Date = Date()
+        tapWithFeedback("\(label): Next day tap", tap: { nextDay.tap() }, feedback: { !nextDay.isEnabled || cover.exists || report.exists })
+        guard waitFor("\(label): the cover appears at once", within: LoopBudget.comprehension, since: begin, { cover.exists || report.exists }) != nil else { return nil }
+        shot("\(label)-cover")
+        guard waitFor("\(label): the day report opens", within: LoopBudget.result, since: begin, { report.exists }) != nil else { return nil }
+        let opened: TimeInterval = seconds(since: begin)
+        record(opened >= DayCoverBudget.shortest && opened <= DayCoverBudget.longest, "\(label): the cover stays about 2 seconds", text(opened))
+        shot("\(label)-report")
+        record(element("day-report-total").exists && element("day-report-balance").exists, "\(label): the report shows the day total and the account balance", "missing total or balance")
+        let headline: String = element("day-report-headline").exists ? element("day-report-headline").label : ""
+        app.buttons["report-continue"].tap()
+        let gone: Bool = waitFor("\(label): the day report closes", within: LoopBudget.result, report: false) { !report.exists } != nil
+        record(gone, "\(label): the day report closes back to Home", gone ? "" : "day-report still up")
+        note("\(label): \(headline)")
         shot("\(label)-after")
-        return LoopDay(number: number, effect: effect, dropSeen: dropAt != nil)
+        return LoopDay(number: number, effect: headline, dropSeen: false)
     }
+}
+
+enum DayCoverBudget {
+    static let shortest: TimeInterval = 1.5
+    static let longest: TimeInterval = 6
 }

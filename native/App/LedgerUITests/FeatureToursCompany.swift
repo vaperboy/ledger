@@ -35,6 +35,27 @@ extension FeatureToursTests {
                 guard bringIn({ (h: Hit) -> Bool in h.id == "business-results-week" }, wait: 4, search: true) != nil else { return .fail("no business-results-week row on Results") }
                 return .pass()
             }
+            if label == "Cafe" {
+                step("sheets: the manager sheet closes with the X") {
+                    guard opened else { return .skip("company not opened") }
+                    guard tapID("company-tab-team") else { return .fail("no company-tab-team button") }
+                    guard tapID("mgmt-row-m", wait: 3, search: true) else { return .skip("no manager row") }
+                    guard has("popup-card", wait: 4) else { return .fail("the manager sheet did not open") }
+                    guard tapID("popup-close", wait: 2) else { return .fail("no X on the manager sheet") }
+                    return waitPopupGone(3) ? .pass() : .fail("the manager sheet stays open after the X")
+                }
+                step("sheets: Your prices closes with a swipe down") {
+                    guard opened else { return .skip("company not opened") }
+                    guard tapID("company-tab-manage") else { return .fail("no company-tab-manage button") }
+                    guard tapID("manage-prices", wait: 3, search: true) else { return .skip("no prices card") }
+                    guard let card = hit("popup-card", wait: 4) else { return .fail("the prices sheet did not open") }
+                    let from: XCUICoordinate = screenPoint(card.frame.midX, card.frame.minY + 30)
+                    let to: XCUICoordinate = screenPoint(card.frame.midX, min(win().maxY - 2, card.frame.minY + 520))
+                    from.press(forDuration: 0.05, thenDragTo: to, withVelocity: .fast, thenHoldForDuration: 0)
+                    if waitPopupGone(3) { return .pass() }
+                    return .fail("the prices sheet stays open after a swipe down")
+                }
+            }
             step("company \(label): one Back returns to Home from any section") {
                 guard opened else { return .skip("company not opened") }
                 _ = tapID("company-tab-sales")

@@ -34,8 +34,17 @@ extension View {
     func mbTabLive() -> some View { modifier(MBTabLiveModifier()) }
 }
 
+enum MBTabOrder {
+    static let barOrder: [AppTab] = [.build, .group, .company, .projects, .phone, .custom]
+
+    static func index(_ tab: AppTab) -> Int { barOrder.firstIndex(of: tab) ?? 0 }
+
+    static func shift(of tab: AppTab, current: AppTab) -> CGFloat { CGFloat(index(tab) - index(current)) }
+}
+
 struct MBTabHost<Content: View>: View {
     @Environment(GameStore.self) var store
+    @Environment(\.ledgerReduceMotion) private var reduceMotion
     @State private var visited: Set<AppTab> = []
 
     let content: (AppTab) -> Content
@@ -48,11 +57,15 @@ struct MBTabHost<Content: View>: View {
         ZStack {
             ForEach(AppTab.allCases.filter { visited.contains($0) || $0 == store.tab }) { (tab: AppTab) in
                 let active = tab == store.tab
+                let shift: CGFloat = MBTabOrder.shift(of: tab, current: store.tab)
                 content(tab)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .opacity(active ? 1 : 0)
-                    .animation(active ? MBMotion.fade : nil, value: active)
-                    .visualEffect { (view, proxy) in view.offset(x: active ? 0 : -proxy.size.width * 2) }
+                    .animation(MBMotion.resolved(.tabContent), value: active)
+                    .visualEffect { (view, proxy) in
+                        view.offset(x: reduceMotion ? (active ? 0 : -proxy.size.width * 2) : shift * proxy.size.width)
+                    }
+                    .animation(reduceMotion ? nil : MBMotion.resolved(.tabContent), value: store.tab)
                     .environment(\.mbTabActive, active)
                     .mbTabLive()
                     .transformPreference(CoachAnchorKey.self) { (value: inout [CoachStop: Anchor<CGRect>]) in
