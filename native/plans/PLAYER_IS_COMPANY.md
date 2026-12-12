@@ -415,3 +415,8 @@ Customization
 - Wardrobe look: big live preview on top, item grid below, tap to try, one Use button; locked items show price and Buy right there.
 - Cabinet moves to Profile as a trophy shelf that other players can see.
 - Backgrounds: when one is used, cards turn solid dark and the picture dims automatically so text reads on every screen.
+- Backgrounds show on every screen, dimmed, with solid cards.
+- Profile, top to bottom: player card, key numbers, trophy shelf (the old Cabinet), then short links (Wardrobe, Settings).
+- Store: one scrolling front page with a big featured banner, then rows (Featured, Daily deals, Bundles, Gold, Boxes, Pass). Selling features: daily deals with a countdown, bundles and a one-time starter pack, Best value and Most popular tags with bonus gold on gold packs, limited-time season items with days left. Deals, bundles and limited items are paid with gold only; real money buys gold packs as today (no new Apple products).
+- Store animations: items shine and gently move, a short celebration on purchase then Use now (opens the Wardrobe), gold counter counts up or down; box openings unchanged.
+- Offers outside the Store: a small offer card on Home and a Buy button on locked Wardrobe items; no pop-ups.
