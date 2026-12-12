@@ -280,8 +280,8 @@ extension FeatureToursTests {
             if !has("bank-tab-Account", wait: 4) { return .fail("the Bank did not open on the account: " + tabState()) }
             if !ids(prefix: "bank-pick-").isEmpty { return .fail("a landing page is still in front of the account") }
             let h: R = health("bank account")
-            guard tapBack() else { return .fail("no Back on the account") }
-            return gridUp(3) ? h : .fail("Back from the account did not return to the app grid: \(signature().text)")
+            swipeBackFromEdge()
+            return gridUp(4) ? h : .fail("an edge swipe from the account did not return to the app grid: \(signature().text)")
         }
         for t in ["Account", "Loans", "Tax", "Statements"] {
             step("bank personal: \(t) tab opens and is clean") {

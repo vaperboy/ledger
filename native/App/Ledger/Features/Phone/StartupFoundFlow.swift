@@ -233,7 +233,7 @@ struct FoundStartupSheet: View {
 
     @ViewBuilder private func summary(_ e: GameEngine, _ q: CrowdStartups.FoundQuote, _ cur: Currency) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
-            MBRow(title: "Seed money, into the company", trailing: { MBMoney(amount: q.founderPutIn, currency: cur, role: .rowFigure) })
+            MBRow(title: "Seed money", trailing: { MBMoney(amount: q.founderPutIn, currency: cur, role: .rowFigure) })
             MBRow(title: "Entry cost (not refunded)", trailing: { MBMoney(amount: q.entryCost, currency: cur, role: .rowFigure) })
             MBRow(title: "Registration", trailing: { MBMoney(amount: q.registration, currency: cur, role: .rowFigure) })
             Text("Leaves your cash now").mbText(.caption, color: MB.inkSoft)

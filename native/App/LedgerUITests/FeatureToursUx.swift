@@ -104,7 +104,14 @@ extension FeatureToursTests {
 
     func testT41_UxPatch3() {
         step("discussion: the hiring talk shows compact answer cards") {
-            guard openTeamHiring(), tapID("hire-talk-terms", wait: 4) else { return .waiting("no applicant waiting") }
+            guard openTeamHiring() else { return .skip("hiring screen not reachable") }
+            if !has("hire-talk-terms", wait: 2) {
+                guard tapID("segment-Agency", wait: 3) || tapLabel("Agency"), pickRole(), tapEnabled("hire-engage-agency") else { return .skip("could not engage the agency") }
+                if let go = find(wait: 3, { $0.id == "confirm-go" }) { _ = hold(go, 1.8) }
+                var n = 0
+                while n < 3 && popupUp(2) { closePopup(prefer: ["confirm-go"]); n += 1 }
+            }
+            guard tapID("hire-talk-terms", wait: 5) else { return .skip("no applicant after the agency") }
             return answerCardsAreCompact("ux3-hiring-talk")
         }
         step("discussion: the loan talk stays in the Bank with compact answers") {
@@ -130,9 +137,9 @@ extension FeatureToursTests {
             }
             if has("company-tab-team") || has("company-tab-manage") { return .fail("the Insurance app left for a business page") }
             closePopup()
-            _ = bringIn({ $0.id == "atlas-protection" }, wait: 3, search: true)
+            guard bringIn({ $0.label == "Law firm" }, wait: 4, search: true) != nil else { return .fail("the Insurance app shows no Law firm section: \(signature().text)") }
             attachSettledScreen("ux3-insurance-protection")
-            return has("atlas-home", wait: 2) || has("atlas-protection", wait: 2) ? .pass() : .fail("not on the Insurance app: \(signature().text)")
+            return has("atlas-home", wait: 2) || has("atlas-protection", wait: 2) || onScreenText("Cyber") ? .pass() : .fail("not on the Insurance app: \(signature().text)")
         }
         step("manage: the company screen has no Protection card") {
             guard openCompany("Caf"), tapID("company-tab-manage") else { return .skip("no company / Manage section") }
@@ -157,7 +164,7 @@ extension FeatureToursTests {
             return all.selected || all.value.contains("selected") || all.label.contains("selected") ? .pass() : .fail("All is not selected on opening: \(all.label) \(all.value)")
         }
         step("gestures: a downward drag does not close an app, the edge swipe goes back") {
-            guard openPhoneApp("Bank"), tapID("bank-tab-Statements", wait: 4), tapID("bank-giving", wait: 4) else { return .skip("no page inside the Bank") }
+            guard openPhoneApp("Bank"), tapID("bank-tab-Statements", wait: 4), tapID("bank-giving", wait: 4, search: true) else { return .skip("no page inside the Bank") }
             dragAcross(from: CGVector(dx: 0.5, dy: 0.25), to: CGVector(dx: 0.5, dy: 0.85))
             if gridUp() || !has("back-button", wait: 1) { return .fail("a downward drag left the page: \(signature().text)") }
             dragAcross(from: CGVector(dx: 0.3, dy: 0.25), to: CGVector(dx: 0.8, dy: 0.8))

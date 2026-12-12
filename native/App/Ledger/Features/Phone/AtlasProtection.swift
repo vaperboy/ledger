@@ -18,6 +18,7 @@ struct AtlasProtection: View {
                 providers(o, .law, "Law firm", cur, empty: "No law firm on retainer. Legal matters are handled at full cost.")
                 AtlasCyberCard(engine: e, company: co)
             }
+            .accessibilityElement(children: .contain)
             .accessibilityIdentifier("atlas-protection")
             .mbConfirm($pending)
             .mbSheet(isPresented: sheetOpen, title: choosing == .law ? "Law firm" : "Insurer") {

@@ -332,7 +332,7 @@ final class FeatureToursTests: FeatureTourCase {
         for name in ["Inbox", "Settings"] { phoneAppSwipe(name) }
         step("swipe back: pushed page inside an app (Bank account) returns one level") {
             guard openPhoneApp("Bank") else { return .skip("no Bank tile") }
-            guard has("bank-tab-Statements", wait: 4), tapID("bank-tab-Statements"), tapID("bank-giving", wait: 4) else { return .skip("no Giving page in the Bank") }
+            guard has("bank-tab-Statements", wait: 4), tapID("bank-tab-Statements"), tapID("bank-giving", wait: 4, search: true) else { return .skip("no Giving page in the Bank") }
             let inner: TourSig = signature()
             swipeBackFromEdge()
             let after: TourSig = signature()
@@ -354,7 +354,7 @@ final class FeatureToursTests: FeatureTourCase {
         }
         step("the phone Home button goes to the app grid from a page inside an app") {
             guard openPhoneApp("Bank") else { return .skip("no Bank tile") }
-            guard has("bank-tab-Account", wait: 4), tapID("bank-tab-Statements"), tapID("bank-giving", wait: 4) else { return .skip("no page inside the Bank") }
+            guard has("bank-tab-Account", wait: 4), tapID("bank-tab-Statements"), tapID("bank-giving", wait: 4, search: true) else { return .skip("no page inside the Bank") }
             guard tapID("phone-home-button", wait: 3) else { return .fail("no Home button on a page inside the Bank") }
             return gridUp(3) ? .pass() : .fail("the Home button did not show the app grid (\(signature().text))")
         }
