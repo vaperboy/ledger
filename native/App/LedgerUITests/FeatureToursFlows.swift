@@ -28,6 +28,41 @@ extension FeatureToursTests {
         return (seen, problems)
     }
 
+    func testT20a_NextDayCover() {
+        step("home: Next day shows the cover at once") {
+            guard goTab("Home") else { return .fail("no Home tab") }
+            guard tapID("next-day") else { return .fail("no next-day button") }
+            let first: XCTAttachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+            first.name = "cover-first"
+            first.lifetime = .keepAlways
+            add(first)
+            pause(0.6)
+            let attachment: XCTAttachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+            attachment.name = "cover-mid"
+            attachment.lifetime = .keepAlways
+            add(attachment)
+            guard has("next-day-cover", wait: 0.5) || has("day-report", wait: 0) else { return .fail("no cover after the tap") }
+            return .pass()
+        }
+        step("home: the one-screen day report opens with total and balance, a business line opens its detail") {
+            guard has("day-report", wait: 8) else { return .fail("no day report after the cover") }
+            guard has("day-report-total", wait: 2), has("day-report-balance", wait: 2) else { return .fail("no total or balance line") }
+            pause(1.5)
+            let attachment: XCTAttachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+            attachment.name = "report"
+            attachment.lifetime = .keepAlways
+            add(attachment)
+            guard tapPrefix("day-report-company-", wait: 2) else { return .fail("no business line to tap") }
+            guard has("day-report-detail", wait: 2) else { return .fail("the business line opened no detail") }
+            guard tapID("day-report-back") else { return .fail("no back button in the detail") }
+            return has("day-report-table", wait: 2) ? .pass() : .fail("back did not return to the report")
+        }
+        step("home: the report closes back to Home") {
+            guard tapID("report-continue", wait: 3) else { return .fail("no Back to Home button") }
+            return homeVisible(4) ? .pass() : .fail("Home is not back: \(signature().text)")
+        }
+    }
+
     func testT20_DayAndReports() {
         for day in 1...3 {
             step("home: Next day #\(day): report popups close and Home stays") {

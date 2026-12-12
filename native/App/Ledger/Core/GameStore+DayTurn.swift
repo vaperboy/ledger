@@ -67,6 +67,7 @@ extension GameStore {
         dayTurn.reset()
         dayTurn.set(.dusk)
         dayResult.begin()
+        if let e = engine { dayCover = DayCover.make(e) }
         events.hold()
         ambient?.dayTurnBegan()
         MBHaptics.play(.dayTurn)
@@ -109,10 +110,14 @@ extension GameStore {
             }
             await MBMotion.sleep(0.03)
         }
-        guard !Task.isCancelled, let payload = turnPayload else { return }
+        guard !Task.isCancelled, turnPayload != nil else { return }
         swapInDay()
         dayTurn.set(.posting)
-        await dayResult.play(DayResultBrief.make(payload.result), reduced: reduced)
+        if let cover = dayCover {
+            let hold: Double = reduced ? DayCoverTiming.reduced : DayCoverTiming.minimum
+            await MBMotion.sleep(max(0, hold - MBMotion.elapsed(Date(), since: cover.started)))
+        }
+        dayResult.skip()
         guard !Task.isCancelled else { return }
         dayTurn.set(.dawn)
         ambient?.dawn()
@@ -125,6 +130,7 @@ extension GameStore {
     func abandonDayTurn() {
         gameGeneration += 1
         if dayReport != nil { dayReport = nil; events.setCovered(false) }
+        dayCover = nil
         guard isAdvancing || isDayTurning || turnPayload != nil else { return }
         turnTask?.cancel()
         turnTask = nil
@@ -171,6 +177,7 @@ extension GameStore {
     }
 
     func finishDayTurn() {
+        dayCover = nil
         dayTurn.set(.idle)
         isAdvancing = false
         isDayTurning = false
