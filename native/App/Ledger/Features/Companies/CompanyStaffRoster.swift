@@ -126,7 +126,6 @@ struct TeamWall: View {
     @Environment(\.mbMotion) private var motion
     @Environment(\.dynamicTypeSize) private var type
     var summary: TeamWallSummary
-    var onManager: () -> Void
     @State private var shown: TeamWallSummary?
     @State private var leaving: Set<Int> = []
     @State private var arriving: Set<Int> = []
@@ -203,19 +202,6 @@ struct TeamWall: View {
     }
 
     @ViewBuilder private func wallBody(_ wall: TeamWallSummary, _ currency: Currency) -> some View {
-        if let m = wall.manager {
-            Button(action: onManager) {
-                VStack(spacing: MB.Space.xs) {
-                    MBPortrait(face: m.face.map { MBArtKey.face($0) }, name: m.name, mood: nil, size: .l, label: "\(m.name), manager")
-                    Text(m.name).mbText(.name)
-                    Text("Manager").mbText(.caption)
-                    MBMoney(amount: m.monthlyWage, currency: currency, role: .smallFigure, kind: .cost)
-                }
-                .frame(maxWidth: .infinity)
-            }
-            .buttonStyle(MBPressStyle())
-            .rosterButton(label: "\(m.name), manager", value: currency.display(m.monthlyWage), id: "team-manager")
-        }
         if !wall.toCheck.isEmpty {
             Text("To check \u{00B7} \(wall.toCheck.count)").mbText(.caption, color: MB.caution)
             tiles(wall.toCheck, currency)
