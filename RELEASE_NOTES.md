@@ -29,3 +29,4 @@
 - Home no longer has a Recent list. Notification bubbles sit on the corner of their button.
 - The Marketplace has a new Trade section: goods, machines and vehicles, buildings, plots, businesses and your own listings, from computer players and other players.
 - Ventures: start a company of its own on the Invest Exchange tab, buy and sell shares at a fair price and vote on dividends. Invest, Exchange and Startups are open from level 1.
+- Ventures now start as a pitch: choose a pitch style, a goal and a deadline, pay for samples and marketing, and get backed by other players. At 80% of the goal you can turn it into a company you run and can sell; backers get shares. If the goal is missed, backers are refunded.

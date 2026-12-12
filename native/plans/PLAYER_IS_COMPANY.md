@@ -409,3 +409,9 @@ Customization
 
 ## Withdrawn by the owner (12 Dec, evening)
 - The readability, look and customization work above is stopped and its code thrown away. Nothing from those two sections is to be built unless the owner asks again.
+
+## Decided by the owner (12 Dec, evening): Wardrobe is the one place for customization
+- Wardrobe holds: You (avatar, outfit, hair), app background and bank card, Your businesses (name, colour, icon; replaces the Customise screen on each business), app settings (accent colour, sounds, haptics).
+- Wardrobe look: big live preview on top, item grid below, tap to try, one Use button; locked items show price and Buy right there.
+- Cabinet moves to Profile as a trophy shelf that other players can see.
+- Backgrounds: when one is used, cards turn solid dark and the picture dims automatically so text reads on every screen.
