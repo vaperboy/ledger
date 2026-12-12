@@ -380,6 +380,7 @@ $$;
 do $$
 declare a uuid := pg_temp.id('a'); b uuid := pg_temp.id('c'); c uuid := pg_temp.id('n'); l jsonb; d jsonb; r jsonb; lid uuid; did uuid;
 begin
+  update public.profiles set level = 25 where id in (a, b, c);
   perform pg_temp.as_user(a);
   l := public.market_list(pg_temp.mk_item('car', 'it-1', 'Old estate car'), 50000, 'NOK');
   lid := (l ->> 'id')::uuid;
@@ -577,6 +578,7 @@ begin
     perform public.register_push_token(repeat(k, 64), 'sandbox', array['board']);
   end loop;
 
+  update public.profiles set level = 25 where id = d;
   perform pg_temp.as_user(d);
   vid := (public.create_venture('own.9', 'Dale Works', 900000, 'USD') ->> 'id')::uuid;
   r := public.propose_venture_change(vid, 'policy', '{"policy":"low"}'::jsonb, true);
