@@ -111,9 +111,7 @@ struct TechProOwnedView: View {
                     Text("What you own").mbText(.cardTitle)
                     LazyVGrid(columns: [GridItem(.flexible(), spacing: MB.Space.gutter), GridItem(.flexible(), spacing: MB.Space.gutter)], spacing: MB.Space.gutter) {
                         ForEach(s.owned) { (c: TechOwnedCard) in
-                            TechOwnedTile(card: c) {
-                                store.openCompany(companyID, section: .operations, part: OpsPart.equipment.rawValue)
-                            }
+                            TechOwnedTile(card: c)
                         }
                     }
                 }
@@ -124,28 +122,23 @@ struct TechProOwnedView: View {
 
 struct TechOwnedTile: View {
     let card: TechOwnedCard
-    let action: () -> Void
 
     var body: some View {
-        Button(action: action) {
-            VStack(alignment: .leading, spacing: MB.Space.s) {
-                ArtImage(source: card.photo, size: CGSize(width: 56, height: 56), shape: .rounded(0.22)) {
-                    MBIconView(card.icon, size: 22, color: MB.brass).frame(width: 56, height: 56).mbWell()
-                }
-                Text(card.name).mbText(.name).lineLimit(2).multilineTextAlignment(.leading)
-                Text(card.units).mbText(.caption).lineLimit(2).multilineTextAlignment(.leading)
-                HStack {
-                    MBStatusPill(text: card.status.text, state: card.status.state)
-                    Spacer(minLength: 0)
-                    MBRingGauge(value: card.condition, label: "Condition", tone: card.condition >= 0.8 ? .gain : (card.condition >= 0.48 ? .brass : .loss), size: .s28)
-                }
+        VStack(alignment: .leading, spacing: MB.Space.s) {
+            ArtImage(source: card.photo, size: CGSize(width: 56, height: 56), shape: .rounded(0.22)) {
+                MBIconView(card.icon, size: 22, color: MB.brass).frame(width: 56, height: 56).mbWell()
             }
-            .padding(MB.Space.m)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .mbCard(lift: .flat)
-            .contentShape(Rectangle())
+            Text(card.name).mbText(.name).lineLimit(2).multilineTextAlignment(.leading)
+            Text(card.units).mbText(.caption).lineLimit(2).multilineTextAlignment(.leading)
+            HStack {
+                MBStatusPill(text: card.status.text, state: card.status.state)
+                Spacer(minLength: 0)
+                MBRingGauge(value: card.condition, label: "Condition", tone: card.condition >= 0.8 ? .gain : (card.condition >= 0.48 ? .brass : .loss), size: .s28)
+            }
         }
-        .buttonStyle(.plain)
+        .padding(MB.Space.m)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .mbCard(lift: .flat)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("tp-owned-\(card.id)")
     }

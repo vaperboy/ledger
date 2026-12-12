@@ -83,7 +83,7 @@ extension FeatureToursTests {
     }
 
     func testT36_PitchConvert() {
-        step("pitch page: with enough backing the founder turns the pitch into a company and opens it") {
+        step("pitch page: with enough backing the founder turns the pitch into a company and stays on the pitch") {
             if case .fail(let why) = openOwnPitch() { return .fail(why) }
             if !has("pitch-convert", wait: 1) {
                 guard tapID("pitch-back", wait: 3), tapText("The rest", wait: 3) else { return .skip("no way to back the rest: \(signature().text)") }
@@ -95,11 +95,8 @@ extension FeatureToursTests {
             _ = tapID("pitch-convert", wait: 2)
             pause(1.5)
             attachSettledScreen("pitch-converted")
-            guard has("pitch-open-company", wait: 4) else { return .fail("the converted pitch has no Open the company button: \(signature().text)") }
-            _ = tapID("pitch-open-company", wait: 2)
-            pause(1)
-            attachSettledScreen("pitch-company-opened")
-            return health("converted company", title: false)
+            if has("pitch-convert", wait: 1) { return .fail("the pitch is still waiting to be converted: \(signature().text)") }
+            return health("converted pitch", title: false)
         }
     }
 }

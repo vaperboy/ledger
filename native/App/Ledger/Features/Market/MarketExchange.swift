@@ -314,13 +314,7 @@ struct MarketExchangePage: View {
                 .mbCard(lift: .flat)
             }
             ForEach(s.listed) { (r: ExchangeRow) in
-                Button {
-                    MBHaptics.play(.tick)
-                    store.openCompany(Int(r.id.dropFirst(3)) ?? 0, section: .overview)
-                } label: {
-                    MBRow(title: r.name, subtitle: "\(r.mine.formatted()) shares \u{00B7} worth " + s.currency.short(r.value), chevron: true)
-                }
-                .buttonStyle(MBPressStyle())
+                MBRow(title: r.name, subtitle: "\(r.mine.formatted()) shares \u{00B7} worth " + s.currency.short(r.value))
             }
         }
     }

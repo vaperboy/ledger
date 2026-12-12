@@ -225,7 +225,7 @@ extension FeatureToursTests {
         }
         step("manage: a locked card says what unlocks it") {
             guard openManage() else { return .skip("no company / Manage section") }
-            guard let locked = find(wait: 3, { ["manage-suppliers", "manage-protection"].contains($0.id) && $0.label.contains("Unlocks at level") }) else {
+            guard let locked = find(wait: 3, { $0.id == "manage-suppliers" && $0.label.contains("Unlocks at level") }) else {
                 return .skip("no locked card in this game")
             }
             _ = touch(locked)

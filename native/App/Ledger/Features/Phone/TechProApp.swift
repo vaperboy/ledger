@@ -381,7 +381,7 @@ struct TechProApp: View {
                 }
             }
         } else {
-            MBEmptyState.nothingYet(title: "The store sells to your companies. Start one first.", actionTitle: "Start a company", action: { store.push(.newCompany) })
+            MBEmptyState.nothingYet(title: "The store sells to your companies. It opens once you run one.", action: nil)
         }
     }
 
