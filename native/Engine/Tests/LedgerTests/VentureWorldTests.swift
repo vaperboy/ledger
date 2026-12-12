@@ -33,39 +33,6 @@ final class VentureWorldTests: XCTestCase {
 
     private func computerCash(_ e: GameEngine) -> Double { e.state.marketWorld.computerCash["cp-NO-1"] ?? 0 }
 
-    func testFoundingPutsMoneyInTheVenturesOwnAccount() throws {
-        var e = try game()
-        let before = e.state.cash
-        let result = e.foundVenture(name: "Harbour Ventures", cash: 50_000)
-        XCTAssertTrue(result.isDone, result.words)
-        XCTAssertEqual(e.state.cash, before - 50_000, accuracy: 0.01)
-        let page = try XCTUnwrap(e.venturePage(try XCTUnwrap(e.ventureRows.first).id))
-        XCTAssertEqual(page.cash, 50_000, accuracy: 0.01)
-        XCTAssertEqual(page.pricePerShare, e.homeCurrency.rate, accuracy: 1e-9)
-        XCTAssertEqual(page.mineShares, Int((50_000 / e.homeCurrency.rate).rounded()))
-        XCTAssertEqual(page.minePercent, 100, accuracy: 1e-9)
-        XCTAssertTrue(page.youAreBoard)
-        XCTAssertEqual(page.owners.map(\.name), ["You"])
-    }
-
-    func testFoundingRefusesSmallAmountsEmptyNamesAndMoneyYouLack() throws {
-        var e = try game()
-        let cash = e.state.cash
-        XCTAssertFalse(e.foundVenture(name: "  ", cash: 50_000).isDone)
-        XCTAssertFalse(e.foundVenture(name: "Tiny", cash: 10).isDone)
-        XCTAssertFalse(e.foundVenture(name: "Big", cash: cash + 1).isDone)
-        XCTAssertTrue(e.ventureRows.isEmpty)
-        XCTAssertEqual(e.state.cash, cash, accuracy: 0.001)
-    }
-
-    func testTheStakeCountsInNetWorth() throws {
-        var e = try game()
-        let before = e.netWorth.total
-        e.foundVenture(name: "Harbour Ventures", cash: 200_000)
-        XCTAssertEqual(e.netWorth.total, before, accuracy: 1)
-        XCTAssertEqual(e.netWorth.exchange, 200_000, accuracy: 1)
-    }
-
     func testBuyingCostsSharesTimesPriceAndPaysTheSeller() throws {
         var e = try game()
         put(&e, holders: [(computer, 100_000)])
@@ -186,7 +153,7 @@ final class VentureWorldTests: XCTestCase {
         e.update { s, d, c in
             s.week += 1
             PlayerMarketWeek.run(&s, data: d)
-            VentureWorldWeek.run(&s, data: d, currency: c.homeCurrency(s))
+            VentureWorldWeek.run(&s, data: d, currency: c.homeCurrency(s), context: c)
         }
     }
 
@@ -206,14 +173,14 @@ final class VentureWorldTests: XCTestCase {
         advanceWeek(&e)
         let start = e.state.ventureWorld.ventures.map(\.cash)
         for _ in 0..<VentureWorldWeek.dividendEveryWeeks { advanceWeek(&e) }
-        let end = e.state.ventureWorld.ventures.map(\.cash)
+        let end = e.state.ventureWorld.ventures.prefix(start.count).map(\.cash)
         XCTAssertEqual(start.count, end.count)
         XCTAssertTrue(zip(start, end).contains { $0.1 < $0.0 }, "at least one computer venture paid a dividend")
     }
 
     func testVenturesSurviveASave() throws {
         var e = try game()
-        e.foundVenture(name: "Harbour Ventures", cash: 50_000)
+        put(&e, holders: [(e.state.playerOwner, 50_000)])
         let data = try JSONEncoder().encode(e.state)
         let back = try JSONDecoder().decode(GameState.self, from: data)
         XCTAssertEqual(back.ventureWorld, e.state.ventureWorld)

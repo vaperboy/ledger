@@ -61,8 +61,6 @@ public struct VenturePage: Equatable, Sendable {
 public extension GameEngine {
     static let ventureVotePercent = 50.0
 
-    var ventureLeastCash: Double { GameState.ventureLeastCash }
-
     var ventureRows: [VentureRow] {
         let me = state.playerOwner
         return state.ventureWorld.ventures.filter { $0.status != .closed }.map { venture in
@@ -113,11 +111,6 @@ public extension GameEngine {
         case .chooseDirector(let candidate): return "Make \(ventureOwnerName(candidate)) the director"
         case .windUp: return "Close the venture"
         }
-    }
-
-    @discardableResult
-    mutating func foundVenture(name: String, cash: Double) -> VentureActionResult {
-        ventureAction { s, currency, world, market in s.foundVenture(name: name, cash: cash, currency: currency, world: &world, market: &market) }
     }
 
     @discardableResult

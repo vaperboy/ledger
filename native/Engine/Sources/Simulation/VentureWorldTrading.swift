@@ -37,6 +37,8 @@ extension VentureError {
         case .notTheBoard: return "Only the board proposes a dividend."
         case .insufficientCash: return "The venture does not have that much money."
         case .unknownAsset, .unknownBusiness, .assetsNotAccountedFor: return "That is not part of the venture."
+        case .companyStillRun: return "Sell the company first."
+        case .noCompany: return "This venture runs no company."
         }
     }
 }
@@ -83,26 +85,6 @@ extension GameState {
         if !drop.isEmpty {
             venture.proposals.removeAll { drop.contains($0.id) }
             world.replace(venture)
-        }
-    }
-
-    mutating func foundVenture(name: String, cash: Double, currency: Currency, world: inout VentureWorld, market: inout MarketWorld) -> VentureActionResult {
-        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        let amount = VentureCents.rounded(cash)
-        guard !trimmed.isEmpty else { return .refused("Give the venture a name.") }
-        guard amount >= Self.ventureLeastCash else { return .refused("A venture needs at least \(currency.display(Self.ventureLeastCash)).") }
-        guard Payments.liquid(self) >= amount else { return .refused("You do not have \(currency.display(amount)) in your account.") }
-        let shares = max(1, Int((amount / currency.rate).rounded()))
-        let id = world.takeID()
-        let contribution = VentureContribution(owner: playerOwner, cash: amount)
-        switch VentureFounding.found(id: id, name: trimmed, homeCountry: homeCountryCode, week: week, contributions: [contribution], totalShares: shares) {
-        case .failure(let error):
-            world.nextID -= 1
-            return .refused(error.words(band: nil, currency: currency))
-        case .success(let outcome):
-            world.ventures.append(outcome.venture)
-            applyVentureOutcome(outcome, world: &world, market: &market)
-            return .done("\(trimmed) is open with \(currency.display(amount)) of your money in it.")
         }
     }
 
