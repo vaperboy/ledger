@@ -12,3 +12,10 @@ public struct Delivery: Equatable, Codable, Sendable {
     public var arrivesOnDay: Int
     public var unitCost: Double = 0
 }
+
+public extension Delivery {
+    init(buyer: OwnerRef, good: GoodID, quantity: Int, fromCountryCode: String, toCountryCode: String, unitCost: Double, arrivesOnDay: Int) {
+        self.init(listingID: 0, buyer: buyer, fromCountryCode: fromCountryCode, toCountryCode: toCountryCode, good: good, quantity: quantity, assets: [],
+                  shippingCost: 0, arrivesOnDay: arrivesOnDay, unitCost: unitCost)
+    }
+}
