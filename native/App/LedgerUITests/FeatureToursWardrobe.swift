@@ -20,8 +20,10 @@ extension FeatureToursTests {
             return health("profile")
         }
         step("profile: the shelf links to the trophies") {
-            guard openProfile(), bringIn({ (h: Hit) -> Bool in h.id == "profile-trophies-all" }, wait: 4, search: true) != nil else { return .skip("no Profile") }
-            return .pass(has("artifact-storage") ? "pieces on the shelf" : "empty shelf")
+            guard openProfile() else { return .skip("no Profile app") }
+            _ = bringIn({ (h: Hit) -> Bool in h.id == "profile-shelf" }, wait: 6, search: true)
+            guard tapID("profile-trophies-all", wait: 4, search: true) else { return .fail("no Trophies row on the shelf: \(signature().text)") }
+            return health("trophies")
         }
         step("wardrobe: opens with You, App, Businesses and Settings") {
             guard openProfile(), tapID("profile-customise", wait: 4, search: true) else { return .skip("no Wardrobe link") }
