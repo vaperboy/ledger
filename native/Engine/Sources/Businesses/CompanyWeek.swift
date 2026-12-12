@@ -158,6 +158,7 @@ public enum CompanyWeek {
         let goodsValue = cogs * (GoodsFlow.plan(co)?.share ?? 0)
         cogs -= goodsValue
         let goodsCost = GoodsFlow.consume(&s, companyIndex: i, valueNeeded: goodsValue, availability: availability, w)
+        s.companies[i].inventory = max(0, s.companies[i].inventory - goodsCost)
         let goodsFill = GoodsFlow.lastFill(s.companies[i])
         if goodsFill < 1 { units *= goodsFill; rev *= goodsFill; walkInRev *= goodsFill; cogs *= goodsFill; util *= goodsFill; ctx0Util *= goodsFill }
         let weekPremises = s.premises(of: co)

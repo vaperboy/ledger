@@ -47,7 +47,7 @@ public extension GameEngine {
         holdingBigPurchaseDuringGrace(refused: .notPossible) { engine in
             var r = EquipmentMarket.Result.notPossible
             engine.update { s, d, _ in
-                guard let co = s.company(companyID), let e = d.catalog[co.type]?.equipment.first(where: { $0.id == equipmentID }) else { return }
+                guard let co = s.company(companyID), let e = d.catalog[co.type]?.allEquipment.first(where: { $0.id == equipmentID }) else { return }
                 let price = CompanySetup.equipmentPrice(e, company: co, World(state: s, data: d)) * Double(quantity)
                 if s.cash < price { r = .notEnoughCash; return }
                 r = CompanySetup.buyEquipment(&s, companyID: companyID, equipmentID: equipmentID, quantity: Double(quantity), data: d) ? .ok : .notPossible

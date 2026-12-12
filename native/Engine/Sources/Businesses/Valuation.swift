@@ -97,7 +97,7 @@ public enum Valuation {
     public static func startGrant(_ s: GameState) -> Double { s.rest[StateKey.startingStory]?["grant"].double ?? 0 }
 
     static func isBuildAsset(_ record: HoldingRecord) -> Bool {
-        record.ref.kind == .plot || record.ref.kind == .stockLot || (record.ref.kind == .equipment && record.detail["pm"] != nil)
+        record.ref.kind == .plot || (record.ref.kind == .stockLot && (record.detail[MarketStockDetail.warehouse]?.double ?? 0) != 0) || (record.ref.kind == .equipment && record.detail["pm"] != nil)
     }
 
     public static func netWorth(_ s: GameState, trades: any TradeCatalogProviding, forGoals: Bool = false) -> NetWorth {

@@ -86,7 +86,7 @@ public enum OpeningChecklist {
         let stock = openingStockCost(co, bd, w)
         if stock > 0 {
             if s.cash < stock { return .needsStockCash(stock) }
-            _ = data.marketPurchasing?.buyOpeningGoods(&s, businessID: co.id, data: data)
+            s.companies[i].inventory += data.marketPurchasing?.buyOpeningGoods(&s, businessID: co.id, data: data) ?? 0
         }
         s.companies[i].status = .open
         s.companies[i].openedWeek = s.week

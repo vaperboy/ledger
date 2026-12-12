@@ -57,10 +57,10 @@ final class CreationBudgetTests: XCTestCase {
     }
 
     func testOpeningStockFollowsTheChosenShare() throws {
-        var e = try game(extra: 800_000_000)
-        let city = e.state.player.cityID
         var paid: [SetupChoices.Stock: Double] = [:]
         for choice in SetupChoices.Stock.allCases {
+            var e = try game(extra: 800_000_000)
+            let city = e.state.player.cityID
             guard case .success(let out) = e.startCompanyChoosingPremises(tradeID: "grocery", cityID: city, size: 1, name: nil, pick: nil, choices: SetupChoices(stock: choice)) else { return XCTFail("start") }
             let id = out.companyID
             e.update { s, d, _ in

@@ -16,7 +16,7 @@ extension GameState {
         }
         let parts = (record.detail[MarketHoldingDetail.model]?.string ?? "").split(separator: ".", maxSplits: 2).map(String.init)
         guard parts.count == 3, parts[0] == "eq", parts[1] == company.type,
-              let spec = data.catalog[company.type]?.equipment.first(where: { $0.id == parts[2] }) else { return .unknownModel }
+              let spec = data.catalog[company.type]?.allEquipment.first(where: { $0.id == parts[2] }) else { return .unknownModel }
         var detail = record.detail
         detail[MachineDetail.line] = .string(spec.id)
         detail[MachineDetail.unit] = .number(Double(ref.id))

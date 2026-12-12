@@ -15,7 +15,7 @@ final class SetupAffordabilityTests: XCTestCase {
         XCTAssertGreaterThan(est.requiredEquipment + est.requiredVehicles, 0)
         XCTAssertEqual(est.minimumToOpen, est.documents + est.premisesLeast + est.property + est.wait + est.registration + est.shareCapital + est.abroad + est.requiredEquipmentUpfront + est.requiredVehicles, accuracy: 0.01)
         XCTAssertGreaterThan(est.minimumToOpen, est.documents)
-        XCTAssertLessThan(est.requiredEquipmentUpfront, est.requiredEquipment)
+        XCTAssertEqual(est.requiredEquipmentUpfront, est.requiredEquipment, accuracy: 0.01, "machines are paid in full at the market")
         let cafe = try XCTUnwrap(CompanySetup.estimate(tradeID: "cafe", cityID: e.state.player.cityID, size: 1, state: rich, data: e.data))
         XCTAssertGreaterThan(cafe.premises, 0)
         XCTAssertLessThanOrEqual(cafe.premisesLeast, cafe.premises)

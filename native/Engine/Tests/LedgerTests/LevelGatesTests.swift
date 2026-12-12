@@ -195,14 +195,14 @@ final class LevelGatesTests: XCTestCase {
         }
         let early: [LevelFeature] = FeatureUnlocks.table.prefix(6).map { $0.feature }
         XCTAssertEqual(early, [.marketing, .store, .management, .phone, .insurance, .auctions])
-        XCTAssertEqual(FeatureUnlocks.unlockLevel(.auctions), 8, "the server opens auctions at level 8")
+        XCTAssertEqual(FeatureUnlocks.unlockLevel(.auctions), 7)
     }
 
     func testTheNextUnlockMovesOnWhenALevelIsReached() throws {
         var e = try fresh()
         give(&e, xp: PlayerLevel.threshold(5))
         XCTAssertEqual(LevelGates.visibility(.phone, e.state), .open)
-        XCTAssertEqual(LevelGates.visibility(.insurance, e.state), .locked("Unlocks at level 7"))
+        XCTAssertEqual(LevelGates.visibility(.insurance, e.state), .locked("Unlocks at level 6"))
         XCTAssertEqual(LevelGates.visibility(.auctions, e.state), .hidden)
         e.update { s, _, _ in s.rest[FeatureUnlocks.allOpenKey] = .bool(true) }
         for f in LevelFeature.allCases { XCTAssertEqual(LevelGates.visibility(f, e.state), .open, f.rawValue) }

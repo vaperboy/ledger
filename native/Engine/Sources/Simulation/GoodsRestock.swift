@@ -23,7 +23,9 @@ enum GoodsRestock {
             let held = s.marketStockQuantity(of: s.playerOwner, good: good, countryCode: code) + Double(incoming[good] ?? 0)
             let missing = Int((targets[good, default: 0] - held).rounded(.up))
             guard missing > 0, budget > 0 else { continue }
-            budget -= s.buyGoodsOnMarket(good: good, quantity: missing, countryCode: code, budget: budget, arriveToday: false, world: &world, catalog: catalog)
+            let paid = s.buyGoodsOnMarket(good: good, quantity: missing, countryCode: code, budget: budget, arriveToday: false, world: &world, catalog: catalog)
+            budget -= paid
+            s.companies[i].inventory += paid
         }
         s.marketWorld = world
     }

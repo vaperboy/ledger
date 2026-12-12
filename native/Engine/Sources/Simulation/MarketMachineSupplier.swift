@@ -16,7 +16,7 @@ struct MarketMachineSupplier: MarketPurchasing {
 extension GameState {
     mutating func buyMachinesOnMarket(businessID: Int, equipmentID: String, quantity: Int, data: GameData) -> Int {
         guard quantity > 0, let company = company(businessID), let trade = data.catalog[company.type],
-              let spec = trade.equipment.first(where: { $0.id == equipmentID }) else { return 0 }
+              let spec = trade.allEquipment.first(where: { $0.id == equipmentID }) else { return 0 }
         let key = spec.vehicleModels?.first.map { ModelKey.vehicle(modelID: $0) } ?? ModelKey.equipment(trade: trade.id, equipmentID: spec.id)
         let catalog = MarketCatalog(state: self, data: data)
         guard let base = catalog.modelBase(key, countryCode: company.countryCode) else { return 0 }

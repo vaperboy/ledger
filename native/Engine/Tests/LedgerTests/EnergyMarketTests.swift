@@ -81,7 +81,8 @@ final class EnergyMarketTests: XCTestCase {
             let co = try XCTUnwrap(e.state.company(id))
             return co.activity.total["oth", default: 0]
         }
-        let cheap = try powerSpend(0.8), dear = try powerSpend(1.5)
+        let withoutPower = try powerSpend(0)
+        let cheap = try powerSpend(0.8) - withoutPower, dear = try powerSpend(1.5) - withoutPower
         XCTAssertGreaterThan(cheap, 0)
         XCTAssertGreaterThan(dear, cheap * 1.4)
     }
