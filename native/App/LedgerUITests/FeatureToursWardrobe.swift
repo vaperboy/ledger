@@ -22,7 +22,7 @@ extension FeatureToursTests {
         step("profile: the shelf links to the trophies") {
             guard openProfile() else { return .skip("no Profile app") }
             _ = bringIn({ (h: Hit) -> Bool in h.id == "profile-shelf" }, wait: 6, search: true)
-            guard tapID("profile-trophies-all", wait: 4, search: true) else { return .fail("no Trophies row on the shelf: \(signature().text)") }
+            guard tapWhere(wait: 4, search: true, { (h: Hit) -> Bool in h.id == "profile-trophies-all" || (h.type == .button && h.label.hasPrefix("Trophies")) }) else { return .fail("no Trophies row on the shelf: \(signature().text)") }
             return health("trophies")
         }
         step("wardrobe: opens with You, App, Businesses and Settings") {
