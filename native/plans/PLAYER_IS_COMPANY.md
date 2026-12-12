@@ -406,3 +406,6 @@ Customization
 - Overall look: clean Apple-style, feels like Revolut: plain backgrounds, clear type, system-like lists, art only as accents. Replaces "picture blurred behind cards". Done through the shared design layer, not by rebuilding screens.
 - Customization is three things: app settings like other apps (appearance, accent, sounds, haptics); a cosmetics shop like modern games (browse, preview, buy, use); branding for businesses (name, colour, icon).
 - Purchases: wants a modern store (featured, bundles, daily offers, clear prices), direct real-money buys of looks, and a pass or subscription. New real-money products need the owner in App Store Connect; only existing products are used until then.
+
+## Withdrawn by the owner (12 Dec, evening)
+- The readability, look and customization work above is stopped and its code thrown away. Nothing from those two sections is to be built unless the owner asks again.
