@@ -8,17 +8,15 @@ struct TradeMineView: View {
     @Environment(GameStore.self) private var store
     @State private var refusals: [Int: String] = [:]
 
-    var body: some View {
+    @ViewBuilder var body: some View {
         let summary = store.summary("trade.mine") { TradeMineSummary.make($0) }
-        MBScroll {
-            Button("List something for sale") { listSomething() }
-                .buttonStyle(MBPrimaryButtonStyle(size: .regular))
-                .accessibilityIdentifier("trade-new-listing")
-            if let summary {
-                listings(summary.listings)
-                if !summary.deliveries.isEmpty { deliveries(summary.deliveries) }
-                if !summary.leases.isEmpty { leases(summary.leases) }
-            }
+        Button("List something for sale") { listSomething() }
+            .buttonStyle(MBPrimaryButtonStyle(size: .regular))
+            .accessibilityIdentifier("trade-new-listing")
+        if let summary {
+            listings(summary.listings)
+            if !summary.deliveries.isEmpty { deliveries(summary.deliveries) }
+            if !summary.leases.isEmpty { leases(summary.leases) }
         }
     }
 

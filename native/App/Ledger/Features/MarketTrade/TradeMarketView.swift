@@ -13,7 +13,7 @@ struct TradeMarketView: View {
     private var countryCode: String { chosenCountry ?? store.engine?.marketHomeCountryCode ?? "" }
 
     var body: some View {
-        VStack(spacing: MB.Space.l) {
+        MBScroll {
             controls
             page
         }
@@ -51,13 +51,12 @@ struct TradeMarketView: View {
                             label: "Buildings", identifier: { (m: TradeBuildingMode) -> String in "trade-buildings-" + (m == .sale ? "sale" : "rent") })
             }
         }
-        .padding(.horizontal, MB.Space.page)
     }
 
     @ViewBuilder private var page: some View {
         switch tab {
         case .goods: browse(kind: .goods, empty: "No one here has goods for sale right now.")
-        case .machines: browse(kind: .equipmentOrVehicle, empty: "No machines or vehicles are for sale here right now.") { TradeMachinesSection(sell: { (ref: AssetRef) in sheet = .sell(.machine(ref)) }) }
+        case .machines: browse(kind: .equipmentOrVehicle, empty: "No machines or vehicles are for sale here right now.")
         case .buildings: browse(kind: buildingMode.kind, empty: buildingMode == .sale ? "No buildings are for sale here right now." : "No buildings are for rent here right now.")
         case .plots: browse(kind: .plot, empty: "No plots are for sale here right now.")
         case .businesses: browse(kind: .wholeBusiness, empty: "No businesses are for sale here right now.")
@@ -65,25 +64,21 @@ struct TradeMarketView: View {
         }
     }
 
-    private func browse(kind: ListingKind, empty: String) -> some View { browse(kind: kind, empty: empty) { EmptyView() } }
-
-    private func browse<Extra: View>(kind: ListingKind, empty: String, @ViewBuilder extra: () -> Extra) -> some View {
+    @ViewBuilder private func browse(kind: ListingKind, empty: String) -> some View {
         let code: String = countryCode
         let summary = store.summary("trade.browse.\(kind.rawValue).\(code)") { TradeBrowseSummary.make($0, kind: kind, countryCode: code) }
-        return MBScroll {
-            extra()
-            if let summary {
-                countryBar(summary)
-                if summary.rows.isEmpty {
-                    MBEmptyState.nothingFound(title: empty + " Try another country.", actionTitle: "Choose a country", action: { sheet = .country })
-                } else {
-                    ForEach(summary.rows) { (row: MarketListingRow) in
-                        TradeListingCard(row: row) { sheet = .buy(row.id) }
-                    }
-                }
+        if tab == .machines { TradeMachinesSection(sell: { (ref: AssetRef) in sheet = .sell(.machine(ref)) }) }
+        if let summary {
+            countryBar(summary)
+            if summary.rows.isEmpty {
+                MBEmptyState.nothingFound(title: empty + " Try another country.", actionTitle: "Choose a country", action: { sheet = .country })
             } else {
-                MBSkeletonCard(kind: .wide)
+                ForEach(summary.rows) { (row: MarketListingRow) in
+                    TradeListingCard(row: row) { sheet = .buy(row.id) }
+                }
             }
+        } else {
+            MBSkeletonCard(kind: .wide)
         }
     }
 
