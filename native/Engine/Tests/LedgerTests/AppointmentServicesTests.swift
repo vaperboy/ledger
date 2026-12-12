@@ -2,7 +2,7 @@ import XCTest
 import GameCore
 import Countries
 import Finance
-import Businesses
+@testable import Businesses
 import Simulation
 
 private extension GameEngine {
@@ -17,14 +17,18 @@ final class AppointmentServicesTests: XCTestCase {
         e.update { s, _, _ in Ledger.move(&s, 60_000_000, why: "Test funds") }
         guard case .success(let id) = e.startCompany(tradeID: trade, cityID: e.state.player.cityID) else { throw SetupFailure("could not start \(trade)") }
         if setup { e.update { s, d, _ in _ = CompanySetup.quickSetup(&s, companyID: id, data: d) } }
+        e.update { s, d, _ in
+            if let i = s.companyIndex(id), let bd = d.catalog[s.companies[i].type] { SalesItems.offerEverything(&s, companyIndex: i, bd) }
+        }
         for _ in 0..<weeks { e.w6week() }
         return (e, id)
     }
 
     func traded(_ e: inout GameEngine, _ id: Int, units: Double) {
-        e.update { s, _, _ in
-            guard let i = s.companyIndex(id) else { return }
+        e.update { s, d, _ in
+            guard let i = s.companyIndex(id), let bd = d.catalog[s.companies[i].type] else { return }
             s.companies[i].set("lastW", .object(["units": .number(units), "rev": .number(0), "cogs": .number(0), "D": .number(units), "cap": .number(units * 2), "util": .number(0.5)]))
+            SalesItems.recordWeek(&s, companyIndex: i, bd, units: units, World(state: s, data: d))
         }
     }
 
@@ -127,6 +131,7 @@ final class AppointmentServicesTests: XCTestCase {
 
     func testFactsForAServiceARecurringPlanAndAContract() throws {
         var (e, id) = try start("barber", weeks: 6)
+        traded(&e, id, units: 300)
         e.update { s, d, _ in AppointmentServices.install(&s, companyID: id, data: d) }
         func facts(_ name: String, _ eng: GameEngine, _ cid: Int) throws -> AppointmentServices.Facts {
             let co = try XCTUnwrap(eng.state.company(cid)), bd = try XCTUnwrap(eng.data.catalog[co.type])
