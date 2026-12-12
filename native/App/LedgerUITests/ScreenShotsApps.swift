@@ -152,9 +152,9 @@ extension ScreenShotsTests {
         screen("loot-box-not-enough-gold") { ok(outcome == "short", "not shown: gold was enough, or no box could be tried") }
         act { if outcome == "opened" { tapEnabled("box-done", wait: 4) } }
         act { clearPopups(4) }
-        page("profile-collection") {
+        page("profile-shelf") {
             guard openApp("Profile") == nil else { return "the Profile app did not open" }
-            return ok(seekID("profile-collection", drags: 14), "no collection link")
+            return ok(seekID("profile-shelf", drags: 14), "no trophy shelf")
         }
     }
 
@@ -163,23 +163,12 @@ extension ScreenShotsTests {
         var custom = false
         screen("customise-card") {
             guard openApp("Profile") == nil else { return "the Profile app did not open" }
-            custom = seekID("profile-customise") && buttonUp(prefix: "customise-part-", wait: 4)
+            custom = seekID("profile-customise") && buttonUp(prefix: "wardrobe-part-", wait: 4)
             return ok(custom, "no profile-customise button, or its page did not open")
         }
-        var character = false
-        screen("customise-character") {
-            guard custom else { return "the customise page did not open" }
-            character = tapInStrip("customise-part-character", stripPrefix: "customise-part-") && buttonUp(prefix: "customise-look-", wait: 3)
-            return ok(character, "no customise-part-character tile, or it has no look tabs")
-        }
-        for look in ["hair", "outfit"] {
-            screen("customise-character-" + look) {
-                when(character, off: "the character part did not open", "no customise-look-\(look) segment") { tapInStrip("customise-look-" + look, stripPrefix: "customise-look-") }
-            }
-        }
-        for part in ["backdrop", "flair"] {
+        for part in ["app", "businesses", "settings", "you"] {
             screen("customise-" + part) {
-                when(custom, off: "the customise page did not open", "no customise-part-\(part) chip") { tapInStrip("customise-part-" + part, stripPrefix: "customise-part-") }
+                when(custom, off: "the wardrobe did not open", "no wardrobe-part-\(part) segment") { tapInStrip("wardrobe-part-" + part, stripPrefix: "wardrobe-part-") }
             }
         }
         page("profile-friends") {

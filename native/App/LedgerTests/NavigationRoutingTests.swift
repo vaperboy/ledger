@@ -7,9 +7,9 @@ final class NavigationRoutingTests: XCTestCase {
     private var sampleRoutes: [NavRoute] {
         [
             .company(1), .newCompany, .market, .companyAt(1, .staff), .companyPart(1, .results, "Ownership"), .ops(1, "Supply"),
-            .companyCustomise(1), .dealerAddons(1), .companySettings(1), .hire(1), .app(.bank), .appTab(.news), .app(.profile),
+            .wardrobeBusiness(1), .dealerAddons(1), .companySettings(1), .hire(1), .app(.bank), .appTab(.news), .app(.profile),
             .entity("co1", .overview), .supplier(1, "line"), .franchising(1), .startup("s1"),
-            .galleryEmpire("e"), .cabinet, .customise, .gallery, .saves, .galleryStates,
+            .galleryEmpire("e"), .customise, .gallery, .saves, .galleryStates,
             .abroad(1), .loanTalk(nil), .dealChat("d1", "Ada"), .box(.cabinet), .trophies, .storeShelf, .franchises, .companiesForSale, .plot(1), .buildProject(1), .building(1)
         ]
     }
@@ -44,7 +44,7 @@ final class NavigationRoutingTests: XCTestCase {
     func testTheTableNamesTheParentInTheTrail() {
         XCTAssertEqual(NavRoute.app(.bank).trail, ["Phone"])
         XCTAssertEqual(NavRoute.loanTalk(nil).trail, ["Phone", "Bank"])
-        XCTAssertEqual(NavRoute.cabinet.trail, ["Phone", "Profile"])
+        XCTAssertEqual(NavRoute.customise.trail, ["Phone", "Profile"])
         XCTAssertEqual(NavRoute.galleryStates.trail, ["Phone", "Settings", "Gallery"])
         XCTAssertEqual(NavRoute.company(1).trail, ["Home"])
         XCTAssertEqual(NavRoute.box(.cabinet).trail, ["Store"])
@@ -96,9 +96,9 @@ final class NavigationRoutingTests: XCTestCase {
     func testPagesOfAnAppOpenedFromAnotherTabStandOnTheScreenTheyCameFrom() {
         let store = GameStore()
         store.tab = .custom
-        store.push(.cabinet)
+        store.push(.customise)
         XCTAssertEqual(store.tab, .custom)
-        XCTAssertEqual(store.path(for: .custom), [.cabinet])
+        XCTAssertEqual(store.path(for: .custom), [.customise])
         store.tab = .group
         store.setPath([.entity("co1", .overview)], for: .group)
         store.push(.loanTalk(nil))
@@ -112,8 +112,8 @@ final class NavigationRoutingTests: XCTestCase {
         store.setPath([.app(.bank)], for: .phone)
         store.push(.loanTalk(nil))
         XCTAssertEqual(store.phonePath, [.app(.bank), .loanTalk(nil)])
-        store.push(.cabinet)
-        XCTAssertEqual(store.phonePath, [.app(.bank), .loanTalk(nil), .cabinet], "back from another app's page returns to this one")
+        store.push(.customise)
+        XCTAssertEqual(store.phonePath, [.app(.bank), .loanTalk(nil), .customise], "back from another app's page returns to this one")
     }
 
     func testPhoneHomeGoesToTheAppGridFromAnyTab() {
@@ -133,7 +133,7 @@ final class NavigationRoutingTests: XCTestCase {
     func testProfilePagesAreRoutesAndOpenUnderTheProfile() {
         let store = GameStore()
         store.tab = .phone
-        for route in [NavRoute.customise, .cabinet, .trophies] {
+        for route in [NavRoute.customise, .trophies] {
             store.setPath([.app(.profile)], for: .phone)
             store.push(route)
             XCTAssertEqual(store.phonePath, [.app(.profile), route])
@@ -187,8 +187,8 @@ final class NavigationRoutingTests: XCTestCase {
     }
 
     func testAPushNeverDropsTheScreensUnderIt() {
-        XCTAssertEqual(GameStore.pushed([], .cabinet), [.cabinet])
-        XCTAssertEqual(GameStore.pushed([.app(.settings)], .cabinet), [.app(.settings), .cabinet])
+        XCTAssertEqual(GameStore.pushed([], .customise), [.customise])
+        XCTAssertEqual(GameStore.pushed([.app(.settings)], .customise), [.app(.settings), .customise])
         XCTAssertEqual(GameStore.pushed([.company(5)], .company(1)), [.company(5), .company(1)])
         XCTAssertEqual(GameStore.pushed([], .market), [.app(.market)])
     }

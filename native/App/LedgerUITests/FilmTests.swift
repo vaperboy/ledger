@@ -718,10 +718,9 @@ final class FilmTests: XCTestCase {
         launch(["-ui-slow", "1"])
         url("open?route=customise")
         hold(1.5)
-        let carousel = app.otherElements["wardrobe-carousel"]
-        carousel.swipeLeft()
+        app.swipeUp()
         hold(1.2)
-        carousel.swipeLeft()
+        app.swipeDown()
         hold(1.5)
     }
 
