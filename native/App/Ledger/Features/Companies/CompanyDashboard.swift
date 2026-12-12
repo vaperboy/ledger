@@ -62,7 +62,7 @@ struct CompanyDashboardSummary: ScreenSummary {
         case ops(OpsPart)
         case tab(CompanyTab)
         case page(CompanyLanding)
-        case finances
+        case results
         case settings
         case message(Int)
         case setup
@@ -108,8 +108,6 @@ struct CompanyDashboardSummary: ScreenSummary {
     var staffTotal: Int
     var rating: Double?
     var reviews: Int
-    var cash: Double
-    var cashLastsWeeks: Int?
     var issues: [Issue]
     var offer: Offer?
     var sellers: [Seller]
@@ -123,7 +121,7 @@ struct CompanyDashboardSummary: ScreenSummary {
     static func make(_ e: GameEngine, companyID: Int) -> CompanyDashboardSummary {
         guard let co = e.state.company(companyID) else {
             return CompanyDashboardSummary(status: .bust, verdict: "", dayProfits: [], live: nil, stockDays: nil, staffByHour: [], staffTotal: 0, rating: nil,
-                                           reviews: 0, cash: 0, cashLastsWeeks: nil, issues: [], offer: nil, sellers: [], sellsServices: false)
+                                           reviews: 0, issues: [], offer: nil, sellers: [], sellsServices: false)
         }
         let h: CompanyHealth = e.companyHealth(co)
         let ops: OperationsFigures? = e.operationsFigures(companyID: co.id)
@@ -160,8 +158,6 @@ struct CompanyDashboardSummary: ScreenSummary {
             staffTotal: scene?.staffTotal ?? 0,
             rating: review.enough ? review.rating : nil,
             reviews: review.count,
-            cash: e.state.cash,
-            cashLastsWeeks: h.cashLastsWeeks,
             issues: issues(e, co, h, ops),
             offer: offer,
             sellers: sellers,
@@ -197,10 +193,7 @@ struct CompanyDashboardSummary: ScreenSummary {
         let runner: CompanyRunner.Reading = CompanyRunner.of(co, e)
         let setupLeft = co.status == .setup ? e.openingChecklist(companyID: co.id).filter { !$0.isDone }.count : 0
         let behind = co.int("supCut") > 0
-        if e.state.cash < 0 && co.status == .open {
-            out.append(Issue(id: "cash", icon: .warning, tone: .loss, title: "Out of cash", sub: "Bills and wages are at risk: put money in or cut costs", action: "Finances", target: .finances))
-        }
-        if behind { out.append(Issue(id: "behind", icon: .warning, tone: .loss, title: "Behind on payments", sub: "Suppliers", action: "Finances", target: .finances)) }
+        if behind { out.append(Issue(id: "behind", icon: .warning, tone: .loss, title: "Behind on payments", sub: "Suppliers", action: "Results", target: .results)) }
         if runner.nobody { out.append(Issue(id: "nobody", icon: .person, tone: .loss, title: runner.title, sub: runner.why, action: "Team", target: .tab(.team))) }
         for m in asks.prefix(3) {
             out.append(Issue(id: "ask\(m.id)", icon: .inbox, tone: .caution, title: m.title, sub: m.from.isEmpty ? "Waiting for your answer" : "From \(m.from)", action: "Decide", target: .message(m.id)))
@@ -265,7 +258,7 @@ struct CompanyDashboard: View {
         VStack(alignment: .leading, spacing: MB.Space.xs) {
             HStack(spacing: MB.Space.xs) {
                 Circle().fill(accent).frame(width: MB.Space.snug, height: MB.Space.snug)
-                Text("Made today").mbText(.overline, color: accent)
+                Text("Estimated profit today").mbText(.overline, color: accent)
             }
             if let today = s.today {
                 MBRollingFigure(value: today, currency: cur, role: .displayFigure, kind: .change, tint: tone(today), feedback: false)
@@ -294,8 +287,8 @@ struct CompanyDashboard: View {
     }
 
     private func headlineSpoken(_ s: CompanyDashboardSummary, _ cur: Currency) -> String {
-        guard let today = s.today else { return "Made today: shows after the first trading day" }
-        var text: String = "Made today " + signed(today, cur)
+        guard let today = s.today else { return "Estimated profit today: shows after the first trading day" }
+        var text: String = "Estimated profit today " + signed(today, cur)
         if let before = s.yesterday { text += ", " + signed(today - before, cur) + " versus yesterday" }
         return text
     }
@@ -329,9 +322,6 @@ struct CompanyDashboard: View {
             out.append(Tile(id: "rating", label: "Rating", value: s.rating.map { NumberStyle.home.number($0, decimals: 1) + " / 5" } ?? "\u{2013}",
                             sub: s.reviews == 0 ? "no reviews yet" : s.reviews.countText("review"), fraction: s.rating.map { $0 / 5 }, tint: accent))
         }
-        out.append(Tile(id: "cash", label: "Cash", value: cur.short(s.cash),
-                        sub: s.cash < 0 ? "overdrawn" : (s.cashLastsWeeks.map { "lasts " + CompanyFigures.runwayText(weeks: Double($0)) } ?? "in your account"),
-                        fraction: nil, tint: s.cash < 0 ? MB.loss : accent))
         return out
     }
 
@@ -486,7 +476,7 @@ struct CompanyDashboard: View {
         case .page(let p):
             guard CompanyDetailView.availableSections(company, engine).contains(.operations) else { return }
             openPage(p)
-        case .finances: openTab(.finances)
+        case .results: openTab(.results)
         case .settings: store.push(.companySettings(company.id))
         case .message(let id): store.openMessage(id)
         case .setup:

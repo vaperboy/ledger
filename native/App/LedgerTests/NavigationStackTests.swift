@@ -22,8 +22,8 @@ final class NavigationStackTests: XCTestCase {
     }
 
     func testLinkToAnotherPartOfTheSectionAlreadyShownReplacesIt() {
-        let old: [CompanyRoute] = [.companyAt(1, .finances)]
-        XCTAssertEqual(GameStore.collapse(old, pushing: .companyPart(1, .finances, "Ownership")), [.companyPart(1, .finances, "Ownership")])
+        let old: [CompanyRoute] = [.companyAt(1, .results)]
+        XCTAssertEqual(GameStore.collapse(old, pushing: .companyPart(1, .results, "Ownership")), [.companyPart(1, .results, "Ownership")])
     }
 
     func testLinkToAnotherCompanyIsPushed() {
@@ -112,11 +112,11 @@ final class NavigationStackTests: XCTestCase {
     }
 
     func testSectionsOfOneCompanyShareAKeyAndPagesOfTheirOwnDoNot() {
-        XCTAssertEqual(CompanyRoute.companyAt(1, .finances).key, CompanyRoute.companyPart(1, .finances, "Ownership").key)
+        XCTAssertEqual(CompanyRoute.companyAt(1, .results).key, CompanyRoute.companyPart(1, .results, "Ownership").key)
         XCTAssertEqual(CompanyRoute.company(1).key, CompanyRoute.companyAt(1, .overview).key)
         XCTAssertNotEqual(CompanyRoute.company(1).key, CompanyRoute.companyAt(1, .market).key)
         XCTAssertEqual(CompanyRoute.make(1, .properties, nil), .companyPart(1, .operations, "Premises"))
-        XCTAssertEqual(NavRoute.entity("ch1", .overview).key, NavRoute.entity("ch1", .money).key)
+        XCTAssertEqual(NavRoute.entity("ch1", .overview).key, NavRoute.entity("ch1", .owners).key)
         XCTAssertNotEqual(NavRoute.entity("co1", .overview).key, NavRoute.company(1).key)
     }
 }

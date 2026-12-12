@@ -125,7 +125,7 @@ extension GameStore {
         case "sales": openCompany(id, section: .salesMarket)
         case "hire": openHire(companyID: id)
         case "marketing": openCompany(id, section: .marketing)
-        case "money": openCompany(id, section: .finances)
+        case "money": openCompany(id, section: .results)
         case "company": openCompany(id)
         case "management": openCompany(id, section: .operations)
         case "customers": openCompany(id, section: .customers)

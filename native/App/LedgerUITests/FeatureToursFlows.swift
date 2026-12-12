@@ -28,6 +28,41 @@ extension FeatureToursTests {
         return (seen, problems)
     }
 
+    func testT20a_NextDayCover() {
+        step("home: Next day shows the cover at once") {
+            guard goTab("Home") else { return .fail("no Home tab") }
+            guard tapID("next-day") else { return .fail("no next-day button") }
+            let first: XCTAttachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+            first.name = "cover-first"
+            first.lifetime = .keepAlways
+            add(first)
+            pause(0.6)
+            let attachment: XCTAttachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+            attachment.name = "cover-mid"
+            attachment.lifetime = .keepAlways
+            add(attachment)
+            guard has("next-day-cover", wait: 0.5) || has("day-report", wait: 0) else { return .fail("no cover after the tap") }
+            return .pass()
+        }
+        step("home: the one-screen day report opens with total and balance, a business line opens its detail") {
+            guard has("day-report", wait: 8) else { return .fail("no day report after the cover") }
+            guard has("day-report-total", wait: 2), has("day-report-balance", wait: 2) else { return .fail("no total or balance line") }
+            pause(1.5)
+            let attachment: XCTAttachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+            attachment.name = "report"
+            attachment.lifetime = .keepAlways
+            add(attachment)
+            guard tapPrefix("day-report-company-", wait: 2) else { return .fail("no business line to tap") }
+            guard has("day-report-detail", wait: 2) else { return .fail("the business line opened no detail") }
+            guard tapID("day-report-back") else { return .fail("no back button in the detail") }
+            return has("day-report-table", wait: 2) ? .pass() : .fail("back did not return to the report")
+        }
+        step("home: the report closes back to Home") {
+            guard tapID("report-continue", wait: 3) else { return .fail("no Back to Home button") }
+            return homeVisible(4) ? .pass() : .fail("Home is not back: \(signature().text)")
+        }
+    }
+
     func testT20_DayAndReports() {
         for day in 1...3 {
             step("home: Next day #\(day): report popups close and Home stays") {
@@ -254,7 +289,7 @@ extension FeatureToursTests {
                 return has("bank-pick-\(acc)", wait: 3) ? h : .fail("Back did not return to the chooser: \(signature().text)")
             }
         }
-        for t in ["Account", "Loans", "Statements"] {
+        for t in ["Account", "Loans", "Tax", "Statements"] {
             step("bank personal: \(t) tab opens and is clean") {
                 guard openBankAccount("personal") else { return .skip("no personal account") }
                 guard bankTab(t) else { return .fail("no '\(t)' tab: " + tabState()) }
@@ -262,7 +297,7 @@ extension FeatureToursTests {
                 return health("bank \(t)")
             }
         }
-        step("bank: one account for you and every company, no company accounts") {
+        step("bank: one account for you and everything you run, no company accounts") {
             guard openPhoneApp("Bank") else { return .skip("no Bank tile") }
             let picks: [String] = ids(prefix: "bank-pick-")
             if picks != ["bank-pick-personal"] { return .fail("expected only the one account, found: " + picks.joined(separator: ",")) }
@@ -272,6 +307,17 @@ extension FeatureToursTests {
             if !chips.isEmpty { return .fail("statements still switch between accounts: " + chips.joined(separator: ",")) }
             if onScreenText("Cash of ") || onScreenText("company account") { return .fail("the bank still talks about a company account: \(signature().text)") }
             return health("bank one account")
+        }
+        step("bank: Loans shows what the bank offers, secured and unsecured") {
+            guard openBankAccount("personal"), bankTab("Loans") else { return .skip("no Loans tab") }
+            guard find(wait: 4, { $0.id == "bank-offer-unsecured" }) != nil, find(wait: 2, { $0.id == "bank-offer-secured" }) != nil else { return .fail("the loan list does not show both offers: \(signature().text)") }
+            return health("bank loan offers")
+        }
+        step("bank: Tax shows what is due, the profit rate and losses carried over") {
+            guard openBankAccount("personal"), bankTab("Tax") else { return .skip("no Tax tab") }
+            guard find(wait: 4, { $0.id == "bank-tax-due" }) != nil, find(wait: 2, { $0.id == "bank-tax-figures" }) != nil else { return .fail("no tax page: \(signature().text)") }
+            guard onScreenText("Losses carried over") else { return .fail("the tax page does not show carried-over losses") }
+            return health("bank tax")
         }
         step("market invest: Buy -> asset -> amount -> hold to buy fills the order") {
             guard openPhoneApp("Invest"), tapID("market-tab-Invest", wait: 4) else { return .skip("no Invest app") }

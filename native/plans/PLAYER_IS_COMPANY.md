@@ -373,3 +373,10 @@ Whole project: about 130 to 190 working days of one agent. Several stages can ru
 
 ## Decided by the owner (9 Dec 2026, shipping)
 - Every time the app build is green, send it to TestFlight straight away; the screen tours, screenshots and tests run while the owner tests. Problems found go into the next build. This replaces "no tester builds until stage 6".
+
+## Decided by the owner (10 Dec 2026, testing findings)
+- Nothing sells unless the player chooses it: products start switched off; goods sales never exceed the stock actually held; a business earns nothing while setting up; every money movement has a clear reason.
+- Every bottom sheet closes with its X, a swipe down or a tap outside.
+- The round middle button is Home on inner screens and Next day only on Home. Tabs slide in the direction of the tab order. Group rows show an arrow.
+- Next day: a 2-second full-screen city film (one per season, made with OpenArt) while the day runs, then a one-screen day report with one line per business.
+- Sales match real life: products and services sell in whole units (only goods sold by measure, like litres or kilos, can be fractional), and money earned always equals units sold times the price charged. Product lists show units sold and money earned for the same period.

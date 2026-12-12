@@ -2,7 +2,7 @@ import XCTest
 
 extension FeatureToursTests {
 
-    private var sections: [String] { ["dashboard", "team", "manage", "sales", "finances"] }
+    private var sections: [String] { ["dashboard", "team", "manage", "sales", "results"] }
 
     func testT10_CompanySections() {
         for (part, label) in [("Caf", "Cafe"), ("Gym", "Gym")] {
@@ -29,11 +29,54 @@ extension FeatureToursTests {
                     return health("company \(label) sales \(p)")
                 }
             }
-            step("company \(label): Finances links to the bank statements") {
+            step("company \(label): Results shows sales and estimated profit") {
                 guard opened else { return .skip("company not opened") }
-                guard tapID("company-tab-finances") else { return .fail("no company-tab-finances button") }
-                guard bringIn({ (h: Hit) -> Bool in h.id == "finances-statements" }, wait: 4, search: true) != nil else { return .fail("no finances-statements row on Finances") }
+                guard tapID("company-tab-results") else { return .fail("no company-tab-results button") }
+                guard bringIn({ (h: Hit) -> Bool in h.id == "business-results-week" }, wait: 4, search: true) != nil else { return .fail("no business-results-week row on Results") }
                 return .pass()
+            }
+            if label == "Cafe" {
+                step("sheets: the Perks sheet closes with the X") {
+                    guard opened else { return .skip("company not opened") }
+                    guard tapID("company-tab-team") else { return .fail("no company-tab-team button") }
+                    guard tapID("team-perks", wait: 3, search: true) else { return .fail("no Perks row on Team") }
+                    guard has("popup-card", wait: 4) else { return .fail("the Perks sheet did not open") }
+                    guard tapID("popup-close", wait: 2) else { return .fail("no X on the Perks sheet") }
+                    return waitPopupGone(3) ? .pass() : .fail("the Perks sheet stays open after the X")
+                }
+                step("sheets: the Perks sheet closes with a swipe down") {
+                    guard opened else { return .skip("company not opened") }
+                    guard tapID("team-perks", wait: 3, search: true) else { return .fail("no Perks row on Team") }
+                    guard let card = hit("popup-card", wait: 4) else { return .fail("the Perks sheet did not open") }
+                    swipeSheetDown(card)
+                    return waitPopupGone(3) ? .pass() : .fail("the Perks sheet stays open after a swipe down")
+                }
+                step("sheets: the Perks sheet closes with a tap outside") {
+                    guard opened else { return .skip("company not opened") }
+                    guard tapID("team-perks", wait: 3, search: true) else { return .fail("no Perks row on Team") }
+                    guard let card = hit("popup-card", wait: 4) else { return .fail("the Perks sheet did not open") }
+                    screenPoint(win().midX, max(win().minY + 60, card.frame.minY / 2)).tap()
+                    return waitPopupGone(3) ? .pass() : .fail("the Perks sheet stays open after a tap outside")
+                }
+                do {
+                    step("sheets: the manager and prices sheets close when present") {
+                        var closed: [String] = []
+                        if tapID("company-tab-team"), let row = hit("mgmt-row-m", wait: 2) {
+                            _ = tapCenter(row)
+                            guard has("popup-card", wait: 4) else { return .fail("the manager sheet did not open") }
+                            guard tapID("popup-close", wait: 2), waitPopupGone(3) else { return .fail("the manager sheet stays open after the X") }
+                            closed.append("manager")
+                        }
+                        if tapID("company-tab-manage"), let prices = hit("manage-prices", wait: 2) {
+                            _ = tapCenter(prices)
+                            guard let card = hit("popup-card", wait: 4) else { return .fail("the prices sheet did not open") }
+                            swipeSheetDown(card)
+                            guard waitPopupGone(3) else { return .fail("the prices sheet stays open after a swipe down") }
+                            closed.append("prices")
+                        }
+                        return .pass(closed.isEmpty ? "neither sheet exists on this company" : closed.joined(separator: ","))
+                    }
+                }
             }
             step("company \(label): one Back returns to Home from any section") {
                 guard opened else { return .skip("company not opened") }
@@ -42,6 +85,12 @@ extension FeatureToursTests {
                 return homeVisible(4) ? .pass() : .fail("Back did not land on Home: \(signature().text)")
             }
         }
+    }
+
+    func swipeSheetDown(_ card: Hit) {
+        let from: XCUICoordinate = screenPoint(card.frame.midX, card.frame.minY + 30)
+        let to: XCUICoordinate = screenPoint(card.frame.midX, min(win().maxY - 2, card.frame.minY + 520))
+        from.press(forDuration: 0.05, thenDragTo: to, withVelocity: .fast, thenHoldForDuration: 0)
     }
 
     private func openHiring() -> Bool {
@@ -160,9 +209,9 @@ extension FeatureToursTests {
             guard tapBack() else { return .fail("no Back on Settings") }
             return isSelected("company-tab-team") ? h : .fail("Back did not return to Team: \(signature().text)")
         }
-        step("company: Finances no longer hides the settings") {
-            guard openCompany("Caf"), tapID("company-tab-finances") else { return .skip("no company / Finances section") }
-            return has("finances-settings", wait: 2) ? .fail("a settings strip is still inside Finances") : .pass()
+        step("company: Results does not hide the settings") {
+            guard openCompany("Caf"), tapID("company-tab-results") else { return .skip("no company / Results section") }
+            return has("results-settings", wait: 2) ? .fail("a settings strip is still inside Results") : .pass()
         }
         step("manage: no close button on Manage") {
             guard openManage() else { return .skip("no company / Manage section") }

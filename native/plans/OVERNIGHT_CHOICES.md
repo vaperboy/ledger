@@ -73,3 +73,4 @@
 - Countable products sell in whole units. Litres, kilos, tonnes and similar sell as fractions. Each product shows units sold and money earned for last week.
 - Taking company machines to personal inventory is still at the formula value.
 - Old saves: the save version goes up; older versions are kept as refused fixtures.
+- To clean up: the engine reads financeBook and financeOverview have no screen any more and should be deleted.

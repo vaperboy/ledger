@@ -58,7 +58,7 @@ struct ManagerSheet: View {
     @State private var page: Page = .orders
     @State private var tab: ManagerTab = .orders
 
-    enum Page { case orders, pay, staffing }
+    enum Page: Equatable { case orders, pay, staffing, candidate(Int) }
 
     enum ManagerTab: String, CaseIterable, Hashable { case orders = "Orders", results = "Results" }
 
@@ -68,6 +68,7 @@ struct ManagerSheet: View {
             case .orders: ordersPage
             case .pay: payPage
             case .staffing: subpage { StaffingPlanView(companyID: companyID) }
+            case .candidate(let id): candidatePage(id)
             }
         }
         .animation(MBMotion.fade, value: page)
@@ -371,11 +372,34 @@ struct ManagerSheet: View {
         }
         let people = candidates.compactMap { e.state.people[$0] }.filter { $0.employerID == 0 }
         CandidateHireList(people: people, emptyText: candidates.isEmpty ? "Run a search to see candidates." : "Everyone on the shortlist has taken another job. Search again.") { p in
-            let request = HireRequest(post: .manager, companyID: cid, personID: p.id, roleTitle: s.role, joinsInPlace: true, onHired: { candidates = [] })
-            CandidateHireRow(person: p, currency: cur, subtitle: CandidateClaims.line(e, p, extra: ManagerModel.typeTitles[p.str("mtype")] ?? "Manager"),
-                             market: e.goingRate(for: .manager, companyID: cid), request: request, roleKey: "manager") {
-                ManagerCandidateChecks(person: p, companyID: cid, currency: cur)
+            let facts = candidateFacts(e, p, s, cid)
+            ManagerCandidateCard(person: p, currency: cur, role: facts.role, presents: facts.presents, ask: facts.ask, request: facts.request, onOpen: { page = .candidate(p.id) })
+        }
+    }
+
+    private struct CandidateFacts {
+        var role: String
+        var presents: String
+        var ask: Double
+        var request: HireRequest
+    }
+
+    private func candidateFacts(_ e: GameEngine, _ p: Person, _ s: ManagerSheetSummary, _ cid: Int) -> CandidateFacts {
+        let market: Double = e.goingRate(for: .manager, companyID: cid)
+        let impression: String = GameEngine.cvImpression(claimed: p.claimedSkill, experience: e.claimedExperienceYears(personID: p.id))
+        let request = HireRequest(post: .manager, companyID: cid, personID: p.id, roleTitle: s.role, joinsInPlace: true, onHired: { candidates = []; page = .orders })
+        return CandidateFacts(role: ManagerModel.typeTitles[p.str("mtype")] ?? s.role, presents: impression.prefix(1).uppercased() + String(impression.dropFirst()),
+                              ask: p.value("ask").isNull ? market : p.num("ask"), request: request)
+    }
+
+    @ViewBuilder private func candidatePage(_ id: Int) -> some View {
+        if let e = store.engine, let co = e.state.company(companyID), let p = e.state.people[id], let s = summary {
+            let facts = candidateFacts(e, p, s, companyID)
+            subpage {
+                ManagerCandidateDetail(person: p, companyID: companyID, currency: e.currency(for: co), role: facts.role, presents: facts.presents, ask: facts.ask, request: facts.request)
             }
+        } else {
+            Color.clear.frame(width: 0, height: 0).onAppear { page = .orders }
         }
     }
 }

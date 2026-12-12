@@ -375,7 +375,12 @@ struct MBPopupModifier<Card: View>: ViewModifier {
                 if let r = registered, r != full || !new.active { host.remove(r); registered = nil; ref.key = nil }
                 if new.active {
                     let begin = Perf.begin(.popupShow)
-                    host.upsert(key: full, priority: new.priority, draw: drawn, area: new.area, content: { [box] in AnyView(MBPopupBoxView(box: box)) }, onClose: { [box] in box.close() })
+                    let closesSheet: Bool = !drawn.isCard
+                    host.upsert(key: full, priority: new.priority, draw: drawn, area: new.area, content: { [box] in AnyView(MBPopupBoxView(box: box)) },
+                                onClose: { [box, weak host] in
+                                    box.close()
+                                    if closesSheet { host?.remove(full) }
+                                })
                     registered = full
                     ref.key = full
                     DispatchQueue.main.async { Perf.end(.popupShow, begin) }

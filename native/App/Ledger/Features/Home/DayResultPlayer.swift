@@ -19,13 +19,6 @@ struct DayResultBrief {
     var drops: [DayDrop]
     var mood: MBManagerMood = .happy
 
-    static func make(_ r: DayResult) -> DayResultBrief {
-        let net: Double = r.loop?.profit ?? (r.daily.moneyIn - r.daily.moneyOut)
-        return DayResultBrief(key: key(r.engine), day: shownDay(r.engine), dateText: playedDate(r.engine), customers: r.daily.sales, profit: net, currency: r.engine.homeCurrency,
-                              effect: r.loop?.effects.first, drops: (r.loop?.drops ?? []).filter { (d: DayDrop) -> Bool in !d.isOffer },
-                              mood: MBManagerMood.forDay(net: net, average: averageDay(r.engine), cashLow: r.turnedTight, bestDay: r.daily.bestDayOfWeek))
-    }
-
     static func today(_ e: GameEngine) -> DayResultBrief? {
         guard e.state.week > 0 || e.state.day > 0 else { return nil }
         let cashHistory: [Double] = e.dayHistory.cash
@@ -60,17 +53,6 @@ struct DayResultBrief {
     }
 }
 
-enum DayResultTiming {
-    static let total: Double = 3
-    static let count: Double = 1.2
-    static let tick: Double = 0.15
-    static let effect: Double = 0.9
-    static let rare: Double = 1.0
-    static let gold: Double = 0.8
-    static let burst: Double = 0.55
-    static let reduced: Double = 0.4
-}
-
 @MainActor @Observable
 final class DayResultPlayer {
     enum Stage: Int, Comparable {
@@ -92,8 +74,6 @@ final class DayResultPlayer {
     private(set) var burst = false
     private(set) var mood: MBManagerMood = .happy
     private(set) var headline = ""
-    @ObservationIgnored private var script: Task<Void, Never>?
-    @ObservationIgnored private var brief: DayResultBrief?
     @ObservationIgnored private var key = ""
 
     var isActive: Bool { stage != .idle }
@@ -113,52 +93,20 @@ final class DayResultPlayer {
     }
 
     func begin() {
-        script?.cancel()
         clearDrop()
         stage = .waiting
     }
 
-    func play(_ b: DayResultBrief, reduced: Bool) async {
-        brief = b
-        withAnimation(MBMotion.enter) {
-            stage = .counting
-            key = b.key
-            day = b.day
-            dateText = b.dateText
-            currency = b.currency
-            hasFigures = true
-            effect = nil
-            mood = b.mood
-            headline = b.headline
-        }
-        customers = b.customers
-        profit = b.profit
-        let started: Date = Date()
-        let task: Task<Void, Never> = Task { @MainActor [weak self] in
-            guard let self else { return }
-            await self.run(b, reduced: reduced, started: started)
-        }
-        script = task
-        await task.value
-    }
-
     func skip() {
         guard stage != .idle else { return }
-        if let b = brief {
-            show(b)
-            if let e = b.effect { mood = MBManagerMood.forEffect(good: e.good, day: b.mood) }
-        }
         close()
     }
 
     func close() {
-        script?.cancel()
-        script = nil
         withAnimation(MBMotion.exit) {
             stage = .idle
             clearDrop()
         }
-        brief = nil
     }
 
     private func show(_ b: DayResultBrief) {
@@ -178,88 +126,5 @@ final class DayResultPlayer {
         drop = nil
         climb = nil
         burst = false
-    }
-
-    private func pause(_ seconds: Double) async -> Bool {
-        await MBMotion.sleep(seconds)
-        return !Task.isCancelled
-    }
-
-    private func run(_ b: DayResultBrief, reduced: Bool, started: Date) async {
-        guard !Task.isCancelled else { return }
-        if reduced {
-            guard await pause(DayResultTiming.reduced) else { return }
-        } else {
-            let ticks: Int = Int(DayResultTiming.count / DayResultTiming.tick)
-            for _ in 0..<ticks {
-                MBHaptics.play(.tick)
-                guard await pause(DayResultTiming.tick) else { return }
-            }
-        }
-        if let e = b.effect {
-            withAnimation(MBMotion.reward) {
-                effect = e
-                stage = .effect
-                mood = MBManagerMood.forEffect(good: e.good, day: mood)
-            }
-            MBHaptics.play(e.good ? .outcomeGood : .outcomeBad)
-            MBSound.play(e.good ? .outcomeGood : .outcomeBad)
-            guard await pause(reduced ? DayResultTiming.reduced : DayResultTiming.effect) else { return }
-        }
-        for d in b.drops {
-            withAnimation(MBMotion.reward) {
-                climb = nil
-                burst = false
-                drop = d
-                stage = .drop
-                if DayResultPlayer.cheers(d) { mood = .celebrating }
-            }
-            switch d {
-            case .box(let kind):
-                await reveal(DayDrops.rarity(kind), reduced: reduced)
-                guard !Task.isCancelled else { return }
-            case .customer:
-                MBHaptics.play(.rewardRise)
-                MBSound.play(.reward)
-                guard await pause(reduced ? DayResultTiming.reduced : DayResultTiming.rare) else { return }
-            case .gold(_, let jackpot):
-                MBHaptics.play(.rewardRise)
-                MBSound.play(.reward)
-                guard await pause(reduced ? DayResultTiming.reduced : jackpot ? DayResultTiming.rare : DayResultTiming.gold) else { return }
-            case .offer:
-                break
-            }
-        }
-        guard await pause(DayResultTiming.total - MBMotion.elapsed(Date(), since: started)) else { return }
-        close()
-    }
-
-    static func cheers(_ d: DayDrop) -> Bool {
-        switch d {
-        case .box(let kind): return DayDrops.rarity(kind) > .common
-        case .gold(_, let jackpot): return jackpot
-        case .customer: return true
-        case .offer: return false
-        }
-    }
-
-    private func reveal(_ rarity: BoxRarity, reduced: Bool) async {
-        if !reduced {
-            for (i, step) in BoxClimb.steps(to: rarity).enumerated() {
-                withAnimation(MBMotion.reward) { climb = step }
-                if i > 0 {
-                    MBHaptics.play(.step)
-                    MBSound.play(.select)
-                }
-                guard await pause(LootTiming.climbShort) else { return }
-            }
-        }
-        withAnimation(MBMotion.reward) {
-            climb = rarity
-            burst = true
-        }
-        MBHaptics.play(.boxBurst(MBRarity(rarity)))
-        MBSound.play(.boxBurst)
-        _ = await pause(reduced ? DayResultTiming.reduced : DayResultTiming.burst)
     }
 }
