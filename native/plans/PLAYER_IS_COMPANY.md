@@ -388,3 +388,16 @@ Whole project: about 130 to 190 working days of one agent. Several stages can ru
 - If the goal is not reached by the deadline, everyone is refunded except what the player spent on samples and marketing.
 - Backers get shares of the company that is created.
 - It becomes the way ventures start; shares stay for companies that are sold. One home, replaces the old Startups crowd rules where they overlap.
+
+## Decided by the owner (12 Dec): readability and customization
+Readability (everywhere: business and group pages, Home, phone apps, pop-ups and hiring)
+- The city picture stays, blurred and darkened behind cards so text always reads.
+- Text is bigger and bolder: white values, clearer labels, follows the iPhone text size.
+- Content never hides behind the bottom bar; headers are short.
+Customization
+- Problems today: hard to find, choices barely show in the game, confusing.
+- One Customise screen under Profile with three parts: You, Your businesses, App look. The Store only sells and links there.
+- App look: full themes (background, colours and card style together). Themes are the backgrounds already sold in the Store; the default is free, every other theme is bought with gold.
+- Businesses: name, colour and an icon from a set.
+- The avatar and business look show on the Home header and business rows, on marketplace listings and the exchange, and on rankings and player cards.
+- Use art that already exists.
