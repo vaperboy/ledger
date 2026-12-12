@@ -320,6 +320,7 @@ public struct GameEngine: Sendable {
         case 4:
             StrategicDecisions.weekly(&state, data: data, context: context)
             Ventures.weekly(&state, data: data, context: context)
+            VentureWorldWeek.run(&state, data: data, currency: context.homeCurrency(state))
             Awards.weekly(&state, data: data, context: context)
             SpecialFamilies.weeklyAfter(&state, data: data, context: context)
             BrandWeek.run(&state, data: data, context: context)

@@ -51,7 +51,7 @@ extension GameStore {
             return { self.openGroupEntity(companyID: id, section: "expansion") }
         case .airStay: return { self.openApp(.airStay) }
         case .group: return { self.selectTab(.group) }
-        case .newCompany, .weeklyPlan, .rivals, .jointVentures: return nil
+        case .newCompany, .weeklyPlan, .rivals, .jointVentures, .bigTrades: return nil
         }
     }
 

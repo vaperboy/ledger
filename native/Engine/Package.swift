@@ -13,7 +13,7 @@ let package = Package(
         .target(name: "Countries", dependencies: ["GameCore"], resources: [.copy("Resources")]),
         .target(name: "Employees", dependencies: ["GameCore", "Countries"]),
         .target(name: "Finance", dependencies: ["GameCore", "Countries", "Employees"]),
-        .target(name: "Businesses", dependencies: ["GameCore", "Countries", "Employees", "Finance", "PlayerMarket", "ComputerPlayers"], resources: [.copy("Resources")]),
+        .target(name: "Businesses", dependencies: ["GameCore", "Countries", "Employees", "Finance", "PlayerMarket", "ComputerPlayers", "Ventures"], resources: [.copy("Resources")]),
         .target(name: "Investments", dependencies: ["GameCore", "Countries", "Finance"]),
         .target(name: "Events", dependencies: ["GameCore", "Countries", "Finance", "Businesses"], resources: [.copy("Resources")]),
         .target(name: "SaveSystem", dependencies: ["GameCore", "Countries", "Finance", "Businesses"]),
@@ -22,7 +22,7 @@ let package = Package(
         .target(name: "PlayerMarket", dependencies: ["GameCore", "Countries"]),
         .target(name: "ComputerPlayers", dependencies: ["GameCore", "Countries", "PlayerMarket", "Production", "Property"]),
         .target(name: "Ventures", dependencies: ["GameCore", "Countries"]),
-        .target(name: "Simulation", dependencies: ["GameCore", "Countries", "Employees", "Finance", "Businesses", "Investments", "Events", "SaveSystem", "Property", "Production", "PlayerMarket", "ComputerPlayers"], resources: [.copy("Resources")]),
+        .target(name: "Simulation", dependencies: ["GameCore", "Countries", "Employees", "Finance", "Businesses", "Investments", "Events", "SaveSystem", "Property", "Production", "PlayerMarket", "ComputerPlayers", "Ventures"], resources: [.copy("Resources")]),
         .testTarget(
             name: "LedgerTests",
             dependencies: ["GameCore", "Countries", "Employees", "Finance", "Businesses", "Investments", "Events", "SaveSystem", "Simulation", "OnlineLogic", "Property", "Production", "PlayerMarket", "ComputerPlayers", "Ventures"],
