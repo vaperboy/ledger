@@ -14,21 +14,21 @@ final class AccessUnlockTests: XCTestCase {
         return e
     }
 
-    func testANewCompanyOpensAtLevelTenBeforeGroupAtEleven() throws {
+    func testANewCompanyOpensAtLevelNineBeforeGroupAtTen() throws {
         XCTAssertLessThan(FeatureUnlocks.unlockLevel(.newCompany), FeatureUnlocks.unlockLevel(.group))
-        let nine: GameEngine = try engine(level: 9)
+        let nine: GameEngine = try engine(level: 8)
         XCTAssertTrue(nine.state.companies.contains { $0.status.isLive })
         XCTAssertFalse(FeatureUnlocks.canStartCompany(nine.state))
-        let ten: GameEngine = try engine(level: 10)
+        let ten: GameEngine = try engine(level: 9)
         XCTAssertTrue(FeatureUnlocks.canStartCompany(ten.state))
         XCTAssertFalse(FeatureUnlocks.isUnlocked(.group, ten.state))
-        XCTAssertEqual(FeatureUnlocks.visibility(.group, ten.state), .locked("Unlocks at level 11"))
+        XCTAssertEqual(FeatureUnlocks.visibility(.group, ten.state), .locked("Unlocks at level 10"))
     }
 
     func testTheLauncherShowsEveryLockedFeatureWithItsLevel() throws {
         let e: GameEngine = try engine(level: 5)
         XCTAssertEqual(FeatureUnlocks.visibility(.franchise, e.state), .hidden)
-        XCTAssertEqual(FeatureUnlocks.launcherVisibility(.franchise, e.state), .locked("Unlocks at level 20"))
+        XCTAssertEqual(FeatureUnlocks.launcherVisibility(.franchise, e.state), .locked("Unlocks at level 18"))
         XCTAssertEqual(FeatureUnlocks.launcherVisibility(.marketing, e.state), .open)
         let p: LevelGates.Progress = LevelGates.progress(.franchise, e.state)
         XCTAssertGreaterThan(p.fraction, 0)

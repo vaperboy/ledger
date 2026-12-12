@@ -43,12 +43,8 @@ public extension Luxury {
         if s.cash < cost { return .notEnoughCash }
         Payments.playerPays(&s, cost, label: "Dinner on the yacht")
         s.rest["din56"] = .number(Double(s.week))
-        let guests = Suppliers.known(s, data: data).sorted { $0.relationship < $1.relationship }.prefix(3)
-        for g in guests { Suppliers.bumpPublic(&s, g.id, by: 6) }
-        let names = guests.map { $0.owner.split(separator: " ").first.map(String.init) ?? $0.owner }
-        s.addMessage(kind: "info", from: "Dinner on the yacht", title: names.isEmpty ? "A quiet evening on board" : names.joined(separator: ", ") + " came aboard",
-                     body: names.isEmpty ? "You need people you know to invite." : "They will remember the evening.", tone: "good")
-        return .ok(guests: names)
+        s.addMessage(kind: "info", from: "Dinner on the yacht", title: "A quiet evening on board", body: "A good evening on the water.", tone: "good")
+        return .ok(guests: [])
     }
 
     static func riskChecks(_ s: inout GameState, data: GameData) {

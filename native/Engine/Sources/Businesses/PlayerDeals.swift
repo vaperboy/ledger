@@ -199,6 +199,9 @@ public enum PlayerDeals {
     }
 
     public static let sellerFloor = 0.85
+    public static let integrationShare = 0.04
+    public static let loyaltyDip = 0.12
+    public static let loyaltyDipWeeks = 10
 
     public enum Reply: Equatable, Sendable {
         case accept
@@ -228,7 +231,7 @@ public enum PlayerDeals {
         let size = clamp(l.size * 0.8, bd.minSize, bd.maxSize)
         guard let est = CompanySetup.estimate(tradeID: l.tradeID, cityID: l.cityID, size: size, countryCode: l.countryCode, state: s, data: data) else { return nil }
         let startup = jsRound(est.total * 1.15)
-        let integration = jsRound(price * Rivals.integrationShare)
+        let integration = jsRound(price * integrationShare)
         let need = price + startup + integration
         let cash = Payments.liquid(s)
         return BuyPlan(price: price, startupMoney: startup, integration: integration, cashNeeded: need, affordable: cash >= need, cash: cash)
@@ -254,12 +257,12 @@ public enum PlayerDeals {
         }
         Payments.playerPays(&s, price, label: "Purchase of \(l.companyName) from \(l.ownerName)", companyID: id)
         _ = CompanySetup.quickSetup(&s, companyID: id, data: data)
-        let integration = jsRound(price * Rivals.integrationShare)
+        let integration = jsRound(price * integrationShare)
         if integration > 0 { _ = Payments.companyPays(&s, companyID: id, amount: integration, category: "oth", label: "Integration of \(l.companyName): merging systems and suppliers") }
         if let i = s.companyIndex(id) {
             s.companies[i].reputation = max(s.companies[i].reputation, min(80, 40 + l.reputation * 0.4))
             s.companies[i].awareness = max(s.companies[i].awareness, 30 + l.size * 15)
-            PriceMoves.addModifier(&s, i, key: "dem", multiplier: 1 - Rivals.loyaltyDip, weeks: Double(Rivals.loyaltyDipWeeks))
+            PriceMoves.addModifier(&s, i, key: "dem", multiplier: 1 - loyaltyDip, weeks: Double(loyaltyDipWeeks))
             var flags = s.companies[i].value(CompanyKey.flags); flags["acq"] = .number(Double(s.week)); flags["integ"] = .number(Double(s.week)); s.companies[i].set(CompanyKey.flags, flags)
             _ = OpeningChecklist.open(&s, companyIndex: i, data: data)
         }

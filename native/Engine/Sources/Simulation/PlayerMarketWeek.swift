@@ -12,8 +12,7 @@ enum PlayerMarketWeek {
         var world = state.marketWorld
         state.ensureComputerPlayers(world: &world, catalog: catalog)
         state.arriveMarketDeliveries(world: &world)
-        let expired = ListingActions.expire(state: world.market, today: state.marketToday)
-        state.applyMarketOutcome(MarketOutcome(state: expired.state, effects: expired.effects), world: &world)
+        state.expireMarketListings(world: &world)
         state.settleMarketLeases(world: &world)
         for profile in state.computerProfiles(catalog: catalog).sorted(by: { $0.id < $1.id }) {
             state.runComputerPlayer(profile, world: &world, catalog: catalog)
@@ -42,9 +41,17 @@ extension GameState {
         }
     }
 
-    mutating func fillMissingOffers(world: inout MarketWorld, catalog: MarketCatalog) {
+    mutating func expireMarketListings(world: inout MarketWorld) {
+        var market = world.market
+        market.leases = leases
+        let expired = ListingActions.expire(state: market, today: marketToday)
+        applyMarketOutcome(MarketOutcome(state: expired.state, effects: expired.effects), world: &world)
+    }
+
+    mutating func fillMissingOffers(world: inout MarketWorld, catalog: MarketCatalog, onlyCountry: String? = nil) {
         let today = marketToday
-        for code in catalog.countryCodes {
+        expireMarketListings(world: &world)
+        for code in catalog.countryCodes where onlyCountry == nil || code == onlyCountry {
             var prices: [GoodID: Double] = [:]
             for good in catalog.essentialGoods { prices[good] = catalog.goodBase(good, countryCode: code) }
             let missing = MissingOfferFiller.goodsWithoutOffer(state: world.market, countryCode: code, essentialGoods: catalog.essentialGoods, today: today)

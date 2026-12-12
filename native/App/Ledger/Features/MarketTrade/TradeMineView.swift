@@ -93,12 +93,12 @@ struct TradeMineView: View {
 
     private func renew(_ row: MarketListingRow) {
         let id: Int = row.id
-        refusals[id] = store.tradeAct("Renewed.", { (e: inout GameEngine) -> MarketActionResult in e.renewMarketListing(id) })
+        Task { refusals[id] = await store.tradeActOnline("Renewed.", { await PlayerMarketGateway.shared.renew(store: store, listingID: id) }) }
     }
 
     private func withdraw(_ row: MarketListingRow) {
         let id: Int = row.id
-        refusals[id] = store.tradeAct("Withdrawn.", { (e: inout GameEngine) -> MarketActionResult in e.withdrawMarketListing(id) })
+        Task { refusals[id] = await store.tradeActOnline("Withdrawn.", { await PlayerMarketGateway.shared.withdraw(store: store, listingID: id) }) }
     }
 
     private func giveNotice(_ lease: MarketLeaseRow) {

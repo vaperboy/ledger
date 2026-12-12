@@ -5,15 +5,12 @@ import Businesses
 
 public extension GameEngine {
 
-    func accountSupplyCandidates(buyer: Int, kind: String) -> [AccountSupply.Candidate] { AccountSupply.candidates(state, buyer: buyer, kind: kind, data: data) }
-    func accountSupplyLink(buyer: Int, kind: String) -> AccountSupply.Link? { AccountSupply.link(state, buyer: buyer, kind: kind) }
-
-    func rivalPriceCut(companyID: Int, rivalID: Int) -> (pct: Int, end: Int, answered: String?)? { RivalAbsorb.priceCut(state, companyID: companyID, rivalID: rivalID) }
+    func rivalPriceCut(companyID: Int, rivalID: Int) -> (pct: Int, end: Int, answered: String?)? { RivalPriceCut.priceCut(state, companyID: companyID, rivalID: rivalID) }
 
     @discardableResult
-    mutating func answerPriceCut(companyID: Int, rivalID: Int, answer: RivalAbsorb.Counter) -> RivalAbsorb.CounterResult {
-        var r = RivalAbsorb.CounterResult.failed("Nothing happened.")
-        update { s, d, c in r = RivalAbsorb.answerPriceCut(&s, companyID: companyID, rivalID: rivalID, answer: answer, data: d, context: c) }
+    mutating func answerPriceCut(companyID: Int, rivalID: Int, answer: RivalPriceCut.Counter) -> RivalPriceCut.CounterResult {
+        var r = RivalPriceCut.CounterResult.failed("Nothing happened.")
+        update { s, d, c in r = RivalPriceCut.answerPriceCut(&s, companyID: companyID, rivalID: rivalID, answer: answer, data: d, context: c) }
         return r
     }
 

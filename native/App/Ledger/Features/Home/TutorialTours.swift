@@ -129,7 +129,6 @@ enum CoachTours {
         (.insurance, .app(.atlas), .appHeader, nil),
         (.auctions, .app(.marketplace), .appHeader, nil),
         (.marketplace, .app(.marketplace), .appHeader, nil),
-        (.techpro, .app(.techPro), .appHeader, nil),
         (.invest, .app(.market), .appHeader, nil),
         (.desk, .app(.desk), .appHeader, nil),
         (.luxury, .app(.luxury), .appHeader, nil),

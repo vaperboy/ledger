@@ -47,21 +47,6 @@ public extension GameEngine {
 
     func placeTargets(from companyID: Int) -> [PlaceMarket.Candidate] { PlaceMarket.targets(state, from: companyID, data: data) }
 
-    func storeShipping() -> StoreOrders.ShippingOptions { StoreOrders.shippingOptions(state, data: data) }
-
-    func storeQuote(companyID: Int, lines: [StoreOrders.Line], delivery: StoreOrders.Delivery) -> StoreOrders.Quote? {
-        StoreOrders.quote(state, companyID: companyID, lines: lines, delivery: delivery, data: data)
-    }
-
-    @discardableResult
-    mutating func placeStoreOrder(companyID: Int, lines: [StoreOrders.Line], delivery: StoreOrders.Delivery, receiptCompanyID: Int) -> StoreOrders.PlaceOutcome {
-        var r = StoreOrders.PlaceOutcome.notPossible
-        update { s, d, _ in r = StoreOrders.place(&s, companyID: companyID, lines: lines, delivery: delivery, receiptCompanyID: receiptCompanyID, data: d) }
-        return r
-    }
-
-    func storeOrders(companyID: Int) -> [StoreOrders.Record] { state.company(companyID).map { StoreOrders.records($0) } ?? [] }
-
     func receipts(companyID: Int) -> [Receipts.Row] { state.company(companyID).map { Receipts.rows($0) } ?? [] }
 
     func bankPaymentDetails(companyID: Int) -> BankPaymentDetails? {

@@ -201,12 +201,6 @@ struct RivalCompanyPage: View {
             }
             .padding(.horizontal, MB.Space.m)
             .mbCard()
-            if let owner = company.owner?.id, let key = company.companyKey {
-                RegularOrderRequest(target: DeskRequestTarget(sellerID: owner, companyKey: key, companyName: company.name, product: company.trade))
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(MB.Space.m)
-                    .mbCard()
-            }
         }
         .mbScreen(title: company.name, subtitle: company.city)
     }

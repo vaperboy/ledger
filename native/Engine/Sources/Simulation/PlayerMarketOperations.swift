@@ -113,7 +113,8 @@ extension GameState {
         guard let base = marketBasePrice(of: listing, catalog: catalog) else { return .failure(.noValue) }
         let request = BuyRequest(listingID: listingID, buyer: buyer, quantity: quantity, buyerFunds: marketCash(of: buyer, world: world), today: marketToday,
                                  buyerCountryCode: buyerCountryCode, regions: catalog.regions,
-                                 logistics: buyerLogistics(buyer, countryCode: buyerCountryCode, catalog: catalog), tariff: catalog.tariff, basePrice: base)
+                                 logistics: buyerLogistics(buyer, countryCode: buyerCountryCode, catalog: catalog), tariff: catalog.tariff, basePrice: base,
+                                 bandChecked: !serverGoodsMirror.localIDs.values.contains(listingID))
         let market = marketState(world)
         switch BuyAction.buy(state: market, request: request) {
         case .failure(let error):

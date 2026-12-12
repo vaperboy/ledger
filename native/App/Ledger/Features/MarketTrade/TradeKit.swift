@@ -148,6 +148,14 @@ extension GameStore {
     @discardableResult
     func tradeAct(_ done: String, _ body: (inout GameEngine) -> MarketActionResult, then: (MarketActionResult) -> Void = { _ in }) -> String? {
         guard let result = act(body) else { return nil }
+        return finishTrade(done, result, then: then)
+    }
+
+    func tradeActOnline(_ done: String, _ run: () async -> MarketActionResult, then: (MarketActionResult) -> Void = { _ in }) async -> String? {
+        finishTrade(done, await run(), then: then)
+    }
+
+    private func finishTrade(_ done: String, _ result: MarketActionResult, then: (MarketActionResult) -> Void) -> String? {
         switch result {
         case .done:
             MBHaptics.play(.sealThud)

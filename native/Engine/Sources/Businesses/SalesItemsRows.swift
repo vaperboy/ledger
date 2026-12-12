@@ -13,6 +13,7 @@ public struct SalesItem: Equatable, Identifiable, Sendable {
     public var discountWeeksLeft: Int
     public var weeklyUnits: Double
     public var weeklyRevenue: Double
+    public var weeklyPrice: Double = 0
     public var demandChange: Double
     public var revenueWeight: Double
     public var priceSetter: SalesItems.PriceSetter = .owner
@@ -35,17 +36,16 @@ public extension SalesItems {
         guard let co = s.company(companyID), let bd = data.catalog[co.type] else { return [] }
         let w = World(state: s, data: data)
         let list = items(co, bd), mt = marketTicket(co, bd, w)
-        let g = max(1e-9, demandFactor(co, bd, w)), sh = shape(co, bd, w)
+        let sh = shape(co, bd, w)
         let setter = priceSetter(s, co)
         let top = ceiling(for: bd)
-        let units = (co.lastWeek.reportedUnits ?? 0)
         return list.map { it in
             let dm = demandMultiplier(priceRatio: it.effectiveMultiplier, shape: sh)
-            let u = units * it.unitShare * dm / g
+            let sale = lastWeekSale(co, itemID: it.id)
             let market = mt * it.ratio
             return SalesItem(id: it.id, name: it.name, isService: it.isService, price: market * it.priceMultiplier, marketPrice: market,
-                             discountPercent: it.discountPercent, discountWeeksLeft: it.discountWeeks, weeklyUnits: u,
-                             weeklyRevenue: u * market * it.effectiveMultiplier, demandChange: dm - 1, revenueWeight: it.revenueWeight, priceSetter: setter,
+                             discountPercent: it.discountPercent, discountWeeksLeft: it.discountWeeks, weeklyUnits: Double(sale.units),
+                             weeklyRevenue: sale.revenue, weeklyPrice: sale.price, demandChange: dm - 1, revenueWeight: it.revenueWeight, priceSetter: setter,
                              priceFloor: priceFloor, priceCeiling: top)
         }
     }

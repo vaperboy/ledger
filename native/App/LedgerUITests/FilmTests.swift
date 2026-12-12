@@ -268,7 +268,6 @@ final class FilmTests: XCTestCase {
         hold(0.3)
         url("event?name=ev.serviceStory")
         hold(0.3)
-        url("event?name=ev.supplierChange")
         hold(6)
     }
 

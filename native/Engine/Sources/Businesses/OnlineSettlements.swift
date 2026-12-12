@@ -70,33 +70,7 @@ public enum OnlineSettlements {
             MarketSettlements.book(&s, item, amount: amount, data: data)
             return
         }
-        if item.kind == "supply_notice" {
-            s.addMessage(kind: "info", from: "Supply", title: "A buyer chose you", body: item.label, companyID: company ?? 0, tone: "good")
-            return
-        }
         guard amount.isFinite, amount != 0 else { return }
-        switch item.kind {
-        case "supply_purchase":
-            return
-        case "supply_sale":
-            if let company, let units = item.units, units > 0 {
-                let price: Double = (item.unitPrice ?? item.amount / Double(units)) * fx
-                SupplyMarketBooks.bookSaleToPlayer(&s, supplierCompanyID: company, units: units, unitPrice: price, unitCost: price * SupplyMarketBooks.standInCostShare)
-                return
-            }
-        case "supply_end_fee":
-            if let company {
-                let label: String = item.label.isEmpty ? "Fee for ending a supply deal" : item.label
-                if amount > 0 {
-                    Payments.companyReceives(&s, companyID: company, amount: amount, category: "oth", label: label)
-                } else {
-                    Payments.companyPays(&s, companyID: company, amount: -amount, category: "oth", label: label)
-                }
-                return
-            }
-        default:
-            break
-        }
         Ledger.move(&s, amount, why: item.label.isEmpty ? "Online" : item.label)
     }
 }

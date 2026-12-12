@@ -23,6 +23,7 @@ final class RetailItemsTests: XCTestCase {
         var waited = 0
         while e.state.company(id)?.status != .open && waited < 40 { e.retailWeek(id); waited += 1 }
         guard e.state.company(id)?.status == .open else { throw SetupFailure("\(trade) did not open: \(String(describing: e.state.company(id)?.status))") }
+        e.switchEveryProductOn(companyID: id)
         for _ in 0..<weeks { e.retailWeek(id) }
         return (e, id)
     }

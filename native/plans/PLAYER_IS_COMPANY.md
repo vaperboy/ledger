@@ -429,3 +429,77 @@ Customization
 - Startup setup: step by step, one decision per screen with a progress line and a short summary at the end.
 - Closing by dragging down or diagonally is removed from apps and screens; only the native Apple swipe back remains for apps and submenus. Pop-up sheets still close with X, swipe down or tap outside.
 - Inbox opens on All: Needs you on top, then the rest grouped by day; filters stay as chips.
+
+## Decided by the owner (12 Dec, late): what ships in 1.0 and what is parked
+- Deleted for good: the old Startups app (software startups, crowd funding, its server parts where safe).
+- Parked for later updates (kept in the project, each behind one switch, cheap to reconnect): pitch, ventures and the exchange; football club; luxury showroom and vault; expand abroad; franchising; auctions; AirStay short-term rentals; energy and commodity markets; lawsuits and big crisis events.
+- No leak: parked features are not in the released app at all (no code, texts, pictures, buttons, news, level rewards, store items or server data that reveal them).
+- 1.0 must be fully playable and enjoyable without them, with clean code ready for the App Store: no notes or prompts in code, no unused code, rewrite where needed.
+
+## Decided by the owner (12 Dec, late): two apps
+- Live app: the published game, parked features left out entirely.
+- "Ledger Admin": a separate app installed next to the live one (own bundle id, icon and save; the owner creates the app entry in App Store Connect once). Offline only, no server. All parked features switched on, all levels and features open from the start, everything in the Store owned, and test tools: add money and gold, skip days, jump to a date.
+
+## Decided by the owner (12 Dec, late): parking details (see PARKED_FEATURES.md)
+- Parked features move to a separate private project; the main project stays public and builds free. The Admin app pulls the parked code in. A private project has to be created by the owner (steps to be given).
+- AirStay is parked; renting premises lives in the Marketplace only.
+- The big trades (salmon, shipping, airline, bank, insurance company, power, oil and gas) are parked together with Expand abroad.
+- Levels that unlock nothing after parking keep existing and give gold or a cosmetic reward.
+- Still open: whether personal investing and rival groups stay, and what exactly counts as lawsuits and crises.
+
+## Approvals and decisions given by the owner (12 Dec, night): work without asking
+- PC steps I may do myself in the browser: revoke old Apple certificates if the upload needs it; create the "Ledger Admin" app in App Store Connect; create the private GitHub project for parked features; adjust App Store Connect settings the builds need (TestFlight groups, test info). Sign-in and codes are typed by the owner.
+- Live server: I may run the real world reset myself after the final dry run is clean and a backup exists.
+- Releases: TestFlight for both apps automatically when green; I may also submit the live app for App Store review when everything is green.
+- Cleanup without asking: delete finished helper branches and worktrees after merging; delete the old Startups app with its tests, server parts and tours; delete unused assets; spend OpenArt credits on films or art when a screen needs it (up to the 192 left).
+- Personal investing and rival groups stay in 1.0.
+- Parked: lawsuits and large crises (strikes, scandals, recessions). Small weather and everyday events stay.
+- Balance: I tune from simulations and log every change in this plan for review.
+- The Hire button opens the negotiation talk. Large payments in hiring use a normal confirm button, no hold. Levels that unlock nothing give gold, amounts picked by me. Ledger Admin uses the live icon with an ADMIN badge, named "Ledger Admin".
+
+## Changed by the owner (12 Dec, night): full game first, parking later
+- The 1.0 scope and parking of features is ON HOLD. Nothing is removed or parked now. The full game as it is gets finished, built and polished first, then released.
+- The Admin app, leak guard and server shelving wait until the owner asks again. PARKED_FEATURES.md stays as the map for later.
+- The approvals above still stand (PC steps, live reset after a clean dry run and backup, TestFlight, App Store submission, cleanup, balance tuning).
+- The old Startups app is no longer deleted for now.
+
+## Decisions by the owner (12 Dec, late evening)
+- Old screens: review first, the owner picks what to fix (list in OLD_SCREENS_REVIEW.md).
+- Fix text cut off: Marketplace header and hiring ask line. Other unconfirmed screen fixes skipped.
+- Balance now: cafe hiring payback (must be 4 to 16 weeks) and huge computer-player listings. Idle-player drift skipped.
+- Pitch backers get their share of profit every week.
+- Update ideas saved in UPDATE_ROADMAP.md.
+- Release order: backup, live world reset, final TestFlight, then App Store submission.
+- Private repo for parked code and the Ledger Admin entry: prepare when Chrome is connected, move no code, parking stays on hold.
+- Build 38 regressions to fix: broken pop-ups, notification bubbles, missing product pictures in the Marketplace, services shown twice (products use the same toggle menu as services). Smooth animations (count-up numbers, drawn graphs) restored and added.
+
+## Co-owned companies (12 Dec, night)
+- The biggest owner runs the company day to day. The board can vote to hire a manager instead.
+- Votes are needed for: selling the company, big spending, loans, hiring or firing the runner or manager.
+- A vote passes with more than half of all shares (at least 51 percent of voting rights).
+- Profit is paid to owners every real day by share, by the server at one time for everyone. Losses are covered by company cash only.
+- Owners selling shares offer them to co-owners first, then the Marketplace.
+- Board meetings: an owner with at least 25 percent can call one, with 6, 12, 24 or 48 hours notice. Invite by push notification outside the app and in-app notification.
+- Owners can vote in advance. Owners who neither attend nor vote in advance do not vote, and a decision still needs 51 percent of all voting rights.
+- Owners who were away get a notification about decisions made when they come back.
+- Home: the existing Group section. No new app.
+- Shared (co-owned) companies run on the server: one game week per real day for everyone. The runner's phone sends only decisions (prices, stock, staff and the rest), never money; the server applies them at the next daily tick and works out profit from the company's own books. Playing fast on the phone does not move a shared company. Owners are paid after each daily tick.
+- No speed limit on solo play or online effects; the server checks every trade and ranking update instead.
+
+## Changed by the owner (12 Dec, 23:11)
+- No parking after launch for now, no Ledger Admin app and no private repo. The full game ships as is.
+- Before the App Store: clean code, no unnecessary files in the repo or the app bundle.
+
+## Overnight approvals (12 Dec, 23:15)
+- Fix every exploit finding (native/plans/EXPLOIT_AUDIT.md on engine/audit-exploits). Server fixes go live after local tests pass.
+- The App Store release waits until all critical holes are fixed. TestFlight builds keep coming.
+- The server keeps every player's money; the phone sends decisions only.
+- Sign in with Apple is required for online play; solo play works without. Apple App Attest on; action limits per minute.
+- No speed limit on weeks; the server checks every market action, ranking and trade instead.
+- Rent and leases are paid by real time on the server.
+- Build shared companies on the server and board meetings in Group overnight.
+- Old screens: send the list only, fix none.
+- Release when everything is green and the critical holes are fixed: backup, live world reset, final TestFlight, App Store submission.
+- App Store listing prepared by Claude: description, keywords, screenshots, privacy and age rating.
+- Ads: Apple's tracking permission prompt once; ads work either way.
+- Delete the old Startups app; pitch replaces it.

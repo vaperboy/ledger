@@ -3,7 +3,7 @@ import GameCore
 import Countries
 import Finance
 @testable import Businesses
-import Simulation
+@testable import Simulation
 
 final class ManagerStoreTests: XCTestCase {
     private func managedCafe(seed: Int) throws -> (GameEngine, Int) {
@@ -68,30 +68,24 @@ final class ManagerStoreTests: XCTestCase {
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
     }
 
-    func testAManagerOrdersStockOnlyWithinTheBudgetAndPolicy() throws {
-        var (e, id) = try managedCafe(seed: 7)
-        var cogs = 0.0
-        e.update { s, d, _ in
-            let ci = s.companyIndex(id)!
-            cogs = World(state: s, data: d).currency(s.companies[ci]).scaledPrice(2000)
-            var lw = s.companies[ci].value("lastW"); lw["cogs"] = .number(cogs); s.companies[ci].set("lastW", lw)
-            s.companies[ci].inventory = 0
+    func testAManagerRestocksFromTheMarketOnlyWithinTheBudget() throws {
+        func spent(_ budget: Budget) throws -> Double {
+            var (e, id) = try managedCafe(seed: 7)
+            e.setManagerBudget(companyID: id, budget: budget)
+            e.update { s, _, _ in
+                let co = s.company(id)!
+                for weight in GoodsFlow.plan(co)?.weights ?? [] {
+                    _ = s.takeMarketStock(owner: s.playerOwner, good: weight.good, quantity: s.marketStock(of: s.playerOwner, good: weight.good, countryCode: co.countryCode), countryCode: co.countryCode)
+                }
+            }
+            let before = e.state.cash
+            e.update { s, d, _ in GoodsRestock.run(&s, companyIndex: s.companyIndex(id)!, data: d) }
+            XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
+            return before - e.state.cash
         }
-        let co = try XCTUnwrap(e.state.company(id)), bd = try XCTUnwrap(e.data.catalog[co.type])
-        guard let target = StockHandling.policyTarget(co, bd) else { throw XCTSkip("this trade holds no stock") }
-        let n = try XCTUnwrap(e.state.people[try XCTUnwrap(co.managerID)])
-        e.setManagerBudget(companyID: id, budget: .tight)
-        var ordered: Double?
-        e.update { s, d, _ in ordered = StockHandling.managerOrder(&s, s.companyIndex(id)!, bd, manager: n, data: d) }
-        XCTAssertNil(ordered, "a tight budget asks first")
-        e.setManagerBudget(companyID: id, budget: .free)
-        let before = try e.state.cash
-        e.update { s, d, _ in ordered = StockHandling.managerOrder(&s, s.companyIndex(id)!, bd, manager: n, data: d) }
-        let after = try XCTUnwrap(e.state.company(id))
-        XCTAssertNotNil(ordered)
-        XCTAssertLessThanOrEqual(after.inventory, target * 0.9 + 1)
-        XCTAssertEqual(before - e.state.cash, ordered ?? 0, accuracy: 1e-6)
-        XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
+        let tight = try spent(.tight), free = try spent(.free)
+        XCTAssertGreaterThan(free, 0, "a free budget restocks")
+        XCTAssertLessThanOrEqual(tight, free)
     }
 
     func testOpenHireProposalsOfAnOldSaveAreClosedAndSeasonalOnesToo() throws {

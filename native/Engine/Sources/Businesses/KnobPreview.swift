@@ -86,7 +86,7 @@ public extension KnobChange {
         let demand = DemandModel.compute(co, bd, w).customers
         let cap = CapacityModel.compute(co, bd, w).capacity
         let price = Pricing.ticket(co, bd, w)
-        let rate = CompanyWeek.costRate(co, bd, w, state: t, goods: SupplyCatalogue.cogsEffect(t, co, bd))
+        let rate = CompanyWeek.costRate(co, bd, w, state: t)
         let sold = max(0, min(demand, cap))
         let revenue = sold * price
         return Week(demand: demand, capacity: cap, price: price, revenue: revenue, margin: revenue * (1 - rate / Pricing.markup(co, bd, w)) - CompanyCosts.fixedOverhead(co, bd, w))

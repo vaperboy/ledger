@@ -56,11 +56,6 @@ extension ScreenShotsTests {
         }
         screen("loan-choose") { ok(tapID("bank-loan-choose"), "no loan choice") }
         screen("loan-continue") { ok(tapID("bank-loan-continue"), "no continue button") }
-        screen("bank-tx-detail") {
-            openFromHome("company:cafe:finances")
-            guard seekID("supplier-record-purchase") else { return "no purchase row" }
-            return nil
-        }
         screen("fund-manager") {
             openFromHome("market:invest")
             return ok(tapID("invest-fund-manager"), "no fund manager card")

@@ -6,7 +6,7 @@ import Simulation
 
 enum OpsPart: String, CaseIterable, Hashable {
     case premises = "Premises"
-    case supply = "Suppliers", equipment = "Equipment", licences = "Licences"
+    case equipment = "Equipment", licences = "Licences"
 }
 
 enum OpsWords {
@@ -47,28 +47,6 @@ struct ManageSummary: ScreenSummary {
         let shelves: MBObjectGauge? = family == "retail" ? gauge.map { (g: TradeGauge) -> MBObjectGauge in
             MBObjectGauge(value: g.fraction, label: "Shelves", tone: g.fraction < 0.25 ? .caution : .brass)
         } : nil
-        let unsupplied: Int = e.supplyLines(companyID: companyID).reduce(0) { (n: Int, g: SupplyGroup) -> Int in
-            n + g.rows.filter { (r: SupplyRow) -> Bool in r.now?.isNone ?? false }.count
-        }
-        if let desk = e.salesDesk(companyID: companyID), !desk.products.isEmpty {
-            let listed: Int = desk.products.filter { (p: DeskProduct) -> Bool in p.listPrice != nil }.count
-            out.append(StationSummary(id: "manage-prices", picture: .cell(sheet: "items", cell: "warehouse"), icon: .wrench, name: "Your prices",
-                                      detail: "What buyers pay you a crate", gauge: nil,
-                                      statusText: listed == 0 ? "Not listed" : "\(listed) listed", statusState: listed == 0 ? .bad : .ok,
-                                      target: nil, sheet: true, leaf: nil))
-        }
-        switch LevelGates.visibility(.suppliers, e.state) {
-        case .open:
-            out.append(StationSummary(id: "manage-suppliers", picture: .cell(sheet: "items", cell: "van_box"), icon: .wrench, name: "Suppliers",
-                                      detail: "Who supplies what you sell", gauge: shelves,
-                                      statusText: unsupplied > 0 ? "\(unsupplied) on the open market" : nil, statusState: unsupplied > 0 ? .tight : nil,
-                                      target: .supply, sheet: false, leaf: nil))
-        case .locked(let line):
-            out.append(StationSummary(id: "manage-suppliers", picture: nil, icon: .lock, name: "Suppliers",
-                                      detail: line, gauge: nil, statusText: nil, statusState: nil, target: nil, sheet: false, leaf: nil, lock: .suppliers))
-        case .hidden:
-            break
-        }
         if !licences.isEmpty {
             let held: Int = licences.filter { $0.form.status == "ok" }.count
             let missing: Int = licences.count - held
@@ -86,7 +64,7 @@ struct ManageSummary: ScreenSummary {
                                       statusText: nil, statusState: nil, target: .premises, sheet: false, leaf: nil))
         }
         if relevance.machines || relevance.vehicles || relevance.software {
-            let missing: Int = needs.filter { $0.ofTrade && $0.need > 0 && $0.have + $0.leased < $0.need }.count
+            let missing: Int = needs.filter { $0.ofTrade && $0.need > 0 && $0.have < $0.need }.count
             var seen: [Double] = []
             var worn = 0
             for o in owned {
@@ -135,7 +113,6 @@ struct CompanyOperations: View {
     var engine: GameEngine
     var company: Company
     @Binding var part: OpsPart
-    @State private var pricesOpen = false
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
@@ -144,7 +121,6 @@ struct CompanyOperations: View {
         Group {
             if let summary { grid(summary) }
         }
-        .mbSheet(isPresented: $pricesOpen, title: "Your prices", detent: .fit) { YourPricesSheet(companyID: id) }
     }
 
     @ViewBuilder private func grid(_ s: ManageSummary) -> some View {
@@ -182,8 +158,6 @@ struct CompanyOperations: View {
     private func open(_ st: StationSummary) {
         if let lock = st.lock {
             store.tellFeatureLocked(lock)
-        } else if st.sheet {
-            pricesOpen = true
         } else if let target = st.target {
             part = target
         } else if let leaf = st.leaf {

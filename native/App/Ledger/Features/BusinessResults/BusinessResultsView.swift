@@ -17,7 +17,6 @@ struct BusinessResultsView: View {
                 resultsCard(s)
                 if !s.warnings.isEmpty { warningsCard(s) }
                 CompanyCostsCard(stats: s.stats, currency: s.currency, period: $period)
-                if s.recordCount > 0 { recordsRow(s) }
                 CompanyLabourCard(engine: engine, company: company)
             }
         }
@@ -74,19 +73,5 @@ struct BusinessResultsView: View {
         case .caution: return MB.caution
         case .info: return MB.inkSoft
         }
-    }
-
-    private func recordsRow(_ s: BusinessResultsSummary) -> some View {
-        NavigationLink {
-            ScrollView { CompanySupplierRecords(companyID: company.id).padding(.horizontal, MB.Space.page).padding(.top, MB.Space.m) }
-                .scrollIndicators(.hidden)
-                .mbScreen(title: "Supplier records", subtitle: company.name)
-        } label: {
-            MBRow(title: "Supplier records", subtitle: s.recordCount == 1 ? "1 supplier" : "\(s.recordCount) suppliers", chevron: true)
-        }
-        .buttonStyle(MBRowButtonStyle())
-        .frame(maxWidth: .infinity)
-        .mbCard()
-        .accessibilityIdentifier("business-results-records")
     }
 }
