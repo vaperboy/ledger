@@ -36,7 +36,8 @@ struct WardrobeYouPart: View {
     }
 
     var body: some View {
-        VStack(spacing: MB.Space.m) {
+        WardrobePane {
+            VStack(spacing: MB.Space.m) {
             WardrobeStage(look: shownLook, backdrop: stageBackdrop, card: stageCard, flair: stageFlair, trying: trying, changeKey: changeKey)
                 .overlay(alignment: .bottomTrailing) {
                     if trying {
@@ -47,6 +48,9 @@ struct WardrobeYouPart: View {
                     }
                 }
             WardrobeActionRow(item: picked, changed: lookChanged, canTakeOff: canTakeOff(picked), onUse: { use() }, onBuy: { buy() }, onTakeOff: { takeOff() })
+            }
+        } rest: {
+            VStack(spacing: MB.Space.m) {
             MBSegmented(selection: $tab, items: WardrobeTab.allCases, title: { (t: WardrobeTab) -> String in t.rawValue }, style: .tabs, label: "Wardrobe items",
                         identifier: { (t: WardrobeTab) -> String in "wardrobe-tab-" + t.rawValue })
             swatchRow
@@ -54,6 +58,7 @@ struct WardrobeYouPart: View {
                 MBEmptyState.nothingYet(title: tab == .flair ? "Flairs come from the rich list and the Season Pass." : "Nothing to try on here yet.")
             } else {
                 WardrobeGrid(items: items, pickedID: pickedID, onPick: { (i: WardrobeItem) in pick(i) })
+            }
             }
         }
         .task {

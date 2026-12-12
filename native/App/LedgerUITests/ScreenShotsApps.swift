@@ -31,7 +31,6 @@ extension ScreenShotsTests {
         phoneApp("Marketplace", "app-marketplace")
         phoneApp("Marketplace", "app-auctions", tab: "Auctions")
         phoneApp("AirStay", "app-airstay")
-        phoneApp("TechPro", "app-techpro")
         phoneApp("Rankings", "app-reviews", tab: "Reviews")
         phoneApp("Rankings", "app-rankings")
         screen("app-rankings-second-board") {

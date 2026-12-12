@@ -26,12 +26,12 @@ struct WardrobeView: View {
     }
 
     var body: some View {
-        MBScroll {
+        Group {
             switch part {
             case .you: WardrobeYouPart(pending: $pending, tryOn: $tryOn)
             case .appLook: WardrobeLookPart(pending: $pending, tryOn: $tryOn)
             case .businesses: WardrobeBusinessPart(initialCompanyID: businessID, pending: $pending)
-            case .settings: WardrobeSettingsPart()
+            case .settings: MBScroll { WardrobeSettingsPart() }
             }
         }
         .mbScreen(title: "Wardrobe", accent: PhoneApp.profile.mbAccent, pinned: {

@@ -83,7 +83,7 @@ public enum CompanyCarPerk {
         let w = World(state: s, data: data)
         for r in want where !have.contains(r.key) {
             let price = jsRound(roundTo(v.price * w.inflationIndex, step: 1000))
-            guard CompanySetup.addVehicle(&s, companyIndex: i, spec, model: model, modelName: v.name, price: price, mode: "lease", brand: nil, data: data) else { continue }
+            guard CompanySetup.addLeasedVehicle(&s, companyIndex: i, spec, model: model, modelName: v.name, price: price, data: data) else { continue }
             var list = s.vehicles(of: s.companies[i].id)
             list[list.count - 1]["perk"] = .string(r.key)
             list[list.count - 1]["driver"] = .string(r.name)

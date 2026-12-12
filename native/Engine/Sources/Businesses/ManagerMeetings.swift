@@ -52,7 +52,7 @@ extension ManagerModel {
         case "self": s.companies[i].ownerHours = max(co.ownerHours, 20)
         case "sell": listForSale(&s, companyID: companyID)
         case "stock":
-            PlayerSupply.setGenerosity(&s, buyer: companyID, line: SupplyMap.stockLine(co.type)?.line ?? "", .generous)
+            s.companies[i].set(CompanyKey.orderGenerosity, .number(2))
         case "asst":
             var a = co.value(CompanyKey.assistant)
             if a["npc"].int != 0 { var d = a["duties"].array.map { $0.string }; if !d.contains("equip") { d = Array(d.suffix(1)) + ["equip"] }; a["duties"] = .array(d.map { .string($0) }); s.companies[i].set(CompanyKey.assistant, a) }

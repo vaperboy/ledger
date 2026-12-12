@@ -33,12 +33,17 @@ struct WardrobeLookPart: View {
     }
 
     var body: some View {
-        VStack(spacing: MB.Space.m) {
-            preview(picked)
-            WardrobeActionRow(item: picked, onUse: { use() }, onBuy: { buy() }, onTakeOff: {})
+        WardrobePane {
+            VStack(spacing: MB.Space.m) {
+                preview(picked)
+                WardrobeActionRow(item: picked, onUse: { use() }, onBuy: { buy() }, onTakeOff: {})
+            }
+        } rest: {
+            VStack(spacing: MB.Space.m) {
             MBSegmented(selection: $tab, items: AppLookTab.allCases, title: { (t: AppLookTab) -> String in t.rawValue }, style: .tabs, label: "Look of the app",
                         identifier: { (t: AppLookTab) -> String in "wardrobe-look-" + t.rawValue })
             WardrobeGrid(items: items, pickedID: picked?.id, onPick: { (i: WardrobeItem) in pickedID = i.id })
+            }
         }
         .onChange(of: tab) { _, _ in pickedID = nil }
     }
@@ -96,7 +101,7 @@ struct BackgroundSample: View {
         }
         .environment(\.mbScreenBackground, item)
         .environment(\.mbCompanyBackdrop, nil)
-        .frame(height: 260)
+        .frame(height: 170)
         .clipShape(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).strokeBorder(MB.cardHair, lineWidth: MB.Stroke.hair))
     }

@@ -14,14 +14,10 @@ public enum ManagerOpening {
     public static func runDay(_ s: inout GameState, data: GameData) {
         for ci in s.companies.indices {
             let co = s.companies[ci]
-            guard co.status == .open, co.managerID != nil, let n = co.managerID.flatMap({ s.people[$0] }), let bd = data.catalog[co.type],
+            guard co.status == .open, co.managerID != nil, let bd = data.catalog[co.type],
                   s.week - (co.openedWeek ?? co.foundedWeek) < windowWeeks, ManagerModel.budget(of: co).actsAlone else { continue }
             if !bd.hasTrait("noStaff"), bd.family != "rent", hireOne(&s, ci, bd, data: data) { continue }
             if buyEquipment(&s, ci, bd, data: data) { continue }
-            if let spent = StockHandling.managerOrder(&s, ci, bd, manager: n, data: data) {
-                let cur = World(state: s, data: data).currency(s.companies[ci])
-                ManagerVoice.record(&s, companyIndex: ci, "Ordered \(cur.display(spent)) of stock for the opening days.")
-            }
         }
     }
 
@@ -54,7 +50,7 @@ public enum ManagerOpening {
             let want = e.isRequired && full * share < 1 ? 1 : (full * share).rounded(.up)
             let missing = want - CapacityModel.equipmentCount(s, co, e)
             guard missing > 0 else { continue }
-            let unit = e.vehicleModels != nil ? (data.catalog.tables.vehicles[e.vehicleModels![0]]?.price ?? 0) * w.inflationIndex * 0.2 : CompanySetup.equipmentPrice(e, company: co, w)
+            let unit = CompanySetup.equipmentPrice(e, company: co, w)
             var q = missing
             while q >= 1, !(ManagerModel.withinBudget(co, amount: unit * q, s, data: data) && s.cash >= unit * q + weekCost * 3) { q -= 1 }
             if q < 1 {
@@ -65,7 +61,7 @@ public enum ManagerOpening {
                 }
                 continue
             }
-            guard CompanySetup.buyEquipment(&s, companyID: co.id, equipmentID: e.id, quantity: q, data: data, forceFinancing: true) else { continue }
+            guard CompanySetup.buyEquipment(&s, companyID: co.id, equipmentID: e.id, quantity: q, data: data) else { continue }
             ManagerVoice.record(&s, companyIndex: ci, "Bought \(Int(q)) x \(e.name) for the customers expected.")
             return true
         }

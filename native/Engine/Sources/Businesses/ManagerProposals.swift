@@ -13,8 +13,7 @@ extension ManagerModel {
         case .staff: return nil
         case .equip:
             guard let e = bd.equipment.first(where: { $0.id == key }) else { return nil }
-            if let vm = e.vehicleModels?.first, let v = data.catalog.tables.vehicles[vm] { return Proposal(kind: "veh", cost: EquipmentMarket.vehiclePrice(v, factor: 1, w) * 0.5, id: key) }
-            return Proposal(kind: "eq", cost: EquipmentMarket.price(e, company: co, w), id: key)
+            return Proposal(kind: e.vehicleModels == nil ? "eq" : "veh", cost: CompanySetup.equipmentPrice(e, company: co, w), id: key)
         case .space:
             let prem = w.state.premises(of: co)
             guard dutyKept(co, "prem"), let kind = prem.kind, let P = data.catalog.tables.premises[kind], let city = w.city(co) else { return nil }
@@ -53,16 +52,14 @@ extension ManagerModel {
         let w = World(state: s, data: data)
         switch dp.kind {
         case "eq":
-            guard let o = EquipmentMarket.offers(s, companyID: co.id, equipmentID: dp.id, data: data).min(by: { $0.priceFactor < $1.priceFactor }) else { return }
-            let r = EquipmentMarket.buyNew(&s, companyID: co.id, equipmentID: dp.id, offer: o, quantity: 1, payment: .cash, data: data)
-            if r == .ok { s.note("\(n.name) bought equipment for \(co.name).", tone: "n", companyID: co.id) }
-            else if r == .notEnoughCash, s.week - co.value(CompanyKey.flags)["cashAsk"].int > 8 || co.value(CompanyKey.flags)["cashAsk"].isNull {
+            let r = CompanySetup.buyEquipment(&s, companyID: co.id, equipmentID: dp.id, quantity: 1, data: data)
+            if r { s.note("\(n.name) bought equipment for \(co.name).", tone: "n", companyID: co.id) }
+            else if s.week - co.value(CompanyKey.flags)["cashAsk"].int > 8 || co.value(CompanyKey.flags)["cashAsk"].isNull {
                 var f = s.companies[ci].value(CompanyKey.flags); f["cashAsk"] = .number(Double(s.week)); s.companies[ci].set(CompanyKey.flags, f)
                 s.addMessage(kind: "info", from: n.name, title: "Could not buy equipment", body: "I could not buy the equipment for \(co.name): not enough cash. Put money in or tell me to wait.", companyID: co.id, tone: "bad", status: "done")
             }
         case "veh":
-            guard let o = EquipmentMarket.vehicleOffers(s, companyID: co.id, equipmentID: dp.id, data: data).min(by: { $0.priceFactor < $1.priceFactor }) else { return }
-            if EquipmentMarket.buyNewVehicle(&s, companyID: co.id, equipmentID: dp.id, offer: o, payment: .finance, data: data) == .ok { s.note("\(n.name) financed a vehicle for \(co.name).", tone: "n", companyID: co.id) }
+            if CompanySetup.buyEquipment(&s, companyID: co.id, equipmentID: dp.id, quantity: 1, data: data) { s.note("\(n.name) bought a vehicle for \(co.name).", tone: "n", companyID: co.id) }
         case "space":
             let prem = s.premises(of: co)
             guard let kind = prem.kind, let P = data.catalog.tables.premises[kind], let city = w.city(co) else { return }

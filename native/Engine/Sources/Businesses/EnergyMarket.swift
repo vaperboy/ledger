@@ -23,9 +23,10 @@ public enum EnergyMarket {
     }
 
     static func weeklyUse(_ co: Company, _ bd: Trade, _ w: World) -> Double {
-        guard co.status == .open, let line = SupplyCatalogue.lines(co, bd).first(where: { $0.id == "power" }) else { return 0 }
+        let share = OverheadShape.powerShare(bd.id)
+        guard co.status == .open, share > 0 else { return 0 }
         let util = co.lastWeek.reportedUtilization ?? 0.6
-        let spend = CompanyCosts.fixedOverhead(co, bd, w) / max(0.01, w.inflationIndex) * line.share * SupplyCatalogue.activity(line, util: util)
+        let spend = CompanyCosts.fixedOverhead(co, bd, w) / max(0.01, w.inflationIndex) * share * OverheadShape.powerActivity(util: util)
         return max(0, spend / basePrice)
     }
 

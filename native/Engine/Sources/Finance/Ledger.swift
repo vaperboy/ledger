@@ -27,7 +27,7 @@ public enum Ledger {
     }
 
     package static func addStatementLine(_ s: inout GameState, amount: Double, label: String, companyID: Int) {
-        let line = StatementLine(week: s.week, day: s.day, amount: jsRound(amount), label: label, companyID: companyID, balanceAfter: jsRound(s.cash))
+        let line = StatementLine(week: s.week, day: s.day, amount: (amount * 100).rounded() / 100, label: label, companyID: companyID, balanceAfter: jsRound(s.cash))
         s.statement.insert(line, at: 0)
         if s.statement.count > statementLimit { s.statement.removeLast(s.statement.count - statementLimit) }
     }

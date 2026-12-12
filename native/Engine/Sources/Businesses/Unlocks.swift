@@ -4,8 +4,8 @@ import Countries
 import Finance
 
 public enum LevelFeature: String, CaseIterable, Sendable {
-    case marketing, store, management, phone, auctions, suppliers, insurance, rivals, newCompany, group, rankings, research
-    case techpro, marketplace, invest, weeklyPlan, desk, exchange, bigTrades, chain, ventures, franchise, jointVentures, airStay, abroad, luxury
+    case marketing, store, management, phone, auctions, insurance, rivals, newCompany, group, rankings, research
+    case marketplace, invest, weeklyPlan, desk, exchange, bigTrades, chain, ventures, franchise, jointVentures, airStay, abroad, luxury
 }
 
 public enum LevelCurve {
@@ -37,25 +37,23 @@ public enum FeatureUnlocks {
         Row(feature: .store, level: 3, title: "Store", gives: "open boxes and spend gold on plans and looks", hint: "Open your boxes here."),
         Row(feature: .management, level: 4, title: "Managers", gives: "hire a manager to run a company day to day", hint: "Open a company's Manage page to hire one."),
         Row(feature: .phone, level: 5, title: "Phone", gives: "keep your inbox, news and apps in one place", hint: "Every app lives here. Open the Inbox first."),
-        Row(feature: .suppliers, level: 6, title: "Suppliers", gives: "choose who supplies your companies", hint: "Open a company's Supply page and compare offers."),
-        Row(feature: .insurance, level: 7, title: "Insurance", gives: "cover your companies against fire, theft and lawsuits", hint: "Pick the cover a company needs."),
-        Row(feature: .auctions, level: 8, title: "Auctions", gives: "sell your artifacts or bid on other players' pieces", hint: "List a piece or bid on one."),
-        Row(feature: .rivals, level: 9, title: "Rivals", gives: "watch the competition in your market and answer their moves", hint: "Open a rival to see how they price."),
-        Row(feature: .newCompany, level: 10, title: "More companies", gives: "start a second company", hint: "Pick a trade for your second company."),
-        Row(feature: .group, level: 11, title: "Group", gives: "see all your companies as one group", hint: "Find every company and its cash in Group."),
-        Row(feature: .rankings, level: 12, title: "Rankings", gives: "see how your companies rank and what customers say", hint: "Climb the board to bring in customers."),
-        Row(feature: .research, level: 13, title: "Market research", gives: "study a market before you spend on it", hint: "Research a market before you open in it."),
-        Row(feature: .techpro, level: 14, title: "TechPro", gives: "buy software, equipment and vehicles that make a company work better", hint: "Pick one tool that lifts a company."),
-        Row(feature: .marketplace, level: 15, title: "Marketplace", gives: "buy used items from private sellers and haggle", hint: "Find a bargain and haggle."),
-        Row(feature: .weeklyPlan, level: 16, title: "Weekly plan", gives: "pick one thing each company focuses on this week", hint: "Pick this week's focus for a company."),
-        Row(feature: .desk, level: 17, title: "Notebook", gives: "answer one small question a day that shapes a company's story", hint: "Answer today's question."),
-        Row(feature: .bigTrades, level: 18, title: "Big trades", gives: "open big trades such as hotels, store chains and factories", hint: "Pick a big trade for a company."),
-        Row(feature: .chain, level: 19, title: "More locations", gives: "use several buildings for one business, one per location", hint: "Open the Locations list of a business."),
-        Row(feature: .franchise, level: 20, title: "Franchise this company", gives: "let other owners open units under your name", hint: "Set the fee and open for owners."),
-        Row(feature: .jointVentures, level: 21, title: "Joint ventures", gives: "start a company together with a friend", hint: "Pick a friend to start one with."),
-        Row(feature: .airStay, level: 22, title: "AirStay", gives: "rent out rooms and homes to guests", hint: "List a room and set its price."),
-        Row(feature: .abroad, level: 23, title: "Expand abroad", gives: "open a subsidiary in another country and open the largest trades such as airlines and oil and gas", hint: "Pick a country for your first subsidiary."),
-        Row(feature: .luxury, level: 24, title: "Luxury", gives: "spend your wealth on cars, art, yachts and homes", hint: "Treat yourself to a first piece."),
+        Row(feature: .insurance, level: 6, title: "Insurance", gives: "cover your companies against fire, theft and lawsuits", hint: "Pick the cover a company needs."),
+        Row(feature: .auctions, level: 7, title: "Auctions", gives: "sell your artifacts or bid on other players' pieces", hint: "List a piece or bid on one."),
+        Row(feature: .rivals, level: 8, title: "Rivals", gives: "watch the competition in your market and answer their moves", hint: "Open a rival to see how they price."),
+        Row(feature: .newCompany, level: 9, title: "More companies", gives: "start a second company", hint: "Pick a trade for your second company."),
+        Row(feature: .group, level: 10, title: "Group", gives: "see all your companies as one group", hint: "Find every company and its cash in Group."),
+        Row(feature: .rankings, level: 11, title: "Rankings", gives: "see how your companies rank and what customers say", hint: "Climb the board to bring in customers."),
+        Row(feature: .research, level: 12, title: "Market research", gives: "study a market before you spend on it", hint: "Research a market before you open in it."),
+        Row(feature: .marketplace, level: 13, title: "Marketplace", gives: "buy used items from private sellers and haggle", hint: "Find a bargain and haggle."),
+        Row(feature: .weeklyPlan, level: 14, title: "Weekly plan", gives: "pick one thing each company focuses on this week", hint: "Pick this week's focus for a company."),
+        Row(feature: .desk, level: 15, title: "Notebook", gives: "answer one small question a day that shapes a company's story", hint: "Answer today's question."),
+        Row(feature: .bigTrades, level: 16, title: "Big trades", gives: "open big trades such as hotels, store chains and factories", hint: "Pick a big trade for a company."),
+        Row(feature: .chain, level: 17, title: "More locations", gives: "use several buildings for one business, one per location", hint: "Open the Locations list of a business."),
+        Row(feature: .franchise, level: 18, title: "Franchise this company", gives: "let other owners open units under your name", hint: "Set the fee and open for owners."),
+        Row(feature: .jointVentures, level: 19, title: "Joint ventures", gives: "start a company together with a friend", hint: "Pick a friend to start one with."),
+        Row(feature: .airStay, level: 20, title: "AirStay", gives: "rent out rooms and homes to guests", hint: "List a room and set its price."),
+        Row(feature: .abroad, level: 21, title: "Expand abroad", gives: "open a subsidiary in another country and open the largest trades such as airlines and oil and gas", hint: "Pick a country for your first subsidiary."),
+        Row(feature: .luxury, level: 22, title: "Luxury", gives: "spend your wealth on cars, art, yachts and homes", hint: "Treat yourself to a first piece."),
     ]
 
     public static let startingElements: [String] = ["Home", "Next day", "One company"]

@@ -119,3 +119,20 @@ struct WardrobeActionRow: View {
         }
     }
 }
+
+struct WardrobePane<Top: View, Rest: View>: View {
+    @ViewBuilder var top: Top
+    @ViewBuilder var rest: Rest
+
+    var body: some View {
+        VStack(spacing: 0) {
+            top
+                .padding(.horizontal, MB.Space.page)
+                .padding(.top, MB.Space.m)
+                .padding(.bottom, MB.Space.s)
+                .frame(maxWidth: 560)
+                .frame(maxWidth: .infinity)
+            MBScroll { rest }
+        }
+    }
+}

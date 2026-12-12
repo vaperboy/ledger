@@ -146,15 +146,31 @@ extension UsedCarDealer {
         return true
     }
 
-    static func addStock(_ s: inout GameState, companyIndex i: Int, listing: MarketListing, hidden h: Marketplace.Hidden, price: Double, by: String = "me") -> Bool {
-        guard s.cash >= price, lot(s, s.companies[i]).free > 0 else { return false }
+    public struct YardCar: Sendable {
+        public var title: String
+        public var family: String
+        public var fair: Double
+        public var wear: Double
+        public var visibleWear: Double
+        public var kilometres: Int
+
+        public init(title: String, family: String, fair: Double, wear: Double, visibleWear: Double, kilometres: Int) {
+            self.title = title; self.family = family; self.fair = fair; self.wear = wear; self.visibleWear = visibleWear; self.kilometres = kilometres
+        }
+    }
+
+    @discardableResult
+    public static func addStock(_ s: inout GameState, companyIndex i: Int, car h: YardCar, price: Double, by: String = "me", alreadyPaid: Bool = false) -> Bool {
+        guard alreadyPaid || s.cash >= price, lot(s, s.companies[i]).free > 0 else { return false }
         let id = s.makeID()
-        AccountingLedger.note(category: "cogs", label: "Used car bought: \(listing.title)")
-        Ledger.moveRaw(&s, -price, businessID: s.companies[i].id)
+        if !alreadyPaid {
+            AccountingLedger.note(category: "cogs", label: "Used car bought: \(h.title)")
+            Ledger.moveRaw(&s, -price, businessID: s.companies[i].id)
+        }
         s.companies[i].inventory += price
         var list = s.vehicleStock(of: s.companies[i].id)
-        list.append(.object(["id": .number(Double(id)), "name": .string(listing.title), "fam": .string(listing.family), "cost": .number(price), "rep": 0,
-                             "fair": .number(h.fair), "wear": .number(h.wear), "vis": .number(h.visWear), "wk": .number(Double(s.week)), "done": .bool(false), "km": .number(Double(h.km))]))
+        list.append(.object(["id": .number(Double(id)), "name": .string(h.title), "fam": .string(h.family), "cost": .number(price), "rep": 0,
+                             "fair": .number(h.fair), "wear": .number(h.wear), "vis": .number(h.visibleWear), "wk": .number(Double(s.week)), "done": .bool(false), "km": .number(Double(h.kilometres))]))
         s.setVehicleStock(list, for: s.companies[i].id)
         recordDeal(&s.companies[i], who: by, fair: h.fair, paid: price)
         return true
@@ -195,7 +211,7 @@ extension UsedCarDealer {
         return out
     }
 
-    static func autoBuyer(_ s: GameState, _ co: Company, _ bd: Trade) -> (who: String, skill: Double, perWeek: Int)? {
+    public static func autoBuyer(_ s: GameState, _ co: Company, _ bd: Trade) -> (who: String, skill: Double, perWeek: Int)? {
         let records = buyerRecords(s, co)
         func blend(_ own: Double, _ who: String) -> Double {
             guard let r = records.first(where: { $0.id == who }) else { return own }
@@ -211,43 +227,9 @@ extension UsedCarDealer {
         return nil
     }
 
-    static func autoBuy(_ s: inout GameState, _ i: Int, _ bd: Trade, demand D: Double, data: GameData) {
-        let co0 = s.companies[i]
-        guard let me = autoBuyer(s, co0, bd) else { return }
-        s.companies[i].raw.removeValue(forKey: "ucbb")
-        var rnd = HashedRandom("ucbuy:\(s.seed):\(s.week):\(co0.id)")
-        var bought = 0
-        var lines: [String] = []
-        defer {
-            if !lines.isEmpty {
-                let who: String = me.who == "mgr" ? (co0.managerID.flatMap { s.people[$0]?.name } ?? "Your manager") : (Int(me.who).flatMap { s.people[$0]?.name } ?? "Your buyer")
-                s.addMessage(kind: "info", from: who, title: "\(who) bought \(lines.count) \(lines.count == 1 ? "car" : "cars") for the yard", body: lines.joined(separator: "\n"), companyID: co0.id, tone: "n")
-            }
-        }
-        let pushes = 1 + Int(me.skill / 30)
-        var skipped: Set<String> = []
-        while bought < me.perWeek {
-            let co = s.companies[i]
-            guard co.status == .open, lot(s, co).free > 0, s.vehicleStock(of: co.id).count < max(3, Int(D * 3)) else { return }
-            let cars = Marketplace.pool(s, companyID: co.id, data: data).filter { $0.h.vehicle && $0.h.equipmentID.isEmpty && !skipped.contains($0.l.id) }
-            guard let pick = cars.min(by: { $0.l.askingPrice / $0.h.fair < $1.l.askingPrice / $1.h.fair }), pick.l.askingPrice / pick.h.fair <= 1.04 else { return }
-            skipped.insert(pick.l.id)
-            if pick.h.kind == 2 && rnd.next() < me.skill / 130 { continue }
-            var price = pick.l.askingPrice
-            if !pick.h.noTalk, Marketplace.begin(&s, listingID: pick.l.id, companyID: co.id, data: data) != nil {
-                for _ in 0..<pushes {
-                    let n = Marketplace.push(&s, listingID: pick.l.id, companyID: co.id, data: data)
-                    price = n.price
-                    if n.patienceLeft <= 0 || !n.canDiscuss || price / pick.h.fair <= 0.88 { break }
-                }
-            }
-            guard price / pick.h.fair <= 0.98, s.cash > price * 1.4 else { continue }
-            if case .ok = Marketplace.buy(&s, listingID: pick.l.id, companyID: co.id, price: price, data: data, by: me.who, quiet: true) {
-                bought += 1
-                lines.append("\(pick.l.title): paid \(World(state: s, data: data).currency(s.companies[i]).display(price)), about \(Int(saturating: ((1 - price / pick.h.fair) * 100).rounded())) percent under what it is worth. Check it in the yard.")
-                if me.who != "mgr" { s.companies[i].set("ucbb", s.companies[i].num("ucbb") + max(0, pick.h.fair - price)) }
-            }
-        }
+    public static func yardWantsMore(_ s: GameState, _ co: Company, _ bd: Trade, data: GameData) -> Bool {
+        let demand = DemandModel.compute(co, bd, World(state: s, data: data)).customers
+        return co.status == .open && lot(s, co).free > 0 && s.vehicleStock(of: co.id).count < max(3, Int(demand * 3))
     }
 
     public static func costRatio(_ s: GameState, _ co: Company) -> Double? {

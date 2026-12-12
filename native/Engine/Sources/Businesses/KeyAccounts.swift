@@ -37,8 +37,7 @@ public enum KeyAccounts {
     }
 
     public static func profile(_ a: Account, data: GameData) -> Profile {
-        let kind = SupplyKinds.kinds.first { $0.suppliers.contains(a.tradeID) }
-        return Profile(tradeID: a.tradeID, tradeName: data.catalog[a.tradeID]?.name ?? "Business", inputName: kind?.name, canBuy: a.relationship >= 22)
+        Profile(tradeID: a.tradeID, tradeName: data.catalog[a.tradeID]?.name ?? "Business", inputName: nil, canBuy: a.relationship >= 22)
     }
 
     public static func accounts(_ co: Company, bills: PlayerBills) -> [Account] {
@@ -121,38 +120,11 @@ public enum KeyAccounts {
         for n in left { s.note("\(n) took its business elsewhere from \(co.name).", tone: "bad", companyID: co.id) }
     }
 
-    static func receive(_ s: inout GameState, companyID: Int, request r: DeskIncoming, data: GameData) -> Bool {
-        guard let i = s.companyIndex(companyID), let bd = data.catalog[s.companies[i].type] else { return false }
-        let co = s.companies[i]
-        guard allowed(co, bd), co.chosenChannel == nil, r.share > 0, r.share <= 0.3, !r.buyerName.isEmpty, data.catalog[r.tradeID] != nil, co.value(CompanyKey.keyAccounts).array.count < maximum(co) else { return false }
-        let waiting = s.inbox.filter { $0.status == "open" && $0.companyID == co.id && $0.actionID == "acct" }.count
-        guard waiting < 2 else { return false }
-        let id = s.makeID()
-        let buyer = r.persona(World(state: s, data: data).country(co))
-        let acct: JSONValue = .object(["id": .number(Double(id)), "name": .string(r.buyerName), "f": .number(r.share), "rel": 0, "w0": .number(Double(s.week)), "disc": 0,
-                                       "t": .string(r.tradeID), "rq": .string(r.id ?? ""), "pid": .string(buyer.id), "pn": .string(buyer.name)])
-        MarketEvents.log(&s, .majorContract, title: "\(r.buyerName) wants to buy in bulk", detail: "A larger business customer for \(co.name), about \(Int(saturating: (r.share * 100).rounded()))% on top of the normal trade.", companyID: co.id, tone: "good",
-                         consequence: co.managerID.flatMap { s.people[$0]?.name }.map { "\($0) signed it." } ?? "The offer is in your inbox: accept or decline it there.")
-        if let mid = co.managerID, let mgr = s.people[mid] {
-            var list = co.value(CompanyKey.keyAccounts).array; list.append(acct); s.companies[i].set(CompanyKey.keyAccounts, .array(list))
-            s.note("\(mgr.name) signed \(r.buyerName) as a business customer for \(co.name).", tone: "good", companyID: co.id)
-            SalesDesk.noteAnswer(&s, requestID: r.id ?? "", accepted: true)
-            return true
-        }
-        s.addMessage(kind: "ask", from: buyer.name, title: "\(r.buyerName) wants to buy in bulk from \(co.name)",
-                     body: "\(buyer.name) from \(buyer.company) asks to place regular orders. They pay the normal price at first and expect better terms as you get to know each other.",
-                     companyID: co.id, tone: "n", status: "open",
-                     options: [.option("Take them on", "Extra orders every week"), .option("Decline")], action: "acct", data: .object(["a": acct]), expiresWeek: s.week + 3)
-        return true
-    }
-
     public static func answer(_ s: inout GameState, message m: Message, option: Int) {
-        let requestID = m.value("data")["a"]["rq"].string
-        guard option == 0, let i = s.companyIndex(m.companyID) else { SalesDesk.noteAnswer(&s, requestID: requestID, accepted: false); return }
+        guard option == 0, let i = s.companyIndex(m.companyID) else { return }
         var list = s.companies[i].value(CompanyKey.keyAccounts).array
         let room = list.count < maximum(s.companies[i]) + 1
         if room { list.append(m.value("data")["a"]); s.companies[i].set(CompanyKey.keyAccounts, .array(list)) }
-        SalesDesk.noteAnswer(&s, requestID: requestID, accepted: room)
     }
 
     public enum MeetResult: Equatable { case ok, wait, cash, missing }

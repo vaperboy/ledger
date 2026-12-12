@@ -6,7 +6,7 @@ import Simulation
 
 enum UsedCarPhotos {
     static func name(family: String, title: String) -> String {
-        let direct: String = TechPhotos.vehicle(model: family)
+        let direct: String = VehiclePhotos.vehicle(model: family)
         if !direct.isEmpty { return direct }
         let f: String = (family + " " + title).lowercased()
         func has(_ words: [String]) -> Bool { words.contains { (w: String) -> Bool in f.contains(w) } }

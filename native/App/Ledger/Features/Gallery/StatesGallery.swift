@@ -15,7 +15,7 @@ struct StatesGallery: View {
         (n: 8, screen: "Company: volume contracts", drawing: .emptyContracts, title: "None yet. Offers from business customers arrive in the Inbox.", action: nil),
         (n: 9, screen: "Company: developments", drawing: .emptyProjects, title: "No development yet. Buy land, wait for zoning, build, then sell.", action: "Start a development"),
         (n: 10, screen: "Company: licences", drawing: .emptyLicences, title: "This business has no licences to add.", action: nil),
-        (n: 11, screen: "Company: equipment", drawing: .emptyEquipment, title: "No equipment yet. Machines you buy in TechPro work here.", action: "Open TechPro"),
+        (n: 11, screen: "Company: equipment", drawing: .emptyEquipment, title: "No equipment yet. Machines you buy in the Marketplace work here.", action: "Open TechPro"),
         (n: 12, screen: "Company: new-car showroom", drawing: .emptyShowroom, title: "The showroom is empty. Order cars and they arrive on the lot.", action: "Order cars"),
         (n: 13, screen: "Company: used-car yard", drawing: .emptyYard, title: "The yard is empty. Buy cars in Marketplace to sell them here.", action: "Buy cars in Marketplace"),
         (n: 14, screen: "Company: fish farm pens", drawing: .emptyPens, title: "No fish in the pens. Stock a pen and the fish grow week by week.", action: nil),

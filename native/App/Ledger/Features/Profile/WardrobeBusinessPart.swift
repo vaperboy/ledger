@@ -40,7 +40,7 @@ struct WardrobeBusinessPart: View {
             if let e = store.engine, let co = e.state.company(activeID) {
                 content(e, co)
             } else {
-                MBEmptyState.nothingYet(title: "Start a business and its look is chosen here.")
+                MBScroll { MBEmptyState.nothingYet(title: "Start a business and its look is chosen here.") }
             }
         }
         .companyRename(companyID: activeID, isPresented: $renaming)
@@ -56,11 +56,15 @@ struct WardrobeBusinessPart: View {
     @ViewBuilder private func content(_ e: GameEngine, _ co: Company) -> some View {
         let now: BusinessLook = current(e, co)
         let shown: BusinessLook = trial ?? now
-        VStack(spacing: MB.Space.m) {
-            chips(e, co)
-            preview(e, co, shown)
-            if tab != .name { actionRow(e, co, now, shown) }
-            if !note.isEmpty { Text(note).mbText(.caption, color: MB.brass).frame(maxWidth: .infinity, alignment: .leading) }
+        WardrobePane {
+            VStack(spacing: MB.Space.m) {
+                chips(e, co)
+                preview(e, co, shown)
+                if tab != .name { actionRow(e, co, now, shown) }
+                if !note.isEmpty { Text(note).mbText(.caption, color: MB.brass).frame(maxWidth: .infinity, alignment: .leading) }
+            }
+        } rest: {
+            VStack(spacing: MB.Space.m) {
             MBSegmented(selection: $tab, items: BusinessTab.allCases, title: { (t: BusinessTab) -> String in t.rawValue }, style: .tabs, label: "Business look",
                         identifier: { (t: BusinessTab) -> String in "company-look-" + t.rawValue.lowercased() })
             switch tab {
@@ -68,6 +72,7 @@ struct WardrobeBusinessPart: View {
             case .colour: WardrobeGrid(items: colourItems(shown), pickedID: pickedID, onPick: { (i: WardrobeItem) in pick(i, now, shown) })
             case .icon: iconSection(e, co, now, shown)
             case .banner: WardrobeGrid(items: bannerItems(e, shown), pickedID: pickedID, onPick: { (i: WardrobeItem) in pick(i, now, shown) })
+            }
             }
         }
     }

@@ -162,7 +162,7 @@ struct HomeProfitCard: View {
                 .id(range)
         }
         .padding(MB.Space.l)
-        .mbGlassPanel()
+        .mbCard()
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("home-profit")
     }
