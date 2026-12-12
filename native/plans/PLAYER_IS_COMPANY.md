@@ -439,3 +439,10 @@ Customization
 ## Decided by the owner (12 Dec, late): two apps
 - Live app: the published game, parked features left out entirely.
 - "Ledger Admin": a separate app installed next to the live one (own bundle id, icon and save; the owner creates the app entry in App Store Connect once). Offline only, no server. All parked features switched on, all levels and features open from the start, everything in the Store owned, and test tools: add money and gold, skip days, jump to a date.
+
+## Decided by the owner (12 Dec, late): parking details (see PARKED_FEATURES.md)
+- Parked features move to a separate private project; the main project stays public and builds free. The Admin app pulls the parked code in. A private project has to be created by the owner (steps to be given).
+- AirStay is parked; renting premises lives in the Marketplace only.
+- The big trades (salmon, shipping, airline, bank, insurance company, power, oil and gas) are parked together with Expand abroad.
+- Levels that unlock nothing after parking keep existing and give gold or a cosmetic reward.
+- Still open: whether personal investing and rival groups stay, and what exactly counts as lawsuits and crises.
