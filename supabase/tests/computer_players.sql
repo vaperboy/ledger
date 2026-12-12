@@ -144,6 +144,7 @@ begin
   if exists (select 1 from public.settlements where recipient_id = cp2 and claimed_at is null) then raise exception 'rent settlements unclaimed'; end if;
 
   update public.player_market_leases set started_at = now() - interval '3 months 2 days' where id = lease_id;
+  insert into public.player_accounts (owner_id, currency, cash, net_worth) values (tid, 'NOK', 0, 0) on conflict (owner_id) do update set cash = 0;
   update public.profiles set last_seen_at = now() - interval '30 days' where id = tid;
   perform private.cp_run(cp2);
   if (select missed_payments from public.player_market_leases where id = lease_id) < 1 then raise exception 'the landlord must record missed rent of an idle tenant'; end if;
