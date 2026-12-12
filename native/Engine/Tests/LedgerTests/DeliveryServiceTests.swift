@@ -19,21 +19,4 @@ final class DeliveryServiceTests: XCTestCase {
         for id in ids { XCTAssertEqual(e.state.company(id)?.status, .open, "company \(id) did not open: \(OpeningChecklist.items(e.state.company(id)!, e.data.catalog[e.state.company(id)!.type]!, World(state: e.state, data: e.data)).filter { !$0.isDone }.map { $0.title + $0.detail })") }
     }
 
-    func testEveryShippingTradeBuysADeliveryServiceFromTheData() throws {
-        let e = try ScenarioTests.engine()
-        let parcel = try XCTUnwrap(SupplyKinds.kind("parcel"))
-        let deliv = try XCTUnwrap(SupplyKinds.deliveryKind)
-        XCTAssertEqual(deliv.suppliers, ["courier"])
-        for (id, bd) in e.data.catalog.trades where id != "courier" {
-            let ships = bd.equipment.contains { $0.name.lowercased().contains("delivery") }
-            let apps = SupplyKinds.deliveryWay(id, e.data.balance) != nil
-            if ships { XCTAssertTrue(parcel.buyers[id] != nil || deliv.buyers[id] != nil, "\(id) ships but buys no delivery") }
-            if apps { XCTAssertNotNil(deliv.buyers[id], "\(id) has a delivery add-on but no delivery input") }
-        }
-        for t in ["bakery", "hardware", "furniture", "webshop"] { XCTAssertNotNil(parcel.buyers[t], t) }
-    }
-
-
-
-
 }

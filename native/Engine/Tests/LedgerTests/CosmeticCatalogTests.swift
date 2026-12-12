@@ -321,28 +321,6 @@ final class CosmeticCatalogTests: XCTestCase {
         for id in tables["VEH"].object.keys { XCTAssertFalse(VehicleCatalog.artKeys(id).isEmpty, "\(id) has no picture") }
     }
 
-    func testFleetOffersCarryTheirPictureAndItsName() throws {
-        let countries: CountryBook = try CountryBook.bundled()
-        for id in VehicleCatalog.allModelIDs {
-            let offers: [EquipmentMarket.VehicleOffer] = EquipmentMarket.vehicleOffers(model: id, modelName: id, countryCode: "UK", seed: 3, countries: countries)
-            XCTAssertEqual(offers.count, 2, id)
-            for o in offers {
-                let want = VehicleCatalog.variant(modelID: id, index: o.index)
-                XCTAssertEqual(o.art, want?.art, id)
-                XCTAssertEqual(o.model, want?.model, id)
-                XCTAssertEqual(VehicleCatalog.modelName(artKey: o.art), o.model, "\(o.art) always shows \(o.model)")
-            }
-        }
-    }
-
-    func testTheSameModelNeverChangesItsPictureBetweenSeedsOrCountries() throws {
-        let countries: CountryBook = try CountryBook.bundled()
-        let a = EquipmentMarket.vehicleOffers(model: "bus", modelName: "Bus", countryCode: "UK", seed: 1, countries: countries)
-        let b = EquipmentMarket.vehicleOffers(model: "bus", modelName: "Bus", countryCode: "NO", seed: 99, countries: countries)
-        XCTAssertEqual(a.map(\.art), b.map(\.art))
-        XCTAssertEqual(a.map(\.model), b.map(\.model))
-    }
-
     func testPlaceholderSlotsAreOnlyForModelsWithoutAPicture() {
         let placeholders: [String] = VehicleCatalog.allArtKeys.filter { VehicleCatalog.isPlaceholder($0) }
         XCTAssertEqual(placeholders, [], "every fleet vehicle has a picture")

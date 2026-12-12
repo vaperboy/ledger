@@ -138,11 +138,9 @@ public enum VolumeContracts {
     }
 
     public static func answer(_ s: inout GameState, message m: Message, option: Int) {
-        var signed = false
         if option == 0, let i = s.companyIndex(m.companyID), s.companies[i].status == .open {
-            signed = sign(&s, companyID: m.companyID, terms: terms(from: m.value("data"))) != nil
+            _ = sign(&s, companyID: m.companyID, terms: terms(from: m.value("data")))
         }
-        SalesDesk.noteAnswer(&s, requestID: m.value("data")["rq"].string, accepted: signed)
     }
 
     static func terms(from d: JSONValue) -> Terms {

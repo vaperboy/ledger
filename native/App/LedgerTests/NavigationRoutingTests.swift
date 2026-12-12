@@ -8,7 +8,7 @@ final class NavigationRoutingTests: XCTestCase {
         [
             .company(1), .newCompany, .market, .companyAt(1, .staff), .companyPart(1, .results, "Ownership"), .ops(1, "Supply"),
             .companyCustomise(1), .dealerAddons(1), .companySettings(1), .hire(1), .app(.bank), .appTab(.news), .app(.profile),
-            .entity("co1", .overview), .supplier(1, "line"), .franchising(1), .startup("s1"),
+            .entity("co1", .overview), .franchising(1), .startup("s1"),
             .galleryEmpire("e"), .cabinet, .customise, .gallery, .saves, .galleryStates,
             .abroad(1), .loanTalk(nil), .dealChat("d1", "Ada"), .box(.cabinet), .trophies, .storeShelf, .franchises, .companiesForSale, .plot(1), .buildProject(1), .building(1)
         ]
@@ -194,9 +194,9 @@ final class NavigationRoutingTests: XCTestCase {
     }
 
     func testAnOperationsPartOpensOverItsSection() {
-        let route: NavRoute = .companyPart(1, .operations, OpsPart.supply.rawValue)
+        let route: NavRoute = .companyPart(1, .operations, OpsPart.equipment.rawValue)
         let next: [NavRoute] = GameStore.pushed([], route)
-        XCTAssertEqual(next, [.companyAt(1, .operations), .ops(1, OpsPart.supply.rawValue)])
+        XCTAssertEqual(next, [.companyAt(1, .operations), .ops(1, OpsPart.equipment.rawValue)])
     }
 
     func testReplacingTheTopOfAnEmptyStackOpensTheRouteOnThisTab() {

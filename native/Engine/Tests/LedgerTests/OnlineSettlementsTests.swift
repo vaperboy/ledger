@@ -51,25 +51,6 @@ final class OnlineSettlementsTests: XCTestCase {
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
     }
 
-    func testASupplySaleIsRevenueOfTheSupplierCompanyAndAPurchaseIsOnlyAcknowledged() throws {
-        let g = try game()
-        var e = g.engine
-        let id = g.company
-        let co0: Double = e.state.businessFlow(id)
-        let me0: Double = e.state.personalFlow
-        let cash0: Double = e.state.cash
-        let sale = OnlineSettlement(id: "a:1", amount: 1000, currency: "GBP", kind: "supply_sale", label: "Sold to other players", companyKey: "own.\(id)", units: 50, unitPrice: 20)
-        let purchase = OnlineSettlement(id: "a:2", amount: -1000, currency: "GBP", kind: "supply_purchase", companyKey: "own.\(id)", units: 50, unitPrice: 20)
-        var done: [String] = []
-        e.update { s, d, _ in done = OnlineSettlements.book(&s, [sale, purchase], data: d) }
-        XCTAssertEqual(done, ["a:1", "a:2"])
-        let received: Double = (e.state.businessFlow(id)) - co0
-        XCTAssertGreaterThan(received, 0)
-        XCTAssertEqual(e.state.personalFlow, me0, accuracy: 0.01, "a supply sale pays the company, not the player")
-        XCTAssertEqual(e.state.cash - cash0, received, accuracy: 0.01, "the purchase is only acknowledged: nothing else moves")
-        XCTAssertTrue(Ledger.gaps(e.state).isEmpty, "\(Ledger.gaps(e.state))")
-    }
-
     func testASupplySaleForAClosedCompanyFallsBackToPersonalCash() throws {
         var e = try game().engine
         let me0: Double = e.state.cash

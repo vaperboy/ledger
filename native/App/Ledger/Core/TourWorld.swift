@@ -61,8 +61,6 @@ enum TourWorld {
         openAllCompanies(store)
         seedStaff(store)
         seedManager(store)
-        seedSupply(store)
-        seedDesk(store)
         seedCover(store)
         seedClaim(store)
         if buildFunded { seedBuildFunds(store) }
@@ -192,62 +190,6 @@ enum TourWorld {
         for id in waiting {
             _ = store.act { $0.update { s, _, _ in if let i = s.companyIndex(id) { s.companies[i].status = .open } } }
         }
-    }
-
-    @MainActor private static func seedSupply(_ store: GameStore) {
-        let market: SupplyMarketStore = SupplyMarketStore.shared
-        market.sync(store)
-        var signed = false
-        for tradeID in ["cafe", "factory"] {
-            guard let e = store.engine, let company = e.state.companies.first(where: { $0.type == tradeID && $0.status == .open }) else { continue }
-            let today: Int = SupplyMarketStore.today(e)
-            var pairs: [(row: SupplyRow, listing: SupplyListing)] = []
-            for row in e.supplyLines(companyID: company.id).flatMap({ (g: SupplyGroup) -> [SupplyRow] in g.rows }) {
-                for l in market.service.listings(lineID: row.id)
-                where e.playerSupplyAllowed(companyID: company.id, listing: l) && e.playerSupplyFit(companyID: company.id, listing: l, today: today) != .cannot {
-                    pairs.append((row, l))
-                }
-            }
-            guard let first = pairs.first else { continue }
-            let units: Int = max(first.listing.minOrder, min(first.row.need, SupplyGuards.effectiveCapacity(first.listing) - first.listing.committedUnits))
-            let contract = SupplyContract(id: "C-tour-\(company.id)", buyerCompanyID: company.id, lineID: first.row.id, listingID: first.listing.id,
-                                          supplierOwnerID: first.listing.ownerID, supplierName: first.listing.ownerName, unitsPerWeek: units,
-                                          startDay: today, unitFactor: first.listing.unitFactor, generosity: .normal)
-            let spend: Double = market.marketWeekly(e, companyID: company.id, lineID: first.row.id)
-            if store.act({ $0.signPlayerSupplier(contract: contract, listing: first.listing, weeklyMarketSpend: spend) }) == true { signed = true }
-        }
-        if signed, let e = store.engine { market.service.restore(contracts: e.playerSupplyContracts) }
-        for tradeID in ["cafe", "factory"] {
-            guard let e = store.engine, let company = e.state.companies.first(where: { $0.type == tradeID && $0.status == .open }) else { continue }
-            let today: Int = SupplyMarketStore.today(e)
-            let held: Set<String> = Set(e.playerSupplyContracts.filter { $0.buyerCompanyID == company.id }.map { $0.lineID })
-            let rows: [SupplyRow] = e.supplyLines(companyID: company.id).flatMap { (g: SupplyGroup) -> [SupplyRow] in g.rows }
-            let ordered: [SupplyRow] = rows.filter { !held.contains($0.id) } + rows.filter { held.contains($0.id) }
-            var sent = false
-            for row in ordered where !sent {
-                let current: String? = market.service.contract(buyerCompanyID: company.id, lineID: row.id)?.listingID
-                for l in market.service.listings(lineID: row.id).reversed() where !sent && l.id != current && !l.stopped && !l.paused && l.stopsDay == nil
-                    && e.playerSupplyAllowed(companyID: company.id, listing: l) && e.playerSupplyFit(companyID: company.id, listing: l, today: today) != .cannot {
-                    let result: SettingResult? = store.act { $0.sendSupplyOffer(id: "O-tour-\(company.id)", companyID: company.id, listing: l, generosity: .normal) }
-                    if case .applied? = result { sent = true }
-                }
-            }
-        }
-    }
-
-    @MainActor private static func seedDesk(_ store: GameStore) {
-        guard let e = store.engine, let factory = e.state.companies.first(where: { $0.type == "factory" && $0.status == .open }),
-              let product = e.salesDesk(companyID: factory.id)?.products.first else { return }
-        _ = store.act { $0.setDeskPrice(companyID: factory.id, product: product.id, price: product.referencePrice) }
-        let orders: [(bot: Bot, quantity: Int, generosity: SupplyGenerosity)] = [(bots[1], 12, .normal), (bots[4], 30, .generous), (bots[5], 8, .lean), (bots[6], 15, .normal)]
-        var firstID: String?
-        for o in orders {
-            let request = DeskIncoming(id: "tour-order-\(o.bot.id)", kind: .supply, buyerKey: o.bot.id, buyerName: o.bot.name, buyerIsPlayer: true, product: product.id,
-                                       quantity: o.quantity, price: product.referencePrice, generosity: o.generosity)
-            let made: String? = store.act { $0.receiveDeskRequest(companyID: factory.id, request: request) } ?? nil
-            if firstID == nil { firstID = made }
-        }
-        if let firstID { _ = store.act { $0.acceptDeskRequest(companyID: factory.id, requestID: firstID) } }
     }
 }
 

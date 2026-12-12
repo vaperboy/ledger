@@ -38,7 +38,7 @@ public enum BuyAction {
                 assets: listing.assets,
                 shippingCost: shipping,
                 arrivesOnDay: request.today + quote.days,
-                unitCost: CentRounding.cents((price + shipping) / Double(max(1, divisible ? quantity : 1)))
+                unitCost: (price + CentRounding.cents(shipping)) / Double(max(1, divisible ? quantity : 1))
             )))
         }
         effects.append(.notice(MarketNotice(recipient: listing.seller, kind: .sold, listingID: listing.id, leaseID: nil)))

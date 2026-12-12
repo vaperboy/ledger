@@ -136,16 +136,6 @@ final class TutorialTests: XCTestCase {
         }
     }
 
-    func testChoosingASupplierNeverMovesTheGuide() throws {
-        var e = try fresh()
-        let id = try companyID(e)
-        if let row = e.supplyLines(companyID: id).flatMap({ $0.rows }).first(where: { $0.canSwitch }),
-           let change = row.offers.first(where: { !$0.isCurrent && $0.blocked == nil })?.change {
-            _ = e.chooseSupply(companyID: id, change: change)
-        }
-        XCTAssertEqual(e.tutorialStep, .setPrice)
-    }
-
     func testReadingMailNeverMovesTheGuide() throws {
         var e = try fresh()
         e.update { s, _, _ in s.addMessage(from: "Bank", title: "First news", body: "Info") }

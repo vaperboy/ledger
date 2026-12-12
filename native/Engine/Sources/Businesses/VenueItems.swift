@@ -237,13 +237,12 @@ public enum VenueItems {
         guard let co = s.company(companyID), allTrades.contains(co.type), co.type != "club", !co.value(key).isNull, let bd = data.catalog[co.type], let spec = specs[co.type] else { return 1 }
         let items = SalesItems.items(co, bd)
         guard !items.allSatisfy({ $0.effectiveMultiplier == 1 }) else { return 1 }
-        let rows = SalesItems.rows(s, companyID: companyID, data: data)
         let k = costScale(items, spec, bd)
         var cost = 0.0, rev = 0.0
-        for row in rows {
-            let vcShare = spec.items.first { prefix + $0.id == row.id }.map { $0.vc * k } ?? bd.costOfSales
-            cost += row.weeklyUnits * vcShare * row.marketPrice
-            rev += row.weeklyRevenue
+        for sale in SalesItems.modelledMix(co, bd, World(state: s, data: data)) {
+            let vcShare = spec.items.first { prefix + $0.id == sale.itemID }.map { $0.vc * k } ?? bd.costOfSales
+            cost += sale.units * vcShare * sale.marketPrice
+            rev += sale.revenue
         }
         guard rev > 0, bd.costOfSales > 0, cost > 0 else { return 1 }
         return cost / (rev * bd.costOfSales)

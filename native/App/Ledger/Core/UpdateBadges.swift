@@ -18,13 +18,12 @@ struct UpdateMarks: Codable, Equatable {
 }
 
 enum UpdateFeed {
-    static let messageApps: [PhoneApp] = [.inbox, .bank, .market, .airStay, .techPro, .atlas, .marketplace]
+    static let messageApps: [PhoneApp] = [.inbox, .bank, .market, .airStay, .atlas, .marketplace]
 
     static func app(of m: Message) -> PhoneApp {
         let f: String = m.from.lowercased()
         func has(_ words: [String]) -> Bool { words.contains { (w: String) -> Bool in f.contains(w) } }
         if has(["airstay"]) { return .airStay }
-        if has(["techpro"]) { return .techPro }
         if has(["atlas", "insurer"]) { return .atlas }
         if has(["marketplace"]) { return .marketplace }
         if has(["bank", "creditor"]) { return .bank }
@@ -37,7 +36,7 @@ enum UpdateFeed {
     static func maxMarketID(_ e: GameEngine) -> Int { e.marketEvents(limit: 1).first?.id ?? 0 }
     static func freshListings(_ e: GameEngine, marks: UpdateMarks) -> Int {
         guard let seen = marks.ints["marketplace"] else { return 0 }
-        return MarketplaceBridge.newestDay(e, after: seen).count
+        return MarketplaceBridge.newest(e, after: seen).count
     }
     static func newsKey(_ n: NewsItem) -> String { "\(n.week)|\(n.text)" }
     static func newsSignature(_ e: GameEngine) -> String { e.news.first.map { (n: NewsItem) -> String in newsKey(n) } ?? "" }
@@ -84,7 +83,7 @@ enum UpdateFeed {
             return freshMarket(e, marks: marks).count + (messages[app] ?? 0)
         case .marketplace:
             return freshListings(e, marks: marks) + (messages[app] ?? 0)
-        case .bank, .airStay, .techPro, .atlas:
+        case .bank, .airStay, .atlas:
             return (messages[app] ?? 0)
         case .goals:
             return e.missionsReady.count + e.claimableGoals.count + seasonReady
@@ -126,7 +125,7 @@ extension GameStore {
         let ev: Int = UpdateFeed.maxMarketID(e)
         let oldEv: Int? = m.ints["market"]
         if oldEv == nil || oldEv! > ev { m.ints["market"] = ev }
-        let posted: Int = MarketplaceBridge.newestPostedDay(e)
+        let posted: Int = MarketplaceBridge.newestID(e)
         let oldPosted: Int? = m.ints["marketplace"]
         if oldPosted == nil || oldPosted! > posted { m.ints["marketplace"] = posted }
         let oldNews: String? = m.texts["news"]
@@ -162,7 +161,7 @@ extension GameStore {
         case .inbox:
             s.texts["news"] = UpdateFeed.newsSignature(e)
             s.texts["weather"] = UpdateFeed.weatherSignature(e)
-        case .marketplace: s.ints["marketplace"] = MarketplaceBridge.newestPostedDay(e)
+        case .marketplace: s.ints["marketplace"] = MarketplaceBridge.newestID(e)
         default: break
         }
         if UpdateFeed.messageApps.contains(app) { s.ints["m." + app.rawValue] = UpdateFeed.maxMessageID(e) }

@@ -80,9 +80,9 @@ struct PriceDemandCurve: View {
 enum ItemPriceWords {
     static func units(_ u: Double) -> String {
         if u <= 0 { return "0" }
+        if u == u.rounded() { return NumberStyle.home.number(u, decimals: 0) }
         if u < 0.1 { return "< 0.1" }
-        if u >= 10 { return NumberStyle.home.number(u, decimals: 0) }
-        let t: String = NumberStyle.home.number(u, decimals: 1)
+        let t: String = NumberStyle.home.number(u, decimals: u >= 10 ? 0 : 1)
         return t.hasSuffix(".0") ? String(t.dropLast(2)) : t
     }
 

@@ -1,67 +1,84 @@
 import Foundation
 import GameCore
 import Businesses
+import PlayerMarket
 import Simulation
 
+struct MarketListing: Equatable, Sendable, Identifiable {
+    var id: String
+    var rowID: Int
+    var kind: ListingKind
+    var family: String
+    var title: String
+    var sellerName: String
+    var quantity: Int
+    var unitPrice: Double
+    var askingPrice: Double
+    var referencePrice: Double
+    var lowestPrice: Double
+    var highestPrice: Double
+    var daysListed: Int
+    var daysLeft: Int
+    var ageYears: Int
+    var countryCode: String
+
+    init(_ row: MarketListingRow) {
+        id = String(row.id)
+        rowID = row.id
+        kind = row.kind
+        family = row.title
+        title = row.title
+        sellerName = row.sellerName
+        quantity = row.quantity
+        unitPrice = row.unitPrice
+        askingPrice = row.totalPrice
+        referencePrice = row.referencePrice
+        lowestPrice = row.lowestPrice
+        highestPrice = row.highestPrice
+        daysLeft = row.daysLeft
+        daysListed = max(0, MarketCalendar.listingDurationDays - row.daysLeft)
+        ageYears = row.ageYears
+        countryCode = row.countryCode
+    }
+}
+
 enum MarketplaceBridge {
+    static let shownKinds: [ListingKind] = [.goods, .equipmentOrVehicle]
+
     static func listings(_ e: GameEngine, companyID: Int) -> [MarketListing] {
-        e.marketplaceListings(forCompany: companyID)
+        guard let co = e.state.company(companyID) else { return [] }
+        return shownKinds.flatMap { (kind: ListingKind) -> [MarketListing] in
+            e.marketListings(kind: kind, countryCode: co.countryCode).filter { (r: MarketListingRow) -> Bool in !r.isMine }.map { (r: MarketListingRow) -> MarketListing in MarketListing(r) }
+        }
     }
 
-    static func begin(_ e: inout GameEngine, listingID: String, companyID: Int) -> MarketNegotiation? {
-        e.beginNegotiation(listingID: listingID, companyID: companyID)
-    }
-
-    static func push(_ e: inout GameEngine, listingID: String, companyID: Int) -> MarketNegotiation {
-        e.pushPrice(listingID: listingID, companyID: companyID)
-    }
-
-    static func buy(_ e: inout GameEngine, listingID: String, companyID: Int, price: Double) -> SettingResult {
-        e.buyListing(listingID: listingID, companyID: companyID, price: price)
+    static func buy(_ e: inout GameEngine, listing: MarketListing) -> MarketActionResult {
+        e.buyFromMarket(listingID: listing.rowID)
     }
 
     private static func liveCompanyIDs(_ e: GameEngine) -> [Int] {
         e.state.companies.filter { (c: Company) -> Bool in c.status.isLive }.map { (c: Company) -> Int in c.id }
     }
 
-    static func newestDay(_ e: GameEngine, after day: Int) -> Set<String> {
+    static func newest(_ e: GameEngine, after newestSeen: Int) -> Set<String> {
         var out: Set<String> = []
         for id in liveCompanyIDs(e) {
-            for l in listings(e, companyID: id) where l.postedDay > day { out.insert(l.id) }
+            for l in listings(e, companyID: id) where l.rowID > newestSeen { out.insert(l.id) }
         }
         return out
     }
 
-    static func newestPostedDay(_ e: GameEngine) -> Int {
+    static func newestID(_ e: GameEngine) -> Int {
         var best: Int = 0
         for id in liveCompanyIDs(e) {
-            for l in listings(e, companyID: id) where l.postedDay > best { best = l.postedDay }
+            for l in listings(e, companyID: id) where l.rowID > best { best = l.rowID }
         }
         return best
     }
 }
 
 extension GameStore {
-    func marketBegin(listingID: String, companyID: Int) -> MarketNegotiation? {
-        var out: MarketNegotiation? = nil
-        act { (e: inout GameEngine) -> Void in out = MarketplaceBridge.begin(&e, listingID: listingID, companyID: companyID) }
-        return out
-    }
-
-    func marketPush(listingID: String, companyID: Int) -> MarketNegotiation? {
-        var out: MarketNegotiation? = nil
-        act { (e: inout GameEngine) -> Void in out = MarketplaceBridge.push(&e, listingID: listingID, companyID: companyID) }
-        return out
-    }
-
-    func marketBuy(listingID: String, companyID: Int, price: Double) -> SettingResult {
-        var out: SettingResult = .refused("Not available right now.")
-        act { (e: inout GameEngine) -> Void in out = MarketplaceBridge.buy(&e, listingID: listingID, companyID: companyID, price: price) }
-        return out
-    }
-
-    func marketRefused(listingID: String, companyID: Int) -> Bool {
-        guard let n = marketBegin(listingID: listingID, companyID: companyID) else { return true }
-        return n.mood == .refusing && !n.canDiscuss
+    func marketBuy(listing: MarketListing) -> MarketActionResult? {
+        act { (e: inout GameEngine) -> MarketActionResult in MarketplaceBridge.buy(&e, listing: listing) }
     }
 }

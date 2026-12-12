@@ -542,7 +542,6 @@ final class OnlineSession {
         await OnlineActions.shared.drain()
         await OnlineActions.shared.settleRequestHolds(store)
         await bookSettlements(store: store)
-        if !store.isAdvancing { SupplyMarketStore.shared.sync(store) }
         if !store.isAdvancing, PlayerDealsStore.shared.service is SupabasePlayerDealsService { PlayerDealsStore.shared.sync(store) }
         if !store.isAdvancing, ServerWorldStore.shared.isLive(self) { await ServerWorldStore.shared.refresh(store: store) }
         await syncSharedCompanies(store: store)
@@ -575,7 +574,7 @@ final class OnlineSession {
         } catch { return }
         guard !rows.isEmpty else { return }
         let items: [OnlineSettlement] = rows.map { (r: OnlineSettlementRow) -> OnlineSettlement in
-            OnlineSettlement(id: r.id, amount: SupabaseSupply.bookedAmount(r), currency: r.currency, kind: r.kind, label: r.label, companyKey: r.companyKey,
+            OnlineSettlement(id: r.id, amount: r.amount, currency: r.currency, kind: r.kind, label: r.label, companyKey: r.companyKey,
                              units: r.units, unitPrice: r.unitPrice, meta: r.meta)
         }
         guard let done = store.act({ (e: inout GameEngine) -> [String] in e.bookOnlineSettlements(items) }) else { return }

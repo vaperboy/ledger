@@ -44,7 +44,7 @@ struct MarketCatalog {
 
     func modelBase(_ modelKey: String, countryCode: String) -> Double? {
         let parts = modelKey.split(separator: ".", maxSplits: 2).map(String.init)
-        if parts.count == 3, parts[0] == "eq", let equipment = data.catalog[parts[1]]?.equipment.first(where: { $0.id == parts[2] }) {
+        if parts.count == 3, parts[0] == "eq", let equipment = data.catalog[parts[1]]?.allEquipment.first(where: { $0.id == parts[2] }) {
             return equipment.cost * inflation * costIndex(countryCode)
         }
         if parts.count == 2, parts[0] == "veh", let vehicle = data.catalog.tables.vehicles[parts[1]] {
@@ -55,7 +55,7 @@ struct MarketCatalog {
 
     func modelName(_ modelKey: String) -> String {
         let parts = modelKey.split(separator: ".", maxSplits: 2).map(String.init)
-        if parts.count == 3, parts[0] == "eq" { return data.catalog[parts[1]]?.equipment.first { $0.id == parts[2] }?.name ?? modelKey }
+        if parts.count == 3, parts[0] == "eq" { return data.catalog[parts[1]]?.allEquipment.first { $0.id == parts[2] }?.name ?? modelKey }
         if parts.count == 2, parts[0] == "veh" { return data.catalog.tables.vehicles[parts[1]]?.name ?? modelKey }
         return modelKey
     }

@@ -50,14 +50,13 @@ final class UnlockGatesTests: XCTestCase {
     func testFirstYearKeysAreInBalanceJson() throws {
         let f = try Balance.bundled().firstYear
         XCTAssertEqual(f.demandMult, [1.25, 1.15, 1.05, 1.0])
-        XCTAssertFalse(f.supplierCutoffEnabled); XCTAssertFalse(f.competitionAuthorityEnabled); XCTAssertFalse(f.bankruptcyEnabled)
-        XCTAssertEqual(f.supplierCutoffWeek, 27); XCTAssertEqual(f.bankruptcyWeek, 27)
+        XCTAssertFalse(f.competitionAuthorityEnabled); XCTAssertFalse(f.bankruptcyEnabled)
+        XCTAssertEqual(f.bankruptcyWeek, 27)
         XCTAssertEqual(f.demandMultiplier(week: 0), 1.25)
         XCTAssertEqual(f.demandMultiplier(week: 13), 1.15)
         XCTAssertEqual(f.demandMultiplier(week: 30), 1.05)
         XCTAssertEqual(f.demandMultiplier(week: 51), 1.0)
         XCTAssertEqual(f.demandMultiplier(week: 52), 1.0)
-        XCTAssertFalse(f.supplierCutoffActive(week: 26)); XCTAssertTrue(f.supplierCutoffActive(week: 27))
         XCTAssertFalse(f.bankruptcyActive(week: 26)); XCTAssertTrue(f.bankruptcyActive(week: 27))
     }
 

@@ -17,113 +17,13 @@ final class PhoneAppsTests: XCTestCase {
         return id
     }
 
-    private func machineLine(_ e: GameEngine, _ id: Int, cls: Int = 1) throws -> (line: StoreOrders.Line, equipmentID: String) {
-        let item = try XCTUnwrap(e.equipmentNeeds(companyID: id).first { !$0.isVehicle && !$0.isSoftware && $0.kind != "svc" })
-        let offer = try XCTUnwrap(e.equipmentOffers(companyID: id, equipmentID: item.equipmentID).first { $0.cls == cls })
-        return (StoreOrders.Line(kind: .new, equipmentID: item.equipmentID, quantity: 1, offerIndex: offer.index, payment: .cash), item.equipmentID)
-    }
-
-    func testOrderIsPaidAtCheckoutAndArrivesOnTheDeliveryDay() throws {
-        var e = try game()
-        let id = try cafe(&e)
-        let (line, eq) = try machineLine(e, id)
-        let quote = try XCTUnwrap(e.storeQuote(companyID: id, lines: [line], delivery: .standard))
-        XCTAssertGreaterThan(quote.days, 0, "a machine is not delivered the same day")
-        XCTAssertTrue(quote.needsShipping)
-        XCTAssertGreaterThan(quote.shipping, 0)
-        XCTAssertEqual(quote.chargeNow, quote.goods + quote.shipping, accuracy: 0.5)
-        let cash0 = try XCTUnwrap(e.state.cash)
-        let n0 = e.state.equipmentRecords(of: id)[eq]["n"].double
-        guard case .placed(let number, _, let total) = e.placeStoreOrder(companyID: id, lines: [line], delivery: .standard, receiptCompanyID: id) else { return XCTFail("not placed") }
-        XCTAssertTrue(number.hasPrefix("TS-"))
-        XCTAssertEqual(total, quote.chargeNow, accuracy: 0.5)
-        XCTAssertEqual(try XCTUnwrap(e.state.cash), cash0 - quote.chargeNow, accuracy: 1, "paid at checkout, nothing more at delivery")
-        XCTAssertEqual(e.state.equipmentRecords(of: id)[eq]["n"].double, n0, "not delivered yet")
-        XCTAssertEqual(e.storeOrders(companyID: id).first?.delivered, false)
-        var delivered = false
-        for day in 1...(quote.days + 1) {
-            _ = e.nextDay()
-            let n = e.state.equipmentRecords(of: id)[eq]["n"].double
-            if n > n0 { delivered = true; XCTAssertEqual(day, quote.days, "arrives on the delivery date, not before"); break }
-        }
-        XCTAssertTrue(delivered, "the item arrived on its delivery day")
-        XCTAssertEqual(e.storeOrders(companyID: id).first?.delivered, true)
-        XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
-    }
-
-    func testExpressIsQuickerAndDearerAndOwnDeliveryNeedsYourOwnCarrier() throws {
-        var e = try game(seed: 11)
-        let id = try cafe(&e)
-        let (line, _) = try machineLine(e, id)
-        let std = try XCTUnwrap(e.storeQuote(companyID: id, lines: [line], delivery: .standard))
-        let exp = try XCTUnwrap(e.storeQuote(companyID: id, lines: [line], delivery: .express))
-        XCTAssertLessThanOrEqual(exp.days, std.days)
-        XCTAssertGreaterThan(exp.shipping, std.shipping)
-        XCTAssertNil(e.storeQuote(companyID: id, lines: [line], delivery: .own), "no delivery company of your own yet")
-        XCTAssertNil(e.storeShipping().ownCompanyID)
-        guard case .success(let carrier) = e.startCompany(tradeID: "courier", cityID: e.state.player.cityID) else { throw SetupFailure("no courier") }
-        e.update { s, _, _ in if let i = s.companyIndex(carrier) { s.companies[i].status = .open } }
-        let own = try XCTUnwrap(e.storeQuote(companyID: id, lines: [line], delivery: .own))
-        XCTAssertGreaterThan(own.shipping, 0, "your own company charges a delivery fee")
-        XCTAssertLessThan(own.shipping, std.shipping)
-        XCTAssertLessThanOrEqual(own.days, std.days)
-        XCTAssertTrue(own.carrier.hasPrefix("Own delivery"))
-        XCTAssertEqual(e.storeShipping().ownCompanyID, carrier)
-    }
-
-    func testDigitalGoodsArriveAtOnceAndTheReceiptIsFiledWithTheChosenCompany() throws {
-        var e = try game(seed: 9)
-        let books = try cafe(&e)
-        var found: (id: Int, equipmentID: String, offer: EquipmentMarket.Offer)?
-        for trade in e.data.catalog.all.prefix(40) where found == nil {
-            guard case .success(let tid) = e.startCompany(tradeID: trade.id, cityID: e.state.player.cityID) else { continue }
-            if let soft = e.equipmentNeeds(companyID: tid).first(where: { $0.isSoftware && !$0.subscription }),
-               let offer = e.equipmentOffers(companyID: tid, equipmentID: soft.equipmentID).first { found = (tid, soft.equipmentID, offer) }
-        }
-        guard let f = found else { throw XCTSkip("no trade sells a one-off licence") }
-        let id = f.id
-        e.update { s, _, _ in if let i = s.companyIndex(id) { Ledger.set(&s, to: s.cash + (50_000_000)) } }
-        let line = StoreOrders.Line(kind: .new, equipmentID: f.equipmentID, quantity: 1, offerIndex: f.offer.index, payment: .cash)
-        let soft = (equipmentID: f.equipmentID, x: 0)
-        let quote = try XCTUnwrap(e.storeQuote(companyID: id, lines: [line], delivery: .standard))
-        XCTAssertEqual(quote.days, 0)
-        XCTAssertEqual(quote.shipping, 0)
-        XCTAssertFalse(quote.needsShipping)
-        XCTAssertEqual(quote.carrier, "Digital delivery")
-        guard case .placed(let number, _, _) = e.placeStoreOrder(companyID: id, lines: [line], delivery: .standard, receiptCompanyID: books) else { return XCTFail("not placed") }
-        XCTAssertGreaterThan(e.state.equipmentRecords(of: id)[soft.equipmentID]["n"].double, 0, "licence delivered at once")
-        XCTAssertEqual(e.storeOrders(companyID: id).first?.delivered, true)
-        XCTAssertTrue(e.receipts(companyID: books).contains { $0.number == number && $0.kind == "order" })
-        XCTAssertFalse(e.receipts(companyID: id).contains { $0.number == number })
-        let docs = try XCTUnwrap(e.companyDocuments(companyID: books))
-        XCTAssertTrue(docs.contains { $0.kind == "receipt" && $0.id == "rcpt-" + number })
-    }
-
-    func testTooLittleCashRefusesTheOrderAndChangesNothing() throws {
-        var e = try game(seed: 5)
-        let id = try cafe(&e, funds: 2_000_000)
-        let (line, eq) = try machineLine(e, id, cls: 2)
-        e.update { s, _, _ in if let i = s.companyIndex(id) { Ledger.set(&s, to: 10) } }
-        let n0 = e.state.equipmentRecords(of: id)[eq]["n"].double
-        let r = e.placeStoreOrder(companyID: id, lines: [line], delivery: .standard, receiptCompanyID: id)
-        guard case .notEnoughCash(let missing) = r else { return XCTFail("expected a refusal, got \(r)") }
-        XCTAssertGreaterThan(missing, 0)
-        XCTAssertEqual(e.state.cash, 10)
-        XCTAssertTrue(e.storeOrders(companyID: id).isEmpty)
-        XCTAssertEqual(e.state.equipmentRecords(of: id)[eq]["n"].double, n0)
-    }
-
     func testNewKeysExistOnlyOnceUsedAndSavesRoundTrip() throws {
         var e = try game()
         let id = try cafe(&e)
-        for key in ["ord", "rcpt", "polNo"] { XCTAssertNil(e.state.company(id)?.raw[key], "\(key) is absent until something is recorded") }
-        let (line, _) = try machineLine(e, id)
-        _ = e.placeStoreOrder(companyID: id, lines: [line], delivery: .standard, receiptCompanyID: id)
-        XCTAssertNotNil(e.state.company(id)?.raw["ord"])
-        XCTAssertNotNil(e.state.company(id)?.raw["rcpt"])
+        for key in ["ord", "polNo"] { XCTAssertNil(e.state.company(id)?.raw[key], "\(key) is absent until something is recorded") }
         let data = try JSONEncoder().encode(e.state)
         let back = try JSONDecoder().decode(GameState.self, from: data)
-        XCTAssertEqual(back.company(id)?.value("ord"), e.state.company(id)?.value("ord"))
+        XCTAssertEqual(back.company(id)?.value("rcpt"), e.state.company(id)?.value("rcpt"))
     }
 
     func testBankDetailsAreRealAndStable() throws {

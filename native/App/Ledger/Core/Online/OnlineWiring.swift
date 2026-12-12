@@ -37,21 +37,9 @@ extension GameStore {
     }
 }
 
-struct OnlinePlayersAdapter: SupplyMarketPlayers {
-    func players() -> [SupplyMarketPlayer] {
-        OnlineDirectoryCache.players.map { p in
-            let company: OnlineCompany? = p.companies?.first
-            return SupplyMarketPlayer(ownerID: p.id, ownerName: p.displayName, profileCode: p.code,
-                                      companyName: company?.name ?? "\(p.displayName) Supplies", tradeID: company?.trade ?? "",
-                                      city: company?.city ?? "", region: p.countryCode, linkKey: p.id, isFriend: p.relation == .friend, country: p.countryCode)
-        }
-    }
-}
-
 enum OnlineWiring {
     @MainActor static func install(events: MBEventCenter) {
         OnlineLink.shared.attach(events)
-        SupplyMarketPlayersSource.provider = OnlinePlayersAdapter()
         JointVentureCoordinator.shared.attach(OnlineBackend.shared)
     }
 }

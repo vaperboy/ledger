@@ -66,42 +66,6 @@ final class BalanceAuditTests: XCTestCase {
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty, "\(Ledger.gaps(e.state))")
     }
 
-    private func listing(_ id: String, stopped: Bool = false, paused: Bool = false, stopsDay: Int? = nil, committed: Int = 0) -> SupplyListing {
-        SupplyListing(id: id, ownerID: "owner-\(id)", ownerName: "Name \(id)", profileCode: "P-\(id)", companyName: "Co \(id)", companyID: nil, tradeID: "wholesale", tradeName: "Wholesaler",
-                      city: "Leeds", region: "North", lineID: "food", lineName: "Food and drink stock", unitFactor: 1, capacityPerWeek: 300, leadDays: 2, minOrder: 10, termsDays: 14,
-                      linkKey: "key-\(id)", record: DeliveryRecord(weeksTrading: 20, ordersTotal: 40, ordersOnTime: 39, unitsPromised: 800, unitsDelivered: 790, cleanWeeks: 12, lifetimeUnits: 790),
-                      paused: paused, stopped: stopped, committedUnits: committed, country: "UK", stopsDay: stopsDay)
-    }
-
-    func testAListingThatHasStoppedCannotBeSigned() throws {
-        var e = try ScenarioTests.engine("UK", seed: 777)
-        let id = ScenarioTests.start(&e, "grocery")
-        e.update { s, _, _ in
-            guard let i = s.companyIndex(id) else { return }
-            s.companies[i].status = .open
-            s.companies[i].set("lastW", .object(["cogs": .number(4000), "units": .number(100), "cap": .number(200)]))
-        }
-        func contract(_ lid: String) -> SupplyContract {
-            SupplyContract(id: "C-\(lid)", buyerCompanyID: id, lineID: "food", listingID: lid, supplierOwnerID: "owner-\(lid)", supplierName: "Name \(lid)", unitsPerWeek: 20, startDay: 0)
-        }
-        XCTAssertFalse(e.signPlayerSupplier(contract: contract("s"), listing: listing("s", stopped: true), weeklyMarketSpend: 100_000))
-        XCTAssertFalse(e.signPlayerSupplier(contract: contract("p"), listing: listing("p", paused: true), weeklyMarketSpend: 100_000))
-        XCTAssertFalse(e.signPlayerSupplier(contract: contract("d"), listing: listing("d", stopsDay: 400), weeklyMarketSpend: 100_000))
-        XCTAssertTrue(e.playerSupplyContracts.isEmpty)
-        XCTAssertTrue(e.signPlayerSupplier(contract: contract("ok"), listing: listing("ok"), weeklyMarketSpend: 100_000))
-    }
-
-    func testTheInternalPriceOfAnOwnProductStaysBetweenNothingAndFull() throws {
-        var e = try exchangeGame()
-        e.update { s, _, _ in
-            s.rest["founded"] = .array([.object(["id": .number(7), "sw16": .object([:])])])
-            Startups.setInternalPrice(&s, startupID: 7, percent: 9_999)
-            XCTAssertEqual(s.rest["founded"]?.array.first?["sw16"]["int"].double, 100)
-            Startups.setInternalPrice(&s, startupID: 7, percent: -50)
-            XCTAssertEqual(s.rest["founded"]?.array.first?["sw16"]["int"].double, 0)
-        }
-    }
-
     func testABoxCashPrizeIsPaidOncePerOpeningThroughTheLedger() throws {
         var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 3, story: .fresh, tradeID: "kiosk")
         let cash0 = e.state.cash
@@ -128,39 +92,6 @@ final class BalanceAuditTests: XCTestCase {
         return (e, id)
     }
 
-    private func supplyContract(_ lid: String, buyer: Int, units: Int = 20) -> SupplyContract {
-        SupplyContract(id: "C-\(lid)", buyerCompanyID: buyer, lineID: "food", listingID: lid, supplierOwnerID: "owner-\(lid)", supplierName: "Name \(lid)", unitsPerWeek: units, startDay: 0)
-    }
-
-    func testTheLastStockCannotGoToTwoBuyers() throws {
-        var (e, id) = try supplyGame()
-        XCTAssertFalse(e.signPlayerSupplier(contract: supplyContract("full", buyer: id, units: 20), listing: listing("full", committed: 295), weeklyMarketSpend: 100_000))
-        XCTAssertFalse(e.signPlayerSupplier(contract: supplyContract("small", buyer: id, units: 5), listing: listing("small"), weeklyMarketSpend: 100_000))
-        XCTAssertTrue(e.signPlayerSupplier(contract: supplyContract("last", buyer: id, units: 20), listing: listing("last", committed: 290), weeklyMarketSpend: 100_000))
-        XCTAssertEqual(e.playerSupplyContracts.first { $0.listingID == "last" }?.unitsPerWeek, 10, "held to what the supplier has left")
-    }
-
-    func testASupplierThatReportsNothingForThreeWeeksLosesTheContractAndTheBuyerIsWarned() throws {
-        var (e, id) = try supplyGame()
-        XCTAssertTrue(e.signPlayerSupplier(contract: supplyContract("quiet", buyer: id), listing: listing("quiet"), weeklyMarketSpend: 100_000))
-        e.update { s, _, _ in s.week += 2; PlayerSupply.weekly(&s) }
-        XCTAssertEqual(e.playerSupplyContracts.count, 1)
-        XCTAssertTrue(e.state.inbox.contains { $0.title == "Your supplier has gone quiet" })
-        e.update { s, _, _ in s.week += 1; PlayerSupply.weekly(&s) }
-        XCTAssertTrue(e.playerSupplyContracts.isEmpty)
-        XCTAssertTrue(e.state.inbox.contains { $0.title == "Your supplier stopped supplying" })
-    }
-
-    func testAReportedDeliveryKeepsTheContractAlive() throws {
-        var (e, id) = try supplyGame()
-        XCTAssertTrue(e.signPlayerSupplier(contract: supplyContract("busy", buyer: id), listing: listing("busy"), weeklyMarketSpend: 100_000))
-        for _ in 0..<6 {
-            e.update { s, _, _ in s.week += 1; PlayerSupply.weekly(&s) }
-            e.reportSupplyDelivery(listingID: "busy", promised: 20, delivered: 20)
-        }
-        XCTAssertEqual(e.playerSupplyContracts.count, 1)
-    }
-
     func testCrowdStartupSharesAreNotPricedFarAboveWhatTheyAreWorth() {
         let plan = CrowdStartupRules.Plan(cost: 900_000, founderPutIn: 300_000)
         let sold = CrowdStartupRules.maxInvestorPercent(plan)
@@ -168,15 +99,6 @@ final class BalanceAuditTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(sold / 100 * plan.cost, plan.investorTarget * 0.6, "investors get at least 60% of what they pay in value at launch")
         XCTAssertLessThanOrEqual(CrowdStartupRules.stageMultiples.last ?? 0, 1.6)
         XCTAssertGreaterThanOrEqual(CrowdStartupRules.stageMultiples.first ?? 0, 1.0)
-    }
-
-    func testASaleToAnOutsideBuyerKeepsAThinMarginAndNeverBeatsCapacity() throws {
-        var e = try GameEngine.showcase(days: 45)
-        let sup = try XCTUnwrap(e.state.companies.first { $0.status == .open }?.id)
-        let s0 = e.state.cash
-        e.update { s, _, _ in _ = SupplyMarketBooks.settleSupply(&s, supplierCompanyID: sup, buyerCompanyID: nil, units: 10, unitPrice: 100, unitCost: 1) }
-        XCTAssertLessThanOrEqual(e.state.cash - s0, 10 * 100 * (1 - SupplyMarketBooks.standInCostShare) + 1)
-        XCTAssertTrue(Ledger.gaps(e.state).isEmpty, "\(Ledger.gaps(e.state))")
     }
 
     func testAShopLeftOnItsDefaultsGetsTheFullFirstYearDemand() throws {
