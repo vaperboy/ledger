@@ -56,15 +56,13 @@ struct ApplicantCard: View {
                         Text(a.name).mbText(.name).lineLimit(1)
                         if !a.trialLines.isEmpty { MBStatusPill(text: "Trial seen", state: .ok) }
                     }
-                    Text("\(a.age) \u{00B7} \(a.roleName) \u{00B7} \(experienceWords)").mbText(.caption, color: MB.inkSoft).lineLimit(2)
+                    Text("\(a.age) \u{00B7} \(a.roleName) \u{00B7} \(experienceWords)").mbText(.caption, color: MB.inkSoft).lineLimit(1)
+                    Text(currency.short(a.ask) + " a month \u{00B7} " + rateWord).mbText(.caption, color: MB.ink).lineLimit(1)
                 }
-                Spacer(minLength: MB.Space.s)
-                VStack(alignment: .trailing, spacing: MB.Space.xxs) {
-                    MBMoney(amount: a.ask, currency: currency, role: .rowFigure, kind: .cost)
-                    Text(rateWord).mbText(.micro, color: MB.inkFaint)
-                }
+                Spacer(minLength: MB.Space.xs)
                 Button("Hire") { onTalk() }
                     .buttonStyle(MBSecondaryButtonStyle(size: .small, onGold: false))
+                    .fixedSize()
                     .accessibilityIdentifier("hire-talk-terms")
                 MBRoundButton(icon: .chevron, label: open ? "Hide the CV" : "Show the CV and the trial week", size: 36, action: onToggle)
                     .rotationEffect(.degrees(open ? 90 : 0))

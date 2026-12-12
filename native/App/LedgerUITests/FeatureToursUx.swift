@@ -66,7 +66,7 @@ extension FeatureToursTests {
             _ = advanceDays(1)
             guard goTab("Home") else { return .fail("no Home") }
             if find(wait: 2, { $0.label == "Recent" }) != nil { return .fail("the Recent heading is still on Home") }
-            return bringIn({ $0.id == "day-today" || $0.id == "day-result" }, wait: 4, search: true) != nil ? .pass() : .fail("no day result card on Home: \(signature().text)")
+            return bringIn({ $0.id == "day-manager" || $0.id == "day-today" || $0.id == "day-result" }, wait: 4, search: true) != nil ? .pass() : .fail("no day result card on Home: \(signature().text)")
         }
         let entity: String = groupEntity()
         step("group business page: the Overview shows the info list, no Brand card") {

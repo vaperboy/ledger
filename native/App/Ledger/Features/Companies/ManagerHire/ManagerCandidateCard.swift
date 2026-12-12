@@ -22,13 +22,10 @@ struct ManagerCandidateCard: View {
                     MBPortrait(face: person.faceKey.map { MBArtKey.face($0) }, name: person.name, mood: nil, size: .s, label: person.name, ring: .none)
                     VStack(alignment: .leading, spacing: MB.Space.xxs) {
                         Text(person.name).mbText(.name).lineLimit(1)
-                        Text(role + " \u{00B7} " + presents).mbText(.caption, color: MB.inkSoft).lineLimit(2)
+                        Text(presents).mbText(.caption, color: MB.inkSoft).lineLimit(1)
+                        Text(currency.short(ask) + " a month").mbText(.caption, color: MB.ink).lineLimit(1)
                     }
-                    Spacer(minLength: MB.Space.s)
-                    VStack(alignment: .trailing, spacing: MB.Space.xxs) {
-                        MBMoney(amount: ask, currency: currency, role: .rowFigure, kind: .cost)
-                        Text("a month").mbText(.micro)
-                    }
+                    Spacer(minLength: MB.Space.xs)
                 }
                 .contentShape(Rectangle())
             }
@@ -38,6 +35,7 @@ struct ManagerCandidateCard: View {
             .accessibilityIdentifier("manager-candidate-\(person.id)")
             Button("Hire") { openHire?(request) }
                 .buttonStyle(MBSecondaryButtonStyle(size: .small))
+                .fixedSize()
                 .accessibilityIdentifier("hire-talk-terms")
         }
         .padding(.vertical, MB.Space.s)
