@@ -57,7 +57,7 @@ struct ApplicantCard: View {
                         if !a.trialLines.isEmpty { MBStatusPill(text: "Trial seen", state: .ok) }
                     }
                     Text("\(a.age) \u{00B7} \(a.roleName) \u{00B7} \(experienceWords)").mbText(.caption, color: MB.inkSoft).lineLimit(1)
-                    Text(currency.short(a.ask) + " a month \u{00B7} " + rateWord).mbText(.caption, color: MB.ink).lineLimit(1)
+                    Text(currency.short(a.ask) + " a month \u{00B7} " + rateWord).mbText(.caption, color: MB.ink).lineLimit(2).fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: MB.Space.xs)
                 Button("Hire") { onTalk() }
