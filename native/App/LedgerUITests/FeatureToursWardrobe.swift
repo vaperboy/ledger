@@ -4,31 +4,34 @@ extension FeatureToursTests {
 
     private func wardrobeItems() -> [Hit] { hits().filter { (h: Hit) -> Bool in h.id.hasPrefix("wardrobe-item-") && h.type == .button } }
 
+    private func openProfile() -> Bool { openPhoneApp("Profile") }
+
+    private func openWardrobe() -> Bool {
+        guard openProfile(), tapID("profile-customise", wait: 4, search: true) else { return false }
+        return find(wait: 4, { (h: Hit) -> Bool in h.id == "wardrobe-part-you" }) != nil
+    }
+
     func testT37_Wardrobe() {
-        var profile = false
         step("profile: card, key rows, trophy shelf and links, with no separate Cabinet row") {
-            guard openPhoneApp("Profile") else { return .skip("no Profile app") }
-            profile = true
+            guard openProfile() else { return .skip("no Profile app") }
             guard bringIn({ (h: Hit) -> Bool in h.id == "profile-shelf" }, wait: 6, search: true) != nil else { return .fail("no trophy shelf on the Profile: \(signature().text)") }
             if has("profile-collection") { return .fail("the old Cabinet row is still on the Profile") }
             guard bringIn({ (h: Hit) -> Bool in h.id == "profile-customise" }, wait: 3, search: true) != nil else { return .fail("no Wardrobe link on the Profile") }
             return health("profile")
         }
         step("profile: the shelf links to the trophies") {
-            guard profile, bringIn({ (h: Hit) -> Bool in h.id == "profile-trophies-all" }, wait: 4, search: true) != nil else { return .skip("no Profile") }
+            guard openProfile(), bringIn({ (h: Hit) -> Bool in h.id == "profile-trophies-all" }, wait: 4, search: true) != nil else { return .skip("no Profile") }
             return .pass(has("artifact-storage") ? "pieces on the shelf" : "empty shelf")
         }
-        var inWardrobe = false
         step("wardrobe: opens with You, App, Businesses and Settings") {
-            guard profile, tapID("profile-customise", wait: 4, search: true) else { return .skip("no Wardrobe link") }
+            guard openProfile(), tapID("profile-customise", wait: 4, search: true) else { return .skip("no Wardrobe link") }
             for part in ["you", "app", "businesses", "settings"] where find(wait: 4, { (h: Hit) -> Bool in h.id == "wardrobe-part-" + part }) == nil {
                 return .fail("no wardrobe-part-\(part): \(signature().text)")
             }
-            inWardrobe = true
             return health("wardrobe you")
         }
         step("wardrobe: tap an item to try it, then Use it") {
-            guard inWardrobe else { return .skip("no Wardrobe") }
+            guard openWardrobe() else { return .skip("no Wardrobe") }
             guard let item = wardrobeItems().first(where: { (h: Hit) -> Bool in !h.label.contains("in use") && !h.label.contains("locked") }) else { return .fail("no owned item to try") }
             _ = touch(item)
             pause(0.6)
@@ -38,7 +41,7 @@ extension FeatureToursTests {
             return .pass(item.id)
         }
         step("wardrobe: a locked item shows its price and a Buy button, or how it is earned") {
-            guard inWardrobe else { return .skip("no Wardrobe") }
+            guard openWardrobe() else { return .skip("no Wardrobe") }
             guard let locked = bringIn({ (h: Hit) -> Bool in h.id.hasPrefix("wardrobe-item-") && h.label.contains("locked") }, wait: 3, search: true) else { return .skip("nothing locked on this tab") }
             _ = touch(locked)
             pause(0.6)
@@ -46,7 +49,7 @@ extension FeatureToursTests {
             return .pass("not for sale: \(locked.label)")
         }
         step("wardrobe: change the colour and icon of a business") {
-            guard inWardrobe, tapID("wardrobe-part-businesses", wait: 3) else { return .skip("no Businesses part") }
+            guard openWardrobe(), tapID("wardrobe-part-businesses", wait: 3) else { return .skip("no Businesses part") }
             guard has("wardrobe-business-preview", wait: 4) else { return .fail("no business preview: \(signature().text)") }
             guard tapID("wardrobe-item-hue.fin", wait: 3, search: true) else { return .fail("no gold colour") }
             guard tapID("wardrobe-use", wait: 3) else { return .fail("no Use after picking a colour") }
@@ -59,7 +62,7 @@ extension FeatureToursTests {
             return health("wardrobe businesses")
         }
         step("wardrobe: use a background that is not the default") {
-            guard inWardrobe, tapID("wardrobe-part-app", wait: 3) else { return .skip("no App part") }
+            guard openWardrobe(), tapID("wardrobe-part-app", wait: 3) else { return .skip("no App part") }
             guard has("skin-preview", wait: 4) else { return .fail("no background preview") }
             guard tapID("wardrobe-item-screen.brickloft", wait: 3, search: true) else { return .fail("the Brick loft background is not in the grid") }
             guard tapID("wardrobe-use", wait: 3) else { return .fail("no Use for the background") }
@@ -67,7 +70,7 @@ extension FeatureToursTests {
             return health("wardrobe app look")
         }
         step("wardrobe: sounds and haptics live in Settings") {
-            guard inWardrobe, tapID("wardrobe-part-settings", wait: 3) else { return .skip("no Settings part") }
+            guard openWardrobe(), tapID("wardrobe-part-settings", wait: 3) else { return .skip("no Settings part") }
             return has("settings-sounds", wait: 3) && has("settings-haptics") ? health("wardrobe settings") : .fail("no sounds or haptics switch")
         }
         step("with the background: Home reads clearly") {
