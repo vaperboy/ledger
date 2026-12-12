@@ -52,6 +52,7 @@ public enum StateKey {
     public static let stocks = "stocks"
     public static let tightCash = "tight"
     public static let vendorRelations = "vr"
+    public static let ventureWorld = "ven"
     public static let weatherEvents = "wx56"
     public static let weekReport = "rep"
     public static let weeklyFocus = "wfoc"
