@@ -45,7 +45,7 @@ enum MBFont {
                                   relativeTo style: UIFont.TextStyle, type: DynamicTypeSize) -> Font {
         let key = "\(size)|\(weight)|\(figure)|\(style.rawValue)|\(type)"
         if let hit = cache[key] { return Font(hit) }
-        let f = scaled(make(size: size, weight: size < 24 ? max(weight, 400) : weight, figure: figure), style, type)
+        let f = scaled(make(size: size, weight: size < 24 ? max(weight, 500) : weight, figure: figure), style, type)
         cache[key] = f
         return Font(f)
     }

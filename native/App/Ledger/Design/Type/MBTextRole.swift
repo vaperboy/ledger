@@ -10,32 +10,32 @@ enum MBTextRole: CaseIterable {
         switch self {
         case .displayFigure: return 40
         case .heroFigure: return 30
-        case .bigFigure: return 24
-        case .cardFigure: return 20
-        case .rowFigure: return 17
-        case .smallFigure: return 13
+        case .bigFigure: return 25
+        case .cardFigure: return 21
+        case .rowFigure: return 18
+        case .smallFigure: return 15
         case .momentTitle: return 26
         case .screenTitle: return 17
         case .cardTitle: return 17
-        case .name: return 16
-        case .body: return 16
-        case .bodyStrong: return 16
-        case .caption: return 13
-        case .micro: return 12
-        case .overline: return 12
+        case .name: return 17
+        case .body: return 17
+        case .bodyStrong: return 17
+        case .caption: return 15
+        case .micro: return 14
+        case .overline: return 13
         case .buttonL: return 17
-        case .button: return 15
-        case .buttonS: return 13
-        case .pill: return 12
+        case .button: return 16
+        case .buttonS: return 14
+        case .pill: return 13
         }
     }
 
     var weight: CGFloat {
         switch self {
-        case .displayFigure, .heroFigure: return 300
-        case .bigFigure, .cardFigure, .body: return 400
-        case .rowFigure, .cardTitle, .caption: return 500
-        case .smallFigure, .momentTitle, .screenTitle, .bodyStrong, .micro, .pill: return 600
+        case .displayFigure, .heroFigure: return 500
+        case .bigFigure, .cardFigure: return 600
+        case .body, .rowFigure, .cardTitle, .caption: return 600
+        case .smallFigure, .momentTitle, .screenTitle, .bodyStrong, .micro, .pill: return 700
         case .name, .overline, .button, .buttonS: return 700
         case .buttonL: return 800
         }
@@ -69,19 +69,19 @@ enum MBTextRole: CaseIterable {
         switch self {
         case .displayFigure: return 44
         case .heroFigure: return 34
-        case .bigFigure: return 28
-        case .cardFigure: return 24
-        case .rowFigure: return 22
-        case .smallFigure: return 18
+        case .bigFigure: return 29
+        case .cardFigure: return 25
+        case .rowFigure: return 23
+        case .smallFigure: return 20
         case .momentTitle: return 32
         case .screenTitle: return 22
         case .cardTitle: return 22
-        case .name: return 21
-        case .body: return 22
-        case .bodyStrong: return 22
-        case .caption: return 18
-        case .micro: return 16
-        case .overline: return 16
+        case .name: return 22
+        case .body: return 23
+        case .bodyStrong: return 23
+        case .caption: return 20
+        case .micro: return 18
+        case .overline: return 17
         case .buttonL: return 22
         case .button: return 20
         case .buttonS: return 18
@@ -113,9 +113,9 @@ enum MBTextRole: CaseIterable {
 
     var defaultColor: Color {
         switch self {
-        case .displayFigure, .heroFigure: return MB.inkBright
+        case .displayFigure, .heroFigure, .bigFigure, .cardFigure, .rowFigure, .smallFigure: return MB.inkBright
         case .caption: return MB.inkSoft
-        case .micro: return MB.inkFaint
+        case .micro: return MB.inkSoft
         case .overline: return MB.brass
         case .buttonL: return MB.brassInk
         default: return MB.ink

@@ -15,20 +15,11 @@ struct SeededRandom: RandomNumberGenerator {
     }
 }
 
-private struct MBScreenBackgroundKey: EnvironmentKey {
-    static let defaultValue: MBSkinItem? = nil
-}
-
 private struct MBCompanyBackdropKey: EnvironmentKey {
     static let defaultValue: SeasonReward? = nil
 }
 
 extension EnvironmentValues {
-    var mbScreenBackground: MBSkinItem? {
-        get { self[MBScreenBackgroundKey.self] }
-        set { self[MBScreenBackgroundKey.self] = newValue }
-    }
-
     var mbCompanyBackdrop: SeasonReward? {
         get { self[MBCompanyBackdropKey.self] }
         set { self[MBCompanyBackdropKey.self] = newValue }
@@ -40,7 +31,7 @@ struct MBGround: View {
     var background: MBSkinItem? = nil
     var hero: SeasonReward? = nil
 
-    @Environment(\.mbScreenBackground) private var equippedBackground
+    @Environment(\.mbTheme) private var equippedTheme
     @Environment(\.mbCompanyBackdrop) private var companyBackdrop
 
     private static func drawSpecks(_ context: GraphicsContext, _ size: CGSize) {
@@ -53,40 +44,46 @@ struct MBGround: View {
             let r = Double.random(in: 0.37...0.94, using: &rng)
             let o = Double.random(in: 0.10...0.42, using: &rng)
             let warm = Double.random(in: 0..<1, using: &rng) < 0.7
-            let color = warm ? MB.brassHi : Color(hex: 0xFFF4DC)
+            let color = warm ? MB.brassHi : MB.brassSpark
             context.fill(Path(ellipseIn: CGRect(x: x - r * sx, y: y - r * sy, width: r * 2 * sx, height: r * 2 * sy)), with: .color(color.opacity(o)))
         }
     }
 
 
+    private var theme: MBTheme {
+        if let background { return MBTheme.resolve(backgroundID: background.id) }
+        return equippedTheme
+    }
+
     private var screenArt: SeasonReward? {
         if background == nil, let companyBackdrop { return companyBackdrop }
-        let item: MBSkinItem = background ?? equippedBackground ?? EquippedCosmetics.screenBackground
-        guard let r = SeasonRewards.item(item.id) else { return nil }
-        #if canImport(UIKit)
-        if item.id == MBSkinCatalog.defaultBackground.id && CosmeticArt.tallSource(r) == nil { return nil }
-        #endif
-        return r
+        return theme.background
     }
 
     var body: some View {
-        GeometryReader { geo in
+        let look: MBTheme = theme
+        let art: SeasonReward? = screenArt
+        return GeometryReader { geo in
             let w = geo.size.width
             let h = geo.size.height
             ZStack(alignment: .top) {
-                MB.ground
-                if let art = screenArt {
+                look.ground
+                if let art {
                     BackdropPicture(reward: art, tall: true)
                         .frame(width: w, height: h)
+                        .scaleEffect(1.12)
+                        .blur(radius: look.blur)
+                        .frame(width: w, height: h)
+                        .clipped()
                         .id(art.id)
-                    LinearGradient(stops: [.init(color: MB.ground.opacity(0.18), location: 0), .init(color: MB.ground.opacity(0.34), location: 0.45),
-                                           .init(color: MB.ground.opacity(0.62), location: 1)], startPoint: .top, endPoint: .bottom)
+                    look.ground.opacity(look.darken)
+                    LinearGradient(colors: [look.ground.opacity(0), look.ground.opacity(0.3)], startPoint: .top, endPoint: .bottom)
                 }
                 glow(phase.topGlow, width: 300, height: 190, x: w / 2, y: -30)
                 if let bottom = phase.bottomGlow {
                     glow(bottom, width: 260, height: 160, x: w / 2, y: h * 0.83)
                 }
-                if screenArt == nil {
+                if art == nil {
                     Canvas { context, size in Self.drawSpecks(context, size) }
                         .frame(width: w, height: h)
                 }
@@ -123,8 +120,12 @@ struct BackdropHero: View {
         ZStack(alignment: .top) {
             BackdropPicture(reward: reward)
                 .frame(width: width, height: bandHeight)
-            LinearGradient(stops: [.init(color: MB.shadowInk.opacity(0.42), location: 0), .init(color: MB.shadowInk.opacity(0), location: 0.3),
-                                   .init(color: MB.ground.opacity(0.08), location: 0.62), .init(color: MB.ground.opacity(0.5), location: 1)],
+                .scaleEffect(1.08)
+                .blur(radius: 8)
+                .frame(width: width, height: bandHeight)
+                .clipped()
+            LinearGradient(stops: [.init(color: MB.shadowInk.opacity(0.55), location: 0), .init(color: MB.shadowInk.opacity(0.45), location: 0.3),
+                                   .init(color: MB.ground.opacity(0.5), location: 0.62), .init(color: MB.ground.opacity(0.7), location: 1)],
                            startPoint: .top, endPoint: .bottom)
                 .frame(width: width, height: bandHeight)
         }

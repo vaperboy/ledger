@@ -4,11 +4,12 @@ private struct MBGlassModifier<S: Shape>: ViewModifier {
     let shape: S
     let tint: Color?
     let strong: Bool
+    @Environment(\.mbTheme) private var theme
 
     func body(content: Content) -> some View {
         content.background {
             ZStack {
-                shape.fill(strong ? MB.glassFillStrong : MB.glassFill)
+                shape.fill(strong ? theme.glassFillStrong : theme.glassFill)
                 if let tint { shape.fill(tint) }
             }
         }

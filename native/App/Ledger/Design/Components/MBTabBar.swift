@@ -30,6 +30,7 @@ struct MBTabBar<Center: View>: View {
 
     @Environment(\.mbMotion) private var motion
     @Environment(\.dynamicTypeSize) private var type
+    @Environment(\.mbTheme) private var theme
 
     init(left: [AppTab], right: [AppTab], selection: AppTab, badges: [AppTab: Int], locked: Set<AppTab>,
          onSelect: @escaping (AppTab) -> Void, onReselect: @escaping (AppTab) -> Void, @ViewBuilder center: () -> Center) {
@@ -52,7 +53,8 @@ struct MBTabBar<Center: View>: View {
         }
         .padding(.horizontal, 6)
         .frame(height: MBTabBarMetrics.barHeight)
-        .mbLiquidGlass(shape, fallback: MB.tabBarFill)
+        .background(shape.fill(theme.chromeFill))
+        .mbLiquidGlass(shape, fallback: theme.chromeFill)
         .overlay(alignment: .top) {
             center.offset(y: -MBOrb.raise)
         }

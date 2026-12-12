@@ -45,6 +45,7 @@ enum MBTabOrder {
 struct MBTabHost<Content: View>: View {
     @Environment(GameStore.self) var store
     @Environment(\.ledgerReduceMotion) private var reduceMotion
+    @Environment(\.mbTheme) private var theme
     @State private var visited: Set<AppTab> = []
 
     let content: (AppTab) -> Content
@@ -74,7 +75,7 @@ struct MBTabHost<Content: View>: View {
                     .zIndex(active ? 1 : 0)
             }
         }
-        .background(MB.ground.ignoresSafeArea())
+        .background(theme.ground.ignoresSafeArea())
         .onAppear {
             visited.insert(store.tab)
             TabSwitchTimer.end(store.tab)

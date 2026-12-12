@@ -5,11 +5,12 @@ struct MBCashPill: View {
     let amount: Double
     let currencyCode: String
     @Environment(GameStore.self) private var store
+    @Environment(\.mbInHeader) private var inHeader
 
     var body: some View {
         let currency = MBReceiptMoney.currency(currencyCode, store)
         HStack(spacing: MB.Space.xs) {
-            Text(label).mbText(.micro)
+            if !inHeader { Text(label).mbText(.micro) }
             if let currency {
                 MBRollingFigure(value: amount, currency: currency, role: .smallFigure, kind: .amount, feedback: false)
             }

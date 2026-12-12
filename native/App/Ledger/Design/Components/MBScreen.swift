@@ -27,6 +27,10 @@ private struct MBPhoneHomeKey: EnvironmentKey {
     static let defaultValue: (() -> Void)? = nil
 }
 
+private struct MBHeaderTrailingKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
 extension EnvironmentValues {
     var mbHeaderHelp: MBHeaderHelp? {
         get { self[MBHeaderHelpKey.self] }
@@ -41,6 +45,11 @@ extension EnvironmentValues {
     var mbBack: (() -> Void)? {
         get { self[MBBackKey.self] }
         set { self[MBBackKey.self] = newValue }
+    }
+
+    var mbInHeader: Bool {
+        get { self[MBHeaderTrailingKey.self] }
+        set { self[MBHeaderTrailingKey.self] = newValue }
     }
 
     var mbPhoneHome: (() -> Void)? {
@@ -135,19 +144,20 @@ struct MBHeader: View {
             }
     }
 
-    private var areaLabel: some View {
-        HStack(spacing: MB.Space.xxs) {
-            MBIconView(area.icon, size: 11, color: area.accent.color)
-            Text(area.title.uppercased()).mbText(.overline, color: area.accent.color).lineLimit(1)
+    @ViewBuilder private func contextLine(_ subtitle: String, _ trail: [String], _ showsArea: Bool) -> some View {
+        let text: String = !subtitle.isEmpty ? subtitle : (trail.last ?? (showsArea ? area.title : ""))
+        if !text.isEmpty {
+            HStack(spacing: MB.Space.xs) {
+                if showsArea { MBIconView(area.icon, size: 12, color: area.accent.color).accessibilityHidden(true) }
+                Text(text).mbText(.caption, color: showsArea ? area.accent.color : MB.inkSoft).lineLimit(1)
+            }
         }
-        .accessibilityHidden(true)
     }
 
     @ViewBuilder private var row: some View {
         switch content {
         case let .plain(title, subtitle, trail, showsBack, titleVisible, trailing):
-            let caption: String = (trail + [subtitle]).filter { (part: String) -> Bool in !part.isEmpty }.joined(separator: " \u{203A} ")
-            HStack(spacing: MB.Space.m) {
+            HStack(spacing: MB.Space.s) {
                 if showsBack {
                     MBRoundButton(icon: .back, label: "Back", size: 32) { if let back { back() } else { dismiss() } }
                         .accessibilityIdentifier("back-button")
@@ -155,23 +165,22 @@ struct MBHeader: View {
                 }
                 let showsArea: Bool = showsBack && area != .home
                 VStack(alignment: .leading, spacing: 0) {
-                    if showsArea { areaLabel }
                     Text(title)
                         .mbText(.screenTitle)
                         .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
                         .mbTravelTarget(id: travelID)
                         .accessibilityAddTraits(.isHeader)
                         .accessibilityValue(showsArea ? "In " + area.title : "")
                         .accessibilityIdentifier(showsArea ? "area-" + area.rawValue : "")
-                    if !caption.isEmpty {
-                        Text(caption).mbText(.caption, color: MB.inkSoft).lineLimit(2)
-                    }
+                    contextLine(subtitle, trail, showsArea)
                 }
+                .layoutPriority(2)
                 .opacity(titleVisible ? 1 : 0)
                 .animation(MBMotion.fade, value: titleVisible)
-                Spacer(minLength: MB.Space.s)
+                Spacer(minLength: MB.Space.xs)
                 if let help { MBHeaderHelpButton(help: help) }
-                trailing
+                trailing.environment(\.mbInHeader, true)
                 if showsBack, let phoneHome {
                     MBRoundButton(icon: .home, label: "Phone home screen", size: 32) { phoneHome() }
                         .accessibilityIdentifier("phone-home-button")
@@ -197,6 +206,7 @@ struct MBScroll<Content: View>: View {
             stack
                 .padding(.horizontal, MB.Space.page)
                 .padding(.top, MB.Space.m)
+                .padding(.bottom, MB.Space.l)
                 .frame(maxWidth: 560)
                 .frame(maxWidth: .infinity)
         }
@@ -235,10 +245,11 @@ private struct MBScreenModifier<Trailing: View, Pinned: View>: ViewModifier {
     @Environment(\.mbTrail) private var parentTrail
     @Environment(\.mbArea) private var area
     @Environment(\.mbTabBarTop) private var barTop
+    @Environment(\.mbTheme) private var theme
 
     private var barOverlap: CGFloat { barTop.map { (top: CGFloat) -> CGFloat in max(0, bottomEdge - top) } ?? 0 }
 
-    private var tint: MBAccent { accent ?? area.accent }
+    private var tint: MBAccent { accent ?? (area == .home ? theme.accent : area.accent) }
 
     func body(content: Content) -> some View {
         VStack(spacing: 0) {

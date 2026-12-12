@@ -79,7 +79,7 @@ struct RootView: View {
         .onChange(of: store.events.stage?.id) { _, id in if id == nil { store.requestRatingIfDue() } }
         .onChange(of: store.isAdvancing, initial: true) { _, v in MBAmbient.shared.dayTurning = v }
         .onChange(of: scenePhase, initial: true) { _, v in MBAmbient.shared.sceneActive = (v == .active) }
-        .environment(\.mbScreenBackground, MBSkinCatalog.background(season.pass.equipped[SeasonReward.Kind.screenBackground.rawValue]))
+        .mbTheme(backgroundID: season.pass.equipped[SeasonReward.Kind.screenBackground.rawValue])
     }
 
     private var firstScreenShown: Bool { LaunchState.shared.phase == .done && !store.isLoadingSave && !FoundingCenter.shared.isActive }
@@ -105,6 +105,7 @@ struct GameShell: View {
 struct PhoneShell: View {
     @Environment(GameStore.self) var store
     @Environment(\.ledgerReduceMotion) private var reduceMotion
+    @Environment(\.mbTheme) private var theme
     @State private var barTop: CGFloat?
 
     var body: some View {
@@ -126,7 +127,7 @@ struct PhoneShell: View {
                     }
                 }
                 .background(alignment: .bottom) {
-                    LinearGradient(stops: [.init(color: MB.ground.opacity(0), location: 0), .init(color: MB.ground.opacity(0.92), location: 0.4), .init(color: MB.ground, location: 1)], startPoint: .top, endPoint: .bottom)
+                    LinearGradient(stops: [.init(color: theme.ground.opacity(0), location: 0), .init(color: theme.ground, location: 0.34), .init(color: theme.ground, location: 1)], startPoint: .top, endPoint: .bottom)
                         .ignoresSafeArea(edges: .bottom)
                         .allowsHitTesting(false)
                 }

@@ -82,10 +82,10 @@ enum MB {
         ],
         startPoint: .topLeading, endPoint: .bottomTrailing)
 
-    static let ink = Color(hex: 0xF3F0E9, paper: 0x1A1916)
-    static let inkBright = Color(hex: 0xF8F5EE, paper: 0x12110F)
-    static let inkSoft = Color(hex: 0xA8A6A0, paper: 0x4A463E)
-    static let inkFaint = Color(hex: 0x908E89, paper: 0x5E594F)
+    static let ink = Color(hex: 0xFAF8F3, paper: 0x1A1916)
+    static let inkBright = Color(hex: 0xFFFFFF, paper: 0x12110F)
+    static let inkSoft = Color(hex: 0xCFCCC4, paper: 0x3A362F)
+    static let inkFaint = Color(hex: 0xB8B5AD, paper: 0x4A463E)
 
     static let brass = Color(hex: 0xD6B889, paper: 0x7A5620)
     static let brassHi = Color(hex: 0xF0D49A, paper: 0x6E4C18)
