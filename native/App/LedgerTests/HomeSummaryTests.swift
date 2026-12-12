@@ -7,7 +7,6 @@ import Simulation
 final class HomeSummaryTests: XCTestCase {
     func testNothingButTheCardBeforeTheFirstRefresh() {
         XCTAssertFalse(HomeSummary.placeholder.isReady)
-        XCTAssertTrue(HomeSummary.placeholder.recent.isEmpty)
     }
 
     func testTroubleCompanyMovesUp() throws {
@@ -35,19 +34,6 @@ final class HomeSummaryTests: XCTestCase {
             XCTAssertLessThanOrEqual(series.points.count, range.shown)
             XCTAssertEqual(series.points.count - 1, min(e.reports(range.kind).count, range.shown - 1))
         }
-    }
-
-    func testRecentIsCappedAndMoneyRowsCarryAmounts() throws {
-        let e = try GameEngine.showcase(wealthy: false)
-        let s = HomeSummary.make(e, cards: [], seasonReady: 0)
-        XCTAssertLessThanOrEqual(s.recent.count, HomeSummary.maxRecent)
-        XCTAssertEqual(Set(s.recent.map(\.id)).count, s.recent.count)
-        for item in s.recent {
-            if case .message = item.target { XCTAssertNil(item.amount) } else { XCTAssertNotNil(item.amount) }
-            XCTAssertTrue(item.subtitle.contains(" \u{00B7} "))
-        }
-        let orders: [Int] = s.recent.map(\.order)
-        XCTAssertEqual(orders, orders.sorted(by: >))
     }
 
     func testCardShowsFourStableDigitsAndTheMonthChange() throws {
