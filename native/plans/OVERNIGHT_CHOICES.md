@@ -59,3 +59,17 @@
 - The world of 46 computer players runs from the first day of every game. Engine tests start without them unless they test the market, to keep test runs fast.
 - Market sales, fees, shipping and rent go into your books and are taxed.
 - Open item for balancing (stage 10): the hiring payback test only passes for one fixed id seed; it needs to average over several games instead.
+
+## Sellers removed (stage 4b)
+- Removed: Marketplace sellers, the equipment vendor pool, sell-back at a formula price, StoreOrders, the supplier stack (cutoffs, yacht-dinner suppliers, group-purchasing saving, platform delivery), rival buyouts, own-company TechPro and shipping, the sales desk and key-account intake.
+- Goods come from stock lots bought on the market. One shared pool of lots per country feeds all your businesses, used oldest first. Cost of goods is what the lots cost. Stock counts as company inventory and is not counted twice in net worth.
+- A shop with no stock sells nothing. Restock runs after each week, buys the same day, and covers the highest use of the last weeks, so uneven sales do not run it dry. The first week is stocked before it runs.
+- Machines are bought at the market through the same buy action as any player. Maker machines are priced at 0.78 of the base price (new). Software counts as machines. There is no financing or leasing of machines: cash only, so the minimum to open is higher.
+- The start loan is raised so the machine and stock prices of the eight cheapest starter trades fit in it. The country figure stays as a floor.
+- Used cars for yards come from market listings that the computer-player filler keeps near ten per country.
+- Unlock levels are renumbered 2 to 24 after the supplier and TechPro rows left. The server still has its old gates (for example auctions at level 8): the server migrations must follow before release.
+- A trade that sells only to businesses (factory, farm, salmon, wholesale) has no invented buyers now. It earns only from real buyers on the market.
+- A new business offers nothing until the owner switches products on. A service trade keeps its core service. Quick setup, used by tests and the tutorial, switches everything on.
+- Countable products sell in whole units. Litres, kilos, tonnes and similar sell as fractions. Each product shows units sold and money earned for last week.
+- Taking company machines to personal inventory is still at the formula value.
+- Old saves: the save version goes up; older versions are kept as refused fixtures.
