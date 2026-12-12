@@ -48,7 +48,6 @@ struct EquipmentDetailSummary {
     var canService: Bool = false
     var serviceCost: Double = 0
     var count: Int = 1
-    var hasSubscription: Bool = false
     var hasLicence: Bool = false
     var outdated: Bool = false
     var leasedUnits: Int = 0
@@ -123,7 +122,7 @@ struct EquipmentDetailSummary {
             if life > 0 { lines.append(Line(label: "Expected life", value: "about \(Int(saturating: life.rounded())) years")) }
             if !use.isEmpty { lines.append(Line(label: "Used for", value: use)) }
             return EquipmentDetailSummary(companyName: co.name, tradeID: co.type, currency: cur, name: o.name, kind: o.kind, value: o.bookValue, condition: nil, status: status, state: state,
-                                          lines: lines, hasSubscription: o.subscription != nil, hasLicence: o.licence != nil, outdated: o.outdated,
+                                          lines: lines, hasLicence: o.licence != nil, outdated: o.outdated,
                                           leasedUnits: Int(o.leasedCount), leaseMonthly: o.leaseMonthly)
         }
     }
@@ -267,7 +266,7 @@ struct EquipmentDetailScreen: View {
             let serviceAct = Act(id: "equipment-service", title: "Service for \(cur.short(f.serviceCost))") { service(eq, f.serviceCost, cur) }
             let canService: Bool = f.canService && f.inRepairDays == 0
             let worn: Bool = (f.condition ?? 1) < 0.48
-            var quiet: [Act] = [Act(id: "equipment-sell", title: "Sell now") { askSellUnit(eq, uid, f) }]
+            var quiet: [Act] = [Act(id: "equipment-sell", title: "List for sale") { askSellUnit(eq, uid, f) }]
             if f.count > 1 { quiet.append(Act(id: "equipment-sell-all", title: "Sell all \(f.count)") { askSellAll(eq, f) }) }
             var secondary: [Act] = []
             if canService && worn { secondary.append(replace) } else if canService { secondary.append(serviceAct) }
@@ -283,10 +282,7 @@ struct EquipmentDetailScreen: View {
         case .plan(let eq):
             var quiet: [Act] = []
             let primary: Act
-            if f.hasSubscription {
-                primary = Act(id: "equipment-change", title: "Change plan in the Marketplace") { store.openMachineMarket(companyID: companyID, equipmentID: eq) }
-                quiet.append(Act(id: "equipment-cancel-plan", title: "Cancel plan") { askCancelPlan(eq, f) })
-            } else if f.hasLicence {
+            if f.hasLicence {
                 primary = Act(id: "equipment-update", title: f.outdated ? "Update in the Marketplace" : "Buy more in the Marketplace") { store.openMachineMarket(companyID: companyID, equipmentID: eq) }
             } else {
                 primary = Act(id: "equipment-replace", title: "Buy more in the Marketplace") { store.openMachineMarket(companyID: companyID, equipmentID: eq) }
@@ -325,17 +321,18 @@ struct EquipmentDetailScreen: View {
         }
     }
 
-    private func finishSale(_ v: Double, leased: Bool = false) {
-        if v > 0 {
+    private func finishSale(_ result: MarketActionResult?) {
+        switch result {
+        case .done?:
             withAnimation(MBMotion.reward) { sold = true }
-            store.show("Sold for \(store.short(v)).", tone: "good")
+            store.show("Listed on the Marketplace.", tone: "good")
             pop(after: 900)
-        } else if leased {
-            store.show("Returned to the lessor.", tone: "n")
-            pop(after: 300)
-        } else {
+        case .refused(let why)?:
             leaving = false
-            store.show("Not sold.", tone: "warn")
+            store.show(why, tone: "warn")
+        case nil:
+            leaving = false
+            store.show("Not listed.", tone: "warn")
         }
     }
 
@@ -349,38 +346,27 @@ struct EquipmentDetailScreen: View {
 
     private func askSellUnit(_ eq: String, _ uid: Int, _ f: EquipmentDetailSummary) {
         let cid: Int = companyID
-        pending = PendingAction(title: "Sell this \(f.name.lowercased())?", message: "Used equipment sells for well under what you paid, less if it looks worn.", button: "Sell", destructive: true, tone: .danger, icon: artIcon()) {
+        pending = PendingAction(title: "Sell this \(f.name.lowercased())?", message: "It goes on the Marketplace at the going price for its age. The money arrives when someone buys it.", button: "Sell", destructive: true, tone: .danger, icon: artIcon()) {
             leaving = true
-            finishSale(store.act { $0.sellEquipmentUnit(companyID: cid, equipmentID: eq, unitID: uid) } ?? 0)
+            finishSale(store.act { $0.sellEquipmentUnit(companyID: cid, equipmentID: eq, unitID: uid) })
         }
     }
 
     private func askSellAll(_ eq: String, _ f: EquipmentDetailSummary) {
         let cid: Int = companyID
-        pending = PendingAction(title: "Sell all \(f.name.lowercased())?", message: "You get about 70% of book value. Capacity may collapse.", button: "Sell all", destructive: true, tone: .danger, icon: artIcon()) {
+        pending = PendingAction(title: "Sell all \(f.name.lowercased())?", message: "They all go on the Marketplace at the going price. Capacity may collapse.", button: "Sell all", destructive: true, tone: .danger, icon: artIcon()) {
             leaving = true
-            finishSale(store.act { $0.sellAllEquipment(companyID: cid, equipmentID: eq) } ?? 0)
+            finishSale(store.act { $0.sellAllEquipment(companyID: cid, equipmentID: eq) })
         }
     }
 
     private func askSellVehicle(_ vid: Int, _ f: EquipmentDetailSummary) {
         let cid: Int = companyID
         let leased: Bool = f.leased
-        pending = PendingAction(title: leased ? "Return \(f.name)?" : "Sell \(f.name)?", message: "You get roughly 78% of its book value. A loan on it is settled; a lease just ends.",
+        pending = PendingAction(title: leased ? "Return \(f.name)?" : "Sell \(f.name)?", message: "It goes on the Marketplace at the going price for its age.",
                                 button: leased ? "Return" : "Sell", destructive: true, tone: .danger, icon: artIcon()) {
             leaving = true
-            finishSale(store.act { $0.sellVehicle(companyID: cid, vehicleID: vid) } ?? 0, leased: leased)
-        }
-    }
-
-    private func askCancelPlan(_ eq: String, _ f: EquipmentDetailSummary) {
-        let cid: Int = companyID
-        pending = PendingAction(title: "Cancel \(f.name.lowercased())?", message: "It stops working right away.", button: "Cancel plan", destructive: true, tone: .danger, icon: artIcon()) {
-            leaving = true
-            let cancelled: Bool = store.act { $0.cancelSubscription(companyID: cid, equipmentID: eq) } ?? false
-            if !cancelled { leaving = false }
-            store.show(cancelled ? "Plan cancelled." : "The plan could not be cancelled.", tone: cancelled ? "n" : "warn")
-            if cancelled { dismiss() }
+            finishSale(store.act { $0.sellVehicle(companyID: cid, vehicleID: vid) })
         }
     }
 
