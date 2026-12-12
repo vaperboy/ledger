@@ -25,10 +25,11 @@ enum MarketplaceRoute: Hashable {
 }
 
 enum MarketSection: String, CaseIterable, Hashable {
-    case buy = "Buy", auctions = "Auctions", deals = "Deals", sell = "Sell"
+    case trade = "Trade", buy = "Buy", auctions = "Auctions", deals = "Deals", sell = "Sell"
 
     var mode: MarketMode? {
         switch self {
+        case .trade: return .trade
         case .buy: return .buy
         case .deals: return .deals
         case .sell: return .sell
@@ -38,10 +39,11 @@ enum MarketSection: String, CaseIterable, Hashable {
 }
 
 enum MarketMode: String, CaseIterable, Hashable {
-    case buy = "Buy", deals = "Deals", sell = "Sell"
+    case trade = "Trade", buy = "Buy", deals = "Deals", sell = "Sell"
 
     var section: MarketSection {
         switch self {
+        case .trade: return .trade
         case .buy: return .buy
         case .deals: return .deals
         case .sell: return .sell
@@ -263,7 +265,7 @@ struct MarketplaceApp: View {
             }
             .mbSheet(isPresented: $sorting, title: "Sort", detent: .fit) { sortSheet }
             .mbSheet(isPresented: $filtering, title: "Filter", detent: .fit) { filterSheet }
-            .task(id: mode) { if mode != .buy && !players.loaded { await players.refresh(online) } }
+            .task(id: mode) { if (mode == .deals || mode == .sell) && !players.loaded { await players.refresh(online) } }
             .task(id: source) { if source == .players && !players.loaded { await players.refresh(online) } }
             .task { if !storeSession.loaded { await storeSession.load() } }
             .onAppear { recomputePlayers() }
@@ -397,6 +399,7 @@ struct MarketplaceApp: View {
 
     @ViewBuilder private func modePage(_ m: MarketMode) -> some View {
         switch m {
+        case .trade: TradeMarketView()
         case .buy: buyPage
         case .deals: MarketDealsView(model: players)
         case .sell:

@@ -3,7 +3,7 @@ import GameCore
 
 @Observable final class PhoneTabSelection {
     var tab: PhoneTab
-    var marketMode: MarketMode = .buy
+    var marketMode: MarketMode = .trade
 
     init(_ tab: PhoneTab) { self.tab = tab }
 }

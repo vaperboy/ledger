@@ -1,0 +1,190 @@
+import Foundation
+import GameCore
+import Businesses
+import PlayerMarket
+
+public enum MarketMachineState: Equatable, Sendable {
+    case inTransit(daysLeft: Int)
+    case idle
+    case working(companyID: Int, companyName: String)
+}
+
+public struct MarketAttachTarget: Equatable, Sendable, Identifiable {
+    public var id: Int
+    public var name: String
+}
+
+public struct MarketSellableGood: Equatable, Sendable, Identifiable {
+    public var good: GoodID
+    public var name: String
+    public var unitName: String
+    public var countryCode: String
+    public var quantity: Int
+    public var unitCost: Double
+    public var band: MarketReferenceBand
+    public var block: String?
+
+    public var id: String { good.rawValue + "." + countryCode }
+}
+
+public struct MarketOwnedMachine: Equatable, Sendable, Identifiable {
+    public var ref: AssetRef
+    public var name: String
+    public var isVehicle: Bool
+    public var ageYears: Int
+    public var state: MarketMachineState
+    public var band: MarketReferenceBand?
+    public var block: String?
+    public var attachTargets: [MarketAttachTarget]
+
+    public var id: Int { ref.id }
+}
+
+public struct MarketSellableProperty: Equatable, Sendable, Identifiable {
+    public var ref: AssetRef
+    public var title: String
+    public var countryCode: String
+    public var usage: String
+    public var saleBand: MarketReferenceBand
+    public var rentBand: MarketReferenceBand?
+    public var saleBlock: String?
+    public var rentBlock: String?
+
+    public var id: Int { ref.id }
+    public var isPlot: Bool { ref.kind == .plot }
+}
+
+public struct MarketSellableBusiness: Equatable, Sendable, Identifiable {
+    public var companyID: Int
+    public var name: String
+    public var countryCode: String
+    public var buildingCount: Int
+    public var machineCount: Int
+    public var staffCount: Int
+    public var loanCount: Int
+    public var loanBalance: Double
+    public var band: MarketReferenceBand
+    public var block: String?
+
+    public var id: Int { companyID }
+}
+
+public extension GameEngine {
+    func marketSellableGoods() -> [MarketSellableGood] {
+        let catalog = MarketCatalog(state: state, data: data)
+        var held: [String: (good: GoodID, country: String, quantity: Double, cost: Double)] = [:]
+        for lot in state.holdings.held(by: state.playerOwner, kind: .stockLot) {
+            guard let key = lot.detail[MarketStockDetail.good]?.string, !key.isEmpty else { continue }
+            let country = lot.detail[MarketStockDetail.country]?.string ?? state.homeCountryCode
+            let quantity = lot.detail[MarketStockDetail.quantity]?.double ?? 0
+            let unit = lot.detail[MarketStockDetail.unitCost]?.double ?? 0
+            let id = key + "." + country
+            var entry = held[id] ?? (GoodID(rawValue: key), country, 0, 0)
+            entry.quantity += quantity
+            entry.cost += quantity * unit
+            held[id] = entry
+        }
+        let live = state.marketWorld.market.listings.filter { $0.seller == state.playerOwner && $0.kind == .goods && $0.isLive(on: state.marketToday) }
+        return held.values.compactMap { entry -> MarketSellableGood? in
+            let listed = live.filter { $0.good == entry.good && $0.countryCode == entry.country }.reduce(0) { $0 + $1.quantity }
+            let free = Int(entry.quantity) - listed
+            guard free > 0, let info = catalog.production.good(entry.good), let band = marketReference(good: entry.good, countryCode: entry.country) else { return nil }
+            var trial = self
+            var block: String?
+            if case .refused(let text) = trial.listGoodsForSale(good: entry.good, quantity: 1, unitPrice: band.referencePrice, countryCode: entry.country) { block = text }
+            return MarketSellableGood(good: entry.good, name: info.name, unitName: info.unit.marketName, countryCode: entry.country, quantity: free,
+                                      unitCost: entry.quantity > 0 ? CentRounding.cents(entry.cost / entry.quantity) : 0, band: band, block: block)
+        }.sorted { ($0.name, $0.countryCode) < ($1.name, $1.countryCode) }
+    }
+
+    func marketOwnedMachines() -> [MarketOwnedMachine] {
+        let catalog = MarketCatalog(state: state, data: data)
+        let today = state.marketToday
+        let records = state.holdings.held(by: state.playerOwner, kind: .equipment) + state.holdings.held(by: state.playerOwner, kind: .vehicle)
+        return records.compactMap { record -> MarketOwnedMachine? in
+            guard let key = state.marketMachineKey(record.ref) else { return nil }
+            let arrival = record.detail[MarketHoldingDetail.arrival]?.int ?? 0
+            let machineState: MarketMachineState
+            if arrival > today {
+                machineState = .inTransit(daysLeft: arrival - today)
+            } else if let businessID = record.usedBy {
+                machineState = .working(companyID: businessID, companyName: state.company(businessID)?.name ?? "A business")
+            } else {
+                machineState = .idle
+            }
+            let age = state.marketAgeYears(record.ref)
+            let band = marketReference(machineModel: key.rawValue, ageYears: age, countryCode: state.homeCountryCode)
+            var block: String?
+            if let band {
+                var trial = self
+                if case .refused(let text) = trial.listMachineForSale(asset: record.ref, unitPrice: band.referencePrice) { block = text }
+            }
+            return MarketOwnedMachine(ref: record.ref, name: catalog.modelName(key.rawValue), isVehicle: record.ref.kind == .vehicle, ageYears: age, state: machineState,
+                                      band: band, block: block, attachTargets: marketAttachTargets(modelKey: key.rawValue, isVehicle: record.ref.kind == .vehicle))
+        }.sorted { ($0.stateOrder, $0.name, $0.id) < ($1.stateOrder, $1.name, $1.id) }
+    }
+
+    func marketSellableProperties() -> [MarketSellableProperty] {
+        let records = (state.holdings.held(by: state.playerOwner, kind: .building) + state.holdings.held(by: state.playerOwner, kind: .plot)).sorted { $0.ref.id < $1.ref.id }
+        return records.compactMap { record -> MarketSellableProperty? in
+            guard let sale = marketReference(asset: record.ref) else { return nil }
+            let country = state.marketCountry(of: record.ref)
+            let isPlot = record.ref.kind == .plot
+            let saleBand = state.referenceBand(.kind(isPlot ? .plot : .buildingForSale), countryCode: country, base: sale.referencePrice, ageYears: 0)
+            var trial = self
+            var saleBlock: String?
+            let saleTry = isPlot ? trial.listPlotForSale(plot: record.ref, price: saleBand.referencePrice) : trial.listBuildingForSale(building: record.ref, price: saleBand.referencePrice)
+            if case .refused(let text) = saleTry { saleBlock = text }
+            var rentBand: MarketReferenceBand?
+            var rentBlock: String?
+            if !isPlot, let rent = marketReference(asset: record.ref, rent: true) {
+                let band = state.referenceBand(.kind(.buildingForRent), countryCode: country, base: rent.referencePrice, ageYears: 0)
+                rentBand = band
+                var rentTrial = self
+                if case .refused(let text) = rentTrial.listBuildingForRent(building: record.ref, monthlyRent: band.referencePrice, termMonths: 12) { rentBlock = text }
+            }
+            return MarketSellableProperty(ref: record.ref, title: state.marketPropertyTitle(record), countryCode: country, usage: marketUsageText(record), saleBand: saleBand,
+                                          rentBand: rentBand, saleBlock: saleBlock, rentBlock: rentBlock)
+        }
+    }
+
+    func marketSellableBusinesses() -> [MarketSellableBusiness] {
+        let catalog = MarketCatalog(state: state, data: data)
+        return state.companies.filter { $0.status.isLive }.map { company in
+            let bundle = state.businessBundle(company.id)
+            let loans = state.loans(onAssetsOf: company.id)
+            let base = state.marketBusinessValue(bundle, catalog: catalog, countryCode: company.countryCode)
+            let band = state.referenceBand(.kind(.wholeBusiness), countryCode: company.countryCode, base: base, ageYears: 0)
+            var trial = self
+            var block: String?
+            if case .refused(let text) = trial.listBusinessForSale(companyID: company.id, price: band.referencePrice) { block = text }
+            return MarketSellableBusiness(companyID: company.id, name: company.name, countryCode: company.countryCode, buildingCount: bundle.buildings.count + bundle.leaseIDs.count,
+                                          machineCount: bundle.equipment.count, staffCount: bundle.staffContracts.count, loanCount: loans.count,
+                                          loanBalance: loans.reduce(0) { $0 + $1.balance }, band: band, block: block)
+        }
+    }
+
+    func marketAttachTargets(modelKey: String, isVehicle: Bool) -> [MarketAttachTarget] {
+        let parts = modelKey.split(separator: ".", maxSplits: 2).map(String.init)
+        return state.companies.filter { company in
+            guard company.status.isLive, company.status != .closed else { return false }
+            return isVehicle || (parts.count == 3 && parts[1] == company.type)
+        }.map { MarketAttachTarget(id: $0.id, name: $0.name) }
+    }
+
+    private func marketUsageText(_ record: HoldingRecord) -> String {
+        if let businessID = record.usedBy { return "Used by " + (state.company(businessID)?.name ?? "a business") }
+        if state.lease(on: record.ref) != nil { return "Let out" }
+        return "Empty"
+    }
+}
+
+extension MarketOwnedMachine {
+    var stateOrder: Int {
+        switch state {
+        case .idle: return 0
+        case .inTransit: return 1
+        case .working: return 2
+        }
+    }
+}

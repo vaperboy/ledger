@@ -36,6 +36,7 @@ extension GameState {
     mutating func detachMarketAsset(_ ref: AssetRef) -> MarketError? {
         guard let record = holdings.record(ref), record.owner == playerOwner else { return .notOwned }
         guard let businessID = record.usedBy, ref.kind == .equipment || ref.kind == .vehicle else { return .assetNotIdle }
+        tagMachineModel(ref)
         try? holdings.unassign(ref)
         guard ref.kind == .equipment, let line = record.detail[MachineDetail.line]?.string else { return nil }
         if machines(ofBusiness: businessID, line: line).isEmpty {
@@ -47,7 +48,7 @@ extension GameState {
     }
 }
 
-extension GameEngine {
+public extension GameEngine {
     @discardableResult
     mutating func attachToBusiness(_ asset: AssetRef, companyID: Int) -> MarketActionResult {
         var result = MarketActionResult.done(listingID: nil)
