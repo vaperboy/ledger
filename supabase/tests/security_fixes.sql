@@ -20,7 +20,7 @@ create function pg_temp.mk_player(nm text, age_days int default 40, cc text defa
 declare u uuid := gen_random_uuid();
 begin
   insert into auth.users (id, aud, role) values (u, 'authenticated', 'authenticated');
-  insert into public.profiles (id, display_name, adult_confirmed, created_at, country_code) values (u, nm, true, now() - make_interval(days => age_days), cc);
+  insert into public.profiles (id, display_name, adult_confirmed, created_at, country_code, level) values (u, nm, true, now() - make_interval(days => age_days), cc, 25);
   return u;
 end $$;
 

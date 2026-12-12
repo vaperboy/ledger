@@ -6,7 +6,7 @@ create function pg_temp.mk_player(nm text) returns uuid language plpgsql as $$
 declare u uuid := gen_random_uuid();
 begin
   insert into auth.users (id, aud, role) values (u, 'authenticated', 'authenticated');
-  insert into public.profiles (id, display_name, adult_confirmed, created_at) values (u, nm, true, now() - interval '40 days');
+  insert into public.profiles (id, display_name, adult_confirmed, created_at, level) values (u, nm, true, now() - interval '40 days', 25);
   return u;
 end $$;
 
