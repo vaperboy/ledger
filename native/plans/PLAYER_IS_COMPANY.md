@@ -489,3 +489,17 @@ Customization
 ## Changed by the owner (12 Dec, 23:11)
 - No parking after launch for now, no Ledger Admin app and no private repo. The full game ships as is.
 - Before the App Store: clean code, no unnecessary files in the repo or the app bundle.
+
+## Overnight approvals (12 Dec, 23:15)
+- Fix every exploit finding (native/plans/EXPLOIT_AUDIT.md on engine/audit-exploits). Server fixes go live after local tests pass.
+- The App Store release waits until all critical holes are fixed. TestFlight builds keep coming.
+- The server keeps every player's money; the phone sends decisions only.
+- Sign in with Apple is required for online play; solo play works without. Apple App Attest on; action limits per minute.
+- No speed limit on weeks; the server checks every market action, ranking and trade instead.
+- Rent and leases are paid by real time on the server.
+- Build shared companies on the server and board meetings in Group overnight.
+- Old screens: send the list only, fix none.
+- Release when everything is green and the critical holes are fixed: backup, live world reset, final TestFlight, App Store submission.
+- App Store listing prepared by Claude: description, keywords, screenshots, privacy and age rating.
+- Ads: Apple's tracking permission prompt once; ads work either way.
+- Delete the old Startups app; pitch replaces it.
