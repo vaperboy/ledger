@@ -18,7 +18,7 @@ The root is `LedgerApp` → `RootView` (`Features/Root`), which hosts the tab sh
 | Home tab, day turn, decisions, coach tour | `Home` |
 | Companies, group, staff, chains, franchises, joint ventures | `Companies` |
 | Founding a company | `Founding` |
-| Phone apps: bank, atlas, luxury, marketplace, startups, settings, news, desk | `Phone` |
+| Phone apps: bank, atlas, luxury, marketplace, settings, news, desk | `Phone` |
 | Market, exchange, investing | `Market` |
 | Inbox and documents | `Inbox` |
 | Reports and recaps | `Reports`, `Stats` |

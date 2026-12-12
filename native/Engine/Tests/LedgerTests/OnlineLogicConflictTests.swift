@@ -27,7 +27,6 @@ final class OnlineLogicConflictTests: XCTestCase {
         let sold = ConflictVoice.voice(serverKey: "not_live", amount: "", context: .auction(endedSoldToOther: true))
         let ended = ConflictVoice.voice(serverKey: "not_live", amount: "", context: .auction(endedSoldToOther: false))
         XCTAssertNotEqual(sold.text, ended.text)
-        XCTAssertEqual(ConflictVoice.voice(serverKey: "offer_expired", amount: "", context: .startupOffer).text, "Someone took this stake a moment before you.")
     }
 
     func testQueuedTexts() {

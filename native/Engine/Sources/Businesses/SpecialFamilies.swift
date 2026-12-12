@@ -5,20 +5,19 @@ import Finance
 
 public enum SpecialFamilies {
     public static func handles(_ bd: Trade) -> Bool {
-        bd.family == "energy" || bd.family == "club" || bd.id == "salmon" || bd.id == StartupModel.tradeID
+        bd.family == "energy" || bd.family == "club" || bd.id == "salmon"
     }
 
     public static let retiredTrades: Set<String> = ["bank", "insco", "fund", "casino", "club"]
     public static func isRetired(_ bd: Trade) -> Bool { retiredTrades.contains(bd.id) }
 
     public static func isStartable(_ bd: Trade) -> Bool {
-        CompanyWeek.isSupported(bd) && bd.family != "club" && bd.id != StartupModel.tradeID && !isRetired(bd)
+        CompanyWeek.isSupported(bd) && bd.family != "club" && !isRetired(bd)
     }
 
     static func week(_ s: inout GameState, _ i: Int, _ bd: Trade, _ data: GameData) -> CompanyWeek.WeekContext {
         switch bd.family {
         case "club": return FootballModel.context(&s, i, bd, data)
-        case _ where bd.id == StartupModel.tradeID: return StartupModel.context(&s, i, bd, data)
         case "energy": return bd.hasTrait("power") ? EnergyModel.powerContext(&s, i, bd, data) : EnergyModel.oilContext(&s, i, bd, data)
         default: return SalmonModel.context(&s, i, bd, data)
         }

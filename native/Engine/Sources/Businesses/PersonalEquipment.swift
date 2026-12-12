@@ -52,11 +52,6 @@ public enum PersonalEquipment {
         return w > 0 ? (w / rl.peoplePerUnit).rounded(.up) : 0
     }
 
-    public static func perText(_ rl: Rule, tables: TradeTables) -> String {
-        let first = rl.roles[0] == "*" ? "person" : (tables.roles[rl.roles[0]]?.name.lowercased() ?? "worker")
-        return rl.peoplePerUnit == 1 ? "one per \(first)" : "one per \(Int(rl.peoplePerUnit)) \(first)\(first.hasSuffix("s") ? "" : "s") on a job"
-    }
-
     static func fleetEfficiency(_ s: GameState, _ co: Company, _ e: EquipmentSpec, tables: TradeTables) -> Double {
         let veh = tables.raw["VEH"]
         let vs = s.vehicles(of: co.id).filter { $0["eq"].string == e.id && !veh[$0["model"].string].isNull }

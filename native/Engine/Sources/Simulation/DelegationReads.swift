@@ -34,7 +34,5 @@ public extension GameEngine {
 }
 
 public extension GameEngine {
-    func severityLevel(of m: Message) -> Int { Delegation.severity(of: m, netWorth: dayHistory.netWorth.last ?? 0) }
-
     var ownerDecisions: [Message] { state.inbox.filter { $0.status == "open" && $0.isOwnerAddressed } }
 }

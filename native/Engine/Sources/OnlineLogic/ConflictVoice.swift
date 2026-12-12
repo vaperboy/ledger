@@ -1,7 +1,7 @@
 import Foundation
 
 public enum ConflictContext: Equatable, Sendable {
-    case none, auction(endedSoldToOther: Bool), deal, startupOffer, friend, vote, message, queued
+    case none, auction(endedSoldToOther: Bool), deal, friend, vote, message, queued
 }
 
 public enum Tone: String, Sendable {
@@ -70,9 +70,6 @@ public enum ConflictVoice {
         case "not_found", "listing_closed":
             return v("The seller took \(amount) off the market. Your money is back.", refetch: true)
         case "offer_expired":
-            if context == .startupOffer {
-                return v("Someone took this stake a moment before you.", refetch: true)
-            }
             return v("That offer is no longer open.", refetch: true)
         case "changed_meanwhile":
             return v("This changed while you were looking. Check it and try again.", refetch: true)

@@ -1,3 +1,4 @@
+#if DEBUG
 import SwiftUI
 import Countries
 
@@ -82,3 +83,4 @@ enum GalleryEmpireSale {
         }
     }
 }
+#endif

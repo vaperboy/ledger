@@ -419,25 +419,6 @@ public enum RivalGroups {
         s.rest[StateKey.rivalGroups]?["g"][gid] = gg
     }
 
-    public static func completeSale(_ s: inout GameState, groupID gid: String, company co: Company, price: Double, data: GameData) {
-        guard var g = s.rest[StateKey.rivalGroups]?["g"][gid], !g.isNull else { return }
-        let k = Rivals.key(co)
-        if var mk = s.rest[StateKey.cityMarkets], !mk[k].isNull, localFamilies.contains(data.catalog[co.type]?.family ?? "") {
-            let rid = Rivals.nextID(&s)
-            mk = s.rest[StateKey.cityMarkets]!
-            let r: JSONValue = .object(["id": .number(Double(rid)), "name": .string(co.name), "owner": g["owner"], "size": .number(jsRound(clamp(co.size, 0.5, 2) * 100) / 100),
-                                        "rel": 50, "listed": false, "ign": 0, "lock": 0, "meet": -99, "g27": .string(gid), "pm16": .number(Rivals.initialPrice(seed: s.seed, id: rid)), "ig16": 1,
-                                        "nx16": .number(Double(s.week + 6))])
-            mk[k]["riv"] = .array(mk[k]["riv"].array + [r]); mk[k]["n"] = .number(mk[k]["n"].double + 1)
-            s.rest[StateKey.cityMarkets] = mk
-        }
-        pay(&g, price)
-        g["br"] = .number(g["br"].double + 1)
-        logMove(&g, week: s.week, "Bought \(co.name) from you")
-        s.rest[StateKey.rivalGroups]?["g"][gid] = g
-        s.news("\(g["name"].string) buys \(co.name).")
-    }
-
     static func onDistress(_ s: inout GameState, groupID id: String) {
         let ms = members(s, groupID: id)
         for m in ms { let wk = s.week; Rivals.mutate(&s, key: m.key, id: m.rivalID) { $0["listed"] = true; $0["dist27"] = .number(Double(wk)) } }

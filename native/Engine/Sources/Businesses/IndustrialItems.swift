@@ -234,21 +234,6 @@ public enum IndustrialItems {
         }
     }
 
-    public struct StartupLive: Equatable, Sendable {
-        public var phase: String
-        public var customers: Double
-        public var quality: Double
-        public var weeklyChurn: Double
-    }
-
-    public static func startupLive(_ s: GameState, companyID: Int) -> StartupLive? {
-        guard let k = StartupModel.recordIndex(s, companyID: companyID), let list = s.rest[StateKey.foundedStartups]?.array, list.indices.contains(k) else { return nil }
-        let f = list[k], w = f["sw16"]
-        guard !w.isNull else { return nil }
-        let q = f["q"].isNull ? 0.45 : f["q"].double
-        return StartupLive(phase: w["phase"].string, customers: w["cust"].double, quality: q, weeklyChurn: 0.005 + (1 - q) * 0.02)
-    }
-
     public enum Kind: String, Sendable { case stock, order, project, service, subscription, title, fish }
 
     public struct Line: Equatable, Sendable { public var name: String; public var amount: Double }
@@ -343,10 +328,6 @@ public enum IndustrialItems {
         var subs = 0.0
         if sp.model == .sub {
             subs = perWeek * Double(sp.period)
-            if co.type == StartupModel.tradeID, let live = startupLive(s, companyID: companyID) {
-                let subShare = list.reduce(0.0) { $0 + (spec(trade: co.type, itemName: $1.name)?.model == .sub ? $1.unitShare : 0) }
-                subs = subShare > 0 ? live.customers * it.unitShare / subShare : 0
-            }
         }
         let perMonth = 52.0 / 12 / Double(sp.period)
         let mrr = subs * row.price * perMonth

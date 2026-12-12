@@ -12,8 +12,6 @@ extension NavRoute {
             return .group
         case .plot, .buildProject, .building:
             return .build
-        case .startup:
-            return .projects
         case .market, .gallery, .galleryStates, .galleryEmpire, .saves, .cabinet, .customise, .trophies,
              .loanTalk, .app, .appTab:
             return .phone
@@ -77,7 +75,6 @@ extension AppTab {
         case .company: return .company
         case .build: return .build
         case .group: return .group
-        case .projects: return .ventures
         case .phone: return .phone
         case .custom: return .store
         }

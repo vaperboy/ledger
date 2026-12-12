@@ -2,7 +2,7 @@ import XCTest
 
 extension FilmTests {
     func testF7CA01_Routes() {
-        for route in ["entity:locations:overview", "startups:browse"] {
+        for route in ["entity:locations:overview"] {
             launch(["-showcase-empire", "-ui-slow", "1", "-ui-open", route])
             hold(3)
             app.terminate()

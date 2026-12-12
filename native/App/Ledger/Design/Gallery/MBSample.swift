@@ -59,12 +59,4 @@ enum MBSample {
         return summary
     }
 
-    static func objectVan(_ phase: MBObjectCard.Phase) -> MBObjectCard {
-        let needs = phase == .needsService
-        return MBObjectCard(
-            picture: .cell(sheet: "items", cell: "van_box"), name: "Box van", detail: "3 on the road",
-            gauge: MBObjectGauge(value: 0.62, label: "Wear", tone: needs ? .caution : .brass),
-            statusText: needs ? "Needs service" : (phase == .servicing ? "Servicing" : "Ready"),
-            statusState: needs ? .tight : .ok, phase: phase)
-    }
 }

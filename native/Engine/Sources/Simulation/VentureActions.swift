@@ -41,31 +41,6 @@ public extension GameEngine {
     @discardableResult
     mutating func buyBackStake(companyID: Int, holder: String) -> Bool { var ok = false; update { s, d, _ in ok = Shareholders.buyBack(&s, companyID: companyID, holder: holder, data: d) }; return ok }
 
-    var foundedStartups: [Startups.Founded] { Startups.founded(state) }
-    func startupPlan(sector: String, who: String, seedMultiple: Double) -> Startups.Plan? { Startups.plan(state, sector: sector, who: who, seedMultiple: seedMultiple, context: context) }
-    func companiesThatCanUseProduct(startupID: Int) -> [(company: Company, effect: StartupProducts.Effect)] {
-        guard let f = Startups.founded(state, id: startupID), let p = f.product else { return [] }
-        return Startups.companiesThatCanUse(state, sector: p.sector, product: p.product, data: data)
-    }
-    @discardableResult
-    mutating func foundStartup(name: String?, sector: String, product: String, model: String, who: String, seedMultiple: Double) -> Startups.FoundResult {
-        var r = Startups.FoundResult.unknownSector
-        update { s, d, c in r = Startups.found(&s, name: name, sector: sector, product: product, model: model, who: who, seedMultiple: seedMultiple, data: d, context: c) }
-        return r
-    }
-    @discardableResult
-    mutating func shutDownStartup(startupID: Int) -> Bool { var r = false; update { s, _, _ in r = Startups.shutDown(&s, startupID: startupID) }; return r }
-    @discardableResult
-    mutating func changeBuilders(startupID: Int, by delta: Int) -> SettingResult {
-        applySetting(refuse: { s in
-            guard let f = (s.rest[StateKey.foundedStartups]?.array ?? []).first(where: { $0["id"].int == startupID }), !f["sw16"].isNull else { return "This startup has no product to build." }
-            let n = (s.company(startupID).map { StartupModel.developers(s, $0) } ?? f["sw16"]["devs"].int) + delta
-            if n > 10 { return "Ten builders is the most." }
-            if n < 0 { return "No builders left to let go." }
-            return nil
-        }, probe: { .object(["n": .number(Double($0.staff(ofBusiness: startupID).count))]) }) { s, d, _ in Startups.setBuilders(&s, startupID: startupID, delta: delta, data: d) }
-    }
-
     @discardableResult
     mutating func acceptBuyerOffer(companyID: Int, offerID: Int) -> Double? {
         var r: Double?
@@ -73,26 +48,7 @@ public extension GameEngine {
         return r
     }
 
-    @discardableResult
-    mutating func launchStartup(startupID: Int, price: Double, marketingChannel: String? = nil, marketingWeekly: Double = 0) -> Startups.LaunchResult {
-        var r = Startups.LaunchResult.notReady
-        update { s, _, _ in r = Startups.launch(&s, startupID: startupID, price: price) }
-        if r == .ok, let ch = marketingChannel, marketingWeekly > 0 { _ = setCampaign(companyID: startupID, channel: ch, weeklyBudget: marketingWeekly) }
-        return r
-    }
-    @discardableResult
-    mutating func setStartupPrice(startupID: Int, price: Double) -> Bool { var ok = false; update { s, _, _ in ok = Startups.setPrice(&s, startupID: startupID, price: price) }; return ok }
-    func startupLaunchPreview(startupID: Int, price: Double) -> StartupModel.Funnel? {
-        Startups.launchPreview(state, startupID: startupID, price: price, data: data, context: context)
-    }
-
     func capTable(companyID: Int) -> CapTable.Table? { state.company(companyID).map { CapTable.table($0) } }
-    @discardableResult
-    mutating func toggleOwnerHoursOnProduct(startupID: Int) -> Bool { var ok = false; update { s, _, _ in ok = Startups.toggleOwnerHours(&s, startupID: startupID) }; return ok }
-    @discardableResult
-    mutating func toggleProductUse(startupID: Int, companyID: Int) -> Bool { var ok = false; update { s, _, _ in ok = Startups.toggleUse(&s, startupID: startupID, companyID: companyID) }; return ok }
-    mutating func setProductInternalPrice(startupID: Int, percent: Double) { update { s, _, _ in Startups.setInternalPrice(&s, startupID: startupID, percent: percent) } }
-
     var privateEquityOffersOnTable: [PrivateEquity.Offer] { PrivateEquity.offersOnTable(state) }
 
     mutating func privateEquityOffers() -> [PrivateEquity.Offer] { var out: [PrivateEquity.Offer] = []; update { s, _, c in out = PrivateEquity.offers(&s, context: c) }; return out }
