@@ -39,7 +39,7 @@ struct StoreCelebration: View {
                     if motion.decorates { sparks }
                     HStack(spacing: MB.Space.s) {
                         ForEach(data.items.prefix(4)) { (c: GoldCosmetic) in
-                            CosmeticScene(reward: c.item, rarity: MBRarity(c.rarity))
+                            StoreScene(item: c)
                                 .frame(width: data.items.count > 1 ? 72 : 132, height: data.items.count > 1 ? 72 : 132)
                                 .clipShape(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous))
                         }

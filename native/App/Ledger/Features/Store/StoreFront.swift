@@ -23,7 +23,7 @@ struct StoreBanner: View {
     var body: some View {
         StoreOfferCard(title: deal.item.item.title, fact: "\(deal.percent)% off, was \(deal.basePrice.formatted()) gold", tag: "Deal of the day") {
             HStack(spacing: MB.Space.m) {
-                CosmeticScene(reward: deal.item.item, rarity: MBRarity(deal.item.rarity))
+                StoreScene(item: deal.item)
                     .frame(width: 96, height: 96)
                     .clipShape(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous))
                 TimelineView(.periodic(from: .now, by: 60)) { (tl: TimelineViewDefaultContext) in
@@ -59,7 +59,7 @@ struct StoreDealsSection: View {
                     ForEach(Array(deals.enumerated()), id: \.element.id) { (i: Int, d: StoreDeal) in
                         StoreCard(name: d.item.item.title, fact: "\(d.percent)% off, was \(d.basePrice.formatted())", rarity: MBRarity(d.item.rarity), art: .cover(aspect: 0.86), flat: true,
                                   price: StorePricePill(gold: d.price), action: { ask(.deal(d)) }) {
-                            CosmeticScene(reward: d.item.item, rarity: MBRarity(d.item.rarity)).drawingGroup()
+                            StoreScene(item: d.item)
                         }
                         .storeShine(delay: Double(i) * 0.6)
                         .accessibilityIdentifier("store-deal-" + d.id)
@@ -84,7 +84,7 @@ struct StoreSeasonSection: View {
                     ForEach(Array(picks.enumerated()), id: \.element.id) { (i: Int, p: SeasonPick) in
                         StoreCard(name: p.item.item.title, fact: p.item.item.kindLabel, rarity: MBRarity(p.item.rarity), art: .cover(aspect: 1.2), flat: true,
                                   price: StorePricePill(gold: p.price), action: { ask(.limited(p)) }) {
-                            CosmeticScene(reward: p.item.item, rarity: MBRarity(p.item.rarity)).drawingGroup()
+                            StoreScene(item: p.item)
                         }
                         .storeShine(delay: Double(i) * 0.5)
                         .accessibilityIdentifier("store-season-" + p.id)
@@ -135,11 +135,31 @@ private struct SetPicture: View {
     var body: some View {
         LazyVGrid(columns: Array(repeating: GridItem(.fixed(30), spacing: MB.Space.xs), count: 2), spacing: MB.Space.xs) {
             ForEach(items.prefix(4)) { (c: GoldCosmetic) in
-                CosmeticScene(reward: c.item, rarity: MBRarity(c.rarity))
+                StoreScene(item: c)
                     .frame(width: 30, height: 30)
                     .clipShape(RoundedRectangle(cornerRadius: MB.Radius.thumb, style: .continuous))
             }
         }
         .frame(width: 64, height: 64)
+    }
+}
+
+struct StoreScene: View {
+    var item: GoldCosmetic
+
+    var body: some View {
+        if item.item.kind == .backdrop, let source = CosmeticArt.source(item.item) {
+            GeometryReader { (g: GeometryProxy) in
+                ArtLoaded(source: source, size: g.size) { phase in
+                    switch phase {
+                    case .image(let picture): picture.resizable().scaledToFill().frame(width: g.size.width, height: g.size.height).clipped()
+                    default: ArtPlaceholder(shape: .rounded(0)).frame(width: g.size.width, height: g.size.height)
+                    }
+                }
+            }
+            .accessibilityHidden(true)
+        } else {
+            CosmeticScene(reward: item.item, rarity: MBRarity(item.rarity))
+        }
     }
 }

@@ -19,7 +19,7 @@ struct HomeOfferCard: View {
                     store.openStore()
                 } label: {
                     HStack(spacing: MB.Space.m) {
-                        CosmeticScene(reward: deal.item.item, rarity: MBRarity(deal.item.rarity))
+                        StoreScene(item: deal.item)
                             .frame(width: 44, height: 44)
                             .clipShape(RoundedRectangle(cornerRadius: MB.Radius.thumb, style: .continuous))
                         VStack(alignment: .leading, spacing: MB.Space.xxs) {
