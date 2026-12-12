@@ -56,6 +56,7 @@ struct PitchBuilderSheet: View {
                 }
             }
         }
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("pitch-trades")
     }
 
@@ -89,6 +90,7 @@ struct PitchBuilderSheet: View {
                 .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty || s.builder.cash < style.totalCost)
                 .accessibilityIdentifier("pitch-start-confirm")
         }
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("pitch-form")
     }
 
