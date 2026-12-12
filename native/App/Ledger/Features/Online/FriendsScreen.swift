@@ -268,7 +268,7 @@ struct FriendsScreen: View {
         let items: [ArtifactItem] = StoreSession.shared.state.cabinet.items
         let party: MBTalkParty = MBTalkParty(name: f.displayName, role: "Friend")
         if items.isEmpty {
-            return MBTalkStep(messages: [MBChatMessage(id: "gift.empty", kind: .system, text: "Your cabinet is empty. Open a box in the Store to find something to give.")],
+            return MBTalkStep(messages: [MBChatMessage(id: "gift.empty", kind: .system, text: "Your trophy shelf is empty. Open a box in the Store to find something to give.")],
                               options: [MBChatOption(id: "store", title: "Open the Store")], status: .needsAnswer)
         }
         return MBTalkStep(messages: [MBChatMessage(id: "gift.pick", kind: .theirs, sender: party, text: "Choose a gift for \(f.displayName)")],

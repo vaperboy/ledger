@@ -201,7 +201,7 @@ struct BoxView: View {
         let s: GameStore = store
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
             switch place {
-            case .cabinet: s.push(.cabinet)
+            case .shelf: s.openProfile()
             case .wardrobe: s.push(.customise)
             case .wallet, .bank, .pass: s.open(place)
             }
