@@ -504,3 +504,10 @@ Customization
 - Ads: Apple's tracking permission prompt once; ads work either way.
 - Delete the old Startups app; pitch replaces it.
 - Unused art (13 Dec): keep and connect the box-opening videos (play on box opening), the box designs (Store items) and the spring items (a spring season). The world pictures and the startup picture are deleted.
+
+## Feature inventory decisions (13 Dec, night)
+- World (elections, voting, donating, president's desk) stays admin-only for now.
+- Gift codes: bring back the admin code maker; players redeem in Settings > Redeem code.
+- Solo play works offline without sign-in; online play needs Sign in with Apple.
+- Fix the admin Bots tab for the 46 computer players; add a Support link in Settings; bring back machine financing and leasing; AirStay uses Marketplace buildings instead of its own building market.
+- Today's shelf is replaced by daily deals (12 Dec Store decision); old shelf wording goes.
