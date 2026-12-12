@@ -97,7 +97,8 @@ declare a uuid := pg_temp.id('a'); b uuid := pg_temp.id('b'); c uuid := pg_temp.
 begin
   perform pg_temp.as_user(a);
   perform public.heartbeat();
-  if (select count(*) from public.profiles where is_bot) < 8 then raise exception 'bots were not created'; end if;
+  if exists (select 1 from public.bots where not startup and not collector) or exists (select 1 from public.bot_companies) then raise exception 'the heartbeat must not make fake players or supplier bots any more'; end if;
+  perform private.cp_seed_world();
   perform pg_temp.as_user(b);
   perform public.send_friend_request(a);
   perform pg_temp.as_user(a);
@@ -111,11 +112,11 @@ begin
   perform pg_temp.as_user(c);
   r := public.friend_activity(20);
   if jsonb_array_length(r -> 'activity') <> 0 then raise exception 'a stranger sees friend activity: %', r; end if;
-  perform public.send_friend_request((select user_id from public.bots order by slot limit 1));
-  if (select status from public.friendships where requester_id = c and addressee_id = (select user_id from public.bots order by slot limit 1)) <> 'pending' then
+  perform public.send_friend_request((select user_id from private.computer_players order by cp_key limit 1));
+  if (select status from public.friendships where requester_id = c and addressee_id = (select user_id from private.computer_players order by cp_key limit 1)) <> 'pending' then
     raise exception 'a request to a player the world runs did not wait like any other';
   end if;
-  if jsonb_array_length(public.search_players((select display_name from public.profiles where id = (select user_id from public.bots order by slot limit 1)))) < 1 then
+  if jsonb_array_length(public.search_players((select display_name from public.profiles where id = (select user_id from private.computer_players order by cp_key limit 1)))) < 1 then
     raise exception 'a player the world runs cannot be found by name';
   end if;
 end $$;
@@ -499,6 +500,17 @@ begin
   perform private.market_expire();
   if (select status from public.market_listings where id = lid) <> 'expired' or (select status from public.market_offers where id = did) <> 'closed' then raise exception 'expiry did not close the listing and its deal'; end if;
   if not exists (select 1 from public.settlements where recipient_id = a and kind = 'market_unlist' and meta ->> 'itemID' = 'it-21') then raise exception 'expiry did not unlock for the seller'; end if;
+end $$;
+
+do $$
+declare u uuid; s int;
+begin
+  for s in 0..7 loop
+    u := gen_random_uuid();
+    insert into auth.users (id, aud, role) values (u, 'authenticated', 'authenticated');
+    insert into public.profiles (id, display_name, adult_confirmed, is_bot, country_code, created_at) values (u, 'Market Seller ' || s, true, true, 'NO', now() - interval '90 days');
+    insert into public.bots (user_id, slot) values (u, s);
+  end loop;
 end $$;
 
 do $$

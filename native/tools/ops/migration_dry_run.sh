@@ -38,3 +38,20 @@ for f in "$root"/supabase/tests/*.sql; do
 done
 echo "SQL test files: $pass passed, $fail failed of $((pass + fail))"
 [ -z "$failed" ] || { echo "failed:$failed"; exit 1; }
+if [ -z "$only" ] && [ -f "$root/supabase/tests/upgrade/before_0108.sql" ]; then
+  q -c "create database u" || exit 2
+  q -d u -f "$root/supabase/tests/bootstrap.sql" || exit 2
+  for f in "$root"/supabase/migrations/*.sql; do
+    b=$(basename "$f" .sql)
+    [ "$((10#${b%%_*}))" -gt 107 ] && break
+    q -1 -d u -f "$f" || { echo "UPGRADE REHEARSAL: migration failed: $b"; exit 1; }
+  done
+  q -d u -f "$root/supabase/tests/upgrade/before_0108.sql" >/dev/null || { echo "UPGRADE REHEARSAL: setup failed"; exit 1; }
+  for f in "$root"/supabase/migrations/*.sql; do
+    b=$(basename "$f" .sql)
+    [ "$((10#${b%%_*}))" -le 107 ] && continue
+    q -1 -d u -f "$f" || { echo "UPGRADE REHEARSAL: migration failed: $b"; exit 1; }
+  done
+  q -1 -d u -f "$root/supabase/tests/upgrade/after_0108.sql" || { echo "UPGRADE REHEARSAL FAILED"; exit 1; }
+  echo "upgrade rehearsal (old world with bots, then every new migration): passed"
+fi

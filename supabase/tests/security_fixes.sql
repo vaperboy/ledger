@@ -170,7 +170,6 @@ begin
   update public.profiles set last_seen_at = now() where id in (a, c);
   delete from public.world_flags where key = 'fakes_removed';
   perform private.supply_fill();
-  perform private.bot_tick();
 end $$;
 
 -- Leaderboard: a new account cannot jump to the top, weeks move at a playable pace, and repeats in one week do not compound.
@@ -219,23 +218,22 @@ end $$;
 do $$
 declare s int; me uuid := pg_temp.mk_player('Bot Finder'); bot uuid; shapes int; r jsonb;
 begin
-  delete from public.bots where slot between 60 and 99;
-  for s in 60..99 loop perform private.bot_create(s); end loop;
-  if exists (select 1 from public.profiles p join public.bots b on b.user_id = p.id where b.slot between 60 and 99
-              and p.display_name !~ '^Player [0-9A-F]{4}$' and p.display_name !~ '^[A-Za-z][A-Za-z0-9_]{2,15}$') then
+  perform private.cp_seed_world();
+  if exists (select 1 from public.profiles p join private.computer_players b on b.user_id = p.id
+              where p.display_name !~ '^Player [0-9A-F]{4}$' and p.display_name !~ '^[A-Za-z][A-Za-z0-9_]{2,15}$') then
     raise exception 'a computer-run player has a name no player could have';
   end if;
   select count(distinct case when p.display_name ~ '^Player ' then 'p' when p.display_name ~ '_' then 'u' when p.display_name ~ '[0-9]' then 'd' else 'n' end) into shapes
-    from public.profiles p join public.bots b on b.user_id = p.id where b.slot between 60 and 99;
+    from public.profiles p join private.computer_players b on b.user_id = p.id;
   if shapes < 4 then raise exception 'computer-run names come in too few shapes: %', shapes; end if;
-  if (select count(*) from public.profiles p join public.bots b on b.user_id = p.id where b.slot between 60 and 99 and p.avatar_look is not null) < 15 then
+  if (select count(*) from public.profiles p join private.computer_players b on b.user_id = p.id where p.avatar_look is not null) < 15 then
     raise exception 'too few computer-run players have a look';
   end if;
-  if exists (select 1 from public.profiles p join public.bots b on b.user_id = p.id where b.slot between 60 and 99
-              and p.display_name !~ '^Player ' and (p.username is null or not exists (select 1 from public.username_reservations u where u.name_key = lower(p.display_name)))) then
+  if exists (select 1 from public.profiles p join private.computer_players b on b.user_id = p.id
+              where p.display_name !~ '^Player ' and (p.username is null or not exists (select 1 from public.username_reservations u where u.name_key = lower(p.display_name)))) then
     raise exception 'a computer-run user name is not held like a claimed one';
   end if;
-  select b.user_id into bot from public.bots b where b.slot = 60;
+  select b.user_id into bot from private.computer_players b where b.cp_key = 'cp-NO-1';
   perform pg_temp.as_user(me);
   r := public.profile_by_code((select code from public.profiles where id = bot));
   if r ->> 'id' <> bot::text then raise exception 'a computer-run player cannot be opened by code'; end if;
