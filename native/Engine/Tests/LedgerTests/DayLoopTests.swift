@@ -7,7 +7,7 @@ import Finance
 
 final class DayLoopTests: XCTestCase {
     private func world(_ seed: Int, trade: String = "cafe", manager: Bool = false, companies: Int = 1) throws -> (GameEngine, [Int]) {
-        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: seed)
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: seed, computerPlayers: .full)
         var ids: [Int] = []
         e.update { s, data, ctx in
             Ledger.move(&s, 500_000_000, why: "Test funds")
@@ -16,7 +16,7 @@ final class DayLoopTests: XCTestCase {
                 ids.append(id)
                 Payments.injectCash(&s, companyID: id, amount: 300_000)
                 _ = CompanySetup.quickSetup(&s, companyID: id, data: data, faithfulHiring: false)
-                if let i = s.companyIndex(id) { s.companies[i].status = .open }
+                if let i = s.companyIndex(id) { _ = OpeningChecklist.open(&s, companyIndex: i, data: data) }
                 if manager && n == 0, let co = s.company(id), let bd = data.catalog[co.type] {
                     for _ in 0..<4 {
                         let c = ManagerModel.generateCandidate(company: co, type: bd.managerType, state: &s, data: data)
