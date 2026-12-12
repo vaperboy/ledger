@@ -96,13 +96,15 @@ declare fresh uuid := pg_temp.mk('Fay Fresh', 'NO', false, interval '1 hour'); o
 begin
   perform pg_temp.as_user(fresh);
   r := public.claim_level_gold(60);
-  if (r ->> 'paidTo')::int <> 11 or not (r ->> 'paced')::boolean then raise exception 'fresh account level: %', r - 'state'; end if;
-  if (select level_gold_paid from public.gold_wallets where user_id = fresh) <> 11 then raise exception 'paid past pace'; end if;
+  if (r ->> 'paidTo')::int <> 1 or not (r ->> 'paced')::boolean then raise exception 'fresh account level: %', r - 'state'; end if;
+  if (select level_gold_paid from public.gold_wallets where user_id = fresh) <> 1 then raise exception 'paid past pace'; end if;
   insert into public.leaderboard_entries (user_id, net_worth, trading_result, game_week) values (old, 1000000, 0, 400);
   perform pg_temp.as_user(old);
-  if private.level_pace(old) <> 25 then raise exception 'pace for 40 days and week 400: %', private.level_pace(old); end if;
+  if private.level_pace(old) <> 6 then raise exception 'pace for 40 days and no trades: %', private.level_pace(old); end if;
   r := public.claim_level_gold(20);
-  if (r ->> 'paidTo')::int <> 20 or (r ->> 'paced')::boolean then raise exception 'honest level refused: %', r - 'state'; end if;
+  if (r ->> 'paidTo')::int <> 6 or not (r ->> 'paced')::boolean then raise exception 'level past server level paid: %', r - 'state'; end if;
+  r := public.claim_level_gold(6);
+  if (r ->> 'gold')::int <> 0 then raise exception 'level paid twice: %', r - 'state'; end if;
 end $$;
 
 do $$
@@ -110,11 +112,13 @@ declare rich uuid := pg_temp.mk('Ria Rich', 'NO'); fresh uuid := pg_temp.mk('Ned
         lid uuid; stored numeric;
 begin
   insert into public.leaderboard_entries (user_id, net_worth, trading_result, game_week) values (rich, 10000000, 0, 100);
+  perform private.money_post(private.money_wallet(rich), 30000000, 'test_set', 'trust-rich');
+  perform private.money_post(private.money_wallet(fresh), 5000000, 'test_set', 'trust-fresh');
   perform private.auction_cash_check(rich, gen_random_uuid(), 20000000, 100000000);
   perform pg_temp.fails(format('select private.auction_cash_check(%L, gen_random_uuid(), 40000000, 100000000)', rich), 'auction_cash');
   perform private.auction_cash_check(fresh, gen_random_uuid(), 4000000, 100000000);
   perform pg_temp.fails(format('select private.auction_cash_check(%L, gen_random_uuid(), 6000000, 100000000)', fresh), 'auction_cash');
-  perform pg_temp.fails(format('select private.auction_cash_check(%L, gen_random_uuid(), 100, 50)', rich), 'auction_cash');
+  perform private.auction_cash_check(rich, gen_random_uuid(), 100, 50);
   insert into public.company_listings (owner_id, company_key, company_name, trade, currency, value, ask, snapshot, expires_at)
     values (seller, 'c1', 'Sol Bakery', 'bakery', 'EUR', 100000, 100000, '{}'::jsonb, now() + interval '7 days') returning id into lid;
   insert into public.company_offers (listing_id, buyer_id, price, buyer_cash) values (lid, rich, 100000, 999999999);
@@ -126,7 +130,7 @@ begin
   if stored > round(30000000 / private.market_fx('EUR'), 2) then raise exception 'reported cash not bounded: %', stored; end if;
   perform public.report_company_cash(1000);
   select buyer_cash into stored from public.company_offers where listing_id = lid and buyer_id = rich;
-  if stored <> 1000 then raise exception 'small cash changed: %', stored; end if;
+  if abs(stored - round(30000000 / private.market_fx('EUR'), 2)) > 0.01 then raise exception 'reported cash replaced the wallet: %', stored; end if;
 end $$;
 
 do $$

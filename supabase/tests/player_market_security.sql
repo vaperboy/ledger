@@ -63,7 +63,7 @@ begin
   l := pg_temp.pmc('buildingForRent', 'NO', null, '[{"kind":"building","id":1}]', 1, 2000, 6, null, 2000);
   lid := (l ->> 'id')::uuid;
   perform pg_temp.as_user(bid);
-  lease := public.player_market_start_lease(lid, gen_random_uuid());
+  lease := pg_temp.psl(lid, gen_random_uuid());
   perform pg_temp.pmc('goods', 'NO', 'flour', '[]', 10, 10, null, null, 10);
   perform pg_temp.as_user(sid);
   perform pg_temp.pmb((select id from public.player_market_listings where seller_id = bid and status = 'live'), gen_random_uuid(), 1);

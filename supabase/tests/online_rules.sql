@@ -74,7 +74,8 @@ begin
   perform public.share_progress(5, array['First Profit', 'Ten Hires'], 50, 40, '[{"id":"own.1","name":"Ames Bakery","trade":"Bakery","city":"Leeds","countryCode":"GB","health":"steady"}]'::jsonb);
   perform public.share_progress(2, array['Debt Free'], 10, 5, '[]'::jsonb);
   select * into p from public.profiles where id = a;
-  if p.level <> 5 or p.game_week <> 50 or p.trades_completed <> 40 then raise exception 'progress regressed: % % %', p.level, p.game_week, p.trades_completed; end if;
+  if p.level <> private.server_level(a) or p.game_week <> 50 or p.trades_completed <> private.server_trade_count(a) then raise exception 'progress regressed: % % %', p.level, p.game_week, p.trades_completed; end if;
+  if p.level = 5 or p.trades_completed = 40 then raise exception 'client level or trades were stored'; end if;
   if not (p.badges @> array['First Profit', 'Ten Hires', 'Debt Free']) then raise exception 'badges lost: %', p.badges; end if;
   if (select count(*) from public.companies_public where owner_id = a) <> 1 then raise exception 'companies replaced by a stale save'; end if;
   perform public.share_progress(6, array[]::text[], 60, 50, '[]'::jsonb);
@@ -89,7 +90,8 @@ begin
   if not (r ->> 'accepted')::boolean then raise exception 'plausible publish refused: %', r; end if;
   update public.leaderboard_entries set updated_at = now() - interval '1 hour' where user_id = a;
   r := public.publish_leaderboard(900000000000, 1000, 61);
-  if (r ->> 'accepted')::boolean or r ->> 'reason' <> 'implausible' then raise exception 'forged net worth accepted: %', r; end if;
+  if (r ->> 'netWorth')::numeric <> round(private.server_net_worth_nok(a) / private.market_fx(private.country_currency((select country_code from public.profiles where id = a))), 2)
+     or (select net_worth from public.leaderboard_entries where user_id = a) >= 900000000000 then raise exception 'forged net worth stored: %', r; end if;
   update public.leaderboard_entries set updated_at = now() - interval '1 hour' where user_id = a;
   r := public.publish_leaderboard(70000, 1000, 40);
   if (select game_week from public.leaderboard_entries where user_id = a) < 60 then raise exception 'week moved backwards'; end if;
