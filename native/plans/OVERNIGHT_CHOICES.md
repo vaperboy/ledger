@@ -74,3 +74,16 @@
 - Taking company machines to personal inventory is still at the formula value.
 - Old saves: the save version goes up; older versions are kept as refused fixtures.
 - To clean up: the engine reads financeBook and financeOverview have no screen any more and should be deleted.
+
+## Balance calls for stage 10
+- Left failing on purpose, not loosened:
+  - PlaytestTests passive bot: the median shop left on its defaults ends its first year at +0.313 against 0 plus or minus 0.3.
+  - HiringPaybackTests, cafe: median hire payback is 3 weeks, expected 4 to 16. The old code gives paybacks 3,3,3,4,4,6 (median 4); now 3,3,3,3,3,5.
+  - HiringPaybackTests, handy NO seed 1: the hired worker leaves in week 25, so the final staff count equals the run without a hire.
+- Known and older: PriceCeilingTests and StarterBalanceTests.
+
+## Server parity (stage 4b)
+- Unlock levels in the engine were renumbered. The server still holds the old level gates (for example auctions at level 8). Update the server migrations to the engine table before release.
+
+## Factories and farms (stage 4b)
+- Factories and farms sell to players first. What no player buys, the town takes at 40 percent of the list price (the same rule as selling leftovers to the town in the Build tab).
