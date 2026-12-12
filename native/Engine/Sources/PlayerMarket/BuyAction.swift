@@ -9,7 +9,7 @@ public enum BuyAction {
         let divisible = listing.kind == .goods
         guard quantity > 0, quantity <= listing.quantity, divisible || quantity == listing.quantity else { return .failure(.quantityUnavailable) }
         let reference = state.bandReference(for: listing, basePrice: request.basePrice)
-        guard PriceBand.contains(listing.unitPrice, reference: reference) else { return .failure(.priceOutsideBand(reference: reference)) }
+        guard !request.bandChecked || PriceBand.contains(listing.unitPrice, reference: reference) else { return .failure(.priceOutsideBand(reference: reference)) }
 
         let price = CentRounding.cents(listing.unitPrice * Double(quantity))
         let units = divisible ? quantity : max(1, listing.assets.count)

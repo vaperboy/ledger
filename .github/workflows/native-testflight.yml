@@ -61,6 +61,13 @@ jobs:
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY= \
             CURRENT_PROJECT_VERSION=${{ github.run_number }} \
             | tail -n 40
+      - name: Sign the embedded frameworks so export can re-sign them
+        run: |
+          set -e
+          APP=$(ls -d $RUNNER_TEMP/Ledger.xcarchive/Products/Applications/*.app)
+          for F in "$APP"/Frameworks/*.framework; do
+            [ -d "$F" ] && codesign --force --sign - --timestamp=none "$F"
+          done
       - name: Export and upload to TestFlight
         working-directory: native/App
         env:
