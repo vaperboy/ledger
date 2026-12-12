@@ -6,7 +6,7 @@ import Simulation
 enum PhoneApp: String, CaseIterable, Hashable, Identifiable, Codable {
     case bank, atlas
     case market, startups, luxury
-    case marketplace, airStay, techPro
+    case marketplace, airStay
     case rankings
     case inbox, desk
     case profile, goals, settings
@@ -26,7 +26,6 @@ enum PhoneApp: String, CaseIterable, Hashable, Identifiable, Codable {
         case .luxury: return "Luxury"
         case .marketplace: return "Marketplace"
         case .airStay: return "AirStay"
-        case .techPro: return "TechPro"
         case .rankings: return "Rankings"
         case .inbox: return "Inbox"
         case .desk: return "Notebook"
@@ -46,7 +45,6 @@ enum PhoneApp: String, CaseIterable, Hashable, Identifiable, Codable {
         case .luxury: return MBGlyph.luxury
         case .marketplace: return MBGlyph.marketplace
         case .airStay: return MBGlyph.airStay
-        case .techPro: return MBGlyph.techPro
         case .rankings: return MBGlyph.rankPodium
         case .inbox: return MBGlyph.inbox
         case .desk: return MBGlyph.deskNotebook
@@ -71,7 +69,7 @@ enum PhoneSection: String, CaseIterable, Identifiable {
         switch self {
         case .money: return [.bank, .atlas]
         case .market: return [.market, .startups, .luxury]
-        case .shops: return [.marketplace, .airStay, .techPro]
+        case .shops: return [.marketplace, .airStay]
         case .field: return [.rankings]
         case .daily: return [.inbox, .desk]
         case .you: return [.profile, .goals, .settings, .admin]
@@ -175,7 +173,6 @@ extension PhoneApp {
     var feature: LevelFeature? {
         switch self {
         case .marketplace: return .marketplace
-        case .techPro: return .techpro
         case .atlas: return .insurance
         case .luxury: return .luxury
         case .market: return .invest

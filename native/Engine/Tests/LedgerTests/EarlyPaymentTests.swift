@@ -42,22 +42,6 @@ final class EarlyPaymentTests: XCTestCase {
         XCTAssertEqual(e.payObligationNow(o), .refused("Nothing is owed on rent or supplier bills."))
     }
 
-    func testSupplierInvoicePaidEarlyIsNotChargedWhenItFallsDue() throws {
-        var (e, id) = try game()
-        var invoiceID = 0
-        e.update { s, _, _ in invoiceID = SupplyTerms.issue(&s, buyer: id, provider: 0, name: "Test Wholesale", kind: "goods", amount: 120_000, weeks: 3) ?? 0 }
-        XCTAssertNotEqual(invoiceID, 0)
-        let o = try XCTUnwrap(obligation(e, id, "inv"))
-        let cash0 = e.state.cash
-        XCTAssertEqual(e.payObligationNow(o), .paid(amount: 120_000))
-        XCTAssertEqual(e.state.cash, cash0 - 120_000, accuracy: 0.01)
-        XCTAssertTrue(SupplyTerms.invoices(e.state, buyer: id).isEmpty)
-        XCTAssertLessThan(e.state.bills.owed("inv", by: id), 1)
-        let cash1 = e.state.cash
-        e.update { s, d, ctx in s.week += 4; SupplyTerms.weekly(&s, data: d, context: ctx) }
-        XCTAssertEqual(e.state.cash, cash1, accuracy: 0.01, "not charged a second time")
-    }
-
     func testAddOnMonthlyCostIsTheWeeklyOverheadTimesFiftyTwoOverTwelve() throws {
         let (e, id) = try game()
         let co = try XCTUnwrap(e.state.company(id))

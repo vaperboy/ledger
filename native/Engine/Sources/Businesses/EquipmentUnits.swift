@@ -46,7 +46,7 @@ public enum EquipmentUnits {
 
     static func gameYear(_ week: Int) -> Int { GameCalendar.year(week: week) }
 
-    static func warrantyYears(kind k: String, vehicleModel m: String?, class cls: Double, price: Double, tables: TradeTables, currency: Currency) -> Double {
+    public static func warrantyYears(kind k: String, vehicleModel m: String?, class cls: Double, price: Double, tables: TradeTables, currency: Currency) -> Double {
         if k == "veh" {
             let c = tables.raw["VEH_CLASS"][m ?? ""].string
             if ["car", "van", "boxvan"].contains(c) { return (m ?? "").contains("ev") || (m ?? "").contains("electric") ? 5 : (m == "car_lux" || m == "taxi_prm") ? 4 : 3 }
@@ -61,33 +61,7 @@ public enum EquipmentUnits {
         return (price >= currency.scaledPrice(500000) ? 2 : 1) + (cls >= 2 ? 1 : 0)
     }
 
-    static func newUnit(_ s: inout GameState, kind k: String, name: String, price: Double, years: Double,
-                        brand: EquipmentMarket.Brand? = nil, used: EquipmentMarket.UsedOffer? = nil) -> JSONValue {
-        if let u = used {
-            return .object(["u": .number(Double(s.makeID())), "src": "used", "nm": .string(u.name), "yr": .number(Double(u.year)), "tc": .number(u.trueCondition),
-                            "vis": .number(u.visibleCondition), "c0": .number(u.trueCondition), "warr": 0, "price": .number(u.price), "down": 0,
-                            "rel": .number(u.reliability), "kr": .bool(u.knownToLast), "cls": .number(Double(u.cls))])
-        }
-        return .object(["u": .number(Double(s.makeID())), "src": "new", "nm": .string(brand?.name ?? name), "yr": .number(Double(gameYear(s.week))), "tc": 1, "vis": 1, "c0": 1,
-                        "warr": .number(Double(s.week) + years * 52), "price": .number(price), "down": 0, "rel": .number(brand?.reliability ?? 1), "cls": .number(Double(brand?.cls ?? 1))])
-    }
-
     static func removing(_ v: JSONValue, _ key: String) -> JSONValue { var o = v.object; o.removeValue(forKey: key); return .object(o) }
-
-    static func recordPurchase(_ s: inout GameState, companyIndex i: Int, _ e: EquipmentSpec, tradeID: String, quantity q: Int, unitPrice: Double,
-                               brand: EquipmentMarket.Brand? = nil, used: EquipmentMarket.UsedOffer? = nil, data: GameData) {
-        let k = kind(tradeID: tradeID, equipmentID: e.id, tables: data.catalog.tables)
-        guard k != "soft", k != "svc" else { return }
-        let businessID = s.companies[i].id
-        let years = warrantyYears(kind: k, vehicleModel: nil, class: Double(brand?.cls ?? 1), price: unitPrice, tables: data.catalog.tables, currency: World(state: s, data: data).currency(s.companies[i]))
-        var units = s.equipmentUnits(of: businessID)
-        var list = units[e.id].array
-        list.removeLast(min(q, list.count))
-        for _ in 0..<q { list.append(newUnit(&s, kind: k, name: e.name, price: unitPrice, years: years, brand: brand, used: used)) }
-        units[e.id] = .array(list)
-        s.setEquipmentUnits(units, for: businessID)
-        syncCondition(&s, companyIndex: i, equipmentID: e.id)
-    }
 
     static func syncCondition(_ s: inout GameState, companyIndex i: Int, equipmentID id: String) {
         var eq = s.equipmentRecords(of: s.companies[i].id)

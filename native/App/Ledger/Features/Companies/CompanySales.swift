@@ -24,13 +24,13 @@ struct SalesSummary: ScreenSummary {
     var marketing: Double
     var supportsAddons: Bool
     var service: Bool
-    var hasDesk: Bool
+    var choices: [SalesItemChoice]
     var items: [ItemRowSummary]
 
 
     static func make(_ e: GameEngine, companyID: Int) -> SalesSummary {
         guard let co = e.state.company(companyID) else {
-            return SalesSummary(week: 0, revenue: [], caption: "", marketing: 0, supportsAddons: false, service: false, hasDesk: false, items: [])
+            return SalesSummary(week: 0, revenue: [], caption: "", marketing: 0, supportsAddons: false, service: false, choices: [], items: [])
         }
         let cur: Currency = e.currency(for: co)
         let sales: [SalesItem] = e.salesItems(companyID: companyID)
@@ -51,14 +51,14 @@ struct SalesSummary: ScreenSummary {
                 }
             } ?? ("", .neutral)
             let off: String = it.discountPercent > 0 ? " \u{00B7} \(Int(it.discountPercent))% off" : ""
-            let sold: String = it.weeklyUnits >= 0.05 ? " \u{00B7} " + ItemPriceWords.units(it.weeklyUnits) + " a week" : ""
+            let sold: String = it.weeklyUnits > 0 ? " \u{00B7} " + ItemPriceWords.units(it.weeklyUnits) + " sold for " + cur.short(it.weeklyRevenue) + " last week" : ""
             return ItemRowSummary(id: it.id, name: it.name, isService: it.isService, artKeys: ProductArt.keys(co, name: it.name), subtitle: (page?.statusWord ?? "On sale") + off + sold,
                                   price: it.price, note: reading.text, tone: reading.tone)
         }
         return SalesSummary(week: co.lastWeekRevenue, revenue: Array(health.revenueSeries.suffix(12)), caption: caption, marketing: spend,
                             supportsAddons: DealerAddons.supports(co),
                             service: !sales.isEmpty && sales.allSatisfy { (i: SalesItem) -> Bool in i.isService },
-                            hasDesk: e.salesDesk(companyID: companyID) != nil, items: rows)
+                            choices: e.salesItemChoices(companyID: companyID), items: rows)
     }
 }
 
@@ -159,17 +159,17 @@ struct CompanySales: View {
         } else if company.type == CarDealer.tradeID {
             CarDealerSection(engine: engine, company: company)
         } else {
-            if s.items.isEmpty {
+            if !s.choices.isEmpty { OfferedItemsSection(companyID: company.id, choices: s.choices, service: s.service) }
+            if s.items.isEmpty && s.choices.isEmpty {
                 MBEmptyState(drawing: .emptyProducts, title: "Nothing on sale yet. Add a product or service to start taking money.",
                              actionTitle: "Add a product", action: { sheet = .newItem(s.service) })
                     .mbCard()
                     .accessibilityIdentifier("empty-products")
-            } else {
+            } else if !s.items.isEmpty {
                 ItemsList(engine: engine, company: company, summary: s, cur: cur,
                           onOpen: { (id: String) in sheet = .price(id) }, onAdd: { sheet = .newItem(s.service) })
                 if company.type == "carrepair" { CompanyInventorySection(companyID: company.id, tradeID: company.type) }
             }
-            if s.hasDesk { CompanySalesDesk(company: company) }
         }
     }
 }

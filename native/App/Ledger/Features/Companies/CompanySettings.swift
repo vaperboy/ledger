@@ -12,7 +12,6 @@ struct CompanySettings: View {
     var company: Company
     @State private var closeWeeks = 4
     @State private var giveUpRent = false
-    @State private var pauseSubscriptions = false
     @State private var pending: PendingAction?
 
     var body: some View {
@@ -65,7 +64,6 @@ struct CompanySettings: View {
 
     private func closeCard(_ cur: Currency) -> some View {
         let notice = engine.closeNoticeTerms(companyID: company.id)
-        let hasPlans = engine.usesSubscriptionPlans(companyID: company.id)
         return VStack(alignment: .leading, spacing: MB.Space.m) {
             Text("Close for a while").mbText(.cardTitle, color: MB.ink)
             Text("Reopens by itself; rent continues, wages drop to 40% after two weeks.")
@@ -75,11 +73,6 @@ struct CompanySettings: View {
                 MBRow(title: "Give up the rent",
                       subtitle: "Three months' rent as notice (\(cur.short(notice.notice)))" + (notice.depositBack > 0 ? ", deposit of \(cur.short(notice.depositBack)) back" : "") + ". You will need new premises to reopen.",
                       trailing: { MBSwitch(isOn: $giveUpRent, label: "Give up the rent") })
-            }
-            if hasPlans {
-                MBRow(title: "Pause subscriptions",
-                      subtitle: "No charge while it is closed; the plans start again when it reopens. Your data is kept.",
-                      trailing: { MBSwitch(isOn: $pauseSubscriptions, label: "Pause subscriptions") })
             }
             Button("Close for \(closeWeeks) weeks") { confirmClose(notice, cur) }
                 .buttonStyle(MBSecondaryButtonStyle(size: .regular))
@@ -93,7 +86,7 @@ struct CompanySettings: View {
         let weeks = closeWeeks, giveUp = giveUpRent && notice != nil
         let message = "No sales until it reopens; customers drift away the longer it is shut." + (giveUp ? " The lease ends now: \(cur.display(notice?.notice ?? 0)) notice." : "")
         pending = PendingAction(title: "Close \(company.name) for \(weeks) weeks?", message: message, button: "Close for \(weeks) weeks", destructive: true) {
-            switch store.act({ $0.closeCompany(companyID: company.id, weeks: weeks, giveUpRent: giveUp, pauseSubscriptions: pauseSubscriptions) }) {
+            switch store.act({ $0.closeCompany(companyID: company.id, weeks: weeks, giveUpRent: giveUp) }) {
             case .ok?:
                 giveUpRent = false
                 store.show("\(company.name) is closed for \(weeks) weeks.", tone: "n")

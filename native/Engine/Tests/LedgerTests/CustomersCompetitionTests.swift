@@ -41,39 +41,10 @@ final class CustomersCompetitionTests: XCTestCase {
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty, "\(Ledger.gaps(e.state))")
     }
 
-    func testAKeyAccountRequestIsOfferedAndTakenOn() throws {
-        var (e, id) = try engine(trade: "hardware", weeks: 8)
-        e.update { s, _, _ in if let i = s.companyIndex(id) { s.companies[i].reputation = 70 } }
-        let tradeID = try XCTUnwrap(["cleaning", "hardware", "bakery"].first { e.data.catalog[$0] != nil })
-        XCTAssertFalse(e.receiveDeskRequest(companyID: id, request: DeskIncoming(id: "q1", kind: .account, buyerKey: "q1", buyerName: "", share: 0.2, tradeID: tradeID)) != nil)
-        XCTAssertFalse(e.receiveDeskRequest(companyID: id, request: DeskIncoming(id: "q1", kind: .account, buyerKey: "q1", buyerName: "Acme", share: 0.2, tradeID: "nothing")) != nil)
-        XCTAssertTrue(e.receiveDeskRequest(companyID: id, request: DeskIncoming(id: "q1", kind: .account, buyerKey: "q1", buyerName: "Acme Catering", share: 0.2, tradeID: tradeID)) != nil)
-        let ask = try XCTUnwrap(e.openDecisions.first { $0.actionID == "acct" && $0.companyID == id })
-        XCTAssertTrue(e.keyAccountInfo(try XCTUnwrap(e.state.company(id))).accounts.isEmpty)
-        e.answer(messageID: ask.id, option: 0)
-        XCTAssertEqual(e.keyAccountInfo(try XCTUnwrap(e.state.company(id))).accounts.map { $0.name }, ["Acme Catering"])
-        XCTAssertEqual(e.deskReplies.map { $0.requestID }, ["q1"])
-        XCTAssertEqual(e.deskReplies.map { $0.reply }, [.accept])
-        e.clearDeskReplies(e.deskReplies)
-        XCTAssertTrue(e.deskReplies.isEmpty)
-    }
-
-    func testDecliningAKeyAccountRequestRecordsTheAnswer() throws {
-        var (e, id) = try engine(trade: "hardware", weeks: 8)
-        e.update { s, _, _ in if let i = s.companyIndex(id) { s.companies[i].reputation = 70 } }
-        let tradeID = try XCTUnwrap(["cleaning", "hardware", "bakery"].first { e.data.catalog[$0] != nil })
-        XCTAssertTrue(e.receiveDeskRequest(companyID: id, request: DeskIncoming(id: "q2", kind: .account, buyerKey: "q2", buyerName: "Acme Catering", share: 0.2, tradeID: tradeID)) != nil)
-        let ask = try XCTUnwrap(e.openDecisions.first { $0.actionID == "acct" && $0.companyID == id })
-        e.answer(messageID: ask.id, option: 1)
-        XCTAssertTrue(e.keyAccountInfo(try XCTUnwrap(e.state.company(id))).accounts.isEmpty)
-        XCTAssertEqual(e.deskReplies.map { $0.reply }, [.decline])
-    }
-
     func testAConsumerTradeTakesNoKeyAccounts() throws {
         var (e, id) = try engineWithCafe(weeks: 8)
         e.update { s, _, _ in if let i = s.companyIndex(id) { s.companies[i].reputation = 70 } }
         XCTAssertFalse(e.keyAccountInfo(try XCTUnwrap(e.state.company(id))).allowed)
-        XCTAssertNil(e.receiveDeskRequest(companyID: id, request: DeskIncoming(id: "q9", kind: .account, buyerKey: "q9", buyerName: "Acme Catering", share: 0.2, tradeID: "bakery")))
     }
 
     func testNoKeyAccountComesFromTheEngine() throws {

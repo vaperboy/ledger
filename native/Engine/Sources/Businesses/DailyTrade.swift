@@ -197,10 +197,7 @@ public enum DailyTrade {
     }
 
     static func stockFactor(_ co: Company, _ bd: Trade, demand D: Double, capacity cap: Double, w: World) -> Double {
-        guard bd.hasTrait("stock") else { return 1 }
-        let base = min(D, cap)
-        if base <= 0 { return 1 }
-        return clamp(StockHandling.unitsAvailable(co, bd, demand: D, capacity: cap, units: base, w: w) / base, 0, 1)
+        GoodsFlow.availability(w.state, co, bd, w)
     }
 
     static func tradeDay(_ co: inout Company, _ staff: inout [StaffMember], _ bd: Trade, _ L: inout Log, week wk: Int, day d: Int, demand D: Double, capacity cap: Double,
@@ -215,7 +212,7 @@ public enum DailyTrade {
         let shelfOn = kind == .goods && !co.value(CompanyKey.shelf).isNull
         let price = basePrice * mods.priceFactor
         if shelfOn && mods.shelfAdd > 0 { co.set(CompanyKey.shelf, co.num(CompanyKey.shelf) + mods.shelfAdd) }
-        let lam = max(0, D * s * max(0, 1 + r.gauss() * 0.1) * (shelfOn ? 1 : stockFactor))
+        let lam = max(0, D * s * max(0, 1 + r.gauss() * 0.1) * stockFactor)
         L.queue = binomial(L.queue, keep, &r) + Double(r.poisson(lam))
         var extra: Double = D * s * mods.arrivals
         if mods.arrivals > 0 && s > 0 && D > 0 { extra = max(extra, mods.minArrivals) }

@@ -186,20 +186,16 @@ final class PlaytestToursTests: XCTestCase {
         let needs = e.equipmentNeeds(companyID: id).filter { !$0.isVehicle && !$0.isSoftware }
         ex(!needs.isEmpty, "bakery lists equipment")
         if let n = needs.first {
-            let offers = e.equipmentOffers(companyID: id, equipmentID: n.equipmentID)
-            ex(!offers.isEmpty, "equipment \(n.name) has offers", sev: 2)
-            if let o = offers.first {
-                let have0 = e.equipmentNeeds(companyID: id).first { $0.equipmentID == n.equipmentID }?.have ?? 0
-                let cash0 = e.state.cash
-                let r = e.buyEquipmentItem(companyID: id, equipmentID: n.equipmentID, offer: o, quantity: 1, payment: .cash)
-                ex(r == .ok, "buyEquipmentItem with cash ok (got \(r))")
-                if r == .ok {
-                    ex(e.state.cash < cash0, "cash falls after buying equipment")
-                    let have1 = e.equipmentNeeds(companyID: id).first { $0.equipmentID == n.equipmentID }?.have ?? 0
-                    ex(have1 == have0 + 1, "owned count +1 (\(have0) -> \(have1))")
-                    let got = e.sellAllEquipment(companyID: id, equipmentID: n.equipmentID)
-                    ex(got > 0, "selling equipment pays something (\(got))")
-                }
+            let have0 = e.equipmentNeeds(companyID: id).first { $0.equipmentID == n.equipmentID }?.have ?? 0
+            let cash0 = e.state.cash
+            let r = e.buyEquipmentItem(companyID: id, equipmentID: n.equipmentID)
+            ex(r == .ok, "buyEquipmentItem ok (got \(r))")
+            if r == .ok {
+                ex(e.state.cash < cash0, "cash falls after buying equipment")
+                let have1 = e.equipmentNeeds(companyID: id).first { $0.equipmentID == n.equipmentID }?.have ?? 0
+                ex(have1 == have0 + 1, "owned count +1 (\(have0) -> \(have1))")
+                let sale = e.sellAllEquipment(companyID: id, equipmentID: n.equipmentID)
+                ex(!sale.isRefused, "selling equipment lists it (\(sale))")
             }
         }
         ex(Ledger.gaps(e.state).isEmpty, "ledger consistent after equipment tour", sev: 1)
@@ -261,14 +257,6 @@ final class PlaytestToursTests: XCTestCase {
         tour = "MarketplaceAndDealers"
         var (e, id) = try fixture("cafe")
         weeks(&e, 4)
-        let ls = e.marketplaceListings(forCompany: id)
-        if let l = ls.first {
-            let neg = e.beginNegotiation(listingID: l.id, companyID: id)
-            ex(neg != nil, "beginNegotiation on a listed item returns a negotiation")
-            if neg != nil { _ = e.pushPrice(listingID: l.id, companyID: id) }
-            let b = e.buyListing(listingID: l.id, companyID: id, price: l.askingPrice)
-            ex(b == .applied || b.isRefused, "buyListing returns applied/refused (\(b))")
-        }
         guard let dealerTrade = e.data.catalog.all.first(where: { $0.id.lowercased().contains("cardeal") || $0.id == "carsales" })?.id else { ex(true, "no car dealer trade"); return }
         var (d, did) = try fixture(dealerTrade)
         weeks(&d, 4)

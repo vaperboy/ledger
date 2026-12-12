@@ -96,6 +96,23 @@ public extension GameEngine {
         NewItemOptions.list(state, companyID: companyID, isService: isService, data: data)
     }
 
+    func salesItemChoices(companyID: Int) -> [SalesItemChoice] {
+        guard let co = state.company(companyID), let bd = data.catalog[co.type] else { return [] }
+        return SalesItems.choices(co, bd)
+    }
+
+    @discardableResult
+    mutating func setItemOffered(companyID: Int, itemID: String, on: Bool) -> SettingResult {
+        let data = self.data
+        return applySetting(refuse: { s in
+            guard let co = s.company(companyID), let bd = data.catalog[co.type], co.status.isLive else { return "That company no longer exists." }
+            guard SalesItems.choices(co, bd).contains(where: { $0.id == itemID }) else { return "That item no longer exists." }
+            return nil
+        }, probe: { $0.companySnapshot(companyID) }) { s, _, _ in
+            SalesItems.setOffered(&s, companyID: companyID, itemID: itemID, on: on)
+        }
+    }
+
     func priceHelper(companyID: Int) -> SalesItems.PriceSetter? {
         guard let co = state.company(companyID) else { return nil }
         let h = SalesItems.helper(state, co)

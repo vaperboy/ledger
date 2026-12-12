@@ -1,0 +1,301 @@
+{
+ "about": "Per trade: the share of the fixed overhead spent on electricity (power) and on other lines that follow how busy the place is (variable).",
+ "trades": {
+  "acctfirm": {
+   "power": 0.08,
+   "variable": 0.05
+  },
+  "airline": {
+   "power": 0.05,
+   "variable": 0.04
+  },
+  "bakery": {
+   "power": 0.25,
+   "variable": 0.06
+  },
+  "bank": {
+   "power": 0.05,
+   "variable": 0.05
+  },
+  "barber": {
+   "power": 0.08,
+   "variable": 0.13
+  },
+  "boutique": {
+   "power": 0.12,
+   "variable": 0.04
+  },
+  "brewery": {
+   "power": 0.18,
+   "variable": 0
+  },
+  "cafe": {
+   "power": 0.22,
+   "variable": 0.12
+  },
+  "carclean": {
+   "power": 0.15,
+   "variable": 0
+  },
+  "cardealer": {
+   "power": 0.12,
+   "variable": 0.09
+  },
+  "carrental": {
+   "power": 0.05,
+   "variable": 0.03
+  },
+  "carrepair": {
+   "power": 0.1,
+   "variable": 0
+  },
+  "casino": {
+   "power": 0.22,
+   "variable": 0.12
+  },
+  "cleaning": {
+   "power": 0.08,
+   "variable": 0
+  },
+  "club": {
+   "power": 0.12,
+   "variable": 0.18
+  },
+  "comrent": {
+   "power": 0.15,
+   "variable": 0.2
+  },
+  "cons": {
+   "power": 0.08,
+   "variable": 0.05
+  },
+  "construction": {
+   "power": 0.05,
+   "variable": 0
+  },
+  "courier": {
+   "power": 0,
+   "variable": 0.03
+  },
+  "dental": {
+   "power": 0.08,
+   "variable": 0.14
+  },
+  "drivsk": {
+   "power": 0.08,
+   "variable": 0.05
+  },
+  "electrician": {
+   "power": 0.05,
+   "variable": 0
+  },
+  "engcons": {
+   "power": 0.05,
+   "variable": 0
+  },
+  "estate": {
+   "power": 0.08,
+   "variable": 0.05
+  },
+  "event": {
+   "power": 0.05,
+   "variable": 0
+  },
+  "factory": {
+   "power": 0.28,
+   "variable": 0.06
+  },
+  "farm": {
+   "power": 0.1,
+   "variable": 0.06
+  },
+  "finbroker": {
+   "power": 0.08,
+   "variable": 0
+  },
+  "foodtruck": {
+   "power": 0.12,
+   "variable": 0.04
+  },
+  "fuelstation": {
+   "power": 0.15,
+   "variable": 0.06
+  },
+  "fun": {
+   "power": 0.22,
+   "variable": 0.08
+  },
+  "fund": {
+   "power": 0,
+   "variable": 0
+  },
+  "furniture": {
+   "power": 0.12,
+   "variable": 0.06
+  },
+  "gamestudio": {
+   "power": 0.08,
+   "variable": 0
+  },
+  "grocery": {
+   "power": 0.22,
+   "variable": 0.04
+  },
+  "gym": {
+   "power": 0.22,
+   "variable": 0.2
+  },
+  "handy": {
+   "power": 0.08,
+   "variable": 0
+  },
+  "hardware": {
+   "power": 0.12,
+   "variable": 0.04
+  },
+  "hotel": {
+   "power": 0.2,
+   "variable": 0.3
+  },
+  "indoorski": {
+   "power": 0.3,
+   "variable": 0.08
+  },
+  "insbroker": {
+   "power": 0.08,
+   "variable": 0
+  },
+  "insco": {
+   "power": 0.05,
+   "variable": 0.05
+  },
+  "kiosk": {
+   "power": 0.1,
+   "variable": 0.04
+  },
+  "laundry": {
+   "power": 0.3,
+   "variable": 0
+  },
+  "law": {
+   "power": 0.08,
+   "variable": 0.05
+  },
+  "mktg": {
+   "power": 0.08,
+   "variable": 0.05
+  },
+  "nightclub": {
+   "power": 0.25,
+   "variable": 0.08
+  },
+  "oilgas": {
+   "power": 0,
+   "variable": 0
+  },
+  "parking": {
+   "power": 0.15,
+   "variable": 0.1
+  },
+  "pcbang": {
+   "power": 0.25,
+   "variable": 0.08
+  },
+  "pets": {
+   "power": 0.08,
+   "variable": 0.11
+  },
+  "photo": {
+   "power": 0.08,
+   "variable": 0
+  },
+  "physio": {
+   "power": 0.08,
+   "variable": 0.14
+  },
+  "plumber": {
+   "power": 0.05,
+   "variable": 0
+  },
+  "power": {
+   "power": 0,
+   "variable": 0
+  },
+  "realdev": {
+   "power": 0.05,
+   "variable": 0
+  },
+  "resrent": {
+   "power": 0.15,
+   "variable": 0.2
+  },
+  "restaurant": {
+   "power": 0.22,
+   "variable": 0.16
+  },
+  "salmon": {
+   "power": 0.15,
+   "variable": 0
+  },
+  "security": {
+   "power": 0.08,
+   "variable": 0
+  },
+  "shipping": {
+   "power": 0.05,
+   "variable": 0
+  },
+  "skires": {
+   "power": 0.3,
+   "variable": 0.08
+  },
+  "staffing": {
+   "power": 0.08,
+   "variable": 0.05
+  },
+  "startup": {
+   "power": 0.08,
+   "variable": 0
+  },
+  "taxi": {
+   "power": 0,
+   "variable": 0
+  },
+  "travel": {
+   "power": 0.08,
+   "variable": 0
+  },
+  "trucking": {
+   "power": 0,
+   "variable": 0
+  },
+  "tutor": {
+   "power": 0.08,
+   "variable": 0
+  },
+  "usedcar": {
+   "power": 0.12,
+   "variable": 0.09
+  },
+  "vineyard": {
+   "power": 0.08,
+   "variable": 0.06
+  },
+  "webdev": {
+   "power": 0.08,
+   "variable": 0.05
+  },
+  "webshop": {
+   "power": 0.06,
+   "variable": 0
+  },
+  "wh3pl": {
+   "power": 0.2,
+   "variable": 0.03
+  },
+  "wholesale": {
+   "power": 0.15,
+   "variable": 0
+  }
+ }
+}

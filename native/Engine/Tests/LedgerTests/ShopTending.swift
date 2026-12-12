@@ -52,7 +52,7 @@ struct ShopTending {
         var c = co
         c.priceLevel = level
         let w = World(state: e.state, data: e.data)
-        let rate = CompanyWeek.costRate(c, bd, w, state: e.state, goods: SupplyCatalogue.cogsEffect(e.state, c, bd))
+        let rate = CompanyWeek.costRate(c, bd, w, state: e.state)
         func sold(_ c: Company) -> Double { min(DemandModel.compute(c, bd, w).customers, CapacityModel.compute(c, bd, w).capacity) }
         let first = sold(c)
         c.set(CompanyKey.referencePrice, .number(e.data.balance.priceMultiplier(level: level)))
@@ -76,8 +76,8 @@ struct ShopTending {
         let share = lost / (sold + lost)
         let now = StockHandling.level(co)
         let want = share > 0.03 ? 2 : share < 0.005 ? 1 : now
-        guard want != now, let line = SupplyMap.stockLine(co.type)?.line else { return }
-        _ = e.setSupplyGenerosity(companyID: co.id, lineID: line, generosity: SupplyGenerosity(level: want))
+        guard want != now else { return }
+        e.update { s, _, _ in if let i = s.companyIndex(co.id) { s.companies[i].set(CompanyKey.orderGenerosity, .number(Double(want))) } }
     }
 
     static func hire(_ e: inout GameEngine, _ co: Company, _ bd: Trade) -> Bool {

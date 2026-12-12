@@ -124,7 +124,7 @@ public extension GameEngine {
         let soldOut = Int(saturating: co.value("dlast")["so"].double)
         if soldOut > 0 { return ("Stock", "Sold out on \(soldOut) day\(soldOut == 1 ? "" : "s") last week: the shelves ran empty") }
         if bd.hasTrait("sub") { return ("Members", "Members join over time: the place is still filling up") }
-        if let target = StockHandling.policyTarget(co, bd), co.inventory < target * 0.5 { return ("Stock", "Stock ran short: there was too little to sell") }
+        if GoodsFlow.plan(co) != nil, GoodsFlow.lastFill(co) < 0.5 { return ("Stock", "Stock ran short: there was too little to sell") }
         return ("Sales", "Fewer were served than demand and capacity allow")
     }
 

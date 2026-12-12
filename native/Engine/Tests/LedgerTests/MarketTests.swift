@@ -13,18 +13,10 @@ final class MarketTests: XCTestCase {
         return id
     }
 
-    func testBrandsAreDataAndStableAndPremisesCanBeChosen() throws {
+    func testPremisesCanBeChosenAndMovedBetween() throws {
         var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 7)
         let id = try cafe(&e)
-        let needs = e.equipmentNeeds(companyID: id)
-        XCTAssertFalse(needs.isEmpty)
-        let item = try XCTUnwrap(needs.first { !$0.isVehicle && !$0.isSoftware })
-        let a = e.equipmentOffers(companyID: id, equipmentID: item.equipmentID)
-        XCTAssertEqual(a.count % 3, 0, "each brand comes in three classes")
-        XCTAssertGreaterThanOrEqual(a.count, 9)
-        XCTAssertEqual(a, e.equipmentOffers(companyID: id, equipmentID: item.equipmentID), "the same seed gives the same catalogue")
-        XCTAssertTrue(a.filter { $0.cls == 2 }.allSatisfy { $0.priceFactor > a.filter { $0.cls == 0 }.map { $0.priceFactor }.min() ?? 0 })
-
+        XCTAssertFalse(e.equipmentNeeds(companyID: id).isEmpty)
         let listings = e.premisesListings(companyID: id)
         XCTAssertEqual(listings.count, 5)
         XCTAssertEqual(e.takePremises(companyID: id, listing: listings[1]), .ok)
@@ -33,49 +25,33 @@ final class MarketTests: XCTestCase {
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
     }
 
-    func testBuyNewUsedAndLeaseItemByItem() throws {
+    func testMachinesAreBoughtAtTheMarketPriceAndListedWhenSold() throws {
         var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 7)
         let id = try cafe(&e)
-        let machines = e.equipmentNeeds(companyID: id).filter { !$0.isVehicle && !$0.isSoftware && $0.kind != "svc" }
-        let item = try XCTUnwrap(machines.first)
-        let premium = try XCTUnwrap(e.equipmentOffers(companyID: id, equipmentID: item.equipmentID).first { $0.cls == 2 })
+        let item = try XCTUnwrap(e.equipmentNeeds(companyID: id).first { !$0.isVehicle && !$0.isSoftware && $0.kind != "svc" })
         let n0 = e.state.equipmentRecords(of: id)[item.equipmentID]["n"].double
-        XCTAssertEqual(e.buyEquipmentItem(companyID: id, equipmentID: item.equipmentID, offer: premium, quantity: 2, payment: .cash), .ok)
-        let rec = try XCTUnwrap(e.state.equipmentRecords(of: id)[item.equipmentID])
-        XCTAssertEqual(rec["n"].double, n0 + 2)
-        XCTAssertTrue(rec["mods"].array.contains { $0["nm"].string == premium.name })
-
-        let used = e.usedListings(companyID: id, equipmentID: item.equipmentID)
-        if let u = used.first {
-            XCTAssertEqual(e.buyUsedItem(companyID: id, equipmentID: item.equipmentID, listing: u, payment: .cash), .ok)
-            XCTAssertFalse(e.usedListings(companyID: id, equipmentID: item.equipmentID).contains { $0.id == u.id }, "a bought listing is gone")
-            let owned = try XCTUnwrap(e.ownedEquipment(companyID: id).first { $0.equipmentID == item.equipmentID })
-            XCTAssertEqual(owned.units.count, Int(n0) + 3)
-            XCTAssertTrue(owned.units.contains { $0.boughtUsed })
-            let unit = try XCTUnwrap(owned.units.first { $0.boughtUsed })
-            XCTAssertGreaterThan(e.sellEquipmentUnit(companyID: id, equipmentID: item.equipmentID, unitID: unit.id), 0)
-        }
+        let cash0 = e.state.cash
+        XCTAssertEqual(e.buyEquipmentItem(companyID: id, equipmentID: item.equipmentID, quantity: 2), .ok)
+        XCTAssertEqual(e.state.equipmentRecords(of: id)[item.equipmentID]["n"].double, n0 + 2)
+        XCTAssertEqual(cash0 - e.state.cash, e.equipmentPrice(companyID: id, equipmentID: item.equipmentID) * 2, accuracy: 1)
+        let owned = try XCTUnwrap(e.ownedEquipment(companyID: id).first { $0.equipmentID == item.equipmentID })
+        XCTAssertEqual(owned.units.count, Int(n0) + 2)
+        let unit = try XCTUnwrap(owned.units.last)
+        XCTAssertNotNil(e.sellEquipmentUnit(companyID: id, equipmentID: item.equipmentID, unitID: unit.id).listingID)
+        XCTAssertEqual(e.state.equipmentRecords(of: id)[item.equipmentID]["n"].double, n0 + 1)
         for _ in 0..<(6 * 7) { _ = e.nextDay() }
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
     }
 
-    func testSubscriptionLeaseAndVehicleOfferWork() throws {
+    func testVehiclesAreBoughtThroughTheMarketToo() throws {
         var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 9)
         e.update { s, _, _ in Ledger.move(&s, 80_000_000, why: "Test funds") }
         guard case .success(let id) = e.startCompany(tradeID: "taxi", cityID: e.state.player.cityID) else { throw SetupFailure("no taxi") }
-        let needs = e.equipmentNeeds(companyID: id)
-        let car = try XCTUnwrap(needs.first { $0.isVehicle })
-        let makes = e.vehicleOffers(companyID: id, equipmentID: car.equipmentID)
-        XCTAssertFalse(makes.isEmpty)
+        let car = try XCTUnwrap(e.equipmentNeeds(companyID: id).first { $0.isVehicle })
         let v0 = e.state.vehicles(of: id).count
-        XCTAssertEqual(e.buyVehicleItem(companyID: id, equipmentID: car.equipmentID, offer: makes[0], payment: .finance), .ok)
-        XCTAssertEqual(e.buyVehicleItem(companyID: id, equipmentID: car.equipmentID, offer: makes[0], payment: .lease), .ok)
+        XCTAssertEqual(e.buyEquipmentItem(companyID: id, equipmentID: car.equipmentID), .ok)
+        XCTAssertEqual(e.buyEquipmentItem(companyID: id, equipmentID: car.equipmentID), .ok)
         XCTAssertEqual(e.state.vehicles(of: id).count, v0 + 2)
-        XCTAssertFalse(e.usedListings(companyID: id, equipmentID: car.equipmentID).isEmpty)
-        if let soft = needs.first(where: { $0.isSoftware && $0.subscription }), let o = e.equipmentOffers(companyID: id, equipmentID: soft.equipmentID).first(where: { $0.cls == 1 }) {
-            XCTAssertEqual(e.subscribeSoftware(companyID: id, equipmentID: soft.equipmentID, plan: 1, offer: o), .ok)
-            XCTAssertNotNil(e.ownedEquipment(companyID: id).first { $0.subscription != nil })
-        }
         for _ in 0..<(6 * 7) { _ = e.nextDay() }
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
     }

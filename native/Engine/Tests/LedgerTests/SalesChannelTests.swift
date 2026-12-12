@@ -18,14 +18,6 @@ final class SalesChannelTests: XCTestCase {
         e.update { s, _, _ in if let i = s.companyIndex(id) { s.companies[i].set("chan", channel.rawValue) } }
     }
 
-    private func deliverRequest(_ e: inout GameEngine, _ id: Int, fromPlayer: Bool = false) -> Message? {
-        ScenarioTests.play(&e, days: 56)
-        let request = DeskIncoming(id: "r1", kind: .volume, buyerKey: "r1", buyerName: fromPlayer ? "Ann Foods" : "Bright Offices", buyerIsPlayer: fromPlayer, units: 6, discount: 0.05,
-                                   weeks: 8, paymentWeeks: 0, reliability: 0.9)
-        guard e.receiveDeskRequest(companyID: id, request: request) != nil else { return nil }
-        return e.openDecisions.first { $0.actionID == VolumeContracts.action && $0.companyID == id }
-    }
-
     func testAnOldCompanyReadsAsPrivateButNothingIsChosen() throws {
         var e = try ScenarioTests.engine()
         let id = ScenarioTests.start(&e, "brewery")
@@ -39,7 +31,7 @@ final class SalesChannelTests: XCTestCase {
         XCTAssertEqual(SalesChannel.options(tradeID: "bakery"), [.consumers])
         XCTAssertEqual(SalesChannel.options(tradeID: "factory"), [.consumers, .business])
         let (data, _, _) = try GameEngine.loadResources()
-        for t in data.catalog.all where SupplyMarketCatalogue.canSupply(tradeID: t.id) {
+        for t in data.catalog.all where SalesChannel.businessSuppliers.contains(t.id) {
             XCTAssertEqual(SalesChannel.canChoose(.business, tradeID: t.id), t.businessShare >= 0.5, t.id)
         }
     }
@@ -117,65 +109,6 @@ final class SalesChannelTests: XCTestCase {
         XCTAssertGreaterThan(Set(weeks).count, 10)
         XCTAssertTrue(weeks.allSatisfy { $0 > 0.2 && $0 < 0.8 })
         XCTAssertEqual(try factor(week: 12), try factor(week: 12))
-    }
-
-    func testBusinessOffersArriveAsADecisionAndAnAcceptedOneRuns() throws {
-        var e = try ScenarioTests.engine()
-        let id = try openBrewery(&e, channel: .business)
-        let offer = try XCTUnwrap(deliverRequest(&e, id), "the request was not taken")
-        XCTAssertEqual(offer.options.count, 2)
-        XCTAssertTrue(offer.body.contains("units a week"), offer.body)
-        XCTAssertFalse(offer.value("data")["pl"].bool)
-        XCTAssertTrue(VolumeContracts.contracts(try XCTUnwrap(e.state.company(id))).isEmpty)
-        e.answer(messageID: offer.id, option: 0)
-        let list = VolumeContracts.contracts(try XCTUnwrap(e.state.company(id)))
-        XCTAssertEqual(list.count, 1)
-        XCTAssertGreaterThan(list[0].units, 0)
-        XCTAssertFalse(list[0].buyerIsPlayer)
-        let rev0 = try XCTUnwrap(e.state.company(id)).activity.total["rev"] ?? 0
-        ScenarioTests.play(&e, days: 14)
-        XCTAssertGreaterThan(try XCTUnwrap(e.state.company(id)).activity.total["rev"] ?? 0, rev0)
-    }
-
-    func testADeclinedOfferSignsNothing() throws {
-        var e = try ScenarioTests.engine()
-        let id = try openBrewery(&e, channel: .business)
-        let offer = try XCTUnwrap(deliverRequest(&e, id))
-        e.answer(messageID: offer.id, option: 1)
-        XCTAssertTrue(VolumeContracts.contracts(try XCTUnwrap(e.state.company(id))).isEmpty)
-        XCTAssertEqual(e.deskReplies.map { $0.requestID }, ["r1"])
-        XCTAssertEqual(e.deskReplies.map { $0.reply }, [.decline])
-    }
-
-    func testPrivateCompaniesNeverGetContractOffers() throws {
-        var e = try ScenarioTests.engine()
-        let id = try openBrewery(&e, channel: .consumers)
-        XCTAssertNil(deliverRequest(&e, id))
-    }
-
-    func testARequestFromAPlayersCompanyIsOfferedAndSignsAsAPlayerBuyer() throws {
-        var e = try ScenarioTests.engine()
-        let id = try openBrewery(&e, channel: .business)
-        let offer = try XCTUnwrap(deliverRequest(&e, id, fromPlayer: true), "the request was not taken")
-        XCTAssertTrue(offer.title.contains("Ann Foods"), offer.title)
-        XCTAssertTrue(offer.body.contains("runs Ann Foods"), offer.body)
-        XCTAssertNotEqual(offer.from, "Ann Foods")
-        XCTAssertEqual(offer.value("data")["rq"].string, "r1")
-        e.answer(messageID: offer.id, option: 0)
-        let signed = try XCTUnwrap(VolumeContracts.contracts(try XCTUnwrap(e.state.company(id))).first { $0.customer == "Ann Foods" })
-        XCTAssertTrue(signed.buyerIsPlayer)
-        XCTAssertGreaterThan(signed.units, 0)
-        XCTAssertLessThanOrEqual(signed.units, 6)
-        XCTAssertEqual(e.deskReplies.map { $0.reply }, [.accept])
-    }
-
-    func testNothingInTheEngineMakesContractOffers() throws {
-        var e = try ScenarioTests.engine()
-        let id = try openBrewery(&e, channel: .business)
-        for _ in 0..<(60 * 7) {
-            ScenarioTests.play(&e, days: 1)
-            XCTAssertTrue(e.openDecisions.filter { $0.actionID == VolumeContracts.action && $0.companyID == id }.isEmpty)
-        }
     }
 
     func testShortWeeksWarnTheSupplierAndOnlyBusinessSellersLoseTheirName() throws {

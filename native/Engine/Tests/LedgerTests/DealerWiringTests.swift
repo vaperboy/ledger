@@ -17,6 +17,15 @@ final class DealerWiringTests: XCTestCase {
         return (e, id)
     }
     private func balanced(_ e: GameEngine, _ what: String) { XCTAssertTrue(Ledger.gaps(e.state).isEmpty, "\(what): \(Ledger.gaps(e.state))") }
+    private func stockYard(_ e: inout GameEngine, _ id: Int, count: Int) {
+        e.update { s, _, _ in
+            guard let i = s.companyIndex(id) else { return }
+            for n in 0..<count {
+                let fair = 180_000 + Double(n % 6) * 25_000
+                _ = UsedCarDealer.addStock(&s, companyIndex: i, car: UsedCarDealer.YardCar(title: "Used car \(n)", family: "car", fair: fair, wear: 0.3, visibleWear: 0.3, kilometres: 60_000), price: fair * 0.9)
+            }
+        }
+    }
     private func days(_ e: inout GameEngine, _ n: Int) { for _ in 0..<n { _ = e.nextDay() } }
     private func ready(_ e: inout GameEngine, _ id: Int) {
         e.update { s, _, _ in if let i = s.companyIndex(id) { s.companies[i].openedWeek = s.week - 30; s.companies[i].reputation = 70 } }
@@ -37,9 +46,7 @@ final class DealerWiringTests: XCTestCase {
     func testUsedCarSalesRunTheAddOnsAndTheBooksBalance() throws {
         var (e, id) = try game(trade: "usedcar")
         ready(&e, id)
-        for x in Marketplace.pool(e.state, companyID: id, data: e.data).filter({ $0.h.vehicle && $0.h.equipmentID.isEmpty && $0.h.kind != 2 }).prefix(6) {
-            _ = e.buyListing(listingID: x.l.id, companyID: id, price: x.l.askingPrice)
-        }
+        stockYard(&e, id, count: 6)
         _ = e.setUsedCarMarkup(companyID: id, percent: 0)
         days(&e, 7 * 30)
         let t = try XCTUnwrap(e.dealerAddonTotals(companyID: id))
@@ -115,13 +122,8 @@ final class DealerWiringTests: XCTestCase {
                 var injected = 0.0
                 for _ in 0..<104 {
                     if trade == "usedcar" {
-                        var n = 0
-                        while e.usedCarStock(companyID: id).count < 20 && n < 4 {
-                            let list = Marketplace.pool(e.state, companyID: id, data: e.data).filter { $0.h.vehicle && $0.h.equipmentID.isEmpty && !$0.h.noTalk }
-                            guard let x = list.min(by: { $0.l.askingPrice / $0.h.fair < $1.l.askingPrice / $1.h.fair }), x.l.askingPrice / x.h.fair < 0.98 else { break }
-                            guard e.state.cash > x.l.askingPrice * 1.1, e.buyListing(listingID: x.l.id, companyID: id, price: x.l.askingPrice) == .applied else { break }
-                            n += 1
-                        }
+                        let missing = 20 - e.usedCarStock(companyID: id).count
+                        if missing > 0 { stockYard(&e, id, count: min(4, missing)) }
                     }
                     for _ in 0..<7 {
                         _ = e.nextDay()
