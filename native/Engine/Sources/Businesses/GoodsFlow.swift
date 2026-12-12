@@ -4,6 +4,8 @@ import Finance
 
 public enum GoodsFlow {
     static let weeklyValueKey = "gv"
+    static let peakValueKey = "gvp"
+    static let peakMemory = 0.9
     static let filledKey = "gf"
 
     public static func plan(_ co: Company) -> GoodsUse.Plan? { GoodsUse.plan(co.type) }
@@ -35,7 +37,7 @@ public enum GoodsFlow {
     }
 
     public static func weeklyNeed(_ co: Company, _ bd: Trade, _ w: World) -> Double {
-        let known = weeklyValue(co)
+        let known = max(weeklyValue(co), co.num(peakValueKey))
         return known > 0 ? known : openingValue(co, bd, w) / openingWeeks
     }
 
@@ -57,7 +59,11 @@ public enum GoodsFlow {
             needed += need.quantity * unit
             taken += got.quantity * unit
         }
-        if value > 0 { s.companies[i].set(weeklyValueKey, .number(value / max(0.25, availability))) }
+        if value > 0 {
+            let wanted = value / max(0.25, availability)
+            s.companies[i].set(weeklyValueKey, .number(wanted))
+            s.companies[i].set(peakValueKey, .number(max(wanted, s.companies[i].num(peakValueKey) * peakMemory)))
+        }
         s.companies[i].set(filledKey, .number(needed > 0 ? taken / needed : 1))
         return cost
     }
