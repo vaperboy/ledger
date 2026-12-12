@@ -155,6 +155,11 @@ public enum CompanyWeek {
         }
         var cogs = (acctOrders.units > 0 ? walkInRev + acctOrders.units * price : rev) * costRate / Pricing.markup(co, bd, w)
         if acctOrders.units > 0 { cogs *= 1 - 0.05 * acctOrders.units / max(1, units) }
+        let townFactor = CustomerMix.townPriceFactor(bd)
+        if townFactor < 1 {
+            rev -= walkInRev * (1 - townFactor)
+            walkInRev *= townFactor
+        }
         let goodsValue = cogs * (GoodsFlow.plan(co)?.share ?? 0)
         cogs -= goodsValue
         let goodsCost = GoodsFlow.consume(&s, companyIndex: i, valueNeeded: goodsValue, availability: availability, w)

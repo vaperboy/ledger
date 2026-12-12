@@ -51,17 +51,22 @@ final class CustomerMixTests: XCTestCase {
         XCTAssertEqual(cd.potential, cd.customers, accuracy: 1e-9)
     }
 
-    func testAFactoryNeverBooksConsumerSales() throws {
+    func testAFactorySellsItsLeftoversToTheTownAtFortyPercent() throws {
         var (e, id) = try engine(trade: "factory", weeks: 2)
         for _ in 0..<(10 * 7) { e.nextDay() }
         let co = try XCTUnwrap(e.state.company(id))
         let bd = try XCTUnwrap(e.data.catalog["factory"])
+        XCTAssertTrue(CustomerMix.sellsLeftoversToTheTown(bd))
+        XCTAssertEqual(CustomerMix.townPriceFactor(bd), 0.4, accuracy: 1e-12)
         let d = DemandModel.compute(co, bd, World(state: e.state, data: e.data))
-        XCTAssertEqual(d.customers, 0, accuracy: 1e-9)
-        XCTAssertGreaterThan(d.potential, 0)
-        XCTAssertEqual(co.value("lastW")["units"].double, 0, accuracy: 1e-9)
-        XCTAssertEqual(co.activity.total["rev"] ?? 0, 0, accuracy: 1)
-        XCTAssertTrue(CustomerMix.weeks(co).allSatisfy { $0.consumers == 0 })
+        XCTAssertGreaterThan(d.customers, 0)
+        let weeks = CustomerMix.weeks(co)
+        XCTAssertTrue(weeks.allSatisfy { $0.consumers == 0 })
+        XCTAssertGreaterThan(weeks.reduce(0) { $0 + $1.businesses }, 0)
+        let units = co.lastWeek.units
+        XCTAssertGreaterThan(units, 0)
+        let list = Pricing.ticket(co, bd, World(state: e.state, data: e.data))
+        XCTAssertEqual(co.lastWeek.revenue, units * list * 0.4, accuracy: units * list * 0.4 * 0.15, "paid the town price, not the list price")
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty, "\(Ledger.gaps(e.state))")
     }
 

@@ -28,7 +28,7 @@ final class MarketOnlyRestockTests: XCTestCase {
                 for (trade, id) in ids {
                     guard let co = e.state.company(id), co.status == .open else { continue }
                     if GoodsFlow.lastFill(co) < 0.9 { shortWeeks[trade, default: 0] += 1 }
-                    if trade != "factory", co.lastWeek.revenue <= 0 { soldOutWeeks[trade, default: 0] += 1 }
+                    if co.lastWeek.revenue <= 0 { soldOutWeeks[trade, default: 0] += 1 }
                 }
             }
             if week % 26 == 25 { XCTAssertTrue(Ledger.gaps(e.state).isEmpty, "week \(week): \(Ledger.gaps(e.state))") }
@@ -36,7 +36,6 @@ final class MarketOnlyRestockTests: XCTestCase {
         for (trade, id) in ids {
             let co = try XCTUnwrap(e.state.company(id))
             XCTAssertEqual(co.status, .open, trade)
-            if trade == "factory" { XCTAssertEqual(co.lastWeek.revenue, 0, accuracy: 1, "a factory has no invented buyers") }
             XCTAssertLessThanOrEqual(shortWeeks[trade, default: 0], 3, "\(trade) ran short of goods in \(shortWeeks[trade, default: 0]) weeks")
             XCTAssertEqual(soldOutWeeks[trade, default: 0], 0, "\(trade) had weeks without any sale")
         }
