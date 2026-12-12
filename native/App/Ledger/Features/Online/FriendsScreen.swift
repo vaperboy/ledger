@@ -43,7 +43,7 @@ struct FriendsScreen: View {
 
     var body: some View {
         MBScroll {
-            if online.isSignedIn && !online.awaitingAdultConfirmation { signedIn } else { AccountSettingsGroup() }
+            if online.needsApple { AppleGateCard(feature: "friends") } else if online.isSignedIn && !online.awaitingAdultConfirmation { signedIn } else { AccountSettingsGroup() }
         }
         .mbScreen(title: "Friends", subtitle: "Requests, search and your friends", accent: PhoneApp.profile.mbAccent)
         .navigationDestination(item: $chat) { (f: PlayerProfile) in chatScreen(f) }

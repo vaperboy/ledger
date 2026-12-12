@@ -39,6 +39,7 @@ actor SupabaseOnlineService: OnlineService {
     private let decoder: JSONDecoder = SupabaseWire.makeDecoder()
     private var pendingSwitch: (session: SupabaseSession, game: String?)?
     private var switchedGame: String?
+    private let attestor = AppAttestClient()
 
     init(baseURL: URL, apiKey: String, tokens: any IdentityTokenProvider, transport: any HTTPTransport = URLSession.shared) {
         self.base = baseURL; self.apiKey = apiKey; self.tokens = tokens; self.transport = transport
@@ -132,6 +133,25 @@ actor SupabaseOnlineService: OnlineService {
     }
 
     func accountStatus() async throws -> AccountStatus { try decode(AccountStatus.self, try await rpcData("account_status")) }
+
+    func onlineAccess() async throws -> OnlineAccess { try decode(OnlineAccess.self, try await rpcData("online_access", read: true)) }
+
+    func verifyDevice() async {
+        guard let session: SupabaseSession = try? await liveSession() else { return }
+        _ = try? await attestor.renew(userID: session.userID, call: attestCall(token: session.accessToken))
+    }
+
+    private func attestCall(token: String) -> AttestCall {
+        { [self] (fields: [String: String]) -> AttestReply in
+            let body: Data = try JSONSerialization.data(withJSONObject: fields)
+            let (data, status) = try await exchange(path: "/functions/v1/attest", method: "POST", query: [], body: body, token: token, prefer: nil, extra: [:])
+            return AttestReply(status: status, body: data)
+        }
+    }
+
+    private static func refusedAsUnattested(_ data: Data) -> Bool {
+        ((try? JSONSerialization.jsonObject(with: data)) as? [String: Any])?["message"] as? String == "attest_required"
+    }
 
     func createProfile(adultConfirmed: Bool) async throws -> PlayerProfile {
         try await profileRPC("ensure_profile", ["p_adult_confirmed": adultConfirmed])
@@ -291,10 +311,15 @@ actor SupabaseOnlineService: OnlineService {
 
     private func raw(path: String, method: String, query: [URLQueryItem] = [], body: Data? = nil, prefer: String? = nil, extra: [String: String] = [:]) async throws -> Data {
         let session: SupabaseSession = try await liveSession()
-        var (data, status) = try await exchange(path: path, method: method, query: query, body: body, token: session.accessToken, prefer: prefer, extra: extra)
+        var token: String = session.accessToken
+        var (data, status) = try await exchange(path: path, method: method, query: query, body: body, token: token, prefer: prefer, extra: extra)
         if status == 401 {
-            let fresh: SupabaseSession = try await tokens.renewed(rejected: session)
-            (data, status) = try await exchange(path: path, method: method, query: query, body: body, token: fresh.accessToken, prefer: prefer, extra: extra)
+            token = try await tokens.renewed(rejected: session).accessToken
+            (data, status) = try await exchange(path: path, method: method, query: query, body: body, token: token, prefer: prefer, extra: extra)
+        }
+        if status == 400, Self.refusedAsUnattested(data), !path.hasPrefix("/functions/v1/attest") {
+            try await attestor.renew(userID: session.userID, call: attestCall(token: token))
+            (data, status) = try await exchange(path: path, method: method, query: query, body: body, token: token, prefer: prefer, extra: extra)
         }
         guard (200..<300).contains(status) else { throw SupabaseWire.mapError(status: status, body: data) }
         return data

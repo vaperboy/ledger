@@ -93,6 +93,7 @@ final class OnlineSession {
     private(set) var pausedByPlayer = false
     private(set) var profile: PlayerProfile?
     private(set) var status: AccountStatus?
+    private(set) var access: OnlineAccess?
     private(set) var isAdmin = false
     private(set) var isBetaTester = false
     private(set) var accountID: String?
@@ -129,6 +130,8 @@ final class OnlineSession {
     var isSignedIn: Bool { if case .signedIn = state { return true }; return false }
     var provider: SignInProvider? { if case .signedIn(let p) = state { return p }; return nil }
     var isLinked: Bool { provider != nil }
+    var appleLinked: Bool { !service.createsAccountsItself || (access?.appleLinked ?? (provider == .apple)) }
+    var needsApple: Bool { isSignedIn && !appleLinked }
     var canLink: Bool { !isLinking && (isSignedIn ? !isLinked : !service.createsAccountsItself) }
     var awaitingAdultConfirmation: Bool { isSignedIn && status?.adultConfirmed == false }
     var linkRewardGold: Int { status?.linkRewardGold ?? 0 }
@@ -196,7 +199,16 @@ final class OnlineSession {
         setAdmin(s.isAdmin)
         if StoreSession.shared.isAdmin != s.isAdmin { await StoreSession.shared.load() }
         isBetaTester = s.isBetaTester ?? false
+        await refreshAccess()
         await WorldRulesSync.refresh()
+    }
+
+    func refreshAccess() async {
+        guard isSignedIn, service.createsAccountsItself else { return }
+        access = try? await service.onlineAccess()
+        guard let current = access, current.appleLinked, current.attestRequired, !current.attested else { return }
+        await service.verifyDevice()
+        access = try? await service.onlineAccess()
     }
 
     private static func rememberedAdmins() -> Set<String> { Set(UserDefaults.standard.stringArray(forKey: adminKey) ?? []) }
@@ -372,6 +384,7 @@ final class OnlineSession {
         state = .guest
         profile = nil
         status = nil
+        access = nil
         isAdmin = false
         isBetaTester = false
         accountID = nil

@@ -14,9 +14,9 @@ const ECDSA_SHA384 = [0x2a, 0x86, 0x48, 0xce, 0x3d, 0x04, 0x03, 0x03];
 
 export class AppleJWSError extends Error {}
 
-type TLV = { tag: number; at: number; start: number; end: number; next: number };
+export type TLV = { tag: number; at: number; start: number; end: number; next: number };
 
-function tlv(b: Uint8Array, at: number): TLV {
+export function tlv(b: Uint8Array, at: number): TLV {
   if (at + 2 > b.length) throw new AppleJWSError("der");
   const tag = b[at];
   let len = b[at + 1];
@@ -34,7 +34,7 @@ function tlv(b: Uint8Array, at: number): TLV {
   return { tag, at, start, end, next: end };
 }
 
-function children(b: Uint8Array, parent: TLV): TLV[] {
+export function children(b: Uint8Array, parent: TLV): TLV[] {
   const out: TLV[] = [];
   let at = parent.start;
   while (at < parent.end) {
@@ -48,7 +48,7 @@ function children(b: Uint8Array, parent: TLV): TLV[] {
 const same = (b: Uint8Array, t: TLV, ref: number[]): boolean =>
   t.end - t.start === ref.length && ref.every((v, i) => b[t.start + i] === v);
 
-function contains(b: Uint8Array, ref: number[]): boolean {
+export function contains(b: Uint8Array, ref: number[]): boolean {
   outer: for (let i = 0; i + ref.length <= b.length; i++) {
     for (let j = 0; j < ref.length; j++) if (b[i + j] !== ref[j]) continue outer;
     return true;
@@ -64,9 +64,9 @@ function time(b: Uint8Array, t: TLV): number {
   return Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6]);
 }
 
-type Cert = { der: Uint8Array; tbs: Uint8Array; sigHash: string; sig: Uint8Array; spki: Uint8Array; curve: string; notBefore: number; notAfter: number };
+export type Cert = { der: Uint8Array; tbs: Uint8Array; sigHash: string; sig: Uint8Array; spki: Uint8Array; curve: string; notBefore: number; notAfter: number };
 
-function parseCert(der: Uint8Array): Cert {
+export function parseCert(der: Uint8Array): Cert {
   const top = tlv(der, 0);
   const [tbsT, algT, sigT] = children(der, top);
   if (!tbsT || !algT || !sigT || sigT.tag !== 0x03) throw new AppleJWSError("cert");
@@ -93,7 +93,7 @@ function parseCert(der: Uint8Array): Cert {
 }
 
 // ECDSA signatures in certificates are DER (r, s); WebCrypto wants r and s as fixed-size halves.
-function rawSignature(sig: Uint8Array, size: number): Uint8Array {
+export function rawSignature(sig: Uint8Array, size: number): Uint8Array {
   const seq = tlv(sig, 0);
   const [r, s] = children(sig, seq);
   const out = new Uint8Array(size * 2);
@@ -106,15 +106,15 @@ function rawSignature(sig: Uint8Array, size: number): Uint8Array {
   return out;
 }
 
-function b64(s: string): Uint8Array {
+export function b64(s: string): Uint8Array {
   const std = s.replace(/-/g, "+").replace(/_/g, "/");
   const bin = atob(std + "===".slice((std.length + 3) % 4));
   return Uint8Array.from(bin, (c) => c.charCodeAt(0));
 }
 
-const hex = (buf: ArrayBuffer): string => Array.from(new Uint8Array(buf), (x) => x.toString(16).padStart(2, "0")).join("");
+export const hex = (buf: ArrayBuffer): string => Array.from(new Uint8Array(buf), (x) => x.toString(16).padStart(2, "0")).join("");
 
-async function key(cert: Cert): Promise<CryptoKey> {
+export async function key(cert: Cert): Promise<CryptoKey> {
   return await crypto.subtle.importKey("spki", cert.spki, { name: "ECDSA", namedCurve: cert.curve }, false, ["verify"]);
 }
 
