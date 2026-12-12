@@ -28,7 +28,15 @@ final class TestHooks {
         #if DEBUG
         return true
         #else
-        return Bundle.main.appStoreReceiptURL?.lastPathComponent == "sandboxReceipt"
+        return false
+        #endif
+    }
+
+    static func fireGalleryEvent(_ name: String, store: GameStore) -> Bool {
+        #if DEBUG
+        return EventGallery.fire(name, store: store)
+        #else
+        return false
         #endif
     }
 

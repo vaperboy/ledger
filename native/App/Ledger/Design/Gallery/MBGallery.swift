@@ -1,3 +1,4 @@
+#if DEBUG
 import SwiftUI
 import UIKit
 import Countries
@@ -573,3 +574,4 @@ private struct GalleryPaintingsPage: View {
         }
     }
 }
+#endif

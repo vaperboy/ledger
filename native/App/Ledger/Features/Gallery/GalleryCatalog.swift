@@ -1,3 +1,4 @@
+#if DEBUG
 import SwiftUI
 import UIKit
 import Observation
@@ -839,3 +840,4 @@ private struct GalleryPresenceSample: View {
         }
     }
 }
+#endif

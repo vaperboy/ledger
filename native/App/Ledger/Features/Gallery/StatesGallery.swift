@@ -1,3 +1,4 @@
+#if DEBUG
 import SwiftUI
 
 struct StatesGallery: View {
@@ -83,3 +84,4 @@ struct StatesGallery: View {
         .mbScreen(title: "States", subtitle: "Empty, loading, locked")
     }
 }
+#endif

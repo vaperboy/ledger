@@ -1,3 +1,4 @@
+#if DEBUG
 import SwiftUI
 
 @MainActor enum GalleryEmpire {
@@ -23,3 +24,4 @@ struct GalleryEmpireStage: View {
         }
     }
 }
+#endif

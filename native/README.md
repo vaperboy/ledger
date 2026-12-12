@@ -65,7 +65,7 @@ Events (`-ui-event` and `/event?name=`): `day`, `week`, `celebration.trophy`, `c
 
 Test URLs (with `-showcase`): `ledger://test/open?route=`, `ledger://test/event?name=`, `ledger://test/slow?factor=`, `ledger://test/reduce?motion=on|off|system`, `ledger://test/calm`.
 
-Gallery in a debug or TestFlight build: Settings, tap Version five times.
+Gallery in a debug build only: Settings, tap Version five times.
 
 ## CONTENT: add things without code
 
