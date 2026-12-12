@@ -268,6 +268,7 @@ public struct GameEngine: Sendable {
             guard state.companies[i].status.isLive, GameCalendar.slot(ofCompany: state.companies[i].id) == day else { continue }
             let booked: [String: Double] = state.companies[i].activity.total
             UsedCarMarketBuying.run(&state, companyIndex: i, data: data)
+            if GoodsFlow.weeklyValue(state.companies[i]) == 0 { GoodsRestock.run(&state, companyIndex: i, data: data) }
             CompanyWeek.run(&state, companyIndex: i, data: data, marketing: marketing)
             DayAccrual.noteWeek(&state, companyIndex: i, before: booked)
             GoodsRestock.run(&state, companyIndex: i, data: data)

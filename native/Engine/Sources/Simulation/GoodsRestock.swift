@@ -23,7 +23,7 @@ enum GoodsRestock {
             let held = s.marketStockQuantity(of: s.playerOwner, good: good, countryCode: code) + Double(incoming[good] ?? 0)
             let missing = Int((targets[good, default: 0] - held).rounded(.up))
             guard missing > 0, budget > 0 else { continue }
-            let paid = s.buyGoodsOnMarket(good: good, quantity: missing, countryCode: code, budget: budget, arriveToday: false, world: &world, catalog: catalog)
+            let paid = s.buyGoodsOnMarket(good: good, quantity: missing, countryCode: code, budget: budget, world: &world, catalog: catalog)
             budget -= paid
             s.companies[i].inventory += paid
         }
@@ -44,7 +44,7 @@ extension GameState {
         for need in GoodsFlow.needs(valueAtReference: value, plan: plan, co, w) {
             let missing = Int((need.quantity - marketStockQuantity(of: playerOwner, good: need.good, countryCode: co.countryCode)).rounded(.up))
             guard missing > 0, budget > 0 else { continue }
-            let paid = buyGoodsOnMarket(good: need.good, quantity: missing, countryCode: co.countryCode, budget: budget, arriveToday: true, world: &world, catalog: catalog)
+            let paid = buyGoodsOnMarket(good: need.good, quantity: missing, countryCode: co.countryCode, budget: budget, world: &world, catalog: catalog)
             budget -= paid
             spent += paid
         }
@@ -52,7 +52,7 @@ extension GameState {
         return spent
     }
 
-    mutating func buyGoodsOnMarket(good: GoodID, quantity: Int, countryCode: String, budget: Double, arriveToday: Bool, world: inout MarketWorld, catalog: MarketCatalog) -> Double {
+    mutating func buyGoodsOnMarket(good: GoodID, quantity: Int, countryCode: String, budget: Double, world: inout MarketWorld, catalog: MarketCatalog) -> Double {
         let cashBefore = cash
         let deliveriesBefore = world.deliveries.count
         var remaining = quantity
@@ -71,10 +71,8 @@ extension GameState {
             guard case .success = marketBuy(listingID: offer.id, buyer: playerOwner, quantity: amount, buyerCountryCode: countryCode, world: &world, catalog: catalog) else { break }
             remaining -= amount
         }
-        if arriveToday {
-            for index in world.deliveries.indices where index >= deliveriesBefore { world.deliveries[index].arrivesOnDay = marketToday }
-            arriveMarketDeliveries(world: &world)
-        }
+        for index in world.deliveries.indices where index >= deliveriesBefore { world.deliveries[index].arrivesOnDay = marketToday }
+        arriveMarketDeliveries(world: &world)
         return cashBefore - cash
     }
 

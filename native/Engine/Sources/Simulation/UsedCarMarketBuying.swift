@@ -10,6 +10,7 @@ enum UsedCarMarketBuying {
         let catalog = MarketCatalog(state: s, data: data)
         var world = s.marketWorld
         s.ensureComputerPlayers(world: &world, catalog: catalog)
+        s.supplyUsedVehicles(world: &world, catalog: catalog, countryCode: s.companies[i].countryCode)
         var lines: [String] = []
         var skipped: Set<Int> = []
         while lines.count < buyer.perWeek, UsedCarDealer.yardWantsMore(s, s.companies[i], bd, data: data) {

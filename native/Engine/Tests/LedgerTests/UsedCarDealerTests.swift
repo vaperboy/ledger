@@ -28,7 +28,7 @@ final class UsedCarDealerTests: XCTestCase {
             let wear: Double = 0.25 + Double(n % 3) * 0.05
             out.append(YardCar(title: "Used car \(n)", fair: fair, price: fair * discount, lemon: false, wear: wear, visibleWear: wear))
         }
-        if lemons { out.append(YardCar(title: "Used car lemon", fair: 200_000, price: 150_000, lemon: true, wear: 0.8, visibleWear: 0.1)) }
+        if lemons { out.append(YardCar(title: "Used car lemon", fair: 200_000, price: 199_000, lemon: true, wear: 0.8, visibleWear: 0.1)) }
         return out
     }
     @discardableResult private func buy(_ e: inout GameEngine, _ id: Int, _ x: YardCar) -> SettingResult {
@@ -137,9 +137,11 @@ final class UsedCarDealerTests: XCTestCase {
         XCTAssertGreaterThan(c.repairQuote, 0)
         XCTAssertGreaterThanOrEqual(c.repairWeeksLeft, 1)
         days(&e, 7 * (c.repairWeeksLeft + 1))
-        let d = try XCTUnwrap(e.usedCarStock(companyID: id).first { $0.id == c.id })
-        if d.status == "ready" {
-            XCTAssertEqual(d.repairs, c.repairs + c.repairQuote, accuracy: 1)
+        if let d = e.usedCarStock(companyID: id).first(where: { $0.id == c.id }) {
+            if d.status == "ready" { XCTAssertEqual(d.repairs, c.repairs + c.repairQuote, accuracy: 1) }
+        } else {
+            let sale = try XCTUnwrap(e.usedCarSales(companyID: id).first { $0.title == c.title })
+            XCTAssertEqual(sale.repairs, c.repairs + c.repairQuote, accuracy: 1, "the repaired car sold with the garage bill in its cost")
         }
         balanced(e, "external repair")
     }
