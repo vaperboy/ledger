@@ -19,7 +19,6 @@ struct ApplicantCardSummary: Equatable, Sendable, Identifiable {
     var trialLines: [String]
     var ask: Double
     var market: Double
-    var gauges: CandidateGauges
     var experienceYears: Double?
     var trialCost: Double
     var order: Int
@@ -49,27 +48,22 @@ struct ApplicantCard: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: MB.Space.m) {
+        VStack(alignment: .leading, spacing: MB.Space.s) {
             HStack(alignment: .center, spacing: MB.Space.m) {
-                MBPortrait(face: a.face.map { MBArtKey.face($0) }, name: a.name, mood: nil, size: .m, label: a.name, ring: .none)
+                MBPortrait(face: a.face.map { MBArtKey.face($0) }, name: a.name, mood: nil, size: .s, label: a.name, ring: .none)
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
                     HStack(spacing: MB.Space.s) {
-                        Text(a.name).mbText(.name)
+                        Text(a.name).mbText(.name).lineLimit(1)
                         if !a.trialLines.isEmpty { MBStatusPill(text: "Trial seen", state: .ok) }
                     }
                     Text("\(a.age) \u{00B7} \(a.roleName) \u{00B7} \(experienceWords)").mbText(.caption, color: MB.inkSoft).lineLimit(2)
                 }
                 Spacer(minLength: MB.Space.s)
                 VStack(alignment: .trailing, spacing: MB.Space.xxs) {
-                    MBMoney(amount: a.ask, currency: currency, role: .cardFigure, kind: .cost)
-                    Text(rateWord).mbText(.caption, color: MB.inkFaint)
+                    MBMoney(amount: a.ask, currency: currency, role: .rowFigure, kind: .cost)
+                    Text(rateWord).mbText(.micro, color: MB.inkFaint)
                 }
-            }
-            HStack(spacing: MB.Space.m) {
-                MBRingGauge(value: a.gauges.claims, label: "CV claims", tone: .brass, size: .s28)
-                MBRingGauge(value: min(1, (a.gauges.years ?? 0) / 20), label: "Experience", tone: .brass, size: .s28)
-                Spacer(minLength: MB.Space.s)
-                Button("Talk terms") { onTalk() }
+                Button("Hire") { onTalk() }
                     .buttonStyle(MBSecondaryButtonStyle(size: .small, onGold: false))
                     .accessibilityIdentifier("hire-talk-terms")
                 MBRoundButton(icon: .chevron, label: open ? "Hide the CV" : "Show the CV and the trial week", size: 36, action: onToggle)
@@ -77,9 +71,10 @@ struct ApplicantCard: View {
             }
             if open { details.transition(.opacity.combined(with: .move(edge: .top))) }
         }
-        .padding(MB.Space.l)
+        .padding(.vertical, MB.Space.s)
+        .padding(.horizontal, MB.Space.m)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .mbCard()
+        .mbCard(lift: .flat)
         .animation(MBMotion.enter, value: open)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("hire-applicant-\(a.id)")
