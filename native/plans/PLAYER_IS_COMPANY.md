@@ -472,3 +472,14 @@ Customization
 - Release order: backup, live world reset, final TestFlight, then App Store submission.
 - Private repo for parked code and the Ledger Admin entry: prepare when Chrome is connected, move no code, parking stays on hold.
 - Build 38 regressions to fix: broken pop-ups, notification bubbles, missing product pictures in the Marketplace, services shown twice (products use the same toggle menu as services). Smooth animations (count-up numbers, drawn graphs) restored and added.
+
+## Co-owned companies (12 Dec, night)
+- The biggest owner runs the company day to day. The board can vote to hire a manager instead.
+- Votes are needed for: selling the company, big spending, loans, hiring or firing the runner or manager.
+- A vote passes with more than half of all shares (at least 51 percent of voting rights).
+- Profit is paid to owners every week by share. Losses are covered by company cash only.
+- Owners selling shares offer them to co-owners first, then the Marketplace.
+- Board meetings: an owner with at least 25 percent can call one, with 6, 12, 24 or 48 hours notice. Invite by push notification outside the app and in-app notification.
+- Owners can vote in advance. Owners who neither attend nor vote in advance do not vote, and a decision still needs 51 percent of all voting rights.
+- Owners who were away get a notification about decisions made when they come back.
+- Home: the existing Group section. No new app.
