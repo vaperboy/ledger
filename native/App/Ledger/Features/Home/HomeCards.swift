@@ -170,7 +170,7 @@ struct HomeProfitCard: View {
     private var figure: some View {
         VStack(alignment: .leading, spacing: MB.Space.xxs) {
             Text("Profit \u{00B7} " + range.caption.lowercased()).mbText(.caption, color: MB.inkSoft).lineLimit(1)
-            MBMoney(amount: series.total, currency: summary.currency, role: .bigFigure, kind: .change)
+            MBMoney(amount: series.total, currency: summary.currency, role: .bigFigure, kind: .change, countsUp: true)
                 .minimumScaleFactor(0.5)
         }
         .accessibilityElement(children: .combine)

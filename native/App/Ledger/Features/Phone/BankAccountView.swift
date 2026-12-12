@@ -83,14 +83,15 @@ struct BankAccountScreen: View {
                            change: s.balanceChange.map { (d: Double) -> MBHeadlineChange in
                                .moved(d, { (v: Double) -> String in s.currency.short(v) }, after: "this month", still: "No change this month")
                            }) {
-                    MBMoney(amount: shown, currency: s.currency, role: .displayFigure)
+                    MBMoney(amount: shown, currency: s.currency, role: .displayFigure, countsUp: true)
+                        .mbSuccessPulse(shown)
                 }
                 .accessibilityIdentifier("bank-balance")
                 if s.overdraftUsed > 0 { MBStatusPill(text: "Overdraft", state: .bad) }
             }
             MBFigureList(rows: rows(s), more: more(s), identifier: "bank-figures")
             if let title = s.nextBillTitle {
-                MBRow(title: title, subtitle: s.nextBillDate, trailing: { MBMoney(amount: s.nextBillAmount, currency: s.currency, role: .rowFigure, kind: .cost) })
+                MBRow(title: title, subtitle: s.nextBillDate, trailing: { MBMoney(amount: s.nextBillAmount, currency: s.currency, role: .rowFigure, kind: .cost, countsUp: true) })
                     .mbCard()
                     .accessibilityIdentifier("bank-next-bill")
             }

@@ -89,7 +89,7 @@ struct BankChooser: View {
                     .mbWell()
                     .clipShape(Circle())
             }, trailing: {
-                MBMoney(amount: s.balance, currency: s.currency, role: .rowFigure, kind: .amount)
+                MBMoney(amount: s.balance, currency: s.currency, role: .rowFigure, kind: .amount, countsUp: true)
             })
         }
         .buttonStyle(MBPressStyle())

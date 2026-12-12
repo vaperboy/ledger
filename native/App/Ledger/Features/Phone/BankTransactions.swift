@@ -137,7 +137,7 @@ struct BankTransactionDetailScreen: View {
                 Text(s.categoryText).mbText(.caption)
             }
             Spacer(minLength: MB.Space.s)
-            MBMoney(amount: s.amount, currency: s.currency, role: .cardFigure, kind: .change)
+            MBMoney(amount: s.amount, currency: s.currency, role: .cardFigure, kind: .change, countsUp: true)
         }
         .padding(MB.Space.l)
         .frame(maxWidth: .infinity, alignment: .leading)
