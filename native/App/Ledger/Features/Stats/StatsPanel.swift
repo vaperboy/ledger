@@ -19,7 +19,7 @@ struct StatsPanel: View {
 
     private func content(_ s: StatsSummary) -> some View {
         MBScroll {
-            MBCardGrid(items: top(s)) { (item: MBGridItem) in topCell(item, s) }
+            MBFigureList(rows: topRows(s), identifier: "stats-top")
             records(s)
             weeklyProfit(s)
             companies(s)
@@ -37,60 +37,14 @@ struct StatsPanel: View {
         return s.companies.max { (a: CompanyCardSummary, b: CompanyCardSummary) -> Bool in a.weekProfit < b.weekProfit }
     }
 
-    private func top(_ s: StatsSummary) -> [MBGridItem] {
-        var items: [MBGridItem] = []
-        if best(s) != nil { items.append(MBGridItem(id: "best", span: .half, kind: .half, priority: 0)) }
-        if s.worstWeek != nil, s.weeks.count >= 2 { items.append(MBGridItem(id: "worst", span: .half, kind: .half, priority: 1)) }
-        items.append(MBGridItem(id: "days", span: .half, kind: .half, priority: 2))
-        return items
-    }
-
-    @ViewBuilder private func topCell(_ item: MBGridItem, _ s: StatsSummary) -> some View {
-        switch item.id {
-        case "best": bestCard(s)
-        case "worst": worstCard(s)
-        default: daysCard(s)
+    private func topRows(_ s: StatsSummary) -> [MBFigureItem] {
+        var rows: [MBFigureItem] = []
+        if let c = best(s) { rows.append(MBFigureItem(label: "Best company", value: c.name, note: profitText(c) + " this week")) }
+        if let w = s.worstWeek, s.weeks.count >= 2, let cur = store.engine?.homeCurrency {
+            rows.append(MBFigureItem(label: "Worst week", value: cur.short(w.profit, signed: true), note: "Week \(w.id)", tint: MB.change(w.profit)))
         }
-    }
-
-    @ViewBuilder private func bestCard(_ s: StatsSummary) -> some View {
-        if let c = best(s) {
-            VStack(alignment: .leading, spacing: MB.Space.s) {
-                Text("Best company").mbText(.cardTitle, color: MB.ink)
-                Text(c.name).mbText(.name, color: MB.inkBright)
-                Text(profitText(c) + " this week").mbText(.caption, color: MB.inkSoft)
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-            .mbCard()
-            .accessibilityElement(children: .combine)
-            .accessibilityIdentifier("stats-best")
-        }
-    }
-
-    @ViewBuilder private func worstCard(_ s: StatsSummary) -> some View {
-        if let w = s.worstWeek, let cur = store.engine?.homeCurrency {
-            VStack(alignment: .leading, spacing: MB.Space.s) {
-                Text("Worst week").mbText(.cardTitle, color: MB.ink)
-                MBMoney(amount: w.profit, currency: cur, role: .cardFigure, kind: .change)
-                Text("Week \(w.id)").mbText(.caption, color: MB.inkSoft)
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-            .mbCard()
-            .accessibilityElement(children: .combine)
-            .accessibilityIdentifier("stats-worst")
-        }
-    }
-
-    private func daysCard(_ s: StatsSummary) -> some View {
-        VStack(alignment: .leading, spacing: MB.Space.s) {
-            Text("Days in business").mbText(.cardTitle, color: MB.ink)
-            MBRollingFigure(value: Double(s.days), format: { (v: Double) -> String in String(Int(v)) })
-                .mbText(.cardFigure, color: MB.inkBright)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-        .mbCard()
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("stats-days")
+        rows.append(MBFigureItem(label: "Days in business", value: "\(s.days)"))
+        return rows
     }
 
     private func profitText(_ c: CompanyCardSummary) -> String {
