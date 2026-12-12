@@ -13,10 +13,12 @@ enum VentureWorldWeek {
     static let dividendShareOfCash = 0.3
 
     static func run(_ state: inout GameState, data: GameData) {
-        var world = state.ventureWorld
+        let before = state.ventureWorld
+        var world = before
         var market = state.marketWorld
         seed(&state, world: &world, market: &market, data: data)
         proposeComputerDividends(&state, world: &world, market: &market)
+        guard world != before else { return }
         state.ventureWorld = world
         state.marketWorld = market
     }
