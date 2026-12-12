@@ -67,13 +67,7 @@ final class AccessFixesTests: XCTestCase {
             }
         }
         XCTAssertEqual(PhoneApp.startups.launcherFeature, .ventures)
-        XCTAssertEqual(PhoneApp.startups.launcherState(e), .locked("Unlocks at level 21"))
-        let summary: PhoneHomeSummary = PhoneHomeSummary.make(e)
-        let p: Double = try XCTUnwrap(summary.progress[.startups])
-        XCTAssertGreaterThan(p, 0)
-        XCTAssertLessThan(p, 1)
-        let open: GameEngine = try engine(level: 21)
-        XCTAssertEqual(PhoneApp.startups.launcherState(open), .open)
+        XCTAssertEqual(PhoneApp.startups.launcherState(e), .open)
     }
 
     func testThePassScreenSaysWhatOpensPremiumAndThatProDoesNot() {

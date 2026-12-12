@@ -121,3 +121,19 @@ extension SalesRulesTests {
         }
     }
 }
+
+extension SalesRulesTests {
+    func testAnAddedItemIsListedWithItsOwnSwitch() throws {
+        var e = try engine()
+        let id = try openShop(&e, "cafe")
+        let before = e.salesItemChoices(companyID: id).count
+        XCTAssertEqual(e.addSalesItem(companyID: id, name: "House special", isService: false), .applied)
+        let added = try XCTUnwrap(e.salesItemChoices(companyID: id).first { $0.name == "House special" })
+        XCTAssertEqual(e.salesItemChoices(companyID: id).count, before + 1)
+        e.setItemOffered(companyID: id, itemID: added.id, on: false)
+        XCTAssertEqual(e.salesItemChoices(companyID: id).first { $0.id == added.id }?.isOffered, false)
+        XCTAssertFalse(e.salesItems(companyID: id).contains { $0.id == added.id })
+        e.setItemOffered(companyID: id, itemID: added.id, on: true)
+        XCTAssertTrue(e.salesItems(companyID: id).contains { $0.id == added.id })
+    }
+}

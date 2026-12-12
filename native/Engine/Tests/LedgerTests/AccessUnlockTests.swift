@@ -28,7 +28,7 @@ final class AccessUnlockTests: XCTestCase {
     func testTheLauncherShowsEveryLockedFeatureWithItsLevel() throws {
         let e: GameEngine = try engine(level: 5)
         XCTAssertEqual(FeatureUnlocks.visibility(.franchise, e.state), .hidden)
-        XCTAssertEqual(FeatureUnlocks.launcherVisibility(.franchise, e.state), .locked("Unlocks at level 20"))
+        XCTAssertEqual(FeatureUnlocks.launcherVisibility(.franchise, e.state), .locked("Unlocks at level 18"))
         XCTAssertEqual(FeatureUnlocks.launcherVisibility(.marketing, e.state), .open)
         let p: LevelGates.Progress = LevelGates.progress(.franchise, e.state)
         XCTAssertGreaterThan(p.fraction, 0)
