@@ -5,7 +5,7 @@ import Finance
 
 public enum LevelFeature: String, CaseIterable, Sendable {
     case marketing, store, management, phone, auctions, suppliers, insurance, rivals, newCompany, group, rankings, research
-    case techpro, marketplace, invest, weeklyPlan, desk, exchange, chain, ventures, franchise, jointVentures, airStay, abroad, luxury
+    case techpro, marketplace, invest, weeklyPlan, desk, exchange, bigTrades, chain, ventures, franchise, jointVentures, airStay, abroad, luxury
 }
 
 public enum LevelCurve {
@@ -47,23 +47,25 @@ public enum FeatureUnlocks {
         Row(feature: .research, level: 13, title: "Market research", gives: "study a market before you spend on it", hint: "Research a market before you open in it."),
         Row(feature: .techpro, level: 14, title: "TechPro", gives: "buy software, equipment and vehicles that make a company work better", hint: "Pick one tool that lifts a company."),
         Row(feature: .marketplace, level: 15, title: "Marketplace", gives: "buy used items from private sellers and haggle", hint: "Find a bargain and haggle."),
-        Row(feature: .invest, level: 16, title: "Invest", gives: "buy shares and watch the markets", hint: "Buy one share to watch it move."),
-        Row(feature: .weeklyPlan, level: 17, title: "Weekly plan", gives: "pick one thing each company focuses on this week", hint: "Pick this week's focus for a company."),
-        Row(feature: .desk, level: 18, title: "Notebook", gives: "answer one small question a day that shapes a company's story", hint: "Answer today's question."),
-        Row(feature: .exchange, level: 19, title: "Stock exchange", gives: "list a company, sell shares in it and open big trades such as hotels, store chains and factories", hint: "List a company to sell shares."),
-        Row(feature: .chain, level: 20, title: "More locations", gives: "use several buildings for one business, one per location", hint: "Open the Locations list of a business."),
-        Row(feature: .ventures, level: 21, title: "Startups", gives: "open startups other players can back, and back theirs", hint: "Open a startup or back one."),
-        Row(feature: .franchise, level: 22, title: "Franchise this company", gives: "let other owners open units under your name", hint: "Set the fee and open for owners."),
-        Row(feature: .jointVentures, level: 23, title: "Joint ventures", gives: "start a company together with a friend", hint: "Pick a friend to start one with."),
-        Row(feature: .airStay, level: 24, title: "AirStay", gives: "rent out rooms and homes to guests", hint: "List a room and set its price."),
-        Row(feature: .abroad, level: 25, title: "Expand abroad", gives: "open a subsidiary in another country and open the largest trades such as airlines and oil and gas", hint: "Pick a country for your first subsidiary."),
-        Row(feature: .luxury, level: 26, title: "Luxury", gives: "spend your wealth on cars, art, yachts and homes", hint: "Treat yourself to a first piece."),
+        Row(feature: .weeklyPlan, level: 16, title: "Weekly plan", gives: "pick one thing each company focuses on this week", hint: "Pick this week's focus for a company."),
+        Row(feature: .desk, level: 17, title: "Notebook", gives: "answer one small question a day that shapes a company's story", hint: "Answer today's question."),
+        Row(feature: .bigTrades, level: 18, title: "Big trades", gives: "open big trades such as hotels, store chains and factories", hint: "Pick a big trade for a company."),
+        Row(feature: .chain, level: 19, title: "More locations", gives: "use several buildings for one business, one per location", hint: "Open the Locations list of a business."),
+        Row(feature: .franchise, level: 20, title: "Franchise this company", gives: "let other owners open units under your name", hint: "Set the fee and open for owners."),
+        Row(feature: .jointVentures, level: 21, title: "Joint ventures", gives: "start a company together with a friend", hint: "Pick a friend to start one with."),
+        Row(feature: .airStay, level: 22, title: "AirStay", gives: "rent out rooms and homes to guests", hint: "List a room and set its price."),
+        Row(feature: .abroad, level: 23, title: "Expand abroad", gives: "open a subsidiary in another country and open the largest trades such as airlines and oil and gas", hint: "Pick a country for your first subsidiary."),
+        Row(feature: .luxury, level: 24, title: "Luxury", gives: "spend your wealth on cars, art, yachts and homes", hint: "Treat yourself to a first piece."),
     ]
 
     public static let startingElements: [String] = ["Home", "Next day", "One company"]
 
+    public static let startingFeatures: [LevelFeature] = [.invest, .exchange, .ventures]
+
+    public static func opensAtStart(_ f: LevelFeature) -> Bool { startingFeatures.contains(f) }
+
     public static func row(_ f: LevelFeature) -> Row {
-        table.first { (r: Row) -> Bool in r.feature == f } ?? Row(feature: f, level: LevelCurve.maxLevel, title: f.rawValue, gives: "", hint: "")
+        table.first { (r: Row) -> Bool in r.feature == f } ?? Row(feature: f, level: opensAtStart(f) ? 1 : LevelCurve.maxLevel, title: f.rawValue, gives: "", hint: "")
     }
 
     public static func unlockLevel(_ f: LevelFeature) -> Int { row(f).level }
@@ -84,7 +86,7 @@ public enum FeatureUnlocks {
     }
 
     public static func isUnlocked(_ f: LevelFeature, _ s: GameState) -> Bool {
-        guard s.rest["ldr"] != nil, s.rest[allOpenKey] == nil else { return true }
+        guard s.rest["ldr"] != nil, s.rest[allOpenKey] == nil, !opensAtStart(f) else { return true }
         return LevelCurve.level(s) >= unlockLevel(f) || openedBefore(f, s)
     }
 
@@ -126,7 +128,7 @@ public enum TradeUnlocks {
         if isStarter(t.id) { return nil }
         if secondCompanyIDs.contains(t.id) { return .newCompany }
         if t.openingCost > largestOpeningCost { return .abroad }
-        if t.openingCost >= bigOpeningCost { return .exchange }
+        if t.openingCost >= bigOpeningCost { return .bigTrades }
         return nil
     }
 

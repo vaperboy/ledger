@@ -17,7 +17,8 @@ final class LevelGatesTests: XCTestCase {
     func testTheTableOpensExactlyOneFeaturePerLevelInOrder() {
         let levels: [Int] = FeatureUnlocks.table.map { $0.level }
         XCTAssertEqual(levels, Array(2...(1 + FeatureUnlocks.table.count)), "one feature per level, no gaps, from level 2")
-        XCTAssertEqual(Set(FeatureUnlocks.table.map { $0.feature }), Set(LevelFeature.allCases), "every feature has one row")
+        XCTAssertEqual(Set(FeatureUnlocks.table.map { $0.feature }).union(FeatureUnlocks.startingFeatures), Set(LevelFeature.allCases), "every feature has one row or opens at the start")
+        XCTAssertTrue(Set(FeatureUnlocks.table.map { $0.feature }).isDisjoint(with: FeatureUnlocks.startingFeatures))
         XCTAssertLessThanOrEqual(FeatureUnlocks.highestLevel, LevelCurve.maxLevel)
         for r in FeatureUnlocks.table {
             XCTAssertFalse(r.title.isEmpty, r.feature.rawValue)
@@ -28,10 +29,11 @@ final class LevelGatesTests: XCTestCase {
 
     func testANewPlayerHasOnlyTheCoreOpen() throws {
         let e = try fresh()
-        for f in LevelFeature.allCases {
+        for f in LevelFeature.allCases where !FeatureUnlocks.opensAtStart(f) {
             XCTAssertFalse(LevelGates.isOpen(f, e.state), f.rawValue)
             XCTAssertEqual(LevelGates.lockLine(f), "Unlocks at level \(LevelGates.level(f))")
         }
+        for f in FeatureUnlocks.startingFeatures { XCTAssertTrue(LevelGates.isOpen(f, e.state), f.rawValue) }
         for g in Gate.allCases where g.feature == nil { XCTAssertTrue(Gates.isOpen(g, e.state, data: e.data), g.rawValue) }
         XCTAssertEqual(FeatureUnlocks.nextUnlock(e.state)?.feature, .marketing)
         XCTAssertEqual(LevelGates.nextLocked(e.state), .marketing)
@@ -86,9 +88,8 @@ final class LevelGatesTests: XCTestCase {
         before(.suppliers, .auctions)
         before(.newCompany, .group)
         before(.store, .marketplace)
-        before(.marketplace, .invest)
         before(.ventures, .franchise)
-        before(.exchange, .chain)
+        before(.bigTrades, .chain)
         XCTAssertEqual(Array(order.prefix(3)), [.marketing, .store, .management])
         XCTAssertEqual(order.last, .luxury)
         XCTAssertEqual(FeatureUnlocks.startingElements, ["Home", "Next day", "One company"])
@@ -97,7 +98,7 @@ final class LevelGatesTests: XCTestCase {
     func testEveryElementTheAppGatesHasARow() {
         let elements: [LevelFeature] = [.suppliers, .research, .store, .phone, .rankings, .marketplace, .techpro, .insurance, .desk,
                                         .invest, .airStay, .group, .ventures, .marketing, .management]
-        for f in elements { XCTAssertTrue(FeatureUnlocks.table.contains { $0.feature == f }, f.rawValue) }
+        for f in elements { XCTAssertTrue(FeatureUnlocks.table.contains { $0.feature == f } || FeatureUnlocks.opensAtStart(f), f.rawValue) }
         XCTAssertEqual(FeatureUnlocks.row(.research).title, "Market research")
         XCTAssertNil(Gate.bank.feature)
         XCTAssertEqual(Gate.suppliers.feature, .suppliers)
@@ -108,7 +109,7 @@ final class LevelGatesTests: XCTestCase {
     func testAFreshGameOpensNothingButTheCore() throws {
         let e = try fresh()
         XCTAssertTrue(e.pendingNotices().isEmpty)
-        for f in LevelFeature.allCases { XCTAssertFalse(LevelGates.isOpen(f, e.state), f.rawValue) }
+        for f in LevelFeature.allCases where !FeatureUnlocks.opensAtStart(f) { XCTAssertFalse(LevelGates.isOpen(f, e.state), f.rawValue) }
         let rungs: [LevelGates.Rung] = LevelGates.ladder()
         XCTAssertTrue(rungs[0].unlocks.isEmpty, "level 1 unlocks nothing: Home, Next day and one company are the start")
         for r in rungs.dropFirst().prefix(FeatureUnlocks.table.count) { XCTAssertEqual(r.unlocks.count, 1, "level \(r.level)") }
@@ -178,14 +179,14 @@ final class LevelGatesTests: XCTestCase {
             if r.level > 1 { XCTAssertEqual(r.xpFromPrevious, r.xpRequired - rungs[r.level - 2].xpRequired) }
         }
         let listed: [LevelFeature] = rungs.flatMap { $0.unlocks.map { $0.feature } }
-        XCTAssertEqual(listed.count, LevelFeature.allCases.count)
-        XCTAssertEqual(Set(listed), Set(LevelFeature.allCases))
+        XCTAssertEqual(listed.count, FeatureUnlocks.table.count)
+        XCTAssertEqual(Set(listed), Set(LevelFeature.allCases).subtracting(FeatureUnlocks.startingFeatures))
     }
 
     func testANewPlayerStartsWithNothingOpenAndOnlyTheNextUnlockShowsALock() throws {
         let e = try fresh()
         XCTAssertEqual(PlayerLevel.info(e.state).level, 1)
-        let shown: [LevelFeature] = LevelFeature.allCases.filter { LevelGates.visibility($0, e.state) != .hidden }
+        let shown: [LevelFeature] = LevelFeature.allCases.filter { !FeatureUnlocks.opensAtStart($0) && LevelGates.visibility($0, e.state) != .hidden }
         XCTAssertEqual(shown, [.marketing])
         XCTAssertEqual(LevelGates.visibility(.marketing, e.state), .locked("Unlocks at level 2"))
     }
