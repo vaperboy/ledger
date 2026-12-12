@@ -20,7 +20,7 @@ struct DayReportSummary: Equatable, Sendable, Identifiable {
 }
 
 private enum DayReportMetrics {
-    static let figureColumn: CGFloat = 66
+    static let figureColumn: CGFloat = 54
 }
 
 struct DayReportTable: View {
@@ -61,7 +61,7 @@ struct DayReportTable: View {
         .accessibilityHidden(true)
     }
 
-    private func figure(_ value: Double, _ currency: Currency, _ color: Color, role: MBTextRole = .rowFigure) -> some View {
+    private func figure(_ value: Double, _ currency: Currency, _ color: Color, role: MBTextRole = .smallFigure) -> some View {
         MBRollingFigure(value: value, format: { (v: Double) -> String in currency.short(v) }, tint: color, start: counting ? .zero : .previous)
             .mbText(role)
             .lineLimit(1)
