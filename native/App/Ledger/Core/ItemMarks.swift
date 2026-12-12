@@ -30,7 +30,7 @@ extension GameStore {
             }
         case .marketplace:
             if let seen = base.ints["marketplace"] {
-                for l in MarketplaceBridge.newestDay(e, after: seen) { out.insert("l" + l) }
+                for l in MarketplaceBridge.newest(e, after: seen) { out.insert("l" + l) }
             }
         default:
             break

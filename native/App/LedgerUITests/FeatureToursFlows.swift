@@ -441,15 +441,11 @@ extension FeatureToursTests {
             return health("store plans")
         }
         roundTrip("luxury: item sheet closes and keeps the showroom", prepare: { openPhoneApp("Luxury") }) { tapID("luxury-hero", wait: 2) }
-        step("market: Discuss price on a listing answers in its chat and keeps the listing") {
+        step("market: a listing shows the market price and a Hold to buy") {
             guard openPhoneApp("Marketplace"), tapPrefix("mk-listing-", wait: 5) else { return .skip("no listing in the Marketplace") }
-            guard tapID("mk-message", wait: 3) else { return .fail("the listing has no Message button: \(signature().text)") }
-            let before: Set<String> = Set(hits().filter { $0.type == .staticText }.map { $0.label })
-            guard tapID("mk-discuss", wait: 15) else { return .skip("the seller offers no Discuss price") }
-            let answered: Bool = find(wait: 8, { (h: Hit) -> Bool in h.type == .staticText && !h.label.isEmpty && !before.contains(h.label) }) != nil
-            if popupUp(1) { return .fail("Discuss price opened a popup instead of answering in the chat") }
-            guard answered else { return .fail("the seller did not answer Discuss price: \(signature().text)") }
-            return has(Self.backID, wait: 2) ? health("marketplace haggle", clip: false) : .fail("Discuss price left the listing: \(signature().text)")
+            guard has("mk-prices", wait: 4) else { return .fail("the listing shows no market price: \(signature().text)") }
+            guard has("mk-buy", wait: 3) else { return .fail("the listing has no Hold to buy: \(signature().text)") }
+            return has(Self.backID, wait: 2) ? health("marketplace listing", clip: false) : .fail("the listing has no Back: \(signature().text)")
         }
         step("news: the business paper link opens and Back returns") {
             guard openPhoneApp("Inbox"), tapID("phone-tab-News", wait: 3), tapID("news-paper-link", wait: 4) else { return .skip("no paper link") }

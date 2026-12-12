@@ -2,6 +2,7 @@ import SwiftUI
 import GameCore
 import Countries
 import Businesses
+import PlayerMarket
 import Simulation
 
 enum MarketplaceRoute: Hashable {
@@ -130,37 +131,36 @@ struct MarketGridSummary: ScreenSummary {
     var lotTight = false
 
     static func make(_ e: GameEngine, companyID: Int, filter: MarketplaceApp.Filter, sort: MarketplaceApp.Sort, query: String,
-                     recentOnly: Bool, refused: Set<String>) -> MarketGridSummary {
+                     recentOnly: Bool) -> MarketGridSummary {
         guard let co = MarketplaceApp.shopper(e, companyID) else { return MarketGridSummary() }
         let cur: Currency = e.currency(for: co)
-        let today: Int = e.state.day
         var kept: [(listing: MarketListing, category: MarketplaceApp.Filter)] = MarketplaceBridge.listings(e, companyID: co.id).map {
             (l: MarketListing) -> (listing: MarketListing, category: MarketplaceApp.Filter) in (listing: l, category: MarketplaceApp.category(l.family))
         }
         if filter != .all { kept = kept.filter { (x: (listing: MarketListing, category: MarketplaceApp.Filter)) -> Bool in x.category == filter } }
-        if recentOnly { kept = kept.filter { (x: (listing: MarketListing, category: MarketplaceApp.Filter)) -> Bool in today - x.listing.postedDay <= 3 } }
+        if recentOnly { kept = kept.filter { (x: (listing: MarketListing, category: MarketplaceApp.Filter)) -> Bool in x.listing.daysListed <= 3 } }
         let q: String = query.trimmingCharacters(in: .whitespaces).lowercased()
         if !q.isEmpty {
             kept = kept.filter { (x: (listing: MarketListing, category: MarketplaceApp.Filter)) -> Bool in
                 let l: MarketListing = x.listing
-                return l.title.lowercased().contains(q) || l.city.lowercased().contains(q) || l.sellerName.lowercased().contains(q)
+                return l.title.lowercased().contains(q) || l.sellerName.lowercased().contains(q)
             }
         }
         let sorted: [MarketListing] = kept.map { (x: (listing: MarketListing, category: MarketplaceApp.Filter)) -> MarketListing in x.listing }.sorted { (a: MarketListing, b: MarketListing) -> Bool in
             switch sort {
-            case .newest: return a.postedDay != b.postedDay ? a.postedDay > b.postedDay : a.title < b.title
+            case .newest: return a.daysListed != b.daysListed ? a.daysListed < b.daysListed : a.title < b.title
             case .low: return a.askingPrice != b.askingPrice ? a.askingPrice < b.askingPrice : a.title < b.title
             case .high: return a.askingPrice != b.askingPrice ? a.askingPrice > b.askingPrice : a.title < b.title
             }
         }
         let code: String = cur.country.currencyCode
         let tiles: [MarketTile] = sorted.map { (l: MarketListing) -> MarketTile in
-            let ago: Int = max(0, today - l.postedDay)
+            let ago: Int = l.daysListed
             let agoText: String = ago == 0 ? "today" : (ago == 1 ? "yesterday" : "\(ago) days ago")
-            return MarketTile(id: l.id, title: l.title, kindLine: "Used", amount: l.askingPrice, currencyCode: code, detailLine: "\(l.city) \u{00B7} \(agoText)",
+            return MarketTile(id: l.id, title: l.title, kindLine: l.kind == .goods ? "\(l.quantity) for sale" : (l.ageYears == 0 ? "New" : "Used"), amount: l.askingPrice, currencyCode: code, detailLine: "\(l.sellerName) \u{00B7} \(agoText)",
                               seller: l.sellerName, initials: ArtLibrary.initials(l.sellerName), colour: AvatarCatalog.colour(for: l.sellerName),
-                              fresh: ago == 0, note: refused.contains(l.id) ? "Not selling to you" : "",
-                              photo: MarketPhoto.source(family: l.family, art: l.art, seed: l.id))
+                              fresh: ago == 0, note: "",
+                              photo: MarketPhoto.source(family: l.family, art: "", seed: l.id))
         }
         var lotText: String?
         var lotTight = false
@@ -208,7 +208,6 @@ struct PlayersGridSummary: Equatable {
 struct MarketListingSummary: ScreenSummary {
     var listing: MarketListing?
     var companyID = 0
-    var today = 0
 }
 
 struct MarketplaceApp: View {
@@ -233,7 +232,6 @@ struct MarketplaceApp: View {
     @State private var companyID = 0
     @State private var filter: Filter = .all
     @State private var sort: Sort = .newest
-    @State private var refusedIDs: Set<String> = []
     @State private var query = ""
     @State private var recentOnly = false
     @State private var onlineOnly = false
@@ -353,11 +351,10 @@ struct MarketplaceApp: View {
         let s = store.summary("mk.listing.\(cid).\(id)") { (e: GameEngine) -> MarketListingSummary in
             guard let co = MarketplaceApp.shopper(e, cid) else { return MarketListingSummary() }
             let found: MarketListing? = MarketplaceBridge.listings(e, companyID: co.id).first { (l: MarketListing) -> Bool in l.id == id }
-            return MarketListingSummary(listing: found, companyID: co.id, today: e.state.day)
+            return MarketListingSummary(listing: found, companyID: co.id)
         }
         if let s, let l = s.listing, let e = store.engine, let co = e.state.company(s.companyID) {
-            MarketplaceListingPage(listing: l, cur: e.currency(for: co), companyID: s.companyID, today: s.today, refusedHere: refusedIDs.contains(l.id),
-                                   onRefused: { (rid: String) in _ = refusedIDs.insert(rid) },
+            MarketplaceListingPage(listing: l, cur: e.currency(for: co), companyID: s.companyID,
                                    onBought: {
                                        landing = true
                                        opened = nil
@@ -502,9 +499,8 @@ struct MarketplaceApp: View {
         let so: Sort = sort
         let q: String = query
         let r: Bool = recentOnly
-        let refused: Set<String> = refusedIDs
-        let key: String = "mk.grid.\(cid).\(f.rawValue).\(so.rawValue).\(q).\(r).\(refused.sorted().joined(separator: ","))"
-        let s = store.summary(key) { MarketGridSummary.make($0, companyID: cid, filter: f, sort: so, query: q, recentOnly: r, refused: refused) }
+        let key: String = "mk.grid.\(cid).\(f.rawValue).\(so.rawValue).\(q).\(r)"
+        let s = store.summary(key) { MarketGridSummary.make($0, companyID: cid, filter: f, sort: so, query: q, recentOnly: r) }
         if let s {
             if s.hasCompany {
                 MBScroll {
