@@ -22,3 +22,10 @@
 - Pop-ups close with the X, with a swipe down, or by tapping outside.
 - On inner screens the middle round button is Home; Next day lives on Home only.
 - Tabs slide in the direction you are going. Business groups show an arrow so you can see they open.
+- Hiring is quicker: compact candidate rows with one small Hire button, and no hold-to-sign while hiring.
+- Each business has one Manager row that says who runs it and what they handle.
+- Skill, brand and reputation numbers and rings are replaced by plain words like Poor, Good and Excellent.
+- Cards with a single value are now thin rows. The big Staff, Brand, Open and Franchised out cards are one short list.
+- Home no longer has a Recent list. Notification bubbles sit on the corner of their button.
+- The Marketplace has a new Trade section: goods, machines and vehicles, buildings, plots, businesses and your own listings, from computer players and other players.
+- Ventures: start a company of its own on the Invest Exchange tab, buy and sell shares at a fair price and vote on dividends. Invest, Exchange and Startups are open from level 1.
