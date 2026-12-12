@@ -30,10 +30,10 @@ struct VenturePageView: View {
             if let s = store.summary("venture.\(ventureID)", { VentureScreen.make($0, ventureID) }), let page = s.page {
                 MBScroll {
                     hero(page, s.currency)
+                    actions(page)
                     account(page, s.currency)
                     owners(page)
                     if !page.votes.isEmpty { votes(page) }
-                    actions(page)
                 }
                 .mbScreen(title: page.name, subtitle: page.closing ? "Closing" : "Venture", accent: PhoneApp.market.mbAccent)
                 .mbSheet(item: $trade, title: { (side: VentureTradeSide) -> String in side.title }) { (side: VentureTradeSide) in
@@ -51,9 +51,9 @@ struct VenturePageView: View {
 
     private func hero(_ p: VenturePage, _ c: Currency) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.xs) {
-            Text("You own").mbText(.caption, color: MB.inkSoft)
-            Text(NumberStyle.home.percentPoints(p.minePercent, decimals: 1)).mbText(.heroFigure, color: MB.inkBright)
-            Text("Your shares are worth \(c.short(p.mineValue))").mbText(.caption, color: MB.inkSoft)
+            Text(p.mineShares > 0 ? "You own" : "Worth in all").mbText(.caption, color: MB.inkSoft)
+            Text(p.mineShares > 0 ? NumberStyle.home.percentPoints(p.minePercent, decimals: 1) : c.short(p.worth)).mbText(.heroFigure, color: MB.inkBright)
+            if p.mineShares > 0 { Text("Your shares are worth \(c.short(p.mineValue))").mbText(.caption, color: MB.inkSoft) }
         }
         .padding(MB.Space.m)
         .frame(maxWidth: .infinity, alignment: .leading)

@@ -86,11 +86,12 @@ struct StartVentureSheet: View {
         let step = max(least, (top / 20).rounded(.down))
         VStack(alignment: .leading, spacing: MB.Space.m) {
             MBField(text: $name, placeholder: "Name of the venture")
+                .submitLabel(.done)
                 .accessibilityIdentifier("venture-name")
             HStack {
                 Text("You put in").mbText(.body, color: MB.ink)
                 Spacer(minLength: MB.Space.s)
-                MBStepper(value: $amount, range: least...top, step: step, unit: currency.country.currencySymbol, label: "Money for the venture")
+                MBStepper(value: $amount, range: least...top, step: step, label: "Money for the venture")
             }
             Text("\(currency.display(money)) leaves your account and goes into the venture's own account. You get one share for each \(currency.display(currency.rate)).")
                 .mbText(.caption, color: MB.inkSoft)
@@ -101,7 +102,6 @@ struct StartVentureSheet: View {
                 .accessibilityIdentifier("venture-start-confirm")
         }
         .onAppear { if amount < least { amount = min(max(least, step), top) } }
-        .keyboardDismissable()
     }
 
     private var money: Double { amount * currency.rate }

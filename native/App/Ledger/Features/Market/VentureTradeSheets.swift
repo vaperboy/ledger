@@ -36,7 +36,7 @@ struct VentureTradeSheet: View {
             HStack {
                 Text("Price of a share").mbText(.body, color: MB.ink)
                 Spacer(minLength: MB.Space.s)
-                MBStepper(value: $localPrice, range: priceRange, step: max(0.01, page.pricePerShare / currency.rate * 0.05), unit: currency.country.currencySymbol, decimals: 2, label: "Price of a share")
+                MBStepper(value: $localPrice, range: priceRange, step: max(0.01, page.pricePerShare / currency.rate * 0.05), decimals: 2, label: "Price of a share")
             }
             Text("\(Int(shares).formatted()) shares \u{00D7} \(VentureFormat.price(price, currency)) = \(currency.display(total))")
                 .mbText(.bodyStrong, color: MB.ink)
@@ -79,7 +79,7 @@ struct VentureDividendSheet: View {
             HStack {
                 Text("Pay out").mbText(.body, color: MB.ink)
                 Spacer(minLength: MB.Space.s)
-                MBStepper(value: $amount, range: 1...top, step: max(1, (top / 20).rounded(.down)), unit: currency.country.currencySymbol, label: "Dividend")
+                MBStepper(value: $amount, range: 1...top, step: max(1, (top / 20).rounded(.down)), label: "Dividend")
             }
             Text("\(currency.display(amount * currency.rate)) of the venture's \(currency.short(page.cash)) is shared out by shares. More than half of the shares must agree; yours count when you vote yes.")
                 .mbText(.caption, color: MB.inkSoft)
