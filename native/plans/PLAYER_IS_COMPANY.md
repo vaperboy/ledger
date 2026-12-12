@@ -456,3 +456,9 @@ Customization
 - Parked: lawsuits and large crises (strikes, scandals, recessions). Small weather and everyday events stay.
 - Balance: I tune from simulations and log every change in this plan for review.
 - The Hire button opens the negotiation talk. Large payments in hiring use a normal confirm button, no hold. Levels that unlock nothing give gold, amounts picked by me. Ledger Admin uses the live icon with an ADMIN badge, named "Ledger Admin".
+
+## Changed by the owner (12 Dec, night): full game first, parking later
+- The 1.0 scope and parking of features is ON HOLD. Nothing is removed or parked now. The full game as it is gets finished, built and polished first, then released.
+- The Admin app, leak guard and server shelving wait until the owner asks again. PARKED_FEATURES.md stays as the map for later.
+- The approvals above still stand (PC steps, live reset after a clean dry run and backup, TestFlight, App Store submission, cleanup, balance tuning).
+- The old Startups app is no longer deleted for now.
