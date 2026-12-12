@@ -154,6 +154,7 @@ struct MarketExchangePage: View {
     private func page(_ s: ExchangeBoardSummary) -> some View {
         MBScroll {
             hero(s)
+            VentureExchangeSection(open: open)
             if let idx = s.index, s.indexHistory.count >= 2 { indexCard(s, idx) }
             if !s.orders.isEmpty || !(bell?.fills ?? []).isEmpty {
                 ordersSection(s)
