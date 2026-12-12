@@ -277,7 +277,7 @@ struct EquipmentDetailScreen: View {
             var secondary: [Act] = []
             if f.garageID != nil, (f.condition ?? 1) < 0.8, f.inRepairDays == 0 { secondary.append(Act(id: "equipment-repair", title: "Repair") { repairOpen = true }) }
             if f.saleProblem == nil { secondary.append(market) }
-            let quiet: [Act] = f.inRepairDays == 0 || f.leased ? [Act(id: "equipment-sell", title: f.leased ? "Return" : "Sell now") { askSellVehicle(vid, f) }] : []
+            let quiet: [Act] = f.inRepairDays == 0 || f.leased ? [Act(id: "equipment-sell", title: f.leased ? "Return" : "List for sale") { askSellVehicle(vid, f) }] : []
             return (primary: replace, secondary: secondary, quiet: quiet)
         case .plan(let eq):
             var quiet: [Act] = []

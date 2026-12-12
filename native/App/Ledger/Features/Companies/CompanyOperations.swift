@@ -64,7 +64,7 @@ struct ManageSummary: ScreenSummary {
                                       statusText: nil, statusState: nil, target: .premises, sheet: false, leaf: nil))
         }
         if relevance.machines || relevance.vehicles || relevance.software {
-            let missing: Int = needs.filter { $0.ofTrade && $0.need > 0 && $0.have + $0.leased < $0.need }.count
+            let missing: Int = needs.filter { $0.ofTrade && $0.need > 0 && $0.have < $0.need }.count
             var seen: [Double] = []
             var worn = 0
             for o in owned {
