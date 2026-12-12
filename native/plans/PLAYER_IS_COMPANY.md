@@ -435,3 +435,7 @@ Customization
 - Parked for later updates (kept in the project, each behind one switch, cheap to reconnect): pitch, ventures and the exchange; football club; luxury showroom and vault; expand abroad; franchising; auctions; AirStay short-term rentals; energy and commodity markets; lawsuits and big crisis events.
 - No leak: parked features are not in the released app at all (no code, texts, pictures, buttons, news, level rewards, store items or server data that reveal them).
 - 1.0 must be fully playable and enjoyable without them, with clean code ready for the App Store: no notes or prompts in code, no unused code, rewrite where needed.
+
+## Decided by the owner (12 Dec, late): two apps
+- Live app: the published game, parked features left out entirely.
+- "Ledger Admin": a separate app installed next to the live one (own bundle id, icon and save; the owner creates the app entry in App Store Connect once). Offline only, no server. All parked features switched on, all levels and features open from the start, everything in the Store owned, and test tools: add money and gold, skip days, jump to a date.
