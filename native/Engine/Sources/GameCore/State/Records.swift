@@ -111,6 +111,7 @@ public struct Message: JSONRecord, Identifiable {
     public var status: String { get { str("status", "done") } set { set("status", newValue) } }
     public var isRead: Bool { get { flag("read") } set { set("read", newValue) } }
     public var week: Int { get { int("w") } set { set("w", newValue) } }
+    public var arrivedDay: Int? { get { value("d").isNull ? nil : int("d") } set { raw["d"] = newValue.map { .number(Double($0)) } ?? .null } }
     public var expiresWeek: Int? { get { value("exp").isNull ? nil : int("exp") } set { raw["exp"] = newValue.map { .number(Double($0)) } ?? .null } }
     public var actionID: String { get { str("act") } set { set("act", newValue) } }
     public var handledBy: String { get { str("by") } set { set("by", newValue) } }

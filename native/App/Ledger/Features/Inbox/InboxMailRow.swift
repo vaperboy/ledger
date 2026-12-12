@@ -41,7 +41,7 @@ struct InboxMailRow: View {
                 VStack(spacing: MB.Space.s) {
                     ForEach(Array(row.dueOptions.enumerated()), id: \.offset) { (p: (offset: Int, element: String)) in
                         Button(p.element) { onAnswer(p.offset) }
-                            .buttonStyle(MBSecondaryButtonStyle(size: .small))
+                            .buttonStyle(MBSecondaryButtonStyle(size: .compact))
                             .accessibilityIdentifier("inbox-inline-option")
                     }
                 }
@@ -102,26 +102,10 @@ struct MessageDetail: View {
 
     private var link: (title: String, run: () -> Void)? {
         guard let e = store.engine, let m = e.state.inbox.first(where: { $0.id == row.id }), let target = InboxLayout.target(m, in: e.state) else { return nil }
-        switch target {
-        case .company(let id, let key):
-            let name: String = e.state.company(id)?.name ?? "the company"
-            return ("Open " + name, { openCompany(id, key) })
-        case .app(let key):
-            if key == "profile" { return ("Open your profile", { store.openProfile() }) }
-            guard let target = PhoneLink(key: key), target.app.visibility(e) == .open else { return nil }
-            return ("Open " + target.title, { store.open(target) })
-        }
-    }
-
-    private func openCompany(_ id: Int, _ key: String) {
-        switch key {
-        case "staff": store.openCompany(id, section: .staff)
-        case "properties": store.openCompany(id, section: .properties)
-        case "sales": store.openCompany(id, section: .salesMarket)
-        case "finances": store.openCompany(id, section: .results)
-        case "club": store.openCompany(id, section: .club)
-        default: store.openCompany(id)
-        }
+        guard case .app(let key) = target else { return nil }
+        if key == "profile" { return ("Open your profile", { store.openProfile() }) }
+        guard let phone = PhoneLink(key: key), phone.app.visibility(e) == .open else { return nil }
+        return ("Open " + phone.title, { store.open(phone) })
     }
 
     var body: some View {
@@ -149,7 +133,7 @@ struct MessageDetail: View {
                 if !row.handledBy.isEmpty { Text("Handled by " + row.handledBy).mbText(.caption, color: MB.brass) }
             }
             if let link {
-                Button(link.title) { link.run() }.buttonStyle(MBSecondaryButtonStyle(size: .regular))
+                Button(link.title) { link.run() }.buttonStyle(MBSecondaryButtonStyle(size: .compact))
             }
             if row.isUnread && !row.isOpen {
                 Button("Mark read") { store.markRead(row.id) }.buttonStyle(MBQuietButtonStyle())

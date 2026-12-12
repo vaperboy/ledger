@@ -6,7 +6,7 @@ import Simulation
 
 enum OpsPart: String, CaseIterable, Hashable {
     case premises = "Premises"
-    case supply = "Suppliers", equipment = "Equipment", insurance = "Insurance and lawyers", licences = "Licences"
+    case supply = "Suppliers", equipment = "Equipment", licences = "Licences"
 }
 
 enum OpsWords {
@@ -106,18 +106,6 @@ struct ManageSummary: ScreenSummary {
                                       name: "Equipment", detail: owned.isEmpty ? "None owned" : "\(owned.count) kinds owned",
                                       gauge: seen.isEmpty ? nil : MBObjectGauge(value: mean, label: "Condition", tone: mean < 0.25 ? .loss : mean < 0.48 ? .caution : .brass),
                                       statusText: status.0, statusState: status.1, target: .equipment, sheet: false, leaf: nil))
-        }
-        if co.status.isLive {
-            switch LevelGates.visibility(.insurance, e.state) {
-            case .open:
-                out.append(StationSummary(id: "manage-protection", picture: .cell(sheet: "items", cell: "security_shield"), icon: .wrench, name: "Protection",
-                                          detail: "Insurance, lawyers, cyber", gauge: nil, statusText: nil, statusState: nil, target: .insurance, sheet: false, leaf: nil))
-            case .locked(let line):
-                out.append(StationSummary(id: "manage-protection", picture: nil, icon: .lock, name: "Protection",
-                                          detail: line, gauge: nil, statusText: nil, statusState: nil, target: nil, sheet: false, leaf: nil, lock: .insurance))
-            case .hidden:
-                break
-            }
         }
         if sections.contains(.energy) {
             out.append(StationSummary(id: "manage-plant", picture: TradeArt.hero(tradeID: co.type, premisesKind: nil, squareMetres: 0, companyID: companyID), icon: .factory,

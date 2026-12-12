@@ -123,6 +123,25 @@ enum InboxFilter: String, CaseIterable, Hashable, Sendable {
     }
 }
 
+private struct InboxGroup {
+    var id: String
+    var title: String
+    var messages: [Message]
+}
+
+private func byDay(_ sections: [InboxSection], today: Int) -> [InboxGroup] {
+    let needs: [InboxGroup] = sections.filter { (s: InboxSection) -> Bool in s.id == "needs" }.map { (s: InboxSection) -> InboxGroup in InboxGroup(id: s.id, title: s.title, messages: s.messages) }
+    let rest: [Message] = sections.filter { (s: InboxSection) -> Bool in s.id != "needs" }.flatMap { (s: InboxSection) -> [Message] in s.messages }
+    let dayOf: (Message) -> Int = { (m: Message) -> Int in m.week * 7 + (m.arrivedDay ?? 0) }
+    let grouped: [Int: [Message]] = Dictionary(grouping: rest, by: dayOf)
+    let days: [InboxGroup] = grouped.keys.sorted(by: >).map { (day: Int) -> InboxGroup in
+        let title: String = day >= today ? "Today" : day == today - 1 ? "Yesterday" : GameCalendar.dateString(week: day / 7, dayOffset: day % 7)
+        let messages: [Message] = (grouped[day] ?? []).sorted { (a: Message, b: Message) -> Bool in a.id > b.id }
+        return InboxGroup(id: "day-\(day)", title: title, messages: messages)
+    }
+    return needs + days
+}
+
 struct InboxSummary: Equatable, Sendable {
     var waiting: Int
     var unread: Int
@@ -154,7 +173,13 @@ struct InboxSummary: Equatable, Sendable {
         let waiting: Int = e.pendingDecisionCount
         let unread: Int = list.filter { (m: Message) -> Bool in !m.isRead || m.status == "open" }.count
         let sectioned: [InboxSection] = InboxLayout.sections(list, week: e.state.week)
-        let layout: [InboxSection] = filter == .handled ? sectioned.filter { $0.id == "handled" } + sectioned.filter { $0.id != "handled" } : sectioned
+        let plain: [InboxGroup] = sectioned.map { (s: InboxSection) -> InboxGroup in InboxGroup(id: s.id, title: s.title, messages: s.messages) }
+        let layout: [InboxGroup]
+        switch filter {
+        case .all: layout = byDay(sectioned, today: e.state.week * 7 + e.state.day)
+        case .handled: layout = plain.filter { $0.id == "handled" } + plain.filter { $0.id != "handled" }
+        case .needsYou: layout = plain
+        }
         var left: Int = limit
         var hidden = 0
         var pinnedRows: [InboxRowSummary] = []

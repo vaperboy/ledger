@@ -15,7 +15,7 @@ private struct InboxKey: Hashable {
 
 struct InboxView: View {
     @Environment(GameStore.self) var store
-    @State private var tab: InboxFilter = .needsYou
+    @State private var tab: InboxFilter = .all
     @State private var query = ""
     @State private var companyFilter: Int? = nil
     @State private var limit = InboxView.page
@@ -139,7 +139,7 @@ struct InboxView: View {
     }
 
     private func filters(_ s: InboxSummary?) -> some View {
-        MBSegmented(selection: $tab, items: InboxFilter.allCases,
+        MBSegmented(selection: $tab, items: [InboxFilter.all, .needsYou, .handled],
                     title: { (f: InboxFilter) -> String in f == .needsYou && (s?.waiting ?? 0) > 0 ? "\(f.rawValue) \(s?.waiting ?? 0)" : f.rawValue },
                     style: .tabs, label: "Inbox filter", identifier: { (f: InboxFilter) -> String in "inbox-filter-" + f.rawValue })
     }
@@ -238,7 +238,7 @@ struct InboxView: View {
                 }
             }
             Button("Mark all read") { markAllRead() }
-                .buttonStyle(MBSecondaryButtonStyle(size: .regular))
+                .buttonStyle(MBSecondaryButtonStyle(size: .compact))
                 .disabled((s?.unread ?? 0) == 0)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
