@@ -18,11 +18,6 @@ extension FeatureToursTests {
             guard let tab = find(wait: 4, { $0.id == "tab-Phone" && $0.type == .button }) else { return .fail("no Phone tab") }
             return tab.value.contains("new") ? .pass(tab.value) : .waiting("no count on the Phone tab: " + tab.value)
         }
-        step("home: no Recent heading, the day results stay") {
-            guard goTab("Home") else { return .fail("no Home") }
-            if find(wait: 2, { $0.label == "Recent" }) != nil { return .fail("the Recent heading is still on Home") }
-            return find(wait: 3, { $0.id == "day-today" || $0.id == "day-result" }) != nil ? .pass() : .waiting("no day result card on Home")
-        }
         step("business page: the Team section has one Manager row") {
             guard openCompany("Caf"), tapID("company-tab-team") else { return .skip("no company / Team section") }
             guard find(wait: 4, { $0.id == "manager-row" }) != nil else { return .fail("no Manager row on the Team section: \(signature().text)") }
@@ -37,14 +32,21 @@ extension FeatureToursTests {
             closePopup()
             return waitPopupGone(3) && raw.isEmpty ? .pass() : .fail(raw.isEmpty ? "the manager sheet did not close" : raw.joined(separator: "; "))
         }
-        step("hiring: a job ad is posted and applicants are waited for") {
+        step("hiring: the manager search lists compact rows with one Hire button each") {
+            guard openCompany("Caf"), tapID("company-tab-team"), tapID("manager-row", wait: 4) else { return .skip("no Manager row") }
+            guard tapID("manager-search", wait: 4, search: true) else { return .skip("no manager search in the sheet") }
+            guard bringIn({ $0.id == "hire-talk-terms" }, wait: 5, search: true) != nil else { return .fail("the search showed no Hire button: \(signature().text)") }
+            if find(wait: 1, { $0.label == "Talk terms" }) != nil { return .fail("a Talk terms button is still there") }
+            return .pass()
+        }
+        step("hiring: the agency brings applicants at once") {
             guard openTeamHiring() else { return .skip("hiring screen not reachable") }
             if has("hire-talk-terms", wait: 2) { return .pass("applicants already waiting") }
-            guard pickRole(), tapEnabled("hire-post-ad") else { return .skip("could not post an ad") }
+            guard tapID("segment-Agency", wait: 3) || tapLabel("Agency"), pickRole(), tapEnabled("hire-engage-agency") else { return .skip("could not engage the agency") }
+            if let go = find(wait: 3, { $0.id == "confirm-go" }) { _ = hold(go, 1.8) }
             var n = 0
             while n < 3 && popupUp(2) { closePopup(prefer: ["confirm-go"]); n += 1 }
-            let played: Int = advanceDays(5) { openTeamHiring() && has("hire-talk-terms", wait: 2) }
-            return has("hire-talk-terms", wait: 1) || (openTeamHiring() && has("hire-talk-terms", wait: 2)) ? .pass("after \(played) day(s)") : .waiting("no applicant after \(played) day(s)")
+            return has("hire-talk-terms", wait: 4) ? .pass() : .waiting("no applicant after the agency")
         }
         step("hiring: every applicant is one compact row with one Hire button") {
             guard openTeamHiring(), has("hire-talk-terms", wait: 3) else { return .waiting("no applicant waiting") }
@@ -59,6 +61,12 @@ extension FeatureToursTests {
             guard find(wait: 12, { $0.id.hasPrefix("chat-answer-") }) != nil else { return .fail("the talk showed no answers: \(signature().text)") }
             if find(wait: 1, { $0.id.hasPrefix("chat-hold-") }) != nil { return .fail("a hold button is in the talk") }
             return .pass()
+        }
+        step("home: no Recent heading and the day result stays after a day has been played") {
+            _ = advanceDays(1)
+            guard goTab("Home") else { return .fail("no Home") }
+            if find(wait: 2, { $0.label == "Recent" }) != nil { return .fail("the Recent heading is still on Home") }
+            return bringIn({ $0.id == "day-today" || $0.id == "day-result" }, wait: 4, search: true) != nil ? .pass() : .fail("no day result card on Home: \(signature().text)")
         }
         let entity: String = groupEntity()
         step("group business page: the Overview shows the info list, no Brand card") {
