@@ -32,7 +32,6 @@ struct BankApp: View {
 
     var body: some View {
         BankAccountScreen(tab: $tab)
-            .accessibilityIdentifier("bank-app")
             .onAppear { take() }
             .onChange(of: store.appRequest) { _, _ in take() }
     }
