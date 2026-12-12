@@ -39,12 +39,12 @@ declare sid uuid := pg_temp.id('seller'); bid uuid := pg_temp.id('buyer'); oid u
 begin
   lid := pg_temp.rent_listing(sid, 1, 2000, 6);
   perform pg_temp.as_user(sid);
-  perform pg_temp.expect_error(format('select public.player_market_start_lease(%L, %L)', lid, gen_random_uuid()), 'own_listing');
+  perform pg_temp.expect_error(format('select pg_temp.psl(%L, %L)', lid, gen_random_uuid()), 'own_listing');
   perform pg_temp.as_user(bid);
   perform pg_temp.expect_error(format('select pg_temp.pmb(%L, %L)', lid, gen_random_uuid()), 'use_lease');
-  lease := public.player_market_start_lease(lid, req);
+  lease := pg_temp.psl(lid, req);
   if lease ->> 'status' <> 'active' or (lease ->> 'periodsSettled')::int <> 1 or (lease ->> 'termMonths')::int <> 6 or (lease ->> 'monthlyRent')::numeric <> 2000 or (lease ->> 'missedPayments')::int <> 0 then raise exception 'lease wrong %', lease; end if;
-  again := public.player_market_start_lease(lid, req);
+  again := pg_temp.psl(lid, req);
   if again ->> 'id' <> lease ->> 'id' or not (again ->> 'duplicate')::boolean then raise exception 'retry not idempotent'; end if;
   if (select count(*) from public.player_market_leases) <> 1 then raise exception 'second lease made'; end if;
   select amount into n from public.settlements where recipient_id = sid and kind = 'pm_rent';
@@ -52,7 +52,7 @@ begin
   if (select count(*) from public.settlements where recipient_id = bid and kind = 'pm_lease_started' and amount = 0) <> 1 then raise exception 'tenant settlement missing'; end if;
   if (select status from public.player_market_listings where id = lid) <> 'sold' then raise exception 'rent listing should close'; end if;
   perform pg_temp.as_user(oid);
-  perform pg_temp.expect_error(format('select public.player_market_start_lease(%L, %L)', lid, gen_random_uuid()), 'listing_expired');
+  perform pg_temp.expect_error(format('select pg_temp.psl(%L, %L)', lid, gen_random_uuid()), 'listing_expired');
   perform pg_temp.expect_error(format('select public.player_market_pay_rent(%L, 2, 2000)', lease ->> 'id'), 'not_found');
   perform pg_temp.expect_error(format('select public.player_market_evict(%L)', lease ->> 'id'), 'not_found');
   perform pg_temp.expect_error(format('select public.player_market_lease_notice(%L)', lease ->> 'id'), 'not_found');
@@ -63,8 +63,7 @@ create function pg_temp.age_lease(lid uuid, periods int) returns void language s
 $$;
 
 create function pg_temp.set_cash(u uuid, amount numeric) returns void language sql as $$
-  insert into public.player_accounts (owner_id, currency, cash, net_worth) values (u, 'NOK', amount, amount)
-  on conflict (owner_id) do update set cash = excluded.cash, net_worth = excluded.net_worth;
+  select pg_temp.set_wallet(u, amount);
 $$;
 
 do $$
@@ -121,7 +120,7 @@ begin
   lid := pg_temp.rent_listing(sid, 1, 2100, 6);
   if lid is null then raise exception 'building should be rentable again after the lease ended'; end if;
   perform pg_temp.as_user(bid);
-  perform pg_temp.expect_error(format('select public.player_market_start_lease(%L, %L)', lid, gen_random_uuid()), 'rent_owed');
+  perform pg_temp.expect_error(format('select pg_temp.psl(%L, %L)', lid, gen_random_uuid()), 'rent_owed');
   perform pg_temp.set_cash(bid, 5000);
   perform public.player_market_mine();
   if (select arrears from public.player_market_leases where id = cid) <> 0 then raise exception 'owed rent should be collected when the tenant has the money'; end if;
@@ -134,7 +133,7 @@ declare sid uuid := pg_temp.id('seller'); oid uuid := pg_temp.id('other'); lid u
 begin
   lid := pg_temp.rent_listing(sid, 2, 1000, 3);
   perform pg_temp.as_user(oid);
-  lease := public.player_market_start_lease(lid, gen_random_uuid());
+  lease := pg_temp.psl(lid, gen_random_uuid());
   cid := (lease ->> 'id')::uuid;
   perform pg_temp.as_user(sid);
   perform pg_temp.expect_error(format('select pg_temp.pmc(%L, %L, null, %L, 1, 1000, 3, null, 1000)', 'buildingForRent', 'NO', '[{"kind":"building","id":2}]'), 'already_leased');
@@ -152,7 +151,7 @@ begin
 
   lid := pg_temp.rent_listing(sid, 3, 1000, 2);
   perform pg_temp.as_user(oid);
-  lease := public.player_market_start_lease(lid, gen_random_uuid());
+  lease := pg_temp.psl(lid, gen_random_uuid());
   cid := (lease ->> 'id')::uuid;
   perform pg_temp.age_lease(cid, 3);
   r := public.player_market_pay_rent(cid, 4, 1000);
@@ -167,7 +166,7 @@ declare sid uuid := pg_temp.id('seller'); bid uuid := pg_temp.id('buyer'); oid u
 begin
   lid := pg_temp.rent_listing(oid, 20, 1500, 12);
   perform pg_temp.as_user(sid);
-  lease := public.player_market_start_lease(lid, gen_random_uuid());
+  lease := pg_temp.psl(lid, gen_random_uuid());
   cid := (lease ->> 'id')::uuid;
   bundle := jsonb_build_object('buildings', '[]'::jsonb, 'equipment', '[{"kind":"equipment","id":31}]'::jsonb, 'staffContracts', '[]'::jsonb, 'leaseIDs', jsonb_build_array(cid), 'loanIDs', '[]'::jsonb);
   perform pg_temp.as_user(bid);

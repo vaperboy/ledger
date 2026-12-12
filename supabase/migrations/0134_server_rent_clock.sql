@@ -2,7 +2,7 @@ insert into public.player_market_rules (key, value, minimum, maximum) values ('l
 
 create function private.pm_rent_cash(tenant uuid, cur text) returns numeric
 language sql stable security definer set search_path = '' as $$
-  select case when a.currency = cur then greatest(a.cash, 0) end from public.player_accounts a where a.owner_id = tenant;
+  select case when private.is_computer(tenant) then null else greatest(0, floor(private.fx_convert(private.money_balance(tenant), private.wallet_currency(tenant), cur) * 100) / 100) end;
 $$;
 
 create or replace function private.pm_settle_period(l public.player_market_leases, period int, amount numeric) returns public.player_market_leases

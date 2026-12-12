@@ -45,7 +45,7 @@ begin
   perform pg_temp.as_user(bid);
   perform public.sync_player_account('{"currency":"NOK","cash":10,"netWorth":-5000,"loanTotal":90000,"loanCount":1,"graceWeek":2,"gameWeek":30}'::jsonb);
   perform pg_temp.expect_error(format('select pg_temp.pmb(%L, %L)', oven, gen_random_uuid()), 'in_grace');
-  perform pg_temp.expect_error(format('select public.player_market_start_lease(%L, %L)', house, gen_random_uuid()), 'in_grace');
+  perform pg_temp.expect_error(format('select pg_temp.psl(%L, %L)', house, gen_random_uuid()), 'in_grace');
   if (select status from public.player_market_listings where id = oven) <> 'live' then raise exception 'a blocked purchase changed the listing'; end if;
   if exists (select 1 from public.player_market_trades where buyer_id = bid) or exists (select 1 from public.player_market_leases where tenant_id = bid) then raise exception 'a blocked purchase left a record'; end if;
   perform pg_temp.pmb(goods, gen_random_uuid(), 10);
@@ -55,15 +55,15 @@ begin
   update public.player_market_rules set value = 1 where key = 'grace.block_big';
 
   perform public.sync_player_account('{"currency":"NOK","cash":900000,"netWorth":800000,"graceWeek":0,"gameWeek":31}'::jsonb);
-  perform pg_temp.expect_error(format('select public.player_market_start_lease(%L, %L)', house, gen_random_uuid()), 'in_grace');
+  perform pg_temp.expect_error(format('select pg_temp.psl(%L, %L)', house, gen_random_uuid()), 'in_grace');
   update public.player_accounts set grace_changed_at = now() - interval '2 days' where owner_id = bid;
   perform public.sync_player_account('{"currency":"NOK","cash":900000,"netWorth":800000,"graceWeek":0,"gameWeek":32}'::jsonb);
-  perform pg_temp.expect_error(format('select public.player_market_start_lease(%L, %L)', house, gen_random_uuid()), 'in_grace');
+  perform pg_temp.expect_error(format('select pg_temp.psl(%L, %L)', house, gen_random_uuid()), 'in_grace');
   update public.player_accounts set grace_changed_at = now() - interval '2 days' where owner_id = bid;
   perform public.sync_player_account('{"currency":"NOK","cash":900000,"netWorth":800000,"graceWeek":0,"gameWeek":33}'::jsonb);
-  lease := public.player_market_start_lease(house, gen_random_uuid());
+  lease := pg_temp.psl(house, gen_random_uuid());
   if lease is null then raise exception 'a player out of grace must be able to rent'; end if;
 
   perform pg_temp.as_user(fid);
-  perform public.player_market_start_lease((select id from public.player_market_listings where assets @> '[{"kind":"building","id":3}]'), gen_random_uuid());
+  perform pg_temp.psl((select id from public.player_market_listings where assets @> '[{"kind":"building","id":3}]'), gen_random_uuid());
 end $$;

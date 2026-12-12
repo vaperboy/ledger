@@ -38,3 +38,17 @@ begin
   if auth.uid() is not null then perform pg_temp.fund(auth.uid()); end if;
   return public.player_market_buy(p_listing, p_request_id, p_quantity, p_logistics);
 end $$;
+
+create function pg_temp.psl(p_listing uuid, p_request_id uuid) returns jsonb language plpgsql as $$
+begin
+  if auth.uid() is not null then perform pg_temp.fund(auth.uid()); end if;
+  return public.player_market_start_lease(p_listing, p_request_id);
+end $$;
+
+create function pg_temp.set_wallet(u uuid, amount numeric) returns void language plpgsql as $$
+declare have numeric := private.money_balance(u);
+begin
+  perform private.money_wallet(u);
+  if amount > have then perform private.money_post(private.money_wallet(u), amount - have, 'test_set', gen_random_uuid()::text);
+  elsif amount < have then perform private.money_post(private.money_wallet(u), amount - have, 'test_set', gen_random_uuid()::text); end if;
+end $$;
