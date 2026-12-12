@@ -18,7 +18,7 @@ struct OfferedItemsSection: View {
         let noun: String = service ? "service" : "product"
         let firstOffered: String? = rows.first { (r: ItemRowSummary) -> Bool in r.isOffered }?.id
         return VStack(alignment: .leading, spacing: MB.Space.s) {
-            Text(service ? "Services" : "Products").mbText(.overline, color: MB.inkSoft)
+            Text(service ? "Services" : "Products").mbText(.overline, color: MB.inkSoft).accessibilityIdentifier("offered-items")
             VStack(spacing: 0) {
                 ForEach(Array(rows.enumerated()), id: \.element.id) { (i: Int, r: ItemRowSummary) in
                     if i > 0 { MBHairline().padding(.leading, MBRowMetrics.separatorInset) }
@@ -39,7 +39,6 @@ struct OfferedItemsSection: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .mbCard()
         }
-        .accessibilityIdentifier("offered-items")
     }
 
     private func row(_ r: ItemRowSummary) -> some View {
