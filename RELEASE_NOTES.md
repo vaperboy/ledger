@@ -18,3 +18,7 @@
 - Home shows your account, net worth, this month's profit, a warning if you're overdrawn, and each business's sales and estimated profit.
 - The Bank has a Tax tab and shows how much it will lend you, secured and unsecured.
 - Business pages show Results (sales and estimated profit) instead of money of their own.
+- Next day now plays a short film of the city in the current season, then one screen with what each business earned and cost. Tap a business for detail.
+- Pop-ups close with the X, with a swipe down, or by tapping outside.
+- On inner screens the middle round button is Home; Next day lives on Home only.
+- Tabs slide in the direction you are going. Business groups show an arrow so you can see they open.

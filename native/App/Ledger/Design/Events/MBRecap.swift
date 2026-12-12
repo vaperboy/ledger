@@ -185,7 +185,7 @@ struct MBRecapStage: View {
                 MBMoney(amount: day.report.profit, currency: currency, role: .cardFigure, kind: .change)
             }
             .accessibilityElement(children: .combine)
-            DayReportSections(summary: day, currency: currency)
+            DayReportTable(summary: day, homeCurrency: currency, counting: false, companyCurrency: { (_: DayReportCompany) -> Currency in currency })
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("recap-day")

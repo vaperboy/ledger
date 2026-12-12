@@ -49,6 +49,7 @@ struct RootView: View {
         .overlay(alignment: .top) { LinkRewardBanner() }
         .modifier(AccountChoiceHost())
         .modifier(RecapHost())
+        .modifier(NextDayCoverHost())
         .modifier(DayReportHost())
         .overlay { PopupLayer() }
         .overlay { MBTravelLayer() }
@@ -118,10 +119,10 @@ struct PhoneShell: View {
                          badges: [.phone: store.waitingCount],
                          locked: Set(store.shownTabs.filter { store.tabLockReason($0) != nil }),
                          onSelect: { store.selectTab($0) }, onReselect: { store.selectTab($0) }) {
-                    if store.tab == .company {
+                    if store.tab == .company && store.depth(.company) == 0 {
                         NextDayOrb()
                     } else {
-                        HomeOrb(badge: store.events.homeBadge, onHome: { store.selectTab(.company) })
+                        HomeOrb(badge: store.events.homeBadge, onHome: { store.selectTab(.company, resetRoot: true) })
                     }
                 }
                 .background(alignment: .bottom) {

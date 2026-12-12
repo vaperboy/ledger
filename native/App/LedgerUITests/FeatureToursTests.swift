@@ -40,6 +40,13 @@ final class FeatureToursTests: FeatureTourCase {
             if abs(h.frame.midX - w.midX) > 24 { return .fail("next-day is not centred (x \(Int(h.frame.midX)))") }
             return h.frame.minY < side ? .pass("raised above the side tabs") : .fail("next-day is not raised above the side tabs")
         }
+        step("inner screen: the round button is Home and returns to the Home root") {
+            guard openCompany("Caf") else { return .skip("no Cafe on Home") }
+            if has("next-day", wait: 1) { backToTabs(); return .fail("the round button still says Next day on a company screen") }
+            guard tapID("tab-Home", wait: 3) else { backToTabs(); return .fail("no Home button on a company screen") }
+            guard has("next-day", wait: 4) else { return .fail("tapping Home did not reach the Home root: \(signature().text)") }
+            return has("tab-Home") ? .fail("the round button shows Home on the Home root") : .pass()
+        }
         step("home: the companies list shows at most 6 rows or a 'Show all'") {
             guard goTab("Home"), find(wait: 4, { $0.id.hasPrefix("home-company-") }) != nil else { return .fail("no home-companies-box") }
             let rows: Int = hits().filter { $0.type == .button && $0.label.contains("\u{00B7}") && !$0.id.hasPrefix("home-") }.count
