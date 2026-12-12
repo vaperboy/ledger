@@ -508,6 +508,9 @@ Customization
 ## Feature inventory decisions (13 Dec, night)
 - World (elections, voting, donating, president's desk) stays admin-only for now.
 - Gift codes: bring back the admin code maker; players redeem in Settings > Redeem code.
-- Solo play works offline without sign-in; online play needs Sign in with Apple.
 - Fix the admin Bots tab for the 46 computer players; add a Support link in Settings; bring back machine financing and leasing; AirStay uses Marketplace buildings instead of its own building market.
 - Today's shelf is replaced by daily deals (12 Dec Store decision); old shelf wording goes.
+
+## Changed by the owner (13 Dec, ~00:50): online only
+- No solo or offline play. The game is online only and always signed in with Sign in with Apple. One wallet, held on the server.
+- Pitch self-backing is allowed; all backers' money is held (escrowed) until the pitch converts at 80 percent or is refunded.
