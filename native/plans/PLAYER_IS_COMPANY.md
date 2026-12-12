@@ -429,3 +429,9 @@ Customization
 - Startup setup: step by step, one decision per screen with a progress line and a short summary at the end.
 - Closing by dragging down or diagonally is removed from apps and screens; only the native Apple swipe back remains for apps and submenus. Pop-up sheets still close with X, swipe down or tap outside.
 - Inbox opens on All: Needs you on top, then the rest grouped by day; filters stay as chips.
+
+## Decided by the owner (12 Dec, late): what ships in 1.0 and what is parked
+- Deleted for good: the old Startups app (software startups, crowd funding, its server parts where safe).
+- Parked for later updates (kept in the project, each behind one switch, cheap to reconnect): pitch, ventures and the exchange; football club; luxury showroom and vault; expand abroad; franchising; auctions; AirStay short-term rentals; energy and commodity markets; lawsuits and big crisis events.
+- No leak: parked features are not in the released app at all (no code, texts, pictures, buttons, news, level rewards, store items or server data that reveal them).
+- 1.0 must be fully playable and enjoyable without them, with clean code ready for the App Store: no notes or prompts in code, no unused code, rewrite where needed.
