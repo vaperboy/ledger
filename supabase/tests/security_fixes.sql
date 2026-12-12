@@ -21,6 +21,7 @@ declare u uuid := gen_random_uuid();
 begin
   insert into auth.users (id, aud, role) values (u, 'authenticated', 'authenticated');
   insert into public.profiles (id, display_name, adult_confirmed, created_at, country_code, level) values (u, nm, true, now() - make_interval(days => age_days), cc, 25);
+  perform private.money_post(private.money_wallet(u), 1000000000, 'test_fund', 'seed');
   return u;
 end $$;
 

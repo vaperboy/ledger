@@ -27,6 +27,9 @@ end $$;
 create temp table so_cast (k text primary key, id uuid);
 insert into so_cast values ('buyer', pg_temp.mk_player('Nora Buyer')), ('seller', pg_temp.mk_player('Real Baker')), ('other', pg_temp.mk_player('Third Player')), ('supplier', pg_temp.mk_player('Line Supplier'));
 create function pg_temp.id(k text) returns uuid language sql as $$ select id from so_cast where k = $1 $$;
+\ir fixtures/market.sql
+\ir fixtures/fund.sql
+select pg_temp.fund_all();
 insert into public.supply_listings (owner_id, company_key, company_name, trade_id, city, region, line_id, capacity_per_week, lead_days, min_order, terms_days, unit_value, currency, clean_weeks)
   select pg_temp.id('supplier'), 'own.1', 'Line Supplier Co', t.trade_id, 'Oslo', '', t.line_id, 1000000, 2, 1, 14, private.supply_market_price('NOK'), 'NOK', 12
     from (select distinct on (line_id) line_id, trade_id from public.supply_trade_lines order by line_id, trade_id) t;

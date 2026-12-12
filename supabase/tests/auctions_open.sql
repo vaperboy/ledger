@@ -32,6 +32,9 @@ insert into ao_cast values ('s', pg_temp.mk_player('Sella Nord', 'NO', 10)), ('b
                            ('b2', pg_temp.mk_player('Bea Stone', 'US', 9)), ('alt', pg_temp.mk_player('Sella Two', 'NO', 9)),
                            ('new', pg_temp.mk_player('Newcomer', 'NO', 3));
 create function pg_temp.id(k text) returns uuid language sql as $$ select id from ao_cast where k = $1 $$;
+\ir fixtures/market.sql
+\ir fixtures/fund.sql
+select pg_temp.fund_all();
 create function pg_temp.rq() returns text language sql as $$ select gen_random_uuid()::text $$;
 create function pg_temp.has(k text, d text, s int) returns boolean language sql as $$
   select exists (select 1 from public.store_cabinet where user_id = pg_temp.id(k) and def_id = d and serial = s);

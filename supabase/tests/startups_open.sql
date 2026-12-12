@@ -32,6 +32,9 @@ insert into cs_cast values ('founder', pg_temp.mk_player('Frida Founder', 'NO'))
                            ('buyer', pg_temp.mk_player('Berit Buyer', 'NO')), ('fresh', pg_temp.mk_player('Nina Newcomer', 'NO', interval '1 day')),
                            ('twin', pg_temp.mk_player('Frida Second', 'NO'));
 create function pg_temp.id(k text) returns uuid language sql as $$ select id from cs_cast where k = $1 $$;
+\ir fixtures/market.sql
+\ir fixtures/fund.sql
+select pg_temp.fund_all();
 update public.profiles set link_key = (select link_key from public.profiles where id = pg_temp.id('founder')) where id = pg_temp.id('twin');
 create temp table cs_ids (k text primary key, id uuid);
 create function pg_temp.sid(k text) returns uuid language sql as $$ select id from cs_ids where k = $1 $$;

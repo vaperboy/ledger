@@ -40,6 +40,13 @@ insert into public.player_market_rules (key, value, minimum, maximum) values
   ('wallet.max_balance_nok', 100000000000, 1000, 100000000000000)
 on conflict (key) do nothing;
 
+create function private.settle_raw(uid uuid, amount numeric, currency text, kind text, ref text, label text, meta jsonb default '{}'::jsonb) returns void
+language sql security definer set search_path = '' as $$
+  insert into public.settlements (recipient_id, amount, currency, kind, ref, label, meta)
+  select uid, round(amount, 2), currency, kind, coalesce(ref, ''), coalesce(label, ''), coalesce(meta, '{}'::jsonb)
+   where not exists (select 1 from public.profiles where id = uid and is_bot);
+$$;
+
 create function private.is_computer(uid uuid) returns boolean language sql stable security definer set search_path = '' as $$
   select exists (select 1 from private.computer_players where user_id = uid);
 $$;
@@ -218,12 +225,12 @@ begin
   end if;
   select * into a from public.money_accounts where id = w;
   nb := private.money_post(w, -amt, 'wallet_withdraw', p_request::text);
-  perform private.settle(uid, amt, a.currency, 'wallet_withdraw', p_request::text, 'Moved from your online account.',
+  perform private.settle_raw(uid, amt, a.currency, 'wallet_withdraw', p_request::text, 'Moved from your online account.',
     jsonb_build_object('title', 'Online account', 'tone', 'n', 'requestID', p_request));
   return jsonb_build_object('balance', nb, 'withdrawn', amt, 'duplicate', false);
 end $$;
 
-revoke all on function private.is_computer(uuid), private.fx_convert(numeric, text, text), private.wallet_currency(uuid), private.money_account_for(text, uuid, text),
+revoke all on function private.settle_raw(uuid, numeric, text, text, text, text, jsonb), private.is_computer(uuid), private.fx_convert(numeric, text, text), private.wallet_currency(uuid), private.money_account_for(text, uuid, text),
   private.money_wallet(uuid), private.money_post(uuid, numeric, text, text, uuid, jsonb), private.money_transfer(uuid, uuid, numeric, text, text, jsonb),
   private.money_balance(uuid), private.pay_player(uuid, uuid, numeric, text, text, text, jsonb), private.credit_player(uuid, numeric, text, text, text, uuid, jsonb),
   private.debit_player(uuid, numeric, text, text, text, jsonb), private.holdings_value_nok(uuid), private.server_net_worth_nok(uuid), private.deposit_room_nok(uuid)

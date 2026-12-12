@@ -28,6 +28,9 @@ insert into cast_ids select 'b', pg_temp.mk_player('Bob Berg');
 insert into cast_ids select 'c', pg_temp.mk_player('Cora Cole');
 insert into cast_ids select 'n', pg_temp.mk_player('Newt Young', 1);
 create function pg_temp.id(k text) returns uuid language sql as $$ select id from cast_ids where k = $1 $$;
+\ir fixtures/market.sql
+\ir fixtures/fund.sql
+select pg_temp.fund_all();
 
 do $$
 declare a uuid := pg_temp.id('a'); b uuid := pg_temp.id('b'); r jsonb;
@@ -579,6 +582,7 @@ begin
   end loop;
 
   update public.profiles set level = 25 where id = d;
+  perform pg_temp.fund_all();
   perform pg_temp.as_user(d);
   vid := (public.create_venture('own.9', 'Dale Works', 900000, 'USD') ->> 'id')::uuid;
   r := public.propose_venture_change(vid, 'policy', '{"policy":"low"}'::jsonb, true);
