@@ -149,15 +149,22 @@ struct StoreScene: View {
 
     var body: some View {
         if item.item.kind == .backdrop, let source = CosmeticArt.source(item.item) {
-            GeometryReader { (g: GeometryProxy) in
-                ArtLoaded(source: source, size: g.size) { phase in
-                    switch phase {
-                    case .image(let picture): picture.resizable().scaledToFill().frame(width: g.size.width, height: g.size.height).clipped()
-                    default: ArtPlaceholder(shape: .rounded(0)).frame(width: g.size.width, height: g.size.height)
+            Color.clear
+                .overlay {
+                    GeometryReader { (g: GeometryProxy) in
+                        ArtLoaded(source: source, size: g.size) { phase in
+                            if let picture = phase.image {
+                                picture.resizable().scaledToFill().frame(width: g.size.width, height: g.size.height).clipped()
+                            } else {
+                                ArtPlaceholder(shape: .rounded(0)).frame(width: g.size.width, height: g.size.height)
+                            }
+                        }
+                        .frame(width: g.size.width, height: g.size.height)
+                        .clipped()
                     }
                 }
-            }
-            .accessibilityHidden(true)
+                .clipped()
+                .accessibilityHidden(true)
         } else {
             CosmeticScene(reward: item.item, rarity: MBRarity(item.rarity))
         }
