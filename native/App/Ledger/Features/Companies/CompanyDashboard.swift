@@ -451,14 +451,14 @@ struct CompanyDashboard: View {
     }
 
     private func sellerRow(_ n: Int, _ p: CompanyDashboardSummary.Seller, _ cur: Currency) -> some View {
-        let sold: String = p.weeklyUnits >= 0.05 ? ItemPriceWords.units(p.weeklyUnits) + " a week" : "none sold yet"
+        let sold: String = p.weeklyUnits > 0 ? ItemPriceWords.units(p.weeklyUnits) + " sold" : "none sold yet"
         return Button { MBHaptics.play(.select); openTab(.sales) } label: {
             MBRow(title: p.name, subtitle: [sold, p.status].joined(separator: " \u{00B7} "), leading: {
                 CompanySlot { Text("\(n + 1)").mbText(.rowFigure, color: n == 0 ? accent : MB.inkSoft) }
             }, trailing: {
                 VStack(alignment: .trailing, spacing: 0) {
                     MBMoney(amount: p.weeklyRevenue, currency: cur, role: .rowFigure)
-                    Text("a week").mbText(.micro, color: MB.inkFaint)
+                    Text("last week").mbText(.micro, color: MB.inkFaint)
                 }
             })
             .contentShape(Rectangle())
