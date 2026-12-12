@@ -1,6 +1,7 @@
 import SwiftUI
 import AVFoundation
 import UIKit
+import Simulation
 
 enum BoxOpenFilmFile {
     static func url(_ kind: BoxKind) -> URL? { ArtIndex.clip(BoxPicture.name(kind) + ".open.mp4") }
