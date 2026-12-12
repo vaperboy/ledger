@@ -60,9 +60,9 @@ struct MarketplaceListingPage: View {
                 .mbStagger(1)
                 VStack(spacing: MB.Space.xs) {
                     MBRow(title: "Quantity") { Text("\(listing.quantity)").mbText(.rowFigure) }
-                    MBRow(title: "Price each") { MBMoney(amount: listing.unitPrice, currency: cur, role: .rowFigure, kind: .cost) }
-                    MBRow(title: "Market price") { MBMoney(amount: listing.referencePrice, currency: cur, role: .rowFigure, kind: .cost) }
-                    MBRow(title: "Usual range") { Text(cur.short(listing.lowestPrice) + " to " + cur.short(listing.highestPrice)).mbText(.rowFigure) }
+                    MBRow(title: "Price each") { Text(MBMoneyFormat.price(listing.unitPrice, cur).text).mbText(.rowFigure) }
+                    MBRow(title: "Market price") { Text(MBMoneyFormat.price(listing.referencePrice, cur).text).mbText(.rowFigure) }
+                    MBRow(title: "Usual range") { Text(MBMoneyFormat.price(listing.lowestPrice, cur).text + " to " + MBMoneyFormat.price(listing.highestPrice, cur).text).mbText(.rowFigure) }
                 }
                 .padding(.vertical, MB.Space.s)
                 .mbCard()

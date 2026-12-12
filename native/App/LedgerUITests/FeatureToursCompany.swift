@@ -251,7 +251,7 @@ extension FeatureToursTests {
     }
 
     private func openFirstItem() -> Bool {
-        tapWhere(wait: 4) { $0.type == .button && $0.id.hasPrefix("sales-item-") && $0.id != "sales-item-price" } && popupUp(3)
+        tapWhere(wait: 4, search: true) { $0.type == .button && $0.id.hasPrefix("sales-item-") && $0.id != "sales-item-price" } && popupUp(3)
     }
 
     func testT13_SalesItemAndMarketing() {
