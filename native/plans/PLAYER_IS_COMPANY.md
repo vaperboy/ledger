@@ -446,3 +446,13 @@ Customization
 - The big trades (salmon, shipping, airline, bank, insurance company, power, oil and gas) are parked together with Expand abroad.
 - Levels that unlock nothing after parking keep existing and give gold or a cosmetic reward.
 - Still open: whether personal investing and rival groups stay, and what exactly counts as lawsuits and crises.
+
+## Approvals and decisions given by the owner (12 Dec, night): work without asking
+- PC steps I may do myself in the browser: revoke old Apple certificates if the upload needs it; create the "Ledger Admin" app in App Store Connect; create the private GitHub project for parked features; adjust App Store Connect settings the builds need (TestFlight groups, test info). Sign-in and codes are typed by the owner.
+- Live server: I may run the real world reset myself after the final dry run is clean and a backup exists.
+- Releases: TestFlight for both apps automatically when green; I may also submit the live app for App Store review when everything is green.
+- Cleanup without asking: delete finished helper branches and worktrees after merging; delete the old Startups app with its tests, server parts and tours; delete unused assets; spend OpenArt credits on films or art when a screen needs it (up to the 192 left).
+- Personal investing and rival groups stay in 1.0.
+- Parked: lawsuits and large crises (strikes, scandals, recessions). Small weather and everyday events stay.
+- Balance: I tune from simulations and log every change in this plan for review.
+- The Hire button opens the negotiation talk. Large payments in hiring use a normal confirm button, no hold. Levels that unlock nothing give gold, amounts picked by me. Ledger Admin uses the live icon with an ADMIN badge, named "Ledger Admin".
