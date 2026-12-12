@@ -56,6 +56,7 @@ public struct VenturePage: Equatable, Sendable {
     public var owners: [VentureOwnerLine]
     public var votes: [VentureVoteLine]
     public var votesNeededPercent: Double
+    public var payoutWords: String?
 }
 
 public extension GameEngine {
@@ -93,7 +94,21 @@ public extension GameEngine {
                            mineShares: table.shares(of: me), minePercent: table.fraction(of: me) * 100,
                            mineValue: VentureValuation.stakeValue(venture: venture, owner: me, marketValues: [:]),
                            onOfferShares: table.holdings.filter { $0.owner != me }.reduce(0) { $0 + $1.shares }, youAreBoard: venture.board == me,
-                           owners: owners, votes: votes, votesNeededPercent: Self.ventureVotePercent)
+                           owners: owners, votes: votes, votesNeededPercent: Self.ventureVotePercent, payoutWords: venturePayoutWords(venture))
+    }
+
+    func venturePayoutWords(_ venture: Venture) -> String? {
+        guard let stake = venture.company else { return nil }
+        let currency = homeCurrency
+        let me = state.playerOwner
+        guard let last = venture.backerPayout else { return "Backers get their share of the profit every week the company makes one." }
+        let yours = last.received(by: me)
+        if stake.runner != me {
+            return yours > 0 ? "Last week you got \(currency.display(yours)) as your share of the profit." : "Last week brought you no profit share."
+        }
+        if last.profit <= 0 { return "Last week made no profit, so nothing went to backers." }
+        if last.paid <= 0 { return "Last week made a profit, but the backers' share is paid only when your account has the money." }
+        return "Last week made \(currency.display(last.profit)) profit. Backers got \(currency.display(last.paid)) of it. Paid to backers so far: \(currency.display(last.paidToDate))."
     }
 
     func ventureOwnerName(_ owner: OwnerRef) -> String {

@@ -72,6 +72,7 @@ struct VenturePageView: View {
                 MBRow(title: "Price of a share", subtitle: priceRange(p, c)) { Text(VentureFormat.price(p.pricePerShare, c)).mbText(.rowFigure, color: MB.ink) }
                 MBRow(title: "Shares you hold") { Text("\(p.mineShares.formatted()) of \(p.totalShares.formatted())").mbText(.rowFigure, color: MB.ink) }
             }
+            if let words = p.payoutWords { Text(words).mbText(.caption, color: MB.inkSoft).padding(.top, MB.Space.xs) }
         }
         .padding(MB.Space.m)
         .mbCard(lift: .flat)
