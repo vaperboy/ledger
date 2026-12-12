@@ -30,9 +30,9 @@ struct PhoneTabHost: View {
 
     @ViewBuilder private func page(_ tab: PhoneTab) -> some View {
         switch tab {
-        case .buy: MarketplaceApp()
-        case .auctions: LevelGuard(feature: .auctions) { AuctionsApp() }
-        case .board: RankingsApp()
+        case .buy: AppleGate(feature: "the marketplace") { MarketplaceApp() }
+        case .auctions: LevelGuard(feature: .auctions) { AppleGate(feature: "auctions") { AuctionsApp() } }
+        case .board: AppleGate(feature: "the rankings") { RankingsApp() }
         case .reviews: CompetitionApp()
         case .inbox: InboxView()
         case .news: NewsView()

@@ -111,7 +111,7 @@ begin
   if path is null or position('/rpc/' in path) = 0 then return; end if;
   name := rtrim(substr(path, length(substring(path from '^.*/rpc/')) + 1), '/');
   if not exists (select 1 from private.gate_rules r where r.rpc = name) then return; end if;
-  uid := nullif(current_setting('request.jwt.claim.sub', true), '')::uuid;
+  uid := auth.uid();
   if uid is null then return; end if;
   perform private.online_gate_check(uid, name);
   perform set_config('ledger.gated', name, true);

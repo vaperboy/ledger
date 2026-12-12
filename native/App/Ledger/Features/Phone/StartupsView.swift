@@ -161,7 +161,7 @@ struct StartupsView: View {
     }
 
     private func showsSignIn(_ e: GameEngine) -> Bool {
-        guard let s = summary, !online.isSignedIn else { return false }
+        guard let s = summary, !online.isSignedIn || online.needsApple else { return false }
         return !(s.isEmpty && !Gates.isOpen(.ventures, e.state, data: e.data))
     }
 
@@ -172,7 +172,7 @@ struct StartupsView: View {
             } else {
                 switch p {
                 case .yours:
-                    if online.isSignedIn {
+                    if online.isSignedIn && !online.needsApple {
                         if !s.isEmpty { StartupsHeader(summary: s, found: { sheet = .found }) }
                         YourStartupsSection(engine: e, listings: listings, sheet: $sheet)
                     } else if e.foundedStartups.contains(where: { (f: Startups.Founded) -> Bool in f.live }) {
@@ -181,13 +181,13 @@ struct StartupsView: View {
                         MBEmptyState.nothingYet(title: "Sign in to open a startup.").mbCard()
                     }
                 case .browse:
-                    if online.isSignedIn {
+                    if online.isSignedIn && !online.needsApple {
                         StartupBrowseSection(sheet: $sheet)
                     } else {
                         MBEmptyState.nothingYet(title: "Sign in to see other players' startups.").mbCard()
                     }
                 case .shares:
-                    if online.isSignedIn {
+                    if online.isSignedIn && !online.needsApple {
                         StartupSharesSection(engine: e, onBrowse: { part = .browse })
                     } else {
                         MBEmptyState.nothingYet(title: "Sign in to hold shares.").mbCard()
@@ -206,8 +206,8 @@ struct StartupsSignInCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.m) {
             Text("Sign in to use startups").mbText(.cardTitle)
-            Text("Founders and investors are other players.").mbText(.caption, color: MB.inkSoft)
-            SignInButtons()
+            Text("Founders and investors are other players. Sign in with Apple, one Apple ID per account.").mbText(.caption, color: MB.inkSoft)
+            SignInButtons(appleOnly: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .mbCard()

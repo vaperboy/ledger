@@ -137,6 +137,8 @@ enum OnlineError: Error, Equatable, LocalizedError, Sendable {
     case adultRequired
     case notAdmin
     case linkAccount
+    case appleRequired
+    case deviceNotVerified
     case cancelled
     case rejected(String)
     case identityTaken(SignInProvider)
@@ -155,6 +157,8 @@ enum OnlineError: Error, Equatable, LocalizedError, Sendable {
         case .adultRequired: return "A profile needs the 18+ confirmation."
         case .notAdmin: return "This account is not an administrator."
         case .linkAccount: return "Guest accounts cannot collect gold or send gifts. Link Sign in with Apple or Google in Profile to unlock them."
+        case .appleRequired: return "Sign in with Apple to use the market, rankings, friends and shared companies. Your own game works without it."
+        case .deviceNotVerified: return "This iPhone could not be verified, so online play is not available on it right now."
         case .cancelled: return nil
         case .rejected(let why): return why
         case .identityTaken(let p): return "That \(p.title) account already has a Ledger account."
@@ -169,6 +173,15 @@ struct AccountStatus: Codable, Equatable, Sendable {
     var linkRewardGold: Int
     var linkRewardClaimed: Bool
     var isBetaTester: Bool? = nil
+}
+
+struct OnlineAccess: Decodable, Equatable, Sendable {
+    var appleLinked: Bool
+    var appleRequired: Bool
+    var attested: Bool
+    var attestRequired: Bool
+
+    static let open = OnlineAccess(appleLinked: true, appleRequired: false, attested: true, attestRequired: false)
 }
 
 struct LinkRewardResult: Codable, Equatable, Sendable {
@@ -261,6 +274,8 @@ protocol OnlineService: AdminService, OnlineWorldService, OnlineWriteService, Fr
     func startSession(createIfMissing: Bool) async throws -> OnlineAccount
     func signIn(with provider: SignInProvider) async throws -> OnlineAccount
     func accountStatus() async throws -> AccountStatus
+    func onlineAccess() async throws -> OnlineAccess
+    func verifyDevice() async
     func createProfile(adultConfirmed: Bool) async throws -> PlayerProfile
     func claimLinkReward() async throws -> LinkRewardResult
     func signOut() async
@@ -290,6 +305,9 @@ protocol OnlineService: AdminService, OnlineWorldService, OnlineWriteService, Fr
 }
 
 extension OnlineService {
+    func onlineAccess() async throws -> OnlineAccess { .open }
+    func verifyDevice() async {}
+
     var createsAccountsItself: Bool { false }
 
     func marketCompetitors(trade: String, city: String, countryCode: String) async throws -> [PlayerCompetitor] { throw OnlineError.offline }
