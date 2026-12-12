@@ -154,13 +154,14 @@ struct StoreScene: View {
                     GeometryReader { (g: GeometryProxy) in
                         ArtLoaded(source: source, size: g.size) { phase in
                             if let picture = phase.image {
-                                picture.resizable().scaledToFill().frame(width: g.size.width, height: g.size.height).clipped()
+                                picture.resizable().scaledToFill().frame(width: g.size.width, height: g.size.height).clipped().accessibilityHidden(true)
                             } else {
-                                ArtPlaceholder(shape: .rounded(0)).frame(width: g.size.width, height: g.size.height)
+                                ArtPlaceholder(shape: .rounded(0)).frame(width: g.size.width, height: g.size.height).accessibilityHidden(true)
                             }
                         }
                         .frame(width: g.size.width, height: g.size.height)
                         .clipped()
+                        .accessibilityHidden(true)
                     }
                 }
                 .clipped()
