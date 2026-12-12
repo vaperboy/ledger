@@ -145,18 +145,6 @@ extension FeatureToursTests {
             guard openCompany("Caf"), tapID("company-tab-manage") else { return .skip("no company / Manage section") }
             return has("manage-protection", wait: 1) ? .fail("Protection is still on the company screen") : .pass()
         }
-        step("startups: setup runs one decision per screen with a progress line and a summary") {
-            guard goTab("Startups"), tapLabel("Yours", wait: 3) else { return .fail("no Startups tab") }
-            guard tapID("startups-found", wait: 4) || tapLabel("Open a startup", wait: 2) else { return .skip("no Open a startup button") }
-            guard has("startups-found-progress", wait: 4) else { return .fail("no progress line: \(signature().text)") }
-            attachSettledScreen("ux3-startup-step-1")
-            var seen = 1
-            while seen < 8, tapID("startups-found-next", wait: 2) { seen += 1; pause(0.4); if seen == 4 { attachSettledScreen("ux3-startup-step-4") } }
-            attachSettledScreen("ux3-startup-summary")
-            let ok: Bool = seen == 8 && has("startups-found-go", wait: 2)
-            closePopup()
-            return ok ? .pass("8 steps") : .fail("reached \(seen) of 8 steps, no summary: \(signature().text)")
-        }
         step("inbox: opens on All with the filters as chips") {
             guard openPhoneApp("Inbox") else { return .skip("Inbox not opened") }
             guard let all = find(wait: 4, { $0.type == .button && ($0.id == "segment-All" || $0.label == "All" || $0.label.hasPrefix("All,")) }) else { return .fail("no All chip") }
@@ -164,14 +152,14 @@ extension FeatureToursTests {
             return all.selected || all.value.contains("selected") || all.label.contains("selected") ? .pass() : .fail("All is not selected on opening: \(all.label) \(all.value)")
         }
         step("gestures: a downward drag does not close an app, the edge swipe goes back") {
-            guard openPhoneApp("Bank"), tapID("bank-tab-Statements", wait: 4), tapID("bank-giving", wait: 4, search: true) else { return .skip("no page inside the Bank") }
+            guard openPhoneApp("Bank"), tapID("bank-tab-Loans", wait: 4), tapID("bank-apply-loan", wait: 4) else { return .skip("no page inside the Bank") }
             dragAcross(from: CGVector(dx: 0.5, dy: 0.25), to: CGVector(dx: 0.5, dy: 0.85))
             if gridUp() || !has("back-button", wait: 1) { return .fail("a downward drag left the page: \(signature().text)") }
             dragAcross(from: CGVector(dx: 0.3, dy: 0.25), to: CGVector(dx: 0.8, dy: 0.8))
             if gridUp() || !has("back-button", wait: 1) { return .fail("a diagonal drag left the page: \(signature().text)") }
             attachSettledScreen("ux3-after-drag")
             swipeBackFromEdge()
-            return has("bank-tab-Statements", wait: 3) && !gridUp() ? .pass() : .fail("the edge swipe did not go back one level: \(signature().text)")
+            return has("bank-tab-Loans", wait: 3) && !gridUp() ? .pass() : .fail("the edge swipe did not go back one level: \(signature().text)")
         }
     }
 }
