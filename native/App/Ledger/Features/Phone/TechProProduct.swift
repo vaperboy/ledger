@@ -310,7 +310,7 @@ struct TechProProduct: View {
             }, trailing: {
                 HStack(spacing: MB.Space.s) {
                     if !r.priceText.isEmpty { Text(r.priceText).mbText(.rowFigure, color: r.deal > 0 ? MB.loss : nil).lineLimit(1).minimumScaleFactor(0.7) }
-                    if r.rating > 0 && r.reviews > 0 { MBRingGauge(value: r.rating / 5, label: "Rating", tone: .brass, size: .s28) }
+                    if r.rating > 0 && r.reviews > 0 { Text(Words.level(r.rating, scale: .quality, of: 5)).mbText(.caption, color: MB.inkSoft) }
                 }
             })
             .background {
