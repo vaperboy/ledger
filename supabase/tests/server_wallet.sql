@@ -287,6 +287,9 @@ begin
   perform pg_temp.as_user(c);
   before := pg_temp.gold(c);
   r := public.import_local_store('device-0001', store);
+  if (r ->> 'imported')::boolean or r ->> 'reason' <> 'closed' or pg_temp.gold(c) <> before then raise exception 'closed import ran: %', r - 'state'; end if;
+  update private.store_flags set enabled = true where key = 'import_open';
+  r := public.import_local_store('device-0001', store);
   if not (r ->> 'imported')::boolean or (r ->> 'gold')::int <> 2000 or (r ->> 'items')::int <> 1 then raise exception 'import caps wrong: %', r - 'state'; end if;
   if pg_temp.gold(c) <> before + 2000 or (select count from public.gold_box_stock where user_id = c and kind = 'grand') <> 20 then raise exception 'import credit wrong'; end if;
   if (select pity from public.gold_wallets where user_id = c) <> 9 or (select level_gold_paid from public.gold_wallets where user_id = c) <> 60 then raise exception 'import state wrong'; end if;

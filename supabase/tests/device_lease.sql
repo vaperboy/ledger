@@ -1,3 +1,4 @@
+\ir fixtures/saves.sql
 create function pg_temp.as_user(u uuid) returns void language sql as $$
   select set_config('request.jwt.claim.sub', coalesce(u::text, ''), true), set_config('request.jwt.claim.role', 'authenticated', true);
 $$;
@@ -58,15 +59,15 @@ do $$
 declare a uuid := pg_temp.id('a'); r jsonb;
 begin
   perform pg_temp.as_user(a);
-  r := public.save_game(0, 'x', null);
+  r := public.save_game(0, pg_temp.pack(1, 'x'), null);
   if (r ->> 'rev')::bigint <> 1 then raise exception 'create: %', r; end if;
-  perform pg_temp.expect_error('select public.save_game(0, ''y'', 0)', 'save_conflict');
-  r := public.save_game(0, 'y', 1);
+  perform pg_temp.expect_error(format('select public.save_game(0, %L, 0)', pg_temp.pack(2, 'y')), 'save_conflict');
+  r := public.save_game(0, pg_temp.pack(2, 'y'), 1);
   if (r ->> 'rev')::bigint <> 2 then raise exception 'update: %', r; end if;
-  r := public.save_game(0, 'z', 0, true);
+  r := public.save_game(0, pg_temp.pack(3, 'z'), 0, true);
   if (r ->> 'rev')::bigint <> 3 then raise exception 'force: %', r; end if;
   if public.save_rev(0) <> 3 then raise exception 'save_rev'; end if;
-  if (select payload from public.save_blobs where user_id = a and slot = 0) <> 'z' then raise exception 'payload'; end if;
+  if (select payload from public.save_blobs where user_id = a and slot = 0) <> pg_temp.pack(3, 'z') then raise exception 'payload'; end if;
 end $$;
 
 do $$
