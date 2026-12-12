@@ -56,12 +56,12 @@ struct EquipmentSummary {
         let owned: [EquipmentMarket.Owned] = e.ownedEquipment(companyID: co.id)
         let cur: Currency = e.currency(for: co)
         let short: [EquipmentMarket.Need] = needs.filter { (n: EquipmentMarket.Need) -> Bool in
-            guard n.ofTrade, n.need > 0, n.have + n.leased < n.need else { return false }
+            guard n.ofTrade, n.need > 0, n.have < n.need else { return false }
             return n.isVehicle ? rel.vehicles : n.isSoftware ? rel.software : rel.machines
         }
         func isMachine(_ o: EquipmentMarket.Owned) -> Bool { o.kind != "veh" && o.kind != "soft" }
         func price(_ x: EquipmentMarket.Need) -> String {
-            x.subscription ? "from " + cur.short(x.fromPrice / max(1, x.lifeYears) / 12) + "/mo" : "from " + cur.short(x.fromPrice)
+            "from " + cur.short(x.newPrice)
         }
         func plan(_ o: EquipmentMarket.Owned) -> Plan {
             var sub: String = ""
@@ -105,8 +105,8 @@ struct EquipmentSummary {
             }
         }
         let softwareNeeds: [EquipmentMarket.Need] = needs.filter { (n: EquipmentMarket.Need) -> Bool in
-            guard n.isSoftware, n.ofTrade || n.have + n.leased > 0 else { return false }
-            return !(n.need > 0 && n.have + n.leased < n.need)
+            guard n.isSoftware, n.ofTrade || n.have > 0 else { return false }
+            return !(n.need > 0 && n.have < n.need)
         }
         let softwarePlans: [Plan] = softwareNeeds.map { (x: EquipmentMarket.Need) -> Plan in
             if let o = owned.first(where: { $0.equipmentID == x.equipmentID }) { return plan(o) }
@@ -121,8 +121,8 @@ struct EquipmentSummary {
             relevant: rel.machines || rel.vehicles || rel.software, machines: rel.machines, vehicles: rel.vehicles, software: rel.software,
             attention: short.count + worn + owned.filter { $0.outdated }.count,
             missing: short.map { (x: EquipmentMarket.Need) -> Missing in
-                let none: Bool = x.have + x.leased < 1
-                let state: String = none ? (x.required ? "Blocks trading" : "Missing") : "\(Int(saturating: (x.have + x.leased).rounded())) of \(Int(x.need))"
+                let none: Bool = x.have < 1
+                let state: String = none ? (x.required ? "Blocks trading" : "Missing") : "\(Int(saturating: (x.have).rounded())) of \(Int(x.need))"
                 return Missing(id: x.id, equipmentID: x.equipmentID, name: x.name, detail: state, price: price(x))
             },
             machineItems: machineItems,
