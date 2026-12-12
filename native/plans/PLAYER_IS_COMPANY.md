@@ -477,7 +477,7 @@ Customization
 - The biggest owner runs the company day to day. The board can vote to hire a manager instead.
 - Votes are needed for: selling the company, big spending, loans, hiring or firing the runner or manager.
 - A vote passes with more than half of all shares (at least 51 percent of voting rights).
-- Profit is paid to owners every week by share. Losses are covered by company cash only.
+- Profit is paid to owners every real day by share, by the server at one time for everyone. Losses are covered by company cash only.
 - Owners selling shares offer them to co-owners first, then the Marketplace.
 - Board meetings: an owner with at least 25 percent can call one, with 6, 12, 24 or 48 hours notice. Invite by push notification outside the app and in-app notification.
 - Owners can vote in advance. Owners who neither attend nor vote in advance do not vote, and a decision still needs 51 percent of all voting rights.
