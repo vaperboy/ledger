@@ -198,7 +198,7 @@ public enum ProfessionalServices {
 
     static func seed(_ s: inout GameState, _ i: Int, _ bd: Trade, _ ts: TradeSpec) {
         s.companies[i].set(seedKey, 1)
-        guard s.companies[i].value("items27").isNull else { return }
+        guard s.companies[i].value("items27").isNull || SalesItems.isStarterPlaceholder(s.companies[i]) else { return }
         let start = ts.items.filter { $0.start }
         let total = start.reduce(0.0) { $0 + $1.share }
         let mean = start.reduce(0.0) { $0 + $1.share / total * $1.rate }

@@ -15,6 +15,11 @@ extension SalesItems {
         co.set(pickKey, .object(["only": .bool(true), "keep": .array([]), "hide": .array([])]))
     }
 
+    static func isStarterPlaceholder(_ co: Company) -> Bool {
+        let ids = co.value(key).array.map { $0["id"].string }
+        return !ids.isEmpty && ids.allSatisfy { $0.count > 1 && $0.hasPrefix("d") && $0.dropFirst().allSatisfy(\.isNumber) }
+    }
+
     public static func offerEverything(_ s: inout GameState, companyIndex i: Int, _ bd: Trade) {
         guard s.companies[i].value(pickKey)["only"].bool else { return }
         s.companies[i].set(pickKey, .object(["only": .bool(false), "keep": .array([]), "hide": .array([])]))

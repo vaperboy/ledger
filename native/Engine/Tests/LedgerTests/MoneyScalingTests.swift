@@ -60,6 +60,7 @@ final class MoneyLiteralLintTests: XCTestCase {
         "Country.swift": ["56000": "ReferenceEconomy: the reference economy's own numbers", "2500": "ReferenceEconomy", "330000": "ReferenceEconomy"],
         "Currency.swift": ["1000": "rounding steps of nicePrice", "5000": "rounding steps", "10000": "rounding steps", "50000": "rounding steps", "100000": "rounding steps", "0142": "unicode escape of a currency sign, not money"],
         "ComputerLandlords.swift": ["2166136261": "FNV-1a offset basis for a stable id prefix, not money", "16777619": "FNV-1a prime, not money"],
+        "UsedVehicleSupply.swift": ["1000": "modulus of a stable draw, not money", "14_000": "kilometres a year, not money", "9_000": "kilometres of spread, not money"],
         "Wages.swift": ["80000": "wage elasticity against the role table's reference wage"],
         "TradeCatalog.swift": ["3400": "calibration of a trade at the reference economy"],
         "TradeTuning.swift": ["250000": "documentation example", "150000000": "documentation example"],

@@ -120,7 +120,7 @@ public enum RetailItems {
         guard !list.isEmpty else { return 0 }
         let (k, nm) = scale(list, bd)
         s.companies[i].set(marker, .object(["k": .number(k), "nm": .number(nm)]))
-        if co.value("items27").isNull {
+        if co.value("items27").isNull || SalesItems.isStarterPlaceholder(co) {
             let total = list.reduce(0.0) { $0 + $1.share }
             let items = list.map { d in
                 SalesItems.Item(id: "w2_\(d.id)", name: d.name, isService: d.isService, unitShare: d.share / total, ratio: d.price / nm,
@@ -251,12 +251,11 @@ public enum RetailItems {
 
     public static func cogsFactor(_ s: GameState, companyID: Int, data: GameData) -> Double {
         guard let co = s.company(companyID), !co.value(marker).isNull, let bd = data.catalog[co.type] else { return 1 }
-        let rows = SalesItems.rows(s, companyID: companyID, data: data)
         var cost = 0.0, rev = 0.0
-        for r in ItemModels.records(co) {
-            guard let row = rows.first(where: { $0.id == r.id }) else { continue }
-            cost += row.weeklyUnits * (r.cost + r.prep)
-            rev += row.weeklyRevenue
+        for sale in SalesItems.modelledMix(co, bd, World(state: s, data: data)) {
+            guard let r = ItemModels.record(co, itemID: sale.itemID) else { continue }
+            cost += sale.units * (r.cost + r.prep)
+            rev += sale.revenue
         }
         guard rev > 0, bd.costOfSales > 0, cost > 0 else { return 1 }
         return cost / (rev * bd.costOfSales)

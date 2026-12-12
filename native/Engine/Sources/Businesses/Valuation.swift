@@ -123,7 +123,7 @@ public enum Valuation {
         let buildAssets = s.holdings.held(by: s.playerOwner).filter { isBuildAsset($0) }
         let stockInLots = buildAssets.filter { $0.ref.kind == .stockLot }.reduce(0) { $0 + ($1.detail[BuildingDetail.value]?.double ?? 0) }
         let stockInCompanies = s.companies.filter { $0.status.isLive }.reduce(0) { $0 + $1.inventory * $1.ownership / 100 }
-        companies += buildAssets.filter { $0.ref.kind != .stockLot }.reduce(0) { $0 + ($1.detail[BuildingDetail.value]?.double ?? 0) } + max(0, stockInLots - stockInCompanies)
+        companies += buildAssets.filter { $0.ref.kind != .stockLot }.reduce(0) { $0 + ($1.detail[BuildingDetail.value]?.double ?? 0) } + stockInLots - stockInCompanies
         let lux = (s.rest[StateKey.luxury]?.array ?? []).filter { $0["co"].isNull || $0["co"].double == 0 }.reduce(0) { $0 + $1["val"].double }
         let debt = s.loans.reduce(0) { $0 + $1.balance }
         let given: Double = forGoals ? startGrant(s) : 0
