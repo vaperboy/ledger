@@ -214,7 +214,7 @@ struct HomeCompanyRow: View, Equatable {
             store.push(.company(summary.id))
         } label: {
             HStack(spacing: MB.Space.m) {
-                MBCrestWell(art: summary.crest, size: .s44, label: summary.name)
+                MBBusinessCrest(art: summary.crest, mark: summary.mark, size: .s44, label: summary.name)
                     .mbBreathe(enabled: summary.isOpen)
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
                     Text(summary.name).mbText(.name, color: MB.ink).lineLimit(2)

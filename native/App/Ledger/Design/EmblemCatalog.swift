@@ -67,14 +67,14 @@ enum EmblemCatalog {
         }
     }
 
-    private struct Family {
+    struct Family {
         var top: UInt32, bottom: UInt32, ink: UInt32
         var motif: EmblemMotif
     }
 
     private static let tradeFile: JSONValue = AppContent.load("trade_icons", "trade_icons")
 
-    private static let families: [String: Family] = {
+    static let families: [String: Family] = {
         var out: [String: Family] = [:]
         for (k, v) in tradeFile["families"].object {
             out[k] = Family(top: ContentFile.color(v["top"]), bottom: ContentFile.color(v["bottom"]), ink: ContentFile.color(v["ink"]), motif: EmblemMotif(named: v["motif"].string))
@@ -82,7 +82,7 @@ enum EmblemCatalog {
         return out
     }()
 
-    private static let trades: [String: (String, String?, String)] = {
+    static let trades: [String: (String, String?, String)] = {
         var out: [String: (String, String?, String)] = [:]
         for e in tradeFile["trades"].array {
             out[e["id"].string] = (e["symbol"].string, e["badge"].isNull ? nil : e["badge"].string, e["family"].string)
