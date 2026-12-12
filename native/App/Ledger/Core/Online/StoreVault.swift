@@ -15,6 +15,7 @@ actor GoldVault {
         var lastTick: Double
         var cashAuctions: Bool?
         var deliveries: DeliveryLedger?
+        var starterBought: Bool?
     }
 
     private let defaults: UserDefaults
@@ -28,6 +29,7 @@ actor GoldVault {
     private var book = AuctionBook(me: GoldVault.meID)
     private var lastTick: Double = 0
     private var deliveries = DeliveryLedger()
+    private var starterBought = false
     private let names: [String: String] = [GoldVault.meID: "You"]
 
     init(suiteName: String? = nil, key: String = "ledger.store.mock.v1") {
@@ -37,6 +39,7 @@ actor GoldVault {
             wallet = s.wallet; boxes = BoxKind.currentStock(s.boxes); pity = s.pity; firstPurchaseDone = s.firstPurchaseDone
             cabinet = s.cabinet; opened = s.opened
             deliveries = s.deliveries ?? DeliveryLedger()
+            starterBought = s.starterBought ?? false
             if s.cashAuctions == true {
                 book = s.book; lastTick = s.lastTick
             } else {
@@ -46,7 +49,7 @@ actor GoldVault {
     }
 
     func state() -> StoreState {
-        StoreState(wallet: wallet, boxes: boxes, pity: pity, firstPurchaseDone: firstPurchaseDone, cabinet: cabinet, boxesOpened: opened)
+        StoreState(wallet: wallet, boxes: boxes, pity: pity, firstPurchaseDone: firstPurchaseDone, cabinet: cabinet, boxesOpened: opened, starterBought: starterBought)
     }
 
     func wipeAfterImport() {
@@ -55,11 +58,12 @@ actor GoldVault {
         pity = BoxPity()
         cabinet = Cabinet()
         opened = 0
+        starterBought = false
         save()
     }
 
     private func save() {
-        let s = Saved(wallet: wallet, boxes: boxes, pity: pity, firstPurchaseDone: firstPurchaseDone, cabinet: cabinet, opened: opened, book: book, lastTick: lastTick, cashAuctions: true, deliveries: deliveries)
+        let s = Saved(wallet: wallet, boxes: boxes, pity: pity, firstPurchaseDone: firstPurchaseDone, cabinet: cabinet, opened: opened, book: book, lastTick: lastTick, cashAuctions: true, deliveries: deliveries, starterBought: starterBought)
         if let data = try? JSONEncoder().encode(s) { defaults.set(data, forKey: key) }
     }
 
@@ -107,6 +111,32 @@ actor GoldVault {
         guard let c = GoldCosmetics.cosmetic(id), let price = StoreRotation.price(c) else { throw StoreError.unknownItem }
         guard !owned.contains(id) else { throw StoreError.alreadyOwned }
         guard wallet.spend(price) else { throw StoreError.notEnoughGold(missing: price - wallet.available) }
+        save()
+        return state()
+    }
+
+    func buyOffer(_ offer: StoreOffer, owned: Set<String>, paidBoxesAllowed: Bool) throws -> StoreState {
+        let day: Int = SeasonCatalog.today()
+        switch offer {
+        case .deal(let id, _):
+            guard let price = GoldDeals.dealPrice(id: id, day: day) else { throw StoreError.unknownItem }
+            guard !owned.contains(id) else { throw StoreError.alreadyOwned }
+            guard wallet.spend(price) else { throw StoreError.notEnoughGold(missing: price - wallet.available) }
+        case .limited(let id, _):
+            guard let price = GoldDeals.limitedPrice(id: id) else { throw StoreError.unknownItem }
+            guard !owned.contains(id) else { throw StoreError.alreadyOwned }
+            guard wallet.spend(price) else { throw StoreError.notEnoughGold(missing: price - wallet.available) }
+        case .itemSet(let kind):
+            guard let set = GoldDeals.itemBundle(kind, day: day, owned: owned) else { throw StoreError.alreadyOwned }
+            guard wallet.spend(set.price) else { throw StoreError.notEnoughGold(missing: set.price - wallet.available) }
+        case .starter:
+            guard paidBoxesAllowed else { throw StoreError.paidBoxesUnavailable }
+            guard !starterBought else { throw StoreError.alreadyBought }
+            let pack: StarterPack = GoldDeals.starter
+            guard wallet.spend(pack.price) else { throw StoreError.notEnoughGold(missing: pack.price - wallet.available) }
+            for b in pack.boxes { boxes[b.kind.rawValue, default: 0] += b.count }
+            starterBought = true
+        }
         save()
         return state()
     }

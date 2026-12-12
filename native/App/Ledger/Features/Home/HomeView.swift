@@ -29,6 +29,7 @@ struct HomeScreen: View {
                 if summary.isReady {
                     HomeActionRow(goals: summary.goalsTile)
                     if let debt = summary.debt { HomeDebtCard(summary: debt) }
+                    HomeOfferCard()
                     HomeProfitCard(summary: summary.profit, range: $range)
                     HomeCompaniesSection(rows: Array(summary.companies.prefix(HomeSummary.maxCompanies)), total: summary.companies.count,
                                          canStart: summary.canStartCompany, flashes: flashes, showAll: { showAll = true })

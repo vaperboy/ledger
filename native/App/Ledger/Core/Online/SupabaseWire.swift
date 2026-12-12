@@ -213,6 +213,7 @@ enum SupabaseWire {
         case "daily_limit": return .rejected("That is all for today. Come back tomorrow.")
         case "offer_limit": return .rejected(amount == "week" ? "You have bought this offer as often as it sells this week." : "You have bought this offer as often as it sells today.")
         case "already_owned": return .rejected("You already have this.")
+        case "already_bought": return .rejected("You have already bought this.")
         case "already_claimed": return .rejected(StoreWireText.alreadyClaimed)
         case "no_reward": return .rejected(StoreWireText.noReward)
         case "unknown_item", "unknown_product": return .rejected("That is not in the store.")

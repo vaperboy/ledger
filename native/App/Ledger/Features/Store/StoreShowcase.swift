@@ -30,7 +30,7 @@ struct PackTile: View {
         let gold: Int = GoldStore.totalGold(pack, firstPurchase: first)
         let item: PurchaseItem = .goldPack(pack.id)
         let price: String = purchases.price(item) ?? (purchases.catalogLoaded ? "Unavailable" : "...")
-        StoreCard(size: wide ? .wide : .half, name: pack.name, fact: "+" + gold.formatted() + " gold", tag: tag,
+        StoreCard(size: wide ? .wide : .half, name: pack.name, fact: fact(gold), tag: tag,
                   rarity: best ? .legendary : (popular ? .epic : nil), price: StorePricePill(text: price),
                   action: { MBHaptics.play(.tick); purchases.request(item, leaving: popupClose) }) {
             GoldPackPicture(pack: pack, size: 80)
@@ -41,7 +41,13 @@ struct PackTile: View {
 
     private var tag: String? {
         if best { return "Best value" }
-        if popular { return "Popular" }
+        if popular { return "Most popular" }
         return first ? "Bonus" : nil
+    }
+
+    private func fact(_ gold: Int) -> String {
+        if first { return gold.formatted() + " gold, " + GoldStore.firstPurchaseBonus(pack).formatted() + " of it bonus" }
+        let extra: Int = GoldStore.extraPercent(pack)
+        return gold.formatted() + " gold" + (extra > 0 ? ", " + extra.formatted() + "% more gold for the money" : "")
     }
 }

@@ -135,12 +135,6 @@ final class DeviceCheckTour: LoopTourCase {
         guard press("tab-Store") else { return }
         settle()
         scrollShot("50-store")
-        for part in ["boxes", "gold", "cosmetics", "plans"] {
-            if press("store-part-\(part)", wait: 3) {
-                pause(0.8)
-                scrollShot("51-store-\(part)")
-            }
-        }
     }
 
     private func phonePages() {

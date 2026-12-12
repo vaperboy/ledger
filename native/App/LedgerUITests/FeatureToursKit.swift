@@ -214,6 +214,7 @@ class FeatureTourCase: XCTestCase {
         if name.contains("testT25_") { return ["-ui-tour-build", "-ui-tour-build-funds"] }
         if name.contains("testT26_") { return ["-ui-tour-build-funds"] }
         if name.contains("testT32_") { return ["-ui-tour-grace"] }
+        if name.contains("testT41_") { return ["-showcase-gold"] }
         return Self.decisionTours.contains { name.contains($0) } ? ["-ui-tour-decisions"] : []
     }
 

@@ -1,0 +1,65 @@
+import XCTest
+
+extension FeatureToursTests {
+
+    private func openStoreTop() -> Bool {
+        guard goTab("Store") else { return false }
+        return find(wait: 8, { (h: Hit) -> Bool in h.id == "store-banner" || h.id == "store-season" || h.id == "store-deals" || h.id == "store-open-all" }) != nil
+    }
+
+    func testT41_StoreFront() {
+        step("store front: the top shows the banner and Daily deals sit below it") {
+            guard openStoreTop() else { return .fail("the Store front page shows nothing: \(signature().text)") }
+            guard has("store-banner", wait: 3) else { return .fail("no deal banner on top: \(signature().text)") }
+            snap("store-front-top")
+            return health("store front top")
+        }
+        step("store front: scrolling shows season picks, daily deals and bundles") {
+            guard openStoreTop() else { return .skip("Store not reachable") }
+            dragPage(-420)
+            snap("store-front-scrolled-1")
+            dragPage(-420)
+            snap("store-front-scrolled-2")
+            guard find(wait: 2, { (h: Hit) -> Bool in h.id == "store-deals" || h.id.hasPrefix("store-deal-") || h.id.hasPrefix("store-season-") }) != nil else { return .fail("no deals or season picks while scrolling: \(signature().text)") }
+            return health("store front scrolled", title: false)
+        }
+        step("store front: a daily deal asks before it buys and shows its real price") {
+            guard openStoreTop() else { return .skip("Store not reachable") }
+            guard tapWhere(wait: 3, search: true, { (h: Hit) -> Bool in h.id.hasPrefix("store-deal-") && h.type == .button }) else { return .skip("no deal card besides the banner") }
+            guard popupUp(3) else { return .fail("the deal asked nothing") }
+            snap("store-deal-confirm")
+            closePopup(prefer: ["confirm-cancel"])
+            _ = waitPopupGone(3)
+            return .pass()
+        }
+        step("store front: a bundle asks before it buys") {
+            guard openStoreTop() else { return .skip("Store not reachable") }
+            guard tapWhere(wait: 3, search: true, { (h: Hit) -> Bool in (h.id.hasPrefix("store-set-") || h.id == "store-starter") && h.type == .button }) else { return .skip("no bundle on the front page") }
+            guard popupUp(3) else { return .fail("the bundle asked nothing") }
+            snap("store-bundle-confirm")
+            closePopup(prefer: ["confirm-cancel"])
+            _ = waitPopupGone(3)
+            return .pass()
+        }
+        step("store front: buying the deal of the day with gold celebrates and Use now opens the wardrobe") {
+            guard openStoreTop(), tapID("store-banner-buy", wait: 3) else { return .skip("no deal of the day to buy") }
+            guard popupUp(3) else { return .fail("the purchase asked nothing") }
+            guard tapID("confirm-go", wait: 3) else { return .fail("no Buy button on the confirmation") }
+            _ = waitPopupGone(4)
+            guard find(wait: 8, { (h: Hit) -> Bool in h.id == "store-celebration" || h.id == "store-use-now" }) != nil else { return .fail("no celebration after the purchase: \(signature().text)") }
+            pause(0.5)
+            snap("store-celebration")
+            guard tapID("store-use-now", wait: 3) else { return .fail("no Use now button") }
+            pause(1)
+            snap("store-use-now-wardrobe")
+            if has("store-celebration") { return .fail("the celebration is still up after Use now") }
+            return has(Self.backID, wait: 3) ? .pass() : .fail("Use now did not open a screen with Back: \(signature().text)")
+        }
+        step("store front: Home shows one small offer card for today's deal") {
+            guard goTab("Home") else { return .skip("no Home tab") }
+            guard has("home-offer-card", wait: 5) else { return .skip("no deal left to offer on Home") }
+            snap("home-offer-card")
+            return health("home offer", title: false)
+        }
+    }
+}

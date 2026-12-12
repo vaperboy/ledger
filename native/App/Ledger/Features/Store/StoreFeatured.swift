@@ -129,11 +129,12 @@ private struct PassTrack: View {
 struct StoreBundlesSection: View {
     var bundles: [BundleSummary]
     var ask: (GoldGood) -> Void
+    var showsHeader = true
 
     var body: some View {
         if !bundles.isEmpty {
             VStack(alignment: .leading, spacing: MB.Space.s) {
-                StoreSectionHeader(title: "Bundles")
+                if showsHeader { StoreSectionHeader(title: "Bundles") }
                 if let lead = bundles.first(where: { $0.wide }) { card(lead) }
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: MB.Space.gutter), GridItem(.flexible())], spacing: MB.Space.gutter) {
                     ForEach(bundles.filter { !$0.wide }) { (b: BundleSummary) in card(b) }
@@ -167,93 +168,6 @@ private struct BundleStack: View {
             Text("\u{00D7}\(count)").mbText(.cardFigure).offset(x: 24, y: 6)
         }
         .frame(width: 80, height: 80)
-    }
-}
-
-struct StoreShelfSection: View {
-    var picks: [ShelfPick]
-    var owned: Set<String>
-    var preview: (GoldCosmetic) -> Void
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: MB.Space.s) {
-            StoreSectionHeader(title: "Today's shelf", ends: StoreTimer.nextServerDay)
-            if picks.isEmpty {
-                Text("The shelf opens once the Store is online.").mbText(.caption, color: MB.inkSoft)
-            } else {
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: MB.Space.gutter), count: 3), spacing: MB.Space.gutter) {
-                    ForEach(Array(picks.enumerated()), id: \.offset) { (i: Int, p: ShelfPick) in
-                        FlipSlot(key: p.id + (owned.contains(p.id) ? ".owned" : ""), face: ShelfFace(pick: p, owned: owned.contains(p.id)), delay: Double(i) * 0.08) { (f: ShelfFace) in
-                            ShelfTile(pick: f.pick, owned: f.owned) { preview(f.pick.item) }
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-struct ShelfFace {
-    var pick: ShelfPick
-    var owned: Bool
-}
-
-struct FlipSlot<Face, Content: View>: View {
-    var key: String
-    var face: Face
-    var delay: Double
-    @ViewBuilder var content: (Face) -> Content
-    @Environment(\.mbMotion) private var motion
-    @State private var shown: Face?
-    @State private var shownKey: String?
-    @State private var incoming: Face?
-    @State private var angle = 0.0
-
-    var body: some View {
-        let current: Face = shown ?? face
-        Group {
-            if let incoming {
-                FlipFaces(angle: angle, front: content(incoming), back: content(current))
-            } else {
-                content(current).id(shownKey ?? key).transition(.opacity)
-            }
-        }
-        .onAppear { shown = face; shownKey = key }
-        .onChange(of: key) { _, new in turn(to: face, key: new) }
-    }
-
-    private func turn(to next: Face, key new: String) {
-        if motion.reduceMotion {
-            withAnimation(MBMotion.timed(.easeOut, 0.15)) { shown = next; shownKey = new }
-            return
-        }
-        incoming = next
-        angle = 0
-        withAnimation(MBMotion.timed(.easeInOut, 0.45).delay(delay)) {
-            angle = 180
-        } completion: {
-            shown = next
-            shownKey = new
-            var t = Transaction()
-            t.disablesAnimations = true
-            withTransaction(t) { incoming = nil; angle = 0 }
-        }
-    }
-}
-
-struct ShelfTile: View {
-    var pick: ShelfPick
-    var owned: Bool
-    var open: () -> Void
-
-    var body: some View {
-        let c: GoldCosmetic = pick.item
-        StoreCard(name: c.item.title, rarity: MBRarity(c.rarity), art: .cover(aspect: 0.86), flat: true, price: StorePricePill(gold: pick.price), owned: owned,
-                  action: { MBHaptics.play(.tick); open() }) {
-            CosmeticScene(reward: c.item, rarity: MBRarity(c.rarity))
-        }
-        .accessibilityHint("Opens a full-screen preview")
-        .accessibilityIdentifier("shelf-" + c.id)
     }
 }
 
