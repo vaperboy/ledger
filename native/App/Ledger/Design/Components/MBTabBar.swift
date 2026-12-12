@@ -5,6 +5,19 @@ enum MBTabBarMetrics {
     static let height: CGFloat = barHeight + MBOrb.raise + 8
 }
 
+private struct TabBadgeAnchorKey: PreferenceKey {
+    static let defaultValue: [AppTab: TabBadgeAnchor] = [:]
+
+    static func reduce(value: inout [AppTab: TabBadgeAnchor], nextValue: () -> [AppTab: TabBadgeAnchor]) {
+        value.merge(nextValue()) { (_: TabBadgeAnchor, new: TabBadgeAnchor) -> TabBadgeAnchor in new }
+    }
+}
+
+private struct TabBadgeAnchor {
+    var bounds: Anchor<CGRect>
+    var count: Int
+}
+
 struct MBTabBar<Center: View>: View {
     let left: [AppTab]
     let right: [AppTab]
@@ -43,6 +56,19 @@ struct MBTabBar<Center: View>: View {
         .overlay(alignment: .top) {
             center.offset(y: -MBOrb.raise)
         }
+        .overlayPreferenceValue(TabBadgeAnchorKey.self) { (anchors: [AppTab: TabBadgeAnchor]) in
+            GeometryReader { (proxy: GeometryProxy) in
+                ForEach(anchors.keys.sorted { (a: AppTab, b: AppTab) -> Bool in a.rawValue < b.rawValue }) { (tab: AppTab) in
+                    if let anchor = anchors[tab] {
+                        let icon: CGRect = proxy[anchor.bounds]
+                        cornerBadge(anchor.count)
+                            .offset(x: icon.maxX - 6, y: icon.minY - 15)
+                    }
+                }
+            }
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+        }
         .coachAnchor(.tabBar)
         .padding(.top, MBOrb.raise)
         .padding(.horizontal, 16)
@@ -74,12 +100,8 @@ struct MBTabBar<Center: View>: View {
                     .symbolEffect(.bounce, value: motion.reduceMotion ? 0 : count)
                     .symbolEffect(.bounce, value: motion.reduceMotion || tab != .custom ? 0 : MBRewardFlight.shared.storeLandings)
                     .frame(width: 22, height: 22)
-                    .overlay(alignment: .topTrailing) {
-                        if count > 0 && type.isAccessibilitySize {
-                            Circle().fill(MB.badge).frame(width: 10, height: 10).mbCornerPin(1)
-                        } else if count > 0 {
-                            MBBadge(count: count).mbCornerPin(1)
-                        }
+                    .anchorPreference(key: TabBadgeAnchorKey.self, value: .bounds) { (bounds: Anchor<CGRect>) -> [AppTab: TabBadgeAnchor] in
+                        count > 0 ? [tab: TabBadgeAnchor(bounds: bounds, count: count)] : [:]
                     }
                 if !type.isAccessibilitySize {
                     Text(tab.title)
@@ -107,6 +129,14 @@ struct MBTabBar<Center: View>: View {
         .accessibilityHint(isLocked ? "Locked." : "")
         .accessibilityIdentifier("tab-\(tab.title)")
         .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
+    }
+
+    @ViewBuilder private func cornerBadge(_ count: Int) -> some View {
+        if type.isAccessibilitySize {
+            Circle().fill(MB.badge).frame(width: 10, height: 10).offset(y: 5)
+        } else {
+            MBBadge(count: count)
+        }
     }
 
     private func tap(_ tab: AppTab, selected: Bool, isLocked: Bool) {

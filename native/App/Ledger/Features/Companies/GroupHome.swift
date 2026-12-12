@@ -159,18 +159,12 @@ struct GroupOverviewTab: View {
 }
 
 struct GroupPeopleSummary: ScreenSummary {
-    enum Open: Equatable, Sendable {
-        case none
-        case manager(Int)
-    }
-
     struct Line: Equatable, Sendable, Identifiable {
         var id: String
         var name: String
         var title: String
         var wage: String?
         var face: String?
-        var open: Open
     }
 
     struct Block: Equatable, Sendable, Identifiable {
@@ -208,7 +202,7 @@ struct GroupPeopleSummary: ScreenSummary {
             }
         }
         func memberLine(_ m: TeamOverview.Member) -> Line {
-            Line(id: "group-staff-\(m.id)", name: m.name, title: m.role, wage: m.monthlyWage > 0 ? short(m.monthlyWage) : nil, face: face(m.personID), open: .none)
+            Line(id: "group-staff-\(m.id)", name: m.name, title: m.role, wage: m.monthlyWage > 0 ? short(m.monthlyWage) : nil, face: face(m.personID))
         }
         let staff: Int = ov.companies.reduce(0) { (a: Int, l: TeamOverview.CompanyLine) -> Int in a + l.staff }
         let managers: Int = ov.companies.filter { (l: TeamOverview.CompanyLine) -> Bool in l.managerTitle != nil }.count
@@ -230,8 +224,7 @@ struct GroupPeopleSummary: ScreenSummary {
                 var parts: [String] = [l.name, l.managerTitle ?? (l.staff == 0 ? "You run it alone" : "You run it")]
                 if let n = issues[l.id], n > 0 { parts.append("\(n) passed up to you") } else if l.managerTitle != nil, let a = authority(l) { parts.append(a) }
                 lines.append(Line(id: "group-who-\(l.id)", name: l.managerTitle == nil ? ProfileLocal.shared.shown(e.state.player.name) : l.managedBy,
-                                  title: parts.joined(separator: " \u{00B7} "), wage: l.staff > 0 ? "\(l.staff) staff" : nil, face: face(managerID) ?? boss,
-                                  open: managerID.map { (m: Int) -> Open in .manager(l.id) } ?? .none))
+                                  title: parts.joined(separator: " \u{00B7} "), wage: l.staff > 0 ? "\(l.staff) staff" : nil, face: face(managerID) ?? boss))
             }
             let blockStaff: Int = companies.reduce(0) { (a: Int, l: TeamOverview.CompanyLine) -> Int in a + l.staff }
             let blockWages: Double = companies.reduce(0) { (a: Double, l: TeamOverview.CompanyLine) -> Double in a + l.monthlyWages }
@@ -246,18 +239,7 @@ struct GroupPeopleSummary: ScreenSummary {
 struct GroupPeopleTab: View {
     @Environment(GameStore.self) var store
     var engine: GameEngine
-    @State private var sheet: StaffSheet?
-    @State private var candidates: [String: [Int]] = [:]
     @State private var spread: Set<String> = []
-
-    enum StaffSheet: Identifiable, Hashable {
-        case manager(Int)
-        var id: String {
-            switch self {
-            case .manager(let c): return "m\(c)"
-            }
-        }
-    }
 
     var body: some View {
         let list: [GroupEntity] = GroupEntities.cached(store) ?? GroupEntities.build(engine)
@@ -281,19 +263,6 @@ struct GroupPeopleTab: View {
                 }
             }
         }
-        .mbSheet(item: $sheet) { (s: StaffSheet) in
-            Group {
-                switch s {
-                case .manager(let c):
-                    ManagerSheet(companyID: c, candidates: binding(s.id))
-                }
-            }
-            .environment(store)
-        }
-    }
-
-    private func binding(_ key: String) -> Binding<[Int]> {
-        Binding(get: { candidates[key] ?? [] }, set: { candidates[key] = $0 })
     }
 
     private func block(title: String, trailing: String?, lines: [GroupPeopleSummary.Line], strip: String?) -> some View {
@@ -336,23 +305,10 @@ struct GroupPeopleTab: View {
         .accessibilityLabel("\(lines.count) people")
     }
 
-    @ViewBuilder private func line(_ l: GroupPeopleSummary.Line) -> some View {
-        let row = MBRow(title: l.name, subtitle: l.title, chevron: l.open != .none,
-                        leading: { MBPortrait(face: l.face.map { (k: String) -> MBArtKey in .face(k) }, name: l.name, mood: nil, size: .s, label: l.name, ring: .none) },
-                        trailing: { if let w = l.wage { Text(w).mbText(.rowFigure, color: MB.ink) } })
-        if l.open == .none {
-            row.accessibilityIdentifier(l.id)
-        } else {
-            Button { MBHaptics.play(.tick); perform(l.open) } label: { row }
-                .buttonStyle(MBRowButtonStyle())
-                .accessibilityIdentifier(l.id)
-        }
-    }
-
-    private func perform(_ o: GroupPeopleSummary.Open) {
-        switch o {
-        case .none: break
-        case .manager(let c): sheet = .manager(c)
-        }
+    private func line(_ l: GroupPeopleSummary.Line) -> some View {
+        MBRow(title: l.name, subtitle: l.title,
+              leading: { MBPortrait(face: l.face.map { (k: String) -> MBArtKey in .face(k) }, name: l.name, mood: nil, size: .s, label: l.name, ring: .none) },
+              trailing: { if let w = l.wage { Text(w).mbText(.rowFigure, color: MB.ink) } })
+            .accessibilityIdentifier(l.id)
     }
 }

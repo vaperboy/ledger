@@ -100,21 +100,6 @@ struct HomeProfitSummary: Equatable, Sendable {
     }
 }
 
-enum HomeRecentTarget: Equatable, Sendable {
-    case bank
-    case message(Int)
-}
-
-struct HomeRecentItem: Equatable, Sendable, Identifiable {
-    var id: String
-    var icon: MBIcon
-    var title: String
-    var subtitle: String
-    var amount: Double?
-    var target: HomeRecentTarget
-    var order: Int
-}
-
 struct HomeLocal: Equatable, Sendable {
     var holder: String
     var avatar: MBArtKey?
@@ -145,10 +130,8 @@ struct HomeSummary: Equatable, Sendable {
     var canStartCompany: Bool
     var profit: HomeProfitSummary
     var debt: HomeDebtSummary?
-    var recent: [HomeRecentItem]
 
     static let maxCompanies = 4
-    static let maxRecent = 6
 
     var isReady: Bool { !header.dateText.isEmpty }
 
@@ -159,7 +142,7 @@ struct HomeSummary: Equatable, Sendable {
         goalsTile: GoalsTileSummary(ready: 0, seasonOnly: false),
         companies: [], canStartCompany: false,
         profit: HomeProfitSummary(currency: MBSample.currency, series: [:]),
-        debt: nil, recent: [])
+        debt: nil)
 
     @MainActor
     static func make(_ e: GameEngine, cards: [MBEvent], seasonReady: Int) -> HomeSummary {
@@ -176,7 +159,7 @@ struct HomeSummary: Equatable, Sendable {
             }
         return HomeSummary(
             header: makeHeader(e, local: local), card: makeCard(e), goalsTile: makeGoalsTile(e, seasonReady: seasonReady),
-            companies: companies, canStartCompany: e.canStartCompany, profit: makeProfit(e), debt: HomeDebtSummary.make(e), recent: makeRecent(e))
+            companies: companies, canStartCompany: e.canStartCompany, profit: makeProfit(e), debt: HomeDebtSummary.make(e))
     }
 
     private static func makeHeader(_ e: GameEngine, local: HomeLocal) -> HomeHeaderSummary {
@@ -253,54 +236,6 @@ struct HomeSummary: Equatable, Sendable {
             out[range] = HomeProfitSeries(points: points, total: current, spoken: spoken)
         }
         return HomeProfitSummary(currency: currency, series: out)
-    }
-
-    private static func when(_ week: Int, now: Int, date: String) -> String {
-        if week >= now { return "This week" }
-        if week == now - 1 { return "Last week" }
-        return date
-    }
-
-    private static func moneyCategory(_ kind: CompanyMovement.Kind, amount: Double) -> String {
-        switch kind {
-        case .other: return amount > 0 ? "Income" : "Spending"
-        default: return kind.title
-        }
-    }
-
-    private static func moneyIcon(_ kind: CompanyMovement.Kind, amount: Double) -> MBIcon {
-        switch kind {
-        case .payroll: return .team
-        case .bills: return .home
-        case .tax: return .document
-        case .owner: return .person
-        case .other: return amount > 0 ? .coinIn : .coinOut
-        }
-    }
-
-    private static func makeRecent(_ e: GameEngine) -> [HomeRecentItem] {
-        let now: Int = e.state.week
-        var items: [HomeRecentItem] = []
-        for (i, t) in e.bankTransactions(.personal, limit: maxRecent).enumerated() {
-            let kind: CompanyMovement.Kind = CompanyMovement.Kind(rawValue: t.category) ?? .other
-            items.append(HomeRecentItem(
-                id: "money-" + t.id, icon: moneyIcon(kind, amount: t.amount), title: t.label,
-                subtitle: moneyCategory(kind, amount: t.amount) + " \u{00B7} " + when(t.week, now: now, date: t.dateText),
-                amount: t.amount, target: .bank, order: t.week * 100 + (t.day ?? 0) * 10 + 2 - min(i, 1)))
-        }
-        let messages: [Message] = e.state.inbox
-            .filter { (m: Message) -> Bool in m.isOwnerAddressed && !(m.status == "open" && !m.options.isEmpty) && !m.title.isEmpty }
-            .sorted { (a: Message, b: Message) -> Bool in a.id > b.id }
-        for m in messages.prefix(maxRecent) {
-            let from: String = m.from.isEmpty ? "Message" : m.from
-            items.append(HomeRecentItem(
-                id: "message-\(m.id)", icon: m.tone == "bad" ? .warning : .inbox, title: e.localized(m.title, companyID: m.companyID),
-                subtitle: from + " \u{00B7} " + when(m.week, now: now, date: GameCalendar.dateString(week: m.week)),
-                amount: nil, target: .message(m.id), order: m.week * 100 + 5))
-        }
-        return Array(items.enumerated().sorted { (a: (offset: Int, element: HomeRecentItem), b: (offset: Int, element: HomeRecentItem)) -> Bool in
-            a.element.order != b.element.order ? a.element.order > b.element.order : a.offset < b.offset
-        }.map { $0.element }.prefix(maxRecent))
     }
 
     static func kindLine(_ co: Company, _ e: GameEngine) -> String {

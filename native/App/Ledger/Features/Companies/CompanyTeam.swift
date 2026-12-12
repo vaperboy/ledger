@@ -10,8 +10,6 @@ struct CompanyTeam: View {
     @State private var hiring = false
     @State private var showPerks = false
     @State private var showLayoff = false
-    @State private var managerOpen = false
-    @State private var managerCands: [Int] = []
 
     var body: some View {
         let id = company.id
@@ -27,8 +25,9 @@ struct CompanyTeam: View {
                 } else {
                     TeamHeadline(summary: summary, currency: currency, onHire: { hiring = true })
                 }
+                if CompanyManagement.showsRoster(company) { ManagerHomeRow(companyID: id).mbCard(lift: .flat) }
                 if summary.headcount > 0 || summary.manager != nil {
-                    TeamWall(summary: summary, onManager: { managerOpen = true })
+                    TeamWall(summary: summary)
                 }
                 Button { showPerks = true } label: {
                     MBRow(title: "Perks", subtitle: "Cars and benefits for every worker", chevron: true, leading: {
@@ -64,9 +63,6 @@ struct CompanyTeam: View {
         }
         .mbSheet(item: Binding<WorkerPopupRef?>(get: { store.workerPopup }, set: { store.workerPopup = $0 }), title: { w in w.name }, detent: .full) { w in
             WorkerProfileSheet(companyID: w.companyID, employeeID: w.id)
-        }
-        .mbSheet(isPresented: $managerOpen, title: "Manager", detent: .full) {
-            ManagerSheet(companyID: id, candidates: $managerCands)
         }
     }
 }

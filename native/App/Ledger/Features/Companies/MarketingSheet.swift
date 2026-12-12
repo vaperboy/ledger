@@ -119,6 +119,13 @@ struct MarketingSheet: View {
         }
     }
 
+    private static func reachWord(_ reach: Double) -> String {
+        if reach < 0.25 { return "Small reach" }
+        if reach < 0.55 { return "Fair reach" }
+        if reach < 0.85 { return "Wide reach" }
+        return "Very wide reach"
+    }
+
     private func row(_ r: MarketingSummary.Row, _ s: MarketingSummary) -> some View {
         let on = Binding<Bool>(get: { r.value > 0 }, set: { (v: Bool) in change(r, to: v ? r.first : 0, s) })
         let level = Binding<Double>(get: { r.value }, set: { (v: Double) in
@@ -132,7 +139,7 @@ struct MarketingSheet: View {
                 MBRoundButton(icon: .info, label: "About " + r.name, size: 32) { note = MarketingNote(id: r.id, title: r.name, text: r.note) }
                 Spacer(minLength: MB.Space.xs)
                 if r.value > 0 {
-                    MBRingGauge(value: r.reach, label: "Reach", tone: .brass, size: .s44)
+                    Text(Self.reachWord(r.reach)).mbText(.caption, color: MB.inkSoft)
                 }
                 MBSwitch(isOn: on, label: r.name).disabled(r.reason != nil)
             }

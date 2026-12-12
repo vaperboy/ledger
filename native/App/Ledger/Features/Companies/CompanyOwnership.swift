@@ -80,11 +80,6 @@ struct CompanyOwnershipSection: View {
     }
 
     private func summaryCard(_ s: OwnershipSummary) -> some View {
-        let items = [
-            MBGridItem(id: "votes", span: .half, kind: .half, priority: 0),
-            MBGridItem(id: "others", span: .half, kind: .half, priority: 1),
-            MBGridItem(id: "seats", span: .half, kind: .half, priority: 2)
-        ]
         let bought = s.holders.filter { gone.contains($0.name) }.reduce(0) { $0 + $1.percent }
         let youPercent = s.youPercent + bought
         let merged = s.segments.filter { !gone.contains($0.id) }.map { seg in
@@ -99,26 +94,16 @@ struct CompanyOwnershipSection: View {
                 .animation(MBMotion.roll.delay(0.6), value: youPercent)
             OwnershipBar(segments: merged, highlight: highlight)
             Text(s.power).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
-            MBCardGrid(items: items) { (item: MBGridItem) in
-                switch item.id {
-                case "votes": tile("Your votes", s.votes)
-                case "others": tile("Other owners", s.otherOwners)
-                default: tile("Board seats", "\(s.boardSeats)")
-                }
+            VStack(spacing: 0) {
+                MBRow(title: "Your votes") { Text(s.votes).mbText(.rowFigure, color: MB.inkBright).monospacedDigit() }
+                MBHairline()
+                MBRow(title: "Other owners") { Text(s.otherOwners).mbText(.rowFigure, color: MB.inkBright).monospacedDigit() }
+                MBHairline()
+                MBRow(title: "Board seats") { Text("\(s.boardSeats)").mbText(.rowFigure, color: MB.inkBright).monospacedDigit() }
             }
         }
         .padding(MB.Space.l)
         .mbCard()
-    }
-
-    private func tile(_ label: String, _ value: String) -> some View {
-        VStack(alignment: .leading, spacing: MB.Space.xs) {
-            Text(label).mbText(.caption, color: MB.inkSoft)
-            Text(value).mbText(.rowFigure, color: MB.inkBright).monospacedDigit()
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(MB.Space.m)
-        .mbWell()
     }
 
     private func holderRow(_ h: OwnershipSummary.HolderLine, cur: Currency) -> some View {

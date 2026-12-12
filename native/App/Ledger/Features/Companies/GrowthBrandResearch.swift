@@ -14,7 +14,6 @@ struct GroupBrandLine: View {
         return HStack(spacing: MB.Space.s) {
             Text("Brand").mbText(.caption)
             Text(BrandWords.label(score: b.score)).mbText(.caption, color: MB.brass)
-            BrandBar(score: b.score)
             MBInfoButton(title: "Brand", text: help)
             Spacer(minLength: 0)
         }
@@ -169,20 +168,5 @@ enum BrandWords {
         if share < 0.5 { return "Fair" }
         if share < 0.75 { return "Strong" }
         return "Excellent"
-    }
-}
-
-struct BrandBar: View {
-    var score: Double
-    var body: some View {
-        let frac: CGFloat = CGFloat(min(1, max(0, score / 100)))
-        return GeometryReader { (g: GeometryProxy) in
-            ZStack(alignment: .leading) {
-                Capsule().fill(MB.hair)
-                Capsule().fill(MB.brass).frame(width: max(3, g.size.width * frac))
-            }
-        }
-        .frame(width: 54, height: 3)
-        .accessibilityHidden(true)
     }
 }

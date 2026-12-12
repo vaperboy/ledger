@@ -43,6 +43,8 @@ struct ShadowSummary: ScreenSummary {
 }
 
 struct ShadowScreen: View {
+    static func hitWord(_ points: Double) -> String { points < 4 ? "a little" : points < 8 ? "some" : "a good deal" }
+
     var e: GameEngine
     var back: () -> Void
     @Environment(GameStore.self) var store
@@ -163,7 +165,7 @@ struct ShadowScreen: View {
                     .frame(maxWidth: .infinity)
                     .mbCard()
                 }
-                Text("One a week, no more than \(DirtyTrick.perAccountPerWindow) in \(DirtyTrick.windowWeeks) weeks, and a target never loses more than \(Int(DirtyTrick.targetCap)) reputation points in that time.")
+                Text("One a week, no more than \(DirtyTrick.perAccountPerWindow) in \(DirtyTrick.windowWeeks) weeks, and there is a limit to how far a target's reputation can fall in that time.")
                     .mbText(.caption, color: MB.inkFaint).fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -210,7 +212,7 @@ struct ShadowScreen: View {
             target = ""
             step = .target
         } label: {
-            MBRow(title: t.kind.title, subtitle: "The target loses up to \(Int(t.kind.hit)) reputation points", chevron: true) {
+            MBRow(title: t.kind.title, subtitle: "The target loses \(Self.hitWord(t.kind.hit)) of its reputation", chevron: true) {
                 Text(t.costText).mbText(.rowFigure, color: MB.ink).monospacedDigit()
             }
         }
@@ -319,7 +321,7 @@ struct ShadowScreen: View {
         case .trick(let k):
             let cost: String = co.trickCosts.first { $0.kind == k }?.costText ?? ""
             return [
-                ("\(target) loses up to \(Int(k.hit)) reputation points, if it is a company in this game.", true),
+                ("\(target) loses \(Self.hitWord(k.hit)) of its reputation, if it is a company in this game.", true),
                 ("\(co.name) pays \(cost) for it, whatever happens.", false),
                 ("It can be traced back to you. Then \(co.name) pays a fine several times its cost, you are banned from trading for a short time, and a conviction goes on your record.", false),
                 ("Every trick adds to the risk your company is watched.", false)
