@@ -103,7 +103,7 @@ begin
 end $$;
 
 create function private.holdings_register(uid uuid, items jsonb) returns jsonb language plpgsql security definer set search_path = '' as $$
-declare e jsonb; k text; iid bigint; g text; qty numeric; val numeric; cur text; fx numeric; room numeric; vnok numeric; accepted int := 0; rejected int := 0;
+declare e jsonb; k text; iid bigint; g text; qty numeric; val numeric; cur text; fx numeric; room numeric; vnok numeric; floor_nok numeric; accepted int := 0; rejected int := 0;
         item_cap numeric := private.pm_num('holdings.item_max_nok');
 begin
   cur := coalesce((select p.currency from public.player_accounts p where p.owner_id = uid), private.wallet_currency(uid));
@@ -116,6 +116,11 @@ begin
     qty := coalesce((e ->> 'quantity')::numeric, 1);
     val := coalesce((e ->> 'value')::numeric, 0);
     vnok := val * fx;
+    if k = 'stockLot' then
+      floor_nok := (select min(b.price) from public.player_market_base_prices b where b.subject = 'good:' || g);
+      if floor_nok is null then rejected := rejected + 1; continue; end if;
+      vnok := greatest(vnok, floor_nok * qty);
+    end if;
     if vnok > item_cap or vnok > room or qty < 1 or exists (select 1 from public.player_holdings h where h.owner_id = uid and h.kind = k and h.item_id = iid)
        or exists (select 1 from public.holding_retired r where r.owner_id = uid and r.kind = k and r.item_id = iid) then
       rejected := rejected + 1;

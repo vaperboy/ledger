@@ -147,3 +147,13 @@ begin
   if private.pm_fee(0.15) <> 0.01 or private.pm_fee(100) <> 3 or private.pm_fee(0.005) > 0.005 then raise exception 'fee rule wrong'; end if;
 end $$;
 
+
+do $$
+declare d uuid := pg_temp.id('d'); reg jsonb;
+begin
+  perform pg_temp.as_user(d);
+  reg := public.sync_player_account('{"currency":"NOK","cash":0,"netWorth":0,"gameWeek":1,"graceWeek":0}'::jsonb,
+    '[{"kind":"stockLot","id":1,"good":"grain","quantity":1000000000,"value":1},{"kind":"stockLot","id":2,"good":"nosuchgood","quantity":5,"value":1}]'::jsonb);
+  if (select coalesce(sum(quantity), 0) from public.player_holdings where owner_id = d) <> 0 then raise exception 'stock claimed below its price was registered: %', reg; end if;
+  perform pg_temp.expect_error($q$select public.player_market_create('goods', 'NO', 'grain', '[]', 1000000000, 0.3, null, null, null)$q$, 'not_held');
+end $$;
