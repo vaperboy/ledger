@@ -196,7 +196,7 @@ struct AbroadOptionsView: View {
                                 message: "Start-up cost about \(cur.display(o.cost)), taken from your own cash and savings once the company is registered. It is a separate limited company that must finish the foreign registration (about \(o.weeks) weeks) and get local permits before it opens. " + (o.hasDesk ? "" : "Without a head-office desk for \(o.name), new local rules can bring fines. ") + "Most new foreign operations run at a loss for a while.",
                                 button: "Register", amount: o.cost, currency: cur) {
             switch store.act({ $0.expandAbroad(companyID: companyID, countryCode: o.code) }) {
-            case .success(let id)?: store.show("Registered in \(o.name). It opens once the registration is complete.", tone: "good"); _ = id
+            case .success?: store.show("Registered in \(o.name). It opens once the registration is complete.", tone: "good")
             case .failure(.brandTooWeak)?: store.show("The brand is too weak to go abroad yet.", tone: "warn")
             case .failure(.banned(let why))?: store.show(why, tone: "bad")
             case .failure(.cannotStart(_))?: store.show("It could not be started: check your cash for the registration costs.", tone: "warn")
