@@ -1,3 +1,4 @@
+\ir fixtures/market.sql
 create function pg_temp.as_user(u uuid) returns void language sql as $$
   select set_config('request.jwt.claim.sub', u::text, true), set_config('request.jwt.claim.role', 'authenticated', true);
 $$;
@@ -30,7 +31,7 @@ create function pg_temp.id(k text) returns uuid language sql as $$ select id fro
 create function pg_temp.rent_listing(landlord uuid, building int, rent numeric, term int) returns uuid language plpgsql as $$
 begin
   perform pg_temp.as_user(landlord);
-  return (public.player_market_create('buildingForRent', 'NO', null, jsonb_build_array(jsonb_build_object('kind', 'building', 'id', building)), 1, rent, term, null, rent) ->> 'id')::uuid;
+  return (pg_temp.pmc('buildingForRent', 'NO', null, jsonb_build_array(jsonb_build_object('kind', 'building', 'id', building)), 1, rent, term, null, rent) ->> 'id')::uuid;
 end $$;
 
 do $$
@@ -40,7 +41,7 @@ begin
   perform pg_temp.as_user(sid);
   perform pg_temp.expect_error(format('select public.player_market_start_lease(%L, %L)', lid, gen_random_uuid()), 'own_listing');
   perform pg_temp.as_user(bid);
-  perform pg_temp.expect_error(format('select public.player_market_buy(%L, %L)', lid, gen_random_uuid()), 'use_lease');
+  perform pg_temp.expect_error(format('select pg_temp.pmb(%L, %L)', lid, gen_random_uuid()), 'use_lease');
   lease := public.player_market_start_lease(lid, req);
   if lease ->> 'status' <> 'active' or (lease ->> 'periodsSettled')::int <> 1 or (lease ->> 'termMonths')::int <> 6 or (lease ->> 'monthlyRent')::numeric <> 2000 or (lease ->> 'missedPayments')::int <> 0 then raise exception 'lease wrong %', lease; end if;
   again := public.player_market_start_lease(lid, req);
@@ -110,7 +111,7 @@ begin
   lease := public.player_market_start_lease(lid, gen_random_uuid());
   cid := (lease ->> 'id')::uuid;
   perform pg_temp.as_user(sid);
-  perform pg_temp.expect_error(format('select public.player_market_create(%L, %L, null, %L, 1, 1000, 3, null, 1000)', 'buildingForRent', 'NO', '[{"kind":"building","id":2}]'), 'already_leased');
+  perform pg_temp.expect_error(format('select pg_temp.pmc(%L, %L, null, %L, 1, 1000, 3, null, 1000)', 'buildingForRent', 'NO', '[{"kind":"building","id":2}]'), 'already_leased');
   perform pg_temp.as_user(oid);
   r := public.player_market_lease_notice(cid);
   if r ->> 'noticeGivenBy' <> 'tenant' or (r ->> 'endsAfterPeriods')::int <> 3 then raise exception 'notice inside the term runs to the term end %', r; end if;
@@ -140,11 +141,11 @@ begin
   cid := (lease ->> 'id')::uuid;
   bundle := jsonb_build_object('buildings', '[]'::jsonb, 'equipment', '[{"kind":"equipment","id":31}]'::jsonb, 'staffContracts', '[]'::jsonb, 'leaseIDs', jsonb_build_array(cid), 'loanIDs', '[]'::jsonb);
   perform pg_temp.as_user(bid);
-  perform pg_temp.expect_error(format('select public.player_market_create(%L, %L, null, %L, 1, 100000, null, %L, 100000)', 'wholeBusiness', 'NO', '[]', bundle::text), 'lease_not_held_by_seller');
+  perform pg_temp.expect_error(format('select pg_temp.pmc(%L, %L, null, %L, 1, 100000, null, %L, 100000)', 'wholeBusiness', 'NO', '[]', bundle::text), 'lease_not_held_by_seller');
   perform pg_temp.as_user(sid);
-  bl := public.player_market_create('wholeBusiness', 'NO', null, '[]', 1, 100000, null, bundle, 100000);
+  bl := pg_temp.pmc('wholeBusiness', 'NO', null, '[]', 1, 100000, null, bundle, 100000);
   perform pg_temp.as_user(bid);
-  r := public.player_market_buy((bl ->> 'id')::uuid, gen_random_uuid());
+  r := pg_temp.pmb((bl ->> 'id')::uuid, gen_random_uuid());
   if (select tenant_id from public.player_market_leases where id = cid) <> bid then raise exception 'the lease should move to the business buyer'; end if;
   if not exists (select 1 from public.settlements where recipient_id = oid and kind = 'pm_lease_transferred') then raise exception 'landlord not told'; end if;
   if (r ->> 'fee')::numeric <> 3000 then raise exception 'business fee wrong'; end if;

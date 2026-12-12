@@ -1,3 +1,4 @@
+\ir fixtures/market.sql
 create function pg_temp.as_user(u uuid) returns void language sql as $$
   select set_config('request.jwt.claim.sub', u::text, true), set_config('request.jwt.claim.role', 'authenticated', true);
 $$;
@@ -83,7 +84,7 @@ begin
   cash0 := (select cash from private.computer_players where user_id = cp2);
   stock0 := private.cp_stock(cp2, 'bread');
   perform pg_temp.as_user(bid);
-  r := public.player_market_buy(l.id, gen_random_uuid(), sold_qty);
+  r := pg_temp.pmb(l.id, gen_random_uuid(), sold_qty);
   gain := (r ->> 'total')::numeric - (r ->> 'fee')::numeric;
   perform set_config('request.jwt.claim.sub', '', true);
   perform private.cp_run(cp2);
@@ -97,7 +98,7 @@ begin
   select * into eq from public.player_market_listings where seller_id = cp1 and status = 'live' and kind = 'equipmentOrVehicle' order by id limit 1;
   asset := eq.asset_keys[1];
   perform pg_temp.as_user(bid);
-  perform public.player_market_buy(eq.id, gen_random_uuid());
+  perform pg_temp.pmb(eq.id, gen_random_uuid());
   perform set_config('request.jwt.claim.sub', '', true);
   perform private.cp_run(cp1);
   if exists (select 1 from private.computer_player_assets where user_id = cp1 and kind || ':' || item_id = asset) or exists (select 1 from public.player_holdings where owner_id = cp1 and kind || ':' || item_id = asset) then
