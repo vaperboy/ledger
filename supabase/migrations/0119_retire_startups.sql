@@ -276,7 +276,7 @@ CREATE OR REPLACE FUNCTION private.money_ops()
  LANGUAGE sql
  IMMUTABLE
 AS $function$
-  select array['market_buy', 'market_offer', 'market_answer', 'market_respond', 'make_company_offer', 'answer_company_offer', 'place_live_order',
+  select array['market_buy', 'player_market_buy', 'player_market_start_lease', 'market_offer', 'market_answer', 'market_respond', 'make_company_offer', 'answer_company_offer', 'place_live_order',
                'place_bid', 'buy_now', 'reply_to_venture_offer', 'reply_to_venture_buyback'] $function$;
 
 CREATE OR REPLACE FUNCTION private.pulse_row()
@@ -370,6 +370,12 @@ begin
     when 'reply_to_venture_buyback' then perform public.reply_to_venture_buyback((a ->> 'offer')::uuid, (a ->> 'accept')::boolean);
     when 'place_bid' then r := public.place_bid((a ->> 'auction')::uuid, (a ->> 'amount')::bigint, (a ->> 'cash')::bigint, p_request);
     when 'buy_now' then r := public.buy_now((a ->> 'auction')::uuid, (a ->> 'cash')::bigint, p_request);
+    when 'player_market_create' then r := public.player_market_create(a ->> 'kind', a ->> 'country', a ->> 'good', coalesce((a ->> 'assets')::jsonb, '[]'::jsonb), (a ->> 'quantity')::int,
+      (a ->> 'price')::numeric, (a ->> 'term')::int, (a ->> 'bundle')::jsonb, (a ->> 'base')::numeric, md5(p_request)::uuid);
+    when 'player_market_renew' then r := public.player_market_renew((a ->> 'listing')::uuid);
+    when 'player_market_withdraw' then r := public.player_market_withdraw((a ->> 'listing')::uuid);
+    when 'player_market_buy' then r := public.player_market_buy((a ->> 'listing')::uuid, md5(p_request)::uuid, (a ->> 'quantity')::int, coalesce((a ->> 'logistics')::boolean, false));
+    when 'player_market_start_lease' then r := public.player_market_start_lease((a ->> 'listing')::uuid, md5(p_request)::uuid);
     else raise exception 'unknown_action' using errcode = 'P0001';
   end case;
   return case when r is null then '{}'::jsonb when jsonb_typeof(r) = 'object' then r else jsonb_build_object('value', r) end;
