@@ -43,7 +43,6 @@ struct CompanyRouteDestination: View {
             case .appTab(let tab): PhoneAppScreen(app: tab.app, tab: tab)
             case .entity(let id, let section): GroupEntityScreen(entityID: id, section: section)
             case .franchising(let id): FranchisingScreen(companyID: id)
-            case .startup(let id): StartupPageView(startupID: id)
             case .galleryEmpire(let id): GalleryEmpireStage(sampleID: id)
             case .cabinet: CabinetView()
             case .customise: CustomiseView()

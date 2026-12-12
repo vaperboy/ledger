@@ -18,7 +18,6 @@ final class TestHooks {
     let trackingPromptSkipped: Bool
     var showGameOver: Bool
     var gallerySection: String?
-    var startupsPart: String?
     let urlsAllowed: Bool
     let firstLaunch: Bool
     var forceTitle = false
@@ -58,7 +57,6 @@ final class TestHooks {
         trackingPromptSkipped = a.contains("-showcase") || a.contains("-ui-no-tracking") || NSClassFromString("XCTestCase") != nil
         showGameOver = a.contains("-showcase-gameover")
         gallerySection = nil
-        startupsPart = nil
         urlsAllowed = a.contains("-showcase")
         firstLaunch = a.contains("-showcase") && a.contains("-ui-first-launch")
         net = a.contains("-showcase") ? value("-ui-net").flatMap { NetMode(rawValue: $0) } : nil

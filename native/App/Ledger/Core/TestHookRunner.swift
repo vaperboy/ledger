@@ -130,9 +130,6 @@ enum TestHookRunner {
         case "home": store.selectTab(.company)
         case "store": store.selectTab(.custom)
         case "group": store.selectTab(.group)
-        case "startups":
-            store.selectTab(.projects)
-            TestHooks.shared.startupsPart = arg ?? "yours"
         case "phone": store.selectTab(.phone)
         case "app":
             guard let arg, let link = PhoneLink(key: arg) else { return false }

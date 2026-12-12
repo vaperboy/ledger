@@ -8,7 +8,7 @@ struct MBCrestWell: View {
     static let photoTrades: Set<String> = [
         "trade.acctfirm", "trade.airline", "trade.cafe", "trade.carclean", "trade.casino", "trade.dental",
         "trade.fund", "trade.gamestudio", "trade.kiosk", "trade.law", "trade.nightclub", "trade.oilgas",
-        "trade.pets", "trade.power", "trade.resrent", "trade.startup", "trade.taxi", "trade.webdev", "trade.wh3pl",
+        "trade.pets", "trade.power", "trade.resrent", "trade.taxi", "trade.webdev", "trade.wh3pl",
     ]
 
     let art: MBArtKey?

@@ -27,8 +27,6 @@ struct StatesGallery: View {
         (n: 20, screen: "Chain: chain no longer exists", drawing: .emptyNetwork, title: "This chain no longer exists.", action: "Back to Group"),
         (n: 21, screen: "Franchises: no brand takes franchisees", drawing: .emptyFranchise, title: "No brand takes franchisees right now. New brands open their doors each season.", action: nil),
         (n: 22, screen: "Supply: nothing to supply", drawing: .emptySupply, title: "Nothing to supply yet. Add a product or service and its suppliers show here.", action: nil),
-        (n: 23, screen: "Startups tab: you run no startup", drawing: .emptyStartups, title: "You run no startup. Put in seed money and other players can back it.", action: "Open a startup"),
-        (n: 24, screen: "Startups: your startup shares", drawing: .emptyShares, title: "You hold no startup shares. Back one under Browse.", action: "Browse"),
         (n: 25, screen: "Joint venture: partners", drawing: .emptyPartners, title: "You own it alone. Invite a friend to take a share.", action: "Invite a friend"),
         (n: 26, screen: "Bank: statements", drawing: .emptyStatements, title: "No movements kept for this period.", action: nil),
         (n: 27, screen: "Bank: loans", drawing: .emptyLoans, title: "You owe nothing. Loans you take show here with what is left to pay.", action: nil),
@@ -73,7 +71,6 @@ struct StatesGallery: View {
                 MBSkeletonCard(kind: .wide)
                 MBSkeletonCard(kind: .strip)
                 MBSkeletonCard(kind: .fit)
-                MBLockedCard(title: "Startups", requirement: "Unlocks at level 12.", progress: 0.75, progressText: "Level 9 of 12")
             }
             .id(seed)
         }

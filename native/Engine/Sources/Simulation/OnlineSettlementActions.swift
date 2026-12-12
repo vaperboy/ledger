@@ -13,10 +13,6 @@ public extension GameEngine {
                 if item.kind.hasPrefix("company_") {
                     return PlayerCompanyDeals.book(&st, item, amount: amount, data: d, context: fc)
                 }
-                if item.kind == "startup_release", let cid = OnlineSettlements.companyID(fromKey: item.companyKey) {
-                    return CrowdStartups.bookRelease(&st, companyID: cid, amount: amount, percent: item.meta["percent"].double, stage: item.meta["stage"].int,
-                                                     name: st.company(cid)?.name ?? "the startup")
-                }
                 return JointVentureSettlements.book(&st, item, amount: amount)
             })
         }

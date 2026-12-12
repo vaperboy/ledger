@@ -92,14 +92,6 @@ final class BalanceAuditTests: XCTestCase {
         return (e, id)
     }
 
-    func testCrowdStartupSharesAreNotPricedFarAboveWhatTheyAreWorth() {
-        let plan = CrowdStartupRules.Plan(cost: 900_000, founderPutIn: 300_000)
-        let sold = CrowdStartupRules.maxInvestorPercent(plan)
-        XCTAssertLessThan(sold, 49)
-        XCTAssertGreaterThanOrEqual(sold / 100 * plan.cost, plan.investorTarget * 0.6, "investors get at least 60% of what they pay in value at launch")
-        XCTAssertLessThanOrEqual(CrowdStartupRules.stageMultiples.last ?? 0, 1.6)
-        XCTAssertGreaterThanOrEqual(CrowdStartupRules.stageMultiples.first ?? 0, 1.0)
-    }
 
     func testAShopLeftOnItsDefaultsGetsTheFullFirstYearDemand() throws {
         let e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 7, story: .fresh, tradeID: "cafe", companyName: "C")

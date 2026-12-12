@@ -55,7 +55,6 @@ Round 2, rules, then TestFlight:
 4. Customers: shops and cafés sell to simulated consumers and buy supplies from players and bots. Factories and producers sell to players and bots, never to consumers at factory prices. Mixed trades (for example car dealers) sell to both in a trade-specific share. Sales charts split consumers from business customers. Business deals come only from players and smart bots that order from real needs and answer by price and stock. Government tenders stay.
 5. Company and stake sales: players and smart bots only; remove the invented buyers and the duplicate sale path in Group (one engine path). Company selling is "Sell company"; "Auctions" means items only.
 6. Bots look and play like players; the board gets City and Country scopes.
-7. Startups: players and bots only; remove the old engine startups and the signed-out fake founders.
 8. Chat: fix sending and reading; every player-to-player deal opens a thread with the offer as a card.
 
 ## G. The loop (owner, December 3)
