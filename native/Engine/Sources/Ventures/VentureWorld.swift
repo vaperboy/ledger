@@ -39,8 +39,11 @@ public extension GameState {
 
 public enum VentureStakes {
     public static func value(_ state: GameState) -> Double {
-        guard state.rest[StateKey.ventureWorld] != nil else { return 0 }
+        guard state.rest[StateKey.ventureWorld] != nil || state.rest[StateKey.pitchWorld] != nil else { return 0 }
         let owner = state.playerOwner
-        return state.ventureWorld.ventures.reduce(0) { $0 + VentureValuation.stakeValue(venture: $1, owner: owner, marketValues: [:]) }
+        let world = state.ventureWorld
+        let stakes = world.ventures.reduce(0) { $0 + VentureValuation.stakeValue(venture: $1, owner: owner, marketValues: [:]) }
+        let owed = world.ventures.reduce(0) { $0 + ($1.company?.runner == owner ? $1.company?.bookValue ?? 0 : 0) }
+        return stakes + state.pitchWorld.heldFor(owner) - owed
     }
 }

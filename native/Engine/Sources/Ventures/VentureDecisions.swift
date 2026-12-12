@@ -46,6 +46,7 @@ public enum VentureDecisions {
 
     private static func beginWindUp(venture: Venture) -> Result<VentureOutcome, VentureError> {
         guard venture.status == .active else { return .failure(.notActive) }
+        guard venture.company == nil else { return .failure(.companyStillRun) }
         var updated = venture
         updated.status = .windingUp
         return .success(VentureOutcome(venture: updated, effects: notifyHolders(of: venture, kind: .windingUp, amount: nil)))

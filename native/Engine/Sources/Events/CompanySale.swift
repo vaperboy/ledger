@@ -121,6 +121,7 @@ public enum CompanySale {
         let shortfall = loansNotTakenOver(s, co, data: data)
         let gain = max(0, proceeds - shortfall - max(0, co.injectedCapital) * mine)
         Payments.ownerReceivesSale(&s, from: co, amount: proceeds, gain: gain, label: "Sold \(co.name) (\(buyer))")
+        VentureCompanyHook.settle(&s, companyID: co.id, proceeds: proceeds)
         if shortfall > 0 { Payments.playerPays(&s, shortfall, label: "Loans of \(co.name) repaid on sale", companyID: co.id) }
         for l in s.loans(onAssetsOf: co.id) { Banking.close(loanID: l.id, repaid: l.balance, state: &s) }
         s.endContracts(ofBusiness: co.id)

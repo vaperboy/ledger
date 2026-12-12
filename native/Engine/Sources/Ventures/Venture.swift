@@ -17,8 +17,9 @@ public struct Venture: Equatable, Codable, Sendable {
     public var lossCarriedForward: Double
     public var proposals: [VentureProposal]
     public var nextProposalID: Int
+    public var company: VentureCompanyStake?
 
-    public init(id: VentureID, name: String, homeCountry: String, cash: Double, debts: Double = 0, capTable: VentureCapTable, foundedWeek: Int, status: VentureStatus = .active, holdings: [VentureAsset] = [], listedOnExchange: Bool = false, director: OwnerRef? = nil, lossCarriedForward: Double = 0, proposals: [VentureProposal] = [], nextProposalID: Int = 1) {
+    public init(id: VentureID, name: String, homeCountry: String, cash: Double, debts: Double = 0, capTable: VentureCapTable, foundedWeek: Int, status: VentureStatus = .active, holdings: [VentureAsset] = [], listedOnExchange: Bool = false, director: OwnerRef? = nil, lossCarriedForward: Double = 0, proposals: [VentureProposal] = [], nextProposalID: Int = 1, company: VentureCompanyStake? = nil) {
         self.id = id
         self.name = name
         self.homeCountry = homeCountry
@@ -33,12 +34,13 @@ public struct Venture: Equatable, Codable, Sendable {
         self.lossCarriedForward = lossCarriedForward
         self.proposals = proposals
         self.nextProposalID = nextProposalID
+        self.company = company
     }
 
     public var owner: OwnerRef { .venture(id.rawValue) }
 
     public var bookValue: Double {
-        cash + holdings.reduce(0) { $0 + $1.bookValue } - debts
+        cash + holdings.reduce(0) { $0 + $1.bookValue } + (company?.bookValue ?? 0) - debts
     }
 
     public var bookValuePerShare: Double {
