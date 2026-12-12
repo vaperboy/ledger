@@ -133,9 +133,7 @@ final class PopupShotsTests: CompanyBatchTourCase {
     func testLoanAndConfirm() {
         site("loan-flow") {
             guard openPhoneApp("Bank") else { return false }
-            let pick = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'bank-pick-'")).firstMatch
-            guard pick.waitForExistence(timeout: 5) else { return false }
-            pick.tap(); sleep(1)
+            guard app.descendants(matching: .any)["bank-tab-Account"].waitForExistence(timeout: 5) else { return false }
             guard tapLabel("Loans"), tapID("bank-apply-loan") else { return false }
             popup("loan-1-apply")
             guard tapID("bank-loan-choose") else { return false }

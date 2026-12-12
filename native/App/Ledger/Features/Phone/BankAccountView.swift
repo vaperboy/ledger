@@ -23,7 +23,7 @@ struct BankAccountScreen: View {
                 }
             }
         }
-        .mbScreen(title: "Your account", accent: PhoneApp.bank.mbAccent, showsBack: true, pinned: {
+        .mbScreen(title: "Bank", accent: PhoneApp.bank.mbAccent, showsBack: true, pinned: {
             MBSegmented(selection: $tab, items: BankTab.allCases, title: { (t: BankTab) -> String in t.rawValue },
                         style: .tabs, label: "Bank", identifier: { (t: BankTab) -> String in "bank-tab-\(t.rawValue)" })
                 .padding(.horizontal, MB.Space.page)
