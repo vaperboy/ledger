@@ -60,7 +60,7 @@ struct ResearchSheet: View {
         if let d = shownDoc {
             VStack(alignment: .leading, spacing: MB.Space.m) {
                 InboxDocumentView(doc: d, close: { shownDoc = nil })
-                Button("Back to research") { shownDoc = nil }.buttonStyle(MBSecondaryButtonStyle(size: .large))
+                Button("Back to research") { shownDoc = nil }.buttonStyle(MBSecondaryButtonStyle(size: .compact))
             }
         } else if let e = store.engine, let co = e.state.company(companyID) {
             content(e, co)

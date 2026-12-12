@@ -101,7 +101,7 @@ struct GalleryScreen: View {
             }
             .frame(maxWidth: .infinity)
         }
-        .buttonStyle(MBSecondaryButtonStyle(size: .large))
+        .buttonStyle(MBSecondaryButtonStyle(size: .compact))
         .disabled(locked)
         .accessibilityIdentifier(entry.id)
     }

@@ -160,7 +160,7 @@ struct BoxView: View {
                     .accessibilityIdentifier("box-open")
                 if !one.needsGold {
                     Button { tap(ten) } label: { Text(tenTitle(ten)).frame(maxWidth: .infinity) }
-                        .buttonStyle(MBSecondaryButtonStyle(size: .large))
+                        .buttonStyle(MBSecondaryButtonStyle(size: .compact))
                         .disabled(!kind.isPaid && !ten.possible)
                         .accessibilityIdentifier("box-open-ten")
                 }

@@ -44,7 +44,7 @@ struct PromiseMaker: View {
             }
             let draft = StaffPromises.Draft(kind, dueInWeeks: weeks, detail: detail)
             Button("Promise \(kind.title.lowercased())") { MBHaptics.play(.tick); add(draft); open = false; detail = "" }
-                .buttonStyle(MBSecondaryButtonStyle(size: .large))
+                .buttonStyle(MBSecondaryButtonStyle(size: .compact))
                 .disabled(!draft.isPlausible)
                 .accessibilityIdentifier("promise-confirm")
             if !draft.isPlausible { Text("Choose what exactly is promised first.").mbText(.caption) }

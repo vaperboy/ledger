@@ -126,17 +126,17 @@ struct DecisionSheet: View {
     private func face(_ o: MBChatOption) -> some View {
         HStack(spacing: MB.Space.m) {
             VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                Text(o.title).mbText(.bodyStrong, color: MB.ink).multilineTextAlignment(.leading)
+                Text(o.title).mbText(.name, color: MB.ink).multilineTextAlignment(.leading)
                 if !o.consequence.isEmpty {
-                    Text(o.consequence).mbText(.body, color: MB.inkSoft).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+                    Text(o.consequence).mbText(.caption, color: MB.inkSoft).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
                 }
             }
             Spacer(minLength: MB.Space.s)
             MBIconView(.chevron, size: MB.Icon.s, color: MB.inkFaint)
         }
         .padding(.horizontal, MB.Space.l)
-        .padding(.vertical, MB.Space.m)
-        .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
+        .padding(.vertical, MB.Space.s)
+        .frame(maxWidth: .infinity, minHeight: MB.Space.row, alignment: .leading)
         .background(RoundedRectangle(cornerRadius: MB.Radius.control, style: .continuous).fill(MB.well))
         .contentShape(RoundedRectangle(cornerRadius: MB.Radius.control, style: .continuous))
     }

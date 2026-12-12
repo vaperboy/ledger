@@ -186,7 +186,7 @@ struct MarketplaceListingPage: View {
                 MBHaptics.play(.tick)
                 talking = true
             }
-            .buttonStyle(MBSecondaryButtonStyle(size: .large))
+            .buttonStyle(MBSecondaryButtonStyle(size: .compact))
             .disabled(why != nil)
             .guarded(why, store: store)
             .accessibilityIdentifier("mk-message")
