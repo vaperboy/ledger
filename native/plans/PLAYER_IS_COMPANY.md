@@ -462,3 +462,13 @@ Customization
 - The Admin app, leak guard and server shelving wait until the owner asks again. PARKED_FEATURES.md stays as the map for later.
 - The approvals above still stand (PC steps, live reset after a clean dry run and backup, TestFlight, App Store submission, cleanup, balance tuning).
 - The old Startups app is no longer deleted for now.
+
+## Decisions by the owner (12 Dec, late evening)
+- Old screens: review first, the owner picks what to fix (list in OLD_SCREENS_REVIEW.md).
+- Fix text cut off: Marketplace header and hiring ask line. Other unconfirmed screen fixes skipped.
+- Balance now: cafe hiring payback (must be 4 to 16 weeks) and huge computer-player listings. Idle-player drift skipped.
+- Pitch backers get their share of profit every week.
+- Update ideas saved in UPDATE_ROADMAP.md.
+- Release order: backup, live world reset, final TestFlight, then App Store submission.
+- Private repo for parked code and the Ledger Admin entry: prepare when Chrome is connected, move no code, parking stays on hold.
+- Build 38 regressions to fix: broken pop-ups, notification bubbles, missing product pictures in the Marketplace, services shown twice (products use the same toggle menu as services). Smooth animations (count-up numbers, drawn graphs) restored and added.
