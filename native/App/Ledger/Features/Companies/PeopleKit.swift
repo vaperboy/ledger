@@ -105,10 +105,6 @@ final class TeamWallMemory {
     private var joins: [Int: Set<Int>] = [:]
     private var leaves: [Int: Set<Int>] = [:]
 
-    func expectJoin(companyID: Int, personID: Int) {
-        joins[companyID, default: []].insert(personID)
-    }
-
     func expectLeave(companyID: Int, ids: Set<Int>) {
         leaves[companyID, default: []].formUnion(ids)
     }

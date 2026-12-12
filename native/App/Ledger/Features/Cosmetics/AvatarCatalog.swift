@@ -69,11 +69,6 @@ enum AvatarCatalog {
 
     static var freeIcons: [AvatarDef] { all.filter { $0.unlock == .free } }
 
-    static func simulatedIcon(for name: String) -> String {
-        let pool: [AvatarDef] = freeIcons
-        return pool.isEmpty ? "" : pool[EmblemCatalog.hash(name) % pool.count].id
-    }
-
     static func colour(for name: String) -> Int { EmblemCatalog.hash("c" + name) % PlayerProfile.avatarColourCount }
 }
 

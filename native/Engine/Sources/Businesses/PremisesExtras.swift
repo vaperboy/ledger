@@ -7,7 +7,6 @@ public enum PremisesExtras {
 
     public static func isHomeTrade(_ bd: Trade) -> Bool { bd.premisesKind == "home" }
     public static func placeKind(_ bd: Trade) -> String { bd.raw["prem45"].isNull ? "office" : bd.raw["prem45"][0].string }
-    public static func placeWord(_ bd: Trade) -> String { ["office": "office", "industrial": "workshop", "warehouse": "warehouse", "retail": "shop", "clinic": "clinic"][placeKind(bd)] ?? "place" }
     public static func heads(_ state: GameState, _ co: Company) -> Int { state.staff(of: co).count + (co.managerID != nil ? 1 : 0) + (co.managerID == nil && co.ownerHours > 0 ? 1 : 0) }
     public static func onSiteHeads(_ state: GameState, _ co: Company) -> Int {
         state.staff(of: co).filter { Workplaces.needsPlace(role: $0.role) }.count + (co.managerID != nil ? 1 : 0) + (co.managerID == nil && co.ownerHours > 0 ? 1 : 0)

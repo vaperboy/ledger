@@ -169,7 +169,6 @@ public enum Ambitions {
         return f < 1 ? roundTo(v * f, step: 5000) : v
     }
     public static func qualityBonus(_ s: GameState, _ data: GameData) -> Double { let p = perk(s, data, "champion"); return p >= 0 ? [2, 3, 4][p] : 0 }
-    public static func supplyCostCut(_ s: GameState, _ data: GameData) -> Double { let p = perk(s, data, "titan"); return p >= 0 ? [0.05, 0.08, 0.12][p] : 0 }
     public static func buyPriceFactor(_ s: GameState, _ data: GameData) -> Double { let p = perk(s, data, "dominator"); return p >= 0 ? [1.05, 1.08, 1.12][p] : 1 }
 
     @discardableResult

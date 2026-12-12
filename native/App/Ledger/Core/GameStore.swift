@@ -86,7 +86,6 @@ final class GameStore {
     }
     var netWorthNow: NetWorth? { memo("nw") { $0.netWorth } }
     var dayHistoryNow: DayHistory? { memo("hist") { $0.dayHistory } }
-    func netWorthSeriesNow(days: Int) -> [Double] { memo("nws\(days)") { $0.netWorthSeries(days: days) } ?? [] }
     var suggestionsNow: [Suggestion] { memo("sugg8") { $0.suggestions(limit: 8) } ?? [] }
     var teamOverviewNow: TeamOverview? { memo("team") { $0.teamOverview() } }
     @ObservationIgnored var outcomeCapture: OutcomeCapture?
@@ -520,11 +519,6 @@ final class GameStore {
         }
     }
 
-    func backupText() -> String? {
-        guard let engine, let d = try? JSONEncoder().encode(engine.state) else { return nil }
-        return String(data: d, encoding: .utf8)
-    }
-
     func quitToMenu() async {
         abandonDayTurn()
         save()
@@ -757,11 +751,6 @@ final class GameStore {
 
     func tellTabLocked(_ t: AppTab, reason: String) {
         postSource(.locked(title: t.title + " is locked", text: lockedText(t.feature, reason)))
-    }
-
-    func announceAnswer(label: String, effects: [String], ok: Bool, messageTitle: String = "", companyID: Int = 0) {
-        guard ok else { tell("Not applied", "That answer could not be applied: the message is no longer open.", tone: "warn"); return }
-        outcome(chosen: label, result: effects.joined(separator: "\n"))
     }
 
     func outcome(chosen: String, result: String, link: DecisionLink? = nil) {

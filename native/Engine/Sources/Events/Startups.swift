@@ -268,33 +268,6 @@ public enum Startups {
         }
         return Array(out.sorted { $0.relationship > $1.relationship }.prefix(10))
     }
-    @discardableResult
-    public static func pitchToRival(_ s: inout GameState, startupID: Int, rivalID: Int, data: GameData) -> Bool? {
-        guard let t = rivalTargets(s, startupID: startupID, data: data).first(where: { $0.id == rivalID }), t.waitWeeks == 0, !t.alreadyCustomer,
-              var mk = s.rest[StateKey.cityMarkets], var riv = mk[t.marketKey]["riv"].array.first(where: { $0["id"].int == rivalID }),
-              let n = mk[t.marketKey]["riv"].array.firstIndex(where: { $0["id"].int == rivalID }), let k = index(s, startupID) else { return nil }
-        var p17 = riv["p17"]; p17[String(startupID)] = .number(Double(s.week)); riv["p17"] = p17
-        let f = s.rest[StateKey.foundedStartups]!.array[k]
-        let tr = trust(riv["rel"].double)
-        let ok = s.random.chance(t.odds)
-        if ok {
-            let cnt = max(1, Int(saturating: (1 + (riv["size"].isNull ? 1 : riv["size"].double) * 3).rounded()))
-            riv["rel"] = .number(min(100, riv["rel"].double + 3))
-            let chk = tr > 0.6 && f["q"].double < 0.45 ? s.week + s.random.int(6, 10) : 0
-            let wk = Double(s.week)
-            edit(&s, startupID) { f in
-                f["sw16"]["cust"] = .number(f["sw16"]["cust"].double + Double(cnt))
-                f["sw16"]["deals"] = .array(f["sw16"]["deals"].array + [.object(["rid": .number(Double(rivalID)), "n": .number(Double(cnt)), "w": .number(wk), "chk": .number(Double(chk)), "mk": .string(t.marketKey)])])
-            }
-            s.addMessage(from: riv["owner"].string.isEmpty ? riv["name"].string : riv["owner"].string, title: "\(riv["name"].string) buys \(f["name"].string)",
-                         body: tr > 0.6 ? "\"I trust you. If you built it, we will use it.\"" : "\"We tried it and it does what we need. Count us in.\"", tone: "good")
-        } else if tr < 0.3, s.random.chance(0.3) { riv["rel"] = .number(max(0, riv["rel"].double - 2)) }
-        var arr = mk[t.marketKey]["riv"].array; arr[n] = riv
-        mk[t.marketKey]["riv"] = .array(arr)
-        s.rest[StateKey.cityMarkets] = mk
-        return ok
-    }
-
     static func migrateLegacy(_ s: inout GameState, data: GameData) {
         guard var list = s.rest[StateKey.foundedStartups]?.array else { return }
         var changed = false
