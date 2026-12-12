@@ -44,6 +44,8 @@ extension GameState {
         case .dividend: return "Dividend from \(name)"
         case .assetSale, .businessMoveOut: return paying ? "Bought from \(name)" : "Sold to \(name)"
         case .windUpPayout: return paying ? "Paid in to close \(name)" : "Share of \(name) on closing"
+        case .setUpMoney: return paying ? "Set-up money paid out by \(name)" : "Set-up money from \(name)"
+        case .companySale: return paying ? "Sale of the company paid to \(name)" : "Sale of the company received by \(name)"
         case .loanDrawn, .loanRepaid, .incomeTax, .debtPayment: return name
         }
     }
