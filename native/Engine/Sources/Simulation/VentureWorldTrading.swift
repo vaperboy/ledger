@@ -92,7 +92,7 @@ extension GameState {
         guard !trimmed.isEmpty else { return .refused("Give the venture a name.") }
         guard amount >= Self.ventureLeastCash else { return .refused("A venture needs at least \(currency.display(Self.ventureLeastCash)).") }
         guard Payments.liquid(self) >= amount else { return .refused("You do not have \(currency.display(amount)) in your account.") }
-        let shares = Int(amount.rounded())
+        let shares = max(1, Int((amount / currency.rate).rounded()))
         let id = world.takeID()
         let contribution = VentureContribution(owner: playerOwner, cash: amount)
         switch VentureFounding.found(id: id, name: trimmed, homeCountry: homeCountryCode, week: week, contributions: [contribution], totalShares: shares) {

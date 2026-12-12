@@ -41,8 +41,8 @@ final class VentureWorldTests: XCTestCase {
         XCTAssertEqual(e.state.cash, before - 50_000, accuracy: 0.01)
         let page = try XCTUnwrap(e.venturePage(try XCTUnwrap(e.ventureRows.first).id))
         XCTAssertEqual(page.cash, 50_000, accuracy: 0.01)
-        XCTAssertEqual(page.pricePerShare, 1, accuracy: 1e-9)
-        XCTAssertEqual(page.mineShares, 50_000)
+        XCTAssertEqual(page.pricePerShare, e.homeCurrency.rate, accuracy: 1e-9)
+        XCTAssertEqual(page.mineShares, Int((50_000 / e.homeCurrency.rate).rounded()))
         XCTAssertEqual(page.minePercent, 100, accuracy: 1e-9)
         XCTAssertTrue(page.youAreBoard)
         XCTAssertEqual(page.owners.map(\.name), ["You"])
@@ -183,10 +183,10 @@ final class VentureWorldTests: XCTestCase {
     }
 
     private func advanceWeek(_ e: inout GameEngine) {
-        e.update { s, d, _ in
+        e.update { s, d, c in
             s.week += 1
             PlayerMarketWeek.run(&s, data: d)
-            VentureWorldWeek.run(&s, data: d)
+            VentureWorldWeek.run(&s, data: d, currency: c.homeCurrency(s))
         }
     }
 
@@ -198,7 +198,7 @@ final class VentureWorldTests: XCTestCase {
         XCTAssertFalse(a.ventureRows.isEmpty)
         XCTAssertLessThanOrEqual(a.ventureRows.count, VentureWorldWeek.computerVentures)
         XCTAssertEqual(a.state.ventureWorld, b.state.ventureWorld)
-        for row in a.ventureRows { XCTAssertEqual(row.pricePerShare, 1, accuracy: 1e-9) }
+        for row in a.ventureRows { XCTAssertEqual(row.pricePerShare, a.homeCurrency.rate, accuracy: 1e-6) }
     }
 
     func testComputerOwnersAskForADividendEveryQuarterAndPayThemselves() throws {

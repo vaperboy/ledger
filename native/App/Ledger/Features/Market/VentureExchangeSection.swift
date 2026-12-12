@@ -41,6 +41,7 @@ struct VentureExchangeSection: View {
                     .mbCard(lift: .flat)
                 }
             }
+            .accessibilityElement(children: .contain)
             .accessibilityIdentifier("venture-section")
             .mbSheet(isPresented: $starting, title: "Start a venture") {
                 StartVentureSheet(currency: s.currency, leastCash: s.leastCash, cash: s.cash) { starting = false }
@@ -64,7 +65,7 @@ struct VentureExchangeSection: View {
     private func subtitle(_ r: VentureRow, _ currency: Currency) -> String {
         let owners = r.ownerCount == 1 ? "1 owner" : "\(r.ownerCount) owners"
         let closing = r.closing ? " \u{00B7} closing" : ""
-        return "\(currency.display(r.pricePerShare)) a share \u{00B7} \(owners)\(closing)"
+        return "\(VentureFormat.price(r.pricePerShare, currency)) a share \u{00B7} \(owners)\(closing)"
     }
 
     private func percent(_ v: Double) -> String { NumberStyle.home.percentPoints(v, decimals: 1) }
@@ -80,32 +81,39 @@ struct StartVentureSheet: View {
     @State private var amount = 0.0
 
     var body: some View {
-        let top = max(leastCash, (cash / 2).rounded(.down))
-        let step = max(leastCash, (top / 20).rounded(.down))
+        let least = (leastCash / currency.rate).rounded(.up)
+        let top = max(least, (cash / currency.rate / 2).rounded(.down))
+        let step = max(least, (top / 20).rounded(.down))
         VStack(alignment: .leading, spacing: MB.Space.m) {
             MBField(text: $name, placeholder: "Name of the venture")
                 .accessibilityIdentifier("venture-name")
             HStack {
                 Text("You put in").mbText(.body, color: MB.ink)
                 Spacer(minLength: MB.Space.s)
-                MBStepper(value: $amount, range: leastCash...top, step: step, label: "Money for the venture")
+                MBStepper(value: $amount, range: least...top, step: step, unit: currency.country.currencySymbol, label: "Money for the venture")
             }
-            Text("\(currency.display(amount)) leaves your account and goes into the venture's own account. You get one share for each \(currency.display(1)).")
+            Text("\(currency.display(money)) leaves your account and goes into the venture's own account. You get one share for each \(currency.display(currency.rate)).")
                 .mbText(.caption, color: MB.inkSoft)
                 .fixedSize(horizontal: false, vertical: true)
-            Button("Start for \(currency.short(amount))") { start() }
+            Button("Start for \(currency.short(money))") { start() }
                 .buttonStyle(MBPrimaryButtonStyle(size: .regular))
-                .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty || cash < amount)
+                .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty || cash < money)
                 .accessibilityIdentifier("venture-start-confirm")
         }
-        .onAppear { if amount < leastCash { amount = min(max(leastCash, step), top) } }
+        .onAppear { if amount < least { amount = min(max(least, step), top) } }
         .keyboardDismissable()
     }
 
+    private var money: Double { amount * currency.rate }
+
     private func start() {
-        guard let result = store.act({ $0.foundVenture(name: name, cash: amount) }) else { return }
+        guard let result = store.act({ $0.foundVenture(name: name, cash: money) }) else { return }
         MBHaptics.play(result.isDone ? .outcomeGood : .refuse)
         store.show(result.words, tone: result.isDone ? "good" : "warn")
         if result.isDone { done() }
     }
+}
+
+enum VentureFormat {
+    static func price(_ value: Double, _ currency: Currency) -> String { MBMoneyFormat.price(value, currency).text }
 }

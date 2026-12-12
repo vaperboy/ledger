@@ -12,11 +12,11 @@ enum VentureWorldWeek {
     static let dividendEveryWeeks = 13
     static let dividendShareOfCash = 0.3
 
-    static func run(_ state: inout GameState, data: GameData) {
+    static func run(_ state: inout GameState, data: GameData, currency: Currency) {
         let before = state.ventureWorld
         var world = before
         var market = state.marketWorld
-        seed(&state, world: &world, market: &market, data: data)
+        seed(&state, world: &world, market: &market, data: data, currency: currency)
         proposeComputerDividends(&state, world: &world, market: &market)
         guard world != before else { return }
         state.ventureWorld = world
@@ -27,7 +27,7 @@ enum VentureWorldWeek {
         market.computerCash.keys.filter { $0.hasPrefix("cp-") && $0 != MarketFiller.owner.computerID }.sorted()
     }
 
-    private static func seed(_ state: inout GameState, world: inout VentureWorld, market: inout MarketWorld, data: GameData) {
+    private static func seed(_ state: inout GameState, world: inout VentureWorld, market: inout MarketWorld, data: GameData, currency: Currency) {
         guard !world.seeded else { return }
         let owners = computerOwners(market)
         guard !owners.isEmpty else { return }
@@ -39,7 +39,7 @@ enum VentureWorldWeek {
             let family = ComputerLandlords.displayName(owner, countries: data.countries).split(separator: " ").last.map(String.init) ?? id
             let ventureID = world.takeID()
             let contribution = VentureContribution(owner: owner, cash: cash)
-            guard case .success(let outcome) = VentureFounding.found(id: ventureID, name: "\(family) Ventures", homeCountry: ownerCountry(id, fallback: state.homeCountryCode), week: state.week, contributions: [contribution], totalShares: Int(cash)) else {
+            guard case .success(let outcome) = VentureFounding.found(id: ventureID, name: "\(family) Ventures", homeCountry: ownerCountry(id, fallback: state.homeCountryCode), week: state.week, contributions: [contribution], totalShares: max(1, Int((cash / currency.rate).rounded()))) else {
                 world.nextID -= 1
                 continue
             }

@@ -10,14 +10,15 @@ struct VentureTradeSheet: View {
     var side: VentureTradeSide
     var done: () -> Void
     @State private var shares = 1.0
-    @State private var price = 1.0
+    @State private var localPrice = 1.0
 
     private var most: Double { Double(max(1, side == .buy ? page.onOfferShares : page.mineShares)) }
     private var priceRange: ClosedRange<Double> {
-        let low = page.lowestPrice ?? page.pricePerShare * 0.5
-        let high = page.highestPrice ?? page.pricePerShare * 2
+        let low = (page.lowestPrice ?? page.pricePerShare * 0.5) / currency.rate
+        let high = (page.highestPrice ?? page.pricePerShare * 2) / currency.rate
         return low...max(low, high)
     }
+    private var price: Double { localPrice * currency.rate }
     private var total: Double { (shares * price * 100).rounded() / 100 }
 
     var body: some View {
@@ -35,9 +36,9 @@ struct VentureTradeSheet: View {
             HStack {
                 Text("Price of a share").mbText(.body, color: MB.ink)
                 Spacer(minLength: MB.Space.s)
-                MBStepper(value: $price, range: priceRange, step: max(0.01, page.pricePerShare * 0.05), decimals: 2, label: "Price of a share")
+                MBStepper(value: $localPrice, range: priceRange, step: max(0.01, page.pricePerShare / currency.rate * 0.05), unit: currency.country.currencySymbol, decimals: 2, label: "Price of a share")
             }
-            Text("\(Int(shares).formatted()) shares \u{00D7} \(currency.display(price)) = \(currency.display(total))")
+            Text("\(Int(shares).formatted()) shares \u{00D7} \(VentureFormat.price(price, currency)) = \(currency.display(total))")
                 .mbText(.bodyStrong, color: MB.ink)
                 .accessibilityIdentifier("venture-trade-total")
             Button(side == .buy ? "Buy for \(currency.short(total))" : "Sell for \(currency.short(total))") { confirm() }
@@ -45,17 +46,18 @@ struct VentureTradeSheet: View {
                 .accessibilityIdentifier("venture-trade-confirm")
         }
         .onAppear {
-            price = min(max(page.pricePerShare, priceRange.lowerBound), priceRange.upperBound)
+            localPrice = min(max(page.pricePerShare / currency.rate, priceRange.lowerBound), priceRange.upperBound)
             shares = max(1, (most / 10).rounded(.down))
         }
     }
 
     private func confirm() {
         let count = Int(shares)
+        let unit = price
         let result = store.act { (e: inout GameEngine) -> VentureActionResult in
             side == .buy
-                ? e.buyVentureShares(ventureID: page.id, shares: count, pricePerShare: price)
-                : e.sellVentureShares(ventureID: page.id, shares: count, pricePerShare: price)
+                ? e.buyVentureShares(ventureID: page.id, shares: count, pricePerShare: unit)
+                : e.sellVentureShares(ventureID: page.id, shares: count, pricePerShare: unit)
         }
         guard let result else { return }
         MBHaptics.play(result.isDone ? .outcomeGood : .refuse)
@@ -72,26 +74,27 @@ struct VentureDividendSheet: View {
     @State private var amount = 0.0
 
     var body: some View {
-        let top = max(1, page.cash.rounded(.down))
+        let top = max(1, (page.cash / currency.rate).rounded(.down))
         VStack(alignment: .leading, spacing: MB.Space.m) {
             HStack {
                 Text("Pay out").mbText(.body, color: MB.ink)
                 Spacer(minLength: MB.Space.s)
-                MBStepper(value: $amount, range: 1...top, step: max(1, (top / 20).rounded(.down)), label: "Dividend")
+                MBStepper(value: $amount, range: 1...top, step: max(1, (top / 20).rounded(.down)), unit: currency.country.currencySymbol, label: "Dividend")
             }
-            Text("\(currency.display(amount)) of the venture's \(currency.short(page.cash)) is shared out by shares. More than half of the shares must agree; yours count when you vote yes.")
+            Text("\(currency.display(amount * currency.rate)) of the venture's \(currency.short(page.cash)) is shared out by shares. More than half of the shares must agree; yours count when you vote yes.")
                 .mbText(.caption, color: MB.inkSoft)
                 .fixedSize(horizontal: false, vertical: true)
             Button("Ask the owners") { propose() }
                 .buttonStyle(MBPrimaryButtonStyle(size: .regular))
-                .disabled(page.cash < 1)
+                .disabled(page.cash < currency.rate)
                 .accessibilityIdentifier("venture-dividend-confirm")
         }
         .onAppear { amount = max(1, (top / 10).rounded(.down)) }
     }
 
     private func propose() {
-        guard let result = store.act({ $0.proposeVentureDividend(ventureID: page.id, amount: amount) }) else { return }
+        let money = amount * currency.rate
+        guard let result = store.act({ $0.proposeVentureDividend(ventureID: page.id, amount: money) }) else { return }
         MBHaptics.play(result.isDone ? .outcomeGood : .refuse)
         store.show(result.words, tone: result.isDone ? "good" : "warn")
         if result.isDone { done() }

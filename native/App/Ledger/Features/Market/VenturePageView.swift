@@ -58,6 +58,7 @@ struct VenturePageView: View {
         .padding(MB.Space.m)
         .frame(maxWidth: .infinity, alignment: .leading)
         .mbCard()
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("venture-hero")
     }
 
@@ -68,18 +69,19 @@ struct VenturePageView: View {
                 MBRow(title: "Its own account") { Text(c.short(p.cash)).mbText(.rowFigure, color: MB.ink) }
                 if p.debts > 0 { MBRow(title: "Debts") { Text(c.short(p.debts)).mbText(.rowFigure, color: MB.ink) } }
                 MBRow(title: "Worth in all") { Text(c.short(p.worth)).mbText(.rowFigure, color: MB.ink) }
-                MBRow(title: "Price of a share", subtitle: priceRange(p, c)) { Text(c.display(p.pricePerShare)).mbText(.rowFigure, color: MB.ink) }
+                MBRow(title: "Price of a share", subtitle: priceRange(p, c)) { Text(VentureFormat.price(p.pricePerShare, c)).mbText(.rowFigure, color: MB.ink) }
                 MBRow(title: "Shares you hold") { Text("\(p.mineShares.formatted()) of \(p.totalShares.formatted())").mbText(.rowFigure, color: MB.ink) }
             }
         }
         .padding(MB.Space.m)
         .mbCard(lift: .flat)
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("venture-account")
     }
 
     private func priceRange(_ p: VenturePage, _ c: Currency) -> String? {
         guard let low = p.lowestPrice, let high = p.highestPrice else { return nil }
-        return "Trades between \(c.display(low)) and \(c.display(high))"
+        return "Trades between \(VentureFormat.price(low, c)) and \(VentureFormat.price(high, c))"
     }
 
     private func owners(_ p: VenturePage) -> some View {
@@ -95,6 +97,7 @@ struct VenturePageView: View {
         }
         .padding(MB.Space.m)
         .mbCard(lift: .flat)
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("venture-owners")
     }
 
@@ -109,6 +112,7 @@ struct VenturePageView: View {
         .padding(MB.Space.m)
         .frame(maxWidth: .infinity, alignment: .leading)
         .mbCard(lift: .flat)
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("venture-votes")
     }
 
@@ -159,6 +163,7 @@ struct VentureVoteRow: View {
                 }
             }
         }
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("venture-vote-\(line.id)")
     }
 
