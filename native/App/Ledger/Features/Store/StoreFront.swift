@@ -59,7 +59,7 @@ struct StoreDealsSection: View {
                     ForEach(Array(deals.enumerated()), id: \.element.id) { (i: Int, d: StoreDeal) in
                         StoreCard(name: d.item.item.title, fact: "\(d.percent)% off, was \(d.basePrice.formatted())", rarity: MBRarity(d.item.rarity), art: .cover(aspect: 0.86), flat: true,
                                   price: StorePricePill(gold: d.price), action: { ask(.deal(d)) }) {
-                            CosmeticScene(reward: d.item.item, rarity: MBRarity(d.item.rarity))
+                            CosmeticScene(reward: d.item.item, rarity: MBRarity(d.item.rarity)).drawingGroup()
                         }
                         .storeShine(delay: Double(i) * 0.6)
                         .accessibilityIdentifier("store-deal-" + d.id)
@@ -84,7 +84,7 @@ struct StoreSeasonSection: View {
                     ForEach(Array(picks.enumerated()), id: \.element.id) { (i: Int, p: SeasonPick) in
                         StoreCard(name: p.item.item.title, fact: p.item.item.kindLabel, rarity: MBRarity(p.item.rarity), art: .cover(aspect: 1.2), flat: true,
                                   price: StorePricePill(gold: p.price), action: { ask(.limited(p)) }) {
-                            CosmeticScene(reward: p.item.item, rarity: MBRarity(p.item.rarity))
+                            CosmeticScene(reward: p.item.item, rarity: MBRarity(p.item.rarity)).drawingGroup()
                         }
                         .storeShine(delay: Double(i) * 0.5)
                         .accessibilityIdentifier("store-season-" + p.id)
