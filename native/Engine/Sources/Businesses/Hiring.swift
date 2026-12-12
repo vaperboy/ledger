@@ -273,7 +273,7 @@ public enum Hiring {
         return .ok
     }
 
-    public static let recruitmentWeeks = 5.0
+    public static let recruitmentWeeks = 6.0
 
     public static func chargesRecruitment(_ co: Company) -> Bool { co.status != .setup }
 

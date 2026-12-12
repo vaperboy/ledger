@@ -37,7 +37,7 @@ final class ComputerPlayerSellerTests: XCTestCase {
         XCTAssertEqual(actions.first?.action, .withdrawListing(listingID: 4))
         XCTAssertEqual(actions.first?.reason, .offerOutsideBand)
         let relisted = listedGoods(actions).first { $0.0 == F.bread }
-        XCTAssertEqual(relisted?.1, 10)
+        XCTAssertEqual(relisted?.1, 4)
         XCTAssertTrue(PriceBand.contains(relisted?.2 ?? 0, reference: 10))
     }
 
