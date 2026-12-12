@@ -9,6 +9,7 @@ struct MarketListing: Equatable, Sendable, Identifiable {
     var rowID: Int
     var kind: ListingKind
     var family: String
+    var tradeID: String
     var title: String
     var sellerName: String
     var quantity: Int
@@ -26,7 +27,12 @@ struct MarketListing: Equatable, Sendable, Identifiable {
         id = String(row.id)
         rowID = row.id
         kind = row.kind
-        family = row.title
+        let parts: [String] = (row.good?.rawValue ?? "").split(separator: ".", maxSplits: 2).map(String.init)
+        switch (row.kind, parts.count) {
+        case (.equipmentOrVehicle, 3): family = parts[2]; tradeID = parts[1]
+        case (.equipmentOrVehicle, 2): family = parts[1]; tradeID = ""
+        default: family = row.good?.rawValue ?? row.title; tradeID = ""
+        }
         title = row.title
         sellerName = row.sellerName
         quantity = row.quantity

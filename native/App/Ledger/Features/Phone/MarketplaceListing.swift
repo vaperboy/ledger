@@ -48,7 +48,7 @@ struct MarketplaceListingPage: View {
     }
 
     var body: some View {
-        let photo: ArtSource? = MarketPhoto.source(family: listing.family, art: "", seed: listing.id)
+        let photo: ArtSource? = MarketPhoto.source(listing: listing)
         return MBScroll {
             BrandHero(source: photo, fallbackIcon: .cart)
             VStack(alignment: .leading, spacing: MB.Space.l) {

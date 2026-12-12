@@ -162,7 +162,7 @@ struct MarketGridSummary: ScreenSummary {
             return MarketTile(id: l.id, title: l.title, kindLine: l.kind == .goods ? "\(l.quantity) for sale" : (l.ageYears == 0 ? "New" : "Used"), amount: l.askingPrice, currencyCode: code, detailLine: "\(l.sellerName) \u{00B7} \(agoText)",
                               seller: l.sellerName, initials: ArtLibrary.initials(l.sellerName), colour: AvatarCatalog.colour(for: l.sellerName),
                               fresh: ago == 0, note: "",
-                              photo: MarketPhoto.source(family: l.family, art: "", seed: l.id))
+                              photo: MarketPhoto.source(listing: l))
         }
         var lotText: String?
         var lotTight = false
