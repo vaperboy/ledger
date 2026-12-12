@@ -3,8 +3,8 @@ import GameCore
 import Businesses
 
 extension GameStore {
-    func openTechPro(companyID: Int, equipmentID: String) {
-        openApp(.techPro, request: .techPro(companyID: companyID, equipmentID: equipmentID))
+    func openMachineMarket(companyID: Int, equipmentID: String) {
+        openApp(.marketplace)
     }
 
     func openAirStay(companyID: Int) {

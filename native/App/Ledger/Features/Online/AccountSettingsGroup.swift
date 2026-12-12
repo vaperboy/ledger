@@ -156,7 +156,6 @@ struct DeleteAccountGroup: View {
                                     button: "Delete account", destructive: true, alwaysAsk: true, risk: "This cannot be undone.") {
                 Task {
                     await online.deleteAccount()
-                    if !online.isSignedIn { SupplyMarketStore.shared.accountDeleted(store) }
                 }
             }
         }

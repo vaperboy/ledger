@@ -11,7 +11,7 @@ final class LowLevelTour: LoopTourCase {
     static let quietAfterUnlock: TimeInterval = 1.5
     static let places: [String: Place] = ["Store": .tab("Store"), "Phone": .tab("Phone"), "Goals": .app("Goals"), "Bank": .app("Bank")]
     static let hintFlags: [String] = ["phone", "store", "newCompany", "ventures", "goals", "bank", "profile", "rankings", "insurance", "auctions",
-                                      "marketplace", "techpro", "invest", "desk", "luxury"]
+                                      "marketplace", "invest", "desk", "luxury"]
         .flatMap { (feature: String) -> [String] in ["-firstRun.tour.hint." + feature, "NO"] }
 
     override var launchFlags: [String] { Self.freshFlags + ["-ui-coach-unpaced"] + Self.hintFlags }

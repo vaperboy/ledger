@@ -32,7 +32,7 @@ struct CompanyRouteDestination: View {
             case .company(let id): CompanyDetailView(companyID: id)
             case .companyAt(let id, let sec): CompanyPage(companyID: id, section: sec, part: nil)
             case .companyPart(let id, let sec, let part): CompanyPage(companyID: id, section: sec, part: part)
-            case .ops(let id, let part): OpsPageDestination(part: OpsPart(rawValue: part) ?? .supply, companyID: id)
+            case .ops(let id, let part): OpsPageDestination(part: OpsPart(rawValue: part) ?? .equipment, companyID: id)
             case .companyCustomise(let id): CompanyCustomiseView(companyID: id)
             case .dealerAddons(let id): DealerAddonsPage(companyID: id)
             case .companySettings(let id): CompanySettingsScreen(companyID: id)
@@ -42,10 +42,6 @@ struct CompanyRouteDestination: View {
             case .app(let app): PhoneAppScreen(app: app)
             case .appTab(let tab): PhoneAppScreen(app: tab.app, tab: tab)
             case .entity(let id, let section): GroupEntityScreen(entityID: id, section: section)
-            case .supplier(let id, let subject):
-                SupplierProfileScreen(companyID: id, subject: SupplierSubject(id: subject) ?? .line(subject))
-            case .supplierOwner(let ref):
-                SupplierOwnerProfile(ref: ref)
             case .franchising(let id): FranchisingScreen(companyID: id)
             case .startup(let id): StartupPageView(startupID: id)
             case .galleryEmpire(let id): GalleryEmpireStage(sampleID: id)

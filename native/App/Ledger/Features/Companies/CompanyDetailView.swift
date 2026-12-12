@@ -209,7 +209,7 @@ struct CompanyDetailView: View {
                 CompanyTeam(engine: e, company: co)
             case .manage:
                 if a.contains(.operations) {
-                    CompanyOperations(engine: e, company: co, part: Binding<OpsPart>(get: { OpsPart.supply }, set: { (p: OpsPart) in openOps(p) }))
+                    CompanyOperations(engine: e, company: co, part: Binding<OpsPart>(get: { OpsPart.equipment }, set: { (p: OpsPart) in openOps(p) }))
                 } else {
                     CompanyClub(engine: e, company: co)
                 }

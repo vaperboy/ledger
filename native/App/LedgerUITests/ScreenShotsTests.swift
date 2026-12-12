@@ -3,10 +3,10 @@ import XCTest
 final class ScreenShotsTests: FeatureTourCase {
     static let seenFlags: [String] = ["firstRun.tour.hint.phone", "firstRun.tour.hint.store", "firstRun.tour.hint.newCompany", "firstRun.tour.hint.ventures",
                                       "firstRun.tour.hint.goals", "firstRun.tour.hint.bank", "firstRun.tour.hint.profile", "firstRun.tour.hint.rankings",
-                                      "firstRun.tour.hint.insurance", "firstRun.tour.hint.auctions", "firstRun.tour.hint.marketplace", "firstRun.tour.hint.techpro",
+                                      "firstRun.tour.hint.insurance", "firstRun.tour.hint.auctions", "firstRun.tour.hint.marketplace", 
                                       "firstRun.tour.hint.invest", "firstRun.tour.hint.desk", "firstRun.tour.hint.luxury",
                                       "firstRun.appHelp.bank", "firstRun.appHelp.market", "firstRun.appHelp.atlas", "firstRun.appHelp.inbox",
-                                      "firstRun.appHelp.rankings", "firstRun.appHelp.techPro", "firstRun.appHelp.airStay", "firstRun.appHelp.luxury",
+                                      "firstRun.appHelp.rankings", "firstRun.appHelp.airStay", "firstRun.appHelp.luxury",
                                       "firstRun.appHelp.marketplace"]
     static let coachIDs: [String] = ["coach-skip", "coach-next"]
     static let closeFirst: [String] = ["report-continue", "daily-continue", "review-later", "purchase-notice-dismiss"]
@@ -521,7 +521,7 @@ final class ScreenShotsTests: FeatureTourCase {
             screen("startups-" + part.lowercased().replacingOccurrences(of: " ", with: "-")) { when(startups, off: "Startups is locked in this game", "no \(part) part") { tapLabel(part, wait: 2) } }
         }
         screen("tab-group") { ok(goTab("Group"), "no Group tab") }
-        for part in ["Overview", "People", "Suppliers"] {
+        for part in ["Overview", "People"] {
             screen("group-" + part.lowercased()) { ok(goGroup(part), "no group-home-tab-\(part)") }
         }
         var entity = false
@@ -561,7 +561,6 @@ final class ScreenShotsTests: FeatureTourCase {
         companyTab("company-manage", "manage")
         lower("company-manage-lower", on: companyOpen, why: "the company page did not open")
         popup("company-prices") { inCompany("no manage-prices row for this trade") { seekID("manage-prices") } }
-        page("company-suppliers") { inCompany("no manage-suppliers row") { seekID("manage-suppliers") && has("back-button", wait: 4) } }
         page("company-equipment") { inCompany("no manage-equipment row for this trade") { seekID("manage-equipment") && has("back-button", wait: 4) } }
         page("company-licences") { inCompany("no manage-licences row for this trade") { seekID("manage-licences") && has("back-button", wait: 4) } }
         companyTab("company-sales", "sales")

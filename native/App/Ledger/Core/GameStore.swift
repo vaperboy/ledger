@@ -36,7 +36,6 @@ enum AppRequest: Equatable {
     case market(companyID: Int)
     case marketTab(MarketUI.Tab)
     case airStay(companyID: Int)
-    case techPro(companyID: Int, equipmentID: String)
     case atlas(companyID: Int)
     case ventures
     case newsPlayers
@@ -47,7 +46,7 @@ enum AppRequest: Equatable {
 
     var servesCompany: Bool {
         switch self {
-        case .airStay, .techPro, .bank: return true
+        case .airStay, .bank: return true
         default: return false
         }
     }
@@ -598,7 +597,6 @@ final class GameStore {
         Task { @MainActor in
             await JointVentureCoordinator.shared.sync(self)
             AssociationStore.shared.syncMembers(self)
-            if weekClosed, SupplyMarketStore.shared.service is SupabaseSupplyMarketService { SupplyMarketStore.shared.sync(self) }
             if weekClosed { StartupMarketStore.shared.sync(self) }
         }
         syncMissions()
@@ -1007,11 +1005,6 @@ final class GameStore {
         guard case .airStay(let id)? = appRequest else { return nil }
         appRequest = nil
         return id
-    }
-    func takeTechProRequest() -> (companyID: Int, equipmentID: String)? {
-        guard case .techPro(let id, let item)? = appRequest else { return nil }
-        appRequest = nil
-        return (id, item)
     }
     func takeStatsRequest() -> Bool {
         guard case .stats? = appRequest else { return false }

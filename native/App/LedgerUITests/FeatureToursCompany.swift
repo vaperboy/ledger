@@ -226,7 +226,7 @@ extension FeatureToursTests {
         }
         step("manage: a locked card says what unlocks it") {
             guard openManage() else { return .skip("no company / Manage section") }
-            guard let locked = find(wait: 3, { ["manage-suppliers", "manage-protection"].contains($0.id) && $0.label.contains("Unlocks at level") }) else {
+            guard let locked = find(wait: 3, { ["manage-protection"].contains($0.id) && $0.label.contains("Unlocks at level") }) else {
                 return .skip("no locked card in this game")
             }
             _ = touch(locked)
@@ -243,56 +243,6 @@ extension FeatureToursTests {
                 }
             }
             return cards.count >= 2 ? .pass("\(cards.count) cards") : .skip("fewer than two cards")
-        }
-    }
-
-    private func openSuppliers() -> Bool {
-        guard openManage() else { return false }
-        return tapID("manage-suppliers") && has("back-button", wait: 3)
-    }
-
-    func testT12_ManageAndSuppliers() {
-        step("manage: there is no Stock card, suppliers set the stock") {
-            guard openManage() else { return .skip("Manage not reachable") }
-            guard has("manage-suppliers", wait: 3) || has("manage-equipment", wait: 1) else { return .fail("Manage shows no station cards: \(signature().text)") }
-            return has("manage-stock", wait: 1) ? .fail("Manage still shows a Stock card") : .pass()
-        }
-        roundTrip("manage: Your prices sheet on the factory closes and keeps Manage", prepare: { openCompany("Fact") && tapID("company-tab-manage") }) { tapID("manage-prices", search: true) }
-        step("manage: Suppliers page opens, health, Back returns to Manage") {
-            guard openSuppliers() else { return .skip("no Suppliers row (the company buys nothing)") }
-            let h: R = health("suppliers page")
-            guard tapBack() else { return .fail("no Back on Suppliers") }
-            return isSelected("company-tab-manage") ? h : .fail("Back did not return to Manage: \(signature().text)")
-        }
-        step("suppliers: every line lists its supplier and a line opens the supplier page") {
-            guard openSuppliers() else { return .skip("Suppliers not reachable") }
-            let rows: [String] = ids(prefix: "supplier-row-", wait: 4)
-            guard let first = rows.first else { return .fail("the Suppliers page lists no supplier-row-*") }
-            guard tapID(first) else { return .fail("cannot tap \(first)") }
-            guard has("supplier-profile", wait: 4) else { return .fail("a line did not open the supplier page: \(signature().text)") }
-            let h: R = health("supplier page")
-            guard tapBack() else { return .fail("no Back on the supplier page") }
-            return has(first, wait: 3) ? h : .fail("Back did not return to Suppliers: \(signature().text)")
-        }
-        step("suppliers: the contract supplier shows Hold to end and the pending offer shows its status") {
-            guard openSuppliers() else { return .skip("Suppliers not reachable") }
-            var contract = false
-            var pending = false
-            let rows: [String] = ids(prefix: "supplier-row-", wait: 4)
-            log.note("suppliers list: " + rows.compactMap { (id: String) -> String? in hit(id).map { (h: Hit) -> String in "\(id) '\(h.label)'" } }.joined(separator: "; "))
-            for id in rows.prefix(8) where !(contract && pending) {
-                guard tapID(id), has("supplier-profile", wait: 4) else { continue }
-                if !contract && bringIn({ (h: Hit) -> Bool in h.id == "supplier-end" }, wait: 1, search: true) != nil { contract = true }
-                if !pending && bringIn({ (h: Hit) -> Bool in h.type == .staticText && h.label.hasPrefix("Offer sent") }, wait: 0, search: true) != nil { pending = true }
-                if !pending { log.note("supplier page \(id): " + allTexts().map { $0.text }.prefix(24).joined(separator: " | ")) }
-                _ = tapBack()
-            }
-            if !contract { return .fail("no line has a supplier contract") }
-            return pending ? .pass() : .fail("no line shows a pending offer")
-        }
-        step("suppliers: Find a supplier -> pick one -> the term sheet with orders -> Send shows Offer sent") {
-            guard openSuppliers() else { return .skip("Suppliers not reachable") }
-            return sendWeeklyOffer()
         }
     }
 

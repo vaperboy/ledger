@@ -5,7 +5,6 @@ extension ScreenShotsTests {
         letter = "Z"
         let rows: [(route: String, key: String)] = [
             ("app:airStay", "rentals"),
-            ("app:techPro", "basket"),
             ("app:atlas", "policies"),
             ("app:luxury", "vault"),
             ("app:marketplace", "marketplace"),

@@ -160,7 +160,7 @@ final class FeatureToursTests: FeatureTourCase {
     }
 
     func testT03_PhoneAppsB() {
-        for t in ["Invest", "Goals", "Settings", "AirStay", "TechPro", "Insurance", "Marketplace", "Store"] { tourApp(t) }
+        for t in ["Invest", "Goals", "Settings", "AirStay", "Insurance", "Marketplace", "Store"] { tourApp(t) }
     }
 
     func groupEntity() -> String {
@@ -197,7 +197,7 @@ final class FeatureToursTests: FeatureTourCase {
     func testT04_Group() {
         step("group tab: opens on Overview") { goTab("Group") ? (isSelected("group-home-tab-Overview") ? .pass(signature().text) : .fail("Overview not selected: " + tabState())) : .fail("no Group tab") }
         step("group tab: health") { health("Group", title: false) }
-        for home in ["Overview", "People", "Suppliers"] {
+        for home in ["Overview", "People"] {
             step("group tab: \(home) opens and is clean") {
                 guard goGroup(home) else { return .fail("no \(home) tab") }
                 if home == "Overview" && ids(prefix: "group-entity-").isEmpty { return .fail("no group-entity-* rows: " + tabState()) }

@@ -260,7 +260,7 @@ struct EquipmentDetailScreen: View {
 
     private func actionSet(_ f: EquipmentDetailSummary) -> (primary: Act?, secondary: [Act], quiet: [Act]) {
         let cur: Currency = f.currency
-        let replace = Act(id: "equipment-replace", title: "Replace in TechPro") { store.openTechPro(companyID: companyID, equipmentID: target.equipmentID) }
+        let replace = Act(id: "equipment-replace", title: "Replace in the Marketplace") { store.openMachineMarket(companyID: companyID, equipmentID: target.equipmentID) }
         let market = Act(id: "equipment-to-marketplace", title: "Sell on Marketplace") { askMarket(f) }
         switch target {
         case .machine(let eq, let uid):
@@ -284,12 +284,12 @@ struct EquipmentDetailScreen: View {
             var quiet: [Act] = []
             let primary: Act
             if f.hasSubscription {
-                primary = Act(id: "equipment-change", title: "Change plan in TechPro") { store.openTechPro(companyID: companyID, equipmentID: eq) }
+                primary = Act(id: "equipment-change", title: "Change plan in the Marketplace") { store.openMachineMarket(companyID: companyID, equipmentID: eq) }
                 quiet.append(Act(id: "equipment-cancel-plan", title: "Cancel plan") { askCancelPlan(eq, f) })
             } else if f.hasLicence {
-                primary = Act(id: "equipment-update", title: f.outdated ? "Update in TechPro" : "Buy more in TechPro") { store.openTechPro(companyID: companyID, equipmentID: eq) }
+                primary = Act(id: "equipment-update", title: f.outdated ? "Update in the Marketplace" : "Buy more in the Marketplace") { store.openMachineMarket(companyID: companyID, equipmentID: eq) }
             } else {
-                primary = Act(id: "equipment-replace", title: "Buy more in TechPro") { store.openTechPro(companyID: companyID, equipmentID: eq) }
+                primary = Act(id: "equipment-replace", title: "Buy more in the Marketplace") { store.openMachineMarket(companyID: companyID, equipmentID: eq) }
             }
             if f.leasedUnits > 0 { quiet.append(Act(id: "equipment-end-lease", title: "End the lease") { askEndLease(eq, f) }) }
             return (primary: primary, secondary: [], quiet: quiet)

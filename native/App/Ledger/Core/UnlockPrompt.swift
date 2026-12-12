@@ -23,16 +23,12 @@ extension GameStore {
         let first: Int? = engine?.state.companies.first(where: { (c: Company) -> Bool in c.status.isLive })?.id
         switch f {
         case .marketplace: return { self.openApp(.marketplace) }
-        case .techpro: return { self.openApp(.techPro) }
         case .insurance: return { self.openApp(.atlas) }
         case .luxury: return { self.openApp(.luxury) }
         case .phone: return { self.selectTab(.phone) }
         case .store: return { self.openStore() }
         case .rankings: return { self.openApp(.rankings) }
         case .invest: return { self.openApp(.market) }
-        case .suppliers:
-            guard let id = first else { return nil }
-            return { self.openCompany(id, section: .operations) }
         case .auctions: return { self.openApp(.marketplace, tab: .auctions) }
         case .desk: return { self.openApp(.desk) }
         case .exchange: return { self.openApp(.market) }

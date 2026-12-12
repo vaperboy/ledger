@@ -850,11 +850,9 @@ class FeatureTourCase: XCTestCase {
         }
     }
 
-    func factoryDeskShows() -> Bool {
+    func factorySalesShows() -> Bool {
         guard tapID("company-tab-sales", wait: 3) else { return false }
-        guard bringIn({ (h: Hit) -> Bool in h.id.hasPrefix("desk-") }, wait: 4, search: true) != nil else { return false }
-        pageBackUp { (h: Hit) -> Bool in h.id.hasPrefix("sales-part-") }
-        return true
+        return bringIn({ (h: Hit) -> Bool in h.id == "sales-part-customers" }, wait: 4, search: true) != nil
     }
 
     @discardableResult
@@ -869,7 +867,7 @@ class FeatureTourCase: XCTestCase {
         }
         let check: () -> Bool = { () -> Bool in
             if let probe { return probe() }
-            return part == "Fact" ? self.factoryDeskShows() : true
+            return part == "Fact" ? self.factorySalesShows() : true
         }
         for id in order {
             guard tapWhere(wait: 1.5, search: true, { (h: Hit) -> Bool in h.id == id }) else { continue }

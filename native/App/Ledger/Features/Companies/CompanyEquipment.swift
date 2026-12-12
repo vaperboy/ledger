@@ -197,13 +197,13 @@ struct CompanyEquipmentScreen: View {
                 HStack {
                     Text("Missing but needed").mbText(.cardTitle, color: MB.ink)
                     Spacer(minLength: MB.Space.s)
-                    Text("Opens TechPro").mbText(.caption, color: MB.inkSoft)
+                    Text("Opens the Marketplace").mbText(.caption, color: MB.inkSoft)
                 }
                 MBRowStack {
                     ForEach(s.missing) { (x: EquipmentSummary.Missing) in
                         Button {
                             MBHaptics.play(.tick)
-                            store.openTechPro(companyID: companyID, equipmentID: x.equipmentID)
+                            store.openMachineMarket(companyID: companyID, equipmentID: x.equipmentID)
                         } label: {
                             MBRow(title: x.name, subtitle: x.detail, chevron: true, leading: {
                                 MBArt(TradeArt.equipment(x.equipmentID, tradeID: s.tradeID)).clipShape(RoundedRectangle(cornerRadius: MB.Radius.slot, style: .continuous))
@@ -283,7 +283,7 @@ struct CompanyEquipmentScreen: View {
                 Button {
                     MBHaptics.play(.tick)
                     if p.state == .closed && p.status == "Not owned" {
-                        store.openTechPro(companyID: companyID, equipmentID: p.equipmentID)
+                        store.openMachineMarket(companyID: companyID, equipmentID: p.equipmentID)
                     } else {
                         detail = .plan(equipmentID: p.equipmentID)
                     }

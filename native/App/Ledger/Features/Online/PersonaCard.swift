@@ -26,8 +26,8 @@ struct PersonaSheet: View {
             }
             .accessibilityElement(children: .combine)
             VStack(spacing: 0) {
-                SupplierFact(label: "Company", value: persona.company)
-                SupplierFact(label: "Reliability", value: reliability.map { (r: Double) -> String in "\(Int(saturating: (r * 100).rounded()))% delivered" } ?? "Not tested yet",
+                PersonaFact(label: "Company", value: persona.company)
+                PersonaFact(label: "Reliability", value: reliability.map { (r: Double) -> String in "\(Int(saturating: (r * 100).rounded()))% delivered" } ?? "Not tested yet",
                              tint: (reliability ?? 1) < 0.9 ? MB.caution : nil)
             }
         }

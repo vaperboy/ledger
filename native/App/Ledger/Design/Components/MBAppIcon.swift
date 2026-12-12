@@ -10,7 +10,6 @@ extension PhoneApp {
         case .luxury: return .diamond
         case .marketplace: return .cart
         case .airStay: return .bed
-        case .techPro: return .laptop
         case .rankings: return .crown
         case .inbox: return .inbox
         case .desk: return .calendar

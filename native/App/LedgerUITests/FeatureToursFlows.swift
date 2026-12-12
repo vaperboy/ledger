@@ -244,18 +244,10 @@ extension FeatureToursTests {
     }
 
     func testT22_ShopsAndInsurance() {
-        func fillBasket() -> Bool {
-            guard openPhoneApp("TechPro") else { return false }
-            _ = tapID("tp-shop-now", wait: 3)
-            guard tapPrefix("tp-tile-", wait: 5) else { return false }
-            return tapID("tp-add", wait: 4)
-        }
         holdReceipt("marketplace: Buy holds to the receipt, the receipt closes and keeps the listing",
                     prepare: { openPhoneApp("Marketplace") && tapPrefix("mk-listing-", wait: 5) }, hold: "mk-buy")
         holdReceipt("airstay: Rent holds to the receipt, the receipt closes and keeps the listing",
                     prepare: { openPhoneApp("AirStay") && tapPrefix("stay-listing-", wait: 5) }, hold: "stay-rent")
-        holdReceipt("techpro: checkout holds to the receipt, the receipt closes and keeps the store",
-                    prepare: { fillBasket() && tapID("tp-checkout", wait: 3) }, hold: "tp-pay")
         roundTrip("atlas: a covered policy's cancel sheet closes and keeps Atlas", prepare: { openPhoneApp("Insurance") }) {
             driveUntilPopup(["prefix:atlas-cancel-"])
         }
