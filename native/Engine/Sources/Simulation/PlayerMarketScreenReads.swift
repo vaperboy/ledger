@@ -66,6 +66,7 @@ public extension GameEngine {
         let price = CentRounding.cents(listing.unitPrice * Double(chosen))
         let shipping = delivery?.shippingCost ?? 0
         var trial = self
+        trial.approveServerAction(listingID: listingID)
         let attempt = trial.buyFromMarket(listingID: listingID, quantity: listing.kind == .goods ? chosen : nil)
         var refusal: String?
         if case .refused(let text) = attempt { refusal = text }

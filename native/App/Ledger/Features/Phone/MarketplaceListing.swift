@@ -16,8 +16,8 @@ enum MarketSeller {
 }
 
 enum MarketPurchase {
-    @MainActor static func buy(_ store: GameStore, listing: MarketListing, cur: Currency) -> MarketActionResult? {
-        guard let r = store.marketBuy(listing: listing) else { return nil }
+    @MainActor static func buy(_ store: GameStore, listing: MarketListing, cur: Currency) async -> MarketActionResult {
+        let r: MarketActionResult = await store.marketBuy(listing: listing)
         guard !r.isRefused else { return r }
         let dateText: String = store.engine.map { (e: GameEngine) -> String in BrandMoney.dateText(week: e.state.week, day: 0) } ?? ""
         MBReceiptCenter.shared.show(MBReceiptSummary(id: "mk." + listing.id, app: .marketplace, brand: "Marketplace",
@@ -86,13 +86,15 @@ struct MarketplaceListingPage: View {
     }
 
     private func buy() {
-        guard let r = MarketPurchase.buy(store, listing: listing, cur: cur) else { return }
-        if case .refused(let why) = r {
-            MBHaptics.play(.refuse)
-            store.show(why, tone: "warn")
-            return
+        Task {
+            let r: MarketActionResult = await MarketPurchase.buy(store, listing: listing, cur: cur)
+            if case .refused(let why) = r {
+                MBHaptics.play(.refuse)
+                store.show(why, tone: "warn")
+                return
+            }
+            onBought()
         }
-        onBought()
     }
 
     private var buyBar: some View {

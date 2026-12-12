@@ -273,6 +273,7 @@ public struct GameEngine: Sendable {
             if GoodsFlow.weeklyValue(state.companies[i]) == 0 { GoodsRestock.run(&state, companyIndex: i, data: data) }
             CompanyWeek.run(&state, companyIndex: i, data: data, marketing: marketing)
             DayAccrual.noteWeek(&state, companyIndex: i, before: booked)
+            VentureBackerPayoutWeek.settle(&state, companyIndex: i, data: data)
             GoodsRestock.run(&state, companyIndex: i, data: data)
             if state.companies[i].status == .open, let bd = data.catalog[state.companies[i].type], CompanyWeek.isSupported(bd) {
                 EventEngine.spawn(&state, companyIndex: i, library: events, data: data, context: context)

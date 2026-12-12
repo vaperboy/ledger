@@ -80,6 +80,7 @@ insert into reset_kept values
   ('public.device_tokens'),
   ('public.exchange_calendar'),
   ('public.exchange_holidays'),
+  ('public.feature_levels'),
   ('public.friend_gifts'),
   ('public.friend_goal_claims'),
   ('public.friendships'),

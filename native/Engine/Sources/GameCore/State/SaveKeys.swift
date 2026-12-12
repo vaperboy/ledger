@@ -38,6 +38,7 @@ public enum StateKey {
     public static let playerMarket = "pmk"
     public static let computerPlayerScope = "pmks"
     public static let playerMarketNextDelivery = "pmkd"
+    public static let playerMarketServer = "pmksrv"
     public static let press = "pr28"
     public static let privateEquity = "pe56"
     public static let reports = "reports"

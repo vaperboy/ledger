@@ -17,6 +17,7 @@ public extension GameEngine {
                     return CrowdStartups.bookRelease(&st, companyID: cid, amount: amount, percent: item.meta["percent"].double, stage: item.meta["stage"].int,
                                                      name: st.company(cid)?.name ?? "the startup")
                 }
+                if PlayerMarketSettlements.book(&st, item, amount: amount) { return true }
                 return JointVentureSettlements.book(&st, item, amount: amount)
             })
         }

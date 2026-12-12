@@ -151,9 +151,19 @@ struct TradeListingEditor: View {
             if case .good(let id) = chosen { return store.summary("trade.sell") { TradeSellSummary.make($0) }?.goods.first { $0.id == id } }
             return nil
         }()
+        if case .good = chosen {
+            guard let sellable else { store.show("That is gone.", tone: "warn"); return }
+            Task {
+                refusal = await store.tradeActOnline("Listed.", { await PlayerMarketGateway.shared.listGoods(store: store, good: sellable.good, quantity: count, unitPrice: each, countryCode: sellable.countryCode) }, then: { (_: MarketActionResult) in
+                    popupClose?()
+                    listed()
+                })
+            }
+            return
+        }
         refusal = store.tradeAct("Listed.", { (e: inout GameEngine) -> MarketActionResult in
             switch chosen {
-            case .good: return sellable.map { e.listGoodsForSale(good: $0.good, quantity: count, unitPrice: each, countryCode: $0.countryCode) } ?? .refused("That is gone.")
+            case .good: return .refused("That is gone.")
             case .machine(let ref): return e.listMachineForSale(asset: ref, unitPrice: each)
             case .property(let ref, let rent):
                 if rent { return e.listBuildingForRent(building: ref, monthlyRent: each, termMonths: months) }
