@@ -2,11 +2,12 @@ import SwiftUI
 import Simulation
 
 enum StoreRow: String, CaseIterable, Hashable {
-    case featured, deals, bundles, gold, boxes, pass
+    case featured, deals, bundles, gold, boxes, pass, events
 
     init?(target: String) {
         switch target {
         case "store-offer", "store-plans": self = .pass
+        case "store-events": self = .events
         case "store-boxes": self = .boxes
         case "store-gold": self = .gold
         case "store-shelf": self = .deals

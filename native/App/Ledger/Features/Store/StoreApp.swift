@@ -47,12 +47,14 @@ struct StoreApp: View {
                 VStack(spacing: MB.Space.gutter) {
                     banner
                     if !summary.stock.isEmpty { stockRow }
+                    EventBoxesSection(boxes: summary.eventBoxes, ends: summary.eventEnds, next: nextEventTitle, open: { (kind: BoxKind) in store.push(.box(kind)) }).id(StoreRow.events)
+                    StoreOffersSection(offer: passOffer, ask: ask, openPass: { store.openGoals(tab: .season) }).id(StoreRow.pass)
                     StoreSeasonSection(picks: session.limited, daysLeft: session.limitedDaysLeft, ask: ask).id(StoreRow.featured)
                     StoreDealsSection(deals: restDeals, ends: session.dealsEnd, ask: ask).id(StoreRow.deals)
                     bundles.id(StoreRow.bundles)
                     gold.id(StoreRow.gold)
                     boxes.id(StoreRow.boxes)
-                    pass.id(StoreRow.pass)
+                    pass
                 }
                 .onChange(of: focus.target) { _, _ in takeFocus(proxy) }
                 .onAppear { takeFocus(proxy) }
@@ -128,7 +130,6 @@ struct StoreApp: View {
                 }
                 grid(summary.boxes) { (kind: BoxKind) in boxCard(kind) }
             }
-            EventBoxesSection(boxes: summary.eventBoxes, ends: summary.eventEnds, open: { (kind: BoxKind) in store.push(.box(kind)) })
             VStack(alignment: .leading, spacing: MB.Space.s) {
                 StoreSectionHeader(title: "Card packs")
                 grid(summary.cardPacks) { (kind: BoxKind) in boxCard(kind) }
@@ -138,7 +139,6 @@ struct StoreApp: View {
 
     private var pass: some View {
         VStack(alignment: .leading, spacing: MB.Space.gutter) {
-            StoreOffersSection(offer: passOffer, ask: ask, openPass: { store.openGoals(tab: .season) })
             ProPlansView(part: .offers)
             SkinShelfSection(preview: { (r: SeasonReward) in tryOn = TryOnRequest(r) })
             VStack(spacing: 0) {
@@ -154,6 +154,8 @@ struct StoreApp: View {
             footer
         }
     }
+
+    private var nextEventTitle: String? { EventBoxes.set(rotation: EventBoxes.currentRotation() + 1)?.title }
 
     private var passOffer: OfferSummary { summary.offer.kind == .bundle ? OfferSummary() : summary.offer }
 

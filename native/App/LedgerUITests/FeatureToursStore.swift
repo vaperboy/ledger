@@ -29,6 +29,14 @@ extension FeatureToursTests {
             guard find(wait: 2, { (h: Hit) -> Bool in h.id == "store-deals" || h.id.hasPrefix("store-deal-") || h.id.hasPrefix("store-season-") }) != nil else { return .fail("no deals or season picks while scrolling: \(signature().text)") }
             return health("store front scrolled", title: false)
         }
+        step("store front: the current event row and the Battle Pass row show high on the page") {
+            guard openStoreTop() else { return .skip("Store not reachable") }
+            guard bringIn({ (h: Hit) -> Bool in h.id.hasPrefix("store-event-") && h.type == .button }, wait: 3, search: true) != nil else { return .fail("no event box tiles on the front page: \(signature().text)") }
+            snap("store-event-row")
+            guard bringIn({ (h: Hit) -> Bool in h.id == "store-open-pass" || h.id == "plan-season-bundle" }, wait: 3, search: true) != nil else { return .fail("no Battle Pass row on the front page: \(signature().text)") }
+            snap("store-pass-row")
+            return has("store-next-rewards", wait: 2) ? .pass() : .fail("the Battle Pass row shows no next rewards")
+        }
         step("store front: a daily deal asks before it buys and shows its real price") {
             guard openStoreTop() else { return .skip("Store not reachable") }
             guard tapWhere(wait: 3, search: true, { (h: Hit) -> Bool in h.id.hasPrefix("store-deal-") && h.type == .button }) else { return .skip("no deal card besides the banner") }

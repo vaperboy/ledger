@@ -52,7 +52,10 @@ struct StoreOffersSection: View {
         for b in bundle.boxes { inside.append(StoreInside(item: .box(b.kind), amount: "+\(b.count)")) }
         if bundle.gold > 0 { inside.append(StoreInside(item: .gold(bundle.gold), amount: "+" + bundle.gold.formatted())) }
         return StoreOfferCard(title: offer.title, fact: offer.fact, art: offer.art) {
-            StoreInsideRow(items: inside, size: 30)
+            VStack(alignment: .leading, spacing: MB.Space.s) {
+                StoreInsideRow(items: inside, size: 30)
+                StoreNextRewards()
+            }
         } actions: {
             VStack(alignment: .leading, spacing: MB.Space.s) {
                 HStack(spacing: MB.Space.s) {
@@ -69,7 +72,10 @@ struct StoreOffersSection: View {
 
     private var passOpen: some View {
         StoreOfferCard(title: offer.title, fact: offer.fact, art: offer.art, tag: offer.ready > 0 ? (offer.ready == 1 ? "1 reward ready" : "\(offer.ready) rewards ready") : nil) {
-            PassTrack(progress: offer.progress)
+            VStack(alignment: .leading, spacing: MB.Space.s) {
+                PassTrack(progress: offer.progress)
+                StoreNextRewards()
+            }
         } actions: {
             Button { MBHaptics.play(.tick); openPass() } label: { Text("Open pass").frame(maxWidth: .infinity) }
                 .buttonStyle(MBSecondaryButtonStyle(size: .regular, onGold: true))
@@ -248,5 +254,37 @@ struct StoreFreeGoldSection: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityIdentifier("store-supporter-rules")
+    }
+}
+
+struct StoreNextRewards: View {
+    @ObservedObject private var season = SeasonModel.shared
+
+    private var rewards: [SeasonReward] {
+        let pass: SeasonPass = season.pass
+        var out: [SeasonReward] = []
+        var tier: Int = pass.tier + 1
+        while out.count < 4 && tier <= SeasonPass.tierCount {
+            if let r = pass.reward(.free, tier: tier) { out.append(r) }
+            if out.count < 4, let r = pass.reward(.premium, tier: tier) { out.append(r) }
+            tier += 1
+        }
+        return out
+    }
+
+    var body: some View {
+        let next: [SeasonReward] = rewards
+        if !next.isEmpty {
+            VStack(alignment: .leading, spacing: MB.Space.xs) {
+                Text("Next rewards").mbText(.micro, color: MB.inkSoft)
+                HStack(spacing: MB.Space.s) {
+                    ForEach(next, id: \.id) { (r: SeasonReward) in
+                        RewardThumb(item: .reward(r, r.rarity), size: 40, opensPreview: false)
+                    }
+                }
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("store-next-rewards")
+        }
     }
 }
