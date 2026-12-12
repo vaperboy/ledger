@@ -68,7 +68,7 @@ final class EquipmentHoldingsTests: XCTestCase {
         var remaining = units
         while remaining > 0 {
             let unit = try XCTUnwrap(e.state.equipmentUnits(of: id)[line].array.first)["u"].int
-            XCTAssertGreaterThan(e.sellEquipmentUnit(companyID: id, equipmentID: line, unitID: unit), 0)
+            XCTAssertNotNil(e.sellEquipmentUnit(companyID: id, equipmentID: line, unitID: unit).listingID)
             remaining -= 1
             XCTAssertEqual(e.state.equipmentUnits(of: id)[line].array.count, remaining)
             XCTAssertEqual(e.state.holdings.used(by: id, kind: .equipment).contains { $0.detail["line"]?.string == line }, remaining > 0)
@@ -81,17 +81,16 @@ final class EquipmentHoldingsTests: XCTestCase {
         e.update { s, _, _ in Ledger.move(&s, 80_000_000, why: "Test funds") }
         guard case .success(let id) = e.startCompany(tradeID: "taxi", cityID: e.state.player.cityID) else { throw SetupFailure("no taxi") }
         let car = try XCTUnwrap(e.equipmentNeeds(companyID: id).first { $0.isVehicle })
-        let makes = e.vehicleOffers(companyID: id, equipmentID: car.equipmentID)
         let before = e.state.holdings.used(by: id, kind: .vehicle).count
-        XCTAssertEqual(e.buyVehicleItem(companyID: id, equipmentID: car.equipmentID, offer: makes[0], payment: .cash), .ok)
+        XCTAssertEqual(e.buyEquipmentItem(companyID: id, equipmentID: car.equipmentID), .ok)
         let held = e.state.holdings.used(by: id, kind: .vehicle)
         XCTAssertEqual(held.count, before + 1)
         XCTAssertTrue(held.allSatisfy { $0.owner == e.state.playerOwner })
         XCTAssertNil(e.state.company(id)?.raw["veh"])
         let vehicleID = try XCTUnwrap(e.state.vehicles(of: id).last)["id"].int
         XCTAssertNotNil(e.state.holdings.record(AssetRef(kind: .vehicle, id: vehicleID)))
-        XCTAssertGreaterThan(e.sellVehicle(companyID: id, vehicleID: vehicleID), 0)
-        XCTAssertNil(e.state.holdings.record(AssetRef(kind: .vehicle, id: vehicleID)))
+        XCTAssertNotNil(e.sellVehicle(companyID: id, vehicleID: vehicleID).listingID)
+        XCTAssertNil(e.state.holdings.record(AssetRef(kind: .vehicle, id: vehicleID))?.usedBy)
         XCTAssertEqual(e.state.holdings.used(by: id, kind: .vehicle).count, before)
     }
 

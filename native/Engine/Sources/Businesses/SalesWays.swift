@@ -32,13 +32,6 @@ public enum SalesWays {
             case "platform":
                 detail = "About \(Int(saturating: jsRound((way.options["lift"] ?? 0.2) * 100)))% more customers, \(Int(saturating: jsRound((way.options["fee"] ?? 0.2) * 100)))% commission on them"
                 cost = "\(Int(saturating: jsRound((way.options["fee"] ?? 0.2) * 100)))% commission"
-                if (way.options["deliv"] ?? 0) > 0, let dk = SupplyKinds.deliveryKind {
-                    let share = dk.buyers[co.type] ?? 0
-                    let fill = SupplyKinds.deliveryFill(buyer: co, way: way)
-                    detail = "Up to \(Int(saturating: jsRound((way.options["lift"] ?? 0.2) * 100)))% more customers, only for the orders that get delivered (\(Int(saturating: jsRound(fill * 100)))% now). "
-                        + "\(Int(saturating: jsRound(max(0, (way.options["fee"] ?? 0.2) - share) * 100)))% marketplace commission plus delivery at \(Int(saturating: jsRound(share * 100)))% of those orders; set the courier under Suppliers"
-                    cost = "\(Int(saturating: jsRound(max(0, (way.options["fee"] ?? 0.2) - share) * 100)))% commission plus delivery at \(Int(saturating: jsRound(share * 100)))%"
-                }
             case "members":
                 detail = (on ? "\(Int(saturating: jsRound(sw["mem"].double))) members" : "Not offered") + ", perks cost 2% of sales"
                 cost = "Perks cost 2% of sales"
@@ -99,22 +92,10 @@ public enum SalesWays {
         let id = co.id
 
         if let pl = way("platform"), on["platform"].bool, rev > 0 {
-            var lift = pl.options["lift"] ?? 0.2
-            var fee = pl.options["fee"] ?? 0.2
-            var delivery = 0.0
-            if let dk = SupplyKinds.deliveryKind, (pl.options["deliv"] ?? 0) > 0 {
-                lift *= SupplyKinds.deliveryFill(buyer: co, way: pl)
-                delivery = dk.buyers[co.type] ?? 0
-                fee = max(0, fee - delivery)
-            }
+            let lift = pl.options["lift"] ?? 0.2
+            let fee = pl.options["fee"] ?? 0.2
             let brought = rev * lift / (1 + lift)
             Payments.companyPays(&s, companyID: id, amount: brought * fee, category: "oth")
-            if delivery > 0, let dk = SupplyKinds.deliveryKind {
-                Payments.companyPays(&s, companyID: id, amount: brought * delivery, category: dk.category)
-                s.companies[i].set("dlvRev", brought)
-            }
-        } else if s.companies[i].raw["dlvRev"] != nil {
-            s.companies[i].raw.removeValue(forKey: "dlvRev")
         }
         if way("members") != nil {
             let mem = sw["mem"].double
@@ -176,10 +157,12 @@ public enum SalesChannel: String, CaseIterable, Equatable, Sendable {
 
     public var title: String { self == .consumers ? "Private customers" : "Business customers" }
 
+    public static let businessSuppliers: Set<String> = ["bakery", "brewery", "carclean", "carrepair", "cleaning", "courier", "electrician", "factory", "farm", "fuelstation", "furniture", "handy", "hardware", "laundry", "mktg", "oilgas", "plumber", "power", "salmon", "security", "staffing", "trucking", "vineyard", "webdev", "wh3pl", "wholesale"]
+
     public static let shopfrontTrades: Set<String> = ["bakery", "carclean", "handy", "carrepair", "hardware", "fuelstation"]
 
     public static func canChoose(_ channel: SalesChannel, tradeID: String) -> Bool {
-        channel == .consumers || (SupplyMarketCatalogue.canSupply(tradeID: tradeID) && !shopfrontTrades.contains(tradeID))
+        channel == .consumers || (businessSuppliers.contains(tradeID) && !shopfrontTrades.contains(tradeID))
     }
 
     public static func options(tradeID: String) -> [SalesChannel] { allCases.filter { canChoose($0, tradeID: tradeID) } }
@@ -228,42 +211,4 @@ public extension Company {
 }
 
 extension SalesChannel {
-    static func receiveOrderRequest(_ s: inout GameState, companyID: Int, request r: DeskIncoming, data: GameData) -> Bool {
-        guard let i = s.companyIndex(companyID), let bd = data.catalog[s.companies[i].type] else { return false }
-        let co = s.companies[i]
-        guard co.status == .open, takesContracts(co), r.units >= 1, r.weeks >= 1 else { return false }
-        let lw = co.lastWeek
-        let cap = lw.capacity
-        guard cap >= 1 else { return false }
-        let waiting = s.inbox.filter { $0.status == "open" && $0.companyID == co.id && $0.actionID == VolumeContracts.action }.count
-        let room = cap * contractShareOfCapacity - VolumeContracts.committedUnits(co)
-        guard waiting < 2, room >= 1 else { return false }
-        let w = World(state: s, data: data)
-        let tk = Pricing.ticket(co, bd, w)
-        let units = max(1, min(room.rounded(.down), r.units))
-        let terms = VolumeContracts.Terms(name: "Supply contract", customer: r.buyerName, units: units, discount: r.discount, weeks: r.weeks, paymentWeeks: r.paymentWeeks,
-                                          reliability: r.reliability, buyerIsPlayer: r.buyerIsPlayer)
-        let price = tk * (1 - r.discount)
-        let worth = price * units * Double(r.weeks)
-        if let manager = co.managerID.flatMap({ s.people[$0]?.name }) {
-            let takes = lw.utilization < 0.9 && r.reliability >= 0.6
-            MarketEvents.noteContractOffer(&s, company: co, customer: r.buyerName, worth: worth,
-                                           outcome: takes ? "\(manager) signed it." : "\(manager) declined it: the terms or the room were not right.")
-            if takes { VolumeContracts.sign(&s, companyID: co.id, terms: terms, signedBy: manager) }
-            SalesDesk.noteAnswer(&s, requestID: r.id ?? "", accepted: takes)
-            return true
-        }
-        MarketEvents.noteContractOffer(&s, company: co, customer: r.buyerName, worth: worth)
-        let cur = w.currency(co)
-        let paid = r.paymentWeeks == 0 ? "on delivery" : "\(r.paymentWeeks) weeks after delivery"
-        let buyer = r.persona(w.country(co))
-        let body = "\(buyer.name) runs \(buyer.company). They want \(Int(units)) units a week for \(r.weeks) weeks at \(cur.display(price)) a unit, paid \(paid). "
-            + "Worth about \(cur.display(worth)) in all. Once you accept, deliveries run by themselves; missed units bring warnings, a penalty and a worse name."
-        var payload = VolumeContracts.json(terms)
-        payload["rq"] = .string(r.id ?? "")
-        payload["pid"] = .string(buyer.id)
-        s.addMessage(kind: "ask", from: buyer.name, title: "\(r.buyerName) offers a supply contract", body: body, companyID: co.id, tone: "n", status: "open",
-                     options: [.option("Accept"), .option("Decline")], action: VolumeContracts.action, data: payload, expiresWeek: s.week + 2)
-        return true
-    }
 }

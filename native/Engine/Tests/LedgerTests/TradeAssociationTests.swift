@@ -116,17 +116,6 @@ final class TradeAssociationTests: XCTestCase {
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty, "\(Ledger.gaps(e.state))")
     }
 
-    func testGroupSavingBooksBalanced() throws {
-        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: 4242)
-        let id = try openBakery(&e)
-        let cash0 = try e.state.cash
-        let saving = GroupPurchasing.saving(spend: 2000, rate: GroupPurchasing.rate(members: 20, cap: 0.06))
-        XCTAssertEqual(saving, 60, accuracy: 0.001)
-        e.update { s, _, _ in SupplyMarketBooks.bookPurchaseDifference(&s, buyerCompanyID: id, saving: saving) }
-        XCTAssertEqual(try e.state.cash, cash0 + 60, accuracy: 1.01)
-        XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
-    }
-
     func testASoldCompanyLeavesItsClubAndTheMemberCountNeverDropsBelowOne() throws {
         var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: 4243)
         let id = try openBakery(&e)

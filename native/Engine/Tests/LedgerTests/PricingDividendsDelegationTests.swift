@@ -33,11 +33,10 @@ final class PricingDividendsDelegationTests: XCTestCase {
         let mine = Set(bd.equipment.map { $0.id })
         let needs = e.equipmentNeeds(companyID: id)
         guard let foreign = needs.first(where: { !mine.contains($0.equipmentID) && !$0.isVehicle && !$0.isSoftware && $0.canUsed == false || (!mine.contains($0.equipmentID) && !$0.isVehicle && !$0.isSoftware) }) else { throw SetupFailure("no plain foreign item") }
-        let offer = try XCTUnwrap(e.equipmentOffers(companyID: id, equipmentID: foreign.equipmentID).first)
-        XCTAssertEqual(e.buyEquipmentItem(companyID: id, equipmentID: foreign.equipmentID, offer: offer, quantity: 1, payment: .cash), .ok)
+        XCTAssertEqual(e.buyEquipmentItem(companyID: id, equipmentID: foreign.equipmentID), .ok)
         XCTAssertTrue(e.ownedEquipment(companyID: id).contains { $0.equipmentID == foreign.equipmentID }, "it shows in My items")
         XCTAssertEqual(e.equipmentNeeds(companyID: id).first { $0.equipmentID == foreign.equipmentID }?.have ?? 0, 1, "the store list is not stale after a purchase")
-        XCTAssertGreaterThan(e.sellAllEquipment(companyID: id, equipmentID: foreign.equipmentID), 0, "and it can be sold")
+        XCTAssertNotNil(e.sellAllEquipment(companyID: id, equipmentID: foreign.equipmentID).listingID, "and it can be sold")
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty, "\(Ledger.gaps(e.state))")
     }
 

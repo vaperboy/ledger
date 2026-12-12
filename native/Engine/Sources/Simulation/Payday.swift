@@ -177,7 +177,7 @@ public enum Payday {
         var cfg = config(co, today: t)
         let overdue = (cfg.arrears["rent"] ?? 0) + (cfg.arrears["other"] ?? 0)
         let carried = min(overdue, s.bills.owed("rent", by: co.id) + s.bills.owed("other", by: co.id))
-        let lateFee = jsRound(carried * SupplyTerms.lateMonthlyRate(country: context.country(of: co, s), policyRate: s.economy.policyRate))
+        let lateFee = jsRound(carried * CustomerPayments.lateAnnualRate(country: context.country(of: co, s), policyRate: s.economy.policyRate) / 12)
         if lateFee > 0 {
             s.bills.add("other", by: co.id, lateFee)
             var b = co.activity; b.add("int", lateFee); co.activity = b
@@ -204,28 +204,16 @@ public enum Payday {
             paid += p
         }
         s.companies[i] = co
-        let wasCut = co.int(CompanyKey.supplierCutoff)
         if short > context.currency(co.countryCode, s).scaledPrice(1500) {
             let firstShort = cfg.billShortMonths == 0
             cfg.billShortMonths = (data?.balance.firstYear ?? FirstYear.bundled).heldStrikes(cfg.billShortMonths + 1, week: s.week, cap: FirstYear.heldBillMonths)
             if firstShort {
                 let cur = context.currency(co.countryCode, s)
                 s.addDeskNotice("finance", company: co, data: data, title: "Could not pay all bills at \(co.name)",
-                                body: "Missing \(cur.display(short)) for rent and suppliers this month. Put money in or cut costs, or suppliers will stop delivering.")
+                                body: "Missing \(cur.display(short)) for rent and bills this month. Put money in or cut costs.")
             }
             if cfg.billShortMonths >= 2 { s.companies[i].reputation = clamp(s.companies[i].reputation - 1, 0, 100) }
         } else { cfg.billShortMonths = 0 }
-        let cutoffOn = (data?.balance.firstYear ?? FirstYear.bundled).supplierCutoffActive(week: s.week)
-        let level = !cutoffOn ? 0 : cfg.billShortMonths >= 3 ? 2 : cfg.billShortMonths >= 2 ? 1 : 0
-        s.companies[i].set(CompanyKey.supplierCutoff, level)
-        if level > wasCut {
-            let body = level == 1 ? "After repeated missed bills suppliers only deliver stock against cash in the account. Pay what is overdue to get credit terms back."
-                                   : "Suppliers refuse new stock until the overdue bills are paid. Sales will suffer."
-            if level == 1 { s.addDeskNotice("finance", company: co, data: data, title: "Suppliers want cash at \(co.name)", body: body) }
-            else { s.addMessage(from: co.name, title: "Suppliers stop delivering to \(co.name)", body: body, companyID: co.id, tone: "bad", sev: 3) }
-        } else if level == 0 && wasCut > 0 {
-            s.addDeskNotice("finance", company: co, data: data, title: "Suppliers deliver normally again", body: "The overdue bills at \(co.name) are paid. Suppliers are back on normal terms.", tone: "good", sev: 1)
-        }
         s.companies[i].set(CompanyKey.payroll, cfg.json)
         return (jsRound(paid), jsRound(short))
     }

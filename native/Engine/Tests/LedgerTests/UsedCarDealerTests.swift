@@ -19,10 +19,26 @@ final class UsedCarDealerTests: XCTestCase {
         return (e, id)
     }
     private func balanced(_ e: GameEngine, _ what: String) { XCTAssertTrue(Ledger.gaps(e.state).isEmpty, "\(what): \(Ledger.gaps(e.state))") }
-    private func cars(_ e: GameEngine, _ id: Int, lemons: Bool = false) -> [Marketplace.Entry] {
-        Marketplace.pool(e.state, companyID: id, data: e.data).filter { $0.h.vehicle && $0.h.equipmentID.isEmpty && (lemons || $0.h.kind != 2) }
+    struct YardCar { var title: String; var fair: Double; var price: Double; var lemon: Bool; var wear: Double; var visibleWear: Double }
+    private func cars(_ e: GameEngine, _ id: Int, lemons: Bool = false) -> [YardCar] {
+        var out: [YardCar] = []
+        for n in 0..<8 {
+            let fair: Double = 180_000 + Double(n) * 25_000
+            let discount: Double = 0.88 + Double(n % 4) * 0.04
+            let wear: Double = 0.25 + Double(n % 3) * 0.05
+            out.append(YardCar(title: "Used car \(n)", fair: fair, price: fair * discount, lemon: false, wear: wear, visibleWear: wear))
+        }
+        if lemons { out.append(YardCar(title: "Used car lemon", fair: 200_000, price: 150_000, lemon: true, wear: 0.8, visibleWear: 0.1)) }
+        return out
     }
-    @discardableResult private func buy(_ e: inout GameEngine, _ id: Int, _ x: Marketplace.Entry) -> SettingResult { e.buyListing(listingID: x.l.id, companyID: id, price: x.l.askingPrice) }
+    @discardableResult private func buy(_ e: inout GameEngine, _ id: Int, _ x: YardCar) -> SettingResult {
+        var ok = false
+        e.update { s, _, _ in
+            guard let i = s.companyIndex(id) else { return }
+            ok = UsedCarDealer.addStock(&s, companyIndex: i, car: UsedCarDealer.YardCar(title: x.title, family: "car", fair: x.fair, wear: x.wear, visibleWear: x.visibleWear, kilometres: 60_000), price: x.price)
+        }
+        return ok ? .applied : .refused("The yard is full or the cash is short.")
+    }
     private func stock(_ e: GameEngine, _ id: Int) -> [JSONValue] { e.state.vehicleStock(of: id) }
     private func days(_ e: inout GameEngine, _ n: Int) { for _ in 0..<n { _ = e.nextDay() } }
     private func mutateCar(_ e: inout GameEngine, _ id: Int, _ carID: Int, _ f: @escaping (inout JSONValue) -> Void) {
@@ -43,7 +59,7 @@ final class UsedCarDealerTests: XCTestCase {
         var (e, id) = try game()
         XCTAssertEqual(stock(e, id).count, 0)
         days(&e, 7 * 12)
-        XCTAssertEqual(stock(e, id).count, 0, "no cars without a Marketplace purchase")
+        XCTAssertEqual(stock(e, id).count, 0, "no cars without a purchase")
         let co = e.state.company(id)!
         XCTAssertEqual(co.inventory, 0, accuracy: 0.01)
         XCTAssertTrue(e.usedCarSales(companyID: id).isEmpty)
@@ -112,7 +128,7 @@ final class UsedCarDealerTests: XCTestCase {
 
     func testRepairGoesToAnExternalGarageWithoutAnOwnMechanicCompany() throws {
         var (e, id) = try game()
-        let lemon = try XCTUnwrap(cars(e, id, lemons: true).first { $0.h.kind == 2 })
+        let lemon = try XCTUnwrap(cars(e, id, lemons: true).first { $0.lemon })
         buy(&e, id, lemon)
         days(&e, 15)
         let c = try XCTUnwrap(e.usedCarStock(companyID: id).first)
@@ -134,7 +150,7 @@ final class UsedCarDealerTests: XCTestCase {
         _ = e.quickSetup(companyID: rid)
         _ = e.openCompany(companyID: rid)
         e.update { s, _, _ in if let i = s.companyIndex(rid) { s.companies[i].status = .open } }
-        let lemon = try XCTUnwrap(cars(e, id, lemons: true).first { $0.h.kind == 2 })
+        let lemon = try XCTUnwrap(cars(e, id, lemons: true).first { $0.lemon })
         buy(&e, id, lemon)
         mutateCar(&e, id, stock(e, id)[0]["id"].int) { $0["ask"] = .number($0["fair"].double * 10) }
         days(&e, 15)
@@ -287,7 +303,7 @@ final class UsedCarDealerTests: XCTestCase {
         buy(&e, id, x)
         let rec = try XCTUnwrap(e.usedCarBuyers(companyID: id).first)
         XCTAssertEqual(rec.role, "you")
-        XCTAssertEqual(rec.averageDiscount, 1 - x.l.askingPrice / x.h.fair, accuracy: 1e-9)
+        XCTAssertEqual(rec.averageDiscount, 1 - x.price / x.fair, accuracy: 1e-9)
     }
 
     func testCommissionIsAShareOfTheCarsProfitAndNothingOnALoss() throws {

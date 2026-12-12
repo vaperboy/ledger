@@ -15,7 +15,6 @@ extension UsedCarDealer {
         let D = DemandModel.compute(co, bd, w).customers
         let cap = CapacityModel.compute(co, bd, w).capacity
         var rnd = HashedRandom("ucar:\(s.seed):\(week):\(id)")
-        if co.status == .open { autoBuy(&s, i, bd, demand: D, data: data) }
         co = s.companies[i]
         var list = s.vehicleStock(of: co.id)
         var units = 0.0, rev = 0.0, cogs = 0.0, gross = 0.0

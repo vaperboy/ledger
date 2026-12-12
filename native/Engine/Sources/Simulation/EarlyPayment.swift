@@ -28,14 +28,6 @@ public extension GameEngine {
                 guard owed > 1 else { result = .refused("Nothing is owed on rent or supplier bills."); return }
                 if short(owed) { return }
                 if let paid = Payday.payBillsEarly(&s, i, today: today, context: ctx) { result = .paid(amount: paid) }
-            case .invoice:
-                let parts = o.id.dropFirst(3).split(separator: "|", omittingEmptySubsequences: false).map(String.init)
-                guard parts.count >= 3, let week = Int(parts[parts.count - 1]) else { return }
-                let name = parts[1..<(parts.count - 1)].joined(separator: "|")
-                let owed = SupplyTerms.invoices(s, buyer: co.id).filter { $0.providerName == name && $0.dueWeek == week }.reduce(0) { $0 + $1.amount }
-                guard owed > 0 else { result = .refused("That invoice is already paid."); return }
-                if short(owed) { return }
-                result = .paid(amount: SupplyTerms.payEarly(&s, buyer: co.id, providerName: name, dueWeek: week))
             case .tax, .payroll, .loan:
                 result = .refused("Payroll and loan instalments are paid with their own buttons.")
             }

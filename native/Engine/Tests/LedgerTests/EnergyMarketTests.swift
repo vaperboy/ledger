@@ -79,7 +79,7 @@ final class EnergyMarketTests: XCTestCase {
             }
             for _ in 0..<7 { e.nextDay() }
             let co = try XCTUnwrap(e.state.company(id))
-            return try XCTUnwrap(SupplyCatalogue.weeklySpend(co, line: "power")).now
+            return co.activity.total["oth", default: 0]
         }
         let cheap = try powerSpend(0.8), dear = try powerSpend(1.5)
         XCTAssertGreaterThan(cheap, 0)

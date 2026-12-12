@@ -12,12 +12,4 @@ public extension GameEngine {
     func loanOfficer() -> Persona {
         Personas.person("\(state.seed):bank", country: personaCountry(), family: "fin", trade: "Bank")
     }
-
-    func deskBuyer(_ r: DeskRequest, companyID: Int) -> Persona {
-        r.persona(personaCountry(companyID: companyID))
-    }
-
-    func openMarketTrader(companyID: Int, line: String) -> Persona? {
-        state.company(companyID).map { openMarketTrader($0, line: line) }
-    }
 }

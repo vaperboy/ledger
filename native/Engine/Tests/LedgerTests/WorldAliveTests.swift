@@ -7,13 +7,6 @@ import Finance
 import Simulation
 
 final class WorldAliveTests: XCTestCase {
-    private func listing(_ id: String, trade: String = "wholesale", line: String = "food", unitFactor: Double = 1, friend: Bool = false, companyID: Int? = nil) -> SupplyListing {
-        SupplyListing(id: id, ownerID: "owner-\(id)", ownerName: "Name \(id)", profileCode: "P-\(id)", companyName: "Co \(id)", companyID: companyID, tradeID: trade, tradeName: trade.capitalized,
-                      city: "Leeds", region: "North", lineID: line, lineName: "Stock", unitFactor: unitFactor, capacityPerWeek: 300, leadDays: 2, minOrder: 10, termsDays: 14,
-                      linkKey: "key-\(id)", record: DeliveryRecord(weeksTrading: 20, ordersTotal: 40, ordersOnTime: 39, unitsPromised: 800, unitsDelivered: 790, cleanWeeks: 12, lifetimeUnits: 790),
-                      isFriend: friend, country: "UK")
-    }
-
     private func engine(trade: String = "grocery") throws -> (GameEngine, Int) {
         var e = try ScenarioTests.engine("UK", seed: 777)
         let id = ScenarioTests.start(&e, trade)
@@ -26,87 +19,8 @@ final class WorldAliveTests: XCTestCase {
         return (e, id)
     }
 
-    private func costFactor(_ e: GameEngine, _ id: Int) throws -> Double {
-        let co = try XCTUnwrap(e.state.company(id))
-        return SupplyCatalogue.cogsEffect(e.state, co, try XCTUnwrap(e.data.catalog[co.type]))
-    }
-
-    private func contract(_ id: String, buyer: Int, listing l: String) -> SupplyContract {
-        SupplyContract(id: id, buyerCompanyID: buyer, lineID: "food", listingID: l, supplierOwnerID: "owner-\(l)", supplierName: "Name \(l)", unitsPerWeek: 20, startDay: 0)
-    }
-
     private func messages(_ e: GameEngine, _ id: Int, containing text: String) -> [Message] {
         e.state.inbox.filter { $0.companyID == id && $0.title.contains(text) }
-    }
-
-    func testAFriendListingIsCheaperAndComesFirst() {
-        let plain = listing("a"), friend = listing("b", friend: true)
-        XCTAssertEqual(friend.priceFactor, plain.priceFactor * (1 - FriendTies.discount), accuracy: 1e-12)
-        XCTAssertEqual(FriendTies.tag(friend: true), "Friend, 3% off")
-        XCTAssertNil(FriendTies.tag(friend: false))
-        var proven = plain
-        proven.record.cleanWeeks = 30
-        var unproven = friend
-        unproven.record = DeliveryRecord()
-        let known = SupplyChoice.wellKnown([proven, unproven], units: 20, buyerLinkKeys: [], today: 0)
-        XCTAssertEqual(known.first?.id, "b", "a friend leads the well-known list")
-    }
-
-    func testFriendsAreDrawnMoreOftenAndTheDrawIsRepeatable() {
-        let pool = [listing("a"), listing("b", friend: true)]
-        func run() -> [String] { (0..<400).compactMap { SupplyChoice.draw(pool, seed: "k\($0)")?.id } }
-        let first = run()
-        XCTAssertEqual(first, run())
-        let friends = first.filter { $0 == "b" }.count
-        XCTAssertGreaterThan(friends, first.count - friends)
-        XCTAssertGreaterThan(friends, first.count / 2 + 20)
-    }
-
-    func testASignedFriendContractKeepsTheDiscount() throws {
-        var (e, id) = try engine()
-        XCTAssertTrue(e.signPlayerSupplier(contract: contract("C1", buyer: id, listing: "a"), listing: listing("a"), weeklyMarketSpend: 100_000))
-        let plain = try costFactor(e, id)
-        XCTAssertEqual(PlayerSupply.contracts(e.state).first?.friend, false)
-        XCTAssertTrue(e.signPlayerSupplier(contract: contract("C2", buyer: id, listing: "b"), listing: listing("b", friend: true), weeklyMarketSpend: 100_000))
-        let friend = try costFactor(e, id)
-        XCTAssertLessThan(friend, plain)
-        XCTAssertEqual(PlayerSupply.contracts(e.state).first?.friend, true)
-        let saved = PlayerSupply.contracts(e.state)
-        XCTAssertEqual(saved.first?.friend, true, "the flag survives the save")
-        XCTAssertEqual(e.playerSupplyContracts.count, 1)
-    }
-
-    func testSettlingWithAFriendTakesTheLoyaltyDiscountOnBothSides() throws {
-        var e = try ScenarioTests.engine("UK", seed: 31)
-        let seller = ScenarioTests.start(&e, "bakery"), buyer = ScenarioTests.start(&e, "grocery")
-        var plain: Double?, friend: Double?
-        e.update { s, _, _ in
-            for id in [seller, buyer] { if let i = s.companyIndex(id) { s.companies[i].status = .open } }
-            plain = SupplyMarketBooks.settleSupply(&s, supplierCompanyID: seller, buyerCompanyID: buyer, units: 10, unitPrice: 100, unitCost: 40)
-            friend = SupplyMarketBooks.settleSupply(&s, supplierCompanyID: seller, buyerCompanyID: buyer, units: 10, unitPrice: 100, unitCost: 40, friend: true)
-        }
-        XCTAssertEqual(plain ?? 0, 1000, accuracy: 1e-6)
-        XCTAssertEqual(friend ?? 0, 970, accuracy: 1e-6)
-    }
-
-    func testASupplierHearsWhenItsListingFillsAndWhenBuyersLeave() throws {
-        var (e, id) = try engine(trade: "bakery")
-        var l = listing("M1", trade: "bakery", line: "bread", companyID: id)
-        l.committedUnits = 100
-        e.savePlayerListings([l], orders: [:])
-        let before = e.state.inbox.count
-        e.update { s, _, _ in if let i = s.companyIndex(id) { SupplyNews.supplierSide(&s, companyIndex: i) } }
-        XCTAssertEqual(e.state.inbox.count, before, "the first look only sets the baseline")
-        l.committedUnits = 300
-        e.savePlayerListings([l], orders: [:])
-        e.update { s, _, _ in if let i = s.companyIndex(id) { SupplyNews.supplierSide(&s, companyIndex: i) } }
-        XCTAssertEqual(messages(e, id, containing: "fully booked").count, 1)
-        e.update { s, _, _ in if let i = s.companyIndex(id) { SupplyNews.supplierSide(&s, companyIndex: i) } }
-        XCTAssertEqual(messages(e, id, containing: "fully booked").count, 1, "once, not every week")
-        l.committedUnits = 120
-        e.savePlayerListings([l], orders: [:])
-        e.update { s, _, _ in if let i = s.companyIndex(id) { SupplyNews.supplierSide(&s, companyIndex: i) } }
-        XCTAssertEqual(messages(e, id, containing: "Buyers cut back").count, 1)
     }
 
     private func market(_ e: inout GameEngine, _ id: Int, rivals: Int, strength: Double = 1, mine: (inout Company) -> Void = { _ in }) {

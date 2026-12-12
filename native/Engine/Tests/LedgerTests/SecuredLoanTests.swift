@@ -86,17 +86,4 @@ final class SecuredLoanTests: XCTestCase {
         XCTAssertEqual(e.loanOffer(kind: "cons", amount: 1).maximum, before, accuracy: 0.5)
     }
 
-    func testEquipmentFinanceIsALoanSecuredOnTheMachine() throws {
-        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 7)
-        e.update { s, _, _ in Ledger.move(&s, 60_000_000, why: "Test funds") }
-        guard case .success(let id) = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID) else { return XCTFail("start") }
-        let machine = try XCTUnwrap(e.equipmentNeeds(companyID: id).first { !$0.isVehicle && !$0.isSoftware && $0.kind != "svc" })
-        let offer = try XCTUnwrap(e.equipmentOffers(companyID: id, equipmentID: machine.equipmentID).first { $0.cls == 2 })
-        XCTAssertEqual(e.buyEquipmentItem(companyID: id, equipmentID: machine.equipmentID, offer: offer, quantity: 5, payment: .finance), .ok)
-        let loan = try XCTUnwrap(e.state.loans.last { $0.kind == "secured" })
-        let ref = try XCTUnwrap(loan.security)
-        XCTAssertEqual(ref.kind, .equipment)
-        XCTAssertEqual(e.state.holdings.record(ref)?.usedBy, id)
-        XCTAssertNil(loan.raw["co"])
-    }
 }

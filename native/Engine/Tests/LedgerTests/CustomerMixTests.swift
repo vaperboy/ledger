@@ -65,14 +65,6 @@ final class CustomerMixTests: XCTestCase {
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty, "\(Ledger.gaps(e.state))")
     }
 
-    func testAFactoryKeepsAnOutputForItsDeskWithoutConsumerSales() throws {
-        var (e, id) = try engine(trade: "factory", weeks: 6)
-        for _ in 0..<(4 * 7) { e.nextDay() }
-        let products = try XCTUnwrap(e.salesDesk(companyID: id)).products
-        XCTAssertFalse(products.isEmpty)
-        XCTAssertTrue(products.allSatisfy { $0.weeklyOutput > 1 }, "output follows what the plant can make")
-    }
-
     func testAShopSellsToConsumersOnly() throws {
         var (e, id) = try engine(trade: "cafe", weeks: 2)
         for _ in 0..<(8 * 7) { e.nextDay() }

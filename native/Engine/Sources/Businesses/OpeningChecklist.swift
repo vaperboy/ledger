@@ -12,11 +12,7 @@ public enum OpeningChecklist {
         public var cost: Double = 0
     }
 
-    static func equipmentCost(_ e: EquipmentSpec, _ co: Company, _ bd: Trade, _ w: World) -> (price: Double, financed: Bool) {
-        if let model = e.vehicleModels?.first { return ((w.catalog.tables.vehicles[model]?.price ?? 300000) * w.inflationIndex * 0.2, true) }
-        let unit = CompanySetup.equipmentPrice(e, company: co, w)
-        return EquipmentMarket.canFinance(e, tradeID: bd.id, total: unit, company: co, w, tables: w.catalog.tables) ? (unit * 0.2, true) : (unit, false)
-    }
+    static func equipmentCost(_ e: EquipmentSpec, _ co: Company, _ w: World) -> Double { CompanySetup.equipmentPrice(e, company: co, w) }
 
     static func cheapestPremisesCost(_ co: Company, _ bd: Trade, _ w: World) -> Double? {
         let costs = CompanySetup.listings(for: co, bd, w).compactMap { l in CompanySetup.premisesTerms(co, l, catalog: w.catalog, world: w).map { $0.deposit + $0.fitOut } }
@@ -28,12 +24,10 @@ public enum OpeningChecklist {
     }
 
     public static func initialStockCost(_ co: Company, _ bd: Trade, _ w: World) -> Double {
-        guard let stock = bd.trait("stock"), stock != 0 else { return 0 }
-        let city = w.city(co)
-        let dem = city?.demand ?? 1, price = city?.price ?? 1
-        let weekly = (bd.normalDemand == 0 ? 1 : bd.normalDemand) * bd.ticket * max(0.05, bd.costOfSales == 0 ? 0.3 : bd.costOfSales) * min(1, dem + 0.1) * price
-        return jsRound(weekly * stock / 7 * max(0.5, co.size) * 0.6)
+        jsRound(GoodsFlow.openingValue(co, bd, w) * openingStockPremium)
     }
+
+    static let openingStockPremium = 1.1
 
     public static func openingStockShare(_ co: Company) -> Double {
         let v = co.value(CompanyKey.flags)["stockShare"]
@@ -63,9 +57,8 @@ public enum OpeningChecklist {
             }
             for e in bd.equipment where e.isRequired {
                 let done = CapacityModel.equipmentCount(w.state, co, e) >= 1
-                let (price, financed) = done ? (0.0, false) : equipmentCost(e, co, bd, w)
-                let how = financed ? "Down payment \(w.currency(co).display(price)), the rest financed" : "From \(w.currency(co).display(price))"
-                out.append(Item(id: "eq:\(e.id)", title: e.name, isDone: done, detail: done ? "" : how, cost: price))
+                let price = done ? 0.0 : equipmentCost(e, co, w)
+                out.append(Item(id: "eq:\(e.id)", title: e.name, isDone: done, detail: done ? "" : "From \(w.currency(co).display(price))", cost: price))
             }
         }
         out += RentalFinance.checklist(co, bd, w)
@@ -93,8 +86,7 @@ public enum OpeningChecklist {
         let stock = openingStockCost(co, bd, w)
         if stock > 0 {
             if s.cash < stock { return .needsStockCash(stock) }
-            Payments.companyPays(&s, companyID: co.id, amount: stock, category: nil, label: "Opening stock")
-            s.companies[i].inventory += stock
+            _ = data.marketPurchasing?.buyOpeningGoods(&s, businessID: co.id, data: data)
         }
         s.companies[i].status = .open
         s.companies[i].openedWeek = s.week

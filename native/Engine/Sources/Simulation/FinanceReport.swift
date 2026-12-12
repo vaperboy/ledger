@@ -19,7 +19,7 @@ public struct RuleLine: Identifiable, Equatable, Sendable {
     public var value: String
 }
 
-public enum ObligationKind: String, Equatable, Sendable { case payroll, bills, invoice, tax, loan }
+public enum ObligationKind: String, Equatable, Sendable { case payroll, bills, tax, loan }
 
 public struct Obligation: Identifiable, Equatable, Sendable {
     public var id: String
@@ -118,17 +118,6 @@ public extension GameEngine {
             }
             let bills = s.bills.owed("rent", by: co.id) + s.bills.owed("other", by: co.id)
             add("bills\(co.id)", "Rent and supplier bills · \(co.name)", "Paid on the last day of the month", bills, monthEnd, kind: .bills, essential: true, company: co.id)
-            let weekStart = Payday.dayNumber(week: s.week, day: 0)
-            var groups: [String: (name: String, day: Int, amount: Double, late: Bool)] = [:]
-            for inv in SupplyTerms.invoices(s, buyer: co.id) {
-                let key = "\(inv.providerName)|\(inv.dueWeek)"
-                var g = groups[key] ?? (inv.providerName, weekStart + max(0, inv.dueWeek - s.week) * 7, 0, false)
-                g.amount += inv.amount; g.late = g.late || inv.dueWeek < s.week || inv.lateWeeks > 0
-                groups[key] = g
-            }
-            for (key, g) in groups.sorted(by: { $0.value.day != $1.value.day ? $0.value.day < $1.value.day : $0.key < $1.key }) {
-                add("inv\(co.id)|\(key)", "Invoice · \(g.name) · \(co.name)", g.late ? "Overdue: carries late interest until paid" : "Paid in full on the due date if the account can cover it", g.amount, g.day, kind: .invoice, essential: true, company: co.id)
-            }
         }
         func loanRow(_ l: Loan, id: String) {
             let settled = Banking.instalmentSettled(l, state: s)

@@ -27,7 +27,7 @@ final class BillsAndLoansTests: XCTestCase {
         Ledger.moveRaw(&s, amount - s.cash, businessID: id)
     }
 
-    func testMissedSupplierBillsCarryLateInterestAndCutOffSuppliers() throws {
+    func testMissedBillsCarryLateInterest() throws {
         var (e, id) = try cafe(seed: 21)
         e.update { s, _, _ in s.week = max(s.week, 30) }
         var cash0 = 0.0
@@ -44,7 +44,6 @@ final class BillsAndLoansTests: XCTestCase {
         XCTAssertEqual(e.state.cash, cash0, accuracy: 1, "nothing could be paid")
         XCTAssertEqual(e.state.bills.owed("other", by: co.id), 5_000_000, accuracy: 1, "no fee on the first miss")
         XCTAssertEqual(Payday.config(co, today: t).arrears["other"] ?? 0, 5_000_000, accuracy: 1)
-        XCTAssertEqual(co.int("supCut"), 0)
 
         e.update { s, _, ctx in
             let i = s.companyIndex(id)!
@@ -53,7 +52,6 @@ final class BillsAndLoansTests: XCTestCase {
         co = try XCTUnwrap(e.state.company(id))
         XCTAssertEqual(e.state.bills.owed("other", by: co.id), 5_100_000, accuracy: 2, "2 % late interest on the 5 000 000 left over")
         XCTAssertGreaterThan(co.activity.year["int"] ?? 0, 0)
-        XCTAssertEqual(co.int("supCut"), 1, "second miss: stock only against cash")
         XCTAssertTrue(e.state.feedLines.contains { $0.text.hasPrefix("Late fees") }, "late fees are a report line, not a message")
 
         e.update { s, _, ctx in
@@ -61,7 +59,6 @@ final class BillsAndLoansTests: XCTestCase {
             _ = Payday.payBills(&s, i, today: t, context: ctx)
         }
         co = try XCTUnwrap(e.state.company(id))
-        XCTAssertEqual(co.int("supCut"), 2, "third miss: no stock at all")
 
         e.update { s, _, ctx in
             fund(&s, id, 50_000_000)
@@ -71,9 +68,7 @@ final class BillsAndLoansTests: XCTestCase {
         co = try XCTUnwrap(e.state.company(id))
         t = Payday.dayNumber(week: e.state.week, day: e.state.day)
         XCTAssertLessThan(e.state.bills.owed("other", by: co.id), 1)
-        XCTAssertEqual(co.int("supCut"), 0)
         XCTAssertEqual(Payday.config(co, today: t).billShortMonths, 0)
-        XCTAssertTrue(e.state.inbox.contains { $0.title.hasPrefix("Suppliers deliver normally") })
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
     }
 

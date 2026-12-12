@@ -42,9 +42,11 @@ extension GameState {
         }
     }
 
-    mutating func fillMissingOffers(world: inout MarketWorld, catalog: MarketCatalog) {
+    mutating func fillMissingOffers(world: inout MarketWorld, catalog: MarketCatalog, onlyCountry: String? = nil) {
         let today = marketToday
-        for code in catalog.countryCodes {
+        let expired = ListingActions.expire(state: world.market, today: today)
+        applyMarketOutcome(MarketOutcome(state: expired.state, effects: expired.effects), world: &world)
+        for code in catalog.countryCodes where onlyCountry == nil || code == onlyCountry {
             var prices: [GoodID: Double] = [:]
             for good in catalog.essentialGoods { prices[good] = catalog.goodBase(good, countryCode: code) }
             let missing = MissingOfferFiller.goodsWithoutOffer(state: world.market, countryCode: code, essentialGoods: catalog.essentialGoods, today: today)

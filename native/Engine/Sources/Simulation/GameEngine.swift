@@ -20,9 +20,10 @@ public struct GameEngine: Sendable {
 
     public init(state: GameState, data: GameData, events: EventLibrary, marketing: MarketingTables) {
         var state = state
+        var data = data
+        if data.marketPurchasing == nil { data.marketPurchasing = MarketMachineSupplier() }
         Markets.refreshNames(&state, country: data.countries.resolve(state.homeCountryCode, orHome: state.homeCountryCode))
         MarketBook.backfillCostBases(&state)
-        SupplyMigration.run(&state)
         NumberStyle.home = NumberStyle(home: data.countries.resolve(state.homeCountryCode, orHome: state.homeCountryCode))
         self.state = state
         self.data = data
@@ -34,7 +35,7 @@ public struct GameEngine: Sendable {
     }
 
     private static let bundledResources: Result<(GameData, EventLibrary, MarketingTables), Error> = Result {
-        (try GameData.bundled(), try EventLibrary.bundled(), try MarketingTables.bundled())
+        (try GameData.bundled().withMarketPurchasing(MarketMachineSupplier()), try EventLibrary.bundled(), try MarketingTables.bundled())
     }
 
     public static func loadResources() throws -> (GameData, EventLibrary, MarketingTables) { try bundledResources.get() }
@@ -151,8 +152,6 @@ public struct GameEngine: Sendable {
             if Franchising.handlesAnswer(m.actionID) { Franchising.answer(&s, message: m, option: idx, context: c); return true }
             if Ventures.handlesAnswer(m.actionID) { return Ventures.answer(&s, message: m, option: idx, data: d, context: c) }
             if m.actionID == UsedCarDealer.offerAction { UsedCarDealer.answerOffer(&s, message: m, option: idx); return true }
-            if m.actionID == SalesDesk.action { SalesDesk.answer(&s, message: m, option: idx, data: d); return true }
-            if m.actionID == SalesDesk.counterAction { SalesDesk.answerCounterOffer(&s, message: m, option: idx); return true }
             if m.actionID == "acct" { KeyAccounts.answer(&s, message: m, option: idx); return true }
             if m.actionID == VolumeContracts.action { VolumeContracts.answer(&s, message: m, option: idx); return true }
             if m.actionID == "g27poach" { RivalGroups.answerPoach(&s, message: m, option: idx, data: d); return true }
@@ -237,7 +236,6 @@ public struct GameEngine: Sendable {
         Engagement.runDay(&state, data: data)
         JobAds.runDay(&state, data: data)
         Agency.runDay(&state, data: data)
-        StoreOrders.runDay(&state, data: data)
         ManagerOpening.runDay(&state, data: data)
         let gross: [Int: Double] = DayLoop.play(&state, day: day, data: data, context: context)
         DailyOrders.runDay(&state, data: data)
@@ -269,8 +267,10 @@ public struct GameEngine: Sendable {
         for i in state.companies.indices {
             guard state.companies[i].status.isLive, GameCalendar.slot(ofCompany: state.companies[i].id) == day else { continue }
             let booked: [String: Double] = state.companies[i].activity.total
+            UsedCarMarketBuying.run(&state, companyIndex: i, data: data)
             CompanyWeek.run(&state, companyIndex: i, data: data, marketing: marketing)
             DayAccrual.noteWeek(&state, companyIndex: i, before: booked)
+            GoodsRestock.run(&state, companyIndex: i, data: data)
             if state.companies[i].status == .open, let bd = data.catalog[state.companies[i].type], CompanyWeek.isSupported(bd) {
                 EventEngine.spawn(&state, companyIndex: i, library: events, data: data, context: context)
             }
@@ -291,7 +291,6 @@ public struct GameEngine: Sendable {
             Markets.weekly(&state)
             Luxury.weekly(&state)
             MarketEvents.weekly(&state, data: data)
-            Marketplace.weekly(&state)
             PlayerInventory.weekly(&state)
             if state.computerPlayerScope != .none { PlayerMarketWeek.run(&state, data: data) }
             BuildWeek.run(&state, data: data)

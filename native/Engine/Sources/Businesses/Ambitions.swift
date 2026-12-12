@@ -54,7 +54,7 @@ public enum Ambitions {
         func c100(_ c: Company) -> Double { c.ownership == 0 ? 100 : c.ownership }
         var jobs: Double { Double(s.allStaffContracts.count) }
         var nw: Double { Valuation.netWorth(s, trades: data.catalog).total }
-        var links: Double { Double(AccountSupply.links(s).count) }
+        var companyCount: Double { Double(live.count) }
         var fams: Double { Double(Set(live.compactMap { data.catalog[$0.type]?.family }).count) }
         var prodOwn: Bool { live.contains { ["prod", "project"].contains(data.catalog[$0.type]?.family ?? "") } }
         var full: Double { Double(live.filter { c100($0) >= 99.9 && ebit($0) > 0 }.count) }
@@ -117,9 +117,9 @@ public enum Ambitions {
         let a = state(s)["cnt"]
         let tt = min(2, t)
         switch (k, tt) {
-        case ("titan", 0): return [m("t1a", "Own a production or building company", b(F.prodOwn).0, 1), m("t1b", "Two of your companies supply each other", F.links, 2), m("t1c", "Group sales of \(ms(30e6)) a year", F.rev, K(30e6)), m("t1d", "50 people work for you", F.jobs, 50)]
-        case ("titan", 1): return [m("t2a", "Four supply links inside the group", F.links, 4), m("t2b", "Companies in three different kinds of business", F.fams, 3), m("t2c", "Group sales of \(ms(200e6)) a year", F.rev, K(200e6)), m("t2d", "300 people work for you", F.jobs, 300)]
-        case ("titan", _): return [m("t3a", "\(Int(8 * f)) supply links inside the group", F.links, 8 * f), m("t3b", "Group sales of \(ms(1e9 * f)) a year", F.rev, K(1e9 * f)), m("t3c", "\(Int(1500 * f)) people work for you", F.jobs, 1500 * f), m("t3d", f > 1 ? "Top 3 by sales in your country" : "Top 10 by sales in your country", F.rank("cc") <= (f > 1 ? 3 : 10) ? 1 : 0, 1)]
+        case ("titan", 0): return [m("t1a", "Own a production or building company", b(F.prodOwn).0, 1), m("t1b", "Run three companies", F.companyCount, 3), m("t1c", "Group sales of \(ms(30e6)) a year", F.rev, K(30e6)), m("t1d", "50 people work for you", F.jobs, 50)]
+        case ("titan", 1): return [m("t2a", "Run six companies", F.companyCount, 6), m("t2b", "Companies in three different kinds of business", F.fams, 3), m("t2c", "Group sales of \(ms(200e6)) a year", F.rev, K(200e6)), m("t2d", "300 people work for you", F.jobs, 300)]
+        case ("titan", _): return [m("t3a", "Run \(Int(10 * f)) companies", F.companyCount, 10 * f), m("t3b", "Group sales of \(ms(1e9 * f)) a year", F.rev, K(1e9 * f)), m("t3c", "\(Int(1500 * f)) people work for you", F.jobs, 1500 * f), m("t3d", f > 1 ? "Top 3 by sales in your country" : "Top 10 by sales in your country", F.rank("cc") <= (f > 1 ? 3 : 10) ? 1 : 0, 1)]
         case ("dynasty", 0): return [m("d1a", "Own all of two profitable companies", F.full, 2), m("d1b", "Your share of profit reaches \(ms(500e3)) a year", F.yourProfit, K(500e3)), m("d1c", "Three years without a bankruptcy", min(3, (Double(s.week) - max(0, s.stats.raw["bustW"]?.double ?? -999)) / 52), 3), m("d1d", "Keep at least two thirds of every company", b(F.control && !F.live.isEmpty).0, 1)]
         case ("dynasty", 1): return [m("d2a", "Own all of four profitable companies", F.full, 4), m("d2b", "Your share of profit reaches \(ms(5e6)) a year", F.yourProfit, K(5e6)), m("d2c", "Ten years in business", F.years, 10), m("d2d", "Net worth of \(ms(100e6))", F.nw, K(100e6))]
         case ("dynasty", _): let yrs = 25 + 10 * lg; return [m("d3a", "Your share of profit reaches \(ms(40e6 * f)) a year", F.yourProfit, K(40e6 * f)), m("d3b", "Net worth of \(ms(1e9 * f))", F.nw, K(1e9 * f)), m("d3c", "\(Int(yrs)) years in business", F.years, yrs), m("d3d", "Still two thirds of every company (four or more)", b(F.control && F.live.count >= 4).0, 1)]

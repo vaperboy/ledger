@@ -73,9 +73,8 @@ public enum CompanySetup {
     }
 
     public static func equipmentPrice(_ e: EquipmentSpec, company co: Company, _ w: World) -> Double {
-        let raw = (e.cost * w.inflationIndex * w.country(co).costIndex).rounded()
-        let fx = w.rates.rate(w.country(co))
-        return Currency.nicePrice(raw / fx) * fx
+        if let model = e.vehicleModels?.first, let v = w.catalog.tables.vehicles[model] { return EquipmentMarket.newVehiclePrice(v, company: co, w) }
+        return EquipmentMarket.newMachinePrice(e, company: co, w)
     }
 
     static func opensTheTrade(_ e: EquipmentSpec, _ bd: Trade, tables: TradeTables) -> Bool {
@@ -97,85 +96,35 @@ public enum CompanySetup {
     }
 
     @discardableResult
-    public static func buyEquipment(_ s: inout GameState, companyID: Int, equipmentID: String, quantity q: Double, data: GameData, preferFinancing: Bool = false, forceFinancing: Bool = false) -> Bool {
-        guard let i = s.companyIndex(companyID), let bd = data.catalog[s.companies[i].type], let e = bd.equipment.first(where: { $0.id == equipmentID }) else { return false }
-        let w = World(state: s, data: data)
-        let co = s.companies[i]
-        if let model = e.vehicleModels?.first, let v = data.catalog.tables.vehicles[model] {
-            for _ in 0..<Int(q) {
-                let price = jsRound(roundTo(v.price * w.inflationIndex, step: 1000))
-                let cash = s.cash
-                let mode = cash >= price && !forceFinancing && !(preferFinancing && cash < price * 3) ? "own" : cash >= price * 0.2 ? "fin" : "lease"
-                _ = addVehicle(&s, companyIndex: i, e, model: model, modelName: v.name, price: price, mode: mode, brand: nil, data: data)
-            }
-            return true
-        }
-        let unit = equipmentPrice(e, company: co, w)
-        let price = unit * q
-        if s.cash < price { return false }
-        Payments.companyPays(&s, companyID: companyID, amount: price, category: nil, label: "\(e.name) x\(Int(q))")
-        addEquipment(&s, companyIndex: i, e, tradeID: bd.id, quantity: q, totalPrice: price, brand: nil, used: nil, data: data)
-        return true
+    public static func buyEquipment(_ s: inout GameState, companyID: Int, equipmentID: String, quantity q: Double, data: GameData) -> Bool {
+        guard let market = data.marketPurchasing, s.companyIndex(companyID) != nil else { return false }
+        let wanted = Int(q.rounded(.up))
+        guard wanted > 0 else { return false }
+        return market.buyMachines(&s, businessID: companyID, equipmentID: equipmentID, quantity: wanted, data: data) == wanted
     }
 
-    static func addEquipment(_ s: inout GameState, companyIndex i: Int, _ e: EquipmentSpec, tradeID: String, quantity q: Double, totalPrice price: Double,
-                             brand: EquipmentMarket.Brand?, used: EquipmentMarket.UsedOffer?, data: GameData) {
-        var eq = s.equipmentRecords(of: s.companies[i].id)
-        var rec = eq[e.id].isNull ? JSONValue.object(["n": 0, "cond": 1, "bv": 0, "cost": 0, "used": 0, "age": 0]) : eq[e.id]
-        let before = rec["n"].double
-        let total = before + q
-        rec["cond"] = .number((rec["cond"].double * before + (used?.trueCondition ?? 1) * q) / max(1, total))
-        rec["n"] = .number(total)
-        rec["bv"] = .number(rec["bv"].double + price)
-        rec["cost"] = .number(rec["cost"].double + price)
-        if used != nil { rec["used"] = 1 }
-        rec["life"] = .number(e.lifeYears)
-        if let b = brand {
-            rec["perf"] = .number(((rec["perf"].isNull ? 1 : rec["perf"].double) * before + b.performance * q) / max(1, total))
-            rec["rel"] = .number(((rec["rel"].isNull ? 1 : rec["rel"].double) * before + b.reliability * q) / max(1, total))
-            var mods = rec["mods"].array
-            if let at = mods.firstIndex(where: { $0["nm"].string == b.name }) { mods[at]["n"] = .number(mods[at]["n"].double + q) }
-            else { mods.append(.object(["nm": .string(b.name), "n": .number(q), "rt": .number(b.rating)])) }
-            rec["mods"] = .array(mods)
-        }
-        eq[e.id] = rec
-        s.setEquipmentRecords(eq, for: s.companies[i].id)
-        EquipmentUnits.recordPurchase(&s, companyIndex: i, e, tradeID: tradeID, quantity: Int(q), unitPrice: price / max(1, q), brand: brand, used: used, data: data)
-        if let bd = data.catalog[tradeID] { SpecialFamilies.afterBuy(&s, companyIndex: i, bd, equipmentID: e.id, quantity: q) }
-    }
-
-    static func addVehicle(_ s: inout GameState, companyIndex i: Int, _ e: EquipmentSpec, model: String, modelName: String, price: Double, mode: String,
-                           brand: EquipmentMarket.Brand?, prepaid: Bool = false, data: GameData) -> Bool {
-        let companyID = s.companies[i].id
-        var loanID = 0, lease = 0.0, bookValue = price
-        var mode = mode
-        if mode == "fin" && !prepaid && !EquipmentMarket.financeApproved(s, price: price, data: data) {
-            mode = s.cash >= price ? "own" : "lease"
-        }
-        let name = brand?.name ?? modelName
-        switch mode {
-        case "own":
-            if !prepaid && s.cash < price { return false }
-            if !prepaid { Payments.companyPays(&s, companyID: companyID, amount: price, category: nil, label: name) }
-        case "fin":
-            if !prepaid && s.cash < price * 0.2 { return false }
-            if !prepaid { Payments.companyPays(&s, companyID: companyID, amount: price * 0.2, category: nil, label: "Down payment: \(name)") }
-            loanID = EquipmentMarket.openLoan(&s, name: "Vehicle loan: \(name)", amount: price * 0.8, months: 60, extraMargin: 0.015)
-        default:
-            lease = jsRound(price * 0.0215); bookValue = 0
-        }
+    public static func vehicleRecord(_ s: inout GameState, _ e: EquipmentSpec, model: String, modelName: String, price: Double, leaseMonthly: Double? = nil, data: GameData, currency: Currency) -> JSONValue {
         let year = GameCalendar.year(week: s.week)
-        let warranty = EquipmentUnits.warrantyYears(kind: "veh", vehicleModel: model, class: 1, price: price, tables: data.catalog.tables, currency: World(state: s, data: data).currency(s.companies[i]))
-        var rec: JSONValue = .object(["id": .number(Double(s.makeID())), "eq": .string(e.id), "model": .string(model), "cost": .number(price), "bv": .number(bookValue), "cond": 1, "km": 0,
-                                      "mode": .string(mode), "loan": .number(Double(loanID)), "name": .string(brand == nil ? modelName : "\(name) \(year)"), "rel": .number(brand?.reliability ?? 1),
-                                      "yr": .number(Double(year)), "src": .string(mode == "lease" ? "lease" : "new"), "vis": 1, "c0": 1, "down": 0,
-                                      "warr": .number(Double(s.week) + (mode == "lease" ? 156 : warranty * 52))])
-        if let b = brand { rec["rating"] = .number(b.rating) }
-        if mode == "lease" { rec["lease"] = .number(lease) }
-        var list = s.vehicles(of: s.companies[i].id)
-        list.append(rec)
-        s.setVehicles(list, for: s.companies[i].id)
-        EquipmentMarket.secureVehicleLoans(&s, businessID: s.companies[i].id)
+        let leased = leaseMonthly != nil
+        let warranty = EquipmentUnits.warrantyYears(kind: "veh", vehicleModel: model, class: 1, price: price, tables: data.catalog.tables, currency: currency)
+        var record: JSONValue = .object(["id": .number(Double(s.makeID())), "eq": .string(e.id), "model": .string(model), "cost": .number(price), "bv": .number(leased ? 0 : price), "cond": 1, "km": 0,
+                                         "mode": .string(leased ? "lease" : "own"), "loan": 0, "name": .string(modelName), "rel": 1, "yr": .number(Double(year)), "src": .string(leased ? "lease" : "new"),
+                                         "vis": 1, "c0": 1, "down": 0, "warr": .number(Double(s.week) + (leased ? 156 : warranty * 52))])
+        if let monthly = leaseMonthly { record["lease"] = .number(monthly) }
+        return record
+    }
+
+    public static func afterMachinesBought(_ s: inout GameState, businessID: Int, equipmentID: String, quantity: Int, data: GameData) {
+        guard let i = s.companyIndex(businessID), let bd = data.catalog[s.companies[i].type] else { return }
+        EquipmentUnits.syncCondition(&s, companyIndex: i, equipmentID: equipmentID)
+        SpecialFamilies.afterBuy(&s, companyIndex: i, bd, equipmentID: equipmentID, quantity: Double(quantity))
+    }
+
+    @discardableResult
+    static func addLeasedVehicle(_ s: inout GameState, companyIndex i: Int, _ e: EquipmentSpec, model: String, modelName: String, price: Double, data: GameData) -> Bool {
+        let currency = World(state: s, data: data).currency(s.companies[i])
+        let record = vehicleRecord(&s, e, model: model, modelName: modelName, price: price, leaseMonthly: jsRound(price * 0.0215), data: data, currency: currency)
+        s.setVehicles(s.vehicles(of: s.companies[i].id) + [record], for: s.companies[i].id)
         return true
     }
 
@@ -254,23 +203,21 @@ public enum CompanySetup {
         let co = tmp.companies[i]
         let w = World(state: tmp, data: data)
         var r = Estimate()
-        var vehicleFull = 0.0, monthlyRent = 0.0
+        var monthlyRent = 0.0
         for d in Documents.needed(co, bd, w) { r.documents += Documents.cost(d, company: co, bd, w) }
         let need = standardEquipment(bd, size: size)
         for e in bd.equipment {
             let q = need[e.id] ?? (e.isRequired ? 1 : 0)
             if q <= 0 { continue }
-            if let model = e.vehicleModels?.first {
-                let price = data.catalog.tables.vehicles[model]?.price ?? 300000
-                r.vehicles += price * q * w.inflationIndex * 0.2
-                if opensTheTrade(e, bd, tables: data.catalog.tables) { r.requiredVehicles += price * q * w.inflationIndex * 0.2 }
-                vehicleFull += price * q
+            let total = equipmentPrice(e, company: co, w) * q
+            if e.vehicleModels != nil {
+                r.vehicles += total
+                if opensTheTrade(e, bd, tables: data.catalog.tables) { r.requiredVehicles += total }
             } else {
-                r.equipment += equipmentPrice(e, company: co, w) * q
+                r.equipment += total
                 if opensTheTrade(e, bd, tables: data.catalog.tables) {
-                    let unit = equipmentPrice(e, company: co, w)
-                    r.requiredEquipment += unit * q
-                    r.requiredEquipmentUpfront += EquipmentMarket.canFinance(e, tradeID: bd.id, total: unit * q, company: co, w, tables: data.catalog.tables) ? unit * q * 0.2 : unit * q
+                    r.requiredEquipment += total
+                    r.requiredEquipmentUpfront += total
                 }
             }
         }
@@ -364,17 +311,14 @@ public enum CompanySetup {
             let q = need[e.id] ?? (e.isRequired ? 1 : 0)
             if q <= 0 || options.equipmentInPlace { continue }
             if !options.optionalEquipment && !opensTheTrade(e, bd, tables: data.catalog.tables) {
-                let each: Double
-                if let model = e.vehicleModels?.first {
-                    each = (data.catalog.tables.vehicles[model]?.price ?? 300000) * w.inflationIndex * 0.2
-                } else { each = equipmentPrice(e, company: s.companies[i], w) }
+                let each = equipmentPrice(e, company: s.companies[i], w)
                 rep.skipped.append(SetupSkipped(id: "eq:\(e.id)", kind: e.vehicleModels == nil ? .equipment : .vehicle, title: e.name, count: Int(q), cost: each * q,
                                                 reason: "Not needed to open; buy it when the business can carry it."))
                 continue
             }
             var qq = q
-            var ok = buyEquipment(&s, companyID: companyID, equipmentID: e.id, quantity: qq, data: data, preferFinancing: true)
-            while !ok && qq > 1 { qq = max(1, (qq / 2).rounded(.down)); ok = buyEquipment(&s, companyID: companyID, equipmentID: e.id, quantity: qq, data: data, preferFinancing: true) }
+            var ok = buyEquipment(&s, companyID: companyID, equipmentID: e.id, quantity: qq, data: data)
+            while !ok && qq > 1 { qq = max(1, (qq / 2).rounded(.down)); ok = buyEquipment(&s, companyID: companyID, equipmentID: e.id, quantity: qq, data: data) }
             if !ok { rep.log.append("equipment \(e.id): not enough cash") }
         }
         if options.buyProperty { RentalFinance.buyFirstProperty(&s, companyID: companyID, data: data, log: &rep.log) }
@@ -383,21 +327,6 @@ public enum CompanySetup {
         }
         RentalFinance.finishSetup(&s, companyID: companyID, data: data)
         return rep
-    }
-
-    @discardableResult
-    public static func transferEquipment(_ s: inout GameState, companyID: Int, data: GameData) -> Int {
-        guard let i = s.companyIndex(companyID), let bd = data.catalog[s.companies[i].type] else { return 0 }
-        let w = World(state: s, data: data)
-        let need = standardEquipment(bd, size: s.companies[i].size)
-        var moved = 0
-        for e in bd.equipment where e.vehicleModels == nil {
-            let q = need[e.id] ?? (e.isRequired ? 1 : 0)
-            if q <= 0 { continue }
-            addEquipment(&s, companyIndex: i, e, tradeID: bd.id, quantity: q, totalPrice: equipmentPrice(e, company: s.companies[i], w) * q * 0.6, brand: nil, used: nil, data: data)
-            moved += Int(q)
-        }
-        return moved
     }
 
     public static func transferStaff(_ s: inout GameState, companyID: Int, data: GameData) -> (people: Int, retention: Double) {

@@ -55,8 +55,7 @@ final class ReconciliationTests: XCTestCase {
     func testEquipmentBoughtSoldAndInsuranceBoughtKeepTheBooksBalanced() throws {
         var (e, id) = try firm(trade: "webdev", days: 7)
         let need = try XCTUnwrap(e.equipmentNeeds(companyID: id).first { !$0.isVehicle })
-        let offer = try XCTUnwrap(e.equipmentOffers(companyID: id, equipmentID: need.equipmentID).first)
-        _ = e.buyEquipmentItem(companyID: id, equipmentID: need.equipmentID, offer: offer, quantity: 1, payment: .cash)
+        _ = e.buyEquipmentItem(companyID: id, equipmentID: need.equipmentID)
         balanced(e, "equipment bought")
         for _ in 0..<14 { _ = e.nextDay() }
         _ = e.sellAllEquipment(companyID: id, equipmentID: need.equipmentID)

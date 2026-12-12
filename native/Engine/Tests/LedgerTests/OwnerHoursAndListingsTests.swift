@@ -5,7 +5,7 @@ import Finance
 @testable import Businesses
 @testable import Simulation
 
-final class StoreDealsOwnerHoursTests: XCTestCase {
+final class OwnerHoursAndListingsTests: XCTestCase {
     private func game(seed: Int = 7) throws -> GameEngine {
         var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: seed)
         e.update { s, _, _ in Ledger.move(&s, 500_000_000, why: "Test funds") }
@@ -15,75 +15,6 @@ final class StoreDealsOwnerHoursTests: XCTestCase {
     private func cafe(_ e: inout GameEngine) throws -> Int {
         guard case .success(let id) = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID) else { throw SetupFailure("no cafe") }
         return id
-    }
-
-    func testBlackFridayIsTheWeekOfTheFridayAfterTheFourthThursday() {
-        XCTAssertTrue(StoreDeals.isBlackFridayWeek(7), "week of 23 Nov 2026 holds Friday 27 Nov")
-        XCTAssertFalse(StoreDeals.isBlackFridayWeek(6))
-        XCTAssertFalse(StoreDeals.isBlackFridayWeek(8))
-        XCTAssertEqual((0..<104).filter { StoreDeals.isBlackFridayWeek($0) }.count, 2, "one a year")
-    }
-
-    func testSalesFollowRealLifeShape() {
-        let keys = (0..<300).map { "item\($0)|v\($0 % 7)" }
-        let bf = keys.map { StoreDeals.deal(week: 7, seed: 5, key: $0) }
-        XCTAssertGreaterThanOrEqual(bf.filter { $0.kind == .blackFriday && $0.percentOff >= 25 }.count, 255, "nearly everything is heavily discounted")
-        var small = 0, big = 0, none = 0, total = 0
-        for week in 10..<60 where !StoreDeals.isBlackFridayWeek(week) && !StoreDeals.isClearanceWeek(week) {
-            for k in keys.prefix(60) {
-                let d = StoreDeals.deal(week: week, seed: 5, key: k)
-                total += 1
-                switch d.kind {
-                case .small: small += 1; XCTAssertTrue(d.percentOff >= 4 && d.percentOff <= 10)
-                case .big: big += 1; XCTAssertGreaterThanOrEqual(d.percentOff, 25)
-                case .none: none += 1
-                default: break
-                }
-            }
-        }
-        XCTAssertGreaterThan(small, total / 8, "small discounts are regular")
-        XCTAssertGreaterThan(big, 0, "big ones do happen")
-        XCTAssertLessThan(big, small / 3, "but far less often")
-        XCTAssertGreaterThan(none, total / 2, "most things are at list price")
-        XCTAssertEqual(StoreDeals.deal(week: 12, seed: 5, key: "a"), StoreDeals.deal(week: 12, seed: 5, key: "a"), "same week, same item: same deal")
-    }
-
-    func testPriceShownIsPricePaidAndBlackFridayIsCheaperAndLocksIn() throws {
-        var e = try game()
-        let id = try cafe(&e)
-        let item = try XCTUnwrap(e.equipmentNeeds(companyID: id).first { !$0.isVehicle && !$0.isSoftware && $0.kind != "svc" })
-        let offer = try XCTUnwrap(e.equipmentOffers(companyID: id, equipmentID: item.equipmentID).first { $0.cls == 1 })
-        let line = StoreOrders.Line(kind: .new, equipmentID: item.equipmentID, quantity: 1, offerIndex: offer.index, payment: .cash)
-        e.update { s, _, _ in s.week = 3 }
-        let shown0 = e.equipmentPrice(companyID: id, equipmentID: item.equipmentID, factor: offer.priceFactor, vendorID: offer.vendorID)
-        let q0 = try XCTUnwrap(e.storeQuote(companyID: id, lines: [line], delivery: .standard))
-        XCTAssertEqual(q0.goods, shown0, accuracy: 0.5, "the quote is the shown price")
-        e.update { s, _, _ in s.week = 7 }
-        let shown = e.equipmentPrice(companyID: id, equipmentID: item.equipmentID, factor: offer.priceFactor, vendorID: offer.vendorID)
-        let q = try XCTUnwrap(e.storeQuote(companyID: id, lines: [line], delivery: .standard))
-        XCTAssertEqual(q.goods, shown, accuracy: 0.5)
-        let deal = e.equipmentDeal(equipmentID: item.equipmentID, vendorID: offer.vendorID)
-        if deal.kind == .blackFriday { XCTAssertLessThan(shown, shown0 * 0.95) }
-        let cash0 = try XCTUnwrap(e.state.cash)
-        guard case .placed = e.placeStoreOrder(companyID: id, lines: [line], delivery: .standard, receiptCompanyID: id) else { return XCTFail("not placed") }
-        XCTAssertEqual(try XCTUnwrap(e.state.cash), cash0 - q.chargeNow, accuracy: 1)
-        let n0 = e.state.equipmentRecords(of: id)[item.equipmentID]["n"].double
-        for _ in 0..<(q.days + 1) { _ = e.nextDay() }
-        XCTAssertGreaterThan(e.state.equipmentRecords(of: id)[item.equipmentID]["n"].double, n0)
-        XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
-    }
-
-    func testEveryItemIsOnTheShelfWithItsSale() throws {
-        var e = try game()
-        let id = try cafe(&e)
-        e.update { s, _, _ in s.week = 7 }
-        let needs = e.equipmentNeeds(companyID: id)
-        XCTAssertFalse(needs.isEmpty)
-        for n in needs {
-            XCTAssertGreaterThanOrEqual(n.listPrice + 1, n.fromPrice, n.name)
-            if n.dealPercent > 0 { XCTAssertLessThan(n.fromPrice, n.listPrice) }
-        }
-        XCTAssertGreaterThan(needs.filter { $0.dealPercent >= 25 }.count, needs.count / 2, "Black Friday")
     }
 
     func testListingsHaveOwnAddressesAndVariedPicturesThatStayWhenRented() throws {

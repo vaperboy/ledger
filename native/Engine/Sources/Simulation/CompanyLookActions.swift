@@ -1,17 +1,6 @@
 import Foundation
 import GameCore
-import Countries
-import Finance
 import Businesses
-
-public extension GameEngine {
-    var knownSuppliers: [Suppliers.Vendor] { Suppliers.known(state, data: data) }
-    @discardableResult mutating func lunchWithSupplier(vendorID: String) -> Suppliers.MeetResult {
-        var r = Suppliers.MeetResult.unknown
-        update { s, d, _ in r = Suppliers.meet(&s, vendorID: vendorID, data: d) }
-        return r
-    }
-}
 
 public struct LogoChoice: Identifiable, Equatable, Sendable {
     public var logo: LogoCatalogue.Logo

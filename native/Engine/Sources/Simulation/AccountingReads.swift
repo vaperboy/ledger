@@ -51,18 +51,6 @@ public struct TransactionDetail: Equatable, Sendable {
     public static func == (a: Self, b: Self) -> Bool { a.transaction == b.transaction && a.account == b.account && a.fields.elementsEqual(b.fields, by: { $0 == $1 }) }
 }
 
-public struct SupplierRecord: Equatable, Sendable, Identifiable {
-    public var id: String
-    public var name: String
-    public var owner: String
-    public var rating: Double
-    public var relationship: String
-    public var discount: Double
-    public var agreement: String?
-    public var purchasesTotal: Double
-    public var recentPurchases: [LedgerTransaction]
-}
-
 public enum AccountingDocumentGroup: String, Sendable { case company, tax, contracts, insurance, applications }
 
 public struct AccountingDocument: Equatable, Sendable, Identifiable {
@@ -126,7 +114,6 @@ public extension GameEngine {
             if parts.count == 2 {
                 switch parts[0] {
                 case "loan": link = LedgerLink(kind: "loan", id: parts[1], title: state.loans.first { String($0.id) == parts[1] }?.name ?? "Loan"); party = "Bank"
-                case "supplier": let n = Suppliers.vendor(state, id: parts[1], data: data)?.name ?? "Supplier"; link = LedgerLink(kind: "supplier", id: parts[1], title: n); party = n
                 case "payroll": link = LedgerLink(kind: "payroll", id: parts[1], title: "Payroll run"); party = "Employees"
                 default: link = LedgerLink(kind: parts[0], id: parts[1], title: parts[0].capitalized)
                 }
@@ -177,17 +164,6 @@ public extension GameEngine {
             if n.object.isEmpty { s.companies[i].raw.removeValue(forKey: "lednotes") } else { s.companies[i].set("lednotes", n) }
         }
         return true
-    }
-
-    func supplierRecords(companyID: Int, search: String = "") -> [SupplierRecord]? {
-        guard let co = state.company(companyID) else { return nil }
-        let tx = ledgerTransactions(co)
-        let q = search.lowercased()
-        return Suppliers.known(state, data: data).filter { q.isEmpty || $0.name.lowercased().contains(q) || $0.owner.lowercased().contains(q) }.map { v in
-            let mine = tx.filter { $0.link?.kind == "supplier" && $0.link?.id == v.id }
-            return SupplierRecord(id: v.id, name: v.name, owner: v.owner, rating: v.rating, relationship: v.relationshipWord, discount: v.discount,
-                                  agreement: Suppliers.agreement(state, scope: "eq"), purchasesTotal: -mine.reduce(0) { $0 + $1.amount }, recentPurchases: Array(mine.prefix(8)))
-        }
     }
 
     func companyDocuments(companyID: Int, group: AccountingDocumentGroup? = nil) -> [AccountingDocument]? {

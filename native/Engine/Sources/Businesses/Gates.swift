@@ -4,16 +4,15 @@ import Countries
 import Finance
 
 public enum Gate: String, CaseIterable, Sendable {
-    case hiring, marketing, bank, newCompany, management, accounting, insurance, suppliers, property
+    case hiring, marketing, bank, newCompany, management, accounting, insurance, property
     case group, rivals, ventures, luxury, atlas
-    case weather, airstay, techpro, marketplace, reviews
+    case weather, airstay, marketplace, reviews
     case ownerHours
 
     public var feature: LevelFeature? {
         switch self {
         case .hiring, .accounting, .property, .weather, .ownerHours, .bank: return nil
         case .airstay: return .airStay
-        case .suppliers: return .suppliers
         case .marketing: return .marketing
         case .reviews: return .rankings
         case .newCompany: return .newCompany
@@ -23,7 +22,6 @@ public enum Gate: String, CaseIterable, Sendable {
         case .rivals: return .rivals
         case .ventures: return .ventures
         case .luxury: return .luxury
-        case .techpro: return .techpro
         case .marketplace: return .marketplace
         }
     }

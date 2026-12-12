@@ -4,12 +4,12 @@ import Countries
 import Finance
 
 public enum RivalStories {
-    public static let buyAction = "rvsbuy", warAction = "rvswar"
-    public static func handlesAnswer(_ action: String) -> Bool { action == buyAction || action == warAction }
+    public static let warAction = "rvswar"
+    public static func handlesAnswer(_ action: String) -> Bool { action == warAction }
 
     public static let moveChance = 0.045
     public static let decisionGap = 20
-    public static let troubleFortune = 0.35, distressedPriceShare = 0.6
+    public static let troubleFortune = 0.35
     public static let matchPercent = 10, matchWeeks = 2, ignoreLoss = 0.03, advertShare = 0.03
     static let timelineKept = 60
 
@@ -70,7 +70,6 @@ public enum RivalStories {
             guard done.insert(k).inserted else { continue }
             for r in Rivals.rivals(s, key: k) { move(&s, co: co, rival: r, key: k, data: data) }
         }
-        offerSale(&s, data: data)
     }
 
     static func priceOf(_ r: JSONValue) -> Double { r["pm16"].isNull ? 1 : r["pm16"].double }
@@ -169,43 +168,10 @@ public enum RivalStories {
         markDecision(&s)
     }
 
-    static func offerSale(_ s: inout GameState, data: GameData) {
-        guard decisionReady(s) else { return }
-        for co in s.companies where co.status == .open && co.type != "club" {
-            guard let bd = data.catalog[co.type] else { continue }
-            let w = World(state: s, data: data)
-            for r in Rivals.rivals(s, for: co) where r.fortune < troubleFortune || r.forSale {
-                guard HashedRandom.first("\(s.seed):rvsbuy:\(s.week):\(r.id)") < 0.2 else { continue }
-                let price = Rivals.roundTo(Rivals.value(bd, r, w, co) * distressedPriceShare, 1000)
-                let startup = Rivals.startupMoney(s, co, rival: r, data: data)
-                guard price > 0, Payments.liquid(s) >= (price + startup) * 1.2 else { continue }
-                let cur = w.currency(co)
-                s.addMessage(kind: "ask", from: "Business broker", title: "A rival is struggling",
-                             body: "\(r.owner) wants out and would sell \(r.name) for \(cur.display(price)), plus about \(cur.display(startup)) of your own money to set it up. Its customers and people would be yours; a few bills may surface after.",
-                             companyID: co.id, tone: "n", status: "open",
-                             options: [.option("Buy it", "Pay \(cur.display(price)). Customers uneasy for a while.", effects: ["cash": .number(-price)]), .option("Not now", "It may find another buyer.")],
-                             action: buyAction, data: .object(["co": .number(Double(co.id)), "rid": .number(Double(r.id)), "price": .number(price)]),
-                             expiresWeek: s.week + 3, sev: 2)
-                markDecision(&s)
-                return
-            }
-        }
-    }
-
     public static func answer(_ s: inout GameState, message m: Message, option idx: Int, data: GameData, context: FinanceContext) {
         let d = m.value("data")
         let cid = d["co"].int
         guard let ci = s.companyIndex(cid), s.companies[ci].status == .open else { return }
-        if m.actionID == buyAction {
-            guard idx == 0 else { return }
-            let res = Rivals.acquire(&s, companyID: cid, rivalID: d["rid"].int, price: d["price"].double, data: data, context: context)
-            switch res {
-            case .ok(let id): s.addMessage(from: "Business broker", title: "You bought a rival", body: "It now trades as a company of yours. Its customers are deciding whether to stay.", companyID: id, tone: "good")
-            case .notEnoughCash: s.addMessage(from: "Business broker", title: "Not enough cash for the purchase", body: "The deal fell through. Nothing was paid.", companyID: cid, tone: "bad")
-            case .failed(let why): s.addMessage(from: "Business broker", title: "The deal did not go through", body: why, companyID: cid)
-            }
-            return
-        }
         let canMatch = d["match"].bool
         let pick = canMatch ? idx : idx + 1
         let co = s.companies[ci]

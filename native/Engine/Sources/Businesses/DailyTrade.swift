@@ -197,10 +197,7 @@ public enum DailyTrade {
     }
 
     static func stockFactor(_ co: Company, _ bd: Trade, demand D: Double, capacity cap: Double, w: World) -> Double {
-        guard bd.hasTrait("stock") else { return 1 }
-        let base = min(D, cap)
-        if base <= 0 { return 1 }
-        return clamp(StockHandling.unitsAvailable(co, bd, demand: D, capacity: cap, units: base, w: w) / base, 0, 1)
+        GoodsFlow.availability(w.state, co, bd, w)
     }
 
     static func tradeDay(_ co: inout Company, _ staff: inout [StaffMember], _ bd: Trade, _ L: inout Log, week wk: Int, day d: Int, demand D: Double, capacity cap: Double,

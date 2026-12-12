@@ -25,42 +25,6 @@ final class PersonaTests: XCTestCase {
         XCTAssertTrue(p.name.contains(" "), "\(what) has a first and last name: \(p.name)", file: file, line: line)
     }
 
-    func testEveryMarketplaceListingComesFromANamedPersona() throws {
-        let (e, id) = try game("usedcar")
-        let listings = e.marketplaceListings(forCompany: id)
-        XCTAssertFalse(listings.isEmpty)
-        for l in listings {
-            assertNamed(l.seller, "listing \(l.id)")
-            XCTAssertEqual(l.sellerName, l.seller.name)
-            XCTAssertTrue(l.seller.isLocal)
-        }
-        let (again, againID) = try game("usedcar")
-        XCTAssertEqual(again.marketplaceListings(forCompany: againID).map { $0.seller }, listings.map { $0.seller })
-    }
-
-    func testTheOpenMarketSupplierIsANamedPersona() throws {
-        let (e, id) = try game("bakery")
-        let offers = e.supplyLines(companyID: id).flatMap { $0.rows }.flatMap { $0.offers }.filter { $0.isNone }
-        XCTAssertFalse(offers.isEmpty)
-        for o in offers {
-            assertNamed(o.persona, "open market row \(o.id)")
-            XCTAssertEqual(o.owner, o.persona?.name)
-        }
-    }
-
-    func testBulkOrdersNameTheBuyer() throws {
-        let country = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: 3).personaCountry()
-        let local = DeskIncoming(kind: .volume, buyerKey: "b1:own.1", buyerName: "Harbour Foods", buyerIsPlayer: false)
-        assertNamed(local.persona(country), "bulk order without a server person")
-        XCTAssertEqual(local.persona(country).company, "Harbour Foods")
-        let bot = DeskIncoming(kind: .account, buyerKey: "u:own.1", buyerName: "Lund Trading", buyerIsPlayer: false,
-                               buyerPersonID: "7f1c2a7e-2d6b-4a8e-9c7d-1b2a3c4d5e6f", buyerPerson: "Ingrid Lund")
-        XCTAssertEqual(bot.persona(country), Persona(id: "7f1c2a7e-2d6b-4a8e-9c7d-1b2a3c4d5e6f", name: "Ingrid Lund", company: "Lund Trading", trade: "Buyer", countryCode: country.code))
-        var r = DeskRequest(id: "1", buyerKey: "u:own.1", buyerName: "Lund Trading", product: "p", quantity: 2, offered: 10, receivedWeek: 1)
-        r.buyerPersonID = "x"; r.buyerPerson = "Ingrid Lund"
-        XCTAssertEqual(DeskRequest(json: r.json).persona(country), r.persona(country))
-    }
-
     func testTendersGaragesAndLoansHaveAContact() throws {
         let (e, id) = try game("usedcar")
         let t = ProjectTenders.Tender(raw: ["id": .number(5), "buyer": .string("The county council"), "cc": .string("UK"), "bk": .string("county")])

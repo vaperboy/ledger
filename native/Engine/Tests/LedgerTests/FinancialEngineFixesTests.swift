@@ -15,23 +15,6 @@ final class FinancialEngineFixesTests: XCTestCase {
         return (e, id)
     }
 
-    func testSellingEquipmentBelowBookValueBooksTheLoss() throws {
-        var (e, id) = try cafe()
-        e.update { s, _, _ in
-            let i = s.companyIndex(id)!
-            s.setEquipmentRecords(.object(["oven": .object(["n": .number(1), "bv": .number(10_000), "cost": .number(20_000)])]), for: s.companies[i].id)
-            var b = s.companies[i].activity; b.year = [:]; b.month = [:]; s.companies[i].activity = b
-        }
-        let cash0 = e.state.cash
-        var got = 0.0
-        e.update { s, _, _ in got = EquipmentMarket.sellAll(&s, companyID: id, equipmentID: "oven") }
-        XCTAssertEqual(got, 7_000, accuracy: 1)
-        let co = try XCTUnwrap(e.state.company(id))
-        XCTAssertEqual(e.state.cash - cash0, 7_000, accuracy: 1)
-        XCTAssertEqual(co.activity.year["loss"] ?? 0, 3_000, accuracy: 1, "book value 10000 sold for 7000")
-        XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
-    }
-
     func testProfitableButOutOfCash() throws {
         var (e, id) = try cafe(seed: 5)
         var room = 0.0

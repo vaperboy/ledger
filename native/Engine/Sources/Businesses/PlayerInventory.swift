@@ -327,12 +327,35 @@ public enum PlayerInventory {
         let year = GameCalendar.year(week: s.week)
         let it = InventoryItem(id: newID(&s), kind: kind, title: v["name"].string, family: v["model"].string, ref: v["model"].string, age: max(0, year - v["yr"].int), km: v["km"].int,
                                seen: seen, cond: seen, base: max(1, v["bv"].double / (0.5 + 0.5 * seen)), paid: price, luxury: false, lock: "", repairDue: 0, repairTo: 0, repairShop: 0)
-        let got = EquipmentMarket.sellVehicle(&s, companyID: companyID, vehicleID: vehicleID)
+        let got = releaseVehicle(&s, companyID: companyID, vehicleID: vehicleID)
         if got > 0 { Payments.playerPays(&s, got, label: "Took over \(it.title) from the company") }
         var fixed = it
         fixed.paid = got
         add(&s, fixed)
         return .ok
+    }
+
+    private static func releaseVehicle(_ s: inout GameState, companyID: Int, vehicleID: Int) -> Double {
+        guard let i = s.companyIndex(companyID) else { return 0 }
+        var list = s.vehicles(of: companyID)
+        guard let at = list.firstIndex(where: { $0["id"].int == vehicleID }) else { return 0 }
+        let v = list.remove(at: at)
+        s.setVehicles(list, for: companyID)
+        let value = jsRound(v["bv"].double * 0.78)
+        if v["bv"].double > value { Payments.book(&s, companyID: s.companies[i].id, category: "loss", amount: v["bv"].double - value) }
+        if value > 0 { Payments.companyReceives(&s, companyID: companyID, amount: value, category: nil, label: "Sold \(v["name"].string)") }
+        return value
+    }
+
+    private static func releaseUnit(_ s: inout GameState, companyID: Int, equipmentID: String, unitID: Int) -> Double {
+        guard let ref = s.machines(ofBusiness: companyID, line: equipmentID).first(where: { $0.detail[MachineDetail.unit]?.int == unitID })?.ref,
+              let record = s.holdings.record(ref) else { return 0 }
+        let book = record.detail[MachineDetail.bookValue]?.double ?? 0
+        let value = jsRound(book * 0.7)
+        try? s.holdings.remove(ref)
+        if book > value { Payments.book(&s, companyID: companyID, category: "loss", amount: book - value) }
+        if value > 0 { Payments.companyReceives(&s, companyID: companyID, amount: value, category: nil, label: "Sold \(equipmentID)") }
+        return value
     }
 
     public static func canMoveUnit(_ s: GameState, companyID: Int, equipmentID: String, unitID: Int) -> String? {
@@ -356,7 +379,7 @@ public enum PlayerInventory {
         let quote = jsRound(bvU * 0.7 * (0.6 + 0.4 * seen))
         guard s.cash >= quote else { return .refused("You do not have the cash to take it over.") }
         let title = u["nm"].string.isEmpty ? name : u["nm"].string
-        let got = EquipmentMarket.sellUnit(&s, companyID: companyID, equipmentID: equipmentID, unitID: unitID)
+        let got = releaseUnit(&s, companyID: companyID, equipmentID: equipmentID, unitID: unitID)
         if got > 0 { Payments.playerPays(&s, got, label: "Took over \(title) from the company") }
         let it = InventoryItem(id: newID(&s), kind: "equipment", title: title, family: equipmentID, ref: equipmentID, age: u["yr"].int > 0 ? max(0, year - u["yr"].int) : 0, km: 0,
                                seen: seen, cond: seen, base: max(1, bvU / (0.5 + 0.5 * seen)), paid: got, luxury: false, lock: "", repairDue: 0, repairTo: 0, repairShop: 0)

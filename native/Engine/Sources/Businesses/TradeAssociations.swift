@@ -266,14 +266,6 @@ public enum TradeAssociations {
                 continue
             }
             guard co.status == .open else { continue }
-            if let bd = data.catalog[co.type] {
-                let spend = SupplyCatalogue.lines(co, bd).reduce(0.0) { $0 + (SupplyCatalogue.weeklySpend(co, line: $1.id)?.now ?? 0) }
-                let saving = GroupPurchasing.saving(spend: spend, rate: GroupPurchasing.rate(members: m.members, cap: m.club.discountCap))
-                if saving > 0 {
-                    SupplyMarketBooks.bookPurchaseDifference(&s, buyerCompanyID: id, saving: saving)
-                    m.saved += saving
-                }
-            }
             if AssociationEnforcement.isDue(joined: m.joinedWeek, week: s.week) {
                 _ = Payments.companyPays(&s, companyID: id, amount: m.club.monthlyFee, category: "oth", label: "Group dues: \(m.club.name)")
                 m.feesPaid += m.club.monthlyFee

@@ -257,11 +257,8 @@ final class PlayBot {
                 let need = e.equipmentNeeds(companyID: id).first { $0.equipmentID == eid }
                 var done = false
                 for attempt in 0..<2 where !done {
-                    if need?.isVehicle == true, let o = e.vehicleOffers(companyID: id, equipmentID: eid).min(by: { $0.priceFactor < $1.priceFactor }) {
-                        done = e.buyVehicleItem(companyID: id, equipmentID: eid, offer: o, payment: .cash) == .ok
-                    } else if let o = e.equipmentOffers(companyID: id, equipmentID: eid).min(by: { $0.priceFactor < $1.priceFactor }) {
-                        done = e.buyEquipmentItem(companyID: id, equipmentID: eid, offer: o, quantity: 1, payment: .cash) == .ok
-                    } else { stuck.append("eq \(eid): no offers"); break }
+                    if need != nil { done = e.buyEquipmentItem(companyID: id, equipmentID: eid) == .ok }
+                    else { stuck.append("eq \(eid): not on the list"); break }
                 }
                 if done { bought() } else if !stuck.contains(where: { $0.hasPrefix("eq \(eid)") }) { stuck.append("eq \(eid): not bought") }
             }
@@ -280,13 +277,12 @@ final class PlayBot {
         let cr = CapacityModel.compute(co0, bd0, World(state: e.state, data: e.data))
         let limiting = Set(cr.parts.filter { $0.key.hasPrefix("eq:") && $0.have < $0.need }.map { String($0.key.dropFirst(3)) })
         let own = Set(bd0.equipment.map { $0.id })
-        for n in e.equipmentNeeds(companyID: id) where n.need > n.have + n.leased && !n.isSoftware && !n.isVehicle && !own.contains(n.equipmentID) && foreignSeen.insert(co0.type + n.equipmentID).inserted { find(3, "foreign-equipment-need:\(co0.type):\(n.equipmentID)", "Equipment list shows \(n.name) (need \(Int(n.need))) for a \(co0.type), which is not on its equipment spec", "MarketActions.equipmentNeeds / EquipmentMarket.needs (PersonalEquipment)", "co=\(id)") }
-        for n in e.equipmentNeeds(companyID: id) where limiting.contains(n.equipmentID) && n.need > n.have + n.leased && !n.isSoftware && !n.isVehicle && bought < 2 {
+        for n in e.equipmentNeeds(companyID: id) where n.need > n.have && !n.isSoftware && !n.isVehicle && !own.contains(n.equipmentID) && foreignSeen.insert(co0.type + n.equipmentID).inserted { find(3, "foreign-equipment-need:\(co0.type):\(n.equipmentID)", "Equipment list shows \(n.name) (need \(Int(n.need))) for a \(co0.type), which is not on its equipment spec", "MarketActions.equipmentNeeds / EquipmentMarket.needs (PersonalEquipment)", "co=\(id)") }
+        for n in e.equipmentNeeds(companyID: id) where limiting.contains(n.equipmentID) && n.need > n.have && !n.isSoftware && !n.isVehicle && bought < 2 {
             if !n.required, let c0 = e.state.company(id), c0.status == .open, c0.value("lastW")["cap"].double <= 0, c0.value("lastW")["D"].double > 0, c0.openedWeek.map({ e.state.week - $0 >= 2 }) == true { find(1, "optional-equipment-gates-capacity:\(c0.type):\(n.equipmentID)", "\(n.name) is not required to open (checklist done, company opened) but without it capacity is 0: the \(c0.type) sells nothing", "OpeningChecklist.items vs Capacity.swift:core (limitsCapacity equipment)", "co=\(id)") }
-            guard let o = e.equipmentOffers(companyID: id, equipmentID: n.equipmentID).min(by: { $0.priceFactor < $1.priceFactor }) else { continue }
-            let price = e.equipmentPrice(companyID: id, equipmentID: n.equipmentID, factor: o.priceFactor)
+            let price = e.equipmentPrice(companyID: id, equipmentID: n.equipmentID)
             if liquid < price * 3 { continue }
-            if e.buyEquipmentItem(companyID: id, equipmentID: n.equipmentID, offer: o, quantity: 1, payment: .cash) == .ok { bought += 1; self.bought() }
+            if e.buyEquipmentItem(companyID: id, equipmentID: n.equipmentID) == .ok { bought += 1; self.bought() }
         }
     }
 

@@ -14,11 +14,6 @@ enum ManagerStore {
 
     static func week(_ s: inout GameState, _ ci: Int, manager n: Person, quality q: Double, _ bd: Trade, utilisation util: Double, data: GameData) {
         guard s.companies[ci].status == .open else { return }
-        let cur = World(state: s, data: data).currency(s.companies[ci])
-        if let spent = StockHandling.managerOrder(&s, ci, bd, manager: n, data: data) {
-            let pct = Int(saturating: jsRound((s.companies[ci].inventory - spent) / max(1, StockHandling.policyTarget(s.companies[ci], bd) ?? 1) * 100))
-            ManagerVoice.record(&s, companyIndex: ci, "Ordered \(cur.display(spent)) of extra stock because the shelves were at \(pct)% of what the stock policy asks for.")
-        }
         let co = s.companies[ci]
         guard ManagerModel.budget(of: co).actsAlone, (s.week + co.id) % reviewWeeks == 0 else { return }
         pricing(&s, ci, data: data)

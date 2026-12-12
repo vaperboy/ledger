@@ -5,8 +5,6 @@ import Finance
 
 public struct FirstYear: Sendable, Equatable {
     public var demandMult: [Double] = [1.25, 1.15, 1.05, 1.0]
-    public var supplierCutoffEnabled = false
-    public var supplierCutoffWeek = 27
     public var competitionAuthorityEnabled = false
     public var competitionAuthorityWeek = 52
     public var bankruptcyEnabled = false
@@ -23,8 +21,6 @@ public struct FirstYear: Sendable, Equatable {
     public init(json j: JSONValue) {
         if j.isNull { return }
         if !j["demandMult"].array.isEmpty { demandMult = j["demandMult"].array.map { $0.double } }
-        if !j["supplierCutoffEnabled"].isNull { supplierCutoffEnabled = j["supplierCutoffEnabled"].bool }
-        if !j["supplierCutoffWeek"].isNull { supplierCutoffWeek = j["supplierCutoffWeek"].int }
         if !j["competitionAuthorityEnabled"].isNull { competitionAuthorityEnabled = j["competitionAuthorityEnabled"].bool }
         if !j["competitionAuthorityWeek"].isNull { competitionAuthorityWeek = j["competitionAuthorityWeek"].int }
         if !j["bankruptcyEnabled"].isNull { bankruptcyEnabled = j["bankruptcyEnabled"].bool }
@@ -44,7 +40,6 @@ public struct FirstYear: Sendable, Equatable {
         return demandMult[min(demandMult.count - 1, week / 13)]
     }
     public func noOverdraftActive(_ s: GameState) -> Bool { Gates.ladderOn(s) && s.week < noOverdraftWeeks }
-    public func supplierCutoffActive(week: Int) -> Bool { supplierCutoffEnabled || week >= supplierCutoffWeek }
     public func bankruptcyActive(week: Int) -> Bool { bankruptcyEnabled || week >= bankruptcyWeek }
     public func heldStrikes(_ strikes: Int, week: Int, cap: Int) -> Int { bankruptcyActive(week: week) ? strikes : min(strikes, cap) }
     public static let heldBillMonths = 2
@@ -84,9 +79,9 @@ public struct FirstYear: Sendable, Equatable {
                          body: "Until now the bank held back any bill your cash could not cover. From now on an account can go into overdraft, and that costs interest. Keep some cash in reserve.",
                          tone: "n")
         }
-        if !(f.bankruptcyEnabled && f.supplierCutoffEnabled), due("week27", week: min(f.bankruptcyWeek, f.supplierCutoffWeek)) {
+        if !f.bankruptcyEnabled, due("week27", week: f.bankruptcyWeek) {
             s.addMessage(from: "Your accountant", title: "The first-year safety nets are off",
-                         body: "A company in the red can now go bankrupt instead of being frozen, and suppliers can stop selling to a buyer who keeps paying late. Pay bills on time and watch your cash.",
+                         body: "A company in the red can now go bankrupt instead of being frozen. Pay bills on time and watch your cash.",
                          tone: "bad")
         }
         if !f.competitionAuthorityEnabled, done["authority"].isNull, s.week >= f.competitionAuthorityWeek {
