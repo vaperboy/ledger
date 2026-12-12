@@ -483,3 +483,5 @@ Customization
 - Owners can vote in advance. Owners who neither attend nor vote in advance do not vote, and a decision still needs 51 percent of all voting rights.
 - Owners who were away get a notification about decisions made when they come back.
 - Home: the existing Group section. No new app.
+- Shared (co-owned) companies run on the server: one game week per real day for everyone. The runner's phone sends only decisions (prices, stock, staff and the rest), never money; the server applies them at the next daily tick and works out profit from the company's own books. Playing fast on the phone does not move a shared company. Owners are paid after each daily tick.
+- No speed limit on solo play or online effects; the server checks every trade and ranking update instead.
