@@ -65,7 +65,6 @@ struct HireScreenSummary: ScreenSummary {
             if left > 0 { runs.append(Run(id: "ag\(n)", isAgency: true, roleName: a["role"].string.lowercased(), daysLeft: left, totalDays: Agency.laterWeeks * 7)) }
         }
         let cards: [ApplicantCardSummary] = waiting.enumerated().map { (n: Int, a: Applicant) -> ApplicantCardSummary in
-            let person = e.state.people[a.personID]
             return ApplicantCardSummary(
                 id: a.personID, name: a.name, age: a.age, role: a.role,
                 roleName: options.first(where: { (o: RoleOption) -> Bool in o.id == a.role })?.name ?? (a.role.prefix(1).uppercased() + a.role.dropFirst()),
@@ -73,7 +72,6 @@ struct HireScreenSummary: ScreenSummary {
                 trialLines: a.trialObservations,
                 ask: e.applicantAskPreview(personID: a.personID, companyID: companyID)?.ask ?? a.marketMonthly,
                 market: a.marketMonthly,
-                gauges: person.map { CandidateGauges.of($0) } ?? CandidateGauges(claims: 0, years: nil),
                 experienceYears: a.claimedExperienceYears, trialCost: a.marketYearly / 12 / 4, order: n)
         }
         return HireScreenSummary(available: true, companyName: co.name, currencyCode: e.currency(for: co).country.currencyCode, roles: roles,

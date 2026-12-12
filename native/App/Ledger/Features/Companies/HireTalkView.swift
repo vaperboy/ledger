@@ -31,8 +31,6 @@ struct HireTalkSummary: ScreenSummary {
     var firstName: String
     var face: String?
     var claims: String
-    var claimPercent: Double
-    var years: Double?
     var currency: CurrencyRef
     var currencyCode: String
     var simple: Bool
@@ -69,7 +67,7 @@ struct HireTalkSummary: ScreenSummary {
     static func make(_ e: GameEngine, request: HireRequest, input: HireTalkInput) -> HireTalkSummary {
         let cur: Currency = request.companyID.flatMap { (id: Int) -> Currency? in e.state.company(id).map { (co: Company) -> Currency in e.currency(for: co) } } ?? e.homeCurrency
         let code: String = cur.country.currencyCode
-        let gone = HireTalkSummary(onMarket: false, name: "", firstName: "", face: nil, claims: "", claimPercent: 0, years: nil, currency: CurrencyRef(value: cur),
+        let gone = HireTalkSummary(onMarket: false, name: "", firstName: "", face: nil, claims: "", currency: CurrencyRef(value: cur),
                                    currencyCode: code, simple: false, sells: false, worker: false, recruits: false, ask: nil, market: 0, yours: 0, counters: [], shownOffer: 0,
                                    low: 0, high: 0, step: 1, monthlyCost: 0, hourlyText: "", lifted: false, problem: nil, options: nil, known: [], companyName: "", day: 0)
         guard let person = e.state.people[request.personID], person.employerID == 0,
@@ -114,8 +112,7 @@ struct HireTalkSummary: ScreenSummary {
             for line in a.trialObservations.prefix(2) { known.append(KnownFact(label: "Trial week", value: line)) }
         }
         return HireTalkSummary(onMarket: true, name: person.name, firstName: HireWords.first(person.name), face: person.faceKey,
-                               claims: CandidateClaims.line(e, person), claimPercent: person.claimedSkill,
-                               years: person.value("claimExp").isNull ? nil : person.num("claimExp"), currency: CurrencyRef(value: cur), currencyCode: code,
+                               claims: CandidateClaims.line(e, person), currency: CurrencyRef(value: cur), currencyCode: code,
                                simple: simple, sells: sells, worker: worker,
                                recruits: worker && (request.companyID.flatMap { (id: Int) -> Company? in e.state.company(id) }.map(Hiring.chargesRecruitment) ?? false), ask: ask, market: market, yours: yours, counters: counters, shownOffer: shown,
                                low: low, high: high, step: step, monthlyCost: talk?.monthlyEmployerCost ?? 0,
@@ -248,8 +245,7 @@ extension MBTalkRouter {
             MBChatMessage(id: "\(id).\(key)", kind: .theirs, sender: party, text: text, day: s.day)
         }
         var messages: [MBChatMessage] = [theirs("hello", "Hello. I saw the opening for \(request.roleTitle.lowercased()). \(s.claims)")]
-        var figures: [MBChatFigure] = [MBChatFigure(label: "CV claims", value: s.claimPercent.rounded())]
-        if let y = s.years { figures.append(MBChatFigure(label: "Experience", value: y)) }
+        var figures: [MBChatFigure] = []
         if let ask = s.ask { figures.append(MBChatFigure(label: "Asks", value: ask / cur.rate, currency: symbol)) }
         figures.append(MBChatFigure(label: "Market rate", value: s.market / cur.rate, currency: symbol))
         messages.append(MBChatMessage(id: "\(id).figures", kind: .figures, figures: figures, day: s.day))
@@ -277,17 +273,17 @@ extension MBTalkRouter {
             let picks: [(Int, String)] = [(-1, "Below the rate"), (0, "The going rate"), (1, "Above the rate")]
             for pick in picks {
                 let wage: Double = HireTalkSummary.tierWage(market: s.market, tier: pick.0, cur: cur)
-                out.append(MBChatOption(id: "tier.\(pick.0)", title: pick.1, consequence: "\(cur.short(wage)) a month", role: .positive, cost: wage, holds: true, blockedReason: s.problem))
+                out.append(MBChatOption(id: "tier.\(pick.0)", title: pick.1, consequence: "\(cur.short(wage)) a month", role: .positive, blockedReason: s.problem))
             }
         } else {
             var consequence: String = "Costs you \(cur.short(s.monthlyCost)) a month in all, \(s.hourlyText) an hour"
             if s.lifted { consequence += ". Lifted to the minimum wage." }
-            out.append(MBChatOption(id: "offer", title: "Offer \(cur.short(s.shownOffer)) a month", consequence: consequence, role: .positive, cost: s.monthlyCost, holds: true, blockedReason: s.problem))
+            out.append(MBChatOption(id: "offer", title: "Offer \(cur.short(s.shownOffer)) a month", consequence: consequence, role: .positive, blockedReason: s.problem))
             if let ask = s.ask {
                 let middle: Double = ((ask + s.market) / 2).rounded()
-                out.append(MBChatOption(id: "middle", title: "Meet in the middle \u{00B7} \(cur.short(middle))", consequence: "\(cur.short(middle)) a month", role: .positive, cost: middle, holds: true, blockedReason: s.problem))
+                out.append(MBChatOption(id: "middle", title: "Meet in the middle \u{00B7} \(cur.short(middle))", consequence: "\(cur.short(middle)) a month", role: .positive, blockedReason: s.problem))
             }
-            out.append(MBChatOption(id: "market", title: "Offer the going rate \u{00B7} \(cur.short(s.market))", consequence: "\(cur.short(s.market)) a month", role: .positive, cost: s.market, holds: true, blockedReason: s.problem))
+            out.append(MBChatOption(id: "market", title: "Offer the going rate \u{00B7} \(cur.short(s.market))", consequence: "\(cur.short(s.market)) a month", role: .positive, blockedReason: s.problem))
             if s.ask == nil { out.append(MBChatOption(id: "ask", title: "Hear their ask", role: .neutral)) }
             out.append(MBChatOption(id: "terms", title: "Change the terms", role: .neutral))
         }

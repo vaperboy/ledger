@@ -208,7 +208,7 @@ class FeatureTourCase: XCTestCase {
     static let baseFlags: [String] = ["-showcase", "-showcase-rich", "-showcase-board"] + SeededGame.flags + ["-showcase-trades", "factory",
                                       "-ui-calm", "-ui-signed-in", "-ui-tour-world", "-ui-no-prompts"]
 
-    static let decisionTours: [String] = ["testT01_", "testT21_"]
+    static let decisionTours: [String] = ["testT01_", "testT21_", "testT40_"]
 
     var seedFlags: [String] {
         if name.contains("testT25_") { return ["-ui-tour-build", "-ui-tour-build-funds"] }

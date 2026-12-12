@@ -33,7 +33,7 @@ struct HomeScreen: View {
                     HomeCompaniesSection(rows: Array(summary.companies.prefix(HomeSummary.maxCompanies)), total: summary.companies.count,
                                          canStart: summary.canStartCompany, flashes: flashes, showAll: { showAll = true })
                         .equatable()
-                    HomeRecentSection(items: summary.recent, currency: summary.profit.currency, hasResult: store.dayResult.hasResult)
+                    HomeResultSection()
                 }
             }
         }

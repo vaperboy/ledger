@@ -453,12 +453,9 @@ struct WorkerProfileBody: View {
 
     private func expectation(_ s: WorkerProfileSummary) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.m) {
-            HStack(spacing: MB.Space.l) {
-                MBRingGauge(value: s.expected, label: "Expected", tone: .brass, size: .s44)
-                MBRingGauge(value: s.delivers, label: "Delivers", tone: s.meets ? .gain : .caution, size: .s44)
-                Spacer(minLength: MB.Space.s)
-                MBStatusPill(text: s.meets ? "Meets it" : "Falls short", state: s.meets ? .ok : .tight)
-            }
+            MBRow(title: "Expected") { Text(Words.level(s.expected * 100, scale: .quality)).mbText(.rowFigure) }
+            MBRow(title: "Delivers") { Text(Words.level(s.delivers * 100, scale: .quality)).mbText(.rowFigure, color: s.meets ? MB.gain : MB.caution) }
+            MBStatusPill(text: s.meets ? "Meets it" : "Falls short", state: s.meets ? .ok : .tight)
             if !s.performanceNote.isEmpty {
                 Text(s.performanceNote).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
             }

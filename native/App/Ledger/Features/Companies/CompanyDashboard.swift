@@ -298,62 +298,36 @@ struct CompanyDashboard: View {
         var label: String
         var value: String
         var sub: String
-        var fraction: Double?
         var tint: Color
     }
 
     private func tiles(_ s: CompanyDashboardSummary, _ cur: Currency) -> [Tile] {
         var out: [Tile] = []
         if let l = s.live, s.trading {
-            out.append(Tile(id: "live", label: l.label, value: l.centre, sub: l.caption, fraction: l.hasData ? l.fraction : nil,
+            out.append(Tile(id: "live", label: l.label, value: l.centre, sub: l.caption,
                             tint: l.hasData && l.fraction >= 0.95 ? MB.caution : accent))
         }
         if let d = s.stockDays {
             let text: String = d < 1 ? "Under a day" : (d >= 99 ? "99+ days" : NumberStyle.home.number(d, decimals: d < 10 ? 1 : 0) + " days")
-            out.append(Tile(id: "stock", label: "Stock left", value: text, sub: "at this week's pace", fraction: nil, tint: d < 2 ? MB.caution : accent))
+            out.append(Tile(id: "stock", label: "Stock left", value: text, sub: "at this week's pace", tint: d < 2 ? MB.caution : accent))
         }
         if s.staffTotal > 0, s.staffByHour.count == 24 {
             let hour: Int = min(23, max(0, ambient.phase.clockHour))
             let on: Int = s.staffByHour[hour]
-            out.append(Tile(id: "staff", label: "On shift", value: "\(on) of \(s.staffTotal)", sub: on == 0 ? "no one at this hour" : "staff working now",
-                            fraction: Double(on) / Double(s.staffTotal), tint: accent))
+            out.append(Tile(id: "staff", label: "On shift", value: "\(on) of \(s.staffTotal)", sub: on == 0 ? "no one at this hour" : "staff working now", tint: accent))
         }
         if s.status == .open {
-            out.append(Tile(id: "rating", label: "Rating", value: s.rating.map { NumberStyle.home.number($0, decimals: 1) + " / 5" } ?? "\u{2013}",
-                            sub: s.reviews == 0 ? "no reviews yet" : s.reviews.countText("review"), fraction: s.rating.map { $0 / 5 }, tint: accent))
+            out.append(Tile(id: "rating", label: "Rating", value: s.rating.map { Words.level($0, scale: .quality, of: 5) } ?? "\u{2013}",
+                            sub: s.reviews == 0 ? "no reviews yet" : s.reviews.countText("review"), tint: accent))
         }
         return out
     }
 
     private func kpis(_ s: CompanyDashboardSummary, _ cur: Currency) -> some View {
-        let all: [Tile] = tiles(s, cur)
-        let rows: [[Tile]] = stride(from: 0, to: all.count, by: 2).map { (i: Int) -> [Tile] in Array(all[i..<min(all.count, i + 2)]) }
-        return VStack(spacing: MB.Space.s) {
-            ForEach(rows, id: \.first?.id) { (row: [Tile]) in
-                HStack(alignment: .top, spacing: MB.Space.s) {
-                    ForEach(row) { (t: Tile) in tile(t) }
-                }
-                .fixedSize(horizontal: false, vertical: true)
-            }
+        let rows: [MBFigureItem] = tiles(s, cur).map { (t: Tile) -> MBFigureItem in
+            MBFigureItem(label: t.label, value: t.value, note: t.sub, tint: t.tint == MB.loss || t.tint == MB.caution ? t.tint : MB.ink)
         }
-    }
-
-    private func tile(_ t: Tile) -> some View {
-        VStack(alignment: .leading, spacing: MB.Space.xxs) {
-            Text(t.label).mbText(.caption, color: MB.inkSoft).lineLimit(1).minimumScaleFactor(0.8)
-            Text(t.value).mbText(.cardFigure, color: t.tint == MB.loss ? MB.loss : MB.inkBright).monospacedDigit()
-                .lineLimit(1).minimumScaleFactor(0.6)
-            Text(t.sub).mbText(.micro, color: MB.inkFaint).lineLimit(2).fixedSize(horizontal: false, vertical: true)
-            if let f = t.fraction {
-                MBProgressBar(fraction: f, tint: t.tint, height: MB.Stroke.gauge)
-                    .padding(.top, MB.Space.xs)
-            }
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .mbCard(radius: MB.Radius.well)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(t.label + ", " + t.value + ", " + t.sub)
-        .accessibilityIdentifier("company-kpi-" + t.id)
+        return MBFigureList(rows: rows, identifier: "company-kpis")
     }
 
     private func weekCard(_ s: CompanyDashboardSummary, _ cur: Currency) -> some View {

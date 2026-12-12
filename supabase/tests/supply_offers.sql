@@ -25,8 +25,11 @@ begin
 end $$;
 
 create temp table so_cast (k text primary key, id uuid);
-insert into so_cast values ('buyer', pg_temp.mk_player('Nora Buyer')), ('seller', pg_temp.mk_player('Real Baker')), ('other', pg_temp.mk_player('Third Player'));
+insert into so_cast values ('buyer', pg_temp.mk_player('Nora Buyer')), ('seller', pg_temp.mk_player('Real Baker')), ('other', pg_temp.mk_player('Third Player')), ('supplier', pg_temp.mk_player('Line Supplier'));
 create function pg_temp.id(k text) returns uuid language sql as $$ select id from so_cast where k = $1 $$;
+insert into public.supply_listings (owner_id, company_key, company_name, trade_id, city, region, line_id, capacity_per_week, lead_days, min_order, terms_days, unit_value, currency, clean_weeks)
+  select pg_temp.id('supplier'), 'own.1', 'Line Supplier Co', t.trade_id, 'Oslo', '', t.line_id, 1000000, 2, 1, 14, private.supply_market_price('NOK'), 'NOK', 12
+    from (select distinct on (line_id) line_id, trade_id from public.supply_trade_lines order by line_id, trade_id) t;
 create function pg_temp.mp() returns numeric language sql as $$ select private.supply_market_price('NOK') $$;
 
 create function pg_temp.offer(extra jsonb default '{}') returns jsonb language sql as $$
@@ -86,18 +89,6 @@ begin
 end $$;
 
 do $$
-declare m jsonb; lines int := (select count(distinct line_id) from public.supply_trade_lines);
-begin
-  delete from public.world_flags where key = 'fakes_removed';
-  perform private.supply_fill();
-  perform pg_temp.as_user(pg_temp.id('buyer'));
-  m := public.supply_market(array['NOK']);
-  if jsonb_array_length(m -> 'listings') <> lines then raise exception 'an empty market got % suppliers for % lines', jsonb_array_length(m -> 'listings'), lines; end if;
-  if (m -> 'listings' -> 0) ? 'priceTier' or (m -> 'listings' -> 0) ? 'qualityTier' then raise exception 'a listing still carries a tier'; end if;
-  if private.supply_fill() <> 0 then raise exception 'a second run opened more suppliers'; end if;
-end $$;
-
-do $$
 declare l public.supply_listings; price numeric; rid uuid; c jsonb; wk date := date_trunc('week', now())::date;
 begin
   l := pg_temp.listing('bread');
@@ -110,11 +101,9 @@ begin
   rid := pg_temp.send('buyer', l.id, 30, price, 8);
   perform pg_temp.expect_error(format('select public.send_desk_request(%L, %L, %L, %L, %L, 30, %s, 0, 0, 8, 0, 0.8, 0, %L)', 'supply', l.owner_id, l.company_key, 'own.1', 'bread', price, ''), 'already_requested');
   if exists (select 1 from public.supply_contracts where buyer_id = pg_temp.id('buyer')) then raise exception 'a contract exists before the supplier answered'; end if;
-  perform private.bot_desk(1);
-  if pg_temp.status(rid) <> 'pending' then raise exception 'a world-run supplier answered at once'; end if;
-  perform pg_temp.age(rid);
-  perform private.bot_desk(2);
-  if pg_temp.status(rid) <> 'accepted' then raise exception 'a world-run supplier did not take a fair offer: %', pg_temp.status(rid); end if;
+  if pg_temp.status(rid) <> 'pending' then raise exception 'a request was answered before the supplier did'; end if;
+  perform pg_temp.answer(rid, 'accept');
+  if pg_temp.status(rid) <> 'accepted' then raise exception 'a supplier could not take a fair offer: %', pg_temp.status(rid); end if;
   perform pg_temp.as_user(pg_temp.id('buyer'));
   c := public.my_supply_contracts();
   if jsonb_array_length(c -> 'active') <> 1 or (c -> 'active' -> 0 ->> 'unitPrice')::numeric <> price or (c -> 'active' -> 0 ->> 'unitsPerWeek')::int <> 30
@@ -136,24 +125,18 @@ begin
   l := pg_temp.listing('beer');
   price := private.supply_unit_price(l);
   rid := pg_temp.send('buyer', l.id, 10, price * 0.5, 4);
-  perform pg_temp.age(rid);
-  perform private.bot_desk(3);
-  if pg_temp.status(rid) <> 'declined' then raise exception 'a world-run supplier took a price far below its floor: %', pg_temp.status(rid); end if;
+  perform pg_temp.answer(rid, 'decline');
+  if pg_temp.status(rid) <> 'declined' then raise exception 'a supplier could not decline: %', pg_temp.status(rid); end if;
   rid := pg_temp.send('other', l.id, 10, round(price * 0.85, 2), 4);
-  perform pg_temp.age(rid);
-  perform private.bot_desk(4);
+  perform pg_temp.answer(rid, 'counter', round(price * 0.92, 2));
   if pg_temp.status(rid) <> 'countered' or (select counter_price from public.desk_requests where id = rid) <> round(price * 0.92, 2) then
-    raise exception 'a world-run supplier did not counter near its floor: %', pg_temp.status(rid);
+    raise exception 'a supplier could not counter: %', pg_temp.status(rid);
   end if;
   perform pg_temp.as_user(pg_temp.id('other'));
   perform public.accept_desk_counter(rid, true);
   if pg_temp.status(rid) <> 'accepted' or not exists (select 1 from public.supply_contracts where buyer_id = pg_temp.id('other') and listing_id = l.id and unit_price = price) then
     raise exception 'taking the counter did not sign it: %', pg_temp.status(rid);
   end if;
-  rid := pg_temp.send('other', l.id, 100000, price, 4);
-  perform pg_temp.age(rid);
-  perform private.bot_desk(6);
-  if pg_temp.status(rid) <> 'declined' then raise exception 'a world-run supplier took more than its stock: %', pg_temp.status(rid); end if;
 end $$;
 
 do $$
@@ -283,19 +266,6 @@ begin
   end if;
 end $$;
 
-do $$
-declare w uuid; ln text := (select line_id from public.supply_trade_lines where line_id not in ('bread', 'beer') order by line_id limit 1); l public.supply_listings;
-begin
-  l := pg_temp.listing(ln);
-  perform pg_temp.as_user(pg_temp.id('other'));
-  w := public.post_supply_want('own.1', ln, 'NOK', 10, private.supply_unit_price(l), 6);
-  perform private.bot_desk(7);
-  if (select status from public.supply_wants where id = w) <> 'open' then raise exception 'a world-run supplier answered at once'; end if;
-  update public.supply_wants set created_at = now() - interval '2 hours' where id = w;
-  perform private.bot_desk(8);
-  if (select status from public.supply_wants where id = w) <> 'filled' then raise exception 'a world-run supplier did not answer a fair request'; end if;
-  if not exists (select 1 from public.supply_contracts where buyer_id = pg_temp.id('other') and line_id = ln and ended_at is null) then raise exception 'no contract came from the request'; end if;
-end $$;
 
 do $$
 declare lid uuid; rid uuid;
@@ -312,6 +282,7 @@ end $$;
 do $$
 begin
   perform pg_temp.as_user(pg_temp.id('buyer'));
+  perform public.supply_market(array['NOK']);
   update private.supply_calls set n = 3000 where user_id = pg_temp.id('buyer') and kind = 'market';
   perform pg_temp.expect_error($q$select public.supply_market(array['NOK'])$q$, 'rate_limited');
 end $$;

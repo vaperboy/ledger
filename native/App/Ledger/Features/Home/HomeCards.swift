@@ -323,88 +323,14 @@ struct StartCompanyCard: View {
     }
 }
 
-struct HomeRecentRow: View, Equatable {
-    let item: HomeRecentItem
-    let currency: Currency
-    @Environment(GameStore.self) private var store
-
-    nonisolated static func == (a: HomeRecentRow, b: HomeRecentRow) -> Bool {
-        a.item == b.item && a.currency.country.currencyCode == b.currency.country.currencyCode && a.currency.rate == b.currency.rate
-    }
-
-    var body: some View {
-        Button {
-            MBHaptics.play(.tick)
-            open()
-        } label: {
-            HStack(spacing: MB.Space.m) {
-                ZStack {
-                    Circle().fill(MB.glassButtonFill)
-                    Circle().strokeBorder(MB.glassButtonRim, lineWidth: MB.Stroke.hair)
-                    MBIconView(item.icon, size: MB.Icon.m, color: tint)
-                }
-                .frame(width: MB.Space.xxl, height: MB.Space.xxl)
-                VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                    Text(item.title).mbText(.name, color: MB.ink).lineLimit(2)
-                    Text(item.subtitle).mbText(.caption, color: MB.inkSoft).lineLimit(2)
-                }
-                Spacer(minLength: MB.Space.xs)
-                if let amount = item.amount {
-                    Text(MBMoneyFormat.parts(amount, currency: currency, signed: true, short: true).text)
-                        .mbText(.rowFigure, color: MB.change(amount))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.6)
-                }
-            }
-            .padding(.horizontal, MB.Space.m)
-            .padding(.vertical, MB.Space.s)
-            .frame(maxWidth: .infinity, minHeight: MB.Space.row, alignment: .leading)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(MBPressStyle())
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("home-recent-" + item.id)
-    }
-
-    private var tint: Color {
-        guard let amount = item.amount else { return MB.brass }
-        return amount < 0 ? MB.loss : MB.gain
-    }
-
-    private func open() {
-        switch item.target {
-        case .bank: store.openBank()
-        case .message(let id): store.openMessage(id)
-        }
-    }
-}
-
-struct HomeRecentSection: View {
-    let items: [HomeRecentItem]
-    let currency: Currency
-    let hasResult: Bool
+struct HomeResultSection: View {
     @Environment(GameStore.self) private var store
 
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
-            Text("Recent").mbText(.cardTitle).accessibilityAddTraits(.isHeader)
             HomeDecisionSlot()
-            if hasResult {
+            if store.dayResult.hasResult {
                 DayResultCard(player: store.dayResult, offer: store.shownDecision == .offer ? nil : store.engine?.dayOffer, onOpenOffer: { store.openDecision(.offer) })
-            }
-            if !items.isEmpty {
-                VStack(spacing: 0) {
-                    ForEach(Array(items.enumerated()), id: \.element.id) { (index: Int, item: HomeRecentItem) in
-                        if index > 0 {
-                            Rectangle().fill(MB.hairFaint).frame(height: MB.Stroke.hair).padding(.leading, MB.Space.xxl + MB.Space.xl)
-                        }
-                        HomeRecentRow(item: item, currency: currency)
-                    }
-                }
-                .padding(.vertical, MB.Space.xs)
-                .mbGlassPanel(radius: MB.Radius.card)
-                .accessibilityElement(children: .contain)
-                .accessibilityIdentifier("home-recent")
             }
         }
     }

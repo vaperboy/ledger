@@ -153,7 +153,8 @@ struct SuccessorSection: View {
                         (Text("Gives  ").foregroundColor(MB.gain) + Text("four candidates to choose from before the handover, so the company is not left without a manager.").foregroundColor(MB.ink)).mbText(.caption)
                         (Text("Risk  ").foregroundColor(MB.caution) + Text("none may suit, and the fee is not refunded.").foregroundColor(MB.ink)).mbText(.caption)
                     }
-                    MBHoldButton(title: "Hold to search \u{00B7} \(summary.feeText)", doneTitle: "Searching", tone: .gold) { search(summary.feeText) }
+                    Button("Search \u{00B7} \(summary.feeText)") { search(summary.feeText) }
+                        .buttonStyle(MBSecondaryButtonStyle(size: .small))
                 } else {
                     CandidateHireList(people: summary.candidates.compactMap { engine.state.people[$0.id] }, emptyText: "Everyone on the list has taken another job. Search again.") { p in
                         let request = HireRequest(post: .manager, companyID: id, personID: p.id, roleTitle: "Manager")

@@ -31,13 +31,6 @@ begin
   end;
   if msg is distinct from 'not_reportable' then raise exception 'a player can still report season news: %', msg; end if;
 
-  select * into p from public.profiles where id = u;
-  for h in 1..4000 loop
-    perform private.bot_events(null::public.bots, p, h);
-  end loop;
-  if exists (select 1 from public.player_events where player_id = u and kind = 'seasonMilestone' and dedupe_key like 'bot:%') then raise exception 'bots still post season news'; end if;
-  if (select count(*) from public.player_events where player_id = u and dedupe_key like 'bot:%') < 3 then raise exception 'bots stopped posting other news'; end if;
-
   if exists (select 1 from pg_proc f join pg_namespace n on n.oid = f.pronamespace
               where n.nspname in ('public', 'private') and f.prosrc ~ 'post_event\([^;]*''seasonMilestone''') then
     raise exception 'a function still posts season news';

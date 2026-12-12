@@ -9,7 +9,6 @@ struct EntityOverviewSummary: ScreenSummary {
     var profit: Double
     var revenue: Double
     var staff: Int
-    var brand: Double
     var isOpen: Bool
     var openText: String
     var franchised: Int
@@ -34,7 +33,7 @@ struct EntityOverviewSummary: ScreenSummary {
         }
         let openText: String = open > 0 ? "Open" : "Closed"
         let waiting: Int = e.boardKey(companyID: entity.companyID).map { (k: String) -> Int in e.boardOpenDecisions(key: k) } ?? 0
-        return EntityOverviewSummary(profit: profit, revenue: revenue, staff: staff, brand: e.brandValue(companyID: entity.companyID), isOpen: open > 0,
+        return EntityOverviewSummary(profit: profit, revenue: revenue, staff: staff, isOpen: open > 0,
                                      openText: openText, franchised: franchised, waiting: waiting, currency: e.homeCurrency,
                                      hero: MBTradeHeroSummary.company(e, companyID: entity.companyID))
     }
@@ -95,29 +94,29 @@ struct GroupEntityOverview: View {
     var summary: EntityOverviewSummary
     var entity: GroupEntity
 
-    private var items: [MBGridItem] {
-        ["profit", "revenue", "staff", "brand", "open", "franchised"].enumerated().map { (n: Int, id: String) -> MBGridItem in
+    private var halfCards: [MBGridItem] {
+        ["profit", "revenue"].enumerated().map { (n: Int, id: String) -> MBGridItem in
             MBGridItem(id: id, span: .half, kind: .half, priority: 100 - n)
         }
     }
 
+    private var infoRows: [MBFigureItem] {
+        [MBFigureItem(label: "Staff", value: "\(summary.staff)"),
+         MBFigureItem(label: "Open", value: summary.openText, tint: summary.isOpen ? MB.gain : MB.inkSoft),
+         MBFigureItem(label: "Franchised out", value: "\(summary.franchised)")]
+    }
+
     var body: some View {
-        MBCardGrid(items: items) { (item: MBGridItem) in tile(item.id) }
+        VStack(alignment: .leading, spacing: MB.Space.gutter) {
+            MBCardGrid(items: halfCards) { (item: MBGridItem) in tile(item.id) }
+            MBFigureList(rows: infoRows, identifier: "entity-info")
+        }
     }
 
     @ViewBuilder private func tile(_ id: String) -> some View {
         switch id {
         case "profit": fact("Estimated profit this month") { MBMoney(amount: summary.profit, currency: summary.currency, role: .cardFigure, kind: .change) }
-        case "revenue": fact("Sales this month") { MBMoney(amount: summary.revenue, currency: summary.currency, role: .cardFigure) }
-        case "staff": fact("Staff") { Text("\(summary.staff)").mbText(.cardFigure, color: MB.inkBright) }
-        case "brand":
-            fact("Brand") {
-                MBRingGauge(value: min(max(summary.brand / 100, 0), 1), label: "Brand \(Int(summary.brand.rounded())) of 100", tone: .brass, size: .s44,
-                            centre: "\(Int(summary.brand.rounded()))")
-                    .mbGaugeSettle(summary.brand)
-            }
-        case "open": fact("Open") { MBStatusPill(text: summary.openText, state: summary.isOpen ? .ok : .closed) }
-        default: fact("Franchised out") { Text("\(summary.franchised)").mbText(.cardFigure, color: MB.inkBright) }
+        default: fact("Sales this month") { MBMoney(amount: summary.revenue, currency: summary.currency, role: .cardFigure) }
         }
     }
 

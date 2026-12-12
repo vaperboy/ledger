@@ -110,15 +110,6 @@ enum HireOutcomeWords {
     }
 }
 
-struct CandidateGauges: Equatable, Sendable {
-    var claims: Double
-    var years: Double?
-
-    static func of(_ p: Person) -> CandidateGauges {
-        CandidateGauges(claims: min(1, max(0, p.claimedSkill / 100)), years: p.value("claimExp").isNull ? nil : p.num("claimExp"))
-    }
-}
-
 struct CandidateHireRow<Extra: View>: View {
     @Environment(\.openHire) private var openHire
     var person: Person
@@ -139,48 +130,29 @@ struct CandidateHireRow<Extra: View>: View {
         return "well above"
     }
 
-    private func claimWord(_ v: Double) -> String {
-        if v >= 0.7 { return "highly capable" }
-        if v >= 0.5 { return "capable" }
-        if v >= 0.3 { return "learning" }
-        return "beginner"
-    }
-
     private func yearsText(_ y: Double) -> String { String(format: "%g", (y * 10).rounded() / 10) + (y == 1 ? " year" : " years") }
 
     var body: some View {
-        let gauges: CandidateGauges = CandidateGauges.of(person)
-        let claim: String = claimWord(gauges.claims)
-        let spoken: String = person.name + ", asks " + currency.short(ask) + " a month, " + rateWord + ", CV claims " + claim + (gauges.years.map { ", " + yearsText($0) } ?? "")
+        let years: Double? = person.value("claimExp").isNull ? nil : person.num("claimExp")
+        let spoken: String = person.name + ", asks " + currency.short(ask) + " a month, " + rateWord + (years.map { ", " + yearsText($0) } ?? "")
         VStack(alignment: .leading, spacing: MB.Space.s) {
             HStack(alignment: .center, spacing: MB.Space.m) {
-                MBPortrait(face: person.faceKey.map { MBArtKey.face($0) }, name: person.name, mood: nil, size: .m, label: person.name)
+                MBPortrait(face: person.faceKey.map { MBArtKey.face($0) }, name: person.name, mood: nil, size: .s, label: person.name, ring: .none)
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                    Text(person.name).mbText(.name)
-                    Text(subtitle).mbText(.caption)
+                    Text(person.name).mbText(.name).lineLimit(1)
+                    Text(subtitle).mbText(.caption, color: MB.inkSoft).lineLimit(1)
+                    Text(currency.short(ask) + " a month \u{00B7} " + rateWord).mbText(.caption, color: MB.ink).lineLimit(2).fixedSize(horizontal: false, vertical: true)
                 }
-                Spacer(minLength: MB.Space.s)
-                VStack(alignment: .trailing, spacing: MB.Space.xxs) {
-                    MBMoney(amount: ask, currency: currency, role: .cardFigure, kind: .cost)
-                    Text("asks a month").mbText(.micro)
-                    Text(rateWord).mbText(.micro)
-                }
-            }
-            HStack(alignment: .center, spacing: MB.Space.m) {
-                MBRingGauge(value: gauges.claims, label: "CV claims", tone: .brass, size: .s28)
-                Text(claim).mbText(.caption)
-                if let y = gauges.years {
-                    MBRingGauge(value: min(1, y / 10), label: "Experience", tone: .brass, size: .s28)
-                    Text(yearsText(y)).mbText(.caption)
-                }
-                Spacer(minLength: MB.Space.s)
-                Button("Talk terms") { openHire?(request) }
+                Spacer(minLength: MB.Space.xs)
+                Button("Hire") { openHire?(request) }
                     .buttonStyle(MBSecondaryButtonStyle(size: .small))
+                    .fixedSize()
                     .accessibilityIdentifier("hire-talk-terms")
             }
             extra()
         }
-        .padding(MB.Space.m)
+        .padding(.vertical, MB.Space.s)
+        .padding(.horizontal, MB.Space.m)
         .mbCard(lift: .flat)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(spoken)

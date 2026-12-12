@@ -23,4 +23,6 @@ public enum VentureError: Error, Equatable, Sendable {
     case unknownBusiness
     case assetsNotAccountedFor
     case duplicateSettlementAsset
+    case companyStillRun
+    case noCompany
 }

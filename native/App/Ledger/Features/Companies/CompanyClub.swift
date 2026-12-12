@@ -34,10 +34,7 @@ struct CompanyClub: View {
         VStack(alignment: .leading, spacing: MB.Space.l) {
             if let summary {
                 league(summary.club)
-                HStack(alignment: .top, spacing: MB.Space.m) {
-                    stadium(summary.club, cur)
-                    squad(summary.club)
-                }
+                clubFigures(summary.club, cur)
                 links(summary, cur)
             } else {
                 Text("This club has no league data yet.").mbText(.caption, color: MB.inkFaint)
@@ -82,26 +79,13 @@ struct CompanyClub: View {
         .mbCard()
     }
 
-    private func stadium(_ c: FootballModel.Summary, _ cur: Currency) -> some View {
+    private func clubFigures(_ c: FootballModel.Summary, _ cur: Currency) -> some View {
         let fill: Double = min(1, max(0, c.fill))
         let gate: String = cur.short(c.weekly["match"] ?? 0)
-        return VStack(alignment: .leading, spacing: MB.Space.s) {
-            MBRingGauge(value: fill, label: "Stadium full", tone: .brass, size: .s64, centre: c.fill > 0 ? "\(Int(saturating: (fill * 100).rounded()))%" : "–")
-            Text("Stadium").mbText(.name, color: MB.ink)
-            Text(c.fill > 0 ? "Last home gate \(gate)" : "No home match yet").mbText(.caption, color: MB.inkFaint)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .mbCard()
-    }
-
-    private func squad(_ c: FootballModel.Summary) -> some View {
-        VStack(alignment: .leading, spacing: MB.Space.s) {
-            MBRingGauge(value: c.squadStrength / 100, label: "Squad", tone: .gain, size: .s44)
-            Text("Squad").mbText(.name, color: MB.ink)
-            Text(FootballModel.wordForStrength(c.squadStrength)).mbText(.caption, color: MB.inkFaint)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .mbCard()
+        return MBFigureList(rows: [
+            MBFigureItem(label: "Stadium", value: c.fill > 0 ? "\(Int(saturating: (fill * 100).rounded()))% full" : "No match yet", note: c.fill > 0 ? "Last home gate \(gate)" : ""),
+            MBFigureItem(label: "Squad", value: FootballModel.wordForStrength(c.squadStrength))
+        ], identifier: "club-figures")
     }
 
     private func links(_ s: ClubSummary, _ cur: Currency) -> some View {

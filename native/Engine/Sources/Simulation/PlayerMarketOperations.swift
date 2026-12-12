@@ -60,21 +60,23 @@ extension GameState {
         }
     }
 
-    @discardableResult
-    mutating func tagMachineModel(_ ref: AssetRef) -> GoodID? {
+    func marketMachineKey(_ ref: AssetRef) -> GoodID? {
         guard let record = holdings.record(ref) else { return nil }
         if let key = record.detail[MarketHoldingDetail.model]?.string, !key.isEmpty { return GoodID(rawValue: key) }
-        if ref.kind == .vehicle, let model = record.detail["model"]?.string, !model.isEmpty {
-            let key = ModelKey.vehicle(modelID: model)
-            setBuildingDetail(ref, MarketHoldingDetail.model, .string(key))
-            return GoodID(rawValue: key)
-        }
+        if ref.kind == .vehicle, let model = record.detail["model"]?.string, !model.isEmpty { return GoodID(rawValue: ModelKey.vehicle(modelID: model)) }
         if ref.kind == .equipment, let line = record.detail[MachineDetail.line]?.string, let businessID = record.usedBy, let trade = company(businessID)?.type {
-            let key = ModelKey.equipment(trade: trade, equipmentID: line)
-            setBuildingDetail(ref, MarketHoldingDetail.model, .string(key))
-            return GoodID(rawValue: key)
+            return GoodID(rawValue: ModelKey.equipment(trade: trade, equipmentID: line))
         }
         return nil
+    }
+
+    @discardableResult
+    mutating func tagMachineModel(_ ref: AssetRef) -> GoodID? {
+        guard let key = marketMachineKey(ref) else { return nil }
+        if holdings.record(ref)?.detail[MarketHoldingDetail.model]?.string != key.rawValue {
+            setBuildingDetail(ref, MarketHoldingDetail.model, .string(key.rawValue))
+        }
+        return key
     }
 
     mutating func marketRenew(listingID: Int, by party: OwnerRef, world: inout MarketWorld) -> Result<Void, MarketError> {

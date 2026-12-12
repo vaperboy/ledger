@@ -16,15 +16,15 @@ final class LevelRewardsTests: XCTestCase {
         XCTAssertEqual(info.xpForNext, 0)
     }
 
-    func testVenturesNeedALevelAndTheMapShowsIt() throws {
+    func testFranchiseNeedsALevelAndTheMapShowsIt() throws {
         var e = try GameEngine.newTestGame(countryCode: "NO", playerName: "T", seed: 5)
-        let l: Int = LevelGates.level(.ventures)
+        let l: Int = LevelGates.level(.franchise)
         XCTAssertGreaterThan(l, 1)
-        XCTAssertFalse(LevelGates.isOpen(.ventures, e.state))
-        XCTAssertEqual(LevelGates.lockLine(.ventures), "Unlocks at level \(l)")
+        XCTAssertFalse(LevelGates.isOpen(.franchise, e.state))
+        XCTAssertEqual(LevelGates.lockLine(.franchise), "Unlocks at level \(l)")
         e.update { s, _, _ in s.rest["lvl"] = .object(["xp": .number(Double(PlayerLevel.threshold(l)))]) }
-        XCTAssertTrue(LevelGates.isOpen(.ventures, e.state))
-        XCTAssertTrue(LevelGates.ladder().contains { $0.level == l && $0.unlocks.contains { $0.feature == .ventures } })
+        XCTAssertTrue(LevelGates.isOpen(.franchise, e.state))
+        XCTAssertTrue(LevelGates.ladder().contains { $0.level == l && $0.unlocks.contains { $0.feature == .franchise } })
     }
 
     func testEveryLevelFromTwoToOneHundredGivesGoldOnce() {

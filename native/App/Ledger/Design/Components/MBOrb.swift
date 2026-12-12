@@ -49,9 +49,9 @@ struct MBOrb: View {
         .overlay(alignment: .topTrailing) {
             if badge > 0 {
                 if type.isAccessibilitySize {
-                    Circle().fill(MB.badge).frame(width: 10, height: 10).mbCornerPin(Self.size * 0.15)
+                    Circle().fill(MB.badge).frame(width: 10, height: 10).mbCornerPin(Self.size * 0.08)
                 } else {
-                    MBBadge(count: badge).mbCornerPin(Self.size * 0.15)
+                    MBBadge(count: badge).mbCornerPin(Self.size * 0.08)
                 }
             }
         }

@@ -380,3 +380,62 @@ Whole project: about 130 to 190 working days of one agent. Several stages can ru
 - The round middle button is Home on inner screens and Next day only on Home. Tabs slide in the direction of the tab order. Group rows show an arrow.
 - Next day: a 2-second full-screen city film (one per season, made with OpenArt) while the day runs, then a one-screen day report with one line per business.
 - Sales match real life: products and services sell in whole units (only goods sold by measure, like litres or kilos, can be fractional), and money earned always equals units sold times the price charged. Product lists show units sold and money earned for the same period.
+
+## Decided by the owner (12 Dec): pitch, fund, convert
+- A venture starts as a pitch (campaign): the player chooses how to pitch it and pays for samples and marketing.
+- Funding comes from the player and from other players (computer players look like players, so they count). No funding from anyone else.
+- When 80% of the goal is reached the player can convert it into a regular company: choose premises, workers and manager. The company is run and can be sold like any other.
+- If the goal is not reached by the deadline, everyone is refunded except what the player spent on samples and marketing.
+- Backers get shares of the company that is created.
+- It becomes the way ventures start; shares stay for companies that are sold. One home, replaces the old Startups crowd rules where they overlap.
+
+## Decided by the owner (12 Dec): readability and customization
+Readability (everywhere: business and group pages, Home, phone apps, pop-ups and hiring)
+- The city picture stays, blurred and darkened behind cards so text always reads.
+- Text is bigger and bolder: white values, clearer labels, follows the iPhone text size.
+- Content never hides behind the bottom bar; headers are short.
+Customization
+- Problems today: hard to find, choices barely show in the game, confusing.
+- One Customise screen under Profile with three parts: You, Your businesses, App look. The Store only sells and links there.
+- App look: full themes (background, colours and card style together). Themes are the backgrounds already sold in the Store; the default is free, every other theme is bought with gold.
+- Businesses: name, colour and an icon from a set.
+- The avatar and business look show on the Home header and business rows, on marketplace listings and the exchange, and on rankings and player cards.
+- Use art that already exists.
+
+## Corrected by the owner (12 Dec, later): look and customization like modern apps
+- Overall look: clean Apple-style, feels like Revolut: plain backgrounds, clear type, system-like lists, art only as accents. Replaces "picture blurred behind cards". Done through the shared design layer, not by rebuilding screens.
+- Customization is three things: app settings like other apps (appearance, accent, sounds, haptics); a cosmetics shop like modern games (browse, preview, buy, use); branding for businesses (name, colour, icon).
+- Purchases: wants a modern store (featured, bundles, daily offers, clear prices), direct real-money buys of looks, and a pass or subscription. New real-money products need the owner in App Store Connect; only existing products are used until then.
+
+## Withdrawn by the owner (12 Dec, evening)
+- The readability, look and customization work above is stopped and its code thrown away. Nothing from those two sections is to be built unless the owner asks again.
+
+## Decided by the owner (12 Dec, evening): Wardrobe is the one place for customization
+- Wardrobe holds: You (avatar, outfit, hair), app background and bank card, Your businesses (name, colour, icon; replaces the Customise screen on each business), app settings (accent colour, sounds, haptics).
+- Wardrobe look: big live preview on top, item grid below, tap to try, one Use button; locked items show price and Buy right there.
+- Cabinet moves to Profile as a trophy shelf that other players can see.
+- Backgrounds: when one is used, cards turn solid dark and the picture dims automatically so text reads on every screen.
+- Backgrounds show on every screen, dimmed, with solid cards.
+- Profile, top to bottom: player card, key numbers, trophy shelf (the old Cabinet), then short links (Wardrobe, Settings).
+- Store: one scrolling front page with a big featured banner, then rows (Featured, Daily deals, Bundles, Gold, Boxes, Pass). Selling features: daily deals with a countdown, bundles and a one-time starter pack, Best value and Most popular tags with bonus gold on gold packs, limited-time season items with days left. Deals, bundles and limited items are paid with gold only; real money buys gold packs as today (no new Apple products).
+- Store animations: items shine and gently move, a short celebration on purchase then Use now (opens the Wardrobe), gold counter counts up or down; box openings unchanged.
+- Offers outside the Store: a small offer card on Home and a Buy button on locked Wardrobe items; no pop-ups.
+
+## Decided by the owner (12 Dec, evening): UI patch 3
+- Buttons: one compact size everywhere; a larger one only for the single main action on a screen. Fixed in the shared button (discussions, hiring and all other screens).
+- Bank app opens directly on the account.
+- Insurance is removed from the company management screen; it lives only in the Insurance app.
+- Phone apps never redirect into a business page: every action finishes inside the app, cleanly.
+- Startup setup: step by step, one decision per screen with a progress line and a short summary at the end.
+- Closing by dragging down or diagonally is removed from apps and screens; only the native Apple swipe back remains for apps and submenus. Pop-up sheets still close with X, swipe down or tap outside.
+- Inbox opens on All: Needs you on top, then the rest grouped by day; filters stay as chips.
+
+## Decided by the owner (12 Dec, late): what ships in 1.0 and what is parked
+- Deleted for good: the old Startups app (software startups, crowd funding, its server parts where safe).
+- Parked for later updates (kept in the project, each behind one switch, cheap to reconnect): pitch, ventures and the exchange; football club; luxury showroom and vault; expand abroad; franchising; auctions; AirStay short-term rentals; energy and commodity markets; lawsuits and big crisis events.
+- No leak: parked features are not in the released app at all (no code, texts, pictures, buttons, news, level rewards, store items or server data that reveal them).
+- 1.0 must be fully playable and enjoyable without them, with clean code ready for the App Store: no notes or prompts in code, no unused code, rewrite where needed.
+
+## Decided by the owner (12 Dec, late): two apps
+- Live app: the published game, parked features left out entirely.
+- "Ledger Admin": a separate app installed next to the live one (own bundle id, icon and save; the owner creates the app entry in App Store Connect once). Offline only, no server. All parked features switched on, all levels and features open from the start, everything in the Store owned, and test tools: add money and gold, skip days, jump to a date.

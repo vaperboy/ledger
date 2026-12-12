@@ -31,13 +31,11 @@ struct FranchiseeCard: View {
         let buyout = engine.franchiseBuyout(companyID: company.id)
         let brand = engine.franchiseBrand(f["brandId"].string)
         let below: Bool = company.quality < minQ
-        let ratio: Double = minQ > 0 ? min(1, company.quality / minQ) : 1
         VStack(alignment: .leading, spacing: MB.Space.m) {
             HStack(spacing: MB.Space.m) {
                 MBCrestWell(art: EmpireArt.trade(brand?.tradeID ?? company.type), size: .s44, label: f["brandName"].string)
                 Text(f["brandName"].string).mbText(.cardTitle, color: MB.ink).lineLimit(2)
                 Spacer(minLength: MB.Space.s)
-                MBRingGauge(value: ratio, label: "Standard", tone: below ? .loss : .gain, size: .s44)
             }
             if below { MBStatusPill(text: "Below standard", state: .bad) }
             VStack(spacing: 0) {

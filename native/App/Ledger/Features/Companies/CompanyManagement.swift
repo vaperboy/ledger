@@ -13,24 +13,20 @@ struct CompanyManagement: View {
     var showAll: Bool = false
     @State private var sheet: Sheet?
     @State private var showVacant = false
-    @State private var managerCands: [Int] = []
     @State private var assistantCands: [Int] = []
 
     enum Sheet: Identifiable, Hashable {
-        case manager, assistant
-        var id: String { switch self { case .manager: return "m"; case .assistant: return "a" } }
+        case assistant
+        var id: String { "a" }
     }
 
     static func showsRoster(_ co: Company) -> Bool { co.type != "club" }
-
-    static func scoreWord(_ s: Int) -> String { s >= 80 ? "excellent" : s >= 65 ? "good" : s >= 50 ? "acceptable" : s >= 35 ? "weak" : "poor" }
 
     var body: some View {
         thinList
         .mbSheet(item: $sheet, detent: .fit) { s in
             Group {
                 switch s {
-                case .manager: ManagerSheet(companyID: company.id, candidates: $managerCands)
                 case .assistant: AssistantSheet(companyID: company.id, candidates: $assistantCands)
                 }
             }
@@ -73,7 +69,9 @@ struct CompanyManagement: View {
         let r: ManagementRow = node.row
         let open: Bool = r.name == nil
         let tinted: Bool = r.lineTint != MB.inkFaint
-        if node.isOwner {
+        if node.id == "m" {
+            ManagerHomeRow(companyID: company.id)
+        } else if node.isOwner {
             HStack(spacing: MB.Space.s) {
                 ThinPersonRow(name: r.name, title: "Owner", note: node.ownerNote, chevron: false, roleKey: "owner", isYou: true)
                 if let works = node.works, let toggle = node.toggleWorks { ownerToggle(works, toggle) }
@@ -127,30 +125,9 @@ struct CompanyManagement: View {
         }
         out.append(OrgNode(id: "you", row: ManagementRow(name: ProfileLocal.shared.shown(engine.state.player.name), role: "Owner", scope: "company", line: youLine), level: nil, sheet: nil, isOwner: true,
                            ownerNote: ownerNote, works: canWork ? working : nil, toggleWorks: canWork ? toggle : nil))
-        let mgrLevel: Int? = company.managerID != nil ? ManagerModel.budget(of: company).rawValue : nil
-        out.append(OrgNode(id: "m", row: managerRow(cur), level: mgrLevel, sheet: .manager))
+        out.append(OrgNode(id: "m", row: ManagementRow(name: nil, role: "Manager", scope: "store", line: ""), level: nil, sheet: nil))
         out.append(OrgNode(id: "a", row: assistantRow(cur), level: nil, sheet: .assistant))
         return out
-    }
-
-    private func managerRow(_ cur: Currency) -> ManagementRow {
-        let title = engine.tradeInfo(companyID: company.id).map { ManagerModel.title($0) } ?? "Manager"
-        guard let mid = company.managerID, let m = engine.state.people[mid] else {
-            return ManagementRow(name: nil, role: title, scope: "store",
-                                 line: OwnerHours.works(company) ? "You run it yourself. Hire one to step back." : "No one runs it day to day. Hire one.",
-                                 lineTint: OwnerHours.works(company) ? MB.inkFaint : MB.caution, wage: nil)
-        }
-        let notice = company.value("mgrNotice")
-        if !notice.isNull {
-            return ManagementRow(name: m.name, role: title, scope: "store", line: "Leaves on \(GameCalendar.dateString(week: notice["w"].int, dayOffset: 0)). Find a successor.",
-                                 lineTint: MB.loss, wage: cur.short(engine.state.managerWage(ofBusiness: company.id)), face: m.faceKey)
-        }
-        var line = ""
-        if let card = engine.managerScorecard(companyID: company.id) { line += "scorecard: \(Self.scoreWord(card.score))" }
-        line += (line.isEmpty ? "" : " · ") + "budget \(ManagerModel.budget(of: company).title.lowercased())"
-        if engine.state.managerProfitShare(ofBusiness: company.id) > 0 { line += " · \(Int(saturating: (engine.state.managerProfitShare(ofBusiness: company.id) * 100).rounded()))% profit share" }
-        let weak = (engine.managerScorecard(companyID: company.id)?.score ?? 100) < 35
-        return ManagementRow(name: m.name, role: title, scope: "store", line: line, lineTint: weak ? MB.caution : MB.inkFaint, wage: cur.short(engine.state.managerWage(ofBusiness: company.id)), face: m.faceKey)
     }
 
     private func assistantRow(_ cur: Currency) -> ManagementRow {

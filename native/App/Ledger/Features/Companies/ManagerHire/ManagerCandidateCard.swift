@@ -16,21 +16,16 @@ struct ManagerCandidateCard: View {
     var onOpen: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: MB.Space.s) {
+        HStack(alignment: .center, spacing: MB.Space.m) {
             Button(action: onOpen) {
                 HStack(alignment: .center, spacing: MB.Space.m) {
-                    MBPortrait(face: person.faceKey.map { MBArtKey.face($0) }, name: person.name, mood: nil, size: .m, label: person.name)
+                    MBPortrait(face: person.faceKey.map { MBArtKey.face($0) }, name: person.name, mood: nil, size: .s, label: person.name, ring: .none)
                     VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                        Text(person.name).mbText(.name)
-                        Text(role).mbText(.caption)
-                        Text(presents).mbText(.caption, color: MB.inkSoft)
+                        Text(person.name).mbText(.name).lineLimit(1)
+                        Text(presents).mbText(.caption, color: MB.inkSoft).lineLimit(1)
+                        Text(currency.short(ask) + " a month").mbText(.caption, color: MB.ink).lineLimit(1)
                     }
-                    Spacer(minLength: MB.Space.s)
-                    VStack(alignment: .trailing, spacing: MB.Space.xxs) {
-                        MBMoney(amount: ask, currency: currency, role: .cardFigure, kind: .cost)
-                        Text("a month").mbText(.micro)
-                    }
-                    MBIconView(.chevron, size: MB.Icon.s, color: MB.inkFaint)
+                    Spacer(minLength: MB.Space.xs)
                 }
                 .contentShape(Rectangle())
             }
@@ -38,11 +33,13 @@ struct ManagerCandidateCard: View {
             .accessibilityLabel(person.name + ", " + role + ", " + presents + ", asks " + currency.short(ask) + " a month")
             .accessibilityHint("Opens the details")
             .accessibilityIdentifier("manager-candidate-\(person.id)")
-            Button("Talk terms") { openHire?(request) }
-                .buttonStyle(MBPrimaryButtonStyle(size: .regular))
+            Button("Hire") { openHire?(request) }
+                .buttonStyle(MBSecondaryButtonStyle(size: .small))
+                .fixedSize()
                 .accessibilityIdentifier("hire-talk-terms")
         }
-        .padding(MB.Space.m)
+        .padding(.vertical, MB.Space.s)
+        .padding(.horizontal, MB.Space.m)
         .mbCard(lift: .flat)
         .accessibilityElement(children: .contain)
     }
@@ -75,8 +72,8 @@ struct ManagerCandidateDetail: View {
                 Text("asked a month").mbText(.caption)
             }
             ManagerCandidateChecks(person: person, companyID: companyID, currency: currency)
-            Button("Talk terms") { (outerHire ?? { (r: HireRequest) in store.push(.hireTalk(r)) })(request) }
-                .buttonStyle(MBPrimaryButtonStyle(size: .large))
+            Button("Hire") { (outerHire ?? { (r: HireRequest) in store.push(.hireTalk(r)) })(request) }
+                .buttonStyle(MBSecondaryButtonStyle(size: .small))
                 .accessibilityIdentifier("hire-talk-terms")
         }
     }

@@ -107,6 +107,8 @@ enum MarketRoute: Hashable, Identifiable {
     case dataAnalyst
     case stock(String)
     case prices
+    case venture(Int)
+    case pitch(Int)
 
     var id: String {
         switch self {
@@ -117,6 +119,8 @@ enum MarketRoute: Hashable, Identifiable {
         case .dataAnalyst: return "dataAnalyst"
         case .stock(let id): return "stock.\(id)"
         case .prices: return "prices"
+        case .venture(let id): return "venture.\(id)"
+        case .pitch(let id): return "pitch.\(id)"
         }
     }
 }
@@ -133,6 +137,8 @@ struct MarketDestination: View {
             case .fundManager: FundManagerPage()
             case .prices: ExchangePriceBoard().mbScreen(title: "Prices", accent: PhoneApp.market.mbAccent)
             case .stock(let id): MarketStockPage(instrumentID: id)
+            case .venture(let id): VenturePageView(ventureID: id)
+            case .pitch(let id): PitchPageView(pitchID: id)
             case .dataAnalyst:
                 MBScroll { DataAnalystCard() }
                     .mbScreen(title: "Data analyst", accent: PhoneApp.market.mbAccent)

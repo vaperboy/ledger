@@ -71,9 +71,9 @@ final class StartGrantTests: XCTestCase {
         let before = Dictionary(uniqueKeysWithValues: e.tradePickerRows().map { ($0.tradeID, $0.blocked) })
         for id in locked { XCTAssertNotNil(before[id].flatMap { $0 }, "\(id) is locked for a new player") }
         XCTAssertNil(before["cafe"].flatMap { $0 })
-        e.update { s, _, _ in PlayerLevel.award(&s, PlayerLevel.threshold(LevelGates.level(.exchange))) }
+        e.update { s, _, _ in PlayerLevel.award(&s, PlayerLevel.threshold(LevelGates.level(.bigTrades))) }
         let mid = Dictionary(uniqueKeysWithValues: e.tradePickerRows().map { ($0.tradeID, $0.blocked) })
-        XCTAssertNil(mid["hotel"].flatMap { $0 }, "big trades open with the stock exchange level")
+        XCTAssertNil(mid["hotel"].flatMap { $0 }, "big trades open with their own level")
         XCTAssertNotNil(mid["airline"].flatMap { $0 }, "the largest trades stay shut")
         e.update { s, _, _ in PlayerLevel.award(&s, PlayerLevel.threshold(LevelGates.level(.abroad))) }
         let late = Dictionary(uniqueKeysWithValues: e.tradePickerRows().map { ($0.tradeID, $0.blocked) })

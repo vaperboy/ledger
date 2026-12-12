@@ -21,7 +21,7 @@ final class UnlockGatesTests: XCTestCase {
     func testNewGameOpensTheCoreAndLocksTheRest() throws {
         let e = try Self.fresh()
         XCTAssertTrue(Gates.ladderOn(e.state))
-        for g in Gate.allCases { XCTAssertEqual(vis(e, g) == .open, g.feature == nil, g.rawValue) }
+        for g in Gate.allCases { XCTAssertEqual(vis(e, g) == .open, g.feature.map(FeatureUnlocks.opensAtStart) ?? true, g.rawValue) }
     }
 
     func testOldSaveWithoutLadderGatesNothing() throws {
@@ -35,7 +35,7 @@ final class UnlockGatesTests: XCTestCase {
         Self.doneUpTo(&e, 9)
         e.update { s, _, _ in s.week = 60 }
         XCTAssertNotEqual(vis(e, .newCompany), .open)
-        XCTAssertNotEqual(vis(e, .ventures), .open)
+        XCTAssertNotEqual(vis(e, .luxury), .open)
     }
 
     func testOwnerHoursAreCappedForTheFirstQuarter() throws {

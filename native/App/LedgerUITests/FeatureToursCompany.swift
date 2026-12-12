@@ -165,11 +165,10 @@ extension FeatureToursTests {
             guard bringIn(answerCard("Offer the going rate"), wait: 4) != nil else { return .fail("Back to the offer did not return to the offer (\(signature().text))") }
             return problems.isEmpty ? .pass() : .fail(problems.joined(separator: "; "))
         }
-        step("hire: Offer the going rate holds to sign and the talk answers") {
+        step("hire: Offer the going rate with a tap and the talk answers") {
             guard openHiring(), tapID("hire-talk-terms", wait: 4) else { return .waiting("no applicant waiting") }
             guard tapWhere(wait: 4, answerCard("Offer the going rate")) || tapWhere(wait: 2, answerCard("The going rate")) else { return .fail("no going-rate answer") }
-            guard let sign = find(wait: 3, { (h: Hit) -> Bool in (h.id == "chat-hold-market" || h.id == "chat-hold-tier.0") && h.type == .button }) else { return .fail("the answer shows no hold button") }
-            hold(sign, 1.8)
+            if find(wait: 1, { $0.id.hasPrefix("chat-hold-") }) != nil { return .fail("the answer still asks for a hold") }
             var n = 0
             while n < 2 && popupUp(1) { closePopup(); n += 1 }
             let raw: [String] = rawProblems("hire result")

@@ -79,6 +79,8 @@ struct ManagerSheet: View {
         store.summary("manager.\(companyID)") { (e: GameEngine) -> ManagerSheetSummary in Self.build(e, companyID, store.levelOpen(.management)) }
     }
 
+    private static func scoreWord(_ s: Int) -> String { s >= 80 ? "excellent" : s >= 65 ? "good" : s >= 50 ? "acceptable" : s >= 35 ? "weak" : "poor" }
+
     private static func firstName(_ name: String) -> String { name.split(separator: " ").first.map(String.init) ?? "The manager" }
 
     private static func build(_ e: GameEngine, _ id: Int, _ levelOpen: Bool) -> ManagerSheetSummary {
@@ -322,14 +324,10 @@ struct ManagerSheet: View {
                     Text("\u{201C}\(vc.verdict)\u{201D}").mbText(.body, color: MB.inkSoft)
                 }
             }
-            VStack(spacing: MB.Space.xs) {
-                MBRingGauge(value: s.quality, label: "Overall results", tone: .brass, size: .s64)
-                Text(Words.level(s.quality * 100, scale: .quality)).mbText(.caption)
-            }
-            .frame(maxWidth: .infinity)
+            MBRow(title: "Overall results") { Text(Words.level(s.quality * 100, scale: .quality)).mbText(.rowFigure) }
             if let card = s.score {
                 let tiles: [(String, String, Color)] = [
-                    ("Scorecard", CompanyManagement.scoreWord(Int(card.score)).capitalized, card.score < 35 ? MB.loss : card.score >= 65 ? MB.gain : MB.ink),
+                    ("Scorecard", Self.scoreWord(Int(card.score)).capitalized, card.score < 35 ? MB.loss : card.score >= 65 ? MB.gain : MB.ink),
                     ("Margin, 3 months", NumberStyle.home.percentPoints(card.margin * 100, decimals: 0), MB.change(card.margin)),
                     ("Reputation", StandingWords.reputation(Double(card.reputation)), MB.ink),
                     ("Quality", StandingWords.reputation(Double(card.quality)), MB.ink),
@@ -361,7 +359,7 @@ struct ManagerSheet: View {
         }
         .frame(maxWidth: .infinity)
         Text("Runs \(s.companyName) day to day: hires, prices and stock. You set direction and budget. Check in on them or they slip.").mbText(.caption)
-        MBHoldButton(title: candidates.isEmpty ? "Hold to search \u{00B7} \(fee)" : "Hold to search again \u{00B7} \(fee)", doneTitle: "Searched", tone: .gold, duration: 0.8, identifier: "manager-search") {
+        Button(candidates.isEmpty ? "Search \u{00B7} \(fee)" : "Search again \u{00B7} \(fee)") {
             if let list = store.act({ $0.searchManagers(companyID: cid) }) ?? nil {
                 candidates = list.map { $0.id }
                 store.show("\(list.count) candidates found. Search paid: \(fee).", tone: "n")
@@ -370,6 +368,8 @@ struct ManagerSheet: View {
                 store.show("Not enough cash for the search (\(fee)).", tone: "warn")
             }
         }
+        .buttonStyle(MBSecondaryButtonStyle(size: .small))
+        .accessibilityIdentifier("manager-search")
         let people = candidates.compactMap { e.state.people[$0] }.filter { $0.employerID == 0 }
         CandidateHireList(people: people, emptyText: candidates.isEmpty ? "Run a search to see candidates." : "Everyone on the shortlist has taken another job. Search again.") { p in
             let facts = candidateFacts(e, p, s, cid)

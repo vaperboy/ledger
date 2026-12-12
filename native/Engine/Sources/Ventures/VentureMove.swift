@@ -1,7 +1,7 @@
 import GameCore
 
 public enum VentureMoneyCategory: String, Codable, Sendable {
-    case capitalContribution, shareIssue, sharePurchase, dividend, loanDrawn, loanRepaid, assetSale, businessMoveOut, incomeTax, debtPayment, windUpPayout
+    case capitalContribution, shareIssue, sharePurchase, dividend, loanDrawn, loanRepaid, assetSale, businessMoveOut, incomeTax, debtPayment, windUpPayout, setUpMoney, companySale
 }
 
 public struct VentureMove: Equatable, Codable, Sendable {
