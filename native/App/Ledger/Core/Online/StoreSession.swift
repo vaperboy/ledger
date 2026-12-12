@@ -696,6 +696,26 @@ final class StoreSession {
 
     func refreshAfterAdmin() async { await refreshServer() }
 
+    enum CodeResult: Equatable { case gift(ServerGiftReward), giftUsed, expired, owned, invalid, locked, offline }
+
+    func redeemCode(_ code: String) async -> CodeResult {
+        problem = nil
+        guard let remote else { return .offline }
+        guard let data = await run({ try await remote.online.storeRedeem(code: code) }),
+              let out = try? remote.body(ServerRedeem.self, data) else { return .offline }
+        if let snap = try? remote.snapshot(data) { adopt(snap) }
+        switch out.reason {
+        case "granted":
+            guard out.kind == "gift" else { return .invalid }
+            return .gift(out.reward ?? ServerGiftReward(gold: out.gold ?? 0, items: [], boxes: [:]))
+        case "gift_used": return .giftUsed
+        case "expired": return .expired
+        case "owned": return .owned
+        case "locked": return .locked
+        default: return .invalid
+        }
+    }
+
     enum AdGold: Equatable { case paid(Int), wait(Int), doneToday, checking, failed }
 
     private static let adClaimKey = "ledger.store.adClaim"
