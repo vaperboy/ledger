@@ -485,3 +485,7 @@ Customization
 - Home: the existing Group section. No new app.
 - Shared (co-owned) companies run on the server: one game week per real day for everyone. The runner's phone sends only decisions (prices, stock, staff and the rest), never money; the server applies them at the next daily tick and works out profit from the company's own books. Playing fast on the phone does not move a shared company. Owners are paid after each daily tick.
 - No speed limit on solo play or online effects; the server checks every trade and ranking update instead.
+
+## Changed by the owner (12 Dec, 23:11)
+- No parking after launch for now, no Ledger Admin app and no private repo. The full game ships as is.
+- Before the App Store: clean code, no unnecessary files in the repo or the app bundle.
