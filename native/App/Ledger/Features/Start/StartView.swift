@@ -7,11 +7,12 @@ import Simulation
 import Finance
 
 struct StartView: View {
-    private enum Phase { case title, terms, founder }
+    private enum Phase { case title, terms, signIn, founder }
 
     private static let countryBook: [Country] = (try? CountryBook.bundled().countries) ?? []
 
     @Environment(GameStore.self) var store
+    @Environment(OnlineSession.self) private var online
     @Environment(\.mbMotion) private var motion
     @State private var phase: Phase = .title
     @State private var summary: SaveSummary?
@@ -19,6 +20,7 @@ struct StartView: View {
     @State private var pending: PendingAction?
     @State private var showSettings = false
     @State private var continueAfterTerms = false
+    @State private var resumeAfterSignIn = false
     @State private var markDrawn: CGFloat = 0
     @State private var revealed = false
 
@@ -37,6 +39,11 @@ struct StartView: View {
 
     private func go(_ next: Phase) {
         withAnimation(motion.reduceMotion ? MBMotion.fade : MBMotion.enter) { phase = next }
+    }
+
+    private func proceed(resume: Bool) {
+        go(resume ? .title : .founder)
+        if resume { Task { await store.loadCurrent() } }
     }
 
     private func startNew() {
@@ -60,10 +67,20 @@ struct StartView: View {
                 TermsView(onAccept: {
                     let resume = continueAfterTerms
                     continueAfterTerms = false
-                    go(resume ? .title : .founder)
-                    if resume { Task { await store.loadCurrent() } }
+                    if online.mustSignInWithApple {
+                        resumeAfterSignIn = resume
+                        go(.signIn)
+                    } else {
+                        proceed(resume: resume)
+                    }
                 })
                 .transition(phaseTransition)
+            case .signIn:
+                AppleStartGate()
+                    .transition(phaseTransition)
+                    .onChange(of: online.mustSignInWithApple) { _, must in
+                        if !must && phase == .signIn { proceed(resume: resumeAfterSignIn) }
+                    }
             case .founder:
                 FounderSetupScreen(onClose: { go(.title) })
                     .transition(phaseTransition)

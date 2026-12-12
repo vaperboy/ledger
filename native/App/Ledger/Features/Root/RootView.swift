@@ -30,6 +30,7 @@ struct RootView: View {
             }
             .environment(\.mbArrival, LaunchState.shared.arrivalPending)
             if LaunchState.shared.phase != .done || store.isLoadingSave { LaunchLine().transition(.opacity) }
+            if online.mustSignInWithApple && Terms.accepted { AppleStartGate().transition(.opacity).zIndex(20) }
             if FoundingCenter.shared.isActive { FoundingMoment().accessibilityAddTraits(.isModal).transition(.identity).zIndex(10) }
         }
         .animation(MBMotion.resolved(.fade, motion), value: store.isLoadingSave)

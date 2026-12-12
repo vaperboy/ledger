@@ -21,6 +21,7 @@ final class TestHooks {
     var startupsPart: String?
     let urlsAllowed: Bool
     let firstLaunch: Bool
+    let requireApple: Bool
     var forceTitle = false
     let net: NetMode?
     let netFor: Double
@@ -61,6 +62,7 @@ final class TestHooks {
         startupsPart = nil
         urlsAllowed = a.contains("-showcase")
         firstLaunch = a.contains("-showcase") && a.contains("-ui-first-launch")
+        requireApple = a.contains("-showcase") && a.contains("-ui-require-apple")
         net = a.contains("-showcase") ? value("-ui-net").flatMap { NetMode(rawValue: $0) } : nil
         netFor = value("-ui-net-for").flatMap { Double($0) } ?? 0
     }

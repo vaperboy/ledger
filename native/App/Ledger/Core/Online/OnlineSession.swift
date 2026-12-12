@@ -130,8 +130,10 @@ final class OnlineSession {
     var isSignedIn: Bool { if case .signedIn = state { return true }; return false }
     var provider: SignInProvider? { if case .signedIn(let p) = state { return p }; return nil }
     var isLinked: Bool { provider != nil }
-    var appleLinked: Bool { !service.createsAccountsItself || (access?.appleLinked ?? (provider == .apple)) }
+    private var appleRequiredHere: Bool { service.createsAccountsItself || TestHooks.shared.requireApple }
+    var appleLinked: Bool { !appleRequiredHere || (access?.appleLinked ?? (provider == .apple)) }
     var needsApple: Bool { isSignedIn && !appleLinked }
+    var mustSignInWithApple: Bool { appleRequiredHere && !(isSignedIn && appleLinked) }
     var canLink: Bool { !isLinking && (isSignedIn ? !isLinked : !service.createsAccountsItself) }
     var awaitingAdultConfirmation: Bool { isSignedIn && status?.adultConfirmed == false }
     var linkRewardGold: Int { status?.linkRewardGold ?? 0 }
@@ -204,7 +206,7 @@ final class OnlineSession {
     }
 
     func refreshAccess() async {
-        guard isSignedIn, service.createsAccountsItself else { return }
+        guard isSignedIn, appleRequiredHere else { return }
         access = try? await service.onlineAccess()
         guard let current = access, current.appleLinked, current.attestRequired, !current.attested else { return }
         await service.verifyDevice()
