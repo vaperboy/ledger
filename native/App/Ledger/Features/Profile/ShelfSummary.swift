@@ -1,6 +1,6 @@
 import Simulation
 
-struct CabinetSummary: ScreenSummary {
+struct ShelfSummary: ScreenSummary {
     struct PieceNiche: Equatable, Sendable, Identifiable {
         var item: ArtifactItem
         var card: CardDef?
@@ -36,13 +36,13 @@ struct CabinetSummary: ScreenSummary {
     var pieces: [PieceNiche]
     var collections: [CollectionSummary]
 
-    @MainActor static func make(_ cabinet: Cabinet, claimed: Set<String>) -> CabinetSummary {
+    @MainActor static func make(_ cabinet: Cabinet, claimed: Set<String>) -> ShelfSummary {
         let pieces: [PieceNiche] = cabinet.sorted.map { (item: ArtifactItem) -> PieceNiche in
             let def: ArtifactDef? = ArtifactCatalog.def(item.defID)
             let card: CardDef? = CardCatalog.def(forItem: item.id)
             let rarity: BoxRarity? = def?.rarity ?? card?.rarity
             return PieceNiche(item: item, card: card, name: card?.name ?? def?.name ?? "Artifact", plate: ArtifactCatalog.label(item),
-                              rarity: rarity.map { MBRarity($0) }, isNew: CabinetSeen.isNew(item.id))
+                              rarity: rarity.map { MBRarity($0) }, isNew: ShelfSeen.isNew(item.id))
         }
         let collections: [CollectionSummary] = ArtifactCatalog.collections.map { (col: ArtifactCollection) -> CollectionSummary in
             let p: (have: Int, total: Int) = cabinet.progress(col)
@@ -53,6 +53,6 @@ struct CabinetSummary: ScreenSummary {
                                      rewardID: col.rewardID, rewardTitle: GoldCosmetics.cosmetic(col.rewardID)?.item.title,
                                      claimed: claimed.contains(col.rewardID), done: cabinet.isComplete(col))
         }
-        return CabinetSummary(pieces: pieces, collections: collections)
+        return ShelfSummary(pieces: pieces, collections: collections)
     }
 }

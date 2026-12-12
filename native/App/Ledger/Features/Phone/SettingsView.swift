@@ -8,9 +8,6 @@ struct SettingsView: View {
     @Environment(Entitlements.self) private var ent
     @Environment(OnlineSession.self) private var online
     @ObservedObject private var local = ProfileLocal.shared
-    @State private var haptics = MBHaptics.enabled
-    @State private var sounds = MBSound.enabled
-    @State private var volume = MBSound.volume
     @State private var reminders: Bool = Reminders.enabled
     @State private var pushOn: Set<PushCategory> = Set(PushAlerts.enabledCategories)
     @State private var askStep = ConfirmThreshold.step
@@ -32,20 +29,6 @@ struct SettingsView: View {
             ConfirmThreshold.step = v
             store.saved("asking before spending: " + askLabel(v).lowercased())
         }
-        .onChange(of: haptics) { _, v in
-            MBHaptics.enabled = v
-            if v { MBHaptics.play(.pressMain) }
-            store.saved("haptic feedback " + (v ? "on" : "off"))
-        }
-        .onChange(of: sounds) { _, v in
-            MBSound.enabled = v
-            if v { MBSound.play(.reward) }
-            store.saved("sounds " + (v ? "on" : "off"))
-        }
-        .onChange(of: volume) { _, v in
-            MBSound.volume = v
-            MBSound.play(.coinIn(.m))
-        }
         .onChange(of: reminders) { _, v in
             Reminders.enabled = v
             if v { MBSound.play(.toast) }
@@ -66,8 +49,7 @@ struct SettingsView: View {
         let hasGame: Bool = store.engine != nil
         AccountSettingsGroup().mbStagger(0)
         if hasGame { profileCard.mbStagger(1) }
-        soundsCard.mbStagger(2)
-        hapticsCard.mbStagger(3)
+        if hasGame { wardrobeCard.mbStagger(2) } else { WardrobeSettingsPart().mbStagger(2) }
         if hasGame { askCard.mbStagger(4) }
         alertsCard.mbStagger(5)
         if hasGame { tutorialCard.mbStagger(6) }
@@ -119,30 +101,19 @@ struct SettingsView: View {
         .accessibilityIdentifier("settings-profile")
     }
 
-    private var soundsCard: some View {
-        card {
+    private var wardrobeCard: some View {
+        Button { WardrobeFocus.shared.part = .settings; store.push(.customise) } label: {
             HStack(spacing: MB.Space.m) {
-                head(.sound, "Sounds", "Silent when the ringer is off.")
-                MBSwitch(isOn: $sounds, label: "Sounds").accessibilityIdentifier("settings-sounds")
+                head(.sound, "Sounds and haptics", "Now in the Wardrobe, with the look of the app.")
+                MBIconView(.chevron, size: 14, color: MB.inkFaint)
             }
-            if sounds {
-                HStack(spacing: MB.Space.m) {
-                    Text("Volume").mbText(.micro, color: MB.inkSoft)
-                    MBSlider(value: $volume, range: 0...1, step: 0.1, marks: [], label: "Volume")
-                    Text("\(Int((volume * 100).rounded()))%").mbText(.smallFigure, color: MB.ink)
-                        .frame(minWidth: 44, alignment: .trailing)
-                }
-            }
+            .padding(MB.Space.l)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .mbCard(lift: .flat)
+            .contentShape(Rectangle())
         }
-    }
-
-    private var hapticsCard: some View {
-        card {
-            HStack(spacing: MB.Space.m) {
-                head(.haptic, "Haptics", "Feel taps, money and events.")
-                MBSwitch(isOn: $haptics, label: "Haptics").accessibilityIdentifier("settings-haptics")
-            }
-        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("settings-wardrobe")
     }
 
     private var askCard: some View {

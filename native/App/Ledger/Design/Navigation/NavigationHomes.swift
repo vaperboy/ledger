@@ -5,7 +5,7 @@ extension NavRoute {
 
     var homeTab: AppTab {
         switch self {
-        case .company, .newCompany, .companyAt, .companyPart, .ops, .companyCustomise, .dealerAddons, .companySettings,
+        case .company, .newCompany, .companyAt, .companyPart, .ops, .wardrobeBusiness, .dealerAddons, .companySettings,
              .hire, .abroad, .hireTalk, .tenderTalk, .contractTalk, .buyerTalk, .dealChat, .franchising, .supplier, .supplierOwner:
             return .company
         case .entity, .reviewTalk, .franchises, .companiesForSale:
@@ -14,7 +14,7 @@ extension NavRoute {
             return .build
         case .startup:
             return .projects
-        case .market, .gallery, .galleryStates, .galleryEmpire, .saves, .cabinet, .customise, .trophies,
+        case .market, .gallery, .galleryStates, .galleryEmpire, .saves, .customise, .trophies,
              .loanTalk, .app, .appTab:
             return .phone
         case .box, .storeShelf:
@@ -26,14 +26,14 @@ extension NavRoute {
         switch self {
         case .app(let app): return PhoneApp.everyday.contains(app)
         case .appTab(let tab): return PhoneApp.everyday.contains(tab.app)
-        case .cabinet, .customise, .trophies, .saves, .loanTalk: return true
+        case .customise, .trophies, .saves, .loanTalk: return true
         default: return false
         }
     }
 
     var ancestors: [NavRoute] {
         switch self {
-        case .cabinet, .customise, .trophies: return [.app(.profile)]
+        case .customise, .trophies: return [.app(.profile)]
         case .saves, .gallery: return [.app(.settings)]
         case .galleryStates, .galleryEmpire: return [.app(.settings), .gallery]
         case .loanTalk: return [.app(.bank)]

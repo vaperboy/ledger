@@ -2,7 +2,7 @@ import Foundation
 import Simulation
 
 @MainActor
-enum CabinetSeen {
+enum ShelfSeen {
     private static let key = "ledger.cabinet.seen"
 
     private static func stored() -> Set<String>? {

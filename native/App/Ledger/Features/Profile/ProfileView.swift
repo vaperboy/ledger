@@ -40,7 +40,7 @@ struct ProfileView: View {
                 .onChange(of: local.avatar) { _, _ in rebuild(e) }
                 .onChange(of: local.name) { _, _ in rebuild(e) }
                 .onChange(of: season.pass.equipped) { _, _ in rebuild(e) }
-                .onChange(of: session.state.cabinet.items.count) { _, _ in rebuild(e) }
+                .onChange(of: session.state.cabinet.items.count) { _, _ in LookSync.push(online) }
             }
         }
         .mbScreen(title: "Profile", accent: PhoneApp.profile.mbAccent, pinned: {
@@ -67,24 +67,33 @@ struct ProfileView: View {
                 InviteAcceptCard()
                 MBRowStack {
                     levelRow(s)
+                    ForEach(s.card.figures) { (f: PlayerCardFigure) in
+                        MBRow(title: f.title, leading: { EmptyView() }, trailing: { Text(f.value).mbText(.rowFigure, color: MB.ink).monospacedDigit() })
+                    }
+                }
+                .frame(maxWidth: .infinity)
+                .mbCard()
+                .mbStagger(1)
+                ProfileShelfSection(trophyCount: s.trophyCount, trophyTotal: s.trophyTotal)
+                    .mbStagger(2)
+                MBRowStack {
                     wardrobeRow
-                    cabinetRow(s)
-                    trophiesRow(s)
                     friendsRow
                     groupsRow
                     if online.isSignedIn, online.profile != nil { privacyRow }
                 }
                 .frame(maxWidth: .infinity)
                 .mbCard()
-                .mbStagger(1)
+                .mbStagger(3)
                 accountCard
             }
         }
     }
 
     private func rebuild(_ e: GameEngine) {
-        let next: ProfileSummary = ProfileSummary.make(e, store: store, online: online, local: local, season: season, cabinet: session.state.cabinet)
+        let next: ProfileSummary = ProfileSummary.make(e, store: store, online: online, local: local, season: season)
         if summary != next { summary = next }
+        if local.trophyCount != next.trophyCount { local.trophyCount = next.trophyCount; LookSync.push(online) }
         celebrateLevel(next.level.level)
     }
 
@@ -106,7 +115,7 @@ struct ProfileView: View {
         VStack(spacing: MB.Space.s) {
             MBFounderCard(summary: s.founder, stage: .live, backdrop: s.backdrop,
                           flair: LookKit.item(SeasonModel.shared.pass.equipped[SeasonReward.Kind.richListFlair.rawValue] ?? ""), badges: s.card.exclusiveBadges, badgeTexts: s.card.badgeTexts,
-                          supporter: s.card.supporter, foundersEdition: ent.showsFounderSeal, hallOfFame: s.card.hallOfFame, strip: s.strip, levelProgress: s.level.progress,
+                          supporter: s.card.supporter, foundersEdition: ent.showsFounderSeal, hallOfFame: s.card.hallOfFame, levelProgress: s.level.progress,
                           onName: { renaming = true })
                 .mbStagger(0)
             if local.nameTaken {
@@ -132,36 +141,12 @@ struct ProfileView: View {
 
     private var wardrobeRow: some View {
         Button { MBHaptics.play(.tick); store.push(.customise) } label: {
-            MBRow(title: "Wardrobe", subtitle: "Outfit, hair, backdrop", chevron: true) {
+            MBRow(title: "Wardrobe", subtitle: "Look, businesses, sounds", chevron: true) {
                 AvatarHead(look: local.avatar, size: 36)
-            }
+            } trailing: { EmptyView() }
         }
         .buttonStyle(MBRowButtonStyle())
         .accessibilityIdentifier("profile-customise")
-    }
-
-    private func cabinetRow(_ s: ProfileSummary) -> some View {
-        Button { MBHaptics.play(.tick); store.push(.cabinet) } label: {
-            MBRow(title: "Cabinet", subtitle: s.newPieces > 0 ? "\(s.newPieces) new" : nil, chevron: true, isNew: s.newPieces > 0) {
-                if let last = s.recent.last { RewardThumb(item: .piece(last), size: 36, opensPreview: false) }
-                else { MBIconView(.diamond, size: 24, color: MB.brass) }
-            } trailing: {
-                Text("\(s.pieceCount) pieces").mbText(.rowFigure, color: MB.ink).monospacedDigit()
-            }
-        }
-        .buttonStyle(MBRowButtonStyle())
-        .accessibilityIdentifier("profile-collection")
-        .task { await session.load() }
-    }
-
-    private func trophiesRow(_ s: ProfileSummary) -> some View {
-        Button { MBHaptics.play(.tick); store.push(.trophies) } label: {
-            MBRow(title: "Trophies", chevron: true, leading: { MBIconView(.trophy, size: 24, color: MB.brass) }, trailing: {
-                Text("\(s.trophyCount) of \(s.trophyTotal)").mbText(.rowFigure, color: MB.ink).monospacedDigit()
-            })
-        }
-        .buttonStyle(MBRowButtonStyle())
-        .accessibilityIdentifier("profile-trophies-all")
     }
 
     @ViewBuilder private var friendsRow: some View {

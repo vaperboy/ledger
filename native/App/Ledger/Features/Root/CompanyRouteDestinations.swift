@@ -10,7 +10,7 @@ struct CompanyRouteDestination: View {
         guard let e = store.engine else { return nil }
         switch route {
         case .company(let id), .companyAt(let id, _), .companyPart(let id, _, _), .hire(let id), .ops(let id, _),
-             .companyCustomise(let id), .dealerAddons(let id), .companySettings(let id), .franchising(let id), .abroad(let id):
+             .wardrobeBusiness(let id), .dealerAddons(let id), .companySettings(let id), .franchising(let id), .abroad(let id):
             return LookKit.companyGround(e, id)
         case .entity(let id, _):
             let list: [GroupEntity] = GroupEntities.cached(store) ?? GroupEntities.build(e)
@@ -33,7 +33,7 @@ struct CompanyRouteDestination: View {
             case .companyAt(let id, let sec): CompanyPage(companyID: id, section: sec, part: nil)
             case .companyPart(let id, let sec, let part): CompanyPage(companyID: id, section: sec, part: part)
             case .ops(let id, let part): OpsPageDestination(part: OpsPart(rawValue: part) ?? .supply, companyID: id)
-            case .companyCustomise(let id): CompanyCustomiseView(companyID: id)
+            case .wardrobeBusiness(let id): WardrobeView(business: id)
             case .dealerAddons(let id): DealerAddonsPage(companyID: id)
             case .companySettings(let id): CompanySettingsScreen(companyID: id)
             case .newCompany: NewCompanyRoute()
@@ -49,8 +49,7 @@ struct CompanyRouteDestination: View {
             case .franchising(let id): FranchisingScreen(companyID: id)
             case .startup(let id): StartupPageView(startupID: id)
             case .galleryEmpire(let id): GalleryEmpireStage(sampleID: id)
-            case .cabinet: CabinetView()
-            case .customise: CustomiseView()
+            case .customise: WardrobeView()
             case .gallery: GalleryScreen()
             case .saves: SaveSlotsView().mbScreen(title: "Saved careers", subtitle: "Each one is its own career", showsBack: true)
             case .galleryStates: StatesGallery()

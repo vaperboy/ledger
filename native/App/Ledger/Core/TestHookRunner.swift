@@ -203,7 +203,7 @@ enum TestHookRunner {
             } else {
                 store.push(.market)
             }
-        case "cabinet": store.push(.cabinet)
+        case "shelf": store.openProfile()
         case "box":
             guard let arg, let kind = BoxKind(rawValue: arg) else { return false }
             store.push(.box(kind))
