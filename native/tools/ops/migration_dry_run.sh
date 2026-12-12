@@ -55,3 +55,20 @@ if [ -z "$only" ] && [ -f "$root/supabase/tests/upgrade/before_0108.sql" ]; then
   q -1 -d u -f "$root/supabase/tests/upgrade/after_0108.sql" || { echo "UPGRADE REHEARSAL FAILED"; exit 1; }
   echo "upgrade rehearsal (old world with bots, then every new migration): passed"
 fi
+if [ -z "$only" ] && [ -f "$root/supabase/admin/2026-12-world-reset.sql" ]; then
+  q -c "create database g template t" || exit 2
+  q -d g -c "create table public.zz_unclassified (id int)" || exit 2
+  out=$(psql -q -d g -f "$root/supabase/admin/2026-12-world-reset.sql" 2>&1)
+  if echo "$out" | grep -q "tables nobody decided about"; then echo "reset guard (a new table nobody classified stops the reset): passed"; else echo "RESET GUARD FAILED"; exit 1; fi
+fi
+if [ -z "$only" ] && [ -x "$root/native/tools/ops/world_reset.sh" ]; then
+  q -c "create database rt template t" || exit 2
+  q -d rt -c "insert into auth.users (id, aud, role) values ('00000000-0000-0000-0000-00000000f001', 'authenticated', 'authenticated'); insert into public.profiles (id, display_name, adult_confirmed, country_code, level, game_week) values ('00000000-0000-0000-0000-00000000f001', 'Keep Me', true, 'NO', 9, 50); insert into public.save_blobs (user_id, slot, payload, version) values ('00000000-0000-0000-0000-00000000f001', 0, 'save', 1);" || exit 2
+  url="postgresql://postgres@/rt?host=$work&port=$port"
+  export RESET_BACKUPS="$work/backups"
+  "$root/native/tools/ops/world_reset.sh" "$url" --commit >"$work/reset.out" 2>&1 || { tail -5 "$work/reset.out"; echo "RESET ROUND TRIP FAILED (reset)"; exit 1; }
+  [ "$(psql "$url" -qAt -c 'select count(*) from public.save_blobs')" = 0 ] || { echo "RESET ROUND TRIP FAILED (save still there)"; exit 1; }
+  "$root/native/tools/ops/world_restore.sh" "$url" "$(cat "$work/backups/latest")" >"$work/restore.out" 2>&1 || { tail -5 "$work/restore.out"; echo "RESET ROUND TRIP FAILED (restore)"; exit 1; }
+  [ "$(psql "$url" -qAt -c "select count(*) from public.save_blobs")" = 1 ] && [ "$(psql "$url" -qAt -c "select level from public.profiles where id = '00000000-0000-0000-0000-00000000f001'")" = 9 ] || { echo "RESET ROUND TRIP FAILED (data not back)"; exit 1; }
+  echo "reset, then restore from the backup: passed"
+fi
