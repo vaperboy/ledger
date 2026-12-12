@@ -420,3 +420,12 @@ Customization
 - Store: one scrolling front page with a big featured banner, then rows (Featured, Daily deals, Bundles, Gold, Boxes, Pass). Selling features: daily deals with a countdown, bundles and a one-time starter pack, Best value and Most popular tags with bonus gold on gold packs, limited-time season items with days left. Deals, bundles and limited items are paid with gold only; real money buys gold packs as today (no new Apple products).
 - Store animations: items shine and gently move, a short celebration on purchase then Use now (opens the Wardrobe), gold counter counts up or down; box openings unchanged.
 - Offers outside the Store: a small offer card on Home and a Buy button on locked Wardrobe items; no pop-ups.
+
+## Decided by the owner (12 Dec, evening): UI patch 3
+- Buttons: one compact size everywhere; a larger one only for the single main action on a screen. Fixed in the shared button (discussions, hiring and all other screens).
+- Bank app opens directly on the account.
+- Insurance is removed from the company management screen; it lives only in the Insurance app.
+- Phone apps never redirect into a business page: every action finishes inside the app, cleanly.
+- Startup setup: step by step, one decision per screen with a progress line and a short summary at the end.
+- Closing by dragging down or diagonally is removed from apps and screens; only the native Apple swipe back remains for apps and submenus. Pop-up sheets still close with X, swipe down or tap outside.
+- Inbox opens on All: Needs you on top, then the rest grouped by day; filters stay as chips.
