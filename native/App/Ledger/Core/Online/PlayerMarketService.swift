@@ -21,12 +21,21 @@ struct ServerListingWire: Decodable, Equatable, Sendable {
     }
 }
 
+struct WalletWire: Decodable, Equatable, Sendable {
+    var currency: String
+    var balance: Double
+    var depositRoom: Double
+    var netWorth: Double
+}
+
 protocol PlayerMarketService: Sendable {
     func playerMarketBrowse(country: String?, kind: String?) async throws -> [ServerListingWire]
+    func walletState() async throws -> WalletWire
 }
 
 extension PlayerMarketService {
     func playerMarketBrowse(country: String?, kind: String?) async throws -> [ServerListingWire] { throw OnlineError.offline }
+    func walletState() async throws -> WalletWire { throw OnlineError.offline }
 }
 
 extension SupabaseOnlineService: PlayerMarketService {
@@ -35,5 +44,9 @@ extension SupabaseOnlineService: PlayerMarketService {
         if let country { params["p_country"] = country }
         if let kind { params["p_kind"] = kind }
         return try decode([ServerListingWire].self, try await rpcData("player_market_browse", params, read: true))
+    }
+
+    func walletState() async throws -> WalletWire {
+        try decode(WalletWire.self, try await rpcData("wallet_state", [:], read: true))
     }
 }

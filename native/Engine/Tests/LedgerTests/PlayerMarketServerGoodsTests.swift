@@ -68,7 +68,7 @@ final class PlayerMarketServerGoodsTests: XCTestCase {
         XCTAssertNil(quote.refusal)
         XCTAssertEqual(quote.goodsPrice, 40, accuracy: 0.001)
         e.update { s, _, _ in Ledger.move(&s, -s.cash, why: "Spent") }
-        XCTAssertNotNil(try XCTUnwrap(e.marketBuyQuote(listingID: id, quantity: 40)).refusal)
+        XCTAssertNil(try XCTUnwrap(e.marketBuyQuote(listingID: id, quantity: 40)).refusal)
     }
 
     func testAServerPurchasePaysOnceAndTheGoodsArriveAfterTheTransit() throws {
@@ -80,13 +80,26 @@ final class PlayerMarketServerGoodsTests: XCTestCase {
         XCTAssertTrue(e.bookServerPurchase(purchase))
         XCTAssertFalse(e.bookServerPurchase(purchase))
         XCTAssertTrue(e.serverPurchaseBooked("t-1"))
-        XCTAssertEqual(e.state.cash, cashBefore - 40, accuracy: 0.01)
+        XCTAssertEqual(e.state.cash, cashBefore, accuracy: 0.01)
         XCTAssertEqual(e.state.marketStockQuantity(of: e.state.playerOwner, good: good, countryCode: "NO"), stockBefore, accuracy: 0.001)
         XCTAssertEqual(e.state.marketWorld.deliveries.count, 1)
         XCTAssertEqual(e.state.marketWorld.deliveries.first?.arrivesOnDay, e.state.marketToday + 1)
         let now = ServerGoodsPurchase(tradeID: "t-2", good: "flour", quantity: 10, unitPrice: 1, total: 10, fromCountryCode: "NO", toCountryCode: "NO", transitDays: 0)
         XCTAssertTrue(e.bookServerPurchase(now))
         XCTAssertEqual(e.state.marketStockQuantity(of: e.state.playerOwner, good: good, countryCode: "NO"), stockBefore + 10, accuracy: 0.001)
+    }
+
+    func testCashMovesToTheOnlineAccountAndBackOnlyWhenThePhoneHasIt() throws {
+        var e = try engine()
+        let before = e.state.cash
+        XCTAssertFalse(e.moveCashToWallet(before + 1))
+        XCTAssertFalse(e.moveCashToWallet(0))
+        XCTAssertFalse(e.moveCashToWallet(-5))
+        XCTAssertEqual(e.state.cash, before, accuracy: 0.001)
+        XCTAssertTrue(e.moveCashToWallet(100))
+        XCTAssertEqual(e.state.cash, before - 100, accuracy: 0.001)
+        e.returnCashFromWallet(100)
+        XCTAssertEqual(e.state.cash, before, accuracy: 0.001)
     }
 
     func testThePurchaseNoteFromTheServerBooksTheSameTradeOnlyOnce() throws {
@@ -96,10 +109,10 @@ final class PlayerMarketServerGoodsTests: XCTestCase {
                                        "fromCountryCode": .string("NO"), "toCountryCode": .string("NO"), "transitDays": .number(0)])
         let note = OnlineSettlement(id: "n-1", amount: 0, currency: "NOK", kind: "pm_purchase", label: "You bought", meta: meta)
         e.bookOnlineSettlements([note])
-        XCTAssertEqual(e.state.cash, cashBefore - 30, accuracy: 0.01)
+        XCTAssertEqual(e.state.cash, cashBefore, accuracy: 0.01)
         XCTAssertTrue(e.serverPurchaseBooked("t-9"))
         e.bookOnlineSettlements([OnlineSettlement(id: "n-2", amount: 0, currency: "NOK", kind: "pm_purchase", label: "You bought", meta: meta)])
-        XCTAssertEqual(e.state.cash, cashBefore - 30, accuracy: 0.01)
+        XCTAssertEqual(e.state.cash, cashBefore, accuracy: 0.01)
     }
 
     func testGoingOfflineDropsOtherPlayersGoodsButKeepsMyOwnListings() throws {

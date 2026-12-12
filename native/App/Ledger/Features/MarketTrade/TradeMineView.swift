@@ -10,6 +10,7 @@ struct TradeMineView: View {
 
     @ViewBuilder var body: some View {
         let summary = store.summary("trade.mine") { TradeMineSummary.make($0) }
+        if PlayerMarketGateway.shared.isOnline { TradeWalletPanel() }
         Button("List something for sale") { listSomething() }
             .buttonStyle(MBPrimaryButtonStyle(size: .regular))
             .accessibilityIdentifier("trade-new-listing")

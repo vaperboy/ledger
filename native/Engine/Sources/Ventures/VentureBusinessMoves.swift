@@ -9,6 +9,7 @@ public enum VentureBusinessMoves {
         let price = venture.priceAnchor
         let shares = Int(value / price)
         guard shares > 0 else { return .failure(.contributionTooSmall) }
+        guard Double(shares) <= Double(venture.capTable.totalShares) * VentureShareRules.issueShareLimit else { return .failure(.issueTooLarge) }
         var updated = venture
         updated.holdings += business.assets.map { VentureAsset(ref: $0.ref, bookValue: $0.bookValue, businessID: business.id) }
         updated.capTable.add(shares, to: owner)
@@ -24,6 +25,7 @@ public enum VentureBusinessMoves {
         let assets = venture.business(businessID)
         guard !assets.isEmpty else { return .failure(.unknownBusiness) }
         let amount = VentureCents.rounded(price)
+        guard amount >= VentureCents.rounded(assets.reduce(0) { $0 + $1.bookValue }) else { return .failure(.belowBookValue) }
         var updated = venture
         updated.holdings.removeAll { $0.businessID == businessID }
         updated.cash += amount

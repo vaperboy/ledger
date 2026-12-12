@@ -34,7 +34,7 @@ public enum ConflictVoice {
         "already_friends", "request_pending", "already_set", "market_refund", "not_found",
         "listing_closed", "offer_expired", "changed_meanwhile", "gone", "not_enough_gold",
         "other_device", "save_conflict", "rate_limited", "message_rejected", "not_your_thread",
-        "replayed"
+        "replayed", "insufficient_funds", "deposit_limit", "balance_limit", "not_held", "save_older"
     ]
 
     public static let confirmedKeys: Set<String> = [
@@ -90,6 +90,16 @@ public enum ConflictVoice {
             return v("That message could not be sent.")
         case "not_your_thread":
             return v("That conversation is not yours.")
+        case "insufficient_funds":
+            return v("Your online account does not have enough money. Move cash in first.")
+        case "deposit_limit":
+            return v("That is more than you can move online today. Try a smaller amount.")
+        case "balance_limit":
+            return v("Your online account is full.")
+        case "not_held":
+            return v("You no longer have that to sell.", refetch: true)
+        case "save_older":
+            return v("The game online is further along than this one.")
         case "replayed":
             return v("Done.", rollBack: false, tone: .good)
         default:
