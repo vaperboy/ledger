@@ -41,7 +41,7 @@ public enum GoodsFlow {
 
     public static func availability(_ s: GameState, _ co: Company, _ bd: Trade, _ w: World) -> Double {
         guard plan(co) != nil else { return 1 }
-        return clamp(fill(s, co, valueNeeded: weeklyNeed(co, bd, w), w), 0.25, 1)
+        return clamp(fill(s, co, valueNeeded: weeklyNeed(co, bd, w), w), 0, 1)
     }
 
     public static func consume(_ s: inout GameState, companyIndex i: Int, valueNeeded value: Double, availability: Double, _ w: World) -> Double {

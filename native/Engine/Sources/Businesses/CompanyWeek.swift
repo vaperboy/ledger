@@ -161,6 +161,13 @@ public enum CompanyWeek {
         s.companies[i].inventory = max(0, s.companies[i].inventory - goodsCost)
         let goodsFill = GoodsFlow.lastFill(s.companies[i])
         if goodsFill < 1 { units *= goodsFill; rev *= goodsFill; walkInRev *= goodsFill; cogs *= goodsFill; util *= goodsFill; ctx0Util *= goodsFill }
+        if !WholeUnits.isMeasured(bd) {
+            let whole = WholeUnits.settle(&s.companies[i], units: units)
+            let scale = units > 0 ? whole / units : 0
+            rev *= scale; walkInRev *= scale; cogs *= scale; util *= scale; ctx0Util *= scale
+            units = whole
+        }
+        SalesItems.recordWeek(&s, companyIndex: i, bd, units: units, w)
         let weekPremises = s.premises(of: co)
         if let loc = weekPremises.location, loc < 1, !Competition.isFootTraffic(weekPremises.kind ?? "") {
             cogs += rev * (1 - loc) * 0.6

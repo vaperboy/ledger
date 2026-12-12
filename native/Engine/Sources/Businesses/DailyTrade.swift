@@ -212,7 +212,7 @@ public enum DailyTrade {
         let shelfOn = kind == .goods && !co.value(CompanyKey.shelf).isNull
         let price = basePrice * mods.priceFactor
         if shelfOn && mods.shelfAdd > 0 { co.set(CompanyKey.shelf, co.num(CompanyKey.shelf) + mods.shelfAdd) }
-        let lam = max(0, D * s * max(0, 1 + r.gauss() * 0.1) * (shelfOn ? 1 : stockFactor))
+        let lam = max(0, D * s * max(0, 1 + r.gauss() * 0.1) * stockFactor)
         L.queue = binomial(L.queue, keep, &r) + Double(r.poisson(lam))
         var extra: Double = D * s * mods.arrivals
         if mods.arrivals > 0 && s > 0 && D > 0 { extra = max(extra, mods.minArrivals) }

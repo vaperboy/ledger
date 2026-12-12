@@ -1,0 +1,46 @@
+import XCTest
+import GameCore
+import Finance
+import Businesses
+import PlayerMarket
+@testable import Simulation
+
+final class MarketOnlyRestockTests: XCTestCase {
+    func testACafeABakeryAndAFactoryRestockOnlyFromTheMarketForTwoYears() throws {
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 61, computerPlayers: .full)
+        e.update { s, _, _ in Ledger.move(&s, 2_000_000_000, why: "Test funds"); s.rest["ldr"] = nil }
+        var ids: [String: Int] = [:]
+        for trade in ["cafe", "bakery", "factory"] {
+            let id = ScenarioTests.start(&e, trade)
+            guard e.state.company(id) != nil else { throw SetupFailure("no \(trade)") }
+            _ = e.openCompany(companyID: id)
+            e.update { s, _, _ in if let i = s.companyIndex(id) { s.companies[i].status = .open } }
+            ids[trade] = id
+        }
+        var shortWeeks: [String: Int] = [:]
+        var soldOutWeeks: [String: Int] = [:]
+        for week in 0..<104 {
+            for _ in 0..<7 {
+                _ = e.nextDay()
+                for m in e.openDecisions where m.actionID.hasPrefix("pay29") { e.answer(messageID: m.id, option: 0) }
+            }
+            if week >= 3 {
+                for (trade, id) in ids {
+                    guard let co = e.state.company(id), co.status == .open else { continue }
+                    if GoodsFlow.lastFill(co) < 0.9 { shortWeeks[trade, default: 0] += 1 }
+                    if co.lastWeek.revenue <= 0 { soldOutWeeks[trade, default: 0] += 1 }
+                }
+            }
+            if week % 26 == 25 { XCTAssertTrue(Ledger.gaps(e.state).isEmpty, "week \(week): \(Ledger.gaps(e.state))") }
+        }
+        for (trade, id) in ids {
+            let co = try XCTUnwrap(e.state.company(id))
+            XCTAssertEqual(co.status, .open, trade)
+            XCTAssertLessThanOrEqual(shortWeeks[trade, default: 0], 3, "\(trade) ran short of goods in \(shortWeeks[trade, default: 0]) weeks")
+            XCTAssertEqual(soldOutWeeks[trade, default: 0], 0, "\(trade) had weeks without any sale")
+        }
+        let goodsTrades = e.state.marketWorld.market.trades.filter { if case .good = $0.subject { return true } else { return false } }
+        XCTAssertFalse(goodsTrades.isEmpty, "the goods came from market trades")
+        XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
+    }
+}

@@ -304,7 +304,7 @@ public extension GameEngine {
                 s.companies[i].set(CompanyKey.flags, f)
             }
             var options = CompanySetup.SetupOptions(team: choices.team, optionalEquipment: choices.optionalEquipment, payrollMonthsReserve: 2, equipmentInPlace: true, teamInPlace: true)
-            options.applyDocuments = false; options.autoPremises = false; options.buyProperty = false
+            options.applyDocuments = false; options.autoPremises = false; options.buyProperty = false; options.offerProducts = false
             let rep = CompanySetup.quickSetupReport(&s, companyID: id, data: d, options: options)
             out.setupNotes = rep.log
             out.skipped = rep.skipped

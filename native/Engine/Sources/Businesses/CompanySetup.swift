@@ -158,6 +158,7 @@ public enum CompanySetup {
         co.set(CompanyKey.insurance, .object([:])); co.set(CompanyKey.flags, .object([:])); co.set(CompanyKey.tradeModel, .object([:]))
         co.set("capital", 0); co.set("inj", 0)
         co.set("unitsW", 0); co.set("mgrQ", 0); co.set("eqc", 1); co.set("books", 0.5); co.set("group", 0)
+        SalesItems.startNothingOffered(&co, bd)
         if let role = bd.standardStaff.first?.role, let base = data.catalog.tables.roles[role]?.baseMonthlyWage, bd.ownerFTE > 0 {
             co.set("ownWage", .number(jsRound(Wages.market(baseMonthlyWage: base, country: country, city: city, economy: s.economy, rates: World(state: s, data: data).rates))))
         }
@@ -262,6 +263,7 @@ public enum CompanySetup {
         public var applyDocuments = true
         public var autoPremises = true
         public var buyProperty = true
+        public var offerProducts = true
         public init(team: Team = .standard, optionalEquipment: Bool = false, payrollMonthsReserve: Double? = nil, equipmentInPlace: Bool = false, teamInPlace: Bool = false) {
             self.team = team; self.optionalEquipment = optionalEquipment; self.payrollMonthsReserve = payrollMonthsReserve
             self.equipmentInPlace = equipmentInPlace; self.teamInPlace = teamInPlace
@@ -325,6 +327,7 @@ public enum CompanySetup {
         if !bd.hasTrait("noStaff") && bd.family != "rent" && !options.teamInPlace {
             hireStandardTeam(&s, companyID: companyID, bd: bd, data: data, faithfulHiring: faithfulHiring, options: options, report: &rep)
         }
+        if options.offerProducts { SalesItems.offerEverything(&s, companyIndex: i, bd) }
         RentalFinance.finishSetup(&s, companyID: companyID, data: data)
         return rep
     }
