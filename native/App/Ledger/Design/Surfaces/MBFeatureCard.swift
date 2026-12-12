@@ -3,7 +3,6 @@ import SwiftUI
 private struct MBFeatureCardModifier: ViewModifier {
     let sheenPhase: CGFloat
     @State private var width: CGFloat = 0
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous)
@@ -12,7 +11,7 @@ private struct MBFeatureCardModifier: ViewModifier {
             .clipShape(shape)
             .background {
                 ZStack {
-                    shape.fill(reduceTransparency ? MB.cardBottom : MB.cardFill)
+                    MBCardFill(shape: shape)
                     shape.fill(MB.featureGold)
                     LinearGradient(colors: [.clear, MB.sheen.opacity(0.6), .clear], startPoint: UnitPoint(x: 0.1, y: 0), endPoint: UnitPoint(x: 0.9, y: 1))
                         .frame(width: width * 0.5)

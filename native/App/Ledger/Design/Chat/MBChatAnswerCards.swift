@@ -167,7 +167,7 @@ struct MBChatAnswerCards: View {
 private struct AnswerCardStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .background(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).fill(MB.cardFill))
+            .background(MBCardFill(shape: RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous)))
             .overlay(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).strokeBorder(MB.cardHair, lineWidth: MB.Stroke.hair))
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
             .animation(MBMotion.pressDown, value: configuration.isPressed)

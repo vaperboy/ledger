@@ -83,6 +83,7 @@ enum TourWorld {
 
     @MainActor private static func seedLooks(_ store: GameStore) {
         SeasonModel.shared.grantOwned("screen.citynight")
+        SeasonModel.shared.grantOwned("screen.brickloft")
         SeasonModel.shared.equip("screen.citynight", replacing: true)
         guard let e = store.engine, let gym = e.state.companies.first(where: { $0.type == "gym" && $0.status.isLive }), e.companyBackdrop(companyID: gym.id).isEmpty else { return }
         SeasonModel.shared.own("gold.backdrop.brickloft")

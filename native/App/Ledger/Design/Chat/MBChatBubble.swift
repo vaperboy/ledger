@@ -57,7 +57,7 @@ struct MBChatBubble: View {
                     .mbText(.body, color: MB.ink)
                     .padding(.horizontal, 12)
                     .padding(.vertical, 10)
-                    .background(bubbleShape(nearTrailing: false).fill(MB.cardFill))
+                    .background(MBCardFill(shape: bubbleShape(nearTrailing: false)))
                     .overlay(bubbleShape(nearTrailing: false).strokeBorder(MB.cardHair, lineWidth: MB.Stroke.hair))
             }
         }
