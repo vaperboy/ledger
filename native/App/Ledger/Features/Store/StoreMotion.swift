@@ -30,12 +30,19 @@ struct StoreShine: ViewModifier {
         let period: Double = 5
         let phase: Double = time.truncatingRemainder(dividingBy: period) / period
         let travel: Double = min(1, phase / 0.3)
-        return GeometryReader { (geo: GeometryProxy) in
-            LinearGradient(colors: [.clear, MB.glint.opacity(0.28), .clear], startPoint: .leading, endPoint: .trailing)
-                .frame(width: geo.size.width * 0.35)
-                .rotationEffect(.degrees(12))
-                .offset(x: -geo.size.width * 0.4 + geo.size.width * 1.5 * travel)
-                .opacity(phase < 0.3 ? 1 : 0)
+        return Canvas { (ctx: inout GraphicsContext, size: CGSize) in
+            guard phase < 0.3 else { return }
+            let band: CGFloat = size.width * 0.3
+            let lean: CGFloat = size.height * 0.2
+            let x: CGFloat = -band + (size.width + band * 2) * CGFloat(travel)
+            var path = Path()
+            path.move(to: CGPoint(x: x + lean, y: 0))
+            path.addLine(to: CGPoint(x: x + band + lean, y: 0))
+            path.addLine(to: CGPoint(x: x + band, y: size.height))
+            path.addLine(to: CGPoint(x: x, y: size.height))
+            path.closeSubpath()
+            ctx.fill(path, with: .linearGradient(Gradient(colors: [.clear, MB.glint.opacity(0.28), .clear]),
+                                                 startPoint: CGPoint(x: x, y: 0), endPoint: CGPoint(x: x + band, y: 0)))
         }
     }
 }

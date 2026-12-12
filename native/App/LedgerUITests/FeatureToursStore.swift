@@ -4,7 +4,13 @@ extension FeatureToursTests {
 
     private func openStoreTop() -> Bool {
         guard goTab("Store") else { return false }
-        return find(wait: 8, { (h: Hit) -> Bool in h.id == "store-banner" || h.id == "store-season" || h.id == "store-deals" || h.id == "store-open-all" }) != nil
+        var tries = 0
+        while tries < 5 {
+            if find(wait: tries == 0 ? 8 : 1, { (h: Hit) -> Bool in h.id == "store-banner" }) != nil { return true }
+            dragPage(600)
+            tries += 1
+        }
+        return false
     }
 
     func testT41_StoreFront() {

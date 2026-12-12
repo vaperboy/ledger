@@ -23,8 +23,8 @@ struct HomeOfferCard: View {
                             .frame(width: 44, height: 44)
                             .clipShape(RoundedRectangle(cornerRadius: MB.Radius.thumb, style: .continuous))
                         VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                            Text("Today's deal: " + deal.item.item.title).mbText(.name).lineLimit(1)
-                            Text("\(deal.percent)% off, \(deal.price.formatted()) gold instead of \(deal.basePrice.formatted())").mbText(.caption, color: MB.brass).lineLimit(1)
+                            Text(deal.item.item.title).mbText(.name).lineLimit(1)
+                            Text("Today's deal, \(deal.percent)% off, \(deal.price.formatted()) gold").mbText(.caption, color: MB.brass).lineLimit(1).minimumScaleFactor(0.8)
                         }
                         Spacer(minLength: MB.Space.s)
                     }
