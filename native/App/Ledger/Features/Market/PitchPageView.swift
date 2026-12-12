@@ -93,7 +93,7 @@ struct PitchPageView: View {
             HStack(spacing: MB.Space.s) {
                 if p.youCanBack {
                     Button("Back this pitch") { backing = true }
-                        .buttonStyle(p.canConvert ? MBSecondaryButtonStyle(size: .small) : MBPrimaryButtonStyle(size: .small))
+                        .buttonStyle(MBSecondaryButtonStyle(size: .small))
                         .accessibilityIdentifier("pitch-back")
                 }
                 if p.youAreFounder && p.phase == .open {
