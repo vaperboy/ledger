@@ -11,7 +11,7 @@ struct StoreCelebrationData: Identifiable, Equatable {
 
     var usable: Bool { !items.isEmpty }
 
-    static func make(_ good: GoldGood) -> StoreCelebrationData? {
+    @MainActor static func make(_ good: GoldGood) -> StoreCelebrationData? {
         switch good {
         case .deal(let d): return StoreCelebrationData(title: d.item.item.title, items: [d.item], boxes: "")
         case .limited(let p): return StoreCelebrationData(title: p.item.item.title, items: [p.item], boxes: "")

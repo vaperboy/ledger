@@ -7,12 +7,24 @@ public struct StoreDeal: Equatable, Sendable, Identifiable {
     public var percent: Int
     public var price: Int
     public var id: String { item.id }
+
+    public init(item: GoldCosmetic, basePrice: Int, percent: Int, price: Int) {
+        self.item = item
+        self.basePrice = basePrice
+        self.percent = percent
+        self.price = price
+    }
 }
 
 public struct SeasonPick: Equatable, Sendable, Identifiable {
     public var item: GoldCosmetic
     public var price: Int
     public var id: String { item.id }
+
+    public init(item: GoldCosmetic, price: Int) {
+        self.item = item
+        self.price = price
+    }
 }
 
 public struct ItemBundle: Equatable, Sendable, Identifiable {
@@ -23,6 +35,14 @@ public struct ItemBundle: Equatable, Sendable, Identifiable {
     public var percent: Int
     public var id: String { kind.rawValue }
     public var title: String { GoldDeals.bundleTitle(kind) }
+
+    public init(kind: SeasonReward.Kind, items: [GoldCosmetic], singlesPrice: Int, price: Int, percent: Int) {
+        self.kind = kind
+        self.items = items
+        self.singlesPrice = singlesPrice
+        self.price = price
+        self.percent = percent
+    }
 }
 
 public struct StarterPack: Equatable, Sendable {
@@ -30,6 +50,13 @@ public struct StarterPack: Equatable, Sendable {
     public var singlesPrice: Int
     public var price: Int
     public var percent: Int
+
+    public init(boxes: [(kind: BoxKind, count: Int)], singlesPrice: Int, price: Int, percent: Int) {
+        self.boxes = boxes
+        self.singlesPrice = singlesPrice
+        self.price = price
+        self.percent = percent
+    }
 
     public static func == (a: StarterPack, b: StarterPack) -> Bool {
         a.singlesPrice == b.singlesPrice && a.price == b.price && a.percent == b.percent
