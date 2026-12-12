@@ -548,6 +548,8 @@ final class OnlineSession {
         await OnlineActions.shared.drain()
         await OnlineActions.shared.settleRequestHolds(store)
         await bookSettlements(store: store)
+        PlayerMarketGateway.shared.attach(self)
+        await PlayerMarketGateway.shared.refresh(store: store)
         if !store.isAdvancing, PlayerDealsStore.shared.service is SupabasePlayerDealsService { PlayerDealsStore.shared.sync(store) }
         if !store.isAdvancing, ServerWorldStore.shared.isLive(self) { await ServerWorldStore.shared.refresh(store: store) }
         await syncSharedCompanies(store: store)
