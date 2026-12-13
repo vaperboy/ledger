@@ -78,8 +78,8 @@ extension GameState {
         let listed = world.market.listings[index].unitPrice
         var price = CentRounding.cents(unitPrice)
         if let base = marketBasePrice(of: listing, catalog: catalog) {
-            let low = PriceBand.range(reference: world.market.bandReference(for: listing, basePrice: base)).lowerBound
-            price = max(price, CentRounding.cents((low * 100).rounded(.up) / 100))
+            let band = PriceBand.range(reference: world.market.bandReference(for: listing, basePrice: base))
+            price = min(max(price, CentRounding.cents((band.lowerBound * 100).rounded(.up) / 100)), CentRounding.cents((band.upperBound * 100).rounded(.down) / 100))
         }
         world.market.listings[index].unitPrice = price
         let cashBefore = cash
@@ -129,6 +129,9 @@ enum SupplierRestock {
         let incoming = s.marketGoodsInTransit(to: s.playerOwner, world: world, forBusiness: co.id)
         for good in Set(contracts.map(\.good)).sorted(by: { $0.rawValue < $1.rawValue }) {
             let list = SupplierBook.contracts(s, companyID: co.id, good: good)
+            if s.supplierOfferListings(good: good, countryCode: co.countryCode, world: world).isEmpty {
+                s.fillMissingOffers(world: &world, catalog: catalog, onlyCountry: co.countryCode)
+            }
             guard var need = needs.first(where: { $0.good == good }) else { continue }
             let peakKey = "supPk:" + good.rawValue
             let peak = max(need.weekly, s.companies[i].num(peakKey) * recentPeakFade)

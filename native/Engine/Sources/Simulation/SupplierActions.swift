@@ -18,6 +18,14 @@ public struct SupplierOffer: Equatable, Sendable, Identifiable {
     public var packName: String
 }
 
+public struct SupplierSellPrices: Equatable, Sendable {
+    public var reference: Double
+    public var low: Double
+    public var high: Double
+    public var packUnits: Int
+    public var packName: String
+}
+
 public enum SupplierPack {
     public static func units(_ unit: GoodUnit) -> Int {
         switch unit {
@@ -253,6 +261,16 @@ public extension GameEngine {
             }
         }
         return signed
+    }
+
+    func supplierSellPrices(good: GoodID, building: AssetRef) -> SupplierSellPrices? {
+        let catalog = MarketCatalog(state: state, data: data)
+        let code = state.marketCountry(of: building)
+        guard let base = catalog.goodBase(good, countryCode: code), let unit = catalog.production.good(good)?.unit else { return nil }
+        let band = PriceBand.range(reference: state.marketWorld.market.referencePrice(countryCode: code, subject: .good(good), basePrice: base, ageYears: 0))
+        let reference = SupplierRules.cents(state.marketWorld.market.referencePrice(countryCode: code, subject: .good(good), basePrice: base, ageYears: 0))
+        return SupplierSellPrices(reference: reference, low: SupplierRules.cents(band.lowerBound), high: SupplierRules.cents(band.upperBound),
+                                  packUnits: SupplierPack.units(unit), packName: SupplierPack.name(unit))
     }
 
     @discardableResult

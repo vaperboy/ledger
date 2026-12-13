@@ -1,0 +1,50 @@
+import SwiftUI
+import GameCore
+import Countries
+import Businesses
+import Simulation
+
+enum SupplierArt {
+    private static let cells: [String: String] = [
+        "grain": "wheat_and_barley_tonne", "malt": "wheat_and_barley_tonne", "flour": "wheat_and_barley_tonne",
+        "milk": "milk_and_dairy_1_000_litres", "cheese": "dairy_and_eggs", "bread": "bread_rolls",
+        "chocolate": "snacks_and_sweets", "cocoa": "snacks_and_sweets", "oliveOil": "pantry_drinks_and_dry_goods",
+        "wine": "wine_and_drinks", "beer": "beer_wine_and_spirits", "grapes": "fresh_fruit_and_vegetables", "olives": "fresh_produce",
+        "clothes": "everyday_clothing", "cotton": "summer_dresses_and_linen", "fabric": "summer_dresses_and_linen",
+        "timber": "timber_and_sheet_materials", "logs": "timber_and_sheet_materials", "furniture": "dining_chair",
+        "steel": "building_supplies", "glass": "building_supplies", "bricks": "building_supplies", "cement": "building_supplies",
+        "windows": "building_supplies", "sand": "building_supplies", "clay": "building_supplies", "limestone": "building_supplies",
+        "wiring": "electrical_and_plumbing_fittings", "pipes": "electrical_and_plumbing_fittings",
+        "ironOre": "bulk_cargo", "copper": "bulk_cargo",
+    ]
+
+    static func keys(_ good: GoodID) -> [String] { [cells[good.rawValue] ?? good.rawValue, good.rawValue] }
+}
+
+enum SupplierWords {
+    static func priceWord(price: Double, reference: Double) -> (text: String, state: MBStatusPill.State) {
+        guard reference > 0 else { return (text: "Seller's price", state: .closed) }
+        let ratio: Double = price / reference
+        if ratio < 0.9 { return (text: "Below market price", state: .ok) }
+        if ratio > 1.1 { return (text: "Above market price", state: .tight) }
+        return (text: "Fair price", state: .closed)
+    }
+
+    static func perPack(_ unitPrice: Double, packUnits: Int, packName: String, _ cur: Currency) -> String {
+        "\(cur.short(unitPrice * Double(max(1, packUnits)))) per \(packName)"
+    }
+
+    static func lead(_ days: Int) -> String {
+        days <= 1 ? "Next day" : days >= 7 ? "A week" : "\(days) days"
+    }
+}
+
+struct SupplierGoodPicture: View {
+    var good: GoodID
+    var name: String
+    var size: CGFloat = MBRowMetrics.slot
+
+    var body: some View {
+        ProductPicture(keys: SupplierArt.keys(good), name: name, size: size)
+    }
+}

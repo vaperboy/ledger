@@ -9,6 +9,7 @@ enum BuildingSheet: Identifiable, Equatable {
     case line(Int)
     case sell(String)
     case move(String)
+    case sellGoods(String)
 
     var id: String {
         switch self {
@@ -19,6 +20,7 @@ enum BuildingSheet: Identifiable, Equatable {
         case .line(let id): return "line-\(id)"
         case .sell(let good): return "sell-\(good)"
         case .move(let good): return "move-\(good)"
+        case .sellGoods(let good): return "sellGoods-\(good)"
         }
     }
 
@@ -31,6 +33,7 @@ enum BuildingSheet: Identifiable, Equatable {
         case .line: return "Production line"
         case .sell: return "Sell leftovers"
         case .move: return "Move stock"
+        case .sellGoods: return "Sell goods"
         }
     }
 }
@@ -190,6 +193,7 @@ struct BuildingSheetContent: View {
         case .line(let id): LineSheet(buildingID: buildingID, lineID: id)
         case .sell(let good): SellLeftoversSheet(buildingID: buildingID, good: GoodID(rawValue: good))
         case .move(let good): MoveStockSheet(buildingID: buildingID, good: GoodID(rawValue: good))
+        case .sellGoods(let good): SellGoodsSheet(buildingID: buildingID, good: GoodID(rawValue: good))
         }
     }
 }

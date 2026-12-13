@@ -55,6 +55,7 @@ struct CompanyRouteDestination: View {
             case .abroad(let id): AbroadOptionsView(companyID: id)
             case .hireTalk(let r): HireTalkHost(companyID: r.companyID ?? 0, personID: r.personID, onHired: nil, request: r)
             case .tenderTalk(let bid): TenderChatHost(bid: bid)
+            case .supplierTalk(let c, let g, let s): SupplierTalkHost(companyID: c, goodID: g, sellerID: s)
             case .contractTalk(let c, let p, let t): ContractDiscussionHost(companyID: c, personID: p, startTopic: t)
             case .reviewTalk(let c, let p): OwnerReviewHost(companyID: c, personID: p)
             case .buyerTalk(let c, let o): BuyerTalkSheet(companyID: c, offerID: o)
