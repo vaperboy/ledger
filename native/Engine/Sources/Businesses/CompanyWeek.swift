@@ -119,6 +119,7 @@ public enum CompanyWeek {
             return (DemandModel.compute(co, bd, w), CapacityModel.compute(co, bd, w), Pricing.ticket(co, bd, w), GoodsFlow.availability(s, co, bd, w))
         }()
         var D = dm.customers * availability
+        D -= ExternalSupply.replacedDemand(s, s.companies[i], demand: D)
         let potential = dm.potential * availability
         let cap = cp.capacity
         var price = ticketPrice

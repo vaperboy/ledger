@@ -244,4 +244,19 @@ final class EconomyCircleTests: XCTestCase {
         XCTAssertGreaterThan(none.price, 0)
         XCTAssertEqual(none.cash, none.price * 1.5, accuracy: 2)
     }
+
+    func testContractUnitsReplaceBusinessDemandOfTheSeller() throws {
+        var (e, id) = try start("law")
+        let sellerID = "co:\(id)"
+        e.update { s, _, _ in
+            let co = s.company(id)!
+            XCTAssertEqual(ExternalSupply.contractedUnits(s, co), 0)
+            XCTAssertEqual(ExternalSupply.replacedDemand(s, co, demand: 100), 0)
+            _ = SupplierBook.put(&s, SupplierContract(id: 9001, companyID: 999, good: self.good("legal"), source: .seller(sellerID), sellerName: "x", unitPrice: 10, unitsPerWeek: 30, startWeek: 0, endWeek: 99))
+            _ = SupplierBook.put(&s, SupplierContract(id: 9002, companyID: 998, good: self.good("legal"), source: .seller(sellerID), sellerName: "y", unitPrice: 10, unitsPerWeek: 40, startWeek: 0, endWeek: 99))
+            XCTAssertEqual(ExternalSupply.contractedUnits(s, co), 70)
+            XCTAssertEqual(ExternalSupply.replacedDemand(s, co, demand: 100), 50)
+            XCTAssertEqual(ExternalSupply.replacedDemand(s, co, demand: 400), 70)
+        }
+    }
 }

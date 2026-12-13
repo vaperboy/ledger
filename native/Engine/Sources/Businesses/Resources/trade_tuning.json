@@ -123,15 +123,18 @@
   },
   "handy": {
    "fixed": 350,
-   "ticket": 3600
+   "ticket": 3600,
+   "cogs": 0.36
   },
   "photo": {
    "fixed": 900,
-   "ticket": 7300
+   "ticket": 7300,
+   "cogs": 0.3
   },
   "carclean": {
    "fixed": 600,
-   "ticket": 950
+   "ticket": 950,
+   "cogs": 0.32
   },
   "cleaning": {
    "ticket": 465,

@@ -15,6 +15,15 @@ public enum ExternalSupply {
 
     public static let contractShare = 0.5
 
+    public static func contractedUnits(_ s: GameState, _ co: Company) -> Double {
+        let id = "co:" + String(co.id)
+        return Double(SupplierBook.contracts(s).filter { $0.sellerID == id }.reduce(0) { $0 + $1.unitsPerWeek })
+    }
+
+    public static func replacedDemand(_ s: GameState, _ co: Company, demand: Double) -> Double {
+        min(contractedUnits(s, co), max(0, demand) * contractShare)
+    }
+
     public static func good(of tradeID: String) -> GoodID? { sells[tradeID].map { GoodID(rawValue: $0.good) } }
 
     public static func sellerTrades(of good: GoodID) -> [String] { sells.filter { $0.value.good == good.rawValue }.map(\.key).sorted() }
