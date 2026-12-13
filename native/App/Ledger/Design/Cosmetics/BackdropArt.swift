@@ -36,6 +36,9 @@ struct BackdropPicture: View {
     var moving: Bool = true
 
     @Environment(\.mbAmbient) private var ambient
+    @State private var onScreen = false
+
+    private var loopURL: URL? { moving && tall ? ArtIndex.clip(reward.art + ".loop.mp4") : nil }
 
     private var drifts: Bool { moving && reward.animated && ambient.isRunning }
 
@@ -44,10 +47,13 @@ struct BackdropPicture: View {
             ZStack {
                 BackdropFallback(reward: reward)
                 picture(g.size)
+                if let url = loopURL, ambient.isRunning, onScreen { BackdropLoop(url: url, playing: true).frame(width: g.size.width, height: g.size.height) }
                 if reward.animated { BackdropGleam(colors: reward.colors, running: drifts) }
             }
             .frame(width: g.size.width, height: g.size.height)
             .clipped()
+            .onAppear { onScreen = true }
+            .onDisappear { onScreen = false }
         }
     }
 

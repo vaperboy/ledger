@@ -76,7 +76,7 @@ struct BoxOddsTable: View {
             .frame(maxWidth: .infinity)
             .mbCard(lift: .flat)
             if showRows {
-                let lines: [(title: String, percent: Double)] = BoxOdds.disclosure(kind, cash: StoreSession.shared.cashText)
+                let lines: [(title: String, percent: Double)] = BoxOdds.disclosure(kind, cash: StoreSession.shared.cashText) + (MythicWallpapers.disclosure(kind).map { [$0] } ?? [])
                 VStack(alignment: .leading, spacing: MB.Space.s) {
                     Text("Every prize").mbText(.cardTitle)
                     ForEach(0..<lines.count, id: \.self) { (i: Int) in

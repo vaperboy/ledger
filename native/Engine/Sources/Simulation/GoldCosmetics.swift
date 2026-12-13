@@ -2,7 +2,7 @@ import Foundation
 import GameCore
 
 public struct GoldCosmetic: Equatable, Sendable, Identifiable {
-    public enum Source: String, Sendable { case box, store, collection, plan, free, level, rank, mission, event, season, themed }
+    public enum Source: String, Sendable { case box, store, collection, plan, free, level, rank, mission, event, season, themed, mythic }
     public var item: SeasonReward
     public var rarity: BoxRarity
     public var source: Source
@@ -30,7 +30,7 @@ public enum GoldCosmetics {
         let rarity: BoxRarity = ContentFile.rarity(e["rarity"].string)
         let source: GoldCosmetic.Source = forced ?? GoldCosmetic.Source(rawValue: e["source"].string) ?? .store
         let price: Int? = GoldPrices.item(e["id"].string) ?? (source == .store ? GoldCosmetics.storePrice(rarity) : nil)
-        let earned: Bool = source != .box && source != .collection && source != .free && source != .event && source != .themed
+        let earned: Bool = source != .box && source != .collection && source != .free && source != .event && source != .themed && source != .mythic
         var item: SeasonReward = SeasonReward(id: e["id"].string, tier: 0, premium: false, kind: SeasonReward.Kind(rawValue: e["kind"].string) ?? .badge,
                                               title: e["title"].string, detail: e["detail"].string, colors: ContentFile.colors(e["colors"]),
                                               season: 0, theme: ItemThemes.id(e), founderEdition: e["founderEdition"].bool, accountBound: e["bound"].bool || earned)
@@ -58,7 +58,7 @@ public enum GoldCosmetics {
     public static func visible(today: Int = SeasonCatalog.today()) -> [GoldCosmetic] {
         let hidden: Set<String> = SeasonCatalog.hiddenThemes(today: today)
         let themedShown: Bool = ThemedBoxes.released
-        return everything.filter { (c: GoldCosmetic) -> Bool in !hidden.contains(c.item.theme) && (themedShown || c.source != .themed) }
+        return everything.filter { (c: GoldCosmetic) -> Bool in !hidden.contains(c.item.theme) && (themedShown || (c.source != .themed && c.source != .mythic)) }
     }
 
     public static func cosmetic(_ id: String) -> GoldCosmetic? { everything.first { $0.id == id } ?? retired.first { $0.id == id } }

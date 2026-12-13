@@ -276,6 +276,11 @@ public enum BoxOdds {
     public static func open(_ kind: BoxKind, pity: BoxPity, ownedCosmetics: Set<String>, seed: String) -> (result: BoxResult, pity: BoxPity) {
         var rng = HashedRandom("box|" + seed)
         let guaranteed: Bool = kind.isPaid && pity.nextIsGuaranteed
+        if let wallpaper = MythicWallpapers.roll(kind, owned: ownedCosmetics, seed: seed) {
+            var next: BoxPity = pity
+            if kind.isPaid { next.record(.legendary) }
+            return (BoxResult(rarity: .legendary, content: .cosmetic(wallpaper.id), guaranteed: false), next)
+        }
         var table: [BoxRow] = rows(kind)
         if guaranteed {
             table = table.filter { (row: BoxRow) -> Bool in
