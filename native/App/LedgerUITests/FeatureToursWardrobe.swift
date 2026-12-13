@@ -11,6 +11,32 @@ extension FeatureToursTests {
         return find(wait: 4, { (h: Hit) -> Bool in h.id == "wardrobe-part-you" }) != nil
     }
 
+    func testT37b_GlassLook() {
+        for wallpaper in ["screen.default", "screen.brickloft", "screen.harbour", "screen.fog"] {
+            step("glass buttons on \(wallpaper)") {
+                guard openWardrobe(), tapID("wardrobe-part-app", wait: 3) else { return .skip("no App part") }
+                guard tapID("wardrobe-item-" + wallpaper, wait: 3, search: true) else { return .skip("\(wallpaper) not in the grid") }
+                guard tapID("wardrobe-use", wait: 3) else { return .skip("\(wallpaper) not owned") }
+                pause(1)
+                let others: [Hit] = wardrobeItems().filter { (h: Hit) -> Bool in h.id != "wardrobe-item-" + wallpaper && !h.label.contains("locked") }
+                if let other = others.first { _ = touch(other); pause(0.6) }
+                attachSettledScreen("glass-buttons-" + wallpaper)
+                return health("glass " + wallpaper)
+            }
+        }
+        step("wardrobe: pickers show several rows (App, Backdrop)") {
+            guard openWardrobe(), tapID("wardrobe-part-app", wait: 3) else { return .skip("no App part") }
+            pause(0.8)
+            attachSettledScreen("wardrobe-app-picker")
+            guard tapID("wardrobe-part-you", wait: 3), tapID("wardrobe-tab-Backdrop", wait: 3) else { return .skip("no Backdrop tab") }
+            if let item = wardrobeItems().first { _ = touch(item) }
+            pause(1)
+            attachSettledScreen("wardrobe-backdrop-picker")
+            let visible: Int = wardrobeItems().filter { (h: Hit) -> Bool in h.frame.maxY < app.windows.firstMatch.frame.height }.count
+            return visible >= 6 ? .pass("\(visible) choices visible") : .fail("only \(visible) choices visible")
+        }
+    }
+
     func testT37_Wardrobe() {
         step("profile: card, key rows, trophy shelf and links, with no separate Cabinet row") {
             guard openProfile() else { return .skip("no Profile app") }
