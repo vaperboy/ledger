@@ -20,6 +20,7 @@ enum StoreTimer {
 struct StoreSectionHeader: View {
     var title: String
     var ends: Date? = nil
+    var note: String? = nil
     var info: (() -> Void)? = nil
     var actionTitle: String? = nil
     var action: (() -> Void)? = nil
@@ -33,6 +34,7 @@ struct StoreSectionHeader: View {
                     .buttonStyle(MBPrimaryButtonStyle(size: .small))
                     .accessibilityIdentifier("store-open-all")
             }
+            if let note { MBStatusPill(text: note, state: .live) }
             if let ends {
                 TimelineView(.periodic(from: .now, by: 60)) { tl in
                     MBStatusPill(text: "Ends in " + StoreTimer.text(ends.timeIntervalSince(tl.date)), state: .live)
@@ -139,8 +141,10 @@ struct StoreCard<Picture: View>: View {
             .mbCard(radius: radius, lift: flat ? .flat : .card)
             .mbRarityFrame(rarity, radius: radius)
             .overlay { if rarity == nil, let edge { shape.strokeBorder(edge, lineWidth: 1.5) } }
+            .contentShape(shape)
         }
         .buttonStyle(MBPressStyle())
+        .contentShape(shape)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(label(closed: closed))
         .accessibilityAddTraits(.isButton)
@@ -201,7 +205,7 @@ struct StoreCard<Picture: View>: View {
                     Color.clear
                         .aspectRatio(aspect, contentMode: .fit)
                         .frame(maxWidth: .infinity)
-                        .overlay { picture() }
+                        .overlay { GeometryReader { box in picture().frame(width: box.size.width, height: box.size.height).clipped() } }
                         .clipShape(topShape)
                         .overlay(alignment: .topLeading) {
                             if let rarity, rarity > .common { RarityTag(rarity: rarity).padding(MB.Space.s) }
@@ -242,33 +246,35 @@ struct StoreOfferCard<Inside: View, Actions: View>: View {
     @ViewBuilder var inside: () -> Inside
     @ViewBuilder var actions: () -> Actions
 
+    @State private var cardSize: CGSize = CGSize(width: MB.Space.xxl, height: MB.Space.xxl)
+
     var body: some View {
-        GeometryReader { geo in
-            let side: CGFloat = geo.size.width * 0.42
-            ZStack(alignment: .topTrailing) {
-                if let source = StoreArt.source(art) {
-                    ArtLoaded(source: source, size: CGSize(width: side, height: side)) { phase in
-                        if let picture = phase.image {
-                            picture.resizable().scaledToFit().frame(width: side, height: side)
-                                .mask(LinearGradient(colors: [.clear, .black], startPoint: .leading, endPoint: UnitPoint(x: 0.35, y: 0.5)))
-                        }
-                    }
-                    .accessibilityHidden(true)
-                }
-                VStack(alignment: .leading, spacing: MB.Space.s) {
-                    if let tag { MBStatusPill(text: tag, state: .live) }
-                    Text(title).mbText(.screenTitle, color: MB.inkBright).lineLimit(2)
-                    Text(fact).mbText(.caption, color: MB.brass).lineLimit(2)
-                    inside()
-                    actions()
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(MB.Space.l)
-            }
+        VStack(alignment: .leading, spacing: MB.Space.s) {
+            if let tag { MBStatusPill(text: tag, state: .live) }
+            Text(title).mbText(.screenTitle, color: MB.inkBright).lineLimit(2)
+            Text(fact).mbText(.caption, color: MB.brass).lineLimit(2)
+            inside()
+            actions()
         }
-        .frame(minHeight: 238)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(MB.Space.l)
+        .background(alignment: .topTrailing) { backdropArt }
+        .onGeometryChange(for: CGSize.self, of: { $0.size }) { cardSize = $0 }
         .mbFeatureCard()
         .accessibilityElement(children: .contain)
+    }
+
+    @ViewBuilder private var backdropArt: some View {
+        let side: CGFloat = min(cardSize.width * 0.42, cardSize.height)
+        if let source = StoreArt.source(art) {
+            ArtLoaded(source: source, size: CGSize(width: side, height: side)) { phase in
+                if let picture = phase.image {
+                    picture.resizable().scaledToFit().frame(width: side, height: side)
+                        .mask(LinearGradient(colors: [.clear, .black], startPoint: .leading, endPoint: UnitPoint(x: 0.35, y: 0.5)))
+                }
+            }
+            .accessibilityHidden(true)
+        }
     }
 }
 
@@ -280,7 +286,11 @@ struct BoxPicture: View {
         BoxArt(kind: kind, size: size / 1.1)
     }
 
-    static func name(_ kind: BoxKind) -> String { EventBoxes.box(kind)?.art ?? "box." + kind.rawValue }
+    static func name(_ kind: BoxKind) -> String {
+        if let event = EventBoxes.box(kind)?.art { return event }
+        let themed: String = "box.theme." + kind.theme
+        return kind.theme != ItemThemes.classicID && StoreArt.source(themed) != nil ? themed : "box." + kind.rawValue
+    }
 }
 
 struct StoreInside: Identifiable {

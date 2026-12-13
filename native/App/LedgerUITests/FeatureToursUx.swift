@@ -13,6 +13,15 @@ extension FeatureToursTests {
     }
 
     func testT41_PhoneAppTitles() {
+        step("badges: the red bubble sits on the corner of a Home round button and a Phone app icon") {
+            guard goTab("Home") else { return .fail("no Home") }
+            pause(1)
+            attachSettledScreen("badge home round buttons")
+            guard goTab("Phone") else { return .fail("no Phone") }
+            pause(1)
+            attachSettledScreen("badge phone app icons")
+            return .pass()
+        }
         step("phone apps: titles show in full on one line") {
             var problems: [String] = []
             for app in ["Profile", "Luxury", "Insurance", "Marketplace"] {
@@ -66,9 +75,13 @@ extension FeatureToursTests {
             guard openTeamHiring(), has("hire-talk-terms", wait: 3) else { return .waiting("no applicant waiting") }
             let hires: [Hit] = hits().filter { $0.id == "hire-talk-terms" && $0.type == .button }
             let old: Bool = find { $0.label == "Talk terms" } != nil
-            let tall: [Hit] = hits().filter { $0.id.hasPrefix("hire-applicant-") && $0.frame.height > 140 }
+            let tall: [Hit] = hits().filter { $0.id.hasPrefix("hire-applicant-") && $0.frame.height > 125 }
             if old { return .fail("a Talk terms button is still there") }
-            return tall.isEmpty && !hires.isEmpty ? .pass("\(hires.count) Hire button(s)") : .fail("rows taller than 140 points: \(tall.count)")
+            let tallest: Int = Int(hits().filter { $0.id.hasPrefix("hire-applicant-") }.map { $0.frame.height }.max() ?? 0)
+            attachSettledScreen("hiring applicant rows at scroll top")
+            for _ in 0..<3 { app.swipeUp(velocity: .fast) }
+            attachSettledScreen("hiring applicant rows scrolled to the end")
+            return tall.isEmpty && !hires.isEmpty ? .pass("\(hires.count) Hire button(s), tallest row \(tallest)") : .fail("rows taller than 125 points: \(tall.count), tallest \(tallest)")
         }
         step("hiring: Hire opens the talk and the answer is a tap, not a hold") {
             guard openTeamHiring(), tapID("hire-talk-terms", wait: 4) else { return .waiting("no applicant waiting") }

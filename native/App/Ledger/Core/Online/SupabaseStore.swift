@@ -35,6 +35,40 @@ struct ServerStoreInfo: Codable, Equatable, Sendable {
     var prices: [String: [String: Int]]?
     var events: Events?
     var limits: [OfferLimit]?
+    var deals: Deals?
+    var limited: Limited?
+    var itemSets: [ItemSet]?
+    var starter: Starter?
+
+    struct Deals: Codable, Equatable, Sendable {
+        struct Item: Codable, Equatable, Sendable { var id: String; var base: Int; var percent: Int; var price: Int }
+        var day: Int
+        var endsAt: Double
+        var items: [Item]
+    }
+
+    struct Limited: Codable, Equatable, Sendable {
+        struct Item: Codable, Equatable, Sendable { var id: String; var price: Int }
+        var season: Int
+        var daysLeft: Int
+        var endsAt: Double
+        var items: [Item]
+    }
+
+    struct ItemSet: Codable, Equatable, Sendable {
+        var id: String
+        var items: [String]
+        var singles: Int
+        var percent: Int
+        var price: Int
+    }
+
+    struct Starter: Codable, Equatable, Sendable {
+        var bought: Bool
+        var singles: Int
+        var percent: Int
+        var price: Int
+    }
 
     struct OfferLimit: Codable, Equatable, Sendable {
         var kind: String

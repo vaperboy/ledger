@@ -139,7 +139,7 @@ struct CandidateHireRow<Extra: View>: View {
                 MBPortrait(face: person.faceKey.map { MBArtKey.face($0) }, name: person.name, mood: nil, size: .s, label: person.name, ring: .none)
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
                     Text(person.name).mbText(.name).lineLimit(1)
-                    Text(subtitle).mbText(.caption, color: MB.inkSoft).lineLimit(1)
+                    Text(subtitle).mbText(.caption, color: MB.inkSoft).lineLimit(2).fixedSize(horizontal: false, vertical: true)
                     Text(currency.short(ask) + " a month \u{00B7} " + rateWord).mbText(.caption, color: MB.ink).lineLimit(2).fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: MB.Space.xs)

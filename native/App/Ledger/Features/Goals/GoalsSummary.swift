@@ -10,6 +10,8 @@ struct MissionCardSummary: Equatable, Identifiable {
     var done: Bool
     var ready: Bool
     var claimed: Bool
+    var progress: Double
+    var target: Double
     var xp: Int
     var gold: Int
     var entry: PlayMissions.Entry
@@ -66,7 +68,7 @@ struct GoalsSummary: ScreenSummary {
         func cards(_ p: PlayMissions.Period) -> [MissionCardSummary] {
             e.missionEntries(p).map { (m: PlayMissions.Entry) -> MissionCardSummary in
                 MissionCardSummary(id: m.id, title: m.title, fraction: m.fraction, done: m.done, ready: m.ready, claimed: m.claimed,
-                                   xp: m.xp, gold: m.gold, entry: m)
+                                   progress: m.progress, target: m.target, xp: m.xp, gold: m.gold, entry: m)
             }
         }
         let claims: [GoalClaims.Claimable] = e.claimableGoals

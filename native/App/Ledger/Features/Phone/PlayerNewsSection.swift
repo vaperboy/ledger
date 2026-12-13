@@ -55,12 +55,13 @@ struct PlayerNewsSection: View {
         } else if shown.isEmpty {
             MBEmptyState.nothingYet(title: emptyText, action: nil)
         } else {
-            LazyVStack(spacing: MB.Space.gutter) {
-                ForEach(shown) { (line: PlayerNewsLine) in
+            LazyVStack(spacing: 0) {
+                ForEach(Array(shown.enumerated()), id: \.element.id) { (i: Int, line: PlayerNewsLine) in
+                    if i > 0 { MBHairline() }
                     row(line)
-                        .transition(.opacity.combined(with: .offset(y: 24)))
                 }
             }
+            .mbCard(lift: .flat)
         }
     }
 
@@ -95,17 +96,20 @@ struct PlayerNewsSection: View {
     }
 
     private func rowBody(_ line: PlayerNewsLine) -> some View {
-        VStack(alignment: .leading, spacing: MB.Space.xs) {
-            HStack(spacing: MB.Space.snug) {
-                Text(line.kicker).mbText(.caption, color: MBAccent.news.color)
-                Text(line.country).mbText(.micro)
-                Spacer(minLength: 0)
-                Text(line.age).mbText(.micro)
+        HStack(spacing: MB.Space.m) {
+            MBIconView(.newspaper, size: 18, color: MBAccent.news.color)
+                .frame(width: 36, height: 36)
+                .mbWell(radius: 18)
+            VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                Text(line.text).mbText(.name, color: MB.ink).fixedSize(horizontal: false, vertical: true)
+                Text(line.kicker + " \u{00B7} " + line.country + " \u{00B7} " + line.age).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
             }
-            Text(line.text).mbText(.body).fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: MB.Space.s)
+            if line.isFriend { MBIconView(.chevron, size: 14, color: MB.inkFaint) }
         }
+        .padding(.vertical, MB.Space.m)
+        .padding(.horizontal, MB.Space.m)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .mbCard(lift: .flat)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
     }
@@ -164,19 +168,33 @@ struct PlayerNewsSection: View {
     }
 
     @ViewBuilder private var friendActivity: some View {
-        ForEach(online.friendActivity.activity.prefix(8)) { (a: FriendActivityItem) in
-            NavigationLink { PlayerProfileView(playerID: a.playerID, knownName: a.playerName) } label: {
-                VStack(alignment: .leading, spacing: MB.Space.xs) {
-                    Text("Friends").mbText(.caption, color: MBAccent.news.color)
-                    Text(a.sentence).mbText(.body).fixedSize(horizontal: false, vertical: true)
+        let items: [FriendActivityItem] = Array(online.friendActivity.activity.prefix(8))
+        if !items.isEmpty {
+            LazyVStack(spacing: 0) {
+                ForEach(Array(items.enumerated()), id: \.element.id) { (i: Int, a: FriendActivityItem) in
+                    if i > 0 { MBHairline() }
+                    NavigationLink { PlayerProfileView(playerID: a.playerID, knownName: a.playerName) } label: {
+                        HStack(spacing: MB.Space.m) {
+                            MBIconView(.person, size: 18, color: MBAccent.news.color)
+                                .frame(width: 36, height: 36)
+                                .mbWell(radius: 18)
+                            VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                                Text(a.sentence).mbText(.name, color: MB.ink).fixedSize(horizontal: false, vertical: true)
+                                Text("Friends").mbText(.caption, color: MB.inkSoft)
+                            }
+                            Spacer(minLength: MB.Space.s)
+                            MBIconView(.chevron, size: 14, color: MB.inkFaint)
+                        }
+                        .padding(.vertical, MB.Space.m)
+                        .padding(.horizontal, MB.Space.m)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .contentShape(Rectangle())
+                        .accessibilityElement(children: .combine)
+                    }
+                    .buttonStyle(MBRowButtonStyle())
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .mbCard(lift: .flat)
-                .contentShape(Rectangle())
-                .accessibilityElement(children: .combine)
             }
-            .buttonStyle(MBPressStyle())
-            .transition(.opacity.combined(with: .offset(y: 24)))
+            .mbCard(lift: .flat)
         }
     }
 

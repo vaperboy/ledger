@@ -462,6 +462,9 @@ struct BoxStage: View {
             }
             .frame(width: width, height: side * 1.3)
             .allowsHitTesting(false)
+            BoxOpenFilmLayer(kind: model.kind, opening: model.openings, playing: model.moving, calm: calm)
+                .frame(width: width, height: side * 1.3)
+                .allowsHitTesting(false)
             if model.multi, model.fanOn {
                 BoxFan(entries: model.entries, flipped: model.flipped, bestLifted: model.bestLifted, pick: $model.pick)
                     .frame(width: width, height: 220)

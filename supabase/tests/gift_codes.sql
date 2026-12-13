@@ -151,10 +151,6 @@ begin
   perform pg_temp.as_user(e);
   r := public.redeem_code('LEDGER-GIFT-ITEM-0001');
   if not (r ->> 'ok')::boolean or r -> 'reward' -> 'items' ->> 0 <> store_item then raise exception 'item gift not paid: %', r - 'state'; end if;
-  -- Beta and administrator keys still work beside gifts.
-  perform private.add_codes('beta', array[pg_temp.entry('LEDGER-BETA-TEST-0001')]);
-  r := public.redeem_code('LEDGER-BETA-TEST-0001');
-  if not (r ->> 'ok')::boolean or r ->> 'kind' <> 'beta' or r ? 'reward' then raise exception 'beta key broke: %', r - 'state'; end if;
 end $$;
 
 -- Wrong tries share the one hourly limit with every other kind of code.

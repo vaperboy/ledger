@@ -25,6 +25,7 @@ struct InboxView: View {
     @State private var opened: InboxRowSummary?
     @State private var scrollTarget: Int?
     @State private var showOptions = false
+    @State private var groupKey: String?
     @AppStorage("inboxPinned") private var pinnedText = ""
 
     static let page = 40
@@ -73,6 +74,18 @@ struct InboxView: View {
         }
     }
 
+    private func answer(_ r: InboxRowSummary, _ a: InboxAnswer) {
+        guard let e = store.engine, let message = e.state.inbox.first(where: { $0.id == r.id }) else { return }
+        if r.isDue { ask(r, a.index); return }
+        if a.role == .postpone { store.laterDecision(message); return }
+        DecisionAnswering.choose(store, e, message, a.index, ask: { (action: PendingAction) in pending = action }, done: {})
+    }
+
+    private var groupRows: [InboxRowSummary] {
+        guard let key = groupKey, let s = summary else { return [] }
+        return allRows(s).filter { $0.isOpen && $0.groupKey == key }
+    }
+
     private func togglePin(_ id: Int) {
         var set: Set<Int> = pinned
         if set.contains(id) { set.remove(id) } else { set.insert(id) }
@@ -114,7 +127,8 @@ struct InboxView: View {
         .onChange(of: query) { _, _ in limit = Self.page }
         .onChange(of: tab) { _, _ in limit = Self.page }
         .onChange(of: store.depth(.phone)) { _, _ in detailID = nil }
-        .mbSheet(isPresented: Binding(get: { detailID != nil }, set: { if !$0 { detailID = nil } }), title: "Message", detent: detailDetent) { detailSheet }
+        .mbSheet(isPresented: Binding(get: { detailID != nil || groupKey != nil }, set: { if !$0 { detailID = nil; groupKey = nil } }),
+                 title: detailID == nil ? (groupRows.first?.groupLabel ?? "Messages") : "Message", detent: detailDetent) { sheetContent }
         .mbSheet(isPresented: $showOptions, title: "Inbox", detent: .fit) { optionsSheet(s) }
         .mbConfirm($pending)
         .mbScreen(title: PhoneApp.inbox.title, accent: PhoneApp.inbox.mbAccent, pinned: {
@@ -131,9 +145,9 @@ struct InboxView: View {
         if let f = companyFilter { filterLine(s, f) }
         if s.isEmpty { empty }
         ForEach(Array(s.payroll.enumerated()), id: \.offset) { (p: (offset: Int, element: String)) in payrollCard(p.element) }
-        if !s.pinned.isEmpty { group(id: "pinned", title: "Pinned", rows: s.pinned, last: nil) }
+        if !s.pinned.isEmpty { group(title: "Pinned", rows: s.pinned) }
         ForEach(s.sections) { (sec: InboxRowSection) in
-            group(id: sec.id, title: sec.title, rows: sec.rows, last: sec.id == s.sections.last?.id ? sec.rows.last?.id : nil)
+            group(title: sec.title, rows: sec.rows)
         }
         if s.hidden > 0 { Color.clear.frame(height: 1).onAppear { limit += Self.page } }
     }
@@ -144,17 +158,22 @@ struct InboxView: View {
                     style: .tabs, label: "Inbox filter", identifier: { (f: InboxFilter) -> String in "inbox-filter-" + f.rawValue })
     }
 
-    private func group(id: String, title: String, rows: [InboxRowSummary], last: Int?) -> some View {
-        VStack(alignment: .leading, spacing: MB.Space.s) {
+    private func group(title: String, rows: [InboxRowSummary]) -> some View {
+        let entries: [InboxEntry] = InboxEntry.build(rows)
+        return VStack(alignment: .leading, spacing: MB.Space.s) {
             if !title.isEmpty {
                 Text(title).mbText(.caption, color: MB.inkFaint).padding(.top, MB.Space.s)
             }
             VStack(spacing: 0) {
-                ForEach(Array(rows.enumerated()), id: \.element.id) { (i: Int, r: InboxRowSummary) in
+                ForEach(Array(entries.enumerated()), id: \.element.id) { (i: Int, entry: InboxEntry) in
                     if i > 0 { MBHairline() }
-                    InboxMailRow(row: r, onOpen: { show(r) },
-                                 onAnswer: r.dueOptions.isEmpty ? nil : { (index: Int) in ask(r, index) })
-                        .id(r.id)
+                    switch entry {
+                    case .row(let r):
+                        InboxMailRow(row: r, onOpen: { show(r) }, onAnswer: { (a: InboxAnswer) in answer(r, a) })
+                            .id(r.id)
+                    case .group(let g):
+                        InboxGroupRow(group: g, onOpen: { groupKey = g.key })
+                    }
                 }
             }
             .mbCard(lift: .flat)
@@ -205,8 +224,32 @@ struct InboxView: View {
     }
 
     private var detailDetent: MBSheetDetent {
-        guard let id = detailID, let r = row(id) else { return .fit }
+        guard let id = detailID, let r = row(id) else { return groupKey == nil ? .fit : .full }
         return r.hasDocument ? .full : .fit
+    }
+
+    @ViewBuilder private var sheetContent: some View {
+        if detailID != nil {
+            VStack(alignment: .leading, spacing: MB.Space.m) {
+                if groupKey != nil {
+                    Button("Back") { detailID = nil }.buttonStyle(MBQuietButtonStyle())
+                }
+                detailSheet
+            }
+        } else {
+            groupSheet
+        }
+    }
+
+    private var groupSheet: some View {
+        VStack(spacing: 0) {
+            ForEach(Array(groupRows.enumerated()), id: \.element.id) { (i: Int, r: InboxRowSummary) in
+                if i > 0 { MBHairline() }
+                InboxMailRow(row: r, onOpen: { show(r) }, onAnswer: { (a: InboxAnswer) in answer(r, a) })
+            }
+        }
+        .mbCard(lift: .flat)
+        .onChange(of: groupRows.isEmpty) { _, empty in if empty && detailID == nil { groupKey = nil } }
     }
 
     @ViewBuilder private var detailSheet: some View {
@@ -214,7 +257,7 @@ struct InboxView: View {
             InboxDocumentView(doc: d, close: { detailID = nil })
                 .onAppear { store.markRead(m.id) }
         } else if let id = detailID, let r = row(id) {
-            if r.isDecision && r.dueOptions.isEmpty {
+            if r.isDecision && !r.isDue {
                 DecisionSheet(id: r.id, close: { detailID = nil })
             } else {
                 MessageDetail(row: r, onPin: { togglePin(r.id) })

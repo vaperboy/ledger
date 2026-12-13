@@ -36,7 +36,8 @@
    "reward": "gold.coll.spring",
    "theme": "spring",
    "look": {"top": "E8A9BC", "bottom": "5E7F52", "ink": "FFF3DC", "motif": "dots"}
-  }
+  },
+  {"id": "spring.lux", "name": "Spring Luxury", "blurb": "The rarest pieces of the spring fair.", "reward": "gold.coll.springlux", "theme": "spring", "look": {"top": "D9B36A", "bottom": "5E7F52", "ink": "FFF3DC", "motif": "rings"}}
  ],
  "artifacts": [
   {"id": "abacus", "name": "Boxwood abacus", "collection": "counting", "rarity": "common", "note": "Worn smooth by a hundred years of sums.", "symbol": "circle.grid.3x3.fill"},
@@ -55,9 +56,37 @@
   {"id": "map", "name": "Old town map", "collection": "archive", "rarity": "rare", "note": "Shows streets that no longer exist.", "symbol": "globe.europe.africa.fill"},
   {"id": "scroll", "name": "Charter scroll", "collection": "archive", "rarity": "epic", "note": "Grants the right to hold a fair.", "symbol": "scroll.fill"},
   {"id": "charter", "name": "Royal charter", "collection": "archive", "rarity": "legendary", "note": "The founding paper of the town.", "symbol": "doc.richtext.fill"},
-  {"id": "spring.egg", "name": "Painted egg", "collection": "spring", "rarity": "common", "note": "Pastel stripes, dried on the fair-day windowsill.", "symbol": "oval.fill"},
-  {"id": "spring.blossom", "name": "Blossom scroll", "collection": "spring", "rarity": "rare", "note": "Wishes for a good season, tied with green thread.", "symbol": "camera.macro"},
-  {"id": "spring.hare", "name": "Gilded hare", "collection": "spring", "rarity": "epic", "note": "A running hare cast in thin gold leaf.", "symbol": "hare.fill"},
-  {"id": "spring.jewel", "name": "Jewelled egg", "collection": "spring", "rarity": "legendary", "note": "Enamel, pearl and a hinge no one has opened.", "symbol": "sparkles"}
+  {"id": "s2.egg", "name": "Painted egg", "collection": "spring", "rarity": "common", "note": "Pastel stripes, dried on the fair-day windowsill.", "symbol": "oval.fill"},
+  {"id": "s2.blossom", "name": "Blossom scroll", "collection": "spring", "rarity": "rare", "note": "Wishes for a good season, tied with green thread.", "symbol": "camera.macro"},
+  {"id": "s2.hare", "name": "Gilded hare", "collection": "spring", "rarity": "epic", "note": "A running hare cast in thin gold leaf.", "symbol": "hare.fill"},
+  {"id": "s2.faberge", "name": "Jewelled egg", "collection": "spring", "rarity": "legendary", "note": "Enamel, pearl and a hinge no one has opened.", "symbol": "sparkles"},
+  {"id": "s2.basket", "name": "Fair basket", "collection": "spring", "rarity": "common", "note": "Woven willow, packed for the spring fair.", "symbol": "basket.fill"},
+  {"id": "s2.nest", "name": "Songbird nest", "collection": "spring", "rarity": "common", "note": "Twigs, moss and one blue speckled egg.", "symbol": "bird.fill"},
+  {"id": "s2.beehive", "name": "Straw beehive", "collection": "spring", "rarity": "common", "note": "A skep that hummed all through April.", "symbol": "hexagon.fill"},
+  {"id": "s2.teapot", "name": "Fair-day teapot", "collection": "spring", "rarity": "common", "note": "Chipped spout, cherished all the same.", "symbol": "cup.and.saucer.fill"},
+  {"id": "s2.tulips", "name": "Tulip bundle", "collection": "spring", "rarity": "common", "note": "Tied with string, sold before noon.", "symbol": "leaf.fill"},
+  {"id": "s2.picnic", "name": "Picnic hamper", "collection": "spring", "rarity": "rare", "note": "Checked cloth, a boiled egg and a very good view.", "symbol": "takeoutbag.and.cup.and.straw.fill"},
+  {"id": "s2.wateringcan", "name": "Copper watering can", "collection": "spring", "rarity": "rare", "note": "Green with age, never once left dry.", "symbol": "drop.fill"},
+  {"id": "s2.vase", "name": "Blossom vase", "collection": "spring", "rarity": "rare", "note": "Glazed in pale pink with a hairline crack.", "symbol": "trophy.fill"},
+  {"id": "s2.market", "name": "Market stall model", "collection": "spring", "rarity": "rare", "note": "A tiny striped stall, every crate in place.", "symbol": "storefront.fill"},
+  {"id": "s2.bunny", "name": "Sugar bunny", "collection": "spring", "rarity": "epic", "note": "Spun sugar, ears still unbroken.", "symbol": "hare.fill"},
+  {"id": "s2.rainbow", "name": "Rainbow glass", "collection": "spring", "rarity": "epic", "note": "Catches the April light on the shelf.", "symbol": "rainbow"},
+  {"id": "s2.crown", "name": "Blossom crown", "collection": "spring", "rarity": "epic", "note": "Worn once by the queen of the spring fair.", "symbol": "crown.fill"},
+  {"id": "s2.lux.bicycle", "name": "Gilded bicycle", "collection": "spring.lux", "rarity": "epic", "note": "A fair-day racer with brass spokes.", "symbol": "bicycle"},
+  {"id": "s2.lux.scooter", "name": "Lacquered scooter", "collection": "spring.lux", "rarity": "epic", "note": "Cream paint and a cherry-red seat.", "symbol": "scooter"},
+  {"id": "s2.lux.rowboat", "name": "Mahogany rowboat", "collection": "spring.lux", "rarity": "epic", "note": "Varnished for lazy Sundays on the pond.", "symbol": "ferry.fill"},
+  {"id": "s2.lux.fountain", "name": "Marble fountain", "collection": "spring.lux", "rarity": "epic", "note": "Three tiers and a very quiet splash.", "symbol": "drop.circle.fill"},
+  {"id": "s2.lux.sundial", "name": "Brass sundial", "collection": "spring.lux", "rarity": "epic", "note": "Tells only the sunny hours.", "symbol": "sun.max.fill"},
+  {"id": "s2.lux.brooch", "name": "Sapphire brooch", "collection": "spring.lux", "rarity": "epic", "note": "A flower in platinum and sapphire.", "symbol": "sparkle"},
+  {"id": "s2.lux.chalice", "name": "Gold chalice", "collection": "spring.lux", "rarity": "epic", "note": "Poured for the first toast of spring.", "symbol": "wineglass.fill"},
+  {"id": "s2.lux.sailboat", "name": "Regatta sailboat", "collection": "spring.lux", "rarity": "legendary", "note": "White sails, a gold-leaf hull.", "symbol": "sailboat.fill"},
+  {"id": "s2.lux.yacht", "name": "Riviera yacht", "collection": "spring.lux", "rarity": "legendary", "note": "Forty metres of spring-fair ambition.", "symbol": "ferry.fill"},
+  {"id": "s2.lux.coupe", "name": "Cream coupe", "collection": "spring.lux", "rarity": "legendary", "note": "Hand-built, driven only to the fair.", "symbol": "car.side.fill"},
+  {"id": "s2.lux.convertible", "name": "Rose convertible", "collection": "spring.lux", "rarity": "legendary", "note": "Top down from the first warm day.", "symbol": "car.fill"},
+  {"id": "s2.lux.roadster", "name": "Emerald roadster", "collection": "spring.lux", "rarity": "legendary", "note": "Long bonnet, longer waiting list.", "symbol": "car.fill"},
+  {"id": "s2.lux.tiara", "name": "Pearl tiara", "collection": "spring.lux", "rarity": "legendary", "note": "A hundred seed pearls on silver wire.", "symbol": "crown.fill"},
+  {"id": "s2.lux.blackpearl", "name": "Black pearl", "collection": "spring.lux", "rarity": "legendary", "note": "Rare enough to have its own guard.", "symbol": "circle.fill"},
+  {"id": "s2.lux.jaderabbit", "name": "Jade rabbit", "collection": "spring.lux", "rarity": "legendary", "note": "Carved from a single piece of green jade.", "symbol": "hare.fill"},
+  {"id": "s2.lux.peacock", "name": "Enamel peacock", "collection": "spring.lux", "rarity": "legendary", "note": "Every feather set by hand.", "symbol": "bird.fill"}
  ]
 }

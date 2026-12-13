@@ -149,6 +149,7 @@ struct HireWorkersView: View {
             if !shown.isEmpty { applicants(shown, cur) }
             roleBlock(s)
             methodBlock()
+            Color.clear.frame(height: MB.Space.stageFoot)
         }
         .safeAreaInset(edge: .bottom, spacing: 0) { actionBar(s, cur, pick) }
         .mbScreen(title: "Hire", subtitle: s.companyName)
@@ -286,6 +287,11 @@ struct HireWorkersView: View {
             .accessibilityIdentifier(method == .ad ? "hire-post-ad" : "hire-engage-agency")
         }
         .padding(.horizontal, MB.Space.page).padding(.vertical, MB.Space.m)
+        .frame(maxWidth: .infinity)
+        .background(alignment: .bottom) {
+            MB.ground.ignoresSafeArea(edges: .bottom)
+        }
+        .overlay(alignment: .top) { MBHairline() }
     }
 
     private func askAd(_ chosen: (id: String, name: String), _ fee: Double, _ cur: Currency, _ who: String) {
