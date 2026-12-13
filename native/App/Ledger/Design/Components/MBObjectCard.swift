@@ -63,7 +63,7 @@ struct MBObjectCard: View, Equatable {
                 if let gauge {
                     HStack(spacing: MB.Space.s) {
                         MBRingGauge(value: shown, label: gauge.label, tone: gauge.tone, size: .s28)
-                        Text("\(gauge.label) \(percent)%").mbText(.caption, color: MB.inkSoft).lineLimit(1).minimumScaleFactor(0.8)
+                        Text("\(gauge.label) \(percent)%").mbText(.caption, color: MB.inkSoft).lineLimit(2)
                     }
                 }
             }
