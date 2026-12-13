@@ -1,3 +1,4 @@
+#if DEBUG
 import SwiftUI
 import UIKit
 import Observation
@@ -240,7 +241,6 @@ private struct GalleryStatesSample: View {
         VStack(spacing: MB.Space.l) {
             MBEmptyState.nothingYet(title: "Nothing here yet.", actionTitle: "Add one", action: {})
             MBSkeletonCard(kind: .half)
-            MBLockedCard(title: "Startups", requirement: "Unlocks at level 12", progress: 0.75, progressText: "Level 9 of 12")
         }
     }
 }
@@ -840,3 +840,4 @@ private struct GalleryPresenceSample: View {
         }
     }
 }
+#endif

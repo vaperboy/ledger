@@ -15,6 +15,7 @@ struct CompanyHeaderSummary: Equatable, Sendable {
     var status: MBStatusPill.State
     var statusText: String
     var lightsOff: Bool
+    var mark: EmblemSpec? = nil
 }
 
 struct CompanyPageSummary: ScreenSummary {
@@ -63,7 +64,8 @@ struct CompanyPageSummary: ScreenSummary {
             crest: TradeArt.crest(logoID: e.companyLogoID(companyID: companyID), tradeID: co.type),
             status: status,
             statusText: statusText,
-            lightsOff: gauge.map { $0.status == .closed || $0.status == .sold || $0.status == .bust } ?? false)
+            lightsOff: gauge.map { $0.status == .closed || $0.status == .sold || $0.status == .bust } ?? false,
+            mark: e.businessMark(co))
         return CompanyPageSummary(
             header: header,
             tabs: CompanyDetailView.tabs(co, e),

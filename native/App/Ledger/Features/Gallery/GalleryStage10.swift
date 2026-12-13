@@ -1,3 +1,4 @@
+#if DEBUG
 import SwiftUI
 
 extension GalleryCatalog {
@@ -9,3 +10,4 @@ extension GalleryCatalog {
         ])
     }
 }
+#endif

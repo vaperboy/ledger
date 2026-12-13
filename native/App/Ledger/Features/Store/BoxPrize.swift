@@ -90,8 +90,8 @@ struct BoxPrizeBar: View {
         switch use {
         case .wear(let r): return r.fitsPlayerCard || !companies.isEmpty ? ("Kept in your wardrobe.", .wardrobe) : ("Kept. Start a company to use it.", .wardrobe)
         case .character: return ("Kept in your wardrobe.", .wardrobe)
-        case .profileCard: return ("Kept in your cabinet.", .cabinet)
-        case .companyCard: return companies.isEmpty ? ("Kept. Start a company to use it.", .cabinet) : ("Kept in your cabinet.", .cabinet)
+        case .profileCard: return ("Kept in your wardrobe.", .wardrobe)
+        case .companyCard: return companies.isEmpty ? ("Kept. Start a company to use it.", .wardrobe) : ("Kept in your wardrobe.", .wardrobe)
         case .kept(let text, let place): return (text, place)
         case .later(let text): return (text, nil)
         }

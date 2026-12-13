@@ -73,20 +73,6 @@ public struct MarketRivalRow: Identifiable, Equatable, Sendable {
     public var watched: Bool
 }
 
-public struct MarketGroupRow: Identifiable, Equatable, Sendable {
-    public var id: String
-    public var name: String, owner: String
-    public var strategyName: String
-    public var branches: Int
-    public var revenue: Double, profit: Double
-    public var valuation: Double
-    public var yourStake: Double
-    public var countries: [String]
-    public var trades: [String]
-    public var inTrouble: Bool
-    public var rivalIDs: [Int]
-}
-
 public extension GameEngine {
 
     func marketPositions() -> [CompanyMarketPosition] {

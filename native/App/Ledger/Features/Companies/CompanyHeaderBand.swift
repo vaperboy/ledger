@@ -9,7 +9,7 @@ struct CompanyHeaderBand: View, Equatable {
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous)
         HStack(alignment: .center, spacing: MB.Space.m) {
-            MBCrestWell(art: header.crest, size: .s44, label: header.name)
+            MBBusinessCrest(art: header.crest, mark: header.mark, size: .s44, label: header.name)
                 .opacity(header.lightsOff ? 0.7 : 1)
             VStack(alignment: .leading, spacing: MB.Space.xxs) {
                 HStack(spacing: MB.Space.xxs) {

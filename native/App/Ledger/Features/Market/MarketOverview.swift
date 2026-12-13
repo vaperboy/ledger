@@ -203,7 +203,7 @@ struct MarketOverviewPage: View {
 
     private func follow(_ t: MarketUI.Signal.Target) {
         switch t {
-        case .rival(let c, _): store.openCompany(c, section: .market)
+        case .rival: break
         case .company(let id): open(.company(id))
         case .asset(let id): ticket = .buyAsset(assetID: id)
         case .country(let code): open(.country(code))

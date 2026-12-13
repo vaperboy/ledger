@@ -28,7 +28,7 @@ final class UniformTests: XCTestCase {
         XCTAssertEqual(wear("gym", "trainer"), "sport")
         XCTAssertEqual(wear("resrent", "caretaker"), "suit", "family fallback")
         XCTAssertEqual(wear("restaurant", "acct"), "", "office roles keep their own clothes")
-        XCTAssertEqual(wear("startup"), "", "a trade without a uniform keeps its own clothes")
+        XCTAssertEqual(wear("webdev"), "", "a trade without a uniform keeps its own clothes")
         XCTAssertEqual(Uniforms.id(trade: nil, role: "cook"), "")
     }
 

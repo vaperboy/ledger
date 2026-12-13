@@ -79,7 +79,7 @@ extension ScreenShotsTests {
     func testS9_RewardsAndStore() {
         letter = "S"
         screen("S9-store-top") { fromHome(); openTestRoute("store"); return ok(has("tab-Store", wait: 4), "the Store tab did not show") }
-        screen("S9-cabinet") { openTestRoute("cabinet"); return nil }
+        screen("S9-shelf") { openTestRoute("shelf"); return nil }
         screen("S9-wardrobe") { openTestRoute("customise"); return nil }
         screen("S9-season") { openTestRoute("seasonPass"); return nil }
         screen("S9-claim") { openTestRoute("gallery:s9"); return ok(tapID("gallery-s9-claim", wait: 4), "no claim entry") }

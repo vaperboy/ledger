@@ -15,7 +15,7 @@ struct CompanyCostsCard: View {
         let lines: [ExpenseLine] = stats?.expenses ?? []
         VStack(alignment: .leading, spacing: MB.Space.m) {
             MBSegmented(selection: $period, items: CompanyStatsPeriod.allCases, title: { (p: CompanyStatsPeriod) -> String in p.rawValue }, style: .range, label: "Costs period")
-            MBMoney(amount: stats?.operatingExpenses ?? 0, currency: currency, role: .bigFigure, kind: .cost)
+            MBMoney(amount: stats?.operatingExpenses ?? 0, currency: currency, role: .bigFigure, kind: .cost, countsUp: true)
             if lines.isEmpty {
                 Text("No costs booked in this period yet").mbText(.caption, color: MB.inkSoft)
             } else {

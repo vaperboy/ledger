@@ -38,15 +38,6 @@ extension GameState {
         clearEquipmentLines(of: businessID)
     }
 
-    public mutating func moveEquipmentAndVehicles(from sourceID: Int, to targetID: Int) {
-        for r in holdings.used(by: sourceID) where r.ref.kind == .equipment || r.ref.kind == .vehicle { try? holdings.assign(r.ref, toBusiness: targetID) }
-        moveEquipmentLines(from: sourceID, to: targetID)
-    }
-
-    public mutating func idleEquipmentAndVehicles(of businessID: Int) {
-        for r in holdings.used(by: businessID) where r.ref.kind == .equipment || r.ref.kind == .vehicle { try? holdings.unassign(r.ref) }
-    }
-
     public mutating func clearEquipmentLines(of businessID: Int) {
         guard let i = companyIndex(businessID) else { return }
         for key in [LineKey.meta, LineKey.leased, LineKey.leaseMonthly] { companies[i].raw[key] = nil }

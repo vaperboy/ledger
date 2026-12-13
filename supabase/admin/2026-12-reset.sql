@@ -44,7 +44,7 @@ with links as (
 ),
 explicit(tbl, col) as (values
   ('chat_messages', 'sender_id'), ('reports', 'reporter_id'), ('reports', 'target_id'), ('auction_bids', 'bidder_id'),
-  ('exchange_trades', 'buyer_id'), ('exchange_trades', 'seller_id'), ('startup_offers', 'buyer_id'), ('market_listings', 'buyer_id'),
+  ('exchange_trades', 'buyer_id'), ('exchange_trades', 'seller_id'), ('market_listings', 'buyer_id'),
   ('link_reward_claims', 'user_id'), ('association_clubs', 'owner_id')
 )
 select * from (
@@ -107,7 +107,6 @@ delete from public.chat_messages where sender_id in (select id from reset_doomed
 delete from public.reports where reporter_id in (select id from reset_doomed) or target_id in (select id from reset_doomed);
 delete from public.auction_bids where bidder_id in (select id from reset_doomed);
 delete from public.exchange_trades where buyer_id in (select id from reset_doomed) or seller_id in (select id from reset_doomed);
-delete from public.startup_offers where buyer_id in (select id from reset_doomed);
 delete from public.market_listings where buyer_id in (select id from reset_doomed);
 delete from public.link_reward_claims where user_id in (select id from reset_doomed);
 delete from public.association_clubs where owner_id in (select id from reset_doomed);

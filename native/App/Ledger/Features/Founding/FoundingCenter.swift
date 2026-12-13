@@ -28,10 +28,6 @@ import SwiftUI
         moment?.companyID = companyID
     }
 
-    func choreographyDone() {
-        phase = .ready
-    }
-
     func leave(store: GameStore) {
         phase = .travelling
         arriving = moment?.companyID

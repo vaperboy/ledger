@@ -98,7 +98,7 @@ struct GameShell: View {
         .onAppear { Perf.launchEnded() }
         .modifier(CoachTourHost())
         .task { await TestHookRunner.runLaunchHooks(store: store, ent: ent) }
-        .task(id: store.engine?.state.week ?? 0) { await online.shareProgress(from: store.engine) }
+        .task(id: store.engine?.state.week ?? 0) { await online.shareProgress(from: store.engine, trigger: .weekPlayed) }
     }
 }
 
@@ -218,7 +218,6 @@ struct TabContent: View {
         case .build: BuildTabView(tab: .build)
         case .custom: CustomTabView()
         case .group: GroupView()
-        case .projects: StartupsView()
         case .phone: PhoneHome()
         }
     }
