@@ -49,4 +49,15 @@ final class StoreOffersTests: XCTestCase {
         XCTAssertEqual(before - after.wallet.available, expected.price)
         XCTAssertLessThan(expected.price, set.price)
     }
+
+    func testServerWithoutDealsDecodesAndOffersNothing() throws {
+        let json: String = """
+        {"account":"a","serverTime":1,"season":1,"debt":0,"cosmetics":[],"premium":false,"passBonusTiers":0,"passClaims":[],"levelGoldPaid":0,"streak":{"count":0,"best":0,"openedToday":false},"freeMoneyLeft":0,"moneyWeek":{"used":0,"cap":0},"unpaidMoney":[],"imported":false,"importsGold":false}
+        """
+        let info: ServerStoreInfo = try JSONDecoder().decode(ServerStoreInfo.self, from: Data(json.utf8))
+        XCTAssertNil(info.deals)
+        XCTAssertNil(info.limited)
+        XCTAssertNil(info.itemSets)
+        XCTAssertNil(info.starter)
+    }
 }
