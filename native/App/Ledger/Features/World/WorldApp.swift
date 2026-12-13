@@ -310,7 +310,7 @@ struct WorldOverview: View {
                 }
                 .frame(width: 36, height: 36)
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                    Text("Off the books").mbText(.cardTitle).mbTravelSource(id: "name-" + WorldRoom.shadow.zoomID, text: "Off the books")
+                    Text("Off the books").mbText(.cardTitle)
                     Text("Crimes, and what they cost when found out").mbText(.caption, color: MB.inkSoft)
                 }
                 Spacer(minLength: MB.Space.s)

@@ -58,7 +58,9 @@ struct ManagerSheet: View {
     @State private var page: Page = .orders
     @State private var tab: ManagerTab = .orders
 
-    enum Page: Equatable { case orders, pay, staffing, candidate(Int) }
+    @State private var talkRequest: HireRequest?
+
+    enum Page: Equatable { case orders, pay, staffing, candidate(Int), hireTalk(Int) }
 
     enum ManagerTab: String, CaseIterable, Hashable { case orders = "Orders", results = "Results" }
 
@@ -69,8 +71,13 @@ struct ManagerSheet: View {
             case .pay: payPage
             case .staffing: subpage { StaffingPlanView(companyID: companyID) }
             case .candidate(let id): candidatePage(id)
+            case .hireTalk(let id): hireTalkPage(id)
             }
         }
+        .environment(\.openHire, { (r: HireRequest) -> Void in
+            talkRequest = r
+            page = .hireTalk(r.personID)
+        })
         .animation(MBMotion.fade, value: page)
         .mbSheetTitle("Manager")
     }
@@ -155,7 +162,7 @@ struct ManagerSheet: View {
             Button { page = .orders } label: { Text("\u{2039} Manager") }
                 .buttonStyle(MBQuietButtonStyle())
                 .accessibilityLabel("Back to the manager")
-            content()
+            content().environment(\.mbHidesBack, true)
         }
         .transition(.opacity)
     }
@@ -390,6 +397,17 @@ struct ManagerSheet: View {
         let request = HireRequest(post: .manager, companyID: cid, personID: p.id, roleTitle: s.role, joinsInPlace: true, onHired: { candidates = []; page = .orders })
         return CandidateFacts(role: ManagerModel.typeTitles[p.str("mtype")] ?? s.role, presents: impression.prefix(1).uppercased() + String(impression.dropFirst()),
                               ask: p.value("ask").isNull ? market : p.num("ask"), request: request)
+    }
+
+    @ViewBuilder private func hireTalkPage(_ id: Int) -> some View {
+        if let r = talkRequest, r.personID == id {
+            subpage {
+                HireTalkHost(companyID: companyID, personID: id, onHired: { (_: Int) -> Void in candidates = []; page = .orders }, request: r)
+                    .frame(minHeight: 520)
+            }
+        } else {
+            Color.clear.frame(width: 0, height: 0).onAppear { page = .orders }
+        }
     }
 
     @ViewBuilder private func candidatePage(_ id: Int) -> some View {

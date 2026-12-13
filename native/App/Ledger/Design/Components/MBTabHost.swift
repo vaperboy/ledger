@@ -35,7 +35,7 @@ struct MBClearsTabBarModifier: ViewModifier {
     @State private var bottomEdge: CGFloat = 0
 
     static func overlap(bottomEdge: CGFloat, barTop: CGFloat?) -> CGFloat {
-        barTop.map { (top: CGFloat) -> CGFloat in max(0, bottomEdge - top) } ?? 0
+        barTop.map { (top: CGFloat) -> CGFloat in bottomEdge > top ? bottomEdge - top + 8 : 0 } ?? 0
     }
 
     func body(content: Content) -> some View {
@@ -61,7 +61,6 @@ enum MBTabOrder {
 
 struct MBTabHost<Content: View>: View {
     @Environment(GameStore.self) var store
-    @Environment(\.ledgerReduceMotion) private var reduceMotion
     @State private var visited: Set<AppTab> = []
 
     let content: (AppTab) -> Content
@@ -74,15 +73,12 @@ struct MBTabHost<Content: View>: View {
         ZStack {
             ForEach(AppTab.allCases.filter { visited.contains($0) || $0 == store.tab }) { (tab: AppTab) in
                 let active = tab == store.tab
-                let shift: CGFloat = MBTabOrder.shift(of: tab, current: store.tab)
                 content(tab)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .opacity(active ? 1 : 0)
-                    .animation(MBMotion.resolved(.tabContent), value: active)
                     .visualEffect { (view, proxy) in
-                        view.offset(x: reduceMotion ? (active ? 0 : -proxy.size.width * 2) : shift * proxy.size.width)
+                        view.offset(x: active ? 0 : -proxy.size.width * 2)
                     }
-                    .animation(reduceMotion ? nil : MBMotion.resolved(.tabContent), value: store.tab)
                     .environment(\.mbTabActive, active)
                     .mbTabLive()
                     .transformPreference(CoachAnchorKey.self) { (value: inout [CoachStop: Anchor<CGRect>]) in

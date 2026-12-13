@@ -88,7 +88,8 @@ struct MBSheet<Content: View>: View {
         .accessibilityElement(children: .contain)
         .accessibilityAddTraits(.isModal)
         .accessibilityAction(.escape) { if !locked { onClose() } }
-        .onAppear { titleFocused = true }
+        .onAppear { titleFocused = true; MBSheetWatch.shared.opened() }
+        .onDisappear { MBSheetWatch.shared.closed() }
     }
 
     private func scrimTap() {

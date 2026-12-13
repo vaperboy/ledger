@@ -235,6 +235,7 @@ struct MBPopupLayer: View {
         }
         .animation(nil, value: top)
         .onChange(of: top) { (_: String?, new: String?) in
+            MBInputGate.shared.lock()
             if let e = all.first(where: { (x: MBPopupEntry) -> Bool in x.key == new }) { Self.feel(for: e) }
         }
     }

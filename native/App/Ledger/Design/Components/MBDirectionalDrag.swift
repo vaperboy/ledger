@@ -83,3 +83,32 @@ struct MBDirectionLock: UIViewRepresentable {
         }
     }
 }
+
+struct MBNoTopBounce: UIViewRepresentable {
+    func makeUIView(context: Context) -> Probe { Probe() }
+    func updateUIView(_ uiView: Probe, context: Context) { uiView.attach() }
+
+    final class Probe: UIView {
+        private var watch: NSKeyValueObservation?
+
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            attach()
+        }
+
+        func attach() {
+            guard watch == nil else { return }
+            var node: UIView? = superview
+            while let view = node {
+                if let scroll = view as? UIScrollView {
+                    watch = scroll.observe(\.contentOffset, options: [.new]) { (s: UIScrollView, _) in
+                        let floor: CGFloat = -s.adjustedContentInset.top
+                        if s.contentOffset.y < floor { s.contentOffset.y = floor }
+                    }
+                    return
+                }
+                node = view.superview
+            }
+        }
+    }
+}

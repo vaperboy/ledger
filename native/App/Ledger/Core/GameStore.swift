@@ -143,7 +143,6 @@ final class GameStore {
     @ObservationIgnored var seenFlushScheduled = false
     @ObservationIgnored var visitBaselines: [String: UpdateMarks] = [:]
     var visitFresh: [String: Set<String>] = [:]
-    var zoomSlots: [String: String] = [:]
     var workerPopup: WorkerPopupRef?
     var rewardReveal: RewardReveal?
     @ObservationIgnored var rewardQueue: [RewardReveal] = []
@@ -708,6 +707,7 @@ final class GameStore {
     }
 
     func path(for tab: AppTab) -> [NavRoute] { stacks[tab] ?? [] }
+    func isOnTop(_ route: NavRoute) -> Bool { stacks.values.contains { (s: [NavRoute]) -> Bool in s.last == route } }
     var phonePath: [NavRoute] { path(for: .phone) }
     var customPath: [NavRoute] { path(for: .custom) }
     func depth(_ tab: AppTab) -> Int { path(for: tab).count }
@@ -718,7 +718,7 @@ final class GameStore {
         var next = new
         if new.count == old.count + 1, let last = new.last { next = Self.pushed(old, last) }
         guard next != old else { return }
-        stacks[tab] = next
+        setStack(tab, next)
     }
 
     func pushIsRepeat(_ route: NavRoute, now: Date = Date()) -> Bool {
@@ -747,6 +747,10 @@ final class GameStore {
 
     func push(_ route: NavRoute, here: Bool = false, hereWhenLocked: Bool = false, now: Date = Date()) {
         if pushIsRepeat(route, now: now) { return }
+        if MBSheetWatch.shared.open > 0 {
+            MBSheetWatch.shared.afterClose { [weak self] in self?.push(route, here: here, hereWhenLocked: hereWhenLocked) }
+            return
+        }
         lastPush = LastPush(route: route, at: now)
         let resolved: NavRoute = route.canonical
         if route == .market { appRequest = .market(companyID: 0) }
@@ -760,7 +764,7 @@ final class GameStore {
         let next: [NavRoute] = Self.pushed(old, resolved)
         if next != old {
             ScreenOpenTimer.begin(resolved.key)
-            stacks[tab] = next
+            setStack(tab, next)
         }
     }
 
@@ -771,7 +775,7 @@ final class GameStore {
         base.removeLast()
         if let i = base.lastIndex(where: { $0.key == route.key }) { base = Array(base.prefix(i)) }
         MBHaptics.play(.select)
-        stacks[t] = base + [route]
+        setStack(t, base + [route])
     }
 
     func openCompany(_ id: Int, section: CompanySection? = nil, part: String? = nil) {
@@ -797,7 +801,13 @@ final class GameStore {
     func setPhonePath(_ new: [NavRoute]) { setPath(new, for: .phone) }
     func setCustomPath(_ new: [NavRoute]) { setPath(new, for: .custom) }
 
-    private func clearStack(_ tab: AppTab) { stacks[tab] = [] }
+    private func setStack(_ tab: AppTab, _ next: [NavRoute]) {
+        guard (stacks[tab] ?? []) != next else { return }
+        MBInputGate.shared.lock()
+        stacks[tab] = next
+    }
+
+    private func clearStack(_ tab: AppTab) { setStack(tab, []) }
 
     func selectTab(_ t: AppTab, resetRoot: Bool = false) {
         if t != .group, let reason = tabLockReason(t) { MBHaptics.play(.refuse); tellTabLocked(t, reason: reason); return }
