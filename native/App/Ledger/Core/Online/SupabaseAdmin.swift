@@ -1,17 +1,6 @@
 import Foundation
 
 extension SupabaseOnlineService {
-    func redeemAdminCode(_ code: String) async throws -> AdminCodeResult {
-        struct Answer: Decodable { var ok: Bool; var reason: String }
-        let a: Answer = try decode(Answer.self, try await rpcData("redeem_code", ["p_code": code]))
-        switch a.reason {
-        case "granted": return .granted
-        case "already_admin": return .alreadyAdmin
-        case "locked": return .locked
-        default: return a.ok ? .granted : .invalid
-        }
-    }
-
     func adminSnapshot() async throws -> AdminSnapshot { try decode(AdminSnapshot.self, try await rpcData("admin_overview")) }
 
     func adminSetRule(key: String, value: Double, reason: String) async throws {
