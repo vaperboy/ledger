@@ -46,7 +46,9 @@ final class PerfHitchTests: XCTestCase {
         open("home")
         usleep(800_000)
         closePopups()
-        measure(metrics: [XCTHitchMetric(application: app), XCTOSSignpostMetric.navigationTransitionMetric], options: options()) {
+        var metrics: [XCTMetric] = [XCTOSSignpostMetric.navigationTransitionMetric, XCTOSSignpostMetric.scrollDecelerationMetric]
+        if #available(iOS 26.0, *) { metrics.append(XCTHitchMetric(application: app)) }
+        measure(metrics: metrics, options: options()) {
             open(route)
             usleep(1_200_000)
             for _ in 0..<scrolls { app.swipeUp(velocity: .fast) }
