@@ -134,6 +134,32 @@ final class PopupShotsTests: FeatureTourCase {
         }
     }
 
+    func testPopupsChanges() {
+        step("view insurance-one-list") {
+            self.clearPopups()
+            guard self.openPhoneApp("Insurance"), self.find(wait: 6, { $0.id.hasPrefix("atlas-policy-") || $0.id.hasPrefix("atlas-cancel-") }) != nil else { return .fail("no policy list: \(self.signature().text)") }
+            self.pause(1.0)
+            return self.health("insurance", title: false)
+        }
+        step("view profile-collection") {
+            self.clearPopups()
+            guard self.openPhoneApp("Luxury"), self.tapID("luxury-hero", wait: 5), let buy = self.bringIn({ $0.id == "luxury-confirm" }, wait: 4) else { return .fail("no luxury item to buy") }
+            _ = self.hold(buy, 1.8)
+            _ = self.has("moment-continue", wait: 12)
+            self.clearPopups()
+            self.toRoot()
+            guard self.openPhoneApp("Profile"), self.bringIn({ $0.id == "profile-collection" }, wait: 5, search: true) != nil else { return .fail("no Collection row on the profile: \(self.signature().text)") }
+            self.pause(1.0)
+            return self.health("profile", title: false)
+        }
+        step("view store-plans") {
+            self.clearPopups()
+            guard self.goTab("Store"), self.bringIn({ $0.id == "plan-pro" || $0.id == "plan-com.ledger.pro" }, wait: 6, search: true) != nil else { return .fail("no Pro card on the Store: \(self.signature().text)") }
+            self.pause(1.0)
+            return self.health("store plans", title: false)
+        }
+    }
+
     func testPopupsCompany() {
         popupStep("sales-item") {
             guard self.openCompany("Caf"), self.tapID("company-tab-sales") else { return false }
