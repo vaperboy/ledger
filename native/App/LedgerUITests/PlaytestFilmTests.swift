@@ -85,13 +85,17 @@ final class PlaytestFilmTests: LoopTourCase {
     func testPlaytest15Minutes() {
         playFirstMinutes()
         relaunchSeeded()
-        playAllTabs()
-        playPhoneApps()
-        playStore()
-        playHomeButtons()
-        playCompany()
-        playRapid()
+        playHomeFirst()
         playDays()
+        playCompanyOwnerPath()
+        playMoreTiles()
+        playRankingsTopThree()
+        playInboxDecision()
+        playGroup()
+        playWardrobe()
+        playStore()
+        playAllTabs()
+        playRapid()
         note("PLAYTEST DONE steps \(stepNumber)")
     }
 
@@ -132,8 +136,6 @@ final class PlaytestFilmTests: LoopTourCase {
     }
 
     private func playAllTabs() {
-        step("home scroll slow", kind: .scroll) { self.scrollDownAndUp(times: 2) }
-        step("home scroll fast flick", kind: .scroll) { self.scrollDownAndUp(times: 3, fast: true) }
         for title in ["Build", "Group", "Phone", "Store", "Home"] {
             step("tab \(title) open", kind: .navigate, settle: 1.2) { _ = self.goTab(title) }
             if title != "Home" && title != "Phone" && title != "Store" {
@@ -145,40 +147,6 @@ final class PlaytestFilmTests: LoopTourCase {
             for title in order { _ = self.goTab(title); self.pause(0.15) }
         }
         backToRoot()
-    }
-
-    private func playPhoneApps() {
-        _ = goTab("Phone")
-        pause(1)
-        let apps: XCUIElementQuery = buttons(prefix: "phone-app-")
-        let ids: [String] = identifiers(apps)
-        note("phone apps found: \(ids.joined(separator: ","))")
-        step("phone launcher scroll", kind: .scroll) { self.scrollDownAndUp(times: 2) }
-        for id in ids.prefix(14) {
-            let name: String = String(id.dropFirst("phone-app-".count))
-            step("phone app \(name) open", kind: .navigate, settle: 1.2) {
-                if !self.app.buttons["phone-home"].exists && !self.app.buttons[id].exists { _ = self.goTab("Phone") }
-                _ = self.tap(id, wait: 2)
-            }
-            step("phone app \(name) scroll", kind: .scroll) { self.scrollDownAndUp(times: 2) }
-            if name == "Rankings" { playRankings() }
-            step("phone app \(name) back", kind: .navigate) { self.goBack() }
-            clearAttention()
-            if !app.buttons[id].exists { _ = goTab("Phone"); pause(0.5) }
-        }
-        backToRoot()
-    }
-
-    private func playRankings() {
-        for scope in ["city", "country", "global"] {
-            step("rankings scope \(scope)") { _ = self.tap("board-scope-\(scope)", wait: 1.5) }
-        }
-        step("rankings row open profile", kind: .navigate, settle: 1.2) {
-            let row: XCUIElement = self.buttons(prefix: "board-row-").firstMatch
-            if row.waitForExistence(timeout: 2) { row.tap() }
-        }
-        step("rankings profile scroll", kind: .scroll) { self.scrollDownAndUp(times: 2) }
-        step("rankings profile back", kind: .navigate) { self.goBack() }
     }
 
     private func playStore() {
@@ -201,39 +169,6 @@ final class PlaytestFilmTests: LoopTourCase {
         step("store open all boxes", settle: 1) { _ = self.tap("store-open-all", wait: 4) }
         step("store open all reveal wait", settle: 0.2) { _ = self.element("box-done").waitForExistence(timeout: 30) }
         step("store open all done") { _ = self.tap("box-done", wait: 2) }
-        backToRoot()
-    }
-
-    private func playHomeButtons() {
-        _ = goTab("Home")
-        pause(0.8)
-        let openers: [(String, String)] = [("home-bell", "inbox via bell"), ("home-profile", "profile via avatar"), ("home-bank", "bank button"), ("home-market", "invest button"), ("home-goals", "goals button"), ("home-networth", "balance card records")]
-        for (id, name) in openers {
-            step("home \(name) open", kind: .navigate, settle: 1.2) {
-                if !self.element("next-day").exists { _ = self.goTab("Home") }
-                _ = self.tap(id, wait: 2)
-            }
-            step("home \(name) scroll", kind: .scroll) { self.scrollDownAndUp(times: 2) }
-            step("home \(name) back", kind: .navigate) { self.goBack() }
-            backToRoot()
-            _ = goTab("Home")
-        }
-        step("home show all businesses", kind: .navigate, settle: 1) { _ = self.tap("show-all-companies", wait: 2) }
-        step("home all businesses close") { self.goBack() }
-        backToRoot()
-    }
-
-    private func playCompany() {
-        _ = goTab("Home")
-        let company: XCUIElement = buttons(prefix: "home-company-").firstMatch
-        guard company.waitForExistence(timeout: 4) else { note("no company row on home"); return }
-        step("company open", kind: .navigate, settle: 1.2) { company.tap() }
-        step("company overview scroll", kind: .scroll) { self.scrollDownAndUp(times: 2) }
-        for section in ["Work", "Team", "Results", "Manage", "Sales", "Marketing", "Customers", "Market", "Setup", "Growth"] {
-            step("company section \(section)", kind: .navigate, settle: 1) { _ = self.tapLabel(section, wait: 1.5) }
-            step("company section \(section) scroll", kind: .scroll) { self.scrollDownAndUp(times: 2) }
-        }
-        step("company back", kind: .navigate) { self.goBack() }
         backToRoot()
     }
 
@@ -270,19 +205,152 @@ final class PlaytestFilmTests: LoopTourCase {
         backToRoot()
     }
 
+    private func playHomeFirst() {
+        step("home scroll slow", kind: .scroll) { self.scrollDownAndUp(times: 2) }
+        step("home scroll fast flick", kind: .scroll) { self.scrollDownAndUp(times: 3, fast: true) }
+        step("home pull down", kind: .scroll) {
+            let top: XCUICoordinate = self.app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25))
+            top.press(forDuration: 0.05, thenDragTo: self.app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7)))
+        }
+        step("home open profit card region") { _ = self.tap("home-profit", wait: 1.5) }
+        clearAttention()
+    }
+
     private func playDays() {
-        _ = goTab("Home")
-        for number in 1...5 {
-            step("seeded: day \(number) advance and report", settle: 1) {
+        for number in 1...4 {
+            step("day \(number) advance, report open", settle: 0.2) {
                 self.answerMoveIfAny()
-                self.advanceOneDay()
+                if !self.element("next-day").exists { _ = self.tap("tab-Home", wait: 1) }
+                _ = self.tap("next-day", wait: 3)
+                _ = self.element("day-report").waitForExistence(timeout: 12)
+            }
+            step("day \(number) report scroll", kind: .scroll) { self.scrollDownAndUp(times: 1) }
+            step("day \(number) report close", settle: 1) {
+                _ = self.tap("report-continue", wait: 2)
+                self.clearAttention()
             }
         }
-        step("home after days scroll", kind: .scroll) { self.scrollDownAndUp(times: 2) }
-        step("home decisions popup via test event") {
-            self.openTestEvent("decision")
-            self.pause(1.5)
-            self.clearAttention()
+    }
+
+    private func playCompanyOwnerPath() {
+        _ = goTab("Home")
+        let company: XCUIElement = buttons(prefix: "home-company-").firstMatch
+        guard company.waitForExistence(timeout: 4) else { note("no company row on home"); return }
+        step("company open", kind: .navigate, settle: 1.2) { company.tap() }
+        step("company scroll", kind: .scroll) { self.scrollDownAndUp(times: 2) }
+        for section in ["Sales", "Team", "Work", "Manage", "Results", "Marketing", "Customers", "Market", "Growth"] {
+            step("company \(section) open", kind: .navigate, settle: 1) { _ = self.tapLabel(section, wait: 1.5) }
+            step("company \(section) scroll", kind: .scroll) { self.scrollDownAndUp(times: 2) }
+            if section == "Team" { playHire() }
+            if section == "Manage" { playEquipment() }
         }
+        step("company Sell company sheet open", kind: .navigate, settle: 1.2) {
+            for _ in 0..<6 {
+                if self.tapLabel("Sell company", wait: 0.5) { break }
+                self.app.swipeUp()
+            }
+        }
+        step("company Sell company sheet scroll", kind: .scroll) { self.scrollDownAndUp(times: 1) }
+        step("company Sell company sheet close") { _ = self.tap("popup-close", wait: 1); self.goBack() }
+        step("company back to Home", kind: .navigate) { self.goBack() }
+        backToRoot()
+    }
+
+    private func playHire() {
+        step("team Hire open", kind: .navigate, settle: 1.2) { _ = self.tap("team-hire-workers", wait: 2) }
+        step("team Hire scroll", kind: .scroll) { self.scrollDownAndUp(times: 2) }
+        step("team Hire pick role", kind: .navigate, settle: 1) {
+            let role: XCUIElement = self.buttons(prefix: "hire-role-").firstMatch
+            if role.waitForExistence(timeout: 2) { role.tap() }
+        }
+        step("team Hire applicant open", kind: .navigate, settle: 1) {
+            let a: XCUIElement = self.buttons(prefix: "hire-applicant-").firstMatch
+            if a.waitForExistence(timeout: 2) { a.tap() }
+        }
+        step("team Hire back", kind: .navigate) { self.goBack() }
+        step("team Hire back again", kind: .navigate) { self.goBack() }
+    }
+
+    private func playEquipment() {
+        step("manage Equipment tile open", kind: .navigate, settle: 1.2) { _ = self.tapLabel("Equipment", wait: 2) }
+        step("manage Equipment scroll", kind: .scroll) { self.scrollDownAndUp(times: 2) }
+        step("manage Equipment back", kind: .navigate) { self.goBack() }
+    }
+
+    private func playMoreTiles() {
+        _ = goTab("Home")
+        step("home More button", kind: .navigate, settle: 1.2) { _ = self.tap("home-more", wait: 2) }
+        pause(0.5)
+        let ids: [String] = identifiers(buttons(prefix: "phone-app-"))
+        note("more tiles found: \(ids.joined(separator: ","))")
+        step("more menu scroll", kind: .scroll) { self.scrollDownAndUp(times: 2) }
+        for id in ids.prefix(14) {
+            let name: String = String(id.dropFirst("phone-app-".count))
+            step("more tile \(name) open", kind: .navigate, settle: 1.2) {
+                if !self.app.buttons[id].exists { _ = self.goTab("Phone") }
+                _ = self.tap(id, wait: 2)
+            }
+            step("more tile \(name) scroll", kind: .scroll) { self.scrollDownAndUp(times: 2) }
+            step("more tile \(name) back", kind: .navigate) { self.goBack() }
+            clearAttention()
+            if !app.buttons[id].exists { _ = goTab("Phone"); pause(0.5) }
+        }
+        step("more menu return to Home", kind: .navigate) { _ = self.goTab("Home") }
+        backToRoot()
+    }
+
+    private func playRankingsTopThree() {
+        _ = goTab("Phone")
+        _ = tap("phone-app-Rankings", wait: 2)
+        pause(1)
+        for rank in 1...3 {
+            step("rankings top \(rank) open profile", kind: .navigate, settle: 1.2) { _ = self.tap("board-row-\(rank)", wait: 2) }
+            step("rankings top \(rank) profile scroll", kind: .scroll) { self.scrollDownAndUp(times: 1) }
+            step("rankings top \(rank) profile back", kind: .navigate) { self.goBack() }
+        }
+        for scope in ["city", "country", "global"] {
+            step("rankings scope \(scope)") { _ = self.tap("board-scope-\(scope)", wait: 1.5) }
+        }
+        backToRoot()
+    }
+
+    private func playInboxDecision() {
+        _ = goTab("Home")
+        step("inbox open via bell", kind: .navigate, settle: 1.2) { _ = self.tap("home-bell", wait: 2) }
+        step("inbox scroll", kind: .scroll) { self.scrollDownAndUp(times: 2) }
+        step("inbox decision answer", settle: 1) {
+            let option: XCUIElement = self.app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'decision-option-'")).firstMatch
+            if option.waitForExistence(timeout: 2) { option.tap() }
+        }
+        step("inbox back", kind: .navigate) { self.goBack() }
+        backToRoot()
+    }
+
+    private func playGroup() {
+        step("group tab open", kind: .navigate, settle: 1.2) { _ = self.goTab("Group") }
+        step("group scroll", kind: .scroll) { self.scrollDownAndUp(times: 2) }
+        step("group company open", kind: .navigate, settle: 1.2) {
+            if !self.tap("group-open-company", wait: 1.5) {
+                let row: XCUIElement = self.app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'group-expand-' OR identifier BEGINSWITH 'groups-row-'")).firstMatch
+                if row.waitForExistence(timeout: 2) { row.tap() }
+            }
+        }
+        step("group company scroll", kind: .scroll) { self.scrollDownAndUp(times: 2) }
+        step("group company back", kind: .navigate) { self.goBack() }
+        backToRoot()
+    }
+
+    private func playWardrobe() {
+        _ = goTab("Home")
+        step("profile open via avatar", kind: .navigate, settle: 1.2) { _ = self.tap("home-profile", wait: 2) }
+        step("profile scroll", kind: .scroll) { self.scrollDownAndUp(times: 2) }
+        step("wardrobe open", kind: .navigate, settle: 1.2) { _ = self.tap("profile-customise", wait: 2) }
+        for part in ["You", "App", "Businesses", "Settings", "You"] {
+            step("wardrobe tab \(part)", settle: 1) { _ = self.tapLabel(part, wait: 1.5) }
+            step("wardrobe tab \(part) scroll", kind: .scroll) { self.scrollDownAndUp(times: 1) }
+        }
+        step("wardrobe back", kind: .navigate) { self.goBack() }
+        step("profile back", kind: .navigate) { self.goBack() }
+        backToRoot()
     }
 }
