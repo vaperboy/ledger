@@ -23,7 +23,7 @@ struct ManagerCandidateCard: View {
                     VStack(alignment: .leading, spacing: MB.Space.xxs) {
                         Text(person.name).mbText(.name).lineLimit(1)
                         Text(presents).mbText(.caption, color: MB.inkSoft).lineLimit(1)
-                        Text(currency.short(ask) + " a month").mbText(.caption, color: MB.ink).lineLimit(1)
+                        Text(currency.short(ask) + " a month").mbText(.caption, color: MB.ink).lineLimit(2).fixedSize(horizontal: false, vertical: true)
                     }
                     Spacer(minLength: MB.Space.xs)
                 }

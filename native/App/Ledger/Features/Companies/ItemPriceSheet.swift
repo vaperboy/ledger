@@ -11,64 +11,6 @@ func itemAmount(_ v: Double, _ cur: Currency) -> String {
     return sym + shown
 }
 
-struct ItemsList: View {
-    var engine: GameEngine
-    var company: Company
-    var summary: SalesSummary
-    var cur: Currency
-    var onOpen: (String) -> Void
-    var onAdd: () -> Void
-
-    var body: some View {
-        let noun: String = summary.service ? "service" : "product"
-        return VStack(alignment: .leading, spacing: MB.Space.s) {
-            Text(summary.service ? "Services" : "Products").mbText(.overline, color: MB.inkSoft)
-            VStack(spacing: 0) {
-                if summary.items.isEmpty {
-                    MBEmptyState.nothingYet(title: company.status == .open ? "Nothing is on sale yet. Add what you sell." : "Nothing is on sale yet.")
-                }
-                VStack(spacing: 0) {
-                    ForEach(Array(summary.items.enumerated()), id: \.element.id) { (i: Int, it: ItemRowSummary) in
-                        if i > 0 { MBHairline().padding(.leading, MBRowMetrics.separatorInset) }
-                        row(it).coachAnchor(.firstItemRow, enabled: i == 0)
-                    }
-                }
-                if company.status == .open && !summary.items.isEmpty {
-                    MBHairline()
-                    Button { MBHaptics.play(.tick); onAdd() } label: {
-                        MBRow(title: "Add a \(noun)", leading: {
-                            CompanySlot { MBIconView(.plus, size: MB.Icon.m, color: MBArea.company.accent.color) }
-                        })
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(MBRowButtonStyle())
-                    .accessibilityIdentifier("sales-add-item")
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .mbCard()
-        }
-    }
-
-    private func row(_ it: ItemRowSummary) -> some View {
-        let tint: Color = it.tone == .gain ? MB.gain : (it.tone == .loss ? MB.loss : MB.inkSoft)
-        return Button { onOpen(it.id) } label: {
-            MBRow(title: it.name, subtitle: it.subtitle, leading: {
-                ProductPicture(keys: it.artKeys, name: it.name)
-            }, trailing: {
-                VStack(alignment: .trailing, spacing: MB.Space.xxs) {
-                    MBRollingFigure(value: it.price, currency: cur, role: .rowFigure, kind: .amount, feedback: false)
-                    Text(it.note).mbText(.caption, color: tint)
-                        .animation(MBMotion.flashOut, value: it.tone)
-                }
-            })
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(MBRowButtonStyle())
-        .accessibilityIdentifier("sales-item-\(it.id)")
-    }
-}
-
 private struct PriceSheetLoad: Sendable {
     var page: ItemPageData?
     var curve: PriceCurve?

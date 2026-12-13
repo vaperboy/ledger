@@ -34,7 +34,12 @@ struct TradeListingCard: View {
     var body: some View {
         Button(action: open) {
             VStack(alignment: .leading, spacing: MB.Space.s) {
-                HStack(alignment: .firstTextBaseline) {
+                HStack(alignment: .center, spacing: MB.Space.m) {
+                    if row.kind == .goods || row.kind == .equipmentOrVehicle {
+                        BrandPhoto(source: MarketPhoto.source(listing: MarketListing(row)), size: CGSize(width: 52, height: 52), icon: .cart, iconSize: 22)
+                            .frame(width: 52, height: 52)
+                            .clipShape(RoundedRectangle(cornerRadius: MB.Radius.slot, style: .continuous))
+                    }
                     VStack(alignment: .leading, spacing: MB.Space.xxs) {
                         Text(row.title).mbText(.name).multilineTextAlignment(.leading)
                         Text(row.sellerName).mbText(.caption, color: MB.inkSoft)
