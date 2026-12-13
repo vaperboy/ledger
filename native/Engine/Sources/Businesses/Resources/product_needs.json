@@ -1,8 +1,8 @@
 {
  "note": "Product requirements. A rule matches a product when any word in w is in its name (lower case). The first product of a company is its core and needs nothing. eq = equipment ids that must be owned, roles = staff roles that must be on the team (one each). perStaff = products one team member can run on top of the core. spreadPerExtra and spreadFloor = share of capacity each running product beyond the first takes, and the lowest it goes.",
  "perStaff": 2,
- "spreadPerExtra": 0.03,
- "spreadFloor": 0.8,
+ "spreadPerExtra": 0.05,
+ "spreadFloor": 0.7,
  "headcountFamilies": [
   "svc",
   "retail",

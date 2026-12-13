@@ -8,7 +8,7 @@ Written 13 Dec for the owner. The data lives in `native/Engine/Sources/Businesse
 - Core product: needs nothing extra.
 - Every other product: needs the equipment and staff listed below. If one is missing it is blocked with a plain reason, for example "Needs the oven and prep kitchen and one cook."
 - Team size: a business can run 1 core product plus 2 more for every person on the team (so 5 people run up to 11). This applies to service, shop, venue, production, project and transport trades. Property, finance and energy trades have no limit.
-- Spreading hours: each product running beyond the first takes 3% of the team's capacity, down to 80% at the lowest.
+- Spreading hours: each product running beyond the first takes 5% of the team's capacity, down to 70% at the lowest.
 - Products with no row below (and products you name yourself) only follow the team-size rule.
 
 ## Table

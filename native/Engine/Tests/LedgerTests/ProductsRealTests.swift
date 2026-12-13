@@ -86,7 +86,7 @@ final class ProductsRealTests: XCTestCase {
         for c in e.salesItemChoices(companyID: id) where !c.isOffered { _ = e.setItemOffered(companyID: id, itemID: c.id, on: true) }
         let more = try XCTUnwrap(e.state.company(id))
         XCTAssertLessThan(ProductNeeds.spreadFactor(more, bd), 1)
-        XCTAssertGreaterThanOrEqual(ProductNeeds.spreadFactor(more, bd), 0.8)
+        XCTAssertGreaterThanOrEqual(ProductNeeds.spreadFactor(more, bd), 0.7)
     }
 
     func testEveryRuleNamesRealEquipmentAndRoles() throws {
