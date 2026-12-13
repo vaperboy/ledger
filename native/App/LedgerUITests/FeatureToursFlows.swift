@@ -508,7 +508,7 @@ extension FeatureToursTests {
             if case .fail(let m) = health("new company set-up") { problems.append(m) }
             return problems.isEmpty ? .pass() : .fail(problems.joined(separator: "; "))
         }
-        step("new company: Review, hold to found, the founding moment, Continue lands on the new company") {
+        step("new company: Review, Found, the founding moment, Continue lands on the new company") {
             guard toSetup() else { return .skip("set-up step not reachable") }
             guard tapEnabled("new-company-review", wait: 3) else { return .fail("Review on the set-up step is not tappable (blocked?)") }
             guard has("new-company-pay", wait: 4) else { return .fail("no sign step (new-company-pay): \(signature().text)") }
@@ -525,7 +525,7 @@ extension FeatureToursTests {
                 problems.append("no See details row on the review step")
             }
             if case .fail(let m) = primaryInView("new-company-pay") { problems.append(m) }
-            if let pay = hit("new-company-pay") { hold(pay, 1.6) }
+            if !tapEnabled("new-company-pay", wait: 3) { problems.append("Found is not tappable") }
             guard has("founding-continue", wait: 8) else { return .fail("no founding-continue after founding: \(signature().text)") }
             guard tapID("founding-continue", wait: 2) else { return .fail("founding-continue is not tappable") }
             if bringIn({ $0.id.hasPrefix("home-company-") || $0.id == "company-tab-dashboard" }, wait: 6, search: true) == nil { problems.append("the founding moment did not land on a company: \(signature().text)") }
