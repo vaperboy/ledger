@@ -119,4 +119,41 @@ final class ProductsRealTests: XCTestCase {
         let co = try XCTUnwrap(e.state.company(id))
         XCTAssertLessThanOrEqual(co.value(SalesItems.dayKey).array.count, SalesItems.dayWindow)
     }
+
+    func testItemSalesAddUpToTheCompanyDaysAndNeverShowZeroWhileSelling() throws {
+        for trade in ["cafe", "barber", "cons"] {
+            var (e, id) = try found(trade)
+            for c in e.salesItemChoices(companyID: id) where !c.isOffered { _ = e.setItemOffered(companyID: id, itemID: c.id, on: true) }
+            for _ in 0..<10 { _ = e.nextDay() }
+            let co = try XCTUnwrap(e.state.company(id))
+            let rows = co.value(SalesItems.dayKey).array
+            XCTAssertGreaterThan(rows.count, 3, trade)
+            var checked = 0
+            for row in rows {
+                let stamp = row["s"].int
+                let log = [co.value(CompanyKey.dayLog), co.value(CompanyKey.lastDayLog)].first { !$0["w"].isNull && $0["w"].int == stamp / 7 }
+                guard let log else { continue }
+                let actual = log["days"][String(stamp % 7)]["u"].double
+                let split = row["i"].object.values.reduce(0.0) { $0 + $1["u"].double }
+                XCTAssertEqual(split, actual.rounded(), accuracy: 0.001, "\(trade) day \(stamp)")
+                checked += 1
+            }
+            XCTAssertGreaterThan(checked, 2, trade)
+            let top = e.topSellers(companyID: id, limit: 3)
+            XCTAssertGreaterThan(top.reduce(0) { $0 + $1.recentRevenue }, 0, trade)
+        }
+    }
+
+    func testTopSellersNeverZeroWhenLastWeekSoldButNoDailyRecords() throws {
+        var (e, id) = try found("barber")
+        e.update { s, _, _ in
+            guard let i = s.companyIndex(id) else { return }
+            s.companies[i].raw[SalesItems.dayKey] = nil
+            s.companies[i].raw[SalesItems.soldKey] = nil
+            s.companies[i].set("lastW", .object(["units": .number(12), "rev": .number(5300), "cogs": .number(0), "D": .number(12), "cap": .number(20), "util": .number(0.6)]))
+        }
+        let top = e.topSellers(companyID: id, limit: 3)
+        XCTAssertEqual(top.reduce(0) { $0 + $1.recentUnits }, 12)
+        XCTAssertGreaterThan(top.reduce(0) { $0 + $1.recentRevenue }, 0)
+    }
 }
