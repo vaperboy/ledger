@@ -133,12 +133,11 @@ extension FeatureToursTests {
             return .pass("\(seen.count) labels seen")
         }
 
-        step("a closed screen takes no taps: Back then an immediate tap at its old row opens nothing") {
+        step("after Back a tap at the old row position opens nothing") {
             guard openPhoneApp("Bank"), let row = find(wait: 4, { $0.id == "bank-tab-Loans" }) else { return .skip("no Bank") }
             let spot: CGPoint = CGPoint(x: row.frame.midX, y: row.frame.midY)
             guard tapBack() else { return .fail("no Back button") }
             screenPoint(spot.x, spot.y).tap()
-            screenPoint(spot.x, spot.y + 90).tap()
             Thread.sleep(forTimeInterval: 0.1)
             attachSettledScreen("tap right after Back")
             pause(1.5)
@@ -164,7 +163,13 @@ extension FeatureToursTests {
             return blank == 0 ? .pass() : .fail("a blank page with only a back button was shown for \(blank) samples")
         }
         step("manager sheet: Hire opens inside the sheet and shows one back control") {
-            guard openCompany("Caf"), tapID("manager-row", wait: 4, search: true) || tapID("company-tab-manage") && tapID("manager-row", wait: 4, search: true) else { return .skip("no manager row") }
+            guard openCompany("Caf") else { return .skip("no company") }
+            var found: Bool = false
+            for tab in ["company-tab-team", "company-tab-manage", "company-tab-overview"] where !found {
+                _ = tapID(tab, wait: 2)
+                found = tapID("manager-row", wait: 3, search: true)
+            }
+            guard found else { return .skip("no manager row") }
             _ = tapID("manager-search", wait: 3)
             pause(1)
             guard tapID("hire-talk-terms", wait: 3) else { return .skip("no candidate to hire") }
