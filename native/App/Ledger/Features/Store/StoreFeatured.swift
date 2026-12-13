@@ -58,7 +58,7 @@ struct StoreOffersSection: View {
             }
         } actions: {
             VStack(alignment: .leading, spacing: MB.Space.s) {
-                HStack(spacing: MB.Space.s) {
+                VStack(spacing: MB.Space.s) {
                     StoreAppStoreButton(item: .seasonBundle, title: labeled(.seasonBundle, "Pass"), identifier: "plan-season-bundle", style: .onGold)
                     StoreAppStoreButton(item: .seasonLevels, title: labeled(.seasonLevels, "Pass + \(GoldStore.seasonLevels.tiers) tiers"), identifier: "plan-season-levels", style: .onGold)
                 }
