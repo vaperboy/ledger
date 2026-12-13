@@ -15,14 +15,16 @@ struct DecisionPopupCard: View {
     let item: DecisionPopupItem
 
     @Environment(GameStore.self) private var store
-    @State private var holding: DecisionOptionSummary?
+    private let board = DecisionBoard.shared
 
     var body: some View {
         VStack(spacing: MB.Space.s) {
             content
-            Button("Later") { store.postponeDecision(item) }
-                .buttonStyle(MBQuietButtonStyle())
-                .accessibilityIdentifier("popup-close")
+            if board.lingering != item.messageID {
+                Button("Later") { store.postponeDecision(item) }
+                    .buttonStyle(MBQuietButtonStyle())
+                    .accessibilityIdentifier("popup-close")
+            }
         }
         .padding(.horizontal, MB.Space.l)
         .frame(maxWidth: 480)
@@ -38,12 +40,7 @@ struct DecisionPopupCard: View {
         case .message(let id):
             if let e = store.engine, let m = e.state.inbox.first(where: { (x: Message) -> Bool in x.id == id }) {
                 let summary: DecisionCardSummary = DecisionCardSummary.make(m, in: e)
-                if let o = holding {
-                    holdCard(summary, o)
-                } else {
-                    MBDecisionCard(summary: summary, state: .asked, currencyCode: e.homeCurrency.country.currencyCode,
-                                   onOpen: {}, onAnswer: { (o: DecisionOptionSummary) in answer(o, messageID: m.id) }, onOpenInbox: openInbox, onOpenLink: { (_: NavRoute) in })
-                }
+                DecisionPanel(summary: summary, currencyCode: e.homeCurrency.country.currencyCode, onResolved: { settle(item) })
             }
         }
     }
@@ -65,34 +62,12 @@ struct DecisionPopupCard: View {
         .mbCard()
     }
 
-    private func holdCard(_ s: DecisionCardSummary, _ o: DecisionOptionSummary) -> some View {
-        VStack(alignment: .leading, spacing: MB.Space.m) {
-            Text(s.question).mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
-            VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                Text(o.title).mbText(.name, color: MB.ink)
-                if !o.effect.isEmpty { Text(o.effect).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true) }
-            }
-            MBHoldButton(title: "Hold to confirm", doneTitle: "Done", tone: .gold, identifier: "decision-hold-\(o.id)") {
-                holding = nil
-                store.perform(.answer(messageID: s.id, option: o.id))
-            }
-            Button("Back") { withAnimation(MBMotion.exit) { holding = nil } }
-                .buttonStyle(MBQuietButtonStyle())
+    private func settle(_ item: DecisionPopupItem) {
+        board.lingering = item.messageID
+        Task { @MainActor in
+            await MBMotion.sleep(1.4)
+            board.lingering = nil
+            store.postponeDecision(item)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .mbCard()
-    }
-
-    private func answer(_ o: DecisionOptionSummary, messageID: Int) {
-        if o.holds {
-            withAnimation(MBMotion.enter) { holding = o }
-            return
-        }
-        store.perform(.answer(messageID: messageID, option: o.id))
-    }
-
-    private func openInbox() {
-        store.decisionQueue = []
-        store.openApp(.inbox)
     }
 }

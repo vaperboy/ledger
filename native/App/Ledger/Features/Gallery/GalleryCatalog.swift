@@ -602,7 +602,7 @@ private struct GalleryDecisionHost: View {
         waiting: 1, isStrategic: false, look: .plain)
 
     var body: some View {
-        MBDecisionCard(summary: Self.summary, state: state, currencyCode: "GBP", onOpen: {}, onAnswer: { _ in }, onOpenInbox: {}, onOpenLink: { _ in })
+        MBDecisionCard(summary: Self.summary, state: state, currencyCode: "GBP", onAnswer: { _ in }, onOpenInbox: {}, onOpenLink: { _ in })
             .padding(MB.Space.l)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(MB.cardBottom)

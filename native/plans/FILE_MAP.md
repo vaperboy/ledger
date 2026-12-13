@@ -84,7 +84,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 - Screens and app logic:
   - `A:Core/`: DayCompute, FirstRunTutorial, GameStore+DayTurn, UnlockPrompt, UpdateBadges
   - `A:Features/BusinessResults/`: BusinessResultsSummary, BusinessResultsView
-  - `A:Features/Home/`: CoachTourHost, DayResultCard, DayResultPlayer, DecisionCards, DecisionPopup, DecisionSheet, HomeCards, HomeDebtCard, HomeDebtSummary, HomeDecisionSlot, HomeOfferCard, HomeSkeleton, HomeSummary, HomeTurn, HomeView, NextDayBar, NextDayOrb, TutorialTours, WelcomeBack
+  - `A:Features/Home/`: CoachTourHost, DayResultCard, DayResultPlayer, DecisionCards, DecisionPanel, DecisionPopup, HomeCards, HomeDebtCard, HomeDebtSummary, HomeDecisionSlot, HomeOfferCard, HomeSkeleton, HomeSummary, HomeTurn, HomeView, NextDayBar, NextDayOrb, TutorialTours, WelcomeBack
   - `A:Features/NextDay/`: DayCover, NextDayCover, NextDayFilm
   - `A:Features/Reports/`: AnnualReportBook, DayReportScreen, RecapScreen, RecapSummary, TaxViews
   - `A:Features/Root/`: CompanyRouteDestinations, CustomTabView, DecisionAnswerKit, GameOverView, GamePopups, LaunchLine, RootView

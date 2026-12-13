@@ -31,7 +31,7 @@ struct InboxMailRow: View {
             Button { MBHaptics.play(.tick); onOpen() } label: { content }
                 .buttonStyle(MBRowButtonStyle())
                 .accessibilityIdentifier("inbox-row")
-            if !row.answers.isEmpty || row.replyLabel != nil {
+            if !row.answers.isEmpty {
                 actions.padding(.leading, MBRowMetrics.separatorInset)
             }
         }
@@ -41,22 +41,13 @@ struct InboxMailRow: View {
     private var actions: some View {
         WrapRow(spacing: MB.Space.s) {
             ForEach(row.answers) { (a: InboxAnswer) in answerButton(a) }
-            if let reply = row.replyLabel {
-                Button(reply) { onOpen() }
-                    .buttonStyle(MBSecondaryButtonStyle(size: .compact))
-                    .accessibilityIdentifier("inbox-reply")
-            }
         }
     }
 
-    @ViewBuilder private func answerButton(_ a: InboxAnswer) -> some View {
-        let button = Button(a.title) { onAnswer(a) }.accessibilityIdentifier("inbox-inline-option")
-        switch a.role {
-        case .positive: button.buttonStyle(MBPrimaryButtonStyle(size: .compact))
-        case .refusal: button.buttonStyle(MBNegativeButtonStyle(size: .compact))
-        case .postpone: button.buttonStyle(MBPostponeButtonStyle(size: .compact))
-        case .neutral: button.buttonStyle(MBSecondaryButtonStyle(size: .compact))
-        }
+    private func answerButton(_ a: InboxAnswer) -> some View {
+        Button(a.title) { onAnswer(a) }
+            .buttonStyle(MBSecondaryButtonStyle(size: .compact))
+            .accessibilityIdentifier("inbox-inline-option")
     }
 
     private var content: some View {
