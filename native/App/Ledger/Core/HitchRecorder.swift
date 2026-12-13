@@ -1,8 +1,8 @@
 import UIKit
 
 @MainActor
-final class FrameMeter: NSObject {
-    static let shared = FrameMeter()
+final class HitchRecorder: NSObject {
+    static let shared = HitchRecorder()
 
     private var link: CADisplayLink?
     private var last: CFTimeInterval = 0

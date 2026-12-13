@@ -280,7 +280,7 @@ enum TestHookRunner {
         case "/calm":
             store.calmDown()
         case "/frames":
-            if query("action") == "start" { FrameMeter.shared.start() } else { FrameMeter.shared.stopAndShow() }
+            if query("action") == "start" { HitchRecorder.shared.start() } else { HitchRecorder.shared.stopAndShow() }
         default: break
         }
         return true
