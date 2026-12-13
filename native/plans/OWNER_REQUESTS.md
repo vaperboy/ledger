@@ -11,6 +11,8 @@ Rule (owner, 13 Dec 16:50): update this file on EVERY merge, decision and bug re
 - 45 = 92924d85: + Inbox and News, cut-off text fixes, Store text fixes
 - 46 = 6d7189ba: + Goals and Season pass
 - 47: failed at Apple (timeout), nothing uploaded
+- 49 = 68297138 (uploaded, checked): 48 + combined box opening (picture, build-up by price, video, rarity burst, clean counter)
+- 50 (started 19:33, check before saying): 49 + plain Found button, glass buttons and Wardrobe pickers, sheet black band fix, Inbox badge fix, leaderboard fixes, cleanup (save slots removed)
 - 48 = 62550420 (uploaded, checked): + Founding and Day report (no Cash moved), Rankings and Friends (Block and Report everywhere), Bank detail, Invest real data, rank-up card, milestone gold (local until the server update)
 
 ## Art (13 Dec 18:10)
