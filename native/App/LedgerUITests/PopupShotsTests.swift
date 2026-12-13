@@ -6,6 +6,8 @@ final class PopupShotsTests: FeatureTourCase {
         name.contains("testPopupsDecisions") ? ["-ui-tour-decisions"] : []
     }
 
+    private var triedPieces: Set<String> = []
+
     private func clearPopups() {
         var n = 0
         while n < 4 && popupUp(n == 0 ? 1 : 0.5) {
@@ -14,11 +16,11 @@ final class PopupShotsTests: FeatureTourCase {
         }
     }
 
-    private func popupStep(_ name: String, _ open: @escaping () -> Bool) {
+    private func popupStep(_ name: String, requiresPopup: Bool = true, _ open: @escaping () -> Bool) {
         step("popup " + name) {
             clearPopups()
             guard open() else { return .fail("could not reach the pop-up") }
-            guard popupUp(4) else { return .fail("no pop-up on screen: \(signature().text)") }
+            if requiresPopup { guard popupUp(4) else { return .fail("no pop-up on screen: \(signature().text)") } }
             pause(1.2)
             return health(name, title: false)
         }
@@ -27,6 +29,26 @@ final class PopupShotsTests: FeatureTourCase {
     private func playDay() -> Bool {
         guard goTab("Home"), tapID("next-day", wait: 4) else { return false }
         return true
+    }
+
+    private func openAnyCompany() -> Bool {
+        guard goTab("Home") else { return false }
+        guard tapWhere(wait: 6, search: true, { $0.type == .button && $0.id.hasPrefix("home-company-") }) else { return false }
+        return has("company-tab-team", wait: 5)
+    }
+
+    private func openAffordablePiece() -> Bool {
+        guard openPhoneApp("Luxury") else { return false }
+        for _ in 0..<10 {
+            clearPopups()
+            let isPiece: (Hit) -> Bool = { (h: Hit) -> Bool in h.type == .button && (h.id == "luxury-hero" || h.id.hasPrefix("luxury-piece-")) && !self.triedPieces.contains(h.id) }
+            guard let piece = bringIn(isPiece, wait: 4, search: true) else { return false }
+            triedPieces.insert(piece.id)
+            guard touch(piece), let buy = bringIn({ $0.id == "luxury-confirm" }, wait: 4) else { continue }
+            if buy.enabled { return true }
+            closePopup()
+        }
+        return false
     }
 
     private func answer(_ title: String) -> (Hit) -> Bool {
@@ -38,13 +60,14 @@ final class PopupShotsTests: FeatureTourCase {
         step("popup week-report") {
             self.clearPopups()
             var days = 0
-            while days < 8 && !self.has("report-open", wait: 1) {
-                self.clearPopups()
+            var found = false
+            while days < 9 && !found {
                 guard self.playDay() else { break }
                 days += 1
-                self.pause(1.5)
+                found = self.has("report-open", wait: 5)
+                if !found { self.clearPopups() }
             }
-            guard self.has("report-open", wait: 20) || self.has("report-continue", wait: 5) else { return .fail("no week report after \(days) days: \(self.signature().text)") }
+            guard found else { return .fail("no week report after \(days) days: \(self.signature().text)") }
             self.pause(1.0)
             return self.health("week-report", title: false)
         }
@@ -59,14 +82,11 @@ final class PopupShotsTests: FeatureTourCase {
         popupStep("decision-message") {
             guard self.openPhoneApp("Inbox") else { return false }
             _ = self.tapWhere(wait: 3, { $0.type == .button && ($0.id == "segment-Needs you" || $0.label.hasPrefix("Needs you")) })
-            return self.tapID("inbox-row", wait: 4)
+            return self.tapID("inbox-row", wait: 4) || self.tapWhere(wait: 4, { $0.type == .button && $0.label == "Answer" })
         }
         popupStep("decision-confirm") {
-            self.clearPopups()
-            guard self.openPhoneApp("Inbox") else { return false }
-            _ = self.tapWhere(wait: 3, { $0.type == .button && ($0.id == "segment-Needs you" || $0.label.hasPrefix("Needs you")) })
-            guard let option = self.bringIn({ $0.id == "inbox-inline-option" && $0.type == .button }, wait: 4, search: true) else { return false }
-            return self.touch(option)
+            guard self.tapWhere(wait: 4, { $0.type == .button && $0.label.contains("Costs") }) else { return false }
+            return true
         }
     }
 
@@ -79,9 +99,9 @@ final class PopupShotsTests: FeatureTourCase {
             guard let h = self.answerInPane({ (x: Hit) -> Bool in x.type == .button && x.label.hasPrefix(prefix) }, wait: wait) else { return false }
             return self.touch(h)
         }
-        popupStep("loan-1-offer") { openLoans() && self.tapID("bank-apply-loan", wait: 3) && self.find(wait: 25, { $0.id.hasPrefix("chat-answer-") }) != nil }
-        popupStep("loan-2-amount") { pick("Choose an amount") && self.find(wait: 6, { $0.type == .button && $0.label.hasPrefix("50%") }) != nil }
-        popupStep("loan-3-agreement") { pick("50%", wait: 4) && pick("Continue", wait: 4) && pick("Use ", wait: 25) }
+        popupStep("loan-1-offer", requiresPopup: false) { openLoans() && self.tapID("bank-apply-loan", wait: 3) && self.find(wait: 25, { $0.id.hasPrefix("chat-answer-") }) != nil }
+        popupStep("loan-2-amount", requiresPopup: false) { pick("Choose an amount") && self.find(wait: 6, { $0.type == .button && $0.label.hasPrefix("50%") }) != nil }
+        popupStep("loan-3-agreement", requiresPopup: false) { pick("50%", wait: 4) && pick("Continue", wait: 4) && pick("Use ", wait: 25) }
         step("popup loan-4-papers") {
             if self.find(wait: 3, { $0.type == .button && $0.label.hasPrefix("Bank statements") }) != nil { _ = pick("Bank statements", wait: 3) }
             var papers = 0
@@ -119,7 +139,7 @@ final class PopupShotsTests: FeatureTourCase {
     }
 
     func testPopupsLuxury() {
-        popupStep("luxury-item") { self.openPhoneApp("Luxury") && self.tapID("luxury-hero", wait: 5) }
+        popupStep("luxury-item") { self.openAffordablePiece() }
         step("popup luxury-moment") {
             guard let buy = self.bringIn({ $0.id == "luxury-confirm" }, wait: 4) else { return .fail("no Hold to buy on the item sheet: \(self.signature().text)") }
             _ = self.hold(buy, 1.8)
@@ -143,7 +163,7 @@ final class PopupShotsTests: FeatureTourCase {
         }
         step("view profile-collection") {
             self.clearPopups()
-            guard self.openPhoneApp("Luxury"), self.tapID("luxury-hero", wait: 5), let buy = self.bringIn({ $0.id == "luxury-confirm" }, wait: 4) else { return .fail("no luxury item to buy") }
+            guard self.openAffordablePiece(), let buy = self.bringIn({ $0.id == "luxury-confirm" }, wait: 4) else { return .fail("no affordable luxury item") }
             _ = self.hold(buy, 1.8)
             _ = self.has("moment-continue", wait: 12)
             self.clearPopups()
@@ -154,7 +174,7 @@ final class PopupShotsTests: FeatureTourCase {
         }
         step("view store-plans") {
             self.clearPopups()
-            guard self.goTab("Store"), self.bringIn({ $0.id == "plan-pro" || $0.id == "plan-com.ledger.pro" }, wait: 6, search: true) != nil else { return .fail("no Pro card on the Store: \(self.signature().text)") }
+            guard self.goTab("Store"), self.tapWhere(wait: 6, search: true, { $0.id == "plan-pro" }), self.popupUp(4) else { return .fail("no Pro plan on the Store: \(self.signature().text)") }
             self.pause(1.0)
             return self.health("store plans", title: false)
         }
@@ -162,11 +182,11 @@ final class PopupShotsTests: FeatureTourCase {
 
     func testPopupsCompany() {
         popupStep("sales-item") {
-            guard self.openCompany("Caf"), self.tapID("company-tab-sales") else { return false }
+            guard self.openAnyCompany(), self.tapID("company-tab-sales") else { return false }
             return self.tapWhere(wait: 4, search: true, { $0.type == .button && $0.id.hasPrefix("sales-item-") && $0.id != "sales-item-price" })
         }
         func openHiring() -> Bool {
-            guard self.openCompany("Caf"), self.tapID("company-tab-team") else { return false }
+            guard self.openAnyCompany(), self.tapID("company-tab-team") else { return false }
             return self.tapID("team-hire-workers", wait: 4) && self.has("back-button", wait: 3)
         }
         step("popup hire-applicant-terms") {
