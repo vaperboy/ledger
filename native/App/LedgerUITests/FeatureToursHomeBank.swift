@@ -56,4 +56,15 @@ extension FeatureToursTests {
             return health("bank grace warning")
         }
     }
+
+    func testT33_BankMovementDetail() {
+        step("bank: tapping a movement opens what, who and why") {
+            guard openPhoneApp("Bank"), has("bank-balance", wait: 4) else { return .skip("no Bank tile") }
+            guard tapID("bank-recent-0", wait: 4, search: true) else { return .skip("no movement yet: \(signature().text)") }
+            guard find(wait: 4, { $0.id == "bank-tx-fields" }) != nil else { return .fail("the movement did not open: \(signature().text)") }
+            guard onScreenText("Why"), onScreenText("Who") else { return .fail("the detail lacks who or why: \(signature().text)") }
+            pause(1)
+            return health("bank movement detail")
+        }
+    }
 }
