@@ -78,4 +78,21 @@ extension FeatureToursTests {
             return health("invest overview")
         }
     }
+
+    func testT36_RankAndMilestoneMoments() {
+        for (event, name) in [("celebration.trophy", "milestone"), ("celebration.rank", "rank-up")] {
+            step("moment: the \(name) moment shows what the player got") {
+                guard goTab("Home") else { return .fail("no Home") }
+                app.open(URL(string: "ledger://test/event?name=" + event)!)
+                let open: XCUIElement = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Open"]
+                if open.waitForExistence(timeout: 2) { open.tap() }
+                guard has("moment-continue", wait: 8) else { return .fail("no \(name) moment: \(signature().text)") }
+                pause(3)
+                guard onScreenText("gold") || onScreenText("Gold") else { return .fail("the \(name) moment does not say the gold: \(signature().text)") }
+                let result = health("\(name) moment")
+                tapID("moment-continue", wait: 3)
+                return result
+            }
+        }
+    }
 }

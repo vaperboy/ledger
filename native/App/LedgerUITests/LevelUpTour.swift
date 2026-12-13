@@ -6,24 +6,6 @@ final class LevelUpTour: LoopTourCase {
     static let minimumLevels = 5
     static let quietAfterUnlock: TimeInterval = 1.5
 
-    func testMilestoneMoment() {
-        foundFirstCompany()
-        guard reachHome() != nil else { return }
-        clearAttention()
-        openTestEvent("celebration.trophy")
-        let go: XCUIElement = app.buttons["moment-continue"]
-        XCTAssertTrue(go.waitForExistence(timeout: LoopBudget.comprehension), "no milestone moment")
-        sleep(2)
-        shot("milestone-trophy")
-        go.tap()
-        openTestEvent("celebration.rank")
-        let goRank: XCUIElement = app.buttons["moment-continue"]
-        XCTAssertTrue(goRank.waitForExistence(timeout: LoopBudget.comprehension), "no rank moment")
-        sleep(2)
-        shot("milestone-rank")
-        goRank.tap()
-    }
-
     func testOneElementPerLevel() {
         foundFirstCompany()
         guard reachHome() != nil else { return }
