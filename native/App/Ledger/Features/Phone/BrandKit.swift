@@ -12,7 +12,6 @@ struct BrandPayBar: View {
     let caption: String
     let holdTitle: String
     let blockedReason: String?
-    let askBelow: Double
     let identifier: String
     var doneTitle: String = "Paid"
     let pay: @MainActor () async -> BrandPayResult

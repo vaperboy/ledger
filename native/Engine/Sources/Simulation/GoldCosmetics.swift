@@ -64,7 +64,7 @@ public enum GoldCosmetics {
 
     public static func boxPool(_ rarity: BoxRarity, owned: Set<String>, today: Int = SeasonCatalog.today()) -> [GoldCosmetic] {
         visible(today: today).filter { (c: GoldCosmetic) -> Bool in
-            c.rarity == rarity && c.item.kind != .saveSlot && (c.source == .box || c.source == .store) && !owned.contains(c.id)
+            c.rarity == rarity && (c.source == .box || c.source == .store) && !owned.contains(c.id)
         }
     }
 

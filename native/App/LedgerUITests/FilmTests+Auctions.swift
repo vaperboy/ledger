@@ -15,7 +15,7 @@ extension FilmTests {
         let card = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'auction-'")).firstMatch
         if card.waitForExistence(timeout: 6) { card.tap() }
         let buy = app.buttons["auction-buy-now"]
-        if buy.waitForExistence(timeout: 4) { buy.press(forDuration: 1.3) }
+        if buy.waitForExistence(timeout: 4) { buy.tapConfirming(app) }
         hold(7)
     }
 }

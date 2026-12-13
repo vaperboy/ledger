@@ -751,7 +751,7 @@ struct AuctionPopup: View {
         let title: String = AuctionLook.title(a.item)
         let code: String = currency.country.currencyCode
         return BrandPayBar(total: total, currencyCode: code, caption: "Ends the auction now", holdTitle: "Buy now", blockedReason: nil,
-                           askBelow: ConfirmThreshold.limit(step: ConfirmThreshold.step, currency: currency), identifier: "auction-buy-now", doneTitle: "Paying") {
+                           identifier: "auction-buy-now", doneTitle: "Paying") {
             buying = true
             let bought: Bool = await session.buyNow(a.id)
             buying = false

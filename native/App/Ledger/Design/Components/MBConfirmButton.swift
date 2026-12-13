@@ -6,7 +6,7 @@ struct MBConfirmButton: View {
     let title: String
     let doneTitle: String
     var tone: Tone = .gold
-    var identifier = "confirm-go"
+    var identifier = "confirm-open"
     var awaits = false
     var asyncAction: (() async -> Bool)? = nil
     let action: () -> Void
@@ -16,7 +16,7 @@ struct MBConfirmButton: View {
     @State private var waiting = false
     @Environment(\.isEnabled) private var isEnabled
 
-    init(title: String, doneTitle: String, tone: Tone = .gold, identifier: String = "confirm-go", action: @escaping () -> Void) {
+    init(title: String, doneTitle: String, tone: Tone = .gold, identifier: String = "confirm-open", action: @escaping () -> Void) {
         self.title = title
         self.doneTitle = doneTitle
         self.tone = tone
@@ -24,7 +24,7 @@ struct MBConfirmButton: View {
         self.action = action
     }
 
-    init(title: String, doneTitle: String, tone: Tone = .gold, identifier: String = "confirm-go", awaits: Bool, action: @escaping () async -> Bool) {
+    init(title: String, doneTitle: String, tone: Tone = .gold, identifier: String = "confirm-open", awaits: Bool, action: @escaping () async -> Bool) {
         self.title = title
         self.doneTitle = doneTitle
         self.tone = tone

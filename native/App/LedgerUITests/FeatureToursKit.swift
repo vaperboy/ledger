@@ -724,7 +724,7 @@ class FeatureTourCase: XCTestCase {
             let hs: [Hit] = hits()
             for id in ids {
                 guard let h = hs.first(where: { $0.id == id && $0.type == .button }) else { continue }
-                if id == "confirm-go" { hold(h, 1.5) } else { tapCenter(h) }
+                tapCenter(h)
                 return true
             }
             return false

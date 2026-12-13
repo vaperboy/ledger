@@ -36,7 +36,6 @@ struct LuxuryItemSummary: ScreenSummary {
     let threshold: Double
     let cash: Double
     let cashText: String
-    let askBelow: Double
     let refusal: String?
     let week: Int
     let day: Int
@@ -56,7 +55,6 @@ struct LuxuryItemSummary: ScreenSummary {
             itemID: it.id, name: it.name, category: LuxuryFacts.categoryName(it), photo: ArtLibrary.luxurySource(itemID: it.id), specs: specs,
             price: it.price, upkeep: it.monthlyUpkeep, growth: it.growth, percent: LuxuryFacts.percent(it.growth), finance: fin, due: due,
             owned: e.luxuryPieces.contains { $0.item.id == it.id }, open: e.luxuryOpen, threshold: e.luxuryGateThreshold, cash: cash, cashText: e.homeCurrency.short(cash),
-            askBelow: ConfirmThreshold.limit(step: ConfirmThreshold.step, currency: e.homeCurrency),
             refusal: financed ? q?.refusal : nil, week: e.state.week, day: e.state.day)
     }
 }
@@ -99,7 +97,7 @@ struct LuxuryItemSheet: View {
                 BrandPayBar(total: s.due, currencyCode: e.homeCurrencyCode, caption: "Due at closing",
                             holdTitle: s.owned ? "Buy another" : "Buy",
                             blockedReason: !s.open ? "Buying opens at a net worth of " + e.homeCurrency.short(s.threshold) + "." : (s.cash < s.due ? "Your cash is \(s.cashText)." : s.refusal),
-                            askBelow: s.askBelow, identifier: "luxury-confirm", pay: { buy(s, e) })
+                            identifier: "luxury-confirm", pay: { buy(s, e) })
             }
         }
     }

@@ -18,7 +18,7 @@ extension FilmTests {
         firstStayListing().tap()
         _ = app.buttons["stay-rent"].waitForExistence(timeout: 20)
         hold(1.5)
-        app.buttons["stay-rent"].press(forDuration: 1.3)
+        app.buttons["stay-rent"].tapConfirming(app)
         hold(8)
     }
 

@@ -438,10 +438,10 @@ extension FeatureToursTests {
                   tapWhere(wait: 2, { (h: Hit) -> Bool in h.type == .button && (h.label == "Done" || h.id == "field-done") && abs(h.frame.midY - typing.frame.midY) < 40 }) else { return .fail("the amount field offers no Done to close the keyboard: \(signature().text)") }
             guard keyboardGone(3) else { return .fail("Done on the amount field left the keyboard up") }
             var problems: [String] = []
-            if case .fail(let m) = primaryInView("confirm-go") { problems.append("ticket: " + m) }
+            if case .fail(let m) = primaryInView("confirm-open") { problems.append("ticket: " + m) }
             problems.append(contentsOf: rawProblems("market ticket"))
             if find(wait: 1, { $0.id == "ticket-refusal" }) != nil { return .fail("the ticket refused 500: \(signature().text)") }
-            guard let go = find(wait: 3, { $0.id == "confirm-go" || ($0.label.hasPrefix("Buy") && $0.frame.height >= 30) }) else { return .fail("no buy button on the ticket: " + tabState()) }
+            guard let go = find(wait: 3, { $0.id == "confirm-open" || ($0.label.hasPrefix("Buy") && $0.frame.height >= 30) }) else { return .fail("no buy button on the ticket: " + tabState()) }
             _ = hold(go, 1.6)
             guard find(wait: 6, { $0.label.localizedCaseInsensitiveContains("Filled") }) != nil || !popupUp(2) else { return .fail("the order was not filled: \(signature().text)") }
             var n = 0
@@ -473,7 +473,7 @@ extension FeatureToursTests {
                 guard answerWith("Bank statements", wait: 3) else { return failed("Bank statements is not tappable") }
             }
             var papers = 0
-            while papers < 3 && find(signs) == nil && !has("chat-hold-sign") {
+            while papers < 3 && find(signs) == nil {
                 guard find(wait: 3, { $0.id.hasPrefix("chat-answer-") && $0.type == .button }) != nil else { break }
                 let answers: [Hit] = hits().filter { $0.id.hasPrefix("chat-answer-") && $0.type == .button && !signs($0) }
                     .sorted { (a: Hit, b: Hit) -> Bool in (Int(a.id.dropFirst(12)) ?? 0) < (Int(b.id.dropFirst(12)) ?? 0) }
@@ -483,12 +483,12 @@ extension FeatureToursTests {
             }
             var problems: [String] = rawProblems("loan chat")
             stage = "papers: Sign the loan"
-            guard has("chat-hold-sign") || tapLabel("Sign the loan", wait: 4) else { return failed("no 'Sign the loan' after the papers; answers: " + ids(prefix: "chat-answer-").joined(separator: ",")) }
-            let isSign: (Hit) -> Bool = { (h: Hit) -> Bool in h.id == "chat-hold-sign" }
-            guard bringIn(isSign, wait: 3) != nil, let sign = settled(isSign) else { return failed("Sign the loan shows no hold button") }
-            if case .fail(let m) = primaryInView("chat-hold-sign") { problems.append(m) }
-            stage = "hold to sign"
-            _ = hold(sign, 1.6)
+            guard tapLabel("Sign the loan", wait: 4) else { return failed("no 'Sign the loan' after the papers; answers: " + ids(prefix: "chat-answer-").joined(separator: ",")) }
+            let isSign: (Hit) -> Bool = { (h: Hit) -> Bool in h.id == "confirm-go" }
+            guard bringIn(isSign, wait: 3) != nil, let sign = settled(isSign) else { return failed("Sign the loan opens no confirm card") }
+            if case .fail(let m) = primaryInView("confirm-go") { problems.append(m) }
+            stage = "confirm the signing"
+            _ = tapCenter(sign)
             var n = 0
             while popupUp(n == 0 ? 4 : 1) && n < 3 { closePopup(); n += 1 }
             if find(wait: 5, { $0.label.localizedCaseInsensitiveContains("Turned down") }) != nil {

@@ -117,7 +117,6 @@ extension Unlockable {
         case .theme: return "App theme \u{00B7} recolours the app"
         case .badge: return "Badge \u{00B7} shows on your profile"
         case .advisorLine: return "Advisor line \u{00B7} your advisor says it"
-        case .saveSlot: return "Save slot \u{00B7} room for one more game"
         case .bankCard: return "Bank card \u{00B7} skins your bank card"
         case .screenBackground: return "Screen background \u{00B7} behind every screen"
         case .box: return "Box \u{00B7} open it in the Store"
@@ -460,7 +459,6 @@ enum RewardUse {
             case .profileCard, .companyCard, .bankCard, .screenBackground: return .kept("Goes to your wardrobe.", .wardrobe)
             case .artifact: return .kept("Goes to your trophy shelf.", .shelf)
             case .badge: return .kept("Shows on your profile.", nil)
-            case .saveSlot: return .kept("Adds room for one more game.", nil)
             case .advisorLine: return .kept("Your advisor uses it from now on.", nil)
             }
         case .piece(let i):

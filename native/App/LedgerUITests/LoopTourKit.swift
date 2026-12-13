@@ -188,7 +188,7 @@ class LoopTourCase: XCTestCase {
             record(false, "founding: setup-start", "not shown within \(text(LoopBudget.screen))")
             return
         }
-        sign.press(forDuration: 1.6)
+        sign.tapConfirming(app)
         let moment: XCUIElement = app.buttons["founding-continue"]
         if moment.waitForExistence(timeout: LoopBudget.founding) { moment.tap() }
     }

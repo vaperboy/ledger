@@ -133,7 +133,7 @@ final class FilmTests: XCTestCase {
     func testF13_Hold() {
         launch(["-ui-open", "gallery:components", "-ui-slow", "1"])
         hold(2.5)
-        app.buttons["gallery-hold-gold"].press(forDuration: 1.3)
+        app.buttons["gallery-hold-gold"].tapConfirming(app)
         hold(6)
     }
 
@@ -154,7 +154,7 @@ final class FilmTests: XCTestCase {
     func testF22_HoldToConfirm() {
         launch(["-ui-open", "gallery:controls", "-ui-slow", "4"])
         hold(2.5)
-        app.buttons["gallery-control-holdGold"].press(forDuration: 1.5)
+        app.buttons["gallery-control-holdGold"].tapConfirming(app)
         hold(6)
     }
 
@@ -620,7 +620,7 @@ final class FilmTests: XCTestCase {
         app.buttons["bank-apply-loan"].tap()
         app.buttons["bank-loan-choose"].tap()
         app.buttons["bank-loan-continue"].tap()
-        app.buttons["bank-loan-sign"].press(forDuration: 1.5)
+        app.buttons["bank-loan-sign"].tapConfirming(app)
         hold(3)
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         hold(12)
@@ -814,7 +814,7 @@ final class FilmTests: XCTestCase {
         }
         let start = app.buttons["setup-start"]
         XCTAssertTrue(start.waitForExistence(timeout: 10))
-        start.press(forDuration: 1.3)
+        start.tapConfirming(app)
         hold(12)
     }
 

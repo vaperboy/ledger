@@ -164,7 +164,6 @@ struct AirStayListingSummary: ScreenSummary {
     var payers: [BrandPayer] = []
     var payerID = 0
     var blockedReason: String?
-    var askBelow: Double = 0
     var photo: ArtSource?
     var dateText = ""
 
@@ -213,7 +212,6 @@ struct AirStayListingSummary: ScreenSummary {
                                      rentCaption: "Then " + cur.short(rent) + " a month",
                                      saleCaption: "One payment from your account", ownSpaceNote: own, about: about, payers: payers,
                                      payerID: chosenID, blockedReason: blocked,
-                                     askBelow: ConfirmThreshold.limit(step: ConfirmThreshold.step, currency: cur),
                                      photo: StayPhotos.source(o),
                                      dateText: BrandMoney.dateText(week: e.state.week, day: 0))
     }
@@ -522,7 +520,7 @@ struct AirStayApp: View {
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             BrandPayBar(total: s.upfront, currencyCode: s.currency.country.currencyCode, caption: s.isSale ? s.saleCaption : s.rentCaption,
-                        holdTitle: s.isSale ? "Buy" : "Rent", blockedReason: s.blockedReason, askBelow: s.askBelow,
+                        holdTitle: s.isSale ? "Buy" : "Rent", blockedReason: s.blockedReason,
                         identifier: "stay-rent", pay: { place(s) })
         }
         .onChange(of: s.payerID, initial: true) { _, new in

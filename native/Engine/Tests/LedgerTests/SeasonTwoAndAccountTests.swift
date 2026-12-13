@@ -250,9 +250,8 @@ final class SeasonTwoAndAccountTests: XCTestCase {
         XCTAssertEqual(p.equip("plate.marble"), .equipped)
     }
 
-    func testNoSeasonRewardIsASaveSlot() {
-        for season in SeasonCatalog.all {
-            XCTAssertTrue(season.rewards.allSatisfy { $0.kind != .saveSlot }, "season \(season.number) still hands out a save slot")
-        }
+    func testSeasonOneTierTwentyGivesAnExtraBox() throws {
+        let reward: SeasonReward = try XCTUnwrap(SeasonCatalog.def(1)?.rewards.first { $0.tier == 20 && $0.premium })
+        XCTAssertEqual(reward.kind, .box)
     }
 }

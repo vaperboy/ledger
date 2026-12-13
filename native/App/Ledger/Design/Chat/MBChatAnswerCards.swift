@@ -14,11 +14,10 @@ struct MBChatAnswerCards: View {
     var limit: Double? = nil
     var note: String? = nil
     var loading = false
-    var plainConfirm = false
     let onPick: (MBChatOption) -> Void
 
     @State private var chosen: String?
-    @State private var holding: String?
+    @State private var pending: PendingAction?
     @Environment(\.dynamicTypeSize) private var typeSize
 
     private let cardHeight: CGFloat = MB.Space.touch
@@ -37,9 +36,7 @@ struct MBChatAnswerCards: View {
                 if let note { Text(note).mbText(.caption, color: MB.inkSoft) }
             }
             .accessibilityAddTraits(.isHeader)
-            if let held = options.first(where: { (o: MBChatOption) -> Bool in o.id == holding }) {
-                holdCard(held)
-            } else {
+            Group {
                 let pinned: MBChatOption? = Self.pinned(options)
                 let listed: [MBChatOption] = options.filter { (o: MBChatOption) -> Bool in o.id != pinned?.id }
                 ZStack(alignment: .top) {
@@ -67,27 +64,7 @@ struct MBChatAnswerCards: View {
         .overlay(alignment: .top) { Rectangle().fill(MB.hair).frame(height: MB.Stroke.hair) }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Choose your response")
-    }
-
-    private func holdCard(_ o: MBChatOption) -> some View {
-        VStack(spacing: MB.Space.s) {
-            Text(o.title).mbText(.name, color: MB.ink).frame(maxWidth: .infinity, alignment: .leading)
-            if plainConfirm {
-                Button("Confirm") {
-                    holding = nil
-                    pick(o)
-                }
-                .buttonStyle(MBPrimaryButtonStyle(size: .regular))
-                .accessibilityIdentifier(o.identifier ?? "chat-confirm-\(o.id)")
-            } else {
-                MBConfirmButton(title: "Sign", doneTitle: "Signed", tone: o.role == .refusal ? .danger : .gold, identifier: o.identifier ?? "chat-hold-\(o.id)") {
-                    holding = nil
-                    pick(o)
-                }
-            }
-            Button { withAnimation(MBMotion.exit) { holding = nil } } label: { Text("Back") }
-                .buttonStyle(MBQuietButtonStyle())
-        }
+        .mbConfirm($pending)
     }
 
     private func card(_ o: MBChatOption) -> some View {
@@ -149,7 +126,7 @@ struct MBChatAnswerCards: View {
     }
 
     private func tap(_ o: MBChatOption) {
-        guard chosen == nil, holding == nil else { return }
+        guard chosen == nil else { return }
         if o.blockedReason != nil {
             MBHaptics.play(.refuse)
             MBSound.play(.refuse)
@@ -157,7 +134,7 @@ struct MBChatAnswerCards: View {
         }
         if costly(o) {
             MBHaptics.play(.select)
-            withAnimation(MBMotion.enter) { holding = o.id }
+            pending = PendingAction(title: o.title, message: "", button: o.role == .refusal ? "Decline" : "Confirm", destructive: o.role == .refusal, alwaysAsk: true, run: { pick(o) })
             return
         }
         pick(o)

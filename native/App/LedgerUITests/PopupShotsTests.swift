@@ -105,7 +105,7 @@ final class PopupShotsTests: FeatureTourCase {
         step("popup loan-4-papers") {
             if self.find(wait: 3, { $0.type == .button && $0.label.hasPrefix("Bank statements") }) != nil { _ = pick("Bank statements", wait: 3) }
             var papers = 0
-            while papers < 3 && self.find({ $0.id == "chat-hold-sign" }) == nil && self.find({ $0.type == .button && $0.label.hasPrefix("Sign the loan") }) == nil {
+            while papers < 3 && self.find({ $0.type == .button && $0.label.hasPrefix("Sign the loan") }) == nil {
                 guard self.find(wait: 3, { $0.id.hasPrefix("chat-answer-") && $0.type == .button }) != nil else { break }
                 let answers: [Hit] = self.hits().filter { $0.id.hasPrefix("chat-answer-") && $0.type == .button }
                     .sorted { (a: Hit, b: Hit) -> Bool in (Int(a.id.dropFirst(12)) ?? 0) < (Int(b.id.dropFirst(12)) ?? 0) }
@@ -113,13 +113,13 @@ final class PopupShotsTests: FeatureTourCase {
                 papers += 1
                 self.pause(0.6)
             }
-            guard self.has("chat-hold-sign", wait: 4) || self.tapWhere(wait: 3, { $0.type == .button && $0.label.hasPrefix("Sign the loan") }) else { return .fail("no Sign the loan: \(self.signature().text)") }
+            guard self.tapWhere(wait: 3, { $0.type == .button && $0.label.hasPrefix("Sign the loan") }) else { return .fail("no Sign the loan: \(self.signature().text)") }
             self.pause(1.0)
             return self.health("loan-4-papers", title: false)
         }
         step("popup loan-5-approved-moment") {
-            guard let sign = self.bringIn({ $0.id == "chat-hold-sign" }, wait: 3) else { return .fail("no hold button to sign") }
-            _ = self.hold(sign, 1.8)
+            guard let sign = self.bringIn({ $0.id == "confirm-go" }, wait: 3) else { return .fail("no confirm card to sign") }
+            _ = self.tapCenter(sign)
             guard self.has("moment-continue", wait: 12) else { return .fail("signing showed no approved moment: \(self.signature().text)") }
             self.pause(3.0)
             return self.health("loan-approved-moment", title: false)

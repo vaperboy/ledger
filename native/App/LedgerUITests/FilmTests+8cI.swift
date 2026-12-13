@@ -6,7 +6,7 @@ extension FilmTests {
         hold(1.5)
         app.buttons["1% of cash"].tap()
         hold(0.5)
-        app.buttons["donate-give"].press(forDuration: 1.4)
+        app.buttons["donate-give"].tapConfirming(app)
         hold(5)
     }
 
@@ -31,7 +31,7 @@ extension FilmTests {
         hold(1.5)
         app.buttons["1% of cash"].tap()
         hold(0.5)
-        app.buttons["donate-give"].press(forDuration: 1.4)
+        app.buttons["donate-give"].tapConfirming(app)
         hold(3)
     }
 }
