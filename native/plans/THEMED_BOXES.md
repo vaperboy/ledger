@@ -30,7 +30,11 @@ An item's odds are its rarity share divided by the number of items of that rarit
 
 A duplicate roll (the player owns every item of that rarity in the box) gives an item of the same rarity from the normal box pool. Exclusivity does not make this wrong: the themed items have left the normal pool, so the fallback can never hand out another theme's item. No gold is paid back, so the fairness rules stay intact. If the normal pool of that rarity is also empty, the roll becomes an artifact, as today.
 
-## Missing art: 84 pieces
+## Missing art: 63 still to make (21 of 84 done)
+
+21 legendary pictures (13 backdrops, 8 flairs) are in the game, marked "DONE" below. Remaining: 63 = 22 backdrops, 26 outfits (incl. the 2 legendary outfits), 15 flairs; by rarity 14 common, 11 rare, 35 epic, 3 legendary (Brass gear coat, Sea-silk coat, Jolly Roger flair).
+
+All 84 pieces were: 35 backdrops, 26 outfits, 23 flairs.
 
 35 backdrops, 26 outfits, 23 flairs. By rarity: 14 common, 11 rare, 35 epic, 24 legendary. Style for all: match the existing store art of the same type (outfit = `avatar.body.*` webp, backdrop = `backdrop.gold.*` jpg, flair = `flair.gold.*` webp), in the theme colours.
 
@@ -38,55 +42,55 @@ Theme | Type | Rarity | Name | One-line art description
 
 1. Autumn Harvest | backdrop | epic | Pumpkin lane | A dusk country lane lined with glowing pumpkins and falling maple leaves, warm orange light.
 2. Autumn Harvest | outfit | epic | Harvest-festival coat | A rust-orange wool coat with leaf-shaped patches and a wheat-sheaf pin.
-3. Autumn Harvest | backdrop | legendary | Harvest moon barn | A huge orange harvest moon over a timber barn, lanterns and hay bales, painterly glow.
-4. Autumn Harvest | flair | legendary | Golden cornucopia | A gilded cornucopia spilling pumpkins, leaves and coins with drifting sparkle motion.
+3. Autumn Harvest | backdrop | legendary | Harvest moon barn | A huge orange harvest moon over a timber barn, lanterns and hay bales, painterly glow. DONE: art added
+4. Autumn Harvest | flair | legendary | Golden cornucopia | A gilded cornucopia spilling pumpkins, leaves and coins with drifting sparkle motion. DONE: art added
 5. Spring Market | outfit | rare | Blossom cardigan | A soft pink cardigan with embroidered cherry blossom branches.
 6. Spring Market | backdrop | epic | Tulip terrace | A sunlit stone terrace edged with rows of pastel tulips and a pale sky.
 7. Spring Market | outfit | epic | Pastel tailored suit | A mint-and-blush two-piece with a flower in the lapel.
-8. Spring Market | backdrop | legendary | Cherry-blossom pavilion | A white garden pavilion under full cherry blossom, petals drifting over a pond.
-9. Spring Market | flair | legendary | Egg crown | A pastel decorated egg wearing a tiny gold crown with a bow, soft shimmer.
+8. Spring Market | backdrop | legendary | Cherry-blossom pavilion | A white garden pavilion under full cherry blossom, petals drifting over a pond. DONE: art added
+9. Spring Market | flair | legendary | Egg crown | A pastel decorated egg wearing a tiny gold crown with a bow, soft shimmer. DONE: art added
 10. Enchanted Forest | outfit | rare | Moss hooded cloak | A deep-green hooded cloak with moss trim and a mushroom clasp.
 11. Enchanted Forest | backdrop | epic | Hollow tree grove | The inside of a giant glowing hollow tree, fireflies and mushrooms.
 12. Enchanted Forest | outfit | epic | Druid robe | A bark-brown robe with leaf embroidery and a glowing green gem belt.
 13. Enchanted Forest | flair | epic | Firefly swarm | A ring of green fireflies orbiting the name with a gentle pulse.
-14. Enchanted Forest | backdrop | legendary | Ancient mushroom ring | A moonlit clearing with a ring of giant glowing mushrooms and mist.
-15. Enchanted Forest | flair | legendary | Forest spirit | A small antlered woodland spirit made of leaves and light.
+14. Enchanted Forest | backdrop | legendary | Ancient mushroom ring | A moonlit clearing with a ring of giant glowing mushrooms and mist. DONE: art added
+15. Enchanted Forest | flair | legendary | Forest spirit | A small antlered woodland spirit made of leaves and light. DONE: art added
 16. Ocean Pearl | backdrop | epic | Pearl reef | A sunlit coral reef with a giant open pearl shell and drifting fish.
 17. Ocean Pearl | flair | epic | Pearl shell | A pearl-white shell opening on a glowing pearl, with a wave shimmer.
-18. Ocean Pearl | backdrop | legendary | Sunken palace | A drowned pearl-and-coral palace glowing in deep teal water.
+18. Ocean Pearl | backdrop | legendary | Sunken palace | A drowned pearl-and-coral palace glowing in deep teal water. DONE: art added
 19. Ocean Pearl | outfit | legendary | Sea-silk coat | A flowing teal coat with pearl buttons and a shell collar.
 20. Desert Relic | backdrop | epic | Oasis palace | A palm-fringed oasis with a sandstone palace and blue pool at golden hour.
 21. Desert Relic | outfit | epic | Pharaoh collar jacket | A gold-and-lapis collar jacket with hieroglyph trim.
 22. Desert Relic | flair | epic | Scarab | A golden scarab with outstretched wings and a slow glint.
-23. Desert Relic | backdrop | legendary | Buried tomb hall | A torch-lit tomb hall with gold sarcophagi and painted pillars.
-24. Desert Relic | flair | legendary | Sun disc | A burning gold sun disc with serpents, radiating light.
+23. Desert Relic | backdrop | legendary | Buried tomb hall | A torch-lit tomb hall with gold sarcophagi and painted pillars. DONE: art added
+24. Desert Relic | flair | legendary | Sun disc | A burning gold sun disc with serpents, radiating light. DONE: art added
 25. Frost | backdrop | epic | Ice palace | A pale blue palace carved from ice under a polar sky.
 26. Frost | outfit | epic | Frostweave coat | A white-blue long coat with silver snowflake stitching.
-27. Frost | backdrop | legendary | Frozen waterfall | A giant frozen waterfall glowing blue in the dark, snow falling.
-28. Frost | flair | legendary | Snowflake crown | A spinning crystal snowflake crown with falling sparkle.
+27. Frost | backdrop | legendary | Frozen waterfall | A giant frozen waterfall glowing blue in the dark, snow falling. DONE: art added
+28. Frost | flair | legendary | Snowflake crown | A spinning crystal snowflake crown with falling sparkle. DONE: art added
 29. Ember | outfit | rare | Forge apron | A charred leather smith apron with glowing orange seams.
 30. Ember | backdrop | epic | Lava forge | A dark forge hall with a river of lava and flying sparks.
 31. Ember | outfit | epic | Cinder coat | A black coat with ember-orange cracks that glow like coals.
-32. Ember | backdrop | legendary | Volcano core | Inside a volcano, a molten gold lake and rising fire columns.
+32. Ember | backdrop | legendary | Volcano core | Inside a volcano, a molten gold lake and rising fire columns. DONE: art added
 33. Emerald Compass | flair | common | Compass pin | A small brass-and-green compass rose pin.
 34. Emerald Compass | backdrop | epic | Explorer study | A study with maps, a green banker lamp and a globe.
 35. Emerald Compass | outfit | epic | Expedition jacket | A forest-green canvas jacket with compass patch and brass buttons.
-36. Emerald Compass | backdrop | legendary | Emerald vault | A vault lined with glowing cut emeralds and a green compass floor.
-37. Emerald Compass | flair | legendary | Emerald compass | A large emerald-set compass whose needle slowly turns.
+36. Emerald Compass | backdrop | legendary | Emerald vault | A vault lined with glowing cut emeralds and a green compass floor. DONE: art added
+37. Emerald Compass | flair | legendary | Emerald compass | A large emerald-set compass whose needle slowly turns. DONE: art added
 38. Crimson Seal | flair | common | Sealing wax | A stick of red sealing wax with a drip.
 39. Crimson Seal | backdrop | epic | Letter room | A candle-lit writing room with red velvet and stacked letters.
 40. Crimson Seal | outfit | epic | Courier coat | A deep red coat with a gold wax-seal brooch.
-41. Crimson Seal | backdrop | legendary | Seal chamber | A dark chamber with a giant glowing red wax seal on the wall.
-42. Crimson Seal | flair | legendary | Royal wax seal | A glowing crimson wax seal stamping a gold crest, soft pulse.
+41. Crimson Seal | backdrop | legendary | Seal chamber | A dark chamber with a giant glowing red wax seal on the wall. DONE: art added
+42. Crimson Seal | flair | legendary | Royal wax seal | A glowing crimson wax seal stamping a gold crest, soft pulse. DONE: art added
 43. Crystal | outfit | common | Quartz knit | A pale violet knit sweater with a small quartz brooch.
 44. Crystal | backdrop | common | Prism wall | A plain wall splitting light into soft rainbow prisms.
 45. Crystal | flair | rare | Quartz shard | A floating violet quartz shard with a glint.
 46. Crystal | backdrop | epic | Amethyst geode | The inside of a huge amethyst geode, purple crystals and soft light.
 47. Crystal | outfit | epic | Facet suit | A violet suit whose panels look like cut crystal facets.
-48. Crystal | flair | legendary | Living crystal | A rotating faceted crystal heart throwing coloured light.
+48. Crystal | flair | legendary | Living crystal | A rotating faceted crystal heart throwing coloured light. DONE: art added
 49. Steam and Brass | backdrop | epic | Clockwork hall | A brass hall of giant gears, pipes and steam jets.
 50. Steam and Brass | outfit | epic | Engineer coat | A brown leather coat with brass gauges, goggles and a gear belt.
-51. Steam and Brass | backdrop | legendary | Airship dock | A brass airship docked at a steam-powered tower at sunset.
+51. Steam and Brass | backdrop | legendary | Airship dock | A brass airship docked at a steam-powered tower at sunset. DONE: art added
 52. Steam and Brass | outfit | legendary | Brass gear coat | A long brass-plated coat with turning gear shoulders and a steam vent.
 53. Neon Circuit | flair | rare | Circuit trail | A glowing pink-cyan circuit line tracing around the name.
 54. Neon Circuit | backdrop | epic | Arcade alley | A rainy alley lit by neon arcade signs.
@@ -95,12 +99,12 @@ Theme | Type | Rarity | Name | One-line art description
 57. Ironbound | flair | rare | Chain link | A heavy iron chain looping around the name.
 58. Ironbound | backdrop | epic | Iron foundry | A dark iron foundry with chains, anvils and dull orange glow.
 59. Ironbound | outfit | epic | Ironclad coat | A black coat with riveted iron plates on shoulders and cuffs.
-60. Ironbound | backdrop | legendary | Fortress gate | A huge iron-banded fortress gate with a glowing keyhole.
+60. Ironbound | backdrop | legendary | Fortress gate | A huge iron-banded fortress gate with a glowing keyhole. DONE: art added
 61. Jade Garden | flair | common | Jade fan | A small carved jade folding fan.
 62. Jade Garden | backdrop | rare | Bamboo courtyard | A quiet courtyard of bamboo and a round moon gate.
 63. Jade Garden | backdrop | epic | Jade pavilion | A green-roofed pavilion over a still lotus pond at dusk.
 64. Jade Garden | outfit | epic | Jade silk jacket | A green silk jacket with gold dragon-scale embroidery.
-65. Jade Garden | backdrop | legendary | Dragon-jade temple | A cliff temple carved from jade with a coiled gold dragon.
+65. Jade Garden | backdrop | legendary | Dragon-jade temple | A cliff temple carved from jade with a coiled gold dragon. DONE: art added
 66. Gilded Hoard | outfit | common | Gilt vest | A cream waistcoat with fine gold edging.
 67. Gilded Hoard | flair | common | Gold coin | A single shining gold coin that glints.
 68. Gilded Hoard | backdrop | rare | Gilded study | A study with gold-trimmed shelves and a brass globe.
@@ -118,7 +122,7 @@ Theme | Type | Rarity | Name | One-line art description
 80. Pirate Hoard | flair | common | Brass compass | A small brass pirate compass.
 81. Pirate Hoard | backdrop | epic | Treasure cove | A sea cave of spilled gold, chests and torchlight.
 82. Pirate Hoard | flair | epic | Cutlass | Two crossed cutlasses with a glint.
-83. Pirate Hoard | backdrop | legendary | Ghost ship | A ghostly galleon with green lanterns in fog on a moonlit sea.
+83. Pirate Hoard | backdrop | legendary | Ghost ship | A ghostly galleon with green lanterns in fog on a moonlit sea. DONE: art added
 84. Pirate Hoard | flair | legendary | Jolly Roger | A black flag with a gold skull and crossbones, waving.
 
 ## Existing items that leave the shop and the normal boxes (78)
@@ -170,8 +174,8 @@ Each theme has one Basic, one Premium and one Elite box with the prices above. R
 | Houndstooth three-piece | outfit | epic | 7.0% | 6.5% | 11.7% | exists |
 | Pumpkin lane | backdrop | epic | - | 6.5% | 11.7% | NEW |
 | Harvest-festival coat | outfit | epic | - | - | 11.7% | NEW |
-| Harvest moon barn | backdrop | legendary | - | 4.0% | 7.5% | NEW |
-| Golden cornucopia | flair | legendary | - | - | 7.5% | NEW |
+| Harvest moon barn | backdrop | legendary | - | 4.0% | 7.5% | added |
+| Golden cornucopia | flair | legendary | - | - | 7.5% | added |
 
 ### Spring Market (`spring`)
 
@@ -184,8 +188,8 @@ Each theme has one Basic, one Premium and one Elite box with the prices above. R
 | Garden in bloom | backdrop | epic | 7.0% | 6.5% | 11.7% | exists |
 | Tulip terrace | backdrop | epic | - | 6.5% | 11.7% | NEW |
 | Pastel tailored suit | outfit | epic | - | - | 11.7% | NEW |
-| Cherry-blossom pavilion | backdrop | legendary | - | 4.0% | 7.5% | NEW |
-| Egg crown | flair | legendary | - | - | 7.5% | NEW |
+| Cherry-blossom pavilion | backdrop | legendary | - | 4.0% | 7.5% | added |
+| Egg crown | flair | legendary | - | - | 7.5% | added |
 
 ### Enchanted Forest (`forest`)
 
@@ -198,8 +202,8 @@ Each theme has one Basic, one Premium and one Elite box with the prices above. R
 | Hollow tree grove | backdrop | epic | 7.0% | 6.5% | 11.7% | NEW |
 | Druid robe | outfit | epic | - | 6.5% | 11.7% | NEW |
 | Firefly swarm | flair | epic | - | - | 11.7% | NEW |
-| Ancient mushroom ring | backdrop | legendary | - | 4.0% | 7.5% | NEW |
-| Forest spirit | flair | legendary | - | - | 7.5% | NEW |
+| Ancient mushroom ring | backdrop | legendary | - | 4.0% | 7.5% | added |
+| Forest spirit | flair | legendary | - | - | 7.5% | added |
 
 ### Ocean Pearl (`ocean`)
 
@@ -212,7 +216,7 @@ Each theme has one Basic, one Premium and one Elite box with the prices above. R
 | Marina sunset | backdrop | epic | 7.0% | 6.5% | 11.7% | exists |
 | Pearl reef | backdrop | epic | - | 6.5% | 11.7% | NEW |
 | Pearl shell | flair | epic | - | - | 11.7% | NEW |
-| Sunken palace | backdrop | legendary | - | 4.0% | 7.5% | NEW |
+| Sunken palace | backdrop | legendary | - | 4.0% | 7.5% | added |
 | Sea-silk coat | outfit | legendary | - | - | 7.5% | NEW |
 
 ### Desert Relic (`desert`)
@@ -226,8 +230,8 @@ Each theme has one Basic, one Premium and one Elite box with the prices above. R
 | Oasis palace | backdrop | epic | 7.0% | 6.5% | 11.7% | NEW |
 | Pharaoh collar jacket | outfit | epic | - | 6.5% | 11.7% | NEW |
 | Scarab | flair | epic | - | - | 11.7% | NEW |
-| Buried tomb hall | backdrop | legendary | - | 4.0% | 7.5% | NEW |
-| Sun disc | flair | legendary | - | - | 7.5% | NEW |
+| Buried tomb hall | backdrop | legendary | - | 4.0% | 7.5% | added |
+| Sun disc | flair | legendary | - | - | 7.5% | added |
 
 ### Frost (`frost`)
 
@@ -240,8 +244,8 @@ Each theme has one Basic, one Premium and one Elite box with the prices above. R
 | Aurora | backdrop | epic | 7.0% | 6.5% | 11.7% | exists |
 | Ice palace | backdrop | epic | - | 6.5% | 11.7% | NEW |
 | Frostweave coat | outfit | epic | - | - | 11.7% | NEW |
-| Frozen waterfall | backdrop | legendary | - | 4.0% | 7.5% | NEW |
-| Snowflake crown | flair | legendary | - | - | 7.5% | NEW |
+| Frozen waterfall | backdrop | legendary | - | 4.0% | 7.5% | added |
+| Snowflake crown | flair | legendary | - | - | 7.5% | added |
 
 ### Ember (`ember`)
 
@@ -255,7 +259,7 @@ Each theme has one Basic, one Premium and one Elite box with the prices above. R
 | Lava forge | backdrop | epic | - | 6.5% | 11.7% | NEW |
 | Cinder coat | outfit | epic | - | - | 11.7% | NEW |
 | Phoenix | flair | legendary | - | 4.0% | 7.5% | exists |
-| Volcano core | backdrop | legendary | - | - | 7.5% | NEW |
+| Volcano core | backdrop | legendary | - | - | 7.5% | added |
 
 ### Emerald Compass (`emerald`)
 
@@ -268,8 +272,8 @@ Each theme has one Basic, one Premium and one Elite box with the prices above. R
 | Emerald velvet | outfit | epic | 7.0% | 6.5% | 11.7% | exists |
 | Explorer study | backdrop | epic | - | 6.5% | 11.7% | NEW |
 | Expedition jacket | outfit | epic | - | - | 11.7% | NEW |
-| Emerald vault | backdrop | legendary | - | 4.0% | 7.5% | NEW |
-| Emerald compass | flair | legendary | - | - | 7.5% | NEW |
+| Emerald vault | backdrop | legendary | - | 4.0% | 7.5% | added |
+| Emerald compass | flair | legendary | - | - | 7.5% | added |
 
 ### Crimson Seal (`crimson`)
 
@@ -282,8 +286,8 @@ Each theme has one Basic, one Premium and one Elite box with the prices above. R
 | Rose dinner jacket | outfit | epic | 7.0% | 6.5% | 11.7% | exists |
 | Letter room | backdrop | epic | - | 6.5% | 11.7% | NEW |
 | Courier coat | outfit | epic | - | - | 11.7% | NEW |
-| Seal chamber | backdrop | legendary | - | 4.0% | 7.5% | NEW |
-| Royal wax seal | flair | legendary | - | - | 7.5% | NEW |
+| Seal chamber | backdrop | legendary | - | 4.0% | 7.5% | added |
+| Royal wax seal | flair | legendary | - | - | 7.5% | added |
 
 ### Crystal (`crystal`)
 
@@ -297,7 +301,7 @@ Each theme has one Basic, one Premium and one Elite box with the prices above. R
 | Amethyst geode | backdrop | epic | - | 6.5% | 11.7% | NEW |
 | Facet suit | outfit | epic | - | - | 11.7% | NEW |
 | Crystal cave | backdrop | legendary | - | 4.0% | 7.5% | exists |
-| Living crystal | flair | legendary | - | - | 7.5% | NEW |
+| Living crystal | flair | legendary | - | - | 7.5% | added |
 
 ### Steam and Brass (`steampunk`)
 
@@ -310,7 +314,7 @@ Each theme has one Basic, one Premium and one Elite box with the prices above. R
 | Tycoon monocle | flair | epic | 7.0% | 6.5% | 11.7% | exists |
 | Clockwork hall | backdrop | epic | - | 6.5% | 11.7% | NEW |
 | Engineer coat | outfit | epic | - | - | 11.7% | NEW |
-| Airship dock | backdrop | legendary | - | 4.0% | 7.5% | NEW |
+| Airship dock | backdrop | legendary | - | 4.0% | 7.5% | added |
 | Brass gear coat | outfit | legendary | - | - | 7.5% | NEW |
 
 ### Neon Circuit (`neon`)
@@ -339,7 +343,7 @@ Each theme has one Basic, one Premium and one Elite box with the prices above. R
 | Iron foundry | backdrop | epic | - | 6.5% | 11.7% | NEW |
 | Ironclad coat | outfit | epic | - | - | 11.7% | NEW |
 | Vault seal | flair | legendary | - | 4.0% | 7.5% | exists |
-| Fortress gate | backdrop | legendary | - | - | 7.5% | NEW |
+| Fortress gate | backdrop | legendary | - | - | 7.5% | added |
 
 ### Jade Garden (`jade`)
 
@@ -353,7 +357,7 @@ Each theme has one Basic, one Premium and one Elite box with the prices above. R
 | Jade pavilion | backdrop | epic | - | 6.5% | 11.7% | NEW |
 | Jade silk jacket | outfit | epic | - | - | 11.7% | NEW |
 | Gold dragon | flair | legendary | - | 4.0% | 7.5% | exists |
-| Dragon-jade temple | backdrop | legendary | - | - | 7.5% | NEW |
+| Dragon-jade temple | backdrop | legendary | - | - | 7.5% | added |
 
 ### Gilded Hoard (`gilded`)
 
@@ -408,6 +412,6 @@ Each theme has one Basic, one Premium and one Elite box with the prices above. R
 | Pirate frock | outfit | epic | 7.0% | 6.5% | 11.7% | exists |
 | Treasure cove | backdrop | epic | - | 6.5% | 11.7% | NEW |
 | Cutlass | flair | epic | - | - | 11.7% | NEW |
-| Ghost ship | backdrop | legendary | - | 4.0% | 7.5% | NEW |
+| Ghost ship | backdrop | legendary | - | 4.0% | 7.5% | added |
 | Jolly Roger | flair | legendary | - | - | 7.5% | NEW |
 
