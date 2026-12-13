@@ -163,7 +163,7 @@ final class PopupShotsTests: FeatureTourCase {
     func testPopupsChanges() {
         step("view insurance-one-list") {
             self.clearPopups()
-            guard self.openPhoneApp("Insurance"), self.find(wait: 6, { $0.id.hasPrefix("atlas-policy-") || $0.id.hasPrefix("atlas-cancel-") }) != nil else { return .fail("no policy list: \(self.signature().text)") }
+            guard self.openPhoneApp("Insurance"), self.find(wait: 6, { $0.type == .button && $0.label.contains(" a year") || $0.id.hasPrefix("atlas-policy-") || $0.id.hasPrefix("atlas-cancel-") }) != nil else { return .fail("no policy list: \(self.signature().text)") }
             self.pause(1.0)
             return self.health("insurance", title: false)
         }
@@ -186,7 +186,13 @@ final class PopupShotsTests: FeatureTourCase {
         }
         step("view store-plans") {
             self.clearPopups()
-            guard self.goTab("Store"), self.tapWhere(wait: 6, search: true, { $0.id == "plan-pro" }), self.popupUp(4) else { return .fail("no Pro plan on the Store: \(self.signature().text)") }
+            guard self.goTab("Store") else { return .fail("no Store tab") }
+            var drags = 0
+            while !self.has("plan-pro") && drags < 30 {
+                self.dragPage(-380, x: self.win().minX + 12)
+                drags += 1
+            }
+            guard self.tapID("plan-pro", wait: 4), self.popupUp(4) else { return .fail("no Pro plan on the Store: \(self.signature().text)") }
             self.pause(1.0)
             return self.health("store plans", title: false)
         }
@@ -205,10 +211,8 @@ final class PopupShotsTests: FeatureTourCase {
             self.clearPopups()
             guard openHiring() else { return .fail("no hiring screen") }
             if !self.has("hire-talk-terms", wait: 2) {
-                if let head = self.find(wait: 3, { $0.label.localizedCaseInsensitiveCompare("Which role") == .orderedSame }) {
-                    _ = self.tapWhere(wait: 1) { $0.type == .button && $0.frame.minY > head.frame.maxY && $0.frame.minY < head.frame.maxY + 230 && !$0.label.isEmpty && !$0.label.contains("filled") }
-                }
-                _ = self.tapWhere(wait: 3, { $0.id == "hire-post-ad" && $0.enabled })
+                guard self.tapWhere(wait: 4, { $0.id.hasPrefix("hire-role-") && !$0.label.contains("filled") }) else { return .fail("no open role chip: \(self.signature().text)") }
+                guard self.has("hire-post-ad", wait: 3), self.tapWhere(wait: 4, search: true, { $0.id == "hire-post-ad" && $0.enabled }) else { return .fail("the ad button stays off after a role is picked: \(self.signature().text)") }
                 self.clearPopups()
                 var days = 0
                 while days < 10 && !(openHiring() && self.has("hire-talk-terms", wait: 2)) {

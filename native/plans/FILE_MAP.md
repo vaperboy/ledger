@@ -19,7 +19,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Group | tab | 12 | 0 | 0 | 0 |
 | Home | tab | 45 | 0 | 1 | 24 |
 | Phone | tab | 6 | 0 | 0 | 0 |
-| Store | tab | 40 | 0 | 4 | 5 |
+| Store | tab | 40 | 0 | 4 | 6 |
 | Bank | phone app | 2 | 0 | 1 | 3 |
 | Insurance (atlas) | phone app | 3 | 2 | 0 | 2 |
 | Invest (market) | phone app | 16 | 0 | 1 | 2 |
@@ -34,7 +34,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Settings | phone app | 8 | 0 | 2 | 0 |
 | Admin | phone app | 13 | 0 | 4 | 0 |
 | Found a business, trades (72) | system | 14 | 246 | 4 | 6 |
-| Run a business (sales, prices, products, customers, marketing) | system | 73 | 226 | 0 | 9 |
+| Run a business (sales, prices, products, customers, marketing) | system | 73 | 226 | 0 | 10 |
 | Hiring, staff, wages | system | 4 | 11 | 0 | 3 |
 | Managers | system | 2 | 18 | 0 | 0 |
 | Contracts and tenders (discussions) | system | 2 | 4 | 0 | 2 |
@@ -60,7 +60,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Battle Pass (seasons 1 to 3) | system | 4 | 4 | 5 | 1 |
 | Boxes, packs, gold, cosmetics, deals | system | 0 | 3 | 19 | 0 |
 | Wardrobe, avatar, backgrounds, bank card | system | 18 | 1 | 7 | 1 |
-| Trophies, collections, artifacts | system | 6 | 3 | 2 | 1 |
+| Trophies, collections, artifacts | system | 6 | 3 | 2 | 2 |
 | Friends, player groups | system | 21 | 10 | 8 | 1 |
 | Deal chat | system | 1 | 0 | 2 | 0 |
 | Save slots, cloud backups | system | 3 | 7 | 4 | 0 |
@@ -91,7 +91,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `A:Features/Stats/`: GroupReviewPopup, StatsInsights, StatsPanel, StatsSummary
 - Server migrations: 0116_feature_levels
 - Server SQL tests: feature_levels
-- Tours: FeatureToursFlows, LoopTourKit, ScreenShotsTests, FeatureToursTests, FilmTests, FeatureToursCompany, FeatureToursKit, FilmTests+10, ScreenShotsApps, TutorialTour (+14 more)
+- Tours: FeatureToursFlows, LoopTourKit, ScreenShotsTests, FeatureToursTests, FilmTests, FeatureToursCompany, FeatureToursKit, FilmTests+10, PopupShotsTests, ScreenShotsApps (+14 more)
 
 ### Phone (tab)
 - Screens and app logic:
@@ -107,7 +107,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `A:Features/Store/`: AdGoldBubble, AuctionsApp, BoxCinema, BoxFan, BoxHaul, BoxInfo, BoxOpenFilm, BoxPrize, BoxStage, BoxView, LootReveal, PieceGrid, ProPlans, PurchaseUI, ShortOfGold, SkinShelf, StoreApp, StoreCelebration, StoreEvents, StoreFeatured, StoreFront, StoreFx, StoreLook, StoreMotion, StoreParts, StorePurchase, StoreShelfView, StoreShowcase, StoreSummary
 - Server migrations: 0155_store_catalog
 - Server functions: _shared/apple_jws.ts, store-notify/index.ts, store-purchase/index.ts
-- Tours: FeatureToursStore, FeatureToursWorld, FeatureToursTests, ScreenShotsApps, FilmTests
+- Tours: FeatureToursStore, FeatureToursWorld, FeatureToursTests, ScreenShotsApps, FilmTests, PopupShotsTests
 
 ### Bank (phone app)
 - Screens and app logic:
@@ -238,7 +238,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `E:Simulation/Resources/Content/progression/`: level_rewards.json
   - `E:Simulation/Resources/Content/store/`: rules.json
   - `E:Simulation/Resources/Content/themes/`: item_themes.json
-- Tours: FeatureToursCompany, FeatureToursTests, FeatureToursUx, ScreenShotsTests, FeatureToursWorld, FilmTests7CC, FilmTests7CF, TutorialTour, CompanyBatchTourTests
+- Tours: FeatureToursCompany, FeatureToursTests, FeatureToursUx, ScreenShotsTests, FeatureToursWorld, FilmTests7CC, FilmTests7CF, PopupShotsTests, TutorialTour, CompanyBatchTourTests
 
 ### Hiring, staff, wages (system)
 - Screens and app logic:
@@ -422,7 +422,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `E:Events/`: Trophies, TrophiesMore
   - `E:Simulation/`: Artifacts
 - Server migrations: 0007_gold_auctions, 0032_server_wallet
-- Tours: ScreenShotsApps
+- Tours: FeatureToursWardrobe, ScreenShotsApps
 
 ### Friends, player groups (system)
 - Screens and app logic:
