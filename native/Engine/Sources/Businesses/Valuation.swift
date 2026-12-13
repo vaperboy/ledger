@@ -25,7 +25,7 @@ public extension GameState {
 }
 
 public enum Valuation {
-    public static let standardMultiple: Double = 4
+    public static let standardMultiple: Double = ServerValuationRules.profitMultiple
 
     public static func companyValue(_ co: Company, state s: GameState, trades: any TradeCatalogProviding) -> Double {
         worth(co, state: s, trades: trades, loans: s.debt(onAssetsOf: co.id))
@@ -43,8 +43,8 @@ public enum Valuation {
         switch bd.family {
         case "rent": return 0
         case "fin": return 1
-        case "energy": return 5
-        default: return bd.margin > 0.2 ? 5 : standardMultiple
+        case "energy": return standardMultiple
+        default: return standardMultiple
         }
     }
 
@@ -67,7 +67,7 @@ public enum Valuation {
         return worth(yearlyProfit: tradingProfit(co, week: s.week), multiple: multiple(trade: tradeMultiple(bd), reputation: co.reputation), assets: 0, debts: 0)
     }
 
-    public static let trackRecordWeeks = 26
+    public static let trackRecordWeeks = ServerValuationRules.minAgeWeeks
 
     public static func tradingProfit(_ co: Company, week: Int) -> Double {
         guard co.status == .open, week - (co.openedWeek ?? co.foundedWeek) >= trackRecordWeeks else { return 0 }
