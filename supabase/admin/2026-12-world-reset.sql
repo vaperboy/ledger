@@ -49,7 +49,7 @@ insert into reset_kept values
   ('private.store_event_boxes'),
   ('private.store_event_items'),
   ('private.store_event_sets'),
-  ('private.store_flags'),
+  ('private.store_flags'), ('private.start_cash'),
   ('private.store_gold_products'),
   ('private.store_items'),
   ('private.store_level_cards'),
