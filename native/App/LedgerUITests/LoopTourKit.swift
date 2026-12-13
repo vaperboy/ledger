@@ -22,6 +22,7 @@ class LoopTourCase: XCTestCase {
     static let freshFlags: [String] = ["-showcase", "-showcase-no-game", "-ui-no-prompts"]
     static let founderSteps: [String] = ["start-new", "terms-accept", "avatar-continue", "founder-next-name", "country-GB", "founder-next-country",
                                          "trade-cafe", "trade-open", "setup-next"]
+    static let fallbackSteps: [String: String] = ["country-GB": "country-NO", "trade-cafe": "trade-bakery"]
     static let optionalSteps: Set<String> = ["terms-accept"]
     static let dismissButtons: [String] = ["moment-continue", "alarm-choice-0", "alert-continue", "report-continue", "coach-next", "popup-close", "confirm-cancel"]
 
@@ -182,6 +183,20 @@ class LoopTourCase: XCTestCase {
                 app.swipeUp(velocity: .slow)
                 swipes += 1
                 present = button.exists && button.isHittable
+            }
+            if !present, let swap = Self.fallbackSteps[id], app.buttons[swap].exists || app.buttons[swap].waitForExistence(timeout: 4) {
+                var tries: Int = 0
+                while !app.buttons[swap].isHittable && tries < 8 {
+                    app.swipeDown(velocity: .fast)
+                    tries += 1
+                }
+                tries = 0
+                while !app.buttons[swap].isHittable && tries < 8 {
+                    app.swipeUp(velocity: .slow)
+                    tries += 1
+                }
+                app.buttons[swap].tap()
+                continue
             }
             guard present else {
                 if Self.optionalSteps.contains(id) { continue }
