@@ -27,6 +27,8 @@ insert into reset_kept values
   ('private.attest_sessions'),
   ('private.gate_counts'),
   ('private.gate_rules'),
+  ('private.launch_config'),
+  ('private.crash_reports'),
   ('private.admin_event_force'),
   ('private.auction_ticks'),
   ('private.computer_player_countries'),

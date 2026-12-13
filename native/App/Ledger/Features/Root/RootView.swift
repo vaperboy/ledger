@@ -30,7 +30,7 @@ struct RootView: View {
             }
             .environment(\.mbArrival, LaunchState.shared.arrivalPending)
             if LaunchState.shared.phase != .done || store.isLoadingSave { LaunchLine().transition(.opacity) }
-            if online.noConnection { NoConnectionScreen().transition(.opacity).zIndex(21) } else if online.mustSignInWithApple && online.termsSettled { AppleStartGate().transition(.opacity).zIndex(20) }
+            if let blocker = LaunchGuard.shared.blocker { LaunchBlockScreen(blocker: blocker).transition(.opacity).zIndex(22) } else if online.noConnection { NoConnectionScreen().transition(.opacity).zIndex(21) } else if online.mustSignInWithApple && online.termsSettled { AppleStartGate().transition(.opacity).zIndex(20) }
             if FoundingCenter.shared.isActive { FoundingMoment().accessibilityAddTraits(.isModal).transition(.identity).zIndex(10) }
         }
         .animation(MBMotion.resolved(.fade, motion), value: store.isLoadingSave)
@@ -80,6 +80,11 @@ struct RootView: View {
         .onChange(of: store.events.stage?.id) { _, id in if id == nil { store.requestRatingIfDue() } }
         .onChange(of: store.isAdvancing, initial: true) { _, v in MBAmbient.shared.dayTurning = v }
         .onChange(of: scenePhase, initial: true) { _, v in MBAmbient.shared.sceneActive = (v == .active) }
+        .task(id: online.isSignedIn && scenePhase == .active) {
+            guard online.isSignedIn, scenePhase == .active else { return }
+            await LaunchGuard.shared.check(service: online.service)
+            await CrashReporter.shared.flush(service: online.service)
+        }
         .environment(\.mbScreenBackground, MBSkinCatalog.background(season.pass.equipped[SeasonReward.Kind.screenBackground.rawValue]))
     }
 

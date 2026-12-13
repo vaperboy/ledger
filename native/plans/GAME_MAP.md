@@ -113,6 +113,9 @@ Levels come from `FeatureUnlocks.table` (`E:Businesses/Unlocks.swift`). Level 1 
 | Deal chat | Inside a deal; `DealChatHost` | `E:OnlineLogic` | chat_messages | 1 |
 | Save slots, cloud backups | Settings, Store > Plans | `E:SaveSystem` | save_blobs | 1 |
 | Account, delete account, export | Settings | `E:OnlineLogic/AccountSnapshot` | player_accounts, apple_tokens | 1 |
+| Sign in with Apple at first launch, device check | Start, after terms; `A:Features/Online/AppleStartGate.swift` | server only (`private.gate_*`, edge function `attest`) | apple_links, attest_keys, gate_rules | 1 |
+| Full-screen states: No connection, Update required, Back soon | Over everything; `A:Features/Online/FullScreenNotice.swift`, `A:Core/Online/LaunchGuard.swift` | server only | launch_config | 1 |
+| Crash and hang reports (MetricKit), Admin > Launch | `A:Core/Diagnostics/CrashReporter.swift`; Admin app | server only | crash_reports | admin |
 | Ads (rewarded, one a week) | Home, Store gold | `A:Core/Ads` | ad_claims | 1 (off for Plus, Pro) |
 | World: elections, president | Admin app only | `A:Features/World` | elections, election_* | admin |
 

@@ -9,6 +9,8 @@ final class AdminModel {
     private(set) var rules: [WorldRule] = []
     private(set) var confirmations: [PendingConfirmation] = []
     private(set) var bots: AdminBots?
+    private(set) var launch: LaunchConfig?
+    private(set) var crashes: [CrashBuild] = []
     private(set) var loading = false
     private(set) var busy = false
     private(set) var noOlder = false
@@ -34,6 +36,8 @@ final class AdminModel {
             rules = world.rules
             confirmations = world.confirmations
             bots = try await server.adminBots()
+            launch = try await server.adminLaunchConfig()
+            crashes = try await server.adminCrashes()
         } catch {
             failure = text(error)
         }
@@ -108,6 +112,11 @@ final class AdminModel {
             let data: Data = try await s.adminSetLimit(kind: o.kind, id: o.id, cap: cap, period: period)
             StoreSession.shared.adoptAdminAnswer(data)
         }
+    }
+
+    @discardableResult
+    func setLaunch(_ config: LaunchConfig) async -> Bool {
+        await change("Launch settings saved.") { (s: SupabaseOnlineService) in try await s.adminSetLaunchConfig(config) }
     }
 
     func findPlayers(_ query: String) async -> [AdminPlayer] {

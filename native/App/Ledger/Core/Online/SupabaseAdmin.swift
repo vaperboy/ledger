@@ -17,6 +17,16 @@ extension SupabaseOnlineService {
         return try decode([AuditEntry].self, try await rpcData("admin_audit_page", params))
     }
 
+    func adminLaunchConfig() async throws -> LaunchConfig { try decode(LaunchConfig.self, try await rpcData("admin_launch_config", read: true)) }
+
+    func adminSetLaunchConfig(_ config: LaunchConfig) async throws {
+        _ = try await rpcData("admin_set_launch_config", [
+            "p_min_build": config.minBuild, "p_maintenance": config.maintenance, "p_message": config.message, "p_store_url": config.storeUrl,
+        ])
+    }
+
+    func adminCrashes() async throws -> [CrashBuild] { try decode([CrashBuild].self, try await rpcData("admin_crash_list", ["p_limit": 20], read: true)) }
+
     func adminConsole() async throws -> AdminConsole { try decode(AdminConsole.self, try await rpcData("admin_console")) }
 
     func adminSetLimit(kind: String, id: String, cap: Int?, period: String?) async throws -> Data {

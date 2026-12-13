@@ -46,10 +46,39 @@ final class NoConnectionTour: XCTestCase {
         if accept.waitForExistence(timeout: 4) { accept.tap() }
         let screen = app.descendants(matching: .any)["no-connection"]
         XCTAssertTrue(screen.waitForExistence(timeout: 12), "no connection screen")
-        XCTAssertTrue(app.buttons["no-connection-retry"].exists, "no Retry button")
+        XCTAssertTrue(app.buttons["no-connection-action"].exists, "no Retry button")
         XCTAssertFalse(app.buttons["avatar-continue"].exists, "the game played on without a connection")
         XCTAssertFalse(app.descendants(matching: .any)["apple-start-gate"].exists, "two screens at once")
-        XCTAssertTrue(app.buttons["no-connection-retry"].isHittable, "Retry cannot be tapped")
+        XCTAssertTrue(app.buttons["no-connection-action"].isHittable, "Retry cannot be tapped")
+        add(XCTAttachment(screenshot: app.screenshot()))
+    }
+}
+
+final class LaunchStatesTour: XCTestCase {
+    private func launch(force: String) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments = ["-showcase", "-ui-first-launch", "-ui-signed-in", "-ui-launch-force", force, "-ui-calm", "-ui-no-tracking", "-ui-coach-off"]
+        app.launch()
+        let start = app.buttons["start-new"]
+        if start.waitForExistence(timeout: 20), start.isHittable { start.tap() }
+        let accept = app.buttons["terms-accept"]
+        if accept.waitForExistence(timeout: 4) { accept.tap() }
+        return app
+    }
+
+    func testOldBuildSeesUpdateRequired() {
+        let app = launch(force: "update")
+        XCTAssertTrue(app.descendants(matching: .any)["update-required"].waitForExistence(timeout: 20), "no update screen")
+        XCTAssertTrue(app.buttons["update-required-action"].isHittable, "no App Store button")
+        XCTAssertFalse(app.buttons["avatar-continue"].exists, "the game opened behind the update screen")
+        add(XCTAttachment(screenshot: app.screenshot()))
+    }
+
+    func testMaintenanceShowsBackSoonWithRetry() {
+        let app = launch(force: "maintenance")
+        XCTAssertTrue(app.descendants(matching: .any)["maintenance"].waitForExistence(timeout: 20), "no maintenance screen")
+        XCTAssertTrue(app.buttons["maintenance-action"].isHittable, "no Try again button")
+        XCTAssertFalse(app.buttons["avatar-continue"].exists, "the game opened behind the maintenance screen")
         add(XCTAttachment(screenshot: app.screenshot()))
     }
 }

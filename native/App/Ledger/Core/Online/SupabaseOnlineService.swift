@@ -136,6 +136,17 @@ actor SupabaseOnlineService: OnlineService {
 
     func onlineAccess() async throws -> OnlineAccess { try decode(OnlineAccess.self, try await rpcData("online_access", read: true)) }
 
+    func launchStatus(build: Int) async throws -> LaunchStatus {
+        try decode(LaunchStatus.self, try await rpcData("launch_status", ["p_build": build], read: true))
+    }
+
+    func reportCrash(_ report: CrashReport) async throws {
+        _ = try await rpcData("report_crash", [
+            "p_build": report.build, "p_version": report.version, "p_os": report.os, "p_device": report.device,
+            "p_kind": report.kind, "p_signature": report.signature, "p_summary": report.summary,
+        ])
+    }
+
     func verifyDevice() async {
         guard let session: SupabaseSession = try? await liveSession() else { return }
         _ = try? await attestor.renew(userID: session.userID, call: attestCall(token: session.accessToken))
