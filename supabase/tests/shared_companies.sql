@@ -100,3 +100,73 @@ begin
   if private.money_balance(a) <> before_a + (select coalesce(sum(delta), 0) from public.money_entries e join public.money_accounts m on m.id = e.account_id where m.owner_id = a and e.kind like 'st_shared%') + 0 and false then raise exception 'x'; end if;
   if (select balance from public.money_accounts where id = acc) < 0 then raise exception 'negative company cash'; end if;
 end $$;
+
+do $$
+declare a uuid := pg_temp.id('a'); b uuid := pg_temp.id('b'); c uuid := pg_temp.id('c'); d uuid := pg_temp.id('d'); pid uuid := gen_random_uuid(); r jsonb; cid uuid; esc uuid; wa numeric; wb numeric;
+        bal numeric; pid2 uuid := gen_random_uuid();
+begin
+  perform pg_temp.fund(a, 200000); perform pg_temp.fund(b, 200000); perform pg_temp.fund(c, 200000); perform pg_temp.fund(d, 200000);
+  perform pg_temp.as_user(a);
+  perform pg_temp.expect_error($q$select public.pitch_start('X', 'sampleBox', 50000, 4, 'cafe', 'oslo', 'NO', 'NOK', gen_random_uuid())$q$, 'invalid_name');
+  perform pg_temp.expect_error($q$select public.pitch_start('Cafe Nord', 'sampleBox', 500, 4, 'cafe', 'oslo', 'NO', 'NOK', gen_random_uuid())$q$, 'goal_too_small');
+  perform pg_temp.expect_error($q$select public.pitch_start('Cafe Nord', 'sampleBox', 50000, 5, 'cafe', 'oslo', 'NO', 'NOK', gen_random_uuid())$q$, 'invalid_deadline');
+  wa := private.money_balance(a);
+  r := public.pitch_start('Cafe Nord', 'sampleBox', 100000, 8, 'cafe', 'oslo', 'NO', 'NOK', pid);
+  if wa - private.money_balance(a) <> 3000 then raise exception 'samples and marketing must be paid from the founder account: %', wa - private.money_balance(a); end if;
+  perform pg_temp.expect_error(format($q$select public.pitch_back(%L, 60000)$q$, pid), 'own_share_limit');
+  r := public.pitch_back(pid, 40000);
+  if private.money_balance(a) <> wa - 3000 - 40000 then raise exception 'founder backing must leave the founder account'; end if;
+  perform pg_temp.as_user(b);
+  perform pg_temp.expect_error(format($q$select public.pitch_back(%L, 50)$q$, pid), 'backing_too_small');
+  perform pg_temp.expect_error(format($q$select public.pitch_back(%L, 70000)$q$, pid), 'over_goal');
+  perform pg_temp.expect_error(format($q$select public.pitch_convert(%L)$q$, pid), 'not_founder');
+  perform public.pitch_back(pid, 30000);
+  perform pg_temp.as_user(a);
+  perform pg_temp.expect_error(format($q$select public.pitch_convert(%L)$q$, pid), 'below_convert_line');
+  perform pg_temp.as_user(c);
+  perform public.pitch_back(pid, 20000);
+  select balance into bal from public.money_accounts where owner_kind = 'company' and owner_id = pid;
+  if bal <> 90000 then raise exception 'escrow must hold every backing: %', bal; end if;
+  perform pg_temp.as_user(a);
+  r := public.pitch_convert(pid);
+  cid := (r ->> 'companyID')::uuid;
+  if cid <> pid then raise exception 'company takes the pitch id'; end if;
+  if (select sum(shares) from public.shared_company_owners where company_id = cid) <> 1000000 then raise exception 'shares must add up'; end if;
+  if (select shares from public.shared_company_owners where company_id = cid and owner_id = a) <> 444445 then raise exception 'founder share wrong %', (select shares from public.shared_company_owners where company_id = cid and owner_id = a); end if;
+  select balance into bal from public.money_accounts where owner_kind = 'company' and owner_id = cid;
+  if bal <> 90000 then raise exception 'the raised money must be the company cash'; end if;
+  if private.money_balance(a) <> wa - 3000 - 40000 then raise exception 'the runner must not get the raised money as free cash'; end if;
+  if private.sc_runner(cid) <> a then raise exception 'the biggest owner runs'; end if;
+  perform pg_temp.expect_error(format($q$select public.pitch_convert(%L)$q$, pid), 'pitch_closed');
+
+  perform pg_temp.as_user(a);
+  perform public.pitch_start('Bakery Two', 'writtenPage', 100000, 4, 'bakery', 'oslo', 'NO', 'NOK', pid2);
+  perform pg_temp.as_user(b);
+  wb := private.money_balance(b);
+  perform public.pitch_back(pid2, 25000);
+  perform pg_temp.as_user(a);
+  perform public.pitch_back(pid2, 50000);
+  perform pg_temp.expect_error(format($q$select public.pitch_convert(%L)$q$, pid2), 'below_convert_line');
+  update private.shared_clock set shift = shift + interval '5 days';
+  perform private.pitch_week();
+  if (select status from public.pitches where id = pid2) <> 'refunded' then raise exception 'a pitch past its deadline below the line must refund'; end if;
+  if private.money_balance(b) <> wb then raise exception 'backer refunded in full'; end if;
+  select balance into bal from public.money_accounts where owner_kind = 'company' and owner_id = pid2;
+  if bal <> 0 then raise exception 'escrow must be empty after a refund: %', bal; end if;
+end $$;
+
+do $$
+declare a uuid := pg_temp.id('a'); cp uuid := pg_temp.mk_player('Computer Pat'); pid uuid := gen_random_uuid(); i int; got numeric;
+begin
+  insert into private.computer_players (user_id, cp_key, country_code, slot, boldness, cash) values (cp, 'cp-NO-1', 'NO', 1, 0.5, 5000000);
+  update public.shared_company_rules set value = 1 where key = 'pitch.computer_weekly_chance';
+  perform pg_temp.as_user(a);
+  perform pg_temp.fund(a, 100000);
+  perform public.pitch_start('Pat Bait', 'writtenPage', 100000, 26, 'cafe', 'oslo', 'NO', 'NOK', pid);
+  perform private.pitch_week();
+  select coalesce(sum(amount), 0) into got from public.pitch_backings where pitch_id = pid and backer_id = cp;
+  if got <> 15000 then raise exception 'a computer must back with its goal share: %', got; end if;
+  if (select cash from private.computer_players where user_id = cp) <> 4985000 then raise exception 'computer cash must pay the backing'; end if;
+  perform public.pitch_cancel(pid);
+  if (select cash from private.computer_players where user_id = cp) <> 5000000 then raise exception 'computer must be refunded'; end if;
+end $$;
