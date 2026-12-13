@@ -176,7 +176,14 @@ class LoopTourCase: XCTestCase {
         for id in Self.founderSteps {
             let button: XCUIElement = app.buttons[id]
             let patience: TimeInterval = Self.optionalSteps.contains(id) ? 4 : LoopBudget.screen
-            guard button.waitForExistence(timeout: patience) else {
+            var present: Bool = button.waitForExistence(timeout: patience)
+            var swipes: Int = 0
+            while !present && !Self.optionalSteps.contains(id) && id.hasPrefix("country-") && swipes < 10 {
+                app.swipeUp(velocity: .slow)
+                swipes += 1
+                present = button.exists && button.isHittable
+            }
+            guard present else {
                 if Self.optionalSteps.contains(id) { continue }
                 record(false, "founding: \(id)", "not shown within \(text(patience))")
                 return

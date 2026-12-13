@@ -44,7 +44,7 @@ struct EntityAbroadSection: View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
             Text("Expand abroad").mbText(.cardTitle, color: MB.inkBright)
             Button { MBHaptics.play(.tick); store.push(.abroad(companyID)) } label: {
-                MBRow(title: "Pick a country", subtitle: "A foreign subsidiary of \(sum.companyName) is a new company that takes part of its brand along.", chevron: true,
+                MBRow(title: "Pick a country", subtitle: "A new company abroad that takes part of \(sum.companyName)'s brand along.", chevron: true,
                       trailing: { EmptyView() })
             }
             .buttonStyle(MBRowButtonStyle())

@@ -13,6 +13,12 @@ extension FeatureToursTests {
         return seen.frame.maxY <= top + 1 ? .pass("bottom \(Int(seen.frame.maxY)), bar \(Int(top))") : .fail("'\(label)' ends at \(Int(seen.frame.maxY)) under the tab bar at \(Int(top))")
     }
 
+    private func openGroupCompany() -> Bool {
+        guard openEntityTab(groupEntity(), "Overview") else { return false }
+        guard tapID("group-open-company", wait: 4, search: true) else { return false }
+        return find(wait: 5) { (h: Hit) -> Bool in h.id == "company-tab-dashboard" } != nil
+    }
+
     func testL01_CompanyBottomInset() {
         step("layout: the last row of the company Overview clears the tab bar") {
             guard openEntityTab(groupEntity(), "Overview") else { return .skip("no entity Overview") }
@@ -35,7 +41,7 @@ extension FeatureToursTests {
 
     func testL02_AddServiceSheet() {
         step("layout: Add a service locks only what is locked and says why") {
-            guard openCompany("Fact"), tapID("company-tab-sales") else { return .skip("no company Sales") }
+            guard openGroupCompany(), tapID("company-tab-sales") else { return .skip("no company Sales") }
             guard tapID("sales-add-item", search: true), popupUp(3) else { return .skip("no Add sheet") }
             let locked: Hit? = find(wait: 2) { (h: Hit) -> Bool in h.id == "new-item-locked" }
             let options: Int = hits().filter { (h: Hit) -> Bool in h.id == "new-item-option" }.count
@@ -49,7 +55,7 @@ extension FeatureToursTests {
 
     func testL03_EquipmentCards() {
         step("layout: equipment cards show a readable condition and the full name") {
-            guard openCompany("Fact"), tapID("company-tab-manage"), tapID("manage-equipment", search: true) else { return .skip("no Equipment") }
+            guard openGroupCompany(), tapID("company-tab-manage"), tapID("manage-equipment", search: true) else { return .skip("no Equipment") }
             let cards: [Hit] = hits().filter { (h: Hit) -> Bool in h.id.hasPrefix("equipment-unit-") || h.id.hasPrefix("equipment-vehicle-") }
             attachSettledScreen("layout-equipment")
             guard !cards.isEmpty else { return .skip("no equipment cards") }
@@ -94,9 +100,8 @@ extension FeatureToursTests {
             guard goGroup("Overview") else { return .skip("no Group") }
             let entities: [String] = ids(prefix: "group-entity-", wait: 4)
             for id in entities where openEntityTab(id, "Boardroom") {
-                guard bringIn({ (h: Hit) -> Bool in h.id.hasPrefix("boardroom-review-") && h.type == .button }, wait: 3, search: true) != nil else { continue }
-                _ = tapPrefix("boardroom-review-")
-                pause(2)
+                guard tapWhere(wait: 3, search: true, { (h: Hit) -> Bool in h.type == .button && h.label.hasPrefix("Call the meeting") }) else { continue }
+                pause(3)
                 attachSettledScreen("layout-chat")
                 let panel: Hit? = find(wait: 3) { (h: Hit) -> Bool in h.label == "Choose your response" }
                 let lines: [Hit] = hits().filter { (h: Hit) -> Bool in h.id == "chat-system-line" }
