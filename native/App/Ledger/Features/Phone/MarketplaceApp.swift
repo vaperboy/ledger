@@ -162,7 +162,7 @@ struct MarketGridSummary: ScreenSummary {
             return MarketTile(id: l.id, title: l.title, kindLine: l.kind == .goods ? "\(l.quantity) for sale" : (l.ageYears == 0 ? "New" : "Used"), amount: l.askingPrice, currencyCode: code, detailLine: "\(l.sellerName) \u{00B7} \(agoText)",
                               seller: l.sellerName, initials: ArtLibrary.initials(l.sellerName), colour: AvatarCatalog.colour(for: l.sellerName),
                               fresh: ago == 0, note: "",
-                              photo: MarketPhoto.source(family: l.family, art: "", seed: l.id))
+                              photo: MarketPhoto.source(listing: l))
         }
         var lotText: String?
         var lotTight = false
@@ -250,9 +250,12 @@ struct MarketplaceApp: View {
     var body: some View {
         content
             .mbScreen(title: "Marketplace", accent: PhoneApp.marketplace.mbAccent, pinned: {
-                MarketplaceBar(deals: players.openDeals)
-                    .padding(.bottom, MB.Space.xs)
-            }, trailing: { cashPill })
+                VStack(alignment: .trailing, spacing: MB.Space.xs) {
+                    cashPill.padding(.horizontal, MB.Space.page)
+                    MarketplaceBar(deals: players.openDeals)
+                }
+                .padding(.bottom, MB.Space.xs)
+            }, trailing: { EmptyView() })
             .navigationDestination(item: $opened) { (r: MarketplaceRoute) in destination(r) }
             .mbSheet(isPresented: $picking, title: "New listing", detent: .half) {
                 MarketPickItemSheet(model: players, onPick: { (id: String) in

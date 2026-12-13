@@ -240,7 +240,11 @@ extension FeatureToursTests {
     }
 
     private func openFirstItem() -> Bool {
-        tapWhere(wait: 4, search: true) { $0.type == .button && $0.id.hasPrefix("sales-item-") && $0.id != "sales-item-price" } && popupUp(3)
+        let open: () -> Bool = { self.tapWhere(wait: 4, search: true) { $0.type == .button && $0.id.hasPrefix("sales-item-") && $0.id != "sales-item-price" } && self.popupUp(3) }
+        if open() { return true }
+        guard tapWhere(wait: 3, search: true, { ($0.type == .switch || $0.type == .button) && $0.id.hasPrefix("offer-item-") }) else { return false }
+        pause(1)
+        return open()
     }
 
     func testT13_SalesItemAndMarketing() {
@@ -249,6 +253,18 @@ extension FeatureToursTests {
             guard openCompany("Caf"), tapID("company-tab-sales") else { return .skip("no company / Sales section") }
             onSales = true
             return health("sales list")
+        }
+        step("sales: one list holds every product with its switch, switching changes the row") {
+            guard onSales, openCompany("Caf"), tapID("company-tab-sales") else { return .skip("Sales not reachable") }
+            guard let sw = bringIn({ ($0.type == .switch || $0.type == .button) && $0.id.hasPrefix("offer-item-") }, wait: 4) else { return .fail("no switch on the sales list: " + tabState()) }
+            let before: String = signature().text
+            touch(sw)
+            pause(1)
+            let after: String = signature().text
+            touch(sw)
+            pause(1)
+            if before == after { return .fail("switching a product changed nothing on the page") }
+            return health("sales switch")
         }
         step("sales: item popup opens with the price slider in view") {
             guard onSales, openCompany("Caf"), tapID("company-tab-sales") else { return .skip("Sales not reachable") }
