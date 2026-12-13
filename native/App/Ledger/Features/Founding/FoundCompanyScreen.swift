@@ -31,7 +31,7 @@ struct FoundCompanyScreen: View {
 
     var body: some View {
         VStack(spacing: MB.Space.m) {
-            if !typeSize.isAccessibilitySize {
+            if !typeSize.isAccessibilitySize && step != .trade {
                 preview.padding(.horizontal, MB.Space.page)
             }
             Group {
@@ -262,8 +262,10 @@ struct FoundCompanyScreen: View {
                 if s.brands > 0 {
                     NavigationLink { FranchisesView() } label: {
                         MBRow(title: "Under a franchise brand instead", subtitle: "\(s.brands) \(s.brands == 1 ? "brand looks" : "brands look") for operators in this trade", chevron: true)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .mbCard()
                     }
-                    .buttonStyle(MBRowButtonStyle())
+                    .buttonStyle(MBPressStyle())
                 }
             }
         } else {
@@ -360,6 +362,8 @@ struct FoundCompanyScreen: View {
         .padding(.horizontal, MB.Space.page)
         .padding(.vertical, MB.Space.s)
         .frame(maxWidth: .infinity)
+        .background { MB.groundDeep.ignoresSafeArea(edges: .bottom) }
+        .overlay(alignment: .top) { MBHairline() }
     }
 
     @ViewBuilder private var primary: some View {
@@ -441,7 +445,7 @@ private struct FoundingPreview: View {
 
     @ViewBuilder private var band: some View {
         if let trade {
-            MBPictureBand(art: .cell(sheet: "premises", cell: trade.premisesKey), kind: trade.sector, height: 84)
+            MBPictureBand(art: .cell(sheet: "premises", cell: trade.premisesKey), kind: "", height: 84)
                 .overlay(alignment: .bottomLeading) {
                     MBCrestWell(art: .file("trade.\(trade.id)"), size: .s44, label: trade.name).offset(x: MB.Space.l, y: 22)
                 }

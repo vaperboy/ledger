@@ -33,7 +33,7 @@ struct TradeChoiceCard: View, Equatable {
     var body: some View {
         Button(action: action) {
             VStack(alignment: .leading, spacing: 0) {
-                MBPictureBand(art: .cell(sheet: "premises", cell: choice.premisesKey), kind: choice.sector,
+                MBPictureBand(art: .cell(sheet: "premises", cell: choice.premisesKey), kind: "",
                               status: choice.choosable ? status : nil, height: 66)
                     .overlay(alignment: .bottomLeading) {
                         MBCrestWell(art: .file("trade.\(choice.id)"), size: .s44, label: choice.name)

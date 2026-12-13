@@ -38,6 +38,5 @@ struct FoundingTotalCard: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .mbCard()
-        .accessibilityIdentifier("founding-total")
     }
 }

@@ -475,7 +475,7 @@ extension FeatureToursTests {
             var problems: [String] = []
             pause(2.0)
             snap("founding-review")
-            if tapID("founding-details", wait: 3, search: true) {
+            if tapID("founding-details", wait: 3, search: true) || tapWhere(wait: 2, search: true, { $0.label.hasPrefix("See details") }) {
                 pause(1.5)
                 snap("founding-details")
                 if !has("founding-details-sheet", wait: 2) { problems.append("the details row opened no sheet") }
