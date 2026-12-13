@@ -159,11 +159,11 @@ enum TourWorld {
     }
 
     @MainActor private static func queueSeededDecision(_ store: GameStore) async {
-        for _ in 0..<40 {
+        for _ in 0..<24 {
             try? await Task.sleep(for: .milliseconds(500))
-            guard let id = store.engine?.needsYou.first(where: { !$0.value("tour").isNull && $0.actionID != PersonalFinance.dueAction })?.id else { continue }
+            guard store.decisionQueue.isEmpty,
+                  let id = store.engine?.needsYou.first(where: { !$0.value("tour").isNull && $0.actionID != PersonalFinance.dueAction })?.id else { continue }
             store.decisionQueue = [.message(id)]
-            if store.shownDecision != nil { return }
         }
     }
 
