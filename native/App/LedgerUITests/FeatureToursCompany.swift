@@ -15,17 +15,21 @@ extension FeatureToursTests {
             guard opened else { return .skip("company not opened") }
             guard tapID("manage-suppliers", wait: 3, search: true) else { return .fail("no Suppliers card on Manage") }
             pause(1)
-            if has("suppliers-pick-cheapest", wait: 2) || find({ (h: Hit) -> Bool in h.id.hasPrefix("suppliers-choose-") }) != nil { return health("suppliers page") }
-            return .pass("locked at this level: the card explains it")
+            guard has("suppliers-pick-cheapest", wait: 3) || find(wait: 2, { (h: Hit) -> Bool in h.id.hasPrefix("suppliers-choose-") }) != nil else { return .fail("the Suppliers page did not open") }
+            return health("suppliers page")
         }
         step("suppliers: Choose supplier opens the list") {
             guard opened else { return .skip("company not opened") }
-            guard let choose = find({ (h: Hit) -> Bool in h.id.hasPrefix("suppliers-choose-") }) else { return .skip("page not open at this level") }
+            guard let choose = find(wait: 3, { (h: Hit) -> Bool in h.id.hasPrefix("suppliers-choose-") }) ?? scrollToFind({ (h: Hit) -> Bool in h.id.hasPrefix("suppliers-choose-") }) else { return .fail("no Choose supplier button on the Suppliers page") }
             _ = tapCenter(choose)
             guard has("popup-card", wait: 4) else { return .fail("the supplier list did not open") }
-            let result = health("suppliers list")
-            _ = tapID("popup-close", wait: 2)
-            return result
+            return health("suppliers list")
+        }
+        step("suppliers: picking an offer opens the talk") {
+            guard opened else { return .skip("company not opened") }
+            guard tapPrefix("supplier-offer-", wait: 4) else { return .fail("no supplier offer in the list") }
+            pause(1.5)
+            return health("supplier talk")
         }
     }
 

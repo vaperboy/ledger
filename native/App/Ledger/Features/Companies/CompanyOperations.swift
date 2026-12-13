@@ -110,7 +110,7 @@ struct ManageSummary: ScreenSummary {
             let open: Bool = e.suppliersOpen
             let missing: Int = goods.count - covered
             out.append(StationSummary(id: "manage-suppliers", picture: nil, icon: .truck, name: CompanySection.suppliers.rawValue,
-                                      detail: open ? (missing == 0 ? "Every good has a supplier" : "\(missing) without a supplier") : "Opens at a higher level",
+                                      detail: open ? "Who sells you goods" : "Opens later",
                                       gauge: open ? MBObjectGauge(value: Double(covered) / Double(goods.count), label: "Supplied", tone: missing > 0 ? .caution : .brass) : nil,
                                       statusText: open ? (missing > 0 ? "\(missing) missing" : "All supplied") : nil,
                                       statusState: open ? (missing > 0 ? .bad : .ok) : nil,
