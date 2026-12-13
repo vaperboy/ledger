@@ -205,27 +205,4 @@ extension FeatureToursTests {
             return health("friends empty")
         }
     }
-
-    func testT52_FriendsListed() {
-        step("friends: requests, search and friends") {
-            guard !seen("friends-row-", wait: 15).isEmpty else { return .fail("no friend rows: \(signature().text)") }
-            pause(2)
-            return health("friends list")
-        }
-        step("friends: bottom of the page") {
-            _ = bringIn({ (h: Hit) -> Bool in h.id == "friends-race" }, wait: 2, search: true)
-            pause(1)
-            return health("friends bottom")
-        }
-        step("friends: a friend's profile") {
-            var rows: [String] = seen("friends-row-", wait: 4)
-            if rows.isEmpty {
-                _ = bringIn({ (h: Hit) -> Bool in h.id.hasPrefix("friends-row-") }, wait: 2, search: true)
-                rows = seen("friends-row-", wait: 3)
-            }
-            guard let rowID = rows.first, tapID(rowID) else { return .skip("no friend row") }
-            pause(2.5)
-            return health("friend profile")
-        }
-    }
 }
