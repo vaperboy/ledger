@@ -27,8 +27,7 @@ Builds confirmed:
 ## In progress on a branch (not in main)
 - Store: front page, daily deals, bundles, starter pack, tags, celebration, gold counter, Home offer card, current event row, Battle Pass row, box opening videos, box themes with their own loot and pictures, Season 2 spring art, no second Redeem row, shelf leftovers gone (engine/patch-store)
 - Balance (engine/stage10-balance, head e319c854): company value rule is built and its own tests pass; NOT merged because two guard tests fail (boutique starter, growth cap). Second round waits for a helper slot: bankruptcy possible from week 1, warnings, idle-player numbers for the owner to pick from, restart screen, no business holds money
-- Security: money on the server, market and rent checks, exploit findings (engine/secure-money); Sign in with Apple at first launch, App Attest, action limits, online only with no offline fallback (engine/secure-accounts). Merge and deploy together with the build that contains them.
-- Launch essentials: update-required screen, maintenance screen, crash reports, no-connection screen (engine/secure-accounts)
+- Security, all on ONE branch now: engine/secure-accounts (621234f2) holds the money work, Sign in with Apple at first launch (Apple only, no offline play), device check, action limits, the Update required, Back soon and No connection screens and crash reports. Shown: local dry run 122 migrations and 52 of 52 server tests; compile green; tours for No connection, Update required and Back soon passed. NOT shown on any real device: Apple sign-in in the new first launch, the device check, crash report upload. NOT merged: it cannot work against the old live server. Waits for the deploy. After the deploy all three switches are ON; build 40 and older can then read but not write. The branch still needs tonight's main merged in, and one fix so gift codes keep the per-device limit.
 - Shared companies on the server, daily payout by share, board votes and meetings in Group, pitch escrow wired (engine/shared-companies)
 
 ## Queue (start as helper slots free up, at most 6 at once)
@@ -77,7 +76,7 @@ Builds confirmed:
 - SERVER DEPLOY NEEDS YOU: the database password saved in GitHub is wrong, so nothing can be put on the live server. Steps for you are in the morning report. The security go-live and the world reset wait for that.
 - Age rating: the game makes every player confirm 18 or older; recommended to set 18+ on the store page (APP_STORE_LISTING.md, decision 1)
 - Ledger Pro: its main benefit was 3 save slots, and save slots are being removed. What does Pro give now besides no ads?
-- Privacy, terms and support pages: text needs updating for Apple sign-in, online only and 18+; the pages must be uploaded to ledger.vitoma.no (could not open the site to check)
+- Privacy, terms and support pages: new text is on branch engine/listing-pages (e31b9de5) for you to read: Apple sign-in, device check, crash reports, 18 or older, boxes with shown odds. Say yes and it is merged. The pages must then be uploaded to ledger.vitoma.no (could not open the site to check)
 - EU trader status, Paid Apps agreement, bank and tax forms in App Store Connect: only the account holder can do these
 - AdMob: payment details needed before Google reviews the account
 - World (elections) stays admin-only for now
