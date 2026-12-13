@@ -155,8 +155,9 @@ public enum DailyTrade {
         s.dayMode = true
         var day = TradeDay()
         for i in s.companies.indices {
+            guard let bd = data.catalog[s.companies[i].type], tradesDaily(s.companies[i], bd) else { continue }
+            ProductNeeds.enforce(&s, companyIndex: i, bd, data: data)
             let co0 = s.companies[i]
-            guard let bd = data.catalog[co0.type], tradesDaily(co0, bd) else { continue }
             let cycle = GameCalendar.cycle(companyID: co0.id, week: s.week, day: d)
             let log = (!co0.value(CompanyKey.dayLog)["w"].isNull && co0.value(CompanyKey.dayLog)["w"].int == cycle) ? Log(json: co0.value(CompanyKey.dayLog)) : newLog(for: co0, week: cycle)
             if log.days[String(d)] != nil { continue }

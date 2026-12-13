@@ -156,4 +156,65 @@ final class ProductsRealTests: XCTestCase {
         XCTAssertEqual(top.reduce(0) { $0 + $1.recentUnits }, 12)
         XCTAssertGreaterThan(top.reduce(0) { $0 + $1.recentRevenue }, 0)
     }
+
+    func testLosingTheCookStopsHotFoodWithAReason() throws {
+        var (e, id) = try found("cafe")
+        e.update { s, _, _ in
+            guard let i = s.companyIndex(id) else { return }
+            var team = s.staff(of: s.companies[i]).filter { $0.role != "cook" }
+            team.append(StaffMember(raw: ["id": .number(99002), "role": .string("cook")]))
+            s[staffAt: i] = team
+        }
+        let lunch = try XCTUnwrap(e.salesItemChoices(companyID: id).first { $0.name.lowercased().contains("lunch") })
+        XCTAssertFalse(e.setItemOffered(companyID: id, itemID: lunch.id, on: true).isRefused)
+        XCTAssertEqual(e.salesItems(companyID: id).count, 2)
+        e.update { s, _, _ in
+            guard let i = s.companyIndex(id) else { return }
+            s[staffAt: i] = s.staff(of: s.companies[i]).filter { $0.role != "cook" }
+        }
+        _ = e.nextDay()
+        XCTAssertEqual(e.salesItems(companyID: id).count, 1)
+        let c = try XCTUnwrap(e.salesItemChoices(companyID: id).first { $0.id == lunch.id })
+        XCTAssertFalse(c.isOffered)
+        XCTAssertTrue(c.reason?.contains("cook") ?? false, c.reason ?? "")
+        for _ in 0..<7 { _ = e.nextDay() }
+        let sold = e.salesItems(companyID: id).first { $0.id == lunch.id }
+        XCTAssertNil(sold)
+    }
+
+    func testAProductWhoseEquipmentIsMissingStopsSelling() throws {
+        var (e, id) = try found("photo")
+        XCTAssertTrue(e.addSalesItem(companyID: id, name: "Drone shoot", isService: true).isRefused)
+        e.update { s, d, _ in SalesItems.add(&s, companyID: id, name: "Drone shoot", isService: true, data: d) }
+        let drone = try XCTUnwrap(e.salesItemChoices(companyID: id).first { $0.name == "Drone shoot" })
+        XCTAssertEqual(e.salesItems(companyID: id).count, 2)
+        _ = e.nextDay()
+        XCTAssertEqual(e.salesItems(companyID: id).count, 1)
+        let c = try XCTUnwrap(e.salesItemChoices(companyID: id).first { $0.id == drone.id })
+        XCTAssertFalse(c.isOffered)
+        XCTAssertTrue((c.reason ?? "").lowercased().contains("drone"), c.reason ?? "")
+    }
+
+    func testTheTeamLimitReasonIsNamed() throws {
+        var (e, id) = try found("cons")
+        var last: SettingResult = .applied
+        for n in 0..<8 where !last.isRefused { last = e.addSalesItem(companyID: id, name: "Extra service \(n)", isService: true) }
+        XCTAssertTrue(last.isRefused, "\(last)")
+        XCTAssertTrue((last.reason ?? "").contains("Hire one more person"), last.reason ?? "")
+    }
+
+    func testAHiredTeamIsPaidFromTheFirstWeek() throws {
+        for trade in ["cleaning", "restaurant", "gym"] {
+            var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: 7)
+            e.update { s, _, _ in Ledger.move(&s, 60_000_000, why: "Test funds") }
+            guard case .success(let id) = e.startCompany(tradeID: trade, cityID: e.state.player.cityID, quickSetup: false) else { throw SetupFailure("start \(trade)") }
+            e.update { s, d, _ in _ = CompanySetup.quickSetup(&s, companyID: id, data: d) }
+            let team = e.state.staff(of: try XCTUnwrap(e.state.company(id))).count
+            XCTAssertGreaterThan(team, 0, trade)
+            for _ in 0..<14 { _ = e.nextDay() }
+            let co = try XCTUnwrap(e.state.company(id))
+            let wages = co.activity.month["wages"] ?? 0
+            XCTAssertGreaterThan(wages, 0, "\(trade): \(team) people on the payroll book no wages in the first weeks")
+        }
+    }
 }

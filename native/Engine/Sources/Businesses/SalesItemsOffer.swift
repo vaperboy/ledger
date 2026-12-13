@@ -6,6 +6,7 @@ public struct SalesItemChoice: Equatable, Identifiable, Sendable {
     public var name: String
     public var isService: Bool
     public var isOffered: Bool
+    public var reason: String? = nil
 }
 
 extension SalesItems {

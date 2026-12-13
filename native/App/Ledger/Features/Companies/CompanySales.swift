@@ -58,7 +58,7 @@ struct SalesSummary: ScreenSummary {
         }
         let rows: [ItemRowSummary] = choices.isEmpty ? offeredRows : choices.map { (c: SalesItemChoice) -> ItemRowSummary in
             offeredRows.first { (r: ItemRowSummary) -> Bool in r.id == c.id }
-                ?? ItemRowSummary(id: c.id, name: c.name, isService: c.isService, artKeys: ProductArt.keys(co, name: c.name), subtitle: "Not on sale", price: 0, note: "", tone: .neutral, isOffered: false)
+                ?? ItemRowSummary(id: c.id, name: c.name, isService: c.isService, artKeys: ProductArt.keys(co, name: c.name), subtitle: c.reason ?? "Not on sale", price: 0, note: "", tone: .neutral, isOffered: false)
         }
         return SalesSummary(week: co.lastWeekRevenue, revenue: Array(health.revenueSeries.suffix(12)), caption: caption, marketing: spend,
                             supportsAddons: DealerAddons.supports(co),

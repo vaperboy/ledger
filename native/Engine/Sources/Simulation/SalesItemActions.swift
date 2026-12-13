@@ -100,7 +100,11 @@ public extension GameEngine {
 
     func salesItemChoices(companyID: Int) -> [SalesItemChoice] {
         guard let co = state.company(companyID), let bd = data.catalog[co.type] else { return [] }
-        return SalesItems.choices(co, bd)
+        return SalesItems.choices(co, bd).map { c in
+            var c = c
+            if !c.isOffered { c.reason = ProductNeeds.refusal(state, companyID: companyID, itemName: c.name, isCore: SalesItems.coreID(co) == c.id, data: data) }
+            return c
+        }
     }
 
     @discardableResult
