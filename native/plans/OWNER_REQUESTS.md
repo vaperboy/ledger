@@ -29,6 +29,11 @@ Rule (owner, 13 Dec 16:50): update this file on EVERY merge, decision and bug re
 - Day progression animation stutters while scrolling
 - Spamming apps crashed the game; apps still take taps after leaving them; navigation still draggable from anywhere (must be Apple swipe-back only)
 
+## Owner report 13 Dec 17:13
+- The maximum of products and services still gets added automatically; the player should choose
+- "Top services/products" does not count actual sales; it must count every day
+- Offering more products or services needs more equipment or more workers: realistic requirements per product
+
 ## Skipped or lost (found in review 13 Dec 17:10)
 - Navigation: screens close with the Apple swipe-back only (asked several times, never built)
 - Big customer deals for private customers (decided 02:25, never started)
