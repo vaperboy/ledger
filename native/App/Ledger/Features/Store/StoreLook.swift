@@ -20,6 +20,7 @@ enum StoreTimer {
 struct StoreSectionHeader: View {
     var title: String
     var ends: Date? = nil
+    var note: String? = nil
     var info: (() -> Void)? = nil
     var actionTitle: String? = nil
     var action: (() -> Void)? = nil
@@ -33,6 +34,7 @@ struct StoreSectionHeader: View {
                     .buttonStyle(MBPrimaryButtonStyle(size: .small))
                     .accessibilityIdentifier("store-open-all")
             }
+            if let note { MBStatusPill(text: note, state: .live) }
             if let ends {
                 TimelineView(.periodic(from: .now, by: 60)) { tl in
                     MBStatusPill(text: "Ends in " + StoreTimer.text(ends.timeIntervalSince(tl.date)), state: .live)
@@ -139,8 +141,10 @@ struct StoreCard<Picture: View>: View {
             .mbCard(radius: radius, lift: flat ? .flat : .card)
             .mbRarityFrame(rarity, radius: radius)
             .overlay { if rarity == nil, let edge { shape.strokeBorder(edge, lineWidth: 1.5) } }
+            .contentShape(shape)
         }
         .buttonStyle(MBPressStyle())
+        .contentShape(shape)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(label(closed: closed))
         .accessibilityAddTraits(.isButton)
@@ -201,7 +205,7 @@ struct StoreCard<Picture: View>: View {
                     Color.clear
                         .aspectRatio(aspect, contentMode: .fit)
                         .frame(maxWidth: .infinity)
-                        .overlay { picture() }
+                        .overlay { GeometryReader { box in picture().frame(width: box.size.width, height: box.size.height).clipped() } }
                         .clipShape(topShape)
                         .overlay(alignment: .topLeading) {
                             if let rarity, rarity > .common { RarityTag(rarity: rarity).padding(MB.Space.s) }
@@ -280,7 +284,11 @@ struct BoxPicture: View {
         BoxArt(kind: kind, size: size / 1.1)
     }
 
-    static func name(_ kind: BoxKind) -> String { EventBoxes.box(kind)?.art ?? "box." + kind.rawValue }
+    static func name(_ kind: BoxKind) -> String {
+        if let event = EventBoxes.box(kind)?.art { return event }
+        let themed: String = "box.theme." + kind.theme
+        return kind.theme != ItemThemes.classicID && StoreArt.source(themed) != nil ? themed : "box." + kind.rawValue
+    }
 }
 
 struct StoreInside: Identifiable {

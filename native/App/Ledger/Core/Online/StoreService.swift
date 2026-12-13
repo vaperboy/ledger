@@ -9,6 +9,7 @@ struct StoreState: Codable, Equatable, Sendable {
     var firstPurchaseDone = false
     var cabinet = Cabinet()
     var boxesOpened = 0
+    var starterBought: Bool? = nil
 
     func count(_ kind: BoxKind) -> Int { boxes[kind.rawValue] ?? 0 }
 }
@@ -40,17 +41,25 @@ struct QuickSale: Sendable {
 }
 
 enum StoreError: Error, Equatable, LocalizedError, Sendable {
-    case notEnoughGold(missing: Int), noBox, paidBoxesUnavailable, alreadyOwned, unknownItem, offline
+    case notEnoughGold(missing: Int), noBox, paidBoxesUnavailable, alreadyOwned, alreadyBought, unknownItem, offline
     var errorDescription: String? {
         switch self {
         case .notEnoughGold(let n): return "You need \(n) more gold."
         case .noBox: return "You have no box of that kind."
         case .paidBoxesUnavailable: return "Paid boxes are not offered where you are."
         case .alreadyOwned: return "You already have this."
+        case .alreadyBought: return "You have already bought this."
         case .unknownItem: return "That item is not in the store."
         case .offline: return "You are offline. Your gold is safe on the server; spending and rewards need a connection."
         }
     }
+}
+
+enum StoreOffer: Sendable {
+    case deal(id: String, price: Int)
+    case limited(id: String, price: Int)
+    case itemSet(kind: SeasonReward.Kind)
+    case starter
 }
 
 protocol StoreService: Sendable {
@@ -60,6 +69,7 @@ protocol StoreService: Sendable {
     func buyBoxBundle(_ bundleID: String, paidBoxesAllowed: Bool) async throws -> StoreState
     func buyCosmetic(_ id: String, owned: Set<String>) async throws -> StoreState
     func buyAvatar(_ id: String, owned: Set<String>) async throws -> StoreState
+    func buyOffer(_ offer: StoreOffer, owned: Set<String>, paidBoxesAllowed: Bool) async throws -> StoreState
     func spendGold(_ amount: Int) async throws -> StoreState
     func openBoxes(_ kind: BoxKind, count: Int, owned: Set<String>, paidBoxesAllowed: Bool) async throws -> BoxOpening
     func grant(boxes: [BoxKind], gold: Int) async -> StoreState
