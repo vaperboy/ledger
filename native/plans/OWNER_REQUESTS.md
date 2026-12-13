@@ -3,7 +3,10 @@
 Rule: an item is "in a build" only after the build's commit is checked to contain it (git merge-base --is-ancestor <branch head> <build commit>).
 Update this file at every merge and every TestFlight build.
 
-Builds on TestFlight:
+Builds on TestFlight (41 and 42 are uploading; check the run before saying they are there):
+- 41 = a27cb444 (run 49058496455): build 40 plus text visibility
+- 42 = f154d237 (run 49059982419): 41 plus approved decisions first part, regressions, the four old apps and the leftovers
+Builds confirmed:
 - 38 = 5926dd4 (first upload that worked)
 - 39 = d71c5c5f (app-server link, backer profit share, cleanup, old Startups removed)
 - 40 = 8319ec8e, upload run 49049570690 succeeded 13 Dec 02:30. Checked by merge commit: UI patch 3 (013e4a93), Wardrobe (8ac4347b), animations (da111601), balance first part (fd0a44e0), plus everything in 39. NOT in 40: regressions, Store, old four apps, text visibility, skipped approvals, leftovers, balance second part, security, shared companies, suppliers.
@@ -17,14 +20,12 @@ Builds on TestFlight:
 ## In main, waiting for the next TestFlight build
 - Text visibility (merged 03:50, d37b55c1): every card, row and sheet is solid; faint text measures 4.64 to 4.75 to 1 on all 12 backgrounds; tours green on the brightest background. Not checked one by one yet: phone apps, decision sheets, founding step 5 (the every-screen photo check covers them). Text-field placeholders are still dimmer.
 - Approved decisions, first part (merged 03:58): levels 23 to 30 pay more gold, the level-up pop-up shows the reward, one Confirm button in hiring and pay talks (no hold-to-sign), mood words instead of rings. Compiled on its own branch (run 49050346436); the merged main is compiled by the next TestFlight run. Still to do on engine/patch-approved: bank transaction detail, milestone moments, Invest real data.
+- Regressions (merged 04:02, 994083b4; tours run 49055952658 green). Seen in screenshots: one list of products or services with a switch per row; Home header on one line; phone app titles in full (Marketplace, Luxury); compact answer rows in hiring talks; compact manager candidates. In code, pictures not looked at yet: Marketplace pictures for goods and machines. STILL OPEN, sent back to the helper: the badge on the Home Goals button is hidden behind the button; the applicant row cuts its second line and the "Post the ad" bar covers the third applicant; the founding step 5 picture shows two steps on top of each other. Pop-ups: not checked by the helper; pop-up screenshot run 49060059922 started on main.
+- Luxury, AirStay, Marketplace trade, Insurance in the new look (merged 04:05, 9d200375; tours 49051216738 and 49055260244 green): Luxury opens by net worth with no application; picture cards, thin rows, plain words; cash pill gone from headers. Not done: owned luxury items on the profile for other players; Insurance still shows a chip per company; Marketplace Buy and Deals sections unchanged.
+- Leftovers (came in with the old-four merge): Settings > Redeem code and the Admin gift maker, Admin Computers tab, Support link, machine financing and leasing (MachineFinanceTests 9 of 9), AirStay on Marketplace buildings, Game Mode. Against the old live server: finance, lease, AirStay and Luxury work; the Computers tab says "Not available yet"; making gifts needs the server deploy. Still to do: remove save slots, finance and lease on the server.
 
 ## In progress on a branch (not in main)
-- Build 38 regressions: broken pop-ups, notification bubbles over the button corner, product pictures in the Marketplace, services and products in one toggle list (engine/patch-regress)
-- Founding step 5 rows stuck at the top; player card lines cut off (engine/patch-regress)
-- Home header name wraps, greeting and level line cut; phone app top bar titles cut ("P…"); huge answer cards in hiring and decision talks (engine/patch-regress)
 - Store: front page, daily deals, bundles, starter pack, tags, celebration, gold counter, Home offer card, current event row, Battle Pass row, box opening videos, box themes with their own loot and pictures, Season 2 spring art, no second Redeem row, shelf leftovers gone (engine/patch-store)
-- Luxury, AirStay, Marketplace, Insurance in the new look (engine/patch-oldfour)
-- Leftovers: gift codes (Admin maker, Settings redeem), Admin Computers tab, Support link, machine finance and lease on the server with buy-out and give-back, AirStay on Marketplace buildings, Game Mode (engine/patch-leftovers)
 - Balance (engine/stage10-balance, head e319c854): company value rule is built and its own tests pass; NOT merged because two guard tests fail (boutique starter, growth cap). Second round waits for a helper slot: bankruptcy possible from week 1, warnings, idle-player numbers for the owner to pick from, restart screen, no business holds money
 - Security: money on the server, market and rent checks, exploit findings (engine/secure-money); Sign in with Apple at first launch, App Attest, action limits, online only with no offline fallback (engine/secure-accounts). Merge and deploy together with the build that contains them.
 - Launch essentials: update-required screen, maintenance screen, crash reports, no-connection screen (engine/secure-accounts)
