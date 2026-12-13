@@ -232,7 +232,10 @@ struct NewsView: View {
     }
 
     private func readItem(_ n: NewsStorySummary) -> NewsReadItem {
-        NewsReadItem(id: n.id, headline: n.text, caption: n.kicker + " \u{00B7} " + n.dateText, detail: [], tone: n.tone, isNew: store.isNew(.inbox, "n" + n.id))
+        let cut: Range<String.Index>? = n.text.count > 60 ? n.text.range(of: ". ") : nil
+        let headline: String = cut.map { String(n.text[..<$0.lowerBound]) } ?? n.text
+        let rest: [String] = cut.map { [String(n.text[$0.upperBound...])] } ?? []
+        return NewsReadItem(id: n.id, headline: headline, caption: n.kicker + " \u{00B7} " + n.dateText, detail: rest, tone: n.tone, isNew: store.isNew(.inbox, "n" + n.id))
     }
 
     private func newsGroup(title: String, items: [NewsReadItem]) -> some View {

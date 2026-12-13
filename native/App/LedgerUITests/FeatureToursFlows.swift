@@ -151,14 +151,14 @@ extension FeatureToursTests {
             }
             if let group = bringIn({ $0.id == "inbox-group" }, wait: 2, search: true) {
                 touch(group)
-                pause(1.0)
+                pause(2.0)
                 snap("inbox-group-open")
                 closePopup()
                 pause(0.6)
             }
             _ = inboxSegment("All")
             if tapID("inbox-row", wait: 3) {
-                pause(1.0)
+                pause(2.0)
                 snap("inbox-full-message")
                 closePopup()
                 pause(0.6)
@@ -167,7 +167,7 @@ extension FeatureToursTests {
             pause(1.0)
             snap("news-world")
             if tapID("news-row", wait: 2) {
-                pause(1.0)
+                pause(2.0)
                 snap("news-story")
                 closePopup()
                 pause(0.6)
