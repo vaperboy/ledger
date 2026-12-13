@@ -20,6 +20,13 @@ extension NavRoute {
         }
     }
 
+    var opensApp: Bool {
+        switch self {
+        case .app, .appTab: return true
+        default: return false
+        }
+    }
+
     var opensBeforePhone: Bool {
         switch self {
         case .app(let app): return PhoneApp.everyday.contains(app)

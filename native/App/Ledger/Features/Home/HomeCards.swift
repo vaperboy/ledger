@@ -143,10 +143,14 @@ struct HomeProfitCard: View {
     let summary: HomeProfitSummary
     @Binding var range: HomeProfitRange
 
+    static let chartHeight: CGFloat = 56
+
+    static func chartHeight(points: Int) -> CGFloat { points >= 2 ? chartHeight : 0 }
+
     private var series: HomeProfitSeries { summary.of(range) }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: MB.Space.m) {
+        VStack(alignment: .leading, spacing: MB.Space.s) {
             ViewThatFits(in: .horizontal) {
                 HStack(alignment: .top, spacing: MB.Space.s) {
                     figure
@@ -158,11 +162,16 @@ struct HomeProfitCard: View {
                     toggle
                 }
             }
-            MBGlowLine(points: series.points, emptyText: range.emptyText, label: "Profit by " + range.rawValue,
-                       spoken: series.spoken)
-                .id(range)
+            if series.points.count >= 2 {
+                MBGlowLine(points: series.points, label: "Profit by " + range.rawValue, spoken: series.spoken,
+                           height: Self.chartHeight)
+                    .id(range)
+            } else {
+                Text(range.emptyText).mbText(.caption, color: MB.inkFaint).lineLimit(1)
+                    .accessibilityLabel("Profit by " + range.rawValue).accessibilityValue(series.spoken)
+            }
         }
-        .padding(MB.Space.l)
+        .padding(MB.Space.m)
         .mbCard()
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("home-profit")
@@ -171,7 +180,7 @@ struct HomeProfitCard: View {
     private var figure: some View {
         VStack(alignment: .leading, spacing: MB.Space.xxs) {
             Text("Profit \u{00B7} " + range.caption.lowercased()).mbText(.caption, color: MB.inkSoft).lineLimit(1)
-            MBMoney(amount: series.total, currency: summary.currency, role: .bigFigure, kind: .change, countsUp: true)
+            MBMoney(amount: series.total, currency: summary.currency, role: .cardFigure, kind: .change, countsUp: true)
                 .minimumScaleFactor(0.5)
         }
         .accessibilityElement(children: .combine)
