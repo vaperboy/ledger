@@ -13,6 +13,24 @@
 Plan only. No code or data changed. Written 13 Dec 2026 on `engine/economy-circle` (from `engine/player-company`).
 Read with the "Suppliers come back" section of `PLAYER_IS_COMPANY.md`. The supplier system is built by another helper: each business picks one supplier per good, price is the seller's own price, capacity is what the seller makes or stocks per week, computer players pick by price and capacity.
 
+## Build status (13 Dec, branch engine/economy-circle)
+
+Finding on the factory assumption: non-extraction recipes run on factory and farm buildings. Extraction (raw goods) runs only on farm buildings. Both checked in `ProductionActions.swift`.
+
+Built and tested (engine):
+- 17 new goods, one machine (assembly line) and an office machine for service recipes. Recipes marked `external` are made by company trades and computer players, never on a player line.
+- New goods: livestock, meat, salmon, soap, medical supplies, paper, fuel, car, van, truck, and six service goods (legal, accounting, marketing, temp staff, guard hours, power).
+- Buyers: building trades, fleets, fuel stations, food trades, care trades, photo, tutor, webshop, 3PL, gym, hardware, wholesale, dealers (goods lists in `goods_use.json`).
+- Power and service hours are bought as goods from the fixed overhead (`overhead_shape.json`, `services`).
+- Open market: missing or unsupplied goods cost plus 50 percent (`GoodsFlow.openMarketMarkup`, also the price of the market filler listing). Shops no longer lose sales for missing stock.
+- Project trades and the developer take materials from stock. Dealers pay the supplier price of the car good on delivery.
+- Tests: `EconomyCircleTests.swift`.
+
+Not built, needs a decision or another owner:
+- Fleet vehicles (taxi, courier, trucking, rental) still come from the equipment market, not from the vehicle goods.
+- Player-owned service firms, salmon farms and oil companies as suppliers: `ExternalSupply.offer` reads their weekly capacity and price; listing and delivery belongs to the supplier code.
+- Supplier screens and supplier code edits (see the hand-over note).
+
 ## 0. What the data says today (short)
 
 - 31 goods in `production.json`: 12 raw, 5 intermediate, 7 building materials (cement, steel, glass, timber, bricks, wiring, pipes) and 7 finished (oil, bread, beer, wine, cheese, chocolate, clothes, furniture, windows).
