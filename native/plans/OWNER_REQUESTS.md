@@ -13,7 +13,8 @@ Rule (owner, 13 Dec 16:50): update this file on EVERY merge, decision and bug re
 - 47: failed at Apple (timeout), nothing uploaded
 - 49 = 68297138 (uploaded, checked): 48 + combined box opening (picture, build-up by price, video, rarity burst, clean counter)
 - 50 = 3a89e8d6 (uploaded, checked, run 49147426156): 49 + plain Found button, glass buttons and Wardrobe pickers, sheet black band fix, Inbox badge fix, leaderboard fixes, cleanup (save slots removed)
-- 51 = a4ce5adf (started 21:00, run 49156162693, check before saying): 50 + polish (dark confirm pop-ups with picture, one Insurance list, Profile collection, Pro texts) + one decision card (Home, Inbox, pop-up)
+- 51 retry: run 49167048517 from 534d398d9 (queued 22:40, check before saying)
+- 51: first try (a4ce5adf, run 49156162693) FAILED before building (short commit id not fetchable); nothing uploaded. Retry from 534d398d9 (= polish + one decision card + navigation fix) starts when compile 49162593165 is green.
 - 48 = 62550420 (uploaded, checked): + Founding and Day report (no Cash moved), Rankings and Friends (Block and Report everywhere), Bank detail, Invest real data, rank-up card, milestone gold (local until the server update)
 
 ## Art (13 Dec 18:10)
@@ -68,8 +69,32 @@ Rule (owner, 13 Dec 16:50): update this file on EVERY merge, decision and bug re
 - Balance: accept idle shop bust around week 21 for now; retune after suppliers. Fix both countries: trim Norway growth, make Lithuania survivable when played well.
 - Products: core product + 2 extra per team member; each extra product costs 5% capacity, at most -30%.
 - Private deals: "Ask 15% more" always gets a counter-offer halfway (+7%). Deals about every 6 weeks with 3-5 weeks notice. Tenders: players and computer firms both bid.
-- "Assistant" hidden under the bar on Home: owner sends a screenshot.
+- "Assistant" = Mia's day card at the bottom of Home, hidden behind the tab bar (owner screenshot 21:11). Given to nav-home helper.
+- Art: owner tops up OpenArt credits; then generate the 63 missing box pictures in the same style.
+- Suppliers show seller portraits from the existing character art.
 - Economy circle (c284e8230, suppliers merged in): double count fixed, fleets use factory vehicles, factory restock headroom 1.7. Open: cardealer, kiosk, grocery losses without a supplier; factory week without a sale (also at baseline).
+
+## Decided 13 Dec 22:50 (public TestFlight on Reddit)
+- Public link only AFTER the server update (password fix, security deploy, world reset).
+- Feedback: in-app Feedback button (text + screenshot + device/build, saved on our server, read in Admin, also posted to Discord by webhook), TestFlight screenshot feedback, Discord server, Reddit comments.
+- Admin action "Reward game tester": one bundle = Tester badge + 500 gold + automatic thank-you message.
+- At release testers KEEP everything (no reset for them).
+- Marketing: poster 4:5 + square 1:1 ("Free beta, earn the Tester badge + gold for good feedback"); posts for r/TestFlight, r/iOSBeta, r/tycoon, r/incremental_games, r/iosgaming, r/AppHookup; Discord server with channels, Tester role, rules, plus a bot (webhook) for in-app bug reports. Owner creates the server; I give every step and text.
+
+## Decided 13 Dec 22:45
+- Art sample approved (style OK). Assets no bigger than needed for their on-screen size; small things (icons, flairs, outfits, goods) made as sprite sheets, many per image, then cut.
+- "Hold to..." buttons: plain buttons everywhere (tap + one confirm card), no holds at all. (popups helper)
+- Sole owner: Boardroom shows an invite card ("You own it alone. Invite a partner"). (numbers helper)
+- Season pass "extra save slot" reward becomes an exclusive season name plate. (popups helper)
+- Elite boxes give Rare or better only: the 7% Common moves to Rare. (popups helper; all homes of the odds)
+- Owner: finish fixes, assets and screenshots of everything; fix what should be fixed without reworking the app; no waste of time, tokens or credits.
+
+## Decided 13 Dec 22:40 (art, 12 003 OpenArt credits)
+- Style: cinematic photo-real (dark gold, night city, film light), characters like current portraits. No remakes of existing art, no random images.
+- Spend ~5 400: 63 missing box items (~700); 6 Mythic living backgrounds (looping video wallpapers, new tier above Legendary, Elite boxes ~0.5% shown odds) (~1 000); Mentor story tutorial with Mia: 12 stills + 3 clips (founding, first sale, first week) (~900); App Store trailer 30 s, 8 shots (~1 300); full icon set: goods, menu, goals, ranks (~1 500). Keep ~6 600 for later.
+- Sample first (~250: 2 box items, 6 icons, 1 tutorial still, 1 Mythic wall clip); owner approves the style before the rest.
+- Seller portraits DROPPED (owner 22:32: suppliers are player-driven; use the selling company's own picture). Big-moment clips not wanted; box openings already have video.
+- Owner rule (22:32): code written now must never need recoding unless new features are added; finishing touches, not reworks.
 
 ## Owner playtest recording 13 Dec 20:46 (build 50, 3 min 24 s, all frames checked)
 Frames: /home/claude/clips/f (time in diff.json), problem sheet "Ledger build 50 problems.jpg". Every item gets a test that fails before the fix.
@@ -100,7 +125,16 @@ Messages and pop-ups (popups helper):
 - Profile: "Your username is taken by another player" (red)
 - Wardrobe: "worn on another save of your account" (saves removed); preview black box with tiny cut character when no backdrop
 - Box opening: box name and gold visible behind the animation; "Kept in your wardrobe" drawn over Equip/Keep
-Already done elsewhere: zoom removal, edge-only swipe, compact profit card, day animation off the main thread (engine/fix-nav-home, tour 8 pt short); dark confirm + one decision card (build 51).
+MERGED 21:55 (engine/fix-nav-home 2f473a819, tour T44 49158123175 10/10, pictures checked): all zoom/grow transitions deleted (design-guard rule), tabs switch at once (More no fade), edge-only swipe, Home header solid when scrolled and no top overscroll, profit figure plain swap, compact profit card + companies visible, Home last card (Mia) above the bar, app-open throttle. Day animation freeze not measured. Dark confirm + one decision card are in build 51.
+
+## Owner second recording 13 Dec 21:43 (build 50, 7 min, iCloud 296x640 30 fps; frames /home/claude/clips2/f)
+Owner: "apps register clicks after getting out", "buttons still black", "messy". Review of missed items sent 21:50.
+- Taps after leaving, blank page after selling an item (312 s), page pushed under a sheet (96 s), two back controls in Manager sheet (123 s): nav-2 helper
+- Buttons black: glass has a 62% dark underlay; perf helper makes real tinted glass
+- Numbers: hiring ask 42 900 vs 62 100; share 0,0% #1 of 1; scorecard Weak vs Overall Good; marketing +849%; Fabric and Olive oil in a car-cleaning stock; listing 0,60 shown 1,20; promotion duplicates a service row; manager turned all services off (-103k month); sole-owner board meeting proposes closing; currency formats kr40 000 / kr1 000,00: numbers helper
+- Layout: pay-rise text in a narrow column + grey box over it; board panel covers the question; "Register in Germany for ab..." cut; abroad in two places (Open company and Grow > Abroad) and registration allowed without money: layout helper
+- Pop-ups: cream chat/offer cards; notes covering the header (hire, agency, notebook); season pass reward "extra save slot": popups helper
+- Top services 0 kr despite sales: products helper
 
 ## In progress on branches
 - Polish (engine/polish-owner): first part merged (in 51). Follow-up on the branch, not merged: loan moment shows the loan (110 120, no empty well), loan chat offer card dark (not seen in a picture), Plus sheet label fixed. Tours 19 pass / 6 fail (hire steps never pick a role, Store plan-pro step, insurance check, loan-3 answer under tab bar). Pro monthly gold and exclusive items not done (server and art).

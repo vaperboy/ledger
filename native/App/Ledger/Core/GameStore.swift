@@ -721,6 +721,15 @@ final class GameStore {
         stacks[tab] = next
     }
 
+    func pushIsRepeat(_ route: NavRoute, now: Date = Date()) -> Bool {
+        guard let last = lastPush else { return false }
+        let age: TimeInterval = now.timeIntervalSince(last.at)
+        if last.route == route { return age < 0.4 }
+        return route.opensApp && last.route.opensApp && age < Self.appOpenSettle
+    }
+
+    static let appOpenSettle: TimeInterval = 0.6
+
     static func pushed(_ old: [NavRoute], _ route: NavRoute) -> [NavRoute] {
         let route: NavRoute = route.canonical
         if case .companyPart(let id, let section, let part) = route, section == .operations, let ops = OpsPart(rawValue: part) {
@@ -736,9 +745,8 @@ final class GameStore {
         return base + [route]
     }
 
-    func push(_ route: NavRoute, here: Bool = false, hereWhenLocked: Bool = false) {
-        let now: Date = Date()
-        if let last = lastPush, last.route == route, now.timeIntervalSince(last.at) < 0.4 { return }
+    func push(_ route: NavRoute, here: Bool = false, hereWhenLocked: Bool = false, now: Date = Date()) {
+        if pushIsRepeat(route, now: now) { return }
         lastPush = LastPush(route: route, at: now)
         let resolved: NavRoute = route.canonical
         if route == .market { appRequest = .market(companyID: 0) }
@@ -770,7 +778,11 @@ final class GameStore {
         if section == .market { openMarket(companyID: id); return }
         if section == .growth { openGroupEntity(companyID: id); return }
         let route = NavRoute.make(id, section, part)
-        Task { @MainActor [weak self] in self?.push(route) }
+        let origin: AppTab = tab
+        Task { @MainActor [weak self] in
+            guard let self, self.tab == origin else { return }
+            self.push(route)
+        }
     }
 
     func openGroupEntity(companyID: Int, section: String = "expansion") {
@@ -836,8 +848,10 @@ final class GameStore {
             tellLocked(app, reason: app.feature.map { (f: LevelFeature) -> String in LevelGates.lockLine(f) } ?? "Not open yet")
             return
         }
+        let target: NavRoute = tab.map { (t: PhoneTab) -> NavRoute in NavRoute.appTab(t) } ?? NavRoute.app(app)
+        if pushIsRepeat(target) { return }
         appRequest = request
-        push(tab.map { (t: PhoneTab) -> NavRoute in NavRoute.appTab(t) } ?? NavRoute.app(app), hereWhenLocked: forCompany)
+        push(target, hereWhenLocked: forCompany)
     }
 
     func appOpen(_ app: PhoneApp) -> Bool { engine.map { (e: GameEngine) -> Bool in app.isOpen(e) } ?? true }

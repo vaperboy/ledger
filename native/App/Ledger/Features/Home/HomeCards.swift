@@ -143,38 +143,38 @@ struct HomeProfitCard: View {
     let summary: HomeProfitSummary
     @Binding var range: HomeProfitRange
 
+    static let chartHeight: CGFloat = 40
+
+    static func chartHeight(points: Int) -> CGFloat { points >= 2 ? chartHeight : 0 }
+
     private var series: HomeProfitSeries { summary.of(range) }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: MB.Space.m) {
-            ViewThatFits(in: .horizontal) {
-                HStack(alignment: .top, spacing: MB.Space.s) {
-                    figure
-                    Spacer(minLength: MB.Space.s)
-                    toggle
-                }
-                VStack(alignment: .leading, spacing: MB.Space.s) {
-                    figure
-                    toggle
+        VStack(alignment: .leading, spacing: MB.Space.xs) {
+            HStack(alignment: .center, spacing: MB.Space.s) {
+                Text("Profit \u{00B7} " + range.caption.lowercased()).mbText(.caption, color: MB.inkSoft).lineLimit(1)
+                Spacer(minLength: MB.Space.s)
+                toggle.fixedSize()
+            }
+            HStack(alignment: .center, spacing: MB.Space.m) {
+                MBMoney(amount: series.total, currency: summary.currency, role: .cardFigure, kind: .change, countsUp: true)
+                    .minimumScaleFactor(0.5)
+                    .lineLimit(1)
+                if series.points.count >= 2 {
+                    MBGlowLine(points: series.points, label: "Profit by " + range.rawValue, spoken: series.spoken,
+                               height: Self.chartHeight)
+                        .id(range)
+                } else {
+                    Text(range.emptyText).mbText(.caption, color: MB.inkFaint).lineLimit(2)
+                        .frame(maxWidth: .infinity, alignment: .trailing)
+                        .accessibilityLabel("Profit by " + range.rawValue).accessibilityValue(series.spoken)
                 }
             }
-            MBGlowLine(points: series.points, emptyText: range.emptyText, label: "Profit by " + range.rawValue,
-                       spoken: series.spoken)
-                .id(range)
         }
-        .padding(MB.Space.l)
+        .padding(MB.Space.m)
         .mbCard()
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("home-profit")
-    }
-
-    private var figure: some View {
-        VStack(alignment: .leading, spacing: MB.Space.xxs) {
-            Text("Profit \u{00B7} " + range.caption.lowercased()).mbText(.caption, color: MB.inkSoft).lineLimit(1)
-            MBMoney(amount: series.total, currency: summary.currency, role: .bigFigure, kind: .change, countsUp: true)
-                .minimumScaleFactor(0.5)
-        }
-        .accessibilityElement(children: .combine)
     }
 
     private var toggle: some View {
