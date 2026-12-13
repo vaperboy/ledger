@@ -206,7 +206,7 @@ final class PopupShotsTests: FeatureTourCase {
             guard openHiring() else { return .fail("no hiring screen") }
             if !self.has("hire-talk-terms", wait: 2) {
                 if let head = self.find(wait: 3, { $0.label.localizedCaseInsensitiveCompare("Which role") == .orderedSame }) {
-                    _ = self.tapWhere(wait: 1) { $0.type == .button && $0.frame.minY > head.frame.maxY && $0.frame.minY < head.frame.maxY + 160 && !$0.label.isEmpty }
+                    _ = self.tapWhere(wait: 1) { $0.type == .button && $0.frame.minY > head.frame.maxY && $0.frame.minY < head.frame.maxY + 230 && !$0.label.isEmpty && !$0.label.contains("filled") }
                 }
                 _ = self.tapWhere(wait: 3, { $0.id == "hire-post-ad" && $0.enabled })
                 self.clearPopups()
