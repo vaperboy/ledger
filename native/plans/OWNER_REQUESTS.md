@@ -19,6 +19,9 @@ Rule (owner, 13 Dec 16:50): update this file on EVERY merge, decision and bug re
 
 ## Art (13 Dec 18:10)
 - 21 legendary themed-box pictures made with the owner's 192 OpenArt credits, checked against store art, being added on engine/themed-boxes. 63 item pictures and ~40 seller portraits still need ~900 credits.
+- 23:15 Art pack made on engine/art-pack (not merged, compile queued): 84/84 box items, 6 Mythic stills + 8 s loops, 21 icons (sprite sheets), 12 Mia tutorial stills + 3 clips. 2,717 credits, 8,851 left. Sheets checked by lead and sent to owner. Next: merge themed-boxes into art-pack, Mythic rarity (Elite only, ~0.5%) and one looping wallpaper player. Seller portraits dropped (owner 22:32).
+- 23:19 Build 51 TestFlight attempt 2 failed at Apple's export (timeout); attempt 3 run 49171691648 on 534d398d9.
+- 23:02 Owner: work must never stop. Watchdog: self-check every 15 min in the lead chat (restart stalled helpers, cancel superseded runs, merge green work, tracker).
 
 ## Owner bug reports on build 46 (13 Dec 14:17), being fixed
 - Boxes: picture first, opening animation hides it, no dark square or jump, smoke in rarity colour, slower build-up for expensive boxes, "0 1" counter glitch (engine/fix-boxes)
