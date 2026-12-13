@@ -212,7 +212,7 @@ extension FeatureToursTests {
             pause(1.2)
             snap("sheet-username-bottom")
             let card: Hit? = find(wait: 2) { (h: Hit) -> Bool in h.id == "popup-card" }
-            let screenBottom: CGFloat = XCUIScreen.main.screenshot().image.size.height / XCUIScreen.main.scale
+            let screenBottom: CGFloat = XCUIApplication().frame.maxY
             guard let c = card else { return .fail("no sheet card") }
             let gap: CGFloat = screenBottom - c.frame.maxY
             closePopup()
