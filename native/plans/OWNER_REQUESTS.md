@@ -21,6 +21,26 @@ Rule (owner, 13 Dec 16:50): update this file on EVERY merge, decision and bug re
 - Leaderboard shows the owner's old account as creator: live server data, goes with the world reset (waits for the password fix)
 - Every bug above gets a test so it cannot come back (owner, 16:50)
 
+## Owner report 13 Dec 17:07 (build 48)
+- Buttons: Apple-style glass instead of black, tinted to match each chosen wallpaper, still readable
+- Wardrobe: backdrop must not merge into the wallpaper (show the background only); previews far too large, pickers show too few choices
+- Home: assistant hidden below the tab bar; profit card too large, companies must show without scrolling
+- Decisions in Inbox and pop-ups must use the same system as Home's decision cards
+- Day progression animation stutters while scrolling
+- Spamming apps crashed the game; apps still take taps after leaving them; navigation still draggable from anywhere (must be Apple swipe-back only)
+
+## Skipped or lost (found in review 13 Dec 17:10)
+- Navigation: screens close with the Apple swipe-back only (asked several times, never built)
+- Big customer deals for private customers (decided 02:25, never started)
+- Film of the first 15 minutes (never done)
+- Every-screen photo check of a full build + large text and VoiceOver check (runs stalled or were cancelled; never completed)
+- Full engine test suite (never completed; one old test fails: ProfessionalServicesTests)
+- gift-code per-device limit lost when 0140 replaced 0138 (needs one combined migration)
+- Bankruptcy restart screen and "no business holds money" (balance parts 6 and 7, not started)
+- Shared companies and board meetings (waiting for the server update)
+- Seller portraits for computer suppliers (owner leaning yes)
+- App Attest and Sign in with Apple never tried on a real device
+
 ## In progress on branches
 - Polish (engine/polish-owner): dark confirm pop-ups with item picture; pop-up test reaching all 18 pop-ups; luxury items on the profile; one Insurance list; Ledger Pro = no ads + monthly gold + exclusive outfit and background
 - Suppliers (engine/suppliers): Manage > Suppliers; one supplier per good at the seller's own product price; coverage and capacity; full sellers refuse; computer players pick by price and capacity, real players by hand; renew with Inbox note; pay on order; auto refill below level 6; +50% open market when no or full supplier; first-open tutorial; farm and factory goods priced in their own product list. Not done: real players as suppliers (server), seller portraits (owner leaning yes)
