@@ -1,5 +1,15 @@
 # Economy circle: closing the loop
 
+## Owner's answers (13 Dec 12:55)
+
+1. Fuel: sold directly by oil and gas companies (option A).
+2. Vehicles: cars, vans and trucks from factories with one assembly line machine (option A).
+3. No supplier, or a full supplier: the buyer pays the open market at plus 50 percent (option B).
+4. Fish and meat: salmon farms sell salmon, farms add meat (option A).
+5. Service contracts replace part of today's business customers, no double income (option A).
+6. Stand-ins: fix the hardware store and add paper and office goods to fix photo, tutor, webshop, warehouse (3PL) and gym (option B, gym included).
+7. Build everything at once (order in section 6 no longer applies).
+
 Plan only. No code or data changed. Written 13 Dec 2026 on `engine/economy-circle` (from `engine/player-company`).
 Read with the "Suppliers come back" section of `PLAYER_IS_COMPANY.md`. The supplier system is built by another helper: each business picks one supplier per good, price is the seller's own price, capacity is what the seller makes or stocks per week, computer players pick by price and capacity.
 
