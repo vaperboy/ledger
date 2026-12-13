@@ -105,7 +105,7 @@ enum MBSkinCatalog {
         case .free: return .free
         case .level: return .level(Int(c.value) ?? 0)
         case .store: return .store(gold: c.price ?? 0)
-        case .box: return .chest(MBRarity(c.rarity))
+        case .box, .themed: return .chest(MBRarity(c.rarity))
         case .event: return .eventChest(theme: r.theme)
         case .season, .collection, .plan, .rank, .mission: return .free
         }

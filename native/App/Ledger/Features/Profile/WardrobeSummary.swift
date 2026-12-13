@@ -66,6 +66,7 @@ private enum WardrobeHow {
         case .rank: return Entry(how: "Reach the rank " + (Int(g.value).flatMap { (i: Int) -> String? in i < PlayerRanks.all.count ? PlayerRanks.all[i].title : nil } ?? g.value), source: .other)
         case .mission: return Entry(how: "Sometimes found with a mission reward", source: .other)
         case .season: return Entry(how: "Season Pass reward", source: .pass)
+        case .themed: return Entry(how: ThemedBoxes.itemTheme[g.id].map { (t: String) -> String in "Themed box: " + ItemThemes.name(t) } ?? "Themed boxes", source: .boxes)
         case .event: return Entry(how: EventBoxes.home(of: g.id).map { (s: EventSet) -> String in "Event box: " + s.title } ?? "Event boxes", source: .boxes)
         }
     }
