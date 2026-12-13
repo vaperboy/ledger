@@ -26,7 +26,7 @@ def main():
     if any(fnmatch.fnmatchcase(a.ref, pat) for pat in patterns):
         print(f"level 3 gate: {a.ref} is an integration ref, full {a.job} allowed")
         return
-    if a.only.strip() and a.job in {"proof", "tours"}:
+    if a.only.strip() and a.job in {"proof", "tours", "perf"}:
         print(f"level 3 gate: targeted {a.job} on {a.ref}: {a.only.strip()}")
         return
     print(f"level 3 gate: full {a.job} runs only on integration refs ({', '.join(patterns)}). "

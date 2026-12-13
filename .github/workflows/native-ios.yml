@@ -7,7 +7,7 @@ on:
         description: 'Manual job: build (compile only), launch (build and launch check), proof (unit tests and filmstrips), popup (popup screenshots), perf (performance metrics), screens (screenshot of every main screen)'
         default: 'popup'
       only:
-        description: 'proof only: FilmTests methods to film, separated by spaces (empty films every line of LedgerUITests/film-list.txt)'
+        description: 'proof only: FilmTests methods to film, separated by spaces (empty films every line of LedgerUITests/film-list.txt); perf only: one test class, e.g. PerfHitchTests'
         default: ''
   push:
     branches: [ native-swiftui ]
@@ -274,14 +274,16 @@ jobs:
       - name: Generate the Xcode project
         working-directory: native/App
         run: xcodegen generate
-      - name: Run PerfMetricsTests
+      - name: Run the performance tests
         working-directory: native/App
+        env:
+          PERF_CLASS: ${{ inputs.only }}
         run: |
           LINE=$(python3 "$GITHUB_WORKSPACE/native/tools/ci/pick-sim.py" large)
           UDID=$(echo "$LINE" | cut -f2)
           DEST="platform=iOS Simulator,id=$UDID"
           set -o pipefail
-          xcodebuild test -project Ledger.xcodeproj -scheme Ledger -destination "$DEST" -only-testing:LedgerUITests/PerfMetricsTests CODE_SIGNING_ALLOWED=NO 2>&1 | tee "$GITHUB_WORKSPACE/perf.log"
+          xcodebuild test -project Ledger.xcodeproj -scheme Ledger -destination "$DEST" -only-testing:LedgerUITests/${PERF_CLASS:-PerfMetricsTests} CODE_SIGNING_ALLOWED=NO 2>&1 | tee "$GITHUB_WORKSPACE/perf.log"
       - name: Compare with the baseline
         if: always()
         run: python3 native/tools/perf_compare.py perf.log native/tools/perf-baseline.json
