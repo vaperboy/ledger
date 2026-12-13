@@ -35,6 +35,8 @@ jobs:
         run: |
           python3 native/tools/ci/test_design_guard.py
           python3 native/tools/ci/design-guard.py
+      - name: "File map: native/plans/FILE_MAP.md matches the code"
+        run: python3 native/tools/ops/file_map.py --check
 
   engine-tests:
     # Private repo: Mac minutes are billed 10x, so engine tests run on Linux outside CI.

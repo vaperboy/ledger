@@ -1,55 +1,58 @@
-# Owner requests tracker
+# Owner requests: one list, always current
 
-Rule: an item is "in a build" only after the build's commit is checked to contain it (git merge-base --is-ancestor <branch head> <build commit>).
-Update this file at every merge and every TestFlight build.
+Rule (owner, 13 Dec 16:50): update this file on EVERY merge, decision and bug report, before replying to the owner. Read it before every reply. A thing is "in a build" only after `git merge-base --is-ancestor <branch head> <build commit>`.
 
-Builds on TestFlight:
-- 41 = a27cb444, upload run 49058496455 succeeded 13 Dec 04:13. Checked: build 40 plus text visibility (d37b55c1). Nothing else.
-- 42 = f154d237, upload run 49059982419 succeeded 13 Dec 04:35. Checked by merge commit: 41 plus approved decisions first part (d83d9309), regressions (994083b4), the four old apps and the leftovers (9d200375). It starts and runs: the pop-up run on the same code launched the app and took pictures (run 49060059922). The every-screen run stalled once (49060178705) and is running again (49064246240).
-- 44 = a8a91eac, upload run 49065600036 succeeded 13 Dec 05:50. Checked by merge commit: 43 plus the Store (55d534d9) and the final store catalogue. Engine on this code: catalogue, spring and money-pack tests pass (11 tests).
-- 43 = 7b599a65, upload run 49064286969 succeeded 13 Dec 05:30. Checked: 42 plus the regressions follow-up: badges on the Home round buttons and Phone app icons sit on top (seen in pictures), applicant rows show their full text with one Hire button (seen), founding pictures taken after the step settles.
-Builds confirmed:
-- 38 = 5926dd4 (first upload that worked)
-- 39 = d71c5c5f (app-server link, backer profit share, cleanup, old Startups removed)
-- 40 = 8319ec8e, upload run 49049570690 succeeded 13 Dec 02:30. Checked by merge commit: UI patch 3 (013e4a93), Wardrobe (8ac4347b), animations (da111601), balance first part (fd0a44e0), plus everything in 39. NOT in 40: regressions, Store, old four apps, text visibility, skipped approvals, leftovers, balance second part, security, shared companies, suppliers.
+## Builds on TestFlight (contents checked)
+- 40 = 8319ec8e: UI patch 3, Wardrobe, animations, balance part 1
+- 41 = a27cb444: + text visibility
+- 42 = f154d237: + approved part 1 (level gold, one Confirm in hiring, mood words), regressions, Luxury/AirStay/Marketplace/Insurance, leftovers (gift codes, machine finance and lease, Admin Computers)
+- 43 = 7b599a65: + badges on top, applicant rows
+- 44 = a8a91eac: + Store front page, one store catalogue 0155
+- 45 = 92924d85: + Inbox and News, cut-off text fixes, Store text fixes
+- 46 = 6d7189ba: + Goals and Season pass
+- 47: failed at Apple (timeout), nothing uploaded
+- 48 = 62550420 (uploaded, checked): + Founding and Day report (no Cash moved), Rankings and Friends (Block and Report everywhere), Bank detail, Invest real data, rank-up card, milestone gold (local until the server update)
 
-## In build 40 (checked)
-- UI patch 3: compact buttons, Bank opens on the account, insurance only in the Insurance app, apps never redirect into a business, only Apple swipe back, Inbox opens on All (engine/patch-ux3)
-- Wardrobe as the one place for customization, trophy shelf on Profile, backgrounds on every screen with solid cards (engine/patch-wardrobe)
-- Animations: numbers count up, bars fill, pulse (engine/patch-motion)
-- Balance: hiring fee 6 weeks, sensible Marketplace listing sizes (engine/stage10-balance, first part)
+## Owner bug reports on build 46 (13 Dec 14:17), being fixed
+- Boxes: picture first, opening animation hides it, no dark square or jump, smoke in rarity colour, slower build-up for expensive boxes, "0 1" counter glitch (engine/fix-boxes)
+- Pop-up sheets end early with a black band below (Username sheet and others) (engine/fix-owner-bugs)
+- Inbox badge never reaches zero (engine/fix-owner-bugs)
+- Leaderboard: rows open wrong players; taps leak after leaving; chosen backgrounds missing; wrong or missing players (engine/fix-owner-bugs)
+- Leaderboard shows the owner's old account as creator: live server data, goes with the world reset (waits for the password fix)
+- Every bug above gets a test so it cannot come back (owner, 16:50)
 
-## In main, waiting for the next TestFlight build
-- Text visibility (merged 03:50, d37b55c1): every card, row and sheet is solid; faint text measures 4.64 to 4.75 to 1 on all 12 backgrounds; tours green on the brightest background. Not checked one by one yet: phone apps, decision sheets, founding step 5 (the every-screen photo check covers them). Text-field placeholders are still dimmer.
-- Approved decisions, first part (merged 03:58): levels 23 to 30 pay more gold, the level-up pop-up shows the reward, one Confirm button in hiring and pay talks (no hold-to-sign), mood words instead of rings. Compiled on its own branch (run 49050346436); the merged main is compiled by the next TestFlight run. Still to do on engine/patch-approved: bank transaction detail, milestone moments, Invest real data.
-- Regressions (merged 04:02, 994083b4; tours run 49055952658 green). Seen in screenshots: one list of products or services with a switch per row; Home header on one line; phone app titles in full (Marketplace, Luxury); compact answer rows in hiring talks; compact manager candidates. In code, pictures not looked at yet: Marketplace pictures for goods and machines. Follow-up merged 04:57 (7b599a65): badges fixed and seen; applicant rows fixed and seen; founding step 5 is clean once the step has settled. STILL OPEN, with the helper (round 3): the "Post the ad" bar lies over the third applicant; Phone launcher cuts "Marketpla…" and the Bank balance figure; the Insurance company chip is cut ("Albionstone Part…"); the founder trade tile text is cut ("wholesal…"). Pop-ups: the pop-up test reaches only 6 of 18 pop-ups (its steps are older than the screens); the 6 look fine except the rank-up moment, whose card is almost empty (sent to the approved-items helper). A helper must bring the pop-up test up to date and look at every pop-up.
-- Luxury, AirStay, Marketplace trade, Insurance in the new look (merged 04:05, 9d200375; tours 49051216738 and 49055260244 green): Luxury opens by net worth with no application; picture cards, thin rows, plain words; cash pill gone from headers. Not done: owned luxury items on the profile for other players; Insurance still shows a chip per company; Marketplace Buy and Deals sections unchanged.
-- Leftovers (came in with the old-four merge): Settings > Redeem code and the Admin gift maker, Admin Computers tab, Support link, machine financing and leasing (MachineFinanceTests 9 of 9), AirStay on Marketplace buildings, Game Mode. Against the old live server: finance, lease, AirStay and Luxury work; the Computers tab says "Not available yet"; making gifts needs the server deploy. Still to do: remove save slots, finance and lease on the server.
-- Store (merged 05:12, 55d534d9 and a8a91eac; tours run 49061369296 green; pictures seen by me): one scrolling front page with banner, event row, Battle Pass row, your boxes, gold packs with real tags, plans; purchase celebration with "Use now"; rolling gold counter; box opening videos (not seen: tours skip them); no Redeem row and no Save slots row in the Store; the old shelf is gone. AGAINST THE OLD LIVE SERVER the owner sees all of that, but daily deals, deal of the day, season picks, bundles, the starter pack and the Home offer card stay hidden until the server deploy (read from code and a decode test, not tried on a phone). Follow-up with the helper: "Pass + 10 tiers" price is cut off; Home offer card line is cut off; confirm sheets are light while the rest of the game is dark. NOT DONE: themed boxes with their own loot (18 box pictures exist, but there is no loot data for them: owner question); spring items are defined (32 pictures) but only come from collections, not from the Store or an event box.
+## Owner report 13 Dec 17:07 (build 48)
+- Buttons: Apple-style glass instead of black, tinted to match each chosen wallpaper, still readable
+- Wardrobe: backdrop must not merge into the wallpaper (show the background only); previews far too large, pickers show too few choices
+- Home: assistant hidden below the tab bar; profit card too large, companies must show without scrolling
+- Decisions in Inbox and pop-ups must use the same system as Home's decision cards
+- Day progression animation stutters while scrolling
+- Spamming apps crashed the game; apps still take taps after leaving them; navigation still draggable from anywhere (must be Apple swipe-back only)
 
-## In progress on a branch (not in main)
-- Balance (engine/stage10-balance, head 3151cb1b), NOT merged, engine only: company value rule (26 weeks, 2.5 times); bankruptcy possible from week 1 with a warning each week of the 4-week grace (137 tests pass; overhiring bankrupt 4 weeks after going red, biggest loan spent 3 to 7 weeks, overpricing and ignoring tax about 20 to 29 weeks, before never); boutique tuned down. Idle player measured: nobody goes bankrupt, three options with numbers for the owner in OVERNIGHT_CHOICES.md. Open: growth cap still slightly over for car cleaning (0.51), NO cleaning dies on its defaults, engine value still has a reputation factor (being made a flat 2.5), long guard tests still running, no CI compile yet. Then: restart screen, no business holds money
-- Security, all on ONE branch now: engine/secure-accounts (621234f2) holds the money work, Sign in with Apple at first launch (Apple only, no offline play), device check, action limits, the Update required, Back soon and No connection screens and crash reports. Shown: local dry run 122 migrations and 52 of 52 server tests; compile green; tours for No connection, Update required and Back soon passed. NOT shown on any real device: Apple sign-in in the new first launch, the device check, crash report upload. NOT merged: it cannot work against the old live server. Waits for the deploy. After the deploy all three switches are ON; build 40 and older can then read but not write. The branch still needs tonight's main merged in, and one fix so gift codes keep the per-device limit.
-- Shared companies on the server, daily payout by share, board votes and meetings in Group, pitch escrow wired (engine/shared-companies)
+## Owner report 13 Dec 17:13
+- The maximum of products and services still gets added automatically; the player should choose
+- "Top services/products" does not count actual sales; it must count every day
+- Offering more products or services needs more equipment or more workers: realistic requirements per product
 
-## Queue (start as helper slots free up, at most 6 at once)
-0. SUPPLIERS COME BACK (engine/suppliers 23a46b35, NOT merged and not in the morning build: the engine rules are built, SupplierContractTests 25 of 25 pass, one 2-year restock test still fails for the factory; no screens yet, so merging would leave players with no way to pick a supplier. Helper a9f5edb409e87e6c5 continues: fix, screens, Goods tab; server migrations 0160-0169 reserved): per-business suppliers who are players, negotiated terms and contracts, group buying discount, own farm or factory supplies own companies; raw goods leave the Marketplace. Old code: git history before commit 150ee50 and the stage 4b removal
-0a. Big customer deals for private customers only (business customers are always players); build with the suppliers work or right after
-0b. Stopped by the restart, resume when a slot frees: leftovers a78df9bb62898133e, shared companies a84e8425708551688, skipped approvals ad37c5b637989d968, first-15-minutes film ab009e8104d3c60b9
-1. Company money reads: no business holds money (after balance finishes)
-2. Bankruptcy restart screen, keep level, gold and cosmetics (balance helper)
-3. Remove save slots everywhere (leftovers helper)
-4. Bank transaction detail opens on tap
-5. Inbox and News: one-line cards answered on the card, grouped
-6. Founding (one total price) and Day report in the new look
-7. Rankings and Friends in the new look
-8. Goals and Season pass in the new look
-9. Milestone moments at 1M, 10M, 100M, 1 billion
-10. Invest: always real data, no dead ends
-11. Every-screen photo check for cut-off text; large-text and VoiceOver check
-12. Security go-live with world reset and matching build: NOT possible tonight (deploy blocked by the wrong database password; live server is at 0088). Prepared so it is a short supervised run in the morning.
-13. App Store listing: text, age rating answers, privacy answers, review notes and screenshot list are written in APP_STORE_LISTING.md (13 Dec). Still to do: screenshots from the final build, update the three pages in docs/ after the accounts work is final. No submission.
-14. Morning report and test checklist
+## Skipped or lost (found in review 13 Dec 17:10)
+- Navigation: screens close with the Apple swipe-back only (asked several times, never built)
+- Big customer deals for private customers (decided 02:25, never started)
+- Film of the first 15 minutes (never done)
+- Every-screen photo check of a full build + large text and VoiceOver check (runs stalled or were cancelled; never completed)
+- Full engine test suite (never completed; one old test fails: ProfessionalServicesTests)
+- gift-code per-device limit lost when 0140 replaced 0138 (needs one combined migration)
+- Bankruptcy restart screen and "no business holds money" (balance parts 6 and 7, not started)
+- Shared companies and board meetings (waiting for the server update)
+- Seller portraits for computer suppliers (owner leaning yes)
+- App Attest and Sign in with Apple never tried on a real device
+
+## In progress on branches
+- Polish (engine/polish-owner): dark confirm pop-ups with item picture; pop-up test reaching all 18 pop-ups; luxury items on the profile; one Insurance list; Ledger Pro = no ads + monthly gold + exclusive outfit and background
+- Suppliers (engine/suppliers): Manage > Suppliers; one supplier per good at the seller's own product price; coverage and capacity; full sellers refuse; computer players pick by price and capacity, real players by hand; renew with Inbox note; pay on order; auto refill below level 6; +50% open market when no or full supplier; first-open tutorial; farm and factory goods priced in their own product list. Not done: real players as suppliers (server), seller portraits (owner leaning yes)
+- Economy circle (engine/economy-circle, ECONOMY_CIRCLE.md): fuel from oil and gas; cars, vans, trucks from factories (assembly line) for dealers, taxi, rental, courier, trucking; meat and salmon; soap and medical supplies for care trades; paper and office goods for photo, tutor, webshop, warehouse, gym; building materials for building trades and hardware; service contracts replace part of made-up business customers. RELEASE 1.0 WAITS FOR THIS.
+- Balance (engine/stage10-balance): flat 2.5 company value; bankruptcy from week 1 with weekly warnings; idle shops lose customers, good managers grow them, weak or no managers slide; less money after founding; untouched new shop bankrupt about week 8; restart screen; businesses show no money of their own
+- Themed boxes (engine/themed-boxes, THEMED_BOXES.md): 54 boxes, 3 tiers per theme, 40/110/260 gold, items exclusive, all launch together after all missing art (art generation needs owner OK for credits)
+- Security, all in one branch (engine/secure-accounts 621234f2): waits for the server update
 
 ## Integration notes (for whoever merges)
 - LIVE SERVER STATE (read 13 Dec 03:10 with the workflow's status option, read only): the newest change on the live server is 0088_skin_catalogue. Nothing from 0089 on is deployed (30 older changes plus everything from tonight). Every TestFlight build so far has run against that old server.
@@ -63,25 +66,19 @@ Builds confirmed:
 - patch-oldfour already contains patch-leftovers (9128d57f) and an older patch-regress.
 - Release configuration compiles: TestFlight builds 39 and 40 are Release archives.
 
-## Not started
-- Code that contradicts the plan (GAME_MAP.md section 8): businesses still carry money in some reads (AccountingLedger, CompanyFigures, companyPays, ownerNetFlow); save slots have two entry points (Settings and Store > Plans); Insurance unlock text says "cover your companies"
-- FEATURE FREEZE after this list (owner, 13 Dec): only fixes until launch
-- Film of the current first 15 minutes for the owner to judge
-- Other old screens from OLD_SCREENS_REVIEW.md (Rankings, Friends, Season pass screen, Goals, News, Founding, Day report, Settings, Invest, Competition, Start, Paywall, Atlas, Expand abroad, Stats, World): the owner picks from the picture sheet
-- App Store listing: description, keywords, screenshots, privacy, age rating (update for online only, no Startups)
-- Full engine suite in batches; full tours on the final build
-- Release: backup, live world reset, final TestFlight, App Store submission (only when everything is green and the critical holes are closed)
-- Cleanup second pass on files the patches touched; delete merged helper branches and worktrees
+## Merged today, afternoon
+- File map (native/plans/FILE_MAP.md), kept current by CI; duplicates found: store shelf (unused), save slots (two entries), selling a business (3 types), AirStay places vs Marketplace leases, made-up rivals vs computer players, business money vs one account, two company-start flows, Marketplace Buy vs Trade, Admin Bots vs computer players; 5 unreachable files; 13 dead engine functions. Cleanup helper to remove them (one home per feature).
 
 ## Open with the owner
-- Themed boxes: 18 box pictures exist but no loot lists. What should each themed box contain, or should they wait for an update?
-- Codes: the in-app code field now takes gift codes only; admin and beta keys no longer work there (admins are set by the owner). Say if you want them back.
-- WHERE THE RESET RUNS: from the owner's PC (needs the PostgreSQL tools installed there), or from GitHub with the backup kept as a locked file. The GitHub way was written but not added: the safety check blocked it because a copy of player data, even locked, would sit on a public repository. Owner picks.
-- SERVER DEPLOY NEEDS YOU: the database password saved in GitHub is wrong, so nothing can be put on the live server. Steps for you are in the morning report. The security go-live and the world reset wait for that.
-- Age rating: the game makes every player confirm 18 or older; recommended to set 18+ on the store page (APP_STORE_LISTING.md, decision 1)
-- Ledger Pro: its main benefit was 3 save slots, and save slots are being removed. What does Pro give now besides no ads?
-- Privacy, terms and support pages: new text is on branch engine/listing-pages (e31b9de5) for you to read: Apple sign-in, device check, crash reports, 18 or older, boxes with shown odds. Say yes and it is merged. The pages must then be uploaded to ledger.vitoma.no (could not open the site to check)
-- EU trader status, Paid Apps agreement, bank and tax forms in App Store Connect: only the account holder can do these
-- AdMob: payment details needed before Google reviews the account
-- World (elections) stays admin-only for now
-- Support page on ledger.vitoma.no: not confirmed live
+- SERVER: reset the database password in Supabase, save it as GitHub secret SUPABASE_DB_PASSWORD. Unlocks security, Sign in with Apple, Store deals, world reset, old account removal
+- Where the reset runs: owner's PC or GitHub with a locked backup
+- Age rating 18+ (recommended)
+- Pages on engine/listing-pages: read, then upload to ledger.vitoma.no
+- Seller portraits for computer suppliers (generate, recommended)
+- Art credits for the themed-box pictures
+- AdMob payment details; EU trader status; Paid Apps agreement, bank and tax forms
+- Codes field takes gift codes only (admin and beta keys removed there)
+
+## Decided today (13 Dec, afternoon)
+- Suppliers: as above. Economy circle before 1.0. Themed boxes as above. Ledger Pro as above. Idle shops earn less; managers decide growth. TestFlight keeps going on the old server. Fix confirm pop-ups, pop-up test, profile collection, Insurance list.
+- Working rules: tracker updated on every merge and decision; file map kept current by CI; every owner bug gets a test; every build all screens photographed and looked at before saying done.
