@@ -20,7 +20,7 @@ struct MBChatAnswerCards: View {
     @State private var holding: String?
     @Environment(\.dynamicTypeSize) private var typeSize
 
-    private let cardHeight: CGFloat = MB.Space.row + 8
+    private let cardHeight: CGFloat = MB.Space.touch
 
     private func costly(_ o: MBChatOption) -> Bool {
         if o.holds { return true }
@@ -105,7 +105,7 @@ struct MBChatAnswerCards: View {
         return layout {
             badge(o.role)
             VStack(alignment: .leading, spacing: 2) {
-                Text(o.title).mbText(.name, color: MB.ink).multilineTextAlignment(.leading)
+                Text(o.title).mbText(.name, color: MB.ink).lineLimit(2).multilineTextAlignment(.leading)
                 if let reason = o.blockedReason {
                     Text(reason).mbText(.caption, color: MB.loss).multilineTextAlignment(.leading)
                 } else if !o.consequence.isEmpty {
@@ -119,8 +119,8 @@ struct MBChatAnswerCards: View {
                 MBIconView(.chevron, size: 12, color: MB.inkFaint)
             }
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 12)
+        .padding(.horizontal, MB.Space.m)
+        .padding(.vertical, MB.Space.s)
         .frame(maxWidth: .infinity, minHeight: cardHeight, alignment: .leading)
         .contentShape(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous))
     }
@@ -134,9 +134,8 @@ struct MBChatAnswerCards: View {
         case .postpone: (icon, colour) = (.hourglass, MB.info)
         case .neutral: (icon, colour) = (.chevron, MB.ink)
         }
-        return MBIconView(icon, size: MB.Icon.m, color: colour)
-            .frame(width: 40, height: 40)
-            .mbWell(radius: 20)
+        return MBIconView(icon, size: MB.Icon.s, color: colour)
+            .frame(width: 24, height: 24)
     }
 
     private func tap(_ o: MBChatOption) {

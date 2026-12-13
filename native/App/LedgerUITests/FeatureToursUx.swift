@@ -12,10 +12,24 @@ extension FeatureToursTests {
         return tapID("team-hire-workers", wait: 4) && has("back-button", wait: 3)
     }
 
+    func testT41_PhoneAppTitles() {
+        step("phone apps: titles show in full on one line") {
+            var problems: [String] = []
+            for app in ["Profile", "Luxury", "Insurance", "Marketplace"] {
+                guard goTab("Phone"), openPhoneApp(app) else { continue }
+                attachSettledScreen("phone app " + app)
+                if find(wait: 2, { $0.label.uppercased() == "PHONE" && $0.type == .staticText }) != nil { problems.append(app + " still shows the PHONE label") }
+                if find(wait: 2, { $0.label == app && $0.type == .staticText }) == nil { problems.append(app + " title is not shown in full") }
+            }
+            return problems.isEmpty ? .pass() : .fail(problems.joined(separator: "; "))
+        }
+    }
+
     func testT40_UxPatch() {
         step("phone tab: the red count sits on the top-right corner of the Phone button") {
             guard goTab("Home") else { return .fail("no Home") }
             guard let tab = find(wait: 4, { $0.id == "tab-Phone" && $0.type == .button }) else { return .fail("no Phone tab") }
+            attachSettledScreen("home header")
             return tab.value.contains("new") ? .pass(tab.value) : .waiting("no count on the Phone tab: " + tab.value)
         }
         step("business page: the Team section has one Manager row") {
@@ -60,7 +74,9 @@ extension FeatureToursTests {
             guard openTeamHiring(), tapID("hire-talk-terms", wait: 4) else { return .waiting("no applicant waiting") }
             guard find(wait: 12, { $0.id.hasPrefix("chat-answer-") }) != nil else { return .fail("the talk showed no answers: \(signature().text)") }
             if find(wait: 1, { $0.id.hasPrefix("chat-hold-") }) != nil { return .fail("a hold button is in the talk") }
-            return .pass()
+            attachSettledScreen("hiring talk answers")
+            let tall: [Hit] = hits().filter { $0.id.hasPrefix("chat-answer-") && $0.frame.height > 80 }
+            return tall.isEmpty ? .pass() : .fail("answer cards taller than 80 points: \(tall.count)")
         }
         step("home: no Recent heading and the day result stays after a day has been played") {
             _ = advanceDays(1)

@@ -135,14 +135,6 @@ struct MBHeader: View {
             }
     }
 
-    private var areaLabel: some View {
-        HStack(spacing: MB.Space.xxs) {
-            MBIconView(area.icon, size: 11, color: area.accent.color)
-            Text(area.title.uppercased()).mbText(.overline, color: area.accent.color).lineLimit(1)
-        }
-        .accessibilityHidden(true)
-    }
-
     @ViewBuilder private var row: some View {
         switch content {
         case let .plain(title, subtitle, trail, showsBack, titleVisible, trailing):
@@ -155,10 +147,10 @@ struct MBHeader: View {
                 }
                 let showsArea: Bool = showsBack && area != .home
                 VStack(alignment: .leading, spacing: 0) {
-                    if showsArea { areaLabel }
                     Text(title)
                         .mbText(.screenTitle)
-                        .lineLimit(2)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
                         .mbTravelTarget(id: travelID)
                         .accessibilityAddTraits(.isHeader)
                         .accessibilityValue(showsArea ? "In " + area.title : "")
@@ -167,6 +159,7 @@ struct MBHeader: View {
                         Text(caption).mbText(.caption, color: MB.inkSoft).lineLimit(2)
                     }
                 }
+                .layoutPriority(1)
                 .opacity(titleVisible ? 1 : 0)
                 .animation(MBMotion.fade, value: titleVisible)
                 Spacer(minLength: MB.Space.s)
