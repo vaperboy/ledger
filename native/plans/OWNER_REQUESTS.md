@@ -3,9 +3,12 @@
 Rule: an item is "in a build" only after the build's commit is checked to contain it (git merge-base --is-ancestor <branch head> <build commit>).
 Update this file at every merge and every TestFlight build.
 
-Builds: 38 = 5926dd4. 40 = 8319ec8e (adds UI patch 3, Wardrobe, animations; upload run 49049570690). 39 = d71c5c5f (app-server link, backer profit share, cleanup, old Startups removed; nothing else).
+Builds on TestFlight:
+- 38 = 5926dd4 (first upload that worked)
+- 39 = d71c5c5f (app-server link, backer profit share, cleanup, old Startups removed)
+- 40 = 8319ec8e, upload run 49049570690 succeeded 13 Dec 02:30. Checked by merge commit: UI patch 3 (013e4a93), Wardrobe (8ac4347b), animations (da111601), balance first part (fd0a44e0), plus everything in 39. NOT in 40: regressions, Store, old four apps, text visibility, skipped approvals, leftovers, balance second part, security, shared companies, suppliers.
 
-## In main, waiting for the next TestFlight build
+## In build 40 (checked)
 - UI patch 3: compact buttons, Bank opens on the account, insurance only in the Insurance app, apps never redirect into a business, only Apple swipe back, Inbox opens on All (engine/patch-ux3)
 - Wardrobe as the one place for customization, trophy shelf on Profile, backgrounds on every screen with solid cards (engine/patch-wardrobe)
 - Animations: numbers count up, bars fill, pulse (engine/patch-motion)
