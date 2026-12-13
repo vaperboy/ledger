@@ -187,7 +187,7 @@ extension FeatureToursTests {
                 pause(0.6)
                 snap("inbox-answer-on-card")
                 touch(opt)
-                if let hold = find(wait: 1.5, { $0.id.hasPrefix("decision-hold-") }) { self.hold(hold, 1.8) }
+                if popupUp(1.5), has("confirm-go") { closePopup(prefer: ["confirm-go"]) }
                 pause(1.0)
                 snap("inbox-after-answer")
             }
@@ -322,7 +322,7 @@ extension FeatureToursTests {
             guard let question = bringIn({ $0.id == "home-decision-question" }, wait: 4, search: true) else { return .fail("no decision card on Home with seeded decisions left") }
             guard let opt = bringIn({ $0.id.hasPrefix("home-decision-option-") && $0.type == .button }, wait: 2) else { return .fail("the card shows no answers") }
             touch(opt)
-            if let hold = find(wait: 1.5, { $0.id.hasPrefix("decision-hold-") }) { self.hold(hold, 1.8) }
+            if popupUp(1.5), has("confirm-go") { closePopup(prefer: ["confirm-go"]) }
             var changed = false
             let end: Date = Date().addingTimeInterval(5)
             while !changed && Date() < end {
@@ -337,7 +337,7 @@ extension FeatureToursTests {
     private func answerDecisionCard() -> Bool {
         guard let opt = find(wait: 3, { $0.id.hasPrefix("home-decision-option-") && $0.type == .button }) else { return false }
         touch(opt)
-        if let hold = find(wait: 1.5, { $0.id.hasPrefix("decision-hold-") }) { self.hold(hold, 1.8) }
+        if popupUp(1.5), has("confirm-go") { closePopup(prefer: ["confirm-go"]) }
         return true
     }
 
