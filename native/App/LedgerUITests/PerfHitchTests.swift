@@ -12,12 +12,6 @@ final class PerfHitchTests: XCTestCase {
         XCTAssertTrue(app.buttons["next-day"].waitForExistence(timeout: 40))
     }
 
-    private func options() -> XCTMeasureOptions {
-        let o = XCTMeasureOptions()
-        o.iterationCount = 3
-        return o
-    }
-
     private func open(_ route: String) {
         app.open(URL(string: "ledger://test/open?route=" + route)!)
     }
@@ -43,17 +37,20 @@ final class PerfHitchTests: XCTestCase {
     }
 
     private func hitch(_ route: String, scrolls: Int = 2) {
-        open("home")
-        usleep(800_000)
-        closePopups()
-        var metrics: [XCTMetric] = [XCTOSSignpostMetric.navigationTransitionMetric, XCTOSSignpostMetric.scrollDecelerationMetric]
-        if #available(iOS 26.0, *) { metrics.append(XCTHitchMetric(application: app)) }
-        measure(metrics: metrics, options: options()) {
+        for round in 0..<3 {
+            open("home")
+            usleep(800_000)
+            closePopups()
+            app.open(URL(string: "ledger://test/frames?action=start")!)
             open(route)
             usleep(1_200_000)
             for _ in 0..<scrolls { app.swipeUp(velocity: .fast) }
             for _ in 0..<scrolls { app.swipeDown(velocity: .fast) }
             usleep(400_000)
+            app.open(URL(string: "ledger://test/frames?action=stop")!)
+            let summary = app.descendants(matching: .any)["frame-summary"]
+            _ = summary.waitForExistence(timeout: 5)
+            print("FRAMEMETRIC \(route) round=\(round) \(summary.label)")
             leave()
         }
     }
