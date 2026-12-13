@@ -16,6 +16,7 @@ Builds on TestFlight:
 
 ## In main, waiting for the next TestFlight build
 - Text visibility (merged 03:50, d37b55c1): every card, row and sheet is solid; faint text measures 4.64 to 4.75 to 1 on all 12 backgrounds; tours green on the brightest background. Not checked one by one yet: phone apps, decision sheets, founding step 5 (the every-screen photo check covers them). Text-field placeholders are still dimmer.
+- Approved decisions, first part (merged 03:58): levels 23 to 30 pay more gold, the level-up pop-up shows the reward, one Confirm button in hiring and pay talks (no hold-to-sign), mood words instead of rings. Compiled on its own branch (run 49050346436); the merged main is compiled by the next TestFlight run. Still to do on engine/patch-approved: bank transaction detail, milestone moments, Invest real data.
 
 ## In progress on a branch (not in main)
 - Build 38 regressions: broken pop-ups, notification bubbles over the button corner, product pictures in the Marketplace, services and products in one toggle list (engine/patch-regress)
@@ -23,7 +24,6 @@ Builds on TestFlight:
 - Home header name wraps, greeting and level line cut; phone app top bar titles cut ("P…"); huge answer cards in hiring and decision talks (engine/patch-regress)
 - Store: front page, daily deals, bundles, starter pack, tags, celebration, gold counter, Home offer card, current event row, Battle Pass row, box opening videos, box themes with their own loot and pictures, Season 2 spring art, no second Redeem row, shelf leftovers gone (engine/patch-store)
 - Luxury, AirStay, Marketplace, Insurance in the new look (engine/patch-oldfour)
-- Skipped approvals: empty levels give gold or a cosmetic, no hold-to-sign in hiring, Hire opens the negotiation, plain words instead of feelings and engine numbers, release notes (engine/patch-approved)
 - Leftovers: gift codes (Admin maker, Settings redeem), Admin Computers tab, Support link, machine finance and lease on the server with buy-out and give-back, AirStay on Marketplace buildings, Game Mode (engine/patch-leftovers)
 - Balance (engine/stage10-balance, head e319c854): company value rule is built and its own tests pass; NOT merged because two guard tests fail (boutique starter, growth cap). Second round waits for a helper slot: bankruptcy possible from week 1, warnings, idle-player numbers for the owner to pick from, restart screen, no business holds money
 - Security: money on the server, market and rent checks, exploit findings (engine/secure-money); Sign in with Apple at first launch, App Attest, action limits, online only with no offline fallback (engine/secure-accounts). Merge and deploy together with the build that contains them.
