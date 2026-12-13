@@ -18,8 +18,9 @@ public struct Venture: Equatable, Codable, Sendable {
     public var proposals: [VentureProposal]
     public var nextProposalID: Int
     public var company: VentureCompanyStake?
+    public var backerPayout: VentureBackerPayout?
 
-    public init(id: VentureID, name: String, homeCountry: String, cash: Double, debts: Double = 0, capTable: VentureCapTable, foundedWeek: Int, status: VentureStatus = .active, holdings: [VentureAsset] = [], listedOnExchange: Bool = false, director: OwnerRef? = nil, lossCarriedForward: Double = 0, proposals: [VentureProposal] = [], nextProposalID: Int = 1, company: VentureCompanyStake? = nil) {
+    public init(id: VentureID, name: String, homeCountry: String, cash: Double, debts: Double = 0, capTable: VentureCapTable, foundedWeek: Int, status: VentureStatus = .active, holdings: [VentureAsset] = [], listedOnExchange: Bool = false, director: OwnerRef? = nil, lossCarriedForward: Double = 0, proposals: [VentureProposal] = [], nextProposalID: Int = 1, company: VentureCompanyStake? = nil, backerPayout: VentureBackerPayout? = nil) {
         self.id = id
         self.name = name
         self.homeCountry = homeCountry
@@ -35,6 +36,7 @@ public struct Venture: Equatable, Codable, Sendable {
         self.proposals = proposals
         self.nextProposalID = nextProposalID
         self.company = company
+        self.backerPayout = backerPayout
     }
 
     public var owner: OwnerRef { .venture(id.rawValue) }
