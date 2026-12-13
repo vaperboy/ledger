@@ -44,7 +44,7 @@ Builds on TestFlight:
 10. Invest: always real data, no dead ends
 11. Every-screen photo check for cut-off text; large-text and VoiceOver check
 12. Security go-live with world reset and matching build (tonight when tests pass)
-13. App Store listing prepared (no submission)
+13. App Store listing: text, age rating answers, privacy answers, review notes and screenshot list are written in APP_STORE_LISTING.md (13 Dec). Still to do: screenshots from the final build, update the three pages in docs/ after the accounts work is final. No submission.
 14. Morning report and test checklist
 
 ## Not started
@@ -58,6 +58,10 @@ Builds on TestFlight:
 - Cleanup second pass on files the patches touched; delete merged helper branches and worktrees
 
 ## Open with the owner
+- Age rating: the game makes every player confirm 18 or older; recommended to set 18+ on the store page (APP_STORE_LISTING.md, decision 1)
+- Ledger Pro: its main benefit was 3 save slots, and save slots are being removed. What does Pro give now besides no ads?
+- Privacy, terms and support pages: text needs updating for Apple sign-in, online only and 18+; the pages must be uploaded to ledger.vitoma.no (could not open the site to check)
+- EU trader status, Paid Apps agreement, bank and tax forms in App Store Connect: only the account holder can do these
 - AdMob: payment details needed before Google reviews the account
 - World (elections) stays admin-only for now
 - Support page on ledger.vitoma.no: not confirmed live
