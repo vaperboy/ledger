@@ -59,6 +59,7 @@ final class BoxStageModel {
     private(set) var claimed: Set<String> = []
     private(set) var openings = 0
     private(set) var rounds = 0
+    private var filmReady = false
     private(set) var answerAt: Date?
     var pick: String?
     var reduce = false
@@ -236,13 +237,26 @@ final class BoxStageModel {
         landed = false
         openings += 1
         cinema = BoxCinema(rarity: best, reduced: reduce, filmLead: filming ? filmPlan.filmLead : nil)
-        revealStart = Date()
+        let waitsForFilm: Bool = filming && !skipAsked
+        revealStart = waitsForFilm ? nil : Date()
+        filmReady = false
         phase = .reveal
         if skipAsked {
             skip()
             return
         }
-        script = Task { [weak self] in await self?.play() }
+        script = Task { [weak self] in
+            if waitsForFilm {
+                var waited: Double = 0
+                while let me = self, !me.filmReady, waited < 1.5 {
+                    await MBMotion.sleep(0.03)
+                    waited += 0.03
+                }
+                guard !Task.isCancelled, let me = self else { return }
+                me.revealStart = Date()
+            }
+            await self?.play()
+        }
     }
 
     private func play() async {
@@ -293,6 +307,8 @@ final class BoxStageModel {
         MBHaptics.play(.boxBurst(MBRarity(best)))
         MBSound.play(.boxBurst)
     }
+
+    func filmArrived() { filmReady = true }
 
     func skip() {
         switch phase {
@@ -491,7 +507,7 @@ struct BoxStage: View {
             TimelineView(.animation(paused: !model.moving)) { (tl: TimelineViewDefaultContext) in
                 BoxScene(kind: model.kind, frame: model.frame(at: tl.date), cinema: model.cinema, tone: tone,
                          entry: model.multi ? nil : model.entries.first, side: side, calm: calm,
-                         still: model.filmStill, fit: model.filmProfile, square: square, playback: playback, rounds: model.rounds)
+                         arrived: { model.filmArrived() }, still: model.filmStill, fit: model.filmProfile, square: square, playback: playback, rounds: model.rounds)
             }
             .frame(width: width, height: side * 1.3)
             .allowsHitTesting(false)
@@ -651,6 +667,7 @@ struct BoxScene: View {
     var entry: HaulEntry?
     var side: CGFloat
     var calm: Bool
+    var arrived: () -> Void = {}
     var still: String?
     var fit: BoxFilmProfile?
     var square: CGFloat
@@ -710,7 +727,7 @@ struct BoxScene: View {
         let gone: Double = filming ? 1 - BoxCinema.smooth((f.burst - 0.7) / 0.5) : 1 - f.boxGone
         let fitScale: CGFloat = CGFloat(fit?.fit ?? 1)
         let shift: CGSize = CGSize(width: -CGFloat((fit?.centre.x ?? 0.5) - 0.5) * fitScale * square, height: -CGFloat((fit?.centre.y ?? 0.5) - 0.5) * fitScale * square)
-        return BoxFilmFrame(still: still, square: square, playback: playback)
+        return BoxFilmFrame(still: still, square: square, playback: playback, arrived: arrived)
             .id(rounds)
             .scaleEffect(fitScale)
             .offset(shift)

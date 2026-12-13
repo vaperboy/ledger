@@ -45,7 +45,7 @@ enum BoxFilmGrade {
         ]
         return AVMutableVideoComposition(asset: asset, applyingCIFiltersWithHandler: { (request: AVAsynchronousCIImageFilteringRequest) in
             let extent: CGRect = request.sourceImage.extent
-            var image: CIImage = request.sourceImage.applyingFilter("CIColorMatrix", parameters: levels)
+            var image: CIImage = request.sourceImage.applyingFilter("CILinearToSRGBToneCurve").applyingFilter("CIColorMatrix", parameters: levels)
             let t: Double = CMTimeGetSeconds(request.compositionTime)
             let ramp: Double = min(1, max(0, (t - (lid - 0.1)) / 0.5))
             let strength: Double = ramp * ramp * (3 - 2 * ramp)
@@ -62,7 +62,7 @@ enum BoxFilmGrade {
                     .applyingFilter("CIExposureAdjust", parameters: ["inputEV": 0.8])
                 image = tinted.applyingFilter("CIBlendWithMask", parameters: ["inputBackgroundImage": image, "inputMaskImage": mask])
             }
-            request.finish(with: image.cropped(to: extent), context: nil)
+            request.finish(with: image.applyingFilter("CISRGBToneCurveToLinear").cropped(to: extent), context: nil)
         })
     }
 }
@@ -123,15 +123,19 @@ struct BoxOpenFilm: UIViewRepresentable {
 }
 
 struct BoxFilmStill: View {
-    var name: String
     var square: CGFloat
+    @State private var picture: CGImage?
+
+    init(name: String, square: CGFloat) {
+        self.square = square
+        _picture = State(initialValue: ArtIndex.url(name).flatMap { (u: URL) -> CGImage? in ArtLoader.decode(u, maxPixel: 1080) })
+    }
 
     var body: some View {
-        ArtLoaded(source: ArtAsset.source(name), size: CGSize(width: square, height: square)) { (phase: ArtPhase) in
-            switch phase {
-            case .image(let picture): picture.resizable().scaledToFit().frame(width: square, height: square)
-            case .loading, .missing: Color.clear.frame(width: square, height: square)
-            }
+        if let picture {
+            Image(decorative: picture, scale: 1).resizable().scaledToFit().frame(width: square, height: square)
+        } else {
+            Color.clear.frame(width: square, height: square)
         }
     }
 }
@@ -140,6 +144,7 @@ struct BoxFilmFrame: View {
     var still: String
     var square: CGFloat
     var playback: BoxFilmPlayback?
+    var arrived: () -> Void = {}
     @State private var videoShown = false
 
     private static let soft: CGFloat = 0.07
@@ -171,6 +176,7 @@ struct BoxFilmFrame: View {
                     var t = Transaction()
                     t.disablesAnimations = true
                     withTransaction(t) { videoShown = true }
+                    arrived()
                 })
                 .frame(width: square, height: square)
             }

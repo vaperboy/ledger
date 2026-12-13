@@ -58,4 +58,13 @@ final class BoxOpeningSequenceTests: XCTestCase {
         XCTAssertEqual(calm.hop, 0, accuracy: 0.0001)
         XCTAssertNotEqual(busy.tilt, 0)
     }
+
+    func testRevealClockWaitsForTheFilmSoTheBurstMatchesTheLid() {
+        let model = BoxStageModel(request: .open(.free, count: 1))
+        model.reveal([BoxResult(rarity: .rare, content: .gold(2, doubled: false), guaranteed: false)], completed: [])
+        XCTAssertEqual(model.phase, .reveal)
+        XCTAssertTrue(model.filming)
+        XCTAssertNil(model.revealStart)
+        model.cancelAll()
+    }
 }
