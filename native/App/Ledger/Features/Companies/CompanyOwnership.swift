@@ -116,7 +116,7 @@ struct CompanyOwnershipSection: View {
                         .frame(width: 36, height: 36)
                         .mbWell()
                 } else {
-                    MBPortrait(face: nil, name: h.name, mood: h.mood, size: .s, label: h.name)
+                    MBPortrait(face: nil, name: h.name, mood: nil, size: .s, label: h.name, ring: .none)
                 }
             }, trailing: {
                 HStack(spacing: MB.Space.s) {

@@ -3,3 +3,4 @@ integ/*
 night/integ*
 native-swiftui
 ui-tours*
+engine/player-company

@@ -35,6 +35,40 @@ struct ServerStoreInfo: Codable, Equatable, Sendable {
     var prices: [String: [String: Int]]?
     var events: Events?
     var limits: [OfferLimit]?
+    var deals: Deals?
+    var limited: Limited?
+    var itemSets: [ItemSet]?
+    var starter: Starter?
+
+    struct Deals: Codable, Equatable, Sendable {
+        struct Item: Codable, Equatable, Sendable { var id: String; var base: Int; var percent: Int; var price: Int }
+        var day: Int
+        var endsAt: Double
+        var items: [Item]
+    }
+
+    struct Limited: Codable, Equatable, Sendable {
+        struct Item: Codable, Equatable, Sendable { var id: String; var price: Int }
+        var season: Int
+        var daysLeft: Int
+        var endsAt: Double
+        var items: [Item]
+    }
+
+    struct ItemSet: Codable, Equatable, Sendable {
+        var id: String
+        var items: [String]
+        var singles: Int
+        var percent: Int
+        var price: Int
+    }
+
+    struct Starter: Codable, Equatable, Sendable {
+        var bought: Bool
+        var singles: Int
+        var percent: Int
+        var price: Int
+    }
 
     struct OfferLimit: Codable, Equatable, Sendable {
         var kind: String
@@ -136,6 +170,7 @@ struct ServerQuickSale: Decodable, Sendable {
     struct Sold: Decodable, Sendable { var defID: String; var serial: Int; var rarity: String? }
     var sold: [Sold]
 }
+struct ServerRedeem: Decodable, Sendable { var ok: Bool; var kind: String?; var reason: String; var gold: Int?; var reward: ServerGiftReward? }
 struct ServerGiftReward: Decodable, Sendable, Equatable { var gold: Int; var items: [String]; var boxes: [String: Int] }
 struct ServerGrantNotice: Decodable, Sendable { var gold: Int; var item: String?; var box: String?; var boxes: Int }
 struct ServerGoldClaim: Decodable, Sendable { var ok: Bool; var gold: Int?; var reason: String?; var wait: Int?; var cosmetic: String? }
@@ -202,6 +237,7 @@ extension SupabaseOnlineService {
         let body: Any = try JSONSerialization.jsonObject(with: payload)
         return try await rpcData("import_local_store", ["p_device": device, "p_store": body])
     }
+    func storeRedeem(code: String) async throws -> Data { try await rpcData("redeem_code", ["p_code": code]) }
     func storeClaimAd(claim: String) async throws -> Data { try await rpcData("claim_ad_gold", ["p_claim": claim]) }
     func storeClaimMission(id: String, period: String, gold: Int) async throws -> Data {
         try await rpcData("claim_mission_gold", ["mission_id": id, "period_key": period, "gold": gold])

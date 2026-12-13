@@ -48,7 +48,7 @@ struct MarketplaceListingPage: View {
     }
 
     var body: some View {
-        let photo: ArtSource? = MarketPhoto.source(family: listing.family, art: "", seed: listing.id)
+        let photo: ArtSource? = MarketPhoto.source(listing: listing)
         return MBScroll {
             BrandHero(source: photo, fallbackIcon: .cart)
             VStack(alignment: .leading, spacing: MB.Space.l) {
@@ -97,12 +97,40 @@ struct MarketplaceListingPage: View {
         }
     }
 
+    private func buyOnTerms(_ payment: MachinePayment) {
+        let r: MarketActionResult = store.marketBuyMachine(listing: listing, payment: payment)
+        if case .refused(let why) = r {
+            MBHaptics.play(.refuse)
+            store.show(why, tone: "warn")
+            return
+        }
+        MBHaptics.play(.outcomeGood)
+        onBought()
+    }
+
+    @ViewBuilder private func termsButtons(_ quote: MachineQuote) -> some View {
+        HStack(spacing: MB.Space.s) {
+            Button("Finance \u{00B7} " + cur.short(quote.downPayment) + " now") { buyOnTerms(.finance) }
+                .buttonStyle(MBSecondaryButtonStyle(size: .small))
+                .disabled(quote.financeRefusal != nil)
+                .accessibilityIdentifier("mk-finance")
+            Button("Lease \u{00B7} " + cur.short(quote.leaseMonthly) + " a month") { buyOnTerms(.lease) }
+                .buttonStyle(MBSecondaryButtonStyle(size: .small))
+                .disabled(quote.leaseRefusal != nil)
+                .accessibilityIdentifier("mk-lease")
+        }
+        Text("Finance: " + cur.short(quote.financeMonthly) + " a month for \(quote.termMonths) months, secured on the machine. Lease: \(quote.termMonths) months, buy it out for " + cur.short(quote.buyout) + ".")
+            .mbText(.micro, color: MB.inkFaint)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
     private var buyBar: some View {
         let why: String? = reason
         return VStack(spacing: MB.Space.s) {
             MBHoldButton(title: "Hold to buy \u{00B7} " + cur.short(listing.askingPrice), doneTitle: "Bought", identifier: "mk-buy", action: buy)
                 .disabled(why != nil)
                 .guarded(why, store: store)
+            if why == nil, let quote = store.machineQuote(listing: listing) { termsButtons(quote) }
         }
         .padding(.horizontal, MB.Space.page)
         .padding(.top, MB.Space.m)

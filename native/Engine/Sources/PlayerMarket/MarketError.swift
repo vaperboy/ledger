@@ -23,6 +23,7 @@ public enum MarketError: Error, Equatable, Sendable {
     case inTransit
     case noValue
     case unknownModel
+    case financing(String)
 }
 
 public enum ListingProblem: Equatable, Sendable {

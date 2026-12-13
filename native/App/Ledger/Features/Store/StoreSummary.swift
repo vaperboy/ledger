@@ -51,8 +51,6 @@ struct StoreSummary: ScreenSummary {
     var bundles: [BundleSummary] = []
     var money: [MoneySummary] = []
     var cardPacks: [BoxKind] = []
-    var shelf: [ShelfPick] = []
-    var shelfOwned: Set<String> = []
     var firstPurchaseOpen = false
     var paidBoxesAllowed = false
 
@@ -67,8 +65,6 @@ struct StoreSummary: ScreenSummary {
         out.cardPacks = BoxKind.cardPacks
         out.eventBoxes = session.eventBoxes
         out.eventEnds = session.eventBoxes.isEmpty ? nil : session.eventsEnd
-        out.shelf = session.shelf
-        out.shelfOwned = season.pass.owned
         out.offer = offer(session: session, season: season, premium: premium)
         out.bundles = bundles(session: session)
         out.money = money(session: session, ads: ads)

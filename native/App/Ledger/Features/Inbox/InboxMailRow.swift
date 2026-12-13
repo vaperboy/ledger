@@ -22,41 +22,51 @@ extension Message {
 struct InboxMailRow: View {
     let row: InboxRowSummary
     let onOpen: () -> Void
-    var onAnswer: ((Int) -> Void)? = nil
+    let onAnswer: (InboxAnswer) -> Void
 
     private var urgent: Bool { (row.weeksLeft ?? 2) <= 1 }
-
-    private var subtitle: String {
-        row.handledBy.isEmpty ? row.consequence : "Handled by " + row.handledBy
-    }
-
-    private var pillText: String? { row.pill ?? (row.hasReport ? "Report" : nil) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
             Button { MBHaptics.play(.tick); onOpen() } label: { content }
                 .buttonStyle(MBRowButtonStyle())
                 .accessibilityIdentifier("inbox-row")
-            if let onAnswer, !row.dueOptions.isEmpty {
-                VStack(spacing: MB.Space.s) {
-                    ForEach(Array(row.dueOptions.enumerated()), id: \.offset) { (p: (offset: Int, element: String)) in
-                        Button(p.element) { onAnswer(p.offset) }
-                            .buttonStyle(MBSecondaryButtonStyle(size: .compact))
-                            .accessibilityIdentifier("inbox-inline-option")
-                    }
-                }
-                .padding(.leading, MBRowMetrics.separatorInset)
+            if !row.answers.isEmpty || row.replyLabel != nil {
+                actions.padding(.leading, MBRowMetrics.separatorInset)
             }
         }
         .padding(.horizontal, MB.Space.m)
+    }
+
+    private var actions: some View {
+        WrapRow(spacing: MB.Space.s) {
+            ForEach(row.answers) { (a: InboxAnswer) in answerButton(a) }
+            if let reply = row.replyLabel {
+                Button(reply) { onOpen() }
+                    .buttonStyle(MBSecondaryButtonStyle(size: .compact))
+                    .accessibilityIdentifier("inbox-reply")
+            }
+        }
+    }
+
+    @ViewBuilder private func answerButton(_ a: InboxAnswer) -> some View {
+        let button = Button(a.title) { onAnswer(a) }.accessibilityIdentifier("inbox-inline-option")
+        switch a.role {
+        case .positive: button.buttonStyle(MBPrimaryButtonStyle(size: .compact))
+        case .refusal: button.buttonStyle(MBNegativeButtonStyle(size: .compact))
+        case .postpone: button.buttonStyle(MBPostponeButtonStyle(size: .compact))
+        case .neutral: button.buttonStyle(MBSecondaryButtonStyle(size: .compact))
+        }
     }
 
     private var content: some View {
         HStack(alignment: .center, spacing: MB.Space.m) {
             leading.frame(width: MBRowMetrics.slot, height: MBRowMetrics.slot)
             VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                Text(row.title).mbText(.name, color: row.isUnread ? MB.ink : MB.inkSoft)
-                Text(subtitle).mbText(.body, color: MB.inkSoft).lineLimit(2)
+                Text(row.title).mbText(.name, color: row.isUnread ? MB.ink : MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+                if !row.caption.isEmpty {
+                    Text(row.caption).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+                }
             }
             Spacer(minLength: MB.Space.s)
             trailing
@@ -69,9 +79,9 @@ struct InboxMailRow: View {
 
     @ViewBuilder private var leading: some View {
         if let manager = row.manager {
-            MBPortrait(manager: manager, lively: false, size: .s, ring: row.expiry.map { MBPortrait.Ring.thinning($0) } ?? .none)
+            MBPortrait(manager: manager, lively: false, size: .s, ring: .none)
         } else if row.face != nil {
-            MBPortrait(face: row.face, name: row.sender, mood: nil, size: .s, label: row.sender, ring: row.expiry.map { MBPortrait.Ring.thinning($0) } ?? .none)
+            MBPortrait(face: row.face, name: row.sender, mood: nil, size: .s, label: row.sender, ring: .none)
         } else {
             MBIconView(row.glyph, size: 18, color: row.isUnread ? MB.ink : MB.inkFaint)
                 .frame(width: 36, height: 36)
@@ -81,17 +91,36 @@ struct InboxMailRow: View {
 
     private var trailing: some View {
         VStack(alignment: .trailing, spacing: MB.Space.xs) {
-            if row.isOpen, !row.expiryText.isEmpty {
-                Text(row.expiryText).mbText(.caption, color: urgent ? MB.loss : MB.caution).fixedSize()
-            } else if row.isUnread {
-                MBNewDot()
-            }
+            Text(row.when).mbText(.caption, color: row.isOpen && !row.expiryText.isEmpty ? (urgent ? MB.loss : MB.caution) : MB.inkFaint).fixedSize()
+            if row.isUnread { MBNewDot() }
             if row.isPinned { MBIconView(.pin, size: 12, color: MB.inkFaint) }
-            if let pillText {
-                MBStatusPill(text: pillText, state: row.isOpen ? .tight : .closed)
-            }
         }
         .layoutPriority(1)
+    }
+}
+
+struct InboxGroupRow: View {
+    let group: InboxRowGroup
+    let onOpen: () -> Void
+
+    var body: some View {
+        Button { MBHaptics.play(.tick); onOpen() } label: {
+            HStack(alignment: .center, spacing: MB.Space.m) {
+                MBIconView(group.rows.first?.glyph ?? .newspaper, size: 18, color: MB.ink)
+                    .frame(width: 36, height: 36)
+                    .mbWell(radius: 18)
+                Text(group.label + ", \(group.rows.count)").mbText(.name, color: MB.ink).fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: MB.Space.s)
+                MBIconView(.chevron, size: 14, color: MB.inkFaint)
+            }
+            .padding(.vertical, MB.Space.m)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
+            .accessibilityElement(children: .combine)
+        }
+        .buttonStyle(MBRowButtonStyle())
+        .accessibilityIdentifier("inbox-group")
+        .padding(.horizontal, MB.Space.m)
     }
 }
 
@@ -127,7 +156,7 @@ struct MessageDetail: View {
             }
             .accessibilityElement(children: .contain)
             VStack(alignment: .leading, spacing: MB.Space.s) {
-                Text(row.title).mbText(.cardTitle, color: MB.ink).fixedSize(horizontal: false, vertical: true)
+                Text(row.fullTitle).mbText(.cardTitle, color: MB.ink).fixedSize(horizontal: false, vertical: true)
                 Text(row.body).mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
                 if !row.outcome.isEmpty { Text(row.outcome).mbText(.caption, color: MB.inkFaint).fixedSize(horizontal: false, vertical: true) }
                 if !row.handledBy.isEmpty { Text("Handled by " + row.handledBy).mbText(.caption, color: MB.brass) }

@@ -96,6 +96,15 @@ struct NewsFrontSummary: ScreenSummary {
     }
 }
 
+struct NewsReadItem: Identifiable, Equatable {
+    var id: String
+    var headline: String
+    var caption: String
+    var detail: [String]
+    var tone: String
+    var isNew: Bool
+}
+
 struct PaperPageSummary: Equatable, Sendable, Identifiable {
     var id: Int
     var dateText: String
@@ -130,15 +139,9 @@ struct NewsPaperSummary: ScreenSummary {
 
 struct NewsView: View {
     @Environment(GameStore.self) var store
-    @Environment(\.mbMotion) private var motion
-    @AppStorage("news.lastEditionSeen") private var lastEdition = ""
     @State private var showPaper = false
     @State private var section: NewsSection = .world
-    @State private var leadShown = true
-    @State private var warnShown = true
-    @State private var weekShown = true
-    @State private var earlierShown = true
-    @State private var flash = false
+    @State private var story: NewsReadItem?
 
     enum NewsSection: String, CaseIterable, Identifiable {
         case world, players, government, weather
@@ -157,7 +160,10 @@ struct NewsView: View {
         if store.engine != nil, let s = store.summary("news.front", { NewsFrontSummary.make($0) }) {
             let shownSections: [NewsSection] = NewsSection.allCases.filter { (n: NewsSection) -> Bool in n != .weather || s.weatherOpen }
             VStack(spacing: MB.Space.s) {
-                sectionChips(shownSections)
+                MBSegmented(selection: $section, items: shownSections, title: { (n: NewsSection) -> String in n.shortTitle },
+                            style: .tabs, label: "News section", identifier: { (n: NewsSection) -> String in "news-section-" + n.shortTitle.lowercased() })
+                    .padding(.horizontal, MB.Space.page)
+                    .padding(.top, MB.Space.s)
                 MBPager(items: shownSections, selection: $section) { (n: NewsSection) in
                     MBScroll {
                         switch n {
@@ -173,6 +179,7 @@ struct NewsView: View {
             .accessibilityIdentifier("news-app")
             .mbScreen(title: "News", accent: MBAccent.news, pinned: { PhoneTabBar() }, trailing: { EmptyView() })
             .navigationDestination(isPresented: $showPaper) { NewsPaperPage() }
+            .mbSheet(item: $story, title: { (_: NewsReadItem) -> String in "Story" }, detent: .fit) { (n: NewsReadItem) in storySheet(n) }
             .onAppear { take() }
             .onChange(of: store.appRequest) { _, _ in take() }
         }
@@ -180,19 +187,6 @@ struct NewsView: View {
 
     @ViewBuilder private var governmentSection: some View {
         if let e = store.engine { GovernmentNewsSection(engine: e) }
-    }
-
-    private func sectionChips(_ items: [NewsSection]) -> some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: MB.Space.s) {
-                ForEach(items) { (n: NewsSection) in
-                    MBChip(title: n.shortTitle, isSelected: section == n) { section = n }
-                        .accessibilityIdentifier("news-section-" + n.shortTitle.lowercased())
-                }
-            }
-            .padding(.horizontal, MB.Space.page)
-        }
-        .padding(.top, MB.Space.s)
     }
 
     private func masthead(_ s: NewsFrontSummary) -> some View {
@@ -216,13 +210,10 @@ struct NewsView: View {
         VStack(alignment: .leading, spacing: MB.Space.gutter) {
             masthead(s)
             if let lead = s.lead {
-                leadCard(lead)
-                    .opacity(leadShown ? 1 : 0)
-                    .offset(y: leadShown || motion.reduceMotion ? 0 : 24)
-                    .scaleEffect(leadShown || motion.reduceMotion ? 1 : 0.96)
+                newsGroup(title: "Top story", items: [leadItem(lead)])
+                if !s.week.isEmpty { newsGroup(title: "This week", items: s.week.map { readItem($0) }) }
+                if !s.earlier.isEmpty { newsGroup(title: "Earlier", items: s.earlier.map { readItem($0) }) }
                 paperLink(s)
-                if !s.week.isEmpty { weekGrid(s.week) }
-                if !s.earlier.isEmpty { earlierCard(s.earlier) }
                 footer(s)
             } else {
                 MBEmptyState(drawing: .emptyNews, title: "No news yet. Headlines appear as the weeks go by.", action: nil)
@@ -233,54 +224,32 @@ struct NewsView: View {
                 footer(s)
             }
         }
-        .onAppear { playEdition(s) }
     }
 
-    private func leadCard(_ lead: NewsLeadSummary) -> some View {
+    private func leadItem(_ lead: NewsLeadSummary) -> NewsReadItem {
+        NewsReadItem(id: "lead", headline: lead.headline, caption: lead.dateline, detail: ([lead.standfirst] + lead.brief).filter { !$0.isEmpty },
+                     tone: lead.isBad ? "bad" : "n", isNew: false)
+    }
+
+    private func readItem(_ n: NewsStorySummary) -> NewsReadItem {
+        let cut: Range<String.Index>? = n.text.count > 60 ? n.text.range(of: ". ") : nil
+        let headline: String = cut.map { String(n.text[..<$0.lowerBound]) } ?? n.text
+        let rest: [String] = cut.map { [String(n.text[$0.upperBound...])] } ?? []
+        return NewsReadItem(id: n.id, headline: headline, caption: n.kicker + " \u{00B7} " + n.dateText, detail: rest, tone: n.tone, isNew: store.isNew(.inbox, "n" + n.id))
+    }
+
+    private func newsGroup(title: String, items: [NewsReadItem]) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
-            HStack(alignment: .top) {
-                Text(lead.dateline).mbText(.caption, color: MB.inkSoft)
-                Spacer(minLength: MB.Space.s)
-                if lead.isBad {
-                    MBStatusPill(text: "Warning", state: .bad).opacity(warnShown ? 1 : 0)
+            Text(title).mbText(.caption, color: MB.inkFaint)
+            LazyVStack(spacing: 0) {
+                ForEach(Array(items.enumerated()), id: \.element.id) { (i: Int, n: NewsReadItem) in
+                    if i > 0 { MBHairline() }
+                    newsRow(n)
                 }
             }
-            Capsule().fill(MBAccent.news.color).frame(width: 36, height: 3)
-            Text(lead.headline).mbText(.momentTitle).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
-            if !lead.standfirst.isEmpty {
-                Text(lead.standfirst).mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
-            }
-            ForEach(Array(lead.brief.enumerated()), id: \.element) { (_: Int, line: String) in
-                HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
-                    Circle().fill(MBAccent.news.color).frame(width: 6, height: 6)
-                    Text(line).mbText(.caption).fixedSize(horizontal: false, vertical: true)
-                }
-            }
+            .mbCard(lift: .flat)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .mbCard()
-        .overlay {
-            RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous)
-                .strokeBorder(MB.loss, lineWidth: 1.5)
-                .opacity(flash ? 1 : 0)
-                .allowsHitTesting(false)
-        }
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("news-lead")
-    }
-
-    private func weekGrid(_ items: [NewsStorySummary]) -> some View {
-        VStack(alignment: .leading, spacing: MB.Space.gutter) {
-            Text("This week").mbText(.cardTitle)
-            LazyVGrid(columns: [GridItem(.flexible(), spacing: MB.Space.gutter), GridItem(.flexible())], spacing: MB.Space.gutter) {
-                ForEach(Array(items.enumerated()), id: \.element.id) { (i: Int, n: NewsStorySummary) in
-                    storyCard(n)
-                        .opacity(weekShown ? 1 : 0)
-                        .offset(y: weekShown || motion.reduceMotion ? 0 : 8)
-                        .animation(MBMotion.enter.delay(motion.reduceMotion ? 0 : Double(min(i, 12)) * MBMotion.stagger * MBMotion.speed), value: weekShown)
-                }
-            }
-        }
     }
 
     private func toneColor(_ tone: String) -> Color {
@@ -299,35 +268,40 @@ struct NewsView: View {
         }
     }
 
-    private func storyCard(_ n: NewsStorySummary) -> some View {
-        VStack(alignment: .leading, spacing: MB.Space.s) {
-            HStack(spacing: MB.Space.xs) {
-                MBIconView(toneIcon(n.tone), size: 12, color: toneColor(n.tone))
-                Text(n.kicker).mbText(.caption, color: toneColor(n.tone))
+    private func newsRow(_ n: NewsReadItem) -> some View {
+        Button { MBHaptics.play(.tick); story = n } label: {
+            HStack(spacing: MB.Space.m) {
+                MBIconView(toneIcon(n.tone), size: 18, color: toneColor(n.tone))
+                    .frame(width: 36, height: 36)
+                    .mbWell(radius: 18)
+                VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                    Text(n.headline).mbText(.name, color: MB.ink).fixedSize(horizontal: false, vertical: true)
+                    Text(n.caption).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: MB.Space.s)
+                if n.isNew { MBNewDot() }
+                MBIconView(.chevron, size: 14, color: MB.inkFaint)
             }
-            Text(n.text).mbText(.cardTitle).fixedSize(horizontal: false, vertical: true)
+            .padding(.vertical, MB.Space.m)
+            .padding(.horizontal, MB.Space.m)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
+            .accessibilityElement(children: .combine)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .mbCard(lift: .flat)
-        .overlay(alignment: .topTrailing) {
-            if store.isNew(.inbox, "n" + n.id) { MBNewDot().padding(MB.Space.s) }
-        }
-        .accessibilityElement(children: .combine)
+        .buttonStyle(MBRowButtonStyle())
+        .accessibilityIdentifier("news-row")
     }
 
-    private func earlierCard(_ items: [NewsStorySummary]) -> some View {
-        VStack(alignment: .leading, spacing: MB.Space.s) {
-            Text("Earlier").mbText(.cardTitle)
-            LazyVStack(spacing: 0) {
-                ForEach(items) { (n: NewsStorySummary) in
-                    MBRow(title: n.text, subtitle: n.dateText, isNew: store.isNew(.inbox, "n" + n.id))
-                }
+    private func storySheet(_ n: NewsReadItem) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.m) {
+            Text(n.caption).mbText(.caption, color: toneColor(n.tone))
+            Text(n.headline).mbText(.cardTitle, color: MB.ink).fixedSize(horizontal: false, vertical: true)
+            ForEach(Array(n.detail.enumerated()), id: \.offset) { (_: Int, line: String) in
+                Text(line).mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .mbCard(lift: .flat)
-        .opacity(earlierShown ? 1 : 0)
-        .animation(MBMotion.fade, value: earlierShown)
+        .accessibilityIdentifier("news-story")
     }
 
     private func paperLink(_ s: NewsFrontSummary) -> some View {
@@ -349,40 +323,6 @@ struct NewsView: View {
 
     private func take() {
         if store.takeNewsPlayersRequest() { section = .players }
-    }
-
-    private func playEdition(_ s: NewsFrontSummary) {
-        guard s.edition != lastEdition, s.lead != nil else { return }
-        lastEdition = s.edition
-        let speed: Double = MBMotion.speed
-        let still: Bool = motion.reduceMotion
-        leadShown = false
-        warnShown = false
-        weekShown = false
-        earlierShown = false
-        flash = false
-        let bad: Bool = s.lead?.isBad ?? false
-        Task { @MainActor in
-            if still {
-                withAnimation(MBMotion.fade) { leadShown = true; warnShown = true; weekShown = true; earlierShown = true }
-                if bad { await pulse() }
-                return
-            }
-            withAnimation(MBMotion.enter) { leadShown = true }
-            try? await Task.sleep(nanoseconds: UInt64(200 / speed * 1_000_000))
-            withAnimation(MBMotion.enter) { weekShown = true }
-            try? await Task.sleep(nanoseconds: UInt64(200 / speed * 1_000_000))
-            withAnimation(MBMotion.fade) { warnShown = true }
-            if bad { await pulse() }
-            try? await Task.sleep(nanoseconds: UInt64(220 / speed * 1_000_000))
-            withAnimation(MBMotion.fade) { earlierShown = true }
-        }
-    }
-
-    private func pulse() async {
-        withAnimation(MBMotion.flashIn) { flash = true }
-        try? await Task.sleep(nanoseconds: UInt64(320 / MBMotion.speed * 1_000_000))
-        withAnimation(MBMotion.flashOut) { flash = false }
     }
 }
 

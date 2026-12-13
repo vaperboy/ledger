@@ -17,9 +17,9 @@ struct MBActionCircle: View {
             VStack(spacing: 8) {
                 MBIconView(icon, size: 22, color: locked ? MB.inkFaint : MB.brassHi)
                     .frame(width: 58, height: 58)
-                    .mbLiquidGlass(Circle(), interactive: true, fallback: MB.glassButtonFill)
+                    .mbLiquidGlass(Circle(), fallback: MB.glassButtonFill)
                 .overlay(alignment: .topTrailing) {
-                    if !locked && badge > 0 { MBBadge(count: badge).mbCornerPin(9) }
+                    if !locked && badge > 0 { MBBadge(count: badge).mbCornerPin(4) }
                 }
                 .overlay(alignment: .bottomTrailing) {
                     if locked { MBIconView(.lock, size: MB.Icon.s, color: MB.inkFaint).offset(x: 2, y: 2) }
@@ -35,6 +35,7 @@ struct MBActionCircle: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(MBScalePressStyle(scale: 0.94))
+        .zIndex(badge > 0 && !locked ? 1 : 0)
         .accessibilityLabel(title)
         .accessibilityValue(locked ? "Locked" : (badge > 0 ? "\(badge) ready" : ""))
         .accessibilityShowsLargeContentViewer {

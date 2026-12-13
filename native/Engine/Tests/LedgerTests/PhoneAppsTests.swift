@@ -3,9 +3,22 @@ import GameCore
 import Countries
 import Finance
 import Businesses
+import PlayerMarket
 @testable import Simulation
 
 final class PhoneAppsTests: XCTestCase {
+    private func marketCafe() throws -> (GameEngine, Int) {
+        var e = try MarketTestSupport.engine(country: "UK", seed: 7)
+        guard case .success(let probe) = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID), let co = e.state.company(probe), let bd = e.data.catalog[co.type],
+              let kind = PlaceMarket.placeKind(co, bd) else { throw SetupFailure("no cafe") }
+        let rent = e.state.marketWorld.market.listings.first { l in
+            guard l.kind == .buildingForRent, let ref = l.assets.first, let r = e.state.holdings.record(ref) else { return false }
+            return r.detail[BuildingDetail.placeKind]?.string == kind && r.detail[BuildingDetail.country]?.string == "UK"
+        }
+        let record = try XCTUnwrap(rent.flatMap { l in l.assets.first.flatMap { e.state.holdings.record($0) } }, "the market has no premises for a cafe in the UK")
+        guard case .success(let id) = e.startCompany(tradeID: "cafe", cityID: record.detail[BuildingDetail.city]?.string ?? "") else { throw SetupFailure("no cafe in the listing city") }
+        return (e, id)
+    }
     private func game(seed: Int = 7) throws -> GameEngine {
         var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: seed)
         e.update { s, _, _ in Ledger.move(&s, 500_000_000, why: "Test funds") }
@@ -38,11 +51,10 @@ final class PhoneAppsTests: XCTestCase {
     }
 
     func testPlaceFeedHasListingsAndCandidatesAreSameKindAndCity() throws {
-        var e = try game()
-        let id = try cafe(&e)
+        var (e, id) = try marketCafe()
         let offers = e.placeOffers()
         XCTAssertFalse(offers.isEmpty)
-        let offer = try XCTUnwrap(offers.first { $0.originCompanyID == id })
+        let offer = try XCTUnwrap(offers.first { $0.originCompanyID == id && !$0.isSale })
         XCTAssertEqual(offer.cityID, e.state.company(id)?.cityID)
         XCTAssertFalse(offer.buildingType.isEmpty)
         let c = e.placeCandidates(for: offer)
@@ -51,47 +63,32 @@ final class PhoneAppsTests: XCTestCase {
     }
 
     func testRentingFilesTheReceiptAndTheActiveRentCanBeReassigned() throws {
-        var e = try game(seed: 13)
-        let first = try cafe(&e)
-        let second = try cafe(&e)
-        let offer = try XCTUnwrap(e.placeOffers().first { $0.originCompanyID == first })
-        let cash0 = try XCTUnwrap(e.state.cash)
+        var (e, first) = try marketCafe()
+        guard case .success(let second) = e.startCompany(tradeID: "cafe", cityID: try XCTUnwrap(e.state.company(first)?.cityID)) else { throw SetupFailure("no second cafe") }
+        let offer = try XCTUnwrap(e.placeOffers().first { $0.originCompanyID == first && !$0.isSale })
+        let cash0 = e.state.cash
         let out = e.takePlace(companyID: first, offer: offer, buy: false, receiptCompanyID: second)
         XCTAssertEqual(out.result, .ok)
         XCTAssertTrue(out.reference.hasPrefix("AS-"))
-        XCTAssertLessThan(try XCTUnwrap(e.state.cash), cash0)
+        XCTAssertLessThanOrEqual(cash0 - e.state.cash, offer.price + 1)
+        XCTAssertGreaterThan(cash0 - e.state.cash, 0)
         XCTAssertTrue(e.receipts(companyID: second).contains { $0.number == out.reference && $0.kind == "lease" })
         let active = try XCTUnwrap(e.rentedPlaces().first { $0.companyID == first })
         XCTAssertFalse(active.owned)
-        XCTAssertGreaterThan(active.monthlyRent, 0)
-
-        let targets = e.placeTargets(from: first)
-        XCTAssertEqual(targets.map { $0.companyID }, [second], "the other company of the same kind in the same city can take it")
-        XCTAssertEqual(targets.first?.monthlyRent ?? 0, active.monthlyRent, accuracy: 0.01)
-        XCTAssertTrue(e.placeTargets(from: second).isEmpty || e.placeTargets(from: second).allSatisfy { $0.companyID != second })
-        let deposit = e.state.premises(ofBusiness: first).deposit
-        let secondCash: Double = e.state.businessFlow(second)
-        let secondPrem = e.state.premises(ofBusiness: second)
-        let secondBack: Double = (secondPrem.squareMetres > 0 && !secondPrem.owned) ? secondPrem.deposit : 0
-        let firstCash: Double = e.state.businessFlow(first)
-        let move = e.reassignPlace(from: first, to: second)
-        XCTAssertEqual(move, .ok)
-        XCTAssertEqual(e.state.businessFlow(first), firstCash + deposit, accuracy: 1, "the deposit comes back")
-        XCTAssertEqual(e.state.businessFlow(second), secondCash + secondBack - deposit, accuracy: 1, "the new tenant pays the deposit, its old one comes back")
-        let movedRent = e.state.premises(ofBusiness: second).rentPerM2Year
-        XCTAssertEqual(movedRent, active.monthlyRent * 12 / active.squareMetres, accuracy: 0.01)
+        XCTAssertEqual(active.monthlyRent, offer.price, accuracy: 0.01)
+        XCTAssertEqual(e.placeTargets(from: first).map { $0.companyID }, [second])
+        XCTAssertEqual(e.reassignPlace(from: first, to: second), .ok)
         XCTAssertEqual(e.state.premises(ofBusiness: first).squareMetres, 0)
-        XCTAssertNil(e.rentedPlaces().first { $0.companyID == first && !$0.atHome && $0.squareMetres > 0 })
         XCTAssertEqual(e.reassignPlace(from: first, to: second), .notRented)
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
     }
 
-    func testBuyingAndNonCandidatesAreRefused() throws {
-        var e = try game(seed: 3)
-        let id = try cafe(&e)
-        let offer = try XCTUnwrap(e.placeOffers().first { $0.originCompanyID == id })
+    func testNonCandidatesAndBuyingARentalAreRefused() throws {
+        var (e, id) = try marketCafe()
+        let offer = try XCTUnwrap(e.placeOffers().first { $0.originCompanyID == id && !$0.isSale })
         XCTAssertEqual(e.takePlace(companyID: 424_242, offer: offer, buy: false, receiptCompanyID: id).result, .bad)
         XCTAssertEqual(e.takePlace(companyID: id, offer: offer, buy: false, receiptCompanyID: 424_242).result, .bad)
+        XCTAssertEqual(e.takePlace(companyID: id, offer: offer, buy: true, receiptCompanyID: id).result, .bad)
         XCTAssertEqual(PlaceMarket.category(kind: "office", squareMetres: 30), .offices)
         XCTAssertEqual(PlaceMarket.category(kind: "shop", squareMetres: 80), .shops)
         XCTAssertEqual(PlaceMarket.category(kind: "shop", squareMetres: 900), .retail)

@@ -52,10 +52,13 @@ struct StoreOffersSection: View {
         for b in bundle.boxes { inside.append(StoreInside(item: .box(b.kind), amount: "+\(b.count)")) }
         if bundle.gold > 0 { inside.append(StoreInside(item: .gold(bundle.gold), amount: "+" + bundle.gold.formatted())) }
         return StoreOfferCard(title: offer.title, fact: offer.fact, art: offer.art) {
-            StoreInsideRow(items: inside, size: 30)
+            VStack(alignment: .leading, spacing: MB.Space.s) {
+                StoreInsideRow(items: inside, size: 30)
+                StoreNextRewards()
+            }
         } actions: {
             VStack(alignment: .leading, spacing: MB.Space.s) {
-                HStack(spacing: MB.Space.s) {
+                VStack(spacing: MB.Space.s) {
                     StoreAppStoreButton(item: .seasonBundle, title: labeled(.seasonBundle, "Pass"), identifier: "plan-season-bundle", style: .onGold)
                     StoreAppStoreButton(item: .seasonLevels, title: labeled(.seasonLevels, "Pass + \(GoldStore.seasonLevels.tiers) tiers"), identifier: "plan-season-levels", style: .onGold)
                 }
@@ -69,7 +72,10 @@ struct StoreOffersSection: View {
 
     private var passOpen: some View {
         StoreOfferCard(title: offer.title, fact: offer.fact, art: offer.art, tag: offer.ready > 0 ? (offer.ready == 1 ? "1 reward ready" : "\(offer.ready) rewards ready") : nil) {
-            PassTrack(progress: offer.progress)
+            VStack(alignment: .leading, spacing: MB.Space.s) {
+                PassTrack(progress: offer.progress)
+                StoreNextRewards()
+            }
         } actions: {
             Button { MBHaptics.play(.tick); openPass() } label: { Text("Open pass").frame(maxWidth: .infinity) }
                 .buttonStyle(MBSecondaryButtonStyle(size: .regular, onGold: true))
@@ -129,11 +135,12 @@ private struct PassTrack: View {
 struct StoreBundlesSection: View {
     var bundles: [BundleSummary]
     var ask: (GoldGood) -> Void
+    var showsHeader = true
 
     var body: some View {
         if !bundles.isEmpty {
             VStack(alignment: .leading, spacing: MB.Space.s) {
-                StoreSectionHeader(title: "Bundles")
+                if showsHeader { StoreSectionHeader(title: "Bundles") }
                 if let lead = bundles.first(where: { $0.wide }) { card(lead) }
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: MB.Space.gutter), GridItem(.flexible())], spacing: MB.Space.gutter) {
                     ForEach(bundles.filter { !$0.wide }) { (b: BundleSummary) in card(b) }
@@ -167,93 +174,6 @@ private struct BundleStack: View {
             Text("\u{00D7}\(count)").mbText(.cardFigure).offset(x: 24, y: 6)
         }
         .frame(width: 80, height: 80)
-    }
-}
-
-struct StoreShelfSection: View {
-    var picks: [ShelfPick]
-    var owned: Set<String>
-    var preview: (GoldCosmetic) -> Void
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: MB.Space.s) {
-            StoreSectionHeader(title: "Today's shelf", ends: StoreTimer.nextServerDay)
-            if picks.isEmpty {
-                Text("The shelf opens once the Store is online.").mbText(.caption, color: MB.inkSoft)
-            } else {
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: MB.Space.gutter), count: 3), spacing: MB.Space.gutter) {
-                    ForEach(Array(picks.enumerated()), id: \.offset) { (i: Int, p: ShelfPick) in
-                        FlipSlot(key: p.id + (owned.contains(p.id) ? ".owned" : ""), face: ShelfFace(pick: p, owned: owned.contains(p.id)), delay: Double(i) * 0.08) { (f: ShelfFace) in
-                            ShelfTile(pick: f.pick, owned: f.owned) { preview(f.pick.item) }
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-struct ShelfFace {
-    var pick: ShelfPick
-    var owned: Bool
-}
-
-struct FlipSlot<Face, Content: View>: View {
-    var key: String
-    var face: Face
-    var delay: Double
-    @ViewBuilder var content: (Face) -> Content
-    @Environment(\.mbMotion) private var motion
-    @State private var shown: Face?
-    @State private var shownKey: String?
-    @State private var incoming: Face?
-    @State private var angle = 0.0
-
-    var body: some View {
-        let current: Face = shown ?? face
-        Group {
-            if let incoming {
-                FlipFaces(angle: angle, front: content(incoming), back: content(current))
-            } else {
-                content(current).id(shownKey ?? key).transition(.opacity)
-            }
-        }
-        .onAppear { shown = face; shownKey = key }
-        .onChange(of: key) { _, new in turn(to: face, key: new) }
-    }
-
-    private func turn(to next: Face, key new: String) {
-        if motion.reduceMotion {
-            withAnimation(MBMotion.timed(.easeOut, 0.15)) { shown = next; shownKey = new }
-            return
-        }
-        incoming = next
-        angle = 0
-        withAnimation(MBMotion.timed(.easeInOut, 0.45).delay(delay)) {
-            angle = 180
-        } completion: {
-            shown = next
-            shownKey = new
-            var t = Transaction()
-            t.disablesAnimations = true
-            withTransaction(t) { incoming = nil; angle = 0 }
-        }
-    }
-}
-
-struct ShelfTile: View {
-    var pick: ShelfPick
-    var owned: Bool
-    var open: () -> Void
-
-    var body: some View {
-        let c: GoldCosmetic = pick.item
-        StoreCard(name: c.item.title, rarity: MBRarity(c.rarity), art: .cover(aspect: 0.86), flat: true, price: StorePricePill(gold: pick.price), owned: owned,
-                  action: { MBHaptics.play(.tick); open() }) {
-            CosmeticScene(reward: c.item, rarity: MBRarity(c.rarity))
-        }
-        .accessibilityHint("Opens a full-screen preview")
-        .accessibilityIdentifier("shelf-" + c.id)
     }
 }
 
@@ -334,5 +254,37 @@ struct StoreFreeGoldSection: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityIdentifier("store-supporter-rules")
+    }
+}
+
+struct StoreNextRewards: View {
+    @ObservedObject private var season = SeasonModel.shared
+
+    private var rewards: [SeasonReward] {
+        let pass: SeasonPass = season.pass
+        var out: [SeasonReward] = []
+        var tier: Int = pass.tier + 1
+        while out.count < 4 && tier <= SeasonPass.tierCount {
+            if let r = pass.reward(.free, tier: tier) { out.append(r) }
+            if out.count < 4, let r = pass.reward(.premium, tier: tier) { out.append(r) }
+            tier += 1
+        }
+        return out
+    }
+
+    var body: some View {
+        let next: [SeasonReward] = rewards
+        if !next.isEmpty {
+            VStack(alignment: .leading, spacing: MB.Space.xs) {
+                Text("Next rewards").mbText(.micro, color: MB.inkSoft)
+                HStack(spacing: MB.Space.s) {
+                    ForEach(next, id: \.id) { (r: SeasonReward) in
+                        RewardThumb(item: .reward(r, r.rarity), size: 40, opensPreview: false)
+                    }
+                }
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("store-next-rewards")
+        }
     }
 }

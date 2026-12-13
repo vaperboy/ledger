@@ -138,7 +138,7 @@ struct BrandPayerMenu: View {
     private func pill(_ payer: BrandPayer, chevron: Bool) -> some View {
         HStack(spacing: MB.Space.s) {
             Text(prefix + ":").mbText(.caption, color: MB.inkSoft)
-            Text(payer.name).mbText(.name)
+            Text(payer.name).mbText(.name).lineLimit(2).fixedSize(horizontal: false, vertical: true)
             if chevron {
                 MBIconView(.chevron, size: MB.Icon.s, color: accent.color)
                     .rotationEffect(.degrees(90))
@@ -237,7 +237,7 @@ struct BrandPayerChips: View {
             }
         } label: {
             VStack(alignment: .leading, spacing: MB.Space.xs) {
-                Text(choice.name).mbText(.name).lineLimit(1)
+                Text(choice.name).mbText(.name).lineLimit(2).fixedSize(horizontal: false, vertical: true)
                 Text(isSelected ? "Buying for" : "Tap to buy for").mbText(.micro, color: MB.inkSoft)
             }
             .padding(MB.Space.m)

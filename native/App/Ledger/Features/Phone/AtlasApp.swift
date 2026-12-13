@@ -88,11 +88,7 @@ struct AtlasApp: View {
 
     var body: some View {
         content
-            .mbScreen(title: app.title, subtitle: "Insurance", accent: app.mbAccent) {
-                if let s = summary, payerName(s) != nil {
-                    MBCashPill(label: "Cash", amount: s.cash, currencyCode: s.currencyCode)
-                }
-            }
+            .mbScreen(title: app.title, accent: app.mbAccent)
             .mbSheet(item: $quoting, title: { (p: AtlasPolicy) -> String in p.name }, detent: .fit) { (p: AtlasPolicy) in quoteSheet(p) }
             .mbSheet(item: $covering, title: { (p: AtlasPolicy) -> String in p.name }, detent: .fit) { (p: AtlasPolicy) in policySheet(p) }
             .onAppear { start() }
@@ -126,9 +122,10 @@ struct AtlasApp: View {
                     }
                     shieldCard(s)
                     if s.hasOverview {
-                        LazyVGrid(columns: [GridItem(.flexible(), spacing: MB.Space.m), GridItem(.flexible(), spacing: MB.Space.m)], spacing: MB.Space.m) {
-                            ForEach(s.policies) { (p: AtlasPolicy) in policyCard(p) }
+                        MBRowStack {
+                            ForEach(s.policies) { (p: AtlasPolicy) in policyRow(p) }
                         }
+                        .mbCard(lift: .flat)
                         if let id = liveID { AtlasProtection(companyID: id, choosing: $choosing) }
                     }
                 }
@@ -150,23 +147,21 @@ struct AtlasApp: View {
         let full = s.count > 0 && shownActive == s.count
         return HStack(spacing: MB.Space.l) {
             ZStack {
-                MBRingGauge(value: Double(shownActive) / Double(max(1, s.count)), label: "Insured", tone: full ? .gain : .brass, size: .s96,
-                            style: .segments(max(1, s.count)))
-                MBIconView(.shield, size: MB.Icon.l, color: accent)
+                MBIconView(.shield, size: 36, color: full ? MB.gain : accent)
                 if seal {
                     MBSeal(text: "Covered", feel: .sealThud, cue: .stamp)
                         .transition(.opacity.combined(with: .scale(scale: reduceMotion ? 1 : 1.3)))
                 }
             }
+            .frame(width: 48, height: 48)
             .mbReceiptTarget("atlas-shield")
             .accessibilityIdentifier("atlas-shield")
-            VStack(alignment: .leading, spacing: MB.Space.xs) {
+            VStack(alignment: .leading, spacing: MB.Space.xxs) {
                 if s.hasOverview {
-                    Text(s.count > 0 && s.activeCount == s.count ? "Fully covered" : "\(s.activeCount) of \(s.count) covered").mbText(.screenTitle)
+                    Text(s.count > 0 && s.activeCount == s.count ? "Fully covered" : "\(s.activeCount) of \(s.count) covered").mbText(.cardTitle)
                     if let cur = currency {
-                        MBMoney(amount: s.yearlyTotal, currency: cur, role: .rowFigure, kind: .cost)
+                        Text(cur.short(s.yearlyTotal) + " a year, paid weekly").mbText(.caption, color: MB.inkSoft)
                     }
-                    Text("a year, paid weekly").mbText(.caption, color: MB.inkSoft)
                     if s.activeCount < s.count {
                         Text("Uninsured losses come out of your account").mbText(.caption, color: MB.caution)
                     }
@@ -176,30 +171,20 @@ struct AtlasApp: View {
             }
             Spacer(minLength: 0)
         }
-        .padding(MB.Space.l)
         .frame(maxWidth: .infinity, alignment: .leading)
         .mbCard()
     }
 
-    private func policyCard(_ p: AtlasPolicy) -> some View {
+    private func policyRow(_ p: AtlasPolicy) -> some View {
         Button {
             MBHaptics.play(.tick)
             if p.isOn { covering = p } else { quoting = p }
         } label: {
-            VStack(alignment: .leading, spacing: MB.Space.s) {
-                art(p, size: 44)
-                Text(p.name).mbText(.name).lineLimit(2).multilineTextAlignment(.leading)
-                HStack(spacing: MB.Space.xs) {
-                    if let cur = currency { MBMoney(amount: p.yearly, currency: cur, role: .rowFigure) }
-                    Text("/yr").mbText(.caption, color: MB.inkSoft)
-                }
-                if p.isOn { MBStatusPill(text: "In force", state: .ok) } else { MBStatusPill(text: "Not covered", state: .closed) }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(MB.Space.l)
-            .mbCard(lift: .flat)
+            MBRow(title: p.name, subtitle: currency.map { $0.short(p.yearly) + " a year" },
+                  leading: { art(p, size: 40) },
+                  trailing: { if p.isOn { MBStatusPill(text: "In force", state: .ok) } else { MBStatusPill(text: "Not covered", state: .closed) } })
         }
-        .buttonStyle(.plain)
+        .buttonStyle(MBRowButtonStyle())
         .accessibilityIdentifier(p.isOn ? "atlas-cancel-\(p.id)" : "atlas-policy-\(p.id)")
     }
 

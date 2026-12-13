@@ -131,7 +131,7 @@ struct AbroadOptionsView: View {
             }
 
             HStack(alignment: .center, spacing: MB.Space.s) {
-                Text("Brand carried over: about 55% of reputation, 40% of awareness.")
+                Text("Part of your good name and how well known you are comes with you.")
                     .mbText(.caption, color: MB.inkSoft)
                 Spacer(minLength: 0)
                 MBRoundButton(icon: .info, label: "Expanding abroad") { showsInfo = true }

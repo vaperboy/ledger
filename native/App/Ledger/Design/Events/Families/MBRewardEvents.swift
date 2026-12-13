@@ -105,8 +105,11 @@ enum MBRewardEvents {
         m.figureLabel = "Level reached"
         m.figure = .level(n)
         m.perLine = CardCatalog.levelRewards.first { $0.level == n }.flatMap { CardCatalog.def($0.defID)?.name }
-        m.wellLeft = "Unlocks"
-        m.wellRight = unlocks.isEmpty ? "Nothing new" : unlocks.joined(separator: ", ")
+        let reward: LevelRewards.Reward? = LevelRewards.reward(at: n)
+        m.rewardGold = reward?.gold
+        m.rewardOutfit = reward?.outfit
+        m.wellLeft = unlocks.isEmpty ? "Reward" : "Unlocks"
+        m.wellRight = unlocks.isEmpty ? "Gold for reaching it" : unlocks.joined(separator: ", ")
         m.copy = c.detail
         m.landFeel = .rewardRise
         m.landSounds = [.reward]

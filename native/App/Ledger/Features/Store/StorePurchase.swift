@@ -4,6 +4,10 @@ import Simulation
 enum GoldGood {
     case boxBundle(BoxBundle)
     case cosmetic(GoldCosmetic)
+    case deal(StoreDeal)
+    case limited(SeasonPick)
+    case itemSet(ItemBundle)
+    case starter(StarterPack)
     case service(String, Int)
     case username(Int)
     case moneyPack(MoneyPack)
@@ -12,6 +16,10 @@ enum GoldGood {
         switch self {
         case .boxBundle(let b): return b.price
         case .cosmetic(let c): return StoreRotation.price(c) ?? 0
+        case .deal(let d): return d.price
+        case .limited(let p): return p.price
+        case .itemSet(let b): return b.price
+        case .starter(let s): return s.price
         case .service(_, let price): return price
         case .username(let price): return price
         case .moneyPack(let pack): return MoneyPacks.price(pack)
@@ -38,6 +46,14 @@ enum StorePurchase {
                              price: b.price, icon: "art:" + BoxPicture.name(b.kind))
         case .cosmetic(let c):
             return GoldOffer(title: "Buy \(c.item.title)?", effect: "\(c.item.title) (\(c.rarity.title)). \(c.item.detail)", price: StoreRotation.price(c) ?? 0, icon: MBIcon.star.rawValue)
+        case .deal(let d):
+            return GoldOffer(title: "Buy \(d.item.item.title)?", effect: "\(d.percent)% off, was \(d.basePrice) gold. \(d.item.item.detail)", price: d.price, icon: MBIcon.star.rawValue)
+        case .limited(let p):
+            return GoldOffer(title: "Buy \(p.item.item.title)?", effect: "A season pick, on sale until the season ends. \(p.item.item.detail)", price: p.price, icon: MBIcon.star.rawValue)
+        case .itemSet(let b):
+            return GoldOffer(title: "Buy the \(b.title.lowercased())?", effect: "\(b.items.map { $0.item.title }.joined(separator: ", ")). \(b.percent)% off, was \(b.singlesPrice) gold.", price: b.price, icon: MBIcon.star.rawValue)
+        case .starter(let s):
+            return GoldOffer(title: "Buy the starter pack?", effect: "\(boxText(s)). \(s.percent)% off, was \(s.singlesPrice) gold. One per player.", price: s.price, icon: MBIcon.gift.rawValue)
         case .service(let title, let price):
             return GoldOffer(title: title + "?", effect: "The wait is skipped.", price: price, icon: MBIcon.hourglass.rawValue)
         case .username(let price):
@@ -70,6 +86,10 @@ enum StorePurchase {
 
     static func boxText(_ b: SeasonBundle) -> String {
         b.boxes.map { "\($0.count) \($0.kind.title)\($0.count == 1 ? "" : "es")" }.joined(separator: " and ")
+    }
+
+    static func boxText(_ s: StarterPack) -> String {
+        s.boxes.map { "\($0.count) \($0.kind.title)\($0.count == 1 ? "" : "es")" }.joined(separator: " and ")
     }
 
     static func afterPopup(_ work: @escaping @MainActor () -> Void) {

@@ -123,7 +123,7 @@ struct FounderSetupScreen: View {
                 .scaleEffect(leaving && !motion.reduceMotion ? 0.96 : 1)
                 .offset(y: leaving && !motion.reduceMotion ? -24 : 0)
                 .opacity(leaving ? 0 : 1)
-            MBScroll { content.id(step).transition(slide) }
+            MBScroll(lazy: false) { content.id(step).transition(slide) }
                 .animation(MBMotion.enter, value: step)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -335,7 +335,7 @@ struct FounderSetupScreen: View {
             VStack(spacing: MB.Space.xs) {
                 MBCrestWell(art: .file("trade.\(t.id)"), size: .s78, label: t.name)
                 Text(t.name).mbText(.name)
-                Text(t.line).mbText(.caption, color: MB.inkSoft).lineLimit(2).multilineTextAlignment(.center)
+                Text(t.line).mbText(.caption, color: MB.inkSoft).lineLimit(4).fixedSize(horizontal: false, vertical: true).multilineTextAlignment(.center)
                 if let cost = t.startUpCost, let currency {
                     MBRollingFigure(value: cost, currency: currency, role: .rowFigure, kind: .cost)
                 }

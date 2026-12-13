@@ -6,7 +6,7 @@ public enum LoanSecurityRule {
 extension HoldingRecord {
     public var isSecurable: Bool {
         guard LoanSecurityRule.securableKinds.contains(ref.kind) else { return false }
-        return detail["stock"] == nil && securityValue > 0
+        return detail["stock"] == nil && !isLeased && securityValue > 0
     }
 
     public var securityValue: Double {

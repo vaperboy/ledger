@@ -48,15 +48,12 @@ begin
 
   perform pg_temp.as_user(a);
   r := public.redeem_code('ledger admn test 0001');
-  if not (r ->> 'ok')::boolean or r ->> 'kind' <> 'admin' then raise exception 'admin code failed: %', r - 'state'; end if;
-  if not private.is_admin(a) or not (r -> 'state' ->> 'isAdmin')::boolean then raise exception 'admin flag missing'; end if;
-  if not ((public.account_status() ->> 'isAdmin')::boolean) then raise exception 'account status lacks the admin flag'; end if;
-  if not exists (select 1 from public.profiles where id = a and 'badge.creator' = any (badges)) then raise exception 'no creator badge'; end if;
+  if (r ->> 'ok')::boolean or private.is_admin(a) then raise exception 'an admin code worked through the code field: %', r - 'state'; end if;
+  insert into public.admins (user_id) values (a);
+  perform private.admin_grant_all(a);
+  if not private.is_admin(a) or not ((public.account_status() ->> 'isAdmin')::boolean) then raise exception 'account status lacks the admin flag'; end if;
   if pg_temp.gold(a) < floor_gold then raise exception 'admin wallet not topped up: %', pg_temp.gold(a); end if;
 
-  perform pg_temp.as_user(b);
-  r := public.redeem_code('LEDGER-ADMN-TEST-0001');
-  if (r ->> 'ok')::boolean or private.is_admin(b) then raise exception 'an admin code worked twice'; end if;
   reset role;
 end $$;
 
@@ -81,29 +78,15 @@ begin
   reset role;
 end $$;
 
--- Beta keys: 500 gold, one key per account, each key once.
+-- Beta keys no longer pay through the code field.
 do $$
-declare b uuid := pg_temp.id('b'); c uuid := pg_temp.id('c'); r jsonb; before int;
+declare b uuid := pg_temp.id('b'); r jsonb; before int;
 begin
-  perform private.add_codes('beta', array[pg_temp.entry('LEDGER-BETA-AAAA-0001'), pg_temp.entry('LEDGER-BETA-AAAA-0002')]);
+  perform private.add_codes('beta', array[pg_temp.entry('LEDGER-BETA-AAAA-0001')]);
   perform pg_temp.as_user(b);
   before := pg_temp.gold(b);
   r := public.redeem_code('LEDGER-BETA-AAAA-0001');
-  if not (r ->> 'ok')::boolean or (r ->> 'gold')::int <> 500 or pg_temp.gold(b) <> before + 500 then raise exception 'beta key did not pay 500: %', r - 'state'; end if;
-  if not (r -> 'state' ->> 'betaRedeemed')::boolean then raise exception 'beta flag missing'; end if;
-  if not ((public.account_status() ->> 'isBetaTester')::boolean) then raise exception 'account status lacks the beta flag'; end if;
-  if not exists (select 1 from public.profiles where id = b and 'badge.beta' = any (badges)) then raise exception 'no beta badge'; end if;
-  update public.profiles set badges = array['Trader'] where id = b;
-  if not exists (select 1 from public.profiles where id = b and 'badge.beta' = any (badges)) then raise exception 'the app removed the beta badge'; end if;
-  r := public.redeem_code('LEDGER-BETA-AAAA-0002');
-  if (r ->> 'ok')::boolean or r ->> 'reason' <> 'beta_used' or pg_temp.gold(b) <> before + 500 then raise exception 'a second beta key paid one account: %', r; end if;
-  if private.is_admin(b) then raise exception 'a beta key made an admin'; end if;
-
-  perform pg_temp.as_user(c);
-  r := public.redeem_code('LEDGER-BETA-AAAA-0001');
-  if (r ->> 'ok')::boolean then raise exception 'a used beta key paid again'; end if;
-  r := public.redeem_code('LEDGER-BETA-AAAA-0002');
-  if not (r ->> 'ok')::boolean then raise exception 'the unused beta key was burnt by a refused try: %', r; end if;
+  if (r ->> 'ok')::boolean or pg_temp.gold(b) <> before then raise exception 'a beta key paid: %', r - 'state'; end if;
   reset role;
 end $$;
 

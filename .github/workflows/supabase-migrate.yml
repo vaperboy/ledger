@@ -9,9 +9,34 @@ on:
       functions:
         description: 'yes = deploy the edge functions only (no database changes)'
         default: 'no'
+      status:
+        description: 'yes = only list which migrations the live project has (changes nothing)'
+        default: 'no'
 
 jobs:
+  status:
+    if: inputs.status == 'yes'
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+    steps:
+      - name: List the migrations the live project has
+        run: |
+          curl -sS -o list.json -w "%{http_code}\n" -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
+            "https://api.supabase.com/v1/projects/ktcjbitrwuieuxthrqhu/database/migrations" | tee code.txt
+          python3 - <<'PY'
+          import json
+          code = open("code.txt").read().strip()
+          if code != "200":
+              raise SystemExit("the list could not be read, HTTP " + code)
+          rows = json.load(open("list.json"))
+          print(len(rows), "migrations on the live project")
+          for row in rows[-25:]:
+              print(row.get("version"), row.get("name"))
+          PY
+
   sql-tests:
+    if: inputs.status != 'yes'
     runs-on: ubuntu-latest
     services:
       postgres:
