@@ -198,6 +198,7 @@ struct SupplierPickSheet: View {
         let word = SupplierWords.priceWord(price: o.listedPrice, reference: o.referencePrice)
         return HStack(spacing: MB.Space.m) {
             MBPortrait(face: nil, name: o.sellerName, mood: nil, size: .m, label: o.sellerName, ring: .none)
+            SupplierGoodPicture(good: good, name: name)
             VStack(alignment: .leading, spacing: MB.Space.xxs) {
                 Text(o.sellerName).mbText(.name)
                 Text(SupplierWords.perPack(o.priceAfterGroup, packUnits: o.packUnits, packName: o.packName, cur)).mbText(.rowFigure, color: MB.inkBright)
@@ -205,13 +206,14 @@ struct SupplierPickSheet: View {
                 MBStatusPill(text: o.isFull ? "Full" : word.text, state: o.isFull ? .closed : word.state)
             }
             Spacer(minLength: MB.Space.s)
-            SupplierGoodPicture(good: good, name: name)
             Button(isCurrent ? "Chosen" : "Choose") { choose(o) }
                 .buttonStyle(MBSecondaryButtonStyle(size: .small))
+                .fixedSize()
                 .disabled(o.isFull || isCurrent)
                 .accessibilityIdentifier("supplier-choose-\(o.sellerID)")
         }
         .opacity(o.isFull ? 0.5 : 1)
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("supplier-offer-\(o.sellerID)")
     }
 

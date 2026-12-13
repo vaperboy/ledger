@@ -31,7 +31,7 @@ enum SupplierWords {
     }
 
     static func perPack(_ unitPrice: Double, packUnits: Int, packName: String, _ cur: Currency) -> String {
-        "\(cur.short(unitPrice * Double(max(1, packUnits)))) per \(packName)"
+        "\(MBMoneyFormat.price(unitPrice * Double(max(1, packUnits)), cur).text) per \(packName)"
     }
 
     static func coverage(_ o: SupplierOffer) -> String {
