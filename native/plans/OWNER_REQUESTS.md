@@ -99,4 +99,4 @@ Rule (owner, 13 Dec 16:50): update this file on EVERY merge, decision and bug re
 ## Decided today (13 Dec, afternoon)
 - Suppliers: as above. Economy circle before 1.0. Themed boxes as above. Ledger Pro as above. Idle shops earn less; managers decide growth. TestFlight keeps going on the old server. Fix confirm pop-ups, pop-up test, profile collection, Insurance list.
 - Working rules: tracker updated on every merge and decision; file map kept current by CI; every owner bug gets a test; every build all screens photographed and looked at before saying done.
-- 13 Dec 17:07 Decisions use ONE card everywhere (DecisionPanel: Home, Inbox, pop-up). In progress on engine/one-decision; awaiting compile and tour pictures.
+- 13 Dec 17:07 Decisions use ONE card everywhere (DecisionPanel: Home, Inbox, pop-up). DONE: merged 661273b9c (compile 49148106731, tour T21c 49149561343 green, pictures checked). Not in build 50; goes in 51.
