@@ -22,7 +22,7 @@ begin
   return u;
 end $$;
 create temp table cast_ids (k text primary key, id uuid);
-insert into cast_ids values ('a', pg_temp.mk_player('Anna Led')), ('b', pg_temp.mk_player('Berit Led')), ('c', pg_temp.mk_player('Carl Led')), ('d', pg_temp.mk_player('Dag Led'));
+insert into cast_ids values ('a', pg_temp.mk_player('Anna Led')), ('b', pg_temp.mk_player('Berit Led')), ('c', pg_temp.mk_player('Carl Led')), ('d', pg_temp.mk_player('Dag Led')), ('e', pg_temp.mk_player('Eva Led'));
 create function pg_temp.id(k text) returns uuid language sql as $$ select id from cast_ids where k = $1 $$;
 insert into public.player_market_base_prices (country_code, subject, price)
 select 'NO', s, p from (values ('good:grain', 0.3), ('good:flour', 10), ('model:eq.oven', 1500)) b (s, p)
@@ -32,21 +32,22 @@ do $$
 declare a uuid := pg_temp.id('a'); r jsonb; req uuid := gen_random_uuid();
 begin
   perform pg_temp.as_user(a);
-  perform pg_temp.expect_error('select public.wallet_deposit(-5, gen_random_uuid())', 'invalid_amount');
-  perform pg_temp.expect_error('select public.wallet_deposit(100, null)', 'invalid_request');
-  perform pg_temp.expect_error('select public.wallet_deposit(251000, gen_random_uuid())', 'deposit_limit');
-  r := public.wallet_deposit(100000, req);
-  if (r ->> 'balance')::numeric <> 100000 or (r ->> 'duplicate')::boolean then raise exception 'deposit wrong %', r; end if;
-  r := public.wallet_deposit(100000, req);
-  if not (r ->> 'duplicate')::boolean or private.money_balance(a) <> 100000 then raise exception 'deposit retry must not pay twice %', r; end if;
-  perform public.wallet_deposit(100000, gen_random_uuid());
-  perform pg_temp.expect_error('select public.wallet_deposit(100000, gen_random_uuid())', 'deposit_limit');
-  perform pg_temp.expect_error('select public.wallet_withdraw(500000, gen_random_uuid())', 'insufficient_funds');
-  r := public.wallet_withdraw(50000, gen_random_uuid());
-  if (r ->> 'balance')::numeric <> 150000 then raise exception 'withdraw wrong %', r; end if;
-  if (select amount from public.settlements where recipient_id = a and kind = 'wallet_withdraw') <> 50000 then raise exception 'withdraw must reach the phone as a settlement'; end if;
+  perform pg_temp.expect_error('select public.wallet_deposit(100, gen_random_uuid())', 'online_only');
+  perform pg_temp.expect_error('select public.wallet_withdraw(100, gen_random_uuid())', 'online_only');
+  perform pg_temp.as_user(pg_temp.id('e'));
+  r := public.sync_player_account('{"currency":"NOK","cash":90000000,"netWorth":1,"gameWeek":0,"graceWeek":0}'::jsonb);
+  if (r ->> 'cash')::numeric <> 2000000 or not (r ->> 'limited')::boolean then raise exception 'the first report must stop at the start allowance: %', r; end if;
+  r := public.sync_player_account('{"currency":"NOK","cash":2040000,"netWorth":1,"gameWeek":1,"graceWeek":0}'::jsonb);
+  if (r ->> 'cash')::numeric <> 2040000 or (r ->> 'limited')::boolean then raise exception 'an honest week must be paid: %', r; end if;
+  r := public.sync_player_account('{"currency":"NOK","cash":2040000,"netWorth":1,"gameWeek":1,"graceWeek":0}'::jsonb);
+  if (r ->> 'cash')::numeric <> 2040000 then raise exception 'repeating a report must change nothing: %', r; end if;
+  r := public.sync_player_account('{"currency":"NOK","cash":999999999,"netWorth":1,"gameWeek":2,"graceWeek":0}'::jsonb);
+  if (r ->> 'cash')::numeric > 2040000 + 20000 + 0.015 * 2200000 + 1 or not (r ->> 'limited')::boolean then raise exception 'one week cannot pay more than the bound: %', r; end if;
+  r := public.sync_player_account('{"currency":"NOK","cash":0,"netWorth":1,"gameWeek":3,"graceWeek":0}'::jsonb);
+  if (r ->> 'cash')::numeric < 0 then raise exception 'losses cannot go below nothing'; end if;
+  perform pg_temp.as_user(a);
+  perform pg_temp.set_wallet(a, 150000);
   if (public.wallet_state() ->> 'balance')::numeric <> 150000 then raise exception 'wallet state wrong'; end if;
-  if not exists (select 1 from public.money_entries e join public.money_accounts m on m.id = e.account_id where m.owner_id = a and e.kind = 'wallet_withdraw' and e.delta = -50000) then raise exception 'withdraw missing from ledger'; end if;
 end $$;
 
 do $$
@@ -56,8 +57,9 @@ begin
   perform pg_temp.expect_error($q$select public.player_market_create('goods', 'NO', 'grain', '[]', 1000000000, 0.3, null, null, null)$q$, 'not_held');
   perform public.sync_player_account('{"currency":"NOK","cash":9000000000000,"netWorth":9000000000000,"gameWeek":1,"graceWeek":0}'::jsonb,
     '[{"kind":"stockLot","id":1,"good":"grain","quantity":1000000000,"value":300000000},{"kind":"stockLot","id":2,"good":"flour","quantity":500,"value":5000}]'::jsonb);
-  if private.money_balance(a) <> 150000 then raise exception 'a sync must not change the money'; end if;
-  if (select cash from public.player_accounts where owner_id = a) <> 150000 then raise exception 'cash in the account row must be the server balance'; end if;
+  if private.money_balance(a) <> 150000 + 2000000 then raise exception 'a first report may add only the start allowance: %', private.money_balance(a); end if;
+  if (select cash from public.player_accounts where owner_id = a) <> 2150000 then raise exception 'cash in the account row must be the server balance'; end if;
+  perform pg_temp.set_wallet(a, 150000);
   if (select coalesce(sum(quantity), 0) from public.player_holdings where owner_id = a and good = 'grain') <> 0 then raise exception 'grain beyond the registration limit must be refused'; end if;
   if (select coalesce(sum(quantity), 0) from public.player_holdings where owner_id = a and good = 'flour') <> 500 then raise exception 'small stock should register'; end if;
   perform pg_temp.expect_error($q$select public.player_market_create('goods', 'NO', 'flour', '[]', 501, 10, null, null, null)$q$, 'not_held');
@@ -66,7 +68,7 @@ begin
   perform pg_temp.as_user(b);
   perform pg_temp.expect_error(format('select public.player_market_buy(%L, gen_random_uuid(), 100)', l ->> 'id'), 'insufficient_funds');
   if exists (select 1 from public.player_market_trades where buyer_id = b) then raise exception 'a refused purchase left a trade'; end if;
-  perform public.wallet_deposit(2000, gen_random_uuid());
+  perform pg_temp.set_wallet(b, 2000);
   r := public.player_market_buy((l ->> 'id')::uuid, gen_random_uuid(), 100);
   if (r ->> 'total')::numeric <> 1000 or (r ->> 'fee')::numeric <> 30 then raise exception 'buy wrong %', r; end if;
   wa := private.money_balance(a); wb := private.money_balance(b);

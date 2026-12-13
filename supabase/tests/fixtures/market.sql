@@ -49,6 +49,6 @@ create function pg_temp.set_wallet(u uuid, amount numeric) returns void language
 declare have numeric := private.money_balance(u);
 begin
   perform private.money_wallet(u);
-  if amount > have then perform private.money_post(private.money_wallet(u), amount - have, 'test_set', gen_random_uuid()::text);
+  if amount > have then perform private.money_post(private.money_wallet(u), amount - have, 'start_grant', gen_random_uuid()::text);
   elsif amount < have then perform private.money_post(private.money_wallet(u), amount - have, 'test_set', gen_random_uuid()::text); end if;
 end $$;

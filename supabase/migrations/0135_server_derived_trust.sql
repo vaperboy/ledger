@@ -20,17 +20,6 @@ create function private.server_nw_in(uid uuid, cur text) returns numeric languag
   select greatest(0, floor(private.server_net_worth_nok(uid) / private.market_fx(cur) * 100) / 100);
 $$;
 
-create table public.startup_milestone_votes (
-  startup_id uuid not null references public.startups (id) on delete cascade,
-  stage int not null,
-  investor_id uuid not null references public.profiles (id) on delete cascade,
-  approve boolean not null,
-  created_at timestamptz not null default now(),
-  primary key (startup_id, stage, investor_id)
-);
-alter table public.startup_milestone_votes enable row level security;
-revoke all on public.startup_milestone_votes from anon, authenticated;
-create index startup_milestone_votes_investor on public.startup_milestone_votes (investor_id);
 
 create or replace function private.cash_ceiling(uid uuid, p_currency text) returns numeric language sql stable security definer set search_path = '' as $$
   select case when p.is_bot or private.is_computer(p.id) then 1000000000000::numeric else private.wallet_in(p.id, p_currency) end from public.profiles p where p.id = uid;
@@ -329,28 +318,10 @@ begin
 end $$;
 
 create function private.cs_stage_approval(s public.startups) returns numeric language sql stable security definer set search_path = '' as $$
-  select coalesce(sum(i.amount) filter (where coalesce(v.approve, false) or pr.is_bot or private.is_computer(i.investor_id)), 0) / nullif(sum(i.amount), 0)
+  select coalesce(sum(i.amount) filter (where pr.is_bot or private.is_computer(i.investor_id)), 0) / nullif(sum(i.amount), 0)
     from public.startup_investments i join public.profiles pr on pr.id = i.investor_id
-    left join public.startup_milestone_votes v on v.startup_id = i.startup_id and v.stage = i.stage and v.investor_id = i.investor_id
    where i.startup_id = s.id and i.stage = s.milestones and not i.refunded and not i.released;
 $$;
-
-create function public.vote_startup_milestone(p_startup uuid, p_approve boolean) returns jsonb language plpgsql security definer set search_path = '' as $$
-declare uid uuid := private.require_player(); s public.startups;
-begin
-  if p_approve is null then raise exception 'invalid_request' using errcode = 'P0001'; end if;
-  select * into s from public.startups where id = p_startup for update;
-  if not found or s.status not in ('raising', 'live') then raise exception 'not_found' using errcode = 'P0001'; end if;
-  if not exists (select 1 from public.startup_investments i where i.startup_id = s.id and i.investor_id = uid and i.stage = s.milestones and not i.refunded and not i.released) then
-    raise exception 'not_an_investor' using errcode = 'P0001';
-  end if;
-  insert into public.startup_milestone_votes (startup_id, stage, investor_id, approve) values (s.id, s.milestones, uid, p_approve)
-    on conflict (startup_id, stage, investor_id) do update set approve = excluded.approve, created_at = now();
-  return jsonb_build_object('approval', coalesce(private.cs_stage_approval(s), 0));
-end $$;
-
-revoke all on function public.vote_startup_milestone(uuid, boolean) from public, anon;
-grant execute on function public.vote_startup_milestone(uuid, boolean) to authenticated;
 
 create or replace function public.report_startup_progress(p_startup uuid, p_milestones integer, p_assets numeric, p_weekly_profit numeric default null)
  returns jsonb language plpgsql security definer set search_path = '' as $$
@@ -429,7 +400,7 @@ begin
   cur := private.country_currency(me.country_code);
   nw := round(private.server_net_worth_nok(uid) / private.market_fx(cur), 2);
   select coalesce(sum(e.delta * private.market_fx(m.currency)), 0) into funding from public.money_entries e join public.money_accounts m on m.id = e.account_id
-   where m.owner_kind = 'player' and m.owner_id = uid and e.kind in ('wallet_deposit', 'wallet_withdraw');
+   where m.owner_kind = 'player' and m.owner_id = uid and e.kind in ('wallet_deposit', 'wallet_withdraw', 'start_grant');
   wk := least(greatest(coalesce(prior.game_week, 0), p_game_week), coalesce(prior.game_week, 0) + private.pm_num('week.max_jump')::int);
   insert into public.leaderboard_entries (user_id, net_worth, trading_result, game_week, anchor_week, anchor_worth)
     values (uid, nw, round(nw - funding / private.market_fx(cur), 2), wk, null, null)

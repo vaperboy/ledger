@@ -295,6 +295,13 @@ final class OnlineSession {
         Task { await service.cancelSwitch() }
     }
 
+    func resetCloudSave(from engine: GameEngine?) async {
+        guard isLinked, status?.adultConfirmed == true else { return }
+        try? await service.resetSaveSlot(slot: 0, device: DeviceIdentity.current)
+        lastSaveRev = nil
+        await uploadGame(from: engine, force: true)
+    }
+
     func uploadGame(from engine: GameEngine?, force: Bool = false) async {
         guard isLinked, status?.adultConfirmed == true, let e = engine else { return }
         if !force, let last = lastGameUpload, Date().timeIntervalSince(last) < 180 { return }

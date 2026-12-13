@@ -36,7 +36,7 @@ begin
     '[{"kind":"building","id":7,"value":600000},{"kind":"equipment","id":8,"value":12000},{"kind":"stockLot","id":9,"good":"flour","quantity":400,"value":220},{"kind":"employmentContract","id":10}]'::jsonb);
   if not (r ->> 'accepted')::boolean or (r -> 'holdings' ->> 'accepted')::int <> 4 then raise exception 'sync failed: %', r; end if;
   select * into a from public.player_accounts where owner_id = pg_temp.id('ann');
-  if a.cash <> 0 or a.net_worth <> 612220 or a.loan_total <> 250000 or a.loan_count <> 2 or a.tax_owed <> 4000 or a.game_week <> 10 or a.grace_week <> 0 then raise exception 'account row wrong'; end if;
+  if a.cash <> 125000.46 or a.net_worth <> 737220.46 or a.loan_total <> 250000 or a.loan_count <> 2 or a.tax_owed <> 4000 or a.game_week <> 10 or a.grace_week <> 0 then raise exception 'account row wrong'; end if;
   if (select quantity from public.player_holdings where owner_id = pg_temp.id('ann') and kind = 'stockLot' and good = 'flour') <> 400 then raise exception 'stock lot wrong'; end if;
 
   r := public.sync_player_account('{"currency":"NOK","cash":1,"netWorth":1,"graceWeek":3,"gameWeek":11}'::jsonb, '[{"kind":"plot","id":1}]'::jsonb);

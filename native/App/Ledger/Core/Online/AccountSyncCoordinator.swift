@@ -10,6 +10,7 @@ final class AccountSyncCoordinator {
     private(set) var state = AccountSyncState()
     @ObservationIgnored private var accountID: String?
     @ObservationIgnored private var flushing = false
+    @ObservationIgnored var cashCorrection: (@MainActor (Double) -> Void)?
     @ObservationIgnored private let store: AccountSyncStore
     @ObservationIgnored private let clock: @MainActor () -> Double
     @ObservationIgnored private let canWrite: @MainActor () -> Bool
@@ -58,6 +59,7 @@ final class AccountSyncCoordinator {
         do {
             let receipt = try await service.syncPlayerAccount(snapshot)
             if receipt.stale { return .stale }
+            if let cash = receipt.cash, receipt.accepted { cashCorrection?(cash - snapshot.cash) }
             return receipt.accepted ? .accepted : .rejected
         } catch OnlineError.rejected(_) {
             return .rejected

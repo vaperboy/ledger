@@ -133,15 +133,11 @@ begin
   if exists (select 1 from public.settlements where kind = 'startup_release') then raise exception 'a stage was released too soon'; end if;
   update public.startups set stage_opened_at = now() - interval '3 days' where id = pg_temp.sid('s1');
   perform pg_temp.expect_error(format('select public.report_startup_progress(%L, 1, 1000000, 0)', pg_temp.sid('s1')), 'awaiting_backers');
-  perform pg_temp.as_user(pg_temp.id('investor'));
-  perform public.vote_startup_milestone(pg_temp.sid('s1'), false);
-  perform pg_temp.as_user(pg_temp.id('founder'));
-  perform pg_temp.expect_error(format('select public.report_startup_progress(%L, 1, 1000000, 0)', pg_temp.sid('s1')), 'awaiting_backers');
-  perform pg_temp.as_user(pg_temp.id('investor'));
-  perform public.vote_startup_milestone(pg_temp.sid('s1'), true);
+  update public.profiles set is_bot = true where id = pg_temp.id('investor');
   perform pg_temp.as_user(pg_temp.id('founder'));
   perform public.report_startup_progress(pg_temp.sid('s1'), 1, 1000000, 0);
   perform public.report_startup_progress(pg_temp.sid('s1'), 1, 1000000, 0);
+  update public.profiles set is_bot = false where id = pg_temp.id('investor');
   select * into p from pg_temp.paid('founder', 'startup_release');
   if p.n <> 1 or p.total <> 200000 then raise exception 'release paid % times, %', p.n, p.total; end if;
   if (select meta ->> 'companyKey' from public.settlements where kind = 'startup_release') <> 'own.5' then raise exception 'the release does not name the company'; end if;

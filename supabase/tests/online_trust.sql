@@ -112,8 +112,8 @@ declare rich uuid := pg_temp.mk('Ria Rich', 'NO'); fresh uuid := pg_temp.mk('Ned
         lid uuid; stored numeric;
 begin
   insert into public.leaderboard_entries (user_id, net_worth, trading_result, game_week) values (rich, 10000000, 0, 100);
-  perform private.money_post(private.money_wallet(rich), 30000000, 'test_set', 'trust-rich');
-  perform private.money_post(private.money_wallet(fresh), 5000000, 'test_set', 'trust-fresh');
+  perform private.money_post(private.money_wallet(rich), 30000000, 'start_grant', 'trust-rich');
+  perform private.money_post(private.money_wallet(fresh), 5000000, 'start_grant', 'trust-fresh');
   perform private.auction_cash_check(rich, gen_random_uuid(), 20000000, 100000000);
   perform pg_temp.fails(format('select private.auction_cash_check(%L, gen_random_uuid(), 40000000, 100000000)', rich), 'auction_cash');
   perform private.auction_cash_check(fresh, gen_random_uuid(), 4000000, 100000000);

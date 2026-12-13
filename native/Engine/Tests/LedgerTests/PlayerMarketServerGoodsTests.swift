@@ -89,17 +89,16 @@ final class PlayerMarketServerGoodsTests: XCTestCase {
         XCTAssertEqual(e.state.marketStockQuantity(of: e.state.playerOwner, good: good, countryCode: "NO"), stockBefore + 10, accuracy: 0.001)
     }
 
-    func testCashMovesToTheOnlineAccountAndBackOnlyWhenThePhoneHasIt() throws {
+    func testTheServerCashCorrectionMovesThePhoneCashByTheDifference() throws {
         var e = try engine()
         let before = e.state.cash
-        XCTAssertFalse(e.moveCashToWallet(before + 1))
-        XCTAssertFalse(e.moveCashToWallet(0))
-        XCTAssertFalse(e.moveCashToWallet(-5))
-        XCTAssertEqual(e.state.cash, before, accuracy: 0.001)
-        XCTAssertTrue(e.moveCashToWallet(100))
-        XCTAssertEqual(e.state.cash, before - 100, accuracy: 0.001)
-        e.returnCashFromWallet(100)
-        XCTAssertEqual(e.state.cash, before, accuracy: 0.001)
+        e.adoptServerCash(-250)
+        XCTAssertEqual(e.state.cash, before - 250, accuracy: 0.001)
+        e.adoptServerCash(1_000)
+        XCTAssertEqual(e.state.cash, before + 750, accuracy: 0.001)
+        e.adoptServerCash(0)
+        e.adoptServerCash(.nan)
+        XCTAssertEqual(e.state.cash, before + 750, accuracy: 0.001)
     }
 
     func testThePurchaseNoteFromTheServerBooksTheSameTradeOnlyOnce() throws {

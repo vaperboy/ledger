@@ -42,7 +42,7 @@ begin
   perform pg_temp.as_user(a);
   r := public.publish_leaderboard(9900000000, 5000000000, 400);
   if (select net_worth from public.leaderboard_entries where user_id = a) <> 0 then raise exception 'board worth must be the server worth'; end if;
-  perform public.wallet_deposit(100000, gen_random_uuid());
+  perform pg_temp.set_wallet(a, 100000);
   update public.leaderboard_entries set updated_at = now() - interval '1 hour' where user_id = a;
   r := public.publish_leaderboard(1, 1, 401);
   if (select net_worth from public.leaderboard_entries where user_id = a) <> 100000 or (select trading_result from public.leaderboard_entries where user_id = a) <> 0 then raise exception 'board worth must follow the account: %', (select net_worth from public.leaderboard_entries where user_id = a); end if;
