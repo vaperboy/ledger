@@ -13,6 +13,9 @@ Rule (owner, 13 Dec 16:50): update this file on EVERY merge, decision and bug re
 - 47: failed at Apple (timeout), nothing uploaded
 - 48 = 62550420 (uploaded, checked): + Founding and Day report (no Cash moved), Rankings and Friends (Block and Report everywhere), Bank detail, Invest real data, rank-up card, milestone gold (local until the server update)
 
+## Art (13 Dec 18:10)
+- 21 legendary themed-box pictures made with the owner's 192 OpenArt credits, checked against store art, being added on engine/themed-boxes. 63 item pictures and ~40 seller portraits still need ~900 credits.
+
 ## Owner bug reports on build 46 (13 Dec 14:17), being fixed
 - Boxes: picture first, opening animation hides it, no dark square or jump, smoke in rarity colour, slower build-up for expensive boxes, "0 1" counter glitch (engine/fix-boxes)
 - Pop-up sheets end early with a black band below (Username sheet and others) (engine/fix-owner-bugs)
@@ -50,7 +53,7 @@ Rule (owner, 13 Dec 16:50): update this file on EVERY merge, decision and bug re
 - Big customer deals for private customers (decided 02:25, never started)
 - Film of the first 15 minutes (never done)
 - Every-screen photo check of a full build + large text and VoiceOver check (runs stalled or were cancelled; never completed)
-- Full engine test suite (never completed; one old test fails: ProfessionalServicesTests)
+- Full engine test suite (never completed; old failures on main: ProfessionalServicesTests catalogue order, SaveVersionTests v15 fixture clash)
 - gift-code per-device limit lost when 0140 replaced 0138 (needs one combined migration)
 - Bankruptcy restart screen and "no business holds money" (balance parts 6 and 7, not started)
 - Shared companies and board meetings (waiting for the server update)
