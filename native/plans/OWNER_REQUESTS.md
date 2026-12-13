@@ -33,6 +33,7 @@ Rule (owner, 13 Dec 16:50): update this file on EVERY merge, decision and bug re
 - The maximum of products and services still gets added automatically; the player should choose
 - "Top services/products" does not count actual sales; it must count every day
 - Offering more products or services needs more equipment or more workers: realistic requirements per product
+- Branch engine/products-real: core product only at founding (no auto-enable), requirements per product (PRODUCT_REQUIREMENTS.md), top sellers counted daily over 7 days. Engine tests pass; CI compile, tours and pictures not yet run; StarterBalanceTests moved (see handback)
 
 ## Skipped or lost (found in review 13 Dec 17:10)
 - Navigation: screens close with the Apple swipe-back only (asked several times, never built)
