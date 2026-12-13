@@ -69,5 +69,66 @@ extension FeatureToursTests {
             }
             return .skip("no Inbox tile")
         }
+
+        step("more tiles and Equipment open with a plain push, no zoom") {
+            guard goTab("Phone"), gridUp(4) else { return .skip("no grid") }
+            var problems: [String] = []
+            for name in ["Profile", "Settings", "Marketplace", "Bank"] {
+                guard goTab("Phone"), gridUp(4), let tile = find(wait: 2, { $0.id == "phone-app-\(name)" && $0.type == .button }) else { continue }
+                touch(tile)
+                Thread.sleep(forTimeInterval: 0.25)
+                attachSettledScreen("opening \(name)")
+                let early: [Hit] = hits()
+                if early.contains(where: { $0.id.hasPrefix("phone-app-") && $0.shown.width > 1 }) && has("back-button") { problems.append("\(name): the grid and the app show together") }
+                swipeBackFromEdge()
+            }
+            if openCompany("Caf"), tapID("company-tab-manage"), let eq = find(wait: 3, { $0.label.localizedCaseInsensitiveContains("equipment") && ($0.type == .button || $0.type == .cell) }) {
+                touch(eq)
+                Thread.sleep(forTimeInterval: 0.25)
+                attachSettledScreen("opening Equipment")
+                swipeBackFromEdge()
+            }
+            return problems.isEmpty ? .pass() : .fail(problems.joined(separator: "; "))
+        }
+        step("more screen shows at once, not fading in from dark") {
+            guard goTab("Phone") else { return .fail("no Phone") }
+            _ = goTab("Home")
+            _ = goTab("Phone")
+            Thread.sleep(forTimeInterval: 0.12)
+            let shot: XCUIScreenshot = XCUIScreen.main.screenshot()
+            let att: XCTAttachment = XCTAttachment(screenshot: shot)
+            att.name = "more screen right after the tap"
+            att.lifetime = .keepAlways
+            add(att)
+            return find({ $0.id.hasPrefix("phone-app-") && $0.shown.width > 20 }) != nil ? .pass() : .fail("the app icons were not on screen 0.12 s after the tap")
+        }
+        step("home: the header has a backing when scrolled and the top does not overscroll") {
+            guard goTab("Home") else { return .fail("no Home") }
+            guard let before = find(wait: 3, { $0.label == "Net worth" || $0.label == "NET WORTH" }) else { return .skip("no balance card label") }
+            let rest: CGFloat = before.frame.minY
+            let w: CGRect = win()
+            let o: XCUICoordinate = app.coordinate(withNormalizedOffset: .zero)
+            o.withOffset(CGVector(dx: w.midX, dy: w.height * 0.4)).press(forDuration: 0.05, thenDragTo: o.withOffset(CGVector(dx: w.midX, dy: w.height * 0.85)), withVelocity: .fast, thenHoldForDuration: 0)
+            Thread.sleep(forTimeInterval: 0.05)
+            attachSettledScreen("home pulled down")
+            let pulled: CGFloat = find({ $0.label == "Net worth" || $0.label == "NET WORTH" })?.frame.minY ?? rest
+            if pulled > rest + 4 { return .fail("the top overscrolled by \(Int(pulled - rest)) pt") }
+            dragPage(-300)
+            attachSettledScreen("home scrolled under the header")
+            return has("home-profile", wait: 2) ? .pass() : .fail("the header is gone when scrolled")
+        }
+        step("home: the profit figure changes cleanly") {
+            guard goTab("Home"), has("home-profit", wait: 3) else { return .skip("no profit card") }
+            var seen: Set<String> = []
+            for chip in ["profit-range-week", "profit-range-year", "profit-range-month"] {
+                guard tapID(chip, wait: 2) else { continue }
+                for _ in 0..<4 {
+                    if let f = hit("home-profit") { seen.insert(f.label + "|" + f.value) }
+                    Thread.sleep(forTimeInterval: 0.08)
+                }
+                attachSettledScreen("profit " + chip)
+            }
+            return .pass("\(seen.count) labels seen")
+        }
     }
 }

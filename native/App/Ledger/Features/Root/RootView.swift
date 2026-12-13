@@ -52,7 +52,6 @@ struct RootView: View {
         .modifier(NextDayCoverHost())
         .modifier(DayReportHost())
         .overlay { PopupLayer() }
-        .overlay { MBTravelLayer() }
         .overlay { MBPopupLayer(host: popups) }
         .overlay { MBRewardFlightHost() }
         .overlay { MBMomentStage() }

@@ -72,9 +72,7 @@ struct CompanyRouteDestination: View {
             }
         }
         .onAppear { ScreenOpenTimer.end(route.key) }
-        .mbGrowDestination(route)
         .environment(\.mbCompanyBackdrop, companyGround)
-        .environment(\.mbTravelKey, route.key)
         .environment(\.mbTrail, route.trail)
         .environment(\.mbPhoneHome, phoneHome)
         .mbArea(route.area)
@@ -84,13 +82,10 @@ struct CompanyRouteDestination: View {
 }
 
 private struct RouteDestinations: ViewModifier {
-    @Namespace private var zoomNS
-
     func body(content: Content) -> some View {
         content
-            .environment(\.mbZoomNamespace, zoomNS)
             .navigationDestination(for: NavRoute.self) { route in
-                CompanyRouteDestination(route: route).environment(\.mbZoomNamespace, zoomNS)
+                CompanyRouteDestination(route: route)
             }
     }
 }

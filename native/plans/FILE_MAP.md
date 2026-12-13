@@ -9,8 +9,8 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 - Features mapped: 53 (tabs 5, phone apps 13, systems 34, screens 1).
 - Features with no files: 0.
-- Files read: app 640, engine 813, tours 73, migrations 114, server functions 8, SQL tests 50.
-- Shared infrastructure files (design system, core, test kits; not a feature): 268.
+- Files read: app 639, engine 813, tours 73, migrations 114, server functions 8, SQL tests 50.
+- Shared infrastructure files (design system, core, test kits; not a feature): 267.
 - Orphans (match no feature and no shared group): 0.
 
 | Feature | Kind | App | Engine | Server | Tours |
@@ -91,7 +91,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `A:Features/Stats/`: GroupReviewPopup, StatsInsights, StatsPanel, StatsSummary
 - Server migrations: 0116_feature_levels
 - Server SQL tests: feature_levels
-- Tours: FeatureToursFlows, LoopTourKit, ScreenShotsTests, FeatureToursTests, FilmTests, FeatureToursCompany, FeatureToursKit, FilmTests+10, ScreenShotsApps, TutorialTour (+15 more)
+- Tours: FeatureToursFlows, LoopTourKit, ScreenShotsTests, FeatureToursTests, FilmTests, FeatureToursCompany, FeatureToursKit, FeatureToursNavHome, FilmTests+10, ScreenShotsApps (+15 more)
 
 ### Phone (tab)
 - Screens and app logic:
@@ -505,7 +505,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `A:Design/Feel/`: MBFeel, MBHaptics
   - `A:Design/Gallery/`: MBGallery, MBSample
   - `A:Design/Icons/`: MBGlyph, MBIcon
-  - `A:Design/Motion/`: MBAmbient, MBAnimations, MBCardIn, MBCountUp, MBDayTurn, MBGrow, MBLetterSet, MBLivePulse, MBManagerMotion, MBMotion, MBRewardFlight, MBRollingFigure, MBSkySweep
+  - `A:Design/Motion/`: MBAmbient, MBAnimations, MBCardIn, MBCountUp, MBDayTurn, MBLetterSet, MBLivePulse, MBManagerMotion, MBMotion, MBRewardFlight, MBRollingFigure, MBSkySweep
   - `A:Design/Navigation/`: NavigationHomes, NavigationRoutes, SwipeBack
   - `A:Design/Sound/`: MBSound, MBSoundCue
   - `A:Design/Surfaces/`: MBBackgroundDim, MBBankSurface, MBCardSurface, MBDockBackdrop, MBFeatureCard, MBGlass, MBGlassCard, MBGlassPanel, MBGoldDust, MBGround, MBHairline, MBLift, MBLiquidGlass, MBPaper, MBPictureBand, MBPopupCard, MBRays

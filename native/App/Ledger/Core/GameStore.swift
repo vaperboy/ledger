@@ -143,7 +143,6 @@ final class GameStore {
     @ObservationIgnored var seenFlushScheduled = false
     @ObservationIgnored var visitBaselines: [String: UpdateMarks] = [:]
     var visitFresh: [String: Set<String>] = [:]
-    var zoomSlots: [String: String] = [:]
     var workerPopup: WorkerPopupRef?
     var rewardReveal: RewardReveal?
     @ObservationIgnored var rewardQueue: [RewardReveal] = []
