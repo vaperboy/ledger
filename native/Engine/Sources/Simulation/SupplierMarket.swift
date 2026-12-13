@@ -30,10 +30,9 @@ extension GameState {
     }
 
     func supplierNeeds(of co: Company, data: GameData) -> [SupplierNeed] {
-        guard let plan = GoodsFlow.plan(co), let bd = data.catalog[co.type] else { return [] }
+        guard GoodsFlow.plan(co) != nil, let bd = data.catalog[co.type] else { return [] }
         let w = World(state: self, data: data)
-        let weekly = GoodsFlow.weeklyNeed(co, bd, w)
-        let weeklyUnits = GoodsFlow.needs(valueAtReference: weekly, plan: plan, co, w)
+        let weeklyUnits = GoodsFlow.weeklyUnits(co, bd, w)
         let cover = GoodsFlow.coverWeeks(co)
         return weeklyUnits.map { SupplierNeed(good: $0.good, weekly: $0.quantity, target: $0.quantity * cover) }.sorted { $0.good.rawValue < $1.good.rawValue }
     }
@@ -204,12 +203,12 @@ enum SupplierRestock {
         let served = Set(contracts.map(\.good))
         let catalog = MarketCatalog(state: s, data: data)
         let short = s.supplierNeeds(of: co, data: data).filter { need in
-            !served.contains(need.good) && s.marketStockQuantity(of: s.playerOwner, good: need.good, countryCode: co.countryCode, forBusiness: co.id) < need.weekly * 0.5
+            catalog.production.good(need.good)?.kind != .service && !served.contains(need.good) && s.marketStockQuantity(of: s.playerOwner, good: need.good, countryCode: co.countryCode, forBusiness: co.id) < need.weekly * 0.5
         }.compactMap { catalog.production.good($0.good)?.name.lowercased() }
         guard !short.isEmpty else { return }
         s.companies[i].set("supNote", s.week)
         _ = s.addMessage(kind: "info", from: co.name, title: "\(co.name) has no supplier for \(short.prefix(3).joined(separator: ", "))",
-                         body: "Nothing restocks by itself. Open the Suppliers page of \(co.name) and pick a supplier for each good it uses.", companyID: co.id, tone: "bad")
+                         body: "Until you pick a supplier, \(co.name) pays \(Int(((GoodsFlow.openMarketMarkup - 1) * 100).rounded())) percent more for these goods. Open its Suppliers page and pick one for each good.", companyID: co.id, tone: "bad")
     }
 
     static func markServed(_ s: inout GameState, _ companyID: Int, _ c: SupplierContract) {

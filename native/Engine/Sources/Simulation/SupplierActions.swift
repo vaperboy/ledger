@@ -138,7 +138,7 @@ public extension GameEngine {
         var result = SupplierChoice.refused("That supplier is not selling this right now.")
         update { s, d, _ in
             guard SupplierRules.isActive(s) else { result = .refused(FeatureUnlocks.lockLine(.suppliers)); return }
-            guard let co = s.company(companyID), co.status.isLive, GoodsFlow.plan(co)?.weights.contains(where: { $0.good == good }) == true else { result = .refused("This business does not use that good."); return }
+            guard let co = s.company(companyID), co.status.isLive, GoodsFlow.uses(co, good: good) else { result = .refused("This business does not use that good."); return }
             let catalog = MarketCatalog(state: s, data: d)
             var world = s.marketWorld
             s.ensureComputerPlayers(world: &world, catalog: catalog)
@@ -158,7 +158,7 @@ public extension GameEngine {
         var result = SupplierResult.refused("This business does not use that good.")
         update { s, d, _ in
             guard SupplierRules.isActive(s) else { result = .refused(FeatureUnlocks.lockLine(.suppliers)); return }
-            guard let co = s.company(companyID), co.status.isLive, GoodsFlow.plan(co)?.weights.contains(where: { $0.good == good }) == true else { return }
+            guard let co = s.company(companyID), co.status.isLive, GoodsFlow.uses(co, good: good) else { return }
             let held = Int(s.stockHeld(of: good).rounded(.down))
             guard held >= 1 else { result = .refused("Your farms and factories hold none of this good yet."); return }
             let need = s.supplierNeeds(of: co, data: d).first { $0.good == good }?.weekly ?? 1

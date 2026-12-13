@@ -310,7 +310,7 @@ final class SupplierContractTests: XCTestCase {
     func testSuppliedStockBelongsToTheBusinessItWasBoughtFor() throws {
         var (e, ids) = try game(trades: ["cafe", "bakery"])
         emptyStock(&e)
-        let shared = try XCTUnwrap(e.supplierGoods(companyID: ids[0]).map(\.good).first { g in e.supplierGoods(companyID: ids[1]).contains { $0.good == g } })
+        let shared = try XCTUnwrap(e.supplierGoods(companyID: ids[0]).map(\.good).first { g in e.supplierGoods(companyID: ids[1]).contains { $0.good == g } && !e.supplierOffers(companyID: ids[0], good: g).isEmpty && MarketCatalog(state: e.state, data: e.data).production.good(g)?.kind != .service })
         let offer = try XCTUnwrap(e.supplierOffers(companyID: ids[0], good: shared).first)
         _ = try sign(&e, ids[0], (shared, offer))
         e.update { s, d, _ in SupplierRestock.run(&s, companyIndex: s.companyIndex(ids[0])!, data: d) }
