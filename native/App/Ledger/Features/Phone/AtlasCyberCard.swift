@@ -24,19 +24,10 @@ struct AtlasCyberCard: View {
                 .mbText(.micro, color: c.yearOdds > 0.1 ? MB.loss : MB.inkFaint)
         }) {
             VStack(alignment: .leading, spacing: MB.Space.s) {
-                HStack(alignment: .top, spacing: MB.Space.l) {
-                    VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                        Text("\(c.status.blocked)").mbText(.cardFigure)
-                        Text("attacks stopped").mbText(.caption, color: MB.inkFaint)
-                    }
-                    VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                        Text(cur.short(c.monthlyNow)).mbText(.cardFigure)
-                        Text("a month").mbText(.caption, color: MB.inkFaint)
-                    }
-                    VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                        Text(c.insured ? "Yes" : "No").mbText(.cardFigure, color: c.insured ? MB.gain : MB.ink)
-                        Text("cyber insurance").mbText(.caption, color: MB.inkFaint)
-                    }
+                MBRowStack {
+                    MBRow(title: "Attacks stopped") { Text("\(c.status.blocked)").mbText(.rowFigure) }
+                    MBRow(title: "Cost a month") { Text(cur.short(c.monthlyNow)).mbText(.rowFigure) }
+                    MBRow(title: "Cyber insurance") { Text(c.insured ? "Yes" : "No").mbText(.rowFigure, color: c.insured ? MB.gain : MB.ink) }
                 }
                 if company.managerID != nil {
                     HStack {
@@ -71,6 +62,8 @@ struct AtlasCyberCard: View {
                     Text("Last: \(last.text)").mbText(.caption, color: MB.inkFaint)
                 }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .mbCard(lift: .flat)
         }
     }
 }

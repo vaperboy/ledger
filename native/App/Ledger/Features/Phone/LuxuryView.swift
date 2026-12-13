@@ -19,11 +19,7 @@ struct LuxuryView: View {
         Group {
             if let e = store.engine { app(e) }
         }
-        .mbScreen(title: PhoneApp.luxury.title, accent: accent) {
-            if let e = store.engine {
-                MBCashPill(label: "Cash", amount: max(0, e.state.cash), currencyCode: e.homeCurrencyCode)
-            }
-        }
+        .mbScreen(title: PhoneApp.luxury.title, accent: accent)
         .mbSheet(item: $itemSheet, detent: .full) { (s: LuxuryID) in
             LuxuryItemSheet(itemID: s.id, onBought: { bought = true })
         }
@@ -43,7 +39,6 @@ struct LuxuryView: View {
 
     private func app(_ e: GameEngine) -> some View {
         VStack(spacing: MB.Space.m) {
-            LuxuryGateBanner()
             MBSegmented(selection: $tab, items: [Tab.showroom, Tab.vault], title: { (t: Tab) -> String in t == .showroom ? "Showroom" : "My vault" },
                         style: .tabs, label: "Luxury")
                 .accessibilityIdentifier("luxury-tabs")

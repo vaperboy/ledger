@@ -18,10 +18,7 @@ extension ScreenShotsTests {
         }
         phoneApp("Luxury", "app-luxury")
         screen("app-luxury-showroom", settle: 1.5) {
-            inApp("no luxury-apply button and no showroom") {
-                if buttonUp(prefix: "luxury-tab-", wait: 1) { return true }
-                return tapID("luxury-apply", wait: 3) && buttonUp(prefix: "luxury-tab-", wait: 4)
-            }
+            inApp("no showroom") { buttonUp(prefix: "luxury-tab-", wait: 4) }
         }
         appPart("app-luxury-vault", "luxury-tab-vault", strip: "luxury-tab-")
     }

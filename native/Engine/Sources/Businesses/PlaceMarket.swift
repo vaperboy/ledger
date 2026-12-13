@@ -27,6 +27,16 @@ public enum PlaceMarket {
         public var canBuy: Bool
         public var title: String = ""
         public var photoSlot: Int = 0
+        public var listingID: Int = 0
+        public var price: Double = 0
+        public var isSale: Bool = false
+
+        public init(id: String, originCompanyID: Int, listing: CompanySetup.Listing, placeKind: String, category: Category, buildingType: String, cityID: String, cityName: String,
+                    canBuy: Bool, title: String, photoSlot: Int, listingID: Int, price: Double, isSale: Bool) {
+            self.id = id; self.originCompanyID = originCompanyID; self.listing = listing; self.placeKind = placeKind; self.category = category
+            self.buildingType = buildingType; self.cityID = cityID; self.cityName = cityName; self.canBuy = canBuy; self.title = title
+            self.photoSlot = photoSlot; self.listingID = listingID; self.price = price; self.isSale = isSale
+        }
     }
 
     public struct Candidate: Identifiable, Equatable {
@@ -40,6 +50,11 @@ public enum PlaceMarket {
         public var canRent: Bool
         public var canBuy: Bool
         public var hasPlace: Bool
+
+        public init(companyID: Int, name: String, cash: Double, monthlyRent: Double, upfrontRent: Double, upfrontBuy: Double, canRent: Bool, canBuy: Bool, hasPlace: Bool) {
+            self.companyID = companyID; self.name = name; self.cash = cash; self.monthlyRent = monthlyRent; self.upfrontRent = upfrontRent
+            self.upfrontBuy = upfrontBuy; self.canRent = canRent; self.canBuy = canBuy; self.hasPlace = hasPlace
+        }
     }
 
     public struct Rented: Identifiable, Equatable {
@@ -74,46 +89,11 @@ public enum PlaceMarket {
         }
     }
 
-    static func eligible(_ s: GameState, data: GameData) -> [Company] {
+    public static func eligible(_ s: GameState, data: GameData) -> [Company] {
         s.companies.filter { co in
             guard co.status.isLive, let bd = data.catalog[co.type] else { return false }
             return placeKind(co, bd) != nil
         }
-    }
-
-    public static func offers(_ s: GameState, data: GameData) -> [Offer] {
-        let w = World(state: s, data: data)
-        var seen = Set<String>()
-        var out: [Offer] = []
-        for co in eligible(s, data: data) {
-            guard let bd = data.catalog[co.type], let kind = placeKind(co, bd) else { continue }
-            let group = co.type + "|" + co.cityID
-            if seen.contains(group) { continue }
-            seen.insert(group)
-            let cityName = data.countries.city(co.cityID, preferring: co.countryCode)?.city.name ?? co.cityID
-            let typeName = data.catalog.tables.premises[kind]?.name ?? "Premises"
-            for l in CompanySetup.listings(for: co, bd, w) {
-                out.append(Offer(id: "\(l.building.id)", originCompanyID: co.id, listing: l, placeKind: kind, category: category(kind: kind, squareMetres: l.squareMetres),
-                                 buildingType: typeName, cityID: co.cityID, cityName: cityName, canBuy: kind != "slope", title: l.title, photoSlot: l.photoSlot))
-            }
-        }
-        return out
-    }
-
-    public static func candidates(_ s: GameState, offer: Offer, data: GameData) -> [Candidate] {
-        let w = World(state: s, data: data)
-        var out: [Candidate] = []
-        for co in eligible(s, data: data) {
-            guard let bd = data.catalog[co.type], placeKind(co, bd) == offer.placeKind, co.cityID == offer.cityID,
-                  let t = CompanySetup.premisesTerms(co, offer.listing, data: data, world: w) else { continue }
-            let rentUp = t.deposit + t.fitOut
-            let buyUp = t.downPayment + t.fitOut
-            let prem = s.premises(of: co)
-            let refund = prem.isRented ? prem.deposit : 0
-            out.append(Candidate(companyID: co.id, name: co.name, cash: s.cash, monthlyRent: t.monthlyRent, upfrontRent: rentUp, upfrontBuy: buyUp,
-                                 canRent: s.cash + refund >= rentUp, canBuy: offer.canBuy && s.cash + refund >= buyUp, hasPlace: prem.hasPlace))
-        }
-        return out
     }
 
     public static func rented(_ s: GameState, data: GameData) -> [Rented] {
@@ -153,36 +133,6 @@ public enum PlaceMarket {
         return out
     }
 
-    public struct RentOutcome: Equatable {
-        public var result: CompanySetup.PremisesResult
-        public var reference: String
-        public init(result: CompanySetup.PremisesResult, reference: String) { self.result = result; self.reference = reference }
-    }
-
-    @discardableResult
-    public static func take(_ s: inout GameState, companyID: Int, offer: Offer, buy: Bool, receiptCompanyID: Int, data: GameData) -> RentOutcome {
-        guard let i = s.companyIndex(companyID), s.companyIndex(receiptCompanyID) != nil,
-              candidates(s, offer: offer, data: data).contains(where: { $0.companyID == companyID }),
-              let t = CompanySetup.premisesTerms(s.companies[i], offer.listing, data: data, world: World(state: s, data: data)) else {
-            return RentOutcome(result: .bad, reference: "")
-        }
-        if buy && !offer.canBuy { return RentOutcome(result: .bad, reference: "") }
-        let result = CompanySetup.setPremises(&s, companyID: companyID, listing: offer.listing, buy: buy, data: data)
-        guard result == .ok else { return RentOutcome(result: result, reference: "") }
-        let id = s.makeID()
-        let ref = Receipts.reference(prefix: "AS", year: GameCalendar.year(week: s.week), id: id)
-        let now = buy ? t.downPayment + t.fitOut : t.deposit + t.fitOut
-        let payer = s.companies[i].name
-        let what = buy ? "Purchase" : "Lease"
-        Receipts.add(&s, receiptCompanyID: receiptCompanyID, number: ref, kind: "lease", title: what + ": " + (offer.title.isEmpty ? offer.listing.name : offer.title),
-                     detail: payer + " \u{00B7} " + String(Int(offer.listing.squareMetres)) + " m² \u{00B7} " + offer.listing.landlord + " \u{00B7} " + offer.cityName, amount: now, payer: payer)
-        if let building = s.premises(of: s.companies[i]).building {
-            s.setBuildingDetail(building, BuildingDetail.receipt, .string(ref))
-            s.setBuildingDetail(building, BuildingDetail.receiptCompany, .number(Double(receiptCompanyID)))
-        }
-        return RentOutcome(result: .ok, reference: ref)
-    }
-
     public enum MoveResult: Equatable { case ok, notRented, notPossible, notEnoughCash }
 
     public static func reassign(_ s: inout GameState, from: Int, to: Int, data: GameData) -> MoveResult {
@@ -210,5 +160,13 @@ public enum PlaceMarket {
         let place = !prem.title.isEmpty ? prem.title : (prem.tierName.isEmpty ? "the place" : prem.tierName)
         s.note("\(s.companies[ti].name) took over the lease of \(place) from \(s.companies[fi].name).", tone: "n", companyID: to)
         return .ok
+    }
+}
+
+extension PlaceMarket {
+    public struct RentOutcome: Equatable {
+        public var result: CompanySetup.PremisesResult
+        public var reference: String
+        public init(result: CompanySetup.PremisesResult, reference: String) { self.result = result; self.reference = reference }
     }
 }

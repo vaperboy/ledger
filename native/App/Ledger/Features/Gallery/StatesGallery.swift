@@ -35,7 +35,7 @@ struct StatesGallery: View {
         (n: 29, screen: "Desk", drawing: .emptyDesk, title: "Nothing on the desk today. Come back tomorrow.", action: nil),
         (n: 30, screen: "News", drawing: .emptyNews, title: "No news yet. Headlines appear as the weeks go by.", action: nil),
         (n: 31, screen: "Reviews", drawing: .emptyReviews, title: "No reviews yet. Customers write once they have bought.", action: nil),
-        (n: 32, screen: "AirStay: your rentals", drawing: .emptyRentals, title: "None of your companies rents a place.", action: "Explore places"),
+        (n: 32, screen: "AirStay: your rentals", drawing: .emptyRentals, title: "You rent no places yet.", action: "Explore places"),
         (n: 33, screen: "TechPro: basket", drawing: .emptyBasket, title: "Your basket is empty.", action: "Go to the store"),
         (n: 34, screen: "Atlas: policies", drawing: .emptyPolicies, title: "Start a company to insure it.", action: nil),
         (n: 35, screen: "Luxury: vault", drawing: .emptyVault, title: "What you buy in the showroom is kept here.", action: "Open the showroom"),

@@ -43,7 +43,7 @@ struct TradeMineView: View {
                 Spacer(minLength: MB.Space.s)
                 Text(row.kind == .buildingForRent ? store.priced(row.unitPrice) + " a month" : store.priced(row.unitPrice) + (row.kind == .goods ? " each" : "")).mbText(.rowFigure, color: MB.inkBright)
             }
-            TradeBand(band: row.band, price: row.unitPrice)
+            if row.kind == .goods { TradeBand(band: row.band, price: row.unitPrice) } else { TradeFairness(row: row) }
             Text(TradeWords.daysLeft(row.daysLeft)).mbText(.caption, color: row.daysLeft <= 5 ? MB.caution : MB.inkSoft)
             HStack(spacing: MB.Space.s) {
                 Button("Renew") { renew(row) }

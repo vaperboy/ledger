@@ -165,7 +165,6 @@ testF8bB_StayRent 8 2
 testF8bB_StayOpenReduced 3 1
 testF8bD_ShieldLock 9 2
 testF8bD_ShieldLockReduced 6 1
-testF8bE_GateOpens 4 4
 testF8bE_Showroom 6 1
 testF8bE_Buy 9 2
 testF8bF_Haggle 8 2

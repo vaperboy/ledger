@@ -250,11 +250,8 @@ struct MarketplaceApp: View {
     var body: some View {
         content
             .mbScreen(title: "Marketplace", accent: PhoneApp.marketplace.mbAccent, pinned: {
-                VStack(alignment: .trailing, spacing: MB.Space.xs) {
-                    cashPill.padding(.horizontal, MB.Space.page)
-                    MarketplaceBar(deals: players.openDeals)
-                }
-                .padding(.bottom, MB.Space.xs)
+                MarketplaceBar(deals: players.openDeals)
+                    .padding(.bottom, MB.Space.xs)
             }, trailing: { EmptyView() })
             .navigationDestination(item: $opened) { (r: MarketplaceRoute) in destination(r) }
             .mbSheet(isPresented: $picking, title: "New listing", detent: .half) {
@@ -343,7 +340,7 @@ struct MarketplaceApp: View {
             case .item(let id): InventoryItemPage(model: players, itemID: id)
             }
         }
-        .mbScreen(title: r.title, subtitle: "Phone \u{203A} Marketplace", accent: PhoneApp.marketplace.mbAccent) { listingCash(r) }
+        .mbScreen(title: r.title, subtitle: "Marketplace", accent: PhoneApp.marketplace.mbAccent)
         if let zoom = r.zoomID {
             page.navigationTransition(.zoom(sourceID: zoom, in: photos))
         } else {
@@ -375,25 +372,6 @@ struct MarketplaceApp: View {
         let cid: Int = companyID
         if mode == .buy && source == .nearby, let s = store.summary("mk.cash.\(cid)", { MarketCashSummary.make($0, companyID: cid) }), s.payers.count > 1 {
             BrandPayerMenu(choices: s.payers, selected: s.companyID) { (id: Int) in companyID = id }
-        }
-    }
-
-    @ViewBuilder private func listingCash(_ r: MarketplaceRoute) -> some View {
-        let cid: Int = companyID
-        if case .listing = r, let s = store.summary("mk.cash.\(cid)", { MarketCashSummary.make($0, companyID: cid) }), s.hasCompany {
-            MBCashPill(label: "Cash", amount: s.companyCash, currencyCode: s.companyCode)
-        }
-    }
-
-    @ViewBuilder private var cashPill: some View {
-        let cid: Int = companyID
-        let s = store.summary("mk.cash.\(cid)") { MarketCashSummary.make($0, companyID: cid) }
-        if let s {
-            if s.hasCompany && mode == .buy && source == .nearby {
-                MBCashPill(label: "Cash", amount: s.companyCash, currencyCode: s.companyCode)
-            } else {
-                MBCashPill(label: "Cash", amount: s.personalCash, currencyCode: s.homeCode)
-            }
         }
     }
 

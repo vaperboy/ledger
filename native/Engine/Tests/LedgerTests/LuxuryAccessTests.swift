@@ -6,21 +6,16 @@ import Businesses
 import Simulation
 
 final class LuxuryAccessTests: XCTestCase {
-    func testGateAcceptsRichDeclinesPoorAndRemembers() throws {
+    func testOpensByNetWorthOnly() throws {
         var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 3)
-        XCTAssertEqual(e.luxuryGate, .notApplied)
         XCTAssertTrue(e.luxuryGatePasses(netWorth: e.luxuryGateThreshold))
         XCTAssertFalse(e.luxuryGatePasses(netWorth: e.luxuryGateThreshold - 1))
-        guard case .declined(let w) = e.applyForLuxuryAccess() else { return XCTFail("a new player is declined") }
-        XCTAssertFalse(e.luxuryGateCanApply, "same week: no second try")
-        e.update { s, _, _ in s.week = w + 1 }
-        XCTAssertTrue(e.luxuryGateCanApply)
+        XCTAssertFalse(e.luxuryOpen)
         let th = e.luxuryGateThreshold
         e.update { s, _, _ in Ledger.move(&s, th * 2, why: "Test funds") }
-        XCTAssertEqual(e.applyForLuxuryAccess(), .accepted)
+        XCTAssertTrue(e.luxuryOpen)
         e.update { s, _, _ in Ledger.move(&s, -th * 2, why: "Test spend") }
-        XCTAssertEqual(e.applyForLuxuryAccess(), .accepted)
-        XCTAssertEqual(e.luxuryGate, .accepted)
+        XCTAssertFalse(e.luxuryOpen)
     }
 
     func testFinancedPurchaseTakesLoanAndPiece() throws {

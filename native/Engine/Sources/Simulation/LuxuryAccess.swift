@@ -3,12 +3,6 @@ import GameCore
 import Countries
 import Businesses
 
-public enum LuxuryGate: Equatable, Sendable {
-    case notApplied
-    case accepted
-    case declined(week: Int)
-}
-
 public extension GameEngine {
     var luxuryGateThreshold: Double {
         let rates = ExchangeRates(drift: state.exchangeRates.values)
@@ -18,36 +12,9 @@ public extension GameEngine {
         return perCode.min() ?? 10_000_000
     }
 
-    var luxuryGate: LuxuryGate {
-        let g = state.rest["luxGate"] ?? .null
-        switch g["st"].string {
-        case "accepted": return .accepted
-        case "declined": return .declined(week: g["w"].int)
-        default: return .notApplied
-        }
-    }
-
-    var luxuryGateCanApply: Bool {
-        switch luxuryGate {
-        case .accepted: return false
-        case .notApplied: return true
-        case .declined(let w): return state.week > w
-        }
-    }
-
     func luxuryGatePasses(netWorth: Double) -> Bool { netWorth >= luxuryGateThreshold }
 
-    @discardableResult
-    mutating func applyForLuxuryAccess() -> LuxuryGate {
-        guard luxuryGateCanApply else { return luxuryGate }
-        let ok = luxuryGatePasses(netWorth: netWorth.total)
-        let week = state.week
-        update { s, _, _ in
-            s.rest["luxGate"] = .object(ok ? ["st": .string("accepted"), "w": .number(Double(week))]
-                                           : ["st": .string("declined"), "w": .number(Double(week))])
-        }
-        return luxuryGate
-    }
+    var luxuryOpen: Bool { luxuryGatePasses(netWorth: netWorth.total) }
 
     static var luxuryDownShare: Double { 0.2 }
     static var luxuryFinanceTermMonths: Int { 60 }

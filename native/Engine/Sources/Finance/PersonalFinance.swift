@@ -20,6 +20,7 @@ public enum PersonalFinance {
             s.credit = clamp(s.credit - 0.4, 0, 100)
         }
         Banking.collectMonthlyInstalments(state: &s, context: context)
+        MachineLeases.collectMonthly(&s)
         if s.cash >= 0 && Banking.totalDebt(s) > 0 { s.credit = clamp(s.credit + 0.35, 0, 100) }
         if s.loans.isEmpty { s.credit = clamp(s.credit + 0.1, 0, 100) }
     }

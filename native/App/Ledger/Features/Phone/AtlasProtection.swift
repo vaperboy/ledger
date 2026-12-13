@@ -50,6 +50,7 @@ struct AtlasProtection: View {
                         .buttonStyle(MBQuietButtonStyle(role: .destructive)).padding(.top, MB.Space.s)
                 }
             }
+            .mbCard(lift: .flat)
         }
     }
 
@@ -82,17 +83,17 @@ struct AtlasProtection: View {
     }
 
     private func detail(_ a: AdviserOption, _ cur: Currency) -> String {
-        var parts = [String(format: "rated %.1f", a.rating)]
-        if let r = a.reviews { parts.append("\(r) reviews") }
+        var parts = [String(format: "Rated %.1f", a.rating)]
+        if let r = a.reviews { parts[0] += " from \(r) reviews" }
         if a.kind == .insurer {
-            if let f = a.premiumFactor { parts.append(f < 1 ? "premiums \(Int(saturating: ((1 - f) * 100).rounded()))% under standard" : f > 1 ? "premiums \(Int(saturating: ((f - 1) * 100).rounded()))% over standard" : "standard premiums") }
-            if let p = a.payoutReliability { parts.append("pays claims in full \(Int(saturating: (p * 100).rounded()))% of the time") }
+            if let f = a.premiumFactor { parts.append(f < 0.98 ? "Cheaper than most" : f > 1.02 ? "Dearer than most" : "Standard prices") }
+            if let p = a.payoutReliability { parts.append(p >= 0.97 ? "Pays claims reliably" : p >= 0.9 ? "Usually pays claims" : "Slow to pay claims") }
         } else {
             parts.append("\(cur.short(a.monthlyFee)) a month")
-            if let e = a.errorRate { parts.append("books wrong \(Int(saturating: (e * 100).rounded()))% of the time") }
+            if let e = a.errorRate { parts.append(e < 0.03 ? "Rarely makes mistakes" : e < 0.08 ? "Sometimes makes mistakes" : "Often makes mistakes") }
         }
-        if a.ownFirmID != nil { parts.append("your own firm") }
-        return parts.joined(separator: " · ")
+        if a.ownFirmID != nil { parts.append("Your own firm") }
+        return parts.joined(separator: " \u{00B7} ")
     }
 
     private func hire(_ a: AdviserOption, _ current: AdviserOption?, _ cur: Currency) {

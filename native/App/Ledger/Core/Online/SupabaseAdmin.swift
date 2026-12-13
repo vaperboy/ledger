@@ -25,6 +25,12 @@ extension SupabaseOnlineService {
         return try await rpcData("admin_set_limit", ["p_kind": kind, "p_id": id, "p_cap": c, "p_period": p])
     }
 
+    func adminCreateGift(_ gift: AdminGiftDraft) async throws -> AdminNewGift {
+        let expiry: Any = gift.expiry.map { (d: String) -> Any in d } ?? NSNull()
+        return try decode(AdminNewGift.self, try await rpcData("admin_create_gift", [
+            "p_gold": gift.gold, "p_items": gift.items, "p_boxes": gift.boxes, "p_uses": gift.uses, "p_expiry": expiry, "p_note": gift.note]))
+    }
+
     func adminFindPlayers(_ query: String) async throws -> [AdminPlayer] {
         try decode([AdminPlayer].self, try await rpcData("admin_find_players", ["p_query": query]))
     }
@@ -40,15 +46,18 @@ extension SupabaseOnlineService {
         return try await rpcData("admin_force_event", ["p_set": v])
     }
 
-    func adminBots() async throws -> AdminBots { try decode(AdminBots.self, try await rpcData("admin_bots")) }
+    func adminComputerPlayers() async throws -> AdminComputerPlayers { try decode(AdminComputerPlayers.self, try await rpcData("admin_computer_players")) }
 
-    func adminBotsPause(_ paused: Bool) async throws {
-        _ = try await rpcData("admin_bots_pause", ["p_paused": paused])
+    func adminComputerPlayerListings(_ id: String) async throws -> [AdminComputerListing] {
+        try decode([AdminComputerListing].self, try await rpcData("admin_computer_player_listings", ["p_user": id]))
     }
 
-    func adminBotsCount(_ count: Int?) async throws {
-        let v: Any = count.map { (n: Int) -> Any in n } ?? NSNull()
-        _ = try await rpcData("admin_bots_count", ["p_count": v])
+    func adminComputerPlayerPause(_ id: String, paused: Bool, reason: String) async throws {
+        _ = try await rpcData("admin_computer_player_pause", ["p_user": id, "p_paused": paused, "p_reason": reason])
+    }
+
+    func adminComputerPlayersPauseAll(paused: Bool, reason: String) async throws {
+        _ = try await rpcData("admin_computer_players_pause_all", ["p_paused": paused, "p_reason": reason])
     }
 
     func adminSelf(_ action: String, amount: Int?) async throws -> Data {
@@ -61,6 +70,7 @@ struct AdminConsole: Decodable, Sendable {
     var prices: [AdminPrice]
     var offers: [AdminOffer]
     var events: AdminEvents
+    var gifts: [AdminGift]?
     var audit: [AuditEntry]
 }
 
@@ -94,6 +104,36 @@ struct AdminEvents: Decodable, Sendable {
     func title(_ id: String?) -> String { sets.first { (s: EventSetRow) -> Bool in s.id == id }?.title ?? (id ?? "None") }
 }
 
+struct AdminGift: Decodable, Sendable, Identifiable, Hashable {
+    var id: String
+    var note: String
+    var hint: String?
+    var gold: Int
+    var items: [String]
+    var boxes: [String: Int]
+    var uses: Int
+    var used: Int
+    var redeemed: Int
+    var expiresAt: Double?
+    var expired: Bool
+    var createdAt: Double
+    var by: String
+}
+
+struct AdminGiftDraft: Sendable {
+    var gold: Int
+    var items: [String]
+    var boxes: [String: Int]
+    var uses: Int
+    var expiry: String?
+    var note: String
+}
+
+struct AdminNewGift: Decodable, Sendable {
+    var code: String
+    var gifts: [AdminGift]
+}
+
 struct AdminPlayer: Decodable, Sendable, Identifiable, Hashable {
     var id: String
     var code: String
@@ -101,34 +141,31 @@ struct AdminPlayer: Decodable, Sendable, Identifiable, Hashable {
     var username: String?
 }
 
-struct AdminBots: Decodable, Sendable {
-    var paused: Bool
-    var count: Int?
-    var automatic: Int
-    var active: Int
-    var companies: [AdminBotCompany]
-
-    var target: Int { count ?? automatic }
+struct AdminComputerPlayers: Decodable, Sendable {
+    var count: Int
+    var paused: Int
+    var players: [AdminComputerPlayer]
 }
 
-struct AdminBotCompany: Decodable, Sendable, Identifiable, Hashable {
+struct AdminComputerPlayer: Decodable, Sendable, Identifiable, Hashable {
     var id: String
+    var key: String
     var name: String
-    var trade: String
-    var city: String
     var country: String
-    var currency: String
     var cash: Double
-    var status: String
-    var staff: Int
-    var health: String
-    var actions: [AdminBotAction]
-
-    var healthTitle: String { OnlineCompanyHealth(rawValue: health)?.title ?? health.capitalized }
+    var runs: Int
+    var lastRun: Double?
+    var paused: Bool
+    var listings: Int
+    var assets: Double
 }
 
-struct AdminBotAction: Decodable, Sendable, Hashable {
-    var at: Double
+struct AdminComputerListing: Decodable, Sendable, Identifiable, Hashable {
+    var id: String
     var kind: String
-    var amount: Double?
+    var good: String?
+    var quantity: Int
+    var unitPrice: Double
+    var currency: String
+    var expires: Double
 }
