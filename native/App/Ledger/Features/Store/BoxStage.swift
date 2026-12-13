@@ -58,6 +58,8 @@ final class BoxStageModel {
     private(set) var problem: String?
     private(set) var claimed: Set<String> = []
     private(set) var openings = 0
+    private(set) var rounds = 0
+    private(set) var answerAt: Date?
     var pick: String?
     var reduce = false
     let desk = PieceDesk()
@@ -77,6 +79,13 @@ final class BoxStageModel {
         case .all(let q): kind = q.current ?? .free; count = q.total
         }
     }
+
+    var filmURL: URL? { BoxOpenFilmFile.url(kind) }
+    var filmStill: String? { BoxOpenFilmFile.still(kind) }
+    var filmProfile: BoxFilmProfile? { BoxFilmProfile.of(BoxPicture.name(kind)) }
+    var filming: Bool { !reduce && filmURL != nil && filmStill != nil && filmProfile != nil }
+    var filmPlan: BoxFilmPlan { BoxFilmPlan(price: kind.price, lid: filmProfile?.lid ?? 1) }
+    var lead: Double { filming ? filmPlan.lead : 0.55 }
 
     var multi: Bool { entries.count > 1 }
     var single: Bool { results.count == 1 }
@@ -100,7 +109,10 @@ final class BoxStageModel {
 
     func frame(at date: Date) -> BoxCinema.Frame {
         switch phase {
-        case .waiting: return BoxCinema.waiting(waitStart.map { (s: Date) -> Double in MBMotion.elapsed(date, since: s) } ?? 0, reduced: reduce)
+        case .waiting:
+            let w: Double = waitStart.map { (s: Date) -> Double in MBMotion.elapsed(date, since: s) } ?? 0
+            let calming: Double = answerAt.map { (a: Date) -> Double in max(0, MBMotion.elapsed(date, since: a)) / BoxCinema.settle } ?? 0
+            return BoxCinema.waiting(w, reduced: reduce, lead: lead, calming: calming)
         case .reveal: return cinema.frame(revealStart.map { (s: Date) -> Double in MBMotion.elapsed(date, since: s) } ?? 0)
         case .shown: return cinema.frame(.greatestFiniteMagnitude / 4)
         case .failed: return BoxCinema.Frame()
@@ -132,10 +144,18 @@ final class BoxStageModel {
         phase = .waiting
         problem = nil
         skipAsked = false
+        answerAt = nil
+        rounds += 1
         waitStart = Date()
         MBSound.play(.boxBuild)
         MBHaptics.play(.step)
         let began: Date = Date()
+        let half: Double = lead * 0.5
+        Task { [weak self] in
+            await MBMotion.sleep(half)
+            guard let self, self.phase == .waiting, !self.reduce else { return }
+            MBHaptics.play(.tick)
+        }
         watchdog = Task { [weak self] in
             await MBMotion.sleep(Self.answerLimit)
             guard !Task.isCancelled, let self, self.phase == .waiting else { return }
@@ -149,9 +169,14 @@ final class BoxStageModel {
                 self.fail(self.session.problem)
                 return
             }
-            let rest: Double = BoxCinema.lead - MBMotion.elapsed(Date(), since: began)
+            let rest: Double = self.lead - MBMotion.elapsed(Date(), since: began)
             if rest > 0, !self.reduce, !self.skipAsked { await MBMotion.sleep(rest) }
             guard !Task.isCancelled, self.phase == .waiting else { return }
+            if self.filming, !self.skipAsked {
+                self.answerAt = Date()
+                await MBMotion.sleep(BoxCinema.settle)
+                guard !Task.isCancelled, self.phase == .waiting else { return }
+            }
             self.reveal(out.results, completed: out.completed)
         }
     }
@@ -210,7 +235,7 @@ final class BoxStageModel {
         fanOn = false
         landed = false
         openings += 1
-        cinema = BoxCinema(rarity: best, reduced: reduce)
+        cinema = BoxCinema(rarity: best, reduced: reduce, filmLead: filming ? filmPlan.filmLead : nil)
         revealStart = Date()
         phase = .reveal
         if skipAsked {
@@ -229,7 +254,7 @@ final class BoxStageModel {
             land()
             return
         }
-        if best >= .epic {
+        if best >= .epic || c.filmLead != nil {
             await MBMotion.sleep(c.burstAt * 0.5)
             guard !Task.isCancelled else { return }
             MBHaptics.play(.step)
@@ -382,6 +407,11 @@ struct BoxStage: View {
     private var calm: Bool { motion.reduceMotion || motion.lowPower }
     private var fade: Double { motion.reduceMotion ? 0.15 : 0.25 }
 
+    private var filmPlayback: BoxFilmPlayback? {
+        guard model.filming, model.phase == .reveal, let url = model.filmURL, let profile = model.filmProfile else { return nil }
+        return BoxFilmPlayback(url: url, rate: model.filmPlan.rate, lid: profile.lid, back: profile.back, tint: BoxFilmGrade.tint(model.best))
+    }
+
     var body: some View {
         GeometryReader { (g: GeometryProxy) in
             let side: CGFloat = min(g.size.width - MB.Space.page * 2, 300)
@@ -401,7 +431,7 @@ struct BoxStage: View {
         }
         .opacity(opacity)
         .onAppear {
-            model.reduce = motion.reduceMotion
+            model.reduce = calm
             store.events.beginTask("boxStage")
             withAnimation(MBMotion.timed(.easeOut, fade)) { opacity = 1 }
             model.begin()
@@ -454,17 +484,17 @@ struct BoxStage: View {
     }
 
     private func stage(width: CGFloat, side: CGFloat) -> some View {
-        let tone: Color = MBRarity(model.best).vivid
+        let tone: Color = model.phase == .waiting ? MB.brass : MBRarity(model.best).vivid
+        let square: CGFloat = min(width, side * 1.3)
+        let playback: BoxFilmPlayback? = filmPlayback
         return ZStack {
             TimelineView(.animation(paused: !model.moving)) { (tl: TimelineViewDefaultContext) in
                 BoxScene(kind: model.kind, frame: model.frame(at: tl.date), cinema: model.cinema, tone: tone,
-                         entry: model.multi ? nil : model.entries.first, side: side, calm: calm)
+                         entry: model.multi ? nil : model.entries.first, side: side, calm: calm,
+                         still: model.filmStill, fit: model.filmProfile, square: square, playback: playback, rounds: model.rounds)
             }
             .frame(width: width, height: side * 1.3)
             .allowsHitTesting(false)
-            BoxOpenFilmLayer(kind: model.kind, opening: model.openings, playing: model.moving, calm: calm)
-                .frame(width: width, height: side * 1.3)
-                .allowsHitTesting(false)
             if model.multi, model.fanOn {
                 BoxFan(entries: model.entries, flipped: model.flipped, bestLifted: model.bestLifted, pick: $model.pick)
                     .frame(width: width, height: 220)
@@ -533,12 +563,12 @@ struct BoxStage: View {
         case .gold(let g, _):
             HStack(spacing: MB.Space.xs) {
                 MBIconView(.coin, size: 18, color: MB.brass)
-                MBRollingFigure(value: Double(g), format: { (v: Double) -> String in Int(v).formatted() }, start: .zero, duration: 0.7)
+                BoxCountUp(value: g, calm: calm, format: { (v: Int) -> String in v.formatted() })
                     .mbText(.cardFigure)
             }
         case .money(let amount):
             VStack(spacing: MB.Space.xxs) {
-                MBRollingFigure(value: Double(amount), format: { (v: Double) -> String in session.money(Int(v)) }, start: .zero, duration: 0.7)
+                BoxCountUp(value: amount, calm: calm, format: { (v: Int) -> String in session.money(v) })
                     .mbText(.cardFigure)
                 Text("Paid into your account.").mbText(.caption, color: MB.inkSoft)
             }
@@ -621,6 +651,11 @@ struct BoxScene: View {
     var entry: HaulEntry?
     var side: CGFloat
     var calm: Bool
+    var still: String?
+    var fit: BoxFilmProfile?
+    var square: CGFloat
+    var playback: BoxFilmPlayback?
+    var rounds: Int
 
     private static let cut: CGFloat = 0.44
 
@@ -662,7 +697,29 @@ struct BoxScene: View {
         .accessibilityHidden(true)
     }
 
-    private func chest(_ f: BoxCinema.Frame, art: CGFloat) -> some View {
+    @ViewBuilder private func chest(_ f: BoxCinema.Frame, art: CGFloat) -> some View {
+        if let still {
+            filmChest(f, still: still)
+        } else {
+            lidChest(f, art: art)
+        }
+    }
+
+    private func filmChest(_ f: BoxCinema.Frame, still: String) -> some View {
+        let filming: Bool = playback != nil
+        let gone: Double = filming ? 1 - BoxCinema.smooth((f.burst - 0.7) / 0.5) : 1 - f.boxGone
+        let fitScale: CGFloat = CGFloat(fit?.fit ?? 1)
+        let shift: CGSize = CGSize(width: -CGFloat((fit?.centre.x ?? 0.5) - 0.5) * fitScale * square, height: -CGFloat((fit?.centre.y ?? 0.5) - 0.5) * fitScale * square)
+        return BoxFilmFrame(still: still, square: square, playback: playback)
+            .id(rounds)
+            .scaleEffect(fitScale)
+            .offset(shift)
+            .rotationEffect(.degrees(filming ? 0 : f.tilt), anchor: .bottom)
+            .offset(x: filming ? 0 : CGFloat(f.sway), y: filming ? 0 : -CGFloat(f.hop))
+            .opacity(gone)
+    }
+
+    private func lidChest(_ f: BoxCinema.Frame, art: CGFloat) -> some View {
         ZStack {
             BoxPicture(kind: kind, size: art)
                 .frame(width: art, height: art)
@@ -678,5 +735,43 @@ struct BoxScene: View {
         .rotationEffect(.degrees(f.tilt), anchor: .bottom)
         .offset(x: CGFloat(f.sway), y: -CGFloat(f.hop) + art * 0.15 * CGFloat(f.boxGone))
         .opacity(1 - f.boxGone)
+    }
+}
+
+struct BoxCountUp: View {
+    var value: Int
+    var calm: Bool
+    var format: (Int) -> String
+    @State private var began = Date()
+    @State private var finished = false
+
+    private static let duration: Double = 0.7
+
+    static func shown(_ value: Int, elapsed: Double) -> Int {
+        if value <= 1 { return value }
+        let p: Double = min(1, max(0, elapsed / duration))
+        let eased: Double = 1 - (1 - p) * (1 - p) * (1 - p)
+        return Int((Double(value) * eased).rounded())
+    }
+
+    var body: some View {
+        Group {
+            if calm || value <= 1 || finished {
+                Text(format(value))
+            } else {
+                TimelineView(.animation(paused: finished)) { (tl: TimelineViewDefaultContext) in
+                    Text(format(Self.shown(value, elapsed: tl.date.timeIntervalSince(began))))
+                }
+            }
+        }
+        .monospacedDigit()
+        .contentTransition(.identity)
+        .transaction { (t: inout Transaction) in t.animation = nil }
+        .accessibilityLabel(format(value))
+        .task {
+            began = Date()
+            try? await Task.sleep(for: .seconds(Self.duration + 0.05))
+            finished = true
+        }
     }
 }

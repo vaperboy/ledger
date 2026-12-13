@@ -90,6 +90,11 @@ extension FeatureToursTests {
             guard goTab("Store") else { return .skip("no Store tab") }
             guard tapID("store-stock-free", wait: 4) else { return .skip("no free box card") }
             guard tapEnabled("box-open", wait: 4) else { return .skip("no free box in stock") }
+            snap("box-before-open")
+            pause(0.8)
+            snap("box-mid-opening")
+            pause(0.7)
+            snap("box-lid-open")
             guard find(wait: 12, { (h: Hit) -> Bool in h.id == "box-done" }) != nil else { return .fail("the box did not land its prize: \(signature().text)") }
             snap("box-free-landed")
             if has("box-again", wait: 1) { return .fail("Open another is offered with no free box left") }

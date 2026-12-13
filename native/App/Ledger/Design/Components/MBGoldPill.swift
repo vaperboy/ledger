@@ -58,7 +58,7 @@ struct MBGoldPill: View {
                 Text(shown, format: .number)
                     .mbText(.button, color: MB.brassPale)
                     .monospacedDigit()
-                    .contentTransition(.numericText(value: Double(shown)))
+                    .contentTransition(abs(delta?.amount ?? 100) < 10 ? .identity : .numericText(value: Double(shown)))
             }
         }
         .lineLimit(1)
