@@ -91,7 +91,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `A:Features/Stats/`: GroupReviewPopup, StatsInsights, StatsPanel, StatsSummary
 - Server migrations: 0116_feature_levels
 - Server SQL tests: feature_levels
-- Tours: FeatureToursFlows, LoopTourKit, ScreenShotsTests, FeatureToursTests, FilmTests, FeatureToursCompany, FeatureToursKit, FeatureToursNavHome, FilmTests+10, ScreenShotsApps (+15 more)
+- Tours: FeatureToursFlows, LoopTourKit, ScreenShotsTests, FeatureToursNavHome, FeatureToursTests, FilmTests, FeatureToursCompany, FeatureToursKit, FilmTests+10, ScreenShotsApps (+15 more)
 
 ### Phone (tab)
 - Screens and app logic:

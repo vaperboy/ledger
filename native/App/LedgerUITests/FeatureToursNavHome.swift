@@ -17,10 +17,12 @@ extension FeatureToursTests {
             guard goTab("Home") else { return .fail("no Home") }
             for _ in 0..<6 { dragPage(-420) }
             attachSettledScreen("home scrolled to the end")
-            guard let bar = find(wait: 2, { $0.id == "tab-Phone" && $0.type == .button }) else { return .fail("no tab bar") }
+            guard let tabs = find(wait: 2, { $0.id == "tab-Phone" && $0.type == .button }) else { return .fail("no tab bar") }
+            let orbTop: CGFloat = hit("next-day")?.frame.minY ?? tabs.frame.minY
+            let barTop: CGFloat = min(orbTop, tabs.frame.minY)
             let lowest: CGFloat = hits().filter { $0.id.hasPrefix("home-") || $0.id.hasPrefix("decision") || $0.id == "empty-home" }.map { $0.frame.maxY }.max() ?? 0
             for _ in 0..<6 { dragPage(420) }
-            return lowest <= bar.frame.minY + 4 ? .pass("lowest card ends at \(Int(lowest)), bar starts at \(Int(bar.frame.minY))") : .fail("the lowest card ends at \(Int(lowest)) under the bar at \(Int(bar.frame.minY))")
+            return lowest <= barTop ? .pass("lowest card ends at \(Int(lowest)), bar and Next day start at \(Int(barTop))") : .fail("the lowest card ends at \(Int(lowest)) under the bar at \(Int(barTop))")
         }
         step("pushed screen: a drag from the middle does not close it, the edge swipe does") {
             guard openPhoneApp("Bank"), has("bank-tab-Loans", wait: 4) else { return .skip("no Bank") }

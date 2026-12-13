@@ -35,7 +35,7 @@ struct MBClearsTabBarModifier: ViewModifier {
     @State private var bottomEdge: CGFloat = 0
 
     static func overlap(bottomEdge: CGFloat, barTop: CGFloat?) -> CGFloat {
-        barTop.map { (top: CGFloat) -> CGFloat in max(0, bottomEdge - top) } ?? 0
+        barTop.map { (top: CGFloat) -> CGFloat in bottomEdge > top ? bottomEdge - top + 8 : 0 } ?? 0
     }
 
     func body(content: Content) -> some View {
