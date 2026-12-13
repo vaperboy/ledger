@@ -165,7 +165,7 @@ struct CompanyOperations: View {
             .coachAnchor(Self.anchors[st.id] ?? .manageEquipment, enabled: Self.anchors[st.id] != nil)
     }
 
-    private static let anchors: [String: CoachStop] = ["manage-equipment": .manageEquipment]
+    private static let anchors: [String: CoachStop] = ["manage-equipment": .manageEquipment, "manage-suppliers": .manageSuppliers]
 
     private func open(_ st: StationSummary) {
         if let lock = st.lock {

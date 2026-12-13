@@ -25,11 +25,14 @@ extension FeatureToursTests {
             guard has("popup-card", wait: 4) else { return .fail("the supplier list did not open") }
             return health("suppliers list")
         }
-        step("suppliers: picking an offer opens the talk") {
+        step("suppliers: choosing a seller makes it the supplier") {
             guard opened else { return .skip("company not opened") }
-            guard tapPrefix("supplier-offer-", wait: 4) else { return .fail("no supplier offer in the list") }
+            guard has("popup-card", wait: 2), find(wait: 4, { (h: Hit) -> Bool in h.id.hasPrefix("supplier-offer-") }) != nil else { return .fail("no supplier row in the list") }
+            guard tapPrefix("supplier-choose-", wait: 4) else { return .fail("no Choose button in the list") }
             pause(1.5)
-            return health("supplier talk")
+            guard has("popup-card", wait: 1) == false else { return .fail("the list stayed open after Choose") }
+            guard find(wait: 3, { (h: Hit) -> Bool in h.id.hasPrefix("suppliers-end-") }) != nil else { return .fail("no supplier line with End after Choose") }
+            return health("supplier chosen")
         }
     }
 
