@@ -9,6 +9,7 @@ public enum GoodsFlow {
     static let filledKey = "gf"
 
     public static let openMarketMarkup = 1.5
+    public static let restockHeadroom = 1.7
 
     public static func plan(_ co: Company) -> GoodsUse.Plan? {
         if let plan = GoodsUse.plan(co.type) { return plan }
@@ -63,7 +64,7 @@ public enum GoodsFlow {
 
     public static func weeklyNeed(_ co: Company, _ bd: Trade, _ w: World) -> Double {
         let known = max(weeklyValue(co), co.num(peakValueKey))
-        return known > 0 ? known : openingValue(co, bd, w) / openingWeeks
+        return (known > 0 ? known : openingValue(co, bd, w) / openingWeeks) * restockHeadroom
     }
 
     public static func availability(_ s: GameState, _ co: Company, _ bd: Trade, _ w: World) -> Double { 1 }
