@@ -125,11 +125,16 @@ enum MBRewardEvents {
         m.tag = MBEventKit.tag("Rank", ctx)
         m.headline = c.title
         m.centerText = nil
-        m.figure = .none
-        m.perLine = c.reward
+        let title: String = c.reward.hasPrefix("Title: ") ? String(c.reward.dropFirst(7)) : c.title
+        m.figureLabel = "New rank"
+        m.figure = .words(title)
+        if let rank = PlayerRanks.all.first(where: { (r: PlayerRanks.Rank) -> Bool in r.title == title }), let reward = LevelRewards.reward(at: rank.level) {
+            m.rewardGold = reward.gold
+            m.rewardOutfit = reward.outfit
+        }
         m.wellLeft = "Next"
-        m.wellRight = c.detail
-        m.copy = c.detail
+        m.wellRight = c.detail.hasPrefix("Next: ") ? String(c.detail.dropFirst(6)) : c.detail
+        m.copy = ""
         m.landFeel = .rewardRise
         m.landSounds = [.reward]
         e.moment = m

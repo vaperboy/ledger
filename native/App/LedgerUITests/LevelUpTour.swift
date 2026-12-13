@@ -16,6 +16,12 @@ final class LevelUpTour: LoopTourCase {
         sleep(2)
         shot("milestone-trophy")
         go.tap()
+        openTestEvent("celebration.rank")
+        let goRank: XCUIElement = app.buttons["moment-continue"]
+        XCTAssertTrue(goRank.waitForExistence(timeout: LoopBudget.comprehension), "no rank moment")
+        sleep(2)
+        shot("milestone-rank")
+        goRank.tap()
     }
 
     func testOneElementPerLevel() {

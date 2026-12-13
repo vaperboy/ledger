@@ -7,6 +7,7 @@ enum TestEvent: String, CaseIterable {
     case day = "day"
     case week = "week"
     case trophy = "celebration.trophy"
+    case rank = "celebration.rank"
     case milestone = "celebration.milestone"
     case goal = "celebration.goal"
     case toastGood = "toast.good"
@@ -49,6 +50,8 @@ enum TestHookRunner {
             store.nextDay()
         case .trophy:
             store.debugCelebrate(Celebration(id: -9001, kind: "trophy", title: "First million", detail: "Your net worth passed one million.", reward: "+5 gold", week: week))
+        case .rank:
+            store.debugCelebrate(Celebration(id: -9004, kind: "milestone", title: "New rank: Shopkeeper", detail: "Next: Trader at level 8", reward: "Title: Shopkeeper", week: week, art: "milestone.rank", tier: 2))
         case .milestone:
             store.debugCelebrate(Celebration(id: -9002, kind: "milestone", title: "Net worth 10 million", detail: "Ten million to your name.", reward: "+500 gold", week: week, art: "milestone.networth"))
         case .goal:
