@@ -1,0 +1,122 @@
+import XCTest
+import GameCore
+import Countries
+import Finance
+@testable import Businesses
+import Simulation
+
+final class ProductsRealTests: XCTestCase {
+    func found(_ trade: String, setup: Bool = true, seed: Int = 7) throws -> (GameEngine, Int) {
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: seed)
+        e.update { s, _, _ in Ledger.move(&s, 60_000_000, why: "Test funds") }
+        guard case .success(let id) = e.startCompany(tradeID: trade, cityID: e.state.player.cityID) else { throw SetupFailure("could not start \(trade)") }
+        if setup { e.update { s, d, _ in _ = CompanySetup.quickSetup(&s, companyID: id, data: d) } }
+        for _ in 0..<7 { _ = e.nextDay() }
+        return (e, id)
+    }
+
+    func listedNames(_ e: GameEngine, _ id: Int) -> [String] { e.salesItems(companyID: id).map(\.name) }
+
+    func testNewBusinessOffersOnlyItsCoreProduct() throws {
+        for trade in ["cafe", "barber", "cons", "kiosk", "gym", "taxi", "restaurant", "electrician"] {
+            let (e, id) = try found(trade)
+            XCTAssertEqual(e.salesItems(companyID: id).count, 1, "\(trade): \(listedNames(e, id))")
+        }
+    }
+
+    func testQuickSetupDoesNotSwitchEverythingOn() throws {
+        let (e, id) = try found("cafe")
+        let choices = e.salesItemChoices(companyID: id)
+        XCTAssertGreaterThan(choices.count, 1)
+        XCTAssertEqual(choices.filter(\.isOffered).count, 1)
+    }
+
+    func testGrowingDoesNotAddProducts() throws {
+        var (e, id) = try found("cafe")
+        for _ in 0..<70 { _ = e.nextDay() }
+        XCTAssertEqual(e.salesItems(companyID: id).count, 1)
+    }
+
+    func testBlockedWithoutEquipmentAndStaff() throws {
+        var (e, id) = try found("cafe")
+        e.update { s, d, _ in
+            guard let i = s.companyIndex(id) else { return }
+            s[staffAt: i] = s.staff(of: s.companies[i]).filter { $0.role != "cook" }
+        }
+        let lunch = try XCTUnwrap(e.salesItemChoices(companyID: id).first { $0.name.lowercased().contains("lunch") })
+        let r = e.setItemOffered(companyID: id, itemID: lunch.id, on: true)
+        XCTAssertTrue(r.isRefused)
+        XCTAssertTrue((r.reason ?? "").contains("Needs"), (r.reason ?? ""))
+        XCTAssertTrue((r.reason ?? "").contains("cook"), (r.reason ?? ""))
+        XCTAssertEqual(e.salesItems(companyID: id).count, 1)
+    }
+
+    func testAllowedOnceTheRequirementIsMet() throws {
+        var (e, id) = try found("cafe")
+        e.update { s, _, _ in
+            guard let i = s.companyIndex(id) else { return }
+            var team = s.staff(of: s.companies[i]).filter { $0.role != "cook" }
+            team.append(StaffMember(raw: ["id": .number(99001), "role": .string("cook")]))
+            s[staffAt: i] = team
+        }
+        let lunch = try XCTUnwrap(e.salesItemChoices(companyID: id).first { $0.name.lowercased().contains("lunch") })
+        let need = ProductNeeds.need(trade: "cafe", itemName: lunch.name)
+        XCTAssertEqual(need.equipment, ["oven"])
+        XCTAssertEqual(need.roles, ["cook"])
+        let r = e.setItemOffered(companyID: id, itemID: lunch.id, on: true)
+        XCTAssertFalse(r.isRefused, (r.reason ?? ""))
+        XCTAssertEqual(e.salesItems(companyID: id).count, 2)
+    }
+
+    func testTeamSizeLimitsHowManyProducts() throws {
+        var (e, id) = try found("cons")
+        var turnedOn = 0
+        for c in e.salesItemChoices(companyID: id) where !c.isOffered {
+            if !e.setItemOffered(companyID: id, itemID: c.id, on: true).isRefused { turnedOn += 1 }
+        }
+        let staff = e.state.staff(of: try XCTUnwrap(e.state.company(id))).count
+        XCTAssertEqual(e.salesItems(companyID: id).count, 1 + ProductNeeds.perStaff * max(1, staff))
+        XCTAssertEqual(turnedOn, ProductNeeds.perStaff * max(1, staff))
+    }
+
+    func testRunningMoreProductsSpreadsCapacity() throws {
+        var (e, id) = try found("cafe")
+        let co = try XCTUnwrap(e.state.company(id)), bd = try XCTUnwrap(e.data.catalog["cafe"])
+        XCTAssertEqual(ProductNeeds.spreadFactor(co, bd), 1)
+        for c in e.salesItemChoices(companyID: id) where !c.isOffered { _ = e.setItemOffered(companyID: id, itemID: c.id, on: true) }
+        let more = try XCTUnwrap(e.state.company(id))
+        XCTAssertLessThan(ProductNeeds.spreadFactor(more, bd), 1)
+        XCTAssertGreaterThanOrEqual(ProductNeeds.spreadFactor(more, bd), 0.8)
+    }
+
+    func testEveryRuleNamesRealEquipmentAndRoles() throws {
+        let e = try GameEngine.newTestGame(countryCode: "UK", playerName: "T", seed: 1)
+        for (id, bd) in e.data.catalog.trades {
+            for rule in ProductNeeds.tradeRules(id) {
+                for q in rule.need.equipment { XCTAssertTrue(bd.allEquipment.contains { $0.id == q }, "\(id): equipment \(q)") }
+                for r in rule.need.roles { XCTAssertTrue(bd.standardStaff.contains { $0.role == r }, "\(id): role \(r)") }
+            }
+        }
+    }
+
+    func testTopSellersCountEveryDay() throws {
+        var (e, id) = try found("cafe")
+        for c in e.salesItemChoices(companyID: id) where !c.isOffered { _ = e.setItemOffered(companyID: id, itemID: c.id, on: true) }
+        var seen: [Double] = []
+        for _ in 0..<5 {
+            _ = e.nextDay()
+            seen.append(e.topSellers(companyID: id, limit: 10).reduce(0) { $0 + $1.recentUnits })
+        }
+        XCTAssertGreaterThan(seen.last ?? 0, 0)
+        XCTAssertNotEqual(seen.first, seen.last)
+        let top = e.topSellers(companyID: id, limit: 10)
+        XCTAssertEqual(top.map(\.recentRevenue), top.map(\.recentRevenue).sorted(by: >))
+    }
+
+    func testSalesWindowIsSevenDays() throws {
+        var (e, id) = try found("cafe")
+        for _ in 0..<20 { _ = e.nextDay() }
+        let co = try XCTUnwrap(e.state.company(id))
+        XCTAssertLessThanOrEqual(co.value(SalesItems.dayKey).array.count, SalesItems.dayWindow)
+    }
+}

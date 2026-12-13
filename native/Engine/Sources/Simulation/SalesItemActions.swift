@@ -7,6 +7,8 @@ import Businesses
 public extension GameEngine {
     func salesItems(companyID: Int) -> [SalesItem] { SalesItems.listed(state, companyID: companyID, data: data) }
 
+    func topSellers(companyID: Int, limit: Int = 3) -> [SalesItem] { SalesItems.topSellers(state, companyID: companyID, limit: limit, data: data) }
+
     func itemPriceRange(companyID: Int) -> ClosedRange<Double> {
         state.company(companyID).flatMap { data.catalog[$0.type] }.map { SalesItems.range(for: $0) } ?? SalesItems.priceRange
     }
@@ -72,7 +74,7 @@ public extension GameEngine {
             let list = SalesItems.items(co, bd).filter { !hidden.contains($0.id) }
             if list.count >= SalesItems.maxItems { return "That is as many items as one company can sell." }
             if list.contains(where: { $0.name.lowercased() == clean.lowercased() }) { return "There is already an item with that name." }
-            return nil
+            return ProductNeeds.refusal(s, companyID: companyID, itemName: clean, isCore: false, data: data)
         }, probe: { $0.companySnapshot(companyID) }) { s, d, _ in
             SalesItems.add(&s, companyID: companyID, name: clean, isService: isService, data: d)
         }
@@ -106,7 +108,8 @@ public extension GameEngine {
         let data = self.data
         return applySetting(refuse: { s in
             guard let co = s.company(companyID), let bd = data.catalog[co.type], co.status.isLive else { return "That company no longer exists." }
-            guard SalesItems.choices(co, bd).contains(where: { $0.id == itemID }) else { return "That item no longer exists." }
+            guard let choice = SalesItems.choices(co, bd).first(where: { $0.id == itemID }) else { return "That item no longer exists." }
+            if on, !choice.isOffered { return ProductNeeds.refusal(s, companyID: companyID, itemName: choice.name, isCore: SalesItems.coreID(co) == itemID, data: data) }
             return nil
         }, probe: { $0.companySnapshot(companyID) }) { s, _, _ in
             SalesItems.setOffered(&s, companyID: companyID, itemID: itemID, on: on)

@@ -14,6 +14,8 @@ public struct SalesItem: Equatable, Identifiable, Sendable {
     public var weeklyUnits: Double
     public var weeklyRevenue: Double
     public var weeklyPrice: Double = 0
+    public var recentUnits: Double = 0
+    public var recentRevenue: Double = 0
     public var demandChange: Double
     public var revenueWeight: Double
     public var priceSetter: SalesItems.PriceSetter = .owner
@@ -43,9 +45,10 @@ public extension SalesItems {
             let dm = demandMultiplier(priceRatio: it.effectiveMultiplier, shape: sh)
             let sale = lastWeekSale(co, itemID: it.id)
             let market = mt * it.ratio
+            let recent = recentSale(co, itemID: it.id)
             return SalesItem(id: it.id, name: it.name, isService: it.isService, price: market * it.priceMultiplier, marketPrice: market,
                              discountPercent: it.discountPercent, discountWeeksLeft: it.discountWeeks, weeklyUnits: Double(sale.units),
-                             weeklyRevenue: sale.revenue, weeklyPrice: sale.price, demandChange: dm - 1, revenueWeight: it.revenueWeight, priceSetter: setter,
+                             weeklyRevenue: sale.revenue, weeklyPrice: sale.price, recentUnits: Double(recent.units), recentRevenue: recent.revenue, demandChange: dm - 1, revenueWeight: it.revenueWeight, priceSetter: setter,
                              priceFloor: priceFloor, priceCeiling: top)
         }
     }
@@ -54,6 +57,15 @@ public extension SalesItems {
         guard let co = s.company(companyID) else { return [] }
         let hidden = hiddenIDs(co)
         return rows(s, companyID: companyID, data: data).filter { !hidden.contains($0.id) }
+    }
+
+    static func topSellers(_ s: GameState, companyID: Int, limit: Int, data: GameData) -> [SalesItem] {
+        let order: (SalesItem, SalesItem) -> Bool = { a, b in
+            if a.recentRevenue != b.recentRevenue { return a.recentRevenue > b.recentRevenue }
+            if a.recentUnits != b.recentUnits { return a.recentUnits > b.recentUnits }
+            return a.name < b.name
+        }
+        return Array(listed(s, companyID: companyID, data: data).sorted(by: order).prefix(limit))
     }
 
     static func forecast(_ s: GameState, companyID: Int, itemID: String, price: Double, discountPercent: Double, data: GameData) -> ItemForecast {

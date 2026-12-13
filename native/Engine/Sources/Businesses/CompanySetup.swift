@@ -263,7 +263,6 @@ public enum CompanySetup {
         public var applyDocuments = true
         public var autoPremises = true
         public var buyProperty = true
-        public var offerProducts = true
         public init(team: Team = .standard, optionalEquipment: Bool = false, payrollMonthsReserve: Double? = nil, equipmentInPlace: Bool = false, teamInPlace: Bool = false) {
             self.team = team; self.optionalEquipment = optionalEquipment; self.payrollMonthsReserve = payrollMonthsReserve
             self.equipmentInPlace = equipmentInPlace; self.teamInPlace = teamInPlace
@@ -327,7 +326,6 @@ public enum CompanySetup {
         if !bd.hasTrait("noStaff") && bd.family != "rent" && !options.teamInPlace {
             hireStandardTeam(&s, companyID: companyID, bd: bd, data: data, faithfulHiring: faithfulHiring, options: options, report: &rep)
         }
-        if options.offerProducts { SalesItems.offerEverything(&s, companyIndex: i, bd) }
         RentalFinance.finishSetup(&s, companyID: companyID, data: data)
         return rep
     }

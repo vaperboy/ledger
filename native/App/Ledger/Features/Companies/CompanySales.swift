@@ -35,10 +35,10 @@ struct SalesSummary: ScreenSummary {
         let cur: Currency = e.currency(for: co)
         let sales: [SalesItem] = e.salesItems(companyID: companyID)
         let health: CompanyHealth = e.companyHealth(co)
-        let best: SalesItem? = sales.max { (a: SalesItem, b: SalesItem) -> Bool in a.weeklyRevenue < b.weeklyRevenue }
+        let best: SalesItem? = sales.max { (a: SalesItem, b: SalesItem) -> Bool in a.recentRevenue < b.recentRevenue }
         let noCap: Bool = e.operationsFigures(companyID: companyID)?.weeks.last.map { $0.capacity <= 0 && $0.demand > 0 } ?? false
         let brand: String = "Brand " + BrandWords.label(score: e.brandValue(companyID: companyID)).lowercased()
-        let bestWeek: Double = best?.weeklyRevenue ?? 0
+        let bestWeek: Double = best?.recentRevenue ?? 0
         let caption: String = noCap ? "No one could be served" : (bestWeek > 0 ? brand + " \u{00B7} best seller " + (best?.name ?? "") : brand)
         let spend: Double = co.value("mkt").object.values.reduce(0) { $0 + $1["b"].double }
         let choices: [SalesItemChoice] = e.salesItemChoices(companyID: companyID)
@@ -52,7 +52,7 @@ struct SalesSummary: ScreenSummary {
                 }
             } ?? ("", .neutral)
             let off: String = it.discountPercent > 0 ? " \u{00B7} \(Int(it.discountPercent))% off" : ""
-            let sold: String = it.weeklyUnits > 0 ? " \u{00B7} " + ItemPriceWords.units(it.weeklyUnits) + " sold for " + cur.short(it.weeklyRevenue) + " last week" : ""
+            let sold: String = it.recentUnits > 0 ? " \u{00B7} " + ItemPriceWords.units(it.recentUnits) + " sold for " + cur.short(it.recentRevenue) + " in 7 days" : ""
             return ItemRowSummary(id: it.id, name: it.name, isService: it.isService, artKeys: ProductArt.keys(co, name: it.name), subtitle: (page?.statusWord ?? "On sale") + off + sold,
                                   price: it.price, note: reading.text, tone: reading.tone)
         }

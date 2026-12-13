@@ -164,6 +164,7 @@ public enum RetailItems {
         guard let d = catalogue(co.type).first(where: { $0.id == defID }) else { return "This trade does not sell that." }
         if SalesItems.onSaleNames(co, bd).contains(d.name.lowercased()) { return "There is already an item with that name." }
         if SalesItems.items(co, bd).count >= SalesItems.maxItems { return "That is as many items as one company can sell." }
+        if let why = ProductNeeds.refusal(s, companyID: companyID, itemName: d.name, isCore: false, data: data) { return why }
         if !needsMet(co, bd, d) {
             let opt = d.needs.split(separator: ":").last.map(String.init) ?? ""
             let name = bd.knobs.flatMap { $0.options }.first { $0.id == opt }?.name ?? "the licence"

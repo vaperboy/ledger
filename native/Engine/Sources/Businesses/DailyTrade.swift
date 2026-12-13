@@ -181,6 +181,7 @@ public enum DailyTrade {
             let result = run.result
             if result.cash != 0 { Payments.companyReceives(&s, companyID: co.id, amount: result.cash, category: nil, label: "Sales at the till"); MarketEvents.notePayment(&s, companyID: co.id, amount: result.cash, from: "Customers") }
             if result.writeOff > 0 { Payments.companyPays(&s, companyID: co.id, amount: result.writeOff, category: "loss", label: nil) }
+            SalesItems.recordDay(&s, companyIndex: i, bd, units: run.figures.units, week: cycle, day: d, World(state: s, data: data))
         }
         return day
     }

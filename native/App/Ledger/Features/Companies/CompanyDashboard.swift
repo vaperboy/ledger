@@ -94,8 +94,8 @@ struct CompanyDashboardSummary: ScreenSummary {
     struct Seller: Equatable, Sendable, Identifiable {
         var id: String
         var name: String
-        var weeklyUnits: Double
-        var weeklyRevenue: Double
+        var recentUnits: Double
+        var recentRevenue: Double
         var status: String
     }
 
@@ -138,11 +138,9 @@ struct CompanyDashboardSummary: ScreenSummary {
             held += Double(max(0, r.stock))
             pace += max(0, it.weeklyUnits)
         }
-        let sellers: [Seller] = items
-            .sorted { (a: SalesItem, b: SalesItem) -> Bool in a.weeklyRevenue > b.weeklyRevenue }
-            .prefix(3)
+        let sellers: [Seller] = e.topSellers(companyID: co.id, limit: 3)
             .map { (it: SalesItem) -> Seller in
-                Seller(id: it.id, name: it.name, weeklyUnits: it.weeklyUnits, weeklyRevenue: it.weeklyRevenue,
+                Seller(id: it.id, name: it.name, recentUnits: it.recentUnits, recentRevenue: it.recentRevenue,
                        status: ItemModels.statusWord(ItemModels.record(co, itemID: it.id), it))
             }
         let offer: Offer? = e.dayOffer.flatMap { (o: DayOffer) -> Offer? in
@@ -425,14 +423,14 @@ struct CompanyDashboard: View {
     }
 
     private func sellerRow(_ n: Int, _ p: CompanyDashboardSummary.Seller, _ cur: Currency) -> some View {
-        let sold: String = p.weeklyUnits > 0 ? ItemPriceWords.units(p.weeklyUnits) + " sold" : "none sold yet"
+        let sold: String = p.recentUnits > 0 ? ItemPriceWords.units(p.recentUnits) + " sold" : "none sold yet"
         return Button { MBHaptics.play(.select); openTab(.sales) } label: {
             MBRow(title: p.name, subtitle: [sold, p.status].joined(separator: " \u{00B7} "), leading: {
                 CompanySlot { Text("\(n + 1)").mbText(.rowFigure, color: n == 0 ? accent : MB.inkSoft) }
             }, trailing: {
                 VStack(alignment: .trailing, spacing: 0) {
-                    MBMoney(amount: p.weeklyRevenue, currency: cur, role: .rowFigure)
-                    Text("last week").mbText(.micro, color: MB.inkFaint)
+                    MBMoney(amount: p.recentRevenue, currency: cur, role: .rowFigure)
+                    Text("last 7 days").mbText(.micro, color: MB.inkFaint)
                 }
             })
             .contentShape(Rectangle())

@@ -10,7 +10,6 @@ public struct SalesItemChoice: Equatable, Identifiable, Sendable {
 
 extension SalesItems {
     static func startNothingOffered(_ co: inout Company, _ bd: Trade) {
-        guard !isService(bd) else { return }
         co.set(key, .array(defaults(co, bd).map(encode)))
         co.set(pickKey, .object(["only": .bool(true), "keep": .array([]), "hide": .array([])]))
     }

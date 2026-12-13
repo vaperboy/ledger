@@ -93,9 +93,20 @@ public enum SalesItems {
         let pick = co.value(pickKey)
         var out = Set(pick["hide"].array.map(\.string))
         guard pick["only"].bool else { return out }
-        let chosen = Set(pick["keep"].array.map(\.string))
+        var chosen = Set(pick["keep"].array.map(\.string))
+        if let core = coreID(co) { chosen.insert(core) }
         for id in co.value(key).array.map({ $0["id"].string }) where !chosen.contains(id) && !isOwnerItemID(id) { out.insert(id) }
         return out
+    }
+
+    public static func coreID(_ co: Company) -> String? {
+        let first = co.value(key).array.first?["id"].string
+        return first?.isEmpty == false ? first : nil
+    }
+
+    public static func listedCount(_ co: Company, _ bd: Trade) -> Int {
+        let hidden = hiddenIDs(co)
+        return stored(co, bd).filter { !hidden.contains($0.id) }.count
     }
 
     static func rangeFactor(_ co: Company, _ bd: Trade) -> Double {
