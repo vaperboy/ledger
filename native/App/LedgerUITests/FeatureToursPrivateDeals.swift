@@ -13,13 +13,13 @@ extension FeatureToursTests {
             guard openPhoneApp("Inbox"), inboxSegment("Needs you") else { return .fail("Inbox not reachable") }
             guard bringIn({ $0.label.contains("wedding cake order") }, wait: 4, search: true) != nil else { return .fail("the private order is not in Needs you: \(signature().text)") }
             attachSettledScreen("private-order-inbox")
-            for label in ["Accept", "Ask for more", "Decline"] where bringIn({ $0.id == "inbox-inline-option" && $0.label == label }, wait: 2, search: true) == nil {
+            for label in ["Accept", "Ask for more", "Decline"] where bringIn({ $0.id.hasPrefix("home-decision-option-") && $0.label.hasPrefix(label) }, wait: 2, search: true) == nil {
                 return .fail("no \(label) answer on the private order")
             }
             return .pass()
         }
         step("inbox: asking for more brings a counter-offer card") {
-            guard let opt = bringIn({ $0.id == "inbox-inline-option" && $0.label == "Ask for more" }, wait: 3, search: true) else { return .fail("no Ask for more answer") }
+            guard let opt = bringIn({ $0.id.hasPrefix("home-decision-option-") && $0.label.hasPrefix("Ask for more") }, wait: 3, search: true) else { return .fail("no Ask for more answer") }
             touch(opt)
             if popupUp(1.5), has("confirm-go") { closePopup(prefer: ["confirm-go"]) }
             pause(1.0)
@@ -30,7 +30,7 @@ extension FeatureToursTests {
         }
         step("inbox: accepting the counter answers it and the card goes") {
             guard let before = inboxWithDecision() else { return .fail("no decision waiting") }
-            guard let opt = bringIn({ $0.id == "inbox-inline-option" && $0.label == "Accept" }, wait: 3, search: true) else { return .fail("no Accept on the counter") }
+            guard let opt = bringIn({ $0.id.hasPrefix("home-decision-option-") && $0.label.hasPrefix("Accept") }, wait: 3, search: true) else { return .fail("no Accept on the counter") }
             touch(opt)
             if popupUp(1.5), has("confirm-go") { closePopup(prefer: ["confirm-go"]) }
             pause(1.0)
