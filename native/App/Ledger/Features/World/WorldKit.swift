@@ -263,21 +263,6 @@ struct PresidentSeatCard: View, Equatable {
     }
 }
 
-struct WorldZoomSource: ViewModifier {
-    var id: String
-    @Environment(\.mbZoomNamespace) private var zoomNS
-
-    func body(content: Content) -> some View {
-        if let ns = zoomNS {
-            content.matchedTransitionSource(id: id, in: ns) { (c: EmptyMatchedTransitionSourceConfiguration) in
-                c.clipShape(.rect(cornerRadius: MB.Radius.control)).background(MB.cardBottom)
-            }
-        } else {
-            content
-        }
-    }
-}
-
 struct CivicRoomTile: View {
     var room: WorldRoom
     var line: String
@@ -306,7 +291,6 @@ struct CivicRoomTile: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(MBPressStyle())
-        .modifier(WorldZoomSource(id: room.zoomID))
         .accessibilityLabel(room.title)
         .accessibilityHint(line)
         .accessibilityIdentifier("world-tile-" + room.rawValue)

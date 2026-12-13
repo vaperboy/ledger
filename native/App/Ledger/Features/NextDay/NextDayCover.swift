@@ -5,14 +5,14 @@ struct NextDayCover: View {
     @Environment(\.ledgerReduceMotion) private var reduceMotion
     @State private var progress: Double = 0
 
-    private var filmURL: URL? { reduceMotion ? nil : NextDayFilmFiles.url(for: cover.season) }
+    private var showsFilm: Bool { !reduceMotion && NextDayFilmFiles.url(for: cover.season) != nil }
     private var flipped: Bool { progress >= DayCoverTiming.flipAt }
 
     var body: some View {
         ZStack {
             MB.groundDeep.ignoresSafeArea()
-            if let filmURL {
-                NextDayFilm(url: filmURL).ignoresSafeArea()
+            if showsFilm {
+                NextDayFilm(season: cover.season).ignoresSafeArea()
                 MB.scrimNight.ignoresSafeArea()
             } else {
                 MBSkySweep(progress: reduceMotion ? 1 : progress)
