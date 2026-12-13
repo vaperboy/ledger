@@ -118,6 +118,7 @@ struct PlayerProfileView: View {
             .frame(maxWidth: .infinity)
             .mbCard()
         }
+        ProfileCollectionRow(itemIDs: data.collection)
         ProfileShelfStrip(defIDs: data.shelf, trophies: data.trophyCount)
         if let list = p.companies, !list.isEmpty {
             OnlineGroup(title: "Companies and how they are doing") {
