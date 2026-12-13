@@ -531,7 +531,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 
 **App (1)**
-- `A:Core/`: FrameMeter
+- `A:Core/`: HitchRecorder
 
 ## Duplicates and dead code
 
