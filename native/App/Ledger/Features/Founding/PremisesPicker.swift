@@ -51,7 +51,7 @@ struct PremisesPicker: View {
             if !o.canBuy { buying = false }
         } label: {
             VStack(alignment: .leading, spacing: 0) {
-                MBPictureBand(art: .cell(sheet: "premises", cell: ArtLibrary.premisesKey(kind: kind, squareMetres: o.squareMetres, variant: o.index)), kind: "", height: 76)
+                PremisesPicture(key: ArtLibrary.premisesKey(kind: kind, squareMetres: o.squareMetres, variant: o.index))
                     .padding(.horizontal, -MB.Space.l)
                     .padding(.top, -MB.Space.l)
                 HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
@@ -83,5 +83,30 @@ struct PremisesPicker: View {
             return "Buying: \(cur.short(o.purchasePrice)). You pay \(cur.short(o.downPayment)) down and \(cur.short(o.fitOut)) to fit it out; the rest is a 15-year commercial mortgage. You own the place and pay no rent, but the money is tied up."
         }
         return "Renting: a deposit of \(cur.short(o.deposit)) (three months, returned when you leave) and \(cur.short(o.fitOut)) to fit it out. Then \(cur.short(o.monthlyRent)) a month. Moving later is possible."
+    }
+}
+
+private struct PremisesPicture: View {
+    var key: String
+    private let height: CGFloat = 76
+
+    var body: some View {
+        let shape = UnevenRoundedRectangle(topLeadingRadius: MB.Radius.card, bottomLeadingRadius: 0, bottomTrailingRadius: 0, topTrailingRadius: MB.Radius.card, style: .continuous)
+        Color.clear
+            .frame(maxWidth: .infinity)
+            .frame(height: height)
+            .overlay {
+                ArtLoaded(source: ArtLibrary.premisesSource(key), size: CGSize(width: 360, height: height)) { (phase: ArtPhase) in
+                    switch phase {
+                    case .image(let image): image.resizable().aspectRatio(contentMode: .fill)
+                    default: MB.well
+                    }
+                }
+            }
+            .overlay {
+                LinearGradient(colors: [.clear, MB.pictureShade], startPoint: .top, endPoint: .bottom)
+            }
+            .clipShape(shape)
+            .accessibilityHidden(true)
     }
 }
