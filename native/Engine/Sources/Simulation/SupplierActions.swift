@@ -38,7 +38,8 @@ public enum SupplierPack {
 
     public static func name(_ unit: GoodUnit) -> String {
         let n = units(unit)
-        return n == 1 ? "1 \(unit.marketName)" : "\(n) \(unit.marketName)"
+        if n == 1 { return unit == .buildUnit ? "1 unit" : "1 \(unit.marketName)" }
+        return "\(n) \(unit.marketName)"
     }
 }
 
