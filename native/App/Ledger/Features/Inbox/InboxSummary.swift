@@ -243,7 +243,7 @@ struct InboxSummary: Equatable, Sendable {
             return "Payroll \(cur.display(a.amount)) is late. \(a.reason) It is paid on the 15th once the company has the cash."
         }
         let waiting: Int = e.pendingDecisionCount
-        let unread: Int = list.filter { (m: Message) -> Bool in !m.isRead || m.status == "open" }.count
+        let unread: Int = list.filter { (m: Message) -> Bool in !m.isRead && !DecisionPopups.countsForBadge(m) }.count
         let sectioned: [InboxSection] = InboxLayout.sections(list, week: e.state.week)
         let plain: [InboxGroup] = sectioned.map { (s: InboxSection) -> InboxGroup in InboxGroup(id: s.id, title: s.title, messages: s.messages) }
         let layout: [InboxGroup]

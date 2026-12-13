@@ -94,8 +94,8 @@ struct InboxView: View {
     }
 
     private func markAllRead() {
-        let n: Int = store.engine?.state.inbox.filter { $0.status != "open" && !$0.isRead }.count ?? 0
-        store.act { (e: inout GameEngine) in e.update { s, _, _ in for i in s.inbox.indices where s.inbox[i].status != "open" { s.inbox[i].isRead = true } } }
+        let n: Int = store.engine?.state.inbox.filter { !DecisionPopups.countsForBadge($0) && !$0.isRead }.count ?? 0
+        store.act { (e: inout GameEngine) in e.update { s, _, _ in for i in s.inbox.indices where !DecisionPopups.countsForBadge(s.inbox[i]) { s.inbox[i].isRead = true } } }
         store.show("Marked \(n) message\(n == 1 ? "" : "s") as read. Open decisions stay open.", tone: "n")
         showOptions = false
     }

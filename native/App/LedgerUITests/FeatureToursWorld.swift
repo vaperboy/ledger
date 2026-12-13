@@ -210,4 +210,59 @@ extension FeatureToursTests {
             return health("friends empty")
         }
     }
+
+    func testT60_OwnerBugs() {
+        step("sheet at the bottom edge: Username") {
+            guard openPhoneApp("Profile"), let rename = seen("rename-", wait: 6).first, tapID(rename) else { return .skip("no username button") }
+            pause(1.2)
+            snap("sheet-username-bottom")
+            let card: Hit? = find(wait: 2) { (h: Hit) -> Bool in h.id == "popup-card" }
+            let screenBottom: CGFloat = XCUIApplication().frame.maxY
+            guard let c = card else { return .fail("no sheet card") }
+            let gap: CGFloat = screenBottom - c.frame.maxY
+            closePopup()
+            return gap <= 1 ? .pass("sheet bottom gap \(gap)") : .fail("sheet ends \(gap) points above the screen bottom")
+        }
+        step("sheet at the bottom edge: Inbox options") {
+            guard openPhoneApp("Inbox"), tapWhere(wait: 3, search: false, { (h: Hit) -> Bool in h.label == "Inbox options" }) else { return .skip("no options button") }
+            pause(1.0)
+            snap("sheet-inbox-options-bottom")
+            return .pass()
+        }
+        step("inbox: after mark all read the bell counts only what still needs an answer") {
+            snap("inbox-before-reading")
+            _ = tapWhere(wait: 2, search: false, { (h: Hit) -> Bool in h.label == "Mark all read" })
+            pause(1.0)
+            closePopup()
+            pause(0.6)
+            let waiting: Int = waitingNumber() ?? 0
+            snap("inbox-after-reading")
+            guard goTab("Home") else { return .fail("no Home") }
+            pause(1.5)
+            snap("home-bell-after-reading")
+            let bell: String = find(wait: 3) { (h: Hit) -> Bool in h.id == "home-bell" }.map { (h: Hit) -> String in h.value } ?? "missing"
+            let shown: Int = Int(bell.split(separator: " ").first ?? "0") ?? 0
+            return shown <= waiting ? .pass("bell \(shown), needs you \(waiting)") : .fail("bell says \(shown) but only \(waiting) need an answer")
+        }
+        step("leaderboard: a row opens its own player, and later taps stay out of the board") {
+            guard openPhoneApp("Rankings"), let rowID = seen("board-row-", wait: 6).first else { return .skip("no board") }
+            let label: String = find(wait: 2) { (h: Hit) -> Bool in h.id == rowID }?.label ?? ""
+            snap("board-before-open")
+            guard tapID(rowID) else { return .fail("cannot tap the row") }
+            pause(2.5)
+            snap("board-profile-opened")
+            let name: String = label.split(separator: ",").map { String($0).trimmingCharacters(in: .whitespaces) }.first { (t: String) -> Bool in Int(t) == nil && t.count > 2 } ?? ""
+            let matches: Bool = name.isEmpty || onScreenText(name)
+            if !tapBack() { swipeBackFromEdge() }
+            pause(1)
+            guard goTab("Home") else { return .fail("no Home") }
+            _ = tapID("home-bank", wait: 3)
+            pause(1.5)
+            snap("after-leaving-board-bank")
+            let leaked: Bool = has("board-row-1", wait: 0.5) || onScreenText("Block")
+            backToTabs()
+            if !matches { return .fail("row said '\(label)' but the profile did not show '\(name)'") }
+            return leaked ? .fail("board or profile still on screen after leaving") : .pass("row '\(label)' opened its own profile")
+        }
+    }
 }

@@ -49,7 +49,7 @@ struct PlayerProfileView: View {
         .animation(MBMotion.resolved(.fade), value: profile == nil)
         .animation(MBMotion.resolved(.fade), value: profile?.relation)
         .mbScreen(title: profile?.displayName ?? fallback?.displayName ?? "Player", subtitle: profile?.subline() ?? "", accent: PhoneApp.profile.mbAccent)
-        .task { await load() }
+        .task(id: playerID) { await load() }
         .mbConfirm($pending)
         .mbSheet(isPresented: $showAbout, title: "Adding a friend", detent: .fit) {
             Text("If you add \(profile?.displayName ?? fallback?.displayName ?? "this player"), they get a request. Friends see the companies you run (as your privacy setting allows) and can be invited into a joint venture. You can remove them any time.")
