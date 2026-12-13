@@ -160,7 +160,7 @@ struct ExchangeLivePage: View {
                     MBSkeletonCard(kind: .half)
                     MBSkeletonCard(kind: .half)
                 } else if model.failed && model.board.isEmpty {
-                    MBEmptyState.error(title: "Could not reach the exchange. This page tries again by itself.", retry: nil)
+                    MBEmptyState.nothingYet(title: "No players' shares are listed right now. Prices update by themselves.", action: nil)
                 } else {
                     content(e)
                 }

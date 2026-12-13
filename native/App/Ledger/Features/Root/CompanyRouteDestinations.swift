@@ -50,6 +50,7 @@ struct CompanyRouteDestination: View {
             #else
             case .galleryEmpire, .gallery, .galleryStates: EmptyView()
             #endif
+            case .bankTransaction(let id): BankTransactionDetailScreen(transactionID: id)
             case .customise: WardrobeView()
             case .saves: SaveSlotsView().mbScreen(title: "Saved careers", subtitle: "Each one is its own career", showsBack: true)
             case .abroad(let id): AbroadOptionsView(companyID: id)

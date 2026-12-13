@@ -52,5 +52,5 @@ public enum StandingWords {
 }
 
 public extension MarketMap.Knowledge.Level {
-    var canDrawShareGraph: Bool { self != .feeling }
+    var canDrawShareGraph: Bool { true }
 }

@@ -154,8 +154,7 @@ public enum MarketMap {
             else { w = v * 0.55 + u * 4; c = v }
             return Estimate(level: .dataAnalyst, center: c, low: max(0, c - w / 2), high: min(1, c + w / 2))
         case .feeling:
-            let c = clamp(v * (0.6 + a * 0.8), 0, 1)
-            return Estimate(level: .feeling, center: c, low: c, high: c)
+            return Estimate(level: .feeling, center: v, low: v, high: v)
         }
     }
 
@@ -170,8 +169,7 @@ public enum MarketMap {
             func f(_ x: Double) -> String { x < 0.1 ? NumberStyle.home.number((x * 1000).rounded() / 10, decimals: 1) : "\(Int(saturating: jsRound(x * 100)))" }
             return f(e.low) == f(e.high) ? f(e.low) + "%" : f(e.low) + "–" + f(e.high) + "%"
         case .feeling:
-            let g = e.center
-            return g < 0.04 ? "A tiny slice" : g < 0.1 ? "A small slice" : g < 0.2 ? "A fair slice" : g < 0.35 ? "One of the big ones" : "Probably the biggest"
+            return percent(e.center)
         }
     }
 

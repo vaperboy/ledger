@@ -107,8 +107,6 @@ struct MBMomentCard: View {
 
     @Environment(\.ledgerReduceMotion) private var reduceMotion
 
-    static let height: CGFloat = 346
-
     private var layout: MBMomentLayout? { event.layout }
     private var single: Bool { layout == .trophy || layout == .threshold || layout == .rank }
 
@@ -125,6 +123,7 @@ struct MBMomentCard: View {
         case .rank(let n): return "Number \(n)"
         case .count(let n, let unit): return "\(n) \(unit)"
         case .level(let n): return "Level \(n)"
+        case .words(let w): return w
         case .none: return ""
         }
     }
@@ -142,7 +141,7 @@ struct MBMomentCard: View {
 
     var body: some View {
         Color.clear
-            .frame(width: width, height: Self.height)
+            .frame(width: width, height: content.cardHeight)
             .mbGlassCard()
             .overlay { edgeDraw }
             .overlay(alignment: .top) { flare }
@@ -190,9 +189,9 @@ struct MBMomentCard: View {
                     .frame(width: width - 40).offset(y: 190)
             }
             rewardRow.offset(y: 208)
-            well.offset(y: 272)
+            well.offset(y: content.wellOffset)
         }
-        .frame(width: width, height: Self.height, alignment: .top)
+        .frame(width: width, height: content.cardHeight, alignment: .top)
     }
 
     @ViewBuilder private var rewardRow: some View {
@@ -354,6 +353,8 @@ struct MBMomentCard: View {
                 case .level(let n):
                     MBMomentCount(to: n, from: 0, settled: settled) { "\($0)" }
                         .mbText(.displayFigure)
+                case .words(let w):
+                    Text(w).mbText(.displayFigure).lineLimit(1).minimumScaleFactor(0.5)
                 case .none:
                     EmptyView()
                 }
@@ -487,6 +488,7 @@ private struct MBMomentScene: View {
     private var totalPages: Int { cardPages.count + (hasClosing ? 1 : 0) }
     private var onClosing: Bool { page >= cardPages.count }
     private var current: MBMomentContent { onClosing ? content : cardPages[page] }
+    private var cardHeightNow: CGFloat { current.cardHeight }
     private var closingTitle: String { event.row == .alsoToday ? "Also today" : "Also won" }
     private var ready: Bool { phase >= MBMomentRise.copy }
     private var currency: Currency { store.engine?.homeCurrency ?? MBSample.currency }
@@ -499,9 +501,9 @@ private struct MBMomentScene: View {
             let w = geo.size.width
             let h = geo.size.height
             let cardW = w - 52
-            let cardTop = max(150, 160 + (h - 190 - 160 - MBMomentCard.height) / 2)
+            let cardTop = max(150, 160 + (h - 190 - 160 - cardHeightNow) / 2)
             ZStack(alignment: .top) {
-                backdrop(w: w, h: h, cardMid: cardTop + MBMomentCard.height / 2)
+                backdrop(w: w, h: h, cardMid: cardTop + cardHeightNow / 2)
                 MBStatusPill(text: current.tag.isEmpty ? content.tag : current.tag, state: .mark)
                     .padding(.top, 65)
                     .offset(y: phase >= MBMomentRise.headline ? 0 : -10)
@@ -514,7 +516,7 @@ private struct MBMomentScene: View {
                 cardLayer(cardW: cardW)
                     .padding(.top, cardTop)
                 copy(w: w)
-                    .padding(.top, cardTop + MBMomentCard.height + 18)
+                    .padding(.top, cardTop + cardHeightNow + 18)
                 continueButton
                     .padding(.horizontal, 26)
                     .frame(maxHeight: .infinity, alignment: .bottom)

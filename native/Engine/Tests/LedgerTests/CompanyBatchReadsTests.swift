@@ -37,11 +37,11 @@ final class CompanyBatchReadsTests: XCTestCase {
         XCTAssertEqual(StandingWords.ratingText(4.2), "\u{2605}\u{2605}\u{2605}\u{2605}\u{2606} 4.2 / 5")
     }
 
-    func testShareGraphNeedsAnAnalyst() {
-        XCTAssertFalse(MarketMap.Knowledge.Level.feeling.canDrawShareGraph)
+    func testShareGraphNeedsNoAnalyst() {
         XCTAssertTrue(MarketMap.Knowledge.Level.dataAnalyst.canDrawShareGraph)
         XCTAssertTrue(MarketMap.Knowledge.Level.marketAnalyst.canDrawShareGraph)
-        XCTAssertFalse(MarketMap.Knowledge.nobody.level.canDrawShareGraph, "with nobody measuring, a guess is wording only")
+        XCTAssertTrue(MarketMap.Knowledge.nobody.level.canDrawShareGraph)
+        XCTAssertTrue(MarketMap.Knowledge.Level.feeling.canDrawShareGraph)
     }
 
     private func engineWith(_ trades: [String]) throws -> (GameEngine, [String: Int]) {
@@ -66,5 +66,19 @@ final class CompanyBatchReadsTests: XCTestCase {
             }
         }
         XCTAssertGreaterThan(checked, 0)
+    }
+}
+
+final class MarketShareBasicsTests: XCTestCase {
+    func testWithoutAnalystTheShareIsARealPercent() throws {
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: 11)
+        e.update { s, _, _ in Ledger.move(&s, 900_000_000, why: "Test funds") }
+        guard case .success(let id) = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID) else { return XCTFail("start") }
+        var days = 0
+        while e.marketPosition(companyID: id) == nil, days < 120 { _ = e.nextDay(); days += 1 }
+        let position = try XCTUnwrap(e.marketPosition(companyID: id))
+        XCTAssertEqual(position.knowledge, .feeling)
+        XCTAssertTrue(position.shareText.hasSuffix("%"), position.shareText)
+        XCTAssertFalse(position.shareText.contains("slice"))
     }
 }

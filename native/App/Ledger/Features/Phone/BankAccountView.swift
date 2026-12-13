@@ -75,6 +75,7 @@ struct BankAccountScreen: View {
                 .padding(MB.Space.l)
                 .frame(maxWidth: .infinity)
                 .mbCard()
+            BankRecentList()
         }
     }
 
