@@ -64,6 +64,13 @@ Rule (owner, 13 Dec 16:50): update this file on EVERY merge, decision and bug re
 - Seller portraits for computer suppliers (owner leaning yes)
 - App Attest and Sign in with Apple never tried on a real device
 
+## Decided 13 Dec 21:10
+- Balance: accept idle shop bust around week 21 for now; retune after suppliers. Fix both countries: trim Norway growth, make Lithuania survivable when played well.
+- Products: core product + 2 extra per team member; each extra product costs 5% capacity, at most -30%.
+- Private deals: "Ask 15% more" always gets a counter-offer halfway (+7%). Deals about every 6 weeks with 3-5 weeks notice. Tenders: players and computer firms both bid.
+- "Assistant" hidden under the bar on Home: owner sends a screenshot.
+- Economy circle (c284e8230, suppliers merged in): double count fixed, fleets use factory vehicles, factory restock headroom 1.7. Open: cardealer, kiosk, grocery losses without a supplier; factory week without a sale (also at baseline).
+
 ## Owner playtest recording 13 Dec 20:46 (build 50, 3 min 24 s, all frames checked)
 Frames: /home/claude/clips/f (time in diff.json), problem sheet "Ledger build 50 problems.jpg". Every item gets a test that fails before the fix.
 Smoothness (nav-home + perf):
