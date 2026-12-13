@@ -1,0 +1,582 @@
+{
+ "features": {
+  "Account, delete account, export": {
+   "app": [
+    "Core/Online/Account*",
+    "Core/Online/SupabaseAuth.swift",
+    "Core/Online/UsernameChecker.swift"
+   ],
+   "functions": [
+    "apple-revoke/*"
+   ],
+   "migrations": [
+    "0022_anonymous_players.sql",
+    "0026_unique_usernames.sql",
+    "0033_account_delete.sql",
+    "0075_username_owner.sql",
+    "0095_username_own_accounts.sql"
+   ],
+   "sqltests": [
+    "account_delete.sql",
+    "username_own.sql",
+    "player_account_sync.sql"
+   ]
+  },
+  "Admin": {
+   "app": [
+    "Features/Online/Admin*",
+    "Core/GameStore+Admin.swift",
+    "Core/Online/*Admin*"
+   ],
+   "migrations": [
+    "0013_accounts_admin_rules.sql",
+    "0015_admin_code_hash.sql",
+    "0044_admin_app.sql",
+    "0049_grant_notices.sql"
+   ],
+   "sqltests": [
+    "admin_app.sql",
+    "admin_reset.sql",
+    "store_admin.sql"
+   ]
+  },
+  "Ads (rewarded, one a week)": {
+   "functions": [
+    "admob-ssv/*",
+    "_shared/admob_ssv.ts"
+   ],
+   "migrations": [
+    "0087_supporter_ads.sql"
+   ]
+  },
+  "AirStay": {
+   "app": [
+    "Features/Phone/AirStayApp.swift",
+    "Features/Phone/MoneyPeopleActions.swift"
+   ],
+   "tours": [
+    "FilmTests+AirStay.swift"
+   ]
+  },
+  "Auctions (gold, cash)": {
+   "app": [
+    "Core/Online/*Auction*"
+   ],
+   "migrations": [
+    "0066_auction_holds.sql"
+   ],
+   "sqltests": [
+    "auctions_open.sql"
+   ],
+   "tours": [
+    "FilmTests+Auctions.swift"
+   ]
+  },
+  "Bank": {
+   "app": [
+    "Features/Phone/BankApp.swift",
+    "Features/Phone/BankView.swift"
+   ],
+   "migrations": [
+    "0110_grace_blocks_big_purchases.sql"
+   ],
+   "sqltests": [
+    "grace_blocks_purchases.sql"
+   ],
+   "tours": [
+    "FinanceTourTests.swift",
+    "FeatureToursHomeBank.swift"
+   ]
+  },
+  "Battle Pass (seasons 1 to 3)": {
+   "app": [
+    "Features/Season"
+   ],
+   "migrations": [
+    "0081_pass_rewards.sql"
+   ],
+   "sqltests": [
+    "pass_bonus.sql"
+   ]
+  },
+  "Boxes, packs, gold, cosmetics, deals": {
+   "migrations": [
+    "0041_event_tiers.sql",
+    "0063_xray_boxes.sql"
+   ],
+   "sqltests": [
+    "store_*.sql",
+    "server_wallet.sql"
+   ]
+  },
+  "Computer players": {
+   "migrations": [
+    "0017_world_jobs_bots.sql",
+    "0071_company_offers_from_bots.sql",
+    "0072_bot_companies.sql",
+    "0074_bot_buyers_pay.sql",
+    "0076_admin_bots.sql",
+    "0078_bot_buyers.sql",
+    "0111_computer_player_data.sql",
+    "0112_computer_players.sql",
+    "0113_computer_player_week.sql",
+    "0114_computer_players_job.sql",
+    "0115_retire_server_bots.sql",
+    "0141_admin_computer_players.sql"
+   ],
+   "sqltests": [
+    "bots_retired.sql",
+    "computer_players.sql",
+    "admin_computer_players.sql"
+   ]
+  },
+  "Contracts and tenders (discussions)": {
+   "tours": [
+    "ContractTalkFilmTests.swift",
+    "TenderFilmTests.swift"
+   ]
+  },
+  "Deal chat": {
+   "migrations": [
+    "0082_deal_cards.sql"
+   ]
+  },
+  "Decisions, events, news": {
+   "app": [
+    "Core/GameStore+Events.swift",
+    "Core/GameStore+Popups.swift",
+    "Core/ItemMarks.swift"
+   ],
+   "sqltests": [
+    "live_feed.sql"
+   ]
+  },
+  "Found a business, trades (72)": {
+   "app": [
+    "Features/Start",
+    "Features/Phone/StartCompanyEstimator.swift",
+    "Features/Phone/NewCompanyRoute.swift"
+   ],
+   "tours": [
+    "LicenceFilmTests.swift"
+   ]
+  },
+  "Friends, player groups": {
+   "app": [
+    "Core/Online/*FriendPlay*",
+    "Core/Online/*Association*"
+   ],
+   "functions": [
+    "invite/*"
+   ],
+   "migrations": [
+    "0016_presence_links_activity.sql",
+    "0057_player_groups_fix.sql",
+    "0061_player_directory.sql"
+   ],
+   "sqltests": [
+    "chat_presence.sql"
+   ],
+   "tours": [
+    "FilmTests+Online.swift"
+   ]
+  },
+  "Goals": {
+   "app": [
+    "Features/Goals",
+    "Features/Home/LevelLadder.swift",
+    "Features/Home/LevelLock.swift",
+    "Core/GameStore+Missions.swift"
+   ],
+   "migrations": [
+    "0085_progression.sql"
+   ],
+   "sqltests": [
+    "progression.sql"
+   ]
+  },
+  "Group": {
+   "app": [
+    "Features/Companies/Group*"
+   ]
+  },
+  "Group view, boardroom, owners": {
+   "migrations": [
+    "0079_board_scopes.sql"
+   ],
+   "sqltests": [
+    "board_scopes.sql"
+   ]
+  },
+  "Hiring, staff, wages": {
+   "tours": [
+    "HireTalkFilmTests.swift",
+    "TeamFilmTests.swift",
+    "HireScreenFilmTests.swift"
+   ]
+  },
+  "Home": {
+   "app": [
+    "Features/Stats/Stats*.swift",
+    "Features/Stats/GroupReviewPopup.swift",
+    "Core/FirstRunTutorial.swift",
+    "Core/UpdateBadges.swift",
+    "Core/UnlockPrompt.swift",
+    "Core/DayCompute.swift",
+    "Core/GameStore+DayTurn.swift",
+    "Features/BusinessResults/**",
+    "Features/Home",
+    "Features/NextDay",
+    "Features/Reports",
+    "Features/Root"
+   ],
+   "migrations": [
+    "0116_feature_levels.sql"
+   ],
+   "sqltests": [
+    "feature_levels.sql"
+   ],
+   "tours": [
+    "FirstMinuteTour.swift",
+    "LevelUpTour.swift",
+    "LowLevelTour.swift",
+    "TutorialTour.swift"
+   ]
+  },
+  "Inbox": {
+   "app": [
+    "Features/Inbox",
+    "Features/Phone/NewsView.swift",
+    "Features/Phone/NewsWeather.swift",
+    "Features/Phone/PlayerNewsSection.swift",
+    "Core/Online/*NewsFeed*",
+    "Core/Online/LiveFeedClient.swift"
+   ],
+   "migrations": [
+    "0089_no_pass_news.sql"
+   ],
+   "sqltests": [
+    "pass_news.sql"
+   ]
+  },
+  "Insurance (atlas)": {
+   "app": [
+    "Features/Phone/Atlas*"
+   ],
+   "tours": [
+    "FilmTests+Atlas.swift"
+   ]
+  },
+  "Invest (market)": {
+   "app": [
+    "Features/Market/Market*",
+    "Features/Market/Exchange*",
+    "Features/Market/Invest*",
+    "Features/Market/DataAnalystCard.swift"
+   ],
+   "migrations": [
+    "0047_market_competitors.sql"
+   ],
+   "sqltests": [
+    "market_competitors.sql"
+   ]
+  },
+  "Joint ventures": {
+   "app": [
+    "Core/Online/*JointVenture*"
+   ]
+  },
+  "Luxury": {
+   "app": [
+    "Features/Phone/Luxury*"
+   ],
+   "tours": [
+    "FilmTests+Luxury.swift"
+   ]
+  },
+  "Marketplace": {
+   "app": [
+    "Core/MarketPayments.swift",
+    "Core/MarketplaceBridge.swift",
+    "Features/Phone/MarketCards.swift",
+    "Features/Phone/ShopKit.swift",
+    "Features/Phone/BrandKit.swift",
+    "Core/Online/*Marketplace*",
+    "Core/Online/PlayerMarket*",
+    "Core/Online/PlayerDeals*",
+    "Core/Online/Sim/*"
+   ],
+   "migrations": [
+    "0003_supply_market.sql",
+    "0019_supply_settlements_progress.sql",
+    "0023_fake_players_supply_notices.sql",
+    "0031_supply_players.sql",
+    "0043_supply_open.sql",
+    "0064_player_company_sales.sql",
+    "0073_sales_desk.sql",
+    "0077_supply_offers.sql",
+    "0093_supply_open_ended.sql",
+    "0097_supply_ask_parties.sql",
+    "0100_player_market_helpers.sql",
+    "0104_player_market_base_prices.sql",
+    "0106_player_market_used_numbers.sql",
+    "0109_market_listing_needs_holdings.sql",
+    "0118_player_market_write_ops.sql"
+   ],
+   "sqltests": [
+    "supply_*.sql",
+    "sales_desk.sql",
+    "player_market_*.sql",
+    "market_holdings_guard.sql"
+   ],
+   "tours": [
+    "FeatureToursMarket.swift"
+   ]
+  },
+  "Notebook (desk)": {
+   "app": [
+    "Features/Phone/DeskApp.swift"
+   ],
+   "migrations": [
+    "0096_desk_personas.sql"
+   ],
+   "sqltests": [
+    "desk_personas.sql"
+   ]
+  },
+  "Phone": {
+   "app": [
+    "Features/Phone/PhoneApps.swift",
+    "Features/Phone/PhoneAppScreen.swift",
+    "Features/Phone/PhoneAppHelp.swift",
+    "Features/Phone/PhoneTabHost.swift",
+    "Features/Phone/PhoneHomeSummary.swift"
+   ]
+  },
+  "Pitch and ventures (replaces Startups)": {
+   "migrations": [
+    "0004_startups.sql",
+    "0046_startups_open.sql",
+    "0126_retire_startups.sql"
+   ],
+   "tours": [
+    "FeatureToursVentures.swift"
+   ]
+  },
+  "Profile": {
+   "app": [
+    "Features/Profile/Profile*",
+    "Features/Profile/PlayerCardData.swift",
+    "Features/Profile/OwnPlayerCard.swift",
+    "Features/Profile/RenameCard.swift",
+    "Features/Profile/UsernameChange.swift",
+    "Features/Profile/NicheCell.swift",
+    "Core/ProfileStreak.swift",
+    "Core/Online/ProfileRules.swift",
+    "Core/Online/ProfileVisibility.swift"
+   ]
+  },
+  "Rankings": {
+   "app": [
+    "Features/Phone/Rankings*",
+    "Features/Phone/RankingRecords.swift",
+    "Features/Phone/Competition*",
+    "Core/Online/SupabaseBoards.swift",
+    "Core/Online/PlayerCompetitors.swift"
+   ],
+   "migrations": [
+    "0021_leaderboard_news_rules.sql"
+   ]
+  },
+  "Redeem code": {
+   "app": [
+    "Features/Store/StoreRedeem.swift"
+   ],
+   "migrations": [
+    "0037_gift_codes.sql",
+    "0140_redeem_gift_only.sql"
+   ],
+   "sqltests": [
+    "gift_codes.sql",
+    "redeem_gift_only.sql"
+   ]
+  },
+  "Run a business (sales, prices, products, customers, marketing)": {
+   "app": [
+    "Features/Companies/CompaniesView.swift",
+    "Features/Companies/GivingView.swift",
+    "Features/Companies/CompanyPublic.swift"
+   ],
+   "tours": [
+    "CompanyBatchTourTests.swift",
+    "FeatureToursCompany.swift"
+   ]
+  },
+  "Save slots, cloud backups": {
+   "app": [
+    "Features/Phone/SaveSlotsView.swift",
+    "Core/SaveWriter.swift",
+    "Core/Online/WriteQueueStore.swift"
+   ],
+   "migrations": [
+    "0069_write_once.sql"
+   ],
+   "sqltests": [
+    "write_once.sql"
+   ]
+  },
+  "Settings": {
+   "app": [
+    "Features/Phone/SettingsView.swift",
+    "Features/Online/AccountSettingsGroup.swift",
+    "Features/Online/TermsView.swift",
+    "Core/Reminders.swift",
+    "Core/PushAlerts.swift",
+    "Core/RatingRequest.swift",
+    "Core/RememberedDetails.swift",
+    "Features/Home/ReminderPromptSheet.swift"
+   ],
+   "functions": [
+    "send-push/*"
+   ],
+   "migrations": [
+    "0025_device_tokens.sql"
+   ]
+  },
+  "Stock exchange, funds, prices": {
+   "app": [
+    "Core/Online/SupabaseExchange.swift"
+   ]
+  },
+  "Store": {
+   "app": [
+    "Features/Store",
+    "Features/Paywall",
+    "Core/Purchases",
+    "Core/Entitlements",
+    "Core/GameStore+MoneyPacks.swift",
+    "Core/Online/Store*",
+    "Core/Online/SupabaseStore.swift"
+   ],
+   "functions": [
+    "store-purchase/*",
+    "store-notify/*",
+    "_shared/apple_jws.ts"
+   ],
+   "migrations": [
+    "0155_store_catalog.sql"
+   ],
+   "tours": [
+    "FeatureToursStore.swift"
+   ]
+  },
+  "Trophies, collections, artifacts": {
+   "app": [
+    "Features/Profile/TrophyShowcase.swift",
+    "Features/Profile/Shelf*",
+    "Features/Profile/ProfileShelf.swift",
+    "Features/Profile/ArtifactDetailCard.swift",
+    "Features/Profile/CollectionCards.swift"
+   ]
+  },
+  "Wardrobe, avatar, backgrounds, bank card": {
+   "app": [
+    "Features/Profile/Wardrobe*",
+    "Features/Profile/SkinEquipSummary.swift"
+   ],
+   "migrations": [
+    "0030_avatar.sql",
+    "0040_faces.sql",
+    "0045_backdrop_use.sql",
+    "0050_competitor_owner_look.sql",
+    "0051_company_backdrop.sql",
+    "0088_skin_catalogue.sql"
+   ],
+   "tours": [
+    "FeatureToursWardrobe.swift"
+   ]
+  },
+  "World: elections, president": {
+   "app": [
+    "Core/Online/SupabaseWorld.swift",
+    "Core/Online/ServerWorldStore.swift"
+   ],
+   "migrations": [
+    "0012_convictions.sql"
+   ],
+   "sqltests": [
+    "world_reset*.sql"
+   ]
+  }
+ },
+ "ignore": [],
+ "infrastructure": {
+  "Core store and plumbing": {
+   "app": [
+    "LedgerApp.swift",
+    "Core/GameStore.swift",
+    "Core/GameStore+*.swift",
+    "Core/Online",
+    "Core/ScreenSummary.swift"
+   ],
+   "functions": [],
+   "server": [
+    "0084_server_trust.sql",
+    "0086_online_trust.sql"
+   ],
+   "sqltests": [
+    "security_fixes.sql",
+    "audit_fixes.sql",
+    "server_trust.sql",
+    "online_trust.sql",
+    "online_rules.sql",
+    "bootstrap.sql",
+    "device_lease.sql",
+    "upgrade/*.sql"
+   ]
+  },
+  "Design system": {
+   "app": [
+    "Design",
+    "Features/Gallery",
+    "Features/Phone/PhoneHome.swift"
+   ]
+  },
+  "Game core, countries and shared rules": {
+   "engine": [
+    "GameCore",
+    "Countries"
+   ]
+  },
+  "Screenshot, perf and tour suites": {
+   "tours": [
+    "ScreenShots*.swift",
+    "PerfMetricsTests.swift",
+    "LazyPagesTests.swift",
+    "TabKeepsPlaceTests.swift",
+    "DeviceCheckTour.swift",
+    "FeatureToursCoach.swift",
+    "TourCase.swift",
+    "FilmTests*.swift",
+    "FeatureToursUx.swift",
+    "FeatureToursKit.swift",
+    "FeatureToursFlows.swift",
+    "FeatureToursTests.swift",
+    "FeatureToursWorld.swift",
+    "AccessibilityAuditTests.swift",
+    "LoopTourKit.swift",
+    "PopupShotsTests.swift",
+    "ProjectsFilmTests.swift",
+    "FeatureToursBuild.swift",
+    "Feature*.swift"
+   ]
+  },
+  "Test hooks": {
+   "app": [
+    "Core/TestHook*.swift",
+    "Core/TourWorld.swift",
+    "Core/PerfSignposts.swift"
+   ]
+  }
+ }
+}
