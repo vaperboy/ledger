@@ -62,8 +62,11 @@ extension ScreenShotsTests {
 
     func testK_GameOver() {
         letter = "K"
-        screen("game-over", settle: 3) { ok(onScreenText("The ledger is closed") || has("game-over-start", wait: 6), "the game over screen did not show") }
-        lower("game-over-lower", on: true, why: "")
+        screen("game-over", settle: 3) { ok(has("game-over-cause-0", wait: 6) && has("game-over-start"), "the game over screen did not show its causes and the start over button") }
+        screen("game-over-restarted", settle: 3) {
+            guard tapID("game-over-start", wait: 2) else { return "no Start over button" }
+            return ok(!has("game-over-start", wait: 12), "the game over screen stayed after Start over")
+        }
     }
 
     func testL_GalleryAndPaywall() {

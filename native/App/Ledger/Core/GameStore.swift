@@ -421,6 +421,29 @@ final class GameStore {
         }
     }
 
+    func restartAfterBankruptcy() async {
+        guard let old = engine, old.state.isGameOver || gameOverPreview || TestHooks.shared.showGameOver else { return }
+        abandonDayTurn()
+        RememberedDetails.clearAll()
+        let r: Result<GameEngine, Error> = await Task.detached(priority: .userInitiated) { Result { try BankruptcyRestart.restart(from: old) } }.value
+        switch r {
+        case .success(var e):
+            ProfileStore.adopt(into: &e)
+            SeasonModel.shared.succeed(save: Self.saveID(old.state), with: Self.saveID(e.state))
+            gameOverShown = false
+            gameOverPreview = false
+            events.resetAll()
+            engine = e
+            loadProblem = nil
+            resetNavigation()
+            restoreEvents()
+            save()
+            refreshPending()
+        case .failure(let error):
+            errorIsSave = false; errorText = "Could not start over: \(error)"
+        }
+    }
+
     func restoreBackup(text: String) async -> String? {
         guard let saves else { return "Saving is not available." }
         abandonDayTurn()
