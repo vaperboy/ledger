@@ -25,6 +25,9 @@ Rule (owner, 13 Dec 16:50): update this file on EVERY merge, decision and bug re
 - 23:45 Economy circle ready to merge once compile 49169497608 and tours 49169500011 (Suppliers, Build) are green and pictures viewed: graded restock (no cash cliff), retuned shop costs, dealer without supplier pays brand price. BalanceGuard 12 to 1 failures (carrepair, brewery just under -10%/yr: fine tuning later). StarterBalance 21 failures are the old unpaid-team bug (products helper).
 - DECIDED 23:58: Season pass tier 20 = extra Premium box (name plates no longer show anywhere; replaces the 22:45 plate choice). Store-sold save slots removed, no refund. Both on engine/fix-popups.
 - 23:55 fix-popups (77b2507a8, compile green 49169245179): confirm animation, one decision pop-up, profile one layout, notes at the bottom, quiet offline, 'taken' only when checked, Wardrobe one grid and no save question, box header, hold controls gone (plain confirm), Elite Rare-or-better. Being fixed before merge: double confirms, confirm id, hold tours. Proof and tours queued. 'Username taken' real fix is migration 0095 (server deploy).
+- DECIDED 00:20: company value keeps owner work free (no owner wage in value); StarterBalance limits adjusted instead (products helper).
+- 00:20 art-pack 6e5cb2e19: themed-boxes merged in, 6 Mythic wallpapers drop 0.5% from Elite boxes (engine, 73 tests pass), looping wallpaper player, compile green 49173568321; Wardrobe Mythic tour 49176770736 queued. Mythic colour/rarity after fix-popups merges. Checking whether the server rolls boxes.
+- 00:20 products-real: lost cook/equipment switches products off with a reason, top sellers real; tour failed finding the company on Home (old layout), fixing.
 - 23:02 Owner: work must never stop. Watchdog: self-check every 15 min in the lead chat (restart stalled helpers, cancel superseded runs, merge green work, tracker).
 
 ## Owner bug reports on build 46 (13 Dec 14:17), being fixed
