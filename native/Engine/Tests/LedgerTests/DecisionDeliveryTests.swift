@@ -101,3 +101,67 @@ final class DecisionDeliveryTests: XCTestCase {
         XCTAssertTrue(e.state.inbox.contains { $0.id == id })
     }
 }
+
+final class InboxBadgeTests: XCTestCase {
+    private func cafe() throws -> (GameEngine, Int) {
+        var e = try ScenarioTests.engine(seed: 21, ladder: true)
+        let id = ScenarioTests.start(&e, "cafe")
+        UnlocksTests.opened(&e, id, weeksAgo: 10)
+        return (e, id)
+    }
+
+    func testBadgeReachesZeroAfterReadingAndAnswering() throws {
+        var (e, id) = try cafe()
+        e.update { s, _, _ in s.inbox.removeAll() }
+        XCTAssertEqual(e.inboxBadgeCount, 0)
+        var ask = 0
+        e.update { s, _, _ in
+            s.addMessage(from: "Cafe", title: "A quiet week", body: "b", companyID: id)
+            ask = s.addMessage(kind: "ask", from: "Cafe", title: "Guest asks", body: "b", companyID: id, status: "open", options: [.option("Yes")])
+            s.addMessage(kind: "ask", from: "Weekly plan", title: "Weekly plan", body: "b", companyID: id, status: "open", options: [.option("Leave it")], action: WeeklyFocus.action, sev: 1)
+        }
+        XCTAssertEqual(e.inboxBadgeCount, 2)
+        e.update { s, _, _ in for i in s.inbox.indices where !DecisionPopups.countsForBadge(s.inbox[i]) { s.inbox[i].isRead = true } }
+        XCTAssertEqual(e.inboxBadgeCount, 1)
+        _ = e.answer(messageID: ask, option: 0)
+        XCTAssertEqual(e.inboxBadgeCount, 0)
+    }
+
+    func testTheWeeklyPlanNeverKeepsTheBadgeOn() throws {
+        var (e, id) = try cafe()
+        e.update { s, _, _ in
+            s.inbox.removeAll()
+            s.addMessage(kind: "ask", from: "Weekly plan", title: "Weekly plan", body: "b", companyID: id, status: "open", options: [.option("Leave it")], action: WeeklyFocus.action, sev: 1)
+        }
+        XCTAssertEqual(e.inboxBadgeCount, 0)
+    }
+
+    func testAnOpenMessageWithNoOptionsDoesNotCount() throws {
+        var (e, id) = try cafe()
+        e.update { s, _, _ in
+            s.inbox.removeAll()
+            s.addMessage(kind: "ask", from: "Cafe", title: "t", body: "b", companyID: id, status: "open", options: [])
+        }
+        XCTAssertEqual(e.inboxBadgeCount, 0)
+    }
+}
+
+final class LeaderboardIdentityTests: XCTestCase {
+    func testEveryRowKeepsItsOwnPlayerIDWhateverTheOrder() {
+        let me = LeaderboardSubmission(playerID: "me", name: "Me", week: 3, netWorth: 500, tradingResult: 5)
+        let others = [
+            LeaderboardSubmission(playerID: "a", name: "Ann", week: 3, netWorth: 900, tradingResult: 1),
+            LeaderboardSubmission(playerID: "b", name: "Bob", week: 3, netWorth: 100, tradingResult: 50),
+            LeaderboardSubmission(playerID: "c", name: "Cy", week: 3, netWorth: 700, tradingResult: 9)
+        ]
+        let worth = Leaderboards.view(.netWorth, me: me, others: others)
+        XCTAssertEqual(worth.top.map { $0.id }, ["a", "c", "me", "b"])
+        let trading = Leaderboards.view(.tradingResult, me: me, others: others.reversed())
+        XCTAssertEqual(trading.top.map { $0.id }, ["b", "c", "me", "a"])
+        for entry in worth.top + trading.top {
+            let source = (others + [me]).first { $0.playerID == entry.id }
+            XCTAssertEqual(source?.name, entry.name)
+        }
+        XCTAssertEqual(worth.top.filter { $0.isYou }.map { $0.id }, ["me"])
+    }
+}

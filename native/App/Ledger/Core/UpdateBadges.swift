@@ -74,7 +74,7 @@ enum UpdateFeed {
         switch app {
         case .inbox:
             let mail: Int = e.state.inbox.filter { (m: Message) -> Bool in
-                (m.status == "open" && m.isOwnerAddressed) || (!m.isRead && m.severity >= 2 && ownerRelevant(m))
+                DecisionPopups.countsForBadge(m) || (!m.isRead && m.severity >= 2 && ownerRelevant(m))
             }.count
             guard PhoneTab.news.visibility(e) == .open else { return mail }
             let unseen: Bool = marks.texts["weather"] != nil && marks.texts["weather"] != weatherSignature(e)
