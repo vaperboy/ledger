@@ -47,6 +47,7 @@ final class StoreSession {
     @ObservationIgnored var adminHandler: ((Bool) -> Void)?
     @ObservationIgnored var lootHandler: ((String) -> Void)?
     @ObservationIgnored var grantHandler: ((ServerGiftReward) -> Void)?
+    @ObservationIgnored var grantNoteHandler: ((String) -> Void)?
     @ObservationIgnored private let store: any StoreService
     @ObservationIgnored private let market: any AuctionService
     @ObservationIgnored private let remote: ServerStore?
@@ -127,6 +128,7 @@ final class StoreSession {
         for n in notices {
             let boxes: [String: Int] = n.box.map { (b: String) -> [String: Int] in [b: n.boxes] } ?? [:]
             grantHandler?(ServerGiftReward(gold: n.gold, items: n.item.map { (i: String) -> [String] in [i] } ?? [], boxes: boxes))
+            if let note = n.note, !note.isEmpty { grantNoteHandler?(note) }
         }
     }
 

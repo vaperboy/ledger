@@ -281,6 +281,12 @@ actor SupabaseOnlineService: OnlineService {
         try await raw(path: "/functions/v1/" + name, method: "POST", body: try JSONSerialization.data(withJSONObject: params))
     }
 
+    func storageData(_ method: String, path: String, body: Data? = nil, contentType: String? = nil) async throws -> Data {
+        var extra: [String: String] = ["X-Ledger-Class": method == "GET" ? "read" : "write", "Accept": "*/*"]
+        if let contentType { extra["Content-Type"] = contentType }
+        return try await raw(path: "/storage/v1/object" + path, method: method, body: body, extra: extra)
+    }
+
     func signedInUserID() async -> String? { try? await liveSession().userID }
 
     func tableData(_ table: String, query: [URLQueryItem]) async throws -> Data {

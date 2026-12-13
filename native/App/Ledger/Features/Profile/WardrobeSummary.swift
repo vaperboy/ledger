@@ -61,6 +61,7 @@ private enum WardrobeHow {
         case .box: return Entry(how: "Cosmetic boxes", source: .boxes)
         case .collection: return Entry(how: "Complete a collection", source: .other)
         case .plan: return Entry(how: "Ledger plans", source: .other)
+        case .gift: return Entry(how: "Given by the Ledger team", source: .other)
         case .free: return Entry(how: "Free", source: .other)
         case .level: return Entry(how: "Reach level " + g.value, source: .other)
         case .rank: return Entry(how: "Reach the rank " + (Int(g.value).flatMap { (i: Int) -> String? in i < PlayerRanks.all.count ? PlayerRanks.all[i].title : nil } ?? g.value), source: .other)

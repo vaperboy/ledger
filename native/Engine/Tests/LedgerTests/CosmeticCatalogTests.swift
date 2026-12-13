@@ -26,6 +26,19 @@ final class CosmeticCatalogTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(count(.richListFlair, today: today), 20)
     }
 
+    func testTheTesterBadgeIsOnlyEverGivenByTheTeam() {
+        let badge: GoldCosmetic? = GoldCosmetics.cosmetic("gold.flair.tester")
+        XCTAssertEqual(badge?.source, .gift)
+        XCTAssertEqual(badge?.item.kind, .richListFlair)
+        XCTAssertEqual(badge?.item.title, "Tester badge")
+        XCTAssertEqual(badge?.item.accountBound, true)
+        XCTAssertNil(badge?.price)
+        XCTAssertFalse(GoldCosmetics.storeItems.contains { $0.id == "gold.flair.tester" })
+        for rarity in BoxRarity.allCases { XCTAssertFalse(GoldCosmetics.boxPool(rarity, owned: []).contains { $0.id == "gold.flair.tester" }, "\(rarity)") }
+        XCTAssertEqual(CosmeticCatalog.entries(today: start2).first { $0.id == "gold.flair.tester" }?.drop, "Given by the Ledger team")
+        XCTAssertFalse(CosmeticCatalog.earned(level: 99, bestRank: 99, goalRewards: []).contains("gold.flair.tester"))
+    }
+
     func testEveryEntryHasANameRarityArtSlotAndDescription() {
         let all: [CatalogEntry] = CosmeticCatalog.entries(today: start2)
         var seen: Set<String> = []
