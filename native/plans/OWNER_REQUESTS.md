@@ -74,6 +74,13 @@ Rule (owner, 13 Dec 16:50): update this file on EVERY merge, decision and bug re
 - Suppliers show seller portraits from the existing character art.
 - Economy circle (c284e8230, suppliers merged in): double count fixed, fleets use factory vehicles, factory restock headroom 1.7. Open: cardealer, kiosk, grocery losses without a supplier; factory week without a sale (also at baseline).
 
+## Decided 13 Dec 22:50 (public TestFlight on Reddit)
+- Public link only AFTER the server update (password fix, security deploy, world reset).
+- Feedback: in-app Feedback button (text + screenshot + device/build, saved on our server, read in Admin, also posted to Discord by webhook), TestFlight screenshot feedback, Discord server, Reddit comments.
+- Admin action "Reward game tester": one bundle = Tester badge + 500 gold + automatic thank-you message.
+- At release testers KEEP everything (no reset for them).
+- Marketing: poster 4:5 + square 1:1 ("Free beta, earn the Tester badge + gold for good feedback"); posts for r/TestFlight, r/iOSBeta, r/tycoon, r/incremental_games, r/iosgaming, r/AppHookup; Discord server with channels, Tester role, rules, plus a bot (webhook) for in-app bug reports. Owner creates the server; I give every step and text.
+
 ## Decided 13 Dec 22:45
 - Art sample approved (style OK). Assets no bigger than needed for their on-screen size; small things (icons, flairs, outfits, goods) made as sprite sheets, many per image, then cut.
 - "Hold to..." buttons: plain buttons everywhere (tap + one confirm card), no holds at all. (popups helper)
