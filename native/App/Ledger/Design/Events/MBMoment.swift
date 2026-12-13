@@ -189,7 +189,7 @@ struct MBMomentCard: View {
                     .frame(width: width - 40).offset(y: 190)
             }
             rewardRow.offset(y: 208)
-            well.offset(y: content.wellOffset)
+            if content.hasWell { well.offset(y: content.wellOffset) }
         }
         .frame(width: width, height: content.cardHeight, alignment: .top)
     }

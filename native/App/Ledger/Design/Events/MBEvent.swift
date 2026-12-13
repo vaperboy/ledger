@@ -124,7 +124,10 @@ struct MBMomentContent: Equatable, Sendable {
         return false
     }
 
+    var hasWell: Bool { !wellLeft.isEmpty || !wellRight.isEmpty || term != nil }
+
     var cardHeight: CGFloat {
+        if !hasWell && !hasReward { return (perLine != nil ? 222 : 206) + 16 }
         if !isCompact { return 346 }
         return wellOffset + 58 + 16
     }
