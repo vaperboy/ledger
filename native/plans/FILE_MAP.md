@@ -9,13 +9,8 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 - Features mapped: 53 (tabs 5, phone apps 13, systems 34, screens 1).
 - Features with no files: 0.
-<<<<<<< HEAD
-- Files read: app 639, engine 813, tours 73, migrations 114, server functions 8, SQL tests 50.
-- Shared infrastructure files (design system, core, test kits; not a feature): 267.
-=======
 - Files read: app 637, engine 811, tours 73, migrations 114, server functions 8, SQL tests 50.
 - Shared infrastructure files (design system, core, test kits; not a feature): 269.
->>>>>>> origin/engine/player-company
 - Orphans (match no feature and no shared group): 0.
 
 | Feature | Kind | App | Engine | Server | Tours |
@@ -39,7 +34,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Settings | phone app | 8 | 0 | 2 | 0 |
 | Admin | phone app | 13 | 0 | 4 | 0 |
 | Found a business, trades (72) | system | 14 | 245 | 4 | 6 |
-| Run a business (sales, prices, products, customers, marketing) | system | 73 | 225 | 0 | 10 |
+| Run a business (sales, prices, products, customers, marketing) | system | 73 | 225 | 0 | 11 |
 | Hiring, staff, wages | system | 3 | 11 | 0 | 3 |
 | Managers | system | 2 | 18 | 0 | 0 |
 | Contracts and tenders (discussions) | system | 2 | 4 | 0 | 2 |
@@ -96,11 +91,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `A:Features/Stats/`: GroupReviewPopup, StatsInsights, StatsPanel, StatsSummary
 - Server migrations: 0116_feature_levels
 - Server SQL tests: feature_levels
-<<<<<<< HEAD
-- Tours: FeatureToursFlows, LoopTourKit, ScreenShotsTests, FeatureToursNavHome, FeatureToursTests, FilmTests, FeatureToursCompany, FeatureToursKit, FilmTests+10, ScreenShotsApps (+15 more)
-=======
-- Tours: FeatureToursFlows, LoopTourKit, ScreenShotsTests, FeatureToursTests, FilmTests, FeatureToursCompany, FeatureToursKit, FeatureToursWorld, FilmTests+10, PopupShotsTests (+16 more)
->>>>>>> origin/engine/player-company
+- Tours: FeatureToursFlows, LoopTourKit, FeatureToursNavHome, ScreenShotsTests, FeatureToursTests, FilmTests, FeatureToursCompany, FeatureToursKit, FeatureToursWorld, FilmTests+10 (+16 more)
 
 ### Phone (tab)
 - Screens and app logic:
@@ -247,7 +238,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `E:Simulation/Resources/Content/progression/`: level_rewards.json
   - `E:Simulation/Resources/Content/store/`: rules.json
   - `E:Simulation/Resources/Content/themes/`: item_themes.json
-- Tours: FeatureToursCompany, FeatureToursTests, FeatureToursUx, ScreenShotsTests, FeatureToursWorld, FilmTests7CC, FilmTests7CF, PopupShotsTests, TutorialTour, CompanyBatchTourTests
+- Tours: FeatureToursCompany, FeatureToursTests, FeatureToursUx, ScreenShotsTests, FeatureToursNavHome, FeatureToursWorld, FilmTests7CC, FilmTests7CF, PopupShotsTests, TutorialTour (+1 more)
 
 ### Hiring, staff, wages (system)
 - Screens and app logic:
@@ -514,7 +505,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `A:Design/Gallery/`: MBGallery, MBSample
   - `A:Design/Icons/`: MBGlyph, MBIcon
   - `A:Design/Motion/`: MBAmbient, MBAnimations, MBCardIn, MBCountUp, MBDayTurn, MBLetterSet, MBLivePulse, MBManagerMotion, MBMotion, MBRewardFlight, MBRollingFigure, MBSkySweep
-  - `A:Design/Navigation/`: NavigationHomes, NavigationRoutes, SwipeBack
+  - `A:Design/Navigation/`: MBInputGate, NavigationHomes, NavigationRoutes, SwipeBack
   - `A:Design/Sound/`: MBSound, MBSoundCue
   - `A:Design/Surfaces/`: MBBackgroundDim, MBBankSurface, MBButtonGlass, MBCardSurface, MBDockBackdrop, MBFeatureCard, MBGlass, MBGlassCard, MBGlassPanel, MBGlassTintTable, MBGoldDust, MBGround, MBHairline, MBLift, MBLiquidGlass, MBPaper, MBPictureBand, MBPopupCard, MBRays
   - `A:Design/Tokens/`: MBAccent, MBArea, MBColor, MBDayPhase, MBGloss, MBMetrics, MBPalettes, MBRarity

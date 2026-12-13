@@ -132,5 +132,48 @@ extension FeatureToursTests {
             }
             return .pass("\(seen.count) labels seen")
         }
+
+        step("a closed screen takes no taps: Back then an immediate tap at its old row opens nothing") {
+            guard openPhoneApp("Bank"), let row = find(wait: 4, { $0.id == "bank-tab-Loans" }) else { return .skip("no Bank") }
+            let spot: CGPoint = CGPoint(x: row.frame.midX, y: row.frame.midY)
+            guard tapBack() else { return .fail("no Back button") }
+            screenPoint(spot.x, spot.y).tap()
+            screenPoint(spot.x, spot.y + 90).tap()
+            Thread.sleep(forTimeInterval: 0.1)
+            attachSettledScreen("tap right after Back")
+            pause(1.5)
+            return gridUp(2) && !has("back-button") ? .pass() : .fail("a tap right after Back opened something: " + signature().text)
+        }
+        step("selling an item from its detail never shows a blank page") {
+            guard openCompany("Caf"), tapID("company-tab-manage"), let eq = find(wait: 3, { $0.label.localizedCaseInsensitiveContains("equipment") && ($0.type == .button || $0.type == .cell) }) else { return .skip("no Equipment tile") }
+            touch(eq)
+            pause(1)
+            guard let item = find(wait: 3, { $0.type == .button && $0.id.hasPrefix("equipment-item") }) ?? find({ $0.type == .button && $0.label.localizedCaseInsensitiveContains("good") }) else { return .skip("no machine to open") }
+            touch(item)
+            guard tapID("equipment-to-marketplace", wait: 4, search: true) else { return .skip("no sell action") }
+            guard let go = find(wait: 4, { $0.id == "confirm-go" }) else { return .skip("no confirm") }
+            app.buttons["confirm-go"].press(forDuration: 2)
+            _ = go
+            var blank: Int = 0
+            for n in 0..<14 {
+                Thread.sleep(forTimeInterval: 0.25)
+                let texts: Int = hits().filter { $0.type == .staticText && !$0.label.isEmpty }.count
+                if has("back-button") && texts <= 1 { blank += 1 }
+                if n == 3 || n == 10 { attachSettledScreen("after selling \(n)") }
+            }
+            return blank == 0 ? .pass() : .fail("a blank page with only a back button was shown for \(blank) samples")
+        }
+        step("manager sheet: Hire opens inside the sheet and shows one back control") {
+            guard openCompany("Caf"), tapID("manager-row", wait: 4, search: true) || tapID("company-tab-manage") && tapID("manager-row", wait: 4, search: true) else { return .skip("no manager row") }
+            _ = tapID("manager-search", wait: 3)
+            pause(1)
+            guard tapID("hire-talk-terms", wait: 3) else { return .skip("no candidate to hire") }
+            pause(1.2)
+            attachSettledScreen("manager sheet hire talk")
+            let sheetUp: Bool = has("popup-card", wait: 2)
+            let backs: Int = hits().filter { $0.id == "back-button" || $0.label == "Back to the manager" || $0.label.hasPrefix("\u{2039}") }.count
+            if !sheetUp { return .fail("the sheet closed") }
+            return backs <= 1 ? .pass("\(backs) back control") : .fail("\(backs) back controls on screen")
+        }
     }
 }

@@ -23,6 +23,10 @@ private struct MBBackKey: EnvironmentKey {
     static let defaultValue: (() -> Void)? = nil
 }
 
+private struct MBHidesBackKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
 private struct MBPhoneHomeKey: EnvironmentKey {
     static let defaultValue: (() -> Void)? = nil
 }
@@ -36,6 +40,11 @@ extension EnvironmentValues {
     var mbTrail: [String] {
         get { self[MBTrailKey.self] }
         set { self[MBTrailKey.self] = newValue }
+    }
+
+    var mbHidesBack: Bool {
+        get { self[MBHidesBackKey.self] }
+        set { self[MBHidesBackKey.self] = newValue }
     }
 
     var mbBack: (() -> Void)? {
@@ -101,6 +110,7 @@ struct MBHeader: View {
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.mbBack) private var back
+    @Environment(\.mbHidesBack) private var hidesBack
     @Environment(\.mbPhoneHome) private var phoneHome
     @Environment(\.mbHeaderHelp) private var help
     @Environment(\.mbArea) private var area
@@ -135,7 +145,8 @@ struct MBHeader: View {
 
     @ViewBuilder private var row: some View {
         switch content {
-        case let .plain(title, subtitle, _, showsBack, titleVisible, trailing):
+        case let .plain(title, subtitle, _, asked, titleVisible, trailing):
+            let showsBack: Bool = asked && !hidesBack
             let caption: String = [subtitle].filter { (part: String) -> Bool in !part.isEmpty }.joined(separator: " \u{203A} ")
             let showsArea: Bool = showsBack && area != .home
             let titleBlock = VStack(alignment: .leading, spacing: 0) {

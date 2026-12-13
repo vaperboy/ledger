@@ -75,6 +75,7 @@ struct CompanyRouteDestination: View {
         .environment(\.mbPhoneHome, phoneHome)
         .mbArea(route.area)
         .mbTabLive()
+        .allowsHitTesting(store.isOnTop(route))
         .id(route)
     }
 }
