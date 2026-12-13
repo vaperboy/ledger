@@ -5,7 +5,6 @@ private struct MBCardModifier: ViewModifier {
     let lift: MBLift
     let tint: Color?
     @Environment(\.colorSchemeContrast) private var contrast
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
@@ -14,7 +13,7 @@ private struct MBCardModifier: ViewModifier {
             .clipShape(shape)
             .background {
                 ZStack {
-                    shape.fill(reduceTransparency ? MB.cardBottom : MB.cardFill)
+                    MBCardFill(shape: shape)
                     if let tint { shape.fill(tint.opacity(0.08)) }
                 }
                 .mbLift(lift)

@@ -292,10 +292,10 @@ struct LoanDetailSheet: View {
         let short: Bool = s.accountBalance < q.total
         return VStack(alignment: .leading, spacing: MB.Space.gutter) {
             VStack(spacing: 0) {
-                MBRow(title: "Balance") { MBMoney(amount: q.balance, currency: s.currency, role: .rowFigure, kind: .cost) }
-                MBRow(title: "Interest since the last month end") { MBMoney(amount: q.accrued, currency: s.currency, role: .rowFigure, kind: .cost) }
+                MBRow(title: "Balance") { MBMoney(amount: q.balance, currency: s.currency, role: .rowFigure, kind: .cost, countsUp: true) }
+                MBRow(title: "Interest since the last month end") { MBMoney(amount: q.accrued, currency: s.currency, role: .rowFigure, kind: .cost, countsUp: true) }
                 MBHairline()
-                MBRow(title: "Total") { MBMoney(amount: q.total, currency: s.currency, role: .bigFigure, kind: .cost) }
+                MBRow(title: "Total") { MBMoney(amount: q.total, currency: s.currency, role: .bigFigure, kind: .cost, countsUp: true) }
             }
             Text("There is no early repayment fee, the interest still to come is saved and the loan ends today.").mbText(.caption)
             tile("Balance", s.accountBalance, s, kind: .amount, feedback: false, tint: short ? MB.loss : nil, short: short)

@@ -219,7 +219,6 @@ struct TabContent: View {
         case .build: BuildTabView(tab: .build)
         case .custom: CustomTabView()
         case .group: GroupView()
-        case .projects: StartupsView()
         case .phone: PhoneHome()
         }
     }

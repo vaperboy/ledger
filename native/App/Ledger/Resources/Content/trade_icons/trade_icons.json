@@ -13,7 +13,6 @@
   "club": {"top": "B04646", "bottom": "551C1C", "ink": "FFD0D0", "motif": "stripes"}
  },
  "trades": [
-  {"id": "startup", "symbol": "lightbulb.fill", "badge": "arrow.up", "family": "svc"},
   {"id": "cons", "symbol": "briefcase.fill", "family": "svc"},
   {"id": "tutor", "symbol": "graduationcap.fill", "family": "svc"},
   {"id": "carclean", "symbol": "car.fill", "badge": "drop.fill", "family": "svc"},

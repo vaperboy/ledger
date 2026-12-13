@@ -1,3 +1,4 @@
+#if DEBUG
 import SwiftUI
 
 extension GalleryCatalog {
@@ -192,3 +193,4 @@ private struct GalleryBellHost: View {
         }
     }
 }
+#endif

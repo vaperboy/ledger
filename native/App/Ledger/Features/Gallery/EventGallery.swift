@@ -1,3 +1,4 @@
+#if DEBUG
 import SwiftUI
 import GameCore
 import Finance
@@ -93,3 +94,4 @@ private struct EventGalleryDecisionHost: View {
             }
     }
 }
+#endif

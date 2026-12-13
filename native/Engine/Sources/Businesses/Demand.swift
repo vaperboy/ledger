@@ -124,10 +124,6 @@ public enum DemandModel {
         if chase != 1 && r.customers != 0 { r.customers *= chase }
         let homeKind = bd.premisesKind == "home"
         if homeKind && w.state.premises(of: co).hasPlace && bd.businessShare >= 0.4 && r.customers != 0 { r.customers *= 1.06 }
-        if r.customers != 0, !w.state.rest[StateKey.foundedStartups].isNullOrEmpty {
-            let x = StartupProducts.effectNow(co, w.state, trade: bd)
-            if x.d != 0 { r.customers *= 1 + x.d; r.parts.append(("own product", 1 + x.d)) }
-        }
         if homeKind && !w.state.premises(of: co).hasPlace && r.customers != 0 {
             r.customers *= max(0.72, min(0.95, 0.72 + co.awareness * 0.005))
         }

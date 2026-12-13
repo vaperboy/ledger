@@ -4,51 +4,6 @@ import Countries
 import Businesses
 import Simulation
 
-struct BoardLinkRow: View {
-    var engine: GameEngine
-    var key: String
-
-    var body: some View {
-        let waiting: Int = engine.boardOpenDecisions(key: key)
-        let jobs: Int = engine.boardFollowUps(key: key).filter { $0.status.isEmpty }.count
-        let sub: String = "Company board" + (waiting > 0 ? " \u{00B7} \(waiting) to decide" : "") + (jobs > 0 ? " \u{00B7} \(jobs) follow-up \(jobs == 1 ? "job" : "jobs")" : "")
-        MBRow(title: engine.boardName(key: key), subtitle: sub, chevron: true, leading: {
-            MBIconView(.boardTable, size: MB.Icon.m, color: MB.brass)
-                .frame(width: 36, height: 36)
-                .mbWell(radius: 18)
-        }, trailing: {
-            if waiting > 0 { MBBadge(count: waiting) }
-        })
-    }
-}
-
-struct BoardView: View {
-    @Environment(GameStore.self) var store
-    var key: String
-
-    var body: some View {
-        if let engine = store.engine {
-            let companies: [Company] = ManagerModel.boardCompanies(engine.state, key: key)
-            if companies.isEmpty {
-                MBEmptyState(drawing: .emptyBoardroom, title: "This board no longer meets.")
-                    .accessibilityIdentifier("empty-boardroom")
-                    .mbScreen(title: "Board", showsBack: true)
-            } else {
-                MBScroll {
-                    BoardroomContent(engine: engine, key: key, keys: [key], companies: Array(companies.prefix(1)))
-                }
-                .mbScreen(title: "Board of " + engine.boardName(key: key),
-                          subtitle: "Board of the company",
-                          showsBack: true)
-            }
-        } else {
-            MBEmptyState(drawing: .emptyBoardroom, title: "This board no longer meets.")
-                .accessibilityIdentifier("empty-boardroom")
-                .mbScreen(title: "Board", showsBack: true)
-        }
-    }
-}
-
 struct BoardAgendaSummary: ScreenSummary {
     struct KeyedJob: Equatable, Identifiable, Sendable {
         var key: String

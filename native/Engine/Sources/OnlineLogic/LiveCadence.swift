@@ -1,7 +1,7 @@
 import Foundation
 
 public enum LiveTopic: Hashable, Sendable {
-    case auctions, market, exchange, exchangeBook(String), startups, news, world, user(String)
+    case auctions, market, exchange, exchangeBook(String), news, world, user(String)
 
     public var wire: String {
         switch self {
@@ -9,7 +9,6 @@ public enum LiveTopic: Hashable, Sendable {
         case .market: return "market"
         case .exchange: return "exchange"
         case .exchangeBook(let id): return "exchange:\(id)"
-        case .startups: return "startups"
         case .news: return "news"
         case .world: return "world"
         case .user(let id): return "u:\(id)"

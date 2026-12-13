@@ -3,25 +3,6 @@ import GameCore
 import Countries
 import Simulation
 
-struct BankChooserSummary: ScreenSummary {
-    var balance: Double
-    var currency: Currency
-    var subtitle: String
-
-    static func == (a: BankChooserSummary, b: BankChooserSummary) -> Bool {
-        a.balance == b.balance && a.subtitle == b.subtitle
-            && a.currency.country.currencyCode == b.currency.country.currencyCode && a.currency.rate == b.currency.rate
-    }
-
-    static func make(_ e: GameEngine) -> BankChooserSummary {
-        let detail = e.bankAccount(.personal)
-        let loans: Int = e.state.loans.filter { (l: Loan) -> Bool in l.balance > 0 }.count
-        var parts: [String] = [e.state.player.name]
-        if loans > 0 { parts.append(loans == 1 ? "1 loan" : "\(loans) loans") }
-        return BankChooserSummary(balance: detail?.balance ?? e.state.accountBalance, currency: e.homeCurrency, subtitle: parts.joined(separator: " \u{00B7} "))
-    }
-}
-
 struct BankHomeSummary: ScreenSummary {
     var isOpen: Bool
     var currency: Currency

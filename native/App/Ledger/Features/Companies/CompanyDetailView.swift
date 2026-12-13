@@ -117,7 +117,7 @@ struct CompanyDetailView: View {
         }) {
             HStack(spacing: MB.Space.s) {
                 if e.state.companies.count > 1 { switcherButton(e) }
-                CompanyCustomiseButton(companyID: companyID)
+                WardrobeBusinessLink(companyID: companyID)
                 settingsButton
             }
         }

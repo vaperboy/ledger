@@ -200,6 +200,7 @@ extension GameState {
         m.tone = tone
         m.status = status
         m.week = week
+        m.arrivedDay = day
         m.isRead = false
         m.route = r
         if !options.isEmpty { m.set("opts", .array(options)) }

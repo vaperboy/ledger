@@ -18,7 +18,6 @@ final class TestHooks {
     let trackingPromptSkipped: Bool
     var showGameOver: Bool
     var gallerySection: String?
-    var startupsPart: String?
     let urlsAllowed: Bool
     let firstLaunch: Bool
     let requireApple: Bool
@@ -31,7 +30,15 @@ final class TestHooks {
         #if DEBUG
         return true
         #else
-        return Bundle.main.appStoreReceiptURL?.lastPathComponent == "sandboxReceipt"
+        return false
+        #endif
+    }
+
+    static func fireGalleryEvent(_ name: String, store: GameStore) -> Bool {
+        #if DEBUG
+        return EventGallery.fire(name, store: store)
+        #else
+        return false
         #endif
     }
 
@@ -60,7 +67,6 @@ final class TestHooks {
         trackingPromptSkipped = a.contains("-showcase") || a.contains("-ui-no-tracking") || NSClassFromString("XCTestCase") != nil
         showGameOver = a.contains("-showcase-gameover")
         gallerySection = nil
-        startupsPart = nil
         urlsAllowed = a.contains("-showcase")
         firstLaunch = a.contains("-showcase") && a.contains("-ui-first-launch")
         requireApple = a.contains("-showcase") && a.contains("-ui-require-apple")

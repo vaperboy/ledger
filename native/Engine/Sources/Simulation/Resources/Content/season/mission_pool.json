@@ -2,51 +2,6 @@
 "about": "Daily and weekly goals. tier: easy or hard; a day draws two easy and one hard goal, a week the same. metric: a reading in PlayMissions (rev, profit, hire, mkt, mgr, cos, loans, recv, cmp, nw). scope: all, trade:ID or family:ID. target: a count, or a percent for nw. days: game days of normal takings or profit for money metrics, kept small so a goal asks for good trading, not for many days played. XP and gold come from the period and tier in code, never game cash. needs: what the player must run, have unlocked or have open.",
 "daily": [
 {
-"id": "d.e.rev.trade-startup.0",
-"tier": "easy",
-"metric": "rev",
-"scope": "trade:startup",
-"target": 0,
-"days": 5,
-"title": "Bill {amt} of work at your startup",
-"needs": {
-"trade": [
-"startup"
-]
-}
-},
-{
-"id": "d.h.rev.trade-startup.big",
-"tier": "hard",
-"metric": "rev",
-"scope": "trade:startup",
-"target": 0,
-"days": 14,
-"title": "Earn {amt} from clients at your startup",
-"needs": {
-"trade": [
-"startup"
-]
-}
-},
-{
-"id": "d.h.profit.trade-startup.3",
-"tier": "hard",
-"metric": "profit",
-"scope": "trade:startup",
-"target": 0,
-"days": 14,
-"title": "Turn a real profit at your startup: {amt} more than you started with",
-"needs": {
-"trade": [
-"startup"
-],
-"state": [
-"profit"
-]
-}
-},
-{
 "id": "d.e.rev.trade-cons.4",
 "tier": "easy",
 "metric": "rev",
@@ -3826,37 +3781,6 @@
 }
 ],
 "weekly": [
-{
-"id": "w.e.rev.trade-startup.0",
-"tier": "easy",
-"metric": "rev",
-"scope": "trade:startup",
-"target": 0,
-"days": 14,
-"title": "Bill {amt} of work at your startup this week",
-"needs": {
-"trade": [
-"startup"
-]
-}
-},
-{
-"id": "w.h.profit.trade-startup.1",
-"tier": "hard",
-"metric": "profit",
-"scope": "trade:startup",
-"target": 0,
-"days": 35,
-"title": "Keep your startup in the black and earn {amt} in profit this week",
-"needs": {
-"trade": [
-"startup"
-],
-"state": [
-"profit"
-]
-}
-},
 {
 "id": "w.e.rev.trade-cons.2",
 "tier": "easy",

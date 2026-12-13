@@ -96,8 +96,6 @@ public enum Headquarters {
     }
     static func desksUsedOutsideStaff(_ s: GameState) -> Int { desksUsed(s) - staff(s).count }
 
-    public static func setPerformanceAuto(_ s: inout GameState, _ on: Bool) { var o = office(s); o["perfAuto"] = .bool(on); s.rest[StateKey.headOffice] = o }
-
     public static func unlocked(_ s: GameState, _ role: String, _ data: GameData) -> Bool {
         let live = s.liveCompanies
         let n = live.count, mgrs = live.filter { $0.managerID != nil }.count, staffN = live.reduce(0) { $0 + s.staff(of: $1).count }

@@ -35,8 +35,6 @@ public extension GameEngine {
     }
     func ownedEquipment(companyID: Int) -> [EquipmentMarket.Owned] { EquipmentMarket.owned(state, companyID: companyID, data: data) }
     func fleetRunningCosts(companyID: Int) -> VehicleRunning.FleetCosts { VehicleRunning.fleetCosts(state, companyID: companyID, data: data) }
-    func equipmentHealth(companyID: Int) -> Double? { state.company(companyID).flatMap { EquipmentMarket.health(state, $0) } }
-
     func equipmentPrice(companyID: Int, equipmentID: String) -> Double {
         guard let co = state.company(companyID), let e = data.catalog[co.type]?.allEquipment.first(where: { $0.id == equipmentID }) else { return 0 }
         return CompanySetup.equipmentPrice(e, company: co, World(state: state, data: data))

@@ -7,8 +7,6 @@ import Events
 
 public enum StartBudget: String, CaseIterable, Sendable { case small, medium, large }
 
-public enum StartTime: String, CaseIterable, Sendable { case handsOff, handsOn }
-
 public struct StartCostTiers: Equatable, Sendable {
     public var lowTop: Double
     public var midTop: Double
