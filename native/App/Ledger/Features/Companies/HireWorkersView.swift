@@ -149,6 +149,7 @@ struct HireWorkersView: View {
             if !shown.isEmpty { applicants(shown, cur) }
             roleBlock(s)
             methodBlock()
+            Color.clear.frame(height: MB.Space.stageFoot)
         }
         .safeAreaInset(edge: .bottom, spacing: 0) { actionBar(s, cur, pick) }
         .mbScreen(title: "Hire", subtitle: s.companyName)
