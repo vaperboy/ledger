@@ -9,7 +9,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 - Features mapped: 53 (tabs 5, phone apps 13, systems 34, screens 1).
 - Features with no files: 0.
-- Files read: app 640, engine 813, tours 72, migrations 114, server functions 8, SQL tests 50.
+- Files read: app 641, engine 813, tours 72, migrations 114, server functions 8, SQL tests 50.
 - Shared infrastructure files (design system, core, test kits; not a feature): 268.
 - Orphans (match no feature and no shared group): 0.
 
@@ -19,7 +19,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Group | tab | 12 | 0 | 0 | 0 |
 | Home | tab | 45 | 0 | 1 | 24 |
 | Phone | tab | 6 | 0 | 0 | 0 |
-| Store | tab | 40 | 0 | 4 | 5 |
+| Store | tab | 41 | 0 | 4 | 5 |
 | Bank | phone app | 2 | 0 | 1 | 3 |
 | Insurance (atlas) | phone app | 3 | 2 | 0 | 2 |
 | Invest (market) | phone app | 16 | 0 | 1 | 2 |
@@ -104,7 +104,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `A:Core/Online/`: StoreLocal, StoreService, StoreSession, StoreVault, SupabaseStore
   - `A:Core/Purchases/`: PurchaseManager
   - `A:Features/Paywall/`: AdOffers, PaywallView, ProMark
-  - `A:Features/Store/`: AdGoldBubble, AuctionsApp, BoxCinema, BoxFan, BoxHaul, BoxInfo, BoxOpenFilm, BoxPrize, BoxStage, BoxView, LootReveal, PieceGrid, ProPlans, PurchaseUI, ShortOfGold, SkinShelf, StoreApp, StoreCelebration, StoreEvents, StoreFeatured, StoreFront, StoreFx, StoreLook, StoreMotion, StoreParts, StorePurchase, StoreShelfView, StoreShowcase, StoreSummary
+  - `A:Features/Store/`: AdGoldBubble, AuctionsApp, BoxCinema, BoxFan, BoxFilmProfile, BoxHaul, BoxInfo, BoxOpenFilm, BoxPrize, BoxStage, BoxView, LootReveal, PieceGrid, ProPlans, PurchaseUI, ShortOfGold, SkinShelf, StoreApp, StoreCelebration, StoreEvents, StoreFeatured, StoreFront, StoreFx, StoreLook, StoreMotion, StoreParts, StorePurchase, StoreShelfView, StoreShowcase, StoreSummary
 - Server migrations: 0155_store_catalog
 - Server functions: _shared/apple_jws.ts, store-notify/index.ts, store-purchase/index.ts
 - Tours: FeatureToursStore, FeatureToursWorld, FeatureToursTests, ScreenShotsApps, FilmTests
