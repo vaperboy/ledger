@@ -1,0 +1,1 @@
+SKIPPED I03-world-donate: the World app did not open

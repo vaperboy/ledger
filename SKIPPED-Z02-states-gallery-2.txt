@@ -1,0 +1,1 @@
+SKIPPED Z02-states-gallery-2: tapping it did not open a page

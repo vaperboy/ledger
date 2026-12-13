@@ -1,0 +1,1 @@
+SKIPPED G11-store-buy-confirm: its popup did not open

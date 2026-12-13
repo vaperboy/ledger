@@ -1,0 +1,1 @@
+SKIPPED A06-setup-0-face-outfit: no avatar-part-outfit segment

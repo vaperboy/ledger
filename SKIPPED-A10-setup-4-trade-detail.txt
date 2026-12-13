@@ -1,0 +1,1 @@
+SKIPPED A10-setup-4-trade-detail: no trade row

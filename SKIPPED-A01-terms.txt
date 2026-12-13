@@ -1,0 +1,1 @@
+SKIPPED A01-terms: no terms screen: the terms were already accepted on this simulator

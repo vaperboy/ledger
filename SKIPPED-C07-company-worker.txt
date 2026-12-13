@@ -1,0 +1,1 @@
+SKIPPED C07-company-worker: no worker row in the roster

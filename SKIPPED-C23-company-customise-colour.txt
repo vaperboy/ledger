@@ -1,0 +1,1 @@
+SKIPPED C23-company-customise-colour: the company customise page did not open

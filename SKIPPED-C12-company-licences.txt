@@ -1,0 +1,1 @@
+SKIPPED C12-company-licences: no manage-licences row for this trade

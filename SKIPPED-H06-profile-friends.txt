@@ -1,0 +1,1 @@
+SKIPPED H06-profile-friends: no profile-add-friend link
