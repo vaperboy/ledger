@@ -131,7 +131,7 @@ struct MBMomentContent: Equatable, Sendable {
 
     var wellOffset: CGFloat {
         if !isCompact { return 272 }
-        if hasReward { return 262 }
+        if hasReward { return 274 }
         return perLine != nil ? 222 : 206
     }
 
