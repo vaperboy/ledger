@@ -5,143 +5,112 @@ struct AdminBotsSection: View {
     let model: AdminModel
     @Binding var pending: PendingAction?
 
-    @Environment(\.mbAccent) private var accent
-    @State private var count: Double = 0
+    var body: some View {
+        if let computers = model.computers {
+            VStack(alignment: .leading, spacing: MB.Space.xl) {
+                controls(computers)
+                players(computers)
+            }
+        }
+    }
+
+    private func controls(_ computers: AdminComputerPlayers) -> some View {
+        let allPaused: Bool = computers.paused == computers.count
+        return VStack(alignment: .leading, spacing: MB.Space.s) {
+            AdminHeading(title: "Computer players", note: "Two per country keep the player market stocked. Changes apply to every player and are logged.")
+            AdminCard {
+                HStack(spacing: MB.Space.s) {
+                    AdminRow(title: allPaused ? "All paused" : "\(computers.count - computers.paused) running", detail: "\(computers.count) computer players, \(computers.paused) paused")
+                    Button(allPaused ? "Resume all" : "Pause all") {
+                        MBHaptics.play(.tick)
+                        let pause: Bool = !allPaused
+                        pending = PendingAction.online(
+                            title: pause ? "Pause all computer players?" : "Resume all computer players?",
+                            effect: pause ? "no computer player restocks or lists again until you resume. Their listings and cash stay as they are. It is logged."
+                                : "every computer player restocks and lists again at its next weekly run. It is logged.",
+                            button: pause ? "Pause all" : "Resume all", tone: pause ? .warning : .success, icon: pause ? "pause.circle" : "play.circle") {
+                            Task { await model.setAllComputersPaused(pause, reason: pause ? "paused from the Admin app" : "resumed from the Admin app") }
+                        }
+                    }
+                    .buttonStyle(MBSecondaryButtonStyle(size: .small))
+                    .disabled(model.busy)
+                    .accessibilityIdentifier("admin-computers-pause-all")
+                }
+            }
+        }
+    }
+
+    private func players(_ computers: AdminComputerPlayers) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.s) {
+            AdminHeading(title: "Players", note: "By country. Cash is in each player's own currency.")
+            AdminCard {
+                VStack(spacing: 0) {
+                    ForEach(Array(computers.players.enumerated()), id: \.element.id) { (i: Int, p: AdminComputerPlayer) in
+                        if i > 0 { Rectangle().fill(MB.hair).frame(height: MB.Stroke.hair) }
+                        AdminComputerRow(model: model, player: p, pending: $pending)
+                    }
+                }
+            }
+        }
+    }
+}
+
+private struct AdminComputerRow: View {
+    let model: AdminModel
+    let player: AdminComputerPlayer
+    @Binding var pending: PendingAction?
+    @State private var listings: [AdminComputerListing]?
 
     var body: some View {
-        if let bots = model.bots {
-            VStack(alignment: .leading, spacing: MB.Space.xl) {
-                controls(bots)
-                companies(bots)
-            }
-            .onAppear { count = Double(bots.target) }
-            .onChange(of: bots.target) { _, new in count = Double(new) }
-        }
-    }
-
-    private func controls(_ bots: AdminBots) -> some View {
-        VStack(alignment: .leading, spacing: MB.Space.s) {
-            AdminHeading(title: "Bots", note: "Bot players and their companies keep markets and boards busy. Changes apply to every player.")
-            AdminCard {
-                VStack(alignment: .leading, spacing: MB.Space.m) {
-                    HStack(spacing: MB.Space.s) {
-                        AdminRow(title: bots.paused ? "Paused" : "Running", detail: "\(bots.active) active, \(bots.companies.count) companies")
-                        Button(bots.paused ? "Resume" : "Pause") {
-                            MBHaptics.play(.tick)
-                            let pause: Bool = !bots.paused
-                            pending = PendingAction.online(
-                                title: pause ? "Pause the bots?" : "Resume the bots?",
-                                effect: pause ? "bot companies stop trading, ordering and posting until you resume. Their cash stays as it is. It is logged."
-                                    : "bot companies start trading, ordering and posting again. It is logged.",
-                                button: pause ? "Pause" : "Resume", tone: pause ? .warning : .success, icon: pause ? "pause.circle" : "play.circle") {
-                                Task { await model.setBotsPaused(pause) }
-                            }
-                        }
-                        .buttonStyle(MBSecondaryButtonStyle(size: .small))
-                        .disabled(model.busy)
-                        .accessibilityIdentifier("admin-bots-pause")
-                    }
-                    Rectangle().fill(MB.hair).frame(height: MB.Stroke.hair)
-                    HStack(spacing: MB.Space.s) {
-                        VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                            Text("Bot count").mbText(.body, color: MB.ink)
-                            Text(bots.count == nil ? "Automatic, now \(bots.automatic)" : "Set by you, automatic would be \(bots.automatic)")
-                                .mbText(.caption, color: MB.inkSoft)
-                        }
-                        Spacer(minLength: MB.Space.s)
-                        MBStepper(value: $count, range: 0...40, label: "Bot count")
-                            .accessibilityIdentifier("admin-bots-count")
-                    }
-                    HStack(spacing: MB.Space.s) {
-                        Button("Automatic") {
-                            MBHaptics.play(.tick)
-                            Task { await model.setBotCount(nil) }
-                        }
-                        .buttonStyle(MBSecondaryButtonStyle(size: .small))
-                        .disabled(model.busy || bots.count == nil)
-                        .accessibilityIdentifier("admin-bots-automatic")
-                        Button("Set count") {
-                            MBHaptics.play(.tick)
-                            let n: Int = Int(count)
-                            pending = PendingAction.online(
-                                title: "Set \(n) bots?",
-                                effect: "the game keeps \(n) bot players instead of the automatic number. Extra bot companies close and missing ones open. It is logged.",
-                                button: "Set count", tone: .warning, icon: "person.2") {
-                                Task { await model.setBotCount(n) }
-                            }
-                        }
-                        .buttonStyle(MBPrimaryButtonStyle(size: .regular))
-                        .disabled(model.busy || Int(count) == bots.count)
-                        .accessibilityIdentifier("admin-bots-set")
-                    }
-                }
-            }
-        }
-    }
-
-    private func companies(_ bots: AdminBots) -> some View {
-        VStack(alignment: .leading, spacing: MB.Space.s) {
-            AdminHeading(title: "Bot companies", note: "Richest first. Cash is in each company's own currency.")
-            if bots.companies.isEmpty {
-                AdminCard { Text("No bot companies are open.").mbText(.body, color: MB.inkSoft) }
-            } else {
-                AdminCard {
-                    VStack(spacing: 0) {
-                        ForEach(Array(bots.companies.enumerated()), id: \.element.id) { (i: Int, c: AdminBotCompany) in
-                            if i > 0 { Rectangle().fill(MB.hair).frame(height: MB.Stroke.hair) }
-                            row(c)
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    private func row(_ c: AdminBotCompany) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.xs) {
             HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                    Text(c.name).mbText(.bodyStrong, color: MB.ink).fixedSize(horizontal: false, vertical: true)
-                    Text(c.trade + " \u{00B7} " + c.city + ", " + c.country).mbText(.caption, color: MB.inkSoft)
+                    Text(player.name).mbText(.bodyStrong, color: MB.ink).fixedSize(horizontal: false, vertical: true)
+                    Text(player.key + " \u{00B7} \(player.listings) listings \u{00B7} \(player.runs) runs").mbText(.caption, color: MB.inkSoft)
                 }
                 Spacer(minLength: MB.Space.s)
-                Text(amount(c.cash, c.currency)).mbText(.rowFigure).foregroundStyle(c.cash < 0 ? MB.loss : MB.ink)
+                Text(NumberStyle.home.number(player.cash)).mbText(.rowFigure).foregroundStyle(MB.ink)
             }
             HStack(spacing: MB.Space.s) {
-                MBStatusPill(text: c.healthTitle, state: state(c.health))
-                if c.status != "open" { MBStatusPill(text: "Closing", state: .tight) }
-                Text("\(c.staff) staff").mbText(.caption, color: MB.inkFaint)
+                MBStatusPill(text: player.paused ? "Paused" : "Running", state: player.paused ? .tight : .ok)
+                if let last = player.lastRun {
+                    Text("Last run " + Date(timeIntervalSince1970: last).formatted(.relative(presentation: .named))).mbText(.caption, color: MB.inkFaint)
+                }
+                Spacer(minLength: MB.Space.s)
+                Button(listings == nil ? "Listings" : "Hide") {
+                    MBHaptics.play(.tick)
+                    if listings == nil { Task { listings = await model.computerListings(player) } } else { listings = nil }
+                }
+                .buttonStyle(MBQuietButtonStyle(textOnly: true))
+                .accessibilityIdentifier("admin-computer-listings-" + player.key)
+                Button(player.paused ? "Resume" : "Pause") {
+                    MBHaptics.play(.tick)
+                    let pause: Bool = !player.paused
+                    pending = PendingAction.online(
+                        title: (pause ? "Pause " : "Resume ") + player.name + "?",
+                        effect: pause ? "it stops restocking and listing. What it already lists stays. It is logged." : "it restocks and lists again at its next weekly run. It is logged.",
+                        button: pause ? "Pause" : "Resume", tone: pause ? .warning : .success, icon: pause ? "pause.circle" : "play.circle") {
+                        Task { await model.setComputerPaused(player, pause, reason: pause ? "paused from the Admin app" : "resumed from the Admin app") }
+                    }
+                }
+                .buttonStyle(MBSecondaryButtonStyle(size: .small))
+                .disabled(model.busy)
+                .accessibilityIdentifier("admin-computer-pause-" + player.key)
             }
-            ForEach(Array(c.actions.prefix(3).enumerated()), id: \.offset) { (_: Int, a: AdminBotAction) in
-                HStack(alignment: .firstTextBaseline) {
-                    Text(text(a, c.currency)).mbText(.caption, color: MB.inkSoft)
-                    Spacer(minLength: MB.Space.s)
-                    Text(Date(timeIntervalSince1970: a.at).formatted(.relative(presentation: .named))).mbText(.caption, color: MB.inkFaint)
+            if let listings {
+                if listings.isEmpty {
+                    Text("No live listings.").mbText(.caption, color: MB.inkSoft)
+                }
+                ForEach(listings) { (l: AdminComputerListing) in
+                    HStack(alignment: .firstTextBaseline) {
+                        Text("\(l.quantity) \u{00D7} " + (l.good ?? l.kind)).mbText(.caption, color: MB.inkSoft)
+                        Spacer(minLength: MB.Space.s)
+                        Text(NumberStyle.home.number(l.unitPrice) + " " + l.currency).mbText(.caption, color: MB.ink)
+                    }
                 }
             }
         }
         .padding(.vertical, MB.Space.s)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityElement(children: .combine)
-    }
-
-    private func amount(_ v: Double, _ currency: String) -> String { NumberStyle.home.number(v) + " " + currency }
-
-    private func text(_ a: AdminBotAction, _ currency: String) -> String {
-        let figure: String = a.amount.map { (v: Double) -> String in " " + amount(v, currency) } ?? ""
-        switch a.kind {
-        case "sales": return "Sales" + figure
-        case "costs": return "Costs paid" + figure
-        case "contract": return "Signed a supply contract"
-        default: return "Capital moved" + figure
-        }
-    }
-
-    private func state(_ health: String) -> MBStatusPill.State {
-        switch OnlineCompanyHealth(rawValue: health) {
-        case .thriving, .growing: return .ok
-        case .struggling: return .bad
-        default: return .closed
-        }
     }
 }

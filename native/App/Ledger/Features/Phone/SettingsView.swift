@@ -13,6 +13,8 @@ struct SettingsView: View {
     @State private var askStep = ConfirmThreshold.step
     @State private var pending: PendingAction?
     @State private var showAdmin = false
+    @State private var showRedeem = false
+    @Environment(\.openURL) private var openURL
     @State private var showAcknowledgements = false
     @State private var acknowledgements = ""
 
@@ -36,6 +38,12 @@ struct SettingsView: View {
         }
         .mbConfirm($pending)
         .navigationDestination(isPresented: $showAdmin) { AdminAccessView() }
+        .mbSheet(isPresented: $showRedeem, title: "Redeem code", detent: .fit) {
+            RedeemCodeCard(onGift: { (reward: ServerGiftReward) in
+                showRedeem = false
+                StorePurchase.afterPopup { store.showRewards("Gift received", reward.unlockables) }
+            })
+        }
         .mbSheet(isPresented: $showAcknowledgements, title: "Acknowledgements", detent: .full) {
             ScrollView { Text(acknowledgements).mbText(.body, color: MB.ink).padding(MB.Space.l) }
         }
@@ -55,9 +63,11 @@ struct SettingsView: View {
         if hasGame { tutorialCard.mbStagger(6) }
         if hasGame && !embedded { savesCard.mbStagger(7) }
         proCard.mbStagger(8)
-        acknowledgementsCard.mbStagger(9)
-        gameCard.mbStagger(10)
-        DeleteAccountGroup().mbStagger(11)
+        redeemCard.mbStagger(9)
+        supportCard.mbStagger(10)
+        acknowledgementsCard.mbStagger(11)
+        gameCard.mbStagger(12)
+        DeleteAccountGroup().mbStagger(13)
     }
 
     private func head(_ icon: MBIcon, _ title: String, _ caption: String) -> some View {
@@ -233,6 +243,36 @@ struct SettingsView: View {
         ent.setDebug(all[next])
     }
     #endif
+
+    private var redeemCard: some View {
+        Button { showRedeem = true } label: {
+            HStack(spacing: MB.Space.m) {
+                head(.gift, "Redeem code", "A gift code adds in-game gold, boxes or items.")
+                MBIconView(.chevron, size: 14, color: MB.inkFaint)
+            }
+            .padding(MB.Space.l)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .mbCard(lift: .flat)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("settings-redeem")
+    }
+
+    private var supportCard: some View {
+        Button { openURL(LedgerLinks.support) } label: {
+            HStack(spacing: MB.Space.m) {
+                head(.info, "Support", "Questions, problems and account help.")
+                MBIconView(.chevron, size: 14, color: MB.inkFaint)
+            }
+            .padding(MB.Space.l)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .mbCard(lift: .flat)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("settings-support")
+    }
 
     private var acknowledgementsCard: some View {
         Button { showAcknowledgements = true } label: {

@@ -38,6 +38,7 @@ extension MarketError {
         case .inTransit: return "It has not arrived yet."
         case .noValue: return "It has no value to price against."
         case .unknownModel: return "That machine cannot be priced."
+        case .financing(let why): return why
         }
     }
 }

@@ -153,12 +153,12 @@ struct AirStayListingSummary: ScreenSummary {
     var title = ""
     var subtitle = ""
     var figures: [StayFigure] = []
-    var canBuy = false
+    var isSale = false
     var lines: [StayLine] = []
     var upfront: Double = 0
     var monthly: Double = 0
     var rentCaption = ""
-    var mortgageNote = ""
+    var saleCaption = ""
     var ownSpaceNote: String?
     var about = ""
     var payers: [BrandPayer] = []
@@ -168,19 +168,19 @@ struct AirStayListingSummary: ScreenSummary {
     var photo: ArtSource?
     var dateText = ""
 
-    static func make(_ e: GameEngine, offerID: String, buy: Bool, payerID: Int, focus: Int) -> AirStayListingSummary {
+    static func make(_ e: GameEngine, offerID: String, payerID: Int, focus: Int) -> AirStayListingSummary {
         guard let o = e.placeOffers().first(where: { (x: PlaceMarket.Offer) -> Bool in x.id == offerID }) else {
             return AirStayListingSummary(currency: e.homeCurrency, available: false)
         }
         let cur: Currency = e.state.company(o.originCompanyID).map { (co: Company) -> Currency in e.currency(for: co) } ?? e.homeCurrency
-        let t: CompanySetup.PremisesTerms? = e.premisesTerms(companyID: o.originCompanyID, listing: o.listing)
+        let buy: Bool = o.isSale
         let desks: Int? = e.officeCapacity(forListing: o.listing, companyID: o.originCompanyID)
         var figures: [StayFigure] = [StayFigure(id: "area", label: "Floor area", value: "\(Int(o.listing.squareMetres)) m\u{00B2}")]
         if let desks { figures.append(StayFigure(id: "desks", label: "Desks", value: "\(desks)")) }
         figures.append(StayFigure(id: "trade", label: "Passing trade", value: StayStreet(location: o.listing.location).word))
         let lines: [StayLine] = buy
-            ? [StayLine(id: "down", name: "Down payment", amount: t?.downPayment ?? 0), StayLine(id: "fit", name: "Fit-out", amount: t?.fitOut ?? 0)]
-            : [StayLine(id: "deposit", name: "Deposit, returned when you leave", amount: t?.deposit ?? 0), StayLine(id: "fit", name: "Fit-out, paid once", amount: t?.fitOut ?? 0)]
+            ? [StayLine(id: "price", name: "Purchase price", amount: o.price)]
+            : [StayLine(id: "rent", name: "First month's rent, paid when you sign", amount: o.price)]
         let cands: [PlaceMarket.Candidate] = e.placeCandidates(for: o)
         let ok: [PlaceMarket.Candidate] = cands.filter { (c: PlaceMarket.Candidate) -> Bool in buy ? c.canBuy : c.canRent }
         let preferred: PlaceMarket.Candidate? = ok.first { (c: PlaceMarket.Candidate) -> Bool in c.companyID == focus } ?? ok.first ?? cands.first
@@ -198,20 +198,20 @@ struct AirStayListingSummary: ScreenSummary {
         if let p = payers.first(where: { (x: BrandPayer) -> Bool in x.id == chosenID }), p.shortBy > 0 {
             blocked = "\(p.name) needs " + cur.short(p.shortBy) + " more"
         }
-        let rent: Double = t?.monthlyRent ?? 0
+        let rent: Double = buy ? 0 : o.price
         var own: String?
         if let f = e.freeSpaceInYourBuildings(cityID: o.cityID, squareMetres: o.listing.squareMetres).first {
             own = "\(f.name) has \(Int(f.freeSquareMetres)) m\u{00B2} free. A franchise unit can start there, and the rent stays in your group."
         }
         let note: String = e.data.catalog.tables.premises[o.placeKind]?.note ?? ""
         let about: String = note.isEmpty
-            ? "Central places cost more and draw more passing trade; quiet ones are cheap. Moving gives the old deposit back."
-            : note + " Moving gives the old deposit back."
+            ? "Offered by another player. Central places cost more and draw more passing trade; quiet ones are cheap."
+            : note + " Offered by another player."
         return AirStayListingSummary(currency: cur, available: true, id: o.id, title: o.title,
-                                     subtitle: "\(o.buildingType) in \(o.cityName) \u{00B7} \(o.listing.landlord)", figures: figures, canBuy: o.canBuy,
+                                     subtitle: "\(o.buildingType) in \(o.cityName) \u{00B7} \(o.listing.landlord)", figures: figures, isSale: buy,
                                      lines: lines, upfront: upfront, monthly: buy ? 0 : rent,
                                      rentCaption: "Then " + cur.short(rent) + " a month",
-                                     mortgageNote: "Then a 15-year mortgage on the rest", ownSpaceNote: own, about: about, payers: payers,
+                                     saleCaption: "One payment from your account", ownSpaceNote: own, about: about, payers: payers,
                                      payerID: chosenID, blockedReason: blocked,
                                      askBelow: ConfirmThreshold.limit(step: ConfirmThreshold.step, currency: cur),
                                      photo: StayPhotos.source(o),
@@ -319,7 +319,6 @@ struct AirStayApp: View {
     @State private var category: PlaceMarket.Category = .offices
     @State private var query = ""
     @State private var focusCompany = 0
-    @State private var buy = false
     @State private var payerID = 0
     @State private var moving: StayPick?
     @State private var acting: StayPick?
@@ -360,7 +359,6 @@ struct AirStayApp: View {
 
     private func open(_ id: String) {
         MBHaptics.play(.tick)
-        buy = false
         payerID = 0
         opened = id
         after(0.38) { MBHaptics.play(.open) }
@@ -515,10 +513,9 @@ struct AirStayApp: View {
     }
 
     private func listingSummary(_ id: String) -> AirStayListingSummary? {
-        let b: Bool = buy
         let p: Int = payerID
         let f: Int = focusCompany
-        return store.summary("stay.listing.\(id).\(b).\(p).\(f)") { AirStayListingSummary.make($0, offerID: id, buy: b, payerID: p, focus: f) }
+        return store.summary("stay.listing.\(id).\(p).\(f)") { AirStayListingSummary.make($0, offerID: id, payerID: p, focus: f) }
     }
 
     private func listingScreen(_ id: String) -> some View {
@@ -546,8 +543,8 @@ struct AirStayApp: View {
             Color.clear.frame(height: MB.Space.xl)
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            BrandPayBar(total: s.upfront, currencyCode: s.currency.country.currencyCode, caption: buy ? s.mortgageNote : s.rentCaption,
-                        holdTitle: buy ? "Hold to buy" : "Hold to rent", blockedReason: s.blockedReason, askBelow: s.askBelow,
+            BrandPayBar(total: s.upfront, currencyCode: s.currency.country.currencyCode, caption: s.isSale ? s.saleCaption : s.rentCaption,
+                        holdTitle: s.isSale ? "Hold to buy" : "Hold to rent", blockedReason: s.blockedReason, askBelow: s.askBelow,
                         identifier: "stay-rent", pay: { place(s) })
         }
         .onChange(of: s.payerID, initial: true) { _, new in
@@ -571,11 +568,6 @@ struct AirStayApp: View {
                 }
             }
             .mbStagger(2)
-            if s.canBuy {
-                MBSegmented(selection: $buy, items: [false, true], title: { (b: Bool) -> String in b ? "Buy" : "Rent" }, style: .tabs, label: "Rent or buy")
-                    .accessibilityIdentifier("stay-mode")
-                    .mbStagger(3)
-            }
             VStack(spacing: MB.Space.xs) {
                 ForEach(s.lines) { (l: StayLine) in
                     MBRow(title: l.name) { MBMoney(amount: l.amount, currency: s.currency, role: .rowFigure, kind: .cost) }
@@ -612,7 +604,7 @@ struct AirStayApp: View {
     private func place(_ s: AirStayListingSummary) -> BrandPayResult {
         let offerID: String = s.id
         let payer: Int = s.payerID
-        let isBuy: Bool = buy
+        let isBuy: Bool = s.isSale
         let outcome: PlaceMarket.RentOutcome? = store.act { (e: inout GameEngine) -> PlaceMarket.RentOutcome? in
             guard let o = e.placeOffers().first(where: { (x: PlaceMarket.Offer) -> Bool in x.id == offerID }) else { return nil }
             return e.takePlace(companyID: payer, offer: o, buy: isBuy, receiptCompanyID: payer)

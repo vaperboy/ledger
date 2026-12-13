@@ -53,6 +53,8 @@ targets:
           - CFBundleURLName: com.matasdovyda.ledger.invite
             CFBundleURLSchemes: [ledger]
         CADisableMinimumFrameDurationOnPhone: true
+        GCSupportsGameMode: true
+        LSApplicationCategoryType: public.app-category.simulation-games
         UIAppFonts:
           - PlusJakartaSans-Variable.ttf
         # AdMob IDs come from the LEDGER_ADMOB_* build settings below (empty in Release until real IDs are set).
@@ -122,7 +124,6 @@ targets:
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
         INFOPLIST_KEY_UIUserInterfaceStyle: Dark
         INFOPLIST_KEY_UISupportedInterfaceOrientations: "UIInterfaceOrientationPortrait"
-        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.games
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         CODE_SIGN_STYLE: Automatic
