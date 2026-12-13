@@ -516,3 +516,4 @@ Customization
 - Pitch self-backing is allowed; all backers' money is held (escrowed) until the pitch converts at 80 percent or is refunded.
 - Company value (13 Dec): a company younger than 6 months (26 weeks) is worth only what it owns (premises, machines, stock; companies hold no cash, the player has one account); from 6 months its profit track record also counts. This stops new shops inflating net worth, levels and rankings.
 - Company value multiple (13 Dec): from 26 weeks a company's profit record counts at 2.5 times its yearly profit (was 4). The server's net worth must use the same rule.
+- Failing (13 Dec): a player who only presses Next day and makes no decisions goes bankrupt within at most 8 game weeks. No instant loss: clear warnings first (account in the red, bills due, a last-chance notice). The old 27-week grace freeze is replaced by this. Careless play (overhiring, overpricing, no restocking, spending a big loan, ignoring tax) also fails fast.
