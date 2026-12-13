@@ -1,0 +1,234 @@
+import Foundation
+import GameCore
+import Businesses
+import PlayerMarket
+import Production
+
+struct SupplierNeed {
+    var good: GoodID
+    var weekly: Double
+    var target: Double
+}
+
+struct SupplierDelivery: Equatable {
+    var units: Int
+    var paid: Double
+    var listedUnitPrice: Double
+    var unitPrice: Double
+}
+
+enum SupplierShortfall: Error, Equatable {
+    case noOffer
+    case notServed
+    case refused(String)
+}
+
+extension GameState {
+    func supplierSellerName(_ owner: OwnerRef, catalog: MarketCatalog) -> String {
+        let name = marketSellerName(owner, catalog: catalog)
+        return name.isEmpty ? "Market trader" : name
+    }
+
+    func supplierNeeds(of co: Company, data: GameData) -> [SupplierNeed] {
+        guard let plan = GoodsFlow.plan(co), let bd = data.catalog[co.type] else { return [] }
+        let w = World(state: self, data: data)
+        let weekly = GoodsFlow.weeklyNeed(co, bd, w)
+        let weeklyUnits = GoodsFlow.needs(valueAtReference: weekly, plan: plan, co, w)
+        let cover = GoodsFlow.coverWeeks(co)
+        return weeklyUnits.map { SupplierNeed(good: $0.good, weekly: $0.quantity, target: $0.quantity * cover) }.sorted { $0.good.rawValue < $1.good.rawValue }
+    }
+
+    func supplierOfferListings(good: GoodID, countryCode: String, world: MarketWorld) -> [Listing] {
+        let today = marketToday
+        let mirrored = Set(serverGoodsMirror.localIDs.values)
+        var cheapest: [OwnerRef: Listing] = [:]
+        for listing in world.market.listings where listing.kind == .goods && listing.good == good && listing.countryCode == countryCode
+            && listing.seller != playerOwner && listing.isLive(on: today) && listing.unitPrice > 0 && !mirrored.contains(listing.id) {
+            if let held = cheapest[listing.seller], (held.unitPrice, held.id) <= (listing.unitPrice, listing.id) { continue }
+            cheapest[listing.seller] = listing
+        }
+        return cheapest.values.sorted { ($0.unitPrice, $0.id) < ($1.unitPrice, $1.id) }
+    }
+
+    func supplierListing(sellerID: String, good: GoodID, countryCode: String, world: MarketWorld) -> Listing? {
+        supplierOfferListings(good: good, countryCode: countryCode, world: world).first { $0.seller.computerID == sellerID }
+    }
+
+    mutating func supplierOpenListing(sellerID: String, good: GoodID, countryCode: String, quantity: Int, price: Double, world: inout MarketWorld, catalog: MarketCatalog) -> Listing? {
+        let owner = OwnerRef.player(sellerID)
+        guard owner != playerOwner, !serverGoodsMirror.localIDs.keys.contains(sellerID), let base = catalog.goodBase(good, countryCode: countryCode) else { return nil }
+        let units = owner == MarketFiller.owner ? quantity : min(quantity, marketStock(of: owner, good: good, countryCode: countryCode))
+        guard units > 0 else { return nil }
+        let band = PriceBand.range(reference: world.market.referencePrice(countryCode: countryCode, subject: .good(good), basePrice: base, ageYears: 0))
+        let listed = CentRounding.cents(min(max(price, (band.lowerBound * 100).rounded(.up) / 100), (band.upperBound * 100).rounded(.down) / 100))
+        let request = ListingRequest(seller: owner, kind: .goods, countryCode: countryCode, good: good, quantity: units, unitPrice: listed)
+        guard case .success(let id) = marketList(request, world: &world, catalog: catalog) else { return nil }
+        return world.market.listing(id)
+    }
+
+    func supplierPrice(listed: Double, agreed: Double?, companyID: Int, good: GoodID) -> Double {
+        let base = agreed ?? listed
+        let rate = SupplierBook.groupRate(self, companyID: companyID, good: good)
+        return CentRounding.cents(base * (1 - rate))
+    }
+
+    mutating func supplierBuy(listing: Listing, quantity: Int, unitPrice: Double, leadDays: Int, companyID: Int, buyerCountryCode: String,
+                              world: inout MarketWorld, catalog: MarketCatalog) -> Result<SupplierDelivery, SupplierShortfall> {
+        guard quantity > 0, let index = world.market.listingIndex(listing.id) else { return .failure(.noOffer) }
+        let listed = world.market.listings[index].unitPrice
+        var price = CentRounding.cents(unitPrice)
+        if let base = marketBasePrice(of: listing, catalog: catalog) {
+            let band = PriceBand.range(reference: world.market.bandReference(for: listing, basePrice: base))
+            price = min(max(price, CentRounding.cents((band.lowerBound * 100).rounded(.up) / 100)), CentRounding.cents((band.upperBound * 100).rounded(.down) / 100))
+        }
+        world.market.listings[index].unitPrice = price
+        let cashBefore = cash
+        let deliveriesBefore = world.deliveries.count
+        let outcome = marketBuy(listingID: listing.id, buyer: playerOwner, quantity: quantity, buyerCountryCode: buyerCountryCode, world: &world, catalog: catalog)
+        if let restored = world.market.listingIndex(listing.id) { world.market.listings[restored].unitPrice = listed }
+        guard case .success = outcome else {
+            if case .failure(let error) = outcome { return .failure(.refused(error.refusalText)) }
+            return .failure(.notServed)
+        }
+        for k in world.deliveries.indices where k >= deliveriesBefore {
+            world.deliveries[k].arrivesOnDay = marketToday + (leadDays <= 1 ? 0 : leadDays)
+            world.deliveries[k].forBusiness = companyID
+        }
+        arriveMarketDeliveries(world: &world)
+        return .success(SupplierDelivery(units: quantity, paid: cashBefore - cash, listedUnitPrice: listed, unitPrice: price))
+    }
+
+    mutating func supplierOwnSupply(good: GoodID, quantity: Int, companyID: Int, countryCode: String) -> SupplierDelivery? {
+        let whole = min(quantity, Int(stockHeld(of: good).rounded(.down)))
+        guard whole > 0 else { return nil }
+        let moved = consumeStock(good: good, quantity: Double(whole))
+        let units = moved.taken.reduce(0) { $0 + $1.quantity }
+        let cost = moved.taken.reduce(0) { $0 + $1.quantity * $1.unitCost }
+        let count = Int(units.rounded(.down))
+        guard count > 0 else { return nil }
+        let unit = cost / max(1, units)
+        addMarketStock(owner: playerOwner, good: good, quantity: count, unitCost: unit, countryCode: countryCode, forBusiness: companyID)
+        return SupplierDelivery(units: count, paid: 0, listedUnitPrice: unit, unitPrice: unit)
+    }
+}
+
+enum SupplierRestock {
+    static func run(_ s: inout GameState, companyIndex i: Int, data: GameData) {
+        guard s.companies.indices.contains(i), s.companies[i].status == .open, GoodsFlow.plan(s.companies[i]) != nil else { return }
+        guard SupplierRules.isActive(s) else { GoodsRestock.run(&s, companyIndex: i, data: data); return }
+        let co = s.companies[i]
+        endExpired(&s, co)
+        let contracts = SupplierBook.contracts(s, companyID: co.id)
+        warnAboutMissingSuppliers(&s, companyIndex: i, contracts: contracts, data: data)
+        guard !contracts.isEmpty else { return }
+        let catalog = MarketCatalog(state: s, data: data)
+        var world = s.marketWorld
+        s.ensureComputerPlayers(world: &world, catalog: catalog)
+        var budget = GoodsFlow.restockBudget(s, s.companies[i], data: data)
+        let needs = s.supplierNeeds(of: co, data: data)
+        let incoming = s.marketGoodsInTransit(to: s.playerOwner, world: world, forBusiness: co.id)
+        for good in Set(contracts.map(\.good)).sorted(by: { $0.rawValue < $1.rawValue }) {
+            let list = SupplierBook.contracts(s, companyID: co.id, good: good)
+            if s.supplierOfferListings(good: good, countryCode: co.countryCode, world: world).isEmpty {
+                s.fillMissingOffers(world: &world, catalog: catalog, onlyCountry: co.countryCode)
+            }
+            guard var need = needs.first(where: { $0.good == good }) else { continue }
+            let peakKey = "supPk:" + good.rawValue
+            let peak = max(need.weekly, s.companies[i].num(peakKey) * recentPeakFade)
+            s.companies[i].set(peakKey, .number(peak))
+            need.target = max(need.target, peak * GoodsFlow.coverWeeks(co))
+            let held = s.marketStockQuantity(of: s.playerOwner, good: good, countryCode: co.countryCode, forBusiness: co.id) + Double(incoming[good] ?? 0)
+            var missing = Int((need.target - held).rounded(.up))
+            for contract in list {
+                let cap = contract.generosity.weeklyCap(need: need.weekly)
+                if cap != contract.unitsPerWeek { SupplierBook.update(&s, companyID: co.id, good: good, key: contract.key) { $0.unitsPerWeek = cap } }
+                guard missing > 0 else { markServed(&s, co.id, contract); continue }
+                let amount = min(cap, missing)
+                var got: SupplierDelivery?
+                if contract.isOwn {
+                    got = s.supplierOwnSupply(good: good, quantity: amount, companyID: co.id, countryCode: co.countryCode)
+                } else if let sellerID = contract.sellerID {
+                    var remaining = amount
+                    var rounds = 0
+                    var blockedByBudget = false
+                    while remaining > 0, rounds < 4 {
+                        rounds += 1
+                        guard let listing = s.supplierListing(sellerID: sellerID, good: good, countryCode: co.countryCode, world: world)
+                                ?? s.supplierOpenListing(sellerID: sellerID, good: good, countryCode: co.countryCode, quantity: remaining, price: contract.unitPrice, world: &world, catalog: catalog) else { break }
+                        let price = s.supplierPrice(listed: listing.unitPrice, agreed: contract.unitPrice, companyID: co.id, good: good)
+                        let units = min(remaining, listing.quantity, Int(budget / max(0.01, price)))
+                        if units <= 0 { blockedByBudget = budget <= 0; break }
+                        guard case .success(let bought) = s.supplierBuy(listing: listing, quantity: units, unitPrice: price, leadDays: contract.leadDays, companyID: co.id,
+                                                                        buyerCountryCode: co.countryCode, world: &world, catalog: catalog) else { break }
+                        budget -= bought.paid
+                        remaining -= bought.units
+                        if var total = got {
+                            total.units += bought.units
+                            total.paid += bought.paid
+                            got = total
+                        } else {
+                            got = bought
+                        }
+                    }
+                    if got == nil && blockedByBudget { markServed(&s, co.id, contract); continue }
+                }
+                guard let got else { fail(&s, co, contract); continue }
+                s.companies[i].inventory += contract.isOwn ? got.unitPrice * Double(got.units) : got.paid
+                record(&s, co.id, contract, got)
+                missing -= got.units
+            }
+        }
+        s.marketWorld = world
+    }
+
+    static let noticeEveryWeeks = 4
+    static let recentPeakFade = 0.85
+
+    static func warnAboutMissingSuppliers(_ s: inout GameState, companyIndex i: Int, contracts: [SupplierContract], data: GameData) {
+        let co = s.companies[i]
+        guard s.week - co.int("supNote", -noticeEveryWeeks) >= noticeEveryWeeks else { return }
+        let served = Set(contracts.map(\.good))
+        let catalog = MarketCatalog(state: s, data: data)
+        let short = s.supplierNeeds(of: co, data: data).filter { need in
+            !served.contains(need.good) && s.marketStockQuantity(of: s.playerOwner, good: need.good, countryCode: co.countryCode, forBusiness: co.id) < need.weekly * 0.5
+        }.compactMap { catalog.production.good($0.good)?.name.lowercased() }
+        guard !short.isEmpty else { return }
+        s.companies[i].set("supNote", s.week)
+        _ = s.addMessage(kind: "info", from: co.name, title: "\(co.name) has no supplier for \(short.prefix(3).joined(separator: ", "))",
+                         body: "Nothing restocks by itself. Open the Suppliers page of \(co.name) and pick a supplier for each good it uses.", companyID: co.id, tone: "bad")
+    }
+
+    static func markServed(_ s: inout GameState, _ companyID: Int, _ c: SupplierContract) {
+        let week = s.week
+        SupplierBook.update(&s, companyID: companyID, good: c.good, key: c.key) { $0.lastDeliveryWeek = week }
+    }
+
+    static func record(_ s: inout GameState, _ companyID: Int, _ c: SupplierContract, _ got: SupplierDelivery) {
+        let week = s.week
+        SupplierBook.update(&s, companyID: companyID, good: c.good, key: c.key) {
+            $0.lastDeliveryWeek = week
+            $0.delivered += got.units
+            $0.spent += got.paid
+            $0.saved += max(0, got.listedUnitPrice - got.unitPrice) * Double(got.units)
+        }
+    }
+
+    static func fail(_ s: inout GameState, _ co: Company, _ c: SupplierContract) {
+        guard s.week - c.lastDeliveryWeek >= SupplierRules.silentWeeksLimit else { return }
+        SupplierBook.remove(&s, companyID: co.id, good: c.good, key: c.key)
+        _ = s.addMessage(kind: "info", from: c.sellerName, title: "Your supplier stopped delivering",
+                         body: "\(c.sellerName) has not delivered for \(SupplierRules.silentWeeksLimit) weeks, so the supply for \(co.name) has ended. Pick a new supplier for this good.",
+                         companyID: co.id, tone: "bad")
+    }
+
+    static func endExpired(_ s: inout GameState, _ co: Company) {
+        for c in SupplierBook.contracts(s, companyID: co.id) where c.endWeek <= s.week {
+            let length = max(1, c.endWeek - c.startWeek)
+            let week = s.week
+            SupplierBook.update(&s, companyID: co.id, good: c.good, key: c.key) { $0.startWeek = week; $0.endWeek = week + length }
+            _ = s.addMessage(kind: "info", from: c.sellerName, title: "A supply contract was renewed",
+                             body: "The supply of this good from \(c.sellerName) to \(co.name) ran its length and continues on the same terms. End it on the Suppliers page if you want to stop.",
+                             companyID: co.id, tone: "n")
+        }
+    }
+}

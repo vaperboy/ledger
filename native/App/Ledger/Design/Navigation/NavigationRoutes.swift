@@ -26,6 +26,7 @@ enum NavRoute: Hashable {
     case hireTalk(HireRequest)
     case tenderTalk(TenderBid)
     case contractTalk(Int, Int, ContractTalk.Topic?)
+    case supplierTalk(Int, String, String)
     case reviewTalk(Int, Int)
     case buyerTalk(Int, Int)
     case dealChat(String, String)
@@ -71,6 +72,7 @@ enum NavRoute: Hashable {
         case .hireTalk(let r): return "hireTalk.\(r.personID)"
         case .tenderTalk(let bid): return "tenderTalk.\(bid.id)"
         case .contractTalk(let c, let p, _): return "contractTalk.\(c).\(p)"
+        case .supplierTalk(let c, let g, let s): return "supplierTalk.\(c).\(g).\(s)"
         case .reviewTalk(let c, let p): return "reviewTalk.\(c).\(p)"
         case .buyerTalk(let c, let o): return "buyerTalk.\(c).\(o)"
         case .dealChat(let id, _): return "dealChat.\(id)"

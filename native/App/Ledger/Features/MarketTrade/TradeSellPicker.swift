@@ -10,16 +10,9 @@ struct TradeSellPicker: View {
     var body: some View {
         let summary = store.summary("trade.sell") { TradeSellSummary.make($0) }
         if let summary {
-            let empty: Bool = summary.goods.isEmpty && summary.machines.isEmpty && summary.properties.isEmpty && summary.businesses.isEmpty
+            let empty: Bool = summary.machines.isEmpty && summary.properties.isEmpty && summary.businesses.isEmpty
             VStack(alignment: .leading, spacing: MB.Space.l) {
-                if empty { MBEmptyState.nothingYet(title: "You have nothing to sell yet. Stock, machines, buildings, plots and businesses show up here.") }
-                if !summary.goods.isEmpty {
-                    TradePanel(title: "Goods from your stock") {
-                        ForEach(summary.goods) { (g: MarketSellableGood) in
-                            pickRow(title: g.name, detail: "\(TradeWords.quantity(g.quantity, unit: g.unitName)) in \(store.engine?.marketCountryName(g.countryCode) ?? g.countryCode)", block: g.block, id: "good-" + g.id) { choose(.good(g.id)) }
-                        }
-                    }
-                }
+                if empty { MBEmptyState.nothingYet(title: "You have nothing to sell yet. Machines, buildings, plots and businesses show up here.") }
                 if !summary.machines.isEmpty {
                     TradePanel(title: "Machines and vehicles") {
                         ForEach(summary.machines) { (m: MarketOwnedMachine) in

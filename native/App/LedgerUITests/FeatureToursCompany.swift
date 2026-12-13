@@ -4,6 +4,35 @@ extension FeatureToursTests {
 
     private var sections: [String] { ["dashboard", "team", "manage", "sales", "results"] }
 
+    func testT10b_Suppliers() {
+        var opened = false
+        step("suppliers: open the cafe Manage tab") {
+            guard openCompany("Caf") else { return .skip("no Cafe on Home") }
+            opened = true
+            return tapID("company-tab-manage") ? .pass() : .fail("no company-tab-manage button")
+        }
+        step("suppliers: the Suppliers card opens the page or says why it is locked") {
+            guard opened else { return .skip("company not opened") }
+            guard tapID("manage-suppliers", wait: 3, search: true) else { return .fail("no Suppliers card on Manage") }
+            pause(1)
+            guard has("suppliers-pick-cheapest", wait: 3) || find(wait: 2, { (h: Hit) -> Bool in h.id.hasPrefix("suppliers-choose-") }) != nil else { return .fail("the Suppliers page did not open") }
+            return health("suppliers page")
+        }
+        step("suppliers: Choose supplier opens the list") {
+            guard opened else { return .skip("company not opened") }
+            guard let choose = find(wait: 3, { (h: Hit) -> Bool in h.id.hasPrefix("suppliers-choose-") }) ?? scrollToFind({ (h: Hit) -> Bool in h.id.hasPrefix("suppliers-choose-") }) else { return .fail("no Choose supplier button on the Suppliers page") }
+            _ = tapCenter(choose)
+            guard has("popup-card", wait: 4) else { return .fail("the supplier list did not open") }
+            return health("suppliers list")
+        }
+        step("suppliers: picking an offer opens the talk") {
+            guard opened else { return .skip("company not opened") }
+            guard tapPrefix("supplier-offer-", wait: 4) else { return .fail("no supplier offer in the list") }
+            pause(1.5)
+            return health("supplier talk")
+        }
+    }
+
     func testT10_CompanySections() {
         for (part, label) in [("Caf", "Cafe"), ("Gym", "Gym")] {
             var opened = false
