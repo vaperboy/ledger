@@ -77,4 +77,13 @@ extension GameStore {
     func marketBuy(listing: MarketListing) async -> MarketActionResult {
         await PlayerMarketGateway.shared.buy(store: self, listingID: listing.rowID, quantity: nil)
     }
+
+    func machineQuote(listing: MarketListing) -> MachineQuote? {
+        guard listing.kind == .equipmentOrVehicle else { return nil }
+        return engine?.machineQuote(listingID: listing.rowID)
+    }
+
+    func marketBuyMachine(listing: MarketListing, payment: MachinePayment) -> MarketActionResult {
+        act { (e: inout GameEngine) -> MarketActionResult in e.buyMachineFromMarket(listingID: listing.rowID, payment: payment) } ?? .refused("Not possible.")
+    }
 }
