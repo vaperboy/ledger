@@ -19,34 +19,23 @@ struct DayReportSummary: Equatable, Sendable, Identifiable {
     }
 }
 
-private enum DayReportMetrics {
-    static let figureColumn: CGFloat = 54
-}
-
 struct DayReportTable: View {
     let summary: DayReportSummary
     let homeCurrency: Currency
     var counting = true
     var companyCurrency: (DayReportCompany) -> Currency
     var onSelect: ((DayReportCompany) -> Void)? = nil
+    @Environment(GameStore.self) private var store: GameStore?
     @State private var totalPulse = false
 
     private var r: DayReport { summary.report }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            columnHeads
-            ForEach(Array(r.companies.enumerated()), id: \.element.id) { (n: Int, co: DayReportCompany) in
-                MBHairline()
-                line(co).mbStagger(n)
-            }
-            MBHairline()
-            totalLine
-            MBHairline()
-            balanceLine
+        VStack(alignment: .leading, spacing: MB.Space.l) {
+            totalCard
+            if !r.companies.isEmpty { businessCard }
+            balanceCard
         }
-        .padding(.horizontal, MB.Space.l)
-        .mbCard()
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("day-report-table")
         .task {
@@ -56,67 +45,72 @@ struct DayReportTable: View {
         }
     }
 
-    private var columnHeads: some View {
-        HStack(spacing: MB.Space.xs) {
-            Spacer(minLength: 0)
-            ForEach(["Earned", "Cost", "Result"], id: \.self) { (title: String) in
-                Text(title).mbText(.micro, color: MB.inkSoft).frame(width: DayReportMetrics.figureColumn, alignment: .trailing)
-            }
-        }
-        .padding(.vertical, MB.Space.s)
-        .accessibilityHidden(true)
+    private func art(_ co: DayReportCompany) -> MBArtKey? {
+        store?.engine.map { (e: GameEngine) -> MBArtKey in EmpireArt.company(co.id, in: e) }
     }
 
-    private func figure(_ value: Double, _ currency: Currency, _ color: Color, role: MBTextRole = .smallFigure) -> some View {
-        MBRollingFigure(value: value, format: { (v: Double) -> String in currency.short(v) }, tint: color, start: counting ? .zero : .previous)
-            .mbText(role)
-            .lineLimit(1)
-            .minimumScaleFactor(0.7)
-            .frame(width: DayReportMetrics.figureColumn, alignment: .trailing)
+    private func figure(_ title: String, _ value: Double, _ kind: MBMoneyKind) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.xxs) {
+            Text(title).mbText(.caption, color: MB.inkSoft)
+            MBMoney(amount: value, currency: homeCurrency, role: .bigFigure, kind: kind, countsUp: counting)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var totalCard: some View {
+        VStack(alignment: .leading, spacing: MB.Space.m) {
+            VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                Text("Result of the day").mbText(.cardTitle, color: MB.ink)
+                MBMoney(amount: r.profit, currency: homeCurrency, role: .heroFigure, kind: .change, countsUp: counting)
+                    .mbSuccessPulse(totalPulse)
+            }
+            MBHairline()
+            HStack(alignment: .top, spacing: MB.Space.m) {
+                figure("Earned", r.sales, .amount)
+                figure("Cost", r.costs, .cost)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .mbCard()
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("day-report-total")
+    }
+
+    private var businessCard: some View {
+        MBRowStack {
+            ForEach(Array(r.companies.enumerated()), id: \.element.id) { (n: Int, co: DayReportCompany) in
+                line(co).mbStagger(n)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .mbCard()
     }
 
     @ViewBuilder private func line(_ co: DayReportCompany) -> some View {
         let cur: Currency = companyCurrency(co)
-        let row = HStack(spacing: MB.Space.xs) {
-            Text(co.name).mbText(.name, color: MB.ink).lineLimit(2).frame(maxWidth: .infinity, alignment: .leading)
-            figure(co.sales, cur, MB.inkBright)
-            figure(co.costs, cur, MB.ink)
-            figure(co.profit, cur, MB.change(co.profit))
-            if onSelect != nil { MBIconView(.chevron, size: MB.Icon.s, color: MB.inkFaint) }
-        }
-        .frame(minHeight: MB.Space.row)
-        .contentShape(Rectangle())
+        let row = MBRow(title: co.name, chevron: onSelect != nil, leading: {
+            MBCrestWell(art: art(co), size: .s44, label: co.name)
+        }, trailing: {
+            MBMoney(amount: co.profit, currency: cur, role: .rowFigure, kind: .change, countsUp: counting)
+        })
         if let onSelect {
             Button { MBHaptics.play(.tick); onSelect(co) } label: { row }
                 .buttonStyle(MBRowButtonStyle())
                 .accessibilityLabel(co.name + ", earned " + cur.short(co.sales) + ", cost " + cur.short(co.costs) + ", result " + cur.short(co.profit))
                 .accessibilityIdentifier("day-report-company-\(co.id)")
         } else {
-            row.accessibilityElement(children: .combine).accessibilityIdentifier("day-report-company-\(co.id)")
+            row.accessibilityIdentifier("day-report-company-\(co.id)")
         }
     }
 
-    private var totalLine: some View {
-        HStack(spacing: MB.Space.xs) {
-            Text("Day total").mbText(.bodyStrong, color: MB.inkBright).frame(maxWidth: .infinity, alignment: .leading)
-            figure(r.sales, homeCurrency, MB.inkBright)
-            figure(r.costs, homeCurrency, MB.ink)
-            figure(r.profit, homeCurrency, MB.change(r.profit))
-                .mbSuccessPulse(totalPulse)
-            if onSelect != nil { Color.clear.frame(width: MB.Icon.s, height: 1) }
-        }
-        .frame(minHeight: MB.Space.row)
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("day-report-total")
-    }
-
-    private var balanceLine: some View {
-        HStack {
+    private var balanceCard: some View {
+        HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
             Text("Account balance").mbText(.name, color: MB.inkSoft)
             Spacer(minLength: MB.Space.s)
-            MBMoney(amount: r.cashEnd, currency: homeCurrency, role: .cardFigure, kind: .amount, countsUp: true)
+            MBMoney(amount: r.cashEnd, currency: homeCurrency, role: .cardFigure, kind: .amount, countsUp: counting)
         }
-        .frame(minHeight: MB.Space.row)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .mbCard()
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("day-report-balance")
     }
@@ -125,24 +119,30 @@ struct DayReportTable: View {
 struct DayReportCompanyDetail: View {
     let company: DayReportCompany
     let currency: Currency
+    var art: MBArtKey? = nil
 
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.l) {
-            VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                Text(company.name).mbText(.momentTitle, color: MB.ink).accessibilityAddTraits(.isHeader)
-                Text(company.units == 1 ? "1 sold" : "\(company.units) sold").mbText(.caption, color: MB.inkSoft)
+            HStack(spacing: MB.Space.m) {
+                MBCrestWell(art: art, size: .s78, label: company.name)
+                VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                    Text(company.name).mbText(.momentTitle, color: MB.ink).accessibilityAddTraits(.isHeader)
+                    Text(company.units == 1 ? "1 sold" : "\(company.units) sold").mbText(.caption, color: MB.inkSoft)
+                }
             }
+            VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                Text("Result").mbText(.cardTitle, color: MB.ink)
+                MBMoney(amount: company.profit, currency: currency, role: .heroFigure, kind: .change, countsUp: true)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .mbCard()
+            .accessibilityElement(children: .combine)
             VStack(spacing: 0) {
                 figureRow("Earned", company.sales, .amount)
                 MBHairline()
                 figureRow("Cost", company.costs, .cost)
-                MBHairline()
-                figureRow("Result", company.profit, .change)
-                MBHairline()
-                figureRow("Cash moved", company.cashChange, .change)
             }
-            .padding(.horizontal, MB.Space.l)
-            .mbCard()
+                .mbCard()
             let lines: [ReportPnL.Line] = company.booked.costLines.filter { $0.amount > 0.005 }
             if !lines.isEmpty || company.booked.tax > 0.005 {
                 VStack(alignment: .leading, spacing: MB.Space.s) {
@@ -154,8 +154,6 @@ struct DayReportCompanyDetail: View {
                         MBRow(title: "Tax", trailing: { MBMoney(amount: company.booked.tax, currency: currency, role: .rowFigure, kind: .cost, countsUp: true) })
                     }
                 }
-                .padding(.horizontal, MB.Space.l)
-                .padding(.vertical, MB.Space.m)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .mbCard()
             }
@@ -179,6 +177,10 @@ struct DayReportStage: View {
 
     private var home: Currency { store.engine?.homeCurrency ?? MBSample.currency }
 
+    private func art(of co: DayReportCompany) -> MBArtKey? {
+        store.engine.map { (e: GameEngine) -> MBArtKey in EmpireArt.company(co.id, in: e) }
+    }
+
     private func currency(of co: DayReportCompany) -> Currency {
         guard let e = store.engine, let c = e.state.company(co.id) else { return home }
         return e.currency(for: c)
@@ -194,7 +196,7 @@ struct DayReportStage: View {
                         Button { selected = nil } label: { Text("\u{2039} Day report") }
                             .buttonStyle(MBQuietButtonStyle())
                             .accessibilityIdentifier("day-report-back")
-                        DayReportCompanyDetail(company: co, currency: currency(of: co))
+                        DayReportCompanyDetail(company: co, currency: currency(of: co), art: art(of: co))
                     } else {
                         head
                         DayReportTable(summary: summary, homeCurrency: home, companyCurrency: currency(of:), onSelect: { (co: DayReportCompany) in selected = co })
@@ -211,7 +213,7 @@ struct DayReportStage: View {
         .accessibilityElement(children: .contain)
         .accessibilityAddTraits(.isModal)
         .accessibilityIdentifier("day-report")
-        .accessibilityAction(named: "Back to Home") { finish() }
+        .accessibilityAction(named: "Continue") { finish() }
         .onAppear { titleFocused = true }
     }
 
@@ -227,7 +229,7 @@ struct DayReportStage: View {
     }
 
     private var foot: some View {
-        Button("Back to Home") { finish() }
+        Button("Continue") { finish() }
             .buttonStyle(MBPrimaryButtonStyle(size: .large))
             .accessibilityIdentifier("report-continue")
             .padding(.horizontal, MB.Space.page)

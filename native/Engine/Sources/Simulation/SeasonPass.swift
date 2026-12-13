@@ -349,8 +349,4 @@ public struct SeasonPass: Codable, Equatable, Sendable {
         }
     }
 
-    public var bonusSaveSlots: Int {
-        SeasonRewards.all.filter { $0.kind == .saveSlot && owned.contains($0.id) }.count
-            + GoldCosmetics.all.filter { $0.item.kind == .saveSlot && owned.contains($0.id) }.count
-    }
 }

@@ -151,42 +151,6 @@ extension ManagerModel {
         s.addMessage(kind: "info", from: n.name, title: "\(lh.briefing == "week" ? "Weekly" : "Monthly") briefing", body: lines.joined(separator: "\n"), tone: "n", status: "done")
     }
 
-    public struct AnalystLine: Equatable, Sendable { public var companyID: Int; public var name: String; public var lines: [String]; public var history: [Double] }
-
-    @discardableResult
-    public static func analystReport(_ s: inout GameState, companyID: Int?, data: GameData) -> [AnalystLine]? {
-        guard Headquarters.has(s, "ana") else { return nil }
-        let cos = s.companies.filter { $0.status == .open && (companyID == nil || $0.id == companyID) }
-        guard !cos.isEmpty else { return nil }
-        var out: [AnalystLine] = []
-        for co in cos {
-            let h = co.value("trf").array.map { $0.double }
-            var l: [String] = []
-            if h.count >= 6 {
-                let a = h.suffix(4).reduce(0, +) / 4, rest = Array(h.suffix(8).prefix(max(0, min(4, h.count - 4))))
-                let b = rest.isEmpty ? 0 : rest.reduce(0, +) / Double(rest.count)
-                if b > 0 { l.append("Sales over the last four weeks are \(a >= b ? "up" : "down") \(Int(saturating: jsRound(abs(a / b - 1) * 100)))% on the four before.") }
-            }
-            if let u = co.lastWeek.reportedUtilization {
-                l.append(u > 0.95 ? "We are at the limit of what we can deliver and turn people away." : u < 0.5 ? "We use less than half our capacity." : "We use about \(Int(saturating: jsRound(u * 100)))% of our capacity.")
-            }
-            if let bd = data.catalog[co.type] {
-                let c = CapacityModel.compute(co, bd, World(state: s, data: data))
-                if let bot = c.bottleneck { l.append("The weakest link is \(bot.label).") }
-            }
-            if h.count >= 4, let last = h.last, last > 0 {
-                let e = h.suffix(4).reduce(0, +) / 4
-                l.append("In two months I expect weekly sales \(e >= last ? "around \(Int(saturating: jsRound((e / last - 1) * 100)))% higher" : "around \(Int(saturating: jsRound((1 - e / last) * 100)))% lower").")
-            }
-            out.append(AnalystLine(companyID: co.id, name: co.name, lines: l, history: h))
-        }
-        var reports = s.rest["areports"]?.array ?? []
-        reports.insert(.object(["w": .number(Double(s.week)), "who": companyID.map { .number(Double($0)) } ?? "all", "items": .array(out.map { .object(["co": .number(Double($0.companyID)), "name": .string($0.name), "lines": .array($0.lines.map { .string($0) })]) })]), at: 0)
-        s.rest["areports"] = .array(Array(reports.prefix(6)))
-        s.addMessage(kind: "info", from: Headquarters.staff(s).first { $0["role"].string == "ana" }?["name"].string ?? "Data analyst", title: companyID == nil ? "Report: all companies" : "Report: \(cos[0].name)",
-                     body: out.map { "\($0.name): \($0.lines.joined(separator: " "))" }.joined(separator: "\n"), tone: "n", status: "done")
-        return out
-    }
 
     public static func attentionDrift(_ co: Company, week: Int) -> Double {
         guard co.managerID != nil, co.status == .open else { return 0 }

@@ -7,15 +7,15 @@ struct WardrobeItemArt: View {
     var body: some View {
         switch item.art {
         case .outfit(let id):
-            if let r = LookKit.item(id) { RewardPicture(item: Unlockable(r), size: 72) } else { Color.clear }
-        case .head(let l): AvatarHead(look: l, size: 64)
-        case .backdrop(let r): BackdropFill(reward: r, scrim: 0.2).frame(width: 84, height: 84).clipShape(RoundedRectangle(cornerRadius: MB.Radius.thumb, style: .continuous))
-        case .card(let d): CardThumb(def: d, width: 72)
-        case .flair(let r): FlairMark(reward: r, size: 60)
-        case .swatch(let hex): Circle().fill(MB.swatch(UInt32(truncatingIfNeeded: hex))).frame(width: 48, height: 48)
+            if let r = LookKit.item(id) { RewardPicture(item: Unlockable(r), size: 60) } else { Color.clear }
+        case .head(let l): AvatarHead(look: l, size: 52)
+        case .backdrop(let r): BackdropFill(reward: r, scrim: 0.2).frame(width: 72, height: 56).clipShape(RoundedRectangle(cornerRadius: MB.Radius.thumb, style: .continuous))
+        case .card(let d): CardThumb(def: d, width: 64)
+        case .flair(let r): FlairMark(reward: r, size: 48)
+        case .swatch(let hex): Circle().fill(MB.swatch(UInt32(truncatingIfNeeded: hex))).frame(width: 40, height: 40)
         case .skin(let s): skin(s)
-        case .emblem(let spec): EmblemView(spec: spec, size: 56)
-        case .logo(let id): LogoBadge(logoID: id, size: 56)
+        case .emblem(let spec): EmblemView(spec: spec, size: 48)
+        case .logo(let id): LogoBadge(logoID: id, size: 48)
         }
     }
 
@@ -26,7 +26,7 @@ struct WardrobeItemArt: View {
             else if let art = s.art { MBArt(art) }
             else { Rectangle().fill(MB.ground) }
         }
-        .frame(width: wide ? 96 : 56, height: wide ? 60 : 84)
+        .frame(width: wide ? 80 : 40, height: wide ? 50 : 60)
         .clipShape(RoundedRectangle(cornerRadius: MB.Radius.thumb, style: .continuous))
     }
 }
@@ -51,7 +51,7 @@ struct WardrobeGrid: View {
         return Button { MBHaptics.play(.tick); onPick(item) } label: {
             VStack(spacing: MB.Space.xs) {
                 WardrobeItemArt(item: item)
-                    .frame(maxWidth: .infinity, minHeight: 96)
+                    .frame(maxWidth: .infinity, minHeight: 60)
                     .saturation(locked ? 0 : 1)
                     .opacity(locked ? 0.5 : 1)
                     .overlay(alignment: .bottomTrailing) {

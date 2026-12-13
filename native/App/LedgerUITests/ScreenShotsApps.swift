@@ -32,7 +32,7 @@ extension ScreenShotsTests {
         phoneApp("Rankings", "app-rankings")
         screen("app-rankings-second-board") {
             inApp("no board-kind selector") {
-                tapID("board-kind", wait: 3) && tapText("Trading result", wait: 2)
+                tapID("board-kind-tradingResult", wait: 3)
             }
         }
         screen("app-world") {
@@ -60,7 +60,6 @@ extension ScreenShotsTests {
         phoneApp("Notebook", "app-desk")
         phoneApp("Settings", "app-settings")
         lower("app-settings-lower", on: appOpen, why: "Settings did not open")
-        page("app-settings-save-slots") { inApp("no Save slots row") { seekText("Save slots") } }
         phoneApp("Profile", "app-profile")
         lower("app-profile-lower", on: appOpen, why: "the Profile did not open")
         page("app-profile-trophies") { inApp("no profile-trophies-all link") { seekID("profile-trophies-all") } }
@@ -95,10 +94,6 @@ extension ScreenShotsTests {
         popup("store-plan-options") {
             guard storeTop() else { return "no Store tab" }
             return ok(tapMid("plan-plus"), "no Plus plan tile")
-        }
-        page("store-save-slots") {
-            guard storeTop() else { return "no Store tab" }
-            return ok(seekID("store-shelf", drags: 14), "no save slots link")
         }
         var season = false
         screen("app-goals") {

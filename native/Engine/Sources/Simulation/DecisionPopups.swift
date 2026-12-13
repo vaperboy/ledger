@@ -19,12 +19,18 @@ public enum DecisionPopups {
     }
 
     static func waiting(_ m: Message) -> Bool { m.status == "open" && m.isOwnerAddressed && !m.options.isEmpty }
+
+    public static func countsForBadge(_ m: Message) -> Bool { waiting(m) && m.actionID != WeeklyFocus.action }
 }
 
 public extension GameEngine {
     var needsYou: [Message] {
         state.inbox.filter { (m: Message) -> Bool in DecisionPopups.waiting(m) && DecisionPopups.channel(m, state) != .desk }
             .sorted { (a: Message, b: Message) -> Bool in a.id < b.id }
+    }
+
+    var inboxBadgeCount: Int {
+        state.inbox.filter { (m: Message) -> Bool in DecisionPopups.countsForBadge(m) || (!m.isRead && m.status != "open") }.count
     }
 
     var pendingDecisionCount: Int { needsYou.count + payrollAlerts().count }

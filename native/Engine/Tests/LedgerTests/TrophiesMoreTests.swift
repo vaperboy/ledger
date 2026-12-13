@@ -38,4 +38,22 @@ final class TrophiesMoreTests: XCTestCase {
         XCTAssertEqual(f3a?.now, 0)
         e.update { s, data, ctx in Trophies.check(&s, data: data, context: ctx) }
     }
+
+    func testNetWorthMilestonesPayGoldOnceEach() throws {
+        var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: 4242)
+        e.update { s, data, ctx in
+            s.week = 30
+            Trophies.check(&s, data: data, context: ctx)
+            Ledger.move(&s, 2_000_000_000, why: "Test funds")
+            Trophies.check(&s, data: data, context: ctx)
+            Trophies.check(&s, data: data, context: ctx)
+        }
+        let rewards = Celebrations.pending(e.state).filter { $0.kind == "trophy" }.map { $0.reward }.filter { !$0.isEmpty }
+        XCTAssertEqual(rewards.count, 1)
+        let reached = Set(Trophies.entries(e.state).filter { $0.reachedWeek != nil }.map { $0.id })
+        let paid = Trophies.milestoneGold.filter { reached.contains($0.key) }.values.reduce(0, +)
+        XCTAssertGreaterThanOrEqual(paid, 20)
+        XCTAssertEqual(rewards.first, "+\(paid) gold")
+        XCTAssertEqual(Trophies.milestoneGold.count, 4)
+    }
 }

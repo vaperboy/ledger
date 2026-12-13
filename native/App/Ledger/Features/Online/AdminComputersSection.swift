@@ -1,7 +1,7 @@
 import SwiftUI
 import Countries
 
-struct AdminBotsSection: View {
+struct AdminComputersSection: View {
     let model: AdminModel
     @Binding var pending: PendingAction?
 

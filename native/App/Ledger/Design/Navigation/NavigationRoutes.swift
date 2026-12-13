@@ -20,7 +20,6 @@ enum NavRoute: Hashable {
     case galleryEmpire(String)
     case customise
     case gallery
-    case saves
     case galleryStates
     case abroad(Int)
     case hireTalk(HireRequest)
@@ -30,9 +29,9 @@ enum NavRoute: Hashable {
     case buyerTalk(Int, Int)
     case dealChat(String, String)
     case loanTalk(Double?)
+    case bankTransaction(String)
     case box(BoxKind)
     case trophies
-    case storeShelf
     case franchises
     case companiesForSale
     case plot(Int)
@@ -57,11 +56,9 @@ enum NavRoute: Hashable {
         case .galleryEmpire(let id): return "galleryEmpire.\(id)"
         case .customise: return "customise"
         case .gallery: return "gallery"
-        case .saves: return "saves"
         case .galleryStates: return "gallery.states"
         case .box(let kind): return "box.\(kind.rawValue)"
         case .trophies: return "trophies"
-        case .storeShelf: return "storeShelf"
         case .franchises: return "franchises"
         case .companiesForSale: return "companiesForSale"
         case .plot(let id): return "build.plot.\(id)"
@@ -75,6 +72,7 @@ enum NavRoute: Hashable {
         case .buyerTalk(let c, let o): return "buyerTalk.\(c).\(o)"
         case .dealChat(let id, _): return "dealChat.\(id)"
         case .loanTalk: return "loanTalk"
+        case .bankTransaction(let id): return "bankTransaction.\(id)"
         }
     }
 

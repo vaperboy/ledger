@@ -75,54 +75,12 @@ public final class SaveStore: @unchecked Sendable {
         }
     }
 
-    public func slots() -> [(slot: String, summary: SaveSummary?)] {
-        let files = (try? fm.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)) ?? []
-        return files.filter { $0.pathExtension == "ledgersave" && !$0.lastPathComponent.contains(".previous.") }
-            .map { f in (f.deletingPathExtension().lastPathComponent, Self.summary(at: f)) }
-            .sorted { $0.slot < $1.slot }
-    }
+    public func currentSummary() -> SaveSummary? { Self.summary(at: url(slot: "current")) }
 
     static func summary(at file: URL) -> SaveSummary? {
         guard let data = try? Data(contentsOf: file), let head = try? JSONDecoder().decode(SaveHead.self, from: data),
               head.format == NativeSaveFormat.formatName, (try? NativeSaveFormat.checked(head.version ?? NativeSaveFormat.unversioned)) != nil else { return nil }
         return head.summary
-    }
-
-    public static func cleanSlotName(_ raw: String) -> String? {
-        let kept = raw.filter { $0.isLetter || $0.isNumber || $0 == " " || $0 == "-" }.trimmingCharacters(in: .whitespaces)
-        let name = String(kept.prefix(24)).trimmingCharacters(in: .whitespaces)
-        return name.isEmpty ? nil : name
-    }
-
-    public func delete(slot: String) throws {
-        guard slot != "current", Self.cleanSlotName(slot) == slot else { return }
-        for u in [url(slot: slot), previousURL(slot: slot)] where fm.fileExists(atPath: u.path) { try fm.removeItem(at: u) }
-    }
-
-    @discardableResult
-    public func renameSlot(_ slot: String, to raw: String) throws -> Bool {
-        guard slot != "current", let name = Self.cleanSlotName(raw), name != "current", !hasSave(slot: name), hasSave(slot: slot) else { return false }
-        try fm.moveItem(at: url(slot: slot), to: url(slot: name))
-        if fm.fileExists(atPath: previousURL(slot: slot).path) { try fm.moveItem(at: previousURL(slot: slot), to: previousURL(slot: name)) }
-        return true
-    }
-
-    @discardableResult
-    public func park(as raw: String) throws -> String? {
-        guard hasSave(), let base = Self.cleanSlotName(raw), base != "current" else { return nil }
-        var name = base, n = 2
-        while hasSave(slot: name) || name == "current" { name = Self.cleanSlotName("\(base.prefix(20)) \(n)") ?? "\(n)"; n += 1 }
-        try fm.moveItem(at: url(slot: "current"), to: url(slot: name))
-        try? fm.removeItem(at: previousURL(slot: "current"))
-        return name
-    }
-
-    @discardableResult
-    public func unpark(_ slot: String) throws -> Bool {
-        guard slot != "current", !hasSave(), hasSave(slot: slot) else { return false }
-        try fm.moveItem(at: url(slot: slot), to: url(slot: "current"))
-        try? fm.removeItem(at: previousURL(slot: slot))
-        return true
     }
 
     @discardableResult

@@ -297,7 +297,7 @@ enum MarketData {
     static func companyLine(_ e: GameEngine, _ co: Company) -> MarketUI.CompanyLine {
         if let m = e.marketPosition(companyID: co.id) { return line(m) }
         return MarketUI.CompanyLine(id: co.id, name: co.name, trade: e.tradeName(co), city: e.cityName(co), marketKey: nil, level: .feeling,
-                                    shareText: "Not measured", share: nil, trend: nil, rank: nil, players: 1, priceGap: nil, rating: nil, ratingGap: nil)
+                                    shareText: "Shows after the first sales", share: nil, trend: nil, rank: nil, players: 1, priceGap: nil, rating: nil, ratingGap: nil)
     }
 
     static func shareHistory(_ e: GameEngine, companyID: Int) -> [Double] {
@@ -307,7 +307,7 @@ enum MarketData {
 
     static func compareRows(_ e: GameEngine, _ co: Company) -> [MarketUI.CompareRow] {
         guard let m = e.marketPosition(companyID: co.id) else { return [] }
-        let measured: Bool = m.knowledge != .feeling
+        let measured: Bool = true
         return m.competitors.map { (c: MarketCompetitor) -> MarketUI.CompareRow in
             let share: String = c.isYours ? m.shareText : (measured ? pct(c.share) : c.sizeWord)
             let price: String = c.priceIndex.map { (x: Double) -> String in abs(x - 1) < 0.03 ? "Market price" : MarketFormat.percent(x - 1, decimals: 0) } ?? ""
@@ -336,7 +336,7 @@ enum MarketData {
     }
 
     static func combinedShare(_ e: GameEngine) -> Double? {
-        guard e.marketPositions().contains(where: { (m: CompanyMarketPosition) -> Bool in m.knowledge != .feeling }) else { return nil }
+        guard !e.marketPositions().isEmpty else { return nil }
         return e.marketOverview.combinedShare
     }
 

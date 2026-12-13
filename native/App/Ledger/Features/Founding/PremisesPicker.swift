@@ -13,7 +13,8 @@ struct PremisesPicker: View {
     @Binding var buying: Bool
 
     var body: some View {
-        MBCardSection("Premises") {
+        VStack(alignment: .leading, spacing: MB.Space.s) {
+            Text("Premises").mbText(.cardTitle, color: MB.ink)
             switch plan.premisesKind {
             case .none:
                 Text("This trade needs no fixed premises, so there is no rent to pay.").mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
@@ -24,28 +25,57 @@ struct PremisesPicker: View {
                 placeChoices
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     @ViewBuilder private var placeChoices: some View {
         let chosen = rentIndex ?? plan.standardIndex
         ForEach(plan.options) { o in
-            MBChoiceRow(title: o.name, subtitle: "\(Int(o.squareMetres)) m² · \(cur.short(o.monthlyRent)) a month · \(o.landlord)",
-                       trailing: cur.short(buying && o.index == chosen ? o.buyUpfront : o.rentUpfront) + " up front", selected: o.index == chosen, thumb: premisesThumb(o)) {
-                rentIndex = o.index
-                if !o.canBuy { buying = false }
-            }
+            optionCard(o, selected: o.index == chosen)
         }
         if let o = plan.options.first(where: { $0.index == chosen }) {
             let modes: [Bool] = o.canBuy ? [false, true] : [false]
             MBSegmented(selection: Binding(get: { buying }, set: { buying = $0; if rentIndex == nil { rentIndex = chosen } }), items: modes, title: { $0 ? "Buy" : "Rent" }, label: "Rent or buy")
             Text(modeNote(o)).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
-            if rentIndex == nil { Text("Nothing picked: the standard middle place is rented.").mbText(.caption, color: MB.inkSoft) }
+            if rentIndex == nil { Text("Nothing picked: the standard middle place is rented.").mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true) }
         }
     }
 
-    private func premisesThumb(_ o: NewCompanyPlan.PremisesOption) -> MBThumbSpec {
+    private func optionCard(_ o: NewCompanyPlan.PremisesOption, selected: Bool) -> some View {
         let kind: String = store.engine?.data.catalog[plan.tradeID]?.premisesKind ?? "office"
-        return MBThumbSpec(kind: .premisesPhoto, key: ArtLibrary.premisesKey(kind: kind, squareMetres: o.squareMetres, variant: o.index), glyph: MBGlyph.home, shape: .wide)
+        let upfront: String = cur.short(buying && selected ? o.buyUpfront : o.rentUpfront) + " up front"
+        let line: String = "\(Int(o.squareMetres)) m\u{00B2} \u{00B7} \(cur.short(o.monthlyRent)) a month"
+        return Button {
+            MBHaptics.play(.select)
+            rentIndex = o.index
+            if !o.canBuy { buying = false }
+        } label: {
+            VStack(alignment: .leading, spacing: 0) {
+                PremisesPicture(key: ArtLibrary.premisesKey(kind: kind, squareMetres: o.squareMetres, variant: o.index))
+                    .padding(.horizontal, -MB.Space.l)
+                    .padding(.top, -MB.Space.l)
+                HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
+                    VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                        Text(o.name).mbText(.name, color: MB.ink).multilineTextAlignment(.leading)
+                        Text(line).mbText(.caption, color: MB.inkSoft).multilineTextAlignment(.leading)
+                    }
+                    Spacer(minLength: MB.Space.s)
+                    Text(upfront).mbText(.rowFigure, color: MB.ink).multilineTextAlignment(.trailing)
+                }
+                .padding(.top, MB.Space.s)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .mbCard(lift: .card)
+            .overlay {
+                if selected {
+                    RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).strokeBorder(MB.selectedEdge, lineWidth: 1.5)
+                }
+            }
+        }
+        .buttonStyle(MBPressStyle())
+        .accessibilityLabel("\(o.name), \(line), \(upfront), \(o.landlord)")
+        .accessibilityAddTraits(selected ? .isSelected : [])
+        .accessibilityIdentifier("premises-\(o.index)")
     }
 
     private func modeNote(_ o: NewCompanyPlan.PremisesOption) -> String {
@@ -53,5 +83,30 @@ struct PremisesPicker: View {
             return "Buying: \(cur.short(o.purchasePrice)). You pay \(cur.short(o.downPayment)) down and \(cur.short(o.fitOut)) to fit it out; the rest is a 15-year commercial mortgage. You own the place and pay no rent, but the money is tied up."
         }
         return "Renting: a deposit of \(cur.short(o.deposit)) (three months, returned when you leave) and \(cur.short(o.fitOut)) to fit it out. Then \(cur.short(o.monthlyRent)) a month. Moving later is possible."
+    }
+}
+
+private struct PremisesPicture: View {
+    var key: String
+    private let height: CGFloat = 76
+
+    var body: some View {
+        let shape = UnevenRoundedRectangle(topLeadingRadius: MB.Radius.card, bottomLeadingRadius: 0, bottomTrailingRadius: 0, topTrailingRadius: MB.Radius.card, style: .continuous)
+        Color.clear
+            .frame(maxWidth: .infinity)
+            .frame(height: height)
+            .overlay {
+                ArtLoaded(source: ArtLibrary.premisesSource(key), size: CGSize(width: 360, height: height)) { (phase: ArtPhase) in
+                    switch phase {
+                    case .image(let image): image.resizable().aspectRatio(contentMode: .fill)
+                    default: MB.well
+                    }
+                }
+            }
+            .overlay {
+                LinearGradient(colors: [.clear, MB.pictureShade], startPoint: .top, endPoint: .bottom)
+            }
+            .clipShape(shape)
+            .accessibilityHidden(true)
     }
 }

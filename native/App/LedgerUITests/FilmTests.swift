@@ -59,6 +59,23 @@ final class FilmTests: XCTestCase {
         hold(10)
     }
 
+    func momentShot(_ event: String, _ name: String) {
+        launch(["-ui-slow", "1"])
+        hold(1.5)
+        url("event?name=" + event)
+        expect(app.buttons["moment-continue"], 12)
+        hold(3)
+        let a = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        a.name = name
+        a.lifetime = .keepAlways
+        add(a)
+        app.buttons["moment-continue"].tap()
+    }
+
+    func testM01_RankMoment() { momentShot("celebration.rank", "moment-rank") }
+
+    func testM02_MilestoneMoment() { momentShot("celebration.trophy", "moment-milestone") }
+
     func testF04_TabSwitch() {
         launch(["-ui-slow", "4"])
         hold(1.5)
@@ -799,7 +816,7 @@ final class FilmTests: XCTestCase {
         tapWhenShown("new-company-review")
         let pay = app.buttons["new-company-pay"]
         XCTAssertTrue(pay.waitForExistence(timeout: 10))
-        pay.press(forDuration: 1.3)
+        pay.tap()
         hold(8)
     }
 
