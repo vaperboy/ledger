@@ -139,13 +139,6 @@ struct StoreApp: View {
         VStack(alignment: .leading, spacing: MB.Space.gutter) {
             ProPlansView(part: .offers)
             SkinShelfSection(preview: { (r: SeasonReward) in tryOn = TryOnRequest(r) })
-            VStack(spacing: 0) {
-                MBRowStack {
-                    rowButton("Save slots", icon: .store, identifier: "store-slots") { store.push(.storeShelf) }
-                }
-            }
-            .frame(maxWidth: .infinity)
-            .mbCard()
             footer
         }
     }
