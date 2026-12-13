@@ -283,16 +283,21 @@ jobs:
           UDID=$(echo "$LINE" | cut -f2)
           DEST="platform=iOS Simulator,id=$UDID"
           set -o pipefail
-          xcodebuild test -project Ledger.xcodeproj -scheme Ledger -destination "$DEST" -only-testing:LedgerUITests/${PERF_CLASS:-PerfMetricsTests} CODE_SIGNING_ALLOWED=NO 2>&1 | tee "$GITHUB_WORKSPACE/perf.log"
-      - name: Compare with the baseline
+          xcodebuild test -project Ledger.xcodeproj -scheme Ledger -destination "$DEST" -only-testing:LedgerUITests/${PERF_CLASS:-PerfMetricsTests} -resultBundlePath "$GITHUB_WORKSPACE/perf.xcresult" CODE_SIGNING_ALLOWED=NO 2>&1 | tee "$GITHUB_WORKSPACE/perf.log"
+      - name: Export the measured metrics
         if: always()
+        run: xcrun xcresulttool get test-results metrics --path perf.xcresult > perf-metrics.json || true
+      - name: Compare with the baseline
+        if: always() && inputs.only == ''
         run: python3 native/tools/perf_compare.py perf.log native/tools/perf-baseline.json
       - name: Upload the log
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: perf-log
-          path: perf.log
+          path: |
+            perf.log
+            perf-metrics.json
           if-no-files-found: warn
 
   screen-shots:

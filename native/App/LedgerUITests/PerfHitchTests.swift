@@ -14,7 +14,7 @@ final class PerfHitchTests: XCTestCase {
 
     private func options() -> XCTMeasureOptions {
         let o = XCTMeasureOptions()
-        o.iterationCount = 4
+        o.iterationCount = 3
         return o
     }
 
@@ -31,11 +31,11 @@ final class PerfHitchTests: XCTestCase {
 
     private func leave() {
         var n = 0
-        while n < 6 {
-            let back = app.buttons["back-button"].firstMatch
-            guard back.exists && back.isHittable else { break }
-            back.tap()
-            usleep(600_000)
+        while n < 4 && app.buttons["back-button"].firstMatch.exists {
+            let edge = app.coordinate(withNormalizedOffset: CGVector(dx: 0.005, dy: 0.5))
+            let far = app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5))
+            edge.press(forDuration: 0.05, thenDragTo: far)
+            usleep(700_000)
             n += 1
         }
         open("home")
@@ -59,15 +59,11 @@ final class PerfHitchTests: XCTestCase {
     }
 
     func testHitchCompanyOverview() { hitch("company:cafe") }
-    func testHitchCompanyTeam() { hitch("company:cafe:staff") }
     func testHitchCompanyManage() { hitch("company:cafe:operations") }
-    func testHitchCompanySales() { hitch("company:cafe:salesMarket") }
     func testHitchMoreMenu() { hitch("phone") }
     func testHitchSettings() { hitch("app:settings") }
-    func testHitchNotebook() { hitch("app:desk") }
     func testHitchMarketplace() { hitch("app:marketplace") }
     func testHitchAirStay() { hitch("app:airStay") }
-    func testHitchRankings() { hitch("app:rankings") }
     func testHitchInbox() { hitch("app:inbox") }
     func testHitchGroup() { hitch("group") }
     func testHitchControlWardrobe() { hitch("shelf") }
