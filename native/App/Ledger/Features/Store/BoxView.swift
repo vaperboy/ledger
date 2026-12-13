@@ -32,7 +32,6 @@ struct BoxCounterSummary: ScreenSummary {
 struct BoxView: View {
     var kind: BoxKind
     @Environment(GameStore.self) var store
-    @Environment(\.mbZoomNamespace) private var zoomNS
     private let session = StoreSession.shared
     @State private var stageRequest: BoxStageRequest?
     @State private var shortOfGold = false
@@ -71,7 +70,6 @@ struct BoxView: View {
                 MBGoldPill(id: "boxScreen", showsPlus: false)
             }
         }
-        .mbZoomTransition(travelKey, in: zoomNS)
         .task {
             await session.load()
             if xray { await session.loadScans() }

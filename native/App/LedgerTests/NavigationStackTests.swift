@@ -108,4 +108,42 @@ final class NavigationStackTests: XCTestCase {
         XCTAssertEqual(NavRoute.entity("ch1", .overview).key, NavRoute.entity("ch1", .owners).key)
         XCTAssertNotEqual(NavRoute.entity("co1", .overview).key, NavRoute.company(1).key)
     }
+
+    func testSpammingDifferentAppsOpensOnlyTheFirst() {
+        let store = GameStore()
+        store.tab = .phone
+        let t0 = Date()
+        store.push(.app(.bank), now: t0)
+        store.push(.app(.market), now: t0.addingTimeInterval(0.1))
+        store.push(.app(.inbox), now: t0.addingTimeInterval(0.2))
+        XCTAssertEqual(store.phonePath, [.app(.bank)])
+    }
+
+    func testAnotherAppOpensOnceTheFirstHasSettled() {
+        let store = GameStore()
+        store.tab = .phone
+        let t0 = Date()
+        store.push(.app(.bank), now: t0)
+        store.push(.app(.market), now: t0.addingTimeInterval(GameStore.appOpenSettle + 0.1))
+        XCTAssertEqual(store.phonePath, [.app(.bank), .app(.market)])
+    }
+
+    func testRefusedAppOpenLeavesNoStaleRequest() {
+        let store = GameStore()
+        store.tab = .phone
+        store.openApp(.bank)
+        store.openApp(.market, request: .market(companyID: 7))
+        XCTAssertEqual(store.phonePath, [.app(.bank)])
+        XCTAssertNil(store.takeMarketRequest())
+    }
+
+    func testCompanyOpenedLaterDoesNotLandOnATabTheUserLeft() async {
+        let store = GameStore()
+        store.tab = .company
+        store.openCompany(3)
+        store.tab = .phone
+        await Task.yield()
+        XCTAssertTrue(store.phonePath.isEmpty)
+        XCTAssertTrue(store.path(for: .company).isEmpty)
+    }
 }
