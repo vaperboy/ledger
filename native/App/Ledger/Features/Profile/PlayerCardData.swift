@@ -25,6 +25,7 @@ struct PlayerCardData {
     var supporter = false
     var shelf: [String] = []
     var trophyCount = 0
+    var collection: [String] = []
 }
 
 extension PlayerCardData {
@@ -50,6 +51,7 @@ extension PlayerCardData {
                   exclusiveBadges: ProfileBadge.exclusive(in: p.badges),
                   supporter: p.badges.contains(SupporterBadge.name),
                   shelf: hidden ? [] : (shared?.shelf ?? []),
-                  trophyCount: hidden ? 0 : (shared?.trophies ?? 0))
+                  trophyCount: hidden ? 0 : (shared?.trophies ?? 0),
+                  collection: hidden ? [] : (shared?.collection ?? []))
     }
 }

@@ -20,34 +20,35 @@ struct BoxCinema: Equatable {
         var burst: Double = -1
     }
 
-    static let lead: Double = 0.55
+    static let settle: Double = 0.12
     static let mouth: Double = 0.08
     static let peak: Double = -0.26
     static let fade: Double = 0.6
 
     var rarity: BoxRarity
     var reduced: Bool = false
+    var filmLead: Double? = nil
 
     private var rank: Int { rarity.rank }
-    var windup: Double { [0.4, 0.55, 0.75, 1.0][rank] }
+    var windup: Double { filmLead ?? [0.4, 0.55, 0.75, 1.0][rank] }
     var burstAt: Double { windup }
-    var riseAt: Double { burstAt + 0.15 }
-    var peakAt: Double { burstAt + 0.7 }
-    var landAt: Double { burstAt + 1.0 }
+    var riseAt: Double { burstAt + 0.2 }
+    var peakAt: Double { burstAt + 0.95 }
+    var landAt: Double { burstAt + 1.35 }
     var length: Double { reduced ? Self.fade : landAt + 0.3 }
     var flareReach: Double { [1.0, 1.25, 1.55, 1.95][rank] }
     var sparks: Int { [10, 20, 30, 44][rank] }
     var rays: Bool { rank >= 2 }
     var screenFlash: Bool { rank >= 3 }
 
-    static func waiting(_ w: Double, reduced: Bool) -> Frame {
+    static func waiting(_ w: Double, reduced: Bool, lead: Double, calming: Double) -> Frame {
         var f = Frame()
         guard !reduced else { return f }
-        let build: Double = smooth(w / 0.6)
-        let amp: Double = 1.2 + 2.0 * build
+        let build: Double = smooth(w / lead)
+        let amp: Double = (1.2 + 2.0 * build) * (1 - smooth(calming))
         f.tilt = amp * sin(w * 2 * Double.pi * 9)
         f.sway = 0.6 * amp * sin(w * 2 * Double.pi * 11 + 0.7)
-        f.hop = abs(sin(w * Double.pi / 0.45)) * 3 * build
+        f.hop = abs(sin(w * Double.pi / 0.45)) * 3 * build * (1 - smooth(calming))
         f.charge = 0.25 * build
         return f
     }
@@ -60,6 +61,7 @@ struct BoxCinema: Equatable {
         var f = Frame()
         f.boxGone = Self.smooth(t / (Self.fade * 0.5))
         f.item = Self.smooth((t - Self.fade * 0.4) / (Self.fade * 0.6))
+        f.charge = 0.8 * f.item
         f.landed = t >= Self.fade * 0.4
         return f
     }

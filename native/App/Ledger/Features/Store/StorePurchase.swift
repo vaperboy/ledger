@@ -32,6 +32,7 @@ struct GoldOffer {
     var effect: String
     var price: Int
     var icon: String
+    var picture: Unlockable? = nil
 }
 
 @MainActor
@@ -45,15 +46,15 @@ enum StorePurchase {
                              effect: "Opens \(b.count) \(b.kind.title)es one by one now. \(b.savingPercent)% less than \(b.count) single boxes.",
                              price: b.price, icon: "art:" + BoxPicture.name(b.kind))
         case .cosmetic(let c):
-            return GoldOffer(title: "Buy \(c.item.title)?", effect: "\(c.item.title) (\(c.rarity.title)). \(c.item.detail)", price: StoreRotation.price(c) ?? 0, icon: MBIcon.star.rawValue)
+            return GoldOffer(title: "Buy \(c.item.title)?", effect: "\(c.item.title) (\(c.rarity.title)). \(c.item.detail)", price: StoreRotation.price(c) ?? 0, icon: MBIcon.star.rawValue, picture: Unlockable(c))
         case .deal(let d):
-            return GoldOffer(title: "Buy \(d.item.item.title)?", effect: "\(d.percent)% off, was \(d.basePrice) gold. \(d.item.item.detail)", price: d.price, icon: MBIcon.star.rawValue)
+            return GoldOffer(title: "Buy \(d.item.item.title)?", effect: "\(d.percent)% off, was \(d.basePrice) gold. \(d.item.item.detail)", price: d.price, icon: MBIcon.star.rawValue, picture: Unlockable(d.item))
         case .limited(let p):
-            return GoldOffer(title: "Buy \(p.item.item.title)?", effect: "A season pick, on sale until the season ends. \(p.item.item.detail)", price: p.price, icon: MBIcon.star.rawValue)
+            return GoldOffer(title: "Buy \(p.item.item.title)?", effect: "A season pick, on sale until the season ends. \(p.item.item.detail)", price: p.price, icon: MBIcon.star.rawValue, picture: Unlockable(p.item))
         case .itemSet(let b):
-            return GoldOffer(title: "Buy the \(b.title.lowercased())?", effect: "\(b.items.map { $0.item.title }.joined(separator: ", ")). \(b.percent)% off, was \(b.singlesPrice) gold.", price: b.price, icon: MBIcon.star.rawValue)
+            return GoldOffer(title: "Buy the \(b.title.lowercased())?", effect: "\(b.items.map { $0.item.title }.joined(separator: ", ")). \(b.percent)% off, was \(b.singlesPrice) gold.", price: b.price, icon: MBIcon.star.rawValue, picture: b.items.first.map { (c: GoldCosmetic) -> Unlockable in Unlockable(c) })
         case .starter(let s):
-            return GoldOffer(title: "Buy the starter pack?", effect: "\(boxText(s)). \(s.percent)% off, was \(s.singlesPrice) gold. One per player.", price: s.price, icon: MBIcon.gift.rawValue)
+            return GoldOffer(title: "Buy the starter pack?", effect: "\(boxText(s)). \(s.percent)% off, was \(s.singlesPrice) gold. One per player.", price: s.price, icon: s.boxes.first.map { (b: (kind: BoxKind, count: Int)) -> String in "art:" + BoxPicture.name(b.kind) } ?? MBIcon.gift.rawValue)
         case .service(let title, let price):
             return GoldOffer(title: title + "?", effect: "The wait is skipped.", price: price, icon: MBIcon.hourglass.rawValue)
         case .username(let price):
@@ -72,7 +73,7 @@ enum StorePurchase {
         guard offer.price > 0 else { return }
         if !session.adminPowers && session.available < offer.price { onShort(offer.price); return }
         pending.wrappedValue = PendingAction(title: offer.title, message: offer.effect, button: "Buy",
-                                             alwaysAsk: true, goldPrice: offer.price, tone: .investment, icon: offer.icon, run: run)
+                                             alwaysAsk: true, goldPrice: offer.price, tone: .investment, icon: offer.icon, picture: offer.picture, run: run)
     }
 
     static func ask(_ good: GoldGood, pending: Binding<PendingAction?>, onShort: @escaping (Int) -> Void, then: @escaping (Bool) -> Void = { _ in }) {

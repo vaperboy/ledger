@@ -5,8 +5,8 @@ Text lengths were checked against Apple's limits (subtitle 30, promotional text 
 
 ## Owner decides before submission
 
-1. Age rating: the game makes every player confirm they are 18 or older (needed for a profile, and the game is online only). Apple's answers below give 9+ on their own. Recommended: set the higher rating 18+ in "Age categories and override" so the store page matches the game's own rule. Other choice: remove the 18+ confirmation for everything except paid boxes and keep 9+ (a game change, so not done).
-2. Subtitle: pick one of the three below.
+1. Age rating: OWNER CHOSE 18+ (13 Dec). Set the override in App Store Connect. the game makes every player confirm they are 18 or older (needed for a profile, and the game is online only). Apple's answers below give 9+ on their own. Recommended: set the higher rating 18+ in "Age categories and override" so the store page matches the game's own rule. Other choice: remove the 18+ confirmation for everything except paid boxes and keep 9+ (a game change, so not done).
+2. Subtitle: chosen.
 3. Contact shown on the privacy, terms and support pages is the owner's personal address. Choose whether to keep it or use a separate support address.
 4. EU trader status (Digital Services Act): Apple asks every developer selling in the EU to declare it in App Store Connect and shows the trader's address, phone and email on the store page. Only the account holder can fill this in.
 5. Paid Apps agreement, bank and tax forms in App Store Connect: must be active or purchases will not work in the released app. Only the account holder can do this.
@@ -19,9 +19,7 @@ Text lengths were checked against Apple's limits (subtitle 30, promotional text 
 | Field | Value | Limit |
 |---|---|---|
 | Name | Ledger (as registered in App Store Connect; check the record) | 30 |
-| Subtitle (recommended) | Build your business empire | 30 |
-| Subtitle (option 2) | Found it. Grow it. Own it all. | 30 |
-| Subtitle (option 3) | The online business tycoon | 30 |
+| Subtitle (owner chose 13 Dec) | Found it. Grow it. Own it all. | 30 |
 | Primary category | Games, Simulation | |
 | Secondary category | Games, Strategy | |
 | Price | Free, with in-app purchases | |

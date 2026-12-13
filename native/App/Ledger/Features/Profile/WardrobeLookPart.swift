@@ -64,6 +64,7 @@ struct WardrobeLookPart: View {
     @ViewBuilder private func cardPreview(_ skin: MBSkinItem) -> some View {
         if let e = store.engine {
             MBBankCard(summary: HomeSummary.makeNetWorth(e, liveCount: e.state.liveCompanies.count).card, style: .net, skin: MBSkinCatalog.skin(skin.id))
+                .frame(maxWidth: 200)
         }
     }
 
@@ -90,18 +91,15 @@ struct BackgroundSample: View {
             VStack(alignment: .leading, spacing: MB.Space.s) {
                 Text("Your companies").mbText(.cardTitle, color: MB.ink)
                 Text("Text placed straight on the picture").mbText(.caption, color: MB.inkSoft)
-                VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                    Text("Sample card").mbText(.name, color: MB.ink)
-                    Text("Sales this week").mbText(.caption, color: MB.inkSoft)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .mbCard(lift: .flat)
+                Button("Sample button") {}
+                    .buttonStyle(MBSecondaryButtonStyle())
+                    .allowsHitTesting(false)
             }
             .padding(MB.Space.l)
         }
         .environment(\.mbScreenBackground, item)
         .environment(\.mbCompanyBackdrop, nil)
-        .frame(height: 170)
+        .frame(height: 120)
         .clipShape(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).strokeBorder(MB.cardHair, lineWidth: MB.Stroke.hair))
     }

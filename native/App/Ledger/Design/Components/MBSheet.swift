@@ -13,6 +13,14 @@ enum MBSheetDrag {
     }
 }
 
+enum MBSheetEdge {
+    static var bottomInset: CGFloat {
+        let scenes: [UIWindowScene] = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        let window: UIWindow? = scenes.flatMap { $0.windows }.first { $0.isKeyWindow } ?? scenes.first?.windows.first
+        return window?.safeAreaInsets.bottom ?? 0
+    }
+}
+
 struct MBSheetLockKey: PreferenceKey {
     static var defaultValue: Bool = false
     static func reduce(value: inout Bool, nextValue: () -> Bool) { value = value || nextValue() }
@@ -51,6 +59,8 @@ struct MBSheet<Content: View>: View {
 
     private static var headerHeight: CGFloat { 64 }
 
+    private var bottomInset: CGFloat { keyboardUp ? 0 : MBSheetEdge.bottomInset }
+
     private var shownTitle: String { title.isEmpty ? contentTitle : title }
     static var heightShare: CGFloat { 0.85 }
 
@@ -70,6 +80,7 @@ struct MBSheet<Content: View>: View {
             }
             .frame(width: geo.size.width, height: geo.size.height)
         }
+        .ignoresSafeArea(.container, edges: .bottom)
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { (_: Notification) in keyboardUp = true }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { (_: Notification) in keyboardUp = false }
         .onPreferenceChange(MBSheetTitleKey.self) { contentTitle = $0 }
@@ -103,7 +114,7 @@ struct MBSheet<Content: View>: View {
         return VStack(spacing: 0) {
             header
             scroller(bodyMax: bodyMax, fixed: fixed != nil)
-            Color.clear.frame(height: footerHeight)
+            Color.clear.frame(height: footerHeight > 0 ? footerHeight : bottomInset)
         }
         .frame(maxWidth: .infinity)
         .frame(height: fixed)
@@ -202,6 +213,7 @@ struct MBSheet<Content: View>: View {
                 MBHairline()
                 f
             }
+            .padding(.bottom, bottomInset)
             .frame(maxWidth: .infinity)
             .background(paper ? MB.paper : MB.cardBottom)
             .onGeometryChange(for: CGFloat.self, of: { (g: GeometryProxy) -> CGFloat in g.size.height }) { (h: CGFloat) in
