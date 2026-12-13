@@ -1,8 +1,8 @@
 import SwiftUI
 
 enum MBGlassTint {
-    static let underlayStrength = 0.62
-    static let tintStrength = 0.16
+    static let underlayStrength = 0.15
+    static let tintStrength = 0.40
     static let sheenStrength = 0.06
     static let fallbackId = "screen.default"
 

@@ -80,15 +80,7 @@ struct MBGround: View {
             ZStack(alignment: .top) {
                 MB.ground
                 if let art = screenArt {
-                    BackdropPicture(reward: art, tall: true)
-                        .frame(width: w, height: h)
-                        .id(art.id)
-                    if usesCompanyBackdrop {
-                        LinearGradient(stops: [.init(color: MB.ground.opacity(0.18), location: 0), .init(color: MB.ground.opacity(0.34), location: 0.45),
-                                               .init(color: MB.ground.opacity(0.62), location: 1)], startPoint: .top, endPoint: .bottom)
-                    } else {
-                        MB.ground.opacity(MBBackgroundDim.strength(for: screenItem.id))
-                    }
+                    wallpaper(art, width: w, height: h)
                 }
                 glow(phase.topGlow, width: 300, height: 190, x: w / 2, y: -30)
                 if let bottom = phase.bottomGlow {
@@ -108,6 +100,30 @@ struct MBGround: View {
         .ignoresSafeArea()
         .allowsHitTesting(false)
         .accessibilityHidden(true)
+    }
+
+    @ViewBuilder private func wallpaper(_ art: SeasonReward, width w: CGFloat, height h: CGFloat) -> some View {
+        #if canImport(UIKit)
+        if !art.animated && MBWallpaper.source(for: art) != nil {
+            MBWallpaper(reward: art, dim: usesCompanyBackdrop ? .company : .flat(MBBackgroundDim.strength(for: screenItem.id)), size: CGSize(width: w, height: h))
+        } else {
+            layered(art, width: w, height: h)
+        }
+        #else
+        layered(art, width: w, height: h)
+        #endif
+    }
+
+    @ViewBuilder private func layered(_ art: SeasonReward, width w: CGFloat, height h: CGFloat) -> some View {
+        BackdropPicture(reward: art, tall: true)
+            .frame(width: w, height: h)
+            .id(art.id)
+        if usesCompanyBackdrop {
+            LinearGradient(stops: [.init(color: MB.ground.opacity(0.18), location: 0), .init(color: MB.ground.opacity(0.34), location: 0.45),
+                                   .init(color: MB.ground.opacity(0.62), location: 1)], startPoint: .top, endPoint: .bottom)
+        } else {
+            MB.ground.opacity(MBBackgroundDim.strength(for: screenItem.id))
+        }
     }
 
     private func glow(_ color: Color, width: CGFloat, height: CGFloat, x: CGFloat, y: CGFloat) -> some View {

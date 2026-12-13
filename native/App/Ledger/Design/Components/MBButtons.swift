@@ -220,6 +220,7 @@ private struct OutlineBody: View {
         return ZStack {
             configuration.label
                 .mbText(size.role, color: color)
+                .shadow(color: paper ? .clear : MB.shadowInk.opacity(0.45), radius: 1.5, y: 0.5)
                 .lineLimit(1)
                 .opacity(loading ? 0 : 1)
             if loading { MBLoadingDots(color: color) }
