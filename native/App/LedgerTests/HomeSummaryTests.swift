@@ -64,4 +64,17 @@ final class HomeSummaryTests: XCTestCase {
         XCTAssertEqual(n.card.changeMonth, series.count >= 2 ? (series.last ?? 0) - (series.first ?? 0) : nil)
         XCTAssertFalse(n.card.spoken.contains(e.homeCurrency.country.currencyCode))
     }
+
+    func testHomeNetWorthIsTheLiveNetWorthTheProfileShows() throws {
+        let e = try GameEngine.showcase(wealthy: false)
+        let n = HomeSummary.makeNetWorth(e, liveCount: 1)
+        XCTAssertEqual(n.card.amount, e.netWorth.total, accuracy: 0.01)
+        XCTAssertEqual(n.card.amount, e.shownLeaderboardRow(playerID: "me").netWorth, accuracy: 0.01)
+    }
+
+    func testCountWordsFollowTheCount() {
+        XCTAssertEqual(1.noun("customer"), "customer")
+        XCTAssertEqual(2.noun("customer"), "customers")
+        XCTAssertEqual(1.countText("candidate"), "1 candidate")
+    }
 }

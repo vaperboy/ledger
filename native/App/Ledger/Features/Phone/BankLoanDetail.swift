@@ -39,7 +39,7 @@ struct LoanDetailSummary: ScreenSummary {
             name: rec.name, number: rec.number, balance: rec.balance, principal: rec.principal,
             repaid: rec.principal > 0 ? max(0, min(1, 1 - rec.balance / rec.principal)) : 0,
             rateText: NumberStyle.home.percent(rec.yearlyRate, decimals: 2) + " a year",
-            periodText: "\(rec.termMonths) months (\(rec.monthsLeft) left)",
+            periodText: "\(rec.termMonths.countText("month")) (\(rec.monthsLeft) left)",
             instalment: rec.instalment, thisMonthSettled: rec.thisMonthSettled, nextInstalmentText: rec.nextInstalmentText,
             lender: rec.lender, borrowerName: rec.borrowerName, arrangementFee: rec.arrangementFee,
             currency: cur, accountBalance: e.state.cash)

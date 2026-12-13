@@ -39,14 +39,13 @@ struct StructureSummary: ScreenSummary {
                 parents.insert(p)
             }
         }
-        let hist: DayHistory = e.dayHistory
         func weekChange(_ ids: [Int]) -> Double? {
             var amount: Double = 0
             var any = false
             for i in ids {
-                guard let c = DayHistory.change(hist.perCompany[i] ?? [], days: 7) else { continue }
+                guard let results = e.businessResults(companyID: i) else { continue }
                 any = true
-                amount += c.amount
+                amount += results.week.estimatedProfit
             }
             return any ? amount : nil
         }
@@ -166,6 +165,7 @@ struct GroupStructureTab: View {
         case .tight: return ("Tight", .tight)
         case .struggling: return ("Losing", .bad)
         case .setup: return ("Setting up", .live)
+        case .fresh: return ("New", .ok)
         }
     }
 

@@ -248,6 +248,10 @@ struct CompanyDashboard: View {
         MBMoneyFormat.parts(v, currency: cur, signed: true, short: false).spoken
     }
 
+    private func shown(_ v: Double, _ cur: Currency) -> String {
+        MBMoneyFormat.parts(v, currency: cur, signed: true, short: false).text
+    }
+
     private func verdictCard(_ text: String) -> some View {
         Text(text).mbText(.name, color: MB.inkSoft)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -268,7 +272,7 @@ struct CompanyDashboard: View {
                     let diff: Double = today - before
                     HStack(spacing: MB.Space.xs) {
                         MBIconView(diff >= 0 ? .chartUp : .chartDown, size: MB.Icon.s, color: tone(diff))
-                        Text(signed(diff, cur)).mbText(.smallFigure, color: tone(diff)).monospacedDigit()
+                        Text(shown(diff, cur)).mbText(.smallFigure, color: tone(diff)).monospacedDigit()
                         Text("vs yesterday").mbText(.caption, color: MB.inkSoft)
                     }
                 } else {
@@ -336,7 +340,7 @@ struct CompanyDashboard: View {
             HStack(alignment: .firstTextBaseline) {
                 Text("Last \(s.week.count) days").mbText(.overline, color: MB.inkSoft)
                 Spacer(minLength: MB.Space.s)
-                Text(signed(total, cur)).mbText(.rowFigure, color: tone(total)).monospacedDigit()
+                Text(shown(total, cur)).mbText(.rowFigure, color: tone(total)).monospacedDigit()
             }
             MBSparkline(points: s.week, tone: total >= 0 ? .gain : .loss, spoken: "Profit over the last \(s.week.count) days, " + signed(total, cur))
                 .frame(height: MB.Space.xxl)

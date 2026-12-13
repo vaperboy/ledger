@@ -198,7 +198,7 @@ struct CarContractView: View {
                 }
                 .padding(.bottom, MB.Space.xs)
                 MBRow(title: "Brand") { Text(a.brand.name).mbText(.rowFigure) }
-                MBRow(title: "Ends", subtitle: "\(a.weeksLeft) weeks left") { Text(GameCalendar.dateString(week: a.end, dayOffset: 0)).mbText(.rowFigure) }
+                MBRow(title: "Ends", subtitle: "\(a.weeksLeft.weeksText) left") { Text(GameCalendar.dateString(week: a.end, dayOffset: 0)).mbText(.rowFigure) }
                 MBRow(title: "Dealer margin") { Text(NumberStyle.home.percent(a.margin, decimals: 1)).mbText(.rowFigure) }
                 MBRow(title: "Volume bonus") { Text(NumberStyle.home.percent(a.bonus, decimals: 1)).mbText(.rowFigure) }
             }

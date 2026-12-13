@@ -25,6 +25,7 @@ public enum CompanySale {
     public struct Listing: Equatable {
         public var companyID: Int
         public var since: Int
+        public var sinceDay: Int = 0
         public var offers: [Offer]
         public var pct: Int = 100
         public var route: String = "private"
@@ -38,7 +39,7 @@ public enum CompanySale {
 
     public static func listing(_ s: GameState, companyID: Int) -> Listing? {
         guard let raw = (s.rest[StateKey.saleListings]?.array ?? []).first(where: { $0["co"].int == companyID }) else { return nil }
-        return Listing(companyID: companyID, since: raw["w0"].int,
+        return Listing(companyID: companyID, since: raw["w0"].int, sinceDay: raw["d0"].int,
                        offers: raw["offers"].array.map {
                            Offer(id: $0["id"].int, buyer: $0["name"].string, price: $0["price"].double, note: $0["note"].string,
                                  expiresWeek: $0["exp"].int, countered: $0["ctr"].bool, maxPrice: $0["max"].double,

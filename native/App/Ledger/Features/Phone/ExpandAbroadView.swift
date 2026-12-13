@@ -147,7 +147,7 @@ struct AbroadOptionsView: View {
             MBHaptics.play(.select)
             MBSound.play(.select)
         } label: {
-            MBRow(title: o.name, subtitle: "\(o.weeks) weeks to register" + (o.note.isEmpty ? "" : " · " + o.note)) {
+            MBRow(title: o.name, subtitle: "\(o.weeks.weeksText) to register" + (o.note.isEmpty ? "" : " · " + o.note)) {
                 Text(o.costText).mbText(.rowFigure, color: o.affordable ? MB.ink : MB.caution)
             }
             .padding(MB.Space.s)

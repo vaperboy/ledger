@@ -362,7 +362,7 @@ struct ManagerSheet: View {
         Button(candidates.isEmpty ? "Search \u{00B7} \(fee)" : "Search again \u{00B7} \(fee)") {
             if let list = store.act({ $0.searchManagers(companyID: cid) }) ?? nil {
                 candidates = list.map { $0.id }
-                store.show("\(list.count) candidates found. Search paid: \(fee).", tone: "n")
+                store.show("\(list.count.countText("candidate")) found. Search paid: \(fee).", tone: "n")
             } else {
                 MBHaptics.play(.refuse)
                 store.show("Not enough cash for the search (\(fee)).", tone: "warn")

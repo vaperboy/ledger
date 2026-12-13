@@ -1071,7 +1071,7 @@ struct InventoryItemPage: View {
                     VStack(spacing: MB.Space.xs) {
                         ForEach(offers) { (o: InventoryRepairOffer) in
                             Button { askRepair(i, o) } label: {
-                                MBRow(title: o.shopName, subtitle: "\(o.weeks) weeks \u{00B7} worth \(store.short(o.valueGain)) more") {
+                                MBRow(title: o.shopName, subtitle: "\(o.weeks.weeksText) \u{00B7} worth \(store.short(o.valueGain)) more") {
                                     MBMoney(amount: o.price, currency: e.homeCurrency, role: .rowFigure, kind: .cost)
                                 }
                             }

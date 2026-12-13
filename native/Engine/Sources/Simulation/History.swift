@@ -63,8 +63,15 @@ public extension GameEngine {
 
     func netWorthSeries(days: Int) -> [Double] {
         let h = dayHistory
-        if days <= h.netWorth.count || h.weeklyNetWorth.count < 3 { return Array(h.netWorth.suffix(days)) }
-        return Array(h.weeklyNetWorth.suffix(max(2, days / 7))) + [h.netWorth.last ?? 0]
+        var series: [Double]
+        if days <= h.netWorth.count || h.weeklyNetWorth.count < 3 {
+            series = Array(h.netWorth.suffix(days))
+        } else {
+            series = Array(h.weeklyNetWorth.suffix(max(2, days / 7))) + [h.netWorth.last ?? 0]
+        }
+        if series.isEmpty { return [netWorth.total] }
+        series[series.count - 1] = netWorth.total
+        return series
     }
 
     mutating func recordDay() {
