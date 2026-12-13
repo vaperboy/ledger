@@ -17,6 +17,10 @@ struct ReviewsSummary: ScreenSummary {
     struct CompanyRef: Equatable, Sendable, Identifiable {
         var id: Int
         var name: String
+        var kindLine: String
+        var crest: MBArtKey
+        var mark: EmblemSpec?
+        var verdict: String
     }
 
     var companies: [CompanyRef]
@@ -31,7 +35,13 @@ struct ReviewsSummary: ScreenSummary {
 
     static func make(_ e: GameEngine, companyID: Int, isNew: (String) -> Bool) -> ReviewsSummary {
         let all: [Company] = CompetitionApp.reviewCompanies(e)
-        let refs: [CompanyRef] = all.map { CompanyRef(id: $0.id, name: $0.name) }
+        let refs: [CompanyRef] = all.map { (c: Company) -> CompanyRef in
+            let own: ReviewSummary = e.reviewSummary(c, limit: max(1, c.value("rv41").array.count))
+            let held: Bool = !own.lines.isEmpty && own.enough
+            let verdict: String = held ? own.word + " \u{00B7} " + NumberStyle.home.number(own.rating, decimals: 1) + " out of 5" : "No rating yet"
+            return CompanyRef(id: c.id, name: c.name, kindLine: HomeSummary.kindLine(c, e),
+                              crest: TradeArt.crest(logoID: e.companyLogoID(companyID: c.id), tradeID: c.type), mark: e.businessMark(c), verdict: verdict)
+        }
         let excluded: Int = CompetitionApp.excludedCount(e)
         let note: String? = excluded > 0 ? "Banks, energy companies and clubs have no customer reviews." : nil
         guard let co: Company = all.first(where: { $0.id == companyID }) ?? all.first else {
@@ -85,9 +95,9 @@ struct CompetitionReviews: View {
 
     private func page(_ s: ReviewsSummary) -> some View {
         MBScroll {
-            chips(s)
+            companyRows(s)
             if let note = s.excludedNote {
-                Text(note).mbText(.caption, color: MB.inkFaint).frame(maxWidth: .infinity, alignment: .leading)
+                Text(note).mbText(.caption, color: MB.inkSoft).frame(maxWidth: .infinity, alignment: .leading)
             }
             ratingCard(s).id(s.chosenID)
             if s.lines.isEmpty {
@@ -97,30 +107,42 @@ struct CompetitionReviews: View {
                     .accessibilityIdentifier("empty-reviews")
             } else {
                 histogramCard(s)
-                Text("What customers say").mbText(.caption, color: MB.inkSoft).frame(maxWidth: .infinity, alignment: .leading)
-                LazyVStack(spacing: MB.Space.gutter) {
-                    ForEach(Array(s.lines.enumerated()), id: \.element.id) { (n: Int, line: ReviewCardLine) in
-                        reviewCard(line).mbStagger(n)
-                    }
-                }
-                .id(s.chosenID)
-                .transition(.opacity)
+                reviewRows(s)
+                    .id(s.chosenID)
+                    .transition(.opacity)
             }
         }
     }
 
-    private func chips(_ s: ReviewsSummary) -> some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: MB.Space.s) {
-                ForEach(s.companies) { (c: ReviewsSummary.CompanyRef) in
-                    MBChip(title: c.name, isSelected: c.id == s.chosenID) {
-                        MBHaptics.play(.tick)
-                        withAnimation(MBMotion.enter) { companyID = c.id }
+    private func companyRows(_ s: ReviewsSummary) -> some View {
+        MBRowStack {
+            ForEach(s.companies) { (c: ReviewsSummary.CompanyRef) in
+                Button {
+                    MBHaptics.play(.tick)
+                    withAnimation(MBMotion.enter) { companyID = c.id }
+                } label: {
+                    HStack(spacing: MB.Space.m) {
+                        MBBusinessCrest(art: c.crest, mark: c.mark, size: .s44, label: c.name)
+                        VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                            Text(c.name).mbText(.name, color: c.id == s.chosenID ? MB.brassHi : MB.ink).fixedSize(horizontal: false, vertical: true)
+                            Text(c.kindLine).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+                            Text(c.verdict).mbText(.caption, color: MB.ink).fixedSize(horizontal: false, vertical: true)
+                        }
+                        Spacer(minLength: MB.Space.s)
+                        if c.id == s.chosenID { MBIconView(.check, size: 18, color: MB.brassHi) }
                     }
-                    .accessibilityIdentifier("competition-business-\(c.id)")
+                    .padding(.vertical, MB.Space.m)
+                    .frame(minHeight: MB.Space.row)
+                    .contentShape(Rectangle())
                 }
+                .buttonStyle(MBRowButtonStyle())
+                .accessibilityAddTraits(c.id == s.chosenID ? .isSelected : [])
+                .accessibilityIdentifier("competition-business-\(c.id)")
             }
         }
+        .padding(.horizontal, MB.Space.l)
+        .frame(maxWidth: .infinity)
+        .mbCard()
     }
 
     private func ratingCard(_ s: ReviewsSummary) -> some View {
@@ -154,23 +176,32 @@ struct CompetitionReviews: View {
             .mbCard()
     }
 
-    private func reviewCard(_ line: ReviewCardLine) -> some View {
-        let accent: MBAccent = PhoneApp.rankings.mbAccent
-        return HStack(alignment: .top, spacing: MB.Space.m) {
-            Capsule().fill(accent.color).frame(width: 3)
-            VStack(alignment: .leading, spacing: MB.Space.s) {
-                Text(line.text).mbText(.cardTitle).fixedSize(horizontal: false, vertical: true)
-                HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
-                    MBStarRow(rating: Double(line.stars), size: 14, animated: false)
-                    Text(line.whoText).mbText(.caption, color: MB.inkSoft)
-                    Spacer(minLength: 0)
-                    if line.isNew { MBNewDot() }
-                    Text(line.whenText).mbText(.caption, color: MB.inkFaint)
-                }
+    private func reviewRows(_ s: ReviewsSummary) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.xs) {
+            Text("What customers say").mbText(.cardTitle)
+            MBRowStack(inset: 0) {
+                ForEach(s.lines) { (line: ReviewCardLine) in reviewRow(line) }
             }
         }
+        .padding(.horizontal, MB.Space.l)
+        .padding(.vertical, MB.Space.m)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(MB.Space.gutter)
-        .mbCard(lift: .flat)
+        .mbCard()
+    }
+
+    private func reviewRow(_ line: ReviewCardLine) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.xs) {
+            Text(line.text).mbText(.name).fixedSize(horizontal: false, vertical: true)
+            HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
+                MBStarRow(rating: Double(line.stars), size: 14, animated: false)
+                Text(line.whoText).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+                if line.isNew { MBNewDot() }
+                Text(line.whenText).mbText(.caption, color: MB.inkSoft)
+            }
+        }
+        .padding(.vertical, MB.Space.m)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
     }
 }

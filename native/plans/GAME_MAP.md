@@ -48,7 +48,7 @@ Launcher sections: Money, Invest, Shops, Competition, Daily, You.
 | Luxury | Invest | Showroom and vault: cars, art, yachts, homes. Level 22. |
 | Marketplace | Shops | Player to player. Sections: Trade, Buy, Auctions, Deals, Sell. Trade tabs: Goods, Machines & vehicles, Buildings, Plots, Businesses, My listings. Level 13 (Auctions level 7). |
 | AirStay | Shops | Rent out rooms and homes to guests. Level 20. |
-| Rankings | Competition | Tabs: Board (net worth, trading result), Reviews (competitors in your trade and city). Level 11. |
+| Rankings | Competition | Tabs: Board (net worth, trading result), Reviews (your companies as rows with a verdict, and what customers say about the one you pick). Level 11. |
 | Inbox | Daily | Tabs: Inbox (filters All, Needs you, Handled) and News (World, Players, Government, Weather). |
 | Notebook (desk) | Daily | One small question a day. Level 15. |
 | Profile | You | Tabs Profile and Records. Rows: Wardrobe, Friends, Player groups, trophy shelf, who can see my profile. |

@@ -57,9 +57,9 @@ struct RankingRecords: View {
         return VStack(alignment: .leading, spacing: MB.Space.s) {
             Text("Hall of Fame").mbText(.cardTitle)
             MBRow(title: s.rankTitle, subtitle: s.inHall ? "You are in the Hall of Fame" : "Not in the Hall of Fame yet", isNew: isNew) {
-                RoundedRectangle(cornerRadius: MB.Radius.control, style: .continuous)
-                    .fill(MB.well)
-                    .overlay { MBIconView(.trophy, size: 20, color: MB.brass) }
+                MBIconView(.trophy, size: 20, color: MB.brass)
+                    .frame(width: MBRowMetrics.slot, height: MBRowMetrics.slot)
+                    .background(RoundedRectangle(cornerRadius: MB.Radius.control, style: .continuous).fill(MB.well))
             }
         }
         .padding(MB.Space.l)
@@ -70,9 +70,11 @@ struct RankingRecords: View {
     private func retired(_ s: RankingRecordsSummary) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
             Text("Retired from your companies").mbText(.cardTitle)
-            ForEach(s.retired) { (r: RankingRecordsSummary.Retired) in
-                MBRow(title: r.name) {
-                    Text(r.dateText).mbText(.caption, color: MB.inkSoft)
+            MBRowStack(inset: 0) {
+                ForEach(s.retired) { (r: RankingRecordsSummary.Retired) in
+                    MBRow(title: r.name) {
+                        Text(r.dateText).mbText(.caption, color: MB.inkSoft)
+                    }
                 }
             }
         }
