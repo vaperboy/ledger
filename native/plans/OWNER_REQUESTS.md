@@ -3,7 +3,7 @@
 Rule: an item is "in a build" only after the build's commit is checked to contain it (git merge-base --is-ancestor <branch head> <build commit>).
 Update this file at every merge and every TestFlight build.
 
-Builds: 38 = 5926dd4. 39 = d71c5c5f (app-server link, backer profit share, cleanup, old Startups removed; nothing else).
+Builds: 38 = 5926dd4. 40 = 8319ec8e (adds UI patch 3, Wardrobe, animations; upload run 49049570690). 39 = d71c5c5f (app-server link, backer profit share, cleanup, old Startups removed; nothing else).
 
 ## In main, waiting for the next TestFlight build
 - UI patch 3: compact buttons, Bank opens on the account, insurance only in the Insurance app, apps never redirect into a business, only Apple swipe back, Inbox opens on All (engine/patch-ux3)
@@ -26,6 +26,7 @@ Builds: 38 = 5926dd4. 39 = d71c5c5f (app-server link, backer profit share, clean
 - Shared companies on the server, daily payout by share, board votes and meetings in Group, pitch escrow wired (engine/shared-companies)
 
 ## Not started
+- Code that contradicts the plan (GAME_MAP.md section 8): businesses still carry money in some reads (AccountingLedger, CompanyFigures, companyPays, ownerNetFlow); save slots have two entry points (Settings and Store > Plans); Insurance unlock text says "cover your companies"
 - FEATURE FREEZE after this list (owner, 13 Dec): only fixes until launch
 - Film of the current first 15 minutes for the owner to judge
 - Other old screens from OLD_SCREENS_REVIEW.md (Rankings, Friends, Season pass screen, Goals, News, Founding, Day report, Settings, Invest, Competition, Start, Paywall, Atlas, Expand abroad, Stats, World): the owner picks from the picture sheet
