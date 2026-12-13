@@ -47,13 +47,25 @@ struct FoundingDetailsSheet: View {
         return rest > 0 ? rest : nil
     }
 
+    private func detailRow<T: View>(_ title: String, _ subtitle: String?, @ViewBuilder trailing: () -> T) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: MB.Space.m) {
+            VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                Text(title).mbText(.name, color: MB.ink).fixedSize(horizontal: false, vertical: true)
+                if let subtitle { Text(subtitle).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true) }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            trailing()
+        }
+        .padding(.vertical, MB.Space.xs)
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.l) {
             ForEach(parts) { (part: Part) in
                 MBCardSection(part.title) {
                     ForEach(Array(part.lines.enumerated()), id: \.element.id) { (n: Int, l: PlanLine) in
                         if n > 0 { MBHairline() }
-                        MBRow(title: l.title, subtitle: l.note.isEmpty ? nil : l.note) {
+                        detailRow(l.title, l.note.isEmpty ? nil : l.note) {
                             MBMoney(amount: l.amount, currency: currency, role: .rowFigure, kind: .cost)
                         }
                     }
@@ -61,24 +73,24 @@ struct FoundingDetailsSheet: View {
             }
             if plan.estimate.shareCapital > 0 {
                 MBCardSection("Share capital") {
-                    MBRow(title: "Registered as your investment", subtitle: "The money stays in your account.") {
+                    detailRow("Registered as your investment", "The money stays in your account.") {
                         MBMoney(amount: plan.estimate.shareCapital, currency: currency, role: .rowFigure, kind: .cost)
                     }
                 }
             }
             if let mortgage {
                 MBCardSection("What the bank lends") {
-                    MBRow(title: "Mortgage on the place", subtitle: "Repaid over 15 years. Not paid today.") {
+                    detailRow("Mortgage on the place", "Repaid over 15 years. Not paid today.") {
                         MBMoney(amount: mortgage, currency: currency, role: .rowFigure, kind: .amount)
                     }
                 }
             }
             MBCardSection("In total") {
-                MBRow(title: "Total price") { MBMoney(amount: plan.payToday, currency: currency, role: .cardFigure, kind: .cost) }
+                detailRow("Total price", nil) { MBMoney(amount: plan.payToday, currency: currency, role: .cardFigure, kind: .cost) }
                 MBHairline()
-                MBRow(title: "You have now") { MBMoney(amount: plan.available, currency: currency, role: .rowFigure, kind: .amount) }
+                detailRow("You have now", nil) { MBMoney(amount: plan.available, currency: currency, role: .rowFigure, kind: .amount) }
                 MBHairline()
-                MBRow(title: "Left in your account", subtitle: (plan.keepsReserve ? "Above" : "Below") + " the \(currency.display(plan.personalReserve)) you keep for yourself.") {
+                detailRow("Left in your account", (plan.keepsReserve ? "Above" : "Below") + " the \(currency.display(plan.personalReserve)) you keep for yourself.") {
                     MBMoney(amount: plan.accountsAfter, currency: currency, role: .rowFigure, kind: .amount)
                 }
                 if plan.shortfall > 0 {
@@ -99,19 +111,19 @@ struct FoundingDetailsSheet: View {
                 MBCardSection("Each month after opening") {
                     ForEach(Array(m.lines.enumerated()), id: \.element.id) { (n: Int, l: FinanceLine) in
                         if n > 0 { MBHairline() }
-                        MBRow(title: l.id == "wages" ? "Wages for \(m.staffCount) \(m.staffCount == 1 ? "person" : "people")" : l.label) {
+                        detailRow(l.id == "wages" ? "Wages for \(m.staffCount) \(m.staffCount == 1 ? "person" : "people")" : l.label, nil) {
                             MBMoney(amount: l.amount, currency: currency, role: .rowFigure, kind: .cost)
                         }
                     }
                     MBHairline()
-                    MBRow(title: "About") { MBMoney(amount: m.total, currency: currency, role: .rowFigure, kind: .cost) }
+                    detailRow("About", nil) { MBMoney(amount: m.total, currency: currency, role: .rowFigure, kind: .cost) }
                 }
             }
             if !plan.alternatives.isEmpty {
                 MBCardSection("Cheaper ways to start") {
                     ForEach(Array(plan.alternatives.enumerated()), id: \.element.id) { (n: Int, a: PlanAlternative) in
                         if n > 0 { MBHairline() }
-                        MBRow(title: a.title, subtitle: a.detail) { MBChip(title: "Use this") { apply(a) } }
+                        detailRow(a.title, a.detail) { MBChip(title: "Use this") { apply(a) } }
                     }
                 }
             }
