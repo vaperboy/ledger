@@ -1,5 +1,6 @@
 # Ledger (native SwiftUI business simulation)
 - Required reading before any work: `native/plans/GAME_MAP.md` (every feature and its one home) and `native/plans/OWNER_REQUESTS.md` (what the owner asked for and what is in a build).
+- Required reading: `native/plans/FILE_MAP.md` (every feature and the files that implement it, orphans, duplicates, dead code). Before changing a feature, look it up there; after adding or moving files, run `python3 native/tools/ops/file_map.py` and commit the result (CI runs `--check`).
 - iOS 18+, SwiftUI app `native/App/Ledger`, Swift package engine `native/Engine`. See `native/README.md`.
 - Architecture: engine (pure Swift, double-entry ledger, all rules) + thin SwiftUI views over `GameStore`.
 - Live state, decisions, test levels and agent rules: `context/` (start with `context/PROJECT_CONTEXT.md`). Read only the files a task needs.
