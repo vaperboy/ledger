@@ -13,6 +13,7 @@ Rule (owner, 13 Dec 16:50): update this file on EVERY merge, decision and bug re
 - 47: failed at Apple (timeout), nothing uploaded
 - 49 = 68297138 (uploaded, checked): 48 + combined box opening (picture, build-up by price, video, rarity burst, clean counter)
 - 50 = 3a89e8d6 (uploaded, checked, run 49147426156): 49 + plain Found button, glass buttons and Wardrobe pickers, sheet black band fix, Inbox badge fix, leaderboard fixes, cleanup (save slots removed)
+- 51 retry: run 49167048517 from 534d398d9 (queued 22:40, check before saying)
 - 51: first try (a4ce5adf, run 49156162693) FAILED before building (short commit id not fetchable); nothing uploaded. Retry from 534d398d9 (= polish + one decision card + navigation fix) starts when compile 49162593165 is green.
 - 48 = 62550420 (uploaded, checked): + Founding and Day report (no Cash moved), Rankings and Friends (Block and Report everywhere), Bank detail, Invest real data, rank-up card, milestone gold (local until the server update)
 
@@ -72,6 +73,13 @@ Rule (owner, 13 Dec 16:50): update this file on EVERY merge, decision and bug re
 - Art: owner tops up OpenArt credits; then generate the 63 missing box pictures in the same style.
 - Suppliers show seller portraits from the existing character art.
 - Economy circle (c284e8230, suppliers merged in): double count fixed, fleets use factory vehicles, factory restock headroom 1.7. Open: cardealer, kiosk, grocery losses without a supplier; factory week without a sale (also at baseline).
+
+## Decided 13 Dec 22:40 (art, 12 003 OpenArt credits)
+- Style: cinematic photo-real (dark gold, night city, film light), characters like current portraits. No remakes of existing art, no random images.
+- Spend ~5 400: 63 missing box items (~700); 6 Mythic living backgrounds (looping video wallpapers, new tier above Legendary, Elite boxes ~0.5% shown odds) (~1 000); Mentor story tutorial with Mia: 12 stills + 3 clips (founding, first sale, first week) (~900); App Store trailer 30 s, 8 shots (~1 300); full icon set: goods, menu, goals, ranks (~1 500). Keep ~6 600 for later.
+- Sample first (~250: 2 box items, 6 icons, 1 tutorial still, 1 Mythic wall clip); owner approves the style before the rest.
+- Seller portraits DROPPED (owner 22:32: suppliers are player-driven; use the selling company's own picture). Big-moment clips not wanted; box openings already have video.
+- Owner rule (22:32): code written now must never need recoding unless new features are added; finishing touches, not reworks.
 
 ## Owner playtest recording 13 Dec 20:46 (build 50, 3 min 24 s, all frames checked)
 Frames: /home/claude/clips/f (time in diff.json), problem sheet "Ledger build 50 problems.jpg". Every item gets a test that fails before the fix.
