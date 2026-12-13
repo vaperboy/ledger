@@ -160,6 +160,7 @@ struct RankingsBoards: View {
                 HStack(alignment: .top, spacing: MB.Space.s) {
                     ForEach(Array(lines.prefix(3))) { (l: RankRowLine) in podiumCard(l) }
                 }
+                .fixedSize(horizontal: false, vertical: true)
             }
             if lines.count > 3 { rowsCard(title: "Top players", lines: Array(lines.dropFirst(3))) }
             if !showBefore, !b.around.isEmpty { rowsCard(title: "Around you", lines: b.around) }
@@ -203,7 +204,7 @@ struct RankingsBoards: View {
             }
             .padding(.horizontal, MB.Space.s)
             .padding(.vertical, MB.Space.m)
-            .frame(maxWidth: .infinity)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
             .mbCard(lift: .flat, tint: l.isYou ? MB.brass : nil)
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier(l.isYou ? "board-you" : "board-row-\(l.rank)")
