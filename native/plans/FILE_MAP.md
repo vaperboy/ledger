@@ -34,7 +34,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Settings | phone app | 8 | 0 | 2 | 0 |
 | Admin | phone app | 13 | 0 | 4 | 0 |
 | Found a business, trades (72) | system | 14 | 245 | 4 | 6 |
-| Run a business (sales, prices, products, customers, marketing) | system | 73 | 225 | 0 | 9 |
+| Run a business (sales, prices, products, customers, marketing) | system | 73 | 225 | 0 | 10 |
 | Hiring, staff, wages | system | 3 | 11 | 0 | 3 |
 | Managers | system | 2 | 18 | 0 | 0 |
 | Contracts and tenders (discussions) | system | 2 | 4 | 0 | 2 |
@@ -60,7 +60,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Battle Pass (seasons 1 to 3) | system | 4 | 4 | 5 | 1 |
 | Boxes, packs, gold, cosmetics, deals | system | 0 | 3 | 19 | 0 |
 | Wardrobe, avatar, backgrounds, bank card | system | 18 | 1 | 7 | 1 |
-| Trophies, collections, artifacts | system | 6 | 3 | 2 | 1 |
+| Trophies, collections, artifacts | system | 6 | 3 | 2 | 2 |
 | Friends, player groups | system | 21 | 10 | 8 | 1 |
 | Deal chat | system | 1 | 0 | 2 | 0 |
 | Cloud backups, the one saved game | system | 2 | 7 | 4 | 0 |
@@ -91,7 +91,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `A:Features/Stats/`: GroupReviewPopup, StatsInsights, StatsPanel, StatsSummary
 - Server migrations: 0116_feature_levels
 - Server SQL tests: feature_levels
-- Tours: FeatureToursFlows, LoopTourKit, ScreenShotsTests, FeatureToursTests, FilmTests, FeatureToursCompany, FeatureToursKit, FeatureToursWorld, FilmTests+10, ScreenShotsApps (+15 more)
+- Tours: FeatureToursFlows, LoopTourKit, ScreenShotsTests, FeatureToursTests, FilmTests, FeatureToursCompany, FeatureToursKit, FeatureToursWorld, FilmTests+10, PopupShotsTests (+15 more)
 
 ### Phone (tab)
 - Screens and app logic:
@@ -238,7 +238,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `E:Simulation/Resources/Content/progression/`: level_rewards.json
   - `E:Simulation/Resources/Content/store/`: rules.json
   - `E:Simulation/Resources/Content/themes/`: item_themes.json
-- Tours: FeatureToursCompany, FeatureToursTests, FeatureToursUx, ScreenShotsTests, FeatureToursWorld, FilmTests7CC, FilmTests7CF, TutorialTour, CompanyBatchTourTests
+- Tours: FeatureToursCompany, FeatureToursTests, FeatureToursUx, ScreenShotsTests, FeatureToursWorld, FilmTests7CC, FilmTests7CF, PopupShotsTests, TutorialTour, CompanyBatchTourTests
 
 ### Hiring, staff, wages (system)
 - Screens and app logic:
@@ -422,7 +422,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `E:Events/`: Trophies, TrophiesMore
   - `E:Simulation/`: Artifacts
 - Server migrations: 0007_gold_auctions, 0032_server_wallet
-- Tours: ScreenShotsApps
+- Tours: FeatureToursWardrobe, ScreenShotsApps
 
 ### Friends, player groups (system)
 - Screens and app logic:
