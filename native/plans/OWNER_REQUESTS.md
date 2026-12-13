@@ -27,7 +27,6 @@ Rule (owner, 13 Dec 16:50): update this file on EVERY merge, decision and bug re
 - Economy circle (engine/economy-circle, ECONOMY_CIRCLE.md): fuel from oil and gas; cars, vans, trucks from factories (assembly line) for dealers, taxi, rental, courier, trucking; meat and salmon; soap and medical supplies for care trades; paper and office goods for photo, tutor, webshop, warehouse, gym; building materials for building trades and hardware; service contracts replace part of made-up business customers. RELEASE 1.0 WAITS FOR THIS.
 - Balance (engine/stage10-balance): flat 2.5 company value; bankruptcy from week 1 with weekly warnings; idle shops lose customers, good managers grow them, weak or no managers slide; less money after founding; untouched new shop bankrupt about week 8; restart screen; businesses show no money of their own
 - Themed boxes (engine/themed-boxes, THEMED_BOXES.md): 54 boxes, 3 tiers per theme, 40/110/260 gold, items exclusive, all launch together after all missing art (art generation needs owner OK for credits)
-- File map and full code read (engine/file-map)
 - Security, all in one branch (engine/secure-accounts 621234f2): waits for the server update
 
 ## Integration notes (for whoever merges)
@@ -41,6 +40,9 @@ Rule (owner, 13 Dec 16:50): update this file on EVERY merge, decision and bug re
 - pitch_back and pitch_convert are defined in 0137 (secure money) and again in 0146 (shared companies, written before 0137 existed). Shared companies must merge secure-money first and keep what 0137 changed.
 - patch-oldfour already contains patch-leftovers (9128d57f) and an older patch-regress.
 - Release configuration compiles: TestFlight builds 39 and 40 are Release archives.
+
+## Merged today, afternoon
+- File map (native/plans/FILE_MAP.md), kept current by CI; duplicates found: store shelf (unused), save slots (two entries), selling a business (3 types), AirStay places vs Marketplace leases, made-up rivals vs computer players, business money vs one account, two company-start flows, Marketplace Buy vs Trade, Admin Bots vs computer players; 5 unreachable files; 13 dead engine functions. Cleanup helper to remove them (one home per feature).
 
 ## Open with the owner
 - SERVER: reset the database password in Supabase, save it as GitHub secret SUPABASE_DB_PASSWORD. Unlocks security, Sign in with Apple, Store deals, world reset, old account removal
