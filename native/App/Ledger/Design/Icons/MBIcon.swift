@@ -434,6 +434,15 @@ struct MBIconView: View {
     }
 
     var body: some View {
+        if size >= MBIconArt.minimumSize, let url = ArtIndex.url(MBIconArt.stem(icon)) {
+            ArtImage(source: .file(url), size: CGSize(width: size, height: size), contentMode: .fit, shape: .rounded(0)) { symbol }
+                .accessibilityHidden(true)
+        } else {
+            symbol
+        }
+    }
+
+    private var symbol: some View {
         Group {
             if let name = icon.symbol {
                 Image(systemName: name)
@@ -448,6 +457,12 @@ struct MBIconView: View {
         }
         .accessibilityHidden(true)
     }
+}
+
+enum MBIconArt {
+    static let minimumSize: CGFloat = 24
+
+    static func stem(_ icon: MBIcon) -> String { "icon.mb." + icon.rawValue }
 }
 
 struct MBSymbolView: View {
