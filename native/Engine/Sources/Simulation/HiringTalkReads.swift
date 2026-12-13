@@ -4,22 +4,6 @@ import Countries
 import Employees
 import Businesses
 
-public struct HiringYearlyCost: Equatable, Sendable {
-    public var monthlyWage: Double
-    public var yearlyWages: Double
-    public var yearlyOnCosts: Double
-    public var yearlyTotal: Double { yearlyWages + yearlyOnCosts }
-    public var liftedToMinimum: Bool
-}
-
-public struct HiringTalk: Equatable, Sendable {
-    public var personID: Int
-    public var rounds: Int
-    public var standingCounter: Double
-    public var lastOffer: Double
-    public var isOpen: Bool { rounds > 0 }
-}
-
 public extension GameEngine {
 
     func hiringEmployerCost(companyID: Int, personID: Int, monthlyWage: Double, terms: Hiring.Terms = Hiring.Terms()) -> EmployerCost.Breakdown? {

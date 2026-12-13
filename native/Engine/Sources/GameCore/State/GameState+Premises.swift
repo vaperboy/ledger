@@ -41,9 +41,4 @@ extension GameState {
         return p
     }
 
-    public func buildingsHeld(by owner: OwnerRef) -> [HoldingRecord] { holdings.held(by: owner, kind: .building) }
-
-    public func rentedPremisesOfPlayer() -> [HoldingRecord] {
-        leases.filter { $0.tenant == playerOwner }.compactMap { holdings.record($0.building) }
-    }
 }

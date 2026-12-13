@@ -134,15 +134,6 @@ public enum Reviews {
         return first + " " + String(last.prefix(1)) + "."
     }
 
-    public static func rivalLines(seed: Int, rivalID: Int, rating mu: Double, count: Int, week: Int, limit: Int = 8) -> [Entry] {
-        (0..<min(limit, count)).map { k in
-            var h = HashedRandom("\(seed):rv:r\(rivalID):\(count - k)")
-            let st = pickStar(&h, mu: mu)
-            let tx = st >= 4 ? pick(&h, positive) : st == 3 ? pick(&h, middling) : pick(&h, negative)
-            return Entry(id: count - k, week: week - k * 2, stars: st, text: tx, age: 24 + Int(h.next() * 40), female: h.next() < 0.5, nameSeed: Int(h.next() * 1_000_000))
-        }
-    }
-
     public static func word(_ r: Double) -> String {
         r >= 4.6 ? "Outstanding" : r >= 4.2 ? "Very good" : r >= 3.8 ? "Good" : r >= 3.4 ? "Decent" : r >= 3 ? "Mixed" : r >= 2.5 ? "Poor" : "Avoid"
     }

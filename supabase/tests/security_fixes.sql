@@ -255,9 +255,7 @@ begin
     continue when f like '%supply_contract%' and to_regprocedure('public.supply_market(text[])') is not null;
     if has_function_privilege('authenticated', to_regprocedure(f), 'execute') then raise exception 'still open to players: %', f; end if;
   end loop;
-  foreach f in array array['report_supply_week', 'place_bid', 'invest_in_startup', 'list_on_exchange', 'cast_ballot', 'join_club', 'set_country_policy', 'list_artifact'] loop
-    -- Backing startups opens again with 0046, which brings its own limits.
-    continue when f = 'invest_in_startup' and to_regprocedure('public.startup_market(text)') is not null;
+  foreach f in array array['report_supply_week', 'place_bid', 'list_on_exchange', 'cast_ballot', 'join_club', 'set_country_policy', 'list_artifact'] loop
     -- Bidding opens again with 0048, which brings its own limits.
     continue when f = 'place_bid' and to_regprocedure('public.list_auction(text, int, bigint, bigint, bigint, int, text)') is not null;
     -- Listing on the exchange opens again with 0060, which matches orders on the server.

@@ -607,7 +607,7 @@ final class OnlineSession {
                              units: r.units, unitPrice: r.unitPrice, meta: r.meta)
         }
         guard let done = store.act({ (e: inout GameEngine) -> [String] in e.bookOnlineSettlements(items) }) else { return }
-        try? await service.acknowledgeSettlements(done)
+        if (try? await service.acknowledgeSettlements(done)) != nil { store.act { (e: inout GameEngine) in e.releaseAcknowledgedSettlements(done) } }
         for id in store.engine?.failedCompanyPurchases ?? [] {
             if (try? await PlayerDealsStore.shared.service.reverse(offerID: id)) != nil { store.act { $0.clearFailedCompanyPurchase(id) } }
         }

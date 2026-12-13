@@ -4,8 +4,7 @@ insert into public.player_market_rules (key, value, minimum, maximum) values
   ('country.cooldown_days', 28, 0, 365),
   ('value.nw_multiple', 3, 1, 100),
   ('venture.max_per_chair', 3, 1, 50),
-  ('venture.call_cap_share', 0.25, 0, 1),
-  ('startup.vote_share', 0.5, 0.01, 1)
+  ('venture.call_cap_share', 0.25, 0, 1)
 on conflict (key) do nothing;
 
 create function private.wallet_in(uid uuid, cur text) returns numeric language sql stable security definer set search_path = '' as $$
@@ -317,34 +316,6 @@ begin
   return val;
 end $$;
 
-create function private.cs_stage_approval(s public.startups) returns numeric language sql stable security definer set search_path = '' as $$
-  select coalesce(sum(i.amount) filter (where pr.is_bot or private.is_computer(i.investor_id)), 0) / nullif(sum(i.amount), 0)
-    from public.startup_investments i join public.profiles pr on pr.id = i.investor_id
-   where i.startup_id = s.id and i.stage = s.milestones and not i.refunded and not i.released;
-$$;
-
-create or replace function public.report_startup_progress(p_startup uuid, p_milestones integer, p_assets numeric, p_weekly_profit numeric default null)
- returns jsonb language plpgsql security definer set search_path = '' as $$
-declare uid uuid := private.require_player(); s public.startups;
-begin
-  perform private.supply_limit(uid, 'startup_progress', 300);
-  select * into s from public.startups where id = p_startup and founder_id = uid for update;
-  if not found then raise exception 'not_found' using errcode = 'P0001'; end if;
-  if s.status not in ('raising', 'live') then raise exception 'not_open' using errcode = 'P0001'; end if;
-  if p_milestones is null or p_milestones < 0 or p_milestones > 3 then raise exception 'invalid_progress' using errcode = 'P0001'; end if;
-  if p_assets is null or p_assets < 0 then raise exception 'invalid_progress' using errcode = 'P0001'; end if;
-  if p_milestones > s.milestones and now() - s.stage_opened_at >= private.weeks(2) then
-    if private.cs_stage_approval(s) <= private.pm_num('startup.vote_share') then raise exception 'awaiting_backers' using errcode = 'P0001'; end if;
-    perform private.cs_release(s);
-    select * into s from public.startups where id = s.id;
-  end if;
-  update public.startups set assets = least(p_assets, plan_cost * 3, greatest(assets, private.server_nw_in(uid, s.currency))),
-      weekly_profit = case when p_weekly_profit is null then weekly_profit
-                           else (weekly_profit || greatest(-plan_cost, least(plan_cost, p_weekly_profit)))[greatest(1, cardinality(weekly_profit) + 1 - 12):] end
-    where id = s.id returning * into s;
-  return private.cs_json(s, uid);
-end $$;
-
 create or replace function public.share_progress(p_level integer default null, p_badges text[] default null, p_game_week integer default null, p_trades_completed integer default null, p_companies jsonb default null)
  returns jsonb language plpgsql security definer set search_path = '' as $$
 declare uid uuid := private.require_user(); c jsonb; b text; cur public.profiles; behind boolean;
@@ -400,7 +371,7 @@ begin
   cur := private.country_currency(me.country_code);
   nw := round(private.server_net_worth_nok(uid) / private.market_fx(cur), 2);
   select coalesce(sum(e.delta * private.market_fx(m.currency)), 0) into funding from public.money_entries e join public.money_accounts m on m.id = e.account_id
-   where m.owner_kind = 'player' and m.owner_id = uid and e.kind in ('wallet_deposit', 'wallet_withdraw', 'start_grant');
+   where m.owner_kind = 'player' and m.owner_id = uid and e.kind in ('wallet_deposit', 'wallet_withdraw', 'start_grant', 'start_cash');
   wk := least(greatest(coalesce(prior.game_week, 0), p_game_week), coalesce(prior.game_week, 0) + private.pm_num('week.max_jump')::int);
   insert into public.leaderboard_entries (user_id, net_worth, trading_result, game_week, anchor_week, anchor_worth)
     values (uid, nw, round(nw - funding / private.market_fx(cur), 2), wk, null, null)
@@ -526,5 +497,4 @@ begin
   return private.exchange_nav(l) * p_value / l.value;
 end $$;
 
-revoke all on function private.wallet_in(uuid, text), private.wallet_can_pay(uuid, numeric, text), private.server_nw_in(uuid, text), private.jv_scale(uuid, numeric, text),
-  private.cs_stage_approval(public.startups) from public, anon, authenticated;
+revoke all on function private.wallet_in(uuid, text), private.wallet_can_pay(uuid, numeric, text), private.server_nw_in(uuid, text), private.jv_scale(uuid, numeric, text) from public, anon, authenticated;

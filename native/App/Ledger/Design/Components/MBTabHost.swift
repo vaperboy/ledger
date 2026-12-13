@@ -35,7 +35,7 @@ extension View {
 }
 
 enum MBTabOrder {
-    static let barOrder: [AppTab] = [.build, .group, .company, .projects, .phone, .custom]
+    static let barOrder: [AppTab] = [.build, .group, .company, .phone, .custom]
 
     static func index(_ tab: AppTab) -> Int { barOrder.firstIndex(of: tab) ?? 0 }
 

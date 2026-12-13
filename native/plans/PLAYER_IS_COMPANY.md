@@ -504,3 +504,14 @@ Customization
 - Ads: Apple's tracking permission prompt once; ads work either way.
 - Delete the old Startups app; pitch replaces it.
 - Unused art (13 Dec): keep and connect the box-opening videos (play on box opening), the box designs (Store items) and the spring items (a spring season). The world pictures and the startup picture are deleted.
+
+## Feature inventory decisions (13 Dec, night)
+- World (elections, voting, donating, president's desk) stays admin-only for now.
+- Gift codes: bring back the admin code maker; players redeem in Settings > Redeem code.
+- Fix the admin Bots tab for the 46 computer players; add a Support link in Settings; bring back machine financing and leasing; AirStay uses Marketplace buildings instead of its own building market.
+- Today's shelf is replaced by daily deals (12 Dec Store decision); old shelf wording goes.
+
+## Changed by the owner (13 Dec, ~00:50): online only
+- No solo or offline play. The game is online only and always signed in with Sign in with Apple. One wallet, held on the server.
+- Pitch self-backing is allowed; all backers' money is held (escrowed) until the pitch converts at 80 percent or is refunded.
+- Company value (13 Dec): a company younger than 6 months (26 weeks) is worth only what it owns (premises, machines, stock; companies hold no cash, the player has one account); from 6 months its profit track record also counts. This stops new shops inflating net worth, levels and rankings.

@@ -12,10 +12,6 @@ extension GameState {
         staff(ofBusiness: businessID).filter { $0.locationBuildingID == building.id }
     }
 
-    public func staffWithoutLocation(ofBusiness businessID: Int) -> [StaffMember] {
-        staff(ofBusiness: businessID).filter { $0.locationBuildingID == nil }
-    }
-
     public mutating func assignStaff(personID: Int, toBuilding building: AssetRef?) {
         let ref = AssetRef(kind: .employmentContract, id: personID)
         guard let r = holdings.record(ref), let businessID = r.usedBy else { return }

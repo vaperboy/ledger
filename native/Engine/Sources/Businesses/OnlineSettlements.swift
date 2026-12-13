@@ -22,7 +22,15 @@ public struct OnlineSettlement: Equatable, Sendable {
 }
 
 public enum OnlineSettlements {
-    static let memory = 600
+    public static let memory = 5000
+
+    public static func release(_ s: inout GameState, ids: [String]) {
+        guard !ids.isEmpty else { return }
+        let gone: Set<String> = Set(ids)
+        var online: JSONValue = s.rest[StateKey.onlineSettlements] ?? .null
+        online["booked"] = .array(online["booked"].array.filter { (v: JSONValue) -> Bool in !gone.contains(v.string) })
+        s.rest[StateKey.onlineSettlements] = online
+    }
 
     public static func companyID(fromKey key: String?) -> Int? {
         guard let key, key.hasPrefix("own.") else { return nil }

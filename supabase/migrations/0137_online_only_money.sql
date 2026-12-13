@@ -1,11 +1,41 @@
 alter table public.money_accounts drop constraint money_accounts_owner_kind_check;
 alter table public.money_accounts add constraint money_accounts_owner_kind_check check (owner_kind in ('player', 'company', 'pitch'));
 
+create table private.start_cash (
+  country_code text primary key,
+  amount numeric(20,2) not null check (amount >= 0),
+  currency text not null check (currency ~ '^[A-Z]{3}$')
+);
+insert into private.start_cash (country_code, amount, currency) values
+  ('NO', 190000.00, 'NOK'),
+  ('SE', 163047.62, 'SEK'),
+  ('PL', 133750.00, 'PLN'),
+  ('LT', 139565.22, 'EUR'),
+  ('DE', 453586.96, 'EUR'),
+  ('UK', 148987.34, 'GBP'),
+  ('FR', 151195.65, 'EUR'),
+  ('ES', 139565.22, 'EUR'),
+  ('NL', 151195.65, 'EUR'),
+  ('US', 171200.00, 'USD'),
+  ('CA', 160500.00, 'CAD'),
+  ('AU', 164066.67, 'AUD'),
+  ('JP', 156933.26, 'JPY'),
+  ('KR', 145215.10, 'KRW'),
+  ('BR', 129137.93, 'BRL'),
+  ('CH', 482400.00, 'CHF'),
+  ('MX', 144500.00, 'MXN'),
+  ('AE', 203945.00, 'AED'),
+  ('IT', 290760.87, 'EUR'),
+  ('DK', 218680.00, 'DKK'),
+  ('FI', 162826.09, 'EUR'),
+  ('IE', 162826.09, 'EUR'),
+  ('SG', 165800.00, 'SGD');
+
 alter table public.player_accounts add column base_cash numeric not null default 0;
 alter table public.player_accounts add column based boolean not null default false;
 
 insert into public.player_market_rules (key, value, minimum, maximum) values
-  ('wallet.start_nok', 2000000, 0, 1000000000),
+  ('wallet.start_nok', 100000, 0, 1000000000),
   ('week.profit_base_nok', 20000, 0, 1000000000),
   ('week.profit_share', 0.015, 0, 1)
 on conflict (key) do nothing;
@@ -42,17 +72,19 @@ begin
   reg := private.holdings_reconcile(uid, p_holdings);
   fx := private.market_fx(wa.currency);
   claim := round(private.pa_number(p_account, 'cash', -1000000000000, 10000000000000) * private.market_fx(p_account ->> 'currency') / fx, 2);
-  nw := (wa.balance * fx + private.holdings_value_nok(uid)) / fx;
   weeks := greatest(1, wk - cur.game_week);
   if not cur.based then
-    delta := greatest(0, claim);
-    cap := private.pm_num('wallet.start_nok') / fx;
-    grant_kind := 'start_grant';
-  else
-    delta := claim - cur.base_cash;
-    cap := weeks * (private.pm_num('week.profit_base_nok') + private.pm_num('week.profit_share') * greatest(0, nw * fx)) / fx;
-    grant_kind := 'week_result';
+    select round(c.amount * private.market_fx(c.currency) / fx, 2) into cur.base_cash from private.start_cash c where c.country_code = (select p.country_code from public.profiles p where p.id = uid);
+    cur.base_cash := coalesce(cur.base_cash, round(private.pm_num('wallet.start_nok') / fx, 2));
+    if not exists (select 1 from public.money_entries e where e.account_id = w and e.kind = 'start_cash') and cur.base_cash > 0 then
+      perform private.money_post(w, cur.base_cash, 'start_cash', 'start');
+      select * into wa from public.money_accounts where id = w;
+    end if;
   end if;
+  nw := (wa.balance * fx + private.holdings_value_nok(uid)) / fx;
+  delta := claim - cur.base_cash;
+  cap := weeks * (private.pm_num('week.profit_base_nok') + private.pm_num('week.profit_share') * greatest(0, nw * fx)) / fx;
+  grant_kind := 'week_result';
   if delta > 0 then
     applied := least(delta, round(cap, 2));
     limited := applied < delta;

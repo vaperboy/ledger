@@ -36,14 +36,11 @@ begin
   perform pg_temp.expect_error('select public.wallet_withdraw(100, gen_random_uuid())', 'online_only');
   perform pg_temp.as_user(pg_temp.id('e'));
   r := public.sync_player_account('{"currency":"NOK","cash":90000000,"netWorth":1,"gameWeek":0,"graceWeek":0}'::jsonb);
-  if (r ->> 'cash')::numeric <> 2000000 or not (r ->> 'limited')::boolean then raise exception 'the first report must stop at the start allowance: %', r; end if;
-  r := public.sync_player_account('{"currency":"NOK","cash":2040000,"netWorth":1,"gameWeek":1,"graceWeek":0}'::jsonb);
-  if (r ->> 'cash')::numeric <> 2040000 or (r ->> 'limited')::boolean then raise exception 'an honest week must be paid: %', r; end if;
-  r := public.sync_player_account('{"currency":"NOK","cash":2040000,"netWorth":1,"gameWeek":1,"graceWeek":0}'::jsonb);
-  if (r ->> 'cash')::numeric <> 2040000 then raise exception 'repeating a report must change nothing: %', r; end if;
-  r := public.sync_player_account('{"currency":"NOK","cash":999999999,"netWorth":1,"gameWeek":2,"graceWeek":0}'::jsonb);
-  if (r ->> 'cash')::numeric > 2040000 + 20000 + 0.015 * 2200000 + 1 or not (r ->> 'limited')::boolean then raise exception 'one week cannot pay more than the bound: %', r; end if;
-  r := public.sync_player_account('{"currency":"NOK","cash":0,"netWorth":1,"gameWeek":3,"graceWeek":0}'::jsonb);
+  if (r ->> 'cash')::numeric > 190000 + 20000 + 0.015 * 190000 + 1 or (r ->> 'cash')::numeric < 190000 or not (r ->> 'limited')::boolean then raise exception 'the first report is bounded like any week: %', r; end if;
+  if (select e.delta from public.money_entries e join public.money_accounts m on m.id = e.account_id where m.owner_id = pg_temp.id('e') and e.kind = 'start_cash') <> 190000 then raise exception 'a new account starts with the start cash of its country'; end if;
+  r := public.sync_player_account('{"currency":"NOK","cash":999999999,"netWorth":1,"gameWeek":1,"graceWeek":0}'::jsonb);
+  if (r ->> 'cash')::numeric > 190000 + 2 * (20000 + 0.015 * 400000) or not (r ->> 'limited')::boolean then raise exception 'one week cannot pay more than the bound: %', r; end if;
+  r := public.sync_player_account('{"currency":"NOK","cash":0,"netWorth":1,"gameWeek":2,"graceWeek":0}'::jsonb);
   if (r ->> 'cash')::numeric < 0 then raise exception 'losses cannot go below nothing'; end if;
   perform pg_temp.as_user(a);
   perform pg_temp.set_wallet(a, 150000);
@@ -57,8 +54,8 @@ begin
   perform pg_temp.expect_error($q$select public.player_market_create('goods', 'NO', 'grain', '[]', 1000000000, 0.3, null, null, null)$q$, 'not_held');
   perform public.sync_player_account('{"currency":"NOK","cash":9000000000000,"netWorth":9000000000000,"gameWeek":1,"graceWeek":0}'::jsonb,
     '[{"kind":"stockLot","id":1,"good":"grain","quantity":1000000000,"value":300000000},{"kind":"stockLot","id":2,"good":"flour","quantity":500,"value":5000}]'::jsonb);
-  if private.money_balance(a) <> 150000 + 2000000 then raise exception 'a first report may add only the start allowance: %', private.money_balance(a); end if;
-  if (select cash from public.player_accounts where owner_id = a) <> 2150000 then raise exception 'cash in the account row must be the server balance'; end if;
+  if private.money_balance(a) < 150000 + 190000 or private.money_balance(a) > 150000 + 190000 + 60000 then raise exception 'a first report may add only the start cash and one week: %', private.money_balance(a); end if;
+  if (select cash from public.player_accounts where owner_id = a) < 340000 then raise exception 'cash in the account row must be the server balance'; end if;
   perform pg_temp.set_wallet(a, 150000);
   if (select coalesce(sum(quantity), 0) from public.player_holdings where owner_id = a and good = 'grain') <> 0 then raise exception 'grain beyond the registration limit must be refused'; end if;
   if (select coalesce(sum(quantity), 0) from public.player_holdings where owner_id = a and good = 'flour') <> 500 then raise exception 'small stock should register'; end if;

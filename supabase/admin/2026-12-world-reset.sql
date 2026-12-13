@@ -1,6 +1,6 @@
 -- Fresh world, December 2026. Run by the helper on the owner's PC with native/tools/ops/world_reset.sh, never from CI.
 -- Keeps every account with its gold, gold history, purchases, cosmetics, season pass, store records and the real-gold allow-list.
--- Wipes the game world: saves, marketplace, supply, startups, ventures, exchange, elections, news, leaderboard and every computer player's state.
+-- Wipes the game world: saves, marketplace, supply, ventures, exchange, elections, news, leaderboard and every computer player's state.
 -- Ends in ROLLBACK unless the runner passes -v do_commit=1. "Success" with the rollback line means every check passed.
 
 \set ON_ERROR_STOP on
@@ -130,7 +130,7 @@ create temp table reset_special(t text primary key) on commit drop;
 insert into reset_special values ('public.profiles'), ('public.association_clubs'), ('public.bots'), ('public.bot_trades'), ('private.computer_players'), ('private.computer_player_assets');
 create temp table reset_wiped(t text primary key) on commit drop;
 insert into reset_wiped values
-  ('public.money_entries'), ('public.pitch_escrow'), ('public.pitches'), ('public.money_accounts'), ('public.holding_registrations'), ('public.holding_retired'), ('public.venture_votes'), ('public.election_ballots'), ('public.supply_complaints'), ('public.supply_orders'), ('public.venture_items'), ('public.venture_meeting_shares'), ('public.accountant_hires'), ('public.bot_ledger'), ('public.company_offers'), ('public.desk_requests'), ('public.election_candidates'), ('public.election_voters'), ('public.exchange_holdings'), ('public.exchange_orders'), ('public.exchange_trades'), ('public.exchange_value_log'), ('public.franchise_applications'), ('public.market_offers'), ('public.player_market_leases'), ('public.player_market_trades'), ('public.startup_holdings'), ('public.startup_investments'), ('public.startup_offers'), ('public.supply_contracts'), ('public.supply_reports'), ('public.treasury_entries'), ('public.venture_buybacks'), ('public.venture_invites'), ('public.venture_meetings'), ('public.venture_partners'), ('public.venture_payouts'), ('public.venture_value_log'), ('public.account_signals'), ('public.accountant_offices'), ('public.association_applications'), ('public.association_bans'), ('public.association_members'), ('public.bot_companies'), ('public.companies_public'), ('public.company_listings'), ('public.convictions'), ('public.country_offices'), ('public.country_policy'), ('public.elections'), ('public.exchange_listings'), ('public.franchise_listings'), ('public.friend_goal_units'), ('public.friend_notices'), ('public.friend_race_scores'), ('public.gov_confirmations'), ('public.leaderboard_entries'), ('public.leaderboard_flags'), ('public.live_feed'), ('public.market_listings'), ('public.player_accounts'), ('public.player_activity'), ('public.player_events'), ('public.player_holdings'), ('public.player_market_listings'), ('public.push_outbox'), ('public.save_blobs'), ('public.settlements'), ('public.startups'), ('public.supply_listings'), ('public.supply_wants'), ('public.treasuries'), ('public.ventures'),
+  ('public.money_entries'), ('public.pitch_escrow'), ('public.pitches'), ('public.money_accounts'), ('public.holding_registrations'), ('public.holding_retired'), ('public.venture_votes'), ('public.election_ballots'), ('public.supply_complaints'), ('public.supply_orders'), ('public.venture_items'), ('public.venture_meeting_shares'), ('public.accountant_hires'), ('public.bot_ledger'), ('public.company_offers'), ('public.desk_requests'), ('public.election_candidates'), ('public.election_voters'), ('public.exchange_holdings'), ('public.exchange_orders'), ('public.exchange_trades'), ('public.exchange_value_log'), ('public.franchise_applications'), ('public.market_offers'), ('public.player_market_leases'), ('public.player_market_trades'), ('public.supply_contracts'), ('public.supply_reports'), ('public.treasury_entries'), ('public.venture_buybacks'), ('public.venture_invites'), ('public.venture_meetings'), ('public.venture_partners'), ('public.venture_payouts'), ('public.venture_value_log'), ('public.account_signals'), ('public.accountant_offices'), ('public.association_applications'), ('public.association_bans'), ('public.association_members'), ('public.bot_companies'), ('public.companies_public'), ('public.company_listings'), ('public.convictions'), ('public.country_offices'), ('public.country_policy'), ('public.elections'), ('public.exchange_listings'), ('public.franchise_listings'), ('public.friend_goal_units'), ('public.friend_notices'), ('public.friend_race_scores'), ('public.gov_confirmations'), ('public.leaderboard_entries'), ('public.leaderboard_flags'), ('public.live_feed'), ('public.market_listings'), ('public.player_accounts'), ('public.player_activity'), ('public.player_events'), ('public.player_holdings'), ('public.player_market_listings'), ('public.push_outbox'), ('public.save_blobs'), ('public.settlements'), ('public.supply_listings'), ('public.supply_wants'), ('public.treasuries'), ('public.ventures'),
   ('private.save_history'), ('private.supply_calls'), ('private.supply_wanted');
 
 do $$
@@ -174,9 +174,6 @@ delete from public.franchise_applications;
 delete from public.market_offers;
 delete from public.player_market_leases;
 delete from public.player_market_trades;
-delete from public.startup_holdings;
-delete from public.startup_investments;
-delete from public.startup_offers;
 delete from public.supply_contracts;
 delete from public.supply_reports;
 delete from public.treasury_entries;
@@ -222,7 +219,6 @@ delete from public.player_market_listings;
 delete from public.push_outbox;
 delete from public.save_blobs;
 delete from public.settlements;
-delete from public.startups;
 delete from public.supply_listings;
 delete from public.supply_wants;
 delete from public.treasuries;

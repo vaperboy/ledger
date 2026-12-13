@@ -17,8 +17,4 @@ public enum OwnListings {
         max(1e-6, price / max(0.01, Pricing.ticket(sp, sbd, w)))
     }
 
-    public static func spareUnits(_ s: GameState, seller sp: Company, _ sbd: Trade, price: Double, _ w: World) -> Int {
-        let n = spareSlots(s, seller: sp, sbd, w) / slotsPerUnit(price: price, seller: sp, sbd, w)
-        return n.isFinite ? Int(saturating: min(n, Double(Int32.max)).rounded(.down)) : 0
-    }
 }

@@ -174,20 +174,3 @@ begin
 end $function$;
 
 revoke all on public.grant_notices from anon, authenticated;
-
-CREATE OR REPLACE FUNCTION public.startup_offers_for(p_startup uuid)
- RETURNS jsonb
- LANGUAGE plpgsql
- SECURITY DEFINER
- SET search_path TO ''
-AS $function$
-declare uid uuid := private.require_player();
-begin
-  perform private.supply_limit(uid, 'startup_read', 3000);
-  return coalesce((select jsonb_agg(jsonb_build_object('id', o.id, 'startupID', o.startup_id, 'sellerID', o.seller_id, 'sellerName', private.display_name(o.seller_id),
-            'sellerLinkKey', o.seller_id::text, 'percent', o.percent, 'price', o.price, 'paid', h.paid * o.percent / h.percent,
-            'lockDaysLeft', round(greatest(0, extract(epoch from h.bought_at + private.weeks(private.cs_const('lock_days')::int) - now()) / 86400.0), 3))
-            order by o.price / o.percent)
-     from public.startup_offers o join public.startup_holdings h on h.startup_id = o.startup_id and h.owner_id = o.seller_id
-    where o.startup_id = p_startup and o.status = 'open' and o.seller_id <> uid and not private.is_blocked_between(uid, o.seller_id)), '[]'::jsonb);
-end $function$;

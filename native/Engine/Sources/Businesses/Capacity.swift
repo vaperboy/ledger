@@ -27,9 +27,7 @@ public enum CapacityModel {
 
     public static func ownerHoursCommitted(_ s: GameState, except: Int? = nil) -> Double {
         let companies = s.companies.filter { $0.id != except && $0.status.isLive && $0.managerID == nil }
-        let startups = (s.rest[StateKey.foundedStartups]?.array ?? []).filter { $0["st"].string == "live" }
-        let dev = startups.reduce(0) { $0 + $1["sw"]["selfH"].double + $1["sw16"]["selfH"].double }
-        return companies.reduce(0) { $0 + $1.ownerHours } + dev
+        return companies.reduce(0) { $0 + $1.ownerHours }
     }
 
     public static func ownerFactor(_ s: GameState) -> Double {
@@ -223,10 +221,6 @@ public enum CapacityModel {
             }
         }
         smallTeamCoversSupportJobs(&r, co, bd, w)
-        if r.capacity != 0, !w.state.rest[StateKey.foundedStartups].isNullOrEmpty {
-            let k = StartupProducts.effectNow(co, w.state, trade: bd).k
-            if k != 0 { r.capacity *= 1 + k }
-        }
         if mobileTrades.contains(co.type) && bd.premisesKind == "home" && w.state.premises(of: co).hasPlace { r.capacity *= 1.08 }
         let c = Weather.effect(for: co, trade: bd, week: w.week, seed: w.state.seed, tables: w.balance.weather).capacity
         if r.capacity != 0 && c != 1 { r.capacity *= c }

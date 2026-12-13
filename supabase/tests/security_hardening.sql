@@ -71,6 +71,23 @@ begin
      or has_table_privilege('authenticated', 'public.grant_notices', 'update') or has_table_privilege('authenticated', 'public.grant_notices', 'delete') then
     raise exception 'grant_notices still has table grants for players';
   end if;
-  if pg_get_functiondef('public.startup_offers_for(uuid)'::regprocedure) like '%link_key%' then raise exception 'startup offers show link hashes'; end if;
   if not exists (select 1 from private.store_flags where key = 'import_open' and not enabled) then raise exception 'import must start closed'; end if;
+end $$;
+
+do $$
+declare dev text := 'device-redeem-0001'; n int; r jsonb; ids uuid[] := '{}'; u uuid; i int;
+begin
+  for i in 1..12 loop
+    u := pg_temp.mk('Redeemer ' || i);
+    insert into public.device_leases (user_id, device_id) values (u, dev);
+    ids := ids || u;
+  end loop;
+  for i in 1..10 loop
+    perform pg_temp.as_user(ids[i]);
+    r := public.redeem_code('NOSUCHCODE-' || i || '-XXXX');
+    if r ->> 'reason' <> 'invalid' then raise exception 'try % should be answered: %', i, r; end if;
+  end loop;
+  perform pg_temp.as_user(ids[11]);
+  r := public.redeem_code('NOSUCHCODE-11-XXXX');
+  if r ->> 'reason' <> 'locked' then raise exception 'a device may not try codes through many accounts: %', r; end if;
 end $$;

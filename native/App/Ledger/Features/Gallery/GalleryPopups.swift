@@ -1,3 +1,4 @@
+#if DEBUG
 import SwiftUI
 import Observation
 
@@ -106,3 +107,4 @@ private struct GalleryQueueHost: View {
         .mbCard()
     }
 }
+#endif

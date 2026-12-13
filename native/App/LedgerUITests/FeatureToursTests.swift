@@ -302,21 +302,6 @@ final class FeatureToursTests: FeatureTourCase {
         }
     }
 
-    func testT06_Startups() {
-        step("startups tab: opens") { goTab("Startups") ? .pass(signature().text) : .fail("no Startups tab") }
-        for part in ["Yours", "Browse", "Your shares"] {
-            step("startups: \(part) part opens and is clean") {
-                guard goTab("Startups") else { return .fail("no Startups tab") }
-                guard tapLabel(part, wait: 3) else { return .fail("no '\(part)' tab") }
-                return health("startups \(part)", title: false)
-            }
-        }
-        step("startups: Yours shows the Open a startup button") {
-            guard goTab("Startups"), tapLabel("Yours", wait: 3) else { return .fail("no Yours tab") }
-            return has("startups-found", wait: 3) || has("empty-startups", wait: 1) || has("startups-lock", wait: 1) ? .pass() : .fail("no Open a startup button: \(signature().text)")
-        }
-    }
-
     func testT05_SwipeBack() {
         step("swipe back: company page returns to Home") {
             guard openCompany("Caf") else { return .skip("no company on Home") }
