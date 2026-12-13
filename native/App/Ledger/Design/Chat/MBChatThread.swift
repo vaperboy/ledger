@@ -65,6 +65,7 @@ struct MBChatThread: View {
                 }
             }
             .simultaneousGesture(TapGesture().onEnded { onTap() })
+            .onScrollGeometryChange(for: CGFloat.self) { (g: ScrollGeometry) -> CGFloat in g.containerSize.height } action: { (_: CGFloat, _: CGFloat) in follow(proxy) }
             .onChange(of: messages.count) { follow(proxy) }
             .onChange(of: typing) { follow(proxy) }
             .onAppear { proxy.scrollTo(endID, anchor: .bottom) }

@@ -55,7 +55,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Market research | system | 0 | 1 | 0 | 0 |
 | Weekly plan | system | 0 | 1 | 0 | 0 |
 | Football club | system | 1 | 1 | 0 | 0 |
-| Expand abroad | system | 1 | 2 | 2 | 0 |
+| Expand abroad | system | 1 | 2 | 2 | 1 |
 | Goals, missions, level ladder, streak | system | 0 | 1 | 3 | 0 |
 | Battle Pass (seasons 1 to 3) | system | 4 | 4 | 5 | 1 |
 | Boxes, packs, gold, cosmetics, deals | system | 0 | 3 | 19 | 0 |
@@ -384,6 +384,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 - Engine rules:
   - `E:Businesses/`: Abroad, Expansion
 - Server migrations: 0010_treasury_government, 0059_world_auto
+- Tours: FeatureToursLayout
 
 ### Goals, missions, level ladder, streak (system)
 - Engine rules:

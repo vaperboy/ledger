@@ -70,4 +70,45 @@ extension FeatureToursTests {
             return .pass("\(chips.count) chips")
         }
     }
+
+    func testL05_AbroadOneHome() {
+        step("layout: Grow has one way abroad and registration is blocked when it cannot be paid") {
+            guard openEntityTab(groupEntity(), "Overview"), tapID("group-grow", wait: 4, search: true) else { return .skip("no Grow button") }
+            guard has("grow-abroad", wait: 4) || bringIn({ (h: Hit) -> Bool in h.id == "grow-abroad" }, wait: 3, search: true) != nil else { return .skip("no abroad entry on Grow (locked?)") }
+            attachSettledScreen("layout-grow-abroad")
+            if onScreenText("weeks to open") { return .fail("Grow still lists countries with 'weeks to open'") }
+            guard tapID("grow-abroad", wait: 3) else { return .fail("grow-abroad not tappable") }
+            guard let row = find(wait: 4, { (h: Hit) -> Bool in h.id.hasPrefix("abroad-country-") }) else { return .fail("no country list on Where to?") }
+            touch(row)
+            guard bringIn({ (h: Hit) -> Bool in h.id == "abroad-register" }, wait: 4, search: true) != nil else { return .fail("no register button") }
+            attachSettledScreen("layout-abroad-detail")
+            guard let reg = find({ (h: Hit) -> Bool in h.id == "abroad-register" }) else { return .fail("no register button") }
+            if reg.label.contains("for about") { return .fail("register label still carries the cost and is cut: \(reg.label)") }
+            let blocked: Bool = has("abroad-blocked")
+            return blocked == !reg.enabled ? .pass(blocked ? "blocked with a reason" : "affordable and enabled") : .fail("blocked reason \(blocked) but register enabled \(reg.enabled)")
+        }
+    }
+
+    func testL06_ChatLayout() {
+        step("layout: chat notices span the width and the answer panel does not cover the last message") {
+            guard goGroup("Overview") else { return .skip("no Group") }
+            let entities: [String] = ids(prefix: "group-entity-", wait: 4)
+            for id in entities where openEntityTab(id, "Boardroom") {
+                guard bringIn({ (h: Hit) -> Bool in h.id.hasPrefix("boardroom-review-") && h.type == .button }, wait: 3, search: true) != nil else { continue }
+                _ = tapPrefix("boardroom-review-")
+                pause(2)
+                attachSettledScreen("layout-chat")
+                let panel: Hit? = find(wait: 3) { (h: Hit) -> Bool in h.label == "Choose your response" }
+                let lines: [Hit] = hits().filter { (h: Hit) -> Bool in h.id == "chat-system-line" }
+                let narrow: [Hit] = lines.filter { (h: Hit) -> Bool in h.frame.width < win().width * 0.6 && h.label.count > 40 }
+                if !narrow.isEmpty { return .fail("a long notice is only \(Int(narrow[0].frame.width)) pt wide") }
+                if let panel {
+                    let covered: [Hit] = hits().filter { (h: Hit) -> Bool in h.label.contains(" says: ") && h.shown.minY < panel.frame.minY && h.shown.maxY > panel.frame.minY + 2 }
+                    if !covered.isEmpty { return .fail("the answer panel at \(Int(panel.frame.minY)) cuts the message ending at \(Int(covered[0].frame.maxY))") }
+                }
+                return .pass("\(lines.count) notices")
+            }
+            return .skip("no boardroom review chat")
+        }
+    }
 }
