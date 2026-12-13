@@ -503,3 +503,4 @@ Customization
 - App Store listing prepared by Claude: description, keywords, screenshots, privacy and age rating.
 - Ads: Apple's tracking permission prompt once; ads work either way.
 - Delete the old Startups app; pitch replaces it.
+- Unused art (13 Dec): keep and connect the box-opening videos (play on box opening), the box designs (Store items) and the spring items (a spring season). The world pictures and the startup picture are deleted.
