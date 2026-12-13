@@ -14,6 +14,7 @@ struct MBChatAnswerCards: View {
     var limit: Double? = nil
     var note: String? = nil
     var loading = false
+    var plainConfirm = false
     let onPick: (MBChatOption) -> Void
 
     @State private var chosen: String?
@@ -71,9 +72,18 @@ struct MBChatAnswerCards: View {
     private func holdCard(_ o: MBChatOption) -> some View {
         VStack(spacing: MB.Space.s) {
             Text(o.title).mbText(.name, color: MB.ink).frame(maxWidth: .infinity, alignment: .leading)
-            MBHoldButton(title: "Hold to sign", doneTitle: "Signed", tone: o.role == .refusal ? .danger : .gold, identifier: o.identifier ?? "chat-hold-\(o.id)") {
-                holding = nil
-                pick(o)
+            if plainConfirm {
+                Button("Confirm") {
+                    holding = nil
+                    pick(o)
+                }
+                .buttonStyle(MBPrimaryButtonStyle(size: .regular))
+                .accessibilityIdentifier(o.identifier ?? "chat-confirm-\(o.id)")
+            } else {
+                MBHoldButton(title: "Hold to sign", doneTitle: "Signed", tone: o.role == .refusal ? .danger : .gold, identifier: o.identifier ?? "chat-hold-\(o.id)") {
+                    holding = nil
+                    pick(o)
+                }
             }
             Button { withAnimation(MBMotion.exit) { holding = nil } } label: { Text("Back") }
                 .buttonStyle(MBQuietButtonStyle())

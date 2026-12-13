@@ -504,3 +504,11 @@ Customization
 - Ads: Apple's tracking permission prompt once; ads work either way.
 - Delete the old Startups app; pitch replaces it.
 - Unused art (13 Dec): keep and connect the box-opening videos (play on box opening), the box designs (Store items) and the spring items (a spring season). The world pictures and the startup picture are deleted.
+
+## Built from the night approvals (13 Dec): patch-approved
+- Level gold: every level 2 to 100 already paid gold; levels 23 to 30 unlock no feature, so their gold now rises: 23: 3, 24: 3, 25: 4 (and the tux), 26: 4, 27: 5, 28: 5, 29: 6, 30: 8 (and the camel coat). Before: 2 each, 4 at level 30. Level 1 starts the game and pays nothing. Server catalogue regenerated as migration 0140.
+- Level-up pop-up: shows the gold and the outfit picture; a level with no unlock reads "Reward: Gold for reaching it" instead of "Nothing new".
+- No hold-to-sign in hiring: the hiring and pay talks use one Confirm button; job ad, agency, bigger premises and adviser hire use the normal Pay button; paying for a staff course is a normal button.
+- Hold stays where it cannot be undone or the sum is very large: letting a worker go, laying off, closing or opening a location, leaving a franchise or group, franchising, founding a company, buying boxes and big luxury sales, donations, votes, energy orders and drilling, and other talks with a large amount.
+- The Hire button already opened the negotiation talk directly (checked on applicant rows and manager candidates).
+- Plain words: staff mood rings are gone from the Team lists, the ownership list and the talk header; the word (Happy, Content, Mixed, Unhappy, Leaving) is shown instead. The Expand abroad note no longer gives percentages.

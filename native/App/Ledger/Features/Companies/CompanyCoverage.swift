@@ -171,7 +171,7 @@ struct CompanyCoverageScreen: View {
         let cost = a.kind == .insurer ? "Premiums change with the insurer's price factor." : "\(cur.short(a.monthlyFee)) a month from your account."
         let verb = current == nil ? "Hire" : "Switch to"
         choosing = nil
-        pending = PendingAction(title: "\(verb) \(a.name)?", message: cost + (current != nil ? " \(current!.name) is dropped." : "") + (a.ownFirmID != nil ? " Your fees go to your own firm." : ""), button: current == nil ? "Hire" : "Switch", amount: a.kind == .insurer ? 0 : a.monthlyFee, currency: cur, tone: .info, icon: "person.badge.plus") {
+        pending = PendingAction(title: "\(verb) \(a.name)?", message: cost + (current != nil ? " \(current!.name) is dropped." : "") + (a.ownFirmID != nil ? " Your fees go to your own firm." : ""), button: current == nil ? "Hire" : "Switch", amount: a.kind == .insurer ? 0 : a.monthlyFee, currency: cur, tone: .info, icon: "person.badge.plus", plainConfirm: true) {
             let r = store.act { (e: inout GameEngine) -> Advisers.Result in
                 if let firm = a.ownFirmID { return e.chooseOwnAdviser(companyID: id, kind: a.kind, firmID: firm) }
                 return e.chooseAdviser(companyID: id, kind: a.kind, providerID: a.id)

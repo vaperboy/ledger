@@ -33,3 +33,16 @@
 - Nothing sells unless you switch it on. Choose your products on the business Sales page. Sales are whole units, and money always equals units times price.
 - The old made-up sellers and suppliers are gone. You buy from and sell to the real market, with computer and other players.
 - The Marketplace shows the player market: price, usual range and quantity.
+- Buttons now come in two sizes only: a small one and a bigger one for the main action. Answer cards in chats are smaller.
+- The Bank opens straight on your account. Inbox opens on All, grouped by day, and insurance has its own app. Phone apps finish inside the app.
+- Starting a venture is now done in short steps.
+- Text is easier to read: a calmer dark background, solid cards, bigger and bolder type, shorter headers and a solid tab bar.
+- Numbers now count up and bars fill smoothly. Money counts up on the day report, Home, Bank, Stats, World, Marketplace and your profile.
+- People who back your venture now get their share of its profit every week.
+- Your game now talks to the online world: your account is saved online after each week, and goods in the Marketplace are bought and sold through the real market when you are online.
+- The old Startups app is gone. Pitches replace it.
+- Hiring a person costs a six-week fee instead of a bigger one, and computer players list fewer goods at once so the Marketplace stays fresh.
+- Paying for hiring, a course or an adviser now has a normal Confirm or Pay button. You no longer hold to sign.
+- Hire opens the talk with the person straight away.
+- Staff moods are shown as words like Happy or Mixed instead of a coloured ring.
+- Levels with no new feature now give more gold, and the level-up pop-up shows your reward with its picture.

@@ -13,6 +13,14 @@ enum MoodScale {
         }
     }
 
+    static func word(_ value: Double) -> String {
+        if value >= 0.8 { return "Happy" }
+        if value >= 0.6 { return "Content" }
+        if value >= 0.4 { return "Mixed" }
+        if value >= 0.15 { return "Unhappy" }
+        return "Leaving"
+    }
+
     static func pill(_ word: String) -> MBStatusPill.State {
         switch word {
         case "Happy", "Content": return .ok

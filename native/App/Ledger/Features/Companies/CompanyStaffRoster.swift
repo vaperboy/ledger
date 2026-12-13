@@ -188,8 +188,8 @@ struct TeamWall: View {
                 ForEach(Array(hits.enumerated()), id: \.element.id) { n, f in
                     if n > 0 { MBHairline() }
                     Button { open(f) } label: {
-                        MBRow(title: f.name, subtitle: f.roleName, leading: {
-                            MBPortrait(face: f.face.map { MBArtKey.face($0) }, name: f.name, mood: f.mood, size: .s, label: f.name)
+                        MBRow(title: f.name, subtitle: f.moodWord.isEmpty ? f.roleName : f.roleName + " \u{00B7} " + f.moodWord, leading: {
+                            MBPortrait(face: f.face.map { MBArtKey.face($0) }, name: f.name, mood: nil, size: .s, label: f.name, ring: .none)
                         }, trailing: {
                             MBMoney(amount: f.monthlyWage, currency: currency, role: .rowFigure, kind: .cost)
                         })
@@ -230,8 +230,9 @@ struct TeamWall: View {
         let state: MBPortrait.State = leaving.contains(f.id) ? .leaving : arriving.contains(f.id) ? .new : .rest
         return Button { open(f) } label: {
             VStack(spacing: MB.Space.xxs) {
-                MBPortrait(face: f.face.map { MBArtKey.face($0) }, name: f.name, mood: f.mood, size: .m, label: "\(f.name), \(f.roleName.lowercased())", state: state)
+                MBPortrait(face: f.face.map { MBArtKey.face($0) }, name: f.name, mood: nil, size: .m, label: "\(f.name), \(f.roleName.lowercased())", ring: .none, state: state)
                 Text(f.firstName).mbText(.caption, color: MB.ink).lineLimit(1)
+                if !f.moodWord.isEmpty { Text(f.moodWord).mbText(.micro, color: MB.inkSoft).lineLimit(1) }
                 if let issue = f.issue {
                     Text(issue).mbText(.micro, color: MB.caution).lineLimit(1)
                 } else {
@@ -254,7 +255,7 @@ struct TeamWall: View {
                     LazyVGrid(columns: columns(5), spacing: MB.Space.s) {
                         ForEach(Array(g.members.enumerated()), id: \.element.id) { n, f in
                             Button { open(f) } label: {
-                                MBPortrait(face: f.face.map { MBArtKey.face($0) }, name: f.name, mood: f.mood, size: .s, label: "\(f.name), \(f.roleName.lowercased())")
+                                MBPortrait(face: f.face.map { MBArtKey.face($0) }, name: f.name, mood: nil, size: .s, label: "\(f.name), \(f.roleName.lowercased()), \(f.moodWord.lowercased())", ring: .none)
                             }
                             .buttonStyle(MBPressStyle())
                             .mbStagger(n)

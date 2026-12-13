@@ -300,10 +300,11 @@ struct RewardChip: View {
     var text: String
     var size: CGFloat = 30
     var dimmed: Bool = false
+    var opensPreview: Bool = true
 
     var body: some View {
         HStack(spacing: MB.Space.xs) {
-            RewardThumb(item: item, size: size, dimmed: dimmed)
+            RewardThumb(item: item, size: size, opensPreview: opensPreview, dimmed: dimmed)
             Text(text).mbText(.smallFigure, color: dimmed ? MB.inkFaint : MB.ink).lineLimit(1).minimumScaleFactor(0.7)
         }
         .accessibilityElement(children: .combine)
