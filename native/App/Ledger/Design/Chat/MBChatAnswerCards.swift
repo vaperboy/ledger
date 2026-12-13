@@ -20,7 +20,7 @@ struct MBChatAnswerCards: View {
     @State private var holding: String?
     @Environment(\.dynamicTypeSize) private var typeSize
 
-    private let cardHeight: CGFloat = MB.Space.row
+    private let cardHeight: CGFloat = MB.Space.touch
 
     private func costly(_ o: MBChatOption) -> Bool {
         if o.holds { return true }
@@ -120,7 +120,7 @@ struct MBChatAnswerCards: View {
             }
         }
         .padding(.horizontal, 16)
-        .padding(.vertical, 8)
+        .padding(.vertical, 6)
         .frame(maxWidth: .infinity, minHeight: cardHeight, alignment: .leading)
         .contentShape(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous))
     }
@@ -135,8 +135,7 @@ struct MBChatAnswerCards: View {
         case .neutral: (icon, colour) = (.chevron, MB.ink)
         }
         return MBIconView(icon, size: MB.Icon.s, color: colour)
-            .frame(width: 30, height: 30)
-            .mbWell(radius: 15)
+            .frame(width: 24, height: 24)
     }
 
     private func tap(_ o: MBChatOption) {

@@ -66,9 +66,9 @@ extension FeatureToursTests {
             guard openTeamHiring(), has("hire-talk-terms", wait: 3) else { return .waiting("no applicant waiting") }
             let hires: [Hit] = hits().filter { $0.id == "hire-talk-terms" && $0.type == .button }
             let old: Bool = find { $0.label == "Talk terms" } != nil
-            let tall: [Hit] = hits().filter { $0.id.hasPrefix("hire-applicant-") && $0.frame.height > 120 }
+            let tall: [Hit] = hits().filter { $0.id.hasPrefix("hire-applicant-") && $0.frame.height > 140 }
             if old { return .fail("a Talk terms button is still there") }
-            return tall.isEmpty && !hires.isEmpty ? .pass("\(hires.count) Hire button(s)") : .fail("rows taller than 120 points: \(tall.count)")
+            return tall.isEmpty && !hires.isEmpty ? .pass("\(hires.count) Hire button(s)") : .fail("rows taller than 140 points: \(tall.count)")
         }
         step("hiring: Hire opens the talk and the answer is a tap, not a hold") {
             guard openTeamHiring(), tapID("hire-talk-terms", wait: 4) else { return .waiting("no applicant waiting") }

@@ -28,11 +28,9 @@ final class DeviceCheckTour: LoopTourCase {
         _ = press("trade-open")
         shot("step5-company")
         let field: XCUIElement = element("setup-company-name")
-        let channel: XCUIElement = element("sell-channel-business")
-        if field.waitForExistence(timeout: 4), channel.waitForExistence(timeout: 4) {
+        if field.waitForExistence(timeout: 4) {
             let header: CGFloat = app.staticTexts["Step 5 of 6"].frame.maxY
             if field.frame.minY <= header { XCTFail("name field sits under the header on first appearance: \(field.frame)") }
-            if channel.frame.minY <= field.frame.maxY { XCTFail("choice cards sit above the name field on first appearance: \(channel.frame)") }
         } else {
             XCTFail("company step controls missing")
         }

@@ -257,13 +257,12 @@ extension FeatureToursTests {
         step("sales: one list holds every product with its switch, switching changes the row") {
             guard onSales, openCompany("Caf"), tapID("company-tab-sales") else { return .skip("Sales not reachable") }
             guard let sw = bringIn({ ($0.type == .switch || $0.type == .button) && $0.id.hasPrefix("offer-item-") }, wait: 4) else { return .fail("no switch on the sales list: " + tabState()) }
-            let before: String = signature().text
+            let before: String = sw.value
             touch(sw)
             pause(1)
-            let after: String = signature().text
-            touch(sw)
-            pause(1)
-            if before == after { return .fail("switching a product changed nothing on the page") }
+            let after: String = find(wait: 2, { $0.id == sw.id })?.value ?? before
+            if let again = find(wait: 2, { $0.id == sw.id }) { touch(again); pause(1) }
+            if before == after { return .fail("the switch did not change: \(before)") }
             return health("sales switch")
         }
         step("sales: item popup opens with the price slider in view") {
