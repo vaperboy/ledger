@@ -147,36 +147,54 @@ final class PrivateDealsTests: XCTestCase {
         XCTAssertTrue(PrivateDeals.bookings(try XCTUnwrap(e.state.company(id)), from: 0).isEmpty)
     }
 
-    func testAskingForMoreSometimesWinsAndSometimesLosesTheOrder() throws {
-        var e = try ScenarioTests.engine()
-        let id = try openCompany(&e, "bakery")
-        var won = 0, lost = 0
-        for _ in 0..<40 {
+    func testAskingForMoreAlwaysBringsACounterHalfwayAndBooksNothingYet() throws {
+        for _ in 0..<5 {
+            var e = try ScenarioTests.engine()
+            let id = try openCompany(&e, "bakery")
             let m = try firstOffer(&e, id)
             e.answer(messageID: m.id, option: 1)
-            let booked = PrivateDeals.bookings(try XCTUnwrap(e.state.company(id)), from: 0)
-            if booked.contains(where: { $0.premium == PrivateDeals.askPremium }) { won += 1 } else { lost += 1 }
-            e.update { s, _, _ in
-                if let i = s.companyIndex(id) {
-                    var sw = VolumeContracts.store(s.companies[i]); sw["one"] = .array([])
-                    s.companies[i].set(CompanyKey.salesWays, sw)
-                }
-                for k in s.inbox.indices { s.inbox[k].status = "done" }
-            }
+            let counters = pvoMessages(e, id).filter { $0.status == "open" && $0.value("data")["counter"].bool }
+            XCTAssertEqual(counters.count, 1)
+            XCTAssertEqual(counters[0].options.count, 2)
+            XCTAssertEqual(counters[0].value("data")["when"].int, m.value("data")["when"].int)
+            XCTAssertTrue(PrivateDeals.bookings(try XCTUnwrap(e.state.company(id)), from: 0).isEmpty)
         }
-        XCTAssertGreaterThan(won, 0)
-        XCTAssertGreaterThan(lost, 0)
+        XCTAssertEqual(PrivateDeals.counterPremium, PrivateDeals.askPremium / 2, accuracy: 0.01)
     }
 
-    func testAGoodNameAndQualityWinTheHigherPriceMoreOften() throws {
+    private func counterOf(_ e: inout GameEngine, _ id: Int) throws -> (offer: Message, counter: Message) {
+        let m = try firstOffer(&e, id)
+        e.answer(messageID: m.id, option: 1)
+        let counter = try XCTUnwrap(pvoMessages(e, id).first { $0.status == "open" && $0.value("data")["counter"].bool })
+        return (m, counter)
+    }
+
+    func testAcceptingTheCounterBooksTheOrderWithTheHalfwayExtra() throws {
         var e = try ScenarioTests.engine()
         let id = try openCompany(&e, "bakery")
-        var low = try XCTUnwrap(e.state.company(id)), high = low
-        low.reputation = 0; low.quality = 0
-        high.reputation = 100; high.quality = 100
-        XCTAssertLessThan(PrivateDeals.negotiationChance(low), PrivateDeals.negotiationChance(high))
-        XCTAssertGreaterThanOrEqual(PrivateDeals.negotiationChance(low), 0.1)
-        XCTAssertLessThanOrEqual(PrivateDeals.negotiationChance(high), 0.9)
+        let (m, counter) = try counterOf(&e, id)
+        e.answer(messageID: counter.id, option: 0)
+        let booked = PrivateDeals.bookings(try XCTUnwrap(e.state.company(id)), from: 0)
+        XCTAssertEqual(booked.count, 1)
+        XCTAssertEqual(booked[0].premium, PrivateDeals.counterPremium)
+        XCTAssertEqual(booked[0].units, m.value("data")["u"].double)
+    }
+
+    func testDecliningTheCounterBooksNothing() throws {
+        var e = try ScenarioTests.engine()
+        let id = try openCompany(&e, "bakery")
+        let (_, counter) = try counterOf(&e, id)
+        e.answer(messageID: counter.id, option: 1)
+        XCTAssertTrue(PrivateDeals.bookings(try XCTUnwrap(e.state.company(id)), from: 0).isEmpty)
+    }
+
+    func testACounterAnsweredAfterTheOrderWeekBooksNothing() throws {
+        var e = try ScenarioTests.engine()
+        let id = try openCompany(&e, "bakery")
+        let (m, counter) = try counterOf(&e, id)
+        e.update { s, _, _ in s.week = m.value("data")["when"].int }
+        e.answer(messageID: counter.id, option: 0)
+        XCTAssertTrue(PrivateDeals.bookings(try XCTUnwrap(e.state.company(id)), from: 0).isEmpty)
     }
 
     func testAManagerTakesTheOrderWhenThereIsRoomAndTurnsItDownWhenFull() throws {

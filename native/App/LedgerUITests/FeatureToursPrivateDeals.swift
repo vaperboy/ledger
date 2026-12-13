@@ -18,13 +18,23 @@ extension FeatureToursTests {
             }
             return .pass()
         }
-        step("inbox: asking for more answers the order and the card goes") {
-            guard let before = inboxWithDecision() else { return .fail("no decision waiting") }
+        step("inbox: asking for more brings a counter-offer card") {
             guard let opt = bringIn({ $0.id == "inbox-inline-option" && $0.label == "Ask for more" }, wait: 3, search: true) else { return .fail("no Ask for more answer") }
             touch(opt)
             if popupUp(1.5), has("confirm-go") { closePopup(prefer: ["confirm-go"]) }
             pause(1.0)
-            attachSettledScreen("private-order-answered")
+            _ = inboxSegment("Needs you")
+            guard bringIn({ $0.label.contains("counters at 7% more") }, wait: 4, search: true) != nil else { return .fail("no counter-offer after asking for more: \(signature().text)") }
+            attachSettledScreen("private-order-counter")
+            return .pass()
+        }
+        step("inbox: accepting the counter answers it and the card goes") {
+            guard let before = inboxWithDecision() else { return .fail("no decision waiting") }
+            guard let opt = bringIn({ $0.id == "inbox-inline-option" && $0.label == "Accept" }, wait: 3, search: true) else { return .fail("no Accept on the counter") }
+            touch(opt)
+            if popupUp(1.5), has("confirm-go") { closePopup(prefer: ["confirm-go"]) }
+            pause(1.0)
+            attachSettledScreen("private-order-accepted")
             let after: Int = waitingNumber() ?? 0
             return after < before ? .pass("waiting \(before) -> \(after)") : .fail("waiting count \(before) -> \(after)")
         }

@@ -8,7 +8,6 @@ import Finance
 struct InboxAnswer: Equatable, Sendable, Identifiable {
     var index: Int
     var title: String
-    var role: MBChatOption.Role
     var id: Int { index }
 }
 
@@ -73,7 +72,6 @@ struct InboxRowSummary: Equatable, Sendable, Identifiable {
     var caption: String
     var when: String
     var answers: [InboxAnswer]
-    var replyLabel: String?
     var groupKey: String?
     var groupLabel: String?
 
@@ -83,7 +81,6 @@ struct InboxRowSummary: Equatable, Sendable, Identifiable {
     private static let market: [String] = ["rival", "competitor", "opens next door", "undercut"]
     private static let people: [String] = ["customer", "review", "complaint", "queue"]
 
-    private static let talkActions: Set<String> = ["staffx", "mgrraise", "mgrpoach"]
     private static let groupLabels: [String: String] = ["staffx": "Pay requests", "mgrraise": "Pay requests", "mgrpoach": "Job offers for your manager", "ctv": "Special orders", "pvo": "Private orders"]
     private static let joiners: [String] = [" at ", " from ", " for ", " in "]
 
@@ -133,16 +130,10 @@ struct InboxRowSummary: Equatable, Sendable, Identifiable {
         let consequence: String = (open || outcome.isEmpty) ? body : outcome
         let isDue: Bool = m.actionID == PersonalFinance.dueAction
         let fromManager: Bool = m.isFromManager
-        let chat: [MBChatOption] = open && decision && !isDue ? MBTalkRouter.decisionOptions(for: m, in: e) : []
-        let isTalk: Bool = talkActions.contains(m.actionID)
-        let fits: Bool = !isTalk && !chat.isEmpty && chat.count <= 3 && chat.allSatisfy { (o: MBChatOption) -> Bool in o.title.count <= 16 && !o.holds }
         var answers: [InboxAnswer] = []
         if isDue && open && decision {
-            answers = m.options.indices.map { (i: Int) -> InboxAnswer in InboxAnswer(index: i, title: text(m.options[i]["l"].string), role: .neutral) }
-        } else if fits {
-            answers = chat.compactMap { (o: MBChatOption) -> InboxAnswer? in Int(o.id).map { (i: Int) -> InboxAnswer in InboxAnswer(index: i, title: o.title, role: o.role) } }
+            answers = m.options.indices.map { (i: Int) -> InboxAnswer in InboxAnswer(index: i, title: text(m.options[i]["l"].string)) }
         }
-        let replyLabel: String? = open && decision && !isDue && answers.isEmpty ? (isTalk ? "Reply" : "Answer") : nil
         let ageText: String = age <= 0 ? "This week" : age == 1 ? "1 week ago" : "\(age) weeks ago"
         let caption: String
         if !m.handledBy.isEmpty { caption = "Handled by " + m.handledBy }
@@ -164,7 +155,7 @@ struct InboxRowSummary: Equatable, Sendable, Identifiable {
             tone: tone, isOpen: open, isUnread: open || !m.isRead, isPinned: pinned, expiry: fraction, expiryText: expiryText,
             weeksLeft: left, handledBy: m.handledBy, hasReport: e.messageDocument(messageID: m.id) != nil, hasDocument: m.doc != nil,
             onBehalf: fromManager ? Self.speaker(m.from) : "", isDecision: decision,
-            isDue: isDue, fullTitle: name, caption: caption, when: when, answers: answers, replyLabel: replyLabel,
+            isDue: isDue, fullTitle: name, caption: caption, when: when, answers: answers,
             groupKey: groupLabel, groupLabel: groupLabel)
     }
 }
@@ -243,7 +234,7 @@ struct InboxSummary: Equatable, Sendable {
             return "Payroll \(cur.display(a.amount)) is late. \(a.reason) It is paid on the 15th once the company has the cash."
         }
         let waiting: Int = e.pendingDecisionCount
-        let unread: Int = list.filter { (m: Message) -> Bool in !m.isRead || m.status == "open" }.count
+        let unread: Int = list.filter { (m: Message) -> Bool in !m.isRead && !DecisionPopups.countsForBadge(m) }.count
         let sectioned: [InboxSection] = InboxLayout.sections(list, week: e.state.week)
         let plain: [InboxGroup] = sectioned.map { (s: InboxSection) -> InboxGroup in InboxGroup(id: s.id, title: s.title, messages: s.messages) }
         let layout: [InboxGroup]

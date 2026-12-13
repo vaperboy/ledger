@@ -45,17 +45,18 @@ final class InboxSummaryTests: XCTestCase {
         let row = try XCTUnwrap(summary(e).sections.flatMap { $0.rows }.first { $0.id == 904 })
         XCTAssertEqual(row.sender, MBManager.name)
         XCTAssertEqual(row.onBehalf, "Ava Brown")
-        XCTAssertNil(row.replyLabel)
         XCTAssertTrue(row.answers.isEmpty)
     }
 
-    func testOpenDecisionCanBeAnsweredOnTheRow() throws {
+    func testOpenManagerDecisionIsShownOnTheDecisionCard() throws {
         var e = try GameEngine.showcase(wealthy: false)
         let messages: [Message] = [question(id: 901)]
         e.update { s, _, _ in s.inbox = messages }
         let row = try XCTUnwrap(summary(e).sections.flatMap { $0.rows }.first { $0.id == 901 })
-        XCTAssertTrue(!row.answers.isEmpty || row.replyLabel != nil)
         XCTAssertTrue(row.isDecision)
+        XCTAssertTrue(row.isOpen)
+        XCTAssertFalse(row.isDue)
+        XCTAssertTrue(row.answers.isEmpty)
     }
 
     func testPinnedRowsLeaveTheirSection() throws {

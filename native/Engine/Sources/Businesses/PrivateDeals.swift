@@ -8,6 +8,7 @@ public enum PrivateDeals {
     public static let cooldownWeeks = 6
     public static let maxWaiting = 2
     public static let askPremium = 0.15
+    public static let counterPremium = 0.07
     public static let acceptRoomUtilization = 0.85
     public static let shortfallLimit = 0.85
     public static let lateReputationCost = 1.0
@@ -29,10 +30,6 @@ public enum PrivateDeals {
 
     public static func chance(_ co: Company) -> Double {
         0.12 * (0.6 + (co.awareness == 0 ? 20 : co.awareness) / 60) * (0.5 + VolumeContracts.ratingFactor(co))
-    }
-
-    public static func negotiationChance(_ co: Company) -> Double {
-        clamp(0.3 + 0.35 * clamp(co.reputation / 100, 0, 1) + 0.25 * clamp(co.quality / 100, 0, 1), 0.1, 0.9)
     }
 
     public static func bookings(_ co: Company, from week: Int) -> [Booking] {
@@ -92,32 +89,39 @@ public enum PrivateDeals {
                      body: "\(who), \(way.client), wants \(Int(units)) in week \(when), about \(worth). You need room that week.",
                      companyID: co.id, tone: "n", status: "open",
                      options: [.option("Accept", "Take the order at your price."),
-                               .option("Ask for more", "Ask \(Int(askPremium * 100))% more, about \(asking). They may walk away."),
+                               .option("Ask for more", "Ask \(Int(askPremium * 100))% more, about \(asking). They offer a counter halfway."),
                                .option("Decline")],
                      action: action,
-                     data: .object(["who": .string(who), "u": .number(units), "when": .number(Double(when)), "way": .string(way.name)]),
+                     data: .object(["who": .string(who), "u": .number(units), "when": .number(Double(when)), "way": .string(way.name), "worth": .number(units * tk)]),
                      expiresWeek: s.week + 2)
     }
 
-    public static func answer(_ s: inout GameState, message m: Message, option: Int) {
-        guard option < 2, let i = s.companyIndex(m.companyID), s.companies[i].status == .open else { return }
+    public static func answer(_ s: inout GameState, message m: Message, option: Int, data: GameData) {
+        let isCounter = m.value("data")["counter"].bool
+        guard option < (isCounter ? 1 : 2), let i = s.companyIndex(m.companyID), s.companies[i].status == .open else { return }
         let d = m.value("data")
         let who = d["who"].string, when = d["when"].int, units = d["u"].double
         guard when > s.week else {
             s.note("\(who) went elsewhere: the answer came too late.", tone: "n", companyID: m.companyID)
             return
         }
+        if isCounter {
+            book(&s, companyID: m.companyID, customer: who, units: units, week: when, premium: counterPremium)
+            return
+        }
         if option == 0 {
             book(&s, companyID: m.companyID, customer: who, units: units, week: when, premium: 0)
             return
         }
-        var h = HashedRandom("\(s.seed):pvon:\(m.id)")
-        if h.next() < negotiationChance(s.companies[i]) {
-            book(&s, companyID: m.companyID, customer: who, units: units, week: when, premium: askPremium)
-            s.note("\(who) agreed to pay \(Int(askPremium * 100))% more.", tone: "good", companyID: m.companyID)
-        } else {
-            s.note("\(who) walked away from \(s.companies[i].name).", tone: "bad", companyID: m.companyID)
-        }
+        let co = s.companies[i]
+        let cur = World(state: s, data: data).currency(co)
+        let asked = cur.display(d["worth"].double * (1 + counterPremium))
+        s.addMessage(kind: "ask", from: who, title: "\(who) counters at \(Int(counterPremium * 100))% more",
+                     body: "\(who) will pay \(Int(counterPremium * 100))% more, about \(asked), for \(Int(units)) in week \(when).",
+                     companyID: co.id, tone: "n", status: "open",
+                     options: [.option("Accept", "Take the order at the counter-offer."), .option("Decline", "Turn the order down.")],
+                     action: action, data: .object(["who": .string(who), "u": .number(units), "when": .number(Double(when)), "counter": true]),
+                     expiresWeek: s.week + 2)
     }
 
     static func settle(_ s: inout GameState, _ i: Int, _ bd: Trade, data: GameData) {

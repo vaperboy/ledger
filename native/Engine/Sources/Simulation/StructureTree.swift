@@ -123,18 +123,4 @@ public extension GameEngine {
         guard let c = state.company(companyID) else { return OwnerLine(youPercent: 0, othersPercent: 0) }
         return OwnerLine(youPercent: c.ownership, othersPercent: c.value("holders").array.reduce(0) { $0 + $1["pct"].double })
     }
-
-    func structureHealth(ids: [String]) -> StructureNode.Health {
-        let wanted = Set(ids)
-        return Self.worstHealth(structureTree().filter { wanted.contains($0.id) }.map { $0.health })
-    }
-
-    func structureHealth(companyIDs: [Int]) -> StructureNode.Health {
-        let wanted = Set(companyIDs)
-        return Self.worstHealth(structureTree().filter { $0.companyID.map { wanted.contains($0) } ?? false }.map { $0.health })
-    }
-
-    private static func worstHealth(_ hs: [StructureNode.Health]) -> StructureNode.Health {
-        hs.filter { $0 != .setup }.max { $0.severity < $1.severity } ?? .setup
-    }
 }

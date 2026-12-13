@@ -159,6 +159,16 @@ private enum MBButtonKind {
         }
     }
 
+    var glassAccent: Color {
+        switch self {
+        case .main: return MB.brass
+        case .secondary: return MB.brass
+        case .negative: return MB.loss
+        case .postpone: return MB.info
+        case .neutral: return MB.ink
+        }
+    }
+
     var text: Color {
         switch self {
         case .main, .secondary: return MB.brass
@@ -180,6 +190,7 @@ private struct OutlineBody: View {
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.mbPaper) private var paper
     @Environment(\.mbArea) private var area
+    @Environment(\.mbScreenBackground) private var wallpaper
 
     var body: some View {
         if paper && kind == .main && isEnabled { solid } else { outline }
@@ -197,9 +208,7 @@ private struct OutlineBody: View {
         .padding(.horizontal, size.sidePadding)
         .frame(maxWidth: size == .large ? .infinity : nil, minHeight: size.height)
         .background {
-            Capsule()
-                .fill(area.paperButton)
-                .opacity(pressed ? 0.86 : 1)
+            MBPaperButtonGlassSurface(shape: Capsule(), color: area.paperButton, pressed: pressed)
                 .animation(MBMotion.timed(.easeOut, 0.09), value: pressed)
         }
         .accessibilityValue(loading ? "Working" : "")
@@ -218,13 +227,18 @@ private struct OutlineBody: View {
         .padding(.horizontal, size.sidePadding)
         .frame(maxWidth: size == .large ? .infinity : nil, minHeight: size.height)
         .background {
-            Capsule()
-                .fill(Color.clear)
-                .mbGlass(Capsule(), tint: isEnabled ? (pressed ? kind.pressedTint : kind.tint) : nil)
-                .animation(MBMotion.timed(.easeOut, 0.09), value: pressed)
+            Group {
+                if paper {
+                    Capsule().fill(Color.clear).mbGlass(Capsule(), tint: isEnabled ? (pressed ? kind.pressedTint : kind.tint) : nil)
+                } else {
+                    MBButtonGlassSurface(shape: Capsule(), tint: MBGlassTint.color(for: wallpaper?.id), accent: isEnabled ? kind.glassAccent : .clear, pressed: pressed)
+                        .opacity(isEnabled ? 1 : 0.55)
+                }
+            }
+            .animation(MBMotion.timed(.easeOut, 0.09), value: pressed)
         }
         .overlay {
-            if outlined {
+            if outlined, paper || kind == .main {
                 Capsule()
                     .strokeBorder(isEnabled ? kind.outline : MB.hairStrong, lineWidth: kind.outlineWidth)
                     .mbBreathe(opacity: 0.85...1.0, enabled: breathes && !pressed && isEnabled)
@@ -333,6 +347,7 @@ struct MBRoundButton: View {
     var size: CGFloat = 40
     var lit = false
     let action: () -> Void
+    @Environment(\.mbScreenBackground) private var wallpaper
 
     var body: some View {
         Button(action: action) {
@@ -341,8 +356,7 @@ struct MBRoundButton: View {
                     Circle().fill(MB.buttonTint)
                     Circle().strokeBorder(MB.brass, lineWidth: 1.5)
                 } else {
-                    Circle().fill(Color.clear).mbGlass(Circle())
-                    Circle().strokeBorder(MB.hairStrong, lineWidth: MB.Stroke.hair)
+                    MBButtonGlassSurface(shape: Circle(), tint: MBGlassTint.color(for: wallpaper?.id))
                 }
                 MBIconView(icon, size: size >= 40 ? MB.Icon.m : MB.Icon.s, color: lit ? MB.brass : MB.ink)
             }
