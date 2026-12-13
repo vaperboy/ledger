@@ -144,10 +144,10 @@ struct CarBrandTermsView: View {
 
     @ViewBuilder private func signButton(_ t: CarBrandContract.Terms) -> some View {
         if t.allMet {
-            MBHoldButton(title: "Hold to sign", doneTitle: "Signed", tone: .gold) { sign(t) }
+            MBConfirmButton(title: "Sign", doneTitle: "Signed", tone: .gold) { sign(t) }
         } else {
             VStack(spacing: MB.Space.xs) {
-                MBHoldButton(title: "Hold to sign", doneTitle: "Signed", tone: .gold) {}
+                MBConfirmButton(title: "Sign", doneTitle: "Signed", tone: .gold) {}
                     .disabled(true)
                     .overlay { Color.clear.contentShape(Rectangle()).onTapGesture { refuse() } }
                 Text("Standards not met").mbText(.caption, color: MB.loss)

@@ -198,7 +198,7 @@ final class FilmTests: XCTestCase {
         hold(2.5)
         app.buttons["gallery-confirm-spend"].tap()
         hold(3)
-        app.buttons["confirm-go"].press(forDuration: 1.5)
+        app.buttons["confirm-go"].tap()
         hold(5)
     }
 
@@ -608,7 +608,9 @@ final class FilmTests: XCTestCase {
         app.buttons["loan-pay-part"].tap()
         hold(1.5)
         app.buttons["Half"].tap()
-        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Hold to pay back'")).firstMatch.press(forDuration: 1.5)
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Pay back'")).firstMatch.tap()
+        hold(1.5)
+        app.buttons["confirm-go"].tap()
         hold(5)
     }
 

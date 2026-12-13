@@ -80,7 +80,7 @@ struct MBChatAnswerCards: View {
                 .buttonStyle(MBPrimaryButtonStyle(size: .regular))
                 .accessibilityIdentifier(o.identifier ?? "chat-confirm-\(o.id)")
             } else {
-                MBHoldButton(title: "Hold to sign", doneTitle: "Signed", tone: o.role == .refusal ? .danger : .gold, identifier: o.identifier ?? "chat-hold-\(o.id)") {
+                MBConfirmButton(title: "Sign", doneTitle: "Signed", tone: o.role == .refusal ? .danger : .gold, identifier: o.identifier ?? "chat-hold-\(o.id)") {
                     holding = nil
                     pick(o)
                 }

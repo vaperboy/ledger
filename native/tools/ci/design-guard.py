@@ -27,6 +27,7 @@ RULES = [
     ("image-load", r"UIImage\(named:|UIImage\(contentsOfFile:|preparingForDisplay\(\)", ["Design/Art/"]),
     ("animation-literal", r"withAnimation\(\s*\.|\.animation\(\s*\.(easeIn|easeOut|easeInOut|linear|spring|bouncy|smooth|snappy|interactiveSpring|interpolatingSpring|default)\b|\bAnimation\.(easeIn|easeOut|easeInOut|linear|spring|bouncy|smooth|snappy)\(", ["Design/Motion/"]),
     ("haptic-api", r"UI(Impact|Notification|Selection)FeedbackGenerator|\.sensoryFeedback\(|CHHapticEngine", ["Design/Feel/"]),
+    ("hold-control", r"MBHoldButton|MBHoldPhase|\"Hold to |Press and hold", []),
     ("sound-api", r"AudioServicesPlaySystemSound|AVAudioPlayer\(|AVAudioEngine\(", ["Design/Sound/"]),
     ("stock-control", r"\bToggle\(|\bPicker\(|\bMenu\s*[({]|\bStepper\(|\bSlider\(|\bProgressView\b|\bList\s*[({]|\.sheet\(|confirmationDialog\(|\bPasteButton\b|\bDisclosureGroup\b|\.swipeActions\(", []),
     ("motion-read", r"accessibilityReduceMotion|isReduceMotionEnabled|isLowPowerModeEnabled", ["Design/Motion/MBMotion.swift", "Design/ReduceMotionSource.swift"]),

@@ -352,6 +352,10 @@ class FeatureTourCase: XCTestCase {
         guard !r.isNull, r.width >= 1, r.height >= 1 else { return false }
         screenPoint(r.midX, r.midY).press(forDuration: seconds)
         pause(0.5)
+        if has("confirm-cancel", wait: 0.8), let go = hits().last(where: { (x: Hit) -> Bool in x.id == "confirm-go" }) {
+            tapCenter(go)
+            pause(0.5)
+        }
         return true
     }
 

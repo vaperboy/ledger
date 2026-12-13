@@ -22,7 +22,7 @@ final class CosmeticCatalogTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(count(.hair, today: today), 16)
         XCTAssertEqual(count(.skin, today: today), 6, "six skin tones")
         XCTAssertGreaterThanOrEqual(count(.backdrop, today: today), 30)
-        XCTAssertEqual(count(.namePlate, today: today), 0, "name plates are no longer given out")
+        XCTAssertEqual(count(.namePlate, today: today), 1, "the only name plate is the Season One pass plate")
         XCTAssertGreaterThanOrEqual(count(.richListFlair, today: today), 20)
     }
 
@@ -41,7 +41,7 @@ final class CosmeticCatalogTests: XCTestCase {
 
     func testNoNamePlateIsSoldDroppedOrGivenAsAReward() {
         for c in GoldCosmetics.everything { XCTAssertNotEqual(c.item.kind, .namePlate, c.id) }
-        for r in SeasonRewards.everything { XCTAssertNotEqual(r.kind, .namePlate, r.id) }
+        for r in SeasonRewards.everything where r.id != "plate.s1.founder" { XCTAssertNotEqual(r.kind, .namePlate, r.id) }
         for rarity in BoxRarity.allCases {
             XCTAssertFalse(GoldCosmetics.boxPool(rarity, owned: []).contains { $0.item.kind == .namePlate })
         }

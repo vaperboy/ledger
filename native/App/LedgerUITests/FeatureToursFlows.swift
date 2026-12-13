@@ -441,9 +441,9 @@ extension FeatureToursTests {
             if case .fail(let m) = primaryInView("confirm-go") { problems.append("ticket: " + m) }
             problems.append(contentsOf: rawProblems("market ticket"))
             if find(wait: 1, { $0.id == "ticket-refusal" }) != nil { return .fail("the ticket refused 500: \(signature().text)") }
-            guard let go = find(wait: 3, { $0.id == "confirm-go" || ($0.label.hasPrefix("Hold to buy") && $0.frame.height >= 30) }) else { return .fail("no hold-to-buy button on the ticket: " + tabState()) }
+            guard let go = find(wait: 3, { $0.id == "confirm-go" || ($0.label.hasPrefix("Buy") && $0.frame.height >= 30) }) else { return .fail("no buy button on the ticket: " + tabState()) }
             _ = hold(go, 1.6)
-            guard find(wait: 6, { $0.label.localizedCaseInsensitiveContains("Filled") }) != nil || !popupUp(2) else { return .fail("holding did not fill the order: \(signature().text)") }
+            guard find(wait: 6, { $0.label.localizedCaseInsensitiveContains("Filled") }) != nil || !popupUp(2) else { return .fail("the order was not filled: \(signature().text)") }
             var n = 0
             while popupUp(1) && n < 3 { closePopup(); n += 1 }
             return problems.isEmpty ? .pass("now \(signature().text)") : .fail(problems.prefix(3).joined(separator: "; "))
@@ -575,10 +575,10 @@ extension FeatureToursTests {
             return health("store plans")
         }
         roundTrip("luxury: item sheet closes and keeps the showroom", prepare: { openPhoneApp("Luxury") }) { tapID("luxury-hero", wait: 2) }
-        step("market: a listing shows the market price and a Hold to buy") {
+        step("market: a listing shows the market price and a Buy button") {
             guard openPhoneApp("Marketplace"), tapPrefix("mk-listing-", wait: 5) else { return .skip("no listing in the Marketplace") }
             guard has("mk-prices", wait: 4) else { return .fail("the listing shows no market price: \(signature().text)") }
-            guard has("mk-buy", wait: 3) else { return .fail("the listing has no Hold to buy: \(signature().text)") }
+            guard has("mk-buy", wait: 3) else { return .fail("the listing has no Buy button: \(signature().text)") }
             return has(Self.backID, wait: 2) ? health("marketplace listing", clip: false) : .fail("the listing has no Back: \(signature().text)")
         }
         step("news: the business paper link opens and Back returns") {

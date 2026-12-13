@@ -44,7 +44,7 @@ struct DecisionPanel: View {
             return
         }
         pending = PendingAction(title: option.title, message: option.effect.isEmpty ? summary.question : option.effect, button: option.title,
-                                tone: .info, plainConfirm: true) { commit(option) }
+                                tone: .info) { commit(option) }
     }
 
     private func commit(_ option: DecisionOptionSummary) {

@@ -46,7 +46,7 @@ struct UpgradeSheet: View {
                 }
             }
             .mbSheetFooter {
-                BuildHoldFooter(title: "Hold to upgrade \u{00B7} \(store.short(quote?.upfront ?? 0))", doneTitle: "Started", whyNot: kinds.isEmpty ? nil : why?.message) {
+                BuildHoldFooter(title: "Upgrade \u{00B7} \(store.short(quote?.upfront ?? 0))", doneTitle: "Started", whyNot: kinds.isEmpty ? nil : why?.message) {
                     start(scope, target)
                 }
                 .disabled(kinds.isEmpty)

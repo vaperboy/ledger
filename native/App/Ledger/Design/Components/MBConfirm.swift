@@ -92,15 +92,6 @@ struct MBConfirmCard: View {
         }
     }
 
-    private var holdDuration: Double? {
-        guard let amount = action.amount, let currency = action.currency, !action.destructive, !action.plainConfirm else { return nil }
-        let limit: Double = ConfirmThreshold.limit(step: ConfirmThreshold.step, currency: currency)
-        guard limit > 0 else { return nil }
-        if amount > 10 * limit { return 1.1 }
-        if action.alwaysAsk && amount < limit { return 0.8 }
-        return nil
-    }
-
     var body: some View {
         VStack(spacing: MB.Space.m) {
             top
@@ -173,12 +164,12 @@ struct MBConfirmCard: View {
 
     @ViewBuilder private var commit: some View {
         if action.destructive {
-            MBHoldButton(title: "Hold to " + action.button.lowercased(), doneTitle: "Done", tone: .danger, identifier: "confirm-go", action: onConfirm)
-        } else if let duration = holdDuration {
-            MBHoldButton(title: "Hold to pay", doneTitle: "Paid", tone: .gold, duration: duration, identifier: "confirm-go", action: onConfirm)
+            Button(actionLabel) { onConfirm() }
+                .buttonStyle(MBNegativeButtonStyle(size: .regular))
+                .accessibilityIdentifier("confirm-go")
         } else {
             Button(actionLabel) { onConfirm() }
-                .buttonStyle(MBPrimaryButtonStyle(size: .large))
+                .buttonStyle(MBPrimaryButtonStyle(size: .regular))
                 .accessibilityIdentifier("confirm-go")
         }
     }
@@ -203,7 +194,6 @@ struct PendingAction: Identifiable {
     var icon: String? = nil
     var picture: Unlockable? = nil
     var waitsForAnswer = false
-    var plainConfirm = false
     var run: () -> Void
 }
 

@@ -630,7 +630,7 @@ struct StartFranchisedView: View {
         .mbCard()
         costs(t, fp, f, cur)
         risks(b, t, f, cur)
-        MBHoldButton(title: "Hold to start", doneTitle: "Started", tone: .gold) { start(b, t, f, fp, cur, city: city, pick: pick) }
+        MBConfirmButton(title: "Start", doneTitle: "Started", tone: .gold) { start(b, t, f, fp, cur, city: city, pick: pick) }
     }
 
     private func costs(_ t: FranchiseBrands.Terms, _ fp: (plan: NewCompanyPlan, fee: Double), _ f: StartFigures, _ cur: Currency) -> some View {

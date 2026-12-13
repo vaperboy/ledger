@@ -53,7 +53,7 @@ struct FranchiseeCard: View {
                 }
             }
             Text("Leaving costs \(cur.short(buyout)), including any royalties you owe. You lose much of the brand awareness.").mbText(.caption, color: MB.inkSoft)
-            MBHoldButton(title: "Hold to leave", doneTitle: "Left", tone: .danger) { leave() }
+            MBConfirmButton(title: "Leave", doneTitle: "Left", tone: .danger) { leave() }
         }
         .padding(MB.Space.l)
         .mbCard()
@@ -213,7 +213,7 @@ struct FranchisingScreen: View {
             VStack(alignment: .leading, spacing: MB.Space.m) {
                 Text("Others open units under your name for an entry fee and a royalty on their sales. You agree the terms with each applicant.")
                     .mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
-                MBHoldButton(title: "Hold to franchise", doneTitle: "Franchised", tone: .gold, identifier: "franchise-launch") { launch(co) }
+                MBConfirmButton(title: "Franchise", doneTitle: "Franchised", tone: .gold, identifier: "franchise-launch") { launch(co) }
             }
             .padding(MB.Space.l)
             .mbCard()

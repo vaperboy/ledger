@@ -251,7 +251,7 @@ struct GalleryMotionView: View {
     var body: some View {
         switch id {
         case "gallery-motion-press":
-            Button("Press and hold") {}.buttonStyle(MBPrimaryButtonStyle(size: .regular))
+            Button("Press") {}.buttonStyle(MBPrimaryButtonStyle(size: .regular))
         case "gallery-motion-pressLit":
             MBRoundButton(icon: .plus, label: "Add", lit: true) {}
         case "gallery-motion-rowStagger":

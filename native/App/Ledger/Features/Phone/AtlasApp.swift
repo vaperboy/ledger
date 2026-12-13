@@ -234,7 +234,7 @@ struct AtlasApp: View {
             }
             if let s, insurer != nil {
                 BrandPayBar(total: p.yearly, currencyCode: s.currencyCode, caption: "a year, paid weekly from " + company,
-                            holdTitle: "Hold to buy policy", blockedReason: nil,
+                            holdTitle: "Buy policy", blockedReason: nil,
                             askBelow: s.askBelow, identifier: "atlas-confirm") { buy(p, s, company) }
             }
         }
@@ -259,7 +259,7 @@ struct AtlasApp: View {
             }
             Text("In force since " + (s?.dateText ?? "")).mbText(.body)
             if let cur { MBMoney(amount: p.yearly, currency: cur, role: .bigFigure, kind: .cost) }
-            MBHoldButton(title: "Hold to cancel", doneTitle: "Cancelled", tone: .danger, identifier: "atlas-cancel") {
+            MBConfirmButton(title: "Cancel", doneTitle: "Cancelled", tone: .danger, identifier: "atlas-cancel") {
                 cancel(p, month: month)
             }
         }

@@ -97,7 +97,7 @@ struct LuxuryItemSheet: View {
             .accessibilityIdentifier("luxury-item-sheet")
             .mbSheetFooter {
                 BrandPayBar(total: s.due, currencyCode: e.homeCurrencyCode, caption: "Due at closing",
-                            holdTitle: s.owned ? "Hold to buy another" : "Hold to buy",
+                            holdTitle: s.owned ? "Buy another" : "Buy",
                             blockedReason: !s.open ? "Buying opens at a net worth of " + e.homeCurrency.short(s.threshold) + "." : (s.cash < s.due ? "Your cash is \(s.cashText)." : s.refusal),
                             askBelow: s.askBelow, identifier: "luxury-confirm", pay: { buy(s, e) })
             }

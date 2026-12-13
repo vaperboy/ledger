@@ -339,4 +339,11 @@ final class GoldBoxesTests: XCTestCase {
         XCTAssertLessThanOrEqual(try XCTUnwrap(big.suggestedPack(firstPurchase: true)).priceCents, pack.priceCents, "the bonus can only make a smaller pack enough")
         XCTAssertNil(GoldWallet(balance: 0).shortfall(for: 1_000_000, purpose: .box)?.suggestedPack(firstPurchase: true), "no pack covers a huge gap")
     }
+
+    func testEliteBoxesNeverGiveCommon() {
+        for kind in [BoxKind.elite, .cardElite, .eventElite] {
+            let common: Double = BoxOdds.rarityPercent(kind).first { $0.rarity == .common }?.percent ?? 0
+            XCTAssertEqual(common, 0, accuracy: 0.0001, "\(kind)")
+        }
+    }
 }

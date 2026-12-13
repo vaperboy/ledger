@@ -522,7 +522,7 @@ struct AirStayApp: View {
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             BrandPayBar(total: s.upfront, currencyCode: s.currency.country.currencyCode, caption: s.isSale ? s.saleCaption : s.rentCaption,
-                        holdTitle: s.isSale ? "Hold to buy" : "Hold to rent", blockedReason: s.blockedReason, askBelow: s.askBelow,
+                        holdTitle: s.isSale ? "Buy" : "Rent", blockedReason: s.blockedReason, askBelow: s.askBelow,
                         identifier: "stay-rent", pay: { place(s) })
         }
         .onChange(of: s.payerID, initial: true) { _, new in

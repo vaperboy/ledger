@@ -178,7 +178,7 @@ struct CompanyEnergy: View {
                     .mbText(.caption, color: MB.inkSoft)
                     .fixedSize(horizontal: false, vertical: true)
                 if isLarge(cost, cur) {
-                    MBHoldButton(title: "Hold to order \(Int(mw)) MW", doneTitle: "Ordered") { order(mw, cost: cost, cur) }
+                    MBConfirmButton(title: "Order \(Int(mw)) MW", doneTitle: "Ordered") { order(mw, cost: cost, cur) }
                 } else {
                     Button("Order \(Int(mw)) MW") {
                         pending = PendingAction(title: "Order \(Int(mw)) MW?", message: "About \(cur.display(cost)) is paid from your account (it has \(cur.short(engine.state.cash))). Nothing is produced for \(buildWeeks) weeks, and output then follows the weather and the power price.", button: "Order", amount: cost, currency: cur, tone: .investment, icon: "bolt") {
@@ -283,7 +283,7 @@ struct CompanyEnergy: View {
                     }
                 }
                 if isLarge(stakeCost, cur) {
-                    MBHoldButton(title: "Hold to buy a stake", doneTitle: "Bought") { buyStake(stakeKbbl, cost: stakeCost, cur) }
+                    MBConfirmButton(title: "Buy a stake", doneTitle: "Bought") { buyStake(stakeKbbl, cost: stakeCost, cur) }
                 } else {
                     Button("Buy stake") {
                         let k = stakeKbbl
@@ -303,7 +303,7 @@ struct CompanyEnergy: View {
                 MBMoney(amount: drillCost, currency: cur, role: .bigFigure, kind: .cost)
                 Text("Most wells find nothing; a hit takes about three years to produce.")
                     .mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
-                MBHoldButton(title: "Hold to drill", doneTitle: "Drilled", duration: 1.6) { drill() }
+                MBConfirmButton(title: "Drill", doneTitle: "Drilled") { drill() }
             }
             .energyCard()
         }
