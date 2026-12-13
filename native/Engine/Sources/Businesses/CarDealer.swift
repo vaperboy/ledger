@@ -240,7 +240,7 @@ public enum CarDealer {
         while k < orders.count {
             let o = orders[k]
             let good = vehicleGood(modelID: o["m"].string, brandID: o["b"].string)
-            let factor = GoodsFlow.supplyFactor(s, s.companies[i], good: good, World(state: s, data: data))
+            let factor = min(1, GoodsFlow.supplyFactor(s, s.companies[i], good: good, World(state: s, data: data)))
             let cost = jsRound(o["cost"].double * factor)
             if o["due"].int <= s.week, s.cash >= cost {
                 AccountingLedger.note(category: "cogs", label: "New car delivered: \(o["name"].string)")
