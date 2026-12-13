@@ -1,6 +1,7 @@
 import Foundation
 import GameCore
 import Finance
+import Businesses
 import Simulation
 
 enum TeamNoteQueue {
