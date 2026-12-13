@@ -12,7 +12,7 @@ extension FeatureToursTests {
     }
 
     func testT37b_GlassLook() {
-        for wallpaper in ["screen.default", "screen.brickloft", "screen.harbour", "screen.fog"] {
+        for wallpaper in ["screen.default", "screen.citynight", "screen.sand"] {
             step("glass buttons on \(wallpaper)") {
                 guard openWardrobe(), tapID("wardrobe-part-app", wait: 3) else { return .skip("no App part") }
                 guard tapID("wardrobe-item-" + wallpaper, wait: 3, search: true) else { return .skip("\(wallpaper) not in the grid") }
