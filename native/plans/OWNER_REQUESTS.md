@@ -6,8 +6,8 @@ Update this file at every merge and every TestFlight build.
 Builds on TestFlight:
 - 41 = a27cb444, upload run 49058496455 succeeded 13 Dec 04:13. Checked: build 40 plus text visibility (d37b55c1). Nothing else.
 - 42 = f154d237, upload run 49059982419 succeeded 13 Dec 04:35. Checked by merge commit: 41 plus approved decisions first part (d83d9309), regressions (994083b4), the four old apps and the leftovers (9d200375). It starts and runs: the pop-up run on the same code launched the app and took pictures (run 49060059922). The every-screen run stalled once (49060178705) and is running again (49064246240).
-- 44 = a8a91eac (run 49065600036 queued 05:14; check the run before saying it is there): 43 plus the Store.
-- 43 = 7b599a65 (run 49064286969 started 04:59; check the run before saying it is there): 42 plus the regressions follow-up: badges on the Home round buttons and Phone app icons sit on top (seen in pictures), applicant rows show their full text with one Hire button (seen), founding pictures taken after the step settles.
+- 44 = a8a91eac, upload run 49065600036 succeeded 13 Dec 05:50. Checked by merge commit: 43 plus the Store (55d534d9) and the final store catalogue. Engine on this code: catalogue, spring and money-pack tests pass (11 tests).
+- 43 = 7b599a65, upload run 49064286969 succeeded 13 Dec 05:30. Checked: 42 plus the regressions follow-up: badges on the Home round buttons and Phone app icons sit on top (seen in pictures), applicant rows show their full text with one Hire button (seen), founding pictures taken after the step settles.
 Builds confirmed:
 - 38 = 5926dd4 (first upload that worked)
 - 39 = d71c5c5f (app-server link, backer profit share, cleanup, old Startups removed)
