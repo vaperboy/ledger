@@ -51,6 +51,7 @@ struct GoalsContent: View {
                         }
                         .scrollIndicators(.hidden)
                         .scrollBounceBehavior(.basedOnSize)
+                        .onPreferenceChange(GoalFrames.self) { (f: [String: CGRect]) in GoalFrameBox.frames = f }
                         .onChange(of: focus) { _, _ in scrollToFocus(proxy) }
                         .onAppear { scrollToFocus(proxy) }
                     }
@@ -74,12 +75,8 @@ struct GoalsContent: View {
     }
 
     private func tabs(_ s: GoalsSummary) -> some View {
-        MBSegmented(selection: $tab, items: GoalsTab.allCases,
-                    title: { (t: GoalsTab) -> String in
-                        let ready: Int = s.badges[t] ?? 0
-                        return ready > 0 ? "\(t.rawValue) \(ready)" : t.rawValue
-                    },
-                    style: .tabs, label: "Goals", identifier: { (t: GoalsTab) -> String in "goals-tab-" + t.rawValue })
+        MBSegmented(selection: $tab, items: GoalsTab.allCases, title: { (t: GoalsTab) -> String in t.rawValue },
+                    style: .tabs, label: "Goals", identifier: { (t: GoalsTab) -> String in "goals-tab-" + t.rawValue }, badges: s.badges)
             .padding(.horizontal, MB.Space.l)
     }
 
@@ -142,39 +139,19 @@ struct GoalsPassStrip: View {
             open()
         } label: {
             VStack(alignment: .leading, spacing: MB.Space.s) {
-                HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
-                    Text("Season Pass").mbText(.cardTitle)
-                    Text("Season \(pass.seasonNumber)").mbText(.caption, color: MB.inkSoft)
+                HStack(spacing: MB.Space.m) {
+                    GoalLeadWell(icon: .crown, color: MB.brass).frame(width: MBRowMetrics.slot, height: MBRowMetrics.slot)
+                    VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                        Text("Season pass").mbText(.name)
+                        Text(passLine).mbText(.caption, color: MB.inkSoft).monospacedDigit().fixedSize(horizontal: false, vertical: true)
+                    }
                     Spacer(minLength: MB.Space.s)
-                    if pass.open > 0 {
-                        MBStatusPill(text: pass.open == 1 ? "1 reward ready" : "\(pass.open) rewards ready", state: .live)
-                    } else {
-                        Text(pass.daysLeft == 1 ? "Ends tomorrow" : "\(pass.daysLeft) days left").mbText(.caption, color: MB.inkSoft)
-                    }
+                    if pass.open > 0 { MBStatusPill(text: pass.open == 1 ? "1 ready" : "\(pass.open) ready", state: .live) }
+                    MBIconView(.chevron, size: 14, color: MB.inkFaint)
                 }
-                HStack(alignment: .firstTextBaseline) {
-                    Text(pass.complete ? "All \(SeasonPass.tierCount) tiers reached" : "Tier \(pass.tier) of \(SeasonPass.tierCount)")
-                        .mbText(.cardFigure).monospacedDigit()
-                        .contentTransition(.numericText(value: Double(pass.tier)))
-                    Spacer(minLength: MB.Space.s)
-                    if !pass.complete {
-                        Text("\(pass.xpIntoTier) / \(SeasonPass.xpPerTier) XP").mbText(.caption, color: MB.inkSoft).monospacedDigit()
-                            .contentTransition(.numericText(value: Double(pass.xpIntoTier)))
-                    }
-                }
-                rail
-                if pass.nextTier > 0, let item = Unlockable(itemID: pass.nextItemID) {
-                    HStack(spacing: MB.Space.s) {
-                        RewardThumb(item: item, size: 30, opensPreview: false)
-                            .id(pass.nextItemID)
-                            .transition(.opacity.combined(with: .scale(scale: 0.8)))
-                        Text("Next: \(pass.nextTitle) at tier \(pass.nextTier)").mbText(.caption, color: MB.inkSoft)
-                    }
-                }
+                if !pass.complete { MBProgressBar(fraction: pass.tierProgress, tint: MB.brass, height: 4) }
             }
             .animation(MBMotion.roll, value: pass.tier)
-            .animation(MBMotion.roll, value: pass.xpIntoTier)
-            .animation(MBMotion.reward, value: pass.nextItemID)
             .mbCard()
             .contentShape(Rectangle())
         }
@@ -184,23 +161,14 @@ struct GoalsPassStrip: View {
         .accessibilityIdentifier("goals-pass")
     }
 
-    private var rail: some View {
-        GeometryReader { (g: GeometryProxy) in
-            let w: CGFloat = g.size.width
-            let x: CGFloat = max(6, min(w - 6, w * CGFloat(pass.tierProgress)))
-            ZStack(alignment: .leading) {
-                Capsule().fill(MB.well).overlay(Capsule().strokeBorder(MB.hair, lineWidth: MB.Stroke.hair)).frame(height: 6)
-                Capsule().fill(MB.litBrass).frame(width: x, height: 6).mbGlow(MB.glowHot, radius: 4)
-                Circle().fill(MB.litBrass).frame(width: 12, height: 12).position(x: x, y: g.size.height / 2)
-            }
-            .animation(MBMotion.enter, value: pass.tierProgress)
-        }
-        .frame(height: 12)
-        .accessibilityHidden(true)
+    private var passLine: String {
+        let tier: String = pass.complete ? "All \(SeasonPass.tierCount) tiers reached" : "Tier \(pass.tier) of \(SeasonPass.tierCount)"
+        return tier + " \u{00B7} " + (pass.daysLeft == 1 ? "1 day left" : "\(pass.daysLeft) days left")
     }
 }
 
 struct MissionSection: View {
+    @Environment(GameStore.self) var store
     let title: String
     let rows: [MissionCardSummary]
     let period: String
@@ -210,190 +178,36 @@ struct MissionSection: View {
 
     var body: some View {
         let shown: [MissionCardSummary] = rows.filter { (m: MissionCardSummary) -> Bool in !m.claimed || folded[m.id] != nil }
+        let ready: [MissionCardSummary] = rows.filter { (m: MissionCardSummary) -> Bool in m.ready && folded[m.id] == nil }
         let doneCount: Int = rows.filter { (m: MissionCardSummary) -> Bool in m.claimed && folded[m.id] == nil }.count
         VStack(alignment: .leading, spacing: MB.Space.s) {
             Text(title).mbText(.overline, color: MB.inkFaint)
             if rows.isEmpty {
-                Text("New goals appear once your first company is open.").mbText(.body, color: MB.inkSoft).mbCard()
+                Text("New goals appear once your first company is open.").mbText(.body, color: MB.inkSoft).frame(maxWidth: .infinity, alignment: .leading).mbCard()
+            } else if !shown.isEmpty {
+                GoalCardList(ids: shown.map { (m: MissionCardSummary) -> String in m.id }) { (id: String) in
+                    if let m = shown.first(where: { (x: MissionCardSummary) -> Bool in x.id == id }) {
+                        MissionRow(summary: m, folded: folded[m.id], flash: flash == m.id, settle: settle)
+                            .transition(.opacity)
+                    }
+                }
             }
-            ForEach(shown) { (m: MissionCardSummary) in
-                MissionCard(summary: m, folded: folded[m.id], flash: flash == m.id, settle: settle)
-                    .id(m.id)
-                    .transition(.opacity.combined(with: .scale(scale: 0.96)))
+            if ready.count > 1 {
+                Button("Claim all \(ready.count)") { claimAll(ready) }
+                    .buttonStyle(MBPrimaryButtonStyle(size: .large))
+                    .accessibilityIdentifier("claim-all-" + period.replacingOccurrences(of: " ", with: "-"))
+                    .transition(.opacity)
             }
             if !rows.isEmpty { TallyCard(total: rows.count, done: doneCount, period: period, claimed: rows.filter { (m: MissionCardSummary) -> Bool in m.claimed && folded[m.id] == nil }.map { (m: MissionCardSummary) -> String in m.title }) }
         }
         .animation(MBMotion.enter, value: shown.map { (m: MissionCardSummary) -> String in m.id })
-    }
-}
-
-func paidLine(_ c: RewardClaim) -> String {
-    var parts: [String] = ["Paid"]
-    if c.xp > 0 { parts.append("+\(c.xp) XP") }
-    if c.gold > 0 { parts.append("+\(c.gold) gold") }
-    if c.xp == 0, c.gold == 0 { parts.append(c.title) }
-    return parts.joined(separator: " · ")
-}
-
-struct MissionCard: View {
-    @Environment(GameStore.self) var store
-    @Environment(\.mbMotion) private var motion
-    let summary: MissionCardSummary
-    let folded: FoldedClaim?
-    let flash: Bool
-    let settle: (String, FoldedClaim, [String: CGRect]) -> Void
-    @State private var chips: CGRect = .zero
-    @State private var breathing = false
-
-    var body: some View {
-        Group {
-            if let f = folded { foldedLine(f.claim) } else { card }
-        }
-        .animation(MBMotion.enter, value: folded != nil)
-        .mbEdgeFlash(flash ? MB.brassHi : nil, radius: MB.Radius.card)
+        .animation(MBMotion.enter, value: ready.count)
     }
 
-    private var card: some View {
-        HStack(alignment: .center, spacing: MB.Space.m) {
-            MBRingGauge(value: summary.fraction, label: "Progress", tone: summary.done ? .gain : .brass, size: .s44,
-                        centre: "\(Int(saturating: (summary.fraction * 100).rounded()))%")
-                .brightness(summary.ready && breathing && !motion.reduceMotion ? 0.12 : 0)
-            VStack(alignment: .leading, spacing: MB.Space.xs) {
-                Text(summary.title).mbText(.name).fixedSize(horizontal: false, vertical: true)
-                HStack(spacing: MB.Space.m) {
-                    RewardChip(item: .xp(summary.xp), text: "+\(summary.xp) XP", size: 26)
-                    if summary.gold > 0 { RewardChip(item: .gold(summary.gold), text: "+\(summary.gold)", size: 26) }
-                }
-                .onGeometryChange(for: CGRect.self) { (p: GeometryProxy) -> CGRect in p.frame(in: .global) } action: { (r: CGRect) in chips = r }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            if summary.ready {
-                Button("Claim") { claim() }
-                    .buttonStyle(MBPrimaryButtonStyle(size: .small))
-                    .accessibilityLabel("Claim " + summary.title)
-                    .accessibilityIdentifier("claim-mission-" + summary.id)
-            }
-        }
-        .frame(minHeight: 84)
-        .mbCard()
-        .overlay { if summary.ready { RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).strokeBorder(MB.brassEdge, lineWidth: MB.Stroke.hair).allowsHitTesting(false) } }
-        .onAppear { startBreathing() }
-        .onChange(of: summary.ready) { _, _ in startBreathing() }
-        .accessibilityElement(children: .contain)
-    }
-
-    private func startBreathing() {
-        guard summary.ready, MBAmbient.shared.loops else { breathing = false; return }
-        withAnimation(MBMotion.breathe(1.4)) { breathing = true }
-    }
-
-    private func claim() {
-        guard let c = store.claimMission(summary.entry) else { return }
-        settle(summary.id, FoldedClaim(claim: c, line: nil), [c.id: chips])
-    }
-
-    private func foldedLine(_ c: RewardClaim) -> some View {
-        Text(paidLine(c))
-            .mbText(.caption, color: MB.gain)
-            .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
-            .mbCard()
-            .overlay(alignment: .topTrailing) {
-                MBSeal(text: "Paid", feel: .stamp, cue: .stamp).mbSealLand(true).offset(x: -MB.Space.s, y: -MB.Space.s)
-            }
-            .accessibilityElement(children: .combine)
-    }
-}
-
-struct GoalCard: View {
-    @Environment(GameStore.self) var store
-    @Environment(\.mbMotion) private var motion
-    let line: GoalLineSummary
-    let folded: FoldedClaim?
-    let flash: Bool
-    let settle: (String, FoldedClaim, [String: CGRect]) -> Void
-    @State private var chips: CGRect = .zero
-
-    private var opens: Bool { !line.link.isEmpty && line.claim == nil }
-
-    var body: some View {
-        Group {
-            if let f = folded { foldedLine(f.claim) } else { card }
-        }
-        .animation(MBMotion.enter, value: folded != nil)
-        .mbEdgeFlash(flash ? MB.brassHi : nil, radius: MB.Radius.card)
-        .id(line.id)
-    }
-
-    private var card: some View {
-        let ready: Bool = line.claim != nil
-        return HStack(alignment: .center, spacing: MB.Space.m) {
-            Button {
-                guard opens else { return }
-                _ = store.openLadderLink(line.link)
-            } label: {
-                HStack(alignment: .center, spacing: MB.Space.m) {
-                    ring
-                    VStack(alignment: .leading, spacing: MB.Space.xs) {
-                        Text(line.title).mbText(.name, color: line.done && !ready ? MB.inkSoft : MB.ink).fixedSize(horizontal: false, vertical: true)
-                        if !line.detail.isEmpty { Text(line.detail).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true) }
-                        rewards
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    if opens { MBIconView(.chevron, size: 14, color: MB.inkFaint) }
-                }
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(MBPressStyle())
-            .disabled(!opens)
-            .accessibilityElement(children: .combine)
-            if let c = line.claim {
-                Button("Claim") { claim(c) }
-                    .buttonStyle(MBPrimaryButtonStyle(size: .small))
-                    .accessibilityLabel("Claim " + line.title)
-                    .accessibilityIdentifier("claim-" + c.id)
-            }
-        }
-        .frame(minHeight: 84)
-        .mbCard()
-        .overlay { if ready { RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).strokeBorder(MB.brassEdge, lineWidth: MB.Stroke.hair).allowsHitTesting(false) } }
-    }
-
-    @ViewBuilder private var ring: some View {
-        if line.done {
-            MBRingGauge(value: 1, label: "Done", tone: .gain, size: .s44, centre: "100%")
-        } else {
-            Circle().strokeBorder(line.current ? MB.brass : MB.hair, lineWidth: MB.Stroke.gauge).frame(width: 44, height: 44).accessibilityHidden(true)
-        }
-    }
-
-    @ViewBuilder private var rewards: some View {
-        if !line.reward.isEmpty {
-            HStack(spacing: MB.Space.s) {
-                RewardThumb(item: Unlockable.goalReward(line.reward), size: 28, opensPreview: false, dimmed: line.done && line.claim == nil)
-                Text(line.reward).mbText(.caption, color: MB.brass).lineLimit(2)
-            }
-            .onGeometryChange(for: CGRect.self) { (p: GeometryProxy) -> CGRect in p.frame(in: .global) } action: { (r: CGRect) in chips = r }
-        }
-    }
-
-    private func claim(_ c: GoalClaims.Claimable) {
-        guard let r = store.claimGoal(id: c.goalID) else { return }
-        settle(line.id, FoldedClaim(claim: r, line: line), [r.id: chips])
-    }
-
-    private func foldedLine(_ c: RewardClaim) -> some View {
-        HStack(spacing: MB.Space.s) {
-            Text(paidLine(c)).mbText(.caption, color: MB.gain).lineLimit(2)
-            Spacer(minLength: MB.Space.s)
-            if let item = c.item {
-                Button("Use now") { store.showReward(item) }
-                    .buttonStyle(MBQuietButtonStyle(textOnly: true))
-            }
-        }
-        .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
-        .mbCard()
-        .overlay(alignment: .topTrailing) {
-            MBSeal(text: "Paid", feel: .stamp, cue: .stamp).mbSealLand(true).offset(x: -MB.Space.s, y: -MB.Space.s)
+    private func claimAll(_ ready: [MissionCardSummary]) {
+        for m in ready {
+            guard let c = store.claimMission(m.entry) else { continue }
+            settle(m.id, FoldedClaim(claim: c, line: nil), [c.id: GoalFrameBox.frames[m.id] ?? .zero])
         }
     }
 }
@@ -463,74 +277,5 @@ struct WeekPlanner: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .mbCard()
-    }
-}
-
-struct LadderPage: View {
-    @Environment(GameStore.self) var store
-    @State private var showLevels = false
-    let summary: GoalsSummary
-    let flash: String?
-    let folded: [String: FoldedClaim]
-    let settle: (String, FoldedClaim, [String: CGRect]) -> Void
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: MB.Space.l) {
-            level
-            rank
-            if !summary.ladder.isEmpty {
-                VStack(alignment: .leading, spacing: MB.Space.s) {
-                    Text("First steps").mbText(.overline, color: MB.inkFaint)
-                    ForEach(summary.ladder) { (l: GoalLineSummary) in
-                        GoalCard(line: l, folded: folded[l.id], flash: flash == l.id, settle: settle)
-                    }
-                }
-            }
-        }
-    }
-
-    private var level: some View {
-        let info: PlayerLevel.Info = summary.level
-        return VStack(alignment: .leading, spacing: MB.Space.s) {
-            Text("Your level").mbText(.overline, color: MB.inkFaint)
-            Button { showLevels = true } label: {
-                HStack(spacing: MB.Space.m) {
-                    MBRingGauge(value: info.progress, label: "Level progress", tone: .brass, size: .s64, centre: "\(info.level)")
-                    VStack(alignment: .leading, spacing: MB.Space.xs) {
-                        Text("Level \(info.level)").mbText(.cardTitle).monospacedDigit()
-                        Text(info.xpForNext == 0 ? "Max level" : "\(info.xpIntoLevel) / \(info.xpForNext) XP").mbText(.caption, color: MB.inkSoft).monospacedDigit()
-                        HomeNextUnlock(summary: summary.nextUnlock)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    MBIconView(.chevron, size: 14, color: MB.inkFaint)
-                }
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(MBPressStyle())
-            .mbCard()
-            .accessibilityHint("Shows every level and what it unlocks")
-            .accessibilityIdentifier("goals-level")
-        }
-        .modifier(LadderHost(show: $showLevels))
-    }
-
-    private var rank: some View {
-        VStack(alignment: .leading, spacing: MB.Space.xs) {
-            Text(summary.rank.title).mbText(.cardTitle)
-            Text(summary.rank.nextLine).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .mbCard()
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("goals-rank")
-    }
-}
-
-private struct LadderHost: ViewModifier {
-    @Environment(GameStore.self) var store
-    @Binding var show: Bool
-
-    func body(content: Content) -> some View {
-        if let e = store.engine { content.levelLadderPopup(isPresented: $show, engine: e) } else { content }
     }
 }

@@ -132,6 +132,40 @@ extension FeatureToursTests {
         return n
     }
 
+    func testT21c_GoalsLook() {
+        step("goals look: Day, Week, Season, Ladder and a claim") {
+            guard openPhoneApp("Goals") else { return .skip("Goals not reachable") }
+            guard has("goals-app", wait: 3) else { return .fail("no Goals screen") }
+            pause(1.2)
+            snap("goals-day")
+            if tapID("goals-tab-Week", wait: 3) {
+                pause(1.2)
+                snap("goals-week")
+            }
+            if tapID("goals-tab-Season", wait: 3) {
+                pause(1.5)
+                snap("goals-season-top")
+                dragPage(-420)
+                pause(1.0)
+                snap("goals-season-scrolled")
+            }
+            guard tapID("goals-tab-Ladder", wait: 3) else { backToTabs(); return .fail("no Ladder tab") }
+            pause(1.2)
+            snap("goals-ladder-top")
+            if let claim = bringIn({ $0.id.hasPrefix("claim-ladder:") && $0.type == .button }, wait: 3, search: true) {
+                touch(claim)
+                pause(0.5)
+                snap("goals-claim-paid")
+                pause(2.0)
+            }
+            dragPage(-520)
+            pause(1.0)
+            snap("goals-ladder-levels")
+            backToTabs()
+            return .pass()
+        }
+    }
+
     func testT21b_InboxLook() {
         step("inbox look: list, answer on the card, group, full message, News") {
             guard openPhoneApp("Inbox") else { return .skip("Inbox not reachable") }
