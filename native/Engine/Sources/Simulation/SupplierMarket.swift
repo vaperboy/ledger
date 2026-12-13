@@ -129,7 +129,11 @@ enum SupplierRestock {
         let incoming = s.marketGoodsInTransit(to: s.playerOwner, world: world, forBusiness: co.id)
         for good in Set(contracts.map(\.good)).sorted(by: { $0.rawValue < $1.rawValue }) {
             let list = SupplierBook.contracts(s, companyID: co.id, good: good)
-            guard let need = needs.first(where: { $0.good == good }) else { continue }
+            guard var need = needs.first(where: { $0.good == good }) else { continue }
+            let peakKey = "supPk:" + good.rawValue
+            let peak = max(need.weekly, s.companies[i].num(peakKey) * recentPeakFade)
+            s.companies[i].set(peakKey, .number(peak))
+            need.target = max(need.target, peak * GoodsFlow.coverWeeks(co))
             let held = s.marketStockQuantity(of: s.playerOwner, good: good, countryCode: co.countryCode, forBusiness: co.id) + Double(incoming[good] ?? 0)
             var missing = Int((need.target - held).rounded(.up))
             for contract in list {
@@ -161,6 +165,7 @@ enum SupplierRestock {
     }
 
     static let noticeEveryWeeks = 4
+    static let recentPeakFade = 0.85
 
     static func warnAboutMissingSuppliers(_ s: inout GameState, companyIndex i: Int, contracts: [SupplierContract], data: GameData) {
         let co = s.companies[i]

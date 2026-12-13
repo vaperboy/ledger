@@ -11,8 +11,27 @@ public struct SupplierOffer: Equatable, Sendable, Identifiable {
     public var sellerName: String
     public var good: GoodID
     public var listedPrice: Double
+    public var referencePrice: Double
     public var available: Int
     public var deliveryDays: Int
+    public var packUnits: Int
+    public var packName: String
+}
+
+public enum SupplierPack {
+    public static func units(_ unit: GoodUnit) -> Int {
+        switch unit {
+        case .kilogram: return 25
+        case .litre: return 20
+        case .piece, .metre: return 10
+        case .tonne, .cubicMetre, .buildUnit: return 1
+        }
+    }
+
+    public static func name(_ unit: GoodUnit) -> String {
+        let n = units(unit)
+        return n == 1 ? "1 \(unit.marketName)" : "\(n) \(unit.marketName)"
+    }
 }
 
 public struct SupplierContractRow: Equatable, Sendable, Identifiable {
@@ -38,6 +57,8 @@ public struct SupplierGoodRow: Equatable, Sendable, Identifiable {
     public var good: GoodID
     public var name: String
     public var unitName: String
+    public var packUnits: Int
+    public var packName: String
     public var weeklyUnits: Int
     public var onHand: Int
     public var inTransit: Int
@@ -87,6 +108,8 @@ public extension GameEngine {
         return state.supplierNeeds(of: co, data: data).map { need in
             SupplierGoodRow(good: need.good, name: catalog.production.good(need.good)?.name ?? need.good.rawValue,
                             unitName: catalog.production.good(need.good)?.unit.marketName ?? "",
+                            packUnits: catalog.production.good(need.good).map { SupplierPack.units($0.unit) } ?? 1,
+                            packName: catalog.production.good(need.good).map { SupplierPack.name($0.unit) } ?? "1",
                             weeklyUnits: Int(need.weekly.rounded(.up)),
                             onHand: Int(state.marketStockQuantity(of: state.playerOwner, good: need.good, countryCode: co.countryCode, forBusiness: companyID).rounded(.down)),
                             inTransit: incoming[need.good] ?? 0, ownStock: Int(state.stockHeld(of: need.good).rounded(.down)),
@@ -104,7 +127,10 @@ public extension GameEngine {
         let catalog = MarketCatalog(state: state, data: data)
         return state.supplierOfferListings(good: good, countryCode: co.countryCode, world: state.marketWorld).map {
             SupplierOffer(sellerID: $0.seller.computerID, sellerName: state.supplierSellerName($0.seller, catalog: catalog), good: good, listedPrice: $0.unitPrice,
-                          available: $0.quantity, deliveryDays: DeliveryPlanner.domesticDays)
+                          referencePrice: state.marketBasePrice(of: $0, catalog: catalog) ?? 0,
+                          available: $0.quantity, deliveryDays: DeliveryPlanner.domesticDays,
+                          packUnits: catalog.production.good(good).map { SupplierPack.units($0.unit) } ?? 1,
+                          packName: catalog.production.good(good).map { SupplierPack.name($0.unit) } ?? "1")
         }
     }
 
