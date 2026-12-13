@@ -1,6 +1,7 @@
 import SwiftUI
 import GameCore
 import Simulation
+import Businesses
 
 enum ShelfPicks {
     static func defIDs(_ cabinet: Cabinet, pinned: [String]) -> [String] {
@@ -149,6 +150,32 @@ struct ProfileShelfStrip: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .mbCard()
             .accessibilityIdentifier("player-shelf")
+        }
+    }
+}
+
+struct ProfileCollectionRow: View {
+    var itemIDs: [String]
+
+    var body: some View {
+        if !itemIDs.isEmpty {
+            VStack(alignment: .leading, spacing: MB.Space.s) {
+                Text("Collection").mbText(.cardTitle, color: MB.ink)
+                HStack(spacing: MB.Space.s) {
+                    ForEach(itemIDs, id: \.self) { (id: String) in
+                        LuxuryPicture(source: ArtLibrary.luxurySource(itemID: id), fit: true)
+                            .padding(MB.Space.xxs)
+                            .frame(width: 56, height: 56)
+                            .mbWell(radius: MB.Radius.well)
+                            .accessibilityLabel(Luxury.item(id)?.name ?? "Luxury item")
+                    }
+                    Spacer(minLength: 0)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(MB.Space.l)
+            .mbCard()
+            .accessibilityIdentifier("profile-collection")
         }
     }
 }

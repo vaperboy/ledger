@@ -8,12 +8,15 @@ struct AtlasProtection: View {
     @Environment(GameStore.self) var store
     var companyID: Int
     @Binding var choosing: Advisers.Kind?
+    @Binding var choosingCompany: Int
+    var showsName = false
     @State private var pending: PendingAction?
 
     var body: some View {
         if let e = store.engine, let co = e.state.company(companyID), let o = e.coverageOverview(companyID: companyID) {
             let cur = e.currency(for: co)
             VStack(alignment: .leading, spacing: MB.Space.l) {
+                if showsName { Text(co.name).mbText(.overline, color: MB.inkSoft) }
                 providers(o, .insurer, "Insurer", cur, empty: "No insurer yet. Policies cannot be switched on without one.")
                 providers(o, .law, "Law firm", cur, empty: "No law firm on retainer. Legal matters are handled at full cost.")
                 AtlasCyberCard(engine: e, company: co)
@@ -29,7 +32,7 @@ struct AtlasProtection: View {
     }
 
     private var sheetOpen: Binding<Bool> {
-        Binding(get: { choosing != nil }, set: { if !$0 { choosing = nil } })
+        Binding(get: { choosing != nil && choosingCompany == companyID }, set: { if !$0 { choosing = nil } })
     }
 
     private var needsAdvisers: Bool {
@@ -42,7 +45,7 @@ struct AtlasProtection: View {
         PageGroup(title: title, trailing: { EmptyView() }) {
             VStack(alignment: .leading, spacing: 0) {
                 MBRow(title: current?.name ?? "None yet", subtitle: current.map { detail($0, cur) } ?? empty) {
-                    Button(current == nil ? "Hire" : "Change") { choosing = kind }
+                    Button(current == nil ? "Hire" : "Change") { choosingCompany = companyID; choosing = kind }
                         .buttonStyle(MBSecondaryButtonStyle(size: .compact))
                 }
                 if let current {

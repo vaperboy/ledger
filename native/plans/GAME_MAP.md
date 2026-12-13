@@ -43,7 +43,7 @@ Launcher sections: Money, Invest, Shops, Competition, Daily, You.
 | App | Section | One line |
 |---|---|---|
 | Bank | Money | The one account. Tabs: Account, Loans, Tax, Statements. Opens on the account. |
-| Insurance (atlas) | Money | Cover for buildings, machines and cyber; the one home for insurance. Level 6. |
+| Insurance (atlas) | Money | One list of policies for all companies, each row names its company; insurer, law firm and cyber below. The one home for insurance. Level 6. |
 | Invest (market) | Invest | Tabs: Overview, Invest, Exchange, Prices, Players. Pitch and ventures live here. Level 1. |
 | Luxury | Invest | Showroom and vault: cars, art, yachts, homes. Level 22. |
 | Marketplace | Shops | Player to player. Sections: Trade, Buy, Auctions, Deals, Sell. Trade tabs: Goods, Machines & vehicles, Buildings, Plots, Businesses, My listings. Level 13 (Auctions level 7). |
@@ -51,7 +51,7 @@ Launcher sections: Money, Invest, Shops, Competition, Daily, You.
 | Rankings | Competition | Tabs: Board (net worth, trading result), Reviews (your companies as rows with a verdict, and what customers say about the one you pick). Level 11. |
 | Inbox | Daily | Tabs: Inbox (filters All, Needs you, Handled) and News (World, Players, Government, Weather). |
 | Notebook (desk) | Daily | One small question a day. Level 15. |
-| Profile | You | Tabs Profile and Records. Rows: Wardrobe, Friends, Player groups, trophy shelf, who can see my profile. |
+| Profile | You | Tabs Profile and Records. Rows: Wardrobe, Friends, Player groups, Collection (owned Luxury items, also shown to other players through the profile look code), trophy shelf, who can see my profile. |
 | Goals | You | Tabs: Day, Week, Season (Battle Pass), Ladder (levels). |
 | Settings | You | Spending confirmations, reminders and alerts, tutorial replay, account and sign out, terms and privacy, acknowledgements. |
 | Admin | You | Hidden unless the account is an admin. Tabs: Prices, Limits, Grant, Events, Test tools, Rules, Queue, Bots, World, Log. |
@@ -135,7 +135,7 @@ Levels come from `FeatureUnlocks.table` (`E:Businesses/Unlocks.swift`). Level 1 
 ## 5. Store and progression
 
 - Gold: bought with real money in gold packs (existing Apple products only), earned from goals, missions and free packs (twice a day). Deals, bundles and limited items are paid with gold only. 1 gold is about 1 NOK.
-- Plans: Ledger Plus (monthly, yearly: no ads, premium pass track), Ledger Pro (once or yearly: 3 save slots, no ads), Founder's Edition (Season 1 only).
+- Plans: Ledger Plus (monthly, yearly: no ads, premium pass track), Ledger Pro (once or yearly: gold bundle, exclusive profile icon, no ads; save slots are removed), Founder's Edition (Season 1 only).
 - Battle Pass: seasons in `Content/season/season_N.json`, 30 tiers, free and premium tracks, daily, weekly and monthly missions give pass XP.
 - Boxes: Basic, Premium, Elite; themed boxes (own loot and pictures); rotating event boxes (12 sets, rotation every 14 days, Basic, Premium, Elite each). Odds are shown on the i sheet. Opening has a film, rarity glow and Open all. Weights add to 10000; paid boxes return less gold than their price.
 - X-ray boxes: Belgium and Netherlands only, paid boxes closed by device region (`xray_scans`).
