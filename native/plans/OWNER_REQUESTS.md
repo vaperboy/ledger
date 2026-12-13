@@ -102,7 +102,7 @@ Messages and pop-ups (popups helper):
 - Profile: "Your username is taken by another player" (red)
 - Wardrobe: "worn on another save of your account" (saves removed); preview black box with tiny cut character when no backdrop
 - Box opening: box name and gold visible behind the animation; "Kept in your wardrobe" drawn over Equip/Keep
-Already done elsewhere: zoom removal, edge-only swipe, compact profit card, day animation off the main thread (engine/fix-nav-home, tour 8 pt short); dark confirm + one decision card (build 51).
+MERGED 21:55 (engine/fix-nav-home 2f473a819, tour T44 49158123175 10/10, pictures checked): all zoom/grow transitions deleted (design-guard rule), tabs switch at once (More no fade), edge-only swipe, Home header solid when scrolled and no top overscroll, profit figure plain swap, compact profit card + companies visible, Home last card (Mia) above the bar, app-open throttle. Day animation freeze not measured. Dark confirm + one decision card are in build 51.
 
 ## In progress on branches
 - Polish (engine/polish-owner): first part merged (in 51). Follow-up on the branch, not merged: loan moment shows the loan (110 120, no empty well), loan chat offer card dark (not seen in a picture), Plus sheet label fixed. Tours 19 pass / 6 fail (hire steps never pick a role, Store plan-pro step, insurance check, loan-3 answer under tab bar). Pro monthly gold and exclusive items not done (server and art).
