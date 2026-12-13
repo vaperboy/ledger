@@ -25,6 +25,8 @@ enum TourWorld {
 
     static let decisionsSeeded: Bool = enabled && ProcessInfo.processInfo.arguments.contains("-ui-tour-decisions")
 
+    static let decisionPopupSeeded: Bool = enabled && ProcessInfo.processInfo.arguments.contains("-ui-tour-decision-popup")
+
     static let graceSeeded: Bool = enabled && ProcessInfo.processInfo.arguments.contains("-ui-tour-grace")
 
     static let bots: [Bot] = [
@@ -153,6 +155,9 @@ enum TourWorld {
                 if let k = s.inbox.firstIndex(where: { $0.id == id }) { s.inbox[k].set("tour", true) }
             }
         } }
+        if decisionPopupSeeded, let first = store.engine?.needsYou.first(where: { !$0.value("tour").isNull && $0.actionID != PersonalFinance.dueAction }) {
+            store.decisionQueue = [.message(first.id)]
+        }
     }
 
     @MainActor private static func seedCover(_ store: GameStore) {

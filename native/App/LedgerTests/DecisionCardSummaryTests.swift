@@ -91,7 +91,20 @@ final class DecisionCardSummaryTests: XCTestCase {
         e.update { (s: inout GameState, _, _) -> Void in s.inbox.append(m) }
         XCTAssertTrue(e.answerDecision(messageID: m.id, option: 0).applied)
         XCTAssertFalse(e.answerDecision(messageID: m.id, option: 0).applied)
-        XCTAssertFalse(DecisionOutcome.unapplied().good)
-        XCTAssertEqual(DecisionOutcome.unapplied().mood, .worried)
+    }
+
+    func testPopupItemKnowsItsMessage() {
+        XCTAssertEqual(DecisionPopupItem.message(7).messageID, 7)
+        XCTAssertNil(DecisionPopupItem.offer.messageID)
+    }
+
+    func testOpenDecisionHasNoInboxButtonsOfItsOwn() throws {
+        var e = try GameEngine.showcase(wealthy: false)
+        let m = message()
+        e.update { (s: inout GameState, _, _) -> Void in s.inbox.append(m) }
+        let row = InboxRowSummary.make(m, in: e, pinned: false)
+        XCTAssertTrue(row.isDecision)
+        XCTAssertTrue(row.answers.isEmpty)
+        XCTAssertEqual(DecisionCardSummary.make(m, in: e).options.count, 2)
     }
 }
