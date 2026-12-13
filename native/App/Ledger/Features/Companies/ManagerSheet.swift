@@ -74,10 +74,10 @@ struct ManagerSheet: View {
             case .hireTalk(let id): hireTalkPage(id)
             }
         }
-        .environment(\.openHire) { (r: HireRequest) in
+        .environment(\.openHire, { (r: HireRequest) -> Void in
             talkRequest = r
             page = .hireTalk(r.personID)
-        }
+        })
         .animation(MBMotion.fade, value: page)
         .mbSheetTitle("Manager")
     }
