@@ -141,8 +141,6 @@ struct DayReportCompanyDetail: View {
                 figureRow("Earned", company.sales, .amount)
                 MBHairline()
                 figureRow("Cost", company.costs, .cost)
-                MBHairline()
-                figureRow("Cash moved", company.cashChange, .change)
             }
                 .mbCard()
             let lines: [ReportPnL.Line] = company.booked.costLines.filter { $0.amount > 0.005 }

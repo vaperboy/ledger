@@ -528,8 +528,18 @@ extension FeatureToursTests {
             if let pay = hit("new-company-pay") { hold(pay, 1.6) }
             guard has("founding-continue", wait: 8) else { return .fail("no founding-continue after founding: \(signature().text)") }
             guard tapID("founding-continue", wait: 2) else { return .fail("founding-continue is not tappable") }
-            if find(wait: 4, { $0.id.hasPrefix("home-company-") || $0.id == "company-tab-dashboard" }) == nil { problems.append("the founding moment did not land on a company: \(signature().text)") }
+            if bringIn({ $0.id.hasPrefix("home-company-") || $0.id == "company-tab-dashboard" }, wait: 6, search: true) == nil { problems.append("the founding moment did not land on a company: \(signature().text)") }
             return problems.isEmpty ? .pass() : .fail(problems.joined(separator: "; "))
+        }
+        step("new company: a trade that needs premises shows the premises picture cards") {
+            guard openNewCompany() else { return .fail("could not open the trade table: " + tabState()) }
+            guard tapID("trade-bakery", wait: 4, search: true) else { return .fail("no bakery trade") }
+            guard tapEnabled("new-company-start", wait: 3), has("new-company-review", wait: 4) else { return .fail("bakery set-up not reached: " + tabState()) }
+            pause(2.0)
+            app.swipeUp(velocity: .slow)
+            pause(1.5)
+            snap("founding-premises")
+            return has("premises-0", wait: 2) || find(wait: 1, { $0.id.hasPrefix("premises-") }) != nil ? .pass() : .fail("no premises picture card")
         }
     }
 
