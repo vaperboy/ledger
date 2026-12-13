@@ -8,7 +8,32 @@ public enum GoodsFlow {
     static let peakMemory = 0.9
     static let filledKey = "gf"
 
-    public static func plan(_ co: Company) -> GoodsUse.Plan? { GoodsUse.plan(co.type) }
+    public static let openMarketMarkup = 1.5
+
+    public static func plan(_ co: Company) -> GoodsUse.Plan? {
+        if let plan = GoodsUse.plan(co.type) { return plan }
+        return OverheadShape.lines(co.type).isEmpty ? nil : GoodsUse.Plan(share: 0, weights: [])
+    }
+
+    public static func lineGoods(_ co: Company) -> [GoodID] { OverheadShape.lines(co.type).map(\.good) }
+
+    public static func uses(_ co: Company, good: GoodID) -> Bool {
+        plan(co)?.weights.contains { $0.good == good } == true || lineGoods(co).contains(good)
+    }
+
+    public static func weeklyUnits(_ co: Company, _ bd: Trade, _ w: World) -> [(good: GoodID, quantity: Double)] {
+        var out: [GoodID: Double] = [:]
+        if let plan = plan(co), plan.share > 0 {
+            for need in needs(valueAtReference: weeklyNeed(co, bd, w), plan: plan, co, w) { out[need.good, default: 0] += need.quantity }
+        }
+        let base = CompanyCosts.fixedOverhead(co, bd, w)
+        for line in OverheadShape.lines(bd.id) {
+            let unit = GoodsUse.unitPrice(line.good, co, w)
+            guard unit > 0 else { continue }
+            out[line.good, default: 0] += base * line.share / unit
+        }
+        return out.map { (good: $0.key, quantity: $0.value) }.sorted { $0.good.rawValue < $1.good.rawValue }
+    }
 
     public static func weeklyValue(_ co: Company) -> Double { co.num(weeklyValueKey) }
 
@@ -41,21 +66,45 @@ public enum GoodsFlow {
         return known > 0 ? known : openingValue(co, bd, w) / openingWeeks
     }
 
-    public static func availability(_ s: GameState, _ co: Company, _ bd: Trade, _ w: World) -> Double {
-        guard plan(co) != nil else { return 1 }
-        return clamp(fill(s, co, valueNeeded: weeklyNeed(co, bd, w), w), 0, 1)
+    public static func availability(_ s: GameState, _ co: Company, _ bd: Trade, _ w: World) -> Double { 1 }
+
+    public struct Used: Equatable, Sendable {
+        public var stock = 0.0
+        public var open = 0.0
+        public var total: Double { stock + open }
     }
 
-    public static func consume(_ s: inout GameState, companyIndex i: Int, valueNeeded value: Double, availability: Double, _ w: World) -> Double {
+    public static func supplyFactor(_ s: GameState, _ co: Company, good: GoodID, _ w: World) -> Double {
+        let unit = GoodsUse.unitPrice(good, co, w)
+        guard unit > 0 else { return 1 }
+        let lots = s.marketLots(of: s.playerOwner, good: good, countryCode: co.countryCode, forBusiness: co.id).sorted {
+            ($0.detail[MarketStockDetail.week]?.int ?? 0, $0.ref.id) < ($1.detail[MarketStockDetail.week]?.int ?? 0, $1.ref.id)
+        }
+        guard let first = lots.first, (first.detail[MarketStockDetail.quantity]?.double ?? 0) >= 1 else { return openMarketMarkup }
+        return min(openMarketMarkup, max(0.5, (first.detail[MarketStockDetail.unitCost]?.double ?? unit) / unit))
+    }
+
+    public static func consumeLine(_ s: inout GameState, companyIndex i: Int, good: GoodID, valueAtReference value: Double, priceFactor: Double = 1, _ w: World) -> Used {
         let co = s.companies[i]
-        guard let plan = plan(co) else { return 0 }
-        var cost = 0.0
+        let unit = GoodsUse.unitPrice(good, co, w)
+        guard value > 0, unit > 0 else { return Used() }
+        let quantity = value / unit
+        let got = s.takeMarketGoods(owner: s.playerOwner, good: good, quantity: quantity, countryCode: co.countryCode, forBusiness: co.id)
+        let missing = max(0, quantity - got.quantity)
+        return Used(stock: got.cost, open: missing * unit * priceFactor * openMarketMarkup)
+    }
+
+    public static func consume(_ s: inout GameState, companyIndex i: Int, valueNeeded value: Double, availability: Double, _ w: World) -> Used {
+        let co = s.companies[i]
+        guard let plan = plan(co) else { return Used() }
+        var used = Used()
         var needed = 0.0
         var taken = 0.0
         for need in needs(valueAtReference: value, plan: plan, co, w) {
             let unit = GoodsUse.unitPrice(need.good, co, w)
             let got = s.takeMarketGoods(owner: s.playerOwner, good: need.good, quantity: need.quantity, countryCode: co.countryCode, forBusiness: co.id)
-            cost += got.cost
+            used.stock += got.cost
+            used.open += max(0, need.quantity - got.quantity) * unit * openMarketMarkup
             needed += need.quantity * unit
             taken += got.quantity * unit
         }
@@ -65,11 +114,11 @@ public enum GoodsFlow {
             s.companies[i].set(peakValueKey, .number(max(wanted, s.companies[i].num(peakValueKey) * peakMemory)))
         }
         s.companies[i].set(filledKey, .number(needed > 0 ? taken / needed : 1))
-        return cost
+        return used
     }
 
     public static func openingValue(_ co: Company, _ bd: Trade, _ w: World) -> Double {
-        guard let plan = plan(co) else { return 0 }
+        guard let plan = plan(co), bd.id != CarDealer.tradeID else { return 0 }
         let city = w.city(co)
         let dem = city?.demand ?? 1, price = city?.price ?? 1
         let weekly = (bd.normalDemand == 0 ? 1 : bd.normalDemand) * bd.ticket * max(0.05, bd.costOfSales == 0 ? 0.3 : bd.costOfSales) * min(1, dem + 0.1) * price

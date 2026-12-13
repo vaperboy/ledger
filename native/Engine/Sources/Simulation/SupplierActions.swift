@@ -38,7 +38,7 @@ public enum SupplierPack {
         switch unit {
         case .kilogram: return 25
         case .litre: return 20
-        case .piece, .metre: return 10
+        case .piece, .metre, .hour, .megawattHour: return 10
         case .tonne, .cubicMetre, .buildUnit: return 1
         }
     }

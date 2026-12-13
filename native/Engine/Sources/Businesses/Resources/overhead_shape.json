@@ -1,5 +1,5 @@
 {
- "about": "Per trade: the share of the fixed overhead spent on electricity (power) and on other lines that follow how busy the place is (variable).",
+ "about": "Per trade: the share of the fixed overhead spent on electricity (power) and on other lines that follow how busy the place is (variable). services: shares of the fixed overhead bought as service goods (hours) from suppliers instead of a flat cost. default applies to every trade except the one that sells the service.",
  "trades": {
   "acctfirm": {
    "power": 0.08,
@@ -292,6 +292,58 @@
   "wholesale": {
    "power": 0.15,
    "variable": 0
+  }
+ },
+ "services": {
+  "default": {
+   "legal": 0.03,
+   "accounting": 0.05,
+   "marketing": 0.05
+  },
+  "extra": {
+   "guards": {
+    "share": 0.06,
+    "trades": [
+     "casino",
+     "nightclub",
+     "hotel",
+     "grocery",
+     "kiosk",
+     "fuelstation",
+     "comrent",
+     "resrent",
+     "event",
+     "wh3pl",
+     "bank",
+     "hardware",
+     "wholesale",
+     "cardealer",
+     "boutique"
+    ]
+   },
+   "tempstaff": {
+    "share": 0.05,
+    "trades": [
+     "hotel",
+     "restaurant",
+     "cafe",
+     "event",
+     "construction",
+     "gym",
+     "cleaning",
+     "fun",
+     "skires",
+     "foodtruck"
+    ]
+   }
+  },
+  "sells": {
+   "legal": "law",
+   "accounting": "acctfirm",
+   "marketing": "mktg",
+   "tempstaff": "staffing",
+   "guards": "security",
+   "power": "power"
   }
  }
 }
