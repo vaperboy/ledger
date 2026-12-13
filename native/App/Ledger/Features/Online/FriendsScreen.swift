@@ -187,7 +187,7 @@ struct FriendsScreen: View {
     private func friendsGroup(_ list: [PlayerProfile]) -> some View {
         OnlineGroup(title: "Friends") {
             if list.isEmpty {
-                MBEmptyState(drawing: .emptyFriends, title: "No friends yet. Search for a name above, or share your code, then add them.",
+                MBEmptyState(drawing: .emptyFriends, title: "No friends yet. Search a name above to add one.",
                              actionTitle: "Find a player", action: { searchFocused = true })
                     .frame(maxWidth: .infinity)
                     .accessibilityIdentifier("empty-friends")
