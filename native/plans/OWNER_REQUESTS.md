@@ -29,7 +29,10 @@ Rule (owner, 13 Dec 16:50): update this file on EVERY merge, decision and bug re
 - Day progression animation stutters while scrolling
 - Spamming apps crashed the game; apps still take taps after leaving them; navigation still draggable from anywhere (must be Apple swipe-back only)
 
-- Fixes in progress on engine/fix-nav-home: zoom transitions removed (they let a push be dragged away from anywhere), app opens throttled so spamming cannot stack apps, Home clears the tab bar, compact profit card, day turn film preloaded and Home summary built off the main thread. Tour testT44_NavHome
+## Owner report 13 Dec 17:13
+- The maximum of products and services still gets added automatically; the player should choose
+- "Top services/products" does not count actual sales; it must count every day
+- Offering more products or services needs more equipment or more workers: realistic requirements per product
 
 ## Skipped or lost (found in review 13 Dec 17:10)
 - Navigation: screens close with the Apple swipe-back only (asked several times, never built)
