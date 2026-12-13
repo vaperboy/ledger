@@ -94,10 +94,10 @@ final class EconomyCircleTests: XCTestCase {
 
     func testEveryGoodHasAMakerAndABuyerOrRecipeUse() {
         let recipeInputs = Set(catalogue.recipes.flatMap { $0.inputs.map(\.good.rawValue) })
-        let pendingVehicleBuyers: Set<String> = ["car", "van", "truck"]
+        let fleetBought = Set(FleetGoods.table.values.flatMap { $0.values })
         for g in catalogue.goods {
             XCTAssertFalse(catalogue.recipes(producing: g.id).isEmpty, "\(g.id.rawValue) has no maker")
-            if pendingVehicleBuyers.contains(g.id.rawValue) { continue }
+            if fleetBought.contains(g.id.rawValue) { continue }
             let used = recipeInputs.contains(g.id.rawValue) || !buyers(of: g.id.rawValue).isEmpty
             XCTAssertTrue(used, "\(g.id.rawValue) has no buyer")
         }
@@ -199,5 +199,49 @@ final class EconomyCircleTests: XCTestCase {
         XCTAssertEqual(ExternalSupply.sellerTrades(of: good("power")), ["power"])
         XCTAssertEqual(ExternalSupply.sellerTrades(of: good("fuel")), ["oilgas"])
         XCTAssertEqual(ExternalSupply.good(of: "salmon"), good("salmon"))
+    }
+
+    func testFleetVehiclesComeFromFactoryGoods() {
+        XCTAssertEqual(FleetGoods.good(tradeID: "taxi", equipmentID: "car"), good("car"))
+        XCTAssertEqual(FleetGoods.good(tradeID: "carrental", equipmentID: "cars"), good("car"))
+        XCTAssertEqual(FleetGoods.good(tradeID: "carrental", equipmentID: "vans"), good("van"))
+        XCTAssertEqual(FleetGoods.good(tradeID: "courier", equipmentID: "van"), good("van"))
+        XCTAssertEqual(FleetGoods.good(tradeID: "trucking", equipmentID: "truck"), good("truck"))
+        XCTAssertNil(FleetGoods.good(tradeID: "taxi", equipmentID: "mdt"))
+    }
+
+    private func buyTaxiCar(stockQuantity: Int) throws -> (cash: Double, vehicles: Int, stockLeft: Double, price: Double) {
+        var (e, id) = try start("taxi")
+        var before = 0.0, after = 0.0, vehicles = 0, left = 0.0, price = 0.0
+        e.update { s, d, _ in
+            let co = s.company(id)!
+            let w = World(state: s, data: d)
+            let unit = GoodsUse.unitPrice(self.good("car"), co, w)
+            if stockQuantity > 0 { s.addMarketStock(owner: s.playerOwner, good: self.good("car"), quantity: stockQuantity, unitCost: unit, countryCode: co.countryCode, forBusiness: id) }
+            let had = s.vehicles(of: id).count
+            before = s.cash
+            XCTAssertTrue(CompanySetup.buyEquipment(&s, companyID: id, equipmentID: "car", quantity: 1, data: d))
+            after = s.cash
+            vehicles = s.vehicles(of: id).count - had
+            price = s.vehicles(of: id).last?["cost"].double ?? 0
+            left = GoodsFlow.stockOnHand(s, s.company(id)!, good: self.good("car"))
+        }
+        XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
+        return (before - after, vehicles, left, price)
+    }
+
+    func testFleetCarUsesSupplierStockBeforeCash() throws {
+        let none = try buyTaxiCar(stockQuantity: 0)
+        let stocked = try buyTaxiCar(stockQuantity: 5)
+        XCTAssertEqual(none.vehicles, 1)
+        XCTAssertEqual(stocked.vehicles, 1)
+        XCTAssertEqual(stocked.cash, 0, accuracy: 1)
+        XCTAssertLessThan(stocked.stockLeft, 5)
+    }
+
+    func testFleetCarWithoutStockCostsFiftyPercentMore() throws {
+        let none = try buyTaxiCar(stockQuantity: 0)
+        XCTAssertGreaterThan(none.price, 0)
+        XCTAssertEqual(none.cash, none.price * 1.5, accuracy: 2)
     }
 }

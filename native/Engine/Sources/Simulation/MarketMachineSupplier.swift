@@ -23,11 +23,15 @@ extension GameState {
         var world = marketWorld
         ensureComputerPlayers(world: &world, catalog: catalog)
         let unit = CentRounding.cents(world.market.referencePrice(countryCode: company.countryCode, subject: .model(key), basePrice: base, ageYears: 0))
-        guard cash >= unit * Double(quantity) else { return 0 }
+        let fleetGood = FleetGoods.good(tradeID: trade.id, equipmentID: spec.id)
+        guard cash >= unit * Double(quantity) * (fleetGood == nil ? 1 : GoodsFlow.openMarketMarkup) else { return 0 }
         var bought = 0
         for _ in 0..<quantity {
             guard let ref = buyOneMachine(spec: spec, key: key, unitPrice: unit, company: company, world: &world, catalog: catalog, data: data) else { break }
-            if attachMarketAsset(ref, toBusiness: businessID, data: data) == nil { bought += 1 }
+            if attachMarketAsset(ref, toBusiness: businessID, data: data) == nil {
+                bought += 1
+                if let good = fleetGood { FleetGoods.settle(&self, businessID: businessID, good: good, unitPrice: unit, data: data) }
+            }
         }
         marketWorld = world
         if bought > 0 && spec.vehicleModels == nil { CompanySetup.afterMachinesBought(&self, businessID: businessID, equipmentID: equipmentID, quantity: bought, data: data) }
