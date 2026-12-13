@@ -299,7 +299,6 @@
     "Core/MarketPayments.swift",
     "Core/MarketplaceBridge.swift",
     "Features/Phone/MarketCards.swift",
-    "Features/Phone/ShopKit.swift",
     "Features/Phone/BrandKit.swift",
     "Core/Online/*Marketplace*",
     "Core/Online/PlayerMarket*",
