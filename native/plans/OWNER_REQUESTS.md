@@ -34,6 +34,17 @@ Rule (owner, 13 Dec 16:50): update this file on EVERY merge, decision and bug re
 - "Top services/products" does not count actual sales; it must count every day
 - Offering more products or services needs more equipment or more workers: realistic requirements per product
 
+## Decided 13 Dec 17:20
+- Art: generate all missing art with OpenArt (themed-box items, seller portraits, assembly line, paper); check style before use
+- Age rating 18+; subtitle "Found it. Grow it. Own it all."; privacy/terms/support pages merged (owner uploads to ledger.vitoma.no)
+- Founding: plain Found button (no hold)
+- Glass buttons: subtle wallpaper tint
+- Products without required equipment or staff: blocked with a plain reason
+- Private customer deals: decisions on Home and in Inbox
+- World reset: from GitHub with the backup locked and kept 90 days (owner's explicit OK); add the workflow job before the password fix
+- Code field: gift codes only
+- TestFlight: a build after every green merge
+
 ## Skipped or lost (found in review 13 Dec 17:10)
 - Navigation: screens close with the Apple swipe-back only (asked several times, never built)
 - Big customer deals for private customers (decided 02:25, never started)
