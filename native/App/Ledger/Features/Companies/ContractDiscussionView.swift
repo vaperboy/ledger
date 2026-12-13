@@ -142,7 +142,7 @@ struct ContractTalkSummary: ScreenSummary {
     var face: MBArtKey?
     var isManager = false
     var roleLine = ""
-    var currencyCode = ""
+    var currencySymbolText = ""
     var symbol = ""
     var rate = 1.0
     var pay = 0.0
@@ -180,7 +180,7 @@ struct ContractTalkSummary: ScreenSummary {
         r.face = n.faceKey.map { MBArtKey.face($0) }
         let role = isManager ? "Manager" : (m.map { $0.role.prefix(1).uppercased() + $0.role.dropFirst() } ?? "")
         r.roleLine = role
-        r.currencyCode = cur.country.currencyCode
+        r.currencySymbolText = cur.country.currencySymbol
         r.symbol = cur.country.currencySymbol
         r.rate = cur.rate
         r.pay = isManager ? e.state.managerWage(ofBusiness: co.id) : (m?.monthlyWage ?? 0)
@@ -290,7 +290,7 @@ extension MBTalkRouter {
             line = "You wanted a word?"
         }
         out.append(MBChatMessage(id: id + ".t", kind: .theirs, sender: party, text: line))
-        var figures = [MBChatFigure(label: "Pay now", value: s.pay, currency: s.currencyCode)]
+        var figures = [MBChatFigure(label: "Pay now", value: s.pay, currency: s.currencySymbolText)]
         if s.hoursNow > 0 { figures.append(MBChatFigure(label: "Hours a week", value: s.hoursNow)) }
         out.append(MBChatMessage(id: id + ".f", kind: .figures, figures: figures))
         out.append(MBChatMessage(id: id + ".s", kind: .system, text: s.hoursLine.isEmpty ? s.handlerLine : s.hoursLine + " \u{00B7} " + s.handlerLine))

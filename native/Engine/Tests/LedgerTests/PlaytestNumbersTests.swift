@@ -95,3 +95,56 @@ final class GroupStateTests: XCTestCase {
         XCTAssertEqual(node.health, .fresh)
     }
 }
+
+final class SoleOwnerAndSalesRuleTests: XCTestCase {
+    private func carCleaning() throws -> (GameEngine, Int) {
+        var e = try GameEngine.newTestGame(countryCode: "NO", playerName: "Tester", seed: 4242)
+        var id = 0
+        e.update { s, data, ctx in
+            Ledger.move(&s, 5_000_000, why: "Test funds")
+            if case .success(let i) = CompanySetup.create(&s, tradeID: "carclean", cityID: s.player.cityID, data: data, context: ctx) { id = i }
+            let est = CompanySetup.estimate(tradeID: "carclean", cityID: s.player.cityID, size: 1, state: s, data: data)
+            Payments.injectCash(&s, companyID: id, amount: (est?.total ?? 1_000_000) * 1.6)
+            _ = CompanySetup.quickSetup(&s, companyID: id, data: data)
+        }
+        for _ in 0..<10 { e.nextDay() }
+        return (e, id)
+    }
+
+    func testASoleOwnerGetsNoBoardProposals() throws {
+        let (e, id) = try carCleaning()
+        let key = try XCTUnwrap(e.boardKey(companyID: id))
+        let proposals = ManagerModel.putForward(e.state, key: key, data: e.data)
+        XCTAssertTrue(proposals.isEmpty, "\(proposals.map(\.title))")
+    }
+
+    func testTheLastItemOnSaleCannotBeSwitchedOff() throws {
+        var (e, id) = try carCleaning()
+        var result: SettingResult = .applied
+        for choice in e.salesItemChoices(companyID: id) {
+            result = e.setItemOffered(companyID: id, itemID: choice.id, on: false)
+            if result.isRefused { break }
+        }
+        XCTAssertTrue(result.isRefused)
+        XCTAssertEqual(e.salesItemChoices(companyID: id).filter(\.isOffered).count, 1)
+    }
+}
+
+final class CurrencyTextScanTests: XCTestCase {
+    func testViewCodeBuildsNoCurrencyStringByHand() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("App/Ledger")
+        let files = try XCTUnwrap(FileManager.default.enumerator(at: root, includingPropertiesForKeys: nil))
+        let patterns = [#"currency(Symbol)?\s*\+\s*NumberStyle"#, #"\bsym\s*\+\s*shown"#, #"\bsymbol\s*\+\s*NumberStyle"#, #"\bsymbol\s*\+\s*number\b"#]
+        var hits: [String] = []
+        var scanned = 0
+        for case let url as URL in files where url.pathExtension == "swift" {
+            scanned += 1
+            let text = try String(contentsOf: url, encoding: .utf8)
+            for p in patterns where text.range(of: p, options: .regularExpression) != nil { hits.append(url.lastPathComponent + " " + p) }
+            if text.contains("\"kroner\"") && !url.lastPathComponent.contains("MBMoneyFormat") { hits.append(url.lastPathComponent + " kroner") }
+        }
+        XCTAssertGreaterThan(scanned, 300)
+        XCTAssertTrue(hits.isEmpty, hits.joined(separator: "; "))
+    }
+}

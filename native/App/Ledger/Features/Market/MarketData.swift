@@ -283,10 +283,11 @@ enum MarketData {
     }
 
     private static func line(_ m: CompanyMarketPosition) -> MarketUI.CompanyLine {
-        let measured: Bool = m.knowledge.canDrawShareGraph
+        let sold: Bool = m.yourSales > 0.5
+        let measured: Bool = m.knowledge.canDrawShareGraph && sold
         return MarketUI.CompanyLine(id: m.companyID, name: m.name, trade: m.tradeName, city: m.cityName, marketKey: m.marketKey, level: m.knowledge,
                                     shareText: m.shareText, share: measured ? m.share * 100 : nil, trend: measured ? m.shareChange.map { (c: Double) -> Double in c * 100 } : nil,
-                                    rank: m.rank, players: m.of, priceGap: m.priceIndex.map { (x: Double) -> Double in x - 1 }, rating: m.rating,
+                                    rank: sold ? m.rank : nil, players: m.of, priceGap: m.priceIndex.map { (x: Double) -> Double in x - 1 }, rating: m.rating,
                                     ratingGap: m.ratingVsMarket)
     }
 

@@ -22,7 +22,7 @@ struct MBPayTalk: View {
     private func fraction(_ v: Double) -> Double { min(max((v - track.range.lowerBound) / span, 0), 1) }
     private func text(_ v: Double) -> String {
         if track.asPercent == true { return NumberStyle.home.percent(v) + " a year" }
-        return track.currency + NumberStyle.home.grouped(v)
+        return MBMoneyFormat.placed(NumberStyle.home.grouped(v), symbol: track.currency)
     }
 
     var body: some View {

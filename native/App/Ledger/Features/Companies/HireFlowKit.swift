@@ -79,8 +79,7 @@ enum HireWords {
         if local >= 100 { return cur.display(v) }
         let sy: String = cur.country.currencySymbol
         let number: String = NumberStyle.home.number(local, decimals: 2)
-        let behind: Bool = (sy.count == 3 && sy.allSatisfy { $0.isUppercase && $0.isASCII }) || sy == "kr" || sy == "z\u{0142}"
-        return behind ? number + "\u{00A0}" + sy : sy + number
+        return MBMoneyFormat.placed(number, symbol: sy)
     }
 
     static func first(_ name: String) -> String { name.split(separator: " ").first.map(String.init) ?? name }

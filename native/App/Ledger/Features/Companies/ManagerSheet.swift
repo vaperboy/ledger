@@ -324,10 +324,12 @@ struct ManagerSheet: View {
                     Text("\u{201C}\(vc.verdict)\u{201D}").mbText(.body, color: MB.inkSoft)
                 }
             }
-            MBRow(title: "Overall results") { Text(Words.level(s.quality * 100, scale: .quality)).mbText(.rowFigure) }
+            MBRow(title: "Overall results") {
+                Text(s.score.map { (c: ManagerSheetSummary.Score) -> String in Self.scoreWord(Int(c.score)).capitalized } ?? Words.level(s.quality * 100, scale: .quality))
+                    .mbText(.rowFigure, color: s.score.map { (c: ManagerSheetSummary.Score) -> Color in c.score < 35 ? MB.loss : c.score >= 65 ? MB.gain : MB.ink } ?? MB.ink)
+            }
             if let card = s.score {
                 let tiles: [(String, String, Color)] = [
-                    ("Scorecard", Self.scoreWord(Int(card.score)).capitalized, card.score < 35 ? MB.loss : card.score >= 65 ? MB.gain : MB.ink),
                     ("Margin, 3 months", NumberStyle.home.percentPoints(card.margin * 100, decimals: 0), MB.change(card.margin)),
                     ("Reputation", StandingWords.reputation(Double(card.reputation)), MB.ink),
                     ("Quality", StandingWords.reputation(Double(card.quality)), MB.ink),
