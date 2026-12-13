@@ -235,6 +235,7 @@ private struct PhoneIconTile: View {
                 MBNewDot().offset(x: 3, y: -3)
             }
         }
+        .zIndex(badge > 0 && !locked ? 1 : 0)
         .task(id: unlocking) {
             guard unlocking else { return }
             grey = 1
