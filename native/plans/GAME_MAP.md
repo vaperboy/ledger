@@ -147,7 +147,7 @@ Levels come from `FeatureUnlocks.table` (`E:Businesses/Unlocks.swift`). Level 1 
 ## 6. Look rules
 
 - One compact button size everywhere; a larger one only for the single main action on a screen.
-- Solid cards. Backgrounds dim so text always reads (contrast at least 4.5 to 1).
+- Solid cards. Buttons are glass tinted to the chosen wallpaper (`MBGlassTintTable`, made by `tools/art/glass_tints.py`; text 4.5 to 1 checked by `background-contrast.py`). Backgrounds dim so text always reads (contrast at least 4.5 to 1).
 - Plain words, not engine numbers or feelings. No notes, helper text or prompts inside code.
 - Real bubbles for coach hints and notifications (not clipped, over the button corner).
 - Bottom sheets close with X, swipe down or tap outside. Apps and submenus close only with the native Apple swipe back; no drag-down or diagonal closing.

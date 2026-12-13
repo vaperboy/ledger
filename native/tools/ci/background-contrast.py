@@ -47,6 +47,55 @@ def worst(path, dim):
     return min(contrast(float(luminance(rgb(SOFT))), float(y)), contrast(float(luminance(rgb(FAINT))), float(y)))
 
 
+BUTTON_TEXT = {"ink": 0xF3F0E9, "brass": 0xD6B889, "loss": 0xF28D7C, "info": 0x8DB7F0}
+GLASS_TABLE = ROOT / "Design" / "Surfaces" / "MBGlassTintTable.swift"
+GLASS_KIT = ROOT / "Design" / "Surfaces" / "MBButtonGlass.swift"
+AREAS = ROOT / "Design" / "Tokens" / "MBArea.swift"
+
+
+def kit(name):
+    return float(re.search(name + r" = ([0-9.]+)", GLASS_KIT.read_text()).group(1))
+
+
+def button_worst(path, dim, tint_hex):
+    im = Image.open(path).convert("RGB")
+    w, h = im.size
+    ratio = WIDTH / HEIGHT
+    if w / h > ratio:
+        nw = int(h * ratio)
+        im = im.crop(((w - nw) // 2, 0, (w - nw) // 2 + nw, h))
+    else:
+        nh = int(w / ratio)
+        im = im.crop((0, (h - nh) // 2, w, (h - nh) // 2 + nh))
+    px = np.asarray(im.resize((WIDTH, HEIGHT)).filter(ImageFilter.BoxBlur(6)), dtype=float)
+    under, tint, sheen = kit("underlayStrength"), kit("tintStrength"), kit("sheenStrength")
+    px = px * (1 - dim) + rgb(GROUND) * dim
+    px = px * (1 - under) + rgb(GROUND) * under
+    px = px * (1 - tint) + rgb(tint_hex) * tint
+    px = px * (1 - sheen) + 255 * sheen
+    y = np.percentile(luminance(px), PERCENTILE)
+    return {k: contrast(float(luminance(rgb(v))), float(y)) for k, v in BUTTON_TEXT.items()}
+
+
+def check_buttons(table):
+    bad = 0
+    tints = {k: int(v, 16) for k, v in re.findall(r'"(screen\.[a-z]+)":\s*0x([0-9A-Fa-f]+)', GLASS_TABLE.read_text())}
+    for key, name in PICTURES.items():
+        if key not in tints:
+            print(f"{key}: no glass tint"); bad += 1; continue
+        ratios = button_worst(ART / name, table[key], tints[key])
+        low = min(ratios.values())
+        bad += 0 if low >= NEEDED else 1
+        print(f"{key}: button text worst {low:.2f}:1 ({min(ratios, key=ratios.get)}) tint {tints[key]:06X} {'ok' if low >= NEEDED else 'TOO BRIGHT'}")
+    white = luminance(rgb(0xFFFFFF))
+    for hexv in re.findall(r"Color\(hex: 0x([0-9A-Fa-f]{6})\)", re.search(r"var paperButton.*", AREAS.read_text()).group(0)) + re.findall(r"case \.[a-z]+: return Color\(hex: 0x([0-9A-Fa-f]{6})\)", AREAS.read_text().split("var wash")[1].split("var paperButton")[0]):
+        lifted = rgb(int(hexv, 16)) * 0.92 * 0.82 + 255 * 0.18 * 0.5
+        ratio = contrast(float(white), float(luminance(lifted)))
+        bad += 0 if ratio >= NEEDED else 1
+        print(f"paper button {hexv}: white text {ratio:.2f}:1 {'ok' if ratio >= NEEDED else 'TOO LIGHT'}")
+    return bad
+
+
 def main():
     table = {k: float(v) for k, v in re.findall(r'"(screen\.[a-z]+)":\s*([0-9.]+)', TABLE.read_text())}
     bad = 0
@@ -57,6 +106,7 @@ def main():
         ok = ratio >= NEEDED
         bad += 0 if ok else 1
         print(f"{key}: dim {table[key]:.2f} gives {ratio:.2f}:1 {'ok' if ok else 'TOO BRIGHT'}")
+    bad += check_buttons(table)
     sys.exit(1 if bad else 0)
 
 
