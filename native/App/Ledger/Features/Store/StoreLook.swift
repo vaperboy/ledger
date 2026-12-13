@@ -205,6 +205,7 @@ struct StoreCard<Picture: View>: View {
                         .frame(maxWidth: .infinity)
                         .overlay { picture() }
                         .clipShape(topShape)
+                        .drawingGroup()
                         .overlay(alignment: .topLeading) {
                             if let rarity, rarity > .common { RarityTag(rarity: rarity).padding(MB.Space.s) }
                         }
@@ -282,7 +283,11 @@ struct BoxPicture: View {
         BoxArt(kind: kind, size: size / 1.1)
     }
 
-    static func name(_ kind: BoxKind) -> String { EventBoxes.box(kind)?.art ?? "box." + kind.rawValue }
+    static func name(_ kind: BoxKind) -> String {
+        if let event = EventBoxes.box(kind)?.art { return event }
+        let themed: String = "box.theme." + kind.theme
+        return kind.theme != ItemThemes.classicID && StoreArt.source(themed) != nil ? themed : "box." + kind.rawValue
+    }
 }
 
 struct StoreInside: Identifiable {

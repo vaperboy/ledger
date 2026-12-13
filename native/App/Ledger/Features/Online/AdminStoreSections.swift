@@ -18,8 +18,8 @@ struct AdminPricesSection: View {
     private let groups: [PriceGroup] = [
         PriceGroup(kind: "box", title: "Boxes", note: "Every box sold for gold, the event boxes included."),
         PriceGroup(kind: "bundle", title: "Bundles", note: "Several boxes for one price."),
-        PriceGroup(kind: "rarity", title: "Shelf rarities", note: "The price of a shelf, store or profile item of each rarity, unless the item has its own."),
-        PriceGroup(kind: "item", title: "Items", note: "Save slots, today's shelf and every item that has its own price."),
+        PriceGroup(kind: "rarity", title: "Item rarities", note: "The base price of a store, deal or profile item of each rarity, unless the item has its own."),
+        PriceGroup(kind: "item", title: "Items", note: "Save slots and every item that has its own price."),
         PriceGroup(kind: "service", title: "Services", note: "Gold paid to skip a wait or change a name.")
     ]
 

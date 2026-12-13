@@ -102,10 +102,6 @@ struct AdminToolsSection: View {
                             }
                         }
                         Rectangle().fill(MB.hair).frame(height: MB.Stroke.hair)
-                        tool("Reset the shelf", "Today's shelf items can be bought again.", id: "shelf") {
-                            Task { await model.selfTool("reset_shelf", amount: nil, done: "Today's shelf can be bought again.") }
-                        }
-                        Rectangle().fill(MB.hair).frame(height: MB.Stroke.hair)
                         HStack(spacing: MB.Space.s) {
                             Text("Level \(level)").mbText(.body, color: MB.ink)
                             Spacer(minLength: MB.Space.s)

@@ -19,7 +19,6 @@ struct StoreApp: View {
     private let session = StoreSession.shared
     private let focus = StoreFocus.shared
     @State private var summary = StoreSummary()
-    @State private var showAppleCode = false
     @State private var showInfo = false
     @State private var showFreeGold = false
     @State private var pending: PendingAction?
@@ -81,7 +80,6 @@ struct StoreApp: View {
         .boxStage($stageRequest)
         .cosmeticTryOn($tryOn, onShort: { (price: Int) in shortNeed = price; shortOfGold = true })
         .mbSheet(isPresented: $showFreeGold, title: "Free gold", detent: .fit) { StoreFreeGoldSection() }
-        .offerCodeRedemption(isPresented: $showAppleCode) { _ in Task { await purchases.codeRedeemed() } }
         .overlay {
             if let celebration {
                 StoreCelebration(data: celebration, useNow: { self.celebration = nil; store.push(.customise) }, close: { self.celebration = nil })
@@ -143,9 +141,6 @@ struct StoreApp: View {
             SkinShelfSection(preview: { (r: SeasonReward) in tryOn = TryOnRequest(r) })
             VStack(spacing: 0) {
                 MBRowStack {
-                    if purchases.offerCodesAvailable {
-                        rowButton("Redeem a code", icon: .gift, identifier: "store-redeem") { showAppleCode = true }
-                    }
                     rowButton("Save slots", icon: .store, identifier: "store-slots") { store.push(.storeShelf) }
                 }
             }
