@@ -70,6 +70,7 @@ Builds on TestFlight:
 - Cleanup second pass on files the patches touched; delete merged helper branches and worktrees
 
 ## Open with the owner
+- WHERE THE RESET RUNS: from the owner's PC (needs the PostgreSQL tools installed there), or from GitHub with the backup kept as a locked file. The GitHub way was written but not added: the safety check blocked it because a copy of player data, even locked, would sit on a public repository. Owner picks.
 - SERVER DEPLOY NEEDS YOU: the database password saved in GitHub is wrong, so nothing can be put on the live server. Steps for you are in the morning report. The security go-live and the world reset wait for that.
 - Age rating: the game makes every player confirm 18 or older; recommended to set 18+ on the store page (APP_STORE_LISTING.md, decision 1)
 - Ledger Pro: its main benefit was 3 save slots, and save slots are being removed. What does Pro give now besides no ads?
