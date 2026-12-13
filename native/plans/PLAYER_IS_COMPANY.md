@@ -551,3 +551,4 @@ Customization
 - Relationship scores (better terms the longer you buy) do not come back.
 - Raw goods leave the Marketplace. The Marketplace keeps premises, machines, vehicles, plots and businesses. Farms and factories sell their goods through supplier contracts and from their own page.
 - Goods show as a picture, a name and a price per sensible pack.
+- Big customer deals (13 Dec, 02:25): they come back for private customers only (large private orders the player can win and negotiate). Business customers are always players, never made-up companies. Rivals and buyouts, TechPro and the friend discount stay removed unless the owner asks.

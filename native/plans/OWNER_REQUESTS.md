@@ -27,6 +27,7 @@ Builds: 38 = 5926dd4. 40 = 8319ec8e (adds UI patch 3, Wardrobe, animations; uplo
 
 ## Queue (start as helper slots free up, at most 6 at once)
 0. SUPPLIERS COME BACK (first free slot): per-business suppliers who are players, negotiated terms and contracts, group buying discount, own farm or factory supplies own companies; raw goods leave the Marketplace. Old code: git history before commit 150ee50 and the stage 4b removal
+0a. Big customer deals for private customers only (business customers are always players); build with the suppliers work or right after
 0b. Stopped by the restart, resume when a slot frees: leftovers a78df9bb62898133e, shared companies a84e8425708551688, skipped approvals ad37c5b637989d968, first-15-minutes film ab009e8104d3c60b9
 1. Company money reads: no business holds money (after balance finishes)
 2. Bankruptcy restart screen, keep level, gold and cosmetics (balance helper)
