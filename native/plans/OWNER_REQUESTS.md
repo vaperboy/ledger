@@ -14,11 +14,13 @@ Builds on TestFlight:
 - Animations: numbers count up, bars fill, pulse (engine/patch-motion)
 - Balance: hiring fee 6 weeks, sensible Marketplace listing sizes (engine/stage10-balance, first part)
 
+## In main, waiting for the next TestFlight build
+- Text visibility (merged 03:50, d37b55c1): every card, row and sheet is solid; faint text measures 4.64 to 4.75 to 1 on all 12 backgrounds; tours green on the brightest background. Not checked one by one yet: phone apps, decision sheets, founding step 5 (the every-screen photo check covers them). Text-field placeholders are still dimmer.
+
 ## In progress on a branch (not in main)
 - Build 38 regressions: broken pop-ups, notification bubbles over the button corner, product pictures in the Marketplace, services and products in one toggle list (engine/patch-regress)
 - Founding step 5 rows stuck at the top; player card lines cut off (engine/patch-regress)
 - Home header name wraps, greeting and level line cut; phone app top bar titles cut ("P…"); huge answer cards in hiring and decision talks (engine/patch-regress)
-- Text visibility: every card solid, faint text readable on all 12 backgrounds (engine/patch-contrast)
 - Store: front page, daily deals, bundles, starter pack, tags, celebration, gold counter, Home offer card, current event row, Battle Pass row, box opening videos, box themes with their own loot and pictures, Season 2 spring art, no second Redeem row, shelf leftovers gone (engine/patch-store)
 - Luxury, AirStay, Marketplace, Insurance in the new look (engine/patch-oldfour)
 - Skipped approvals: empty levels give gold or a cosmetic, no hold-to-sign in hiring, Hire opens the negotiation, plain words instead of feelings and engine numbers, release notes (engine/patch-approved)
