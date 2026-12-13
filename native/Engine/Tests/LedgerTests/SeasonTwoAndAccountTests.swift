@@ -249,4 +249,10 @@ final class SeasonTwoAndAccountTests: XCTestCase {
         XCTAssertNil(p.wornElsewhere("plate.marble"))
         XCTAssertEqual(p.equip("plate.marble"), .equipped)
     }
+
+    func testNoSeasonRewardIsASaveSlot() {
+        for season in SeasonCatalog.all {
+            XCTAssertTrue(season.rewards.allSatisfy { $0.kind != .saveSlot }, "season \(season.number) still hands out a save slot")
+        }
+    }
 }
