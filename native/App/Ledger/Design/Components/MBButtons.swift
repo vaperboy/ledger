@@ -1,31 +1,33 @@
 import SwiftUI
 
 enum MBButtonSize {
-    case large, regular, small
+    case large, compact
+
+    static let regular = MBButtonSize.compact
+    static let small = MBButtonSize.compact
 
     var height: CGFloat {
         switch self {
-        case .large: return 44
-        case .regular: return 40
-        case .small: return 32
+        case .large: return 48
+        case .compact: return 36
         }
     }
 
     var role: MBTextRole {
         switch self {
         case .large: return .buttonL
-        case .regular: return .button
-        case .small: return .buttonS
+        case .compact: return .button
         }
     }
 
     var sidePadding: CGFloat {
         switch self {
         case .large: return 24
-        case .regular: return 20
-        case .small: return 16
+        case .compact: return 16
         }
     }
+
+    var touchInset: CGFloat { max(0, (MB.Space.touch - height) / 2) }
 }
 
 private struct MBButtonLoadingKey: EnvironmentKey { static let defaultValue = false }
@@ -93,6 +95,7 @@ private struct MBButtonFeel: ViewModifier {
     let pressed: Bool
     let feedback: MBButtonFeedback
     let scales: Bool
+    var touchInset: CGFloat = 4
     var onRelease: () -> Void = {}
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.mbBlockedReason) private var reason
@@ -100,8 +103,9 @@ private struct MBButtonFeel: ViewModifier {
     func body(content: Content) -> some View {
         content
             .modifier(MBPressEffect(pressed: scales && pressed && isEnabled))
-            .frame(minHeight: MB.Space.touch)
+            .padding(.vertical, touchInset)
             .contentShape(Rectangle())
+            .padding(.vertical, -touchInset)
             .onChange(of: pressed) { old, new in
                 guard old, !new, isEnabled else { return }
                 feedback.play()
@@ -191,7 +195,7 @@ private struct OutlineBody: View {
             if loading { MBLoadingDots(color: MB.paperOnButton) }
         }
         .padding(.horizontal, size.sidePadding)
-        .frame(maxWidth: size == .large ? .infinity : nil, minHeight: max(size.height, MB.Space.touch))
+        .frame(maxWidth: size == .large ? .infinity : nil, minHeight: size.height)
         .background {
             Capsule()
                 .fill(area.paperButton)
@@ -236,35 +240,35 @@ struct MBPrimaryButtonStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         OutlineBody(configuration: configuration, size: size, kind: .main, breathes: size == .large)
-            .modifier(MBButtonFeel(pressed: configuration.isPressed, feedback: .primary, scales: true))
+            .modifier(MBButtonFeel(pressed: configuration.isPressed, feedback: .primary, scales: true, touchInset: size.touchInset))
     }
 }
 
 struct MBSecondaryButtonStyle: ButtonStyle {
-    var size: MBButtonSize = .regular
+    var size: MBButtonSize = .compact
     var onGold = false
 
     func makeBody(configuration: Configuration) -> some View {
         OutlineBody(configuration: configuration, size: size, kind: .secondary, textColor: onGold ? MB.brassPale : nil)
-            .modifier(MBButtonFeel(pressed: configuration.isPressed, feedback: .secondary, scales: true))
+            .modifier(MBButtonFeel(pressed: configuration.isPressed, feedback: .secondary, scales: true, touchInset: size.touchInset))
     }
 }
 
 struct MBNegativeButtonStyle: ButtonStyle {
-    var size: MBButtonSize = .regular
+    var size: MBButtonSize = .compact
 
     func makeBody(configuration: Configuration) -> some View {
         OutlineBody(configuration: configuration, size: size, kind: .negative)
-            .modifier(MBButtonFeel(pressed: configuration.isPressed, feedback: .negative, scales: true))
+            .modifier(MBButtonFeel(pressed: configuration.isPressed, feedback: .negative, scales: true, touchInset: size.touchInset))
     }
 }
 
 struct MBPostponeButtonStyle: ButtonStyle {
-    var size: MBButtonSize = .regular
+    var size: MBButtonSize = .compact
 
     func makeBody(configuration: Configuration) -> some View {
         OutlineBody(configuration: configuration, size: size, kind: .postpone)
-            .modifier(MBButtonFeel(pressed: configuration.isPressed, feedback: .postpone, scales: true))
+            .modifier(MBButtonFeel(pressed: configuration.isPressed, feedback: .postpone, scales: true, touchInset: size.touchInset))
     }
 }
 
@@ -279,10 +283,10 @@ struct MBQuietButtonStyle: ButtonStyle {
                 QuietLabel(label: configuration.label, color: role == .cancel ? MB.inkSoft : MB.brass)
                     .opacity(pressed ? 0.6 : 1)
             } else {
-                OutlineBody(configuration: configuration, size: .regular, kind: .neutral)
+                OutlineBody(configuration: configuration, size: .compact, kind: .neutral)
             }
         }
-        .modifier(MBButtonFeel(pressed: pressed, feedback: .quiet, scales: !textOnly))
+        .modifier(MBButtonFeel(pressed: pressed, feedback: .quiet, scales: !textOnly, touchInset: textOnly ? 0 : MBButtonSize.compact.touchInset))
     }
 }
 

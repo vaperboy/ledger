@@ -5,7 +5,7 @@ extension ScreenShotsTests {
     func testD_AppsMoneyAndMarket() {
         letter = "D"
         phoneApp("Bank", "app-bank")
-        screen("app-bank-account") { inApp("no bank-pick-personal row") { tapID("bank-pick-personal", wait: 3) } }
+        screen("app-bank-account") { inApp("the Bank did not open on the account") { has("bank-tab-Account", wait: 3) } }
         lower("app-bank-lower", on: appOpen, why: "the Bank did not open")
         appPart("app-bank-statements", "bank-tab-Statements", strip: "bank-tab-")
         phoneApp("Profile", "app-stats")

@@ -7,6 +7,8 @@ import Simulation
 struct BankAccountScreen: View {
     @Environment(GameStore.self) var store
     @Environment(MBEventCenter.self) private var events
+    @Environment(\.mbPhoneHome) private var phoneHome
+    @Environment(\.mbTrail) private var parentTrail
     @Binding var tab: BankTab
     @State private var givingOpen = false
     @State private var applying: LoanApplyRequest?
@@ -23,14 +25,15 @@ struct BankAccountScreen: View {
                 }
             }
         }
-        .mbScreen(title: "Your account", accent: PhoneApp.bank.mbAccent, showsBack: true, pinned: {
+        .accessibilityIdentifier("bank-app")
+        .mbScreen(title: "Bank", accent: PhoneApp.bank.mbAccent, showsBack: true, pinned: {
             MBSegmented(selection: $tab, items: BankTab.allCases, title: { (t: BankTab) -> String in t.rawValue },
                         style: .tabs, label: "Bank", identifier: { (t: BankTab) -> String in "bank-tab-\(t.rawValue)" })
                 .padding(.horizontal, MB.Space.page)
                 .padding(.bottom, MB.Space.s)
         }, trailing: { EmptyView() })
-        .navigationDestination(isPresented: $givingOpen) { GivingView() }
-        .navigationDestination(item: $applying) { (r: LoanApplyRequest) in CompanyRouteDestination(route: .loanTalk(r.prefill)) }
+        .navigationDestination(isPresented: $givingOpen) { GivingView().environment(\.mbTrail, parentTrail + ["Bank"]).environment(\.mbPhoneHome, phoneHome) }
+        .navigationDestination(item: $applying) { (r: LoanApplyRequest) in CompanyRouteDestination(route: .loanTalk(r.prefill)).environment(\.mbPhoneHome, phoneHome) }
         .onAppear { clearLoanDot() }
         .onChange(of: tab) { _, _ in clearLoanDot() }
         .onChange(of: events.stage == nil) { _, clear in

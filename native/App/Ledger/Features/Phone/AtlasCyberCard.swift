@@ -4,7 +4,7 @@ import Businesses
 import Countries
 import Simulation
 
-struct CompanySecurityCard: View {
+struct AtlasCyberCard: View {
     @Environment(GameStore.self) var store
     var engine: GameEngine
     var company: Company
