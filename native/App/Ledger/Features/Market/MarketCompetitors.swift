@@ -62,10 +62,6 @@ struct PlayerCompetitorsSection: View {
     private var offlineBanner: some View {
         HStack(spacing: MB.Space.m) {
             Text(emptyTitle).mbText(.caption, color: MB.inkSoft).frame(maxWidth: .infinity, alignment: .leading)
-            if fromCache {
-                Button("Try again") { Task { await load() } }
-                    .buttonStyle(MBQuietButtonStyle())
-            }
         }
         .padding(MB.Space.m)
         .frame(maxWidth: .infinity)

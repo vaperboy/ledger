@@ -67,4 +67,15 @@ extension FeatureToursTests {
             return health("bank movement detail")
         }
     }
+
+    func testT34_InvestRealData() {
+        step("invest: the overview shows real figures and no dead ends") {
+            guard openPhoneApp("Invest"), has("market-overview-hero", wait: 5) else { return .skip("no Invest overview: \(signature().text)") }
+            for banned in ["Share unknown", "Try again", "Hire a data analyst", "Not measured"] {
+                if onScreenText(banned) { return .fail("the overview still says \(banned)") }
+            }
+            pause(1)
+            return health("invest overview")
+        }
+    }
 }
