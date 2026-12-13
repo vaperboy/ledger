@@ -94,7 +94,7 @@ extension Unlockable {
         }
         switch self {
         case .reward(let r, _): return Unlockable.line(r)
-        case .piece, .pieceDef: return "Collection piece \u{00B7} shows in your cabinet"
+        case .piece, .pieceDef: return "Collection piece \u{00B7} shows on your trophy shelf"
         case .card: return "Card"
         case .box: return "Box \u{00B7} open it in the Store"
         case .gold: return "Gold \u{00B7} spend it in the Store"
@@ -125,7 +125,7 @@ extension Unlockable {
         case .xp: return "XP \u{00B7} moves your pass forward"
         case .profileCard: return "Profile card \u{00B7} the look of your player card"
         case .companyCard: return "Company card \u{00B7} the look of one company"
-        case .artifact: return "Collection piece \u{00B7} shows in your cabinet"
+        case .artifact: return "Collection piece \u{00B7} shows on your trophy shelf"
         }
     }
 
@@ -371,7 +371,7 @@ struct RewardStage: View {
 }
 
 enum RewardPlace {
-    case cabinet, wardrobe, wallet, bank, pass
+    case shelf, wardrobe, wallet, bank, pass
 }
 
 private struct RewardPlaceOpenerKey: EnvironmentKey { static let defaultValue: ((RewardPlace) -> Void)? = nil }
@@ -424,7 +424,7 @@ extension GameStore {
 
     func open(_ place: RewardPlace) {
         switch place {
-        case .cabinet: push(.cabinet)
+        case .shelf: openProfile()
         case .wardrobe: push(.customise)
         case .wallet: openStore()
         case .bank: openApp(.bank)
@@ -456,16 +456,17 @@ enum RewardUse {
             case .gold: return .kept("Goes to your gold in the Store.", .wallet)
             case .box: return .kept("Waits in the Store, free to open.", .wallet)
             case .xp: return .kept("Moves your pass forward.", .pass)
-            case .profileCard, .companyCard, .artifact, .bankCard, .screenBackground: return .kept("Goes to your cabinet.", .cabinet)
+            case .profileCard, .companyCard, .bankCard, .screenBackground: return .kept("Goes to your wardrobe.", .wardrobe)
+            case .artifact: return .kept("Goes to your trophy shelf.", .shelf)
             case .badge: return .kept("Shows on your profile.", nil)
             case .saveSlot: return .kept("Adds room for one more game.", nil)
             case .advisorLine: return .kept("Your advisor uses it from now on.", nil)
             }
         case .piece(let i):
-            guard StoreSession.shared.state.cabinet.contains(i.id) else { return .kept("No longer in your cabinet.", nil) }
+            guard StoreSession.shared.state.cabinet.contains(i.id) else { return .kept("No longer on your shelf.", nil) }
             if let d = CardCatalog.def(forItem: i.id) { return d.kind == .profile ? .profileCard(i) : .companyCard(i) }
-            return .kept("In your cabinet.", .cabinet)
-        case .pieceDef, .card: return .kept("Kept in your cabinet once you own it.", .cabinet)
+            return .kept("On your trophy shelf.", .shelf)
+        case .pieceDef, .card: return .kept("Goes on your trophy shelf once you own it.", .shelf)
         case .box: return .kept("Waits in the Store.", .wallet)
         case .gold: return .kept("Added to your gold.", .wallet)
         case .cash: return .kept("In your personal account.", .bank)
@@ -622,7 +623,7 @@ struct RewardUseBar: View {
                 finish(name + " is on your player card.")
             }
         case .notOwned:
-            store.tell("Not yours yet", name + " is not in your cabinet.", tone: "warn")
+            store.tell("Not yours yet", name + " is not on your shelf.", tone: "warn")
         }
     }
 

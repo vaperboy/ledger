@@ -7,7 +7,7 @@ create function pg_temp.mk(nm text) returns uuid language plpgsql as $$
 declare u uuid := gen_random_uuid();
 begin
   insert into auth.users (id, aud, role) values (u, 'authenticated', 'authenticated');
-  insert into public.profiles (id, display_name, adult_confirmed, created_at) values (u, nm, true, now() - interval '60 days');
+  insert into public.profiles (id, display_name, adult_confirmed, created_at, level) values (u, nm, true, now() - interval '60 days', 25);
   return u;
 end $$;
 
@@ -41,9 +41,6 @@ begin
   insert into public.exchange_holdings (listing_id, owner_id, shares, cost) values (e1, a, 999000, 0), (e1, b, 1000, 500), (e2, c, 999700, 0), (e2, a, 300, 300);
   insert into public.exchange_orders (listing_id, trader_id, side, shares, remaining, price) values (e2, a, 'buy', 10, 10, 1);
 
-  -- A raises money for a startup; B's 1000 is still held.
-  insert into public.startups (founder_id, company_key, name, trade, currency, plan_cost, founder_put_in) values (a, 'own.1', 'Alpha Labs', 'tech', 'USD', 3000, 1000) returning id into s1;
-  insert into public.startup_investments (startup_id, investor_id, link_key, stage, amount, percent) values (s1, b, 'k', 0, 1000, 5);
 
   perform pg_temp.as_user(a);
   items := public.account_deletion_preview() -> 'items';
@@ -61,7 +58,6 @@ begin
   if exists (select 1 from auth.users where id = a) then raise exception 'the account is still there'; end if;
   if (select amount from public.settlements where recipient_id = b and kind = 'venture_dissolved') <> 2000 then raise exception 'partner not paid the value of the shares'; end if;
   if (select amount from public.settlements where recipient_id = b and kind = 'exchange_buyout') <> 500 then raise exception 'shareholder not paid what the shares cost'; end if;
-  if (select amount from public.settlements where recipient_id = b and kind = 'startup_refund') <> 1000 then raise exception 'held startup money not returned'; end if;
   if not exists (select 1 from public.settlements where recipient_id = b and kind = 'market_refund') then raise exception 'waiting buyer not refunded'; end if;
   if not exists (select 1 from public.settlements where recipient_id = b and kind = 'market_notice' and label like '%buyer left%') then raise exception 'seller not told'; end if;
   if (select shares from public.venture_partners where venture_id = v2 and member_id = c) <> 10000 then raise exception 'stake did not go back to the owner'; end if;

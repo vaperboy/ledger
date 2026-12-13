@@ -78,6 +78,7 @@ public extension GameEngine {
 
     @discardableResult
     mutating func renewMarketListing(_ listingID: Int) -> MarketActionResult {
+        if let refusal = consumeServerApproval(listingID: listingID) { return refusal }
         var result = MarketActionResult.done(listingID: listingID)
         update { s, d, _ in
             var world = s.marketWorld
@@ -89,6 +90,7 @@ public extension GameEngine {
 
     @discardableResult
     mutating func withdrawMarketListing(_ listingID: Int) -> MarketActionResult {
+        if let refusal = consumeServerApproval(listingID: listingID) { return refusal }
         var result = MarketActionResult.done(listingID: listingID)
         update { s, _, _ in
             var world = s.marketWorld
@@ -100,7 +102,8 @@ public extension GameEngine {
 
     @discardableResult
     mutating func buyFromMarket(listingID: Int, quantity: Int? = nil) -> MarketActionResult {
-        holdingBigPurchaseDuringGrace(refused: .refused(GraceRules.bigPurchaseRefusal)) { engine in
+        if let refusal = consumeServerApproval(listingID: listingID) { return refusal }
+        return holdingBigPurchaseDuringGrace(refused: .refused(GraceRules.bigPurchaseRefusal)) { engine in
             var result = MarketActionResult.done(listingID: listingID)
             engine.update { s, d, _ in
                 let catalog = MarketCatalog(state: s, data: d)

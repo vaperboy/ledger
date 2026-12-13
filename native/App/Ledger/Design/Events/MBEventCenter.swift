@@ -284,10 +284,6 @@ final class MBEventCenter {
         promote()
     }
 
-    func dismissCard(_ id: String) {
-        cards.removeAll { $0.id == id }
-    }
-
     func setCovered(_ on: Bool) {
         coveredByStage = on
         promote()

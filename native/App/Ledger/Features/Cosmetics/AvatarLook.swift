@@ -207,7 +207,9 @@ struct ProfileLookCode {
 
     static let maxLength = 240
 
-    static func encode(avatar: AvatarLook, worn: [String: String], badges: [String]) -> String {
+    static let shelfSlots = 6
+
+    static func encode(avatar: AvatarLook, worn: [String: String], badges: [String], shelf: [String] = [], trophies: Int = 0) -> String {
         var parts: [String] = [avatar.code]
         var length: Int = avatar.code.count
         func add(_ part: String) {
@@ -222,24 +224,32 @@ struct ProfileLookCode {
         }
         let safe: [String] = badges.filter { isSafe($0) }.prefix(3).map { $0 }
         if !safe.isEmpty { add("bg=" + safe.joined(separator: ",")) }
+        if trophies > 0 { add("tr=\(trophies)") }
+        var picks: [String] = shelf.filter { isSafe($0) }.prefix(shelfSlots).map { $0 }
+        while !picks.isEmpty, length + 4 + picks.joined(separator: ",").count > maxLength { picks.removeLast() }
+        if !picks.isEmpty { add("sh=" + picks.joined(separator: ",")) }
         return parts.joined(separator: "|")
     }
 
-    static func decode(_ text: String?) -> (avatar: AvatarLook, worn: [String: String], badges: [String])? {
+    static func decode(_ text: String?) -> (avatar: AvatarLook, worn: [String: String], badges: [String], shelf: [String], trophies: Int)? {
         guard let text, !text.isEmpty else { return nil }
         let segments: [Substring] = text.split(separator: "|", omittingEmptySubsequences: true)
         guard let first = segments.first, let avatar = AvatarLook(code: String(first)) else { return nil }
         var worn: [String: String] = [:]
         var badges: [String] = []
+        var shelf: [String] = []
+        var trophies = 0
         for seg in segments.dropFirst() {
             let kv: [Substring] = seg.split(separator: "=", maxSplits: 1, omittingEmptySubsequences: true)
             guard kv.count == 2 else { continue }
             let key: String = String(kv[0])
             let value: String = String(kv[1])
             if key == "bg" { badges = value.split(separator: ",").map { String($0) } }
+            else if key == "sh" { shelf = value.split(separator: ",").prefix(shelfSlots).map { String($0) } }
+            else if key == "tr" { trophies = max(0, min(9_999, Int(value) ?? 0)) }
             else { for k in keys where k.short == key { worn[k.kind] = value } }
         }
-        return (avatar, worn, badges)
+        return (avatar, worn, badges, shelf, trophies)
     }
 
     private static func isSafe(_ id: String) -> Bool {

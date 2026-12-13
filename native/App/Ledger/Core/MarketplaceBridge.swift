@@ -58,10 +58,6 @@ enum MarketplaceBridge {
         }
     }
 
-    static func buy(_ e: inout GameEngine, listing: MarketListing) -> MarketActionResult {
-        e.buyFromMarket(listingID: listing.rowID)
-    }
-
     private static func liveCompanyIDs(_ e: GameEngine) -> [Int] {
         e.state.companies.filter { (c: Company) -> Bool in c.status.isLive }.map { (c: Company) -> Int in c.id }
     }
@@ -84,7 +80,7 @@ enum MarketplaceBridge {
 }
 
 extension GameStore {
-    func marketBuy(listing: MarketListing) -> MarketActionResult? {
-        act { (e: inout GameEngine) -> MarketActionResult in MarketplaceBridge.buy(&e, listing: listing) }
+    func marketBuy(listing: MarketListing) async -> MarketActionResult {
+        await PlayerMarketGateway.shared.buy(store: self, listingID: listing.rowID, quantity: nil)
     }
 }

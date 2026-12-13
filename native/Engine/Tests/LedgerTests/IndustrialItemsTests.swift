@@ -10,7 +10,7 @@ private extension GameEngine {
 }
 
 final class IndustrialItemsTests: XCTestCase {
-    let trades = ["salmon", "furniture", "factory", "startup", "gamestudio", "webdev"]
+    let trades = ["salmon", "furniture", "factory", "gamestudio", "webdev"]
 
     func start(_ trade: String, weeks: Int = 2, seed: Int = 7) throws -> (GameEngine, Int) {
         var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tester", seed: seed)
@@ -234,17 +234,6 @@ final class IndustrialItemsTests: XCTestCase {
         XCTAssertLessThan(smoked.unitCost, smoked.price, "a smoked side is sold above its cost")
     }
 
-    func testStartupPlansAreSubscriptions() throws {
-        var (e, id) = try start("startup", weeks: 3)
-        e.update { s, d, _ in IndustrialItems.install(&s, companyID: id, data: d) }
-        let pro = try facts(e, id, "Pro plan"), team = try facts(e, id, "Team plan, 10 seats"), ent = try facts(e, id, "Enterprise licence, annual")
-        XCTAssertEqual(pro.kind, .subscription)
-        XCTAssertEqual(ent.periodWeeks, 52)
-        XCTAssertGreaterThan(team.price, pro.price)
-        XCTAssertLessThan(team.churnPerPeriod, pro.churnPerPeriod, "bigger accounts leave less")
-        let support = try facts(e, id, "Premium support plan")
-        XCTAssertGreaterThan(support.unitCost / support.price, pro.unitCost / pro.price, "support is mostly people")
-    }
 
     func testMadeForStockRunsInBatchesWithALeadTime() throws {
         var (e, id) = try start("furniture", weeks: 6)

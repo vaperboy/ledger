@@ -41,10 +41,10 @@ struct AnnualReportBook: View {
     private var profit: some View {
         VStack(alignment: .leading, spacing: MB.Space.xs) {
             Text(summary.profit < 0 ? "Loss after tax" : "Profit after tax").mbText(.cardTitle, color: MB.ink)
-            MBMoney(amount: summary.profit, currency: currency, role: .heroFigure, kind: .change)
+            MBMoney(amount: summary.profit, currency: currency, role: .heroFigure, kind: .change, countsUp: true)
             if let before = summary.profitBefore {
                 HStack(spacing: MB.Space.s) {
-                    MBMoney(amount: summary.profit - before, currency: currency, role: .caption, kind: .change)
+                    MBMoney(amount: summary.profit - before, currency: currency, role: .caption, kind: .change, countsUp: true)
                     Text("on the year before").mbText(.caption, color: MB.inkSoft)
                 }
             }
@@ -72,10 +72,10 @@ struct AnnualReportBook: View {
             if f.isCount {
                 Text(String(Int(f.value))).mbText(.cardFigure, color: MB.inkBright).monospacedDigit()
             } else {
-                MBMoney(amount: f.value, currency: currency, role: .cardFigure)
+                MBMoney(amount: f.value, currency: currency, role: .cardFigure, countsUp: true)
             }
             if let c = f.change, abs(c) >= 0.5 {
-                MBMoney(amount: c, currency: currency, role: .caption, kind: .change)
+                MBMoney(amount: c, currency: currency, role: .caption, kind: .change, countsUp: true)
             }
         }
         .frame(maxWidth: .infinity, minHeight: 96, alignment: .topLeading)
@@ -88,7 +88,7 @@ struct AnnualReportBook: View {
             ForEach(Array(summary.companies.enumerated()), id: \.element.id) { (n: Int, c: AnnualCompany) in
                 if n > 0 { MBHairline() }
                 MBRow(title: c.name, subtitle: nil, trailing: {
-                    MBMoney(amount: c.profit, currency: currency, role: .rowFigure, kind: .change)
+                    MBMoney(amount: c.profit, currency: currency, role: .rowFigure, kind: .change, countsUp: true)
                 })
             }
         }

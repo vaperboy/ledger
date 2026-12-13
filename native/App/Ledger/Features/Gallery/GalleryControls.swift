@@ -1,3 +1,4 @@
+#if DEBUG
 import SwiftUI
 
 struct GalleryControls: View {
@@ -34,3 +35,4 @@ struct GalleryControls: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
+#endif

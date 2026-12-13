@@ -107,6 +107,8 @@ struct PlayerProfileView: View {
     }
 
     @ViewBuilder private func detailGroups(_ p: PlayerProfile) -> some View {
+        let data: PlayerCardData = PlayerCardData(profile: p)
+        ProfileShelfStrip(defIDs: data.shelf, trophies: data.trophyCount)
         if let list = p.companies, !list.isEmpty {
             OnlineGroup(title: "Companies and how they are doing") {
                 OnlineCompanyList(companies: Array(list.prefix(3)))

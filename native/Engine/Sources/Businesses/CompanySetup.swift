@@ -332,14 +332,6 @@ public enum CompanySetup {
         return rep
     }
 
-    public static func transferStaff(_ s: inout GameState, companyID: Int, data: GameData) -> (people: Int, retention: Double) {
-        guard let i = s.companyIndex(companyID), let bd = data.catalog[s.companies[i].type] else { return (0, 0) }
-        var rep = SetupReport()
-        hireStandardTeam(&s, companyID: companyID, bd: bd, data: data, faithfulHiring: false, options: SetupOptions(), report: &rep)
-        let staff = s[staffAt: i]
-        return (staff.count, staff.reduce(0) { $0 + $1.monthlyWage })
-    }
-
     private static func carries(_ state: GameState, _ co: Company, cash: Double, extraMonthly extra: Double, months: Double, instalments: Double) -> Bool {
         let payroll = state.staff(of: co).reduce(0.0) { $0 + $1.monthlyWage * $1.partTimeShare }
         let rent = state.premises(of: co).rentPerM2Year

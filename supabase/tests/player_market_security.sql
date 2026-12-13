@@ -44,7 +44,7 @@ begin
     if f.prosecdef and (f.proconfig is null or not 'search_path=""' = any (f.proconfig)) then raise exception '% has no fixed search path', f.proname; end if;
   end loop;
   select count(*) into n from pg_proc p join pg_namespace s on s.oid = p.pronamespace where s.nspname = 'public' and p.proname like 'player\_market\_%';
-  if n <> 11 then raise exception 'expected 11 public market functions, found %', n; end if;
+  if n <> 13 then raise exception 'expected 13 public market functions, found %', n; end if;
   for f in select p.oid, p.proname from pg_proc p join pg_namespace s on s.oid = p.pronamespace where s.nspname = 'public' and p.proname like 'player\_market\_%' loop
     if has_function_privilege('anon', f.oid, 'execute') then raise exception '% open to anon', f.proname; end if;
     if has_function_privilege('public', f.oid, 'execute') then raise exception '% open to public', f.proname; end if;

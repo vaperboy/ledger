@@ -47,8 +47,6 @@ actor MockMarketBook {
         return listings
     }
 
-    private func dealFor(_ id: String) -> MarketDeal? { deals.first { (d: MarketDeal) -> Bool in d.id == id } }
-
     private func decorated(_ l: PlayerListing) -> PlayerListing {
         var x = l
         x.myDeal = deals.last { (d: MarketDeal) -> Bool in d.listingID == l.id && d.isBuyer }

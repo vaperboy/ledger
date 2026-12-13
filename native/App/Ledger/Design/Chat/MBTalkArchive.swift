@@ -27,11 +27,6 @@ final class MBTalkArchive {
         seenLines[id] = max(seenLines[id] ?? 0, line)
     }
 
-    func unseenCount(_ id: String) -> Int {
-        guard let talk = talks[id] else { return 0 }
-        return max(0, talk.messages.count - (seenLines[id] ?? 0))
-    }
-
     func load(from folder: URL) {
         let url: URL = folder.appendingPathComponent("talks.json")
         guard let data = try? Data(contentsOf: url), let stored = try? JSONDecoder().decode(Stored.self, from: data) else { return }

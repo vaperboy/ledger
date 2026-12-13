@@ -65,7 +65,6 @@ struct HireDraft: Equatable {
         return t
     }
 
-    func isCommissionOnly(sells: Bool) -> Bool { sells && plan == .com }
 }
 
 struct HireLine: Identifiable, Equatable {

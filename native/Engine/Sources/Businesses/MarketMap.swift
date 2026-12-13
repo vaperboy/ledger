@@ -175,10 +175,6 @@ public enum MarketMap {
         }
     }
 
-    public static func sizeComparison(rival rev: Double, mine: Double) -> String {
-        mine <= 0 ? "Bigger than you" : rev > mine * 1.3 ? "Bigger than you" : rev < mine * 0.75 ? "Smaller than you" : "About your size"
-    }
-
     public static func history(_ s: GameState, key: String) -> [(month: Int, share: Double, total: Double)] {
         (s.rest["ms26"]?[key].array ?? []).map { ($0["m"].int, $0["s"].double, $0["tot"].double) }
     }

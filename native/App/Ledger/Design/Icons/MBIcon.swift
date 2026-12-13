@@ -121,8 +121,6 @@ enum MBIcon: String, CaseIterable {
     case emptyNetwork
     case emptyFranchise
     case emptySupply
-    case emptyStartups
-    case emptyShares
     case emptyPartners
     case emptyStatements
     case emptyLoans
@@ -186,8 +184,6 @@ enum MBIcon: String, CaseIterable {
         .emptyNetwork,
         .emptyFranchise,
         .emptySupply,
-        .emptyStartups,
-        .emptyShares,
         .emptyPartners,
         .emptyStatements,
         .emptyLoans,
@@ -346,8 +342,6 @@ enum MBIcon: String, CaseIterable {
         case .emptyNetwork: return MBGlyph.emptyNetwork
         case .emptyFranchise: return MBGlyph.emptyFranchise
         case .emptySupply: return MBGlyph.emptySupply
-        case .emptyStartups: return MBGlyph.emptyStartups
-        case .emptyShares: return MBGlyph.emptyShares
         case .emptyPartners: return MBGlyph.emptyPartners
         case .emptyStatements: return MBGlyph.emptyStatements
         case .emptyLoans: return MBGlyph.emptyLoans

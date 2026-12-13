@@ -20,7 +20,7 @@ struct MBChatAnswerCards: View {
     @State private var holding: String?
     @Environment(\.dynamicTypeSize) private var typeSize
 
-    private let cardHeight: CGFloat = MB.Space.touch
+    private let cardHeight: CGFloat = MB.Space.row
 
     private func costly(_ o: MBChatOption) -> Bool {
         if o.holds { return true }
@@ -105,7 +105,7 @@ struct MBChatAnswerCards: View {
         return layout {
             badge(o.role)
             VStack(alignment: .leading, spacing: 2) {
-                Text(o.title).mbText(.name, color: MB.ink).lineLimit(2).multilineTextAlignment(.leading)
+                Text(o.title).mbText(.name, color: MB.ink).multilineTextAlignment(.leading)
                 if let reason = o.blockedReason {
                     Text(reason).mbText(.caption, color: MB.loss).multilineTextAlignment(.leading)
                 } else if !o.consequence.isEmpty {
@@ -119,8 +119,8 @@ struct MBChatAnswerCards: View {
                 MBIconView(.chevron, size: 12, color: MB.inkFaint)
             }
         }
-        .padding(.horizontal, MB.Space.m)
-        .padding(.vertical, MB.Space.s)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 8)
         .frame(maxWidth: .infinity, minHeight: cardHeight, alignment: .leading)
         .contentShape(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous))
     }
@@ -135,7 +135,8 @@ struct MBChatAnswerCards: View {
         case .neutral: (icon, colour) = (.chevron, MB.ink)
         }
         return MBIconView(icon, size: MB.Icon.s, color: colour)
-            .frame(width: 24, height: 24)
+            .frame(width: 30, height: 30)
+            .mbWell(radius: 15)
     }
 
     private func tap(_ o: MBChatOption) {
@@ -166,7 +167,7 @@ struct MBChatAnswerCards: View {
 private struct AnswerCardStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .background(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).fill(MB.cardFill))
+            .background(MBCardFill(shape: RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous)))
             .overlay(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).strokeBorder(MB.cardHair, lineWidth: MB.Stroke.hair))
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
             .animation(MBMotion.pressDown, value: configuration.isPressed)

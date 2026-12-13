@@ -385,6 +385,7 @@ final class OnlineSession {
         leasePaused = false
         leaseIssue = nil
         OnlineActions.shared.signOut()
+        AccountSyncCoordinator.shared.signOut()
     }
 
     func deleteAccount() async {
@@ -445,8 +446,10 @@ final class OnlineSession {
         return result
     }
 
-    func shareProgress(from engine: GameEngine?) async {
+    func shareProgress(from engine: GameEngine?, trigger: AccountSyncTrigger = .backgrounded) async {
         guard isSignedIn, status?.adultConfirmed == true, let e = engine else { return }
+        if let id = accountID { AccountSyncCoordinator.shared.bind(accountID: id) }
+        await AccountSyncCoordinator.shared.run(trigger, engine: e, service: service)
         if profile == nil { await refreshProfile() }
         let week: Int = e.state.week
         let behind: Bool = week < (profile?.gameWeek ?? 0)
@@ -524,7 +527,10 @@ final class OnlineSession {
         guard isSignedIn else { return }
         if status?.adultConfirmed != true { await finishSignIn() }
         guard status?.adultConfirmed == true else { return }
-        if let id = accountID { OnlineActions.shared.bind(accountID: id) { (e: MBEvent) in store.events.post(e) } }
+        if let id = accountID {
+            OnlineActions.shared.bind(accountID: id) { (e: MBEvent) in store.events.post(e) }
+            AccountSyncCoordinator.shared.bind(accountID: id)
+        }
         if !deviceRegistered { deviceRegistered = (try? await service.registerDevice(DeviceIdentity.current)) != nil }
         do {
             pulse = try await service.heartbeat()
@@ -542,14 +548,17 @@ final class OnlineSession {
         await OnlineActions.shared.drain()
         await OnlineActions.shared.settleRequestHolds(store)
         await bookSettlements(store: store)
+        PlayerMarketGateway.shared.attach(self)
+        await PlayerMarketGateway.shared.refresh(store: store)
         if !store.isAdvancing, PlayerDealsStore.shared.service is SupabasePlayerDealsService { PlayerDealsStore.shared.sync(store) }
         if !store.isAdvancing, ServerWorldStore.shared.isLive(self) { await ServerWorldStore.shared.refresh(store: store) }
         await syncSharedCompanies(store: store)
         if let e = store.engine, sharedWeek != e.state.week {
             sharedWeek = e.state.week
-            await shareProgress(from: e)
+            await shareProgress(from: e, trigger: .weekPlayed)
             await reportListedValues(e)
         }
+        await AccountSyncCoordinator.shared.flush(service: service)
         if let a = try? await service.friendActivity() { friendActivity = a }
         await syncFriendPlay(store: store)
     }

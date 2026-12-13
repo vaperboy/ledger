@@ -35,12 +35,6 @@ public struct ReviewRow: Identifiable, Equatable {
     public var of: Int?
 }
 
-public struct ReviewGroup: Identifiable, Equatable {
-    public var id: String
-    public var title: String
-    public var rows: [ReviewRow]
-}
-
 public struct RivalRow: Identifiable, Equatable {
     public var id: Int
     public var rival: Rivals.Rival
@@ -56,20 +50,6 @@ public struct Fact: Identifiable, Equatable {
     public var label: String
     public var value: String
     public var tone: String = ""
-}
-
-public struct RivalDetail: Equatable {
-    public var rival: Rivals.Rival
-    public var facts: [Fact]
-    public var analyst: String?
-    public var group: RivalGroups.Group?
-    public var temperament: String
-    public var moodWord: String
-    public var nextMove: String
-    public var price: Double
-    public var reviewRating: Double
-    public var reviewCount: Int
-    public var reviews: [ReviewLine]
 }
 
 public struct PriceMovesInfo: Equatable {
@@ -94,30 +74,6 @@ public struct MarketRow: Identifiable, Equatable {
     public var shareText: String
     public var level: MarketMap.Knowledge.Level
     public var companyNames: [String]
-}
-
-public struct MarketPlayerRow: Identifiable, Equatable {
-    public var id: String
-    public var name: String
-    public var text: String
-    public var detail: String
-    public var rivalID: Int?
-    public var companyID: Int
-}
-
-public struct MarketDetail: Equatable {
-    public var key: String
-    public var title: String
-    public var subtitle: String
-    public var level: MarketMap.Knowledge.Level
-    public var analystName: String
-    public var shareText: String
-    public var sizeText: String?
-    public var yourSales: Double
-    public var history: [Double]
-    public var players: [MarketPlayerRow]
-    public var report: [String]
-    public var firstCompanyID: Int
 }
 
 public struct CyberInfo: Equatable {
@@ -189,20 +145,6 @@ public extension GameEngine {
         return msg.map { .refused($0) } ?? .done
     }
     mutating func endPriceWar(companyID: Int) { update { s, _, _ in Rivals.endPriceWar(&s, companyID: companyID) } }
-
-    func rivalGroupsAround() -> [RivalGroups.Group] {
-        Set(state.companies.filter { $0.status.isLive }.map { $0.countryCode } + [state.homeCountryCode]).sorted().flatMap { cc in
-            RivalGroups.groups(state, country: cc).filter { g in !RivalGroups.members(state, groupID: g.id).isEmpty || !g.moves.isEmpty }
-        }
-    }
-
-    func rivalsOfGroup(_ id: String) -> [(company: Company, rival: Rivals.Rival)] {
-        RivalGroups.members(state, groupID: id).compactMap { m in
-            let co = state.companies[m.companyIndex]
-            guard let r = Rivals.rivals(state, for: co).first(where: { $0.id == m.rivalID }) else { return nil }
-            return (co, r)
-        }
-    }
 
     @discardableResult
     mutating func changePrice(companyID: Int, byShare d: Double) -> Double? {
@@ -326,10 +268,4 @@ public extension GameEngine {
         applySetting(refuse: { $0.company(companyID) == nil ? "That company no longer exists." : nil }, probe: { $0.companySnapshot(companyID) }) { s, d, _ in SoftwareProducts.setModel(&s, companyID: companyID, model: model, data: d) }
     }
     mutating func setSoftwareInternalPercent(companyID: Int, percent: Int) { update { s, _, _ in SoftwareProducts.setInternalPercent(&s, companyID: companyID, percent: percent) } }
-    func ownSoftwareOffers(buyerID: Int, equipmentName: String) -> [SoftwareProducts.Offer] { SoftwareProducts.offers(state, equipmentName: equipmentName, buyerID: buyerID) }
-    mutating func useOwnSoftware(companyID: Int, equipmentID: String, producerID: Int) -> SoftwareProducts.AdoptResult {
-        var r = SoftwareProducts.AdoptResult.notPossible
-        update { s, d, _ in r = SoftwareProducts.adopt(&s, companyID: companyID, equipmentID: equipmentID, producerID: producerID, data: d) }
-        return r
-    }
 }

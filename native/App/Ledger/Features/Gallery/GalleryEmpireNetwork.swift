@@ -1,3 +1,4 @@
+#if DEBUG
 import SwiftUI
 
 @MainActor enum GalleryEmpireNetwork {
@@ -104,3 +105,4 @@ private struct GalleryNetworkStage: View {
         fresh = []
     }
 }
+#endif

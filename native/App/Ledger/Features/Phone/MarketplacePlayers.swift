@@ -893,7 +893,7 @@ struct MarketSellView: View {
                 Text("Inventory").mbText(.name)
                 Spacer(minLength: MB.Space.s)
                 if !items.isEmpty {
-                    MBMoney(amount: e.inventoryWorth, currency: e.homeCurrency, role: .rowFigure, kind: .amount)
+                    MBMoney(amount: e.inventoryWorth, currency: e.homeCurrency, role: .rowFigure, kind: .amount, countsUp: true)
                 }
             }
             Text("Things you own and can sell, repair or keep.").mbText(.caption)
@@ -1030,7 +1030,7 @@ struct InventoryItemPage: View {
                         if i.inRepair { MBStatusPill(text: "At the garage", state: .tight, overPicture: true).padding(MB.Space.m) }
                     }
                 VStack(alignment: .leading, spacing: MB.Space.l) {
-                    MBMoney(amount: i.value, currency: e.homeCurrency, role: .heroFigure, kind: .amount)
+                    MBMoney(amount: i.value, currency: e.homeCurrency, role: .heroFigure, kind: .amount, countsUp: true)
                     Text(i.title).mbText(.screenTitle).fixedSize(horizontal: false, vertical: true)
                     VStack(spacing: MB.Space.xs) {
                         ForEach(Array(facts(e, i).enumerated()), id: \.offset) { (_: Int, f: (label: String, value: String)) in

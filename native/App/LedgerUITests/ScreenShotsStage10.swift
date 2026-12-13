@@ -2,7 +2,7 @@ import XCTest
 
 extension ScreenShotsTests {
     func shootTextSizeSet(_ size: String) {
-        let routes: [(String, String)] = [("home", "home"), ("lower", "home"), ("company", "company:cafe"), ("bank", "app:bank"), ("market", "app:market"), ("store", "store"), ("profile", "app:profile"), ("inbox", "app:inbox"), ("group", "group"), ("startups", "startups"), ("phone", "phone"), ("states", "galleryStates")]
+        let routes: [(String, String)] = [("home", "home"), ("lower", "home"), ("company", "company:cafe"), ("bank", "app:bank"), ("market", "app:market"), ("store", "store"), ("profile", "app:profile"), ("inbox", "app:inbox"), ("group", "group"), ("phone", "phone"), ("states", "galleryStates")]
         for (name, route) in routes {
             screen(name + "-" + size) {
                 openFromHome(route)

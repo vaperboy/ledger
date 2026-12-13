@@ -85,3 +85,13 @@ public enum ListingActions {
         return listing.kind == .buildingForRent ? .alreadyLeased : nil
     }
 }
+
+public extension ListingActions {
+    static func addMirroredGoods(to state: inout MarketState, seller: OwnerRef, countryCode: String, good: GoodID, quantity: Int, unitPrice: Double, today: Int, expiresOnDay: Int) -> Int {
+        let id = state.nextListingID
+        state.listings.append(Listing(id: id, seller: seller, kind: .goods, countryCode: countryCode, good: good, assets: [], quantity: quantity, unitPrice: unitPrice,
+                                      listedOnDay: today, expiresOnDay: expiresOnDay, leaseTermMonths: nil, bundle: nil))
+        state.nextListingID += 1
+        return id
+    }
+}

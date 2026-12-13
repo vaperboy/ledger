@@ -10,7 +10,7 @@ import Events
 import SaveSystem
 
 enum Policy: String, CaseIterable { case competent, reckless, passive }
-enum Scenario: String, CaseIterable { case single, multi, chain, startup, football, rework }
+enum Scenario: String, CaseIterable { case single, multi, chain, football, rework }
 
 struct Job {
     var country: String, trade: String, seed: Int
@@ -449,9 +449,6 @@ final class PlayBot {
         case .chain:
             e.update { s, _, _ in Ledger.move(&s, cur.scaledPrice(5_000_000), why: "Test capital") }
             mainID = openCompany(trade: job.trade)
-        case .startup:
-            e.update { s, _, _ in Ledger.move(&s, cur.scaledPrice(2_000_000), why: "Test capital") }
-            mainID = openCompany(trade: job.trade)
         case .rework:
             e.update { s, _, _ in Ledger.move(&s, cur.scaledPrice(3_000_000), why: "Test capital") }
             mainID = openCompany(trade: job.trade)
@@ -487,9 +484,6 @@ final class PlayBot {
                 }
             }
         case .rework where mainID != 0: reworkWeek(week)
-        case .startup where week == 6:
-            let r = e.foundStartup(name: nil, sector: "saas", product: "crm", model: "sub", who: "c2", seedMultiple: 1)
-            if case .ok = r { structural() } else { find(3, "startup-found", "foundStartup(\(r)) did not succeed", "Startups / VentureActions", "") }
         default: break
         }
     }

@@ -105,9 +105,11 @@ struct TradeBuySheet: View {
         let kind: ListingKind = row.kind
         let assets: [AssetRef] = row.assets
         let days: Int = quote.deliveryDays
-        refusal = store.tradeAct(kind == .buildingForRent ? "Rented." : "Bought.", { (e: inout GameEngine) -> MarketActionResult in e.buyFromMarket(listingID: id, quantity: amount) }, then: { (_: MarketActionResult) in
-            bought = TradeBought(title: title, kind: kind, assets: assets, arrivalDays: days)
-        })
+        Task {
+            refusal = await store.tradeActOnline(kind == .buildingForRent ? "Rented." : "Bought.", { await PlayerMarketGateway.shared.buy(store: store, listingID: id, quantity: amount) }, then: { (_: MarketActionResult) in
+                bought = TradeBought(title: title, kind: kind, assets: assets, arrivalDays: days)
+            })
+        }
     }
 }
 
