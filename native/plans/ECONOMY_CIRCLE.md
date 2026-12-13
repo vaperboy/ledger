@@ -7,7 +7,7 @@ Read with the "Suppliers come back" section of `PLAYER_IS_COMPANY.md`. The suppl
 
 - 31 goods in `production.json`: 12 raw, 5 intermediate, 7 building materials (cement, steel, glass, timber, bricks, wiring, pipes) and 7 finished (oil, bread, beer, wine, cheese, chocolate, clothes, furniture, windows).
 - Raw goods can only be extracted on farm buildings. Other recipes run on factory-type buildings.
-- Only 37 of the 72 trades list goods they buy (`goods_use.json`). 36 trades buy none (they pay a flat cost of sales or a materials index).
+- Only 36 of the 72 trades list goods they buy (`goods_use.json`). The other 36 buy none (they pay a flat cost of sales or a materials index).
 - Nobody buys windows. Cement and bricks are bought only by the handyman. Wiring and pipes only by car repair, factory and handyman.
 - Placeholders: barber, dentist, cleaning, laundry, physio, car wash buy "fabric and olive oil" (50/50). Hardware, photo, tutor, webshop, 3PL buy "clothes, fabric, furniture" (40/30/30). Gym, pets, ski, PC cafe and filling station buy a restaurant-style food basket.
 - Project trades (construction, electrician, plumber, event, developer) pay materials as money through the economy materials index. No goods move.
@@ -95,7 +95,7 @@ Key. Closed = every input has a seller in the game. Open = an input has no selle
 | carrental | nothing (customer pays fuel; cars from equipment market) | rental days | Open: cars |
 | fuelstation | food basket (12 percent of cost) | fill-ups | Open: no fuel seller, cost of sales is 83 percent fuel |
 
-Count: Closed 17 or so, Stand-in 15, Open 40. Of the open ones, about 12 are fine as they are (pure services, finance, rent). Those are listed in section 4.
+Count (rough): Closed about 17, Stand-in about 15, Open about 40. Of the open ones, about 12 are fine as they are (pure services, finance, rent). Those are listed in section 4.
 
 ## 2. The four gaps
 
