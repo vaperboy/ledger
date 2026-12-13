@@ -155,8 +155,8 @@ extension FeatureToursTests {
     }
 
     func testT50_RankingsAndFriends() {
-        func top() { for _ in 0..<6 { dragPage(380, x: win().minX + 12) }; pause(0.8) }
-        func bottom() { for _ in 0..<6 { dragPage(-380, x: win().minX + 12) }; pause(1) }
+        func top() { for _ in 0..<6 { dragPage(380) }; pause(0.8) }
+        func bottom() { for _ in 0..<6 { dragPage(-380) }; pause(1) }
         step("rankings board: net worth, world") {
             guard openPhoneApp("Rankings"), !seen("board-row-", wait: 6).isEmpty else { return .fail("no board: \(signature().text)") }
             top()
@@ -200,7 +200,9 @@ extension FeatureToursTests {
 
     func testT51_FriendsEmpty() {
         step("friends: nobody yet") {
-            guard openPhoneApp("Profile"), tapID("profile-add-friend", wait: 5, search: true) else { return .skip("no Friends row on Profile") }
+            guard openPhoneApp("Profile") else { return .skip("no Profile") }
+            for _ in 0..<3 { dragPage(-300) }
+            guard tapID("profile-add-friend", wait: 5) else { return .skip("no Friends row on Profile") }
             pause(2.5)
             guard has("empty-friends", wait: 4) else { return .fail("no empty state: \(signature().text)") }
             return health("friends empty")
@@ -208,10 +210,12 @@ extension FeatureToursTests {
     }
 
     func testT52_FriendsListed() {
-        func top() { for _ in 0..<6 { dragPage(380, x: win().minX + 12) }; pause(0.8) }
-        func bottom() { for _ in 0..<6 { dragPage(-380, x: win().minX + 12) }; pause(1) }
+        func top() { for _ in 0..<6 { dragPage(380) }; pause(0.8) }
+        func bottom() { for _ in 0..<6 { dragPage(-380) }; pause(1) }
         step("friends: requests, search and friends") {
-            guard openPhoneApp("Profile"), tapID("profile-add-friend", wait: 5, search: true) else { return .skip("no Friends row on Profile") }
+            guard openPhoneApp("Profile") else { return .skip("no Profile") }
+            for _ in 0..<3 { dragPage(-300) }
+            guard tapID("profile-add-friend", wait: 5) else { return .skip("no Friends row on Profile") }
             guard !seen("friends-row-", wait: 12).isEmpty else { return .fail("no friend rows: \(signature().text)") }
             pause(2)
             top()
