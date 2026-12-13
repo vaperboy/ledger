@@ -34,8 +34,10 @@ enum SupplierWords {
         "\(cur.short(unitPrice * Double(max(1, packUnits)))) per \(packName)"
     }
 
-    static func lead(_ days: Int) -> String {
-        days <= 1 ? "Next day" : days >= 7 ? "A week" : "\(days) days"
+    static func coverage(_ o: SupplierOffer) -> String {
+        if o.isFull { return "Full: promised \(o.promised) a week" }
+        if o.coverage >= 1 { return "Covers the whole weekly need" }
+        return "Covers \(Int((o.coverage * 100).rounded())) percent of the weekly need"
     }
 }
 

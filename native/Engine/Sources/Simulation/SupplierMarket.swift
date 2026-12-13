@@ -66,13 +66,22 @@ extension GameState {
         return world.market.listing(id)
     }
 
-    func supplierPrice(listed: Double, agreed: Double?, companyID: Int, good: GoodID) -> Double {
-        let base = agreed ?? listed
+    func supplierPrice(listed: Double, companyID: Int, good: GoodID) -> Double {
         let rate = SupplierBook.groupRate(self, companyID: companyID, good: good)
-        return CentRounding.cents(base * (1 - rate))
+        return CentRounding.cents(listed * (1 - rate))
     }
 
-    mutating func supplierBuy(listing: Listing, quantity: Int, unitPrice: Double, leadDays: Int, companyID: Int, buyerCountryCode: String,
+    func supplierIsFiller(_ sellerID: String) -> Bool { sellerID == MarketFiller.owner.computerID }
+
+    func supplierCapacity(sellerID: String, good: GoodID, countryCode: String) -> Int {
+        supplierIsFiller(sellerID) ? Int.max / 4 : marketStock(of: OwnerRef.player(sellerID), good: good, countryCode: countryCode)
+    }
+
+    func supplierFreeCapacity(sellerID: String, good: GoodID, countryCode: String, excluding companyID: Int? = nil) -> Int {
+        max(0, supplierCapacity(sellerID: sellerID, good: good, countryCode: countryCode) - SupplierBook.promised(self, sellerID: sellerID, good: good, excluding: companyID))
+    }
+
+    mutating func supplierBuy(listing: Listing, quantity: Int, unitPrice: Double, companyID: Int, buyerCountryCode: String,
                               world: inout MarketWorld, catalog: MarketCatalog) -> Result<SupplierDelivery, SupplierShortfall> {
         guard quantity > 0, let index = world.market.listingIndex(listing.id) else { return .failure(.noOffer) }
         let listed = world.market.listings[index].unitPrice
@@ -91,7 +100,7 @@ extension GameState {
             return .failure(.notServed)
         }
         for k in world.deliveries.indices where k >= deliveriesBefore {
-            world.deliveries[k].arrivesOnDay = marketToday + (leadDays <= 1 ? 0 : leadDays)
+            world.deliveries[k].arrivesOnDay = marketToday
             world.deliveries[k].forBusiness = companyID
         }
         arriveMarketDeliveries(world: &world)
@@ -140,8 +149,13 @@ enum SupplierRestock {
             let held = s.marketStockQuantity(of: s.playerOwner, good: good, countryCode: co.countryCode, forBusiness: co.id) + Double(incoming[good] ?? 0)
             var missing = Int((need.target - held).rounded(.up))
             for contract in list {
-                let cap = contract.generosity.weeklyCap(need: need.weekly)
-                if cap != contract.unitsPerWeek { SupplierBook.update(&s, companyID: co.id, good: good, key: contract.key) { $0.unitsPerWeek = cap } }
+                var cap = contract.unitsPerWeek
+                let wanted = SupplierRules.weeklyOrder(need: peak)
+                if wanted > cap {
+                    let room = contract.sellerID.map { s.supplierFreeCapacity(sellerID: $0, good: good, countryCode: co.countryCode, excluding: co.id) } ?? wanted
+                    cap = max(cap, min(wanted, room))
+                    if cap != contract.unitsPerWeek { SupplierBook.update(&s, companyID: co.id, good: good, key: contract.key) { $0.unitsPerWeek = cap } }
+                }
                 guard missing > 0 else { markServed(&s, co.id, contract); continue }
                 let amount = min(cap, missing)
                 var got: SupplierDelivery?
@@ -155,10 +169,10 @@ enum SupplierRestock {
                         rounds += 1
                         guard let listing = s.supplierListing(sellerID: sellerID, good: good, countryCode: co.countryCode, world: world)
                                 ?? s.supplierOpenListing(sellerID: sellerID, good: good, countryCode: co.countryCode, quantity: remaining, price: contract.unitPrice, world: &world, catalog: catalog) else { break }
-                        let price = s.supplierPrice(listed: listing.unitPrice, agreed: contract.unitPrice, companyID: co.id, good: good)
+                        let price = s.supplierPrice(listed: listing.unitPrice, companyID: co.id, good: good)
                         let units = min(remaining, listing.quantity, Int(budget / max(0.01, price)))
                         if units <= 0 { blockedByBudget = budget <= 0; break }
-                        guard case .success(let bought) = s.supplierBuy(listing: listing, quantity: units, unitPrice: price, leadDays: contract.leadDays, companyID: co.id,
+                        guard case .success(let bought) = s.supplierBuy(listing: listing, quantity: units, unitPrice: price, companyID: co.id,
                                                                         buyerCountryCode: co.countryCode, world: &world, catalog: catalog) else { break }
                         budget -= bought.paid
                         remaining -= bought.units
@@ -207,6 +221,7 @@ enum SupplierRestock {
         let week = s.week
         SupplierBook.update(&s, companyID: companyID, good: c.good, key: c.key) {
             $0.lastDeliveryWeek = week
+            $0.unitPrice = got.unitPrice
             $0.delivered += got.units
             $0.spent += got.paid
             $0.saved += max(0, got.listedUnitPrice - got.unitPrice) * Double(got.units)

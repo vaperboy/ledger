@@ -28,11 +28,6 @@ struct StockSection: View {
                         Button("Sell leftovers") { open(.sell(item.good.rawValue)) }
                             .buttonStyle(MBSecondaryButtonStyle(size: .regular))
                             .accessibilityIdentifier("stock-sell-\(item.id)")
-                        if store.levelOpen(.suppliers) {
-                            Button("Sell goods") { open(.sellGoods(item.good.rawValue)) }
-                                .buttonStyle(MBSecondaryButtonStyle(size: .regular))
-                                .accessibilityIdentifier("stock-sellgoods-\(item.id)")
-                        }
                         Button("Move") { open(.move(item.good.rawValue)) }
                             .buttonStyle(MBSecondaryButtonStyle(size: .regular))
                             .accessibilityIdentifier("stock-move-\(item.id)")
@@ -159,63 +154,5 @@ struct MoveStockSheet: View {
         store.buildAction("Stock moved.", { (e: inout GameEngine) -> Result<Void, BuildRefusal> in
             e.moveStock(good: item, quantity: quantity, from: from, to: to)
         }, then: { (_: Void) in popupClose?() })
-    }
-}
-
-struct SellGoodsSheet: View {
-    let buildingID: Int
-    let good: GoodID
-    @Environment(GameStore.self) private var store
-    @Environment(\.popupClose) private var popupClose
-    @State private var amount: Double?
-    @State private var packPrice: Double?
-
-    var body: some View {
-        let ref: AssetRef = AssetRef(kind: .building, id: buildingID)
-        let item: BuildStockRead? = store.engine?.buildBuilding(buildingID)?.stock.first { (s: BuildStockRead) -> Bool in s.good == good }
-        let prices: SupplierSellPrices? = store.engine?.supplierSellPrices(good: good, building: ref)
-        if let item, let prices {
-            let chosen: Double = min(amount ?? item.quantity.rounded(.down), item.quantity.rounded(.down))
-            let perPack: Double = Double(prices.packUnits)
-            let shown: Double = min(max(packPrice ?? prices.reference * perPack, prices.low * perPack), prices.high * perPack)
-            let word = SupplierWords.priceWord(price: shown / perPack, reference: prices.reference)
-            VStack(alignment: .leading, spacing: MB.Space.l) {
-                HStack(spacing: MB.Space.m) {
-                    SupplierGoodPicture(good: good, name: item.name)
-                    VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                        Text(item.name).mbText(.name)
-                        Text("\(item.quantity.buildQuantity) \(item.unit.title) in stock").mbText(.caption, color: MB.inkSoft)
-                    }
-                    Spacer(minLength: MB.Space.s)
-                    MBStatusPill(text: word.text, state: word.state)
-                }
-                Text("Price per \(prices.packName)").mbText(.overline, color: MB.inkFaint)
-                Text(store.short(shown)).mbText(.cardFigure)
-                MBSlider(value: Binding(get: { shown }, set: { (v: Double) in packPrice = (v * 100).rounded() / 100 }), range: (prices.low * perPack)...(prices.high * perPack),
-                         step: max(0.01, (prices.reference * perPack) / 100), marks: [MBSliderMark(value: prices.reference * perPack, label: "Market")], label: "Price")
-                    .accessibilityIdentifier("sellgoods-price")
-                Text("\(Int(chosen)) \(item.unit.title) to sell").mbText(.cardTitle)
-                MBSlider(value: Binding(get: { chosen }, set: { (v: Double) in amount = v.rounded() }), range: 1...max(item.quantity.rounded(.down), 2), step: 1, marks: [], label: "Quantity")
-                    .accessibilityIdentifier("sellgoods-quantity")
-            }
-            .mbSheetFooter {
-                Button("Put on sale") { sell(Int(chosen), shown / perPack, ref) }
-                    .buttonStyle(MBPrimaryButtonStyle(size: .regular))
-                    .accessibilityIdentifier("sellgoods-apply")
-            }
-        } else {
-            MBEmptyState.nothingYet(title: "Nothing of this is left in stock.")
-        }
-    }
-
-    private func sell(_ quantity: Int, _ unitPrice: Double, _ ref: AssetRef) {
-        let item: GoodID = good
-        let result: MarketActionResult? = store.act { (e: inout GameEngine) -> MarketActionResult in e.sellGoodsAsSupplier(good: item, quantity: quantity, unitPrice: unitPrice, from: ref) }
-        if case .refused(let why)? = result {
-            store.show(why, tone: "warn")
-        } else {
-            store.show("On sale.", tone: "good")
-            popupClose?()
-        }
     }
 }
