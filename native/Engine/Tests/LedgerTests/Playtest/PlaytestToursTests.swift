@@ -330,8 +330,6 @@ final class PlaytestToursTests: XCTestCase {
         tour = "LuxuryAndRewards"
         var e = try GameEngine.newTestGame(countryCode: "UK", playerName: "Tour", seed: 5); cur = e.homeCurrency
         e.update { s, _, _ in Ledger.move(&s, cur.scaledPrice(60_000_000), why: "Test capital") }
-        let gate = e.applyForLuxuryAccess()
-        _ = gate
         if let item = Luxury.categories.first?.items.first {
             let nw0 = e.netWorth.total
             let r = e.buyLuxury(itemID: item.id)
