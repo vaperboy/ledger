@@ -12,6 +12,15 @@ on:
       status:
         description: 'yes = only list which migrations the live project has (changes nothing)'
         default: 'no'
+      reset:
+        description: 'world reset: dry = backup, trial reset, roll back; commit = backup, then reset for real; restore = undo from a backup run'
+        default: 'no'
+      backup_run:
+        description: 'restore only: the run number that holds the backup'
+        default: ''
+      confirm:
+        description: 'commit and restore only: type RESET'
+        default: ''
 
 jobs:
   status:
@@ -35,8 +44,68 @@ jobs:
               print(row.get("version"), row.get("name"))
           PY
 
+  reset:
+    if: inputs.reset == 'dry' || inputs.reset == 'commit' || inputs.reset == 'restore'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+    env:
+      PGPASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      DATABASE: host=aws-1-eu-central-1.pooler.supabase.com port=5432 dbname=postgres user=postgres.ktcjbitrwuieuxthrqhu sslmode=require
+      MODE: ${{ inputs.reset }}
+      CONFIRM: ${{ inputs.confirm }}
+      BACKUP_RUN: ${{ inputs.backup_run }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Confirmation
+        run: |
+          if [ "$MODE" != dry ] && [ "$CONFIRM" != RESET ]; then echo "Type RESET in the confirm box to run $MODE."; exit 1; fi
+      - name: Install the PostgreSQL 17 client
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -sSf -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          . /etc/os-release
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $VERSION_CODENAME-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list >/dev/null
+          sudo apt-get update -q >/dev/null
+          sudo apt-get install -y -q postgresql-client-17 >/dev/null
+          echo "/usr/lib/postgresql/17/bin" >> "$GITHUB_PATH"
+      - name: Backup, then a trial reset that is rolled back
+        if: inputs.reset != 'restore'
+        run: |
+          export RESET_BACKUPS="$RUNNER_TEMP/backups"
+          native/tools/ops/world_reset.sh "$DATABASE"
+      - name: Lock the backup with the database password
+        if: inputs.reset != 'restore'
+        run: |
+          tar -C "$RUNNER_TEMP/backups" -czf - . | gpg --batch --yes --symmetric --cipher-algo AES256 --pinentry-mode loopback --passphrase-fd 3 -o world-backup.tgz.gpg 3<<<"$PGPASSWORD"
+          test -s world-backup.tgz.gpg
+      - name: Keep the locked backup
+        if: inputs.reset != 'restore'
+        uses: actions/upload-artifact@v4
+        with:
+          name: world-backup
+          path: world-backup.tgz.gpg
+          retention-days: 90
+          if-no-files-found: error
+      - name: The reset for real
+        if: inputs.reset == 'commit'
+        run: |
+          export RESET_BACKUPS="$RUNNER_TEMP/backups-after"
+          native/tools/ops/world_reset.sh "$DATABASE" --commit
+      - name: Undo the reset from the backup of an earlier run
+        if: inputs.reset == 'restore'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download "$BACKUP_RUN" --repo "$GITHUB_REPOSITORY" -n world-backup -D got
+          mkdir -p "$RUNNER_TEMP/backups"
+          gpg --batch --yes --decrypt --pinentry-mode loopback --passphrase-fd 3 got/world-backup.tgz.gpg 3<<<"$PGPASSWORD" | tar -C "$RUNNER_TEMP/backups" -xzf -
+          if [ -f "$RUNNER_TEMP/backups/latest" ]; then stamp=$(basename "$(cat "$RUNNER_TEMP/backups/latest")"); else stamp=$(ls "$RUNNER_TEMP/backups" | grep -E "^[0-9]{8}-[0-9]{6}$" | sort | tail -1); fi
+          native/tools/ops/world_restore.sh "$DATABASE" "$RUNNER_TEMP/backups/$stamp"
+
   sql-tests:
-    if: inputs.status != 'yes'
+    if: inputs.status != 'yes' && inputs.reset == 'no'
     runs-on: ubuntu-latest
     services:
       postgres:
