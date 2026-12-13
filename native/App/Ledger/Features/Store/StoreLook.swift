@@ -203,9 +203,8 @@ struct StoreCard<Picture: View>: View {
                     Color.clear
                         .aspectRatio(aspect, contentMode: .fit)
                         .frame(maxWidth: .infinity)
-                        .overlay { picture() }
+                        .overlay { GeometryReader { box in picture().frame(width: box.size.width, height: box.size.height).clipped() } }
                         .clipShape(topShape)
-                        .drawingGroup()
                         .overlay(alignment: .topLeading) {
                             if let rarity, rarity > .common { RarityTag(rarity: rarity).padding(MB.Space.s) }
                         }

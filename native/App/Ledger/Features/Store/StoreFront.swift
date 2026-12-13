@@ -159,17 +159,18 @@ struct StoreScene: View {
 
 private struct StoreBackdrop: View {
     var source: ArtSource
-    @State private var size: CGSize = .zero
 
     var body: some View {
-        ArtLoaded(source: source, size: size) { phase in
-            if let picture = phase.image {
-                picture.resizable().interpolation(.high).aspectRatio(contentMode: .fill)
-            } else {
-                Rectangle().fill(MB.well)
+        GeometryReader { box in
+            ArtLoaded(source: source, size: box.size) { phase in
+                if let picture = phase.image {
+                    picture.resizable().interpolation(.high).aspectRatio(contentMode: .fill)
+                        .frame(width: box.size.width, height: box.size.height).clipped()
+                } else {
+                    Rectangle().fill(MB.well)
+                }
             }
         }
-        .onGeometryChange(for: CGSize.self, of: { $0.size }) { size = $0 }
         .accessibilityHidden(true)
     }
 }
