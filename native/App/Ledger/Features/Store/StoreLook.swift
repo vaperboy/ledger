@@ -246,33 +246,35 @@ struct StoreOfferCard<Inside: View, Actions: View>: View {
     @ViewBuilder var inside: () -> Inside
     @ViewBuilder var actions: () -> Actions
 
+    @State private var cardSize: CGSize = CGSize(width: MB.Space.xxl, height: MB.Space.xxl)
+
     var body: some View {
-        GeometryReader { geo in
-            let side: CGFloat = geo.size.width * 0.42
-            ZStack(alignment: .topTrailing) {
-                if let source = StoreArt.source(art) {
-                    ArtLoaded(source: source, size: CGSize(width: side, height: side)) { phase in
-                        if let picture = phase.image {
-                            picture.resizable().scaledToFit().frame(width: side, height: side)
-                                .mask(LinearGradient(colors: [.clear, .black], startPoint: .leading, endPoint: UnitPoint(x: 0.35, y: 0.5)))
-                        }
-                    }
-                    .accessibilityHidden(true)
-                }
-                VStack(alignment: .leading, spacing: MB.Space.s) {
-                    if let tag { MBStatusPill(text: tag, state: .live) }
-                    Text(title).mbText(.screenTitle, color: MB.inkBright).lineLimit(2)
-                    Text(fact).mbText(.caption, color: MB.brass).lineLimit(2)
-                    inside()
-                    actions()
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(MB.Space.l)
-            }
+        VStack(alignment: .leading, spacing: MB.Space.s) {
+            if let tag { MBStatusPill(text: tag, state: .live) }
+            Text(title).mbText(.screenTitle, color: MB.inkBright).lineLimit(2)
+            Text(fact).mbText(.caption, color: MB.brass).lineLimit(2)
+            inside()
+            actions()
         }
-        .frame(minHeight: 238)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(MB.Space.l)
+        .background(alignment: .topTrailing) { backdropArt }
+        .onGeometryChange(for: CGSize.self, of: { $0.size }) { cardSize = $0 }
         .mbFeatureCard()
         .accessibilityElement(children: .contain)
+    }
+
+    @ViewBuilder private var backdropArt: some View {
+        let side: CGFloat = min(cardSize.width * 0.42, cardSize.height)
+        if let source = StoreArt.source(art) {
+            ArtLoaded(source: source, size: CGSize(width: side, height: side)) { phase in
+                if let picture = phase.image {
+                    picture.resizable().scaledToFit().frame(width: side, height: side)
+                        .mask(LinearGradient(colors: [.clear, .black], startPoint: .leading, endPoint: UnitPoint(x: 0.35, y: 0.5)))
+                }
+            }
+            .accessibilityHidden(true)
+        }
     }
 }
 
