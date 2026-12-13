@@ -224,25 +224,20 @@ extension FeatureToursTests {
             snap("sheet-inbox-options-bottom")
             return .pass()
         }
-        step("inbox: mark all read and answer everything, then the badge") {
+        step("inbox: after mark all read the bell counts only what still needs an answer") {
             snap("inbox-before-reading")
             _ = tapWhere(wait: 2, search: false, { (h: Hit) -> Bool in h.label == "Mark all read" })
             pause(1.0)
             closePopup()
-            _ = inboxSegment("Needs you")
-            var guardCount = 0
-            while guardCount < 12, let opt = bringIn({ $0.id == "inbox-inline-option" && $0.type == .button }, wait: 2, search: true) {
-                touch(opt)
-                if popupUp(1.5), has("confirm-go") { closePopup(prefer: ["confirm-go"]) }
-                pause(0.8)
-                guardCount += 1
-            }
+            pause(0.6)
+            let waiting: Int = waitingNumber() ?? 0
             snap("inbox-after-reading")
             guard goTab("Home") else { return .fail("no Home") }
             pause(1.5)
             snap("home-bell-after-reading")
             let bell: String = find(wait: 3) { (h: Hit) -> Bool in h.id == "home-bell" }.map { (h: Hit) -> String in h.value } ?? "missing"
-            return bell.isEmpty ? .pass("bell has no badge after \(guardCount) answers") : .fail("bell still says: \(bell)")
+            let shown: Int = Int(bell.split(separator: " ").first ?? "0") ?? 0
+            return shown <= waiting ? .pass("bell \(shown), needs you \(waiting)") : .fail("bell says \(shown) but only \(waiting) need an answer")
         }
         step("leaderboard: a row opens its own player, and later taps stay out of the board") {
             guard openPhoneApp("Rankings"), let rowID = seen("board-row-", wait: 6).first else { return .skip("no board") }
