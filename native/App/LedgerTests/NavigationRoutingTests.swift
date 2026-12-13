@@ -9,8 +9,8 @@ final class NavigationRoutingTests: XCTestCase {
             .company(1), .newCompany, .market, .companyAt(1, .staff), .companyPart(1, .results, "Ownership"), .ops(1, "Supply"),
             .wardrobeBusiness(1), .dealerAddons(1), .companySettings(1), .hire(1), .app(.bank), .appTab(.news), .app(.profile),
             .entity("co1", .overview), .franchising(1),
-            .galleryEmpire("e"), .customise, .gallery, .saves, .galleryStates,
-            .abroad(1), .loanTalk(nil), .dealChat("d1", "Ada"), .box(.cabinet), .trophies, .storeShelf, .franchises, .companiesForSale, .plot(1), .buildProject(1), .building(1)
+            .galleryEmpire("e"), .customise, .gallery, .galleryStates,
+            .abroad(1), .loanTalk(nil), .dealChat("d1", "Ada"), .box(.cabinet), .trophies, .franchises, .companiesForSale, .plot(1), .buildProject(1), .building(1)
         ]
     }
 
@@ -142,7 +142,7 @@ final class NavigationRoutingTests: XCTestCase {
     func testTheStoreOpensAtItsRootFromAnywhere() {
         let store = GameStore()
         store.tab = .phone
-        store.setPath([.box(.cabinet), .storeShelf], for: .custom)
+        store.setPath([.box(.cabinet), .trophies], for: .custom)
         let token = store.rootToken(.custom)
         store.openStore()
         XCTAssertEqual(store.tab, .custom)
@@ -169,8 +169,6 @@ final class NavigationRoutingTests: XCTestCase {
         store.push(.box(.grand))
         XCTAssertEqual(store.tab, .phone)
         XCTAssertEqual(store.phonePath, [.box(.grand)])
-        store.push(.storeShelf)
-        XCTAssertEqual(store.phonePath, [.box(.grand), .storeShelf])
     }
 
     func testAnAppRequestSurvivesTheOpening() {

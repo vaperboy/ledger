@@ -8,9 +8,12 @@ struct WardrobeStage: View {
     var flair: SeasonReward?
     var trying: Bool
     var changeKey: Int
+    var backdropOnly = false
 
     @Environment(\.mbMotion) private var motion
     @Environment(\.dynamicTypeSize) private var typeSize
+
+    private var frame: RoundedRectangle { RoundedRectangle(cornerRadius: MB.Radius.well, style: .continuous) }
 
     private var bigType: Bool { typeSize >= .accessibility1 }
 
@@ -33,11 +36,15 @@ struct WardrobeStage: View {
             let h: CGFloat = g.size.height
             ZStack(alignment: .bottom) {
                 ground
-                HalfBodyAvatar(look: look, width: h * 0.62)
-                    .id(changeKey)
-                    .transition(avatarTransition)
+                if !backdropOnly {
+                    HalfBodyAvatar(look: look, width: h * 0.62)
+                        .id(changeKey)
+                        .transition(avatarTransition)
+                }
             }
             .frame(width: g.size.width, height: h, alignment: .bottom)
+            .clipShape(frame)
+            .overlay(frame.strokeBorder(MB.ink.opacity(0.55), lineWidth: MB.Stroke.rim).allowsHitTesting(false))
             .overlay(alignment: .topTrailing) {
                 if let flair {
                     FlairMark(reward: flair, size: 48).padding(MB.Space.m)
@@ -49,8 +56,9 @@ struct WardrobeStage: View {
             .animation(MBMotion.enter, value: changeKey)
             .animation(MBMotion.enter, value: trying)
         }
-        .containerRelativeFrame(.vertical, alignment: .top) { (len: CGFloat, _: Axis) -> CGFloat in bigType ? 200 : min(250, max(190, len * 0.28)) }
+        .containerRelativeFrame(.vertical, alignment: .top) { (len: CGFloat, _: Axis) -> CGFloat in bigType ? 140 : min(150, max(130, len * 0.18)) }
         .padding(-MB.Space.l)
+        .padding(MB.Space.s)
         .mbCard(radius: MB.Radius.card)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(spoken)

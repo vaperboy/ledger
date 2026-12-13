@@ -5,7 +5,6 @@ struct MBDecisionCard: View {
     let summary: DecisionCardSummary
     let state: DecisionCardState
     let currencyCode: String
-    let onOpen: () -> Void
     let onAnswer: (DecisionOptionSummary) -> Void
     let onOpenInbox: () -> Void
     let onOpenLink: (NavRoute) -> Void
@@ -71,8 +70,6 @@ struct MBDecisionCard: View {
                 RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).strokeBorder(MB.brassEdge, lineWidth: MB.Stroke.hair)
             }
         }
-        .contentShape(Rectangle())
-        .onTapGesture(perform: onOpen)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(headerLabel)
         .accessibilityAddTraits(.isHeader)
@@ -145,6 +142,7 @@ struct MBDecisionCard: View {
         .onTapGesture { if let link = line.link { onOpenLink(link) } }
         .transition(.opacity)
         .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("decision-result")
     }
 
     static func signed(_ v: Double, code: String) -> String {

@@ -11,7 +11,13 @@ Rule (owner, 13 Dec 16:50): update this file on EVERY merge, decision and bug re
 - 45 = 92924d85: + Inbox and News, cut-off text fixes, Store text fixes
 - 46 = 6d7189ba: + Goals and Season pass
 - 47: failed at Apple (timeout), nothing uploaded
+- 49 = 68297138 (uploaded, checked): 48 + combined box opening (picture, build-up by price, video, rarity burst, clean counter)
+- 50 = 3a89e8d6 (uploaded, checked, run 49147426156): 49 + plain Found button, glass buttons and Wardrobe pickers, sheet black band fix, Inbox badge fix, leaderboard fixes, cleanup (save slots removed)
+- 51 = a4ce5adf (started 21:00, run 49156162693, check before saying): 50 + polish (dark confirm pop-ups with picture, one Insurance list, Profile collection, Pro texts) + one decision card (Home, Inbox, pop-up)
 - 48 = 62550420 (uploaded, checked): + Founding and Day report (no Cash moved), Rankings and Friends (Block and Report everywhere), Bank detail, Invest real data, rank-up card, milestone gold (local until the server update)
+
+## Art (13 Dec 18:10)
+- 21 legendary themed-box pictures made with the owner's 192 OpenArt credits, checked against store art, being added on engine/themed-boxes. 63 item pictures and ~40 seller portraits still need ~900 credits.
 
 ## Owner bug reports on build 46 (13 Dec 14:17), being fixed
 - Boxes: picture first, opening animation hides it, no dark square or jump, smoke in rarity colour, slower build-up for expensive boxes, "0 1" counter glitch (engine/fix-boxes)
@@ -34,20 +40,70 @@ Rule (owner, 13 Dec 16:50): update this file on EVERY merge, decision and bug re
 - "Top services/products" does not count actual sales; it must count every day
 - Offering more products or services needs more equipment or more workers: realistic requirements per product
 
+## Decided 13 Dec 17:20
+- Art: generate all missing art with OpenArt (themed-box items, seller portraits, assembly line, paper); check style before use
+- Age rating 18+; subtitle "Found it. Grow it. Own it all."; privacy/terms/support pages merged (owner uploads to ledger.vitoma.no)
+- Founding: plain Found button (no hold)
+- Glass buttons: subtle wallpaper tint
+- Products without required equipment or staff: blocked with a plain reason
+- Private customer deals: decisions on Home and in Inbox
+- World reset: from GitHub with the backup locked and kept 90 days (owner's explicit OK); add the workflow job before the password fix
+- Code field: gift codes only
+- TestFlight: a build after every green merge
+- In progress (engine/glass-look): glass buttons tinted per wallpaper, Wardrobe previews smaller, backdrop shown framed on its own
+
 ## Skipped or lost (found in review 13 Dec 17:10)
 - Navigation: screens close with the Apple swipe-back only (asked several times, never built)
 - Big customer deals for private customers (decided 02:25, never started)
 - Film of the first 15 minutes (never done)
 - Every-screen photo check of a full build + large text and VoiceOver check (runs stalled or were cancelled; never completed)
-- Full engine test suite (never completed; one old test fails: ProfessionalServicesTests)
+- Full engine test suite (never completed; old failures on main: ProfessionalServicesTests catalogue order, SaveVersionTests v15 fixture clash)
 - gift-code per-device limit lost when 0140 replaced 0138 (needs one combined migration)
 - Bankruptcy restart screen and "no business holds money" (balance parts 6 and 7, not started)
 - Shared companies and board meetings (waiting for the server update)
 - Seller portraits for computer suppliers (owner leaning yes)
 - App Attest and Sign in with Apple never tried on a real device
 
+## Decided 13 Dec 21:10
+- Balance: accept idle shop bust around week 21 for now; retune after suppliers. Fix both countries: trim Norway growth, make Lithuania survivable when played well.
+- Products: core product + 2 extra per team member; each extra product costs 5% capacity, at most -30%.
+- Private deals: "Ask 15% more" always gets a counter-offer halfway (+7%). Deals about every 6 weeks with 3-5 weeks notice. Tenders: players and computer firms both bid.
+- "Assistant" hidden under the bar on Home: owner sends a screenshot.
+- Economy circle (c284e8230, suppliers merged in): double count fixed, fleets use factory vehicles, factory restock headroom 1.7. Open: cardealer, kiosk, grocery losses without a supplier; factory week without a sale (also at baseline).
+
+## Owner playtest recording 13 Dec 20:46 (build 50, 3 min 24 s, all frames checked)
+Frames: /home/claude/clips/f (time in diff.json), problem sheet "Ledger build 50 problems.jpg". Every item gets a test that fails before the fix.
+Smoothness (nav-home + perf):
+- 35-45 fps with freezes up to 67 ms for ~17 s: company page, Team/Hire/Equipment, More menu and everything from it, Group, Sell company. Smooth: Home, founding, box opening, Wardrobe, Store.
+- Day animation freezes 67 ms at the start.
+Jumping (nav-home unless noted):
+- Zoom from the tile for every More tile, Equipment tile, Group company row, Rankings top 3; Equipment plays zoom + slide at once
+- More screen fades in from dark on every return; swipe back from anywhere; Home pull-down drags the card over the wallpaper
+- Profit figure rolls through "-40 kr" before +3 040 (Home profit card)
+- White confirm pop-ups appear/vanish in one frame (popups helper; dark version in 51)
+- Two pop-ups stack (decision + bulk order), a "Later" stays floating after close (popups)
+- Player profile shows loading and loaded at once (popups); Wardrobe tab switch shows two grids (popups)
+Numbers (numbers helper):
+- Net worth Home 101 635 / Profile 104 715 / Rankings -158k
+- Day report "Account balance" differs from cash (49 764 vs 57 656; 55 562 vs 61 596)
+- Day 3 result: report +714, Home and company page +752
+- Group: "Setting up, +0 kr this week" while selling; flat 30-day chart; "More figures 3"
+- "On the market since 5 Oct" when listed 7 Oct; positive profit red in price sheet; "kroner" next to "kr"; "1 customers"; Elite box gave Common (check odds)
+Layout (layout helper):
+- Tutorial tips cover content, cut text, show on the wrong screen ("Tap Manage" on Hire), frame empty space, strike through "No search running"
+- Home content runs under name/date when scrolled (nav-home)
+- Company page: Home button covers "Add a location" and "No offers yet"; big empty for-sale card; loan-3 "50%" answer under the tab bar
+- Founding: keyboard Done over Next; ID card covers trade cards on scroll
+- Equipment names break ("Pressu re w", "Condit"); Add a service shows locks on addable services; Settings "Always ask" cut and leftover "Sounds and haptics now in Wardrobe" row
+Messages and pop-ups (popups helper):
+- "Tutorial done" and "Slow connection" notes cover the top; "Slow connection" while offline by choice
+- Profile: "Your username is taken by another player" (red)
+- Wardrobe: "worn on another save of your account" (saves removed); preview black box with tiny cut character when no backdrop
+- Box opening: box name and gold visible behind the animation; "Kept in your wardrobe" drawn over Equip/Keep
+Already done elsewhere: zoom removal, edge-only swipe, compact profit card, day animation off the main thread (engine/fix-nav-home, tour 8 pt short); dark confirm + one decision card (build 51).
+
 ## In progress on branches
-- Polish (engine/polish-owner): dark confirm pop-ups with item picture; pop-up test reaching all 18 pop-ups; luxury items on the profile; one Insurance list; Ledger Pro = no ads + monthly gold + exclusive outfit and background
+- Polish (engine/polish-owner): first part merged (in 51). Follow-up on the branch, not merged: loan moment shows the loan (110 120, no empty well), loan chat offer card dark (not seen in a picture), Plus sheet label fixed. Tours 19 pass / 6 fail (hire steps never pick a role, Store plan-pro step, insurance check, loan-3 answer under tab bar). Pro monthly gold and exclusive items not done (server and art).
 - Suppliers (engine/suppliers): Manage > Suppliers; one supplier per good at the seller's own product price; coverage and capacity; full sellers refuse; computer players pick by price and capacity, real players by hand; renew with Inbox note; pay on order; auto refill below level 6; +50% open market when no or full supplier; first-open tutorial; farm and factory goods priced in their own product list. Not done: real players as suppliers (server), seller portraits (owner leaning yes)
 - Economy circle (engine/economy-circle, ECONOMY_CIRCLE.md): fuel from oil and gas; cars, vans, trucks from factories (assembly line) for dealers, taxi, rental, courier, trucking; meat and salmon; soap and medical supplies for care trades; paper and office goods for photo, tutor, webshop, warehouse, gym; building materials for building trades and hardware; service contracts replace part of made-up business customers. RELEASE 1.0 WAITS FOR THIS.
 - Balance (engine/stage10-balance): flat 2.5 company value; bankruptcy from week 1 with weekly warnings; idle shops lose customers, good managers grow them, weak or no managers slide; less money after founding; untouched new shop bankrupt about week 8; restart screen; businesses show no money of their own
@@ -82,3 +138,4 @@ Rule (owner, 13 Dec 16:50): update this file on EVERY merge, decision and bug re
 ## Decided today (13 Dec, afternoon)
 - Suppliers: as above. Economy circle before 1.0. Themed boxes as above. Ledger Pro as above. Idle shops earn less; managers decide growth. TestFlight keeps going on the old server. Fix confirm pop-ups, pop-up test, profile collection, Insurance list.
 - Working rules: tracker updated on every merge and decision; file map kept current by CI; every owner bug gets a test; every build all screens photographed and looked at before saying done.
+- 13 Dec 17:07 Decisions use ONE card everywhere (DecisionPanel: Home, Inbox, pop-up). DONE: merged 661273b9c (compile 49148106731, tour T21c 49149561343 green, pictures checked). Not in build 50; goes in 51.

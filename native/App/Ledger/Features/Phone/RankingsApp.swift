@@ -41,6 +41,19 @@ struct RankBoardSummary: Equatable {
     var you: RankRowLine?
 }
 
+enum RankLooks {
+    static func missing(rows: [RankRowLine], known: [String: PlayerProfile]) -> [String] {
+        var seen: Set<String> = []
+        return rows.filter { (l: RankRowLine) -> Bool in !l.isYou }.map { (l: RankRowLine) -> String in l.id }
+            .filter { (id: String) -> Bool in known[id] == nil && seen.insert(id).inserted }
+    }
+}
+
+struct RankOpened: Identifiable, Hashable {
+    var id: String
+    var name: String
+}
+
 private struct RankReplay {
     var before: [RankRowLine]
     var oldRank: Int
@@ -61,6 +74,7 @@ struct RankingsBoards: View {
     @State private var showBefore = false
     @State private var heroShown: Int?
     @State private var profiles: [String: PlayerProfile] = [:]
+    @State private var opened: RankOpened?
 
     private static let service: any LeaderboardService = LeaderboardBackend.make()
     private static let publishedKey = "rankings.publishedWeek"
@@ -73,6 +87,9 @@ struct RankingsBoards: View {
                 .onChange(of: scope) { _, _ in
                     loaded = false
                     Task { await load(e) }
+                }
+                .navigationDestination(item: $opened) { (o: RankOpened) in
+                    PlayerProfileView(playerID: o.id, knownName: o.name).id(o.id)
                 }
         }
     }
@@ -185,7 +202,8 @@ struct RankingsBoards: View {
         if l.isYou {
             cell()
         } else {
-            NavigationLink { PlayerProfileView(playerID: l.id, knownName: l.name) } label: { cell() }
+            let target: RankOpened = RankOpened(id: l.id, name: l.name)
+            Button { opened = target } label: { cell() }
                 .buttonStyle(MBPressStyle())
         }
     }
@@ -246,11 +264,7 @@ struct RankingsBoards: View {
     @ViewBuilder private func avatar(_ a: RankAvatar, _ size: CGFloat) -> some View {
         switch a {
         case .directory(let p):
-            if PlayerLookArt.backdrop(p.avatarLook) != nil {
-                PlayerBackdropTile(name: p.displayName, colour: p.avatarColour, look: p.avatarLook, size: size)
-            } else {
-                PlayerAvatar(player: p, size: size)
-            }
+            PlayerAvatar(player: p, size: size)
         case .name(let n, let isYou):
             PlayerAvatar(name: n, isYou: isYou, size: size)
         }
@@ -335,9 +349,10 @@ struct RankingsBoards: View {
 
     private func load(_ e: GameEngine) async {
         let me: LeaderboardSubmission = e.leaderboardSubmission(playerID: online.profile?.id ?? "me")
-        if UserDefaults.standard.integer(forKey: Self.publishedKey) != e.state.week {
+        let publishedKey: String = Self.publishedKey + "." + me.playerID
+        if UserDefaults.standard.object(forKey: publishedKey) as? Int != e.state.week {
             await Self.service.publish(me)
-            UserDefaults.standard.set(e.state.week, forKey: Self.publishedKey)
+            UserDefaults.standard.set(e.state.week, forKey: publishedKey)
         }
         let wanted: LeaderboardScope = scope
         let real: [LeaderboardSubmission] = await Self.service.submissions(scope: wanted).filter { (s: LeaderboardSubmission) -> Bool in s.playerID != me.playerID }
@@ -347,5 +362,23 @@ struct RankingsBoards: View {
         profiles = Dictionary(OnlineDirectoryCache.players.map { (p: PlayerProfile) -> (String, PlayerProfile) in (p.id, p) }, uniquingKeysWith: { a, _ in a })
         loaded = true
         await refresh(e)
+        await fetchLooks(e)
+    }
+
+    private func fetchLooks(_ e: GameEngine) async {
+        guard let b = board else { return }
+        let missing: [String] = RankLooks.missing(rows: b.top + b.around, known: profiles)
+        guard !missing.isEmpty else { return }
+        let service: any OnlineService = online.service
+        let found: [PlayerProfile] = await withTaskGroup(of: PlayerProfile?.self) { (group: inout TaskGroup<PlayerProfile?>) -> [PlayerProfile] in
+            for id in missing { group.addTask { try? await service.profile(id: id) } }
+            var out: [PlayerProfile] = []
+            for await p in group { if let p { out.append(p) } }
+            return out
+        }
+        guard !found.isEmpty else { return }
+        for p in found { profiles[p.id] = p }
+        let me: LeaderboardSubmission = e.leaderboardSubmission(playerID: online.profile?.id ?? "me")
+        board = summarise(e, me)
     }
 }
