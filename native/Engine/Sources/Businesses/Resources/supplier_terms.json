@@ -12,9 +12,9 @@
     { "weeks": 52, "price": -0.03 }
   ],
   "order": [
-    { "level": 0, "cap": 1.1, "price": 0.0 },
-    { "level": 1, "cap": 1.3, "price": -0.01 },
-    { "level": 2, "cap": 1.6, "price": -0.02 }
+    { "level": 0, "cap": 1.3, "price": 0.0 },
+    { "level": 1, "cap": 1.6, "price": -0.01 },
+    { "level": 2, "cap": 2.0, "price": -0.02 }
   ],
   "cancelFeeWeeks": 2,
   "silentWeeksLimit": 3

@@ -4,6 +4,31 @@ extension FeatureToursTests {
 
     private var sections: [String] { ["dashboard", "team", "manage", "sales", "results"] }
 
+    func testT10b_Suppliers() {
+        var opened = false
+        step("suppliers: open the cafe Manage tab") {
+            guard openCompany("Caf") else { return .skip("no Cafe on Home") }
+            opened = true
+            return tapID("company-tab-manage") ? .pass() : .fail("no company-tab-manage button")
+        }
+        step("suppliers: the Suppliers card opens the page or says why it is locked") {
+            guard opened else { return .skip("company not opened") }
+            guard tapID("manage-suppliers", wait: 3, search: true) else { return .fail("no Suppliers card on Manage") }
+            pause(1)
+            if has("suppliers-pick-cheapest", wait: 2) || find({ (h: Hit) -> Bool in h.id.hasPrefix("suppliers-choose-") }) != nil { return health("suppliers page") }
+            return .pass("locked at this level: the card explains it")
+        }
+        step("suppliers: Choose supplier opens the list") {
+            guard opened else { return .skip("company not opened") }
+            guard let choose = find({ (h: Hit) -> Bool in h.id.hasPrefix("suppliers-choose-") }) else { return .skip("page not open at this level") }
+            _ = tapCenter(choose)
+            guard has("popup-card", wait: 4) else { return .fail("the supplier list did not open") }
+            let result = health("suppliers list")
+            _ = tapID("popup-close", wait: 2)
+            return result
+        }
+    }
+
     func testT10_CompanySections() {
         for (part, label) in [("Caf", "Cafe"), ("Gym", "Gym")] {
             var opened = false

@@ -10,7 +10,7 @@ struct SupplierNeed {
     var target: Double
 }
 
-struct SupplierDelivery {
+struct SupplierDelivery: Equatable {
     var units: Int
     var paid: Double
     var listedUnitPrice: Double
@@ -147,16 +147,30 @@ enum SupplierRestock {
                 var got: SupplierDelivery?
                 if contract.isOwn {
                     got = s.supplierOwnSupply(good: good, quantity: amount, companyID: co.id, countryCode: co.countryCode)
-                } else if let sellerID = contract.sellerID, let listing = s.supplierListing(sellerID: sellerID, good: good, countryCode: co.countryCode, world: world)
-                            ?? s.supplierOpenListing(sellerID: sellerID, good: good, countryCode: co.countryCode, quantity: amount, price: contract.unitPrice, world: &world, catalog: catalog) {
-                    let price = s.supplierPrice(listed: listing.unitPrice, agreed: contract.unitPrice, companyID: co.id, good: good)
-                    let units = min(amount, listing.quantity, Int(budget / max(0.01, price)))
-                    if units <= 0 { if budget <= 0 { markServed(&s, co.id, contract) } else { fail(&s, co, contract) }; continue }
-                    if case .success(let bought) = s.supplierBuy(listing: listing, quantity: units, unitPrice: price, leadDays: contract.leadDays, companyID: co.id,
-                                                                  buyerCountryCode: co.countryCode, world: &world, catalog: catalog) {
+                } else if let sellerID = contract.sellerID {
+                    var remaining = amount
+                    var rounds = 0
+                    var blockedByBudget = false
+                    while remaining > 0, rounds < 4 {
+                        rounds += 1
+                        guard let listing = s.supplierListing(sellerID: sellerID, good: good, countryCode: co.countryCode, world: world)
+                                ?? s.supplierOpenListing(sellerID: sellerID, good: good, countryCode: co.countryCode, quantity: remaining, price: contract.unitPrice, world: &world, catalog: catalog) else { break }
+                        let price = s.supplierPrice(listed: listing.unitPrice, agreed: contract.unitPrice, companyID: co.id, good: good)
+                        let units = min(remaining, listing.quantity, Int(budget / max(0.01, price)))
+                        if units <= 0 { blockedByBudget = budget <= 0; break }
+                        guard case .success(let bought) = s.supplierBuy(listing: listing, quantity: units, unitPrice: price, leadDays: contract.leadDays, companyID: co.id,
+                                                                        buyerCountryCode: co.countryCode, world: &world, catalog: catalog) else { break }
                         budget -= bought.paid
-                        got = bought
+                        remaining -= bought.units
+                        if var total = got {
+                            total.units += bought.units
+                            total.paid += bought.paid
+                            got = total
+                        } else {
+                            got = bought
+                        }
                     }
+                    if got == nil && blockedByBudget { markServed(&s, co.id, contract); continue }
                 }
                 guard let got else { fail(&s, co, contract); continue }
                 s.companies[i].inventory += contract.isOwn ? got.unitPrice * Double(got.units) : got.paid

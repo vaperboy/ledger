@@ -88,7 +88,7 @@ Levels come from `FeatureUnlocks.table` (`E:Businesses/Unlocks.swift`). Level 1 
 | More businesses | Home > Start a business | `E:Businesses/Gates` | - | 9 |
 | Chains (more locations) | Business > Locations; `BusinessLocationsSection` | `E:Businesses/BusinessLocations` | - | 17 |
 | Group view, boardroom, owners | Group tab | `E:Businesses/CoOwnership`, `CapTable`, `BoardMeetings` | treasuries, venture_meetings | 10 |
-| Marketplace (goods, machines, buildings, plots, businesses) [plan: goods leave to Suppliers] | Phone > Marketplace; `A:Features/Phone/Marketplace*`, `A:Features/MarketTrade` | `E:PlayerMarket` | player_market_listings, _trades, _leases, _rules; RPCs player_market_browse, _create, _buy, _withdraw, _start_lease, _pay_rent, _evict | 13 |
+| Marketplace (machines, buildings, plots, businesses; goods now sell through Suppliers) | Phone > Marketplace; `A:Features/Phone/Marketplace*`, `A:Features/MarketTrade` | `E:PlayerMarket` | player_market_listings, _trades, _leases, _rules; RPCs player_market_browse, _create, _buy, _withdraw, _start_lease, _pay_rent, _evict | 13 |
 | Computer players | no screen (they look like players) | `E:ComputerPlayers`, `E:Simulation/ComputerPlayer*` | computer_players, computer_player_* (private) | - |
 | Auctions (gold, cash) | Marketplace > Auctions; `A:Features/Store/AuctionsApp.swift` | `E:Simulation/AuctionRules` | auctions, auction_bids | 7 |
 | AirStay | Phone > AirStay | `E:Businesses/PlaceMarket` | market_listings | 20 |
@@ -179,4 +179,4 @@ Levels come from `FeatureUnlocks.table` (`E:Businesses/Unlocks.swift`). Level 1 
 9. Save slots have two entry points (Settings and Store > Plans).
 10. `OWNER_REQUESTS.md` exists only on the local `engine/player-company`, not on origin; this branch carries a copy.
 11. `FeatureUnlocks.startingFeatures` opens Invest, Exchange and Ventures at level 1, matching F12.
-12. Suppliers: the Suppliers page, the supplier talk and the Sell goods button are in the app; the Marketplace Goods tab still sells goods until stage 3. Contracts renew on the same terms when their length runs; a contract never pays above the seller's current listing. Below level 6 a business still tops up on the open market by itself; from level 6 goods arrive only through a supplier contract or a one-off order. Level 6 now opens two features (Insurance and Suppliers).
+12. Suppliers: the Suppliers page, the supplier talk and the Sell goods button are in the app; the Marketplace Goods tab is gone (goods are sold from the stock list or through suppliers). Contracts renew on the same terms when their length runs; a contract buy is held inside the market price band. Below level 6 a business still tops up on the open market by itself; from level 6 goods arrive only through a supplier contract or a one-off order. Level 6 now opens two features (Insurance and Suppliers).
