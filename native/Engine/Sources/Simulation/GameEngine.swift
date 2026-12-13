@@ -138,6 +138,7 @@ public struct GameEngine: Sendable {
     @discardableResult
     public mutating func answer(messageID: Int, option: Int) -> Bool {
         let d = data, c = context, mk = marketing
+        let answeredCompany = state.inbox.first { $0.id == messageID }?.companyID
         let ok = EventEngine.answer(&state, messageID: messageID, option: option, data: d, context: c) { s, m, idx in
             if m.actionID == StrategicDecisions.action { StrategicDecisions.answer(&s, message: m, option: idx, data: d, context: c); return true }
             if ManagerModel.handlesAnswer(m.actionID) { ManagerModel.answerGroup(&s, message: m, option: idx, data: d, context: c, marketing: mk); return true }
@@ -174,6 +175,7 @@ public struct GameEngine: Sendable {
         }
         if ok {
             ReportCounters.add(&state, ReportCounters.Key.answered, 1)
+            if let id = answeredCompany { OwnerAttention.stamp(&state, companyID: id) }
         }
         return ok
     }
