@@ -503,3 +503,43 @@ Customization
 - App Store listing prepared by Claude: description, keywords, screenshots, privacy and age rating.
 - Ads: Apple's tracking permission prompt once; ads work either way.
 - Delete the old Startups app; pitch replaces it.
+- Unused art (13 Dec): keep and connect the box-opening videos (play on box opening), the box designs (Store items) and the spring items (a spring season). The world pictures and the startup picture are deleted.
+
+## Feature inventory decisions (13 Dec, night)
+- World (elections, voting, donating, president's desk) stays admin-only for now.
+- Gift codes: bring back the admin code maker; players redeem in Settings > Redeem code.
+- Fix the admin Bots tab for the 46 computer players; add a Support link in Settings; bring back machine financing and leasing; AirStay uses Marketplace buildings instead of its own building market.
+- Today's shelf is replaced by daily deals (12 Dec Store decision); old shelf wording goes.
+
+## Changed by the owner (13 Dec, ~00:50): online only
+- No solo or offline play. The game is online only and always signed in with Sign in with Apple. One wallet, held on the server.
+- Pitch self-backing is allowed; all backers' money is held (escrowed) until the pitch converts at 80 percent or is refunded.
+- Company value (13 Dec): a company younger than 6 months (26 weeks) is worth only what it owns (premises, machines, stock; companies hold no cash, the player has one account); from 6 months its profit track record also counts. This stops new shops inflating net worth, levels and rankings.
+- Company value multiple (13 Dec): from 26 weeks a company's profit record counts at 2.5 times its yearly profit (was 4). The server's net worth must use the same rule.
+- Failing (13 Dec): a player who only presses Next day and makes no decisions goes bankrupt within at most 8 game weeks. No instant loss: clear warnings first (account in the red, bills due, a last-chance notice). The old 27-week grace freeze is replaced by this. Careless play (overhiring, overpricing, no restocking, spending a big loan, ignoring tax) also fails fast.
+
+## Launch decisions (13 Dec, 02:15)
+- FEATURE FREEZE: after the list in OWNER_REQUESTS.md is built, only fixes until launch. New ideas go to UPDATE_ROADMAP.md.
+- Build before launch: an "update required" screen (server sets the minimum build), a maintenance screen switched on from the server, crash reports (Apple's built-in reports sent to our server, no third party).
+- First 15 minutes: film the current start and show the owner before changing anything.
+- No beta round: straight to the App Store when everything is green.
+
+## Bedtime decisions (13 Dec, 02:30). The feature freeze starts after this list.
+- Company money: find every place a business is treated as holding its own money and fix it; a business shows only what it earned and cost.
+- Save slots are removed (one game per player, online only). No refund for bought slots; the world resets anyway.
+- Sounds setting: leave as is.
+- Bank: tapping a transaction opens its detail (what, who, why).
+- Redo in the new look: Rankings and Friends, Goals and Season pass, Inbox and News, Founding and Day report (besides Luxury, AirStay, Marketplace, Insurance).
+- Marketplace goods: picture, name, price per sensible pack (for example a 50 kg sack), amount picked with plus and minus. No raw per-kg rows with sliders.
+- Inbox: short one-line cards answered right on the card; tap for the full message; similar ones grouped.
+- Founding: one total price; details behind a tap.
+- Bankruptcy: a short "what went wrong" screen, then start over with starting money; level, gold and cosmetics are kept.
+- Milestones: a full-screen moment with a trophy and gold at the first million, 10M, 100M and 1 billion.
+- Luxury opens by net worth, no application; owned items show on the profile for others.
+- Invest: always real data, no dead ends (no "share unknown", no "try again", no analyst needed for basics).
+- Go-live: security goes to the live server tonight as soon as its tests pass, together with the live world reset (backup first) and the build that contains it.
+- App Store: Claude prepares the listing; the owner tests the final build and says go. No submission without him.
+- At most 6 helpers at once, merged after each one.
+- A build is ready for the owner only after every screen is photographed and checked for cut-off text and a large-text and VoiceOver check passes.
+- Every morning: one short report plus a test checklist for the build.
+- English only at launch.

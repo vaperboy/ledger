@@ -89,17 +89,6 @@ final class NavigationStackTests: XCTestCase {
         XCTAssertEqual(store.path(for: .group), [.company(3)], "a company already under it is gone back to")
     }
 
-    func testOpeningVenturesSwitchesToTheProjectsTabAtItsRoot() {
-        let store = GameStore()
-        store.tab = .company
-        store.setPath([.company(1)], for: .projects)
-        store.openVentures()
-        XCTAssertEqual(store.tab, .projects)
-        XCTAssertTrue(store.path(for: .projects).isEmpty)
-        XCTAssertTrue(store.takeVenturesRequest())
-        XCTAssertFalse(store.takeVenturesRequest())
-    }
-
     func testChoosingTheOpenTabPopsItToItsRoot() {
         let store = GameStore()
         store.push(.company(1))

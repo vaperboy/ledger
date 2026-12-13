@@ -100,11 +100,6 @@ public enum PriceMoves {
         return nil
     }
 
-    public static func endCampaign(_ s: inout GameState, companyID: Int) {
-        guard let i = s.companyIndex(companyID) else { return }
-        s.companies[i].set(CompanyKey.campaign, .null)
-    }
-
     public static func managerStep(_ s: inout GameState, _ ci: Int, up: Bool, balance b: Balance) {
         let old = b.priceMultiplier(level: s.companies[ci].priceLevel)
         let bounds = b.priceBounds(tradeID: s.companies[ci].type)

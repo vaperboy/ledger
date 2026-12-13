@@ -13,6 +13,7 @@ struct MBPressEffect: ViewModifier {
 private struct MBStagger: ViewModifier {
     var index: Int
     @Environment(\.mbMotion) private var motion
+    @Environment(\.mbScrolling) private var scrolling
     @State private var shown = false
 
     func body(content: Content) -> some View {
@@ -20,6 +21,12 @@ private struct MBStagger: ViewModifier {
             .opacity(shown ? 1 : 0)
             .offset(y: shown || motion.reduceMotion ? 0 : 8)
             .onAppear {
+                if scrolling {
+                    var instant = Transaction()
+                    instant.disablesAnimations = true
+                    withTransaction(instant) { shown = true }
+                    return
+                }
                 let delay = motion.reduceMotion ? 0 : Double(min(index, 12)) * MBMotion.stagger
                 withAnimation(MBMotion.enter.delay(delay)) { shown = true }
             }

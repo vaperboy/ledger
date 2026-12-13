@@ -36,6 +36,19 @@ extension GameState {
         cashFlow["me", default: 0] += refund
     }
 
+    mutating func dissolveStartupCompanies() {
+        if rest["founded"]?.array.isEmpty == false { rest["founded"] = nil }
+        let gone = companies.filter { $0.type == "startup" }
+        guard !gone.isEmpty else { return }
+        let refund = gone.filter { $0.status.isLive }.reduce(0) { $0 + $1.injectedCapital }
+        for company in gone { endContracts(ofBusiness: company.id) }
+        let ids = Set(gone.map(\.id))
+        companies.removeAll { ids.contains($0.id) }
+        guard refund > 0 else { return }
+        cash += refund
+        cashFlow["me", default: 0] += refund
+    }
+
     mutating func dropFinanceManagers() {
         for x in headOfficeStaff() where x.role == "fin" {
             if var n = people[x.id] { n.employerID = 0; people[x.id] = n }

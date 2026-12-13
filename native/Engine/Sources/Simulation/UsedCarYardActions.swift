@@ -12,10 +12,6 @@ public extension GameEngine {
         return before == percent ? .unchanged : .applied
     }
 
-    func usedCarMarkup(companyID: Int) -> Double? {
-        state.company(companyID).flatMap { $0.type == UsedCarDealer.tradeID ? UsedCarDealer.markup($0) : nil }
-    }
-
     func usedCarStock(companyID: Int) -> [UsedCarStockItem] {
         state.company(companyID).map { UsedCarDealer.stockItems(state, $0, week: state.week) } ?? []
     }

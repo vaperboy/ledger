@@ -56,9 +56,9 @@ extension GameState {
             for good in catalog.essentialGoods { prices[good] = catalog.goodBase(good, countryCode: code) }
             let missing = MissingOfferFiller.goodsWithoutOffer(state: world.market, countryCode: code, essentialGoods: catalog.essentialGoods, today: today)
             guard !missing.isEmpty else { continue }
-            let quantity = missing.map { catalog.weeklyDemand($0, countryCode: code) }.max() ?? 1
+            let quantities = Dictionary(uniqueKeysWithValues: missing.map { ($0, max(1, catalog.weeklyDemand($0, countryCode: code) * PlayerMarketWeek.fillerQuantityWeeks)) })
             let filled = MissingOfferFiller.fill(state: world.market, countryCode: code, essentialGoods: catalog.essentialGoods, basePrices: prices, filler: MarketFiller.owner,
-                                                 quantity: max(1, quantity * PlayerMarketWeek.fillerQuantityWeeks), today: today)
+                                                 quantity: 1, quantities: quantities, today: today)
             world.market = filled.state
         }
     }

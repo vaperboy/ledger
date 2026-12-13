@@ -1,3 +1,4 @@
+#if DEBUG
 import SwiftUI
 
 @MainActor enum GalleryEmpireBoard {
@@ -134,3 +135,4 @@ private struct GalleryBoardVoteSample: View {
         summary.seats[n].vote = yes ? .yes : .no
     }
 }
+#endif

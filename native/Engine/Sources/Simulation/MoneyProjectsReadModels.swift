@@ -30,27 +30,6 @@ public struct LoanPayoff: Equatable, Sendable {
     public var yearlyRate: Double
 }
 
-public struct AcquisitionPlan: Equatable, Sendable {
-    public enum Kind: String, Equatable, Sendable { case own, branch, merge, shut, franchiseOldOwner, franchiseNewOwner }
-    public struct Choice: Identifiable, Equatable, Sendable {
-        public var id: String { kind.rawValue }
-        public var kind: Kind
-        public var cashNeeded: Double
-        public var extraCost: Double
-        public var loan: Double
-        public var loanMonthly: Double
-        public var loanRate: Double
-        public var affordable: Bool
-    }
-    public var price: Double
-    public var startupMoney: Double
-    public var reserve: Double
-    public var liquid: Double
-    public var cash: Double
-    public var hiddenBillRisk: Bool
-    public var choices: [Choice]
-}
-
 public extension GameEngine {
     static let loanTermChoices = [12, 24, 36, 60, 84, 120]
     static let depositTermChoices = [13, 26, 52]

@@ -23,6 +23,8 @@ struct PlayerCardData {
     var hallOfFame = false
     var exclusiveBadges: [String] = []
     var supporter = false
+    var shelf: [String] = []
+    var trophyCount = 0
 }
 
 extension PlayerCardData {
@@ -46,6 +48,8 @@ extension PlayerCardData {
                   privateNote: hidden ? "This player keeps their profile private." : nil,
                   hallOfFame: p.badges.contains(HallOfFameBadge.name),
                   exclusiveBadges: ProfileBadge.exclusive(in: p.badges),
-                  supporter: p.badges.contains(SupporterBadge.name))
+                  supporter: p.badges.contains(SupporterBadge.name),
+                  shelf: hidden ? [] : (shared?.shelf ?? []),
+                  trophyCount: hidden ? 0 : (shared?.trophies ?? 0))
     }
 }

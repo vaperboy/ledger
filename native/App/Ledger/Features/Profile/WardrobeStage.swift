@@ -49,7 +49,7 @@ struct WardrobeStage: View {
             .animation(MBMotion.enter, value: changeKey)
             .animation(MBMotion.enter, value: trying)
         }
-        .containerRelativeFrame(.vertical, alignment: .top) { (len: CGFloat, _: Axis) -> CGFloat in bigType ? 280 : min(420, max(300, len * 0.46)) }
+        .containerRelativeFrame(.vertical, alignment: .top) { (len: CGFloat, _: Axis) -> CGFloat in bigType ? 200 : min(250, max(190, len * 0.28)) }
         .padding(-MB.Space.l)
         .mbCard(radius: MB.Radius.card)
         .accessibilityElement(children: .ignore)

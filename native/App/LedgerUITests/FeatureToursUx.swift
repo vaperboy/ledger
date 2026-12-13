@@ -81,4 +81,85 @@ extension FeatureToursTests {
             return hits().filter { $0.id == "manager-row" }.count == 1 ? .pass() : .fail("more than one Manager row")
         }
     }
+
+    private func dragAcross(from: CGVector, to: CGVector) {
+        let w: CGRect = win()
+        let o: XCUICoordinate = app.coordinate(withNormalizedOffset: .zero)
+        let start: XCUICoordinate = o.withOffset(CGVector(dx: w.minX + w.width * from.dx, dy: w.minY + w.height * from.dy))
+        let stop: XCUICoordinate = o.withOffset(CGVector(dx: w.minX + w.width * to.dx, dy: w.minY + w.height * to.dy))
+        start.press(forDuration: 0.05, thenDragTo: stop, withVelocity: .default, thenHoldForDuration: 0)
+        pause(1)
+    }
+
+    private func answerCardsAreCompact(_ shot: String) -> R {
+        guard find(wait: 14, { $0.id.hasPrefix("chat-answer-") }) != nil else { return .fail("the talk showed no answers: \(signature().text)") }
+        attachSettledScreen(shot)
+        let cards: [Hit] = hits().filter { $0.id.hasPrefix("chat-answer-") }
+        let tall: [Hit] = cards.filter { $0.frame.height > 72 }
+        let small: [Hit] = cards.filter { $0.frame.height < 44 }
+        if !tall.isEmpty { return .fail("\(tall.count) answer card(s) taller than 72 points") }
+        if !small.isEmpty { return .fail("\(small.count) answer card(s) under the 44 point touch size") }
+        return .pass("\(cards.count) compact answers")
+    }
+
+    func testT41_UxPatch3() {
+        step("discussion: the hiring talk shows compact answer cards") {
+            guard openTeamHiring() else { return .skip("hiring screen not reachable") }
+            if !has("hire-talk-terms", wait: 2) {
+                guard tapID("segment-Agency", wait: 3) || tapLabel("Agency"), pickRole(), tapEnabled("hire-engage-agency") else { return .skip("could not engage the agency") }
+                if let go = find(wait: 3, { $0.id == "confirm-go" }) { _ = hold(go, 1.8) }
+                var n = 0
+                while n < 3 && popupUp(2) { closePopup(prefer: ["confirm-go"]); n += 1 }
+            }
+            guard tapID("hire-talk-terms", wait: 5) else { return .skip("no applicant after the agency") }
+            return answerCardsAreCompact("ux3-hiring-talk")
+        }
+        step("discussion: the loan talk stays in the Bank with compact answers") {
+            guard openPhoneApp("Bank"), tapID("bank-tab-Loans", wait: 4), tapID("bank-apply-loan", wait: 4) else { return .skip("no loan button") }
+            let r: R = answerCardsAreCompact("ux3-loan-talk")
+            if has("company-tab-team") { return .fail("the loan talk left the Bank for a business page") }
+            return r
+        }
+        step("bank: opens straight on the account") {
+            guard openPhoneApp("Bank") else { return .skip("no Bank tile") }
+            guard has("bank-tab-Account", wait: 4), has("bank-balance", wait: 3) else { return .fail("the Bank did not open on the account: \(signature().text)") }
+            if !ids(prefix: "bank-pick-").isEmpty { return .fail("a landing row is still there") }
+            attachSettledScreen("ux3-bank-account")
+            return .pass()
+        }
+        step("insurance: a business policy is handled inside the Insurance app") {
+            guard openPhoneApp("Insurance"), tapPrefix("atlas-policy-", wait: 5) else { return .skip("no policy card") }
+            attachSettledScreen("ux3-insurance-policy")
+            if has("atlas-no-insurer", wait: 1) {
+                guard tapText("Choose an insurer", wait: 3) else { return .fail("no Choose an insurer button") }
+                pause(1)
+                attachSettledScreen("ux3-insurance-insurer")
+            }
+            if has("company-tab-team") || has("company-tab-manage") { return .fail("the Insurance app left for a business page") }
+            closePopup()
+            guard bringIn({ $0.label == "Law firm" }, wait: 4, search: true) != nil else { return .fail("the Insurance app shows no Law firm section: \(signature().text)") }
+            attachSettledScreen("ux3-insurance-protection")
+            return has("atlas-home", wait: 2) || has("atlas-protection", wait: 2) || onScreenText("Cyber") ? .pass() : .fail("not on the Insurance app: \(signature().text)")
+        }
+        step("manage: the company screen has no Protection card") {
+            guard openCompany("Caf"), tapID("company-tab-manage") else { return .skip("no company / Manage section") }
+            return has("manage-protection", wait: 1) ? .fail("Protection is still on the company screen") : .pass()
+        }
+        step("inbox: opens on All with the filters as chips") {
+            guard openPhoneApp("Inbox") else { return .skip("Inbox not opened") }
+            guard let all = find(wait: 4, { $0.type == .button && ($0.id == "segment-All" || $0.label == "All" || $0.label.hasPrefix("All,")) }) else { return .fail("no All chip") }
+            attachSettledScreen("ux3-inbox-all")
+            return all.selected || all.value.contains("selected") || all.label.contains("selected") ? .pass() : .fail("All is not selected on opening: \(all.label) \(all.value)")
+        }
+        step("gestures: a downward drag does not close an app, the edge swipe goes back") {
+            guard openPhoneApp("Bank"), tapID("bank-tab-Loans", wait: 4), tapID("bank-apply-loan", wait: 4) else { return .skip("no page inside the Bank") }
+            dragAcross(from: CGVector(dx: 0.5, dy: 0.25), to: CGVector(dx: 0.5, dy: 0.85))
+            if gridUp() || !has("back-button", wait: 1) { return .fail("a downward drag left the page: \(signature().text)") }
+            dragAcross(from: CGVector(dx: 0.3, dy: 0.25), to: CGVector(dx: 0.8, dy: 0.8))
+            if gridUp() || !has("back-button", wait: 1) { return .fail("a diagonal drag left the page: \(signature().text)") }
+            attachSettledScreen("ux3-after-drag")
+            swipeBackFromEdge()
+            return has("bank-tab-Loans", wait: 3) && !gridUp() ? .pass() : .fail("the edge swipe did not go back one level: \(signature().text)")
+        }
+    }
 }

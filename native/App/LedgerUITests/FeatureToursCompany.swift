@@ -223,16 +223,6 @@ extension FeatureToursTests {
             guard tapID("confirm-cancel", wait: 2) else { return .fail("no Cancel on the close sheet") }
             return has("company-close-hold", wait: 1) ? .fail("the close sheet stayed up after Cancel") : .pass()
         }
-        step("manage: a locked card says what unlocks it") {
-            guard openManage() else { return .skip("no company / Manage section") }
-            guard let locked = find(wait: 3, { ["manage-protection"].contains($0.id) && $0.label.contains("Unlocks at level") }) else {
-                return .skip("no locked card in this game")
-            }
-            _ = touch(locked)
-            let told: Bool = find(wait: 3, { $0.label.contains("is locked") || $0.value.contains("is locked") }) != nil
-            toastCleanup()
-            return told ? .pass() : .fail("tapping a locked card said nothing")
-        }
         step("manage: cards do not overlap") {
             guard openManage() else { return .skip("no company / Manage section") }
             let cards: [Hit] = hits().filter { $0.id.hasPrefix("manage-") && $0.type == .button }

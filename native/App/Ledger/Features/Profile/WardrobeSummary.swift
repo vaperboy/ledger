@@ -11,6 +11,9 @@ enum WardrobeArt: Equatable, Sendable {
     case card(CardDef)
     case flair(SeasonReward)
     case swatch(Int)
+    case skin(MBSkinItem)
+    case emblem(EmblemSpec)
+    case logo(String)
 }
 
 struct WardrobeItem: Equatable, Identifiable, Sendable {
@@ -22,18 +25,11 @@ struct WardrobeItem: Equatable, Identifiable, Sendable {
     var source: WardrobeSource
     var rarity: MBRarity?
     var art: WardrobeArt
+    var price: Int? = nil
 }
 
 enum WardrobeTab: String, CaseIterable {
-    case outfit = "Outfit", hair = "Hair", face = "Face", backdrop = "Backdrop", flair = "Flair", cards = "Cards", backgrounds = "Backgrounds"
-
-    var skinKind: MBSkinKind? {
-        switch self {
-        case .cards: return .bankCard
-        case .backgrounds: return .screenBackground
-        default: return nil
-        }
-    }
+    case outfit = "Outfit", hair = "Hair", face = "Face", backdrop = "Backdrop", flair = "Flair"
 }
 
 @MainActor
@@ -50,6 +46,11 @@ private enum WardrobeHow {
         for g in GoldCosmetics.all { out[g.id] = entry(g) }
         for s in SeasonRewards.all { out[s.id] = Entry(how: passText(s), source: .pass) }
         return out
+    }
+
+    static func price(_ id: String) -> Int? {
+        guard let c = GoldCosmetics.cosmetic(id), c.source == .store else { return nil }
+        return StoreRotation.price(c)
     }
 
     static func passText(_ s: SeasonReward) -> String { "Season Pass tier \(s.tier)" + (s.premium ? ", premium track" : "") }
@@ -93,7 +94,6 @@ struct WardrobeSummary: ScreenSummary {
         case .face: return faces
         case .backdrop: return backdrops + cards
         case .flair: return flairs
-        case .cards, .backgrounds: return []
         }
     }
 
@@ -124,7 +124,7 @@ struct WardrobeSummary: ScreenSummary {
             let owned: Bool = own.owns(itemID)
             let source: WardrobeSource = WardrobeHow.table[itemID]?.source ?? .other
             return WardrobeItem(id: itemID, title: title, owned: owned, worn: isWorn && owned, how: owned ? "" : own.how(itemID), source: source,
-                                rarity: MBRarity(box), art: art)
+                                rarity: MBRarity(box), art: art, price: owned ? nil : WardrobeHow.price(itemID))
         }
 
         func sorted(_ list: [WardrobeItem]) -> [WardrobeItem] {
@@ -163,7 +163,8 @@ struct WardrobeSummary: ScreenSummary {
                 let isOwned: Bool = pass.owned.contains(r.id)
                 let entry: WardrobeHow.Entry? = WardrobeHow.table[r.id]
                 return WardrobeItem(id: r.id, title: r.title, owned: isOwned, worn: equipped == r.id, how: isOwned ? "" : entry?.how ?? "Not available yet",
-                                    source: entry?.source ?? .other, rarity: rarity(r), art: kind == .backdrop ? .backdrop(r) : .flair(r))
+                                    source: entry?.source ?? .other, rarity: rarity(r), art: kind == .backdrop ? .backdrop(r) : .flair(r),
+                                    price: isOwned ? nil : WardrobeHow.price(r.id))
             })
         }
 

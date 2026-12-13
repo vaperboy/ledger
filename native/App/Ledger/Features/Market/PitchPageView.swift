@@ -101,11 +101,6 @@ struct PitchPageView: View {
                         .buttonStyle(MBSecondaryButtonStyle(size: .small))
                         .accessibilityIdentifier("pitch-withdraw")
                 }
-                if p.phase == .converted, let company = p.companyID, p.youAreFounder {
-                    Button("Open the company") { store.openCompany(company) }
-                        .buttonStyle(MBPrimaryButtonStyle(size: .small))
-                        .accessibilityIdentifier("pitch-open-company")
-                }
             }
         }
     }

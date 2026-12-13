@@ -200,7 +200,7 @@ final class ScreenShotsTests: FeatureTourCase {
     func openTab(_ title: String) -> Bool {
         clearPopups(4)
         let id: String = "tab-" + title
-        guard let t = find(wait: 5, { (h: Hit) -> Bool in h.type == .button && h.id == id }) else { return title == "Startups" && openPhoneApp(title) }
+        guard let t = find(wait: 5, { (h: Hit) -> Bool in h.type == .button && h.id == id }) else { return false }
         touch(t)
         pause(0.6)
         return true
@@ -473,8 +473,6 @@ final class ScreenShotsTests: FeatureTourCase {
         companyTab("fresh-company-manage", "manage")
         companyTab("fresh-company-sales", "sales")
         companyTab("fresh-company-finances", "finances")
-        screen("fresh-tab-startups") { ok(openTab("Startups"), "no Startups tab") }
-        act { clearPopups() }
         screen("fresh-tab-group") { ok(goTab("Group"), "no Group tab") }
         screen("fresh-tab-store") { ok(goTab("Store"), "no Store tab") }
         screen("fresh-phone-grid") {
@@ -509,16 +507,6 @@ final class ScreenShotsTests: FeatureTourCase {
                 return "no Start a company button on Home or in the Group add menu"
             }
             return ok(has("back-button", wait: 4), "the new company page did not open")
-        }
-        var startups = false
-        screen("tab-startups") {
-            guard openTab("Startups") else { return "no Startups tab" }
-            startups = !popupUp(1.2)
-            return nil
-        }
-        act { clearPopups() }
-        for part in ["Browse", "Your shares"] {
-            screen("startups-" + part.lowercased().replacingOccurrences(of: " ", with: "-")) { when(startups, off: "Startups is locked in this game", "no \(part) part") { tapLabel(part, wait: 2) } }
         }
         screen("tab-group") { ok(goTab("Group"), "no Group tab") }
         for part in ["Overview", "People"] {
@@ -583,7 +571,7 @@ final class ScreenShotsTests: FeatureTourCase {
             look = seekID("company-customise") && buttonUp(prefix: "company-look-", wait: 4)
             return ok(look, "no company-customise button, or its page did not open")
         }
-        for part in ["name", "logo", "banner"] {
+        for part in ["name", "colour", "icon", "banner"] {
             screen("company-customise-" + part) {
                 when(look, off: "the company customise page did not open", "no company-look-\(part) segment") { tapInStrip("company-look-" + part, stripPrefix: "company-look-") }
             }

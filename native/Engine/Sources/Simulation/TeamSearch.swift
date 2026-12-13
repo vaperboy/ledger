@@ -17,12 +17,6 @@ public struct TeamSearchResult: Identifiable, Equatable, Sendable {
 }
 
 public extension GameEngine {
-    func teamPeopleSearch(query: String) -> [TeamSearchResult] {
-        let q = query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        guard !q.isEmpty else { return [] }
-        return teamPeople().filter { $0.name.lowercased().contains(q) || $0.role.lowercased().contains(q) || $0.employer.lowercased().contains(q) }
-    }
-
     func teamPeople() -> [TeamSearchResult] {
         var all: [TeamSearchResult] = []
         for co in state.companies where co.status.isLive {

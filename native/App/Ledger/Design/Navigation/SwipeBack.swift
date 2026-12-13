@@ -22,8 +22,13 @@ final class SwipeBackDelegate: NSObject, UIGestureRecognizerDelegate {
 extension UINavigationController {
     override open func viewDidLoad() {
         super.viewDidLoad()
+        useEdgeSwipeBackOnly()
+    }
+
+    func useEdgeSwipeBackOnly() {
         interactivePopGestureRecognizer?.delegate = SwipeBackDelegate.shared
         interactivePopGestureRecognizer?.isEnabled = true
+        if #available(iOS 26.0, *) { interactiveContentPopGestureRecognizer?.isEnabled = false }
     }
 }
 
@@ -51,8 +56,7 @@ private final class SwipeBackHookController: UIViewController {
 
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
-        navigationController?.interactivePopGestureRecognizer?.delegate = SwipeBackDelegate.shared
-        navigationController?.interactivePopGestureRecognizer?.isEnabled = true
+        navigationController?.useEdgeSwipeBackOnly()
         register()
     }
     override func viewWillDisappear(_ animated: Bool) {

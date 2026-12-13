@@ -416,7 +416,7 @@ struct BoxStage: View {
         .environment(\.rewardPlaceOpener, { (place: RewardPlace) in
             leave {
                 switch place {
-                case .cabinet: store.push(.cabinet)
+                case .shelf: store.openProfile()
                 case .wardrobe: store.push(.customise)
                 case .wallet, .bank, .pass: store.open(place)
                 }
@@ -583,7 +583,7 @@ struct BoxStage: View {
                     .accessibilityIdentifier("box-done")
             case .failed:
                 Button { model.retry() } label: { Text("Try again").frame(maxWidth: .infinity) }
-                    .buttonStyle(MBSecondaryButtonStyle(size: .large))
+                    .buttonStyle(MBSecondaryButtonStyle(size: .compact))
                     .accessibilityIdentifier("box-retry")
                 Button { leave { } } label: { Text("Close") }
                     .buttonStyle(MBQuietButtonStyle())
@@ -605,7 +605,7 @@ struct BoxStage: View {
                 .accessibilityIdentifier("box-again")
         case .needsGold:
             Button { showShort = true } label: { Text("Get gold").frame(maxWidth: .infinity) }
-                .buttonStyle(MBSecondaryButtonStyle(size: .large))
+                .buttonStyle(MBSecondaryButtonStyle(size: .compact))
                 .accessibilityIdentifier("box-get-gold")
         case .none:
             EmptyView()

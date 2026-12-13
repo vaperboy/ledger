@@ -301,21 +301,6 @@ final class FeatureToursTests: FeatureTourCase {
         }
     }
 
-    func testT06_Startups() {
-        step("startups tab: opens") { goTab("Startups") ? .pass(signature().text) : .fail("no Startups tab") }
-        for part in ["Yours", "Browse", "Your shares"] {
-            step("startups: \(part) part opens and is clean") {
-                guard goTab("Startups") else { return .fail("no Startups tab") }
-                guard tapLabel(part, wait: 3) else { return .fail("no '\(part)' tab") }
-                return health("startups \(part)", title: false)
-            }
-        }
-        step("startups: Yours shows the Open a startup button") {
-            guard goTab("Startups"), tapLabel("Yours", wait: 3) else { return .fail("no Yours tab") }
-            return has("startups-found", wait: 3) || has("empty-startups", wait: 1) || has("startups-lock", wait: 1) ? .pass() : .fail("no Open a startup button: \(signature().text)")
-        }
-    }
-
     func testT05_SwipeBack() {
         step("swipe back: company page returns to Home") {
             guard openCompany("Caf") else { return .skip("no company on Home") }
@@ -331,13 +316,13 @@ final class FeatureToursTests: FeatureTourCase {
         for name in ["Inbox", "Settings"] { phoneAppSwipe(name) }
         step("swipe back: pushed page inside an app (Bank account) returns one level") {
             guard openPhoneApp("Bank") else { return .skip("no Bank tile") }
-            guard tapPrefix("bank-pick-", wait: 4) else { return .skip("no bank-pick row") }
+            guard has("bank-tab-Statements", wait: 4), tapID("bank-tab-Loans"), tapID("bank-apply-loan", wait: 4) else { return .skip("no Giving page in the Bank") }
             let inner: TourSig = signature()
             swipeBackFromEdge()
             let after: TourSig = signature()
             if after.same(inner) { return .fail("the swipe did nothing on \(inner.text)") }
             if gridUp() { return .fail("the swipe left the whole app: \(inner.text) -> grid") }
-            return has("bank-pick-personal", wait: 2) ? .pass("\(inner.text) -> chooser") : .fail("not back on the chooser: \(after.text)")
+            return has("bank-tab-Loans", wait: 2) ? .pass("\(inner.text) -> account") : .fail("not back on the account: \(after.text)")
         }
         step("swipe back: hiring screen returns to the Team section") {
             guard openCompany("Caf"), tapID("company-tab-team"), tapID("team-hire-workers", wait: 4) else { return .skip("hiring screen not reachable") }
@@ -353,7 +338,7 @@ final class FeatureToursTests: FeatureTourCase {
         }
         step("the phone Home button goes to the app grid from a page inside an app") {
             guard openPhoneApp("Bank") else { return .skip("no Bank tile") }
-            guard tapPrefix("bank-pick-", wait: 4) else { return .skip("no bank-pick row") }
+            guard has("bank-tab-Account", wait: 4), tapID("bank-tab-Loans"), tapID("bank-apply-loan", wait: 4) else { return .skip("no page inside the Bank") }
             guard tapID("phone-home-button", wait: 3) else { return .fail("no Home button on a page inside the Bank") }
             return gridUp(3) ? .pass() : .fail("the Home button did not show the app grid (\(signature().text))")
         }

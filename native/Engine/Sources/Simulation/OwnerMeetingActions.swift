@@ -17,7 +17,6 @@ public extension GameEngine {
     }
     func companyDirective(companyID: Int) -> String? { state.company(companyID).flatMap { OwnerMeetings.directive($0) } }
     func ceoVote(companyID: Int) -> ManagerModel.BoardVote { ManagerModel.boardVote(state, kind: "ceo", companyID: companyID, advisory: true) }
-    func advisoryVote(kind: String, companyID: Int) -> ManagerModel.BoardVote { ManagerModel.boardVote(state, kind: kind, companyID: companyID, advisory: true) }
     @discardableResult
     mutating func proposeCEOChange(companyID: Int) -> ManagerModel.CEOChange {
         var r = ManagerModel.CEOChange.refused("There is nobody to replace.")

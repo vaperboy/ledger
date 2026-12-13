@@ -1,24 +1,6 @@
 {
  "note": "Product and service options per trade for the add-item popup. svc: a service (else goods); dev: developed first even in the trade's own kind (a different kind is always developed first); b: the company's short name is used as a brand prefix (the signature item).",
  "trades": {
-  "startup": [
-   {
-    "n": "Team licence",
-    "svc": true
-   },
-   {
-    "n": "Mobile companion app",
-    "svc": true
-   },
-   {
-    "n": "Training workshop",
-    "svc": true
-   },
-   {
-    "n": "Data export add-on",
-    "svc": true
-   }
-  ],
   "cons": [
    { "n": "Advisory hour", "svc": true },
    { "n": "Strategy workshop day", "svc": true },

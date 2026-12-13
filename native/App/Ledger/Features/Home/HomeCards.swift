@@ -162,7 +162,7 @@ struct HomeProfitCard: View {
                 .id(range)
         }
         .padding(MB.Space.l)
-        .mbGlassPanel()
+        .mbCard()
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("home-profit")
     }
@@ -170,7 +170,7 @@ struct HomeProfitCard: View {
     private var figure: some View {
         VStack(alignment: .leading, spacing: MB.Space.xxs) {
             Text("Profit \u{00B7} " + range.caption.lowercased()).mbText(.caption, color: MB.inkSoft).lineLimit(1)
-            MBMoney(amount: series.total, currency: summary.currency, role: .bigFigure, kind: .change)
+            MBMoney(amount: series.total, currency: summary.currency, role: .bigFigure, kind: .change, countsUp: true)
                 .minimumScaleFactor(0.5)
         }
         .accessibilityElement(children: .combine)
@@ -214,7 +214,7 @@ struct HomeCompanyRow: View, Equatable {
             store.push(.company(summary.id))
         } label: {
             HStack(spacing: MB.Space.m) {
-                MBCrestWell(art: summary.crest, size: .s44, label: summary.name)
+                MBBusinessCrest(art: summary.crest, mark: summary.mark, size: .s44, label: summary.name)
                     .mbBreathe(enabled: summary.isOpen)
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
                     Text(summary.name).mbText(.name, color: MB.ink).lineLimit(2)
