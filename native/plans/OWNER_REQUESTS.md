@@ -23,13 +23,13 @@ Builds on TestFlight:
 - Luxury, AirStay, Marketplace, Insurance in the new look (engine/patch-oldfour)
 - Skipped approvals: empty levels give gold or a cosmetic, no hold-to-sign in hiring, Hire opens the negotiation, plain words instead of feelings and engine numbers, release notes (engine/patch-approved)
 - Leftovers: gift codes (Admin maker, Settings redeem), Admin Computers tab, Support link, machine finance and lease on the server with buy-out and give-back, AirStay on Marketplace buildings, Game Mode (engine/patch-leftovers)
-- Balance: company value (assets only under 26 weeks, then 2.5x yearly profit), idle player bankrupt within 8 weeks with warnings, careless play fails fast (engine/stage10-balance)
+- Balance (engine/stage10-balance, head e319c854): company value rule is built and its own tests pass; NOT merged because two guard tests fail (boutique starter, growth cap). Second round waits for a helper slot: bankruptcy possible from week 1, warnings, idle-player numbers for the owner to pick from, restart screen, no business holds money
 - Security: money on the server, market and rent checks, exploit findings (engine/secure-money); Sign in with Apple at first launch, App Attest, action limits, online only with no offline fallback (engine/secure-accounts). Merge and deploy together with the build that contains them.
 - Launch essentials: update-required screen, maintenance screen, crash reports, no-connection screen (engine/secure-accounts)
 - Shared companies on the server, daily payout by share, board votes and meetings in Group, pitch escrow wired (engine/shared-companies)
 
 ## Queue (start as helper slots free up, at most 6 at once)
-0. SUPPLIERS COME BACK (first free slot): per-business suppliers who are players, negotiated terms and contracts, group buying discount, own farm or factory supplies own companies; raw goods leave the Marketplace. Old code: git history before commit 150ee50 and the stage 4b removal
+0. SUPPLIERS COME BACK (STARTED 02:55 on engine/suppliers, helper a9f5edb409e87e6c5; server migrations 0160-0169 reserved): per-business suppliers who are players, negotiated terms and contracts, group buying discount, own farm or factory supplies own companies; raw goods leave the Marketplace. Old code: git history before commit 150ee50 and the stage 4b removal
 0a. Big customer deals for private customers only (business customers are always players); build with the suppliers work or right after
 0b. Stopped by the restart, resume when a slot frees: leftovers a78df9bb62898133e, shared companies a84e8425708551688, skipped approvals ad37c5b637989d968, first-15-minutes film ab009e8104d3c60b9
 1. Company money reads: no business holds money (after balance finishes)
@@ -46,6 +46,15 @@ Builds on TestFlight:
 12. Security go-live with world reset and matching build (tonight when tests pass)
 13. App Store listing: text, age rating answers, privacy answers, review notes and screenshot list are written in APP_STORE_LISTING.md (13 Dec). Still to do: screenshots from the final build, update the three pages in docs/ after the accounts work is final. No submission.
 14. Morning report and test checklist
+
+## Integration notes (for whoever merges)
+- Server migrations deploy in number order and cannot be inserted below the newest deployed one. Nothing after 0118 is deployed yet as far as the workflow history shows (check the live history before the go-live). Deploy everything in one go.
+- Numbers in use on branches: 0119 and 0150 accounts, 0126 main, 0127-0128 Store, 0130-0138 and 0142 secure money, 0140-0141 leftovers, 0145-0146 shared companies, 0160-0169 suppliers. Clash: patch-approved also has a 0140 (level gold).
+- Store catalogue: 0128 (Store) and 0140_level_gold (approved) are both full generated catalogues. After both merge, generate ONE new catalogue (`python3 supabase/tools/store_catalog.py`) with the highest number, delete the two undeployed ones, run ServerCatalogTests.
+- redeem_code is defined twice: 0138 (per-device limit) and 0140 (gift codes only). The later one wins and drops the device limit. After both merge, add one migration with gift codes only AND the device limit, with an SQL test for both.
+- pitch_back and pitch_convert are defined in 0137 (secure money) and again in 0146 (shared companies, written before 0137 existed). Shared companies must merge secure-money first and keep what 0137 changed.
+- patch-oldfour already contains patch-leftovers (9128d57f) and an older patch-regress.
+- Release configuration compiles: TestFlight builds 39 and 40 are Release archives.
 
 ## Not started
 - Code that contradicts the plan (GAME_MAP.md section 8): businesses still carry money in some reads (AccountingLedger, CompanyFigures, companyPays, ownerNetFlow); save slots have two entry points (Settings and Store > Plans); Insurance unlock text says "cover your companies"
