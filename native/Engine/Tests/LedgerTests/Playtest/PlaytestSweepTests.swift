@@ -48,14 +48,14 @@ final class PlaytestSweepTests: XCTestCase {
 
     func testSweepScenarios() throws {
         try XCTSkipUnless(PT.enabled, "set LEDGER_PLAYTEST=1")
-        let scenarios = PT.list("LEDGER_PT_SCENARIOS", ["multi", "chain", "startup", "football"]).compactMap { Scenario(rawValue: $0) }
+        let scenarios = PT.list("LEDGER_PT_SCENARIOS", ["multi", "chain", "football"]).compactMap { Scenario(rawValue: $0) }
         let trades = PT.list("LEDGER_PT_TRADES", ["cafe", "bakery", "hardware", "cleaning", "tutor", "barber"])
         let countries = PT.list("LEDGER_PT_COUNTRIES", ["UK", "US", "NO", "DE", "JP"])
         let policies = PT.list("LEDGER_PT_POLICIES", ["competent", "reckless"]).compactMap { Policy(rawValue: $0) }
         let seeds = PT.ints("LEDGER_PT_SEEDS", [1, 2])
         var js: [Job] = []
         for sc in scenarios {
-            let ts = (sc == .football || sc == .startup) ? [trades[0]] : trades
+            let ts = sc == .football ? [trades[0]] : trades
             js += jobs([sc], trades: ts, countries: countries, policies: policies, seeds: seeds)
         }
         runJobs(js)

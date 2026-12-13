@@ -59,6 +59,25 @@ final class LegacySaveTests: XCTestCase {
         XCTAssertEqual(again.cash, loaded.cash, accuracy: 0.01)
     }
 
+    func testAnOldSaveLosesTheRetiredStartupCompaniesAndGetsTheirMoneyBack() throws {
+        var e = try ScenarioTests.engine("UK")
+        let own = e.state.cash
+        e.update { s, _, _ in
+            var co = Company(raw: [:])
+            co.id = 9001
+            co.type = "startup"
+            co.name = "Oldco"
+            co.status = .open
+            co.injectedCapital = 40_000
+            s.companies.append(co)
+            s.rest["founded"] = .array([.object(["id": 9001])])
+        }
+        let loaded = try JSONDecoder().decode(GameState.self, from: JSONEncoder().encode(e.state))
+        XCTAssertNil(loaded.company(9001))
+        XCTAssertNil(loaded.rest["founded"])
+        XCTAssertEqual(loaded.cash, own + 40_000, accuracy: 0.01)
+    }
+
     func testAnOldHoldingCompanyDisappearsAndItsStakesComeBackToYou() throws {
         var e = try ScenarioTests.engine("UK")
         let id = ScenarioTests.start(&e, "cafe")

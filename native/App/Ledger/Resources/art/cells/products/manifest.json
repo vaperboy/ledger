@@ -2461,15 +2461,6 @@
   "starters": {
    "file": "products/starters.jpg"
   },
-  "startup.extended_service": {
-   "file": "products/pro_plan.jpg"
-  },
-  "startup.premium_service": {
-   "file": "products/team_plan_10_seats.jpg"
-  },
-  "startup.standard_service": {
-   "file": "products/starter_plan.jpg"
-  },
   "storage_service": {
    "file": "products/storage_service.jpg"
   },

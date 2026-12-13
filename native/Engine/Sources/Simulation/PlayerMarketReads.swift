@@ -77,14 +77,6 @@ public extension GameEngine {
         return MarketReferenceBand(referencePrice: base, lowestPrice: base * PriceBand.lowerFactor, highestPrice: base * PriceBand.upperFactor, fromTrades: false)
     }
 
-    func marketTradeHistory(good: GoodID, countryCode: String) -> [TradeRecord] {
-        state.marketWorld.market.trades.filter { $0.countryCode == countryCode && $0.subject == .good(good) }
-    }
-
-    func marketNotices() -> [MarketNotice] {
-        state.marketWorld.notices.filter { $0.recipient == state.playerOwner }
-    }
-
     var computerPlayerCount: Int { Set(state.holdings.records.compactMap { record -> String? in
         if case .player(let id) = record.owner, id.hasPrefix("cp-") { return id }
         return nil

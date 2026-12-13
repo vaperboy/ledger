@@ -21,11 +21,8 @@ final class VenturesTests: XCTestCase {
         return (e, id)
     }
 
-    func testStartupsFundingPrivateEquityAndShares() throws {
+    func testFundingPrivateEquityAndShares() throws {
         var (e, id) = try engine()
-        guard case .ok(let sid) = e.foundStartup(name: "Testly", sector: "saas", product: "crm", model: "sub", who: "c2", seedMultiple: 1) else { return XCTFail("founding") }
-        XCTAssertEqual(e.foundedStartups.count, 1)
-        e.changeBuilders(startupID: sid, by: 1)
         let offers = e.privateEquityOffers()
         XCTAssertEqual(offers.count, 4)
         XCTAssertEqual(e.commitToFund(offerID: offers[2].id, amount: offers[2].minimum), .ok)
@@ -33,9 +30,6 @@ final class VenturesTests: XCTestCase {
         e.setDividendPolicy(companyID: id, policy: "low")
         for _ in 0..<(60 * 7) { e.nextDay() }
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty, "\(Ledger.gaps(e.state))")
-        _ = e.shutDownStartup(startupID: sid)
-        XCTAssertFalse(e.foundedStartups[0].live)
-        XCTAssertNotNil(Trophies.entries(e.state).first { $0.id == "su1" }?.reachedWeek)
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
         XCTAssertNil(e.state.rest["deals_su"], "founders no longer bring pitches")
     }

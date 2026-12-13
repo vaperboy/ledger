@@ -5,7 +5,6 @@ import Finance
 @testable import Simulation
 
 final class HiringPaybackTests: XCTestCase {
-    static let pinnedNextID = 1_200_000
     private let weeks = 26
     private let turnedAway = 1.6
     private let paybackWeeks = 4...16
@@ -16,7 +15,6 @@ final class HiringPaybackTests: XCTestCase {
         var weekly: [Double] = []
         var hiredWeek: Int? = nil
         var e = try GameEngine.newTestGame(countryCode: country, playerName: "Sim", seed: seed, story: .fresh, tradeID: trade, companyName: "Sim", tutorial: false)
-        e.update { s, _, _ in s.nextID = HiringPaybackTests.pinnedNextID }
         let startStaff = e.state.staff(ofBusiness: e.state.companies.first?.id ?? 0).count
         var tending = ShopTending(levers: hires ? "h" : "")
         tending.staffCap = startStaff + 1
@@ -53,10 +51,10 @@ final class HiringPaybackTests: XCTestCase {
             var paybacks: [Int] = []
             var lines: [String] = []
             for country in ["UK", "US", "NO"] {
-                for seed in 1...2 {
+                for seed in 1...3 {
                     let alone = try run(trade: trade, country: country, seed: seed, hires: false)
                     let hired = try run(trade: trade, country: country, seed: seed, hires: true)
-                    XCTAssertGreaterThan(hired.staff, alone.staff, "\(trade) \(country) seed \(seed): the full shop never hired")
+                    XCTAssertNotNil(hired.hiredWeek, "\(trade) \(country) seed \(seed): the full shop never hired")
                     let pay = hired.hiredWeek.flatMap { payback(hired.weekly, alone.weekly, from: $0) }
                     if let pay { paybacks.append(pay) }
                     gains.append(hired.money - alone.money)

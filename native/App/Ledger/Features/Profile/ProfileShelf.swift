@@ -51,7 +51,11 @@ struct ProfileShelfSection: View {
             HStack(alignment: .firstTextBaseline) {
                 Text("Trophy shelf").mbText(.cardTitle, color: MB.ink)
                 Spacer(minLength: MB.Space.s)
-                Text("\(cabinet.items.count) pieces").mbText(.caption, color: MB.inkSoft).monospacedDigit()
+                HStack(spacing: MB.Space.xxs) {
+                    MBCountText(value: Double(cabinet.items.count))
+                    Text("pieces")
+                }
+                .mbText(.caption, color: MB.inkSoft)
             }
             if pieces.isEmpty {
                 Text("Pieces from boxes, the Season Pass and auctions stand here for other players to see.").mbText(.caption, color: MB.inkSoft)
@@ -78,7 +82,11 @@ struct ProfileShelfSection: View {
             MBRowStack {
                 Button { MBHaptics.play(.tick); store.push(.trophies) } label: {
                     MBRow(title: "Trophies", chevron: true, leading: { MBIconView(.trophy, size: 24, color: MB.brass) }, trailing: {
-                        Text("\(trophyCount) of \(trophyTotal)").mbText(.rowFigure, color: MB.ink).monospacedDigit()
+                        HStack(spacing: MB.Space.xxs) {
+                            MBCountText(value: Double(trophyCount))
+                            Text("of \(trophyTotal)")
+                        }
+                        .mbText(.rowFigure, color: MB.ink)
                     })
                 }
                 .buttonStyle(MBRowButtonStyle())
@@ -86,7 +94,11 @@ struct ProfileShelfSection: View {
                 if let summary, !summary.collections.isEmpty {
                     Button { MBHaptics.play(.tick); showCollections = true } label: {
                         MBRow(title: "Collections", chevron: true, leading: { MBIconView(.diamond, size: 24, color: MB.brass) }, trailing: {
-                            Text("\(collectionsDone) of \(summary.collections.count)").mbText(.rowFigure, color: MB.ink).monospacedDigit()
+                            HStack(spacing: MB.Space.xxs) {
+                                MBCountText(value: Double(collectionsDone))
+                                Text("of \(summary.collections.count)")
+                            }
+                            .mbText(.rowFigure, color: MB.ink)
                         })
                     }
                     .buttonStyle(MBRowButtonStyle())

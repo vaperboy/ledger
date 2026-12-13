@@ -64,21 +64,6 @@ public enum Gates {
 
     public static func companiesOwned(_ s: GameState) -> Int { s.companies.filter { $0.status.isLive }.count }
 
-    public static func profitableYears(_ s: GameState) -> Int {
-        let cs = s.companies
-        let years = (cs.map { $0.activityHistory.count }.max() ?? 0) / 12
-        var n = 0
-        for b in 0..<years {
-            let total = cs.reduce(0.0) { acc, c in
-                let h = c.activityHistory
-                let hi = h.count - 12 * b, lo = hi - 12
-                return lo < 0 ? acc : acc + h[lo..<hi].reduce(0.0) { $0 + $1.profit }
-            }
-            if total > 0 { n += 1 }
-        }
-        return n
-    }
-
     public static func reviewOpen(_ s: GameState) -> Bool { s.week >= 52 }
 
     public static func isOpen(_ g: Gate, _ s: GameState, data: GameData) -> Bool {

@@ -66,8 +66,6 @@ final class AccessFixesTests: XCTestCase {
                 XCTAssertEqual(state, .locked("Unlocks at level \(LevelGates.level(f))"), app.rawValue)
             }
         }
-        XCTAssertEqual(PhoneApp.startups.launcherFeature, .ventures)
-        XCTAssertEqual(PhoneApp.startups.launcherState(e), .open)
     }
 
     func testThePassScreenSaysWhatOpensPremiumAndThatProDoesNot() {

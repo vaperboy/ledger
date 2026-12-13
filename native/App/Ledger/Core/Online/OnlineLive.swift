@@ -461,7 +461,6 @@ final class OnlineLive {
         case "auctions": return .auctions
         case "market": return .market
         case "exchange": return .exchange
-        case "startups": return .startups
         case "news": return .news
         default: return .world
         }

@@ -64,14 +64,6 @@ final class RulesAndPrizesTests: XCTestCase {
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
     }
 
-    func testStartupGateNeedsAgeAndLevel() {
-        XCTAssertFalse(CrowdStartupRules.foundGate(accountWeeks: 0, level: 5).allowed)
-        XCTAssertFalse(CrowdStartupRules.foundGate(accountWeeks: 50, level: 1).allowed)
-        let ok = CrowdStartupRules.foundGate(accountWeeks: 50, level: CrowdStartupRules.minFounderLevel)
-        XCTAssertTrue(ok.allowed)
-        XCTAssertTrue(ok.reasons.isEmpty)
-        XCTAssertTrue(ok.lines.contains { $0.hasPrefix("If you open it") })
-    }
 
     func testLinkedAccountCannotBidOnItsOwnSale() throws {
         var a = Auction(id: "A1", item: ArtifactItem(defID: "abacus", serial: 1), seller: "s", startPrice: 100, reserve: nil,

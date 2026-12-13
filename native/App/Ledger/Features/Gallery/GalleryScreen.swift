@@ -1,3 +1,4 @@
+#if DEBUG
 import SwiftUI
 
 struct GalleryScreen: View {
@@ -106,3 +107,4 @@ struct GalleryScreen: View {
         .accessibilityIdentifier(entry.id)
     }
 }
+#endif

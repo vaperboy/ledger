@@ -8,7 +8,7 @@ final class NavigationRoutingTests: XCTestCase {
         [
             .company(1), .newCompany, .market, .companyAt(1, .staff), .companyPart(1, .results, "Ownership"), .ops(1, "Supply"),
             .wardrobeBusiness(1), .dealerAddons(1), .companySettings(1), .hire(1), .app(.bank), .appTab(.news), .app(.profile),
-            .entity("co1", .overview), .franchising(1), .startup("s1"),
+            .entity("co1", .overview), .franchising(1),
             .galleryEmpire("e"), .customise, .gallery, .saves, .galleryStates,
             .abroad(1), .loanTalk(nil), .dealChat("d1", "Ada"), .box(.cabinet), .trophies, .storeShelf, .franchises, .companiesForSale, .plot(1), .buildProject(1), .building(1)
         ]
@@ -48,7 +48,6 @@ final class NavigationRoutingTests: XCTestCase {
         XCTAssertEqual(NavRoute.galleryStates.trail, ["Phone", "Settings", "Gallery"])
         XCTAssertEqual(NavRoute.company(1).trail, ["Home"])
         XCTAssertEqual(NavRoute.box(.cabinet).trail, ["Store"])
-        XCTAssertEqual(NavRoute.startup("s").trail, ["Startups"])
         XCTAssertEqual(NavRoute.entity("e", .overview).trail, ["Group"])
     }
 
@@ -180,9 +179,9 @@ final class NavigationRoutingTests: XCTestCase {
         store.openBank()
         XCTAssertEqual(store.tab, .group)
         XCTAssertNotNil(store.takeBankRequest())
-        store.tab = .projects
+        store.tab = .build
         store.openMarket(companyID: 3)
-        XCTAssertEqual(store.path(for: .projects), [.app(.market)])
+        XCTAssertEqual(store.path(for: .build), [.app(.market)])
         XCTAssertEqual(store.takeMarketRequest(), 3)
     }
 

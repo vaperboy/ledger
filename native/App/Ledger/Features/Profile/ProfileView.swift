@@ -155,7 +155,7 @@ struct ProfileView: View {
                 MBRow(title: "Friends", subtitle: friends?.isEmpty == true ? "Add your first friend" : nil, chevron: true,
                       leading: { MBIconView(.personPlus, size: 24, color: MB.brass) },
                       trailing: {
-                          if let list = friends, !list.isEmpty { Text("\(list.count)").mbText(.rowFigure, color: MB.ink).monospacedDigit() }
+                          if let list = friends, !list.isEmpty { MBCountText(value: Double(list.count)).mbText(.rowFigure, color: MB.ink) }
                       })
             }
             .buttonStyle(MBRowButtonStyle())

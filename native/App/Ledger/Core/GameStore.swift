@@ -11,18 +11,17 @@ import Simulation
 import UIKit
 
 enum AppTab: String, Hashable, CaseIterable, Identifiable {
-    case custom, group, company, build, projects, phone
+    case custom, group, company, build, phone
     var id: String { rawValue }
-    var title: String { switch self { case .company: return "Home"; case .build: return "Build"; case .custom: return "Store"; case .group: return "Group"; case .projects: return "Startups"; case .phone: return "Phone" } }
+    var title: String { switch self { case .company: return "Home"; case .build: return "Build"; case .custom: return "Store"; case .group: return "Group"; case .phone: return "Phone" } }
     var mbIcon: MBIcon {
-        switch self { case .custom: return .store; case .group: return .group; case .company: return .home; case .build: return .building; case .projects: return .rocket; case .phone: return .phone }
+        switch self { case .custom: return .store; case .group: return .group; case .company: return .home; case .build: return .building; case .phone: return .phone }
     }
     var feature: LevelFeature? {
         switch self {
         case .company, .build: return nil
         case .custom: return .store
         case .group: return .group
-        case .projects: return .ventures
         case .phone: return .phone
         }
     }
@@ -86,7 +85,6 @@ final class GameStore {
     }
     var netWorthNow: NetWorth? { memo("nw") { $0.netWorth } }
     var dayHistoryNow: DayHistory? { memo("hist") { $0.dayHistory } }
-    func netWorthSeriesNow(days: Int) -> [Double] { memo("nws\(days)") { $0.netWorthSeries(days: days) } ?? [] }
     var suggestionsNow: [Suggestion] { memo("sugg8") { $0.suggestions(limit: 8) } ?? [] }
     var teamOverviewNow: TeamOverview? { memo("team") { $0.teamOverview() } }
     @ObservationIgnored var outcomeCapture: OutcomeCapture?
@@ -520,11 +518,6 @@ final class GameStore {
         }
     }
 
-    func backupText() -> String? {
-        guard let engine, let d = try? JSONEncoder().encode(engine.state) else { return nil }
-        return String(data: d, encoding: .utf8)
-    }
-
     func quitToMenu() async {
         abandonDayTurn()
         save()
@@ -597,7 +590,6 @@ final class GameStore {
         Task { @MainActor in
             await JointVentureCoordinator.shared.sync(self)
             AssociationStore.shared.syncMembers(self)
-            if weekClosed { StartupMarketStore.shared.sync(self) }
         }
         syncMissions()
     }
@@ -759,11 +751,6 @@ final class GameStore {
         postSource(.locked(title: t.title + " is locked", text: lockedText(t.feature, reason)))
     }
 
-    func announceAnswer(label: String, effects: [String], ok: Bool, messageTitle: String = "", companyID: Int = 0) {
-        guard ok else { tell("Not applied", "That answer could not be applied: the message is no longer open.", tone: "warn"); return }
-        outcome(chosen: label, result: effects.joined(separator: "\n"))
-    }
-
     func outcome(chosen: String, result: String, link: DecisionLink? = nil) {
         let c: String = chosen
         let r: String = result
@@ -915,7 +902,6 @@ final class GameStore {
             tellLocked(app, reason: app.feature.map { (f: LevelFeature) -> String in LevelGates.lockLine(f) } ?? "Not open yet")
             return
         }
-        if app == .startups { selectTab(.projects); return }
         appRequest = request
         push(tab.map { (t: PhoneTab) -> NavRoute in NavRoute.appTab(t) } ?? NavRoute.app(app), hereWhenLocked: forCompany)
     }
@@ -939,10 +925,7 @@ final class GameStore {
     }
 
     func openVentures() {
-        if let reason = tabLockReason(.projects) { MBHaptics.play(.refuse); tellTabLocked(.projects, reason: reason); return }
-        if tab != .projects { selectTab(.projects, resetRoot: false) }
-        clearStack(.projects)
-        appRequest = .ventures
+        openMarket(tab: .exchange)
     }
 
     func openBank(tab: BankTab = .account, applyLoan: Double? = nil) {
@@ -961,11 +944,6 @@ final class GameStore {
 
     func openMessage(_ id: Int) { openApp(.inbox, request: .message(id)) }
 
-    func takeVenturesRequest() -> Bool {
-        guard case .ventures? = appRequest else { return false }
-        appRequest = nil
-        return true
-    }
     func takeAuctionListing() -> String? {
         guard case .auctionListing(let id)? = appRequest else { return nil }
         appRequest = nil

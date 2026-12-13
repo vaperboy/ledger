@@ -77,7 +77,7 @@ struct StatsPanel: View {
                     HStack {
                         Text("Last week").mbText(.caption, color: MB.inkSoft)
                         Spacer(minLength: MB.Space.s)
-                        MBMoney(amount: last.profit, currency: cur, role: .rowFigure, kind: .change)
+                        MBMoney(amount: last.profit, currency: cur, role: .rowFigure, kind: .change, countsUp: true)
                     }
                 }
             }
@@ -91,7 +91,7 @@ struct StatsPanel: View {
         if !s.totals.isEmpty, let cur = store.engine?.homeCurrency {
             MBRowStack {
                 ForEach(s.totals) { (t: StatsSummary.Total) in
-                    MBRow(title: t.label, trailing: { MBMoney(amount: t.amount, currency: cur) })
+                    MBRow(title: t.label, trailing: { MBMoney(amount: t.amount, currency: cur, countsUp: true) })
                 }
             }
             .frame(maxWidth: .infinity)

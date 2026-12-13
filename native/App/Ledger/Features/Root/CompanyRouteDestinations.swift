@@ -43,12 +43,15 @@ struct CompanyRouteDestination: View {
             case .appTab(let tab): PhoneAppScreen(app: tab.app, tab: tab)
             case .entity(let id, let section): GroupEntityScreen(entityID: id, section: section)
             case .franchising(let id): FranchisingScreen(companyID: id)
-            case .startup(let id): StartupPageView(startupID: id)
+            #if DEBUG
             case .galleryEmpire(let id): GalleryEmpireStage(sampleID: id)
-            case .customise: WardrobeView()
             case .gallery: GalleryScreen()
-            case .saves: SaveSlotsView().mbScreen(title: "Saved careers", subtitle: "Each one is its own career", showsBack: true)
             case .galleryStates: StatesGallery()
+            #else
+            case .galleryEmpire, .gallery, .galleryStates: EmptyView()
+            #endif
+            case .customise: WardrobeView()
+            case .saves: SaveSlotsView().mbScreen(title: "Saved careers", subtitle: "Each one is its own career", showsBack: true)
             case .abroad(let id): AbroadOptionsView(companyID: id)
             case .hireTalk(let r): HireTalkHost(companyID: r.companyID ?? 0, personID: r.personID, onHired: nil, request: r)
             case .tenderTalk(let bid): TenderChatHost(bid: bid)

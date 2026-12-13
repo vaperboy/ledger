@@ -185,35 +185,4 @@ public extension GameEngine {
         return out
     }
 
-    struct ProfitBonusPreview: Equatable, Sendable {
-        public var current: Double
-        public var averageMonthlyProfit: Double
-        public var monthlyCost: Double
-        public var lastPaid: Double
-    }
-
-    func managerProfitBonusPreview(companyID: Int, share: Double) -> ProfitBonusPreview? {
-        guard let co = state.company(companyID), co.managerID != nil else { return nil }
-        let h = co.activityHistory.suffix(3)
-        let avg = max(0, h.reduce(0) { $0 + $1.profit } / Double(max(1, h.count)))
-        let factor = World(state: state, data: data).country(co).payrollFactor(monthlyWage: state.managerWage(ofBusiness: co.id))
-        let x = min(0.3, max(0, share))
-        return ProfitBonusPreview(current: state.managerProfitShare(ofBusiness: co.id), averageMonthlyProfit: avg, monthlyCost: avg * x * factor, lastPaid: co.num("mgrBonusLast"))
-    }
-
-    struct ManagerDuty: Equatable, Sendable, Identifiable {
-        public var id: String
-        public var title: String
-        public var managerText: String
-        public var ownerText: String
-        public var manager: Bool
-    }
-
-    func managerDuties(companyID: Int) -> [ManagerDuty] {
-        guard let co = state.company(companyID), co.managerID != nil else { return [] }
-        return [ManagerDuty(id: "prem", title: "Asking for more space",
-                            managerText: "When space is what limits sales, the manager asks to take about 25% more (or the boss above them decides).",
-                            ownerText: "The manager never raises the premises; you watch for space yourself.",
-                            manager: ManagerModel.dutyKept(co, "prem"))]
-    }
 }
