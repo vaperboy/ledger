@@ -543,3 +543,11 @@ Customization
 - A build is ready for the owner only after every screen is photographed and checked for cut-off text and a large-text and VoiceOver check passes.
 - Every morning: one short report plus a test checklist for the build.
 - English only at launch.
+
+## Suppliers come back (13 Dec, 02:40)
+- The supplier system removed in stage 4b returns, connected to players instead of made-up sellers.
+- Each business has Suppliers: real and computer players who sell what it needs. The player picks a supplier per product, negotiates terms and a contract (price, delivery, standing order) and restocks from them.
+- Group buying: chains get a discount. A player's own farm or factory can supply his own companies.
+- Relationship scores (better terms the longer you buy) do not come back.
+- Raw goods leave the Marketplace. The Marketplace keeps premises, machines, vehicles, plots and businesses. Farms and factories sell their goods through supplier contracts and from their own page.
+- Goods show as a picture, a name and a price per sensible pack.
