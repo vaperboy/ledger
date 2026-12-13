@@ -248,7 +248,7 @@ extension FeatureToursTests {
             guard find(wait: 30, { $0.id == "popup-card" }) != nil else { return .fail("no pop-up after launch: \(signature().text)") }
             guard has("decision-panel", wait: 3) else { return .fail("the pop-up is not the decision card: \(signature().text)") }
             guard find(wait: 2, { $0.id.hasPrefix("home-decision-option-") && $0.type == .button }) != nil else { return .fail("the pop-up card shows no answers") }
-            pause(0.6)
+            pause(2.0)
             snap("decision-one-popup")
             return .pass()
         }
