@@ -62,7 +62,6 @@ struct CompanyRouteDestination: View {
             case .loanTalk(let prefill): BankLoanApplyFlow(prefill: prefill)
             case .box(let kind): BoxView(kind: kind)
             case .trophies: TrophyShowcase()
-            case .storeShelf: StoreShelfView()
             case .franchises: FranchisesView()
             case .companiesForSale: CompaniesForSaleView()
             case .plot(let id): PlotScreen(plotID: id)

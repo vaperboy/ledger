@@ -15,7 +15,7 @@ extension NavRoute {
         case .market, .gallery, .galleryStates, .galleryEmpire, .customise, .trophies,
              .loanTalk, .bankTransaction, .app, .appTab:
             return .phone
-        case .box, .storeShelf:
+        case .box:
             return .custom
         }
     }

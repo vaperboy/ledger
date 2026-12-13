@@ -95,10 +95,6 @@ extension ScreenShotsTests {
             guard storeTop() else { return "no Store tab" }
             return ok(tapMid("plan-plus"), "no Plus plan tile")
         }
-        page("store-save-slots") {
-            guard storeTop() else { return "no Store tab" }
-            return ok(seekID("store-shelf", drags: 14), "no save slots link")
-        }
         var season = false
         screen("app-goals") {
             _ = openApp("Goals")
