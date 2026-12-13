@@ -48,10 +48,6 @@ public enum Valuation {
         }
     }
 
-    public static func multiple(trade: Double, reputation: Double) -> Double {
-        trade * (0.6 + clamp(reputation, 0, 100) / 200)
-    }
-
     public static func recentYearlyProfit(_ co: Company, week: Int) -> Double {
         if co.activityHistory.count >= 3 { return CompanyFigures.yearlyProfitEstimate(co, currentWeek: week) }
         let last = week - 1
@@ -64,7 +60,7 @@ public enum Valuation {
 
     public static func earningsValue(_ co: Company, state s: GameState, trades: any TradeCatalogProviding) -> Double {
         guard let bd = trades.facts(for: co.type) else { return 0 }
-        return worth(yearlyProfit: tradingProfit(co, week: s.week), multiple: multiple(trade: tradeMultiple(bd), reputation: co.reputation), assets: 0, debts: 0)
+        return worth(yearlyProfit: tradingProfit(co, week: s.week), multiple: tradeMultiple(bd), assets: 0, debts: 0)
     }
 
     public static let trackRecordWeeks = ServerValuationRules.minAgeWeeks
@@ -82,7 +78,7 @@ public enum Valuation {
             return max(0, jsRound(jsRound(fm["val"].double) - loans + fm["book"].double * 0.8))
         }
         let assets = CompanyFigures.assets(co, in: s), debts = CompanyFigures.billsOwed(co, bills: s.bills) + loans
-        return worth(yearlyProfit: tradingProfit(co, week: s.week), multiple: multiple(trade: tradeMultiple(bd), reputation: co.reputation), assets: assets, debts: debts)
+        return worth(yearlyProfit: tradingProfit(co, week: s.week), multiple: tradeMultiple(bd), assets: assets, debts: debts)
     }
 
     public static func totalCompanyWorth(_ s: GameState, trades: any TradeCatalogProviding) -> Double {

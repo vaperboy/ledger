@@ -29,7 +29,7 @@ final class PriceCeilingTests: XCTestCase {
     }
 
     func testTheValueStepAtWeek26IsTheProfitRecordTimesTheMultiple() throws {
-        var e = try GameEngine.newTestGame(countryCode: "NO", playerName: "Sim", seed: 1, story: .fresh, tradeID: "cafe", companyName: "Sim", tutorial: false)
+        var e = try GameEngine.newTestGame(countryCode: "NO", playerName: "Sim", seed: 1, story: .fresh, tradeID: "barber", companyName: "Sim", tutorial: false)
         var tending = ShopTending(levers: "pask")
         for day in 0..<(26 * 7 + 7) {
             if day % 7 == 0, day > 0 { tending.week(&e) }
@@ -43,7 +43,7 @@ final class PriceCeilingTests: XCTestCase {
         }
         let co = try XCTUnwrap(e.state.companies.first)
         let profit = Valuation.tradingProfit(co, week: e.state.week)
-        let multiple = Valuation.multiple(trade: ServerValuationRules.profitMultiple, reputation: co.reputation)
+        let multiple = ServerValuationRules.profitMultiple
         XCTAssertGreaterThan(profit, 0)
         XCTAssertEqual(Valuation.earningsValue(co, state: e.state, trades: e.data.catalog), (profit * multiple).rounded(), accuracy: 1)
         XCTAssertEqual(ServerValuationRules.profitMultiple, 2.5)
