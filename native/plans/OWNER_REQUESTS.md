@@ -13,7 +13,7 @@ Rule (owner, 13 Dec 16:50): update this file on EVERY merge, decision and bug re
 - 47: failed at Apple (timeout), nothing uploaded
 - 49 = 68297138 (uploaded, checked): 48 + combined box opening (picture, build-up by price, video, rarity burst, clean counter)
 - 50 = 3a89e8d6 (uploaded, checked, run 49147426156): 49 + plain Found button, glass buttons and Wardrobe pickers, sheet black band fix, Inbox badge fix, leaderboard fixes, cleanup (save slots removed)
-- 51 = a4ce5adf (started 21:00, run 49156162693, check before saying): 50 + polish (dark confirm pop-ups with picture, one Insurance list, Profile collection, Pro texts) + one decision card (Home, Inbox, pop-up)
+- 51: first try (a4ce5adf, run 49156162693) FAILED before building (short commit id not fetchable); nothing uploaded. Retry from 534d398d9 (= polish + one decision card + navigation fix) starts when compile 49162593165 is green.
 - 48 = 62550420 (uploaded, checked): + Founding and Day report (no Cash moved), Rankings and Friends (Block and Report everywhere), Bank detail, Invest real data, rank-up card, milestone gold (local until the server update)
 
 ## Art (13 Dec 18:10)
@@ -103,6 +103,15 @@ Messages and pop-ups (popups helper):
 - Wardrobe: "worn on another save of your account" (saves removed); preview black box with tiny cut character when no backdrop
 - Box opening: box name and gold visible behind the animation; "Kept in your wardrobe" drawn over Equip/Keep
 MERGED 21:55 (engine/fix-nav-home 2f473a819, tour T44 49158123175 10/10, pictures checked): all zoom/grow transitions deleted (design-guard rule), tabs switch at once (More no fade), edge-only swipe, Home header solid when scrolled and no top overscroll, profit figure plain swap, compact profit card + companies visible, Home last card (Mia) above the bar, app-open throttle. Day animation freeze not measured. Dark confirm + one decision card are in build 51.
+
+## Owner second recording 13 Dec 21:43 (build 50, 7 min, iCloud 296x640 30 fps; frames /home/claude/clips2/f)
+Owner: "apps register clicks after getting out", "buttons still black", "messy". Review of missed items sent 21:50.
+- Taps after leaving, blank page after selling an item (312 s), page pushed under a sheet (96 s), two back controls in Manager sheet (123 s): nav-2 helper
+- Buttons black: glass has a 62% dark underlay; perf helper makes real tinted glass
+- Numbers: hiring ask 42 900 vs 62 100; share 0,0% #1 of 1; scorecard Weak vs Overall Good; marketing +849%; Fabric and Olive oil in a car-cleaning stock; listing 0,60 shown 1,20; promotion duplicates a service row; manager turned all services off (-103k month); sole-owner board meeting proposes closing; currency formats kr40 000 / kr1 000,00: numbers helper
+- Layout: pay-rise text in a narrow column + grey box over it; board panel covers the question; "Register in Germany for ab..." cut; abroad in two places (Open company and Grow > Abroad) and registration allowed without money: layout helper
+- Pop-ups: cream chat/offer cards; notes covering the header (hire, agency, notebook); season pass reward "extra save slot": popups helper
+- Top services 0 kr despite sales: products helper
 
 ## In progress on branches
 - Polish (engine/polish-owner): first part merged (in 51). Follow-up on the branch, not merged: loan moment shows the loan (110 120, no empty well), loan chat offer card dark (not seen in a picture), Plus sheet label fixed. Tours 19 pass / 6 fail (hire steps never pick a role, Store plan-pro step, insurance check, loan-3 answer under tab bar). Pro monthly gold and exclusive items not done (server and art).
