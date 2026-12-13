@@ -340,4 +340,33 @@ final class SupplierContractTests: XCTestCase {
         XCTAssertEqual(FeatureUnlocks.unlockLevel(.suppliers), 6)
         XCTAssertEqual(Gate.suppliers.feature, .suppliers)
     }
+
+    private func externalSupply(seller: String, buyer: String, good raw: String) throws {
+        var (e, ids) = try game(trades: [seller, buyer])
+        let good = GoodID(rawValue: raw)
+        for _ in 0..<21 { e.nextDay() }
+        emptyStock(&e)
+        if ["power", "oilgas", "salmon"].contains(seller) { e.update { s, _, _ in s.companies[s.companyIndex(ids[0])!].lastWeek.raw["units"] = .number(50_000) } }
+        let offers = e.supplierOffers(companyID: ids[1], good: good).filter { $0.sellerID == "co:\(ids[0])" }
+        let offer = try XCTUnwrap(offers.first, "\(seller) offers no \(raw)")
+        XCTAssertGreaterThan(offer.capacity, 0)
+        XCTAssertGreaterThan(offer.listedPrice, 0)
+        XCTAssertEqual(offer.sellerName, e.state.company(ids[0])?.name)
+        let row = try sign(&e, ids[1], (good, offer))
+        XCTAssertEqual(row.sellerID, offer.sellerID)
+        let cash = e.state.cash
+        let revenue = e.state.company(ids[0])?.activity.week["rev"] ?? 0
+        e.update { s, d, _ in SupplierRestock.run(&s, companyIndex: s.companyIndex(ids[1])!, data: d) }
+        let contract = try XCTUnwrap(SupplierBook.contract(e.state, companyID: ids[1], good: good, key: offer.sellerID))
+        XCTAssertGreaterThan(contract.delivered, 0)
+        XCTAssertGreaterThan(e.state.suppliedStockQuantity(good: good, countryCode: "UK", forBusiness: ids[1]), 0)
+        XCTAssertEqual((e.state.company(ids[0])?.activity.week["rev"] ?? 0) - revenue, contract.spent, accuracy: 1.01)
+        XCTAssertEqual(e.state.cash, cash, accuracy: 1.01)
+        XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
+    }
+
+    func testASalmonFarmSuppliesACafe() throws { try externalSupply(seller: "salmon", buyer: "cafe", good: "salmon") }
+    func testAnOilCompanySuppliesFuelToATaxiFirm() throws { try externalSupply(seller: "oilgas", buyer: "taxi", good: "fuel") }
+    func testAPowerCompanySuppliesABakery() throws { try externalSupply(seller: "power", buyer: "bakery", good: "power") }
+    func testAnAccountingFirmSuppliesAccountingHoursToACafe() throws { try externalSupply(seller: "acctfirm", buyer: "cafe", good: "accounting") }
 }

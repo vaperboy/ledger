@@ -3,6 +3,7 @@ import GameCore
 import Businesses
 import PlayerMarket
 import Production
+import Finance
 
 struct SupplierNeed {
     var good: GoodID
@@ -120,6 +121,37 @@ extension GameState {
     }
 }
 
+extension GameState {
+    static let externalPrefix = "co:"
+
+    func supplierIsExternal(_ sellerID: String) -> Bool { sellerID.hasPrefix(Self.externalPrefix) }
+
+    func supplierExternalOffers(good: GoodID, buyer co: Company, data: GameData) -> [(seller: Company, offer: ExternalSupply.Offer)] {
+        let w = World(state: self, data: data)
+        return companies.compactMap { seller -> (seller: Company, offer: ExternalSupply.Offer)? in
+            guard seller.id != co.id, seller.countryCode == co.countryCode, ExternalSupply.good(of: seller.type) == good, let bd = data.catalog[seller.type],
+                  let offer = ExternalSupply.offer(self, seller, bd, w), offer.good == good else { return nil }
+            return (seller: seller, offer: offer)
+        }.sorted { ($0.offer.unitPrice, $0.seller.id) < ($1.offer.unitPrice, $1.seller.id) }
+    }
+
+    func supplierExternalOffer(sellerID: String, good: GoodID, buyer co: Company, data: GameData) -> (seller: Company, offer: ExternalSupply.Offer)? {
+        supplierExternalOffers(good: good, buyer: co, data: data).first { Self.externalPrefix + String($0.seller.id) == sellerID }
+    }
+
+    mutating func supplierExternalDeliver(seller: Company, offer: ExternalSupply.Offer, quantity: Int, companyID: Int, countryCode: String, catalog: MarketCatalog) -> SupplierDelivery? {
+        let units = min(quantity, Int(offer.unitsPerWeek))
+        guard units > 0 else { return nil }
+        let price = supplierPrice(listed: offer.unitPrice, companyID: companyID, good: offer.good)
+        let paid = CentRounding.cents(price * Double(units))
+        let name = catalog.production.good(offer.good)?.name ?? offer.good.rawValue
+        Ledger.moveRaw(&self, -paid, businessID: companyID)
+        Payments.companyReceives(&self, companyID: seller.id, amount: paid, category: "rev", label: "Supplies of \(name.lowercased()) to a business of yours")
+        addMarketStock(owner: playerOwner, good: offer.good, quantity: units, unitCost: price, countryCode: countryCode, forBusiness: companyID)
+        return SupplierDelivery(units: units, paid: paid, listedUnitPrice: offer.unitPrice, unitPrice: price)
+    }
+}
+
 enum SupplierRestock {
     static func run(_ s: inout GameState, companyIndex i: Int, data: GameData) {
         guard s.companies.indices.contains(i), s.companies[i].status == .open, GoodsFlow.plan(s.companies[i]) != nil else { return }
@@ -151,7 +183,7 @@ enum SupplierRestock {
                 var cap = contract.unitsPerWeek
                 let wanted = SupplierRules.weeklyOrder(need: peak)
                 if wanted > cap {
-                    let room = contract.sellerID.map { s.supplierFreeCapacity(sellerID: $0, good: good, countryCode: co.countryCode, excluding: co.id) } ?? wanted
+                    let room = contract.sellerID.map { id in s.supplierIsExternal(id) ? Int(s.supplierExternalOffer(sellerID: id, good: good, buyer: co, data: data)?.offer.unitsPerWeek ?? 0) - SupplierBook.promised(s, sellerID: id, good: good, excluding: co.id) : s.supplierFreeCapacity(sellerID: id, good: good, countryCode: co.countryCode, excluding: co.id) } ?? wanted
                     cap = max(cap, min(wanted, room))
                     if cap != contract.unitsPerWeek { SupplierBook.update(&s, companyID: co.id, good: good, key: contract.key) { $0.unitsPerWeek = cap } }
                 }
@@ -160,6 +192,10 @@ enum SupplierRestock {
                 var got: SupplierDelivery?
                 if contract.isOwn {
                     got = s.supplierOwnSupply(good: good, quantity: amount, companyID: co.id, countryCode: co.countryCode)
+                } else if let sellerID = contract.sellerID, s.supplierIsExternal(sellerID) {
+                    if let ext = s.supplierExternalOffer(sellerID: sellerID, good: good, buyer: co, data: data) {
+                        got = s.supplierExternalDeliver(seller: ext.seller, offer: ext.offer, quantity: amount, companyID: co.id, countryCode: co.countryCode, catalog: catalog)
+                    }
                 } else if let sellerID = contract.sellerID {
                     var remaining = amount
                     var rounds = 0
