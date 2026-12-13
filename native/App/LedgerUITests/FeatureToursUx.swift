@@ -78,7 +78,9 @@ extension FeatureToursTests {
             let tall: [Hit] = hits().filter { $0.id.hasPrefix("hire-applicant-") && $0.frame.height > 125 }
             if old { return .fail("a Talk terms button is still there") }
             let tallest: Int = Int(hits().filter { $0.id.hasPrefix("hire-applicant-") }.map { $0.frame.height }.max() ?? 0)
-            attachSettledScreen("hiring applicant rows")
+            attachSettledScreen("hiring applicant rows at scroll top")
+            for _ in 0..<3 { app.swipeUp(velocity: .fast) }
+            attachSettledScreen("hiring applicant rows scrolled to the end")
             return tall.isEmpty && !hires.isEmpty ? .pass("\(hires.count) Hire button(s), tallest row \(tallest)") : .fail("rows taller than 125 points: \(tall.count), tallest \(tallest)")
         }
         step("hiring: Hire opens the talk and the answer is a tap, not a hold") {

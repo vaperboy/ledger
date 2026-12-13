@@ -287,6 +287,11 @@ struct HireWorkersView: View {
             .accessibilityIdentifier(method == .ad ? "hire-post-ad" : "hire-engage-agency")
         }
         .padding(.horizontal, MB.Space.page).padding(.vertical, MB.Space.m)
+        .frame(maxWidth: .infinity)
+        .background(alignment: .bottom) {
+            MB.ground.ignoresSafeArea(edges: .bottom)
+        }
+        .overlay(alignment: .top) { MBHairline() }
     }
 
     private func askAd(_ chosen: (id: String, name: String), _ fee: Double, _ cur: Currency, _ who: String) {
