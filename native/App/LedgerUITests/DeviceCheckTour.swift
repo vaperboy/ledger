@@ -13,6 +13,34 @@ final class DeviceCheckTour: LoopTourCase {
         phonePages()
     }
 
+    func testFoundingSteps() {
+        _ = press("start-new", wait: 30)
+        _ = press("terms-accept", wait: 3)
+        shot("step1-face")
+        _ = press("avatar-continue")
+        shot("step2-name")
+        _ = press("founder-next-name")
+        shot("step3-country")
+        _ = pressScrolling("country-NO")
+        _ = press("founder-next-country")
+        shot("step4-trade")
+        _ = pressScrolling("trade-bakery")
+        _ = press("trade-open")
+        shot("step5-company")
+        let field: XCUIElement = element("setup-company-name")
+        let channel: XCUIElement = element("sell-channel-business")
+        if field.waitForExistence(timeout: 4), channel.waitForExistence(timeout: 4) {
+            let header: CGFloat = app.staticTexts["Step 5 of 6"].frame.maxY
+            if field.frame.minY <= header { XCTFail("name field sits under the header on first appearance: \(field.frame)") }
+            if channel.frame.minY <= field.frame.maxY { XCTFail("choice cards sit above the name field on first appearance: \(channel.frame)") }
+        } else {
+            XCTFail("company step controls missing")
+        }
+        _ = press("setup-next")
+        shot("step6-sign")
+        if !element("setup-start").waitForExistence(timeout: 4) { XCTFail("sign step did not appear") }
+    }
+
     private func press(_ id: String, wait: TimeInterval = 6) -> Bool {
         let e: XCUIElement = element(id)
         guard e.waitForExistence(timeout: wait) else {

@@ -252,7 +252,7 @@ extension FeatureToursTests {
     private func openFirstItem() -> Bool {
         let open: () -> Bool = { self.tapWhere(wait: 4, search: true) { $0.type == .button && $0.id.hasPrefix("sales-item-") && $0.id != "sales-item-price" } && self.popupUp(3) }
         if open() { return true }
-        guard tapWhere(wait: 3, search: true, { $0.type == .button && $0.id.hasPrefix("offer-item-") }) else { return false }
+        guard tapWhere(wait: 3, search: true, { ($0.type == .switch || $0.type == .button) && $0.id.hasPrefix("offer-item-") }) else { return false }
         pause(1)
         return open()
     }
@@ -266,7 +266,7 @@ extension FeatureToursTests {
         }
         step("sales: one list holds every product with its switch, switching changes the row") {
             guard onSales, openCompany("Caf"), tapID("company-tab-sales") else { return .skip("Sales not reachable") }
-            guard let sw = bringIn({ $0.type == .button && $0.id.hasPrefix("offer-item-") }, wait: 4) else { return .fail("no switch on the sales list: " + tabState()) }
+            guard let sw = bringIn({ ($0.type == .switch || $0.type == .button) && $0.id.hasPrefix("offer-item-") }, wait: 4) else { return .fail("no switch on the sales list: " + tabState()) }
             let before: String = signature().text
             touch(sw)
             pause(1)
