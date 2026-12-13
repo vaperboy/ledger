@@ -74,6 +74,14 @@ Rule (owner, 13 Dec 16:50): update this file on EVERY merge, decision and bug re
 - Suppliers show seller portraits from the existing character art.
 - Economy circle (c284e8230, suppliers merged in): double count fixed, fleets use factory vehicles, factory restock headroom 1.7. Open: cardealer, kiosk, grocery losses without a supplier; factory week without a sale (also at baseline).
 
+## Decided 13 Dec 22:45
+- Art sample approved (style OK). Assets no bigger than needed for their on-screen size; small things (icons, flairs, outfits, goods) made as sprite sheets, many per image, then cut.
+- "Hold to..." buttons: plain buttons everywhere (tap + one confirm card), no holds at all. (popups helper)
+- Sole owner: Boardroom shows an invite card ("You own it alone. Invite a partner"). (numbers helper)
+- Season pass "extra save slot" reward becomes an exclusive season name plate. (popups helper)
+- Elite boxes give Rare or better only: the 7% Common moves to Rare. (popups helper; all homes of the odds)
+- Owner: finish fixes, assets and screenshots of everything; fix what should be fixed without reworking the app; no waste of time, tokens or credits.
+
 ## Decided 13 Dec 22:40 (art, 12 003 OpenArt credits)
 - Style: cinematic photo-real (dark gold, night city, film light), characters like current portraits. No remakes of existing art, no random images.
 - Spend ~5 400: 63 missing box items (~700); 6 Mythic living backgrounds (looping video wallpapers, new tier above Legendary, Elite boxes ~0.5% shown odds) (~1 000); Mentor story tutorial with Mia: 12 stills + 3 clips (founding, first sale, first week) (~900); App Store trailer 30 s, 8 shots (~1 300); full icon set: goods, menu, goals, ranks (~1 500). Keep ~6 600 for later.
