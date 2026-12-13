@@ -1,0 +1,37 @@
+# Owner requests tracker
+
+Rule: an item is "in a build" only after the build's commit is checked to contain it (git merge-base --is-ancestor <branch head> <build commit>).
+Update this file at every merge and every TestFlight build.
+
+Builds: 38 = 5926dd4. 39 = d71c5c5f (app-server link, backer profit share, cleanup, old Startups removed; nothing else).
+
+## In main, waiting for the next TestFlight build
+- UI patch 3: compact buttons, Bank opens on the account, insurance only in the Insurance app, apps never redirect into a business, only Apple swipe back, Inbox opens on All (engine/patch-ux3)
+- Wardrobe as the one place for customization, trophy shelf on Profile, backgrounds on every screen with solid cards (engine/patch-wardrobe)
+- Animations: numbers count up, bars fill, pulse (engine/patch-motion)
+- Balance: hiring fee 6 weeks, sensible Marketplace listing sizes (engine/stage10-balance, first part)
+
+## In progress on a branch (not in main)
+- Build 38 regressions: broken pop-ups, notification bubbles over the button corner, product pictures in the Marketplace, services and products in one toggle list (engine/patch-regress)
+- Founding step 5 rows stuck at the top; player card lines cut off (engine/patch-regress)
+- Home header name wraps, greeting and level line cut; phone app top bar titles cut ("P…"); huge answer cards in hiring and decision talks (engine/patch-regress)
+- Text visibility: every card solid, faint text readable on all 12 backgrounds (engine/patch-contrast)
+- Store: front page, daily deals, bundles, starter pack, tags, celebration, gold counter, Home offer card, current event row, Battle Pass row, box opening videos, box themes with their own loot and pictures, Season 2 spring art, no second Redeem row, shelf leftovers gone (engine/patch-store)
+- Luxury, AirStay, Marketplace, Insurance in the new look (engine/patch-oldfour)
+- Skipped approvals: empty levels give gold or a cosmetic, no hold-to-sign in hiring, Hire opens the negotiation, plain words instead of feelings and engine numbers, release notes (engine/patch-approved)
+- Leftovers: gift codes (Admin maker, Settings redeem), Admin Computers tab, Support link, machine finance and lease on the server with buy-out and give-back, AirStay on Marketplace buildings, Game Mode (engine/patch-leftovers)
+- Balance: company value (assets only under 26 weeks, then 2.5x yearly profit), idle player bankrupt within 8 weeks with warnings, careless play fails fast (engine/stage10-balance)
+- Security: money on the server, market and rent checks, exploit findings (engine/secure-money); Sign in with Apple at first launch, App Attest, action limits, online only with no offline fallback (engine/secure-accounts). Merge and deploy together with the build that contains them.
+- Shared companies on the server, daily payout by share, board votes and meetings in Group, pitch escrow wired (engine/shared-companies)
+
+## Not started
+- Other old screens from OLD_SCREENS_REVIEW.md (Rankings, Friends, Season pass screen, Goals, News, Founding, Day report, Settings, Invest, Competition, Start, Paywall, Atlas, Expand abroad, Stats, World): the owner picks from the picture sheet
+- App Store listing: description, keywords, screenshots, privacy, age rating (update for online only, no Startups)
+- Full engine suite in batches; full tours on the final build
+- Release: backup, live world reset, final TestFlight, App Store submission (only when everything is green and the critical holes are closed)
+- Cleanup second pass on files the patches touched; delete merged helper branches and worktrees
+
+## Open with the owner
+- AdMob: payment details needed before Google reviews the account
+- World (elections) stays admin-only for now
+- Support page on ledger.vitoma.no: not confirmed live
