@@ -134,7 +134,8 @@ struct PhoneHome: View {
                 Text(app.title)
                     .mbText(.micro, color: reason != nil ? MB.inkFaint : MB.inkSoft)
                     .lineLimit(1)
-                    .minimumScaleFactor(0.6)
+                    .minimumScaleFactor(0.5)
+                    .frame(width: fit.cell)
                     .mbTravelSource(id: "name-app.\(app.rawValue)", text: app.title)
             }
             .frame(width: fit.cell)
