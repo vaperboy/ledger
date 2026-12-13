@@ -72,7 +72,6 @@ struct LuxuryShowroom: View {
     private func openingRow(_ s: LuxuryShowroomSummary, _ currency: Currency) -> some View {
         MBRow(title: "Opens at a net worth of " + currency.short(s.threshold), subtitle: "You are at " + currency.short(s.netWorth) + ". Until then you can look around.",
               leading: { MBIconView(.diamond, size: 22, color: MB.brassHi) })
-            .padding(.horizontal, MB.Space.m)
             .mbCard(lift: .flat)
             .accessibilityIdentifier("luxury-gate")
     }

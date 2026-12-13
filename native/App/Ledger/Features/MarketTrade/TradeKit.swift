@@ -99,6 +99,58 @@ enum TradeWords {
     }
 }
 
+enum TradePicture {
+    static func source(_ row: MarketListingRow) -> ArtSource? {
+        switch row.kind {
+        case .equipmentOrVehicle:
+            let parts: [String] = (row.good?.rawValue ?? "").split(separator: ".", maxSplits: 2).map(String.init)
+            let family: String = parts.count == 3 ? parts[2] : (parts.count == 2 ? parts[1] : row.title)
+            return MarketPhoto.source(family: family, art: "", seed: String(row.id))
+        case .buildingForSale, .buildingForRent, .plot:
+            let variant: Int = 1 + Int(ArtLibrary.stableHash(String(row.id)) % 12)
+            return ArtLibrary.premisesSource(ArtLibrary.premisesKey(kind: premisesKind(row), squareMetres: nil, variant: variant))
+        case .goods, .wholeBusiness:
+            return nil
+        }
+    }
+
+    static func icon(_ kind: ListingKind) -> MBIcon {
+        switch kind {
+        case .equipmentOrVehicle, .goods: return .cart
+        case .wholeBusiness: return .storefront
+        default: return .building
+        }
+    }
+
+    private static func premisesKind(_ row: MarketListingRow) -> String {
+        let t: String = row.title.lowercased()
+        let table: [(words: [String], kind: String)] = [
+            (["house", "home", "flat", "apartment", "mansion"], "home"), (["hotel", "casino"], "hotel"),
+            (["restaurant", "caf", "kitchen", "bakery"], "kitchen"), (["shop", "store", "retail"], "shop"),
+            (["factory", "industrial", "plant"], "industrial"), (["warehouse", "storage"], "warehouse"),
+            (["clinic", "surgery"], "clinic"), (["gym", "fitness"], "gym"), (["farm", "yard", "parking", "plot", "land"], "yard"),
+        ]
+        return table.first { (entry: (words: [String], kind: String)) -> Bool in entry.words.contains { (w: String) -> Bool in t.contains(w) } }?.kind ?? "office"
+    }
+
+    static func fairness(_ row: MarketListingRow) -> (text: String, state: MBStatusPill.State) {
+        guard row.referencePrice > 0 else { return (text: "Seller's price", state: .closed) }
+        let ratio: Double = row.unitPrice / row.referencePrice
+        if ratio < 0.9 { return (text: "Below market price", state: .ok) }
+        if ratio > 1.1 { return (text: "Above market price", state: .tight) }
+        return (text: "Fair price", state: .closed)
+    }
+}
+
+struct TradeFairness: View {
+    var row: MarketListingRow
+
+    var body: some View {
+        let f = TradePicture.fairness(row)
+        MBStatusPill(text: f.text, state: f.state)
+    }
+}
+
 struct TradeFigure: View {
     var label: String
     var value: String
@@ -123,8 +175,7 @@ struct TradePanel<Content: View>: View {
             Text(title).mbText(.overline, color: MB.inkFaint).padding(.horizontal, MB.Space.xxs)
             VStack(alignment: .leading, spacing: MB.Space.s) { content() }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(MB.Space.l)
-                .mbGlassPanel(radius: MB.Radius.card)
+                .mbCard(lift: .flat)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }

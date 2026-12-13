@@ -32,6 +32,28 @@ struct TradeListingCard: View {
     }
 
     var body: some View {
+        if row.kind == .goods { goodsCard } else { pictureCard }
+    }
+
+    private var pictureCard: some View {
+        let fair = TradePicture.fairness(row)
+        return Button(action: open) {
+            BrandPhotoCard(source: TradePicture.source(row), kindLine: TradeWords.title(of: row.kind), status: fair, fallbackIcon: TradePicture.icon(row.kind)) {
+                VStack(alignment: .leading, spacing: MB.Space.xs) {
+                    Text(row.title).mbText(.name).lineLimit(2).multilineTextAlignment(.leading)
+                    Text(priceLine).mbText(.cardFigure, color: MB.inkBright)
+                    Text(row.sellerName + " \u{00B7} " + detailLine).mbText(.caption, color: MB.inkSoft).lineLimit(2)
+                    if !deliveryLine.isEmpty { Text(deliveryLine).mbText(.caption, color: MB.inkSoft) }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+        .buttonStyle(MBPressStyle())
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("trade-listing-\(row.id)")
+    }
+
+    private var goodsCard: some View {
         Button(action: open) {
             VStack(alignment: .leading, spacing: MB.Space.s) {
                 HStack(alignment: .firstTextBaseline) {

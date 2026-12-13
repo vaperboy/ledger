@@ -42,7 +42,7 @@ struct TradeBuySheet: View {
                 Text(row.title).mbText(.cardTitle)
                 Text("\(row.sellerName) \u{00B7} \(store.engine?.marketCountryName(row.countryCode) ?? row.countryCode)").mbText(.caption, color: MB.inkSoft)
             }
-            TradeBand(band: row.band, price: row.unitPrice)
+            if row.kind == .goods { TradeBand(band: row.band, price: row.unitPrice) } else { tradePicture(row) }
             if row.kind == .goods && row.quantity > 1 {
                 VStack(alignment: .leading, spacing: MB.Space.s) {
                     Text(TradeWords.quantity(quote.quantity, unit: row.unitName) + " of " + TradeWords.quantity(row.quantity, unit: row.unitName)).mbText(.name)
@@ -62,6 +62,16 @@ struct TradeBuySheet: View {
                 .buttonStyle(MBPrimaryButtonStyle(size: .regular))
                 .disabled(quote.refusal != nil)
                 .accessibilityIdentifier("trade-buy")
+        }
+    }
+
+    private func tradePicture(_ row: MarketListingRow) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.s) {
+            Color.clear
+                .aspectRatio(1 / 0.5, contentMode: .fit)
+                .overlay { GeometryReader { g in BrandPhoto(source: TradePicture.source(row), size: g.size, icon: TradePicture.icon(row.kind), iconSize: 32) } }
+                .clipShape(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous))
+            TradeFairness(row: row)
         }
     }
 

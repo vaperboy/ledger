@@ -294,20 +294,6 @@ struct AirStayMoveSummary: ScreenSummary {
     }
 }
 
-struct AirStayCashSummary: ScreenSummary {
-    var name: String
-    var cash: Double
-    var currency: Currency
-
-    static func make(_ e: GameEngine, preferred: Int) -> AirStayCashSummary {
-        let live: [Company] = e.state.companies.filter { (c: Company) -> Bool in c.status.isLive }
-        guard let co = live.first(where: { (c: Company) -> Bool in c.id == preferred }) ?? live.first else {
-            return AirStayCashSummary(name: "", cash: 0, currency: e.homeCurrency)
-        }
-        return AirStayCashSummary(name: co.name, cash: e.state.cash, currency: e.currency(for: co))
-    }
-}
-
 struct AirStayApp: View {
     @Environment(GameStore.self) var store
 
@@ -330,7 +316,7 @@ struct AirStayApp: View {
 
     var body: some View {
         content
-            .mbScreen(title: "AirStay", accent: PhoneApp.airStay.mbAccent) { cashPill }
+            .mbScreen(title: "AirStay", accent: PhoneApp.airStay.mbAccent)
             .navigationDestination(item: $opened) { (id: String) in listingScreen(id) }
             .mbConfirm($pending)
             .mbSheet(item: $moving, title: { _ in "Move this rent" }, detent: .fit) { (m: StayPick) in moveSheet(m.id) }
@@ -381,14 +367,6 @@ struct AirStayApp: View {
     private var skeleton: some View {
         MBScroll {
             ForEach(0..<3, id: \.self) { (_: Int) in MBSkeletonCard(kind: .wide) }
-        }
-    }
-
-    @ViewBuilder private var cashPill: some View {
-        let pid: Int = payerID != 0 ? payerID : focusCompany
-        let c = store.summary("stay.cash.\(pid)") { AirStayCashSummary.make($0, preferred: pid) }
-        if let c {
-            MBCashPill(label: "Cash", amount: c.cash, currencyCode: c.currency.country.currencyCode)
         }
     }
 
@@ -443,9 +421,8 @@ struct AirStayApp: View {
                 searchField
                 if s.categories.count > 1 || s.focusName != nil { chipRow(s) }
                 if !s.offers.isEmpty {
-                    PhoneMasthead(app: .airStay, kicker: chipTitle(s.chosen), title: s.resultsLine, detail: s.citiesLine) {
-                        MBIconTile(icon: chipIcon(s.chosen), accent: PhoneApp.airStay.mbAccent, size: 44)
-                    }
+                    MBRow(title: s.resultsLine, subtitle: s.citiesLine, leading: { MBIconView(chipIcon(s.chosen), size: 22, color: MB.inkSoft) })
+                        .mbCard(lift: .flat)
                 }
                 if s.offers.isEmpty {
                     MBEmptyState.nothingFound(title: s.emptyText, actionTitle: query.isEmpty ? nil : "Clear search",
@@ -474,6 +451,7 @@ struct AirStayApp: View {
                 .accessibilityLabel("Search offices, shops or spaces")
                 .accessibilityIdentifier("stay-search")
         }
+        .mbWell()
     }
 
     private func chipRow(_ s: AirStayExploreSummary) -> some View {
@@ -521,7 +499,7 @@ struct AirStayApp: View {
     private func listingScreen(_ id: String) -> some View {
         listingPage(id)
             .mbScreen(title: listingSummary(id).map { (s: AirStayListingSummary) -> String in String(s.title.split(separator: ",").first ?? "") } ?? "Listing",
-                      subtitle: "Phone \u{203A} AirStay", accent: PhoneApp.airStay.mbAccent) { cashPill }
+                      subtitle: "AirStay", accent: PhoneApp.airStay.mbAccent)
             .navigationTransition(.zoom(sourceID: id, in: photos))
     }
 
@@ -556,17 +534,12 @@ struct AirStayApp: View {
         VStack(alignment: .leading, spacing: MB.Space.l) {
             Text(s.title).mbText(.screenTitle).mbStagger(0)
             Text(s.subtitle).mbText(.caption).mbStagger(1)
-            HStack(spacing: MB.Space.gutter) {
+            MBRowStack {
                 ForEach(s.figures) { (f: StayFigure) in
-                    VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                        Text(f.label).mbText(.micro)
-                        Text(f.value).mbText(.cardFigure)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(MB.Space.m)
-                    .mbWell()
+                    MBRow(title: f.label) { Text(f.value).mbText(.rowFigure) }
                 }
             }
+            .mbCard(lift: .flat)
             .mbStagger(2)
             VStack(spacing: MB.Space.xs) {
                 ForEach(s.lines) { (l: StayLine) in
