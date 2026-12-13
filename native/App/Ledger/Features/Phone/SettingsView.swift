@@ -57,7 +57,7 @@ struct SettingsView: View {
         let hasGame: Bool = store.engine != nil
         AccountSettingsGroup().mbStagger(0)
         if hasGame { profileCard.mbStagger(1) }
-        if hasGame { wardrobeCard.mbStagger(2) } else { WardrobeSettingsPart().mbStagger(2) }
+        if !hasGame { WardrobeSettingsPart().mbStagger(2) }
         if hasGame { askCard.mbStagger(4) }
         alertsCard.mbStagger(5)
         if hasGame { tutorialCard.mbStagger(6) }
@@ -111,25 +111,16 @@ struct SettingsView: View {
         .accessibilityIdentifier("settings-profile")
     }
 
-    private var wardrobeCard: some View {
-        Button { WardrobeFocus.shared.part = .settings; store.push(.customise) } label: {
-            HStack(spacing: MB.Space.m) {
-                head(.sound, "Sounds and haptics", "Now in the Wardrobe, with the look of the app.")
-                MBIconView(.chevron, size: 14, color: MB.inkFaint)
-            }
-            .padding(MB.Space.l)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .mbCard(lift: .flat)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityIdentifier("settings-wardrobe")
-    }
-
     private var askCard: some View {
         card {
             head(.coin, "Ask before spending", "Spends under this amount go through without asking.")
-            MBSegmented(selection: $askStep, items: Array(ConfirmThreshold.sizes.indices), title: { askLabel($0) }, style: .tabs, label: "Ask before spending")
+            WrapRow(spacing: MB.Space.s) {
+                ForEach(Array(ConfirmThreshold.sizes.indices), id: \.self) { (i: Int) in
+                    MBChip(title: askLabel(i), isSelected: askStep == i) { askStep = i }
+                        .accessibilityIdentifier("ask-step-\(i)")
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 

@@ -52,8 +52,10 @@ private struct CoachTourLayer: View {
 
     private func onScreen(_ m: CoachMark, _ geo: GeometryProxy) -> CGRect? {
         guard let a = m.anchor(in: anchors) else { return nil }
-        let r: CGRect = geo[a].intersection(CGRect(origin: .zero, size: geo.size))
-        return !r.isNull && r.width > 8 && r.height > 8 ? r : nil
+        let full: CGRect = geo[a]
+        let r: CGRect = full.intersection(CGRect(origin: .zero, size: geo.size))
+        guard !r.isNull, r.width > 8, r.height > 8, r.width * r.height >= full.width * full.height * 0.85 else { return nil }
+        return r
     }
 
     private func shownMarks(_ t: CoachTour, _ geo: GeometryProxy) -> [CoachMark] {
@@ -99,13 +101,13 @@ private struct CoachTourLayer: View {
                     MBSpotlight(hole: g.hole, advice: g.mark.text,
                                 primary: step == .readResult ? MBSpotlightStep(title: "Got it", action: { store.tutorialSaw(.result) }) : nil,
                                 skip: MBSpotlightStep(title: "Skip", action: skipTutorial),
-                                idle: idleKey == key, docked: false)
+                                idle: idleKey == key)
                         .transition(.opacity)
                 } else if drawn, let t = tour, let mark, let hole = onScreen(mark, geo) {
                     MBSpotlight(hole: hole, advice: mark.text,
                                 primary: MBSpotlightStep(title: lastMark ? "Got it" : "Next", action: { advance(t, last: lastMark) }),
                                 skip: lastMark ? nil : MBSpotlightStep(title: "Skip", action: { finish(t) }),
-                                idle: false, docked: true)
+                                idle: false)
                         .transition(.opacity)
                 }
             }

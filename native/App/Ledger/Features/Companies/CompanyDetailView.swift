@@ -130,7 +130,7 @@ struct CompanyDetailView: View {
     private func tabStrip(_ tabs: [CompanyTab], _ selection: Binding<CompanyTab>) -> some View {
         MBSegmented(selection: selection, items: tabs, title: { (t: CompanyTab) -> String in t.rawValue }, style: .tabs,
                            label: "Company sections", identifier: { (t: CompanyTab) -> String in "company-tab-\(t.id)" })
-            .coachAnchor(.companyTabs)
+            .coachAnchor(.companyTabs, enabled: store.showsCompanyPage(companyID))
             .padding(.vertical, MB.Space.s)
             .frame(maxWidth: .infinity)
     }

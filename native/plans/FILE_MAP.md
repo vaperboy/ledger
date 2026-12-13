@@ -9,7 +9,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 
 - Features mapped: 53 (tabs 5, phone apps 13, systems 34, screens 1).
 - Features with no files: 0.
-- Files read: app 640, engine 813, tours 72, migrations 114, server functions 8, SQL tests 50.
+- Files read: app 640, engine 813, tours 73, migrations 114, server functions 8, SQL tests 50.
 - Shared infrastructure files (design system, core, test kits; not a feature): 268.
 - Orphans (match no feature and no shared group): 0.
 
@@ -34,7 +34,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
 | Settings | phone app | 8 | 0 | 2 | 0 |
 | Admin | phone app | 13 | 0 | 4 | 0 |
 | Found a business, trades (72) | system | 14 | 246 | 4 | 6 |
-| Run a business (sales, prices, products, customers, marketing) | system | 73 | 226 | 0 | 9 |
+| Run a business (sales, prices, products, customers, marketing) | system | 73 | 226 | 0 | 10 |
 | Hiring, staff, wages | system | 4 | 11 | 0 | 3 |
 | Managers | system | 2 | 18 | 0 | 0 |
 | Contracts and tenders (discussions) | system | 2 | 4 | 0 | 2 |
@@ -238,7 +238,7 @@ Each app and engine file has one owner: the most specific rule wins. Server migr
   - `E:Simulation/Resources/Content/progression/`: level_rewards.json
   - `E:Simulation/Resources/Content/store/`: rules.json
   - `E:Simulation/Resources/Content/themes/`: item_themes.json
-- Tours: FeatureToursCompany, FeatureToursTests, FeatureToursUx, ScreenShotsTests, FeatureToursWorld, FilmTests7CC, FilmTests7CF, TutorialTour, CompanyBatchTourTests
+- Tours: FeatureToursCompany, FeatureToursLayout, FeatureToursTests, FeatureToursUx, ScreenShotsTests, FeatureToursWorld, FilmTests7CC, FilmTests7CF, TutorialTour, CompanyBatchTourTests
 
 ### Hiring, staff, wages (system)
 - Screens and app logic:
