@@ -82,7 +82,7 @@ struct HomeTopBar: View, Equatable {
         } label: {
             MBIconView(.bell, size: MB.Icon.m, color: MB.ink)
                 .frame(width: MB.Space.touch, height: MB.Space.touch)
-                .mbLiquidGlass(Circle(), interactive: true, fallback: MB.glassButtonFill)
+                .mbLiquidGlass(Circle(), fallback: MB.glassButtonFill)
             .overlay(alignment: .topTrailing) {
                 if unread > 0 { MBBadge(count: unread).mbCornerPin(MB.Space.touch * 0.15) }
             }
