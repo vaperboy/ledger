@@ -70,7 +70,7 @@ struct AdminConsole: Decodable, Sendable {
     var prices: [AdminPrice]
     var offers: [AdminOffer]
     var events: AdminEvents
-    var gifts: [AdminGift]
+    var gifts: [AdminGift]?
     var audit: [AuditEntry]
 }
 

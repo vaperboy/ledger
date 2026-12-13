@@ -130,8 +130,8 @@ struct AirStayExploreSummary: ScreenSummary {
         let results: String = shown.count == 1 ? "1 place" : "\(shown.count) places"
         let cityText: String = cities.prefix(3).joined(separator: ", ") + (cities.count > 3 ? " and more" : "") + from
         let empty: String = all.isEmpty
-            ? "None of your companies needs a place to rent. Home-based trades look here when they outgrow the kitchen table."
-            : "Nothing in this group matches. The list changes every half year."
+            ? "No places are for rent right now. Players list buildings all the time."
+            : "Nothing matches. Try another group or search."
         return AirStayExploreSummary(offers: cards, categories: present, chosen: chosen, resultsLine: results, citiesLine: cityText,
                                      emptyText: empty, focusName: focus == 0 ? nil : e.state.company(focus)?.name)
     }
@@ -602,7 +602,7 @@ struct AirStayApp: View {
         if let s {
             MBScroll {
                 if s.rows.isEmpty {
-                    MBEmptyState(drawing: .emptyRentals, title: "None of your companies rents a place.", actionTitle: "Explore places", action: { tab = .explore })
+                    MBEmptyState(drawing: .emptyRentals, title: "You rent no places yet.", actionTitle: "Explore places", action: { tab = .explore })
                         .frame(maxWidth: .infinity, minHeight: 360)
                         .padding(.top, MB.Space.xxl)
                         .accessibilityIdentifier("empty-rentals")

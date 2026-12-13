@@ -9,6 +9,7 @@ final class AdminModel {
     private(set) var rules: [WorldRule] = []
     private(set) var confirmations: [PendingConfirmation] = []
     private(set) var computers: AdminComputerPlayers?
+    private(set) var computersUnavailable = false
     private(set) var loading = false
     private(set) var busy = false
     private(set) var noOlder = false
@@ -33,9 +34,14 @@ final class AdminModel {
             let world: AdminSnapshot = try await server.adminSnapshot()
             rules = world.rules
             confirmations = world.confirmations
-            computers = try await server.adminComputerPlayers()
         } catch {
             failure = text(error)
+        }
+        do {
+            computers = try await server.adminComputerPlayers()
+            computersUnavailable = false
+        } catch {
+            computersUnavailable = true
         }
     }
 

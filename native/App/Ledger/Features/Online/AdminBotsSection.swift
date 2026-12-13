@@ -11,6 +11,10 @@ struct AdminBotsSection: View {
                 controls(computers)
                 players(computers)
             }
+        } else if model.computersUnavailable {
+            VStack(alignment: .leading, spacing: MB.Space.s) {
+                AdminHeading(title: "Computer players", note: "Not available yet. This needs the next server update.")
+            }
         }
     }
 
