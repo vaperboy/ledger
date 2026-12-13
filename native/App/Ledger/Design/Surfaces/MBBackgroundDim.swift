@@ -20,22 +20,12 @@ enum MBBackgroundDim {
 
     static func strength(for id: String) -> Double { strengths[id] ?? unmeasured }
 
-    static func isPictured(_ item: MBSkinItem?) -> Bool {
-        guard let item else { return false }
-        return item.id != MBSkinCatalog.defaultBackground.id
-    }
 }
 
 struct MBCardFill<S: Shape>: View {
     var shape: S
 
-    @Environment(\.mbScreenBackground) private var screenBackground
-    @Environment(\.mbCompanyBackdrop) private var companyBackdrop
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-
-    private var solid: Bool { reduceTransparency || (companyBackdrop == nil && MBBackgroundDim.isPictured(screenBackground)) }
-
     var body: some View {
-        shape.fill(solid ? MB.cardBottom : MB.cardFill)
+        shape.fill(MB.cardBottom)
     }
 }

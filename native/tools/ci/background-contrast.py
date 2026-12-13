@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Checks that every screen background, dimmed by its strength in MBBackgroundDim, keeps secondary body text at 4.5:1 or better."""
+"""Checks that every screen background, dimmed by its strength in MBBackgroundDim, keeps secondary and faint text at 4.5:1 or better."""
 import pathlib, re, sys
 import numpy as np
 from PIL import Image, ImageFilter
@@ -15,7 +15,7 @@ PICTURES = {
     "screen.harbour": "backdrop.screen.harbour.tall.jpg", "screen.yachtsunset": "backdrop.screen.yachtsunset.tall.jpg",
     "screen.velvetvault": "backdrop.backdrop.ev.heist.velvetvault.jpg", "screen.aurorapeaks": "backdrop.backdrop.ev.alpine.aurorapeaks.jpg",
 }
-GROUND, SOFT, WIDTH, HEIGHT, PERCENTILE, NEEDED = 0x0B0A09, 0xA8A6A0, 390, 844, 97, 4.5
+GROUND, SOFT, FAINT, WIDTH, HEIGHT, PERCENTILE, NEEDED = 0x0B0A09, 0xC4C2BC, 0xA8A6A0, 390, 844, 97, 4.5
 
 
 def rgb(h):
@@ -44,7 +44,7 @@ def worst(path, dim):
         im = im.crop((0, (h - nh) // 2, w, (h - nh) // 2 + nh))
     px = np.asarray(im.resize((WIDTH, HEIGHT)).filter(ImageFilter.BoxBlur(6)), dtype=float)
     y = np.percentile(luminance(px * (1 - dim) + rgb(GROUND) * dim), PERCENTILE)
-    return contrast(float(luminance(rgb(SOFT))), float(y))
+    return min(contrast(float(luminance(rgb(SOFT))), float(y)), contrast(float(luminance(rgb(FAINT))), float(y)))
 
 
 def main():
