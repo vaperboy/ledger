@@ -11,7 +11,7 @@ Rule (owner, 13 Dec 16:50): update this file on EVERY merge, decision and bug re
 - 45 = 92924d85: + Inbox and News, cut-off text fixes, Store text fixes
 - 46 = 6d7189ba: + Goals and Season pass
 - 47: failed at Apple (timeout), nothing uploaded
-- 48 = 62550420 (run 49128903811, CHECK RESULT): + Founding and Day report (no Cash moved), Rankings and Friends (Block and Report everywhere), Bank detail, Invest real data, rank-up card, milestone gold (local until the server update)
+- 48 = 62550420 (uploaded, checked): + Founding and Day report (no Cash moved), Rankings and Friends (Block and Report everywhere), Bank detail, Invest real data, rank-up card, milestone gold (local until the server update)
 
 ## Owner bug reports on build 46 (13 Dec 14:17), being fixed
 - Boxes: picture first, opening animation hides it, no dark square or jump, smoke in rarity colour, slower build-up for expensive boxes, "0 1" counter glitch (engine/fix-boxes)
