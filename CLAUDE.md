@@ -24,3 +24,8 @@
 - Before every push touching native/App: python3 native/tools/ci/design-guard.py (the CI job design-guard runs it first; every Mac job waits for it).
 - Engine tests (Linux): `cd native/Engine && PATH=/opt/swift/swift-6.0.3-RELEASE-ubuntu24.04/usr/bin:$PATH swift test --skip BalanceProbe` (about 30 min: run in background, `--filter <Suite>` for quick checks).
 - `RELEASE_NOTES.md` is written only when a build is about to go to players.
+
+# Owner rules (13 Dec)
+- Update native/plans/OWNER_REQUESTS.md on every merge, decision and bug report.
+- Every bug the owner reports gets a test that fails before the fix.
+- Before saying a build has something: check the commit is in it, and look at the every-screen pictures of that build.
